@@ -104,7 +104,24 @@ pub struct BodyAnswer {
     pub ranges: Vec<(cpl_ty::ty::BodyRange, super::RangeInfo)>,
 }
 
+/// What a body checked after the top level reads of the top level's answer (`read_top`): its own
+/// answer, so a top-level edit that leaves these equal checks no body again.
+#[derive(Clone, PartialEq)]
+pub struct TopRead {
+    pub ranges: Vec<(cpl_ty::ty::BodyRange, super::RangeInfo)>,
+    pub domains: Vec<(DomId, super::DomInfo)>,
+    pub lambdas: Vec<(LambdaId, LambdaInfo)>,
+}
+
 impl BodyAnswer {
+    /// What a later body reads of this top level's answer.
+    pub fn top_read(&self) -> TopRead {
+        TopRead {
+            ranges: self.ranges.clone(),
+            domains: self.domains.clone(),
+            lambdas: self.lambdas.clone(),
+        }
+    }
     /// The statements of a top level's answer, `main`'s body; none for a fn's.
     pub fn stmts(&self) -> &[super::TStmt] {
         match &self.typed.body.kind {
@@ -238,7 +255,7 @@ impl Infer<'_> {
     /// wrote, axes (`[0..n]`) and a value's fresh ones (`t`'s `Pre`), which a global's type may
     /// name, each by the globals that hold its ends, and the lambdas it made, which a global
     /// may hold.
-    pub(super) fn read_top(&mut self, top: &BodyAnswer) {
+    pub(super) fn read_top(&mut self, top: &TopRead) {
         self.ranges.extend(top.ranges.iter().cloned());
         let doms: Vec<_> = (top.domains.iter())
             .filter(|(k, _)| self.domains.get(k).is_none())

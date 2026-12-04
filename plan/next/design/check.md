@@ -356,6 +356,7 @@ this doc.
 | 200-line program, std loaded | < 50 ms | `bench.check-cold` (796 ms; debt row, p1.9) |
 | corpus front end | p95 < 100 ms, max < 500 ms | `bench.corpus-front` (p95 81 ms, max 866 ms) |
 | a keystroke in a fn header | reruns that signature's callers only | `bench.keystroke`, `incr.*` |
+| `body` reruns per edit (cpl-driver `early_cutoff`, ratcheted) | body edit 1; top-level edit 0; signature edit: its callers only | body edit 1 → 1; top-level edit 46 → 0 since `top_read` (bodies read only the top level's ranges, domains and lambdas); signature edit 46 → 46, std's bodies included (debt) |
 | `VarOrigin` and undo logs | within 5% of the body budget | measured at K2 and K5 |
 | crate size | < 15,000 lines in the layers (26.8k today) | G4 |
 

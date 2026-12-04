@@ -59,7 +59,7 @@ mod from_op;
 mod index;
 mod instances;
 pub use answers::walks_fields;
-pub use instances::{impl_ask, BodyAnswer, CopyAsk, InstanceAnswer};
+pub use instances::{impl_ask, BodyAnswer, CopyAsk, InstanceAnswer, TopRead};
 mod labels;
 mod lambda;
 mod laws;

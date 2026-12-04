@@ -156,9 +156,10 @@ pub trait Keyed {
     /// The row of the program's top-level value `t` as the whole top level's check leaves it
     /// (`global`): `None` for a check that works it out itself.
     fn global(&self, t: cpl_ty::ty::TopValueId) -> Option<Local>;
-    /// The whole top level's answer, whose ranges a global's type may name: `None`
-    /// for a check that works the top-level values out itself (`global`).
-    fn top(&self) -> Option<std::sync::Arc<BodyAnswer>>;
+    /// What a body reads of the top level's answer, whose ranges, domains and lambdas a
+    /// global's type or value may name (`top_read`): `None` for a check that works the
+    /// top-level values out itself (`global`).
+    fn top(&self) -> Option<std::sync::Arc<crate::TopRead>>;
     /// What fn `f`'s callers decide of the `@reject`ed defaults it takes, and what its own calls
     /// decide (R06.4.17, `requires`): `None` for a check that has no answer to read.
     fn inherited(&self, f: FnId) -> Option<std::sync::Arc<Inherited>>;

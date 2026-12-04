@@ -133,6 +133,19 @@ impl Query for Tops {
     }
 }
 
+/// `top_read(root, build)`: what a body checked after the top level reads of the top level's
+/// answer, so a top-level edit that leaves it equal checks no body again (db.md, early cutoff).
+pub struct TopRead;
+impl Query for TopRead {
+    type Key = (FileId, Build);
+    type Value = Shared<crate::check::TopRead>;
+    const NAME: &'static str = "top_read";
+    const STAGE: Topic = Topic::Check;
+    fn compute(db: &Computing<Self>, key: &Self::Key) -> Result<Self::Value, DbError> {
+        Ok(Shared(Arc::new(db.get::<Top>(key)?.0.top_read())))
+    }
+}
+
 // An answer a check reads: a key's missing input is answered `None` and said by the check that
 // reads the same input; a failed answer is read as none and said in the log (`answered`).
 use crate::answered::{answered, answered_or};
@@ -733,13 +746,13 @@ impl crate::check::Keyed for DbKeyed<'_> {
     fn ret_cycle(&self, f: cpl_ty::ty::FnId) -> Option<cpl_items::diag::Msg> {
         answered(self.db, self.db.get::<RetCycle>(&self.at(f)))
     }
-    fn top(&self) -> Option<Arc<crate::check::BodyAnswer>> {
+    fn top(&self) -> Option<Arc<crate::check::TopRead>> {
         let Scope::Program(root) = &self.scope else {
             return None;
         };
         let asked = self
             .tops
-            .then(|| self.db.get::<Top>(&(root.clone(), self.build.clone())));
+            .then(|| self.db.get::<TopRead>(&(root.clone(), self.build.clone())));
         answered(self.db, asked?.map(Some)).map(|t| t.0)
     }
     fn global(&self, t: cpl_ty::ty::TopValueId) -> Option<crate::check::Local> {

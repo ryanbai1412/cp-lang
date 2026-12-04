@@ -58,6 +58,14 @@ impl Show for crate::BodyAnswer {
     }
 }
 
+impl Show for crate::TopRead {
+    fn show(&self, _: &dyn Names, out: &mut Shown) {
+        out.count("ranges", self.ranges.len());
+        out.count("domains", self.domains.len());
+        out.count("lambdas", self.lambdas.len());
+    }
+}
+
 impl Show for crate::InstanceAnswer {
     fn show(&self, names: &dyn Names, out: &mut Shown) {
         if let Some(t) = &self.typed {
