@@ -163,7 +163,10 @@ impl<'a> Infer<'a> {
         let Some(f) = (self.methods.renamed_from(m).into_iter()).find_map(|id| {
             let f = self.items.f(id);
             (f.aka_args.iter()).find(|(a, k)| a == m && *k == n)?;
-            self.member_named(&rt, self.syms.get(&f.name)).map(|_| f)
+            let generic = matches!(f.self_ty, Some(Ty::Param(_)));
+            (self.member_named(&rt, self.syms.get(&f.name)).is_some()
+                || (!generic && decls::self_fits(self.items, id, &rt)))
+            .then_some(f)
         }) else {
             return false;
         };

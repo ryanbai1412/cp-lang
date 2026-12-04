@@ -28,7 +28,6 @@ const OWED: &[(&str, &str)] = &[
     ("partition_point", CHECKER),
     ("reverse_view_help", LINT),
     ("same_place", LINT),
-    ("split_on_space", CHECKER),
     ("sum", LINT),
     ("sum_2", LINT),
     ("undeclared_return", K1),

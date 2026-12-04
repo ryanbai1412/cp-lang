@@ -301,6 +301,7 @@ pub fn split_once(self: Str, sep: Char) -> ?(Str, Str):
 /// traps: never
 /// example: `" a  b\tc ".split_whitespace() == ["a", "b", "c"]`
 /// example: `"   ".split_whitespace() == []`
+@aka(split, args: 0)
 pub fn split_whitespace(self: Str) -> List<Str>:
     var out: List<Str> = []
     var cur = Str()

@@ -963,12 +963,6 @@ pub static ARG_NAME: Shape = shape(
     "CP Lang names this argument `{}`",
     "",
 );
-pub static SPLIT_ON_SPACE: Shape = shape(
-    "split_on_space",
-    codes::WRONG_ARG_COUNT,
-    "a string splits on one `Char`: `split(' ')`",
-    "",
-);
 
 /// Every shape row; `all` walks them after the named rows.
 pub static SHAPES: &[&Shape] = &[
@@ -1082,5 +1076,4 @@ pub static SHAPES: &[&Shape] = &[
     &LIST_RESIZE,
     &MAP_GET_DEFAULT,
     &ARG_NAME,
-    &SPLIT_ON_SPACE,
 ];
