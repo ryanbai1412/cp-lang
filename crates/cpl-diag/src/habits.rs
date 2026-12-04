@@ -550,6 +550,17 @@ pub static NEW_WORDS: [&str; 1] = ["new"];
 pub static CASE_WORDS: [&str; 1] = ["case"];
 pub static NPOS_WORDS: [&str; 1] = ["npos"];
 pub static FORMAT_WORDS: [&str; 1] = ["format"];
+/// C's declaration with no value, `string w;` (`c_decl_error`): the type word and the CP Lang
+/// type it declares, and the stream a declare-then-read line reads from, `cin >> w;`.
+pub static C_DECL_TYPES: [(&str, &str); 6] = [
+    ("int", "Int"),
+    ("long", "Int"),
+    ("double", "F64"),
+    ("bool", "Bool"),
+    ("string", "Str"),
+    ("char", "Char"),
+];
+pub static CIN_WORDS: [&str; 1] = ["cin"];
 /// Python's line read converted per word, `map(int, input().split())` (`tuple_assign`): the
 /// call's word, then a type word from [`C_CASTS`].
 pub static SPLIT_READS: [&str; 1] = ["map"];

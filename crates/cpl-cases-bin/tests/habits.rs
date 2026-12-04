@@ -20,7 +20,6 @@ const PARSER: &str = "habits: parser recovery, by construct family";
 const OWED: &[(&str, &str)] = &[
     ("bad_operands_2", CHECKER),
     ("by_twin", CHECKER),
-    ("c_decl_error", PARSER),
     ("c_range_for_3", PARSER),
     ("changes", PARSER),
     ("empty_dict", CHECKER),

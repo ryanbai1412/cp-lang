@@ -587,4 +587,49 @@ impl Parser<'_> {
         );
         true
     }
+
+    /// The CP Lang type of C's `string w;`, a declaration with no value, when one is ahead.
+    pub(in crate::parser) fn c_decl_ahead(&self) -> Option<&'static str> {
+        let ty = habits::C_DECL_TYPES.iter().find(|c| c.0 == self.text());
+        ty.filter(|_| self.nth(1) == T::Ident && self.nth(2) == T::Semi)
+            .map(|c| c.1)
+    }
+
+    /// `string w;`, and `string w; cin >> w;` with it: one error at the declaration, and the
+    /// line as one missing value whose tokens are skipped. A name declared with no value is
+    /// left unbound, as a `let` with a missing value would leave its type an unexplained error.
+    /// A declare-then-read line is fixed to the read it means, `let w: Str = read()`.
+    pub(in crate::parser) fn c_decl(&mut self) -> bool {
+        let Some(ty) = self.c_decl_ahead() else {
+            return false;
+        };
+        let (word, name) = (self.text(), self.nth_text(1));
+        let mut last = 4;
+        while !self.nth_text(last).is_empty() && self.nth_text(last).bytes().all(|b| b == b'>') {
+            last += 1;
+        }
+        let read = habits::CIN_WORDS.contains(&self.nth_text(3))
+            && last > 4
+            && self.nth_text(last) == name
+            && self.nth(last + 1) == T::Semi;
+        let last = if read { last + 1 } else { 2 };
+        let start = self.span().start;
+        let (decl, line) = (
+            Span::new(start, self.nth_span(2).end),
+            Span::new(start, self.nth_span(last).end),
+        );
+        let mut diag = (msgs::foreign::LET_KEYWORD.error(decl, &[&word]))
+            .with_help(habits::C_DECL_ERROR.say(&[]));
+        if read {
+            let new = format!("let {name}: {ty} = read()");
+            diag = diag.with_fix(habits::WRITE.say(&[&new]), line, new.clone());
+        }
+        self.start(NodeKind::ExprStmt);
+        self.start(NodeKind::MissingExpr);
+        (0..=last).for_each(|_| self.bump_as(T::Skipped));
+        self.finish();
+        self.finish();
+        self.diagnostics.push(diag);
+        true
+    }
 }

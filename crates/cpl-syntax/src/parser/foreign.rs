@@ -126,6 +126,7 @@ impl Parser<'_> {
             && self.nth_closes(1).is_some_and(|c| self.nth(c + 1) == T::Eq);
         habits::C_DECL_WORDS.contains(&self.text()) && (named || unpacked)
             || self.split_read_ahead().is_some()
+            || self.c_decl_ahead().is_some()
     }
 
     /// The keyword a `let` statement is read with: C++'s `auto x = 0` (`c_auto`) is the `var` a
@@ -151,7 +152,7 @@ impl Parser<'_> {
 
     /// The one error for C++'s `auto x = 0`, then the statement it begins.
     pub(super) fn c_auto(&mut self) {
-        if self.split_read() {
+        if self.split_read() || self.c_decl() {
             return;
         }
         let at = self.checkpoint();
