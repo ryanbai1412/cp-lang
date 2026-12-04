@@ -21,7 +21,10 @@ while read -r id sha updated; do
     # The live commit's own run is often cancelled and so never listed; a run
     # that ended before the live site was built is no newer than it.
     [ -z "$built" ] || [[ "$updated" > "$built" ]] || { echo "site-deployable: no passing commit since the live build ($built)" >&2; exit 0; }
-    jobs=$(retry gh run view "$id" -R "$repo" --json jobs --jq '.jobs[] | select(.name == "site build" or (.name | startswith("site browser tests"))) | "\(.conclusion) \(.name)"')
+    # A run whose jobs GitHub keeps failing to list is not known to pass: an
+    # older run may still move the site, and the next push looks again.
+    jobs=$(retry gh run view "$id" -R "$repo" --json jobs --jq '.jobs[] | select(.name == "site build" or (.name | startswith("site browser tests"))) | "\(.conclusion) \(.name)"') ||
+        { echo "site-deployable: skipping run $id: its jobs could not be read" >&2; continue; }
     grep -q '^success site build$' <<<"$jobs" || continue
     # Every part of the browser tests passed, and there was at least one.
     grep -q '^success site browser tests' <<<"$jobs" || continue
