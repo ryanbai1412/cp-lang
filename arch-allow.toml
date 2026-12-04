@@ -3,7 +3,6 @@
 # The end state is an empty file.
 
 [answer-hash-order]
-"crates/cpl-cpp/src/lib.rs" = 6
 "crates/cpl-driver/src/check_cx.rs" = 1
 "crates/cpl-driver/src/check_only.rs" = 1
 "crates/cpl-driver/src/consts.rs" = 5
@@ -21,7 +20,6 @@
 "crates/cpl-driver/src/linked.rs" = 1
 "crates/cpl-driver/src/linked/lowered.rs" = 1
 "crates/cpl-driver/src/program.rs" = 1
-"crates/cpl-engine/src/peep.rs" = 1
 
 [arch-deps]
 "cpl-db -> cpl-base" = 1

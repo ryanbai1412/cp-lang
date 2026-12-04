@@ -5,7 +5,7 @@ use cpl_ir::layout::{Layouts, Shape};
 use cpl_ir::ops;
 use cpl_ir::prog::{CTy, Program};
 use cpl_ir::run::{HostFailure, Limits};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Appends formatted text to a `String`.
 macro_rules! put {
@@ -198,12 +198,12 @@ struct Emit<'a> {
     funcs: &'a [Func<CTy>],
     /// Generators and lenders that can reach themselves.
     recursive: Vec<bool>,
-    names: HashMap<CTy, String>,
+    names: BTreeMap<CTy, String>,
     order: Vec<CTy>,
     /// The IR's layout table: field order, members and where the tag is.
     lays: Layouts,
     /// The bytes a cell of each storage type takes (`Layouts::cell_bytes`).
-    cells: HashMap<CTy, i64>,
+    cells: BTreeMap<CTy, i64>,
     /// The origins of the fn being printed (`Func::origins`).
     origins: std::cell::Cell<&'a [u32]>,
     /// The local types of the fn being printed (`Func::locals`).
@@ -224,10 +224,10 @@ pub fn emit(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
         p,
         funcs,
         recursive: recursive_regions(funcs),
-        names: HashMap::new(),
+        names: BTreeMap::new(),
         order: Vec::new(),
         lays: Layouts::default(),
-        cells: HashMap::new(),
+        cells: BTreeMap::new(),
         origins: std::cell::Cell::new(&[]),
         locals: std::cell::Cell::new(&[]),
         drops: std::cell::Cell::new(&[]),
@@ -373,7 +373,7 @@ impl Emit<'_> {
     /// (`cpl_raw<T>`) and references need only T's declaration, which is what lets a
     /// function value reach itself through a list.
     fn by_value_order(&self) -> Vec<CTy> {
-        fn visit(e: &Emit, t: &CTy, done: &mut HashSet<CTy>, out: &mut Vec<CTy>) {
+        fn visit(e: &Emit, t: &CTy, done: &mut BTreeSet<CTy>, out: &mut Vec<CTy>) {
             let t = e.p.rep(t);
             let parts: Vec<CTy> = match t {
                 CTy::Struct(..) => e.p.parts(t),
@@ -391,7 +391,7 @@ impl Emit<'_> {
             }
             out.push(t.clone());
         }
-        let (mut done, mut out) = (HashSet::new(), Vec::new());
+        let (mut done, mut out) = (BTreeSet::new(), Vec::new());
         for t in &self.order {
             visit(self, t, &mut done, &mut out);
         }

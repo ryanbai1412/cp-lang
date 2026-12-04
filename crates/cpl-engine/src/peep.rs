@@ -18,7 +18,7 @@ pub(crate) fn tidy(c: &mut Code) {
         .filter_map(|m| m.first())
         .flat_map(|&(_, ch)| c.chains[ch as usize].iter().map(|&(_, save)| save))
         .collect();
-    let mut saved: std::collections::HashMap<Vec<u32>, u32> =
+    let mut saved: std::collections::BTreeMap<Vec<u32>, u32> =
         (c.saved.iter().cloned()).zip(0..).collect();
     let addressed = addressed(c);
     // What leaving a fn reads of its frame: its result, the lent parameters it writes back

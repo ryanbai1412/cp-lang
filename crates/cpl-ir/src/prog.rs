@@ -4,7 +4,7 @@ use crate::msg::Msg;
 use crate::ty::*;
 use std::collections::HashMap;
 
-#[derive(Clone, PartialEq, Eq, Hash, Debug)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub enum CTy {
     Int,
     Bool,
@@ -90,7 +90,7 @@ fn clo_ref(k: &InstKey) -> Option<CloRef> {
         FuncKey::Main | FuncKey::Case | FuncKey::Const(_) => None,
     }
 }
-#[derive(Clone, PartialEq, Eq, Hash, Debug)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub struct InstKey {
     pub func: FuncKey,
     pub targs: Vec<CTy>,
