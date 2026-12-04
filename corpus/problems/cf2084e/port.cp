@@ -17,7 +17,9 @@ let n: 1..=5000 = read()
 domain Pos = 0..n
 domain Val = 0..n
 let a: [Pos]?Val = read(none: -1)
-let at = a.inverse()
+var at: [Val]?Pos = None
+for (p, v) in a.items:
+    if let x = v: at[x] = p
 
 let blanks = prefix([Pos] i => Int(a[i] == None))
 let m = blanks.prefix(Pos.last!.r)
