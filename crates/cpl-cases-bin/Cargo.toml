@@ -6,11 +6,15 @@ edition.workspace = true
 publish.workspace = true
 
 [dependencies]
+cpl-build-id.workspace = true
 cpl-api.workspace = true
 cpl-driver.workspace = true
 cpl-base.workspace = true
 cpl-ir.workspace = true
 cpl-interp.workspace = true
+
+[build-dependencies]
+cpl-build-id.workspace = true
 
 [dev-dependencies]
 cpl-cases.workspace = true

@@ -1,7 +1,7 @@
 //! The tests' harness binary, never shipped, and the one binary the case runner drives: every
 //! `cpl-dev` command, plus the reference interpreter the tests hold the engine and the C++ to.
 //! `cpl-harness --build-id` prints the hash of the sources it was built from
-//! (`cpl_cases::build_id`), which the runner checks against the checkout.
+//! (`cpl_build_id::tree::of`), which the runner checks against the checkout.
 //!
 //! `cpl-harness FILE --raw|--canonical [--json] [--trace] [--bodies] [--judge NAME=MB]
 //! [--std DIR]` runs FILE on stdin and stdout, streamed, on the reference interpreter, over the raw or the
@@ -64,7 +64,7 @@ const USAGE: &str = "cpl-harness --build-id | CPL-NEXT-ARGS | FILE --raw|--canon
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if has(&args, "--build-id") {
-        return println!("{}", env!("CPL_BUILD_ID"));
+        return println!("{}", env!("CPL_TREE_ID"));
     }
     if has(&args, "--all") {
         let at = args.iter().position(|a| a == "--within");

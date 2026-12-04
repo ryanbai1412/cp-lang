@@ -23,6 +23,14 @@ built = true
 run = "cargo xtask arch"
 
 [[check]]
+id = "arch.build-inputs"
+step = "p1.11"
+tier = "commit"
+oracle = "no answer crate (cpl-driver's closure) declares a cargo feature or optional dependency, or include_*s a file BUILD_ID does not hash other than std/ (std-artifact.md 8)"
+built = true
+run = "cargo xtask arch"
+
+[[check]]
 id = "case.user-lib-parity"
 step = "p1.8"
 tier = "blocking"

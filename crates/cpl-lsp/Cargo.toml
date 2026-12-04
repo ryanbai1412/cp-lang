@@ -7,5 +7,6 @@ publish.workspace = true
 license.workspace = true
 
 [dependencies]
+cpl-build-id.workspace = true
 cpl-api.workspace = true
 cpl-json.workspace = true

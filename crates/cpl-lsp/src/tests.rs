@@ -1014,9 +1014,13 @@ fn initialize_advertises_exactly_the_listed_capabilities() {
     let out = s.handle(&msg(
         r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}"#,
     ));
-    let version = concat!(env!("CARGO_PKG_VERSION"), "+", env!("CPL_BUILD_ID"));
-    assert_eq!(env!("CPL_BUILD_ID").len(), 16);
-    let want = INITIALIZED.replace("VERSION", version);
+    let version = format!(
+        "{}+{:016x}",
+        env!("CARGO_PKG_VERSION"),
+        cpl_build_id::BUILD_ID
+    );
+    assert_eq!(cpl_build_id::hex().len(), 16);
+    let want = INITIALIZED.replace("VERSION", &version);
     assert_eq!(cpl_json::to_string(&out[0]), want);
 }
 

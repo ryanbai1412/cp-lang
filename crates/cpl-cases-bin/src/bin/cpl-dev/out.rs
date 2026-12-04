@@ -71,7 +71,7 @@ pub fn id_line(args: &[String], json: bool) -> String {
         .collect();
     let line = format!(
         "{{\"schema\":\"cpl-id/1\",\"build\":{},\"root\":{},\"profile\":{},\"rustc\":{},\"file\":{},\"input\":{input},\"config\":{}}}",
-        quote(env!("CPL_BUILD_ID")),
+        quote(env!("CPL_TREE_ID")),
         quote(env!("CPL_BUILD_ROOT")),
         quote(env!("CPL_BUILD_PROFILE")),
         quote(env!("CPL_BUILD_RUSTC")),

@@ -1,0 +1,9 @@
+[package]
+name = "cpl-build-id"
+description = "The compiler build's identity, BUILD_ID: one hash over every input that can change an answer but library text (plan/next/design/std-artifact.md 8)."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[build-dependencies]
+cpl-base.workspace = true

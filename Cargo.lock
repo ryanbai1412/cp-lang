@@ -32,6 +32,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "cpl-build-id"
+version = "0.3.0"
+dependencies = [
+ "cpl-base",
+]
+
+[[package]]
 name = "cpl-cases"
 version = "0.3.0"
 dependencies = [
@@ -48,6 +55,7 @@ version = "0.3.0"
 dependencies = [
  "cpl-api",
  "cpl-base",
+ "cpl-build-id",
  "cpl-cases",
  "cpl-corpus",
  "cpl-diag",
@@ -224,6 +232,7 @@ name = "cpl-lsp"
 version = "0.3.0"
 dependencies = [
  "cpl-api",
+ "cpl-build-id",
  "cpl-json",
 ]
 

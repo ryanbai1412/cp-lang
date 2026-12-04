@@ -13,6 +13,7 @@ cpl-config = { path = "crates/cpl-config" }
 cpl-api = { path = "crates/cpl-api" }
 cpl-lsp = { path = "crates/cpl-lsp" }
 cpl-fmt = { path = "crates/cpl-fmt" }
+cpl-build-id = { path = "crates/cpl-build-id" }
 cpl-cases = { path = "crates/cpl-cases" }
 cpl-driver = { path = "crates/cpl-driver" }
 cpl-diag = { path = "crates/cpl-diag" }

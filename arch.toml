@@ -85,11 +85,18 @@ deps = [
 rank = 13
 deps = ["cpl-driver", "cpl-db", "cpl-base", "cpl-diag", "cpl-json", "cpl-fmt"]
 
+# The compiler build's identity, BUILD_ID (plan/next/design/std-artifact.md 8): a leaf only
+# hosts depend on, passing it to the driver as data; the case runner and xtask include its
+# std-only `tree` module by path.
+[cpl-build-id]
+rank = 13
+deps = []
+
 # The language server's protocol core: maps api answers to LSP values, computes no fact
 # (plan/next/design/editor/lsp.md 1).
 [cpl-lsp]
 rank = 14
-deps = ["cpl-api", "cpl-json"]
+deps = ["cpl-api", "cpl-build-id", "cpl-json"]
 
 # The compiler as a WebAssembly module: the language server behind a memory ABI
 # (plan/next/design/editor/web.md 3).
@@ -106,7 +113,7 @@ deps = ["cpl-api", "cpl-lsp", "cpl-json"]
 # never a dependency of a shipped one.
 [cpl-cases-bin]
 rank = 14
-deps = ["cpl-api", "cpl-driver", "cpl-base", "cpl-ir", "cpl-interp"]
+deps = ["cpl-api", "cpl-build-id", "cpl-driver", "cpl-base", "cpl-ir", "cpl-interp"]
 
 [tools]
 compiler_deps = ["cpl-syntax"]

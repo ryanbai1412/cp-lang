@@ -1,7 +1,6 @@
-//! Embeds the build's identity (`cpl-harness --build-id`): the hash of every source it is built
-//! from, which the case runner checks against the checkout before it runs a case.
-#[path = "../cpl-cases/src/build_id.rs"]
-mod build_id;
+//! Embeds the build's sources' hash (`cpl-harness --build-id`), which the case runner checks
+//! against the checkout before it runs a case (`cpl_build_id::tree::of`).
+use cpl_build_id::tree;
 
 fn main() {
     let manifest = std::path::PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").unwrap());
@@ -9,7 +8,7 @@ fn main() {
         .join("../..")
         .canonicalize()
         .expect("the checkout's root");
-    for d in build_id::dirs(&root, "cpl-cases-bin") {
+    for d in tree::dirs(&root, "cpl-cases-bin", tree::Std::With) {
         println!("cargo:rerun-if-changed={}", d.display());
     }
     for f in ["Cargo.toml", "Cargo.lock"] {
@@ -24,7 +23,7 @@ fn main() {
     let profile = std::env::var("PROFILE").unwrap_or_default();
     println!("cargo:rustc-env=CPL_BUILD_PROFILE={profile}");
     println!(
-        "cargo:rustc-env=CPL_BUILD_ID={}",
-        build_id::of(&root, "cpl-cases-bin")
+        "cargo:rustc-env=CPL_TREE_ID={}",
+        tree::of(&root, "cpl-cases-bin")
     );
 }

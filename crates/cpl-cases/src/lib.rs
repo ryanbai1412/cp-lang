@@ -3,7 +3,6 @@
 //! (plan/next/design/testing.md).
 
 pub mod artifact;
-pub mod build_id;
 pub mod codecov;
 pub mod counts;
 pub mod determinism;
@@ -12,6 +11,10 @@ pub mod fuzz;
 pub mod header;
 pub mod health;
 pub mod ident;
+// By path, not a dependency: a compiler edit changes `cpl-build-id`, which would rebuild the
+// runner.
+#[path = "../../cpl-build-id/src/tree.rs"]
+pub mod tree;
 
 /// The crate whose binaries (`cpl-dev`, `cpl-harness`) case runs drive and identify.
 pub const HARNESS: &str = "cpl-cases-bin";

@@ -242,7 +242,7 @@ fn coverage(args: Vec<String>) -> ExitCode {
         return usage("no case run yet: run `cargo xtask coverage`");
     };
     let id = cpl_cases::ident::read(&dir);
-    let now = cpl_cases::build_id::of(&root, cpl_cases::HARNESS);
+    let now = cpl_cases::tree::of(&root, cpl_cases::HARNESS);
     let abs = root.canonicalize().unwrap_or(root.clone());
     let line = |file: &str, n: u64| {
         let text = std::fs::read_to_string(root.join(file)).unwrap_or_default();
@@ -274,7 +274,7 @@ fn health(args: Vec<String>) -> ExitCode {
     };
     let read = |f: &str| std::fs::read_to_string(dir.join(f)).unwrap_or_default();
     let (id, times, flaky) = (cpl_cases::ident::read(&dir), read("times.tsv"), read(FLAKY));
-    let now = cpl_cases::build_id::of(&root, cpl_cases::HARNESS);
+    let now = cpl_cases::tree::of(&root, cpl_cases::HARNESS);
     let run = Run {
         id: &id,
         times: &times,
@@ -511,7 +511,7 @@ fn diff(args: Vec<String>) -> ExitCode {
         true => println!("{{\"schema\":\"cpl-id/1\",\"run\":{from:?}}}"),
         false => {
             println!("{from}");
-            let now = cpl_cases::build_id::of(&root, cpl_cases::HARNESS);
+            let now = cpl_cases::tree::of(&root, cpl_cases::HARNESS);
             let rerun = "cargo xtask cases --changed";
             cpl_cases::ident::stale(&from, &now, rerun).inspect(|s| println!("{s}"));
         }

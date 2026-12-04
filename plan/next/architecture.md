@@ -100,11 +100,12 @@ brackets where it differs.
 | `api` | sessions, edits, result types, JSON shapes, the edit engine, run-many/compare and recording (in-process, shared by CLI, LSP, wasm) [cpl-facade, cpl-contract] | requests -> answers | driver, diag, json, fmt |
 | `diag` | the diagnostic code registry and rendering | - | json |
 | `std` | std module texts as data | - | - |
+| `build-id` | the compiler build's identity, BUILD_ID, which hosts pass to the driver as data (design/std-artifact.md 8) [cpl-build-id] | checkout, toolchain, profile -> id | - |
 | `config` | `cp.toml` schema and reading | - | - |
 | `judge` | judge profiles | - | config |
 | `json` | JSON values and deterministic writing | - | - |
 | `cli` | the `cpl` binary: command line, file layout, exit codes | args -> api calls | api, tools |
-| `lsp` | the language server for every editor and the browser | LSP -> api calls | api, json |
+| `lsp` | the language server for every editor and the browser | LSP -> api calls | api, json, build-id |
 | `contest` | `d.cp` + `d.tests/` layout, test, watch, bench, fetch, Competitive Companion | files -> api calls | api, judge |
 | `stress` | generation, comparison, shrinking, saved cases | api program, input model -> cases | api |
 | `fmt` | the one style | tree -> text | syntax |
@@ -112,7 +113,7 @@ brackets where it differs.
 | `doc` | generated references (std, spec, errors, lints) | api -> pages | api |
 | `wasm` | the browser build of the language server | - | lsp |
 | `site` | website and playground [web/] | - | wasm |
-| `cases` | the case format, runner and one status file; conformance, regression and port cases [cpl-cases, cpl-cases-bin] | cases -> statuses | api |
+| `cases` | the case format, runner and one status file; conformance, regression and port cases [cpl-cases, cpl-cases-bin] | cases -> statuses | api, build-id |
 | `bench` | latency, engine speed, C++ speed, size and memory benchmarks | - | api |
 | `xtask` | repository checks: arch, purity, size, std names, requirements, exits | repo -> verdict | none |
 | `ci` | the blocking and nightly runs, platforms, releases | - | xtask |

@@ -5,7 +5,12 @@ use crate::allow::{self, Counts};
 use crate::rules::Arch;
 use crate::ws::{self, Crate};
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::path::{Component, Path, PathBuf};
+
+// By path: xtask depends on no crate (its Cargo.toml).
+#[allow(dead_code)]
+#[path = "../../crates/cpl-build-id/src/tree.rs"]
+mod tree;
 
 const MAX_FILE_LINES: usize = 800;
 const MAX_FN_LINES: usize = 80;
@@ -248,8 +253,87 @@ fn hint(rule: &str) -> &'static str {
             "call queries through Db::get and run optimizer passes through `pass`, which trace them (arch.traced)"
         }
         "unclassified" => "add the crate to arch.toml",
+        "answer-features" => {
+            "an answer crate declares no cargo feature or optional dependency: BUILD_ID's build script cannot see one (arch.build-inputs, std-artifact.md 8)"
+        }
+        "answer-includes" => {
+            "an answer crate includes only its own sources, std/ or a file in cpl-build-id's tree::INCLUDED, which BUILD_ID hashes (arch.build-inputs)"
+        }
         _ => "see handbook/design/v2/08-enforcement.md",
     }
+}
+
+/// What `BUILD_ID` cannot see in an answer crate (`cpl-driver`'s closure; std-artifact.md §8):
+/// a cargo feature, which another crate's build script never learns, and an `include_*` of a
+/// file outside the hashed set (its crates' sources, `tree::INCLUDED`) other than `std/`, which
+/// is an input. Each is a violation with no allowance (arch.build-inputs).
+fn build_inputs(root: &Path, f: &mut Found) {
+    let mut hashed: Vec<PathBuf> = (tree::files(root, "cpl-driver", &[], tree::Std::With))
+        .iter()
+        .map(|p| lexical(p))
+        .collect();
+    hashed.sort();
+    for name in tree::crates(root, "cpl-driver") {
+        let dir = root.join("crates").join(&name);
+        let toml = std::fs::read_to_string(dir.join("Cargo.toml")).unwrap_or_default();
+        let features = |l: &str| l.trim() == "[features]" || declares_optional(l);
+        add(
+            f,
+            "answer-features",
+            name.clone(),
+            count_lines(&toml, features),
+        );
+        for file in ws::sources(&dir) {
+            let text = std::fs::read_to_string(&file).unwrap_or_default();
+            let code = non_test_code(&file, &text);
+            let outside = (included_paths(&code).into_iter())
+                .map(|p| lexical(&file.parent().unwrap_or(root).join(p)))
+                .filter(|p| hashed.binary_search(p).is_err())
+                .count();
+            let key = file
+                .strip_prefix(root)
+                .unwrap_or(&file)
+                .display()
+                .to_string();
+            add(f, "answer-includes", key, outside);
+        }
+    }
+}
+
+/// An optional dependency, which is a feature by another name.
+fn declares_optional(line: &str) -> bool {
+    line.replace(' ', "").contains("optional=true")
+}
+
+/// The literal paths `code`'s `include_str!`, `include_bytes!` and `include!` calls name; a
+/// computed one (`concat!(env!("OUT_DIR"), ..)`, written by the crate's own build script) is
+/// left out.
+fn included_paths(code: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    for mac in ["include_str!(", "include_bytes!(", "include!("] {
+        for (at, _) in code.match_indices(mac) {
+            let rest = code[at + mac.len()..].trim_start();
+            if let Some(lit) = rest.strip_prefix('"') {
+                out.extend(lit.split('"').next());
+            }
+        }
+    }
+    out
+}
+
+/// `path` with its `.` and `..` folded away, without asking the file system.
+fn lexical(path: &Path) -> PathBuf {
+    let mut out = PathBuf::new();
+    for c in path.components() {
+        match c {
+            Component::ParentDir => {
+                out.pop();
+            }
+            Component::CurDir => {}
+            c => out.push(c),
+        }
+    }
+    out
 }
 
 /// The one place a document URI becomes a file (lsp.md 3).
@@ -336,6 +420,7 @@ fn measure(root: &Path, arch: &Arch, crates: &BTreeMap<String, Crate>) -> Found 
             add(&mut f, "unclassified", name.clone(), 1);
         }
     }
+    build_inputs(root, &mut f);
     let rel = |p: &Path| p.strip_prefix(root).unwrap_or(p).display().to_string();
     let std_names = std_item_names(root);
     for c in crates.values() {
@@ -863,6 +948,41 @@ mod tests {
         ] {
             assert!(is_spelling(l) || !decides_from_text(l), "{l}");
         }
+    }
+
+    #[test]
+    fn an_include_names_its_literal_path_folded_against_its_file() {
+        let code = "const A: &str = include_str!(\"../../../spec/lib/inventory.md\");\n\
+                    const B: &[u8] = include_bytes!( \"data.bin\");\n\
+                    include!(concat!(env!(\"OUT_DIR\"), \"/gen.rs\"));\n";
+        assert_eq!(
+            included_paths(code),
+            ["../../../spec/lib/inventory.md", "data.bin"]
+        );
+        let file = Path::new("/r/crates/cpl-std/src/inventory.rs");
+        let at = lexical(
+            &file
+                .parent()
+                .unwrap()
+                .join("../../../spec/lib/inventory.md"),
+        );
+        assert_eq!(at, Path::new("/r/spec/lib/inventory.md"));
+    }
+
+    #[test]
+    fn an_optional_dependency_is_a_feature() {
+        assert!(declares_optional(
+            "serde = { workspace = true, optional = true }"
+        ));
+        assert!(!declares_optional("serde.workspace = true"));
+    }
+
+    #[test]
+    fn the_answer_crates_include_only_what_build_id_hashes() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let mut f = Found::new();
+        build_inputs(&root, &mut f);
+        assert!(f.is_empty(), "{f:?}");
     }
 
     #[test]

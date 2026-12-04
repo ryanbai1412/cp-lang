@@ -2,9 +2,7 @@
 //! manual run never judges an edit the binary does not have: cargo's output and any copy of
 //! it. Only a frozen copy (`target/frozen/<id>/`) runs on, since it is meant to outlive edits
 //! made while it runs, and its id names the build in every record it writes.
-#[allow(dead_code)]
-#[path = "../../../../cpl-cases/src/build_id.rs"]
-mod build_id;
+use cpl_build_id::tree;
 
 /// The crate this binary is built from, whose sources its identity hashes.
 const HARNESS: &str = "cpl-cases-bin";
@@ -47,13 +45,13 @@ pub fn refuse_if_stale() {
         let modified = f.metadata().and_then(|m| m.modified()).ok();
         !cargo_out || matches!((modified, built), (Some(t), Some(b)) if t > b)
     };
-    let Some(newer) = build_id::files_without(&root, HARNESS, &[])
+    let Some(newer) = tree::files(&root, HARNESS, &[], tree::Std::With)
         .into_iter()
         .find(|f| changed(f))
     else {
         return;
     };
-    if build_id::of(&root, HARNESS) == env!("CPL_BUILD_ID") {
+    if tree::of(&root, HARNESS) == env!("CPL_TREE_ID") {
         return;
     }
     let newer = match cargo_out {

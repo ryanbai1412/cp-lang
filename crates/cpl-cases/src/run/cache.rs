@@ -54,8 +54,8 @@ fn front_build() -> &'static str {
 }
 
 fn id_without(skip: &[&str]) -> String {
-    let compiler = crate::build_id::of_without(&cfg().root, crate::HARNESS, skip);
-    let runner = crate::build_id::of_without(&cfg().root, "cpl-cases", &[]);
+    let compiler = crate::tree::of_without(&cfg().root, crate::HARNESS, skip);
+    let runner = crate::tree::of_without(&cfg().root, "cpl-cases", &[]);
     let machine = machine();
     format!(
         "{:016x}",

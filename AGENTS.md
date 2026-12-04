@@ -116,6 +116,7 @@ enforces it; `cargo xtask arch` (the hook and CI) runs them.
 - A crate uses only the contracts its row in `plan/next/architecture.md` lists. [check: arch.contracts]
 - No compiler stage names a std item; use a role or the intrinsic table. [check: arch.std-names]
 - Stage crates do no IO, clocks, env or hash-order work. [check: arch.purity]
+- Answer crates declare no cargo features and `include_*` only files BUILD_ID hashes, or `std/`. [check: arch.build-inputs]
 - A stage shows a decision only as a `log` event (`ev!`), never a print; debugging adds events for the general decision and keeps them. [check: arch.purity]
 - Queries run through `Db::get` and optimizer passes through `pass`, so each is traced with no log line of its own. [check: arch.traced]
 - A status row gets worse only through an unexpired `tests/debt.toml` row. [check: ledger.expiry]
