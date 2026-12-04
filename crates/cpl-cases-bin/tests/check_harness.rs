@@ -12,11 +12,12 @@
 //! `^^^ T`: the node whose span equals the carets has type `T`; when desugared nodes share the
 //! span, the outermost. `^^^ resolves K N`: the name token there resolves to `K N` (`fn add`,
 //! `local total`, `field Point.x`). `^^^ E0302`: a diagnostic with that code has exactly that span
-//! (an empty span, at the first caret). Types and resolutions are read in fn bodies only until K1
-//! places top-level nodes; diagnostics anywhere. Every diagnostic must be marked, so a case
-//! says how many diagnostics it gives, and a case without diagnostics has no node typed
-//! `<error>`, and every node a body reports lies in its fn's text, and each name token holds
-//! one entry (resolution.md R1), so a probe that kept its facts is a miss.
+//! (an empty span, at the first caret). Types, resolutions and diagnostics are read anywhere: in fn
+//! bodies and at the top level, whose nodes `spans(item)` places (check.md K1). Every diagnostic
+//! must be marked, so a case says how many diagnostics it gives, and a case without diagnostics
+//! has no node typed `<error>`, and every node a body or a top-level item reports lies in its
+//! item's text, and each name token holds one entry (resolution.md R1), so a probe that kept its
+//! facts is a miss.
 //!
 //! A case whose required outcome is owed by a later step says so in its first lines:
 //! `// owed: K4 (4.3 drops at parse damage)`. It must miss a marker, so the step that meets it
@@ -134,7 +135,7 @@ fn misses(src: &str, checked: &CheckOnly) -> Result<Vec<String>, String> {
                     .iter()
                     .find(|b| b.span.start <= m.span.start && m.span.end <= b.span.end);
                 let Some(body) = body else {
-                    out.push(format!("line {line}: types and names are read in fn bodies only (K1 adds the top level)"));
+                    out.push(format!("line {line}: no checked item holds `{}`", shown()));
                     continue;
                 };
                 let (found, what) = match &m.want {
@@ -175,7 +176,7 @@ fn misses(src: &str, checked: &CheckOnly) -> Result<Vec<String>, String> {
             .filter(|(s, _)| !inside(s))
         {
             out.push(format!(
-                "fn {}: a node at {}..{} ({what}) lies outside it",
+                "{}: a node at {}..{} ({what}) lies outside it",
                 b.name, s.start, s.end
             ));
         }
@@ -187,17 +188,14 @@ fn misses(src: &str, checked: &CheckOnly) -> Result<Vec<String>, String> {
             let at = src
                 .get(w[0].start as usize..w[0].end as usize)
                 .unwrap_or("?");
-            out.push(format!(
-                "fn {}: `{at}` holds more than one name entry",
-                b.name
-            ));
+            out.push(format!("{}: `{at}` holds more than one name entry", b.name));
         }
     }
     if checked.diagnostics.is_empty() {
         for b in &checked.bodies {
             for (s, t) in b.types.iter().filter(|(_, t)| t.contains("<error>")) {
                 let w = src.get(s.start as usize..s.end as usize).unwrap_or("?");
-                out.push(format!("fn {}: `{w}` is {t} with no diagnostic", b.name));
+                out.push(format!("{}: `{w}` is {t} with no diagnostic", b.name));
             }
         }
     }
@@ -327,7 +325,7 @@ fn a_token_resolved_twice_is_a_miss() {
     let a = src.find("(a)").unwrap() as u32 + 1;
     let entry = (Span::new(a, a + 1), "param a".to_string());
     let body = |resolved| cpl_api::dev::CheckedBody {
-        name: "f".to_string(),
+        name: "fn f".to_string(),
         span: Span::new(0, src.find("f(1)").unwrap() as u32),
         types: Vec::new(),
         resolved,

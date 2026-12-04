@@ -15,7 +15,7 @@ pub struct BodyScope<'a> {
     /// The item the body is in, where a constant type argument it writes is found.
     pub item: Option<ItemId>,
     /// Where a name a type writes names a struct or a domain, for the editor.
-    pub seen: Option<&'a std::cell::RefCell<Vec<(cpl_diag::Span, TypeName)>>>,
+    pub seen: Option<&'a std::cell::RefCell<TypeNames>>,
 }
 
 impl BodyScope<'_> {
@@ -56,7 +56,7 @@ impl BodyScope<'_> {
 }
 
 /// Where a type names a struct, a domain, an alias or a core type, item-relative, for the editor.
-pub type TypeNames = Vec<(cpl_diag::Span, TypeName)>;
+pub type TypeNames = Vec<(cpl_base::ids::NodeId, TypeName)>;
 
 /// What a name written in a type names, for the editor.
 #[derive(Clone, Debug, PartialEq)]
@@ -84,7 +84,7 @@ pub enum TypeName {
 /// Records that `name`, written in a type, names value `v`.
 pub(super) fn see_value(cx: &TyCx, name: &SyntaxToken, v: TypeName) {
     if let Some(seen) = cx.seen {
-        seen.borrow_mut().push((name.span(), v));
+        seen.borrow_mut().extend(name.id().map(|id| (id, v)));
     }
 }
 
@@ -97,7 +97,8 @@ pub(super) fn see_fields(cx: &TyCx, d: StructId, fields: &[next::RecordTypeField
     for n in fields.iter().filter_map(|f| f.name()) {
         let i = (cx.syms.get(n.text())).and_then(|s| order.iter().position(|o| *o == s));
         if let Some(i) = i {
-            seen.borrow_mut().push((n.span(), TypeName::Field(d, i)));
+            seen.borrow_mut()
+                .extend(n.id().map(|id| (id, TypeName::Field(d, i))));
         }
     }
 }
@@ -110,7 +111,8 @@ pub(super) fn see(cx: &TyCx, segs: &[SyntaxToken], n: Sym) {
         return;
     };
     if let Some(i) = cx.generics.iter().position(|g| *g == n) {
-        seen.borrow_mut().push((last.span(), TypeName::Generic(i)));
+        seen.borrow_mut()
+            .extend(last.id().map(|id| (id, TypeName::Generic(i))));
         return;
     }
     if cx.self_name == Some(n) {
@@ -132,7 +134,7 @@ pub(super) fn see(cx: &TyCx, segs: &[SyntaxToken], n: Sym) {
     } else {
         return;
     };
-    seen.borrow_mut().push((last.span(), found));
+    seen.borrow_mut().extend(last.id().map(|id| (id, found)));
 }
 
 /// The statement making the top level's type `n`, when `n` names it here and no body's own type

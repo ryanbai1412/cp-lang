@@ -1,11 +1,13 @@
 //! A program file's name index (editor/resolution.md §5): each name token its items and bodies
 //! resolved, at its place in the file, with the declaration it names. Neither owner is redone
 //! here: item names are `names(item)`'s, body names each checked body's.
-use crate::check::{Local, Resolution, TypeFit, TypeRef, TypedFn, Wanted};
-use crate::front::items::{ItemAt, ItemNames, ItemOf, Items};
+use crate::check::{Local, Resolution, Scoped, TypeFit, TypeRef, TypedFn, Wanted};
+use crate::front::items::{ItemAt, ItemNames, ItemOf, ItemSpans, Items};
 use crate::linked::{Body, Declared, Scope};
 use cpl_base::build::Build;
-use cpl_base::ids::{DeclKey, FileId, ItemId, ItemNo, ItemPath, SourceId, Span, PROGRAM};
+use cpl_base::ids::{
+    DeclKey, FileId, ItemId, ItemNo, ItemPath, NodeId, NodeRef, SourceId, Span, PROGRAM,
+};
 use cpl_db::db::{Db, DbError};
 use cpl_items::decls::{self, Decls};
 use cpl_items::modules::Loaded;
@@ -20,6 +22,8 @@ mod domains;
 mod items;
 mod kinds;
 mod overloads;
+mod places;
+use places::Places;
 mod shows;
 mod top;
 mod types;
@@ -192,12 +196,11 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
     let mut scopes = Vec::new();
     let mut written = Vec::new();
     let statements = item_names(db, root, (&mut out, &mut scopes, &mut written))?;
-    let top = db.get::<crate::linked::Top>(&(root.clone(), build.clone()))?;
+    let linked = db.get::<crate::linked::Top>(&(root.clone(), build.clone()))?;
     let d = db.get::<Declared>(root)?.0;
     let consts: BTreeSet<ItemId> = d.consts.iter().map(|c| c.item.clone()).collect();
     let memos = memo_fns(db, &d, &consts)?;
-    let top_doms = top.0.domains.clone();
-    let top = Top::new(&top.0.typed, statements, (consts, memos.clone()));
+    let top_doms = linked.0.domains.clone();
     let program = (d.module_names.iter())
         .position(|m| m == PROGRAM)
         .map(decls::ModId);
@@ -210,6 +213,14 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
             bodies.push((f, a));
         }
     }
+    let checked = (bodies.iter()).map(|(_, a)| &a.0.typed);
+    let places = Places::of(db, checked.chain([&linked.0.typed]))?;
+    let top = Top::new(
+        &linked.0.typed,
+        statements,
+        (consts, memos.clone()),
+        &places,
+    );
     let domains = (top_doms.iter())
         .chain(bodies.iter().flat_map(|(_, a)| &a.0.domains))
         .map(|(i, info)| (i.clone(), info.shown()))
@@ -219,13 +230,15 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
         n.shown = n.decl.as_ref().and_then(|k| shows.of_key(k));
     }
     let typed = (bodies.iter()).map(|(f, a)| (Some(*f), &a.0.typed));
-    let doms = body_domains((&d, &shows), &top, typed.clone().chain([(None, top.typed)]));
-    let types = body_types((&d, &shows), &top, typed.chain([(None, top.typed)]));
+    let all = typed.clone().chain([(None, top.typed)]);
+    let doms = body_domains((&d, &shows), (&top, &places), all.clone());
+    let types = body_types((&d, &shows), (&top, &places), all);
+    let read = (&top, &doms, &types, &places);
     for (f, a) in &bodies {
-        let keys = Keys::new((&d, &shows), Some(*f), &a.0.typed, (&top, &doms, &types));
+        let keys = Keys::new((&d, &shows), Some(*f), &a.0.typed, read);
         body(db, &keys, &mut out, &mut scopes)?;
     }
-    let top_keys = Keys::new((&d, &shows), None, top.typed, (&top, &doms, &types));
+    let top_keys = Keys::new((&d, &shows), None, top.typed, read);
     signature_types(db, &d, program, &top_keys, &mut out)?;
     body(db, &top_keys, &mut out, &mut scopes)?;
     let module = module_offers(&d, program, &top_keys);
@@ -262,26 +275,28 @@ fn body(
     out: &mut Vec<Indexed>,
     scopes: &mut Vec<Span>,
 ) -> Result<(), DbError> {
-    for s in (keys.typed.scopes.iter()).filter(|s| &*s.item.module == PROGRAM) {
-        if let Some(start) = db.get::<ItemAt>(&s.item)? {
-            scopes.push(shifted(s.span, start));
-        }
-    }
+    let program = (keys.typed.scopes.iter()).filter(|s| &*s.first.item.module == PROGRAM);
+    scopes.extend(program.filter_map(|s| keys.places.covered(s)));
     let mut roots: BTreeMap<ItemId, Option<SyntaxNode>> = BTreeMap::new();
     for r in keys
         .typed
         .resolved
         .iter()
-        .filter(|r| &*r.item.module == PROGRAM)
+        .filter(|r| &*r.at.item.module == PROGRAM)
     {
-        let Some(start) = db.get::<ItemAt>(&r.item)? else {
+        let (places, item) = (keys.places, &r.at.item);
+        let (Some(at), Some(local)) = (places.file(&r.at), places.local(&r.at)) else {
             continue;
         };
-        if !roots.contains_key(&r.item) {
-            let root = db.get::<ItemOf>(&r.item)?;
-            roots.insert(r.item.clone(), root.map(|i| SyntaxNode::new_root(i.green)));
+        let start = at.start - local.start;
+        if !roots.contains_key(item) {
+            let root = db.get::<ItemOf>(item)?;
+            roots.insert(item.clone(), root.map(|i| SyntaxNode::new_root(i.green)));
         }
-        let token = roots[&r.item].as_ref().and_then(|s| token_at(s, r.at));
+        let token = match roots[item].as_ref().and_then(|s| s.element(r.at.node)) {
+            Some(SyntaxElement::Token(t)) => Some(t),
+            Some(SyntaxElement::Node(_)) | None => None,
+        };
         let declares = matches!(
             r.to,
             Resolution::Binds(_) | Resolution::BindsDomain { .. } | Resolution::BindsType { .. }
@@ -293,12 +308,19 @@ fn body(
             }
         );
         let named = token.as_ref().map(|t| t.parent().kind());
+        // A member hole is keyed to its `.`; what completes it is written right after.
+        let dot = token.as_ref().is_some_and(|t| t.kind() == TokenKind::Dot);
+        let at = if hole && dot {
+            Span::new(at.end, at.end)
+        } else {
+            at
+        };
         out.push(Indexed {
-            at: shifted(r.at, start),
+            at,
             decl: keys.of(&r.to),
             declares,
             member: hole || named == Some(NodeKind::FieldExpr),
-            seen_from: start + seen_from(token.as_ref(), r.at),
+            seen_from: start + seen_from(token.as_ref(), local),
             written: false,
             shown: keys.shown(&r.to),
             offered: keys.offered(&r.to),
@@ -325,6 +347,7 @@ struct Keys<'a> {
     top: &'a Top<'a>,
     doms: &'a BodyDomains,
     types: &'a BodyTypes,
+    places: &'a Places,
 }
 
 impl<'a> Keys<'a> {
@@ -332,14 +355,14 @@ impl<'a> Keys<'a> {
         (d, shows): (&'a Decls, &'a Shows<'a>),
         owner: Option<ty::FnId>,
         typed: &'a TypedFn,
-        (top, doms, types): (&'a Top<'a>, &'a BodyDomains, &'a BodyTypes),
+        (top, doms, types, places): (&'a Top<'a>, &'a BodyDomains, &'a BodyTypes, &'a Places),
     ) -> Keys<'a> {
         let binders = (typed.resolved.iter())
             .filter_map(|r| {
                 let Resolution::Binds(VarRef::Local(l)) = r.to else {
                     return None;
                 };
-                Some((l, r.at.start))
+                Some((l, places.local(&r.at)?.start))
             })
             .collect();
         Keys {
@@ -351,6 +374,7 @@ impl<'a> Keys<'a> {
             top,
             doms,
             types,
+            places,
         }
     }
 
@@ -728,22 +752,6 @@ fn seen_from(token: Option<&SyntaxToken>, at: Span) -> u32 {
         .filter(|c| holds(c.pattern()));
     let lets = lets.map(|s| s.syntax().span().end);
     (lets.or(clause.map(|c| c.syntax().span().end))).unwrap_or(at.end)
-}
-
-/// The token of `node` written at `at`, found by descending into the child that holds it.
-fn token_at(node: &SyntaxNode, at: Span) -> Option<SyntaxToken> {
-    let mut node = node.clone();
-    loop {
-        let holds = |s: Span| s.start <= at.start && at.end <= s.end && s.start < s.end;
-        let child = node.children_with_tokens().find(|e| match e {
-            SyntaxElement::Node(n) => holds(n.span()),
-            SyntaxElement::Token(t) => holds(t.span()),
-        })?;
-        match child {
-            SyntaxElement::Node(n) => node = n,
-            SyntaxElement::Token(t) => return (t.span() == at).then_some(t),
-        }
-    }
 }
 
 fn shifted(at: Span, start: u32) -> Span {

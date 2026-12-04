@@ -960,8 +960,8 @@ struct Tally {
 }
 
 /// The parser's missing expressions in `text`'s damaged lines, in the fn bodies the checker
-/// answers alone, as `(without a type, asked, the first said)`: each should be a node whose
-/// type is not `<error>` (check.md 4.3, 4.4). The top level's wait for K1's `spans(item)`.
+/// answers alone and in the top level's items, as `(without a type, asked, the first said)`:
+/// each should be a node whose type is not `<error>` (check.md 4.3, 4.4).
 fn untyped(checked: &CheckOnly, src: &str, text: &str) -> (usize, usize, Option<String>) {
     let lines = damaged_lines(src, text);
     let mut out = (0, 0, None);

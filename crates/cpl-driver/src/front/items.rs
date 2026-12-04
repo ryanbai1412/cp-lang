@@ -2,12 +2,13 @@
 //! into its top-level items, each keyed by an `ItemId` (module path, name, and which item of
 //! that name it is). `item(ItemId)` is the item's green node and the hash of its text, with no
 //! offsets in either, so an edit to one item changes only that item's answer; where the item
-//! sits in its file is `item_at(ItemId)`, the only answer a line added above it changes.
+//! sits in its file is `item_at(ItemId)`, the only answer a line added above it changes, with
+//! `spans(ItemId)`, where each of its node ids lies.
 use cpl_base::ids::FileId;
 use cpl_base::ids::ItemId;
 use cpl_base::log::Topic;
 use cpl_db::db::{Computing, Db, DbError, Input, Query};
-use cpl_diag::Diagnostic;
+use cpl_diag::{Diagnostic, Span};
 use cpl_syntax::ast::{self, AstNode};
 use cpl_syntax::{GreenNode, SyntaxNode};
 use std::collections::BTreeMap;
@@ -253,6 +254,26 @@ impl Query for ItemAt {
     const STAGE: Topic = Topic::Parse;
     fn compute(db: &Computing<Self>, id: &ItemId) -> Result<Self::Value, DbError> {
         Ok(node(db, id)?.map(|(_, at)| at))
+    }
+}
+
+/// `spans(ItemId)`: where each of the item's node ids lies in its file, in id order. A fact
+/// keyed by node id finds its text here, so a line added above the item changes this answer and
+/// no fact (check.md 3).
+pub struct ItemSpans;
+impl Query for ItemSpans {
+    type Key = ItemId;
+    type Value = Option<Arc<[Span]>>;
+    const NAME: &'static str = "spans";
+    const STAGE: Topic = Topic::Parse;
+    fn compute(db: &Computing<Self>, id: &ItemId) -> Result<Self::Value, DbError> {
+        let (Some(it), Some(at)) = (db.get::<ItemOf>(id)?, db.get::<ItemAt>(id)?) else {
+            return Ok(None);
+        };
+        let spans = SyntaxNode::new_root(it.green).id_spans().into_iter();
+        Ok(Some(
+            spans.map(|s| Span::new(s.start + at, s.end + at)).collect(),
+        ))
     }
 }
 

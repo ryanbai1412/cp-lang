@@ -21,7 +21,7 @@ impl Infer<'_> {
         if let Some(next::Type::Path(p)) = a.ty() {
             let last = p.segments().last();
             (last.into_iter())
-                .for_each(|t| self.resolve(t.span(), Resolution::Type(TypeRef::Struct(d))));
+                .for_each(|t| self.resolve(Self::tok(&t), Resolution::Type(TypeRef::Struct(d))));
         }
         let generics = self.items.s(d).generics.clone();
         if values.len() != generics.len() {

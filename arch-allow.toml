@@ -39,7 +39,7 @@
 "std-window/track-infers-element-from-sequence.cp" = 1
 
 [file-lines]
-"crates/cpl-check/src/call.rs" = 1650
+"crates/cpl-check/src/call.rs" = 1600
 "crates/cpl-check/src/domain.rs" = 850
 "crates/cpl-check/src/expr.rs" = 1775
 "crates/cpl-check/src/lib.rs" = 1950

@@ -3,6 +3,7 @@ use super::call::CallArg;
 use super::expr::block;
 use super::*;
 use crate::DomId;
+use cpl_base::ids::NodeId;
 use cpl_base::unbuilt::Unbuilt;
 impl<'a> Infer<'a> {
     /// The key of the next domain this body declares (R02.9.2).
@@ -479,7 +480,13 @@ impl<'a> Infer<'a> {
     }
     /// A declared fn passed where a fn of fewer parameters is wanted: its defaults fill the rest,
     /// so `xs.map(bump)` is `xs.map(x => bump(x))` (R06.1.8).
-    pub(super) fn filled(&mut self, n: &str, want: Option<&Ty>, span: Span) -> Option<TExpr> {
+    pub(super) fn filled(
+        &mut self,
+        n: &str,
+        want: Option<&Ty>,
+        span: Span,
+        id: Option<NodeId>,
+    ) -> Option<TExpr> {
         let Some(Ty::Fn(ps, ..)) = want.map(|w| self.shallow(w)) else {
             return None;
         };
@@ -489,11 +496,17 @@ impl<'a> Infer<'a> {
         {
             return None;
         }
-        Some(self.forwarding(n, ps.len(), want, span))
+        Some(self.forwarding(n, ps.len(), want, (span, id)))
     }
     /// `(a, ..) => n(a, ..)`: a lambda of `k` parameters that calls the fn `n` with them; the
-    /// name at `span` resolves to the fn that call takes.
-    fn forwarding(&mut self, n: &str, k: usize, want: Option<&Ty>, span: Span) -> TExpr {
+    /// name at `span`, its token `id` when written, resolves to the fn that call takes.
+    fn forwarding(
+        &mut self,
+        n: &str,
+        k: usize,
+        want: Option<&Ty>,
+        (span, id): (Span, Option<NodeId>),
+    ) -> TExpr {
         let params = (0..k)
             .map(|_| LamParam {
                 pat: None,
@@ -506,13 +519,7 @@ impl<'a> Infer<'a> {
             let args: Vec<CallArg> = (xs.into_iter())
                 .map(|x| CallArg::held(None, x, span))
                 .collect();
-            cx.call_named(
-                CalleeName::written(&name, span),
-                &[],
-                &args,
-                span,
-                Some(ret),
-            )
+            cx.call_named(CalleeName { name: &name, id }, &[], &args, span, Some(ret))
         };
         self.lambda_of(params, None, LamBody::Built(Box::new(body)), want, span)
     }
@@ -542,7 +549,7 @@ impl<'a> Infer<'a> {
     pub(super) fn defaulted_fn_value(
         &mut self,
         n: &str,
-        span: Span,
+        (span, id): (Span, Option<NodeId>),
         want: Option<&Ty>,
     ) -> Option<TExpr> {
         let Ty::Fn(ps, ..) = self.shallow(want?) else {
@@ -564,7 +571,7 @@ impl<'a> Infer<'a> {
         {
             return None;
         }
-        Some(self.forwarding(n, ps.len(), want, span))
+        Some(self.forwarding(n, ps.len(), want, (span, id)))
     }
 
     /// The fields a lambda's parameters take apart when it is passed as a fn of one value of

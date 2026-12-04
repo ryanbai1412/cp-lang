@@ -4,7 +4,7 @@ fn main(n: Int):
     domain V = 0..n
     var a: [Pair<V>]Int = 0
     a[Pair<V>.last!] = 5
-//         ^ resolves domain program.main@0.0#0
+//         ^ resolves domain V
     print(a.sum())
 
 main(4)

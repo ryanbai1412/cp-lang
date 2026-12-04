@@ -874,8 +874,9 @@ impl<'a> Infer<'a> {
         // to right (R01.6.1); the first run's names stand for the type and value written once.
         for (i, pat) in pats.iter().enumerate() {
             let ((), run) = self.trial(|cx| cx.let_one(l, pat, mutable, at, out));
-            let own = self.at(pat);
-            self.commit_where(run, |s| i == 0 || own.contains(s));
+            let ((lo, hi), item) = (Self::ids(pat), self.b.item.clone());
+            let own = |at: &cpl_base::ids::NodeRef| at.item == item && (lo..=hi).contains(&at.node);
+            self.commit_where(run, |at| i == 0 || own(at));
         }
     }
     /// One name or pattern of `let_stmt`'s, bound to its own run of the value.

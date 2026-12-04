@@ -84,7 +84,11 @@ impl Infer<'_> {
     /// Keeps what `t` said and those of its name facts whose token lies in a span `keep` takes:
     /// for a check that reads written syntax a kept check already read, whose facts for that
     /// syntax would be the same tokens again (each token resolves once).
-    pub(super) fn commit_where(&mut self, t: Trial, keep: impl Fn(Span) -> bool) {
+    pub(super) fn commit_where(
+        &mut self,
+        t: Trial,
+        keep: impl Fn(&cpl_base::ids::NodeRef) -> bool,
+    ) {
         self.b.recorded.append_where(t.facts, keep);
     }
     /// Drops all `t` output: its name facts, never the body's, and what it said.

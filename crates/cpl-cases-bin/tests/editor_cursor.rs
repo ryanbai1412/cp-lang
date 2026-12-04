@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 /// The features with golden cases; each needs at least one.
-const FEATURES: &[&str] = &["complete", "hover", "signature"];
+const FEATURES: &[&str] = &["complete", "hover", "signature", "type"];
 const CURSOR: char = '‸';
 /// Labels an `expect` line shows; ` ...` ends it when more follow.
 const SHOWN: usize = 6;
@@ -96,6 +96,9 @@ fn answers(feature: &str, src: &str, want: &BTreeMap<String, String>) -> Got {
                 .collect(),
             "hover" => (f.hover(at).expect("not cancelled").into_iter())
                 .map(|h| h.title)
+                .collect(),
+            "type" => (f.hover(at).expect("not cancelled").into_iter())
+                .filter_map(|h| h.ty)
                 .collect(),
             "signature" => signature(&f, at),
             other => panic!("no golden runner for feature `{other}`"),

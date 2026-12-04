@@ -301,7 +301,11 @@ impl<'a> Shows<'a> {
     }
 
     pub(super) fn text(&self, t: &Ty) -> String {
-        cpl_ty::show::ty_text_with(t, &crate::show::ItemPaths(self.d), self)
+        let written = crate::show::AsWritten {
+            loaded: self.loaded,
+            domains: &self.domains,
+        };
+        cpl_ty::show::ty_text_with(t, &crate::show::ItemPaths(self.d), &written)
     }
 }
 
@@ -344,22 +348,4 @@ fn decorator(name: &str) -> Option<Arc<Shown>> {
         ty: None,
         docs: Some(format!("{doc} ({rule}).")),
     }))
-}
-
-/// A hover names a body's domain by its name or ends and a constant argument by its text.
-impl cpl_ty::show::Written for Shows<'_> {
-    fn domain(&self, d: &ty::DomId) -> String {
-        match self.domains.get(d) {
-            Some(shown) => shown.clone(),
-            None if !d.item.name.is_empty() => d.item.name.to_string(),
-            None => "a range".into(),
-        }
-    }
-
-    fn constant(&self, at: &SourceId) -> String {
-        let text = self.loaded.text_of(at);
-        let span = text.span(at);
-        let written = text.text.get(span.start as usize..span.end as usize);
-        written.map_or_else(|| "a constant".into(), |w| w.trim().to_string())
-    }
 }

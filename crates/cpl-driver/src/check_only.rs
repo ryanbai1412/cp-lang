@@ -1,19 +1,19 @@
 //! A program checked and no further, the isolated check harness's answer (check.md 8, K0): its
-//! syntax, declaration and check diagnostics, and each of its fn bodies as the checker answered
-//! it alone, every span in the program's file. Nothing is lowered, linked or ownership-checked,
-//! so a case's time is the front half's alone. The top level gives diagnostics only: its nodes'
-//! spans are relative to items they do not name until K1's `spans(item)`.
+//! syntax, declaration and check diagnostics, each of its fn bodies as the checker answered it
+//! alone, and each top-level item as the top level answered it, every span in the program's
+//! file. Nothing is lowered, linked or ownership-checked, so a case's time is the front half's
+//! alone.
 use crate::check::{Resolution, TExpr, TStmt, TypeRef, TypedFn, TK};
 use crate::host::in_program;
 use crate::{Diag, Stage};
 use cpl_base::build::Build;
-use cpl_base::ids::{FileId, SourceId};
+use cpl_base::ids::{FileId, ItemId, SourceId, PROGRAM};
 use cpl_db::db::{Db, DbError};
 use cpl_diag::{Diagnostic, Span};
 use cpl_items::decls::{self, Decls};
 use cpl_syntax::{NodeKind, SyntaxNode};
 use cpl_ty::ty::{self, Ty, VarRef};
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 use std::fmt::Write;
 
 /// What the checker answers of a program, through checking alone.
@@ -23,16 +23,17 @@ pub struct CheckOnly {
     /// The internal errors the checker said that every run drops once it says anything else
     /// (`Msg::unexplained`, the driver's filter K3c deletes): `recover.no-internal` counts them.
     pub hidden: Vec<(Stage, Diagnostic)>,
-    /// The program's own fn bodies, in declaration order.
+    /// The program's own fn bodies, in declaration order, then its top-level items that hold
+    /// code, in the order the top level runs them.
     pub bodies: Vec<CheckedBody>,
 }
 
-/// One fn body as the checker answered it alone.
+/// One fn body as the checker answered it alone, or one top-level item as the top level did.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CheckedBody {
-    /// The fn's path: `add`, or `Grid.at` for a method.
+    /// What it is: `fn add`, `fn Grid.at` for a method, `top level` for a top-level item.
     pub name: String,
-    /// The fn's item's text: its header and body.
+    /// The item's text: a fn's header and body, or the top-level statement.
     pub span: Span,
     /// Each expression node, a node before those inside it, and its type as diagnostics show
     /// it. Desugared nodes may share a span; the first of them is the one the user wrote.
@@ -66,28 +67,52 @@ pub(crate) fn check_only(db: &Db, root: &FileId, build: &Build) -> Result<CheckO
         .filter(|&id| d.of_program(d.f(id).module) && crate::answered_alone(&*d, id))
         .collect();
     keyed.check_bodies(build, &alone);
+    let answers: Vec<_> = (alone.iter())
+        .filter_map(|&f| Some((f, keyed.body_answer(build, f)?)))
+        .collect();
+    let domains: BTreeMap<ty::DomId, String> = (top.domains.iter())
+        .chain(answers.iter().flat_map(|(_, a)| &a.domains))
+        .map(|(i, info)| (i.clone(), info.shown()))
+        .collect();
     let mut bodies = Vec::new();
-    for f in alone {
-        let Some(a) = keyed.body_answer(build, f) else {
-            continue;
-        };
+    for (f, a) in &answers {
+        let f = *f;
         said.extend(staged(Stage::Check, &a.msgs));
+        let names = Names {
+            d: &d,
+            written: crate::show::AsWritten {
+                loaded: &loaded,
+                domains: &domains,
+            },
+            top: &top.typed,
+            f: Some(f),
+            body: &a.typed,
+        };
         let item = &d.f(f).item;
-        let start = db.get::<crate::front::items::ItemAt>(item)?;
-        let text = db.get::<crate::front::items::ItemOf>(item)?;
-        if let (Some(start), Some(text)) = (start, text) {
-            let names = Names {
-                d: &d,
-                top: &top.typed,
-                f,
-                body: &a.typed,
-            };
-            let missing = (SyntaxNode::new_root(text.green.clone()).descendants())
-                .filter(|n| n.kind() == NodeKind::MissingExpr)
-                .map(|n| Span::new(start + n.span().start, start + n.span().end))
-                .collect();
-            bodies.push(names.body(Span::new(start, start + text.green.width()), missing));
+        let name = format!("fn {}", crate::index::fn_path(&d, f).name);
+        let owners = owners(&a.typed.body, Some(item));
+        bodies.extend(names.item(db, item, name, &owners)?);
+    }
+    let names = Names {
+        d: &d,
+        written: crate::show::AsWritten {
+            loaded: &loaded,
+            domains: &domains,
+        },
+        top: &top.typed,
+        f: None,
+        body: &top.typed,
+    };
+    let owners = owners(&top.typed.body, None);
+    let mut items: Vec<&ItemId> = Vec::new();
+    top.typed.body.each(&mut |e| {
+        let item = owners.get(&(e as *const TExpr));
+        if let Some(i) = item.filter(|i| &*i.module == PROGRAM && !items.contains(i)) {
+            items.push(i);
         }
+    });
+    for item in items {
+        bodies.extend(names.item(db, item, "top level".to_string(), &owners)?);
     }
     let mut hidden = Vec::new();
     if said.iter().any(|d| !d.unexplained) {
@@ -101,55 +126,123 @@ pub(crate) fn check_only(db: &Db, root: &FileId, build: &Build) -> Result<CheckO
     })
 }
 
-/// What a body's nodes and names show, from the declarations and the top level it reads.
+/// The item whose text each node of a body lies in, its span counted from that item's start.
+type Owners = BTreeMap<*const TExpr, ItemId>;
+
+/// Which item's text each node of `body` lies in: `item`'s, until a `TStmt::Item` names another
+/// for the rest of its block, as a default argument's block and the top level's statements do.
+fn owners(body: &TExpr, item: Option<&ItemId>) -> Owners {
+    let mut out = Owners::new();
+    own(&mut |f| body.each(f), item.cloned(), &mut out);
+    out
+}
+
+/// A walk over some nodes, handing each to its visitor.
+type Walk<'a, 'w> = dyn FnMut(&mut dyn FnMut(&'a TExpr)) + 'w;
+
+/// Gives `item` to each node `walk` visits, then settles each block among them that names an
+/// item, outer blocks before inner ones, so each inner block starts from its settled owner.
+fn own<'a>(walk: &mut Walk<'a, '_>, item: Option<ItemId>, out: &mut Owners) {
+    let names = |s: &TStmt| matches!(s, TStmt::Item(_) | TStmt::Cases(..));
+    let mut blocks = Vec::new();
+    walk(&mut |e| {
+        if let Some(i) = &item {
+            out.insert(e, i.clone());
+        }
+        if matches!(&e.kind, TK::Block(ss, _) if ss.iter().any(names)) {
+            blocks.push(e);
+        }
+    });
+    for b in blocks {
+        let TK::Block(ss, tail) = &b.kind else {
+            continue;
+        };
+        let start = out.get(&(b as *const TExpr)).cloned();
+        let end = own_stmts(ss, start, out);
+        if let Some(t) = tail {
+            own(&mut |f| t.each(f), end.clone(), out);
+        }
+    }
+}
+
+/// [`own`] over a block's statements from `item`, each `TStmt::Item` naming the owner of those
+/// after it; the owner at the block's end.
+fn own_stmts(ss: &[TStmt], mut item: Option<ItemId>, out: &mut Owners) -> Option<ItemId> {
+    for s in ss {
+        match s {
+            TStmt::Item(i) => item = Some(i.clone()),
+            TStmt::Cases(count, inner) => {
+                if let Some(c) = count {
+                    own(&mut |f| c.each(f), item.clone(), out);
+                }
+                own_stmts(inner, item.clone(), out);
+            }
+            s => own(&mut |f| s.each(f), item.clone(), out),
+        }
+    }
+    item
+}
+
+/// What a body's nodes and names show, from the declarations and the top level it reads: a fn's
+/// body, or the top level's.
 struct Names<'a> {
     d: &'a Decls,
+    /// How a type names a domain or a constant: as written, the way hover does.
+    written: crate::show::AsWritten<'a>,
     top: &'a TypedFn,
-    f: ty::FnId,
+    /// The fn whose body it is; `None` for the top level's.
+    f: Option<ty::FnId>,
     body: &'a TypedFn,
 }
 
 impl Names<'_> {
-    /// The body of the fn whose item's text is `span`, the parser's missing expressions in it at
-    /// `missing`.
-    fn body(&self, span: Span, missing: Vec<Span>) -> CheckedBody {
-        let at = |s: Span| Span::new(span.start + s.start, span.start + s.end);
+    /// What the body checked of `item`'s text, called `name`: the nodes and the names that lie
+    /// there, and the parser's missing expressions in it. `None` when the item has no text.
+    fn item(
+        &self,
+        db: &Db,
+        item: &ItemId,
+        name: String,
+        owners: &Owners,
+    ) -> Result<Option<CheckedBody>, DbError> {
+        use crate::front::items::{ItemAt, ItemOf, ItemSpans};
+        let (Some(start), Some(text), Some(spans)) = (
+            db.get::<ItemAt>(item)?,
+            db.get::<ItemOf>(item)?,
+            db.get::<ItemSpans>(item)?,
+        ) else {
+            return Ok(None);
+        };
+        let at = |s: Span| Span::new(start + s.start, start + s.end);
         let paths = crate::show::ItemPaths(self.d);
-        let item = &self.d.f(self.f).item;
-        // A default argument is a block naming the item that declares it, its spans read in that
-        // item's text (`default_arg`): its nodes are not this body's.
-        let mut elsewhere: BTreeSet<*const TExpr> = BTreeSet::new();
-        (self.body.body).each(&mut |e| {
-            if let TK::Block(stmts, _) = &e.kind {
-                if matches!(stmts.first(), Some(TStmt::Item(i)) if i != item) {
-                    e.each(&mut |inner| {
-                        elsewhere.insert(inner);
-                    });
-                    elsewhere.remove(&(e as *const TExpr));
-                }
-            }
-        });
         let mut types = Vec::new();
-        (self.body.body).each(&mut |e| {
-            if !elsewhere.contains(&(e as *const TExpr)) {
+        self.body.body.each(&mut |e| {
+            if owners.get(&(e as *const TExpr)) == Some(item) {
                 types.push((at(e.span), self.ty(&e.ty, &paths)));
             }
         });
         let resolved = (self.body.resolved.iter())
-            .filter(|r| r.item == *item)
-            .map(|r| (at(r.at), self.resolution(&r.to, &paths)))
+            .filter(|r| r.at.item == *item)
+            .filter_map(|r| {
+                let at = *spans.get(r.at.node.0 as usize)?;
+                Some((at, self.resolution(&r.to, &paths)))
+            })
             .collect();
-        CheckedBody {
-            name: crate::index::fn_path(self.d, self.f).name.to_string(),
-            span,
+        let missing = (SyntaxNode::new_root(text.green.clone()).descendants())
+            .filter(|n| n.kind() == NodeKind::MissingExpr)
+            .map(|n| at(n.span()))
+            .collect();
+        Ok(Some(CheckedBody {
+            name,
+            span: Span::new(start, start + text.green.width()),
             types,
             resolved,
             missing,
-        }
+        }))
     }
 
     fn ty(&self, t: &Ty, paths: &crate::show::ItemPaths) -> String {
-        cpl_ty::show::ty_text(t, paths)
+        cpl_ty::show::ty_text_with(t, paths, &self.written)
     }
 
     fn resolution(&self, to: &Resolution, paths: &crate::show::ItemPaths) -> String {
@@ -157,7 +250,7 @@ impl Names<'_> {
         let d = self.d;
         let fn_name = |f: ty::FnId| crate::index::fn_path(d, f).name.to_string();
         let generic = |p: usize| {
-            let g = d.f(self.f).generics.get(p);
+            let g = self.f.and_then(|f| d.f(f).generics.get(p));
             g.map_or_else(|| format!("#{p}"), |g| d.text(*g).to_string())
         };
         let domain = |i: &ty::DomId| self.ty(&Ty::Dom(i.clone()), paths);
@@ -270,7 +363,7 @@ impl CheckOnly {
             );
         }
         for b in &self.bodies {
-            let _ = writeln!(out, "fn {} at {}", b.name, at(b.span.start));
+            let _ = writeln!(out, "{} at {}", b.name, at(b.span.start));
             for (s, t) in &b.types {
                 let _ = writeln!(out, "  {} `{}`: {t}", at(s.start), written(*s));
             }

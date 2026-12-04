@@ -273,6 +273,57 @@ impl SyntaxNode {
         NodeId(self.0.id)
     }
 
+    /// The last id under it: its ids are `self.id()..=self.last_id()`.
+    pub fn last_id(&self) -> NodeId {
+        NodeId(self.0.id + self.0.green.0.size - 1)
+    }
+
+    /// The first and the last id of what lies wholly inside `span`: the outermost element
+    /// starting there, and the last token ending there. `None` when nothing does.
+    pub fn ids_within(&self, span: Span) -> Option<(NodeId, NodeId)> {
+        let inside = |s: Span| span.start <= s.start && s.end <= span.end;
+        let (mut first, mut last) = (None, None);
+        let mut stack = vec![SyntaxElement::Node(self.clone())];
+        while let Some(e) = stack.pop() {
+            let (s, ids) = match &e {
+                SyntaxElement::Token(t) => (t.span(), t.id().map(|i| (i, i))),
+                SyntaxElement::Node(n) => (n.span(), Some((n.id(), n.last_id()))),
+            };
+            let Some((id, end)) = ids else { continue };
+            if inside(s) && s.start < s.end {
+                first = first.or(Some(id));
+                last = last.max(Some(end));
+            } else if let SyntaxElement::Node(n) = e {
+                if s.start < span.end && span.start < s.end {
+                    let at = stack.len();
+                    stack.extend(n.children_with_tokens());
+                    stack[at..].reverse();
+                }
+            }
+        }
+        first.zip(last)
+    }
+
+    /// The span of each id under it, itself first, in id order: entry `k` is id
+    /// `self.id() + k`'s.
+    pub fn id_spans(&self) -> Vec<Span> {
+        let mut out = Vec::with_capacity(self.0.green.0.size as usize);
+        let mut stack = vec![SyntaxElement::Node(self.clone())];
+        while let Some(e) = stack.pop() {
+            match e {
+                SyntaxElement::Token(t) if t.kind().is_trivia() => {}
+                SyntaxElement::Token(t) => out.push(t.span()),
+                SyntaxElement::Node(n) => {
+                    out.push(n.span());
+                    let at = stack.len();
+                    stack.extend(n.children_with_tokens());
+                    stack[at..].reverse();
+                }
+            }
+        }
+        out
+    }
+
     /// The node or non-trivia token under it (itself included) whose id is `id`.
     pub fn element(&self, id: NodeId) -> Option<SyntaxElement> {
         if id.0 == self.0.id {

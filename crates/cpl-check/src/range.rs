@@ -1041,7 +1041,7 @@ impl Infer<'_> {
             .obligations
             .push((d.clone(), r.clone(), self.b.item.at(span), Origin::Bound));
         let name = Called {
-            token: false,
+            id: None,
             text: &n,
             sym: self.syms.get(&n),
             span,

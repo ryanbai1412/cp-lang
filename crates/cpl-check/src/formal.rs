@@ -184,7 +184,7 @@ impl Infer<'_> {
     /// Records what each label the source writes in `args` names, as `formals` say.
     pub(super) fn resolve_labels(&mut self, args: &[call::CallArg], formals: &[Formal<'_>]) {
         for a in args {
-            let (Some(label), Some(at)) = (&a.label, a.label_at) else {
+            let (Some(label), Some(at)) = (&a.label, a.label_id) else {
                 continue;
             };
             let formal = formals.iter().find(|f| f.label == label);

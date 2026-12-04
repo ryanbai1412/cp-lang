@@ -15,7 +15,7 @@ pub(super) fn inherent_impl(d: &mut Decls, mid: ModId, item: ItemId, t: StructId
         return;
     };
     if let Some(name) = p.segments().last() {
-        let header = vec![(name.span(), TypeName::Struct(t))];
+        let header = Vec::from_iter(name.id().map(|id| (id, TypeName::Struct(t))));
         d.item_type_names.push((mid, item.clone(), header));
     }
     let args: Vec<GenericArg> = p

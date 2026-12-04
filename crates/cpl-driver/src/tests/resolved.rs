@@ -20,33 +20,40 @@ fn a_body_records_what_each_bare_name_resolved_to() {
     );
     let named = |n: &str| d.fns.ids().find(|id| d.f(*id).name == n).unwrap();
     let typed = answered(&db, &root, named("use_it")).expect("use_it is checked");
-    let at = |w: &str| {
-        let s = (item.find(body).unwrap() + body.find(w).unwrap()) as u32;
-        cpl_diag::Span::new(s, s + w.len() as u32)
-    };
     let got: Vec<_> = (typed.resolved.iter())
-        .map(|r| (r.at, r.to.clone()))
+        .map(|r| (text_at(&src, "fn use_it", r.at.node), r.to.clone()))
         .collect();
     let want = vec![
         (
-            at("twice"),
+            "twice",
             check::Resolution::Fn {
                 fn_: named("twice"),
                 targs: Vec::new(),
             },
         ),
         (
-            at("a"),
+            "a",
             check::Resolution::Var(ty::VarRef::Local(typed.params[0])),
         ),
         (
-            at("nope"),
+            "nope",
             check::Resolution::Error {
                 wanted: check::Wanted::Value,
             },
         ),
     ];
     assert_eq!(got, want);
+}
+
+/// The text of node `id` of the item of `src` that starts with `head`.
+fn text_at<'s>(src: &'s str, head: &str, id: cpl_base::ids::NodeId) -> &'s str {
+    let at = src.find(head).unwrap();
+    let file = cpl_syntax::parse(src);
+    let item = (file.items())
+        .find(|i| i.span().start as usize == at)
+        .unwrap();
+    let s = cpl_syntax::SyntaxNode::new_root(item.green().clone()).id_spans()[id.0 as usize];
+    &src[at + s.start as usize..at + s.end as usize]
 }
 
 /// The checked body of fn `name` in `src`, a program checked against std.
@@ -91,7 +98,7 @@ fn text_checked_twice_resolves_once() {
     ];
     for (src, token) in cases {
         let typed = checked(&format!("{src}print(0)\n"), "use_it");
-        let mut keys: Vec<_> = typed.resolved.iter().map(|r| r.at).collect();
+        let mut keys: Vec<_> = typed.resolved.iter().map(|r| r.at.clone()).collect();
         let n = keys.len();
         keys.dedup();
         assert_eq!(keys.len(), n, "{token}: {:?}", typed.resolved);
@@ -121,16 +128,9 @@ fn a_member_records_its_field_or_method() {
         check::Resolution::Method { fn_, .. } => format!("method {}", d.f(*fn_).name),
         other => format!("{other:?}"),
     };
-    // Spans are relative to the item that holds them.
-    let start = (src.find(body).unwrap() - src.find("fn use_it").unwrap()) as u32;
     let got: Vec<_> = (typed.resolved.iter())
         .filter(|r| !matches!(r.to, check::Resolution::Var(_)))
-        .map(|r| {
-            (
-                &body[(r.at.start - start) as usize..(r.at.end - start) as usize],
-                named(&r.to),
-            )
-        })
+        .map(|r| (text_at(&src, "fn use_it", r.at.node), named(&r.to)))
         .collect();
     assert_eq!(
         got,
@@ -149,8 +149,7 @@ fn a_binder_and_its_uses_name_one_variable() {
     let body = "let a = 1\n    var s = a\n    for x in xs:\n        s += x\n    let (p, q) = (s, a)\n    p + q";
     let src = format!("fn use_it(xs: List<Int>) -> Int:\n    {body}\nprint(use_it([1]))\n");
     let typed = checked(&src, "use_it");
-    let start = src.find(body).unwrap() as u32 - src.find("fn use_it").unwrap() as u32;
-    let mut keys: Vec<_> = typed.resolved.iter().map(|r| r.at).collect();
+    let mut keys: Vec<_> = typed.resolved.iter().map(|r| r.at.clone()).collect();
     keys.dedup();
     assert_eq!(keys.len(), typed.resolved.len(), "{:?}", typed.resolved);
     let mut by_var: std::collections::BTreeMap<String, Vec<(&str, &str)>> = Default::default();
@@ -160,7 +159,7 @@ fn a_binder_and_its_uses_name_one_variable() {
             check::Resolution::Var(v) => ("reads", v),
             _ => continue,
         };
-        let text = &body[(r.at.start - start) as usize..(r.at.end - start) as usize];
+        let text = text_at(&src, "fn use_it", r.at.node);
         by_var
             .entry(format!("{var:?}"))
             .or_default()
@@ -185,17 +184,20 @@ fn a_binder_and_its_uses_name_one_variable() {
 fn a_member_hole_records_the_receivers_type() {
     let src = "struct P(x: Int, y: Int)\nimpl P:\n    fn norm(self) -> Int:\n        self.x + self.y\nfn far(self: P) -> Bool:\n    self.x > 9\nfn use_it(p: P) -> Int:\n    let a = p.\n    1\nprint(use_it(P(x: 1, y: 2)))\n";
     let typed = checked(src, "use_it");
-    let after = (src.find("p.\n").unwrap() + 2 - src.find("fn use_it").unwrap()) as u32;
     let holes: Vec<_> = (typed.resolved.iter())
         .filter_map(|r| match &r.to {
             check::Resolution::Error {
                 wanted: check::Wanted::Member(h),
-            } => Some((r.at, h.recv.clone(), h.offered.clone())),
+            } => Some((r.at.node, h.recv.clone(), h.offered.clone())),
             _ => None,
         })
         .collect();
     assert_eq!(holes.len(), 1, "{:?}", typed.resolved);
-    assert_eq!(holes[0].0, cpl_diag::Span::new(after, after));
+    assert_eq!(
+        text_at(src, "fn use_it", holes[0].0),
+        ".",
+        "keyed to its `.`"
+    );
     assert!(matches!(holes[0].1, ty::Ty::Struct(..)), "{:?}", holes[0].1);
     let offered: Vec<&str> = holes[0].2.iter().map(|o| o.name.as_str()).collect();
     for name in ["x", "y", "norm", "far"] {
@@ -242,12 +244,10 @@ fn offered_at(typed: check::TypedFn) -> Vec<String> {
 fn an_unknown_member_records_what_its_receiver_offers() {
     let src = "struct P(x: Int, y: Int)\nfn use_it(p: P) -> Int:\n    p.xx\nprint(use_it(P(x: 1, y: 2)))\n";
     let typed = checked(src, "use_it");
-    let start = src.find("fn use_it").unwrap();
-    let name = (src.find("xx").unwrap() - start) as u32;
     let hole = (typed.resolved.iter())
         .find(|r| matches!(r.to, check::Resolution::Error { .. }))
         .unwrap_or_else(|| panic!("{:?}", typed.resolved));
-    assert_eq!(hole.at, cpl_diag::Span::new(name, name + 2));
+    assert_eq!(text_at(src, "fn use_it", hole.at.node), "xx");
     let offered = offered_at(typed.clone());
     assert!(offered.contains(&"x".to_string()), "{offered:?}");
 }

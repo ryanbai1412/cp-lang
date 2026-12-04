@@ -12,15 +12,15 @@ pub(super) fn signature_types(
     let program_fns = (d.fns.ids()).filter(|&f| Some(d.f(f).module) == program);
     for f in program_fns {
         let fd = d.f(f);
-        if let Some(start) = db.get::<ItemAt>(&fd.item)? {
-            type_uses(keys, start, &fd.type_names, &|p| generic_key(d, f, p), out);
+        if let Some(spans) = db.get::<ItemSpans>(&fd.item)? {
+            type_uses(keys, &spans, &fd.type_names, &|p| generic_key(d, f, p), out);
         }
     }
     let program_structs = (d.structs.ids()).filter(|&s| Some(d.s(s).module) == program);
     for sd in program_structs.map(|s| d.s(s)) {
-        if let Some(start) = db.get::<ItemAt>(&sd.item)? {
+        if let Some(spans) = db.get::<ItemSpans>(&sd.item)? {
             let generic = |p: usize| Some(generic_of(&sd.item, sd.generics.get(p)?));
-            type_uses(keys, start, &sd.type_names, &generic, out);
+            type_uses(keys, &spans, &sd.type_names, &generic, out);
         }
     }
     for (_, item, names) in d.use_names.iter().filter(|(m, ..)| Some(*m) == program) {
@@ -33,13 +33,13 @@ pub(super) fn signature_types(
                     }
                     decls::UseWord::Named(n) => {
                         if let Some(to) = imported(*n) {
-                            out.push(used(*at, start, keys.of(&to), keys.shown(&to)));
+                            out.push(used(shifted(*at, start), keys.of(&to), keys.shown(&to)));
                         }
                         continue;
                     }
                 };
                 let shown = keys.shows.of_key(&key);
-                out.push(used(*at, start, Some(key), shown));
+                out.push(used(shifted(*at, start), Some(key), shown));
             }
         }
     }
@@ -58,27 +58,27 @@ pub(super) fn signature_types(
                         (keys.of(&to), keys.shown(&to))
                     }
                 };
-                out.push(used(*at, start, decl, shown));
+                out.push(used(shifted(*at, start), decl, shown));
             }
         }
     }
     let program_items = (d.item_type_names.iter()).filter(|(m, ..)| Some(*m) == program);
     for (_, item, names) in program_items {
-        if let Some(start) = db.get::<ItemAt>(item)? {
+        if let Some(spans) = db.get::<ItemSpans>(item)? {
             let generics = item_generics(d, item);
             let generic = |p: usize| Some(generic_of(item, generics.get(p)?));
-            type_uses(keys, start, names, &generic, out);
+            type_uses(keys, &spans, names, &generic, out);
         }
     }
     Ok(())
 }
 
-/// The types `names`, item-relative to an item at `start`, name, as uses of their declarations.
-/// `generic` keys the item's type parameters by position.
+/// The types `names`, by node id in an item whose ids lie at `spans`, name, as uses of their
+/// declarations. `generic` keys the item's type parameters by position.
 pub(super) fn type_uses(
     keys: &Keys,
-    start: u32,
-    names: &[(Span, decls::TypeName)],
+    spans: &[Span],
+    names: &[(NodeId, decls::TypeName)],
     generic: &dyn Fn(usize) -> Option<DeclKey>,
     out: &mut Vec<Indexed>,
 ) {
@@ -91,7 +91,9 @@ pub(super) fn type_uses(
             let to = Resolution::written(name.clone());
             (keys.of(&to), keys.shown(&to))
         };
-        out.push(used(*at, start, decl, shown));
+        if let Some(at) = spans.get(at.0 as usize) {
+            out.push(used(*at, decl, shown));
+        }
     }
 }
 
@@ -128,13 +130,14 @@ pub(super) fn item_generics(d: &Decls, item: &ItemId) -> Vec<String> {
 }
 
 /// A use, at `at` of an item at `start`, of `decl`.
-fn used(at: Span, start: u32, decl: Option<DeclKey>, shown: Option<Arc<Shown>>) -> Indexed {
+/// A use written at `at` in the file.
+fn used(at: Span, decl: Option<DeclKey>, shown: Option<Arc<Shown>>) -> Indexed {
     Indexed {
-        at: shifted(at, start),
+        at,
         decl,
         declares: false,
         member: false,
-        seen_from: start + at.end,
+        seen_from: at.end,
         written: false,
         shown,
         offered: None,

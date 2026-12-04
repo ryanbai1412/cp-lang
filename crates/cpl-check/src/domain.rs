@@ -632,7 +632,7 @@ impl Infer<'_> {
                     ty: Ty::Int,
                     span,
                 };
-                let count = self.name(n, span);
+                let count = self.name(n, span, segs[0].id());
                 let shown = Shown::Ends(format!("0..{n}"));
                 Some(self.axis_domain(zero, count, false, shown, span, out))
             }

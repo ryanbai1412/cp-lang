@@ -98,8 +98,7 @@ impl Infer<'_> {
             (self.b.syms.of(self.syms, &name)).is_some_and(|s| self.b_doms().get(&s).is_some());
         let hidden = dom || self.lookup(&name).is_some();
         if let Some(d) = (self.struct_named(self.b.module, &name)).filter(|_| !hidden) {
-            let at = self.at(&n);
-            self.resolve(at, Resolution::Type(TypeRef::Struct(d)));
+            self.resolve(Self::first_tok(&n), Resolution::Type(TypeRef::Struct(d)));
             return (Some(name), written, true);
         }
         (Some(name), written, false)
@@ -401,8 +400,8 @@ impl Infer<'_> {
                 Self::error_node(span)
             }
         };
-        if let (Ty::Struct(id, ..), true) = (&t, name.token) {
-            self.resolve(name.span, Resolution::Type(TypeRef::Struct(*id)));
+        if let (Ty::Struct(id, ..), true) = (&t, name.id.is_some()) {
+            self.resolve(name.id, Resolution::Type(TypeRef::Struct(*id)));
         }
         e
     }

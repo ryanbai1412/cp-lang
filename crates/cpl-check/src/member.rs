@@ -270,8 +270,7 @@ impl<'a> Infer<'a> {
             return None;
         }
         let e = self.type_static(Ty::Param(i), name, call, span)?;
-        let at = self.at(base);
-        self.resolve(at, Resolution::Type(TypeRef::Generic(i)));
+        self.resolve(Self::first_tok(base), Resolution::Type(TypeRef::Generic(i)));
         Some(e)
     }
     /// The bound of type parameter `i` whose trait gives the fn `name` that `pick` takes:
@@ -460,7 +459,7 @@ impl<'a> Infer<'a> {
                 if !errs.is_empty() {
                     return None;
                 }
-                alias = Some((self.at(base), id));
+                alias = Some((Self::first_tok(base), id));
                 t
             }
             Some(_) => return None,
@@ -485,7 +484,7 @@ impl<'a> Infer<'a> {
                 f.getter && f.self_mode == SelfMode::None
             });
             if let (Some(m), Some(args)) = (own, call.or(get.then_some(&[][..]))) {
-                let at = name.token.then_some(name.span);
+                let at = name.id;
                 let Some(m) = self.overload_for(m, args, false, span, at) else {
                     return Some(Self::error_node(span));
                 };
@@ -656,7 +655,7 @@ impl<'a> Infer<'a> {
             .obligations
             .push((t.clone(), r.clone(), self.b.item.at(span), Origin::Bound));
         let name = Called {
-            token: false,
+            id: None,
             text: n,
             sym: self.syms.get(n),
             span,
@@ -881,7 +880,11 @@ impl<'a> Infer<'a> {
         // A tuple's `.1` is its field `_1`, read or called (R02.5).
         let digit = format!("_{}", name.text);
         let name = match name.text.starts_with(|c: char| c.is_ascii_digit()) {
-            true => Called::written(self.syms, &digit, name.span),
+            true => Called {
+                text: &digit,
+                sym: self.syms.get(&digit),
+                ..name
+            },
             false => name,
         };
         if let Some(e) = self.ctx_read(base, name, span) {
@@ -1021,7 +1024,7 @@ impl<'a> Infer<'a> {
                     .map(|t| self.body_ty_open(t, &[], &mut pre, true))
                     .collect();
                 let given = self.shapes.with_defaults_of(d, &given);
-                let at = name.token.then_some(name.span);
+                let at = name.id;
                 let Some(m) = self.overload_for(m, args, false, span, at) else {
                     return Self::error_node(span);
                 };
@@ -1255,7 +1258,7 @@ impl<'a> Infer<'a> {
         };
         let ext = match (ext, call) {
             (Some(decls::Named::Fn(f)), Some(args)) => {
-                match self.overload_for(f, args, false, span, name.token.then_some(name.span)) {
+                match self.overload_for(f, args, false, span, name.id) {
                     Some(f) => Some(decls::Named::Fn(f)),
                     None => return Self::error_node(span),
                 }

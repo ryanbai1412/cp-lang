@@ -5,6 +5,7 @@ use super::call::CallArg;
 use super::expr::todo_trap;
 use super::member::{bare_name, Called};
 use super::*;
+use cpl_base::ids::NodeId;
 use cpl_items::decls::Role;
 
 impl Infer<'_> {
@@ -67,7 +68,7 @@ impl Infer<'_> {
             || matches!(self.named(self.b.module, n), Some(decls::Named::Const(_)))
     }
     /// Nested `fn` `n`, read above its statement in its block (R06.1.7).
-    fn ahead(&mut self, n: &str, span: Span) -> Option<TExpr> {
+    fn ahead(&mut self, n: &str, span: Span, at: Option<NodeId>) -> Option<TExpr> {
         let &(_, _, id) =
             (self.b.group.iter()).find(|g| g.1.as_deref() == Some(n) && g.0 > span.start)?;
         let set = self.names_set();
@@ -77,16 +78,41 @@ impl Infer<'_> {
             ty: self.lambda_ty(id),
             span,
         };
-        self.read_unbound(&e);
+        self.read_unbound(&e, at);
         Some(e)
     }
-    pub(super) fn name(&mut self, n: &str, span: Span) -> TExpr {
+    /// A name as a value: a variant the expected enum has, a declared fn filled to the fn
+    /// wanted, or what the name is bound to.
+    pub(super) fn name_value(
+        &mut self,
+        n: &str,
+        want: Option<&Ty>,
+        span: Span,
+        id: Option<NodeId>,
+    ) -> TExpr {
+        if let Some((e, i)) = self.expected_variant(n, want) {
+            self.resolve(id, Resolution::Variant { enum_: e, index: i });
+            return self.variant(e, i, Vec::new(), &[], span);
+        }
+        if let Some(e) = self.filled(n, want, span, id) {
+            return e;
+        }
+        if let Some(e) = self.overloaded_value(n, want, span) {
+            return e;
+        }
+        match self.defaulted_fn_value(n, (span, id), want) {
+            Some(v) => v,
+            None => self.name(n, span, id),
+        }
+    }
+    /// The name `n` read at `span`, its token `id` when the program wrote it.
+    pub(super) fn name(&mut self, n: &str, span: Span, id: Option<NodeId>) -> TExpr {
         if let Some(e) = self.itself(n, span) {
-            self.read_unbound(&e);
+            self.read_unbound(&e, id);
             return e;
         }
         if let Some((v, ty)) = self.lookup(n) {
-            self.resolve(span, Resolution::Var(v));
+            self.resolve(id, Resolution::Var(v));
             return TExpr {
                 kind: TK::Var(v),
                 ty,
@@ -101,7 +127,7 @@ impl Infer<'_> {
                 .and_then(|sym| self.impls().lookup_member(&s.ty, sym))
             {
                 if let Ty::Struct(struct_, ..) = self.shallow(&s.ty) {
-                    self.resolve(span, Resolution::Field { struct_, index: i });
+                    self.resolve(id, Resolution::Field { struct_, index: i });
                 }
                 return TExpr {
                     kind: TK::Field(Box::new(s), i),
@@ -111,19 +137,19 @@ impl Infer<'_> {
             }
         }
         if let Some(decls::Named::Const(c)) = self.named(self.b.module, n) {
-            self.resolve(span, Resolution::Const(c));
+            self.resolve(id, Resolution::Const(c));
             return self.const_read(c, span);
         }
         if let Some(d) = self.fn_named(self.b.module, n) {
             if self.rows.role_fn(Role::Todo) == Some(d) {
                 let targs = Vec::new();
-                self.resolve(span, Resolution::Fn { fn_: d, targs });
+                self.resolve(id, Resolution::Fn { fn_: d, targs });
                 let ty = self.never(None);
                 return todo_trap(span, ty);
             }
             let f = self.fnref(d, Vec::new(), Vec::new());
             let targs = f.targs.clone();
-            self.resolve(span, Resolution::Fn { fn_: d, targs });
+            self.resolve(id, Resolution::Fn { fn_: d, targs });
             return self.fn_item_value(f, span);
         }
         // `P` of `Mod<P>`, a value parameter, read as a value (R08.2.4).
@@ -136,7 +162,7 @@ impl Infer<'_> {
                     .contains(p)
             })
         {
-            self.resolve(span, Resolution::TypeValue { param: p });
+            self.resolve(id, Resolution::TypeValue { param: p });
             return TExpr {
                 kind: TK::TypeValue(Ty::Param(p)),
                 ty: Ty::Int,
@@ -144,13 +170,13 @@ impl Infer<'_> {
             };
         }
         if let Some(d) = self.domain_named(n) {
-            return self.domain_read(d, span);
+            return self.domain_read(d, span, id);
         }
         if let Some((e, i)) = self.scoped_variant(n) {
-            self.resolve(span, Resolution::Variant { enum_: e, index: i });
+            self.resolve(id, Resolution::Variant { enum_: e, index: i });
             return self.variant(e, i, Vec::new(), &[], span);
         }
-        if let Some(e) = self.ahead(n, span) {
+        if let Some(e) = self.ahead(n, span, id) {
             return e;
         }
         if self.is_ambiguous(self.b.module, n) {
@@ -174,11 +200,11 @@ impl Infer<'_> {
         } else if !self.b.refused_names.iter().any(|r| r == n) {
             self.unscoped(n, span);
         }
-        self.no_value(span)
+        self.no_value(span, id)
     }
     /// A bare name that names nothing: an error node.
-    pub(super) fn no_value(&mut self, span: Span) -> TExpr {
-        self.unresolved(span, Wanted::Value)
+    pub(super) fn no_value(&mut self, span: Span, id: Option<NodeId>) -> TExpr {
+        self.unresolved(span, id, Wanted::Value)
     }
     /// `min_by(..)` where a method `min` takes its key `by:`: the help names that method.
     fn by_twin(&self, n: &str) -> Option<String> {
@@ -307,10 +333,10 @@ impl Infer<'_> {
     ) -> Option<usize> {
         let (head, owner) = path.split_last()?;
         let i = self.variant_named(e, head.text())?;
-        self.resolve(head.span(), Resolution::Variant { enum_: e, index: i });
+        self.resolve(Self::tok(head), Resolution::Variant { enum_: e, index: i });
         if let [owner] = owner {
             if self.struct_named(self.b.module, owner.text()) == Some(e) {
-                self.resolve(owner.span(), Resolution::Type(TypeRef::Struct(e)));
+                self.resolve(Self::tok(owner), Resolution::Type(TypeRef::Struct(e)));
             }
         }
         Some(i)

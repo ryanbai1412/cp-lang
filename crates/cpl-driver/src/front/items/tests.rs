@@ -83,6 +83,40 @@ fn a_line_added_above_moves_an_item_without_changing_it() {
 }
 
 #[test]
+fn spans_give_each_node_id_its_place_and_only_they_move_with_a_line_above() {
+    let (db, f) = db_with(TWO);
+    let b = id("b", 0);
+    let root = SyntaxNode::new_root(db.get::<ItemOf>(&b).unwrap().unwrap().green);
+    let spans = db.get::<ItemSpans>(&b).unwrap().unwrap();
+    let at = db.get::<ItemAt>(&b).unwrap().unwrap();
+    assert_eq!(
+        spans.len(),
+        root.descendants().count() + root.tokens().filter(|t| !t.kind().is_trivia()).count()
+    );
+    for (k, s) in spans.iter().enumerate() {
+        let e = root.element(cpl_base::ids::NodeId(k as u32)).unwrap();
+        let rel = match e {
+            cpl_syntax::SyntaxElement::Node(n) => n.span(),
+            cpl_syntax::SyntaxElement::Token(t) => t.span(),
+        };
+        assert_eq!((s.start, s.end), (rel.start + at, rel.end + at));
+        assert_eq!(
+            &TWO[s.start as usize..s.end as usize],
+            &root.text()[rel.start as usize..rel.end as usize]
+        );
+    }
+    db.set::<Source>(f, format!("# note\n{TWO}").into())
+        .unwrap();
+    let moved = db.get::<ItemSpans>(&b).unwrap().unwrap();
+    let by7: Vec<_> = spans
+        .iter()
+        .map(|s| Span::new(s.start + 7, s.end + 7))
+        .collect();
+    assert_eq!(&moved[..], &by7[..]);
+    assert_eq!(db.get::<ItemSpans>(&id("c", 0)), Ok(None));
+}
+
+#[test]
 fn consts_contexts_operators_and_inline_mod_items_are_keyed_by_name() {
     let text = "const N = 3\n\ncontext io:\n    x: Int\n\nfn (a: P) + (b: P) -> P = a\n\nmod m:\n    fn g() -> Int = 1\n";
     let (db, f) = db_with(text);

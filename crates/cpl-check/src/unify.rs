@@ -1181,7 +1181,7 @@ impl<'a> Infer<'a> {
                 let (lo, k, m) = (*lo, *k, *m);
                 let text = self.items.f(m).name.clone();
                 let name = Called {
-                    token: false,
+                    id: None,
                     text: &text,
                     sym: self.syms.get(&text),
                     span,

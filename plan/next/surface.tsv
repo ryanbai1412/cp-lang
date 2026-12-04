@@ -12,6 +12,7 @@ crates/cpl-base/src/ids.rs	struct ItemNo
 crates/cpl-base/src/ids.rs	struct ItemPath
 crates/cpl-base/src/ids.rs	struct NoHasher
 crates/cpl-base/src/ids.rs	struct NodeId
+crates/cpl-base/src/ids.rs	struct NodeRef
 crates/cpl-base/src/ids.rs	struct SourceId
 crates/cpl-base/src/ids.rs	struct StableHasher
 crates/cpl-base/src/ids.rs	trait Numbered
@@ -210,6 +211,7 @@ crates/cpl-driver/src/front/items.rs	struct ItemLine
 crates/cpl-driver/src/front/items.rs	struct ItemNames
 crates/cpl-driver/src/front/items.rs	struct ItemNodes
 crates/cpl-driver/src/front/items.rs	struct ItemOf
+crates/cpl-driver/src/front/items.rs	struct ItemSpans
 crates/cpl-driver/src/front/items.rs	struct Items
 crates/cpl-driver/src/front/items.rs	struct Libraries
 crates/cpl-driver/src/front/items.rs	struct LineStarts

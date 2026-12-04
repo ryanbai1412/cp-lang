@@ -357,14 +357,15 @@ impl Infer<'_> {
             let (Some(target), Some(value)) = (fill.target(), fill.value()) else {
                 return true;
             };
-            let (name, name_at, span) = (name.text().to_string(), name.span(), self.at(e));
+            let (name, name_at, name_id) = (name.text().to_string(), name.span(), Self::tok(&name));
+            let span = self.at(e);
             let c = c.clone();
             let then = move |this: &mut Self, out: &mut Vec<TStmt>| -> InCell<'static, Self> {
                 let args = this.held_args(&c, out);
                 Box::new(move |this: &mut Self, place: TExpr, out: &mut Vec<TStmt>| {
                     let sym = this.syms.get(&name);
                     let called = Called {
-                        token: true,
+                        id: Some(name_id),
                         text: &name,
                         sym,
                         span: name_at,
@@ -414,7 +415,8 @@ impl Infer<'_> {
             });
         }
         let args = self.held_args(c, out);
-        let (name, name_at, span) = (name.text().to_string(), name.span(), self.at(e));
+        let (name, name_at, name_id) = (name.text().to_string(), name.span(), Self::tok(&name));
+        let span = self.at(e);
         self.through_cell(
             root,
             keys,
@@ -424,7 +426,7 @@ impl Infer<'_> {
                 let v = this.method_on(
                     cell,
                     Called {
-                        token: true,
+                        id: Some(name_id),
                         text: &name,
                         sym: this.syms.get(&name),
                         span: name_at,

@@ -411,6 +411,8 @@ impl Infer<'_> {
                 mutable: false,
                 at: *at,
                 label_at: None,
+                label_id: None,
+                id: None,
             });
         }
         Some((lets, out))

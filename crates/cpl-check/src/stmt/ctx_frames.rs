@@ -14,8 +14,7 @@ impl Infer<'_> {
             return None;
         };
         if let Some(h) = head {
-            let at = self.at(h);
-            self.resolve(at, Resolution::Context(id));
+            self.resolve(Self::first_tok(h), Resolution::Context(id));
         }
         let c = self.items.context(id);
         let mut fs = Vec::new();
@@ -30,7 +29,7 @@ impl Infer<'_> {
                 .iter()
                 .position(|x| self.syms.text(x.name) == field);
             if let (Some(index), Some(label)) = (index, a.label()) {
-                self.resolve(label.span(), Resolution::CtxField { ctx: id, index });
+                self.resolve(Self::tok(&label), Resolution::CtxField { ctx: id, index });
             }
             if index.is_none() {
                 let code = cpl_diag::codes::UNKNOWN_ARG_NAME;

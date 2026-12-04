@@ -121,3 +121,29 @@ impl Show for crate::linked::OwnErrors {
         out.seq("errors", self.errors.values().flatten(), names);
     }
 }
+
+/// How a type names what only the program's source says, as the user wrote it: a body's domain by
+/// its name or ends, a constant argument by its text. Hover and the check harness both read
+/// types this way, so no place key reaches either (check.md S21).
+pub(crate) struct AsWritten<'a> {
+    pub loaded: &'a cpl_items::modules::Loaded,
+    /// What a user calls each domain the program declares: its name or its ends.
+    pub domains: &'a std::collections::BTreeMap<cpl_ty::ty::DomId, String>,
+}
+
+impl cpl_ty::show::Written for AsWritten<'_> {
+    fn domain(&self, d: &cpl_ty::ty::DomId) -> String {
+        match self.domains.get(d) {
+            Some(shown) => shown.clone(),
+            None if !d.item.name.is_empty() => d.item.name.to_string(),
+            None => "a range".into(),
+        }
+    }
+
+    fn constant(&self, at: &cpl_base::ids::SourceId) -> String {
+        let text = self.loaded.text_of(at);
+        let span = text.span(at);
+        let written = text.text.get(span.start as usize..span.end as usize);
+        written.map_or_else(|| "a constant".into(), |w| w.trim().to_string())
+    }
+}

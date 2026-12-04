@@ -8,7 +8,7 @@ pub(super) type BodyDomains = BTreeMap<ty::DomId, (DeclKey, Arc<Shown>)>;
 /// in every body, a nested fn's too.
 pub(super) fn body_domains<'t>(
     (d, shows): (&Decls, &Shows),
-    top: &Top,
+    (top, places): (&Top, &Places),
     bodies: impl Iterator<Item = (Option<ty::FnId>, &'t TypedFn)>,
 ) -> BodyDomains {
     let mut out = BTreeMap::new();
@@ -20,14 +20,16 @@ pub(super) fn body_domains<'t>(
             if top_domain(d, dom).is_some() {
                 continue;
             }
-            let item = owner.map_or_else(|| top.statement(&r.item), |f| fn_path(d, f));
-            let binder = r.at.start;
+            let Some(at) = places.local(&r.at) else {
+                continue;
+            };
+            let item = owner.map_or_else(|| top.statement(&r.at.item), |f| fn_path(d, f));
             let key = DeclKey::Domain {
                 item,
                 name: name.clone(),
-                binder,
+                binder: at.start,
             };
-            let (title, docs) = shows.written(&r.item.at(r.at));
+            let (title, docs) = shows.written(&r.at.item.at(at));
             let shown = Arc::new(Shown {
                 title,
                 ty: None,
@@ -46,7 +48,7 @@ pub(super) type BodyTypes = Vec<(Ty, DeclKey, Arc<Shown>)>;
 /// Where each body makes its own named types, for the names of them in that body.
 pub(super) fn body_types<'t>(
     (d, shows): (&Decls, &Shows),
-    top: &Top,
+    (top, places): (&Top, &Places),
     bodies: impl Iterator<Item = (Option<ty::FnId>, &'t TypedFn)>,
 ) -> BodyTypes {
     let mut out: BodyTypes = Vec::new();
@@ -58,13 +60,16 @@ pub(super) fn body_types<'t>(
             if out.iter().any(|(t, ..)| t == ty) {
                 continue;
             }
-            let item = owner.map_or_else(|| top.statement(&r.item), |f| fn_path(d, f));
+            let Some(at) = places.local(&r.at) else {
+                continue;
+            };
+            let item = owner.map_or_else(|| top.statement(&r.at.item), |f| fn_path(d, f));
             let key = DeclKey::Local {
                 item,
                 name: name.clone(),
-                binder: r.at.start,
+                binder: at.start,
             };
-            let (title, docs) = shows.written(&r.item.at(r.at));
+            let (title, docs) = shows.written(&r.at.item.at(at));
             let shown = Arc::new(Shown {
                 title,
                 ty: None,

@@ -343,7 +343,7 @@ impl<'a> Infer<'a> {
     fn called(&self, s: Sym, span: Span) -> Called<'a> {
         let items: &'a dyn Items = self.items;
         Called {
-            token: false,
+            id: None,
             text: items.text(s),
             sym: Some(s),
             span,

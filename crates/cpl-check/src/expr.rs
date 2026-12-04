@@ -529,7 +529,7 @@ impl<'a> Infer<'a> {
                 Some(t) if t.kind() == TokenKind::SelfKw => self
                     .self_expr(span)
                     .unwrap_or_else(|| Self::error_node(span)),
-                Some(t) => self.name_value(t.text(), want, span),
+                Some(t) => self.name_value(t.text(), want, span, t.id()),
                 None => Self::error_node(span),
             },
             next::Expr::Paren(p) => match p.inner() {
@@ -595,7 +595,7 @@ impl<'a> Infer<'a> {
             next::Expr::Return(r) => self.leaving(next::Stmt::Return(r.clone()), want, span),
             next::Expr::Break(b) => self.leaving(next::Stmt::Break(b.clone()), want, span),
             next::Expr::Continue(c) => self.leaving(next::Stmt::Continue(c.clone()), want, span),
-            next::Expr::Missing(_) => self.no_value(span),
+            next::Expr::Missing(m) => self.no_value(span, Some(m.syntax().id())),
             next::Expr::Hole(_)
             | next::Expr::Intrinsic(_)
             | next::Expr::Mut(_)
@@ -725,7 +725,7 @@ impl<'a> Infer<'a> {
             };
             let it = TExpr { span: at, ..it };
             let name = Called {
-                token: false,
+                id: None,
                 text: &text,
                 sym: cx.syms.get(&text),
                 span: at,
@@ -733,24 +733,6 @@ impl<'a> Infer<'a> {
             cx.member_on(it, name, None, span, None, &[])
         }));
         self.lambda_of(vec![param], None, body, want, span)
-    }
-    /// A name as a value: a variant the expected enum has, a declared fn filled to the fn
-    /// wanted, or what the name is bound to.
-    pub(super) fn name_value(&mut self, n: &str, want: Option<&Ty>, span: Span) -> TExpr {
-        if let Some((e, i)) = self.expected_variant(n, want) {
-            self.resolve(span, Resolution::Variant { enum_: e, index: i });
-            return self.variant(e, i, Vec::new(), &[], span);
-        }
-        if let Some(e) = self.filled(n, want, span) {
-            return e;
-        }
-        if let Some(e) = self.overloaded_value(n, want, span) {
-            return e;
-        }
-        match self.defaulted_fn_value(n, span, want) {
-            Some(v) => v,
-            None => self.name(n, span),
-        }
     }
     /// `(a: x, b: y)`: a call of the record type its field names make (R02.6.3).
     fn record_value(&mut self, r: &next::RecordExpr, want: Option<&Ty>, span: Span) -> TExpr {
@@ -770,14 +752,14 @@ impl<'a> Infer<'a> {
     /// `base.name`: a domain a type owns, or a member of the value.
     fn field_value(&mut self, f: &next::FieldExpr, want: Option<&Ty>, span: Span) -> TExpr {
         let (Some(base), Some(name)) = (f.base(), f.name()) else {
-            let hole = f.dot().map_or(span.end, |d| d.span().end);
-            return self.member_hole(f.base(), Span::new(hole, hole), span, want);
+            let dot = f.dot().and_then(|d| d.id());
+            return self.member_hole(f.base(), dot, span, want);
         };
         match self.owned_domain(&base, &name) {
             Some(d) => self.domain_value(d, span),
             None => {
                 let at = name.span();
-                let name = Called::written(self.syms, name.text(), at);
+                let name = Called::written(self.syms, name.text(), at, Self::tok(&name));
                 self.member(&base, name, None, span, want, &[])
             }
         }
@@ -908,7 +890,7 @@ impl<'a> Infer<'a> {
         let owned = (self.b.decl)
             .is_some_and(|f| matches!(self.items.f(f).owner, Some(decls::Owner::Trait(_))));
         if let Some(n) = name.filter(|n| owned && self.lookup(n).is_none()) {
-            let own = Called::written(self.syms, n, self.at(callee));
+            let own = Called::written(self.syms, n, self.at(callee), Self::first_tok(callee));
             let pick = |fd: &decls::FnDecl| {
                 fd.self_mode == SelfMode::None && super::member::takes(fd, Some(args))
             };
@@ -955,6 +937,7 @@ impl<'a> Infer<'a> {
             return e;
         }
         let at = self.at(&callee);
+        let at_id = Self::first_tok(&callee);
         match (&callee, name.as_deref()) {
             (next::Expr::Field(f), _) => {
                 let (Some(base), Some(m)) = (f.base(), f.name()) else {
@@ -964,7 +947,7 @@ impl<'a> Infer<'a> {
                 if let (Some(to), Some(x)) = (self.owned_domain(&base, &m), &lone) {
                     return self.domain_from(to, x, span);
                 }
-                let name = Called::written(self.syms, m.text(), m.span());
+                let name = Called::written(self.syms, m.text(), m.span(), Self::tok(&m));
                 self.member(&base, name, Some(&args), span, want, &[])
             }
             (next::Expr::Generic(g), _) if matches!(g.base(), Some(next::Expr::Field(_))) => {
@@ -974,7 +957,7 @@ impl<'a> Infer<'a> {
             (_, Some(n))
                 if unbound(self, n) && !self.declared(n) && decls::prim_type(n).is_some() =>
             {
-                self.core_convert(n, lone, &args, at, span)
+                self.core_convert(n, lone, &args, at_id, span)
             }
             // `D(x)` converts into a domain, unless `D`'s constructor takes one field, as a
             // library domain's `Id(k)` does (R04.2.28).
@@ -992,22 +975,22 @@ impl<'a> Infer<'a> {
             (_, Some(n)) if self.bare_variant(n, want).is_some() => {
                 match self.bare_variant(n, want) {
                     Some((e, i)) => {
-                        self.resolve(at, Resolution::Variant { enum_: e, index: i });
+                        self.resolve(at_id, Resolution::Variant { enum_: e, index: i });
                         self.variant(e, i, Vec::new(), &args, span)
                     }
-                    None => self.call_named(CalleeName::written(n, at), &[], &args, span, want),
+                    None => self.call_named(CalleeName::written(n, at_id), &[], &args, span, want),
                 }
             }
             // A `@free_form` trait method's plain call is the method call on its first argument,
             // so a type's own member or override is the call, as `x.n(..)` would pick (R01.10.1).
             (_, Some(n)) if unbound(self, n) && self.free_form_call(n, &args) => {
-                if let Some(v) = self.free_form_tests(n, &args, at, span, want) {
+                if let Some(v) = self.free_form_tests(n, &args, (at, at_id), span, want) {
                     return v;
                 }
                 let Some(recv) = written[0].value() else {
                     return Self::error_node(span);
                 };
-                let name = Called::written(self.syms, n, at);
+                let name = Called::written(self.syms, n, at, at_id);
                 self.member(&recv, name, Some(&args[1..]), span, want, &[])
             }
             // A generator argument to a fn that takes no sequence is the method fold of that
@@ -1016,19 +999,19 @@ impl<'a> Infer<'a> {
                 let Some(seq) = written[0].value() else {
                     return Self::error_node(span);
                 };
-                let name = Called::written(self.syms, n, at);
+                let name = Called::written(self.syms, n, at, at_id);
                 self.member(&seq, name, Some(&args[1..]), span, want, &[])
             }
             (_, Some(n)) if unbound(self, n) && self.names_io(n) => {
                 let args = self.io_args(&args);
-                self.call_named(CalleeName::written(n, at), &[], &args, span, want)
+                self.call_named(CalleeName::written(n, at_id), &[], &args, span, want)
             }
             // `Z(10)` of `type Z = Mod(p)`: the type that statement made (R03.5.1).
             (_, Some(n)) if unbound(self, n) && self.made_type(n).is_some() => {
-                self.call_named(CalleeName::written(n, at), &[], &args, span, want)
+                self.call_named(CalleeName::written(n, at_id), &[], &args, span, want)
             }
             (_, Some(n)) if self.declared(n) && !self.self_form_unfit(n, &args) => {
-                self.call_named(CalleeName::written(n, at), &[], &args, span, want)
+                self.call_named(CalleeName::written(n, at_id), &[], &args, span, want)
             }
             // `Box<Int>(5)`, `List<Int>()`: the written type arguments come first.
             (next::Expr::Generic(g), _)
@@ -1037,7 +1020,7 @@ impl<'a> Infer<'a> {
                 let n = self.declared_base(g).unwrap_or_default();
                 let (targs, spelled) = self.unspelled(&n, super::member::written_types(g));
                 let callee = match g.base() {
-                    Some(base) => CalleeName::written(&n, self.at(&base)),
+                    Some(base) => CalleeName::written(&n, Self::first_tok(&base)),
                     None => CalleeName::unwritten(&n),
                 };
                 let v = self.call_named(callee, &targs, &args, span, want);

@@ -2,15 +2,14 @@
 //! (editor/resolution.md). Tools read these facts; none of them looks a name up again.
 
 use super::*;
+use cpl_base::ids::{NodeId, NodeRef};
 use cpl_syntax::{SyntaxToken, TokenKind};
 
 /// One name token and what the committed check resolved it to (editor/resolution.md §2).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Resolved {
-    /// The item whose text holds `at`: a fn's own, or a top-level run's or const's.
-    pub item: ItemId,
-    /// The token, relative to `item`.
-    pub at: Span,
+    /// The token, in the item whose text holds it: a fn's own, or a top-level run's or const's.
+    pub at: NodeRef,
     pub to: Resolution,
 }
 
@@ -154,25 +153,27 @@ pub(super) struct Called<'n> {
     /// Its id, when a declaration has the name: what members are looked up by.
     pub sym: Option<Sym>,
     pub span: Span,
-    /// Whether `span` is a name token the program wrote, whose resolution is recorded.
-    pub token: bool,
+    /// The name token's id, when the program wrote it: its resolution is recorded there.
+    pub id: Option<NodeId>,
 }
 
 impl<'n> Called<'n> {
-    /// The member name `text` written at `span`.
-    pub fn written(syms: &Syms, text: &'n str, span: Span) -> Self {
+    /// The member name `text` written at `span`, its token's id `id`.
+    pub fn written(syms: &Syms, text: &'n str, span: Span, id: NodeId) -> Self {
         Called {
             text,
             sym: syms.get(text),
             span,
-            token: true,
+            id: Some(id),
         }
     }
     /// A member name the checker made for a form, at the text the form stands for.
     pub fn made(syms: &Syms, text: &'n str, span: Span) -> Self {
         Called {
-            token: false,
-            ..Called::written(syms, text, span)
+            text,
+            sym: syms.get(text),
+            span,
+            id: None,
         }
     }
 }
@@ -181,27 +182,29 @@ impl<'n> Called<'n> {
 #[derive(Clone, Copy)]
 pub(super) struct CalleeName<'a> {
     pub(super) name: &'a str,
-    pub(super) at: Option<Span>,
+    /// The token's id, when the program wrote one that resolves to the callee.
+    pub(super) id: Option<NodeId>,
 }
 
 impl<'a> CalleeName<'a> {
-    /// A name the program wrote at `at`.
-    pub(super) fn written(name: &'a str, at: Span) -> Self {
-        CalleeName { name, at: Some(at) }
+    /// A name the program wrote, its token's id `id`.
+    pub(super) fn written(name: &'a str, id: NodeId) -> Self {
+        CalleeName { name, id: Some(id) }
     }
     /// A name with no token of its own to resolve: one the checker made, as a record's type,
     /// or one whose token resolves as something else, as a member call's.
     pub(super) fn unwritten(name: &'a str) -> Self {
-        CalleeName { name, at: None }
+        CalleeName { name, id: None }
     }
 }
 
 /// A scope a body opened for names it binds: a block, a walk, a lambda, an arm, what a
-/// condition guards. Its names are seen inside `span`, after their binders (§5).
+/// condition guards. Its names are seen from its `first` node through id `last` of that item,
+/// after their binders (§5).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Scoped {
-    pub item: ItemId,
-    pub span: Span,
+    pub first: NodeRef,
+    pub last: NodeId,
 }
 
 /// The name facts a body records: what each name token resolved to and each scope it closed.
@@ -212,7 +215,7 @@ pub(super) struct Recorded {
     pub(super) scopes: Vec<Scoped>,
     /// Each name read as a lambda no `let` has bound yet (a fn's own name in its body, a nested
     /// `fn` used above its statement), and where: it names the binding, once a `let` makes one.
-    pub(super) unbound_reads: Vec<(LambdaId, ItemId, Span)>,
+    pub(super) unbound_reads: Vec<(LambdaId, NodeRef)>,
     pub(super) on: bool,
 }
 
@@ -228,8 +231,8 @@ impl Recorded {
     pub(super) fn append(&mut self, later: Recorded) {
         self.append_where(later, |_| true);
     }
-    /// Adds the facts of `later` whose token lies in a span `keep` takes.
-    pub(super) fn append_where(&mut self, later: Recorded, keep: impl Fn(Span) -> bool) {
+    /// Adds the facts of `later` whose token, or first id, `keep` takes.
+    pub(super) fn append_where(&mut self, later: Recorded, keep: impl Fn(&NodeRef) -> bool) {
         let Recorded {
             resolved,
             scopes,
@@ -237,11 +240,11 @@ impl Recorded {
             on: _,
         } = later;
         self.resolved
-            .extend(resolved.into_iter().filter(|r| keep(r.at)));
+            .extend(resolved.into_iter().filter(|r| keep(&r.at)));
         self.scopes
-            .extend(scopes.into_iter().filter(|s| keep(s.span)));
+            .extend(scopes.into_iter().filter(|s| keep(&s.first)));
         self.unbound_reads
-            .extend(unbound_reads.into_iter().filter(|r| keep(r.2)));
+            .extend(unbound_reads.into_iter().filter(|r| keep(&r.1)));
     }
 }
 
@@ -268,10 +271,13 @@ impl Infer<'_> {
     /// Records that the token at `at` resolved `to`. A copy, of an instance or a context, records
     /// nothing (§4), and neither does a field walk's body, whose one entry per token is still to
     /// come (§2 `PerField`).
-    pub(super) fn resolve(&mut self, at: Span, to: Resolution) {
-        if self.recording() {
-            let item = self.b.item.clone();
-            self.b.recorded.resolved.push(Resolved { item, at, to });
+    pub(super) fn resolve(&mut self, at: impl Into<Option<NodeId>>, to: Resolution) {
+        if let (Some(node), true) = (at.into(), self.recording()) {
+            let at = NodeRef {
+                item: self.b.item.clone(),
+                node,
+            };
+            self.b.recorded.resolved.push(Resolved { at, to });
         }
     }
     /// Whether this body records name facts now: a copy, and a check whose result is thrown
@@ -279,28 +285,50 @@ impl Infer<'_> {
     pub(super) fn recording(&self) -> bool {
         self.b.recorded.on && self.copy == 0 && self.b.fields_at.is_none()
     }
-    /// Closes the innermost scope, recording that its names are seen in `span`; a copy records
-    /// nothing, as for `resolve`.
+    /// Closes the innermost scope, recording that its names are seen over `span`, as the ids of
+    /// what lies there in the item's tree; a copy records nothing, as for `resolve`.
     pub(super) fn close_scope(&mut self, span: Span) {
         self.b.scopes.pop();
-        if self.recording() {
-            let item = self.b.item.clone();
-            self.b.recorded.scopes.push(Scoped { item, span });
+        if !self.recording() {
+            return;
         }
+        let ids = (self.bodies.item(&self.b.item)).and_then(|it| it.syntax().ids_within(span));
+        if let Some((node, last)) = ids {
+            let first = NodeRef {
+                item: self.b.item.clone(),
+                node,
+            };
+            self.b.recorded.scopes.push(Scoped { first, last });
+        }
+    }
+    /// The first and the last id of `n`, under its item's root.
+    pub(super) fn ids(n: &impl AstNode) -> (NodeId, NodeId) {
+        (n.syntax().id(), n.syntax().last_id())
+    }
+    /// Name token `t`'s id.
+    /// The id of `n`'s first token that is no trivia: a name's own, for a name; `n`'s, when it
+    /// has none.
+    pub(super) fn first_tok(n: &impl AstNode) -> NodeId {
+        (n.syntax().tokens().find_map(|t| t.id())).unwrap_or(n.syntax().id())
+    }
+
+    pub(super) fn tok(t: &SyntaxToken) -> NodeId {
+        t.id().expect("a name token is no trivia")
     }
     pub(super) fn scoped_since(&mut self, from: usize) -> Vec<Scoped> {
         self.b.recorded.scopes.split_off(from)
     }
     /// Records that binder token `name` declares `var` (editor/resolution.md R3).
     pub(super) fn binds(&mut self, var: VarRef, name: &SyntaxToken) {
-        self.resolve(name.span(), Resolution::Binds(var));
+        self.resolve(Self::tok(name), Resolution::Binds(var));
     }
     /// Records that name `e` read its lambda before a `let` bound it; `bound_lambda` gives the
     /// read its fact.
-    pub(super) fn read_unbound(&mut self, e: &TExpr) {
-        if let (TK::Itself(id), true) = (&e.kind, self.recording()) {
+    pub(super) fn read_unbound(&mut self, e: &TExpr, at: Option<NodeId>) {
+        if let (TK::Itself(id), Some(at), true) = (&e.kind, at, self.recording()) {
             let item = self.b.item.clone();
-            self.b.recorded.unbound_reads.push((*id, item, e.span));
+            let at = NodeRef { item, node: at };
+            self.b.recorded.unbound_reads.push((*id, at));
         }
     }
     /// Records that each name that read lambda `v` before `let` bound it to `var` names `var`.
@@ -316,10 +344,10 @@ impl Infer<'_> {
             .into_iter()
             .partition(|r| r.0 == *id);
         self.b.recorded.unbound_reads = rest;
-        let mine: Vec<(LambdaId, ItemId, Span)> = mine;
-        for (_, item, at) in mine {
+        let mine: Vec<(LambdaId, NodeRef)> = mine;
+        for (_, at) in mine {
             let to = Resolution::Var(var);
-            self.b.recorded.resolved.push(Resolved { item, at, to });
+            self.b.recorded.resolved.push(Resolved { at, to });
         }
     }
     /// Records that binder token `name` declares the domain it now names, when it names one.
@@ -327,7 +355,10 @@ impl Infer<'_> {
         let sym = self.b.syms.of(self.syms, name.text());
         if let Some(Ty::Dom(dom)) = sym.and_then(|s| self.b.doms.get(&s)).cloned() {
             let name_ = name.text().to_string();
-            self.resolve(name.span(), Resolution::BindsDomain { dom, name: name_ });
+            self.resolve(
+                Self::tok(name),
+                Resolution::BindsDomain { dom, name: name_ },
+            );
         }
     }
     /// Records that binder token `name` declares the type a body makes under it, `type W =
@@ -342,7 +373,7 @@ impl Infer<'_> {
         let ty = (self.b.types.get(&sym)).or_else(|| self.b.doms.get(&sym));
         if let Some(ty @ Ty::Struct(..)) = ty.cloned() {
             let name_ = name.text().to_string();
-            self.resolve(name.span(), Resolution::BindsType { ty, name: name_ });
+            self.resolve(Self::tok(name), Resolution::BindsType { ty, name: name_ });
         }
     }
 
@@ -369,7 +400,7 @@ impl Infer<'_> {
     }
 
     /// Records at `at` that a call names every fn of `first`'s name and takes none of them.
-    pub(super) fn resolve_candidates(&mut self, at: Option<Span>, first: FnId) {
+    pub(super) fn resolve_candidates(&mut self, at: Option<NodeId>, first: FnId) {
         if let Some(at) = at {
             let all = std::iter::once(first).chain(self.facts.overloads(first).iter().copied());
             self.resolve(at, Resolution::Candidates(all.collect()));
@@ -377,8 +408,8 @@ impl Infer<'_> {
     }
     /// Records what member token `name` resolved to; a name the checker made records nothing.
     pub(super) fn resolve_member(&mut self, name: Called<'_>, to: Resolution) {
-        if name.token {
-            self.resolve(name.span, to);
+        if let Some(id) = name.id {
+            self.resolve(id, to);
         }
     }
     /// Runs `f` without recording: a per-call or per-field copy of text whose authoritative
@@ -390,12 +421,13 @@ impl Infer<'_> {
         out
     }
 
-    /// `a.` with no name yet, spanning `span`: the receiver still checks, and `hole`, right after
-    /// the `.`, records what it accepts, a member of the receiver's type (editor/resolution.md §6).
+    /// `a.` with no name yet, spanning `span`: the receiver still checks, and the `.`, by its id,
+    /// records what the hole after it accepts, a member of the receiver's type
+    /// (editor/resolution.md §6).
     pub(super) fn member_hole(
         &mut self,
         base: Option<next::Expr>,
-        hole: Span,
+        dot: Option<NodeId>,
         span: Span,
         want: Option<&Ty>,
     ) -> TExpr {
@@ -413,7 +445,7 @@ impl Infer<'_> {
                 want: want.cloned(),
                 offered: Vec::new(),
             }));
-            self.resolve(hole, Resolution::Error { wanted });
+            self.resolve(dot, Resolution::Error { wanted });
         }
         Self::error_node(span)
     }
@@ -461,12 +493,11 @@ impl Infer<'_> {
             .map(|l| l.args().filter_map(|a| a.value()).collect())
             .unwrap_or_default();
         for x in written {
-            let at = self.at(&x);
+            let (lo, hi) = Self::ids(&x);
             let names = x.syntax().tokens().any(|t| t.kind() == TokenKind::Ident);
             let since = self.b.recorded.resolved.get(from..).unwrap_or_default();
-            let seen = since
-                .iter()
-                .any(|r| at.start <= r.at.start && r.at.end <= at.end);
+            let here = |at: &NodeRef| at.item == self.b.item && (lo..=hi).contains(&at.node);
+            let seen = since.iter().any(|r| here(&r.at));
             if names && !seen {
                 let mark = self.mark();
                 self.expr(&x, None);
@@ -476,12 +507,12 @@ impl Infer<'_> {
     }
 
     /// The error node of a name looked up and not found, recorded with what its place accepts.
-    pub(super) fn unresolved(&mut self, at: Span, wanted: Wanted) -> TExpr {
-        self.resolve(at, Resolution::Error { wanted });
+    pub(super) fn unresolved(&mut self, at: Span, id: Option<NodeId>, wanted: Wanted) -> TExpr {
+        self.resolve(id, Resolution::Error { wanted });
         Self::error_node(at)
     }
     /// Records that the name at `at`, when written, names the alias `a`.
-    pub(super) fn resolve_alias(&mut self, at: Option<Span>, a: decls::AliasId) {
+    pub(super) fn resolve_alias(&mut self, at: Option<NodeId>, a: decls::AliasId) {
         if let Some(at) = at {
             self.resolve(at, Resolution::Type(TypeRef::Alias(a)));
         }
@@ -495,12 +526,12 @@ impl Infer<'_> {
             let syms = self.syms;
             let i = (self.items.s(d).fields.iter()).position(|(s, _)| syms.text(*s) == n.text());
             if let Some(index) = i {
-                self.resolve(n.span(), Resolution::Field { struct_: d, index });
+                self.resolve(Self::tok(&n), Resolution::Field { struct_: d, index });
             }
         }
     }
     /// Records that the name at `at` names the domain `t`, when `t` is one.
-    pub(super) fn resolve_domain(&mut self, at: Span, t: &Ty) {
+    pub(super) fn resolve_domain(&mut self, at: impl Into<Option<NodeId>>, t: &Ty) {
         if let Ty::Dom(i) = t {
             self.resolve(at, Resolution::Type(TypeRef::Domain(i.clone())));
         }
@@ -509,14 +540,13 @@ impl Infer<'_> {
     /// `type_path` read it to `t`.
     pub(super) fn resolve_domain_path(&mut self, e: &next::Expr, t: &Ty) {
         if let next::Expr::Name(n) = e {
-            let at = self.at(n);
-            self.resolve_domain(at, t);
+            self.resolve_domain(Self::first_tok(n), t);
         }
         if let (next::Expr::Field(f), Ty::Struct(id, of, _)) = (e, t) {
             let (Some(m), Some(base), [d]) = (f.name(), f.base(), &of[..]) else {
                 return;
             };
-            self.resolve(m.span(), Resolution::Type(TypeRef::Struct(*id)));
+            self.resolve(Self::tok(&m), Resolution::Type(TypeRef::Struct(*id)));
             self.resolve_domain_path(&base, d);
         }
     }
@@ -537,16 +567,16 @@ impl Infer<'_> {
             let Some(dom) = self.b.owned.get(&(owner, path.clone())).cloned() else {
                 continue;
             };
-            self.resolve(head.span(), Resolution::Var(owner));
+            self.resolve(Self::tok(head), Resolution::Var(owner));
             let to = Resolution::Type(TypeRef::Owned { dom, owner, path });
-            self.resolve(last.span(), to);
+            self.resolve(Self::tok(last), to);
         }
     }
     /// `out`, a member found through a type head, with that head recorded as alias `id` when
     /// `alias` says it is one and the member was found: `Z` of `Z.zero`.
     pub(super) fn through_alias<T>(
         &mut self,
-        alias: Option<(Span, decls::AliasId)>,
+        alias: Option<(NodeId, decls::AliasId)>,
         out: Option<T>,
     ) -> Option<T> {
         if let (Some((at, id)), Some(_)) = (alias, &out) {
@@ -557,7 +587,7 @@ impl Infer<'_> {
     /// The domain the name `t` names, recorded as what `t` resolves to.
     pub(super) fn domain_named_at(&mut self, t: &SyntaxToken) -> Option<Ty> {
         let d = self.domain_named(t.text())?;
-        self.resolve_domain(t.span(), &d);
+        self.resolve_domain(Self::tok(t), &d);
         Some(d)
     }
     /// The domain `e`, a bare name, names, recorded as what `e` resolves to.
@@ -567,9 +597,9 @@ impl Infer<'_> {
         };
         self.domain_named_at(&n.ident()?)
     }
-    /// The domain `d` read as a value by its name at `span`.
-    pub(super) fn domain_read(&mut self, d: Ty, span: Span) -> TExpr {
-        self.resolve_domain(span, &d);
+    /// The domain `d` read as a value by its name at `span`, the token `id` when written.
+    pub(super) fn domain_read(&mut self, d: Ty, span: Span, id: Option<NodeId>) -> TExpr {
+        self.resolve_domain(id, &d);
         self.domain_value(d, span)
     }
     /// The entries recorded since `from`, solved and in source order: one per token (R1).
@@ -588,7 +618,7 @@ impl Infer<'_> {
                 self.offer_members(hole);
             }
         }
-        let key = |r: &Resolved| (r.item.clone(), r.at.order());
+        let key = |r: &Resolved| r.at.clone();
         out.sort_by_key(key);
         debug_assert!(
             out.windows(2).all(|w| key(&w[0]) != key(&w[1])),

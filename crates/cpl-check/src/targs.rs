@@ -93,7 +93,7 @@ impl Infer<'_> {
         let given: Vec<Ty> = (targs.iter())
             .map(|t| self.body_ty_open(t, &[], &mut pre, true))
             .collect();
-        let name = Called::written(self.syms, name.text(), name.span());
+        let name = Called::written(self.syms, name.text(), name.span(), Self::tok(&name));
         let v = self.member(&base, name, Some(args), span, want, &given);
         block(pre, v)
     }

@@ -19,11 +19,14 @@ impl<'a> Top<'a> {
         typed: &'a TypedFn,
         statements: BTreeMap<ItemId, ItemPath>,
         (consts, memos): (BTreeSet<ItemId>, BTreeMap<ItemId, ItemPath>),
+        places: &Places,
     ) -> Top<'a> {
         let mut binders = BTreeMap::new();
         for r in &typed.resolved {
             if let Resolution::Binds(VarRef::Global(g)) = r.to {
-                binders.entry(g).or_insert((r.item.clone(), r.at.start));
+                if let Some(at) = places.local(&r.at) {
+                    binders.entry(g).or_insert((r.at.item.clone(), at.start));
+                }
             }
         }
         Top {

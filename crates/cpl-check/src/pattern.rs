@@ -449,7 +449,7 @@ impl Infer<'_> {
             let written = (path[0].text() == head).then(|| self.fn_named(self.b.module, head));
             if let Some(Some(fn_)) = written {
                 let targs = Vec::new();
-                self.resolve(path[0].span(), Resolution::Fn { fn_, targs });
+                self.resolve(Self::tok(&path[0]), Resolution::Fn { fn_, targs });
             }
             return self.refute_present(head, args, span, v, mutable, binds);
         }

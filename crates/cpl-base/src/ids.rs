@@ -45,6 +45,14 @@ impl ItemId {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct NodeId(pub u32);
 
+/// A node of an item's text, where a fact about that text is keyed: the item, and the node's
+/// id under its root. A line added above the item moves no `NodeRef` (check.md 3).
+#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct NodeRef {
+    pub item: ItemId,
+    pub node: NodeId,
+}
+
 /// A place inside an item: a span counted from the item's start. Where the item itself is
 /// in its file is the `spans` table's answer, the only thing a line added above it changes.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]

@@ -123,8 +123,9 @@ impl Snapshot {
         self.ask(|db| host::std_unchecked(db, config.judge.as_ref(), config.checks))
     }
 
-    /// `root` checked and no further (check.md 8, K0): its diagnostics and its fn bodies'
-    /// node types and names, with nothing lowered, linked or ownership-checked.
+    /// `root` checked and no further (check.md 8, K0): its diagnostics, and the node types and
+    /// names of its fn bodies and top-level items, with nothing lowered, linked or
+    /// ownership-checked.
     pub fn check_only(&self, root: &FileId) -> Answer<CheckOnly> {
         let config = self.config();
         self.ask(|db| host::check_only(db, root, config.judge.clone(), config.checks))

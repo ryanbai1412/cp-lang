@@ -3,87 +3,15 @@ use super::expr::{block, pure};
 use super::formal::{Formal, Rejected};
 use super::pair::lent_index;
 use super::*;
+use cpl_base::ids::NodeId;
 use cpl_base::unbuilt::Unbuilt;
 use cpl_items::decls::Role;
 use cpl_syntax::grammar::Decorator;
 use cpl_syntax::TokenKind;
 use std::collections::BTreeSet;
 
-/// One argument of a call: written (`f(x)`, `f(k: x)`, `f(mut x)`), given by a form that
-/// calls a member for the program, as `..r without (u, v)` does, or checked already, as
-/// `g[i].m(x)` checks `x` before it lends the cell.
-#[derive(Clone)]
-pub(super) struct CallArg {
-    pub label: Option<String>,
-    pub value: ArgValue,
-    pub mutable: bool,
-    pub at: Span,
-    /// Where the source writes its label; a label a form gives has none.
-    pub label_at: Option<Span>,
-}
-
-/// What an argument gives.
-#[derive(Clone)]
-pub(super) enum ArgValue {
-    Written(next::Expr),
-    Checked(Box<TExpr>),
-    /// `f(by:)`: the variable its label names.
-    Punned,
-    /// The parser found it missing and has said so.
-    Missing,
-}
-
-impl CallArg {
-    pub(super) fn of(a: &next::Arg) -> CallArg {
-        let label = a.label().map(|t| t.text().to_string());
-        CallArg {
-            mutable: a.is_mut(),
-            label_at: a.label().map(|t| t.span()),
-            ..CallArg::labelled(label, a.value(), a.syntax().span())
-        }
-    }
-    /// An argument written without a label: `x` of `f(x)`.
-    pub(super) fn plain(x: &next::Expr) -> CallArg {
-        CallArg::labelled(None, Some(x.clone()), x.syntax().span())
-    }
-    /// An argument a form gives with `label`, its value `None` when it is punned (`by:`) or,
-    /// unlabelled, missing.
-    pub(super) fn labelled(label: Option<String>, value: Option<next::Expr>, at: Span) -> CallArg {
-        let value = match (value, &label) {
-            (Some(x), _) => ArgValue::Written(x),
-            (None, Some(_)) => ArgValue::Punned,
-            (None, None) => ArgValue::Missing,
-        };
-        CallArg {
-            label,
-            value,
-            mutable: false,
-            at,
-            label_at: None,
-        }
-    }
-    /// An argument checked already, which the callee coerces as it does any other.
-    pub(super) fn held(label: Option<String>, v: TExpr, at: Span) -> CallArg {
-        CallArg {
-            label,
-            value: ArgValue::Checked(Box::new(v)),
-            mutable: false,
-            at,
-            label_at: None,
-        }
-    }
-    /// Where its value is written: the value, else the whole argument.
-    pub(super) fn value_at(&self) -> Span {
-        self.written().map_or(self.at, |x| x.syntax().span())
-    }
-    /// Its expression, when it was written: what a test of an argument's shape reads.
-    pub(super) fn written(&self) -> Option<&next::Expr> {
-        match &self.value {
-            ArgValue::Written(x) => Some(x),
-            ArgValue::Checked(_) | ArgValue::Punned | ArgValue::Missing => None,
-        }
-    }
-}
+mod arg;
+pub(super) use arg::{ArgValue, CallArg};
 
 impl Infer<'_> {
     /// `T(x)` read as `x`'s conversion to `T`, where `T`'s `new` takes nothing.
@@ -92,7 +20,7 @@ impl Infer<'_> {
         d: StructId,
         mut targs: Vec<Ty>,
         arg: &CallArg,
-        at: Option<Span>,
+        at: Option<NodeId>,
         span: Span,
     ) -> TExpr {
         if let Some(at) = at {
@@ -247,7 +175,7 @@ impl Infer<'_> {
         args: &[CallArg],
         by_name: bool,
         span: Span,
-        at: Option<Span>,
+        at: Option<NodeId>,
     ) -> Option<FnId> {
         let given: Vec<&str> = (args.iter()).filter_map(|a| a.label.as_deref()).collect();
         let positional = args.iter().filter(|a| a.label.is_none()).count();
@@ -282,7 +210,7 @@ impl Infer<'_> {
         let n = callee.name;
         let mk = |kind, ty| TExpr { kind, ty, span };
         if let Named::Fn(first) = named {
-            match self.overload_for(first, args, true, span, callee.at) {
+            match self.overload_for(first, args, true, span, callee.id) {
                 Some(f) => named = Named::Fn(f),
                 None => return Self::error_node(span),
             }
@@ -310,7 +238,7 @@ impl Infer<'_> {
         }
         // `type Z = Mod<7>`: `Z(x)` is a call of the type the alias names, as `Mod<7>(x)` is.
         if let Named::Alias(id) = named {
-            self.resolve_alias(callee.at.take(), id);
+            self.resolve_alias(callee.id.take(), id);
             // A parameter not written is inferred, as a struct's is: `AliasBox(42)`.
             let missing = (self.tables.alias(id).generics.len()).saturating_sub(written.len());
             let mut targs = given.clone();
@@ -382,7 +310,7 @@ impl Infer<'_> {
             }),
             _ => None,
         };
-        if let (Some(at), Named::Struct(d), None) = (callee.at, named, ctor) {
+        if let (Some(at), Named::Struct(d), None) = (callee.id, named, ctor) {
             self.resolve(at, Resolution::Type(TypeRef::Struct(d)));
         }
         let v = match (ctor, named) {
@@ -394,15 +322,15 @@ impl Infer<'_> {
                     && decls::overload(self.items, self.facts, new, &[], (1, false), self.log)
                         .is_none_or(|f| self.items.f(f).params.is_empty()) =>
             {
-                self.convert_ctor(d, given, &args[0], callee.at, span)
+                self.convert_ctor(d, given, &args[0], callee.id, span)
             }
             // R02.6.3: outside its own body, `T(args)` calls `T`'s static `new` when it has one.
             (Some(first), _) => {
-                let Some(new) = self.overload_for(first, args, false, span, callee.at) else {
+                let Some(new) = self.overload_for(first, args, false, span, callee.id) else {
                     return Self::error_node(span);
                 };
                 let f = self.fnref(new, given, Vec::new());
-                if let Some(at) = callee.at {
+                if let Some(at) = callee.id {
                     let targs = f.targs.clone();
                     self.resolve(at, Resolution::Fn { fn_: new, targs });
                 }
@@ -410,7 +338,7 @@ impl Infer<'_> {
             }
             (None, Named::Fn(d)) => {
                 let f = self.fnref(d, given, Vec::new());
-                if let Some(at) = callee.at {
+                if let Some(at) = callee.id {
                     let targs = f.targs.clone();
                     self.resolve(at, Resolution::Fn { fn_: d, targs });
                 }
@@ -877,7 +805,7 @@ impl Infer<'_> {
         &mut self,
         n: &str,
         args: &[CallArg],
-        at: Span,
+        (at, id): (Span, NodeId),
         span: Span,
         want: Option<&Ty>,
     ) -> Option<TExpr> {
@@ -885,7 +813,7 @@ impl Infer<'_> {
             return None;
         };
         let t = tests_form(self.items.f(f), args)?;
-        let name = super::member::Called::written(self.syms, n, at);
+        let name = super::member::Called::written(self.syms, n, at, id);
         let seq = self.expr(&t.iter, None);
         self.solve(false);
         let rt = self.recv_ty(&seq.ty);
@@ -1399,7 +1327,7 @@ impl Infer<'_> {
             }
             ArgValue::Punned if pmut => {
                 let n = a.label.as_deref().unwrap_or_default();
-                let p = self.name(n, a.at);
+                let p = self.name(n, a.at, a.id);
                 return self.mut_arg(a, false, p, a.at, pty);
             }
             ArgValue::Punned => {
@@ -1429,7 +1357,7 @@ impl Infer<'_> {
     }
     /// `by:` of `f(by:)`: the variable `by`, read as a name written there would be.
     fn punned(&mut self, a: &CallArg, want: Option<&Ty>) -> TExpr {
-        self.name_value(a.label.as_deref().unwrap_or_default(), want, a.at)
+        self.name_value(a.label.as_deref().unwrap_or_default(), want, a.at, a.id)
     }
     /// The place `p` lent to a `mut` parameter of type `pty`; `marked` when written `mut x`.
     fn mut_arg(&mut self, a: &CallArg, marked: bool, p: TExpr, at: Span, pty: &Ty) -> TArg {

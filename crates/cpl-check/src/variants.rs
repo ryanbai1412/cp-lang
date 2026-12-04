@@ -32,7 +32,7 @@ impl Infer<'_> {
         n: &str,
         x: Option<next::Expr>,
         args: &[CallArg],
-        at: Span,
+        at: cpl_base::ids::NodeId,
         span: Span,
     ) -> TExpr {
         if let Some(p) = cpl_ty::prim::Prim::named(n) {
@@ -353,7 +353,7 @@ impl Infer<'_> {
             // `f:` alone is `f: f`.
             let v = match f.value() {
                 Some(e) => self.expr(&e, Some(&tys[k])),
-                None => self.name(n.text(), n.span()),
+                None => self.name(n.text(), n.span(), n.id()),
             };
             let v = self.coerce(v, &tys[k]);
             let tmp = self.temp("$with", tys[k].clone());

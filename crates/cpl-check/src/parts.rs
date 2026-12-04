@@ -51,7 +51,12 @@ impl Infer<'_> {
     fn per_part_call(
         &self,
         e: &next::Expr,
-    ) -> Option<(String, Span, Option<next::Type>, Vec<next::Arg>)> {
+    ) -> Option<(
+        String,
+        cpl_base::ids::NodeId,
+        Option<next::Type>,
+        Vec<next::Arg>,
+    )> {
         let next::Expr::Call(c) = e else {
             return None;
         };
@@ -72,6 +77,6 @@ impl Infer<'_> {
         let fd = self.items.f(f);
         let shape = fd.params.iter().all(|p| p.default.is_some()) && fd.generics.len() == 1;
         let args = c.args().map(|a| a.args().collect()).unwrap_or_default();
-        (shape && fd.ret == Ty::Param(0)).then_some((n, self.at(&base), targ, args))
+        (shape && fd.ret == Ty::Param(0)).then_some((n, Self::first_tok(&base), targ, args))
     }
 }
