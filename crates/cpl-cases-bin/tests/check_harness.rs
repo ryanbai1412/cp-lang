@@ -300,7 +300,6 @@ f()
 /// abort. A stack overflow aborts the process, so the case runs in `cpl-dev check`.
 #[test]
 fn s20_deep_nesting_does_not_abort() {
-    let owed = "K9 (5.6 depth cap)";
     let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/check/scenarios/s00-base.cp");
     let base = std::fs::read_to_string(base).unwrap();
     let deep = format!("add(total, {}1{})", "(".repeat(1000), ")".repeat(1000));
@@ -318,10 +317,7 @@ fn s20_deep_nesting_does_not_abort() {
     let diags = stdout
         .lines()
         .filter(|l| l.starts_with(|c: char| c.is_ascii_digit()));
-    let met = out.status.success() && diags.count() == 1 && stdout.contains("too deep");
-    assert!(
-        !met,
-        "S20 is met; delete `owed` here ({owed}) and assert it"
-    );
-    eprintln!("S20 owed: {owed}; exit {:?}", out.status);
+    assert!(out.status.success(), "exit {:?}: {stdout}", out.status);
+    assert_eq!(diags.count(), 1, "{stdout}");
+    assert!(stdout.contains("too deep"), "{stdout}");
 }
