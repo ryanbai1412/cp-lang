@@ -226,6 +226,10 @@ binaries, read from `--std <dir>` with an on-disk cache in development; `db.md`)
    then depend on bodies. Otherwise signatures never depend on bodies (a body edit leaves every `signature` and
    every `signature` unchanged; incremental test).
 2. Ids are order-free: renumbering seeds give identical answers (existing tests kept).
+   An item is named by what it declares, never by its place: a top-level `let`/`var` is its own
+   item, named by its first bound name (`let (a, b) = ..` is `a`), `nth` counting only earlier
+   items of that name in the module; the other top-level statements keep the k-th unnamed
+   block. Inserting `let zebra = 3` renumbers no other item (I2's test).
 3. No code outside std source names a std item (G3 `no-name-gates`); copying a std module into
    a user library under another name behaves identically (`lang.user-libraries-equal`).
 4. A role has exactly one provider in scope per program, or a `Conflict`/`Missing` diagnostic;
@@ -288,7 +292,7 @@ one, cpl-db `cycle.rs`); a signature edit reruns 46 of 89 bodies.
 |---|---|---|
 | I0 | the five `incr.*` tests, registered in checks.toml and suites.toml | baselines |
 | I1 | field table in this doc, a design edit reviewed before I3 starts; diagnose the `lends` reruns (`cargo xtask query FILE lends --deps`), then fix with ownership (which owns `lends`) | `lends` 0 on a comment |
-| I2 | `top`/`top_value` from top-level syntax (trivia-free), `scope` and `role` | `top` 0 on a comment |
+| I2 | `top`/`top_value` from top-level syntax (trivia-free), `scope` and `role`; top-level values named per invariant 2 | `top` 0 on a comment; inserting a value changes no existing `ItemId` or `top_value` answer; body reruns on an inserted value ratcheted (45 today), 0 at I7 via `incr.add-item-local` once bodies read only `items::Cx` (I3) and names leave the db (2d) |
 | I2b | parser R5 readings and partial signatures (type arguments end at the header's newline) | S1, S6, S15, S19 |
 | I3 | every query of 2a first as a projection of today's `decls(root)`, cut off by value; views become extension traits over `items::Cx`; bodies read only `items::Cx` | `incr.signature-edit-local` |
 | I4 | `collect` stops reading bodies (2a); synthesized items keyed (2c) | invariant 1's test; record type counter |
