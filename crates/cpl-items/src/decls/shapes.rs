@@ -32,14 +32,27 @@ pub(super) fn spelled(t: &Option<TyForm>) -> Option<Type> {
     spelled.then(|| t.clone())
 }
 
+/// `Str of "01"` read as its base, which a call or constructor checks its characters against.
+/// Per field: its written `Str of ".."` or `Str(len: ..)`, as `spelled`.
+pub(super) fn spelled_fields(fs: &[forms::FieldForm]) -> Vec<Option<Type>> {
+    fs.iter().map(|f| spelled(&Some(f.ty.clone()))).collect()
+}
+pub(super) fn unspelled(t: &TyForm) -> TyForm {
+    match t {
+        TyForm::Written(Type::Alphabet(a)) => a.base().map_or_else(|| t.clone(), TyForm::Written),
+        TyForm::Written(_)
+        | TyForm::Param(_)
+        | TyForm::SelfTy
+        | TyForm::SelfAssoc(_)
+        | TyForm::Named(..)
+        | TyForm::Record(_) => t.clone(),
+    }
+}
+
 /// A param's written type, `?mut T` read as `?T`.
 pub(super) fn param_ty(cx: &mut TyCx, t: &TyForm, errors: &mut Vec<Msg>) -> Ty {
     let inner = match t {
         TyForm::Written(Type::Optional(o)) if o.is_mut() => o.inner(),
-        // `Str of "01"`: its base, which a call checks the argument's characters against.
-        TyForm::Written(Type::Alphabet(a)) => {
-            return a.base().map_or(Ty::Error, |b| conv(cx, &b, errors))
-        }
         TyForm::Written(_)
         | TyForm::Param(_)
         | TyForm::SelfTy
@@ -49,7 +62,7 @@ pub(super) fn param_ty(cx: &mut TyCx, t: &TyForm, errors: &mut Vec<Msg>) -> Ty {
     };
     match (inner, cx.env.role_struct(Role::Option)) {
         (Some(inner), Some(d)) => Ty::Struct(d, vec![tyconv::conv(cx, &inner, errors)], Vec::new()),
-        (None, _) | (_, None) => conv_form(cx, t, errors),
+        (None, _) | (_, None) => conv_form(cx, &unspelled(t), errors),
     }
 }
 

@@ -181,7 +181,7 @@ impl Infer<'_> {
                 names: Some(Resolution::Field { struct_: d, index }),
                 label: self.items.text(*n),
                 name: self.items.text(*n),
-                written: None,
+                written: s.spelled.get(index).cloned().flatten(),
                 ty: sub.ty(t),
                 mutable: false,
                 owned: true,

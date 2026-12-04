@@ -111,7 +111,14 @@ impl Infer<'_> {
         let kind = [CheckKind::RangeStore, CheckKind::ReadRange][self.is_input(&v) as usize];
         self.spelled_as(v, s, Some(init), kind)
     }
-    /// `x = v` (or `x += v`) of a local `place` declared `Str of ".."` or `Str(len: ..)`: `v`
+    /// The written `Str of ".."` or `Str(len: ..)` of field `i` of struct type `t`.
+    fn field_spelled(&mut self, t: &Ty, i: usize) -> Option<Spelled> {
+        let Ty::Struct(d, ..) = self.shallow(t) else {
+            return None;
+        };
+        spelled(self.items.s(d).spelled.get(i)?.as_ref()?)
+    }
+    /// `x = v` (or `x += v`) of a local or field `place` declared `Str of ".."` or `Str(len: ..)`: `v`
     /// held to it, as its initializer was; `value` is what `=` stores, for a literal's check.
     pub(super) fn spelled_store(
         &mut self,
@@ -119,10 +126,14 @@ impl Infer<'_> {
         v: TExpr,
         value: Option<&next::Expr>,
     ) -> TExpr {
-        let TK::Var(var) = &place.kind else {
-            return v;
+        let s = if let TK::Var(var) = &place.kind {
+            self.held.spelled.get(&(self.b.decl, *var)).cloned()
+        } else if let TK::Field(b, i) = &place.kind {
+            self.field_spelled(&b.ty, *i)
+        } else {
+            None
         };
-        let Some(s) = self.held.spelled.get(&(self.b.decl, *var)).cloned() else {
+        let Some(s) = s else {
             return v;
         };
         let kind = [CheckKind::RangeStore, CheckKind::ReadRange][self.is_input(&v) as usize];

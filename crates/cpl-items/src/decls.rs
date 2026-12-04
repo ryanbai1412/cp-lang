@@ -216,6 +216,8 @@ pub struct StructDecl {
     pub pub_fields: Vec<bool>,
     /// Per field: `@cache`, so a read-only method may write it (R05.10.10).
     pub cached: Vec<bool>,
+    /// Per field: its written `Str of ".."` or `Str(len: ..)`, which a store is held to (R02.3.2).
+    pub spelled: Vec<Option<cpl_syntax::ast::Type>>,
     /// Per field: where its type is written, as an offset into the source.
     pub field_at: Vec<SourceId>,
     /// Where its fields' types name a struct, a domain or an alias, item-relative, for the editor.

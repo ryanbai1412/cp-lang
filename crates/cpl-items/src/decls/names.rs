@@ -154,6 +154,7 @@ pub(super) fn name_struct(
             pub_fields: Vec::new(),
             cached: Vec::new(),
             field_at: Vec::new(),
+            spelled: Vec::new(),
             type_names: Vec::new(),
             defaults: Vec::new(),
             module: mid,
