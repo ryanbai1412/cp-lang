@@ -209,7 +209,7 @@ corpus/problems/cco22p2/port.cp	check	next	pass
 corpus/problems/cco22p3/port.cp	check	next	reject	E0606: `Bool` does not implement `Domain`
 corpus/problems/cco22p4/port.cp	check	next	pass	
 corpus/problems/cco22p5/port.cp	check	next	pass	
-corpus/problems/cco23p1/port.cp	check	next	reject	E0203: `Window` has no `drop`
+corpus/problems/cco23p1/port.cp	check	next	pass	
 corpus/problems/cco23p2/port.cp	check	next	pass	
 corpus/problems/cco23p4/port.cp	check	next	pass	
 corpus/problems/cco23p5/port.cp	check	next	pass	
@@ -779,7 +779,7 @@ corpus/problems/cf2262a1/port.cp	check	next	pass
 corpus/problems/cf2262a2/dream.cp	check	next	pass	
 corpus/problems/cf2262a2/port.cp	check	next	pass	
 corpus/problems/cf2262b/dream.cp	check	next	reject	E0302: expected `I`, found `?I`
-corpus/problems/cf2262b/port.cp	check	next	reject	E0204: unknown type `I.bounds`
+corpus/problems/cf2262b/port.cp	check	next	pass	
 corpus/problems/cf2262c/dream.cp	check	next	pass	
 corpus/problems/cf2262c/port.cp	check	next	reject	E0606: `Gen<Int>` has no `impl Eq`, which `==` needs (R08.1.5)
 corpus/problems/cf2262d/dream.cp	check	next	pass	
@@ -885,7 +885,7 @@ corpus/problems/dmopc21c8p5/port.cp	check	next	pass
 corpus/problems/dmopc21c9p1/dream.cp	check	next	pass	
 corpus/problems/dmopc21c9p2/port.cp	check	next	pass	
 corpus/problems/dmopc21c9p3/port.cp	check	next	pass	
-corpus/problems/dmopc21c9p4/port.cp	check	next	reject	E0203: `D` has no member `prev`
+corpus/problems/dmopc21c9p4/port.cp	check	next	pass	
 corpus/problems/dmpg15g6/port.cp	check	next	reject	E0302: expected `Array<Piece, List<(flavour: Flavour, n: Int)>>`, found `Array<Piece, List<Tuple2<Flavour, Int>>>`
 corpus/problems/dmpg16g2/dream.cp	check	next	pass	
 corpus/problems/dmpg16g2/port.cp	check	next	pass	
@@ -905,7 +905,7 @@ corpus/problems/egoi23p2/port.cp	check	next	pass
 corpus/problems/egoi23p3/port.cp	check	next	reject	E0603: `$opt` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`
 corpus/problems/egoi23p4/dream.cp	check	next	reject	E0302: expected `Semiring<_, _>`, found `R`
 corpus/problems/egoi23p4/port.cp	check	next	reject	E0302: expected `Semiring<_, _>`, found `R`
-corpus/problems/egoi23p5/port.cp	check	next	reject	E0204: unknown type `me.ord`
+corpus/problems/egoi23p5/port.cp	check	next	pass	
 corpus/problems/egoi23p6/port.cp	check	next	pass	
 corpus/problems/egoi23p7/dream.cp	check	next	pass	
 corpus/problems/egoi23p7/port.cp	check	next	pass	
@@ -1127,7 +1127,7 @@ corpus/problems/noi17p2/port.cp	check	next	reject	E0316: `k: 1..=longest`: a fie
 corpus/problems/noi18p1/port.cp	check	next	reject	E0606: `List<Tuple2<V, Int>>` does not implement `Seq`
 corpus/problems/noi18p2/port.cp	check	next	pass	
 corpus/problems/noi18p3/port.cp	check	next	pass	
-corpus/problems/noi18p4/port.cp	check	next	reject	E0302: expected `Range<1..=1000000>`, found `Range<Int>`
+corpus/problems/noi18p4/port.cp	check	next	pass	
 corpus/problems/noi19p1/port.cp	check	next	pass	
 corpus/problems/noi19p3/port.cp	check	next	pass	
 corpus/problems/noi19p4/port.cp	check	next	reject	E0606: `Node` does not implement `Hash`

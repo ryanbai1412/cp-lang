@@ -26,7 +26,7 @@ domain Sword = 0..m
 let life: [Dragon]1..=1e12 = read()
 let regrow: [Dragon]1..=1e12 = read()
 let reward: [Dragon]1..=1e6 = read()
-var swords = SortedBag.of(read<[Sword]1..=1e6>().collect())
+var swords = SortedBag.of(read<[Sword]1..=1e6>().map(s => Int(s)).collect())
 
 var at_least = 0
 var all: ?(Int, Int) = (0, 1)

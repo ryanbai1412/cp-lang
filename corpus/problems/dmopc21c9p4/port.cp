@@ -22,7 +22,7 @@ let grid: [Row, Col]Char = read(gen: random_grid)
 
 // Removing the leftmost heads coin each time clears a line whenever it can be
 // cleared; the order covers every coin iff it did.
-fn peel<D>(heads: [D]Bool) -> List<D>:
+fn peel<D: Ordered>(heads: [D]Bool) -> List<D>:
     var flipped: [D]Bool = false
     var gone: [D]Bool = false
     var ready = Set<D>()
@@ -41,7 +41,7 @@ fn peel<D>(heads: [D]Bool) -> List<D>:
     order
 
 @alt(peel)
-fn peel_slow<D>(heads: [D]Bool) -> List<D>:
+fn peel_slow<D: Ordered>(heads: [D]Bool) -> List<D>:
     var flipped: [D]Bool = false
     var gone: [D]Bool = false
     var order: List<D> = []

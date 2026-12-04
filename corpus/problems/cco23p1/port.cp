@@ -18,9 +18,9 @@ fn ways() -> Z:
     var free = 0
     var ones = 0
     for r in 0..k:
-        let steps = [total[v] - total[w] for w in Window.drop(r).step(k) if let v = w.next]
+        let steps = [total[v] - total[w] for w in Window.all.drop(r).step(k) if let v = w.next]
         let off = steps.scan(+)
-        let seen = (0..=steps.len).map(i => off.prefix(i))
+        let seen = (0..=steps.len).map(i => off.cut(i))
         let (lo, hi) = (seen.min()!, seen.max()!)
         if hi - lo > 1: return Z(0)
         if hi == lo: free += 1

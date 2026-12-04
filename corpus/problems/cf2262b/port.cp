@@ -35,7 +35,7 @@ fn insert(i: I):
     recheck(i)
 
 // Where eater c's run ends: grow past every top its sum through `stop` beats.
-fn reach(c: I, stop: I.bounds) -> I.bounds:
+fn reach(c: I, stop: Cut<I>) -> Cut<I>:
     let nxt = tops.first_true(q => a[q] > total.fold(c.l..stop)).map(q => q.l) ?? I.end
     if nxt == stop: stop else: reach(c, nxt)
 
@@ -45,7 +45,7 @@ fn forfeits() -> Int:
     while let c = eaters.range(from!..).first:
         let stop = reach(c, tops.range(c.r..).first.map(q => q.l) ?? I.end)
         lost -= tops.range(c.l..stop).len - 1
-        if let s = stop.right: from = s else: break
+        if let s = stop.r: from = s else: break
     lost
 
 var ans: [0..n]Int = 0

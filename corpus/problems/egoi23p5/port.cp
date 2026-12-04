@@ -14,7 +14,7 @@ let n: 1..=1000 = read()
 domain G = 0..n
 var line: List<G> = [G.first!]
 for me in G if me != G.first!:
-    let ranking: [me.ord]G = read()
+    let ranking: [0..me.ord]G = read()
     var liked: [G]Bool = false
     for g in ranking[0..(me.ord + 1) / 2]: liked[g] = true
     let at = if liked[line.first!]: 0
