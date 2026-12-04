@@ -1650,3 +1650,41 @@ fn a_member_hole_before_a_stray_assignment_is_one_fact() {
         decl.key
     );
 }
+
+/// A fn named where a fn of fewer parameters is wanted is called through a lambda the checker
+/// makes, its rest defaulted or variadic (R06.1.5, R06.1.8): the written name still resolves
+/// to the fn, as `min` does in `Monoid<Int>(0, min)`.
+#[test]
+fn a_fn_passed_as_a_shorter_fn_names_its_item() {
+    for (src, module, name) in [
+        (
+            "let m = Monoid<Int>(0, min)\nprint(m.id)\n",
+            "std.ops",
+            "min",
+        ),
+        (
+            "let m: (Int, Int) -> Int = max\nprint(m(1, 2))\n",
+            "std.ops",
+            "max",
+        ),
+        (
+            "fn bump(x: Int, by: Int = 1) -> Int = x + by\nprint([1, 2].map(bump))\n",
+            "program",
+            "bump",
+        ),
+    ] {
+        let mut ws = Workspace::closed();
+        let file = set(&mut ws, src);
+        let snapshot = ws.snapshot();
+        let api = snapshot.file(&file).unwrap();
+        let (_, decl) = api
+            .name_at(src.rfind(name).unwrap() as u32)
+            .unwrap()
+            .unwrap();
+        let cpl_driver::host::DeclKey::Item(item) = &decl.key else {
+            panic!("{src:?}: {:?}", decl.key);
+        };
+        assert_eq!((&*item.module, &*item.name), (module, name), "{src:?}");
+        api.highlights().unwrap();
+    }
+}
