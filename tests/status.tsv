@@ -8152,6 +8152,10 @@ core-11/a-program-write-is-not-the-write-role.cp	run	canonical	pass
 core-11/a-program-write-is-not-the-write-role.cp	run	cpp	pass	
 core-11/a-program-write-is-not-the-write-role.cp	run	engine	pass	
 core-11/a-program-write-is-not-the-write-role.cp	run	interp	pass	
+core-11/a-struct-named-like-a-std-trait-still-compares.cp	check	next	pass	
+core-11/a-struct-named-like-a-std-trait-still-compares.cp	run	canonical	pass	
+core-11/a-struct-named-like-a-std-trait-still-compares.cp	run	engine	pass	
+core-11/a-struct-named-like-a-std-trait-still-compares.cp	run	interp	pass	
 core-11/binary-min-beside-imported-seq-min.cp	check	next	pass	
 core-11/binary-min-beside-imported-seq-min.cp	run	canonical	pass	
 core-11/binary-min-beside-imported-seq-min.cp	run	cpp	pass	

@@ -50,7 +50,7 @@ pub(crate) fn lawful(forms: &[(ModId, &Form)]) -> Option<Lawful> {
 pub(crate) fn derived(
     items: &[(ItemId, Form)],
     each: &[(Sym, ModId, crate::synth::Derivable)],
-    cmp: &[(Sym, Sym, bool)],
+    cmp: &[(Sym, Sym, bool, ModId)],
     lw: Option<&Lawful>,
     syms: &mut Syms,
 ) -> Vec<(ItemId, String, ImplForm, bool)> {

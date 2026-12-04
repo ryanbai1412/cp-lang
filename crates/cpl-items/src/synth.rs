@@ -138,7 +138,7 @@ pub(crate) enum Derivable {
 pub(crate) fn module_derived(
     items: &[(ItemId, Form)],
     each: &[(Sym, ModId, Derivable)],
-    cmp: &[(Sym, Sym, bool)],
+    cmp: &[(Sym, Sym, bool, ModId)],
     syms: &mut crate::sym::Syms,
 ) -> Vec<(ItemId, String, ImplForm, bool)> {
     let mut out = Vec::new();
@@ -172,7 +172,7 @@ pub(crate) fn module_derived(
                 // no order (R02.4.5).
                 let option =
                     (sd.attrs.iter()).any(|x| crate::decls::form_role(x) == Some(Role::Option));
-                for &(tr, method, eq) in cmp.iter().filter(|c| c.2 || !option) {
+                for &(tr, method, eq, home) in cmp.iter().filter(|c| c.2 || !option) {
                     let body = match eq {
                         true => SynthBody::EqFields(uncached.clone()),
                         false => SynthBody::LtFields(uncached.clone()),
@@ -186,7 +186,7 @@ pub(crate) fn module_derived(
                     out.push((
                         item.clone(),
                         name.clone(),
-                        derived_impl(sd.name, &sd.generics, tr, None, vec![f], sd.span),
+                        derived_impl(sd.name, &sd.generics, tr, Some(home), vec![f], sd.span),
                         false,
                     ));
                 }

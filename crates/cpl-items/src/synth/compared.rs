@@ -9,7 +9,7 @@ use cpl_base::ids::ItemId;
 pub(super) fn enum_compared(
     item: &ItemId,
     e: &EnumForm,
-    cmp: &[(Sym, Sym, bool)],
+    cmp: &[(Sym, Sym, bool, crate::decls::ModId)],
     (a, b): (Sym, Sym),
     syms: &Syms,
 ) -> Vec<(ItemId, String, ImplForm, bool)> {
@@ -20,7 +20,7 @@ pub(super) fn enum_compared(
         .map(|v| v.fields.iter().map(|f| f.name).collect())
         .collect();
     let name = syms.text(e.name).to_string();
-    let made = |&(tr, method, eq): &(Sym, Sym, bool)| {
+    let made = |&(tr, method, eq, home): &(Sym, Sym, bool, crate::decls::ModId)| {
         let body = SynthBody::VariantCmp {
             lt: !eq,
             variants: variants.clone(),
@@ -31,7 +31,7 @@ pub(super) fn enum_compared(
             body,
             e.span,
         );
-        let imp = derived_impl(e.name, &e.generics, tr, None, vec![f], e.span);
+        let imp = derived_impl(e.name, &e.generics, tr, Some(home), vec![f], e.span);
         (item.clone(), name.clone(), imp, false)
     };
     cmp.iter().map(made).collect()
