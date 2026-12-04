@@ -206,7 +206,8 @@ Today: a comment reruns `decls`, `top`, `lends` x16; a signature edit reruns 46 
 The checker's K8 (check.md section 8) is I3–I6. The artifact (section 10) is phase 3, outside 7a:
 `Artifact { schema: Hash, source: Hash, modules: Vec<ModuleRecord> }`, each record the serialized
 values of `item_tree`, `scope`, `signature` and `module_index`, loaded as those queries' memos;
-library items carry a `LibId` instead of a process-local `FileId`.
+library items carry a `LibId` instead of a process-local `FileId`. Specified in full in
+`std-artifact.md`.
 
 ## 8. Alternatives
 
@@ -229,10 +230,9 @@ library items carry a `LibId` instead of a process-local `FileId`.
 
 ## 10. Durability decisions (external review 2)
 
-The artifact has no hand-written version: serialization is derived, and the version is a hash
-of the serialized type schema computed at build time. Sections (items, generic IR, lint
-patterns, docs) carry independent hashes; a blocking test checks artifact load = fresh check of
-std (D8).
+Withdrawn (2026-12-04): a schema-hash version is unsound, because a checker fix changes
+std's answers without changing a type. The artifact is keyed by (format, compiler build, std
+sources); see `std-artifact.md` §6. A blocking test checks artifact load = fresh compute.
 
 ## 11. Revision 3 notes
 

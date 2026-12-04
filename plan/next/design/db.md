@@ -97,11 +97,10 @@ generic_ir* + job ─> instances(job) ─> link(job) ─> opt(job) ─> {engine_
   test asserts loading it equals computing it (`eng.one-owner`).
 - Loading is lazy per module and per item (an index plus offsets), so `print(1)` touches only
   what it names.
-- One load path in dev and release: std always comes from an artifact keyed by (std source
-  hash, artifact schema hash), not by compiler build, so a compiler change that leaves the
-  schema alone reuses it. Release embeds it; dev builds it once into the on-disk store. A
-  blocking test checks artifact load = fresh check (external review H4). Pins select artifacts
-  by that key (`release.reproducible`).
+- Superseded in detail by `std-artifact.md`: the key is (format, compiler build, std
+  sources), never a schema hash (a checker fix changes answers without changing a type); syntax
+  trees are not persisted; wasm loads it as a separate cached asset. A blocking test checks
+  artifact load = fresh compute.
 
 ## 5. Concurrency and cancellation
 
