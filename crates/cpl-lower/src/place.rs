@@ -169,6 +169,21 @@ impl Lw<'_> {
             })
             .collect()
     }
+    /// A copy of `p` in a temp of its own, read from that temp.
+    fn saved(&mut self, p: Place<Ty>, ty: Ty, site: Site, out: &mut Vec<Stmt<Ty>>) -> Expr<Ty> {
+        let saved = self.temp(ty.clone());
+        let copy = Expr {
+            site: 0,
+            kind: EK::Pass(p, false, site),
+            ty: ty.clone(),
+        };
+        out.push(Stmt::Let(saved, copy));
+        Expr {
+            site,
+            kind: EK::Copy(Place::Local(saved)),
+            ty,
+        }
+    }
     /// A by-value argument. A heap one that is a place is passed (`EK::Pass`): after link,
     /// ownership makes it a view from when the call starts (R11), or a copy in its turn where
     /// the call also writes it (R4). A type parameter could be plain or heap, so it is not viewed.
@@ -195,6 +210,7 @@ impl Lw<'_> {
     // view, since the writes that follow change its place. A call's heap result may
     // lend its arguments, so it is saved as a copy of the temp that holds it.
     pub(super) fn owned(&mut self, x: &TExpr, out: &mut Vec<Stmt<Ty>>) -> Expr<Ty> {
+        let heap = !x.ty.copied(&cpl_items::fields::fields(self.items));
         match self.operand(x, out) {
             Expr {
                 kind: EK::Pass(p, true, s),
@@ -205,32 +221,18 @@ impl Lw<'_> {
                 site,
                 ty,
             },
+            Expr {
+                kind: EK::Copy(p),
+                site,
+                ty,
+            } if heap => self.saved(p, ty, site, out),
             v @ Expr {
-                kind: EK::Call(..) | EK::Copy(_),
-                ..
-            } if !x.ty.copied(&cpl_items::fields::fields(self.items)) => {
+                kind: EK::Call(..), ..
+            } if heap => {
                 let (ty, site) = (v.ty.clone(), v.site);
-                let p = match v.kind {
-                    EK::Copy(p) => p,
-                    _ => {
-                        let t = self.temp(ty.clone());
-                        out.push(Stmt::Let(t, v));
-                        Place::Local(t)
-                    }
-                };
-                let saved = self.temp(ty.clone());
-                let kind = EK::Pass(p, false, site);
-                let copy = Expr {
-                    site: 0,
-                    kind,
-                    ty: ty.clone(),
-                };
-                out.push(Stmt::Let(saved, copy));
-                Expr {
-                    site,
-                    kind: EK::Copy(Place::Local(saved)),
-                    ty,
-                }
+                let t = self.temp(ty.clone());
+                out.push(Stmt::Let(t, v));
+                self.saved(Place::Local(t), ty, site, out)
             }
             v => v,
         }

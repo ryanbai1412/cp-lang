@@ -38,28 +38,31 @@ impl Lw<'_> {
         r: &TExpr,
         out: &mut Vec<Stmt<Ty>>,
     ) -> Expr<Ty> {
-        if matches!(op, BinOp::And | BinOp::Or) {
-            return self.lazy(site, op, l, r, out);
-        }
+        let i = match op {
+            BinOp::And | BinOp::Or => return self.lazy(site, op, l, r, out),
+            BinOp::Add => Ok(Intr::Add),
+            BinOp::Sub => Ok(Intr::Sub),
+            BinOp::Mul => Ok(Intr::Mul),
+            BinOp::Div => Ok(Intr::Div),
+            BinOp::Rem => Ok(Intr::Rem),
+            BinOp::BitAnd => Ok(Intr::BitAnd),
+            BinOp::BitOr => Ok(Intr::BitOr),
+            BinOp::BitXor => Ok(Intr::BitXor),
+            BinOp::Pow => Ok(Intr::Pow),
+            BinOp::Shl => Ok(Intr::Shl),
+            BinOp::Shr => Ok(Intr::Shr),
+            // The checker keeps `??` after its own error.
+            BinOp::Coalesce => Err(Unbuilt::Operator),
+            BinOp::Spaceship => Err(Unbuilt::Bug(
+                "`<=>` reaches lower; the checker types it as an error".into(),
+            )),
+        };
         let mk = |kind| at(e, site, kind);
         let [a, b] = self.seq([l, r], out);
-        let i = match op {
-            BinOp::Add => Intr::Add,
-            BinOp::Sub => Intr::Sub,
-            BinOp::Mul => Intr::Mul,
-            BinOp::Div => Intr::Div,
-            BinOp::Rem => Intr::Rem,
-            BinOp::BitAnd => Intr::BitAnd,
-            BinOp::BitOr => Intr::BitOr,
-            BinOp::BitXor => Intr::BitXor,
-            BinOp::Pow => Intr::Pow,
-            BinOp::Shl => Intr::Shl,
-            BinOp::Shr => Intr::Shr,
-            _ => {
-                self.refuse_node(Unbuilt::Operator, e);
-                Intr::Add
-            }
-        };
+        let i = i.unwrap_or_else(|u| {
+            self.refuse_node(u, e);
+            Intr::Add
+        });
         // Where a check is off, the operation is the one defining its result (R09.3).
         let i = match e.ty == Ty::Int && !self.scope.kept.keeps(CheckName::Overflow) {
             true => i.wrapping(),
@@ -91,7 +94,12 @@ impl Lw<'_> {
             CmpOp::Lt => Intr::Lt,
             CmpOp::Le => Intr::Le,
             CmpOp::Gt => Intr::Gt,
-            _ => Intr::Ge,
+            CmpOp::Ge => Intr::Ge,
+            CmpOp::In | CmpOp::NotIn => {
+                let what = "`in` reaches lower; the checker rewrites it as a search".to_string();
+                self.refuse_node(Unbuilt::Bug(what), e);
+                Intr::Ge
+            }
         };
         mk(EK::Intr(i, vec![Arg::Value(a), Arg::Value(b)], site))
     }
