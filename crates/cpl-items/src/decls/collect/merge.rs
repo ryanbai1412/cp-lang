@@ -174,6 +174,10 @@ fn merged<I: Cx>(i: &I, groups: &[StdComponent], which: &[usize]) -> Result<Prep
         rows,
         forms,
         writers,
+        variadics: (ps.iter().map(|p| &p.variadics))
+            .max_by_key(|v| v.len())
+            .cloned()
+            .unwrap_or_default(),
         records: (ps.iter().map(|p| &p.records))
             .max_by_key(|r| r.len())
             .cloned()

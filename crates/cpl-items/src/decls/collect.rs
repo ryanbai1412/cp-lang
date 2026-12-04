@@ -40,6 +40,8 @@ pub struct Prepared {
     records: Vec<(ItemId, Form)>,
     /// Each record shape std writes and the modules that write it.
     writers: HashMap<Vec<String>, Vec<ModId>>,
+    /// Each variadic fn of the modules so far, with its labels (`records::variadics`).
+    variadics: Vec<(String, Vec<String>)>,
 }
 
 /// Std's declarations: `mods` are the core and std's modules.
@@ -56,6 +58,19 @@ pub fn prepare_read(
     salt: u64,
 ) -> Prepared {
     prepare_std(mods, reads, records, salt)
+}
+
+/// `records::variadics` of `mods`; a program's modules follow std's, whose its `base` holds.
+fn variadics_over(
+    base: Option<&Prepared>,
+    mods: &[crate::modules::Module],
+) -> Vec<(String, Vec<String>)> {
+    match base {
+        Some(b) => (b.variadics.iter().cloned())
+            .chain(crate::records::variadics(&mods[b.d.module_names.len()..]))
+            .collect(),
+        None => crate::records::variadics(mods),
+    }
 }
 
 fn records(mods: &[crate::modules::Module]) -> Vec<Arc<crate::records::Written>> {
@@ -347,14 +362,12 @@ fn layer(
     let at: Vec<usize> = (0..mods.len())
         .filter(|&i| building[i] || all_records)
         .collect();
+    let variadics = variadics_over(base.filter(|_| is_program), mods);
     let per: Vec<Arc<crate::records::Written>> = match std {
         Some(s) => at.iter().map(|&mi| s.records[mi].clone()).collect(),
-        None => {
-            let variadics = crate::records::variadics(mods);
-            (0..built.len())
-                .map(|i| Arc::new(crate::records::written(&built[i..=i], &variadics)))
-                .collect()
-        }
+        None => (0..built.len())
+            .map(|i| Arc::new(crate::records::written(&built[i..=i], &variadics)))
+            .collect(),
     };
     // Std's: each shape it writes, and the modules that write it.
     let mut writers: HashMap<Vec<String>, Vec<ModId>> = HashMap::new();
@@ -1107,6 +1120,7 @@ fn layer(
         rows,
         forms,
         writers,
+        variadics,
         records: (base.iter().flat_map(|b| b.records.iter()))
             .chain(records.iter())
             .cloned()

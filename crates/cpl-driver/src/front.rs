@@ -115,6 +115,10 @@ impl Query for StdIndexed {
             prelude_module: marked(Role::Prelude).map(|i| names[i].clone()),
             names,
             core,
+            prelude_modules: (prelude.values().cloned())
+                .collect::<std::collections::BTreeSet<_>>()
+                .into_iter()
+                .collect(),
             prelude: Arc::new(prelude),
         })
     }
@@ -130,6 +134,8 @@ pub struct StdIndex {
     pub core: Option<usize>,
     /// Each prelude name and the module it is from.
     pub prelude: Arc<HashMap<String, String>>,
+    /// The modules prelude names are from, sorted, each once.
+    prelude_modules: Arc<[String]>,
     /// The module marked `@role(prelude)`, whose `use`s every program has (R11.6).
     pub prelude_module: Option<String>,
 }
@@ -460,11 +466,7 @@ fn walk(
         ..Walk::default()
     };
     w.inline(program);
-    let mut from_prelude: Vec<&String> = std.prelude.values().collect();
-    from_prelude.sort();
-    from_prelude.dedup();
-    w.queue
-        .extend(from_prelude.into_iter().map(|m| (m.clone(), None)));
+    (w.queue).extend(std.prelude_modules.iter().map(|m| (m.clone(), None)));
     // A module std read ahead is taken from it; any other is read from its root's file.
     let exists = |m: &str| {
         std.index.contains_key(m)

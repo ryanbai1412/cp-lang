@@ -387,7 +387,7 @@ fn by_struct<'a>(
 ) {
     let mut of_struct: HashMap<StructId, Vec<usize>> = HashMap::new();
     let mut by_fn: Vec<(&FnId, &Vec<usize>)> = d.domain_params.iter().collect();
-    by_fn.sort_by_key(|(f, _)| d.fns.row_of(**f));
+    by_fn.sort_by_cached_key(|(f, _)| d.fns.row_of(**f));
     for (f, ds) in by_fn {
         if let Some(Owner::Struct(s)) = d.fns[f].owner {
             let n = d.structs[s].generics.len();
