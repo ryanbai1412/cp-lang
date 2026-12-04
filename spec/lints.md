@@ -133,3 +133,24 @@ those, then run `just gen`. `cpl explain <code>` prints a lint's page.
 | L0607 | padding | over 20% of a large array's element is padding |
 | L0608 | missing_parens / parens_on_o1 | `xs.sum`: a member that does work takes `()` |
 | L0610 | mut_param_unused | a `mut` parameter the fn never changes; take it without `mut` |
+
+## Planned
+
+Lints designed but not built: no `lint.toml`, no code and no case yet. Each names
+the migration step that owes it.
+
+| Name | Owed by | Fires on |
+|---|---|---|
+| conversion_of_own_field | p2.6 | `T(x)` that the checker reads as `x`'s conversion to `T` (`T`'s `new` takes nothing, R02.6.3, R07.8.1) where `x`'s inferred type is exactly the declared type of one of `T`'s fields: "`Str(out)` converts `out`; it does not build a `Str` around it: `out` is `List<Char>`, the type of `Str.chars`". Build the struct and set the field instead; a conversion meant as one is spelled `x.collect()`, which the lint leaves alone |
+
+`conversion_of_own_field` lives in cpl-check's `convert_ctor`
+(`crates/cpl-check/src/call.rs`), the one place that decides a `T(x)` is a
+conversion and knows both types. Inside `T`'s own body `T(x)` builds `T`
+directly, so it never fires there. It would have caught the five std sites
+that converted where they meant to build a `Str`, each a hidden O(n) copy:
+
+- `Window for Str` (`std/list.cp`): `Str(self.chars.window_of(lo, hi))`, which also rekeyed the view from 0;
+- `Clone for Str` (`std/list.cp`): `Str(a.chars)`;
+- `split_whitespace` (`std/strings.cp`): `Str(cur)` inside the loop;
+- `split_whitespace` (`std/strings.cp`): `Str(cur)` after the loop;
+- `replace` (`std/strings.cp`): `Str(out)`.
