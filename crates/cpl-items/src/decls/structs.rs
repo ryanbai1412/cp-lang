@@ -153,6 +153,9 @@ pub(super) fn struct_body(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId
         })
         .collect();
     let n_sets = cx.next_set.unwrap_or(0);
+    // Its tables share `d`'s rows; dropped first, the writes below copy none of them.
+    drop(cx);
+    drop(tables);
     d.structs[id].bounds = bounds;
     d.structs[id].type_names = seen.take();
     d.item_errors.structs.entry(id).or_default().extend(errors);

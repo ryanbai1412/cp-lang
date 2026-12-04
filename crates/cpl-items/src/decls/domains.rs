@@ -134,7 +134,8 @@ pub(super) fn domain_params(
     let syms = &d.syms;
     let uses = |f: &FnDecl, body: Option<&next::FnBody>| -> (Vec<usize>, Vec<usize>) {
         let (mut found, mut ordered) = (Vec::new(), Vec::new());
-        let Some(body) = body else {
+        // Only a fn's own parameters are found, so a fn with none has no body to walk.
+        let Some(body) = body.filter(|_| !f.generics.is_empty()) else {
             return (found, ordered);
         };
         let node = match body {
@@ -293,7 +294,7 @@ fn struct_places(
 ) -> Vec<(String, usize, usize)> {
     use cpl_syntax::ast::{self as next, AstNode, GenericArg, Type};
     let mut out = Vec::new();
-    let Some(body) = body else {
+    let Some(body) = body.filter(|_| !f.generics.is_empty()) else {
         return out;
     };
     let node = match body {
