@@ -37,7 +37,7 @@ impl CheckName {
 
 /// Which checks a build keeps (contract 0): a checked build keeps all, release none but those
 /// a `with checks(..: on)` or the judge's `release_checks:` keeps (R09.4).
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Hash)]
 pub struct Checks(u8);
 
 impl Checks {
@@ -52,6 +52,14 @@ impl Checks {
             true => Checks(self.0 | 1 << c as u8),
             false => Checks(self.0 & !(1 << c as u8)),
         }
+    }
+    /// The checks either keeps.
+    pub fn join(self, o: Checks) -> Checks {
+        Checks(self.0 | o.0)
+    }
+    /// These checks with the ones `names` holds taken from `from` instead.
+    pub fn taking(self, from: Checks, names: Checks) -> Checks {
+        Checks(self.0 & !names.0 | from.0 & names.0)
     }
 }
 

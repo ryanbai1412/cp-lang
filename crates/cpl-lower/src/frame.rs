@@ -25,6 +25,8 @@ pub(super) struct Lw<'a> {
     pub(super) lift: Lift,
     /// How many `Seq`s have started, so each gets its own id.
     pub(super) seqs: u32,
+    /// The checks the code lowered so far asked about, kept or not (`Lowered::reaches`).
+    pub(super) asked: Checks,
 }
 
 /// The local table of the fn, lambda or case being lowered, with its sites and result type.
@@ -416,8 +418,13 @@ impl Lw<'_> {
         self.lines.program_line(&self.scope.off.at(span))
     }
     /// Whether a check of `kind` is made where the code being lowered is (R09.4).
-    pub(super) fn keeps(&self, kind: CheckKind) -> bool {
-        kind.name().is_none_or(|n| self.scope.kept.keeps(n))
+    pub(super) fn keeps(&mut self, kind: CheckKind) -> bool {
+        kind.name().is_none_or(|n| self.kept(n))
+    }
+    /// Whether check `n` is kept where the code being lowered is, which the body then reaches.
+    pub(super) fn kept(&mut self, n: CheckName) -> bool {
+        self.asked = self.asked.with(n, true);
+        self.scope.kept.keeps(n)
     }
 }
 
@@ -449,6 +456,7 @@ pub(super) fn lw<'a>(v: &ItemIn<'a>) -> Lw<'a> {
         },
         lift: Lift::default(),
         seqs: 0,
+        asked: Checks::NONE,
     }
 }
 

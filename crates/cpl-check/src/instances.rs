@@ -131,6 +131,10 @@ impl BodyAnswer {
     }
 }
 
+/// A context copy asked for and not yet checked: its fn, copy, frames, their key, and the
+/// checks it keeps where they are not the build's.
+pub(super) type CtxPending = (FnId, u64, Vec<CtxFrame>, Vec<CtxSetting>, Option<Checks>);
+
 /// A context copy a body asks for: fn `id` checked under the `with` frames around the call.
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub struct CopyAsk {
@@ -138,6 +142,7 @@ pub struct CopyAsk {
     pub(super) k: u64,
     pub(super) frames: Vec<CtxFrame>,
     pub(super) key: Vec<CtxSetting>,
+    pub(super) checks: Option<Checks>,
 }
 
 impl CopyAsk {
@@ -145,6 +150,57 @@ impl CopyAsk {
     pub fn copy(&self) -> (FnId, u64) {
         (self.id, self.k)
     }
+    /// The checks its body keeps where they are not the build's (`uses checks`).
+    pub fn checks(&self) -> Option<Checks> {
+        self.checks
+    }
+}
+
+impl CopyAsk {
+    /// This copy with only the checks `reaches` names taken from its caller's, the rest the
+    /// build's (R09.1.3): `None` where it then runs as declared.
+    pub fn masked(
+        &self,
+        items: &dyn views::Signatures,
+        build: Checks,
+        reaches: Checks,
+    ) -> Option<CopyAsk> {
+        let checks = (self.checks)
+            .map(|c| build.taking(c, reaches))
+            .filter(|c| *c != build);
+        if checks == self.checks {
+            return Some(self.clone());
+        }
+        if self.frames.is_empty() && checks.is_none() {
+            return None;
+        }
+        let mut key = body_key(items.f(self.id));
+        key.checks = checks;
+        key.frames = self.key.clone();
+        Some(CopyAsk {
+            k: copy_of(&key, None),
+            checks,
+            ..self.clone()
+        })
+    }
+}
+
+/// Whether fn `f` declares `uses checks`, so its body keeps its caller's checks (R09.1.3).
+pub fn uses_checks(items: &dyn views::Signatures, f: FnId) -> bool {
+    items.f(f).uses.iter().any(|n| crate::stmt::is_checks(n))
+}
+
+/// The fns a call of trait fn `f` can run: each live impl's fn of its name; none for a fn of
+/// no trait.
+pub fn run_by(items: &dyn views::Signatures, f: FnId) -> Vec<FnId> {
+    let fd = items.f(f);
+    let (Some(decls::Owner::Trait(t)), Some(s)) = (fd.owner, items.sym(&fd.name)) else {
+        return Vec::new();
+    };
+    (items.impls_by_trait(t).iter())
+        .filter(|&&k| items.live(k))
+        .filter_map(|&k| items.imp(k).methods.get(&s).copied())
+        .collect()
 }
 
 /// The copy of impl fn `m` that the trait fn's copy `ask` runs (R09.1.3): `m` checked under
@@ -168,10 +224,14 @@ pub fn impl_ask(
         .filter(|x| used.contains(&x.ctx))
         .cloned()
         .collect();
-    if frames.is_empty() {
+    let checks = ask
+        .checks
+        .filter(|_| f.uses.iter().any(|n| crate::stmt::is_checks(n)));
+    if frames.is_empty() && checks.is_none() {
         return None;
     }
     let mut key = body_key(f);
+    key.checks = checks;
     key.frames = (frames.iter())
         .map(|x| {
             let c = items.context_key(x.ctx).clone();
@@ -184,6 +244,7 @@ pub fn impl_ask(
         k: copy_of(&key, None),
         frames,
         key: key.frames,
+        checks,
     })
 }
 
@@ -225,7 +286,13 @@ impl Infer<'_> {
     }
     pub(super) fn asked_copies(&mut self) -> Vec<CopyAsk> {
         (self.ctx_pending.drain(..))
-            .map(|(id, k, frames, key)| CopyAsk { id, k, frames, key })
+            .map(|(id, k, frames, key, checks)| CopyAsk {
+                id,
+                k,
+                frames,
+                key,
+                checks,
+            })
             .collect()
     }
 }

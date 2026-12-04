@@ -114,7 +114,11 @@ pub fn lower(
     let mut keys: Vec<FuncKey> = funcs.keys().cloned().collect();
     cpl_ir::order::sort_in(&mut keys, order);
     let funcs = keys.iter().filter_map(|k| funcs.remove(k)).collect();
-    verified(d, values, funcs, lw.out.errors, globals)
+    let reaches = lw.asked;
+    Lowered {
+        reaches,
+        ..verified(d, values, funcs, lw.out.errors, globals)
+    }
 }
 
 /// The top level's fns, in IR order, with what verifying them as generic IR found.
@@ -139,6 +143,7 @@ fn verified(
         funcs,
         errors,
         globals,
+        reaches: Checks::NONE,
     }
 }
 
@@ -170,6 +175,9 @@ pub struct Lowered {
     /// The top level's globals, by `GlobalId`: each one's type and its binding's facts. None
     /// for a fn body, whose locals are its fn's.
     pub globals: Vec<GlobalDecl<Ty>>,
+    /// The checks its code asks about, whether kept or not: what a caller's `uses checks`
+    /// setting can change in it (R09.1.3).
+    pub reaches: Checks,
 }
 
 /// Body `tf` of `g` lowered as `key` (`Decl(g)`, or `Ctx(g, copy)` for the copy an instance
@@ -231,6 +239,7 @@ pub fn lower_copy(v: &ItemIn, key: FuncKey, g: FnId, tf: &TypedFn) -> Lowered {
         funcs,
         errors: said,
         globals: Vec::new(),
+        reaches: lw.asked,
     }
 }
 

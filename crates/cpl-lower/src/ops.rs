@@ -64,12 +64,12 @@ impl Lw<'_> {
             Intr::Add
         });
         // Where a check is off, the operation is the one defining its result (R09.3).
-        let i = match e.ty == Ty::Int && !self.scope.kept.keeps(CheckName::Overflow) {
+        let i = match e.ty == Ty::Int && !self.kept(CheckName::Overflow) {
             true => i.wrapping(),
             false => i,
         };
         let unchecked_div =
-            cpl_ir::ops::divides(i) && e.ty != Ty::F64 && !self.scope.kept.keeps(CheckName::Div);
+            cpl_ir::ops::divides(i) && e.ty != Ty::F64 && !self.kept(CheckName::Div);
         if unchecked_div {
             self.divided_or_0(i, a, b, e, site, out)
         } else {
@@ -168,7 +168,7 @@ impl Lw<'_> {
         let mk = |kind| at(e, site, kind);
         let v = self.expr(x, out);
         // Where `overflow` is off, `-x` is `0 - x` wrapped, as `a - b` is (R09.3.4).
-        let v = match e.ty == Ty::Int && !self.scope.kept.keeps(CheckName::Overflow) {
+        let v = match e.ty == Ty::Int && !self.kept(CheckName::Overflow) {
             true => {
                 let zero = Arg::Value(mk(EK::Int(0)));
                 mk(EK::Intr(Intr::SubWrap, vec![zero, Arg::Value(v)], site))

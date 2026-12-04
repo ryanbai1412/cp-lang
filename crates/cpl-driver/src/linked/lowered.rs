@@ -21,7 +21,7 @@ impl Query for Lowered {
         let a = a.0;
         let key = cpl_ir::ir::FuncKey::Decl(*f);
         let lambdas = a.lambdas.iter().cloned().collect();
-        let low = lower_in(db, scope, build, *tops, &lambdas, |v| {
+        let low = lower_in(db, scope, build, *tops, build.checks, &lambdas, |v| {
             crate::lower::lower_copy(v, key, *f, &a.typed)
         })?;
         Ok(Some(Shared(Arc::new(low))))
@@ -44,8 +44,9 @@ impl Query for LoweredInstance {
             return Ok(None);
         };
         let lambdas = a.lambdas.iter().cloned().collect();
+        let checks = k.checks.unwrap_or(build.checks);
         let k = cpl_ir::ir::FuncKey::Ctx(g, c);
-        let low = lower_in(db, scope, build, *tops, &lambdas, |v| {
+        let low = lower_in(db, scope, build, *tops, checks, &lambdas, |v| {
             crate::lower::lower_copy(v, k, g, tf)
         })?;
         Ok(Some(Shared(Arc::new(low))))
@@ -70,7 +71,7 @@ impl Query for LoweredConst {
         let a = a.0;
         let build = build.clone();
         // A library const is checked alone, reading no top-level value (`const_value`).
-        let low = lower_in(db, scope, &build, false, &a.lambdas, |v| {
+        let low = lower_in(db, scope, &build, false, build.checks, &a.lambdas, |v| {
             crate::lower::lower_const(v, *c, &a.row, &a.typed)
         })?;
         Ok(Some(Shared(Arc::new(low))))
@@ -107,6 +108,7 @@ pub(super) fn lower_in(
     scope: &Scope,
     build: &Build,
     tops: bool,
+    checks: cpl_base::build::Checks,
     lambdas: &std::collections::HashMap<cpl_ty::ty::LambdaId, crate::check::LambdaInfo>,
     lower: impl FnOnce(&crate::lower::ItemIn) -> crate::lower::Lowered,
 ) -> Result<crate::lower::Lowered, DbError> {
@@ -123,7 +125,7 @@ pub(super) fn lower_in(
         rows: globals,
         checked: &checked,
         lambdas,
-        checks: build.checks,
+        checks,
     };
     Ok(lower(&v))
 }
@@ -237,9 +239,15 @@ impl Query for LoweredCopy {
         let (g, c) = ask.copy();
         let lambdas = a.lambdas.iter().cloned().collect();
         let k = cpl_ir::ir::FuncKey::Ctx(g, c);
-        let low = lower_in(db, scope, build, *tops, &lambdas, |v| {
-            crate::lower::lower_copy(v, k, g, &a.typed)
-        })?;
+        let low = lower_in(
+            db,
+            scope,
+            build,
+            *tops,
+            ask.checks().unwrap_or(build.checks),
+            &lambdas,
+            |v| crate::lower::lower_copy(v, k, g, &a.typed),
+        )?;
         Ok(Shared(Arc::new(low)))
     }
 }

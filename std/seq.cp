@@ -2074,19 +2074,19 @@ impl<D: Ordered, T: Add + Sub + Zero> IndexGet<D, T> for FillPrefix<D, T>:
 /// arguments need (R07.6.4).
 pub trait Positional<T>: Seq<T> + Sized:
     /// The element `k` steps into the walk, 0-based; traps unless `0 <= k < len`.
-    fn nth(self, k: Int) -> lends T
+    fn nth(self, k: Int) -> lends T uses checks
 
 /// `s[k]` read: the element at key `k`. A `List`, an array and a `Map` have it; a `Map`'s keys
 /// are not positions, so it is not `Indexed` (R12.4.5).
 @operator("[]")
 pub trait IndexGet<K, T>:
     /// The element at key `k`; traps when `s` holds none there.
-    fn at(self, k: K) -> lends T
+    fn at(self, k: K) -> lends T uses checks
 
 /// `s[k]` as a place: a write through it lands in `s`, in place (R12.4.6). A `Map`'s starts an
 /// absent key at the default of its values, so `m[k] += 1` counts (R07.12.9).
 pub trait IndexMut<K, T>: IndexGet<K, T>:
-    fn at(mut self, k: K) -> lends mut T
+    fn at(mut self, k: K) -> lends mut T uses checks
 /// An `Indexed` sequence whose cells are places: what `sort`, `reverse` and `swap` write
 /// (R12.4.6).
 pub trait IndexedMut<K, T>: Indexed<K, T> + IndexMut<K, T>
@@ -2107,7 +2107,7 @@ pub trait Indexed<D, T>: IndexGet<D, T> + Keyed<D, T> + Positional<T> + Bidir<T>
     ///
     /// cost: \(O(1)\)
     /// example: `domain V = 1..=4; let a = [V] v => Int(v); a.cut_after(V(2)) == V(2).r`
-    fn cut_after(self, i: D) -> Cut<D> where D: Ordered:
+    fn cut_after(self, i: D) -> Cut<D> uses checks where D: Ordered:
         check_key(self.keys.contains(i))
         i.r
     /// `s.cut_before(i)`: the cut before key `i` in walk order, `i.l` on a forward view; traps R0101
@@ -2115,7 +2115,7 @@ pub trait Indexed<D, T>: IndexGet<D, T> + Keyed<D, T> + Positional<T> + Bidir<T>
     ///
     /// cost: \(O(1)\)
     /// example: `domain V = 1..=4; let a = [V] v => Int(v); a.cut_before(V(2)) == V(2).l`
-    fn cut_before(self, i: D) -> Cut<D> where D: Ordered:
+    fn cut_before(self, i: D) -> Cut<D> uses checks where D: Ordered:
         check_key(self.keys.contains(i))
         i.l
 
@@ -2803,7 +2803,7 @@ pub struct Stepped<S: Positional<T>, T>(pub src: S, pub k: Int, pub from: Int = 
     /// cost: \(O(1)\)
     /// traps: unless `i` is a key the stride visits (`first`, `first + k`, ...), naming them
     /// example: `[10, 20, 30, 40, 50].step(2).at(4) == 50`
-    pub fn at<K>(self, i: K) -> lends T where S: Indexed<K, T>:
+    pub fn at<K>(self, i: K) -> lends T uses checks where S: Indexed<K, T>:
         check_key(i in self.keys)
         src.at(i)
 
@@ -5302,7 +5302,7 @@ impl Show for StepKeys:
 
 // The hash tables' sequence impls live with the traits: `std.hash` sits below `std.seq`.
 impl<K: Hash + Eq, V> IndexGet<K, V> for HashMap<K, V>:
-    fn at(self, k: K) -> lends V:
+    fn at(self, k: K) -> lends V uses checks:
         check_key(k in self)
         self.get(k)!
 

@@ -10,6 +10,9 @@ pub struct BodyKey {
     pub fn_: ItemKey,
     /// The contexts it is checked under, in their keys' order.
     pub frames: Vec<CtxSetting>,
+    /// The checks a `uses checks` body is checked under where its caller's differ from the
+    /// build's (R09.1.3), else `None`.
+    pub checks: Option<Checks>,
     /// Where the impl is written that a trait's default method is checked for. A place, not
     /// an `ImplId`: an impl a body writes has none, and a place is relative to its item.
     pub at_impl: Option<SourceId>,
@@ -33,6 +36,7 @@ pub fn body_key(d: &decls::FnDecl) -> BodyKey {
             at: d.at,
         },
         frames: Vec::new(),
+        checks: None,
         at_impl: None,
     }
 }

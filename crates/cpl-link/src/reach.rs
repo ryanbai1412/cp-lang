@@ -38,6 +38,11 @@ pub trait Reachable {
     /// The copy of impl fn `g` that a trait fn's context `copy` runs (R09.1.3), or `None`
     /// where `g` runs as declared.
     fn impl_copy(&self, copy: &FuncKey, g: FnId) -> Option<FuncKey>;
+    /// The key context copy `k` runs as once its `uses checks` setting keeps only the checks
+    /// its body can reach (R09.1.3): `Decl` where it then runs as declared.
+    fn masked(&self, k: &FuncKey) -> FuncKey {
+        k.clone()
+    }
     /// The copy of `g` whose read params' written types take the lent marks `shapes` gives
     /// them (ownership.md 3b.1): its number and body, or `None` where `g` runs as declared.
     fn lent_copy(&self, g: FnId, shapes: &[Option<Ty>]) -> Option<(u64, Arc<Reached>)>;

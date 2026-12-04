@@ -7673,6 +7673,11 @@ core-09/asserts-on-block-traps-in-release.cp	run	canonical	pass
 core-09/asserts-on-block-traps-in-release.cp	run	cpp	pass	
 core-09/asserts-on-block-traps-in-release.cp	run	engine	pass	
 core-09/asserts-on-block-traps-in-release.cp	run	interp	wrong-output	missing ["need 3, got 2"]
+core-09/bounds-off-reaches-a-list-index.cp	check	next	pass	
+core-09/bounds-off-reaches-a-list-index.cp	run	canonical	pass	
+core-09/bounds-off-reaches-a-list-index.cp	run	cpp	pass	
+core-09/bounds-off-reaches-a-list-index.cp	run	engine	pass	
+core-09/bounds-off-reaches-a-list-index.cp	run	interp	pass	
 core-09/checked-build-calls-user-fn-once.cp	check	next	pass	
 core-09/checked-build-calls-user-fn-once.cp	run	canonical	pass	
 core-09/checked-build-calls-user-fn-once.cp	run	cpp	pass	

@@ -1838,7 +1838,7 @@ pub struct SortedMap<K: Ord + Clone, V>:
 
 /// `m[k]`: `k`'s value; traps when `k` is absent (`m.get(k)` is the `?V`).
 impl<K: Ord + Clone, V> IndexGet<K, V> for SortedMap<K, V>:
-    fn at(self, k: K) -> lends V:
+    fn at(self, k: K) -> lends V uses checks:
         let s = ks.find(k)
         check_key(s >= 0)
         self.val(s)

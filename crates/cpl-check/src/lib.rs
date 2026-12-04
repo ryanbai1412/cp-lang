@@ -62,7 +62,7 @@ mod from_op;
 mod index;
 mod instances;
 pub use answers::walks_fields;
-pub use instances::{impl_ask, BodyAnswer, CopyAsk, InstanceAnswer, TopRead};
+pub use instances::{impl_ask, run_by, uses_checks, BodyAnswer, CopyAsk, InstanceAnswer, TopRead};
 mod labels;
 mod lambda;
 mod laws;
@@ -611,7 +611,7 @@ struct Infer<'a> {
     /// under; and those still to check.
     /// The context copies this check made, by `FnRef::ctx`.
     ctx_made: HashSet<u64>,
-    ctx_pending: Vec<(FnId, u64, Vec<CtxFrame>, Vec<CtxSetting>)>,
+    ctx_pending: Vec<instances::CtxPending>,
     /// What checking the body at hand keeps: a body checked inside another one's check (a
     /// `_` result its caller needs, R02.9.3) gets its own.
     b: Body,
@@ -1496,7 +1496,8 @@ impl<'a> Infer<'a> {
         }
         k
     }
-    /// The copy of `id` checked under the innermost of `around` that it `uses`, or 0 for none.
+    /// The copy of `id` checked under the innermost of `around` that it `uses`, and under the
+    /// checks kept here where it `uses checks` and they are not the build's, or 0 for none.
     fn copy_under(&mut self, id: FnId, around: &[CtxFrame]) -> u64 {
         let f = self.items.f(id);
         let used: Vec<decls::ContextId> = (f.uses.iter())
@@ -1510,7 +1511,9 @@ impl<'a> Infer<'a> {
             .filter(|x| used.contains(&x.ctx) && seen.insert((x.ctx, x.field.clone())))
             .cloned()
             .collect();
-        if frames.is_empty() {
+        let checks = (f.uses.iter().any(|n| stmt::is_checks(n)) && self.checks_kept != self.checks)
+            .then_some(self.checks_kept);
+        if frames.is_empty() && checks.is_none() {
             return 0;
         }
         frames.sort_by(|a, b| {
@@ -1525,9 +1528,10 @@ impl<'a> Infer<'a> {
             })
             .collect();
         key.frames.sort();
+        key.checks = checks;
         let k = copy_of(&key, None);
         if self.ctx_made.insert(k) {
-            self.ctx_pending.push((id, k, frames, key.frames));
+            self.ctx_pending.push((id, k, frames, key.frames, checks));
         }
         k
     }

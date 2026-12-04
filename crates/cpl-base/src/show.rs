@@ -219,6 +219,16 @@ impl Show for cpl_diag::Span {
 impl Show for Build {
     fn show(&self, _: &dyn Names, _: &mut Shown) {}
 }
+/// The checks kept, as the bits of their names in `CheckName` order.
+impl Show for crate::build::Checks {
+    fn show(&self, _: &dyn Names, out: &mut Shown) {
+        let kept: Vec<&str> = (crate::build::CheckName::ALL.iter())
+            .filter(|(_, c)| self.keeps(*c))
+            .map(|(n, _)| *n)
+            .collect();
+        out.field("checks", Val::Text(kept.join(" ")));
+    }
+}
 impl<T: Show> Show for Option<T> {
     fn show(&self, names: &dyn Names, out: &mut Shown) {
         if let Some(t) = self {

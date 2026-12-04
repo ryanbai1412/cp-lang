@@ -294,3 +294,76 @@ fn unlowered_key_is_reported_once() {
     assert_eq!(said.len(), 1, "{said:#?}");
     assert!(said[0].contains("which has no lowered fn"), "{said:#?}");
 }
+
+/// `with checks(bounds: off)` reaches std's `get`, which `uses checks`, so the block's index
+/// reads a copy with no key check; `sort` doesn't `uses checks`, so its own indexing keeps the
+/// checked `get` (R09.1.3, R09.3.10).
+#[test]
+fn bounds_off_reaches_an_index_but_not_sorts_own() {
+    let src = "var a = [3, 1, 2]\nlet i: Int = read()\nwith checks(bounds: off):\n    a.sort()\n    print(a[i])\n";
+    let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
+    let keyed: Vec<bool> = (c.prog.insts.iter())
+        .filter(|f| f.name == "get")
+        .map(|f| format!("{:?}", f.body).contains("CheckKey"))
+        .collect();
+    assert!(keyed.contains(&true) && keyed.contains(&false), "{keyed:?}");
+}
+
+/// How many instances of `name` a build of `src` under `checks` makes.
+fn made(src: &str, name: &str, checks: Checks) -> usize {
+    let c = compile(src, &Roots::std(), false, None, checks).expect("compiles");
+    c.prog.insts.iter().filter(|f| f.name == name).count()
+}
+
+/// The checks a release build keeps (R09.4).
+fn release() -> Checks {
+    use cpl_base::build::CheckName as N;
+    Checks::NONE.with(N::Asserts, true).with(N::Unwrap, true)
+}
+
+/// `src`'s `pick`, a `uses checks` fn, called in `unchecked:` and outside it.
+fn picked(body: &str) -> String {
+    format!(
+        "fn pick(a: List<Int>, i: Int) -> Int uses checks:\n{body}    return a[i]\n\nlet a = [1, 2, 3]\nlet i: Int = read()\nprint(pick(a, i))\nunchecked:\n    print(pick(a, i))\n"
+    )
+}
+
+/// A `uses checks` fn whose body reaches only `bounds` is one copy across `unchecked:` and a
+/// release build, whose checks differ only in what it can't reach; a checked build splits it.
+#[test]
+fn a_copy_keys_only_the_checks_its_body_reaches() {
+    let src = picked("");
+    assert_eq!(made(&src, "pick", release()), 1);
+    assert_eq!(made(&src, "pick", Checks::CHECKED), 2);
+}
+
+/// A body that reaches `asserts`, which release keeps and `unchecked:` drops, still splits.
+#[test]
+fn a_copy_reaching_asserts_splits_under_release() {
+    let src = picked("    assert i >= 0\n");
+    assert_eq!(made(&src, "pick", release()), 2);
+}
+
+/// Mutually recursive `uses checks` fns settle on what both reach, `overflow` from `n - 1`:
+/// release keeps it off everywhere, so one copy each; checked splits each.
+#[test]
+fn mutually_recursive_copies_reach_a_fixpoint() {
+    let src = "fn even(n: Int) -> Int uses checks:\n    if n == 0:\n        return 1\n    return odd(n - 1)\n\nfn odd(n: Int) -> Int uses checks:\n    if n == 0:\n        return 0\n    return even(n - 1)\n\nlet n: Int = read()\nprint(even(n))\nunchecked:\n    print(even(n))\n";
+    for f in ["even", "odd"] {
+        assert_eq!(made(src, f, release()), 1, "{f}");
+        assert_eq!(made(src, f, Checks::CHECKED), 2, "{f}");
+    }
+}
+
+/// A check added to a `uses checks` callee joins its caller's reach, so the caller's copy key
+/// under `unchecked:` changes from the release build's to its own.
+#[test]
+fn a_check_added_to_a_callee_changes_its_callers_key() {
+    let program = |h: &str| {
+        format!(
+            "fn h(x: Int) -> Int uses checks:\n{h}    return x\n\nfn pick(x: Int) -> Int uses checks = h(x)\n\nlet x: Int = read()\nprint(pick(x))\nunchecked:\n    print(pick(x))\n"
+        )
+    };
+    assert_eq!(made(&program(""), "pick", release()), 1);
+    assert_eq!(made(&program("    assert x >= 0\n"), "pick", release()), 2);
+}

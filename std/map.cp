@@ -395,7 +395,7 @@ impl<K: Ord, V> Contains<K> for Map<K, V>:
     fn contains(self, k: K) -> Bool = t.find(k) >= 0
 
 impl<K: Ord, V> IndexGet<K, V> for Map<K, V>:
-    fn at(self, k: K) -> lends V:
+    fn at(self, k: K) -> lends V uses checks:
         let i = t.find(k)
         check_key(i >= 0)
         t.vals[i]!

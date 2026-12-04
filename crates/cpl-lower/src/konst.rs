@@ -37,5 +37,6 @@ pub fn lower_const(v: &ItemIn, c: cpl_base::ids::ItemNo, row: &Local, tf: &Typed
         funcs,
         errors: std::mem::take(&mut lw.out.errors),
         globals: Vec::new(),
+        reaches: lw.asked,
     }
 }

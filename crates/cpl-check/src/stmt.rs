@@ -1369,7 +1369,7 @@ impl<'a> Infer<'a> {
                     },
                 );
             };
-            if name == "checks" {
+            if is_checks(&name) {
                 match self.checks(&args, span, kept.unwrap_or(self.checks_kept)) {
                     Some(k) => kept = Some(k),
                     None => return,
@@ -1751,4 +1751,10 @@ fn tests_of(e: next::Expr, out: &mut Vec<Test>) {
         }
     }
     out.push(Test::Bool(e));
+}
+
+/// Whether a context name is `checks`, the built-in context `with checks(..)` sets and
+/// `uses checks` passes on (R09.1.3, R09.3).
+pub(crate) fn is_checks(name: &str) -> bool {
+    name == "checks"
 }

@@ -123,7 +123,12 @@ naming `i` and `s.keys`, and `bounds` turns it on and off in every build.
 That is how a library view (`a.step(2)[i]`, a user's keyed type) gives a
 key outside its keys the same trap as `a[i]`. Any other condition, even one
 that contains a key test (`i in s.keys and i > 0`), is an ordinary assert
-(R0401). (R09.3.10)
+(R0401). A library fn's key check follows its caller's `bounds` when the fn
+declares `uses checks` (R09.1.3). std's indexing fns do (`get`, `at`, `swap`,
+`remove`, `replace`, `truncate`, `resize`, `nth`, `cut_before`, `cut_after` and
+slicing), so `with checks(bounds: off)` reaches `a[i]` on a `List`; std's
+indexing inside its other fns (`sort`, searches) keeps std's own checks.
+(R09.3.10)
 
 Reads (`read<1..=n>()`) are input validation: they are checked in
 checked builds and, like other checks, skipped in release unless

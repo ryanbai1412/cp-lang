@@ -219,7 +219,7 @@ impl<T: Wide> Seq<T> for WideRange<T>:
 impl<T: Wide> Sized for WideRange<T>:
     @get fn len(self) -> Int = self.len
 impl<T: Wide> Positional<T> for WideRange<T>:
-    fn nth(self, k: Int) -> T:
+    fn nth(self, k: Int) -> T uses checks:
         let (a, _, s) = walk_of(self)
         check_key(0 <= k and k < self.len)
         T.narrow(a + I128(k) * I128(s))
@@ -257,11 +257,11 @@ impl<D: Domain> Keyed<D, D> for Range<D>:
     fn items(self) -> yields lends(self) (D, D):
         for x in self: yield (x, x)
 impl<D: Domain> Positional<D> for Range<D>:
-    fn nth(self, k: Int) -> D:
+    fn nth(self, k: Int) -> D uses checks:
         check_key(0 <= k and I128(k) < count_of(self))
         D.nth(self.lo + k * self.by)
 impl<D: Domain> IndexGet<D, D> for Range<D>:
-    fn at(self, x: D) -> D:
+    fn at(self, x: D) -> D uses checks:
         check_key(holds(self, x.ord))
         x
 impl<D: Domain> Indexed<D, D> for Range<D>:
@@ -271,7 +271,7 @@ impl<D: Domain> Contains<D> for Range<D>:
         holds(self, x.ord)
 /// `s[r]`: the view of `s` over the keys in `r`, made in O(1); traps R0101 unless `r` is a run of
 /// `s`'s keys (R07.4.6). An empty `r` is the empty view at its start.
-@index pub fn slice<S: Indexed<D, T>, D: Domain, T>(self: S, r: Range<D>) -> lends Slice<S>:
+@index pub fn slice<S: Indexed<D, T>, D: Domain, T>(self: S, r: Range<D>) -> lends Slice<S> uses checks:
     let (i, ok) = run_in(self.keys, r)
     check_key(ok)
     Slice(self, i, i + r.len)
@@ -282,7 +282,7 @@ impl<D: Domain> Contains<D> for Range<D>:
     lo: ?D,
     hi: ?D,
     through: Bool,
-) -> lends Slice<S>:
+) -> lends Slice<S> uses checks:
     let (i, j, ok) = cut_ends(self.keys, lo, hi, through)
     check_key(ok)
     Slice(self, i, j)

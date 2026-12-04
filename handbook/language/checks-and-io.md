@@ -136,6 +136,9 @@ with checks(overflow: on, ranges: on):
   `release_checks: [ranges, overflow]`.
 - `with checks(name: off)` removes a check in checked builds too, for a
   hot loop whose stress runs are too slow.
+- `bounds: off` reaches `a[i]` on a `List`: std's indexing fns declare
+  `uses checks`, so their key check follows the block. std's other fns
+  (`sort`, searches) keep their own checks, because contexts are lexical.
 - `unchecked:` turns every check off in every build, and is easy to
   grep for.
 - `with lint(name: allow)` silences one lint in a scope; it is the only

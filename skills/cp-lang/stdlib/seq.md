@@ -148,7 +148,7 @@ The view `rebase` returns: `src` keyed by `Idx`, a fresh domain `0..src.len` of 
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether the stepped view has no elements.
 - `fn each(self) -> yields lends T` — \(O(\mathit{len})\)
 - `fn nth(self, j: Int) -> lends T` — \(O(1)\); traps: unless `0 <= j < self.len`
-- `fn at<K>(self, i: K) -> lends T where S: Indexed<K, T>` — \(O(1)\); traps: unless `i` is a key the stride visits (`first`, `first + k`, ...), naming them
+- `fn at<K>(self, i: K) -> lends T uses checks where S: Indexed<K, T>` — \(O(1)\); traps: unless `i` is a key the stride visits (`first`, `first + k`, ...), naming them
 - `@get fn keys<K>(self) -> StepKeys where S: Indexed<K, T>` — \(O(1)\)
 
 ## `struct StepKeys(first: Int, n: Int, k: Int, from: Int)`

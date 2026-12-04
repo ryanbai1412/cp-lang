@@ -535,7 +535,7 @@ impl Linker<'_> {
             func: match f.ctx {
                 0 if f.lent.iter().any(Option::is_some) => self.lent_key(f.decl, &f.lent),
                 0 => FuncKey::Decl(f.decl),
-                k => FuncKey::Ctx(f.decl, k),
+                k => self.v.bodies.masked(&FuncKey::Ctx(f.decl, k)),
             },
             targs,
             sets: f.sets.iter().map(|s| self.set(s, env)).collect(),
@@ -640,7 +640,7 @@ impl Linker<'_> {
             false => trait_fn.and_then(|t| self.v.bodies.impl_copy(&FuncKey::Ctx(t, ctx), g)),
         };
         if let Some(c) = copy {
-            k.func = c;
+            k.func = self.v.bodies.masked(&c);
         }
     }
     /// What `f`'s body adds to its set `slot`.

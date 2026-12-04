@@ -40,6 +40,7 @@ impl Checker<'_> {
         let (n, had) = (cx.errors.len(), cx.lambdas.keys().copied().collect());
         let before = cx.domains.clone();
         cx.copy = ask.k;
+        cx.checks_kept = ask.checks.unwrap_or(cx.checks);
         let mut typed = cx.check_fn(ask.id, ask.frames.clone());
         typed.ctx = ask.key.clone();
         cx.copy = 0;

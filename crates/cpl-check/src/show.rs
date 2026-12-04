@@ -9,6 +9,9 @@ impl Show for BodyKey {
         if !self.frames.is_empty() {
             self.frames.show(names, out);
         }
+        if let Some(c) = self.checks {
+            out.field("checks", Val::Text(format!("{c:?}")));
+        }
         self.at_impl.show(names, out);
     }
 }
@@ -20,6 +23,9 @@ impl Show for CopyAsk {
         out.field("copy", Val::from(self.k));
         if !self.key.is_empty() {
             self.key.show(names, out);
+        }
+        if let Some(c) = self.checks {
+            out.field("checks", Val::Text(format!("{c:?}")));
         }
     }
 }

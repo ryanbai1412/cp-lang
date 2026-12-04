@@ -674,6 +674,9 @@ impl inst::Reachable for Reached<'_> {
         let r = inst::Reachable::body(self, &ir::FuncKey::Lent(g, c))?;
         Some((c, r))
     }
+    fn masked(&self, k: &ir::FuncKey) -> ir::FuncKey {
+        self.mask(k)
+    }
     fn impl_copy(&self, copy: &ir::FuncKey, g: ty::FnId) -> Option<ir::FuncKey> {
         let ir::FuncKey::Ctx(t, c) = copy else {
             return None;

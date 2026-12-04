@@ -30,7 +30,7 @@ pub struct List<T>:
     @get pub fn len(self) -> Int:
         hi - lo
 
-    pub fn get(self, i: Int) -> lends T:
+    pub fn get(self, i: Int) -> lends T uses checks:
         check_key(lo <= i and i < hi)
         buf[i]
 
@@ -45,7 +45,7 @@ pub struct List<T>:
             buf = nb
             cap = k
 
-    pub fn swap(mut self, i: Int, j: Int):
+    pub fn swap(mut self, i: Int, j: Int) uses checks:
         check_key(0 <= i and i < hi and 0 <= j and j < hi)
         if i != j:
             let x = raw_take(mut buf, i)
@@ -63,7 +63,7 @@ pub struct List<T>:
 
     /// The element at `i`, the ones after it one earlier.
     @aka(pop, args: 1)
-    pub fn remove(mut self, i: Int) -> T:
+    pub fn remove(mut self, i: Int) -> T uses checks:
         check_key(0 <= i and i < hi)
         for k in i..hi - 1: self.swap(k, k + 1)
         hi -= 1
@@ -74,7 +74,7 @@ pub struct List<T>:
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `var xs = ["a", "b"]; xs.replace(0, "c") == "a" and xs == ["c", "b"]`
-    pub fn replace(mut self, i: Int, var x: T) -> T:
+    pub fn replace(mut self, i: Int, var x: T) -> T uses checks:
         check_key(0 <= i and i < hi)
         let old = raw_take(mut buf, i)
         raw_set(mut buf, i, x)
@@ -113,7 +113,7 @@ pub struct List<T>:
         var out = self.take()
         for i in out.lo..out.hi: yield raw_take(mut out.buf, i)
 
-    pub fn truncate(mut self, k: Int):
+    pub fn truncate(mut self, k: Int) uses checks:
         check_key(0 <= k)
         if k < hi: hi = k
 
@@ -121,7 +121,7 @@ pub struct List<T>:
         hi = 0
 
     /// `k` elements: the first ones kept, any new ones `x` (seq/U58).
-    pub fn resize(mut self, k: Int, x: T) where T: Clone:
+    pub fn resize(mut self, k: Int, x: T) uses checks where T: Clone:
         check_key(0 <= k)
         self.reserve(k)
         while hi < k: self.push(x.clone())
@@ -163,12 +163,12 @@ pub struct Array<D: Domain, T>:
     pub fn filled(x: T) -> Array<D, T>:
         Array(raw_new(D.count, x), 0, D.count)
 
-    pub fn get(self, i: D) -> lends T:
+    pub fn get(self, i: D) -> lends T uses checks:
         check_key(lo <= i.ord and i.ord < hi)
         buf[i.ord]
 
     /// `a.swap(i, j)`: the elements at keys `i` and `j` trade places (R07.3.6). \(O(1)\)
-    pub fn swap(mut self, i: D, j: D):
+    pub fn swap(mut self, i: D, j: D) uses checks:
         check_key(lo <= i.ord and i.ord < hi and lo <= j.ord and j.ord < hi)
         if i.ord != j.ord:
             let x = raw_take(mut buf, i.ord)
@@ -250,7 +250,7 @@ pub struct Str:
     @get pub fn is_empty(self) -> Bool:
         chars.is_empty
 
-    pub fn get(self, i: Int) -> Char:
+    pub fn get(self, i: Int) -> Char uses checks:
         chars.get(i)
 
     pub fn each(self) -> yields lends Char:
@@ -403,24 +403,24 @@ impl<D: Domain, T> Filled<T> for Array<D, T>:
 /// A list, a string and an array read in O(1) at any key, by position from 0 or, for an
 /// array, by its domain's positions (R12.4.5).
 impl<T> Positional<T> for List<T>:
-    fn nth(self, k: Int) -> lends T = self.get(self.lo + k)
+    fn nth(self, k: Int) -> lends T uses checks = self.get(self.lo + k)
 impl<T> IndexGet<Int, T> for List<T>:
-    fn at(self, i: Int) -> lends T = self.get(i)
+    fn at(self, i: Int) -> lends T uses checks = self.get(i)
 impl<T> Indexed<Int, T> for List<T>:
     @get fn keys(self) -> Range<Int> = self.lo..self.hi
 impl Positional<Char> for Str:
-    fn nth(self, k: Int) -> Char = self.get(self.chars.lo + k)
+    fn nth(self, k: Int) -> Char uses checks = self.get(self.chars.lo + k)
 impl IndexGet<Int, Char> for Str:
-    fn at(self, i: Int) -> Char = self.get(i)
+    fn at(self, i: Int) -> Char uses checks = self.get(i)
 impl Indexed<Int, Char> for Str:
     @get fn keys(self) -> Range<Int> = self.chars.lo..self.chars.hi
 impl<T> IndexMut<Int, T> for List<T>:
-    fn at(mut self, i: Int) -> lends mut T:
+    fn at(mut self, i: Int) -> lends mut T uses checks:
         check_key(0 <= i and i < self.hi)
         lend mut self.buf[i]
 impl<T> IndexedMut<Int, T> for List<T>
 impl IndexMut<Int, Char> for Str:
-    fn at(mut self, i: Int) -> lends mut Char:
+    fn at(mut self, i: Int) -> lends mut Char uses checks:
         check_key(0 <= i and i < self.chars.hi)
         lend mut self.chars.buf[i]
 impl IndexedMut<Int, Char> for Str
@@ -428,9 +428,9 @@ impl<D: Domain, T> Keyed<D, T> for Array<D, T>:
     fn items(self) -> yields lends(self) (D, T):
         for i in self.lo..self.hi: yield (D.nth(i), raw_get(self.buf, i))
 impl<D: Domain, T> Positional<T> for Array<D, T>:
-    fn nth(self, k: Int) -> lends T = self.get(D.nth(self.lo + k))
+    fn nth(self, k: Int) -> lends T uses checks = self.get(D.nth(self.lo + k))
 impl<D: Domain, T> IndexGet<D, T> for Array<D, T>:
-    fn at(self, i: D) -> lends T = self.get(i)
+    fn at(self, i: D) -> lends T uses checks = self.get(i)
 impl<D: Domain, T> Indexed<D, T> for Array<D, T>:
     @get fn keys(self) -> Range<D> = range_of(self.lo, self.hi, 1)
 impl<D: Domain, T> IndexMut<D, T> for Array<D, T>:

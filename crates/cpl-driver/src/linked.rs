@@ -13,6 +13,7 @@ use cpl_db::db::{Computing, Db, DbError, Query};
 
 mod const_queries;
 mod lowered;
+mod reach;
 pub use const_queries::{ConstAt, ConstBatch, ConstReads, ConstValue};
 pub(crate) use const_queries::{MarkedRunTop, RunTop};
 pub use lowered::*;
