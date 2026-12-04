@@ -284,7 +284,7 @@ that enforces it. A phase that drops what a concern needs is a bug.
 | Correctness | the spec's meaning through every lowering; checks as explicit ops until proven | zero known miscompiles; same output in every engine and build; no undefined behaviour in emitted C++ | rule-linked conformance; interpreter-vs-C++ differential; checked vs release agreement; sanitizer builds; program fuzzing; corpus acceptance; each bug lands with its regression test |
 | Editor (LSP) | per-position queries on partial programs; recovery after errors | edit to diagnostics under 50 ms; front end under 200 ms on the largest port | LSP snapshots and latency bench |
 | Diagnostics | spans and rule IDs through lowering; one error per root cause; a fix-it | every code documented and tested | conformance `expect: E…`; undocumented-code test |
-| Performance | layout facts, inlining and check elision visible in IR | runtime p50 at most 1.0x originals, max 1.5x, 1.1x always reachable by tuning | `just bench` against matched C++ |
+| Performance | layout facts, inlining and check elision visible in IR | runtime p50 at most 1.0x originals, max 1.5x, 1.1x always reachable by tuning | `cargo xtask perf FILE --release --run` per file; **missing**: a corpus runtime bench against matched C++ |
 | Size | bytes per emitted item; runtime helpers only when used | at most 32 KB per solution, a hard limit | corpus size report |
 | Interpreter and C++ agreement | one IR meaning; checks as explicit ops | zero disagreements | differential runs on every test and fuzzing |
 | Debugging | names and spans on every IR value; one source-level event stream (statement, write, print, trap) from every engine; one display rule per type | time-travel step back under 50 ms at 10^7 steps; trace overhead at most 3x; interpreter at most 10x C++; a planted bug diagnosed from the trace in minutes | event-stream agreement across engines; trace and DAP snapshots; trace viewer browser test; planted-bug drill |
@@ -341,14 +341,14 @@ Both are designed in, not bolted onto the interpreter:
 - **Snapshots** for diagnostics, LSP, explain and traces, blessed with one
   command.
 - **Budgets on a quiet machine.** Latency, runtime and size live in
-  `just bench`, never in the correctness gate.
+  `cargo xtask perf --release --run`, never in the correctness gate.
 
 | Suite | Where it runs |
 |---|---|
 | unit tests per crate; conformance | `just check` (under a minute, changed crates only) |
 | doc examples; corpus; LSP and explain snapshots; bug replay; short fuzz | `just test` |
 | long fuzz | nightly |
-| runtime and size | `just bench` |
+| runtime and size | `cargo xtask perf --release --run`, `cargo xtask code` |
 
 ## Repository
 

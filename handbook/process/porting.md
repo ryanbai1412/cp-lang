@@ -65,7 +65,7 @@ and `research/design-history/sketches/` show more of the style.
    gated or formatted. If the dream reads like the C++, start over.
 3. **Write the port** as close to the dream as the language allows. Gate
    it with `cpl check` and `cpl test corpus/problems/<id>/port.cp` (or
-   `just conform corpus <id>`), and run it against `orig.cpp` on generated
+   `just corpus-verify <id>`), and run it against `orig.cpp` on generated
    inputs. Measure tokens, runtime on a max input against the C++, and
    emitted bytes.
 4. **Report every gap** between port and dream in
@@ -89,9 +89,8 @@ from inside a port.
 
 A rewrite toward the dream may grow the emitted C++ only when its review
 names the runtime part that grew and the codegen ticket that removes it.
-Accept the growth by rebaselining in the same commit
-(`just conform --write`, which updates `research/scoreboard.json`). The
-48 KB warn line still blocks. A port slower than its C++ by more than 1.1x
+Every port stays under 32 KB
+(`just corpus-verify <id> --only size`). A port slower than its C++ by more than 1.1x
 on a max input needs a performance friction.
 
 ## The header

@@ -58,9 +58,9 @@ documented answer is 0.
 ## Order and the perf gate
 
 1. `isqrt`, `minmax`: O(1), no loop; check one generated C++ file.
-2. `sum` `prod` `all` `any` `rev` `pairs`: loops; `just bench-zero-cost`
-   before and after, same machine, and the corpus suite (`just
-   bench-corpus`) for p50/max.
+2. `sum` `prod` `all` `any` `rev` `pairs`: loops; `cargo xtask code FILE` and
+   `cargo xtask perf FILE --release --run` on each `bench/zero-cost/`
+   file before and after, same machine.
 3. `sort` `sorted` `first_ge` `first_gt` `last_le` `runs` `span`
    `prefix` `counts` `adjacency`: hot in ports; move only with a bench
    row showing no regression over the builtin.
