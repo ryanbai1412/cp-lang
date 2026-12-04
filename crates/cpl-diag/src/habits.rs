@@ -503,6 +503,8 @@ pub static LIST_PATTERN: Shape = shape(
     "indexing and a tuple are both right; the writer picks",
 );
 pub static MEMBER_ADVICE: Shape = shape("member_advice", codes::REMOVED_SYNTAX, "a domain reads `D.count`, `x.ord` and `D.nth(k)`, which traps outside `0..D.count`; `D.try_at(k)` gives an optional (R04.2.26)", "");
+/// C++ pair's part names, in order: `p.first` is a tuple's `.0` (`member_advice_3`).
+pub static PAIR_PARTS: [&str; 2] = ["first", "second"];
 pub static MEMBER_ADVICE_3: Shape = shape(
     "member_advice_3",
     codes::UNKNOWN_FIELD,

@@ -1341,14 +1341,14 @@ impl<'a> Infer<'a> {
         // says what is wrong.
         let found =
             (self.member_called(&rt, name.sym, call)).or_else(|| self.member_named(&rt, name.sym));
-        let at = self.b.module;
         let hidden = (found.as_ref())
             .and_then(|x| self.operator_by_name(x, recv.span, name, call))
             .or_else(|| {
                 (found.as_ref()).and_then(|x| {
-                    decls::hidden_member(self.items, self.names, x, &rt, name.text, at)
+                    decls::hidden_member(self.items, self.names, x, &rt, name.text, self.b.module)
                 })
-            });
+            })
+            .or_else(|| self.pair_part(&rt, found.as_ref(), name));
         if let Some((msg, help)) = hidden {
             self.err_help(span, msg, Some(help));
             return Self::error_node(span);

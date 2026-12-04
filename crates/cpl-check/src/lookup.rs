@@ -42,7 +42,11 @@ impl<'a> Infer<'a> {
     /// a method when `rt` has no member `name` (R08.1.4): one whose `self` is shaped like `rt`,
     /// then the module's own `name`, then any whose `self` `rt` fits, then one a `@coerce` fn
     /// converts `rt` to.
+    /// A tuple's `p.first` is no extension: it is C++'s name for a part (`pair_part`).
     pub(super) fn extension(&self, rt: &Ty, name: Called<'_>) -> Option<decls::Named> {
+        if self.pair_part(rt, None, name).is_some() {
+            return None;
+        }
         (name.sym)
             .and_then(|n| decls::shaped_member(self.items, self.methods, rt, n))
             .map(decls::Named::Fn)

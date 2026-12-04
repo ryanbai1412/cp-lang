@@ -174,6 +174,32 @@ impl<'a> Infer<'a> {
         );
         true
     }
+    /// `p.first` on a tuple, unless a fn of its own type is named so: C++'s pair names its parts,
+    /// a tuple numbers them, so the fix is `p.0`.
+    pub(super) fn pair_part(
+        &self,
+        rt: &Ty,
+        found: Option<&decls::Member>,
+        name: Called<'_>,
+    ) -> Option<(Msg, String)> {
+        let Ty::Struct(s, ..) = self.shallow(rt) else {
+            return None;
+        };
+        let n = self.items.s(s).fields.len();
+        let generic = |m: &FnId| matches!(self.items.f(*m).self_ty, Some(Ty::Param(_)));
+        let own = found.is_some_and(|x| !matches!(x, decls::Member::Method(m, ..) if generic(m)));
+        let part = cpl_diag::habits::PAIR_PARTS
+            .iter()
+            .position(|p| *p == name.text);
+        let i = part.filter(|&i| i < n && self.is_tuple(s) && !own)?;
+        let text = cpl_diag::msgs::check::UNKNOWN_FIELD_A_TUPLE_HAS_NO.say(&[&name.text]);
+        let mut msg = Msg::verdict(cpl_diag::codes::UNKNOWN_FIELD, text);
+        msg.fixes.push(cpl_base::msg::Fix {
+            title: cpl_diag::habits::MEMBER_ADVICE_4.say(&[&i]),
+            edits: vec![(self.b.item.at(name.span), i.to_string())],
+        });
+        Some((msg, cpl_diag::habits::MEMBER_ADVICE_3.say(&[&(n - 1)])))
+    }
     /// `p.x` on a tuple: its parts have numbers, not names, `.0` to its last.
     fn tuple_parts(&self, rt: &Ty) -> Option<String> {
         let Ty::Struct(s, ..) = self.shallow(rt) else {
