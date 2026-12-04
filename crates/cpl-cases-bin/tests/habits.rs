@@ -23,7 +23,6 @@ const OWED: &[(&str, &str)] = &[
     ("c_decl_error", PARSER),
     ("c_range_for_3", PARSER),
     ("changes", PARSER),
-    ("cpp_npos", PARSER),
     ("empty_dict", CHECKER),
     ("float_text", CHECKER),
     ("gets", PARSER),

@@ -10,6 +10,13 @@ use cpl_diag::habits;
 mod signs;
 
 impl Parser<'_> {
+    /// A node holding the next token alone.
+    pub(super) fn leaf(&mut self, kind: NodeKind) {
+        self.start(kind);
+        self.bump();
+        self.finish();
+    }
+
     /// The significant token before the next one.
     fn prev_token(&self) -> Option<&Token> {
         (self.tokens[..self.pos].iter().rev()).find(|t| !t.kind.is_trivia())

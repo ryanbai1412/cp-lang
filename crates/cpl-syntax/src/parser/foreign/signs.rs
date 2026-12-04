@@ -492,4 +492,29 @@ impl Parser<'_> {
         self.diagnostics.push(diag);
         true
     }
+
+    /// `string::npos` or `std::string::npos`: C++'s no-match position. CP Lang's `find` gives
+    /// `None` when nothing matches; the path reads as one missing value, so the comparison around
+    /// it stays and its type is still checked.
+    pub(in crate::parser) fn cpp_npos(&mut self) -> bool {
+        let mut last = 0;
+        while self.nth(last + 1) == T::ColonColon && self.nth(last + 2) == T::Ident {
+            last += 2;
+        }
+        if !(last > 0 && habits::NPOS_WORDS.iter().any(|w| *w == self.nth_text(last))) {
+            return false;
+        }
+        let span = Span::new(self.span().start, self.nth_span(last).end);
+        self.start(NodeKind::MissingExpr);
+        for _ in 0..=last {
+            self.bump_as(T::Skipped);
+        }
+        self.finish();
+        self.diagnostics.push(
+            (msgs::foreign::CPP_NPOS.error(span, &[]))
+                .with_help(habits::CPP_NPOS.say(&[]))
+                .with_fix(habits::WRITE.say(&[&"None"]), span, "None"),
+        );
+        true
+    }
 }

@@ -631,15 +631,10 @@ impl Parser<'_> {
         match self.peek() {
             T::Str => self.string(),
             T::Int | T::Float | T::RawStr | T::Char | T::True | T::False => {
-                self.start(NodeKind::Literal);
-                self.bump();
-                self.finish();
+                self.leaf(NodeKind::Literal)
             }
-            T::Ident if self.word() == Some(Contextual::Wildcard) => {
-                self.start(NodeKind::HoleExpr);
-                self.bump();
-                self.finish();
-            }
+            T::Ident if self.word() == Some(Contextual::Wildcard) => self.leaf(NodeKind::HoleExpr),
+            T::Ident if self.cpp_npos() => {}
             T::Ident | T::SelfKw => {
                 let upper = self.text().starts_with(|c: char| c.is_uppercase());
                 let at = self.checkpoint();
