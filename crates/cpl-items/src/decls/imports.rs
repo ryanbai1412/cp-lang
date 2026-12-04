@@ -36,11 +36,21 @@ pub(super) fn imported_from<'u>(
 pub(super) fn use_names(sc: &Scopes, u: &ast::UseDecl) -> UseNames {
     let s = UseForm::read(false, u);
     let path: Vec<_> = u.path().collect();
-    let module = |k: usize| sc.names.iter().position(|n| *n == s.path[..k].join("."));
+    let module = |k: usize| {
+        let name = s.path.get(..k)?.join(".");
+        sc.names.iter().position(|n| *n == name)
+    };
     // A library module is named from its root (`std.marks`, `lib.flow`), so a first word that
-    // is no module but starts one the build loaded is that module's root.
-    let root = (path.first()).filter(|_| module(1).is_none() && module(2).is_some());
-    let root = root.map(|w| (w.span(), UseWord::Root(s.path[0].clone())));
+    // is no module but starts one the build loaded is that module's root, however much of the
+    // path follows it: `use std.` cut short still starts at `std`.
+    let rooted = |w: &str| {
+        sc.names
+            .iter()
+            .any(|n| n.strip_prefix(w).is_some_and(|r| r.starts_with('.')))
+    };
+    let root = (path.first().zip(s.path.first()))
+        .filter(|(_, w)| module(1).is_none() && rooted(w))
+        .map(|(t, w)| (t.span(), UseWord::Root(w.clone())));
     let modules = (1..=path.len()).filter_map(|k| {
         Some((
             path[k - 1].span(),

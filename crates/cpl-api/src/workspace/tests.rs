@@ -1591,3 +1591,26 @@ fn a_top_level_domain_hovers_by_its_ends_not_its_key() {
     assert!(!shown.contains('@') && !shown.contains('#'), "{shown}");
     assert!(shown.contains("Array<0..m, Int>"), "{shown}");
 }
+
+/// A `use` line cut short resolves as far as it goes, its root included, and never panics: a
+/// path of one word has no module after its root to look for (recovery mutants).
+#[test]
+fn a_use_line_cut_short_resolves_its_root() {
+    for src in [
+        "use std\nprint(1)\n",
+        "use std.\nprint(1)\n",
+        "use std.mar\nprint(1)\n",
+    ] {
+        let mut ws = Workspace::closed();
+        let file = set(&mut ws, src);
+        let snapshot = ws.snapshot();
+        let api = snapshot.file(&file).unwrap();
+        let (_, decl) = api.name_at(4).unwrap().unwrap();
+        assert_eq!(
+            decl.key,
+            cpl_driver::host::DeclKey::Root("std".into()),
+            "{src:?}"
+        );
+        api.highlights().unwrap();
+    }
+}
