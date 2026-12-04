@@ -12,8 +12,6 @@ content/docs/guides/io-and-formatting.mdx#6	error[E0501]: a hex or binary format
 content/docs/guides/testing.mdx#1	error[E0311]: `V` does not implement `Finite`
 content/landing/library/btoi20p3.cp	error[E0501]: unsupported pattern
 content/landing/library/egoi23p4.cp	error[E0606]: `A` does not implement `FromOp`
-content/landing/library/ioi05p2.cp	error[E0501]: a top-level domain that is not declared
-content/landing/syntax/commands.cp	error[E0501]: derived `Eq` for `Cmd`
 content/learn/intro.mdx#7	error[E0501]: an array indexed by a range outside a `let` or `read`
 content/learn/language/functions-and-closures.mdx#6	error[E9999]: no impl provides `get` for this type
 content/learn/language/library-powers.mdx#1	error[E0201]: no `a` in scope
