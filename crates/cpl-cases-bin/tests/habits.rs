@@ -17,7 +17,6 @@ const K1: &str = "K1 (an omitted result is `Ty::Hole`, its span items' `signatur
 const CHECKER: &str = "habits: checker port at the cause";
 
 const OWED: &[(&str, &str)] = &[
-    ("changes", CHECKER),
     ("heap_methods", CHECKER),
     ("reverse_view_help", LINT),
     ("same_place", LINT),

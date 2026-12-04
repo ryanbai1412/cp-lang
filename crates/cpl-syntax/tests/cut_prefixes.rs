@@ -22,6 +22,8 @@ const CASES: &[&str] = &[
     include_str!("../../cpl-cases-bin/tests/habits/c_ternary.cp"),
     include_str!("../../cpl-cases-bin/tests/habits/c_ternary_2.cp"),
     include_str!("../../cpl-cases-bin/tests/habits/python_ternary.cp"),
+    include_str!("../../cpl-cases-bin/tests/habits/changes.cp"),
+    include_str!("../../cpl-cases-bin/tests/habits/c_address_2.cp"),
 ];
 
 #[test]

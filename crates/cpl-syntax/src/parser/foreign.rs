@@ -22,6 +22,21 @@ impl Parser<'_> {
         (self.tokens[..self.pos].iter().rev()).find(|t| !t.kind.is_trivia())
     }
 
+    /// `swap(&a, &b)`: C's address where an argument goes, which hands the fn the variable
+    /// itself, a `mut` argument here. The `&` is read as `mut`, with one diagnostic at it.
+    pub(super) fn address_arg(&mut self) -> bool {
+        if !(self.at(T::Amp) && self.nth(1) == T::Ident && self.glued(1)) {
+            return false;
+        }
+        let (sign, name) = (self.span(), self.nth_text(1));
+        let changes = habits::CHANGES.say(&[&name]);
+        let diag = (msgs::foreign::C_ADDRESS.error(sign, &[]))
+            .with_help(changes.clone())
+            .with_fix(changes, sign, "mut ");
+        self.diagnostics.push(diag);
+        true
+    }
+
     /// `&a`, `*it` or `f(*xs)` where an operand goes: C's address-of and dereference, and
     /// Python's unpacking. The sign is skipped; the value after it is read as written.
     pub(super) fn foreign_prefix(&mut self) {

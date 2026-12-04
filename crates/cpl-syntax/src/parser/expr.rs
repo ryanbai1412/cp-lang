@@ -417,9 +417,14 @@ impl Parser<'_> {
     }
 
     pub(super) fn arg(&mut self) {
-        self.foreign_prefix();
+        let lent = self.address_arg();
+        if !lent {
+            self.foreign_prefix();
+        }
         self.start(NodeKind::Arg);
-        if (self.nth(1) == T::Colon || self.keyword_eq())
+        if lent {
+            self.bump_as(T::Mut);
+        } else if (self.nth(1) == T::Colon || self.keyword_eq())
             && (self.at(T::Ident) || self.peek().spelling().is_some())
         {
             self.bump();
