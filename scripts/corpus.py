@@ -2330,10 +2330,17 @@ def orphan_submissions(metas):
 PATH_REF = re.compile(r"(?<![\w./-])corpus/(problems|submissions)/([\w-](?:[\w.-]*[\w-])?)(\*)?")
 
 
+# (file, path under corpus/) pairs naming a path that must not exist: a test of the missing case.
+MEANT_MISSING = {
+    ("crates/cpl-cases-bin/tests/recovery_mutants.rs", "problems/gone"),
+}
+
+
 def dangling_references():
     """(file, line, path) for each `corpus/problems/<id>` or `corpus/submissions/<file>`
     a tracked file outside corpus/ names that doesn't exist; a trailing `*` names a prefix.
-    A script's tests are skipped: their fixtures name packages in a temporary tree."""
+    A script's tests are skipped: their fixtures name packages in a temporary tree, and so is
+    each MEANT_MISSING pair."""
     out = subprocess.run(["git", "grep", "-n", "-I", "-E", "corpus/(problems|submissions)/", "--", ".", ":!corpus",
                           ":!scripts/test_*.py"],
                          cwd=ROOT, capture_output=True, text=True).stdout
@@ -2344,8 +2351,9 @@ def dangling_references():
             kind, name, star = m.groups()
             d = PROBLEMS if kind == "problems" else SUBS
             ok = any(e.startswith(name) for e in os.listdir(d)) if star else os.path.exists(os.path.join(d, name))
-            if not ok:
-                found.append((f, int(n), f"corpus/{kind}/{name}{star or ''}"))
+            path = f"{kind}/{name}{star or ''}"
+            if not ok and (f, path) not in MEANT_MISSING:
+                found.append((f, int(n), f"corpus/{path}"))
     return found
 
 
