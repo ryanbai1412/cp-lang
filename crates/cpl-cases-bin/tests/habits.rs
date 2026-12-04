@@ -25,7 +25,6 @@ const OWED: &[(&str, &str)] = &[
     ("iterator_index", CHECKER),
     ("keyed_count", CHECKER),
     ("keyed_find", CHECKER),
-    ("map_insert", CHECKER),
     ("member_for_call_2", CHECKER),
     ("partition_point", CHECKER),
     ("reverse_view_help", LINT),

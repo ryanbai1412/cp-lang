@@ -66,6 +66,7 @@ impl<'a> Infer<'a> {
             .or_else(|| self.called_on_arg(rt, base, name, call, span))
             .or_else(|| self.index_of_call(rt, base, name, call, span))
             .or_else(|| self.float_text(rt, base, name, call, span))
+            .or_else(|| self.map_insert(rt, base, name, call, span))
             .unzip();
         let help = (help.or_else(|| self.free_fn_help(base, name, call)))
             .or_else(|| self.lacked_trait_help(rt, name))
@@ -334,6 +335,39 @@ impl<'a> Infer<'a> {
                 fix,
             )
         })
+    }
+    /// `m.insert(k, v)` on the map role's struct: C++ keeps a key already there, so the call is
+    /// `if k not in m: m[k] = v`.
+    fn map_insert(
+        &self,
+        rt: &Ty,
+        base: Span,
+        name: Called<'_>,
+        call: Option<&[CallArg]>,
+        span: Span,
+    ) -> Option<(String, cpl_base::msg::Fix)> {
+        let [k, v] = call? else {
+            return None;
+        };
+        let Ty::Struct(s, ..) = self.shallow(rt) else {
+            return None;
+        };
+        let map = Some(s) == self.role_structs.role_struct(Role::Map);
+        let plain = k.label.is_none() && v.label.is_none();
+        if !(map && plain && cpl_diag::habits::MAP_INSERT_CALL.contains(&name.text)) {
+            return None;
+        }
+        let (m, k, v) = (self.text(base), self.text(k.at), self.text(v.at));
+        let written = cpl_diag::habits::map_insert(&m, &k, &v);
+        let fix = cpl_base::msg::Fix {
+            title: cpl_diag::habits::WRITE.say(&[&written]),
+            edits: vec![(
+                self.b.item.at(Span::new(base.start, span.end)),
+                written.clone(),
+            )],
+        };
+        let help = cpl_diag::habits::MAP_INSERT.say(&[&m, &k, &v, &name.text, &written]);
+        Some((help, fix))
     }
     /// `x.toFixed(2)` on a float: its text is the interpolation `"{x:.2}"`.
     fn float_text(

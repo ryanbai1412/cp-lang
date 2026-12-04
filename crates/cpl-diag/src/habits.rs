@@ -692,6 +692,14 @@ pub static UNKNOWN_MEMBER_10: Shape = shape(
 /// Other languages' emptiness tests, and the member a size is read by: `b.is_empty` on a type
 /// with a `len` and no such member is `b.len == 0` (`unknown_member_4`).
 pub static EMPTY_BY_LEN: (&[&str], &str) = (&["is_empty", "empty"], "len");
+/// C++'s call that adds a key to a map only when the key isn't there yet.
+pub static MAP_INSERT_CALL: &[&str] = &["insert"];
+
+/// The statement that sets `m`'s key `k` to `v` when `k` isn't there yet.
+pub fn map_insert(m: &str, k: &str, v: &str) -> String {
+    crate::msgs::fill("if {} not in {}: {}[{}] = {}", &[&k, &m, &m, &k, &v])
+}
+
 /// Another language's call for a float's text with so many digits after the point.
 pub static FLOAT_TEXT_CALL: &[&str] = &["toFixed"];
 
