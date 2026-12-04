@@ -4,7 +4,8 @@
 pub use crate::check::TypeFit;
 pub use crate::check_only::{CheckOnly, CheckedBody};
 pub use crate::cursor::{
-    bare_name_at, size_generics, type_args_at, type_at, value_may_start, TypeAt, TypeSlot,
+    after_name, bare_name_at, size_generics, type_args_at, type_at, value_may_start, Follows,
+    TypeAt, TypeSlot,
 };
 pub use crate::docs::{
     files as doc_files, inventory_rows, DocItem, DocLink, DocModule, InventoryRow,

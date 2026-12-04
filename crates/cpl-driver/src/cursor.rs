@@ -28,6 +28,43 @@ pub fn value_may_start(text: &str, at: u32) -> bool {
     }
 }
 
+/// What comes after the name being written at a cursor, on the same line (complete.md §5): what
+/// a type's name written there would be. Only a call or a path makes a type's name a value.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Follows {
+    /// `(`: a call, which builds or converts to a type (R02.6.3, R07.8.1).
+    Call,
+    /// `.`: a path into a type, its statics or variants.
+    Path,
+    /// Nothing more on the line: the name's use is still being written.
+    End,
+    /// Any other token: the name is a whole value there.
+    Other,
+}
+
+/// What follows the name being written at byte `at` of `text`, past the rest of its word.
+pub fn after_name(text: &str, at: u32) -> Follows {
+    let root = cpl_syntax::tree(text);
+    let next = (root.tokens())
+        .filter(|t| t.span().start >= at)
+        .find(written);
+    let Some(next) = next else {
+        return Follows::End;
+    };
+    let gap = text.get(at as usize..next.span().start as usize);
+    if gap.is_none_or(|g| g.contains('\n')) {
+        return Follows::End;
+    }
+    let kind = next.kind();
+    if kind == TokenKind::LParen {
+        Follows::Call
+    } else if kind == TokenKind::Dot {
+        Follows::Path
+    } else {
+        Follows::Other
+    }
+}
+
 /// Whether token `t`, last before a blank on its line, wants a value after it.
 fn wants_value(t: &SyntaxToken) -> bool {
     use TokenKind as T;

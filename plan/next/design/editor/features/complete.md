@@ -62,6 +62,13 @@ Every label is a name legal at the cursor, and inserting it yields no `E0201` th
 (`api.complete-legal`, 100%); locals and params in scope are always offered; an empty prefix
 never offers a non-identifier label (today 108 of 477 are, such as `$memo(array)`).
 
+A type's name is a value only called (`T(x)` builds or converts, R02.6.3, R07.8.1) or as a
+path's head (`T.new()`), so at a bare name it is offered only where the next token on the line
+is `(` (a struct, enum, alias, core type or domain; a trait can't be called) or `.`; before any
+other token (`)`, `,`, an operator) none is (`host::after_name`, golden `type-as-value.cp`).
+With nothing after it on the line, what is offered waits on a decision (2026-12-03): today
+the struct and enum names, which the corpus replay counts as illegal.
+
 ## 5a. Built so far, and what is not yet
 
 Built (2026-12-03): the member context, both `recv.` and a name `recv` lacks (`recv.pre`), as

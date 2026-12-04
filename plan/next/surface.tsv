@@ -153,7 +153,9 @@ crates/cpl-db/src/db/rows.rs	struct Row
 crates/cpl-db/src/lib.rs	mod db
 crates/cpl-driver/src/check_only.rs	struct CheckOnly
 crates/cpl-driver/src/check_only.rs	struct CheckedBody
+crates/cpl-driver/src/cursor.rs	enum Follows
 crates/cpl-driver/src/cursor.rs	enum TypeSlot
+crates/cpl-driver/src/cursor.rs	fn after_name
 crates/cpl-driver/src/cursor.rs	fn bare_name_at
 crates/cpl-driver/src/cursor.rs	fn size_generics
 crates/cpl-driver/src/cursor.rs	fn type_args_at
