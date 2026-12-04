@@ -20,6 +20,7 @@ pub struct Source;
 impl Input for Source {
     type Key = FileId;
     type Value = Arc<str>;
+    const NAME: &'static str = "Source";
 }
 
 /// The libraries root file `root` reads beside std: each `[libs]` name of the `cp.toml` at or
@@ -28,6 +29,7 @@ pub struct Libraries;
 impl Input for Libraries {
     type Key = FileId;
     type Value = Arc<[(Arc<str>, PathBuf)]>;
+    const NAME: &'static str = "Libraries";
 }
 
 /// The extension of a source file.

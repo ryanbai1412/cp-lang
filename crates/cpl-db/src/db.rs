@@ -20,6 +20,15 @@ pub enum DbError {
     Cycle { query: &'static str, key: String },
     /// A table held answers of another type than its query's.
     Table { of: &'static str },
+    /// [`Db::export`] met an answer that read an input set by `Db::set`: a program's answer,
+    /// which no library artifact may hold.
+    NotDurable { query: &'static str, key: String },
+    /// [`Db::export`] met a query read with no settled answer behind it.
+    Unsettled { query: &'static str, key: String },
+    /// Two inputs share a name, which would leave a read set's order to the build.
+    InputName { name: &'static str },
+    /// [`Db::preload`] held nothing.
+    Refused(Refusal),
 }
 
 impl std::fmt::Display for DbError {
@@ -27,6 +36,14 @@ impl std::fmt::Display for DbError {
         match self {
             DbError::Cycle { query, key } => write!(f, "query {query}({key}) reads its own answer"),
             DbError::Table { of } => write!(f, "the table of {of} holds another type"),
+            DbError::NotDurable { query, key } => {
+                write!(f, "query {query}({key}) read an input that is not durable")
+            }
+            DbError::Unsettled { query, key } => {
+                write!(f, "query {query}({key}) holds no settled answer")
+            }
+            DbError::InputName { name } => write!(f, "two inputs are named {name}"),
+            DbError::Refused(why) => write!(f, "preload refused: {why}"),
         }
     }
 }
@@ -67,8 +84,11 @@ pub trait Query: 'static {
 
 /// An input: a key the snapshot sets, read like a query.
 pub trait Input: 'static {
-    type Key: Clone + Eq + Hash + Show + Send + Sync + 'static;
+    /// `Ord` orders a read set's keys without hashing ([`Reads`]).
+    type Key: Clone + Eq + Ord + Hash + Show + Send + Sync + 'static;
     type Value: Clone + Eq + Send + Sync + 'static;
+    /// The name a read set and `cpl-dev query --deps` give it: fixed, unlike a type's path.
+    const NAME: &'static str;
 }
 
 #[derive(Clone)]
@@ -239,6 +259,10 @@ impl State {
             self.threads.remove(&me);
         }
         (deps, active, depth)
+    }
+    /// Whether every read of `deps` is durable: then so is a settled answer that made them.
+    fn all_durable(&mut self, deps: &[Dep]) -> bool {
+        deps.iter().all(|d| d.durable(self))
     }
     /// Fails the query being computed on this thread with `e`, an error an answer it read held.
     fn fault(&mut self, e: &DbError) {
@@ -548,7 +572,7 @@ impl Db {
     /// Holds `key`'s answer, durable when it settled and read only durable answers and inputs.
     fn store<Q: Query>(st: &mut State, key: &Q::Key, memo: Stored<Q>) -> Result<(), DbError> {
         let (value, deps, verified, changed, provisional) = memo;
-        let durable = provisional.is_none() && deps.iter().all(|d| d.durable(st));
+        let durable = provisional.is_none() && st.all_durable(&deps);
         let memo = Memo {
             value,
             deps: deps.into(),
@@ -732,6 +756,7 @@ mod cancel;
 mod dep;
 mod flight;
 mod inputs;
+mod preload;
 mod rows;
 mod trace;
 pub use cancel::{Cancelled, Lease};
@@ -739,6 +764,7 @@ use cancel::{Frame, Settling};
 use dep::Dep;
 pub use flight::Spawn;
 use flight::{Ask, Landing};
+pub use preload::{Exported, Reads, Refusal};
 pub use rows::{Held, Row};
 use trace::{computing, DbNames};
 

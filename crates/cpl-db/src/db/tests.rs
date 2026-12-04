@@ -5,6 +5,7 @@ struct Num;
 impl Input for Num {
     type Key = u32;
     type Value = i64;
+    const NAME: &'static str = "Num";
 }
 struct Total;
 impl Query for Total {
@@ -570,3 +571,5 @@ impl Spawn for Raising {
         }
     }
 }
+
+mod preload;

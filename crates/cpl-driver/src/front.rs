@@ -78,6 +78,7 @@ pub struct StdModules;
 impl Input for StdModules {
     type Key = ();
     type Value = Arc<[String]>;
+    const NAME: &'static str = "StdModules";
 }
 
 /// `std_index()`: where each std module is in `StdModules`, and what the core and prelude
@@ -236,6 +237,7 @@ pub struct StdKeysSalt;
 impl Input for StdKeysSalt {
     type Key = ();
     type Value = u64;
+    const NAME: &'static str = "StdKeysSalt";
 }
 
 /// Sets `db`'s std to `texts`, by module name, the core first.
