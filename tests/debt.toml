@@ -146,3 +146,10 @@ opened = "2026-12-03"
 step = "p1.9"
 expires = "2027-01-15"
 renewals = 0
+
+[[debt]]
+item = "status: core-03/prefix-range-elements-widen.cp check next"
+reason = "its pass was false: `Prefix.new` took the `[V]1..=1e9` global where its `[V]Int` param is, and the IR verifier skipped views of globals; now that it checks them the case fails honestly until `Prefix.new`, `fold`, `scan` and `prefix_fold` accumulate in their own `U` (R03.1.7), the next B1 commit"
+opened = "2026-12-04"
+expires = "2026-12-11"
+renewals = 0

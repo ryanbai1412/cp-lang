@@ -1980,11 +1980,7 @@ core-03/overflow-traps.cp	run	canonical	pass
 core-03/overflow-traps.cp	run	cpp	pass	
 core-03/overflow-traps.cp	run	engine	pass	
 core-03/overflow-traps.cp	run	interp	pass	
-core-03/prefix-range-elements-widen.cp	check	next	pass	
-core-03/prefix-range-elements-widen.cp	run	canonical	pass	
-core-03/prefix-range-elements-widen.cp	run	cpp	pass	
-core-03/prefix-range-elements-widen.cp	run	engine	pass	
-core-03/prefix-range-elements-widen.cp	run	interp	pass	
+core-03/prefix-range-elements-widen.cp	check	next	wrong-reject	link: E9999: Raw IR: top level: Prefix.new's param 0, a Struct(StructId(ItemNo(10133079486626526405)), [Dom(program.V#0), Int], []), given a Struct(StructId(Ite
 core-03/proofs-cross-no-calls.cp	check	next	pass	
 core-03/proofs-cross-no-calls.cp	run	canonical	pass	
 core-03/proofs-cross-no-calls.cp	run	cpp	pass	

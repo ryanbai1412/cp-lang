@@ -486,8 +486,8 @@ impl<'a> Reached<'a> {
         }
         if prog.errors.is_empty() {
             own::lower(&mut prog);
-            let n = prog.globals.len();
-            prog.errors.extend(instances(&prog.insts, Stage::Raw, n));
+            prog.errors
+                .extend(instances(&prog.insts, Stage::Raw, &prog.globals));
         }
         (prog, reach)
     }
@@ -990,7 +990,7 @@ pub(crate) fn compile(
         .map(|(i, pass)| format!("{}:{pass}", label(i)));
     {
         use cpl_ir::verify::{accounted, instances, Stage};
-        let g = prog.globals.len();
+        let g = &prog.globals;
         let mut bad = instances(&canon, Stage::Canonical, g);
         bad.extend(instances(&opt, Stage::Optimized, g));
         bad.extend(
