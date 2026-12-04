@@ -231,3 +231,31 @@ fn an_inlined_call_takes_its_words_of_the_stack() {
         );
     }
 }
+
+/// Only a call that can recur checks the stack: a leaf accessor such as `List.at` and `get`
+/// enters with no guard, its words taken by its checked caller's check, while a recursive fn
+/// keeps its own; and a cell is read in place, with no closure around its storage.
+#[test]
+fn a_leaf_accessor_enters_unchecked_and_reads_its_cell_in_place() {
+    let src = "fn f(k: Int) -> Int = if k == 0: 0 else: 1 + f(k - 1)\n\
+               let a = [3, 1, 2]\nprint(a[1] + f(a[2]))\n";
+    let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
+    let cpp = c.cpp();
+    let body = |name: &str| {
+        let at =
+            (cpp.find(&format!("\n// {name}\n"))).unwrap_or_else(|| panic!("no {name}:\n{cpp}"));
+        let rest = &cpp[at + 1..];
+        rest[..rest.find("\n}\n").expect("a body ends")].to_string()
+    };
+    for leaf in ["at", "get"] {
+        let b = body(leaf);
+        assert!(!b.contains("cpl_stack_enter"), "{b}");
+        assert!(!b.contains("[&]"), "{b}");
+    }
+    assert!(
+        body("f").contains("cpl_stack_enter(cpl_sp, "),
+        "{}",
+        body("f")
+    );
+    assert_eq!(c.run("").output, "3\n");
+}

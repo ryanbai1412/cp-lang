@@ -110,7 +110,7 @@ fn returns_lent(p: &Program, i: usize, lending: &BTreeSet<usize>) -> bool {
 }
 
 /// The locals `e` lends from when it is a lent value rather than a made one: a cell of a
-/// storage of heap values (`raw_get`), or a call of an instance that returns a lent value,
+/// storage of heap values (`raw_get` or `buf[i]`), or a call of an instance that returns a lent value,
 /// which lends only what the call was given (R8). `None` for anything else, and for a lend
 /// from a global or from a value that is not a place.
 fn lent_from(p: &Program, e: &Expr<CTy>, lending: &BTreeSet<usize>) -> Option<BTreeSet<usize>> {
@@ -118,6 +118,12 @@ fn lent_from(p: &Program, e: &Expr<CTy>, lending: &BTreeSet<usize>) -> Option<BT
         (!p.plain(e.ty.unlent())).then(|| &xs[..xs.len().min(1)])?
     } else if let EK::Call(Target::Inst(j), xs, _) = &e.kind {
         lending.contains(j).then_some(&xs[..])?
+    } else if let EK::Copy(q @ Place::Slot(..)) = &e.kind {
+        // A cell of a storage read where its key was checked first (`buf[i]`).
+        let heap = !p.plain(e.ty.unlent());
+        return heap
+            .then(|| q.local().into_iter().collect())
+            .filter(|r: &BTreeSet<_>| !r.is_empty());
     } else {
         return None;
     };

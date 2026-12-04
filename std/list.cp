@@ -32,7 +32,7 @@ pub struct List<T>:
 
     pub fn get(self, i: Int) -> lends T:
         check_key(lo <= i and i < hi)
-        raw_get(buf, i)
+        buf[i]
 
     pub fn each(self) -> yields lends T:
         for i in lo..hi: yield raw_get(buf, i)
@@ -165,7 +165,7 @@ pub struct Array<D: Domain, T>:
 
     pub fn get(self, i: D) -> lends T:
         check_key(lo <= i.ord and i.ord < hi)
-        raw_get(buf, i.ord)
+        buf[i.ord]
 
     /// `a.swap(i, j)`: the elements at keys `i` and `j` trade places (R07.3.6). \(O(1)\)
     pub fn swap(mut self, i: D, j: D):

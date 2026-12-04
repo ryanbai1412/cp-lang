@@ -300,8 +300,9 @@ pub fn emit(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
     for (i, f) in funcs.iter().enumerate() {
         put_line!(s, "// {}", f.name);
         put_line!(s, "{} {{", e.sig(i, f));
-        let words = stack.words(i);
-        put_line!(s, "    cpl_frame cpl_fr{{cpl_sp}}; cpl_sp = cpl_stack_enter(cpl_sp, {words}ULL, CPL_STACK_ROOM);");
+        if let Some(guard) = values::frame_guard(&stack, i) {
+            put_line!(s, "{guard}");
+        }
         for (l, t) in f.locals.iter().enumerate() {
             if !f.params.iter().any(|(p, _)| *p == l) {
                 put_line!(s, "    {} l{l}{{}};", e.names[t]);
@@ -574,16 +575,6 @@ impl Emit<'_> {
             Place::Slot(b, l) => format!("{}[l{l}]{}", self.place(b), self.cell_part(p)),
         }
     }
-    /// `text` with a cell read's result made (`$C...$D`): a copy, or for a lent result (a
-    /// `lends T` read) the cell's bits in the lent type.
-    fn cell_value(&self, text: String, t: &CTy) -> String {
-        let (open, close) = if let CTy::Lent(_) = t {
-            (format!("{}{{", self.names[t]), "}")
-        } else {
-            ("cpl_clone(".to_string(), ")")
-        };
-        text.replace("$C", &open).replace("$D", close)
-    }
     /// The type of the value at `p`, as the layout table gives its parts.
     fn place_ty(&self, p: &Place) -> CTy {
         match p {
@@ -694,7 +685,6 @@ impl Emit<'_> {
             EK::Call(Target::Inst(f), args, _) => format!("f{f}({})", self.call_args(*f, args)),
             EK::Call(..) | EK::CallValue(..) | EK::Pass(..) => "/* not canonical */".to_string(),
             EK::Intr(op, args, _) => {
-                let a: Vec<String> = args.iter().map(|a| self.arg(a)).collect();
                 let first = match args.first() {
                     Some(Arg::Value(x)) => ops::Operand::of(&x.ty),
                     _ => ops::Operand::Other,
@@ -715,6 +705,7 @@ impl Emit<'_> {
                 let bool_cell = raw == Some(CTy::Bool);
                 let mut text = (self.cell_value(ops::cpp_text(*op, first), &e.ty))
                     .replace("$>", if bool_cell { ".f0" } else { "" });
+                let a = self.intr_args(args, &text);
                 for (k, x) in a.iter().enumerate() {
                     let cell = if bool_cell {
                         format!("{BOOL_CELL}{{{x}}}")

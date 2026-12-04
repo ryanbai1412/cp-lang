@@ -6,6 +6,24 @@ use crate::Emit;
 use cpl_ir::ir::{Arg, Expr, Func, Hands, Place, EK};
 use cpl_ir::layout::Shape;
 use cpl_ir::prog::CTy;
+use cpl_ir::run::Stack;
+
+/// Fn `f`'s stack guard, for a checked call (`Stack::checked`): its check takes its own words
+/// and its unchecked calls' deepest chain, and it keeps only its own while it runs.
+pub(crate) fn frame_guard(stack: &Stack, f: usize) -> Option<String> {
+    let (words, chain) = (stack.words(f), stack.chain(f));
+    let kept = if chain == 0 {
+        String::new()
+    } else {
+        format!(" - {chain}ULL")
+    };
+    (stack.checked(f)).then(|| {
+        format!(
+            "    cpl_frame cpl_fr{{cpl_sp}}; cpl_sp = cpl_stack_enter(cpl_sp, {}ULL, CPL_STACK_ROOM){kept};",
+            words + chain
+        )
+    })
+}
 
 /// GLUE: storage and the copy and release of a value (R1). A plain value copies its bits and
 /// releases nothing; storage and each type holding it (`emit`) copy and release cell by cell.
@@ -181,6 +199,29 @@ impl<'a> Emit<'a> {
         self.drops.set(&f.drops);
         self.lent.set(&f.lent);
         self.hands.set(f.region.as_ref().map(|(h, _)| *h));
+    }
+    /// An op's operands. One its text reads twice is given where it is when it is a copy of a
+    /// place: the op only reads it, so a copy of a whole storage would be all waste.
+    pub(crate) fn intr_args(&self, args: &[Arg<CTy>], text: &str) -> Vec<String> {
+        let twice = text.matches("$0").count() > 1;
+        (args.iter().enumerate())
+            .map(|(k, a)| match a {
+                Arg::Value(Expr {
+                    kind: EK::Copy(p), ..
+                }) if k == 0 && twice => self.place(p),
+                Arg::Value(_) | Arg::View(_) | Arg::Lend(_) => self.arg(a),
+            })
+            .collect()
+    }
+    /// `text` with a cell read's result made (`$C...$D`): a copy, or for a lent result (a
+    /// `lends T` read) the cell's bits in the lent type.
+    pub(crate) fn cell_value(&self, text: String, t: &CTy) -> String {
+        let (open, close) = if let CTy::Lent(_) = t {
+            (format!("{}{{", self.names[t]), "}")
+        } else {
+            ("cpl_clone(".to_string(), ")")
+        };
+        text.replace("$C", &open).replace("$D", close)
     }
     /// A value assigned to place `p`: a lent local holds the value's bits.
     pub(crate) fn assigned(&self, p: &Place, e: &Expr<CTy>) -> String {

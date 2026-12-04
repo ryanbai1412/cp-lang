@@ -758,9 +758,7 @@ pub fn cpp_text(op: Intr, first: Operand) -> String {
         // `$<k` is operand `k` as a cell of the storage and `$>` a cell's value (a Bool's cell holds it).
         I::RawNew => "$T(cpl_storage_size($0, $W, CPL_MEMORY), $<1)".into(),
         // `$C...$D` makes the result from the cell: a `cpl_clone`, or for a lent read its bits.
-        I::RawGet => {
-            "[&](const auto& r) { return $Cr[cpl_read_cell($1, (int64_t)r.size())]$>$D; }($0)".into()
-        }
+        I::RawGet => "$C($0)[cpl_read_cell($1, (int64_t)($0).size())]$>$D".into(),
         // A write releases the value it replaces; a take leaves its cell empty.
         I::RawSet => concat!(
             "[&](auto& r, int64_t k, auto x) { auto& c = r[cpl_write_cell(k, (int64_t)r.size())]$>; ",

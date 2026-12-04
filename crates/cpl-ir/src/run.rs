@@ -10,6 +10,9 @@ use cpl_base::log::{Level, Log, Sink, Topic};
 use std::collections::HashMap;
 use std::sync::Arc;
 
+mod calls;
+use calls::{chain, recursion};
+
 #[derive(Clone, Debug)]
 pub struct Trap {
     pub fault: Fault,
@@ -132,32 +135,68 @@ impl Io {
 }
 /// The stack a run's calls take against `Limits::stack`, by one rule on every backend: a call
 /// takes its raw instance's frame words (`Layouts::frame_words`), whichever form runs, and
-/// two more, the return address and frame link a native call keeps.
+/// two more, the return address and frame link a native call keeps. Only a call of a fn that
+/// can recur, or calls one that can, is checked (`Stack::checked`); the calls a checked call
+/// makes to the others end before it does, so its check takes the words of their deepest
+/// chain too (`Stack::chain`), and they enter unchecked.
 #[derive(Clone, Default)]
 pub struct Stack {
     /// `Limits::stack_words`.
     room: u64,
     /// The globals' words, below every frame.
     base: u64,
+    /// What a checked call's check takes: its words and its unchecked calls' deepest chain.
     cost: Vec<u64>,
-    /// The words taken up to and including each call running, outermost first.
-    at: Vec<u64>,
+    /// What a checked call keeps while it runs: its own words.
+    keep: Vec<u64>,
+    checked: Vec<bool>,
+    /// The words taken up to and including each checked call running, outermost first, by
+    /// the number of calls running below it.
+    at: Vec<(usize, u64)>,
 }
 impl Stack {
     pub fn new(p: &Program, limits: Limits) -> Stack {
         let mut lays = Layouts::default();
-        let cost = (p.insts.iter()).map(|f| lays.call_words(p, f)).collect();
+        let words: Vec<u64> = (p.insts.iter()).map(|f| lays.call_words(p, f)).collect();
         let base = lays.globals_words(p);
+        let (callees, checked) = recursion(p);
+        let mut deepest = vec![None; words.len()];
+        let cost = (0..words.len())
+            .map(|f| {
+                let below = chain(f, &callees, &checked, &words, &mut deepest);
+                if checked[f] {
+                    words[f] + below
+                } else {
+                    0
+                }
+            })
+            .collect();
+        let keep = (0..words.len())
+            .map(|f| if checked[f] { words[f] } else { 0 })
+            .collect();
         Stack {
             room: limits.stack_words(),
             base,
             cost,
+            keep,
+            checked,
             at: Vec::new(),
         }
     }
-    /// The words a call of fn `f` takes, as `enter` charges it.
+    /// Whether a call of fn `f` is checked: it can recur. One that cannot enters unchecked,
+    /// its words taken by the check of the checked call it runs under.
+    pub fn checked(&self, f: usize) -> bool {
+        self.checked.get(f).copied().unwrap_or(true)
+    }
+    /// The words a call of fn `f` keeps while it runs, as `enter` charges it: none for an
+    /// unchecked call, whose words its checked caller's check took.
     pub fn words(&self, f: usize) -> u64 {
-        self.cost[f]
+        self.keep[f]
+    }
+    /// The words of the deepest chain of unchecked calls a checked call of `f` makes, which
+    /// its check takes beside its own words but which it keeps only while they run.
+    pub fn chain(&self, f: usize) -> u64 {
+        self.cost[f] - self.keep[f]
     }
     /// The words below the first call.
     pub fn base(&self) -> u64 {
@@ -178,20 +217,23 @@ impl Stack {
     /// `enter`, from inside calls a backend runs in its caller's frame, which take `inlined`
     /// words above the innermost call running: an inlined call takes what a call takes.
     pub fn enter_past(&mut self, f: usize, inlined: u64, calls: usize) -> Result<(), Fault> {
-        self.at.truncate(calls);
-        let at = self.at.last().copied().unwrap_or(self.base);
-        let words = ops::stack_enter(at + inlined, self.cost[f], self.room)?;
-        self.at.push(words);
+        if !self.checked(f) {
+            return Ok(());
+        }
+        while self.at.last().is_some_and(|&(c, _)| c >= calls) {
+            self.at.pop();
+        }
+        let at = self.at.last().map_or(self.base, |&(_, w)| w);
+        ops::stack_enter(at + inlined, self.cost[f], self.room)?;
+        self.at.push((calls, at + inlined + self.keep[f]));
         Ok(())
     }
     /// Whether calls run in the frame of the innermost of `calls` calls, `inlined` words in
     /// all, fit: the check `enter` makes for each of them.
     pub fn fits(&self, inlined: u64, calls: usize) -> Result<(), Fault> {
-        let at = calls
-            .checked_sub(1)
-            .and_then(|i| self.at.get(i))
-            .copied()
-            .unwrap_or(self.base);
+        let at = (self.at.iter().rev())
+            .find(|&&(c, _)| c < calls)
+            .map_or(self.base, |&(_, w)| w);
         ops::stack_enter(at, inlined, self.room).map(drop)
     }
 }

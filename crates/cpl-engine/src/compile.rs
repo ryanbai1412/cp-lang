@@ -1320,7 +1320,7 @@ impl<'a> Fc<'a> {
         let words = self.c.stack.words(f);
         self.inlined += words;
         self.ops.push(Op::Fits {
-            words: self.inlined,
+            words: self.inlined + self.c.stack.chain(f),
         });
         let funcs: &'a [Func<CTy>] = self.funcs;
         let g = &funcs[f];

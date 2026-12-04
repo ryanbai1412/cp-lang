@@ -1313,7 +1313,7 @@ trace = "n/a: emits no trace event of its own"
 [[form]]
 id = "ir:Place::Slot"
 lower = "crates/cpl-link/src/consts.rs crates/cpl-link/src/lib.rs crates/cpl-lower/src/place.rs"
-own = "crates/cpl-own/src/check/conflicts.rs crates/cpl-own/src/check/conflicts/cells.rs crates/cpl-own/src/check/keep/cache.rs crates/cpl-own/src/check/keep/holds.rs crates/cpl-own/src/check/mod.rs crates/cpl-own/src/check/moves.rs crates/cpl-own/src/lend.rs"
+own = "crates/cpl-own/src/check/conflicts.rs crates/cpl-own/src/check/conflicts/cells.rs crates/cpl-own/src/check/keep/cache.rs crates/cpl-own/src/check/keep/holds.rs crates/cpl-own/src/check/mod.rs crates/cpl-own/src/check/moves.rs crates/cpl-own/src/lend.rs crates/cpl-own/src/pointers.rs"
 verify = "crates/cpl-ir/src/verify.rs"
 interp = "crates/cpl-interp/src/lib.rs"
 engine = "crates/cpl-engine/src/compile.rs"
