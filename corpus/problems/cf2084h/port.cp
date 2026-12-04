@@ -21,7 +21,7 @@ domain Parity = 0..2
 struct Staircase:
     steps: List<(top: Int, v: M)>
     var lift: Int
-    hidden: M
+    var hidden: M
 
     fn push(mut self, height: Int, v: M):
         let top = height - lift
@@ -35,7 +35,7 @@ struct Staircase:
         hidden + M(floor + lift - 1) + (steps.last.map(s => M(s.top + lift) * s.v) ?? 0)
 
 let n: 3..=2_000_000 = read()
-let blocks = read<Str>().runs().map(r => r.len)
+let blocks = read<Str>().runs().map(r => r.len).collect()
 if blocks.len == 1:
     print(M(n - 1))
     return

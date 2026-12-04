@@ -39,7 +39,7 @@ fn never_weakest(a: Pt, b: Pt, c: Pt) -> Bool:
 
 struct Hull:
     pts: List<Pt>
-    idx: Int
+    var idx: Int
 
     fn new() -> Hull = Hull([], 0)
 

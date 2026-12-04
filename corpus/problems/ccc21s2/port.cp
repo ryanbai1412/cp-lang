@@ -17,7 +17,7 @@ var col_odd: [Col]Bool = false
 repeat k:
     let kind: Char = read()
     let at: Int = read()
-    if kind == 'R': row_odd[Row(at)] ^= true else: col_odd[Col(at)] ^= true
+    if kind == 'R': row_odd[Row(at)] = not row_odd[Row(at)] else: col_odd[Col(at)] = not col_odd[Col(at)]
 let r = row_odd.count(odd => odd)
 let c = col_odd.count(odd => odd)
 print(r * (cols - c) + c * (rows - r))
