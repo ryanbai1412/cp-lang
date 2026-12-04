@@ -4633,6 +4633,7 @@ core-06/a-documented-decorator-is-accepted.cp	run	canonical	pass
 core-06/a-documented-decorator-is-accepted.cp	run	cpp	pass	
 core-06/a-documented-decorator-is-accepted.cp	run	engine	pass	
 core-06/a-documented-decorator-is-accepted.cp	run	interp	pass	
+core-06/a-fn-below-multitest-sees-a-type-of-the-case.cp	check	next	wrong-reject	decls: program:9:22: E0204: unknown type `Z`
 core-06/a-label-never-fills-a-skipped-position.cp	check	next	pass	
 core-06/a-label-never-fills-a-skipped-position.cp	run	canonical	pass	
 core-06/a-label-never-fills-a-skipped-position.cp	run	cpp	pass	

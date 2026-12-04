@@ -11,7 +11,7 @@
 // Bounds: n, q: 1..=5e4; p, base: 1..=1e8; a: 0..=1e8; kind: 0..=1; l, r: 1..=n
 
 let (n, q, p, base): (1..=5e4, 1..=5e4, 1..=1e8, 1..=1e8) = read()
-type Z = Mod<p>
+type Z = Mod(p)
 domain I = 1..=n
 let a: [I]0..=1e8 = read()
 

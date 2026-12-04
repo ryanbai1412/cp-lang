@@ -493,7 +493,7 @@ corpus/problems/cf2150e1/port.cp	check	next	pass
 corpus/problems/cf2150e2/dream.cp	check	next	pass	
 corpus/problems/cf2150e2/port.cp	check	next	pass	
 corpus/problems/cf2150f/dream.cp	check	next	reject	E0606: `Tuple2<V, V>` does not implement `(to:, e:, ..without u, v)`
-corpus/problems/cf2150f/port.cp	check	next	reject	E0204: unknown type `Sym`
+corpus/problems/cf2150f/port.cp	check	next	pass	
 corpus/problems/cf2150g/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`
 corpus/problems/cf2150g/port.cp	check	next	pass	
 corpus/problems/cf2152a/dream.cp	check	next	pass	
@@ -785,7 +785,7 @@ corpus/problems/cf2262c/port.cp	check	next	reject	E0606: `Gen<Int>` has no `impl
 corpus/problems/cf2262d/dream.cp	check	next	pass	
 corpus/problems/cf2262d/port.cp	check	next	pass	
 corpus/problems/cf2262e/dream.cp	check	next	reject	E0606: `Int` does not implement `Residue`
-corpus/problems/cf2262e/port.cp	check	next	reject	E0606: `Int` does not implement `Residue`
+corpus/problems/cf2262e/port.cp	check	next	reject	E0204: unknown type `Z`
 corpus/problems/cf2268a/dream.cp	check	next	pass	
 corpus/problems/cf2268a/port.cp	check	next	pass	
 corpus/problems/cf2268b/dream.cp	check	next	pass	
@@ -915,8 +915,8 @@ corpus/problems/etsr23r1p4/port.cp	check	next	pass
 corpus/problems/etsr23r2p4/port.cp	check	next	reject	E0302: expected `Array<Subset<Offset>, Array<Rel, ?Int>>`, found `?Int`
 corpus/problems/etsr23r3p3/dream.cp	check	next	reject	E0606: `List<Tuple2<V, Int>>` does not implement `Seq`
 corpus/problems/etsr23r3p3/port.cp	check	next	reject	E0606: `List<Tuple2<V, Int>>` does not implement `Seq`
-corpus/problems/etsr23r4p2/dream.cp	check	next	reject	E0302: `p` is read as the program runs, so it is not a constant and can't be a type's value argument; for a modulus read from input write `type Z = Mod(p)`
-corpus/problems/etsr23r4p2/port.cp	check	next	reject	E0302: `p` is read as the program runs, so it is not a constant and can't be a type's value argument; for a modulus read from input write `type Z = Mod(p)`
+corpus/problems/etsr23r4p2/dream.cp	check	next	pass	
+corpus/problems/etsr23r4p2/port.cp	check	next	pass	
 corpus/problems/etsr23r4p3/port.cp	check	next	pass	
 corpus/problems/iati21a12/port.cp	check	next	pass	
 corpus/problems/iati21a13/port.cp	check	next	pass	

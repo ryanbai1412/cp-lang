@@ -17,7 +17,7 @@ let n: 3..=200 = read()
 let m: n - 1..=n * (n - 1) / 2 = read()
 domain V = 1..=n
 let edges: [0..m](V, V) = read()
-var joined_by_edge: [Sym<V>]Bool = false
+var joined_by_edge: [Pair<V>]Bool = false
 var tree_edges: List<(u: V, v: V)> = []
 var dsu = Dsu<V>()
 for (u, v) in edges:
@@ -31,7 +31,7 @@ let half = ceil_div(d.len, 2)
 
 // All unordered neighbor pairs (`List.pairs` yields adjacent windows only; see friction #7).
 fn neighbour_pairs(i: V) -> List<(V, V)> =
-    [(j, k) for (a, j) in tree[i].items, (b, k) in tree[i].items if a < b]
+    [(j.to, k.to) for (a, j) in tree[i].items, (b, k) in tree[i].items if a < b]
 let skips = [[j, i, k] for i in V, (j, k) in neighbour_pairs(i) if not joined_by_edge[j, k]]
 fn joined(i: V, j: V) -> Bool = joined_by_edge[i, j] or t.dist(i, j) == 2
 
@@ -52,9 +52,9 @@ fn route(i: V, j: V) -> List<V>:
     let back = [x for (z, x) in stem.items.rev if z % 2 != out]
     let detour = there + back
     let to_mid = t.path(i, mid)
-    to_mid[..to_mid.len - 1] + detour + t.path(mid, j)[1..]
+    List(to_mid[..to_mid.len - 1]) + detour + List(t.path(mid, j)[1..])
 
-let rest = [route(i, j) for (i, j) in V.pairs if not joined(i, j)]
+let rest = [route(p.lo, p.hi) for p in Pair<V> if not joined(p.lo, p.hi)]
 let ops = [(3, skips), (half + 1, rest)]
 print(ops.len)
 for (k, paths) in ops:

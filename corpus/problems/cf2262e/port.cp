@@ -13,7 +13,7 @@
 
 @!multitest
 let (n, m): (1..=500, 2..=2 * 10 ** 9) = read()
-type Z = Mod<m>
+type Z = Mod(m)
 let comb = Comb<Z>()
 
 // convolve over Mod<m> takes three NTT primes and Garner's CRT for any m; the powers only

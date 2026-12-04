@@ -17,7 +17,7 @@ fn tower(s: Int, x: Int, depth: Int) -> Exp =
     if s == 0: Exp.of(x, modulus(depth))
     else: pow_exp(base, tower(s - 1, x, depth + 1), modulus(depth))
 
-type Z = Mod<p>
+type Z = Mod(p)
 let sums = Monoid<[Step]Z>(id: [Step] _ => Z(0), op: (x, y) => [Step] s => x[s] + y[s])
 let shift = Action<[Step]Z, Int>(
     id: 0,

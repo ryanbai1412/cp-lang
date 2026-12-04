@@ -47,7 +47,7 @@ fn route(i: V, j: V) -> List<V>:
         [x for (z, x) in stem.items.rev if z % 2 != out]
     t.path(i, mid).drop_last() + detour + t.path(mid, j).drop()
 
-let rest = [route(i, j) for (i, j) in V.pairs if not joined(i, j)]
+let rest = [route(p.lo, p.hi) for p in Pair<V> if not joined(p.lo, p.hi)]
 let ops = [(3, skips), (half + 1, rest)]
 print(ops.len)
 for (k, paths) in ops:
