@@ -323,21 +323,12 @@ impl Infer<'_> {
             .map(|(_, r, ..)| r.clone())
             .collect();
         // Any fn type of that arity: the impls that apply to it, headed ones first (R08.1.4).
-        let probe = Ty::Fn(
-            vec![Ty::Error; arity],
-            Box::new(Ty::Error),
-            SetTy::Closed(Vec::new()),
-        );
         let impls = self.impls();
         let found: Vec<(ImplIdx, TraitRef)> = (bounds.iter())
             .flat_map(|r| {
-                let any = TraitRef {
-                    tr: r.tr,
-                    args: Vec::new(),
-                };
-                (impls.best(&probe, &any).into_iter())
-                    .filter(|(k, _)| !impls.imp(*k).blanket())
-                    .map(move |(k, _)| (k, r.clone()))
+                (impls.best_probe(decls::Probe::Fn(arity), r.tr).into_iter())
+                    .filter(|k| !impls.imp(*k).blanket())
+                    .map(move |k| (k, r.clone()))
             })
             .collect();
         let [(k, r)] = &found[..] else {

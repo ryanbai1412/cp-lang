@@ -7169,8 +7169,8 @@ core-08/seq-supertraits-come-from-std.cp	run	canonical	pass
 core-08/seq-supertraits-come-from-std.cp	run	cpp	pass	
 core-08/seq-supertraits-come-from-std.cp	run	engine	pass	
 core-08/seq-supertraits-come-from-std.cp	run	interp	pass	
-core-08/shared-bound-param-agrees.cp	check	next	wrong-reject	check: program:5:65: E0606: `A` does not implement `Domain`
-core-08/shared-bound-param-conflict-rejected.cp	check	next	wrong-error	wanted E0302 on line 9, got: check: program:9:7: E0606: `Array<E, Int>` does not implement `Keyed`
+core-08/shared-bound-param-agrees.cp	check	next	wrong-reject	check: program:8:7: E0606: `Array<V, Int>` does not implement `Keyed`
+core-08/shared-bound-param-conflict-rejected.cp	check	next	wrong-error	wanted E0302 on line 9, got: check: program:9:7: E0606: `Array<V, Int>` does not implement `Keyed`
 core-08/static-ctor-at-a-generic-bound-takes-the-monoid-impl.cp	check	next	pass	
 core-08/static-ctor-at-a-generic-bound-takes-the-monoid-impl.cp	run	canonical	pass	
 core-08/static-ctor-at-a-generic-bound-takes-the-monoid-impl.cp	run	engine	pass	

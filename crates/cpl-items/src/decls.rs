@@ -29,6 +29,8 @@ mod hidden;
 mod impl_heads;
 mod impl_trace;
 mod impls;
+mod probe;
+pub use probe::Probe;
 mod imports;
 mod indexed;
 mod inherent;

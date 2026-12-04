@@ -802,7 +802,7 @@ impl<'a> Impls<'a> {
             };
             let sole = || {
                 (self.impls_of(r.tr))
-                    .filter(|o| self.impl_args_for(o, &Ty::Error, &r.args).is_some())
+                    .filter(|o| self.probe_fits(o, Probe::Any, &r.args))
                     .count()
                     == 1
             };
