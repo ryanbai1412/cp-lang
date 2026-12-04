@@ -149,7 +149,8 @@ impl Neg for Mod<P>:
 impl Mul for Mod<P>:
     // The product of two residues fits an `Int` only below 3_037_000_500; a larger modulus
     // multiplies in 128 bits. With a constant `P` the test is settled when the C++ is built.
-    fn mul(a, b) = if P < 3_037_000_500: Mod.reduced(a.v * b.v % P) else: Mod.reduced(mul_mod(a.v, b.v, P))
+    fn mul(a, b) = if P < 3_037_000_500: Mod.reduced(a.v * b.v % P)
+        else: Mod.reduced(mul_mod(a.v, b.v, P))
 
 impl Div for Mod<P>:
     fn div(a, b) = a * b.inv()
