@@ -1442,11 +1442,13 @@ built = false
 [[check]]
 id = "recover.cause-local"
 step = "p1.10"
-tier = "blocking"
-oracle = "every diagnostic of a mutant the intact file lacks intersects the damaged statement (with its block and the header owning it; a parse error, the damaged item) or names a word written there (100%)"
+tier = "nightly"
+oracle = "every diagnostic of a mutant the intact file lacks intersects the damaged statement (with its block and the header owning it; a parse error, the damaged item) (100%)"
+# Nightly and ratcheted through recover.far until that reaches 0; blocking only then. The full
+# mutant set of tests/mutations.toml lists every finding; the gate's sample leaves them here.
 built = true
-run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
-tests = "slow_no_damage_breaks_an_editor_answer_0, slow_no_damage_breaks_an_editor_answer_1, slow_no_damage_breaks_an_editor_answer_2, slow_no_damage_breaks_an_editor_answer_3"
+run = "cargo test -p cpl-cases-bin --test recovery_mutants -- --exact slow_no_damage_breaks_an_editor_answer_${{ matrix.shard }}"
+tests = "slow_no_damage_breaks_an_editor_answer_0, slow_no_damage_breaks_an_editor_answer_1, slow_no_damage_breaks_an_editor_answer_2, slow_no_damage_breaks_an_editor_answer_3, slow_no_damage_breaks_an_editor_answer_4, slow_no_damage_breaks_an_editor_answer_5, slow_no_damage_breaks_an_editor_answer_6, slow_no_damage_breaks_an_editor_answer_7"
 
 [[check]]
 id = "recover.missing-typed"
@@ -1460,10 +1462,12 @@ id = "recover.no-internal"
 step = "p1.10"
 tier = "blocking"
 oracle = "0 E9999 over every mutant, replay step and fuzz input"
-# Mutants only so far; replay and fuzz join when they are built.
+# Mutants only so far, and of them the gate's sample: PER_KIND of each damage kind drawn by the
+# commit hash from tests/mutations.toml's set. The nightly's full set fails on a panic and lists
+# its E9999s; replay and fuzz join when they are built.
 built = true
 run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
-tests = "slow_no_damage_breaks_an_editor_answer_0, slow_no_damage_breaks_an_editor_answer_1, slow_no_damage_breaks_an_editor_answer_2, slow_no_damage_breaks_an_editor_answer_3"
+tests = "slow_no_damage_breaks_an_editor_answer_0, slow_no_damage_breaks_an_editor_answer_1, slow_no_damage_breaks_an_editor_answer_2, slow_no_damage_breaks_an_editor_answer_3, slow_no_damage_breaks_an_editor_answer_4, slow_no_damage_breaks_an_editor_answer_5, slow_no_damage_breaks_an_editor_answer_6, slow_no_damage_breaks_an_editor_answer_7"
 
 [[check]]
 id = "recover.stable-after"
@@ -1539,8 +1543,13 @@ built = false
 id = "recover.far"
 step = "p1.10"
 tier = "nightly"
-oracle = "diagnostics more than one line-span from the damage over the full mutant set, against the intact file; ratchets down"
-built = false
+oracle = "recover.cause-local's findings over the full mutant set, against the intact file; ratchets down to 0"
+# Per shard, `recover.far.N` in tests/metrics.toml; a shard above its number fails unless a
+# tests/debt.toml row `metric: recover.far.N` owes it. The run prints the K0 baseline of
+# metric.diag-cascade beside it: the count of every new diagnostic.
+built = true
+run = "cargo test -p cpl-cases-bin --test recovery_mutants -- --exact slow_no_damage_breaks_an_editor_answer_${{ matrix.shard }}"
+tests = "slow_no_damage_breaks_an_editor_answer_0, slow_no_damage_breaks_an_editor_answer_1, slow_no_damage_breaks_an_editor_answer_2, slow_no_damage_breaks_an_editor_answer_3, slow_no_damage_breaks_an_editor_answer_4, slow_no_damage_breaks_an_editor_answer_5, slow_no_damage_breaks_an_editor_answer_6, slow_no_damage_breaks_an_editor_answer_7"
 
 [[check]]
 id = "check.one-fact"

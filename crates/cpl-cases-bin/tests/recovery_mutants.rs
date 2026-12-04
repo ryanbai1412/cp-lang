@@ -5,22 +5,33 @@
 //! same answer twice, and the same answer in a workspace that saw every earlier damage as in
 //! a file it never saw before. A fix applied adds no syntax error. Every new diagnostic stays
 //! by its cause (check recover.cause-local): in the damaged statement, its block and header (a
-//! parse error anywhere in the damaged item), or about a name written there.
+//! parse error anywhere in the damaged item); naming a word written there excuses nothing.
 //!
-//! The commit gate damages a sample of the solutions and fails on any finding. The nightly
-//! (`CPL_RECOVER_ALL`) damages all 200 and fails on a panic, listing every other finding. The
-//! solutions are dealt to `SHARDS` tests, so nextest runs them side by side and the nightly
-//! runs each in its own job.
+//! The mutant set is a function of `tests/mutations.toml` (plan/next/design/testing.md): the
+//! frozen corpus files and their hash, the generator's version and its seed. The commit gate
+//! runs a sample stratified by damage kind, `PER_KIND` of each, drawn with the commit hash as
+//! seed, and fails on any finding but a cause-local one. The nightly (`CPL_RECOVER_ALL`) runs
+//! the full set, fails on a panic, lists every other finding, and ratchets the cause-local count
+//! (check recover.far) per shard against `recover.far.N` in `tests/metrics.toml`. The files are
+//! dealt to `SHARDS` tests, so nextest runs them side by side and the nightly runs each in its
+//! own job.
 
 use cpl_api::{Change, Depth, FileId, Snapshot, Workspace};
 use cpl_diag::{codes, Diagnostic, Span};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 
-/// Solutions damaged at all, longest first; the gate takes every `SAMPLE`-th.
+/// The generator's description, frozen with the corpus it damages.
+const FROZEN: &str = "tests/mutations.toml";
+/// Bumped by any change to what the generator makes from a file and a seed.
+const GENERATOR: u32 = 2;
+/// Solutions a refreeze takes, longest first.
 const LONGEST: usize = 200;
-const SAMPLE: usize = 50;
+/// Mutants of each damage kind in the commit gate's sample.
+const PER_KIND: usize = 8;
 const SHARDS: usize = 8;
+/// The finding prefix the gate leaves to the nightly's ratchet.
+const CAUSE_LOCAL: &str = "recover.cause-local";
 /// Places each damage kind is tried at in one solution, spread through it.
 const PLACES: usize = 4;
 /// The finding of a damage that panicked the editor.
@@ -29,87 +40,87 @@ const PANICKED: &str = "panicked";
 /// One way to damage a solution: its name and the damaged texts it makes.
 struct Kind {
     name: &'static str,
-    damage: fn(&str) -> Vec<String>,
+    damage: fn(&str, &mut Rng) -> Vec<String>,
 }
 
 fn kinds() -> Vec<Kind> {
     vec![
         Kind {
             name: "token deleted",
-            damage: |s| at_tokens(s, |s, t| cut(s, t.clone(), "")),
+            damage: |s, r| at_tokens(s, r, |s, t| cut(s, t.clone(), "")),
         },
         Kind {
             name: "opener only",
-            damage: |s| at_chars(s, "([{", |s, i| cut(s, i..i + 1, "")),
+            damage: |s, r| at_chars(s, r, "([{", |s, i| cut(s, i..i + 1, "")),
         },
         Kind {
             name: "closer only",
-            damage: |s| at_chars(s, ")]}", |s, i| cut(s, i..i + 1, "")),
+            damage: |s, r| at_chars(s, r, ")]}", |s, i| cut(s, i..i + 1, "")),
         },
         Kind {
             name: "colon deleted",
-            damage: |s| at_text(s, ":\n", |s, i| cut(s, i..i + 1, "")),
+            damage: |s, r| at_text(s, r, ":\n", |s, i| cut(s, i..i + 1, "")),
         },
         Kind {
             name: "arrow broken",
-            damage: |s| at_text(s, "->", |s, i| cut(s, i..i + 1, "")),
+            damage: |s, r| at_text(s, r, "->", |s, i| cut(s, i..i + 1, "")),
         },
         Kind {
             name: "fat arrow broken",
-            damage: |s| at_text(s, "=>", |s, i| cut(s, i..i + 1, "")),
+            damage: |s, r| at_text(s, r, "=>", |s, i| cut(s, i..i + 1, "")),
         },
         Kind {
             name: "indent deleted",
-            damage: |s| at_text(s, "\n    ", |s, i| cut(s, i + 1..i + 5, "")),
+            damage: |s, r| at_text(s, r, "\n    ", |s, i| cut(s, i + 1..i + 5, "")),
         },
         Kind {
             name: "indent added",
-            damage: |s| at_text(s, "\n", |s, i| cut(s, i + 1..i + 1, "    ")),
+            damage: |s, r| at_text(s, r, "\n", |s, i| cut(s, i + 1..i + 1, "    ")),
         },
         Kind {
             name: "newline deleted",
-            damage: |s| at_text(s, "\n", |s, i| cut(s, i..i + 1, " ")),
+            damage: |s, r| at_text(s, r, "\n", |s, i| cut(s, i..i + 1, " ")),
         },
         Kind {
             name: "keyword deleted",
-            damage: |s| at_words(s, KEYWORDS, |s, w| cut(s, w, "")),
+            damage: |s, r| at_words(s, r, KEYWORDS, |s, w| cut(s, w, "")),
         },
         Kind {
             name: "keyword prefix",
-            damage: |s| at_words(s, KEYWORDS, |s, w| cut(s, w.end - 1..w.end, "")),
+            damage: |s, r| at_words(s, r, KEYWORDS, |s, w| cut(s, w.end - 1..w.end, "")),
         },
         Kind {
             name: "stray dot",
-            damage: |s| at_tokens(s, |s, t| cut(s, t.end..t.end, ".")),
+            damage: |s, r| at_tokens(s, r, |s, t| cut(s, t.end..t.end, ".")),
         },
         Kind {
             name: "stray paren",
-            damage: |s| at_tokens(s, |s, t| cut(s, t.end..t.end, "(")),
+            damage: |s, r| at_tokens(s, r, |s, t| cut(s, t.end..t.end, "(")),
         },
         Kind {
             name: "stray comma",
-            damage: |s| at_tokens(s, |s, t| cut(s, t.end..t.end, ",")),
+            damage: |s, r| at_tokens(s, r, |s, t| cut(s, t.end..t.end, ",")),
         },
         Kind {
             name: "stray equals",
-            damage: |s| at_tokens(s, |s, t| cut(s, t.end..t.end, "=")),
+            damage: |s, r| at_tokens(s, r, |s, t| cut(s, t.end..t.end, "=")),
         },
         Kind {
             name: "tab",
-            damage: |s| at_text(s, "\n    ", |s, i| cut(s, i + 1..i + 1, "\t")),
+            damage: |s, r| at_text(s, r, "\n    ", |s, i| cut(s, i + 1..i + 1, "\t")),
         },
         Kind {
             name: "lone cr",
-            damage: |s| at_text(s, "\n", |s, i| cut(s, i..i + 1, "\r")),
+            damage: |s, r| at_text(s, r, "\n", |s, i| cut(s, i..i + 1, "\r")),
         },
         Kind {
             name: "non-ascii",
-            damage: |s| at_tokens(s, |s, t| cut(s, t.end..t.end, "é")),
+            damage: |s, r| at_tokens(s, r, |s, t| cut(s, t.end..t.end, "é")),
         },
         Kind {
             name: "line doubled",
-            damage: |s| {
-                at_text(s, "\n", |s, i| {
+            damage: |s, r| {
+                at_text(s, r, "\n", |s, i| {
                     let end = s[i + 1..].find('\n').map_or(s.len(), |e| i + 1 + e);
                     cut(s, end..end, &format!("\n{}", &s[i + 1..end]))
                 })
@@ -117,35 +128,35 @@ fn kinds() -> Vec<Kind> {
         },
         Kind {
             name: "= for ==",
-            damage: |s| at_text(s, "==", |s, i| cut(s, i..i + 2, "=")),
+            damage: |s, r| at_text(s, r, "==", |s, i| cut(s, i..i + 2, "=")),
         },
         Kind {
             name: "== for =",
-            damage: |s| at_text(s, " = ", |s, i| cut(s, i + 1..i + 2, "==")),
+            damage: |s, r| at_text(s, r, " = ", |s, i| cut(s, i + 1..i + 2, "==")),
         },
         Kind {
             name: "= for :",
-            damage: |s| at_text(s, ": ", |s, i| cut(s, i..i + 1, " =")),
+            damage: |s, r| at_text(s, r, ": ", |s, i| cut(s, i..i + 1, " =")),
         },
         Kind {
             name: "cut mid-signature",
-            damage: |s| at_text(s, "fn ", |s, i| cut(s, mid_line(s, i)..s.len(), "")),
+            damage: |s, r| at_text(s, r, "fn ", |s, i| cut(s, mid_line(s, i)..s.len(), "")),
         },
         Kind {
             name: "cut mid-type-arguments",
-            damage: |s| at_text(s, "<", |s, i| cut(s, i + 1..s.len(), "")),
+            damage: |s, r| at_text(s, r, "<", |s, i| cut(s, i + 1..s.len(), "")),
         },
         Kind {
             name: "cut mid-decorator",
-            damage: |s| at_text(s, "@", |s, i| cut(s, i + 2..s.len(), "")),
+            damage: |s, r| at_text(s, r, "@", |s, i| cut(s, i + 2..s.len(), "")),
         },
         Kind {
             name: "cut mid-use",
-            damage: |s| at_text(s, "use ", |s, i| cut(s, mid_line(s, i)..s.len(), "")),
+            damage: |s, r| at_text(s, r, "use ", |s, i| cut(s, mid_line(s, i)..s.len(), "")),
         },
         Kind {
             name: "cut mid-string",
-            damage: |s| at_text(s, "\"", |s, i| cut(s, i + 1..s.len(), "")),
+            damage: |s, r| at_text(s, r, "\"", |s, i| cut(s, i + 1..s.len(), "")),
         },
     ]
 }
@@ -166,24 +177,61 @@ fn mid_line(s: &str, at: usize) -> usize {
     (mid..=end).find(|&i| s.is_char_boundary(i)).unwrap_or(end)
 }
 
-/// `PLACES` of `all`, spread from first to last.
-fn spread<T: Clone>(all: &[T]) -> Vec<T> {
-    let n = all.len();
-    let picks = (0..PLACES.min(n)).map(|k| all[k * n / PLACES.min(n).max(1)].clone());
-    picks.collect()
+/// splitmix64: the generator's only randomness, so a seed gives the same mutants anywhere.
+struct Rng(u64);
+
+impl Rng {
+    fn next(&mut self) -> u64 {
+        self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+        z ^ (z >> 31)
+    }
+
+    /// `k` distinct indices below `n`, in order.
+    fn pick(&mut self, n: usize, k: usize) -> Vec<usize> {
+        let mut all: Vec<usize> = (0..n).collect();
+        for i in 0..k.min(n) {
+            let j = i + (self.next() % (n - i) as u64) as usize;
+            all.swap(i, j);
+        }
+        all.truncate(k.min(n));
+        all.sort_unstable();
+        all
+    }
 }
 
-fn at_text(s: &str, what: &str, f: fn(&str, usize) -> String) -> Vec<String> {
+/// FNV-1a over `parts`, each closed by a zero byte: the generator's stable hash.
+fn fnv(parts: &[&[u8]]) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for part in parts {
+        for &b in part.iter().chain(&[0]) {
+            h = (h ^ b as u64).wrapping_mul(0x100_0000_01b3);
+        }
+    }
+    h
+}
+
+/// `PLACES` of `all`, picked by `r`.
+fn spread<T: Clone>(all: &[T], r: &mut Rng) -> Vec<T> {
+    r.pick(all.len(), PLACES)
+        .into_iter()
+        .map(|i| all[i].clone())
+        .collect()
+}
+
+fn at_text(s: &str, r: &mut Rng, what: &str, f: fn(&str, usize) -> String) -> Vec<String> {
     let all: Vec<usize> = s.match_indices(what).map(|(i, _)| i).collect();
-    spread(&all).into_iter().map(|i| f(s, i)).collect()
+    spread(&all, r).into_iter().map(|i| f(s, i)).collect()
 }
 
-fn at_chars(s: &str, which: &str, f: fn(&str, usize) -> String) -> Vec<String> {
+fn at_chars(s: &str, r: &mut Rng, which: &str, f: fn(&str, usize) -> String) -> Vec<String> {
     let all: Vec<usize> = (s.char_indices())
         .filter(|(_, c)| which.contains(*c))
         .map(|(i, _)| i)
         .collect();
-    spread(&all).into_iter().map(|i| f(s, i)).collect()
+    spread(&all, r).into_iter().map(|i| f(s, i)).collect()
 }
 
 /// Each run of word chars, or one other non-space char: a token, near enough for damage.
@@ -209,34 +257,245 @@ fn tokens(s: &str) -> Vec<std::ops::Range<usize>> {
     out
 }
 
-fn at_tokens(s: &str, f: fn(&str, &std::ops::Range<usize>) -> String) -> Vec<String> {
-    spread(&tokens(s)).iter().map(|t| f(s, t)).collect()
+fn at_tokens(s: &str, r: &mut Rng, f: fn(&str, &std::ops::Range<usize>) -> String) -> Vec<String> {
+    spread(&tokens(s), r).iter().map(|t| f(s, t)).collect()
 }
 
-fn at_words(s: &str, words: &[&str], f: fn(&str, std::ops::Range<usize>) -> String) -> Vec<String> {
+fn at_words(
+    s: &str,
+    r: &mut Rng,
+    words: &[&str],
+    f: fn(&str, std::ops::Range<usize>) -> String,
+) -> Vec<String> {
     let all: Vec<_> = (tokens(s).into_iter())
         .filter(|t| words.contains(&&s[t.clone()]))
         .collect();
-    spread(&all).into_iter().map(|w| f(s, w)).collect()
+    spread(&all, r).into_iter().map(|w| f(s, w)).collect()
 }
 
-/// Shard `k`'s corpus solutions: the `LONGEST` longest, of those the gate's sample, and of
-/// those every `SHARDS`-th from the `k`-th.
-fn solutions(k: usize) -> Vec<(PathBuf, String)> {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus/problems");
-    let mut all: Vec<(PathBuf, String)> = (std::fs::read_dir(&root).unwrap())
-        .map(|e| e.unwrap().path().join("port.cp"))
-        .filter_map(|p| Some((p.clone(), std::fs::read_to_string(&p).ok()?)))
+fn repo() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+/// `tests/mutations.toml`: what the mutant set is a function of.
+struct Frozen {
+    generator: u32,
+    seed: u64,
+    hash: String,
+    files: Vec<String>,
+}
+
+impl Frozen {
+    fn read() -> Frozen {
+        let text = std::fs::read_to_string(repo().join(FROZEN))
+            .unwrap_or_else(|e| panic!("{FROZEN}: {e}"));
+        Frozen::parse(&text)
+    }
+
+    fn parse(text: &str) -> Frozen {
+        let value = |key: &str| -> String {
+            (text.lines())
+                .find_map(|l| l.strip_prefix(key)?.trim_start().strip_prefix('='))
+                .map(|v| v.trim().trim_matches('"').to_string())
+                .unwrap_or_else(|| panic!("{FROZEN}: no `{key} =`"))
+        };
+        let number = |key: &str| -> u64 {
+            (value(key).parse()).unwrap_or_else(|e| panic!("{FROZEN}: `{key}`: {e}"))
+        };
+        Frozen {
+            generator: number("generator") as u32,
+            seed: number("seed"),
+            hash: value("hash"),
+            files: (text.lines())
+                .filter_map(|l| l.trim().strip_prefix('"')?.strip_suffix("\","))
+                .map(str::to_string)
+                .collect(),
+        }
+    }
+
+    fn render(&self) -> String {
+        let files: String = (self.files.iter())
+            .map(|f| format!("  \"{f}\",\n"))
+            .collect();
+        format!(
+            "# The recovery mutant generator, frozen (plan/next/design/testing.md,\n\
+             # crates/cpl-cases-bin/tests/recovery_mutants.rs). The mutant set is a function of\n\
+             # this file: the generator's version, its seed, and the corpus files with their hash.\n\
+             # `CPL_RECOVER_FREEZE=1 cargo test -p cpl-cases-bin --test recovery_mutants frozen`\n\
+             # rewrites it, keeping the seed. A refreeze changes the set, so it records the\n\
+             # nightly's `recover.far.N` in tests/metrics.toml afresh in the same commit.\n\
+             generator = {}\nseed = {}\nhash = \"{}\"\nfiles = [\n{files}]\n",
+            self.generator, self.seed, self.hash
+        )
+    }
+
+    /// Each frozen file's path and text.
+    fn corpus(&self) -> Vec<(String, String)> {
+        (self.files.iter())
+            .map(|f| {
+                let text = std::fs::read_to_string(repo().join(f))
+                    .unwrap_or_else(|e| panic!("{FROZEN} lists {f}: {e}"));
+                (f.clone(), text)
+            })
+            .collect()
+    }
+
+    /// The mutants of one kind of damage to one file.
+    fn mutants(&self, path: &str, src: &str, kind: &Kind) -> Vec<String> {
+        let seed = self.seed.to_le_bytes();
+        let mut r = Rng(fnv(&[&seed, path.as_bytes(), kind.name.as_bytes()]));
+        (kind.damage)(src, &mut r)
+    }
+}
+
+fn corpus_hash(corpus: &[(String, String)]) -> String {
+    let parts: Vec<&[u8]> = (corpus.iter())
+        .flat_map(|(p, t)| [p.as_bytes(), t.as_bytes()])
         .collect();
-    all.sort_by(|a, b| b.1.len().cmp(&a.1.len()).then_with(|| a.0.cmp(&b.0)));
+    format!("{:016x}", fnv(&parts))
+}
+
+/// Writes `tests/mutations.toml` from the corpus as it is, keeping the seed.
+fn freeze() {
+    let path = repo().join(FROZEN);
+    let seed = (std::fs::read_to_string(&path).ok()).map_or(1, |t| Frozen::parse(&t).seed);
+    let root = repo().join("corpus/problems");
+    let mut all: Vec<(String, usize)> = (std::fs::read_dir(&root).unwrap())
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .map(|d| format!("corpus/problems/{d}/port.cp"))
+        .filter_map(|f| {
+            Some((
+                f.clone(),
+                std::fs::read_to_string(repo().join(&f)).ok()?.len(),
+            ))
+        })
+        .collect();
+    all.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
     all.truncate(LONGEST);
-    let every = if cpl_env::RECOVER_ALL.is_set() {
-        1
-    } else {
-        SAMPLE
+    let mut frozen = Frozen {
+        generator: GENERATOR,
+        seed,
+        hash: String::new(),
+        files: all.into_iter().map(|(f, _)| f).collect(),
     };
-    let sample: Vec<_> = all.into_iter().step_by(every).collect();
-    sample.into_iter().skip(k).step_by(SHARDS).collect()
+    frozen.hash = corpus_hash(&frozen.corpus());
+    std::fs::write(&path, frozen.render()).unwrap();
+    eprintln!("wrote {}", path.display());
+}
+
+/// The per-commit sample's seed: the commit hash, or `CPL_RECOVER_SEED` to replay one.
+fn commit_seed() -> u64 {
+    let hex = cpl_env::RECOVER_SEED.text().unwrap_or_else(|| {
+        let out = (std::process::Command::new("git"))
+            .args(["rev-parse", "HEAD"])
+            .current_dir(repo())
+            .output()
+            .expect("git rev-parse HEAD");
+        String::from_utf8(out.stdout).unwrap()
+    });
+    let hex = hex.trim();
+    u64::from_str_radix(hex.get(..16).unwrap_or(hex), 16)
+        .unwrap_or_else(|e| panic!("sample seed `{hex}`: {e}"))
+}
+
+/// The gate's sample, `(file, kind, place)`: `PER_KIND` mutants of each kind of damage, drawn
+/// by `seed` from that kind's mutants over every frozen file.
+fn sample(
+    frozen: &Frozen,
+    corpus: &[(String, String)],
+    kinds: &[Kind],
+    seed: u64,
+) -> std::collections::BTreeSet<(usize, usize, usize)> {
+    let mut chosen = std::collections::BTreeSet::new();
+    for (ki, kind) in kinds.iter().enumerate() {
+        let all: Vec<(usize, usize)> = (corpus.iter().enumerate())
+            .flat_map(|(i, (path, src))| {
+                (0..frozen.mutants(path, src, kind).len()).map(move |k| (i, k))
+            })
+            .collect();
+        let mut r = Rng(seed ^ fnv(&[kind.name.as_bytes()]));
+        let picks = r.pick(all.len(), PER_KIND).into_iter();
+        chosen.extend(picks.map(|j| (all[j].0, ki, all[j].1)));
+    }
+    chosen
+}
+
+/// Fails when the shard's cause-local count rose above `recover.far.N` in `tests/metrics.toml`
+/// and no `tests/debt.toml` row owes it; prints the count, and the K0 baseline of
+/// metric.diag-cascade (its count of every new diagnostic), either way.
+fn ratchet(shard: usize, far: usize, added: usize) -> Option<String> {
+    let name = format!("recover.far.{shard}");
+    let read = |f: &str| std::fs::read_to_string(repo().join(f)).unwrap_or_default();
+    let recorded = read("tests/metrics.toml").lines().find_map(|l| {
+        let v = l.strip_prefix(&name)?.trim_start().strip_prefix('=')?;
+        v.split("value =")
+            .nth(1)?
+            .split(',')
+            .next()?
+            .trim()
+            .parse::<usize>()
+            .ok()
+    });
+    eprintln!("{name}: {far} of {added} new diagnostics away from their damage");
+    let owed = read("tests/debt.toml").contains(&format!("\"metric: {name}\""));
+    match recorded {
+        None => {
+            eprintln!("{name} has no baseline: record `{name} = {{ value = {far}, direction = \"down\" }}` in tests/metrics.toml");
+            None
+        }
+        Some(r) if far > r && !owed => Some(format!(
+            "{name} rose from {r} to {far}: fix the cause, or add a tests/debt.toml row `metric: {name}`"
+        )),
+        Some(r) => {
+            if far < r {
+                eprintln!("{name} fell from {r} to {far}: record it in tests/metrics.toml");
+            }
+            None
+        }
+    }
+}
+
+#[test]
+fn the_generator_is_frozen() {
+    if cpl_env::RECOVER_FREEZE.is_set() {
+        return freeze();
+    }
+    let frozen = Frozen::read();
+    let refreeze = "refreeze with `CPL_RECOVER_FREEZE=1 cargo test -p cpl-cases-bin --test recovery_mutants frozen`";
+    assert_eq!(
+        frozen.generator, GENERATOR,
+        "{FROZEN} freezes generator {} but the code is generator {GENERATOR}; {refreeze}",
+        frozen.generator
+    );
+    assert_eq!(
+        corpus_hash(&frozen.corpus()),
+        frozen.hash,
+        "a file {FROZEN} lists changed; {refreeze}"
+    );
+    assert_eq!(Frozen::parse(&frozen.render()).files, frozen.files);
+}
+
+#[test]
+fn a_seed_makes_the_same_mutants_and_the_sample_takes_each_kind() {
+    let frozen = Frozen::read();
+    let corpus = frozen.corpus();
+    let (kinds, (path, src)) = (kinds(), &corpus[0]);
+    let other = Frozen {
+        seed: frozen.seed + 1,
+        ..Frozen::parse(&frozen.render())
+    };
+    let set = |f: &Frozen| -> Vec<Vec<String>> {
+        kinds.iter().map(|k| f.mutants(path, src, k)).collect()
+    };
+    assert_eq!(set(&frozen), set(&frozen));
+    assert_ne!(set(&frozen), set(&other), "the seed picks no place");
+    let chosen = sample(&frozen, &corpus, &kinds, 7);
+    assert_eq!(chosen, sample(&frozen, &corpus, &kinds, 7));
+    assert_ne!(chosen, sample(&frozen, &corpus, &kinds, 8));
+    for (ki, kind) in kinds.iter().enumerate() {
+        let n = chosen.iter().filter(|c| c.1 == ki).count();
+        assert_eq!(n, PER_KIND, "the sample has {n} of `{}`", kind.name);
+    }
 }
 
 /// What breaks in one answer: each finding, said in one line.
@@ -375,7 +634,7 @@ fn check(
     text: &str,
     src: &str,
     intact: &[Diagnostic],
-) -> Vec<String> {
+) -> (Vec<String>, usize) {
     let mut out = Vec::new();
     let (file, new) = (
         FileId::new("program.cp"),
@@ -397,13 +656,14 @@ fn check(
     }
     fresh.apply(vec![Change::Remove { file: new }]);
     let f = s.file(&file).unwrap();
-    out.extend(nonlocal(
+    let (far, added) = nonlocal(
         src,
         intact,
         text,
         &f.diagnostics(Depth::Full).unwrap(),
         &f.diagnostics(Depth::Syntax).unwrap(),
-    ));
+    );
+    out.extend(far);
     let syntax = f.diagnostics(Depth::Syntax).unwrap().len();
     let fixes: Vec<_> = (f.diagnostics(Depth::Full).unwrap().into_iter())
         .flat_map(|d| d.fixes)
@@ -428,7 +688,7 @@ fn check(
             out.push(format!("fix `{}` adds a syntax error", fix.title));
         }
     }
-    out
+    (out, added)
 }
 
 /// The damaged byte range of `text`, which differs from `src` there only, widened to whole lines.
@@ -498,27 +758,18 @@ fn item_of(text: &str, lines: std::ops::Range<usize>) -> std::ops::Range<usize> 
     start..end
 }
 
-fn words(s: &str) -> std::collections::BTreeSet<String> {
-    s.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
-        .filter(|w| !w.is_empty())
-        .map(str::to_string)
-        .collect()
-}
-
-/// Diagnostics of `text` that neither the intact `src` has nor the damage explains: each lies
-/// outside the damaged lines and is not about a name written there.
+/// Diagnostics of `text` that neither the intact `src` has nor the damage explains, each lying
+/// outside the damaged lines, and the count of every diagnostic `src` lacks.
 fn nonlocal(
     src: &str,
     intact: &[Diagnostic],
     text: &str,
     damaged: &[Diagnostic],
     syntax: &[Diagnostic],
-) -> Vec<String> {
+) -> (Vec<String>, usize) {
     let lines = damaged_lines(src, text);
     let delta = text.len() as i64 - src.len() as i64;
     let src_end = (lines.end as i64 - delta) as usize;
-    let names = words(&text[lines.clone()]);
-    let src_names = words(src.get(lines.start..src_end.max(lines.start)).unwrap_or(""));
     let shifted = |s: Span| -> Option<(u32, u32)> {
         if (s.end as usize) <= lines.start {
             Some((s.start, s.end))
@@ -535,20 +786,21 @@ fn nonlocal(
         .filter_map(|d| Some((d.code, shifted(d.span)?)))
         .collect();
     let item = item_of(text, lines.clone());
-    let mut out = Vec::new();
+    let (mut out, mut added) = (Vec::new(), 0);
     for d in damaged {
+        if old.contains(&(d.code, (d.span.start, d.span.end))) {
+            continue;
+        }
+        added += 1;
         let (s, e) = (d.span.start as usize, d.span.end as usize);
         // The parser says what it misses where it notices: anywhere in the damaged item.
         let parsed = (syntax.iter()).any(|x| x.code == d.code && x.span == d.span);
         let near = if parsed { &item } else { &lines };
         let touches = s <= near.end && e >= near.start;
-        let said = text.get(s..e).unwrap_or("");
-        let named = words(said)
-            .iter()
-            .any(|w| names.contains(w) || src_names.contains(w));
-        if touches || named || old.contains(&(d.code, (d.span.start, d.span.end))) {
+        if touches {
             continue;
         }
+        let said = text.get(s..e).unwrap_or("");
         let line = text[..s].matches('\n').count() + 1;
         out.push(format!(
             "recover.cause-local: {} at line {line} `{said}`: {}, away from damage at lines {}..{}",
@@ -558,7 +810,7 @@ fn nonlocal(
             text[..lines.end].matches('\n').count() + 1
         ));
     }
-    out
+    (out, added)
 }
 
 #[test]
@@ -602,41 +854,50 @@ fn slow_no_damage_breaks_an_editor_answer_7() {
 }
 
 fn no_damage_breaks_an_editor_answer(shard: usize) {
+    let frozen = Frozen::read();
+    let (corpus, kinds) = (frozen.corpus(), kinds());
+    let full = cpl_env::RECOVER_ALL.is_set();
+    let chosen = (!full).then(|| {
+        let seed = commit_seed();
+        eprintln!("sample seed {seed:016x}; replay with CPL_RECOVER_SEED={seed:016x}");
+        sample(&frozen, &corpus, &kinds, seed)
+    });
     let (mut warm, mut fresh) = (Workspace::closed(), Workspace::closed());
-    let (mut broken, mut mutants) = (Vec::new(), 0);
+    let (mut broken, mut mutants, mut added) = (Vec::new(), 0, 0);
     let started = std::time::Instant::now();
-    for (path, src) in solutions(shard) {
-        let intact = {
-            let id = FileId::new("intact.cp");
-            fresh.apply(vec![Change::SetText {
-                file: id.clone(),
-                text: src.clone().into(),
-            }]);
-            let d = fresh
-                .snapshot()
-                .file(&id)
-                .unwrap()
-                .diagnostics(Depth::Full)
-                .unwrap();
-            fresh.apply(vec![Change::Remove { file: id }]);
-            d
-        };
-        eprintln!(
-            "{:>6.1}s {mutants} mutants, {} findings; {}",
-            started.elapsed().as_secs_f64(),
-            broken.len(),
-            path.display()
-        );
-        for kind in kinds() {
-            for text in (kind.damage)(&src) {
+    let mine = (corpus.iter().enumerate()).filter(|(i, _)| i % SHARDS == shard);
+    for (i, (path, src)) in mine {
+        let mut intact = None;
+        for (ki, kind) in kinds.iter().enumerate() {
+            for (k, text) in frozen.mutants(path, src, kind).into_iter().enumerate() {
+                if chosen.as_ref().is_some_and(|c| !c.contains(&(i, ki, k))) {
+                    continue;
+                }
+                let intact: &Vec<Diagnostic> = intact.get_or_insert_with(|| {
+                    eprintln!(
+                        "{:>6.1}s {mutants} mutants, {} findings; {path}",
+                        started.elapsed().as_secs_f64(),
+                        broken.len(),
+                    );
+                    let id = FileId::new("intact.cp");
+                    fresh.apply(vec![Change::SetText {
+                        file: id.clone(),
+                        text: src.clone().into(),
+                    }]);
+                    let snapshot = fresh.snapshot();
+                    let d = (snapshot.file(&id).unwrap().diagnostics(Depth::Full)).unwrap();
+                    fresh.apply(vec![Change::Remove { file: id }]);
+                    d
+                });
                 mutants += 1;
-                let found = catch_unwind(AssertUnwindSafe(|| {
-                    check(&mut warm, &mut fresh, mutants, &text, &src, &intact)
+                let (found, new) = catch_unwind(AssertUnwindSafe(|| {
+                    check(&mut warm, &mut fresh, mutants, &text, src, intact)
                 }))
                 .unwrap_or_else(|_| {
                     (warm, fresh) = (Workspace::closed(), Workspace::closed());
-                    vec![PANICKED.into()]
+                    (vec![PANICKED.into()], 0)
                 });
+                added += new;
                 if !found.is_empty() {
                     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("recovery-mutants");
                     std::fs::create_dir_all(&dir).unwrap();
@@ -645,20 +906,29 @@ fn no_damage_breaks_an_editor_answer(shard: usize) {
                 }
                 for f in found {
                     eprintln!("  [{}] {f}", kind.name);
-                    broken.push(format!("{} [{}]: {f}", path.display(), kind.name));
+                    broken.push(format!("{path} [{}]: {f}", kind.name));
                 }
             }
         }
     }
-    eprintln!("{mutants} mutants, {} findings", broken.len());
-    // The full set fails on a panic alone: its other findings are listed for triage.
-    if cpl_env::RECOVER_ALL.is_set() {
-        broken.retain(|f| f.ends_with(PANICKED));
-    }
+    let local = |f: &String| !f.contains(&format!("]: {CAUSE_LOCAL}:"));
+    let far = broken.iter().filter(|f| !local(f)).count();
+    eprintln!(
+        "{mutants} mutants, {} findings, {far} of them cause-local",
+        broken.len()
+    );
+    // The gate leaves cause-local findings to the nightly's ratchet (recover.far); the full set
+    // fails on a panic and a risen ratchet, and lists its other findings for triage.
+    let failed: Vec<String> = if full {
+        let panics = broken.into_iter().filter(|f| f.ends_with(PANICKED));
+        panics.chain(ratchet(shard, far, added)).collect()
+    } else {
+        broken.into_iter().filter(local).collect()
+    };
     assert!(
-        broken.is_empty(),
+        failed.is_empty(),
         "{} findings over {mutants} mutants:\n{}",
-        broken.len(),
-        broken.join("\n")
+        failed.len(),
+        failed.join("\n")
     );
 }

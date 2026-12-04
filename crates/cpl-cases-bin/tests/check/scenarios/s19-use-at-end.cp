@@ -1,5 +1,5 @@
 // S19: `use std.` at the end of the file, one diagnostic.
-// owed: K0.5 (the `imports.rs` panic); I2b
+// owed: I2b (no panic since fef0538ad; three diagnostics, E0107 at `.`, E0206 `no module std` and E0501 at 1:1, where one is owed)
 fn add(a: Int, b: Int) -> Int:
     return a + b
 //         ^ resolves param a

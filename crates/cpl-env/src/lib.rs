@@ -129,9 +129,15 @@ vars! {
     /// of the id, and checks them against the lists; CI runs every shard, so together they are
     /// the full run.
     NEXT_SHARD = "CPL_NEXT_SHARD";
-    /// Set (to anything): the recovery mutants test damages every corpus solution it picks, the
-    /// 200 longest, not the commit gate's sample of them.
+    /// Set (to anything): the recovery mutants test runs the full mutant set of
+    /// `tests/mutations.toml`, not the commit gate's sample of it.
     RECOVER_ALL = "CPL_RECOVER_ALL";
+    /// Hex: the seed of the recovery mutants' per-commit sample, in place of the commit hash
+    /// (`git rev-parse HEAD`), to replay a sample a failing run printed.
+    RECOVER_SEED = "CPL_RECOVER_SEED";
+    /// Set (to anything): the recovery mutants test writes `tests/mutations.toml` afresh, the
+    /// generator's version, the corpus files and their hash, keeping the seed.
+    RECOVER_FREEZE = "CPL_RECOVER_FREEZE";
     /// Set (to anything): cpl-driver's conformance test reuses a kept run of each case whose
     /// emitted code, input and runtime crates are unchanged (`target/cpl-driver/kept/`), and lists
     /// the cases it reused in `kept.txt`; lists from such a run are not a full run's.

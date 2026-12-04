@@ -52,8 +52,9 @@ jobs:
         run: cargo run -q -p cpl-cases --bin cpl-cases -- std-rename --bin target/debug/cpl-harness ${{ matrix.module }} | tee -a "$GITHUB_STEP_SUMMARY"
 
 
-  # cpl-cases-bin.recovery-all: the commit gate damages 4 of the 200 longest solutions; this
-  # damages all 200 (CPL_RECOVER_ALL), one recovery_mutants shard per job, and fails on a panic.
+  # cpl-cases-bin.recovery-all: the full mutant set of tests/mutations.toml (CPL_RECOVER_ALL), one
+  # recovery_mutants shard per job, where the commit gate runs a sample. Fails on a panic and on a
+  # cause-local count above its ratchet (recover.far.N in tests/metrics.toml).
   recovery-all:
     name: no damage panics the editor (shard ${{ matrix.shard }})
     runs-on: ubuntu-latest

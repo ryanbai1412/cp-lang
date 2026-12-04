@@ -200,21 +200,24 @@ pub fn grid_errors(testing: &str, checks_text: &str) -> Vec<String> {
     out
 }
 
-/// Where a check's `run` reaches tests: `cargo xtask test --all`'s crates, or a nextest run's
-/// `-p` packages. A run is `&&`-joined commands; `None` when none is a test runner.
+/// Where a check's `run` reaches tests: `cargo xtask test --all`'s crates, or a nextest or
+/// cargo test run's `-p` packages (its arguments before `--`). A run is `&&`-joined commands;
+/// `None` when none is a test runner.
 fn reach(run: &str) -> Result<Option<Vec<Vec<String>>>, String> {
     let mut out = Vec::new();
     for part in run.split("&&").map(str::trim) {
+        let runner =
+            (part.strip_prefix("cargo nextest run ")).or_else(|| part.strip_prefix("cargo test "));
         if part == "cargo xtask test --all" {
             out.push(Vec::new());
-        } else if let Some(rest) = part.strip_prefix("cargo nextest run ") {
-            let words: Vec<&str> = rest.split_whitespace().collect();
+        } else if let Some(rest) = runner {
+            let words: Vec<&str> = rest.split_whitespace().take_while(|w| *w != "--").collect();
             let packages = (words.windows(2))
                 .filter(|w| w[0] == "-p")
                 .map(|w| w[1].to_string())
                 .collect();
             out.push(packages);
-        } else if part.starts_with("cargo xtask test") || part.starts_with("cargo test") {
+        } else if part.starts_with("cargo xtask test") {
             return Err(format!("`{part}` is no test command arch reads"));
         }
     }
@@ -372,6 +375,13 @@ mod tests {
             "no test command",
         );
         errs(check("cargo xtask arch", "in_lib"), "runs none");
+        let cargo = "cargo test -p cpl-cases-bin --test t -- --exact in_bin_${{ matrix.shard }}";
+        assert_eq!(check(cargo, "in_bin"), Vec::<String>::new());
+        errs(check(cargo, "in_lib"), "doesn't test");
+        errs(
+            check("cargo test -- -p cpl-cases-bin", "in_bin"),
+            "doesn't test",
+        );
     }
 
     #[test]
