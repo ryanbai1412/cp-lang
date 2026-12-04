@@ -633,6 +633,9 @@ pub static UNKNOWN_MEMBER_10: Shape = shape(
     "its methods are {}",
     "the methods listed are choices, not one edit",
 );
+/// Other languages' emptiness tests, and the member a size is read by: `b.is_empty` on a type
+/// with a `len` and no such member is `b.len == 0` (`unknown_member_4`).
+pub static EMPTY_BY_LEN: (&[&str], &str) = (&["is_empty", "empty"], "len");
 pub static UNKNOWN_MEMBER_4: Shape = shape(
     "unknown_member_4",
     codes::UNKNOWN_FIELD,

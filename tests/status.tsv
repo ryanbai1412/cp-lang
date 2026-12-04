@@ -8533,7 +8533,7 @@ diagnostics/int-of-struct-names-into-impl.cp	check	next	pass	E0302: expected `In
 diagnostics/interactor-fn-returns-a-value.cp	check	next	pass	E0328: `@interactor` fn `judge` returns `Int`, but `cpl run` keeps no result: the run's end is its verdict = help: an `@interactor` fn takes no parameters or on
 diagnostics/interactor-fn-takes-more-than-the-solution.cp	check	next	pass	E0328: `@interactor` fn `judge` takes `k`, but `cpl run` hands it only the solution, as one `mut Interactor` = help: an `@interactor` fn takes no parameters or 
 diagnostics/interactor-fn-takes-the-solution-without-mut.cp	check	next	pass	E0328: `@interactor` fn `judge` takes `sol`, but `cpl run` hands it only the solution, as one `mut Interactor` = help: an `@interactor` fn takes no parameters o
-diagnostics/is-empty-fixed-to-len-zero.cp	check	next	wrong-output	missing ["empty when its `len` is 0"]
+diagnostics/is-empty-fixed-to-len-zero.cp	check	next	pass	E0203: `Box` has no member `is_empty` = help: a Box is empty when its `len` is 0
 diagnostics/lazy-len-is-count.cp	check	next	pass	E0203: `Filtered<List<Int>, Int>` has no member `len` = help: `len` is spelled `count`: `xs.filter(x => x > 2).count()`
 diagnostics/library-domain-next-core-only.cp	check	next	pass	E0203: `Two` has no member `next` = help: `next` is `Ordered`'s, and `Two` does not implement `Ordered`
 diagnostics/max-of-a-slice-is-optional.cp	check	next	pass	E0302: expected `Int`, found `?Int`

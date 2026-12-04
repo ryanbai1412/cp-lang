@@ -106,8 +106,6 @@ const OWED: &[(&str, &str)] = &[
     ("tuple_assign_2", PARSER),
     ("undeclared_return", K1),
     ("unknown_member_10", CHECKER),
-    ("unknown_member_4", CHECKER),
-    ("unknown_member_5", CHECKER),
     ("unknown_member_9", CHECKER),
     ("without", K1),
     ("write", LINT),

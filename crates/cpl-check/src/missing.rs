@@ -60,17 +60,14 @@ impl<'a> Infer<'a> {
             );
             return Self::error_node(span);
         }
-        let help = (self.free_fn_help(base, name, call))
+        let (help, fix) = self.empty_by_len(rt, name).unzip();
+        let help = (help.or_else(|| self.free_fn_help(base, name, call)))
             .or_else(|| self.lacked_trait_help(rt, name))
             .or_else(|| self.tuple_parts(rt));
-        self.err_help(
-            span,
-            Msg::verdict(
-                cpl_diag::codes::UNKNOWN_FIELD,
-                format!("`{}` has no member `{}`", self.show(rt), name.text),
-            ),
-            help,
-        );
+        let text = format!("`{}` has no member `{}`", self.show(rt), name.text);
+        let mut msg = Msg::verdict(cpl_diag::codes::UNKNOWN_FIELD, text);
+        msg.fixes.extend(fix);
+        self.err_help(span, msg, help);
         TExpr {
             kind: TK::Error,
             ty: Ty::Error,
@@ -223,6 +220,21 @@ impl<'a> Infer<'a> {
         };
         self.err_help(span, Msg::verdict(code, text), Some(help));
         Self::error_node(span)
+    }
+    /// `b.is_empty` on a type with a `len` and no such member: it is empty when `len == 0`.
+    fn empty_by_len(&self, rt: &Ty, name: Called<'_>) -> Option<(String, cpl_base::msg::Fix)> {
+        let (tests, len) = cpl_diag::habits::EMPTY_BY_LEN;
+        let sized = self.member_named(rt, self.syms.get(len)).is_some();
+        (sized && tests.contains(&name.text)).then(|| {
+            let fix = cpl_base::msg::Fix {
+                title: cpl_diag::habits::UNKNOWN_MEMBER_5.say(&[]),
+                edits: vec![(self.b.item.at(name.span), format!("{len} == 0"))],
+            };
+            (
+                cpl_diag::habits::UNKNOWN_MEMBER_4.say(&[&self.show(rt)]),
+                fix,
+            )
+        })
     }
     /// `p.first` on a tuple, unless a fn of its own type is named so: C++'s pair names its parts,
     /// a tuple numbers them, so the fix is `p.0`.
