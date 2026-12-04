@@ -28,9 +28,9 @@ fn join(a: Heavy, b: Heavy) -> Heavy:
     if all.len <= 3: return all
     all.sort(by: x => desc(x.n))
     let cut = all[3].n
-    [(x.flavour, x.n - cut) for x in all[0..3] if x.n > cut]
+    [(flavour: x.flavour, n: x.n - cut) for x in all[0..3] if x.n > cut]
 
-let heavy = SegTree<Piece, Heavy>(Monoid([], join), [Piece] p => [(flavour[p], 1)])
+let heavy = SegTree<Piece, Heavy>(Monoid([], join), [Piece] p => [(flavour: flavour[p], n: 1)])
 let at = flavour.buckets()  // the pieces of each flavour, in order
 fn below(f: Flavour, p: Piece) -> Int = (0..at[f].len).first_true(i => at[f][i] >= p) ?? at[f].len
 fn above(f: Flavour, p: Piece) -> Int = (0..at[f].len).first_true(i => at[f][i] > p) ?? at[f].len
@@ -39,6 +39,6 @@ for (l, r) in asks:
     let len = Int(r) - Int(l) + 1
     var counts = [above(h.flavour, r) - below(h.flavour, l) for h in heavy.fold(l..=r)]
     counts.sort(by: c => desc(c))
-    let top = counts.get(0) ?? 0
-    let second = counts.get(1) ?? 0
+    let top = counts.first ?? 0
+    let second = if counts.len > 1: counts[1] else: 0
     print(yes(3 * top >= 2 * len or 3 * second >= len))

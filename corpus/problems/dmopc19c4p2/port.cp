@@ -19,6 +19,6 @@ let empty: [2]Cell = read()
 let hole = if marble == empty[0]: empty[1] else: empty[0]
 fn moves(s: State) -> yields State:
     for h in s.hole.adj4:
-        yield if h == s.marble: State((s.hole, s.marble)) else: State((s.marble, h))
-let dist = bfs(moves, from: [State((marble, hole))], until: s => s.marble == goal)
-print(min(dist[State((goal, h))] for h in Cell)!)
+        yield if h == s.marble: (marble: s.hole, hole: s.marble) else: (marble: s.marble, hole: h)
+let dist = bfs(moves, from: [(marble:, hole:)], until: s => s.marble == goal)
+print(min(d for h in Cell if let d = dist[(marble: goal, hole: h)])!)

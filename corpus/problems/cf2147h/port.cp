@@ -14,7 +14,7 @@
 @!multitest
 let (n, m): (1..=50, 0..=1225) = read()
 domain V = 1..=n
-let edges = read<[m](u: V, v: V, w: 1..=1_000_000)>()
+let edges = read<[m](u: V, v: V, w: Int)>()
 
 let g = gomory_hu(edges).map(e => e.w).fold(gcd)
 

@@ -6,7 +6,7 @@
 let n: 1..=50 = read()
 domain V = 1..=n
 let m: 0..=choose2(n) = read()
-let edges = read<[m](u: V, v: V, w: 1..=1e6)>()
+let edges = read<[m](u: V, v: V, w: Int)>()
 
 fn answer(colors: List<Bitset<V>>):
     print(colors.len)

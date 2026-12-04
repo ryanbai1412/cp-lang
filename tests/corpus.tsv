@@ -478,8 +478,8 @@ corpus/problems/cf2147f/dream.cp	check	next	reject	E0201: no `a` in scope
 corpus/problems/cf2147f/port.cp	check	next	pass	
 corpus/problems/cf2147g/dream.cp	check	next	pass	
 corpus/problems/cf2147g/port.cp	check	next	pass	
-corpus/problems/cf2147h/dream.cp	check	next	reject	E0302: expected `Array<0..m, (u: V, v: V, w: Int)>`, found `Array<0..m, (u: V, v: V, w: 1..=1000000)>`
-corpus/problems/cf2147h/port.cp	check	next	reject	E0302: expected `Array<0..m, (u: V, v: V, w: Int)>`, found `Array<0..m, (u: V, v: V, w: 1..=1000000)>`
+corpus/problems/cf2147h/dream.cp	check	next	pass	
+corpus/problems/cf2147h/port.cp	check	next	pass	
 corpus/problems/cf2150a/dream.cp	check	next	reject	E0606: `Set<1..=1000000000>` does not implement `Contains`
 corpus/problems/cf2150a/port.cp	check	next	reject	E0606: `Set<1..=1000000000>` does not implement `Contains`
 corpus/problems/cf2150b/dream.cp	check	next	reject	E0302: expected `Int`, found `Mod<a constant>`
@@ -844,7 +844,7 @@ corpus/problems/csps21p2/port.cp	check	next	pass
 corpus/problems/ctsc04p4/port.cp	check	next	reject	E0501: an array indexed by a range outside a `let` or `read`
 corpus/problems/ctsc06p1/port.cp	check	next	pass	
 corpus/problems/dmopc18c1p6/port.cp	check	next	pass	
-corpus/problems/dmopc19c4p2/port.cp	check	next	reject	E0302: expected `(marble: Tuple2<Row, Col>, hole: Tuple2<Row, Col>)`, found `Tuple2<Tuple2<Row, Col>, Tuple2<Row, Col>>`
+corpus/problems/dmopc19c4p2/port.cp	check	next	pass	
 corpus/problems/dmopc20c4p3/port.cp	check	next	pass	
 corpus/problems/dmopc20c4p4/dream.cp	check	next	pass	
 corpus/problems/dmopc20c4p4/port.cp	check	next	pass	
@@ -886,7 +886,7 @@ corpus/problems/dmopc21c9p1/dream.cp	check	next	pass
 corpus/problems/dmopc21c9p2/port.cp	check	next	pass	
 corpus/problems/dmopc21c9p3/port.cp	check	next	pass	
 corpus/problems/dmopc21c9p4/port.cp	check	next	pass	
-corpus/problems/dmpg15g6/port.cp	check	next	reject	E0302: expected `Array<Piece, List<(flavour: Flavour, n: Int)>>`, found `Array<Piece, List<Tuple2<Flavour, Int>>>`
+corpus/problems/dmpg15g6/port.cp	check	next	pass	
 corpus/problems/dmpg16g2/dream.cp	check	next	pass	
 corpus/problems/dmpg16g2/port.cp	check	next	pass	
 corpus/problems/dmpg16s5/port.cp	check	next	pass	
