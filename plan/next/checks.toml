@@ -1802,28 +1802,39 @@ id = "libart.codec-roundtrip"
 step = "p1.11"
 tier = "blocking"
 oracle = "every persisted type round-trips through cpl-persist; listed fields match the definition (compile-time)"
-built = false
+# Built on cpl-persist's own types (tests/roundtrip.rs) until items I3-I6 persist real ones.
+built = true
+run = "cargo xtask test --all && cargo test -q --doc -p cpl-persist"
+tests = "representative_types_round_trip, varint_edges_round_trip, depth_cap_is_exact_on_encode, usize_over_u32_is_refused, zero_width_sequences_are_refused, equal_keys_and_names_are_refused, heap_counter_sees_lost_and_gained_sharing"
 
 [[check]]
 id = "libart.corrupt"
 step = "p1.11"
 tier = "blocking"
 oracle = "truncated, flipped, wrong-key, huge-length, deep and empty bytes load nothing, raise nothing"
-built = false
+built = true
+run = "cargo xtask test --all"
+tests = "empty_and_short_bytes_are_rejected, every_truncation_is_rejected, every_bit_flip_is_rejected, resealed_bit_flips_never_panic, wrong_key_or_text_loads_nothing, huge_lengths_are_rejected_before_allocating, deep_nesting_is_rejected, malformed_values_are_rejected"
 
 [[check]]
 id = "libart.fuzz"
 step = "p1.11"
 tier = "nightly"
 oracle = "a seeded mutation loop over valid artifacts never panics or aborts"
-built = false
+# A million resealed mutants of the toy artifact; CI runs 3000 (seeded_mutations_never_panic).
+built = true
+run = "cargo nextest run -p cpl-persist --test fuzz --run-ignored only"
+tests = "seeded_mutations_never_panic_long"
 
 [[check]]
 id = "libart.deterministic"
 step = "p1.11"
 tier = "blocking"
 oracle = "two native exports with different demand orders and one wasm32 export have identical payloads"
-built = false
+# Toy section (tests/toy) until A3 exports std: native orders agree, wasm32 equals the pin.
+built = true
+run = "cargo xtask test --all && RUSTFLAGS=--cfg=cpl_export CARGO_TARGET_DIR=target/export-wasm cargo build -q -p cpl-persist --example toy_wasm --target wasm32-unknown-unknown && node crates/cpl-persist/tests/toy.mjs target/export-wasm/wasm32-unknown-unknown/debug/examples/toy_wasm.wasm"
+tests = "insertion_order_does_not_change_bytes, toy_payload_is_pinned"
 
 [[check]]
 id = "libart.load-equals-compute"
