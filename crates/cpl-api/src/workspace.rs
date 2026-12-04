@@ -310,7 +310,7 @@ impl Snapshot {
             events: build.events,
             bodies: build.bodies,
             judge: build.judge.clone().or_else(|| config.judge.clone()),
-            checks: config.checks,
+            checks: build.checks.unwrap_or(config.checks),
             entry: build.entry.clone(),
             opt_limit: build.opt_limit,
         }
