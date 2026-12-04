@@ -3644,6 +3644,7 @@ std-seq/zip-of-slices-is-sized-and-indexed.cp	66	2	66
 std-seq/zip-of-two-element-types.cp	69	3	69
 std-seq/zip-rev-shorter-later-arg.cp	84	3	84
 std-seq/zip-slice-walks-from-view-start.cp	48	2	48
+std-seq/zip-walks-a-stream-beside-positions.cp	55	3	55
 std-slope/concave-suffix-max-of-flat.cp	99	3	99
 std-slope/concave.cp	102	3	102
 std-slope/convex-prefix-min-of-flat.cp	100	3	100

@@ -845,7 +845,9 @@ impl<'a> Infer<'a> {
         let targs = Vec::new();
         self.resolve_member(name, Resolution::Method { fn_: m, targs });
         let fd = self.items.f(m);
-        let held = fd.region.is_some() && !std::mem::take(&mut self.b.allow_region);
+        // A `for` walks this call, never one in its arguments: `zip(g(), w)` holds `g()`.
+        let walked = std::mem::take(&mut self.b.allow_region);
+        let held = fd.region.is_some() && !walked;
         if held
             && (fd.region.as_ref().is_some_and(|r| r.0)
                 || self.role_structs.role_struct(Role::Recipe).is_none())

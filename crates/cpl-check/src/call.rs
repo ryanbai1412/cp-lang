@@ -599,7 +599,9 @@ impl Infer<'_> {
         for p in &mut formals {
             p.ty = self.fresh_sets(&p.ty);
         }
-        let held = fd.region.is_some() && !std::mem::take(&mut self.b.allow_region);
+        // A `for` walks this call, never one in its arguments: `zip(g(), w)` holds `g()`.
+        let walked = std::mem::take(&mut self.b.allow_region);
+        let held = fd.region.is_some() && !walked;
         let unbuilt = held
             && (fd.region.as_ref().is_some_and(|r| r.0)
                 || self.role_structs.role_struct(Role::Recipe).is_none());

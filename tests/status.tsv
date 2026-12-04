@@ -18094,7 +18094,10 @@ std-seq/zip-slice-walks-from-view-start.cp	run	canonical	pass
 std-seq/zip-slice-walks-from-view-start.cp	run	cpp	pass	
 std-seq/zip-slice-walks-from-view-start.cp	run	engine	pass	
 std-seq/zip-slice-walks-from-view-start.cp	run	interp	pass	
-std-seq/zip-walks-a-stream-beside-positions.cp	check	next	wrong-reject	check: program:5:20: E0606: `()` does not implement `Seq`
+std-seq/zip-walks-a-stream-beside-positions.cp	check	next	pass	
+std-seq/zip-walks-a-stream-beside-positions.cp	run	canonical	pass	
+std-seq/zip-walks-a-stream-beside-positions.cp	run	engine	pass	
+std-seq/zip-walks-a-stream-beside-positions.cp	run	interp	pass	
 std-slope/concave-suffix-max-of-flat.cp	check	next	pass	
 std-slope/concave-suffix-max-of-flat.cp	run	canonical	pass	
 std-slope/concave-suffix-max-of-flat.cp	run	cpp	pass	
