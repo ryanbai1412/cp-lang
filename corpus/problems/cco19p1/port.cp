@@ -24,7 +24,7 @@ let letters: [Row, Col]Char = read()
 let start: Board = [Row, Col] (r, c) => Some(if letters[r, c] == 'J': J else: D)
 let slack: [Player]1..=16 = read()  // how many of his best moves each picks from
 
-var memo: [Player]Map<Board, F64> = [Player] _ => Map()
+var memo: [Player]HashMap<Board, F64> = [Player] _ => HashMap()
 
 // The chance that `who`, about to move, wins from here.
 fn wins(board: Board, who: Player) -> F64:
@@ -38,7 +38,7 @@ fn wins(board: Board, who: Player) -> F64:
             next[q] = Some(who)
             next[p] = None
             chances.push(1.0 - wins(next, other(who)))
-    let best = chances.sorted(by: x => desc(x)).take(slack[who])
+    let best = chances.sorted(by: x => desc(x)).take(slack[who]).collect()
     let chance = if best.is_empty: 0.0 else: best.sum() / F64(best.len)
     memo[who][board] = chance
     chance
