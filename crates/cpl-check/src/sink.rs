@@ -8,6 +8,9 @@ pub(super) struct Sink {
     said: Vec<Msg>,
     /// Where the body being checked began saying: what it said is everything since.
     body: Said,
+    /// The nodes whose syntax the parser repaired, such as a call whose `)` is never written:
+    /// what is said at one is that damage's echo (check.md 4.3).
+    damaged: std::collections::BTreeSet<SourceId>,
 }
 
 /// How far a sink had said at one point: where a scope began.
@@ -43,6 +46,12 @@ impl Sink {
     }
     pub(super) fn said_nothing(&self) -> bool {
         self.said.is_empty()
+    }
+    pub(super) fn damage(&mut self, at: SourceId) {
+        self.damaged.insert(at);
+    }
+    pub(super) fn is_damaged(&self, at: &SourceId) -> bool {
+        self.damaged.contains(at)
     }
     pub(super) fn say(&mut self, msg: Msg) {
         self.said.push(msg);

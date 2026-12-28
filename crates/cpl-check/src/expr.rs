@@ -923,6 +923,9 @@ impl<'a> Infer<'a> {
         let Some(callee) = c.callee() else {
             return self.unread(span);
         };
+        if c.args().is_some_and(|l| l.unclosed()) {
+            self.sink.damage(self.b.item.at(span));
+        }
         let written: Vec<next::Arg> = c.args().map(|l| l.args().collect()).unwrap_or_default();
         let args: Vec<CallArg> = written.iter().map(CallArg::of).collect();
         let lone = match &written[..] {

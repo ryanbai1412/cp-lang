@@ -92,7 +92,10 @@ impl Infer<'_> {
             return;
         }
         let bad = locals.iter().filter(|l| !l.synthetic && !l.temp);
-        let Some(l) = bad.into_iter().find(|l| self.mentions_error(&l.ty)) else {
+        // An error the parser caused is the parser's diagnostic's to explain.
+        let unexplained = |c: Cause| !matches!(c, Cause::Parse(_));
+        let Some(l) = (bad.into_iter()).find(|l| self.error_cause(&l.ty).is_some_and(unexplained))
+        else {
             return;
         };
         let what = format!(

@@ -143,6 +143,10 @@ impl Infer<'_> {
     }
     #[track_caller]
     pub(super) fn push_said(&mut self, msg: Msg) -> Cause {
+        if let Some(at) = (msg.at.as_ref()).filter(|a| self.sink.is_damaged(a)) {
+            cpl_base::ev!(self.log, Check, Debug, "error.at_damage", code = msg.code.0);
+            return Cause::Parse(at.clone());
+        }
         cpl_base::ev!(
             self.log,
             Check,

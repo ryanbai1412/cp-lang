@@ -72,3 +72,12 @@ impl super::Arg {
         Some((t.span(), t.text() == "&"))
     }
 }
+
+impl super::ArgList {
+    /// Whether the source never closes it: its closer is missing, or one the lexer supplied.
+    pub fn unclosed(&self) -> bool {
+        !own_tokens(&self.0).last().is_some_and(|t| {
+            matches!(t.kind(), TokenKind::RParen | TokenKind::RBrace) && !t.span().is_empty()
+        })
+    }
+}
