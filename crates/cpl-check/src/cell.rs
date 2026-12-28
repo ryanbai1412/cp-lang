@@ -4,6 +4,7 @@ use super::call::CallArg;
 use super::index::unparen;
 use super::member::Called;
 use super::*;
+use cpl_ty::ty::Cause;
 
 /// What runs while a cell is lent: given the cell's name, it adds its statements.
 pub(super) type InCell<'a, C> = Box<dyn FnOnce(&mut C, TExpr, &mut Vec<TStmt>) + 'a>;
@@ -214,7 +215,7 @@ impl Infer<'_> {
         let checked = (parts.iter().enumerate())
             .map(|(i, x)| self.expr(x, Some(want.get(i).unwrap_or(&Ty::Int))))
             .collect();
-        self.level_key(&Ty::Error, checked, span)
+        self.level_key(&Ty::Error(Cause::Pending), checked, span)
     }
     /// The key `K(args)` of an array keyed by a struct `K` that is not a tuple or record; E0303
     /// when `K` takes another number of arguments. `None` for any other key; `Some(None)` when
@@ -289,7 +290,7 @@ impl Infer<'_> {
                 .get(read)
                 .and_then(|sym| self.impls().impl_member_by(&rt, sym, lends))
             else {
-                if !matches!(rt, Ty::Error) {
+                if !matches!(rt, Ty::Error(_)) {
                     let shown = self.show(&rt);
                     let why = Msg::verdict(
                         cpl_diag::codes::NOT_INDEXABLE,
@@ -311,7 +312,10 @@ impl Infer<'_> {
             sets: &sets,
         };
         let i = self.coerce(i, &sub.ty(&fd.params[0].ty));
-        let elem = sub.ty(&fd.region.as_ref().map_or(Ty::Error, |(_, t)| t.clone()));
+        let elem = sub.ty(&fd
+            .region
+            .as_ref()
+            .map_or(Ty::Error(Cause::Pending), |(_, t)| t.clone()));
         self.b.scopes.push(HashMap::new());
         let name = format!("$cell{}", out.len());
         let var = self.temp(&name, elem.clone());
@@ -667,7 +671,7 @@ impl Infer<'_> {
     /// The payload place `n` `!`s take of `cell`: `mut m[i]!` (decision 776).
     pub(super) fn payloads(&mut self, cell: TExpr, n: usize) -> TExpr {
         (0..n).fold(cell, |c, _| {
-            let ty = self.optional_of(&c.ty).unwrap_or(Ty::Error);
+            let ty = self.optional_of(&c.ty).unwrap_or(Ty::Error(Cause::Pending));
             let span = c.span;
             TExpr {
                 kind: TK::Unwrapped(Box::new(c)),

@@ -1,5 +1,6 @@
 //! Members: a field read or a method call on a receiver, found on its type, a bound or an
 //! extension fn (R08.1.4).
+use cpl_ty::ty::Cause;
 mod context;
 
 use super::call::CallArg;
@@ -55,7 +56,7 @@ impl<'a> Infer<'a> {
         mutates: bool,
     ) -> TExpr {
         let rt = self.recv_ty(&recv.ty);
-        if rt == Ty::Error || self.failed(&rt) {
+        if rt.is_error() || self.failed(&rt) {
             return Self::error_node(span);
         }
         let found = self.member_named(&rt, self.syms.get(name));
@@ -77,7 +78,7 @@ impl<'a> Infer<'a> {
             );
             return TExpr {
                 kind: TK::Error,
-                ty: Ty::Error,
+                ty: Ty::Error(Cause::Pending),
                 span,
             };
         };
@@ -170,7 +171,7 @@ impl<'a> Infer<'a> {
         };
         let has = |tr: TraitId| match rt {
             Ty::Param(p) => self.bound_traits(*p).iter().any(|b| extends(b.tr, tr)),
-            t => !matches!(t, Ty::Var(_) | Ty::Error) && self.impls().has_impl(t, tr),
+            t => !matches!(t, Ty::Var(_) | Ty::Error(_)) && self.impls().has_impl(t, tr),
         };
         let mut lacked = (self.methods.traits_declaring(sym).into_iter())
             .filter(|&tr| !has(tr) && self.items.t(tr).supers.iter().any(|s| has(s.tr)));
@@ -472,7 +473,7 @@ impl<'a> Infer<'a> {
             .or_else(|| decls::prim_type(n))?,
         };
         let t = self.shallow(&t);
-        if matches!(t, Ty::Error | Ty::Param(_) | Ty::Var(_)) {
+        if matches!(t, Ty::Error(_) | Ty::Param(_) | Ty::Var(_)) {
             return None;
         }
         // `type P = Pair<Int>` then `P.new(..)`, or `P.empty` of a self-less `@get` fn: the
@@ -762,7 +763,7 @@ impl<'a> Infer<'a> {
         };
         let error = TExpr {
             kind: TK::Error,
-            ty: Ty::Error,
+            ty: Ty::Error(Cause::Pending),
             span,
         };
         let x = match (self.syms.get(name.text)).and_then(|s| self.names.export(t, s)) {
@@ -1002,7 +1003,7 @@ impl<'a> Infer<'a> {
                     );
                     return TExpr {
                         kind: TK::Error,
-                        ty: Ty::Error,
+                        ty: Ty::Error(Cause::Pending),
                         span,
                     };
                 };
@@ -1142,7 +1143,7 @@ impl<'a> Infer<'a> {
         written_targs: &[Ty],
     ) -> TExpr {
         let rt = self.recv_ty(&recv.ty);
-        if rt == Ty::Error || self.failed(&rt) {
+        if rt.is_error() || self.failed(&rt) {
             return Self::error_node(span);
         }
         // A closure's own type has no members: the impls of its fn type give them, as at a
@@ -1241,7 +1242,7 @@ impl<'a> Infer<'a> {
             self.two_imports(name.text, name.span);
             return TExpr {
                 kind: TK::Error,
-                ty: Ty::Error,
+                ty: Ty::Error(Cause::Pending),
                 span,
             };
         }

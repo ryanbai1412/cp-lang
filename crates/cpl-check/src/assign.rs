@@ -1,5 +1,6 @@
 //! Assignment, one path for `=`, `op=`, `f=` and `min=`/`max=` (R01.6.4), and `min=`/`max=`
 //! as a condition (R02.4.6).
+use cpl_ty::ty::Cause;
 
 use super::call::CallArg;
 use super::cell::{InCell, Then};
@@ -216,7 +217,7 @@ impl<'a> Infer<'a> {
                 return cx.lend_cell(c, k, span, out, Box::new(opt));
             }
             let mk = |kind, ty| TExpr { kind, ty, span };
-            let ty = cx.cell_of(&c.ty).unwrap_or(Ty::Error);
+            let ty = cx.cell_of(&c.ty).unwrap_or(Ty::Error(Cause::Pending));
             let init = cx.expr(&value, Some(&ty));
             let init = cx.coerce(init, &ty);
             let has = cx.membership(k.clone(), c.clone(), span);
@@ -322,7 +323,7 @@ impl<'a> Infer<'a> {
         match self.optional_of(&probe.ty) {
             Some(inner) if !keyed => inner,
             _ if keyed => probe.ty,
-            _ => Ty::Error,
+            _ => Ty::Error(Cause::Pending),
         }
     }
     /// The new value of `old` under a compound assignment: `p op= e` is `p op e`, and `p f= e`

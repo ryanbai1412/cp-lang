@@ -1,6 +1,7 @@
 //! Lists a program writes, literals and comprehensions (R01.8.1), and map literals (R01.4.5).
 use super::*;
 use cpl_items::decls::Role;
+use cpl_ty::ty::Cause;
 
 /// A list being filled: the local holding it, its element type, and the `@literal("[]")`
 /// trait and fn it is pushed onto through.
@@ -332,7 +333,7 @@ fn filled(stmts: Vec<TStmt>, l: Filling, span: Span) -> TExpr {
 fn error(span: Span) -> TExpr {
     TExpr {
         kind: TK::Error,
-        ty: Ty::Error,
+        ty: Ty::Error(Cause::Pending),
         span,
     }
 }

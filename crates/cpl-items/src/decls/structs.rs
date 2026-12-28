@@ -9,6 +9,7 @@ use cpl_base::ids::ItemId;
 use cpl_diag::codes::FIELD_BOUND_FROM_INPUT;
 use cpl_diag::msgs::check::FIELD_BOUND_FROM_INPUT_A_FIELD_S_BOUNDS;
 use cpl_syntax::ast::AstNode as _;
+use cpl_ty::ty::Cause;
 
 /// The domains module `m`'s types may name, by name.
 pub(super) fn doms(d: &mut Decls, m: ModId) -> HashMap<Sym, Ty> {
@@ -139,7 +140,7 @@ pub(super) fn struct_body(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId
                 let text = FIELD_BOUND_FROM_INPUT_A_FIELD_S_BOUNDS.say(&[&field, &written, &name]);
                 let at = item.at(ty_at(&f.ty, f.span));
                 errors.push(Msg::at(at, Msg::verdict(FIELD_BOUND_FROM_INPUT, text)));
-                Ty::Error
+                Ty::Error(Cause::Pending)
             }
             None => conv_form(&mut cx, &super::shapes::unspelled(&f.ty), &mut errors),
         };

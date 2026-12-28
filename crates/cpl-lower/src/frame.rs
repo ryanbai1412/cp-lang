@@ -463,7 +463,7 @@ pub(super) fn lw<'a>(v: &ItemIn<'a>) -> Lw<'a> {
 /// Whether a check error explains a refusal at `e`: some node in it is error-typed.
 fn explained(e: &TExpr) -> bool {
     let mut bad = false;
-    e.each(&mut |x| bad |= x.ty == Ty::Error);
+    e.each(&mut |x| bad |= x.ty.is_error());
     bad
 }
 
@@ -529,7 +529,7 @@ mod tests {
         let int = |n| Box::new(node(TK::Int(n), Ty::Int));
         let clean = node(TK::Bin(BinOp::Add, int(1), int(2)), Ty::Int);
         assert!(!explained(&clean));
-        let bad = Box::new(node(TK::Error, Ty::Error));
+        let bad = Box::new(node(TK::Error, Ty::Error(Cause::Pending)));
         let deep = node(
             TK::Neg(Box::new(node(TK::Bin(BinOp::Add, int(1), bad), Ty::Int))),
             Ty::Int,

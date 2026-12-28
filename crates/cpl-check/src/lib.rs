@@ -15,6 +15,7 @@ use cpl_syntax::fall_through;
 use cpl_syntax::grammar::Decorator;
 use cpl_syntax::ops::{BinOp, CmpOp, UnOp};
 use cpl_ty::intr::{CheckKind, Scalar};
+use cpl_ty::ty::Cause;
 use cpl_ty::ty::{self, RangeRef};
 pub use cpl_ty::ty::{DomBody, DomId};
 use key::copy_of;
@@ -391,7 +392,7 @@ pub fn top_global(syms: &Syms, t: &cpl_items::decls::TopValue) -> Local {
     Local {
         binds: None,
         name: syms.text(t.name).to_string(),
-        ty: Ty::Error,
+        ty: Ty::Error(Cause::Pending),
         top: true,
         mutable: t.mutable,
         fixed: false,
@@ -1357,7 +1358,7 @@ impl<'a> Checker<'a> {
         if cx.errors.is_empty() {
             let slots = cx.top_keys.iter().zip(&cx.top_slots).zip(&cx.top_filled);
             for (((item, name, ..), &g), &filled) in slots {
-                let unfilled = !filled && cx.globals[g].ty == Ty::Error;
+                let unfilled = !filled && cx.globals[g].ty.is_error();
                 if top.contains(item) && !left_out.contains(item) && unfilled {
                     let what = format!(
                         "`{}`'s global was never filled by its `let`",
@@ -1442,13 +1443,13 @@ impl<'a> Infer<'a> {
     fn error_node(span: Span) -> TExpr {
         TExpr {
             kind: TK::Error,
-            ty: Ty::Error,
+            ty: Ty::Error(Cause::Pending),
             span,
         }
     }
     /// Whether `t` is the error, or an open variable that remembers one (`failed`).
     fn is_error(&self, t: &Ty) -> bool {
-        self.shallow(t) == Ty::Error || self.failed(t)
+        self.shallow(t).is_error() || self.failed(t)
     }
     /// The source text `span` covers.
     fn text(&self, span: Span) -> String {
@@ -1568,7 +1569,7 @@ impl<'a> Infer<'a> {
         let Some((at, how)) = end else {
             return false;
         };
-        if matches!(self.shallow(ret), Ty::Unit | Ty::Error) {
+        if matches!(self.shallow(ret), Ty::Unit | Ty::Error(_)) {
             return false;
         }
         let value = cpl_diag::with_article(&self.show(ret));
@@ -1734,7 +1735,7 @@ impl<'a> Infer<'a> {
                     self.err(span, Unbuilt::TraitIntrinsic { op: op.to_string() });
                     TExpr {
                         kind: TK::Error,
-                        ty: Ty::Error,
+                        ty: Ty::Error(Cause::Pending),
                         span,
                     }
                 })
@@ -1799,7 +1800,7 @@ impl<'a> Infer<'a> {
                     self.err(span, Unbuilt::FnWithoutBody);
                     TExpr {
                         kind: TK::Error,
-                        ty: Ty::Error,
+                        ty: Ty::Error(Cause::Pending),
                         span,
                     }
                 }

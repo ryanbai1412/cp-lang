@@ -2,6 +2,7 @@
 use crate::ir::*;
 use crate::msg::Msg;
 use crate::ty::*;
+use cpl_ty::ty::Cause;
 use std::collections::HashMap;
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
@@ -56,12 +57,12 @@ impl CTy {
             CTy::Lent(t) => t.to_ty(),
             CTy::Struct(s, ts, ss) => Ty::Struct(*s, all(ts), ss.iter().map(set_ty).collect()),
             CTy::Fn(ps, r, s) => Ty::Fn(all(ps), Box::new(r.to_ty()), set_ty(s)),
-            CTy::Clo(k) => clo_ref(k).map_or(Ty::Error, |c| Ty::Clo(Box::new(c))),
+            CTy::Clo(k) => clo_ref(k).map_or(Ty::Error(Cause::Pending), |c| Ty::Clo(Box::new(c))),
             CTy::Dom(i) => Ty::Dom(i.clone()),
             CTy::Range(lo, hi) => Ty::Range(*lo, *hi),
             CTy::RangeTo(d, m, lo, k) => Ty::RangeTo(Box::new(d.to_ty()), *m, *lo, *k),
             CTy::Const(k) => Ty::Const(ConstArg::Int(*k)),
-            CTy::Error => Ty::Error,
+            CTy::Error => Ty::Error(Cause::Pending),
         }
     }
 

@@ -1,13 +1,14 @@
 //! Which type parameters are domain parameters, and the fresh domains a result names.
 use super::forms::Form;
 use super::*;
+use cpl_ty::ty::Cause;
 
 /// A result's `domain C` slot holds the fresh domain's positions, a `Range<C>` (R02.9.3).
 pub(super) fn fresh_results(d: &mut Decls) {
     // `-> Rooted<V, _, _>`: a `_` in a domain's place is a domain of its own, as a `domain C` is.
     if let Some(domain) = d.roles.domain {
         for f in d.ret_holes.clone() {
-            let mut ret = std::mem::replace(&mut d.fns[f].ret, Ty::Error);
+            let mut ret = std::mem::replace(&mut d.fns[f].ret, Ty::Error(Cause::Pending));
             fill_holes(d, f, &mut ret, domain);
             d.fns[f].ret = ret;
         }

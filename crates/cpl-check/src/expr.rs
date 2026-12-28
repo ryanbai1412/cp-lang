@@ -1,4 +1,5 @@
 //! Expressions: operators, calls, members, names.
+use cpl_ty::ty::Cause;
 
 use super::call::CallArg;
 use super::lambda::{LamBody, LamParam};
@@ -95,7 +96,7 @@ impl<'a> Infer<'a> {
             self.err(span, Unbuilt::OperatorTrait { ty: t });
             return TExpr {
                 kind: TK::Error,
-                ty: Ty::Error,
+                ty: Ty::Error(Cause::Pending),
                 span,
             };
         }
@@ -302,7 +303,7 @@ impl<'a> Infer<'a> {
             self.err(span, Msg::internal(format!("no fn is marked `@{marker}`")));
             return TExpr {
                 kind: TK::Error,
-                ty: Ty::Error,
+                ty: Ty::Error(Cause::Pending),
                 span,
             };
         };
@@ -339,7 +340,14 @@ impl<'a> Infer<'a> {
         }
         let primitive = matches!(
             self.shallow(&a.ty),
-            Ty::Int | Ty::Bool | Ty::Char | Ty::U64 | Ty::I128 | Ty::F64 | Ty::Dom(_) | Ty::Error
+            Ty::Int
+                | Ty::Bool
+                | Ty::Char
+                | Ty::U64
+                | Ty::I128
+                | Ty::F64
+                | Ty::Dom(_)
+                | Ty::Error(_)
         );
         // Characters are ordered by code (R02.2.1).
         let char = self.shallow(&a.ty) == Ty::Char;
@@ -372,7 +380,7 @@ impl<'a> Infer<'a> {
         let token = match op {
             CmpOp::Eq | CmpOp::Ne => "==",
             CmpOp::Lt | CmpOp::Le | CmpOp::Gt | CmpOp::Ge => "<",
-            CmpOp::In | CmpOp::NotIn => return mk(TK::Error, Ty::Error),
+            CmpOp::In | CmpOp::NotIn => return mk(TK::Error, Ty::Error(Cause::Pending)),
         };
         let ops = (self.syms.get(token)).map_or_else(Vec::new, |op| self.rows.operator_traits(op));
         let named = (ops.iter().copied()).find(|&tr| self.doms.seen(self.items.t(tr).module));
@@ -381,7 +389,7 @@ impl<'a> Infer<'a> {
         else {
             let msg = format!("`{}` needs an `@operator(\"{token}\")` trait (R08.1.5)", op);
             self.err(span, Msg::verdict(cpl_diag::codes::MISSING_IMPL, msg));
-            return mk(TK::Error, Ty::Error);
+            return mk(TK::Error, Ty::Error(Cause::Pending));
         };
         let trait_name = self.items.t(named).name.clone();
         let swap = matches!(op, CmpOp::Gt | CmpOp::Le);
@@ -436,7 +444,7 @@ impl<'a> Infer<'a> {
                 tys: &f.targs,
                 sets: &f.sets,
             };
-            let param = fd.params.first().map_or(Ty::Error, |p| sub.ty(&p.ty));
+            let param = (fd.params.first()).map_or(Ty::Error(Cause::Pending), |p| sub.ty(&p.ty));
             // The impl's own bounds hold too: `?T`'s `==` needs `T: Eq` (R08.1.5).
             if let Some(decls::Owner::Impl(k)) = fd.owner {
                 let im = self.items.imp(k);
@@ -489,7 +497,7 @@ impl<'a> Infer<'a> {
                     ),
                 );
             }
-            return mk(TK::Error, Ty::Error);
+            return mk(TK::Error, Ty::Error(Cause::Pending));
         };
         let call = if matches!(op, CmpOp::Ne | CmpOp::Le | CmpOp::Ge) {
             mk(TK::Not(Box::new(call)), Ty::Bool)
@@ -969,7 +977,9 @@ impl<'a> Infer<'a> {
                     && (self.domain_named(n)).is_some_and(|t| !self.built_from(&t, 1))
                     && written.len() == 1 =>
             {
-                let dty = self.domain_of_name(&callee).unwrap_or(Ty::Error);
+                let dty = self
+                    .domain_of_name(&callee)
+                    .unwrap_or(Ty::Error(Cause::Pending));
                 match written[0].value() {
                     Some(x) => self.domain_from(dty, &x, span),
                     None => Self::error_node(span),
@@ -1042,7 +1052,7 @@ impl<'a> Infer<'a> {
                 if want.is_some_and(|w| !matches!(self.shallow(w), Ty::Var(_)))
                     && self.returned_by(&callee).is_some() =>
             {
-                let t = want.cloned().unwrap_or(Ty::Error);
+                let t = want.cloned().unwrap_or(Ty::Error(Cause::Pending));
                 match self.returned_by(&callee) {
                     Some((n, f)) => self.call_by_return(t, f, &n, &args, span),
                     None => Self::error_node(span),
@@ -1232,7 +1242,7 @@ impl Infer<'_> {
                     Err(_) => {
                         let text = text.to_string();
                         self.err(span, Unbuilt::FloatLiteral { text });
-                        mk(TK::Error, Ty::Error)
+                        mk(TK::Error, Ty::Error(Cause::Pending))
                     }
                 },
             },
@@ -1359,15 +1369,15 @@ impl Infer<'_> {
         let ty = match want.filter(|w| self.optional_of(w).is_some()) {
             Some(w) => w.clone(),
             // Wanted as the error, as beside an operand that is one: it is the error too.
-            None if want.is_some_and(|w| self.shallow(w) == Ty::Error) => {
-                return mk(TK::Error, Ty::Error);
+            None if want.is_some_and(|w| self.shallow(w).is_error()) => {
+                return mk(TK::Error, Ty::Error(Cause::Pending));
             }
             // Wanted as a type still open (`[None, Some(2)]`): an optional of one, which later
             // values settle.
             None if let Some(Ty::Var(_)) = want.map(|w| self.shallow(w)) => {
                 let inner = self.new_ty(VarKind::Element, span);
                 let o = self.optional_ty(inner);
-                let w = want.cloned().unwrap_or(Ty::Error);
+                let w = want.cloned().unwrap_or(Ty::Error(Cause::Pending));
                 self.unify(&w, &o);
                 o
             }
@@ -1379,11 +1389,11 @@ impl Infer<'_> {
                         "nothing here says what `None` is an optional of; write the type",
                     ),
                 );
-                return mk(TK::Error, Ty::Error);
+                return mk(TK::Error, Ty::Error(Cause::Pending));
             }
         };
         let no = mk(TK::Bool(false), Ty::Bool);
-        let inner = self.optional_of(&ty).unwrap_or(Ty::Error);
+        let inner = self.optional_of(&ty).unwrap_or(Ty::Error(Cause::Pending));
         mk(TK::Struct(vec![no, mk(TK::Unset, inner)]), ty)
     }
 
@@ -1429,7 +1439,7 @@ impl Infer<'_> {
             t if op == UnOp::Neg && self.declares_operators(&t) => {
                 let t = self.show(&t);
                 self.err(span, Unbuilt::OperatorTrait { ty: t });
-                return mk(TK::Error, Ty::Error);
+                return mk(TK::Error, Ty::Error(Cause::Pending));
             }
             _ => want_t,
         };
@@ -1498,7 +1508,7 @@ impl Infer<'_> {
             }
             // The right side still checks, so its names resolve (editor/recovery.md).
             self.expr_dropped(rhs);
-            return mk(TK::Error, Ty::Error);
+            return mk(TK::Error, Ty::Error(Cause::Pending));
         };
         // An optional right side keeps the result optional: `a ?? b ?? 9` (R01.8.6).
         let payload = inner.clone();

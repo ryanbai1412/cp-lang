@@ -1,4 +1,5 @@
 //! `type Z = Mod(p)`: a type made from values where the program writes it (R03.5.1, R11.1.1).
+use cpl_ty::ty::Cause;
 
 use super::*;
 
@@ -15,7 +16,7 @@ impl Infer<'_> {
         let Some(d) = found else {
             let msg = format!("unknown type `{}`", path.join("."));
             self.err(span, Msg::verdict(cpl_diag::codes::UNKNOWN_TYPE, msg));
-            self.b.types.insert(sym, Ty::Error);
+            self.b.types.insert(sym, Ty::Error(Cause::Pending));
             return;
         };
         if let Some(next::Type::Path(p)) = a.ty() {
@@ -28,7 +29,7 @@ impl Infer<'_> {
             let (path, takes, found) = (path.join("."), generics.len(), values.len());
             let msg = format!("`{path}` takes {takes} values, found {found}");
             self.err(span, Msg::verdict(cpl_diag::codes::WRONG_ARG_COUNT, msg));
-            self.b.types.insert(sym, Ty::Error);
+            self.b.types.insert(sym, Ty::Error(Cause::Pending));
             return;
         }
         // At the top level, the domains the program's declarations already name `Z` by.

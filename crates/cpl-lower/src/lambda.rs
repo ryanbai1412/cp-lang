@@ -1,6 +1,7 @@
 //! A lambda lifted to a fn of its own: what it reads from around it, its own local table, and
 //! the value that makes it.
 use super::*;
+use cpl_ty::ty::Cause;
 
 /// How a closure holds a capture: its value, the address of a binding of the fn around it, or
 /// the address a capture of that fn already holds.
@@ -161,20 +162,20 @@ impl Lw<'_> {
                 Some(t) => t.clone(),
                 None => {
                     self.refuse_node(Unbuilt::LambdaMakesLambda, node);
-                    Ty::Error
+                    Ty::Error(Cause::Pending)
                 }
             },
             VarRef::Global(i) => match self.rows.get(*i) {
                 Some(g) => g.ty.clone(),
                 None => {
                     self.refuse_node(Unbuilt::LambdaMakesLambda, node);
-                    Ty::Error
+                    Ty::Error(Cause::Pending)
                 }
             },
             VarRef::Named(_) => {
                 let what = "a const bound in a body".to_string();
                 self.refuse(Unbuilt::Bug(what), node.span);
-                Ty::Error
+                Ty::Error(Cause::Pending)
             }
         }
     }

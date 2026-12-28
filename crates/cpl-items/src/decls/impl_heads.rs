@@ -30,7 +30,7 @@ impl<'a> Impls<'a> {
         t: &Ty,
     ) -> impl Iterator<Item = (ImplIdx, &'a ImplDecl)> {
         let items = self.items;
-        let all = matches!(t, Ty::Var(_) | Ty::Error);
+        let all = matches!(t, Ty::Var(_) | Ty::Error(_));
         let head = if let Ty::Struct(s, ..) = t {
             Some(*s)
         } else {

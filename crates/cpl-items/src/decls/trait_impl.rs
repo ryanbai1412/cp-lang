@@ -6,6 +6,7 @@ use super::tyconv::{self, conv_form, trait_ref, TyCx};
 use super::Impls;
 use super::*;
 use cpl_base::ids::ItemId;
+use cpl_ty::ty::Cause;
 
 /// The trait's signature for an impl's fn, in the impl's terms: what an untyped parameter or a
 /// missing result means (R08.1.2).
@@ -192,7 +193,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
                         missing.push(format!(
                             "`impl {tname}` does not say its associated type `{a}` (R08.1.9)"
                         ));
-                        r.args.push(Ty::Error);
+                        r.args.push(Ty::Error(Cause::Pending));
                     }
                 }
             }
@@ -541,7 +542,7 @@ pub(super) fn left_to_trait(
         "{what} leaves its type to the trait's, which names one of the trait fn's generics that the impl's fn does not declare; declare it, or write the type"
     );
     errors.push(Msg::at(at, Msg::verdict(cpl_diag::codes::UNKNOWN_TYPE, m)));
-    Ty::Error
+    Ty::Error(Cause::Pending)
 }
 
 /// An `impl Trait for T` body holds only the trait's members and its supertraits' (R08.1.2):
@@ -560,7 +561,7 @@ fn required(
     use cpl_syntax::ast::AstNode as _;
     if std::iter::once(for_)
         .chain(&tref.args)
-        .any(|t| matches!(t, Ty::Error))
+        .any(|t| matches!(t, Ty::Error(_)))
     {
         return;
     }

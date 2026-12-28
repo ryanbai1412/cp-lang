@@ -524,7 +524,7 @@ impl Linker<'_> {
                 // never linked: the local holds nothing.
                 None => CTy::Unit,
             },
-            Ty::Var(_) | Ty::Error | Ty::Hole => CTy::Error,
+            Ty::Var(_) | Ty::Error(_) | Ty::Hole => CTy::Error,
         }
     }
     /// The instance `f` names, called with `args` as linked (none for a fn as a value).

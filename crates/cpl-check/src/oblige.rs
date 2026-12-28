@@ -6,6 +6,7 @@ use cpl_base::unbuilt::Unbuilt;
 use cpl_items::decls::ImplIdx;
 use cpl_items::decls::Role;
 use cpl_items::solve;
+use cpl_ty::ty::Cause;
 use decls::TraitRef;
 
 impl Infer<'_> {
@@ -230,7 +231,7 @@ impl Infer<'_> {
             let t = self.zonk(&self.concrete(&t));
             let n = match t {
                 Ty::Param(i) => self.stated(i, &r).len(),
-                Ty::Error => continue,
+                Ty::Error(_) => continue,
                 _ if self.mentions_error(&t) => continue,
                 _ => self.fitting(&t, &r).len(),
             };
@@ -245,7 +246,7 @@ impl Infer<'_> {
     /// Takes impl `k` by its head alone for a bound whose type is open. Its arguments are
     /// `open`'s own, not the zonked type's: an open part of it stays open, with its sets.
     fn took_head(&mut self, k: ImplIdx, open: &Ty, r: &TraitRef, span: SourceId) -> bool {
-        let targs = vec![Ty::Error; self.impls().imp(k).generics.len()];
+        let targs = vec![Ty::Error(Cause::Pending); self.impls().imp(k).generics.len()];
         let took = self.take_impl(k, targs, r, span, Some(open));
         let got = if took {
             "met by its head"
@@ -367,7 +368,7 @@ impl Infer<'_> {
     }
     /// Whether `t` is built from an error node's type: a verdict on it is downstream of that error.
     pub(super) fn mentions_error(&self, t: &Ty) -> bool {
-        self.holds(t, &|t| *t == Ty::Error || self.failed(t))
+        self.holds(t, &|t| t.is_error() || self.failed(t))
     }
     /// Whether `t` is an open variable that remembers a failure: what needs its type now, as a
     /// member lookup, reads it as that error (check.md 4.2).
@@ -494,7 +495,7 @@ impl Infer<'_> {
         }
         // A record meets a row trait with no impl for it by its fields, each field's type its
         // argument (R08.4.1).
-        if self.items.t(r.tr).row && !matches!(t, Ty::Error) && self.fitting(t, r).is_empty() {
+        if self.items.t(r.tr).row && !matches!(t, Ty::Error(_)) && self.fitting(t, r).is_empty() {
             let Some(fs) = self.impls().row_fields(t, r) else {
                 return Some(false);
             };
@@ -503,7 +504,7 @@ impl Infer<'_> {
             );
         }
         match t {
-            Ty::Error => Some(true),
+            Ty::Error(_) => Some(true),
             _ => {
                 // The impl whose trait arguments fit too: `Int` has `Into<Char>` and `Into<U64>`.
                 let found = self.fitting(t, r);
@@ -526,7 +527,7 @@ impl Infer<'_> {
                     .impl_args(self.impls().imp(k), &self.followed(open)))
                 .unwrap_or_default();
                 for (a, l) in targs.iter_mut().zip(live) {
-                    if l != Ty::Error {
+                    if !l.is_error() {
                         *a = l;
                     }
                 }
@@ -546,7 +547,7 @@ impl Infer<'_> {
     ) -> bool {
         // A parameter the type does not fix (`impl Keyed<Int, T> for Str`) is fixed by the bound.
         let targs: Vec<Ty> = (targs.into_iter().enumerate())
-            .map(|(j, a)| match a == Ty::Error {
+            .map(|(j, a)| match a.is_error() {
                 true => self.new_ty(VarKind::TypeArg(Generic::Impl(k), j), span.span),
                 false => a,
             })
@@ -597,7 +598,7 @@ impl Infer<'_> {
         // Its trait's arguments fit too: `S: Seq<T>` converts to `List<T>` by
         // `impl<S: Seq<T>, T> Into<List<T>> for S`, not by `Into<Str>`'s blanket.
         let fit = |im: &decls::ImplDecl| {
-            let open = vec![Ty::Error; im.generics.len()];
+            let open = vec![Ty::Error(Cause::Pending); im.generics.len()];
             let sub = Subst {
                 tys: &open,
                 sets: &[],

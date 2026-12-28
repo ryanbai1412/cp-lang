@@ -2,6 +2,7 @@
 use super::*;
 use crate::views::{Chosen, ImplChoice, Items};
 use cpl_base::log::Log;
+use cpl_ty::ty::Cause;
 use std::cell::RefCell;
 mod assoc_param;
 mod consts;
@@ -43,7 +44,7 @@ impl Decls {
     fn may_hold_in(&self, tr: TraitId, t: &Ty, depth: usize) -> bool {
         let td = &self.traits[tr];
         depth == 0
-            || matches!(t, Ty::Param(_) | Ty::Var(_) | Ty::Error)
+            || matches!(t, Ty::Param(_) | Ty::Var(_) | Ty::Error(_))
             || td.alias
             || td.row
             || td.derived
@@ -545,7 +546,7 @@ impl<'a> Impls<'a> {
                 }
                 return true;
             }
-            Ty::Var(_) | Ty::Error => return true,
+            Ty::Var(_) | Ty::Error(_) => return true,
             _ if cap == 0 => return false,
             _ => {}
         }
@@ -691,7 +692,7 @@ impl<'a> Impls<'a> {
         self.holds_in(t, r, CAP)
     }
     fn holds_in(&self, t: &Ty, r: &TraitRef, cap: usize) -> bool {
-        if matches!(t, Ty::Param(_) | Ty::Var(_) | Ty::Error) {
+        if matches!(t, Ty::Param(_) | Ty::Var(_) | Ty::Error(_)) {
             return true;
         }
         let tr = self.items.t(r.tr);
@@ -851,7 +852,8 @@ impl<'a> Impls<'a> {
     ) -> Option<Vec<Ty>> {
         // A struct's impl fits only that struct or a type not known yet, as `fit` would say.
         if let Ty::Struct(d, ..) = im.for_ {
-            if !matches!(t, Ty::Struct(e, ..) if *e == d) && !matches!(t, Ty::Var(_) | Ty::Error) {
+            if !matches!(t, Ty::Struct(e, ..) if *e == d) && !matches!(t, Ty::Var(_) | Ty::Error(_))
+            {
                 return None;
             }
         }
@@ -884,7 +886,7 @@ impl<'a> Impls<'a> {
                 // A type not known yet fits every impl, so none fixes the parameter yet.
                 let Some(bt) = binds[*i]
                     .clone()
-                    .filter(|t| !matches!(t, Ty::Var(_) | Ty::Error))
+                    .filter(|t| !matches!(t, Ty::Var(_) | Ty::Error(_)))
                 else {
                     continue;
                 };
@@ -909,7 +911,12 @@ impl<'a> Impls<'a> {
                 break;
             }
         }
-        Some(binds.into_iter().map(|b| b.unwrap_or(Ty::Error)).collect())
+        Some(
+            binds
+                .into_iter()
+                .map(|b| b.unwrap_or(Ty::Error(Cause::Pending)))
+                .collect(),
+        )
     }
 }
 
@@ -976,7 +983,7 @@ impl ImplChoice for Choice<'_> {
 /// parameter or error, and no `RangeOf`/`Dom` index, which means another type in another run.
 fn known(t: &Ty) -> bool {
     match t {
-        Ty::Var(_) | Ty::Param(_) | Ty::Error | Ty::RangeOf(_) | Ty::Dom(_) => false,
+        Ty::Var(_) | Ty::Param(_) | Ty::Error(_) | Ty::RangeOf(_) | Ty::Dom(_) => false,
         Ty::RangeTo(t, ..) | Ty::Raw(t) | Ty::Ref(t) | Ty::Lent(t) | Ty::Mut(t) => known(t),
         Ty::Struct(_, ts, _) => ts.iter().all(known),
         Ty::Fn(ps, r, _) => ps.iter().all(known) && known(r),
@@ -1029,7 +1036,7 @@ pub(super) fn supertraits_unmet(
             };
             let met = match t {
                 Ty::Param(i) => assoc_param::param_meets(impls, im, *i, ab.tr),
-                Ty::Error => true,
+                Ty::Error(_) => true,
                 t => impls.has_impl(t, ab.tr),
             };
             if !met {
@@ -1076,7 +1083,7 @@ fn bind(head: &Ty, t: &Ty, sub: &mut HashMap<usize, Ty>) -> bool {
 pub(super) fn could_fit(head: &Ty, t: &Ty) -> bool {
     use Ty::*;
     match (head, t) {
-        (Param(_) | Var(_) | Error, _) | (_, Param(_) | Var(_) | Error) => true,
+        (Param(_) | Var(_) | Error(_), _) | (_, Param(_) | Var(_) | Error(_)) => true,
         (Raw(a), Raw(b)) | (Ref(a), Ref(b)) | (Mut(a), Mut(b)) => could_fit(a, b),
         (Struct(d1, a, _), Struct(d2, b, _)) => {
             d1 == d2 && a.len() == b.len() && a.iter().zip(b).all(|(x, y)| could_fit(x, y))
@@ -1164,7 +1171,7 @@ impl<'a> Meet<'a> {
 // Two types that may yet be one: `Optional<Int>` and `Optional<_>`.
 fn agree(c: Option<&dyn ConstInts>, a: &Ty, b: &Ty) -> bool {
     match (a, b) {
-        (Ty::Var(_) | Ty::Error, _) | (_, Ty::Var(_) | Ty::Error) => true,
+        (Ty::Var(_) | Ty::Error(_), _) | (_, Ty::Var(_) | Ty::Error(_)) => true,
         (Ty::Raw(a), Ty::Raw(b)) | (Ty::Ref(a), Ty::Ref(b)) | (Ty::Mut(a), Ty::Mut(b)) => {
             agree(c, a, b)
         }
@@ -1180,7 +1187,7 @@ fn agree(c: Option<&dyn ConstInts>, a: &Ty, b: &Ty) -> bool {
 /// argument fits one of the same value however each is written (decision 688).
 pub(super) fn fit(c: Option<&dyn ConstInts>, p: &Ty, t: &Ty, binds: &mut [Option<Ty>]) -> bool {
     match (p, t) {
-        (Ty::AnyRange(i), t) if t.is_int_range() || matches!(t, Ty::Var(_) | Ty::Error) => {
+        (Ty::AnyRange(i), t) if t.is_int_range() || matches!(t, Ty::Var(_) | Ty::Error(_)) => {
             fit(c, &Ty::Param(*i), t, binds)
         }
         (Ty::AnyRange(_), _) => false,
@@ -1188,13 +1195,13 @@ pub(super) fn fit(c: Option<&dyn ConstInts>, p: &Ty, t: &Ty, binds: &mut [Option
         // arguments follow it once it is.
         (Ty::Param(i), _) => match &binds[*i] {
             Some(b) => agree(c, b, t),
-            None if *t == Ty::Error => true,
+            None if t.is_error() => true,
             None => {
                 binds[*i] = Some(t.clone());
                 true
             }
         },
-        (_, Ty::Var(_) | Ty::Error) => true,
+        (_, Ty::Var(_) | Ty::Error(_)) => true,
         (Ty::Raw(a), Ty::Raw(b)) | (Ty::Ref(a), Ty::Ref(b)) | (Ty::Mut(a), Ty::Mut(b)) => {
             fit(c, a, b, binds)
         }

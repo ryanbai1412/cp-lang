@@ -1,5 +1,6 @@
 //! Contract "facts/types": one type representation for every layer.
 //! Var forms exist only inside the checker; `zonk` removes them.
+pub use crate::cause::Cause;
 
 /// A fn declaration: an index into `Decls::fns`.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
@@ -230,7 +231,7 @@ pub enum Ty {
     /// A domain declared in a body: `domain V = 0..n`. Its size is a run-time value.
     Dom(DomId),
     Var(usize),
-    Error,
+    Error(Cause),
     /// A written `_` in a result (`-> Rooted<V, _, _>`, R02.9.3): what the fn's body solves.
     /// The checker reads it as a fresh `Var`; no other stage sees one.
     Hole,
@@ -701,7 +702,7 @@ pub fn grew(t: &[Ty], t0: &[Ty]) -> bool {
                 | Ty::Field(..)
                 | Ty::Dom(_)
                 | Ty::Var(_)
-                | Ty::Error
+                | Ty::Error(_)
                 | Ty::Hole => false,
             }
     }
@@ -731,7 +732,7 @@ pub fn grew(t: &[Ty], t0: &[Ty]) -> bool {
         | Ty::Field(..)
         | Ty::Dom(_)
         | Ty::Var(_)
-        | Ty::Error
+        | Ty::Error(_)
         | Ty::Hole => false,
     };
     // Each argument holds its earlier one, and one is larger: a pack's walk that drops its
@@ -792,7 +793,7 @@ impl Ty {
             | Ty::Param(_)
             | Ty::Dom(_)
             | Ty::Var(_)
-            | Ty::Error
+            | Ty::Error(_)
             | Ty::Hole => {}
         }
     }

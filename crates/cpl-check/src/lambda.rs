@@ -5,6 +5,7 @@ use super::*;
 use crate::DomId;
 use cpl_base::ids::NodeId;
 use cpl_base::unbuilt::Unbuilt;
+use cpl_ty::ty::Cause;
 impl<'a> Infer<'a> {
     /// The key of the next domain this body declares (R02.9.2).
     pub(super) fn dom_key(&mut self) -> DomId {
@@ -284,7 +285,7 @@ impl<'a> Infer<'a> {
                         let code = cpl_diag::codes::WRONG_ARG_COUNT;
                         let (k, n) = (params.len(), fields.len());
                         self.err(span, Msg::verdict(code, format!("this lambda takes {k} parameters; the value it is passed has {n} parts")));
-                        return mk(TK::Error, Ty::Error);
+                        return mk(TK::Error, Ty::Error(Cause::Pending));
                     }
                     None => {}
                 }
@@ -324,7 +325,7 @@ impl<'a> Infer<'a> {
                         span,
                         Msg::verdict(cpl_diag::codes::INFERENCE_NEEDS_ANNOTATION, format!("the type of `{shown}` is not known here; write `({shown}: T) => ...`")),
                     );
-                    Ty::Error
+                    Ty::Error(Cause::Pending)
                 }
             };
             // A `mut` parameter's place is the caller's: its signature says so, its body sees `T`.
@@ -384,7 +385,7 @@ impl<'a> Infer<'a> {
                 .map(|(_, t)| t)
                 .unwrap_or_default();
             for (k, q) in pats.iter().enumerate() {
-                let ty = tys.get(k).cloned().unwrap_or(Ty::Error);
+                let ty = tys.get(k).cloned().unwrap_or(Ty::Error(Cause::Pending));
                 let kind = TK::Field(Box::new(whole.clone()), k);
                 let at = self.at(q);
                 self.let_pattern(q, false, TExpr { kind, ty, span: at }, &mut pre);

@@ -6,6 +6,7 @@ use super::call::{CallArg, Lend};
 use super::formal::Formal;
 use super::member::Called;
 use super::*;
+use cpl_ty::ty::Cause;
 
 impl<'a> Infer<'a> {
     /// `x.m` where `x`'s type has no member `m`: the error, with the fix the name points to.
@@ -38,7 +39,7 @@ impl<'a> Infer<'a> {
             self.err_help(span, Msg::verdict(code, text), Some(help));
             return TExpr {
                 kind: TK::Error,
-                ty: Ty::Error,
+                ty: Ty::Error(Cause::Pending),
                 span,
             };
         }
@@ -81,7 +82,7 @@ impl<'a> Infer<'a> {
         self.err_help(span, msg, help);
         TExpr {
             kind: TK::Error,
-            ty: Ty::Error,
+            ty: Ty::Error(Cause::Pending),
             span,
         }
     }
@@ -672,7 +673,7 @@ impl<'a> Infer<'a> {
             let fd = self.items.f(*f);
             fd.params.len() == 1
                 && !matches!(fd.self_ty, Some(Ty::Param(_)) | None)
-                && !matches!(at, Ty::Error | Ty::Var(_))
+                && !matches!(at, Ty::Error(_) | Ty::Var(_))
                 && !self.self_fits(*f, rt)
                 && self.self_fits(*f, &at)
         };

@@ -1,6 +1,7 @@
 //! `if T: Tr<A>:`, a test of a type against a bound inside a generic body (R08.2.9).
 use super::*;
 use cpl_base::unbuilt::Unbuilt;
+use cpl_ty::ty::Cause;
 use decls::TraitRef;
 
 impl Infer<'_> {
@@ -8,7 +9,7 @@ impl Infer<'_> {
     pub(super) fn has_bound(&mut self, c: &next::BoundCond, span: Span) -> TExpr {
         let error = TExpr {
             kind: TK::Error,
-            ty: Ty::Error,
+            ty: Ty::Error(Cause::Pending),
             span,
         };
         let mut pre = Vec::new();
@@ -48,7 +49,7 @@ impl Infer<'_> {
             args.push(self.body_ty_open(&a, &[], &mut pre, true));
         }
         let r = decls::with_defaults(self.items, TraitRef { tr, args }, &t);
-        if t == Ty::Error {
+        if t.is_error() {
             return error;
         }
         TExpr {

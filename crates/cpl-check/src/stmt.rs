@@ -1,5 +1,6 @@
 //! Statements: scopes, blocks, lets, conditions, `const`, `lend`, `with`, checks and checked
 //! reads. Loops are in `loops.rs` and assignment in `assign.rs`.
+use cpl_ty::ty::Cause;
 
 mod ctx_frames;
 mod reads_two_ways;
@@ -414,7 +415,7 @@ impl<'a> Infer<'a> {
         if let Some(n) = &name {
             self.refuse_name(n);
             if !self.top_code() {
-                self.bind(n, Ty::Error);
+                self.bind(n, Ty::Error(Cause::Pending));
             }
         }
         self.err(
@@ -481,7 +482,8 @@ impl<'a> Infer<'a> {
         }
         let v = self.expr(e, Some(&Ty::Bool));
         let t = self.shallow(&v.ty);
-        if matches!(t, Ty::Bool | Ty::Var(_) | Ty::Error) || self.coercion(&t, &Ty::Bool).is_some()
+        if matches!(t, Ty::Bool | Ty::Var(_) | Ty::Error(_))
+            || self.coercion(&t, &Ty::Bool).is_some()
         {
             return self.coerce(v, &Ty::Bool);
         }
@@ -563,7 +565,7 @@ impl<'a> Infer<'a> {
             self.bind_unknown(pat, false, &mut Vec::new());
             return TExpr {
                 kind: TK::Error,
-                ty: Ty::Error,
+                ty: Ty::Error(Cause::Pending),
                 span,
             };
         }
@@ -894,7 +896,9 @@ impl<'a> Infer<'a> {
         let Some(init) = l.value() else {
             // `var a: T` with no value: the parser has said so, and `a` is still declared, so
             // what names it below is checked as if the value were there.
-            let t = l.ty().map_or(Ty::Error, |t| self.body_ty(&t, out));
+            let t = l
+                .ty()
+                .map_or(Ty::Error(Cause::Pending), |t| self.body_ty(&t, out));
             match pat {
                 next::Pattern::Path(p) => match super::pattern::bind_name(p) {
                     Some(n) => {
@@ -1088,7 +1092,7 @@ impl<'a> Infer<'a> {
             }
             // Its name is the error, so its uses say nothing more.
             otherwise(self);
-            self.bind_named(&name, Ty::Error);
+            self.bind_named(&name, Ty::Error(Cause::Pending));
             return;
         };
         let (hold, flag, val) = self.opened(v, inner.clone());

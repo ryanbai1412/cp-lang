@@ -297,7 +297,7 @@ impl<'a> Shows<'a> {
     /// `t` as the checker's one printer writes it, with domains and constants as written;
     /// `None` for an error type.
     pub(super) fn ty(&self, t: &Ty) -> Option<String> {
-        (!matches!(t, Ty::Error)).then(|| self.text(t))
+        (!matches!(t, Ty::Error(_))).then(|| self.text(t))
     }
 
     pub(super) fn text(&self, t: &Ty) -> String {

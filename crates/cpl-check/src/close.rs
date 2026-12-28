@@ -1,5 +1,6 @@
 //! `close`, the last phase of a body's check: it settles every type variable the body made
 //! (check.md 4.2). Before it, a variable nothing fixed stays open; after it, none is.
+use cpl_ty::ty::Cause;
 
 use super::*;
 use std::collections::BTreeMap;
@@ -77,7 +78,7 @@ impl Infer<'_> {
                 VarKind::Element | VarKind::Diverges => None,
             });
             if let Ty::Var(r) = root {
-                self.b.tys[r].solved = Some(Ty::Error);
+                self.b.tys[r].solved = Some(Ty::Error(Cause::Pending));
             }
             let Some((at, f, k)) = unfixed.filter(|_| !failed && !quiet) else {
                 continue;

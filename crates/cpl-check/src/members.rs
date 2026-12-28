@@ -29,7 +29,7 @@ impl Infer<'_> {
     /// Each is answered as `member_on` answers a written name, and leaves no trace.
     pub(super) fn members_of(&mut self, recv: &Ty) -> Vec<Offered> {
         let rt = self.recv_ty(recv);
-        if matches!(rt, Ty::Error | Ty::Var(_)) {
+        if matches!(rt, Ty::Error(_) | Ty::Var(_)) {
             return Vec::new();
         }
         let syms = self.syms;
@@ -237,7 +237,7 @@ impl Infer<'_> {
         let want = hole
             .want
             .as_ref()
-            .filter(|w| !matches!(w, Ty::Var(_) | Ty::Error));
+            .filter(|w| !matches!(w, Ty::Var(_) | Ty::Error(_)));
         if let Some(w) = want {
             for o in hole.offered.iter_mut() {
                 o.fit = self.type_fit(&hole.recv, &o.to, w);
@@ -251,7 +251,7 @@ impl Infer<'_> {
             let rt = c.recv_ty(recv);
             let got = c.offered_ty(&rt, to).map(|t| c.zonk(&t));
             match got {
-                None | Some(Ty::Var(_) | Ty::Error) => TypeFit::Open,
+                None | Some(Ty::Var(_) | Ty::Error(_)) => TypeFit::Open,
                 Some(t) if c.fits(&t, want) => TypeFit::Fits,
                 Some(_) => TypeFit::Clashes,
             }

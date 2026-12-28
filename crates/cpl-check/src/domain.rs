@@ -1,4 +1,5 @@
 //! Domain declarations: their ends, factors and named ranges.
+use cpl_ty::ty::Cause;
 
 use super::*;
 use crate::domains::Axis;
@@ -60,7 +61,8 @@ impl Infer<'_> {
         // A form this checker cannot build yet (`read(1..=100)`, `V + K`) leaves no trace.
         // An owed bound no impl meets (`Range<V>: Add`) is a form not built yet too.
         let (mark, unmet) = (trial.mark, self.unmet_since(trial.mark));
-        if self.erred_since(mark) || unmet || matches!(t, Ty::Error | Ty::Var(_) | Ty::Param(_)) {
+        if self.erred_since(mark) || unmet || matches!(t, Ty::Error(_) | Ty::Var(_) | Ty::Param(_))
+        {
             self.discard(trial);
             return false;
         }
@@ -87,7 +89,7 @@ impl Infer<'_> {
             if let Some(Ty::Dom(i)) = self.b_doms().get(&sym).cloned() {
                 self.domains[&i].name = name.to_string();
             }
-            self.b.doms.insert(sym, Ty::Error);
+            self.b.doms.insert(sym, Ty::Error(Cause::Pending));
             return true;
         };
         let (lo, end, within) = self.typed_ends(at(TK::Int(0), Ty::Int), count, false);
@@ -332,7 +334,7 @@ impl Infer<'_> {
     fn refuse_domain(&mut self, name: &str, span: Span, kind: String) {
         self.err(span, Unbuilt::DomainKind { kind });
         let sym = self.b.syms.intern(self.syms, name);
-        self.b.doms.insert(sym, Ty::Error);
+        self.b.doms.insert(sym, Ty::Error(Cause::Pending));
         self.refuse_name(name);
     }
     /// `let (domain N, i) = e`: `e` is held whole, `N` names its fresh domain afresh, and each
@@ -368,7 +370,10 @@ impl Infer<'_> {
             ty,
             span,
         };
-        let first = read(0, fields.first().cloned().unwrap_or(Ty::Error));
+        let first = read(
+            0,
+            fields.first().cloned().unwrap_or(Ty::Error(Cause::Pending)),
+        );
         let fresh = self.b.syms.intern(self.syms, name);
         let tag = self.bind_fresh(fresh, &first.ty, span, out);
         match &tag {
@@ -388,7 +393,7 @@ impl Infer<'_> {
         for (k, p) in pats.iter().enumerate().map(|(k, p)| (k + 1, p)) {
             let field = names.get(k).cloned().unwrap_or_else(|| k.to_string());
             // A sibling's type names the fresh domain as `N` does: `[N]T`, not `[C]T`.
-            let ty = fields.get(k).cloned().unwrap_or(Ty::Error);
+            let ty = fields.get(k).cloned().unwrap_or(Ty::Error(Cause::Pending));
             let ty = tag
                 .as_ref()
                 .map_or_else(|| ty.clone(), |(c, i)| crate::pattern::retag(&ty, c, i));
@@ -498,7 +503,7 @@ impl Infer<'_> {
             );
             let e = || TExpr {
                 kind: TK::Error,
-                ty: Ty::Error,
+                ty: Ty::Error(Cause::Pending),
                 span,
             };
             return (e(), e());

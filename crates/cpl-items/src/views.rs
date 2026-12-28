@@ -458,7 +458,7 @@ impl Items for Decls {
     }
     fn impl_traits(&self, t: &Ty) -> Vec<TraitId> {
         let mut out: Vec<TraitId> = match t {
-            Ty::Var(_) | Ty::Error => self.impls_by_trait.keys().copied().collect(),
+            Ty::Var(_) | Ty::Error(_) => self.impls_by_trait.keys().copied().collect(),
             Ty::Struct(s, ..) => (self.impls_by_head.get(s).into_iter().flatten())
                 .chain(&self.impls_unheaded)
                 .copied()

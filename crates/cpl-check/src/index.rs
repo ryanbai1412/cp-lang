@@ -3,6 +3,7 @@
 use super::*;
 use cpl_base::unbuilt::Unbuilt;
 use cpl_items::decls::Role;
+use cpl_ty::ty::Cause;
 use std::collections::HashMap;
 
 impl Infer<'_> {
@@ -33,7 +34,7 @@ impl Infer<'_> {
                 );
                 return TExpr {
                     kind: TK::Error,
-                    ty: Ty::Error,
+                    ty: Ty::Error(Cause::Pending),
                     span,
                 };
             }
@@ -123,7 +124,7 @@ impl Infer<'_> {
                 );
                 return TExpr {
                     kind: TK::Error,
-                    ty: Ty::Error,
+                    ty: Ty::Error(Cause::Pending),
                     span: i.span,
                 };
             }
@@ -517,7 +518,7 @@ impl Infer<'_> {
             self.err(span, Unbuilt::SliceOpenEnd);
             return TExpr {
                 kind: TK::Error,
-                ty: Ty::Error,
+                ty: Ty::Error(Cause::Pending),
                 span,
             };
         };
@@ -557,7 +558,7 @@ impl Infer<'_> {
                 Some(a) => self.coerce(a, &pty),
                 None => {
                     let mk = |kind, ty| TExpr { kind, ty, span };
-                    let inner = self.optional_of(&pty).unwrap_or(Ty::Error);
+                    let inner = self.optional_of(&pty).unwrap_or(Ty::Error(Cause::Pending));
                     let no = mk(TK::Bool(false), Ty::Bool);
                     mk(TK::Struct(vec![no, mk(TK::Unset, inner)]), pty)
                 }

@@ -43,7 +43,7 @@ impl<'t> Named<'t> {
             | Ty::Var(_)
             | Ty::RangeEnds { .. }
             | Ty::Const(_)
-            | Ty::Error
+            | Ty::Error(_)
             | Ty::Hole => {}
         }
     }

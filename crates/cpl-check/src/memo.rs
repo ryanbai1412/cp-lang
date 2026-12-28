@@ -1,4 +1,5 @@
 //! A `@memo` fn, in a block or at the top level: the fn that answers from its table.
+use cpl_ty::ty::Cause;
 
 use super::lambda::{LamBody, LamParam};
 use super::*;
@@ -59,7 +60,7 @@ impl Infer<'_> {
             [k] => k.clone(),
             _ => match self.shapes.tuple(key.len()) {
                 Some(t) => Ty::Struct(t, key.clone(), Vec::new()),
-                None => Ty::Error,
+                None => Ty::Error(Cause::Pending),
             },
         };
         let targs = vec![key_ty.clone(), value.clone()];

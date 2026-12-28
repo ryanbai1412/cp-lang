@@ -79,7 +79,7 @@ impl<'a> Infer<'a> {
         let fd = self.items.f(f);
         match fd.self_ty {
             None => true,
-            Some(Ty::Param(i)) if !matches!(rt, Ty::Var(_) | Ty::Error | Ty::Param(_)) => {
+            Some(Ty::Param(i)) if !matches!(rt, Ty::Var(_) | Ty::Error(_) | Ty::Param(_)) => {
                 (fd.bounds.iter()).any(|(g, r)| *g == i && !self.impls().has_impl(rt, r.tr))
             }
             Some(_) => false,

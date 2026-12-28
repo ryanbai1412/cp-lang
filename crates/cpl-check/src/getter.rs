@@ -27,7 +27,7 @@ impl Infer<'_> {
             return v;
         };
         let v = self.call_fn(f, Some(recv), &[], span, None);
-        let called = matches!(self.shallow(&v.ty), Ty::Fn(..) | Ty::Clo(_) | Ty::Error);
+        let called = matches!(self.shallow(&v.ty), Ty::Fn(..) | Ty::Clo(_) | Ty::Error(_));
         if args.is_empty() && !called {
             self.called_bare(name, cpl_diag::msgs::check::GETTER_CALLED, span);
             return Self::error_node(span);
@@ -42,7 +42,7 @@ impl Infer<'_> {
         args: &[CallArg],
         span: Span,
     ) -> TExpr {
-        let called = matches!(self.shallow(&f.ty), Ty::Fn(..) | Ty::Clo(_) | Ty::Error);
+        let called = matches!(self.shallow(&f.ty), Ty::Fn(..) | Ty::Clo(_) | Ty::Error(_));
         if !args.is_empty() || called {
             return self.call_value(f, args, span);
         }

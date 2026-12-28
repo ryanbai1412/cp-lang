@@ -7,6 +7,7 @@ use super::*;
 use cpl_base::unbuilt::Unbuilt;
 use cpl_items::decls::Role;
 use cpl_syntax::SyntaxToken;
+use cpl_ty::ty::Cause;
 
 impl Infer<'_> {
     /// `Int` `v` as struct `to`, by the `from_int` fn `f` of its `@role(from_int)` trait `tr`.
@@ -41,7 +42,7 @@ impl Infer<'_> {
                 Resolution::Type(TypeRef::Core(decls::CoreType::Prim(p))),
             );
         }
-        let to = decls::prim_type(n).unwrap_or(Ty::Error);
+        let to = decls::prim_type(n).unwrap_or(Ty::Error(Cause::Pending));
         // `Int(` as typed, or `Int(a, b)`: still the core type, for hover and signature help.
         let Some(x) = x else {
             for a in args {
@@ -89,7 +90,7 @@ impl Infer<'_> {
         });
         let Some((tr, method, f)) = conv else {
             self.err(span, Unbuilt::ConversionWithoutConvert);
-            return mk(TK::Error, Ty::Error);
+            return mk(TK::Error, Ty::Error(Cause::Pending));
         };
         self.reach(f);
         let r = decls::TraitRef {
@@ -316,11 +317,11 @@ impl Infer<'_> {
     ) -> TExpr {
         let error = TExpr {
             kind: TK::Error,
-            ty: Ty::Error,
+            ty: Ty::Error(Cause::Pending),
             span,
         };
         let b = self.expr(base, None);
-        if self.shallow(&b.ty) == Ty::Error {
+        if self.shallow(&b.ty).is_error() {
             return error;
         }
         if let Ty::Param(_) = self.shallow(&b.ty) {
@@ -457,7 +458,7 @@ impl Infer<'_> {
         self.b.scopes.push(HashMap::new());
         let (stmts, whole) = self.held(x);
         // A value of no known type has no arms to count.
-        let known = !matches!(xt, Ty::Error | Ty::Var(_));
+        let known = !matches!(xt, Ty::Error(_) | Ty::Var(_));
         let mut counted = known;
         let mut ty = want.cloned();
         let was_joining = self.b.joining;

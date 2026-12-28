@@ -12,7 +12,7 @@ use cpl_syntax::literal::int_value;
 use cpl_syntax::ops::BinOp;
 use cpl_syntax::tree::SyntaxToken;
 use cpl_syntax::TokenKind;
-use cpl_ty::ty::{ConstArg, End};
+use cpl_ty::ty::{Cause, ConstArg, End};
 
 /// A body's axis and range types the checker gave, by item-relative span.
 pub(super) type Axes = HashMap<cpl_diag::Span, Ty>;
@@ -173,11 +173,11 @@ pub(super) fn alias(
                 a.len()
             ),
         ));
-        return Ty::Error;
+        return Ty::Error(Cause::Pending);
     }
     // An alias defined by itself is E0323 where it is declared (`alias_cycle`).
     if cx.expanding.contains(&id) {
-        return Ty::Error;
+        return Ty::Error(Cause::Pending);
     }
     let mut expanding = cx.expanding.clone();
     expanding.push(id);
@@ -251,7 +251,7 @@ fn trait_ref_unplaced(cx: &mut TyCx, t: &TyForm, errors: &mut Vec<Msg>) -> Optio
                 return None;
             };
             let args = (fs.iter())
-                .map(|f| f.ty().map_or(Ty::Error, |t| conv(cx, &t, errors)))
+                .map(|f| (f.ty()).map_or(Ty::Error(Cause::Pending), |t| conv(cx, &t, errors)))
                 .collect();
             Some(TraitRef { tr, args })
         }
@@ -358,7 +358,7 @@ pub(crate) fn names_in(t: &Type, out: &mut Vec<String>) {
 
 /// A type written among `Self, A, B..` re-read among `A, B..`.
 pub(super) fn shift_down(t: &Ty) -> Ty {
-    let tys: Vec<Ty> = std::iter::once(Ty::Error)
+    let tys: Vec<Ty> = std::iter::once(Ty::Error(Cause::Pending))
         .chain((0..64).map(Ty::Param))
         .collect();
     Subst {
@@ -389,7 +389,7 @@ pub(super) fn conv_form(cx: &mut TyCx, t: &TyForm, errors: &mut Vec<Msg>) -> Ty 
         TyForm::Param(i) => param(cx, *i),
         TyForm::SelfTy => cx.self_ty.clone().unwrap_or_else(|| {
             errors.push(Msg::internal("`Self` outside a trait or impl"));
-            Ty::Error
+            Ty::Error(Cause::Pending)
         }),
         TyForm::SelfAssoc(a) => {
             let s = cx.syms.get(&format!("Self.{}", cx.syms.text(*a)));
@@ -397,7 +397,7 @@ pub(super) fn conv_form(cx: &mut TyCx, t: &TyForm, errors: &mut Vec<Msg>) -> Ty 
                 Some(i) => param(cx, i),
                 None => {
                     errors.push(Msg::internal("`Self.R` outside its trait"));
-                    Ty::Error
+                    Ty::Error(Cause::Pending)
                 }
             }
         }
@@ -448,7 +448,7 @@ fn conv_unplaced(cx: &mut TyCx, t: &Type, errors: &mut Vec<Msg>) -> Ty {
     }
     // A type the parser could not read is the error type: the parser said why, once.
     if t.syntax().is_unread() {
-        return Ty::Error;
+        return Ty::Error(Cause::Pending);
     }
     match t {
         Type::Path(p) => {
@@ -486,19 +486,19 @@ fn conv_unplaced(cx: &mut TyCx, t: &Type, errors: &mut Vec<Msg>) -> Ty {
             (_, _) if o.is_mut() => unbuilt("Mut", errors),
             (Some(d), Some(inner)) => Ty::Struct(d, vec![conv(cx, &inner, errors)], Vec::new()),
             (None, _) => unbuilt("`?T` with no `@role(option)` struct", errors),
-            (Some(_), None) => Ty::Error,
+            (Some(_), None) => Ty::Error(Cause::Pending),
         },
         Type::Range(r) => match r.expr() {
             Some(Expr::Range(re)) => conv_range(cx, &re, errors),
             Some(_) => unbuilt("Value", errors),
-            None => Ty::Error,
+            None => Ty::Error(Cause::Pending),
         },
         Type::Array(a) => conv_array(cx, a, errors),
         Type::Fn(f) => super::fn_ty::conv_fn(cx, f, errors),
         Type::TypeOf(o) => item_of(cx, o, errors),
         Type::DomainBinder(b) => (b.name().and_then(|n| cx.syms.get(n.text())))
             .and_then(|s| cx.doms.get(&s).cloned())
-            .unwrap_or(Ty::Error),
+            .unwrap_or(Ty::Error(Cause::Pending)),
         // A result's `_`, filled in once its struct's domain parameters are known (R02.9.3).
         Type::Infer(_) if cx.ret_slots.is_some() => Ty::Hole,
         Type::Infer(_) => unbuilt("Value", errors),
@@ -562,7 +562,7 @@ fn conv_targ(cx: &mut TyCx, t: &Type, errors: &mut Vec<Msg>) -> Ty {
                 }
                 if run_time(s) {
                     errors.push(at(cx.item.as_ref(), seg.span(), run_time_value(seg.text())));
-                    return Ty::Error;
+                    return Ty::Error(Cause::Pending);
                 }
             }
         }
@@ -590,7 +590,7 @@ fn conv_targ(cx: &mut TyCx, t: &Type, errors: &mut Vec<Msg>) -> Ty {
                         Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, text)
                     };
                     errors.push(at(cx.item.as_ref(), n.span(), m));
-                    return Ty::Error;
+                    return Ty::Error(Cause::Pending);
                 }
                 return match &cx.item {
                     Some(i) => Ty::Const(ConstArg::At(i.at(e.syntax().span()))),
@@ -670,7 +670,7 @@ fn conv_path(cx: &mut TyCx, segs: &[SyntaxToken], a: Vec<Ty>, errors: &mut Vec<M
                 ),
             );
             errors.push(at(cx.item.as_ref(), span, msg));
-            return Ty::Error;
+            return Ty::Error(Cause::Pending);
         }
     }
     match cx.syms.get(&text) {
@@ -732,7 +732,7 @@ pub(super) fn named(cx: &mut TyCx, n: Sym, mut a: Vec<Ty>, errors: &mut Vec<Msg>
                             cpl_diag::codes::WRONG_ARG_COUNT,
                             format!("each value owns its domain `{name}`, so only a result or an impl over it leaves it out"),
                         ));
-                        Ty::Error
+                        Ty::Error(Cause::Pending)
                     }
                 });
             }
@@ -754,7 +754,7 @@ fn type_arg_count(name: &str, takes: usize, found: usize, errors: &mut Vec<Msg>)
         cpl_diag::codes::WRONG_ARG_COUNT,
         format!("`{name}` takes {takes} type arguments, found {found}"),
     ));
-    Ty::Error
+    Ty::Error(Cause::Pending)
 }
 
 /// What is wrong with `name`'s arguments `a`, each of the kind its parameter takes: a constant
@@ -766,7 +766,7 @@ pub fn targ_kinds(name: &str, values: &[usize], a: &[Ty]) -> Vec<Msg> {
         // A value's argument is a constant, or the fresh singleton domain `type Z = Mod(p)`
         // holds a runtime value in (R03.5.1).
         let value = matches!(t, Ty::Const(_)) || (values.contains(&i) && matches!(t, Ty::Dom(_)));
-        if matches!(t, Ty::Error | Ty::Param(_) | Ty::Var(_)) || values.contains(&i) == value {
+        if matches!(t, Ty::Error(_) | Ty::Param(_) | Ty::Var(_)) || values.contains(&i) == value {
             continue;
         }
         let text = match values.contains(&i) {
@@ -791,7 +791,7 @@ fn unknown(n: &str, errors: &mut Vec<Msg>) -> Ty {
         cpl_diag::codes::UNKNOWN_TYPE,
         format!("unknown type `{n}`"),
     ));
-    Ty::Error
+    Ty::Error(Cause::Pending)
 }
 
 pub(super) fn unbuilt(kind: &str, errors: &mut Vec<Msg>) -> Ty {
@@ -801,7 +801,7 @@ pub(super) fn unbuilt(kind: &str, errors: &mut Vec<Msg>) -> Ty {
         }
         .into(),
     );
-    Ty::Error
+    Ty::Error(Cause::Pending)
 }
 
 /// `(lo: A, hi: B)` is the record struct of those field names (R02.5.2); `(to: V, ..R without
@@ -840,7 +840,7 @@ fn conv_record(cx: &mut TyCx, r: &next::RecordType, errors: &mut Vec<Msg>) -> Ty
     };
     scope::see_fields(cx, d, &fields);
     let a = (fields.iter())
-        .map(|f| f.ty().map_or(Ty::Error, |x| conv(cx, &x, errors)))
+        .map(|f| (f.ty()).map_or(Ty::Error(Cause::Pending), |x| conv(cx, &x, errors)))
         .collect();
     Ty::Struct(d, a, Vec::new())
 }
@@ -894,7 +894,7 @@ fn conv_range(cx: &mut TyCx, re: &next::RangeExpr, errors: &mut Vec<Msg>) -> Ty 
         Some(m) => errors.push(m),
         None => errors.push(Unbuilt::RangeTypeOutsideBody.into()),
     }
-    Ty::Error
+    Ty::Error(Cause::Pending)
 }
 
 /// A range type's end: a constant, a value parameter of the declaration, or a value the top
@@ -1043,7 +1043,7 @@ fn counted(t: &Type) -> Option<Ty> {
 fn conv_array(cx: &mut TyCx, a: &next::ArrayType, errors: &mut Vec<Msg>) -> Ty {
     let dims: Vec<GenericArg> = a.dims().map(|d| d.args().collect()).unwrap_or_default();
     let Some(elem) = a.elem() else {
-        return Ty::Error;
+        return Ty::Error(Cause::Pending);
     };
     let axes: Vec<Type> = (dims.iter())
         .filter_map(|d| match d {
@@ -1060,7 +1060,7 @@ fn conv_array(cx: &mut TyCx, a: &next::ArrayType, errors: &mut Vec<Msg>) -> Ty {
             let given = cx.axes.is_some_and(|a| a.contains_key(&r.syntax().span()));
             if !given && !static_range(cx, &re) {
                 errors.push(Unbuilt::RangeIndexedArray.into());
-                return Ty::Error;
+                return Ty::Error(Cause::Pending);
             }
         }
     }
@@ -1084,7 +1084,7 @@ fn conv_array(cx: &mut TyCx, a: &next::ArrayType, errors: &mut Vec<Msg>) -> Ty {
         Some(array) => Ty::Struct(array, vec![i, e], Vec::new()),
         None => {
             errors.push(Msg::internal("`[D]T` needs the `@role(array)` struct"));
-            Ty::Error
+            Ty::Error(Cause::Pending)
         }
     }
 }
@@ -1112,7 +1112,7 @@ fn item_of(cx: &mut TyCx, o: &next::TypeOfType, errors: &mut Vec<Msg>) -> Ty {
     let msg = match arg {
         Some(Expr::Name(n)) => {
             let Some(k) = n.ident() else {
-                return Ty::Error;
+                return Ty::Error(Cause::Pending);
             };
             match cx.syms.get(k.text()).and_then(|s| (cx.names)(s)) {
                 Some(Named::Fn(f)) => return fn_ref(f),
@@ -1150,7 +1150,7 @@ fn item_of(cx: &mut TyCx, o: &next::TypeOfType, errors: &mut Vec<Msg>) -> Ty {
         _ => not_fn(),
     };
     errors.push(at(cx.item.as_ref(), span, msg));
-    Ty::Error
+    Ty::Error(Cause::Pending)
 }
 
 /// Converts a type written in a body: fn types get a placeholder set the checker replaces. It
@@ -1222,12 +1222,12 @@ fn without(
         Ty::Struct(s, args, _) => {
             let Some(fs) = cx.env.record_fields(s) else {
                 errors.push(missing(cx, "a type that is not a record"));
-                return Ty::Error;
+                return Ty::Error(Cause::Pending);
             };
             let fs: Vec<String> = fs.iter().map(|f| cx.syms.text(*f).to_string()).collect();
             let Some(made) = crate::records::without_shape(form, &fs) else {
                 errors.push(missing(cx, "the record"));
-                return Ty::Error;
+                return Ty::Error(Cause::Pending);
             };
             let Some(id) = record_named(cx, &made) else {
                 return unbuilt("RowWithout", errors);
@@ -1235,11 +1235,11 @@ fn without(
             let a = (made.iter())
                 .map(|f| match prefix.iter().find(|(n, _)| n == f) {
                     Some((_, Some(t))) => conv(cx, t, errors),
-                    Some((_, None)) => Ty::Error,
+                    Some((_, None)) => Ty::Error(Cause::Pending),
                     None => fs
                         .iter()
                         .position(|x| x == f)
-                        .map_or(Ty::Error, |k| args[k].clone()),
+                        .map_or(Ty::Error(Cause::Pending), |k| args[k].clone()),
                 })
                 .collect();
             Ty::Struct(id, a, Vec::new())
@@ -1254,7 +1254,10 @@ fn without(
                 Some(k) => {
                     if let Some(rows) = cx.rows {
                         let args = (prefix.iter())
-                            .map(|(_, t)| t.as_ref().map_or(Ty::Error, |t| conv(cx, t, errors)))
+                            .map(|(_, t)| {
+                                t.as_ref()
+                                    .map_or(Ty::Error(Cause::Pending), |t| conv(cx, t, errors))
+                            })
                             .collect();
                         rows.borrow_mut().push((i, form.clone(), args));
                     }
@@ -1262,14 +1265,14 @@ fn without(
                 }
                 None => {
                     errors.push(missing(cx, "the row bound"));
-                    Ty::Error
+                    Ty::Error(Cause::Pending)
                 }
             }
         }
-        Ty::Error => Ty::Error,
+        e @ Ty::Error(_) => e,
         _ => {
             errors.push(missing(cx, "a type that is not a record"));
-            Ty::Error
+            Ty::Error(Cause::Pending)
         }
     }
 }

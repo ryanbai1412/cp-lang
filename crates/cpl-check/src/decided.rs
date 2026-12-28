@@ -166,7 +166,7 @@ fn first_var(t: &Ty) -> Option<usize> {
         | Ty::Param(_)
         | Ty::Field(..)
         | Ty::Dom(_)
-        | Ty::Error
+        | Ty::Error(_)
         | Ty::Hole => None,
     }
 }

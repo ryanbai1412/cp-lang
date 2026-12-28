@@ -1,6 +1,7 @@
 //! Impl choice over std's declarations.
 use cpl_items::decls::*;
 use cpl_items::views::{Chosen, ImplChoice};
+use cpl_ty::ty::Cause;
 use cpl_ty::ty::*;
 
 fn trait_named(d: &Decls, name: &str) -> TraitId {
@@ -110,7 +111,7 @@ fn impls_on_answers_as_asking_every_trait() {
         Ty::Bool,
         Ty::Char,
         Ty::U64,
-        Ty::Error,
+        Ty::Error(Cause::Pending),
         list_of(d, Ty::Int),
     ];
     let int_args = |s: StructId| vec![Ty::Int; d.structs[s].generics.len()];

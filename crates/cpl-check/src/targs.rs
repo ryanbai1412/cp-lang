@@ -4,6 +4,7 @@ use super::expr::block;
 use super::member::{bare_name, written_types, Called};
 use super::*;
 use cpl_base::unbuilt::Unbuilt;
+use cpl_ty::ty::Cause;
 
 impl Infer<'_> {
     /// `f<A>` named as a value: the closure that calls `f` with `A`, as `f` alone is.
@@ -11,7 +12,7 @@ impl Infer<'_> {
         let targs = &written_types(g);
         let err = TExpr {
             kind: TK::Error,
-            ty: Ty::Error,
+            ty: Ty::Error(Cause::Pending),
             span,
         };
         let Some((base, n)) = g
@@ -85,7 +86,7 @@ impl Infer<'_> {
             self.err(span, Unbuilt::Expression { kind: kind_name(g) });
             return TExpr {
                 kind: TK::Error,
-                ty: Ty::Error,
+                ty: Ty::Error(Cause::Pending),
                 span,
             };
         };

@@ -8,6 +8,7 @@ use cpl_base::unbuilt::Unbuilt;
 use cpl_items::decls::Role;
 use cpl_syntax::grammar::Decorator;
 use cpl_syntax::TokenKind;
+use cpl_ty::ty::Cause;
 use std::collections::BTreeSet;
 
 mod arg;
@@ -243,7 +244,7 @@ impl Infer<'_> {
                     named = Named::Struct(d);
                     given = targs;
                 }
-                Ty::Error => return mk(TK::Error, Ty::Error),
+                e @ Ty::Error(_) => return mk(TK::Error, e),
                 to if matches!(args, [a] if a.label.is_none()) && decls::prim_type(n).is_none() => {
                     let v = self.arg_expr(&args[0], None);
                     let v = self.convert_value(to, v, span, Origin::Convert);
@@ -382,7 +383,7 @@ impl Infer<'_> {
             (None, Named::Alias(_)) => {
                 let name = n.to_string();
                 self.err(span, Unbuilt::AliasCall { name });
-                mk(TK::Error, Ty::Error)
+                mk(TK::Error, Ty::Error(Cause::Pending))
             }
             _ => {
                 self.err(
@@ -392,7 +393,7 @@ impl Infer<'_> {
                         format!("`{n}` cannot be called"),
                     ),
                 );
-                mk(TK::Error, Ty::Error)
+                mk(TK::Error, Ty::Error(Cause::Pending))
             }
         };
         let v = self.held_to(v, ranged);
@@ -442,7 +443,7 @@ impl Infer<'_> {
             let index = if Some(d) == self.array_id() {
                 self.shallow(&ts[0])
             } else {
-                Ty::Error
+                Ty::Error(Cause::Pending)
             };
             let Ty::Dom(i) = index else {
                 continue;
@@ -622,7 +623,7 @@ impl Infer<'_> {
         );
         TExpr {
             kind: TK::Error,
-            ty: Ty::Error,
+            ty: Ty::Error(Cause::Pending),
             span,
         }
     }
@@ -630,11 +631,11 @@ impl Infer<'_> {
         let (ps, r) = match self.shallow(&callee.ty) {
             Ty::Fn(ps, r, _) => (ps, r.result().clone()),
             Ty::Clo(c) => self.clo_sig(&c),
-            Ty::Error => {
+            Ty::Error(_) => {
                 self.unresolved_args(callee.span, args);
                 return TExpr {
                     kind: TK::Error,
-                    ty: Ty::Error,
+                    ty: Ty::Error(Cause::Pending),
                     span,
                 };
             }
@@ -648,7 +649,7 @@ impl Infer<'_> {
                 );
                 return TExpr {
                     kind: TK::Error,
-                    ty: Ty::Error,
+                    ty: Ty::Error(Cause::Pending),
                     span,
                 };
             }
@@ -1171,7 +1172,7 @@ impl Infer<'_> {
                         }
                         None => TExpr {
                             kind: TK::Error,
-                            ty: Ty::Error,
+                            ty: Ty::Error(Cause::Pending),
                             span,
                         },
                     })

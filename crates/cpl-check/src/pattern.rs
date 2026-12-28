@@ -1,5 +1,6 @@
 //! Patterns: the test a value meets and the names it binds (R01.7), and whether a list of them
 //! covers a type (R02.7.4).
+use cpl_ty::ty::Cause;
 mod destructure;
 mod literal_union;
 mod optional;
@@ -152,11 +153,11 @@ impl Infer<'_> {
     }
     /// `n`, bound to no type's value.
     fn bind_error(&mut self, n: &SyntaxToken, mutable: bool, span: Span, binds: &mut Vec<TStmt>) {
-        let l = self.bind_as(n.text(), Ty::Error, mutable, span);
+        let l = self.bind_as(n.text(), Ty::Error(Cause::Pending), mutable, span);
         self.binds(l, n);
         let e = TExpr {
             kind: TK::Error,
-            ty: Ty::Error,
+            ty: Ty::Error(Cause::Pending),
             span,
         };
         binds.push(TStmt::Let(l, e));
@@ -203,7 +204,7 @@ impl Infer<'_> {
         }
     }
     pub(super) fn mismatch(&mut self, span: Span, what: &str, t: &Ty) {
-        if self.shallow(t) == Ty::Error {
+        if self.shallow(t).is_error() {
             return;
         }
         let code = cpl_diag::codes::TYPE_MISMATCH;
@@ -283,7 +284,7 @@ impl Infer<'_> {
         if matches!(t, Ty::Var(_)) && !self.failed(&t) {
             self.err(span, Unbuilt::PatternOnUnknownType);
         }
-        matches!(t, Ty::Error | Ty::Var(_))
+        matches!(t, Ty::Error(_) | Ty::Var(_))
     }
     /// Whether `pat` is one name that binds, as `x` is and `None` or `E.V(..)` are not.
     pub(super) fn name_pattern(pat: &next::Pattern) -> bool {
@@ -328,7 +329,7 @@ impl Infer<'_> {
                 let t = match self.shallow(&v.ty) {
                     t if t.is_int_range() => Ty::Int,
                     t @ (Ty::Int | Ty::Bool | Ty::Char | Ty::U64 | Ty::F64) => t,
-                    Ty::Error => return None,
+                    Ty::Error(_) => return None,
                     // Any other literal, such as a string, matches what its type's `Eq` says
                     // is equal (R01.7).
                     t @ Ty::Struct(..) => {
@@ -811,7 +812,7 @@ impl Infer<'_> {
             }
             next::Pattern::Tuple(tp) => {
                 let tys = self.field_tys(t).map(|f| f.1).unwrap_or_default();
-                let at = |k: usize| tys.get(k).cloned().unwrap_or(Ty::Error);
+                let at = |k: usize| tys.get(k).cloned().unwrap_or(Ty::Error(Cause::Pending));
                 Space::Ctor(
                     0,
                     tp.patterns()
@@ -985,8 +986,10 @@ impl Infer<'_> {
                 .iter()
                 .find_map(|a| self.useful(rows, &[vec![a.clone()], rest.to_vec()].concat(), tys)),
             Space::Ctor(c, ps) => {
-                let field_tys = (ctors.as_ref().and_then(|cs| cs.get(*c)))
-                    .map_or_else(|| vec![Ty::Error; ps.len()], |c| c.1.clone());
+                let field_tys = (ctors.as_ref().and_then(|cs| cs.get(*c))).map_or_else(
+                    || vec![Ty::Error(Cause::Pending); ps.len()],
+                    |c| c.1.clone(),
+                );
                 let w = self.useful(
                     &spec(*c, ps.len()),
                     &[ps.clone(), rest.to_vec()].concat(),

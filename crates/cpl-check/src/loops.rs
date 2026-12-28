@@ -1,4 +1,5 @@
 //! Loops: `for` over a value, an iterator, a walk or a bound, and `yield from` (R06.3).
+use cpl_ty::ty::Cause;
 
 use super::*;
 use cpl_items::decls::Role;
@@ -85,7 +86,7 @@ impl<'a> Infer<'a> {
         };
         if let Some((n, at)) = parts {
             if self.destructure_said(f.decl, n, &elem, at, end) {
-                elem = Ty::Error;
+                elem = Ty::Error(Cause::Pending);
             }
         }
         let (var, body) = self.walk_each(pats, elem, body, span);
@@ -250,7 +251,7 @@ impl<'a> Infer<'a> {
                     self.err(span, Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, what));
                 }
                 for (k, p) in ps.iter().enumerate() {
-                    let ty = tys.get(k).cloned().unwrap_or(Ty::Error);
+                    let ty = tys.get(k).cloned().unwrap_or(Ty::Error(Cause::Pending));
                     let kind = TK::Field(Box::new(item.clone()), k);
                     self.let_pattern(p, false, TExpr { kind, ty, span }, &mut open);
                 }

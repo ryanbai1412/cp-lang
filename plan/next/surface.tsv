@@ -1009,6 +1009,7 @@ crates/cpl-syntax/src/visit.rs	fn leaves_from_parts
 crates/cpl-syntax/src/visit.rs	fn leaves_out_of
 crates/cpl-syntax/src/visit.rs	fn mentions_any
 crates/cpl-syntax/src/visit.rs	fn pattern_names
+crates/cpl-ty/src/cause.rs	enum Cause
 crates/cpl-ty/src/intr.rs	enum CheckKind
 crates/cpl-ty/src/intr.rs	enum FloatFn
 crates/cpl-ty/src/intr.rs	enum Intr
@@ -1060,3 +1061,4 @@ crates/cpl-ty/src/ty.rs	struct Subst
 crates/cpl-ty/src/ty.rs	struct TopValueId
 crates/cpl-ty/src/ty.rs	struct TraitId
 crates/cpl-ty/src/ty.rs	type LocalId
+crates/cpl-ty/src/ty.rs	use crate::cause::Cause

@@ -9,6 +9,7 @@ use cpl_base::ids::{ItemId, SourceId};
 use cpl_base::unbuilt::Unbuilt;
 use cpl_diag::Span;
 pub use cpl_ty::roles::Role;
+use cpl_ty::ty::Cause;
 pub use decorated::{DecoratorNames, DecoratorWord};
 pub use imports::{UseNames, UseWord};
 pub use marks::MarkIndex;
@@ -1462,7 +1463,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             }
             (None, None, None) => {
                 errors.push(untyped(item.at(p.name_span), d.syms.text(p.name)));
-                Ty::Error
+                Ty::Error(Cause::Pending)
             }
         };
         param_syms.push(p.name);

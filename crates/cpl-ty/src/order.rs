@@ -172,7 +172,7 @@ impl Ordered for Ty {
             Param(_) => 20,
             Dom(_) => 21,
             Var(_) => 22,
-            Error => 23,
+            Error(_) => 23,
             Field(..) => 24,
             Lends(_) => 25,
             Hole => 26,

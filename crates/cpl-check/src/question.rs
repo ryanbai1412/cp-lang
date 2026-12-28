@@ -3,6 +3,7 @@
 //! a `?T`'s payload, or a whole sequence of `?T` through `@operator("!")` (R02.4.8).
 use super::*;
 use cpl_base::unbuilt::Unbuilt;
+use cpl_ty::ty::Cause;
 
 /// An extent being checked: the scope depth it opened at, and each `?` operand in it, held.
 pub(super) struct Extent {
@@ -44,7 +45,7 @@ impl Infer<'_> {
         self.err(span, Msg::verdict(cpl_diag::codes::OPTIONAL_COMPARE, text));
         Some(TExpr {
             kind: TK::Error,
-            ty: Ty::Error,
+            ty: Ty::Error(Cause::Pending),
             span,
         })
     }
@@ -59,7 +60,7 @@ impl Infer<'_> {
         });
         let v = self.expr(e, inner.as_ref());
         let held = self.b.tries.pop().map(|x| x.held).unwrap_or_default();
-        if held.is_empty() || self.shallow(&v.ty) == Ty::Error {
+        if held.is_empty() || self.shallow(&v.ty).is_error() {
             return v;
         }
         let span = v.span;
@@ -71,7 +72,7 @@ impl Infer<'_> {
                 (opt.clone(), self.some(v, opt))
             }
         };
-        let inner = self.optional_of(&opt).unwrap_or(Ty::Error);
+        let inner = self.optional_of(&opt).unwrap_or(Ty::Error(Cause::Pending));
         let none = vec![mk(TK::Bool(false), Ty::Bool), mk(TK::Unset, inner)];
         held.into_iter().rev().fold(value, |acc, (t, x)| {
             let read = mk(TK::Var(t), x.ty.clone());
@@ -99,7 +100,7 @@ impl Infer<'_> {
         }
         let v = self.expr(x, None);
         let Some(inner) = self.optional_of(&v.ty) else {
-            if self.shallow(&v.ty) != Ty::Error {
+            if !self.shallow(&v.ty).is_error() {
                 let t = self.show(&v.ty);
                 let text = cpl_diag::msgs::ir::TYPE_MISMATCH_NEEDS_AN_OPTIONAL_FOUND.say(&[&t]);
                 self.err(span, Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, text));
@@ -202,7 +203,7 @@ impl<'a> Infer<'a> {
                 let t = self.show(&v.ty);
                 self.err(span, Unbuilt::Unwrap { ty: t });
             }
-            return mk(TK::Error, Ty::Error);
+            return mk(TK::Error, Ty::Error(Cause::Pending));
         };
         // On a place this is the payload place itself (decision 776).
         mk(TK::Unwrapped(Box::new(v)), inner)

@@ -26,7 +26,7 @@ impl Lw<'_> {
             kind,
             ty: Ty::Int,
         };
-        if matches!(x.ty, Ty::Int | Ty::Error) {
+        if matches!(x.ty, Ty::Int | Ty::Error(_)) {
             return int(v.kind);
         }
         // A parameter may be a domain that is a struct, as `Cut<D>`: its `ord` says it.

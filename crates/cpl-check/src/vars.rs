@@ -62,7 +62,7 @@ impl Infer<'_> {
             Ty::Int | Ty::Range(..) | Ty::RangeOf(_) | Ty::AnyRange(_) | Ty::RangeEnds { .. } => {}
             Ty::Const(_) | Ty::Bool | Ty::Char | Ty::U64 | Ty::I128 | Ty::F64 | Ty::Unit => {}
             Ty::Lent(_) | Ty::Clo(_) | Ty::Param(_) | Ty::Field(..) | Ty::Dom(_) => {}
-            Ty::Error | Ty::Hole => {}
+            Ty::Error(_) | Ty::Hole => {}
         }
     }
     /// How many of the body's own variables are still open: none from `close` to the end of

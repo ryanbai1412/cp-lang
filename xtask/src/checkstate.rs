@@ -4,17 +4,21 @@
 //! - `check.error-sites`: the places outside tests that make a `Ty::Error`. A `Ty::Error` a
 //!   pattern matches (`matches!`, a match arm, `if let`) or a comparison reads makes none.
 //! - `check.infer-fields`: the fields of the inference state, `Infer` and its `Body`.
+//! - `check.error-pending`: the `Cause::Pending`s outside tests in any crate, the error sites
+//!   K3b has still to classify (check.md 8).
 use std::path::Path;
 
 pub const ERROR_SITES: &str = "check.error-sites";
 pub const INFER_FIELDS: &str = "check.infer-fields";
+pub const ERROR_PENDING: &str = "check.error-pending";
 const SRC: &str = "crates/cpl-check/src";
 /// The structs holding the inference state: K5 replaces them with `Solver`, `Env` and `Sink`,
 /// and renames them here.
 const STATE: [&str; 2] = ["Infer", "Body"];
 
-/// `[(check.error-sites, n), (check.infer-fields, n)]`, or why a number can't be counted.
-pub fn measure(root: &Path) -> Result<[(&'static str, u64); 2], String> {
+/// `[(check.error-sites, n), (check.infer-fields, n), (check.error-pending, n)]`, or why a
+/// number can't be counted.
+pub fn measure(root: &Path) -> Result<[(&'static str, u64); 3], String> {
     let mut sites = 0;
     let mut fields = STATE.map(|_| None::<u64>);
     for file in crate::exit::files(&root.join(SRC), "rs") {
@@ -36,7 +40,28 @@ pub fn measure(root: &Path) -> Result<[(&'static str, u64); 2], String> {
             format!("{INFER_FIELDS}: no `struct {name}` in {SRC}; name the inference state's structs in xtask/src/checkstate.rs")
         })?;
     }
-    Ok([(ERROR_SITES, sites), (INFER_FIELDS, total)])
+    let mut pending = 0;
+    for file in crate::exit::files(&root.join("crates"), "rs") {
+        let rel = file.strip_prefix(root).unwrap_or(&file);
+        if rel.iter().any(|c| c == "tests" || c == "tests.rs") {
+            continue;
+        }
+        let text =
+            std::fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
+        pending += pending_sites(&untested(&tokens(&text)));
+    }
+    Ok([
+        (ERROR_SITES, sites),
+        (INFER_FIELDS, total),
+        (ERROR_PENDING, pending),
+    ])
+}
+
+/// The `Cause::Pending`s in `toks`.
+fn pending_sites(toks: &[String]) -> u64 {
+    toks.windows(3)
+        .filter(|w| w == &["Cause", "::", "Pending"])
+        .count() as u64
 }
 
 /// `text`'s Rust tokens with comments dropped and each literal one `""` or `''` token.
@@ -298,6 +323,14 @@ mod tests {
     }
 
     #[test]
+    fn a_pending_counts_where_code_names_it() {
+        let src = "let t = Ty::Error(Cause::Pending); // Cause::Pending\n\
+                   let s = \"Cause::Pending\"; let u = ty::Cause::Pending;\n\
+                   #[cfg(test)]\nmod tests { fn f() -> Cause { Cause::Pending } }";
+        assert_eq!(pending_sites(&untested(&tokens(src))), 2);
+    }
+
+    #[test]
     fn a_site_makes_an_error_and_a_pattern_or_comparison_makes_none() {
         for made in [
             "let t = Ty::Error;",
@@ -349,7 +382,7 @@ mod tests {
     #[test]
     fn the_checker_is_measured() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-        let [(_, sites), (_, fields)] = measure(root).unwrap();
-        assert!(sites > 0 && fields > 0);
+        let [(_, sites), (_, fields), (_, pending)] = measure(root).unwrap();
+        assert!(sites > 0 && fields > 0 && pending > 0);
     }
 }

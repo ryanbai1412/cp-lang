@@ -1,4 +1,5 @@
 //! Type and function-set variables: unification, coercion, display.
+use cpl_ty::ty::Cause;
 
 use super::member::Called;
 use super::variants::int_conversion;
@@ -210,7 +211,7 @@ impl<'a> Infer<'a> {
             Ty::Var(v) => Ty::Var(v),
             Ty::Const(c) => match const_int(self.values, &c) {
                 Some(k) => Ty::Const(cpl_ty::ty::ConstArg::Int(k)),
-                None => Ty::Error,
+                None => Ty::Error(Cause::Pending),
             },
             Ty::RangeEnds { lo, hi, inclusive } => {
                 use cpl_ty::ty::End;
@@ -461,7 +462,7 @@ impl<'a> Infer<'a> {
             // The error node fits anything. A variable compared with it stays open for what
             // fixes it, remembering the failure for `close` (check.md 4.2); one inside a type
             // is what the type's other uses decide.
-            (Ty::Error, t) | (t, Ty::Error) => {
+            (Ty::Error(_), t) | (t, Ty::Error(_)) => {
                 if let Ty::Var(x) = t {
                     self.fail_var(*x);
                 }
@@ -573,7 +574,7 @@ impl<'a> Infer<'a> {
     pub(super) fn optional_ty(&self, t: Ty) -> Ty {
         match self.optional_id() {
             Some(id) => Ty::Struct(id, vec![t], Vec::new()),
-            None => Ty::Error,
+            None => Ty::Error(Cause::Pending),
         }
     }
     pub(super) fn optional_of(&self, t: &Ty) -> Option<Ty> {
@@ -640,7 +641,7 @@ impl<'a> Infer<'a> {
     /// Whether `a` and `b` could be one type, an unknown fitting anything; nothing is solved.
     pub(super) fn fits(&self, a: &Ty, b: &Ty) -> bool {
         match (self.shallow(a), self.shallow(b)) {
-            (Ty::Var(_) | Ty::Error, _) | (_, Ty::Var(_) | Ty::Error) => true,
+            (Ty::Var(_) | Ty::Error(_), _) | (_, Ty::Var(_) | Ty::Error(_)) => true,
             (Ty::Struct(x, xs, _), Ty::Struct(y, ys, _)) => {
                 x == y && xs.len() == ys.len() && xs.iter().zip(&ys).all(|(p, q)| self.fits(p, q))
             }
@@ -839,7 +840,7 @@ impl<'a> Infer<'a> {
         let span = v.span;
         let mk = |kind, ty| TExpr { kind, ty, span };
         let opt = self.optional_ty(want.clone());
-        let inner = self.optional_of(&v.ty).unwrap_or(Ty::Error);
+        let inner = self.optional_of(&v.ty).unwrap_or(Ty::Error(Cause::Pending));
         let (hold, flag, val) = self.opened(v, inner);
         let fits = self.within(&val, want);
         let ok = Self::both(Some(flag.clone()), fits).unwrap_or(flag);
@@ -1105,7 +1106,7 @@ impl<'a> Infer<'a> {
         }
         // `T` converts to `?T` (R02.4.2).
         if let Some(inner) = self.optional_of(&want_s) {
-            if self.optional_of(&have).is_none() && !matches!(have, Ty::Var(_) | Ty::Error) {
+            if self.optional_of(&have).is_none() && !matches!(have, Ty::Var(_) | Ty::Error(_)) {
                 let v = self.coerce(e, &inner);
                 return self.some(v, want_s);
             }
@@ -1519,7 +1520,7 @@ fn takes(fd: &decls::FnDecl, i: usize) -> bool {
 /// `t` has no variable or error left in it.
 pub(super) fn ground(t: &Ty) -> bool {
     match t {
-        Ty::Var(_) | Ty::Error | Ty::Hole => false,
+        Ty::Var(_) | Ty::Error(_) | Ty::Hole => false,
         Ty::Raw(e) | Ty::Ref(e) | Ty::Lent(e) | Ty::RangeTo(e, ..) => ground(e),
         Ty::Struct(_, ts, _) => ts.iter().all(ground),
         Ty::Fn(ps, r, _) => ps.iter().all(ground) && ground(r),
@@ -1604,7 +1605,7 @@ pub fn show_ty(
         Ty::Param(i) => (generics.get(i)).map_or("?".into(), |g| items.text(*g).to_string()),
         Ty::Dom(d) => domains[&d].shown(),
         Ty::Var(_) | Ty::Hole => "_".into(),
-        Ty::Error => "<error>".into(),
+        Ty::Error(_) => "<error>".into(),
     }
 }
 

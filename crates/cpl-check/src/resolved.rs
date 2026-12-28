@@ -1,5 +1,6 @@
 //! What each name token of a body resolved to, recorded where the checker decides
 //! (editor/resolution.md). Tools read these facts; none of them looks a name up again.
+use cpl_ty::ty::Cause;
 
 use super::*;
 use cpl_base::ids::{NodeId, NodeRef};
@@ -433,11 +434,11 @@ impl Infer<'_> {
     ) -> TExpr {
         if let Some(base) = base {
             let of_type = self.type_named(&base);
-            let value =
-                of_type.is_none() || self.probe(|c| !matches!(c.expr(&base, None).ty, Ty::Error));
+            let value = of_type.is_none()
+                || self.probe(|c| !matches!(c.expr(&base, None).ty, Ty::Error(_)));
             let recv = match value {
                 true => self.expr(&base, None).ty,
-                false => Ty::Error,
+                false => Ty::Error(Cause::Pending),
             };
             let wanted = Wanted::Member(Box::new(MemberHole {
                 recv,

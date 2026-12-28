@@ -40,7 +40,7 @@ pub fn shaped_member(
 pub fn self_fits(items: &dyn Items, consts: Option<&dyn ConstInts>, f: FnId, recv: &Ty) -> bool {
     let f = items.f(f);
     match (f.self_ty.as_ref(), recv) {
-        (Some(Ty::Param(_)), _) | (_, Ty::Var(_) | Ty::Error) => true,
+        (Some(Ty::Param(_)), _) | (_, Ty::Var(_) | Ty::Error(_)) => true,
         (Some(st @ Ty::Struct(..)), _) => fit(consts, st, recv, &mut vec![None; f.generics.len()]),
         // `self: 0..` takes an `Int` receiver as a parameter of that type takes an argument.
         (Some(st), Ty::Int) if st.is_int_range() => true,

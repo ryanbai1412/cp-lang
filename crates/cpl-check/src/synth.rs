@@ -7,6 +7,7 @@ use super::member::Called;
 use super::*;
 use cpl_items::decls::Role;
 use cpl_items::SynthBody;
+use cpl_ty::ty::Cause;
 
 impl<'a> Infer<'a> {
     /// The body `b` of made fn `f`, its receiver and parameters bound to `params`.
@@ -327,7 +328,7 @@ impl<'a> Infer<'a> {
                         Some(Owner::Impl(k)) => Some(self.items.imp(k).for_.clone()),
                         _ => None,
                     })
-                    .unwrap_or(Ty::Error);
+                    .unwrap_or(Ty::Error(Cause::Pending));
                 let tys = self.struct_field_tys(&of, span);
                 self.counts(&tys, *count, span)
             }
