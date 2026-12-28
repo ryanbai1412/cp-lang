@@ -978,7 +978,7 @@ impl<'a> Infer<'a> {
                     .unwrap_or_else(|| Ty::Error(self.unsaid(span)));
                 match written[0].value() {
                     Some(x) => self.domain_from(dty, &x, span),
-                    None => Self::error_node(span),
+                    None => self.unread(span),
                 }
             }
             (_, Some(n)) if self.bare_variant(n, want).is_some() => {
@@ -1258,7 +1258,7 @@ impl Infer<'_> {
                 }
                 None => Self::error_node(span),
             },
-            _ => Self::error_node(span),
+            _ => self.unread(span),
         }
     }
 

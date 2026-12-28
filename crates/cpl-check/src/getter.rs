@@ -15,8 +15,8 @@ impl Infer<'_> {
         span: Span,
         want: Option<&Ty>,
     ) -> TExpr {
-        if self.aka_args(&f, &recv, call, span) {
-            return Self::error_node(span);
+        if let Some(said) = self.aka_args(&f, &recv, call, span) {
+            return Self::error_said(span, said);
         }
         let Some((args, name)) = call.zip(getter) else {
             let (seen, decl) = (self.errors.len(), f.decl);

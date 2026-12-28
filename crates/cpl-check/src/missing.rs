@@ -152,26 +152,24 @@ impl<'a> Infer<'a> {
         recv: &TArg,
         call: Option<&[CallArg]>,
         span: Span,
-    ) -> bool {
+    ) -> Option<Cause> {
         let (Some(args), TArg::Value(x) | TArg::Mut(x)) = (call, recv) else {
-            return false;
+            return None;
         };
         let (n, mine) = (args.len(), self.items.f(own.decl));
         let need = mine.params.iter().filter(|p| p.default.is_none()).count();
         if (need..=mine.params.len()).contains(&n) {
-            return false;
+            return None;
         }
         let (m, rt) = (&mine.name, self.recv_ty(&x.ty));
-        let Some(f) = (self.methods.renamed_from(m).into_iter()).find_map(|id| {
+        let f = (self.methods.renamed_from(m).into_iter()).find_map(|id| {
             let f = self.items.f(id);
             (f.aka_args.iter()).find(|(a, k)| a == m && *k == n)?;
             let generic = matches!(f.self_ty, Some(Ty::Param(_)));
             (self.member_named(&rt, self.syms.get(&f.name)).is_some()
                 || (!generic && self.self_fits(id, &rt)))
             .then_some(f)
-        }) else {
-            return false;
-        };
+        })?;
         let help = format!(
             "`{m}` with {n} argument{} is spelled `{}`: `{}`",
             if n == 1 { "" } else { "s" },
@@ -179,12 +177,11 @@ impl<'a> Infer<'a> {
             self.called_as(&format!("{}.", self.text(x.span)), f, call)
         );
         let text = format!("expected {} arguments, found {n}", mine.params.len());
-        self.err_help(
+        Some(self.fail_help(
             span,
             Msg::verdict(cpl_diag::codes::WRONG_ARG_COUNT, text),
             Some(help),
-        );
-        true
+        ))
     }
     /// `list(map(int, input().split()))`: an unknown name, just reported at `callee`, called on
     /// a read of the input. Python's line read gets the help that input is read by token here,
