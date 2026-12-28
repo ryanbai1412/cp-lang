@@ -2,7 +2,7 @@
 # one needs a tests/debt.toml row `item = "metric: NAME"`. `cargo xtask arch --fix`
 # records the ones it measures.
 check.error-pending = { value = 3, direction = "down" }
-check.error-sites = { value = 73, direction = "down" }
+check.error-sites = { value = 72, direction = "down" }
 check.infer-fields = { value = 123, direction = "down" }
 check.no-error-count = { value = 2, direction = "down" }
 forms-gaps = { value = 1, direction = "down" }
