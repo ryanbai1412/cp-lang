@@ -198,7 +198,7 @@ class WorkflowTest(unittest.TestCase):
             self.assertEqual(out.returncode, 0, out.stderr)
             self.assertEqual(out.stdout, "")
             with open(calls, encoding="utf-8") as f:
-                views = [l for l in f if l.startswith("run view")]
+                views = [l for l in f if l.startswith("api") and "/check-runs" in l]
             self.assertEqual(len(views), 1, "only the run newer than the live build is inspected")
 
     def test_the_site_deploys_only_when_every_browser_part_passed(self):
@@ -208,10 +208,11 @@ class WorkflowTest(unittest.TestCase):
             for name, body in (
                 ("curl", fake_curl('{"commit":"live","built":"2026-11-23T16:15:00Z"}')),
                 ("gh", '[ "$2" = list ] && printf "%s\\n" "2 new 2026-11-23T18:00:00Z" "1 old 2026-11-23T17:00:00Z"\n'
-                       '[ "$2" = view ] && [ "$3" = 2 ] && printf "%s\\n" "success site build" '
+                       '[ "$1" = api ] && [[ "$2" = */commits/new/check-runs* ]] && printf "%s\\n" "success site build" '
                        '"success site browser tests (1/2)" "failure site browser tests (2/2)"\n'
-                       '[ "$2" = view ] && [ "$3" = 1 ] && printf "%s\\n" "success site build" '
-                       '"success site browser tests (1/2)" "success site browser tests (2/2)"\ntrue'),
+                       '[ "$1" = api ] && [[ "$2" = */commits/old/check-runs* ]] && printf "%s\\n" "success site build" '
+                       '"success site browser tests (1/2)" "success site browser tests (2/2)"\n'
+                       '[ "$1" = api ] && [[ "$2" = */compare/old...live ]] && echo behind\ntrue'),
             ):
                 path = os.path.join(d, name)
                 with open(path, "w", encoding="utf-8") as f:
