@@ -932,7 +932,7 @@ impl<'a> Infer<'a> {
             if let Ty::Const(c) = self.shallow(t) {
                 return match const_int(self.values, &c) {
                     Some(k) => lit(k),
-                    None => Self::error_node(span),
+                    None => self.unsaid_node(span),
                 };
             }
         }

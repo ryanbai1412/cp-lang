@@ -447,7 +447,7 @@ impl Infer<'_> {
             }));
             self.resolve(dot, Resolution::Error { wanted });
         }
-        Self::error_node(span)
+        self.unread(span)
     }
 
     /// The parts of `e`, a form this checker refuses unchecked: each still checks, so its names

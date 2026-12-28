@@ -475,7 +475,7 @@ impl Infer<'_> {
             return Self::error_said(span, said);
         }
         let Some(decls::Member::Method(m, ts, ss)) = found else {
-            return Self::error_node(span);
+            return self.unsaid_node(span);
         };
         let f = self.fnref(m, ts, ss, span);
         let targs = f.targs.clone();

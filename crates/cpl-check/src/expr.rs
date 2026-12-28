@@ -911,7 +911,7 @@ impl<'a> Infer<'a> {
                     Ok(Some((tr, m))) => {
                         self.static_call(Ty::Param(0), tr, m, own, Some(args), span)
                     }
-                    Ok(None) => Self::error_node(span),
+                    Ok(None) => self.unsaid_node(span),
                     Err(two) => self.two_traits_give(two, n, &Ty::Param(0), own, "", span),
                 });
             }
