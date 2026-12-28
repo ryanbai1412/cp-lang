@@ -14,23 +14,23 @@ impl Infer<'_> {
         callee: Option<(FnId, u32)>,
         t: &Ty,
         span: Span,
-    ) {
+    ) -> Cause {
         if !matches!(self.shallow(t), Ty::Struct(..)) {
             if self.mentions_error(t) {
-                return;
+                return self.error_of(t, span);
             }
             if self.unknown(t) {
-                return self.err(span, Unbuilt::LetPattern);
+                return self.fail(span, Unbuilt::LetPattern);
             }
         }
-        if (callee.and_then(|(f, end)| self.destructure_said(f, n, t, span, end))).is_some() {
-            return;
+        if let Some(said) = callee.and_then(|(f, end)| self.destructure_said(f, n, t, span, end)) {
+            return said;
         }
         let what = match matches!(p, next::Pattern::Record(_)) {
             true => "a record pattern".to_string(),
             false => format!("a tuple pattern of {n}"),
         };
-        self.mismatch(span, &what, t);
+        self.mismatch(span, &what, t)
     }
     /// A tuple pattern of `n` at `at` that can't open `t`, what `callee` gives (its call ends
     /// at `end`): `callee`'s `@on_destructure` says why, with its fix (R02.5.5). What it said.

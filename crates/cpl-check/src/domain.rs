@@ -280,7 +280,8 @@ impl Infer<'_> {
     fn domain_def(&mut self, name: &str, d: &next::DomainDecl, span: Span, out: &mut Vec<TStmt>) {
         let pats: Vec<next::Pattern> = d.patterns().collect();
         let Some(def) = d.size() else {
-            return self.refuse_domain(name, span, "a domain with no size".to_string());
+            self.refuse_domain(name, span, "a domain with no size".to_string());
+            return;
         };
         if !pats.is_empty() {
             return self.domain_let(name, &def, &pats, span, out);
@@ -330,11 +331,12 @@ impl Infer<'_> {
         }
     }
     /// A domain form not built yet: `N` names nothing a later use can trip on.
-    fn refuse_domain(&mut self, name: &str, span: Span, kind: String) {
+    fn refuse_domain(&mut self, name: &str, span: Span, kind: String) -> Cause {
         let said = self.fail(span, Unbuilt::DomainKind { kind });
         let sym = self.b.syms.intern(self.syms, name);
-        self.b.doms.insert(sym, Ty::Error(said));
+        self.b.doms.insert(sym, Ty::Error(said.clone()));
         self.refuse_name(name);
+        said
     }
     /// `let (domain N, i) = e`: `e` is held whole, `N` names its fresh domain afresh, and each
     /// other pattern binds the field in its position (R02.5.5).
@@ -349,9 +351,9 @@ impl Infer<'_> {
         let v = self.expr(def, None);
         let ty = self.zonk(&v.ty);
         let Some((d, fields)) = self.field_tys(&ty) else {
-            self.refuse_domain(name, span, "an untyped domain binding".to_string());
+            let said = self.refuse_domain(name, span, "an untyped domain binding".to_string());
             for p in pats {
-                self.bind_unknown(p, false, out);
+                self.bind_unknown(p, false, out, &said);
             }
             return;
         };

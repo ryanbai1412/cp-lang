@@ -152,12 +152,19 @@ impl Infer<'_> {
         }
     }
     /// `n`, bound to no type's value.
-    fn bind_error(&mut self, n: &SyntaxToken, mutable: bool, span: Span, binds: &mut Vec<TStmt>) {
-        let l = self.bind_as(n.text(), Ty::Error(Cause::Pending), mutable, span);
+    fn bind_error(
+        &mut self,
+        n: &SyntaxToken,
+        mutable: bool,
+        span: Span,
+        binds: &mut Vec<TStmt>,
+        cause: &Cause,
+    ) {
+        let l = self.bind_as(n.text(), Ty::Error(cause.clone()), mutable, span);
         self.binds(l, n);
         let e = TExpr {
             kind: TK::Error,
-            ty: Ty::Error(Cause::Pending),
+            ty: Ty::Error(cause.clone()),
             span,
         };
         binds.push(TStmt::Let(l, e));
@@ -168,51 +175,54 @@ impl Infer<'_> {
         pat: &next::Pattern,
         mutable: bool,
         binds: &mut Vec<TStmt>,
+        cause: &Cause,
     ) {
         let span = self.at(pat);
         match pat {
             next::Pattern::Path(p) => match Self::path_form(p) {
-                Some(PathForm::Bind(n)) => self.bind_error(&n, mutable || p.is_var(), span, binds),
+                Some(PathForm::Bind(n)) => {
+                    self.bind_error(&n, mutable || p.is_var(), span, binds, cause)
+                }
                 Some(PathForm::Ctor(_, args)) => {
-                    (args.iter()).for_each(|a| self.bind_unknown(a, mutable, binds))
+                    (args.iter()).for_each(|a| self.bind_unknown(a, mutable, binds, cause))
                 }
                 None | Some(PathForm::None) => {}
             },
             next::Pattern::Paren(p) => {
                 if let Some(p) = p.pattern() {
-                    self.bind_unknown(&p, mutable, binds)
+                    self.bind_unknown(&p, mutable, binds, cause)
                 }
             }
             next::Pattern::Tuple(t) => {
-                (t.patterns()).for_each(|p| self.bind_unknown(&p, mutable, binds))
+                (t.patterns()).for_each(|p| self.bind_unknown(&p, mutable, binds, cause))
             }
             next::Pattern::Record(r) => {
                 for f in r.fields() {
                     match (f.pattern(), f.name()) {
-                        (Some(p), _) => self.bind_unknown(&p, mutable, binds),
-                        (None, Some(n)) => self.bind_error(&n, mutable, n.span(), binds),
+                        (Some(p), _) => self.bind_unknown(&p, mutable, binds, cause),
+                        (None, Some(n)) => self.bind_error(&n, mutable, n.span(), binds, cause),
                         (None, None) => {}
                     }
                 }
             }
             next::Pattern::Or(o) => {
                 if let Some(p) = o.alternatives().next() {
-                    self.bind_unknown(&p, mutable, binds)
+                    self.bind_unknown(&p, mutable, binds, cause)
                 }
             }
             next::Pattern::Wildcard(_) | next::Pattern::Literal(_) => {}
         }
     }
-    pub(super) fn mismatch(&mut self, span: Span, what: &str, t: &Ty) {
+    pub(super) fn mismatch(&mut self, span: Span, what: &str, t: &Ty) -> Cause {
         if self.shallow(t).is_error() {
-            return;
+            return self.error_of(t, span);
         }
         let code = cpl_diag::codes::TYPE_MISMATCH;
         let t = self.show(t);
-        self.err(
+        self.fail(
             span,
             Msg::verdict(code, format!("{what} cannot match a `{t}`")),
-        );
+        )
     }
 
     /// `v` holds no value: the pattern `None`'s test, on the optional's flag.
@@ -279,12 +289,12 @@ impl Infer<'_> {
         mk(TK::Cmp(CmpOp::Eq, Box::new(tag), Box::new(i)), Ty::Bool)
     }
     /// Whether `v`'s type is not known, so a pattern against it only binds its names.
-    fn untyped(&mut self, v: &TExpr, span: Span) -> bool {
+    fn untyped(&mut self, v: &TExpr, span: Span) -> Option<Cause> {
         let t = self.shallow(&v.ty);
         if matches!(t, Ty::Var(_)) && !self.failed(&t) {
-            self.err(span, Unbuilt::PatternOnUnknownType);
+            return Some(self.fail(span, Unbuilt::PatternOnUnknownType));
         }
-        matches!(t, Ty::Error(_) | Ty::Var(_))
+        matches!(t, Ty::Error(_) | Ty::Var(_)).then(|| self.error_of(&t, span))
     }
     /// Whether `pat` is one name that binds, as `x` is and `None` or `E.V(..)` are not.
     pub(super) fn name_pattern(pat: &next::Pattern) -> bool {
@@ -301,8 +311,8 @@ impl Infer<'_> {
     ) -> Option<TExpr> {
         let span = self.at(pat);
         let mk = |kind, ty| TExpr { kind, ty, span };
-        if self.untyped(v, span) {
-            self.bind_unknown(pat, mutable, binds);
+        if let Some(cause) = self.untyped(v, span) {
+            self.bind_unknown(pat, mutable, binds, &cause);
             return None;
         }
         match pat {
@@ -537,11 +547,13 @@ impl Infer<'_> {
             };
             let t = match p {
                 Part::Pat(p) => self.refute(p, &part, mutable, binds),
-                Part::Name(n) if self.untyped(&part, span) => {
-                    self.bind_error(n, mutable, span, binds);
-                    None
-                }
-                Part::Name(n) => self.refute_name(n, span, &part, mutable, binds),
+                Part::Name(n) => match self.untyped(&part, span) {
+                    Some(cause) => {
+                        self.bind_error(n, mutable, span, binds, &cause);
+                        None
+                    }
+                    None => self.refute_name(n, span, &part, mutable, binds),
+                },
             };
             test = Self::both(test, t);
         }

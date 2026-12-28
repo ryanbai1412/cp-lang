@@ -566,7 +566,7 @@ impl<'a> Infer<'a> {
                 self.fail(span, Unbuilt::IfLet { ty: t })
             });
             // Its names are the error, so their uses say nothing more.
-            self.bind_unknown(pat, false, &mut Vec::new());
+            self.bind_unknown(pat, false, &mut Vec::new(), &cause);
             return TExpr {
                 kind: TK::Error,
                 ty: Ty::Error(cause),
@@ -731,8 +731,8 @@ impl<'a> Infer<'a> {
         };
         out.push(TStmt::Let(whole, v));
         let Some((s, tys)) = self.field_tys(&read.ty) else {
-            self.cannot_open(p, parts.len(), callee, &read.ty, span);
-            return self.bind_unknown(p, mutable, out);
+            let said = self.cannot_open(p, parts.len(), callee, &read.ty, span);
+            return self.bind_unknown(p, mutable, out, &said);
         };
         let names = self.field_names(s);
         let record = self.items.s(s).record;
@@ -741,8 +741,8 @@ impl<'a> Infer<'a> {
             && !record
             && self.shapes.tuple(parts.len()) != Some(s)
         {
-            self.cannot_open(p, parts.len(), callee, &read.ty, span);
-            return self.bind_unknown(p, mutable, out);
+            let said = self.cannot_open(p, parts.len(), callee, &read.ty, span);
+            return self.bind_unknown(p, mutable, out, &said);
         }
         if exact && record && names.len() != parts.len() {
             let (n, have) = (parts.len(), names.len());
@@ -759,9 +759,9 @@ impl<'a> Infer<'a> {
                         let t = self.show(&read.ty);
                         let code = cpl_diag::codes::TYPE_MISMATCH;
                         let text = format!("`{t}` has no field `{}`", l.text());
-                        self.err(l.span(), Msg::verdict(code, text));
+                        let said = self.fail(l.span(), Msg::verdict(code, text));
                         if let Some(q) = &q {
-                            self.bind_unknown(q, mutable, out);
+                            self.bind_unknown(q, mutable, out, &said);
                         }
                         continue;
                     }
@@ -859,14 +859,14 @@ impl<'a> Infer<'a> {
     }
     /// `var p = mut x`: a `mut` lend is bound only by `let`, since `=` on it writes the place
     /// (R05.3.7).
-    fn var_binds_mut_lend(&mut self, l: &next::LetStmt, at: Span) -> bool {
+    fn var_binds_mut_lend(&mut self, l: &next::LetStmt, at: Span) -> Option<Cause> {
         let bad = l.is_var() && matches!(l.value(), Some(next::Expr::Mut(_)));
         if bad {
             let m = "a `mut` lend is bound only by `let`, since `=` on it writes the place";
             let code = cpl_diag::codes::MUT_OF_IMMUTABLE;
-            self.err(at, Msg::verdict(code, m.to_string()));
+            return Some(self.fail(at, Msg::verdict(code, m.to_string())));
         }
-        bad
+        None
     }
     /// `let p: T = v`, `var p = v`, `let p = v else: leave` and `var a: T` (R01.6).
     fn let_stmt(&mut self, l: &next::LetStmt, out: &mut Vec<TStmt>) {
@@ -894,23 +894,22 @@ impl<'a> Infer<'a> {
         at: Span,
         out: &mut Vec<TStmt>,
     ) {
-        if self.var_binds_mut_lend(l, at) {
-            return self.bind_unknown(pat, mutable, out);
+        if let Some(said) = self.var_binds_mut_lend(l, at) {
+            return self.bind_unknown(pat, mutable, out, &said);
         }
         let Some(init) = l.value() else {
             // `var a: T` with no value: the parser has said so, and `a` is still declared, so
             // what names it below is checked as if the value were there.
-            let t = l
-                .ty()
-                .map_or(Ty::Error(Cause::Pending), |t| self.body_ty(&t, out));
+            let unread = Cause::Parse(self.b.item.at(at));
+            let t = (l.ty()).map_or(Ty::Error(unread.clone()), |t| self.body_ty(&t, out));
             match pat {
                 next::Pattern::Path(p) => match super::pattern::bind_name(p) {
                     Some(n) => {
                         self.bind_named(&n, t);
                     }
-                    None => self.bind_unknown(pat, mutable, out),
+                    None => self.bind_unknown(pat, mutable, out, &unread),
                 },
-                _ => self.bind_unknown(pat, mutable, out),
+                _ => self.bind_unknown(pat, mutable, out, &unread),
             }
             return;
         };
