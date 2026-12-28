@@ -423,6 +423,43 @@ impl AkaArg {
     }
 }
 
+/// The unlabelled argument of `@!multitest(word)`: how the cases are counted (R10.1.1).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum MultitestArg {
+    /// Cases run until input ends, with no count read.
+    UntilEof,
+}
+
+impl MultitestArg {
+    /// Each row: the variant, its spelling and the spec rule that defines it.
+    pub const ROWS: [(MultitestArg, &'static str, &'static str); 1] =
+        [(MultitestArg::UntilEof, "until_eof", "R10.1.1")];
+
+    /// The argument `word` is, if any.
+    pub fn of(word: &str) -> Option<MultitestArg> {
+        Self::ROWS.iter().find(|r| r.1 == word).map(|r| r.0)
+    }
+}
+
+/// A context the language itself provides, which `with name(..)` sets and `uses name` passes
+/// on (R09.1.3).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum BuiltinContext {
+    /// `checks`: whether checked operations check.
+    Checks,
+}
+
+impl BuiltinContext {
+    /// Each row: the variant, its spelling and the spec rule that defines it.
+    pub const ROWS: [(BuiltinContext, &'static str, &'static str); 1] =
+        [(BuiltinContext::Checks, "checks", "R09.1.3")];
+
+    /// The built-in context `name` is, if any.
+    pub fn of(name: &str) -> Option<BuiltinContext> {
+        Self::ROWS.iter().find(|r| r.1 == name).map(|r| r.0)
+    }
+}
+
 /// A labelled argument of a library's diagnostic decorator, `@on_unimplemented`'s,
 /// `@reject`'s or `@on_destructure`'s; the message is the one without a label.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

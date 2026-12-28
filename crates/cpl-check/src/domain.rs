@@ -823,7 +823,7 @@ fn written_end(e: &next::Expr, inner: bool) -> Option<String> {
         next::Expr::Literal(_) => decls::literal_int(e)?.to_string(),
         next::Expr::Name(n) => n.ident()?.text().to_string(),
         next::Expr::Paren(p) => written_end(&p.inner()?, inner)?,
-        next::Expr::Prefix(p) if p.op()?.text() == "-" => {
+        next::Expr::Prefix(p) if p.op_kind() == Some(cpl_syntax::ops::UnOp::Neg) => {
             format!("-{}", written_end(&p.operand()?, true)?)
         }
         next::Expr::Bin(b) => {

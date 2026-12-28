@@ -12,7 +12,7 @@ use cpl_items::views::{self as views, Items, TypeTables};
 use cpl_items::{diag, kind_name, modules, records};
 use cpl_syntax::ast::{self as next, AstNode};
 use cpl_syntax::fall_through;
-use cpl_syntax::grammar::Decorator;
+use cpl_syntax::grammar::{Decorator, MultitestArg};
 use cpl_syntax::ops::{BinOp, CmpOp, UnOp};
 use cpl_ty::intr::{CheckKind, Scalar};
 use cpl_ty::ty::Cause;
@@ -1222,7 +1222,7 @@ impl<'a> Checker<'a> {
                 .and_then(|x| x.name())
                 .into_iter()
                 .chain(s.decorators().iter().filter_map(next::Decorator::name))
-                .filter(|n| !(memo_item && n.text() == "memo"))
+                .filter(|n| !(memo_item && Decorator::of(n.text()) == Some(Decorator::Memo)))
                 .map(|t| t.text().to_string())
                 .collect();
             for name in unbuilt {
@@ -1904,7 +1904,7 @@ fn case_count(m: &next::Directive) -> Option<bool> {
         a.label().is_none()
             && !a.is_mut()
             && matches!(a.value(), Some(next::Expr::Name(n))
-                if n.ident().is_some_and(|t| t.text() == "until_eof"))
+                if n.ident().and_then(|t| MultitestArg::of(t.text())) == Some(MultitestArg::UntilEof))
     };
     match &args[..] {
         [] => Some(true),

@@ -919,9 +919,11 @@ crates/cpl-syntax/src/grammar.rs	const KEYWORD_KINDS
 crates/cpl-syntax/src/grammar.rs	const REMOVED_KEYWORDS
 crates/cpl-syntax/src/grammar.rs	const REMOVED_OPTIONAL_SPELLINGS
 crates/cpl-syntax/src/grammar.rs	enum AkaArg
+crates/cpl-syntax/src/grammar.rs	enum BuiltinContext
 crates/cpl-syntax/src/grammar.rs	enum Contextual
 crates/cpl-syntax/src/grammar.rs	enum DecoratorKind
 crates/cpl-syntax/src/grammar.rs	enum LintArg
+crates/cpl-syntax/src/grammar.rs	enum MultitestArg
 crates/cpl-syntax/src/grammar.rs	enum RoleMember
 crates/cpl-syntax/src/grammar.rs	enum SaidArg
 crates/cpl-syntax/src/grammar.rs	enum StressKind
