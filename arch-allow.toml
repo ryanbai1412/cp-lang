@@ -41,7 +41,7 @@
 "crates/cpl-check/src/lib.rs" = 1925
 "crates/cpl-check/src/member.rs" = 1425
 "crates/cpl-check/src/pattern.rs" = 1125
-"crates/cpl-check/src/range.rs" = 1100
+"crates/cpl-check/src/range.rs" = 1075
 "crates/cpl-check/src/stmt.rs" = 1775
 "crates/cpl-check/src/unify.rs" = 1750
 "crates/cpl-cpp/src/lib.rs" = 1050

@@ -496,52 +496,67 @@ impl Infer<'_> {
         want: Option<&Ty>,
         span: Span,
     ) -> TExpr {
-        let (args, d) = match (lo, hi) {
-            (Some(lo), Some(hi)) => {
-                // `Int` only by default: an end may be a cut or position whose type the end
-                // itself decides, as `(if let l = left[i]: l.r else: D.cuts.nth(0))..r`.
-                let first = self.expr(lo, None);
-                // An end that is an error node leaves the range one too, not a range of `Int`.
-                if self.is_error(&first.ty) {
-                    self.expr(hi, None);
-                    return Self::error_said(span, self.error_of(&first.ty, span));
-                }
-                let first = match self.unknown(&first.ty) {
-                    true => self.coerce(first, &Ty::Int),
-                    false => first,
-                };
-                let int_first = step.is_none() && self.shallow(&first.ty) == Ty::Int;
-                let first = match self.whole_of(want) {
-                    // An integer range's cuts are its `Int`s: `u[l..r]` on `[0..4]T` (R04.4.30).
-                    Some(d) if int_first && self.int_cuts(&d) => {
-                        let int = |kind| TExpr {
-                            kind,
-                            ty: Ty::Int,
-                            span,
-                        };
-                        let lo = self.cut_ordinal(d.clone(), first);
-                        let hi = self.expr(hi, Some(&Ty::Int));
-                        let mut hi = match self.shallow(&hi.ty) == Ty::Int {
-                            true => self.cut_ordinal(d.clone(), hi),
-                            false => self.coerce(hi, &d),
-                        };
-                        if inclusive {
-                            let one = Box::new(int(TK::Int(1)));
-                            hi = int(TK::Bin(BinOp::Add, Box::new(hi), one));
-                        }
-                        return self.range_built(vec![lo, hi, int(TK::Int(1))], d, span);
-                    }
-                    Some(d @ Ty::Dom(_)) if int_first => self.coerce(first, &d),
-                    _ => first,
-                };
-                return self.range_from(first, hi, inclusive, step, want, span);
-            }
-            _ => match self.open_ends(lo, hi, inclusive, step, want, span) {
-                Ok(ends) => ends,
-                Err(e) => return *e,
-            },
+        let (ends, said) = self.says(|cx| match (lo, hi) {
+            (Some(lo), Some(hi)) => cx.closed_ends(lo, hi, inclusive, step, want, span),
+            _ => cx.open_ends(lo, hi, inclusive, step, want, span),
+        });
+        match ends {
+            Ok((args, d)) => self.range_built(args, d, said, span),
+            Err(e) => *e,
+        }
+    }
+    /// The ends of `lo..hi` and the positions they range over, or the range built otherwise.
+    fn closed_ends(
+        &mut self,
+        lo: &next::Expr,
+        hi: &next::Expr,
+        inclusive: bool,
+        step: Option<&next::Expr>,
+        want: Option<&Ty>,
+        span: Span,
+    ) -> Result<(Vec<TExpr>, Ty), Box<TExpr>> {
+        // `Int` only by default: an end may be a cut or position whose type the end
+        // itself decides, as `(if let l = left[i]: l.r else: D.cuts.nth(0))..r`.
+        let first = self.expr(lo, None);
+        // An end that is an error node leaves the range one too, not a range of `Int`.
+        if self.is_error(&first.ty) {
+            self.expr(hi, None);
+            return Err(Box::new(Self::error_said(
+                span,
+                self.error_of(&first.ty, span),
+            )));
+        }
+        let first = match self.unknown(&first.ty) {
+            true => self.coerce(first, &Ty::Int),
+            false => first,
         };
-        self.range_built(args, d, span)
+        let int_first = step.is_none() && self.shallow(&first.ty) == Ty::Int;
+        let first = match self.whole_of(want) {
+            // An integer range's cuts are its `Int`s: `u[l..r]` on `[0..4]T` (R04.4.30).
+            Some(d) if int_first && self.int_cuts(&d) => {
+                let int = |kind| TExpr {
+                    kind,
+                    ty: Ty::Int,
+                    span,
+                };
+                let lo = self.cut_ordinal(d.clone(), first);
+                let hi = self.expr(hi, Some(&Ty::Int));
+                let mut hi = match self.shallow(&hi.ty) == Ty::Int {
+                    true => self.cut_ordinal(d.clone(), hi),
+                    false => self.coerce(hi, &d),
+                };
+                if inclusive {
+                    let one = Box::new(int(TK::Int(1)));
+                    hi = int(TK::Bin(BinOp::Add, Box::new(hi), one));
+                }
+                return Ok((vec![lo, hi, int(TK::Int(1))], d));
+            }
+            Some(d @ Ty::Dom(_)) if int_first => self.coerce(first, &d),
+            _ => first,
+        };
+        Err(Box::new(
+            self.range_from(first, hi, inclusive, step, want, span),
+        ))
     }
     /// `lo..hi` whose `lo` is checked already, as `first`.
     pub(super) fn range_from(
@@ -553,17 +568,26 @@ impl Infer<'_> {
         want: Option<&Ty>,
         span: Span,
     ) -> TExpr {
-        let (args, d) = match self.ord_ends(&first.ty, step) {
-            Some(ord) => self.domain_range(first, hi, inclusive, want, ord, span),
-            None => match self.endpoint_struct(&first.ty) {
+        let (ends, said) = self.says(|cx| match cx.ord_ends(&first.ty, step) {
+            Some(ord) => Ok(cx.domain_range(first, hi, inclusive, want, ord, span)),
+            None => match cx.endpoint_struct(&first.ty) {
                 Some(Ty::Struct(d, targs, sets)) => {
                     let ends = (first, hi);
-                    return self.endpoint_range(ends, inclusive, step, (d, targs, sets), span);
+                    Err(Box::new(cx.endpoint_range(
+                        ends,
+                        inclusive,
+                        step,
+                        (d, targs, sets),
+                        span,
+                    )))
                 }
-                _ => (self.int_ends(first, hi, inclusive, step, span), Ty::Int),
+                _ => Ok((cx.int_ends(first, hi, inclusive, step, span), Ty::Int)),
             },
-        };
-        self.range_built(args, d, span)
+        });
+        match ends {
+            Ok((args, d)) => self.range_built(args, d, said, span),
+            Err(e) => *e,
+        }
     }
     /// The struct `lo..hi` builds from ends of type `t`: the associated type of `t`'s
     /// `@role(endpoint)` impl (decision 456). `None` for `Int` ends and a domain's positions,
@@ -628,8 +652,8 @@ impl Infer<'_> {
         self.construct(d, targs, sets, &args, span, None)
     }
     /// The range of positions `args` of `d`, unless checking its ends found errors.
-    fn range_built(&mut self, args: Vec<TExpr>, d: Ty, span: Span) -> TExpr {
-        if let Some(said) = args.iter().find_map(|a| self.top_error(&a.ty)) {
+    fn range_built(&mut self, args: Vec<TExpr>, d: Ty, said: Option<Cause>, span: Span) -> TExpr {
+        if let Some(said) = said {
             return Self::error_said(span, said);
         }
         self.range_of(args, d, span)
@@ -649,8 +673,8 @@ impl Infer<'_> {
         let Some(given) = lo.or(hi) else {
             return Err(Box::new(self.unread(span)));
         };
-        let v = self.expr(given, Some(&Ty::Int));
-        if let Some(said) = self.top_error(&v.ty) {
+        let (v, said) = self.says(|cx| cx.expr(given, Some(&Ty::Int)));
+        if let Some(said) = said {
             return Err(Box::new(Self::error_said(span, said)));
         }
         // An `Int` end where positions are wanted is a position, as `lo..hi`'s start is; an
@@ -996,59 +1020,9 @@ impl Infer<'_> {
         let hi = hi.unwrap_or_else(|| self.domain_len(d.clone(), span));
         self.range_of(vec![lo, hi, int(TK::Int(1))], d, span)
     }
-    /// The fn of core's `Domain` whose body is the intrinsic `op`.
-    fn domain_method(&self, op: DomainOp) -> Option<DomainFn> {
-        let tr = self.rows.role_trait(Role::Positions)?;
-        let ms = &self.items.t(tr).methods;
-        let (n, &m) = ms
-            .iter()
-            .find(|(_, &m)| self.items.f(m).intrinsic == Some(Intrinsic::Domain(op)))?;
-        let r = decls::TraitRef {
-            tr,
-            args: Vec::new(),
-        };
-        Some((r, self.items.text(*n).to_string(), m))
-    }
-    /// `v.ord` of a value whose type implements `Domain`, through the trait.
-    fn ordinal(&mut self, v: TExpr, ord: &DomainFn) -> TExpr {
-        let span = v.span;
-        let (r, method, m) = ord.clone();
-        self.reach(m);
-        self.b
-            .obligations
-            .push((v.ty.clone(), r.clone(), self.b.item.at(span), Origin::Bound));
-        TExpr {
-            kind: TK::CallTrait {
-                ctx: self.trait_ctx(r.tr, &method),
-                tr: r,
-                method: Sym::of(&method),
-                self_ty: Box::new(v.ty.clone()),
-                targs: Box::default(),
-                sets: Box::default(),
-                recv: Some(Box::new(TArg::Value(v))),
-                args: Vec::new(),
-            },
-            ty: Ty::Int,
-            span,
-        }
-    }
-    /// `D.count` of a type that implements `Domain`: its impl's, through the trait.
-    fn domain_count(&mut self, d: Ty, count: DomainFn, span: Span) -> TExpr {
-        let (r, n, m) = count;
-        self.b
-            .obligations
-            .push((d.clone(), r.clone(), self.b.item.at(span), Origin::Bound));
-        let name = Called {
-            id: None,
-            text: &n,
-            sym: self.syms.get(&n),
-            span,
-        };
-        self.static_call(d, r, m, name, None, span)
-    }
 }
 /// A fn of core's `Domain`: the trait, the fn's name in it, and the fn.
-type DomainFn = (decls::TraitRef, String, FnId);
+pub(super) type DomainFn = (decls::TraitRef, String, FnId);
 
 impl Infer<'_> {
     /// `v + k`, `v - k` and `v - w` on positions are the `Int` arithmetic of their integers; any

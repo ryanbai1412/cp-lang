@@ -81,6 +81,7 @@ mod nested;
 use nest::{Generic, TyVar, VarKind, VarOrigin, Vars};
 mod multitest;
 mod oblige;
+mod ordinal;
 mod pair;
 mod parts;
 mod pattern;
