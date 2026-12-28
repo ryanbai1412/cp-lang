@@ -402,10 +402,18 @@ impl Infer<'_> {
         // Named at its root: `print(xs)` on a `List<?Int>` is `?Int` lacking
         // `Show`, not the pack of arguments lacking `ShowAll` (R10.3.7).
         let (root, rr) = self.impls().unmet_root(t, r);
-        let key = (span.clone(), root.clone(), rr.tr);
-        if let Some(said) = self.b.unmet_said.get(&key) {
+        // Once per root and site: an enclosing expression that asks it again (`zip(..)`'s
+        // bound, re-asked by `.map(..)` and `.sum()` on its result) is the same failure.
+        let asked = (self.b.unmet_said.iter())
+            .filter(|((at, r, tr), _)| *tr == rr.tr && *r == root && at.item == span.item)
+            .filter(|((at, ..), _)| {
+                span.span.start <= at.span.start && at.span.end <= span.span.end
+            })
+            .min_by_key(|((at, ..), _)| (at.span.start, at.span.end));
+        if let Some((_, said)) = asked {
             return said.clone();
         }
+        let key = (span.clone(), root.clone(), rr.tr);
         let (shown, tr) = (self.show(&root), &self.items.t(rr.tr).name);
         let said = &self.items.t(rr.tr).unimplemented;
         let code = said.code.unwrap_or(cpl_diag::codes::MISSING_IMPL);

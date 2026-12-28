@@ -10,7 +10,7 @@ corpus/problems/aac4p6/dream.cp	check	next	reject	E0203: `I` has no member `labe
 corpus/problems/aac4p6/port.cp	check	next	pass		
 corpus/problems/aac5p2/dream.cp	check	next	reject	E0201: no `ask` in scope, and not in the stdlib (yet)	7 E0201 E0203 E0503
 corpus/problems/aac5p2/port.cp	check	next	pass		
-corpus/problems/aac5p3/dream.cp	check	next	reject	E0606: `Tuple2<V, V>` does not implement `(to:, e:, ..without u, v)`	2 E0606 E0704
+corpus/problems/aac5p3/dream.cp	check	next	reject	E0606: `Tuple2<V, V>` does not implement `(to:, e:, ..without u, v)`	4 E0302 E0606 E0704
 corpus/problems/aac5p3/port.cp	check	next	pass		
 corpus/problems/aac5p4/dream.cp	check	next	pass		
 corpus/problems/aac5p4/port.cp	check	next	pass		
@@ -22,8 +22,8 @@ corpus/problems/abc481f/port.cp	check	next	pass
 corpus/problems/abc481g/dream.cp	check	next	pass		
 corpus/problems/abc481g/port.cp	check	next	pass		
 corpus/problems/acc7p3/port.cp	check	next	pass		
-corpus/problems/agc077a/dream.cp	check	next	reject	E0313: a value of fresh domain `a range with run-time ends` cannot escape its declaring block (in `$fill`, made before it)	6 E0302 E0313 E0603 E0606
-corpus/problems/agc077a/port.cp	check	next	reject	E0313: a value of fresh domain `a range with run-time ends` cannot escape its declaring block (in `$fill`, made before it)	6 E0302 E0313 E0603 E0606
+corpus/problems/agc077a/dream.cp	check	next	reject	E0313: a value of fresh domain `a range with run-time ends` cannot escape its declaring block (in `$fill`, made before it)	5 E0302 E0313 E0606
+corpus/problems/agc077a/port.cp	check	next	reject	E0313: a value of fresh domain `a range with run-time ends` cannot escape its declaring block (in `$fill`, made before it)	5 E0302 E0313 E0606
 corpus/problems/agc077c/dream.cp	check	next	pass		
 corpus/problems/agc077c/port.cp	check	next	pass		
 corpus/problems/agc079a/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`	1 E0503
@@ -107,7 +107,7 @@ corpus/problems/btoi19p3/port.cp	check	next	pass
 corpus/problems/btoi19p4/port.cp	check	next	pass		
 corpus/problems/btoi19p5/port.cp	check	next	pass		
 corpus/problems/btoi19p6/port.cp	check	next	reject	E0501: Try	3 E0501 E0603
-corpus/problems/btoi20p3/dream.cp	check	next	reject	E0203: `_` has no member `u`	2 E0203
+corpus/problems/btoi20p3/dream.cp	check	next	reject	E0203: `_` has no member `u`	3 E0203 E0304
 corpus/problems/btoi20p3/port.cp	check	next	pass		
 corpus/problems/canada21p5/port.cp	check	next	pass		
 corpus/problems/ccc00s5/port.cp	check	next	pass		
@@ -206,7 +206,7 @@ corpus/problems/cco21p5/dream.cp	check	next	pass
 corpus/problems/cco21p5/port.cp	check	next	pass		
 corpus/problems/cco22p1/port.cp	check	next	pass		
 corpus/problems/cco22p2/port.cp	check	next	pass		
-corpus/problems/cco22p3/port.cp	check	next	reject	E0606: `Bool` does not implement `Domain`	7 E0201 E0203 E0606 E0608
+corpus/problems/cco22p3/port.cp	check	next	reject	E0606: `Bool` does not implement `Domain`	5 E0201 E0203 E0606 E0608
 corpus/problems/cco22p4/port.cp	check	next	pass		
 corpus/problems/cco22p5/port.cp	check	next	pass		
 corpus/problems/cco23p1/port.cp	check	next	pass		
@@ -256,7 +256,7 @@ corpus/problems/cf2022c/dream.cp	check	next	reject	E0503: a variant's payload fi
 corpus/problems/cf2022c/port.cp	check	next	reject	E0503: a variant's payload fields are `name: Type`, like a struct's	5 E0302 E0311 E0501 E0503 E0606
 corpus/problems/cf2022e1/dream.cp	check	next	pass		
 corpus/problems/cf2022e1/port.cp	check	next	pass		
-corpus/problems/cf2035f/dream.cp	check	next	reject	E0606: `Tuple2<V, V>` does not implement `(to:, e:, ..without u, v)`	2 E0606 E0704
+corpus/problems/cf2035f/dream.cp	check	next	reject	E0606: `Tuple2<V, V>` does not implement `(to:, e:, ..without u, v)`	3 E0302 E0606 E0704
 corpus/problems/cf2035f/port.cp	check	next	pass		
 corpus/problems/cf2039f1/dream.cp	check	next	pass		
 corpus/problems/cf2039f1/port.cp	check	next	pass		
@@ -272,13 +272,13 @@ corpus/problems/cf2057f/dream.cp	check	next	pass
 corpus/problems/cf2057f/port.cp	check	next	pass		
 corpus/problems/cf2057h/dream.cp	check	next	reject	E0302: expected `List<Int>`, found `List<0..=1000000000>`	2 E0302
 corpus/problems/cf2057h/port.cp	check	next	pass		
-corpus/problems/cf2062e1/dream.cp	check	next	reject	E0501: a top-level domain that is not declared	6 E0302 E0501
+corpus/problems/cf2062e1/dream.cp	check	next	reject	E0501: a top-level domain that is not declared	3 E0501
 corpus/problems/cf2062e1/port.cp	check	next	pass		
-corpus/problems/cf2062e2/dream.cp	check	next	reject	E0501: a top-level domain that is not declared	7 E0302 E0501
+corpus/problems/cf2062e2/dream.cp	check	next	reject	E0501: a top-level domain that is not declared	4 E0204 E0501
 corpus/problems/cf2062e2/port.cp	check	next	pass		
 corpus/problems/cf2062f/dream.cp	check	next	reject	E0201: no `start` in scope	24 E0201 E0301 E0501
 corpus/problems/cf2062f/port.cp	check	next	pass		
-corpus/problems/cf2062g/dream.cp	check	next	reject	E0304: `?D` cannot be called	1 E0304
+corpus/problems/cf2062g/dream.cp	check	next	reject	E0304: `?D` cannot be called	2 E0304 E0606
 corpus/problems/cf2062g/port.cp	check	next	pass		
 corpus/problems/cf2062h/dream.cp	check	next	pass		
 corpus/problems/cf2062h/port.cp	check	next	pass		
@@ -292,8 +292,8 @@ corpus/problems/cf2066d2/dream.cp	check	next	reject	E0304: `?Time` cannot be cal
 corpus/problems/cf2066d2/port.cp	check	next	pass		
 corpus/problems/cf2066e/dream.cp	check	next	pass		
 corpus/problems/cf2066e/port.cp	check	next	pass		
-corpus/problems/cf2066f/dream.cp	check	next	reject	E0501: a top-level domain that is not declared	16 E0203 E0301 E0302 E0501 E0603 E0606
-corpus/problems/cf2066f/port.cp	check	next	reject	E0501: a top-level domain that is not declared	15 E0203 E0301 E0302 E0501 E0603 E0606
+corpus/problems/cf2066f/dream.cp	check	next	reject	E0501: a top-level domain that is not declared	15 E0203 E0301 E0302 E0501 E0603 E0606
+corpus/problems/cf2066f/port.cp	check	next	reject	E0501: a top-level domain that is not declared	14 E0203 E0301 E0302 E0501 E0603 E0606
 corpus/problems/cf2069c/dream.cp	check	next	pass		
 corpus/problems/cf2069c/port.cp	check	next	pass		
 corpus/problems/cf2069e/dream.cp	check	next	pass		
@@ -308,7 +308,7 @@ corpus/problems/cf2084c/dream.cp	check	next	pass
 corpus/problems/cf2084c/port.cp	check	next	pass		
 corpus/problems/cf2084d/dream.cp	check	next	pass		
 corpus/problems/cf2084d/port.cp	check	next	pass		
-corpus/problems/cf2084e/dream.cp	check	next	reject	E0501: a top-level domain that is not declared	14 E0203 E0302 E0501 E0606 E0701
+corpus/problems/cf2084e/dream.cp	check	next	reject	E0501: a top-level domain that is not declared	12 E0203 E0302 E0501 E0606
 corpus/problems/cf2084e/port.cp	check	next	pass		
 corpus/problems/cf2084f/dream.cp	check	next	reject	E0501: a top-level domain that is not declared	12 E0203 E0302 E0501 E0503 E0606
 corpus/problems/cf2084f/port.cp	check	next	reject	E0501: a top-level domain that is not declared	11 E0203 E0302 E0501 E0606
@@ -316,7 +316,7 @@ corpus/problems/cf2084g1/dream.cp	check	next	reject	E0203: `P` has no member `la
 corpus/problems/cf2084g1/port.cp	check	next	reject	E0606: `?1..=n` does not implement `Domain`	3 E0606 E0806
 corpus/problems/cf2084g2/dream.cp	check	next	reject	E0203: `P` has no member `label`	8 E0203 E0302 E0318 E0606
 corpus/problems/cf2084g2/port.cp	check	next	pass		
-corpus/problems/cf2084h/dream.cp	check	next	reject	E9999: Generic IR: a field's type: a constant argument check did not evaluate	10 E0201 E0203 E0302 E0606 E9999
+corpus/problems/cf2084h/dream.cp	check	next	reject	E9999: Generic IR: a field's type: a constant argument check did not evaluate	9 E0201 E0203 E0302 E0606 E9999
 corpus/problems/cf2084h/port.cp	check	next	pass		
 corpus/problems/cf2089a/dream.cp	check	next	pass		
 corpus/problems/cf2089a/port.cp	check	next	pass		
@@ -434,7 +434,7 @@ corpus/problems/cf2135e1/dream.cp	check	next	pass
 corpus/problems/cf2135e1/port.cp	check	next	pass		
 corpus/problems/cf2135e2/dream.cp	check	next	pass		
 corpus/problems/cf2135e2/port.cp	check	next	pass		
-corpus/problems/cf2135f/dream.cp	check	next	reject	E0302: expected `Array<V, ?(l: V, r: V)>`, found `Mapped<Array<V, Tuple2<0..=n, 0..=n>>, Tuple2<0..=n, 0..=n>, ?Tuple2<V, V>>`	2 E0302 E0603
+corpus/problems/cf2135f/dream.cp	check	next	reject	E0302: expected `Array<V, ?(l: V, r: V)>`, found `Mapped<Array<V, Tuple2<0..=n, 0..=n>>, Tuple2<0..=n, 0..=n>, ?Tuple2<V, V>>`	1 E0302
 corpus/problems/cf2135f/port.cp	check	next	reject	E0501: decorator `@droppable`	2 E0302 E0501
 corpus/problems/cf2137a/dream.cp	check	next	pass		
 corpus/problems/cf2137a/port.cp	check	next	pass		
@@ -448,7 +448,7 @@ corpus/problems/cf2137e/dream.cp	check	next	pass
 corpus/problems/cf2137e/port.cp	check	next	pass		
 corpus/problems/cf2137f/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`	1 E0503
 corpus/problems/cf2137f/port.cp	check	next	pass		
-corpus/problems/cf2137g/dream.cp	check	next	reject	E0606: `Tuple2<V, V>` does not implement `(to:, e:, ..without u, v)`	3 E0606 E0704
+corpus/problems/cf2137g/dream.cp	check	next	reject	E0606: `Tuple2<V, V>` does not implement `(to:, e:, ..without u, v)`	3 E0301 E0606 E0704
 corpus/problems/cf2137g/port.cp	check	next	pass		
 corpus/problems/cf2138a/dream.cp	check	next	pass		
 corpus/problems/cf2138a/port.cp	check	next	pass		
@@ -466,7 +466,7 @@ corpus/problems/cf2138f/dream.cp	check	next	pass
 corpus/problems/cf2138f/port.cp	check	next	pass		
 corpus/problems/cf2147a/dream.cp	check	next	pass		
 corpus/problems/cf2147a/port.cp	check	next	pass		
-corpus/problems/cf2147b/dream.cp	check	next	reject	E0606: `Range<Int>` does not implement `Add`	3 E0606
+corpus/problems/cf2147b/dream.cp	check	next	reject	E0606: `Range<Int>` does not implement `Add`	1 E0606
 corpus/problems/cf2147b/port.cp	check	next	pass		
 corpus/problems/cf2147c/dream.cp	check	next	pass		
 corpus/problems/cf2147c/port.cp	check	next	pass		
@@ -492,7 +492,7 @@ corpus/problems/cf2150e1/dream.cp	check	next	pass
 corpus/problems/cf2150e1/port.cp	check	next	pass		
 corpus/problems/cf2150e2/dream.cp	check	next	pass		
 corpus/problems/cf2150e2/port.cp	check	next	pass		
-corpus/problems/cf2150f/dream.cp	check	next	reject	E0606: `Tuple2<V, V>` does not implement `(to:, e:, ..without u, v)`	3 E0503 E0606 E0704
+corpus/problems/cf2150f/dream.cp	check	next	reject	E0606: `Tuple2<V, V>` does not implement `(to:, e:, ..without u, v)`	5 E0503 E0603 E0606 E0704
 corpus/problems/cf2150f/port.cp	check	next	pass		
 corpus/problems/cf2150g/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`	1 E0503
 corpus/problems/cf2150g/port.cp	check	next	pass		
@@ -536,7 +536,7 @@ corpus/problems/cf2159d1/dream.cp	check	next	reject	E0503: a `let` condition is 
 corpus/problems/cf2159d1/port.cp	check	next	pass		
 corpus/problems/cf2159d2/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`	6 E0302 E0503 E0603 E0606
 corpus/problems/cf2159d2/port.cp	check	next	pass		
-corpus/problems/cf2159e/dream.cp	check	next	reject	E0107: expected the end of the line, found `,`	7 E0107 E0201 E0501
+corpus/problems/cf2159e/dream.cp	check	next	reject	E0107: expected the end of the line, found `,`	8 E0107 E0201 E0501
 corpus/problems/cf2159e/port.cp	check	next	pass		
 corpus/problems/cf2159f/dream.cp	check	next	pass		
 corpus/problems/cf2159f/port.cp	check	next	pass		
@@ -596,9 +596,9 @@ corpus/problems/cf2183b/dream.cp	check	next	pass
 corpus/problems/cf2183b/port.cp	check	next	pass		
 corpus/problems/cf2183c/dream.cp	check	next	pass		
 corpus/problems/cf2183c/port.cp	check	next	pass		
-corpus/problems/cf2183d1/dream.cp	check	next	reject	E0203: `depth` is a method: call it with `()`	2 E0203 E0303
+corpus/problems/cf2183d1/dream.cp	check	next	reject	E0203: `depth` is a method: call it with `()`	3 E0203 E0302 E0303
 corpus/problems/cf2183d1/port.cp	check	next	pass		
-corpus/problems/cf2183d2/dream.cp	check	next	reject	E0606: `Tuple2<V, V>` does not implement `(to:, e:, ..without u, v)`	7 E0203 E0606 E0704
+corpus/problems/cf2183d2/dream.cp	check	next	reject	E0606: `Tuple2<V, V>` does not implement `(to:, e:, ..without u, v)`	5 E0203 E0302 E0303 E0606 E0704
 corpus/problems/cf2183d2/port.cp	check	next	pass		
 corpus/problems/cf2183e/dream.cp	check	next	pass		
 corpus/problems/cf2183e/port.cp	check	next	pass		
@@ -610,8 +610,8 @@ corpus/problems/cf2183h/dream.cp	check	next	reject	E0302: expected `Cut<a range 
 corpus/problems/cf2183h/port.cp	check	next	pass		
 corpus/problems/cf2187a/dream.cp	check	next	pass		
 corpus/problems/cf2187a/port.cp	check	next	pass		
-corpus/problems/cf2187b/dream.cp	check	next	reject	E0606: `Bool` does not implement `Domain`	9 E0503 E0606
-corpus/problems/cf2187b/port.cp	check	next	reject	E0606: `Bool` does not implement `Domain`	8 E0606
+corpus/problems/cf2187b/dream.cp	check	next	reject	E0606: `Bool` does not implement `Domain`	7 E0302 E0503 E0606
+corpus/problems/cf2187b/port.cp	check	next	reject	E0606: `Bool` does not implement `Domain`	6 E0302 E0606
 corpus/problems/cf2187c/dream.cp	check	next	pass		
 corpus/problems/cf2187c/port.cp	check	next	pass		
 corpus/problems/cf2187d/dream.cp	check	next	reject	E0314: `match` misses _	1 E0314
@@ -654,9 +654,9 @@ corpus/problems/cf2207e2/dream.cp	check	next	pass
 corpus/problems/cf2207e2/port.cp	check	next	pass		
 corpus/problems/cf2207f/dream.cp	check	next	pass		
 corpus/problems/cf2207f/port.cp	check	next	pass		
-corpus/problems/cf2207h1/dream.cp	check	next	reject	E0203: `List<Node>` has no member `push_id`	16 E0201 E0203 E0302 E0503 E0606
+corpus/problems/cf2207h1/dream.cp	check	next	reject	E0203: `List<Node>` has no member `push_id`	23 E0203 E0302 E0403 E0503 E0606
 corpus/problems/cf2207h1/port.cp	check	next	reject	E0606: `Int` does not implement `IndexedMut`	13 E0302 E0606
-corpus/problems/cf2207h3/dream.cp	check	next	reject	E0203: `List<Gate>` has no member `push_id`	16 E0201 E0203 E0302 E0503 E0606
+corpus/problems/cf2207h3/dream.cp	check	next	reject	E0203: `List<Gate>` has no member `push_id`	23 E0203 E0302 E0403 E0503 E0606
 corpus/problems/cf2207h3/port.cp	check	next	reject	E0606: `Int` does not implement `IndexedMut`	13 E0302 E0606
 corpus/problems/cf2211a/dream.cp	check	next	pass		
 corpus/problems/cf2211a/port.cp	check	next	pass		
@@ -722,14 +722,14 @@ corpus/problems/cf2237e/dream.cp	check	next	pass
 corpus/problems/cf2237e/port.cp	check	next	pass		
 corpus/problems/cf2237f/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`	1 E0503
 corpus/problems/cf2237f/port.cp	check	next	pass		
-corpus/problems/cf2237g/dream.cp	check	next	reject	E0302: this function does not fit `(0..=2000000000) -> Int`	3 E0302
+corpus/problems/cf2237g/dream.cp	check	next	reject	E0302: this function does not fit `(0..=2000000000) -> Int`	5 E0302 E0603 E0606
 corpus/problems/cf2237g/port.cp	check	next	reject	E0302: this function does not fit `(0..=2000000000) -> Int`	2 E0302
 corpus/problems/cf2237h/dream.cp	check	next	pass		
 corpus/problems/cf2237h/port.cp	check	next	pass		
-corpus/problems/cf2237i1/dream.cp	check	next	reject	E0102: expected an expression, found `if`	15 E0102 E0103 E0201 E0503 E0606
-corpus/problems/cf2237i1/port.cp	check	next	reject	E0606: `Bool` does not implement `Domain`	13 E0201 E0606
+corpus/problems/cf2237i1/dream.cp	check	next	reject	E0102: expected an expression, found `if`	13 E0102 E0103 E0201 E0503 E0606
+corpus/problems/cf2237i1/port.cp	check	next	reject	E0606: `Bool` does not implement `Domain`	11 E0201 E0606
 corpus/problems/cf2237i2/dream.cp	check	next	reject	E0102: expected an expression, found `if`	2 E0102 E0103
-corpus/problems/cf2237i2/port.cp	check	next	reject	E0606: `Bool` does not implement `Domain`	13 E0201 E0606
+corpus/problems/cf2237i2/port.cp	check	next	reject	E0606: `Bool` does not implement `Domain`	11 E0201 E0606
 corpus/problems/cf2245a/dream.cp	check	next	pass		
 corpus/problems/cf2245a/port.cp	check	next	pass		
 corpus/problems/cf2245b/dream.cp	check	next	pass		
@@ -790,8 +790,8 @@ corpus/problems/cf2268a/dream.cp	check	next	pass
 corpus/problems/cf2268a/port.cp	check	next	pass		
 corpus/problems/cf2268b/dream.cp	check	next	pass		
 corpus/problems/cf2268b/port.cp	check	next	pass		
-corpus/problems/cf2268c/dream.cp	check	next	reject	E0501: a top-level domain that is not declared	17 E0204 E0302 E0501 E0503 E0603 E0701
-corpus/problems/cf2268c/port.cp	check	next	reject	E0501: a top-level domain that is not declared	14 E0203 E0204 E0307 E0501 E0603 E0701 E0806
+corpus/problems/cf2268c/dream.cp	check	next	reject	E0501: a top-level domain that is not declared	15 E0204 E0302 E0501 E0503 E0603
+corpus/problems/cf2268c/port.cp	check	next	reject	E0501: a top-level domain that is not declared	15 E0203 E0204 E0307 E0501 E0603 E0606 E0701 E0806
 corpus/problems/cf2268d/dream.cp	check	next	pass		
 corpus/problems/cf2268d/port.cp	check	next	pass		
 corpus/problems/cf2268e/dream.cp	check	next	pass		
@@ -814,7 +814,7 @@ corpus/problems/coci20c6p5/port.cp	check	next	pass
 corpus/problems/coci21c1p1/dream.cp	check	next	pass		
 corpus/problems/coci21c1p1/port.cp	check	next	pass		
 corpus/problems/coci21c1p2/port.cp	check	next	pass		
-corpus/problems/coci21c1p3/port.cp	check	next	reject	E0606: `Bool` does not implement `Domain`	5 E0201 E0606
+corpus/problems/coci21c1p3/port.cp	check	next	reject	E0606: `Bool` does not implement `Domain`	4 E0201 E0606
 corpus/problems/coci21c1p4/port.cp	check	next	pass		
 corpus/problems/coci21c1p5/dream.cp	check	next	pass		
 corpus/problems/coci21c1p5/port.cp	check	next	pass		
@@ -991,7 +991,7 @@ corpus/problems/ioi15p5/dream.cp	check	next	pass
 corpus/problems/ioi15p5/port.cp	check	next	pass		
 corpus/problems/ioi15p6/dream.cp	check	next	pass		
 corpus/problems/ioi16p1/port.cp	check	next	pass		
-corpus/problems/ioi16p4/port.cp	check	next	reject	E0501: an array indexed by a range outside a `let` or `read`	6 E0302 E0313 E0501
+corpus/problems/ioi16p4/port.cp	check	next	reject	E0501: an array indexed by a range outside a `let` or `read`	9 E0301 E0302 E0501
 corpus/problems/ioi16p5/port.cp	check	next	pass		
 corpus/problems/ioi16p6/dream.cp	check	next	pass		
 corpus/problems/ioi16p6/port.cp	check	next	pass		
@@ -1008,7 +1008,7 @@ corpus/problems/ioi18p4/port.cp	check	next	pass
 corpus/problems/ioi19p1/dream.cp	check	next	pass		
 corpus/problems/ioi19p1/port.cp	check	next	pass		
 corpus/problems/ioi19p2/port.cp	check	next	pass		
-corpus/problems/ioi19p3/dream.cp	check	next	reject	E0302: expected `OrdTree<_, _>`, found `Mapped<Gen<Range<C>>, Range<C>, Tuple2<Range<C>, Int>>`	6 E0301 E0302 E0701
+corpus/problems/ioi19p3/dream.cp	check	next	reject	E0302: expected `OrdTree<_, _>`, found `Mapped<Gen<Range<C>>, Range<C>, Tuple2<Range<C>, Int>>`	8 E0301 E0302 E0608 E0701
 corpus/problems/ioi19p5/dream.cp	check	next	reject	E0603: a value that borrows `ins` would be stored in top-level state, which outlives it; store a `.clone()`	1 E0603
 corpus/problems/ioi19p6/dream.cp	check	next	pass		
 corpus/problems/ioi20p2/port.cp	check	next	pass		
@@ -1030,7 +1030,7 @@ corpus/problems/ioi25_obstacles/dream.cp	check	next	pass
 corpus/problems/ioi25_obstacles/port.cp	check	next	pass		
 corpus/problems/ioi25_souvenirs/dream.cp	check	next	reject	E0501: a `mut` place	1 E0501
 corpus/problems/ioi25_souvenirs/port.cp	check	next	reject	E0501: a `mut` place	1 E0501
-corpus/problems/ioi25_triples/dream.cp	check	next	reject	E0302: expected `List<Int>`, found `Mapped<Array<0..m, ?Int>, ?Int, Int>`	6 E0302 E0313 E0603
+corpus/problems/ioi25_triples/dream.cp	check	next	reject	E0302: expected `List<Int>`, found `Mapped<Array<0..m, ?Int>, ?Int, Int>`	3 E0302 E0603
 corpus/problems/ioi25_triples/port.cp	check	next	pass		
 corpus/problems/ioi25_worldmap/dream.cp	check	next	reject	E0501: decorator `@grader`	4 E0501
 corpus/problems/ioi25_worldmap/port.cp	check	next	reject	E0501: type Value	3 E0501
@@ -1096,10 +1096,10 @@ corpus/problems/noi07p2/port.cp	check	next	pass
 corpus/problems/noi07p4/port.cp	check	next	pass		
 corpus/problems/noi07p5/port.cp	check	next	pass		
 corpus/problems/noi07p6/port.cp	check	next	pass		
-corpus/problems/noi08p5/dream.cp	check	next	reject	E0316: `l: 0..=m`: a field's bounds are fixed before input is read, but `m` is only known when the program runs	9 E0316 E0606 E0701
+corpus/problems/noi08p5/dream.cp	check	next	reject	E0316: `l: 0..=m`: a field's bounds are fixed before input is read, but `m` is only known when the program runs	10 E0302 E0316 E0606
 corpus/problems/noi08p5/port.cp	check	next	pass		
 corpus/problems/noi09p1/port.cp	check	next	pass		
-corpus/problems/noi09p2/port.cp	check	next	reject	E0501: this operator on `F64`	3 E0302 E0501
+corpus/problems/noi09p2/port.cp	check	next	reject	E0501: this operator on `F64`	2 E0302 E0501
 corpus/problems/noi09p4/dream.cp	check	next	reject	E0203: `Mapped<List<Tuple2<Row, Col>>, Tuple2<Row, Col>, P>` has no member `push`	2 E0203 E0302
 corpus/problems/noi09p4/port.cp	check	next	pass		
 corpus/problems/noi09p5/port.cp	check	next	pass		
@@ -1120,7 +1120,7 @@ corpus/problems/noi15p4/dream.cp	check	next	pass
 corpus/problems/noi15p5/port.cp	check	next	pass		
 corpus/problems/noi16p1/port.cp	check	next	pass		
 corpus/problems/noi16p2/port.cp	check	next	reject	E0501: a range type whose ends are not constants, outside a body	1 E0501
-corpus/problems/noi16p4/port.cp	check	next	reject	E0302: this function does not fit `((l: 0..=1000000000, r: 0..=1000000000)) -> lends Int`	1 E0302
+corpus/problems/noi16p4/port.cp	check	next	reject	E0302: this function does not fit `((l: 0..=1000000000, r: 0..=1000000000)) -> lends Int`	3 E0302
 corpus/problems/noi17p1/port.cp	check	next	pass		
 corpus/problems/noi17p2/dream.cp	check	next	reject	E0316: `k: 1..=longest`: a field's bounds are fixed before input is read, but `longest` is only known when the program runs	1 E0316
 corpus/problems/noi17p2/port.cp	check	next	pass		
@@ -1295,7 +1295,7 @@ corpus/problems/wtf26a/port.cp	check	next	pass
 corpus/problems/wtf26b/dream.cp	check	next	pass		
 corpus/problems/wtf26b/port.cp	check	next	pass		
 corpus/problems/wtf26c/dream.cp	check	next	pass		
-corpus/problems/wtf26c/port.cp	check	next	reject	E0313: a value of fresh domain `0..=n` cannot escape its declaring block (as the block's value)	6 E0302 E0313
+corpus/problems/wtf26c/port.cp	check	next	reject	E0302: expected `Array<Tuple2<0..=n, 0..=n>, Mod<998244353>>`, found `Array<Tuple2<0..=n, 0..=n>, Mod<998244353>>`	6 E0301 E0302
 corpus/problems/wtf26d/dream.cp	check	next	reject	E0302: expected `Pos`, found `Range<Pos>`	2 E0302
 corpus/problems/wtf26d/port.cp	check	next	reject	E0302: expected `Pos`, found `Range<Pos>`	2 E0302
 corpus/problems/yac1p1/port.cp	check	next	pass		

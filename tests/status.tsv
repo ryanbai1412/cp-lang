@@ -9236,7 +9236,7 @@ core-13/position-value.cp	run	cpp	pass
 core-13/position-value.cp	run	engine	pass	
 core-13/position-value.cp	run	interp	pass	
 core-13/recursive-fn-cold-branch-binds-a-sorted-key.cp	check	next	wrong-reject	own: program:13:16: E0603: `best` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`
-core-13/recursive-fn-cold-branch-binds-its-sort-key.cp	check	next	unbuilt	check: program:9:19: E0704: `(u:, v:, ..)` needs a record, but this is `Tuple2<V, V>`
+core-13/recursive-fn-cold-branch-binds-its-sort-key.cp	check	next	wrong-reject	check: program:9:19: E0704: `(u:, v:, ..)` needs a record, but this is `Tuple2<V, V>`
 core-13/recursive-fn-cold-branch-own-frame.cp	check	next	wrong-reject	check: program:14:9: E0302: expected `List<Int>`, found `Mapped<List<Int>, Int, Int>`
 core-13/recursive-fn-cold-tail-sorts-by-key.cp	check	next	wrong-reject	own: program:9:16: E0603: `best` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`
 core-13/recursive-generator-break.cp	check	next	pass	
@@ -18713,7 +18713,7 @@ std-seq/compose-empty.cp	run	canonical	pass
 std-seq/compose-empty.cp	run	cpp	pass	
 std-seq/compose-empty.cp	run	engine	pass	
 std-seq/compose-empty.cp	run	interp	pass	
-std-seq/compress-and-pieces.cp	check	next	unbuilt	check: program:6:25: E0606: `List<Int>` does not implement `Seq`
+std-seq/compress-and-pieces.cp	check	next	wrong-reject	check: program:6:25: E0606: `List<Int>` does not implement `Seq`
 std-seq/compressed-slice-empty.cp	check	next	pass	
 std-seq/compressed-slice-empty.cp	run	canonical	pass	
 std-seq/compressed-slice-empty.cp	run	cpp	pass	
@@ -18744,8 +18744,8 @@ std-seq/count-on-bools-counts-every-element.cp	run	canonical	pass
 std-seq/count-on-bools-counts-every-element.cp	run	cpp	pass	
 std-seq/count-on-bools-counts-every-element.cp	run	engine	pass	
 std-seq/count-on-bools-counts-every-element.cp	run	interp	pass	
-std-seq/covering-end-not-a-cut-traps.cp	check	next	unbuilt	check: program:3:25: E0606: `List<Int>` does not implement `Seq`
-std-seq/covering-matches-brute.cp	check	next	unbuilt	check: program:6:29: E0606: `List<Int>` does not implement `Seq`
+std-seq/covering-end-not-a-cut-traps.cp	check	next	wrong-reject	check: program:3:25: E0606: `List<Int>` does not implement `Seq`
+std-seq/covering-matches-brute.cp	check	next	wrong-reject	check: program:6:29: E0606: `List<Int>` does not implement `Seq`
 std-seq/cycle-on-list-literal.cp	check	next	pass	
 std-seq/cycle-on-list-literal.cp	run	canonical	pass	
 std-seq/cycle-on-list-literal.cp	run	cpp	pass	
@@ -19154,8 +19154,8 @@ std-seq/permutations-lcs-radix-outermost.cp	run	canonical	pass
 std-seq/permutations-lcs-radix-outermost.cp	run	cpp	pass	
 std-seq/permutations-lcs-radix-outermost.cp	run	engine	pass	
 std-seq/permutations-lcs-radix-outermost.cp	run	interp	pass	
-std-seq/pieces-cut-outside-traps.cp	check	next	unbuilt	check: program:3:25: E0606: `List<Int>` does not implement `Seq`
-std-seq/pieces-no-cuts.cp	check	next	unbuilt	check: program:4:25: E0606: `List<Int>` does not implement `Seq`
+std-seq/pieces-cut-outside-traps.cp	check	next	wrong-reject	check: program:3:25: E0606: `List<Int>` does not implement `Seq`
+std-seq/pieces-no-cuts.cp	check	next	wrong-reject	check: program:4:25: E0606: `List<Int>` does not implement `Seq`
 std-seq/pop-merge-partition-majority-bodies.cp	check	next	pass	
 std-seq/pop-merge-partition-majority-bodies.cp	run	canonical	pass	
 std-seq/pop-merge-partition-majority-bodies.cp	run	cpp	pass	
