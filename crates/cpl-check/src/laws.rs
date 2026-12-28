@@ -22,7 +22,7 @@ impl<'a> Infer<'a> {
         span: Span,
     ) -> TExpr {
         let Ty::Struct(_, rows_of, _) = self.shallow(ret) else {
-            return Self::error_node(span);
+            return self.unsaid_node(span);
         };
         let (Some(row), Some((own, targs, sets))) =
             (rows_of.first().cloned(), self.law_source(&me.ty, of))
@@ -159,7 +159,7 @@ impl<'a> Infer<'a> {
         let counted = self.rows.role_trait(Role::Counted);
         let Some((n, _)) = counted.and_then(|tr| self.methods.trait_fns(tr).first().copied())
         else {
-            return Self::error_node(span);
+            return self.unsaid_node(span);
         };
         let items: &'a dyn Items = self.items;
         let at = Called {

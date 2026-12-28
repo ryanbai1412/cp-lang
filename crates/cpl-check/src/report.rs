@@ -94,6 +94,10 @@ impl Infer<'_> {
     pub(super) fn unsaid(&self, span: Span) -> Cause {
         Cause::Unobserved(self.b.item.at(span))
     }
+    /// The error node of a shape the checker ruled out before: nothing says it.
+    pub(super) fn unsaid_node(&self, span: Span) -> TExpr {
+        Self::error_said(span, self.unsaid(span))
+    }
     /// [`Self::error_said`] for a site K3b has still to classify.
     pub(super) fn error_node(span: Span) -> TExpr {
         Self::error_said(span, Cause::Pending)

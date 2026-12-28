@@ -104,7 +104,7 @@ impl<'a> Infer<'a> {
                     let arg = [CallArg::held(None, k, span)];
                     let at = cx.called(*nth, span);
                     (cx.type_static(t.clone(), at, Some(&arg), span))
-                        .unwrap_or_else(|| Self::error_node(span))
+                        .unwrap_or_else(|| cx.unsaid_node(span))
                 })
             }
             SynthBody::ProductOrd { ord, count, fields } => {
@@ -143,7 +143,7 @@ impl<'a> Infer<'a> {
     /// and ..)`, lexicographic in declaration order (R08.1.6).
     fn fields_cmp(&mut self, lt: bool, vars: &[(TExpr, bool)], fs: &[Sym], span: Span) -> TExpr {
         let Some((first, _)) = vars.first() else {
-            return Self::error_node(span);
+            return self.unsaid_node(span);
         };
         let ty = first.ty.clone();
         let eqs = self.per_field(&ty, fs, span, |cx, n, _| {
@@ -186,10 +186,10 @@ impl<'a> Infer<'a> {
         span: Span,
     ) -> TExpr {
         let Ty::Struct(e, targs, _) = self.shallow(&a.ty) else {
-            return Self::error_node(span);
+            return self.unsaid_node(span);
         };
         let Some(pack) = self.role_structs.role_struct(Role::Pack) else {
-            return Self::error_node(span);
+            return self.unsaid_node(span);
         };
         let tag = || lit(TK::Tag(Box::new(a.clone())), Ty::Int, span);
         let mut per = Vec::new();
@@ -222,10 +222,10 @@ impl<'a> Infer<'a> {
         span: Span,
     ) -> TExpr {
         let [(a, _), (b, _), ..] = vars else {
-            return Self::error_node(span);
+            return self.unsaid_node(span);
         };
         let Ty::Struct(e, targs, _) = self.shallow(&a.ty) else {
-            return Self::error_node(span);
+            return self.unsaid_node(span);
         };
         let tag = |x: &TExpr| lit(TK::Tag(Box::new(x.clone())), Ty::Int, span);
         let mut per = Vec::new();
@@ -266,7 +266,7 @@ impl<'a> Infer<'a> {
     ) -> TExpr {
         let ty = self.shallow(&first.ty);
         let Ty::Struct(e, targs, _) = ty.clone() else {
-            return Self::error_node(span);
+            return self.unsaid_node(span);
         };
         let clone = m.1.is_some_and(|t| self.items.t(t).copies_fns);
         let t = self.temp("$enum", ty.clone());
@@ -298,7 +298,7 @@ impl<'a> Infer<'a> {
     /// An enum's value as the `Int` its variant stands for.
     fn enum_to_int(&mut self, first: TExpr, span: Span) -> TExpr {
         let Ty::Struct(e, ..) = self.shallow(&first.ty) else {
-            return Self::error_node(span);
+            return self.unsaid_node(span);
         };
         let values = self.items.s(e).values.clone();
         let tag = self.enum_tag(first);
@@ -317,7 +317,7 @@ impl<'a> Infer<'a> {
                 self.made_struct(ret, fields, span, |cx, _, t| {
                     let at = cx.called(*method, span);
                     (cx.type_static(t.clone(), at, Some(&[]), span))
-                        .unwrap_or_else(|| Self::error_node(span))
+                        .unwrap_or_else(|| cx.unsaid_node(span))
                 })
             }
             SynthBody::EnumCount(n) => lit(TK::Int(*n as i64), Ty::Int, span),
@@ -331,7 +331,7 @@ impl<'a> Infer<'a> {
                 let tys = self.struct_field_tys(&of, span);
                 self.counts(&tys, *count, span)
             }
-            _ => Self::error_node(span),
+            _ => self.unsaid_node(span),
         }
     }
 
@@ -401,18 +401,18 @@ impl<'a> Infer<'a> {
     /// Field `n` of struct value `base`.
     pub(super) fn field_named(&mut self, base: &TExpr, n: Sym, span: Span) -> TExpr {
         let Some((s, tys)) = self.field_tys(&base.ty) else {
-            return Self::error_node(span);
+            return self.unsaid_node(span);
         };
         match self.items.s(s).fields.iter().position(|(f, _)| *f == n) {
             Some(i) => lit(TK::Field(Box::new(base.clone()), i), tys[i].clone(), span),
-            None => Self::error_node(span),
+            None => self.unsaid_node(span),
         }
     }
 
     /// `a.n op b.n`, of the first two of `vars`.
     fn field_cmp(&mut self, op: CmpOp, vars: &[(TExpr, bool)], n: Sym, span: Span) -> TExpr {
         let [(a, _), (b, _), ..] = vars else {
-            return Self::error_node(span);
+            return self.unsaid_node(span);
         };
         let (x, y) = (self.field_named(a, n, span), self.field_named(b, n, span));
         self.ordered(op, x, y, span)
@@ -428,7 +428,7 @@ impl<'a> Infer<'a> {
         mut each: impl FnMut(&mut Self, Sym, &Ty) -> TExpr,
     ) -> Vec<TExpr> {
         let Some((s, tys)) = self.field_tys(ty) else {
-            return vec![Self::error_node(span)];
+            return vec![self.unsaid_node(span)];
         };
         let names: Vec<Sym> = self.items.s(s).fields.iter().map(|(n, _)| *n).collect();
         let mut out = Vec::new();
@@ -456,7 +456,7 @@ impl<'a> Infer<'a> {
         mut value: impl FnMut(&mut Self, Sym, &Ty) -> TExpr,
     ) -> TExpr {
         let Some((s, _)) = self.field_tys(ty) else {
-            return Self::error_node(span);
+            return self.unsaid_node(span);
         };
         let names: Vec<Sym> = self.items.s(s).fields.iter().map(|(n, _)| *n).collect();
         if names.iter().any(|n| !fields.contains(n)) {
@@ -502,13 +502,13 @@ impl<'a> Infer<'a> {
 
     fn type_count(&mut self, t: &Ty, count: Sym, span: Span) -> TExpr {
         let at = self.called(count, span);
-        (self.type_static(t.clone(), at, None, span)).unwrap_or_else(|| Self::error_node(span))
+        (self.type_static(t.clone(), at, None, span)).unwrap_or_else(|| self.unsaid_node(span))
     }
 
     /// `choices[k]` for the `Int` `k`, the last when `k` is past the others.
     fn pick(&mut self, k: TExpr, mut choices: Vec<TExpr>, span: Span) -> TExpr {
         let Some(mut out) = choices.pop() else {
-            return Self::error_node(span);
+            return self.unsaid_node(span);
         };
         if choices.is_empty() {
             return out;
@@ -543,7 +543,7 @@ impl<'a> Infer<'a> {
     /// variant whose `Int` it is.
     fn int_to_enum(&mut self, x: TExpr, ret: &Ty, span: Span) -> TExpr {
         let Ty::Struct(e, ..) = self.shallow(ret) else {
-            return Self::error_node(span);
+            return self.unsaid_node(span);
         };
         let values = self.items.s(e).values.clone();
         let is = |k: i64| {
@@ -591,10 +591,10 @@ impl<'a> Infer<'a> {
         span: Span,
     ) -> TExpr {
         let Ty::Struct(e, targs, _) = self.shallow(ret) else {
-            return Self::error_node(span);
+            return self.unsaid_node(span);
         };
         let Some(read_tag) = self.rows.role_fn(Role::VariantTag) else {
-            return Self::error_node(span);
+            return self.unsaid_node(span);
         };
         let read_tag = self.items.f(read_tag).name.clone();
         let tags = (variants.iter())
