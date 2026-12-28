@@ -16,6 +16,23 @@ impl Infer<'_> {
     pub(super) fn arg_fault(&self, args: &[TArg]) -> Option<Cause> {
         self.error_in(args.iter().map(|(TArg::Value(v) | TArg::Mut(v))| v))
     }
+    /// A call whose arguments failed: it keeps a `declared` result no argument decides
+    /// (`add(total,` is an `Int`, check.md 4.3), else it is the error.
+    pub(super) fn failed_call(declared: Option<&Ty>, span: Span, said: Cause) -> TExpr {
+        let kept = declared.filter(|t| {
+            let mut params = std::collections::BTreeSet::new();
+            cpl_ty::ty::params_in(t, &mut params);
+            params.is_empty() && super::unify::ground(t)
+        });
+        match kept {
+            Some(ty) => TExpr {
+                kind: TK::Error,
+                ty: ty.clone(),
+                span,
+            },
+            None => Self::error_said(span, said),
+        }
+    }
     /// The cause of the first of `es` that is an error node.
     pub(super) fn error_in<'e>(&self, es: impl IntoIterator<Item = &'e TExpr>) -> Option<Cause> {
         es.into_iter().find_map(|e| {

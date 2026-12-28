@@ -531,10 +531,10 @@ impl Infer<'_> {
         let (doms, mut pre, args, lends, said) = self.args_of(fd, args, &formals, span);
         // A call its arguments do not fit was diagnosed there, and one not built is refused:
         // its value is the error, and the bounds its type arguments would have met are not asked.
-        if let Some(said) = refused.or(said) {
+        if let Some(said) = refused.clone().or(said) {
             let at = self.b.item.at(span);
             self.b.obligations.retain(|o| o.2 != at);
-            return Self::error_said(span, said);
+            return Self::failed_call(refused.is_none().then_some(&fd.ret), span, said);
         }
         self.solve();
         if fd.same_keys {
