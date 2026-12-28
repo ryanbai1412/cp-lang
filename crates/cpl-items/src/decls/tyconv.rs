@@ -247,7 +247,10 @@ fn trait_ref_unplaced(cx: &mut TyCx, t: &TyForm, errors: &mut Vec<Msg>) -> Optio
                 return None;
             };
             let args = (fs.iter())
-                .map(|f| (f.ty()).map_or(Ty::Error(Cause::Pending), |t| conv(cx, &t, errors)))
+                .map(|f| match f.ty() {
+                    Some(t) => conv(cx, &t, errors),
+                    None => Ty::Error(said::items_unread(cx.item.as_ref(), f.syntax().span())),
+                })
                 .collect();
             Some(TraitRef { tr, args })
         }
@@ -829,7 +832,10 @@ fn conv_record(cx: &mut TyCx, r: &next::RecordType, errors: &mut Vec<Msg>) -> Ty
     };
     scope::see_fields(cx, d, &fields);
     let a = (fields.iter())
-        .map(|f| (f.ty()).map_or(Ty::Error(Cause::Pending), |x| conv(cx, &x, errors)))
+        .map(|f| match f.ty() {
+            Some(x) => conv(cx, &x, errors),
+            None => Ty::Error(said::items_unread(cx.item.as_ref(), f.syntax().span())),
+        })
         .collect();
     Ty::Struct(d, a, Vec::new())
 }
@@ -1227,11 +1233,13 @@ fn without(
             let a = (made.iter())
                 .map(|f| match prefix.iter().find(|(n, _)| n == f) {
                     Some((_, Some(t))) => conv(cx, t, errors),
-                    Some((_, None)) => Ty::Error(Cause::Pending),
-                    None => fs
+                    Some((_, None)) => Ty::Error(said::items_unread(cx.item.as_ref(), span)),
+                    // A kept field the row does not add back is the record's own.
+                    None => args[fs
                         .iter()
                         .position(|x| x == f)
-                        .map_or(Ty::Error(Cause::Pending), |k| args[k].clone()),
+                        .expect("`without` keeps the record's field")]
+                    .clone(),
                 })
                 .collect();
             Ty::Struct(id, a, Vec::new())
