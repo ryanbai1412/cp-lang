@@ -13,7 +13,7 @@ pub struct BodyScope<'a> {
     pub doms: Doms<'a>,
     pub scoped: &'a dyn Fn(&str) -> Option<Ty>,
     /// The item the body is in, where a constant type argument it writes is found.
-    pub item: Option<ItemId>,
+    pub item: ItemId,
     /// Where a name a type writes names a struct or a domain, for the editor.
     pub seen: Option<&'a std::cell::RefCell<TypeNames>>,
 }
@@ -166,7 +166,7 @@ pub(in crate::decls) fn see_aliases(d: &mut Decls, from: usize) {
             names: &|n: Sym| decl.names.get(&n).copied(),
             env: &tables,
             syms: &tables.syms,
-            item: Some(decl.at.item.clone()),
+            item: decl.at.item.clone(),
             generics: &decl.generics,
             outer: &decl.generics,
             args: None,

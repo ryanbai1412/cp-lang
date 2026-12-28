@@ -25,7 +25,7 @@ fn ty_at(t: &TyForm, at: Span) -> Span {
 
 /// How many set parameters struct `sd`'s fields take, as far as the structs it holds are known:
 /// one per field of fn type, and those of each struct a field holds.
-pub(super) fn struct_sets(d: &mut Decls, mid: ModId, sd: &StructForm) -> usize {
+pub(super) fn struct_sets(d: &mut Decls, (mid, item): (ModId, &ItemId), sd: &StructForm) -> usize {
     let doms = doms(d, mid);
     let view = d.views[mid.0].clone();
     let tables = d.tables();
@@ -34,7 +34,7 @@ pub(super) fn struct_sets(d: &mut Decls, mid: ModId, sd: &StructForm) -> usize {
         names: &|n: Sym| view.get(&n).copied(),
         env: &tables,
         syms: &tables.syms,
-        item: None,
+        item: item.clone(),
         generics: &sd.generics,
         outer: &sd.generics,
         args: None,
@@ -75,7 +75,7 @@ pub(super) fn struct_defaults(
         names: &|n: Sym| view.get(&n).copied(),
         env: &tables,
         syms: &tables.syms,
-        item: Some(item.clone()),
+        item: item.clone(),
         generics: &sd.generics,
         outer: &sd.generics,
         args: None,
@@ -110,7 +110,7 @@ pub(super) fn struct_body(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId
         names: &|n: Sym| view.get(&n).copied(),
         env: &tables,
         syms: &tables.syms,
-        item: Some(item.clone()),
+        item: item.clone(),
         generics: &sd.generics,
         outer: &sd.generics,
         args: None,
@@ -138,7 +138,7 @@ pub(super) fn struct_body(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId
                 let field = tables.syms.text(f.name).to_string();
                 let text = FIELD_BOUND_FROM_INPUT_A_FIELD_S_BOUNDS.say(&[&field, &written, &name]);
                 let at = item.at(ty_at(&f.ty, f.span));
-                let cause = super::tyconv::items_said(Some(item), errors.len());
+                let cause = super::tyconv::items_said(item, errors.len());
                 errors.push(Msg::at(at, Msg::verdict(FIELD_BOUND_FROM_INPUT, text)));
                 Ty::Error(cause)
             }
@@ -241,7 +241,7 @@ pub(super) fn trait_body(d: &mut Decls, mid: ModId, item: &ItemId, id: TraitId, 
         names: &|n: Sym| view.get(&n).copied(),
         env: &tables,
         syms: &tables.syms,
-        item: None,
+        item: item.clone(),
         generics: &tgen,
         outer: &tgen,
         args: None,

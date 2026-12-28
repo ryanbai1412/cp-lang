@@ -233,7 +233,7 @@ impl Infer<'_> {
                 generics: &self.b.generics,
                 doms: self.b_doms(),
                 scoped: &scoped,
-                item: Some(self.b.item.clone()),
+                item: self.b.item.clone(),
                 seen: None,
             };
             let (t, errs) = decls::alias_type(&at, id, targs);
@@ -1459,7 +1459,7 @@ impl Infer<'_> {
             generics: &self.b.generics,
             doms: self.b_doms(),
             scoped: &scoped,
-            item: Some(self.b.item.clone()),
+            item: self.b.item.clone(),
             seen: None,
         })
     }

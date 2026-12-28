@@ -18,7 +18,7 @@ pub(super) fn conv_fn(cx: &mut TyCx, f: &next::FnType, errors: &mut Vec<Msg>) ->
         None => Vec::new(),
     };
     let r = match f.ret() {
-        Some(r) if r.is_yields() => unbuilt(cx.item.as_ref(), "Yields", errors),
+        Some(r) if r.is_yields() => unbuilt(&cx.item, "Yields", errors),
         Some(r) => {
             let t = r.ty().map_or(Ty::Unit, |t| conv(cx, &t, errors));
             match r.lends() {

@@ -835,11 +835,11 @@ fn layer(
     // Struct fields first, to a fixed point: a struct holding a struct with function fields has those sets too.
     loop {
         let mut changed = false;
-        for (mid, _, s, id) in &pending {
+        for (mid, item, s, id) in &pending {
             let (Form::Struct(sd), Some(Named::Struct(id))) = (s, id) else {
                 continue;
             };
-            let n = super::structs::struct_sets(&mut d, *mid, sd);
+            let n = super::structs::struct_sets(&mut d, (*mid, item), sd);
             if Arc::make_mut(&mut d.struct_sets).insert(*id, n) != Some(n) {
                 changed = true;
             }

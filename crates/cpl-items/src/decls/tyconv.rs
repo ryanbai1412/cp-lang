@@ -106,7 +106,7 @@ pub(super) struct TyCx<'a> {
     /// The names' ids, for the names the type writes.
     pub(super) syms: &'a dyn crate::sym::SymLookup,
     /// Where the item being converted starts in the source, when known: its spans count from it.
-    pub(super) item: Option<ItemId>,
+    pub(super) item: ItemId,
     pub(super) generics: &'a [Sym],
     /// The signature's own generics, where an alias's expansion names them by position.
     pub(super) outer: &'a [Sym],
@@ -169,7 +169,7 @@ pub(super) fn alias(
     let decl = env.alias(id);
     if a.len() != decl.generics.len() {
         let (takes, found) = (decl.generics.len(), a.len());
-        return type_arg_count(cx.item.as_ref(), name, takes, found, errors);
+        return type_arg_count(&cx.item, name, takes, found, errors);
     }
     // An alias defined by itself is E0323 where it is declared (`alias_cycle`).
     if cx.expanding.contains(&id) {
@@ -184,7 +184,7 @@ pub(super) fn alias(
         env,
         syms: cx.syms,
         // What is wrong in the alias's own type is said there, not at each use of it.
-        item: Some(decl.at.item.clone()),
+        item: decl.at.item.clone(),
         generics: &decl.generics,
         outer: cx.outer,
         args: Some(&a),
@@ -249,7 +249,7 @@ fn trait_ref_unplaced(cx: &mut TyCx, t: &TyForm, errors: &mut Vec<Msg>) -> Optio
             let args = (fs.iter())
                 .map(|f| match f.ty() {
                     Some(t) => conv(cx, &t, errors),
-                    None => Ty::Error(said::items_unread(cx.item.as_ref(), f.syntax().span())),
+                    None => Ty::Error(said::items_unread(&cx.item, f.syntax().span())),
                 })
                 .collect();
             Some(TraitRef { tr, args })
@@ -388,7 +388,7 @@ pub(super) fn conv_form(cx: &mut TyCx, t: &TyForm, errors: &mut Vec<Msg>) -> Ty 
         TyForm::Param(i) => param(cx, *i),
         TyForm::SelfTy => cx.self_ty.clone().unwrap_or_else(|| {
             said_ty(
-                cx.item.as_ref(),
+                &cx.item,
                 errors,
                 Msg::internal("`Self` outside a trait or impl"),
             )
@@ -398,7 +398,7 @@ pub(super) fn conv_form(cx: &mut TyCx, t: &TyForm, errors: &mut Vec<Msg>) -> Ty 
             match s.and_then(|s| cx.generics.iter().position(|g| *g == s)) {
                 Some(i) => param(cx, i),
                 None => said_ty(
-                    cx.item.as_ref(),
+                    &cx.item,
                     errors,
                     Msg::internal("`Self.R` outside its trait"),
                 ),
@@ -416,7 +416,7 @@ pub(super) fn conv_form(cx: &mut TyCx, t: &TyForm, errors: &mut Vec<Msg>) -> Ty 
         TyForm::Record(fs) => {
             let names: Vec<Sym> = fs.iter().map(|(n, _)| *n).collect();
             let Some(d) = cx.env.record(&names) else {
-                return unbuilt(cx.item.as_ref(), "Record", errors);
+                return unbuilt(&cx.item, "Record", errors);
             };
             let a = fs.iter().map(|(_, t)| conv_form(cx, t, errors)).collect();
             Ty::Struct(d, a, Vec::new())
@@ -438,10 +438,8 @@ pub(super) fn conv(cx: &mut TyCx, t: &Type, errors: &mut Vec<Msg>) -> Ty {
 
 /// Places each error of `errors` said with no place at `span` in `cx`'s item.
 fn place(cx: &TyCx, span: cpl_diag::Span, errors: &mut [Msg]) {
-    if let Some(item) = cx.item.as_ref() {
-        for e in errors.iter_mut().filter(|e| e.at.is_none()) {
-            e.at = Some(item.at(span));
-        }
+    for e in errors.iter_mut().filter(|e| e.at.is_none()) {
+        e.at = Some(cx.item.at(span));
     }
 }
 
@@ -451,7 +449,7 @@ fn conv_unplaced(cx: &mut TyCx, t: &Type, errors: &mut Vec<Msg>) -> Ty {
     }
     // A type the parser could not read is the error type: the parser said why, once.
     if t.syntax().is_unread() {
-        return Ty::Error(said::items_unread(cx.item.as_ref(), t.syntax().span()));
+        return Ty::Error(said::items_unread(&cx.item, t.syntax().span()));
     }
     match t {
         Type::Path(p) => {
@@ -472,11 +470,11 @@ fn conv_unplaced(cx: &mut TyCx, t: &Type, errors: &mut Vec<Msg>) -> Ty {
             }
             // `(A, B)` is the `@role(tuple)` struct with two fields.
             let Some(d) = cx.env.tuple(elems.len()) else {
-                return unbuilt(cx.item.as_ref(), "Tuple", errors);
+                return unbuilt(&cx.item, "Tuple", errors);
             };
             let a = (elems.iter())
                 .map(|(m, x)| match m {
-                    true => unbuilt(cx.item.as_ref(), "Mut", errors),
+                    true => unbuilt(&cx.item, "Mut", errors),
                     false => conv(cx, x, errors),
                 })
                 .collect();
@@ -486,19 +484,15 @@ fn conv_unplaced(cx: &mut TyCx, t: &Type, errors: &mut Vec<Msg>) -> Ty {
         Type::Record(r) => conv_record(cx, r, errors),
         // `?T` is the struct filling the `option` role.
         Type::Optional(o) => match (cx.env.role_struct(Role::Option), o.inner()) {
-            (_, _) if o.is_mut() => unbuilt(cx.item.as_ref(), "Mut", errors),
+            (_, _) if o.is_mut() => unbuilt(&cx.item, "Mut", errors),
             (Some(d), Some(inner)) => Ty::Struct(d, vec![conv(cx, &inner, errors)], Vec::new()),
-            (None, _) => unbuilt(
-                cx.item.as_ref(),
-                "`?T` with no `@role(option)` struct",
-                errors,
-            ),
-            (Some(_), None) => Ty::Error(said::items_unread(cx.item.as_ref(), o.syntax().span())),
+            (None, _) => unbuilt(&cx.item, "`?T` with no `@role(option)` struct", errors),
+            (Some(_), None) => Ty::Error(said::items_unread(&cx.item, o.syntax().span())),
         },
         Type::Range(r) => match r.expr() {
             Some(Expr::Range(re)) => conv_range(cx, &re, errors),
-            Some(_) => unbuilt(cx.item.as_ref(), "Value", errors),
-            None => Ty::Error(said::items_unread(cx.item.as_ref(), r.syntax().span())),
+            Some(_) => unbuilt(&cx.item, "Value", errors),
+            None => Ty::Error(said::items_unread(&cx.item, r.syntax().span())),
         },
         Type::Array(a) => conv_array(cx, a, errors),
         Type::Fn(f) => super::fn_ty::conv_fn(cx, f, errors),
@@ -508,11 +502,11 @@ fn conv_unplaced(cx: &mut TyCx, t: &Type, errors: &mut Vec<Msg>) -> Ty {
             .unwrap_or(Ty::Error(Cause::Pending)),
         // A result's `_`, filled in once its struct's domain parameters are known (R02.9.3).
         Type::Infer(_) if cx.ret_slots.is_some() => Ty::Hole,
-        Type::Infer(_) => unbuilt(cx.item.as_ref(), "Value", errors),
-        Type::Alphabet(_) => unbuilt(cx.item.as_ref(), "Alphabet", errors),
+        Type::Infer(_) => unbuilt(&cx.item, "Value", errors),
+        Type::Alphabet(_) => unbuilt(&cx.item, "Alphabet", errors),
         Type::Literal(l) => match crate::lit_union::union_of(l).and_then(|u| cx.syms.get(&u.0)) {
             Some(n) => named(cx, n, Vec::new(), errors),
-            None => unbuilt(cx.item.as_ref(), "Value", errors),
+            None => unbuilt(&cx.item, "Value", errors),
         },
     }
 }
@@ -536,10 +530,10 @@ fn conv_arg(cx: &mut TyCx, a: &GenericArg, errors: &mut Vec<Msg>) -> Ty {
             let s = p.name().and_then(|n| cx.syms.get(n.text()));
             match s.and_then(|s| cx.generics.iter().position(|g| *g == s)) {
                 Some(i) => param(cx, i),
-                None => unbuilt(cx.item.as_ref(), "GenericParam", errors),
+                None => unbuilt(&cx.item, "GenericParam", errors),
             }
         }
-        GenericArg::Param(_) => unbuilt(cx.item.as_ref(), "GenericParam", errors),
+        GenericArg::Param(_) => unbuilt(&cx.item, "GenericParam", errors),
     }
 }
 
@@ -569,9 +563,9 @@ fn conv_targ(cx: &mut TyCx, t: &Type, errors: &mut Vec<Msg>) -> Ty {
                 }
                 if run_time(s) {
                     return said_ty(
-                        cx.item.as_ref(),
+                        &cx.item,
                         errors,
-                        at(cx.item.as_ref(), seg.span(), run_time_value(seg.text())),
+                        at(&cx.item, seg.span(), run_time_value(seg.text())),
                     );
                 }
             }
@@ -599,16 +593,9 @@ fn conv_targ(cx: &mut TyCx, t: &Type, errors: &mut Vec<Msg>) -> Ty {
                         );
                         Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, text)
                     };
-                    return said_ty(cx.item.as_ref(), errors, at(cx.item.as_ref(), n.span(), m));
+                    return said_ty(&cx.item, errors, at(&cx.item, n.span(), m));
                 }
-                return match &cx.item {
-                    Some(i) => Ty::Const(ConstArg::At(i.at(e.syntax().span()))),
-                    None => unbuilt(
-                        cx.item.as_ref(),
-                        "constant type argument outside an item",
-                        errors,
-                    ),
-                };
+                return Ty::Const(ConstArg::At(cx.item.at(e.syntax().span())));
             }
         },
         _ => {}
@@ -635,11 +622,8 @@ fn int_literal(l: &next::LiteralType) -> Option<i64> {
         .flatten()
 }
 
-fn at(item: Option<&ItemId>, span: cpl_diag::Span, m: Msg) -> Msg {
-    match item {
-        Some(i) => Msg::at(i.at(span), m),
-        None => m,
-    }
+fn at(item: &ItemId, span: cpl_diag::Span, m: Msg) -> Msg {
+    Msg::at(item.at(span), m)
 }
 
 pub(crate) fn generic_args(p: &next::PathType) -> Vec<GenericArg> {
@@ -682,7 +666,7 @@ fn conv_path(cx: &mut TyCx, segs: &[SyntaxToken], a: Vec<Ty>, errors: &mut Vec<M
                     "unknown type `{text}`: no bound on `{p}` declares `type {m}`, so declare one where `{p}` is a parameter (`{p}: Trait` with `type {m}`) (R08.1.9)"
                 ),
             );
-            return said_ty(cx.item.as_ref(), errors, at(cx.item.as_ref(), span, msg));
+            return said_ty(&cx.item, errors, at(&cx.item, span, msg));
         }
     }
     match cx.syms.get(&text) {
@@ -691,7 +675,7 @@ fn conv_path(cx: &mut TyCx, segs: &[SyntaxToken], a: Vec<Ty>, errors: &mut Vec<M
             named(cx, n, a, errors)
         }
         // `t.Pre`: a domain the binding `t` owns, which no declaration names (R02.9.3).
-        None => (cx.scoped)(&text).unwrap_or_else(|| unknown(cx.item.as_ref(), &text, errors)),
+        None => (cx.scoped)(&text).unwrap_or_else(|| unknown(&cx.item, &text, errors)),
     }
 }
 
@@ -719,7 +703,7 @@ pub(super) fn named(cx: &mut TyCx, n: Sym, mut a: Vec<Ty>, errors: &mut Vec<Msg>
     }
     match cx.env.core_type(n) {
         Some(CoreType::Prim(_)) if !a.is_empty() => {
-            return type_arg_count(cx.item.as_ref(), cx.syms.text(n), 0, a.len(), errors)
+            return type_arg_count(&cx.item, cx.syms.text(n), 0, a.len(), errors)
         }
         Some(CoreType::Prim(p)) => return Ty::of_prim(p),
         Some(CoreType::Raw) if a.len() == 1 => return Ty::Raw(Box::new(a.remove(0))),
@@ -740,7 +724,7 @@ pub(super) fn named(cx: &mut TyCx, n: Sym, mut a: Vec<Ty>, errors: &mut Vec<Msg>
                     Some(i) => param(cx, i),
                     None if cx.ret_slots.is_some() => made,
                     None => {
-                        said_ty(cx.item.as_ref(), errors, Msg::verdict(
+                        said_ty(&cx.item, errors, Msg::verdict(
                             cpl_diag::codes::WRONG_ARG_COUNT,
                             format!("each value owns its domain `{name}`, so only a result or an impl over it leaves it out"),
                         ))
@@ -750,7 +734,7 @@ pub(super) fn named(cx: &mut TyCx, n: Sym, mut a: Vec<Ty>, errors: &mut Vec<Msg>
             // `List` with no `<T>` names no type, as `List<Int, Int>` names none.
             if a.len() != cx.env.n_params(d) {
                 return type_arg_count(
-                    cx.item.as_ref(),
+                    &cx.item,
                     cx.syms.text(n),
                     cx.env.n_params(d),
                     a.len(),
@@ -761,7 +745,7 @@ pub(super) fn named(cx: &mut TyCx, n: Sym, mut a: Vec<Ty>, errors: &mut Vec<Msg>
             let sets = (0..cx.env.n_sets(d)).map(|_| slot(cx)).collect();
             Ty::Struct(d, a, sets)
         }
-        _ => unknown(cx.item.as_ref(), cx.syms.text(n), errors),
+        _ => unknown(&cx.item, cx.syms.text(n), errors),
     }
 }
 
@@ -799,11 +783,7 @@ fn conv_record(cx: &mut TyCx, r: &next::RecordType, errors: &mut Vec<Msg>) -> Ty
     let text = |t: Option<SyntaxToken>| t.map_or(String::new(), |t| t.text().to_string());
     if let Some(rest) = fields.iter().find(|f| f.is_rest()) {
         let Some(base) = rest.ty() else {
-            return unbuilt(
-                cx.item.as_ref(),
-                "record row with no base after `..`",
-                errors,
-            );
+            return unbuilt(&cx.item, "record row with no base after `..`", errors);
         };
         let prefix: Vec<(String, Option<Type>)> = (fields.iter())
             .filter(|f| !f.is_rest())
@@ -828,13 +808,13 @@ fn conv_record(cx: &mut TyCx, r: &next::RecordType, errors: &mut Vec<Msg>) -> Ty
         })
         .collect();
     let Some(d) = record_named(cx, &names) else {
-        return unbuilt(cx.item.as_ref(), "Record", errors);
+        return unbuilt(&cx.item, "Record", errors);
     };
     scope::see_fields(cx, d, &fields);
     let a = (fields.iter())
         .map(|f| match f.ty() {
             Some(x) => conv(cx, &x, errors),
-            None => Ty::Error(said::items_unread(cx.item.as_ref(), f.syntax().span())),
+            None => Ty::Error(said::items_unread(&cx.item, f.syntax().span())),
         })
         .collect();
     Ty::Struct(d, a, Vec::new())
@@ -887,7 +867,7 @@ fn conv_range(cx: &mut TyCx, re: &next::RangeExpr, errors: &mut Vec<Msg>) -> Ty 
     }
     let m = (var_end(cx, [lo.as_ref(), hi.as_ref()]))
         .unwrap_or_else(|| Unbuilt::RangeTypeOutsideBody.into());
-    said::said_ty(cx.item.as_ref(), errors, m)
+    said::said_ty(&cx.item, errors, m)
 }
 
 /// A range type's end: a constant, a value parameter of the declaration, or a value the top
@@ -934,7 +914,7 @@ fn var_end(cx: &TyCx, ends: [Option<&Expr>; 2]) -> Option<Msg> {
 /// A signature's range whose ends read top-level `let`s (R02.10.3): where it is written, the key
 /// the top level fills it by, once, after those `let`s. One reading a `var` is [`var_end`]'s.
 fn top_range(cx: &TyCx, re: &next::RangeExpr) -> Option<SourceId> {
-    let (item, cell) = cx.item.as_ref().zip(cx.top_ranges)?;
+    let (item, cell) = (&cx.item, cx.top_ranges?);
     let names: Vec<Sym> = (re.syntax().descendants())
         .filter_map(next::NameRef::cast)
         .filter_map(|n| n.ident())
@@ -1036,7 +1016,7 @@ fn counted(t: &Type) -> Option<Ty> {
 fn conv_array(cx: &mut TyCx, a: &next::ArrayType, errors: &mut Vec<Msg>) -> Ty {
     let dims: Vec<GenericArg> = a.dims().map(|d| d.args().collect()).unwrap_or_default();
     let Some(elem) = a.elem() else {
-        return Ty::Error(said::items_unread(cx.item.as_ref(), a.syntax().span()));
+        return Ty::Error(said::items_unread(&cx.item, a.syntax().span()));
     };
     let axes: Vec<Type> = (dims.iter())
         .filter_map(|d| match d {
@@ -1045,18 +1025,14 @@ fn conv_array(cx: &mut TyCx, a: &next::ArrayType, errors: &mut Vec<Msg>) -> Ty {
         })
         .collect();
     if axes.is_empty() || axes.len() != dims.len() {
-        return unbuilt(
-            cx.item.as_ref(),
-            "array whose axes do not match its keys",
-            errors,
-        );
+        return unbuilt(&cx.item, "array whose axes do not match its keys", errors);
     }
     // `[0..2]T`: an axis over a constant range is keyed by that range type (R04.3.4).
     if let [Type::Range(r)] = &axes[..] {
         if let Some(Expr::Range(re)) = r.expr() {
             let given = cx.axes.is_some_and(|a| a.contains_key(&r.syntax().span()));
             if !given && !static_range(cx, &re) {
-                return said_ty(cx.item.as_ref(), errors, Unbuilt::RangeIndexedArray.into());
+                return said_ty(&cx.item, errors, Unbuilt::RangeIndexedArray.into());
             }
         }
     }
@@ -1065,7 +1041,7 @@ fn conv_array(cx: &mut TyCx, a: &next::ArrayType, errors: &mut Vec<Msg>) -> Ty {
         // `[R, C]T` is keyed by `(R, C)`, the `@role(tuple)` struct of its axes.
         is => {
             let Some(d) = cx.env.tuple(is.len()) else {
-                return unbuilt(cx.item.as_ref(), "Tuple", errors);
+                return unbuilt(&cx.item, "Tuple", errors);
             };
             let parts = is
                 .iter()
@@ -1079,7 +1055,7 @@ fn conv_array(cx: &mut TyCx, a: &next::ArrayType, errors: &mut Vec<Msg>) -> Ty {
     match cx.env.role_struct(Role::Array) {
         Some(array) => Ty::Struct(array, vec![i, e], Vec::new()),
         None => said_ty(
-            cx.item.as_ref(),
+            &cx.item,
             errors,
             Msg::internal("`[D]T` needs the `@role(array)` struct"),
         ),
@@ -1109,7 +1085,7 @@ fn item_of(cx: &mut TyCx, o: &next::TypeOfType, errors: &mut Vec<Msg>) -> Ty {
     let msg = match arg {
         Some(Expr::Name(n)) => {
             let Some(k) = n.ident() else {
-                return Ty::Error(said::items_unread(cx.item.as_ref(), n.syntax().span()));
+                return Ty::Error(said::items_unread(&cx.item, n.syntax().span()));
             };
             match cx.syms.get(k.text()).and_then(|s| (cx.names)(s)) {
                 Some(Named::Fn(f)) => return fn_ref(f),
@@ -1146,7 +1122,7 @@ fn item_of(cx: &mut TyCx, o: &next::TypeOfType, errors: &mut Vec<Msg>) -> Ty {
         }
         _ => not_fn(),
     };
-    said_ty(cx.item.as_ref(), errors, at(cx.item.as_ref(), span, msg))
+    said_ty(&cx.item, errors, at(&cx.item, span, msg))
 }
 
 /// Converts a type written in a body: fn types get a placeholder set the checker replaces. It
@@ -1212,28 +1188,24 @@ fn without(
             cpl_diag::codes::UNKNOWN_FIELD,
             format!("`without` drops a field {what} lacks (R08.4.4)"),
         );
-        at(cx.item.as_ref(), span, m)
+        at(&cx.item, span, m)
     };
     match base {
         Ty::Struct(s, args, _) => {
             let Some(fs) = cx.env.record_fields(s) else {
-                return said_ty(
-                    cx.item.as_ref(),
-                    errors,
-                    missing(cx, "a type that is not a record"),
-                );
+                return said_ty(&cx.item, errors, missing(cx, "a type that is not a record"));
             };
             let fs: Vec<String> = fs.iter().map(|f| cx.syms.text(*f).to_string()).collect();
             let Some(made) = crate::records::without_shape(form, &fs) else {
-                return said_ty(cx.item.as_ref(), errors, missing(cx, "the record"));
+                return said_ty(&cx.item, errors, missing(cx, "the record"));
             };
             let Some(id) = record_named(cx, &made) else {
-                return unbuilt(cx.item.as_ref(), "RowWithout", errors);
+                return unbuilt(&cx.item, "RowWithout", errors);
             };
             let a = (made.iter())
                 .map(|f| match prefix.iter().find(|(n, _)| n == f) {
                     Some((_, Some(t))) => conv(cx, t, errors),
-                    Some((_, None)) => Ty::Error(said::items_unread(cx.item.as_ref(), span)),
+                    Some((_, None)) => Ty::Error(said::items_unread(&cx.item, span)),
                     // A kept field the row does not add back is the record's own.
                     None => args[fs
                         .iter()
@@ -1256,22 +1228,18 @@ fn without(
                         let args = (prefix.iter())
                             .map(|(_, t)| match t {
                                 Some(t) => conv(cx, t, errors),
-                                None => Ty::Error(said::items_unread(cx.item.as_ref(), span)),
+                                None => Ty::Error(said::items_unread(&cx.item, span)),
                             })
                             .collect();
                         rows.borrow_mut().push((i, form.clone(), args));
                     }
                     Ty::Param(k)
                 }
-                None => said_ty(cx.item.as_ref(), errors, missing(cx, "the row bound")),
+                None => said_ty(&cx.item, errors, missing(cx, "the row bound")),
             }
         }
         e @ Ty::Error(_) => e,
-        _ => said_ty(
-            cx.item.as_ref(),
-            errors,
-            missing(cx, "a type that is not a record"),
-        ),
+        _ => said_ty(&cx.item, errors, missing(cx, "a type that is not a record")),
     }
 }
 

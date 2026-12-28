@@ -4,26 +4,7 @@ use super::*;
 
 /// Whether a range axis `[lo..hi]T` is keyed by its range type, which decls makes: both ends
 /// constant, or ending at a domain's count. Any other the checker names in a body.
-pub fn static_axis(
-    tables: &dyn TypeTables,
-    names: &dyn Names,
-    syms: &dyn crate::sym::SymLookup,
-    m: ModId,
-    generics: &[Sym],
-    doms: Doms,
-    re: &next::RangeExpr,
-) -> bool {
-    let at = BodyScope {
-        tables,
-        names,
-        syms,
-        m,
-        generics,
-        doms,
-        scoped: &unscoped,
-        item: None,
-        seen: None,
-    };
+pub fn static_axis(at: &BodyScope, re: &next::RangeExpr) -> bool {
     at.run(|cx, _| static_range(cx, re)).0
 }
 

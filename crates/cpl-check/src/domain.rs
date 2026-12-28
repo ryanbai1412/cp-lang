@@ -609,15 +609,18 @@ impl Infer<'_> {
         }
     }
     pub(super) fn static_axis(&self, re: &next::RangeExpr) -> bool {
-        decls::static_axis(
-            self.tables,
-            self.names,
-            &self.b.syms.over(self.syms),
-            self.b.module,
-            &self.b.generics,
-            self.b_doms(),
-            re,
-        )
+        let at = decls::BodyScope {
+            tables: self.tables,
+            names: self.names,
+            syms: &self.b.syms.over(self.syms),
+            m: self.b.module,
+            generics: &self.b.generics,
+            doms: self.b_doms(),
+            scoped: &|_| None,
+            item: self.b.item.clone(),
+            seen: None,
+        };
+        decls::static_axis(&at, re)
     }
     /// An array axis over a range with a value end, or over a count `n`: a domain of its own.
     pub(super) fn array_axis(&mut self, ix: &next::Type, out: &mut Vec<TStmt>) -> Option<Ty> {

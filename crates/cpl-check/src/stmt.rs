@@ -1476,7 +1476,7 @@ impl<'a> Infer<'a> {
             generics: &generics,
             doms: self.b_doms(),
             scoped: &|n: &str| self.owned_named(n),
-            item: Some(self.b.item.clone()),
+            item: self.b.item.clone(),
             seen: Some(&seen),
         };
         let (ty, errs) = decls::body_type(&at, &axes, t, arg);

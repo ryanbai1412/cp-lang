@@ -1393,7 +1393,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
         names: &named,
         env: &tables,
         syms: &tables.syms,
-        item: Some(item.clone()),
+        item: item.clone(),
         generics: &generics,
         outer: &generics,
         args: None,
@@ -1462,7 +1462,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             }
             (None, None, None) => {
                 let m = untyped(item.at(p.name_span), d.syms.text(p.name));
-                tyconv::said_ty(Some(&item), &mut errors, m)
+                tyconv::said_ty(&item, &mut errors, m)
             }
         };
         param_syms.push(p.name);

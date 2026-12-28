@@ -124,7 +124,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
         names: &names,
         env: &tables,
         syms: &tables.syms,
-        item: Some(item.clone()),
+        item: item.clone(),
         generics: &generics,
         outer: &generics,
         args: None,
@@ -541,7 +541,7 @@ pub(super) fn left_to_trait(
     let m = format!(
         "{what} leaves its type to the trait's, which names one of the trait fn's generics that the impl's fn does not declare; declare it, or write the type"
     );
-    let cause = super::tyconv::items_said(Some(&at.item), errors.len());
+    let cause = super::tyconv::items_said(&at.item, errors.len());
     errors.push(Msg::at(at, Msg::verdict(cpl_diag::codes::UNKNOWN_TYPE, m)));
     Ty::Error(cause)
 }
