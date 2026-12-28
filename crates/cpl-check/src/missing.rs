@@ -210,15 +210,17 @@ impl<'a> Infer<'a> {
     pub(super) fn keyed_find(
         &mut self,
         op: CmpOp,
-        l: &next::Expr,
-        r: &next::Expr,
+        (l, r): (&next::Expr, &next::Expr),
         links: usize,
+        tys: [&Ty; 2],
         span: Span,
     ) -> TExpr {
+        let bad = (tys.into_iter()).find(|t| self.is_error(t));
+        let cause = self.error_of(bad.unwrap_or(tys[0]), span);
         if links == 1 {
             self.keyed_find_help(op, l, r);
         }
-        Self::error_node(span)
+        Self::error_said(span, cause)
     }
     fn keyed_find_help(&mut self, op: CmpOp, l: &next::Expr, r: &next::Expr) -> Option<()> {
         let (finds, ends) = cpl_diag::habits::KEYED_FIND_CALLS;

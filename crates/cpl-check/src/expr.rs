@@ -1226,7 +1226,7 @@ impl Infer<'_> {
         match tok.kind() {
             TokenKind::Int => match literal::int_value(text) {
                 Some(i) => mk(TK::Int(i as i64), Ty::Int),
-                None => Self::error_node(span),
+                None => self.unsaid_node(span),
             },
             // A literal with an exponent whose value is a whole number is an `Int` (R01.4.2).
             TokenKind::Float => match (text.contains(['e', 'E']))
@@ -1256,7 +1256,7 @@ impl Infer<'_> {
                     let said = self.fail(span, Unbuilt::Expression { kind });
                     Self::error_said(span, said)
                 }
-                None => Self::error_node(span),
+                None => self.unsaid_node(span),
             },
             _ => self.unread(span),
         }
@@ -1628,7 +1628,8 @@ impl Infer<'_> {
             // A comparison with an operand that is the error is the error, as `binary` is.
             if self.is_error(&prev.ty) || self.is_error(&r.ty) {
                 self.b.scopes.pop();
-                return self.keyed_find(*op, &first, rhs, rest.len(), span);
+                let tys = [&prev.ty, &r.ty];
+                return self.keyed_find(*op, (&first, rhs), rest.len(), tys, span);
             }
             if rest.len() == 1 {
                 if let Some(test) = self.presence(*op, &prev, &r, span) {

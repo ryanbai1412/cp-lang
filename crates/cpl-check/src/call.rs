@@ -442,12 +442,8 @@ impl Infer<'_> {
             let Ty::Struct(d, ts, _) = self.shallow(&e.ty) else {
                 continue;
             };
-            let index = if Some(d) == self.array_id() {
-                self.shallow(&ts[0])
-            } else {
-                Ty::Error(Cause::Pending)
-            };
-            let Ty::Dom(i) = index else {
+            let index = (Some(d) == self.array_id()).then(|| self.shallow(&ts[0]));
+            let Some(Ty::Dom(i)) = index else {
                 continue;
             };
             match first.clone() {
