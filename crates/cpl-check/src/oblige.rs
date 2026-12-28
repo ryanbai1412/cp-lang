@@ -649,15 +649,9 @@ impl Infer<'_> {
         let have: Vec<TraitId> = self.bound_traits(i).iter().map(|h| h.tr).collect();
         // Its trait's arguments fit too: `S: Seq<T>` converts to `List<T>` by
         // `impl<S: Seq<T>, T> Into<List<T>> for S`, not by `Into<Str>`'s blanket.
-        let fit = |im: &decls::ImplDecl| {
-            let open = vec![Ty::Error(Cause::Pending); im.generics.len()];
-            let sub = Subst {
-                tys: &open,
-                sets: &[],
-            };
-            (im.trait_.args.iter().zip(&r.args)).all(|(a, b)| self.fits(&sub.ty(a), b))
-        };
         let impls = self.impls();
+        let r_args: Vec<Ty> = r.args.iter().map(|a| self.zonk(a)).collect();
+        let fit = |im: &decls::ImplDecl| impls.trait_args_fit(im, &r_args);
         let any = TraitRef {
             tr: r.tr,
             args: Vec::new(),

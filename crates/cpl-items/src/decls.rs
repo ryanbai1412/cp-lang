@@ -30,6 +30,7 @@ mod impl_heads;
 mod impl_trace;
 mod impls;
 mod probe;
+mod trait_args;
 pub use probe::Probe;
 mod imports;
 mod indexed;
