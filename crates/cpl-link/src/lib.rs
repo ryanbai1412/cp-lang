@@ -804,9 +804,9 @@ impl Linker<'_> {
         env: &Env,
     ) -> Option<(ImplIdx, Vec<CTy>)> {
         let want: Vec<CTy> = args.iter().map(|a| self.targ(a, env)).collect();
-        let tys: Vec<Ty> = want.iter().map(CTy::to_ty).collect::<Option<_>>()?;
+        let tys: Vec<Ty> = want.iter().map(CTy::to_lookup_ty).collect();
         let d = self.v.decls;
-        let c = d.impl_for(tr, &tys, &t.to_ty()?)?;
+        let c = d.impl_for(tr, &tys, &t.to_lookup_ty())?;
         // The head's and the trait arguments' parameters as `t` and `args` have them, a lent
         // part kept; a parameter only a bound names is decls'.
         let im = d.impl_head(c.imp);
@@ -838,8 +838,11 @@ impl Linker<'_> {
         let bare = self.v.decls.n_inputs(tr, args.len()) == 0;
         // A record meets a row trait by its fields, with no impl (R08.4.1).
         let row = self.v.decls.row_trait(tr) && {
-            let args: Option<Vec<Ty>> = args.iter().map(|a| self.targ(a, env).to_ty()).collect();
-            (args.zip(st.to_ty())).is_some_and(|(args, st)| self.v.decls.row_holds(&st, tr, &args))
+            let args: Vec<Ty> = args
+                .iter()
+                .map(|a| self.targ(a, env).to_lookup_ty())
+                .collect();
+            self.v.decls.row_holds(&st.to_lookup_ty(), tr, &args)
         };
         row || (bare && self.dom_row(&st, tr)) || self.chosen(tr, args, &st, env).is_some()
     }

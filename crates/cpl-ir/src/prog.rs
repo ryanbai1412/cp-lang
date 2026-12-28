@@ -41,9 +41,23 @@ impl CTy {
     /// `ImplChoice`): every part an impl head or bound can see is kept, ranges with their
     /// getter, closures with their instance's fn and arguments; only `Lent`, a mark on slots
     /// and never on a type an impl names, goes.
+    /// `None` when a part is in error.
     pub fn to_ty(&self) -> Option<Ty> {
-        let all = |ts: &[CTy]| ts.iter().map(CTy::to_ty).collect::<Option<Vec<_>>>();
-        let sets = |ss: &[CSet]| ss.iter().map(set_ty).collect::<Option<Vec<_>>>();
+        self.conv(None)
+    }
+    /// The type an impl lookup reads: a part in error is open, a `Ty::Var` no impl head
+    /// refuses, as the checker's lookups read a part not known yet.
+    pub fn to_lookup_ty(&self) -> Ty {
+        self.conv(Some(&Ty::Var(usize::MAX)))
+            .expect("an open part converts")
+    }
+    fn conv(&self, open: Option<&Ty>) -> Option<Ty> {
+        let all = |ts: &[CTy]| ts.iter().map(|t| t.conv(open)).collect::<Option<Vec<_>>>();
+        let sets = |ss: &[CSet]| {
+            ss.iter()
+                .map(|s| set_ty(s, open))
+                .collect::<Option<Vec<_>>>()
+        };
         Some(match self {
             CTy::Int => Ty::Int,
             CTy::Bool => Ty::Bool,
@@ -52,17 +66,19 @@ impl CTy {
             CTy::I128 => Ty::I128,
             CTy::F64 => Ty::F64,
             CTy::Unit => Ty::Unit,
-            CTy::Raw(t) => Ty::Raw(Box::new(t.to_ty()?)),
-            CTy::Ref(t) => Ty::Ref(Box::new(t.to_ty()?)),
-            CTy::Lent(t) => t.to_ty()?,
+            CTy::Raw(t) => Ty::Raw(Box::new(t.conv(open)?)),
+            CTy::Ref(t) => Ty::Ref(Box::new(t.conv(open)?)),
+            CTy::Lent(t) => t.conv(open)?,
             CTy::Struct(s, ts, ss) => Ty::Struct(*s, all(ts)?, sets(ss)?),
-            CTy::Fn(ps, r, s) => Ty::Fn(all(ps)?, Box::new(r.to_ty()?), set_ty(s)?),
-            CTy::Clo(k) => Ty::Clo(Box::new(clo_ref(k)?.expect("a closure's instance is a fn"))),
+            CTy::Fn(ps, r, s) => Ty::Fn(all(ps)?, Box::new(r.conv(open)?), set_ty(s, open)?),
+            CTy::Clo(k) => Ty::Clo(Box::new(
+                clo_ref(k, open)?.expect("a closure's instance is a fn"),
+            )),
             CTy::Dom(i) => Ty::Dom(i.clone()),
             CTy::Range(lo, hi) => Ty::Range(*lo, *hi),
-            CTy::RangeTo(d, m, lo, k) => Ty::RangeTo(Box::new(d.to_ty()?), *m, *lo, *k),
+            CTy::RangeTo(d, m, lo, k) => Ty::RangeTo(Box::new(d.conv(open)?), *m, *lo, *k),
             CTy::Const(k) => Ty::Const(ConstArg::Int(*k)),
-            CTy::Error => return None,
+            CTy::Error => return open.cloned(),
         })
     }
 
@@ -75,17 +91,25 @@ impl CTy {
 }
 pub type CSet = Vec<InstKey>;
 /// A linked closure set as the checker's closed set of those closures (`CTy::to_ty`).
-fn set_ty(s: &CSet) -> Option<SetTy> {
-    let ks: Vec<Option<CloRef>> = s.iter().map(clo_ref).collect::<Option<_>>()?;
+fn set_ty(s: &CSet, open: Option<&Ty>) -> Option<SetTy> {
+    let ks: Vec<Option<CloRef>> = s.iter().map(|k| clo_ref(k, open)).collect::<Option<_>>()?;
     Some(SetTy::Closed(
         ks.into_iter().flatten().map(Member::Clo).collect(),
     ))
 }
 /// The closure an instance is: its fn or lambda with its arguments, `None` inside for a program
 /// root; `None` when an argument is in error.
-fn clo_ref(k: &InstKey) -> Option<Option<CloRef>> {
-    let targs: Vec<Ty> = k.targs.iter().map(CTy::to_ty).collect::<Option<_>>()?;
-    let sets: Vec<SetTy> = k.sets.iter().map(set_ty).collect::<Option<_>>()?;
+fn clo_ref(k: &InstKey, open: Option<&Ty>) -> Option<Option<CloRef>> {
+    let targs: Vec<Ty> = k
+        .targs
+        .iter()
+        .map(|t| t.conv(open))
+        .collect::<Option<_>>()?;
+    let sets: Vec<SetTy> = k
+        .sets
+        .iter()
+        .map(|s| set_ty(s, open))
+        .collect::<Option<_>>()?;
     let item = |decl, ctx| CloRef::Item(FnRef::new(decl, targs.clone(), sets.clone(), ctx));
     Some(match k.func {
         // A lent-shape copy is its fn called with those shapes (ownership.md 3b.1).
