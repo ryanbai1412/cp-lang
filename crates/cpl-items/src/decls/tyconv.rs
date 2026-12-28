@@ -173,7 +173,7 @@ pub(super) fn alias(
     }
     // An alias defined by itself is E0323 where it is declared (`alias_cycle`).
     if cx.expanding.contains(&id) {
-        return Ty::Error(Cause::Pending);
+        return Ty::Error(items_said(&decl.at.item, 0));
     }
     let mut expanding = cx.expanding.clone();
     expanding.push(id);

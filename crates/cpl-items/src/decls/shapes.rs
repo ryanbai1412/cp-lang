@@ -1,7 +1,6 @@
 //! `?mut` parameters (R05.4.5, decision 447): a fn with one is copied once for each set of them
 //! a call can pass. In a copy each passed one is a `mut T` param, the caller's place; the fn
 //! itself, called with none passed, holds each as an owned `None`.
-use cpl_ty::ty::Cause;
 
 use super::*;
 use cpl_syntax::ast::Type;
@@ -82,8 +81,8 @@ pub(super) fn add_shapes(d: &mut Decls, base: FnId) {
         for (b, &k) in opt.iter().enumerate() {
             let p = &mut t.params[k];
             if m >> b & 1 == 1 {
-                if let Ty::Struct(_, a, _) = &p.ty {
-                    p.ty = a.first().cloned().unwrap_or(Ty::Error(Cause::Pending));
+                if let Some(t) = optional_inner(&p.ty) {
+                    p.ty = t;
                 }
                 (p.mutable, p.owned) = (true, false);
             }
@@ -96,4 +95,12 @@ pub(super) fn add_shapes(d: &mut Decls, base: FnId) {
         d.fns.push(&f.item, t);
         d.fns[base].shape.twins.push(id);
     }
+}
+
+/// `T` of an optional parameter's `?T`.
+fn optional_inner(t: &Ty) -> Option<Ty> {
+    let Ty::Struct(_, a, _) = t else {
+        return None;
+    };
+    a.first().cloned()
 }
