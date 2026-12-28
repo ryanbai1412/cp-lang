@@ -374,7 +374,7 @@ impl Infer<'_> {
     pub(super) fn top_error(&self, t: &Ty) -> Option<Cause> {
         match self.shallow(t) {
             Ty::Error(c) => Some(c),
-            t => self.failed(&t).then_some(Cause::Pending),
+            t => self.failed_cause(&t),
         }
     }
     /// The cause of the first error `t` holds, in the parts [`Self::mentions_error`] reads.
@@ -398,12 +398,21 @@ impl Infer<'_> {
     /// Whether `t` is an open variable that remembers a failure: what needs its type now, as a
     /// member lookup, reads it as that error (check.md 4.2).
     pub(super) fn failed(&self, t: &Ty) -> bool {
-        matches!(self.shallow_var(t), Ty::Var(x) if self.b.tys[x].failed)
+        self.failed_cause(t).is_some()
+    }
+    /// The failure open variable `t` remembers.
+    fn failed_cause(&self, t: &Ty) -> Option<Cause> {
+        let Ty::Var(x) = self.shallow_var(t) else {
+            return None;
+        };
+        self.b.tys[x].failed.clone()
     }
     /// A bound that failed solves none of its arguments: each variable they leave open remembers
     /// the failure, so `close` reads it as the error's if nothing fixes it (check.md 4.2).
     fn poison(&mut self, r: &TraitRef) {
-        r.args.iter().for_each(|a| self.fail_open(a));
+        r.args
+            .iter()
+            .for_each(|a| self.fail_open(a, &Cause::Pending));
     }
     fn holds(&self, t: &Ty, leaf: &dyn Fn(&Ty) -> bool) -> bool {
         match self.shallow(t) {

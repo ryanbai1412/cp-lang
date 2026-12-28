@@ -65,11 +65,11 @@ impl Infer<'_> {
         // reaches is checked on its own and fixes what the walk leaves open here (R08.2.13).
         let per_instance = self.b.decl.is_some_and(|d| self.per_instance.contains(&d));
         let quiet = per_instance || self.errors.len() != errs;
-        let mut said: Vec<SourceId> = Vec::new();
+        let mut said: Vec<(SourceId, Cause)> = Vec::new();
         for class in open {
             let root = self.shallow_var(&Ty::Var(class[0]));
             let kept = class.iter().filter(|&&x| !self.b.tys[x].dropped);
-            let failed = kept.clone().any(|&x| self.b.tys[x].failed);
+            let failed = kept.clone().find_map(|&x| self.b.tys[x].failed.clone());
             let unfixed = kept.clone().find_map(|&x| match self.b.tys[x].origin.kind {
                 VarKind::TypeArg(Generic::Fn(f), k) if self.result_only(f, k) => {
                     Some((self.b.tys[x].origin.at.clone(), f, k))
@@ -77,15 +77,20 @@ impl Infer<'_> {
                 VarKind::TypeArg(..) | VarKind::Param | VarKind::Lambda | VarKind::Hole => None,
                 VarKind::Element | VarKind::Diverges => None,
             });
-            if let Ty::Var(r) = root {
-                self.b.tys[r].solved = Some(Ty::Error(Cause::Pending));
-            }
-            let Some((at, f, k)) = unfixed.filter(|_| !failed && !quiet) else {
-                continue;
+            let origin = self.b.tys[class[0]].origin.at.clone();
+            let cause = match unfixed.filter(|_| failed.is_none() && !quiet) {
+                Some((at, f, k)) => match said.iter().find(|(s, _)| *s == at) {
+                    Some((_, c)) => c.clone(),
+                    None => {
+                        let c = self.unfixed_targ(at.clone(), f, k);
+                        said.push((at, c.clone()));
+                        c
+                    }
+                },
+                None => failed.unwrap_or(Cause::Unobserved(origin)),
             };
-            if !said.contains(&at) {
-                self.unfixed_targ(at.clone(), f, k);
-                said.push(at);
+            if let Ty::Var(r) = root {
+                self.b.tys[r].solved = Some(Ty::Error(cause));
             }
         }
     }
@@ -96,15 +101,12 @@ impl Infer<'_> {
             || (self.items.f(f).region.is_some() && !call::given(self.items, f).contains(&k))
     }
     /// `let x = read()` says nothing of what `read`'s `T` is.
-    fn unfixed_targ(&mut self, at: SourceId, f: FnId, k: usize) {
+    fn unfixed_targ(&mut self, at: SourceId, f: FnId, k: usize) -> Cause {
         let fd = self.items.f(f);
         let (name, g) = (fd.name.clone(), self.syms.text(fd.generics[k]).to_string());
         let text = format!("nothing here says what `{g}` is in this call of `{name}`");
         let verdict = Msg::verdict(cpl_diag::codes::INFERENCE_NEEDS_ANNOTATION, text);
-        let mut msg = Msg::at(at, verdict);
-        msg.help = Some(format!(
-            "write the type where the value goes, as in `let x: Int = {name}(..)`"
-        ));
-        self.errors.push(msg);
+        let help = format!("write the type where the value goes, as in `let x: Int = {name}(..)`");
+        self.say(at, verdict, Some(help))
     }
 }

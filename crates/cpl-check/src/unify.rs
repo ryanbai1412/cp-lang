@@ -356,9 +356,9 @@ impl<'a> Infer<'a> {
     /// solved to; one solved to a type is answered.
     fn bind_var(&mut self, x: usize, t: Ty) {
         self.own_var(x);
-        if self.b.tys[x].failed {
+        if let Some(cause) = self.b.tys[x].failed.clone() {
             if let Ty::Var(y) = self.shallow_var(&t) {
-                self.b.tys[y].failed = true;
+                self.b.tys[y].failed.get_or_insert(cause);
             }
         }
         self.b.tys[x].solved = Some(t);
@@ -462,9 +462,9 @@ impl<'a> Infer<'a> {
             // The error node fits anything. A variable compared with it stays open for what
             // fixes it, remembering the failure for `close` (check.md 4.2); one inside a type
             // is what the type's other uses decide.
-            (Ty::Error(_), t) | (t, Ty::Error(_)) => {
+            (Ty::Error(c), t) | (t, Ty::Error(c)) => {
                 if let Ty::Var(x) = t {
-                    self.fail_var(*x);
+                    self.fail_var(*x, c.clone());
                 }
                 true
             }

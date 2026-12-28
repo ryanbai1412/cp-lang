@@ -11,7 +11,7 @@ use super::*;
 pub(super) struct TyVar {
     pub(super) solved: Option<Ty>,
     pub(super) origin: VarOrigin,
-    pub(super) failed: bool,
+    pub(super) failed: Option<Cause>,
     /// Made by a check whose output was dropped: its origin is in no tree the body keeps, so
     /// `close` settles it silently. Rollback takes its place in K5 (check.md 8).
     pub(super) dropped: bool,

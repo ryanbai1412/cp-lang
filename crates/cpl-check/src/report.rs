@@ -95,7 +95,7 @@ impl Infer<'_> {
         Self::error_said(span, Cause::Pending)
     }
     #[track_caller]
-    fn say(&mut self, at: SourceId, msg: impl Into<Msg>, help: Option<String>) -> Cause {
+    pub(super) fn say(&mut self, at: SourceId, msg: impl Into<Msg>, help: Option<String>) -> Cause {
         let mut msg = Msg::at(at, msg);
         if help.is_some() {
             msg.help = help;

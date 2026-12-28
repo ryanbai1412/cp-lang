@@ -15,7 +15,7 @@ impl Infer<'_> {
         Ty::Var(self.b.tys.push(TyVar {
             solved: None,
             origin,
-            failed: false,
+            failed: None,
             dropped: false,
         }))
     }
@@ -36,16 +36,17 @@ impl Infer<'_> {
     }
 
     /// Remembers on open variable `x` that a type it was compared with had failed.
-    pub(super) fn fail_var(&mut self, x: usize) {
+    pub(super) fn fail_var(&mut self, x: usize, cause: Cause) {
         self.own_var(x);
-        self.b.tys[x].failed = true;
+        self.b.tys[x].failed.get_or_insert(cause);
         self.trace_var("var.failed", x);
     }
     /// Each variable still open in `t` remembers a failure.
-    pub(super) fn fail_open(&mut self, t: &Ty) {
+    pub(super) fn fail_open(&mut self, t: &Ty, cause: &Cause) {
         let mut open = Vec::new();
         self.open_vars(t, &mut open);
-        open.into_iter().for_each(|x| self.fail_var(x));
+        open.into_iter()
+            .for_each(|x| self.fail_var(x, cause.clone()));
     }
     /// The variables still open in `t`, in the parts a bound looks through: a lowering-only
     /// `Lent`, a closure's own type and a walk's field hold none a body made.
