@@ -496,12 +496,12 @@ impl Infer<'_> {
         want: Option<&Ty>,
         span: Span,
     ) -> TExpr {
-        let (ends, said) = self.says(|cx| match (lo, hi) {
-            (Some(lo), Some(hi)) => cx.closed_ends(lo, hi, inclusive, step, want, span),
-            _ => cx.open_ends(lo, hi, inclusive, step, want, span),
-        });
+        let ends = match (lo, hi) {
+            (Some(lo), Some(hi)) => self.closed_ends(lo, hi, inclusive, step, want, span),
+            _ => self.open_ends(lo, hi, inclusive, step, want, span),
+        };
         match ends {
-            Ok((args, d)) => self.range_built(args, d, said, span),
+            Ok((args, d)) => self.range_built(args, d, span),
             Err(e) => *e,
         }
     }
@@ -568,12 +568,12 @@ impl Infer<'_> {
         want: Option<&Ty>,
         span: Span,
     ) -> TExpr {
-        let (ends, said) = self.says(|cx| match cx.ord_ends(&first.ty, step) {
-            Some(ord) => Ok(cx.domain_range(first, hi, inclusive, want, ord, span)),
-            None => match cx.endpoint_struct(&first.ty) {
+        let ends = match self.ord_ends(&first.ty, step) {
+            Some(ord) => Ok(self.domain_range(first, hi, inclusive, want, ord, span)),
+            None => match self.endpoint_struct(&first.ty) {
                 Some(Ty::Struct(d, targs, sets)) => {
                     let ends = (first, hi);
-                    Err(Box::new(cx.endpoint_range(
+                    Err(Box::new(self.endpoint_range(
                         ends,
                         inclusive,
                         step,
@@ -581,11 +581,11 @@ impl Infer<'_> {
                         span,
                     )))
                 }
-                _ => Ok((cx.int_ends(first, hi, inclusive, step, span), Ty::Int)),
+                _ => Ok((self.int_ends(first, hi, inclusive, step, span), Ty::Int)),
             },
-        });
+        };
         match ends {
-            Ok((args, d)) => self.range_built(args, d, said, span),
+            Ok((args, d)) => self.range_built(args, d, span),
             Err(e) => *e,
         }
     }
@@ -651,9 +651,9 @@ impl Infer<'_> {
         let args = [CallArg::held(None, lo, span), CallArg::held(None, hi, span)];
         self.construct(d, targs, sets, &args, span, None)
     }
-    /// The range of positions `args` of `d`, unless checking its ends found errors.
-    fn range_built(&mut self, args: Vec<TExpr>, d: Ty, said: Option<Cause>, span: Span) -> TExpr {
-        if let Some(said) = said {
+    /// The range of positions `args` of `d`, or the error an end is in.
+    fn range_built(&mut self, args: Vec<TExpr>, d: Ty, span: Span) -> TExpr {
+        if let Some(said) = self.error_in(&args) {
             return Self::error_said(span, said);
         }
         self.range_of(args, d, span)
@@ -673,8 +673,8 @@ impl Infer<'_> {
         let Some(given) = lo.or(hi) else {
             return Err(Box::new(self.unread(span)));
         };
-        let (v, said) = self.says(|cx| cx.expr(given, Some(&Ty::Int)));
-        if let Some(said) = said {
+        let v = self.expr(given, Some(&Ty::Int));
+        if let Ty::Error(said) = self.shallow(&v.ty) {
             return Err(Box::new(Self::error_said(span, said)));
         }
         // An `Int` end where positions are wanted is a position, as `lo..hi`'s start is; an

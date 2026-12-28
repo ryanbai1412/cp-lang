@@ -14,8 +14,12 @@ pub(super) type BoundArgs = (Vec<TStmt>, Vec<TStmt>, Vec<TArg>, Vec<Lend>, Optio
 impl Infer<'_> {
     /// The cause of the first argument in error: the call it is given to is the error too.
     pub(super) fn arg_fault(&self, args: &[TArg]) -> Option<Cause> {
-        args.iter().find_map(|(TArg::Value(v) | TArg::Mut(v))| {
-            let Ty::Error(c) = self.shallow(&v.ty) else {
+        self.error_in(args.iter().map(|(TArg::Value(v) | TArg::Mut(v))| v))
+    }
+    /// The cause of the first of `es` that is an error node.
+    pub(super) fn error_in<'e>(&self, es: impl IntoIterator<Item = &'e TExpr>) -> Option<Cause> {
+        es.into_iter().find_map(|e| {
+            let Ty::Error(c) = self.shallow(&e.ty) else {
                 return None;
             };
             Some(c)
