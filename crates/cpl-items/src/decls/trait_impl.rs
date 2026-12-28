@@ -6,7 +6,6 @@ use super::tyconv::{self, conv_form, trait_ref, TyCx};
 use super::Impls;
 use super::*;
 use cpl_base::ids::ItemId;
-use cpl_ty::ty::Cause;
 
 /// The trait's signature for an impl's fn, in the impl's terms: what an untyped parameter or a
 /// missing result means (R08.1.2).
@@ -190,10 +189,12 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
                     }
                     (None, None) => {
                         let tname = &d.traits[r.tr].name;
+                        let k = (d.misdeclared.iter().filter(|m| m.0.item == *item).count())
+                            + missing.len();
                         missing.push(format!(
                             "`impl {tname}` does not say its associated type `{a}` (R08.1.9)"
                         ));
-                        r.args.push(Ty::Error(Cause::Pending));
+                        r.args.push(Ty::Error(tyconv::decls_said(item, k)));
                     }
                 }
             }

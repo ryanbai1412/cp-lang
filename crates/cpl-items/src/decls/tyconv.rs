@@ -22,7 +22,7 @@ mod said;
 mod scope;
 mod tables;
 
-pub(super) use said::{items_said, said_ty, unbuilt};
+pub(super) use said::{decls_said, items_said, said_ty, unbuilt};
 use said::{type_arg_count, unknown};
 pub use tables::top_type;
 

@@ -54,3 +54,12 @@ pub(crate) fn items_said(item: &ItemId, k: usize) -> Cause {
         k: u32::try_from(k).expect("an item says fewer than 2^32 things"),
     })
 }
+
+/// The `k`-th thing collecting declarations found misdeclared about `item`.
+pub(crate) fn decls_said(item: &ItemId, k: usize) -> Cause {
+    Cause::Said(DiagRef {
+        item: item.clone(),
+        layer: Layer::Decls,
+        k: u32::try_from(k).expect("an item is misdeclared fewer than 2^32 ways"),
+    })
+}

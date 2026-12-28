@@ -172,6 +172,21 @@ fn none_beside_an_error_says_nothing_more() {
 
 /// A missing impl is named at its root, in the spelling the program writes: `print(xs)` on a
 /// `List<?Int>` is `?Int` lacking `Show`, not the pack of arguments lacking `ShowAll` (R10.3.7).
+/// An impl that never says its associated type is that one error: the type it leaves is said
+/// by it, so a body reading the type says nothing more.
+#[test]
+fn an_unsaid_associated_type_is_one_error() {
+    let src = "trait Box:\n    type Item\n    fn get(self) -> Self.Item\nstruct IntBox: v: Int\n\
+               impl Box for IntBox:\n    fn get(self) -> Int = self.v\n\
+               fn take<B: Box>(b: B) -> B.Item:\n    return b.get()\nlet x = take(IntBox(4))\nprint(x)\n";
+    let ds: Vec<String> = diags(src).iter().map(|d| d.to_string()).collect();
+    assert_eq!(ds.len(), 1, "{ds:#?}");
+    assert!(
+        ds[0].contains("program:5:1: E0606: `impl Box` does not say"),
+        "{ds:#?}"
+    );
+}
+
 #[test]
 fn a_missing_impl_names_the_part_that_lacks_it() {
     for (src, at) in [

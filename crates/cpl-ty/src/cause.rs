@@ -41,6 +41,8 @@ pub enum Layer {
     Body,
     /// Lowering's refusal of a body the check let through.
     Lower,
+    /// What collecting declarations found misdeclared about the item, in the order it found.
+    Decls,
 }
 
 impl PartialEq for Cause {
