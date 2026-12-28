@@ -464,10 +464,9 @@ impl Infer<'_> {
             };
             self.b.scopes.push(HashMap::new());
             let mut binds = Vec::new();
-            let seen = self.errors.len();
-            let test = self.refute(&pat, &whole, false, &mut binds);
+            let (test, said) = self.says(|cx| cx.refute(&pat, &whole, false, &mut binds));
             // A pattern in error says nothing of which values the arms meet.
-            counted &= self.errors.len() == seen;
+            counted &= said.is_none();
             let space = self.space(&pat, &xt);
             if known
                 && self

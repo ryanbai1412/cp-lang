@@ -528,11 +528,11 @@ impl Infer<'_> {
         }
         self.oblige(&f, span);
         self.solve();
-        let seen = self.errors.len();
-        let (doms, mut pre, args, lends) = self.args_of(fd, args, &formals, span);
+        let ((doms, mut pre, args, lends), said) =
+            self.says(|cx| cx.args_of(fd, args, &formals, span));
         // A call its arguments do not fit was diagnosed there, and one not built is refused:
         // its value is the error, and the bounds its type arguments would have met are not asked.
-        if let Some(said) = refused.or_else(|| self.said_since(seen)) {
+        if let Some(said) = refused.or(said) {
             let at = self.b.item.at(span);
             self.b.obligations.retain(|o| o.2 != at);
             return Self::error_said(span, said);
@@ -686,9 +686,8 @@ impl Infer<'_> {
                 })
                 .collect(),
         };
-        let seen = self.errors.len();
-        let (mut pre, args, lends) = self.flat_args(args, &formals, span);
-        if let Some(said) = self.said_since(seen) {
+        let ((mut pre, args, lends), said) = self.says(|cx| cx.flat_args(args, &formals, span));
+        if let Some(said) = said {
             return Self::error_said(span, said);
         }
         let call = TExpr {

@@ -127,15 +127,19 @@ impl Infer<'_> {
         let said = self.errors.split_off(n);
         (r, said)
     }
-    /// The first thing said since `seen` things had been, if anything was.
-    pub(super) fn said_since(&self, seen: usize) -> Option<Cause> {
-        (self.errors.len() > seen).then(|| {
+    /// `f`'s result and the cause of the first thing it said, if it said anything; what it
+    /// said stays said.
+    pub(super) fn says<R>(&mut self, f: impl FnOnce(&mut Self) -> R) -> (R, Option<Cause>) {
+        let seen = self.errors.len();
+        let r = f(self);
+        let said = (self.errors.len() > seen).then(|| {
             Cause::Said(DiagRef {
                 item: self.b.item.clone(),
                 layer: Layer::Body,
                 k: u32::try_from(seen).expect("a body says fewer than 2^32 things"),
             })
-        })
+        });
+        (r, said)
     }
     #[track_caller]
     pub(super) fn push_said(&mut self, msg: Msg) -> Cause {
