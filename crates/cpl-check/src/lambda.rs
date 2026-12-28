@@ -5,7 +5,6 @@ use super::*;
 use crate::DomId;
 use cpl_base::ids::NodeId;
 use cpl_base::unbuilt::Unbuilt;
-use cpl_ty::ty::Cause;
 impl<'a> Infer<'a> {
     /// The key of the next domain this body declares (R02.9.2).
     pub(super) fn dom_key(&mut self) -> DomId {
@@ -385,7 +384,10 @@ impl<'a> Infer<'a> {
                 .map(|(_, t)| t)
                 .unwrap_or_default();
             for (k, q) in pats.iter().enumerate() {
-                let ty = tys.get(k).cloned().unwrap_or(Ty::Error(Cause::Pending));
+                let ty = tys
+                    .get(k)
+                    .cloned()
+                    .unwrap_or_else(|| Ty::Error(self.unsaid(span)));
                 let kind = TK::Field(Box::new(whole.clone()), k);
                 let at = self.at(q);
                 self.let_pattern(q, false, TExpr { kind, ty, span: at }, &mut pre);

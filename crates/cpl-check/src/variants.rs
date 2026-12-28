@@ -42,7 +42,7 @@ impl Infer<'_> {
                 Resolution::Type(TypeRef::Core(decls::CoreType::Prim(p))),
             );
         }
-        let to = decls::prim_type(n).unwrap_or(Ty::Error(Cause::Pending));
+        let to = decls::prim_type(n).unwrap_or_else(|| Ty::Error(self.unsaid(span)));
         // `Int(` as typed, or `Int(a, b)`: still the core type, for hover and signature help.
         let Some(x) = x else {
             for a in args {

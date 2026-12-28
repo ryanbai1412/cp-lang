@@ -3,7 +3,6 @@
 //! a `?T`'s payload, or a whole sequence of `?T` through `@operator("!")` (R02.4.8).
 use super::*;
 use cpl_base::unbuilt::Unbuilt;
-use cpl_ty::ty::Cause;
 
 /// An extent being checked: the scope depth it opened at, and each `?` operand in it, held.
 pub(super) struct Extent {
@@ -72,7 +71,9 @@ impl Infer<'_> {
                 (opt.clone(), self.some(v, opt))
             }
         };
-        let inner = self.optional_of(&opt).unwrap_or(Ty::Error(Cause::Pending));
+        let inner = self
+            .optional_of(&opt)
+            .unwrap_or_else(|| Ty::Error(self.unsaid(span)));
         let none = vec![mk(TK::Bool(false), Ty::Bool), mk(TK::Unset, inner)];
         held.into_iter().rev().fold(value, |acc, (t, x)| {
             let read = mk(TK::Var(t), x.ty.clone());

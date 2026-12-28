@@ -980,7 +980,7 @@ impl<'a> Infer<'a> {
             {
                 let dty = self
                     .domain_of_name(&callee)
-                    .unwrap_or(Ty::Error(Cause::Pending));
+                    .unwrap_or_else(|| Ty::Error(self.unsaid(span)));
                 match written[0].value() {
                     Some(x) => self.domain_from(dty, &x, span),
                     None => Self::error_node(span),
@@ -1053,7 +1053,9 @@ impl<'a> Infer<'a> {
                 if want.is_some_and(|w| !matches!(self.shallow(w), Ty::Var(_)))
                     && self.returned_by(&callee).is_some() =>
             {
-                let t = want.cloned().unwrap_or(Ty::Error(Cause::Pending));
+                let t = want
+                    .cloned()
+                    .unwrap_or_else(|| Ty::Error(self.unsaid(span)));
                 match self.returned_by(&callee) {
                     Some((n, f)) => self.call_by_return(t, f, &n, &args, span),
                     None => Self::error_node(span),
@@ -1378,7 +1380,9 @@ impl Infer<'_> {
             None if let Some(Ty::Var(_)) = want.map(|w| self.shallow(w)) => {
                 let inner = self.new_ty(VarKind::Element, span);
                 let o = self.optional_ty(inner);
-                let w = want.cloned().unwrap_or(Ty::Error(Cause::Pending));
+                let w = want
+                    .cloned()
+                    .unwrap_or_else(|| Ty::Error(self.unsaid(span)));
                 self.unify(&w, &o);
                 o
             }
@@ -1394,7 +1398,9 @@ impl Infer<'_> {
             }
         };
         let no = mk(TK::Bool(false), Ty::Bool);
-        let inner = self.optional_of(&ty).unwrap_or(Ty::Error(Cause::Pending));
+        let inner = self
+            .optional_of(&ty)
+            .unwrap_or_else(|| Ty::Error(self.unsaid(span)));
         mk(TK::Struct(vec![no, mk(TK::Unset, inner)]), ty)
     }
 

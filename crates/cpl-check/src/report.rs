@@ -90,6 +90,10 @@ impl Infer<'_> {
     pub(super) fn unread(&self, span: Span) -> TExpr {
         Self::error_said(span, Cause::Parse(self.b.item.at(span)))
     }
+    /// The cause of an error no diagnostic says: what nothing observed at `span` (check.md 4.2).
+    pub(super) fn unsaid(&self, span: Span) -> Cause {
+        Cause::Unobserved(self.b.item.at(span))
+    }
     /// [`Self::error_said`] for a site K3b has still to classify.
     pub(super) fn error_node(span: Span) -> TExpr {
         Self::error_said(span, Cause::Pending)

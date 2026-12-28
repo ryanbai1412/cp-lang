@@ -251,7 +251,10 @@ impl<'a> Infer<'a> {
                     self.err(span, Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, what));
                 }
                 for (k, p) in ps.iter().enumerate() {
-                    let ty = tys.get(k).cloned().unwrap_or(Ty::Error(Cause::Pending));
+                    let ty = tys
+                        .get(k)
+                        .cloned()
+                        .unwrap_or_else(|| Ty::Error(self.unsaid(span)));
                     let kind = TK::Field(Box::new(item.clone()), k);
                     self.let_pattern(p, false, TExpr { kind, ty, span }, &mut open);
                 }

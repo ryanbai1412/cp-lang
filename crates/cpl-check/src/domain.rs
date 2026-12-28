@@ -372,7 +372,10 @@ impl Infer<'_> {
         };
         let first = read(
             0,
-            fields.first().cloned().unwrap_or(Ty::Error(Cause::Pending)),
+            fields
+                .first()
+                .cloned()
+                .unwrap_or_else(|| Ty::Error(self.unsaid(span))),
         );
         let fresh = self.b.syms.intern(self.syms, name);
         let tag = self.bind_fresh(fresh, &first.ty, span, out);
@@ -393,7 +396,10 @@ impl Infer<'_> {
         for (k, p) in pats.iter().enumerate().map(|(k, p)| (k + 1, p)) {
             let field = names.get(k).cloned().unwrap_or_else(|| k.to_string());
             // A sibling's type names the fresh domain as `N` does: `[N]T`, not `[C]T`.
-            let ty = fields.get(k).cloned().unwrap_or(Ty::Error(Cause::Pending));
+            let ty = fields
+                .get(k)
+                .cloned()
+                .unwrap_or_else(|| Ty::Error(self.unsaid(span)));
             let ty = tag
                 .as_ref()
                 .map_or_else(|| ty.clone(), |(c, i)| crate::pattern::retag(&ty, c, i));

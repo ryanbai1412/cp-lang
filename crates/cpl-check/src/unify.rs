@@ -840,7 +840,9 @@ impl<'a> Infer<'a> {
         let span = v.span;
         let mk = |kind, ty| TExpr { kind, ty, span };
         let opt = self.optional_ty(want.clone());
-        let inner = self.optional_of(&v.ty).unwrap_or(Ty::Error(Cause::Pending));
+        let inner = self
+            .optional_of(&v.ty)
+            .unwrap_or_else(|| Ty::Error(self.unsaid(span)));
         let (hold, flag, val) = self.opened(v, inner);
         let fits = self.within(&val, want);
         let ok = Self::both(Some(flag.clone()), fits).unwrap_or(flag);
