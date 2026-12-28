@@ -29,8 +29,7 @@ impl Infer<'_> {
         let v = self.call_fn(f, Some(recv), &[], span, None);
         let called = matches!(self.shallow(&v.ty), Ty::Fn(..) | Ty::Clo(_) | Ty::Error(_));
         if args.is_empty() && !called {
-            self.called_bare(name, cpl_diag::msgs::check::GETTER_CALLED, span);
-            return Self::error_node(span);
+            return self.called_bare(name, cpl_diag::msgs::check::GETTER_CALLED, span);
         }
         self.call_value(v, args, span)
     }
@@ -46,11 +45,10 @@ impl Infer<'_> {
         if !args.is_empty() || called {
             return self.call_value(f, args, span);
         }
-        self.called_bare(name, cpl_diag::msgs::check::FIELD_CALLED, span);
-        Self::error_node(span)
+        self.called_bare(name, cpl_diag::msgs::check::FIELD_CALLED, span)
     }
     /// `x.len()`: a getter or a field is read without `()` (R06.4.2), so the fix drops them.
-    fn called_bare(&mut self, name: Called<'_>, said: cpl_diag::msgs::Msg, span: Span) {
+    fn called_bare(&mut self, name: Called<'_>, said: cpl_diag::msgs::Msg, span: Span) -> TExpr {
         let read = self.text(Span::new(span.start, name.span.end));
         let mut msg = Msg::verdict(cpl_diag::codes::NOT_CALLABLE, said.say(&[&name.text]));
         msg.help = Some(cpl_diag::msgs::check::READ_GETTER_BARE.say(&[&read]));
@@ -61,6 +59,7 @@ impl Infer<'_> {
                 String::new(),
             )],
         });
-        self.err(span, msg);
+        let said = self.fail(span, msg);
+        Self::error_said(span, said)
     }
 }

@@ -317,9 +317,9 @@ impl Infer<'_> {
     }
     /// `t` refused, its domain one no table walks.
     fn refuse(&mut self, t: &next::TableExpr, span: Span) -> TExpr {
-        self.err(span, Unbuilt::TableOverIndex);
+        let said = self.fail(span, Unbuilt::TableOverIndex);
         self.check_refused_table(t, span);
-        Self::error_node(span)
+        Self::error_said(span, said)
     }
     /// A type named in an expression: a domain, a type parameter, or `D.m` for a `@member(m)`
     /// struct, as `V.cuts` is `Cut<V>`.
@@ -809,16 +809,16 @@ impl Infer<'_> {
     fn int_end(&mut self, v: TExpr) -> TExpr {
         if !matches!(self.shallow(&v.ty), Ty::Int | Ty::Range(..)) && !self.is_error(&v.ty) {
             let t = self.show(&v.ty);
-            match self.rows.role_trait(Role::Endpoint) {
+            let said = match self.rows.role_trait(Role::Endpoint) {
                 // Ends whose type has no `@role(endpoint)` impl make no range.
                 Some(_) => {
                     let code = cpl_diag::codes::TYPE_MISMATCH;
                     let msg = format!("a range's ends cannot be `{t}`: it has no `Endpoint` impl");
-                    self.err(v.span, Msg::verdict(code, msg));
+                    self.fail(v.span, Msg::verdict(code, msg))
                 }
-                None => self.err(v.span, Unbuilt::RangeOfEnds { ty: t }),
-            }
-            return Self::error_node(v.span);
+                None => self.fail(v.span, Unbuilt::RangeOfEnds { ty: t }),
+            };
+            return Self::error_said(v.span, said);
         }
         self.coerce(v, &Ty::Int)
     }

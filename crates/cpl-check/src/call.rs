@@ -41,7 +41,7 @@ impl Infer<'_> {
             ArgValue::Written(x) => self.expr(x, want),
             ArgValue::Checked(v) => (**v).clone(),
             ArgValue::Punned => self.punned(a, want),
-            ArgValue::Missing => Self::error_node(a.at),
+            ArgValue::Missing => self.unread(a.at),
         }
     }
     /// A call of a declared fn or struct, with the type arguments written at the call.
@@ -846,8 +846,8 @@ impl Infer<'_> {
         }
         let Some(d) = self.shapes.tuple(parts.len()) else {
             let kind = "Tuple".to_string();
-            self.err(at, Unbuilt::Expression { kind });
-            return Self::error_node(at);
+            let said = self.fail(at, Unbuilt::Expression { kind });
+            return Self::error_said(at, said);
         };
         let targs = self.new_targs(Generic::Struct(d), 0, parts.len(), at);
         let sets = (0..self.items.s(d).n_sets)
@@ -1317,7 +1317,7 @@ impl Infer<'_> {
                 let v = self.lift_item(v, pty);
                 return TArg::Value(self.coerce(v, pty));
             }
-            ArgValue::Missing => return TArg::Value(Self::error_node(a.at)),
+            ArgValue::Missing => return TArg::Value(self.unread(a.at)),
         };
         let at = self.at(x);
         let marked = matches!(x, next::Expr::Mut(_));
@@ -1326,7 +1326,7 @@ impl Infer<'_> {
             x => Some(x.clone()),
         };
         let Some(inner) = inner else {
-            return TArg::Value(Self::error_node(at));
+            return TArg::Value(self.unread(at));
         };
         if pmut {
             let p = self.place(&inner);
@@ -1356,8 +1356,8 @@ impl Infer<'_> {
             .view_as(&self.shallow(&p.ty), &self.shallow(pty))
             .is_some()
         {
-            self.err(at, Unbuilt::MutView);
-            return TArg::Mut(Self::error_node(at));
+            let said = self.fail(at, Unbuilt::MutView);
+            return TArg::Mut(Self::error_said(at, said));
         }
         let cannot = ", so it cannot be lent `mut`";
         if let Some(msg) = self.fixed_root(&p, cpl_diag::codes::MUT_OF_IMMUTABLE, cannot) {
