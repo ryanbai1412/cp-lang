@@ -115,6 +115,16 @@ impl Infer<'_> {
         self.push_said(msg)
     }
     /// Says `msg`, built whole, and returns the cause of the type that fails there.
+    /// The first thing said since `seen` things had been, if anything was.
+    pub(super) fn said_since(&self, seen: usize) -> Option<Cause> {
+        (self.errors.len() > seen).then(|| {
+            Cause::Said(DiagRef {
+                item: self.b.item.clone(),
+                layer: Layer::Body,
+                k: u32::try_from(seen).expect("a body says fewer than 2^32 things"),
+            })
+        })
+    }
     #[track_caller]
     pub(super) fn push_said(&mut self, msg: Msg) -> Cause {
         cpl_base::ev!(

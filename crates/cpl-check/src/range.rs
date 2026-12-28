@@ -631,8 +631,8 @@ impl Infer<'_> {
     }
     /// The range of positions `args` of `d`, unless checking its ends found errors.
     fn range_built(&mut self, args: Vec<TExpr>, d: Ty, diagnosed: usize, span: Span) -> TExpr {
-        if self.errors.len() > diagnosed {
-            return Self::error_node(span);
+        if let Some(said) = self.said_since(diagnosed) {
+            return Self::error_said(span, said);
         }
         self.range_of(args, d, span)
     }
@@ -653,8 +653,8 @@ impl Infer<'_> {
             return Err(Box::new(self.unread(span)));
         };
         let v = self.expr(given, Some(&Ty::Int));
-        if self.errors.len() > diagnosed {
-            return Err(Box::new(Self::error_node(span)));
+        if let Some(said) = self.said_since(diagnosed) {
+            return Err(Box::new(Self::error_said(span, said)));
         }
         // An `Int` end where positions are wanted is a position, as `lo..hi`'s start is; an
         // exclusive literal end is a cut, so it may be the domain's end (R04.4.25).

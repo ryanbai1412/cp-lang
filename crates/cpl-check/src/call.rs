@@ -521,14 +521,10 @@ impl Infer<'_> {
         let unbuilt = held
             && (fd.region.as_ref().is_some_and(|r| r.0)
                 || self.role_structs.role_struct(Role::Recipe).is_none());
-        if unbuilt {
-            self.err(
-                span,
-                Unbuilt::GeneratorAsValue {
-                    name: fd.name.clone(),
-                },
-            );
-        }
+        let refused = unbuilt.then(|| {
+            let name = fd.name.clone();
+            self.fail(span, Unbuilt::GeneratorAsValue { name })
+        });
         if let Some(decls::Owner::Struct(s)) = fd.owner {
             if self.shapes.struct_defaults(s).is_some() {
                 self.b.defaulted.push((s, f.targs.clone()));
@@ -540,10 +536,10 @@ impl Infer<'_> {
         let (doms, mut pre, args, lends) = self.args_of(fd, args, &formals, span);
         // A call its arguments do not fit was diagnosed there, and one not built is refused:
         // its value is the error, and the bounds its type arguments would have met are not asked.
-        if unbuilt || self.errors.len() > seen {
+        if let Some(said) = refused.or_else(|| self.said_since(seen)) {
             let at = self.b.item.at(span);
             self.b.obligations.retain(|o| o.2 != at);
-            return Self::error_node(span);
+            return Self::error_said(span, said);
         }
         self.solve();
         if fd.same_keys {
@@ -696,8 +692,8 @@ impl Infer<'_> {
         };
         let seen = self.errors.len();
         let (mut pre, args, lends) = self.flat_args(args, &formals, span);
-        if self.errors.len() > seen {
-            return Self::error_node(span);
+        if let Some(said) = self.said_since(seen) {
+            return Self::error_said(span, said);
         }
         let call = TExpr {
             kind: TK::CallValue {
