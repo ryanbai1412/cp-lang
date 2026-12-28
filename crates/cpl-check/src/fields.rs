@@ -134,7 +134,7 @@ impl Infer<'_> {
                 once.push(m);
             }
         }
-        self.errors.extend(once);
+        self.sink.say_all(once);
     }
     /// `body` checked once per field of the `held` values, under `pat`.
     fn fields_each(
@@ -266,7 +266,7 @@ impl Infer<'_> {
     /// the instance's call, with the field it is wrong at (R08.2.13).
     fn field_said(&mut self, said: Vec<Msg>, field: String, ty: &Ty) {
         if self.inst.is_none() {
-            return self.errors.extend(said);
+            return self.sink.say_all(said);
         }
         let shown = self.show(ty);
         for mut m in said {

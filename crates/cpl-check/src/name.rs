@@ -36,8 +36,8 @@ impl Infer<'_> {
         let new = cpl_diag::habits::heap_method(form, &self.text(self.at(h)), &rest.join(", "));
         let (at, call_at) = (self.b.item.at(recv.span), self.b.item.at(span));
         let unknown =
-            |m: &&mut Msg| m.code == cpl_diag::codes::UNRESOLVED_NAME && m.at == Some(at.clone());
-        if let Some(msg) = self.errors.iter_mut().rev().find(unknown) {
+            |m: &Msg| m.code == cpl_diag::codes::UNRESOLVED_NAME && m.at == Some(at.clone());
+        if let Some(msg) = self.sink.latest_mut(unknown) {
             let title = cpl_diag::habits::HEAP_METHODS.say(&[&new]);
             msg.fixes = vec![cpl_base::msg::Fix {
                 title,

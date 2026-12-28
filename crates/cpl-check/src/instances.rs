@@ -47,9 +47,7 @@ impl Infer<'_> {
         let mut said = std::mem::take(&mut self.walk_errs);
         said.extend(inner);
         for m in said {
-            if !self.errors.contains(&m) {
-                self.errors.push(m);
-            }
+            self.sink.say_once(m);
         }
         into.push((k, g, tf));
         (k, fixed)
@@ -252,11 +250,11 @@ impl Infer<'_> {
     pub(super) fn answered(
         &mut self,
         typed: TypedFn,
-        n: usize,
+        n: super::sink::Said,
         had: &HashSet<LambdaId>,
         before: &super::Domains,
     ) -> BodyAnswer {
-        let msgs = self.errors.split_off(n);
+        let msgs = self.sink.take_since(n);
         let lambdas = made_lambdas(self, had);
         BodyAnswer {
             typed,

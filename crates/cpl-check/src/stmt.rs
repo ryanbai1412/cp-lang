@@ -1487,7 +1487,7 @@ impl<'a> Infer<'a> {
         for e in errs {
             self.err(span, e);
         }
-        super::unify::const_errors(self.values, &ty, &mut self.errors);
+        super::unify::const_errors(self.values, &ty, &mut self.sink);
         let ty = self.fresh_sets(&ty);
         let ty = if holes.is_empty() {
             ty

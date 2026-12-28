@@ -16,7 +16,7 @@ impl Checker<'_> {
         if !has_body(cx.items, g) {
             return None;
         }
-        let n = cx.errors.len();
+        let n = cx.sink.here();
         let had: HashSet<LambdaId> = cx.lambdas.keys().copied().collect();
         let before = cx.domains.clone();
         let typed = cx.check_fn(g, Vec::new());
@@ -37,7 +37,7 @@ impl Checker<'_> {
     /// The context copy `ask` checked alone, by a checker that checks nothing else.
     pub fn finish_copy(mut self, ask: &CopyAsk) -> BodyAnswer {
         let cx = &mut self.cx;
-        let (n, had) = (cx.errors.len(), cx.lambdas.keys().copied().collect());
+        let (n, had) = (cx.sink.here(), cx.lambdas.keys().copied().collect());
         let before = cx.domains.clone();
         cx.copy = ask.k;
         cx.checks_kept = ask.checks.unwrap_or(cx.checks);
@@ -83,7 +83,7 @@ impl Checker<'_> {
         let mut made = Vec::new();
         let (copy, fixed) = cx.check_instance(g, key.at_impl.clone(), targs, &mut made);
         let copy = Some(copy);
-        let msgs = std::mem::take(&mut cx.errors);
+        let msgs = cx.sink.take();
         let typed = made.pop().map(|(_, _, tf)| tf);
         let lambdas = instances::made_lambdas(cx, &had);
         InstanceAnswer {

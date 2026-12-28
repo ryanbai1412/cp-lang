@@ -90,6 +90,7 @@ mod question;
 mod range;
 mod recipe;
 mod report;
+mod sink;
 mod stmt;
 mod synth;
 mod targs;
@@ -548,7 +549,7 @@ struct Infer<'a> {
     held: alphabet::Held,
     /// The judge the build is for, for its memory limit (R03.1.9).
     judge: Option<cpl_base::build::Judge>,
-    errors: Vec<Msg>,
+    sink: sink::Sink,
     lambdas: HashMap<LambdaId, LambdaInfo>,
     /// Each lambda's, local domain's and range's id, by the copy of the fn it sits in and its
     /// place among that copy's: a body checked alone names them as the whole program's does.
@@ -901,7 +902,7 @@ pub enum ConstError {
 pub struct Checker<'a> {
     cx: Infer<'a>,
     /// How many errors the declarations gave before any item.
-    errs: usize,
+    errs: sink::Said,
     top: Vec<ItemId>,
     values: Vec<SourceId>,
     structs: Vec<StructId>,
@@ -991,7 +992,7 @@ impl<'a> Checker<'a> {
             early: Default::default(),
             held: Default::default(),
             judge,
-            errors: Vec::new(),
+            sink: sink::Sink::default(),
             lambdas: Default::default(),
             ids: prior.clone(),
             made: [0; 4],
@@ -1022,7 +1023,7 @@ impl<'a> Checker<'a> {
         if let Some(top) = keyed.top() {
             cx.read_top(&top);
         }
-        let errs = cx.errors.len();
+        let errs = cx.sink.here();
         Checker {
             cx,
             errs,
@@ -1089,7 +1090,7 @@ impl<'a> Checker<'a> {
         let f = items.f(id);
         let solution = cx.role_structs.role_struct(Role::Interactor);
         let wrong = entry::misshapen(tool, f, &at, solution, |t| cx.show(t));
-        cx.errors.extend(wrong);
+        cx.sink.say_all(wrong);
         if let Some(r @ entry::Rooted { found: None, .. }) = &mut self.root {
             let named = (cx.syms.get(&r.name)).and_then(|s| cx.names.fn_named(cx.program, s));
             if r.tool == tool && f.module == cx.program && named == Some(id) {
@@ -1100,8 +1101,8 @@ impl<'a> Checker<'a> {
 
     /// An item decls found misdeclared at `at`, reported with the check's errors.
     pub fn misdeclared(&mut self, at: SourceId, code: cpl_diag::Code, msg: String) {
-        (self.cx.errors).push(Msg::at(at, Msg::verdict(code, msg)));
-        self.errs += 1;
+        let msg = Msg::at(at, Msg::verdict(code, msg));
+        self.cx.sink.say_aside(msg, &mut self.errs);
     }
 
     /// Struct `s`'s field types, whose constant arguments `finish` checks.
@@ -1116,7 +1117,7 @@ impl<'a> Checker<'a> {
         let items = cx.items;
         if let Some(f) = decls::field_holding_itself(items, s) {
             let s = items.s(s);
-            cx.errors.push(Msg::at(
+            let msg = Msg::at(
                 s.field_at[f].clone(),
                 Msg::verdict(
                     cpl_diag::codes::RECURSIVE_FIELD,
@@ -1126,8 +1127,8 @@ impl<'a> Checker<'a> {
                         s.name, s.name
                     ),
                 ),
-            ));
-            self.errs += 1;
+            );
+            cx.sink.say_aside(msg, &mut self.errs);
         }
     }
 
@@ -1296,7 +1297,7 @@ impl<'a> Checker<'a> {
                 .find(|e| e.syntax().span() == at.span);
             let (Some(item), Some(e)) = (item, e) else {
                 let what = "a constant's expression is not in its item";
-                cx.errors.push(Msg::at(at.clone(), Msg::internal(what)));
+                cx.sink.say(Msg::at(at.clone(), Msg::internal(what)));
                 continue;
             };
             cx.b.item = at.item.clone();
@@ -1356,7 +1357,7 @@ impl<'a> Checker<'a> {
         // Every top value's global is filled by its `let` when that `let` ran here (a constant's
         // run leaves out the program's `let`s); one left unfilled with no refusal to explain it
         // is a checker ordering bug, reported rather than read as `Error`.
-        if cx.errors.is_empty() {
+        if cx.sink.said_nothing() {
             let slots = cx.top_keys.iter().zip(&cx.top_slots).zip(&cx.top_filled);
             for (((item, name, ..), &g), &filled) in slots {
                 let unfilled = !filled && cx.globals[g].ty.is_error();
@@ -1365,8 +1366,8 @@ impl<'a> Checker<'a> {
                         "`{}`'s global was never filled by its `let`",
                         items.text(*name)
                     );
-                    cx.errors
-                        .push(Msg::at(item.at(Span::default()), Msg::internal(what)));
+                    cx.sink
+                        .say(Msg::at(item.at(Span::default()), Msg::internal(what)));
                 }
             }
         }
@@ -1387,17 +1388,17 @@ impl<'a> Checker<'a> {
         let ran = |item: &ItemId| top.contains(item) && !left_out.contains(item);
         cx.unexplained_top(&globals, &ran, errs);
         for text in cx.foreign_text("the top level") {
-            cx.errors.push(Msg::internal(text));
+            cx.sink.say(Msg::internal(text));
         }
         if cx.domains.iter().any(|(_, d)| d.name.is_empty()) {
-            cx.errors.push(Unbuilt::UndeclaredTopDomain.into());
+            cx.sink.say(Unbuilt::UndeclaredTopDomain.into());
         }
         if cx.cyclic.get() {
-            cx.errors.push(Msg::internal("a variable holding a function is assigned a function built from its own old value, so the set of functions it can hold contains itself; bind the new function to a new name"));
+            cx.sink.say(Msg::internal("a variable holding a function is assigned a function built from its own old value, so the set of functions it can hold contains itself; bind the new function to a new name"));
         }
         for s in structs {
             for (_, t) in &items.s(s).fields {
-                unify::const_errors(cx.values, t, &mut cx.errors);
+                unify::const_errors(cx.values, t, &mut cx.sink);
             }
         }
         for (k, &g) in cx.top_keys.iter().zip(&cx.top_slots) {
@@ -1424,7 +1425,7 @@ impl<'a> Checker<'a> {
         };
         let top = BodyAnswer {
             typed,
-            msgs: cx.errors.clone(),
+            msgs: cx.sink.msgs().to_vec(),
             lambdas: instances::made_lambdas(&cx, &HashSet::new()),
             copies,
             adds,
@@ -1550,9 +1551,7 @@ impl<'a> Infer<'a> {
         // An item's errors are said once among the errors still said: a body whose errors are
         // put aside (a quiet body, an instance's copy) takes them only if no one said them.
         for e in said.into_iter().map(|e| e.in_module(module)) {
-            if !self.errors.contains(&e) {
-                self.errors.push(e);
-            }
+            self.sink.say_once(e);
         }
     }
     /// E0409: a fn that gives a value gives one, or leaves, on every path through its body;
@@ -1619,7 +1618,7 @@ impl<'a> Infer<'a> {
             *t = self.fresh_open(t, &at);
         }
         self.inst = inst;
-        let errs = self.errors.len();
+        let errs = self.sink.here();
         let calls0 = self.b.calls.len();
         let names0 = self.names_len();
         let lends_last = |b: &next::Block| matches!(b.stmts().last(), Some(next::Stmt::Lend(_)));
@@ -1658,7 +1657,7 @@ impl<'a> Infer<'a> {
         }
         let mut params = Vec::new();
         for t in (f.params.iter().map(|p| &p.ty)).chain([&f.ret]) {
-            unify::const_errors(self.values, t, &mut self.errors);
+            unify::const_errors(self.values, t, &mut self.sink);
         }
         let assumed = self.assumed_defaults(f);
         let assume = |t: &Ty| match &assumed {
@@ -1820,8 +1819,8 @@ impl<'a> Infer<'a> {
         out.requires = self.rejected_defaults();
         out.calls = self.b.calls.split_off(calls0);
         for text in self.foreign_text(&format!("`{}`", f.name)) {
-            self.errors
-                .push(Msg::at(f.item.at(Span::default()), Msg::internal(text)));
+            self.sink
+                .say(Msg::at(f.item.at(Span::default()), Msg::internal(text)));
         }
         // The editor's offers come after: their probes' variables go with the body's store.
         (out.resolved, out.scopes) = self.names_since(names0);

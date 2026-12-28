@@ -10,7 +10,7 @@ impl Infer<'_> {
     /// is the count of errors before the body's check began. A body's types never wait on
     /// another instance's check: what a walk finds wrong at one instance is that instance's
     /// answer, said at the call that reached it.
-    pub(super) fn close_body(&mut self, errs: usize) {
+    pub(super) fn close_body(&mut self, errs: super::sink::Said) {
         self.solve();
         loop {
             for (s, targs) in std::mem::take(&mut self.b.defaulted) {
@@ -47,7 +47,7 @@ impl Infer<'_> {
     /// at that call (E0806), unless the body said an error since `errs`, which it is taken to be
     /// downstream of until diagnostics carry their causes (check.md 4.3, K3b), or instances
     /// check the body. Any other is unobserved, silently (`len([])`'s item, QUESTIONS.md).
-    fn close_vars(&mut self, errs: usize) {
+    fn close_vars(&mut self, errs: super::sink::Said) {
         let own = |x: usize| !self.b.tys.foreign(x);
         let mut classes: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
         for x in (self.b.tys.base..self.b.tys.end()).filter(|&x| own(x)) {
@@ -64,7 +64,7 @@ impl Infer<'_> {
         // A generic body that walks a parameter's fields is never run: each instance a call
         // reaches is checked on its own and fixes what the walk leaves open here (R08.2.13).
         let per_instance = self.b.decl.is_some_and(|d| self.per_instance.contains(&d));
-        let quiet = per_instance || self.errors.len() != errs;
+        let quiet = per_instance || self.sink.said_since(errs);
         let mut said: Vec<(SourceId, Cause)> = Vec::new();
         for class in open {
             let root = self.shallow_var(&Ty::Var(class[0]));

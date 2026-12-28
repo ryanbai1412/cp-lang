@@ -82,7 +82,7 @@ impl Infer<'_> {
                 .map(|(t, is)| (self.zonk(t), is.clone()))
                 .collect();
             match rejects(&when) {
-                Some(true) => self.errors.push(Msg::at(at, Msg::verdict(r.code, r.text))),
+                Some(true) => self.sink.say(Msg::at(at, Msg::verdict(r.code, r.text))),
                 Some(false) => {}
                 None => {
                     if self.b.decl.is_some() {

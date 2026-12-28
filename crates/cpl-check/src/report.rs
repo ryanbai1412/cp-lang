@@ -122,21 +122,21 @@ impl Infer<'_> {
     /// `f`'s result and what it said, taken out of the body's diagnostics for the caller to
     /// keep, relabel or drop: the sink's scope (check.md 4.3).
     pub(super) fn said_in<R>(&mut self, f: impl FnOnce(&mut Self) -> R) -> (R, Vec<Msg>) {
-        let n = self.errors.len();
+        let n = self.sink.here();
         let r = f(self);
-        let said = self.errors.split_off(n);
+        let said = self.sink.take_since(n);
         (r, said)
     }
     /// `f`'s result and the cause of the first thing it said, if it said anything; what it
     /// said stays said.
     pub(super) fn says<R>(&mut self, f: impl FnOnce(&mut Self) -> R) -> (R, Option<Cause>) {
-        let seen = self.errors.len();
+        let seen = self.sink.here();
         let r = f(self);
-        let said = (self.errors.len() > seen).then(|| {
+        let said = self.sink.said_since(seen).then(|| {
             Cause::Said(DiagRef {
                 item: self.b.item.clone(),
                 layer: Layer::Body,
-                k: u32::try_from(seen).expect("a body says fewer than 2^32 things"),
+                k: seen.k(),
             })
         });
         (r, said)
@@ -151,8 +151,7 @@ impl Infer<'_> {
             code = msg.code.0,
             text = &msg.text
         );
-        let k = u32::try_from(self.errors.len()).expect("a body says fewer than 2^32 things");
-        self.errors.push(msg);
+        let k = self.sink.say_kth(msg);
         Cause::Said(DiagRef {
             item: self.b.item.clone(),
             layer: Layer::Body,

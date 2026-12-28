@@ -1,0 +1,85 @@
+//! What a body's check says: its diagnostics, in the order said (check.md 5.1 `Sink`). Only the
+//! sink touches them: a caller asks where it stands (`here`), whether a scope said anything since
+//! (`said_since`), or takes a scope's diagnostics to keep, relabel or drop (`take_since`).
+use super::*;
+
+#[derive(Default)]
+pub(super) struct Sink {
+    said: Vec<Msg>,
+}
+
+/// How far a sink had said at one point: where a scope began.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) struct Said(usize);
+
+impl Said {
+    /// The index the next diagnostic said takes: its `DiagRef::k`.
+    pub(super) fn k(self) -> u32 {
+        u32::try_from(self.0).expect("a body says fewer than 2^32 things")
+    }
+}
+
+impl Sink {
+    pub(super) fn here(&self) -> Said {
+        Said(self.said.len())
+    }
+    pub(super) fn said_since(&self, at: Said) -> bool {
+        self.said.len() > at.0
+    }
+    pub(super) fn said_nothing(&self) -> bool {
+        self.said.is_empty()
+    }
+    pub(super) fn say(&mut self, msg: Msg) {
+        self.said.push(msg);
+    }
+    /// Says `msg`: its index among the body's diagnostics.
+    pub(super) fn say_kth(&mut self, msg: Msg) -> u32 {
+        let k = self.here().k();
+        self.said.push(msg);
+        k
+    }
+    /// Says `msg` and moves `scope` past it: a diagnostic said outside that scope's body.
+    pub(super) fn say_aside(&mut self, msg: Msg, scope: &mut Said) {
+        self.said.push(msg);
+        scope.0 += 1;
+    }
+    /// Says `msg` unless an equal one was said.
+    pub(super) fn say_once(&mut self, msg: Msg) {
+        if !self.said.contains(&msg) {
+            self.said.push(msg);
+        }
+    }
+    /// Says `msg` unless one with its code was said where it is.
+    pub(super) fn say_new(&mut self, msg: Msg) {
+        if !(self.said.iter()).any(|x| x.at == msg.at && x.code == msg.code) {
+            self.said.push(msg);
+        }
+    }
+    pub(super) fn say_all(&mut self, msgs: impl IntoIterator<Item = Msg>) {
+        self.said.extend(msgs);
+    }
+    /// What was said since `at`, taken out for the caller to keep, relabel or drop.
+    pub(super) fn take_since(&mut self, at: Said) -> Vec<Msg> {
+        self.said.split_off(at.0)
+    }
+    /// Unsays everything since `at`.
+    pub(super) fn rewind(&mut self, at: Said) {
+        self.said.truncate(at.0);
+    }
+    pub(super) fn take(&mut self) -> Vec<Msg> {
+        std::mem::take(&mut self.said)
+    }
+    pub(super) fn msgs(&self) -> &[Msg] {
+        &self.said
+    }
+    pub(super) fn last(&self) -> Option<&Msg> {
+        self.said.last()
+    }
+    pub(super) fn last_mut(&mut self) -> Option<&mut Msg> {
+        self.said.last_mut()
+    }
+    /// The latest diagnostic `is` picks, to add help or fixes to.
+    pub(super) fn latest_mut(&mut self, is: impl Fn(&Msg) -> bool) -> Option<&mut Msg> {
+        self.said.iter_mut().rev().find(|m| is(m))
+    }
+}

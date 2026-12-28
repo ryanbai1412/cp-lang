@@ -128,7 +128,7 @@ impl Infer<'_> {
             self.b.item.at(Span::new(mark.start, value.start)),
             mark_as.into(),
         )];
-        if let Some(m) = self.errors.last_mut() {
+        if let Some(m) = self.sink.last_mut() {
             m.help = Some(help.clone());
             m.fixes.push(cpl_base::msg::Fix { title: help, edits });
         }
@@ -138,7 +138,7 @@ impl Infer<'_> {
     pub(super) fn address_unresolved(&mut self, args: &[CallArg]) {
         for (mark, _, _) in args.iter().filter_map(mark_of).filter(|m| m.1) {
             self.said(mark, &cpl_diag::msgs::foreign::C_ADDRESS, &[]);
-            if let Some(m) = self.errors.last_mut() {
+            if let Some(m) = self.sink.last_mut() {
                 m.help = Some(cpl_diag::habits::C_ADDRESS.say(&[]));
             }
         }

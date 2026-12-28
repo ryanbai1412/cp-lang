@@ -25,7 +25,7 @@ impl Infer<'_> {
             let (v, mut said) =
                 self.said_in(|cx| cx.call_fn(f, Some(recv), call.unwrap_or(&[]), span, want));
             self.keyed_count(decl, at, call, span, &mut said);
-            self.errors.extend(said);
+            self.sink.say_all(said);
             return v;
         };
         let v = self.call_fn(f, Some(recv), &[], span, None);

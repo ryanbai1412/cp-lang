@@ -11,7 +11,7 @@ use super::*;
 /// check that may be discarded are held apart in a `Trial`.
 #[derive(Clone, Copy)]
 pub(super) struct Mark {
-    pub(super) errors: usize,
+    pub(super) said: super::sink::Said,
     pub(super) obligations: usize,
     tys: usize,
     refused: usize,
@@ -30,7 +30,7 @@ pub(super) struct Trial {
 impl Infer<'_> {
     pub(super) fn mark(&self) -> Mark {
         Mark {
-            errors: self.errors.len(),
+            said: self.sink.here(),
             obligations: self.b.obligations.len(),
             tys: self.b.tys.end(),
             refused: self.b.refused_names.len(),
@@ -41,7 +41,7 @@ impl Infer<'_> {
     /// Drops everything the checker said since `mark`.
     fn rewind(&mut self, mark: Mark) {
         self.drop_made(mark);
-        self.errors.truncate(mark.errors);
+        self.sink.rewind(mark.said);
         self.b.obligations.truncate(mark.obligations);
         self.b.refused_names.truncate(mark.refused);
         self.b.default_int.truncate(mark.default_int);
@@ -51,7 +51,7 @@ impl Infer<'_> {
     /// form it refuses, whose errors come from the types the form would have given them.
     pub(super) fn unsay(&mut self, mark: Mark) {
         self.drop_made(mark);
-        self.errors.truncate(mark.errors);
+        self.sink.rewind(mark.said);
         self.b.obligations.truncate(mark.obligations);
         self.b.refused_names.truncate(mark.refused);
     }
@@ -74,7 +74,7 @@ impl Infer<'_> {
         }
     }
     pub(super) fn erred_since(&self, mark: Mark) -> bool {
-        self.errors.len() > mark.errors
+        self.sink.said_since(mark.said)
     }
     /// Whether a bound owed since `mark` is on a known type no impl of its trait fits.
     pub(super) fn unmet_since(&self, mark: Mark) -> bool {

@@ -105,7 +105,7 @@ impl Rooted {
 /// is on for what it takes has no call; a name the program has no fn for is an error.
 pub(super) fn call_root(cx: &mut Infer<'_>, root: &Rooted, out: &mut Vec<TStmt>) {
     let Some((id, at)) = &root.found else {
-        cx.errors.push(no_tool_fn(root.tool, &root.name));
+        cx.sink.say(no_tool_fn(root.tool, &root.name));
         return;
     };
     let f = cx.items.f(*id);

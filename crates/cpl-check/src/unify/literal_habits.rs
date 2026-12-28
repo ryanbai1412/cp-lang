@@ -64,7 +64,7 @@ impl Infer<'_> {
     /// Gives the error just reported `help`, and the fix that writes `new` at `span`.
     fn habit_fix(&mut self, help: String, new: String, span: Span) {
         let at = self.b.item.at(span);
-        let Some(msg) = self.errors.last_mut() else {
+        let Some(msg) = self.sink.last_mut() else {
             return;
         };
         msg.help = Some(help);

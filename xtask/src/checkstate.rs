@@ -6,8 +6,9 @@
 //! - `check.infer-fields`: the fields of the inference state, `Infer` and its `Body`.
 //! - `check.error-pending`: the `Cause::Pending`s outside tests in any crate, the error sites
 //!   K3b has still to classify (check.md 8).
-//! - `check.no-error-count`: the reads of the diagnostic count (`errors.len()`) outside tests in
-//!   cpl-check, which `Sink` replaces by the cause each node carries (check.md 4.2, K3b).
+//! - `check.no-error-count`: the watermarks into a body's diagnostics outside tests in
+//!   cpl-check: a read of their count (`errors.len()`) or a `Sink` position (`sink.here()`),
+//!   which causes each node carries and a fresh `Sink` per body replace (check.md 4.2, 5.3, K3b).
 use std::path::Path;
 
 pub const ERROR_SITES: &str = "check.error-sites";
@@ -29,7 +30,8 @@ pub fn measure(root: &Path) -> Result<[(&'static str, u64); 4], String> {
             std::fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
         let toks = untested(&tokens(&text));
         sites += error_sites(&toks);
-        counts += path_sites(&toks, &["errors", ".", "len"]);
+        counts +=
+            path_sites(&toks, &["errors", ".", "len"]) + path_sites(&toks, &["sink", ".", "here"]);
         for (n, name) in fields.iter_mut().zip(STATE) {
             if let Some(k) = struct_fields(&toks, name) {
                 if n.replace(k).is_some() {
@@ -339,11 +341,11 @@ mod tests {
     #[test]
     fn a_count_read_is_one_of_the_diagnostics_vec() {
         let src = "let n = self.errors.len(); if cx.errors.len() > n {} let k = errs.len();\n\
+                   let m = cx.sink.here(); let h = self.here();\n\
                    #[cfg(test)]\nmod tests { fn f(e: &C) -> usize { e.errors.len() } }";
-        assert_eq!(
-            path_sites(&untested(&tokens(src)), &["errors", ".", "len"]),
-            2
-        );
+        let toks = untested(&tokens(src));
+        assert_eq!(path_sites(&toks, &["errors", ".", "len"]), 2);
+        assert_eq!(path_sites(&toks, &["sink", ".", "here"]), 1);
     }
 
     #[test]

@@ -25,9 +25,7 @@ impl Infer<'_> {
             Ok(v) => Some(v),
             Err(ConstError::Open | ConstError::Pending) => None,
             Err(ConstError::Failed(m)) => {
-                if !self.errors.iter().any(|x| x.at == m.at && x.code == m.code) {
-                    self.errors.push(*m);
-                }
+                self.sink.say_new(*m);
                 None
             }
         }
@@ -117,7 +115,7 @@ impl Infer<'_> {
         // Its lambdas, ranges and set calls are numbered from its own start, whoever read it.
         let made = std::mem::take(&mut self.made);
         let copy = std::mem::replace(&mut self.copy, 0);
-        let errs = self.errors.len();
+        let errs = self.sink.here();
         let mut out = Vec::new();
         let want = (k.ty.as_ref()).map(|t| self.body_ty(t, &mut out));
         let mut e = self.expr(&k.init, want.as_ref());
@@ -136,7 +134,7 @@ impl Infer<'_> {
         self.settle_records();
         self.rejected_defaults();
         for text in self.foreign_text(&format!("const `{}`", k.name)) {
-            self.errors.push(Msg::internal(text));
+            self.sink.say(Msg::internal(text));
         }
         // The editor's offers come after: their probes make variables past `close`.
         let resolved = self.resolved_since(0);

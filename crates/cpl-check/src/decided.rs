@@ -87,8 +87,8 @@ impl Infer<'_> {
     /// A named local whose final type holds an error that no diagnostic since `errs` explains
     /// is a checker bug, said at its `let` rather than as a link error far away (fuzz seed 76:
     /// `List(List(xs))` left its items an error).
-    pub(super) fn unexplained_errors(&mut self, locals: &[Local], errs: usize) {
-        if self.errors.len() > errs {
+    pub(super) fn unexplained_errors(&mut self, locals: &[Local], errs: super::sink::Said) {
+        if self.sink.said_since(errs) {
             return;
         }
         let bad = locals.iter().filter(|l| !l.synthetic && !l.temp);
@@ -110,7 +110,7 @@ impl Infer<'_> {
             ty = self.show(&l.ty)
         );
         let at = (l.let_at.clone()).unwrap_or_else(|| self.b.item.at(Span::new(0, 0)));
-        self.errors.push(Msg::at(at, Msg::unexplained(what)));
+        self.sink.say(Msg::at(at, Msg::unexplained(what)));
     }
     /// `unexplained_errors` for the top level, over the globals of the `let`s this run `ran`:
     /// a constant's run and a tool build's left-out lines fill none of the others. A binding
@@ -120,7 +120,7 @@ impl Infer<'_> {
         &mut self,
         globals: &[Local],
         ran: &dyn Fn(&ItemId) -> bool,
-        errs: usize,
+        errs: super::sink::Said,
     ) {
         let lets = (self.top_keys.iter().zip(&self.top_slots))
             .filter(|((item, ..), _)| ran(item))

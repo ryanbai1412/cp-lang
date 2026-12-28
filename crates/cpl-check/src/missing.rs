@@ -198,7 +198,7 @@ impl<'a> Infer<'a> {
                 .filter_map(next::Expr::cast)
                 .any(|e| reads_input(&e))
         });
-        let Some(msg) = self.errors.last_mut().filter(|m| reads && unknown(m)) else {
+        let Some(msg) = self.sink.last_mut().filter(|m| reads && unknown(m)) else {
             return;
         };
         msg.help = Some(cpl_diag::habits::MEMBER_FOR_CALL_2.say(&[]));
@@ -229,8 +229,7 @@ impl<'a> Infer<'a> {
             return None;
         };
         let named = finds.contains(&f.as_str()) && ends.contains(&e.as_str());
-        let missing =
-            (self.errors.last()).is_some_and(|m| m.code == cpl_diag::codes::UNKNOWN_FIELD);
+        let missing = (self.sink.last()).is_some_and(|m| m.code == cpl_diag::codes::UNKNOWN_FIELD);
         let tested = matches!(op, CmpOp::Ne | CmpOp::Eq);
         if !(named && missing && tested && m == at && none.is_empty()) {
             return None;
@@ -239,7 +238,7 @@ impl<'a> Infer<'a> {
         let new = cpl_diag::habits::keyed_find(&x, &m, matches!(op, CmpOp::Eq));
         let (l, r) = (self.at(l), self.at(r));
         let edits = vec![(self.b.item.at(Span::new(l.start, r.end)), new.clone())];
-        let msg = self.errors.last_mut()?;
+        let msg = self.sink.last_mut()?;
         msg.help = Some(cpl_diag::habits::KEYED_FIND.say(&[&new]));
         let title = cpl_diag::habits::WRITE.say(&[&new]);
         msg.fixes.push(cpl_base::msg::Fix { title, edits });
@@ -440,7 +439,7 @@ impl<'a> Infer<'a> {
             let help = cpl_diag::habits::LIST_RESIZE.say(&[&fd.name, &f.name, &call]);
             said[0].help = Some(help);
         }
-        self.errors.extend(said);
+        self.sink.say_all(said);
         out
     }
     /// `b.is_empty` on a type with a `len` and no such member: it is empty when `len == 0`.
