@@ -476,17 +476,18 @@ impl<'a> Infer<'a> {
         };
         let Some(call) = call else {
             let shown = self.show(&rt);
-            if matches!(rt, Ty::Struct(id, ..) if !self.items.s(id).variants.is_empty()) {
+            let said = if matches!(rt, Ty::Struct(id, ..) if !self.items.s(id).variants.is_empty())
+            {
                 // Its variants may give it a structural impl (R08.1.6).
-                self.err(
+                self.fail(
                     span,
                     Unbuilt::Derived {
                         tr: trait_name.clone(),
                         ty: shown,
                     },
-                );
+                )
             } else {
-                self.err(
+                self.fail(
                     span,
                     Msg::verdict(
                         cpl_diag::codes::MISSING_IMPL,
@@ -495,9 +496,9 @@ impl<'a> Infer<'a> {
                             op
                         ),
                     ),
-                );
-            }
-            return mk(TK::Error, Ty::Error(Cause::Pending));
+                )
+            };
+            return mk(TK::Error, Ty::Error(said));
         };
         let call = if matches!(op, CmpOp::Ne | CmpOp::Le | CmpOp::Ge) {
             mk(TK::Not(Box::new(call)), Ty::Bool)
@@ -1369,8 +1370,8 @@ impl Infer<'_> {
         let ty = match want.filter(|w| self.optional_of(w).is_some()) {
             Some(w) => w.clone(),
             // Wanted as the error, as beside an operand that is one: it is the error too.
-            None if want.is_some_and(|w| self.shallow(w).is_error()) => {
-                return mk(TK::Error, Ty::Error(Cause::Pending));
+            None if let Some(e @ Ty::Error(_)) = want.map(|w| self.shallow(w)) => {
+                return mk(TK::Error, e);
             }
             // Wanted as a type still open (`[None, Some(2)]`): an optional of one, which later
             // values settle.
@@ -1502,13 +1503,13 @@ impl Infer<'_> {
         };
         self.coalesce_mixed(lhs, rhs, &l);
         let Some(inner) = self.optional_of(&l.ty) else {
-            if !self.mentions_error(&l.ty) {
+            let cause = self.error_cause(&l.ty).unwrap_or_else(|| {
                 let t = self.show(&l.ty);
-                self.err(span, Unbuilt::Coalesce { ty: t });
-            }
+                self.fail(span, Unbuilt::Coalesce { ty: t })
+            });
             // The right side still checks, so its names resolve (editor/recovery.md).
             self.expr_dropped(rhs);
-            return mk(TK::Error, Ty::Error(Cause::Pending));
+            return mk(TK::Error, Ty::Error(cause));
         };
         // An optional right side keeps the result optional: `a ?? b ?? 9` (R01.8.6).
         let payload = inner.clone();

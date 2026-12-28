@@ -557,15 +557,15 @@ impl<'a> Infer<'a> {
         };
         let inner = (self.optional_of(&v.ty)).filter(|_| unwrap && !self.optional_pattern(pat));
         if unwrap && inner.is_none() && Self::name_pattern(pat) {
-            if !self.mentions_error(&v.ty) {
+            let cause = self.error_cause(&v.ty).unwrap_or_else(|| {
                 let t = self.show(&v.ty);
-                self.err(span, Unbuilt::IfLet { ty: t });
-            }
+                self.fail(span, Unbuilt::IfLet { ty: t })
+            });
             // Its names are the error, so their uses say nothing more.
             self.bind_unknown(pat, false, &mut Vec::new());
             return TExpr {
                 kind: TK::Error,
-                ty: Ty::Error(Cause::Pending),
+                ty: Ty::Error(cause),
                 span,
             };
         }

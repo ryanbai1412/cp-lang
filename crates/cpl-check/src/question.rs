@@ -199,11 +199,11 @@ impl<'a> Infer<'a> {
             if let Some(m) = self.unwrap_method(&v.ty) {
                 return self.method_call(v, &m, vec![], span, false);
             }
-            if !self.mentions_error(&v.ty) {
+            let cause = self.error_cause(&v.ty).unwrap_or_else(|| {
                 let t = self.show(&v.ty);
-                self.err(span, Unbuilt::Unwrap { ty: t });
-            }
-            return mk(TK::Error, Ty::Error(Cause::Pending));
+                self.fail(span, Unbuilt::Unwrap { ty: t })
+            });
+            return mk(TK::Error, Ty::Error(cause));
         };
         // On a place this is the payload place itself (decision 776).
         mk(TK::Unwrapped(Box::new(v)), inner)

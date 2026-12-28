@@ -67,6 +67,16 @@ impl Infer<'_> {
     pub(super) fn fail(&mut self, span: Span, msg: impl Into<Msg>) -> Cause {
         self.say(self.b.item.at(span), msg, None)
     }
+    /// [`Self::fail`] with a help line.
+    #[track_caller]
+    pub(super) fn fail_help(
+        &mut self,
+        span: Span,
+        msg: impl Into<Msg>,
+        help: Option<String>,
+    ) -> Cause {
+        self.say(self.b.item.at(span), msg, help)
+    }
     #[track_caller]
     fn say(&mut self, at: SourceId, msg: impl Into<Msg>, help: Option<String>) -> Cause {
         let mut msg = Msg::at(at, msg);

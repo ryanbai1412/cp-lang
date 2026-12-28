@@ -6,7 +6,6 @@ use super::call::{CallArg, Lend};
 use super::formal::Formal;
 use super::member::Called;
 use super::*;
-use cpl_ty::ty::Cause;
 
 impl<'a> Infer<'a> {
     /// `x.m` where `x`'s type has no member `m`: the error, with the fix the name points to.
@@ -36,10 +35,10 @@ impl<'a> Infer<'a> {
                     format!("`{}` has no member `{}`", self.show(rt), name.text),
                 ),
             };
-            self.err_help(span, Msg::verdict(code, text), Some(help));
+            let said = self.fail_help(span, Msg::verdict(code, text), Some(help));
             return TExpr {
                 kind: TK::Error,
-                ty: Ty::Error(Cause::Pending),
+                ty: Ty::Error(said),
                 span,
             };
         }
@@ -79,10 +78,10 @@ impl<'a> Infer<'a> {
         let text = format!("`{}` has no member `{}`", self.show(rt), name.text);
         let mut msg = Msg::verdict(cpl_diag::codes::UNKNOWN_FIELD, text);
         msg.fixes.extend(fix);
-        self.err_help(span, msg, help);
+        let said = self.fail_help(span, msg, help);
         TExpr {
             kind: TK::Error,
-            ty: Ty::Error(Cause::Pending),
+            ty: Ty::Error(said),
             span,
         }
     }

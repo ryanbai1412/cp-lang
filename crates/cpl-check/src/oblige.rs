@@ -368,7 +368,26 @@ impl Infer<'_> {
     }
     /// Whether `t` is built from an error node's type: a verdict on it is downstream of that error.
     pub(super) fn mentions_error(&self, t: &Ty) -> bool {
-        self.holds(t, &|t| t.is_error() || self.failed(t))
+        self.error_cause(t).is_some()
+    }
+    /// The cause of the first error `t` holds, in the parts [`Self::mentions_error`] reads.
+    pub(super) fn error_cause(&self, t: &Ty) -> Option<Cause> {
+        match self.shallow(t) {
+            Ty::Error(c) => Some(c),
+            t if self.failed(&t) => Some(Cause::Pending),
+            Ty::Raw(e) | Ty::Ref(e) | Ty::Mut(e) | Ty::RangeTo(e, ..) => self.error_cause(&e),
+            Ty::Lends(e) => self.error_cause(&e),
+            Ty::Struct(_, ts, _) => ts.iter().find_map(|t| self.error_cause(t)),
+            Ty::Fn(ps, r, _) => {
+                (ps.iter().find_map(|t| self.error_cause(t))).or_else(|| self.error_cause(&r))
+            }
+            Ty::Int | Ty::Range(..) | Ty::RangeOf(_) | Ty::AnyRange(_) | Ty::RangeEnds { .. } => {
+                None
+            }
+            Ty::Const(_) | Ty::Bool | Ty::Char | Ty::U64 | Ty::I128 | Ty::F64 | Ty::Unit => None,
+            Ty::Lent(_) | Ty::Clo(_) | Ty::Param(_) | Ty::Field(..) | Ty::Dom(_) => None,
+            Ty::Var(_) | Ty::Hole => None,
+        }
     }
     /// Whether `t` is an open variable that remembers a failure: what needs its type now, as a
     /// member lookup, reads it as that error (check.md 4.2).
