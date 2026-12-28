@@ -100,15 +100,7 @@ impl Infer<'_> {
     /// `lend mut p` in a lender of `t`s: the checked place `p` (a written place or a lent
     /// cell, `lend mut s[k]`) is what its caller's body runs on.
     pub(super) fn lend_out(&mut self, p: TExpr, t: &Ty, span: Span, out: &mut Vec<TStmt>) {
-        if !self.unify(&p.ty, t) {
-            self.err(
-                span,
-                Msg::verdict(
-                    cpl_diag::codes::TYPE_MISMATCH,
-                    format!("expected `{}`, found `{}`", self.show(t), self.show(&p.ty)),
-                ),
-            );
-        }
+        self.unify_said(span, &p.ty, t);
         out.push(TStmt::LendOut(p));
     }
 

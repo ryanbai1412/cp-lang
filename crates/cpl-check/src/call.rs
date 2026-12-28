@@ -1204,14 +1204,7 @@ impl Infer<'_> {
         let inner: super::cell::InCell<'_, Self> = Box::new(move |this, cell, body| {
             let mut call = call;
             let cell = this.payloads(cell, l.unwraps);
-            if !this.unify(&cell.ty, &l.ty) {
-                let text = format!(
-                    "expected `{}`, found `{}`",
-                    this.show(&l.ty),
-                    this.show(&cell.ty)
-                );
-                this.err(l.at, Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, text));
-            }
+            this.unify_said(l.at, &cell.ty, &l.ty);
             match call_args(&mut call).and_then(|a| a.get_mut(l.slot)) {
                 Some(a) => {
                     *a = if l.read {
@@ -1353,19 +1346,7 @@ impl Infer<'_> {
         if let Some(msg) = self.fixed_root(&p, cpl_diag::codes::MUT_OF_IMMUTABLE, cannot) {
             self.err(at, msg);
         }
-        if !self.unify(&p.ty, pty) {
-            self.err(
-                at,
-                Msg::verdict(
-                    cpl_diag::codes::TYPE_MISMATCH,
-                    format!(
-                        "expected `{}`, found `{}`",
-                        self.show(pty),
-                        self.show(&p.ty)
-                    ),
-                ),
-            );
-        }
+        self.unify_said(at, &p.ty, pty);
         TArg::Mut(p)
     }
     /// Each of struct `s`'s type parameters a call of its own fn left open, settled to the

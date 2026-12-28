@@ -683,15 +683,7 @@ impl<'a> Infer<'a> {
         };
         let n = self.literal_len(&e);
         let arg = self.coerce(e, &param);
-        if !self.unify(&ty, want) {
-            self.err(
-                span,
-                Msg::verdict(
-                    cpl_diag::codes::TYPE_MISMATCH,
-                    format!("expected `{}`, found `{}`", self.show(want), self.show(&ty)),
-                ),
-            );
-        }
+        self.unify_said(span, &ty, want);
         let fd = self.items.f(decl);
         let domain = self.rows.role_trait(Role::Positions);
         let open: Vec<Ty> = (f.targs.iter().enumerate())
@@ -1318,16 +1310,16 @@ impl<'a> Infer<'a> {
                     && p1.iter().zip(p2).all(|(x, y)| self.unify(x, y))
                     && self.unify_result(r1, r2);
                 if !ok {
-                    self.err(
+                    let text = format!(
+                        "expected `{}`, found `{}`",
+                        self.show(&want_s),
+                        self.show(&have)
+                    );
+                    let clash = self.clash(&have, &want_s);
+                    self.report(
                         span,
-                        Msg::verdict(
-                            cpl_diag::codes::TYPE_MISMATCH,
-                            format!(
-                                "expected `{}`, found `{}`",
-                                self.show(&want_s),
-                                self.show(&have)
-                            ),
-                        ),
+                        Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, text),
+                        clash,
                     );
                 }
                 let (a, b) = (self.shallow_set(s1), self.shallow_set(s2));
@@ -1424,13 +1416,12 @@ impl<'a> Infer<'a> {
             }
             _ if let Some(read) = self.reading(&have, &want_s) => self.read_through(read, e, want),
             _ => {
-                let downstream = self.mentions_error(&have) || self.mentions_error(&want_s);
                 // As written, so a copy's parameter type stays one for link (R08.2.13).
                 let given = e.ty.clone();
-                if self.unify(&given, want) || downstream {
-                    return e;
+                match self.unify_or_clash(&given, want) {
+                    Err(super::clash::Clash::Shape) => self.unfit(e, &have, &want_s),
+                    Ok(()) | Err(super::clash::Clash::AtError(_)) => e,
                 }
-                self.unfit(e, &have, &want_s)
             }
         }
     }
