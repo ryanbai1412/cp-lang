@@ -448,8 +448,7 @@ fn conv_unplaced(cx: &mut TyCx, t: &Type, errors: &mut Vec<Msg>) -> Ty {
     }
     // A type the parser could not read is the error type: the parser said why, once.
     if t.syntax().is_unread() {
-        let at = (cx.item.as_ref()).map(|i| i.at(t.syntax().span()));
-        return Ty::Error(at.map_or(Cause::Pending, Cause::Parse));
+        return Ty::Error(said::items_unread(cx.item.as_ref(), t.syntax().span()));
     }
     match t {
         Type::Path(p) => {
@@ -491,12 +490,12 @@ fn conv_unplaced(cx: &mut TyCx, t: &Type, errors: &mut Vec<Msg>) -> Ty {
                 "`?T` with no `@role(option)` struct",
                 errors,
             ),
-            (Some(_), None) => Ty::Error(Cause::Pending),
+            (Some(_), None) => Ty::Error(said::items_unread(cx.item.as_ref(), o.syntax().span())),
         },
         Type::Range(r) => match r.expr() {
             Some(Expr::Range(re)) => conv_range(cx, &re, errors),
             Some(_) => unbuilt(cx.item.as_ref(), "Value", errors),
-            None => Ty::Error(Cause::Pending),
+            None => Ty::Error(said::items_unread(cx.item.as_ref(), r.syntax().span())),
         },
         Type::Array(a) => conv_array(cx, a, errors),
         Type::Fn(f) => super::fn_ty::conv_fn(cx, f, errors),
@@ -880,11 +879,9 @@ fn conv_range(cx: &mut TyCx, re: &next::RangeExpr, errors: &mut Vec<Msg>) -> Ty 
     if let Some(at) = top_range(cx, re) {
         return Ty::RangeOf(cpl_ty::ty::RangeRef::Top(at));
     }
-    match var_end(cx, [lo.as_ref(), hi.as_ref()]) {
-        Some(m) => errors.push(m),
-        None => errors.push(Unbuilt::RangeTypeOutsideBody.into()),
-    }
-    Ty::Error(Cause::Pending)
+    let m = (var_end(cx, [lo.as_ref(), hi.as_ref()]))
+        .unwrap_or_else(|| Unbuilt::RangeTypeOutsideBody.into());
+    said::said_ty(cx.item.as_ref(), errors, m)
 }
 
 /// A range type's end: a constant, a value parameter of the declaration, or a value the top
@@ -1033,7 +1030,7 @@ fn counted(t: &Type) -> Option<Ty> {
 fn conv_array(cx: &mut TyCx, a: &next::ArrayType, errors: &mut Vec<Msg>) -> Ty {
     let dims: Vec<GenericArg> = a.dims().map(|d| d.args().collect()).unwrap_or_default();
     let Some(elem) = a.elem() else {
-        return Ty::Error(Cause::Pending);
+        return Ty::Error(said::items_unread(cx.item.as_ref(), a.syntax().span()));
     };
     let axes: Vec<Type> = (dims.iter())
         .filter_map(|d| match d {
@@ -1106,7 +1103,7 @@ fn item_of(cx: &mut TyCx, o: &next::TypeOfType, errors: &mut Vec<Msg>) -> Ty {
     let msg = match arg {
         Some(Expr::Name(n)) => {
             let Some(k) = n.ident() else {
-                return Ty::Error(Cause::Pending);
+                return Ty::Error(said::items_unread(cx.item.as_ref(), n.syntax().span()));
             };
             match cx.syms.get(k.text()).and_then(|s| (cx.names)(s)) {
                 Some(Named::Fn(f)) => return fn_ref(f),

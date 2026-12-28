@@ -41,13 +41,23 @@ pub(crate) fn said_ty(item: Option<&ItemId>, errors: &mut Vec<Msg>, m: Msg) -> T
     Ty::Error(cause)
 }
 
+/// What `item` has at `span` the parser could not read: the parser said why, once.
+pub(crate) fn items_unread(item: Option<&ItemId>, span: cpl_diag::Span) -> Cause {
+    items_cause(item, |item| Cause::Parse(item.at(span)))
+}
+
 /// The `k`-th thing said by `item`'s declaration; an item not known yet is K3b's to place.
 pub(crate) fn items_said(item: Option<&ItemId>, k: usize) -> Cause {
-    item.map_or(Cause::Pending, |item| {
+    items_cause(item, |item| {
         Cause::Said(DiagRef {
             item: item.clone(),
             layer: Layer::Items,
             k: u32::try_from(k).expect("an item says fewer than 2^32 things"),
         })
     })
+}
+
+/// `cause` of `item`; an item not known yet is K3b's to place.
+fn items_cause(item: Option<&ItemId>, cause: impl FnOnce(&ItemId) -> Cause) -> Cause {
+    item.map_or(Cause::Pending, cause)
 }
