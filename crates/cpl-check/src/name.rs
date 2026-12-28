@@ -179,6 +179,7 @@ impl Infer<'_> {
         if let Some(e) = self.ahead(n, span, id) {
             return e;
         }
+        let seen = self.errors.len();
         if self.is_ambiguous(self.b.module, n) {
             self.two_imports(n, span);
         } else if self.old_optional_spelling(n, span) {
@@ -200,11 +201,17 @@ impl Infer<'_> {
         } else if !self.b.refused_names.iter().any(|r| r == n) {
             self.unscoped(n, span);
         }
-        self.no_value(span, id)
+        let cause = self.said_since(seen).unwrap_or_else(|| self.unsaid(span));
+        self.no_value(span, id, cause)
     }
-    /// A bare name that names nothing: an error node.
-    pub(super) fn no_value(&mut self, span: Span, id: Option<NodeId>) -> TExpr {
-        self.unresolved(span, id, Wanted::Value)
+    /// A value the parser could not read: an error node of that.
+    pub(super) fn missing_value(&mut self, span: Span, id: NodeId) -> TExpr {
+        let unread = Cause::Parse(self.b.item.at(span));
+        self.no_value(span, Some(id), unread)
+    }
+    /// A bare name that names nothing: an error node, `cause` its error.
+    pub(super) fn no_value(&mut self, span: Span, id: Option<NodeId>, cause: Cause) -> TExpr {
+        self.unresolved(span, id, Wanted::Value, cause)
     }
     /// `min_by(..)` where a method `min` takes its key `by:`: the help names that method.
     fn by_twin(&self, n: &str) -> Option<String> {

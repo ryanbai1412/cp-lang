@@ -508,9 +508,15 @@ impl Infer<'_> {
     }
 
     /// The error node of a name looked up and not found, recorded with what its place accepts.
-    pub(super) fn unresolved(&mut self, at: Span, id: Option<NodeId>, wanted: Wanted) -> TExpr {
+    pub(super) fn unresolved(
+        &mut self,
+        at: Span,
+        id: Option<NodeId>,
+        wanted: Wanted,
+        cause: Cause,
+    ) -> TExpr {
         self.resolve(id, Resolution::Error { wanted });
-        Self::error_node(at)
+        Self::error_said(at, cause)
     }
     /// Records that the name at `at`, when written, names the alias `a`.
     pub(super) fn resolve_alias(&mut self, at: Option<NodeId>, a: decls::AliasId) {
