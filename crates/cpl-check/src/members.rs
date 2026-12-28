@@ -407,8 +407,9 @@ impl Infer<'_> {
             Some(args) => {
                 let what = self.text(Span::new(span.start, name.span.end));
                 let msg = &cpl_diag::msgs::check::WRONG_ARG_COUNT_TAKES_BUT_GIVEN;
-                self.said(span, msg, &[&what, &"1 value", &args.len()]);
-                Self::error_node(span)
+                let text = msg.say(&[&what, &"1 value", &args.len()]);
+                let said = self.fail(span, Msg::verdict(msg.code(), text));
+                Self::error_said(span, said)
             }
         };
         if let (Ty::Struct(id, ..), true) = (&t, name.id.is_some()) {

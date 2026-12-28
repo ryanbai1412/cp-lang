@@ -156,12 +156,12 @@ impl Infer<'_> {
         by_name: bool,
         span: Span,
         at: Option<NodeId>,
-    ) -> Option<FnId> {
+    ) -> Result<FnId, Cause> {
         let given: Vec<&str> = (args.iter()).filter_map(|a| a.label.as_deref()).collect();
         let positional = args.iter().filter(|a| a.label.is_none()).count();
         let call = (positional, by_name);
         let found = decls::overload(self.items, self.facts, first, &given, call, self.log);
-        if found.is_none() {
+        let Some(found) = found else {
             let labels: Vec<String> = given.iter().map(|l| format!("`{l}:`")).collect();
             let text = format!(
                 "no `fn {}` takes {}",
@@ -172,10 +172,11 @@ impl Infer<'_> {
             let (help, fix) = self.label_habit(first, args, call).unzip();
             msg.help = help;
             msg.fixes.extend(fix);
-            self.err(span, msg);
+            let said = self.fail(span, msg);
             self.resolve_candidates(at, first);
-        }
-        found
+            return Err(said);
+        };
+        Ok(found)
     }
     /// A call of `named`, which the call writes as `n`.
     pub(super) fn call_of(
@@ -191,8 +192,8 @@ impl Infer<'_> {
         let mk = |kind, ty| TExpr { kind, ty, span };
         if let Named::Fn(first) = named {
             match self.overload_for(first, args, true, span, callee.id) {
-                Some(f) => named = Named::Fn(f),
-                None => return Self::error_node(span),
+                Ok(f) => named = Named::Fn(f),
+                Err(said) => return Self::error_said(span, said),
             }
         }
         // `Pair<A, B>(..)`: the struct of that name with as many parameters (R02.11.4).
@@ -306,8 +307,9 @@ impl Infer<'_> {
             }
             // R02.6.3: outside its own body, `T(args)` calls `T`'s static `new` when it has one.
             (Some(first), _) => {
-                let Some(new) = self.overload_for(first, args, false, span, callee.id) else {
-                    return Self::error_node(span);
+                let new = match self.overload_for(first, args, false, span, callee.id) {
+                    Ok(f) => f,
+                    Err(said) => return Self::error_said(span, said),
                 };
                 let f = self.fnref(new, given, Vec::new(), span);
                 if let Some(at) = callee.id {

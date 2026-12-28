@@ -42,8 +42,8 @@ impl<'a> Infer<'a> {
                 span,
             };
         }
-        if self.mentions_error(rt) {
-            return Self::error_node(span);
+        if let Some(cause) = self.error_cause(rt) {
+            return Self::error_said(span, cause);
         }
         // A fn value implements no trait (R05.10.16): `f.clone()` names a trait method it lacks.
         let traits = name.sym.map(|n| self.methods.traits_declaring(n));

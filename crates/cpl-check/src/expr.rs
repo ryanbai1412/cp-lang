@@ -23,8 +23,8 @@ impl<'a> Infer<'a> {
         list
     }
     pub(super) fn binary(&mut self, op: BinOp, l: TExpr, r: TExpr, span: Span) -> TExpr {
-        if self.is_error(&l.ty) || self.is_error(&r.ty) {
-            return Self::error_node(span);
+        if let Some(cause) = self.top_error(&l.ty).or_else(|| self.top_error(&r.ty)) {
+            return Self::error_said(span, cause);
         }
         // An `Int` operand of `+`, `-` or `*` beside a struct whose impl of it takes that struct
         // is one, by the struct's `from_int`: `before[i] + 1` on a `Mod<P>` (R04.4.28).
@@ -164,8 +164,8 @@ impl<'a> Infer<'a> {
     /// result is a walk of `w`'s type (R01.8.4).
     fn step_walk(&mut self, walk: &next::Expr, step: &next::Expr, span: Span) -> TExpr {
         let w = self.expr_as_typed(walk, None);
-        if self.is_error(&w.ty) {
-            return Self::error_node(span);
+        if let Some(cause) = self.top_error(&w.ty) {
+            return Self::error_said(span, cause);
         }
         let Some(found) = self.operator_trait(Contextual::By.text(), true, &w.ty) else {
             let said = self.fail(span, Unbuilt::ByOnWalk);
@@ -176,8 +176,8 @@ impl<'a> Infer<'a> {
     }
     /// `x in s` as `s`'s core `@operator("in")` trait fn, `contains(x)` (R12.4.7).
     pub(super) fn membership(&mut self, x: TExpr, s: TExpr, span: Span) -> TExpr {
-        if self.is_error(&x.ty) || self.is_error(&s.ty) {
-            return Self::error_node(span);
+        if let Some(cause) = self.top_error(&x.ty).or_else(|| self.top_error(&s.ty)) {
+            return Self::error_said(span, cause);
         }
         let traits =
             (self.syms.get("in")).map_or_else(Vec::new, |op| self.rows.operator_traits(op));
@@ -803,8 +803,8 @@ impl<'a> Infer<'a> {
             return self.index_one(&base, one, span);
         }
         let b = self.expr(&base, None);
-        if self.is_error(&b.ty) {
-            return Self::error_node(span);
+        if let Some(cause) = self.top_error(&b.ty) {
+            return Self::error_said(span, cause);
         }
         let Some(i) = self.index_parts(&b.ty, &indices, span) else {
             return Self::error_node(span);
@@ -830,8 +830,8 @@ impl<'a> Infer<'a> {
         }
         let b = self.expr(base, None);
         self.b.indexed_again = None;
-        if self.is_error(&b.ty) {
-            return Self::error_node(span);
+        if let Some(cause) = self.top_error(&b.ty) {
+            return Self::error_said(span, cause);
         }
         // A point of a table's point is `g[r, c]`, never `g[r][c]` (R01.8.5).
         if let Some((whole, j)) = again.filter(|_| point(key) && self.is_table(&b.ty)) {
@@ -869,8 +869,8 @@ impl<'a> Infer<'a> {
         };
         let hint = want.as_ref().or(super::index::key_hint(key));
         let i = self.expr(key, hint);
-        if self.is_error(&i.ty) {
-            return Self::error_node(span);
+        if let Some(cause) = self.top_error(&i.ty) {
+            return Self::error_said(span, cause);
         }
         match self.index_fn(&b.ty, &i.ty) {
             Some(f) => self.index_call(f, b, vec![Some(i)], span),
@@ -1575,8 +1575,8 @@ impl Infer<'_> {
             {
                 let r = self.expr(rhs, None);
                 let l = self.none_value(Some(&r.ty), span);
-                if self.is_error(&l.ty) || self.is_error(&r.ty) {
-                    return Self::error_node(span);
+                if let Some(cause) = self.top_error(&l.ty).or_else(|| self.top_error(&r.ty)) {
+                    return Self::error_said(span, cause);
                 }
                 if let Some(test) = self.presence(*op, &l, &r, span) {
                     return test;

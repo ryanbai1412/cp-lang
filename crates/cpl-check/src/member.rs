@@ -56,8 +56,8 @@ impl<'a> Infer<'a> {
         mutates: bool,
     ) -> TExpr {
         let rt = self.recv_ty(&recv.ty);
-        if rt.is_error() || self.failed(&rt) {
-            return Self::error_node(span);
+        if let Some(cause) = self.top_error(&rt) {
+            return Self::error_said(span, cause);
         }
         let found = self.member_named(&rt, self.syms.get(name));
         let at = self.b.module;
@@ -485,9 +485,9 @@ impl<'a> Infer<'a> {
                 f.getter && f.self_mode == SelfMode::None
             });
             if let (Some(m), Some(args)) = (own, call.or(get.then_some(&[][..]))) {
-                let at = name.id;
-                let Some(m) = self.overload_for(m, args, false, span, at) else {
-                    return Some(Self::error_node(span));
+                let m = match self.overload_for(m, args, false, span, name.id) {
+                    Ok(m) => m,
+                    Err(said) => return Some(Self::error_said(span, said)),
                 };
                 let f = self.fnref(m, given.clone(), Vec::new(), span);
                 let targs = f.targs.clone();
@@ -1025,9 +1025,9 @@ impl<'a> Infer<'a> {
                     .map(|t| self.body_ty_open(t, &[], &mut pre, true))
                     .collect();
                 let given = self.shapes.with_defaults_of(d, &given);
-                let at = name.id;
-                let Some(m) = self.overload_for(m, args, false, span, at) else {
-                    return Self::error_node(span);
+                let m = match self.overload_for(m, args, false, span, name.id) {
+                    Ok(m) => m,
+                    Err(said) => return Self::error_said(span, said),
                 };
                 let f = self.fnref(m, given, Vec::new(), span);
                 let targs = f.targs.clone();
@@ -1143,8 +1143,8 @@ impl<'a> Infer<'a> {
         written_targs: &[Ty],
     ) -> TExpr {
         let rt = self.recv_ty(&recv.ty);
-        if rt.is_error() || self.failed(&rt) {
-            return Self::error_node(span);
+        if let Some(cause) = self.top_error(&rt) {
+            return Self::error_said(span, cause);
         }
         // A closure's own type has no members: the impls of its fn type give them, as at a
         // bound (`impl Named for (Int, Int) -> Int` gives `f.name()`).
@@ -1260,8 +1260,8 @@ impl<'a> Infer<'a> {
         let ext = match (ext, call) {
             (Some(decls::Named::Fn(f)), Some(args)) => {
                 match self.overload_for(f, args, false, span, name.id) {
-                    Some(f) => Some(decls::Named::Fn(f)),
-                    None => return Self::error_node(span),
+                    Ok(f) => Some(decls::Named::Fn(f)),
+                    Err(said) => return Self::error_said(span, said),
                 }
             }
             (ext, _) => ext,

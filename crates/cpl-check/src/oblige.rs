@@ -370,11 +370,17 @@ impl Infer<'_> {
     pub(super) fn mentions_error(&self, t: &Ty) -> bool {
         self.error_cause(t).is_some()
     }
+    /// The cause of `t` as the error, or as an open variable that remembers one (`failed`).
+    pub(super) fn top_error(&self, t: &Ty) -> Option<Cause> {
+        match self.shallow(t) {
+            Ty::Error(c) => Some(c),
+            t => self.failed(&t).then_some(Cause::Pending),
+        }
+    }
     /// The cause of the first error `t` holds, in the parts [`Self::mentions_error`] reads.
     pub(super) fn error_cause(&self, t: &Ty) -> Option<Cause> {
         match self.shallow(t) {
-            Ty::Error(c) => Some(c),
-            t if self.failed(&t) => Some(Cause::Pending),
+            t @ (Ty::Error(_) | Ty::Var(_)) => self.top_error(&t),
             Ty::Raw(e) | Ty::Ref(e) | Ty::Mut(e) | Ty::RangeTo(e, ..) => self.error_cause(&e),
             Ty::Lends(e) => self.error_cause(&e),
             Ty::Struct(_, ts, _) => ts.iter().find_map(|t| self.error_cause(t)),
@@ -386,7 +392,7 @@ impl Infer<'_> {
             }
             Ty::Const(_) | Ty::Bool | Ty::Char | Ty::U64 | Ty::I128 | Ty::F64 | Ty::Unit => None,
             Ty::Lent(_) | Ty::Clo(_) | Ty::Param(_) | Ty::Field(..) | Ty::Dom(_) => None,
-            Ty::Var(_) | Ty::Hole => None,
+            Ty::Hole => None,
         }
     }
     /// Whether `t` is an open variable that remembers a failure: what needs its type now, as a
