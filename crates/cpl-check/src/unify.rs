@@ -651,19 +651,6 @@ impl<'a> Infer<'a> {
             (p, q) => p == q,
         }
     }
-    /// The element count of `e` when it is a list literal, as the checker builds one.
-    fn literal_len(&self, e: &TExpr) -> Option<usize> {
-        let TK::Block(stmts, Some(read)) = &e.kind else {
-            return None;
-        };
-        let local = match &read.kind {
-            TK::Var(VarRef::Local(l)) => self.b.locals.get(*l),
-            TK::Var(VarRef::Global(g)) => self.globals.get(*g),
-            _ => None,
-        }?;
-        let pushes = stmts.iter().filter(|s| matches!(s, TStmt::Expr(_))).count();
-        (local.name == "$list").then_some(pushes)
-    }
     pub(super) fn coerce_by(&mut self, decl: FnId, e: TExpr, want: &Ty) -> TExpr {
         let span = e.span;
         // A literal whose length differs from a constant count is wrong before it runs (R04.8.10).

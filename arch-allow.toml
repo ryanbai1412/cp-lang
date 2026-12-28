@@ -227,7 +227,6 @@
 "crates/cpl-syntax/src/parser.rs" = 2
 
 [no-name-gates]
-"crates/cpl-check/src/unify.rs" = 1
 "crates/cpl-ir/src/ops.rs" = 1
 "crates/cpl-items/src/decls/attr_rules.rs" = 1
 "crates/cpl-items/src/modules.rs" = 1
@@ -269,7 +268,7 @@
 "crates/cpl-check/src/targs.rs" = 1
 "crates/cpl-check/src/top.rs" = 3
 "crates/cpl-check/src/types.rs" = 2
-"crates/cpl-check/src/unify.rs" = 31
+"crates/cpl-check/src/unify.rs" = 30
 "crates/cpl-check/src/variants.rs" = 4
 "crates/cpl-cpp/src/lib.rs" = 18
 "crates/cpl-db/src/db.rs" = 2

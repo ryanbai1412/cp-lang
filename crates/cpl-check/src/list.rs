@@ -470,3 +470,31 @@ impl Infer<'_> {
         }
     }
 }
+
+impl Infer<'_> {
+    /// The element count of `e` when it is a list literal, as the checker builds one.
+    pub(super) fn literal_len(&self, e: &TExpr) -> Option<usize> {
+        let TK::Block(stmts, Some(read)) = &e.kind else {
+            return None;
+        };
+        let (Some(TStmt::Let(made, init)), TK::Var(v)) = (stmts.first(), &read.kind) else {
+            return None;
+        };
+        // A literal's list is made with room for each element, then has each pushed.
+        let TK::CallTrait { tr, args, .. } = &init.kind else {
+            return None;
+        };
+        let [TArg::Value(TExpr {
+            kind: TK::Int(room),
+            ..
+        })] = &args[..]
+        else {
+            return None;
+        };
+        let literal = (self.syms.get("[]")).and_then(|op| self.rows.literal_trait(op));
+        let pushes = usize::try_from(*room).ok()?;
+        let pushed = stmts[1..].iter().all(|s| matches!(s, TStmt::Expr(_)));
+        (made == v && literal == Some(tr.tr) && pushed && stmts.len() == pushes + 1)
+            .then_some(pushes)
+    }
+}
