@@ -1254,9 +1254,9 @@ fn without(
                 Some(k) => {
                     if let Some(rows) = cx.rows {
                         let args = (prefix.iter())
-                            .map(|(_, t)| {
-                                t.as_ref()
-                                    .map_or(Ty::Error(Cause::Pending), |t| conv(cx, t, errors))
+                            .map(|(_, t)| match t {
+                                Some(t) => conv(cx, t, errors),
+                                None => Ty::Error(said::items_unread(cx.item.as_ref(), span)),
                             })
                             .collect();
                         rows.borrow_mut().push((i, form.clone(), args));
