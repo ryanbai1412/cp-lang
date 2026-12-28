@@ -323,7 +323,7 @@ impl<'a> Infer<'a> {
         match self.optional_of(&probe.ty) {
             Some(inner) if !keyed => inner,
             _ if keyed => probe.ty,
-            _ => Ty::Error(Cause::Pending),
+            _ => Ty::Error(self.error_of(&probe.ty, probe.span)),
         }
     }
     /// The new value of `old` under a compound assignment: `p op= e` is `p op e`, and `p f= e`

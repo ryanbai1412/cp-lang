@@ -92,10 +92,10 @@ impl Infer<'_> {
         let span = self.at(fd);
         if let Some(what) = nested_gap(fd) {
             let what = what.to_string();
-            self.err(span, Unbuilt::NestedFn { what });
+            let said = self.fail(span, Unbuilt::NestedFn { what });
             return Some(match name {
-                Some(n) => self.bind(n, Ty::Error(Cause::Pending)),
-                None => self.temp("$body", Ty::Error(Cause::Pending)),
+                Some(n) => self.bind(n, Ty::Error(said)),
+                None => self.temp("$body", Ty::Error(said)),
             });
         }
         let &(_, _, id) = self.b.group.iter().rev().find(|g| g.0 == span.start)?;

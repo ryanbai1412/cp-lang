@@ -141,16 +141,16 @@ impl<'a> Infer<'a> {
         }
     }
     /// A name two `use` lines import as different fns, neither more specific (R08.1.4).
-    pub(super) fn two_imports(&mut self, n: &str, span: Span) {
+    pub(super) fn two_imports(&mut self, n: &str, span: Span) -> Cause {
         let code = cpl_diag::codes::AMBIGUOUS_METHOD;
-        self.err_help(
+        self.fail_help(
             span,
             Msg::verdict(
                 code,
                 format!("two `use` lines import `{n}`, and neither is more specific"),
             ),
             Some(format!("keep one `use` of `{n}`, or call it by its module")),
-        );
+        )
     }
     /// The one trait that declares `name` and extends a trait `rt` has while `rt` lacks it, as
     /// `Ordered` extends `Domain` with `.next` (R04.2.31): naming it says what to bound or impl.
@@ -1239,10 +1239,10 @@ impl<'a> Infer<'a> {
         if self.is_ambiguous(self.b.module, name.text)
             && self.member_called(&rt, name.sym, call).is_none()
         {
-            self.two_imports(name.text, name.span);
+            let said = self.two_imports(name.text, name.span);
             return TExpr {
                 kind: TK::Error,
-                ty: Ty::Error(Cause::Pending),
+                ty: Ty::Error(said),
                 span,
             };
         }

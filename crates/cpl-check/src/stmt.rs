@@ -412,18 +412,22 @@ impl<'a> Infer<'a> {
                 return;
             }
         }
+        let kind = super::kind_name(d);
+        let said = self.fail(span, Unbuilt::Statement { kind });
         if let Some(n) = &name {
             self.refuse_name(n);
             if !self.top_code() {
-                self.bind(n, Ty::Error(Cause::Pending));
+                self.bind(n, Ty::Error(said));
             }
         }
-        self.err(
-            span,
-            Unbuilt::Statement {
-                kind: super::kind_name(d),
-            },
-        );
+    }
+    /// Why a `let ... else` over `t` is refused: an error `t` holds, or the refusal said here.
+    fn let_else_refused(&mut self, t: &Ty, at: Span) -> Cause {
+        if self.mentions_error(t) {
+            return self.error_of(t, at);
+        }
+        let t = self.show(t);
+        self.fail(at, Unbuilt::LetElse { ty: t })
     }
     /// Top-level items, each from its own item, with what a `let p = mut a[i]` among them
     /// holds run inside its lend.
@@ -1086,13 +1090,10 @@ impl<'a> Infer<'a> {
             None => v,
         };
         let Some(inner) = self.optional_of(&v.ty) else {
-            if !self.mentions_error(&v.ty) {
-                let t = self.show(&v.ty);
-                self.err(self.at(init), Unbuilt::LetElse { ty: t });
-            }
+            let cause = self.let_else_refused(&v.ty, self.at(init));
             // Its name is the error, so its uses say nothing more.
             otherwise(self);
-            self.bind_named(&name, Ty::Error(Cause::Pending));
+            self.bind_named(&name, Ty::Error(cause));
             return;
         };
         let (hold, flag, val) = self.opened(v, inner.clone());

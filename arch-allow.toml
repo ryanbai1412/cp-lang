@@ -267,7 +267,7 @@
 "crates/cpl-check/src/memo.rs" = 4
 "crates/cpl-check/src/oblige.rs" = 8
 "crates/cpl-check/src/pattern.rs" = 20
-"crates/cpl-check/src/range.rs" = 24
+"crates/cpl-check/src/range.rs" = 23
 "crates/cpl-check/src/recipe.rs" = 1
 "crates/cpl-check/src/stmt.rs" = 27
 "crates/cpl-check/src/synth.rs" = 3

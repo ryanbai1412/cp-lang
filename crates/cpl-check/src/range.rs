@@ -6,7 +6,6 @@ use super::*;
 use cpl_base::unbuilt::Unbuilt;
 use cpl_items::decls::Role;
 use cpl_ops::intrinsic::{DomainOp, Intrinsic};
-use cpl_ty::ty::Cause;
 
 impl Infer<'_> {
     /// A fn of a domain named as a type (`D.nth(k)`), or of an array type written `[e]`, as
@@ -289,7 +288,7 @@ impl Infer<'_> {
         let list = self.fill_over(&pats, walk, &body, want_list.as_ref(), span);
         let elem = match self.shallow(&list.ty) {
             Ty::Struct(_, ts, _) if ts.len() == 1 => ts[0].clone(),
-            _ => Ty::Error(Cause::Pending),
+            t => Ty::Error(self.error_of(&t, span)),
         };
         // Into an array over another anonymous range the cells convert as a list does, their
         // count checked, since such an array takes any `Int` (R04.3.4).

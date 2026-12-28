@@ -380,7 +380,7 @@ impl<'a> Infer<'a> {
         let token = match op {
             CmpOp::Eq | CmpOp::Ne => "==",
             CmpOp::Lt | CmpOp::Le | CmpOp::Gt | CmpOp::Ge => "<",
-            CmpOp::In | CmpOp::NotIn => return mk(TK::Error, Ty::Error(Cause::Pending)),
+            CmpOp::In | CmpOp::NotIn => return mk(TK::Error, Ty::Error(self.unsaid(span))),
         };
         let ops = (self.syms.get(token)).map_or_else(Vec::new, |op| self.rows.operator_traits(op));
         let named = (ops.iter().copied()).find(|&tr| self.doms.seen(self.items.t(tr).module));
@@ -650,9 +650,9 @@ impl<'a> Infer<'a> {
     }
     fn unbuilt_expr(&mut self, e: &next::Expr, span: Span) -> TExpr {
         let kind = cpl_items::kind_name(e);
-        self.err(span, Unbuilt::Expression { kind });
+        let said = self.fail(span, Unbuilt::Expression { kind });
         self.check_parts(e);
-        Self::error_node(span)
+        Self::error_said(span, said)
     }
     /// `(x, y) => e`, its parameters' and result's types as written.
     fn lambda_expr(&mut self, l: &next::LambdaExpr, want: Option<&Ty>, span: Span) -> TExpr {
@@ -703,7 +703,7 @@ impl<'a> Infer<'a> {
         let body = LamBody::Built(Box::new(move |cx: &mut Infer, args: Vec<TExpr>, _: &Ty| {
             let mut args = args.into_iter();
             let (Some(a), Some(b)) = (args.next(), args.next()) else {
-                return Self::error_node(span);
+                return cx.unsaid_node(span);
             };
             match kind {
                 Kind::Bin(op) => cx.binary(op, a, b, span),
@@ -733,7 +733,7 @@ impl<'a> Infer<'a> {
         };
         let body = LamBody::Built(Box::new(move |cx: &mut Infer, args: Vec<TExpr>, _: &Ty| {
             let Some(it) = args.into_iter().next() else {
-                return Self::error_node(span);
+                return cx.unsaid_node(span);
             };
             let it = TExpr { span: at, ..it };
             let name = Called {
@@ -1042,7 +1042,7 @@ impl<'a> Infer<'a> {
             }
             (next::Expr::Generic(g), _) if self.returned_by_generic(g).is_some() => {
                 let Some((t, n, f)) = self.returned_by_generic(g) else {
-                    return Self::error_node(span);
+                    return self.unsaid_node(span);
                 };
                 let mut pre = Vec::new();
                 let (ty, spelled) = self.spelled_ty(&t, &mut pre);
@@ -1058,7 +1058,7 @@ impl<'a> Infer<'a> {
                     .unwrap_or_else(|| Ty::Error(self.unsaid(span)));
                 match self.returned_by(&callee) {
                     Some((n, f)) => self.call_by_return(t, f, &n, &args, span),
-                    None => Self::error_node(span),
+                    None => self.unsaid_node(span),
                 }
             }
             // `gen()` beside `gen(x)` with no type to draw: neither form is the call.

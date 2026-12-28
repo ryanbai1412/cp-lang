@@ -1,5 +1,4 @@
 //! Domain declarations: their ends, factors and named ranges.
-use cpl_ty::ty::Cause;
 
 use super::*;
 use crate::domains::Axis;
@@ -83,13 +82,13 @@ impl Infer<'_> {
                  domain, not `{}`",
                 self.show(&t)
             );
-            self.err(def_at, Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, what));
+            let said = self.fail(def_at, Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, what));
             let sym = self.b.syms.intern(self.syms, name);
             // A top-level domain decls set aside is declared here, though it has no positions.
             if let Some(Ty::Dom(i)) = self.b_doms().get(&sym).cloned() {
                 self.domains[&i].name = name.to_string();
             }
-            self.b.doms.insert(sym, Ty::Error(Cause::Pending));
+            self.b.doms.insert(sym, Ty::Error(said));
             return true;
         };
         let (lo, end, within) = self.typed_ends(at(TK::Int(0), Ty::Int), count, false);
@@ -332,9 +331,9 @@ impl Infer<'_> {
     }
     /// A domain form not built yet: `N` names nothing a later use can trip on.
     fn refuse_domain(&mut self, name: &str, span: Span, kind: String) {
-        self.err(span, Unbuilt::DomainKind { kind });
+        let said = self.fail(span, Unbuilt::DomainKind { kind });
         let sym = self.b.syms.intern(self.syms, name);
-        self.b.doms.insert(sym, Ty::Error(Cause::Pending));
+        self.b.doms.insert(sym, Ty::Error(said));
         self.refuse_name(name);
     }
     /// `let (domain N, i) = e`: `e` is held whole, `N` names its fresh domain afresh, and each
