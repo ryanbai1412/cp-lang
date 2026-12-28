@@ -1164,11 +1164,7 @@ impl Infer<'_> {
                             self.b.default_int.push(f.ty.clone());
                             self.default_arg((e, m, item.clone()), named, &f.ty, span)
                         }
-                        None => TExpr {
-                            kind: TK::Error,
-                            ty: Ty::Error(Cause::Pending),
-                            span,
-                        },
+                        None => self.unsaid_node(span),
                     })
                 }
             });

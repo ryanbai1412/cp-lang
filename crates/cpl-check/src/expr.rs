@@ -439,7 +439,7 @@ impl<'a> Infer<'a> {
                 tys: &f.targs,
                 sets: &f.sets,
             };
-            let param = (fd.params.first()).map_or(Ty::Error(Cause::Pending), |p| sub.ty(&p.ty));
+            let param = (fd.params.first()).map_or(Ty::Error(self.unsaid(span)), |p| sub.ty(&p.ty));
             // The impl's own bounds hold too: `?T`'s `==` needs `T: Eq` (R08.1.5).
             if let Some(decls::Owner::Impl(k)) = fd.owner {
                 let im = self.items.imp(k);

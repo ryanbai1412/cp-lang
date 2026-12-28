@@ -2,7 +2,6 @@
 use super::lambda::{LamBody, LamParam};
 use super::*;
 use cpl_base::unbuilt::Unbuilt;
-use cpl_ty::ty::Cause;
 use std::collections::{BTreeMap, BTreeSet};
 
 impl Infer<'_> {
@@ -19,7 +18,7 @@ impl Infer<'_> {
             tys.push(match (j, p.ty()) {
                 (Some(((lo, hi), _)), _) => Ty::Range(*lo, *hi),
                 (None, Some(t)) => self.body_ty(&t, out),
-                (None, None) => Ty::Error(Cause::Pending),
+                (None, None) => Ty::Error(self.unsaid(p.syntax().span())),
             });
         }
         let ret = match fd.ret().and_then(|r| r.ty()) {
