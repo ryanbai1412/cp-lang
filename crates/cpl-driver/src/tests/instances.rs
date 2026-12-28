@@ -15,9 +15,13 @@ fn linked(src: &str, name: &str) -> Vec<(Vec<cpl_ty::ty::Ty>, u64)> {
     let prog = f.linked.expect("linked");
     let mut out: Vec<_> = (prog.index.keys())
         .filter_map(|k| match k.func {
-            cpl_ir::ir::FuncKey::Ctx(g, c) if f.d.f(g).name == name => {
-                Some((k.targs.iter().map(|t| t.to_ty()).collect::<Vec<_>>(), c))
-            }
+            cpl_ir::ir::FuncKey::Ctx(g, c) if f.d.f(g).name == name => Some((
+                k.targs
+                    .iter()
+                    .map(|t| t.to_ty().unwrap())
+                    .collect::<Vec<_>>(),
+                c,
+            )),
             _ => None,
         })
         .collect();

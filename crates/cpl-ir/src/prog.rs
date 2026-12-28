@@ -2,7 +2,6 @@
 use crate::ir::*;
 use crate::msg::Msg;
 use crate::ty::*;
-use cpl_ty::ty::Cause;
 use std::collections::HashMap;
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
@@ -42,9 +41,10 @@ impl CTy {
     /// `ImplChoice`): every part an impl head or bound can see is kept, ranges with their
     /// getter, closures with their instance's fn and arguments; only `Lent`, a mark on slots
     /// and never on a type an impl names, goes.
-    pub fn to_ty(&self) -> Ty {
-        let all = |ts: &[CTy]| ts.iter().map(CTy::to_ty).collect::<Vec<_>>();
-        match self {
+    pub fn to_ty(&self) -> Option<Ty> {
+        let all = |ts: &[CTy]| ts.iter().map(CTy::to_ty).collect::<Option<Vec<_>>>();
+        let sets = |ss: &[CSet]| ss.iter().map(set_ty).collect::<Option<Vec<_>>>();
+        Some(match self {
             CTy::Int => Ty::Int,
             CTy::Bool => Ty::Bool,
             CTy::Char => Ty::Char,
@@ -52,18 +52,18 @@ impl CTy {
             CTy::I128 => Ty::I128,
             CTy::F64 => Ty::F64,
             CTy::Unit => Ty::Unit,
-            CTy::Raw(t) => Ty::Raw(Box::new(t.to_ty())),
-            CTy::Ref(t) => Ty::Ref(Box::new(t.to_ty())),
-            CTy::Lent(t) => t.to_ty(),
-            CTy::Struct(s, ts, ss) => Ty::Struct(*s, all(ts), ss.iter().map(set_ty).collect()),
-            CTy::Fn(ps, r, s) => Ty::Fn(all(ps), Box::new(r.to_ty()), set_ty(s)),
-            CTy::Clo(k) => Ty::Clo(Box::new(clo_ref(k).expect("a closure's instance is a fn"))),
+            CTy::Raw(t) => Ty::Raw(Box::new(t.to_ty()?)),
+            CTy::Ref(t) => Ty::Ref(Box::new(t.to_ty()?)),
+            CTy::Lent(t) => t.to_ty()?,
+            CTy::Struct(s, ts, ss) => Ty::Struct(*s, all(ts)?, sets(ss)?),
+            CTy::Fn(ps, r, s) => Ty::Fn(all(ps)?, Box::new(r.to_ty()?), set_ty(s)?),
+            CTy::Clo(k) => Ty::Clo(Box::new(clo_ref(k)?.expect("a closure's instance is a fn"))),
             CTy::Dom(i) => Ty::Dom(i.clone()),
             CTy::Range(lo, hi) => Ty::Range(*lo, *hi),
-            CTy::RangeTo(d, m, lo, k) => Ty::RangeTo(Box::new(d.to_ty()), *m, *lo, *k),
+            CTy::RangeTo(d, m, lo, k) => Ty::RangeTo(Box::new(d.to_ty()?), *m, *lo, *k),
             CTy::Const(k) => Ty::Const(ConstArg::Int(*k)),
-            CTy::Error => Ty::Error(Cause::Pending),
-        }
+            CTy::Error => return None,
+        })
     }
 
     pub fn unlent(&self) -> &CTy {
@@ -75,21 +75,25 @@ impl CTy {
 }
 pub type CSet = Vec<InstKey>;
 /// A linked closure set as the checker's closed set of those closures (`CTy::to_ty`).
-fn set_ty(s: &CSet) -> SetTy {
-    SetTy::Closed(s.iter().filter_map(clo_ref).map(Member::Clo).collect())
+fn set_ty(s: &CSet) -> Option<SetTy> {
+    let ks: Vec<Option<CloRef>> = s.iter().map(clo_ref).collect::<Option<_>>()?;
+    Some(SetTy::Closed(
+        ks.into_iter().flatten().map(Member::Clo).collect(),
+    ))
 }
-/// The closure an instance is: its fn or lambda with its arguments; `None` for a program root.
-fn clo_ref(k: &InstKey) -> Option<CloRef> {
-    let targs: Vec<Ty> = k.targs.iter().map(CTy::to_ty).collect();
-    let sets: Vec<SetTy> = k.sets.iter().map(set_ty).collect();
+/// The closure an instance is: its fn or lambda with its arguments, `None` inside for a program
+/// root; `None` when an argument is in error.
+fn clo_ref(k: &InstKey) -> Option<Option<CloRef>> {
+    let targs: Vec<Ty> = k.targs.iter().map(CTy::to_ty).collect::<Option<_>>()?;
+    let sets: Vec<SetTy> = k.sets.iter().map(set_ty).collect::<Option<_>>()?;
     let item = |decl, ctx| CloRef::Item(FnRef::new(decl, targs.clone(), sets.clone(), ctx));
-    match k.func {
+    Some(match k.func {
         // A lent-shape copy is its fn called with those shapes (ownership.md 3b.1).
         FuncKey::Decl(f) | FuncKey::Lent(f, _) => Some(item(f, 0)),
         FuncKey::Ctx(f, c) => Some(item(f, c)),
         FuncKey::Lambda(l) => Some(CloRef::Lambda(l, targs, sets)),
         FuncKey::Main | FuncKey::Case | FuncKey::Const(_) => None,
-    }
+    })
 }
 #[derive(Clone, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub struct InstKey {
@@ -297,7 +301,7 @@ mod tests {
                 1,
             ),
         ];
-        let ts: Vec<Ty> = cs.iter().map(CTy::to_ty).collect();
+        let ts: Vec<Ty> = cs.iter().map(|c| c.to_ty().unwrap()).collect();
         for (i, a) in ts.iter().enumerate() {
             for b in &ts[i + 1..] {
                 assert_ne!(a, b);
@@ -310,10 +314,12 @@ mod tests {
         );
         // A constant argument is a type of its own, never the singleton range of its value.
         let k = CTy::Const(5).to_ty();
-        assert_eq!(k, Ty::Const(ConstArg::Int(5)));
+        assert_eq!(k, Some(Ty::Const(ConstArg::Int(5))));
         assert_ne!(k, CTy::Range(5, 5).to_ty());
         assert_ne!(k, CTy::Const(6).to_ty());
-        assert_eq!(CTy::Lent(Box::new(CTy::Int)).to_ty(), Ty::Int);
+        assert_eq!(CTy::Lent(Box::new(CTy::Int)).to_ty(), Some(Ty::Int));
+        // A type in error has no checker type: an impl lookup over it finds nothing.
+        assert_eq!(CTy::Struct(s, vec![CTy::Error], vec![]).to_ty(), None);
     }
 
     /// A fn value is plain exactly when what it captures is (R1), and holds storage exactly when

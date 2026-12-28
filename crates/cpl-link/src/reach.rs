@@ -140,7 +140,10 @@ impl crate::Linker<'_> {
         if self.body(&k.func).is_none() {
             return k;
         }
-        let ask = (g, k.targs.iter().map(CTy::to_ty).collect::<Vec<_>>());
+        let Some(targs) = k.targs.iter().map(CTy::to_ty).collect::<Option<Vec<_>>>() else {
+            return k;
+        };
+        let ask = (g, targs);
         (self.table.asks).push((ask.clone(), self.making.cur, self.making.site.clone()));
         let c = match self.copies.asked.get(&ask) {
             Some(c) => *c,

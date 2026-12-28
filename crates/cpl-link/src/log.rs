@@ -22,10 +22,8 @@ impl Linker<'_> {
             Link,
             Debug,
             "instance",
-            targs = self
-                .v
-                .decls
-                .shown(&k.targs.iter().map(CTy::to_ty).collect::<Vec<_>>()),
+            targs = (k.targs.iter().map(CTy::to_ty).collect::<Option<Vec<_>>>())
+                .map_or_else(|| "<error>".into(), |ts| self.v.decls.shown(&ts)),
             kind = kind
         );
     }
