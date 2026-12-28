@@ -1,5 +1,4 @@
 //! Expressions: operators, calls, members, names.
-use cpl_ty::ty::Cause;
 
 use super::call::CallArg;
 use super::lambda::{LamBody, LamParam};

@@ -4,7 +4,6 @@ use super::call::CallArg;
 use super::index::unparen;
 use super::member::Called;
 use super::*;
-use cpl_ty::ty::Cause;
 
 /// What runs while a cell is lent: given the cell's name, it adds its statements.
 pub(super) type InCell<'a, C> = Box<dyn FnOnce(&mut C, TExpr, &mut Vec<TStmt>) + 'a>;
@@ -215,7 +214,8 @@ impl Infer<'_> {
         let checked = (parts.iter().enumerate())
             .map(|(i, x)| self.expr(x, Some(want.get(i).unwrap_or(&Ty::Int))))
             .collect();
-        self.level_key(&Ty::Error(Cause::Pending), checked, span)
+        let base = Ty::Error(self.unsaid(span));
+        self.level_key(&base, checked, span)
     }
     /// The key `K(args)` of an array keyed by a struct `K` that is not a tuple or record; E0303
     /// when `K` takes another number of arguments. `None` for any other key; `Some(None)` when
@@ -315,7 +315,7 @@ impl Infer<'_> {
         let elem = sub.ty(&fd
             .region
             .as_ref()
-            .map_or(Ty::Error(Cause::Pending), |(_, t)| t.clone()));
+            .map_or_else(|| Ty::Error(self.unsaid(span)), |(_, t)| t.clone()));
         self.b.scopes.push(HashMap::new());
         let name = format!("$cell{}", out.len());
         let var = self.temp(&name, elem.clone());
@@ -671,7 +671,8 @@ impl Infer<'_> {
     /// The payload place `n` `!`s take of `cell`: `mut m[i]!` (decision 776).
     pub(super) fn payloads(&mut self, cell: TExpr, n: usize) -> TExpr {
         (0..n).fold(cell, |c, _| {
-            let ty = self.optional_of(&c.ty).unwrap_or(Ty::Error(Cause::Pending));
+            let ty = (self.optional_of(&c.ty))
+                .unwrap_or_else(|| Ty::Error(self.error_of(&c.ty, c.span)));
             let span = c.span;
             TExpr {
                 kind: TK::Unwrapped(Box::new(c)),

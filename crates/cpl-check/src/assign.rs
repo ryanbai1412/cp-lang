@@ -1,6 +1,5 @@
 //! Assignment, one path for `=`, `op=`, `f=` and `min=`/`max=` (R01.6.4), and `min=`/`max=`
 //! as a condition (R02.4.6).
-use cpl_ty::ty::Cause;
 
 use super::call::CallArg;
 use super::cell::{InCell, Then};
@@ -217,7 +216,7 @@ impl<'a> Infer<'a> {
                 return cx.lend_cell(c, k, span, out, Box::new(opt));
             }
             let mk = |kind, ty| TExpr { kind, ty, span };
-            let ty = cx.cell_of(&c.ty).unwrap_or(Ty::Error(Cause::Pending));
+            let ty = (cx.cell_of(&c.ty)).unwrap_or_else(|| Ty::Error(cx.error_of(&c.ty, span)));
             let init = cx.expr(&value, Some(&ty));
             let init = cx.coerce(init, &ty);
             let has = cx.membership(k.clone(), c.clone(), span);
