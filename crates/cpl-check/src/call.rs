@@ -918,7 +918,8 @@ impl Infer<'_> {
             }
             None => args,
         };
-        let (seen, doms) = (self.errors.len(), self.call_list_mark());
+        let doms = self.call_list_mark();
+        let mut misbound: Option<Cause> = None;
         let mut slot: Vec<Option<usize>> = vec![None; formals.len()];
         let (mut next, mut excess) = (0, false);
         for (k, a) in args.iter().enumerate() {
@@ -934,53 +935,55 @@ impl Infer<'_> {
                 Some(n) => {
                     let at = formals.iter().position(|f| f.label == n);
                     if at.is_none() {
-                        self.err(
+                        misbound.get_or_insert(self.fail(
                             a.value_at(),
                             Msg::verdict(
                                 cpl_diag::codes::UNKNOWN_ARG_NAME,
                                 format!("no parameter named `{n}`"),
                             ),
-                        );
+                        ));
                     }
                     at
                 }
             };
             match at {
                 Some(i) if slot[i].is_none() => slot[i] = Some(k),
-                Some(i) => self.err(
-                    a.value_at(),
-                    Msg::verdict(
-                        cpl_diag::codes::WRONG_ARG_COUNT,
-                        format!("`{}` is given twice", formals[i].label),
-                    ),
-                ),
+                Some(i) => {
+                    misbound.get_or_insert(self.fail(
+                        a.value_at(),
+                        Msg::verdict(
+                            cpl_diag::codes::WRONG_ARG_COUNT,
+                            format!("`{}` is given twice", formals[i].label),
+                        ),
+                    ));
+                }
                 None => {}
             }
         }
         let missing = (0..formals.len()).any(|i| slot[i].is_none() && formals[i].default.is_none());
         if excess || (missing && args.iter().all(|a| a.label.is_none())) {
-            self.err(
+            misbound.get_or_insert(self.fail(
                 span,
                 Msg::verdict(
                     cpl_diag::codes::WRONG_ARG_COUNT,
                     format!("expected {} arguments, found {}", formals.len(), args.len()),
                 ),
-            );
+            ));
         } else if missing {
             for (i, f) in formals.iter().enumerate() {
                 if slot[i].is_none() && f.default.is_none() {
-                    self.err(
+                    misbound.get_or_insert(self.fail(
                         span,
                         Msg::verdict(
                             cpl_diag::codes::WRONG_ARG_COUNT,
                             format!("no argument for `{}`", f.label),
                         ),
-                    );
+                    ));
                 }
             }
         }
         // Arguments that do not fit the parameters make the call the error: its bounds are not asked.
-        if self.errors.len() > seen {
+        if misbound.is_some() {
             let at = self.b.item.at(span);
             self.b.obligations.retain(|o| o.2 != at);
         }
