@@ -6,26 +6,30 @@
 //! - `check.infer-fields`: the fields of the inference state, `Infer` and its `Body`.
 //! - `check.error-pending`: the `Cause::Pending`s outside tests in any crate, the error sites
 //!   K3b has still to classify (check.md 8).
+//! - `check.no-error-count`: the reads of the diagnostic count (`errors.len()`) outside tests in
+//!   cpl-check, which `Sink` replaces by the cause each node carries (check.md 4.2, K3b).
 use std::path::Path;
 
 pub const ERROR_SITES: &str = "check.error-sites";
 pub const INFER_FIELDS: &str = "check.infer-fields";
 pub const ERROR_PENDING: &str = "check.error-pending";
+pub const ERROR_COUNT: &str = "check.no-error-count";
 const SRC: &str = "crates/cpl-check/src";
 /// The structs holding the inference state: K5 replaces them with `Solver`, `Env` and `Sink`,
 /// and renames them here.
 const STATE: [&str; 2] = ["Infer", "Body"];
 
-/// `[(check.error-sites, n), (check.infer-fields, n), (check.error-pending, n)]`, or why a
-/// number can't be counted.
-pub fn measure(root: &Path) -> Result<[(&'static str, u64); 3], String> {
-    let mut sites = 0;
+/// `[(check.error-sites, n), (check.infer-fields, n), (check.error-pending, n),
+/// (check.no-error-count, n)]`, or why a number can't be counted.
+pub fn measure(root: &Path) -> Result<[(&'static str, u64); 4], String> {
+    let (mut sites, mut counts) = (0, 0);
     let mut fields = STATE.map(|_| None::<u64>);
     for file in crate::exit::files(&root.join(SRC), "rs") {
         let text =
             std::fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
         let toks = untested(&tokens(&text));
         sites += error_sites(&toks);
+        counts += path_sites(&toks, &["errors", ".", "len"]);
         for (n, name) in fields.iter_mut().zip(STATE) {
             if let Some(k) = struct_fields(&toks, name) {
                 if n.replace(k).is_some() {
@@ -48,20 +52,19 @@ pub fn measure(root: &Path) -> Result<[(&'static str, u64); 3], String> {
         }
         let text =
             std::fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
-        pending += pending_sites(&untested(&tokens(&text)));
+        pending += path_sites(&untested(&tokens(&text)), &["Cause", "::", "Pending"]);
     }
     Ok([
         (ERROR_SITES, sites),
         (INFER_FIELDS, total),
         (ERROR_PENDING, pending),
+        (ERROR_COUNT, counts),
     ])
 }
 
-/// The `Cause::Pending`s in `toks`.
-fn pending_sites(toks: &[String]) -> u64 {
-    toks.windows(3)
-        .filter(|w| w == &["Cause", "::", "Pending"])
-        .count() as u64
+/// The places `toks` names `path`, a run of tokens.
+fn path_sites(toks: &[String], path: &[&str]) -> u64 {
+    toks.windows(path.len()).filter(|w| w == &path).count() as u64
 }
 
 /// `text`'s Rust tokens with comments dropped and each literal one `""` or `''` token.
@@ -327,7 +330,20 @@ mod tests {
         let src = "let t = Ty::Error(Cause::Pending); // Cause::Pending\n\
                    let s = \"Cause::Pending\"; let u = ty::Cause::Pending;\n\
                    #[cfg(test)]\nmod tests { fn f() -> Cause { Cause::Pending } }";
-        assert_eq!(pending_sites(&untested(&tokens(src))), 2);
+        assert_eq!(
+            path_sites(&untested(&tokens(src)), &["Cause", "::", "Pending"]),
+            2
+        );
+    }
+
+    #[test]
+    fn a_count_read_is_one_of_the_diagnostics_vec() {
+        let src = "let n = self.errors.len(); if cx.errors.len() > n {} let k = errs.len();\n\
+                   #[cfg(test)]\nmod tests { fn f(e: &C) -> usize { e.errors.len() } }";
+        assert_eq!(
+            path_sites(&untested(&tokens(src)), &["errors", ".", "len"]),
+            2
+        );
     }
 
     #[test]
@@ -382,7 +398,7 @@ mod tests {
     #[test]
     fn the_checker_is_measured() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-        let [(_, sites), (_, fields), (_, pending)] = measure(root).unwrap();
-        assert!(sites > 0 && fields > 0 && pending > 0);
+        let [(_, sites), (_, fields), (_, pending), (_, counts)] = measure(root).unwrap();
+        assert!(sites > 0 && fields > 0 && pending > 0 && counts > 0);
     }
 }
