@@ -57,7 +57,7 @@ impl CTy {
             CTy::Lent(t) => t.to_ty(),
             CTy::Struct(s, ts, ss) => Ty::Struct(*s, all(ts), ss.iter().map(set_ty).collect()),
             CTy::Fn(ps, r, s) => Ty::Fn(all(ps), Box::new(r.to_ty()), set_ty(s)),
-            CTy::Clo(k) => clo_ref(k).map_or(Ty::Error(Cause::Pending), |c| Ty::Clo(Box::new(c))),
+            CTy::Clo(k) => Ty::Clo(Box::new(clo_ref(k).expect("a closure's instance is a fn"))),
             CTy::Dom(i) => Ty::Dom(i.clone()),
             CTy::Range(lo, hi) => Ty::Range(*lo, *hi),
             CTy::RangeTo(d, m, lo, k) => Ty::RangeTo(Box::new(d.to_ty()), *m, *lo, *k),
