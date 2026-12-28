@@ -496,7 +496,6 @@ impl Infer<'_> {
         want: Option<&Ty>,
         span: Span,
     ) -> TExpr {
-        let diagnosed = self.errors.len();
         let (args, d) = match (lo, hi) {
             (Some(lo), Some(hi)) => {
                 // `Int` only by default: an end may be a cut or position whose type the end
@@ -530,7 +529,7 @@ impl Infer<'_> {
                             let one = Box::new(int(TK::Int(1)));
                             hi = int(TK::Bin(BinOp::Add, Box::new(hi), one));
                         }
-                        return self.range_built(vec![lo, hi, int(TK::Int(1))], d, diagnosed, span);
+                        return self.range_built(vec![lo, hi, int(TK::Int(1))], d, span);
                     }
                     Some(d @ Ty::Dom(_)) if int_first => self.coerce(first, &d),
                     _ => first,
@@ -542,7 +541,7 @@ impl Infer<'_> {
                 Err(e) => return *e,
             },
         };
-        self.range_built(args, d, diagnosed, span)
+        self.range_built(args, d, span)
     }
     /// `lo..hi` whose `lo` is checked already, as `first`.
     pub(super) fn range_from(
@@ -554,7 +553,6 @@ impl Infer<'_> {
         want: Option<&Ty>,
         span: Span,
     ) -> TExpr {
-        let diagnosed = self.errors.len();
         let (args, d) = match self.ord_ends(&first.ty, step) {
             Some(ord) => self.domain_range(first, hi, inclusive, want, ord, span),
             None => match self.endpoint_struct(&first.ty) {
@@ -565,7 +563,7 @@ impl Infer<'_> {
                 _ => (self.int_ends(first, hi, inclusive, step, span), Ty::Int),
             },
         };
-        self.range_built(args, d, diagnosed, span)
+        self.range_built(args, d, span)
     }
     /// The struct `lo..hi` builds from ends of type `t`: the associated type of `t`'s
     /// `@role(endpoint)` impl (decision 456). `None` for `Int` ends and a domain's positions,
@@ -630,8 +628,8 @@ impl Infer<'_> {
         self.construct(d, targs, sets, &args, span, None)
     }
     /// The range of positions `args` of `d`, unless checking its ends found errors.
-    fn range_built(&mut self, args: Vec<TExpr>, d: Ty, diagnosed: usize, span: Span) -> TExpr {
-        if let Some(said) = self.said_since(diagnosed) {
+    fn range_built(&mut self, args: Vec<TExpr>, d: Ty, span: Span) -> TExpr {
+        if let Some(said) = args.iter().find_map(|a| self.top_error(&a.ty)) {
             return Self::error_said(span, said);
         }
         self.range_of(args, d, span)
@@ -647,13 +645,12 @@ impl Infer<'_> {
         want: Option<&Ty>,
         span: Span,
     ) -> Result<(Vec<TExpr>, Ty), Box<TExpr>> {
-        let diagnosed = self.errors.len();
         let from = lo.is_some();
         let Some(given) = lo.or(hi) else {
             return Err(Box::new(self.unread(span)));
         };
         let v = self.expr(given, Some(&Ty::Int));
-        if let Some(said) = self.said_since(diagnosed) {
+        if let Some(said) = self.top_error(&v.ty) {
             return Err(Box::new(Self::error_said(span, said)));
         }
         // An `Int` end where positions are wanted is a position, as `lo..hi`'s start is; an
