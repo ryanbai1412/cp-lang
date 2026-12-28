@@ -541,11 +541,11 @@ impl<'a> Infer<'a> {
                     .self_expr(span)
                     .unwrap_or_else(|| Self::error_node(span)),
                 Some(t) => self.name_value(t.text(), want, span, t.id()),
-                None => Self::error_node(span),
+                None => self.unread(span),
             },
             next::Expr::Paren(p) => match p.inner() {
                 Some(x) => self.expr(&x, want),
-                None => Self::error_node(span),
+                None => self.unread(span),
             },
             next::Expr::Tuple(t) => self.tuple(t, want, span),
             next::Expr::List(l) => self.list(l, want, span),
@@ -556,7 +556,7 @@ impl<'a> Infer<'a> {
             next::Expr::Record(r) => match r.rest() {
                 Some(rest) if r.is_update() => match rest.expr() {
                     Some(base) => self.record_update(&base, &r.fields().collect::<Vec<_>>(), span),
-                    None => Self::error_node(span),
+                    None => self.unread(span),
                 },
                 Some(rest) => {
                     let prefix: Vec<next::RecordField> = r.fields().collect();
@@ -574,7 +574,7 @@ impl<'a> Infer<'a> {
                     let updates: Vec<next::RecordField> = w.fields().collect();
                     self.record_update(&base, &updates, span)
                 }
-                None => Self::error_node(span),
+                None => self.unread(span),
             },
             next::Expr::Prefix(p) => self.prefix(p, want, span),
             next::Expr::Bin(_) if super::stmt::binds_names(e) => self.matched_value(e, span),
@@ -586,16 +586,16 @@ impl<'a> Infer<'a> {
             next::Expr::Field(f) => self.field_value(f, want, span),
             next::Expr::Try(t) => match t.inner() {
                 Some(x) => self.question(&x, span),
-                None => Self::error_node(span),
+                None => self.unread(span),
             },
             next::Expr::Unwrap(u) => self.unwrap_expr(u, want, span),
             next::Expr::Keep(k) => match (k.target(), k.value()) {
                 (Some(t), Some(v)) => self.keep_expr(&t, k.is_max(), &v, span),
-                _ => Self::error_node(span),
+                _ => self.unread(span),
             },
             next::Expr::Filled(f) => match (f.target(), f.value()) {
                 (Some(t), Some(v)) => self.fill_expr(&t, &v, span),
-                _ => Self::error_node(span),
+                _ => self.unread(span),
             },
             next::Expr::Lambda(l) => self.lambda_expr(l, want, span),
             next::Expr::If(i) => self.if_expr(i, want, span),
@@ -657,7 +657,7 @@ impl<'a> Infer<'a> {
     /// `(x, y) => e`, its parameters' and result's types as written.
     fn lambda_expr(&mut self, l: &next::LambdaExpr, want: Option<&Ty>, span: Span) -> TExpr {
         let Some(body) = l.body() else {
-            return Self::error_node(span);
+            return self.unread(span);
         };
         let mut pre = Vec::new();
         let mut params = Vec::new();
@@ -718,7 +718,7 @@ impl<'a> Infer<'a> {
     /// `.name` as a value: the lambda `it => it.name`.
     fn field_fn(&mut self, f: &next::FieldFn, want: Option<&Ty>, span: Span) -> TExpr {
         let Some(tok) = f.field() else {
-            return Self::error_node(span);
+            return self.unread(span);
         };
         let (text, at) = (tok.text().to_string(), tok.span());
         // `.1` reads a tuple's field `_1`, as `t.1` does (R02.5).
@@ -780,7 +780,7 @@ impl<'a> Infer<'a> {
     /// buffer, or a slice (R01.8.5, R04.4.11).
     fn index_value(&mut self, ix: &next::IndexExpr, span: Span) -> TExpr {
         let Some(base) = ix.base() else {
-            return Self::error_node(span);
+            return self.unread(span);
         };
         let indices: Vec<next::Expr> = ix.indices().collect();
         let range_of = |e: &next::Expr| match super::index::unparen(e.clone()) {
@@ -925,7 +925,7 @@ impl<'a> Infer<'a> {
     }
     fn call_value_of(&mut self, c: &next::CallExpr, want: Option<&Ty>, span: Span) -> TExpr {
         let Some(callee) = c.callee() else {
-            return Self::error_node(span);
+            return self.unread(span);
         };
         let written: Vec<next::Arg> = c.args().map(|l| l.args().collect()).unwrap_or_default();
         let args: Vec<CallArg> = written.iter().map(CallArg::of).collect();
@@ -953,7 +953,7 @@ impl<'a> Infer<'a> {
         match (&callee, name.as_deref()) {
             (next::Expr::Field(f), _) => {
                 let (Some(base), Some(m)) = (f.base(), f.name()) else {
-                    return Self::error_node(span);
+                    return self.unread(span);
                 };
                 // `w.Idx(0)`: a position of the domain `w` owns (R04b.1.7).
                 if let (Some(to), Some(x)) = (self.owned_domain(&base, &m), &lone) {
@@ -1002,7 +1002,7 @@ impl<'a> Infer<'a> {
                     return v;
                 }
                 let Some(recv) = written[0].value() else {
-                    return Self::error_node(span);
+                    return self.unread(span);
                 };
                 let name = Called::written(self.syms, n, at, at_id);
                 self.member(&recv, name, Some(&args[1..]), span, want, &[])
@@ -1011,7 +1011,7 @@ impl<'a> Infer<'a> {
             // sequence: `max(f(x) for x in xs)` is `(f(x) for x in xs).max()` (R01.10.1).
             (_, Some(n)) if self.declared(n) && self.fold_form(n, &args) => {
                 let Some(seq) = written[0].value() else {
-                    return Self::error_node(span);
+                    return self.unread(span);
                 };
                 let name = Called::written(self.syms, n, at, at_id);
                 self.member(&seq, name, Some(&args[1..]), span, want, &[])
@@ -1223,7 +1223,7 @@ impl Infer<'_> {
             return self.string(pieces, span);
         }
         let Some(tok) = l.token() else {
-            return Self::error_node(span);
+            return self.unread(span);
         };
         let text = tok.text();
         match tok.kind() {
@@ -1306,7 +1306,7 @@ impl Infer<'_> {
                     };
                     let v = match h.value() {
                         Some(x) => self.expr(&x, None),
-                        None => Self::error_node(span),
+                        None => self.unread(span),
                     };
                     let (width, zero) = spec.map_or((0, false), |s| (s.width, s.zero));
                     (v, width, zero, digits)
@@ -1402,7 +1402,7 @@ impl Infer<'_> {
     pub(super) fn prefix(&mut self, p: &next::PrefixExpr, _want: Option<&Ty>, span: Span) -> TExpr {
         let mk = |kind, ty| TExpr { kind, ty, span };
         let (Some(op), Some(x)) = (p.op_kind(), p.operand()) else {
-            return Self::error_node(span);
+            return self.unread(span);
         };
         // `~x` flips every bit: `x ^ ones`.
         if op == UnOp::BitNot {
@@ -1456,12 +1456,12 @@ impl Infer<'_> {
             for e in b.lhs().iter().chain(b.rhs().iter()) {
                 self.expr(e, None);
             }
-            return Self::error_node(span);
+            return self.unread(span);
         };
         match op {
             BinOp::Coalesce => self.coalesce(&lhs, &rhs, span),
             // The parser reports `<=>`: it is `cmp(a, b)` (decision 4.5).
-            BinOp::Spaceship => Self::error_node(span),
+            BinOp::Spaceship => self.unread(span),
             _ => {
                 let l = self.expr(&lhs, None);
                 let r = self.expr(&rhs, None);
@@ -1555,7 +1555,7 @@ impl Infer<'_> {
         let mk = |kind, ty| TExpr { kind, ty, span };
         let mut operands = c.operands();
         let Some(first) = operands.next() else {
-            return Self::error_node(span);
+            return self.unread(span);
         };
         let rest: Vec<(CmpOp, next::Expr)> = c.ops().into_iter().zip(operands).collect();
         let up = |o: &CmpOp| matches!(o, CmpOp::Lt | CmpOp::Le);
@@ -1722,7 +1722,7 @@ impl Infer<'_> {
     pub(super) fn range(&mut self, r: &next::RangeExpr, want: Option<&Ty>, span: Span) -> TExpr {
         if let Some(walk) = r.walk() {
             let Some(step) = r.step() else {
-                return Self::error_node(span);
+                return self.unread(span);
             };
             if let next::Expr::Range(w) = &walk {
                 if let (Some(lo), Some(hi), None) = (w.lo(), w.hi(), w.step()) {

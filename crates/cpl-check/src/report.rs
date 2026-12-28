@@ -86,6 +86,10 @@ impl Infer<'_> {
             span,
         }
     }
+    /// The error node of a part the parser could not read, and said so.
+    pub(super) fn unread(&self, span: Span) -> TExpr {
+        Self::error_said(span, Cause::Parse(self.b.item.at(span)))
+    }
     /// [`Self::error_said`] for a site K3b has still to classify.
     pub(super) fn error_node(span: Span) -> TExpr {
         Self::error_said(span, Cause::Pending)

@@ -243,7 +243,7 @@ impl<'a> Infer<'a> {
         let span = self.at(b);
         // A block whose statements the parser could not read has no value to check.
         if entries.is_empty() && b.syntax().is_unread() {
-            return Self::error_node(span);
+            return self.unread(span);
         }
         self.scoped_block(span, |cx, out| cx.entries(&entries, want, true, out))
     }
