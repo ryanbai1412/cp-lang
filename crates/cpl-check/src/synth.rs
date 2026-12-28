@@ -437,11 +437,11 @@ impl<'a> Infer<'a> {
             match names.iter().position(|f| *f == n) {
                 Some(i) => out.push(each(self, n, &tys[i])),
                 None => {
-                    self.err(
+                    let said = self.fail(
                         span,
                         Msg::internal("a made fn names a field its struct lacks"),
                     );
-                    out.push(Self::error_node(span));
+                    out.push(Self::error_said(span, said));
                 }
             }
         }
@@ -461,8 +461,8 @@ impl<'a> Infer<'a> {
         };
         let names: Vec<Sym> = self.items.s(s).fields.iter().map(|(n, _)| *n).collect();
         if names.iter().any(|n| !fields.contains(n)) {
-            self.err(span, Msg::internal("a made struct leaves a field out"));
-            return Self::error_node(span);
+            let said = self.fail(span, Msg::internal("a made struct leaves a field out"));
+            return Self::error_said(span, said);
         }
         let vals = self.per_field(ty, &names, span, |cx, n, t| {
             let v = value(cx, n, t);
@@ -474,8 +474,8 @@ impl<'a> Infer<'a> {
     /// `Pack(a.x, Pack(a.y, ()))` over the `@role(pack)` struct.
     fn packed(&mut self, a: &TExpr, fields: &[Sym], span: Span) -> TExpr {
         let Some(pack) = self.role_structs.role_struct(Role::Pack) else {
-            self.err(span, Msg::internal("no struct has `@role(pack)`"));
-            return Self::error_node(span);
+            let said = self.fail(span, Msg::internal("no struct has `@role(pack)`"));
+            return Self::error_said(span, said);
         };
         let ty = a.ty.clone();
         let xs = self.per_field(&ty, fields, span, |cx, n, _| cx.field_named(a, n, span));

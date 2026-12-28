@@ -95,8 +95,8 @@ impl Infer<'_> {
         if open != Some(self.b.scopes.len()) {
             // A `?` with no extent of its own around it, or under a name the extent can't see.
             let kind = "Try".to_string();
-            self.err(span, Unbuilt::Expression { kind });
-            return Self::error_node(span);
+            let said = self.fail(span, Unbuilt::Expression { kind });
+            return Self::error_said(span, said);
         }
         let v = self.expr(x, None);
         let Some(inner) = self.optional_of(&v.ty) else {

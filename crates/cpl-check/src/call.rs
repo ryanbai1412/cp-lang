@@ -60,13 +60,13 @@ impl Infer<'_> {
             Some(Ty::Struct(d, ..)) => Some(Named::Struct(d)),
             _ => None,
         }) else {
-            self.err(
+            let said = self.fail(
                 span,
                 Msg::internal(format!(
                     "`{n}` is called as declared, but its module's scope has no `{n}`"
                 )),
             );
-            return Self::error_node(span);
+            return Self::error_said(span, said);
         };
         self.call_of(callee, named, written, args, span, want)
     }
@@ -144,8 +144,8 @@ impl Infer<'_> {
         let text = format!("`{n}` names {} fns: {}", forms.len(), shown.join(", "));
         let help = format!("say which by the fn type it goes to: `let f: (Int, Int) -> Int = {n}`");
         let msg = Msg::verdict(cpl_diag::codes::AMBIGUOUS_METHOD, text);
-        self.err_help(span, msg, Some(help));
-        Some(Self::error_node(span))
+        let said = self.fail_help(span, msg, Some(help));
+        Some(Self::error_said(span, said))
     }
     /// The overload of `first`'s name the labels `args` give pick, or else E0310 (R06.1.6), with
     /// every fn of the name as what the callee written at `at` names.

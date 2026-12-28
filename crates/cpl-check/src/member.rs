@@ -65,8 +65,8 @@ impl<'a> Infer<'a> {
             .as_ref()
             .and_then(|x| decls::hidden_member(self.items, self.names, x, &rt, name, at));
         if let Some((msg, help)) = hidden {
-            self.err_help(span, msg, Some(help));
-            return Self::error_node(span);
+            let said = self.fail_help(span, msg, Some(help));
+            return Self::error_said(span, said);
         }
         let Some(decls::Member::Method(m, ts, ss)) = found else {
             let said = self.fail(
@@ -334,12 +334,12 @@ impl<'a> Infer<'a> {
         let text = cpl_diag::msgs::check::AMBIGUOUS_METHOD_IS_AMBIGUOUS_BOTH_AND
             .say(&[&shown, m, a, b, &ty, m]);
         let help = format!("name the trait: `{a}.{m}({args})`");
-        self.err_help(
+        let said = self.fail_help(
             name.span,
             Msg::verdict(cpl_diag::codes::AMBIGUOUS_METHOD, text),
             Some(help),
         );
-        Self::error_node(span)
+        Self::error_said(span, said)
     }
     /// `Trait.m(x, ..)`: the `m` of `x`'s impl of the trait named, as when two traits give `x`
     /// an `m` (R08.1.4).
@@ -418,7 +418,7 @@ impl<'a> Infer<'a> {
             ),
             false => format!("write {}", shown.join(" or ")),
         };
-        self.err_help(
+        let said = self.fail_help(
             span,
             Msg::verdict(
                 cpl_diag::codes::MISSING_IMPL,
@@ -428,7 +428,7 @@ impl<'a> Infer<'a> {
             ),
             Some(help),
         );
-        Self::error_node(span)
+        Self::error_said(span, said)
     }
     /// `Int.zero`, or `F.zero` in a default where `F` names the call's type: a self-less fn of a
     /// trait the named type implements. None for a name that is a value, a struct or no type.
@@ -544,8 +544,8 @@ impl<'a> Infer<'a> {
                 if let Some(help) = self.lacked_trait_help(&Ty::Param(i), name) {
                     let text = format!("`{n}` has no member `{}`", name.text);
                     let msg = Msg::verdict(cpl_diag::codes::UNKNOWN_FIELD, text);
-                    self.err_help(span, msg, Some(help));
-                    return Some(Self::error_node(span));
+                    let said = self.fail_help(span, msg, Some(help));
+                    return Some(Self::error_said(span, said));
                 }
                 // A domain parameter's other members are its range's, read below.
                 if self.domain_param(&Ty::Param(i)) {
@@ -599,8 +599,8 @@ impl<'a> Infer<'a> {
                     name.text,
                     name.text
                 );
-                self.err(span, Msg::verdict(cpl_diag::codes::AMBIGUOUS_METHOD, msg));
-                return Some(Self::error_node(span));
+                let said = self.fail(span, Msg::verdict(cpl_diag::codes::AMBIGUOUS_METHOD, msg));
+                return Some(Self::error_said(span, said));
             }
         };
         self.b
@@ -1216,11 +1216,11 @@ impl<'a> Infer<'a> {
                         Origin::Bound,
                     ));
                     let Some(m) = member_of(&self.items.t(tr).methods, name) else {
-                        self.err(
+                        let said = self.fail(
                             span,
                             Msg::internal("an impl gives a member its trait lacks"),
                         );
-                        return Self::error_node(span);
+                        return Self::error_said(span, said);
                     };
                     let e = self.bound_trait_call(recv, &rt, (&r, m), name, call, span);
                     // The expected type may say the arguments: `let b: Bool = 5.cv()`.
@@ -1305,8 +1305,8 @@ impl<'a> Infer<'a> {
             })
             .or_else(|| self.pair_part(&rt, found.as_ref(), name));
         if let Some((msg, help)) = hidden {
-            self.err_help(span, msg, Some(help));
-            return Self::error_node(span);
+            let said = self.fail_help(span, msg, Some(help));
+            return Self::error_said(span, said);
         }
         if self.reads_as_array(&rt, found.as_ref(), &name) {
             return self.member_on(recv, name, call, span, want, written_targs);

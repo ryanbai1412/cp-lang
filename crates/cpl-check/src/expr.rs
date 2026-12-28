@@ -59,8 +59,8 @@ impl<'a> Infer<'a> {
                 cpl_diag::codes::TYPE_MISMATCH,
                 "an `I128` and a `U64` do not combine: say which one the result is, `I128(x)` or `U64(x)`",
             );
-            self.err(span, msg);
-            return Self::error_node(span);
+            let said = self.fail(span, msg);
+            return Self::error_said(span, said);
         }
         let want = match (logic, unsigned, float) {
             (true, ..) => Ty::Bool,
@@ -168,8 +168,8 @@ impl<'a> Infer<'a> {
             return Self::error_node(span);
         }
         let Some(found) = self.operator_trait(Contextual::By.text(), true, &w.ty) else {
-            self.err(span, Unbuilt::ByOnWalk);
-            return Self::error_node(span);
+            let said = self.fail(span, Unbuilt::ByOnWalk);
+            return Self::error_said(span, said);
         };
         let k = self.expr(step, Some(&Ty::Int));
         self.operator_call(found, w, Some(k), span)
@@ -186,8 +186,8 @@ impl<'a> Infer<'a> {
             Some((tr, self.syms.text(n).to_string(), m))
         });
         let Some(found) = found else {
-            self.err(span, Unbuilt::Membership);
-            return Self::error_node(span);
+            let said = self.fail(span, Unbuilt::Membership);
+            return Self::error_said(span, said);
         };
         self.contains_call(found, x, s, span)
     }
@@ -249,8 +249,8 @@ impl<'a> Infer<'a> {
                 edits: vec![(self.b.item.at(span), new)],
             });
         }
-        self.err_help(span, msg, Some(help));
-        Self::error_node(span)
+        let said = self.fail_help(span, msg, Some(help));
+        Self::error_said(span, said)
     }
     /// A reference to a fn with fresh type and set arguments after `given`.
     pub(super) fn fnref(
@@ -796,8 +796,8 @@ impl<'a> Infer<'a> {
             let text = cpl_diag::msgs::check::BAD_OPERANDS_STEPPED_SLICE.say(&[&self.show(&b.ty)]);
             let help = "walk it instead: `a[i] for i in l..r by k`".to_string();
             let msg = Msg::verdict(cpl_diag::codes::BAD_OPERANDS, text);
-            self.err_help(span, msg, Some(help));
-            return Self::error_node(span);
+            let said = self.fail_help(span, msg, Some(help));
+            return Self::error_said(span, said);
         }
         if let [one] = &indices[..] {
             return self.index_one(&base, one, span);
@@ -839,8 +839,8 @@ impl<'a> Infer<'a> {
                 .say(&[&self.text(span), &self.text(j)]);
             let help = "all indices go in one pair of brackets: `g[r, c]`, never `g[r][c]`";
             let code = cpl_diag::codes::REMOVED_SYNTAX;
-            self.err_help(whole, Msg::verdict(code, text), Some(help.to_string()));
-            return Self::error_node(span);
+            let said = self.fail_help(whole, Msg::verdict(code, text), Some(help.to_string()));
+            return Self::error_said(span, said);
         }
         if let Ty::Raw(t) = self.shallow(&b.ty) {
             let i = self.expr(key, Some(&Ty::Int));
@@ -1066,12 +1066,12 @@ impl<'a> Infer<'a> {
                 let text = format!("`{n}()` has no type to draw: nothing says which type it is");
                 let help =
                     format!("write the type, `{n}<Int>()`, or where it goes, `let x: Int = {n}()`");
-                self.err_help(
+                let said = self.fail_help(
                     span,
                     Msg::verdict(cpl_diag::codes::UNSUPPORTED, text),
                     Some(help),
                 );
-                Self::error_node(span)
+                Self::error_said(span, said)
             }
             _ => {
                 let c = self.expr(&callee, None);
@@ -1256,8 +1256,8 @@ impl Infer<'_> {
                 }
                 Some(_) => {
                     let kind = "Char".to_string();
-                    self.err(span, Unbuilt::Expression { kind });
-                    Self::error_node(span)
+                    let said = self.fail(span, Unbuilt::Expression { kind });
+                    Self::error_said(span, said)
                 }
                 None => Self::error_node(span),
             },
@@ -1280,8 +1280,8 @@ impl Infer<'_> {
         }
         let Some(put) = self.rows.role_fn(Role::Interpolation) else {
             let kind = "string with holes and no `@role(interpolation)` fn".to_string();
-            self.err(span, Unbuilt::Expression { kind });
-            return Self::error_node(span);
+            let said = self.fail(span, Unbuilt::Expression { kind });
+            return Self::error_said(span, said);
         };
         let empty = self.text_value(String::new(), span);
         let ty = empty.ty.clone();
@@ -1603,11 +1603,11 @@ impl Infer<'_> {
                 self.b.scopes.pop();
                 if rest.len() > 1 {
                     let text = cpl_diag::msgs::check::MIXED_COMPARISON_CHAIN_CHAINED_COMPARISONS_CANNOT_CONTAIN_IN.say(&[]);
-                    self.err(
+                    let said = self.fail(
                         span,
                         Msg::verdict(cpl_diag::codes::MIXED_COMPARISON_CHAIN, text),
                     );
-                    return Self::error_node(span);
+                    return Self::error_said(span, said);
                 }
                 let found = match r {
                     Ok(r) if self.scan_for_in(&prev, &r, op == &CmpOp::NotIn, span) => {
@@ -1686,8 +1686,8 @@ impl Infer<'_> {
         }
         let Some(d) = self.shapes.tuple(xs.len()) else {
             let kind = "Tuple".to_string();
-            self.err(span, Unbuilt::Expression { kind });
-            return Self::error_node(span);
+            let said = self.fail(span, Unbuilt::Expression { kind });
+            return Self::error_said(span, said);
         };
         // `(R, C)` named as a value is the product domain's whole range (R04.2.11).
         if let Some(p) = self.type_path(&next::Expr::Tuple(t.clone())) {
@@ -1756,13 +1756,13 @@ impl Infer<'_> {
             // Its domain comes from its place: an index or a `Range<D>` slot (R04.8.6).
             None if step.is_none() => {
                 let text = cpl_diag::msgs::check::TYPE_MISMATCH_FULL_RANGE.say(&[]);
-                self.err(span, Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, text));
-                Self::error_node(span)
+                let said = self.fail(span, Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, text));
+                Self::error_said(span, said)
             }
             _ => {
                 let kind = "range with a step and no domain".to_string();
-                self.err(span, Unbuilt::Expression { kind });
-                Self::error_node(span)
+                let said = self.fail(span, Unbuilt::Expression { kind });
+                Self::error_said(span, said)
             }
         }
     }

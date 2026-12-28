@@ -102,8 +102,8 @@ impl Infer<'_> {
             Err(parts) => {
                 let Some(d) = self.shapes.tuple(parts.len()) else {
                     let kind = "Tuple".to_string();
-                    self.err(span, Unbuilt::Expression { kind });
-                    return Self::error_node(span);
+                    let said = self.fail(span, Unbuilt::Expression { kind });
+                    return Self::error_said(span, said);
                 };
                 let ty = Ty::Struct(d, parts.iter().map(|p| p.ty.clone()).collect(), Vec::new());
                 TExpr {

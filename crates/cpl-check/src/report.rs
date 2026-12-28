@@ -77,6 +77,19 @@ impl Infer<'_> {
     ) -> Cause {
         self.say(self.b.item.at(span), msg, help)
     }
+    /// What an expression that was diagnosed or refused becomes. An operation on it is the
+    /// error node again and says nothing more, so one fault is one diagnostic.
+    pub(super) fn error_said(span: Span, cause: Cause) -> TExpr {
+        TExpr {
+            kind: TK::Error,
+            ty: Ty::Error(cause),
+            span,
+        }
+    }
+    /// [`Self::error_said`] for a site K3b has still to classify.
+    pub(super) fn error_node(span: Span) -> TExpr {
+        Self::error_said(span, Cause::Pending)
+    }
     #[track_caller]
     fn say(&mut self, at: SourceId, msg: impl Into<Msg>, help: Option<String>) -> Cause {
         let mut msg = Msg::at(at, msg);

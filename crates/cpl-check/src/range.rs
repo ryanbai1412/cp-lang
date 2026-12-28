@@ -624,8 +624,8 @@ impl Infer<'_> {
             let code = cpl_diag::codes::TYPE_MISMATCH;
             let msg =
                 format!("a range of `{shown}` ends has no positions, so it cannot take {what}");
-            self.err(span, Msg::verdict(code, msg));
-            return Self::error_node(span);
+            let said = self.fail(span, Msg::verdict(code, msg));
+            return Self::error_said(span, said);
         }
         let args = [CallArg::held(None, lo, span), CallArg::held(None, hi, span)];
         self.construct(d, targs, sets, &args, span, None)
@@ -689,8 +689,8 @@ impl Infer<'_> {
         };
         if let Some(ord) = self.ord_ends(&t, None) {
             if step.is_some() {
-                self.err(span, Unbuilt::ByOnWalk);
-                return Err(Box::new(Self::error_node(span)));
+                let said = self.fail(span, Unbuilt::ByOnWalk);
+                return Err(Box::new(Self::error_said(span, said)));
             }
             let cuts = self.cut_domain(&t);
             let piece = match want.map(|w| self.shallow(w)) {
@@ -722,8 +722,8 @@ impl Infer<'_> {
             let code = cpl_diag::codes::TYPE_MISMATCH;
             let msg = format!("an open range's end is an `Int` or a domain value, not `{shown}`");
             let at = self.at(given);
-            self.err(at, Msg::verdict(code, msg));
-            return Err(Box::new(Self::error_node(span)));
+            let said = self.fail(at, Msg::verdict(code, msg));
+            return Err(Box::new(Self::error_said(span, said)));
         }
         let v = self.coerce(v, &Ty::Int);
         let (l, h) = match from {
@@ -1080,8 +1080,8 @@ impl Infer<'_> {
                 let name = self.show(&v.ty);
                 let text = cpl_diag::msgs::check::BAD_OPERANDS_ON_A_POSITION
                     .say(&[&op.to_string(), &name]);
-                self.err(span, Msg::verdict(cpl_diag::codes::BAD_OPERANDS, text));
-                Ok(Self::error_node(span))
+                let said = self.fail(span, Msg::verdict(cpl_diag::codes::BAD_OPERANDS, text));
+                Ok(Self::error_said(span, said))
             }
         }
     }

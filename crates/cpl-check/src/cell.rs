@@ -471,8 +471,8 @@ impl Infer<'_> {
         let hidden = (found.as_ref())
             .and_then(|x| decls::hidden_member(self.items, self.names, x, &rt, name.text, module));
         if let Some((msg, help)) = hidden {
-            self.err_help(name.span, msg, Some(help));
-            return Self::error_node(span);
+            let said = self.fail_help(name.span, msg, Some(help));
+            return Self::error_said(span, said);
         }
         let Some(decls::Member::Method(m, ts, ss)) = found else {
             return Self::error_node(span);

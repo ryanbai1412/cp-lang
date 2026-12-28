@@ -369,8 +369,9 @@ impl Infer<'_> {
                     (d, targs, (0..m).map(|_| self.new_set()).collect())
                 }
                 None => {
-                    self.err(span, Msg::internal("no `@role(map)` struct starts empty"));
-                    return Self::error_node(span);
+                    let said =
+                        self.fail(span, Msg::internal("no `@role(map)` struct starts empty"));
+                    return Self::error_said(span, said);
                 }
             },
         };

@@ -55,12 +55,12 @@ impl<'a> Infer<'a> {
                  copies as it is; make an owning one again where a second is needed (R05.10.16)",
                 name.text
             );
-            self.err_help(
+            let said = self.fail_help(
                 span,
                 Msg::verdict(cpl_diag::codes::MISSING_IMPL, text),
                 None,
             );
-            return Self::error_node(span);
+            return Self::error_said(span, said);
         }
         let (help, fix) = (self.empty_by_len(rt, name))
             .or_else(|| self.called_on_arg(rt, base, name, call, span))
@@ -311,8 +311,8 @@ impl<'a> Infer<'a> {
             ]);
             let help = cpl_diag::habits::BAD_OPERANDS_2.say(&[]);
             let msg = Msg::verdict(cpl_diag::codes::BAD_OPERANDS, text);
-            self.err_help(span, msg, Some(help));
-            return Self::error_node(span);
+            let said = self.fail_help(span, msg, Some(help));
+            return Self::error_said(span, said);
         }
         let open = self.unknown(&rt) || self.mentions_error(&rt) || self.unknown(&lt);
         if open {
@@ -350,8 +350,8 @@ impl<'a> Infer<'a> {
             let help = cpl_diag::habits::NO_OPERATOR_IMPL_3.say(&[&tn, &rs, &ls, &ls, &op, &rs]);
             (cpl_diag::codes::MISSING_IMPL, text, help)
         };
-        self.err_help(span, Msg::verdict(code, text), Some(help));
-        Self::error_node(span)
+        let said = self.fail_help(span, Msg::verdict(code, text), Some(help));
+        Self::error_said(span, said)
     }
     /// `xs.sorted(key: f)`: a label no fn of `first`'s name takes, which another language gives
     /// the argument a fn of it takes under CP Lang's label.

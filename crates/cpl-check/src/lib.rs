@@ -1438,15 +1438,6 @@ impl<'a> Checker<'a> {
 }
 
 impl<'a> Infer<'a> {
-    /// What an expression that was diagnosed or refused becomes. An operation on it is the
-    /// error node again and says nothing more, so one fault is one diagnostic.
-    fn error_node(span: Span) -> TExpr {
-        TExpr {
-            kind: TK::Error,
-            ty: Ty::Error(Cause::Pending),
-            span,
-        }
-    }
     /// Whether `t` is the error, or an open variable that remembers one (`failed`).
     fn is_error(&self, t: &Ty) -> bool {
         self.shallow(t).is_error() || self.failed(t)

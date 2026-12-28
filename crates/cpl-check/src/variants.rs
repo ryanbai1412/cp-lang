@@ -49,8 +49,8 @@ impl Infer<'_> {
                 self.arg_expr(a, None);
             }
             let said = cpl_diag::msgs::check::CONVERTS_ONE_VALUE.say(&[&n, &args.len()]);
-            self.err(span, Msg::verdict(cpl_diag::codes::WRONG_ARG_COUNT, said));
-            return Self::error_node(span);
+            let said = self.fail(span, Msg::verdict(cpl_diag::codes::WRONG_ARG_COUNT, said));
+            return Self::error_said(span, said);
         };
         self.convert(to, &x, span, Origin::Convert)
     }

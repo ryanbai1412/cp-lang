@@ -121,13 +121,13 @@ impl Infer<'_> {
     }
     pub(super) fn if_expr(&mut self, i: &next::IfExpr, want: Option<&Ty>, span: Span) -> TExpr {
         if i.is_const() {
-            self.err(
+            let said = self.fail(
                 span,
                 Unbuilt::Statement {
                     kind: "`if const`".to_string(),
                 },
             );
-            return Self::error_node(span);
+            return Self::error_said(span, said);
         }
         let mut branches: Vec<(next::Condition, next::ArmBody)> = Vec::new();
         match (i.cond(), i.body()) {
@@ -150,13 +150,13 @@ impl Infer<'_> {
     pub(super) fn if_stmt(&mut self, i: &next::IfStmt, want: Option<&Ty>) -> TExpr {
         let span = self.at(i);
         if i.is_const() {
-            self.err(
+            let said = self.fail(
                 span,
                 Unbuilt::Statement {
                     kind: "`if const`".to_string(),
                 },
             );
-            return Self::error_node(span);
+            return Self::error_said(span, said);
         }
         let mut branches: Vec<(next::Condition, next::ArmBody)> = Vec::new();
         match (i.cond(), i.body()) {

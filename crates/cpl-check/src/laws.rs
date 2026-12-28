@@ -27,16 +27,16 @@ impl<'a> Infer<'a> {
         let (Some(row), Some((own, targs, sets))) =
             (rows_of.first().cloned(), self.law_source(&me.ty, of))
         else {
-            self.err(span, Msg::internal("a derived `laws` has no laws to list"));
-            return Self::error_node(span);
+            let said = self.fail(span, Msg::internal("a derived `laws` has no laws to list"));
+            return Self::error_said(span, said);
         };
         let tys = self.field_tys(&row).map(|(_, t)| t).unwrap_or_default();
         let [name_ty, sizes_ty, holds_ty] = &tys[..] else {
-            self.err(
+            let said = self.fail(
                 span,
                 Msg::internal("`Lawful`'s row is not (name, sizes, holds)"),
             );
-            return Self::error_node(span);
+            return Self::error_said(span, said);
         };
         let mut rows = Vec::new();
         for (name, picks) in laws {

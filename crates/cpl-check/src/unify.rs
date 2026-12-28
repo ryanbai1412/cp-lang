@@ -939,11 +939,11 @@ impl<'a> Infer<'a> {
             End::Global { id, .. } => match (self.top_keys.iter()).position(|t| t.2 == *id) {
                 Some(i) => mk(TK::Var(VarRef::Global(self.top_slots[i]))),
                 None => {
-                    self.err(
+                    let said = self.fail(
                         span,
                         Msg::internal("a range ends at a top-level value no `let` binds"),
                     );
-                    return Self::error_node(span);
+                    return Self::error_said(span, said);
                 }
             },
             End::Of(t)
@@ -955,8 +955,8 @@ impl<'a> Infer<'a> {
                 mk(TK::TypeValue((**t).clone()))
             }
             End::Of(_) => {
-                self.err(span, Unbuilt::RangeTypeOutsideBody);
-                return Self::error_node(span);
+                let said = self.fail(span, Unbuilt::RangeTypeOutsideBody);
+                return Self::error_said(span, said);
             }
         };
         match less {
