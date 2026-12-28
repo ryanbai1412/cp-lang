@@ -9,7 +9,7 @@ legend; only names get tokens, by what they resolve to, and an unresolved name g
 full document only. Sorted, non-overlapping, multi-line tokens split per line by the LSP
 adapter.
 
-Built: `FileApi::highlights` (`crates/cpl-api/src/highlight.rs`) and LSP `semanticTokens/full`.
+Built: `FileApi::highlights` (`crates/cpl-ide/src/highlight.rs`) and LSP `semanticTokens/full`.
 A name's kind comes from its index entry: the key's own kind, or for an item what
 `Indexed::item_kind` says it is; `declaration` marks a name that declares, `defaultLibrary` one
 naming a std declaration; `readonly` a variable `let` bound and `mutable` one `var` declared,

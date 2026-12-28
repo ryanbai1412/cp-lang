@@ -45,7 +45,7 @@ pub struct Highlight {
 
 /// Each name the index resolves and each contextual word read as a keyword, in order and never
 /// overlapping; an unresolved name has none.
-pub(crate) fn highlights(index: &host::Index) -> Vec<Highlight> {
+pub fn highlights(index: &host::Index) -> Vec<Highlight> {
     let names = (index.names.iter()).filter_map(|n| {
         let kind = n.decl.as_ref().and_then(|k| kind(k, n.item_kind))?;
         let mods = TokenMods {

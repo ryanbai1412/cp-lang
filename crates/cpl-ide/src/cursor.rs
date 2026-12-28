@@ -7,6 +7,13 @@ use cpl_syntax::{NodeKind, SyntaxNode, SyntaxToken, TokenKind};
 /// A file's memoized parse, as the cursor reads it: `host::tree` makes one.
 pub struct Tree(pub(crate) SyntaxNode);
 
+impl Tree {
+    /// The cursor's view of `root`, a file's memoized parse (`host::tree`).
+    pub fn new(root: SyntaxNode) -> Tree {
+        Tree(root)
+    }
+}
+
 /// Whether a value may go at byte `at` of `text` with nothing written there but blanks: after a
 /// token that wants a value on its right (an operator, `if`, `return`, `=>`, an open bracket or
 /// `,` of an expression), after the `:` of a one-line body, or at the start of a statement line.

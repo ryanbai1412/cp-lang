@@ -16,6 +16,7 @@ cpl-fmt = { path = "crates/cpl-fmt" }
 cpl-build-id = { path = "crates/cpl-build-id" }
 cpl-cases = { path = "crates/cpl-cases" }
 cpl-driver = { path = "crates/cpl-driver" }
+cpl-ide = { path = "crates/cpl-ide" }
 cpl-diag = { path = "crates/cpl-diag" }
 cpl-env = { path = "crates/cpl-env" }
 cpl-json = { path = "crates/cpl-json" }

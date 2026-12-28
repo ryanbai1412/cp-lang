@@ -21,6 +21,7 @@ dependencies = [
  "cpl-diag",
  "cpl-driver",
  "cpl-fmt",
+ "cpl-ide",
  "cpl-json",
 ]
 
@@ -163,6 +164,16 @@ dependencies = [
  "cpl-config",
  "cpl-corpus",
  "cpl-diag",
+ "cpl-syntax",
+]
+
+[[package]]
+name = "cpl-ide"
+version = "0.3.0"
+dependencies = [
+ "cpl-base",
+ "cpl-diag",
+ "cpl-driver",
  "cpl-syntax",
 ]
 

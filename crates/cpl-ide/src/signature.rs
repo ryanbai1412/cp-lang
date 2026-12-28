@@ -28,13 +28,13 @@ pub struct Signature {
 /// other overloads of its name (signature.md §1). The active one is the first that can take the
 /// argument the cursor is in, which a `(` or `,` before it says is coming; the first when none
 /// can.
-pub(crate) fn help(
-    root: &host::Tree,
+pub fn help(
+    root: &crate::Tree,
     text: &str,
     names: &[host::Indexed],
     at: u32,
 ) -> Option<SignatureHelp> {
-    let call = host::call_at(root, text, at)?;
+    let call = crate::call::call_at(root, text, at)?;
     let callee = names.iter().find(|n| n.at == call.callee)?;
     let others = callee.overloads.iter().flat_map(|o| o.iter());
     let shown = std::iter::once(callee.shown.as_ref()?).chain(others);
@@ -49,12 +49,12 @@ pub(crate) fn help(
 
 /// What `call` shows of a callee `shown` is, with the parameter its cursor is at, and whether
 /// the callee can take the argument there.
-fn signature(call: &host::CallAt, shown: &host::Shown) -> Option<(Signature, bool)> {
-    let host::CallHead {
+fn signature(call: &crate::call::CallAt, shown: &host::Shown) -> Option<(Signature, bool)> {
+    let crate::call::CallHead {
         label,
         params: all,
         listed,
-    } = host::call_signature(&shown.title)?;
+    } = crate::call::call_signature(&shown.title)?;
     let skip = usize::from(call.method && all.first().is_some_and(|p| p.is_self));
     let all = &all[skip..];
     let params: Vec<Span> = all.iter().map(|p| p.span).collect();

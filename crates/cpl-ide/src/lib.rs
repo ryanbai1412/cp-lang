@@ -1,0 +1,20 @@
+//! Editor analysis over the driver's answers (plan/next/architecture.md, the year architecture,
+//! 2): what the syntax says at a cursor, outline and folds, completion, signature help and
+//! highlighting. The driver answers queries; this reads them for an editor. Tools reach it only
+//! through `cpl-api`.
+mod call;
+mod complete;
+mod cursor;
+mod highlight;
+mod outline;
+mod signature;
+
+pub use call::{call_at, call_signature, CallAt, CallHead, ParamAt};
+pub use complete::{complete, Completion, CompletionKind, Completions, MAX_ITEMS};
+pub use cursor::{
+    after_name, bare_name_at, size_generics, type_args_at, type_at, value_may_start, Follows, Tree,
+    TypeAt, TypeSlot,
+};
+pub use highlight::{highlights, Highlight, TokenKind, TokenMods};
+pub use outline::{folds, outline};
+pub use signature::{help, Signature, SignatureHelp};

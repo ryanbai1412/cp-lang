@@ -346,13 +346,13 @@ const LINE_INDEX: &str = "crates/cpl-diag/src/source.rs";
 fn editor_code(key: &str) -> bool {
     [
         "crates/cpl-api/",
+        "crates/cpl-ide/",
         "crates/cpl-lsp/",
         "crates/cpl-wasm/",
         "crates/cpl-fmt/",
     ]
     .iter()
     .any(|c| key.starts_with(c))
-        || key == "crates/cpl-driver/src/outline.rs"
 }
 
 /// The old driver facade, which p2.1 deletes (editor/core.md).

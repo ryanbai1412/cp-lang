@@ -98,7 +98,8 @@ brackets where it differs.
 | `engine` | fast local runs, traces, replay, the execution-event model | IR, input -> output, events | ir |
 | `cpp` | one C++17 file per judge profile | canonical IR, profile -> text | ir |
 | `driver` | every query definition and snapshot input (std, libraries, config) [cpl-driver] | snapshot -> answers | compiler contracts, db |
-| `api` | sessions, edits, result types, JSON shapes, the edit engine, run-many/compare and recording (in-process, shared by CLI, LSP, wasm) [cpl-facade, cpl-contract] | requests -> answers | driver, diag, json, fmt |
+| `ide` | editor analysis: cursor syntax, outline, folds, completion, signature help, highlighting [cpl-ide] | trees, answers -> editor facts | driver, diag |
+| `api` | sessions, edits, result types, JSON shapes, the edit engine, run-many/compare and recording (in-process, shared by CLI, LSP, wasm) [cpl-facade, cpl-contract] | requests -> answers | driver, ide, diag, json, fmt |
 | `diag` | the diagnostic code registry and rendering | - | json |
 | `std` | std module texts as data | - | - |
 | `build-id` | the compiler build's identity, BUILD_ID, which hosts pass to the driver as data (design/std-artifact.md 8) [cpl-build-id] | checkout, toolchain, profile -> id | - |

@@ -403,7 +403,8 @@ impl<'a> FileApi<'a> {
         if let Some(outline) = self.per.outline.get() {
             return Ok(outline);
         }
-        let found = self.snapshot.ask(|db| host::outline(db, self.id))?;
+        let found = (self.snapshot.ask(|db| host::tree(db, self.id))?)
+            .map_or_else(Vec::new, |r| cpl_ide::outline(&r));
         Ok(self.per.outline.get_or_init(|| found))
     }
 
@@ -414,7 +415,8 @@ impl<'a> FileApi<'a> {
             return Ok(folds);
         }
         let lines = self.lines();
-        let found = self.snapshot.ask(|db| host::folds(db, self.id, lines))?;
+        let found = (self.snapshot.ask(|db| host::tree(db, self.id))?)
+            .map_or_else(Vec::new, |r| cpl_ide::folds(&r, lines));
         Ok(self.per.folds.get_or_init(|| found))
     }
 
@@ -457,11 +459,15 @@ impl<'a> FileApi<'a> {
     /// The signature of the innermost call whose argument list holds `at`
     /// (editor/features/signature.md).
     pub fn signature_at(&self, at: u32) -> Answer<Option<crate::SignatureHelp>> {
-        let Some(root) = self.snapshot.ask(|db| host::tree(db, self.id))? else {
+        let Some(root) = self
+            .snapshot
+            .ask(|db| host::tree(db, self.id))?
+            .map(cpl_ide::Tree::new)
+        else {
             return Ok(None);
         };
         let names = &self.names()?.names;
-        Ok(crate::signature::help(&root, self.text, names, at))
+        Ok(cpl_ide::help(&root, self.text, names, at))
     }
 
     /// Every name in this file that names `decl`, its own name included, in order.
@@ -483,22 +489,21 @@ impl<'a> FileApi<'a> {
 
     /// What each name in this file names, for semantic tokens.
     pub fn highlights(&self) -> Answer<Vec<crate::Highlight>> {
-        Ok(crate::highlight::highlights(self.names()?))
+        Ok(cpl_ide::highlights(self.names()?))
     }
 
     /// What completion offers at `at` (editor/features/complete.md): at a member hole, the
     /// members its receiver offers; at a bare name or where a value may go, the names seen
     /// there. Best first.
     pub fn complete(&self, at: u32) -> Answer<crate::Completions> {
-        let Some(root) = self.snapshot.ask(|db| host::tree(db, self.id))? else {
+        let Some(root) = self
+            .snapshot
+            .ask(|db| host::tree(db, self.id))?
+            .map(cpl_ide::Tree::new)
+        else {
             return Ok(crate::Completions::default());
         };
-        Ok(crate::complete::complete(
-            &root,
-            self.text,
-            self.names()?,
-            at,
-        ))
+        Ok(cpl_ide::complete(&root, self.text, self.names()?, at))
     }
 
     /// `decl` named `to` everywhere the snapshot's files name it, or why not

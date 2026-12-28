@@ -1,12 +1,9 @@
 //! The one door from a tool to the compiler (plan/next/design/editor/core.md): a tool holds a
 //! `Workspace`, asks a `Snapshot` at one revision, and gets plain data back. Positions are UTF-8
 //! byte offsets into the file's text; [`LineIndex`] is the one converter to lines and columns.
-mod complete;
 pub mod dev;
 mod diff;
-mod highlight;
 mod run;
-mod signature;
 pub mod wire;
 mod workspace;
 pub use cpl_db::db::Cancelled;
@@ -31,13 +28,13 @@ pub fn diagnostics_json(diags: &[Diagnostic], text: &str) -> Vec<cpl_json::Value
         .map(|d| cpl_json::Value::Object(cpl_diag::json::diagnostic(d, &lines)))
         .collect()
 }
-pub use complete::{Completion, CompletionKind, Completions, MAX_ITEMS};
 pub use cpl_base::tool::{Fold, FoldKind, OutlineItem, SymbolKind, ANALYSIS_STACK};
 pub use cpl_driver::host::{DeclKey, ItemPath};
 pub use cpl_fmt::{FormatError, Style, StyleError};
-pub use highlight::{Highlight, TokenKind, TokenMods};
+pub use cpl_ide::{Completion, CompletionKind, Completions, MAX_ITEMS};
+pub use cpl_ide::{Highlight, TokenKind, TokenMods};
+pub use cpl_ide::{Signature, SignatureHelp};
 pub use run::{Cancel, LimitKind, Limits, ProgramApi, RunEnd, RunInput, RunResult};
-pub use signature::{Signature, SignatureHelp};
 pub use wire::{Wire, WireError, SCHEMA};
 pub use workspace::{
     Change, Config, DeclRef, Depth, Edit, FileApi, Hover, RenameError, Revision, Snapshot,

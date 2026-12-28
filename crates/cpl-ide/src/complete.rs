@@ -61,21 +61,21 @@ enum Fit {
 /// What completion offers at byte `at` of `text`, whose name index is `index`: the types a type
 /// position takes, the members of the member hole at `at`, or the names seen at a bare name or
 /// where a value may go.
-pub(crate) fn complete(root: &host::Tree, text: &str, index: &host::Index, at: u32) -> Completions {
-    if let Some(t) = host::type_at(root, text, at) {
+pub fn complete(root: &crate::Tree, text: &str, index: &host::Index, at: u32) -> Completions {
+    if let Some(t) = crate::cursor::type_at(root, text, at) {
         return types(text, index, &t);
     }
-    if let Some((callee, t)) = host::type_args_at(root, text, at) {
+    if let Some((callee, t)) = crate::cursor::type_args_at(root, text, at) {
         if takes_type_args(text, index, callee) {
             return types(text, index, &t);
         }
     }
     let touching = |n: &&host::Indexed| n.at.start <= at && at <= n.at.end;
     let Some(name) = index.names.iter().filter(touching).find(|n| !n.declares) else {
-        if let Some(range) = host::bare_name_at(root, at) {
+        if let Some(range) = crate::cursor::bare_name_at(root, at) {
             return bare(root, text, index, range);
         }
-        return match host::value_may_start(root, text, at) {
+        return match crate::cursor::value_may_start(root, text, at) {
             true => bare(root, text, index, Span::new(at, at)),
             false => Completions::default(),
         };
@@ -134,16 +134,16 @@ fn named_members<'a>(text: &'a str, index: &host::Index, at: Span) -> BTreeSet<&
 /// only called or as a path's head, so before any other token it is not offered; with nothing
 /// after it on the line, where `(` or `.` usually comes next, it ranks after every value
 /// (complete.md §5).
-fn bare(root: &host::Tree, text: &str, index: &host::Index, range: Span) -> Completions {
-    let after = host::after_name(root, text, range.end);
+fn bare(root: &crate::Tree, text: &str, index: &host::Index, range: Span) -> Completions {
+    let after = crate::cursor::after_name(root, text, range.end);
     let takes = |k: host::OfferKind| match after {
-        host::Follows::Other => k.is_bare_value(),
-        host::Follows::Call | host::Follows::Path | host::Follows::End => {
-            k.is_bare_value() || k.is_type()
-        }
+        crate::cursor::Follows::Other => k.is_bare_value(),
+        crate::cursor::Follows::Call
+        | crate::cursor::Follows::Path
+        | crate::cursor::Follows::End => k.is_bare_value() || k.is_type(),
     };
-    let later = |k: host::OfferKind| after == host::Follows::End && !k.is_bare_value();
-    let params = host::size_generics(root, range.end);
+    let later = |k: host::OfferKind| after == crate::cursor::Follows::End && !k.is_bare_value();
+    let params = crate::cursor::size_generics(root, range.end);
     let mut candidates: Vec<_> = (params.iter())
         .map(|g| Candidate::own(g, CompletionKind::TypeParam, None))
         .collect();
@@ -160,16 +160,16 @@ fn bare(root: &host::Tree, text: &str, index: &host::Index, range: Span) -> Comp
 
 /// A type position: the type parameters around it, then the types of the module's view that
 /// none hides; a bound takes the view's traits.
-fn types<'a>(text: &str, index: &'a host::Index, t: &'a host::TypeAt) -> Completions {
+fn types<'a>(text: &str, index: &'a host::Index, t: &'a crate::cursor::TypeAt) -> Completions {
     let (mut candidates, takes): (Vec<_>, fn(host::OfferKind) -> bool) = match t.slot {
-        host::TypeSlot::Type => {
+        crate::cursor::TypeSlot::Type => {
             let param = |g: &'a String| Candidate::own(g, CompletionKind::TypeParam, None);
             (
                 t.generics.iter().map(param).collect(),
                 host::OfferKind::is_type,
             )
         }
-        host::TypeSlot::Bound => (Vec::new(), |k| k == host::OfferKind::Trait),
+        crate::cursor::TypeSlot::Bound => (Vec::new(), |k| k == host::OfferKind::Trait),
     };
     let hidden: std::collections::HashSet<&str> = candidates.iter().map(|c| c.name).collect();
     let module = (index.module.iter()).filter(|o| takes(o.kind) && !hidden.contains(&*o.name));
@@ -317,4 +317,29 @@ fn fit(prefix: &str, label: &str) -> Option<Fit> {
     }
     let mut rest = label.chars();
     (prefix.chars().all(|c| rest.any(|l| l == c))).then_some(Fit::Subsequence)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn completion_cuts_at_its_cap() {
+        let names: Vec<_> = (0..MAX_ITEMS + 5).map(|i| format!("m{i:03}")).collect();
+        let offered = (names.iter()).map(|name| Candidate {
+            name,
+            kind: CompletionKind::Method,
+            shown: None,
+            own: true,
+            standing: cpl_driver::host::Standing::Called,
+            named: false,
+            fit: cpl_driver::host::TypeFit::Open,
+            later: false,
+        });
+        let got = ranked("m", Span::new(0, 1), offered.collect());
+        assert!(got.truncated);
+        assert_eq!(got.items.len(), MAX_ITEMS);
+        assert_eq!(got.items[0].label, "m000");
+        assert_eq!(got.items[199].sort, 199);
+    }
 }

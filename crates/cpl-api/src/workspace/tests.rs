@@ -577,28 +577,6 @@ fn completion_offers_names_where_none_is_typed_yet() {
 }
 
 #[test]
-fn completion_cuts_at_its_cap() {
-    let names: Vec<_> = (0..crate::MAX_ITEMS + 5)
-        .map(|i| format!("m{i:03}"))
-        .collect();
-    let offered = (names.iter()).map(|name| crate::complete::Candidate {
-        name,
-        kind: crate::CompletionKind::Method,
-        shown: None,
-        own: true,
-        standing: cpl_driver::host::Standing::Called,
-        named: false,
-        fit: cpl_driver::host::TypeFit::Open,
-        later: false,
-    });
-    let got = crate::complete::ranked("m", Span::new(0, 1), offered.collect());
-    assert!(got.truncated);
-    assert_eq!(got.items.len(), crate::MAX_ITEMS);
-    assert_eq!(got.items[0].label, "m000");
-    assert_eq!(got.items[199].sort, 199);
-}
-
-#[test]
 fn completion_survives_unfinished_calls_and_brackets() {
     let head =
         "struct P(x: Int, y: Int)\nfn g(a: Int, b: Int) -> Int:\n    a + b\nfn f(p: P) -> Int:\n";

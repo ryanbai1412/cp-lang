@@ -3,10 +3,6 @@
 //! lease. Nothing here keeps an answer outside the database or reads a file while answering.
 pub use crate::check::TypeFit;
 pub use crate::check_only::{CheckOnly, CheckedBody};
-pub use crate::cursor::{
-    after_name, bare_name_at, size_generics, type_args_at, type_at, value_may_start, Follows, Tree,
-    TypeAt, TypeSlot,
-};
 pub use crate::docs::{
     files as doc_files, inventory_rows, DocItem, DocLink, DocModule, InventoryRow,
 };
@@ -15,7 +11,6 @@ pub use crate::index::{Binding, Index, Indexed, Offer, OfferKind, Shown, Standin
 pub use crate::linked::BuildKey;
 pub use crate::program::{Grown, Program, Verdict};
 pub use crate::runs::{Sliced, Stop};
-pub use crate::signature::{call_at, call_signature, CallAt, CallHead, ParamAt};
 pub use crate::view::Unit;
 pub use crate::{Diag, IrStage};
 pub use cpl_base::build::{Checks, Entry, Judge};
@@ -199,33 +194,9 @@ pub fn checked(
 
 /// The root of `file`'s memoized parse, which a cursor's syntax is read from; `None` for a file
 /// the database does not hold.
-pub fn tree(db: &Db, file: &FileId) -> Option<Tree> {
+pub fn tree(db: &Db, file: &FileId) -> Option<cpl_syntax::SyntaxNode> {
     let parsed = crate::answered::answered(db, db.get::<crate::front::items::Parse>(file));
-    parsed.map(|p| Tree(cpl_syntax::SyntaxNode::new_root(p.green)))
-}
-
-/// The root of `file`'s memoized parse; `None` for a file the database does not hold.
-fn parsed(db: &Db, file: &FileId) -> Result<Option<cpl_syntax::SyntaxNode>, DbError> {
-    let parsed = db.get::<crate::front::items::Parse>(file)?;
-    Ok(parsed.map(|p| cpl_syntax::SyntaxNode::new_root(p.green)))
-}
-
-/// `file`'s outline from its memoized parse (structure.md 2). A parse that fails has none:
-/// [`syntax`] reports the failure as an internal error.
-pub fn outline(db: &Db, file: &FileId) -> Vec<cpl_base::tool::OutlineItem> {
-    match parsed(db, file) {
-        Ok(root) => root.map_or_else(Vec::new, |r| crate::outline::outline(&r)),
-        Err(_reported_by_syntax) => Vec::new(),
-    }
-}
-
-/// `file`'s folds from its memoized parse, on the lines of `lines`, which indexes its text.
-/// A parse that fails has none: [`syntax`] reports the failure as an internal error.
-pub fn folds(db: &Db, file: &FileId, lines: &cpl_diag::LineIndex) -> Vec<cpl_base::tool::Fold> {
-    match parsed(db, file) {
-        Ok(root) => root.map_or_else(Vec::new, |r| crate::outline::folds(&r, lines)),
-        Err(_reported_by_syntax) => Vec::new(),
-    }
+    parsed.map(|p| cpl_syntax::SyntaxNode::new_root(p.green))
 }
 
 /// What the parser rejects in `file`, from its memoized parse alone: no later layer runs
