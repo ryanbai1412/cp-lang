@@ -1700,7 +1700,7 @@ impl<'a> Infer<'a> {
             && f.intrinsic.is_none()
             && self.falls_through(&f.name, end, &ret);
         let body = match &syntax {
-            _ if refused => Self::error_node(Span::new(0, 0)),
+            _ if refused => Self::error_said(Span::new(0, 0), self.refused_said(id)),
             Some(next::FnBody::Block(b)) if falls => self.block(b, Some(&Ty::Unit)),
             Some(next::FnBody::Expr(e)) if falls => self.tail_block(&[], Some(e), Some(&Ty::Unit)),
             // A trait's fn whose body is an operation on `Self`, as `Domain`'s are.

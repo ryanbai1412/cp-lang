@@ -473,7 +473,7 @@ impl Infer<'_> {
         let fd = self.items.f(f.decl);
         // A call of a fn refused as declared is downstream of that refusal: it is the error.
         if self.facts.refused(f.decl) {
-            return Self::error_node(span);
+            return Self::error_said(span, self.refused_said(f.decl));
         }
         let sub = Subst {
             tys: &f.targs,

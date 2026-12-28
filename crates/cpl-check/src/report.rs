@@ -115,6 +115,14 @@ impl Infer<'_> {
         self.push_said(msg)
     }
     /// Says `msg`, built whole, and returns the cause of the type that fails there.
+    /// The refusal of fn `f` as declared, said by its declaration's check.
+    pub(super) fn refused_said(&self, f: FnId) -> Cause {
+        Cause::Said(DiagRef {
+            item: self.items.f(f).item.clone(),
+            layer: Layer::Items,
+            k: 0,
+        })
+    }
     /// The first thing said since `seen` things had been, if anything was.
     pub(super) fn said_since(&self, seen: usize) -> Option<Cause> {
         (self.errors.len() > seen).then(|| {
