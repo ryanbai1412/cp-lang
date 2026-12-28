@@ -24,12 +24,12 @@ impl Infer<'_> {
         b: &next::BlockExpr,
         want: Option<&Ty>,
         span: Span,
-    ) -> bool {
+    ) -> Option<TExpr> {
         if want.is_none() && b.entries().next().is_none() {
             return self.empty_dict(span);
         }
         let Some(wt @ Ty::Struct(s, ..)) = want.map(|w| self.shallow(w)) else {
-            return false;
+            return None;
         };
         let sd = self.items.s(s);
         let bare = match sd.ctor {
@@ -37,31 +37,29 @@ impl Infer<'_> {
             None => sd.defaults.iter().all(Option::is_some),
         };
         if b.entries().next().is_some() || !bare {
-            return false;
+            return None;
         }
         let new = format!("{}()", sd.name);
         let w = self.show(&wt);
         let text = cpl_diag::msgs::check::TYPE_MISMATCH_EXPECTED_FOUND.say(&[&w, &"()"]);
-        self.err(span, Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, text));
+        let said = self.fail(span, Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, text));
         let help = cpl_diag::habits::EMPTY_BRACES.say(&[&w, &new]);
         self.habit_fix(help, new, span);
-        true
+        Some(Self::error_said(span, said))
     }
     /// `{}` where no type is wanted, `var d = {}`: Python's empty dict, the map role's struct
     /// made with no arguments, whose key and value types come from its uses.
-    fn empty_dict(&mut self, span: Span) -> bool {
-        let Some(m) = self.role_structs.role_struct(Role::Map) else {
-            return false;
-        };
+    fn empty_dict(&mut self, span: Span) -> Option<TExpr> {
+        let m = self.role_structs.role_struct(Role::Map)?;
         let (kind, new) = (
             cpl_diag::habits::EMPTY_DICT_KIND,
             format!("{}()", self.items.s(m).name),
         );
         let text = cpl_diag::msgs::check::EMPTY_BLOCK_NOT_EMPTY.say(&[&"{}", &kind]);
-        self.err(span, Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, text));
+        let said = self.fail(span, Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, text));
         let help = cpl_diag::habits::EMPTY_DICT.say(&[&kind, &new]);
         self.habit_fix(help, new, span);
-        true
+        Some(Self::error_said(span, said))
     }
     /// Gives the error just reported `help`, and the fix that writes `new` at `span`.
     fn habit_fix(&mut self, help: String, new: String, span: Span) {

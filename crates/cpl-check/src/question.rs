@@ -128,8 +128,8 @@ impl Infer<'_> {
     }
 
     /// A `?` a condition tests directly gives it no value (R02.4.7).
-    pub(super) fn question_in_cond(&mut self, e: &next::Expr) -> bool {
-        let Some(at) = e.bare_try() else { return false };
+    pub(super) fn question_in_cond(&mut self, e: &next::Expr) -> Option<Cause> {
+        let at = e.bare_try()?;
         let span = self.at(e);
         let text = cpl_diag::msgs::check::CANNOT_USED_DIRECTLY_CONDITION.say(&[]);
         let mut msg = Msg::verdict(cpl_diag::codes::QUESTION_IN_CONDITION, text);
@@ -140,8 +140,7 @@ impl Infer<'_> {
                 format!("({}) ?? false", self.text(span)),
             )],
         });
-        self.err(at, msg);
-        true
+        Some(self.fail(at, msg))
     }
 
     /// `x?` as a statement: its result, the only thing `?` makes, is dropped (R02.4.7).

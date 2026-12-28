@@ -724,16 +724,18 @@ impl<'a> Infer<'a> {
     }
     /// `x in s` where `s`'s type lacks the `in` trait yet has a member or extension of the trait
     /// fn's name: `in` is sub-linear only, and the scan it means is `s.contains(x)` (R12.4.7).
-    /// Reports it, and says whether it did.
-    pub(super) fn scan_for_in(&mut self, x: &TExpr, s: &TExpr, not: bool, span: Span) -> bool {
+    /// Reports it, and gives its error node.
+    pub(super) fn scan_for_in(
+        &mut self,
+        x: &TExpr,
+        s: &TExpr,
+        op: &CmpOp,
+        span: Span,
+    ) -> Option<TExpr> {
         let traits =
             (self.syms.get("in")).map_or_else(Vec::new, |op| self.rows.operator_traits(op));
-        let Some((tr, n)) = traits.into_iter().find_map(|tr| {
-            let (n, _) = self.rows.operator_method(tr)?;
-            Some((tr, n))
-        }) else {
-            return false;
-        };
+        let (tr, n) =
+            (traits.into_iter()).find_map(|tr| Some((tr, self.rows.operator_method(tr)?.0)))?;
         let needle = self.needle_ty(x, s, tr);
         let r = decls::TraitRef {
             tr,
@@ -743,7 +745,7 @@ impl<'a> Infer<'a> {
             self.member_named(&s.ty, Some(n)).is_some() || self.method_for(n, &s.ty).is_some();
         let broken = self.mentions_error(&x.ty) || self.mentions_error(&s.ty);
         if !scans || broken || self.unknown(&s.ty) || self.impls().holds(&self.zonk(&s.ty), &r) {
-            return false;
+            return None;
         }
         let (l, rs) = (self.text(x.span), self.text(s.span));
         let rs = match rs.contains(char::is_whitespace) {
@@ -752,7 +754,7 @@ impl<'a> Infer<'a> {
         };
         let scan = format!(
             "{}{rs}.{}({l})",
-            if not { "not " } else { "" },
+            if *op == CmpOp::NotIn { "not " } else { "" },
             self.syms.text(n)
         );
         let (shown, trn) = (self.show(&s.ty), self.items.t(tr).name.clone());
@@ -762,8 +764,8 @@ impl<'a> Infer<'a> {
             title: cpl_diag::habits::LIST_IN_2.say(&[&scan]),
             edits: vec![(self.b.item.at(Span::new(x.span.start, s.span.end)), scan)],
         });
-        self.err_help(span, msg, Some(cpl_diag::habits::LIST_IN.say(&[])));
-        true
+        let help = Some(cpl_diag::habits::LIST_IN.say(&[]));
+        Some(Self::error_said(span, self.fail_help(span, msg, help)))
     }
 }
 

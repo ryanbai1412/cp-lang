@@ -561,7 +561,7 @@ impl<'a> Infer<'a> {
             },
             next::Expr::Generic(g) => self.generic_value(g, span),
             next::Expr::OpValue(o) => self.op_value(o, want, span),
-            next::Expr::Block(b) if self.empty_braces(b, want, span) => Self::error_node(span),
+            next::Expr::Block(b) if let Some(e) = self.empty_braces(b, want, span) => e,
             next::Expr::Block(b) => self.block_expr(b, want),
             next::Expr::FieldFn(f) => self.field_fn(f, want, span),
             next::Expr::With(w) => match w.base() {
@@ -1611,9 +1611,7 @@ impl Infer<'_> {
                     return Self::error_said(span, said);
                 }
                 let found = match r {
-                    Ok(r) if self.scan_for_in(&prev, &r, op == &CmpOp::NotIn, span) => {
-                        Self::error_node(span)
-                    }
+                    Ok(r) if let Some(e) = self.scan_for_in(&prev, &r, op, span) => e,
                     Ok(r) => self.membership(prev, r, span),
                     Err(d) => {
                         let x = self.coerce(prev, &Ty::Int);

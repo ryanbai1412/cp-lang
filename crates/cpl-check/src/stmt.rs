@@ -481,8 +481,8 @@ impl<'a> Infer<'a> {
     }
     /// An expression a condition tests: a `Bool`, never an integer or optional read as one (R02.11.1).
     pub(super) fn bool_cond(&mut self, e: &next::Expr) -> TExpr {
-        if self.question_in_cond(e) {
-            return Self::error_node(self.at(e));
+        if let Some(c) = self.question_in_cond(e) {
+            return Self::error_said(self.at(e), c);
         }
         let v = self.expr(e, Some(&Ty::Bool));
         let t = self.shallow(&v.ty);
@@ -927,8 +927,8 @@ impl<'a> Infer<'a> {
         }
         let (declared, spelled) = l.ty().map(|t| self.spelled_ty(&t, out)).unzip();
         let spelled = spelled.flatten();
-        if self.reads_two_ways(&init, l.ty().as_ref(), declared.as_ref()) {
-            let v = Self::error_node(at);
+        if let Some(c) = self.reads_two_ways(&init, l.ty().as_ref(), declared.as_ref()) {
+            let v = Self::error_said(at, c);
             return self.let_pattern_at(pat, mutable, v, at, out);
         }
         let v = self.let_value(
