@@ -102,10 +102,6 @@ impl Infer<'_> {
     pub(super) fn unsaid_node(&self, span: Span) -> TExpr {
         Self::error_said(span, self.unsaid(span))
     }
-    /// [`Self::error_said`] for a site K3b has still to classify.
-    pub(super) fn error_node(span: Span) -> TExpr {
-        Self::error_said(span, Cause::Pending)
-    }
     #[track_caller]
     pub(super) fn say(&mut self, at: SourceId, msg: impl Into<Msg>, help: Option<String>) -> Cause {
         let mut msg = Msg::at(at, msg);

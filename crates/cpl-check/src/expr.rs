@@ -534,7 +534,7 @@ impl<'a> Infer<'a> {
             next::Expr::Name(n) => match n.ident() {
                 Some(t) if t.kind() == TokenKind::SelfKw => self
                     .self_expr(span)
-                    .unwrap_or_else(|| Self::error_node(span)),
+                    .unwrap_or_else(|| self.unsaid_node(span)),
                 Some(t) => self.name_value(t.text(), want, span, t.id()),
                 None => self.unread(span),
             },
@@ -801,8 +801,10 @@ impl<'a> Infer<'a> {
         if let Some(cause) = self.top_error(&b.ty) {
             return Self::error_said(span, cause);
         }
+        let seen = self.errors.len();
         let Some(i) = self.index_parts(&b.ty, &indices, span) else {
-            return Self::error_node(span);
+            let said = self.said_since(seen).unwrap_or_else(|| self.unsaid(span));
+            return Self::error_said(span, said);
         };
         match self.index_fn(&b.ty, &i.ty) {
             Some(f) => self.index_call(f, b, vec![Some(i)], span),

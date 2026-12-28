@@ -1032,7 +1032,7 @@ impl Infer<'_> {
                                     lent[k] = Some((hoisted, lend));
                                     Some(place)
                                 }
-                                None => Some(TArg::Value(Self::error_node(at))),
+                                None => Some(TArg::Value(self.unsaid_node(at))),
                             }
                         }
                         _ => {
