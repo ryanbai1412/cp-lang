@@ -246,21 +246,20 @@ impl<'a> Infer<'a> {
         Some(())
     }
     /// `m.count(k)` whose argument does not fit, on a receiver `in` tests: C++ counts a key's
-    /// copies, which is `k in m` here. Gives the mismatch reported at `seen` that help and fix.
+    /// copies, which is `k in m` here. Gives the mismatch first in `said` that help and fix.
     pub(super) fn keyed_count(
         &mut self,
         decl: FnId,
         recv: Option<(Span, Ty)>,
         call: Option<&[CallArg]>,
         span: Span,
-        seen: usize,
+        said: &mut [Msg],
     ) {
         let (Some([arg]), Some((at, ty))) = (call, recv) else {
             return;
         };
         let named = cpl_diag::habits::KEYED_COUNT_CALL.contains(&self.items.f(decl).name.as_str());
-        let mismatch =
-            (self.errors.get(seen)).is_some_and(|m| m.code == cpl_diag::codes::TYPE_MISMATCH);
+        let mismatch = (said.first()).is_some_and(|m| m.code == cpl_diag::codes::TYPE_MISMATCH);
         if !(named && mismatch && arg.label.is_none()) {
             return;
         }
@@ -275,7 +274,7 @@ impl<'a> Infer<'a> {
             title: cpl_diag::habits::WRITE.say(&[&new]),
             edits: vec![(self.b.item.at(span), new.clone())],
         };
-        let msg = &mut self.errors[seen];
+        let msg = &mut said[0];
         msg.help = Some(cpl_diag::habits::KEYED_COUNT.say(&[&new]));
         msg.fixes.push(fix);
     }
@@ -395,13 +394,11 @@ impl<'a> Infer<'a> {
         formals: &[Formal<'_>],
         span: Span,
     ) -> (Vec<TStmt>, Vec<TStmt>, Vec<TArg>, Vec<Lend>) {
-        let seen = self.errors.len();
-        let out = self.args(args, formals, span);
-        let counted = (self.errors.get(seen))
-            .is_some_and(|m| m.code == cpl_diag::codes::WRONG_ARG_COUNT)
+        let (out, mut said) = self.said_in(|cx| cx.args(args, formals, span));
+        let counted = (said.first()).is_some_and(|m| m.code == cpl_diag::codes::WRONG_ARG_COUNT)
             && args.iter().all(|a| a.label.is_none());
-        let one = counted && self.errors.len() == seen + 1 && args.len() == formals.len() + 1;
-        let one_short = counted && self.errors.len() == seen + 1 && args.len() + 1 == formals.len();
+        let one = counted && said.len() == 1 && args.len() == formals.len() + 1;
+        let one_short = counted && said.len() == 1 && args.len() + 1 == formals.len();
         let found =
             if let ([.., prev, last], true) = (args, one && self.optional_of(&fd.ret).is_some()) {
                 let d = self.text(last.value_at());
@@ -430,7 +427,7 @@ impl<'a> Infer<'a> {
                     .map(|(at, t)| (self.b.item.at(at), t))
                     .collect(),
             };
-            let msg = &mut self.errors[seen];
+            let msg = &mut said[0];
             msg.help = Some(help);
             msg.fixes.push(fix);
         } else if let (Some(f), true) = (formals.last(), one_short) {
@@ -441,8 +438,9 @@ impl<'a> Infer<'a> {
                 f.name
             );
             let help = cpl_diag::habits::LIST_RESIZE.say(&[&fd.name, &f.name, &call]);
-            self.errors[seen].help = Some(help);
+            said[0].help = Some(help);
         }
+        self.errors.extend(said);
         out
     }
     /// `b.is_empty` on a type with a `len` and no such member: it is empty when `len == 0`.

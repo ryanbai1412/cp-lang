@@ -121,12 +121,30 @@ impl Infer<'_> {
         &mut self,
         pat: &next::Pattern,
         values: &[next::Expr],
-        mut body: impl FnMut(&mut Self, &mut Vec<TStmt>),
+        body: impl FnMut(&mut Self, &mut Vec<TStmt>),
         at: Span,
         out: &mut Vec<TStmt>,
     ) {
         let held = self.hold_values(values, out);
-        let said = self.errors.len();
+        let ((), said) = self.said_in(|cx| cx.fields_each(pat, &held, body, at, out));
+        // A body checked once per field says what is wrong with it once.
+        let mut once: Vec<Msg> = Vec::new();
+        for m in said {
+            if !once.contains(&m) {
+                once.push(m);
+            }
+        }
+        self.errors.extend(once);
+    }
+    /// `body` checked once per field of the `held` values, under `pat`.
+    fn fields_each(
+        &mut self,
+        pat: &next::Pattern,
+        held: &[(TExpr, Ty)],
+        mut body: impl FnMut(&mut Self, &mut Vec<TStmt>),
+        at: Span,
+        out: &mut Vec<TStmt>,
+    ) {
         let outer = self.b.fields_at.replace(self.b.loops);
         let mut each = |cx: &mut Self, v: TExpr, out: &mut Vec<TStmt>| {
             let b = cx.scoped_block(at, |cx, out| {
@@ -152,58 +170,9 @@ impl Infer<'_> {
                     &[&this, &first],
                 );
             } else {
-                for i in 0..self.items.s(e).variants.len() {
-                    let (p, tys) = self.variant_tys(e, &targs, i);
-                    let mut stmts = Vec::new();
-                    for (k, fty) in tys.iter().enumerate() {
-                        let parts = (held.iter())
-                            .map(|(v, _)| {
-                                let kind = TK::Payload(Box::new(v.clone()), i);
-                                let ty = Ty::Struct(p, targs.clone(), Vec::new());
-                                let pay = TExpr {
-                                    kind,
-                                    ty,
-                                    span: v.span,
-                                };
-                                let kind = TK::Field(Box::new(pay), k);
-                                TExpr {
-                                    kind,
-                                    ty: fty.clone(),
-                                    span: v.span,
-                                }
-                            })
-                            .collect();
-                        let v = self.at_field(parts, at);
-                        let ((), said) = self.said_in(|cx| each(cx, v, &mut stmts));
-                        let name = self.field_name(&Ty::Struct(p, targs.clone(), Vec::new()), k);
-                        self.field_said(said, name, fty);
-                    }
-                    if stmts.is_empty() {
-                        continue;
-                    }
-                    let mut run = TExpr {
-                        kind: TK::Block(stmts, None),
-                        ty: Ty::Unit,
-                        span: at,
-                    };
-                    for (v, _) in held.iter().rev() {
-                        let unit = TExpr {
-                            kind: TK::Unit,
-                            ty: Ty::Unit,
-                            span: at,
-                        };
-                        let test = Self::tag_is(v, i, at);
-                        let kind = TK::If(Box::new(test), Box::new(run), Box::new(unit));
-                        run = TExpr {
-                            kind,
-                            ty: Ty::Unit,
-                            span: at,
-                        };
-                    }
-                    out.push(TStmt::Expr(run));
-                }
+                self.fields_variants(e, &targs, held, &mut each, at, out);
             }
-        } else if let Some(shapes) = self.shapes(&held) {
+        } else if let Some(shapes) = self.shapes(held) {
             for i in 0..shapes[0].len() {
                 let parts = (held.iter().zip(&shapes))
                     .map(|((v, _), tys)| {
@@ -222,13 +191,67 @@ impl Infer<'_> {
             }
         }
         self.b.fields_at = outer;
-        // A body checked once per field says what is wrong with it once.
-        let mut i = said;
-        while i < self.errors.len() {
-            match self.errors[said..i].contains(&self.errors[i]) {
-                true => drop(self.errors.remove(i)),
-                false => i += 1,
+    }
+    /// The walk over `held` values of enum `e`: per variant, its fields' checks under a test of
+    /// every value's tag.
+    fn fields_variants(
+        &mut self,
+        e: StructId,
+        targs: &[Ty],
+        held: &[(TExpr, Ty)],
+        each: &mut impl FnMut(&mut Self, TExpr, &mut Vec<TStmt>),
+        at: Span,
+        out: &mut Vec<TStmt>,
+    ) {
+        for i in 0..self.items.s(e).variants.len() {
+            let (p, tys) = self.variant_tys(e, targs, i);
+            let mut stmts = Vec::new();
+            for (k, fty) in tys.iter().enumerate() {
+                let parts = (held.iter())
+                    .map(|(v, _)| {
+                        let kind = TK::Payload(Box::new(v.clone()), i);
+                        let ty = Ty::Struct(p, targs.to_vec(), Vec::new());
+                        let pay = TExpr {
+                            kind,
+                            ty,
+                            span: v.span,
+                        };
+                        let kind = TK::Field(Box::new(pay), k);
+                        TExpr {
+                            kind,
+                            ty: fty.clone(),
+                            span: v.span,
+                        }
+                    })
+                    .collect();
+                let v = self.at_field(parts, at);
+                let ((), said) = self.said_in(|cx| each(cx, v, &mut stmts));
+                let name = self.field_name(&Ty::Struct(p, targs.to_vec(), Vec::new()), k);
+                self.field_said(said, name, fty);
             }
+            if stmts.is_empty() {
+                continue;
+            }
+            let mut run = TExpr {
+                kind: TK::Block(stmts, None),
+                ty: Ty::Unit,
+                span: at,
+            };
+            for (v, _) in held.iter().rev() {
+                let unit = TExpr {
+                    kind: TK::Unit,
+                    ty: Ty::Unit,
+                    span: at,
+                };
+                let test = Self::tag_is(v, i, at);
+                let kind = TK::If(Box::new(test), Box::new(run), Box::new(unit));
+                run = TExpr {
+                    kind,
+                    ty: Ty::Unit,
+                    span: at,
+                };
+            }
+            out.push(TStmt::Expr(run));
         }
     }
     /// The name of field `i` of `t`: its position for a tuple's.
