@@ -179,10 +179,10 @@ impl Infer<'_> {
         if let Some(e) = self.ahead(n, span, id) {
             return e;
         }
-        let seen = self.errors.len();
-        if self.is_ambiguous(self.b.module, n) {
-            self.two_imports(n, span);
-        } else if self.old_optional_spelling(n, span) {
+        let said = if self.is_ambiguous(self.b.module, n) {
+            Some(self.two_imports(n, span))
+        } else if let Some(said) = self.old_optional_spelling(n, span) {
+            Some(said)
         } else if self.b.assigning == Some(span) {
             self.b.assigning = None;
             // Old's first assignment declares it, so a later use says nothing more.
@@ -197,11 +197,13 @@ impl Infer<'_> {
                     "let ".into(),
                 )],
             });
-            self.err(span, msg);
+            Some(self.fail(span, msg))
         } else if !self.b.refused_names.iter().any(|r| r == n) {
-            self.unscoped(n, span);
-        }
-        let cause = self.said_since(seen).unwrap_or_else(|| self.unsaid(span));
+            Some(self.unscoped(n, span))
+        } else {
+            None
+        };
+        let cause = said.unwrap_or_else(|| self.unsaid(span));
         self.no_value(span, id, cause)
     }
     /// A value the parser could not read: an error node of that.
@@ -228,7 +230,7 @@ impl Infer<'_> {
             .then(|| cpl_diag::habits::BY_TWIN.say(&[&base]))
     }
     /// Says `n` names nothing in scope, with the fix the likeliest meaning makes.
-    fn unscoped(&mut self, n: &str, span: Span) {
+    fn unscoped(&mut self, n: &str, span: Span) -> Cause {
         let mut msg = Msg::verdict(
             cpl_diag::codes::UNRESOLVED_NAME,
             cpl_diag::msgs::check::NO_NAME_IN_SCOPE.say(&[&n]),
@@ -269,7 +271,7 @@ impl Infer<'_> {
             }
             msg.help = Some(cpl_diag::msgs::check::DECLARE_IT_FIRST.say(&[&n]));
         }
-        self.err(span, msg);
+        self.fail(span, msg)
     }
     /// How to make a value of `n` when it names a type in scope: a core type converts, a
     /// struct's constructor takes its parameters.
@@ -313,13 +315,13 @@ impl Infer<'_> {
         })
     }
     /// `some` and `none`, the optional spellings before `Some` and `None` (decision 157): E0503
-    /// with the fix `cpl migrate` applies. False for any other name.
-    pub(super) fn old_optional_spelling(&mut self, n: &str, span: Span) -> bool {
+    /// with the fix `cpl migrate` applies, and its cause. `None` for any other name.
+    pub(super) fn old_optional_spelling(&mut self, n: &str, span: Span) -> Option<Cause> {
         use cpl_syntax::{removed_optional_spelling, LiteralWord, OldOptional};
         let new = match removed_optional_spelling(n) {
             Some(OldOptional::Present) => self.present_name(),
             Some(OldOptional::Absent) => LiteralWord::None.text().to_string(),
-            None => return false,
+            None => return None,
         };
         let text = cpl_diag::msgs::check::REMOVED_SYNTAX_IS_SPELLED_SINCE_0.say(&[&n, &new]);
         let mut msg = Msg::verdict(cpl_diag::codes::REMOVED_SYNTAX, text);
@@ -328,8 +330,7 @@ impl Infer<'_> {
             title: format!("write `{new}`"),
             edits: vec![(self.b.item.at(span), new.to_string())],
         });
-        self.err(span, msg);
-        true
+        Some(self.fail(span, msg))
     }
     /// The variant of enum `e` that the pattern path `Side.Left` (or `Left`) names, with the
     /// facts for its words: the variant, and the enum when the path writes it.

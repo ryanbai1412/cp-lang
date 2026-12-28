@@ -452,7 +452,7 @@ impl Infer<'_> {
         if path.len() == 1
             && !self.present_pattern(head)
             && self.optional_of(&v.ty).is_some()
-            && self.old_optional_spelling(head, path[0].span())
+            && self.old_optional_spelling(head, path[0].span()).is_some()
         {
             head = &present;
         }
