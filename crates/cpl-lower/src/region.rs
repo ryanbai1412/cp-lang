@@ -77,7 +77,14 @@ impl Lw<'_> {
                 tr: tr.tr,
                 args: tr.args.clone(),
                 method: *method,
-                self_ty: r.map_or(Ty::Error(Cause::Pending), Self::self_ty),
+                // The checker makes a trait's region only of a call with a receiver.
+                self_ty: match r {
+                    Some(r) => Self::self_ty(r),
+                    None => {
+                        let what = "a trait's region with no receiver".to_string();
+                        Ty::Error(self.refuse(Unbuilt::Bug(what), body.span))
+                    }
+                },
                 targs: Vec::new(),
                 sets: Vec::new(),
                 ret: Ty::Unit,
