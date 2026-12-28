@@ -150,7 +150,7 @@ impl Infer<'_> {
     /// Takes impl `k` by its head alone for a bound whose type is open. Its arguments are
     /// `open`'s own, not the zonked type's: an open part of it stays open, with its sets.
     fn took_head(&mut self, k: ImplIdx, open: &Ty, r: &TraitRef, span: SourceId) -> bool {
-        let targs = vec![Ty::Error(Cause::Pending); self.impls().imp(k).generics.len()];
+        let targs = vec![None; self.impls().imp(k).generics.len()];
         let took = self.take_impl(k, targs, r, span, Some(open));
         let got = if took {
             "met by its head"
@@ -515,11 +515,13 @@ impl Infer<'_> {
                             let im = self.impls().imp(k);
                             (im.generics.len(), im.for_.clone())
                         };
-                        let mut targs: Vec<Ty> = (0..n)
-                            .map(|j| self.new_ty(VarKind::TypeArg(Generic::Impl(k), j), span.span))
+                        let mut targs: Vec<Option<Ty>> = (0..n)
+                            .map(|j| {
+                                Some(self.new_ty(VarKind::TypeArg(Generic::Impl(k), j), span.span))
+                            })
                             .collect();
                         if let Ty::Param(p) = for_ {
-                            targs[p] = Ty::Param(i);
+                            targs[p] = Some(Ty::Param(i));
                         }
                         self.take_impl(k, targs, r, span, None)
                     }
@@ -552,39 +554,54 @@ impl Infer<'_> {
                     self.ambiguous(t, r, found.len(), span);
                     return Some(true);
                 }
-                let Some((k, mut targs)) = found.into_iter().next() else {
+                let Some((k, targs)) = found.into_iter().next() else {
                     return Some(false);
                 };
-                // The impl's arguments are `open`'s own parts where it has them, so a fn set
-                // still filling (a call's result) stays the bound's set, not a copy of it now.
-                let live = (self
-                    .impls()
-                    .impl_args(self.impls().imp(k), &self.followed(open)))
-                .unwrap_or_default();
-                for (a, l) in targs.iter_mut().zip(live) {
-                    if !l.is_error() {
-                        *a = l;
-                    }
-                }
-                Some(self.take_impl(k, targs, r, span, None))
+                Some(self.take_fitting(k, targs, open, r, span))
             }
         }
+    }
+    /// `r` met by impl `k`, which fits it at `targs`. The impl's arguments are `open`'s own parts
+    /// where it has them, so a fn set still filling (a call's result) stays the bound's set, not
+    /// a copy of it now; one the impl's head leaves unfixed comes back an error, for the bound
+    /// to fix.
+    fn take_fitting(
+        &mut self,
+        k: ImplIdx,
+        mut targs: Vec<Ty>,
+        open: &Ty,
+        r: &TraitRef,
+        span: SourceId,
+    ) -> bool {
+        let live = (self
+            .impls()
+            .impl_args(self.impls().imp(k), &self.followed(open)))
+        .unwrap_or_default();
+        for (a, l) in targs.iter_mut().zip(live) {
+            if !l.is_error() {
+                *a = l;
+            }
+        }
+        let targs = targs
+            .into_iter()
+            .map(|a| (!a.is_error()).then_some(a))
+            .collect();
+        self.take_impl(k, targs, r, span, None)
     }
     /// `r` met by impl `k` at `targs`: its bounds become obligations and its trait arguments
     /// are the bound's, as its type is `open`'s when that is still open.
     fn take_impl(
         &mut self,
         k: ImplIdx,
-        targs: Vec<Ty>,
+        targs: Vec<Option<Ty>>,
         r: &TraitRef,
         span: SourceId,
         open: Option<&Ty>,
     ) -> bool {
         // A parameter the type does not fix (`impl Keyed<Int, T> for Str`) is fixed by the bound.
         let targs: Vec<Ty> = (targs.into_iter().enumerate())
-            .map(|(j, a)| match a.is_error() {
-                true => self.new_ty(VarKind::TypeArg(Generic::Impl(k), j), span.span),
-                false => a,
+            .map(|(j, a)| {
+                a.unwrap_or_else(|| self.new_ty(VarKind::TypeArg(Generic::Impl(k), j), span.span))
             })
             .collect();
         // A set the impl's head holds (a struct's fn-typed field) is the bound's, whatever it is.
