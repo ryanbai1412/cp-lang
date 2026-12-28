@@ -69,7 +69,7 @@ impl<'a> Infer<'a> {
             return Self::error_node(span);
         }
         let Some(decls::Member::Method(m, ts, ss)) = found else {
-            self.err(
+            let said = self.fail(
                 span,
                 Msg::verdict(
                     cpl_diag::codes::UNKNOWN_FIELD,
@@ -78,7 +78,7 @@ impl<'a> Infer<'a> {
             );
             return TExpr {
                 kind: TK::Error,
-                ty: Ty::Error(Cause::Pending),
+                ty: Ty::Error(said),
                 span,
             };
         };
@@ -994,7 +994,7 @@ impl<'a> Infer<'a> {
                     if let Some(e) = self.type_static(t, name, Some(args), span) {
                         return block(pre, e);
                     }
-                    self.err(
+                    let said = self.fail(
                         span,
                         Msg::verdict(
                             cpl_diag::codes::UNKNOWN_FIELD,
@@ -1003,7 +1003,7 @@ impl<'a> Infer<'a> {
                     );
                     return TExpr {
                         kind: TK::Error,
-                        ty: Ty::Error(Cause::Pending),
+                        ty: Ty::Error(said),
                         span,
                     };
                 };

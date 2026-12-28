@@ -89,8 +89,8 @@ impl Infer<'_> {
             Some((tr, self.items.text(*m).to_string(), *f))
         });
         let Some((tr, method, f)) = conv else {
-            self.err(span, Unbuilt::ConversionWithoutConvert);
-            return mk(TK::Error, Ty::Error(Cause::Pending));
+            let said = self.fail(span, Unbuilt::ConversionWithoutConvert);
+            return mk(TK::Error, Ty::Error(said));
         };
         self.reach(f);
         let r = decls::TraitRef {

@@ -42,10 +42,10 @@ impl Infer<'_> {
         let (t, what) = (self.show(t), "an optional");
         let text = cpl_diag::msgs::check::OPTIONAL_COMPARE_IS_OPTIONAL_VALUES_CAN;
         let text = text.say(&[&t, &what, &op]);
-        self.err(span, Msg::verdict(cpl_diag::codes::OPTIONAL_COMPARE, text));
+        let said = self.fail(span, Msg::verdict(cpl_diag::codes::OPTIONAL_COMPARE, text));
         Some(TExpr {
             kind: TK::Error,
-            ty: Ty::Error(Cause::Pending),
+            ty: Ty::Error(said),
             span,
         })
     }

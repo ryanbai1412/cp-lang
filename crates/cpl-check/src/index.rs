@@ -25,7 +25,7 @@ impl Infer<'_> {
             _ if self.mentions_error(&rt) => return Self::error_node(span),
             _ => {
                 let shown = self.show(&rt);
-                self.err(
+                let said = self.fail(
                     span,
                     Msg::verdict(
                         cpl_diag::codes::NOT_INDEXABLE,
@@ -34,7 +34,7 @@ impl Infer<'_> {
                 );
                 return TExpr {
                     kind: TK::Error,
-                    ty: Ty::Error(Cause::Pending),
+                    ty: Ty::Error(said),
                     span,
                 };
             }
@@ -115,7 +115,7 @@ impl Infer<'_> {
             let (k, t) = (self.zonk(&k), self.zonk(&i.ty));
             if k != t && self.is_domain(&k) && self.is_domain(&t) {
                 let (ks, ts) = (self.show(&k), self.show(&t));
-                self.err(
+                let said = self.fail(
                     i.span,
                     Msg::verdict(
                         cpl_diag::codes::WRONG_DOMAIN,
@@ -124,7 +124,7 @@ impl Infer<'_> {
                 );
                 return TExpr {
                     kind: TK::Error,
-                    ty: Ty::Error(Cause::Pending),
+                    ty: Ty::Error(said),
                     span: i.span,
                 };
             }
@@ -515,10 +515,10 @@ impl Infer<'_> {
             }
         }
         let Some(f) = self.index_fn_for(&s.ty, 3) else {
-            self.err(span, Unbuilt::SliceOpenEnd);
+            let said = self.fail(span, Unbuilt::SliceOpenEnd);
             return TExpr {
                 kind: TK::Error,
-                ty: Ty::Error(Cause::Pending),
+                ty: Ty::Error(said),
                 span,
             };
         };

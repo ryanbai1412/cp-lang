@@ -382,18 +382,18 @@ impl Infer<'_> {
             }
             (None, Named::Alias(_)) => {
                 let name = n.to_string();
-                self.err(span, Unbuilt::AliasCall { name });
-                mk(TK::Error, Ty::Error(Cause::Pending))
+                let said = self.fail(span, Unbuilt::AliasCall { name });
+                mk(TK::Error, Ty::Error(said))
             }
             _ => {
-                self.err(
+                let said = self.fail(
                     span,
                     Msg::verdict(
                         cpl_diag::codes::NOT_CALLABLE,
                         format!("`{n}` cannot be called"),
                     ),
                 );
-                mk(TK::Error, Ty::Error(Cause::Pending))
+                mk(TK::Error, Ty::Error(said))
             }
         };
         let v = self.held_to(v, ranged);
@@ -614,7 +614,7 @@ impl Infer<'_> {
             };
         }
         let shown = self.show(&recv.ty);
-        self.err(
+        let said = self.fail(
             span,
             Msg::verdict(
                 cpl_diag::codes::UNKNOWN_FIELD,
@@ -623,7 +623,7 @@ impl Infer<'_> {
         );
         TExpr {
             kind: TK::Error,
-            ty: Ty::Error(Cause::Pending),
+            ty: Ty::Error(said),
             span,
         }
     }
@@ -640,7 +640,7 @@ impl Infer<'_> {
                 };
             }
             t => {
-                self.err(
+                let said = self.fail(
                     span,
                     Msg::verdict(
                         cpl_diag::codes::NOT_CALLABLE,
@@ -649,7 +649,7 @@ impl Infer<'_> {
                 );
                 return TExpr {
                     kind: TK::Error,
-                    ty: Ty::Error(Cause::Pending),
+                    ty: Ty::Error(said),
                     span,
                 };
             }

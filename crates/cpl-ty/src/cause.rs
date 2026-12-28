@@ -1,5 +1,6 @@
 //! [`Cause`]: why a type is [`Ty::Error`] (plan/next/design/check.md 4.1).
 use crate::ty::Ty;
+use cpl_base::ids::{ItemId, SourceId};
 
 impl Ty {
     /// Whether this is [`Ty::Error`], whatever its cause.
@@ -10,10 +11,34 @@ impl Ty {
 
 /// Why a type is [`Ty::Error`]. Provenance only: `Eq`, `Hash` and `Ord` ignore it, so two errors
 /// are the same type whatever their causes.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub enum Cause {
+    /// A diagnostic said it: one in a body, or an item's own error.
+    Said(DiagRef),
+    /// The parser's error or missing node.
+    Parse(SourceId),
+    /// A variable nothing observed and nothing fixed (check.md 4.2): silent.
+    Unobserved(SourceId),
     /// Not classified yet (check.md 8, K3a): each site gets its cause in K3b.
     Pending,
+}
+
+/// The `k`-th diagnostic of `item`'s `layer`. It may go stale when the item is rechecked, as
+/// a cause is for navigation and ordering, never for correctness.
+#[derive(Clone, Debug)]
+pub struct DiagRef {
+    pub item: ItemId,
+    pub layer: Layer,
+    pub k: u32,
+}
+
+/// Which check of an item said a [`DiagRef`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Layer {
+    /// The item's own declaration.
+    Items,
+    /// A fn's or top-level statement's body.
+    Body,
 }
 
 impl PartialEq for Cause {

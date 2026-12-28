@@ -1,6 +1,7 @@
 //! How a check reports: its errors, and its decisions as `log` events
 //! (plan/next/design/signals.md 4.2).
 use super::*;
+use cpl_ty::ty::{Cause, DiagRef, Layer};
 
 impl Infer<'_> {
     /// Unifies `a` with `b`, showing the pair and the outcome at `unify=trace`.
@@ -51,14 +52,23 @@ impl Infer<'_> {
     }
     #[track_caller]
     pub(super) fn err(&mut self, span: Span, msg: impl Into<Msg>) {
-        self.err_help(span, msg, None);
+        self.say(self.b.item.at(span), msg, None);
     }
     #[track_caller]
     pub(super) fn err_help(&mut self, span: Span, msg: impl Into<Msg>, help: Option<String>) {
-        self.err_help_at(self.b.item.at(span), msg, help);
+        self.say(self.b.item.at(span), msg, help);
     }
     #[track_caller]
     pub(super) fn err_help_at(&mut self, at: SourceId, msg: impl Into<Msg>, help: Option<String>) {
+        self.say(at, msg, help);
+    }
+    /// Says `msg` at `span` and returns the cause of the type that fails there.
+    #[track_caller]
+    pub(super) fn fail(&mut self, span: Span, msg: impl Into<Msg>) -> Cause {
+        self.say(self.b.item.at(span), msg, None)
+    }
+    #[track_caller]
+    fn say(&mut self, at: SourceId, msg: impl Into<Msg>, help: Option<String>) -> Cause {
         let mut msg = Msg::at(at, msg);
         if help.is_some() {
             msg.help = help;
@@ -71,6 +81,12 @@ impl Infer<'_> {
             code = msg.code.0,
             text = &msg.text
         );
+        let k = u32::try_from(self.errors.len()).expect("a body says fewer than 2^32 things");
         self.errors.push(msg);
+        Cause::Said(DiagRef {
+            item: self.b.item.clone(),
+            layer: Layer::Body,
+            k,
+        })
     }
 }

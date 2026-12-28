@@ -83,10 +83,10 @@ impl Infer<'_> {
             _ => None,
         };
         let Some((base, name)) = field else {
-            self.err(span, Unbuilt::Expression { kind: kind_name(g) });
+            let said = self.fail(span, Unbuilt::Expression { kind: kind_name(g) });
             return TExpr {
                 kind: TK::Error,
-                ty: Ty::Error(Cause::Pending),
+                ty: Ty::Error(said),
                 span,
             };
         };

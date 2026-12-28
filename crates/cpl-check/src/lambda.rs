@@ -284,8 +284,8 @@ impl<'a> Infer<'a> {
                     Some(fields) => {
                         let code = cpl_diag::codes::WRONG_ARG_COUNT;
                         let (k, n) = (params.len(), fields.len());
-                        self.err(span, Msg::verdict(code, format!("this lambda takes {k} parameters; the value it is passed has {n} parts")));
-                        return mk(TK::Error, Ty::Error(Cause::Pending));
+                        let said = self.fail(span, Msg::verdict(code, format!("this lambda takes {k} parameters; the value it is passed has {n} parts")));
+                        return mk(TK::Error, Ty::Error(said));
                     }
                     None => {}
                 }
@@ -321,11 +321,11 @@ impl<'a> Infer<'a> {
                 (None, Some(t)) => self.unwritten_param(t),
                 (None, None) => {
                     let shown = name.as_ref().map_or("_", |n| n.text());
-                    self.err(
+                    let said = self.fail(
                         span,
                         Msg::verdict(cpl_diag::codes::INFERENCE_NEEDS_ANNOTATION, format!("the type of `{shown}` is not known here; write `({shown}: T) => ...`")),
                     );
-                    Ty::Error(Cause::Pending)
+                    Ty::Error(said)
                 }
             };
             // A `mut` parameter's place is the caller's: its signature says so, its body sees `T`.

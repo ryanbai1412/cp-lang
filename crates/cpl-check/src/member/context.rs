@@ -1,5 +1,4 @@
 //! Reading a context's field: `opt.k` (R09.1.2).
-use cpl_ty::ty::Cause;
 
 use super::*;
 use super::{bare_name, Called};
@@ -28,13 +27,13 @@ impl Infer<'_> {
             .find(|f| self.syms.get(name.text) == Some(f.name))
         else {
             let code = cpl_diag::codes::UNKNOWN_FIELD;
-            self.err(
+            let said = self.fail(
                 span,
                 Msg::verdict(code, format!("context `{n}` has no field `{}`", name.text)),
             );
             return Some(TExpr {
                 kind: TK::Error,
-                ty: Ty::Error(Cause::Pending),
+                ty: Ty::Error(said),
                 span,
             });
         };
@@ -54,8 +53,8 @@ impl Infer<'_> {
             | decls::TyForm::Named(..)
             | decls::TyForm::Record(_) => {
                 let msg = format!("context `{n}`'s field `{}` has no written type", name.text);
-                self.err(span, Msg::internal(msg));
-                Ty::Error(Cause::Pending)
+                let said = self.fail(span, Msg::internal(msg));
+                Ty::Error(said)
             }
         };
         let v = self.expr(&value, Some(&ty));

@@ -1,6 +1,6 @@
 //! Contract "facts/types": one type representation for every layer.
 //! Var forms exist only inside the checker; `zonk` removes them.
-pub use crate::cause::Cause;
+pub use crate::cause::{Cause, DiagRef, Layer};
 
 /// A fn declaration: an index into `Decls::fns`.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]

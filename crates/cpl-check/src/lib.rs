@@ -1732,10 +1732,10 @@ impl<'a> Infer<'a> {
                     _ => None,
                 };
                 made.unwrap_or_else(|| {
-                    self.err(span, Unbuilt::TraitIntrinsic { op: op.to_string() });
+                    let said = self.fail(span, Unbuilt::TraitIntrinsic { op: op.to_string() });
                     TExpr {
                         kind: TK::Error,
-                        ty: Ty::Error(Cause::Pending),
+                        ty: Ty::Error(said),
                         span,
                     }
                 })
@@ -1797,10 +1797,10 @@ impl<'a> Infer<'a> {
                 (_, Some(Owner::Trait(tr))) => self.trait_dispatch(id, tr, &params),
                 _ => {
                     let span = Span::new(0, 0);
-                    self.err(span, Unbuilt::FnWithoutBody);
+                    let said = self.fail(span, Unbuilt::FnWithoutBody);
                     TExpr {
                         kind: TK::Error,
-                        ty: Ty::Error(Cause::Pending),
+                        ty: Ty::Error(said),
                         span,
                     }
                 }

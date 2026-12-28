@@ -93,10 +93,10 @@ impl<'a> Infer<'a> {
             .find(|t| self.declares_operators(t));
         if let Some(t) = operand.filter(|_| !logic) {
             let t = self.show(t);
-            self.err(span, Unbuilt::OperatorTrait { ty: t });
+            let said = self.fail(span, Unbuilt::OperatorTrait { ty: t });
             return TExpr {
                 kind: TK::Error,
-                ty: Ty::Error(Cause::Pending),
+                ty: Ty::Error(said),
                 span,
             };
         }
@@ -300,10 +300,10 @@ impl<'a> Infer<'a> {
         span: Span,
     ) -> TExpr {
         let Some(decl) = decl else {
-            self.err(span, Msg::internal(format!("no fn is marked `@{marker}`")));
+            let said = self.fail(span, Msg::internal(format!("no fn is marked `@{marker}`")));
             return TExpr {
                 kind: TK::Error,
-                ty: Ty::Error(Cause::Pending),
+                ty: Ty::Error(said),
                 span,
             };
         };
@@ -388,8 +388,8 @@ impl<'a> Infer<'a> {
             named.and_then(|tr| Some((tr, self.syms.text(self.rows.operator_method(tr)?.0))))
         else {
             let msg = format!("`{}` needs an `@operator(\"{token}\")` trait (R08.1.5)", op);
-            self.err(span, Msg::verdict(cpl_diag::codes::MISSING_IMPL, msg));
-            return mk(TK::Error, Ty::Error(Cause::Pending));
+            let said = self.fail(span, Msg::verdict(cpl_diag::codes::MISSING_IMPL, msg));
+            return mk(TK::Error, Ty::Error(said));
         };
         let trait_name = self.items.t(named).name.clone();
         let swap = matches!(op, CmpOp::Gt | CmpOp::Le);
@@ -1241,8 +1241,8 @@ impl Infer<'_> {
                     Ok(x) => mk(TK::Float(x.to_bits()), Ty::F64),
                     Err(_) => {
                         let text = text.to_string();
-                        self.err(span, Unbuilt::FloatLiteral { text });
-                        mk(TK::Error, Ty::Error(Cause::Pending))
+                        let said = self.fail(span, Unbuilt::FloatLiteral { text });
+                        mk(TK::Error, Ty::Error(said))
                     }
                 },
             },
@@ -1382,14 +1382,14 @@ impl Infer<'_> {
                 o
             }
             None => {
-                self.err(
+                let said = self.fail(
                     span,
                     Msg::verdict(
                         cpl_diag::codes::INFERENCE_NEEDS_ANNOTATION,
                         "nothing here says what `None` is an optional of; write the type",
                     ),
                 );
-                return mk(TK::Error, Ty::Error(Cause::Pending));
+                return mk(TK::Error, Ty::Error(said));
             }
         };
         let no = mk(TK::Bool(false), Ty::Bool);
@@ -1438,8 +1438,8 @@ impl Infer<'_> {
             Ty::I128 if op == UnOp::Neg => Ty::I128,
             t if op == UnOp::Neg && self.declares_operators(&t) => {
                 let t = self.show(&t);
-                self.err(span, Unbuilt::OperatorTrait { ty: t });
-                return mk(TK::Error, Ty::Error(Cause::Pending));
+                let said = self.fail(span, Unbuilt::OperatorTrait { ty: t });
+                return mk(TK::Error, Ty::Error(said));
             }
             _ => want_t,
         };

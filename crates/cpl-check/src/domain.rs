@@ -497,13 +497,13 @@ impl Infer<'_> {
             .map(|tr| self.methods.trait_fns(tr))
             .unwrap_or_default();
         let (Some(tr), [lo, hi, ..]) = (bounds, &fns[..]) else {
-            self.err(
+            let said = self.fail(
                 span,
                 Msg::internal("no `@role(range_bounds)` trait with two fns"),
             );
             let e = || TExpr {
                 kind: TK::Error,
-                ty: Ty::Error(Cause::Pending),
+                ty: Ty::Error(said.clone()),
                 span,
             };
             return (e(), e());
