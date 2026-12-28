@@ -127,14 +127,14 @@
 "crates/cpl-items/src/decls.rs::add_fn" = 480
 "crates/cpl-items/src/decls.rs::outer_view" = 110
 "crates/cpl-items/src/decls/attr_rules.rs::lint_error" = 120
-"crates/cpl-items/src/decls/bounds.rs::bound_ref" = 100
+"crates/cpl-items/src/decls/bounds.rs::bound_ref" = 90
 "crates/cpl-items/src/decls/collect.rs::layer" = 870
 "crates/cpl-items/src/decls/collect/merge.rs::merged" = 250
 "crates/cpl-items/src/decls/domains.rs::domain_params" = 160
 "crates/cpl-items/src/decls/names.rs::name_struct" = 140
 "crates/cpl-items/src/decls/names.rs::name_trait" = 100
 "crates/cpl-items/src/decls/structs.rs::struct_body" = 120
-"crates/cpl-items/src/decls/structs.rs::trait_body" = 120
+"crates/cpl-items/src/decls/structs.rs::trait_body" = 110
 "crates/cpl-items/src/decls/trait_impl.rs::required" = 90
 "crates/cpl-items/src/decls/trait_impl.rs::trait_impl" = 400
 "crates/cpl-items/src/records.rs::domain_impls" = 110

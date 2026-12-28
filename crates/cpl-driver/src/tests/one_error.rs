@@ -430,3 +430,29 @@ fn a_refused_call_reads_its_own_fn_once() {
     assert_eq!(ds.len(), 1, "{ds:#?}");
     assert!(ds[0].contains("does not implement `Show`"), "{ds:#?}");
 }
+
+/// `domain P` in a parameter binds nothing: that is its one error, not an error type no
+/// diagnostic explains.
+#[test]
+fn a_domain_binder_in_a_parameter_is_one_error() {
+    let src = "fn f(x: (domain P, Int)) -> Int = 0\nprint(f((1, 2)))\n";
+    let ds: Vec<String> = diags(src).iter().map(|d| d.to_string()).collect();
+    assert_eq!(ds.len(), 1, "{ds:#?}");
+    assert!(ds[0].contains("E0105: `domain P` binds"), "{ds:#?}");
+}
+
+/// A supertrait's argument naming `Self` is the bounded type, not any type: `Same<Self>`
+/// holds `x.same(x)` and refuses `x.same(5)` (R08.1.1).
+#[test]
+fn a_supertrait_naming_self_is_the_bounded_type() {
+    let src = "trait Same<T>:\n    fn same(self, o: T) -> Int\ntrait Selfy: Same<Self>:\n    fn id(self) -> Int\n\
+               struct P: v: Int\nimpl Same<P> for P:\n    fn same(self, o: P) -> Int = self.v + o.v\n\
+               impl Selfy for P:\n    fn id(self) -> Int = self.v\nfn go<T: Selfy>(x: T) -> Int = x.same(x)\n\
+               fn bad<T: Selfy>(x: T) -> Int = x.same(5)\nprint(go(P(1)))\n";
+    let ds: Vec<String> = diags(src).iter().map(|d| d.to_string()).collect();
+    assert_eq!(ds.len(), 1, "{ds:#?}");
+    assert!(
+        ds[0].contains("program:11:40: E0302: expected `T`, found `Int`"),
+        "{ds:#?}"
+    );
+}

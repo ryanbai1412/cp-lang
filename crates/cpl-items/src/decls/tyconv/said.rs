@@ -29,6 +29,17 @@ pub(crate) fn unknown(item: &ItemId, n: &str, errors: &mut Vec<Msg>) -> Ty {
     said_ty(item, errors, m)
 }
 
+/// `domain P` written where no fresh domain is bound: only a result, or what a `let` binds
+/// from one, binds it (R02.9.3).
+pub(crate) fn binder_elsewhere(item: &ItemId, errors: &mut Vec<Msg>) -> Ty {
+    let text = "`domain P` binds a fresh domain only in a result or a `let` (R02.9.3)";
+    said_ty(
+        item,
+        errors,
+        Msg::verdict(cpl_diag::codes::EXPECTED_TYPE, text.to_string()),
+    )
+}
+
 pub(crate) fn unbuilt(item: &ItemId, kind: &str, errors: &mut Vec<Msg>) -> Ty {
     let kind = kind.to_string();
     said_ty(item, errors, Unbuilt::Type { kind }.into())

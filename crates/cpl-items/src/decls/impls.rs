@@ -704,7 +704,7 @@ impl<'a> Impls<'a> {
         }
         if tr.alias {
             let sub = Subst {
-                tys: &r.args,
+                tys: &[std::slice::from_ref(t), &r.args].concat(),
                 sets: &[],
             };
             return (tr.supers.iter()).all(|s| {

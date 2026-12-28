@@ -44,8 +44,10 @@ pub(super) fn bound_ref(
         // names.
         let r = d.with_defaults(r, &Ty::Param(i));
         let t = &d.traits[r.tr];
+        let mut tys = vec![Ty::Param(i)];
+        tys.extend(r.args.iter().cloned());
         let sub = Subst {
-            tys: &r.args,
+            tys: &tys,
             sets: &[],
         };
         let start = out.len();
@@ -64,12 +66,6 @@ pub(super) fn bound_ref(
                 (&mut *out, &mut *implied),
             );
         }
-        let mut tys = vec![Ty::Param(i)];
-        tys.extend(r.args.iter().cloned());
-        let sub = Subst {
-            tys: &tys,
-            sets: &[],
-        };
         for (a, w) in &t.wheres {
             let arc = (out[start..].iter().filter(|(p, _)| *p == i)).find_map(|(_, s)| {
                 let st = &d.traits[s.tr];

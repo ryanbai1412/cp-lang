@@ -259,7 +259,7 @@ pub struct TraitDecl {
     pub module: ModId,
     /// `trait Both = Sh + Nm`: met by meeting its supertraits, never implemented (R08.2.6).
     pub alias: bool,
-    /// Its supertraits, in its own type parameters (R08.1.1).
+    /// Its supertraits, in `Self` and its own type parameters, as its methods are (R08.1.1).
     pub supers: Vec<TraitRef>,
     /// An alias's `where Self.Arc: Weighted<W>`: the associated type one of its supertraits has
     /// (`Arc`), and its bound in `Self` and the alias's parameters.

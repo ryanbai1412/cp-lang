@@ -7,14 +7,15 @@ use crate::views::Items;
 use cpl_ty::ty::{FnId, Subst, TraitId, Ty};
 use std::collections::{BTreeMap, BTreeSet};
 
-/// `traits` with the supertraits each brings, transitively and once each (R08.1.1).
-pub fn with_supers(items: &dyn Items, mut traits: Vec<TraitRef>) -> Vec<TraitRef> {
+/// `traits` of `self_ty` with the supertraits each brings, transitively and once each (R08.1.1).
+pub fn with_supers(items: &dyn Items, self_ty: &Ty, mut traits: Vec<TraitRef>) -> Vec<TraitRef> {
     let mut k = 0;
     while k < traits.len() {
         let r = traits[k].clone();
+        let tys: Vec<Ty> = std::iter::once(self_ty.clone()).chain(r.args).collect();
         for sup in &items.t(r.tr).supers {
             let sub = Subst {
-                tys: &r.args,
+                tys: &tys,
                 sets: &[],
             };
             let s = TraitRef {

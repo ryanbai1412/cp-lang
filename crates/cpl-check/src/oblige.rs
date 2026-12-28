@@ -467,7 +467,7 @@ impl Infer<'_> {
         }
         if tr.alias {
             let sub = Subst {
-                tys: &r.args,
+                tys: &[std::slice::from_ref(t), &r.args].concat(),
                 sets: &[],
             };
             let needs: Vec<TraitRef> = (tr.supers.iter())
@@ -722,7 +722,7 @@ impl Infer<'_> {
                 traits.push(r.clone());
             }
         }
-        solve::with_supers(self.items, traits)
+        solve::with_supers(self.items, &Ty::Param(i), traits)
     }
 }
 

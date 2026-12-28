@@ -2,7 +2,7 @@
 //! types and set parameters, its default type arguments, its associated types, its supertraits
 //! and its methods.
 use super::forms::{FieldForm, StructForm, TraitForm, TyForm};
-use super::tyconv::{self, conv_form, input_bound, shift_down, trait_ref, TyCx};
+use super::tyconv::{self, conv_form, input_bound, trait_ref, TyCx};
 use super::*;
 use crate::attrs::Decorator;
 use cpl_base::ids::ItemId;
@@ -304,13 +304,8 @@ pub(super) fn trait_body(d: &mut Decls, mid: ModId, item: &ItemId, id: TraitId, 
             (p, r)
         })
         .collect();
-    // A supertrait is in the trait's own parameters, without `Self`.
     let supers = (supers.into_iter())
         .map(|r| d.with_defaults(r, &Ty::Param(0)))
-        .map(|r| TraitRef {
-            tr: r.tr,
-            args: r.args.iter().map(shift_down).collect(),
-        })
         .collect();
     d.traits[id].assoc = t.assoc.iter().map(|a| d.text(a.name).to_string()).collect();
     d.traits[id].assoc_bounds = assoc_bounds;

@@ -12,7 +12,7 @@ use cpl_syntax::literal::int_value;
 use cpl_syntax::ops::BinOp;
 use cpl_syntax::tree::SyntaxToken;
 use cpl_syntax::TokenKind;
-use cpl_ty::ty::{Cause, ConstArg, End};
+use cpl_ty::ty::{ConstArg, End};
 
 /// A body's axis and range types the checker gave, by item-relative span.
 pub(super) type Axes = HashMap<cpl_diag::Span, Ty>;
@@ -355,18 +355,6 @@ pub(crate) fn names_in(t: &Type, out: &mut Vec<String>) {
     }
 }
 
-/// A type written among `Self, A, B..` re-read among `A, B..`.
-pub(super) fn shift_down(t: &Ty) -> Ty {
-    let tys: Vec<Ty> = std::iter::once(Ty::Error(Cause::Pending))
-        .chain((0..64).map(Ty::Param))
-        .collect();
-    Subst {
-        tys: &tys,
-        sets: &[],
-    }
-    .ty(t)
-}
-
 /// A core type written by its name.
 pub fn prim_type(n: &str) -> Option<Ty> {
     cpl_ty::prim::Prim::named(n).map(Ty::of_prim)
@@ -499,7 +487,7 @@ fn conv_unplaced(cx: &mut TyCx, t: &Type, errors: &mut Vec<Msg>) -> Ty {
         Type::TypeOf(o) => item_of(cx, o, errors),
         Type::DomainBinder(b) => (b.name().and_then(|n| cx.syms.get(n.text())))
             .and_then(|s| cx.doms.get(&s).cloned())
-            .unwrap_or(Ty::Error(Cause::Pending)),
+            .unwrap_or_else(|| said::binder_elsewhere(&cx.item, errors)),
         // A result's `_`, filled in once its struct's domain parameters are known (R02.9.3).
         Type::Infer(_) if cx.ret_slots.is_some() => Ty::Hole,
         Type::Infer(_) => unbuilt(&cx.item, "Value", errors),
