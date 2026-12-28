@@ -7,12 +7,12 @@ impl Infer<'_> {
     /// A read of a library `const`, or of a struct's (`Dir4.up`).
     pub(super) fn const_read(&mut self, c: decls::ConstId, span: Span) -> TExpr {
         match self.library_const(c, span) {
-            Some((v, ty)) => TExpr {
+            Ok((v, ty)) => TExpr {
                 kind: TK::Var(v),
                 ty,
                 span,
             },
-            None => Self::error_node(span),
+            Err(said) => Self::error_said(span, said),
         }
     }
     /// A library `const`'s global, checked once, when a read first reaches it: it is set at
@@ -85,9 +85,13 @@ impl Infer<'_> {
             _ => {}
         }
     }
-    pub(super) fn library_const(&mut self, c: decls::ConstId, span: Span) -> Option<(VarRef, Ty)> {
+    pub(super) fn library_const(
+        &mut self,
+        c: decls::ConstId,
+        span: Span,
+    ) -> Result<(VarRef, Ty), Cause> {
         if let Some((row, _)) = self.consts.get(&c.0) {
-            return Some((VarRef::Named(cpl_ty::ty::Named::Const(c.0)), row.ty.clone()));
+            return Ok((VarRef::Named(cpl_ty::ty::Named::Const(c.0)), row.ty.clone()));
         }
         let k = self.tables.konst(c);
         if self.const_busy.contains(&c) {
@@ -96,8 +100,7 @@ impl Infer<'_> {
                 code,
                 format!("const `{}` is read by its own initializer", k.name),
             );
-            self.err(span, msg);
-            return None;
+            return Err(self.fail(span, msg));
         }
         self.const_busy.insert(c);
         // Its own body, checked as top-level code of its module whatever body first read it:
@@ -174,7 +177,7 @@ impl Infer<'_> {
         };
         self.consts.insert(c.0, (row, init));
         self.const_busy.remove(&c);
-        Some((VarRef::Named(cpl_ty::ty::Named::Const(c.0)), ty))
+        Ok((VarRef::Named(cpl_ty::ty::Named::Const(c.0)), ty))
     }
 }
 

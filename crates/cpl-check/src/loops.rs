@@ -11,7 +11,7 @@ impl<'a> Infer<'a> {
             if matches!(&inner.kind, TK::Call { f, .. } if self.items.f(f.decl).region.is_some()) {
                 out.append(pre);
                 let span = inner.span;
-                return *std::mem::replace(inner, Box::new(Self::error_node(span)));
+                return *std::mem::replace(inner, Box::new(self.unsaid_node(span)));
             }
         }
         call

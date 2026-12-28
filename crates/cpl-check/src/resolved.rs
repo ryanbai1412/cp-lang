@@ -473,7 +473,8 @@ impl Infer<'_> {
         let mark = self.mark();
         self.open_scope();
         for k in super::range::table_keys(t) {
-            self.let_pattern(&k, false, Self::error_node(span), &mut Vec::new());
+            let unseen = self.unsaid_node(span);
+            self.let_pattern(&k, false, unseen, &mut Vec::new());
         }
         self.arm_body(&body, None);
         self.close_scope(span);

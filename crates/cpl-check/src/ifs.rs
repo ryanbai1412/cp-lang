@@ -104,7 +104,7 @@ impl Infer<'_> {
         }
         // A bound test that failed to check is the error: the branch it narrows is downstream of it.
         let b2 = match narrows && self.is_error(&c.ty) {
-            true => Self::error_node(c.span),
+            true => Self::error_said(c.span, self.error_of(&c.ty, c.span)),
             false => self.arm_body(b, want),
         };
         if narrows {

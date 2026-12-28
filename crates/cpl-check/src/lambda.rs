@@ -212,10 +212,10 @@ impl<'a> Infer<'a> {
         let (pat, body) = match each {
             Some((pat, test)) => (Some(pat), LamBody::Arm(next::ArmBody::Expr(test))),
             None => {
-                let same = move |_: &mut Infer, args: Vec<TExpr>, _: &Ty| {
+                let same = move |cx: &mut Infer, args: Vec<TExpr>, _: &Ty| {
                     args.into_iter()
                         .next()
-                        .unwrap_or_else(|| Self::error_node(span))
+                        .unwrap_or_else(|| cx.unsaid_node(span))
                 };
                 (None, LamBody::Built(Box::new(same)))
             }

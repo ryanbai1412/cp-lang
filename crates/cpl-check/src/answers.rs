@@ -49,7 +49,9 @@ impl Checker<'_> {
     /// Library const `c` checked alone, by a checker that checks nothing else (structure.md
     /// change 1b, `const_value`): the same answer whichever body reads it.
     pub fn finish_const(mut self, c: cpl_base::ids::ItemNo) -> Option<ConstAnswer> {
-        self.cx.library_const(decls::ConstId(c), Span::default())?;
+        self.cx
+            .library_const(decls::ConstId(c), Span::default())
+            .ok()?;
         let (row, typed) = self.cx.consts.get(&c).cloned()?;
         let lambdas = self.cx.lambdas.clone();
         Some(ConstAnswer {
