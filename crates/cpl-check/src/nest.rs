@@ -124,7 +124,7 @@ pub(super) struct Outer {
     adds: Adds,
     records: (Vec<LambdaId>, Vec<AddedId>),
     rejects: Vec<(cpl_base::ids::SourceId, formal::Rejected)>,
-    unmet_said: std::collections::HashSet<(cpl_base::ids::SourceId, Ty, TraitId)>,
+    unmet_said: std::collections::HashMap<(cpl_base::ids::SourceId, Ty, TraitId), Cause>,
     left_parts: HashSet<cpl_base::ids::SourceId>,
     defaulted: Vec<(StructId, Vec<Ty>)>,
     default_int: Vec<Ty>,

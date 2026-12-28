@@ -112,6 +112,11 @@ impl Infer<'_> {
         if help.is_some() {
             msg.help = help;
         }
+        self.push_said(msg)
+    }
+    /// Says `msg`, built whole, and returns the cause of the type that fails there.
+    #[track_caller]
+    pub(super) fn push_said(&mut self, msg: Msg) -> Cause {
         cpl_base::ev!(
             self.log,
             Check,

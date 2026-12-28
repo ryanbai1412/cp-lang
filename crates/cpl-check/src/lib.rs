@@ -712,7 +712,7 @@ struct Body {
     recorded: resolved::Recorded,
     /// Each bound this body already said unmet, by site, root type and trait: the one bound a
     /// `where` and a default's impl both ask of a call's type is one error.
-    unmet_said: std::collections::HashSet<(SourceId, Ty, TraitId)>,
+    unmet_said: std::collections::HashMap<(SourceId, Ty, TraitId), Cause>,
     /// The leaves from inside a part of a value this body already reported (E0410).
     left_parts: HashSet<SourceId>,
     /// The names of items the checker refused: a use of one is downstream of that refusal.

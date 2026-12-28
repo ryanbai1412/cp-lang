@@ -88,7 +88,6 @@
 "crates/cpl-check/src/memo.rs::memo_fn" = 190
 "crates/cpl-check/src/name.rs::name" = 100
 "crates/cpl-check/src/oblige.rs::meet" = 100
-"crates/cpl-check/src/oblige.rs::solve" = 160
 "crates/cpl-check/src/pattern.rs::alternatives" = 100
 "crates/cpl-check/src/pattern.rs::refute" = 120
 "crates/cpl-check/src/pattern.rs::refute_ctor" = 90

@@ -105,109 +105,13 @@ impl Infer<'_> {
                 self.trace_bound("bound", &t, &r, got);
                 match found {
                     Some(true) => met.extend(key),
-                    Some(false) if self.mentions_error(&t) => self.poison(&r),
+                    Some(false) if self.mentions_error(&t) => {
+                        let cause = self.error_cause(&t).unwrap_or(Cause::Unobserved(span));
+                        self.poison(&r, &cause);
+                    }
                     Some(false) => {
-                        self.poison(&r);
-                        let tr = self.items.t(r.tr).name.clone();
-                        let shown = self.show(&t);
-                        // A row trait no impl gives is met by a record's fields alone (R08.4.1).
-                        if self.items.t(r.tr).row {
-                            let text = self.row_missing(&t, &r, &shown);
-                            let msg = Msg::verdict(cpl_diag::codes::ROW_MISSING_FIELD, text);
-                            self.err_help_at(span, msg, None);
-                            continue;
-                        }
-                        if let Some((f, ft)) = unmet_field(self.items, &self.impls(), &t, &r) {
-                            let text = format!("`{shown}` does not implement `{tr}`");
-                            let msg = Msg::verdict(cpl_diag::codes::MISSING_IMPL, text);
-                            let help = format!(
-                                "`{tr}` is derived field by field, and field `{}: {}` does not implement it",
-                                self.items.text(f),
-                                self.show(&ft)
-                            );
-                            self.err_help_at(span, msg, Some(help));
-                            continue;
-                        }
-                        if matches!(&t, Ty::Struct(d, ..) if self.items.s(*d).record) {
-                            let msg = Unbuilt::FieldwiseTrait { ty: shown, tr };
-                            self.err_help_at(span, msg, None);
-                            continue;
-                        }
-                        // A type no impl converts to has no `T(x)` at all; one some impl converts to
-                        // takes only what converts (`List(5)` is a mismatch, `Deque(xs)` is not a call).
-                        let converts = why == Origin::Construct
-                            && (self.impls().impls_of(r.tr)).any(|im| {
-                                matches!((&im.trait_.args[..], self.shallow(&r.args[0])),
-                                    ([Ty::Struct(a, ..)], Ty::Struct(b, ..)) if *a == b)
-                            });
-                        if why == Origin::Construct && !converts {
-                            let to = match self.shallow(&r.args[0]) {
-                                Ty::Struct(d, ..) => self.items.s(d).name.clone(),
-                                t => self.show(&t),
-                            };
-                            let msg = Msg::verdict(
-                                cpl_diag::codes::WRONG_ARG_COUNT,
-                                "expected 0 arguments, found 1".to_string(),
-                            );
-                            let help = format!(
-                                "`{to}`'s `new` takes nothing, and `{shown}` has no `impl {tr}<{to}>` to convert it"
-                            );
-                            self.err_help_at(span.clone(), msg, Some(help));
-                            continue;
-                        }
-                        if matches!(why, Origin::Convert | Origin::Construct) {
-                            let to = (r.args.iter().map(|a| self.show(a)))
-                                .collect::<Vec<_>>()
-                                .join(", ");
-                            let msg = Msg::verdict(
-                                cpl_diag::codes::TYPE_MISMATCH,
-                                format!("expected `{to}`, found `{shown}`"),
-                            );
-                            let to_text = matches!(self.shallow(&r.args[0]),
-                                Ty::Struct(s, ..) if Some(s) == self.role_structs.role_struct(decls::Role::Str));
-                            // A value's text is its `Show`; the fix writes `"{x}"` (decision 678).
-                            if to_text {
-                                let at = span.clone();
-                                let call = self.text(span.span);
-                                let arg = (call.find('(').zip(call.rfind(')')))
-                                    .map(|(a, b)| call[a + 1..b].trim())
-                                    .filter(|a| !a.is_empty() && !a.contains(['"', '{', '}']));
-                                let mut msg = Msg::at(at.clone(), msg);
-                                msg.help = Some(format!(
-                                    "`Str(x)` makes a word of characters; the text of a `{shown}` is its `Show`, `\"{{x}}\"`"
-                                ));
-                                if let Some(arg) = arg {
-                                    msg.fixes.push(cpl_base::msg::Fix {
-                                        title: format!("write `\"{{{arg}}}\"`"),
-                                        edits: vec![(at, format!("\"{{{arg}}}\""))],
-                                    });
-                                }
-                                self.errors.push(msg);
-                                continue;
-                            }
-                            let help = format!(
-                                "`{shown}` converts to `{to}` only by its own impl: write `impl {tr}<{to}> for {shown}`"
-                            );
-                            self.err_help_at(span.clone(), msg, Some(help));
-                            continue;
-                        }
-                        // Named at its root: `print(xs)` on a `List<?Int>` is `?Int` lacking
-                        // `Show`, not the pack of arguments lacking `ShowAll` (R10.3.7).
-                        let (root, rr) = self.impls().unmet_root(&t, &r);
-                        if !self
-                            .b
-                            .unmet_said
-                            .insert((span.clone(), root.clone(), rr.tr))
-                        {
-                            continue;
-                        }
-                        let (shown, tr) = (self.show(&root), &self.items.t(rr.tr).name);
-                        let said = &self.items.t(rr.tr).unimplemented;
-                        let code = said.code.unwrap_or(cpl_diag::codes::MISSING_IMPL);
-                        let help = (said.help.as_ref()).map(|h| h.replace("{T}", &shown));
-                        let msg =
-                            Msg::verdict(code, format!("`{shown}` does not implement `{tr}`"));
-                        self.err_help_at(span.clone(), msg, help);
+                        let said = self.unmet(&t, &r, span, why);
+                        self.poison(&r, &said);
                     }
                     None => {
                         self.b.obligations.push((t, r, span, why));
@@ -236,8 +140,8 @@ impl Infer<'_> {
                 _ => self.fitting(&t, &r).len(),
             };
             if n > 1 {
-                self.poison(&r);
-                self.ambiguous(&t, &r, n, span);
+                let said = self.ambiguous(&t, &r, n, span);
+                self.poison(&r, &said);
             }
         }
     }
@@ -291,13 +195,13 @@ impl Infer<'_> {
             })
             .collect()
     }
-    fn ambiguous(&mut self, t: &Ty, r: &TraitRef, n: usize, span: SourceId) {
+    fn ambiguous(&mut self, t: &Ty, r: &TraitRef, n: usize, span: SourceId) -> Cause {
         let (tr, shown) = (self.items.t(r.tr).name.clone(), self.show(t));
         let msg = Msg::verdict(
             cpl_diag::codes::AMBIGUOUS_METHOD,
             format!("`{shown}` has {n} impls of `{tr}` that fit here: write the trait's arguments"),
         );
-        self.err_help_at(span, msg, None);
+        self.say(span, msg, None)
     }
     /// The one impl, of a bound on `v`, for a fn type of `arity` parameters (R08.1.4).
     pub(super) fn fn_impl(&self, v: usize, arity: usize) -> Option<(ImplIdx, TraitRef)> {
@@ -409,10 +313,107 @@ impl Infer<'_> {
     }
     /// A bound that failed solves none of its arguments: each variable they leave open remembers
     /// the failure, so `close` reads it as the error's if nothing fixes it (check.md 4.2).
-    fn poison(&mut self, r: &TraitRef) {
-        r.args
-            .iter()
-            .for_each(|a| self.fail_open(a, &Cause::Pending));
+    fn poison(&mut self, r: &TraitRef, cause: &Cause) {
+        r.args.iter().for_each(|a| self.fail_open(a, cause));
+    }
+    /// That `shown` is not the `r` it is converted to, as `tr` would make it.
+    fn unconverted(&mut self, r: &TraitRef, span: SourceId, shown: &str, tr: &str) -> Cause {
+        let to = (r.args.iter().map(|a| self.show(a)))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let msg = Msg::verdict(
+            cpl_diag::codes::TYPE_MISMATCH,
+            format!("expected `{to}`, found `{shown}`"),
+        );
+        let to_text = matches!(self.shallow(&r.args[0]),
+            Ty::Struct(s, ..) if Some(s) == self.role_structs.role_struct(decls::Role::Str));
+        // A value's text is its `Show`; the fix writes `"{x}"` (decision 678).
+        if to_text {
+            let at = span.clone();
+            let call = self.text(span.span);
+            let arg = (call.find('(').zip(call.rfind(')')))
+                .map(|(a, b)| call[a + 1..b].trim())
+                .filter(|a| !a.is_empty() && !a.contains(['"', '{', '}']));
+            let mut msg = Msg::at(at.clone(), msg);
+            msg.help = Some(format!(
+                "`Str(x)` makes a word of characters; the text of a `{shown}` is its `Show`, `\"{{x}}\"`"
+            ));
+            if let Some(arg) = arg {
+                msg.fixes.push(cpl_base::msg::Fix {
+                    title: format!("write `\"{{{arg}}}\"`"),
+                    edits: vec![(at, format!("\"{{{arg}}}\""))],
+                });
+            }
+            return self.push_said(msg);
+        }
+        let help = format!(
+            "`{shown}` converts to `{to}` only by its own impl: write `impl {tr}<{to}> for {shown}`"
+        );
+        self.say(span, msg, Some(help))
+    }
+    /// Says why `t` misses `r`, the bound `why` asked at `span`, once per site and root.
+    fn unmet(&mut self, t: &Ty, r: &TraitRef, span: SourceId, why: Origin) -> Cause {
+        let tr = self.items.t(r.tr).name.clone();
+        let shown = self.show(t);
+        // A row trait no impl gives is met by a record's fields alone (R08.4.1).
+        if self.items.t(r.tr).row {
+            let text = self.row_missing(t, r, &shown);
+            let msg = Msg::verdict(cpl_diag::codes::ROW_MISSING_FIELD, text);
+            return self.say(span, msg, None);
+        }
+        if let Some((f, ft)) = unmet_field(self.items, &self.impls(), t, r) {
+            let text = format!("`{shown}` does not implement `{tr}`");
+            let msg = Msg::verdict(cpl_diag::codes::MISSING_IMPL, text);
+            let help = format!(
+                "`{tr}` is derived field by field, and field `{}: {}` does not implement it",
+                self.items.text(f),
+                self.show(&ft)
+            );
+            return self.say(span, msg, Some(help));
+        }
+        if matches!(&t, Ty::Struct(d, ..) if self.items.s(*d).record) {
+            let msg = Unbuilt::FieldwiseTrait { ty: shown, tr };
+            return self.say(span, msg, None);
+        }
+        // A type no impl converts to has no `T(x)` at all; one some impl converts to
+        // takes only what converts (`List(5)` is a mismatch, `Deque(xs)` is not a call).
+        let converts = why == Origin::Construct
+            && (self.impls().impls_of(r.tr)).any(|im| {
+                matches!((&im.trait_.args[..], self.shallow(&r.args[0])),
+                    ([Ty::Struct(a, ..)], Ty::Struct(b, ..)) if *a == b)
+            });
+        if why == Origin::Construct && !converts {
+            let to = match self.shallow(&r.args[0]) {
+                Ty::Struct(d, ..) => self.items.s(d).name.clone(),
+                t => self.show(&t),
+            };
+            let msg = Msg::verdict(
+                cpl_diag::codes::WRONG_ARG_COUNT,
+                "expected 0 arguments, found 1".to_string(),
+            );
+            let help = format!(
+                "`{to}`'s `new` takes nothing, and `{shown}` has no `impl {tr}<{to}>` to convert it"
+            );
+            return self.say(span.clone(), msg, Some(help));
+        }
+        if matches!(why, Origin::Convert | Origin::Construct) {
+            return self.unconverted(r, span, &shown, &tr);
+        }
+        // Named at its root: `print(xs)` on a `List<?Int>` is `?Int` lacking
+        // `Show`, not the pack of arguments lacking `ShowAll` (R10.3.7).
+        let (root, rr) = self.impls().unmet_root(t, r);
+        let key = (span.clone(), root.clone(), rr.tr);
+        if let Some(said) = self.b.unmet_said.get(&key) {
+            return said.clone();
+        }
+        let (shown, tr) = (self.show(&root), &self.items.t(rr.tr).name);
+        let said = &self.items.t(rr.tr).unimplemented;
+        let code = said.code.unwrap_or(cpl_diag::codes::MISSING_IMPL);
+        let help = (said.help.as_ref()).map(|h| h.replace("{T}", &shown));
+        let msg = Msg::verdict(code, format!("`{shown}` does not implement `{tr}`"));
+        let said = self.say(span.clone(), msg, help);
+        self.b.unmet_said.insert(key, said.clone());
+        said
     }
     fn holds(&self, t: &Ty, leaf: &dyn Fn(&Ty) -> bool) -> bool {
         match self.shallow(t) {
