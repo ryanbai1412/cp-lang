@@ -7,7 +7,6 @@ use super::*;
 use cpl_base::unbuilt::Unbuilt;
 use cpl_items::decls::Role;
 use cpl_syntax::SyntaxToken;
-use cpl_ty::ty::Cause;
 
 impl Infer<'_> {
     /// `Int` `v` as struct `to`, by the `from_int` fn `f` of its `@role(from_int)` trait `tr`.
@@ -315,14 +314,9 @@ impl Infer<'_> {
         updates: &[next::RecordField],
         span: Span,
     ) -> TExpr {
-        let error = TExpr {
-            kind: TK::Error,
-            ty: Ty::Error(Cause::Pending),
-            span,
-        };
         let b = self.expr(base, None);
         if self.shallow(&b.ty).is_error() {
-            return error;
+            return Self::error_said(span, self.error_of(&b.ty, span));
         }
         if let Ty::Param(_) = self.shallow(&b.ty) {
             return self.row_update(b, updates, span);
@@ -330,11 +324,11 @@ impl Infer<'_> {
         let Some((s, tys)) = self.field_tys(&b.ty) else {
             let code = cpl_diag::codes::TYPE_MISMATCH;
             let t = self.show(&b.ty);
-            self.err(
+            let said = self.fail(
                 span,
                 Msg::verdict(code, format!("`with` updates a struct, not a `{t}`")),
             );
-            return error;
+            return Self::error_said(span, said);
         };
         let names = self.field_names(s);
         let ty = b.ty.clone();

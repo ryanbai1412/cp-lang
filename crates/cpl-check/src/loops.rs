@@ -1,5 +1,4 @@
 //! Loops: `for` over a value, an iterator, a walk or a bound, and `yield from` (R06.3).
-use cpl_ty::ty::Cause;
 
 use super::*;
 use cpl_items::decls::Role;
@@ -85,8 +84,8 @@ impl<'a> Infer<'a> {
             _ => None,
         };
         if let Some((n, at)) = parts {
-            if self.destructure_said(f.decl, n, &elem, at, end) {
-                elem = Ty::Error(Cause::Pending);
+            if let Some(said) = self.destructure_said(f.decl, n, &elem, at, end) {
+                elem = Ty::Error(said);
             }
         }
         let (var, body) = self.walk_each(pats, elem, body, span);

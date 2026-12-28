@@ -23,7 +23,7 @@ impl Infer<'_> {
                 return self.err(span, Unbuilt::LetPattern);
             }
         }
-        if callee.is_some_and(|(f, end)| self.destructure_said(f, n, t, span, end)) {
+        if (callee.and_then(|(f, end)| self.destructure_said(f, n, t, span, end))).is_some() {
             return;
         }
         let what = match matches!(p, next::Pattern::Record(_)) {
@@ -33,7 +33,7 @@ impl Infer<'_> {
         self.mismatch(span, &what, t);
     }
     /// A tuple pattern of `n` at `at` that can't open `t`, what `callee` gives (its call ends
-    /// at `end`): `callee`'s `@on_destructure` says why, with its fix (R02.5.5). Whether it did.
+    /// at `end`): `callee`'s `@on_destructure` says why, with its fix (R02.5.5). What it said.
     pub(crate) fn destructure_said(
         &mut self,
         callee: FnId,
@@ -41,16 +41,14 @@ impl Infer<'_> {
         t: &Ty,
         at: Span,
         end: u32,
-    ) -> bool {
-        let Some(said) = self.items.f(callee).on_destructure.clone() else {
-            return false;
-        };
+    ) -> Option<Cause> {
+        let said = self.items.f(callee).on_destructure.clone()?;
         let opens = match self.field_tys(t) {
             Some((s, _)) => self.items.s(s).record || self.shapes.tuple(n) == Some(s),
             None => true,
         };
         if opens || self.mentions_error(t) {
-            return false;
+            return None;
         }
         let text = (said.help.unwrap_or_default()).replace("{n}", &n.to_string());
         let code = said.code.unwrap_or(cpl_diag::codes::TYPE_MISMATCH);
@@ -63,7 +61,6 @@ impl Infer<'_> {
                 edits: vec![(self.b.item.at(Span::new(end, end)), fix)],
             });
         }
-        self.err(at, msg);
-        true
+        Some(self.fail(at, msg))
     }
 }

@@ -1,20 +1,14 @@
 //! `if T: Tr<A>:`, a test of a type against a bound inside a generic body (R08.2.9).
 use super::*;
 use cpl_base::unbuilt::Unbuilt;
-use cpl_ty::ty::Cause;
 use decls::TraitRef;
 
 impl Infer<'_> {
     /// `if T: Tr<A>:`: a test of `T` against the bound, which each instance decides (R08.2.9).
     pub(super) fn has_bound(&mut self, c: &next::BoundCond, span: Span) -> TExpr {
-        let error = TExpr {
-            kind: TK::Error,
-            ty: Ty::Error(Cause::Pending),
-            span,
-        };
         let mut pre = Vec::new();
         let Some(subject) = c.subject() else {
-            return error;
+            return self.unread(span);
         };
         let t = self.body_ty(&subject, &mut pre);
         let mut bounds = c
@@ -22,8 +16,8 @@ impl Infer<'_> {
             .into_iter()
             .flat_map(|b| b.types().collect::<Vec<_>>());
         let (Some(next::Type::Path(bound)), None) = (bounds.next(), bounds.next()) else {
-            self.err(span, Unbuilt::BoundNotNamed);
-            return error;
+            let said = self.fail(span, Unbuilt::BoundNotNamed);
+            return Self::error_said(span, said);
         };
         let name: Vec<String> = bound.segments().map(|s| s.text().to_string()).collect();
         let name = name.join(".");
@@ -34,8 +28,8 @@ impl Infer<'_> {
         let Some(decls::Named::Trait(tr)) = found else {
             let code = cpl_diag::codes::UNKNOWN_TYPE;
             let at = self.at(&bound);
-            self.err(at, Msg::verdict(code, format!("unknown trait `{name}`")));
-            return error;
+            let said = self.fail(at, Msg::verdict(code, format!("unknown trait `{name}`")));
+            return Self::error_said(span, said);
         };
         let written: Vec<next::GenericArg> = bound
             .generic_args()
@@ -43,14 +37,14 @@ impl Infer<'_> {
         let mut args = Vec::new();
         for a in written {
             let next::GenericArg::Type(a) = a else {
-                self.err(span, Unbuilt::BoundNotNamed);
-                return error;
+                let said = self.fail(span, Unbuilt::BoundNotNamed);
+                return Self::error_said(span, said);
             };
             args.push(self.body_ty_open(&a, &[], &mut pre, true));
         }
         let r = decls::with_defaults(self.items, TraitRef { tr, args }, &t);
         if t.is_error() {
-            return error;
+            return Self::error_said(span, self.error_of(&t, span));
         }
         TExpr {
             kind: TK::HasBound(t, r),

@@ -761,25 +761,20 @@ impl<'a> Infer<'a> {
         else {
             return None;
         };
-        let error = TExpr {
-            kind: TK::Error,
-            ty: Ty::Error(Cause::Pending),
-            span,
-        };
         let x = match (self.syms.get(name.text)).and_then(|s| self.names.export(t, s)) {
             Some((x, true)) => x,
             Some((_, false)) => {
                 let code = cpl_diag::codes::PRIVATE_NAME;
                 let text = format!("`{}` is private to module `{m}`", name.text);
                 let help = format!("mark `{}` `pub` in `mod {m}`", name.text);
-                self.err_help(span, Msg::verdict(code, text), Some(help));
-                return Some(error);
+                let said = self.fail_help(span, Msg::verdict(code, text), Some(help));
+                return Some(Self::error_said(span, said));
             }
             None => {
                 let code = cpl_diag::codes::UNRESOLVED_NAME;
                 let text = format!("module `{m}` has no `{}`", name.text);
-                self.err(span, Msg::verdict(code, text));
-                return Some(error);
+                let said = self.fail(span, Msg::verdict(code, text));
+                return Some(Self::error_said(span, said));
             }
         };
         if let Some(args) = call {
@@ -794,8 +789,8 @@ impl<'a> Infer<'a> {
             _ => {
                 let code = cpl_diag::codes::UNRESOLVED_NAME;
                 let text = format!("`{m}.{}` is not a value", name.text);
-                self.err(span, Msg::verdict(code, text));
-                Some(error)
+                let said = self.fail(span, Msg::verdict(code, text));
+                Some(Self::error_said(span, said))
             }
         }
     }
