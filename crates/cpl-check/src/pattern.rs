@@ -824,12 +824,12 @@ impl Infer<'_> {
             }
             next::Pattern::Tuple(tp) => {
                 let tys = self.field_tys(t).map(|f| f.1).unwrap_or_default();
-                let at = |k: usize| tys.get(k).cloned().unwrap_or(Ty::Error(Cause::Pending));
+                // A part whose type is not known covers what it may: nothing is counted there.
                 Space::Ctor(
                     0,
                     tp.patterns()
                         .enumerate()
-                        .map(|(k, p)| self.space(&p, &at(k)))
+                        .map(|(k, p)| tys.get(k).map_or(Space::Any, |t| self.space(&p, t)))
                         .collect(),
                 )
             }
