@@ -246,15 +246,14 @@ pub fn impl_ask(
 }
 
 impl Infer<'_> {
-    /// What the check since `n` errors and the lambdas `had` says of `typed`.
+    /// What `typed`'s check said (`msgs`) and the lambdas past `had` say of it.
     pub(super) fn answered(
         &mut self,
         typed: TypedFn,
-        n: super::sink::Said,
+        msgs: Vec<Msg>,
         had: &HashSet<LambdaId>,
         before: &super::Domains,
     ) -> BodyAnswer {
-        let msgs = self.sink.take_since(n);
         let lambdas = made_lambdas(self, had);
         BodyAnswer {
             typed,

@@ -16,11 +16,10 @@ impl Checker<'_> {
         if !has_body(cx.items, g) {
             return None;
         }
-        let n = cx.sink.here();
         let had: HashSet<LambdaId> = cx.lambdas.keys().copied().collect();
         let before = cx.domains.clone();
-        let typed = cx.check_fn(g, Vec::new());
-        let mut a = cx.answered(typed, n, &had, &before);
+        let (typed, msgs) = cx.said_in(|cx| cx.check_fn(g, Vec::new()));
+        let mut a = cx.answered(typed, msgs, &had, &before);
         a.grows = cx.grows_of(g, &a.typed.body, &a.lambdas);
         a.per_instance = cx.per_instance.contains(&g);
         a.needs_array = cx.array_reads(g);
@@ -37,14 +36,14 @@ impl Checker<'_> {
     /// The context copy `ask` checked alone, by a checker that checks nothing else.
     pub fn finish_copy(mut self, ask: &CopyAsk) -> BodyAnswer {
         let cx = &mut self.cx;
-        let (n, had) = (cx.sink.here(), cx.lambdas.keys().copied().collect());
+        let had = cx.lambdas.keys().copied().collect();
         let before = cx.domains.clone();
         cx.copy = ask.k;
         cx.checks_kept = ask.checks.unwrap_or(cx.checks);
-        let mut typed = cx.check_fn(ask.id, ask.frames.clone());
+        let (mut typed, msgs) = cx.said_in(|cx| cx.check_fn(ask.id, ask.frames.clone()));
         typed.ctx = ask.key.clone();
         cx.copy = 0;
-        cx.answered(typed, n, &had, &before)
+        cx.answered(typed, msgs, &had, &before)
     }
     /// Library const `c` checked alone, by a checker that checks nothing else (structure.md
     /// change 1b, `const_value`): the same answer whichever body reads it.
