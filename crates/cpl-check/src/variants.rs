@@ -271,7 +271,7 @@ impl Infer<'_> {
         span: Span,
     ) -> TExpr {
         let Some(base) = rest.expr() else {
-            return Self::error_node(span);
+            return self.unread(span);
         };
         let fields: Vec<(SyntaxToken, Option<next::Expr>)> = (prefix.iter())
             .filter_map(|f| Some((f.name()?, f.value())))
@@ -445,7 +445,7 @@ impl Infer<'_> {
         use super::pattern::Space;
         let mk = |kind, ty| TExpr { kind, ty, span };
         let Some(scrut) = m.scrutinee() else {
-            return Self::error_node(span);
+            return self.unread(span);
         };
         let x = self.expr(&scrut, None);
         let xt = self.shallow(&x.ty);

@@ -367,6 +367,7 @@ impl<'a> Infer<'a> {
             .get(name.text)
             .and_then(|sym| self.impls().impl_member(&rt, sym, Some(tr)))
         else {
+            let mut cause = self.error_of(&rt, span);
             if !self.is_error(&rt) {
                 let ty = self.show(&rt);
                 let text = format!(
@@ -374,9 +375,9 @@ impl<'a> Infer<'a> {
                     self.items.t(tr).name,
                     name.text
                 );
-                self.err(span, Msg::verdict(cpl_diag::codes::MISSING_IMPL, text));
+                cause = self.fail(span, Msg::verdict(cpl_diag::codes::MISSING_IMPL, text));
             }
-            return Some(Self::error_node(span));
+            return Some(Self::error_said(span, cause));
         };
         let f = self.fnref(m, ts, ss, span);
         let recv = match first.mutable {

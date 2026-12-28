@@ -650,7 +650,7 @@ impl Infer<'_> {
         let diagnosed = self.errors.len();
         let from = lo.is_some();
         let Some(given) = lo.or(hi) else {
-            return Err(Box::new(Self::error_node(span)));
+            return Err(Box::new(self.unread(span)));
         };
         let v = self.expr(given, Some(&Ty::Int));
         if self.errors.len() > diagnosed {

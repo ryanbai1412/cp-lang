@@ -101,12 +101,13 @@ impl Infer<'_> {
         }
         let v = self.expr(x, None);
         let Some(inner) = self.optional_of(&v.ty) else {
+            let mut cause = self.error_of(&v.ty, span);
             if !self.shallow(&v.ty).is_error() {
                 let t = self.show(&v.ty);
                 let text = cpl_diag::msgs::ir::TYPE_MISMATCH_NEEDS_AN_OPTIONAL_FOUND.say(&[&t]);
-                self.err(span, Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, text));
+                cause = self.fail(span, Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, text));
             }
-            return Self::error_node(span);
+            return Self::error_said(span, cause);
         };
         self.b.scopes.push(HashMap::new());
         let t = self.temp("$q", v.ty.clone());
@@ -193,7 +194,7 @@ impl<'a> Infer<'a> {
     ) -> TExpr {
         let mk = |kind, ty| TExpr { kind, ty, span };
         let Some(x) = u.inner() else {
-            return Self::error_node(span);
+            return self.unread(span);
         };
         let v = self.expr(&x, None);
         let Some(inner) = self.optional_of(&v.ty) else {
