@@ -1018,7 +1018,7 @@ impl Infer<'_> {
                             let at = self.at(&ix);
                             let mut hoisted = Vec::new();
                             match self.hoist_place(&ix, &mut hoisted) {
-                                Some((root, keys)) => {
+                                Ok((root, keys)) => {
                                     // The cell's type is met with the parameter's where it is lent.
                                     let ty = root.ty.clone();
                                     let place = self.mut_arg(a, marked, root.clone(), at, &ty);
@@ -1035,7 +1035,7 @@ impl Infer<'_> {
                                     lent[k] = Some((hoisted, lend));
                                     Some(place)
                                 }
-                                None => Some(TArg::Value(self.unsaid_node(at))),
+                                Err(said) => Some(TArg::Value(Self::error_said(at, said))),
                             }
                         }
                         _ => {
@@ -1072,7 +1072,7 @@ impl Infer<'_> {
                 continue;
             };
             let (at, ty, mut hoisted) = (self.at(&ix), v.ty.clone(), Vec::new());
-            if let Some((root, keys)) = self.unrecorded(|cx| cx.hoist_indices(&ix, &mut hoisted)) {
+            if let Ok((root, keys)) = self.unrecorded(|cx| cx.hoist_indices(&ix, &mut hoisted)) {
                 lent[k] = Some((
                     hoisted,
                     Lend {

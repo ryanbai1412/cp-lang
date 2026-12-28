@@ -1053,13 +1053,13 @@ impl<'a> Infer<'a> {
                 _ => None,
             },
         };
-        let (mut pre, at, seen) = (Vec::new(), self.at(base), self.errors.len());
+        let (mut pre, at) = (Vec::new(), self.at(base));
         let Some(lent) = self.lent_recv(base, &recv, taker, trial, &mut pre) else {
             return self.member_on(recv, name, call, span, want, written_targs);
         };
-        let Some((root, keys)) = lent else {
-            let said = self.said_since(seen).unwrap_or_else(|| self.unsaid(span));
-            return Self::error_said(span, said);
+        let (root, keys) = match lent {
+            Ok(lent) => lent,
+            Err(said) => return Self::error_said(span, said),
         };
         let mut got = None;
         let inner: super::cell::InCell<'_, Self> = Box::new(|this, cell, body| {

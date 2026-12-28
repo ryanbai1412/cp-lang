@@ -1177,7 +1177,7 @@ impl<'a> Infer<'a> {
                         n => super::cell::lent_fields(&probe, n),
                     };
                     if let Some(steps) = steps {
-                        let Some((root, keys)) = self.hoist_indices(&ix, out) else {
+                        let Ok((root, keys)) = self.hoist_indices(&ix, out) else {
                             return;
                         };
                         let inner = move |cx: &mut Self, cell: TExpr, out: &mut Vec<TStmt>| {

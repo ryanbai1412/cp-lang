@@ -18,7 +18,7 @@ impl<'a> Infer<'a> {
     ) {
         match super::index::unparen(target.clone()) {
             next::Expr::Index(ix) => {
-                let Some((root, keys)) = self.hoist_indices(&ix, out) else {
+                let Ok((root, keys)) = self.hoist_indices(&ix, out) else {
                     return;
                 };
                 let inner = move |cx: &mut Self, cell: TExpr, out: &mut Vec<TStmt>| {
@@ -29,7 +29,7 @@ impl<'a> Infer<'a> {
             }
             next::Expr::Call(_) => {
                 // `t.at(i) = v`: `at` lends a place; the write runs while it is lent.
-                let Some(root) = self.lender_root(target) else {
+                let Ok(root) = self.lender_root(target) else {
                     return;
                 };
                 let inner = move |cx: &mut Self, cell: TExpr, out: &mut Vec<TStmt>| {
@@ -45,7 +45,7 @@ impl<'a> Infer<'a> {
                     Some((ix, super::cell::lent_fields(&probe, n)?))
                 });
                 if let Some((ix, fields)) = lent {
-                    let Some((root, mut keys)) = self.hoist_indices(&ix, out) else {
+                    let Ok((root, mut keys)) = self.hoist_indices(&ix, out) else {
                         return;
                     };
                     keys.push(super::cell::Level {
@@ -70,7 +70,7 @@ impl<'a> Infer<'a> {
     /// W8), else the write through the cell.
     fn set_place(&mut self, target: &next::Expr, v: TExpr, span: Span, out: &mut Vec<TStmt>) {
         if let next::Expr::Index(ix) = super::index::unparen(target.clone()) {
-            let Some((root, keys)) = self.hoist_indices(&ix, out) else {
+            let Ok((root, keys)) = self.hoist_indices(&ix, out) else {
                 return;
             };
             let held = v.clone();
@@ -137,7 +137,7 @@ impl<'a> Infer<'a> {
                 TStmt::Assign(p, v)
             });
         };
-        let Some((root, keys)) = self.hoist_indices(&ix, out) else {
+        let Ok((root, keys)) = self.hoist_indices(&ix, out) else {
             return;
         };
         // The cell's type, so `out[v] = j..i` of cuts is a piece (R04.4.4) and `a[i][j] = None`
@@ -198,7 +198,7 @@ impl<'a> Infer<'a> {
                 })
             });
         };
-        let Some((root, mut keys)) = self.hoist_indices(&ix, out) else {
+        let Ok((root, mut keys)) = self.hoist_indices(&ix, out) else {
             return;
         };
         let Some(last) = keys.pop() else {
@@ -206,7 +206,7 @@ impl<'a> Infer<'a> {
         };
         let fill = move |cx: &mut Self, c: TExpr, out: &mut Vec<TStmt>| {
             let c = super::cell::on_fields(c, &last.fields);
-            let Some(k) = cx.level_key(&c.ty, last.keys, span) else {
+            let Ok(k) = cx.level_key(&c.ty, last.keys, span) else {
                 return;
             };
             if !cx.keyed(&c.ty) {

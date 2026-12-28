@@ -235,7 +235,7 @@ impl Infer<'_> {
         let next::Expr::Index(ix) = super::index::unparen(place) else {
             return;
         };
-        let Some((root, keys)) = self.hoist_indices(&ix, out) else {
+        let Ok((root, keys)) = self.hoist_indices(&ix, out) else {
             return;
         };
         let sym = self.b.syms.of(self.syms, &n);

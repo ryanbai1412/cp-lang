@@ -801,10 +801,9 @@ impl<'a> Infer<'a> {
         if let Some(cause) = self.top_error(&b.ty) {
             return Self::error_said(span, cause);
         }
-        let seen = self.errors.len();
-        let Some(i) = self.index_parts(&b.ty, &indices, span) else {
-            let said = self.said_since(seen).unwrap_or_else(|| self.unsaid(span));
-            return Self::error_said(span, said);
+        let i = match self.index_parts(&b.ty, &indices, span) {
+            Ok(i) => i,
+            Err(said) => return Self::error_said(span, said),
         };
         match self.index_fn(&b.ty, &i.ty) {
             Some(f) => self.index_call(f, b, vec![Some(i)], span),

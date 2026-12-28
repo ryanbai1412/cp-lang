@@ -82,23 +82,23 @@ impl Infer<'_> {
         i: &next::Expr,
         j: &next::Expr,
         span: Span,
-    ) -> bool {
+    ) -> Option<Cause> {
         let point = |e: &next::Expr| !matches!(unparen(e.clone()), next::Expr::Range(_));
         if !point(i) || !point(j) {
-            return false;
+            return None;
         }
         let probe = self.probe(|cx| cx.expr(t, None));
         if !self.is_table(&probe.ty) {
-            return false;
+            return None;
         }
         let first = format!("{}[{}]", self.text(self.at(t)), self.text(self.at(i)));
         let text = cpl_diag::msgs::check::REMOVED_SYNTAX_INDEXES_TWICE_0_3
             .say(&[&first, &self.text(self.at(j))]);
         let help = "all indices go in one pair of brackets: `g[r, c]`, never `g[r][c]`";
         let code = cpl_diag::codes::REMOVED_SYNTAX;
-        self.err_help(span, Msg::verdict(code, text), Some(help.to_string()));
+        let said = self.fail_help(span, Msg::verdict(code, text), Some(help.to_string()));
         self.expr(j, None);
-        true
+        Some(said)
     }
     /// Runs `inner` while `root[k1][k2]..` is lent as a place: each level's cell through the
     /// `at` of its container's `IndexedMut` that lends one (R12.4.6), inside the level before.
@@ -125,7 +125,7 @@ impl Infer<'_> {
         if first.keys.is_empty() {
             return self.through_cell(root, rest, span, out, inner);
         }
-        let Some(key) = self.level_key(&root.ty, first.keys, span) else {
+        let Ok(key) = self.level_key(&root.ty, first.keys, span) else {
             return;
         };
         self.lend_cell(
@@ -153,7 +153,7 @@ impl Infer<'_> {
         };
         let set = move |this: &mut Self, c: TExpr, out: &mut Vec<TStmt>| {
             let c = on_fields(c, &last.fields);
-            let Some(k) = this.level_key(&c.ty, last.keys, span) else {
+            let Ok(k) = this.level_key(&c.ty, last.keys, span) else {
                 return;
             };
             if let Some(call) = this.index_set_held(c.clone(), k.clone(), value, span) {
@@ -171,9 +171,9 @@ impl Infer<'_> {
         base: &Ty,
         mut parts: Vec<TExpr>,
         span: Span,
-    ) -> Option<TExpr> {
-        if parts.len() == 1 {
-            return parts.pop();
+    ) -> Result<TExpr, Cause> {
+        if let [_] = &parts[..] {
+            return Ok(parts.remove(0));
         }
         let args: Vec<CallArg> = (parts.iter().cloned())
             .map(|p| {
@@ -184,12 +184,14 @@ impl Infer<'_> {
         if let Some(key) = self.ctor_key(base, &args, span) {
             return key;
         }
-        let d = self.shapes.tuple(parts.len())?;
+        let Some(d) = self.shapes.tuple(parts.len()) else {
+            return Err(self.unsaid(span));
+        };
         let tys = parts.iter().map(|p| p.ty.clone()).collect();
         let sets = (0..self.items.s(d).n_sets)
             .map(|_| self.new_set())
             .collect();
-        Some(TExpr {
+        Ok(TExpr {
             kind: TK::Struct(parts),
             ty: Ty::Struct(d, tys, sets),
             span,
@@ -202,7 +204,7 @@ impl Infer<'_> {
         s: &Ty,
         parts: &[next::Expr],
         span: Span,
-    ) -> Option<TExpr> {
+    ) -> Result<TExpr, Cause> {
         let args: Vec<CallArg> = parts.iter().map(CallArg::plain).collect();
         if let Some(key) = self.ctor_key(s, &args, span) {
             return key;
@@ -218,9 +220,9 @@ impl Infer<'_> {
         self.level_key(&base, checked, span)
     }
     /// The key `K(args)` of an array keyed by a struct `K` that is not a tuple or record; E0303
-    /// when `K` takes another number of arguments. `None` for any other key; `Some(None)` when
-    /// the key is an error, already reported.
-    fn ctor_key(&mut self, s: &Ty, args: &[CallArg], span: Span) -> Option<Option<TExpr>> {
+    /// when `K` takes another number of arguments. `None` for any other key; `Some(Err(..))`
+    /// with the cause when the key is an error.
+    fn ctor_key(&mut self, s: &Ty, args: &[CallArg], span: Span) -> Option<Result<TExpr, Cause>> {
         let k = self.key_of(s)?;
         let Ty::Struct(sid, targs, sets) = self.shallow(&k) else {
             return None;
@@ -235,12 +237,12 @@ impl Infer<'_> {
             let msg = format!(
                 "{n} indices into a `[{ks}]` array, whose key `{ks}` is built from {takes}"
             );
-            self.err_help(
+            let said = self.fail_help(
                 span,
                 Msg::verdict(cpl_diag::codes::WRONG_ARG_COUNT, msg),
                 Some(format!("index it with one key: `[{ks}(...)]`")),
             );
-            return Some(None);
+            return Some(Err(said));
         }
         let key = match sd.ctor {
             Some(new) => {
@@ -249,7 +251,10 @@ impl Infer<'_> {
             }
             None => self.construct(sid, targs, sets, args, span, Some(&k)),
         };
-        Some((!self.is_error(&key.ty)).then_some(key))
+        Some(match self.is_error(&key.ty) {
+            true => Err(self.error_of(&key.ty, span)),
+            false => Ok(key),
+        })
     }
     /// Runs `inner` while cell `key` of `b` is lent, through the `at` of `b`'s `IndexedMut`
     /// (R12.4.6).
@@ -409,7 +414,7 @@ impl Infer<'_> {
         if !writes {
             return false;
         }
-        let Some((root, mut keys)) = self.hoist_indices(&ix, out) else {
+        let Ok((root, mut keys)) = self.hoist_indices(&ix, out) else {
             return true;
         };
         if !fields.is_empty() {
@@ -485,22 +490,24 @@ impl Infer<'_> {
     }
     /// The root of `target`, checked as a place, and each level's keys, outer first, each read
     /// once into a temporary before any cell is lent, so `p[r] = p[p[r]]` reads `p` before
-    /// writing it (R12.4.6). `None` when `target` is diagnosed and nothing more is to be done.
+    /// writing it (R12.4.6). The cause when `target` is an error and nothing more is to be done.
     pub(super) fn hoist_indices(
         &mut self,
         target: &next::IndexExpr,
         out: &mut Vec<TStmt>,
-    ) -> Option<(TExpr, Vec<Level>)> {
+    ) -> Result<(TExpr, Vec<Level>), Cause> {
         let span = self.at(target);
-        let base = unparen(target.base()?);
+        let Some(base) = target.base().map(unparen) else {
+            return Err(Cause::Parse(self.b.item.at(span)));
+        };
         let idx: Vec<next::Expr> = target.indices().collect();
         let mut fields = Vec::new();
         let (root, mut keys) = match &base {
             next::Expr::Index(inner) => {
                 let i2: Vec<next::Expr> = inner.indices().collect();
                 if let (Some(t), [i2], [j]) = (inner.base(), &i2[..], &idx[..]) {
-                    if self.table_point_again(&t, i2, j, span) {
-                        return None;
+                    if let Some(said) = self.table_point_again(&t, i2, j, span) {
+                        return Err(said);
                     }
                 }
                 self.hoist_indices(inner, out)?
@@ -543,7 +550,7 @@ impl Infer<'_> {
             fields,
             keys: level,
         });
-        Some((root, keys))
+        Ok((root, keys))
     }
     /// `e` read once into a temporary; with `copy`, a copy of its own, so it borrows no place a
     /// later write changes. A name or a literal reads the same later, so it is read where used.

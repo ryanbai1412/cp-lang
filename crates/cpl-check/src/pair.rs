@@ -54,14 +54,14 @@ impl Infer<'_> {
         &mut self,
         x: &next::Expr,
         out: &mut Vec<TStmt>,
-    ) -> Option<(TExpr, Vec<Level>)> {
+    ) -> Result<(TExpr, Vec<Level>), Cause> {
         if let next::Expr::Index(ix) = x {
             return self.hoist_indices(ix, out);
         }
         if let Some((ix, n)) = super::cell::cell_path(x) {
             let probe = self.probe(|cx| cx.expr_as_typed(x, None));
             let Some(fields) = super::cell::lent_fields(&probe, n) else {
-                return Some((self.place(x), Vec::new()));
+                return Ok((self.place(x), Vec::new()));
             };
             return self.hoist_indices(&ix, out).map(|(root, mut keys)| {
                 keys.push(Level {
@@ -71,12 +71,12 @@ impl Infer<'_> {
                 (root, keys)
             });
         }
-        Some((self.lender_root(x)?, Vec::new()))
+        Ok((self.lender_root(x)?, Vec::new()))
     }
     /// Where `base.m()` lends its receiver to a `mut self` method `taker`: through the cells
     /// an index lends (`a[i].pop()`, R05.3.3) or the place a place pair's `mut` form lends
     /// (`r.last().push(x)`). `None` when `base` is read as a value, which keeps `trial`, its
-    /// check as a value; `Some(None)` when diagnosed. A lent receiver is checked again as a
+    /// check as a value; `Some(Err(..))` with the cause when diagnosed. A lent receiver is checked again as a
     /// place, so `trial` is discarded.
     pub(super) fn lent_recv(
         &mut self,
@@ -85,7 +85,7 @@ impl Infer<'_> {
         taker: Option<FnId>,
         trial: Trial,
         pre: &mut Vec<TStmt>,
-    ) -> Option<Option<(TExpr, Vec<Level>)>> {
+    ) -> Option<Result<(TExpr, Vec<Level>), Cause>> {
         let Some(lend) = self.lending(base, recv, taker, &trial) else {
             self.commit(trial);
             return None;
@@ -135,18 +135,17 @@ impl Infer<'_> {
     }
     /// `call` checked where its place is used (`r.last() += 1`, `mut r.last()`): the `mut` form
     /// of a place pair. `None` when it lends no place, said here.
-    pub(super) fn lender_root(&mut self, call: &next::Expr) -> Option<TExpr> {
+    pub(super) fn lender_root(&mut self, call: &next::Expr) -> Result<TExpr, Cause> {
         let span = self.at(call);
         self.b.allow_region = true;
         let root = self.expr(call, None);
         self.b.allow_region = false;
         if self.is_error(&root.ty) || self.is_lender(&root) {
-            return Some(root);
+            return Ok(root);
         }
         let code = cpl_diag::codes::TYPE_MISMATCH;
         let text = "this call does not lend a place, so it cannot be assigned or lent `mut`";
-        self.err(span, Msg::verdict(code, text));
-        None
+        Err(self.fail(span, Msg::verdict(code, text)))
     }
     /// Runs `inner` on the place lender call `call` lends, inside the region it opens.
     pub(super) fn through_lender(
