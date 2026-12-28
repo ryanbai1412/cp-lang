@@ -200,10 +200,9 @@ impl<'a> Infer<'a> {
             if let Some(m) = self.unwrap_method(&v.ty) {
                 return self.method_call(v, &m, vec![], span, false);
             }
-            let cause = self.error_cause(&v.ty).unwrap_or_else(|| {
-                let t = self.show(&v.ty);
-                self.fail(span, Unbuilt::Unwrap { ty: t })
-            });
+            let clash = self.clash_in(&v.ty);
+            let ty = self.show(&v.ty);
+            let cause = self.report(span, Unbuilt::Unwrap { ty }, clash);
             return mk(TK::Error, Ty::Error(cause));
         };
         // On a place this is the payload place itself (decision 776).

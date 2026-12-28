@@ -559,10 +559,9 @@ impl<'a> Infer<'a> {
         };
         let inner = (self.optional_of(&v.ty)).filter(|_| unwrap && !self.optional_pattern(pat));
         if unwrap && inner.is_none() && Self::name_pattern(pat) {
-            let cause = self.error_cause(&v.ty).unwrap_or_else(|| {
-                let t = self.show(&v.ty);
-                self.fail(span, Unbuilt::IfLet { ty: t })
-            });
+            let clash = self.clash_in(&v.ty);
+            let ty = self.show(&v.ty);
+            let cause = self.report(span, Unbuilt::IfLet { ty }, clash);
             // Its names are the error, so their uses say nothing more.
             self.bind_unknown(pat, false, &mut Vec::new(), &cause);
             return TExpr {

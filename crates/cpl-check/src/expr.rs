@@ -1508,10 +1508,9 @@ impl Infer<'_> {
         };
         self.coalesce_mixed(lhs, rhs, &l);
         let Some(inner) = self.optional_of(&l.ty) else {
-            let cause = self.error_cause(&l.ty).unwrap_or_else(|| {
-                let t = self.show(&l.ty);
-                self.fail(span, Unbuilt::Coalesce { ty: t })
-            });
+            let clash = self.clash_in(&l.ty);
+            let ty = self.show(&l.ty);
+            let cause = self.report(span, Unbuilt::Coalesce { ty }, clash);
             // The right side still checks, so its names resolve (editor/recovery.md).
             self.expr_dropped(rhs);
             return mk(TK::Error, Ty::Error(cause));
