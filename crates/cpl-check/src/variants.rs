@@ -196,7 +196,7 @@ impl Infer<'_> {
             })
             .collect();
         // A constructor's parameters are not `mut`, so it lends no index.
-        let (mut pre, fields, _) = self.flat_args(args, &formals, span);
+        let (mut pre, fields, ..) = self.flat_args(args, &formals, span);
         let fields = (fields.into_iter())
             .map(|a| match a {
                 TArg::Value(v) | TArg::Mut(v) => v,

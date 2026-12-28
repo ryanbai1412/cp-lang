@@ -40,7 +40,7 @@ fn a_type_error_is_full_but_not_syntax() {
 #[test]
 fn a_lowering_refusal_is_placed_at_its_node() {
     let mut ws = Workspace::closed();
-    let src = "@!multitest\nfn open_ell(z: Row, c: Int) -> Int = won(vote(z, c), vote(other(z), c), vote(other(z), c + 1))\nenum Front:\n    Behind(r: Row)\n@memo(map)\nfn best(c: 0..=n, f: Front) -> Int = match f:\n    Flush =>\n            z => open_ell(z, c) + best(c + 1, Front.Behind(z))\n";
+    let src = "@!multitest\n@memo(map)\nfn best(c: Int) -> Int:\n    let g = (z: Int) => best(z)\n    g(c)\nprint(best(1))\n";
     let f = set(&mut ws, src);
     let full = ws
         .snapshot()
@@ -51,7 +51,7 @@ fn a_lowering_refusal_is_placed_at_its_node() {
     let d = (full.iter())
         .find(|d| d.message.contains("names the lambda around it"))
         .unwrap_or_else(|| panic!("refused by lowering: {full:?}"));
-    let best = src.rfind("best(").unwrap() as u32;
+    let best = src.find("best(z)").unwrap() as u32;
     assert_eq!((d.span.start, d.span.end), (best, best + 4), "{d:?}");
 }
 

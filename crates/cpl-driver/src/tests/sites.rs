@@ -97,7 +97,7 @@ fn a_lowered_walk_keeps_its_body_site() {
 /// A part the checker left untyped traps at its own node in every frame lowering keeps: a fn
 /// body, a lambda, a lambda in a lambda, a test case, and code after a `with checks` line or
 /// after another item. The part is the smallest node the checker could not type: an
-/// operation or a call given `nope` is untyped as a whole.
+/// operation given `nope` is untyped as a whole, while a call keeps its declared result.
 #[test]
 fn an_untyped_part_traps_at_its_own_node_in_every_frame() {
     let programs = [
@@ -115,17 +115,17 @@ fn an_untyped_part_traps_at_its_own_node_in_every_frame() {
         (
             "test case",
             "print(1)\n@!multitest\nlet n: Int = read()\nprint(n + nope)\n",
-            "print(n + nope)",
+            "n + nope",
         ),
         (
             "after checks",
             "fn f() -> Int:\n    with checks(overflow: off):\n        print(1)\n        print(nope)\n    1\nprint(f())\n",
-            "print(nope)",
+            "nope",
         ),
         (
             "after an item",
             "print(1)\nfn g() -> Int = 2\nprint(g() + nope)\n",
-            "print(g() + nope)",
+            "g() + nope",
         ),
     ];
     for (frame, src, node) in programs {

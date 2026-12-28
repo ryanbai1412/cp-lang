@@ -2,7 +2,7 @@
 //! `in` its type does not have: the scan it likely meant (R12.4.7), and an operator its impls
 //! take another right side for (R08.1.5), and a label another language gives the argument
 //! (R06.1.6), and a default or a range given as arguments (R06.1.5).
-use super::call::{CallArg, Lend};
+use super::call::CallArg;
 use super::formal::Formal;
 use super::member::Called;
 use super::*;
@@ -392,7 +392,7 @@ impl<'a> Infer<'a> {
         args: &[CallArg],
         formals: &[Formal<'_>],
         span: Span,
-    ) -> (Vec<TStmt>, Vec<TStmt>, Vec<TArg>, Vec<Lend>) {
+    ) -> super::counted::BoundArgs {
         let (out, mut said) = self.said_in(|cx| cx.args(args, formals, span));
         let counted = (said.first()).is_some_and(|m| m.code == cpl_diag::codes::WRONG_ARG_COUNT)
             && args.iter().all(|a| a.label.is_none());

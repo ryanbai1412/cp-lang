@@ -6,7 +6,21 @@ use super::*;
 use cpl_items::decls::Role;
 use cpl_ops::intrinsic::{DomainOp, Intrinsic};
 
+/// A call's arguments bound to its parameters: the list literals they settle, what runs
+/// before the call, the arguments, what they lend, and the cause of the call's error when one
+/// does not bind or is in error.
+pub(super) type BoundArgs = (Vec<TStmt>, Vec<TStmt>, Vec<TArg>, Vec<Lend>, Option<Cause>);
+
 impl Infer<'_> {
+    /// The cause of the first argument in error: the call it is given to is the error too.
+    pub(super) fn arg_fault(&self, args: &[TArg]) -> Option<Cause> {
+        args.iter().find_map(|(TArg::Value(v) | TArg::Mut(v))| {
+            let Ty::Error(c) = self.shallow(&v.ty) else {
+                return None;
+            };
+            Some(c)
+        })
+    }
     /// Two compared operands, an anonymous range's position (or `?` one) beside an `Int` (or
     /// `?Int`), both read as `Int`s: its positions are the `Int`s in it (R04.4.30).
     pub(super) fn compared_ints(&mut self, l: TExpr, r: TExpr) -> (TExpr, TExpr) {
@@ -130,10 +144,10 @@ impl Infer<'_> {
         args: &[CallArg],
         formals: &[Formal<'_>],
         span: Span,
-    ) -> (Vec<TStmt>, Vec<TArg>, Vec<Lend>) {
-        let (mut doms, pre, args, lends) = self.args(args, formals, span);
+    ) -> (Vec<TStmt>, Vec<TArg>, Vec<Lend>, Option<Cause>) {
+        let (mut doms, pre, args, lends, fault) = self.args(args, formals, span);
         doms.extend(pre);
-        (doms, args, lends)
+        (doms, args, lends, fault)
     }
     /// Where the list literals the call being checked settles start: at its receiver's, when
     /// one was checked before its arguments, else at its arguments'.

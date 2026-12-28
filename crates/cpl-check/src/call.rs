@@ -528,8 +528,7 @@ impl Infer<'_> {
         }
         self.oblige(&f, span);
         self.solve();
-        let ((doms, mut pre, args, lends), said) =
-            self.says(|cx| cx.args_of(fd, args, &formals, span));
+        let (doms, mut pre, args, lends, said) = self.args_of(fd, args, &formals, span);
         // A call its arguments do not fit was diagnosed there, and one not built is refused:
         // its value is the error, and the bounds its type arguments would have met are not asked.
         if let Some(said) = refused.or(said) {
@@ -686,7 +685,7 @@ impl Infer<'_> {
                 })
                 .collect(),
         };
-        let ((mut pre, args, lends), said) = self.says(|cx| cx.flat_args(args, &formals, span));
+        let (mut pre, args, lends, said) = self.flat_args(args, &formals, span);
         if let Some(said) = said {
             return Self::error_said(span, said);
         }
@@ -907,7 +906,7 @@ impl Infer<'_> {
         args: &[CallArg],
         formals: &[Formal<'_>],
         span: Span,
-    ) -> (Vec<TStmt>, Vec<TStmt>, Vec<TArg>, Vec<Lend>) {
+    ) -> super::counted::BoundArgs {
         self.resolve_labels(args, formals);
         let packed;
         let args = match self.pack_variadic(args, formals, span) {
@@ -1175,7 +1174,8 @@ impl Infer<'_> {
             self.check_jagged(formals, &mut out, &mut pre);
         }
         let lends = lent.into_iter().flatten().map(|(_, l)| l).collect();
-        (self.settle_list_doms(doms), pre, out, lends)
+        let fault = misbound.or_else(|| self.arg_fault(&out));
+        (self.settle_list_doms(doms), pre, out, lends, fault)
     }
     /// `f(mut a[i])`: the call runs in the region that lends `a[i]`'s cell through its
     /// `IndexGet` role (R05.3.3), each lent index's region holding the next, so ownership

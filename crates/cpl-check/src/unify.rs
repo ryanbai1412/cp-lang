@@ -1427,33 +1427,39 @@ impl<'a> Infer<'a> {
                 let downstream = self.mentions_error(&have) || self.mentions_error(&want_s);
                 // As written, so a copy's parameter type stays one for link (R08.2.13).
                 let given = e.ty.clone();
-                if !self.unify(&given, want) && !downstream {
-                    let help = self.narrows_cells(&have, &want_s).then(|| {
-                        let text = self.text(span);
-                        format!("check each element into the range: `[x for x in {text}]`")
-                    });
-                    // A position of one domain is never one of another (R04.3.1).
-                    let code = match (self.shallow(&have), self.shallow(&want_s)) {
-                        (Ty::Dom(_), Ty::Dom(_)) => cpl_diag::codes::WRONG_DOMAIN,
-                        _ => cpl_diag::codes::TYPE_MISMATCH,
-                    };
-                    self.err_help(
-                        span,
-                        Msg::verdict(
-                            code,
-                            format!(
-                                "expected `{}`, found `{}`",
-                                self.show(&want_s),
-                                self.show(&have)
-                            ),
-                        ),
-                        help,
-                    );
-                    self.char_literal_habit(&want_s, span);
+                if self.unify(&given, want) || downstream {
+                    return e;
                 }
-                e
+                self.unfit(e, &have, &want_s)
             }
         }
+    }
+    /// `e` of type `have` where `want_s` is wanted and no coercion fits: said, and the error.
+    fn unfit(&mut self, e: TExpr, have: &Ty, want_s: &Ty) -> TExpr {
+        let span = e.span;
+        let help = self.narrows_cells(have, want_s).then(|| {
+            let text = self.text(span);
+            format!("check each element into the range: `[x for x in {text}]`")
+        });
+        // A position of one domain is never one of another (R04.3.1).
+        let code = match (self.shallow(have), self.shallow(want_s)) {
+            (Ty::Dom(_), Ty::Dom(_)) => cpl_diag::codes::WRONG_DOMAIN,
+            _ => cpl_diag::codes::TYPE_MISMATCH,
+        };
+        let c = self.fail_help(
+            span,
+            Msg::verdict(
+                code,
+                format!(
+                    "expected `{}`, found `{}`",
+                    self.show(want_s),
+                    self.show(have)
+                ),
+            ),
+            help,
+        );
+        self.char_literal_habit(want_s, span);
+        Self::error_said(span, c)
     }
     /// The same type with new, empty sets: the type of a place two values with different sets both flow into.
     pub(super) fn join_ty(&mut self, t: &Ty) -> Ty {
