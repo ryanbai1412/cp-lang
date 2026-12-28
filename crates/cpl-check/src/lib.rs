@@ -902,7 +902,6 @@ pub enum ConstError {
 pub struct Checker<'a> {
     cx: Infer<'a>,
     /// How many errors the declarations gave before any item.
-    errs: sink::Said,
     top: Vec<ItemId>,
     values: Vec<SourceId>,
     structs: Vec<StructId>,
@@ -1023,10 +1022,10 @@ impl<'a> Checker<'a> {
         if let Some(top) = keyed.top() {
             cx.read_top(&top);
         }
-        let errs = cx.sink.here();
+        // The top level is the outermost body: what it says is all said from here.
+        cx.sink.enter_body();
         Checker {
             cx,
-            errs,
             top: Vec::new(),
             values: Vec::new(),
             structs: Vec::new(),
@@ -1102,7 +1101,7 @@ impl<'a> Checker<'a> {
     /// An item decls found misdeclared at `at`, reported with the check's errors.
     pub fn misdeclared(&mut self, at: SourceId, code: cpl_diag::Code, msg: String) {
         let msg = Msg::at(at, Msg::verdict(code, msg));
-        self.cx.sink.say_aside(msg, &mut self.errs);
+        self.cx.sink.say_aside(msg);
     }
 
     /// Struct `s`'s field types, whose constant arguments `finish` checks.
@@ -1128,7 +1127,7 @@ impl<'a> Checker<'a> {
                     ),
                 ),
             );
-            cx.sink.say_aside(msg, &mut self.errs);
+            cx.sink.say_aside(msg);
         }
     }
 
@@ -1154,7 +1153,6 @@ impl<'a> Checker<'a> {
     fn finished(self) -> (BodyAnswer, Infer<'a>) {
         let Checker {
             mut cx,
-            errs,
             top,
             values,
             structs,
@@ -1312,7 +1310,7 @@ impl<'a> Checker<'a> {
         if let Some(r) = &root {
             entry::call_root(&mut cx, r, &mut main_out);
         }
-        cx.close_body(errs);
+        cx.close_body();
         if let Some((count, body)) = cases {
             let doms: Vec<(DomId, String)> = (cx.b.block_doms[case_doms..].iter())
                 .map(|k| (k.clone(), cx.domains[&k].name.clone()))
@@ -1386,7 +1384,7 @@ impl<'a> Checker<'a> {
             g.ty = cx.zonk(&g.ty);
         }
         let ran = |item: &ItemId| top.contains(item) && !left_out.contains(item);
-        cx.unexplained_top(&globals, &ran, errs);
+        cx.unexplained_top(&globals, &ran);
         for text in cx.foreign_text("the top level") {
             cx.sink.say(Msg::internal(text));
         }
@@ -1618,7 +1616,7 @@ impl<'a> Infer<'a> {
             *t = self.fresh_open(t, &at);
         }
         self.inst = inst;
-        let errs = self.sink.here();
+        let outer_said = self.sink.enter_body();
         let calls0 = self.b.calls.len();
         let names0 = self.names_len();
         let lends_last = |b: &next::Block| matches!(b.stmts().last(), Some(next::Stmt::Lend(_)));
@@ -1797,7 +1795,7 @@ impl<'a> Infer<'a> {
                 }
             },
         };
-        self.close_body(errs);
+        self.close_body();
         self.b.frames = frames;
         let mut out = TypedFn {
             self_local: self.b.self_local,
@@ -1815,7 +1813,7 @@ impl<'a> Infer<'a> {
         // Typed once checked: no later body changes this one's types (`SetTy::AddedAt`, `SetTy::Global`).
         self.zonk_fn(&mut out);
         self.settle_records();
-        self.unexplained_errors(&out.locals, errs);
+        self.unexplained_errors(&out.locals);
         out.requires = self.rejected_defaults();
         out.calls = self.b.calls.split_off(calls0);
         for text in self.foreign_text(&format!("`{}`", f.name)) {
@@ -1839,6 +1837,7 @@ impl<'a> Infer<'a> {
         if let Some(done) = &self.inst {
             self.inst_done = done.iter().map(|t| self.concrete(t)).collect();
         }
+        self.sink.leave_body(outer_said);
         self.b.reopen(outer);
         out
     }

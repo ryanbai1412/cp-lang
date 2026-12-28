@@ -115,14 +115,14 @@ impl Infer<'_> {
         // Its lambdas, ranges and set calls are numbered from its own start, whoever read it.
         let made = std::mem::take(&mut self.made);
         let copy = std::mem::replace(&mut self.copy, 0);
-        let errs = self.sink.here();
+        let outer_said = self.sink.enter_body();
         let mut out = Vec::new();
         let want = (k.ty.as_ref()).map(|t| self.body_ty(t, &mut out));
         let mut e = self.expr(&k.init, want.as_ref());
         if let Some(t) = &want {
             e = self.coerce(e, t);
         }
-        self.close_body(errs);
+        self.close_body();
         self.zonk_expr(&mut e);
         for s in &mut out {
             self.zonk_stmt(s);
@@ -140,21 +140,12 @@ impl Infer<'_> {
         let resolved = self.resolved_since(0);
         let scopes = self.scoped_since(0);
         (self.made, self.copy) = (made, copy);
+        self.sink.leave_body(outer_said);
         let own = std::mem::replace(&mut self.b, reader);
         let tops = own.let_ranges.into_iter();
         (self.b.let_ranges).extend(tops.filter(|(v, _)| matches!(v, VarRef::Global(_))));
         let ty = e.ty.clone();
-        let row = Local {
-            binds: None,
-            name: k.name.clone(),
-            ty: ty.clone(),
-            top: true,
-            mutable: false,
-            fixed: true,
-            let_at: None,
-            synthetic: false,
-            temp: false,
-        };
+        let row = const_row(&k.name, &ty);
         let body = TExpr {
             span: e.span,
             ty: ty.clone(),
@@ -176,6 +167,21 @@ impl Infer<'_> {
         self.consts.insert(c.0, (row, init));
         self.const_busy.remove(&c);
         Ok((VarRef::Named(cpl_ty::ty::Named::Const(c.0)), ty))
+    }
+}
+
+/// The row a library const's value takes, under its name.
+fn const_row(name: &str, ty: &Ty) -> Local {
+    Local {
+        binds: None,
+        name: name.into(),
+        ty: ty.clone(),
+        top: true,
+        mutable: false,
+        fixed: true,
+        let_at: None,
+        synthetic: false,
+        temp: false,
     }
 }
 

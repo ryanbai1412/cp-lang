@@ -84,11 +84,11 @@ impl Infer<'_> {
             );
         }
     }
-    /// A named local whose final type holds an error that no diagnostic since `errs` explains
+    /// A named local whose final type holds an error that no diagnostic of its body explains
     /// is a checker bug, said at its `let` rather than as a link error far away (fuzz seed 76:
     /// `List(List(xs))` left its items an error).
-    pub(super) fn unexplained_errors(&mut self, locals: &[Local], errs: super::sink::Said) {
-        if self.sink.said_since(errs) {
+    pub(super) fn unexplained_errors(&mut self, locals: &[Local]) {
+        if self.sink.body_said() {
             return;
         }
         let bad = locals.iter().filter(|l| !l.synthetic && !l.temp);
@@ -116,18 +116,13 @@ impl Infer<'_> {
     /// a constant's run and a tool build's left-out lines fill none of the others. A binding
     /// inside top-level code (a block's `let`, a lambda's parameter, a default's `v => false`)
     /// is made only by checking that code, so each is kept.
-    pub(super) fn unexplained_top(
-        &mut self,
-        globals: &[Local],
-        ran: &dyn Fn(&ItemId) -> bool,
-        errs: super::sink::Said,
-    ) {
+    pub(super) fn unexplained_top(&mut self, globals: &[Local], ran: &dyn Fn(&ItemId) -> bool) {
         let lets = (self.top_keys.iter().zip(&self.top_slots))
             .filter(|((item, ..), _)| ran(item))
             .filter_map(|(_, &g)| globals.get(g));
         let inner = globals.iter().filter(|l| !l.top);
         let kept: Vec<Local> = lets.chain(inner).cloned().collect();
-        self.unexplained_errors(&kept, errs);
+        self.unexplained_errors(&kept);
     }
     /// The expression that solved `v` to a type, past the variables it was solved to.
     fn decider(&self, mut v: usize) -> String {

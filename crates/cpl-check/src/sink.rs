@@ -6,10 +6,12 @@ use super::*;
 #[derive(Default)]
 pub(super) struct Sink {
     said: Vec<Msg>,
+    /// Where the body being checked began saying: what it said is everything since.
+    body: Said,
 }
 
 /// How far a sink had said at one point: where a scope began.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub(super) struct Said(usize);
 
 impl Said {
@@ -26,6 +28,19 @@ impl Sink {
     pub(super) fn said_since(&self, at: Said) -> bool {
         self.said.len() > at.0
     }
+    /// Opens a body's scope: what is said from here is the body's. The scope it opened in
+    /// comes back, for `leave_body` to reopen once the body is checked.
+    pub(super) fn enter_body(&mut self) -> Said {
+        let here = self.here();
+        std::mem::replace(&mut self.body, here)
+    }
+    pub(super) fn leave_body(&mut self, outer: Said) {
+        self.body = outer;
+    }
+    /// Whether the body being checked said anything, a body it checked on demand included.
+    pub(super) fn body_said(&self) -> bool {
+        self.said_since(self.body)
+    }
     pub(super) fn said_nothing(&self) -> bool {
         self.said.is_empty()
     }
@@ -38,10 +53,10 @@ impl Sink {
         self.said.push(msg);
         k
     }
-    /// Says `msg` and moves `scope` past it: a diagnostic said outside that scope's body.
-    pub(super) fn say_aside(&mut self, msg: Msg, scope: &mut Said) {
+    /// Says `msg` outside the body being checked: an item's, which no body said.
+    pub(super) fn say_aside(&mut self, msg: Msg) {
         self.said.push(msg);
-        scope.0 += 1;
+        self.body.0 += 1;
     }
     /// Says `msg` unless an equal one was said.
     pub(super) fn say_once(&mut self, msg: Msg) {
