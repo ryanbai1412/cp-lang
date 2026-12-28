@@ -470,11 +470,7 @@ impl Infer<'_> {
             let space = self.space(&pat, &xt);
             if known
                 && self
-                    .useful(
-                        &rows,
-                        std::slice::from_ref(&space),
-                        std::slice::from_ref(&xt),
-                    )
+                    .useful(&rows, std::slice::from_ref(&space), &[Some(xt.clone())])
                     .is_none()
             {
                 self.err(
@@ -521,7 +517,7 @@ impl Infer<'_> {
         self.b.joining = was_joining;
         let ty = ty.unwrap_or(Ty::Unit);
         let missing = counted
-            .then(|| self.useful(&rows, &[Space::Any], std::slice::from_ref(&xt)))
+            .then(|| self.useful(&rows, &[Space::Any], &[Some(xt.clone())]))
             .flatten();
         let mut tail = match missing {
             Some(w) => {

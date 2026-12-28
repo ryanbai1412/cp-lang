@@ -961,12 +961,12 @@ impl Infer<'_> {
             _ => self.field_tys(t).map(|(_, tys)| vec![(String::new(), tys)]),
         }
     }
-    /// A value of the types `tys` that `q` matches and no row does, if there is one.
+    /// A value of the types `tys` (`None`: not known) that `q` matches and no row does, if any.
     pub(super) fn useful(
         &self,
         rows: &[Vec<Space>],
         q: &[Space],
-        tys: &[Ty],
+        tys: &[Option<Ty>],
     ) -> Option<Vec<Space>> {
         let Some((head, rest)) = q.split_first() else {
             return rows.is_empty().then(Vec::new);
@@ -992,15 +992,15 @@ impl Infer<'_> {
                 })
                 .collect()
         };
-        let ctors = self.ctors(&tys[0]);
+        let ctors = tys[0].as_ref().and_then(|t| self.ctors(t));
         match head {
             Space::Or(alts) => alts
                 .iter()
                 .find_map(|a| self.useful(rows, &[vec![a.clone()], rest.to_vec()].concat(), tys)),
             Space::Ctor(c, ps) => {
                 let field_tys = (ctors.as_ref().and_then(|cs| cs.get(*c))).map_or_else(
-                    || vec![Ty::Error(Cause::Pending); ps.len()],
-                    |c| c.1.clone(),
+                    || vec![None; ps.len()],
+                    |c| c.1.iter().cloned().map(Some).collect(),
                 );
                 let w = self.useful(
                     &spec(*c, ps.len()),
@@ -1033,7 +1033,7 @@ impl Infer<'_> {
                         let w = self.useful(
                             &spec(c, ftys.len()),
                             &q,
-                            &[ftys.clone(), rest_tys.to_vec()].concat(),
+                            &[ftys.iter().cloned().map(Some).collect(), rest_tys.to_vec()].concat(),
                         )?;
                         let (inner, after) = w.split_at(ftys.len());
                         Some([vec![Space::Ctor(c, inner.to_vec())], after.to_vec()].concat())
