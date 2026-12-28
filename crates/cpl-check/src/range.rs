@@ -505,7 +505,7 @@ impl Infer<'_> {
                 // An end that is an error node leaves the range one too, not a range of `Int`.
                 if self.is_error(&first.ty) {
                     self.expr(hi, None);
-                    return Self::error_node(span);
+                    return Self::error_said(span, self.error_of(&first.ty, span));
                 }
                 let first = match self.unknown(&first.ty) {
                     true => self.coerce(first, &Ty::Int),
@@ -705,7 +705,8 @@ impl Infer<'_> {
                     (None, Some(v))
                 };
                 return Err(Box::new(
-                    (self.cut_piece(l, h, inclusive, d, span)).unwrap_or(Self::error_node(span)),
+                    (self.cut_piece(l, h, inclusive, d, span))
+                        .unwrap_or_else(|| self.unsaid_node(span)),
                 ));
             }
             let at = self.end_position(v, &ord);
