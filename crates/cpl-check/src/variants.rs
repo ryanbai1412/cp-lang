@@ -463,10 +463,10 @@ impl Infer<'_> {
                 continue;
             };
             self.b.scopes.push(HashMap::new());
-            let mut binds = Vec::new();
-            let (test, said) = self.says(|cx| cx.refute(&pat, &whole, false, &mut binds));
+            let mut binds = pattern::Binds::default();
+            let test = self.refute(&pat, &whole, false, &mut binds);
             // A pattern in error says nothing of which values the arms meet.
-            counted &= said.is_none();
+            counted &= binds.flaw.is_none();
             let space = self.space(&pat, &xt);
             if known
                 && self
@@ -506,10 +506,14 @@ impl Infer<'_> {
             built.push(match guard {
                 None => {
                     rows.push(vec![space]);
-                    (test, false, mk(TK::Block(binds, Some(Box::new(body))), bt))
+                    (
+                        test,
+                        false,
+                        mk(TK::Block(binds.lets, Some(Box::new(body))), bt),
+                    )
                 }
                 Some(g) => {
-                    let g = mk(TK::Block(binds, Some(Box::new(g))), Ty::Bool);
+                    let g = mk(TK::Block(binds.lets, Some(Box::new(g))), Ty::Bool);
                     (Self::both(test, Some(g)), true, body)
                 }
             });

@@ -1,9 +1,11 @@
 //! Patterns: the test a value meets and the names it binds (R01.7), and whether a list of them
 //! covers a type (R02.7.4).
 use cpl_ty::ty::Cause;
+mod binds;
 mod destructure;
 mod literal_union;
 mod optional;
+pub(super) use binds::Binds;
 
 use super::*;
 use cpl_base::unbuilt::Unbuilt;
@@ -307,12 +309,13 @@ impl Infer<'_> {
         pat: &next::Pattern,
         v: &TExpr,
         mutable: bool,
-        binds: &mut Vec<TStmt>,
+        binds: &mut Binds,
     ) -> Option<TExpr> {
         let span = self.at(pat);
         let mk = |kind, ty| TExpr { kind, ty, span };
         if let Some(cause) = self.untyped(v, span) {
-            self.bind_unknown(pat, mutable, binds, &cause);
+            self.bind_unknown(pat, mutable, &mut binds.lets, &cause);
+            binds.flawed(cause);
             return None;
         }
         match pat {
@@ -324,7 +327,7 @@ impl Infer<'_> {
                     PathForm::Bind(n) => self.refute_name(&n, span, v, mutable, binds),
                     PathForm::None => {
                         if self.optional_of(&v.ty).is_none() {
-                            self.mismatch(span, "`None`", &v.ty);
+                            binds.flawed(self.mismatch(span, "`None`", &v.ty));
                             return None;
                         }
                         Some(Self::absent(v.clone(), span))
@@ -345,17 +348,23 @@ impl Infer<'_> {
                     t @ Ty::Struct(..) => {
                         let lit = self.expr(&e, Some(&t));
                         let lit = self.coerce(lit, &t);
+                        binds.flaw_in(self.error_in([&lit]));
                         return Some(self.op_call(CmpOp::Eq, v.clone(), lit, span));
                     }
                     t => {
                         let t = self.show(&t);
-                        self.err(span, Unbuilt::LiteralPattern { ty: t });
+                        binds.flawed(self.say(
+                            self.b.item.at(span),
+                            Unbuilt::LiteralPattern { ty: t },
+                            None,
+                        ));
                         return None;
                     }
                 };
                 let here = self.coerce(v.clone(), &t);
                 let lit = self.expr(&e, Some(&t));
                 let lit = self.coerce(lit, &t);
+                binds.flaw_in(self.error_in([&lit]));
                 Some(mk(
                     TK::Cmp(CmpOp::Eq, Box::new(here), Box::new(lit)),
                     Ty::Bool,
@@ -373,14 +382,14 @@ impl Infer<'_> {
                     }
                     _ => {
                         let what = format!("a tuple pattern of {}", ps.len());
-                        self.mismatch(span, &what, &v.ty);
+                        binds.flawed(self.mismatch(span, &what, &v.ty));
                         None
                     }
                 }
             }
             next::Pattern::Record(r) => {
                 let Some((s, tys)) = self.field_tys(&v.ty) else {
-                    self.mismatch(span, "a record pattern", &v.ty);
+                    binds.flawed(self.mismatch(span, "a record pattern", &v.ty));
                     return None;
                 };
                 let names: Vec<String> = self.field_names(s);
@@ -391,7 +400,10 @@ impl Infer<'_> {
                     let code = cpl_diag::codes::TYPE_MISMATCH;
                     let have = names.len();
                     let n = fields.len();
-                    self.err(span, Msg::verdict(code, format!("this names {n} of the record's {have} fields; write `..` for the rest")));
+                    let msg = format!(
+                        "this names {n} of the record's {have} fields; write `..` for the rest"
+                    );
+                    binds.flawed(self.say(self.b.item.at(span), Msg::verdict(code, msg), None));
                 }
                 let mut at = Vec::new();
                 for (n, p) in &fields {
@@ -400,10 +412,9 @@ impl Infer<'_> {
                         None => {
                             let code = cpl_diag::codes::UNKNOWN_FIELD;
                             let t = self.show(&v.ty);
-                            self.err(
-                                n.span(),
-                                Msg::verdict(code, format!("`{t}` has no field `{}`", n.text())),
-                            );
+                            let msg = format!("`{t}` has no field `{}`", n.text());
+                            let at = self.b.item.at(n.span());
+                            binds.flawed(self.say(at, Msg::verdict(code, msg), None));
                         }
                     }
                 }
@@ -423,7 +434,7 @@ impl Infer<'_> {
         span: Span,
         v: &TExpr,
         mutable: bool,
-        binds: &mut Vec<TStmt>,
+        binds: &mut Binds,
     ) -> Option<TExpr> {
         if let Some((e, _)) = self.enum_of(&v.ty) {
             if let Some(i) = self.variant_named(e, n.text()) {
@@ -432,7 +443,7 @@ impl Infer<'_> {
         }
         let l = self.bind_as(n.text(), v.ty.clone(), mutable, span);
         self.binds(l, n);
-        binds.push(TStmt::Let(l, v.clone()));
+        binds.lets.push(TStmt::Let(l, v.clone()));
         None
     }
     /// `E.V(p, q)`, `some(p)` or the domain pattern `V(j)` against `v`.
@@ -443,7 +454,7 @@ impl Infer<'_> {
         span: Span,
         v: &TExpr,
         mutable: bool,
-        binds: &mut Vec<TStmt>,
+        binds: &mut Binds,
     ) -> Option<TExpr> {
         let mk = |kind, ty| TExpr { kind, ty, span };
         let mut head = path[path.len() - 1].text();
@@ -468,18 +479,13 @@ impl Infer<'_> {
         if let (1, Some(dty)) = (path.len(), self.domain_named(head)) {
             let [p] = args else {
                 let code = cpl_diag::codes::WRONG_ARG_COUNT;
-                self.err(
-                    span,
-                    Msg::verdict(
-                        code,
-                        format!("`{head}(..)` takes 1 pattern, found {}", args.len()),
-                    ),
-                );
+                let msg = format!("`{head}(..)` takes 1 pattern, found {}", args.len());
+                binds.flawed(self.say(self.b.item.at(span), Msg::verdict(code, msg), None));
                 return None;
             };
             let t = self.shallow(&v.ty);
             if t != Ty::Int && !t.is_int_range() {
-                self.mismatch(span, &format!("`{head}(..)`"), &v.ty);
+                binds.flawed(self.mismatch(span, &format!("`{head}(..)`"), &v.ty));
                 return None;
             }
             let x = self.coerce(v.clone(), &Ty::Int);
@@ -490,16 +496,14 @@ impl Infer<'_> {
             return Self::both(Some(flag), rest);
         }
         let Some((e, targs)) = self.enum_of(&v.ty) else {
-            self.mismatch(span, &format!("`{head}`"), &v.ty);
+            binds.flawed(self.mismatch(span, &format!("`{head}`"), &v.ty));
             return None;
         };
         let Some(i) = self.pattern_variant(path, e) else {
             let en = self.items.s(e).name.clone();
             let code = cpl_diag::codes::UNKNOWN_FIELD;
-            self.err(
-                span,
-                Msg::verdict(code, format!("`{en}` has no variant `{head}`")),
-            );
+            let msg = Msg::verdict(code, format!("`{en}` has no variant `{head}`"));
+            binds.flawed(self.say(self.b.item.at(span), msg, None));
             return None;
         };
         let (p, tys) = self.variant_tys(e, &targs, i);
@@ -509,7 +513,7 @@ impl Infer<'_> {
                 code,
                 format!("`{head}` has {} fields, found {}", tys.len(), args.len()),
             );
-            self.err(span, msg);
+            binds.flawed(self.say(self.b.item.at(span), msg, None));
         }
         let payload = mk(
             TK::Payload(Box::new(v.clone()), i),
@@ -531,7 +535,7 @@ impl Infer<'_> {
         v: &TExpr,
         tys: &[Ty],
         mutable: bool,
-        binds: &mut Vec<TStmt>,
+        binds: &mut Binds,
     ) -> Option<TExpr> {
         let mut test = None;
         for (p, k) in ps {
@@ -549,7 +553,8 @@ impl Infer<'_> {
                 Part::Pat(p) => self.refute(p, &part, mutable, binds),
                 Part::Name(n) => match self.untyped(&part, span) {
                     Some(cause) => {
-                        self.bind_error(n, mutable, span, binds, &cause);
+                        self.bind_error(n, mutable, span, &mut binds.lets, &cause);
+                        binds.flawed(cause);
                         None
                     }
                     None => self.refute_name(n, span, &part, mutable, binds),
@@ -566,13 +571,14 @@ impl Infer<'_> {
         alts: &[next::Pattern],
         v: &TExpr,
         mutable: bool,
-        binds: &mut Vec<TStmt>,
+        binds: &mut Binds,
     ) -> Option<TExpr> {
         let mut each: Vec<(Option<TExpr>, Vec<TStmt>)> = Vec::new();
         for a in alts.iter().rev() {
-            let mut b = Vec::new();
+            let mut b = Binds::default();
             let t = self.refute(a, v, mutable, &mut b);
-            each.push((t, b));
+            binds.flaw_in(b.flaw);
+            each.push((t, b.lets));
         }
         each.reverse();
         let names = |cx: &Self, b: &[TStmt]| -> Vec<(String, VarRef)> {
@@ -621,13 +627,8 @@ impl Infer<'_> {
             let these = names(self, &b);
             if these.iter().map(|n| &n.0).ne(first.iter().map(|n| &n.0)) {
                 let code = cpl_diag::codes::TYPE_MISMATCH;
-                self.err(
-                    span,
-                    Msg::verdict(
-                        code,
-                        "each alternative of a `|` pattern binds the same names",
-                    ),
-                );
+                let msg = "each alternative of a `|` pattern binds the same names";
+                binds.flawed(self.say(self.b.item.at(span), Msg::verdict(code, msg), None));
             }
             // Each alternative binds the first's names.
             let b = (b.into_iter())
@@ -654,7 +655,6 @@ impl Infer<'_> {
                 None => then,
             };
         }
-        let _ = binds;
         Some(chain)
     }
 

@@ -127,20 +127,6 @@ impl Infer<'_> {
         let said = self.sink.take_since(n);
         (r, said)
     }
-    /// `f`'s result and the cause of the first thing it said, if it said anything; what it
-    /// said stays said.
-    pub(super) fn says<R>(&mut self, f: impl FnOnce(&mut Self) -> R) -> (R, Option<Cause>) {
-        let seen = self.sink.here();
-        let r = f(self);
-        let said = self.sink.said_since(seen).then(|| {
-            Cause::Said(DiagRef {
-                item: self.b.item.clone(),
-                layer: Layer::Body,
-                k: seen.k(),
-            })
-        });
-        (r, said)
-    }
     #[track_caller]
     pub(super) fn push_said(&mut self, msg: Msg) -> Cause {
         if let Some(at) = (msg.at.as_ref()).filter(|a| self.sink.is_damaged(a)) {

@@ -574,11 +574,11 @@ impl<'a> Infer<'a> {
             };
         }
         let (hold, read) = self.held(v);
-        let mut binds = Vec::new();
+        let mut binds = pattern::Binds::default();
         let mutable = mutable && inner.is_some();
         let test = self.refute_in(pat, read, inner, mutable, &mut binds);
         let rest = self.cond_in(more, span);
-        let then = mk(TK::Block(binds, Some(Box::new(rest))));
+        let then = mk(TK::Block(binds.lets, Some(Box::new(rest))));
         let body = match test {
             Some(t) => mk(TK::If(
                 Box::new(t),
@@ -1066,7 +1066,7 @@ impl<'a> Infer<'a> {
             let (hold, read) = self.held(v);
             out.extend(hold);
             let none = otherwise(self);
-            let mut binds = Vec::new();
+            let mut binds = pattern::Binds::default();
             // `let (a, b) = o else:` unwraps `o` as `let x = o else:` does (R02.4.2).
             let inner = self
                 .optional_of(&read.ty)
@@ -1079,7 +1079,7 @@ impl<'a> Infer<'a> {
                     span: at,
                 }));
             }
-            return out.extend(binds);
+            return out.extend(binds.lets);
         };
         let mutable = mutable || var;
         let want = declared.map(|t| self.optional_ty(t));

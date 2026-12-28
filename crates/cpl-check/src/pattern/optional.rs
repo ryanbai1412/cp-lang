@@ -11,7 +11,7 @@ impl Infer<'_> {
         read: TExpr,
         inner: Option<Ty>,
         mutable: bool,
-        binds: &mut Vec<TStmt>,
+        binds: &mut super::Binds,
     ) -> Option<TExpr> {
         let Some(inner) = inner else {
             return self.refute(pat, &read, mutable, binds);
@@ -52,22 +52,17 @@ impl Infer<'_> {
         span: Span,
         v: &TExpr,
         mutable: bool,
-        binds: &mut Vec<TStmt>,
+        binds: &mut super::Binds,
     ) -> Option<TExpr> {
         let mk = |kind, ty| TExpr { kind, ty, span };
         let Some(inner) = self.optional_of(&v.ty) else {
-            self.mismatch(span, &format!("`{head}(..)`"), &v.ty);
+            binds.flawed(self.mismatch(span, &format!("`{head}(..)`"), &v.ty));
             return None;
         };
         let [p] = args else {
             let code = cpl_diag::codes::WRONG_ARG_COUNT;
-            self.err(
-                span,
-                Msg::verdict(
-                    code,
-                    format!("`{head}(..)` takes 1 pattern, found {}", args.len()),
-                ),
-            );
+            let msg = format!("`{head}(..)` takes 1 pattern, found {}", args.len());
+            binds.flawed(self.say(self.b.item.at(span), Msg::verdict(code, msg), None));
             return None;
         };
         let flag = mk(TK::Field(Box::new(v.clone()), 0), Ty::Bool);
