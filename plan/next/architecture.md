@@ -175,6 +175,35 @@ Mechanical, each under a second, run in the hook and CI:
    `design/next/`, `design/v2/` and the step-by-step plans are archived, so
    no agent reads two competing designs.
 
+## The year architecture (2026-12-28)
+
+The shape above stands; no rewrite. What the migration still owes, in order, and what the
+tooling built on it needs (Ryan, 2026-12-28):
+
+1. **Checker error type and solver** (K3-K5, `design/check.md`): every `Ty::Error` carries
+   its `Cause`; one `Solver` with an undo log, transactions and interned types; no cells in
+   `cpl-check`; files under the size caps.
+2. **Driver is query wiring only.** Editor analysis (cursor, names, completion, hover,
+   signatures, rename, outline, docs, highlight) moves out of the driver and `cpl-api` into
+   one `ide` crate between them; tools still see only `cpl-api`.
+3. **`cpl-diag` is vocabulary**: codes and message data every stage may name; rendering lives
+   in `cpl-api`.
+4. **Executors have fixed roles.** `interp` is the reference: the oracle the other two are
+   compared against, and the tracer and debugger; users never get it from `cpl run`.
+   `engine` runs `cpl run`, test, stress and the playground and covers the whole language: a
+   form it cannot run is a failure the suite reports, never a silent fall back to `interp`.
+   `cpp` is the submission.
+5. **Foundation the tools need**, each owned by one layer:
+   - incrementality per function body, so an edit re-checks what it touched (K6-K8);
+   - a contest model in `cpl-api` as data (problem, samples, multitest, interactive,
+     checker, limits, verdicts), so cli, test, stress, judge and lsp share it;
+   - source maps from generated C++ and runtime errors back to `.cp` spans;
+   - std built once into a shipped artifact, not re-checked per run (p1.11/12);
+   - release builds and C++ output compiled by GCC, Clang and MSVC on Linux, macOS and
+     Windows in CI.
+6. **One design home**: `plan/next/` and `handbook/design/architecture.md` agree; the other
+   architecture descriptions go.
+
 ## What this keeps, changes and deletes against today
 
 Keeps, because the requirements force it: the cpl-driver stage split, the
