@@ -119,6 +119,14 @@ impl Infer<'_> {
             k: 0,
         })
     }
+    /// `f`'s result and what it said, taken out of the body's diagnostics for the caller to
+    /// keep, relabel or drop: the sink's scope (check.md 4.3).
+    pub(super) fn said_in<R>(&mut self, f: impl FnOnce(&mut Self) -> R) -> (R, Vec<Msg>) {
+        let n = self.errors.len();
+        let r = f(self);
+        let said = self.errors.split_off(n);
+        (r, said)
+    }
     /// The first thing said since `seen` things had been, if anything was.
     pub(super) fn said_since(&self, seen: usize) -> Option<Cause> {
         (self.errors.len() > seen).then(|| {

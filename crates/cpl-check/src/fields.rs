@@ -174,10 +174,9 @@ impl Infer<'_> {
                             })
                             .collect();
                         let v = self.at_field(parts, at);
-                        let n = self.errors.len();
-                        each(self, v, &mut stmts);
+                        let ((), said) = self.said_in(|cx| each(cx, v, &mut stmts));
                         let name = self.field_name(&Ty::Struct(p, targs.clone(), Vec::new()), k);
-                        self.field_said(n, name, fty);
+                        self.field_said(said, name, fty);
                     }
                     if stmts.is_empty() {
                         continue;
@@ -217,10 +216,9 @@ impl Infer<'_> {
                     })
                     .collect();
                 let v = self.at_field(parts, at);
-                let n = self.errors.len();
-                each(self, v, out);
+                let ((), said) = self.said_in(|cx| each(cx, v, out));
                 let name = self.field_name(&held[0].1, i);
-                self.field_said(n, name, &shapes[0][i]);
+                self.field_said(said, name, &shapes[0][i]);
             }
         }
         self.b.fields_at = outer;
@@ -243,12 +241,12 @@ impl Infer<'_> {
     }
     /// In an instance copy, what checking one field's copy of a walk found wrong is said at
     /// the instance's call, with the field it is wrong at (R08.2.13).
-    fn field_said(&mut self, n: usize, field: String, ty: &Ty) {
-        if self.inst.is_none() || self.errors.len() <= n {
-            return;
+    fn field_said(&mut self, said: Vec<Msg>, field: String, ty: &Ty) {
+        if self.inst.is_none() {
+            return self.errors.extend(said);
         }
         let shown = self.show(ty);
-        for mut m in self.errors.split_off(n) {
+        for mut m in said {
             if let Some(at) = m.at.clone() {
                 m.labels
                     .push((at, format!("at the field `{field}: {shown}`")));
@@ -401,10 +399,9 @@ impl Infer<'_> {
                     }
                 })
                 .collect();
-            let n = self.errors.len();
-            let e = self.walk_field(span, parts, &pat, &body, fty);
+            let (e, said) = self.said_in(|cx| cx.walk_field(span, parts, &pat, &body, fty));
             let name = self.field_name(&Ty::Struct(d, targs.to_vec(), Vec::new()), i);
-            self.field_said(n, name, fty);
+            self.field_said(said, name, fty);
             out.push(CallArg {
                 label: None,
                 value: ArgValue::Checked(Box::new(e)),

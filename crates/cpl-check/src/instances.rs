@@ -42,11 +42,10 @@ impl Infer<'_> {
         let body = self.body_key(g, im);
         let k = copy_of(&body, Some(&targs));
         self.ids.insts.insert((body, targs.clone()), k);
-        let n = self.errors.len();
-        let tf = self.nested(g, k, Some(targs));
+        let (tf, inner) = self.said_in(|cx| cx.nested(g, k, Some(targs)));
         let fixed = std::mem::take(&mut self.inst_done);
         let mut said = std::mem::take(&mut self.walk_errs);
-        said.extend(self.errors.split_off(n));
+        said.extend(inner);
         for m in said {
             if !self.errors.contains(&m) {
                 self.errors.push(m);
