@@ -92,8 +92,12 @@ impl Infer<'_> {
             return;
         }
         let bad = locals.iter().filter(|l| !l.synthetic && !l.temp);
-        // An error the parser caused is the parser's diagnostic's to explain.
-        let unexplained = |c: Cause| !matches!(c, Cause::Parse(_));
+        // An error the parser caused, or another item or layer said, is that diagnostic's to
+        // explain; one this body said and then dropped, or never said, is a checker bug.
+        let unexplained = |c: Cause| match c {
+            Cause::Said(d) => d.layer == Layer::Body && d.item == self.b.item,
+            c => !matches!(c, Cause::Parse(_)),
+        };
         let Some(l) = (bad.into_iter()).find(|l| self.error_cause(&l.ty).is_some_and(unexplained))
         else {
             return;
