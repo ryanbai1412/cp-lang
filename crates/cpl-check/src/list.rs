@@ -18,22 +18,26 @@ impl Infer<'_> {
     /// `room`, of the type `want` names when it has that trait and else a `List` of the element
     /// type it gives (R01.8.8). A literal's local is `$list`, which says its length is the
     /// pushes that follow.
+    /// The `@role(list)` struct, or the diagnostic that none fills it.
+    pub(super) fn list_made(&mut self, span: Span) -> Result<StructId, Cause> {
+        let list = self.role_structs.role_struct(Role::List);
+        list.ok_or_else(|| self.fail(span, Msg::internal("no struct is filling `@role(list)`")))
+    }
     fn new_list(
         &mut self,
         name: &str,
         room: usize,
         want: Option<&Ty>,
         span: Span,
-    ) -> Option<(Filling, TStmt)> {
-        let list = self.list_struct(span)?;
+    ) -> Result<(Filling, TStmt), Cause> {
+        let list = self.list_made(span)?;
         let tr = (self.syms.get("[]")).and_then(|op| self.rows.literal_trait(op));
         let fns = tr.map(|tr| self.methods.trait_fns(tr)).unwrap_or_default();
         let (Some(tr), [(new, nf), (push, pf), ..]) = (tr, &fns[..]) else {
-            self.err(
+            return Err(self.fail(
                 span,
                 Msg::internal("no trait marked `@literal(\"[]\")` with two fns"),
-            );
-            return None;
+            ));
         };
         let (new, push) = (
             self.items.text(*new).to_string(),
@@ -100,7 +104,7 @@ impl Infer<'_> {
                 span,
             },
         );
-        Some((
+        Ok((
             Filling {
                 read,
                 elem,
@@ -151,7 +155,7 @@ impl Infer<'_> {
         let want = cells.as_ref().or(want);
         self.b.scopes.push(HashMap::new());
         let e = match self.new_list("$list", xs.len(), want, span) {
-            Some((l, init)) => {
+            Ok((l, init)) => {
                 let mut stmts = vec![init];
                 for x in xs {
                     let push = self.push_onto(&l, x, span);
@@ -159,7 +163,7 @@ impl Infer<'_> {
                 }
                 filled(stmts, l, span)
             }
-            None => error(span),
+            Err(said) => Self::error_said(span, said),
         };
         self.b.scopes.pop();
         e
@@ -168,7 +172,7 @@ impl Infer<'_> {
     /// A list of the checked `vs`, as a literal of them is.
     pub(super) fn list_of(&mut self, vs: Vec<TExpr>, span: Span) -> TExpr {
         match self.new_list("$list", vs.len(), None, span) {
-            Some((l, init)) => {
+            Ok((l, init)) => {
                 let mut stmts = vec![init];
                 for v in vs {
                     let push = self.push_value(&l, v, span);
@@ -176,7 +180,7 @@ impl Infer<'_> {
                 }
                 filled(stmts, l, span)
             }
-            None => error(span),
+            Err(said) => Self::error_said(span, said),
         }
     }
 
@@ -231,16 +235,16 @@ impl Infer<'_> {
         span: Span,
     ) -> TExpr {
         let Some(body) = body else {
-            return error(span);
+            return self.unread(span);
         };
         self.b.scopes.push(HashMap::new());
         let e = match self.new_list("$comp", 0, want, span) {
-            Some((l, init)) => {
+            Ok((l, init)) => {
                 let mut stmts = vec![init];
                 self.comp_clauses(&l, &body, &clauses, span, &mut stmts);
                 filled(stmts, l, span)
             }
-            None => error(span),
+            Err(said) => Self::error_said(span, said),
         };
         self.close_scope(span);
         e
@@ -257,7 +261,7 @@ impl Infer<'_> {
     ) -> TExpr {
         self.b.scopes.push(HashMap::new());
         let e = match self.new_list("$fill", 0, want, span) {
-            Some((l, init)) => {
+            Ok((l, init)) => {
                 let mut stmts = vec![init];
                 let each = |cx: &mut Self, out: &mut Vec<TStmt>| {
                     let v = cx.arm_body(body, Some(&l.elem));
@@ -267,7 +271,7 @@ impl Infer<'_> {
                 self.for_over(pats, walk, each, span, &mut stmts);
                 filled(stmts, l, span)
             }
-            None => error(span),
+            Err(said) => Self::error_said(span, said),
         };
         self.close_scope(span);
         e
@@ -326,14 +330,6 @@ fn filled(stmts: Vec<TStmt>, l: Filling, span: Span) -> TExpr {
     TExpr {
         kind: TK::Block(stmts, Some(Box::new(l.read))),
         ty,
-        span,
-    }
-}
-
-fn error(span: Span) -> TExpr {
-    TExpr {
-        kind: TK::Error,
-        ty: Ty::Error(Cause::Pending),
         span,
     }
 }

@@ -4,7 +4,6 @@ use super::expr::block;
 use super::member::Called;
 use super::*;
 use cpl_items::decls::Role;
-use cpl_ty::ty::Cause;
 
 impl Infer<'_> {
     /// `gen(args)` as a value: the `@role(recipe)` struct around a closure whose body walks
@@ -39,11 +38,7 @@ impl Infer<'_> {
             } => {
                 let m = self.items.t(tr.tr).methods.get(&method).copied();
                 let Some((false, elem)) = m.and_then(|m| self.items.f(m).region.clone()) else {
-                    return TExpr {
-                        kind: TK::Error,
-                        ty: Ty::Error(Cause::Pending),
-                        span,
-                    };
+                    return self.unsaid_node(span);
                 };
                 let mut tys = vec![*self_ty];
                 tys.extend(tr.args.iter().cloned());

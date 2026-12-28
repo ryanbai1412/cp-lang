@@ -16,11 +16,7 @@ use cpl_syntax::TokenKind;
 impl<'a> Infer<'a> {
     /// Std's `@role(list)` struct, which literals, comprehensions and tables build.
     pub(super) fn list_struct(&mut self, span: Span) -> Option<StructId> {
-        let list = self.role_structs.role_struct(Role::List);
-        if list.is_none() {
-            self.err(span, Msg::internal("no struct is filling `@role(list)`"));
-        }
-        list
+        self.list_made(span).ok()
     }
     pub(super) fn binary(&mut self, op: BinOp, l: TExpr, r: TExpr, span: Span) -> TExpr {
         if let Some(cause) = self.top_error(&l.ty).or_else(|| self.top_error(&r.ty)) {

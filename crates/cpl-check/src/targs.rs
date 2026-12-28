@@ -4,24 +4,18 @@ use super::expr::block;
 use super::member::{bare_name, written_types, Called};
 use super::*;
 use cpl_base::unbuilt::Unbuilt;
-use cpl_ty::ty::Cause;
 
 impl Infer<'_> {
     /// `f<A>` named as a value: the closure that calls `f` with `A`, as `f` alone is.
     pub(super) fn generic_value(&mut self, g: &next::GenericExpr, span: Span) -> TExpr {
         let targs = &written_types(g);
-        let err = TExpr {
-            kind: TK::Error,
-            ty: Ty::Error(Cause::Pending),
-            span,
-        };
         let Some((base, n)) = g
             .base()
             .and_then(|b| Some((bare_name(&b)?, b)))
             .map(|(n, b)| (b, n))
         else {
-            self.err(span, Unbuilt::Expression { kind: kind_name(g) });
-            return err;
+            let said = self.fail(span, Unbuilt::Expression { kind: kind_name(g) });
+            return Self::error_said(span, said);
         };
         let n = n.as_str();
         let fd = (self.lookup(n).is_none())
@@ -41,23 +35,23 @@ impl Infer<'_> {
                         return block(pre, v);
                     }
                 }
-                self.err(span, Unbuilt::TypeArgsValue);
-                return err;
+                let said = self.fail(span, Unbuilt::TypeArgsValue);
+                return Self::error_said(span, said);
             }
             // Anything else is what the name alone is: unknown, the error, or a value that
             // takes no type arguments.
             let alone = self.expr(&base, None);
             if self.is_error(&alone.ty) {
-                return err;
+                return Self::error_said(span, self.error_of(&alone.ty, span));
             }
-            self.err(
+            let said = self.fail(
                 span,
                 Msg::verdict(
                     cpl_diag::codes::TYPE_MISMATCH,
                     format!("`{n}` takes no type arguments"),
                 ),
             );
-            return err;
+            return Self::error_said(span, said);
         };
         let mut pre = Vec::new();
         let given: Vec<Ty> = (targs.iter())
