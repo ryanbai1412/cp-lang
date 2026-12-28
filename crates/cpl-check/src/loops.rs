@@ -244,16 +244,20 @@ impl<'a> Infer<'a> {
             [p] => self.let_pattern(p, false, item, &mut open),
             ps => {
                 let tys = self.field_tys(&elem).map(|(_, t)| t).unwrap_or_default();
-                if tys.len() != ps.len() && !self.mentions_error(&elem) {
+                let fault = (tys.len() != ps.len()).then(|| {
+                    let clash = self.clash_in(&elem);
                     let (k, n, t) = (ps.len(), tys.len(), self.show(&elem));
                     let what = format!("these {k} patterns name the parts of `{t}`, which has {n}");
-                    self.err(span, Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, what));
-                }
+                    self.report(
+                        span,
+                        Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, what),
+                        clash,
+                    )
+                });
                 for (k, p) in ps.iter().enumerate() {
-                    let ty = tys
-                        .get(k)
-                        .cloned()
-                        .unwrap_or_else(|| Ty::Error(self.unsaid(span)));
+                    let ty = tys.get(k).cloned().unwrap_or_else(|| {
+                        Ty::Error(fault.clone().unwrap_or_else(|| self.unsaid(span)))
+                    });
                     let kind = TK::Field(Box::new(item.clone()), k);
                     self.let_pattern(p, false, TExpr { kind, ty, span }, &mut open);
                 }

@@ -27,6 +27,10 @@ impl Infer<'_> {
             None => Clash::Shape,
         }
     }
+    /// What a verdict on `t` alone meets: the first error it holds, or `t` itself.
+    pub(super) fn clash_in(&self, t: &Ty) -> Clash {
+        self.error_cause(t).map_or(Clash::Shape, Clash::AtError)
+    }
     /// Says `msg` at `span` for a real mismatch; one that reached an earlier error is that
     /// error's, and says nothing more. Either way, the cause of the type that fails here.
     #[track_caller]

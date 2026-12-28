@@ -246,10 +246,9 @@ impl<'a> Infer<'a> {
     ) {
         let mk = |kind, ty| TExpr { kind, ty, span };
         let Some(inner) = self.optional_of(&cell.ty) else {
-            if !self.mentions_error(&cell.ty) {
-                let ty = self.show(&cell.ty);
-                self.err(span, Unbuilt::Coalesce { ty });
-            }
+            let clash = self.clash_in(&cell.ty);
+            let ty = self.show(&cell.ty);
+            self.report(span, Unbuilt::Coalesce { ty }, clash);
             return;
         };
         let init = self.expr(value, Some(&inner));
@@ -386,12 +385,13 @@ impl<'a> Infer<'a> {
                 let tys = match self.field_tys(&whole.ty) {
                     Some((_, tys)) if tys.len() == places.len() => tys,
                     _ => {
-                        if !self.mentions_error(&whole.ty) {
-                            let (t, n) = (self.show(&whole.ty), places.len());
-                            let code = cpl_diag::codes::TYPE_MISMATCH;
-                            let text = format!("these {n} places take the parts of `{t}`, which has another number");
-                            self.err(span, Msg::verdict(code, text));
-                        }
+                        let clash = self.clash_in(&whole.ty);
+                        let (t, n) = (self.show(&whole.ty), places.len());
+                        let code = cpl_diag::codes::TYPE_MISMATCH;
+                        let text = format!(
+                            "these {n} places take the parts of `{t}`, which has another number"
+                        );
+                        self.report(span, Msg::verdict(code, text), clash);
                         return;
                     }
                 };

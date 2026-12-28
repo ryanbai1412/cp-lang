@@ -21,23 +21,12 @@ impl Infer<'_> {
             (_, Some(decls::Member::Method(m, ts, ss))) => {
                 self.call_member(s, (m, ts, ss), vec![TArg::Value(i)], span, false)
             }
-            _ if self.mentions_error(&rt) => {
-                return Self::error_said(span, self.error_of(&rt, span))
-            }
             _ => {
+                let clash = self.clash_in(&rt);
                 let shown = self.show(&rt);
-                let said = self.fail(
-                    span,
-                    Msg::verdict(
-                        cpl_diag::codes::NOT_INDEXABLE,
-                        format!("`{shown}` is not indexed: it has no `Indexed` impl"),
-                    ),
-                );
-                return TExpr {
-                    kind: TK::Error,
-                    ty: Ty::Error(said),
-                    span,
-                };
+                let text = format!("`{shown}` is not indexed: it has no `Indexed` impl");
+                let msg = Msg::verdict(cpl_diag::codes::NOT_INDEXABLE, text);
+                return Self::error_said(span, self.report(span, msg, clash));
             }
         };
         TExpr {

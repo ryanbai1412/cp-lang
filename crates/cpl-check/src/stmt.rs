@@ -423,11 +423,9 @@ impl<'a> Infer<'a> {
     }
     /// Why a `let ... else` over `t` is refused: an error `t` holds, or the refusal said here.
     fn let_else_refused(&mut self, t: &Ty, at: Span) -> Cause {
-        if self.mentions_error(t) {
-            return self.error_of(t, at);
-        }
-        let t = self.show(t);
-        self.fail(at, Unbuilt::LetElse { ty: t })
+        let clash = self.clash_in(t);
+        let ty = self.show(t);
+        self.report(at, Unbuilt::LetElse { ty }, clash)
     }
     /// Top-level items, each from its own item, with what a `let p = mut a[i]` among them
     /// holds run inside its lend.
