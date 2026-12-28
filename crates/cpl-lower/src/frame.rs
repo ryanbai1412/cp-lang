@@ -378,16 +378,17 @@ impl Lw<'_> {
     /// Refuses `u` at node `span` of the body being lowered: with `refuse_item`, the only way
     /// a refusal is said. An `Unbuilt::Bug` comes here directly, never dropped.
     #[track_caller]
-    pub(super) fn refuse(&mut self, u: Unbuilt, span: Span) {
+    pub(super) fn refuse(&mut self, u: Unbuilt, span: Span) -> Cause {
         let at = self.scope.off.at(span);
-        self.say(at, u);
+        self.say(at, u)
     }
     /// Refuses `u` at node `e`, unless an error-typed node in `e` already explains it: the
     /// check error that typed that node is the one diagnostic for the cause (recovery.md R4).
     #[track_caller]
-    pub(super) fn refuse_node(&mut self, u: Unbuilt, e: &TExpr) {
-        if !explained(e) {
-            self.refuse(u, e.span);
+    pub(super) fn refuse_node(&mut self, u: Unbuilt, e: &TExpr) -> Cause {
+        match explanation(e) {
+            Some(cause) => cause,
+            None => self.refuse(u, e.span),
         }
     }
     /// Refuses `u` at fn `f`'s declaration, another item than the body being lowered.
@@ -398,9 +399,16 @@ impl Lw<'_> {
         self.say(at, u);
     }
     #[track_caller]
-    fn say(&mut self, at: SourceId, u: Unbuilt) {
+    fn say(&mut self, at: SourceId, u: Unbuilt) -> Cause {
         debug_assert!(!matches!(u, Unbuilt::Bug(_)), "lower: {u}");
+        let k = u32::try_from(self.out.errors.len()).expect("a body says fewer than 2^32 things");
+        let cause = Cause::Said(DiagRef {
+            item: at.item.clone(),
+            layer: Layer::Lower,
+            k,
+        });
         self.out.errors.push(Msg::at(at, Msg::from(u)));
+        cause
     }
     pub(super) fn site(&mut self, span: Span) -> Site {
         let at = self.scope.off.at(span);
@@ -460,11 +468,15 @@ pub(super) fn lw<'a>(v: &ItemIn<'a>) -> Lw<'a> {
     }
 }
 
-/// Whether a check error explains a refusal at `e`: some node in it is error-typed.
-fn explained(e: &TExpr) -> bool {
-    let mut bad = false;
-    e.each(&mut |x| bad |= x.ty.is_error());
-    bad
+/// The check error that explains a refusal at `e`: the cause of the first error-typed node in it.
+fn explanation(e: &TExpr) -> Option<Cause> {
+    let mut cause = None;
+    e.each(&mut |x| {
+        if let (None, Ty::Error(c)) = (&cause, &x.ty) {
+            cause = Some(c.clone());
+        }
+    });
+    cause
 }
 
 /// The place of what no item holds: the program's file as a whole.
@@ -528,12 +540,16 @@ mod tests {
     fn a_refusal_over_an_error_typed_node_is_explained() {
         let int = |n| Box::new(node(TK::Int(n), Ty::Int));
         let clean = node(TK::Bin(BinOp::Add, int(1), int(2)), Ty::Int);
-        assert!(!explained(&clean));
-        let bad = Box::new(node(TK::Error, Ty::Error(Cause::Pending)));
+        assert!(explanation(&clean).is_none());
+        let at = nowhere();
+        let bad = Box::new(node(TK::Error, Ty::Error(Cause::Parse(at.clone()))));
         let deep = node(
             TK::Neg(Box::new(node(TK::Bin(BinOp::Add, int(1), bad), Ty::Int))),
             Ty::Int,
         );
-        assert!(explained(&deep));
+        let Some(Cause::Parse(got)) = explanation(&deep) else {
+            panic!("the error-typed node's cause explains the refusal");
+        };
+        assert_eq!(got, at);
     }
 }

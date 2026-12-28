@@ -39,6 +39,8 @@ pub enum Layer {
     Items,
     /// A fn's or top-level statement's body.
     Body,
+    /// Lowering's refusal of a body the check let through.
+    Lower,
 }
 
 impl PartialEq for Cause {

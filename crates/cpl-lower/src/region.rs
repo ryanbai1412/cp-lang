@@ -18,8 +18,7 @@ impl Lw<'_> {
             (VarRef::Global(g), None) => self.globals[*g].clone(),
             (VarRef::Named(_), None) => {
                 let what = "a const bound in a body".to_string();
-                self.refuse(Unbuilt::Bug(what), span);
-                Ty::Error(Cause::Pending)
+                Ty::Error(self.refuse(Unbuilt::Bug(what), span))
             }
         };
         match (var, remapped) {
