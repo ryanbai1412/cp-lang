@@ -22,8 +22,8 @@ mod said;
 mod scope;
 mod tables;
 
-pub(super) use said::unbuilt;
-use said::{said_ty, type_arg_count, unknown};
+pub(super) use said::{items_said, said_ty, unbuilt};
+use said::{type_arg_count, unknown};
 pub use tables::top_type;
 
 pub use axis::static_axis;

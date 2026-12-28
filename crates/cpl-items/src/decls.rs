@@ -9,7 +9,6 @@ use cpl_base::ids::{ItemId, SourceId};
 use cpl_base::unbuilt::Unbuilt;
 use cpl_diag::Span;
 pub use cpl_ty::roles::Role;
-use cpl_ty::ty::Cause;
 pub use decorated::{DecoratorNames, DecoratorWord};
 pub use imports::{UseNames, UseWord};
 pub use marks::MarkIndex;
@@ -1462,8 +1461,8 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
                 trait_impl::left_to_trait(t, declared, item.at(p.name_span), &what, &mut errors)
             }
             (None, None, None) => {
-                errors.push(untyped(item.at(p.name_span), d.syms.text(p.name)));
-                Ty::Error(Cause::Pending)
+                let m = untyped(item.at(p.name_span), d.syms.text(p.name));
+                tyconv::said_ty(Some(&item), &mut errors, m)
             }
         };
         param_syms.push(p.name);

@@ -541,8 +541,9 @@ pub(super) fn left_to_trait(
     let m = format!(
         "{what} leaves its type to the trait's, which names one of the trait fn's generics that the impl's fn does not declare; declare it, or write the type"
     );
+    let cause = super::tyconv::items_said(Some(&at.item), errors.len());
     errors.push(Msg::at(at, Msg::verdict(cpl_diag::codes::UNKNOWN_TYPE, m)));
-    Ty::Error(Cause::Pending)
+    Ty::Error(cause)
 }
 
 /// An `impl Trait for T` body holds only the trait's members and its supertraits' (R08.1.2):
