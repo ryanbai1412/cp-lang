@@ -261,6 +261,14 @@ impl Default for Recorded {
 }
 
 impl Infer<'_> {
+    /// How many name reads this body has recorded: those resolved, and those of a lambda not
+    /// yet bound.
+    pub(super) fn reads_len(&self) -> (usize, usize) {
+        (
+            self.b.recorded.resolved.len(),
+            self.b.recorded.unbound_reads.len(),
+        )
+    }
     pub(super) fn names_len(&self) -> (usize, usize) {
         (self.b.recorded.resolved.len(), self.b.recorded.scopes.len())
     }
@@ -484,9 +492,14 @@ impl Infer<'_> {
     /// `f(args)`, refused as `e` before it checked its arguments: each written one that names
     /// something still checks, so those names resolve (editor/recovery.md), and what that says
     /// is dropped, since the call would have given it the type it lacks. One that recorded a
-    /// name since `from` was checked; one naming nothing records nothing, and checking it again
-    /// could only repeat its errors.
-    pub(super) fn check_refused_args(&mut self, c: &next::CallExpr, e: &TExpr, from: usize) {
+    /// name since `from` (as `reads_len` said) was checked; one naming nothing records nothing,
+    /// and checking it again could only repeat its errors.
+    pub(super) fn check_refused_args(
+        &mut self,
+        c: &next::CallExpr,
+        e: &TExpr,
+        from: (usize, usize),
+    ) {
         if !matches!(e.kind, TK::Error) || !self.recording() {
             return;
         }
@@ -496,9 +509,10 @@ impl Infer<'_> {
         for x in written {
             let (lo, hi) = Self::ids(&x);
             let names = x.syntax().tokens().any(|t| t.kind() == TokenKind::Ident);
-            let since = self.b.recorded.resolved.get(from..).unwrap_or_default();
+            let r = &self.b.recorded;
             let here = |at: &NodeRef| at.item == self.b.item && (lo..=hi).contains(&at.node);
-            let seen = since.iter().any(|r| here(&r.at));
+            let seen = (r.resolved.get(from.0..).unwrap_or_default().iter()).any(|r| here(&r.at))
+                || (r.unbound_reads.get(from.1..).unwrap_or_default().iter()).any(|r| here(&r.1));
             if names && !seen {
                 let mark = self.mark();
                 self.expr(&x, None);

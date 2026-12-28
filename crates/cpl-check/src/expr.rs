@@ -880,7 +880,7 @@ impl<'a> Infer<'a> {
     /// `callee(args)`: a method, a conversion into a core type or domain, a variant, a fold of
     /// a generator, a declared fn, a fn chosen by the type it returns, or a fn value.
     fn call(&mut self, c: &next::CallExpr, want: Option<&Ty>, span: Span) -> TExpr {
-        let from = self.b.recorded.resolved.len();
+        let from = self.reads_len();
         let e = self.call_value_of(c, want, span);
         self.check_refused_args(c, &e, from);
         e

@@ -420,3 +420,13 @@ fn a_line_between_two_levels_stays_in_its_block() {
     assert_eq!(ds.len(), 1, "{ds:?}");
     assert!(ds[0].contains("program:5:1: E0002"), "{ds:?}");
 }
+
+/// A nested `fn` read as a value inside itself, by a call that is refused, is read once: its
+/// one error, and its token resolves once.
+#[test]
+fn a_refused_call_reads_its_own_fn_once() {
+    let src = "fn main():\n    fn record(r: Int):\n        print(record)\nmain()\n";
+    let ds: Vec<String> = diags(src).iter().map(|d| d.to_string()).collect();
+    assert_eq!(ds.len(), 1, "{ds:#?}");
+    assert!(ds[0].contains("does not implement `Show`"), "{ds:#?}");
+}
