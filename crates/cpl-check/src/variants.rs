@@ -226,31 +226,17 @@ impl Infer<'_> {
         } else {
             let owned = s.owned.clone();
             let (ty, span) = (made.ty.clone(), made.span);
-            let blank = self.b.env.syms.intern(self.syms, "");
-            let unnamed = vec![blank; self.b.generics.len()];
-            let module = std::mem::replace(&mut self.b.module, s.module);
-            let item = std::mem::replace(&mut self.b.item, s.item.clone());
             // Each value's copy of the struct's domains records nothing (editor/resolution.md §4).
-            let resolving = std::mem::replace(&mut self.b.recorded.on, false);
-            let scopes = std::mem::replace(&mut self.b.env.scopes, vec![HashMap::new()]);
-            let generics = std::mem::replace(&mut self.b.generics, unnamed);
-            let shown = self.b.shown.clone();
-            self.b.shown.get_or_insert_with(|| generics.clone());
-            let held = self.temp("$made", ty.clone());
-            pre.push(TStmt::Let(held, made));
-            let self_local = self.b.env.self_local.take();
-            let outer = self.b.env.made.replace(held);
-            for (k, c, size) in owned {
-                self.set_owned_ends(k, c, &size, &ty, &mut pre);
-            }
-            self.b.module = module;
-            self.b.recorded.on = resolving;
-            self.b.item = item;
-            self.b.env.scopes = scopes;
-            self.b.env.self_local = self_local;
-            self.b.env.made = outer;
-            self.b.generics = generics;
-            self.b.shown = shown;
+            let held = self.in_decl(s.module, s.item.clone(), |cx| {
+                let held = cx.temp("$made", ty.clone());
+                pre.push(TStmt::Let(held, made));
+                let outer = cx.b.env.made.replace(held);
+                for (k, c, size) in owned {
+                    cx.set_owned_ends(k, c, &size, &ty, &mut pre);
+                }
+                cx.b.env.made = outer;
+                held
+            });
             TExpr {
                 kind: TK::Var(held),
                 ty,

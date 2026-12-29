@@ -309,8 +309,8 @@ field names its row in the commit that adds it, and one that fits no row stops t
 ### 5.2 Nested frames
 
 `env.nested(frame, |c| ..)` covers lexical frames only: lambdas, block fns, default arguments and
-constructor bodies. A frame carries `module`, `item`, `generics`, `shown`, which default
-arguments and constructors change today (`defaults.rs` ~18-44, `variants.rs` ~211-235).
+constructor bodies. A frame carries `module`, `item`, `generics`, `shown` (done for default
+arguments and constructors: `in_decl`; done for lambdas: `Fence`).
 
 ### 5.3 Copies, instances and constants
 
