@@ -163,7 +163,7 @@ Law: `op(a, b)` is `a` or `b`.
 
 The ops of [`each`], one per component; a structure takes it through [`Monoid.of`].
 
-- `fn monoid<T>(self) -> Monoid<T>` — \(O(\mathit{components})\); The monoid on `T` that applies the i-th op to the i-th components, with the tuple of their identities as its identity.; traps: never (an op with no known identity is a compile-time error)
+- `fn monoid<T>(self) -> lends Monoid<T> where fields(Ms): FromOp<fields(T)>` — \(O(\mathit{components})\); The monoid on `T` that applies the i-th op to the i-th components, with the tuple of their identities as its identity.; traps: never (an op with no known identity is a compile-time error)
 
 ## `struct AddAction`
 

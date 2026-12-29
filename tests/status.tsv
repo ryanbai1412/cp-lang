@@ -7263,6 +7263,12 @@ core-08/impl-domain-d-beside-f64.cp	run	canonical	pass
 core-08/impl-domain-d-beside-f64.cp	run	cpp	pass	
 core-08/impl-domain-d-beside-f64.cp	run	engine	pass	
 core-08/impl-domain-d-beside-f64.cp	run	interp	pass	
+core-08/impl-field-bound-checks-the-impls-fields.cp	check	next	pass	
+core-08/impl-field-bound-checks-the-impls-fields.cp	run	canonical	pass	
+core-08/impl-field-bound-checks-the-impls-fields.cp	run	cpp	pass	
+core-08/impl-field-bound-checks-the-impls-fields.cp	run	engine	pass	
+core-08/impl-field-bound-checks-the-impls-fields.cp	run	interp	pass	
+core-08/impl-field-bound-unmet-is-e0606.cp	check	next	pass	E0606: item 2 of `(Int, a function)` is a `a function`, which does not implement `Show` = help: `fields(..): Show` asks it of every field
 core-08/impl-fn-params-take-the-traits-types.cp	check	next	pass	
 core-08/impl-fn-params-take-the-traits-types.cp	run	canonical	pass	
 core-08/impl-fn-params-take-the-traits-types.cp	run	cpp	pass	

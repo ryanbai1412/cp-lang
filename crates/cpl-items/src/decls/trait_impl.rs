@@ -201,25 +201,8 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
         }
         r
     });
-    let mut ibounds = Vec::new();
-    // What a bound's trait says of its associated types: the impl that chose them met it, so
-    // the impl's fns assume it and choosing this impl never asks it (R08.1.9, decision 724).
-    let mut implied = Vec::new();
-    let mut nth: HashMap<Sym, usize> = HashMap::new();
-    for b in &form.bounds {
-        let i = generics.iter().position(|g| *g == b.param).unwrap_or(0);
-        if let Some(r) = trait_ref(&mut cx, &b.tr, &mut errors) {
-            let j = nth.entry(b.param).or_insert(0);
-            *j += bound_ref(
-                d,
-                r,
-                i,
-                (b.param, *j),
-                &hidden,
-                (&mut ibounds, &mut implied),
-            );
-        }
-    }
+    let (mut ibounds, implied, ifields) =
+        super::bounds::impl_bounds(d, &mut cx, form, &generics, &hidden, &mut errors);
     // A range type is a domain with an order (R04.2.31), so `Self` in a `_..=_` impl's fns
     // meets `Domain` and `Ordered`; the impl itself is not bound by them.
     let mut fn_bounds = ibounds.clone();
@@ -491,6 +474,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
         // The impl's parameters come first in each method's, with its bounds.
         d.fns[fid].bounds.extend(fn_bounds.iter().cloned());
         d.fns[fid].implied.extend(implied.iter().cloned());
+        d.fns[fid].field_bounds.extend(ifields.iter().cloned());
         methods.insert(m.name, fid);
     }
     let code = cpl_diag::codes::MISSING_IMPL;
@@ -502,6 +486,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
         trait_: head_ref,
         generics,
         bounds: ibounds,
+        field_bounds: ifields,
         for_: head,
         methods,
         at,

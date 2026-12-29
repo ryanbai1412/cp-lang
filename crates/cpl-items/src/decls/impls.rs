@@ -6,6 +6,7 @@ use cpl_ty::ty::Cause;
 use std::cell::RefCell;
 mod assoc_param;
 mod consts;
+mod fields;
 use consts::same_constants;
 mod meet;
 pub use consts::{const_int, ConstInts};
@@ -754,20 +755,6 @@ impl<'a> Impls<'a> {
         out.sort_by_key(|f| f.0);
         Some(out)
     }
-    /// Whether impl `im`'s bounds hold at its type arguments `targs` (`holds`).
-    pub(super) fn bounds_hold(&self, im: &ImplDecl, targs: &[Ty], cap: usize) -> bool {
-        let sub = Subst {
-            tys: targs,
-            sets: &[],
-        };
-        (im.bounds.iter()).all(|(i, b)| {
-            let b = TraitRef {
-                tr: b.tr,
-                args: b.args.iter().map(|x| sub.ty(x)).collect(),
-            };
-            targs.get(*i).is_none_or(|a| self.holds_in(a, &b, cap))
-        })
-    }
     /// The bound at the root of `t` not meeting `r`: `Tuple1<List<?Int>>` misses `ShowAll`
     /// because `?Int` misses `Show`. It goes down while one impl alone of the most specific
     /// rank has the head `t` and its trait arguments, through the first of that impl's bounds
@@ -1311,6 +1298,7 @@ fn role_row(
         },
         generics: Vec::new(),
         bounds: Vec::new(),
+        field_bounds: Vec::new(),
         for_,
         methods,
         at: at.clone(),

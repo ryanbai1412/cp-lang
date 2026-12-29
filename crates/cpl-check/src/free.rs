@@ -61,6 +61,8 @@ pub fn free_vars(e: &TExpr, top: bool, used: &mut BTreeSet<VarRef>, bound: &mut 
         | TK::Widen(b)
         | TK::Owned(b)
         | TK::Pack(b)
+        | TK::Walked(b, _)
+        | TK::WalkBuild(_, _, b)
         | TK::Elem(b)
         | TK::Not(b)
         | TK::CharOf(b)
@@ -104,52 +106,61 @@ pub fn free_vars(e: &TExpr, top: bool, used: &mut BTreeSet<VarRef>, bound: &mut 
             free_vars(c, top, used, bound);
         }
         TK::Block(ss, v) => {
-            for s in ss {
-                match s {
-                    TStmt::Let(v, e) => {
-                        bound.insert(*v);
-                        free_vars(e, top, used, bound);
-                    }
-                    TStmt::Expr(e) | TStmt::Assert(e, ..) => free_vars(e, top, used, bound),
-                    TStmt::Assign(a, b) | TStmt::While(a, b) => {
-                        free_vars(a, top, used, bound);
-                        free_vars(b, top, used, bound);
-                    }
-                    TStmt::For(v, a, b, c, _) => {
-                        bound.insert(*v);
-                        free_vars(a, top, used, bound);
-                        free_vars(b, top, used, bound);
-                        free_vars(c, top, used, bound);
-                    }
-                    TStmt::Return(Some(e)) | TStmt::Yield(e) | TStmt::LendOut(e) => {
-                        free_vars(e, top, used, bound)
-                    }
-                    TStmt::Region {
-                        callee,
-                        recv,
-                        args,
-                        var,
-                        body,
-                        ..
-                    } => {
-                        bound.insert(*var);
-                        if let Callee::Value(c) = callee {
-                            free_vars(c, top, used, bound);
-                        }
-                        if let Some(r) = recv {
-                            arg(r, used, bound);
-                        }
-                        args.iter().for_each(|a| arg(a, used, bound));
-                        free_vars(body, top, used, bound);
-                    }
-                    _ => {}
-                }
-            }
+            stmts_vars(ss, top, used, bound);
             if let Some(v) = v {
                 free_vars(v, top, used, bound);
             }
         }
         _ => {}
+    }
+}
+
+/// What statements `ss` read and bind, as `free_vars`.
+fn stmts_vars(ss: &[TStmt], top: bool, used: &mut BTreeSet<VarRef>, bound: &mut BTreeSet<VarRef>) {
+    let arg = |a: &TArg, used: &mut BTreeSet<VarRef>, bound: &mut BTreeSet<VarRef>| match a {
+        TArg::Value(v) | TArg::Mut(v) => free_vars(v, top, used, bound),
+    };
+    for s in ss {
+        match s {
+            TStmt::Let(v, e) => {
+                bound.insert(*v);
+                free_vars(e, top, used, bound);
+            }
+            TStmt::Expr(e) | TStmt::Assert(e, ..) => free_vars(e, top, used, bound),
+            TStmt::Assign(a, b) | TStmt::While(a, b) => {
+                free_vars(a, top, used, bound);
+                free_vars(b, top, used, bound);
+            }
+            TStmt::For(v, a, b, c, _) => {
+                bound.insert(*v);
+                free_vars(a, top, used, bound);
+                free_vars(b, top, used, bound);
+                free_vars(c, top, used, bound);
+            }
+            TStmt::Return(Some(e)) | TStmt::Yield(e) | TStmt::LendOut(e) => {
+                free_vars(e, top, used, bound)
+            }
+            TStmt::Region {
+                callee,
+                recv,
+                args,
+                var,
+                body,
+                ..
+            } => {
+                bound.insert(*var);
+                if let Callee::Value(c) = callee {
+                    free_vars(c, top, used, bound);
+                }
+                if let Some(r) = recv {
+                    arg(r, used, bound);
+                }
+                args.iter().for_each(|a| arg(a, used, bound));
+                free_vars(body, top, used, bound);
+            }
+            TStmt::Walk(_, _, ss) => stmts_vars(ss, top, used, bound),
+            _ => {}
+        }
     }
 }
 

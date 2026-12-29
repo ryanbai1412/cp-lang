@@ -1339,6 +1339,7 @@ core-08/if-bound-seq-trait-in-generic.cp	46	3	46
 core-08/if-bound-struct-needs-impl.cp	32	2	32
 core-08/impl-chooses-an-associated-type-per-kind.cp	47	4	47
 core-08/impl-domain-d-beside-f64.cp	33	2	33
+core-08/impl-field-bound-checks-the-impls-fields.cp	47	2	47
 core-08/impl-fn-params-take-the-traits-types.cp	39	4	39
 core-08/impl-for-a-row-record.cp	34	2	34
 core-08/impl-for-every-domain-beside-int.cp	34	2	34
@@ -3216,7 +3217,7 @@ std-mod/mod-new-negative-reduces.cp	38	2	38
 std-mod/prime-power-comb-k-past-n.cp	86	3	86
 std-mod/prime-power-comb.cp	102	4	102
 std-mod/try-inv-zero-and-noncoprime.cp	32	2	32
-std-models/algebra.cp	322	12	322
+std-models/algebra.cp	321	12	321
 std-models/augbag.cp	309	5	309
 std-models/bag.cp	327	13	327
 std-models/beats.cp	144	2	144

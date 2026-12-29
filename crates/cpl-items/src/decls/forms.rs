@@ -245,6 +245,8 @@ pub struct ImplForm {
     pub attrs: Vec<AttrForm>,
     pub generics: Vec<Sym>,
     pub bounds: Vec<BoundForm>,
+    /// Each `where fields(T): Tr` bound, by the walk it names, which every method takes on.
+    pub field_bounds: Vec<(Sym, BoundForm)>,
     pub trait_: Option<TyForm>,
     pub self_ty: TyForm,
     /// Each `type A = T` the impl writes, with where it is.
@@ -694,7 +696,8 @@ impl Reader<'_> {
                 }
             }
         }
-        self.where_bounds(im.where_clause(), &mut bounds, None);
+        let mut field_bounds = Vec::new();
+        self.where_bounds(im.where_clause(), &mut bounds, Some(&mut field_bounds));
         let trait_ = self.bound_types(im.trait_ref()).into_iter().next();
         let members = im.members();
         let assoc = (members
@@ -720,6 +723,7 @@ impl Reader<'_> {
             attrs,
             generics,
             bounds,
+            field_bounds,
             trait_,
             self_ty: TyForm::Written(im.self_ty()?),
             assoc,

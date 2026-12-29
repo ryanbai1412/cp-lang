@@ -445,6 +445,8 @@ pub struct ImplDecl {
     pub trait_: TraitRef,
     pub generics: Vec<String>,
     pub bounds: Vec<(usize, TraitRef)>,
+    /// Its `where fields(T): Tr` bounds: choosing it asks them of the concrete fields.
+    pub field_bounds: Vec<FieldBound>,
     pub for_: Ty,
     pub methods: HashMap<Sym, FnId>,
     /// Where it is written.

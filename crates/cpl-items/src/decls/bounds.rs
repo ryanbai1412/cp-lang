@@ -3,6 +3,7 @@
 
 use super::*;
 use cpl_syntax::ast::{GenericArg, Type};
+use std::collections::BTreeMap;
 
 /// Bound `tr` of `param`, written with `k` arguments, as the heads [`hidden_params`] reads: an
 /// alias's are its supertraits', so `G: WeightedNext<V, W>` names `G.Arc` as `G: Next<V>` does.
@@ -188,11 +189,49 @@ pub(super) fn stated(
             None => 1,
         };
     }
+    let fields = field_bounds(cx, &f.field_bounds, generics, f.span, errors);
+    (bounds, implied, fields)
+}
+
+/// An impl's written bounds: each it states, what each says of associated types, and its
+/// `where fields(T): Tr` bounds, which each of its methods takes on.
+pub(super) fn impl_bounds(
+    d: &Decls,
+    cx: &mut TyCx,
+    form: &forms::ImplForm,
+    generics: &[Sym],
+    hidden: &Hidden,
+    errors: &mut Vec<Msg>,
+) -> (Bounds, Bounds, Vec<FieldBound>) {
+    let mut ibounds = Vec::new();
+    // What a bound's trait says of its associated types: the impl that chose them met it, so
+    // the impl's fns assume it and choosing this impl never asks it (R08.1.9, decision 724).
+    let mut implied = Vec::new();
+    let mut nth: BTreeMap<u64, usize> = BTreeMap::new();
+    for b in &form.bounds {
+        let i = generics.iter().position(|g| *g == b.param).unwrap_or(0);
+        if let Some(r) = trait_ref(cx, &b.tr, errors) {
+            let j = nth.entry(b.param.0).or_insert(0);
+            *j += bound_ref(d, r, i, (b.param, *j), hidden, (&mut ibounds, &mut implied));
+        }
+    }
+    let fields = field_bounds(cx, &form.field_bounds, generics, form.span, errors);
+    (ibounds, implied, fields)
+}
+
+/// The written `where fields(T): Tr` bounds of a fn or impl at `span`, over `generics`.
+pub(super) fn field_bounds(
+    cx: &mut TyCx,
+    written: &[(Sym, forms::BoundForm)],
+    generics: &[Sym],
+    span: Span,
+    errors: &mut Vec<Msg>,
+) -> Vec<FieldBound> {
     let mut fields = Vec::new();
-    for (walk, b) in &f.field_bounds {
+    for (walk, b) in written {
         let i = generics.iter().position(|g| *g == b.param);
         if let (Some(param), Some(tr)) = (i, field_trait_ref(cx, &b.tr, errors)) {
-            let (walk, at) = (*walk, cx.item.at(f.span));
+            let (walk, at) = (*walk, cx.item.at(span));
             fields.push(FieldBound {
                 param,
                 tr,
@@ -201,7 +240,7 @@ pub(super) fn stated(
             });
         }
     }
-    (bounds, implied, fields)
+    fields
 }
 
 /// A field-wise bound of a fn from the `from`-th on whose `name(..)` is not the `fields` walk

@@ -150,6 +150,7 @@ fn impl_laws(imp: &ImplForm, lw: &Lawful, syms: &mut Syms) -> Option<(String, Im
             attrs: Vec::new(),
             generics: imp.generics.clone(),
             bounds,
+            field_bounds: Vec::new(),
             trait_: Some(TyForm::Named(lw.tr, vec![sample_ty(lw, samples, syms)])),
             self_ty: imp.self_ty.clone(),
             assoc: Vec::new(),

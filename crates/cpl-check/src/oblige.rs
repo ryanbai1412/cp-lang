@@ -634,11 +634,22 @@ impl Infer<'_> {
                 (targs[*i].clone(), b)
             })
             .collect();
+        let fieldwise: Vec<(Ty, TraitRef)> = (im.field_bounds.iter())
+            .map(|b| {
+                let args = b.tr.args.iter().map(|a| sub.ty(a)).collect();
+                (targs[b.param].clone(), TraitRef { tr: b.tr.tr, args })
+            })
+            .collect();
         let for_ = sub.ty(&im.for_);
         self.b.close.obligations.extend(
-            needs
+            (needs
                 .into_iter()
-                .map(|(t, b)| (t, b, span.clone(), Origin::Bound)),
+                .map(|(t, b)| (t, b, span.clone(), Origin::Bound)))
+            .chain(
+                fieldwise
+                    .into_iter()
+                    .map(|(t, b)| (t, b, span.clone(), Origin::Fields)),
+            ),
         );
         let open = match (open.map(|t| self.shallow(t)), for_) {
             (Some(Ty::Struct(_, have, _)), Ty::Struct(_, want, _)) => {

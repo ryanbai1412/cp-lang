@@ -30,7 +30,7 @@
 "crates/cpl-items/src/decls/forms.rs" = 925
 "crates/cpl-items/src/decls/impls.rs" = 1350
 "crates/cpl-items/src/decls/tyconv.rs" = 1275
-"crates/cpl-items/src/synth.rs" = 975
+"crates/cpl-items/src/synth.rs" = 950
 "crates/cpl-link/src/lib.rs" = 1150
 "crates/cpl-syntax/src/ast.rs" = 2300
 "crates/cpl-syntax/src/lexer.rs" = 1625
@@ -47,7 +47,6 @@
 "crates/cpl-check/src/expr.rs::compare" = 120
 "crates/cpl-check/src/expr.rs::op_call" = 130
 "crates/cpl-check/src/fields.rs::fields_ctor" = 110
-"crates/cpl-check/src/free.rs::free_vars" = 110
 "crates/cpl-check/src/lambda.rs::lambda_of" = 190
 "crates/cpl-check/src/lib.rs::check_fn" = 190
 "crates/cpl-check/src/lib.rs::finished" = 270
@@ -103,7 +102,7 @@
 "crates/cpl-items/src/decls/structs.rs::struct_body" = 120
 "crates/cpl-items/src/decls/structs.rs::trait_body" = 110
 "crates/cpl-items/src/decls/trait_impl.rs::required" = 90
-"crates/cpl-items/src/decls/trait_impl.rs::trait_impl" = 400
+"crates/cpl-items/src/decls/trait_impl.rs::trait_impl" = 390
 "crates/cpl-items/src/records.rs::domain_impls" = 110
 "crates/cpl-items/src/synth.rs::enum_conversions" = 150
 "crates/cpl-items/src/synth.rs::module_derived" = 110
@@ -149,7 +148,7 @@
 "crates/cpl-items/src/decls/layer.rs" = 7
 "crates/cpl-items/src/decls/names.rs" = 6
 "crates/cpl-items/src/decls/structs.rs" = 3
-"crates/cpl-items/src/decls/trait_impl.rs" = 3
+"crates/cpl-items/src/decls/trait_impl.rs" = 2
 "crates/cpl-items/src/decls/tyconv.rs" = 11
 "crates/cpl-items/src/decls/tyconv/tables.rs" = 8
 "crates/cpl-items/src/modules.rs" = 9
@@ -251,7 +250,7 @@
 "crates/cpl-items/src/modules.rs" = 2
 "crates/cpl-items/src/ops.rs" = 1
 "crates/cpl-items/src/records.rs" = 1
-"crates/cpl-items/src/synth.rs" = 18
+"crates/cpl-items/src/synth.rs" = 16
 "crates/cpl-items/src/views.rs" = 9
 "crates/cpl-link/src/canon.rs" = 4
 "crates/cpl-link/src/events.rs" = 6

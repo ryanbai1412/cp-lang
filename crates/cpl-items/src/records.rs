@@ -375,6 +375,7 @@ pub fn without_impls(
                 attrs: Vec::new(),
                 generics,
                 bounds: Vec::new(),
+                field_bounds: Vec::new(),
                 trait_: Some(TyForm::Named(tr, (0..np).map(TyForm::Param).collect())),
                 self_ty: TyForm::Record(
                     (fs.iter().enumerate())
@@ -572,6 +573,7 @@ pub fn domain_impls(
         let imp = |tr: Sym, methods: Vec<FnForm>| ImplForm {
             attrs: Vec::new(),
             generics: generics.clone(),
+            field_bounds: Vec::new(),
             bounds: (generics.iter())
                 .map(|g| BoundForm {
                     param: *g,
