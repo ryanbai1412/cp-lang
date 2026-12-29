@@ -396,7 +396,7 @@ impl Infer<'_> {
                         format!("`{n}` cannot be called"),
                     ),
                 );
-                mk(TK::Error, Ty::Error(said))
+                Self::error_said(span, said)
             }
         };
         let v = self.held_to(v, ranged);
@@ -622,11 +622,7 @@ impl Infer<'_> {
                 format!("`{shown}` has no `{name}`"),
             ),
         );
-        TExpr {
-            kind: TK::Error,
-            ty: Ty::Error(said),
-            span,
-        }
+        Self::error_said(span, said)
     }
     pub(super) fn call_value(&mut self, callee: TExpr, args: &[CallArg], span: Span) -> TExpr {
         let (ps, r) = match self.shallow(&callee.ty) {
@@ -648,11 +644,7 @@ impl Infer<'_> {
                         format!("`{}` cannot be called", self.show(&t)),
                     ),
                 );
-                return TExpr {
-                    kind: TK::Error,
-                    ty: Ty::Error(said),
-                    span,
-                };
+                return Self::error_said(span, said);
             }
         };
         let sig = match self.shallow(&callee.ty) {
@@ -987,8 +979,9 @@ impl Infer<'_> {
                             Some(self.with_mode(mode, |cx| cx.formal_arg(a, &formals[i])))
                         }
                     },
+                    // An argument no parameter takes is checked as the call's error.
                     None => {
-                        self.arg_expr(a, None);
+                        self.arg_expr(a, misbound.clone().map(Ty::Error).as_ref());
                         None
                     }
                 };

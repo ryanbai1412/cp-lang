@@ -3,7 +3,7 @@
 # records the ones it measures.
 check.bool-compare = { value = 0, direction = "down" }
 check.error-pending = { value = 0, direction = "down" }
-check.error-sites = { value = 72, direction = "down" }
+check.error-sites = { value = 70, direction = "down" }
 check.infer-fields = { value = 44, direction = "down" }
 check.no-error-count = { value = 2, direction = "down" }
 check.why-unsaid = { value = 5, direction = "down" }

@@ -491,3 +491,13 @@ fn a_refused_move_lambda_leaves_its_body_writable() {
     assert_eq!(ds.len(), 1, "{ds:#?}");
     assert!(ds[0].contains("this lambda takes 2 parameters"), "{ds:#?}");
 }
+
+/// A lambda passed to a call refused for its argument count is that call's error: its
+/// parameters' types are not asked for as well.
+#[test]
+fn a_lambda_no_parameter_takes_says_nothing_more() {
+    let src = "let ps = [(1, 2, 3)]\nps.each(move (a, b) => print(a))\n";
+    let ds: Vec<String> = diags(src).iter().map(|d| d.to_string()).collect();
+    assert_eq!(ds.len(), 1, "{ds:#?}");
+    assert!(ds[0].contains("E0303"), "{ds:#?}");
+}
