@@ -123,3 +123,10 @@ fn a_with_update_names_its_field() {
     let (notes, _) = mismatch(src, "2\nprint");
     assert_eq!(notes, ["`P`'s field `name` is `Str`"]);
 }
+
+#[test]
+fn an_if_branch_points_at_the_branch_that_gave_its_type() {
+    let src = "fn f(a: Int):\n    let x = if a > 0: 1 else: \"s\"\n    print(x)\nf(1)\n";
+    let (_, labels) = mismatch(src, "1 else");
+    assert_eq!(labels, ["\"s\""]);
+}

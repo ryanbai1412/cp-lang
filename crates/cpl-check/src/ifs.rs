@@ -19,6 +19,8 @@ impl Infer<'_> {
         let was_joining = self.b.joining;
         self.b.joining = want.is_none() && valued;
         let mut ty = want.filter(|_| valued).cloned();
+        // The branch whose value gave the chain its type, when no expected type did.
+        let mut from = None;
         let mut arms: Vec<Option<(TExpr, TExpr, bool)>> = branches.iter().map(|_| None).collect();
         let mut else_ = None;
         if let (Some(o), None) = (&otherwise, &ty) {
@@ -32,6 +34,7 @@ impl Infer<'_> {
                 if let Some(i) = first {
                     let arm = self.if_arm(&branches[i], None);
                     ty = Some(self.join_ty(&arm.1.ty.clone()));
+                    from = Some(arm.1.span);
                     arms[i] = Some(arm);
                 }
             } else {
@@ -44,6 +47,7 @@ impl Infer<'_> {
                     false => e,
                 };
                 ty = Some(t);
+                from = Some(e.span);
                 else_ = Some(e);
             }
         }
@@ -63,20 +67,24 @@ impl Infer<'_> {
         let ty = match ty {
             _ if !valued => Ty::Unit,
             Some(t) => t,
-            None => self.join_ty(&else_.ty.clone()),
+            None => {
+                from = Some(else_.span);
+                self.join_ty(&else_.ty.clone())
+            }
         };
+        let why = from.map_or(Why::Unsaid, Why::Branch);
         let converts = valued && self.shallow(&ty) != Ty::Unit;
         let else_leaves = otherwise
             .as_ref()
             .is_some_and(|o| o.leaves(&|n| self.traps(n)));
         let mut tail = match converts && !else_leaves && !checked {
-            true => self.coerce(else_, &ty, Why::Unsaid),
+            true => self.coerce(else_, &ty, why),
             false => else_,
         };
         for (c, b, leaves) in arms.into_iter().flatten().rev() {
             // A branch that leaves gives no value to convert.
             let b = match converts && !leaves {
-                true => self.coerce(b, &ty, Why::Unsaid),
+                true => self.coerce(b, &ty, why),
                 false => b,
             };
             tail = mk(TK::If(Box::new(c), Box::new(b), Box::new(tail)), ty.clone());

@@ -25,6 +25,8 @@ pub(super) enum Why {
     Fallback(Span),
     /// A range's step, always an integer.
     Step,
+    /// The `if` branch whose value gave the chain its type.
+    Branch(Span),
 }
 
 impl Infer<'_> {
@@ -76,6 +78,11 @@ impl Infer<'_> {
                 (msg.labels).push((self.b.item.at(at), from));
             }
             Why::Fallback(_) => {}
+            Why::Branch(at) if at != span => {
+                let gives = format!("this branch gives `{}`", self.show(want));
+                (msg.labels).push((self.b.item.at(at), gives));
+            }
+            Why::Branch(_) => {}
             Why::Step => msg
                 .notes
                 .push(format!("a range's step is `{}`", self.show(want))),
