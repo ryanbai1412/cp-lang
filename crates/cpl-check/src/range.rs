@@ -299,7 +299,11 @@ impl Infer<'_> {
             }
             _ => dty,
         };
-        let cells = self.coerce(list, &Ty::Struct(array, vec![dty, elem], sets), Why::Unsaid);
+        let cells = self.coerce(
+            list,
+            &Ty::Struct(array, vec![dty, elem], sets),
+            Why::Checked,
+        );
         block(pre, cells)
     }
     /// Whether an array over the anonymous range `from` converts to one over `to`: both are
@@ -704,8 +708,7 @@ impl Infer<'_> {
             int(TK::Bin(BinOp::Add, Box::new(e), one))
         };
         // `Char` has positions but is no domain: `..'z'` is E0302 (R01.8.4).
-        let ords = (t != Ty::Char).then(|| self.ord_ends(&t, None)).flatten();
-        if let Some(ord) = ords {
+        if let Some(ord) = (t != Ty::Char).then(|| self.ord_ends(&t, None)).flatten() {
             if step.is_some() {
                 let said = self.fail(span, Unbuilt::ByOnWalk);
                 return Err(Box::new(Self::error_said(span, said)));

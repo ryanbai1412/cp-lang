@@ -381,11 +381,11 @@ impl<'a> Infer<'a> {
         self.call_method(f, recv, None, Some(&args), span, None)
     }
 
-    /// `p.m<T>()`: a value of type `t` its maker `p` reads.
+    /// `p.m<T>()`: a value of type `t` its maker `p` reads, held to the field it fills by the
+    /// caller.
     fn read_as(&mut self, p: TExpr, m: Sym, t: &Ty, span: Span) -> TExpr {
         let at = self.called(m, span);
-        let v = self.member_on(p, at, Some(&[]), span, Some(t), std::slice::from_ref(t));
-        self.coerce(v, t, Why::Unsaid)
+        self.member_on(p, at, Some(&[]), span, Some(t), std::slice::from_ref(t))
     }
 
     fn struct_field_tys(&mut self, t: &Ty, span: Span) -> Vec<Ty> {
