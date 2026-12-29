@@ -104,8 +104,10 @@ brackets where it differs.
 | `std` | std module texts as data | - | - |
 | `build-id` | the compiler build's identity, BUILD_ID, which hosts pass to the driver as data (design/std-artifact.md 8) [cpl-build-id] | checkout, toolchain, profile -> id | - |
 | `config` | `cp.toml` schema and reading | - | - |
-| `judge` | judge profiles | - | config |
+| `judge` | judge profiles | - | config, env |
 | `json` | JSON values and deterministic writing | - | - |
+| `env` | every `CPL_*` environment variable a host reads, and the home folder | - | - |
+| `wait` | every blocking wait of a host: a child's exit, a file change, a rate limit | - | - |
 | `cli` | the `cpl` binary: command line, file layout, exit codes | args -> api calls | api, tools |
 | `lsp` | the language server for every editor and the browser | LSP -> api calls | api, json, build-id |
 | `contest` | `d.cp` + `d.tests/` layout, test, watch, bench, fetch, Competitive Companion | files -> api calls | api, judge |
@@ -115,7 +117,7 @@ brackets where it differs.
 | `doc` | generated references (std, spec, errors, lints) | api -> pages | api |
 | `wasm` | the browser build of the language server | - | lsp |
 | `site` | website and playground [web/] | - | wasm |
-| `cases` | the case format, runner and one status file; conformance, regression and port cases [cpl-cases, cpl-cases-bin] | cases -> statuses | api, build-id |
+| `cases` | the case format, runner and one status file; conformance, regression and port cases [cpl-cases, cpl-cases-bin] | cases -> statuses | api, build-id, judge, env, wait |
 | `bench` | latency, engine speed, C++ speed, size and memory benchmarks | - | api |
 | `xtask` | repository checks: arch, purity, size, std names, requirements, exits | repo -> verdict | none |
 | `ci` | the blocking and nightly runs, platforms, releases | - | xtask |

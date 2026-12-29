@@ -7,15 +7,6 @@
 "crates/cpl-driver/src/lib.rs" = 1
 "crates/cpl-driver/src/linked/lowered.rs" = 1
 
-[arch-deps]
-"cpl-db -> cpl-base" = 1
-
-[contract-edges]
-"cpl-cases -> cpl-env" = 1
-"cpl-cases -> cpl-judge" = 1
-"cpl-cases -> cpl-wait" = 1
-"cpl-judge -> cpl-env" = 1
-
 [driver-surface]
 "crates/cpl-driver/src/lib.rs" = 12
 

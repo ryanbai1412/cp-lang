@@ -18,7 +18,7 @@ deps = ["cpl-base", "cpl-diag"]
 
 [cpl-db]
 rank = 2
-deps = []
+deps = ["cpl-base"]
 purity_exempt = ["Mutex", "std::thread"]
 
 [cpl-std]
