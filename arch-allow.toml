@@ -17,7 +17,7 @@
 "crates/cpl-check/src/pattern.rs" = 1125
 "crates/cpl-check/src/range.rs" = 1075
 "crates/cpl-check/src/stmt.rs" = 1775
-"crates/cpl-check/src/unify.rs" = 1750
+"crates/cpl-check/src/unify.rs" = 1600
 "crates/cpl-cpp/src/lib.rs" = 1050
 "crates/cpl-driver/src/lib.rs" = 1200
 "crates/cpl-driver/src/tests.rs" = 1250
@@ -166,7 +166,7 @@
 "crates/cpl-link/src/table.rs" = 2
 
 [no-cell]
-"crates/cpl-check/src/lib.rs" = 7
+"crates/cpl-check/src/lib.rs" = 4
 "crates/cpl-check/src/place.rs" = 2
 "crates/cpl-check/src/stmt.rs" = 1
 "crates/cpl-cpp/src/lib.rs" = 10
@@ -223,7 +223,7 @@
 "crates/cpl-check/src/targs.rs" = 1
 "crates/cpl-check/src/top.rs" = 3
 "crates/cpl-check/src/types.rs" = 2
-"crates/cpl-check/src/unify.rs" = 30
+"crates/cpl-check/src/unify.rs" = 29
 "crates/cpl-check/src/variants.rs" = 4
 "crates/cpl-cpp/src/lib.rs" = 18
 "crates/cpl-db/src/db.rs" = 2

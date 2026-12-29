@@ -543,8 +543,8 @@ struct Infer<'a> {
     keyed: &'a dyn Keyed,
     /// The loaded modules the spans index, offset by `item`.
     /// Set variables being written out, to catch a set that contains itself.
-    zonking: std::cell::RefCell<Vec<usize>>,
-    cyclic: std::cell::Cell<bool>,
+    /// Whether a set met inside its own closures was written out for the finished tree.
+    cyclic: bool,
     /// A top-level domain a top-level statement named before the line declaring it.
     early: std::cell::Cell<Option<DomId>>,
     /// What a local's declaration proves of it or holds it to.
@@ -597,7 +597,7 @@ struct Infer<'a> {
     /// or a result's `domain C` and the domain its caller bound it to (R02.9.3).
     fresh_eq: Vec<(DomId, DomId)>,
     /// While a finished body is zonked, how its types name a result's fresh domains (R02.9.3).
-    as_body: std::cell::RefCell<AsBody>,
+    as_body: AsBody,
     /// The `let`s bound to the `None` value: comparing one with a `?T` tests presence (R02.4.5).
     none_lets: HashSet<VarRef>,
     ranges: HashMap<cpl_ty::ty::BodyRange, RangeInfo>,
@@ -989,8 +989,7 @@ impl<'a> Checker<'a> {
                 .map(|t| (t.item.clone(), t.name, t.id, t.spelled.clone()))
                 .collect(),
             dom_rows: Default::default(),
-            zonking: Default::default(),
-            cyclic: Default::default(),
+            cyclic: false,
             early: Default::default(),
             held: Default::default(),
             judge,
@@ -1384,7 +1383,7 @@ impl<'a> Checker<'a> {
         cx.rejected_defaults();
         let mut globals = cx.globals.clone();
         for g in &mut globals {
-            g.ty = cx.zonk(&g.ty);
+            g.ty = cx.written(|cx, z| cx.zonk_in(&g.ty, z));
         }
         let ran = |item: &ItemId| top.contains(item) && !left_out.contains(item);
         cx.unexplained_top(&globals, &ran);
@@ -1394,7 +1393,7 @@ impl<'a> Checker<'a> {
         if cx.undeclared_top_domain() {
             cx.sink.say(Unbuilt::UndeclaredTopDomain.into());
         }
-        if cx.cyclic.get() {
+        if cx.cyclic {
             cx.sink.say(Msg::internal("a variable holding a function is assigned a function built from its own old value, so the set of functions it can hold contains itself; bind the new function to a new name"));
         }
         for s in structs {
@@ -1583,14 +1582,14 @@ impl<'a> Infer<'a> {
             .filter(|(_, c)| pattern::holds_dom(ret, c))
             .map(|(j, c)| (c.clone(), j.clone()))
             .collect();
-        *self.as_body.borrow_mut() = AsBody { doms };
+        self.as_body = AsBody { doms };
         self.zonk_expr(&mut tf.body);
         self.report_decided(&tf.locals);
         for l in &mut tf.locals {
             l.ty = self.zonk(&l.ty);
         }
         tf.region = (tf.region.take()).map(|(l, t)| (l, self.zonk(&t)));
-        self.as_body.take();
+        self.as_body = AsBody::default();
     }
     /// What a body's check that solved other bodies' variables reports, once it is over.
     fn foreign_text(&mut self, whose: &str) -> Vec<String> {
