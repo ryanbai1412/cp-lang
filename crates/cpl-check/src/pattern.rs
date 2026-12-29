@@ -884,7 +884,7 @@ impl Infer<'_> {
             }
         }
         // A domain pattern tests membership, which no other pattern covers.
-        if path.len() == 1 && self.domain_named(head).is_some() {
+        if path.len() == 1 && self.domain_ty(head).is_some() {
             return Space::Lit(None);
         }
         let Some((e, ts)) = self.enum_of(t) else {

@@ -546,7 +546,7 @@ struct Infer<'a> {
     /// Whether a set met inside its own closures was written out for the finished tree.
     cyclic: bool,
     /// A top-level domain a top-level statement named before the line declaring it.
-    early: std::cell::Cell<Option<DomId>>,
+    early: Option<DomId>,
     /// What a local's declaration proves of it or holds it to.
     held: alphabet::Held,
     /// The judge the build is for, for its memory limit (R03.1.9).

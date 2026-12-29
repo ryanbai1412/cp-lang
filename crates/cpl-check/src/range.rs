@@ -322,7 +322,7 @@ impl Infer<'_> {
     }
     /// A type named in an expression: a domain, a type parameter, or `D.m` for a `@member(m)`
     /// struct, as `V.cuts` is `Cut<V>`.
-    pub(super) fn type_path(&self, e: &next::Expr) -> Option<Ty> {
+    pub(super) fn type_path(&mut self, e: &next::Expr) -> Option<Ty> {
         match e {
             next::Expr::Name(n) => {
                 let n = n.ident()?;
@@ -444,7 +444,7 @@ impl Infer<'_> {
         }
     }
     /// A name that is a domain: one declared in a body, or a type parameter used as one.
-    pub(super) fn domain_named(&self, n: &str) -> Option<Ty> {
+    pub(super) fn domain_ty(&self, n: &str) -> Option<Ty> {
         let sym = self.b.syms.of(self.syms, n);
         // A fn's own type parameter is nearer than any domain declared outside it.
         if let Some(p) = sym.and_then(|s| self.b.generics.iter().position(|g| *g == s)) {
@@ -455,9 +455,6 @@ impl Infer<'_> {
         }
         // A declared domain shadows a prelude alias of its name (R11.2.3).
         if let Some(Ty::Dom(i)) = sym.and_then(|s| self.b_doms().get(&s).cloned()) {
-            if self.top_code() && self.domains[&i].name.is_empty() {
-                self.early.set(Some(i.clone()));
-            }
             return Some(Ty::Dom(i));
         }
         // `type Cell = (Row, Col)` names the product domain too (R04.2.10).

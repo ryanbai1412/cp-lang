@@ -433,7 +433,7 @@ impl Infer<'_> {
         (!self.nearer(n)).then_some((e, i))
     }
     pub(super) fn scoped_variant(&self, n: &str) -> Option<(StructId, usize)> {
-        if self.nearer(n) || self.domain_named(n).is_some() {
+        if self.nearer(n) || self.domain_ty(n).is_some() {
             return None;
         }
         let name = self.syms.get(n)?;
