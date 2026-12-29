@@ -86,6 +86,16 @@ impl super::ArgList {
     }
 }
 
+impl super::FnDecl {
+    /// Where its parameters run unclosed into the body: the result is cut off unwritten too.
+    pub fn cut_ret(&self) -> Option<cpl_diag::Span> {
+        let ps = self
+            .params()
+            .filter(|p| unclosed(&p.0, &[TokenKind::RParen]))?;
+        self.ret().is_none().then(|| ps.0.span())
+    }
+}
+
 impl super::ListExpr {
     pub fn unclosed(&self) -> bool {
         unclosed(&self.0, &[TokenKind::RBracket])

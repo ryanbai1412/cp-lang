@@ -47,7 +47,8 @@ impl Parser<'_> {
             self.finish();
         }
         self.where_clause();
-        if self.at(T::Colon) {
+        // A header the lexer cut off at its body (`fn f(a: Int, b: List<`) still has that body.
+        if self.at(T::Colon) || (self.at(T::Newline) && self.nth(1) == T::Indent) {
             self.block();
         } else if self.eat(T::Eq) {
             // `= ` then the value on an indented line of its own.

@@ -337,9 +337,13 @@ impl<'t> Parser<'t> {
         if self.peek() == T::Error {
             return;
         }
-        // A zero-width closer is one the lexer made for a bracket it said was never closed.
-        let closer = matches!(self.peek(), T::RParen | T::RBracket | T::RBrace);
-        if closer && self.span().start == self.span().end {
+        // A zero-width closer is one the lexer made for a bracket it said was never closed; what
+        // is wanted at it or right after it is that bracket's.
+        let made = |t: &Token| {
+            matches!(t.kind, T::RParen | T::RBracket | T::RBrace) && t.span.start == t.span.end
+        };
+        let last = self.tokens[..self.pos.min(self.tokens.len())].last();
+        if self.tokens.get(self.pos).is_some_and(made) || last.is_some_and(made) {
             return;
         }
         // A second want at the same place, with nothing read between, has the same cause.

@@ -23,6 +23,8 @@ pub enum TyForm {
     Named(Sym, Vec<TyForm>),
     /// `(lo: A, hi: B)` by its field names.
     Record(Vec<(Sym, TyForm)>),
+    /// What the parser cut off unwritten, like the result of `fn f(a: Int, b: List<`.
+    Unread(Span),
 }
 
 /// `T: Tr<A>`: the bounded parameter and the trait it must have.
@@ -438,12 +440,9 @@ impl Reader<'_> {
     pub fn func(&mut self, f: &ast::FnDecl, attrs: Vec<AttrForm>) -> FnForm {
         let (generics, _, mut bounds) = self.generics(f.generics());
         self.where_bounds(f.where_clause(), &mut bounds);
-        let params = (f
-            .params()
-            .iter()
-            .flat_map(|l| l.params().collect::<Vec<_>>()))
-        .map(|p| self.param(&p))
-        .collect();
+        let params = (f.params().iter().flat_map(|l| l.params()))
+            .map(|p| self.param(&p))
+            .collect();
         let ret = f.ret();
         let lends = ret.as_ref().filter(|r| r.lends()).map(|r| {
             let srcs = r
@@ -458,12 +457,9 @@ impl Reader<'_> {
                     .collect(),
             )
         });
-        let uses = (f
-            .uses()
-            .iter()
-            .flat_map(|u| u.contexts().collect::<Vec<_>>()))
-        .map(|t| self.sym(Some(t)))
-        .collect();
+        let uses = (f.uses().iter().flat_map(|u| u.contexts()))
+            .map(|t| self.sym(Some(t)))
+            .collect();
         let body = f.body().map_or(BodyForm::None, |b| {
             BodyForm::Written(self.body_read(&attrs, b))
         });
@@ -476,7 +472,7 @@ impl Reader<'_> {
             bounds,
             params,
             yields: ret.as_ref().is_some_and(|r| r.is_yields()),
-            ret: self.ty(ret.and_then(|r| r.ty())),
+            ret: (f.cut_ret().map(TyForm::Unread)).or_else(|| self.ty(ret?.ty())),
             lends,
             uses,
             body,

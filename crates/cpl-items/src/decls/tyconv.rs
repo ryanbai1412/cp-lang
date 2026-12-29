@@ -401,6 +401,7 @@ pub(super) fn conv_form(cx: &mut TyCx, t: &TyForm, errors: &mut Vec<Msg>) -> Ty 
                 .collect();
             named(cx, *n, a, errors)
         }
+        TyForm::Unread(at) => Ty::Error(said::items_unread(&cx.item, *at)),
         TyForm::Record(fs) => {
             let names: Vec<Sym> = fs.iter().map(|(n, _)| *n).collect();
             let Some(d) = cx.env.record(&names) else {

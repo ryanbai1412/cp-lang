@@ -48,7 +48,8 @@ impl Infer<'_> {
             | decls::TyForm::SelfTy
             | decls::TyForm::SelfAssoc(_)
             | decls::TyForm::Named(..)
-            | decls::TyForm::Record(_) => {
+            | decls::TyForm::Record(_)
+            | decls::TyForm::Unread(_) => {
                 let msg = format!("context `{n}`'s field `{}` has no written type", name.text);
                 let said = self.fail(span, Msg::internal(msg));
                 Ty::Error(said)

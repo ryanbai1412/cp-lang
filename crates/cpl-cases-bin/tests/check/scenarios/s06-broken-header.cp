@@ -1,10 +1,9 @@
-// S6: `fn add(a: Int, b: List<`, one diagnostic; `a` and the body keep their facts.
-// owed: I2b (partial signatures); K1
+// S6: `fn add(a: Int, b: List<`, one diagnostic; `a` and the body keep their facts. The edit cut
+// off `-> Int` and `b`'s type, so `add`'s result and `a + b` are the parser's damage.
 fn add(a: Int, b: List<
 //    ^ E0101
     return a + b
 //         ^ resolves param a
-//         ^^^^^ Int
 
 fn main(n: Int):
     var xs: List<Int> = []
@@ -20,7 +19,7 @@ fn main(n: Int):
 //      ^^^^^ Int
     let m = add(total, 1)
 //          ^^^ resolves fn add
-//          ^^^^^^^^^^^^^ Int
+//          ^^^^^^^^^^^^^ <error>
     print(m)
 //  ^^^^^^^^ ()
 //        ^ resolves local m

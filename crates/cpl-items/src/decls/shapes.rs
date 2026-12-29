@@ -45,7 +45,8 @@ pub(super) fn unspelled(t: &TyForm) -> TyForm {
         | TyForm::SelfTy
         | TyForm::SelfAssoc(_)
         | TyForm::Named(..)
-        | TyForm::Record(_) => t.clone(),
+        | TyForm::Record(_)
+        | TyForm::Unread(_) => t.clone(),
     }
 }
 
@@ -58,7 +59,8 @@ pub(super) fn param_ty(cx: &mut TyCx, t: &TyForm, errors: &mut Vec<Msg>) -> Ty {
         | TyForm::SelfTy
         | TyForm::SelfAssoc(_)
         | TyForm::Named(..)
-        | TyForm::Record(_) => None,
+        | TyForm::Record(_)
+        | TyForm::Unread(_) => None,
     };
     match (inner, cx.env.role_struct(Role::Option)) {
         (Some(inner), Some(d)) => Ty::Struct(d, vec![tyconv::conv(cx, &inner, errors)], Vec::new()),

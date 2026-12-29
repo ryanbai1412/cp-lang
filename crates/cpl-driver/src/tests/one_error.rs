@@ -504,7 +504,7 @@ fn a_lambda_no_parameter_takes_says_nothing_more() {
 
 /// A `use` line cut short at its `.` says so once and loads nothing (scenario S19), a one-word
 /// path is only an unknown module, and what an unclosed `(` cuts off is only that `(` (scenarios
-/// S1, S15).
+/// S1, S6, S15).
 #[test]
 fn a_line_cut_short_says_one_thing() {
     for src in [
@@ -512,6 +512,7 @@ fn a_line_cut_short_says_one_thing() {
         "use std\nprint(1)\n",
         "var xs = [1]\nxs.push(2 *\n",
         "var xs = [1]\nxs.push(foo(\nxs.push(3)\n",
+        "fn add(a: Int, b: List<\n    return a\n\nprint(add(1, []))\n",
     ] {
         let ds: Vec<String> = diags(src).iter().map(|d| d.to_string()).collect();
         assert_eq!(ds.len(), 1, "{src:?}: {ds:#?}");

@@ -754,7 +754,13 @@ impl<'a> Lexer<'a> {
             .take_while(|o| o.line_indent < width)
             .count();
         if keep == self.openers.len() {
-            return None;
+            // `return` never continues a list (`while` labels a parameter): each bracket its
+            // block did not open was left open (`fn add(a: Int, b: List<` over a body).
+            let block = self.layout_blocks.last().map_or(0, |b| b.opener_depth);
+            let word = self.src[self.pos..]
+                .split(|c: char| !c.is_alphanumeric() && c != '_')
+                .next();
+            return (block < keep && word == Some("return")).then_some(block);
         }
         let rest = &self.bytes[self.pos..];
         let word_len = rest
