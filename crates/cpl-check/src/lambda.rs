@@ -356,7 +356,7 @@ impl<'a> Infer<'a> {
             Some(t) => t,
             None => er.unwrap_or_else(|| self.new_ty(VarKind::Lambda, span)),
         };
-        self.b.ret = ret.clone();
+        self.b.ret = (ret.clone(), Why::Unsaid);
         // The body sees its own signature, so a lambda bound by `let` can call itself (R06.2.3).
         // A nested `fn` was made before its block was checked; it also sees its siblings.
         let (id, group) = self.lambda_id(pre, &ptys, &ret);

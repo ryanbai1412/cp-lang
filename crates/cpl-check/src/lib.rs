@@ -662,7 +662,8 @@ struct Body {
     input_parts: std::collections::HashSet<VarRef>,
     /// The range each `let` keeps from its initializer, where it is known (R02.10.2).
     let_ranges: std::collections::HashMap<VarRef, (i64, i64)>,
-    ret: Ty,
+    /// The result the body's value and its `return`s are held to, and what wants it.
+    ret: (Ty, Why),
     /// What the fn being checked yields or lends.
     region: Option<(bool, Ty)>,
     /// How many loops enclose the statement being checked.
@@ -806,7 +807,7 @@ impl Body {
             defaulted: Vec::new(),
             input_parts: Default::default(),
             let_ranges: Default::default(),
-            ret: Ty::Unit,
+            ret: (Ty::Unit, Why::Unsaid),
             region: None,
             loops: 0,
             loop_frames: Vec::new(),
@@ -1677,8 +1678,8 @@ impl<'a> Infer<'a> {
         self.b.region =
             (f.region.clone()).map(|(l, t)| (l, map_slots(&t, &|k| SetTy::Param(n + k))));
         let ret = self.own_ret(id, assume(&d.f(id).ret), &at);
-        self.b.ret = map_slots(&ret, &|k| SetTy::Param(n + k));
-        let ret = self.b.ret.clone();
+        self.b.ret = (map_slots(&ret, &|k| SetTy::Param(n + k)), Why::Ret(id));
+        let ret = self.b.ret.0.clone();
         // A fn refused as declared (a decorator the slice lacks) is that refusal, and one rejected
         // as declared is that error: its body is not checked.
         let refused = self.facts.refused(id) || self.facts.body_rejected(id);
@@ -1738,7 +1739,7 @@ impl<'a> Infer<'a> {
                     kind: TK::Block(_, None),
                     ..
                 } if f.region.is_none() && !b.never_ends(&|n| self.traps(n)) && !lends_last(b) => {
-                    self.coerce(v, &ret, why::Why::Ret(id))
+                    self.coerce(v, &ret, Why::Ret(id))
                 }
                 v => v,
             },
@@ -1779,7 +1780,7 @@ impl<'a> Infer<'a> {
                     Some(_) => self.extent(e, Some(&ret)),
                     None => self.expr(e, Some(&ret)),
                 };
-                self.coerce(v, &ret, why::Why::Ret(id))
+                self.coerce(v, &ret, Why::Ret(id))
             }
             None => match (&f.body, f.owner) {
                 // A made fn: the source its variant stands for.

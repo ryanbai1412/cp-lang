@@ -96,7 +96,7 @@ impl Infer<'_> {
                 recv,
                 args,
             },
-            ty: self.b.ret.clone(),
+            ty: self.b.ret.0.clone(),
             span,
         }
     }

@@ -15,6 +15,8 @@ pub(super) enum Why {
     Written(Span),
     /// The result of fn `.0`, the one being checked.
     Ret(FnId),
+    /// The place at this span, assigned to.
+    Place(Span),
 }
 
 impl Infer<'_> {
@@ -45,6 +47,11 @@ impl Infer<'_> {
                 (msg.labels).push((self.b.item.at(at), "the type is written here".into()));
             }
             Why::Written(_) => {}
+            Why::Place(at) if at != span => {
+                let held = format!("this holds `{}`", self.show(want));
+                (msg.labels).push((self.b.item.at(at), held));
+            }
+            Why::Place(_) => {}
             Why::Ret(f) => {
                 let fd = self.items.f(f);
                 if shown(&fd.name) {

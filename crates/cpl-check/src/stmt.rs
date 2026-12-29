@@ -1051,6 +1051,7 @@ impl<'a> Infer<'a> {
             span: at,
         };
         let declared = ty.map(|t| self.body_ty(t, out));
+        let why = ty.map_or(Why::Unsaid, |t| Why::Written(self.at(t)));
         let name = match pat {
             next::Pattern::Path(p) => super::pattern::bind_name(p).map(|n| (n, p.is_var())),
             _ => None,
@@ -1058,7 +1059,7 @@ impl<'a> Infer<'a> {
         let Some((name, var)) = name else {
             let v = self.expr(init, declared.as_ref());
             let v = match &declared {
-                Some(t) => self.coerce(v, t, Why::Unsaid),
+                Some(t) => self.coerce(v, t, why),
                 None => v,
             };
             let (hold, read) = self.held(v);
@@ -1083,7 +1084,7 @@ impl<'a> Infer<'a> {
         let want = declared.map(|t| self.optional_ty(t, at));
         let v = self.expr(init, want.as_ref());
         let v = match &want {
-            Some(w) => self.coerce(v, w, Why::Unsaid),
+            Some(w) => self.coerce(v, w, why),
             None => v,
         };
         let Some(inner) = self.optional_of(&v.ty) else {
@@ -1120,6 +1121,7 @@ impl<'a> Infer<'a> {
             return;
         };
         let declared = c.ty().map(|t| self.body_ty(&t, out));
+        let why = c.ty().map_or(Why::Unsaid, |t| Why::Written(self.at(&t)));
         let v = match known {
             Some(Scalar::Int(k)) => TExpr {
                 kind: TK::Int(k),
@@ -1129,7 +1131,7 @@ impl<'a> Infer<'a> {
             _ => self.expr(&value, declared.as_ref()),
         };
         let v = match &declared {
-            Some(t) => self.coerce(v, t, Why::Unsaid),
+            Some(t) => self.coerce(v, t, why),
             None => v,
         };
         let ty = declared.unwrap_or_else(|| v.ty.clone());
@@ -1189,9 +1191,9 @@ impl<'a> Infer<'a> {
                 self.lend_out(p, &t, span, out);
             }
             None if (self.b.decl).is_some_and(|f| self.items.f(f).lends.is_some()) => {
-                let ret = self.b.ret.clone();
+                let (ret, why) = self.b.ret.clone();
                 let v = self.expr(place, Some(&ret));
-                let v = self.coerce(v, &ret, Why::Unsaid);
+                let v = self.coerce(v, &ret, why);
                 out.push(TStmt::Return(Some(v)));
             }
             _ => {
@@ -1274,10 +1276,10 @@ impl<'a> Infer<'a> {
                 out.push(TStmt::For(var, lo, hi, Box::new(b), false));
             }
             next::Stmt::Return(r) => {
-                let ret = self.b.ret.clone();
+                let (ret, why) = self.b.ret.clone();
                 let v = r.value().map(|e| {
                     let v = self.expr(&e, Some(&ret));
-                    self.coerce(v, &ret, Why::Unsaid)
+                    self.coerce(v, &ret, why)
                 });
                 out.push(TStmt::Return(v));
             }

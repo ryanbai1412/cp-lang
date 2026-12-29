@@ -81,9 +81,10 @@ impl<'a> Infer<'a> {
             };
             return self.cell_set(root, keys, v, span, out, Box::new(assign));
         }
+        let why = Why::Place(self.at(target));
         self.write(target, span, out, |cx, p| {
             let ty = p.ty.clone();
-            let v = cx.coerce(v, &ty, Why::Unsaid);
+            let v = cx.coerce(v, &ty, why);
             TStmt::Assign(p, v)
         })
     }
@@ -131,7 +132,7 @@ impl<'a> Infer<'a> {
                     how => cx.combine(how, p.clone(), v, target_at),
                 };
                 let ty = p.ty.clone();
-                let v = cx.coerce(v, &ty, Why::Unsaid);
+                let v = cx.coerce(v, &ty, Why::Place(target_at));
                 let stored = matches!(op, next::AssignOp::Set).then_some(&value);
                 let v = cx.spelled_store(&p, v, stored);
                 TStmt::Assign(p, v)

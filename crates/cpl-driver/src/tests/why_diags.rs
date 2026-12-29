@@ -46,3 +46,37 @@ fn a_body_names_its_fn_result() {
     let (notes, _) = mismatch(src, "\"no\"");
     assert_eq!(notes, ["`g` returns `Int`"]);
 }
+
+#[test]
+fn a_return_names_its_fn_result() {
+    let src = "fn g(b: Bool) -> Int:\n    if b:\n        return \"no\"\n    1\nprint(g(true))\n";
+    let (notes, _) = mismatch(src, "\"no\"");
+    assert_eq!(notes, ["`g` returns `Int`"]);
+}
+
+#[test]
+fn a_return_in_a_lambda_names_no_fn() {
+    let src = "fn g() -> Int:\n    let f = (x: Int) -> Str => x\n    1\nprint(g())\n";
+    let s = Opened::new(src);
+    let diags = s.program().err().expect("refused");
+    assert!(
+        diags
+            .iter()
+            .all(|d| d.notes.iter().all(|n| !n.contains("`g` returns"))),
+        "{diags:?}"
+    );
+}
+
+#[test]
+fn an_assignment_points_at_its_place() {
+    let src = "var x = 1\nx = \"s\"\nprint(x)\n";
+    let (_, labels) = mismatch(src, "\"s\"");
+    assert_eq!(labels, ["x"]);
+}
+
+#[test]
+fn a_const_points_at_its_written_type() {
+    let src = "const K: Int = \"s\"\nprint(K)\n";
+    let (_, labels) = mismatch(src, "\"s\"");
+    assert_eq!(labels, ["Int"]);
+}
