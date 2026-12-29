@@ -5760,6 +5760,7 @@ core-07/bsearch-equal-range.cp	run	engine	pass
 core-07/bsearch-equal-range.cp	run	interp	pass	
 core-07/bsearch-on-a-coalesced-map-value-is-the-list-one.cp	check	next	pass	
 core-07/bsearch-on-a-coalesced-map-value-is-the-list-one.cp	run	canonical	pass	
+core-07/bsearch-on-a-coalesced-map-value-is-the-list-one.cp	run	cpp	pass	
 core-07/bsearch-on-a-coalesced-map-value-is-the-list-one.cp	run	engine	pass	
 core-07/bsearch-on-a-coalesced-map-value-is-the-list-one.cp	run	interp	pass	
 core-07/bsearch-on-list-is-int.cp	check	next	wrong-reject	check: program:6:12: E0302: expected `Int`, found `Cut<a range with run-time ends>`
