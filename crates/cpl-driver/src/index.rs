@@ -301,11 +301,11 @@ fn body(
             Some(SyntaxElement::Node(_)) | None => None,
         };
         let declares = matches!(
-            r.to,
+            r.to.first(),
             Resolution::Binds(_) | Resolution::BindsDomain { .. } | Resolution::BindsType { .. }
         );
         let hole = matches!(
-            &r.to,
+            r.to.first(),
             Resolution::Error {
                 wanted: Wanted::Member(_)
             }
@@ -361,8 +361,9 @@ impl<'a> Keys<'a> {
         (top, doms, types, places): (&'a Top<'a>, &'a BodyDomains, &'a BodyTypes, &'a Places),
     ) -> Keys<'a> {
         let binders = (typed.resolved.iter())
-            .filter_map(|r| {
-                let Resolution::Binds(VarRef::Local(l)) = r.to else {
+            .flat_map(|r| r.to.answers().iter().map(move |to| (r, to)))
+            .filter_map(|(r, to)| {
+                let Resolution::Binds(VarRef::Local(l)) = *to else {
                     return None;
                 };
                 Some((l, places.local(&r.at)?.start))
@@ -429,7 +430,19 @@ impl<'a> Keys<'a> {
             }
             R::Const(c) => Some(DeclKey::Item(const_path(&d.consts[*c]))),
             R::TypeValue { .. } | R::Error { .. } => None,
+            R::PerField(each) => self.agreed(each, |to| self.of(to)),
         }
+    }
+
+    /// What every one of `each` gives by `f`, when they agree; `None` when one differs.
+    fn agreed<T: PartialEq>(
+        &self,
+        each: &[Resolution],
+        f: impl Fn(&Resolution) -> Option<T>,
+    ) -> Option<T> {
+        let mut all = each.iter().map(f);
+        let first = all.next()??;
+        all.all(|t| t.as_ref() == Some(&first)).then_some(first)
     }
 
     /// What hover shows of a name that resolved to `to`.
@@ -461,6 +474,7 @@ impl<'a> Keys<'a> {
             R::Param { fn_, index } => self.shows.param(*fn_, *index),
             R::Const(c) => self.shows.const_(*c),
             R::TypeValue { .. } | R::Error { .. } => None,
+            R::PerField(each) => self.agreed(each, |to| self.shown(to)),
         }
     }
 
@@ -489,6 +503,7 @@ impl<'a> Keys<'a> {
                 | Resolution::BindsType { .. }
                 | Resolution::TypeValue { .. }
                 | Resolution::Param { .. }
+                | Resolution::PerField(_)
                 | Resolution::Error { .. } => OfferKind::Method,
             },
             shown: self.shown(&o.to),
@@ -552,7 +567,7 @@ impl<'a> Keys<'a> {
     }
 
     fn binding(&self, r: &Resolution) -> Option<Binding> {
-        let (Resolution::Binds(v) | Resolution::Var(v)) = r else {
+        let (Resolution::Binds(v) | Resolution::Var(v)) = r.first() else {
             return None;
         };
         let (local, _) = self.var_local(v)?;

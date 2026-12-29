@@ -288,6 +288,10 @@ impl Names<'_> {
             }
             R::TypeValue { param } => format!("value param {}", generic(*param)),
             R::Error { .. } => "nothing".to_string(),
+            R::PerField(each) => {
+                let each: Vec<String> = each.iter().map(|t| self.resolution(t, paths)).collect();
+                format!("per field: {}", each.join(" | "))
+            }
         }
     }
 

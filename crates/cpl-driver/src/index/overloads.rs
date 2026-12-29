@@ -55,6 +55,7 @@ impl Keys<'_> {
             | Resolution::Param { .. }
             | Resolution::Type(_)
             | Resolution::TypeValue { .. }
+            | Resolution::PerField(_)
             | Resolution::Error { .. } => return None,
         };
         (!others.is_empty()).then(|| others.into())

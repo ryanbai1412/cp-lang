@@ -105,6 +105,28 @@ fn text_checked_twice_resolves_once() {
     }
 }
 
+/// A concrete walk's body token is one fact: the answer every field's check agrees on, else a
+/// `PerField` of each field's (editor/resolution.md R1).
+#[test]
+fn a_concrete_walk_token_is_one_fact_per_field() {
+    let src =
+        "struct P(n: Int, s: Str)\nfn use_it(p: P):\n    for f in fields(p): print(f)\nprint(0)\n";
+    let typed = checked(src, "use_it");
+    let got: Vec<_> = (typed.resolved.iter())
+        .map(|r| {
+            let text = text_at(src, "fn use_it", r.at.node);
+            (text, r.to.answers().len())
+        })
+        .collect();
+    // `print` reads `Show` at `Int`, then at `Str`; `f` is each field's own local.
+    assert_eq!(
+        got,
+        [("f", 2), ("p", 1), ("print", 2), ("f", 2)],
+        "{:?}",
+        typed.resolved
+    );
+}
+
 /// A member token records the field it reads or the method it calls, a getter included
 /// (editor/resolution.md §2).
 #[test]

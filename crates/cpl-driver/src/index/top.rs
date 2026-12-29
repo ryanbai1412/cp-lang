@@ -22,8 +22,10 @@ impl<'a> Top<'a> {
         places: &Places,
     ) -> Top<'a> {
         let mut binders = BTreeMap::new();
-        for r in &typed.resolved {
-            if let Resolution::Binds(VarRef::Global(g)) = r.to {
+        for (r, to) in
+            (typed.resolved.iter()).flat_map(|r| r.to.answers().iter().map(move |to| (r, to)))
+        {
+            if let Resolution::Binds(VarRef::Global(g)) = *to {
                 if let Some(at) = places.local(&r.at) {
                     binders.entry(g).or_insert((r.at.item.clone(), at.start));
                 }

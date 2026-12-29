@@ -179,14 +179,15 @@ impl Infer<'_> {
         out: &mut Vec<TStmt>,
     ) {
         let outer = self.b.env.fields_at.replace(self.b.env.loops);
-        let unrolled = self.walked_of(held).is_none();
-        let per_field = std::mem::replace(&mut self.b.env.per_field, unrolled);
+        let mut copies = Vec::new();
         let mut each = |cx: &mut Self, v: TExpr, out: &mut Vec<TStmt>| {
+            let mark = cx.b.recorded.mark();
             let b = cx.scoped_block(at, |cx, out| {
                 cx.let_pattern(pat, false, v, out);
                 body(cx, out);
                 None
             });
+            copies.push(cx.b.recorded.since(mark));
             out.push(TStmt::Expr(b));
         };
         let first = self.shallow_ref(&held[0].1);
@@ -230,7 +231,7 @@ impl Infer<'_> {
             }
         }
         self.b.env.fields_at = outer;
-        self.b.env.per_field = per_field;
+        self.b.recorded.per_field(copies);
     }
     /// The walk over `held` values of enum `e`: per variant, its fields' checks under a test of
     /// every value's tag.
@@ -488,7 +489,7 @@ impl Infer<'_> {
             self.err(at, msg);
         }
         let shapes = shapes.unwrap_or_default();
-        let mut out = Vec::new();
+        let (mut out, mut copies) = (Vec::new(), Vec::new());
         for (i, fty) in ftys.iter().enumerate() {
             let parts: Vec<TExpr> = (held.iter().zip(&shapes))
                 .map(|((v, _), tys)| {
@@ -500,7 +501,9 @@ impl Infer<'_> {
                     }
                 })
                 .collect();
+            let mark = self.b.recorded.mark();
             let e = self.walk_field(span, parts, (&pat, &body), fty, Why::Field(d, i));
+            copies.push(self.b.recorded.since(mark));
             out.push(CallArg {
                 label: None,
                 value: ArgValue::Checked(Box::new(e)),
@@ -511,11 +514,11 @@ impl Infer<'_> {
                 id: None,
             });
         }
+        self.b.recorded.per_field(copies);
         Some((lets, out))
     }
 
-    /// One field's value in a field walk. Each field's copy records nothing until `PerField`
-    /// lands (editor/resolution.md).
+    /// One field's value in a field walk.
     fn walk_field(
         &mut self,
         span: Span,
@@ -524,15 +527,13 @@ impl Infer<'_> {
         fty: &Ty,
         why: Why,
     ) -> TExpr {
-        self.unrecorded(|cx| {
-            cx.scoped_block(span, |cx, out| {
-                if !parts.is_empty() {
-                    let v = cx.at_field(parts, span);
-                    cx.let_pattern(pat, false, v, out);
-                }
-                let e = cx.expr(body, Some(fty));
-                Some(cx.coerce(e, fty, why))
-            })
+        self.scoped_block(span, |cx, out| {
+            if !parts.is_empty() {
+                let v = cx.at_field(parts, span);
+                cx.let_pattern(pat, false, v, out);
+            }
+            let e = cx.expr(body, Some(fty));
+            Some(cx.coerce(e, fty, why))
         })
     }
 }

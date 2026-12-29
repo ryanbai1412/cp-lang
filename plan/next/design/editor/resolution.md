@@ -108,7 +108,9 @@ costs one lookup, never a wrong edit.
 
 Rules:
 - **R1** Exactly one entry per identifier token, from the committed generic check (§3, §4). A
-  punned token is one entry with `also`; a field-walk token is one `PerField` entry. Spans of
+  punned token is one entry with `also`; a token of a concrete field walk's body, checked once per field, is one entry: the
+  answer when every field's check agrees, else one `PerField` entry (landed; the index keys a
+  `PerField` by what its answers agree on). Spans of
   one item are disjoint and sorted.
 - **R2** Synthetic bindings (`temp`, `$param`, checker slots) record nothing.
 - **R3** Recorded where the checker decides, never recomputed by a tool: `name.rs::name` (every

@@ -79,6 +79,9 @@ pub enum Resolution {
     Error {
         wanted: Wanted,
     },
+    /// A token of a concrete field walk's body, checked once per field, whose checks answered
+    /// differently: each answer, in field order (editor/resolution.md R1).
+    PerField(Vec<Resolution>),
 }
 
 /// The type a name names.
@@ -108,6 +111,17 @@ pub enum TypeRef {
 }
 
 impl Resolution {
+    /// The answers it stands for: a `PerField`'s, else itself.
+    pub fn answers(&self) -> &[Resolution] {
+        match self {
+            Resolution::PerField(each) => each,
+            one => std::slice::from_ref(one),
+        }
+    }
+    /// The first of its answers: what is the same in every one, as whether it binds.
+    pub fn first(&self) -> &Resolution {
+        self.answers().first().unwrap_or(self)
+    }
     /// What a name written in a type names.
     pub fn written(name: decls::TypeName) -> Resolution {
         match name {
@@ -248,6 +262,50 @@ impl Recorded {
     }
 }
 
+impl Recorded {
+    /// How much it holds: what a copy's facts start at, for `since`.
+    pub(super) fn mark(&self) -> [usize; 3] {
+        [
+            self.resolved.len(),
+            self.scopes.len(),
+            self.unbound_reads.len(),
+        ]
+    }
+    /// What it recorded since `mark`, taken out.
+    pub(super) fn since(&mut self, [r, s, u]: [usize; 3]) -> Recorded {
+        Recorded {
+            resolved: self.resolved.split_off(r),
+            scopes: self.scopes.split_off(s),
+            unbound_reads: self.unbound_reads.split_off(u),
+            on: self.on,
+        }
+    }
+    /// Adds what the per-field copies of one walk body recorded, one fact per token: their
+    /// answer when every copy that resolved it agrees, else a `PerField` of theirs. The copies
+    /// share their text, so the first one's scopes stand for all.
+    pub(super) fn per_field(&mut self, copies: Vec<Recorded>) {
+        let mut by: std::collections::BTreeMap<NodeRef, Vec<Resolution>> = Default::default();
+        let mut copies = copies.into_iter();
+        if let Some(first) = copies.next() {
+            for r in first.resolved {
+                by.entry(r.at).or_default().push(r.to);
+            }
+            self.scopes.extend(first.scopes);
+            self.unbound_reads.extend(first.unbound_reads);
+        }
+        for r in copies.flat_map(|c| c.resolved) {
+            by.entry(r.at).or_default().push(r.to);
+        }
+        for (at, mut tos) in by {
+            let to = match tos.windows(2).all(|w| w[0] == w[1]) {
+                true => tos.swap_remove(0),
+                false => Resolution::PerField(tos),
+            };
+            self.resolved.push(Resolved { at, to });
+        }
+    }
+}
+
 impl Default for Recorded {
     fn default() -> Recorded {
         let (resolved, scopes) = (Vec::new(), Vec::new());
@@ -291,7 +349,7 @@ impl Infer<'_> {
     /// Whether this body records name facts now: a copy, and a check whose result is thrown
     /// away, do not.
     pub(super) fn recording(&self) -> bool {
-        self.b.recorded.on && self.copies.copy == 0 && !self.b.env.per_field
+        self.b.recorded.on && self.copies.copy == 0
     }
     /// Closes the innermost scope, recording that its names are seen over `span`, as the ids of
     /// what lies there in the item's tree; a copy records nothing, as for `resolve`.
@@ -634,21 +692,39 @@ impl Infer<'_> {
         self.resolve_domain(id, &d);
         self.domain_value(d, span)
     }
-    /// The entries recorded since `from`, solved and in source order: one per token (R1).
-    pub(super) fn resolved_since(&mut self, from: usize) -> Vec<Resolved> {
-        let mut out = self.b.recorded.resolved.split_off(from);
-        for r in &mut out {
-            if let Resolution::Fn { targs, .. } | Resolution::Method { targs, .. } = &mut r.to {
+    /// `to` with the types its check solved since, and a member hole's offers.
+    fn solve_fact(&mut self, to: &mut Resolution) {
+        match to {
+            Resolution::Fn { targs, .. } | Resolution::Method { targs, .. } => {
                 for t in targs.iter_mut() {
                     *t = self.zonk(t);
                 }
             }
-            if let Resolution::Error {
+            Resolution::Error {
                 wanted: Wanted::Member(hole),
-            } = &mut r.to
-            {
-                self.offer_members(hole);
-            }
+            } => self.offer_members(hole),
+            Resolution::PerField(each) => each.iter_mut().for_each(|t| self.solve_fact(t)),
+            Resolution::Binds(_)
+            | Resolution::BindsDomain { .. }
+            | Resolution::BindsType { .. }
+            | Resolution::Var(_)
+            | Resolution::Field { .. }
+            | Resolution::Param { .. }
+            | Resolution::Variant { .. }
+            | Resolution::Type(_)
+            | Resolution::Const(_)
+            | Resolution::Context(_)
+            | Resolution::CtxField { .. }
+            | Resolution::Candidates(_)
+            | Resolution::TypeValue { .. }
+            | Resolution::Error { .. } => {}
+        }
+    }
+    /// The entries recorded since `from`, solved and in source order: one per token (R1).
+    pub(super) fn resolved_since(&mut self, from: usize) -> Vec<Resolved> {
+        let mut out = self.b.recorded.resolved.split_off(from);
+        for r in &mut out {
+            self.solve_fact(&mut r.to);
         }
         let key = |r: &Resolved| r.at.clone();
         out.sort_by_key(key);

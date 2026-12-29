@@ -86,7 +86,7 @@ fn every_case_holds_in_the_editor() {
     assert!(rest.is_empty(), "{}", shown(&rest));
     // Reads the editor still misses (fields walks, shaped impl headers, `?mut` aliases): only
     // ever lowered, to 0.
-    const MISSED: usize = 24;
+    const MISSED: usize = 10;
     assert!(
         missed.len() <= MISSED,
         "{} > {MISSED} missed:\n{}",
@@ -190,7 +190,9 @@ fn over_cases<const N: usize>(
             .collect();
         jobs.into_iter().map(|j| j.join().unwrap()).unzip()
     });
-    let sum = |k: usize| counts.iter().map(|c| c[k]).sum();
+    // A run `CPL_NEXT_ONLY` narrows vouches for no count: its cases may say nothing.
+    let floor = usize::from(only.is_some());
+    let sum = |k: usize| counts.iter().map(|c| c[k]).sum::<usize>().max(floor);
     (
         std::array::from_fn(sum),
         failures.into_iter().flatten().collect(),
