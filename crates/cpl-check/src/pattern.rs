@@ -360,7 +360,7 @@ impl Infer<'_> {
                         return None;
                     }
                 };
-                let here = self.coerce(v.clone(), &t, Why::Unsaid);
+                let here = self.coerce(v.clone(), &t, Why::Checked);
                 let lit = self.expr_to(&e, &t, Why::Place(v.span));
                 binds.flaw_in(self.error_in([&lit]));
                 Some(mk(

@@ -651,7 +651,7 @@ impl<'a> Infer<'a> {
                         *t = r.clone();
                     }
                 }
-                self.coerce(v, &r, Why::Unsaid)
+                self.coerce(v, &r, Why::Checked)
             }
             None => v,
         }
@@ -676,7 +676,7 @@ impl<'a> Infer<'a> {
         let (hold, flag, val) = self.opened(v, inner);
         let fits = self.within(&val, want);
         let ok = Self::both(Some(flag.clone()), fits).unwrap_or(flag);
-        let held = self.coerce(val, want, Why::Unsaid);
+        let held = self.coerce(val, want, Why::Checked);
         let yes = self.some(held, opt.clone());
         let unset = vec![mk(TK::Bool(false), Ty::Bool), mk(TK::Unset, want.clone())];
         let no = mk(TK::Struct(unset), opt.clone());
