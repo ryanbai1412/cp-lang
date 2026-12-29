@@ -1299,8 +1299,7 @@ impl<'a> Infer<'a> {
                 }
                 match self.b.region.clone() {
                     Some((false, t)) => {
-                        let v = self.expr(&v, Some(&t));
-                        let v = self.coerce(v, &t, Why::Unsaid);
+                        let v = self.expr_to(&v, &t, Why::Yields(self.b.decl));
                         out.push(TStmt::Yield(v));
                     }
                     _ => {

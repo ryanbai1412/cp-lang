@@ -37,6 +37,8 @@ pub(super) enum Why {
     Written(Span),
     /// The result of fn `.0`, the one being checked.
     Ret(FnId),
+    /// A value the generator fn `.0` yields, where it is a fn and not a lambda.
+    Yields(Option<FnId>),
     /// The place at this span, assigned to.
     Place(Span),
     /// The start of a range, at this span, whose type its other end takes.
@@ -124,6 +126,11 @@ impl Infer<'_> {
             Why::Repeat => msg.notes.push(format!("a `repeat` count is `{w}`")),
             Why::Prefix(op) => msg.notes.push(format!("`{op}` takes `{w}`")),
             Why::Step => msg.notes.push(format!("a range's step is `{w}`")),
+            Why::Yields(Some(f)) if shown(&self.items.f(f).name) => {
+                let f = &self.items.f(f).name;
+                msg.notes.push(format!("`{f}` yields `{w}`"));
+            }
+            Why::Yields(_) => {}
             Why::Ret(f) => {
                 let fd = self.items.f(f);
                 if shown(&fd.name) {

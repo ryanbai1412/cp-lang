@@ -287,6 +287,13 @@ fn a_keep_assignment_points_at_its_place() {
 }
 
 #[test]
+fn a_yield_says_what_its_generator_yields() {
+    let src = "fn gen() -> yields Int:\n    yield \"s\"\nfor x in gen(): print(x)\n";
+    let (notes, _) = mismatch(src, "\"s\"");
+    assert_eq!(notes, ["`gen` yields `Int`"]);
+}
+
+#[test]
 fn a_domain_end_says_what_positions_are() {
     let src = "domain V = 0..\"s\"\nprint(V.count)\n";
     let (notes, _) = mismatch(src, "\"s\"");
