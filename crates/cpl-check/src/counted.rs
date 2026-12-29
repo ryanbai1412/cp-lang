@@ -65,12 +65,12 @@ impl Infer<'_> {
     /// An anonymous range's position as its `Int`; a `?` one as a `?Int`, mapped where present.
     fn int_read(&mut self, e: TExpr) -> TExpr {
         let Some(inner) = self.optional_of(&e.ty) else {
-            return self.coerce(e, &Ty::Int, Why::Unsaid);
+            return self.coerce(e, &Ty::Int, Why::Checked);
         };
         let span = e.span;
         let int = self.optional_ty(Ty::Int, span);
         let (hold, flag, val) = self.opened(e, inner);
-        let present = self.coerce(val, &Ty::Int, Why::Unsaid);
+        let present = self.coerce(val, &Ty::Int, Why::Checked);
         let present = self.some(present, int.clone());
         let absent = self.none_value(Some(&int), span);
         let kind = TK::If(Box::new(flag), Box::new(present), Box::new(absent));

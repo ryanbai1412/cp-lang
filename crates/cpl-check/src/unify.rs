@@ -533,7 +533,7 @@ impl<'a> Infer<'a> {
             sub.ty(&self.items.f(decl).params[0].ty)
         };
         let n = self.literal_len(&e);
-        let arg = self.coerce(e, &param, Why::Unsaid);
+        let arg = self.coerce(e, &param, Why::Param(decl, 0));
         self.unify_said(span, &ty, want);
         let fd = self.items.f(decl);
         let domain = self.rows.role_trait(Role::Positions);
@@ -1441,7 +1441,7 @@ impl Infer<'_> {
                 ty: from.ty(fty),
                 span,
             };
-            out.push(self.coerce(f, &to.ty(fty), Why::Unsaid));
+            out.push(self.coerce(f, &to.ty(fty), Why::Checked));
         }
         self.b.scopes.pop();
         TExpr {
