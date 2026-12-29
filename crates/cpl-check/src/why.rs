@@ -33,6 +33,8 @@ pub(super) enum Why {
     Checked,
     /// The argument of fn `.0`'s parameter `.1`.
     Param(FnId, usize),
+    /// The receiver of method `.0`.
+    Recv(FnId),
     /// The value of struct `.0`'s field `.1`.
     Field(StructId, usize),
     /// The type written at this span of the body, a `let`'s.
@@ -74,22 +76,14 @@ impl Infer<'_> {
         let w = self.show(want);
         match why {
             Why::Unsaid | Why::Checked => {}
-            Why::Param(f, k) => {
-                let fd = self.items.f(f);
-                if let Some(p) = fd
-                    .params
-                    .get(k)
-                    .filter(|p| shown(&fd.name) && shown(&p.name))
-                {
-                    let (f, p, w) = (&fd.name, &p.name, self.show(want));
-                    msg.notes.push(format!("`{f}`'s parameter `{p}` is `{w}`"));
-                }
-            }
+            Why::Param(f, k) => msg.notes.extend(self.param_said(f, Some(k), &w)),
+            Why::Recv(f) => msg.notes.extend(self.param_said(f, None, &w)),
             Why::Field(d, k) => {
                 let sd = self.items.s(d);
                 if let Some((n, _)) = sd.fields.get(k).filter(|_| shown(&sd.name)) {
-                    let (s, n, w) = (&sd.name, self.items.text(*n), self.show(want));
-                    msg.notes.push(format!("`{s}`'s field `{n}` is `{w}`"));
+                    let n = self.items.text(*n);
+                    msg.notes
+                        .push(format!("`{}`'s field `{n}` is `{w}`", sd.name));
                 }
             }
             Why::Written(at) if !at.contains(span) => {
@@ -145,5 +139,16 @@ impl Infer<'_> {
             }
         }
         msg
+    }
+
+    /// What fn `f`'s parameter `k`, or its receiver for `None`, says it holds, when both have names.
+    fn param_said(&self, f: FnId, k: Option<usize>, w: &str) -> Option<String> {
+        let shown = |n: &str| !n.is_empty() && !n.starts_with('$');
+        let fd = self.items.f(f);
+        let (what, p) = match k {
+            Some(k) => ("parameter", &fd.params.get(k)?.name),
+            None => ("receiver", &fd.self_name),
+        };
+        (shown(&fd.name) && shown(p)).then(|| format!("`{}`'s {what} `{p}` is `{w}`", fd.name))
     }
 }

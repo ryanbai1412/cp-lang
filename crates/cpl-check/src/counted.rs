@@ -287,7 +287,7 @@ impl Infer<'_> {
         } else if fd.self_mode == cpl_items::decls::SelfMode::Value && !fd.self_owned {
             self.coerce_read(recv, st)
         } else {
-            self.coerce(recv, st, Why::Unsaid)
+            self.coerce(recv, st, Why::Recv(m))
         }
     }
     /// `v` converted to `want` for a slot that only reads it: by the lending `@coerce` fn when
