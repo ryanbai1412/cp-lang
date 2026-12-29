@@ -914,7 +914,8 @@ impl<'a> Impls<'a> {
         Some(
             binds
                 .into_iter()
-                .map(|b| b.unwrap_or(Ty::Error(Cause::Pending)))
+                // A parameter nothing fixes is open: silent, and any type fits it.
+                .map(|b| b.unwrap_or_else(|| Ty::Error(Cause::Unobserved(im.at.clone()))))
                 .collect(),
         )
     }

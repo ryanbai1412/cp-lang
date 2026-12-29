@@ -111,7 +111,9 @@ fn impls_on_answers_as_asking_every_trait() {
         Ty::Bool,
         Ty::Char,
         Ty::U64,
-        Ty::Error(Cause::Pending),
+        Ty::Error(Cause::Unobserved(
+            d.impls[d.impls.ids().next().unwrap()].at.clone(),
+        )),
         list_of(d, Ty::Int),
     ];
     let int_args = |s: StructId| vec![Ty::Int; d.structs[s].generics.len()];

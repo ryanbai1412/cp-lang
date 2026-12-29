@@ -17,10 +17,9 @@ pub enum Cause {
     Said(DiagRef),
     /// The parser's error or missing node.
     Parse(SourceId),
-    /// A variable nothing observed and nothing fixed (check.md 4.2): silent.
+    /// A variable nothing observed and nothing fixed (check.md 4.2), or an impl's parameter its
+    /// head leaves open: silent.
     Unobserved(SourceId),
-    /// Not classified yet (check.md 8, K3a): each site gets its cause in K3b.
-    Pending,
 }
 
 /// The `k`-th diagnostic of `item`'s `layer`. It may go stale when the item is rechecked, as
