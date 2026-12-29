@@ -1378,7 +1378,7 @@ impl Infer<'_> {
             // values settle.
             None if let Some(Ty::Var(_)) = want.map(|w| self.shallow(w)) => {
                 let inner = self.new_ty(VarKind::Element, span);
-                let o = self.optional_ty(inner);
+                let o = self.optional_ty(inner, span);
                 let w = want
                     .cloned()
                     .unwrap_or_else(|| Ty::Error(self.unsaid(span)));

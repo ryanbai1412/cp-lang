@@ -67,7 +67,7 @@ impl Infer<'_> {
         let (opt, value) = match self.optional_of(&v.ty) {
             Some(_) => (v.ty.clone(), v),
             None => {
-                let opt = self.optional_ty(v.ty.clone());
+                let opt = self.optional_ty(v.ty.clone(), span);
                 (opt.clone(), self.some(v, opt))
             }
         };

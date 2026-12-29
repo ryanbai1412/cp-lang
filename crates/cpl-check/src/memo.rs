@@ -111,7 +111,7 @@ impl Infer<'_> {
         let (get_name, set_name) = (self.syms.text(get_name), self.syms.text(set_name));
         let (get_name, set_name) = (get_name.to_string(), set_name.to_string());
         let (get_ctx, set_ctx) = (self.trait_ctx(tr, &get_name), self.trait_ctx(tr, &set_name));
-        let got_ty = self.optional_ty(value.clone());
+        let got_ty = self.optional_ty(value.clone(), span);
         let built = {
             let (table_ty, key_ty, value, tref) = (table_ty.clone(), key_ty, value.clone(), tref);
             move |cx: &mut Infer<'_>, ps: Vec<TExpr>, _: &Ty| -> TExpr {

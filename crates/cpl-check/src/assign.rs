@@ -279,7 +279,7 @@ impl<'a> Infer<'a> {
     ) -> TExpr {
         let mk = |kind, ty| TExpr { kind, ty, span };
         let ty = self.filled_ty(target);
-        let opt = self.optional_ty(ty.clone());
+        let opt = self.optional_ty(ty.clone(), span);
         let t = self.temp("$filled", opt.clone());
         let none = [mk(TK::Bool(false), Ty::Bool), mk(TK::Unset, ty.clone())];
         let mut out = vec![TStmt::Let(t, mk(TK::Struct(none.into()), opt.clone()))];
@@ -300,7 +300,7 @@ impl<'a> Infer<'a> {
         let then = move |_: &mut Self, _: &mut Vec<TStmt>| -> InCell<'_, Self> { Box::new(keep) };
         self.fill_place(target, value, span, &mut out, Some(Box::new(then)));
         let ty = self.filled_ty(target);
-        let read = mk(TK::Var(t), self.optional_ty(ty.clone()));
+        let read = mk(TK::Var(t), self.optional_ty(ty.clone(), span));
         let val = mk(TK::Field(Box::new(read), 1), ty.clone());
         mk(TK::Block(out, Some(Box::new(val))), ty)
     }

@@ -209,9 +209,11 @@ impl<'a> Infer<'a> {
         }
         match self.shallow(t) {
             Ty::Var(v) => Ty::Var(v),
-            Ty::Const(c) => match const_int(self.values, &c) {
-                Some(k) => Ty::Const(cpl_ty::ty::ConstArg::Int(k)),
-                None => Ty::Error(Cause::Pending),
+            // A constant that does not evaluate is said where it is written (`const_errors`).
+            Ty::Const(c) => match (const_int(self.values, &c), c) {
+                (Some(k), _) => Ty::Const(cpl_ty::ty::ConstArg::Int(k)),
+                (None, cpl_ty::ty::ConstArg::At(at)) => Ty::Error(Cause::Unobserved(at)),
+                (None, cpl_ty::ty::ConstArg::Int(_)) => unreachable!("an integer is its value"),
             },
             Ty::RangeEnds { lo, hi, inclusive } => {
                 use cpl_ty::ty::End;
@@ -571,10 +573,12 @@ impl<'a> Infer<'a> {
         self.role_structs.role_struct(Role::Option)
     }
     /// `?t`.
-    pub(super) fn optional_ty(&self, t: Ty) -> Ty {
+    pub(super) fn optional_ty(&mut self, t: Ty, span: Span) -> Ty {
         match self.optional_id() {
             Some(id) => Ty::Struct(id, vec![t], Vec::new()),
-            None => Ty::Error(Cause::Pending),
+            None => {
+                Ty::Error(self.fail(span, Msg::internal("no struct is filling `@role(option)`")))
+            }
         }
     }
     pub(super) fn optional_of(&self, t: &Ty) -> Option<Ty> {
@@ -818,7 +822,7 @@ impl<'a> Infer<'a> {
     pub(super) fn narrowed(&mut self, v: TExpr, want: &Ty) -> TExpr {
         let span = v.span;
         let mk = |kind, ty| TExpr { kind, ty, span };
-        let opt = self.optional_ty(want.clone());
+        let opt = self.optional_ty(want.clone(), span);
         let inner = self
             .optional_of(&v.ty)
             .unwrap_or_else(|| Ty::Error(self.unsaid(span)));

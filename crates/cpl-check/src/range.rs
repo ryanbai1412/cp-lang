@@ -859,7 +859,7 @@ impl Infer<'_> {
     }
     /// `D.at(x)`: `Some(D(x))` when `x` is a position of `D`, else `None`.
     pub(super) fn domain_at(&mut self, d: Ty, x: TExpr, span: Span) -> TExpr {
-        let opt = self.optional_ty(d.clone());
+        let opt = self.optional_ty(d.clone(), span);
         let mk = |kind, ty| TExpr { kind, ty, span };
         let tmp = self.temp("$at", Ty::Int);
         let read = || mk(TK::Var(tmp), Ty::Int);

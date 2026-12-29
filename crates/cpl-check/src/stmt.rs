@@ -1079,7 +1079,7 @@ impl<'a> Infer<'a> {
             return out.extend(binds.lets);
         };
         let mutable = mutable || var;
-        let want = declared.map(|t| self.optional_ty(t));
+        let want = declared.map(|t| self.optional_ty(t, at));
         let v = self.expr(init, want.as_ref());
         let v = match &want {
             Some(w) => self.coerce(v, w),

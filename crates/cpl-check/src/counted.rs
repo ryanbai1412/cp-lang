@@ -67,7 +67,8 @@ impl Infer<'_> {
         let Some(inner) = self.optional_of(&e.ty) else {
             return self.coerce(e, &Ty::Int);
         };
-        let (span, int) = (e.span, self.optional_ty(Ty::Int));
+        let span = e.span;
+        let int = self.optional_ty(Ty::Int, span);
         let (hold, flag, val) = self.opened(e, inner);
         let present = self.coerce(val, &Ty::Int);
         let present = self.some(present, int.clone());
