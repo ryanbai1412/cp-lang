@@ -50,118 +50,123 @@ fn answers(snapshot: &Snapshot, file: &FileId) -> (Vec<Diagnostic>, Vec<String>)
     (full, bad)
 }
 
+/// The properties every case holds in the editor, judged in one pass over the corpus: each
+/// case is checked once for all of them, not once per property (a pass is about 6 min of
+/// checking locally). A failure names its property.
 #[test]
-fn every_case_diagnostic_lies_in_its_file() {
-    let (said, failures) = over_cases(|snapshot, file| {
+fn every_case_holds_in_the_editor() {
+    let ([said, rejected, reads], failures) = over_cases(|snapshot, file| {
+        let f = snapshot.file(file).expect("the file is in the workspace");
+        let mut failures = Vec::new();
         let (full, bad) = answers(snapshot, file);
-        (full.len(), bad)
+        failures.extend(bad.into_iter().map(|b| format!("{SPANS}: {b}")));
+        failures.extend(open_after_close(&full).map(|m| format!("{OPEN}: {m}")));
+        let rejected = full.iter().any(|d| d.severity == cpl_api::Severity::Error);
+        let reads = match rejected {
+            true => {
+                let differ = same_as_program(snapshot, file, &full);
+                failures.extend(differ.map(|d| format!("{SAME}: {d}")));
+                0
+            }
+            false => {
+                let (reads, differ) = scope_reads(&f);
+                failures.extend(differ.into_iter().map(|d| format!("{SCOPE}: {d}")));
+                reads
+            }
+        };
+        ([full.len(), usize::from(rejected), reads], failures)
     });
     assert!(said > 0, "no case has a diagnostic");
-    assert!(failures.is_empty(), "{}", failures.join("\n"));
-}
-
-/// The editor and `program` agree (check api.diag-same-as-program, features/diagnostics.md 1):
-/// on every case the editor rejects, the `Full` diagnostics of its file are exactly those that
-/// stop `program(file)`, in the same order.
-#[test]
-fn every_check_case_says_in_the_editor_what_its_program_says() {
-    use cpl_api::Severity;
-    let (rejected, failures) = over_cases(|snapshot, file| {
-        let f = snapshot.file(file).expect("the file is in the workspace");
-        let full = f.diagnostics(Depth::Full).expect("not cancelled");
-        if !full.iter().any(|d| d.severity == Severity::Error) {
-            return (0, Vec::new());
-        }
-        let stopped = match snapshot.program(file).expect("not cancelled") {
-            Ok(_) => return (1, vec!["builds, though the editor reports an error".into()]),
-            Err(ds) => ds,
-        };
-        let differ = (stopped != full).then(|| {
-            let show = |ds: &[Diagnostic]| {
-                (ds.iter())
-                    .map(|d| {
-                        format!(
-                            "{} {}..{} {}",
-                            d.code.0, d.span.start, d.span.end, d.message
-                        )
-                    })
-                    .collect::<Vec<_>>()
-                    .join("; ")
-            };
-            format!("editor: {}\n  program: {}", show(&full), show(&stopped))
-        });
-        (1, differ.into_iter().collect())
-    });
     assert!(rejected > 0, "no case is rejected");
-    assert!(failures.is_empty(), "{}", failures.join("\n"));
-}
-
-/// No case leaves a type variable open after its body's `close` (check
-/// check.no-open-after-close, check.md 4.2): the checker says so as an internal error.
-#[test]
-fn no_case_leaves_a_variable_open_after_close() {
-    let (_, failures) = over_cases(|snapshot, file| {
-        let f = snapshot.file(file).expect("the file is in the workspace");
-        let full = f.diagnostics(Depth::Full).expect("not cancelled");
-        let open = (full.into_iter())
-            .filter(|d| d.message.contains("open after its close"))
-            .map(|d| d.message)
-            .collect();
-        (1, open)
-    });
-    assert!(failures.is_empty(), "{}", failures.join("\n"));
-}
-
-/// On every case the editor accepts, each read scope alone decides names the binder it meets
-/// (check.md 6.5, K7a): the facts `resolve(item)` takes over from `body`.
-#[test]
-fn every_accepted_case_names_the_binder_its_scope_meets() {
-    use cpl_api::Severity;
-    let (reads, failures) = over_cases(|snapshot, file| {
-        let f = snapshot.file(file).expect("the file is in the workspace");
-        let full = f.diagnostics(Depth::Full).expect("not cancelled");
-        if full.iter().any(|d| d.severity == Severity::Error) {
-            return (0, Vec::new());
-        }
-        let meets = cpl_syntax::scope::meets(&cpl_syntax::parse(f.text()).root);
-        let line = |at: u32| f.text()[..at as usize].matches('\n').count() + 1;
-        let differ = (meets.iter())
-            .filter_map(|m| {
-                let (read, binder) = (m.read.span(), m.binder.span());
-                let named = f.name_at(read.start).expect("not cancelled");
-                let got = named
-                    .as_ref()
-                    .and_then(|(_, d)| d.at.as_ref())
-                    .map(|(_, s)| *s);
-                (got != Some(binder)).then(|| {
-                    let got = got.map(|s| line(s.start));
-                    let (r, b) = (line(read.start), line(binder.start));
-                    format!(
-                        "`{}` at line {r} meets line {b}, names {got:?}",
-                        m.read.text()
-                    )
-                })
-            })
-            .collect();
-        (meets.len(), differ)
-    });
     assert!(reads > 0, "no case reads a name");
+    let (missed, rest): (Vec<&String>, Vec<&String>) = failures
+        .iter()
+        .partition(|f| f.contains(&format!(": {SCOPE}: ")));
+    let shown = |fs: &[&String]| fs.iter().map(|f| f.as_str()).collect::<Vec<_>>().join("\n");
+    assert!(rest.is_empty(), "{}", shown(&rest));
     // Reads the editor still misses (fields walks, shaped impl headers, `?mut` aliases): only
     // ever lowered, to 0.
     const MISSED: usize = 24;
-    let shown = failures.join("\n");
     assert!(
-        failures.len() <= MISSED,
-        "{} > {MISSED} missed:\n{shown}",
-        failures.len()
+        missed.len() <= MISSED,
+        "{} > {MISSED} missed:\n{}",
+        missed.len(),
+        shown(&missed)
     );
+}
+
+/// check api.diag-spans-in-file.
+const SPANS: &str = "outside its file";
+/// check api.diag-same-as-program.
+const SAME: &str = "editor and program differ";
+/// check check.no-open-after-close.
+const OPEN: &str = "open after close";
+/// check.md 6.5, K7a.
+const SCOPE: &str = "scope";
+
+/// No case leaves a type variable open after its body's `close` (check
+/// check.no-open-after-close, check.md 4.2): the checker says so as an internal error.
+fn open_after_close(full: &[Diagnostic]) -> impl Iterator<Item = String> + '_ {
+    (full.iter())
+        .filter(|d| d.message.contains("open after its close"))
+        .map(|d| d.message.clone())
+}
+
+/// The editor and `program` agree (check api.diag-same-as-program, features/diagnostics.md 1):
+/// on a case the editor rejects, the `Full` diagnostics of its file are exactly those that
+/// stop `program(file)`, in the same order.
+fn same_as_program(snapshot: &Snapshot, file: &FileId, full: &[Diagnostic]) -> Option<String> {
+    let stopped = match snapshot.program(file).expect("not cancelled") {
+        Ok(_) => return Some("builds, though the editor reports an error".into()),
+        Err(ds) => ds,
+    };
+    (stopped != full).then(|| {
+        let show = |ds: &[Diagnostic]| {
+            (ds.iter())
+                .map(|d| {
+                    format!(
+                        "{} {}..{} {}",
+                        d.code.0, d.span.start, d.span.end, d.message
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join("; ")
+        };
+        format!("editor: {}\n  program: {}", show(full), show(&stopped))
+    })
+}
+
+/// On a case the editor accepts, each read scope alone decides names the binder it meets
+/// (check.md 6.5, K7a): the facts `resolve(item)` takes over from `body`. The reads, and those
+/// that name another or none.
+fn scope_reads(f: &cpl_api::FileApi<'_>) -> (usize, Vec<String>) {
+    let meets = cpl_syntax::scope::meets(&cpl_syntax::parse(f.text()).root);
+    let line = |at: u32| f.text()[..at as usize].matches('\n').count() + 1;
+    let differ = (meets.iter())
+        .filter_map(|m| {
+            let (read, binder) = (m.read.span(), m.binder.span());
+            let named = f.name_at(read.start).expect("not cancelled");
+            let got = (named.as_ref())
+                .and_then(|(_, d)| d.at.as_ref())
+                .map(|(_, s)| *s);
+            (got != Some(binder)).then(|| {
+                let got = got.map(|s| line(s.start));
+                let (r, b) = (line(read.start), line(binder.start));
+                format!(
+                    "`{}` at line {r} meets line {b}, names {got:?}",
+                    m.read.text()
+                )
+            })
+        })
+        .collect();
+    (meets.len(), differ)
 }
 
 /// `judge` of each case in this shard (`CPL_NEXT_ONLY` narrows them), on as many threads as
 /// the machine has: the sum of its counts, and its failures by case.
-fn over_cases(
-    judge: impl Fn(&Snapshot, &FileId) -> (usize, Vec<String>) + Sync,
-) -> (usize, Vec<String>) {
+fn over_cases<const N: usize>(
+    judge: impl Fn(&Snapshot, &FileId) -> ([usize; N], Vec<String>) + Sync,
+) -> ([usize; N], Vec<String>) {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
     let root = here.parent().and_then(Path::parent).unwrap();
     let only = cpl_env::NEXT_ONLY.text();
@@ -175,30 +180,31 @@ fn over_cases(
         .filter(|(id, _)| mine(id))
         .collect();
     if cases.is_empty() {
-        return (1, Vec::new());
+        return ([1; N], Vec::new());
     }
     let threads = std::thread::available_parallelism().map_or(4, |n| n.get());
     let next = AtomicUsize::new(0);
-    let (counts, failures): (Vec<usize>, Vec<Vec<String>>) = std::thread::scope(|sc| {
+    let (counts, failures): (Vec<[usize; N]>, Vec<Vec<String>>) = std::thread::scope(|sc| {
         let jobs: Vec<_> = (0..threads)
             .map(|_| sc.spawn(|| check(&cases, &next, &judge)))
             .collect();
         jobs.into_iter().map(|j| j.join().unwrap()).unzip()
     });
+    let sum = |k: usize| counts.iter().map(|c| c[k]).sum();
     (
-        counts.into_iter().sum(),
+        std::array::from_fn(sum),
         failures.into_iter().flatten().collect(),
     )
 }
 
 /// The cases this thread takes from `cases`, the next not taken each time, each judged by
 /// `judge`: the sum of its counts, and its failures by case.
-fn check(
+fn check<const N: usize>(
     cases: &[(String, PathBuf)],
     next: &AtomicUsize,
-    judge: &(impl Fn(&Snapshot, &FileId) -> (usize, Vec<String>) + Sync),
-) -> (usize, Vec<String>) {
-    let (mut said, mut failures) = (0, Vec::new());
+    judge: &(impl Fn(&Snapshot, &FileId) -> ([usize; N], Vec<String>) + Sync),
+) -> ([usize; N], Vec<String>) {
+    let (mut said, mut failures) = ([0; N], Vec::new());
     let mut warm: Option<(Workspace, usize)> = None;
     while let Some((id, path)) = cases.get(next.fetch_add(1, Ordering::Relaxed)) {
         let Ok(text) = std::fs::read_to_string(path) else {
@@ -215,7 +221,7 @@ fn check(
         };
         ws.apply(vec![set]);
         let (n_said, bad) = judge(&ws.snapshot(), &file);
-        said += n_said;
+        (0..N).for_each(|k| said[k] += n_said[k]);
         failures.extend(bad.into_iter().map(|b| format!("{id}: {b}")));
         ws.apply(vec![Change::Remove { file }]);
         warm = Some((ws, n + 1));
