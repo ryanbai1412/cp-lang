@@ -21,7 +21,7 @@ impl Checker<'_> {
         let (typed, msgs) = cx.said_in(|cx| cx.check_fn(g, Vec::new()));
         let mut a = cx.answered(typed, msgs, &had, &before);
         a.grows = cx.grows_of(g, &a.typed.body, &a.lambdas);
-        a.per_instance = cx.per_instance.contains(&g);
+        a.per_instance = cx.copies.per_instance.contains(&g);
         a.needs_array = cx.array_reads(g);
         Some(a)
     }
@@ -29,20 +29,20 @@ impl Checker<'_> {
     /// checked alone and without asking for its calls' instances, which do not decide it.
     pub fn finish_walks(mut self, f: FnId) -> bool {
         let cx = &mut self.cx;
-        cx.walks_only = true;
+        cx.copies.walks_only = true;
         cx.check_fn(f, Vec::new());
-        cx.per_instance.contains(&f)
+        cx.copies.per_instance.contains(&f)
     }
     /// The context copy `ask` checked alone, by a checker that checks nothing else.
     pub fn finish_copy(mut self, ask: &CopyAsk) -> BodyAnswer {
         let cx = &mut self.cx;
         let had = cx.lambdas.keys().copied().collect();
         let before = cx.domains.clone();
-        cx.copy = ask.k;
+        cx.copies.copy = ask.k;
         cx.checks_kept = ask.checks.unwrap_or(cx.checks);
         let (mut typed, msgs) = cx.said_in(|cx| cx.check_fn(ask.id, ask.frames.clone()));
         typed.ctx = ask.key.clone();
-        cx.copy = 0;
+        cx.copies.copy = 0;
         cx.answered(typed, msgs, &had, &before)
     }
     /// Library const `c` checked alone, by a checker that checks nothing else (structure.md

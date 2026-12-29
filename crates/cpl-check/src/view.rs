@@ -144,7 +144,7 @@ impl Infer<'_> {
     /// The body's own read-only `[K]T` parameter whose template `t` is: its position, its type
     /// parameter and the `[K]T` it is written as.
     fn template_of(&self, t: &Ty) -> Option<(usize, usize, Ty)> {
-        let g = self.b.decl.filter(|_| self.inst.is_none())?;
+        let g = self.b.decl.filter(|_| self.copies.inst.is_none())?;
         let Ty::Param(i) = self.shallow(t) else {
             return None;
         };
@@ -159,7 +159,7 @@ impl Infer<'_> {
     /// The body reads its parameter `k`, of template `i`, as the array itself from here on.
     fn read_as_array(&mut self, k: usize, i: usize, array: Ty) {
         if let Some(g) = self.b.decl {
-            self.needs_array.insert((g, k));
+            self.copies.needs_array.insert((g, k));
         }
         self.b.env.arrays.push((i, array));
     }
@@ -244,7 +244,7 @@ impl Infer<'_> {
 
     /// The read-only `[K]T` parameters, by position, fn `g`'s body reads as the array itself.
     pub(super) fn array_reads(&self, g: FnId) -> Vec<usize> {
-        let mut out: Vec<usize> = (self.needs_array.iter())
+        let mut out: Vec<usize> = (self.copies.needs_array.iter())
             .filter(|(f, _)| *f == g)
             .map(|(_, k)| *k)
             .collect();

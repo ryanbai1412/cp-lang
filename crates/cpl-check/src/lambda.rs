@@ -18,7 +18,7 @@ impl<'a> Infer<'a> {
             item: self.b.item.clone(),
             body: Some(crate::DomBody {
                 fn_at,
-                copy: self.copy,
+                copy: self.copies.copy,
             }),
             nth,
         }
@@ -44,7 +44,7 @@ impl<'a> Infer<'a> {
             self.made[super::Table::Added as usize] += 1;
             let at = AddedId {
                 owner: self.body_of(),
-                copy: self.copy,
+                copy: self.copies.copy,
                 n,
             };
             self.added.insert(at, (f.clone(), slot));
@@ -204,7 +204,7 @@ impl<'a> Infer<'a> {
         self.made[super::Table::Lambda as usize] += 1;
         let id = LambdaId {
             owner: self.body_of(),
-            copy: self.copy,
+            copy: self.copies.copy,
             n,
         };
         self.lambdas.insert(id, info);

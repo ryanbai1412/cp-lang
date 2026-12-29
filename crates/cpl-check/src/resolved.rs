@@ -291,7 +291,7 @@ impl Infer<'_> {
     /// Whether this body records name facts now: a copy, and a check whose result is thrown
     /// away, do not.
     pub(super) fn recording(&self) -> bool {
-        self.b.recorded.on && self.copy == 0 && self.b.env.fields_at.is_none()
+        self.b.recorded.on && self.copies.copy == 0 && self.b.env.fields_at.is_none()
     }
     /// Closes the innermost scope, recording that its names are seen over `span`, as the ids of
     /// what lies there in the item's tree; a copy records nothing, as for `resolve`.

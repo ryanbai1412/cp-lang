@@ -169,7 +169,7 @@ impl Infer<'_> {
         let args: Vec<Ty> = (r.args.iter())
             .map(|a| self.zonk(&self.concrete(a)))
             .collect();
-        let solved = |(o, a): (&Ty, &Ty)| match self.inst.is_some() && !self.unknown(o) {
+        let solved = |(o, a): (&Ty, &Ty)| match self.copies.inst.is_some() && !self.unknown(o) {
             true => a.clone(),
             false => o.clone(),
         };

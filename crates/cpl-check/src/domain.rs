@@ -786,7 +786,7 @@ impl Infer<'_> {
         self.made[super::Table::Range as usize] += 1;
         let id = cpl_ty::ty::BodyRange {
             owner: self.body_of(),
-            copy: self.copy,
+            copy: self.copies.copy,
             n,
         };
         self.ranges.insert(id, info);

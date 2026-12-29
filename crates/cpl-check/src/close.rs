@@ -63,7 +63,10 @@ impl Infer<'_> {
         open.sort_by_key(|c| place(&c[0]));
         // A generic body that walks a parameter's fields is never run: each instance a call
         // reaches is checked on its own and fixes what the walk leaves open here (R08.2.13).
-        let per_instance = self.b.decl.is_some_and(|d| self.per_instance.contains(&d));
+        let per_instance = self
+            .b
+            .decl
+            .is_some_and(|d| self.copies.per_instance.contains(&d));
         let quiet = per_instance || self.sink.body_said();
         let mut said: Vec<(SourceId, Cause)> = Vec::new();
         for class in open {

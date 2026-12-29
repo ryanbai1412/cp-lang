@@ -565,22 +565,6 @@ struct Infer<'a> {
     made: [u32; 4],
     /// The fn being checked's place among its item's fns, for the keys of its domains.
     fn_at: ty::FnAt,
-    /// The context copy of the fn being checked; 0 is the fn itself.
-    copy: u64,
-    /// The type arguments of the instance copy being checked (R08.2.13): each type parameter
-    /// reads as its argument there.
-    inst: Option<Vec<Ty>>,
-    /// The fns whose body walks or builds a type parameter's fields: each instance a concrete
-    /// call reaches is checked on its own (R08.2.13).
-    per_instance: HashSet<FnId>,
-    /// Each fn's read-only `[K]T` parameters, by position, its body reads as the array itself
-    /// (R07.5.11, `needs_array`).
-    needs_array: std::collections::BTreeSet<(FnId, usize)>,
-    /// Whether this check only asks which fns walk a type parameter's fields, so its calls'
-    /// instances are not asked for (`finish_walks`).
-    walks_only: bool,
-    /// The type arguments the last instance copy was checked at, as it solved them.
-    inst_done: Vec<Ty>,
     /// What an instance copy found wrong inside its walks, each with its field (R08.2.13).
     walk_errs: Vec<Msg>,
     globals: Vec<Local>,
@@ -617,15 +601,12 @@ struct Infer<'a> {
     checks_kept: Checks,
     /// The checks the build keeps, where nothing in the code says otherwise.
     checks: Checks,
-    /// Each copy of a `uses` fn made so far, by the fn and the context values it is checked
-    /// under; and those still to check.
-    /// The context copies this check made, by `FnRef::ctx`.
-    ctx_made: HashSet<u64>,
-    ctx_pending: Vec<instances::CtxPending>,
     /// What checking the body at hand keeps: a body checked inside another one's check (a
     /// `_` result its caller needs, R02.9.3) gets its own.
     b: Body,
     log: cpl_base::log::Log<'a>,
+    /// The copy being checked and the instances it asks for: a fresh `Check` each (5.3).
+    copies: Copies,
 }
 
 /// The flags a check runs under (check.md 5.4); `with_mode` sets them for one check and restores them.
@@ -737,6 +718,32 @@ struct Close {
     calls: Vec<(SourceId, FnId, Vec<Ty>)>,
     /// The bounds an `if T: Tr:` branch around this point has tested, of `T`'s parameter.
     assumed: Vec<(usize, TraitRef)>,
+}
+
+/// The copy being checked and the instances it asks for: a fresh `Check` each (5.3).
+#[derive(Default)]
+struct Copies {
+    /// The context copy of the fn being checked; 0 is the fn itself.
+    copy: u64,
+    /// The type arguments of the instance copy being checked (R08.2.13): each type parameter
+    /// reads as its argument there.
+    inst: Option<Vec<Ty>>,
+    /// The fns whose body walks or builds a type parameter's fields: each instance a concrete
+    /// call reaches is checked on its own (R08.2.13).
+    per_instance: HashSet<FnId>,
+    /// Each fn's read-only `[K]T` parameters, by position, its body reads as the array itself
+    /// (R07.5.11, `needs_array`).
+    needs_array: std::collections::BTreeSet<(FnId, usize)>,
+    /// Whether this check only asks which fns walk a type parameter's fields, so its calls'
+    /// instances are not asked for (`finish_walks`).
+    walks_only: bool,
+    /// The type arguments the last instance copy was checked at, as it solved them.
+    inst_done: Vec<Ty>,
+    /// Each copy of a `uses` fn made so far, by the fn and the context values it is checked
+    /// under; and those still to check.
+    /// The context copies this check made, by `FnRef::ctx`.
+    ctx_made: HashSet<u64>,
+    ctx_pending: Vec<instances::CtxPending>,
 }
 
 /// The nested fns and lambdas being made around the code being checked (`Env::frames`, 5.2).
@@ -959,14 +966,7 @@ impl<'a> Checker<'a> {
             keyed,
             checks_kept: checks,
             checks,
-            ctx_made: HashSet::new(),
-            ctx_pending: Vec::new(),
-            inst: None,
-            per_instance: HashSet::new(),
-            needs_array: Default::default(),
             walk_errs: Vec::new(),
-            walks_only: false,
-            inst_done: Vec::new(),
             items,
             names,
             item_errors,
@@ -994,7 +994,6 @@ impl<'a> Checker<'a> {
             ids: prior.clone(),
             made: [0; 4],
             fn_at: ty::FnAt::Statements,
-            copy: 0,
             globals: (top_values.iter())
                 .map(|t| (keyed.global(t.id)).unwrap_or_else(|| top_global(syms, t)))
                 .collect(),
@@ -1014,6 +1013,7 @@ impl<'a> Checker<'a> {
             consts: HashMap::new(),
             const_busy: HashSet::new(),
             b: Body::new(program),
+            copies: Copies::default(),
         };
         // A global's type may name a range or an axis its top-level `let` wrote: the top
         // level's answer says which globals hold their ends.
@@ -1520,8 +1520,10 @@ impl<'a> Infer<'a> {
         key.frames.sort();
         key.checks = checks;
         let k = copy_of(&key, None);
-        if self.ctx_made.insert(k) {
-            self.ctx_pending.push((id, k, frames, key.frames, checks));
+        if self.copies.ctx_made.insert(k) {
+            self.copies
+                .ctx_pending
+                .push((id, k, frames, key.frames, checks));
         }
         k
     }
@@ -1602,12 +1604,12 @@ impl<'a> Infer<'a> {
         let outer = self.b.open();
         // An instance copy solves its own variables for what its caller left open, and the
         // caller takes the answer (`check_instance`): each body stays its own store.
-        let mut inst = self.inst.take();
+        let mut inst = self.copies.inst.take();
         let at = self.items.f(id).span.clone();
         for t in inst.iter_mut().flatten() {
             *t = self.fresh_open(t, &at);
         }
-        self.inst = inst;
+        self.copies.inst = inst;
         let outer_said = self.sink.enter_body();
         let calls0 = self.b.close.calls.len();
         let names0 = self.names_len();
@@ -1827,8 +1829,8 @@ impl<'a> Infer<'a> {
         self.b.env.self_local = None;
         self.b.env.scopes = vec![HashMap::new()];
         // An instance's arguments as its check fixed them, read while its variables are its own.
-        if let Some(done) = &self.inst {
-            self.inst_done = done.iter().map(|t| self.concrete(t)).collect();
+        if let Some(done) = &self.copies.inst {
+            self.copies.inst_done = done.iter().map(|t| self.concrete(t)).collect();
         }
         self.sink.leave_body(outer_said);
         self.b.reopen(outer);

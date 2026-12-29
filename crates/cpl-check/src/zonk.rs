@@ -21,7 +21,7 @@ impl<'a> Infer<'a> {
         out
     }
     pub(super) fn zonk_in(&self, t: &Ty, z: &mut Zonking) -> Ty {
-        if self.inst.is_some() {
+        if self.copies.inst.is_some() {
             let held = self.shallow_var(t);
             if let Ty::Param(i) = held {
                 return Ty::Param(i);

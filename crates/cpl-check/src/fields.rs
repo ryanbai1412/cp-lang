@@ -62,7 +62,7 @@ impl Infer<'_> {
             // A type parameter's fields are walked in each instance a concrete call reaches,
             // checked on its own (R08.2.13); the generic body is never run.
             if matches!(self.shallow(t), Ty::Param(_)) {
-                self.per_instance.extend(self.b.decl);
+                self.copies.per_instance.extend(self.b.decl);
                 return None;
             }
             let Some((_, tys)) = self.field_tys(t) else {
@@ -75,7 +75,8 @@ impl Infer<'_> {
             };
             // A copy's parameter's fields are that parameter's, for link to read (R08.2.13).
             let of = self.shallow_var(t);
-            let tys = match self.inst.is_some() && matches!(of, Ty::Param(_) | Ty::Field(..)) {
+            let tys = match self.copies.inst.is_some() && matches!(of, Ty::Param(_) | Ty::Field(..))
+            {
                 true => (0..tys.len())
                     .map(|k| Ty::Field(Box::new(of.clone()), k))
                     .collect(),
@@ -265,7 +266,7 @@ impl Infer<'_> {
     /// In an instance copy, what checking one field's copy of a walk found wrong is said at
     /// the instance's call, with the field it is wrong at (R08.2.13).
     fn field_said(&mut self, said: Vec<Msg>, field: String, ty: &Ty) {
-        if self.inst.is_none() {
+        if self.copies.inst.is_none() {
             return self.sink.say_all(said);
         }
         let shown = self.show(ty);
@@ -309,7 +310,7 @@ impl Infer<'_> {
             return None;
         }
         let Ty::Struct(d, targs, sets) = self.shallow(&Ty::Param(i)) else {
-            self.per_instance.extend(self.b.decl);
+            self.copies.per_instance.extend(self.b.decl);
             let (kind, ty) = (TK::Error, Ty::Param(i));
             return Some(TExpr { kind, ty, span });
         };
@@ -327,7 +328,7 @@ impl Infer<'_> {
         }
         let p = (self.b.env.syms.of(self.syms, n))
             .and_then(|s| self.b.generics.iter().position(|g| *g == s));
-        let t = p.and_then(|p| self.inst.as_ref()?.get(p).cloned());
+        let t = p.and_then(|p| self.copies.inst.as_ref()?.get(p).cloned());
         t.is_some_and(|t| matches!(self.shallow(&t), Ty::Struct(s, ..) if s == d))
     }
     /// `P(e for pat in fields(..))`: struct `d` at `targs`, each field the value of `e` with

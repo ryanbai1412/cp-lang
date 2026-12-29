@@ -300,7 +300,7 @@ field names its row in the commit that adds it, and one that fits no row stops t
 | `Mode` (5.4) | | `mode` (done: `allow_region`, `no_view`, `joining`, `kept`, `rhs_extent`, `indexed_again`, `assigning`); `filter_is` `is_only` are scoped stacks, so `Env` |
 | a parameter (writer and reader one call apart) | `as_body` | |
 | `Answer` (sticky per keyed answer) | `lambdas` `ids` `made` `fn_at` `param_adds` `global_adds` `added` `domains` `fresh_eq` `ranges` `top_ranges` `globals` `global_names` `top_slots` `top_filled` `top_keys` `early` `dom_rows` `consts` `none_lets` `checks_kept` | `records` `adds` |
-| a fresh `Check`, its own query (5.3) | `b` `copy` `inst` `per_instance` `needs_array` `walks_only` `inst_done` `ctx_made` `ctx_pending` | |
+| a fresh `Check`, its own query (5.3) | `b`; grouped as `copies` (`copy` `inst` `per_instance` `needs_array` `walks_only` `inst_done` `ctx_made` `ctx_pending`) | |
 | items' queries | | `impl_memo` `index_reads` |
 | deleted (the database's cycle diagnostic) | `const_busy` | |
 

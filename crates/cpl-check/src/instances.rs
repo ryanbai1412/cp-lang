@@ -43,7 +43,7 @@ impl Infer<'_> {
         let k = copy_of(&body, Some(&targs));
         self.ids.insts.insert((body, targs.clone()), k);
         let (tf, inner) = self.said_in(|cx| cx.nested(g, k, Some(targs)));
-        let fixed = std::mem::take(&mut self.inst_done);
+        let fixed = std::mem::take(&mut self.copies.inst_done);
         let mut said = std::mem::take(&mut self.walk_errs);
         said.extend(inner);
         for m in said {
@@ -281,7 +281,7 @@ impl Infer<'_> {
         }
     }
     pub(super) fn asked_copies(&mut self) -> Vec<CopyAsk> {
-        (self.ctx_pending.drain(..))
+        (self.copies.ctx_pending.drain(..))
             .map(|(id, k, frames, key, checks)| CopyAsk {
                 id,
                 k,

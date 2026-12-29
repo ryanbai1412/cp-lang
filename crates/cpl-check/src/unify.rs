@@ -40,12 +40,12 @@ impl<'a> Infer<'a> {
     /// which resumes after it.
     pub(super) fn nested(&mut self, f: FnId, copy: u64, inst: Option<Vec<Ty>>) -> TypedFn {
         let outer = std::mem::replace(&mut self.b, Body::new(self.program));
-        let copy = std::mem::replace(&mut self.copy, copy);
-        let inst = std::mem::replace(&mut self.inst, inst);
-        self.b.recorded.on = self.copy == 0 && self.inst.is_none();
+        let copy = std::mem::replace(&mut self.copies.copy, copy);
+        let inst = std::mem::replace(&mut self.copies.inst, inst);
+        self.b.recorded.on = self.copies.copy == 0 && self.copies.inst.is_none();
         let kept = std::mem::replace(&mut self.checks_kept, self.checks);
         let tf = self.check_fn(f, Vec::new());
-        (self.copy, self.inst, self.b, self.checks_kept) = (copy, inst, outer, kept);
+        (self.copies.copy, self.copies.inst, self.b, self.checks_kept) = (copy, inst, outer, kept);
         tf
     }
     /// `t`, the result of the fn written at `at`, with each `_` a variable its body solves.
@@ -82,7 +82,7 @@ impl<'a> Infer<'a> {
                     None => break t,
                 },
                 // An instance copy reads its type parameters as their arguments (R08.2.13).
-                Ty::Param(i) => match self.inst.as_ref().and_then(|a| a.get(*i)) {
+                Ty::Param(i) => match self.copies.inst.as_ref().and_then(|a| a.get(*i)) {
                     Some(n) => n,
                     None => match self.b.env.arrays.iter().find(|(j, _)| j == i) {
                         Some((_, n)) => n,
