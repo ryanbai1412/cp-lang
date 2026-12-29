@@ -283,6 +283,30 @@ struct Check<'a, C> { i: Inputs<'a, C>, solver: Solver, env: Env, sink: Sink, an
   L -> deleted. `Handed` becomes a return value. K5 publishes the field-by-field table here
   before it moves code; a field that fits no row stops the step.
 
+### 5.1a The field table (K5, published at 7c373027c6)
+
+Every field of `Infer` (56) and `Body` (62) by where it goes. A field moves with its row; a new
+field names its row in the commit that adds it, and one that fits no row stops the step.
+
+| Goes to | `Infer` fields | `Body` fields |
+|---|---|---|
+| `Inputs` (read-only, by key) | `items` `names` `item_errors` `facts` `bodies` `rows` `marks` `role_structs` `shapes` `methods` `doms` `tables` `syms` `program` `values` `keyed` `judge` `checks` `log` | `item` `module` `decl` `konst` `generics` `shown` |
+| `Solver` | `cyclic` | `solver` `n_sets` |
+| check layer: `close` state | | `obligations` `default_int` `defaulted` `rejects` `list_doms` `recv_doms` `calls` `assumed` |
+| `Sink` (diagnostics, said-once sets, bug records) | `sink` `walk_errs` | `unmet_said` `left_parts` `refused_names` `foreign` `decided` |
+| `NameFacts` | | `recorded` |
+| `Env` (locals and blocks) | `place` `held` | `locals` `scopes` `syms` `top_depth` `self_local` `made` `arrays` `ret` `region` `loops` `fields_at` `loop_frames` `framed` `tries` `frames` `doms` `types` `owned` `let_ranges` `block_doms` `memo_clears` `input_parts` |
+| `Env::frames` (nested fns and lambdas) | | `selves` `group` `ahead` `recur` `moving` `move_floor` `nested` |
+| `Mode` (5.4) | | `mode` (done: `allow_region`, `no_view`, `joining`) `indexed_again` `kept` `rhs_extent` `filter_is` `is_only` |
+| a parameter (writer and reader one call apart) | `as_body` | `assigning` |
+| `Answer` (sticky per keyed answer) | `lambdas` `ids` `made` `fn_at` `param_adds` `global_adds` `added` `domains` `fresh_eq` `ranges` `top_ranges` `globals` `global_names` `top_slots` `top_filled` `top_keys` `early` `dom_rows` `consts` `none_lets` `checks_kept` | `records` `adds` |
+| a fresh `Check`, its own query (5.3) | `b` `copy` `inst` `per_instance` `needs_array` `walks_only` `inst_done` `ctx_made` `ctx_pending` | |
+| items' queries | | `impl_memo` `index_reads` |
+| deleted (the database's cycle diagnostic) | `const_busy` | |
+
+`held` sits on `Infer` today (`alphabet::Held`) though a local's declaration writes it: it moves
+to `Env` with the locals.
+
 ### 5.2 Nested frames
 
 `env.nested(frame, |c| ..)` covers lexical frames only: lambdas, block fns, default arguments and
