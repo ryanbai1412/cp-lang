@@ -123,7 +123,7 @@ impl Infer<'_> {
     /// The checked `v` pushed onto the list being filled.
     fn push_value(&mut self, l: &Filling, v: TExpr, span: Span) -> TExpr {
         // Every element flows into the list, so its fns share one set, not the first one's.
-        if matches!(self.shallow(&l.elem), Ty::Var(_)) {
+        if matches!(self.shallow_ref(&l.elem), Ty::Var(_)) {
             let j = self.join_ty(&v.ty);
             self.guide(&l.elem, &j);
         }
@@ -447,7 +447,8 @@ impl Infer<'_> {
         };
         let elem = ts[1].clone();
         // `[V][W]Int = 0` fills each row with a filled `[W]Int`.
-        let row = matches!(self.shallow(&elem), Ty::Struct(d, ..) if Some(d) == self.array_id());
+        let row =
+            matches!(*self.shallow_ref(&elem), Ty::Struct(d, ..) if Some(d) == self.array_id());
         let v = if row && self.fit(&v.ty, &elem).is_err_and(|c| c.is_shape()) {
             self.fill(v, elem.clone(), span, why)
         } else {

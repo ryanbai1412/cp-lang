@@ -485,7 +485,7 @@ impl Infer<'_> {
     }
     fn int_range(&mut self, t: &Ty) -> bool {
         self.is_range(t)
-            && matches!(self.shallow(t), Ty::Struct(_, ts, _) if self.shallow(&ts[0]) == Ty::Int)
+            && matches!(self.shallow_ref(t), Ty::Struct(_, ts, _) if self.shallow(&ts[0]) == Ty::Int)
     }
     /// `[r]T` for a range `r` of `Int`s covers just `r`'s keys (R04b.1.5): the ends of its domain
     /// are `r`'s, with `r` read once, in `out`.

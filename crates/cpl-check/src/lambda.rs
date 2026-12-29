@@ -204,7 +204,7 @@ impl<'a> Infer<'a> {
     /// An unwritten parameter's type is the expected one; a variable nothing fixes by the end of
     /// the body is an `Int` (R08.2.11).
     fn unwritten_param(&mut self, t: &Ty) -> Ty {
-        if matches!(self.shallow(t), Ty::Var(_)) {
+        if matches!(self.shallow_ref(t), Ty::Var(_)) {
             self.b.close.default_int.push(t.clone());
         }
         t.clone()

@@ -96,7 +96,7 @@ impl Infer<'_> {
                 return None;
             }
             // Parameters' fields walk in step only as a field-wise bound pairs them (R08.2.13).
-            if matches!(self.shallow(t), Ty::Param(_)) {
+            if matches!(self.shallow_ref(t), Ty::Param(_)) {
                 let shown = self.show(t);
                 let text = format!("the fields of `{shown}` are walked in step with another type's, which no bound pairs them with");
                 let mut msg = Msg::verdict(cpl_diag::codes::MISSING_IMPL, text);
@@ -308,8 +308,8 @@ impl Infer<'_> {
         let clauses: Vec<next::CompClause> = c.clauses().collect();
         matches!(&clauses[..], [one] if one.iter().is_some_and(|i| self.reflected(&i).is_some()))
     }
-    /// `T(e for pat in fields(..))` with `T` the body's `i`-th type parameter: built field by
-    /// field in each instance, checked on its own (R08.2.13). `None` when `args` is not that form.
+    /// `T(e for pat in fields(..))` with `T` the body's `i`-th type parameter: checked once
+    /// and built by link at each field (R08.2.13). `None` when `args` is not that form.
     pub(super) fn param_fields_ctor(
         &mut self,
         i: usize,

@@ -139,7 +139,7 @@ impl<'a> Infer<'a> {
     }
     /// A struct, whose operators are its impls of the operator traits (R08.1.5).
     fn declares_operators(&self, t: &Ty) -> bool {
-        matches!(self.shallow(t), Ty::Struct(..))
+        matches!(self.shallow_ref(t), Ty::Struct(..))
     }
     /// The `@operator(text)` trait, binary or prefix, and its fn, when `t`'s operator is that
     /// trait's: `t` is a struct, or a type parameter bound by the trait.
@@ -1040,7 +1040,7 @@ impl<'a> Infer<'a> {
                 block(pre, self.spelled_read(v, spelled.as_ref()))
             }
             (next::Expr::Name(_), _)
-                if want.is_some_and(|w| !matches!(self.shallow(w), Ty::Var(_)))
+                if want.is_some_and(|w| !matches!(self.shallow_ref(w), Ty::Var(_)))
                     && self.returned_by(&callee).is_some() =>
             {
                 let t = want

@@ -71,25 +71,27 @@ impl<'a> Infer<'a> {
         v
     }
     pub(super) fn shallow(&self, t: &Ty) -> Ty {
-        let mut t = t.clone();
+        self.shallow_ref(t).clone()
+    }
+    /// `t` read through its solved variables and array-bound parameters, by reference.
+    pub(super) fn shallow_ref<'t>(&'t self, mut t: &'t Ty) -> &'t Ty {
         loop {
-            let next = match &t {
-                Ty::Var(v) if self.b.solver.tys.foreign(*v) => break t,
+            t = match t {
+                Ty::Var(v) if self.b.solver.tys.foreign(*v) => return t,
                 Ty::Var(v) => match &self.b.solver.tys[*v].solved {
                     Some(n) => n,
-                    None => break t,
+                    None => return t,
                 },
                 Ty::Param(i) => match self.b.env.arrays.iter().find(|(j, _)| j == i) {
                     Some((_, n)) => n,
-                    None => break t,
+                    None => return t,
                 },
-                _ => break t,
+                _ => return t,
             };
-            t = next.clone();
         }
     }
-    /// `t` read through its solved variables only: a copy's type parameters and their fields
-    /// stay as written, so what holds them keeps them for link (R08.2.13).
+    /// `t` read through its solved variables only: a type parameter stays as written, so
+    /// what holds it keeps it for link.
     pub(super) fn shallow_var(&self, t: &Ty) -> Ty {
         let mut t = t.clone();
         while let Ty::Var(v) = t {
@@ -103,7 +105,7 @@ impl<'a> Infer<'a> {
         }
         t
     }
-    /// `t` with every variable, type parameter and field read through: an instance's key.
+    /// `t` with every variable and type parameter read through: an instance's key.
     pub(super) fn concrete(&self, t: &Ty) -> Ty {
         match self.shallow(t) {
             Ty::Raw(e) => Ty::Raw(Box::new(self.concrete(&e))),
@@ -534,7 +536,7 @@ impl<'a> Infer<'a> {
                 fd.bounds
                     .iter()
                     .any(|(b, r)| *b == i && Some(r.tr) == domain)
-                    && matches!(self.shallow(t), Ty::Var(_))
+                    && matches!(self.shallow_ref(t), Ty::Var(_))
             })
             .map(|(_, t)| t.clone())
             .collect();
@@ -975,7 +977,7 @@ impl<'a> Infer<'a> {
                 Err(e) => *e,
             };
         }
-        // As written, so a copy's parameter type stays one for link (R08.2.13).
+        // As written, so a parameter type stays one for link.
         let given = e.ty.clone();
         match self.unify_or_clash(&given, want) {
             Err(Clash::Shape) => self.unfit(e, &have, &want_s, why),

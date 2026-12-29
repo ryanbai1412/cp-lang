@@ -47,7 +47,7 @@ impl<'a> Infer<'a> {
         }
         // A fn value implements no trait (R05.10.16): `f.clone()` names a trait method it lacks.
         let traits = name.sym.map(|n| self.methods.traits_declaring(n));
-        if matches!(self.shallow(rt), Ty::Clo(_) | Ty::Fn(..))
+        if matches!(self.shallow_ref(rt), Ty::Clo(_) | Ty::Fn(..))
             && traits.is_some_and(|t| !t.is_empty())
         {
             let text = format!(

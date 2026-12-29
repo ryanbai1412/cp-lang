@@ -1107,7 +1107,7 @@ impl Infer<'_> {
         }
         let l = lends.remove(0);
         let (ty, span) = (call.ty.clone(), call.span);
-        let unit = matches!(self.shallow(&ty), Ty::Unit);
+        let unit = matches!(self.shallow_ref(&ty), Ty::Unit);
         let tmp = (!unit).then(|| self.temp("$lent", ty.clone()));
         if let Some(tmp) = tmp {
             let unset = TExpr {
@@ -1272,7 +1272,7 @@ impl Infer<'_> {
             return;
         };
         for (i, d) in ds.iter().enumerate().take(targs.len()) {
-            let open = matches!(self.shallow(&targs[i]), Ty::Var(_)) && !self.failed(&targs[i]);
+            let open = matches!(self.shallow_ref(&targs[i]), Ty::Var(_)) && !self.failed(&targs[i]);
             if let (Some(d), true) = (d, open) {
                 let d = Subst {
                     tys: targs,

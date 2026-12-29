@@ -1070,8 +1070,8 @@ impl<'a> Infer<'a> {
         let inner: super::cell::InCell<'_, Self> = Box::new(|this, cell, body| {
             let v = this.member_on(cell, name, call, span, want, written_targs);
             let ty = v.ty.clone();
-            let tmp =
-                (!matches!(this.shallow(&ty), Ty::Unit)).then(|| this.temp("$lent", ty.clone()));
+            let tmp = (!matches!(this.shallow_ref(&ty), Ty::Unit))
+                .then(|| this.temp("$lent", ty.clone()));
             body.push(match tmp {
                 Some(t) => TStmt::Assign(
                     TExpr {

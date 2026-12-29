@@ -71,7 +71,7 @@ impl Infer<'_> {
                 // A struct whose arguments are still open meets a trait by the one impl its head
                 // takes, which can fix them (`Mon<?T>: Fold<Int>` by `impl<T> Fold<T> for Mon<T>`).
                 let partial = self.unknown(&t);
-                if partial && !matches!(self.shallow(&t), Ty::Struct(..)) {
+                if partial && !matches!(self.shallow_ref(&t), Ty::Struct(..)) {
                     self.trace_bound("bound", &t, &r, "waits: its type is open");
                     self.b.close.obligations.push((t, r, span, why));
                     waiting += 1;
@@ -317,7 +317,7 @@ impl Infer<'_> {
             cpl_diag::codes::TYPE_MISMATCH,
             format!("expected `{to}`, found `{shown}`"),
         );
-        let to_text = matches!(self.shallow(&r.args[0]),
+        let to_text = matches!(*self.shallow_ref(&r.args[0]),
             Ty::Struct(s, ..) if Some(s) == self.role_structs.role_struct(decls::Role::Str));
         // A value's text is its `Show`; the fix writes `"{x}"` (decision 678).
         if to_text {

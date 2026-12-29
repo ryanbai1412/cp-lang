@@ -626,7 +626,7 @@ impl Infer<'_> {
         let hi = self.expr_to(hi, &t, Why::Start(lo.span));
         // `I128` and `U64` ends have positions: their struct takes the ends as written, whether
         // the end is in, and the step (R01.8.4).
-        if matches!(self.shallow(&t), Ty::I128 | Ty::U64) {
+        if matches!(self.shallow_ref(&t), Ty::I128 | Ty::U64) {
             let lit = |kind, ty| TExpr { kind, ty, span };
             let by = match step {
                 Some(k) => {

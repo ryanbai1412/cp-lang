@@ -994,7 +994,7 @@ impl<'a> Infer<'a> {
                 ),
                 Some(arr),
             ) if *d == arr
-                && (!matches!(self.shallow(&v.ty), Ty::Struct(..))
+                && (!matches!(self.shallow_ref(&v.ty), Ty::Struct(..))
                     || !self.fit(&v.ty, &ts[1]).is_err_and(|c| c.is_shape())) =>
             {
                 Some(w)

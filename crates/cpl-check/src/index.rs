@@ -37,7 +37,7 @@ impl Infer<'_> {
     }
     /// Whether `t` is the type the `@index` fns take as a key: a `Range` (R07.4.17).
     pub(super) fn is_range(&mut self, t: &Ty) -> bool {
-        matches!(self.shallow(t), Ty::Struct(s, ..) if Some(s) == self.range_struct())
+        matches!(*self.shallow_ref(t), Ty::Struct(s, ..) if Some(s) == self.range_struct())
     }
     /// The `Range` struct: the key of the `@index` fn that cuts any indexed `S` (R07.4.17).
     pub(super) fn range_struct(&self) -> Option<StructId> {
@@ -90,11 +90,11 @@ impl Infer<'_> {
         }
     }
     pub(super) fn index_arg(&mut self, base: &Ty, i: TExpr) -> TExpr {
-        let array = matches!(self.shallow(base), Ty::Struct(a, ..) if Some(a) == self.array_id());
+        let array =
+            matches!(*self.shallow_ref(base), Ty::Struct(a, ..) if Some(a) == self.array_id());
         // A value's own domain counts from 0, so a literal is a position in it, as in an array:
         // `w.rebase[0]` (R04a.11.5, R04b.1.7).
-        let own =
-            matches!(self.shallow(base), Ty::Struct(a, ..) if !self.items.s(a).owned.is_empty());
+        let own = matches!(*self.shallow_ref(base), Ty::Struct(a, ..) if !self.items.s(a).owned.is_empty());
         let i = match self.key_of(base) {
             Some(k) if self.range_keyed(&k).is_some() && self.is_range(&i.ty) => {
                 self.coerce(i, &k, Why::Position)
@@ -422,7 +422,7 @@ impl Infer<'_> {
         }
     }
     fn is_cut(&self, t: &Ty) -> bool {
-        matches!(self.shallow(t), Ty::Struct(c, ..)
+        matches!(*self.shallow_ref(t), Ty::Struct(c, ..)
             if Some(c) == self.role_structs.role_struct(Role::Cuts))
     }
     /// Whether `t` is keyed by bare `Int`s: an anonymous range's positions or its cuts.

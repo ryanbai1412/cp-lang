@@ -1476,7 +1476,7 @@ impl<'a> Infer<'a> {
         let Some((at, how)) = end else {
             return false;
         };
-        if matches!(self.shallow(ret), Ty::Unit | Ty::Error(_)) {
+        if matches!(self.shallow_ref(ret), Ty::Unit | Ty::Error(_)) {
             return false;
         }
         let value = cpl_diag::with_article(&self.show(ret));

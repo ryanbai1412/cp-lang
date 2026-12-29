@@ -56,7 +56,7 @@ impl Infer<'_> {
     /// Whether `t` is an anonymous range's position, or `?` one.
     fn anonymous_position(&self, t: &Ty) -> bool {
         let inner = self.optional_of(t).unwrap_or_else(|| self.shallow(t));
-        matches!(self.shallow(&inner), Ty::Dom(d) if self.sticky.domains[&d].anonymous())
+        matches!(self.shallow_ref(&inner), Ty::Dom(d) if self.sticky.domains[&d].anonymous())
     }
     fn int_or_optional(&self, t: &Ty) -> bool {
         let inner = self.optional_of(t).unwrap_or_else(|| self.shallow(t));
@@ -94,7 +94,7 @@ impl Infer<'_> {
     /// A position's integer. On a type parameter that is its `Domain` impl's `dom_ord` member,
     /// reached here so the impl an instance runs is checked (R04.2.15).
     pub(super) fn position_int(&mut self, e: TExpr) -> TExpr {
-        if matches!(self.shallow(&e.ty), Ty::Param(_)) {
+        if matches!(self.shallow_ref(&e.ty), Ty::Param(_)) {
             let items = self.items;
             let ord = (self.rows.role_trait(Role::Positions).iter())
                 .flat_map(|tr| items.t(*tr).methods.values())
@@ -153,7 +153,7 @@ impl Infer<'_> {
     pub(super) fn settle_list_doms(&mut self, mark: usize) -> Vec<TStmt> {
         let mut out = Vec::new();
         for (d, n, span) in self.b.close.list_doms.split_off(mark) {
-            if matches!(self.shallow(&d), Ty::Var(_)) {
+            if matches!(self.shallow_ref(&d), Ty::Var(_)) {
                 self.literal_domain(&d, n, span, &mut out);
             }
         }

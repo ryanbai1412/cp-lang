@@ -69,7 +69,7 @@ impl Infer<'_> {
                     .any(|b| Some(b.tr) == self.rows.role_trait(Role::Convert)),
                 _ => false,
             };
-            if !bounded && matches!(self.shallow(&v.ty), Ty::Dom(_) | Ty::Param(_)) {
+            if !bounded && matches!(self.shallow_ref(&v.ty), Ty::Dom(_) | Ty::Param(_)) {
                 return self.position_int(v);
             }
         }

@@ -173,10 +173,10 @@ impl Infer<'_> {
     /// what a later mismatch against it points at.
     pub(super) fn return_stmt(&mut self, r: &next::ReturnStmt, out: &mut Vec<TStmt>) {
         let (ret, why) = self.b.ret.clone();
-        let open = matches!(self.shallow(&ret), Ty::Var(_));
+        let open = matches!(self.shallow_ref(&ret), Ty::Var(_));
         let v = r.value().map(|e| self.expr_to(&e, &ret, why));
         if let (true, Why::Open, Some(v)) = (open, why, &v) {
-            if !matches!(self.shallow(&ret), Ty::Var(_)) {
+            if !matches!(self.shallow_ref(&ret), Ty::Var(_)) {
                 self.b.ret.1 = Why::Returned(v.span);
             }
         }
