@@ -294,6 +294,13 @@ fn a_yield_says_what_its_generator_yields() {
 }
 
 #[test]
+fn an_optional_parameter_says_its_whole_type() {
+    let src = "fn f(p: ?Int) -> Int = p ?? 0\nprint(f(\"s\"))\n";
+    let (notes, _) = mismatch(src, "\"s\"");
+    assert_eq!(notes, ["`f`'s parameter `p` is `?Int`"]);
+}
+
+#[test]
 fn a_domain_end_says_what_positions_are() {
     let src = "domain V = 0..\"s\"\nprint(V.count)\n";
     let (notes, _) = mismatch(src, "\"s\"");
