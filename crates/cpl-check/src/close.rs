@@ -101,12 +101,25 @@ impl Infer<'_> {
             || (self.items.f(f).region.is_some() && !call::given(self.items, f).contains(&k))
     }
     /// `let x = read()` says nothing of what `read`'s `T` is.
-    fn unfixed_targ(&mut self, at: SourceId, f: FnId, k: usize) -> Cause {
+    /// What a variable left open at `at` stood for.
+    pub(super) fn open_kind(&self, at: &SourceId) -> Option<VarKind> {
+        (self.b.tys.base..self.b.tys.end())
+            .find(|&x| self.b.tys[x].origin.at == *at)
+            .map(|x| self.b.tys[x].origin.kind)
+    }
+    pub(super) fn unfixed_targ(&mut self, at: SourceId, f: FnId, k: usize) -> Cause {
         let fd = self.items.f(f);
         let (name, g) = (fd.name.clone(), self.syms.text(fd.generics[k]).to_string());
         let text = format!("nothing here says what `{g}` is in this call of `{name}`");
         let verdict = Msg::verdict(cpl_diag::codes::INFERENCE_NEEDS_ANNOTATION, text);
         let help = format!("write the type where the value goes, as in `let x: Int = {name}(..)`");
         self.say(at, verdict, Some(help))
+    }
+    /// `var xs = []` says nothing of what `xs` holds.
+    pub(super) fn unfixed_items(&mut self, at: SourceId) -> Cause {
+        let text = "nothing here says what this list holds".to_string();
+        let verdict = Msg::verdict(cpl_diag::codes::INFERENCE_NEEDS_ANNOTATION, text);
+        let help = "write the type where the value goes, as in `var xs: List<Int> = []`";
+        self.say(at, verdict, Some(help.to_string()))
     }
 }

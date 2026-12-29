@@ -103,6 +103,21 @@ impl Infer<'_> {
         else {
             return;
         };
+        // A local's type nothing fixed asks for it (check.md 4.2), as `let x = read()` does.
+        if let Some(Cause::Unobserved(at)) = self.error_cause(&l.ty) {
+            match self.open_kind(&at) {
+                Some(VarKind::TypeArg(Generic::Fn(f), k)) => {
+                    self.unfixed_targ(at, f, k);
+                    return;
+                }
+                Some(VarKind::Element) => {
+                    self.unfixed_items(at);
+                    return;
+                }
+                Some(VarKind::TypeArg(..) | VarKind::Param | VarKind::Lambda) => {}
+                Some(VarKind::Hole | VarKind::Diverges) | None => {}
+            }
+        }
         let what = format!(
             "`{}`'s type `{}` holds an error no diagnostic explains",
             l.name,
