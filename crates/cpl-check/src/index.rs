@@ -97,7 +97,7 @@ impl Infer<'_> {
             matches!(self.shallow(base), Ty::Struct(a, ..) if !self.items.s(a).owned.is_empty());
         let i = match self.key_of(base) {
             Some(k) if self.range_keyed(&k).is_some() && self.is_range(&i.ty) => {
-                self.coerce(i, &k, Why::Unsaid)
+                self.coerce(i, &k, Why::Position)
             }
             Some(k) => self.fit_key(&k, (array, own), i),
             None => i,

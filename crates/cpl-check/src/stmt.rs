@@ -983,7 +983,7 @@ impl<'a> Infer<'a> {
             self.b.nest.recur = Some(n.to_string());
         }
         let want = declared.map(|t| Want::new(t, why));
-        let v = self.expr_for(init, cell.as_ref().map(Want::bare).or(want));
+        let v = self.expr_for(init, cell.as_ref().map(|c| Want::new(c, why)).or(want));
         self.mark_owned(&v, declared);
         self.b.nest.recur = None;
         // `var a: [V]Int = 0` fills every slot: it is `Array.filled(0)`.
