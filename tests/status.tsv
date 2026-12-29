@@ -1310,7 +1310,11 @@ core-02/int-of-bool.cp	run	canonical	pass
 core-02/int-of-bool.cp	run	cpp	pass	
 core-02/int-of-bool.cp	run	engine	pass	
 core-02/int-of-bool.cp	run	interp	pass	
-core-02/large-local-array.cp	check	next	wrong-reject	check: program:4:27: E0302: expected `[4000000]Int`, found `[0..4000000]Int`
+core-02/large-local-array.cp	check	next	pass	
+core-02/large-local-array.cp	run	canonical	pass	
+core-02/large-local-array.cp	run	cpp	pass	
+core-02/large-local-array.cp	run	engine	pass	
+core-02/large-local-array.cp	run	interp	pass	
 core-02/len-of-a-twice-converted-list.cp	check	next	pass	
 core-02/len-of-a-twice-converted-list.cp	run	canonical	pass	
 core-02/len-of-a-twice-converted-list.cp	run	cpp	pass	
@@ -2066,15 +2070,31 @@ core-03/named-width-traps.cp	run	canonical	pass
 core-03/named-width-traps.cp	run	cpp	pass	
 core-03/named-width-traps.cp	run	engine	pass	
 core-03/named-width-traps.cp	run	interp	pass	
-core-03/narrow-arith-same-answer.cp	check	next	wrong-reject	check: program:3:21: E0302: expected `[2]0..=1000000000`, found `[0..2]Int`
-core-03/narrow-array-no-wide-lint.cp	check	next	wrong-reject	check: program:3:27: E0302: expected `[1000000]0..=1000000000`, found `[0..1000000]Int`
+core-03/narrow-arith-same-answer.cp	check	next	pass	
+core-03/narrow-arith-same-answer.cp	run	canonical	pass	
+core-03/narrow-arith-same-answer.cp	run	cpp	pass	
+core-03/narrow-arith-same-answer.cp	run	engine	pass	
+core-03/narrow-arith-same-answer.cp	run	interp	pass	
+core-03/narrow-array-no-wide-lint.cp	check	next	pass	
+core-03/narrow-array-no-wide-lint.cp	run	canonical	pass	
+core-03/narrow-array-no-wide-lint.cp	run	cpp	pass	
+core-03/narrow-array-no-wide-lint.cp	run	engine	pass	
+core-03/narrow-array-no-wide-lint.cp	run	interp	pass	
 core-03/narrow-range-len-spans-32-bits.cp	check	next	pass	
 core-03/narrow-range-len-spans-32-bits.cp	run	canonical	pass	
 core-03/narrow-range-len-spans-32-bits.cp	run	cpp	pass	
 core-03/narrow-range-len-spans-32-bits.cp	run	engine	pass	
 core-03/narrow-range-len-spans-32-bits.cp	run	interp	pass	
-core-03/narrow-sum-past-32-bits.cp	check	next	wrong-reject	check: program:3:21: E0302: expected `[3]0..=2000000000`, found `[0..3]Int`
-core-03/narrow-sum-past-u32-same-answer.cp	check	next	wrong-reject	check: program:3:21: E0302: expected `[2]0..=4000000000`, found `[0..2]Int`
+core-03/narrow-sum-past-32-bits.cp	check	next	pass	
+core-03/narrow-sum-past-32-bits.cp	run	canonical	pass	
+core-03/narrow-sum-past-32-bits.cp	run	cpp	pass	
+core-03/narrow-sum-past-32-bits.cp	run	engine	pass	
+core-03/narrow-sum-past-32-bits.cp	run	interp	pass	
+core-03/narrow-sum-past-u32-same-answer.cp	check	next	pass	
+core-03/narrow-sum-past-u32-same-answer.cp	run	canonical	pass	
+core-03/narrow-sum-past-u32-same-answer.cp	run	cpp	pass	
+core-03/narrow-sum-past-u32-same-answer.cp	run	engine	pass	
+core-03/narrow-sum-past-u32-same-answer.cp	run	interp	pass	
 core-03/negative-product-overflow-traps.cp	check	next	pass	
 core-03/negative-product-overflow-traps.cp	run	canonical	pass	
 core-03/negative-product-overflow-traps.cp	run	cpp	pass	
@@ -2168,7 +2188,11 @@ core-03/range-proof-within-fn.cp	run	canonical	pass
 core-03/range-proof-within-fn.cp	run	cpp	pass	
 core-03/range-proof-within-fn.cp	run	engine	pass	
 core-03/range-proof-within-fn.cp	run	interp	pass	
-core-03/range-store-traps.cp	check	next	wrong-reject	check: program:3:19: E0302: expected `[3]0..=9`, found `[0..3]Int`
+core-03/range-store-traps.cp	check	next	pass	
+core-03/range-store-traps.cp	run	canonical	pass	
+core-03/range-store-traps.cp	run	cpp	pass	
+core-03/range-store-traps.cp	run	engine	pass	
+core-03/range-store-traps.cp	run	interp	pass	
 core-03/range-type-param-conversion-traps.cp	check	next	wrong-reject	check: program:5:9: E0606: `1..=10` does not implement `Add`
 core-03/range-type-param-converts.cp	check	next	wrong-reject	check: program:5:9: E0606: `0..=10` does not implement `Add`
 core-03/range-value-is-int-in-arithmetic.cp	check	next	pass	

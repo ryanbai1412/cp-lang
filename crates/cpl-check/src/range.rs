@@ -63,6 +63,10 @@ impl Infer<'_> {
             self.resolve_domain_path(e, &t);
             return Some(t);
         }
+        // A counted axis `[3]` is the range `0..3`, as the written type `[3]T` is (R02.8.1).
+        if let Some(n) = decls::literal_int(e).filter(|&n| n >= 0) {
+            return Some(Ty::Range(0, n - 1));
+        }
         if let next::Expr::Range(re) = e {
             if self.static_axis(re) {
                 let scoped = |n: &str| self.owned_named(n);

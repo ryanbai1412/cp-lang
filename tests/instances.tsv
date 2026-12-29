@@ -234,6 +234,7 @@ core-02/header-var-field-can-be-assigned.cp	30	2	30
 core-02/heap-clone-explicit.cp	29	2	29
 core-02/inference-annotated-optional.cp	27	1	27
 core-02/int-of-bool.cp	45	3	45
+core-02/large-local-array.cp	33	1	33
 core-02/len-of-a-twice-converted-list.cp	35	2	35
 core-02/let-destructures-unwrapped-tuple.cp	37	2	37
 core-02/let-else-unwraps-into-a-tuple-pattern.cp	42	2	42
@@ -374,7 +375,11 @@ core-03/mod-of-a-named-constant-meets-its-ops-again.cp	50	3	50
 core-03/multi-payload-enum.cp	39	3	39
 core-03/named-width-fits.cp	28	1	28
 core-03/named-width-traps.cp	2	1	2
+core-03/narrow-arith-same-answer.cp	34	2	34
+core-03/narrow-array-no-wide-lint.cp	33	1	33
 core-03/narrow-range-len-spans-32-bits.cp	52	1	52
+core-03/narrow-sum-past-32-bits.cp	35	1	35
+core-03/narrow-sum-past-u32-same-answer.cp	32	1	32
 core-03/negative-product-overflow-traps.cp	28	1	28
 core-03/none-is-max-identity.cp	29	2	29
 core-03/none-test-reads-niche.cp	29	2	29
@@ -393,6 +398,7 @@ core-03/range-local-inclusive-end-fits.cp	27	1	27
 core-03/range-local-past-end-traps.cp	27	1	27
 core-03/range-param-edge-fits.cp	28	1	28
 core-03/range-proof-within-fn.cp	28	1	28
+core-03/range-store-traps.cp	5	1	5
 core-03/range-value-is-int-in-arithmetic.cp	34	2	34
 core-03/ranged-return-stmt-traps.cp	48	1	48
 core-03/ranged-return-traps.cp	48	1	48
