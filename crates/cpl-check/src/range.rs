@@ -517,7 +517,7 @@ impl Infer<'_> {
             )));
         }
         let first = match self.unknown(&first.ty) {
-            true => self.coerce(first, &Ty::Int, Why::Unsaid),
+            true => self.coerce(first, &Ty::Int, Why::Checked),
             false => first,
         };
         let int_first = step.is_none() && self.shallow(&first.ty) == Ty::Int;
@@ -844,7 +844,7 @@ impl Infer<'_> {
             Ty::Struct(id, _, sets) => Ty::Struct(id, vec![d], sets),
             t => t,
         };
-        self.coerce(r, &want, Why::Unsaid)
+        self.coerce(r, &want, Why::Checked)
     }
     /// `D.at(x)`: `Some(D(x))` when `x` is a position of `D`, else `None`.
     pub(super) fn domain_at(&mut self, d: Ty, x: TExpr, span: Span) -> TExpr {
