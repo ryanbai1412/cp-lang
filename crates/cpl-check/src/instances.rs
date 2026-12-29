@@ -99,6 +99,8 @@ pub struct BodyAnswer {
     pub domains: Vec<(DomId, super::DomInfo)>,
     /// The top level's: the ranges with run-time ends it writes, which a global's type may name.
     pub ranges: Vec<(cpl_ty::ty::BodyRange, super::RangeInfo)>,
+    /// The top level's: what each top-level `let` is known to hold (R04.4.24).
+    pub lets: Vec<(cpl_ty::ty::TopValueId, (i64, i64))>,
 }
 
 /// What a body checked after the top level reads of the top level's answer (`read_top`): its own
@@ -108,6 +110,7 @@ pub struct TopRead {
     pub ranges: Vec<(cpl_ty::ty::BodyRange, super::RangeInfo)>,
     pub domains: Vec<(DomId, super::DomInfo)>,
     pub lambdas: Vec<(LambdaId, LambdaInfo)>,
+    pub lets: Vec<(cpl_ty::ty::TopValueId, (i64, i64))>,
 }
 
 impl BodyAnswer {
@@ -117,6 +120,7 @@ impl BodyAnswer {
             ranges: self.ranges.clone(),
             domains: self.domains.clone(),
             lambdas: self.lambdas.clone(),
+            lets: self.lets.clone(),
         }
     }
     /// The statements of a top level's answer, `main`'s body; none for a fn's.
@@ -266,6 +270,7 @@ impl Infer<'_> {
             needs_array: Vec::new(),
             domains: self.sticky.domains.since(before),
             ranges: Vec::new(),
+            lets: Vec::new(),
         }
     }
     /// What this checker's one body gave sets, written out as it closed: the answer's adds.
@@ -320,6 +325,7 @@ impl Infer<'_> {
     /// may hold.
     pub(super) fn read_top(&mut self, top: &TopRead) {
         self.sticky.ranges.extend(top.ranges.iter().cloned());
+        self.sticky.top_lets.extend(top.lets.iter().copied());
         let doms: Vec<_> = (top.domains.iter())
             .filter(|(k, _)| self.sticky.domains.get(k).is_none())
             .cloned()

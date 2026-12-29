@@ -829,6 +829,7 @@ impl<'a> Infer<'a> {
             super::unify::known_range(&self.b.env.let_ranges, &|v| self.var_ty(v), &v),
         ) {
             self.b.env.let_ranges.insert(var, r);
+            self.keep_top_let(var, r);
         }
         let let_at = (!mutable).then(|| self.let_keyword(span)).flatten();
         if let Some(row) = self.row_mut(var) {

@@ -995,6 +995,12 @@ core-01/while-true-break-in-the-middle.cp	run	engine	pass
 core-01/while-true-break-in-the-middle.cp	run	interp	pass	
 core-02/a-2d-shape-without-new-rejected.cp	check	next	wrong-error	wanted E0203 on line 8, got: check: program:9:7: E0203: `Box<[R, C]Int>` has no member `n`
 core-02/a-table-type-argument-keeps-its-range-element.cp	check	next	bad-header	line 7 ends with `// <- here`, but `// expect: ok, output "14"` names no diagnostic to point at
+core-02/a-top-let-in-range-in-a-fn.cp	check	next	pass	
+core-02/a-top-let-in-range-in-a-fn.cp	run	canonical	pass	
+core-02/a-top-let-in-range-in-a-fn.cp	run	cpp	pass	
+core-02/a-top-let-in-range-in-a-fn.cp	run	engine	pass	
+core-02/a-top-let-in-range-in-a-fn.cp	run	interp	pass	
+core-02/a-top-let-out-of-range-in-a-fn.cp	check	next	pass	E0902: `n` is out of range for `0..=9`
 core-02/a-type-static-call-picks-its-overload-by-labelled-argument.cp	check	next	pass	
 core-02/a-type-static-call-picks-its-overload-by-labelled-argument.cp	run	canonical	pass	
 core-02/a-type-static-call-picks-its-overload-by-labelled-argument.cp	run	cpp	pass	

@@ -69,6 +69,7 @@ impl Show for crate::TopRead {
         out.count("ranges", self.ranges.len());
         out.count("domains", self.domains.len());
         out.count("lambdas", self.lambdas.len());
+        out.count("lets", self.lets.len());
     }
 }
 

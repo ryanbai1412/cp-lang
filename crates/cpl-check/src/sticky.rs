@@ -32,6 +32,8 @@ pub(super) struct Sticky {
     pub(super) ranges: BTreeMap<cpl_ty::ty::BodyRange, RangeInfo>,
     /// Each library const a body read: its row and its initializer, checked as its own body.
     pub(super) consts: BTreeMap<cpl_base::ids::ItemNo, (Local, TypedFn)>,
+    /// What each top-level `let` is known to hold, which a body reads its name as (R04.4.24).
+    pub(super) top_lets: BTreeMap<cpl_ty::ty::TopValueId, (i64, i64)>,
 }
 
 impl Sticky {
@@ -51,6 +53,7 @@ impl Sticky {
             none_lets: Default::default(),
             ranges: Default::default(),
             consts: Default::default(),
+            top_lets: Default::default(),
         }
     }
 }

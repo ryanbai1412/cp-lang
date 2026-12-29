@@ -1362,6 +1362,7 @@ impl<'a> Checker<'a> {
             needs_array: Vec::new(),
             domains: cx.sticky.domains.since(&Domains::default()),
             ranges: cx.top_written(),
+            lets: cx.sticky.top_lets.iter().map(|(&t, &r)| (t, r)).collect(),
         };
         (top, cx)
     }
@@ -1556,11 +1557,10 @@ impl<'a> Infer<'a> {
         self.b.generics = f.generics.clone();
         // A fn's result slots are set parameters after its own: each call passes its sets.
         self.b.solver.params = f.n_sets + f.n_ret_sets;
-        self.b.env.locals = Vec::new();
-        self.b.env.syms = BodySyms::default();
-        self.b.env.scopes = vec![HashMap::new()];
         self.b.item = f.item.clone();
-        self.b.env.self_local = None;
+        for (&t, &r) in &self.sticky.top_lets {
+            (self.b.env.let_ranges).insert(VarRef::Named(cpl_ty::ty::Named::Top(t)), r);
+        }
         // A top-level fn reads the contexts it was written in, and a `uses` fn its caller's
         // (R09.1.3): `frames` are the values this copy of it is checked under.
         let frames = std::mem::replace(&mut self.b.env.frames, frames);
