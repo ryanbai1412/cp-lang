@@ -381,7 +381,7 @@ impl Infer<'_> {
             };
             let msg = Msg::verdict(
                 cpl_diag::codes::WRONG_ARG_COUNT,
-                "expected 0 arguments, found 1".to_string(),
+                "this call takes 0 arguments, not 1".to_string(),
             );
             let help = format!(
                 "`{to}`'s `new` takes nothing, and `{shown}` has no `impl {tr}<{to}>` to convert it"

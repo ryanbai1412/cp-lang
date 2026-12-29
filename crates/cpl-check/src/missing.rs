@@ -176,7 +176,11 @@ impl<'a> Infer<'a> {
             f.name,
             self.called_as(&format!("{}.", self.text(x.span)), f, call)
         );
-        let text = format!("expected {} arguments, found {n}", mine.params.len());
+        let k = mine.params.len();
+        let text = format!(
+            "`{m}` takes {k} argument{}, not {n}",
+            if k == 1 { "" } else { "s" }
+        );
         Some(self.fail_help(
             span,
             Msg::verdict(cpl_diag::codes::WRONG_ARG_COUNT, text),

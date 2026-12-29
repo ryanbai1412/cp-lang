@@ -678,7 +678,7 @@ core-01/multitest-divider.cp	run	canonical	pass
 core-01/multitest-divider.cp	run	cpp	pass	
 core-01/multitest-divider.cp	run	engine	pass	
 core-01/multitest-divider.cp	run	interp	pass	
-core-01/named-only-positional.cp	check	next	pass	E0303: expected 3 arguments, found 3
+core-01/named-only-positional.cp	check	next	pass	E0303: this call takes 2 arguments by position (a, b), not 3 = help: the rest are given by label: `scale: ..`
 core-01/non-ascii-comment.cp	check	next	pass	
 core-01/non-ascii-comment.cp	run	canonical	pass	
 core-01/non-ascii-comment.cp	run	cpp	pass	
@@ -1138,7 +1138,7 @@ core-02/ctor-built-for-a-read-receiver-lends-its-fields.cp	run	canonical	pass
 core-02/ctor-built-for-a-read-receiver-lends-its-fields.cp	run	cpp	pass	
 core-02/ctor-built-for-a-read-receiver-lends-its-fields.cp	run	engine	pass	
 core-02/ctor-built-for-a-read-receiver-lends-its-fields.cp	run	interp	pass	
-core-02/ctor-missing-field.cp	check	next	pass	E0303: expected 3 arguments, found 2
+core-02/ctor-missing-field.cp	check	next	pass	E0303: this call takes 3 arguments (u, v, w), but `w` is missing
 core-02/custom-constructor-takes-temporary.cp	check	next	pass	
 core-02/custom-constructor-takes-temporary.cp	run	canonical	pass	
 core-02/custom-constructor-takes-temporary.cp	run	cpp	pass	
@@ -5548,7 +5548,7 @@ core-06/named-and-default-args.cp	run	canonical	pass
 core-06/named-and-default-args.cp	run	cpp	pass	
 core-06/named-and-default-args.cp	run	engine	pass	
 core-06/named-and-default-args.cp	run	interp	pass	
-core-06/named-only-not-positional.cp	check	next	pass	E0303: expected 3 arguments, found 3
+core-06/named-only-not-positional.cp	check	next	pass	E0303: this call takes 2 arguments by position (a, b), not 3 = help: the rest are given by label: `scale: ..`
 core-06/nested-fn-takes-named-arguments.cp	check	next	pass	
 core-06/nested-fn-takes-named-arguments.cp	run	canonical	pass	
 core-06/nested-fn-takes-named-arguments.cp	run	cpp	pass	
@@ -9021,8 +9021,8 @@ core-12/a-call-binds-what-a-bound-names.cp	run	cpp	pass
 core-12/a-call-binds-what-a-bound-names.cp	run	engine	pass	
 core-12/a-call-binds-what-a-bound-names.cp	run	interp	pass	
 core-12/a-call-bound-result-is-checked.cp	check	next	pass	E0302: expected `Str`, found `Counter<Int, Int>`
-core-12/aka-args-pop-index-names-remove.cp	check	next	pass	E0303: expected 0 arguments, found 1 = help: `pop` with 1 argument is spelled `remove`: `a.remove(0)`
-core-12/aka-args-split-names-split-whitespace.cp	check	next	pass	E0303: expected 1 arguments, found 0 = help: `split` with 0 arguments is spelled `split_whitespace`: `line.split_whitespace()`
+core-12/aka-args-pop-index-names-remove.cp	check	next	pass	E0303: `pop` takes 0 arguments, not 1 = help: `pop` with 1 argument is spelled `remove`: `a.remove(0)`
+core-12/aka-args-split-names-split-whitespace.cp	check	next	pass	E0303: `split` takes 1 argument, not 0 = help: `split` with 0 arguments is spelled `split_whitespace`: `line.split_whitespace()`
 core-12/aka-on-a-user-fn-runs.cp	check	next	pass	
 core-12/aka-on-a-user-fn-runs.cp	run	canonical	pass	
 core-12/aka-on-a-user-fn-runs.cp	run	cpp	pass	
@@ -9239,9 +9239,9 @@ core-13/a-field-nothing-reads-is-not-observable.cp	run	cpp	pass
 core-13/a-field-nothing-reads-is-not-observable.cp	run	engine	pass	
 core-13/a-field-nothing-reads-is-not-observable.cp	run	interp	pass	
 core-13/big-runtime-array.cp	check	next	pass	
-core-13/big-runtime-array.cp	run	canonical	pass	canonical IR: events uncompared: traced past budget
+core-13/big-runtime-array.cp	run	canonical	pass	
 core-13/big-runtime-array.cp	run	cpp	pass	
-core-13/big-runtime-array.cp	run	engine	pass	engine: events uncompared: traced past budget
+core-13/big-runtime-array.cp	run	engine	pass	
 core-13/big-runtime-array.cp	run	interp	pass	
 core-13/build-over-32kb-fails-on-every-judge.cp	check	next	unbuilt	`cpl build -o /dev/null`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 core-13/build-warns-near-size-limit.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
@@ -9388,7 +9388,7 @@ diagnostics/array-shown-as-written.cp	check	next	pass	E0302: expected `[3]Int`, 
 diagnostics/char-in-double-quotes.cp	check	next	pass	E0302: expected `Char`, found `Str` = help: a character is written in single quotes: `'a'`
 diagnostics/core-type-converts-one-value.cp	check	next	pass	E0303: `Int(x)` converts one value, found 0
 diagnostics/debug-side-effect.cp	check	next	wrong-error	wanted E0312 on line 6, got: check: program:6:1: E0201: no `debug` in scope
-diagnostics/default-argument-is-coalesce.cp	check	next	pass	E0303: expected 1 arguments, found 2 = help: a default for a missing key is given with `??`: `m.get(1) ?? 0`
+diagnostics/default-argument-is-coalesce.cp	check	next	pass	E0303: this call takes 1 argument by position (k), not 2 = help: a default for a missing key is given with `??`: `m.get(1) ?? 0`
 diagnostics/definition-cycle.cp	check	next	pass	
 diagnostics/definition-cycle.cp	run	canonical	pass	
 diagnostics/definition-cycle.cp	run	cpp	pass	
@@ -9440,7 +9440,7 @@ diagnostics/tuple-is-not-a-struct.cp	check	next	pass	E0302: expected `Pt`, found
 diagnostics/tuple-parts-have-numbers.cp	check	next	pass	E0203: `(Int, Int, Int)` has no member `y` = help: the parts of a tuple have numbers, not names: `.0` to `.2`
 diagnostics/tuple-pattern-on-a-domain-value.cp	check	next	pass	E0302: a tuple pattern of 2 cannot match a `U`
 diagnostics/tuple-unknown-member.cp	check	next	pass	E0203: `(Int, Int)` has no member `foo` = help: the parts of a tuple have numbers, not names: `.0` to `.1`
-diagnostics/two-bounds-are-a-range.cp	check	next	pass	E0303: expected 1 arguments, found 2 = help: a slice indexes a range of positions: `xs.slice(0..2)`
+diagnostics/two-bounds-are-a-range.cp	check	next	pass	E0303: this call takes 1 argument by position (r), not 2 = help: a slice indexes a range of positions: `xs.slice(0..2)`
 diagnostics/two-expressions.cp	check	next	pass	E0107: expected the end of the line, found a number
 diagnostics/type-of-a-closure-is-not-a-fn-item.cp	check	next	pass	E0324: `type_of` takes a `fn` declared by name, not this value
 diagnostics/type-of-an-unknown-name.cp	check	next	pass	E0201: no `mxx` in scope
@@ -10616,7 +10616,7 @@ next/a_arr_02_filled_and_eq.cp	run	engine	pass
 next/a_arr_02_filled_and_eq.cp	run	interp	pass	
 next/a_check_06_assign_to_let.cp	check	next	pass	E0401: `x` is bound by `let` and cannot be assigned; declare it with `var`
 next/a_check_07_bool_into_int.cp	check	next	pass	E0302: expected `Int`, found `Bool`
-next/a_check_08_wrong_arg_count.cp	check	next	pass	E0303: expected 2 arguments, found 1 = help: `add` takes `b` too: `add(1, b)`
+next/a_check_08_wrong_arg_count.cp	check	next	pass	E0303: this call takes 2 arguments (a, b), but `b` is missing = help: `add` takes `b` too: `add(1, b)`
 next/a_check_09_missing_impl.cp	check	next	pass	E0606: `Int` does not implement `Sz`
 next/a_check_10_member_hides_own_fn.cp	check	next	pass	E0701: `T(3).foo` never calls the `fn foo` that takes it: `T.foo` is the type's own member, and members are found before extension fns = help: rename the fn, or
 next/a_check_11_bool_caret.cp	check	next	pass	E0309: `^` can't combine a Bool and a Bool = help: two Bools differ by `!=`
@@ -11585,7 +11585,7 @@ next/n_cascade_05_result_of_a_failed_bound.cp	check	next	pass	E0606: `Int` does 
 next/n_cascade_06_index_of_a_type_built_from_an_error.cp	check	next	pass	E0204: unknown type `Nope`
 next/n_cascade_07_domain_bound_from_an_error.cp	check	next	wrong-output	printed though lacked ["unknown type"]
 next/n_cascade_08_print_a_value_built_from_an_error.cp	check	next	pass	E0204: unknown type `Nope`
-next/n_cascade_09_call_its_arguments_do_not_fit.cp	check	next	pass	E0303: expected 1 arguments, found 2
+next/n_cascade_09_call_its_arguments_do_not_fit.cp	check	next	pass	E0303: this call takes 1 argument by position (x), not 2
 next/n_cascade_10_cell_of_a_place_built_from_an_error.cp	check	next	pass	E0204: unknown type `Nope`
 next/n_cascade_11_optional_forms_on_a_type_built_from_an_error.cp	check	next	pass	E0204: unknown type `Nope`
 next/n_cascade_12_getter_on_a_list_built_from_an_error.cp	check	next	pass	E0201: no `oops` in scope, and not in the stdlib (yet) = help: declare it first: `let oops = todo`
@@ -12227,7 +12227,7 @@ next/n_into_01_list_of_a_seq_converts.cp	run	canonical	pass
 next/n_into_01_list_of_a_seq_converts.cp	run	cpp	pass	
 next/n_into_01_list_of_a_seq_converts.cp	run	engine	pass	
 next/n_into_01_list_of_a_seq_converts.cp	run	interp	pass	
-next/n_into_02_new_taking_nothing_with_no_conversion_rejects.cp	check	next	pass	E0303: expected 0 arguments, found 1 = help: `Tally`'s `new` takes nothing, and `List<Int>` has no `impl Into<Tally>` to convert it
+next/n_into_02_new_taking_nothing_with_no_conversion_rejects.cp	check	next	pass	E0303: this call takes 0 arguments, not 1 = help: `Tally`'s `new` takes nothing, and `List<Int>` has no `impl Into<Tally>` to convert it
 next/n_intr_01_word_bit_counts.cp	check	next	pass	
 next/n_intr_01_word_bit_counts.cp	run	canonical	pass	
 next/n_intr_01_word_bit_counts.cp	run	cpp	pass	

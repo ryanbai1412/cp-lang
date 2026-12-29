@@ -889,13 +889,8 @@ impl Infer<'_> {
         }
         let missing = (0..formals.len()).any(|i| slot[i].is_none() && formals[i].default.is_none());
         if excess || (missing && args.iter().all(|a| a.label.is_none())) {
-            misbound.get_or_insert(self.fail(
-                span,
-                Msg::verdict(
-                    cpl_diag::codes::WRONG_ARG_COUNT,
-                    format!("expected {} arguments, found {}", formals.len(), args.len()),
-                ),
-            ));
+            let msg = super::formal::count_msg(formals, &slot, args);
+            misbound.get_or_insert(self.fail(span, msg));
         } else if missing {
             for (i, f) in formals.iter().enumerate() {
                 if slot[i].is_none() && f.default.is_none() {

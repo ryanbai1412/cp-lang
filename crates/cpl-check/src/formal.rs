@@ -283,3 +283,52 @@ fn mark_of(a: &CallArg) -> Option<(Span, bool, Span)> {
     let (mark, address) = next::Arg::cast(x.syntax().parent()?)?.mark()?;
     Some((mark, address, x.syntax().span()))
 }
+
+/// A call whose count of arguments by position is wrong (R06.1.5): the parameters it takes by
+/// position, and the one left out or the labels the rest need.
+pub(super) fn count_msg(formals: &[Formal<'_>], slot: &[Option<usize>], args: &[CallArg]) -> Msg {
+    let by_pos: Vec<&str> = (formals.iter())
+        .filter(|f| !f.named_only)
+        .map(|f| f.label)
+        .collect();
+    let (k, given) = (
+        by_pos.len(),
+        args.iter().filter(|a| a.label.is_none()).count(),
+    );
+    let s = if k == 1 { "" } else { "s" };
+    let left = (formals.iter().zip(slot)).find(|(f, s)| s.is_none() && f.default.is_none());
+    let (text, help) = match left {
+        Some((f, _)) if given <= k && f.named_only => (
+            format!("`{}` is given only by its label", f.label),
+            Some(format!("write `{}: ..`", f.label)),
+        ),
+        Some((f, _)) if given <= k => (
+            format!(
+                "this call takes {k} argument{s} ({}), but `{}` is missing",
+                by_pos.join(", "),
+                f.label
+            ),
+            None,
+        ),
+        Some(_) | None => {
+            let named: Vec<String> = (formals.iter())
+                .filter(|f| f.named_only)
+                .map(|f| format!("`{}: ..`", f.label))
+                .collect();
+            let help = (!named.is_empty())
+                .then(|| format!("the rest are given by label: {}", named.join(", ")));
+            let ps = if k == 0 {
+                String::new()
+            } else {
+                format!(" ({})", by_pos.join(", "))
+            };
+            (
+                format!("this call takes {k} argument{s} by position{ps}, not {given}"),
+                help,
+            )
+        }
+    };
+    let mut msg = Msg::verdict(cpl_diag::codes::WRONG_ARG_COUNT, text);
+    msg.help = help;
+    msg
+}

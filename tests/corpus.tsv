@@ -33,7 +33,7 @@ corpus/problems/agc079c/port.cp	check	next	pass
 corpus/problems/apio07p1/port.cp	check	next	pass		
 corpus/problems/apio07p2/port.cp	check	next	pass		
 corpus/problems/apio07p3/port.cp	check	next	reject	E0201: `Bool` is a type, not a value	1 E0201
-corpus/problems/apio09p1/port.cp	check	next	reject	E0303: expected 1 arguments, found 2	2 E0302 E0303
+corpus/problems/apio09p1/port.cp	check	next	reject	E0303: this call takes 1 argument by position (r), not 2	2 E0302 E0303
 corpus/problems/apio09p2/dream.cp	check	next	reject	E0203: `Rev<Mapped<List<I>, I, ?(Cut<X>, I)>>` has no member `scan`	1 E0203
 corpus/problems/apio09p2/port.cp	check	next	reject	E0203: `Rev<Mapped<List<I>, I, ?(Cut<X>, I)>>` has no member `scan`	1 E0203
 corpus/problems/apio09p3/dream.cp	check	next	pass		
@@ -580,10 +580,10 @@ corpus/problems/cf2180d/dream.cp	check	next	pass
 corpus/problems/cf2180d/port.cp	check	next	pass		
 corpus/problems/cf2180e/dream.cp	check	next	pass		
 corpus/problems/cf2180e/port.cp	check	next	pass		
-corpus/problems/cf2180f1/dream.cp	check	next	reject	E0303: expected 1 arguments, found 2	2 E0302 E0303
+corpus/problems/cf2180f1/dream.cp	check	next	reject	E0303: this call takes 1 argument by position (b), not 2	2 E0302 E0303
 corpus/problems/cf2180f1/port.cp	check	next	pass		
-corpus/problems/cf2180f2/dream.cp	check	next	reject	E0303: expected 1 arguments, found 2	2 E0302 E0303
-corpus/problems/cf2180f2/port.cp	check	next	reject	E0303: expected 1 arguments, found 2	2 E0302 E0303
+corpus/problems/cf2180f2/dream.cp	check	next	reject	E0303: this call takes 1 argument by position (b), not 2	2 E0302 E0303
+corpus/problems/cf2180f2/port.cp	check	next	reject	E0303: this call takes 1 argument by position (b), not 2	2 E0302 E0303
 corpus/problems/cf2180g/dream.cp	check	next	pass		
 corpus/problems/cf2180g/port.cp	check	next	pass		
 corpus/problems/cf2180h1/dream.cp	check	next	pass		
@@ -955,12 +955,12 @@ corpus/problems/ioi08p6/port.cp	check	next	pass
 corpus/problems/ioi09p2/port.cp	check	next	pass		
 corpus/problems/ioi09p3/dream.cp	check	next	pass		
 corpus/problems/ioi09p3/port.cp	check	next	pass		
-corpus/problems/ioi09p4/port.cp	check	next	reject	E0303: expected 1 arguments, found 2	2 E0302 E0303
+corpus/problems/ioi09p4/port.cp	check	next	reject	E0303: this call takes 1 argument by position (r), not 2	2 E0302 E0303
 corpus/problems/ioi09p5/port.cp	check	next	pass		
 corpus/problems/ioi09p6/dream.cp	check	next	reject	E0606: `Str` does not implement `Contains`	2 E0606
 corpus/problems/ioi09p7/port.cp	check	next	pass		
 corpus/problems/ioi09p8/port.cp	check	next	pass		
-corpus/problems/ioi10p3/port.cp	check	next	reject	E0303: expected 1 arguments, found 2	2 E0302 E0303
+corpus/problems/ioi10p3/port.cp	check	next	reject	E0303: this call takes 1 argument by position (r), not 2	2 E0302 E0303
 corpus/problems/ioi10p6/port.cp	check	next	pass		
 corpus/problems/ioi11p1/port.cp	check	next	reject	E0201: `Bool` is a type, not a value	1 E0201
 corpus/problems/ioi11p2/port.cp	check	next	pass		
