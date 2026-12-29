@@ -35,20 +35,20 @@ impl Infer<'_> {
                 self.join_ty(&else_.ty.clone())
             }
         };
-        let why = branch_why(from, want);
         let converts = valued && self.shallow(&ty) != Ty::Unit;
+        let why = branch_why(from, want).filter(|_| converts);
         let else_leaves = otherwise
             .as_ref()
             .is_some_and(|o| o.leaves(&|n| self.traps(n)));
-        let mut tail = match converts && !else_leaves && !checked {
-            true => self.coerce(else_, &ty, why),
-            false => else_,
+        let mut tail = match why.filter(|_| !else_leaves && !checked) {
+            Some(why) => self.coerce(else_, &ty, why),
+            None => else_,
         };
         for (c, b, leaves) in arms.into_iter().flatten().rev() {
             // A branch that leaves gives no value to convert.
-            let b = match converts && !leaves {
-                true => self.coerce(b, &ty, why),
-                false => b,
+            let b = match why.filter(|_| !leaves) {
+                Some(why) => self.coerce(b, &ty, why),
+                None => b,
             };
             tail = mk(TK::If(Box::new(c), Box::new(b), Box::new(tail)), ty.clone());
         }
@@ -251,10 +251,8 @@ fn gives_none(b: &next::ArmBody, is_none: &dyn Fn(&next::NameRef) -> bool) -> bo
 }
 
 /// What a branch is checked for: the branch that gave the chain its type, else what wanted it.
-fn branch_why(from: Option<Span>, want: Option<Want<'_>>) -> Why {
-    from.map(Why::Branch)
-        .or(want.map(|w| w.why))
-        .unwrap_or(Why::Unsaid)
+fn branch_why(from: Option<Span>, want: Option<Want<'_>>) -> Option<Why> {
+    from.map(Why::Branch).or(want.map(|w| w.why))
 }
 
 /// What a branch is checked against: `ty`, for `branch_why`; with no `else`, the branches are
@@ -265,8 +263,8 @@ fn arm_want<'a>(
     want: Option<Want<'_>>,
     valued: bool,
 ) -> Option<Want<'a>> {
-    match ty {
-        Some(t) => Some(Want::new(t, branch_why(from, want))),
-        None => (!valued).then_some(Want::UNIT),
+    match (ty, branch_why(from, want)) {
+        (Some(t), Some(why)) => Some(Want::new(t, why)),
+        (None, _) | (Some(_), None) => (!valued).then_some(Want::UNIT),
     }
 }

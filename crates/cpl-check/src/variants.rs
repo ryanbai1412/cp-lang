@@ -456,8 +456,7 @@ impl Infer<'_> {
         // A value of no known type has no arms to count.
         let known = !matches!(xt, Ty::Error(_) | Ty::Var(_));
         let mut counted = known;
-        let mut ty = want.map(|w| w.ty.clone());
-        let mut why = want.map_or(Why::Unsaid, |w| w.why);
+        let mut ty = want.map(|w| (w.ty.clone(), w.why));
         let was_joining = self.b.mode.joining;
         let mut rows: Vec<Vec<Space>> = Vec::new();
         let mut built: Vec<(Option<TExpr>, bool, TExpr)> = Vec::new();
@@ -479,17 +478,19 @@ impl Infer<'_> {
                         cx.reached(&rows, &space, &xt, cx.at(&pat));
                     }
                     let guard = arm.guard().map(|g| cx.bool_cond(&g));
-                    let body = cx.arm_body(&arm_body, ty.as_ref().map(|t| Want::new(t, why)));
+                    let body =
+                        cx.arm_body(&arm_body, ty.as_ref().map(|(t, why)| Want::new(t, *why)));
                     cx.close_scope(cx.at(&arm));
                     // An arm that leaves gives no value, so it says nothing of the match's type.
                     let body = match &ty {
                         _ if arm_leaves(&arm_body, &|n| cx.traps(n)) => body,
-                        Some(t) if cx.shallow(t) != Ty::Unit => cx.coerce(body, t, why),
+                        Some((t, why)) if cx.shallow(t) != Ty::Unit => cx.coerce(body, t, *why),
                         Some(_) => body,
                         // With no expected type, the arms meet in a type of their own, as an `if`'s do.
                         None => {
                             let j = cx.join_ty(&body.ty.clone());
-                            (ty, why) = (Some(j.clone()), Why::Branch(body.span));
+                            let why = Why::Branch(body.span);
+                            ty = Some((j.clone(), why));
                             if cx.shallow(&j) != Ty::Unit {
                                 cx.with_mode(cx.join_mode(true), |cx| cx.coerce(body, &j, why))
                             } else {
@@ -516,7 +517,7 @@ impl Infer<'_> {
                 },
             );
         }
-        let ty = ty.unwrap_or(Ty::Unit);
+        let ty = ty.map_or(Ty::Unit, |(t, _)| t);
         let missing = counted
             .then(|| self.useful(&rows, &[Space::Any], &[Some(xt.clone())]))
             .flatten();
