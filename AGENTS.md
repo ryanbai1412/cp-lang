@@ -91,8 +91,9 @@ Process never costs more than 10% of your time: if it does, skip it and add
   friction report go together. The loop (handbook/design/v2/09):
   `cargo xtask check` (the local fast gate, under a minute), commit (the
   hook takes seconds: public-history scan, rustfmt, `cargo xtask arch`),
-  then `cargo xtask land` (rebase on origin/main and push; CI gates every
-  tip). Never rewrite pushed history without Ryan's say-so.
+  then `cargo xtask land` (rebase on origin/main, run the suites the change
+  reaches, push; `--list` names them; CI gates every tip). Never rewrite pushed history without Ryan's
+  say-so.
 - Test cheaply, then ship: before landing run the touched crates' tests
   and the conformance cases for what you changed (`cargo xtask cases <prefix..>` or
   `--changed`; C++ only with `--cxx`, which a change to the C++ emitter or runtime needs);

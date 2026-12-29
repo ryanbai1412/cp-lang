@@ -3,7 +3,9 @@
 # and workflow is matched by some suite's `files`, every glob matches a file, `component` is a
 # contract of plan/next/architecture.md (or `old`, the pipeline p2.9 deletes), and `tier` is
 # H (hook, seconds), F (`xtask check`, under a minute), C (ci.yml) or N (nightly.yml); arch
-# fails a suite its tier's workflow never runs. `ci`, when given, is what CI runs in `cmd`'s place.
+# fails a suite its tier's workflow never runs. `ci`, when given, is what CI runs in `cmd`'s place;
+# `land` what `cargo xtask land` runs in its place, and `reach` globs of inputs (not the suite's
+# own files) whose change makes land run it.
 # Helper scripts aren't suites; arch.no-dead holds those to being run by something.
 
 [[suite]]
@@ -32,6 +34,8 @@ budget_s = 600
 reqs = []
 cmd = "cargo xtask cases --cxx"
 ci = "every_case_has_its_recorded_status"
+land = "cargo xtask cases --changed"
+reach = ["crates/*/src/**", "std/**"]
 files = ["spec/conformance/**", "crates/cpl-driver/tests/programs/**", "crates/cpl-cases/**"]
 
 [[suite]]

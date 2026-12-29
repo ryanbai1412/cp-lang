@@ -1,10 +1,17 @@
-//! `cargo xtask land`: rebase on origin/main, check the allowlist didn't grow, push.
+//! `cargo xtask land`: rebase on origin/main, check the allowlist didn't grow, run the suites
+//! the change reaches, push. `--list` prints those suites and runs nothing.
 //! A push that loses a race rebases and tries again (handbook/design/v2/09). A rebase that
 //! conflicts only in files a cheap gen.toml generator writes reruns it and goes on. What the
 //! commit hook checks runs again here, so a clone without hooks pushes nothing it would stop.
 use std::path::Path;
 
-pub fn main(root: &Path, _args: &[String]) -> bool {
+pub fn main(root: &Path, args: &[String]) -> bool {
+    if args == ["--list"] {
+        for (id, cmd) in crate::suites::reached(root, &crate::check::changed(root)) {
+            println!("{id}\t{cmd}");
+        }
+        return true;
+    }
     let dirty = crate::output(
         root,
         "git",
@@ -32,6 +39,10 @@ pub fn main(root: &Path, _args: &[String]) -> bool {
             eprintln!("land: arch failed; nothing pushed");
             return false;
         }
+        if attempt == 1 && !suites(root) {
+            eprintln!("land: a suite failed; nothing pushed");
+            return false;
+        }
         if crate::run(root, "git", &["push", "-q", "origin", "HEAD:main"]) {
             eprintln!("land: pushed");
             return true;
@@ -39,6 +50,25 @@ pub fn main(root: &Path, _args: &[String]) -> bool {
         eprintln!("land: push rejected (attempt {attempt}); rebasing again");
     }
     false
+}
+
+/// Every suite the commits to push reach (`suites::reached`), each run once, the first
+/// failure stopping the rest: what CI would run on them, run before they reach it.
+fn suites(root: &Path) -> bool {
+    let files = crate::check::changed(root);
+    let reached = crate::suites::reached(root, &files);
+    let ids: Vec<&str> = reached.iter().map(|(id, _)| id.as_str()).collect();
+    eprintln!("land: suites {}", ids.join(" "));
+    reached.iter().all(|(id, cmd)| {
+        let start = std::time::Instant::now();
+        let ok = crate::run(root, "sh", &["-c", cmd]);
+        let took = start.elapsed().as_secs_f64();
+        eprintln!(
+            "land: {id} {} in {took:.0}s",
+            if ok { "ok" } else { "FAILED" }
+        );
+        ok
+    })
 }
 
 /// Carry a stopped rebase through conflicts in generated files: while every conflicted file is

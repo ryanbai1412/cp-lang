@@ -50,6 +50,51 @@ fn strings(list: &str) -> Vec<String> {
         .collect()
 }
 
+/// The suites `land` runs for a change to `files` (plan/next/architecture.md 7.1): every C or F
+/// suite one of whose `files` or `reach` globs they touch, or whose `cmd` tests a crate they reach
+/// (`check::affected`). Each is `(id, command)`: its `land` command when it names one (a
+/// cheaper form of a long suite), else its `cmd`.
+pub fn reached(root: &Path, files: &BTreeSet<String>) -> Vec<(String, String)> {
+    let text = std::fs::read_to_string(root.join(SUITES)).unwrap_or_default();
+    let mut crates = crate::check::affected(root, files);
+    // Tools over a reached crate too: CI runs their suites on every push.
+    let all = crate::ws::crates(root);
+    loop {
+        let more: Vec<String> = (all.values())
+            .filter(|c| !crates.contains(&c.name))
+            .filter(|c| c.deps.iter().chain(&c.dev_deps).any(|d| crates.contains(d)))
+            .map(|c| c.name.clone())
+            .collect();
+        if more.is_empty() {
+            break;
+        }
+        crates.extend(more);
+    }
+    let tests_crate = |cmd: &str| {
+        let words: Vec<&str> = cmd.split_whitespace().collect();
+        (words.windows(2)).any(|w| w[0] == "-p" && crates.contains(w[1]))
+    };
+    let mut out = Vec::new();
+    for t in tables(&text) {
+        let get = |k: &str| {
+            t.iter()
+                .find(|(f, _)| f == k)
+                .map(|(_, v)| v.trim_matches('"'))
+        };
+        let (id, cmd) = (get("id").unwrap_or("?"), get("cmd").unwrap_or_default());
+        if !matches!(get("tier"), Some("C" | "F")) {
+            continue;
+        }
+        let list = |k: &str| strings(t.iter().find(|(f, _)| f == k).map_or("", |(_, v)| v));
+        let globs = [list("files"), list("reach")].concat();
+        let touched = files.iter().any(|f| globs.iter().any(|g| matches(g, f)));
+        if touched || tests_crate(cmd) {
+            out.push((id.to_string(), get("land").unwrap_or(cmd).to_string()));
+        }
+    }
+    out
+}
+
 /// What is wrong with `text`, given the repository's files (relative paths), the files that must
 /// belong to a suite, and the components a suite may name.
 pub fn errors(
@@ -353,6 +398,34 @@ fn named_tests(config: &str) -> BTreeSet<&str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn land_runs_the_suites_a_change_reaches() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let ids = |files: &[&str]| {
+            let files = files.iter().map(|f| f.to_string()).collect();
+            (reached(root, &files).into_iter())
+                .map(|(id, cmd)| format!("{id}: {cmd}"))
+                .collect::<Vec<_>>()
+        };
+        let check = ids(&["crates/cpl-check/src/place.rs"]);
+        for want in [
+            "cases.conformance: cargo xtask cases --changed",
+            "cpl-driver.tests: cargo nextest run -p cpl-driver",
+        ] {
+            assert!(check.contains(&want.to_string()), "{check:?}");
+        }
+        assert!(
+            check.iter().any(|s| s.starts_with("cpl-cases-bin.tests:")),
+            "{check:?}"
+        );
+        assert!(!check.iter().any(|s| s.starts_with("site.")), "{check:?}");
+        assert_eq!(
+            ids(&["web/lib/a.test.ts"]),
+            ["site.unit: pnpm --dir web test"]
+        );
+        assert!(ids(&["README.md"]).is_empty());
+    }
 
     #[test]
     fn nextest_filters_name_tests() {
