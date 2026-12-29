@@ -545,6 +545,7 @@ core-04/int-array-slice-keeps-keys.cp	96	6	96
 core-04/int-range-cut-is-value.cp	45	2	45
 core-04/int-range-ends-are-int-cuts.cp	129	3	129
 core-04/int-to-mod.cp	41	2	41
+core-04/int-widens-to-i128.cp	30	2	30
 core-04/into-int-generic-bound.cp	34	2	34
 core-04/into-int-reads-current-fields.cp	41	3	41
 core-04/keys-of-domain-keyed-array.cp	55	2	55

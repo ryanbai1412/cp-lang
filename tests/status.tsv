@@ -2983,6 +2983,11 @@ core-04/int-to-mod.cp	run	canonical	pass
 core-04/int-to-mod.cp	run	cpp	pass	
 core-04/int-to-mod.cp	run	engine	pass	
 core-04/int-to-mod.cp	run	interp	pass	
+core-04/int-widens-to-i128.cp	check	next	pass	
+core-04/int-widens-to-i128.cp	run	canonical	pass	
+core-04/int-widens-to-i128.cp	run	cpp	pass	
+core-04/int-widens-to-i128.cp	run	engine	pass	
+core-04/int-widens-to-i128.cp	run	interp	pass	
 core-04/into-int-generic-bound.cp	check	next	pass	
 core-04/into-int-generic-bound.cp	run	canonical	pass	
 core-04/into-int-generic-bound.cp	run	cpp	pass	

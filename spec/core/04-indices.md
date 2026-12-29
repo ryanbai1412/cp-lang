@@ -307,6 +307,11 @@ operand fixes the type. Nothing else converts. (R04.4.22)
    operand of `+`, `-` or `*` beside such a struct, whose impl of the operator
    takes that struct, is expected as one too, so
    `before[i] + 1` is `Mod<P>` arithmetic. (R04.4.28)
+7. **`Int` to `I128`:** an `Int`, or a value of a range type, where an
+   `I128` is expected is that `I128`, free; an `Int` operand of `+`, `-`,
+   `*`, `/` or `%` beside an `I128` is expected as one too, so
+   `I128(k) * (k + 1)` is `I128` arithmetic. Nothing narrows back without
+   `Int(x)`, which checks. (R04.4.34)
 
 **Integer ranges as domains.** An integer range `lo..hi` (or `lo..=hi`,
 or a counted `[n]`, which is `0..n`) used as an answer space or array

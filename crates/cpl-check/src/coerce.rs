@@ -42,7 +42,7 @@ pub(super) const COERCIONS: [(Row, &str); 21] = [
     (Row::Cut, "R04.4.30"),
     (Row::PositionInt, "R04.3.4"),
     (Row::IntPosition, "R04.4.25"),
-    (Row::Wide, "R02.2.1"),
+    (Row::Wide, "R04.4.34"),
     (Row::U64Lit, "R01.4.1"),
     (Row::F64Lit, "R01.4.2"),
     (Row::Parts, "R03.1.4"),
