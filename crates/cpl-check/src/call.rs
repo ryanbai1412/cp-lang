@@ -531,6 +531,7 @@ impl Infer<'_> {
         let (doms, mut pre, args, lends, said) = self.args_of(fd, args, &formals, span);
         // A call its arguments do not fit was diagnosed there, and one not built is refused:
         // its value is the error, and the bounds its type arguments would have met are not asked.
+        let said = said.or_else(|| self.unmet_within(span));
         if let Some(said) = refused.clone().or(said) {
             let at = self.b.item.at(span);
             self.b.obligations.retain(|o| o.2 != at);
@@ -686,7 +687,7 @@ impl Infer<'_> {
                 .collect(),
         };
         let (mut pre, args, lends, said) = self.flat_args(args, &formals, span);
-        if let Some(said) = said {
+        if let Some(said) = said.or_else(|| self.unmet_within(span)) {
             return Self::error_said(span, said);
         }
         let call = TExpr {

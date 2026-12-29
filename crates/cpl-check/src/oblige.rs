@@ -352,7 +352,7 @@ impl Infer<'_> {
         self.say(span, msg, Some(help))
     }
     /// Says why `t` misses `r`, the bound `why` asked at `span`, once per site and root.
-    fn unmet(&mut self, t: &Ty, r: &TraitRef, span: SourceId, why: Origin) -> Cause {
+    pub(super) fn miss(&mut self, t: &Ty, r: &TraitRef, span: SourceId, why: Origin) -> Cause {
         let tr = self.items.t(r.tr).name.clone();
         let shown = self.show(t);
         // A row trait no impl gives is met by a record's fields alone (R08.4.1).

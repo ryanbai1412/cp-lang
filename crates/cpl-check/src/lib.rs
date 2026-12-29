@@ -1388,7 +1388,7 @@ impl<'a> Checker<'a> {
         for text in cx.foreign_text("the top level") {
             cx.sink.say(Msg::internal(text));
         }
-        if cx.domains.iter().any(|(_, d)| d.name.is_empty()) {
+        if cx.undeclared_top_domain() {
             cx.sink.say(Unbuilt::UndeclaredTopDomain.into());
         }
         if cx.cyclic.get() {

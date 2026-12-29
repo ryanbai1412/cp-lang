@@ -333,10 +333,7 @@ impl Infer<'_> {
     /// A domain form not built yet: `N` names nothing a later use can trip on.
     fn refuse_domain(&mut self, name: &str, span: Span, kind: String) -> Cause {
         let said = self.fail(span, Unbuilt::DomainKind { kind });
-        let sym = self.b.syms.intern(self.syms, name);
-        self.b.doms.insert(sym, Ty::Error(said.clone()));
-        self.refuse_name(name);
-        said
+        self.domain_refused(name, said)
     }
     /// `let (domain N, i) = e`: `e` is held whole, `N` names its fresh domain afresh, and each
     /// other pattern binds the field in its position (R02.5.5).
@@ -351,7 +348,10 @@ impl Infer<'_> {
         let v = self.expr(def, None);
         let ty = self.zonk(&v.ty);
         let Some((d, fields)) = self.field_tys(&ty) else {
-            let said = self.refuse_domain(name, span, "an untyped domain binding".to_string());
+            let said = match self.error_cause(&ty) {
+                Some(said) => self.domain_refused(name, said),
+                None => self.refuse_domain(name, span, "an untyped domain binding".to_string()),
+            };
             for p in pats {
                 self.bind_unknown(p, false, out, &said);
             }

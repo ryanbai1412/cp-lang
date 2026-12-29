@@ -73,6 +73,38 @@ impl Infer<'_> {
             self.b.refused_names.push(n.to_string());
         }
     }
+    /// The cause of a bound said unmet inside `span`, the call being checked: that call
+    /// is refused, as the call its bound fails.
+    pub(super) fn unmet_within(&self, span: Span) -> Option<Cause> {
+        let at = self.b.item.at(span);
+        (self.b.unmet_said.iter())
+            .filter(|((s, ..), _)| s.item == at.item)
+            .filter(|((s, ..), _)| at.span.start <= s.span.start && s.span.end <= at.span.end)
+            .min_by_key(|((s, ..), _)| (s.span.start, s.span.end))
+            .map(|(_, c)| c.clone())
+    }
+    /// Whether a top-level domain no statement declared is left, other than one whose
+    /// declaration was refused, and said, there.
+    pub(super) fn undeclared_top_domain(&self) -> bool {
+        let refused = |i: &DomId| {
+            (self.doms.top_dom_name(i))
+                .is_some_and(|n| self.b.refused_names.iter().any(|r| r == self.items.text(n)))
+        };
+        (self.domains.iter()).any(|(i, d)| d.name.is_empty() && !refused(i))
+    }
+    pub(super) fn unmet(&mut self, t: &Ty, r: &TraitRef, span: SourceId, why: Origin) -> Cause {
+        let said = self.miss(t, r, span.clone(), why);
+        let key = (span, t.clone(), r.tr);
+        self.b.unmet_said.entry(key).or_insert_with(|| said.clone());
+        said
+    }
+    /// `N` is bound to the error `said`: no later use of it says more.
+    pub(super) fn domain_refused(&mut self, name: &str, said: Cause) -> Cause {
+        let sym = self.b.syms.intern(self.syms, name);
+        self.b.doms.insert(sym, Ty::Error(said.clone()));
+        self.refuse_name(name);
+        said
+    }
     pub(super) fn erred_since(&self, mark: Mark) -> bool {
         self.sink.said_since(mark.said)
     }
