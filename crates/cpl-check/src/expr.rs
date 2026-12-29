@@ -489,13 +489,18 @@ impl<'a> Infer<'a> {
     }
 
     pub(super) fn expr(&mut self, e: &next::Expr, want: Option<&Ty>) -> TExpr {
+        self.expr_for(e, want.map(Want::bare))
+    }
+    /// `e` checked against `want`, whose mismatch says what wants the type.
+    pub(super) fn expr_for(&mut self, e: &next::Expr, wanted: Option<Want<'_>>) -> TExpr {
+        let want = wanted.map(|w| w.ty);
         let at = self.at(e);
         if self.b.rhs_extent.take_if(|x| *x == at).is_some() {
             return self.extent(e, want);
         }
         self.deciding(e);
         self.damage_unclosed(e, at);
-        let v = self.expr_as_typed(e, want);
+        let v = self.expr_as_typed_for(e, wanted);
         self.decided();
         match self.shallow(&v.ty) {
             have if have.is_int_range()
@@ -507,6 +512,17 @@ impl<'a> Infer<'a> {
         }
     }
     pub(super) fn expr_as_typed(&mut self, e: &next::Expr, want: Option<&Ty>) -> TExpr {
+        self.expr_as_typed_for(e, want.map(Want::bare))
+    }
+    /// `(e)`: `e`, against what `(e)` is wanted as.
+    fn paren(&mut self, p: &next::ParenExpr, wanted: Option<Want<'_>>, span: Span) -> TExpr {
+        match p.inner() {
+            Some(x) => self.expr_for(&x, wanted),
+            None => self.unread(span),
+        }
+    }
+    fn expr_as_typed_for(&mut self, e: &next::Expr, wanted: Option<Want<'_>>) -> TExpr {
+        let want = wanted.map(|w| w.ty);
         let span = self.at(e);
         match e {
             next::Expr::Literal(l) => self.literal(l, want, span),
@@ -518,10 +534,7 @@ impl<'a> Infer<'a> {
                 Some(t) => self.name_value(t.text(), want, span, t.id()),
                 None => self.unread(span),
             },
-            next::Expr::Paren(p) => match p.inner() {
-                Some(x) => self.expr(&x, want),
-                None => self.unread(span),
-            },
+            next::Expr::Paren(p) => self.paren(p, wanted, span),
             next::Expr::Tuple(t) => self.tuple(t, want, span),
             next::Expr::List(l) => self.list(l, want, span),
             next::Expr::Map(m) => self.map_literal(m, want, span),
@@ -542,7 +555,7 @@ impl<'a> Infer<'a> {
             next::Expr::Generic(g) => self.generic_value(g, span),
             next::Expr::OpValue(o) => self.op_value(o, want, span),
             next::Expr::Block(b) if let Some(e) = self.empty_braces(b, want, span) => e,
-            next::Expr::Block(b) => self.block_expr(b, want),
+            next::Expr::Block(b) => self.block_expr(b, wanted),
             next::Expr::FieldFn(f) => self.field_fn(f, want, span),
             next::Expr::With(w) => match w.base() {
                 Some(base) => {
@@ -573,8 +586,8 @@ impl<'a> Infer<'a> {
                 _ => self.unread(span),
             },
             next::Expr::Lambda(l) => self.lambda_expr(l, want, span),
-            next::Expr::If(i) => self.if_expr(i, want, span),
-            next::Expr::Match(m) => self.match_(m, want, span),
+            next::Expr::If(i) => self.if_expr(i, wanted, span),
+            next::Expr::Match(m) => self.match_(m, wanted, span),
             next::Expr::Is(_) => self.matched_value(e, span),
             // `u ?? return` where a value goes: the statement, which gives none, so it has the
             // never type: whatever type the value is wanted at (R02.1).

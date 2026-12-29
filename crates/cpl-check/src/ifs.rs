@@ -127,7 +127,12 @@ impl Infer<'_> {
         let c = self.cond(c);
         self.close_scope(c.span);
     }
-    pub(super) fn if_expr(&mut self, i: &next::IfExpr, want: Option<&Ty>, span: Span) -> TExpr {
+    pub(super) fn if_expr(
+        &mut self,
+        i: &next::IfExpr,
+        want: Option<Want<'_>>,
+        span: Span,
+    ) -> TExpr {
         if i.is_const() {
             let said = self.fail(
                 span,
@@ -151,7 +156,7 @@ impl Infer<'_> {
             }
         }
         let otherwise = i.else_clause().and_then(|e| e.body());
-        self.if_chain(branches, otherwise, want.map(Want::bare), span)
+        self.if_chain(branches, otherwise, want, span)
     }
     /// `if` written as a statement: its blocks give a value only against `want`, as the last
     /// line of a block with an `else`.

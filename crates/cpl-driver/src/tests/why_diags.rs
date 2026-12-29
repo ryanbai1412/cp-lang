@@ -164,6 +164,20 @@ fn an_if_arm_in_a_result_names_the_fn() {
 }
 
 #[test]
+fn an_if_expression_result_names_the_fn() {
+    let src = "fn f(b: Bool) -> Int = if b: 1 else: \"s\"\nprint(f(true))\n";
+    let (notes, _) = mismatch(src, "\"s\"");
+    assert_eq!(notes, ["`f` returns `Int`"]);
+}
+
+#[test]
+fn a_match_arm_in_a_result_names_the_fn() {
+    let src = "fn f(b: Bool) -> Int:\n    match b:\n        true => 1\n        false => \"s\"\nprint(f(true))\n";
+    let (notes, _) = mismatch(src, "\"s\"");
+    assert_eq!(notes, ["`f` returns `Int`"]);
+}
+
+#[test]
 fn a_domain_position_says_what_positions_are() {
     let src = "domain V = 0..5\nlet v = V(\"s\")\nprint(v.ord)\n";
     let (notes, _) = mismatch(src, "\"s\"");

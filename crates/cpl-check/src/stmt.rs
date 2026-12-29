@@ -248,13 +248,11 @@ impl<'a> Infer<'a> {
         self.scoped_block(span, |cx, out| cx.entries(&entries, want, true, out))
     }
     /// `{ .. }` written where a value goes: its entries in a scope of their own.
-    pub(super) fn block_expr(&mut self, b: &next::BlockExpr, want: Option<&Ty>) -> TExpr {
+    pub(super) fn block_expr(&mut self, b: &next::BlockExpr, want: Option<Want<'_>>) -> TExpr {
         let entries: Vec<next::BlockEntry> = b.entries().collect();
         let span = self.at(b);
         let valued = !b.ends_with_semi();
-        self.scoped_block(span, |cx, out| {
-            cx.entries(&entries, want.map(Want::bare), valued, out)
-        })
+        self.scoped_block(span, |cx, out| cx.entries(&entries, want, valued, out))
     }
     /// `stmts` then `tail`, in a scope of their own: a fn's `= e` body is
     /// `tail_block(&[], Some(e), ..)`. With no `tail`, a last expression statement is the value.
@@ -394,7 +392,7 @@ impl<'a> Infer<'a> {
         if unit && self.cell_method(e, out) {
             return None;
         }
-        let v = self.expr(e, want.map(|w| w.ty));
+        let v = self.expr_for(e, want);
         Some(match want {
             Some(w) if self.shallow(w.ty) != Ty::Unit => self.coerce(v, w.ty, w.why),
             _ => v,
@@ -639,7 +637,7 @@ impl<'a> Infer<'a> {
     pub(super) fn arm_body(&mut self, b: &next::ArmBody, want: Option<Want<'_>>) -> TExpr {
         match b {
             next::ArmBody::Block(b) => self.block(b, want),
-            next::ArmBody::Expr(e) => self.expr(e, want.map(|w| w.ty)),
+            next::ArmBody::Expr(e) => self.expr_for(e, want),
             next::ArmBody::Stmt(s) => self.tail_block(std::slice::from_ref(s), None, want),
         }
     }

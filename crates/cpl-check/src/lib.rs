@@ -1770,7 +1770,7 @@ impl<'a> Infer<'a> {
             Some(next::FnBody::Expr(e)) => {
                 let v = match e.bare_try() {
                     Some(_) => self.extent(e, Some(&ret)),
-                    None => self.expr(e, Some(&ret)),
+                    None => self.expr_for(e, result),
                 };
                 self.coerce(v, &ret, Why::Ret(id))
             }

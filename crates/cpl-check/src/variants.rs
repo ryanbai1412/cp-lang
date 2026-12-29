@@ -442,7 +442,7 @@ impl Infer<'_> {
 
     /// `match x: arms`: the first arm whose pattern `x` matches and whose guard holds, with the
     /// names it binds in scope; every value is met by an arm (R02.7.2, R02.7.4, R01.10).
-    pub(super) fn match_(&mut self, m: &next::MatchExpr, want: Option<&Ty>, span: Span) -> TExpr {
+    pub(super) fn match_(&mut self, m: &next::MatchExpr, want: Option<Want>, span: Span) -> TExpr {
         use super::pattern::Space;
         let mk = |kind, ty| TExpr { kind, ty, span };
         let Some(scrut) = m.scrutinee() else {
@@ -455,7 +455,8 @@ impl Infer<'_> {
         // A value of no known type has no arms to count.
         let known = !matches!(xt, Ty::Error(_) | Ty::Var(_));
         let mut counted = known;
-        let mut ty = want.cloned();
+        let mut ty = want.map(|w| w.ty.clone());
+        let mut why = want.map_or(Why::Unsaid, |w| w.why);
         let was_joining = self.b.joining;
         let mut rows: Vec<Vec<Space>> = Vec::new();
         let mut built: Vec<(Option<TExpr>, bool, TExpr)> = Vec::new();
@@ -483,20 +484,20 @@ impl Infer<'_> {
                 );
             }
             let guard = arm.guard().map(|g| self.bool_cond(&g));
-            let body = self.arm_body(&arm_body, ty.as_ref().map(Want::bare));
+            let body = self.arm_body(&arm_body, ty.as_ref().map(|t| Want::new(t, why)));
             self.close_scope(self.at(&arm));
             // An arm that leaves gives no value, so it says nothing of the match's type.
             let body = match &ty {
                 _ if arm_leaves(&arm_body, &|n| self.traps(n)) => body,
-                Some(t) if self.shallow(t) != Ty::Unit => self.coerce(body, t, Why::Unsaid),
+                Some(t) if self.shallow(t) != Ty::Unit => self.coerce(body, t, why),
                 Some(_) => body,
                 // With no expected type, the arms meet in a type of their own, as an `if`'s do.
                 None => {
                     let j = self.join_ty(&body.ty.clone());
                     self.b.joining = true;
-                    ty = Some(j.clone());
+                    (ty, why) = (Some(j.clone()), Why::Branch(body.span));
                     if self.shallow(&j) != Ty::Unit {
-                        self.coerce(body, &j, Why::Unsaid)
+                        self.coerce(body, &j, why)
                     } else {
                         body
                     }
