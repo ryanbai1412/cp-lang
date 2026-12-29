@@ -480,3 +480,14 @@ fn a_test_over_a_value_with_no_such_member_is_one_error() {
         "{ds:#?}"
     );
 }
+
+/// A `move` lambda refused for its parameter count leaves the body around it as it was: a
+/// later write to that body's own `var` is no write to a capture.
+#[test]
+fn a_refused_move_lambda_leaves_its_body_writable() {
+    let src = "fn f():\n    var x = 0\n    let ps = [(1, 2, 3)]\n    \
+               let q = ps.map(move (a, b) => a)\n    x += 1\n    print(x)\nf()\n";
+    let ds: Vec<String> = diags(src).iter().map(|d| d.to_string()).collect();
+    assert_eq!(ds.len(), 1, "{ds:#?}");
+    assert!(ds[0].contains("this lambda takes 2 parameters"), "{ds:#?}");
+}

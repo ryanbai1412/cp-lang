@@ -49,7 +49,7 @@
 "crates/cpl-check/src/expr.rs::op_call" = 130
 "crates/cpl-check/src/fields.rs::fields_ctor" = 110
 "crates/cpl-check/src/free.rs::free_vars" = 110
-"crates/cpl-check/src/lambda.rs::lambda_of" = 200
+"crates/cpl-check/src/lambda.rs::lambda_of" = 190
 "crates/cpl-check/src/lib.rs::check_fn" = 200
 "crates/cpl-check/src/lib.rs::finished" = 270
 "crates/cpl-check/src/list.rs::new_list" = 90

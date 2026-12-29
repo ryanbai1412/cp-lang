@@ -242,12 +242,48 @@ impl<'a> Infer<'a> {
             ty: None,
             mutable: false,
         };
-        self.lambda_of(vec![param], None, body, want, span)
+        self.lambda(vec![param], None, body, want, span)
     }
     /// A lambda made from its parameters, result and body (R06.1): a written `(a, b) => e`, a
     /// nested `fn`, or a fn value the checker makes (`xs.map(bump)`).
-    pub(super) fn lambda_of(
+    pub(super) fn lambda(
         &mut self,
+        params: Vec<LamParam>,
+        ret_ty: Option<Want<'_>>,
+        body: LamBody<'_, 'a>,
+        want: Option<&Ty>,
+        span: Span,
+    ) -> TExpr {
+        let (moving, fence) = self.fence();
+        let v = self.lambda_of(moving, params, ret_ty, body, want, span);
+        self.unfence(fence);
+        v
+    }
+    /// What a lambda's body does not share with the body around it, set aside while it is
+    /// checked: its own result, and no generator, lender or loop of the outer body's.
+    fn fence(&mut self) -> (bool, Fence) {
+        let (moving, move_floor) = self.enter_move();
+        let fence = Fence {
+            ret: self.b.ret.clone(),
+            region: self.b.env.region.take(),
+            loops: std::mem::take(&mut self.b.env.loops),
+            loop_frames: std::mem::take(&mut self.b.env.loop_frames),
+            move_floor,
+            selves: self.b.nest.selves.len(),
+        };
+        (moving, fence)
+    }
+    fn unfence(&mut self, f: Fence) {
+        self.b.ret = f.ret;
+        self.b.env.region = f.region;
+        self.b.env.loops = f.loops;
+        self.b.env.loop_frames = f.loop_frames;
+        self.b.nest.move_floor = f.move_floor;
+        self.b.nest.selves.truncate(f.selves);
+    }
+    fn lambda_of(
+        &mut self,
+        moving: bool,
         params: Vec<LamParam>,
         ret_ty: Option<Want<'_>>,
         body: LamBody<'_, 'a>,
@@ -256,7 +292,6 @@ impl<'a> Infer<'a> {
     ) -> TExpr {
         let mk = |kind, ty| TExpr { kind, ty, span };
         let me = self.b.nest.recur.take();
-        let (moving, saved_floor) = self.enter_move();
         let pre = self.b.nest.nested.take();
         let nested = pre.and(me.clone());
         // A lambda passed where `?(A -> R)` is wanted is that fn, made `Some` by the coercion (R02.4.2).
@@ -364,18 +399,12 @@ impl<'a> Infer<'a> {
             }
             vals.push(read);
         }
-        let saved_ret = self.b.ret.clone();
-        // A lambda is not part of the generator or lender around it: no `yield` or `lend` inside.
-        let saved_region = self.b.env.region.take();
-        let saved_loops = std::mem::take(&mut self.b.env.loops);
-        let saved_frames = std::mem::take(&mut self.b.env.loop_frames);
         let ret_ty = ret_ty.map(|w| (w.ty.clone(), w.why));
         let (ret, why) = ret_ty.unwrap_or_else(|| (self.open_ret(er, span), Why::Unsaid));
         self.b.ret = (ret.clone(), why);
         // The body sees its own signature, so a lambda bound by `let` can call itself (R06.2.3).
         // A nested `fn` was made before its block was checked; it also sees its siblings.
         let (id, group) = self.lambda_id(pre, &ptys, &ret);
-        let outer_selves = self.b.nest.selves.len();
         let depth = self.b.env.scopes.len();
         if let Some(name) = me {
             self.b.nest.selves.push((name, id, depth));
@@ -426,13 +455,7 @@ impl<'a> Infer<'a> {
         };
         let b = self.no_int_default(before, span, b);
         let b = block(pre, b);
-        self.b.ret = saved_ret;
-        self.b.env.region = saved_region;
-        self.b.env.loops = saved_loops;
-        self.b.env.loop_frames = saved_frames;
-        self.b.nest.move_floor = saved_floor;
         self.close_scope(span);
-        self.b.nest.selves.truncate(outer_selves);
         let written = (self.sticky.lambdas.get_mut(&id))
             .map_or_else(Vec::new, |l| std::mem::take(&mut l.written));
         self.sticky.lambdas.insert(
@@ -569,7 +592,7 @@ impl<'a> Infer<'a> {
                 .collect();
             cx.call_named(CalleeName { name: &name, id }, &[], &args, span, Some(ret))
         };
-        self.lambda_of(params, None, LamBody::Built(Box::new(body)), want, span)
+        self.lambda(params, None, LamBody::Built(Box::new(body)), want, span)
     }
 
     /// An unwritten parameter nothing gives a type: an error's when one is wanted, else said.
@@ -740,4 +763,14 @@ impl<'a> Infer<'a> {
             l.owned = true;
         }
     }
+}
+
+/// The outer body's state a lambda sets aside (`Infer::fence`).
+struct Fence {
+    ret: (Ty, Why),
+    region: Option<(bool, Ty)>,
+    loops: u32,
+    loop_frames: Vec<super::labels::Frame>,
+    move_floor: Option<VarRef>,
+    selves: usize,
 }

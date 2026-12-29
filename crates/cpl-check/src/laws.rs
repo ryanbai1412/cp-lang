@@ -102,7 +102,7 @@ impl<'a> Infer<'a> {
                 .collect();
             cx.list_of(ns, span)
         };
-        self.lambda_of(
+        self.lambda(
             fresh(1),
             None,
             LamBody::Built(Box::new(body)),
@@ -137,7 +137,7 @@ impl<'a> Infer<'a> {
                 .collect();
             cx.call_fn(law, Some(TArg::Value(me)), &args, span, Some(&Ty::Bool))
         };
-        self.lambda_of(
+        self.lambda(
             fresh(2),
             None,
             LamBody::Built(Box::new(body)),

@@ -657,7 +657,7 @@ impl<'a> Infer<'a> {
             .map(|t| (self.body_ty(&t, &mut pre), Why::Written(self.at(&t))));
         self.b.nest.moving = l.is_move();
         let ret = ret.as_ref().map(|(t, why)| Want::new(t, *why));
-        let v = self.lambda_of(params, ret, LamBody::Arm(body), want, span);
+        let v = self.lambda(params, ret, LamBody::Arm(body), want, span);
         block(pre, v)
     }
     /// A bare operator as a value (`fold(+, xs)`): its trait's fn item at a bound, else the
@@ -699,7 +699,7 @@ impl<'a> Infer<'a> {
                 },
             }
         }));
-        self.lambda_of(vec![param(), param()], None, body, want, span)
+        self.lambda(vec![param(), param()], None, body, want, span)
     }
     /// `.name` as a value: the lambda `it => it.name`.
     fn field_fn(&mut self, f: &next::FieldFn, want: Option<&Ty>, span: Span) -> TExpr {
@@ -730,7 +730,7 @@ impl<'a> Infer<'a> {
             };
             cx.member_on(it, name, None, span, None, &[])
         }));
-        self.lambda_of(vec![param], None, body, want, span)
+        self.lambda(vec![param], None, body, want, span)
     }
     /// `(a: x, b: y)`: a call of the record type its field names make (R02.6.3).
     fn record_value(&mut self, r: &next::RecordExpr, want: Option<&Ty>, span: Span) -> TExpr {

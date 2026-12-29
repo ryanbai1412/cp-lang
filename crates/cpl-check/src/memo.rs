@@ -187,7 +187,7 @@ impl Infer<'_> {
             })
             .collect();
         (self.b.nest.nested, self.b.nest.recur) = (Some(wrap_id), Some(name.clone()));
-        let wrapper = self.lambda_of(
+        let wrapper = self.lambda(
             params,
             Some(Want::bare(&value)),
             LamBody::Built(Box::new(built)),
@@ -199,7 +199,7 @@ impl Infer<'_> {
         // `f.clear()`: the table made fresh, as it was before the first call.
         let place = mk(TK::Var(table_v), table_ty);
         let clear_body = mk(TK::Block(vec![TStmt::Assign(place, fresh)], None), Ty::Unit);
-        let clear_fn = self.lambda_of(
+        let clear_fn = self.lambda(
             Vec::new(),
             Some(Want::UNIT),
             LamBody::Ready(Box::new(clear_body)),

@@ -114,7 +114,7 @@ impl Infer<'_> {
             Some(t) => Want::new(&ret, Why::Written(self.at(&t))),
             None => Want::bare(&ret),
         };
-        let v = self.lambda_of(params, Some(ret), body, None, span);
+        let v = self.lambda(params, Some(ret), body, None, span);
         self.b.nest.nested = None;
         self.b.nest.recur = None;
         // A body no name reaches (a `@memo` fn's) is the checker's own binding.
