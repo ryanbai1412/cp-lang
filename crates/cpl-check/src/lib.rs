@@ -1551,8 +1551,6 @@ impl<'a> Infer<'a> {
         let d = self.items;
         let f = d.f(id);
         self.b.decl = Some(id);
-        // A body checked on demand from the top level leaves the top level's own count as it was.
-        let top_made = std::mem::take(&mut self.sticky.made);
         self.sticky.fn_at = ty::FnAt::of(d.fns_of(&f.item).iter().position(|&g| g == id));
         self.b.module = f.module;
         self.b.generics = f.generics.clone();
@@ -1564,7 +1562,7 @@ impl<'a> Infer<'a> {
         }
         // A top-level fn reads the contexts it was written in, and a `uses` fn its caller's
         // (R09.1.3): `frames` are the values this copy of it is checked under.
-        let frames = std::mem::replace(&mut self.b.env.frames, frames);
+        self.b.env.frames = frames;
         if let Some(ty) = f.self_ty.clone().filter(|_| f.self_mode != SelfMode::None) {
             self.b.env.self_local = Some(self.add_local(&f.self_name, ty));
         }
@@ -1712,7 +1710,6 @@ impl<'a> Infer<'a> {
             },
         };
         self.close_body();
-        self.b.env.frames = frames;
         let mut out = TypedFn {
             self_local: self.b.env.self_local,
             params,
@@ -1739,7 +1736,6 @@ impl<'a> Infer<'a> {
         // The editor's offers come after: their probes' variables go with the body's store.
         (out.resolved, out.scopes) = self.names_since(names0);
         self.b.decl = None;
-        self.sticky.made = top_made;
         self.b.module = self.program;
         // An instance's arguments as its check fixed them, read while its variables are its own.
         if let Some(done) = &self.copies.inst {
