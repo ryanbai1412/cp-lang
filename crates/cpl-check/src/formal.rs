@@ -202,6 +202,77 @@ impl Infer<'_> {
             }
         }
     }
+    /// Why no fn of `first`'s name takes a call giving the labels `given` (R06.1.6): E0310 names
+    /// the labels; a call with none gives a count or leaves out a label, so E0303 shows the forms.
+    pub(super) fn no_form_takes(
+        &self,
+        first: FnId,
+        args: &[CallArg],
+        given: &[&str],
+        call: (usize, bool),
+    ) -> Msg {
+        let n = &self.items.f(first).name;
+        if given.is_empty() {
+            let form = |f: FnId| {
+                let ps: Vec<String> = (self.items.f(f).params.iter())
+                    .map(|p| match (p.named_only, p.variadic) {
+                        (true, _) => format!("{}: ..", p.label),
+                        (false, true) => format!("..{}", p.name),
+                        (false, false) => p.name.clone(),
+                    })
+                    .collect();
+                format!("`{n}({})`", ps.join(", "))
+            };
+            let forms: Vec<String> = (std::iter::once(first))
+                .chain(self.facts.overloads(first).iter().copied())
+                .map(form)
+                .collect();
+            let (k, s) = (call.0, if call.0 == 1 { "" } else { "s" });
+            let text = format!("no `fn {n}` takes {k} argument{s} without labels");
+            let mut msg = Msg::verdict(cpl_diag::codes::WRONG_ARG_COUNT, text);
+            msg.help = Some(format!("write {}", forms.join(" or ")));
+            return msg;
+        }
+        let labels: Vec<String> = given.iter().map(|l| format!("`{l}:`")).collect();
+        let text = format!("no `fn {n}` takes {}", labels.join(" and "));
+        let mut msg = Msg::verdict(cpl_diag::codes::UNKNOWN_ARG_NAME, text);
+        let (help, fix) = self.label_habit(first, args, call).unzip();
+        msg.help = help;
+        msg.fixes.extend(fix);
+        msg
+    }
+    /// `xs.sorted(key: f)`: a label no fn of `first`'s name takes, which another language gives
+    /// the argument a fn of it takes under CP Lang's label.
+    pub(super) fn label_habit(
+        &self,
+        first: FnId,
+        args: &[CallArg],
+        call: (usize, bool),
+    ) -> Option<(String, cpl_base::msg::Fix)> {
+        let given: Vec<&str> = (args.iter()).filter_map(|a| a.label.as_deref()).collect();
+        let renamed = |a: &CallArg| {
+            let (_, ours) = cpl_diag::habits::ARG_NAMES
+                .iter()
+                .find(|(theirs, _)| a.label.as_deref() == Some(*theirs))?;
+            let swapped: Vec<&str> = (given.iter())
+                .map(|&g| {
+                    if Some(g) == a.label.as_deref() {
+                        *ours
+                    } else {
+                        g
+                    }
+                })
+                .collect();
+            decls::overload(self.items, self.facts, first, &swapped, call, self.log)?;
+            Some((*ours, a.label_at?))
+        };
+        let (ours, at) = args.iter().find_map(renamed)?;
+        let fix = cpl_base::msg::Fix {
+            title: cpl_diag::habits::WRITE.say(&[&ours]),
+            edits: vec![(self.b.item.at(at), ours.to_string())],
+        };
+        Some((cpl_diag::habits::ARG_NAME.say(&[&ours]), fix))
+    }
 }
 
 /// The mark written on argument `a`, whether it is C's `&`, and where its value is.

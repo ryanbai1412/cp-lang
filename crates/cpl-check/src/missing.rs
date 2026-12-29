@@ -339,38 +339,6 @@ impl<'a> Infer<'a> {
         let said = self.fail_help(span, Msg::verdict(code, text), Some(help));
         Self::error_said(span, said)
     }
-    /// `xs.sorted(key: f)`: a label no fn of `first`'s name takes, which another language gives
-    /// the argument a fn of it takes under CP Lang's label.
-    pub(super) fn label_habit(
-        &self,
-        first: FnId,
-        args: &[CallArg],
-        call: (usize, bool),
-    ) -> Option<(String, cpl_base::msg::Fix)> {
-        let given: Vec<&str> = (args.iter()).filter_map(|a| a.label.as_deref()).collect();
-        let renamed = |a: &CallArg| {
-            let (_, ours) = cpl_diag::habits::ARG_NAMES
-                .iter()
-                .find(|(theirs, _)| a.label.as_deref() == Some(*theirs))?;
-            let swapped: Vec<&str> = (given.iter())
-                .map(|&g| {
-                    if Some(g) == a.label.as_deref() {
-                        *ours
-                    } else {
-                        g
-                    }
-                })
-                .collect();
-            decls::overload(self.items, self.facts, first, &swapped, call, self.log)?;
-            Some((*ours, a.label_at?))
-        };
-        let (ours, at) = args.iter().find_map(renamed)?;
-        let fix = cpl_base::msg::Fix {
-            title: cpl_diag::habits::WRITE.say(&[&ours]),
-            edits: vec![(self.b.item.at(at), ours.to_string())],
-        };
-        Some((cpl_diag::habits::ARG_NAME.say(&[&ours]), fix))
-    }
     /// The call's arguments bound to `fd`'s `formals`, as `args` does. When the count is wrong,
     /// one argument too many to a fn whose result is optional, `m.get(k, d)`, is `m.get(k) ?? d`,
     /// and two for one range, `xs.slice(a, b)`, are `xs.slice(a..b)`; one too few names the

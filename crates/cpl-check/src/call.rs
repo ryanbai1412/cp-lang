@@ -163,16 +163,7 @@ impl Infer<'_> {
         let call = (positional, by_name);
         let found = decls::overload(self.items, self.facts, first, &given, call, self.log);
         let Some(found) = found else {
-            let labels: Vec<String> = given.iter().map(|l| format!("`{l}:`")).collect();
-            let text = format!(
-                "no `fn {}` takes {}",
-                self.items.f(first).name,
-                labels.join(" and ")
-            );
-            let mut msg = Msg::verdict(cpl_diag::codes::UNKNOWN_ARG_NAME, text);
-            let (help, fix) = self.label_habit(first, args, call).unzip();
-            msg.help = help;
-            msg.fixes.extend(fix);
+            let msg = self.no_form_takes(first, args, &given, call);
             let said = self.fail(span, msg);
             self.resolve_candidates(at, first);
             return Err(said);

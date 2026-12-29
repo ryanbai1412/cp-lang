@@ -3919,7 +3919,7 @@ core-05/a-place-pair-reads-and-writes-under-one-name.cp	run	canonical	pass
 core-05/a-place-pair-reads-and-writes-under-one-name.cp	run	cpp	pass	
 core-05/a-place-pair-reads-and-writes-under-one-name.cp	run	engine	pass	
 core-05/a-place-pair-reads-and-writes-under-one-name.cp	run	interp	pass	
-core-05/a-positional-arg-never-binds-a-named-only-param.cp	check	next	wrong-error	wanted E0303 on line 6, got: check: program:6:7: E0310: no `fn sorted` takes 
+core-05/a-positional-arg-never-binds-a-named-only-param.cp	check	next	pass	E0303: no `fn sorted` takes 1 argument without labels = help: write `sorted(by: ..)` or `sorted(cmp: ..)`
 core-05/a-row-of-a-list-of-lists-is-lent-until-its-last-read.cp	check	next	pass	E0602: `a` is written here, but `r` borrows it and is used after; use `r` first or write a `.clone()`
 core-05/a-row-of-a-list-of-lists-is-read-in-place.cp	check	next	pass	
 core-05/a-row-of-a-list-of-lists-is-read-in-place.cp	run	canonical	pass	
