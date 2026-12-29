@@ -86,9 +86,9 @@ impl<'a> Infer<'a> {
             SynthBody::Without { added, kept } => {
                 let given: Vec<TExpr> = vars[1..].iter().map(|(v, _)| v.clone()).collect();
                 let all: Vec<Sym> = added.iter().chain(kept).copied().collect();
-                self.made_struct(ret, &all, span, |cx, n, t| {
+                self.made_struct(ret, &all, span, |cx, n, _| {
                     match added.iter().position(|a| *a == n) {
-                        Some(k) => cx.coerce(given[k].clone(), t, Why::Unsaid),
+                        Some(k) => given[k].clone(),
                         None => cx.field_named(&first, n, span),
                     }
                 })
@@ -465,7 +465,8 @@ impl<'a> Infer<'a> {
         }
         let vals = self.per_field(ty, &names, span, |cx, n, t| {
             let v = value(cx, n, t);
-            cx.coerce(v, t, Why::Unsaid)
+            let k = names.iter().position(|f| *f == n).unwrap_or_default();
+            cx.coerce(v, t, Why::Field(s, k))
         });
         lit(TK::Struct(vals), ty.clone(), span)
     }
