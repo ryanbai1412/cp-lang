@@ -654,6 +654,7 @@ core-04/range-param-argument-traps.cp	29	1	29
 core-04/range-param-method-argument-traps.cp	33	2	33
 core-04/range-param-method-later-argument-unchecked.cp	35	2	35
 core-04/range-param-narrowing.cp	28	1	28
+core-04/range-type-binds-generic-domain.cp	54	3	54
 core-04/range-type-widens.cp	27	1	27
 core-04/ranged-cells-from-a-comprehension-are-each-checked.cp	59	3	59
 core-04/rb1-q13-literal-inside-min-count.cp	57	2	57

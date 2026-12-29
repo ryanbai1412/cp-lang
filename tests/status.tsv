@@ -3551,7 +3551,11 @@ core-04/range-param-narrowing.cp	run	canonical	pass
 core-04/range-param-narrowing.cp	run	cpp	pass	
 core-04/range-param-narrowing.cp	run	engine	pass	
 core-04/range-param-narrowing.cp	run	interp	pass	
-core-04/range-type-binds-generic-domain.cp	check	next	wrong-reject	check: program:10:29: E0302: expected `[2]List<0..=1>`, found `[2]List<Int>`
+core-04/range-type-binds-generic-domain.cp	check	next	pass	
+core-04/range-type-binds-generic-domain.cp	run	canonical	pass	
+core-04/range-type-binds-generic-domain.cp	run	cpp	pass	
+core-04/range-type-binds-generic-domain.cp	run	engine	pass	
+core-04/range-type-binds-generic-domain.cp	run	interp	pass	
 core-04/range-type-widens.cp	check	next	pass	
 core-04/range-type-widens.cp	run	canonical	pass	
 core-04/range-type-widens.cp	run	cpp	pass	
@@ -19480,9 +19484,9 @@ std-seq/seq-u15-zip-and-items.cp	run	cpp	pass
 std-seq/seq-u15-zip-and-items.cp	run	engine	pass	
 std-seq/seq-u15-zip-and-items.cp	run	interp	pass	
 std-seq/seq-u16-rev-keeps-keys-cost.cp	check	next	pass	
-std-seq/seq-u16-rev-keeps-keys-cost.cp	run	canonical	pass	canonical IR: events uncompared: traced past budget
+std-seq/seq-u16-rev-keeps-keys-cost.cp	run	canonical	pass	
 std-seq/seq-u16-rev-keeps-keys-cost.cp	run	cpp	pass	
-std-seq/seq-u16-rev-keeps-keys-cost.cp	run	engine	pass	engine: events uncompared: traced past budget
+std-seq/seq-u16-rev-keeps-keys-cost.cp	run	engine	pass	
 std-seq/seq-u16-rev-keeps-keys-cost.cp	run	interp	pass	
 std-seq/seq-u16-rev-keeps-keys.cp	check	next	pass	
 std-seq/seq-u16-rev-keeps-keys.cp	run	canonical	pass	

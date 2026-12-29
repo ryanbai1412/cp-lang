@@ -219,8 +219,15 @@ impl Infer<'_> {
             {
                 (ys.elems()).all(|y| ts.last().is_none_or(|e| self.could_be(&y, e)))
             }
-            Ty::Struct(..) | Ty::Int | Ty::Dom(_) => false,
-            _ => true,
+            Ty::Struct(..)
+            | Ty::Int
+            | Ty::Dom(_)
+            | Ty::Bool
+            | Ty::Char
+            | Ty::F64
+            | Ty::U64
+            | Ty::I128 => false,
+            t => !t.is_int_range(),
         }
     }
 
