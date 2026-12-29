@@ -118,9 +118,9 @@ impl<'a> Infer<'a> {
         let ptys: Vec<Ty> = fd.params.iter().map(|p| sub.ty(&p.ty)).collect();
         let args: Vec<TArg> = args
             .into_iter()
-            .zip(&ptys)
-            .map(|(a, pty)| match a {
-                TArg::Value(v) => TArg::Value(self.coerce(v, pty, Why::Unsaid)),
+            .zip(ptys.iter().enumerate())
+            .map(|(a, (k, pty))| match a {
+                TArg::Value(v) => TArg::Value(self.coerce(v, pty, Why::Param(m, k))),
                 m => m,
             })
             .collect();

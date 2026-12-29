@@ -551,10 +551,10 @@ impl Infer<'_> {
         self.oblige(&f, span);
         self.solve();
         let mut out = Vec::new();
-        for (a, p) in args.into_iter().zip(&fd.params) {
+        for (k, (a, p)) in args.into_iter().zip(&fd.params).enumerate() {
             let pty = sub.ty(&p.ty);
             let a = match a {
-                Some(a) => self.coerce(a, &pty, Why::Unsaid),
+                Some(a) => self.coerce(a, &pty, Why::Param(f.decl, k)),
                 None => {
                     let mk = |kind, ty| TExpr { kind, ty, span };
                     let inner = self

@@ -187,7 +187,7 @@ impl Infer<'_> {
         .ty(&self.items.f(m).params[0].ty);
         self.guide(&ret, want);
         self.oblige(&f, span);
-        let arg = self.coerce(e, &param, Why::Unsaid);
+        let arg = self.coerce(e, &param, Why::Param(m, 0));
         TExpr {
             kind: TK::Call {
                 f,

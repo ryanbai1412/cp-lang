@@ -321,6 +321,13 @@ fn a_char_domain_end_points_at_its_start() {
 }
 
 #[test]
+fn a_method_argument_names_its_parameter() {
+    let src = "struct P:\n    n: Int\nimpl P:\n    fn add(self, k: Int) -> Int = self.n + k\nprint(P(1).add(\"s\"))\n";
+    let (notes, _) = mismatch(src, "\"s\"");
+    assert_eq!(notes, ["`add`'s parameter `k` is `Int`"]);
+}
+
+#[test]
 fn a_domain_end_says_what_positions_are() {
     let src = "domain V = 0..\"s\"\nprint(V.count)\n";
     let (notes, _) = mismatch(src, "\"s\"");
