@@ -17,7 +17,9 @@ impl<'a> Infer<'a> {
     pub(super) fn written<T>(&mut self, f: impl FnOnce(&Self, &mut Zonking) -> T) -> T {
         let mut z = Zonking::default();
         let out = f(self, &mut z);
-        self.cyclic |= z.cyclic;
+        if z.cyclic {
+            self.sink.say_once(Msg::internal("a variable holding a function is assigned a function built from its own old value, so the set of functions it can hold contains itself; bind the new function to a new name"));
+        }
         out
     }
     pub(super) fn zonk_in(&self, t: &Ty, z: &mut Zonking) -> Ty {

@@ -545,10 +545,6 @@ struct Infer<'a> {
     values: &'a dyn Consts,
     /// The results `-> _` fns' bodies fix, each answered alone: the `ret` query.
     keyed: &'a dyn Keyed,
-    /// The loaded modules the spans index, offset by `item`.
-    /// Set variables being written out, to catch a set that contains itself.
-    /// Whether a set met inside its own closures was written out for the finished tree.
-    cyclic: bool,
     /// What a local's declaration proves of it or holds it to.
     held: alphabet::Held,
     /// The judge the build is for, for its memory limit (R03.1.9).
@@ -949,7 +945,6 @@ impl<'a> Checker<'a> {
             tables,
             syms,
             program,
-            cyclic: false,
             held: Default::default(),
             judge,
             sink: sink::Sink::default(),
@@ -1335,9 +1330,6 @@ impl<'a> Checker<'a> {
         }
         if cx.undeclared_top_domain() {
             cx.sink.say(Unbuilt::UndeclaredTopDomain.into());
-        }
-        if cx.cyclic {
-            cx.sink.say(Msg::internal("a variable holding a function is assigned a function built from its own old value, so the set of functions it can hold contains itself; bind the new function to a new name"));
         }
         for s in structs {
             for (_, t) in &items.s(s).fields {
