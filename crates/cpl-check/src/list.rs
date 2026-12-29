@@ -434,7 +434,7 @@ impl Infer<'_> {
         self.role_structs.role_struct(decls::Role::Array)
     }
     /// `Array.filled(v)` through the trait marked `@literal("[;]")`: `var a: [V]Int = 0` (R01.6.1).
-    pub(super) fn fill(&mut self, v: TExpr, array: Ty, span: Span) -> TExpr {
+    pub(super) fn fill(&mut self, v: TExpr, array: Ty, span: Span, why: Why) -> TExpr {
         let Ty::Struct(_, ts, _) = &array else {
             return v;
         };
@@ -442,11 +442,11 @@ impl Infer<'_> {
         // `[V][W]Int = 0` fills each row with a filled `[W]Int`.
         let row = matches!(self.shallow(&elem), Ty::Struct(d, ..) if Some(d) == self.array_id());
         let v = if row && self.fit(&v.ty, &elem).is_err_and(|c| c.is_shape()) {
-            self.fill(v, elem.clone(), span)
+            self.fill(v, elem.clone(), span, why)
         } else {
             v
         };
-        let v = self.coerce(v, &elem, Why::Unsaid);
+        let v = self.coerce(v, &elem, why);
         let tr = (self.syms.get("[;]")).and_then(|op| self.rows.literal_trait(op));
         let fns = tr.map(|tr| self.methods.trait_fns(tr)).unwrap_or_default();
         let (Some(tr), Some(&(n, m))) = (tr, fns.first()) else {
