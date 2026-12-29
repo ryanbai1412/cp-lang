@@ -207,7 +207,7 @@ tooling built on it needs (Ryan, 2026-12-28):
 6. **One design home**: `plan/next/` and `handbook/design/architecture.md` agree; the other
    architecture descriptions go.
 
-7. **Test and tooling trust** (Ryan, 2026-12-29), after K7, in this order:
+7. **Test and tooling trust** (Ryan, 2026-12-29), before the rest of K7, in this order:
    1. `land` runs every suite the change reaches, from crate dependencies plus file globs
       (`spec/`, `std/`, `web/` docs, `tests/debt.toml`, status rows): a green local run means
       green CI.
