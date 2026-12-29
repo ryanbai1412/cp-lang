@@ -394,3 +394,10 @@ fn a_with_value_read_in_a_callee_is_read_at_its_with() {
     let (notes, _) = mismatch(src, "\"s\"");
     assert_eq!(notes, ["context `opt`'s field `k` is `Int`"]);
 }
+
+#[test]
+fn a_fn_value_argument_says_which_parameter_it_fills() {
+    let src = "let f = (a: Int, b: Str) => a\nprint(f(1, 2))\n";
+    let (notes, _) = mismatch(src, "2)");
+    assert_eq!(notes, ["parameter 2 of the fn called is `Str`"]);
+}

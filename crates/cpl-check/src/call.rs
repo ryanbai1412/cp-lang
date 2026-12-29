@@ -686,6 +686,7 @@ impl Infer<'_> {
                 .map(|(k, ty)| {
                     let at = sig.get(k);
                     Formal::positional(
+                        k,
                         at.map_or("", |s| s.0.as_str()),
                         at.and_then(|s| s.1.clone()),
                         ty,
