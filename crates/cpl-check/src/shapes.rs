@@ -43,12 +43,13 @@ impl Infer<'_> {
         let first = self.b.env.locals.iter().position(|x| x.name == name);
         (first == Some(l)).then_some((l, p.mutable))
     }
-    /// What a read of `name`, which code reads as `v`, names: an alias's own local, else `v`.
+    /// What a read of `name`, which code reads as `v`, names: an alias's own local, a handed-on
+    /// name's binder's variable, else `v`.
     pub(super) fn read_fact(&self, name: &str, v: VarRef) -> VarRef {
         let own = (self.b.env.scopes.iter().rev()).find_map(|s| s.get(name));
         match own.filter(|a| self.b.env.aliases.contains_key(a)) {
             Some(a) => VarRef::Local(*a),
-            None => v,
+            None => self.b.env.handed_from.get(&v).copied().unwrap_or(v),
         }
     }
     /// `if let s = seen`: where this copy is passed `seen`, `s` is another name for it and the

@@ -628,6 +628,8 @@ struct Env {
     scopes: Vec<HashMap<String, LocalId>>,
     /// Each alias's own local, which facts name, and the local its reads are (`shapes.rs`).
     aliases: std::collections::BTreeMap<LocalId, LocalId>,
+    /// Each name a lend handed on: the block's copy, which code reads, and its binder's var.
+    handed_from: std::collections::BTreeMap<VarRef, VarRef>,
     self_local: Option<LocalId>,
     /// What the fn being checked yields or lends.
     region: Option<(bool, Ty)>,

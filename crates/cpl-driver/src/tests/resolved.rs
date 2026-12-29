@@ -304,6 +304,25 @@ fn a_self_read_names_the_receiver() {
 #[test]
 fn resolve_agrees_with_what_the_body_records() {
     let src = "fn use_it(n: Int, xs: List<Int>) -> Int:\n    let k = n + 1\n    var s = 0\n    for x in xs:\n        s += x * k\n    let f = y => y + s\n    match n:\n        0 => f(k)\n        m => m + f(n)\nprint(use_it(1, [2]))\n";
+    let reads = agreed_reads(src, "use_it");
+    assert_eq!(
+        reads,
+        ["n", "xs", "s", "x", "k", "y", "s", "n", "f", "k", "m", "f", "n"]
+    );
+}
+
+/// A name a lend binds and hands on (R05.3.4) reads the block's copy, but its reads name the
+/// binder's variable, as `resolve(item)` does.
+#[test]
+fn a_handed_on_read_names_its_binder() {
+    let src = "fn use_it():\n    var a = [1, 2]\n    let p = mut a[0]\n    let m = p + 1\n    p += 1\n    print(a[0], m)\nuse_it()\n";
+    let reads = agreed_reads(src, "use_it");
+    assert_eq!(reads, ["a", "p", "p", "a", "m"]);
+}
+
+/// The local reads `resolve(item)` decides in fn `name` of `src`, each asserted to name the
+/// variable the body records its binder binding.
+fn agreed_reads<'s>(src: &'s str, name: &str) -> Vec<&'s str> {
     let (db, root) = alone(src, &Roots::std());
     let loaded = crate::front::load(&db, &root);
     let d = decls::collect(
@@ -312,21 +331,22 @@ fn resolve_agrees_with_what_the_body_records() {
         &loaded.seen,
         &loaded.prelude,
     );
-    let f = d.fns.ids().find(|id| d.f(*id).name == "use_it").unwrap();
-    let typed = answered(&db, &root, f).expect("use_it is checked");
-    let item = typed.resolved[0].at.item.clone();
+    let f = d.fns.ids().find(|id| d.f(*id).name == name).unwrap();
+    let typed = answered(&db, &root, f).expect("checked");
+    let item = (typed.resolved.iter())
+        .map(|r| r.at.item.clone())
+        .find(|i| *i.name == *name)
+        .unwrap();
     let facts = db.get::<crate::front::items::Resolve>(&item).unwrap();
     let to = |id| {
         (typed.resolved.iter())
-            .find(|r| r.at.node == id)
+            .find(|r| r.at.item == item && r.at.node == id)
             .map(|r| r.to.first().clone())
     };
-    let reads: Vec<_> = (facts.locals.iter())
+    let head = format!("fn {name}");
+    (facts.locals.iter())
         .map(|&(read, binder)| {
-            let (text, met) = (
-                text_at(src, "fn use_it", read),
-                text_at(src, "fn use_it", binder),
-            );
+            let (text, met) = (text_at(src, &head, read), text_at(src, &head, binder));
             let agree = match (to(read), to(binder)) {
                 (Some(check::Resolution::Var(v)), Some(check::Resolution::Binds(b))) => v == b,
                 // A parameter's name is the header's, which items' `names` records.
@@ -343,11 +363,7 @@ fn resolve_agrees_with_what_the_body_records() {
             );
             text
         })
-        .collect();
-    assert_eq!(
-        reads,
-        ["n", "xs", "s", "x", "k", "y", "s", "n", "f", "k", "m", "f", "n"]
-    );
+        .collect()
 }
 
 /// `if let s = seen` in the copy passed `seen` reads `seen`'s local, but `s` is its own

@@ -424,8 +424,9 @@ policy.
    recording and asserts, on every case, that each fact it records is the one `body` records;
    K7b stops `body` recording those tokens; K7c moves the editor index onto both maps. K7a step 1 (landed): the `resolve` query (`front::items::Resolve` over
    `cpl_check::resolve`) records each local read and the binder it meets; the index logs a
-   `resolve.disagrees` event where the body names another variable: place bindings (`let p =
-   mut m[k]`) still read another local than they bind, which K7b fixes before asserting. A parameter's
+   `resolve.disagrees` event where the body names another variable: a name a lend hands on
+   (R05.3.4) reads the block's copy but its facts name the binder's (`Env::handed_from`); K7b
+   asserts once no case logs one. A parameter's
    binder is the header's, which `names` owns, so the body records none.
 
 ## 7. Errors

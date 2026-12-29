@@ -317,6 +317,8 @@ impl Infer<'_> {
             };
             let flags = (self.row_mut(inner)).map(|r| (r.mutable, r.fixed, r.let_at.clone()));
             let o = self.bind(n, ty.clone());
+            let from = self.b.env.handed_from.get(&inner).copied();
+            self.b.env.handed_from.insert(o, from.unwrap_or(inner));
             if let (Some(r), Some((m, f, at))) = (self.row_mut(o), flags) {
                 (r.mutable, r.fixed, r.let_at) = (m, f, at);
             }
