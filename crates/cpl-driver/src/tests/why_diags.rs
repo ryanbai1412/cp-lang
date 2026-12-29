@@ -401,3 +401,10 @@ fn a_fn_value_argument_says_which_parameter_it_fills() {
     let (notes, _) = mismatch(src, "2)");
     assert_eq!(notes, ["parameter 2 of the fn called is `Str`"]);
 }
+
+#[test]
+fn a_nested_fn_without_a_result_type_points_at_its_header() {
+    let src = "fn f():\n    fn g():\n        return 5\n    g()\nf()\n";
+    let (_, labels) = mismatch(src, "5");
+    assert_eq!(labels, ["()"]);
+}

@@ -189,7 +189,7 @@ impl Infer<'_> {
         (self.b.nest.nested, self.b.nest.recur) = (Some(wrap_id), Some(name.clone()));
         let wrapper = self.lambda(
             params,
-            Some(Want::bare(&value)),
+            Some(Want::new(&value, Why::Checked)),
             LamBody::Built(Box::new(built)),
             None,
             span,

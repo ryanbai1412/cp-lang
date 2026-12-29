@@ -73,6 +73,8 @@ pub(super) enum Why {
     Counted,
     /// An element of a list being built, which holds its type.
     Elem,
+    /// The result of a nested fn that writes no `->`, whose parameters are at this span.
+    Unwritten(Span),
 }
 
 impl Infer<'_> {
@@ -98,36 +100,30 @@ impl Infer<'_> {
                 msg.notes
                     .push(format!("context `{}`'s field `{n}` is `{w}`", c.name));
             }
-            Why::Written(at) if !at.contains(span) => {
-                (msg.labels).push((self.b.item.at(at), "the type is written here".into()));
+            Why::Written(at) => {
+                self.label_unless_in(&mut msg, at, span, "the type is written here".into())
             }
-            Why::Written(_) => {}
-            Why::Place(at) if !at.contains(span) => {
-                let held = format!("this holds `{}`", self.show(want));
-                (msg.labels).push((self.b.item.at(at), held));
+            Why::Place(at) => self.label_unless_in(&mut msg, at, span, format!("this holds `{w}`")),
+            Why::Start(at) => {
+                let start = format!("the range starts with `{w}`");
+                self.label_unless_in(&mut msg, at, span, start)
             }
-            Why::Place(_) => {}
-            Why::Start(at) if !at.contains(span) => {
-                let start = format!("the range starts with `{}`", self.show(want));
-                (msg.labels).push((self.b.item.at(at), start));
+            Why::Beside(at) => {
+                let other = format!("the other side is `{w}`");
+                self.label_unless_in(&mut msg, at, span, other)
             }
-            Why::Start(_) => {}
-            Why::Beside(at) if !at.contains(span) => {
-                let other = format!("the other side is `{}`", self.show(want));
-                (msg.labels).push((self.b.item.at(at), other));
-            }
-            Why::Beside(_) => {}
-            Why::Fallback(at) if !at.contains(span) => {
-                let w = self.show(want);
+            Why::Fallback(at) => {
                 let from = format!("this is `?{w}`, so the fallback is `{w}` too");
-                (msg.labels).push((self.b.item.at(at), from));
+                self.label_unless_in(&mut msg, at, span, from)
             }
-            Why::Fallback(_) => {}
-            Why::Branch(at) if !at.contains(span) => {
-                let gives = format!("this branch gives `{}`", self.show(want));
-                (msg.labels).push((self.b.item.at(at), gives));
+            Why::Branch(at) => {
+                let gives = format!("this branch gives `{w}`");
+                self.label_unless_in(&mut msg, at, span, gives)
             }
-            Why::Branch(_) => {}
+            Why::Unwritten(at) => {
+                let ret = format!("no `->` is written, so this fn returns `{w}`");
+                self.label_unless_in(&mut msg, at, span, ret)
+            }
             Why::Position => msg.notes.push(format!("the domain's positions are `{w}`")),
             Why::Counted => (msg.notes).push(format!(
                 "a `for` range counts `{w}`s or a domain's positions"
@@ -149,12 +145,18 @@ impl Infer<'_> {
             Why::Ret(f) => {
                 let fd = self.items.f(f);
                 if shown(&fd.name) {
-                    let (f, w) = (&fd.name, self.show(want));
-                    msg.notes.push(format!("`{f}` returns `{w}`"));
+                    msg.notes.push(format!("`{}` returns `{w}`", fd.name));
                 }
             }
         }
         msg
+    }
+
+    /// Labels `at`, the place in the body that wants the type, unless it holds the mismatch.
+    fn label_unless_in(&self, msg: &mut Msg, at: Span, span: Span, text: String) {
+        if !at.contains(span) {
+            msg.labels.push((self.b.item.at(at), text));
+        }
     }
 
     /// What fn `f`'s parameter `k`, or its receiver for `None`, says it holds, when both have names.

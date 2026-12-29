@@ -112,7 +112,10 @@ impl Infer<'_> {
         self.b.nest.moving = fd.is_move();
         let ret = match fd.ret().and_then(|r| r.ty()) {
             Some(t) => Want::new(&ret, Why::Written(self.at(&t))),
-            None => Want::bare(&ret),
+            None => match fd.params() {
+                Some(ps) => Want::new(&ret, Why::Unwritten(self.at(&ps))),
+                None => Want::bare(&ret),
+            },
         };
         let v = self.lambda(params, Some(ret), body, None, span);
         self.b.nest.nested = None;
