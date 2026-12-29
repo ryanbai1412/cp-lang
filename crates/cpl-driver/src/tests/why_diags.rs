@@ -108,3 +108,10 @@ fn a_range_step_says_it_is_an_int() {
     let (notes, _) = mismatch(src, "\"x\"");
     assert_eq!(notes, ["a range's step is `Int`"]);
 }
+
+#[test]
+fn an_index_assignment_points_at_its_cell() {
+    let src = "var a = [1, 2]\na[0] = \"x\"\nprint(a)\n";
+    let (_, labels) = mismatch(src, "\"x\"");
+    assert_eq!(labels, ["a[0]"]);
+}

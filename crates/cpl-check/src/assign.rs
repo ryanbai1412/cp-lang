@@ -74,9 +74,10 @@ impl<'a> Infer<'a> {
                 return;
             };
             let held = v.clone();
+            let target_at = self.at(target);
             let assign = move |cx: &mut Self, cell: TExpr, out: &mut Vec<TStmt>| {
                 let ty = cell.ty.clone();
-                let v = cx.coerce(held, &ty, Why::Unsaid);
+                let v = cx.coerce(held, &ty, Why::Place(target_at));
                 out.push(TStmt::Assign(cell, v))
             };
             return self.cell_set(root, keys, v, span, out, Box::new(assign));
@@ -152,22 +153,22 @@ impl<'a> Infer<'a> {
             .as_ref()
             .filter(|_| !matches!(op, next::AssignOp::Fn(_)));
         let v = self.hoist(&value, (want, true), "$rhs", out);
+        let target_at = self.at(&target);
         match op {
             next::AssignOp::Set => {
                 let held = v.clone();
                 let assign = move |cx: &mut Self, cell: TExpr, out: &mut Vec<TStmt>| {
                     let ty = cell.ty.clone();
-                    let v = cx.coerce(held, &ty, Why::Unsaid);
+                    let v = cx.coerce(held, &ty, Why::Place(target_at));
                     out.push(TStmt::Assign(cell, v))
                 };
                 self.cell_set(root, keys, v, span, out, Box::new(assign))
             }
             how => {
-                let target_at = self.at(&target);
                 let inner = move |cx: &mut Self, cell: TExpr, out: &mut Vec<TStmt>| {
                     let r = cx.combine(&how, cell.clone(), v, target_at);
                     let ty = cell.ty.clone();
-                    let r = cx.coerce(r, &ty, Why::Unsaid);
+                    let r = cx.coerce(r, &ty, Why::Place(target_at));
                     out.push(TStmt::Assign(cell, r))
                 };
                 self.through_cell(root, keys, span, out, Box::new(inner))
