@@ -993,7 +993,7 @@ core-01/while-true-break-in-the-middle.cp	run	canonical	pass
 core-01/while-true-break-in-the-middle.cp	run	cpp	pass	
 core-01/while-true-break-in-the-middle.cp	run	engine	pass	
 core-01/while-true-break-in-the-middle.cp	run	interp	pass	
-core-02/a-2d-shape-without-new-rejected.cp	check	next	wrong-error	wanted E0203 on line 8, got: check: program:9:7: E0203: `Box<Array<Tuple2<R, C>, Int>>` has no member `n`
+core-02/a-2d-shape-without-new-rejected.cp	check	next	wrong-error	wanted E0203 on line 8, got: check: program:9:7: E0203: `Box<[R, C]Int>` has no member `n`
 core-02/a-table-type-argument-keeps-its-range-element.cp	check	next	bad-header	line 7 ends with `// <- here`, but `// expect: ok, output "14"` names no diagnostic to point at
 core-02/a-type-static-call-picks-its-overload-by-labelled-argument.cp	check	next	pass	
 core-02/a-type-static-call-picks-its-overload-by-labelled-argument.cp	run	canonical	pass	
@@ -1121,7 +1121,7 @@ core-02/counted-array-comprehension.cp	run	canonical	pass
 core-02/counted-array-comprehension.cp	run	cpp	pass	
 core-02/counted-array-comprehension.cp	run	engine	pass	
 core-02/counted-array-comprehension.cp	run	interp	pass	
-core-02/counted-array-never-grows.cp	check	next	pass	E0203: `Array<0..=2, Int>` has no member `push` = help: its methods are `adjacent`, `adjacent_diff`, `all`, `all_some`, `any`, `argmax`, `argmin`, `bsearch`, `b
+core-02/counted-array-never-grows.cp	check	next	pass	E0203: `[3]Int` has no member `push` = help: its methods are `adjacent`, `adjacent_diff`, `all`, `all_some`, `any`, `argmax`, `argmin`, `bsearch`, `buckets`, `c
 core-02/counted-arrays-share-keys.cp	check	next	pass	
 core-02/counted-arrays-share-keys.cp	run	canonical	pass	
 core-02/counted-arrays-share-keys.cp	run	cpp	pass	
@@ -1218,7 +1218,7 @@ core-02/fresh-domain-bare-capital-binds.cp	run	canonical	pass
 core-02/fresh-domain-bare-capital-binds.cp	run	cpp	pass	
 core-02/fresh-domain-bare-capital-binds.cp	run	engine	pass	
 core-02/fresh-domain-bare-capital-binds.cp	run	interp	pass	
-core-02/fresh-domain-bare-field-beside-struct-escapes.cp	check	next	wrong-error	wanted E0313 on line 8, got: check: program:8:28: E0302: expected `List<Int>`, found `Array<P, Int>`
+core-02/fresh-domain-bare-field-beside-struct-escapes.cp	check	next	wrong-error	wanted E0313 on line 8, got: check: program:8:28: E0302: expected `List<Int>`, found `[P]Int`
 core-02/fresh-domain-hole-inside-record-return.cp	check	next	pass	
 core-02/fresh-domain-hole-inside-record-return.cp	run	canonical	pass	
 core-02/fresh-domain-hole-inside-record-return.cp	run	cpp	pass	
@@ -1310,7 +1310,7 @@ core-02/int-of-bool.cp	run	canonical	pass
 core-02/int-of-bool.cp	run	cpp	pass	
 core-02/int-of-bool.cp	run	engine	pass	
 core-02/int-of-bool.cp	run	interp	pass	
-core-02/large-local-array.cp	check	next	wrong-reject	check: program:4:27: E0302: expected `Array<0..=3999999, Int>`, found `Array<0..4000000, Int>`
+core-02/large-local-array.cp	check	next	wrong-reject	check: program:4:27: E0302: expected `[4000000]Int`, found `[0..4000000]Int`
 core-02/len-of-a-twice-converted-list.cp	check	next	pass	
 core-02/len-of-a-twice-converted-list.cp	run	canonical	pass	
 core-02/len-of-a-twice-converted-list.cp	run	cpp	pass	
@@ -1624,7 +1624,7 @@ core-02/some-and-none-or.cp	run	canonical	pass
 core-02/some-and-none-or.cp	run	cpp	pass	
 core-02/some-and-none-or.cp	run	engine	pass	
 core-02/some-and-none-or.cp	run	interp	pass	
-core-02/some-is-a-fn-value.cp	check	next	wrong-reject	check: program:7:25: E0302: expected `Array<0..=1, ?Int>`, found `Mapped<Array<0..=1, Int>, Int, ?Int>`
+core-02/some-is-a-fn-value.cp	check	next	wrong-reject	check: program:7:25: E0302: expected `[2]?Int`, found `Mapped<[2]Int, Int, ?Int>`
 core-02/some-literal-takes-wanted-number.cp	check	next	pass	
 core-02/some-literal-takes-wanted-number.cp	run	canonical	pass	
 core-02/some-literal-takes-wanted-number.cp	run	cpp	pass	
@@ -1927,7 +1927,7 @@ core-03/abs-of-int.cp	run	canonical	pass
 core-03/abs-of-int.cp	run	cpp	pass	
 core-03/abs-of-int.cp	run	engine	pass	
 core-03/abs-of-int.cp	run	interp	pass	
-core-03/annotation-widens-fresh-read.cp	check	next	wrong-reject	check: program:5:17: E0302: expected `Array<0..n, Int>`, found `Array<0..n, 0..=5>`
+core-03/annotation-widens-fresh-read.cp	check	next	wrong-reject	check: program:5:17: E0302: expected `[0..n]Int`, found `[0..n]0..=5`
 core-03/byte-slot-is-range.cp	check	next	pass	
 core-03/byte-slot-is-range.cp	run	canonical	pass	
 core-03/byte-slot-is-range.cp	run	cpp	pass	
@@ -1970,7 +1970,7 @@ core-03/fold-over-a-byte-field-is-int.cp	run	canonical	pass
 core-03/fold-over-a-byte-field-is-int.cp	run	cpp	pass	
 core-03/fold-over-a-byte-field-is-int.cp	run	engine	pass	
 core-03/fold-over-a-byte-field-is-int.cp	run	interp	pass	
-core-03/generic-fn-reads-a-narrow-array-at-its-width.cp	check	next	wrong-reject	check: program:10:7: E0606: `Array<0..n, 1..=1000000000>` does not implement `Positional`
+core-03/generic-fn-reads-a-narrow-array-at-its-width.cp	check	next	wrong-reject	check: program:10:7: E0606: `[0..n]1..=1000000000` does not implement `Positional`
 core-03/i128-holds-past-int.cp	check	next	pass	
 core-03/i128-holds-past-int.cp	run	canonical	pass	
 core-03/i128-holds-past-int.cp	run	cpp	pass	
@@ -2066,15 +2066,15 @@ core-03/named-width-traps.cp	run	canonical	pass
 core-03/named-width-traps.cp	run	cpp	pass	
 core-03/named-width-traps.cp	run	engine	pass	
 core-03/named-width-traps.cp	run	interp	pass	
-core-03/narrow-arith-same-answer.cp	check	next	wrong-reject	check: program:3:21: E0302: expected `Array<0..=1, 0..=1000000000>`, found `Array<0..2, Int>`
-core-03/narrow-array-no-wide-lint.cp	check	next	wrong-reject	check: program:3:27: E0302: expected `Array<0..=999999, 0..=1000000000>`, found `Array<0..1000000, Int>`
+core-03/narrow-arith-same-answer.cp	check	next	wrong-reject	check: program:3:21: E0302: expected `[2]0..=1000000000`, found `[0..2]Int`
+core-03/narrow-array-no-wide-lint.cp	check	next	wrong-reject	check: program:3:27: E0302: expected `[1000000]0..=1000000000`, found `[0..1000000]Int`
 core-03/narrow-range-len-spans-32-bits.cp	check	next	pass	
 core-03/narrow-range-len-spans-32-bits.cp	run	canonical	pass	
 core-03/narrow-range-len-spans-32-bits.cp	run	cpp	pass	
 core-03/narrow-range-len-spans-32-bits.cp	run	engine	pass	
 core-03/narrow-range-len-spans-32-bits.cp	run	interp	pass	
-core-03/narrow-sum-past-32-bits.cp	check	next	wrong-reject	check: program:3:21: E0302: expected `Array<0..=2, 0..=2000000000>`, found `Array<0..3, Int>`
-core-03/narrow-sum-past-u32-same-answer.cp	check	next	wrong-reject	check: program:3:21: E0302: expected `Array<0..=1, 0..=4000000000>`, found `Array<0..2, Int>`
+core-03/narrow-sum-past-32-bits.cp	check	next	wrong-reject	check: program:3:21: E0302: expected `[3]0..=2000000000`, found `[0..3]Int`
+core-03/narrow-sum-past-u32-same-answer.cp	check	next	wrong-reject	check: program:3:21: E0302: expected `[2]0..=4000000000`, found `[0..2]Int`
 core-03/negative-product-overflow-traps.cp	check	next	pass	
 core-03/negative-product-overflow-traps.cp	run	canonical	pass	
 core-03/negative-product-overflow-traps.cp	run	cpp	pass	
@@ -2168,7 +2168,7 @@ core-03/range-proof-within-fn.cp	run	canonical	pass
 core-03/range-proof-within-fn.cp	run	cpp	pass	
 core-03/range-proof-within-fn.cp	run	engine	pass	
 core-03/range-proof-within-fn.cp	run	interp	pass	
-core-03/range-store-traps.cp	check	next	wrong-reject	check: program:3:19: E0302: expected `Array<0..=2, 0..=9>`, found `Array<0..3, Int>`
+core-03/range-store-traps.cp	check	next	wrong-reject	check: program:3:19: E0302: expected `[3]0..=9`, found `[0..3]Int`
 core-03/range-type-param-conversion-traps.cp	check	next	wrong-reject	check: program:5:9: E0606: `1..=10` does not implement `Add`
 core-03/range-type-param-converts.cp	check	next	wrong-reject	check: program:5:9: E0606: `0..=10` does not implement `Add`
 core-03/range-value-is-int-in-arithmetic.cp	check	next	pass	
@@ -2345,8 +2345,8 @@ core-04/an-array-over-an-anonymous-range-takes-int.cp	run	canonical	pass
 core-04/an-array-over-an-anonymous-range-takes-int.cp	run	cpp	pass	
 core-04/an-array-over-an-anonymous-range-takes-int.cp	run	engine	pass	
 core-04/an-array-over-an-anonymous-range-takes-int.cp	run	interp	pass	
-core-04/an-axis-over-a-shadowing-let-is-another-axis.cp	check	next	pass	E0302: expected `Array<0..=n, Int>`, found `Array<0..=n, Int>`
-core-04/an-axis-over-a-var-written-again-is-another-axis.cp	check	next	pass	E0302: expected `Array<0..=n, Int>`, found `Array<0..=n, Int>`
+core-04/an-axis-over-a-shadowing-let-is-another-axis.cp	check	next	pass	E0302: expected `[0..=n]Int`, found `[0..=n]Int`
+core-04/an-axis-over-a-var-written-again-is-another-axis.cp	check	next	pass	E0302: expected `[0..=n]Int`, found `[0..=n]Int`
 core-04/an-inline-product-type-arg-is-a-domain-in-the-callee.cp	check	next	pass	
 core-04/an-inline-product-type-arg-is-a-domain-in-the-callee.cp	run	canonical	pass	
 core-04/an-inline-product-type-arg-is-a-domain-in-the-callee.cp	run	cpp	pass	
@@ -2393,8 +2393,8 @@ core-04/array-axes-plain-ranges.cp	run	cpp	pass
 core-04/array-axes-plain-ranges.cp	run	engine	pass	
 core-04/array-axes-plain-ranges.cp	run	interp	pass	
 core-04/array-dimension-starting-at-a-value-rejected.cp	check	next	pass	E0302: an array over a range that starts at a value: name it as a domain, `domain D = lo..hi`, then `[D]T`
-core-04/array-elements-do-not-widen.cp	check	next	pass	E0302: expected `Array<0..=2, Int>`, found `Array<0..=2, 1..=9>`
-core-04/array-equals-short-list-literal-rejected.cp	check	next	pass	E0302: a list of 2 elements where `Array<V, Int>` has 3 cells
+core-04/array-elements-do-not-widen.cp	check	next	pass	E0302: expected `[3]Int`, found `[3]1..=9`
+core-04/array-equals-short-list-literal-rejected.cp	check	next	pass	E0302: a list of 2 elements where `[V]Int` has 3 cells
 core-04/array-list-compare-record.cp	check	next	pass	
 core-04/array-list-compare-record.cp	run	canonical	pass	
 core-04/array-list-compare-record.cp	run	cpp	pass	
@@ -2405,7 +2405,7 @@ core-04/array-ring-steps-wrap.cp	run	canonical	pass
 core-04/array-ring-steps-wrap.cp	run	cpp	pass	
 core-04/array-ring-steps-wrap.cp	run	engine	pass	
 core-04/array-ring-steps-wrap.cp	run	interp	pass	
-core-04/array-value-declared-count-differs-rejected.cp	check	next	pass	E0302: expected `Array<0..=2, Int>`, found `Array<0..=3, Int>`
+core-04/array-value-declared-count-differs-rejected.cp	check	next	pass	E0302: expected `[3]Int`, found `[4]Int`
 core-04/array-value-run-time-count-differs-traps.cp	check	next	pass	
 core-04/array-value-run-time-count-differs-traps.cp	run	canonical	pass	
 core-04/array-value-run-time-count-differs-traps.cp	run	cpp	pass	
@@ -2467,7 +2467,7 @@ core-04/b3-items-are-keys.cp	run	canonical	pass
 core-04/b3-items-are-keys.cp	run	cpp	pass	
 core-04/b3-items-are-keys.cp	run	engine	pass	
 core-04/b3-items-are-keys.cp	run	interp	pass	
-core-04/b4-prefix-of-range.cp	check	next	wrong-reject	check: program:5:9: E0203: `Slice<Array<V, Int>>` has no member `scan`
+core-04/b4-prefix-of-range.cp	check	next	wrong-reject	check: program:5:9: E0203: `Slice<[V]Int>` has no member `scan`
 core-04/b5-prefix-matches-keyed-slice.cp	check	next	pass	
 core-04/b5-prefix-matches-keyed-slice.cp	run	canonical	pass	
 core-04/b5-prefix-matches-keyed-slice.cp	run	cpp	pass	
@@ -2478,7 +2478,7 @@ core-04/b5-z-function-keyed-slice.cp	run	canonical	pass
 core-04/b5-z-function-keyed-slice.cp	run	cpp	pass	
 core-04/b5-z-function-keyed-slice.cp	run	engine	pass	
 core-04/b5-z-function-keyed-slice.cp	run	interp	wrong-output	wanted "204 300 402 500", got "4 100 202 300\n"
-core-04/bare-dotdot-in-index.cp	check	next	wrong-reject	check: program:7:7: E0302: expected `Tuple2<R, C>`, found `Tuple2<R, Range<C>>`
+core-04/bare-dotdot-in-index.cp	check	next	wrong-reject	check: program:7:7: E0302: expected `(R, C)`, found `(R, Range<C>)`
 core-04/bare-dotdot-outside-index.cp	check	next	pass	E0102: a bare `..` means all of a dimension, so it only goes inside `[...]` = help: name what to walk: `for x in D` or `for i in 0..n`
 core-04/bare-full-range-as-index-and-argument.cp	check	next	pass	
 core-04/bare-full-range-as-index-and-argument.cp	run	canonical	pass	
@@ -2764,7 +2764,7 @@ core-04/empty-array-literal-fits-empty-domain.cp	run	canonical	pass
 core-04/empty-array-literal-fits-empty-domain.cp	run	cpp	pass	
 core-04/empty-array-literal-fits-empty-domain.cp	run	engine	pass	
 core-04/empty-array-literal-fits-empty-domain.cp	run	interp	pass	
-core-04/empty-array-literal-short-rejected.cp	check	next	pass	E0302: a list of 0 elements where `Array<0..=0, Int>` has 1 cells
+core-04/empty-array-literal-short-rejected.cp	check	next	pass	E0302: a list of 0 elements where `[1]Int` has 1 cells
 core-04/empty-list-fills-every-cell.cp	check	next	pass	
 core-04/empty-list-fills-every-cell.cp	run	canonical	pass	
 core-04/empty-list-fills-every-cell.cp	run	cpp	pass	
@@ -3127,7 +3127,7 @@ core-04/list-literal-of-element-type-fills.cp	run	canonical	pass
 core-04/list-literal-of-element-type-fills.cp	run	cpp	pass	
 core-04/list-literal-of-element-type-fills.cp	run	engine	pass	
 core-04/list-literal-of-element-type-fills.cp	run	interp	pass	
-core-04/list-literal-short-for-named-domain-rejected.cp	check	next	pass	E0302: a list of 2 elements where `Array<V, Int>` has 3 cells
+core-04/list-literal-short-for-named-domain-rejected.cp	check	next	pass	E0302: a list of 2 elements where `[V]Int` has 3 cells
 core-04/list-literal-sizes-a-generic-domain.cp	check	next	pass	
 core-04/list-literal-sizes-a-generic-domain.cp	run	canonical	pass	
 core-04/list-literal-sizes-a-generic-domain.cp	run	cpp	pass	
@@ -3333,7 +3333,7 @@ core-04/prefix-function-keyed.cp	run	canonical	pass
 core-04/prefix-function-keyed.cp	run	cpp	pass	
 core-04/prefix-function-keyed.cp	run	engine	pass	
 core-04/prefix-function-keyed.cp	run	interp	wrong-trap	trap: R0101: line 5: key outside the sequence
-core-04/prod-at-neighbour.cp	check	next	wrong-reject	check: program:8:21: E0302: expected `Int`, found `Tuple2<Int, Int>`
+core-04/prod-at-neighbour.cp	check	next	wrong-reject	check: program:8:21: E0302: expected `Int`, found `(Int, Int)`
 core-04/prod-call-traps.cp	check	next	pass	
 core-04/prod-call-traps.cp	run	canonical	pass	
 core-04/prod-call-traps.cp	run	cpp	pass	
@@ -3365,7 +3365,7 @@ core-04/product-alias-walks.cp	run	canonical	pass
 core-04/product-alias-walks.cp	run	cpp	pass	
 core-04/product-alias-walks.cp	run	engine	pass	
 core-04/product-alias-walks.cp	run	interp	pass	
-core-04/product-cell-keeps-its-ord-in-a-generic-body.cp	check	next	wrong-reject	check: program:10:9: E0304: `Range<Tuple2<R, C>>` cannot be called
+core-04/product-cell-keeps-its-ord-in-a-generic-body.cp	check	next	wrong-reject	check: program:10:9: E0304: `Range<(R, C)>` cannot be called
 core-04/product-domain-array-is-the-parts-array.cp	check	next	pass	
 core-04/product-domain-array-is-the-parts-array.cp	run	canonical	pass	
 core-04/product-domain-array-is-the-parts-array.cp	run	cpp	pass	
@@ -3523,7 +3523,7 @@ core-04/range-param-narrowing.cp	run	canonical	pass
 core-04/range-param-narrowing.cp	run	cpp	pass	
 core-04/range-param-narrowing.cp	run	engine	pass	
 core-04/range-param-narrowing.cp	run	interp	pass	
-core-04/range-type-binds-generic-domain.cp	check	next	wrong-reject	check: program:10:29: E0302: expected `Array<0..=1, List<0..=1>>`, found `Array<0..=1, List<Int>>`
+core-04/range-type-binds-generic-domain.cp	check	next	wrong-reject	check: program:10:29: E0302: expected `[2]List<0..=1>`, found `[2]List<Int>`
 core-04/range-type-widens.cp	check	next	pass	
 core-04/range-type-widens.cp	run	canonical	pass	
 core-04/range-type-widens.cp	run	cpp	pass	
@@ -3611,7 +3611,7 @@ core-04/runtime-domain-literal-between-traps.cp	run	cpp	pass
 core-04/runtime-domain-literal-between-traps.cp	run	engine	pass	
 core-04/runtime-domain-literal-between-traps.cp	run	interp	pass	
 core-04/runtime-domain-literal-past-max.cp	check	next	pass	E0902: `6` is never a position of `V`
-core-04/scalar-fill-wrong-type.cp	check	next	pass	E0302: expected `Array<V, Int>`, found `Str`
+core-04/scalar-fill-wrong-type.cp	check	next	pass	E0302: expected `[V]Int`, found `Str`
 core-04/scalar-fill.cp	check	next	pass	
 core-04/scalar-fill.cp	run	canonical	pass	
 core-04/scalar-fill.cp	run	cpp	pass	
@@ -5387,7 +5387,7 @@ core-06/generic-free-method.cp	run	canonical	pass
 core-06/generic-free-method.cp	run	cpp	pass	
 core-06/generic-free-method.cp	run	engine	pass	
 core-06/generic-free-method.cp	run	interp	pass	
-core-06/get-fn-never-takes-a-plain-call.cp	check	next	wrong-reject	check: program:12:10: E0302: expected `Tuple2<_, _>`, found `List<Int>`
+core-06/get-fn-never-takes-a-plain-call.cp	check	next	wrong-reject	check: program:12:10: E0302: expected `(_, _)`, found `List<Int>`
 core-06/get-no-parens.cp	check	next	pass	
 core-06/get-no-parens.cp	run	canonical	pass	
 core-06/get-no-parens.cp	run	cpp	pass	
@@ -5881,19 +5881,19 @@ core-07/drop-while.cp	run	canonical	pass
 core-07/drop-while.cp	run	cpp	pass	
 core-07/drop-while.cp	run	engine	pass	
 core-07/drop-while.cp	run	interp	pass	
-core-07/entry-argsort-through-items.cp	check	next	wrong-reject	check: program:4:44: E0203: `Tuple2<Int, Int>` has no member `val`
+core-07/entry-argsort-through-items.cp	check	next	wrong-reject	check: program:4:44: E0203: `(Int, Int)` has no member `val`
 core-07/entry-find-and-rfind-give-keys.cp	check	next	wrong-reject	check: program:5:7: E0203: `Int` has no member `key`
 core-07/entry-generator-max-has-no-key.cp	check	next	pass	E0203: `Int` has no member `key` = help: its methods are `abs`, `add`, `after`, `ahead`, `back`, `before`, `bit`, `bitand`, `bitor`, `bitxor` and 41 more
 core-07/entry-in-a-var-source-is-a-place.cp	check	next	wrong-reject	check: program:5:1: E0401: only a variable, a field, or an element can be assigned to
-core-07/entry-items-walks-entries.cp	check	next	wrong-reject	check: program:7:7: E0203: `Tuple2<Int, Int>` has no member `key`
+core-07/entry-items-walks-entries.cp	check	next	wrong-reject	check: program:7:7: E0203: `(Int, Int)` has no member `key`
 core-07/entry-keeps-its-source-lent.cp	check	next	wrong-accept	wanted E0601 on line 6, ran and printed: 9
 core-07/entry-key-survives-slice-and-filter.cp	check	next	wrong-reject	check: program:5:7: E0203: `Int` has no member `key`
 core-07/entry-keyed-generator-gives-walk-numbers.cp	check	next	wrong-reject	check: program:7:7: E0203: `Int` has no member `key`
-core-07/entry-map-sorted-lookup-is-an-entry.cp	check	next	wrong-reject	check: program:8:7: E0203: `Tuple2<Int, Int>` has no member `key`
+core-07/entry-map-sorted-lookup-is-an-entry.cp	check	next	wrong-reject	check: program:8:7: E0203: `(Int, Int)` has no member `key`
 core-07/entry-max-key-is-the-source-key.cp	check	next	wrong-reject	check: program:5:17: E0203: `Int` has no member `key`
 core-07/entry-never-reads-as-its-key.cp	check	next	wrong-accept	wanted E0302 on line 5, ran and printed: 
 core-07/entry-optional-key-chains.cp	check	next	wrong-reject	check: program:5:7: E0203: `Int` has no member `key`
-core-07/entry-orders-by-value-then-key.cp	check	next	wrong-reject	check: program:5:7: E0203: `Tuple2<Int, Int>` has no member `key`
+core-07/entry-orders-by-value-then-key.cp	check	next	wrong-reject	check: program:5:7: E0203: `(Int, Int)` has no member `key`
 core-07/entry-place-answers-stay-keys.cp	check	next	pass	
 core-07/entry-place-answers-stay-keys.cp	run	canonical	pass	
 core-07/entry-place-answers-stay-keys.cp	run	cpp	pass	
@@ -6080,7 +6080,7 @@ core-07/indexed-param-keeps-view-keys.cp	run	canonical	pass
 core-07/indexed-param-keeps-view-keys.cp	run	cpp	pass	
 core-07/indexed-param-keeps-view-keys.cp	run	engine	pass	
 core-07/indexed-param-keeps-view-keys.cp	run	interp	pass	
-core-07/indexed-param-read-as-array.cp	check	next	pass	E0302: expected `Array<V, Int>`, found `Mapped<Array<V, Int>, Int, Int>`
+core-07/indexed-param-read-as-array.cp	check	next	pass	E0302: expected `[V]Int`, found `Mapped<[V]Int, Int, Int>`
 core-07/indexed-param-takes-views.cp	check	next	pass	
 core-07/indexed-param-takes-views.cp	run	canonical	pass	
 core-07/indexed-param-takes-views.cp	run	cpp	pass	
@@ -6106,7 +6106,7 @@ core-07/iterate.cp	run	canonical	pass
 core-07/iterate.cp	run	cpp	pass	
 core-07/iterate.cp	run	engine	pass	
 core-07/iterate.cp	run	interp	pass	
-core-07/key-found-then-stored-through-a-path.cp	check	next	wrong-reject	check: program:6:38: E0302: a list of 0 elements where `Array<1..=3, HashMap<Int, Int>>` has 3 cells
+core-07/key-found-then-stored-through-a-path.cp	check	next	wrong-reject	check: program:6:38: E0302: a list of 0 elements where `[1..=3]HashMap<Int, Int>` has 3 cells
 core-07/keys-in-keys-out.cp	check	next	pass	
 core-07/keys-in-keys-out.cp	run	canonical	pass	
 core-07/keys-in-keys-out.cp	run	cpp	pass	
@@ -6353,7 +6353,7 @@ core-07/rev-traits-come-from-std-impls.cp	run	cpp	pass
 core-07/rev-traits-come-from-std-impls.cp	run	engine	pass	
 core-07/rev-traits-come-from-std-impls.cp	run	interp	pass	
 core-07/rev-view-is-not-indexable.cp	check	next	pass	E0305: `Rev<List<Int>>` is not indexed: it has no `Indexed` impl
-core-07/reversed-view-passed-as-array-is-read-in-its-order.cp	check	next	wrong-reject	check: program:8:7: E0606: `Rev<Array<P, Int>>` does not implement `Indexed`
+core-07/reversed-view-passed-as-array-is-read-in-its-order.cp	check	next	wrong-reject	check: program:8:7: E0606: `Rev<[P]Int>` does not implement `Indexed`
 core-07/rotate-needs-var.cp	check	next	wrong-error	wanted E0401 on line 5, got: check: program:5:1: E0403: `a` is bound by `let`, so it cannot be lent `mut`; declare it with `var`
 core-07/rotate.cp	check	next	pass	
 core-07/rotate.cp	run	canonical	pass	
@@ -6753,7 +6753,7 @@ core-08/a-std-struct-answers-its-static-trait-fns.cp	run	canonical	pass
 core-08/a-std-struct-answers-its-static-trait-fns.cp	run	cpp	pass	
 core-08/a-std-struct-answers-its-static-trait-fns.cp	run	engine	pass	
 core-08/a-std-struct-answers-its-static-trait-fns.cp	run	interp	pass	
-core-08/a-tuple-meets-no-constant-trait.cp	check	next	pass	E0606: `Tuple2<Int, Int>` does not implement `Zero`
+core-08/a-tuple-meets-no-constant-trait.cp	check	next	pass	E0606: `(Int, Int)` does not implement `Zero`
 core-08/a-type-is-not-a-value-argument.cp	check	next	pass	E0302: `Buf`'s parameter 1 is a value, so its argument is a constant, as in `Buf<5>`, not a type
 core-08/a-type-name-answers-its-static-trait-fns.cp	check	next	pass	
 core-08/a-type-name-answers-its-static-trait-fns.cp	run	canonical	pass	
@@ -7478,8 +7478,8 @@ core-08/seq-supertraits-come-from-std.cp	run	canonical	pass
 core-08/seq-supertraits-come-from-std.cp	run	cpp	pass	
 core-08/seq-supertraits-come-from-std.cp	run	engine	pass	
 core-08/seq-supertraits-come-from-std.cp	run	interp	pass	
-core-08/shared-bound-param-agrees.cp	check	next	wrong-reject	check: program:8:7: E0606: `Array<V, Int>` does not implement `Keyed`
-core-08/shared-bound-param-conflict-rejected.cp	check	next	wrong-error	wanted E0302 on line 9, got: check: program:9:7: E0606: `Array<V, Int>` does not implement `Keyed`
+core-08/shared-bound-param-agrees.cp	check	next	wrong-reject	check: program:8:7: E0606: `[V]Int` does not implement `Keyed`
+core-08/shared-bound-param-conflict-rejected.cp	check	next	wrong-error	wanted E0302 on line 9, got: check: program:9:7: E0606: `[V]Int` does not implement `Keyed`
 core-08/static-ctor-at-a-generic-bound-takes-the-monoid-impl.cp	check	next	pass	
 core-08/static-ctor-at-a-generic-bound-takes-the-monoid-impl.cp	run	canonical	pass	
 core-08/static-ctor-at-a-generic-bound-takes-the-monoid-impl.cp	run	cpp	pass	
@@ -7622,7 +7622,7 @@ core-08/trait-typed-param-reads-its-assoc-type-bound.cp	run	canonical	pass
 core-08/trait-typed-param-reads-its-assoc-type-bound.cp	run	cpp	pass	
 core-08/trait-typed-param-reads-its-assoc-type-bound.cp	run	engine	pass	
 core-08/trait-typed-param-reads-its-assoc-type-bound.cp	run	interp	pass	
-core-08/tuple-and-record-take-a-shape-met-traits-defaults.cp	check	next	wrong-reject	check: program:13:9: E0203: `Tuple2<Int, Int>` has no member `twice`
+core-08/tuple-and-record-take-a-shape-met-traits-defaults.cp	check	next	wrong-reject	check: program:13:9: E0203: `(Int, Int)` has no member `twice`
 core-08/two-impls-of-a-trait-for-one-fn-item-are-rejected.cp	check	next	pass	E0202: a second impl of `Op` for one type (R08.1.2)
 core-08/type-arguments-on-a-core-type-are-an-error.cp	check	next	pass	E0303: `Str` takes 0 type arguments, found 1
 core-08/type-arguments-on-a-plain-struct-are-an-error.cp	check	next	pass	E0303: `Pt` takes 0 type arguments, found 1
@@ -8869,7 +8869,7 @@ core-11/own-fn-max-shadows-binary-builtin.cp	run	canonical	pass
 core-11/own-fn-max-shadows-binary-builtin.cp	run	cpp	pass	
 core-11/own-fn-max-shadows-binary-builtin.cp	run	engine	pass	
 core-11/own-fn-max-shadows-binary-builtin.cp	run	interp	pass	
-core-11/own-fold-max-keeps-binary-builtin.cp	check	next	wrong-reject	check: program:6:11: E0302: expected `Array<0..=2, Int>`, found `Int`
+core-11/own-fold-max-keeps-binary-builtin.cp	check	next	wrong-reject	check: program:6:11: E0302: expected `[3]Int`, found `Int`
 core-11/own-let-max-shadows-binary-builtin.cp	check	next	pass	
 core-11/own-let-max-shadows-binary-builtin.cp	run	canonical	pass	
 core-11/own-let-max-shadows-binary-builtin.cp	run	cpp	pass	
@@ -9260,7 +9260,7 @@ core-13/position-value.cp	run	cpp	pass
 core-13/position-value.cp	run	engine	pass	
 core-13/position-value.cp	run	interp	pass	
 core-13/recursive-fn-cold-branch-binds-a-sorted-key.cp	check	next	wrong-reject	own: program:13:16: E0603: `best` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`
-core-13/recursive-fn-cold-branch-binds-its-sort-key.cp	check	next	wrong-reject	check: program:9:19: E0704: `(u:, v:, ..)` needs a record, but this is `Tuple2<V, V>`
+core-13/recursive-fn-cold-branch-binds-its-sort-key.cp	check	next	wrong-reject	check: program:9:19: E0704: `(u:, v:, ..)` needs a record, but this is `(V, V)`
 core-13/recursive-fn-cold-branch-own-frame.cp	check	next	wrong-reject	check: program:14:9: E0302: expected `List<Int>`, found `Mapped<List<Int>, Int, Int>`
 core-13/recursive-fn-cold-tail-sorts-by-key.cp	check	next	wrong-reject	own: program:9:16: E0603: `best` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`
 core-13/recursive-generator-break.cp	check	next	pass	
@@ -9316,8 +9316,9 @@ core-13/wide-scalars.cp	run	canonical	pass
 core-13/wide-scalars.cp	run	cpp	pass	
 core-13/wide-scalars.cp	run	engine	pass	
 core-13/wide-scalars.cp	run	interp	pass	
-diagnostics/anonymous-domain-shown-by-its-ends.cp	check	next	pass	E0302: expected `Bool`, found `Array<0..n, Int>`
-diagnostics/anonymous-domain-with-run-time-ends.cp	check	next	pass	E0302: expected `Bool`, found `Array<a range with run-time ends, Int>`
+diagnostics/anonymous-domain-shown-by-its-ends.cp	check	next	pass	E0302: expected `Bool`, found `[0..n]Int`
+diagnostics/anonymous-domain-with-run-time-ends.cp	check	next	pass	E0302: expected `Bool`, found `[a range with run-time ends]Int`
+diagnostics/array-shown-as-written.cp	check	next	pass	E0302: expected `[3]Int`, found `Str`
 diagnostics/char-in-double-quotes.cp	check	next	pass	E0302: expected `Char`, found `Str` = help: a character is written in single quotes: `'a'`
 diagnostics/core-type-converts-one-value.cp	check	next	pass	E0303: `Int(x)` converts one value, found 0
 diagnostics/debug-side-effect.cp	check	next	wrong-error	wanted E0312 on line 6, got: check: program:6:1: E0201: no `debug` in scope
@@ -9367,12 +9368,12 @@ diagnostics/test-fn-extends-a-type.cp	check	next	pass	E0328: `@test` fn `t` take
 diagnostics/test-fn-returns-nothing.cp	check	next	pass	E0328: `@test` fn `t` returns `Int`, but `cpl test` calls it with no arguments and keeps no result = help: a `@test` fn takes no parameters and returns `()`; ch
 diagnostics/test-fn-takes-no-parameters.cp	check	next	pass	E0328: `@test` fn `t` takes the parameter `x`, but `cpl test` calls it with no arguments and keeps no result = help: a `@test` fn takes no parameters and return
 diagnostics/trait-aka-needs-the-impl.cp	check	next	pass	E0203: `B` has no member `len` = help: its fields are `v`
-diagnostics/tuple-has-no-struct-method.cp	check	next	pass	E0203: `Tuple2<Int, Int>` has no member `dot` = help: `dot` is a free fn, not a method: `dot(p, q)`
+diagnostics/tuple-has-no-struct-method.cp	check	next	pass	E0203: `(Int, Int)` has no member `dot` = help: `dot` is a free fn, not a method: `dot(p, q)`
 diagnostics/tuple-into-record-keeps-cell-order.cp	check	next	pass	E0302: expected `Int`, found `Str`
-diagnostics/tuple-is-not-a-struct.cp	check	next	pass	E0302: expected `Pt`, found `Tuple2<Int, Int>`
-diagnostics/tuple-parts-have-numbers.cp	check	next	pass	E0203: `Tuple3<Int, Int, Int>` has no member `y` = help: the parts of a tuple have numbers, not names: `.0` to `.2`
+diagnostics/tuple-is-not-a-struct.cp	check	next	pass	E0302: expected `Pt`, found `(Int, Int)`
+diagnostics/tuple-parts-have-numbers.cp	check	next	pass	E0203: `(Int, Int, Int)` has no member `y` = help: the parts of a tuple have numbers, not names: `.0` to `.2`
 diagnostics/tuple-pattern-on-a-domain-value.cp	check	next	pass	E0302: a tuple pattern of 2 cannot match a `U`
-diagnostics/tuple-unknown-member.cp	check	next	pass	E0203: `Tuple2<Int, Int>` has no member `foo` = help: the parts of a tuple have numbers, not names: `.0` to `.1`
+diagnostics/tuple-unknown-member.cp	check	next	pass	E0203: `(Int, Int)` has no member `foo` = help: the parts of a tuple have numbers, not names: `.0` to `.1`
 diagnostics/two-bounds-are-a-range.cp	check	next	pass	E0303: expected 1 arguments, found 2 = help: a slice indexes a range of positions: `xs.slice(0..2)`
 diagnostics/two-expressions.cp	check	next	pass	E0107: expected the end of the line, found a number
 diagnostics/type-of-a-closure-is-not-a-fn-item.cp	check	next	pass	E0324: `type_of` takes a `fn` declared by name, not this value
@@ -9381,7 +9382,7 @@ diagnostics/type-used-as-a-value.cp	check	next	pass	E0201: `SparseTable` is a ty
 diagnostics/unknown-type.cp	check	next	pass	E0204: unknown type `DoesNotExist`
 diagnostics/upper-case-value-becomes-const.cp	check	next	pass	E0208: a value's name starts lowercase, not `N` = help: make it a `const`
 lib-ops-ranges/an-operator-value-over-range-cells-is-over-ints.cp	check	next	unbuilt	check: program:6:25: slice: `!` on a `Int`
-lib-ops-ranges/bare-op-tuple.cp	check	next	wrong-error	wanted E0703 on line 3, got: check: program:3:10: E0606: `Tuple2<a function, a function>` does not implement `FromOp`
+lib-ops-ranges/bare-op-tuple.cp	check	next	wrong-error	wanted E0703 on line 3, got: check: program:3:10: E0606: `(a function, a function)` does not implement `FromOp`
 lib-ops-ranges/fenwick-no-act.cp	check	next	wrong-error	wanted E0705 on line 3, got: check: program:3:9: E0310: no `fn new` takes `act:`
 lib-ops-ranges/fenwick-range-is-fold.cp	check	next	pass	
 lib-ops-ranges/fenwick-range-is-fold.cp	run	canonical	pass	
@@ -11523,7 +11524,7 @@ next/n_cascade_10_cell_of_a_place_built_from_an_error.cp	check	next	pass	E0204: 
 next/n_cascade_11_optional_forms_on_a_type_built_from_an_error.cp	check	next	pass	E0204: unknown type `Nope`
 next/n_cascade_12_getter_on_a_list_built_from_an_error.cp	check	next	pass	E0201: no `oops` in scope, and not in the stdlib (yet) = help: declare it first: `let oops = todo`
 next/n_cascade_13_domain_bound_from_an_error.cp	check	next	pass	E0201: no `nope` in scope, and not in the stdlib (yet) = help: declare it first: `let nope = todo`
-next/n_cascade_14_call_whose_bound_is_unmet.cp	check	next	pass	E0606: `Tuple2<V, V>` does not implement `(to:, e:, ..without u, v)`
+next/n_cascade_14_call_whose_bound_is_unmet.cp	check	next	pass	E0606: `(V, V)` does not implement `(to:, e:, ..without u, v)`
 next/n_cell_01_indexed_mut_bound.cp	check	next	pass	
 next/n_cell_01_indexed_mut_bound.cp	run	canonical	pass	
 next/n_cell_01_indexed_mut_bound.cp	run	cpp	pass	
@@ -13421,7 +13422,7 @@ std-algebra/each-monoid-components.cp	check	next	wrong-reject	check: program:8:3
 std-algebra/each-named-components.cp	check	next	wrong-reject	check: program:5:18: E0310: no `fn each` takes `sum:` and `hi:`
 std-algebra/each-of-bare-operators.cp	check	next	wrong-reject	check: program:7:37: E0310: no `fn each` takes `s:` and `h:`
 std-algebra/each-of-bool-operators.cp	check	next	wrong-reject	check: program:5:38: E0310: no `fn each` takes `c:` and `t:`
-std-algebra/each-positional-components.cp	check	next	wrong-reject	check: program:5:37: E0302: expected `?Array<_, _>`, found `Mapped<Array<V, Int>, Int, Tuple3<Int, Int, Int>>`
+std-algebra/each-positional-components.cp	check	next	wrong-reject	check: program:5:37: E0302: expected `?[_]_`, found `Mapped<[V]Int, Int, (Int, Int, Int)>`
 std-algebra/flip-action-composes-by-parity.cp	check	next	pass	
 std-algebra/flip-action-composes-by-parity.cp	run	canonical	pass	
 std-algebra/flip-action-composes-by-parity.cp	run	cpp	pass	
@@ -13663,7 +13664,7 @@ std-bag/sorted-map-neighbours.cp	run	canonical	pass
 std-bag/sorted-map-neighbours.cp	run	cpp	pass	
 std-bag/sorted-map-neighbours.cp	run	engine	pass	
 std-bag/sorted-map-neighbours.cp	run	interp	pass	
-std-bag/sorted-map-of-pairs-is-rejected.cp	check	next	pass	E0303: expected 0 arguments, found 1 = help: `SortedMap`'s `new` takes nothing, and `List<Tuple2<Int, Int>>` has no `impl Into<SortedMap>` to convert it
+std-bag/sorted-map-of-pairs-is-rejected.cp	check	next	pass	E0303: expected 0 arguments, found 1 = help: `SortedMap`'s `new` takes nothing, and `List<(Int, Int)>` has no `impl Into<SortedMap>` to convert it
 std-bag/sorted-map-pop-drain.cp	check	next	pass	
 std-bag/sorted-map-pop-drain.cp	run	canonical	pass	
 std-bag/sorted-map-pop-drain.cp	run	cpp	pass	
@@ -14905,7 +14906,7 @@ std-graph/bfs-unreachable.cp	run	canonical	pass
 std-graph/bfs-unreachable.cp	run	cpp	pass	
 std-graph/bfs-unreachable.cp	run	engine	pass	
 std-graph/bfs-unreachable.cp	run	interp	pass	
-std-graph/bfs-until-takes-a-predicate-for-a-set-of-goals.cp	check	next	wrong-reject	check: program:5:9: E0704: `(u:, v:, ..)` needs a record, but this is `Tuple2<V, V>`
+std-graph/bfs-until-takes-a-predicate-for-a-set-of-goals.cp	check	next	wrong-reject	check: program:5:9: E0704: `(u:, v:, ..)` needs a record, but this is `(V, V)`
 std-graph/bfs01-bad-weight-traps.cp	check	next	pass	
 std-graph/bfs01-bad-weight-traps.cp	run	canonical	pass	
 std-graph/bfs01-bad-weight-traps.cp	run	cpp	pass	
@@ -15144,7 +15145,7 @@ std-graph/graph-matrix.cp	run	canonical	pass
 std-graph/graph-matrix.cp	run	cpp	pass	
 std-graph/graph-matrix.cp	run	engine	pass	
 std-graph/graph-matrix.cp	run	interp	pass	
-std-graph/graph-of-pairs-is-compressed-rows.cp	check	next	wrong-reject	check: program:6:9: E0704: `(u:, v:, ..)` needs a record, but this is `Tuple2<V, V>`
+std-graph/graph-of-pairs-is-compressed-rows.cp	check	next	wrong-reject	check: program:6:9: E0704: `(u:, v:, ..)` needs a record, but this is `(V, V)`
 std-graph/graph-only-and-transpose.cp	check	next	pass	
 std-graph/graph-only-and-transpose.cp	run	canonical	pass	
 std-graph/graph-only-and-transpose.cp	run	cpp	pass	
@@ -15363,7 +15364,7 @@ std-graph/topo-self-loop.cp	run	canonical	pass
 std-graph/topo-self-loop.cp	run	cpp	pass	
 std-graph/topo-self-loop.cp	run	engine	pass	
 std-graph/topo-self-loop.cp	run	interp	pass	
-std-graph/traversals-paths-and-cuts-match-brute.cp	check	next	wrong-reject	check: program:182:22: E0704: `(u:, v:, ..)` needs a record, but this is `Tuple2<V, V>`
+std-graph/traversals-paths-and-cuts-match-brute.cp	check	next	wrong-reject	check: program:182:22: E0704: `(u:, v:, ..)` needs a record, but this is `(V, V)`
 std-graph/triangles-none-on-square.cp	check	next	pass	
 std-graph/triangles-none-on-square.cp	run	canonical	pass	
 std-graph/triangles-none-on-square.cp	run	cpp	pass	
@@ -17153,7 +17154,7 @@ std-models/dp-opt.cp	run	canonical	pass
 std-models/dp-opt.cp	run	cpp	pass	
 std-models/dp-opt.cp	run	engine	pass	
 std-models/dp-opt.cp	run	interp	pass	
-std-models/dp-small.cp	check	next	wrong-reject	check: program:40:27: E0302: expected `Array<a range with run-time ends, Int>`, found `Array<a range with run-time ends, Int>`
+std-models/dp-small.cp	check	next	wrong-reject	check: program:40:27: E0302: expected `[a range with run-time ends]Int`, found `[a range with run-time ends]Int`
 std-models/dp-step.cp	check	next	pass	
 std-models/dp-step.cp	run	canonical	pass	
 std-models/dp-step.cp	run	cpp	pass	
@@ -18091,7 +18092,7 @@ std-prefix/first-ge-negative-element-traps.cp	run	canonical	pass
 std-prefix/first-ge-negative-element-traps.cp	run	cpp	pass	
 std-prefix/first-ge-negative-element-traps.cp	run	engine	pass	
 std-prefix/first-ge-negative-element-traps.cp	run	interp	pass	
-std-prefix/grid-prefix-takes-two-ranges.cp	check	next	wrong-error	wanted E0303 on line 6, got: check: program:6:14: E0302: expected `Range<Tuple2<R, C>>`, found `Range<Int>`
+std-prefix/grid-prefix-takes-two-ranges.cp	check	next	wrong-error	wanted E0303 on line 6, got: check: program:6:14: E0302: expected `Range<(R, C)>`, found `Range<Int>`
 std-prefix/list-shape-prefix-was-cut.cp	check	next	pass	E0503: `.prefix` is gone in 0.3; it is `.cut` = help: write `p.cut(2)`
 std-prefix/own-fill-order-is-not-replaced.cp	check	next	pass	
 std-prefix/own-fill-order-is-not-replaced.cp	run	canonical	pass	
@@ -18581,7 +18582,7 @@ std-segtree/typed-bare-op-first.cp	run	canonical	pass
 std-segtree/typed-bare-op-first.cp	run	cpp	pass	
 std-segtree/typed-bare-op-first.cp	run	engine	pass	
 std-segtree/typed-bare-op-first.cp	run	interp	pass	
-std-segtree/typed-op-after-array.cp	check	next	pass	E0302: expected `Array<D, Int>`, found `a function`
+std-segtree/typed-op-after-array.cp	check	next	pass	E0302: expected `?[D]Int`, found `a function`
 std-segtree/wavelet-matrix-matches-sort.cp	check	next	pass	
 std-segtree/wavelet-matrix-matches-sort.cp	run	canonical	pass	
 std-segtree/wavelet-matrix-matches-sort.cp	run	cpp	pass	

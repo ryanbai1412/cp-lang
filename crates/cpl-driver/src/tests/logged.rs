@@ -135,7 +135,7 @@ best.push(n * 2)\n    let s = best[0] + 1\n    s\nprint(go(2), q.len)\n";
         mine,
         [
             "go local name=best ty=List<Int> by=best.push(n * 2)",
-            "main local name=q ty=List<Tuple2<Int, Int>> by=q.push((1, 0))",
+            "main local name=q ty=List<(Int, Int)> by=q.push((1, 0))",
         ]
     );
 }
