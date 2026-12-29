@@ -501,3 +501,18 @@ fn a_lambda_no_parameter_takes_says_nothing_more() {
     assert_eq!(ds.len(), 1, "{ds:#?}");
     assert!(ds[0].contains("E0303"), "{ds:#?}");
 }
+
+/// A `use` line cut short at its `.` says so once and loads nothing (scenario S19), a one-word
+/// path is only an unknown module, and an operand cut off by an unclosed `(` is only that `(`
+/// (scenario S1).
+#[test]
+fn a_line_cut_short_says_one_thing() {
+    for src in [
+        "use std.\nprint(1)\n",
+        "use std\nprint(1)\n",
+        "var xs = [1]\nxs.push(2 *\n",
+    ] {
+        let ds: Vec<String> = diags(src).iter().map(|d| d.to_string()).collect();
+        assert_eq!(ds.len(), 1, "{src:?}: {ds:#?}");
+    }
+}

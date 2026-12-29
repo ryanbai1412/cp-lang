@@ -337,6 +337,11 @@ impl<'t> Parser<'t> {
         if self.peek() == T::Error {
             return;
         }
+        // A zero-width closer is one the lexer made for a bracket it said was never closed.
+        let closer = matches!(self.peek(), T::RParen | T::RBracket | T::RBrace);
+        if closer && self.span().start == self.span().end {
+            return;
+        }
         // A second want at the same place, with nothing read between, has the same cause.
         let at = self.found_span();
         if self.diagnostics.last().is_some_and(|d| d.span == at) {

@@ -270,6 +270,8 @@ pub struct UseForm {
     pub names: Vec<String>,
     pub glob: bool,
     pub alias: Option<String>,
+    /// Its path ends in a `.` with nothing after it (`cut_short`): it imports nothing.
+    pub cut: bool,
 }
 
 impl UseForm {
@@ -282,6 +284,7 @@ impl UseForm {
                 .collect(),
             glob: u.is_glob(),
             alias: u.alias().map(|t| t.text().to_string()),
+            cut: crate::modules::cut_short(u),
         }
     }
 }

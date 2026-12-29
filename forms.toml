@@ -87,7 +87,7 @@ cases = "diagnostics/two-expressions.cp"
 [[form]]
 id = "syntax:Missing"
 spec = "n/a: a required child not written, already reported: recovery, not a form"
-check = "n/a: zero width and reported by the parser; its parent accessor returns None"
+check = "crates/cpl-items/src/modules.rs"
 cases = "diagnostics/missing-type.cp"
 
 [[form]]

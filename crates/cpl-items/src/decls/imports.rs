@@ -21,9 +21,12 @@ pub(super) fn imported_from<'u>(
     s: &'u UseForm,
 ) -> Option<(usize, String, &'u [String])> {
     let index = |m: &str| sc.names.iter().position(|n| n == m);
+    if s.cut {
+        return None;
+    }
     let module = s.path.join(".");
-    // `use std.rand.Rng` names one item of `std.rand`.
-    let one = s.names.is_empty() && !s.glob && index(&module).is_none();
+    // `use std.rand.Rng` names one item of `std.rand`; a path of one word names no item.
+    let one = s.names.is_empty() && !s.glob && s.path.len() > 1 && index(&module).is_none();
     let (module, ns) = match s.path.split_last().filter(|_| one) {
         Some((last, init)) => (init.join("."), std::slice::from_ref(last)),
         None => (module, &s.names[..]),

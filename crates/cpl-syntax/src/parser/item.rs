@@ -597,6 +597,9 @@ impl Parser<'_> {
         } else if self.at(T::Dot) && self.nth(1) == T::Star {
             self.bump();
             self.bump();
+        } else if self.at(T::Dot) {
+            self.bump();
+            self.want(T::Ident, "a module or a name after `.`");
         }
         if self.word() == Some(W::As) {
             self.bump_word(W::As);

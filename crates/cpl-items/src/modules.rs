@@ -267,7 +267,7 @@ pub fn module_role(items: &[Item]) -> Option<Role> {
 
 pub fn uses(items: &[Item]) -> impl Iterator<Item = (String, ast::UseDecl, SourceId)> + '_ {
     items.iter().filter_map(|it| match it.item.decl()? {
-        ast::Decl::Use(u) => {
+        ast::Decl::Use(u) if !cut_short(&u) => {
             let path = u.path().map(|t| t.text().to_string());
             let at = SourceId {
                 item: it.id.clone(),
@@ -352,4 +352,11 @@ impl crate::views::Bodies for Loaded {
     fn source(&self, at: &cpl_base::ids::SourceId) -> &Text {
         self.text_of(at)
     }
+}
+
+/// `use std.` with nothing after its last `.`: a path still being written, which names no
+/// module to load or import from (scenario S19).
+pub(crate) fn cut_short(u: &ast::UseDecl) -> bool {
+    use cpl_syntax::ast::AstNode;
+    (u.syntax().children()).any(|n| n.kind() == cpl_syntax::NodeKind::Missing)
 }
