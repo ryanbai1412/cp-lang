@@ -79,6 +79,14 @@ impl Infer<'_> {
     /// Says nothing more about the unknown name `n` in this body: a use of it is `said`'s.
     pub(super) fn refuse_name(&mut self, n: &str, said: Cause) {
         if self.refused_cause(n).is_none() {
+            cpl_base::ev!(
+                self.log,
+                Check,
+                Debug,
+                "name.refused",
+                name = n,
+                cause = format!("{said:?}")
+            );
             self.b.refused_names.push((n.to_string(), said));
         }
     }

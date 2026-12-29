@@ -303,7 +303,7 @@ cases = "traits/Show/Desc--show.cp"
 [[form]]
 id = "syntax:IndexExpr"
 spec = "R01.8.5"
-check = "crates/cpl-check/src/assign.rs crates/cpl-check/src/call.rs crates/cpl-check/src/cell.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/index.rs crates/cpl-check/src/memo.rs crates/cpl-check/src/pair.rs crates/cpl-check/src/place.rs crates/cpl-check/src/stmt.rs"
+check = "crates/cpl-check/src/assign.rs crates/cpl-check/src/call.rs crates/cpl-check/src/cell.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/index.rs crates/cpl-check/src/memo.rs crates/cpl-check/src/pair.rs crates/cpl-check/src/place.rs crates/cpl-check/src/report.rs crates/cpl-check/src/stmt.rs"
 cases = "traits/Show/Slice--show.cp"
 
 [[form]]

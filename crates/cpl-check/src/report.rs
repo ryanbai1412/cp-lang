@@ -129,7 +129,8 @@ impl Infer<'_> {
     /// A bracket the source never closes is parse damage: what is open inside it is that damage's.
     pub(super) fn damage_unclosed(&mut self, e: &next::Expr, span: Span) {
         let unclosed = matches!(e, next::Expr::List(l) if l.unclosed())
-            || matches!(e, next::Expr::Comp(c) if c.unclosed());
+            || matches!(e, next::Expr::Comp(c) if c.unclosed())
+            || matches!(e, next::Expr::Index(i) if i.unclosed());
         if unclosed {
             self.sink.damage(self.b.item.at(span));
         }

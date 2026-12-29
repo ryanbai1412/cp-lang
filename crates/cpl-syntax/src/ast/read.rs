@@ -92,6 +92,14 @@ impl super::ListExpr {
     }
 }
 
+impl super::IndexExpr {
+    /// Its brackets are its index list's own.
+    pub fn unclosed(&self) -> bool {
+        super::child::<super::IndexList>(&self.0)
+            .is_none_or(|l| unclosed(&l.0, &[TokenKind::RBracket]))
+    }
+}
+
 impl super::CompExpr {
     pub fn unclosed(&self) -> bool {
         unclosed(&self.0, &[TokenKind::RBracket])
