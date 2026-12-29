@@ -234,7 +234,7 @@ impl Infer<'_> {
                 doms: self.b_doms(),
                 scoped: &scoped,
                 item: self.b.item.clone(),
-                seen: None,
+                seen: false,
             };
             let (t, errs) = decls::alias_type(&at, id, targs);
             for e in errs {
@@ -1446,7 +1446,7 @@ impl Infer<'_> {
             doms: self.b_doms(),
             scoped: &scoped,
             item: self.b.item.clone(),
-            seen: None,
+            seen: false,
         })
     }
 }

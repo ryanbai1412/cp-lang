@@ -618,7 +618,7 @@ impl Infer<'_> {
             doms: self.b_doms(),
             scoped: &|_| None,
             item: self.b.item.clone(),
-            seen: None,
+            seen: false,
         };
         decls::static_axis(&at, re)
     }

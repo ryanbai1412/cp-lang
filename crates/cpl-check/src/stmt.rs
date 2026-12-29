@@ -1467,7 +1467,6 @@ impl<'a> Infer<'a> {
             let h = self.b.syms.intern(self.syms, h);
             generics.push(h);
         }
-        let seen = std::cell::RefCell::new(Vec::new());
         let at = decls::BodyScope {
             tables: self.tables,
             names: self.names,
@@ -1477,10 +1476,10 @@ impl<'a> Infer<'a> {
             doms: self.b_doms(),
             scoped: &|n: &str| self.owned_named(n),
             item: self.b.item.clone(),
-            seen: Some(&seen),
+            seen: true,
         };
-        let (ty, errs) = decls::body_type(&at, &axes, t, arg);
-        for (at, name) in seen.take() {
+        let (ty, errs, seen) = decls::body_type(&at, &axes, t, arg);
+        for (at, name) in seen {
             self.resolve(at, Resolution::written(name));
         }
         self.resolve_owned_paths(t);

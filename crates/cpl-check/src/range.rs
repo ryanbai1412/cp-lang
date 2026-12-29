@@ -75,7 +75,7 @@ impl Infer<'_> {
                     doms: self.b_doms(),
                     scoped: &scoped,
                     item: self.b.item.clone(),
-                    seen: None,
+                    seen: false,
                 };
                 let (t, errs) = decls::range_type(&at, re);
                 for e in errs {
@@ -469,7 +469,7 @@ impl Infer<'_> {
                 doms: self.b_doms(),
                 scoped: &scoped,
                 item: self.b.item.clone(),
-                seen: None,
+                seen: false,
             };
             let (t, _) = decls::alias_type(&at, id, Vec::new());
             return Some(t).filter(|t| self.is_domain(t));

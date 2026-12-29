@@ -1121,11 +1121,12 @@ pub fn body_type(
     axes: &HashMap<cpl_diag::Span, Ty>,
     t: &Type,
     arg: bool,
-) -> (Ty, Vec<Msg>) {
-    at.run_at(Some(axes), |cx, errors| match arg {
+) -> (Ty, Vec<Msg>, TypeNames) {
+    let ((ty, errs), seen) = at.run_seen(Some(axes), |cx, errors| match arg {
         true => conv_targ(cx, t, errors),
         false => conv(cx, t, errors),
-    })
+    });
+    (ty, errs, seen)
 }
 
 /// The range type `lo..hi` is when decls makes it (see [`static_axis`]), read in a body.

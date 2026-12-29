@@ -14,8 +14,8 @@ pub struct BodyScope<'a> {
     pub scoped: &'a dyn Fn(&str) -> Option<Ty>,
     /// The item the body is in, where a constant type argument it writes is found.
     pub item: ItemId,
-    /// Where a name a type writes names a struct or a domain, for the editor.
-    pub seen: Option<&'a std::cell::RefCell<TypeNames>>,
+    /// Whether to record where a name a type writes names a struct or a domain, for the editor.
+    pub seen: bool,
 }
 
 impl BodyScope<'_> {
@@ -27,6 +27,15 @@ impl BodyScope<'_> {
         axes: Option<&Axes>,
         f: impl FnOnce(&mut TyCx, &mut Vec<Msg>) -> R,
     ) -> (R, Vec<Msg>) {
+        self.run_seen(axes, f).0
+    }
+    /// [`Self::run_at`], with what the names the type writes name when `seen` asks for them.
+    pub(super) fn run_seen<R>(
+        &self,
+        axes: Option<&Axes>,
+        f: impl FnOnce(&mut TyCx, &mut Vec<Msg>) -> R,
+    ) -> ((R, Vec<Msg>), TypeNames) {
+        let seen = std::cell::RefCell::new(Vec::new());
         let mut errors = Vec::new();
         let names = |n: Sym| self.names.named(self.m, n);
         let mut cx = TyCx {
@@ -48,10 +57,10 @@ impl BodyScope<'_> {
             next_set: None,
             top_ranges: None,
             any_range: None,
-            seen: self.seen,
+            seen: self.seen.then_some(&seen),
         };
         let r = f(&mut cx, &mut errors);
-        (r, errors)
+        ((r, errors), seen.take())
     }
 }
 
