@@ -518,3 +518,15 @@ fn a_line_cut_short_says_one_thing() {
         assert_eq!(ds.len(), 1, "{src:?}: {ds:#?}");
     }
 }
+
+/// A spelling that names nothing is one error at its first use, labelling each later use
+/// (scenario S4, check.md 6.3).
+#[test]
+fn a_name_that_names_nothing_labels_its_later_uses() {
+    let src =
+        "fn main():\n    var total = 0\n    tota += 1\n    print(tota)\n    print(tota + 1)\n";
+    let ds = diags(src);
+    assert_eq!(ds.len(), 1, "{ds:#?}");
+    let also: Vec<&str> = ds[0].labels.iter().map(|l| l.message.as_str()).collect();
+    assert_eq!(also, ["also used here", "also used here"], "{ds:#?}");
+}

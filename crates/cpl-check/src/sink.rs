@@ -107,6 +107,15 @@ impl Sink {
         self.said.push(msg);
         k
     }
+    /// Labels the `k`-th thing said with `at`, a later place it explains, once.
+    pub(super) fn also_at(&mut self, k: u32, at: SourceId, text: &str) {
+        let Some(m) = self.said.get_mut(k as usize) else {
+            return;
+        };
+        if m.at.as_ref() != Some(&at) && !m.labels.iter().any(|(s, _)| *s == at) {
+            m.labels.push((at, text.into()));
+        }
+    }
     /// Says `msg` outside the body being checked: an item's, which no body said.
     pub(super) fn say_aside(&mut self, msg: Msg) {
         self.said.push(msg);

@@ -199,6 +199,7 @@ impl Infer<'_> {
             self.refuse_name(n, said.clone());
             Some(said)
         } else if let Some(said) = self.refused_cause(n) {
+            self.also_used(&said, span);
             Some(said)
         } else {
             // Every later use of a spelling that names nothing is this first one's (check.md 6.3).

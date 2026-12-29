@@ -138,6 +138,12 @@ impl Infer<'_> {
             self.b.once.refused_names.push((n.to_string(), said));
         }
     }
+    /// Labels the diagnostic `said` names with a later use at `span` it explains (check.md 6.3).
+    pub(super) fn also_used(&mut self, said: &Cause, span: Span) {
+        if let Cause::Said(r) = said {
+            (self.sink).also_at(r.k, self.b.item.at(span), "also used here");
+        }
+    }
     pub(super) fn refused_cause(&self, n: &str) -> Option<Cause> {
         (self.b.once.refused_names.iter())
             .find(|(r, _)| r == n)
