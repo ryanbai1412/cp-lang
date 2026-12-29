@@ -55,6 +55,8 @@ pub(super) enum Why {
     Fallback(Span),
     /// A range's step, always an integer.
     Step,
+    /// Each field of type parameter `.0`, filled by one value checked once.
+    Walked(usize),
     /// The `if` branch whose value gave the chain its type.
     Branch(Span),
     /// The operand of `-x`, `not x` or `~x`.
@@ -87,7 +89,6 @@ impl Infer<'_> {
         let shown = |n: &str| !n.is_empty() && !n.starts_with('$');
         let w = self.show(want);
         match why {
-            Why::Unsaid | Why::Checked => {}
             Why::Param(f, k) => msg.notes.extend(self.param_said(f, Some(k), &w)),
             Why::Recv(f) => msg.notes.extend(self.param_said(f, None, &w)),
             Why::Field(d, k) => {
@@ -120,6 +121,7 @@ impl Infer<'_> {
                 let from = format!("this is `?{w}`, so the fallback is `{w}` too");
                 self.label_unless_in(&mut msg, at, span, from)
             }
+            Why::Walked(p) => msg.notes.push(self.fills(p)),
             Why::Branch(at) => {
                 let gives = format!("this branch gives `{w}`");
                 self.label_unless_in(&mut msg, at, span, gives)
@@ -151,15 +153,20 @@ impl Infer<'_> {
                 let f = &self.items.f(f).name;
                 msg.notes.push(format!("`{f}` yields `{w}`"));
             }
-            Why::Yields(_) => {}
             Why::Ret(f) => {
                 let fd = self.items.f(f);
                 if shown(&fd.name) {
                     msg.notes.push(format!("`{}` returns `{w}`", fd.name));
                 }
             }
+            Why::Unsaid | Why::Checked | Why::Yields(_) => {}
         }
         msg
+    }
+    /// A field-wise build's note: one value checked once fills every field of parameter `p`.
+    fn fills(&self, p: usize) -> String {
+        let t = self.show(&Ty::Param(p));
+        format!("this value fills every field of `{t}`")
     }
 
     /// `return e`: `e` against the body's result; the first to fix a lambda's open result is

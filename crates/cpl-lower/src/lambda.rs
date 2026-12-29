@@ -31,6 +31,17 @@ impl Lw<'_> {
         self.refuse_node(Unbuilt::LambdaNamesOuter, e);
         mk(EK::Intr(Intr::Unset, vec![], 0))
     }
+    /// A lambda's value: its lifted fn's closure over the locals it captures.
+    pub(super) fn closure(
+        &mut self,
+        id: LambdaId,
+        params: &[usize],
+        body: &TExpr,
+        e: &TExpr,
+    ) -> Expr<Ty> {
+        let caps = self.lambda(id, params, body, e);
+        super::expr::at(e, self.site(e.span), EK::MakeClosure(caps))
+    }
     /// Lifts a lambda to a function of its own. Returns the locals it captures, by value.
     pub(super) fn lambda(
         &mut self,

@@ -165,7 +165,7 @@ impl TExpr {
             TK::Struct(es) => es.iter().for_each(|e| e.each(f)),
             TK::Lambda { body, .. } => body.each(f),
             TK::Field(e, _) | TK::Walked(e, _) | TK::Inject(e) | TK::Widen(e) => e.each(f),
-            TK::Owned(e) | TK::Pack(e) => e.each(f),
+            TK::Owned(e) | TK::Pack(e) | TK::WalkBuild(_, _, e) => e.each(f),
             TK::Elem(e) | TK::Not(e) | TK::Neg(e) | TK::ToU64(e) | TK::ToI128(e) => e.each(f),
             TK::DomFrom(_, e, _) | TK::CutOrd(_, e) | TK::DomNth(_, e) | TK::DomHas(_, e) => {
                 e.each(f)
@@ -225,8 +225,9 @@ pub enum TK {
     Unit,
     Var(VarRef),
     Field(Box<TExpr>, usize),
-    /// A type parameter's value's field at walk `w`'s index, checked once (check.md 5.3a).
+    /// Checked once (check.md 5.3a): a field at walk `.1`; `WalkBuild(w, T, e)` is `e` at each.
     Walked(Box<TExpr>, u32),
+    WalkBuild(u32, Ty, Box<TExpr>),
     Call {
         f: FnRef,
         recv: Option<Box<TArg>>,

@@ -11,6 +11,24 @@ impl Linker<'_> {
             .cloned()
             .unwrap_or(CTy::Error)
     }
+    /// Field `k` of `e`'s struct as a type argument: a range field keeps its ends, so a trait
+    /// call at the field finds the range's impl.
+    pub(crate) fn field_targ(&mut self, e: &Ty, k: usize, env: &Env) -> CTy {
+        let CTy::Struct(d, ts, ss) = self.targ(e, env).unlent().clone() else {
+            return self.field_ty(e, k, env);
+        };
+        let Some(t) = (self.v.structs)(d).get(k).cloned() else {
+            return CTy::Error;
+        };
+        let inner = Env {
+            targs: &ts,
+            sets: &ss,
+            own: None,
+            deps: &[],
+            targ_deps: &[],
+        };
+        self.targ(&t, &inner)
+    }
     /// Walk `w`'s index in the unrolling being made.
     pub(crate) fn walk_at(&self, w: u32) -> usize {
         let at = self.making.walks.iter().rev().find(|(v, _)| *v == w);
@@ -41,6 +59,7 @@ impl Linker<'_> {
         let own: Vec<usize> = (0..self.making.generic.len())
             .filter(|&x| walked_in(&self.making.generic[x], w))
             .collect();
+        let mut maps = Vec::new();
         let each = self.unrolled(w, of, env, |l| {
             let mut map = BTreeMap::new();
             for &x in &own {
@@ -51,20 +70,11 @@ impl Linker<'_> {
                 l.making.copied.push(x);
             }
             let mut b = l.block(body, env);
-            cpl_ir::ir::visit_places(&mut b, &mut |mut p| loop {
-                p = match p {
-                    Place::Local(x) => break *x = map.get(x).copied().unwrap_or(*x),
-                    Place::Field(b, _)
-                    | Place::Variant(b, _)
-                    | Place::Deref(b)
-                    | Place::Through(b)
-                    | Place::Slot(b, _) => b,
-                    Place::Global(_) | Place::Named(_) => break,
-                    Place::Walked(gen, ..) => match *gen {},
-                };
-            });
+            renamed(&mut b, &map);
+            maps.push(map);
             b
         });
+        self.making.slots.push((w, maps));
         let always = Expr {
             kind: EK::Bool(true),
             ty: CTy::Bool,
@@ -89,8 +99,24 @@ impl Linker<'_> {
         }
     }
     /// `EK::WalkBuild`: the struct of `each` at every field.
+    /// A local the walk before it kept per field is read from that field's slot.
     pub(crate) fn walk_build(&mut self, w: u32, of: &Ty, each: &Expr<Ty>, env: &Env) -> EK<CTy> {
-        EK::MakeStruct(self.unrolled(w, of, env, |l| l.expr(each, env)))
+        let maps = (self.making.slots.iter().rev())
+            .find(|(v, _)| *v == w)
+            .map(|(_, m)| m.clone())
+            .unwrap_or_default();
+        let mut k = 0;
+        EK::MakeStruct(self.unrolled(w, of, env, |l| {
+            let mut b = vec![Stmt::Expr(l.expr(each, env))];
+            if let Some(map) = maps.get(k) {
+                renamed(&mut b, map);
+            }
+            k += 1;
+            let Some(Stmt::Expr(e)) = b.pop() else {
+                unreachable!("one expression statement in, one out")
+            };
+            e
+        }))
     }
 }
 
@@ -126,4 +152,20 @@ fn walked_in(t: &Ty, w: u32) -> bool {
         | Ty::Error(_)
         | Ty::Hole => false,
     }
+}
+
+/// `b` with each local a walk copied read from its copy at this field.
+fn renamed(b: &mut [Stmt<CTy>], map: &BTreeMap<usize, usize>) {
+    cpl_ir::ir::visit_places(b, &mut |mut p| loop {
+        p = match p {
+            Place::Local(x) => break *x = map.get(x).copied().unwrap_or(*x),
+            Place::Field(b, _)
+            | Place::Variant(b, _)
+            | Place::Deref(b)
+            | Place::Through(b)
+            | Place::Slot(b, _) => b,
+            Place::Global(_) | Place::Named(_) => break,
+            Place::Walked(gen, ..) => match *gen {},
+        };
+    });
 }

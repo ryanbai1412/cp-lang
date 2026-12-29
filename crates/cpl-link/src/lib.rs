@@ -97,6 +97,8 @@ struct Making {
     /// The generic fn's locals, and each local a walk added, by the one it copies per field.
     generic: Vec<Ty>,
     copied: Vec<usize>,
+    /// Each unrolled walk's slots by field: the local copied, and the slot it got there.
+    slots: Vec<(u32, Vec<BTreeMap<usize, usize>>)>,
 }
 
 impl Making {
@@ -113,6 +115,7 @@ impl Making {
             walks: Vec::new(),
             generic: Vec::new(),
             copied: Vec::new(),
+            slots: Vec::new(),
         }
     }
     /// Starts instance `cur`, of `key`, whose body has `sites`.
@@ -274,6 +277,7 @@ impl Linker<'_> {
             .collect();
         self.making.frame = locals.clone();
         (self.making.generic, self.making.copied) = (f.locals.clone(), Vec::new());
+        self.making.slots.clear();
         let mut out = Func {
             key: f.key.clone(),
             name: f.name.clone(),
@@ -395,6 +399,7 @@ impl Linker<'_> {
                 self.making.reads.read_targs(env);
                 env.targs.get(*i).cloned().unwrap_or(CTy::Error)
             }
+            Ty::Walked(e, w) => self.field_targ(e, self.walk_at(*w), env),
             t => self.ty(t, env),
         }
     }

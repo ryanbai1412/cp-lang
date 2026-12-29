@@ -56,6 +56,42 @@ impl Lw<'_> {
             body: inner,
         });
     }
+    /// A field-wise build checked once: `each` lowered inside a walk when it needs statements,
+    /// its value kept in a local link gives a slot per field.
+    pub(super) fn walk_build(
+        &mut self,
+        walk: u32,
+        of: &Ty,
+        each: &TExpr,
+        out: &mut Vec<Stmt<Ty>>,
+    ) -> EK<Ty> {
+        let (gen, of) = (cpl_ir::ir::Walks, of.clone());
+        let mut inner = Vec::new();
+        let mut e = self.scoped(|lw| lw.expr(each, &mut inner));
+        if !inner.is_empty() {
+            let t = self.temp(e.ty.clone());
+            inner.push(Stmt::Let(t, e));
+            let body = inner;
+            out.push(Stmt::Walk {
+                gen,
+                walk,
+                of: of.clone(),
+                body,
+            });
+            let (ty, site) = (each.ty.clone(), self.site(each.span));
+            e = Expr {
+                kind: EK::Move(Place::Local(t)),
+                ty,
+                site,
+            };
+        }
+        EK::WalkBuild {
+            gen,
+            walk,
+            of,
+            each: Box::new(e),
+        }
+    }
     fn let_(&mut self, v: &VarRef, e: &TExpr, out: &mut Vec<Stmt<Ty>>) {
         let val = self.expr(e, out);
         let place = self.bind(*v);

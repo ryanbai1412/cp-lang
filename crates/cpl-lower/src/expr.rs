@@ -24,6 +24,7 @@ impl Lw<'_> {
             | TK::Payload(..)
             | TK::Slot(..)
             | TK::Unwrapped(_) => mk(EK::Copy(self.place(e, out))),
+            TK::WalkBuild(w, of, each) => mk(self.walk_build(*w, of, each, out)),
             TK::Variant(i, x) => mk(self.variant(*i, x, out)),
             TK::Tag(x) => mk(self.tag(x, out)),
             TK::Call { f, recv, args } => self.call(e, site, f, recv.as_deref(), args, out),
@@ -52,9 +53,7 @@ impl Lw<'_> {
             TK::Pack(x) => self.pack(x, out),
             TK::FnItem(f) => self.fn_item(e, site, f),
             TK::Itself(id) => self.itself(e, site, id),
-            TK::Lambda { id, params, body } => {
-                mk(EK::MakeClosure(self.lambda(*id, params, body, e)))
-            }
+            TK::Lambda { id, params, body } => self.closure(*id, params, body, e),
             TK::Inject(x) => mk(EK::Inject(Box::new(self.expr(x, out)))),
             TK::Elem(x) => self.expr(x, out),
             TK::Owned(x) => self.owned(x, out),

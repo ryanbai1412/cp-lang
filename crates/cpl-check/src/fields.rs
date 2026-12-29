@@ -334,6 +334,9 @@ impl Infer<'_> {
         if !self.fields_form(args) {
             return None;
         }
+        if let Some(e) = self.walked_ctor(i, args, span) {
+            return Some(e);
+        }
         let Ty::Struct(d, targs, sets) = self.shallow(&Ty::Param(i)) else {
             self.copies.per_instance.extend(self.b.decl);
             let (kind, ty) = (TK::Error, Ty::Param(i));
@@ -344,6 +347,59 @@ impl Infer<'_> {
         let ty = e.ty.clone();
         let kind = TK::Block(lets, Some(Box::new(e)));
         Some(TExpr { kind, ty, span })
+    }
+    /// `T(e for pat in fields(T))` with the fn bounding `T`'s fields: `e` checked once, at
+    /// a walked field of `T`, and built at each field by link (check.md 5.3a). Walks of values
+    /// are not this form yet.
+    fn walked_ctor(&mut self, i: usize, args: &[CallArg], span: Span) -> Option<TExpr> {
+        if !self.bounds_fields(i) {
+            return None;
+        }
+        let [CallArg {
+            label: None, at, ..
+        }] = args
+        else {
+            return None;
+        };
+        let Some(next::Expr::Generator(c)) = args[0].written() else {
+            return None;
+        };
+        let clauses: Vec<next::CompClause> = c.clauses().collect();
+        let [clause] = &clauses[..] else {
+            return None;
+        };
+        let values = self.reflected(&clause.iter()?)?;
+        if !values.iter().all(|v| self.names_param(v, i)) || clause.filters().next().is_some() {
+            return None;
+        }
+        let (body, pat) = (c.body()?, clause.pattern()?);
+        if !matches!(pat, next::Pattern::Wildcard(_)) {
+            return None;
+        }
+        let (v, w) = self.walked_param(i);
+        let each = self.walk_field(
+            *at,
+            Vec::new(),
+            (&pat, &body),
+            &Ty::Param(v),
+            Why::Walked(i),
+        );
+        let kind = TK::WalkBuild(w, Ty::Param(i), Box::new(each));
+        Some(TExpr {
+            kind,
+            ty: Ty::Param(i),
+            span,
+        })
+    }
+    /// Whether `v` is the name of the body's `i`-th type parameter.
+    fn names_param(&self, v: &next::Expr, i: usize) -> bool {
+        let next::Expr::Name(n) = v else {
+            return false;
+        };
+        let text = n.ident().map(|t| t.text().to_string()).unwrap_or_default();
+        self.lookup(&text).is_none()
+            && (self.b.env.syms.of(self.syms, &text))
+                .is_some_and(|s| self.b.generics.get(i) == Some(&s))
     }
     /// Whether the type written `n` is struct `d`: by its name, or as the type parameter an
     /// instance copy is checked at `d` for (R08.2.13).

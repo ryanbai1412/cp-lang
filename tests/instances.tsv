@@ -1307,6 +1307,7 @@ core-08/explicit-struct-arg-gives-a-bare-ops-bound-arg.cp	74	3	74
 core-08/f64-operators-are-trait-impls.cp	77	5	77
 core-08/field-bound-met-by-the-callers-own.cp	34	1	34
 core-08/field-trait.cp	33	2	33
+core-08/field-wise-build-checked-once.cp	70	5	70
 core-08/fields-a-programs-own-fn-wins.cp	33	2	33
 core-08/fields-builds-a-struct-field-by-field.cp	40	2	40
 core-08/fields-of-a-type-parameter-checks-each-instance.cp	43	2	43

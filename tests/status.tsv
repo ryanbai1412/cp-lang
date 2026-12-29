@@ -7085,6 +7085,11 @@ core-08/field-trait.cp	run	canonical	pass
 core-08/field-trait.cp	run	cpp	pass	
 core-08/field-trait.cp	run	engine	pass	
 core-08/field-trait.cp	run	interp	pass	
+core-08/field-wise-build-checked-once.cp	check	next	pass	
+core-08/field-wise-build-checked-once.cp	run	canonical	pass	
+core-08/field-wise-build-checked-once.cp	run	engine	pass	
+core-08/field-wise-build-checked-once.cp	run	interp	pass	
+core-08/field-wise-build-value-not-a-field-is-e0302.cp	check	next	pass	E0302: expected `a field of T`, found `Int`
 core-08/fields-a-programs-own-fn-wins.cp	check	next	pass	
 core-08/fields-a-programs-own-fn-wins.cp	run	canonical	pass	
 core-08/fields-a-programs-own-fn-wins.cp	run	cpp	pass	

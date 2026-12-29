@@ -253,6 +253,10 @@ impl<'a> Infer<'a> {
     pub(super) fn zonk_expr(&mut self, e: &mut TExpr) {
         e.ty = self.zonk_out(&e.ty);
         match &mut e.kind {
+            TK::WalkBuild(_, of, b) => {
+                *of = self.zonk_out(of);
+                self.zonk_expr(b);
+            }
             TK::Field(b, _)
             | TK::Walked(b, _)
             | TK::Payload(b, _)
