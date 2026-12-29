@@ -210,6 +210,8 @@ pub(super) struct Placing {
     pub(super) bound: bool,
     /// The bindings the innermost lend hands on to its block (`hand_on`).
     handing: Vec<(String, VarRef, Ty)>,
+    /// What follows the enclosing lends: a nested lend hands on a name used only after them.
+    after: Vec<next::BlockEntry>,
 }
 
 impl Infer<'_> {
@@ -269,11 +271,13 @@ impl Infer<'_> {
         out: &mut Vec<TStmt>,
     ) {
         let rest = lent.to_vec();
-        let names = handed_on(&rest, later);
+        let after: Vec<_> = (later.iter()).chain(&self.place.after).cloned().collect();
+        let names = handed_on(&rest, &after);
         let span = self.at(s);
         let decl_at = out.len();
         let held = std::mem::take(&mut self.place.handing);
         let inside: InPlace<'_> = Box::new(move |this, body| {
+            let was = std::mem::replace(&mut this.place.after, after);
             let v = this.scoped_block(span, |cx, out| {
                 if let Some(v) = cx.entries(&rest, None, false, out) {
                     out.push(TStmt::Expr(v));
@@ -281,6 +285,7 @@ impl Infer<'_> {
                 cx.hand_on(&names, span, out);
                 None
             });
+            this.place.after = was;
             body.push(TStmt::Expr(v));
         });
         self.place_rest(named, span, inside, out);
