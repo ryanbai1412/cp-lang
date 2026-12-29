@@ -137,7 +137,7 @@ impl Infer<'_> {
     /// The variables bound where the code being checked is.
     pub(super) fn names_set(&self) -> BTreeSet<VarRef> {
         let top = self.top_code();
-        (self.b.scopes.iter().enumerate())
+        (self.b.env.scopes.iter().enumerate())
             .flat_map(|(i, s)| {
                 s.values().map(move |&l| match top && i == 0 {
                     true => VarRef::Global(l),
@@ -206,7 +206,7 @@ impl Infer<'_> {
         if moving {
             self.b.nest.move_floor = Some(match self.top_code() {
                 true => VarRef::Global(self.globals.len()),
-                false => VarRef::Local(self.b.locals.len()),
+                false => VarRef::Local(self.b.env.locals.len()),
             });
         }
         (moving, saved)

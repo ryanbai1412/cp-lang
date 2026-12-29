@@ -266,7 +266,7 @@ impl<'a> Infer<'a> {
         if self.lookup(n).is_some() {
             return None;
         }
-        let g = self.b.syms.of(self.syms, n)?;
+        let g = self.b.env.syms.of(self.syms, n)?;
         let i = self.b.generics.iter().position(|x| *x == g)?;
         // A value parameter is a value: `P.isqrt` is its getter, as `P >= 2` is its compare.
         if (self.b.decl).is_some_and(|f| self.facts.value_params(f).contains(&i)) {
@@ -453,7 +453,9 @@ impl<'a> Infer<'a> {
         }
         let mut alias = None;
         let t = match self.named(self.b.module, n) {
-            _ if (self.b.syms.of(self.syms, n)).is_some_and(|g| self.b.generics.contains(&g)) => {
+            _ if (self.b.env.syms.of(self.syms, n))
+                .is_some_and(|g| self.b.generics.contains(&g)) =>
+            {
                 return None
             }
             Some(decls::Named::Alias(id)) => {
@@ -467,6 +469,7 @@ impl<'a> Infer<'a> {
             Some(_) => return None,
             None => (self
                 .b
+                .env
                 .syms
                 .of(self.syms, n)
                 .and_then(|s| self.b_doms().get(&s).cloned()))
@@ -1372,7 +1375,7 @@ impl<'a> Infer<'a> {
     /// The row a variable names: a body's local, a top-level global, or a library const's.
     pub(super) fn row(&self, v: VarRef) -> &Local {
         match v {
-            VarRef::Local(k) => &self.b.locals[k],
+            VarRef::Local(k) => &self.b.env.locals[k],
             VarRef::Global(k) => &self.globals[k],
             VarRef::Named(cpl_ty::ty::Named::Const(c)) => &self.consts[&c].0,
             VarRef::Named(cpl_ty::ty::Named::Top(t)) => &self.globals[self.top_slot(t)],
@@ -1381,7 +1384,7 @@ impl<'a> Infer<'a> {
     /// The row of a binding this body made: never a const's, which its own check binds.
     pub(super) fn row_mut(&mut self, v: VarRef) -> Option<&mut Local> {
         match v {
-            VarRef::Local(k) => Some(&mut self.b.locals[k]),
+            VarRef::Local(k) => Some(&mut self.b.env.locals[k]),
             VarRef::Global(k) => Some(&mut self.globals[k]),
             VarRef::Named(_) => None,
         }

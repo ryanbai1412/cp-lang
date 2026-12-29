@@ -325,7 +325,7 @@ impl Infer<'_> {
         if self.struct_named(self.b.module, n) == Some(d) {
             return true;
         }
-        let p = (self.b.syms.of(self.syms, n))
+        let p = (self.b.env.syms.of(self.syms, n))
             .and_then(|s| self.b.generics.iter().position(|g| *g == s));
         let t = p.and_then(|p| self.inst.as_ref()?.get(p).cloned());
         t.is_some_and(|t| matches!(self.shallow(&t), Ty::Struct(s, ..) if s == d))

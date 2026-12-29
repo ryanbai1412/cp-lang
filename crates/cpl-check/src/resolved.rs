@@ -296,7 +296,7 @@ impl Infer<'_> {
     /// Closes the innermost scope, recording that its names are seen over `span`, as the ids of
     /// what lies there in the item's tree; a copy records nothing, as for `resolve`.
     pub(super) fn close_scope(&mut self, span: Span) {
-        self.b.scopes.pop();
+        self.b.env.scopes.pop();
         if !self.recording() {
             return;
         }
@@ -360,7 +360,7 @@ impl Infer<'_> {
     }
     /// Records that binder token `name` declares the domain it now names, when it names one.
     pub(super) fn binds_domain(&mut self, name: &SyntaxToken) {
-        let sym = self.b.syms.of(self.syms, name.text());
+        let sym = self.b.env.syms.of(self.syms, name.text());
         if let Some(Ty::Dom(dom)) = sym.and_then(|s| self.b.env.doms.get(&s)).cloned() {
             let name_ = name.text().to_string();
             self.resolve(
@@ -372,7 +372,7 @@ impl Infer<'_> {
     /// Records that binder token `name` declares the type a body makes under it, `type W =
     /// Mod(p)`'s or a product domain's; the top level's items name theirs already.
     pub(super) fn binds_type(&mut self, name: &SyntaxToken) {
-        let Some(sym) = self.b.syms.of(self.syms, name.text()) else {
+        let Some(sym) = self.b.env.syms.of(self.syms, name.text()) else {
             return;
         };
         if self.b.decl.is_none() && self.tables.top_type(sym).is_some() {

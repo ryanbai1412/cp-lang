@@ -10,7 +10,7 @@ impl Infer<'_> {
         let Some((name, path, values)) = type_values(a) else {
             return;
         };
-        let sym = self.b.syms.intern(self.syms, &name);
+        let sym = self.b.env.syms.intern(self.syms, &name);
         let found = (path.last()).and_then(|n| self.struct_named(self.b.module, n));
         let Some(d) = found else {
             let msg = format!("unknown type `{}`", path.join("."));
@@ -82,7 +82,7 @@ impl Infer<'_> {
         if let Some(t) = self.b.made_type(self.syms, n) {
             return Some(t);
         }
-        let t = self.b_doms().get(&self.b.syms.of(self.syms, n)?)?;
+        let t = self.b_doms().get(&self.b.env.syms.of(self.syms, n)?)?;
         let Ty::Struct(d, ts, _) = t else {
             return None;
         };
@@ -118,6 +118,6 @@ fn type_values(a: &next::TypeAlias) -> Option<(String, Vec<String>, Vec<next::Ex
 impl Body {
     /// The type `type Z = Mod(p)` made, by its name `n` (R03.5.1).
     pub(super) fn made_type(&self, syms: &Syms, n: &str) -> Option<Ty> {
-        self.env.types.get(&self.syms.of(syms, n)?).cloned()
+        self.env.types.get(&self.env.syms.of(syms, n)?).cloned()
     }
 }

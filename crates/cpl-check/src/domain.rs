@@ -83,7 +83,7 @@ impl Infer<'_> {
                 self.show(&t)
             );
             let said = self.fail(def_at, Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, what));
-            let sym = self.b.syms.intern(self.syms, name);
+            let sym = self.b.env.syms.intern(self.syms, name);
             // A top-level domain decls set aside is declared here, though it has no positions.
             if let Some(Ty::Dom(i)) = self.b_doms().get(&sym).cloned() {
                 self.domains[&i].name = name.to_string();
@@ -147,7 +147,7 @@ impl Infer<'_> {
     ) -> DomId {
         let info = self.domain_info(name, lo, end, within, span, out);
         let i = self.place_domain(name, info);
-        let sym = self.b.syms.intern(self.syms, name);
+        let sym = self.b.env.syms.intern(self.syms, name);
         self.b.env.doms.insert(sym, Ty::Dom(i.clone()));
         self.b.env.block_doms.push(i.clone());
         i
@@ -155,7 +155,7 @@ impl Infer<'_> {
     /// Adds domain `info` named `name`: at top level, as the domain the program's items know by
     /// that name, which reads before its statement saw as undeclared.
     pub(super) fn place_domain(&mut self, name: &str, info: DomInfo) -> DomId {
-        let sym = self.b.syms.intern(self.syms, name);
+        let sym = self.b.env.syms.intern(self.syms, name);
         let doms = self.doms;
         match (self.b.decl, doms.top_dom(sym)) {
             (None, Some(Ty::Dom(i))) if self.domains[i].name.is_empty() => {
@@ -293,7 +293,7 @@ impl Infer<'_> {
                     let msg = "a product domain's parts are domains";
                     return self.err(at, Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, msg));
                 };
-                let sym = self.b.syms.intern(self.syms, name);
+                let sym = self.b.env.syms.intern(self.syms, name);
                 self.b.env.doms.insert(sym, p);
             }
             // `domain V = [n]` counts `0..n` (R04.2.29).
@@ -378,7 +378,7 @@ impl Infer<'_> {
                 .cloned()
                 .unwrap_or_else(|| Ty::Error(self.unsaid(span))),
         );
-        let fresh = self.b.syms.intern(self.syms, name);
+        let fresh = self.b.env.syms.intern(self.syms, name);
         let tag = self.bind_fresh(fresh, &first.ty, span, out);
         match &tag {
             Some((c, i)) => {
@@ -409,9 +409,9 @@ impl Infer<'_> {
             // `tree.Pre` is the domain the whole value owns as its `tree.Pre`.
             if let Some(n) = pattern_name(p) {
                 let (w, f, n) = (
-                    self.b.syms.intern(self.syms, &whole_name),
-                    self.b.syms.intern(self.syms, &field),
-                    self.b.syms.intern(self.syms, &n),
+                    self.b.env.syms.intern(self.syms, &whole_name),
+                    self.b.env.syms.intern(self.syms, &field),
+                    self.b.env.syms.intern(self.syms, &n),
                 );
                 self.hand_down(w, f, n);
             }
@@ -612,7 +612,7 @@ impl Infer<'_> {
         let at = decls::BodyScope {
             tables: self.tables,
             names: self.names,
-            syms: &self.b.syms.over(self.syms),
+            syms: &self.b.env.syms.over(self.syms),
             m: self.b.module,
             generics: &self.b.generics,
             doms: self.b_doms(),

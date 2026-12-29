@@ -204,7 +204,7 @@ impl<'a> Infer<'a> {
         body: impl FnOnce(&mut Self, TExpr, &mut Vec<TStmt>),
         span: Span,
     ) -> (VarRef, TExpr) {
-        self.b.scopes.push(HashMap::new());
+        self.b.env.scopes.push(HashMap::new());
         let (var, open) = self.bind_each(pats, elem.clone(), span);
         let item = TExpr {
             kind: TK::Var(var),
@@ -379,7 +379,7 @@ impl<'a> Infer<'a> {
                     ty: Ty::Int,
                     span: at,
                 };
-                self.b.scopes.push(HashMap::new());
+                self.b.env.scopes.push(HashMap::new());
                 let var = counter(self, dty);
                 let b = self.scoped_block(at, |cx, out| {
                     body(cx, out);
@@ -410,7 +410,7 @@ impl<'a> Infer<'a> {
         }
         let lo = self.coerce(first, &Ty::Int, Why::Counted);
         let hi = self.expr_to(&hi, &Ty::Int, Why::Start(lo.span));
-        self.b.scopes.push(HashMap::new());
+        self.b.env.scopes.push(HashMap::new());
         let var = counter(self, Ty::Int);
         let b = self.scoped_block(at, |cx, out| {
             body(cx, out);
@@ -440,7 +440,7 @@ impl<'a> Infer<'a> {
     }
     /// `yield from xs` is `for x in xs: yield x`, over any `Seq` (R06.3.6).
     pub(super) fn yield_all(&mut self, seq: &next::Expr, span: Span, out: &mut Vec<TStmt>) {
-        let Some((false, t)) = self.b.region.clone() else {
+        let Some((false, t)) = self.b.env.region.clone() else {
             let code = cpl_diag::codes::TYPE_MISMATCH;
             return self.err(
                 span,

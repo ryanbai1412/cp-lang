@@ -295,7 +295,7 @@ field names its row in the commit that adds it, and one that fits no row stops t
 | check layer: `close` state | | done: `close` (`obligations` `default_int` `defaulted` `rejects` `list_doms` `recv_doms` `calls` `assumed`) |
 | `Sink` (diagnostics, said-once sets, bug records) | `sink` `walk_errs` | grouped as `once` (`unmet_said` `left_parts` `refused_names` `foreign` `decided`) |
 | `NameFacts` | | `recorded` |
-| `Env` (locals and blocks) | `place` `held` | `locals` `scopes` `syms` `self_local` `ret` `region` `frames`; done: `env` (`top_depth` `made` `arrays` `loops` `fields_at` `loop_frames` `framed` `tries` `doms` `types` `owned` `let_ranges` `block_doms` `memo_clears` `input_parts`) |
+| `Env` (locals and blocks) | `place` `held` | `ret`; done: `env` (`locals` `scopes` `syms` `self_local` `region` `frames` `top_depth` `made` `arrays` `loops` `fields_at` `loop_frames` `framed` `tries` `doms` `types` `owned` `let_ranges` `block_doms` `memo_clears` `input_parts`) |
 | `Env::frames` (nested fns and lambdas) | | done: `nest` (`selves` `group` `ahead` `recur` `moving` `move_floor` `nested`) |
 | `Mode` (5.4) | | `mode` (done: `allow_region`, `no_view`, `joining`, `kept`, `rhs_extent`, `indexed_again`, `assigning`) `filter_is` `is_only` |
 | a parameter (writer and reader one call apart) | `as_body` | |

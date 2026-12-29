@@ -174,7 +174,7 @@ impl Infer<'_> {
             sets: &sets,
         };
         let generics: Vec<Sym> = (s.generics.iter())
-            .map(|g| self.b.syms.intern(self.syms, g))
+            .map(|g| self.b.env.syms.intern(self.syms, g))
             .collect();
         let named = super::expr::named_params(&generics, &sub);
         let formals: Vec<Formal> = (s.fields.iter().zip(&s.defaults).enumerate())
@@ -226,19 +226,19 @@ impl Infer<'_> {
         } else {
             let owned = s.owned.clone();
             let (ty, span) = (made.ty.clone(), made.span);
-            let blank = self.b.syms.intern(self.syms, "");
+            let blank = self.b.env.syms.intern(self.syms, "");
             let unnamed = vec![blank; self.b.generics.len()];
             let module = std::mem::replace(&mut self.b.module, s.module);
             let item = std::mem::replace(&mut self.b.item, s.item.clone());
             // Each value's copy of the struct's domains records nothing (editor/resolution.md §4).
             let resolving = std::mem::replace(&mut self.b.recorded.on, false);
-            let scopes = std::mem::replace(&mut self.b.scopes, vec![HashMap::new()]);
+            let scopes = std::mem::replace(&mut self.b.env.scopes, vec![HashMap::new()]);
             let generics = std::mem::replace(&mut self.b.generics, unnamed);
             let shown = self.b.shown.clone();
             self.b.shown.get_or_insert_with(|| generics.clone());
             let held = self.temp("$made", ty.clone());
             pre.push(TStmt::Let(held, made));
-            let self_local = self.b.self_local.take();
+            let self_local = self.b.env.self_local.take();
             let outer = self.b.env.made.replace(held);
             for (k, c, size) in owned {
                 self.set_owned_ends(k, c, &size, &ty, &mut pre);
@@ -246,8 +246,8 @@ impl Infer<'_> {
             self.b.module = module;
             self.b.recorded.on = resolving;
             self.b.item = item;
-            self.b.scopes = scopes;
-            self.b.self_local = self_local;
+            self.b.env.scopes = scopes;
+            self.b.env.self_local = self_local;
             self.b.env.made = outer;
             self.b.generics = generics;
             self.b.shown = shown;
@@ -451,7 +451,7 @@ impl Infer<'_> {
         };
         let x = self.expr(&scrut, None);
         let xt = self.shallow(&x.ty);
-        self.b.scopes.push(HashMap::new());
+        self.b.env.scopes.push(HashMap::new());
         let (stmts, whole) = self.held(x);
         // A value of no known type has no arms to count.
         let known = !matches!(xt, Ty::Error(_) | Ty::Var(_));
@@ -469,7 +469,7 @@ impl Infer<'_> {
             self.with_mode(
                 self.join_mode(was_joining || (want.is_none() && ty.is_some())),
                 |cx| {
-                    cx.b.scopes.push(HashMap::new());
+                    cx.b.env.scopes.push(HashMap::new());
                     let mut binds = pattern::Binds::default();
                     let test = cx.refute(&pat, &whole, false, &mut binds);
                     // A pattern in error says nothing of which values the arms meet.
@@ -550,7 +550,7 @@ impl Infer<'_> {
                 None => body,
             };
         }
-        self.b.scopes.pop();
+        self.b.env.scopes.pop();
         mk(TK::Block(stmts, Some(Box::new(tail))), ty)
     }
 

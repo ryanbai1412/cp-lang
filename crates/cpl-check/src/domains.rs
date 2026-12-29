@@ -76,7 +76,7 @@ impl Infer<'_> {
         }
         if let TK::Var(v) = &e.kind {
             let fixed = match v {
-                VarRef::Local(id) => self.b.locals[*id].fixed,
+                VarRef::Local(id) => self.b.env.locals[*id].fixed,
                 VarRef::Global(id) => self.globals[*id].fixed,
                 VarRef::Named(_) => false,
             };

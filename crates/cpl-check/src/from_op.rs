@@ -77,7 +77,7 @@ impl Infer<'_> {
             span,
         };
         let fd = self.items.f(m);
-        let recv = (self.b.self_local).map(|l| Box::new(TArg::Value(var(l, Ty::Param(0)))));
+        let recv = (self.b.env.self_local).map(|l| Box::new(TArg::Value(var(l, Ty::Param(0)))));
         let args = (params.iter().zip(&fd.params))
             .map(|(&l, p)| TArg::Value(var(l, p.ty.clone())))
             .collect();

@@ -154,9 +154,9 @@ impl Infer<'_> {
     /// argument bound to the parameter's name, which read it without moving it.
     pub(super) fn spelled_arg(&mut self, w: &next::Type, v: &TExpr) -> Option<Vec<TStmt>> {
         let s = spelled(w)?;
-        self.b.scopes.push(Default::default());
+        self.b.env.scopes.push(Default::default());
         let checks = self.spelled_checks(v, &s, CheckKind::RangeStore);
-        self.b.scopes.pop();
+        self.b.env.scopes.pop();
         Some(checks)
     }
     /// `v` held to `s`'s alphabet: a literal (`init`) with a character outside it is E0902; any
@@ -183,7 +183,7 @@ impl Infer<'_> {
                 return v;
             }
         }
-        self.b.scopes.push(Default::default());
+        self.b.env.scopes.push(Default::default());
         let tmp = self.temp("$spelled", v.ty.clone());
         let var = TExpr {
             kind: TK::Var(tmp),
@@ -191,7 +191,7 @@ impl Infer<'_> {
         };
         let mut stmts = vec![TStmt::Let(tmp, v)];
         stmts.extend(self.spelled_checks(&var, s, kind));
-        self.b.scopes.pop();
+        self.b.env.scopes.pop();
         let (ty, span) = (var.ty.clone(), var.span);
         TExpr {
             kind: TK::Block(stmts, Some(Box::new(var))),

@@ -307,7 +307,7 @@ impl<'a> Infer<'a> {
                 }
             }
         }
-        self.b.scopes.push(HashMap::new());
+        self.b.env.scopes.push(HashMap::new());
         let (mut ids, mut ptys, mut vals) = (Vec::new(), Vec::new(), Vec::new());
         // A pattern parameter is a slot of its own; the body opens by taking it apart (R06.1.3).
         let mut opens = Vec::new();
@@ -366,7 +366,7 @@ impl<'a> Infer<'a> {
         }
         let saved_ret = self.b.ret.clone();
         // A lambda is not part of the generator or lender around it: no `yield` or `lend` inside.
-        let saved_region = self.b.region.take();
+        let saved_region = self.b.env.region.take();
         let saved_loops = std::mem::take(&mut self.b.env.loops);
         let saved_frames = std::mem::take(&mut self.b.env.loop_frames);
         let ret_ty = ret_ty.map(|w| (w.ty.clone(), w.why));
@@ -376,7 +376,7 @@ impl<'a> Infer<'a> {
         // A nested `fn` was made before its block was checked; it also sees its siblings.
         let (id, group) = self.lambda_id(pre, &ptys, &ret);
         let outer_selves = self.b.nest.selves.len();
-        let depth = self.b.scopes.len();
+        let depth = self.b.env.scopes.len();
         if let Some(name) = me {
             self.b.nest.selves.push((name, id, depth));
         }
@@ -427,7 +427,7 @@ impl<'a> Infer<'a> {
         let b = self.no_int_default(before, span, b);
         let b = block(pre, b);
         self.b.ret = saved_ret;
-        self.b.region = saved_region;
+        self.b.env.region = saved_region;
         self.b.env.loops = saved_loops;
         self.b.env.loop_frames = saved_frames;
         self.b.nest.move_floor = saved_floor;
@@ -593,7 +593,10 @@ impl<'a> Infer<'a> {
     /// `n` inside the body of the lambda `let n = ...` binds, unless something inside shadows it.
     pub(super) fn itself(&self, n: &str, span: Span) -> Option<TExpr> {
         let &(_, id, depth) = self.b.nest.selves.iter().rev().find(|s| s.0 == n)?;
-        if self.b.scopes[depth - 1..].iter().any(|s| s.contains_key(n)) {
+        if self.b.env.scopes[depth - 1..]
+            .iter()
+            .any(|s| s.contains_key(n))
+        {
             return None;
         }
         Some(TExpr {

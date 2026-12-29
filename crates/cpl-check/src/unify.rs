@@ -848,7 +848,7 @@ impl<'a> Infer<'a> {
         };
         let input = self.is_input(&e);
         let ety = e.ty.clone();
-        self.b.scopes.push(HashMap::new());
+        self.b.env.scopes.push(HashMap::new());
         let tmp = self.temp("$parts", ety.clone());
         if input {
             self.b.env.input_parts.insert(tmp);
@@ -867,7 +867,7 @@ impl<'a> Infer<'a> {
             };
             parts.push(self.coerce(part, w, why));
         }
-        self.b.scopes.pop();
+        self.b.env.scopes.pop();
         let whole = TExpr {
             kind: TK::Struct(parts),
             ty: want.clone(),
@@ -1427,7 +1427,7 @@ impl Infer<'_> {
         }
         let fields = self.items.s(d1).fields.clone();
         let (from, to) = (Subst { tys: t1, sets: s1 }, Subst { tys: t2, sets: s2 });
-        self.b.scopes.push(HashMap::new());
+        self.b.env.scopes.push(HashMap::new());
         let tmp = self.temp("$widen", have.clone());
         let read = TExpr {
             kind: TK::Var(tmp),
@@ -1443,7 +1443,7 @@ impl Infer<'_> {
             };
             out.push(self.coerce(f, &to.ty(fty), Why::Checked));
         }
-        self.b.scopes.pop();
+        self.b.env.scopes.pop();
         TExpr {
             kind: TK::Block(
                 vec![TStmt::Let(tmp, e)],

@@ -37,7 +37,7 @@ impl Infer<'_> {
                 span,
             });
         };
-        let set = (self.b.frames.iter().rev()).find(|x| x.ctx == id && x.field == name.text);
+        let set = (self.b.env.frames.iter().rev()).find(|x| x.ctx == id && x.field == name.text);
         let (value, m) = match set {
             Some(x) => (x.value.clone(), self.b.module),
             None => (f.default.clone()?, c.module),

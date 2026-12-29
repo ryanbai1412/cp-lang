@@ -21,7 +21,7 @@ impl<'a> Infer<'a> {
         self.b.item = f.span.item.clone();
         let span = f.span.span;
         let mut vars: Vec<(TExpr, bool)> = Vec::new();
-        if let Some(l) = self.b.self_local {
+        if let Some(l) = self.b.env.self_local {
             vars.push((self.local_value(l, span), false));
         }
         for (&l, p) in params.iter().zip(&f.params) {
@@ -336,7 +336,7 @@ impl<'a> Infer<'a> {
     }
 
     fn local_value(&self, l: LocalId, span: Span) -> TExpr {
-        let ty = self.b.locals[l].ty.clone();
+        let ty = self.b.env.locals[l].ty.clone();
         lit(TK::Var(VarRef::Local(l)), ty, span)
     }
 

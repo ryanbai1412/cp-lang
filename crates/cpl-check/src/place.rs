@@ -230,7 +230,7 @@ impl Infer<'_> {
         let Ok((root, keys)) = self.hoist_indices(&ix, out) else {
             return;
         };
-        let sym = self.b.syms.of(self.syms, &n);
+        let sym = self.b.env.syms.of(self.syms, &n);
         let item = self.b.item.clone();
         let top = (self.top_keys.iter()).position(|(i, s, ..)| *i == item && Some(*s) == sym);
         self.place.bound = true;

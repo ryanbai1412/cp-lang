@@ -106,7 +106,7 @@ impl Infer<'_> {
         let mut own = Body::new(k.module);
         own.item = k.item.clone();
         own.konst = Some(c.0);
-        own.scopes.push(HashMap::new());
+        own.env.scopes.push(HashMap::new());
         own.env.let_ranges = (self.b.env.let_ranges.iter())
             .filter(|(v, _)| matches!(v, VarRef::Global(_)))
             .map(|(v, r)| (*v, *r))
@@ -127,7 +127,7 @@ impl Infer<'_> {
         for s in &mut out {
             self.zonk_stmt(s);
         }
-        let mut locals = std::mem::take(&mut self.b.locals);
+        let mut locals = std::mem::take(&mut self.b.env.locals);
         for l in &mut locals {
             l.ty = self.zonk(&l.ty);
         }

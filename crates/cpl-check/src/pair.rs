@@ -166,7 +166,7 @@ impl Infer<'_> {
             sets: &f.sets,
         }
         .ty(&elem);
-        self.b.scopes.push(Default::default());
+        self.b.env.scopes.push(Default::default());
         let var = self.temp("$lent", elem.clone());
         let lent = TExpr {
             kind: TK::Var(var),
@@ -175,7 +175,7 @@ impl Infer<'_> {
         };
         let mut body = Vec::new();
         inner(self, lent, &mut body);
-        self.b.scopes.pop();
+        self.b.env.scopes.pop();
         let body = TExpr {
             kind: TK::Block(body, None),
             ty: Ty::Unit,

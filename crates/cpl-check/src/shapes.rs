@@ -40,7 +40,7 @@ impl Infer<'_> {
         let (VarRef::Local(l), _) = self.lookup(&name)? else {
             return None;
         };
-        let first = self.b.locals.iter().position(|x| x.name == name);
+        let first = self.b.env.locals.iter().position(|x| x.name == name);
         (first == Some(l)).then_some((l, p.mutable))
     }
     /// `if let s = seen`: where this copy is passed `seen`, `s` is another name for it and the
@@ -63,10 +63,10 @@ impl Infer<'_> {
         let name = t.text().to_string();
         let mk = |kind, ty| TExpr { kind, ty, span };
         if passed {
-            self.b.scopes.last_mut()?.insert(name, l);
+            self.b.env.scopes.last_mut()?.insert(name, l);
             return Some(self.cond_in(more, span));
         }
-        let inner = self.optional_of(&self.b.locals[l].ty)?;
+        let inner = self.optional_of(&self.b.env.locals[l].ty)?;
         let s = self.bind_as(&name, inner.clone(), true, span);
         self.binds(s, &t);
         let rest = self.cond_in(more, span);

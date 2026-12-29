@@ -16,14 +16,14 @@ use cpl_ty::intr::Scalar;
 impl<'a> Infer<'a> {
     /// The innermost scope.
     pub(super) fn scope(&mut self) -> &mut HashMap<String, usize> {
-        if self.b.scopes.is_empty() {
-            self.b.scopes.push(HashMap::new());
+        if self.b.env.scopes.is_empty() {
+            self.b.env.scopes.push(HashMap::new());
         }
-        let last = self.b.scopes.len() - 1;
-        &mut self.b.scopes[last]
+        let last = self.b.env.scopes.len() - 1;
+        &mut self.b.env.scopes[last]
     }
     pub(super) fn add_local(&mut self, name: &str, ty: Ty) -> LocalId {
-        self.b.locals.push(Local {
+        self.b.env.locals.push(Local {
             binds: None,
             name: name.to_string(),
             ty,
@@ -34,7 +34,7 @@ impl<'a> Infer<'a> {
             synthetic: false,
             temp: false,
         });
-        let id = self.b.locals.len() - 1;
+        let id = self.b.env.locals.len() - 1;
         self.scope().insert(name.to_string(), id);
         id
     }
@@ -87,7 +87,7 @@ impl<'a> Infer<'a> {
     }
     /// Whether a binding here is one of the program's top-level ones, not a block's in them.
     pub(super) fn at_top(&self) -> bool {
-        self.top_code() && self.b.scopes.len() == self.b.env.top_depth
+        self.top_code() && self.b.env.scopes.len() == self.b.env.top_depth
     }
     /// Whether the code being checked is the program's top level (or a module's), whose
     /// bindings are globals: not a fn's body nor a const's initializer.
@@ -102,7 +102,7 @@ impl<'a> Infer<'a> {
     /// Which top-level value (R02.10.3) `name` bound by the current item is: its global was
     /// made before checking, found by item and Sym.
     fn top_at(&self, name: &str) -> Option<usize> {
-        let sym = self.b.syms.of(self.syms, name);
+        let sym = self.b.env.syms.of(self.syms, name);
         let item = &self.b.item;
         (self.top_keys.iter()).position(|(i, n, ..)| i == item && Some(*n) == sym)
     }
@@ -126,19 +126,19 @@ impl<'a> Infer<'a> {
                 VarRef::Global(self.globals.len() - 1)
             }
             Some(_) => {
-                self.b.locals.push(local);
-                VarRef::Local(self.b.locals.len() - 1)
+                self.b.env.locals.push(local);
+                VarRef::Local(self.b.env.locals.len() - 1)
             }
         }
     }
     pub(super) fn lookup(&self, name: &str) -> Option<(VarRef, Ty)> {
-        for (depth, s) in self.b.scopes.iter().enumerate().rev() {
+        for (depth, s) in self.b.env.scopes.iter().enumerate().rev() {
             if let Some(id) = s.get(name) {
                 return Some(if self.top_code() {
                     let _ = depth;
                     (VarRef::Global(*id), self.globals[*id].ty.clone())
                 } else {
-                    (VarRef::Local(*id), self.b.locals[*id].ty.clone())
+                    (VarRef::Local(*id), self.b.env.locals[*id].ty.clone())
                 });
             }
         }
@@ -147,7 +147,7 @@ impl<'a> Infer<'a> {
             return None;
         }
         // A body names a top-level value by key; only link gives it its global (structure.md 1b).
-        let sym = self.b.syms.of(self.syms, name);
+        let sym = self.b.env.syms.of(self.syms, name);
         let top = sym.and_then(|s| self.names.top_value(self.program, s));
         if let (false, Some(t)) = (self.top_code(), top) {
             let ty = self.globals[self.top_slot(t)].ty.clone();
@@ -166,16 +166,16 @@ impl<'a> Infer<'a> {
                 span,
             });
         }
-        let id = self.b.self_local?;
+        let id = self.b.env.self_local?;
         Some(TExpr {
             kind: TK::Var(VarRef::Local(id)),
-            ty: self.b.locals[id].ty.clone(),
+            ty: self.b.env.locals[id].ty.clone(),
             span,
         })
     }
     /// Opens a scope, which `close_scope` closes.
     pub(super) fn open_scope(&mut self) {
-        self.b.scopes.push(HashMap::new());
+        self.b.env.scopes.push(HashMap::new());
     }
 
     /// What a block does around its statements: a scope of their own, the checks and
@@ -190,13 +190,13 @@ impl<'a> Infer<'a> {
         self.open_scope();
         let mut out = Vec::new();
         let outer = self.b.nest.group.len();
-        let (doms_at, locals_at) = (self.b.env.block_doms.len(), self.b.locals.len());
+        let (doms_at, locals_at) = (self.b.env.block_doms.len(), self.b.env.locals.len());
         let globals_at = self.globals.len();
         let checks_kept = self.checks_kept;
-        let frames = self.b.frames.len();
+        let frames = self.b.env.frames.len();
         let value = fill(self, &mut out);
         self.checks_kept = checks_kept;
-        self.b.frames.truncate(frames);
+        self.b.env.frames.truncate(frames);
         self.captures_set(outer, &out);
         self.b.nest.group.truncate(outer);
         self.close_scope(span);
@@ -218,7 +218,7 @@ impl<'a> Infer<'a> {
             } else {
                 &[]
             };
-            let before = self.b.locals[..locals_at].iter().chain(globals);
+            let before = self.b.env.locals[..locals_at].iter().chain(globals);
             for l in before {
                 if found.is_some() {
                     break;
@@ -407,7 +407,7 @@ impl<'a> Infer<'a> {
         if let (next::Decl::TypeAlias(a), Some(n)) = (d, &name) {
             if let (Some(t), None) = (a.ty(), a.generics()) {
                 let ty = self.body_ty(&t, out);
-                let sym = self.b.syms.intern(self.syms, n);
+                let sym = self.b.env.syms.intern(self.syms, n);
                 self.b.env.types.insert(sym, ty);
                 return;
             }
@@ -445,7 +445,7 @@ impl<'a> Infer<'a> {
             let at = self.at(s);
             // The held items stay top-level items: their `let`s fill their own top values.
             let inside: InPlace<'_> = Box::new(move |this, body| {
-                let depth = std::mem::replace(&mut this.b.env.top_depth, this.b.scopes.len());
+                let depth = std::mem::replace(&mut this.b.env.top_depth, this.b.env.scopes.len());
                 this.items_placed(&inner, body);
                 this.b.env.top_depth = depth;
             });
@@ -461,7 +461,7 @@ impl<'a> Infer<'a> {
     /// Condition `c` in a scope it opens: each `let` binds there, and so does each `is` when
     /// `header`; in a comprehension's filter an `is` is a value, its names only its own (decision 111).
     fn cond_binding(&mut self, c: &next::Condition, header: bool) -> TExpr {
-        self.b.scopes.push(HashMap::new());
+        self.b.env.scopes.push(HashMap::new());
         let mut tests = Vec::new();
         for part in c.parts() {
             match part {
@@ -591,9 +591,9 @@ impl<'a> Infer<'a> {
     pub(super) fn matched_value(&mut self, e: &next::Expr, span: Span) -> TExpr {
         let mut tests = Vec::new();
         tests_of(e.clone(), &mut tests);
-        self.b.scopes.push(HashMap::new());
+        self.b.env.scopes.push(HashMap::new());
         let t = self.cond_in(&tests, span);
-        let scope = self.b.scopes.pop().unwrap_or_default();
+        let scope = self.b.env.scopes.pop().unwrap_or_default();
         let first = tests.iter().find_map(|t| match t {
             Test::Match(p, v, _) => Some((self.at(v), self.at(p))),
             _ => None,
@@ -799,9 +799,9 @@ impl<'a> Infer<'a> {
             }
             // `tree.Pre` is the domain the whole value owns as its `tree.Pre`.
             if let (Some(n), Some(field)) = (bound, names.get(i)) {
-                let field = self.b.syms.intern(self.syms, field);
-                let part = self.b.syms.intern(self.syms, n.text());
-                let held = self.b.syms.intern(self.syms, &held);
+                let field = self.b.env.syms.intern(self.syms, field);
+                let part = self.b.env.syms.intern(self.syms, n.text());
+                let held = self.b.env.syms.intern(self.syms, &held);
                 self.hand_down(held, field, part);
             }
         }
@@ -1160,7 +1160,7 @@ impl<'a> Infer<'a> {
     /// `lend place`: a lender's one lend of its place (R05.6); in a read lend, the place's
     /// value is returned (R05.6.3).
     pub(super) fn lend_stmt(&mut self, place: &next::Expr, span: Span, out: &mut Vec<TStmt>) {
-        match self.b.region.clone() {
+        match self.b.env.region.clone() {
             // Every path through a lender reaches one `lend`; inside a loop it could run twice.
             Some((true, _)) if self.b.env.loops > 0 => {
                 let code = cpl_diag::codes::BAD_PROJECTION;
@@ -1272,10 +1272,10 @@ impl<'a> Infer<'a> {
                 };
                 let hi = self.expr_to(&count, &Ty::Int, Why::Repeat);
                 self.b.env.loops += 1;
-                self.b.scopes.push(HashMap::new());
+                self.b.env.scopes.push(HashMap::new());
                 let var = self.temp("$each", Ty::Int);
                 let b = self.block(&body, None);
-                self.b.scopes.pop();
+                self.b.env.scopes.pop();
                 self.b.env.loops -= 1;
                 out.push(TStmt::For(var, lo, hi, Box::new(b), false));
             }
@@ -1299,7 +1299,7 @@ impl<'a> Infer<'a> {
                 if y.is_from() {
                     return self.yield_all(&v, span, out);
                 }
-                match self.b.region.clone() {
+                match self.b.env.region.clone() {
                     Some((false, t)) => {
                         let v = self.expr_to(&v, &t, Why::Yields(self.b.decl));
                         out.push(TStmt::Yield(v));
@@ -1397,15 +1397,15 @@ impl<'a> Infer<'a> {
                 self.checks_kept = k;
                 out.push(TStmt::Checks(k));
             }
-            return self.b.frames.extend(frames);
+            return self.b.env.frames.extend(frames);
         };
-        let n = self.b.frames.len();
-        self.b.frames.extend(frames);
+        let n = self.b.env.frames.len();
+        self.b.env.frames.extend(frames);
         let b = match kept {
             Some(k) => self.block_keeping(k, &body, span),
             None => self.block(&body, None),
         };
-        self.b.frames.truncate(n);
+        self.b.env.frames.truncate(n);
         out.push(TStmt::Expr(b));
     }
     /// The checks kept under `with checks(...)` here (R09.4): each field keeps its check on or
@@ -1464,13 +1464,13 @@ impl<'a> Infer<'a> {
         let axes = self.name_ranges(t, out);
         let mut generics = self.b.generics.clone();
         for h in holes {
-            let h = self.b.syms.intern(self.syms, h);
+            let h = self.b.env.syms.intern(self.syms, h);
             generics.push(h);
         }
         let at = decls::BodyScope {
             tables: self.tables,
             names: self.names,
-            syms: &self.b.syms.over(self.syms),
+            syms: &self.b.env.syms.over(self.syms),
             m: self.b.module,
             generics: &generics,
             doms: self.b_doms(),
@@ -1578,7 +1578,7 @@ impl<'a> Infer<'a> {
         span: Span,
         kind: CheckKind,
     ) -> TExpr {
-        self.b.scopes.push(HashMap::new());
+        self.b.env.scopes.push(HashMap::new());
         let tmp = self.temp("$ranged", Ty::Int);
         let var = TExpr {
             kind: TK::Var(tmp),
@@ -1601,7 +1601,7 @@ impl<'a> Infer<'a> {
                 ));
             }
         }
-        self.b.scopes.pop();
+        self.b.env.scopes.pop();
         TExpr {
             kind: TK::Block(stmts, Some(Box::new(var))),
             ty: Ty::Int,

@@ -647,7 +647,7 @@ struct Mode {
     assigning: Option<Span>,
 }
 
-/// The blocks and loops around the code being checked: `Env` (5.1a), its locals still the body's.
+/// The blocks and loops around the code being checked: `Env` (5.1a), with the locals.
 #[derive(Default)]
 struct Env {
     doms: HashMap<Sym, Ty>,
@@ -682,6 +682,15 @@ struct Env {
     framed: Option<u32>,
     /// The `?` extents being checked, innermost last, and the statement right-hand side that is one.
     tries: Vec<question::Extent>,
+    locals: Vec<Local>,
+    /// The names this body binds that no declaration gave.
+    syms: BodySyms,
+    scopes: Vec<HashMap<String, LocalId>>,
+    self_local: Option<LocalId>,
+    /// What the fn being checked yields or lends.
+    region: Option<(bool, Ty)>,
+    /// The fields `with` lines set around the code being checked, innermost last (R09.1.2).
+    frames: Vec<CtxFrame>,
 }
 
 /// The body's said-once sets: what the `Sink` will hold per body (5.1a).
@@ -753,15 +762,6 @@ struct Body {
     /// The library const whose initializer this body is.
     konst: Option<cpl_base::ids::ItemNo>,
     generics: Vec<Sym>,
-    locals: Vec<Local>,
-    /// The names this body binds that no declaration gave.
-    syms: BodySyms,
-    scopes: Vec<HashMap<String, LocalId>>,
-    self_local: Option<LocalId>,
-    /// The result the body's value and its `return`s are held to, and what wants it.
-    ret: (Ty, Why),
-    /// What the fn being checked yields or lends.
-    region: Option<(bool, Ty)>,
     /// The flags the check runs under.
     mode: Mode,
     /// The nested fns and lambdas being made around the code being checked.
@@ -777,8 +777,6 @@ struct Body {
     item: ItemId,
     /// The module whose names the code being checked sees.
     module: ModId,
-    /// The fields `with` lines set around the code being checked, innermost last (R09.1.2).
-    frames: Vec<CtxFrame>,
     /// This body's variables and the trials' undo log.
     solver: solver::Solver,
     /// The lambdas and set-passing calls this body made, written out as it closes.
@@ -795,6 +793,8 @@ struct Body {
     close: Close,
     /// What this body already said, so each is said once.
     once: Once,
+    /// The result the body's value and its `return`s are held to, and what wants it.
+    ret: (Ty, Why),
     /// The blocks and loops around the code being checked.
     env: Env,
 }
@@ -808,7 +808,6 @@ type Adds = (
 impl Body {
     fn new(module: ModId) -> Body {
         Body {
-            frames: Vec::new(),
             solver: Default::default(),
             records: Default::default(),
             adds: (HashMap::new(), HashMap::new()),
@@ -818,16 +817,17 @@ impl Body {
             shown: None,
             konst: None,
             generics: Vec::new(),
-            locals: Vec::new(),
-            syms: BodySyms::default(),
-            scopes: vec![HashMap::new()],
-            self_local: None,
-            ret: (Ty::Unit, Why::Unsaid),
-            region: None,
             mode: Mode::default(),
             nest: Nest::default(),
+            ret: (Ty::Unit, Why::Unsaid),
             env: Env {
                 top_depth: 1,
+                locals: Vec::new(),
+                scopes: vec![HashMap::new()],
+                syms: BodySyms::default(),
+                self_local: None,
+                region: None,
+                frames: Vec::new(),
                 ..Env::default()
             },
             close: Close::default(),
@@ -1476,7 +1476,7 @@ impl<'a> Infer<'a> {
     }
     /// A trait's fn's copy has each impl's checked under the same values; lower pairs them.
     pub(crate) fn ctx_copy(&mut self, id: FnId) -> u64 {
-        let around: Vec<CtxFrame> = self.b.frames.iter().rev().cloned().collect();
+        let around: Vec<CtxFrame> = self.b.env.frames.iter().rev().cloned().collect();
         let k = self.copy_under(id, &around);
         let f = self.items.f(id);
         if let (Some(Owner::Trait(t)), true) = (f.owner, k != 0) {
@@ -1627,7 +1627,7 @@ impl<'a> Infer<'a> {
         self.b.generics = f.generics.clone();
         // A fn's result slots are set parameters after its own: each call passes its sets.
         self.b.solver.params = f.n_sets + f.n_ret_sets;
-        self.b.locals = Vec::new();
+        self.b.env.locals = Vec::new();
         // What a local was known to hold belongs to the body that bound it (R02.10.2).
         (self.b.env.let_ranges).retain(|v, _| matches!(v, VarRef::Global(_)));
         // A body names a top-level `let` by key: its known range carries over under that key.
@@ -1637,15 +1637,15 @@ impl<'a> Infer<'a> {
                 self.b.env.let_ranges.insert(t, r);
             }
         }
-        self.b.syms = BodySyms::default();
-        self.b.scopes = vec![HashMap::new()];
+        self.b.env.syms = BodySyms::default();
+        self.b.env.scopes = vec![HashMap::new()];
         self.b.item = f.item.clone();
-        self.b.self_local = None;
+        self.b.env.self_local = None;
         // A top-level fn reads the contexts it was written in, and a `uses` fn its caller's
         // (R09.1.3): `frames` are the values this copy of it is checked under.
-        let frames = std::mem::replace(&mut self.b.frames, frames);
+        let frames = std::mem::replace(&mut self.b.env.frames, frames);
         if let Some(ty) = f.self_ty.clone().filter(|_| f.self_mode != SelfMode::None) {
-            self.b.self_local = Some(self.add_local(&f.self_name, ty));
+            self.b.env.self_local = Some(self.add_local(&f.self_name, ty));
         }
         let mut params = Vec::new();
         for t in (f.params.iter().map(|p| &p.ty)).chain([&f.ret]) {
@@ -1661,12 +1661,12 @@ impl<'a> Infer<'a> {
             let l = self.add_local(&p.name, ty);
             // A `_` parameter: decls gives it no name. Only a `mut` or `var` parameter is a
             // place the body may write (R3, R05.4.3).
-            self.b.locals[l].temp = p.name.is_empty();
-            self.b.locals[l].fixed = !p.mutable && !p.owned;
+            self.b.env.locals[l].temp = p.name.is_empty();
+            self.b.env.locals[l].fixed = !p.mutable && !p.owned;
             params.push(l);
         }
         let n = f.n_sets;
-        self.b.region =
+        self.b.env.region =
             (f.region.clone()).map(|(l, t)| (l, map_slots(&t, &|k| SetTy::Param(n + k))));
         let ret = self.own_ret(id, assume(&d.f(id).ret), &at);
         self.b.ret = (map_slots(&ret, &|k| SetTy::Param(n + k)), Why::Ret(id));
@@ -1699,7 +1699,7 @@ impl<'a> Infer<'a> {
             // A trait's fn whose body is an operation on `Self`, as `Domain`'s are.
             _ if f.intrinsic.is_some() => {
                 let span = Span::new(0, 0);
-                let arg = match self.b.self_local {
+                let arg = match self.b.env.self_local {
                     Some(l) => Some((l, Ty::Param(0))),
                     None => params.first().map(|&l| (l, Ty::Int)),
                 };
@@ -1791,14 +1791,14 @@ impl<'a> Infer<'a> {
             },
         };
         self.close_body();
-        self.b.frames = frames;
+        self.b.env.frames = frames;
         let mut out = TypedFn {
-            self_local: self.b.self_local,
+            self_local: self.b.env.self_local,
             params,
-            locals: std::mem::take(&mut self.b.locals),
+            locals: std::mem::take(&mut self.b.env.locals),
             body,
             ret,
-            region: self.b.region.take(),
+            region: self.b.env.region.take(),
             requires: Vec::new(),
             calls: Vec::new(),
             ctx: Vec::new(),
@@ -1820,14 +1820,14 @@ impl<'a> Infer<'a> {
         self.b.decl = None;
         self.made = top_made;
         self.b.module = self.program;
-        self.b.region = None;
+        self.b.env.region = None;
         self.b.env.doms = top_doms;
         self.b.env.owned = top_owned;
         self.b.env.memo_clears = top_clears;
         self.b.generics = Vec::new();
         self.b.solver.params = 0;
-        self.b.self_local = None;
-        self.b.scopes = vec![HashMap::new()];
+        self.b.env.self_local = None;
+        self.b.env.scopes = vec![HashMap::new()];
         // An instance's arguments as its check fixed them, read while its variables are its own.
         if let Some(done) = &self.inst {
             self.inst_done = done.iter().map(|t| self.concrete(t)).collect();

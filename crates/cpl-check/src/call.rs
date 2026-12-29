@@ -229,7 +229,7 @@ impl Infer<'_> {
             let at = decls::BodyScope {
                 tables: self.tables,
                 names: self.names,
-                syms: &self.b.syms.over(self.syms),
+                syms: &self.b.env.syms.over(self.syms),
                 m: self.b.module,
                 generics: &self.b.generics,
                 doms: self.b_doms(),
@@ -1165,7 +1165,7 @@ impl Infer<'_> {
     /// name, so `k`'s written range reads `n` as `a`, and `b` is checked into it here, at the
     /// call, where an ordinary range parameter's argument is (R06.4.1).
     fn check_jagged(&mut self, formals: &[Formal<'_>], out: &mut [TArg], pre: &mut Vec<TStmt>) {
-        self.b.scopes.push(HashMap::new());
+        self.b.env.scopes.push(HashMap::new());
         for (f, a) in formals.iter().zip(out.iter_mut()) {
             if let (TArg::Value(v), false) = (a, f.variadic) {
                 let ty = v.ty.clone();
@@ -1191,7 +1191,7 @@ impl Infer<'_> {
             let tmp = self.temp("$jagged", ty);
             pre.push(TStmt::Let(tmp, checked));
         }
-        self.b.scopes.pop();
+        self.b.env.scopes.pop();
     }
     pub(super) fn arg(&mut self, a: &CallArg, pty: &Ty, pmut: bool, why: super::why::Why) -> TArg {
         let x = match &a.value {
@@ -1300,7 +1300,7 @@ impl Infer<'_> {
         };
         for field in ["sep", "precision"] {
             let named = |a: &CallArg| a.label.as_deref() == Some(field);
-            let set = (self.b.frames.iter().rev()).find(|x| x.ctx == io && x.field == field);
+            let set = (self.b.env.frames.iter().rev()).find(|x| x.ctx == io && x.field == field);
             if let (false, Some(x)) = (args.iter().any(named), set) {
                 let at = self.at(&x.value);
                 out.push(CallArg::labelled(
@@ -1326,7 +1326,7 @@ impl Infer<'_> {
         f(&decls::BodyScope {
             tables: self.tables,
             names: self.names,
-            syms: &self.b.syms.over(self.syms),
+            syms: &self.b.env.syms.over(self.syms),
             m: self.b.module,
             generics: &self.b.generics,
             doms: self.b_doms(),

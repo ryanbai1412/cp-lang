@@ -52,7 +52,7 @@ impl Infer<'_> {
     /// `e` as an extent wanting `want`: an optional, `None` when any `?` in it found `None`.
     pub(super) fn extent(&mut self, e: &next::Expr, want: Option<&Ty>) -> TExpr {
         let inner = want.map(|w| self.optional_of(w).unwrap_or_else(|| w.clone()));
-        let depth = self.b.scopes.len();
+        let depth = self.b.env.scopes.len();
         self.b.env.tries.push(Extent {
             depth,
             held: Vec::new(),
@@ -93,7 +93,7 @@ impl Infer<'_> {
     /// `x?` inside an extent: `x`'s value, held so the extent can test it first.
     pub(super) fn question(&mut self, x: &next::Expr, span: Span) -> TExpr {
         let open = self.b.env.tries.last().map(|t| t.depth);
-        if open != Some(self.b.scopes.len()) {
+        if open != Some(self.b.env.scopes.len()) {
             // A `?` with no extent of its own around it, or under a name the extent can't see.
             let kind = "Try".to_string();
             let said = self.fail(span, Unbuilt::Expression { kind });
@@ -109,9 +109,9 @@ impl Infer<'_> {
             }
             return Self::error_said(span, cause);
         };
-        self.b.scopes.push(HashMap::new());
+        self.b.env.scopes.push(HashMap::new());
         let t = self.temp("$q", v.ty.clone());
-        self.b.scopes.pop();
+        self.b.env.scopes.pop();
         let read = TExpr {
             kind: TK::Var(t),
             ty: v.ty.clone(),

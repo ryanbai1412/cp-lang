@@ -69,7 +69,7 @@ impl Infer<'_> {
                 let at = decls::BodyScope {
                     tables: self.tables,
                     names: self.names,
-                    syms: &self.b.syms.over(self.syms),
+                    syms: &self.b.env.syms.over(self.syms),
                     m: self.b.module,
                     generics: &self.b.generics,
                     doms: self.b_doms(),
@@ -438,7 +438,7 @@ impl Infer<'_> {
     }
     /// A name that is a domain: one declared in a body, or a type parameter used as one.
     pub(super) fn domain_ty(&self, n: &str) -> Option<Ty> {
-        let sym = self.b.syms.of(self.syms, n);
+        let sym = self.b.env.syms.of(self.syms, n);
         // A fn's own type parameter is nearer than any domain declared outside it.
         if let Some(p) = sym.and_then(|s| self.b.generics.iter().position(|g| *g == s)) {
             return Some(Ty::Param(p));
@@ -456,7 +456,7 @@ impl Infer<'_> {
             let at = decls::BodyScope {
                 tables: self.tables,
                 names: self.names,
-                syms: &self.b.syms.over(self.syms),
+                syms: &self.b.env.syms.over(self.syms),
                 m: self.b.module,
                 generics: &self.b.generics,
                 doms: self.b_doms(),

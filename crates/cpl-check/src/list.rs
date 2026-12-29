@@ -153,7 +153,7 @@ impl Infer<'_> {
     ) -> TExpr {
         let cells = self.cells_wanted(xs, want);
         let want = cells.as_ref().or(want);
-        self.b.scopes.push(HashMap::new());
+        self.b.env.scopes.push(HashMap::new());
         let e = match self.new_list("$list", xs.len(), want, span) {
             Ok((l, init)) => {
                 let mut stmts = vec![init];
@@ -165,7 +165,7 @@ impl Infer<'_> {
             }
             Err(said) => Self::error_said(span, said),
         };
-        self.b.scopes.pop();
+        self.b.env.scopes.pop();
         e
     }
 
@@ -237,7 +237,7 @@ impl Infer<'_> {
         let Some(body) = body else {
             return self.unread(span);
         };
-        self.b.scopes.push(HashMap::new());
+        self.b.env.scopes.push(HashMap::new());
         let e = match self.new_list("$comp", 0, want, span) {
             Ok((l, init)) => {
                 let mut stmts = vec![init];
@@ -260,7 +260,7 @@ impl Infer<'_> {
         want: Option<&Ty>,
         span: Span,
     ) -> TExpr {
-        self.b.scopes.push(HashMap::new());
+        self.b.env.scopes.push(HashMap::new());
         let e = match self.new_list("$fill", 0, want, span) {
             Ok((l, init)) => {
                 let mut stmts = vec![init];
@@ -401,7 +401,7 @@ impl Infer<'_> {
             }
             None => self.construct(sid, targs, sets, &[], span, None),
         };
-        self.b.scopes.push(HashMap::new());
+        self.b.env.scopes.push(HashMap::new());
         let var = self.temp("$map", ty.clone());
         if let Some(r) = self.row_mut(var) {
             r.mutable = true;
@@ -420,7 +420,7 @@ impl Infer<'_> {
             };
             stmts.push(TStmt::Expr(set));
         }
-        self.b.scopes.pop();
+        self.b.env.scopes.pop();
         mk(
             TK::Block(stmts, Some(Box::new(mk(TK::Var(var), ty.clone())))),
             ty,

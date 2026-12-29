@@ -15,15 +15,15 @@ impl Infer<'_> {
     ) -> TExpr {
         // The caller's type parameters stay unnamed but still number a lambda's: `by: T -> K =
         // x => x` read in a generic fn is an instance per the caller's type arguments.
-        let blank = self.b.syms.intern(self.syms, "");
+        let blank = self.b.env.syms.intern(self.syms, "");
         let unnamed = vec![blank; self.b.generics.len()];
         let module = std::mem::replace(&mut self.b.module, m);
         let from = TStmt::Item(item.clone());
         let item = std::mem::replace(&mut self.b.item, item);
         // A per-call copy of the default records nothing (editor/resolution.md §4).
         let resolving = std::mem::replace(&mut self.b.recorded.on, false);
-        let scopes = std::mem::replace(&mut self.b.scopes, vec![Default::default()]);
-        let self_local = self.b.self_local.take();
+        let scopes = std::mem::replace(&mut self.b.env.scopes, vec![Default::default()]);
+        let self_local = self.b.env.self_local.take();
         let generics = std::mem::replace(&mut self.b.generics, unnamed);
         let shown = self
             .b
@@ -36,8 +36,8 @@ impl Infer<'_> {
         self.b.module = module;
         self.b.recorded.on = resolving;
         self.b.item = item;
-        self.b.scopes = scopes;
-        self.b.self_local = self_local;
+        self.b.env.scopes = scopes;
+        self.b.env.self_local = self_local;
         self.b.generics = generics;
         self.b.shown = shown;
         self.b.env.doms = doms;

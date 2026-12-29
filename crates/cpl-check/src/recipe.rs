@@ -69,9 +69,9 @@ impl Infer<'_> {
         };
         let recv = recv.map(|r| Box::new(hold(self, *r)));
         let args = args.into_iter().map(|a| hold(self, a)).collect();
-        self.b.scopes.push(HashMap::new());
+        self.b.env.scopes.push(HashMap::new());
         let var = self.temp("$item", elem.clone());
-        self.b.scopes.pop();
+        self.b.env.scopes.pop();
         let unit = |kind| TExpr {
             kind,
             ty: Ty::Unit,
@@ -183,7 +183,7 @@ impl Infer<'_> {
             moving: false,
             owned: false,
         });
-        self.b.scopes.push(HashMap::new());
+        self.b.env.scopes.push(HashMap::new());
         let mut ids = Vec::new();
         let mut args = Vec::new();
         for (i, t) in ps.iter().enumerate() {
@@ -206,7 +206,7 @@ impl Infer<'_> {
             span,
         };
         let body = self.recipe(Vec::new(), call);
-        self.b.scopes.pop();
+        self.b.env.scopes.pop();
         if let Some(l) = self.lambdas.get_mut(&id) {
             l.ret = body.ty.clone();
         }

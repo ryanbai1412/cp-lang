@@ -930,7 +930,7 @@ impl<'a> Infer<'a> {
         // A lambda or nested `fn` calling itself names it, not a `@free_form` std method (R11.2.3).
         let unbound = |cx: &Self, n: &str| cx.lookup(n).is_none() && cx.itself(n, span).is_none();
         let param = (name.as_deref())
-            .and_then(|n| self.b.syms.of(self.syms, n))
+            .and_then(|n| self.b.env.syms.of(self.syms, n))
             .and_then(|g| self.b.generics.iter().position(|x| *x == g));
         if let Some(e) = param.and_then(|i| self.param_fields_ctor(i, &args, span, want)) {
             return e;
@@ -1516,9 +1516,9 @@ impl Infer<'_> {
             Some(_) => (self.coerce(r, &opt, Why::Beside(l.span)), opt.clone()),
             None => (self.coerce(r, &inner, Why::Fallback(l.span)), inner.clone()),
         };
-        self.b.scopes.push(HashMap::new());
+        self.b.env.scopes.push(HashMap::new());
         let (bind, flag, val) = self.opened(l, payload);
-        self.b.scopes.pop();
+        self.b.env.scopes.pop();
         let val = self.coerce(val, &inner, Why::Checked);
         let val = if out == opt { self.some(val, opt) } else { val };
         let pick = mk(
@@ -1583,7 +1583,7 @@ impl Infer<'_> {
         }
         // `a <= b < c` is `a <= b and b < c` with `b` read once, and `c` not read
         // when the first link is false (R01.5.3).
-        self.b.scopes.push(HashMap::new());
+        self.b.env.scopes.push(HashMap::new());
         let mut prev = self.expr(&first, None);
         let mut links: Vec<(Vec<TStmt>, TExpr)> = Vec::new();
         for (k, (op, rhs)) in rest.iter().enumerate() {
@@ -1597,7 +1597,7 @@ impl Infer<'_> {
                     }
                     _ => Ok(self.expr(rhs, None)),
                 };
-                self.b.scopes.pop();
+                self.b.env.scopes.pop();
                 if rest.len() > 1 {
                     let text = cpl_diag::msgs::check::MIXED_COMPARISON_CHAIN_CHAINED_COMPARISONS_CANNOT_CONTAIN_IN.say(&[]);
                     let said = self.fail(
@@ -1623,13 +1623,13 @@ impl Infer<'_> {
             (prev, r) = self.link_operands(prev, rhs);
             // A comparison with an operand that is the error is the error, as `binary` is.
             if self.is_error(&prev.ty) || self.is_error(&r.ty) {
-                self.b.scopes.pop();
+                self.b.env.scopes.pop();
                 let tys = [&prev.ty, &r.ty];
                 return self.keyed_find(*op, (&first, rhs), rest.len(), tys, span);
             }
             if rest.len() == 1 {
                 if let Some(test) = self.presence(*op, &prev, &r, span) {
-                    self.b.scopes.pop();
+                    self.b.env.scopes.pop();
                     return test;
                 }
             }
@@ -1647,7 +1647,7 @@ impl Infer<'_> {
             links.push((hold, c));
             prev = r;
         }
-        self.b.scopes.pop();
+        self.b.env.scopes.pop();
         let mut acc: Option<TExpr> = None;
         for (hold, c) in links.into_iter().rev() {
             let c = match acc {

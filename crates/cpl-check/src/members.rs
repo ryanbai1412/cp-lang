@@ -96,7 +96,7 @@ impl Infer<'_> {
             return (None, Vec::new(), false);
         };
         let dom =
-            (self.b.syms.of(self.syms, &name)).is_some_and(|s| self.b_doms().get(&s).is_some());
+            (self.b.env.syms.of(self.syms, &name)).is_some_and(|s| self.b_doms().get(&s).is_some());
         let hidden = dom || self.lookup(&name).is_some();
         if let Some(d) = (self.struct_named(self.b.module, &name)).filter(|_| !hidden) {
             self.resolve(Self::first_tok(&n), Resolution::Type(TypeRef::Struct(d)));

@@ -321,11 +321,11 @@ impl Infer<'_> {
             .region
             .as_ref()
             .map_or_else(|| Ty::Error(self.unsaid(span)), |(_, t)| t.clone()));
-        self.b.scopes.push(HashMap::new());
+        self.b.env.scopes.push(HashMap::new());
         let name = format!("$cell{}", out.len());
         let var = self.temp(&name, elem.clone());
         if let VarRef::Local(l) = var {
-            self.b.locals[l].mutable = true;
+            self.b.env.locals[l].mutable = true;
         }
         let mut body = Vec::new();
         let cell = TExpr {
@@ -334,7 +334,7 @@ impl Infer<'_> {
             span,
         };
         inner(self, cell, &mut body);
-        self.b.scopes.pop();
+        self.b.env.scopes.pop();
         out.push(TStmt::Region {
             callee,
             recv: Some(Box::new(TArg::Mut(b))),

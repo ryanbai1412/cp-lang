@@ -153,7 +153,7 @@ impl Infer<'_> {
             return self.fn_item_value(f, span);
         }
         // `P` of `Mod<P>`, a value parameter, read as a value (R08.2.4).
-        if let Some(p) = (self.b.syms.of(self.syms, n))
+        if let Some(p) = (self.b.env.syms.of(self.syms, n))
             .and_then(|s| self.b.generics.iter().position(|g| *g == s))
             .filter(|p| {
                 self.b
@@ -289,10 +289,16 @@ impl Infer<'_> {
     /// The name in scope that `n`, unknown, is most likely a slip for.
     fn closest_name(&self, n: &str) -> Option<String> {
         let in_scope = |&(_, &id): &(&String, &usize)| match self.b.decl {
-            Some(_) => !self.b.locals[id].synthetic,
+            Some(_) => !self.b.env.locals[id].synthetic,
             None => !self.globals[id].synthetic,
         };
-        let scoped = self.b.scopes.iter().flat_map(|s| s.iter()).filter(in_scope);
+        let scoped = self
+            .b
+            .env
+            .scopes
+            .iter()
+            .flat_map(|s| s.iter())
+            .filter(in_scope);
         let globals = (self.global_names.iter()).filter(|&(_, &g)| !self.globals[g].synthetic);
         let module = self.names.names(self.b.module);
         let names = (module.iter().map(|(name, _)| self.syms.text(*name)))
