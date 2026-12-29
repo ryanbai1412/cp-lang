@@ -16,48 +16,11 @@ impl Infer<'_> {
     ) -> TExpr {
         let mk = |kind, ty| TExpr { kind, ty, span };
         let valued = otherwise.is_some();
-        let was_joining = self.b.mode.joining;
-        self.b.mode.joining = want.is_none() && valued;
-        let mut ty = want.filter(|_| valued).map(|w| w.ty.clone());
-        // The branch whose value gave the chain its type, when no expected type did.
-        let mut from = None;
-        let mut arms: Vec<Option<(TExpr, TExpr, bool)>> = branches.iter().map(|_| None).collect();
-        let mut else_ = None;
-        if let (Some(o), None) = (&otherwise, &ty) {
-            let none = |n: &next::NameRef| self.names_none(n);
-            let leaves = |b: &next::ArmBody| b.leaves(&|n| self.traps(n));
-            // An `else:` giving `None`, or leaving, gives no type: the first branch that does gives it.
-            let gn = gives_none(o, &none);
-            if gn || leaves(o) && branches.iter().any(|(_, b)| !leaves(b)) {
-                let first = (branches.iter())
-                    .position(|(_, b)| !leaves(b) && !(gn && gives_none(b, &none)));
-                if let Some(i) = first {
-                    let arm = self.if_arm(&branches[i], None);
-                    ty = Some(self.join_ty(&arm.1.ty.clone()));
-                    from = Some(arm.1.span);
-                    arms[i] = Some(arm);
-                }
-            } else {
-                self.b.mode.joining = was_joining;
-                let e = self.arm_body(o, None);
-                self.b.mode.joining = want.is_none();
-                let t = self.join_ty(&e.ty.clone());
-                let e = match !o.leaves(&|n| self.traps(n)) && self.shallow(&t) != Ty::Unit {
-                    true => self.coerce(e, &t, Why::Checked),
-                    false => e,
-                };
-                ty = Some(t);
-                from = Some(e.span);
-                else_ = Some(e);
-            }
-        }
-        for (arm, br) in arms.iter_mut().zip(&branches) {
-            if arm.is_none() {
-                // A branch of an `if` that gives no value is statements, its last `if` too.
-                *arm = Some(self.if_arm(br, arm_want(ty.as_ref(), from, want, valued)));
-            }
-        }
-        self.b.mode.joining = was_joining;
+        let was = self.b.mode;
+        let joining = self.join_mode(want.is_none() && valued);
+        let (ty, mut from, arms, else_) = self.with_mode(joining, |cx| {
+            cx.chain_type(&branches, &otherwise, want, was)
+        });
         let checked = else_.is_some();
         let else_ = match (else_, &otherwise) {
             (Some(e), _) => e,
@@ -90,6 +53,61 @@ impl Infer<'_> {
             tail = mk(TK::If(Box::new(c), Box::new(b), Box::new(tail)), ty.clone());
         }
         tail
+    }
+    /// An `if` chain's type and the arms that gave it, checked joining when no type is wanted:
+    /// the `else`'s, checked under `was`, or the first branch giving a value.
+    #[allow(clippy::type_complexity)]
+    fn chain_type(
+        &mut self,
+        branches: &[(next::Condition, next::ArmBody)],
+        otherwise: &Option<next::ArmBody>,
+        want: Option<Want<'_>>,
+        was: Mode,
+    ) -> (
+        Option<Ty>,
+        Option<Span>,
+        Vec<Option<(TExpr, TExpr, bool)>>,
+        Option<TExpr>,
+    ) {
+        let valued = otherwise.is_some();
+        let mut ty = want.filter(|_| valued).map(|w| w.ty.clone());
+        // The branch whose value gave the chain its type, when no expected type did.
+        let mut from = None;
+        let mut arms: Vec<Option<(TExpr, TExpr, bool)>> = branches.iter().map(|_| None).collect();
+        let mut else_ = None;
+        if let (Some(o), None) = (&otherwise, &ty) {
+            let none = |n: &next::NameRef| self.names_none(n);
+            let leaves = |b: &next::ArmBody| b.leaves(&|n| self.traps(n));
+            // An `else:` giving `None`, or leaving, gives no type: the first branch that does gives it.
+            let gn = gives_none(o, &none);
+            if gn || leaves(o) && branches.iter().any(|(_, b)| !leaves(b)) {
+                let first = (branches.iter())
+                    .position(|(_, b)| !leaves(b) && !(gn && gives_none(b, &none)));
+                if let Some(i) = first {
+                    let arm = self.if_arm(&branches[i], None);
+                    ty = Some(self.join_ty(&arm.1.ty.clone()));
+                    from = Some(arm.1.span);
+                    arms[i] = Some(arm);
+                }
+            } else {
+                let e = self.with_mode(was, |cx| cx.arm_body(o, None));
+                let t = self.join_ty(&e.ty.clone());
+                let e = match !o.leaves(&|n| self.traps(n)) && self.shallow(&t) != Ty::Unit {
+                    true => self.coerce(e, &t, Why::Checked),
+                    false => e,
+                };
+                ty = Some(t);
+                from = Some(e.span);
+                else_ = Some(e);
+            }
+        }
+        for (arm, br) in arms.iter_mut().zip(branches) {
+            if arm.is_none() {
+                // A branch of an `if` that gives no value is statements, its last `if` too.
+                *arm = Some(self.if_arm(br, arm_want(ty.as_ref(), from, want, valued)));
+            }
+        }
+        (ty, from, arms, else_)
     }
     fn if_arm(
         &mut self,

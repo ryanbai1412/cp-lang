@@ -464,63 +464,57 @@ impl Infer<'_> {
             let (Some(pat), Some(arm_body)) = (arm.pattern(), arm.body()) else {
                 continue;
             };
-            self.b.scopes.push(HashMap::new());
-            let mut binds = pattern::Binds::default();
-            let test = self.refute(&pat, &whole, false, &mut binds);
-            // A pattern in error says nothing of which values the arms meet.
-            counted &= binds.flaw.is_none();
-            let space = self.space(&pat, &xt);
-            if known
-                && self
-                    .useful(&rows, std::slice::from_ref(&space), &[Some(xt.clone())])
-                    .is_none()
-            {
-                self.err(
-                    self.at(&pat),
-                    Msg::verdict(
-                        cpl_diag::codes::UNREACHABLE_ARM,
-                        "this arm never runs: the arms before it match everything it does",
-                    ),
-                );
-            }
-            let guard = arm.guard().map(|g| self.bool_cond(&g));
-            let body = self.arm_body(&arm_body, ty.as_ref().map(|t| Want::new(t, why)));
-            self.close_scope(self.at(&arm));
-            // An arm that leaves gives no value, so it says nothing of the match's type.
-            let body = match &ty {
-                _ if arm_leaves(&arm_body, &|n| self.traps(n)) => body,
-                Some(t) if self.shallow(t) != Ty::Unit => self.coerce(body, t, why),
-                Some(_) => body,
-                // With no expected type, the arms meet in a type of their own, as an `if`'s do.
-                None => {
-                    let j = self.join_ty(&body.ty.clone());
-                    self.b.mode.joining = true;
-                    (ty, why) = (Some(j.clone()), Why::Branch(body.span));
-                    if self.shallow(&j) != Ty::Unit {
-                        self.coerce(body, &j, why)
-                    } else {
-                        body
+            // Once a joined arm gives the match its type, the arms after it join into it.
+            self.with_mode(
+                self.join_mode(was_joining || (want.is_none() && ty.is_some())),
+                |cx| {
+                    cx.b.scopes.push(HashMap::new());
+                    let mut binds = pattern::Binds::default();
+                    let test = cx.refute(&pat, &whole, false, &mut binds);
+                    // A pattern in error says nothing of which values the arms meet.
+                    counted &= binds.flaw.is_none();
+                    let space = cx.space(&pat, &xt);
+                    if known {
+                        cx.reached(&rows, &space, &xt, cx.at(&pat));
                     }
-                }
-            };
-            let bt = body.ty.clone();
-            // A guard sees the names, so they are bound before it, in the test.
-            built.push(match guard {
-                None => {
-                    rows.push(vec![space]);
-                    (
-                        test,
-                        false,
-                        mk(TK::Block(binds.lets, Some(Box::new(body))), bt),
-                    )
-                }
-                Some(g) => {
-                    let g = mk(TK::Block(binds.lets, Some(Box::new(g))), Ty::Bool);
-                    (Self::both(test, Some(g)), true, body)
-                }
-            });
+                    let guard = arm.guard().map(|g| cx.bool_cond(&g));
+                    let body = cx.arm_body(&arm_body, ty.as_ref().map(|t| Want::new(t, why)));
+                    cx.close_scope(cx.at(&arm));
+                    // An arm that leaves gives no value, so it says nothing of the match's type.
+                    let body = match &ty {
+                        _ if arm_leaves(&arm_body, &|n| cx.traps(n)) => body,
+                        Some(t) if cx.shallow(t) != Ty::Unit => cx.coerce(body, t, why),
+                        Some(_) => body,
+                        // With no expected type, the arms meet in a type of their own, as an `if`'s do.
+                        None => {
+                            let j = cx.join_ty(&body.ty.clone());
+                            (ty, why) = (Some(j.clone()), Why::Branch(body.span));
+                            if cx.shallow(&j) != Ty::Unit {
+                                cx.with_mode(cx.join_mode(true), |cx| cx.coerce(body, &j, why))
+                            } else {
+                                body
+                            }
+                        }
+                    };
+                    let bt = body.ty.clone();
+                    // A guard sees the names, so they are bound before it, in the test.
+                    built.push(match guard {
+                        None => {
+                            rows.push(vec![space]);
+                            (
+                                test,
+                                false,
+                                mk(TK::Block(binds.lets, Some(Box::new(body))), bt),
+                            )
+                        }
+                        Some(g) => {
+                            let g = mk(TK::Block(binds.lets, Some(Box::new(g))), Ty::Bool);
+                            (Self::both(test, Some(g)), true, body)
+                        }
+                    });
+                },
+            );
         }
-        self.b.mode.joining = was_joining;
         let ty = ty.unwrap_or(Ty::Unit);
         let missing = counted
             .then(|| self.useful(&rows, &[Space::Any], &[Some(xt.clone())]))
@@ -557,6 +551,19 @@ impl Infer<'_> {
         }
         self.b.scopes.pop();
         mk(TK::Block(stmts, Some(Box::new(tail))), ty)
+    }
+
+    /// An arm whose pattern meets only values the arms before it met never runs.
+    fn reached(&mut self, rows: &[Vec<pattern::Space>], space: &pattern::Space, xt: &Ty, at: Span) {
+        let tys = [Some(xt.clone())];
+        if self
+            .useful(rows, std::slice::from_ref(space), &tys)
+            .is_none()
+        {
+            let code = cpl_diag::codes::UNREACHABLE_ARM;
+            let say = "this arm never runs: the arms before it match everything it does";
+            self.err(at, Msg::verdict(code, say));
+        }
     }
 
     /// Sets the ends of one of a new value's own domains from its fields (R04b.1.7).

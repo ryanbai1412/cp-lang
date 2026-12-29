@@ -250,6 +250,13 @@ impl Infer<'_> {
             ..self.b.mode
         }
     }
+    /// The current mode, with sets of values meeting in one place joined when `on`.
+    pub(super) fn join_mode(&self, on: bool) -> Mode {
+        Mode {
+            joining: on,
+            ..self.b.mode
+        }
+    }
     /// `f`'s answer, checked under `mode`; the mode before it is restored after.
     pub(super) fn with_mode<T>(&mut self, mode: Mode, f: impl FnOnce(&mut Self) -> T) -> T {
         let was = std::mem::replace(&mut self.b.mode, mode);
