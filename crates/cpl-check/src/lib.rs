@@ -718,7 +718,7 @@ struct Body {
     /// The leaves from inside a part of a value this body already reported (E0410).
     left_parts: HashSet<SourceId>,
     /// The names of items the checker refused: a use of one is downstream of that refusal.
-    refused_names: Vec<String>,
+    refused_names: Vec<(String, Cause)>,
     /// Where a bare name is being set by `x = v`, while its target is checked.
     assigning: Option<Span>,
     /// While a comprehension's filter is checked, each name an `is` in it binds, with the

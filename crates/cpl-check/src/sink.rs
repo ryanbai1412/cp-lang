@@ -11,6 +11,8 @@ pub(super) struct Sink {
     /// The nodes whose syntax the parser repaired, such as a call whose `)` is never written:
     /// what is said at one is that damage's echo (check.md 4.3).
     damaged: std::collections::BTreeSet<SourceId>,
+    /// Places whose open types an earlier error explains: a call on a value holding it.
+    explained: std::collections::BTreeMap<SourceId, Cause>,
     /// Each variable that came to remember a failure, in order: a rewind forgets those it
     /// made with the diagnostics their causes name.
     failed: Vec<usize>,
@@ -66,6 +68,17 @@ impl Sink {
     }
     pub(super) fn is_damaged(&self, at: &SourceId) -> bool {
         self.damaged.contains(at)
+    }
+    pub(super) fn explain(&mut self, at: SourceId, cause: Cause) {
+        self.explained.entry(at).or_insert(cause);
+    }
+    /// The error that explains what is open at `at`, if `at` lies in a place one does.
+    pub(super) fn explained_over(&self, at: &SourceId) -> Option<&Cause> {
+        (self.explained.iter())
+            .find(|(d, _)| {
+                d.item == at.item && d.span.start <= at.span.start && at.span.end <= d.span.end
+            })
+            .map(|(_, c)| c)
     }
     /// The damage `at` lies in, if any.
     pub(super) fn damage_over(&self, at: &SourceId) -> Option<&SourceId> {

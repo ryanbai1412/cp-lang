@@ -15,6 +15,8 @@ impl Infer<'_> {
         span: Span,
         want: Option<&Ty>,
     ) -> TExpr {
+        let (TArg::Value(r) | TArg::Mut(r)) = &recv;
+        self.explain_by(&r.ty, span);
         if let Some(said) = self.aka_args(&f, &recv, call, span) {
             return Self::error_said(span, said);
         }

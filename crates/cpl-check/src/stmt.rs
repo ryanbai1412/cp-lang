@@ -415,7 +415,7 @@ impl<'a> Infer<'a> {
         let kind = super::kind_name(d);
         let said = self.fail(span, Unbuilt::Statement { kind });
         if let Some(n) = &name {
-            self.refuse_name(n);
+            self.refuse_name(n, said.clone());
             if !self.top_code() {
                 self.bind(n, Ty::Error(said));
             }

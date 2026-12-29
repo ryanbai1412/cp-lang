@@ -56,6 +56,7 @@ impl<'a> Infer<'a> {
         mutates: bool,
     ) -> TExpr {
         let rt = self.recv_ty(&recv.ty);
+        self.explain_by(&rt, span);
         if let Some(cause) = self.top_error(&rt) {
             self.fail_args(&args, &cause);
             return Self::error_said(span, cause);

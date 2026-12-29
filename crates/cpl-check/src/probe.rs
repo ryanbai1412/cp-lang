@@ -76,11 +76,16 @@ impl Infer<'_> {
         self.expr(e, None);
         self.drop_made(mark);
     }
-    /// Says nothing more about the unknown name `n` in this body.
-    pub(super) fn refuse_name(&mut self, n: &str) {
-        if !self.b.refused_names.iter().any(|r| r == n) {
-            self.b.refused_names.push(n.to_string());
+    /// Says nothing more about the unknown name `n` in this body: a use of it is `said`'s.
+    pub(super) fn refuse_name(&mut self, n: &str, said: Cause) {
+        if self.refused_cause(n).is_none() {
+            self.b.refused_names.push((n.to_string(), said));
         }
+    }
+    pub(super) fn refused_cause(&self, n: &str) -> Option<Cause> {
+        (self.b.refused_names.iter())
+            .find(|(r, _)| r == n)
+            .map(|(_, c)| c.clone())
     }
     /// The cause of a bound said unmet inside `span`, the call being checked: that call
     /// is refused, as the call its bound fails.
@@ -97,7 +102,7 @@ impl Infer<'_> {
     pub(super) fn undeclared_top_domain(&self) -> bool {
         let refused = |i: &DomId| {
             (self.doms.top_dom_name(i))
-                .is_some_and(|n| self.b.refused_names.iter().any(|r| r == self.items.text(n)))
+                .is_some_and(|n| self.refused_cause(self.items.text(n)).is_some())
         };
         (self.domains.iter()).any(|(i, d)| d.name.is_empty() && !refused(i))
     }
@@ -111,7 +116,7 @@ impl Infer<'_> {
     pub(super) fn domain_refused(&mut self, name: &str, said: Cause) -> Cause {
         let sym = self.b.syms.intern(self.syms, name);
         self.b.doms.insert(sym, Ty::Error(said.clone()));
-        self.refuse_name(name);
+        self.refuse_name(name, said.clone());
         said
     }
     pub(super) fn erred_since(&self, mark: Mark) -> bool {

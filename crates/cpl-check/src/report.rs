@@ -92,8 +92,31 @@ impl Infer<'_> {
         Self::error_said(span, Cause::Parse(self.b.item.at(span)))
     }
     /// The cause of an error no diagnostic says: what nothing observed at `span` (check.md 4.2).
+    #[track_caller]
     pub(super) fn unsaid(&self, span: Span) -> Cause {
-        Cause::Unobserved(self.b.item.at(span))
+        self.unobserved(self.b.item.at(span))
+    }
+    /// What nothing observed at `at`: inside parse damage, that damage's.
+    #[track_caller]
+    pub(super) fn unobserved(&self, at: SourceId) -> Cause {
+        cpl_base::ev!(
+            self.log,
+            Check,
+            Debug,
+            "error.unobserved",
+            at = at.span.start,
+            by = std::panic::Location::caller().to_string()
+        );
+        match self.sink.damage_over(&at) {
+            Some(d) => Cause::Parse(d.clone()),
+            None => (self.sink.explained_over(&at).cloned()).unwrap_or(Cause::Unobserved(at)),
+        }
+    }
+    /// What stays open in a call on `t`, a value holding an error, is that error's.
+    pub(super) fn explain_by(&mut self, t: &Ty, span: Span) {
+        if let Some(cause) = self.error_cause(t) {
+            self.sink.explain(self.b.item.at(span), cause);
+        }
     }
     /// Why `t` is or holds an error, or else that nothing at `span` said so.
     pub(super) fn error_of(&self, t: &Ty, span: Span) -> Cause {
