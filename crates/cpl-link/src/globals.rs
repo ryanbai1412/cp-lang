@@ -3,10 +3,10 @@ use cpl_base::ids::ItemNo;
 use cpl_ir::ir::{Expr, Func, FuncKey, GlobalDecl, GlobalRow, Place, Stmt, Target, EK};
 use cpl_ir::prog::{CTy, InstKey};
 use cpl_ty::ty::TopValueId;
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The consts each generic body reads.
-pub(crate) type Reads = HashMap<FuncKey, BTreeSet<ItemNo>>;
+pub(crate) type Reads = BTreeMap<FuncKey, BTreeSet<ItemNo>>;
 
 /// Each global's type; the rows of the const globals, after the program's; each library
 /// const's global, by item; and each top-level value's global, as its row says.
@@ -14,7 +14,7 @@ pub(crate) struct Globals {
     pub(crate) types: Vec<CTy>,
     pub(crate) rows: Vec<GlobalRow>,
     pub(crate) by_const: BTreeMap<ItemNo, usize>,
-    pub(crate) by_top: HashMap<TopValueId, usize>,
+    pub(crate) by_top: BTreeMap<TopValueId, usize>,
 }
 
 impl Globals {
@@ -33,7 +33,7 @@ impl Globals {
     pub(crate) fn init_consts(
         &self,
         reads: &Reads,
-        index: &HashMap<InstKey, usize>,
+        index: &BTreeMap<InstKey, usize>,
         insts: &mut [Func<CTy>],
         main: usize,
     ) {

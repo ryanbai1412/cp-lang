@@ -1,6 +1,6 @@
 //! Liveness: the statement at which each local is read for the last time.
 use crate::ir::*;
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Where each local is read for the last time (R05.5.3): a statement that names it once, after
 /// which no way on through the fn, round the loops it is in included, names it again. A
@@ -81,7 +81,7 @@ fn live_stmt<T: IrStage + Clone>(
     lasts: &mut [BTreeSet<usize>],
 ) -> BTreeSet<usize> {
     let head = |s: &Stmt<T>, mut live: BTreeSet<usize>| {
-        let mut n = HashMap::new();
+        let mut n = BTreeMap::new();
         uses(std::slice::from_ref(s), &mut n);
         live.extend(n.into_keys());
         live
@@ -113,7 +113,7 @@ fn live_stmt<T: IrStage + Clone>(
             head(&h, top)
         }
         _ => {
-            let mut n = HashMap::new();
+            let mut n = BTreeMap::new();
             uses(std::slice::from_ref(s), &mut n);
             let mut live = if matches!(s, Stmt::Return(_)) {
                 BTreeSet::new()
@@ -187,7 +187,7 @@ fn binds<T: IrStage>(b: &[Stmt<T>], n: &mut Lets) {
 }
 
 /// How many places in `b` each local is part of.
-fn uses<T: IrStage + Clone>(b: &[Stmt<T>], n: &mut HashMap<usize, usize>) {
+fn uses<T: IrStage + Clone>(b: &[Stmt<T>], n: &mut BTreeMap<usize, usize>) {
     let mut b = b.to_vec();
     crate::ir::visit_places(&mut b, &mut |p| {
         if let Some(l) = p.local() {

@@ -2,14 +2,14 @@
 use cpl_base::ids::{SourceId, PROGRAM};
 use cpl_ir::ir::*;
 use cpl_ir::prog::{CTy, InstKey, Program};
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The fns of the user's file that `insts` are instances of: where event points report entering
 /// and leaving, and whose parameters and results trace instances show (contract 8).
 pub(crate) fn program_fns(
     d: &dyn crate::LinkInputs,
     insts: &[Func<CTy>],
-) -> HashSet<cpl_ty::ty::FnId> {
+) -> BTreeSet<cpl_ty::ty::FnId> {
     let fns = insts.iter().filter_map(|f| match &f.key {
         FuncKey::Decl(id) | FuncKey::Ctx(id, _) => Some(*id),
         _ => None,
@@ -43,7 +43,7 @@ pub fn add_events(p: &mut Program, d: &dyn crate::LinkInputs) {
 
 /// The instances each instance's events call, which `add_events` places after ownership: link
 /// hands them the domain sizes they need with the rest (`thread_values`).
-pub(crate) fn shown_by(p: &Program, mine: &HashSet<cpl_ty::ty::FnId>) -> Vec<BTreeSet<usize>> {
+pub(crate) fn shown_by(p: &Program, mine: &BTreeSet<cpl_ty::ty::FnId>) -> Vec<BTreeSet<usize>> {
     let shows = Shows {
         rows: &p.global_rows,
         mine,
@@ -126,9 +126,9 @@ struct Shows<'a> {
     /// Each global's name and top-levelness (`Program::global_rows`).
     rows: &'a [GlobalRow],
     /// The user's fns (`program_fns`).
-    mine: &'a HashSet<cpl_ty::ty::FnId>,
-    index: &'a HashMap<InstKey, usize>,
-    shown: &'a HashMap<CTy, InstKey>,
+    mine: &'a BTreeSet<cpl_ty::ty::FnId>,
+    index: &'a BTreeMap<InstKey, usize>,
+    shown: &'a BTreeMap<CTy, InstKey>,
 }
 
 impl Shows<'_> {

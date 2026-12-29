@@ -10,7 +10,7 @@ fn slow_a_std_group_checked_alone_says_what_each_module_does() {
     let db = Db::default();
     crate::front::set_std(&db, &crate::front::host::std_texts(None)).unwrap();
     let text = |ds: &[Diag]| ds.iter().map(|d| d.to_string()).collect::<Vec<String>>();
-    let whole: HashMap<usize, Vec<String>> =
+    let whole: std::collections::HashMap<usize, Vec<String>> =
         (crate::std_unchecked_by_module(&db, None, Checks::CHECKED))
             .into_iter()
             .map(|(m, ds)| (m, text(&ds)))

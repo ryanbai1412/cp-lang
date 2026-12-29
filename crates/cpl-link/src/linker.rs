@@ -9,7 +9,7 @@ use cpl_ir::ir::{Func, FuncKey, GlobalRow};
 use cpl_ir::order::Ordered;
 use cpl_ir::prog::{CSet, CTy, InstKey, Program};
 use cpl_ty::ty::{FnId, SetTy, Ty};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// What making one instance ends in: the instance, or a stop that ends all making.
 enum Step {
@@ -27,7 +27,7 @@ impl<'a> Linker<'a> {
             copies: Copies::default(),
             globals: Globals::new(&top.globals),
             top,
-            made_per_decl: HashMap::new(),
+            made_per_decl: BTreeMap::new(),
             errors: Vec::new(),
             growth: Vec::new(),
             making: Making::new(),
@@ -205,7 +205,7 @@ impl<'a> Linker<'a> {
             domains: std::mem::take(&mut self.cache.taken.domains),
             structs: self.cache.shapes.structs,
             sums: self.cache.shapes.sums,
-            shares: HashMap::new(),
+            shares: BTreeMap::new(),
             origins: Vec::new(),
             hidden: Vec::new(),
             errors: self.errors,
@@ -248,7 +248,7 @@ impl<'a> Linker<'a> {
         tys.extend(tops.map(|(_, t)| t.clone()));
         cpl_ir::order::sort_in(&mut tys, self.v.decls);
         tys.dedup();
-        tys.retain(|t| !self.cache.shapes.holds_fn(t, &mut HashSet::new()));
+        tys.retain(|t| !self.cache.shapes.holds_fn(t, &mut BTreeSet::new()));
         for t in tys {
             let mut taking: Vec<(FnId, Vec<CTy>)> = Vec::new();
             for &f in &fillers {

@@ -7,7 +7,7 @@ use crate::layout::Layouts;
 use crate::ops::{self, Fault, Input};
 use crate::prog::{CTy, Program};
 use cpl_base::log::{Level, Log, Sink, Topic};
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 mod calls;
@@ -536,12 +536,12 @@ pub fn at<T: IrStage>(events: &[Fired], funcs: &[Func<T>]) -> Vec<At> {
     struct Call {
         path: Vec<(u32, u32)>,
         calls: u32,
-        seen: HashMap<(u32, Site), u32>,
+        seen: BTreeMap<(u32, Site), u32>,
     }
     let open = |path| Call {
         path,
         calls: 0,
-        seen: HashMap::new(),
+        seen: BTreeMap::new(),
     };
     let mut stack = vec![open(Vec::new())];
     let mut out = Vec::with_capacity(events.len());

@@ -6,7 +6,7 @@ use cpl_ir::ir::{Func, FuncKey};
 use cpl_ir::prog::Program;
 use cpl_ir::whole::Dom;
 use cpl_ty::ty::{DomId, SetAdds, Ty};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 pub(crate) enum Body<'a> {
@@ -30,8 +30,8 @@ impl std::ops::Deref for Body<'_> {
 #[derive(Default)]
 pub(crate) struct Taken {
     pub(crate) domains: BTreeMap<DomId, Dom>,
-    made: HashMap<FuncKey, Arc<Func<Ty>>>,
-    asked: HashSet<FuncKey>,
+    made: BTreeMap<FuncKey, Arc<Func<Ty>>>,
+    asked: BTreeSet<FuncKey>,
     pub(crate) reached: Vec<Reach>,
     pub(crate) adds: SetAdds,
 }

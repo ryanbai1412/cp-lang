@@ -2,7 +2,7 @@
 use crate::ir::*;
 use crate::msg::Msg;
 use crate::ty::*;
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub enum CTy {
@@ -128,21 +128,21 @@ pub struct InstKey {
 
 pub struct Program {
     pub insts: Vec<Func<CTy>>,
-    pub index: HashMap<InstKey, usize>,
+    pub index: BTreeMap<InstKey, usize>,
     /// The trace role's instance that shows a value of each type an event can show (contract 8).
-    pub shown: HashMap<CTy, InstKey>,
+    pub shown: BTreeMap<CTy, InstKey>,
     pub main: usize,
     pub globals: Vec<CTy>,
     /// Each global's name and whether it is a top-level binding of the file, as lowered.
     pub global_rows: Vec<crate::ir::GlobalRow>,
     /// Each domain's lowered row: where its size and first position live, its owner and impls.
     pub domains: std::collections::BTreeMap<crate::ty::DomId, crate::whole::Dom>,
-    pub structs: HashMap<CTy, Vec<CTy>>,
+    pub structs: BTreeMap<CTy, Vec<CTy>>,
     /// An enum's payload struct per variant: its value is one of them, with a tag saying which.
-    pub sums: HashMap<CTy, Vec<CTy>>,
+    pub sums: BTreeMap<CTy, Vec<CTy>>,
     /// Each type whose representation is an earlier type's, mapped to that type: link's
     /// canonicalization decides it once, and no backend tells the two apart.
-    pub shares: HashMap<CTy, CTy>,
+    pub shares: BTreeMap<CTy, CTy>,
     /// The sites of the user's file a trap can name, once each: origin `o` is `origins[o - 1]`,
     /// and 0 is none (`Func::origins`).
     pub origins: Vec<crate::ids::SourceId>,
@@ -212,7 +212,11 @@ impl Program {
 }
 
 /// A struct's fields, then a sum's payloads.
-pub fn parts(structs: &HashMap<CTy, Vec<CTy>>, sums: &HashMap<CTy, Vec<CTy>>, t: &CTy) -> Vec<CTy> {
+pub fn parts(
+    structs: &BTreeMap<CTy, Vec<CTy>>,
+    sums: &BTreeMap<CTy, Vec<CTy>>,
+    t: &CTy,
+) -> Vec<CTy> {
     let mut out = structs.get(t).cloned().unwrap_or_default();
     out.extend(sums.get(t).into_iter().flatten().cloned());
     out

@@ -4,15 +4,15 @@
 //! of one can be stored where the other is wanted.
 use cpl_ir::ir::*;
 use cpl_ir::prog::{CTy, Program};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Each type `funcs` and `p` use whose representation is an earlier type's, mapped to that type.
-pub(crate) fn shares(p: &Program, funcs: &[Func<CTy>]) -> HashMap<CTy, CTy> {
+pub(crate) fn shares(p: &Program, funcs: &[Func<CTy>]) -> BTreeMap<CTy, CTy> {
     let mut s = Shares {
         p,
-        first: HashMap::new(),
-        seen: HashSet::new(),
-        out: HashMap::new(),
+        first: BTreeMap::new(),
+        seen: BTreeSet::new(),
+        out: BTreeMap::new(),
     };
     p.globals.iter().for_each(|t| s.ty(t));
     for f in funcs {
@@ -29,9 +29,9 @@ pub(crate) fn shares(p: &Program, funcs: &[Func<CTy>]) -> HashMap<CTy, CTy> {
 struct Shares<'a> {
     p: &'a Program,
     /// The first type seen with each representation.
-    first: HashMap<CTy, CTy>,
-    seen: HashSet<CTy>,
-    out: HashMap<CTy, CTy>,
+    first: BTreeMap<CTy, CTy>,
+    seen: BTreeSet<CTy>,
+    out: BTreeMap<CTy, CTy>,
 }
 
 impl Shares<'_> {

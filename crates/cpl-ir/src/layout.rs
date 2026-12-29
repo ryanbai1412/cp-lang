@@ -2,7 +2,7 @@
 //! size, its shape and whether it holds storage handles, which copying and dropping count.
 use crate::ir::Func;
 use crate::prog::{CTy, Program};
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 
 pub type Lay = u32;
 
@@ -29,7 +29,7 @@ pub struct Layouts {
     pub flat: Vec<Option<Vec<u32>>>,
     /// The type each layout was made for: what a backend names it by.
     pub ty: Vec<CTy>,
-    of: HashMap<CTy, Lay>,
+    of: BTreeMap<CTy, Lay>,
 }
 
 impl Layouts {

@@ -1,12 +1,12 @@
 //! The linked struct and sum types met so far, each with its parts.
 use cpl_ir::prog::{parts, CTy};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Each struct type's fields and each sum type's payloads, as linked.
 #[derive(Default)]
 pub(crate) struct Shapes {
-    pub(crate) structs: HashMap<CTy, Vec<CTy>>,
-    pub(crate) sums: HashMap<CTy, Vec<CTy>>,
+    pub(crate) structs: BTreeMap<CTy, Vec<CTy>>,
+    pub(crate) sums: BTreeMap<CTy, Vec<CTy>>,
 }
 
 impl Shapes {
@@ -14,7 +14,7 @@ impl Shapes {
         parts(&self.structs, &self.sums, t)
     }
     /// Whether a value of type `t` holds a fn value, in itself or in any part.
-    pub(crate) fn holds_fn(&self, t: &CTy, seen: &mut HashSet<CTy>) -> bool {
+    pub(crate) fn holds_fn(&self, t: &CTy, seen: &mut BTreeSet<CTy>) -> bool {
         match t {
             CTy::Fn(..) => true,
             CTy::Ref(e) | CTy::Lent(e) => self.holds_fn(e, seen),

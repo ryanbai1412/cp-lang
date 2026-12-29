@@ -50,7 +50,6 @@ pub use diag::Kind;
 pub use diag::Unbuilt;
 use marks::{lend_marks, mark_top};
 pub use modules::Roots;
-use std::collections::HashMap;
 use std::path::PathBuf;
 use view::Unit;
 
@@ -317,7 +316,7 @@ fn tables(p: &inst::Program, items: &dyn cpl_items::views::Items) -> String {
     use cpl_ir::order::Ordered;
     use std::fmt::Debug;
     fn by_key<K: Ordered + Debug, V: Debug>(
-        m: &HashMap<K, V>,
+        m: &std::collections::BTreeMap<K, V>,
         items: &dyn cpl_items::views::Items,
     ) -> String {
         let mut kv: Vec<(&K, &V)> = m.iter().collect();

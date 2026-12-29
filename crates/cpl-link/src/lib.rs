@@ -8,7 +8,7 @@ use cpl_ir::whole::GlobalId;
 use cpl_ty::intr::Intr;
 use cpl_ty::ty::*;
 pub use inputs::{Chosen, Generics, ImplHead, LinkInputs, Summaries};
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
 
 pub use cpl_ir::prog::{parts, CSet, CTy, InstKey, Program};
 use globals::Globals;
@@ -54,7 +54,7 @@ struct Caches {
     taken: Taken,
     fix: Fixpoint,
     shapes: Shapes,
-    named: HashMap<FuncKey, BTreeSet<usize>>,
+    named: BTreeMap<FuncKey, BTreeSet<usize>>,
     /// The consts each generic body reads.
     const_reads: globals::Reads,
 }
@@ -69,7 +69,7 @@ struct Linker<'a> {
     copies: Copies,
     globals: Globals,
     /// How many instances of each decl link made: lambdas, consts and `Main` share `None`.
-    made_per_decl: HashMap<Option<FnId>, usize>,
+    made_per_decl: BTreeMap<Option<FnId>, usize>,
     errors: Vec<Msg>,
     growth: Vec<cpl_ir::prog::Growth>,
     making: Making,
@@ -88,9 +88,9 @@ struct Making {
     frame: Vec<CTy>,
     reads: SetReads,
     /// The lambdas whose named sets are being read, so one met inside itself keeps all.
-    named_busy: HashSet<FuncKey>,
+    named_busy: BTreeSet<FuncKey>,
     /// The closures whose captures are being read, so one met inside itself is not entered.
-    captures_busy: HashSet<InstKey>,
+    captures_busy: BTreeSet<InstKey>,
 }
 
 impl Making {
@@ -102,8 +102,8 @@ impl Making {
             site: None,
             frame: Vec::new(),
             reads: SetReads::default(),
-            named_busy: HashSet::new(),
-            captures_busy: HashSet::new(),
+            named_busy: BTreeSet::new(),
+            captures_busy: BTreeSet::new(),
         }
     }
     /// Starts instance `cur`, of `key`, whose body has `sites`.
@@ -421,8 +421,8 @@ impl Linker<'_> {
                 t => {
                     // What each closure a value of `t` can hold captures, as its instance has
                     // them; one met inside its own captures is left out, so it holds storage.
-                    let mut caps: HashMap<InstKey, Vec<CTy>> = HashMap::new();
-                    let mut seen = HashSet::new();
+                    let mut caps: BTreeMap<InstKey, Vec<CTy>> = BTreeMap::new();
+                    let mut seen = BTreeSet::new();
                     let mut todo = vec![t.clone()];
                     while let Some(s) = todo.pop() {
                         if !seen.insert(s.clone()) {

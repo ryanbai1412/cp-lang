@@ -28,7 +28,7 @@ impl GrownId {
 #[derive(Default)]
 pub(super) struct Fixpoint {
     grown: Vec<Grown>,
-    ids: HashMap<Grown, GrownId>,
+    ids: std::collections::HashMap<Grown, GrownId>,
     added: Vec<Option<Added>>,
     readers: Vec<Vec<GrownId>>,
     stale: std::collections::VecDeque<GrownId>,
@@ -39,7 +39,7 @@ pub(super) struct Fixpoint {
 /// A grown set: what it holds so far, the grown sets it read and how, and the reads its
 /// callee's arguments came from, kept to grow it again.
 pub(super) struct Added {
-    set: HashSet<InstKey>,
+    set: BTreeSet<InstKey>,
     reads: Vec<(GrownId, Read)>,
     deps: Vec<Vec<(GrownId, Read)>>,
     targ_deps: Vec<(GrownId, Read)>,
@@ -135,7 +135,7 @@ impl Linker<'_> {
     /// The closures a set holds, made into no instances. A read while sets are being grown is
     /// one inside a key or a type.
     pub(super) fn set_of(&mut self, s: &SetTy, env: &Env) -> CSet {
-        let mut out = HashSet::new();
+        let mut out = BTreeSet::new();
         let inner = usize::from(!self.making.reads.growing.is_empty());
         self.making.reads.nest += inner;
         self.set_into(s, env, &mut out);
@@ -160,14 +160,14 @@ impl Linker<'_> {
     /// grown when first met, from what the sets it reads hold so far (one still being grown
     /// holds what it held), and grown again whenever one of those changes, until none does.
     /// The outermost read waits for that, so it reads the fixpoint.
-    fn grow(&mut self, at: Grown, env: &Env, out: &mut HashSet<InstKey>) {
+    fn grow(&mut self, at: Grown, env: &Env, out: &mut BTreeSet<InstKey>) {
         if self.cache.fix.held_itself {
             return;
         }
         let at = self.grown_id(at);
         if self.cache.fix.added[at.ix()].is_none() {
             self.cache.fix.added[at.ix()] = Some(Added {
-                set: HashSet::new(),
+                set: BTreeSet::new(),
                 reads: Vec::new(),
                 deps: env.deps.to_vec(),
                 targ_deps: env.targ_deps.to_vec(),
@@ -233,7 +233,7 @@ impl Linker<'_> {
             nest: self.making.reads.nest,
             lookup: self.making.reads.lookup,
         });
-        let mut got = HashSet::new();
+        let mut got = BTreeSet::new();
         let head = match &self.cache.fix.grown[at.ix()] {
             Grown::Added(c, ..) => Grown::Added(*c, Vec::new(), Vec::new(), None),
             g => g.clone(),
@@ -300,7 +300,7 @@ impl Linker<'_> {
     }
     /// Whether `at` reaches itself through what grown sets hold, once inside a key or a type.
     fn holds_itself(&self, at: GrownId) -> bool {
-        let mut seen = std::collections::HashSet::new();
+        let mut seen = std::collections::BTreeSet::new();
         let mut todo = vec![(at, false)];
         while let Some((g, inside)) = todo.pop() {
             let reads = self.cache.fix.added[g.ix()]
@@ -401,7 +401,7 @@ impl Linker<'_> {
     }
     /// What the callee of call `c` adds to the set it is passed there, under `env`: its sets
     /// read as the caller's arguments they are.
-    fn added_by(&mut self, c: AddedId, env: &Env, out: &mut HashSet<InstKey>) {
+    fn added_by(&mut self, c: AddedId, env: &Env, out: &mut BTreeSet<InstKey>) {
         let Some((f, slot)) = self.cache.taken.adds.added_at(c) else {
             return;
         };
@@ -436,7 +436,7 @@ impl Linker<'_> {
             self.set_into(&s, &inner, out);
         }
     }
-    pub(super) fn set_into(&mut self, s: &SetTy, env: &Env, out: &mut HashSet<InstKey>) {
+    pub(super) fn set_into(&mut self, s: &SetTy, env: &Env, out: &mut BTreeSet<InstKey>) {
         match s {
             SetTy::Param(i) => match env.own {
                 Some(f) => self.grow(Grown::Own(f, *i), env, out),
