@@ -15807,7 +15807,7 @@ std-heap/heap-of-1.cp	run	canonical	pass
 std-heap/heap-of-1.cp	run	cpp	pass	
 std-heap/heap-of-1.cp	run	engine	pass	
 std-heap/heap-of-1.cp	run	interp	pass	
-std-heap/heap-of-a-list-is-rejected.cp	check	next	pass	E0302: expected `(_) -> _`, found `List<Int>`
+std-heap/heap-of-a-list-is-rejected.cp	check	next	pass	E0302: expected `?(_) -> _`, found `List<Int>`
 std-heap/heap-peek-1.cp	check	next	pass	
 std-heap/heap-peek-1.cp	run	canonical	pass	
 std-heap/heap-peek-1.cp	run	cpp	pass	
@@ -15968,7 +15968,7 @@ std-heap/meld-heap-meld-empty.cp	run	canonical	pass
 std-heap/meld-heap-meld-empty.cp	run	cpp	pass	
 std-heap/meld-heap-meld-empty.cp	run	engine	pass	
 std-heap/meld-heap-meld-empty.cp	run	interp	pass	
-std-heap/meld-heap-of-a-list-is-rejected.cp	check	next	pass	E0302: expected `(_) -> _`, found `List<Int>`
+std-heap/meld-heap-of-a-list-is-rejected.cp	check	next	pass	E0302: expected `?(_) -> _`, found `List<Int>`
 std-heap/meld-heap-of-a-non-add-type.cp	check	next	pass	
 std-heap/meld-heap-of-a-non-add-type.cp	run	canonical	pass	
 std-heap/meld-heap-of-a-non-add-type.cp	run	cpp	pass	
@@ -16019,7 +16019,7 @@ std-heap/min-heap-empty-pop.cp	run	canonical	pass
 std-heap/min-heap-empty-pop.cp	run	cpp	pass	
 std-heap/min-heap-empty-pop.cp	run	engine	pass	
 std-heap/min-heap-empty-pop.cp	run	interp	pass	
-std-heap/min-max-heap-of-a-list-is-rejected.cp	check	next	pass	E0302: expected `(_) -> _`, found `List<Int>`
+std-heap/min-max-heap-of-a-list-is-rejected.cp	check	next	pass	E0302: expected `?(_) -> _`, found `List<Int>`
 std-heap/minmaxheap-clear-1.cp	check	next	pass	
 std-heap/minmaxheap-clear-1.cp	run	canonical	pass	
 std-heap/minmaxheap-clear-1.cp	run	cpp	pass	
