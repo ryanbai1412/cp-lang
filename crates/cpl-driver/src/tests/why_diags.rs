@@ -408,3 +408,10 @@ fn a_nested_fn_without_a_result_type_points_at_its_header() {
     let (_, labels) = mismatch(src, "5");
     assert_eq!(labels, ["()"]);
 }
+
+#[test]
+fn an_open_lambda_result_points_at_the_return_that_fixed_it() {
+    let src = "fn f():\n    let g = (c: Bool) =>\n        if c: return 1\n        \"s\"\n    print(g(true))\nf()\n";
+    let (_, labels) = mismatch(src, "\"s\"");
+    assert_eq!(labels, ["1"]);
+}

@@ -75,6 +75,10 @@ pub(super) enum Why {
     Elem,
     /// The result of a nested fn that writes no `->`, whose parameters are at this span.
     Unwritten(Span),
+    /// The unwritten result of the lambda being checked, which its first `return` fixes.
+    Open,
+    /// The result of a lambda its `return` at this span fixed.
+    Returned(Span),
 }
 
 impl Infer<'_> {
@@ -120,6 +124,12 @@ impl Infer<'_> {
                 let gives = format!("this branch gives `{w}`");
                 self.label_unless_in(&mut msg, at, span, gives)
             }
+            Why::Open | Why::Returned(_) => {
+                if let Why::Returned(at) = self.b.ret.1 {
+                    let gave = format!("this `return` gives `{w}`");
+                    self.label_unless_in(&mut msg, at, span, gave)
+                }
+            }
             Why::Unwritten(at) => {
                 let ret = format!("no `->` is written, so this fn returns `{w}`");
                 self.label_unless_in(&mut msg, at, span, ret)
@@ -150,6 +160,20 @@ impl Infer<'_> {
             }
         }
         msg
+    }
+
+    /// `return e`: `e` against the body's result; the first to fix a lambda's open result is
+    /// what a later mismatch against it points at.
+    pub(super) fn return_stmt(&mut self, r: &next::ReturnStmt, out: &mut Vec<TStmt>) {
+        let (ret, why) = self.b.ret.clone();
+        let open = matches!(self.shallow(&ret), Ty::Var(_));
+        let v = r.value().map(|e| self.expr_to(&e, &ret, why));
+        if let (true, Why::Open, Some(v)) = (open, why, &v) {
+            if !matches!(self.shallow(&ret), Ty::Var(_)) {
+                self.b.ret.1 = Why::Returned(v.span);
+            }
+        }
+        out.push(TStmt::Return(v));
     }
 
     /// Labels `at`, the place in the body that wants the type, unless it holds the mismatch.

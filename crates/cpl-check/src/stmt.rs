@@ -1284,11 +1284,7 @@ impl<'a> Infer<'a> {
                 self.b.env.loops -= 1;
                 out.push(TStmt::For(var, lo, hi, Box::new(b), false));
             }
-            next::Stmt::Return(r) => {
-                let (ret, why) = self.b.ret.clone();
-                let v = r.value().map(|e| self.expr_to(&e, &ret, why));
-                out.push(TStmt::Return(v));
-            }
+            next::Stmt::Return(r) => self.return_stmt(r, out),
             next::Stmt::Break(b) => {
                 if b.label().is_none() && self.exits_a_walk(span) {
                     return;

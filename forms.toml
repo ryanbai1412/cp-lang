@@ -447,7 +447,7 @@ cases = "core-05/let-cannot-assign.cp"
 [[form]]
 id = "syntax:ReturnStmt"
 spec = "R01.6.5"
-check = "crates/cpl-check/src/expr.rs crates/cpl-check/src/stmt.rs"
+check = "crates/cpl-check/src/expr.rs crates/cpl-check/src/stmt.rs crates/cpl-check/src/why.rs"
 cases = "core-01/top-level-return.cp"
 
 [[form]]

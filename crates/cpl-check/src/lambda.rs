@@ -400,7 +400,7 @@ impl<'a> Infer<'a> {
             vals.push(read);
         }
         let ret_ty = ret_ty.map(|w| (w.ty.clone(), w.why));
-        let (ret, why) = ret_ty.unwrap_or_else(|| (self.open_ret(er, span), Why::Unsaid));
+        let (ret, why) = ret_ty.unwrap_or_else(|| (self.open_ret(er, span), Why::Open));
         self.b.ret = (ret.clone(), why);
         // The body sees its own signature, so a lambda bound by `let` can call itself (R06.2.3).
         // A nested `fn` was made before its block was checked; it also sees its siblings.
