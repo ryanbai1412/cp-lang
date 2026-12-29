@@ -4,7 +4,7 @@
 check.bool-compare = { value = 0, direction = "down" }
 check.error-pending = { value = 0, direction = "down" }
 check.error-sites = { value = 72, direction = "down" }
-check.infer-fields = { value = 67, direction = "down" }
+check.infer-fields = { value = 61, direction = "down" }
 check.no-error-count = { value = 2, direction = "down" }
 check.why-unsaid = { value = 18, direction = "down" }
 forms-gaps = { value = 1, direction = "down" }

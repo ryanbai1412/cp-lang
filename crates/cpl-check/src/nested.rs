@@ -205,7 +205,7 @@ impl Infer<'_> {
         let saved = self.b.nest.move_floor;
         if moving {
             self.b.nest.move_floor = Some(match self.top_code() {
-                true => VarRef::Global(self.globals.len()),
+                true => VarRef::Global(self.tops.globals.len()),
                 false => VarRef::Local(self.b.env.locals.len()),
             });
         }

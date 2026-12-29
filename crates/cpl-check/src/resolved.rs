@@ -611,7 +611,7 @@ impl Infer<'_> {
         let t = self.domain_ty(n);
         if let Some(Ty::Dom(i)) = &t {
             if self.top_code() && self.domains[i].name.is_empty() {
-                self.early = Some(i.clone());
+                self.tops.early = Some(i.clone());
             }
         }
         t

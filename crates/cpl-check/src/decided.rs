@@ -153,7 +153,7 @@ impl Infer<'_> {
     /// inside top-level code (a block's `let`, a lambda's parameter, a default's `v => false`)
     /// is made only by checking that code, so each is kept.
     pub(super) fn unexplained_top(&mut self, globals: &[Local], ran: &dyn Fn(&ItemId) -> bool) {
-        let lets = (self.top_keys.iter().zip(&self.top_slots))
+        let lets = (self.tops.top_keys.iter().zip(&self.tops.top_slots))
             .filter(|((item, ..), _)| ran(item))
             .filter_map(|(_, &g)| globals.get(g));
         let inner = globals.iter().filter(|l| !l.top);

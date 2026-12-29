@@ -22,7 +22,7 @@ impl<'a> Infer<'a> {
             at: Span::new(0, 0),
         };
         match r {
-            RangeRef::Top(at) => self.top_ranges.get(at).cloned().unwrap_or(unfilled),
+            RangeRef::Top(at) => self.tops.top_ranges.get(at).cloned().unwrap_or(unfilled),
             RangeRef::Body(i) => self.ranges.get(i).cloned().unwrap_or(unfilled),
         }
     }
@@ -719,11 +719,11 @@ impl<'a> Infer<'a> {
                 self.constant(l) && self.constant(r)
             }
             TK::Var(VarRef::Global(g)) => {
-                let v = &self.globals[*g];
+                let v = &self.tops.globals[*g];
                 v.top && !v.mutable && !v.synthetic
             }
             TK::Var(VarRef::Named(cpl_ty::ty::Named::Top(t))) => {
-                let v = &self.globals[self.top_slot(*t)];
+                let v = &self.tops.globals[self.top_slot(*t)];
                 v.top && !v.mutable && !v.synthetic
             }
             _ => false,
@@ -768,8 +768,8 @@ impl<'a> Infer<'a> {
         }
         let at = match end {
             End::Lit(k) => return lit(*k),
-            End::Global { id, .. } => match (self.top_keys.iter()).position(|t| t.2 == *id) {
-                Some(i) => mk(TK::Var(VarRef::Global(self.top_slots[i]))),
+            End::Global { id, .. } => match (self.tops.top_keys.iter()).position(|t| t.2 == *id) {
+                Some(i) => mk(TK::Var(VarRef::Global(self.tops.top_slots[i]))),
                 None => {
                     let said = self.fail(
                         span,

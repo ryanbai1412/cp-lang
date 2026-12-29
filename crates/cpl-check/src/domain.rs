@@ -779,7 +779,7 @@ impl Infer<'_> {
             at: self.at(re),
         };
         if let Some(top) = top {
-            self.top_ranges.insert(top.clone(), info);
+            self.tops.top_ranges.insert(top.clone(), info);
             return Ty::RangeOf(RangeRef::Top(top.clone()));
         }
         let n = self.made[super::Table::Range as usize];

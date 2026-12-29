@@ -232,7 +232,7 @@ impl Infer<'_> {
         };
         let sym = self.b.env.syms.of(self.syms, &n);
         let item = self.b.item.clone();
-        let top = (self.top_keys.iter()).position(|(i, s, ..)| *i == item && Some(*s) == sym);
+        let top = (self.tops.top_keys.iter()).position(|(i, s, ..)| *i == item && Some(*s) == sym);
         self.place.bound = true;
         self.through_cell(
             root,
@@ -246,7 +246,7 @@ impl Infer<'_> {
                 };
                 // At top level `p` is a top value (R02.10.3): its global is the cell's.
                 if let (Some(i), VarRef::Global(g)) = (top, v) {
-                    this.top_slots[i] = g;
+                    this.tops.top_slots[i] = g;
                 }
                 // Diagnostics about the cell name `p`, not the lowering's temporary.
                 if let Some(row) = this.row_mut(v) {

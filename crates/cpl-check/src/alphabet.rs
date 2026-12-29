@@ -120,7 +120,7 @@ impl Infer<'_> {
         let VarRef::Named(cpl_ty::ty::Named::Top(k)) = var else {
             return None;
         };
-        spelled(self.top_keys.iter().find(|t| t.2 == k)?.3.as_ref()?)
+        spelled(self.tops.top_keys.iter().find(|t| t.2 == k)?.3.as_ref()?)
     }
     /// The written `Str of ".."` or `Str(len: ..)` of field `i` of struct type `t`.
     fn field_spelled(&mut self, t: &Ty, i: usize) -> Option<Spelled> {

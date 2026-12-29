@@ -1376,16 +1376,16 @@ impl<'a> Infer<'a> {
     pub(super) fn row(&self, v: VarRef) -> &Local {
         match v {
             VarRef::Local(k) => &self.b.env.locals[k],
-            VarRef::Global(k) => &self.globals[k],
+            VarRef::Global(k) => &self.tops.globals[k],
             VarRef::Named(cpl_ty::ty::Named::Const(c)) => &self.consts[&c].0,
-            VarRef::Named(cpl_ty::ty::Named::Top(t)) => &self.globals[self.top_slot(t)],
+            VarRef::Named(cpl_ty::ty::Named::Top(t)) => &self.tops.globals[self.top_slot(t)],
         }
     }
     /// The row of a binding this body made: never a const's, which its own check binds.
     pub(super) fn row_mut(&mut self, v: VarRef) -> Option<&mut Local> {
         match v {
             VarRef::Local(k) => Some(&mut self.b.env.locals[k]),
-            VarRef::Global(k) => Some(&mut self.globals[k]),
+            VarRef::Global(k) => Some(&mut self.tops.globals[k]),
             VarRef::Named(_) => None,
         }
     }

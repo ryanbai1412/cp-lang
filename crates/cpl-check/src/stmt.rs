@@ -54,20 +54,20 @@ impl<'a> Infer<'a> {
             };
             let g = match self.top_at(name) {
                 Some(i) => {
-                    self.top_filled[i] = true;
-                    self.globals[self.top_slots[i]] = local;
-                    self.top_slots[i]
+                    self.tops.top_filled[i] = true;
+                    self.tops.globals[self.tops.top_slots[i]] = local;
+                    self.tops.top_slots[i]
                 }
                 None => {
-                    self.globals.push(local);
-                    self.globals.len() - 1
+                    self.tops.globals.push(local);
+                    self.tops.globals.len() - 1
                 }
             };
-            self.global_names.insert(name.to_string(), g);
+            self.tops.global_names.insert(name.to_string(), g);
             VarRef::Global(g)
         } else if self.top_code() {
             // A binding inside a top-level block lives in the globals too, under its scope.
-            self.globals.push(Local {
+            self.tops.globals.push(Local {
                 binds: None,
                 name: name.to_string(),
                 ty,
@@ -78,7 +78,7 @@ impl<'a> Infer<'a> {
                 synthetic: false,
                 temp: false,
             });
-            let id = self.globals.len() - 1;
+            let id = self.tops.globals.len() - 1;
             self.scope().insert(name.to_string(), id);
             VarRef::Global(id)
         } else {
@@ -96,15 +96,15 @@ impl<'a> Infer<'a> {
     }
     /// The global the top-level value `t` binds, made before any body is checked.
     pub(super) fn top_slot(&self, t: cpl_ty::ty::TopValueId) -> usize {
-        let i = (self.top_keys.iter()).position(|k| k.2 == t);
-        i.map_or(self.globals.len(), |i| self.top_slots[i])
+        let i = (self.tops.top_keys.iter()).position(|k| k.2 == t);
+        i.map_or(self.tops.globals.len(), |i| self.tops.top_slots[i])
     }
     /// Which top-level value (R02.10.3) `name` bound by the current item is: its global was
     /// made before checking, found by item and Sym.
     fn top_at(&self, name: &str) -> Option<usize> {
         let sym = self.b.env.syms.of(self.syms, name);
         let item = &self.b.item;
-        (self.top_keys.iter()).position(|(i, n, ..)| i == item && Some(*n) == sym)
+        (self.tops.top_keys.iter()).position(|(i, n, ..)| i == item && Some(*n) == sym)
     }
     /// A slot the checker made and holds by its id: no name in scope reaches it. `role` is
     /// only what a trace shows; storage with no name is a temporary to ownership.
@@ -122,8 +122,8 @@ impl<'a> Infer<'a> {
         };
         match self.b.decl {
             None => {
-                self.globals.push(local);
-                VarRef::Global(self.globals.len() - 1)
+                self.tops.globals.push(local);
+                VarRef::Global(self.tops.globals.len() - 1)
             }
             Some(_) => {
                 self.b.env.locals.push(local);
@@ -136,7 +136,7 @@ impl<'a> Infer<'a> {
             if let Some(id) = s.get(name) {
                 return Some(if self.top_code() {
                     let _ = depth;
-                    (VarRef::Global(*id), self.globals[*id].ty.clone())
+                    (VarRef::Global(*id), self.tops.globals[*id].ty.clone())
                 } else {
                     (VarRef::Local(*id), self.b.env.locals[*id].ty.clone())
                 });
@@ -150,12 +150,13 @@ impl<'a> Infer<'a> {
         let sym = self.b.env.syms.of(self.syms, name);
         let top = sym.and_then(|s| self.names.top_value(self.program, s));
         if let (false, Some(t)) = (self.top_code(), top) {
-            let ty = self.globals[self.top_slot(t)].ty.clone();
+            let ty = self.tops.globals[self.top_slot(t)].ty.clone();
             return Some((VarRef::Named(cpl_ty::ty::Named::Top(t)), ty));
         }
-        self.global_names
+        self.tops
+            .global_names
             .get(name)
-            .map(|id| (VarRef::Global(*id), self.globals[*id].ty.clone()))
+            .map(|id| (VarRef::Global(*id), self.tops.globals[*id].ty.clone()))
     }
     pub(super) fn self_expr(&self, span: Span) -> Option<TExpr> {
         if let Some(v) = self.b.env.made {
@@ -191,7 +192,7 @@ impl<'a> Infer<'a> {
         let mut out = Vec::new();
         let outer = self.b.nest.group.len();
         let (doms_at, locals_at) = (self.b.env.block_doms.len(), self.b.env.locals.len());
-        let globals_at = self.globals.len();
+        let globals_at = self.tops.globals.len();
         let checks_kept = self.checks_kept;
         let frames = self.b.env.frames.len();
         let value = fill(self, &mut out);
@@ -214,7 +215,7 @@ impl<'a> Infer<'a> {
             let mut found = local(&self.zonk(&ty)).map(|d| (d, "as the block's value".to_string()));
             // A fn's block can't reach a global's type: that is the top level's, fixed there.
             let globals = if self.top_code() {
-                &self.globals[..globals_at]
+                &self.tops.globals[..globals_at]
             } else {
                 &[]
             };

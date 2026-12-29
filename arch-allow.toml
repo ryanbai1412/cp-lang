@@ -12,7 +12,7 @@
 "crates/cpl-check/src/call.rs" = 1425
 "crates/cpl-check/src/domain.rs" = 850
 "crates/cpl-check/src/expr.rs" = 1775
-"crates/cpl-check/src/lib.rs" = 1925
+"crates/cpl-check/src/lib.rs" = 1900
 "crates/cpl-check/src/member.rs" = 1425
 "crates/cpl-check/src/pattern.rs" = 1125
 "crates/cpl-check/src/range.rs" = 1075
@@ -52,7 +52,7 @@
 "crates/cpl-check/src/lambda.rs::lambda_of" = 200
 "crates/cpl-check/src/lib.rs::check_fn" = 210
 "crates/cpl-check/src/lib.rs::finished" = 270
-"crates/cpl-check/src/lib.rs::new" = 100
+"crates/cpl-check/src/lib.rs::new" = 90
 "crates/cpl-check/src/list.rs::new_list" = 90
 "crates/cpl-check/src/loops.rs::for_loop" = 90
 "crates/cpl-check/src/member.rs::member" = 230
@@ -133,7 +133,7 @@
 "crates/cpl-check/src/index.rs" = 2
 "crates/cpl-check/src/instances.rs" = 2
 "crates/cpl-check/src/lambda.rs" = 1
-"crates/cpl-check/src/lib.rs" = 39
+"crates/cpl-check/src/lib.rs" = 35
 "crates/cpl-check/src/list.rs" = 4
 "crates/cpl-check/src/loops.rs" = 3
 "crates/cpl-check/src/member.rs" = 2

@@ -100,6 +100,8 @@ mod stmt;
 mod synth;
 mod targs;
 mod test_form;
+mod tops;
+use tops::Tops;
 mod top;
 mod types;
 use multitest::multitest;
@@ -537,8 +539,6 @@ struct Infer<'a> {
     syms: &'a Syms,
     /// The program's module.
     program: ModId,
-    /// Each top-level value's item and name, in `top_values` order: the global a `let` fills.
-    top_keys: Vec<(ItemId, Sym, cpl_ty::ty::TopValueId, Option<next::Type>)>,
     /// Each block's `@memo` fn checked so far.
     /// The `Domain` and `Ordered` impls of each domain this check declares (R04.2).
     dom_rows: cpl_items::decls::Rows,
@@ -550,8 +550,6 @@ struct Infer<'a> {
     /// Set variables being written out, to catch a set that contains itself.
     /// Whether a set met inside its own closures was written out for the finished tree.
     cyclic: bool,
-    /// A top-level domain a top-level statement named before the line declaring it.
-    early: Option<DomId>,
     /// What a local's declaration proves of it or holds it to.
     held: alphabet::Held,
     /// The judge the build is for, for its memory limit (R03.1.9).
@@ -567,13 +565,6 @@ struct Infer<'a> {
     fn_at: ty::FnAt,
     /// What an instance copy found wrong inside its walks, each with its field (R08.2.13).
     walk_errs: Vec<Msg>,
-    globals: Vec<Local>,
-    global_names: HashMap<String, LocalId>,
-    /// The global each top-level value (`Decls::top_values`, by `TopValueId`) binds, made before
-    /// any body is checked so a fn's range type may end at it wherever the fn is (R02.10.3).
-    top_slots: Vec<LocalId>,
-    /// Whether each top-level value's `let` has bound its global, even to `Error`.
-    top_filled: Vec<bool>,
     /// The place binding (`let p = mut a[i]`) being checked.
     place: place::Placing,
     param_adds: HashMap<(FnId, usize), Vec<Member>>,
@@ -590,9 +581,6 @@ struct Infer<'a> {
     /// The `let`s bound to the `None` value: comparing one with a `?T` tests presence (R02.4.5).
     none_lets: HashSet<VarRef>,
     ranges: HashMap<cpl_ty::ty::BodyRange, RangeInfo>,
-    /// The signatures' ranges ending at top-level `let`s, each by where it is written, as the
-    /// top level fills them (R02.10.3).
-    top_ranges: HashMap<SourceId, RangeInfo>,
     /// Each library `const`'s global, once its initializer is checked.
     /// Each library const a body read: its row and its initializer, checked as its own body.
     consts: HashMap<cpl_base::ids::ItemNo, (Local, TypedFn)>,
@@ -607,6 +595,8 @@ struct Infer<'a> {
     log: cpl_base::log::Log<'a>,
     /// The copy being checked and the instances it asks for: a fresh `Check` each (5.3).
     copies: Copies,
+    /// The top level's values, slots and ranges: part of its `Answer` (5.1a).
+    tops: Tops,
 }
 
 /// The flags a check runs under (check.md 5.4); `with_mode` sets them for one check and restores them.
@@ -981,12 +971,8 @@ impl<'a> Checker<'a> {
             tables,
             syms,
             program,
-            top_keys: (top_values.iter())
-                .map(|t| (t.item.clone(), t.name, t.id, t.spelled.clone()))
-                .collect(),
             dom_rows: Default::default(),
             cyclic: false,
-            early: Default::default(),
             held: Default::default(),
             judge,
             sink: sink::Sink::default(),
@@ -994,12 +980,6 @@ impl<'a> Checker<'a> {
             ids: prior.clone(),
             made: [0; 4],
             fn_at: ty::FnAt::Statements,
-            globals: (top_values.iter())
-                .map(|t| (keyed.global(t.id)).unwrap_or_else(|| top_global(syms, t)))
-                .collect(),
-            global_names: HashMap::new(),
-            top_slots: (0..top_values.len()).collect(),
-            top_filled: vec![false; top_values.len()],
             place: Default::default(),
             param_adds: HashMap::new(),
             global_adds: HashMap::new(),
@@ -1009,11 +989,11 @@ impl<'a> Checker<'a> {
             as_body: Default::default(),
             none_lets: HashSet::new(),
             ranges: HashMap::new(),
-            top_ranges: HashMap::new(),
             consts: HashMap::new(),
             const_busy: HashSet::new(),
             b: Body::new(program),
             copies: Copies::default(),
+            tops: Tops::new(top_values, keyed, syms),
         };
         // A global's type may name a range or an axis its top-level `let` wrote: the top
         // level's answer says which globals hold their ends.
@@ -1041,7 +1021,7 @@ impl<'a> Checker<'a> {
         let cx = &mut self.cx;
         // A result's `domain C` keeps its ends in one static slot per declaration site (R02.9.4).
         let slot = |cx: &mut Infer, role: &str| {
-            cx.globals.push(Local {
+            cx.tops.globals.push(Local {
                 binds: None,
                 name: role.to_string(),
                 ty: Ty::Int,
@@ -1052,7 +1032,7 @@ impl<'a> Checker<'a> {
                 synthetic: true,
                 temp: true,
             });
-            VarRef::Global(cx.globals.len() - 1)
+            VarRef::Global(cx.tops.globals.len() - 1)
         };
         let (lo, len) = (slot(cx, "$lo"), slot(cx, "$len"));
         cx.domains[&i] = DomInfo {
@@ -1272,7 +1252,7 @@ impl<'a> Checker<'a> {
             }
             cx.top_item(s, None, into);
             cx.top_ranges_after(off, into);
-            if let Some(i) = cx.early.take() {
+            if let Some(i) = cx.tops.early.take() {
                 let name = (cx.doms.top_dom_name(&i)).map_or("", |n| items.text(n));
                 cx.err(
                     span,
@@ -1302,7 +1282,7 @@ impl<'a> Checker<'a> {
             let name = top::const_name(&item, &e);
             let var = cx.let_name(name.as_deref().unwrap_or(HELD), &e, span, &mut main_out);
             if let (None, VarRef::Global(g)) = (&name, var) {
-                cx.globals[g].temp = true;
+                cx.tops.globals[g].temp = true;
             }
         }
         if let Some(r) = &root {
@@ -1321,8 +1301,8 @@ impl<'a> Checker<'a> {
                 .map(|g| {
                     (
                         VarRef::Global(g),
-                        cx.globals[g].name.clone(),
-                        cx.zonk(&cx.globals[g].ty),
+                        cx.tops.globals[g].name.clone(),
+                        cx.zonk(&cx.tops.globals[g].ty),
                     )
                 })
                 .collect();
@@ -1345,7 +1325,7 @@ impl<'a> Checker<'a> {
             }
             main_out.push(TStmt::Cases(count, body));
         }
-        cx.report_decided(&cx.globals.clone());
+        cx.report_decided(&cx.tops.globals.clone());
         cx.own_global_sets();
         cx.settle_records();
         cx.settle_globals();
@@ -1354,9 +1334,10 @@ impl<'a> Checker<'a> {
         // run leaves out the program's `let`s); one left unfilled with no refusal to explain it
         // is a checker ordering bug, reported rather than read as `Error`.
         if cx.sink.said_nothing() {
-            let slots = cx.top_keys.iter().zip(&cx.top_slots).zip(&cx.top_filled);
+            let t = &cx.tops;
+            let slots = t.top_keys.iter().zip(&t.top_slots).zip(&t.top_filled);
             for (((item, name, ..), &g), &filled) in slots {
-                let unfilled = !filled && cx.globals[g].ty.is_error();
+                let unfilled = !filled && cx.tops.globals[g].ty.is_error();
                 if top.contains(item) && !left_out.contains(item) && unfilled {
                     let what = format!(
                         "`{}`'s global was never filled by its `let`",
@@ -1377,7 +1358,7 @@ impl<'a> Checker<'a> {
             cx.zonk_stmt(s);
         }
         cx.rejected_defaults();
-        let mut globals = cx.globals.clone();
+        let mut globals = cx.tops.globals.clone();
         for g in &mut globals {
             g.ty = cx.written(|cx, z| cx.zonk_in(&g.ty, z));
         }
@@ -1397,7 +1378,7 @@ impl<'a> Checker<'a> {
                 unify::const_errors(cx.values, t, &mut cx.sink);
             }
         }
-        for (k, &g) in cx.top_keys.iter().zip(&cx.top_slots) {
+        for (k, &g) in cx.tops.top_keys.iter().zip(&cx.tops.top_slots) {
             if let Some(l) = globals.get_mut(g) {
                 l.binds = Some(k.2);
             }
@@ -1631,7 +1612,7 @@ impl<'a> Infer<'a> {
         // What a local was known to hold belongs to the body that bound it (R02.10.2).
         (self.b.env.let_ranges).retain(|v, _| matches!(v, VarRef::Global(_)));
         // A body names a top-level `let` by key: its known range carries over under that key.
-        for (k, &g) in self.top_keys.iter().zip(&self.top_slots) {
+        for (k, &g) in self.tops.top_keys.iter().zip(&self.tops.top_slots) {
             if let Some(&r) = self.b.env.let_ranges.get(&VarRef::Global(g)) {
                 let t = VarRef::Named(cpl_ty::ty::Named::Top(k.2));
                 self.b.env.let_ranges.insert(t, r);

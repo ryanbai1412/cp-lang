@@ -290,7 +290,7 @@ impl Infer<'_> {
     fn closest_name(&self, n: &str) -> Option<String> {
         let in_scope = |&(_, &id): &(&String, &usize)| match self.b.decl {
             Some(_) => !self.b.env.locals[id].synthetic,
-            None => !self.globals[id].synthetic,
+            None => !self.tops.globals[id].synthetic,
         };
         let scoped = self
             .b
@@ -299,7 +299,8 @@ impl Infer<'_> {
             .iter()
             .flat_map(|s| s.iter())
             .filter(in_scope);
-        let globals = (self.global_names.iter()).filter(|&(_, &g)| !self.globals[g].synthetic);
+        let globals =
+            (self.tops.global_names.iter()).filter(|&(_, &g)| !self.tops.globals[g].synthetic);
         let module = self.names.names(self.b.module);
         let names = (module.iter().map(|(name, _)| self.syms.text(*name)))
             .chain(globals.map(|(name, _)| name.as_str()))

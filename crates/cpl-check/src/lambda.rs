@@ -72,9 +72,9 @@ impl<'a> Infer<'a> {
     /// is checked: a body checked later adds to one in `global_adds`, so it changes no other
     /// body's types and each body is typed once it is checked.
     pub(super) fn own_global_sets(&mut self) {
-        for g in 0..self.globals.len() {
+        for g in 0..self.tops.globals.len() {
             let mut sets = Vec::new();
-            self.sets_in(&self.globals[g].ty.clone(), &mut sets);
+            self.sets_in(&self.tops.globals[g].ty.clone(), &mut sets);
             for (k, s) in sets.into_iter().enumerate() {
                 if let SetTy::Var(r) = self.shallow_set(&s) {
                     let was = std::mem::replace(
@@ -91,10 +91,10 @@ impl<'a> Infer<'a> {
     /// Each global's type written out once the top level closes, so a body reads the top
     /// level's answer, not its variables. One left open stays as it is: no later body solves it.
     pub(super) fn settle_globals(&mut self) {
-        for g in 0..self.globals.len() {
-            let t = self.globals[g].ty.clone();
+        for g in 0..self.tops.globals.len() {
+            let t = self.tops.globals[g].ty.clone();
             if super::unify::ground(&self.followed(&t)) {
-                self.globals[g].ty = self.zonk(&t);
+                self.tops.globals[g].ty = self.zonk(&t);
             }
         }
     }
