@@ -13411,7 +13411,7 @@ std-algebra/each-monoid-components.cp	check	next	wrong-reject	check: program:8:3
 std-algebra/each-named-components.cp	check	next	wrong-reject	check: program:5:18: E0310: no `fn each` takes `sum:` and `hi:`
 std-algebra/each-of-bare-operators.cp	check	next	wrong-reject	check: program:7:37: E0310: no `fn each` takes `s:` and `h:`
 std-algebra/each-of-bool-operators.cp	check	next	wrong-reject	check: program:5:38: E0310: no `fn each` takes `c:` and `t:`
-std-algebra/each-positional-components.cp	check	next	unbuilt	check: program:5:37: E0302: expected `Array<_, _>`, found `Mapped<Array<V, Int>, Int, Tuple3<Int, Int, Int>>`
+std-algebra/each-positional-components.cp	check	next	wrong-reject	check: program:5:37: E0302: expected `?Array<_, _>`, found `Mapped<Array<V, Int>, Int, Tuple3<Int, Int, Int>>`
 std-algebra/flip-action-composes-by-parity.cp	check	next	pass	
 std-algebra/flip-action-composes-by-parity.cp	run	canonical	pass	
 std-algebra/flip-action-composes-by-parity.cp	run	cpp	pass	

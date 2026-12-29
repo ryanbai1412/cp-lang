@@ -70,8 +70,8 @@ step = "p1.8"
 renewals = 1
 
 [[debt]]
-items = "status: std-derive/structural-hash-comes-from-parts-and-impls.cp check next; status: std-models/graph-structure.cp check next; status: std-models/dp-small.cp check next"
-reason = "unbuilt rows now check and are wrongly rejected by compiler gaps the std sessions found (derived structural Hash; top-level `let (domain C, ..)`, an `if` joining two `lis_ends` Arrays with run-time keys is E0302): library parity, p1.8"
+items = "status: std-derive/structural-hash-comes-from-parts-and-impls.cp check next; status: std-models/graph-structure.cp check next; status: std-models/dp-small.cp check next; status: std-algebra/each-positional-components.cp check next"
+reason = "unbuilt rows now check and are wrongly rejected by compiler gaps the std sessions found (derived structural Hash; top-level `let (domain C, ..)`, an `if` joining two `lis_ends` Arrays with run-time keys is E0302; `each(+, max, min)` is the tuple of ops, not their product op, E0302, unbuilt only by a follow-on E0501 until 2026-12-29): library parity, p1.8"
 opened = "2026-12-02"
 step = "p1.8"
 renewals = 0
