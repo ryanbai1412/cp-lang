@@ -3,7 +3,7 @@
 use super::*;
 
 /// A body by where it is written, never by the `FnId` naming it in one compile: what its
-/// checked copies are kept under across edits (`Ids`), and the per-body store's key.
+/// checked copies are kept under across edits, and the per-body store's key.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct BodyKey {
     /// The fn's item and its place among the fns that item writes (`FnDecl::at`).

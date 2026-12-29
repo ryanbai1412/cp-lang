@@ -854,8 +854,6 @@ pub enum ConstError {
 /// (`body`); `finish` checks what those reach and answers the whole.
 /// A result's `_` that is no domain is fixed by its fn's body (R02.9.3): a call checked before
 /// that body is checked again, with each such result as the bodies fixed it.
-/// What bodies make is named as `prior` named it where they make it again: an edit leaves
-/// the bodies it does not touch typed the same (`Ids::default()` for a first check).
 pub struct Checker<'a> {
     cx: Infer<'a>,
     /// How many errors the declarations gave before any item.
