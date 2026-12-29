@@ -63,6 +63,8 @@ pub(super) enum Why {
     Infix(BinOp),
     /// A `repeat n:` loop's count.
     Repeat,
+    /// A `Raw` buffer's slot.
+    Slot,
     /// The position `x` in `D(x)`, for a domain `D`.
     Position,
     /// The start of a `for` loop's range of `Int`s.
@@ -130,6 +132,7 @@ impl Infer<'_> {
             )),
             Why::Elem => msg.notes.push(format!("the list holds `{w}`")),
             Why::Repeat => msg.notes.push(format!("a `repeat` count is `{w}`")),
+            Why::Slot => msg.notes.push(format!("a `Raw` slot is `{w}`")),
             Why::Prefix(op) => msg.notes.push(format!("`{op}` takes `{w}`")),
             Why::Infix(op) => msg.notes.push(format!("`{op}` takes `{w}`s")),
             Why::Step => msg.notes.push(format!("a range's step is `{w}`")),

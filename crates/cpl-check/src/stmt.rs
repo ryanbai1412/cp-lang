@@ -929,14 +929,9 @@ impl<'a> Infer<'a> {
             let v = Self::error_said(at, c);
             return self.let_pattern_at(pat, mutable, v, at, out);
         }
-        let why = (l.ty()).map_or(Why::Unsaid, |t| Why::Written(self.at(&t)));
-        let v = self.let_value(
-            &init,
-            (declared.as_ref(), why),
-            mutable,
-            name.as_ref().map(|n| n.text()),
-            at,
-        );
+        let wanted =
+            (declared.as_ref().zip(l.ty())).map(|(d, t)| Want::new(d, Why::Written(self.at(&t))));
+        let v = self.let_value(&init, wanted, mutable, name.as_ref().map(|n| n.text()), at);
         let v = self.spelled_let(v, spelled.as_ref(), &init);
         match (name, pat) {
             (Some(n), next::Pattern::Path(p)) => {
@@ -955,7 +950,7 @@ impl<'a> Infer<'a> {
     fn let_value(
         &mut self,
         init: &next::Expr,
-        (declared, why): (Option<&Ty>, super::why::Why),
+        want: Option<Want<'_>>,
         mutable: bool,
         name: Option<&str>,
         span: Span,
@@ -970,6 +965,7 @@ impl<'a> Infer<'a> {
             next::Expr::Name(n) => n.ident().is_some_and(|t| super::expr::none_word(&t)),
             _ => false,
         };
+        let declared = want.map(|w| w.ty);
         let mut cell = None;
         while let (Some(Ty::Struct(d, ts, _)), Some(arr)) =
             (cell.as_ref().or(declared), self.array_id())
@@ -982,30 +978,37 @@ impl<'a> Infer<'a> {
         if let (false, Some(n), next::Expr::Lambda(_)) = (mutable, name, init) {
             self.b.nest.recur = Some(n.to_string());
         }
-        let want = declared.map(|t| Want::new(t, why));
-        let v = self.expr_for(init, cell.as_ref().map(|c| Want::new(c, why)).or(want));
+        let cell = (cell.as_ref().zip(want)).map(|(c, w)| Want::new(c, w.why));
+        let v = self.expr_for(init, cell.or(want));
         self.mark_owned(&v, declared);
         self.b.nest.recur = None;
         // `var a: [V]Int = 0` fills every slot: it is `Array.filled(0)`.
-        let fill = match (declared, self.array_id()) {
-            (Some(array @ Ty::Struct(d, ts, _)), Some(arr))
-                if *d == arr
-                    && (!matches!(self.shallow(&v.ty), Ty::Struct(..))
-                        || !self.fit(&v.ty, &ts[1]).is_err_and(|c| c.is_shape())) =>
+        let fill = match (want, self.array_id()) {
+            (
+                Some(
+                    w @ Want {
+                        ty: Ty::Struct(d, ts, _),
+                        ..
+                    },
+                ),
+                Some(arr),
+            ) if *d == arr
+                && (!matches!(self.shallow(&v.ty), Ty::Struct(..))
+                    || !self.fit(&v.ty, &ts[1]).is_err_and(|c| c.is_shape())) =>
             {
-                Some(array.clone())
+                Some(w)
             }
             _ => None,
         };
         let v = match fill {
-            Some(array) => {
-                self.took(super::coerce::Row::Fill, &v.ty, &array);
-                self.fill(v, array, span, why)
+            Some(w) => {
+                self.took(super::coerce::Row::Fill, &v.ty, w.ty);
+                self.fill(v, w.ty.clone(), span, w.why)
             }
             None => v,
         };
-        match declared {
-            Some(t) => self.coerce(v, t, why),
+        match want {
+            Some(w) => self.coerce(v, w.ty, w.why),
             // A `var` holding a function can be reassigned, so it gets a set; a `let` keeps the
             // closure's own type.
             None if mutable => match self.shallow(&v.ty) {
@@ -1055,16 +1058,15 @@ impl<'a> Infer<'a> {
             ty: Ty::Unit,
             span: at,
         };
-        let declared = ty.map(|t| self.body_ty(t, out));
-        let why = ty.map_or(Why::Unsaid, |t| Why::Written(self.at(t)));
+        let declared = ty.map(|t| (self.body_ty(t, out), Why::Written(self.at(t))));
         let name = match pat {
             next::Pattern::Path(p) => super::pattern::bind_name(p).map(|n| (n, p.is_var())),
             _ => None,
         };
         let Some((name, var)) = name else {
-            let v = self.expr_for(init, declared.as_ref().map(|t| Want::new(t, why)));
+            let v = self.expr_for(init, declared.as_ref().map(|(t, why)| Want::new(t, *why)));
             let v = match &declared {
-                Some(t) => self.coerce(v, t, why),
+                Some((t, why)) => self.coerce(v, t, *why),
                 None => v,
             };
             let (hold, read) = self.held(v);
@@ -1086,10 +1088,10 @@ impl<'a> Infer<'a> {
             return out.extend(binds.lets);
         };
         let mutable = mutable || var;
-        let want = declared.map(|t| self.optional_ty(t, at));
-        let v = self.expr(init, want.as_ref());
+        let want = declared.map(|(t, why)| (self.optional_ty(t, at), why));
+        let v = self.expr(init, want.as_ref().map(|(w, _)| w));
         let v = match &want {
-            Some(w) => self.coerce(v, w, why),
+            Some((w, why)) => self.coerce(v, w, *why),
             None => v,
         };
         let Some(inner) = self.optional_of(&v.ty) else {
@@ -1125,21 +1127,22 @@ impl<'a> Infer<'a> {
         let (Some(name), Some(value)) = (c.name(), c.value()) else {
             return;
         };
-        let declared = c.ty().map(|t| self.body_ty(&t, out));
-        let why = c.ty().map_or(Why::Unsaid, |t| Why::Written(self.at(&t)));
+        let declared = c
+            .ty()
+            .map(|t| (self.body_ty(&t, out), Why::Written(self.at(&t))));
         let v = match known {
             Some(Scalar::Int(k)) => TExpr {
                 kind: TK::Int(k),
                 ty: Ty::Int,
                 span: self.at(&value),
             },
-            _ => self.expr_for(&value, declared.as_ref().map(|t| Want::new(t, why))),
+            _ => self.expr_for(&value, declared.as_ref().map(|(t, why)| Want::new(t, *why))),
         };
         let v = match &declared {
-            Some(t) => self.coerce(v, t, why),
+            Some((t, why)) => self.coerce(v, t, *why),
             None => v,
         };
-        let ty = declared.unwrap_or_else(|| v.ty.clone());
+        let ty = declared.map_or_else(|| v.ty.clone(), |(t, _)| t);
         let var = self.let_bind_named(&name, false, ty, v, span, out);
         if let Some(keys) = super::index::literal_cut(&value) {
             self.held.view_keys.insert(var, keys);

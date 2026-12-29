@@ -40,7 +40,7 @@ impl Infer<'_> {
             return e;
         };
         match self.view_as(&t, &src) {
-            Some((f, viewed)) => self.read_view(f, &viewed, e, Want::bare(&src)),
+            Some((f, viewed)) => self.read_view(f, &viewed, e, Want::new(&src, Why::Checked)),
             None => e,
         }
     }

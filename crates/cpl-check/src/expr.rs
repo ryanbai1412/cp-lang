@@ -831,7 +831,7 @@ impl<'a> Infer<'a> {
         }
         if let Ty::Raw(t) = self.shallow(&b.ty) {
             let i = self.expr(key, Some(&Ty::Int));
-            let i = self.coerce(i, &Ty::Int, Why::Unsaid);
+            let i = self.coerce(i, &Ty::Int, Why::Slot);
             return TExpr {
                 kind: TK::Slot(Box::new(b), Box::new(i)),
                 ty: *t,
