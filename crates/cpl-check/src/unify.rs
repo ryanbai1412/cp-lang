@@ -840,7 +840,7 @@ impl<'a> Infer<'a> {
         Self::both(lo.map(|e| cmp(CmpOp::Ge, e)), hi.map(|e| cmp(CmpOp::Le, e)))
     }
     /// A tuple held to `want` part by part, each part coerced as it is stored (R03.1.4).
-    pub(super) fn held_parts(&mut self, e: TExpr, want: &Ty) -> TExpr {
+    pub(super) fn held_parts(&mut self, e: TExpr, want: &Ty, why: Why) -> TExpr {
         let span = e.span;
         let (Some((_, have)), Some((_, wants))) = (self.field_tys(&e.ty), self.field_tys(want))
         else {
@@ -865,7 +865,7 @@ impl<'a> Infer<'a> {
                 ty: h,
                 span,
             };
-            parts.push(self.coerce(part, w, Why::Unsaid));
+            parts.push(self.coerce(part, w, why));
         }
         self.b.scopes.pop();
         let whole = TExpr {

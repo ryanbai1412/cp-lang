@@ -300,7 +300,7 @@ impl Infer<'_> {
                 && self.int_parts(want_s).is_some_and(|w| w != *want_s)
             {
                 self.took(Row::Parts, have, want_s);
-                return Ok(self.held_parts(e, want_s));
+                return Ok(self.held_parts(e, want_s, want.why));
             }
         }
         if let (Ty::Clo(c), Ty::Fn(ps, r, set)) = (have, want_s) {
