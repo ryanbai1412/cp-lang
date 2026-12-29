@@ -6703,6 +6703,11 @@ core-08/a-lambda-in-a-bound-branch-uses-the-bound.cp	run	canonical	pass
 core-08/a-lambda-in-a-bound-branch-uses-the-bound.cp	run	cpp	pass	
 core-08/a-lambda-in-a-bound-branch-uses-the-bound.cp	run	engine	pass	
 core-08/a-lambda-in-a-bound-branch-uses-the-bound.cp	run	interp	pass	
+core-08/a-law-falls-back-to-a-lambda-from-a-field.cp	check	next	pass	
+core-08/a-law-falls-back-to-a-lambda-from-a-field.cp	run	canonical	pass	
+core-08/a-law-falls-back-to-a-lambda-from-a-field.cp	run	cpp	pass	
+core-08/a-law-falls-back-to-a-lambda-from-a-field.cp	run	engine	pass	
+core-08/a-law-falls-back-to-a-lambda-from-a-field.cp	run	interp	pass	
 core-08/a-param-that-ends-a-range-reads-as-its-value.cp	check	next	pass	
 core-08/a-param-that-ends-a-range-reads-as-its-value.cp	run	canonical	pass	
 core-08/a-param-that-ends-a-range-reads-as-its-value.cp	run	cpp	pass	
@@ -18501,7 +18506,11 @@ std-segtree/refresh-after-two-writes.cp	run	canonical	pass
 std-segtree/refresh-after-two-writes.cp	run	cpp	pass	
 std-segtree/refresh-after-two-writes.cp	run	engine	pass	
 std-segtree/refresh-after-two-writes.cp	run	interp	pass	
-std-segtree/replaces-true-on-id-breaks-the-law.cp	check	next	wrong-reject	link: E9999: internal: a function value is put in a set that lacks it
+std-segtree/replaces-true-on-id-breaks-the-law.cp	check	next	pass	
+std-segtree/replaces-true-on-id-breaks-the-law.cp	run	canonical	pass	
+std-segtree/replaces-true-on-id-breaks-the-law.cp	run	cpp	pass	
+std-segtree/replaces-true-on-id-breaks-the-law.cp	run	engine	pass	
+std-segtree/replaces-true-on-id-breaks-the-law.cp	run	interp	pass	
 std-segtree/replacing-action-folds-an-empty-range-to-the-identity.cp	check	next	pass	
 std-segtree/replacing-action-folds-an-empty-range-to-the-identity.cp	run	canonical	pass	
 std-segtree/replacing-action-folds-an-empty-range-to-the-identity.cp	run	cpp	pass	

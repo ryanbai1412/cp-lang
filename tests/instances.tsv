@@ -1235,6 +1235,7 @@ core-08/a-closure-wrapped-twice-is-two-instances.cp	34	3	34
 core-08/a-fn-item-passes-for-its-own-type-of.cp	33	2	33
 core-08/a-fn-value-passed-through-a-bound-reaches-the-impl.cp	45	3	45
 core-08/a-lambda-in-a-bound-branch-uses-the-bound.cp	33	2	33
+core-08/a-law-falls-back-to-a-lambda-from-a-field.cp	48	3	48
 core-08/a-param-that-ends-a-range-reads-as-its-value.cp	32	2	32
 core-08/a-payload-enum-derives-eq-and-ord.cp	80	5	80
 core-08/a-payload-enum-hashes-by-tag-and-payload.cp	111	6	111
@@ -3482,6 +3483,7 @@ std-segtree/of-explicit-args-decide-type.cp	100	3	100
 std-segtree/over-a-domains-cuts.cp	137	3	137
 std-segtree/over-makes-nodes-on-first-touch.cp	168	3	168
 std-segtree/refresh-after-two-writes.cp	105	3	105
+std-segtree/replaces-true-on-id-breaks-the-law.cp	86	5	86
 std-segtree/replacing-action-folds-an-empty-range-to-the-identity.cp	149	4	149
 std-segtree/replacing-and-plain-actions-match-brute.cp	306	10	306
 std-segtree/right-left-while-match-brute.cp	101	3	101

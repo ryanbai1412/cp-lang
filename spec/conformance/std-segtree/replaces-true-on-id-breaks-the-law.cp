@@ -6,4 +6,4 @@ use std.algebra.{Action}
 let good = Action<Int, ?Int>(None, (nf, of) => nf ?? of, (f, v, span) => f ?? v, over: max, replaces: f => f != None)
 assert laws_hold(good, (T: [1, 5, -3], F: [None, Some(2), Some(7)]))
 let bad = Action<Int, ?Int>(None, (nf, of) => nf ?? of, (f, v, span) => f ?? v, over: max, replaces: _ => true)
-print(yes(laws_hold(bad, (T: [1, 5, -3], F: [None, Some(2), Some(7)])))) // <- here
+assert laws_hold(bad, (T: [1, 5, -3], F: [None, Some(2), Some(7)])) // <- here

@@ -1518,6 +1518,8 @@ impl Infer<'_> {
         };
         // An optional right side keeps the result optional: `a ?? b ?? 9` (R01.8.6).
         let payload = inner.clone();
+        // New sets: a fallback lambda joins the value read, not the set of its place.
+        let inner = self.join_ty(&inner);
         let (r, inner) = self.fallback(rhs, inner);
         let opt = l.ty.clone();
         let (r, out) = match self.optional_of(&r.ty) {
