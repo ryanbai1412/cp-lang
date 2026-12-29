@@ -726,6 +726,14 @@ impl crate::check::Keyed for DbKeyed<'_> {
             Err(e) => answered_or(self.db, Err(e), Some(Vec::new())),
         }
     }
+    fn konst(&self, c: cpl_base::ids::ItemNo) -> Option<Arc<crate::check::ConstAnswer>> {
+        let key = (self.scope.clone(), self.build.clone(), c);
+        match self.db.read_cycle::<ConstValue>(&key) {
+            Ok(a) => a.map(|s| s.0),
+            Err(DbError::Cycle { .. }) => None,
+            Err(e) => answered::<Option<Shared<_>>>(self.db, Err(e)).map(|s| s.0),
+        }
+    }
     fn per_instance(&self, f: cpl_ty::ty::FnId) -> bool {
         let key = (self.scope.clone(), self.build.clone(), f);
         answered(self.db, self.db.get::<PerInstance>(&key))

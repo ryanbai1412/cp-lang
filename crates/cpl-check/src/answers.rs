@@ -48,9 +48,7 @@ impl Checker<'_> {
     /// Library const `c` checked alone, by a checker that checks nothing else (structure.md
     /// change 1b, `const_value`): the same answer whichever body reads it.
     pub fn finish_const(mut self, c: cpl_base::ids::ItemNo) -> Option<ConstAnswer> {
-        self.cx
-            .library_const(decls::ConstId(c), Span::default())
-            .ok()?;
+        let ((), msgs) = self.cx.said_in(|cx| cx.const_body(decls::ConstId(c)));
         let (row, typed) = self.cx.sticky.consts.get(&c).cloned()?;
         let lambdas = self.cx.sticky.lambdas.clone();
         Some(ConstAnswer {
@@ -58,6 +56,7 @@ impl Checker<'_> {
             typed,
             lambdas,
             adds: self.cx.own_adds(),
+            msgs,
         })
     }
 
@@ -155,6 +154,9 @@ pub trait Keyed {
     /// itself (R07.5.11, `needs_array`), so a call fills their templates with `[K]T`: `None` for
     /// a call inside the body it asks of, whose every such parameter takes the array.
     fn needs_array(&self, f: FnId) -> Option<Vec<usize>>;
+    /// Library const `c`'s answer (`const_value`): `None` for a read inside its own
+    /// initializer's check, a cycle.
+    fn konst(&self, c: cpl_base::ids::ItemNo) -> Option<std::sync::Arc<ConstAnswer>>;
     /// The row of the program's top-level value `t` as the whole top level's check leaves it
     /// (`global`): `None` for a check that works it out itself.
     fn global(&self, t: cpl_ty::ty::TopValueId) -> Option<Local>;

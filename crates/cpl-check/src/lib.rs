@@ -429,6 +429,8 @@ pub struct ConstAnswer {
     pub lambdas: std::collections::BTreeMap<LambdaId, LambdaInfo>,
     /// The members its initializer gives sets, and its calls' `AddedAt`s.
     pub adds: cpl_ty::ty::SetAdds,
+    /// What its check said, which each body that reads it says again.
+    pub msgs: Vec<Msg>,
 }
 
 #[derive(Clone, PartialEq)]
@@ -550,7 +552,6 @@ struct Infer<'a> {
     sink: sink::Sink,
     /// While a finished body is zonked, how its types name a result's fresh domains (R02.9.3).
     as_body: AsBody,
-    const_busy: HashSet<decls::ConstId>,
     /// The checks the build keeps, where nothing in the code says otherwise.
     checks: Checks,
     /// What checking the body at hand keeps: a body checked inside another one's check (a
@@ -944,7 +945,6 @@ impl<'a> Checker<'a> {
             judge,
             sink: sink::Sink::default(),
             as_body: Default::default(),
-            const_busy: HashSet::new(),
             b: Body::new(program),
             copies: Copies::default(),
             tops: Tops::new(top_values, keyed, syms),

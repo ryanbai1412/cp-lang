@@ -83,39 +83,44 @@ impl Infer<'_> {
             _ => {}
         }
     }
+    /// The row of library const `c`, read at `span`: its own query's answer (`const_value`),
+    /// never a check of it inside the reader's body. A const its own initializer reads is in
+    /// that query's cycle (E0209).
     pub(super) fn library_const(
         &mut self,
         c: decls::ConstId,
         span: Span,
     ) -> Result<(VarRef, Ty), Cause> {
+        let named = VarRef::Named(cpl_ty::ty::Named::Const(c.0));
         if let Some((row, _)) = self.sticky.consts.get(&c.0) {
-            return Ok((VarRef::Named(cpl_ty::ty::Named::Const(c.0)), row.ty.clone()));
+            return Ok((named, row.ty.clone()));
         }
-        let k = self.tables.konst(c);
-        if self.const_busy.contains(&c) {
+        let Some(a) = self.keyed.konst(c.0) else {
             let code = cpl_diag::codes::DEFINITION_CYCLE;
+            let name = &self.tables.konst(c).name;
             let msg = Msg::verdict(
                 code,
-                format!("const `{}` is read by its own initializer", k.name),
+                format!("const `{name}` is read by its own initializer"),
             );
             return Err(self.fail(span, msg));
+        };
+        for m in &a.msgs {
+            self.sink.say_kth(m.clone());
         }
-        self.const_busy.insert(c);
-        // Its own body, checked as top-level code of its module whatever body first read it:
-        // no reader's variables, domains or scopes reach the const, nor the const's the reader.
-        let mut own = Body::new(k.module);
-        own.item = k.item.clone();
-        own.konst = Some(c.0);
-        own.env.scopes.push(HashMap::new());
-        own.env.let_ranges = (self.b.env.let_ranges.iter())
-            .filter(|(v, _)| matches!(v, VarRef::Global(_)))
-            .map(|(v, r)| (*v, *r))
-            .collect();
-        let reader = std::mem::replace(&mut self.b, own);
-        // Its lambdas, ranges and set calls are numbered from its own start, whoever read it.
-        let made = std::mem::take(&mut self.sticky.made);
-        let copy = std::mem::replace(&mut self.copies.copy, 0);
-        let outer_said = self.sink.enter_body();
+        self.sticky.lambdas.extend(a.lambdas.clone());
+        self.sticky
+            .consts
+            .insert(c.0, (a.row.clone(), a.typed.clone()));
+        Ok((named, a.row.ty.clone()))
+    }
+    /// Library const `c`'s initializer, checked as top-level code of its module by this
+    /// checker, which checks nothing else (`const_value`).
+    pub(super) fn const_body(&mut self, c: decls::ConstId) {
+        let k = self.tables.konst(c);
+        self.b = Body::new(k.module);
+        self.b.item = k.item.clone();
+        self.b.konst = Some(c.0);
+        self.b.env.scopes.push(HashMap::new());
         let mut out = Vec::new();
         let want = (k.ty.as_ref()).map(|t| self.body_ty(t, &mut out));
         let mut e = self.expr(&k.init, want.as_ref());
@@ -139,11 +144,6 @@ impl Infer<'_> {
         // The editor's offers come after: their probes make variables past `close`.
         let resolved = self.resolved_since(0);
         let scopes = self.scoped_since(0);
-        (self.sticky.made, self.copies.copy) = (made, copy);
-        self.sink.leave_body(outer_said);
-        let own = std::mem::replace(&mut self.b, reader);
-        let tops = own.env.let_ranges.into_iter();
-        (self.b.env.let_ranges).extend(tops.filter(|(v, _)| matches!(v, VarRef::Global(_))));
         let ty = e.ty.clone();
         let row = const_row(&k.name, &ty);
         let body = TExpr {
@@ -165,8 +165,6 @@ impl Infer<'_> {
             scopes,
         };
         self.sticky.consts.insert(c.0, (row, init));
-        self.const_busy.remove(&c);
-        Ok((VarRef::Named(cpl_ty::ty::Named::Const(c.0)), ty))
     }
 }
 
