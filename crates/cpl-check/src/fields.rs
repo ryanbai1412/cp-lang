@@ -422,7 +422,8 @@ impl Infer<'_> {
                     }
                 })
                 .collect();
-            let (e, said) = self.said_in(|cx| cx.walk_field(span, parts, &pat, &body, fty));
+            let (e, said) =
+                self.said_in(|cx| cx.walk_field(span, parts, (&pat, &body), fty, Why::Field(d, i)));
             let name = self.field_name(&Ty::Struct(d, targs.to_vec(), Vec::new()), i);
             self.field_said(said, name, fty);
             out.push(CallArg {
@@ -444,9 +445,9 @@ impl Infer<'_> {
         &mut self,
         span: Span,
         parts: Vec<TExpr>,
-        pat: &next::Pattern,
-        body: &next::Expr,
+        (pat, body): (&next::Pattern, &next::Expr),
         fty: &Ty,
+        why: Why,
     ) -> TExpr {
         self.unrecorded(|cx| {
             cx.scoped_block(span, |cx, out| {
@@ -455,7 +456,7 @@ impl Infer<'_> {
                     cx.let_pattern(pat, false, v, out);
                 }
                 let e = cx.expr(body, Some(fty));
-                Some(cx.coerce(e, fty, Why::Unsaid))
+                Some(cx.coerce(e, fty, why))
             })
         })
     }

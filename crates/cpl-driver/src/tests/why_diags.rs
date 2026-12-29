@@ -346,3 +346,10 @@ fn a_filled_array_points_at_its_written_type() {
     let (notes, labels) = mismatch("var a: [3]Int = \"s\"\nprint(a[0])\n", "\"s\"");
     assert_eq!((notes, labels), (vec![], vec!["[3]Int".to_string()]));
 }
+
+#[test]
+fn a_field_walk_names_the_field_it_fills() {
+    let src = "struct P:\n    x: Int\nlet p = P(\"s\" for _ in fields(P))\nprint(p.x)\n";
+    let (notes, _) = mismatch(src, "\"s\"");
+    assert_eq!(notes, ["`P`'s field `x` is `Int`"]);
+}

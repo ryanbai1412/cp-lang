@@ -39,7 +39,8 @@ impl Infer<'_> {
             } else {
                 self.unrecorded(|s| read(s, CalleeName::unwritten(&n)))
             };
-            let v = self.coerce(v, &t, Why::Unsaid);
+            // The callee returns its one type parameter, which the call was given as `t`.
+            let v = self.coerce(v, &t, Why::Checked);
             self.let_pattern_at(p, mutable, v, at, out);
         }
         true

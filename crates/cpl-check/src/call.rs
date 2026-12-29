@@ -1420,7 +1420,7 @@ impl Infer<'_> {
         if let Some(st) = &fd.self_ty {
             let st = sub.ty(st);
             let st = self.fresh_sets(&st);
-            seq = self.coerce(seq, &st, Why::Unsaid);
+            seq = self.coerce(seq, &st, Why::Param(f.decl, 0));
         }
         self.solve();
         let want = fd.params.first().map(|p| sub.ty(&p.ty));
