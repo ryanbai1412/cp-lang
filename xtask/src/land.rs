@@ -75,6 +75,10 @@ fn push(tree: &Path) -> Option<String> {
             eprintln!("land: arch failed; nothing pushed");
             return None;
         }
+        if attempt == 1 && !clippy(tree) {
+            eprintln!("land: clippy failed; nothing pushed");
+            return None;
+        }
         if attempt == 1 && !suites(tree) {
             eprintln!("land: a suite failed; nothing pushed");
             return None;
@@ -101,6 +105,21 @@ fn follow(root: &Path, start: &str, pushed: &str) -> bool {
         );
     }
     true
+}
+
+/// Clippy over every target of the crates the commits to push touch, as CI's lint job runs
+/// it: a lint in a test target fails CI though every suite passes.
+fn clippy(root: &Path) -> bool {
+    let touched = crate::check::touched(root, &crate::check::changed(root));
+    if touched.is_empty() {
+        return true;
+    }
+    let mut args = vec!["clippy", "-q", "--all-targets"];
+    for c in &touched {
+        args.extend(["-p", c.as_str()]);
+    }
+    args.extend(["--", "-D", "warnings"]);
+    crate::run(root, "cargo", &args)
 }
 
 /// Every suite the commits to push reach (`suites::reached`), each run once, the first

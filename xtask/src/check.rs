@@ -263,7 +263,7 @@ fn path_includes(rel: &str, text: &str) -> Vec<String> {
 }
 
 /// The crates whose code `files` touch directly.
-fn touched(root: &Path, files: &BTreeSet<String>) -> BTreeSet<String> {
+pub(crate) fn touched(root: &Path, files: &BTreeSet<String>) -> BTreeSet<String> {
     let crates = ws::crates(root);
     let mut out = BTreeSet::new();
     for c in crates.values() {
