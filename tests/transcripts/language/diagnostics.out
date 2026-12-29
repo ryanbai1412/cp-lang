@@ -5,7 +5,7 @@
 > {"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"untitled:a","languageId":"cpl","version":1,"text":"// 𝄞\nlet x: Int = \"a\"\nprint(x)\n"}}}
 < []
 < []
-< [{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"diagnostics":[{"code":"E0302","codeDescription":{"href":"https://cp-lang.org/errors/E0302"},"data":0,"message":"expected `Int`, found `Str`","range":{"end":{"character":16,"line":1},"start":{"character":13,"line":1}},"severity":1,"source":"cpl"}],"uri":"untitled:a","version":1}}]
+< [{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"diagnostics":[{"code":"E0302","codeDescription":{"href":"https://cp-lang.org/errors/E0302"},"data":0,"message":"expected `Int`, found `Str`","range":{"end":{"character":16,"line":1},"start":{"character":13,"line":1}},"relatedInformation":[{"location":{"range":{"end":{"character":10,"line":1},"start":{"character":7,"line":1}},"uri":"untitled:a"},"message":"the type is written here"}],"severity":1,"source":"cpl"}],"uri":"untitled:a","version":1}}]
 > {"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"untitled:a","version":2},"contentChanges":[{"range":{"start":{"line":1,"character":13},"end":{"line":1,"character":16}},"text":"1"}]}}
 < []
 < []

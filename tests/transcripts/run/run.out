@@ -14,8 +14,8 @@
 > {"jsonrpc":"2.0","id":3,"method":"cpl/run","params":{"textDocument":{"uri":"untitled:a"},"stdin":""}}
 < []
 < []
-< [{"id":3,"jsonrpc":"2.0","result":{"diagnostics":[{"code":"E0302","codeDescription":{"href":"https://cp-lang.org/errors/E0302"},"data":0,"message":"expected `Int`, found `Str`","range":{"end":{"character":16,"line":0},"start":{"character":13,"line":0}},"severity":1,"source":"cpl"}],"kind":"diagnostics"}}]
-< [{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"diagnostics":[{"code":"E0302","codeDescription":{"href":"https://cp-lang.org/errors/E0302"},"data":0,"message":"expected `Int`, found `Str`","range":{"end":{"character":16,"line":0},"start":{"character":13,"line":0}},"severity":1,"source":"cpl"}],"uri":"untitled:a","version":2}}]
+< [{"id":3,"jsonrpc":"2.0","result":{"diagnostics":[{"code":"E0302","codeDescription":{"href":"https://cp-lang.org/errors/E0302"},"data":0,"message":"expected `Int`, found `Str`","range":{"end":{"character":16,"line":0},"start":{"character":13,"line":0}},"relatedInformation":[{"location":{"range":{"end":{"character":10,"line":0},"start":{"character":7,"line":0}},"uri":"untitled:a"},"message":"the type is written here"}],"severity":1,"source":"cpl"}],"kind":"diagnostics"}}]
+< [{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"diagnostics":[{"code":"E0302","codeDescription":{"href":"https://cp-lang.org/errors/E0302"},"data":0,"message":"expected `Int`, found `Str`","range":{"end":{"character":16,"line":0},"start":{"character":13,"line":0}},"relatedInformation":[{"location":{"range":{"end":{"character":10,"line":0},"start":{"character":7,"line":0}},"uri":"untitled:a"},"message":"the type is written here"}],"severity":1,"source":"cpl"}],"uri":"untitled:a","version":2}}]
 > {"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"untitled:a","version":3},"contentChanges":[{"text":"let a = [1, 2]\nprint(a[5])\n"}]}}
 < []
 > {"jsonrpc":"2.0","id":4,"method":"cpl/run","params":{"textDocument":{"uri":"untitled:a"},"stdin":""}}
