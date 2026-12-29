@@ -753,8 +753,8 @@ impl<'a> Infer<'a> {
         };
         let lit = |k: i64| mk(TK::Int(if less { k.saturating_sub(1) } else { k }));
         if let End::Of(t) = end {
-            if let Ty::Const(c) = self.shallow(t) {
-                return match const_int(self.values, &c) {
+            if let Ty::Const(c) = self.shallow_ref(t) {
+                return match const_int(self.values, c) {
                     Some(k) => lit(k),
                     None => self.unsaid_node(span),
                 };

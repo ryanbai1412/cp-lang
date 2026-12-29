@@ -21,7 +21,7 @@ impl<'a> Infer<'a> {
         ret: &Ty,
         span: Span,
     ) -> TExpr {
-        let Ty::Struct(_, rows_of, _) = self.shallow(ret) else {
+        let Ty::Struct(_, rows_of, _) = self.shallow_ref(ret) else {
             return self.unsaid_node(span);
         };
         let (Some(row), Some((own, targs, sets))) =

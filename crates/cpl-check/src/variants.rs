@@ -306,7 +306,7 @@ impl Infer<'_> {
         if self.shallow(&b.ty).is_error() {
             return Self::error_said(span, self.error_of(&b.ty, span));
         }
-        if let Ty::Param(_) = self.shallow(&b.ty) {
+        if let Ty::Param(_) = self.shallow_ref(&b.ty) {
             return self.row_update(b, updates, span);
         }
         let Some((s, tys)) = self.field_tys(&b.ty) else {

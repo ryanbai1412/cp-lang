@@ -628,7 +628,7 @@ impl<'a> Infer<'a> {
         (span, id): (Span, Option<NodeId>),
         want: Option<&Ty>,
     ) -> Option<TExpr> {
-        let Ty::Fn(ps, ..) = self.shallow(want?) else {
+        let Ty::Fn(ps, ..) = self.shallow_ref(want?) else {
             return None;
         };
         let d = self
