@@ -962,7 +962,7 @@ impl<'a> Infer<'a> {
         if let Some((tr, method, f)) = found.flatten() {
             self.took(Row::FromInt, &have, &want_s);
             let v = if have.is_int_range() {
-                self.coerce(e, &Ty::Int, Why::Unsaid)
+                self.coerce(e, &Ty::Int, Why::Checked)
             } else {
                 e
             };

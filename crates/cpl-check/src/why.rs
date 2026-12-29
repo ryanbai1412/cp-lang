@@ -29,6 +29,8 @@ impl<'a> Want<'a> {
 pub(super) enum Why {
     /// Nothing more to say than the wanted type.
     Unsaid,
+    /// A value its caller already checked fits: the coercion only converts and says nothing.
+    Checked,
     /// The argument of fn `.0`'s parameter `.1`.
     Param(FnId, usize),
     /// The value of struct `.0`'s field `.1`.
@@ -69,7 +71,7 @@ impl Infer<'_> {
         let shown = |n: &str| !n.is_empty() && !n.starts_with('$');
         let w = self.show(want);
         match why {
-            Why::Unsaid => {}
+            Why::Unsaid | Why::Checked => {}
             Why::Param(f, k) => {
                 let fd = self.items.f(f);
                 if let Some(p) = fd

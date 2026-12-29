@@ -487,7 +487,7 @@ impl<'a> Infer<'a> {
         if matches!(t, Ty::Bool | Ty::Var(_) | Ty::Error(_))
             || self.coercion(&t, &Ty::Bool).is_some()
         {
-            return self.coerce(v, &Ty::Bool, Why::Unsaid);
+            return self.coerce(v, &Ty::Bool, Why::Checked);
         }
         let code = cpl_diag::codes::CONDITION_NOT_BOOL;
         let shown = self.show(&t);

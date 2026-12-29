@@ -735,7 +735,7 @@ impl Infer<'_> {
             let said = self.fail(at, Msg::verdict(code, msg));
             return Err(Box::new(Self::error_said(span, said)));
         }
-        let v = self.coerce(v, &Ty::Int, Why::Unsaid);
+        let v = self.coerce(v, &Ty::Int, Why::Checked);
         let (l, h) = match from {
             true => (v, int(TK::Int(i64::MAX))),
             false => (int(TK::Int(0)), if inclusive { past(v) } else { v }),
@@ -784,7 +784,7 @@ impl Infer<'_> {
         step: Option<&next::Expr>,
         span: Span,
     ) -> Vec<TExpr> {
-        let lo = self.int_end(first, Why::Unsaid);
+        let lo = self.int_end(first, Why::Checked);
         let hi = self.expr(hi, Some(&Ty::Int));
         let mut hi = self.int_end(hi, Why::Start(lo.span));
         if inclusive {
