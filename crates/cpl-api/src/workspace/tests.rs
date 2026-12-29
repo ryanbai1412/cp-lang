@@ -363,6 +363,25 @@ fn definition_reaches_binders_params_fields_and_fns() {
     assert_eq!(def(at("let a", 1)), None, "a keyword");
 }
 
+/// A generic fn's `fields` walk is checked once, so its body's names resolve like any other's
+/// (decision 756): its field, a local and a parameter.
+#[test]
+fn definition_reaches_names_in_a_generic_field_walk() {
+    let src = "fn count<T>(x: T, k: Int) -> Int:\n    var n = 0\n    for f in fields(x):\n        let g = f\n        n += k\n    n\nprint(count((1, 2), 1))\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let at = |s: &str, k: usize| (src.find(s).unwrap() + k) as u32;
+    let def = |at: u32| {
+        let decl = api.declaration_at(at).unwrap()?;
+        decl.at.map(|(_, span)| span.start)
+    };
+    assert_eq!(def(at("= f\n", 2)), Some(at("f in", 0)), "the field");
+    assert_eq!(def(at("n += k", 0)), Some(at("n = 0", 0)), "a local");
+    assert_eq!(def(at("n += k", 5)), Some(at("k: Int", 0)), "a parameter");
+}
+
 /// Go to definition reaches a top-level value from a fn and from the top level, and a
 /// top-level loop's variable (editor/resolution.md §2a, §5).
 #[test]

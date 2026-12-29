@@ -179,6 +179,8 @@ impl Infer<'_> {
         out: &mut Vec<TStmt>,
     ) {
         let outer = self.b.env.fields_at.replace(self.b.env.loops);
+        let unrolled = self.walked_of(held).is_none();
+        let per_field = std::mem::replace(&mut self.b.env.per_field, unrolled);
         let mut each = |cx: &mut Self, v: TExpr, out: &mut Vec<TStmt>| {
             let b = cx.scoped_block(at, |cx, out| {
                 cx.let_pattern(pat, false, v, out);
@@ -228,6 +230,7 @@ impl Infer<'_> {
             }
         }
         self.b.env.fields_at = outer;
+        self.b.env.per_field = per_field;
     }
     /// The walk over `held` values of enum `e`: per variant, its fields' checks under a test of
     /// every value's tag.

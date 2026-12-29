@@ -277,8 +277,8 @@ impl Infer<'_> {
         (self.resolved_since(from.0), self.scoped_since(from.1))
     }
     /// Records that the token at `at` resolved `to`. A copy, of an instance or a context, records
-    /// nothing (§4), and neither does a field walk's body, whose one entry per token is still to
-    /// come (§2 `PerField`).
+    /// nothing (§4), and neither does a concrete walk's body, checked once per field; a generic
+    /// walk's body, checked once, records as any other.
     pub(super) fn resolve(&mut self, at: impl Into<Option<NodeId>>, to: Resolution) {
         if let (Some(node), true) = (at.into(), self.recording()) {
             let at = NodeRef {
@@ -291,7 +291,7 @@ impl Infer<'_> {
     /// Whether this body records name facts now: a copy, and a check whose result is thrown
     /// away, do not.
     pub(super) fn recording(&self) -> bool {
-        self.b.recorded.on && self.copies.copy == 0 && self.b.env.fields_at.is_none()
+        self.b.recorded.on && self.copies.copy == 0 && !self.b.env.per_field
     }
     /// Closes the innermost scope, recording that its names are seen over `span`, as the ids of
     /// what lies there in the item's tree; a copy records nothing, as for `resolve`.

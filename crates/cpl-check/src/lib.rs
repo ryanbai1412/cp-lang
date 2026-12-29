@@ -609,6 +609,8 @@ struct Env {
     loops: u32,
     /// The loop depth a `fields` walk's body is checked at, which no `break` may leave.
     fields_at: Option<u32>,
+    /// Whether a concrete walk's body is checked now, once per field, so its tokens get no facts.
+    per_field: bool,
     /// Each walked field's virtual type parameter, past the body's own: its parameter and walk.
     walked: Vec<(usize, u32)>,
     /// The loops around this point that have a label or an `else:`, innermost last.
