@@ -117,7 +117,7 @@ impl Infer<'_> {
 
     /// `x` pushed onto the list being filled.
     fn push_onto(&mut self, l: &Filling, x: &next::Expr, span: Span) -> TExpr {
-        let v = self.expr(x, Some(&l.elem));
+        let v = self.expr_for(x, Some(Want::new(&l.elem, Why::Elem)));
         self.push_value(l, v, span)
     }
     /// The checked `v` pushed onto the list being filled.
@@ -127,7 +127,7 @@ impl Infer<'_> {
             let j = self.join_ty(&v.ty);
             self.guide(&l.elem, &j);
         }
-        let v = self.coerce(v, &l.elem, Why::Unsaid);
+        let v = self.coerce(v, &l.elem, Why::Elem);
         TExpr {
             kind: TK::CallTrait {
                 ctx: self.trait_ctx(l.tr.tr, &l.push),
@@ -265,7 +265,7 @@ impl Infer<'_> {
             Ok((l, init)) => {
                 let mut stmts = vec![init];
                 let each = |cx: &mut Self, out: &mut Vec<TStmt>| {
-                    let v = cx.arm_body(body, Some(Want::bare(&l.elem)));
+                    let v = cx.arm_body(body, Some(Want::new(&l.elem, Why::Elem)));
                     let push = cx.push_value(&l, v, span);
                     out.push(TStmt::Expr(push));
                 };

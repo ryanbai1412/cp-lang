@@ -214,6 +214,20 @@ fn a_label_never_covers_the_mismatch_itself() {
 }
 
 #[test]
+fn a_list_element_says_what_the_list_holds() {
+    let src = "let xs = [1, \"s\"]\nprint(xs)\n";
+    let (notes, _) = mismatch(src, "\"s\"");
+    assert_eq!(notes, ["the list holds `Int`"]);
+}
+
+#[test]
+fn a_comprehension_says_what_the_list_holds() {
+    let src = "let xs: List<Int> = [x for x in [\"a\"]]\nprint(xs)\n";
+    let (notes, _) = mismatch(src, "x for");
+    assert_eq!(notes, ["the list holds `Int`"]);
+}
+
+#[test]
 fn a_domain_position_says_what_positions_are() {
     let src = "domain V = 0..5\nlet v = V(\"s\")\nprint(v.ord)\n";
     let (notes, _) = mismatch(src, "\"s\"");

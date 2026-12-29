@@ -57,12 +57,15 @@ pub(super) enum Why {
     Position,
     /// The start of a `for` loop's range of `Int`s.
     Counted,
+    /// An element of a list being built, which holds its type.
+    Elem,
 }
 
 impl Infer<'_> {
     /// `msg`, a mismatch at `span` against `want`, with what wanted `want`.
     pub(super) fn why_said(&self, why: Why, span: Span, want: &Ty, mut msg: Msg) -> Msg {
         let shown = |n: &str| !n.is_empty() && !n.starts_with('$');
+        let w = self.show(want);
         match why {
             Why::Unsaid => {}
             Why::Param(f, k) => {
@@ -113,22 +116,14 @@ impl Infer<'_> {
                 (msg.labels).push((self.b.item.at(at), gives));
             }
             Why::Branch(_) => {}
-            Why::Position => msg
-                .notes
-                .push(format!("the domain's positions are `{}`", self.show(want))),
-            Why::Counted => msg.notes.push(format!(
-                "a `for` range counts `{}`s or a domain's positions",
-                self.show(want)
+            Why::Position => msg.notes.push(format!("the domain's positions are `{w}`")),
+            Why::Counted => (msg.notes).push(format!(
+                "a `for` range counts `{w}`s or a domain's positions"
             )),
-            Why::Repeat => msg
-                .notes
-                .push(format!("a `repeat` count is `{}`", self.show(want))),
-            Why::Prefix(op) => msg
-                .notes
-                .push(format!("`{op}` takes `{}`", self.show(want))),
-            Why::Step => msg
-                .notes
-                .push(format!("a range's step is `{}`", self.show(want))),
+            Why::Elem => msg.notes.push(format!("the list holds `{w}`")),
+            Why::Repeat => msg.notes.push(format!("a `repeat` count is `{w}`")),
+            Why::Prefix(op) => msg.notes.push(format!("`{op}` takes `{w}`")),
+            Why::Step => msg.notes.push(format!("a range's step is `{w}`")),
             Why::Ret(f) => {
                 let fd = self.items.f(f);
                 if shown(&fd.name) {
