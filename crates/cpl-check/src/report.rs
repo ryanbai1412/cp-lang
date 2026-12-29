@@ -31,7 +31,8 @@ impl Infer<'_> {
             what,
             var = x,
             kind = format!("{:?}", origin.kind),
-            at = origin.at.span.start
+            at = origin.at.span.start,
+            cause = format!("{:?}", self.b.tys[x].failed)
         );
     }
     /// A bound the solver took up, with what became of it, at `check=trace`.

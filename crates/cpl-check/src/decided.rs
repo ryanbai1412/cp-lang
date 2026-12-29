@@ -115,7 +115,8 @@ impl Infer<'_> {
             Debug,
             "unexplained",
             name = &*l.name,
-            ty = self.show(&l.ty)
+            ty = self.show(&l.ty),
+            cause = format!("{:?}", self.error_cause(&l.ty))
         );
         let at = (l.let_at.clone()).unwrap_or_else(|| self.b.item.at(Span::new(0, 0)));
         self.sink.say(Msg::at(at, Msg::unexplained(what)));

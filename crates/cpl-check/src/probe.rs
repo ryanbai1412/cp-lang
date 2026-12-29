@@ -53,8 +53,15 @@ impl Infer<'_> {
         self.sink.rewind(mark.said);
         self.b.obligations.truncate(mark.obligations);
         self.b.refused_names.truncate(mark.refused);
+        // A failure whose diagnostic was unsaid is forgotten; another item's stays.
         for x in self.sink.forget_failed(mark.failed) {
-            self.b.tys[x].failed = None;
+            let unsaid = matches!(&self.b.tys[x].failed, Some(Cause::Said(d))
+                if d.layer == cpl_ty::ty::Layer::Body
+                    && d.item == self.b.item
+                    && d.k >= mark.said.k());
+            if unsaid {
+                self.b.tys[x].failed = None;
+            }
         }
     }
     /// Marks each variable made since `mark` as a dropped check's: no tree the body keeps holds

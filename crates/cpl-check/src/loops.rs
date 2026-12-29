@@ -66,7 +66,7 @@ impl<'a> Infer<'a> {
         }
         let end = call.span.end;
         let TK::Call { f, recv, args } = call.kind else {
-            return;
+            return self.walked_error(&call.ty, call.span, out);
         };
         let Some((false, elem)) = self.items.f(f.decl).region.clone() else {
             return self.err(
@@ -264,6 +264,12 @@ impl<'a> Infer<'a> {
             }
         }
         (var, open)
+    }
+    /// An error walked is that error's node: what the walk fills is too (`comp_of`).
+    fn walked_error(&mut self, ty: &Ty, span: Span, out: &mut Vec<TStmt>) {
+        if let Some(cause) = self.top_error(ty) {
+            out.push(TStmt::Expr(Self::error_said(span, cause)));
+        }
     }
     /// `for pats in iter: body` over a value already checked (a table's `r, c`, a
     /// comprehension's clause).

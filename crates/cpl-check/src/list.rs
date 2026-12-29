@@ -242,6 +242,7 @@ impl Infer<'_> {
             Ok((l, init)) => {
                 let mut stmts = vec![init];
                 self.comp_clauses(&l, &body, &clauses, span, &mut stmts);
+                self.fill_walked_error(&l, &stmts);
                 filled(stmts, l, span)
             }
             Err(said) => Self::error_said(span, said),
@@ -269,12 +270,25 @@ impl Infer<'_> {
                     out.push(TStmt::Expr(push));
                 };
                 self.for_over(pats, walk, each, span, &mut stmts);
+                self.fill_walked_error(&l, &stmts);
                 filled(stmts, l, span)
             }
             Err(said) => Self::error_said(span, said),
         };
         self.close_scope(span);
         e
+    }
+    /// A fill whose walk was an error never reached its body: its elements are that error's.
+    fn fill_walked_error(&mut self, l: &Filling, stmts: &[TStmt]) {
+        let walked = stmts.iter().find_map(|s| {
+            let TStmt::Expr(e) = s else { return None };
+            matches!(e.kind, TK::Error)
+                .then(|| self.top_error(&e.ty))
+                .flatten()
+        });
+        if let Some(cause) = walked {
+            self.fail_open(&l.elem, &cause);
+        }
     }
     /// The loop of `clauses`, outermost first, whose innermost statement pushes `body` onto
     /// the list being filled.
