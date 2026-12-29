@@ -662,19 +662,21 @@ impl<'a> Keys<'a> {
 /// `nth` counts the methods before it in its item with that name and parameter count.
 pub(crate) fn fn_path(d: &Decls, id: ty::FnId) -> ItemPath {
     let f = d.f(id);
-    let name = match f.owner {
-        Some(_) => format!("{}.{}", f.item.name, f.name),
-        None => f.item.name.to_string(),
+    // A fn of a block: a struct's, trait's or impl's, a shaped impl's too, which has no owner.
+    let member = |f: &decls::FnDecl| f.owner.is_some() || *f.item.name != *f.name;
+    let name = match member(f) {
+        true => format!("{}.{}", f.item.name, f.name),
+        false => f.item.name.to_string(),
     };
     // A trait impl's receiver written as a plain name, `a` of `fn add(a, b)`, is a parameter
     // its text writes, which `names(item)` counts.
     let named_receiver = f.self_mode != decls::SelfMode::None && f.self_name != "self";
     let arity = f.params.len() + usize::from(named_receiver);
     let mut path = ItemPath::new(&f.item.module, &name, Some(arity as u32));
-    if f.owner.is_some() {
+    if member(f) {
         let same = |g: &&ty::FnId| {
             let g = d.f(**g);
-            g.owner.is_some() && g.name == f.name && g.params.len() == f.params.len()
+            member(g) && g.name == f.name && g.params.len() == f.params.len()
         };
         let before = d.fns_of(&f.item).iter().filter(same).position(|&g| g == id);
         path.nth = before.unwrap_or(0) as u32;

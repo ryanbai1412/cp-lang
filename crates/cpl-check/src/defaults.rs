@@ -28,6 +28,34 @@ impl Infer<'_> {
             span,
         }
     }
+    /// The parameter defaults of `id`, the fn checked now, each at its type as `assume` reads
+    /// it, for their names.
+    pub(super) fn defaults_names(&mut self, id: FnId, assume: &dyn Fn(&Ty) -> Ty) {
+        let items = self.items;
+        for (k, p) in items.f(id).params.iter().enumerate() {
+            if let Some(e) = p.default.as_ref().filter(|_| self.recording()) {
+                self.default_names(e, &assume(&p.ty), Why::Param(id, k));
+            }
+        }
+    }
+    /// Default `e` of a parameter of the fn checked now, at the parameter's type `ty`,
+    /// checked once for its name facts: each call reads its own copy, which records none.
+    pub(super) fn default_names(&mut self, e: &next::Expr, ty: &Ty, why: Why) {
+        self.names_only(|cx| {
+            let scopes = std::mem::replace(&mut cx.b.env.scopes, vec![Default::default()]);
+            let self_local = cx.b.env.self_local.take();
+            let made = cx.b.env.locals.len();
+            cx.expr_to(e, ty, why);
+            // Its locals keep their ids, which its facts name, but no tree reads them, and what
+            // fails only generically said nothing: such a slot holds `()`, not an error.
+            for k in made..cx.b.env.locals.len() {
+                let t = cx.zonk(&cx.b.env.locals[k].ty);
+                cx.b.env.locals[k].ty = if cx.mentions_error(&t) { Ty::Unit } else { t };
+            }
+            cx.b.env.scopes = scopes;
+            cx.b.env.self_local = self_local;
+        });
+    }
     /// `f` run where `item` of module `m` is declared: none of the caller's names are seen, and
     /// it records nothing, as a per-call copy (editor/resolution.md §4). The caller's type
     /// parameters stay unnamed but still number a lambda's: `by: T -> K = x => x` read in a

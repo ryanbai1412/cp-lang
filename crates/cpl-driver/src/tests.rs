@@ -1234,3 +1234,13 @@ fn each_body_answered_alone_is_its_answer_in_the_whole_program() {
 }
 
 mod resolved;
+
+/// A default checked once for its names leaves no error-typed slot when it fails only
+/// generically: `Action.new`'s default lambdas, whose parameters want `T`.
+#[test]
+fn a_default_checked_for_its_names_types_its_slots() {
+    let src = "let act = Action<Int, Int>(0, (f, g) => f + g, (f, x, _) => x + f, over: Monoid<Int>(1e9, min))\nprint(act.id)\n";
+    let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
+    assert_eq!(c.error_typed(), Vec::<String>::new());
+    assert_eq!(c.run("").output, "0\n");
+}

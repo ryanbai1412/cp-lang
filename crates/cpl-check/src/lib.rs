@@ -1560,6 +1560,7 @@ impl<'a> Infer<'a> {
             self.b.env.locals[l].fixed = !p.mutable && !p.owned;
             params.push(l);
         }
+        self.defaults_names(id, &assume);
         let n = f.n_sets;
         self.b.env.region =
             (f.region.clone()).map(|(l, t)| (l, map_slots(&t, &|k| SetTy::Param(n + k))));

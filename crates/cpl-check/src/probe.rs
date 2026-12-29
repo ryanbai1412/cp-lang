@@ -275,6 +275,14 @@ impl Infer<'_> {
         self.b.mode = was;
         answer
     }
+    /// `f` checked for its name facts alone: what it said and the variables it solved are
+    /// dropped.
+    pub(super) fn names_only(&mut self, f: impl FnOnce(&mut Self)) {
+        let ((), Trial { mark, facts }) = self.trial(f);
+        let none = self.b.recorded.scratch();
+        self.discard(Trial { mark, facts: none });
+        self.b.recorded.append(facts);
+    }
     /// `f`'s answer, with nothing it output kept.
     pub(super) fn probe<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
         let (answer, t) = self.trial(f);

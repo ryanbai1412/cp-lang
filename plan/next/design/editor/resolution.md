@@ -21,7 +21,9 @@ resolves like one in a body. A default argument is checked as its own generic bo
 its type parameters resolve as `ParamMember` (`id: F = F.zero`), and each per-call instance is a
 copy that records nothing (§4). The generic check of a default reports no diagnostics (each
 per-call copy reports, as today), and a node that fails only generically records `ParamMember`,
-never `Error`, so what programs mean does not change. No node has two owners or
+never `Error`, so what programs mean does not change. (Landed for fn parameter defaults: `check_fn` checks each once for its
+names, keeps no diagnostic, and a slot it made that holds an error holds `()`, as no tree reads
+it; `ParamMember` is still to come.) No node has two owners or
 none (§7 checks this).
 
 A tool reads both through one driver index per file (§5); neither owner recomputes the other's.

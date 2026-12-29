@@ -127,6 +127,18 @@ fn a_concrete_walk_token_is_one_fact_per_field() {
     );
 }
 
+/// A default's names are recorded once, by the check of the fn that declares it, though each
+/// call that leaves the argument out checks its own copy (editor/resolution.md §1).
+#[test]
+fn a_default_records_its_names_once_where_declared() {
+    let src = "fn use_it(n: Int, by: Int -> Int = x => x.abs() + 1) -> Int:\n    by(n)\nprint(use_it(1))\n";
+    let typed = checked(src, "use_it");
+    let got: Vec<_> = (typed.resolved.iter())
+        .map(|r| text_at(src, "fn use_it", r.at.node))
+        .collect();
+    assert_eq!(got, ["x", "x", "abs", "by", "n"], "{:?}", typed.resolved);
+}
+
 /// A member token records the field it reads or the method it calls, a getter included
 /// (editor/resolution.md §2).
 #[test]
