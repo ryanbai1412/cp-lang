@@ -25,9 +25,9 @@ impl Infer<'_> {
             .then(|| (f, viewed.clone()))
     }
     /// `e` read through the `@view` fn `f` as the `viewed` value it views, then as `want`.
-    pub(super) fn read_view(&mut self, f: FnId, viewed: &Ty, e: TExpr, want: &Ty) -> TExpr {
+    pub(super) fn read_view(&mut self, f: FnId, viewed: &Ty, e: TExpr, want: Want) -> TExpr {
         let v = self.coerce_by(f, e, viewed);
-        self.coerce(v, want, Why::Unsaid)
+        self.coerce(v, want.ty, want.why)
     }
     /// A compared view is the value it views, read (R07.4.17): `a[1..3] == [1, 4]` compares
     /// lists, so the literal takes the source's element type.
@@ -40,7 +40,7 @@ impl Infer<'_> {
             return e;
         };
         match self.view_as(&t, &src) {
-            Some((f, viewed)) => self.read_view(f, &viewed, e, &src),
+            Some((f, viewed)) => self.read_view(f, &viewed, e, Want::bare(&src)),
             None => e,
         }
     }
@@ -63,12 +63,12 @@ impl Infer<'_> {
     }
 
     /// `e` read as `want` the way `read` says.
-    pub(super) fn read_through(&mut self, read: Read, e: TExpr, want: &Ty) -> TExpr {
+    pub(super) fn read_through(&mut self, read: Read, e: TExpr, want: &Ty, why: Why) -> TExpr {
         match read {
-            Read::View(f, viewed) => self.read_view(f, &viewed, e, want),
+            Read::View(f, viewed) => self.read_view(f, &viewed, e, Want::new(want, why)),
             Read::Array => {
                 let ty = self.zonk(&e.ty);
-                self.coerce(TExpr { ty, ..e }, want, Why::Unsaid)
+                self.coerce(TExpr { ty, ..e }, want, why)
             }
         }
     }
@@ -76,7 +76,9 @@ impl Infer<'_> {
     /// The argument `a` to `formal`: a read-only `[K]T` fills its template (R07.5.11).
     pub(super) fn formal_arg(&mut self, a: &CallArg, formal: &Formal<'_>) -> TArg {
         match (&formal.indexed, formal.mutable) {
-            (Some((want, array)), false) => self.indexed_arg(a, want, &formal.ty, *array),
+            (Some((want, array)), false) => {
+                self.indexed_arg(a, Want::new(want, formal.why), &formal.ty, *array)
+            }
             (None, false) if !formal.owned => self.read_arg(a, &formal.ty, formal.why),
             (Some(_), true) | (None, _) => self.arg(a, &formal.ty, formal.mutable, formal.why),
         }
@@ -113,13 +115,14 @@ impl Infer<'_> {
     /// `want` when the argument fits or coerces to it, or the callee reads it as the array
     /// (`array`); else the argument's own type, which the bound makes `Indexed<K, T>`, read in
     /// place (R07.5.11).
-    pub(super) fn indexed_arg(&mut self, a: &CallArg, want: &Ty, t: &Ty, array: bool) -> TArg {
+    pub(super) fn indexed_arg(&mut self, a: &CallArg, w: Want, t: &Ty, array: bool) -> TArg {
+        let (want, why) = (w.ty, w.why);
         let written = match &a.value {
             ArgValue::Written(x) => Some(x).filter(|x| !array && !matches!(x, next::Expr::Mut(_))),
             ArgValue::Checked(_) | ArgValue::Punned | ArgValue::Missing => None,
         };
         let Some(x) = written else {
-            let v = self.read_arg(a, want, Why::Unsaid);
+            let v = self.read_arg(a, want, why);
             self.guide(t, want);
             return v;
         };
@@ -135,7 +138,7 @@ impl Infer<'_> {
             return TArg::Value(v);
         }
         self.guide(t, want);
-        TArg::Value(self.coerce_read(v, want))
+        TArg::Value(self.coerce_read_why(v, want, why))
     }
 
     /// The body's own read-only `[K]T` parameter whose template `t` is: its position, its type

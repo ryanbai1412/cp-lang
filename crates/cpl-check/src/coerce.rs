@@ -191,7 +191,7 @@ impl Infer<'_> {
         have: &Ty,
         e: TExpr,
         want_s: &Ty,
-        _: &Ty,
+        _: Want,
     ) -> Result<TExpr, Box<TExpr>> {
         let span = e.span;
         let int = *have == Ty::Int || have.is_int_range();
@@ -239,7 +239,7 @@ impl Infer<'_> {
         have: &Ty,
         e: TExpr,
         want_s: &Ty,
-        _: &Ty,
+        _: Want,
     ) -> Result<TExpr, Box<TExpr>> {
         let int = *have == Ty::Int || have.is_int_range();
         if have.is_int_range() && *want_s == Ty::Int {
@@ -290,7 +290,7 @@ impl Infer<'_> {
         have: &Ty,
         e: TExpr,
         want_s: &Ty,
-        want: &Ty,
+        want: Want,
     ) -> Result<TExpr, Box<TExpr>> {
         // A tuple's parts are held to their types one by one (R03.1.4).
         if let (Ty::Struct(a, hs, _), Ty::Struct(b, ws, _)) = (have, want_s) {
@@ -330,7 +330,7 @@ impl Infer<'_> {
             return Err(Box::new(e));
         };
         self.took(Row::Read, have, want_s);
-        Ok(self.read_through(read, e, want))
+        Ok(self.read_through(read, e, want.ty, want.why))
     }
     /// The row `coerce` takes from `have` to `want`, with its rule, at `check=trace`.
     pub(super) fn took(&self, row: Row, have: &Ty, want: &Ty) {

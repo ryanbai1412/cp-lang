@@ -978,7 +978,7 @@ impl<'a> Infer<'a> {
         let rows = [Self::number_row, Self::range_row, Self::shape_row];
         let mut e = e;
         for row in rows {
-            e = match row(self, &have, e, &want_s, want) {
+            e = match row(self, &have, e, &want_s, Want::new(want, why)) {
                 Ok(done) => return done,
                 Err(e) => *e,
             };
