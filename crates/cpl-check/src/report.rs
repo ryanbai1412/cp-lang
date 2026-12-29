@@ -23,7 +23,7 @@ impl Infer<'_> {
     /// remembers a failure, `var.int` when `close` defaults it.
     pub(super) fn trace_var(&self, what: &'static str, x: usize) {
         let log = self.body_log();
-        let origin = &self.b.tys[x].origin;
+        let origin = &self.b.solver.tys[x].origin;
         cpl_base::ev!(
             log,
             Check,
@@ -32,7 +32,7 @@ impl Infer<'_> {
             var = x,
             kind = format!("{:?}", origin.kind),
             at = origin.at.span.start,
-            cause = format!("{:?}", self.b.tys[x].failed)
+            cause = format!("{:?}", self.b.solver.tys[x].failed)
         );
     }
     /// A bound the solver took up, with what became of it, at `check=trace`.

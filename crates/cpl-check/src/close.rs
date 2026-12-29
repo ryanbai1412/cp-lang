@@ -48,16 +48,16 @@ impl Infer<'_> {
     /// downstream of until diagnostics carry their causes (check.md 4.3, K3b), or instances
     /// check the body. Any other is unobserved, silently (`len([])`'s item, QUESTIONS.md).
     fn close_vars(&mut self) {
-        let own = |x: usize| !self.b.tys.foreign(x);
+        let own = |x: usize| !self.b.solver.tys.foreign(x);
         let mut classes: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
-        for x in (self.b.tys.base..self.b.tys.end()).filter(|&x| own(x)) {
+        for x in (self.b.solver.tys.base..self.b.solver.tys.end()).filter(|&x| own(x)) {
             if let Ty::Var(r) = self.shallow_var(&Ty::Var(x)) {
                 if own(r) {
                     classes.entry(r).or_default().push(x);
                 }
             }
         }
-        let place = |x: &usize| (self.b.tys[*x].origin.at.span.start, *x);
+        let place = |x: &usize| (self.b.solver.tys[*x].origin.at.span.start, *x);
         let mut open: Vec<Vec<usize>> = classes.into_values().collect();
         open.iter_mut().for_each(|c| c.sort_by_key(place));
         open.sort_by_key(|c| place(&c[0]));
@@ -68,16 +68,20 @@ impl Infer<'_> {
         let mut said: Vec<(SourceId, Cause)> = Vec::new();
         for class in open {
             let root = self.shallow_var(&Ty::Var(class[0]));
-            let kept = class.iter().filter(|&&x| !self.b.tys[x].dropped);
-            let failed = kept.clone().find_map(|&x| self.b.tys[x].failed.clone());
-            let unfixed = kept.clone().find_map(|&x| match self.b.tys[x].origin.kind {
-                VarKind::TypeArg(Generic::Fn(f), k) if self.result_only(f, k) => {
-                    Some((self.b.tys[x].origin.at.clone(), f, k))
-                }
-                VarKind::TypeArg(..) | VarKind::Param | VarKind::Lambda | VarKind::Hole => None,
-                VarKind::Element | VarKind::Diverges => None,
-            });
-            let origin = self.b.tys[class[0]].origin.at.clone();
+            let kept = class.iter().filter(|&&x| !self.b.solver.tys[x].dropped);
+            let failed = kept
+                .clone()
+                .find_map(|&x| self.b.solver.tys[x].failed.clone());
+            let unfixed = kept
+                .clone()
+                .find_map(|&x| match self.b.solver.tys[x].origin.kind {
+                    VarKind::TypeArg(Generic::Fn(f), k) if self.result_only(f, k) => {
+                        Some((self.b.solver.tys[x].origin.at.clone(), f, k))
+                    }
+                    VarKind::TypeArg(..) | VarKind::Param | VarKind::Lambda | VarKind::Hole => None,
+                    VarKind::Element | VarKind::Diverges => None,
+                });
+            let origin = self.b.solver.tys[class[0]].origin.at.clone();
             let cause = match unfixed.filter(|_| failed.is_none() && !quiet) {
                 Some((at, f, k)) => match said.iter().find(|(s, _)| *s == at) {
                     Some((_, c)) => c.clone(),
@@ -90,7 +94,8 @@ impl Infer<'_> {
                 None => failed.unwrap_or_else(|| self.unobserved(origin)),
             };
             if let Ty::Var(r) = root {
-                self.b.tys[r].solved = Some(Ty::Error(cause));
+                self.log_var(r);
+                self.b.solver.tys[r].solved = Some(Ty::Error(cause));
             }
         }
     }
@@ -103,9 +108,9 @@ impl Infer<'_> {
     /// `let x = read()` says nothing of what `read`'s `T` is.
     /// What a variable left open at `at` stood for.
     pub(super) fn open_kind(&self, at: &SourceId) -> Option<VarKind> {
-        (self.b.tys.base..self.b.tys.end())
-            .find(|&x| self.b.tys[x].origin.at == *at)
-            .map(|x| self.b.tys[x].origin.kind)
+        (self.b.solver.tys.base..self.b.solver.tys.end())
+            .find(|&x| self.b.solver.tys[x].origin.at == *at)
+            .map(|x| self.b.solver.tys[x].origin.kind)
     }
     pub(super) fn unfixed_targ(&mut self, at: SourceId, f: FnId, k: usize) -> Cause {
         let fd = self.items.f(f);

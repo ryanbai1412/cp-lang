@@ -40,6 +40,7 @@ mod domain;
 mod key;
 mod probe;
 mod resolved;
+mod solver;
 pub use pattern::plain_name;
 mod domains;
 mod shapes;
@@ -81,7 +82,7 @@ mod name;
 mod nest;
 mod nested;
 mod operands;
-use nest::{Generic, TyVar, VarKind, VarOrigin, Vars};
+use nest::{Generic, TyVar, VarKind, VarOrigin};
 mod multitest;
 mod oblige;
 mod ordinal;
@@ -743,9 +744,8 @@ struct Body {
     rhs_extent: Option<Span>,
     /// The fields `with` lines set around the code being checked, innermost last (R09.1.2).
     frames: Vec<CtxFrame>,
-    /// This body's type and set variables.
-    tys: Vars<TyVar>,
-    sets: Vars<SetVar>,
+    /// This body's variables and the trials' undo log.
+    solver: solver::Solver,
     /// How many of other bodies' variables this body's check solved: a checker bug (L2).
     foreign: u32,
     /// Reads of another body's variables, solved or not: what this body means then depends on
@@ -778,8 +778,7 @@ impl Body {
             assumed: Vec::new(),
             rhs_extent: None,
             frames: Vec::new(),
-            tys: Vars::default(),
-            sets: Vars::default(),
+            solver: Default::default(),
             foreign: 0,
             foreign_reads: std::cell::Cell::new(0),
             records: Default::default(),

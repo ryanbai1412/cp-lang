@@ -135,10 +135,10 @@ pub(super) struct Outer {
 impl Body {
     /// Opens a body inside this one, its variables numbered after this one's.
     pub(super) fn open(&mut self) -> Outer {
-        let (tys, sets) = (self.tys.after(), self.sets.after());
+        let (tys, sets) = (self.solver.tys.after(), self.solver.sets.after());
         Outer {
-            tys: std::mem::replace(&mut self.tys, tys),
-            sets: std::mem::replace(&mut self.sets, sets),
+            tys: std::mem::replace(&mut self.solver.tys, tys),
+            sets: std::mem::replace(&mut self.solver.sets, sets),
             foreign: std::mem::take(&mut self.foreign),
             foreign_reads: self.foreign_reads.replace(0),
             adds: std::mem::take(&mut self.adds),
@@ -154,10 +154,10 @@ impl Body {
     }
     /// Gives the body around the closed one back what `open` kept.
     pub(super) fn reopen(&mut self, o: Outer) {
-        let tys = std::mem::replace(&mut self.tys, o.tys);
-        let sets = std::mem::replace(&mut self.sets, o.sets);
-        self.tys.close(tys);
-        self.sets.close(sets);
+        let tys = std::mem::replace(&mut self.solver.tys, o.tys);
+        let sets = std::mem::replace(&mut self.solver.sets, o.sets);
+        self.solver.tys.close(tys);
+        self.solver.sets.close(sets);
         self.foreign = o.foreign;
         self.foreign_reads.set(o.foreign_reads);
         (self.adds, self.records) = (o.adds, o.records);

@@ -12,7 +12,7 @@ impl Infer<'_> {
     /// `new_ty` at a place already made.
     pub(super) fn new_ty_at(&mut self, kind: VarKind, at: SourceId) -> Ty {
         let origin = VarOrigin { at, kind };
-        Ty::Var(self.b.tys.push(TyVar {
+        Ty::Var(self.b.solver.tys.push(TyVar {
             solved: None,
             origin,
             failed: None,
@@ -38,10 +38,11 @@ impl Infer<'_> {
     /// Remembers on open variable `x` that a type it was compared with had failed.
     pub(super) fn fail_var(&mut self, x: usize, cause: Cause) {
         self.own_var(x);
-        if self.b.tys[x].failed.is_none() {
+        self.log_var(x);
+        if self.b.solver.tys[x].failed.is_none() {
             self.sink.failed(x);
         }
-        self.b.tys[x].failed.get_or_insert(cause);
+        self.b.solver.tys[x].failed.get_or_insert(cause);
         self.trace_var("var.failed", x);
     }
     /// Each variable still open in `t` remembers a failure.
@@ -73,8 +74,8 @@ impl Infer<'_> {
     /// the body's check, or the checker has a bug (`check.no-open-after-close`). Only the
     /// editor's offers, made last, probe with variables of their own.
     pub(super) fn open_own(&self) -> usize {
-        let own = |x: usize| !self.b.tys.foreign(x);
-        (self.b.tys.base..self.b.tys.end())
+        let own = |x: usize| !self.b.solver.tys.foreign(x);
+        (self.b.solver.tys.base..self.b.solver.tys.end())
             .filter(|&x| own(x))
             .filter(|&x| matches!(self.shallow_var(&Ty::Var(x)), Ty::Var(r) if own(r)))
             .count()

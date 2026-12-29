@@ -119,7 +119,7 @@ impl<'a> Infer<'a> {
         // A variable solved to a set that names it again is a cycle, like one met in its own closures.
         if let SetTy::Var(v) = s {
             let r = self.root(*v);
-            if let SetVar::Bound(b) = &self.b.sets[r] {
+            if let SetVar::Bound(b) = &self.b.solver.sets[r] {
                 if z.at.contains(&r) {
                     z.cyclic = true;
                     return SetTy::Closed(Vec::new());
@@ -143,7 +143,7 @@ impl<'a> Infer<'a> {
                 let mut closures = Vec::new();
                 let mut subs = Vec::new();
                 while at < group.len() {
-                    if let SetVar::Root(ms) = &self.b.sets[group[at]] {
+                    if let SetVar::Root(ms) = &self.b.solver.sets[group[at]] {
                         for m in ms {
                             match m {
                                 Member::Clo(c) => closures.push(c.clone()),

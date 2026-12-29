@@ -234,7 +234,7 @@ impl Infer<'_> {
         let Ty::Fn(ps, ret, _) = &im.for_ else {
             return None;
         };
-        let at = self.b.tys[v].origin.at.clone();
+        let at = self.b.solver.tys[v].origin.at.clone();
         let targs: Vec<Ty> = (0..im.generics.len())
             .map(|j| self.new_ty_at(VarKind::TypeArg(Generic::Impl(k), j), at.clone()))
             .collect();
@@ -309,7 +309,7 @@ impl Infer<'_> {
         let Ty::Var(x) = self.shallow_var(t) else {
             return None;
         };
-        self.b.tys[x].failed.clone()
+        self.b.solver.tys[x].failed.clone()
     }
     /// A bound that failed solves none of its arguments: each variable they leave open remembers
     /// the failure, so `close` reads it as the error's if nothing fixes it (check.md 4.2).

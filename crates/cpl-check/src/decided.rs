@@ -15,6 +15,13 @@ pub(super) struct Decided {
     by: BTreeMap<usize, String>,
 }
 
+impl Decided {
+    /// Forgets the use that decided `v`, noted by a discarded trial.
+    pub(super) fn forget(&mut self, v: usize) {
+        self.by.remove(&v);
+    }
+}
+
 /// How much of a deciding expression an event shows.
 const SHOWN: usize = 80;
 
@@ -59,7 +66,12 @@ impl Infer<'_> {
     /// Notes that the expression being checked solved variable `v`.
     pub(super) fn solved(&mut self, v: usize) {
         if let Some(at) = &self.b.decided.at {
-            self.b.decided.by.entry(v).or_insert_with(|| at.clone());
+            if let std::collections::btree_map::Entry::Vacant(e) = self.b.decided.by.entry(v) {
+                e.insert(at.clone());
+                if self.b.solver.trials > 0 {
+                    self.b.solver.undo.push(super::solver::Undo::Decided(v));
+                }
+            }
         }
     }
     /// A `check.local` event for each named local whose type, as bound, was left open for a
@@ -150,8 +162,8 @@ impl Infer<'_> {
     }
     /// The expression that solved `v` to a type, past the variables it was solved to.
     fn decider(&self, mut v: usize) -> String {
-        while !self.b.tys.foreign(v) {
-            let Some(Ty::Var(w)) = &self.b.tys[v].solved else {
+        while !self.b.solver.tys.foreign(v) {
+            let Some(Ty::Var(w)) = &self.b.solver.tys[v].solved else {
                 break;
             };
             v = *w;

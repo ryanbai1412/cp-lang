@@ -5,6 +5,7 @@
 //! said (errors, obligations, refused names, defaulted ints) rolls back to a `Mark`.
 
 use super::resolved::Recorded;
+use super::solver::Undo;
 use super::*;
 
 /// How far what the checker said reached at one point. It covers no name facts: those of a
@@ -18,6 +19,7 @@ pub(super) struct Mark {
     default_int: usize,
     failed: usize,
     assigning: Option<Span>,
+    undo: usize,
 }
 
 /// A check whose output is held back until its caller decides: `commit` adds its name facts to
@@ -33,11 +35,40 @@ impl Infer<'_> {
         Mark {
             said: self.sink.here(),
             obligations: self.b.obligations.len(),
-            tys: self.b.tys.end(),
+            tys: self.b.solver.tys.end(),
             refused: self.b.refused_names.len(),
             default_int: self.b.default_int.len(),
             failed: self.sink.failed_here(),
             assigning: self.b.assigning,
+            undo: self.b.solver.undo.len(),
+        }
+    }
+    /// Logs type variable `x` as it is before a write, inside a trial: `discard` puts it back.
+    pub(super) fn log_var(&mut self, x: usize) {
+        if self.b.solver.trials > 0 {
+            let v = &self.b.solver.tys[x];
+            let was = Undo::Var(x, v.solved.clone(), v.failed.clone());
+            self.b.solver.undo.push(was);
+        }
+    }
+    /// Puts back each write logged since `to`, newest first.
+    fn roll_back(&mut self, to: usize) {
+        while self.b.solver.undo.len() > to {
+            match self.b.solver.undo.pop() {
+                Some(Undo::Var(x, solved, failed)) => {
+                    let v = &mut self.b.solver.tys[x];
+                    (v.solved, v.failed) = (solved, failed);
+                }
+                Some(Undo::Decided(x)) => self.b.decided.forget(x),
+                None => break,
+            }
+        }
+    }
+    /// Closes a trial; past the outermost one no write is put back, so none is logged.
+    fn end_trial(&mut self) {
+        self.b.solver.trials = self.b.solver.trials.saturating_sub(1);
+        if self.b.solver.trials == 0 {
+            self.b.solver.undo.clear();
         }
     }
     /// Drops everything the checker said since `mark`.
@@ -55,19 +86,19 @@ impl Infer<'_> {
         self.b.refused_names.truncate(mark.refused);
         // A failure whose diagnostic was unsaid is forgotten; another item's stays.
         for x in self.sink.forget_failed(mark.failed) {
-            let unsaid = matches!(&self.b.tys[x].failed, Some(Cause::Said(d))
+            let unsaid = matches!(&self.b.solver.tys[x].failed, Some(Cause::Said(d))
                 if d.layer == cpl_ty::ty::Layer::Body
                     && d.item == self.b.item
                     && d.k >= mark.said.k());
             if unsaid {
-                self.b.tys[x].failed = None;
+                self.b.solver.tys[x].failed = None;
             }
         }
     }
     /// Marks each variable made since `mark` as a dropped check's: no tree the body keeps holds
     /// it, so `close` settles it silently.
     pub(super) fn drop_made(&mut self, mark: Mark) {
-        (mark.tys..self.b.tys.end()).for_each(|x| self.b.tys[x].dropped = true);
+        (mark.tys..self.b.solver.tys.end()).for_each(|x| self.b.solver.tys[x].dropped = true);
     }
     /// Checks `e` for its names alone (editor/recovery.md): no tree keeps it, so what it makes
     /// settles silently.
@@ -141,6 +172,7 @@ impl Infer<'_> {
     /// `f`'s answer, with its name facts in a sink of their own until the trial is decided.
     pub(super) fn trial<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> (T, Trial) {
         let mark = self.mark();
+        self.b.solver.trials += 1;
         let scratch = self.b.recorded.scratch();
         let body = std::mem::replace(&mut self.b.recorded, scratch);
         let answer = f(self);
@@ -150,6 +182,7 @@ impl Infer<'_> {
     /// Keeps all `t` output: its name facts join the body's, after those recorded before it.
     pub(super) fn commit(&mut self, t: Trial) {
         self.b.recorded.append(t.facts);
+        self.end_trial();
     }
     /// Keeps what `t` said and those of its name facts whose token lies in a span `keep` takes:
     /// for a check that reads written syntax a kept check already read, whose facts for that
@@ -160,10 +193,14 @@ impl Infer<'_> {
         keep: impl Fn(&cpl_base::ids::NodeRef) -> bool,
     ) {
         self.b.recorded.append_where(t.facts, keep);
+        self.end_trial();
     }
-    /// Drops all `t` output: its name facts, never the body's, and what it said.
+    /// Drops all `t` output: its name facts, never the body's, what it said and the variables
+    /// it solved.
     pub(super) fn discard(&mut self, t: Trial) {
+        self.roll_back(t.mark.undo);
         self.rewind(t.mark);
+        self.end_trial();
     }
     /// The arguments of a call on the error `recv`, checked for their names alone: what they
     /// would say lacks the parameter types the error hides, and a lambda among them takes its
