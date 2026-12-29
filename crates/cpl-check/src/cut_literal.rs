@@ -30,7 +30,7 @@ impl<'a> Infer<'a> {
         let Ty::Dom(d) = &dty else {
             return self.cut_ordinal(dty, i);
         };
-        if self.domains[d].anonymous() {
+        if self.sticky.domains[d].anonymous() {
             return self.cut_ordinal(dty, i);
         }
         let k = match (&i.kind, literal_int(&i)) {
@@ -38,12 +38,12 @@ impl<'a> Infer<'a> {
             (_, Some(k)) => k,
             (_, None) => return i,
         };
-        let (least, most) = self.domains[d].within;
+        let (least, most) = self.sticky.domains[d].within;
         let past = least
             .zip(most)
             .is_some_and(|(l, m)| k > m.saturating_sub(l).saturating_add(1));
         if k < 0 || past {
-            let name = self.domains[d].name.clone();
+            let name = self.sticky.domains[d].name.clone();
             self.err(
                 i.span,
                 Msg::verdict(

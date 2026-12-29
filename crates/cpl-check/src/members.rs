@@ -163,7 +163,7 @@ impl Infer<'_> {
             (self.bound_traits(*i).into_iter()).map(|r| r.tr).collect()
         } else {
             let mut trs = self.items.impl_traits(rt);
-            trs.extend(self.dom_rows.iter().map(|im| im.trait_.tr));
+            trs.extend(self.sticky.dom_rows.iter().map(|im| im.trait_.tr));
             trs
         };
         for tr in traits {

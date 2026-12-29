@@ -449,8 +449,11 @@ impl Infer<'_> {
             };
             match first.clone() {
                 None => first = Some(i),
-                Some(f) if self.domains[&f].name != self.domains[&i].name || f != i => {
-                    let (a, b) = (self.domains[&f].shown(), self.domains[&i].shown());
+                Some(f)
+                    if self.sticky.domains[&f].name != self.sticky.domains[&i].name || f != i =>
+                {
+                    let doms = &self.sticky.domains;
+                    let (a, b) = (doms[&f].shown(), doms[&i].shown());
                     self.err(
                         span,
                         Msg::verdict(cpl_diag::codes::WRONG_DOMAIN, format!("an array over `{b}` is paired with one over `{a}`: their positions are unrelated")),
@@ -654,7 +657,7 @@ impl Infer<'_> {
         };
         let sig = match self.shallow(&callee.ty) {
             Ty::Clo(c) => match &*c {
-                CloRef::Lambda(id, ..) => self.lambdas[id].written.clone(),
+                CloRef::Lambda(id, ..) => self.sticky.lambdas[id].written.clone(),
                 CloRef::Item(_) => Vec::new(),
             },
             _ => Vec::new(),

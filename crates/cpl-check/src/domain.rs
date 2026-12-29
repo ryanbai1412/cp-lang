@@ -86,14 +86,14 @@ impl Infer<'_> {
             let sym = self.b.env.syms.intern(self.syms, name);
             // A top-level domain decls set aside is declared here, though it has no positions.
             if let Some(Ty::Dom(i)) = self.b_doms().get(&sym).cloned() {
-                self.domains[&i].name = name.to_string();
+                self.sticky.domains[&i].name = name.to_string();
             }
             self.b.env.doms.insert(sym, Ty::Error(said));
             return true;
         };
         let (lo, end, within) = self.typed_ends(at(TK::Int(0), Ty::Int), count, false);
         let i = self.declare_domain(name, lo, end, within, span, out);
-        self.domains[&i].counted = true;
+        self.sticky.domains[&i].counted = true;
         true
     }
     pub(super) fn typed_ends(
@@ -158,8 +158,8 @@ impl Infer<'_> {
         let sym = self.b.env.syms.intern(self.syms, name);
         let doms = self.doms;
         match (self.b.decl, doms.top_dom(sym)) {
-            (None, Some(Ty::Dom(i))) if self.domains[i].name.is_empty() => {
-                self.domains[i] = info;
+            (None, Some(Ty::Dom(i))) if self.sticky.domains[i].name.is_empty() => {
+                self.sticky.domains[i] = info;
                 i.clone()
             }
             _ => self.add_domain(info),
@@ -186,10 +186,11 @@ impl Infer<'_> {
     /// a range's and a binding's own fresh one are domains through the same rows.
     pub(super) fn add_domain(&mut self, info: DomInfo) -> DomId {
         let i = self.dom_key();
-        self.domains[&i] = info;
+        self.sticky.domains[&i] = info;
         // A key names one domain however often its body is checked.
-        if !self.dom_rows.iter().any(|r| r.for_ == Ty::Dom(i.clone())) {
-            self.dom_rows.extend(self.items.dom_rows(&i));
+        let rows = &self.sticky.dom_rows;
+        if !rows.iter().any(|r| r.for_ == Ty::Dom(i.clone())) {
+            self.sticky.dom_rows.extend(self.items.dom_rows(&i));
         }
         i
     }
@@ -307,7 +308,7 @@ impl Infer<'_> {
                     };
                     let (lo, end, within) = self.typed_ends(lo, hi, false);
                     let i = self.declare_domain(name, lo, end, within, span, out);
-                    self.domains[&i].counted = true;
+                    self.sticky.domains[&i].counted = true;
                 }
                 Err(_) => self.other_domain(name, &def, span, out),
             },
@@ -316,7 +317,7 @@ impl Infer<'_> {
                     (Some(lo), Some(hi)) => {
                         let (lo, end, within, chars) = self.domain_ends(&lo, &hi, r.is_inclusive());
                         let i = self.declare_domain(name, lo, end, within, span, out);
-                        self.domains[&i].chars = chars;
+                        self.sticky.domains[&i].chars = chars;
                     }
                     _ => self.other_domain(name, &def, span, out),
                 }
@@ -466,7 +467,7 @@ impl Infer<'_> {
             let name = decls::factor_name(product, i);
             let (lo, end, within, chars) = self.domain_ends(&lo, &hi, inclusive);
             let d = self.declare_domain(&name, lo, end, within, span, out);
-            self.domains[&d].chars = chars;
+            self.sticky.domains[&d].chars = chars;
             parts.push(Ty::Dom(d));
         }
         let t = match names {
@@ -713,7 +714,7 @@ impl Infer<'_> {
         };
         let (lo, end, within) = self.typed_ends(lo, hi, inclusive);
         let d = self.declare_anonymous(lo, end, within, shown, span, out);
-        self.domains[&d].axis = axis;
+        self.sticky.domains[&d].axis = axis;
         Ty::Dom(d)
     }
     /// A range type `lo..hi` with value ends: each end held once in a slot, the type their range.
@@ -782,8 +783,8 @@ impl Infer<'_> {
             self.tops.top_ranges.insert(top.clone(), info);
             return Ty::RangeOf(RangeRef::Top(top.clone()));
         }
-        let n = self.made[super::Table::Range as usize];
-        self.made[super::Table::Range as usize] += 1;
+        let n = self.sticky.made[super::Table::Range as usize];
+        self.sticky.made[super::Table::Range as usize] += 1;
         let id = cpl_ty::ty::BodyRange {
             owner: self.body_of(),
             copy: self.copies.copy,

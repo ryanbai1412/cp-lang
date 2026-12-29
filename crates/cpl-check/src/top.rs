@@ -113,7 +113,7 @@ impl Infer<'_> {
             .collect();
         let reader = std::mem::replace(&mut self.b, own);
         // Its lambdas, ranges and set calls are numbered from its own start, whoever read it.
-        let made = std::mem::take(&mut self.made);
+        let made = std::mem::take(&mut self.sticky.made);
         let copy = std::mem::replace(&mut self.copies.copy, 0);
         let outer_said = self.sink.enter_body();
         let mut out = Vec::new();
@@ -139,7 +139,7 @@ impl Infer<'_> {
         // The editor's offers come after: their probes make variables past `close`.
         let resolved = self.resolved_since(0);
         let scopes = self.scoped_since(0);
-        (self.made, self.copies.copy) = (made, copy);
+        (self.sticky.made, self.copies.copy) = (made, copy);
         self.sink.leave_body(outer_said);
         let own = std::mem::replace(&mut self.b, reader);
         let tops = own.env.let_ranges.into_iter();

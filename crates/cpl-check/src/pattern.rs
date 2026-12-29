@@ -680,7 +680,7 @@ impl Infer<'_> {
         span: Span,
         out: &mut Vec<TStmt>,
     ) -> crate::DomId {
-        let (lo, len) = (self.domains[&c].lo, self.domains[&c].len);
+        let (lo, len) = (self.sticky.domains[&c].lo, self.sticky.domains[&c].len);
         let var = |r| TExpr {
             kind: TK::Var(r),
             ty: Ty::Int,

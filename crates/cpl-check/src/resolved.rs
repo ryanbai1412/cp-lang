@@ -610,7 +610,7 @@ impl Infer<'_> {
     pub(super) fn domain_named(&mut self, n: &str) -> Option<Ty> {
         let t = self.domain_ty(n);
         if let Some(Ty::Dom(i)) = &t {
-            if self.top_code() && self.domains[i].name.is_empty() {
+            if self.top_code() && self.sticky.domains[i].name.is_empty() {
                 self.tops.early = Some(i.clone());
             }
         }

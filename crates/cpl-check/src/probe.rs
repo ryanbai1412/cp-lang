@@ -160,7 +160,7 @@ impl Infer<'_> {
             (self.doms.top_dom_name(i))
                 .is_some_and(|n| self.refused_cause(self.items.text(n)).is_some())
         };
-        (self.domains.iter()).any(|(i, d)| d.name.is_empty() && !refused(i))
+        (self.sticky.domains.iter()).any(|(i, d)| d.name.is_empty() && !refused(i))
     }
     pub(super) fn unmet(&mut self, t: &Ty, r: &TraitRef, span: SourceId, why: Origin) -> Cause {
         let said = self.miss(t, r, span.clone(), why);

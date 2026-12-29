@@ -161,7 +161,7 @@ impl Infer<'_> {
                 bodies.insert(*id, &**body);
             }
         });
-        let mut infos = self.lambdas.clone();
+        let mut infos = self.sticky.lambdas.clone();
         infos.extend(own.iter().cloned());
         let mut named = Named {
             bodies,

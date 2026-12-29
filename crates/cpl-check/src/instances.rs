@@ -41,7 +41,7 @@ impl Infer<'_> {
         let targs: Vec<Ty> = targs.iter().map(|t| self.concrete(t)).collect();
         let body = self.body_key(g, im);
         let k = copy_of(&body, Some(&targs));
-        self.ids.insts.insert((body, targs.clone()), k);
+        self.sticky.ids.insts.insert((body, targs.clone()), k);
         let (tf, inner) = self.said_in(|cx| cx.nested(g, k, Some(targs)));
         let fixed = std::mem::take(&mut self.copies.inst_done);
         let mut said = std::mem::take(&mut self.walk_errs);
@@ -264,7 +264,7 @@ impl Infer<'_> {
             grows: Vec::new(),
             per_instance: false,
             needs_array: Vec::new(),
-            domains: self.domains.since(before),
+            domains: self.sticky.domains.since(before),
             ranges: Vec::new(),
         }
     }
@@ -277,7 +277,7 @@ impl Infer<'_> {
             globals: (self.global_adds.drain())
                 .map(|(k, ms)| (k, SetTy::Closed(ms)))
                 .collect(),
-            calls: std::mem::take(&mut self.added),
+            calls: std::mem::take(&mut self.sticky.added),
         }
     }
     pub(super) fn asked_copies(&mut self) -> Vec<CopyAsk> {
@@ -295,7 +295,7 @@ impl Infer<'_> {
 
 /// The lambdas checked since `had`.
 pub(super) fn made_lambdas(cx: &Infer, had: &HashSet<LambdaId>) -> Vec<(LambdaId, LambdaInfo)> {
-    let mut made: Vec<_> = (cx.lambdas.iter())
+    let mut made: Vec<_> = (cx.sticky.lambdas.iter())
         .filter(|(id, _)| !had.contains(id))
         .map(|(id, l)| (*id, l.clone()))
         .collect();
@@ -321,22 +321,23 @@ impl Infer<'_> {
     pub(super) fn read_top(&mut self, top: &TopRead) {
         self.ranges.extend(top.ranges.iter().cloned());
         let doms: Vec<_> = (top.domains.iter())
-            .filter(|(k, _)| self.domains.get(k).is_none())
+            .filter(|(k, _)| self.sticky.domains.get(k).is_none())
             .cloned()
             .collect();
         for (k, _) in &doms {
             if !self
+                .sticky
                 .dom_rows
                 .iter()
                 .any(|r| r.for_ == cpl_ty::ty::Ty::Dom(k.clone()))
             {
-                self.dom_rows.extend(self.items.dom_rows(k));
+                self.sticky.dom_rows.extend(self.items.dom_rows(k));
             }
         }
-        self.domains.extend(doms);
+        self.sticky.domains.extend(doms);
         // A global may hold a lambda the top level made, which a body may call.
         for (id, l) in &top.lambdas {
-            self.lambdas.entry(*id).or_insert_with(|| l.clone());
+            self.sticky.lambdas.entry(*id).or_insert_with(|| l.clone());
         }
     }
 }

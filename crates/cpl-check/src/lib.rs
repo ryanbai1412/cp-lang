@@ -96,11 +96,13 @@ mod range;
 mod recipe;
 mod report;
 mod sink;
+mod sticky;
 mod stmt;
 mod synth;
 mod targs;
 mod test_form;
 mod tops;
+use sticky::Sticky;
 use tops::Tops;
 mod top;
 mod types;
@@ -539,9 +541,6 @@ struct Infer<'a> {
     syms: &'a Syms,
     /// The program's module.
     program: ModId,
-    /// Each block's `@memo` fn checked so far.
-    /// The `Domain` and `Ordered` impls of each domain this check declares (R04.2).
-    dom_rows: cpl_items::decls::Rows,
     /// What a constant expression's value is, worked out by the driver's evaluator.
     values: &'a dyn Consts,
     /// The results `-> _` fns' bodies fix, each answered alone: the `ret` query.
@@ -555,14 +554,6 @@ struct Infer<'a> {
     /// The judge the build is for, for its memory limit (R03.1.9).
     judge: Option<cpl_base::build::Judge>,
     sink: sink::Sink,
-    lambdas: std::collections::BTreeMap<LambdaId, LambdaInfo>,
-    /// Each lambda's, local domain's and range's id, by the copy of the fn it sits in and its
-    /// place among that copy's: a body checked alone names them as the whole program's does.
-    ids: Ids,
-    /// Per table, the next id and how many the fn copy being checked has made.
-    made: [u32; 4],
-    /// The fn being checked's place among its item's fns, for the keys of its domains.
-    fn_at: ty::FnAt,
     /// What an instance copy found wrong inside its walks, each with its field (R08.2.13).
     walk_errs: Vec<Msg>,
     /// The place binding (`let p = mut a[i]`) being checked.
@@ -570,12 +561,6 @@ struct Infer<'a> {
     param_adds: HashMap<(FnId, usize), Vec<Member>>,
     /// What the top level and each body put in a global's set (`SetTy::Global`).
     global_adds: HashMap<(usize, usize), Vec<Member>>,
-    /// `SetTy::AddedAt(i)`'s call and the slot of the set it passes there.
-    added: std::collections::BTreeMap<AddedId, (FnRef, usize)>,
-    domains: Domains,
-    /// A body domain and the result's `domain C` it was returned as, which it then stands for;
-    /// or a result's `domain C` and the domain its caller bound it to (R02.9.3).
-    fresh_eq: Vec<(DomId, DomId)>,
     /// While a finished body is zonked, how its types name a result's fresh domains (R02.9.3).
     as_body: AsBody,
     /// The `let`s bound to the `None` value: comparing one with a `?T` tests presence (R02.4.5).
@@ -585,8 +570,6 @@ struct Infer<'a> {
     /// Each library const a body read: its row and its initializer, checked as its own body.
     consts: HashMap<cpl_base::ids::ItemNo, (Local, TypedFn)>,
     const_busy: HashSet<decls::ConstId>,
-    /// The checks kept where the code being checked is (R09.4).
-    checks_kept: Checks,
     /// The checks the build keeps, where nothing in the code says otherwise.
     checks: Checks,
     /// What checking the body at hand keeps: a body checked inside another one's check (a
@@ -597,6 +580,8 @@ struct Infer<'a> {
     copies: Copies,
     /// The top level's values, slots and ranges: part of its `Answer` (5.1a).
     tops: Tops,
+    /// What the body keeps for its answer: lambdas, ids, domains and added members (5.1a).
+    sticky: Sticky,
 }
 
 /// The flags a check runs under (check.md 5.4); `with_mode` sets them for one check and restores them.
@@ -954,7 +939,6 @@ impl<'a> Checker<'a> {
             log: keyed.log(),
             values: consts,
             keyed,
-            checks_kept: checks,
             checks,
             walk_errs: Vec::new(),
             items,
@@ -971,21 +955,13 @@ impl<'a> Checker<'a> {
             tables,
             syms,
             program,
-            dom_rows: Default::default(),
             cyclic: false,
             held: Default::default(),
             judge,
             sink: sink::Sink::default(),
-            lambdas: Default::default(),
-            ids: prior.clone(),
-            made: [0; 4],
-            fn_at: ty::FnAt::Statements,
             place: Default::default(),
             param_adds: HashMap::new(),
             global_adds: HashMap::new(),
-            added: Default::default(),
-            domains: Domains::default(),
-            fresh_eq: Vec::new(),
             as_body: Default::default(),
             none_lets: HashSet::new(),
             ranges: HashMap::new(),
@@ -994,6 +970,7 @@ impl<'a> Checker<'a> {
             b: Body::new(program),
             copies: Copies::default(),
             tops: Tops::new(top_values, keyed, syms),
+            sticky: Sticky::new(prior.clone(), checks),
         };
         // A global's type may name a range or an axis its top-level `let` wrote: the top
         // level's answer says which globals hold their ends.
@@ -1013,7 +990,7 @@ impl<'a> Checker<'a> {
 
     /// Domain `k`, which decls declared: nameless until its statement or `fresh_dom` names it.
     pub fn declared_dom(&mut self, k: DomId) {
-        let _ = &mut self.cx.domains[&k];
+        let _ = &mut self.cx.sticky.domains[&k];
     }
 
     /// Domain `i`, a `domain C` a fn's result binds, shown as `name` (R02.9.3).
@@ -1035,7 +1012,7 @@ impl<'a> Checker<'a> {
             VarRef::Global(cx.tops.globals.len() - 1)
         };
         let (lo, len) = (slot(cx, "$lo"), slot(cx, "$len"));
-        cx.domains[&i] = DomInfo {
+        cx.sticky.domains[&i] = DomInfo {
             name: name.to_string(),
             len,
             lo,
@@ -1291,7 +1268,7 @@ impl<'a> Checker<'a> {
         cx.close_body();
         if let Some((count, body)) = cases {
             let doms: Vec<(DomId, String)> = (cx.b.env.block_doms[case_doms..].iter())
-                .map(|k| (k.clone(), cx.domains[&k].name.clone()))
+                .map(|k| (k.clone(), cx.sticky.domains[&k].name.clone()))
                 .collect();
             let above: Vec<(VarRef, String, Ty)> = (main_out.iter())
                 .filter_map(|s| match s {
@@ -1409,7 +1386,7 @@ impl<'a> Checker<'a> {
             grows: Vec::new(),
             per_instance: false,
             needs_array: Vec::new(),
-            domains: cx.domains.since(&Domains::default()),
+            domains: cx.sticky.domains.since(&Domains::default()),
             ranges: cx.top_written(),
         };
         (top, cx)
@@ -1440,7 +1417,7 @@ impl<'a> Infer<'a> {
     pub(crate) fn impls(&self) -> Impls<'_> {
         Impls {
             items: self.items,
-            rows: Some(&self.dom_rows),
+            rows: Some(&self.sticky.dom_rows),
             memo: Some(&self.b.impl_memo),
             log: self.log,
             consts: Some(self.values),
@@ -1482,8 +1459,9 @@ impl<'a> Infer<'a> {
             .filter(|x| used.contains(&x.ctx) && seen.insert((x.ctx, x.field.clone())))
             .cloned()
             .collect();
-        let checks = (f.uses.iter().any(|n| stmt::is_checks(n)) && self.checks_kept != self.checks)
-            .then_some(self.checks_kept);
+        let checks = (f.uses.iter().any(|n| stmt::is_checks(n))
+            && self.sticky.checks_kept != self.checks)
+            .then_some(self.sticky.checks_kept);
         if frames.is_empty() && checks.is_none() {
             return 0;
         }
@@ -1557,7 +1535,7 @@ impl<'a> Infer<'a> {
     fn zonk_fn(&mut self, tf: &mut TypedFn) {
         tf.ret = self.zonk(&tf.ret);
         let ret = &tf.ret;
-        let doms = (self.fresh_eq.iter())
+        let doms = (self.sticky.fresh_eq.iter())
             .filter(|(_, c)| pattern::holds_dom(ret, c))
             .map(|(j, c)| (c.clone(), j.clone()))
             .collect();
@@ -1599,8 +1577,8 @@ impl<'a> Infer<'a> {
         let f = d.f(id);
         self.b.decl = Some(id);
         // A body checked on demand from the top level leaves the top level's own count as it was.
-        let top_made = std::mem::take(&mut self.made);
-        self.fn_at = ty::FnAt::of(d.fns_of(&f.item).iter().position(|&g| g == id));
+        let top_made = std::mem::take(&mut self.sticky.made);
+        self.sticky.fn_at = ty::FnAt::of(d.fns_of(&f.item).iter().position(|&g| g == id));
         self.b.module = f.module;
         let top_doms = self.b.env.doms.clone();
         let top_owned = self.b.env.owned.clone();
@@ -1799,7 +1777,7 @@ impl<'a> Infer<'a> {
         // The editor's offers come after: their probes' variables go with the body's store.
         (out.resolved, out.scopes) = self.names_since(names0);
         self.b.decl = None;
-        self.made = top_made;
+        self.sticky.made = top_made;
         self.b.module = self.program;
         self.b.env.region = None;
         self.b.env.doms = top_doms;

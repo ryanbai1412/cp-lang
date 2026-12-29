@@ -91,7 +91,7 @@ impl Infer<'_> {
     /// The domain of an axis over the same ends declared in a block being checked.
     pub(super) fn axis_in_scope(&self, a: &Axis) -> Option<DomId> {
         (self.b.env.block_doms.iter())
-            .find(|d| self.domains[*d].axis.as_ref() == Some(a))
+            .find(|d| self.sticky.domains[*d].axis.as_ref() == Some(a))
             .cloned()
     }
 }

@@ -98,7 +98,7 @@ impl Infer<'_> {
             owned: false,
         });
         for id in [body_id, wrap_id] {
-            if let Some(l) = self.lambdas.get_mut(&id) {
+            if let Some(l) = self.sticky.lambdas.get_mut(&id) {
                 l.group = vec![body_id, wrap_id];
             }
         }

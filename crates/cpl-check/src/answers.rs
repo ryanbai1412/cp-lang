@@ -16,8 +16,8 @@ impl Checker<'_> {
         if !has_body(cx.items, g) {
             return None;
         }
-        let had: HashSet<LambdaId> = cx.lambdas.keys().copied().collect();
-        let before = cx.domains.clone();
+        let had: HashSet<LambdaId> = cx.sticky.lambdas.keys().copied().collect();
+        let before = cx.sticky.domains.clone();
         let (typed, msgs) = cx.said_in(|cx| cx.check_fn(g, Vec::new()));
         let mut a = cx.answered(typed, msgs, &had, &before);
         a.grows = cx.grows_of(g, &a.typed.body, &a.lambdas);
@@ -36,10 +36,10 @@ impl Checker<'_> {
     /// The context copy `ask` checked alone, by a checker that checks nothing else.
     pub fn finish_copy(mut self, ask: &CopyAsk) -> BodyAnswer {
         let cx = &mut self.cx;
-        let had = cx.lambdas.keys().copied().collect();
-        let before = cx.domains.clone();
+        let had = cx.sticky.lambdas.keys().copied().collect();
+        let before = cx.sticky.domains.clone();
         cx.copies.copy = ask.k;
-        cx.checks_kept = ask.checks.unwrap_or(cx.checks);
+        cx.sticky.checks_kept = ask.checks.unwrap_or(cx.checks);
         let (mut typed, msgs) = cx.said_in(|cx| cx.check_fn(ask.id, ask.frames.clone()));
         typed.ctx = ask.key.clone();
         cx.copies.copy = 0;
@@ -52,7 +52,7 @@ impl Checker<'_> {
             .library_const(decls::ConstId(c), Span::default())
             .ok()?;
         let (row, typed) = self.cx.consts.get(&c).cloned()?;
-        let lambdas = self.cx.lambdas.clone();
+        let lambdas = self.cx.sticky.lambdas.clone();
         Some(ConstAnswer {
             row,
             typed,
@@ -76,9 +76,9 @@ impl Checker<'_> {
         let Some(g) = key.fn_id(cx.items) else {
             return InstanceAnswer::default();
         };
-        cx.lambdas.extend(given.iter().cloned());
-        let had: HashSet<LambdaId> = cx.lambdas.keys().copied().collect();
-        let before = cx.domains.clone();
+        cx.sticky.lambdas.extend(given.iter().cloned());
+        let had: HashSet<LambdaId> = cx.sticky.lambdas.keys().copied().collect();
+        let before = cx.sticky.domains.clone();
         let mut made = Vec::new();
         let (copy, fixed) = cx.check_instance(g, key.at_impl.clone(), targs, &mut made);
         let copy = Some(copy);
@@ -93,7 +93,7 @@ impl Checker<'_> {
             lambdas,
             copies: cx.asked_copies(),
             adds: cx.own_adds(),
-            domains: cx.domains.since(&before),
+            domains: cx.sticky.domains.since(&before),
         }
     }
 }

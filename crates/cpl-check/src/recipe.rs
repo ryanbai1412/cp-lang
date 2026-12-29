@@ -207,7 +207,7 @@ impl Infer<'_> {
         };
         let body = self.recipe(Vec::new(), call);
         self.b.env.scopes.pop();
-        if let Some(l) = self.lambdas.get_mut(&id) {
+        if let Some(l) = self.sticky.lambdas.get_mut(&id) {
             l.ret = body.ty.clone();
         }
         TExpr {

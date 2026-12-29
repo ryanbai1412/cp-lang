@@ -58,11 +58,11 @@ impl Infer<'_> {
             let info = self.domain_info(&shown, lo, int(one_past), (None, None), span, out);
             let mut reuse = None;
             if let Some(Ty::Dom(k)) = named.get(j) {
-                reuse = self.domains[k].name.is_empty().then(|| k.clone());
+                reuse = self.sticky.domains[k].name.is_empty().then(|| k.clone());
             }
             let i = match reuse {
                 Some(k) => {
-                    self.domains[&k] = info;
+                    self.sticky.domains[&k] = info;
                     k
                 }
                 None => self.add_domain(info),

@@ -43,9 +43,14 @@ impl<'a> Infer<'a> {
         let copy = std::mem::replace(&mut self.copies.copy, copy);
         let inst = std::mem::replace(&mut self.copies.inst, inst);
         self.b.recorded.on = self.copies.copy == 0 && self.copies.inst.is_none();
-        let kept = std::mem::replace(&mut self.checks_kept, self.checks);
+        let kept = std::mem::replace(&mut self.sticky.checks_kept, self.checks);
         let tf = self.check_fn(f, Vec::new());
-        (self.copies.copy, self.copies.inst, self.b, self.checks_kept) = (copy, inst, outer, kept);
+        (
+            self.copies.copy,
+            self.copies.inst,
+            self.b,
+            self.sticky.checks_kept,
+        ) = (copy, inst, outer, kept);
         tf
     }
     /// `t`, the result of the fn written at `at`, with each `_` a variable its body solves.
@@ -348,6 +353,7 @@ impl<'a> Infer<'a> {
             }
             (Ty::Dom(x), Ty::Dom(y))
                 if self
+                    .sticky
                     .fresh_eq
                     .iter()
                     .any(|(a, b)| (a, b) == (x, y) || (a, b) == (y, x)) =>
@@ -383,7 +389,7 @@ impl<'a> Infer<'a> {
         show_ty(
             self.items,
             self.role_structs.role_struct(Role::Option),
-            &self.domains,
+            &self.sticky.domains,
             self.b.shown.as_ref().unwrap_or(&self.b.generics),
             &|t| self.shallow(t),
             t,
@@ -508,7 +514,7 @@ impl<'a> Infer<'a> {
         if let (Some(n), Ty::Struct(a, ts, _)) = (self.literal_len(&e), want) {
             let array = Some(*a) == self.role_structs.role_struct(Role::Array);
             let count = ts.iter().find_map(|t| match self.shallow(t) {
-                Ty::Dom(i) => self.domains[&i].count,
+                Ty::Dom(i) => self.sticky.domains[&i].count,
                 Ty::Range(lo, hi) if array => Some(hi - lo + 1),
                 _ => None,
             });
@@ -918,8 +924,8 @@ impl<'a> Infer<'a> {
         // The value first: a call's result sets `J`'s ends as it returns.
         let (mut pre, e) = self.held(e);
         for (j, c) in pairs {
-            self.fresh_eq.push((j.clone(), c.clone()));
-            let (from, to) = (&self.domains[&j], &self.domains[&c]);
+            self.sticky.fresh_eq.push((j.clone(), c.clone()));
+            let (from, to) = (&self.sticky.domains[&j], &self.sticky.domains[&c]);
             pre.push(TStmt::Assign(var(to.lo), var(from.lo)));
             pre.push(TStmt::Assign(var(to.len), var(from.len)));
         }

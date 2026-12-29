@@ -34,7 +34,7 @@ impl Infer<'_> {
         let mut run: Vec<LambdaId> = Vec::new();
         let end_run = |cx: &mut Self, run: &mut Vec<LambdaId>| {
             for id in run.iter() {
-                if let Some(l) = cx.lambdas.get_mut(id) {
+                if let Some(l) = cx.sticky.lambdas.get_mut(id) {
                     l.group = run.clone();
                 }
             }
@@ -176,7 +176,7 @@ impl Infer<'_> {
             caps.insert(*id, free.collect());
         }
         for (id, name, span, set) in mine {
-            let group = match &self.lambdas[&id].group {
+            let group = match &self.sticky.lambdas[&id].group {
                 g if g.is_empty() => vec![id],
                 g => g.clone(),
             };

@@ -198,7 +198,7 @@ impl Infer<'_> {
         let to = |kind, ty| TExpr { kind, ty, span };
         // An anonymous range's position is its `Int` (R04.3.4).
         if let (Ty::Dom(d), Ty::Int) = (have, want_s) {
-            if self.domains[d].anonymous() {
+            if self.sticky.domains[d].anonymous() {
                 self.took(Row::PositionInt, have, want_s);
                 return Ok(self.position_int(e));
             }
@@ -206,7 +206,7 @@ impl Infer<'_> {
         // An integer literal is that position of an integer domain (R04.2.18); an anonymous
         // range takes any `Int`, checked (R04.3.4).
         if let (Ty::Int, Ty::Dom(d)) = (have, want_s) {
-            if (matches!(e.kind, TK::Int(_) | TK::Neg(_)) || self.domains[d].anonymous()) {
+            if (matches!(e.kind, TK::Int(_) | TK::Neg(_)) || self.sticky.domains[d].anonymous()) {
                 self.took(Row::IntPosition, have, want_s);
                 return Ok(self.position(want_s.clone(), e, CheckKind::Domain));
             }

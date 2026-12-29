@@ -193,10 +193,10 @@ impl<'a> Infer<'a> {
         let outer = self.b.nest.group.len();
         let (doms_at, locals_at) = (self.b.env.block_doms.len(), self.b.env.locals.len());
         let globals_at = self.tops.globals.len();
-        let checks_kept = self.checks_kept;
+        let checks_kept = self.sticky.checks_kept;
         let frames = self.b.env.frames.len();
         let value = fill(self, &mut out);
-        self.checks_kept = checks_kept;
+        self.sticky.checks_kept = checks_kept;
         self.b.env.frames.truncate(frames);
         self.captures_set(outer, &out);
         self.b.nest.group.truncate(outer);
@@ -229,7 +229,7 @@ impl<'a> Infer<'a> {
             }
             if let Some((d, how)) = found {
                 let msg = cpl_diag::msgs::check::DOMAIN_ESCAPES_A_VALUE_OF_FRESH;
-                let text = msg.say(&[&self.domains[&d].shown(), &how]);
+                let text = msg.say(&[&self.sticky.domains[&d].shown(), &how]);
                 self.err(span, Msg::verdict(cpl_diag::codes::DOMAIN_ESCAPES, text));
             }
         }
@@ -1375,7 +1375,7 @@ impl<'a> Infer<'a> {
                 );
             };
             if is_checks(&name) {
-                match self.checks(&args, span, kept.unwrap_or(self.checks_kept)) {
+                match self.checks(&args, span, kept.unwrap_or(self.sticky.checks_kept)) {
                     Some(k) => kept = Some(k),
                     None => return,
                 }
@@ -1395,7 +1395,7 @@ impl<'a> Infer<'a> {
         }
         let Some(body) = w.body() else {
             if let Some(k) = kept {
-                self.checks_kept = k;
+                self.sticky.checks_kept = k;
                 out.push(TStmt::Checks(k));
             }
             return self.b.env.frames.extend(frames);
@@ -1439,9 +1439,9 @@ impl<'a> Infer<'a> {
     }
     /// `body` checked and lowered with `kept` its checks: the block opens by saying so.
     fn block_keeping(&mut self, kept: Checks, body: &next::Block, span: Span) -> TExpr {
-        let outer = std::mem::replace(&mut self.checks_kept, kept);
+        let outer = std::mem::replace(&mut self.sticky.checks_kept, kept);
         let b = self.block(body, None);
-        self.checks_kept = outer;
+        self.sticky.checks_kept = outer;
         TExpr {
             kind: TK::Block(vec![TStmt::Checks(kept), TStmt::Expr(b)], None),
             ty: Ty::Unit,
@@ -1525,7 +1525,7 @@ impl<'a> Infer<'a> {
             return;
         };
         let (lo, hi) = match key {
-            Ty::Dom(i) => self.domains[&i].within,
+            Ty::Dom(i) => self.sticky.domains[&i].within,
             Ty::Range(lo, hi) => (Some(lo), Some(hi)),
             _ => return,
         };
@@ -1613,7 +1613,10 @@ impl<'a> Infer<'a> {
     pub(super) fn position(&mut self, dty: Ty, i: TExpr, kind: CheckKind) -> TExpr {
         let span = i.span;
         let within = match &dty {
-            Ty::Dom(d) => Some((self.domains[&d].within, self.domains[&d].name.clone())),
+            Ty::Dom(d) => Some((
+                self.sticky.domains[&d].within,
+                self.sticky.domains[&d].name.clone(),
+            )),
             Ty::Range(lo, hi) => Some(((Some(*lo), Some(*hi)), self.show(&dty))),
             _ => None,
         };
@@ -1639,7 +1642,10 @@ impl<'a> Infer<'a> {
     pub(super) fn cut_ordinal(&mut self, dty: Ty, i: TExpr) -> TExpr {
         let span = i.span;
         let within = match &dty {
-            Ty::Dom(d) => Some((self.domains[&d].within, self.domains[&d].name.clone())),
+            Ty::Dom(d) => Some((
+                self.sticky.domains[&d].within,
+                self.sticky.domains[&d].name.clone(),
+            )),
             Ty::Range(lo, hi) => Some(((Some(*lo), Some(*hi)), self.show(&dty))),
             _ => None,
         };

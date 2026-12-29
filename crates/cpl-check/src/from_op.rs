@@ -32,8 +32,8 @@ impl Infer<'_> {
                 (ps, r)
             }
             CloRef::Lambda(id, ..) => (
-                self.lambdas[id].params.clone(),
-                self.lambdas[id].ret.clone(),
+                self.sticky.lambdas[id].params.clone(),
+                self.sticky.lambdas[id].ret.clone(),
             ),
         }
     }

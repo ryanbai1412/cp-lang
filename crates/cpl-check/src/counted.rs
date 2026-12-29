@@ -56,7 +56,7 @@ impl Infer<'_> {
     /// Whether `t` is an anonymous range's position, or `?` one.
     fn anonymous_position(&self, t: &Ty) -> bool {
         let inner = self.optional_of(t).unwrap_or_else(|| self.shallow(t));
-        matches!(self.shallow(&inner), Ty::Dom(d) if self.domains[&d].anonymous())
+        matches!(self.shallow(&inner), Ty::Dom(d) if self.sticky.domains[&d].anonymous())
     }
     fn int_or_optional(&self, t: &Ty) -> bool {
         let inner = self.optional_of(t).unwrap_or_else(|| self.shallow(t));
@@ -307,7 +307,8 @@ impl Infer<'_> {
     fn counts_from_zero(&self, d: &Ty) -> bool {
         let d = self.shallow(d);
         if let Ty::Dom(i) = &d {
-            return self.domains[i].anonymous() && self.domains[i].within.0 == Some(0);
+            return self.sticky.domains[i].anonymous()
+                && self.sticky.domains[i].within.0 == Some(0);
         }
         matches!(d, Ty::Range(0, _))
     }

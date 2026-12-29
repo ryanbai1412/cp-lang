@@ -238,8 +238,8 @@ impl Infer<'_> {
         };
         let walk = match &dty {
             // An anonymous range's cells take any `Int` (R04.3.4), so its keys walk as `Int`s.
-            Ty::Dom(i) if self.domains[&i].anonymous() => {
-                let (lo, len) = (self.domains[&i].lo, self.domains[&i].len);
+            Ty::Dom(i) if self.sticky.domains[&i].anonymous() => {
+                let (lo, len) = (self.sticky.domains[&i].lo, self.sticky.domains[&i].len);
                 let var = |r| TExpr {
                     kind: TK::Var(r),
                     ty: Ty::Int,
@@ -302,7 +302,9 @@ impl Infer<'_> {
     /// anonymous, and two written counts that differ stay a type mismatch (R04.8.10).
     fn converts(&self, from: &Ty, to: &Ty) -> bool {
         let count = |t: &Ty| match self.shallow(t) {
-            Ty::Dom(i) if self.domains[&i].anonymous() => Some(self.domains[&i].count),
+            Ty::Dom(i) if self.sticky.domains[&i].anonymous() => {
+                Some(self.sticky.domains[&i].count)
+            }
             Ty::Range(lo, hi) => Some(Some(hi - lo + 1)),
             _ => None,
         };
@@ -420,7 +422,7 @@ impl Infer<'_> {
             return self.convert(dty, x, span, Origin::Convert);
         }
         let v = match &dty {
-            Ty::Dom(i) if self.domains[&i].chars => {
+            Ty::Dom(i) if self.sticky.domains[&i].chars => {
                 let c = self.expr_to(x, &Ty::Char, Why::Position);
                 TExpr {
                     kind: TK::CodeOf(Box::new(c)),
@@ -956,7 +958,7 @@ impl Infer<'_> {
     /// Whether `t` is an integer range, whose cut before `x` is the `Int` `x` (R04.4.30).
     pub(super) fn int_cuts(&self, t: &Ty) -> bool {
         match t {
-            Ty::Dom(d) => self.domains[d].anonymous(),
+            Ty::Dom(d) => self.sticky.domains[d].anonymous(),
             Ty::Range(..) => true,
             _ => false,
         }

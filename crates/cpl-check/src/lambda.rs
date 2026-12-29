@@ -9,9 +9,9 @@ impl<'a> Infer<'a> {
     /// The key of the next domain this body declares (R02.9.2).
     pub(super) fn dom_key(&mut self) -> DomId {
         let nth = self.dom_nth();
-        self.made[super::Table::Domain as usize] += 1;
+        self.sticky.made[super::Table::Domain as usize] += 1;
         let fn_at = match self.b.decl {
-            Some(_) => self.fn_at,
+            Some(_) => self.sticky.fn_at,
             None => cpl_ty::ty::FnAt::Statements,
         };
         DomId {
@@ -34,20 +34,20 @@ impl<'a> Infer<'a> {
     }
     /// The place among this body's domains the next one it declares takes.
     pub(super) fn dom_nth(&self) -> u32 {
-        self.made[super::Table::Domain as usize]
+        self.sticky.made[super::Table::Domain as usize]
     }
     /// A call passing sets: each set it passes also holds what the callee adds to it, which
     /// the callee's summary (`param_adds`) says and link reads per instance.
     pub(super) fn set_call(&mut self, f: &FnRef) {
         for (slot, s) in f.sets.iter().enumerate() {
-            let n = self.made[super::Table::Added as usize];
-            self.made[super::Table::Added as usize] += 1;
+            let n = self.sticky.made[super::Table::Added as usize];
+            self.sticky.made[super::Table::Added as usize] += 1;
             let at = AddedId {
                 owner: self.body_of(),
                 copy: self.copies.copy,
                 n,
             };
-            self.added.insert(at, (f.clone(), slot));
+            self.sticky.added.insert(at, (f.clone(), slot));
             self.b.records.1.push(at);
             let m = Member::Sub(SetTy::AddedAt(at));
             match self.shallow_set(s) {
@@ -128,18 +128,18 @@ impl<'a> Infer<'a> {
     pub(super) fn settle_records(&mut self) {
         let (lambdas, calls) = std::mem::take(&mut self.b.records);
         for id in lambdas {
-            let Some(mut l) = self.lambdas.remove(&id) else {
+            let Some(mut l) = self.sticky.lambdas.remove(&id) else {
                 continue;
             };
             l.params = l.params.iter().map(|t| self.zonk(t)).collect();
             l.ret = self.zonk(&l.ret);
             l.yields = l.yields.as_ref().map(|t| self.zonk(t));
-            self.lambdas.insert(id, l);
+            self.sticky.lambdas.insert(id, l);
         }
         for at in calls {
-            if let Some((f, slot)) = self.added.remove(&at) {
+            if let Some((f, slot)) = self.sticky.added.remove(&at) {
                 let f = self.zonk_fnref(&f);
-                self.added.insert(at, (f, slot));
+                self.sticky.added.insert(at, (f, slot));
             }
         }
         // The body's own members written out first: that is its answer, and the program's sets
@@ -200,14 +200,14 @@ impl<'a> Infer<'a> {
         }
     }
     pub(super) fn new_lambda(&mut self, info: LambdaInfo) -> LambdaId {
-        let n = self.made[super::Table::Lambda as usize];
-        self.made[super::Table::Lambda as usize] += 1;
+        let n = self.sticky.made[super::Table::Lambda as usize];
+        self.sticky.made[super::Table::Lambda as usize] += 1;
         let id = LambdaId {
             owner: self.body_of(),
             copy: self.copies.copy,
             n,
         };
-        self.lambdas.insert(id, info);
+        self.sticky.lambdas.insert(id, info);
         self.b.records.0.push(id);
         id
     }
@@ -433,9 +433,9 @@ impl<'a> Infer<'a> {
         self.b.nest.move_floor = saved_floor;
         self.close_scope(span);
         self.b.nest.selves.truncate(outer_selves);
-        let written =
-            (self.lambdas.get_mut(&id)).map_or_else(Vec::new, |l| std::mem::take(&mut l.written));
-        self.lambdas.insert(
+        let written = (self.sticky.lambdas.get_mut(&id))
+            .map_or_else(Vec::new, |l| std::mem::take(&mut l.written));
+        self.sticky.lambdas.insert(
             id,
             LambdaInfo {
                 params: ptys,
@@ -716,7 +716,7 @@ impl<'a> Infer<'a> {
         ret: &Ty,
     ) -> (LambdaId, Vec<LambdaId>) {
         if let Some(id) = pre {
-            return (id, self.lambdas[&id].group.clone());
+            return (id, self.sticky.lambdas[&id].group.clone());
         }
         let id = self.new_lambda(LambdaInfo {
             params: ptys.to_vec(),
@@ -736,7 +736,7 @@ impl<'a> Infer<'a> {
         let (TK::Lambda { id, .. }, Some(Ty::Fn(_, r, _))) = (&v.kind, declared) else {
             return;
         };
-        if let (false, Some(l)) = (matches!(**r, Ty::Lends(_)), self.lambdas.get_mut(id)) {
+        if let (false, Some(l)) = (matches!(**r, Ty::Lends(_)), self.sticky.lambdas.get_mut(id)) {
             l.owned = true;
         }
     }
