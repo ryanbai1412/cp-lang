@@ -14,9 +14,6 @@
 "cpl-cases -> cpl-env" = 1
 "cpl-cases -> cpl-judge" = 1
 "cpl-cases -> cpl-wait" = 1
-"cpl-driver -> cpl-config" = 1
-"cpl-driver -> cpl-std" = 1
-"cpl-fmt -> cpl-config" = 1
 "cpl-judge -> cpl-env" = 1
 
 [driver-surface]

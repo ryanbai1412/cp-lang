@@ -95,7 +95,7 @@ deps = ["cpl-driver", "cpl-base", "cpl-syntax", "cpl-diag"]
 # The api: the one door from a tool to the compiler (plan/next/design/editor/core.md §3b).
 [cpl-api]
 rank = 14
-deps = ["cpl-driver", "cpl-ide", "cpl-db", "cpl-base", "cpl-diag", "cpl-json", "cpl-fmt"]
+deps = ["cpl-driver", "cpl-ide", "cpl-db", "cpl-base", "cpl-diag", "cpl-json", "cpl-fmt", "cpl-config"]
 
 # The compiler build's identity, BUILD_ID (plan/next/design/std-artifact.md 8): a leaf only
 # hosts depend on, passing it to the driver as data; the case runner and xtask include its

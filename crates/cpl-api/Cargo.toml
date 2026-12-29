@@ -8,6 +8,7 @@ license.workspace = true
 
 [dependencies]
 cpl-fmt.workspace = true
+cpl-config.workspace = true
 cpl-json.workspace = true
 cpl-base.workspace = true
 cpl-diag.workspace = true

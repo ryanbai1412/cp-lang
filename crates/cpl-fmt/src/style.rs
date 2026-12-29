@@ -8,8 +8,6 @@
 //!
 //! Everything else about the layout is fixed.
 
-use std::path::{Path, PathBuf};
-
 /// How `cpl fmt` lays a file out.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Style {
@@ -80,22 +78,5 @@ impl Style {
             }
         }
         (style, errors)
-    }
-
-    /// The style for a source file: the nearest `cp.toml` at or above its
-    /// directory, or the defaults. Returns the path it read with any bad
-    /// lines.
-    pub fn discover(source: &Path) -> (Style, Option<(PathBuf, Vec<StyleError>)>) {
-        // The browser build has no files to find a `cp.toml` in.
-        if cfg!(target_family = "wasm") {
-            return (Style::default(), None);
-        }
-        match cpl_config::discover(source) {
-            Some((file, text)) => {
-                let (style, errors) = Style::from_toml(&text);
-                (style, Some((file, errors)))
-            }
-            None => (Style::default(), None),
-        }
     }
 }

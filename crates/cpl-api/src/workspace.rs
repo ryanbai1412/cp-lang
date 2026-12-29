@@ -142,7 +142,7 @@ impl Workspace {
             match c {
                 Change::SetText { file, text } => {
                     if self.config.world == World::Disk {
-                        let style = Style::discover(std::path::Path::new(file.path())).0;
+                        let style = style_of(std::path::Path::new(file.path()));
                         self.styles.insert(file.clone(), style);
                     }
                     self.files.insert(file.clone(), text.clone());
@@ -568,3 +568,13 @@ fn touching(names: &[host::Indexed], at: u32) -> Option<&host::Indexed> {
 
 #[cfg(test)]
 mod tests;
+
+/// The style for a source file: the `[fmt]` table of the nearest `cp.toml` at or above its
+/// directory, or the defaults; bad lines are skipped.
+fn style_of(source: &std::path::Path) -> Style {
+    // The browser build has no files to find a `cp.toml` in.
+    if cfg!(target_family = "wasm") {
+        return Style::default();
+    }
+    cpl_config::discover(source).map_or_else(Style::default, |(_, text)| Style::from_toml(&text).0)
+}

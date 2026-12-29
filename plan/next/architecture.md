@@ -97,7 +97,7 @@ brackets where it differs.
 | `interp` | the reference meaning | owned IR, input -> output, trap | ir |
 | `engine` | fast local runs, traces, replay, the execution-event model | IR, input -> output, events | ir |
 | `cpp` | one C++17 file per judge profile | canonical IR, profile -> text | ir |
-| `driver` | every query definition and snapshot input (std, libraries, config) [cpl-driver] | snapshot -> answers | compiler contracts, db |
+| `driver` | every query definition and snapshot input (std, libraries, config) [cpl-driver] | snapshot -> answers | compiler contracts, db, std, config |
 | `ide` | editor analysis: cursor syntax, outline, folds, completion, signature help, highlighting [cpl-ide] | trees, answers -> editor facts | driver, diag |
 | `api` | sessions, edits, result types, JSON shapes, the edit engine, run-many/compare and recording (in-process, shared by CLI, LSP, wasm) [cpl-facade, cpl-contract] | requests -> answers | driver, ide, diag, json, fmt |
 | `diag` | the diagnostic vocabulary every stage names: codes, messages, habits, spans, fixes and the JSON record; rendering is `api`'s, doc text `ide`'s | - | json |
@@ -110,7 +110,7 @@ brackets where it differs.
 | `lsp` | the language server for every editor and the browser | LSP -> api calls | api, json, build-id |
 | `contest` | `d.cp` + `d.tests/` layout, test, watch, bench, fetch, Competitive Companion | files -> api calls | api, judge |
 | `stress` | generation, comparison, shrinking, saved cases | api program, input model -> cases | api |
-| `fmt` | the one style | tree -> text | syntax |
+| `fmt` | the one style, and its `[fmt]` table | tree -> text | syntax, config |
 | `lint` | lint catalogue, levels, library-declared lints, records | api facts -> findings | api |
 | `doc` | generated references (std, spec, errors, lints) | api -> pages | api |
 | `wasm` | the browser build of the language server | - | lsp |
