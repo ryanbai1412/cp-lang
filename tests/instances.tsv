@@ -358,6 +358,7 @@ core-03/floor-div-zero.cp	27	1	27
 core-03/fn-fields-over-two-domains-share-a-layout.cp	33	3	33
 core-03/fold-over-a-byte-field-is-int.cp	72	3	72
 core-03/i128-holds-past-int.cp	27	1	27
+core-03/if-int-branch-takes-mod.cp	79	3	79
 core-03/int-max-minus-one-ok.cp	28	1	28
 core-03/int-max-plus-one-traps.cp	28	1	28
 core-03/int-min-plus-one-not-none.cp	35	2	35

@@ -91,13 +91,21 @@ impl Infer<'_> {
                 }
             } else {
                 let e = self.with_mode(was, |cx| cx.arm_body(o, None));
-                let t = self.join_ty(&e.ty.clone());
+                let mut t = self.join_ty(&e.ty.clone());
+                let mut why = Why::Checked;
+                from = Some(e.span);
+                // An `Int` `else` converts to a sibling's `Mod<P>`, as the sibling would to an
+                // `else`'s (R02.10.1, R04.4.28): the branches are checked first for one.
+                if self.shallow(&t) == Ty::Int {
+                    if let Some((at, to)) = self.int_sibling(branches, &mut arms) {
+                        (t, why, from) = (to, Why::Branch(at), Some(at));
+                    }
+                }
                 let e = match !o.leaves(&|n| self.traps(n)) && self.shallow(&t) != Ty::Unit {
-                    true => self.coerce(e, &t, Why::Checked),
+                    true => self.coerce(e, &t, why),
                     false => e,
                 };
                 ty = Some(t);
-                from = Some(e.span);
                 else_ = Some(e);
             }
         }
@@ -108,6 +116,27 @@ impl Infer<'_> {
             }
         }
         (ty, from, arms, else_)
+    }
+    /// The first branch giving a struct an `Int` converts to, its arms checked with no type
+    /// wanted: its span and type.
+    #[allow(clippy::type_complexity)]
+    fn int_sibling(
+        &mut self,
+        branches: &[(next::Condition, next::ArmBody)],
+        arms: &mut [Option<(TExpr, TExpr, bool)>],
+    ) -> Option<(Span, Ty)> {
+        for (i, br) in branches.iter().enumerate() {
+            let arm = self.if_arm(br, None);
+            let t = self.shallow(&arm.1.ty);
+            let hit =
+                !arm.2 && super::variants::int_conversion(self.rows, self.impls(), &t).is_some();
+            let at = arm.1.span;
+            arms[i] = Some(arm);
+            if hit {
+                return Some((at, t));
+            }
+        }
+        None
     }
     fn if_arm(
         &mut self,

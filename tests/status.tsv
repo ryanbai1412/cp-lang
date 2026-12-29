@@ -1980,7 +1980,11 @@ core-03/i128-holds-past-int.cp	run	canonical	pass
 core-03/i128-holds-past-int.cp	run	cpp	pass	
 core-03/i128-holds-past-int.cp	run	engine	pass	
 core-03/i128-holds-past-int.cp	run	interp	pass	
-core-03/if-int-branch-takes-mod.cp	check	next	wrong-reject	check: program:7:19: E0302: expected `Int`, found `Mod<1000000007>`
+core-03/if-int-branch-takes-mod.cp	check	next	pass	
+core-03/if-int-branch-takes-mod.cp	run	canonical	pass	
+core-03/if-int-branch-takes-mod.cp	run	cpp	pass	
+core-03/if-int-branch-takes-mod.cp	run	engine	pass	
+core-03/if-int-branch-takes-mod.cp	run	interp	pass	
 core-03/int-max-minus-one-ok.cp	check	next	pass	
 core-03/int-max-minus-one-ok.cp	run	canonical	pass	
 core-03/int-max-minus-one-ok.cp	run	cpp	pass	
