@@ -422,7 +422,7 @@ impl<'a> Infer<'a> {
         let b = match &b.kind {
             _ if unit || falls => b,
             TK::Block(ss, None) if matches!(ss.last(), Some(TStmt::Return(_))) || never => b,
-            _ => self.coerce(b, &ret, Why::Unsaid),
+            _ => self.coerce(b, &ret, why),
         };
         let b = self.no_int_default(before, span, b);
         let b = block(pre, b);

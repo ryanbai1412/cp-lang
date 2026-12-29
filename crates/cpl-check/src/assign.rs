@@ -492,7 +492,7 @@ impl<'a> Infer<'a> {
     fn keep(&mut self, place: TExpr, max: bool, v: TExpr, span: Span) -> TExpr {
         let mk = |kind, ty| TExpr { kind, ty, span };
         let op = if max { CmpOp::Gt } else { CmpOp::Lt };
-        let v = self.coerce(v, &place.ty, Why::Unsaid);
+        let v = self.coerce(v, &place.ty, Why::Place(place.span));
         let tmp = self.temp("$keep", place.ty.clone());
         let read = mk(TK::Var(tmp), place.ty.clone());
         let better = match self.optional_of(&place.ty) {

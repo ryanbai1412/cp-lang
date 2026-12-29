@@ -271,3 +271,17 @@ fn a_lambda_result_points_at_its_written_type() {
     let (_, labels) = mismatch(src, "\"s\"");
     assert_eq!(labels, ["Int"]);
 }
+
+#[test]
+fn a_lambda_value_body_points_at_its_written_type() {
+    let src = "let h = (c: Bool) -> Int => \"s\"\nprint(h(true))\n";
+    let (_, labels) = mismatch(src, "\"s\"");
+    assert_eq!(labels, ["Int"]);
+}
+
+#[test]
+fn a_keep_assignment_points_at_its_place() {
+    let src = "var m = 3\nm min= \"s\"\nprint(m)\n";
+    let (_, labels) = mismatch(src, "\"s\"");
+    assert_eq!(labels, ["m"]);
+}
