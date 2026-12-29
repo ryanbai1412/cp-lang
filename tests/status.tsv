@@ -7087,6 +7087,7 @@ core-08/field-trait.cp	run	engine	pass
 core-08/field-trait.cp	run	interp	pass	
 core-08/field-wise-build-checked-once.cp	check	next	pass	
 core-08/field-wise-build-checked-once.cp	run	canonical	pass	
+core-08/field-wise-build-checked-once.cp	run	cpp	pass	
 core-08/field-wise-build-checked-once.cp	run	engine	pass	
 core-08/field-wise-build-checked-once.cp	run	interp	pass	
 core-08/field-wise-build-value-not-a-field-is-e0302.cp	check	next	pass	E0302: expected `a field of T`, found `Int`
@@ -7094,6 +7095,7 @@ core-08/field-wise-relation-field-counts-differ-is-e0606.cp	check	next	pass	E060
 core-08/field-wise-relation-field-unmet-is-e0606.cp	check	next	pass	E0606: item 2 of `(a function, a function)` is a `a function`, which does not implement `FromOp<Int>` = help: `fields(..): FromOp<Int>` asks it of every field
 core-08/field-wise-relation-walks-values-in-step.cp	check	next	pass	
 core-08/field-wise-relation-walks-values-in-step.cp	run	canonical	pass	
+core-08/field-wise-relation-walks-values-in-step.cp	run	cpp	pass	
 core-08/field-wise-relation-walks-values-in-step.cp	run	engine	pass	
 core-08/field-wise-relation-walks-values-in-step.cp	run	interp	pass	
 core-08/fields-a-programs-own-fn-wins.cp	check	next	pass	
@@ -7108,6 +7110,7 @@ core-08/fields-builds-a-struct-field-by-field.cp	run	engine	pass
 core-08/fields-builds-a-struct-field-by-field.cp	run	interp	pass	
 core-08/fields-of-a-type-parameter-checked-once-under-its-bounds.cp	check	next	pass	
 core-08/fields-of-a-type-parameter-checked-once-under-its-bounds.cp	run	canonical	pass	
+core-08/fields-of-a-type-parameter-checked-once-under-its-bounds.cp	run	cpp	pass	
 core-08/fields-of-a-type-parameter-checked-once-under-its-bounds.cp	run	engine	pass	
 core-08/fields-of-a-type-parameter-checked-once-under-its-bounds.cp	run	interp	pass	
 core-08/fields-of-a-type-parameter-lent-and-moved-reach-one-copy.cp	check	next	pass	
