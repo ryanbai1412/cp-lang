@@ -15,6 +15,8 @@ pub(super) struct Solver {
     pub(super) undo: Vec<Undo>,
     /// How many trials are open: a write is logged only inside one.
     pub(super) trials: usize,
+    /// How many set parameters the body's fn takes, its result slots last: `SetTy::Param(i)`.
+    pub(super) params: usize,
 }
 
 /// A write a trial made, as what it overwrote: `discard` puts it back.

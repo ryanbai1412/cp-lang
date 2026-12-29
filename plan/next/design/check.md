@@ -291,7 +291,7 @@ field names its row in the commit that adds it, and one that fits no row stops t
 | Goes to | `Infer` fields | `Body` fields |
 |---|---|---|
 | `Inputs` (read-only, by key) | `items` `names` `item_errors` `facts` `bodies` `rows` `marks` `role_structs` `shapes` `methods` `doms` `tables` `syms` `program` `values` `keyed` `judge` `checks` `log` | `item` `module` `decl` `konst` `generics` `shown` |
-| `Solver` | `cyclic` | `solver` `n_sets` |
+| `Solver` | `cyclic` | `solver` (done: `n_sets` as `params`) |
 | check layer: `close` state | | `obligations` `default_int` `defaulted` `rejects` `list_doms` `recv_doms` `calls` `assumed` |
 | `Sink` (diagnostics, said-once sets, bug records) | `sink` `walk_errs` | `unmet_said` `left_parts` `refused_names` `foreign` `decided` |
 | `NameFacts` | | `recorded` |

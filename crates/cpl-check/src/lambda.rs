@@ -586,7 +586,7 @@ impl<'a> Infer<'a> {
     }
     pub(super) fn lambda_ty(&self, id: LambdaId) -> Ty {
         let targs = (0..self.b.generics.len()).map(Ty::Param).collect();
-        let sets = (0..self.b.n_sets).map(SetTy::Param).collect();
+        let sets = (0..self.b.solver.params).map(SetTy::Param).collect();
         Ty::Clo(Box::new(CloRef::Lambda(id, targs, sets)))
     }
 

@@ -669,7 +669,6 @@ struct Body {
     /// The library const whose initializer this body is.
     konst: Option<cpl_base::ids::ItemNo>,
     generics: Vec<Sym>,
-    n_sets: usize,
     locals: Vec<Local>,
     /// The names this body binds that no declaration gave.
     syms: BodySyms,
@@ -802,7 +801,6 @@ impl Body {
             shown: None,
             konst: None,
             generics: Vec::new(),
-            n_sets: 0,
             locals: Vec::new(),
             syms: BodySyms::default(),
             scopes: vec![HashMap::new()],
@@ -1629,7 +1627,7 @@ impl<'a> Infer<'a> {
         let top_clears = self.b.memo_clears.clone();
         self.b.generics = f.generics.clone();
         // A fn's result slots are set parameters after its own: each call passes its sets.
-        self.b.n_sets = f.n_sets + f.n_ret_sets;
+        self.b.solver.params = f.n_sets + f.n_ret_sets;
         self.b.locals = Vec::new();
         // What a local was known to hold belongs to the body that bound it (R02.10.2).
         (self.b.let_ranges).retain(|v, _| matches!(v, VarRef::Global(_)));
@@ -1828,7 +1826,7 @@ impl<'a> Infer<'a> {
         self.b.owned = top_owned;
         self.b.memo_clears = top_clears;
         self.b.generics = Vec::new();
-        self.b.n_sets = 0;
+        self.b.solver.params = 0;
         self.b.self_local = None;
         self.b.scopes = vec![HashMap::new()];
         // An instance's arguments as its check fixed them, read while its variables are its own.
