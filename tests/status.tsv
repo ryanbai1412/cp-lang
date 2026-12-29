@@ -9236,7 +9236,7 @@ core-13/position-value.cp	run	cpp	pass
 core-13/position-value.cp	run	engine	pass	
 core-13/position-value.cp	run	interp	pass	
 core-13/recursive-fn-cold-branch-binds-a-sorted-key.cp	check	next	wrong-reject	own: program:13:16: E0603: `best` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`
-core-13/recursive-fn-cold-branch-binds-its-sort-key.cp	check	next	unbuilt	check: program:9:19: E0704: `(u:, v:, ..)` needs a record, but this is `Tuple2<V, V>`
+core-13/recursive-fn-cold-branch-binds-its-sort-key.cp	check	next	wrong-reject	check: program:9:19: E0704: `(u:, v:, ..)` needs a record, but this is `Tuple2<V, V>`
 core-13/recursive-fn-cold-branch-own-frame.cp	check	next	wrong-reject	check: program:14:9: E0302: expected `List<Int>`, found `Mapped<List<Int>, Int, Int>`
 core-13/recursive-fn-cold-tail-sorts-by-key.cp	check	next	wrong-reject	own: program:9:16: E0603: `best` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`
 core-13/recursive-generator-break.cp	check	next	pass	

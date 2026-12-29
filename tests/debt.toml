@@ -49,8 +49,8 @@ step = "p1.8"
 renewals = 1
 
 [[debt]]
-items = "status: std-graph/free-fns-infer-v-from-a-closure.cp check next"
-reason = "was unbuilt and now reaches a later stage: `let (C:, comp:) = scc(..)` at top level is E0203. Owed by p1.7. Renewed at the p1.7 exit: a compiler gap, library parity (p1.8)"
+items = "status: std-graph/free-fns-infer-v-from-a-closure.cp check next; status: core-13/recursive-fn-cold-branch-binds-its-sort-key.cp check next"
+reason = "were unbuilt and now reach a later stage, each a std.graph surface the checker misses: `let (C:, comp:) = scc(..)` at top level is E0203; `Graph.undirected` on a list of pairs is E0704 (was unbuilt only by an internal error under it, 2026-12-28). Owed by p1.7. Renewed at the p1.7 exit: a compiler gap, library parity (p1.8)"
 opened = "2026-12-02"
 step = "p1.8"
 renewals = 1
