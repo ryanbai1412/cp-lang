@@ -1,5 +1,6 @@
 //! Type and function-set variables: unification, coercion, display.
 
+use super::clash::Clash;
 use super::coerce::Row;
 use super::variants::int_conversion;
 use super::*;
@@ -486,17 +487,30 @@ impl<'a> Infer<'a> {
         (hold, read)
     }
     /// A value flows into a slot of type `want`. The closed list of conversions lives here.
-    /// Whether `a` and `b` could be one type, an unknown fitting anything; nothing is solved.
-    pub(super) fn fits(&self, a: &Ty, b: &Ty) -> bool {
+    /// How `a` and `b` could be one type, nothing solved: an unknown fits anything, and a part
+    /// that is an earlier error is that error's, unless another part is a real mismatch.
+    pub(super) fn fit(&self, a: &Ty, b: &Ty) -> Result<(), Clash> {
         match (self.shallow(a), self.shallow(b)) {
-            (Ty::Var(_) | Ty::Error(_), _) | (_, Ty::Var(_) | Ty::Error(_)) => true,
-            (Ty::Struct(x, xs, _), Ty::Struct(y, ys, _)) => {
-                x == y && xs.len() == ys.len() && xs.iter().zip(&ys).all(|(p, q)| self.fits(p, q))
+            (Ty::Error(c), _) | (_, Ty::Error(c)) => Err(Clash::AtError(c)),
+            (Ty::Var(_), _) | (_, Ty::Var(_)) => Ok(()),
+            (Ty::Struct(x, xs, _), Ty::Struct(y, ys, _)) if x == y && xs.len() == ys.len() => {
+                let mut at = Ok(());
+                for r in xs.iter().zip(&ys).map(|(p, q)| self.fit(p, q)) {
+                    match r {
+                        Err(Clash::Shape) => return r,
+                        Err(c) if at.is_ok() => at = Err(c),
+                        Ok(()) | Err(Clash::AtError(_)) => {}
+                    }
+                }
+                at
             }
-            (Ty::Raw(p), Ty::Raw(q)) | (Ty::Ref(p), Ty::Ref(q)) => self.fits(&p, &q),
-            (Ty::Mut(p), Ty::Mut(q)) | (Ty::Lends(p), Ty::Lends(q)) => self.fits(&p, &q),
-            (r, Ty::Int) | (Ty::Int, r) if r.is_int_range() => true,
-            (p, q) => p == q,
+            (Ty::Raw(p), Ty::Raw(q)) | (Ty::Ref(p), Ty::Ref(q)) => self.fit(&p, &q),
+            (Ty::Mut(p), Ty::Mut(q)) | (Ty::Lends(p), Ty::Lends(q)) => self.fit(&p, &q),
+            (r, Ty::Int) | (Ty::Int, r) if r.is_int_range() => Ok(()),
+            (p, q) => match p == q {
+                true => Ok(()),
+                false => Err(Clash::Shape),
+            },
         }
     }
     pub(super) fn coerce_by(&mut self, decl: FnId, e: TExpr, want: &Ty) -> TExpr {
@@ -977,8 +991,8 @@ impl<'a> Infer<'a> {
         // As written, so a copy's parameter type stays one for link (R08.2.13).
         let given = e.ty.clone();
         match self.unify_or_clash(&given, want) {
-            Err(super::clash::Clash::Shape) => self.unfit(e, &have, &want_s, why),
-            Ok(()) | Err(super::clash::Clash::AtError(_)) => e,
+            Err(Clash::Shape) => self.unfit(e, &have, &want_s, why),
+            Ok(()) | Err(Clash::AtError(_)) => e,
         }
     }
     /// `e` of type `have` where `want_s` is wanted and no coercion fits: said, and the error.

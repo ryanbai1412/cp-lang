@@ -239,7 +239,10 @@ impl Infer<'_> {
     /// The `@index` fn `s[i]` calls for an `i` that is not one of `s`'s keys: one whose `self`
     /// and key take `s` and `i`, as a grid's row `g[r]` is (R04b.1.12).
     fn view_fn(&mut self, s: &Ty, i: &Ty) -> Option<FnId> {
-        if self.key_of(s).is_none_or(|k| self.fits(&k, i)) {
+        if self
+            .key_of(s)
+            .is_none_or(|k| !self.fit(&k, i).is_err_and(|c| c.is_shape()))
+        {
             return None;
         }
         let (marks, items, on) = (self.marks, self.items, self.shallow(s));
@@ -256,7 +259,7 @@ impl Infer<'_> {
     fn shape_fits(&self, have: &Ty, decl: &Ty, binds: &mut HashMap<usize, Ty>) -> bool {
         match (self.shallow(have), decl) {
             (h, Ty::Param(p)) => match binds.get(p) {
-                Some(b) => self.fits(&h, b),
+                Some(b) => !self.fit(&h, b).is_err_and(|c| c.is_shape()),
                 None => {
                     binds.insert(*p, h);
                     true
@@ -267,7 +270,7 @@ impl Infer<'_> {
                     && xs.len() == ys.len()
                     && (xs.iter().zip(ys)).all(|(a, b)| self.shape_fits(a, b, binds))
             }
-            (h, t) => self.fits(&h, t),
+            (h, t) => !self.fit(&h, t).is_err_and(|c| c.is_shape()),
         }
     }
     /// The key `s[(.., c)]` wants: its product key with each range part a range over that
@@ -374,7 +377,9 @@ impl Infer<'_> {
             })
             .collect();
         let int = self.shallow(k) == Ty::Int;
-        let mut fit = keyed.iter().filter(|(_, key)| self.fits(key, k));
+        let mut fit = keyed
+            .iter()
+            .filter(|(_, key)| !self.fit(key, k).is_err_and(|c| c.is_shape()));
         let found = match (fit.next(), fit.next()) {
             (Some((m, key)), None) => Some((m.clone(), self.shallow(key) != Ty::Int)),
             (Some(_), Some(_)) => None,

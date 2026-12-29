@@ -537,7 +537,7 @@ impl Infer<'_> {
             self.b.obligations.retain(|o| o.2 != at);
             // A result the call's place refuses is that same failure, not a second one.
             let kept = (refused.is_none().then_some(&fd.ret))
-                .filter(|r| want.is_none_or(|w| self.fits(r, w)));
+                .filter(|r| want.is_none_or(|w| !self.fit(r, w).is_err_and(|c| c.is_shape())));
             return Self::failed_call(kept, span, said);
         }
         self.solve();
@@ -1048,10 +1048,8 @@ impl Infer<'_> {
                             }
                         }
                         _ => {
-                            self.b.mode.no_view = formals[i].grows;
-                            let arg = self.formal_arg(a, &formals[i]);
-                            self.b.mode.no_view = false;
-                            Some(arg)
+                            let mode = self.view_mode(formals[i].grows);
+                            Some(self.with_mode(mode, |cx| cx.formal_arg(a, &formals[i])))
                         }
                     },
                     None => {

@@ -11,6 +11,13 @@ pub(super) enum Clash {
     AtError(Cause),
 }
 
+impl Clash {
+    /// Whether the comparison rules its pair out: a real mismatch, not an earlier error.
+    pub(super) fn is_shape(&self) -> bool {
+        matches!(self, Clash::Shape)
+    }
+}
+
 impl Infer<'_> {
     /// Unifies `have` with `want`; on failure, what the comparison met.
     pub(super) fn unify_or_clash(&mut self, have: &Ty, want: &Ty) -> Result<(), Clash> {

@@ -990,7 +990,7 @@ impl<'a> Infer<'a> {
             (Some(array @ Ty::Struct(d, ts, _)), Some(arr))
                 if *d == arr
                     && (!matches!(self.shallow(&v.ty), Ty::Struct(..))
-                        || self.fits(&v.ty, &ts[1])) =>
+                        || !self.fit(&v.ty, &ts[1]).is_err_and(|c| c.is_shape())) =>
             {
                 Some(array.clone())
             }

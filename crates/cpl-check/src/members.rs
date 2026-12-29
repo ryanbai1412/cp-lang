@@ -1,6 +1,7 @@
 //! The members a receiver offers: every name that could be one, kept when the lookup a
 //! written `recv.name` takes resolves it (editor/features/complete.md §1a).
 
+use super::clash::Clash;
 use super::resolved::Called;
 use super::*;
 
@@ -252,8 +253,11 @@ impl Infer<'_> {
             let got = c.offered_ty(&rt, to).map(|t| c.zonk(&t));
             match got {
                 None | Some(Ty::Var(_) | Ty::Error(_)) => TypeFit::Open,
-                Some(t) if c.fits(&t, want) => TypeFit::Fits,
-                Some(_) => TypeFit::Clashes,
+                Some(t) => match c.fit(&t, want) {
+                    Ok(()) => TypeFit::Fits,
+                    Err(Clash::AtError(_)) => TypeFit::Open,
+                    Err(Clash::Shape) => TypeFit::Clashes,
+                },
             }
         })
     }

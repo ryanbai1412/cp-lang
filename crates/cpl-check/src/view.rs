@@ -19,8 +19,10 @@ impl Infer<'_> {
         let bounds = &self.items.f(f).bounds;
         let meets =
             (bounds.iter().filter(|(g, _)| *g == 0)).all(|(_, b)| self.has_impl(viewed, b.tr));
-        let reads = self.fits(viewed, want) || self.coercion(viewed, &self.shallow(want)).is_some();
-        (meets && reads && !self.fits(have, want)).then(|| (f, viewed.clone()))
+        let reads = !self.fit(viewed, want).is_err_and(|c| c.is_shape())
+            || self.coercion(viewed, &self.shallow(want)).is_some();
+        (meets && reads && self.fit(have, want).is_err_and(|c| c.is_shape()))
+            .then(|| (f, viewed.clone()))
     }
     /// `e` read through the `@view` fn `f` as the `viewed` value it views, then as `want`.
     pub(super) fn read_view(&mut self, f: FnId, viewed: &Ty, e: TExpr, want: &Ty) -> TExpr {
@@ -125,7 +127,7 @@ impl Infer<'_> {
         let v = self.lift_item(v, want);
         let (have, want_s) = (self.shallow(&v.ty), self.shallow(want));
         let own = matches!(have, Ty::Struct(..) | Ty::Param(..))
-            && !self.fits(&have, &want_s)
+            && self.fit(&have, &want_s).is_err_and(|c| c.is_shape())
             && self.coercion(&have, &want_s).is_none()
             && self.view_as(&have, &want_s).is_none();
         if own {
@@ -163,7 +165,7 @@ impl Infer<'_> {
     /// argument (a slice of it), and reads as `want` with it the array itself: the body then
     /// reads it so everywhere, and its calls give it the array (R07.5.11, `needs_array`).
     pub(super) fn array_read(&mut self, have: &Ty, want: &Ty) -> bool {
-        if !matches!(want, Ty::Struct(..)) || self.fits(have, want) {
+        if !matches!(want, Ty::Struct(..)) || !self.fit(have, want).is_err_and(|c| c.is_shape()) {
             return false;
         }
         let have = self.zonk(have);
@@ -176,7 +178,7 @@ impl Infer<'_> {
                 continue;
             };
             let read = swapped(&have, &Ty::Param(i), &array);
-            let reads = self.fits(&read, want)
+            let reads = !self.fit(&read, want).is_err_and(|c| c.is_shape())
                 || self.coercion(&read, want).is_some()
                 || self.view_as(&read, want).is_some();
             if reads {

@@ -441,7 +441,7 @@ impl Infer<'_> {
         let elem = ts[1].clone();
         // `[V][W]Int = 0` fills each row with a filled `[W]Int`.
         let row = matches!(self.shallow(&elem), Ty::Struct(d, ..) if Some(d) == self.array_id());
-        let v = if row && !self.fits(&v.ty, &elem) {
+        let v = if row && self.fit(&v.ty, &elem).is_err_and(|c| c.is_shape()) {
             self.fill(v, elem.clone(), span)
         } else {
             v

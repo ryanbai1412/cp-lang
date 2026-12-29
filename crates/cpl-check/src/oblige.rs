@@ -184,14 +184,14 @@ impl Infer<'_> {
         };
         self.impls().best(t, &r)
     }
-    /// The bounds type parameter `i` states for `r`'s trait whose arguments fit `r`'s:
-    /// `T: Cv<Int> + Cv<Bool>` meets `T: Cv<?U>` by both until `?U` is known.
+    /// The bounds `i` states whose arguments fit `r`'s: `T: Cv<Int> + Cv<Bool>` meets `Cv<?U>` by both.
     fn stated(&self, i: usize, r: &TraitRef) -> Vec<TraitRef> {
         let tr = self.items.t(r.tr);
         (self.bound_traits(i).into_iter())
             .filter(|h| h.tr == r.tr)
             .filter(|h| {
-                (tr.inputs(&h.args).iter().zip(tr.inputs(&r.args))).all(|(a, b)| self.fits(a, b))
+                (tr.inputs(&h.args).iter().zip(tr.inputs(&r.args)))
+                    .all(|(a, b)| !self.fit(a, b).is_err_and(|c| c.is_shape()))
             })
             .collect()
     }

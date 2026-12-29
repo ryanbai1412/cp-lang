@@ -243,6 +243,13 @@ impl Infer<'_> {
             ..self.b.mode
         }
     }
+    /// The current mode, with no view filling the value when `grown`: the callee may grow it.
+    pub(super) fn view_mode(&self, grown: bool) -> Mode {
+        Mode {
+            no_view: grown,
+            ..self.b.mode
+        }
+    }
     /// `f`'s answer, checked under `mode`; the mode before it is restored after.
     pub(super) fn with_mode<T>(&mut self, mode: Mode, f: impl FnOnce(&mut Self) -> T) -> T {
         let was = std::mem::replace(&mut self.b.mode, mode);
