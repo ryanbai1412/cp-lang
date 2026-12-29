@@ -126,7 +126,7 @@ impl Infer<'_> {
                     self.unfixed_items(at);
                     return;
                 }
-                Some(VarKind::TypeArg(..) | VarKind::Param | VarKind::Lambda) => {}
+                Some(VarKind::TypeArg(..) | VarKind::Lambda) => {}
                 Some(VarKind::Hole | VarKind::Diverges) | None => {}
             }
         }
@@ -195,7 +195,6 @@ fn first_var(t: &Ty) -> Option<usize> {
         | Ty::Unit
         | Ty::Clo(_)
         | Ty::Param(_)
-        | Ty::Field(..)
         | Ty::Walked(..)
         | Ty::Dom(_)
         | Ty::Error(_)

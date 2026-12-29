@@ -173,15 +173,7 @@ impl Infer<'_> {
         let args: Vec<Ty> = (r.args.iter())
             .map(|a| self.zonk(&self.concrete(a)))
             .collect();
-        let solved = |(o, a): (&Ty, &Ty)| match self.copies.inst.is_some() && !self.unknown(o) {
-            true => a.clone(),
-            false => o.clone(),
-        };
-        let met = TraitRef {
-            tr: r.tr,
-            args: r.args.iter().zip(&args).map(solved).collect(),
-        };
-        (args, met)
+        (args, r.clone())
     }
     /// The bounds `i` states whose arguments fit `r`'s: `T: Cv<Int> + Cv<Bool>` meets `Cv<?U>` by both.
     fn stated(&self, i: usize, r: &TraitRef) -> Vec<TraitRef> {
@@ -295,7 +287,7 @@ impl Infer<'_> {
             }
             Ty::Const(_) | Ty::Bool | Ty::Char | Ty::U64 | Ty::I128 | Ty::F64 | Ty::Unit => None,
             Ty::Lent(_) | Ty::Clo(_) | Ty::Param(_) | Ty::Dom(_) => None,
-            Ty::Field(..) | Ty::Walked(..) => None,
+            Ty::Walked(..) => None,
             Ty::Hole => None,
         }
     }
@@ -417,7 +409,14 @@ impl Infer<'_> {
         let (shown, tr) = (self.show(&root), &self.items.t(rr.tr).name);
         let said = &self.items.t(rr.tr).unimplemented;
         let code = said.code.unwrap_or(cpl_diag::codes::MISSING_IMPL);
-        let help = (said.help.as_ref()).map(|h| h.replace("{T}", &shown));
+        let mut help = (said.help.as_ref()).map(|h| h.replace("{T}", &shown));
+        // A walked field meets only what the fn's field-wise bound says (R08.2.13).
+        if let Ty::Walked(p, _) = self.walked_out(root.clone()) {
+            help = Some(format!(
+                "a walked field has only what a bound says of every field: add `where fields({}): {tr}` to this fn",
+                self.show(&p)
+            ));
+        }
         let msg = Msg::verdict(code, format!("`{shown}` does not implement `{tr}`"));
         let said = self.say(span.clone(), msg, help);
         self.b.once.unmet_said.insert(key, said.clone());

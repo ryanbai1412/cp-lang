@@ -22,7 +22,6 @@ pub fn show_ty(
 ) -> String {
     let show = |t: &Ty| show_ty(items, sugar, domains, generics, resolve, t);
     match resolve(t) {
-        Ty::Field(e, k) => format!("field {k} of `{}`", show(&e)),
         Ty::Walked(e, _) => format!("a field of {}", show(&e)),
         Ty::Int => "Int".into(),
         Ty::Range(lo, i64::MAX) => format!("{lo}.."),

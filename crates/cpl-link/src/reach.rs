@@ -1,8 +1,7 @@
 //! What link reaches beyond the program's own lowering, each body answered by its key.
 
-use cpl_base::ids::SourceId;
 use cpl_ir::ir::{Arg, Func, FuncKey, GlobalDecl};
-use cpl_ir::prog::{CTy, InstKey};
+use cpl_ir::prog::CTy;
 use cpl_ir::whole::Dom;
 use cpl_ty::order::{Keys, Ordered};
 use cpl_ty::ty::{DomId, FnId, SetAdds, SetTy, StructId, Ty};
@@ -31,10 +30,6 @@ pub trait Reachable {
     }
     /// The body `k` names: a declared fn, a context copy or a library const.
     fn body(&self, k: &FuncKey) -> Option<Arc<Reached>>;
-    /// The instance of `g`, a fn walking a type parameter's fields (R08.2.13), at `targs`,
-    /// whichever calls reach it: its copy and that copy's body, or `None` where `g` is not
-    /// checked per instance.
-    fn instance(&self, g: FnId, targs: &[Ty]) -> Option<(u64, Arc<Reached>)>;
     /// The copy of impl fn `g` that a trait fn's context `copy` runs (R09.1.3), or `None`
     /// where `g` runs as declared.
     fn impl_copy(&self, copy: &FuncKey, g: FnId) -> Option<FuncKey>;
@@ -52,31 +47,13 @@ pub trait Reachable {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Reach {
     Body(FuncKey),
-    Instance(FnId, Vec<Ty>, Via),
 }
 
 impl Ordered for Reach {
     fn cmp_in<K: Keys + ?Sized>(&self, o: &Self, k: &K) -> std::cmp::Ordering {
-        match (self, o) {
-            (Reach::Body(a), Reach::Body(b)) => a.cmp_in(b, k),
-            (Reach::Body(_), Reach::Instance(..)) => std::cmp::Ordering::Less,
-            (Reach::Instance(..), Reach::Body(_)) => std::cmp::Ordering::Greater,
-            (Reach::Instance(f, ts, via), Reach::Instance(g, us, wia)) => (f.cmp_in(g, k))
-                .then_with(|| ts.cmp_in(us, k))
-                .then_with(|| via.through.cmp_in(&wia.through, k))
-                .then_with(|| via.at.cmp(&wia.at)),
-        }
+        let (Reach::Body(a), Reach::Body(b)) = (self, o);
+        a.cmp_in(b, k)
     }
-}
-
-/// Where link first reached an instance from: the call that chose its type arguments (the
-/// last call up its callers made in a body with none of its own) and the fns from that
-/// call's callee down to the instance's. What the instance's answer says is said there
-/// (R08.2.13); link says nothing of it.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Via {
-    pub at: Option<SourceId>,
-    pub through: Vec<FnId>,
 }
 
 /// No body beyond the program's own lowering.
@@ -84,9 +61,6 @@ pub struct NoBodies;
 
 impl Reachable for NoBodies {
     fn body(&self, _: &FuncKey) -> Option<Arc<Reached>> {
-        None
-    }
-    fn instance(&self, _: FnId, _: &[Ty]) -> Option<(u64, Arc<Reached>)> {
         None
     }
     fn impl_copy(&self, _: &FuncKey, _: FnId) -> Option<FuncKey> {
@@ -131,97 +105,13 @@ impl crate::Linker<'_> {
         }
         k
     }
-    /// An instance of a fn walking a type parameter's fields is the copy the checker checked
-    /// at its type arguments (R08.2.13).
-    pub(crate) fn per_instance(&mut self, k: InstKey) -> InstKey {
-        let FuncKey::Decl(g) = k.func else {
-            return k;
-        };
-        if self.body(&k.func).is_none() {
-            return k;
-        }
-        let Some(targs) = k.targs.iter().map(CTy::to_ty).collect::<Option<Vec<_>>>() else {
-            return k;
-        };
-        let ask = (g, targs);
-        (self.table.asks).push((ask.clone(), self.making.cur, self.making.site.clone()));
-        let c = match self.copies.asked.get(&ask) {
-            Some(c) => *c,
-            None => {
-                if let Some(by) = self.copies.made_by.get(&self.making.key) {
-                    self.copies.asker.insert(ask.clone(), by.clone());
-                }
-                // A copy keeps its first asker; a repeat up the askers ends the chain.
-                let mut chain = Vec::new();
-                let mut up = self.copies.asker.get(&ask);
-                while let Some(d) = up.filter(|d| !chain.contains(*d)) {
-                    chain.push(d.clone());
-                    up = self.copies.asker.get(d);
-                }
-                chain.reverse();
-                if self.grows(g, &ask.1, &chain) {
-                    self.copies.asked.insert(ask, None);
-                    return k;
-                }
-                let reach = Reach::Instance(g, ask.1.clone(), Via::default());
-                self.cache.taken.reached.push(reach);
-                let made = self.v.bodies.instance(g, &ask.1);
-                let log = self.v.bodies.log();
-                let log = log.at(self.v.decls.fn_name(g));
-                let copy = made.as_ref().map(|(c, _)| *c);
-                cpl_base::ev!(
-                    log,
-                    Link,
-                    Debug,
-                    "instance.copy",
-                    targs = self.v.decls.shown(&ask.1),
-                    copied = copy.is_some()
-                );
-                let c = made.map(|(c, r)| {
-                    self.cache.taken.absorb(&self.v, &r);
-                    self.cache.taken.make(&r);
-                    (self.copies.made_by.entry(FuncKey::Ctx(g, c))).or_insert_with(|| ask.clone());
-                    c
-                });
-                self.copies.asked.insert(ask, c);
-                c
-            }
-        };
-        match c {
-            Some(c) => InstKey {
-                func: FuncKey::Ctx(g, c),
-                ..k
-            },
-            None => k,
-        }
-    }
-    /// Whether `g` at `targs`, asked along `chain`, is an instance reached again through walks
-    /// at type arguments holding its own, which grow without end (R08.2.13); link says so once.
-    pub(crate) fn grows(&mut self, g: FnId, targs: &[Ty], chain: &[(FnId, Vec<Ty>)]) -> bool {
-        let at = chain
-            .iter()
-            .rposition(|(h, t0)| *h == g && cpl_ty::ty::grew(targs, t0));
-        let Some(from) = at else {
-            return false;
-        };
-        let d = self.v.decls;
-        let mut names: Vec<String> = (chain[from..].iter())
-            .map(|(h, _)| d.fn_name(*h).to_string())
-            .collect();
-        names.dedup();
-        let grew = cpl_ir::prog::Growth::Walk { names, at: g };
-        if !self.growth.contains(&grew) {
-            self.growth.push(grew);
-        }
-        true
-    }
 }
 
 impl crate::Linker<'_> {
-    /// `targs`, a call to fn `g`'s, with the lent marks its `args` carry as linked. A per-instance
-    /// copy's checker solves its calls' type arguments at its lent-free key, while a value read
-    /// off its parameters keeps the marks its instance has (R08.2.13): `Mapped<lent List>` given
-    /// where the copy solved `Mapped<List>` makes the callee's `S` a `lent List`.
+    /// `targs`, a call to fn `g`'s, with the lent marks its `args` carry as linked. The checker
+    /// solves a call's type arguments lent-free, while a value read off a generic body's
+    /// parameters keeps the marks its instance has: `Mapped<lent List>` given where the body
+    /// solved `Mapped<List>` makes the callee's `S` a `lent List`.
     pub(crate) fn take_arg_marks(&self, g: FnId, args: &[Arg<CTy>], targs: &mut [CTy]) {
         let was = targs.to_vec();
         let held = |d| crate::held_params(self.v.decls, self.v.structs, d);

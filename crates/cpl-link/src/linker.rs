@@ -1,8 +1,8 @@
 //! The linker over the whole program: its phases, in order `new`, `seed`, `closed`,
 //! `make_all` and `finish`, each instance made by `make_one` and numbered by `intern`.
 use crate::{
-    closed_fn, doms_of, finite, fit_cty, item_value, selfless, unlowered, value_only, values, via,
-    Caches, Copies, Env, Globals, Inputs, Instances, Linker, Making, Roots, LIMIT,
+    closed_fn, doms_of, finite, fit_cty, item_value, selfless, unlowered, value_only, values,
+    Caches, Env, Globals, Inputs, Instances, Linker, Making, Roots, LIMIT,
 };
 use cpl_base::unbuilt::Unbuilt;
 use cpl_ir::ir::{Func, FuncKey, GlobalRow};
@@ -24,7 +24,6 @@ impl<'a> Linker<'a> {
             v,
             cache: Caches::default(),
             table: Instances::default(),
-            copies: Copies::default(),
             globals: Globals::new(&top.globals),
             top,
             made_per_decl: BTreeMap::new(),
@@ -126,8 +125,8 @@ impl<'a> Linker<'a> {
         let made = self.made_per_decl.entry(key.func.decl()).or_insert(0);
         *made += 1;
         if *made > LIMIT {
-            // R08.2.10's edges stop at a trait's fn; until they follow it to the impl, this
-            // limit is what finds growth through dispatch.
+            // R08.2.10's edges stop at a trait's fn and see a walked field as no part of its
+            // type; this limit is what finds growth through dispatch or a field walk.
             let at = key
                 .func
                 .decl()
@@ -189,12 +188,7 @@ impl<'a> Linker<'a> {
         let mut global_rows: Vec<GlobalRow> =
             self.top.globals.iter().map(|g| g.row.clone()).collect();
         global_rows.append(&mut self.globals.rows);
-        let reached = via::placed(
-            std::mem::take(&mut self.cache.taken.reached),
-            &self.table.keys,
-            &self.table.calls,
-            &self.table.asks,
-        );
+        let reached = std::mem::take(&mut self.cache.taken.reached);
         let mut p = Program {
             insts,
             index: self.table.index,
@@ -298,9 +292,6 @@ impl<'a> Linker<'a> {
                 self.table.keys.len() - 1
             }
         };
-        self.table
-            .calls
-            .push((self.making.cur, i, self.making.site.clone()));
         i
     }
 }

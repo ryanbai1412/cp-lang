@@ -157,8 +157,6 @@ pub struct Program {
 pub enum Growth {
     /// Fn `name` made past link's limit through a trait's fn, declared at `at`.
     Dispatch { name: String, at: Option<FnId> },
-    /// The fns along which `at` reaches itself at type arguments holding its own.
-    Walk { names: Vec<String>, at: FnId },
 }
 impl Program {
     /// Where origin `o` is; `None` for 0.

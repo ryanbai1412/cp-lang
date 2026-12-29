@@ -15,7 +15,7 @@ use globals::Globals;
 use origins::number_origins;
 use sets::{Fixpoint, GrownId, Read, SetReads};
 use shapes::Shapes;
-use table::{Copies, Instances};
+use table::Instances;
 use taken::{Body, Taken};
 
 mod inputs;
@@ -24,7 +24,7 @@ mod log;
 mod named;
 mod reach;
 mod rows;
-pub use reach::{join_adds, NoBodies, Reach, Reachable, Reached, Via};
+pub use reach::{join_adds, NoBodies, Reach, Reachable, Reached};
 mod canon;
 mod checks;
 mod consts;
@@ -38,7 +38,6 @@ mod share;
 mod table;
 mod taken;
 mod values;
-mod via;
 mod walks;
 pub use canon::canonicalize;
 pub use events::add_events;
@@ -67,7 +66,6 @@ struct Linker<'a> {
     top: std::sync::Arc<Reached>,
     cache: Caches,
     table: Instances,
-    copies: Copies,
     globals: Globals,
     /// How many instances of each decl link made: lambdas, consts and `Main` share `None`.
     made_per_decl: BTreeMap<Option<FnId>, usize>,
@@ -406,7 +404,6 @@ impl Linker<'_> {
     fn ty(&mut self, t: &Ty, env: &Env) -> CTy {
         match t {
             // Read off the argument as linked, so a pack's lent item is lent (R08.2.13).
-            Ty::Field(e, k) => self.field_ty(e, *k, env),
             Ty::Walked(e, w) => self.field_ty(e, self.walk_at(*w), env),
             Ty::Int | Ty::Range(..) | Ty::RangeOf(_) | Ty::RangeTo(..) | Ty::RangeEnds { .. } => {
                 CTy::Int
@@ -546,7 +543,7 @@ impl Linker<'_> {
     fn fnref(&mut self, f: &FnRef, args: &[Arg<CTy>], env: &Env) -> InstKey {
         let mut targs: Vec<CTy> = f.targs.iter().map(|t| self.targ(t, env)).collect();
         self.take_arg_marks(f.decl, args, &mut targs);
-        let k = InstKey {
+        InstKey {
             func: match f.ctx {
                 0 if f.lent.iter().any(Option::is_some) => self.lent_key(f.decl, &f.lent),
                 0 => FuncKey::Decl(f.decl),
@@ -554,8 +551,7 @@ impl Linker<'_> {
             },
             targs,
             sets: f.sets.iter().map(|s| self.set(s, env)).collect(),
-        };
-        self.per_instance(k)
+        }
     }
     /// The set parameters a fn's generic IR names anywhere. A lambda's set argument counts only
     /// where that lambda names it: a set a nested closure is given but never uses is no set the
@@ -870,8 +866,7 @@ impl Linker<'_> {
         self_ty: &Ty,
         env: &Env,
     ) -> Option<InstKey> {
-        let k = self.trait_key_of(tr, args, method, self_ty, env)?;
-        Some(self.per_instance(k))
+        self.trait_key_of(tr, args, method, self_ty, env)
     }
     fn trait_key_of(
         &mut self,

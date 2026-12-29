@@ -66,8 +66,7 @@ mod cell;
 mod from_op;
 mod index;
 mod instances;
-pub use answers::walks_fields;
-pub use instances::{impl_ask, run_by, uses_checks, BodyAnswer, CopyAsk, InstanceAnswer, TopRead};
+pub use instances::{impl_ask, run_by, uses_checks, BodyAnswer, CopyAsk, TopRead};
 mod labels;
 mod lambda;
 mod laws;
@@ -455,7 +454,7 @@ pub struct TypedFn {
     /// Each call the body makes: where, the callee, its type arguments.
     pub calls: Vec<(SourceId, FnId, Vec<Ty>)>,
     /// For a context copy: the values it is checked under, by context key and field, in
-    /// that order (R09.1.4); empty for the fn itself and for an instance copy.
+    /// that order (R09.1.4); empty for the fn itself.
     pub ctx: Vec<CtxSetting>,
     /// What each name token resolved to, in source order (editor/resolution.md §2).
     pub resolved: Vec<Resolved>,
@@ -519,16 +518,6 @@ enum Table {
     Range,
     /// What a call's callee adds to one of its set arguments (`SetTy::AddedAt`).
     Added,
-}
-
-/// The ids a check gave what bodies make, kept for the check of an edited program
-/// (`check`'s `prior`): a body the edit leaves alone names its lambdas, domains, ranges, set calls
-/// and context copies as before.
-#[derive(Clone, Default)]
-pub struct Ids {
-    /// The instance copies (R08.2.13), by body and type arguments (impl generics first, then
-    /// the fn's own).
-    pub insts: HashMap<(BodyKey, Vec<Ty>), u64>,
 }
 
 struct Infer<'a> {
@@ -695,20 +684,9 @@ struct Close {
 struct Copies {
     /// The context copy of the fn being checked; 0 is the fn itself.
     copy: u64,
-    /// The type arguments of the instance copy being checked (R08.2.13): each type parameter
-    /// reads as its argument there.
-    inst: Option<Vec<Ty>>,
-    /// The fns whose body walks or builds a type parameter's fields: each instance a concrete
-    /// call reaches is checked on its own (R08.2.13).
-    per_instance: HashSet<FnId>,
     /// Each fn's read-only `[K]T` parameters, by position, its body reads as the array itself
     /// (R07.5.11, `needs_array`).
     needs_array: std::collections::BTreeSet<(FnId, usize)>,
-    /// Whether this check only asks which fns walk a type parameter's fields, so its calls'
-    /// instances are not asked for (`finish_walks`).
-    walks_only: bool,
-    /// The type arguments the last instance copy was checked at, as it solved them.
-    inst_done: Vec<Ty>,
     /// Each copy of a `uses` fn made so far, by the fn and the context values it is checked
     /// under; and those still to check.
     /// The context copies this check made, by `FnRef::ctx`.
@@ -909,7 +887,7 @@ pub struct Views<'a> {
 
 impl<'a> Checker<'a> {
     /// A check over what `cx` reads.
-    pub fn new(cx: &impl Cx<'a>, build: Build, prior: &Ids) -> Self {
+    pub fn new(cx: &impl Cx<'a>, build: Build) -> Self {
         let (v, bodies, consts, keyed) = (cx.views(), cx.bodies(), cx.consts(), cx.keyed());
         let Build {
             judge,
@@ -958,7 +936,7 @@ impl<'a> Checker<'a> {
             b: Body::new(program),
             copies: Copies::default(),
             tops: Tops::new(top_values, keyed, syms),
-            sticky: Sticky::new(prior.clone(), checks),
+            sticky: Sticky::new(checks),
         };
         // A global's type may name a range or an axis its top-level `let` wrote: the top
         // level's answer says which globals hold their ends.
@@ -1367,7 +1345,6 @@ impl<'a> Checker<'a> {
             copies,
             adds,
             grows: Vec::new(),
-            per_instance: false,
             needs_array: Vec::new(),
             domains: cx.sticky.domains.since(&Domains::default()),
             ranges: cx.top_written(),
@@ -1544,14 +1521,7 @@ impl<'a> Infer<'a> {
             .collect()
     }
     fn check_fn(&mut self, id: FnId, frames: Vec<CtxFrame>) -> TypedFn {
-        // An instance copy solves its own variables for what its caller left open, and the
-        // caller takes the answer (`check_instance`): each body stays its own store.
-        let mut inst = self.copies.inst.take();
         let at = self.items.f(id).span.clone();
-        for t in inst.iter_mut().flatten() {
-            *t = self.fresh_open(t, &at);
-        }
-        self.copies.inst = inst;
         let outer_said = self.sink.enter_body();
         let calls0 = self.b.close.calls.len();
         let names0 = self.names_len();
@@ -1745,10 +1715,6 @@ impl<'a> Infer<'a> {
         (out.resolved, out.scopes) = self.names_since(names0);
         self.b.decl = None;
         self.b.module = self.program;
-        // An instance's arguments as its check fixed them, read while its variables are its own.
-        if let Some(done) = &self.copies.inst {
-            self.copies.inst_done = done.iter().map(|t| self.concrete(t)).collect();
-        }
         self.sink.leave_body(outer_said);
         out
     }

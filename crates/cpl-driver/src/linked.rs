@@ -111,7 +111,6 @@ impl Query for Top {
                 keyed: &keyed,
             },
             build.clone(),
-            &crate::check::Ids::default(),
             Some(crate::Seed { top: &d.statements }),
         );
         Ok(Shared(Arc::new(c.finish())))
@@ -173,7 +172,6 @@ impl Query for Ret {
         let build = build.clone();
         let keyed = DbKeyed::alone(db, scope.clone(), &build);
         let values = keyed.values();
-        let ids = crate::check::Ids::default();
         let checker = crate::checker(
             crate::CheckCx {
                 d: &d,
@@ -182,34 +180,9 @@ impl Query for Ret {
                 keyed: &keyed,
             },
             build,
-            &ids,
             None,
         );
         Ok(checker.finish_ret(*f))
-    }
-}
-
-/// `per_instance(scope, build, f)`: whether fn `f`'s body walks a type parameter's fields, so
-/// each concrete call of it checks its own instance (R08.2.13). Only a body that calls `fields`
-/// is checked for it, alone and without asking for its calls' instances.
-pub struct PerInstance;
-impl Query for PerInstance {
-    type Key = (Scope, Build, cpl_ty::ty::FnId);
-    type Value = bool;
-    const NAME: &'static str = "per_instance";
-    const STAGE: Topic = Topic::Check;
-    fn compute(
-        db: &Computing<Self>,
-        (scope, build, f): &Self::Key,
-    ) -> Result<Self::Value, DbError> {
-        let d = declared(db, scope)?;
-        let bodies = crate::check_cx::DbBodies::new(db, scope);
-        if !crate::check::walks_fields(&*d, &*d, &*d, &bodies, *f) {
-            return Ok(false);
-        }
-        // Whether a body walks a type parameter's fields reads no top-level value's type, and
-        // the top level asks it, so it reads none: `global` would read the top level back.
-        fresh_inside(db, scope, build, false, |c| c.finish_walks(*f))
     }
 }
 
@@ -426,32 +399,6 @@ impl Query for Expansive {
     }
 }
 
-/// The instance of a fn walking a type parameter's fields (R08.2.13) at its type arguments,
-/// checked alone, reached through the instances `chain` names (`finish_instance`).
-pub struct Instance;
-impl Query for Instance {
-    type Key = (
-        Scope,
-        Build,
-        bool,
-        crate::check::BodyKey,
-        Vec<cpl_ty::ty::Ty>,
-    );
-    type Value = Shared<crate::check::InstanceAnswer>;
-    const NAME: &'static str = "instance";
-    const STAGE: Topic = Topic::Check;
-    fn compute(
-        db: &Computing<Self>,
-        (scope, build, tops, k, targs): &Self::Key,
-    ) -> Result<Self::Value, DbError> {
-        let given = crate::check_cx::lambdas_named(db, scope, build, *tops, targs)?;
-        let a = fresh_inside(db, scope, build, *tops, |c| {
-            c.finish_instance(k, targs, &given)
-        })?;
-        Ok(Shared(Arc::new(a)))
-    }
-}
-
 /// `lends(scope, build, tops, f)`: what fn `f` lends its callers ([`own::LendSig`]),
 /// from its own body lowered and marked against what each fn it calls lends. A recursive cycle
 /// settles as the least fixpoint from no marks. `tops` says whether the body read the program's
@@ -524,7 +471,6 @@ fn fresh_inside<T>(
     };
     keyed.tops &= tops;
     let values = keyed.values();
-    let ids = crate::check::Ids::default();
     let checker = crate::checker(
         crate::CheckCx {
             d: &d,
@@ -533,7 +479,6 @@ fn fresh_inside<T>(
             keyed: &keyed,
         },
         build.clone(),
-        &ids,
         None,
     );
     Ok(answer(checker))
@@ -653,17 +598,6 @@ impl<'a> DbKeyed<'a> {
         let key = (self.scope.clone(), build.clone(), self.tops, f);
         answered(self.db, self.db.get::<Lowered>(&key)).map(|s| s.0)
     }
-    /// The copy the instance of `k` at `targs` made, lowered alone (`lowered_instance`).
-    pub(crate) fn lowered_instance(
-        &self,
-        build: &Build,
-        k: &crate::check::BodyKey,
-        targs: &[cpl_ty::ty::Ty],
-    ) -> Option<Arc<crate::lower::Lowered>> {
-        let (scope, tops) = (self.scope.clone(), self.tops);
-        let key = (scope, build.clone(), tops, k.clone(), targs.to_vec());
-        answered(self.db, self.db.get::<LoweredInstance>(&key)).map(|s| s.0)
-    }
     /// Library const `c`'s initializer lowered alone (`lowered_const`).
     pub(crate) fn lowered_const(
         &self,
@@ -691,17 +625,6 @@ impl<'a> DbKeyed<'a> {
     ) -> Option<Arc<crate::lower::Lowered>> {
         let key = (self.scope.clone(), build.clone(), self.tops, ask.clone());
         answered(self.db, self.db.get::<LoweredCopy>(&key).map(Some)).map(|s| s.0)
-    }
-    /// The instance of `k` at `targs` under `build` (`instance`).
-    pub(crate) fn instance_answer(
-        &self,
-        build: &Build,
-        k: &crate::check::BodyKey,
-        targs: &[cpl_ty::ty::Ty],
-    ) -> Option<Arc<crate::check::InstanceAnswer>> {
-        let (scope, tops) = (self.scope.clone(), self.tops);
-        let key = (scope, build.clone(), tops, k.clone(), targs.to_vec());
-        answered(self.db, self.db.get::<Instance>(&key).map(Some)).map(|s| s.0)
     }
     /// What each fn lends, as the bodies this check asks for are answered.
     pub(crate) fn lends(&self) -> DbLends<'a> {
@@ -733,10 +656,6 @@ impl crate::check::Keyed for DbKeyed<'_> {
             Err(DbError::Cycle { .. }) => None,
             Err(e) => answered::<Option<Shared<_>>>(self.db, Err(e)).map(|s| s.0),
         }
-    }
-    fn per_instance(&self, f: cpl_ty::ty::FnId) -> bool {
-        let key = (self.scope.clone(), self.build.clone(), f);
-        answered(self.db, self.db.get::<PerInstance>(&key))
     }
     fn expansive(&self, f: cpl_ty::ty::FnId) -> Vec<cpl_items::diag::Msg> {
         answered(self.db, self.db.get::<Expansive>(&self.at(f)))

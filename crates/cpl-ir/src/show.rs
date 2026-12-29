@@ -45,7 +45,6 @@ pub fn ty(t: &Ty, n: &dyn Names) -> String {
         Ty::Fn(ps, r, _) => format!("({}) -> {}", list(ps), ty(r, n)),
         Ty::Clo(_) => "<closure>".into(),
         Ty::Param(i) => format!("T{i}"),
-        Ty::Field(t, k) => format!("{}.{k}", ty(t, n)),
         Ty::Walked(t, w) => format!("{}.walk{w}", ty(t, n)),
         Ty::Var(i) => format!("?{i}"),
         Ty::Error(_) => "error".into(),

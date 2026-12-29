@@ -2,8 +2,8 @@
 // rule: 08.2.13
 // engines: next
 // `a` walks its argument's fields and hands each, boxed, to `b`, which walks it and calls `a`
-// with it boxed again: each walk is checked at the types it is called at, and those grow
-// without end, so link says so through the chain `a` → `b`.
+// with it boxed again: the walk is checked once, but its instances' types grow without end,
+// so link says so.
 struct Box<T>(v: T)
 fn a<T>(x: T, n: Int) -> Int:  // <- here
     var k = 0

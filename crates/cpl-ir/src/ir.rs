@@ -396,7 +396,7 @@ impl Declared {
     pub fn of(t: &Ty, fields: &dyn Fn(StructId) -> Vec<Ty>) -> Declared {
         fn has(t: &Ty) -> bool {
             match t {
-                Ty::Param(_) | Ty::Field(..) => true,
+                Ty::Param(_) => true,
                 Ty::Struct(_, ts, _) => ts.iter().any(has),
                 Ty::Raw(t) | Ty::Ref(t) | Ty::Mut(t) | Ty::Lends(t) | Ty::RangeTo(t, ..) => has(t),
                 _ => false,

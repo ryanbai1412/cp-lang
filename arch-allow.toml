@@ -12,14 +12,14 @@
 "crates/cpl-check/src/call.rs" = 1425
 "crates/cpl-check/src/domain.rs" = 850
 "crates/cpl-check/src/expr.rs" = 1775
-"crates/cpl-check/src/lib.rs" = 1825
+"crates/cpl-check/src/lib.rs" = 1800
 "crates/cpl-check/src/member.rs" = 1425
 "crates/cpl-check/src/pattern.rs" = 1125
 "crates/cpl-check/src/range.rs" = 1075
 "crates/cpl-check/src/stmt.rs" = 1775
-"crates/cpl-check/src/unify.rs" = 1400
+"crates/cpl-check/src/unify.rs" = 1375
 "crates/cpl-cpp/src/lib.rs" = 1050
-"crates/cpl-driver/src/lib.rs" = 1200
+"crates/cpl-driver/src/lib.rs" = 1150
 "crates/cpl-driver/src/tests.rs" = 1250
 "crates/cpl-engine/src/compile.rs" = 1475
 "crates/cpl-engine/src/exec.rs" = 1100
@@ -48,7 +48,7 @@
 "crates/cpl-check/src/expr.rs::op_call" = 130
 "crates/cpl-check/src/fields.rs::fields_ctor" = 110
 "crates/cpl-check/src/lambda.rs::lambda_of" = 190
-"crates/cpl-check/src/lib.rs::check_fn" = 190
+"crates/cpl-check/src/lib.rs::check_fn" = 180
 "crates/cpl-check/src/lib.rs::finished" = 270
 "crates/cpl-check/src/list.rs::new_list" = 90
 "crates/cpl-check/src/loops.rs::for_loop" = 90
@@ -118,7 +118,7 @@
 "crates/cpl-syntax/src/token.rs::describe" = 100
 
 [hash-order]
-"crates/cpl-check/src/answers.rs" = 2
+"crates/cpl-check/src/answers.rs" = 1
 "crates/cpl-check/src/call.rs" = 1
 "crates/cpl-check/src/cell.rs" = 1
 "crates/cpl-check/src/domain.rs" = 3
@@ -128,7 +128,7 @@
 "crates/cpl-check/src/index.rs" = 2
 "crates/cpl-check/src/instances.rs" = 2
 "crates/cpl-check/src/lambda.rs" = 1
-"crates/cpl-check/src/lib.rs" = 21
+"crates/cpl-check/src/lib.rs" = 19
 "crates/cpl-check/src/list.rs" = 4
 "crates/cpl-check/src/loops.rs" = 3
 "crates/cpl-check/src/member.rs" = 2
@@ -155,7 +155,6 @@
 "crates/cpl-items/src/sym.rs" = 1
 "crates/cpl-items/src/synth.rs" = 2
 "crates/cpl-link/src/sets.rs" = 1
-"crates/cpl-link/src/table.rs" = 2
 
 [no-cell]
 "crates/cpl-cpp/src/lib.rs" = 10
@@ -190,7 +189,7 @@
 "crates/cpl-check/src/domain.rs" = 16
 "crates/cpl-check/src/entry.rs" = 1
 "crates/cpl-check/src/expr.rs" = 23
-"crates/cpl-check/src/fields.rs" = 2
+"crates/cpl-check/src/fields.rs" = 1
 "crates/cpl-check/src/free.rs" = 2
 "crates/cpl-check/src/from_op.rs" = 3
 "crates/cpl-check/src/growing.rs" = 3

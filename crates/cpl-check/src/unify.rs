@@ -39,11 +39,11 @@ impl<'a> Infer<'a> {
     /// `f`'s body checked as copy `copy` at `inst` by this checker, which checks nothing else:
     /// a copy is its own query with its own state (check.md 5.3), so there is no outer body to
     /// set aside.
-    pub(super) fn check_copy(&mut self, f: FnId, copy: u64, inst: Option<Vec<Ty>>) -> TypedFn {
-        (self.copies.copy, self.copies.inst) = (copy, inst);
-        self.b.recorded.on = copy == 0 && self.copies.inst.is_none();
+    pub(super) fn check_copy(&mut self, f: FnId, copy: u64) -> TypedFn {
+        self.copies.copy = copy;
+        self.b.recorded.on = copy == 0;
         let tf = self.check_fn(f, Vec::new());
-        (self.copies.copy, self.copies.inst) = (0, None);
+        self.copies.copy = 0;
         tf
     }
     /// `t`, the result of the fn written at `at`, with each `_` a variable its body solves.
@@ -79,20 +79,8 @@ impl<'a> Infer<'a> {
                     Some(n) => n,
                     None => break t,
                 },
-                // An instance copy reads its type parameters as their arguments (R08.2.13).
-                Ty::Param(i) => match self.copies.inst.as_ref().and_then(|a| a.get(*i)) {
-                    Some(n) => n,
-                    None => match self.b.env.arrays.iter().find(|(j, _)| j == i) {
-                        Some((_, n)) => n,
-                        None => break t,
-                    },
-                },
-                Ty::Field(e, k) => match self.field_tys(e).and_then(|(_, f)| f.into_iter().nth(*k))
-                {
-                    Some(n) => {
-                        t = n;
-                        continue;
-                    }
+                Ty::Param(i) => match self.b.env.arrays.iter().find(|(j, _)| j == i) {
+                    Some((_, n)) => n,
                     None => break t,
                 },
                 _ => break t,

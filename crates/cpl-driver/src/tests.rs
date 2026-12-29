@@ -630,7 +630,6 @@ fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
                 keyed: &keyed,
             },
             build,
-            &check::Ids::default(),
             Some(crate::Seed { top: &d.statements }),
         )
         .finish();
@@ -680,7 +679,6 @@ fn a_fn_added_before_others_leaves_their_range_ids() {
                 keyed: &keyed,
             },
             build,
-            &check::Ids::default(),
             Some(crate::Seed { top: &d.statements }),
         )
         .finish();
@@ -738,7 +736,6 @@ fn a_body_adding_to_a_global_set_leaves_its_readers_typed_the_same() {
                 keyed: &keyed,
             },
             Build::program(None, Checks::CHECKED),
-            &check::Ids::default(),
             Some(crate::Seed { top: &d.statements }),
         )
         .finish();
@@ -1207,7 +1204,6 @@ fn each_body_answered_alone_is_its_answer_in_the_whole_program() {
             keyed: &keyed,
         },
         Build::program(None, Checks::CHECKED),
-        &check::Ids::default(),
         Some(crate::Seed { top: &d.statements }),
     )
     .finish();

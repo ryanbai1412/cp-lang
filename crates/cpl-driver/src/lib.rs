@@ -582,20 +582,6 @@ impl<'a> Reached<'a> {
                 None => Default::default(),
             },
             inst::Reach::Body(_) => Default::default(),
-            inst::Reach::Instance(g, targs, via) => {
-                if !keyed.body_answer(build, *g).is_some_and(|a| a.per_instance) {
-                    return Default::default();
-                }
-                let key = check::body_key(self.items.f(*g));
-                let Some(a) = keyed.instance_answer(build, &key, targs) else {
-                    return Default::default();
-                };
-                let lowered = match a.copy {
-                    Some(_) => errors(keyed.lowered_instance(build, &key, targs)),
-                    None => Vec::new(),
-                };
-                (said::at_call(self.items, via, &a.msgs), lowered)
-            }
         }
     }
 }
@@ -640,18 +626,6 @@ impl inst::Reachable for Reached<'_> {
             _ => None,
         }
     }
-    fn instance(&self, g: ty::FnId, targs: &[ty::Ty]) -> Option<(u64, Arc<inst::Reached>)> {
-        let (keyed, build) = (self.keyed, &self.build);
-        if !keyed.body_answer(build, g).is_some_and(|a| a.per_instance) {
-            return None;
-        }
-        let key = check::body_key(self.items.f(g));
-        let a = keyed.instance_answer(build, &key, targs)?;
-        self.ask(&a.copies);
-        let c = a.copy?;
-        let l = keyed.lowered_instance(build, &key, targs);
-        Some((c, self.reached(l.as_deref(), &a.domains, &a.adds)))
-    }
     fn lent_copy(
         &self,
         g: ty::FnId,
@@ -689,11 +663,8 @@ pub(crate) fn linked_bodies<'r>(
 ) -> impl Iterator<Item = (ir::FuncKey, ir::Func<ty::Ty>)> + 'r {
     use inst::Reachable;
     reach.iter().flat_map(move |r| {
-        let got = match r {
-            inst::Reach::Body(k) => reached.body(k),
-            inst::Reach::Instance(g, ts, _) => reached.instance(*g, ts).map(|x| x.1),
-        };
-        got.into_iter()
+        let inst::Reach::Body(k) = r;
+        (reached.body(k).into_iter())
             .flat_map(|r| r.funcs.clone())
             .map(|f| (f.key.clone(), f))
     })
@@ -724,14 +695,9 @@ pub(crate) struct Seed<'s> {
 }
 
 /// A check over `d`: the declared domains, and with `seed` the program's items and bodies.
-pub(crate) fn checker<'a>(
-    cx: CheckCx<'a>,
-    build: Build,
-    prior: &check::Ids,
-    seed: Option<Seed>,
-) -> check::Checker<'a> {
+pub(crate) fn checker<'a>(cx: CheckCx<'a>, build: Build, seed: Option<Seed>) -> check::Checker<'a> {
     let d = cx.d;
-    let mut c = check::Checker::new(&cx, build, prior);
+    let mut c = check::Checker::new(&cx, build);
     for k in &d.dom_keys {
         c.declared_dom(k.clone());
     }

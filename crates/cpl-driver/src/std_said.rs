@@ -132,7 +132,6 @@ fn std_group_said(
             keyed: &keyed,
         },
         build,
-        &check::Ids::default(),
         Some(crate::Seed { top: &[] }),
     )
     .finish();
@@ -182,7 +181,6 @@ fn std_unchecked_in(
             keyed: &keyed,
         },
         build,
-        &check::Ids::default(),
         Some(crate::Seed { top: &d.statements }),
     )
     .finish();

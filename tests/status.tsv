@@ -7106,11 +7106,10 @@ core-08/fields-builds-a-struct-field-by-field.cp	run	canonical	pass
 core-08/fields-builds-a-struct-field-by-field.cp	run	cpp	pass	
 core-08/fields-builds-a-struct-field-by-field.cp	run	engine	pass	
 core-08/fields-builds-a-struct-field-by-field.cp	run	interp	pass	
-core-08/fields-of-a-type-parameter-checks-each-instance.cp	check	next	pass	
-core-08/fields-of-a-type-parameter-checks-each-instance.cp	run	canonical	pass	
-core-08/fields-of-a-type-parameter-checks-each-instance.cp	run	cpp	pass	
-core-08/fields-of-a-type-parameter-checks-each-instance.cp	run	engine	pass	
-core-08/fields-of-a-type-parameter-checks-each-instance.cp	run	interp	pass	
+core-08/fields-of-a-type-parameter-checked-once-under-its-bounds.cp	check	next	pass	
+core-08/fields-of-a-type-parameter-checked-once-under-its-bounds.cp	run	canonical	pass	
+core-08/fields-of-a-type-parameter-checked-once-under-its-bounds.cp	run	engine	pass	
+core-08/fields-of-a-type-parameter-checked-once-under-its-bounds.cp	run	interp	pass	
 core-08/fields-of-a-type-parameter-lent-and-moved-reach-one-copy.cp	check	next	pass	
 core-08/fields-of-a-type-parameter-lent-and-moved-reach-one-copy.cp	run	canonical	pass	
 core-08/fields-of-a-type-parameter-lent-and-moved-reach-one-copy.cp	run	cpp	pass	
@@ -7121,13 +7120,14 @@ core-08/fields-of-a-type-parameter-passes-its-lent-items-on.cp	run	canonical	pas
 core-08/fields-of-a-type-parameter-passes-its-lent-items-on.cp	run	cpp	pass	
 core-08/fields-of-a-type-parameter-passes-its-lent-items-on.cp	run	engine	pass	
 core-08/fields-of-a-type-parameter-passes-its-lent-items-on.cp	run	interp	pass	
-core-08/fields-of-a-type-parameter-says-a-fields-error-at-the-call.cp	check	next	pass	E0606: `(Int) -> Int` has no `impl Eq`, which `!=` needs (R08.1.5)
+core-08/fields-of-a-type-parameter-says-a-fields-error-at-the-call.cp	check	next	pass	E0606: field `f` of `P` is a `(Int) -> Int`, which does not implement `Eq` = help: `fields(..): Eq` asks it of every field
 core-08/fields-of-a-type-parameter-that-grows-is-e0319.cp	check	next	pass	E0319: `ping` calls itself at a type that grows on every call: `ping<T>` needs `ping<Box<T>>`, and so on without end = help: a generic fn is compiled once per t
 core-08/fields-of-a-type-parameter-two-locals-reach-one-copy.cp	check	next	pass	
 core-08/fields-of-a-type-parameter-two-locals-reach-one-copy.cp	run	canonical	pass	
 core-08/fields-of-a-type-parameter-two-locals-reach-one-copy.cp	run	cpp	pass	
 core-08/fields-of-a-type-parameter-two-locals-reach-one-copy.cp	run	engine	pass	
 core-08/fields-of-a-type-parameter-two-locals-reach-one-copy.cp	run	interp	pass	
+core-08/fields-of-a-type-parameter-unbounded-is-e0606.cp	check	next	pass	E0606: `a field of T` does not implement `Show` = help: a walked field has only what a bound says of every field: add `where fields(T): Show` to this fn
 core-08/fields-of-an-int-is-an-error.cp	check	next	pass	E0302: `fields` walks the fields of a struct or a tuple, not of a `Int` = help: pass a struct or tuple value: `for f in fields(p):`
 core-08/fields-over-an-enum-walks-its-variants-payload.cp	check	next	pass	
 core-08/fields-over-an-enum-walks-its-variants-payload.cp	run	canonical	pass	
@@ -7711,7 +7711,7 @@ core-08/unwritten-lambda-param-nothing-fixes-takes-int.cp	run	canonical	pass
 core-08/unwritten-lambda-param-nothing-fixes-takes-int.cp	run	cpp	pass	
 core-08/unwritten-lambda-param-nothing-fixes-takes-int.cp	run	engine	pass	
 core-08/unwritten-lambda-param-nothing-fixes-takes-int.cp	run	interp	pass	
-core-08/walk-of-a-field-that-grows-is-e0319.cp	check	next	pass	E0319: `a` → `b` reaches itself at type arguments that hold its own: a walk of a type parameter's fields is checked at each type it is called at, and these grow
+core-08/walk-of-a-field-that-grows-is-e0319.cp	check	next	pass	E0319: `a` reaches itself through a trait's fn or a field walk with a type or closure that grows on every call: it needs a new copy at every level, without end
 core-08/while-const.cp	check	next	pass	E0107: a `while` test runs every round, so it can't be `const`
 core-09/acos-outside-domain-trap.cp	check	next	pass	
 core-09/acos-outside-domain-trap.cp	run	canonical	pass	

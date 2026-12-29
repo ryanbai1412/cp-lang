@@ -79,7 +79,7 @@ fn fixed(t: &Ty) -> bool {
     let unfixed = |t: &Ty| {
         matches!(
             t,
-            Ty::Param(_) | Ty::AnyRange(_) | Ty::Field(..) | Ty::Var(_) | Ty::Error(_)
+            Ty::Param(_) | Ty::AnyRange(_) | Ty::Var(_) | Ty::Error(_)
         )
     };
     !any(t, &unfixed, &|_| false)
@@ -91,7 +91,7 @@ fn any(t: &Ty, ty: &dyn Fn(&Ty) -> bool, set: &dyn Fn(&SetTy) -> bool) -> bool {
     ty(t)
         || match t {
             Ty::Raw(e) | Ty::Ref(e) | Ty::Lent(e) | Ty::Mut(e) | Ty::Lends(e) => any(e, ty, set),
-            Ty::Field(e, _) | Ty::Walked(e, _) | Ty::RangeTo(e, ..) => any(e, ty, set),
+            Ty::Walked(e, _) | Ty::RangeTo(e, ..) => any(e, ty, set),
             Ty::RangeEnds { lo, hi, .. } => end(lo) || end(hi),
             Ty::Struct(_, ts, ss) => ts.iter().any(|t| any(t, ty, set)) || ss.iter().any(set),
             Ty::Fn(ps, r, s) => ps.iter().any(|t| any(t, ty, set)) || any(r, ty, set) || set(s),

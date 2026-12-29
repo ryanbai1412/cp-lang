@@ -126,13 +126,9 @@ fn walked_in(t: &Ty, w: u32) -> bool {
         Ty::Walked(e, v) => *v == w || walked_in(e, w),
         Ty::Struct(_, ts, _) => ts.iter().any(|t| walked_in(t, w)),
         Ty::Fn(ps, r, _) => ps.iter().chain([&**r]).any(|t| walked_in(t, w)),
-        Ty::Raw(e)
-        | Ty::Ref(e)
-        | Ty::Lent(e)
-        | Ty::Mut(e)
-        | Ty::Lends(e)
-        | Ty::Field(e, _)
-        | Ty::RangeTo(e, ..) => walked_in(e, w),
+        Ty::Raw(e) | Ty::Ref(e) | Ty::Lent(e) | Ty::Mut(e) | Ty::Lends(e) | Ty::RangeTo(e, ..) => {
+            walked_in(e, w)
+        }
         Ty::Int
         | Ty::Range(..)
         | Ty::RangeOf(_)

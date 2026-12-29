@@ -144,7 +144,7 @@ impl Infer<'_> {
     /// The body's own read-only `[K]T` parameter whose template `t` is: its position, its type
     /// parameter and the `[K]T` it is written as.
     fn template_of(&self, t: &Ty) -> Option<(usize, usize, Ty)> {
-        let g = self.b.decl.filter(|_| self.copies.inst.is_none())?;
+        let g = self.b.decl?;
         let Ty::Param(i) = self.shallow(t) else {
             return None;
         };

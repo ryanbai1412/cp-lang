@@ -1,81 +1,6 @@
-//! The per-instance check (R08.2.13): a fn whose body walks or builds a type parameter's
-//! fields is checked again at each list of concrete type arguments a concrete call reaches it
-//! with, through any generic callers between. Each such check is a copy of the fn, numbered
-//! with the context copies; link reads which copy an instance is and checks nothing itself.
+//! What check answers of one body or context copy link reaches, each checked alone.
 
 use super::*;
-use cpl_base::ids::SourceId;
-
-impl Infer<'_> {
-    /// `t`, settled in its caller's store, with each variable the caller left open a fresh one
-    /// of the body at hand, the instance parameter of the fn written at `at`.
-    pub(super) fn fresh_open(&mut self, t: &Ty, at: &SourceId) -> Ty {
-        match t {
-            Ty::Var(_) => self.new_ty_at(VarKind::Param, at.clone()),
-            Ty::Raw(e) => Ty::Raw(Box::new(self.fresh_open(e, at))),
-            Ty::Ref(e) => Ty::Ref(Box::new(self.fresh_open(e, at))),
-            Ty::Lent(e) => Ty::Lent(Box::new(self.fresh_open(e, at))),
-            Ty::Mut(e) => Ty::Mut(Box::new(self.fresh_open(e, at))),
-            Ty::Lends(e) => Ty::Lends(Box::new(self.fresh_open(e, at))),
-            Ty::Struct(s, ts, ss) => {
-                let ts = ts.iter().map(|t| self.fresh_open(t, at)).collect();
-                Ty::Struct(*s, ts, ss.clone())
-            }
-            Ty::Fn(ps, r, x) => {
-                let ps = ps.iter().map(|t| self.fresh_open(t, at)).collect();
-                Ty::Fn(ps, Box::new(self.fresh_open(r, at)), x.clone())
-            }
-            t => t.clone(),
-        }
-    }
-    /// Checks `g`'s instance at `targs`, for the impl written at `im` when it does not write
-    /// `g`: its copy and the type arguments its check fixed. What a walk finds wrong is said
-    /// with the field it is wrong at; the driver says it at the call that reached the instance.
-    pub(super) fn check_instance(
-        &mut self,
-        g: FnId,
-        im: Option<SourceId>,
-        targs: &[Ty],
-        into: &mut Vec<(u64, FnId, TypedFn)>,
-    ) -> (u64, Vec<Ty>) {
-        let targs: Vec<Ty> = targs.iter().map(|t| self.concrete(t)).collect();
-        let body = self.body_key(g, im);
-        let k = copy_of(&body, Some(&targs));
-        self.sticky.ids.insts.insert((body, targs.clone()), k);
-        let (tf, inner) = self.said_in(|cx| cx.check_copy(g, k, Some(targs)));
-        let fixed = std::mem::take(&mut self.copies.inst_done);
-        let mut said = self.sink.take_held();
-        said.extend(inner);
-        for m in said {
-            self.sink.say_once(m);
-        }
-        into.push((k, g, tf));
-        (k, fixed)
-    }
-}
-
-/// What check says of one instance link reaches of a fn walking a type parameter's fields
-/// (R08.2.13).
-#[derive(Default, PartialEq)]
-pub struct InstanceAnswer {
-    /// The copy it is checked as; `None` where it reaches itself at a type that grows (E0319).
-    pub copy: Option<u64>,
-    /// Its type arguments as its check fixed them, which the call that reached it unifies
-    /// with its own.
-    pub fixed: Vec<Ty>,
-    /// Its body at the instance's types, when this answer made the copy: `None` with a copy is
-    /// one another call made first.
-    pub typed: Option<TypedFn>,
-    pub msgs: Vec<Msg>,
-    /// The lambdas its body makes, for the program's `Typed` it is lowered with.
-    pub lambdas: Vec<(LambdaId, LambdaInfo)>,
-    /// The context copies its body asks for.
-    pub copies: Vec<CopyAsk>,
-    /// The members its body gives sets, and its calls' `AddedAt`s (`settle_records`).
-    pub adds: cpl_ty::ty::SetAdds,
-    /// The domains its body declares or settles, each by its key.
-    pub domains: Vec<(DomId, super::DomInfo)>,
-}
 
 /// What check says of one fn's body, or one context copy of it, that link reaches and the
 /// program's check did not: its body, what is wrong in it, and the lambdas it makes.
@@ -90,9 +15,6 @@ pub struct BodyAnswer {
     pub adds: cpl_ty::ty::SetAdds,
     /// Each call passing a parameter of its fn on, as `expansive` reads it (R08.2.10).
     pub grows: Vec<super::growing::Grows>,
-    /// Whether it walks a type parameter's fields, so each instance link reaches is checked
-    /// on its own (R08.2.13).
-    pub per_instance: bool,
     /// Its read-only `[K]T` parameters, by position, it reads as the array itself (R07.5.11).
     pub needs_array: Vec<usize>,
     /// The domains its body declares or settles, each by its key.
@@ -266,7 +188,6 @@ impl Infer<'_> {
             copies: self.asked_copies(),
             adds: self.own_adds(),
             grows: Vec::new(),
-            per_instance: false,
             needs_array: Vec::new(),
             domains: self.sticky.domains.since(before),
             ranges: Vec::new(),

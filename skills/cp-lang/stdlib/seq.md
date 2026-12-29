@@ -323,7 +323,7 @@ A contiguous piece of a ring, possibly wrapping past the end, at most n elements
 - `fn flatten<S: Seq<U>, U: Seq<T>, T>(self: S) -> yields T` — \(O(1)\) per yielded element
 - `fn present<S: Seq<?U>, U>(self: S) -> yields U` — \(O(1)\) per step
 - `fn all_some<S: Seq<?U>, U>(self: S) -> lends ?List<U>` — \(O(n)\), \(O(n)\) memory
-- `fn chain<Ss: Seqs<T>, T>(..seqs: Ss) -> yields T` — \(O(1)\) per step
+- `fn chain<Ss: Seqs<T>, T>(..seqs: Ss) -> yields T where fields(Ss): Seq<T>` — \(O(1)\) per step
 - `fn product<A: Seq<T>, B: Indexed<L, U>, L, T: Clone, U>(a: A, b: B) -> yields (T, U)` — \(O(1)\) per step, \(O(\lvert a \rvert \cdot \lvert b \rvert)\) to walk; \(O(1)\) per step.
 - `fn iterate<T: Clone>(from: ?T, step: T -> ?T) -> yields T` — \(O(1)\) per step plus one call of `step`; \(O(1)\) per step.
 - `fn with_next<S: Seq<T>, T>(self: S) -> yields lends(self) (T, ?T)` — \(O(1)\) per step

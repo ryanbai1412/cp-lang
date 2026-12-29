@@ -1,32 +1,7 @@
 //! What the driver says of a body: its answer's errors, what is said of its fn beyond them,
-//! lowering's and the as-written ownership rules', and an instance's at the call that chose it.
+//! lowering's and the as-written ownership rules'.
 
 use super::*;
-
-/// What an instance's answer says, said at the call that chose its type arguments: the user
-/// can fix that call or the type, not the generic fn it reaches (R08.2.13).
-pub(crate) fn at_call(
-    items: &dyn cpl_items::views::Signatures,
-    via: &inst::Via,
-    msgs: &[diag::Msg],
-) -> Vec<diag::Msg> {
-    let Some(at) = &via.at else {
-        return msgs.to_vec();
-    };
-    let names: Vec<&str> = (via.through.iter())
-        .map(|g| items.f(*g).name.as_str())
-        .collect();
-    let label = format!("this call reaches `{}` at these types", names.join("` → `"));
-    let inside = format!("in `{}`", names.last().copied().unwrap_or_default());
-    let at_call = |mut m: diag::Msg| {
-        if let Some(was) = m.at.replace(at.clone()) {
-            m.labels.push((was, inside.clone()));
-        }
-        m.labels.insert(0, (at.clone(), label.clone()));
-        m
-    };
-    msgs.iter().cloned().map(at_call).collect()
-}
 
 /// What is said of fn `g` beyond its body's own errors: its `_` result's call cycle and its
 /// growing instantiations.
@@ -100,18 +75,6 @@ pub(crate) fn growth_msg(
                 Some(f) => Msg::at(items.f(*f).span.clone(), m),
                 None => m,
             }
-        }
-        Growth::Walk { names, at } => {
-            let text = format!(
-                "`{}` reaches itself at type arguments that hold its own: a walk of a type parameter's fields is checked at each type it is called at, and these grow without end",
-                names.join("` → `"),
-            );
-            let mut m = Msg::verdict(code, text);
-            m.help = Some(
-                "walk a field's own fields in its type's impl, so each type is walked by its own"
-                    .to_string(),
-            );
-            Msg::at(items.f(*at).span.clone(), m)
         }
     }
 }

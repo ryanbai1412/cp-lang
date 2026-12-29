@@ -31,8 +31,6 @@ pub(super) enum VarKind {
     /// Type argument `k` of a use of a generic item: a call, a construction, a bound's trait or
     /// an impl met.
     TypeArg(Generic, usize),
-    /// A parameter of an instance copy that its caller left open.
-    Param,
     /// A lambda's unwritten result.
     Lambda,
     /// A written `_`.

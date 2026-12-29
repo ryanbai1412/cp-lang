@@ -300,7 +300,7 @@ fn a_db_error_is_an_internal_error_not_a_clean_file() {
 
 /// Link runs inside the `program` query, which runs for a broken file too, so the contract that
 /// link sees only a program that checked clean is held by the driver: a broken file makes no
-/// instance (no `link` event) and asks no `instance`, the query only link's adapter asks.
+/// instance (no `link` event).
 #[test]
 fn link_never_runs_on_a_program_with_errors() {
     use cpl_base::log::{Event, Level, Sink, Topic};
@@ -322,18 +322,14 @@ fn link_never_runs_on_a_program_with_errors() {
         let s = Opened::logged(src, keep.clone());
         let built = s.program().is_ok();
         let events = *keep.0.lock().unwrap();
-        (
-            built,
-            events,
-            s.computed(<crate::linked::Instance as cpl_db::db::Query>::NAME),
-        )
+        (built, events)
     };
     let clean = "struct P(a: Int, b: Int)\nfn n<T>(x: T) -> Int:\n    var k = 0\n    for _ in fields(x): k += 1\n    k\nprint(n(P(1, 2)))\n";
-    let (built, events, asked) = linked(clean);
+    let (built, events) = linked(clean);
     assert!(
-        built && events > 0 && asked > 0,
-        "clean: built {built}, {events} link events, {asked} instances asked"
+        built && events > 0,
+        "clean: built {built}, {events} link events"
     );
-    let (built, events, asked) = linked(&format!("{clean}var n: Int = \"one\"\n"));
-    assert_eq!((built, events, asked), (false, 0, 0), "broken");
+    let (built, events) = linked(&format!("{clean}var n: Int = \"one\"\n"));
+    assert_eq!((built, events), (false, 0), "broken");
 }

@@ -1,10 +1,9 @@
 //! The driver's `check::Cx`: what a check reads, wired to the declarations and queries.
 
 use crate::answered::answered;
-use crate::linked::{self, Scope};
-use cpl_base::build::Build;
+use crate::linked::Scope;
 use cpl_check as check;
-use cpl_db::db::{Db, DbError};
+use cpl_db::db::Db;
 use cpl_items::decls;
 use cpl_items::modules::{Loaded, Text};
 use cpl_syntax::ast::{self, AstNode};
@@ -114,38 +113,4 @@ impl<'a> check::Cx<'a> for CheckCx<'a> {
     fn keyed(&self) -> &'a dyn check::Keyed {
         self.keyed
     }
-}
-
-/// The lambdas `targs` name, each from the answer of the body that makes it.
-pub(crate) fn lambdas_named(
-    db: &Db,
-    scope: &Scope,
-    build: &Build,
-    tops: bool,
-    targs: &[cpl_ty::ty::Ty],
-) -> Result<Vec<(cpl_ty::ty::LambdaId, crate::check::LambdaInfo)>, DbError> {
-    use cpl_ty::ty::BodyOf;
-    let mut ids = Vec::new();
-    targs.iter().for_each(|t| t.lambdas(&mut ids));
-    let mut found = Vec::new();
-    for id in ids {
-        let made: Vec<_> = match (id.owner, scope) {
-            (BodyOf::Top, Scope::Program(root)) => db
-                .get::<linked::Top>(&(root.clone(), build.clone()))?
-                .0
-                .lambdas
-                .clone(),
-            (BodyOf::Top, Scope::Std) => Vec::new(),
-            (BodyOf::Fn(f), _) => {
-                (db.get::<linked::Body>(&(scope.clone(), build.clone(), tops, f))?)
-                    .map_or_else(Vec::new, |a| a.0.lambdas.clone())
-            }
-            (BodyOf::Const(c), _) => {
-                (db.get::<linked::ConstValue>(&(scope.clone(), build.clone(), c))?)
-                    .map_or_else(Vec::new, |a| a.0.lambdas.clone().into_iter().collect())
-            }
-        };
-        found.extend(made.into_iter().filter(|(l, _)| *l == id));
-    }
-    Ok(found)
 }

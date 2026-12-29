@@ -86,7 +86,7 @@ impl Infer<'_> {
         }
         let paired = |p: &usize| ps.iter().any(|q| q != p && self.partners(*p).contains(q));
         let one = ps.len() == 1 || ps.iter().all(paired);
-        (one && ps.iter().all(|&p| self.bounds_fields(p))).then_some(ps)
+        (ps.len() == 1 || one && ps.iter().all(|&p| self.bounds_fields(p))).then_some(ps)
     }
     /// The field types of each value walked together, or `None` once one has been reported.
     fn shapes(&mut self, held: &[(TExpr, Ty)]) -> Option<Vec<Vec<Ty>>> {
@@ -95,10 +95,15 @@ impl Infer<'_> {
             if self.mentions_error(t) {
                 return None;
             }
-            // A type parameter's fields are walked in each instance a concrete call reaches,
-            // checked on its own (R08.2.13); the generic body is never run.
+            // Parameters' fields walk in step only as a field-wise bound pairs them (R08.2.13).
             if matches!(self.shallow(t), Ty::Param(_)) {
-                self.copies.per_instance.extend(self.b.decl);
+                let shown = self.show(t);
+                let text = format!("the fields of `{shown}` are walked in step with another type's, which no bound pairs them with");
+                let mut msg = Msg::verdict(cpl_diag::codes::MISSING_IMPL, text);
+                msg.help = Some(format!(
+                    "pair them in a field-wise bound: `where fields({shown}): Tr<fields(U)>`"
+                ));
+                self.err(e.span, msg);
                 return None;
             }
             let Some((_, tys)) = self.field_tys(t) else {
@@ -108,15 +113,6 @@ impl Infer<'_> {
                 msg.help = Some("pass a struct or tuple value: `for f in fields(p):`".to_string());
                 self.err(e.span, msg);
                 return None;
-            };
-            // A copy's parameter's fields are that parameter's, for link to read (R08.2.13).
-            let of = self.shallow_var(t);
-            let tys = match self.copies.inst.is_some() && matches!(of, Ty::Param(_) | Ty::Field(..))
-            {
-                true => (0..tys.len())
-                    .map(|k| Ty::Field(Box::new(of.clone()), k))
-                    .collect(),
-                false => tys,
             };
             if shapes.first().is_some_and(|f| f.len() != tys.len()) {
                 let shown = self.show(t);
@@ -228,9 +224,7 @@ impl Infer<'_> {
                     })
                     .collect();
                 let v = self.at_field(parts, at);
-                let ((), said) = self.said_in(|cx| each(cx, v, out));
-                let name = self.field_name(&held[0].1, i);
-                self.field_said(said, name, &shapes[0][i]);
+                each(self, v, out);
             }
         }
         self.b.env.fields_at = outer;
@@ -268,9 +262,7 @@ impl Infer<'_> {
                     })
                     .collect();
                 let v = self.at_field(parts, at);
-                let ((), said) = self.said_in(|cx| each(cx, v, &mut stmts));
-                let name = self.field_name(&Ty::Struct(p, targs.to_vec(), Vec::new()), k);
-                self.field_said(said, name, fty);
+                each(self, v, &mut stmts);
             }
             if stmts.is_empty() {
                 continue;
@@ -295,29 +287,6 @@ impl Infer<'_> {
                 };
             }
             out.push(TStmt::Expr(run));
-        }
-    }
-    /// The name of field `i` of `t`: its position for a tuple's.
-    fn field_name(&self, t: &Ty, i: usize) -> String {
-        let named = match self.shallow(t) {
-            Ty::Struct(d, ..) => (self.items.s(d).fields.get(i)).map(|(n, _)| self.items.text(*n)),
-            _ => None,
-        };
-        named.map_or_else(|| i.to_string(), str::to_string)
-    }
-    /// In an instance copy, what checking one field's copy of a walk found wrong is said at
-    /// the instance's call, with the field it is wrong at (R08.2.13).
-    fn field_said(&mut self, said: Vec<Msg>, field: String, ty: &Ty) {
-        if self.copies.inst.is_none() {
-            return self.sink.say_all(said);
-        }
-        let shown = self.show(ty);
-        for mut m in said {
-            if let Some(at) = m.at.clone() {
-                m.labels
-                    .push((at, format!("at the field `{field}: {shown}`")));
-            }
-            self.sink.hold(m);
         }
     }
     /// A `break` or `continue` with no loop of its own inside a walk, which has none to leave.
@@ -355,9 +324,9 @@ impl Infer<'_> {
             return Some(e);
         }
         let Ty::Struct(d, targs, sets) = self.shallow(&Ty::Param(i)) else {
-            self.copies.per_instance.extend(self.b.decl);
-            let (kind, ty) = (TK::Error, Ty::Param(i));
-            return Some(TExpr { kind, ty, span });
+            let kind = "a field-wise build of this form".to_string();
+            let said = self.fail(span, Unbuilt::Expression { kind });
+            return Some(Self::error_said(span, said));
         };
         let (lets, parts) = self.fields_ctor(d, &targs, args, span)?;
         let e = self.construct(d, targs, sets, &parts, span, want);
@@ -369,9 +338,6 @@ impl Infer<'_> {
     /// a walked field of `T`, and built at each field by link (check.md 5.3a). Walks of values
     /// are not this form yet.
     fn walked_ctor(&mut self, i: usize, args: &[CallArg], span: Span) -> Option<TExpr> {
-        if !self.bounds_fields(i) {
-            return None;
-        }
         let [CallArg {
             label: None, at, ..
         }] = args
@@ -435,16 +401,9 @@ impl Infer<'_> {
             && (self.b.env.syms.of(self.syms, &text))
                 .is_some_and(|s| self.b.generics.get(i) == Some(&s))
     }
-    /// Whether the type written `n` is struct `d`: by its name, or as the type parameter an
-    /// instance copy is checked at `d` for (R08.2.13).
+    /// Whether the type written `n` is struct `d`, by its name.
     fn names_built(&mut self, n: &str, d: StructId) -> bool {
-        if self.struct_named(self.b.module, n) == Some(d) {
-            return true;
-        }
-        let p = (self.b.env.syms.of(self.syms, n))
-            .and_then(|s| self.b.generics.iter().position(|g| *g == s));
-        let t = p.and_then(|p| self.copies.inst.as_ref()?.get(p).cloned());
-        t.is_some_and(|t| matches!(self.shallow(&t), Ty::Struct(s, ..) if s == d))
+        self.struct_named(self.b.module, n) == Some(d)
     }
     /// `P(e for pat in fields(..))`: struct `d` at `targs`, each field the value of `e` with
     /// that field's type expected and `pat` bound to the values' field there; `fields(P)` names
@@ -538,10 +497,7 @@ impl Infer<'_> {
                     }
                 })
                 .collect();
-            let (e, said) =
-                self.said_in(|cx| cx.walk_field(span, parts, (&pat, &body), fty, Why::Field(d, i)));
-            let name = self.field_name(&Ty::Struct(d, targs.to_vec(), Vec::new()), i);
-            self.field_said(said, name, fty);
+            let e = self.walk_field(span, parts, (&pat, &body), fty, Why::Field(d, i));
             out.push(CallArg {
                 label: None,
                 value: ArgValue::Checked(Box::new(e)),

@@ -23,7 +23,6 @@ impl Query for ConstValue {
         let build = build.clone();
         let keyed = DbKeyed::alone(db, scope.clone(), &build);
         let values = keyed.values();
-        let ids = crate::check::Ids::default();
         let checker = crate::checker(
             crate::CheckCx {
                 d: &d,
@@ -32,7 +31,6 @@ impl Query for ConstValue {
                 keyed: &keyed,
             },
             build,
-            &ids,
             None,
         );
         Ok(checker.finish_const(*c).map(|a| Shared(Arc::new(a))))

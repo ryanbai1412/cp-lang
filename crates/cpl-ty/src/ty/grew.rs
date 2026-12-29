@@ -30,7 +30,6 @@ pub fn grew(t: &[Ty], t0: &[Ty]) -> bool {
                 | Ty::Unit
                 | Ty::Clo(_)
                 | Ty::Param(_)
-                | Ty::Field(..)
                 | Ty::Walked(..)
                 | Ty::Dom(_)
                 | Ty::Var(_)
@@ -61,7 +60,6 @@ pub fn grew(t: &[Ty], t0: &[Ty]) -> bool {
         | Ty::Unit
         | Ty::Clo(_)
         | Ty::Param(_)
-        | Ty::Field(..)
         | Ty::Walked(..)
         | Ty::Dom(_)
         | Ty::Var(_)

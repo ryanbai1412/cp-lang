@@ -117,7 +117,7 @@ super::msgs! {
     UNKNOWN_TYPE_CALLS_ITSELF_SO_IT = UNKNOWN_TYPE, "`{}` calls itself, so it needs its return type written";
     GROWING_INSTANTIATION_CALLS_ITSELF_AT_A = GROWING_INSTANTIATION, "`{}` calls itself at a type that grows on every call: \
                  `{}<{}>` needs `{}<{}>`, and so on without end";
-    GROWING_INSTANTIATION_THROUGH_A_TRAIT = GROWING_INSTANTIATION, "`{}` reaches itself through a trait's fn with a type or closure that grows on every call: \
+    GROWING_INSTANTIATION_THROUGH_A_TRAIT = GROWING_INSTANTIATION, "`{}` reaches itself through a trait's fn or a field walk with a type or closure that grows on every call: \
                  it needs a new copy at every level, without end";
     GROWING_INSTANTIATION_WRAPS_ITS_OWN_CLOSURE = GROWING_INSTANTIATION, "`{}` passes itself a closure that holds its own function argument: \
                  every call needs a new copy of `{}`, and so on without end";

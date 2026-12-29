@@ -60,7 +60,6 @@ impl Show for crate::BodyAnswer {
         out.count("lambdas", self.lambdas.len());
         out.count("copies", self.copies.len());
         out.count("domains", self.domains.len());
-        out.field("per_instance", Val::Bool(self.per_instance));
     }
 }
 
@@ -70,21 +69,6 @@ impl Show for crate::TopRead {
         out.count("domains", self.domains.len());
         out.count("lambdas", self.lambdas.len());
         out.count("lets", self.lets.len());
-    }
-}
-
-impl Show for crate::InstanceAnswer {
-    fn show(&self, names: &dyn Names, out: &mut Shown) {
-        if let Some(t) = &self.typed {
-            typed(t, names, out);
-        }
-        let fixed: Vec<String> = (self.fixed.iter())
-            .map(|t| cpl_ty::show::ty_text(t, names))
-            .collect();
-        out.field("type_args", Val::Text(format!("[{}]", fixed.join(", "))));
-        out.seq("msgs", &self.msgs, names);
-        out.count("lambdas", self.lambdas.len());
-        out.count("copies", self.copies.len());
     }
 }
 

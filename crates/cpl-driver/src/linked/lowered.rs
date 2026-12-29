@@ -1,4 +1,4 @@
-//! Lowering's queries: each fn, instance, const and top-level body lowered from its checked
+//! Lowering's queries: each fn, const and top-level body lowered from its checked
 //! answer, then marked with its lends (structure.md S3: lower is a fn of one answer).
 use super::*;
 
@@ -23,31 +23,6 @@ impl Query for Lowered {
         let lambdas = a.lambdas.iter().cloned().collect();
         let low = lower_in(db, scope, build, *tops, build.checks, &lambdas, |v| {
             crate::lower::lower_copy(v, key, *f, &a.typed)
-        })?;
-        Ok(Some(Shared(Arc::new(low))))
-    }
-}
-
-/// `lowered_instance(..)`: the copy an `instance` answer made, lowered from that answer alone;
-/// `None` where it made none (another call made the copy first, or it grows).
-pub struct LoweredInstance;
-impl Query for LoweredInstance {
-    type Key = <Instance as Query>::Key;
-    type Value = Option<Shared<crate::lower::Lowered>>;
-    const NAME: &'static str = "lowered_instance";
-    const STAGE: Topic = Topic::Lower;
-    fn compute(db: &Computing<Self>, key: &Self::Key) -> Result<Self::Value, DbError> {
-        let a = db.get::<Instance>(key)?.0;
-        let (scope, build, tops, k, _) = key;
-        let d = declared(db, scope)?;
-        let (Some(c), Some(tf), Some(g)) = (a.copy, &a.typed, k.fn_id(&*d)) else {
-            return Ok(None);
-        };
-        let lambdas = a.lambdas.iter().cloned().collect();
-        let checks = k.checks.unwrap_or(build.checks);
-        let k = cpl_ir::ir::FuncKey::Ctx(g, c);
-        let low = lower_in(db, scope, build, *tops, checks, &lambdas, |v| {
-            crate::lower::lower_copy(v, k, g, tf)
         })?;
         Ok(Some(Shared(Arc::new(low))))
     }
@@ -262,7 +237,6 @@ pub(crate) fn answers(db: &Db, scope: &Scope) -> String {
     };
     let mut out = String::new();
     answers_of::<Lowered>(db, &mut out, |k| k.0 == *scope);
-    answers_of::<LoweredInstance>(db, &mut out, |k| k.0 == *scope);
     answers_of::<LoweredConst>(db, &mut out, |k| k.0 == *scope);
     answers_of::<LoweredTop>(db, &mut out, |k| Some(&k.0) == root);
     answers_of::<LoweredCopy>(db, &mut out, |k| k.0 == *scope);

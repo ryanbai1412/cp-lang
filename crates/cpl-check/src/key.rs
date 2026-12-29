@@ -41,7 +41,7 @@ pub fn body_key(d: &decls::FnDecl) -> BodyKey {
     }
 }
 
-/// The number of a context or instance copy of a body: a hash of its key and type arguments
+/// The number of a context copy of a body: a hash of its key and type arguments
 /// alone, so a copy is named the same whichever body asked for it first and in any load
 /// (structure.md, "Keys and ids"). 0 is the generic body.
 pub(super) fn copy_of(key: &BodyKey, targs: Option<&[Ty]>) -> u64 {

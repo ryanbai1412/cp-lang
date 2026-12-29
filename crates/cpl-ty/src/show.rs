@@ -74,7 +74,6 @@ pub fn ty_text_with(t: &Ty, names: &dyn Names, written: &dyn Written) -> String 
             CloRef::Lambda(..) => "lambda".into(),
         },
         Ty::Param(i) => format!("T{i}"),
-        Ty::Field(e, k) => format!("{}.{k}", show(e)),
         Ty::Walked(e, _) => format!("a field of {}", show(e)),
         Ty::Dom(d) => written.domain(d),
         Ty::Var(i) => format!("_{i}"),

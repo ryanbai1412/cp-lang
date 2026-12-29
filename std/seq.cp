@@ -3064,7 +3064,7 @@ impl<A: Seq<T>, B: Seq<T>, C: Seq<T>, E: Seq<T>, F: Seq<T>, G: Seq<T>, T> Seqs<T
 /// traps: never
 /// example: `chain([1], [2, 3]).collect() == [1, 2, 3]`
 /// example: `chain([1], [2], [3, 4]).collect() == [1, 2, 3, 4]`
-pub fn chain<Ss: Seqs<T>, T>(..seqs: Ss) -> yields T:
+pub fn chain<Ss: Seqs<T>, T>(..seqs: Ss) -> yields T where fields(Ss): Seq<T>:
     for s in fields(seqs):
         for x in s: yield x
 

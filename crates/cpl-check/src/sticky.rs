@@ -8,9 +8,6 @@ pub(super) struct Sticky {
     /// The `Domain` and `Ordered` impls of each domain this check declares (R04.2).
     pub(super) dom_rows: cpl_items::decls::Rows,
     pub(super) lambdas: std::collections::BTreeMap<LambdaId, LambdaInfo>,
-    /// Each lambda's, local domain's and range's id, by the copy of the fn it sits in and its
-    /// place among that copy's: a body checked alone names them as the whole program's does.
-    pub(super) ids: Ids,
     /// Per table, the next id and how many the fn copy being checked has made.
     pub(super) made: [u32; 4],
     /// The fn being checked's place among its item's fns, for the keys of its domains.
@@ -36,10 +33,9 @@ pub(super) struct Sticky {
 }
 
 impl Sticky {
-    pub(super) fn new(ids: Ids, checks: Checks) -> Sticky {
+    pub(super) fn new(checks: Checks) -> Sticky {
         Sticky {
             lambdas: Default::default(),
-            ids,
             made: [0; 4],
             fn_at: ty::FnAt::Statements,
             added: Default::default(),

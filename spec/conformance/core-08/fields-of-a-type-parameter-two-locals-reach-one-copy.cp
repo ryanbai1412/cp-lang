@@ -1,8 +1,8 @@
 // expect: ok, output "3\n2\n3"
 // rule: 08.2.13
 // engines: next
-// Two placed arguments, lent into the copy, and the same one twice reach the one copy for their types.
-fn n<Ss>(..xs: Ss) -> Int:
+// Two placed arguments, lent into the walk, and the same one twice: each field is a `Sized`.
+fn n<Ss>(..xs: Ss) -> Int where fields(Ss): Sized:
     var k = 0
     for f in fields(xs): k += f.len
     k

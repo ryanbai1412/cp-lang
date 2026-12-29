@@ -64,7 +64,6 @@ crates/cpl-base/src/tool.rs	struct OutlineItem
 crates/cpl-base/src/tool.rs	type Text
 crates/cpl-base/src/unbuilt.rs	enum Unbuilt
 crates/cpl-check/src/answers.rs	fn has_body
-crates/cpl-check/src/answers.rs	fn walks_fields
 crates/cpl-check/src/answers.rs	trait Keyed
 crates/cpl-check/src/domains.rs	enum Shown
 crates/cpl-check/src/domains.rs	struct DomInfo
@@ -79,7 +78,6 @@ crates/cpl-check/src/instances.rs	fn run_by
 crates/cpl-check/src/instances.rs	fn uses_checks
 crates/cpl-check/src/instances.rs	struct BodyAnswer
 crates/cpl-check/src/instances.rs	struct CopyAsk
-crates/cpl-check/src/instances.rs	struct InstanceAnswer
 crates/cpl-check/src/instances.rs	struct TopRead
 crates/cpl-check/src/key.rs	fn body_key
 crates/cpl-check/src/key.rs	struct BodyKey
@@ -93,7 +91,6 @@ crates/cpl-check/src/lib.rs	fn top_decided
 crates/cpl-check/src/lib.rs	fn top_global
 crates/cpl-check/src/lib.rs	struct Checker
 crates/cpl-check/src/lib.rs	struct ConstAnswer
-crates/cpl-check/src/lib.rs	struct Ids
 crates/cpl-check/src/lib.rs	struct LambdaInfo
 crates/cpl-check/src/lib.rs	struct Local
 crates/cpl-check/src/lib.rs	struct RangeInfo
@@ -105,13 +102,12 @@ crates/cpl-check/src/lib.rs	trait Cx
 crates/cpl-check/src/lib.rs	type CtxSetting
 crates/cpl-check/src/lib.rs	use answers::Keyed
 crates/cpl-check/src/lib.rs	use answers::has_body
-crates/cpl-check/src/lib.rs	use answers::walks_fields
 crates/cpl-check/src/lib.rs	use cpl_ty::ty::VarRef
 crates/cpl-check/src/lib.rs	use cpl_ty::ty::{DomBody, DomId}
 crates/cpl-check/src/lib.rs	use domains::{DomInfo, Domains, Shown}
 crates/cpl-check/src/lib.rs	use free::{free_vars, group_free}
 crates/cpl-check/src/lib.rs	use growing::{growing, Grows}
-crates/cpl-check/src/lib.rs	use instances::{impl_ask, run_by, uses_checks, BodyAnswer, CopyAsk, InstanceAnswer, TopRead}
+crates/cpl-check/src/lib.rs	use instances::{impl_ask, run_by, uses_checks, BodyAnswer, CopyAsk, TopRead}
 crates/cpl-check/src/lib.rs	use key::{body_key, BodyKey}
 crates/cpl-check/src/lib.rs	use members::{Offered, TypeFit}
 crates/cpl-check/src/lib.rs	use pattern::plain_name
@@ -292,12 +288,10 @@ crates/cpl-driver/src/linked.rs	struct Built
 crates/cpl-driver/src/linked.rs	struct Expansive
 crates/cpl-driver/src/linked.rs	struct Global
 crates/cpl-driver/src/linked.rs	struct Growing
-crates/cpl-driver/src/linked.rs	struct Instance
 crates/cpl-driver/src/linked.rs	struct Lends
 crates/cpl-driver/src/linked.rs	struct Linked
 crates/cpl-driver/src/linked.rs	struct OwnCheck
 crates/cpl-driver/src/linked.rs	struct OwnErrors
-crates/cpl-driver/src/linked.rs	struct PerInstance
 crates/cpl-driver/src/linked.rs	struct Requires
 crates/cpl-driver/src/linked.rs	struct Ret
 crates/cpl-driver/src/linked.rs	struct RetCycle
@@ -317,7 +311,6 @@ crates/cpl-driver/src/linked/lowered.rs	struct CopyBody
 crates/cpl-driver/src/linked/lowered.rs	struct Lowered
 crates/cpl-driver/src/linked/lowered.rs	struct LoweredConst
 crates/cpl-driver/src/linked/lowered.rs	struct LoweredCopy
-crates/cpl-driver/src/linked/lowered.rs	struct LoweredInstance
 crates/cpl-driver/src/linked/lowered.rs	struct LoweredTop
 crates/cpl-driver/src/linked/lowered.rs	struct MarkedGlobals
 crates/cpl-driver/src/linked/lowered.rs	struct MarkedTop
@@ -800,12 +793,11 @@ crates/cpl-link/src/lib.rs	use canon::canonicalize
 crates/cpl-link/src/lib.rs	use cpl_ir::prog::{parts, CSet, CTy, InstKey, Program}
 crates/cpl-link/src/lib.rs	use events::add_events
 crates/cpl-link/src/lib.rs	use inputs::{Chosen, Generics, ImplHead, LinkInputs, Summaries}
-crates/cpl-link/src/lib.rs	use reach::{join_adds, NoBodies, Reach, Reachable, Reached, Via}
+crates/cpl-link/src/lib.rs	use reach::{join_adds, NoBodies, Reach, Reachable, Reached}
 crates/cpl-link/src/reach.rs	enum Reach
 crates/cpl-link/src/reach.rs	fn join_adds
 crates/cpl-link/src/reach.rs	struct NoBodies
 crates/cpl-link/src/reach.rs	struct Reached
-crates/cpl-link/src/reach.rs	struct Via
 crates/cpl-link/src/reach.rs	trait Reachable
 crates/cpl-lower/src/doms.rs	fn lowered_dom
 crates/cpl-lower/src/doms.rs	fn lowered_doms

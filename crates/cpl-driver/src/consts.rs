@@ -157,7 +157,6 @@ pub(crate) fn run_top(db: &Db, k: &RunKey) -> Result<check::BodyAnswer, DbError>
             keyed: &keyed,
         },
         k.build.clone(),
-        &check::Ids::default(),
         Some(crate::Seed { top: &k.main }),
     );
     for at in &k.values {

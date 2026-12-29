@@ -16,9 +16,6 @@ pub(super) struct Sink {
     /// Each variable that came to remember a failure, in order: a rewind forgets those it
     /// made with the diagnostics their causes name.
     failed: Vec<usize>,
-    /// What an instance's field walk said, labelled with its field, said once the instance is
-    /// done (R08.2.13).
-    held: Vec<Msg>,
 }
 
 /// How far a sink had said at one point: where a scope began.
@@ -33,14 +30,6 @@ impl Said {
 }
 
 impl Sink {
-    /// Holds `msg` until the instance being checked is done.
-    pub(super) fn hold(&mut self, msg: Msg) {
-        self.held.push(msg);
-    }
-    /// What was held, to say.
-    pub(super) fn take_held(&mut self) -> Vec<Msg> {
-        std::mem::take(&mut self.held)
-    }
     /// Remembers that variable `x` came to hold a failure's cause.
     pub(super) fn failed(&mut self, x: usize) {
         self.failed.push(x);
@@ -143,9 +132,6 @@ impl Sink {
     /// Unsays everything since `at`.
     pub(super) fn rewind(&mut self, at: Said) {
         self.said.truncate(at.0);
-    }
-    pub(super) fn take(&mut self) -> Vec<Msg> {
-        std::mem::take(&mut self.said)
     }
     pub(super) fn msgs(&self) -> &[Msg] {
         &self.said

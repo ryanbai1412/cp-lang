@@ -224,10 +224,6 @@ pub enum Ty {
     /// A closure's own type: a named fn or a lambda. Zero or more captures.
     Clo(Box<CloRef>),
     Param(usize),
-    /// Field `k` of a type parameter's value's type, in a copy checked at that parameter's
-    /// argument (R08.2.13): a walk's field, which link reads off the argument, lent marks and
-    /// all, so a lent pack field stays lent.
-    Field(Box<Ty>, usize),
     /// The field of a type parameter's value's type at walk `w`'s current index, in a walk
     /// checked once (check.md 5.3a): link unrolls the walk and reads each field's type.
     Walked(Box<Ty>, u32),
@@ -475,7 +471,6 @@ impl Subst<'_> {
             // The range type the impl's `_..=_` is at, as its parameter `i` (R08.4.5).
             Ty::AnyRange(i) => self.tys.get(*i).cloned().unwrap_or(Ty::AnyRange(*i)),
             Ty::Raw(e) => Ty::Raw(Box::new(self.ty(e))),
-            Ty::Field(e, k) => Ty::Field(Box::new(self.ty(e)), *k),
             Ty::Walked(e, w) => Ty::Walked(Box::new(self.ty(e)), *w),
             Ty::RangeTo(d, m, lo, k) => Ty::RangeTo(Box::new(self.ty(d)), *m, *lo, *k),
             Ty::RangeEnds { lo, hi, inclusive } => {
@@ -558,7 +553,6 @@ pub fn params_in(t: &Ty, out: &mut std::collections::BTreeSet<usize>) {
         | Ty::Mut(e)
         | Ty::Lends(e)
         | Ty::RangeTo(e, ..)
-        | Ty::Field(e, _)
         | Ty::Walked(e, _) => params_in(e, out),
         Ty::RangeEnds { lo, hi, .. } => [lo, hi].into_iter().for_each(|e| match e {
             End::Of(t) => params_in(t, out),
@@ -695,7 +689,7 @@ impl Ty {
             | Ty::Mut(e)
             | Ty::Lends(e)
             | Ty::RangeTo(e, ..) => e.lambdas(out),
-            Ty::Field(e, _) | Ty::Walked(e, _) => e.lambdas(out),
+            Ty::Walked(e, _) => e.lambdas(out),
             Ty::Struct(_, ts, _) => ts.iter().for_each(|t| t.lambdas(out)),
             Ty::Fn(ps, r, _) => {
                 ps.iter().for_each(|t| t.lambdas(out));

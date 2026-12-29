@@ -1992,7 +1992,6 @@ core-08/field-trait-struct-opt-in.cp	100
 core-08/field-trait.cp	1100
 core-08/fields-a-programs-own-fn-wins.cp	1200
 core-08/fields-builds-a-struct-field-by-field.cp	1700
-core-08/fields-of-a-type-parameter-checks-each-instance.cp	1800
 core-08/fields-of-a-type-parameter-lent-and-moved-reach-one-copy.cp	1000
 core-08/fields-of-a-type-parameter-passes-its-lent-items-on.cp	1100
 core-08/fields-of-a-type-parameter-says-a-fields-error-at-the-call.cp	100

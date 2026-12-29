@@ -6,7 +6,7 @@ impl Checker<'_> {
     /// The result `f`'s body fixes, checked alone by a checker that checks nothing else
     /// (structure.md change 1b, `ret`).
     pub fn finish_ret(mut self, f: FnId) -> Option<Ty> {
-        let tf = self.cx.check_copy(f, 0, None);
+        let tf = self.cx.check_copy(f, 0);
         unify::ground(&tf.ret).then_some(tf.ret)
     }
     /// Fn `g`'s own body checked alone, by a checker that checks nothing else (structure.md
@@ -21,17 +21,8 @@ impl Checker<'_> {
         let (typed, msgs) = cx.said_in(|cx| cx.check_fn(g, Vec::new()));
         let mut a = cx.answered(typed, msgs, &had, &before);
         a.grows = cx.grows_of(g, &a.typed.body, &a.lambdas);
-        a.per_instance = cx.copies.per_instance.contains(&g);
         a.needs_array = cx.array_reads(g);
         Some(a)
-    }
-    /// Whether fn `f`'s body walks a type parameter's fields (R08.2.13, `per_instance`),
-    /// checked alone and without asking for its calls' instances, which do not decide it.
-    pub fn finish_walks(mut self, f: FnId) -> bool {
-        let cx = &mut self.cx;
-        cx.copies.walks_only = true;
-        cx.check_fn(f, Vec::new());
-        cx.copies.per_instance.contains(&f)
     }
     /// The context copy `ask` checked alone, by a checker that checks nothing else.
     pub fn finish_copy(mut self, ask: &CopyAsk) -> BodyAnswer {
@@ -59,42 +50,6 @@ impl Checker<'_> {
             msgs,
         })
     }
-
-    /// The instance of `key` at `targs` (R08.2.13) checked alone, by a checker that checks
-    /// nothing else (structure.md change 1b, `instance`), whichever calls reach it: link owns
-    /// which instances a program reaches and which grow.
-    /// `given` are the lambdas `targs` name, as the bodies that make them answered: its body
-    /// calls a closure its caller hands it.
-    pub fn finish_instance(
-        mut self,
-        key: &BodyKey,
-        targs: &[Ty],
-        given: &[(LambdaId, LambdaInfo)],
-    ) -> InstanceAnswer {
-        let cx = &mut self.cx;
-        let Some(g) = key.fn_id(cx.items) else {
-            return InstanceAnswer::default();
-        };
-        cx.sticky.lambdas.extend(given.iter().cloned());
-        let had: HashSet<LambdaId> = cx.sticky.lambdas.keys().copied().collect();
-        let before = cx.sticky.domains.clone();
-        let mut made = Vec::new();
-        let (copy, fixed) = cx.check_instance(g, key.at_impl.clone(), targs, &mut made);
-        let copy = Some(copy);
-        let msgs = cx.sink.take();
-        let typed = made.pop().map(|(_, _, tf)| tf);
-        let lambdas = instances::made_lambdas(cx, &had);
-        InstanceAnswer {
-            copy,
-            fixed,
-            typed,
-            msgs,
-            lambdas,
-            copies: cx.asked_copies(),
-            adds: cx.own_adds(),
-            domains: cx.sticky.domains.since(&before),
-        }
-    }
 }
 
 /// Whether fn `g` has a body of its own that is checked: not an intrinsic lowered as its
@@ -105,38 +60,6 @@ pub fn has_body(items: &dyn Items, g: FnId) -> bool {
     let lowered_intrinsic = f.intrinsic.is_some() && !of_trait;
     let undeclared = matches!(f.body, decls::Body::None) && !of_trait;
     !(lowered_intrinsic || undeclared)
-}
-
-/// Whether fn `f`'s body calls the `fields` role's fn (R08.2.13): only such a body can walk a
-/// type parameter's fields, so only it is checked for `per_instance`. A local that shadows the
-/// name still counts, which costs that check and nothing else.
-pub fn walks_fields(
-    items: &dyn views::Signatures,
-    names: &dyn views::Names,
-    rows: &dyn views::RoleRows,
-    bodies: &dyn views::Bodies,
-    f: FnId,
-) -> bool {
-    let Some(fields) = rows.role_fn(Role::Fields) else {
-        return false;
-    };
-    let d = items.f(f);
-    let body = (bodies.item(&d.item)).and_then(|it| decls::body_of(items, f, &it));
-    let node = match &body {
-        Some(next::FnBody::Block(b)) => b.syntax().clone(),
-        Some(next::FnBody::Expr(e)) => e.syntax().clone(),
-        None => return false,
-    };
-    node.descendants().filter_map(next::Expr::cast).any(|e| {
-        let next::Expr::Call(c) = e else {
-            return false;
-        };
-        let Some(next::Expr::Name(n)) = c.callee() else {
-            return false;
-        };
-        let named = (n.ident()).and_then(|i| items.sym(i.text()));
-        named.and_then(|s| names.fn_named(d.module, s)) == Some(fields)
-    })
 }
 
 /// The answers of other bodies a check reads by key (structure.md change 1b), so its answer
@@ -171,7 +94,4 @@ pub trait Keyed {
     fn ret_cycle(&self, f: FnId) -> Option<Msg>;
     /// The E0319 errors of `f`'s calls that are a growing cycle's first (R08.2.10, `expansive`).
     fn expansive(&self, f: FnId) -> Vec<Msg>;
-    /// Whether fn `f`'s body walks a type parameter's fields, so each concrete call of it
-    /// checks its own instance (R08.2.13, `per_instance`).
-    fn per_instance(&self, f: FnId) -> bool;
 }

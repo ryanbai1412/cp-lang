@@ -392,7 +392,7 @@ impl Linker<'_> {
                     k => FuncKey::Ctx(f.decl, k),
                 };
                 Some(Callee {
-                    key: self.per_instance(InstKey { func, targs, sets }),
+                    key: InstKey { func, targs, sets },
                     deps: reads,
                     targ_deps: targ_reads,
                 })
