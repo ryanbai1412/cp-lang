@@ -294,6 +294,7 @@ impl<'a> Infer<'a> {
         let (mut ids, mut ptys, mut vals) = (Vec::new(), Vec::new(), Vec::new());
         // A pattern parameter is a slot of its own; the body opens by taking it apart (R06.1.3).
         let mut opens = Vec::new();
+        let erred = want.and_then(|w| self.top_error(w));
         for (i, p) in params.iter().enumerate() {
             let at = p.pat.as_ref().map_or(span, |q| self.at(q));
             let (name, opened) = match &p.pat {
@@ -319,12 +320,7 @@ impl<'a> Infer<'a> {
                 (Some(t), _) => t,
                 (None, Some(t)) => self.unwritten_param(t),
                 (None, None) => {
-                    let shown = name.as_ref().map_or("_", |n| n.text());
-                    let said = self.fail(
-                        span,
-                        Msg::verdict(cpl_diag::codes::INFERENCE_NEEDS_ANNOTATION, format!("the type of `{shown}` is not known here; write `({shown}: T) => ...`")),
-                    );
-                    Ty::Error(said)
+                    self.unknown_param(name.as_ref().map_or("_", |n| n.text()), span, &erred)
                 }
             };
             // A `mut` parameter's place is the caller's: its signature says so, its body sees `T`.
@@ -527,6 +523,18 @@ impl<'a> Infer<'a> {
         self.lambda_of(params, None, LamBody::Built(Box::new(body)), want, span)
     }
 
+    /// An unwritten parameter nothing gives a type: an error's when one is wanted, else said.
+    fn unknown_param(&mut self, shown: &str, span: Span, erred: &Option<Cause>) -> Ty {
+        let cause = erred.clone().unwrap_or_else(|| {
+            let what =
+                format!("the type of `{shown}` is not known here; write `({shown}: T) => ...`");
+            self.fail(
+                span,
+                Msg::verdict(cpl_diag::codes::INFERENCE_NEEDS_ANNOTATION, what),
+            )
+        });
+        Ty::Error(cause)
+    }
     pub(super) fn lambda_ty(&self, id: LambdaId) -> Ty {
         let targs = (0..self.b.generics.len()).map(Ty::Param).collect();
         let sets = (0..self.b.n_sets).map(SetTy::Param).collect();

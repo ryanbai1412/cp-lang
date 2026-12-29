@@ -401,6 +401,7 @@ mod tests {
     fn the_checker_is_measured() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
         let [(_, sites), (_, fields), (_, pending), (_, counts)] = measure(root).unwrap();
-        assert!(sites > 0 && fields > 0 && pending > 0 && counts > 0);
+        assert!(sites > 0 && fields > 0 && counts > 0);
+        assert_eq!(pending, 0, "`Cause::Pending` is deleted");
     }
 }

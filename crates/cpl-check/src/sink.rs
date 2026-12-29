@@ -11,6 +11,9 @@ pub(super) struct Sink {
     /// The nodes whose syntax the parser repaired, such as a call whose `)` is never written:
     /// what is said at one is that damage's echo (check.md 4.3).
     damaged: std::collections::BTreeSet<SourceId>,
+    /// Each variable that came to remember a failure, in order: a rewind forgets those it
+    /// made with the diagnostics their causes name.
+    failed: Vec<usize>,
 }
 
 /// How far a sink had said at one point: where a scope began.
@@ -25,6 +28,17 @@ impl Said {
 }
 
 impl Sink {
+    /// Remembers that variable `x` came to hold a failure's cause.
+    pub(super) fn failed(&mut self, x: usize) {
+        self.failed.push(x);
+    }
+    pub(super) fn failed_here(&self) -> usize {
+        self.failed.len()
+    }
+    /// The variables that came to hold a failure since `at`, forgotten here.
+    pub(super) fn forget_failed(&mut self, at: usize) -> Vec<usize> {
+        self.failed.split_off(at)
+    }
     pub(super) fn here(&self) -> Said {
         Said(self.said.len())
     }

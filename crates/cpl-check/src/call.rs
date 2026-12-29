@@ -802,7 +802,8 @@ impl Infer<'_> {
                 };
                 self.items.f(m).params.first().map(|p| sub.ty(&p.ty))
             }
-            _ => None,
+            // A test over an error wants that error: its parameter is the error's.
+            _ => self.top_error(&rt).is_some().then(|| rt.clone()),
         };
         let test = self.test_lambda(t.each, test_ty.as_ref(), span);
         let test = [CallArg::held(None, test, span)];

@@ -16,6 +16,7 @@ pub(super) struct Mark {
     tys: usize,
     refused: usize,
     default_int: usize,
+    failed: usize,
     assigning: Option<Span>,
 }
 
@@ -35,15 +36,13 @@ impl Infer<'_> {
             tys: self.b.tys.end(),
             refused: self.b.refused_names.len(),
             default_int: self.b.default_int.len(),
+            failed: self.sink.failed_here(),
             assigning: self.b.assigning,
         }
     }
     /// Drops everything the checker said since `mark`.
     fn rewind(&mut self, mark: Mark) {
-        self.drop_made(mark);
-        self.sink.rewind(mark.said);
-        self.b.obligations.truncate(mark.obligations);
-        self.b.refused_names.truncate(mark.refused);
+        self.unsay(mark);
         self.b.default_int.truncate(mark.default_int);
         self.b.assigning = mark.assigning;
     }
@@ -54,6 +53,9 @@ impl Infer<'_> {
         self.sink.rewind(mark.said);
         self.b.obligations.truncate(mark.obligations);
         self.b.refused_names.truncate(mark.refused);
+        for x in self.sink.forget_failed(mark.failed) {
+            self.b.tys[x].failed = None;
+        }
     }
     /// Marks each variable made since `mark` as a dropped check's: no tree the body keeps holds
     /// it, so `close` settles it silently.
@@ -142,6 +144,23 @@ impl Infer<'_> {
     /// Drops all `t` output: its name facts, never the body's, and what it said.
     pub(super) fn discard(&mut self, t: Trial) {
         self.rewind(t.mark);
+    }
+    /// The arguments of a call on the error `recv`, checked for their names alone: what they
+    /// would say lacks the parameter types the error hides, and a lambda among them takes its
+    /// parameters as the error.
+    pub(super) fn args_on_error(&mut self, recv: &Ty, args: &[super::call::CallArg]) {
+        let mark = self.mark();
+        for a in args {
+            self.arg_expr(a, Some(recv));
+        }
+        self.unsay(mark);
+    }
+    /// What the checked arguments of a call on an error leave open is that error's.
+    pub(super) fn fail_args(&mut self, args: &[TArg], cause: &Cause) {
+        for a in args {
+            let (TArg::Value(a) | TArg::Mut(a)) = a;
+            self.fail_open(&a.ty, cause);
+        }
     }
     /// `f`'s answer, with nothing it output kept.
     pub(super) fn probe<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {

@@ -103,7 +103,9 @@ impl Infer<'_> {
         // A position of one domain never indexes an array over another (R04.3.1).
         if let Some(k) = self.key_of(base) {
             let (k, t) = (self.zonk(&k), self.zonk(&i.ty));
-            if k != t && self.is_domain(&k) && self.is_domain(&t) {
+            // A key holding an error is that error's, not a second domain's (check.md 4.3).
+            let erred = self.error_cause(&t).is_some();
+            if k != t && !erred && self.is_domain(&k) && self.is_domain(&t) {
                 let (ks, ts) = (self.show(&k), self.show(&t));
                 let said = self.fail(
                     i.span,

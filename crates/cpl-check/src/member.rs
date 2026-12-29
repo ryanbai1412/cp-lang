@@ -57,6 +57,7 @@ impl<'a> Infer<'a> {
     ) -> TExpr {
         let rt = self.recv_ty(&recv.ty);
         if let Some(cause) = self.top_error(&rt) {
+            self.fail_args(&args, &cause);
             return Self::error_said(span, cause);
         }
         let found = self.member_named(&rt, self.syms.get(name));
@@ -1141,6 +1142,7 @@ impl<'a> Infer<'a> {
     ) -> TExpr {
         let rt = self.recv_ty(&recv.ty);
         if let Some(cause) = self.top_error(&rt) {
+            self.args_on_error(&rt, call.unwrap_or(&[]));
             return Self::error_said(span, cause);
         }
         // A closure's own type has no members: the impls of its fn type give them, as at a
