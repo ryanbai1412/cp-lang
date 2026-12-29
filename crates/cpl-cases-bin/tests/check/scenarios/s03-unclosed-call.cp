@@ -1,5 +1,4 @@
 // S3: `let m = add(total,`, one diagnostic, and `m` keeps the declared result `Int`.
-// owed: K4 (4.3 declared result)
 fn add(a: Int, b: Int) -> Int:
     return a + b
 //         ^ resolves param a

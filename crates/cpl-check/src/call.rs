@@ -878,7 +878,8 @@ impl Infer<'_> {
             .map(CallArg::value_at)
             .reduce(|a, b| Span::new(a.start, b.end))
             .unwrap_or(span);
-        let packed = match (tuple.is_empty(), record.is_empty()) {
+        let one = tuple.len() + record.len() == 1;
+        let mut packed = match (tuple.is_empty(), record.is_empty()) {
             (_, true) => self.nest_parts(tuple, at),
             (true, false) => {
                 let names: Vec<&str> = record.iter().filter_map(|a| a.label.as_deref()).collect();
@@ -899,6 +900,11 @@ impl Infer<'_> {
                 self.nest_parts(tuple, at)
             }
         };
+        // The pack is unwritten: around one argument it spans the call, so the argument's own
+        // node stays the one its text names.
+        if one {
+            packed.span = span;
+        }
         out.push(CallArg::held(Some(v.label.to_string()), packed, at));
         Some(out)
     }
