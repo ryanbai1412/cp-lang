@@ -822,7 +822,7 @@ impl<'a> Infer<'a> {
         let var = self.bind(name, ty);
         self.bound_lambda(var, &v);
         if !mutable && self.is_none_value(&v) {
-            self.none_lets.insert(var);
+            self.sticky.none_lets.insert(var);
         }
         if let (false, Some(r)) = (
             mutable,

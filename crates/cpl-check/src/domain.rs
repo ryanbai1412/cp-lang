@@ -790,7 +790,7 @@ impl Infer<'_> {
             copy: self.copies.copy,
             n,
         };
-        self.ranges.insert(id, info);
+        self.sticky.ranges.insert(id, info);
         Ty::RangeOf(RangeRef::Body(id))
     }
 }

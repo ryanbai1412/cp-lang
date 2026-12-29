@@ -156,16 +156,16 @@ impl<'a> Infer<'a> {
             .map(|(k, ms)| (k, self.written_members(ms)))
             .collect();
         for (k, ms) in fns {
-            let mut all = self.param_adds.remove(&k).unwrap_or_default();
+            let mut all = self.sticky.param_adds.remove(&k).unwrap_or_default();
             all.extend(ms);
             let all = self.written_members(all);
-            self.param_adds.insert(k, all);
+            self.sticky.param_adds.insert(k, all);
         }
         for (k, ms) in globals {
-            let mut all = self.global_adds.remove(&k).unwrap_or_default();
+            let mut all = self.sticky.global_adds.remove(&k).unwrap_or_default();
             all.extend(ms);
             let all = self.written_members(all);
-            self.global_adds.insert(k, all);
+            self.sticky.global_adds.insert(k, all);
         }
     }
     /// `ms` as one set written out: each closure's types solved, the sets they name flattened.

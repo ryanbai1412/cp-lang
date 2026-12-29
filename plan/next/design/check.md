@@ -299,7 +299,7 @@ field names its row in the commit that adds it, and one that fits no row stops t
 | `Env::frames` (nested fns and lambdas) | | done: `nest` (`selves` `group` `ahead` `recur` `moving` `move_floor` `nested`) |
 | `Mode` (5.4) | | `mode` (done: `allow_region`, `no_view`, `joining`, `kept`, `rhs_extent`, `indexed_again`, `assigning`); `filter_is` `is_only` are scoped stacks, so `Env` |
 | a parameter (writer and reader one call apart) | `as_body` | |
-| `Answer` (sticky per keyed answer) | `param_adds` `global_adds` `ranges`; grouped as `sticky` (`lambdas` `ids` `made` `fn_at` `added` `domains` `fresh_eq` `dom_rows` `checks_kept`) and `tops` (`top_ranges` `globals` `global_names` `top_slots` `top_filled` `top_keys` `early`) `consts` `none_lets` | `records` `adds` |
+| `Answer` (sticky per keyed answer) | grouped as `sticky` (`lambdas` `ids` `made` `fn_at` `added` `domains` `fresh_eq` `dom_rows` `checks_kept` `param_adds` `global_adds` `ranges` `consts` `none_lets`) and `tops` (`top_ranges` `globals` `global_names` `top_slots` `top_filled` `top_keys` `early`) | `records` `adds` |
 | a fresh `Check`, its own query (5.3) | `b`; grouped as `copies` (`copy` `inst` `per_instance` `needs_array` `walks_only` `inst_done` `ctx_made` `ctx_pending`) | |
 | items' queries | | `impl_memo` `index_reads` |
 | deleted (the database's cycle diagnostic) | `const_busy` | |

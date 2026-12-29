@@ -1377,7 +1377,7 @@ impl<'a> Infer<'a> {
         match v {
             VarRef::Local(k) => &self.b.env.locals[k],
             VarRef::Global(k) => &self.tops.globals[k],
-            VarRef::Named(cpl_ty::ty::Named::Const(c)) => &self.consts[&c].0,
+            VarRef::Named(cpl_ty::ty::Named::Const(c)) => &self.sticky.consts[&c].0,
             VarRef::Named(cpl_ty::ty::Named::Top(t)) => &self.tops.globals[self.top_slot(t)],
         }
     }

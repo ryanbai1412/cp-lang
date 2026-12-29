@@ -23,7 +23,7 @@ impl<'a> Infer<'a> {
         };
         match r {
             RangeRef::Top(at) => self.tops.top_ranges.get(at).cloned().unwrap_or(unfilled),
-            RangeRef::Body(i) => self.ranges.get(i).cloned().unwrap_or(unfilled),
+            RangeRef::Body(i) => self.sticky.ranges.get(i).cloned().unwrap_or(unfilled),
         }
     }
     /// What `f` returns, with the `_`s its body fixed (R02.9.3), read from the `ret` answer;

@@ -88,7 +88,7 @@ impl Infer<'_> {
         c: decls::ConstId,
         span: Span,
     ) -> Result<(VarRef, Ty), Cause> {
-        if let Some((row, _)) = self.consts.get(&c.0) {
+        if let Some((row, _)) = self.sticky.consts.get(&c.0) {
             return Ok((VarRef::Named(cpl_ty::ty::Named::Const(c.0)), row.ty.clone()));
         }
         let k = self.tables.konst(c);
@@ -164,7 +164,7 @@ impl Infer<'_> {
             resolved,
             scopes,
         };
-        self.consts.insert(c.0, (row, init));
+        self.sticky.consts.insert(c.0, (row, init));
         self.const_busy.remove(&c);
         Ok((VarRef::Named(cpl_ty::ty::Named::Const(c.0)), ty))
     }

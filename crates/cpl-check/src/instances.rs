@@ -271,10 +271,10 @@ impl Infer<'_> {
     /// What this checker's one body gave sets, written out as it closed: the answer's adds.
     pub(super) fn own_adds(&mut self) -> cpl_ty::ty::SetAdds {
         cpl_ty::ty::SetAdds {
-            params: (self.param_adds.drain())
+            params: (std::mem::take(&mut self.sticky.param_adds).into_iter())
                 .map(|(k, ms)| (k, SetTy::Closed(ms)))
                 .collect(),
-            globals: (self.global_adds.drain())
+            globals: (std::mem::take(&mut self.sticky.global_adds).into_iter())
                 .map(|(k, ms)| (k, SetTy::Closed(ms)))
                 .collect(),
             calls: std::mem::take(&mut self.sticky.added),
@@ -307,7 +307,7 @@ pub(super) fn made_lambdas(cx: &Infer, had: &HashSet<LambdaId>) -> Vec<(LambdaId
 impl Infer<'_> {
     /// The ranges with run-time ends the top level writes, by the globals that hold them.
     pub(super) fn top_written(&self) -> Vec<(cpl_ty::ty::BodyRange, super::RangeInfo)> {
-        let mut top: Vec<_> = (self.ranges.iter())
+        let mut top: Vec<_> = (self.sticky.ranges.iter())
             .filter(|(r, _)| r.owner == cpl_ty::ty::BodyOf::Top)
             .map(|(r, i)| (*r, i.clone()))
             .collect();
@@ -319,7 +319,7 @@ impl Infer<'_> {
     /// name, each by the globals that hold its ends, and the lambdas it made, which a global
     /// may hold.
     pub(super) fn read_top(&mut self, top: &TopRead) {
-        self.ranges.extend(top.ranges.iter().cloned());
+        self.sticky.ranges.extend(top.ranges.iter().cloned());
         let doms: Vec<_> = (top.domains.iter())
             .filter(|(k, _)| self.sticky.domains.get(k).is_none())
             .cloned()

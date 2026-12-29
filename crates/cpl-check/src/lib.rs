@@ -558,17 +558,8 @@ struct Infer<'a> {
     walk_errs: Vec<Msg>,
     /// The place binding (`let p = mut a[i]`) being checked.
     place: place::Placing,
-    param_adds: HashMap<(FnId, usize), Vec<Member>>,
-    /// What the top level and each body put in a global's set (`SetTy::Global`).
-    global_adds: HashMap<(usize, usize), Vec<Member>>,
     /// While a finished body is zonked, how its types name a result's fresh domains (R02.9.3).
     as_body: AsBody,
-    /// The `let`s bound to the `None` value: comparing one with a `?T` tests presence (R02.4.5).
-    none_lets: HashSet<VarRef>,
-    ranges: HashMap<cpl_ty::ty::BodyRange, RangeInfo>,
-    /// Each library `const`'s global, once its initializer is checked.
-    /// Each library const a body read: its row and its initializer, checked as its own body.
-    consts: HashMap<cpl_base::ids::ItemNo, (Local, TypedFn)>,
     const_busy: HashSet<decls::ConstId>,
     /// The checks the build keeps, where nothing in the code says otherwise.
     checks: Checks,
@@ -963,12 +954,7 @@ impl<'a> Checker<'a> {
             judge,
             sink: sink::Sink::default(),
             place: Default::default(),
-            param_adds: HashMap::new(),
-            global_adds: HashMap::new(),
             as_body: Default::default(),
-            none_lets: HashSet::new(),
-            ranges: HashMap::new(),
-            consts: HashMap::new(),
             const_busy: HashSet::new(),
             b: Body::new(program),
             copies: Copies::default(),

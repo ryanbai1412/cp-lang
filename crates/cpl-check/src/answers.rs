@@ -51,7 +51,7 @@ impl Checker<'_> {
         self.cx
             .library_const(decls::ConstId(c), Span::default())
             .ok()?;
-        let (row, typed) = self.cx.consts.get(&c).cloned()?;
+        let (row, typed) = self.cx.sticky.consts.get(&c).cloned()?;
         let lambdas = self.cx.sticky.lambdas.clone();
         Some(ConstAnswer {
             row,

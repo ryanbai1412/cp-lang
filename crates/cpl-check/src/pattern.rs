@@ -279,7 +279,7 @@ impl Infer<'_> {
                     }
                 ]
             ),
-            TK::Var(v) => self.none_lets.contains(v),
+            TK::Var(v) => self.sticky.none_lets.contains(v),
             _ => false,
         }
     }

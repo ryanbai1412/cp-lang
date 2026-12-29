@@ -1,6 +1,7 @@
 //! What a body keeps for its answer while it is checked (check.md 5.1a).
 
 use super::*;
+use std::collections::BTreeMap;
 
 /// The lambdas, ids, domains and added members a body's answer keeps.
 pub(super) struct Sticky {
@@ -22,6 +23,15 @@ pub(super) struct Sticky {
     pub(super) fresh_eq: Vec<(DomId, DomId)>,
     /// The checks kept where the code being checked is (R09.4).
     pub(super) checks_kept: Checks,
+    /// What this body puts in a parameter's set: the answer's adds until sets are answers (K6c).
+    pub(super) param_adds: BTreeMap<(FnId, usize), Vec<Member>>,
+    /// What the top level and each body put in a global's set (`SetTy::Global`).
+    pub(super) global_adds: BTreeMap<(usize, usize), Vec<Member>>,
+    /// The `let`s bound to the `None` value: comparing one with a `?T` tests presence (R02.4.5).
+    pub(super) none_lets: std::collections::BTreeSet<VarRef>,
+    pub(super) ranges: BTreeMap<cpl_ty::ty::BodyRange, RangeInfo>,
+    /// Each library const a body read: its row and its initializer, checked as its own body.
+    pub(super) consts: BTreeMap<cpl_base::ids::ItemNo, (Local, TypedFn)>,
 }
 
 impl Sticky {
@@ -36,6 +46,11 @@ impl Sticky {
             fresh_eq: Vec::new(),
             dom_rows: Default::default(),
             checks_kept: checks,
+            param_adds: Default::default(),
+            global_adds: Default::default(),
+            none_lets: Default::default(),
+            ranges: Default::default(),
+            consts: Default::default(),
         }
     }
 }

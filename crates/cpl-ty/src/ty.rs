@@ -162,7 +162,7 @@ pub enum RangeRef {
 
 /// A range a body writes, named as a lambda is: by the fn it sits in (`None` for the top
 /// level), the context copy, and which of that body's ranges it is.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct BodyRange {
     pub owner: BodyOf,
     pub copy: u64,
