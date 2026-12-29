@@ -65,7 +65,7 @@ impl<'a> Infer<'a> {
             ),
             Ty::Clo(c) => Ty::Clo(Box::new(self.zonk_clo_in(&c, z))),
             Ty::Dom(c) => {
-                let doms = &self.as_body.doms;
+                let doms = &self.b.close.as_body.doms;
                 Ty::Dom(
                     (doms.iter())
                         .find_map(|(r, j)| (*r == c).then(|| j.clone()))

@@ -547,8 +547,6 @@ struct Infer<'a> {
     /// The judge the build is for, for its memory limit (R03.1.9).
     judge: Option<cpl_base::build::Judge>,
     sink: sink::Sink,
-    /// While a finished body is zonked, how its types name a result's fresh domains (R02.9.3).
-    as_body: AsBody,
     /// The checks the build keeps, where nothing in the code says otherwise.
     checks: Checks,
     /// What checking the body at hand keeps: a body checked inside another one's check (a
@@ -669,6 +667,8 @@ struct Once {
 /// The check layer's close state: what `close` settles once the body is checked (5.1a).
 #[derive(Default)]
 struct Close {
+    /// While a finished body is zonked, how its types name a result's fresh domains (R02.9.3).
+    as_body: AsBody,
     /// Bounds calls must meet, with where: a type, the trait it must implement, and why.
     obligations: Vec<(Ty, decls::TraitRef, SourceId, Origin)>,
     /// Each list literal of `n` elements made a `[D]T` whose `D` nothing has fixed yet: unless
@@ -932,7 +932,6 @@ impl<'a> Checker<'a> {
             program,
             judge,
             sink: sink::Sink::default(),
-            as_body: Default::default(),
             b: Body::new(program),
             copies: Copies::default(),
             tops: Tops::new(top_values, keyed, syms),
@@ -1500,14 +1499,14 @@ impl<'a> Infer<'a> {
             .filter(|(_, c)| pattern::holds_dom(ret, c))
             .map(|(j, c)| (c.clone(), j.clone()))
             .collect();
-        self.as_body = AsBody { doms };
+        self.b.close.as_body = AsBody { doms };
         self.zonk_expr(&mut tf.body);
         self.report_decided(&tf.locals);
         for l in &mut tf.locals {
             l.ty = self.zonk_out(&l.ty);
         }
         tf.region = (tf.region.take()).map(|(l, t)| (l, self.zonk_out(&t)));
-        self.as_body = AsBody::default();
+        self.b.close.as_body = AsBody::default();
     }
     /// What a body's check that solved other bodies' variables reports, once it is over.
     fn foreign_text(&mut self, whose: &str) -> Vec<String> {
