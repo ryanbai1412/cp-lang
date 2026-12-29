@@ -82,6 +82,21 @@ fn an_if_in_a_let_points_at_its_written_type() {
 }
 
 #[test]
+fn an_if_argument_names_the_param() {
+    let src =
+        "fn g(x: Int) -> Int = x\nfn f(b: Bool) -> Int = g(if b: 1 else: \"s\")\nprint(f(true))\n";
+    let (notes, _) = mismatch(src, "\"s\"");
+    assert_eq!(notes, ["`g`'s parameter `x` is `Int`"]);
+}
+
+#[test]
+fn a_match_in_a_with_names_the_field() {
+    let src = "struct P:\n    n: Int\nfn f(p: P, b: Bool) -> P = p with n: match b:\n    true => 1\n    false => \"s\"\nprint(f(P(n: 1), true).n)\n";
+    let (notes, _) = mismatch(src, "\"s\"");
+    assert_eq!(notes, ["`P`'s field `n` is `Int`"]);
+}
+
+#[test]
 fn a_const_points_at_its_written_type() {
     let src = "const K: Int = \"s\"\nprint(K)\n";
     let (_, labels) = mismatch(src, "\"s\"");

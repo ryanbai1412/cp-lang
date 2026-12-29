@@ -348,7 +348,7 @@ impl Infer<'_> {
             };
             // `f:` alone is `f: f`.
             let v = match f.value() {
-                Some(e) => self.expr(&e, Some(&tys[k])),
+                Some(e) => self.expr_for(&e, Some(Want::new(&tys[k], Why::Field(s, k)))),
                 None => self.name(n.text(), n.span(), n.id()),
             };
             let v = self.coerce(v, &tys[k], Why::Field(s, k));

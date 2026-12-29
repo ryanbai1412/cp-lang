@@ -85,7 +85,7 @@ impl Infer<'_> {
     fn read_arg(&mut self, a: &CallArg, want: &Ty, why: super::why::Why) -> TArg {
         match &a.value {
             ArgValue::Written(x) if !matches!(x, next::Expr::Mut(_)) => {
-                let v = self.expr(x, Some(want));
+                let v = self.expr_for(x, Some(Want::new(want, why)));
                 let v = self.lift_item(v, want);
                 TArg::Value(self.coerce_read_why(v, want, why))
             }
