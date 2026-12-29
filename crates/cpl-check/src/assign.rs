@@ -546,13 +546,17 @@ impl<'a> Infer<'a> {
             let want = self.probe_ty(target);
             self.hoist(value, (Some(&want), true), "$rhs", &mut out)
         });
-        self.b.kept = Some(t);
-        self.write(target, span, &mut out, |cx, place| {
-            let v = held.unwrap_or_else(|| cx.expr(value, Some(&place.ty)));
-            let k = cx.keep(place, max, v, span);
-            Self::kept(cx.b.kept, k)
+        let mode = Mode {
+            kept: Some(t),
+            ..self.b.mode
+        };
+        self.with_mode(mode, |cx| {
+            cx.write(target, span, &mut out, |cx, place| {
+                let v = held.unwrap_or_else(|| cx.expr(value, Some(&place.ty)));
+                let k = cx.keep(place, max, v, span);
+                Self::kept(cx.b.mode.kept, k)
+            })
         });
-        self.b.kept = None;
         mk(
             TK::Block(out, Some(Box::new(mk(TK::Var(t), Ty::Bool)))),
             Ty::Bool,

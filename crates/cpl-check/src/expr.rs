@@ -482,7 +482,7 @@ impl<'a> Infer<'a> {
     pub(super) fn expr_for(&mut self, e: &next::Expr, wanted: Option<Want<'_>>) -> TExpr {
         let want = wanted.map(|w| w.ty);
         let at = self.at(e);
-        if self.b.rhs_extent.take_if(|x| *x == at).is_some() {
+        if self.b.mode.rhs_extent.take_if(|x| *x == at).is_some() {
             return self.extent(e, want);
         }
         self.deciding(e);

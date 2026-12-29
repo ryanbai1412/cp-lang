@@ -636,6 +636,10 @@ struct Mode {
     no_view: bool,
     /// Set while converting the branches of an `if` into their common type: sets are joined, never merged.
     joining: bool,
+    /// Where a `min=` / `max=` checked as a statement puts its `Bool`, when it is a condition.
+    kept: Option<VarRef>,
+    /// A statement's right side that is a bare `?` try, by its span: it is checked as an extent.
+    rhs_extent: Option<Span>,
 }
 
 struct Body {
@@ -693,8 +697,6 @@ struct Body {
     mode: Mode,
     /// Set while checking `a[i]` of `a[i][j]`: the whole index's span and `j`'s (R01.8.5).
     indexed_again: Option<(Span, Span)>,
-    /// Where a `min=` / `max=` checked as a statement puts its `Bool`, when it is a condition.
-    kept: Option<VarRef>,
     /// The name a `let` binds the lambda being checked to; and the lambdas whose bodies see
     /// their own name, with the scope their parameters live in.
     recur: Option<String>,
@@ -750,7 +752,6 @@ struct Body {
     tries: Vec<question::Extent>,
     /// The bounds an `if T: Tr:` branch around this point has tested, of `T`'s parameter.
     assumed: Vec<(usize, TraitRef)>,
-    rhs_extent: Option<Span>,
     /// The fields `with` lines set around the code being checked, innermost last (R09.1.2).
     frames: Vec<CtxFrame>,
     /// This body's variables and the trials' undo log.
@@ -782,7 +783,6 @@ impl Body {
         Body {
             tries: Vec::new(),
             assumed: Vec::new(),
-            rhs_extent: None,
             frames: Vec::new(),
             solver: Default::default(),
             foreign: 0,
@@ -820,7 +820,6 @@ impl Body {
             fields_at: None,
             mode: Mode::default(),
             indexed_again: None,
-            kept: None,
             recur: None,
             moving: false,
             move_floor: None,

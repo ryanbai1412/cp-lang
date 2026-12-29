@@ -1217,9 +1217,11 @@ impl<'a> Infer<'a> {
             e.bare_try()
                 .map(|_| self.at(&super::index::unparen(e.clone())))
         });
-        let outer = std::mem::replace(&mut self.b.rhs_extent, extent);
-        self.stmt_kind(s, out);
-        self.b.rhs_extent = outer;
+        let mode = Mode {
+            rhs_extent: extent,
+            ..self.b.mode
+        };
+        self.with_mode(mode, |cx| cx.stmt_kind(s, out));
         let pre = self.settle_list_doms(mark);
         self.b.recv_doms = None;
         out.splice(at..at, pre);
