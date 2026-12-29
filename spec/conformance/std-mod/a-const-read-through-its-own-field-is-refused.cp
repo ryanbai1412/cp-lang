@@ -1,4 +1,4 @@
-// expect: E0302
+// expect: E0209
 // rule: 08.2.4
 // engines: next
 // A `const` worked out through a struct whose field's type names it waits on itself.

@@ -135,7 +135,11 @@ fn verified(
     let bad = verify::all(funcs.iter(), Stage::Generic, &[], globals.len());
     let mut ss: Vec<StructId> = d.struct_ids();
     cpl_ir::order::sort_in(&mut ss, order);
-    let laid: Vec<Vec<Ty>> = ss.iter().map(|s| fields(d, values, *s)).collect();
+    // A field whose constant failed was said there (`const P = f()` that reads `P` itself).
+    let said = |s: &StructId| (d.s(*s).fields.iter()).any(|(_, t)| failed_const(values, t));
+    let laid: Vec<Vec<Ty>> = (ss.iter().filter(|s| !said(s)))
+        .map(|s| fields(d, values, *s))
+        .collect();
     let fields = verify::fields(laid.iter());
     errors.extend(bad);
     errors.extend(fields);
@@ -145,6 +149,20 @@ fn verified(
         globals,
         reaches: Checks::NONE,
     }
+}
+
+/// Whether a constant argument in `t` failed to work out, with its own diagnostic.
+fn failed_const(values: &dyn Consts, t: &Ty) -> bool {
+    if let Ty::Const(ConstArg::At(at)) = t {
+        return matches!(values.value(at.clone()), Err(ConstError::Failed(_)));
+    }
+    if let Ty::Struct(_, ts, _) = t {
+        return ts.iter().any(|t| failed_const(values, t));
+    }
+    if let Ty::Raw(t) | Ty::Ref(t) | Ty::Lent(t) | Ty::Mut(t) | Ty::Lends(t) = t {
+        return failed_const(values, t);
+    }
+    false
 }
 
 /// What lowering reads of the declarations: the items a body names and each fn's facts.

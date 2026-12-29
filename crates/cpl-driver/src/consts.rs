@@ -264,13 +264,14 @@ pub(crate) fn const_reads(db: &Db, scope: &Scope, key: &Key) -> Result<BTreeSet<
         return Ok(BTreeSet::new());
     };
     let named = names(&e);
+    let typed = typed_through(&d, &*loaded, &named);
     let mut out = BTreeSet::new();
     for (k, s) in &statements(&d.statements, &*loaded) {
         let Some(next::Decl::Const(c)) = s.decl() else {
             continue;
         };
         if let (Some(name), Some(init)) = (c.name(), c.value()) {
-            if named.contains(name.text()) {
+            if named.contains(name.text()) || typed.contains(name.text()) {
                 let read = (k.clone(), init.syntax().span());
                 out.extend(
                     db.get::<linked::ConstReads>(&(scope.clone(), read.clone()))?
@@ -282,6 +283,43 @@ pub(crate) fn const_reads(db: &Db, scope: &Scope, key: &Key) -> Result<BTreeSet<
         }
     }
     Ok(out)
+}
+
+/// The names written in types of the program's fns and structs that `named` reaches, name by
+/// name: a constant a type there names is read when those items are checked, before any run
+/// (`fn f() -> Int: S(Mod(3)).m.v` with `struct S: m: Mod<P>` reads `P`).
+fn typed_through(d: &Decls, items: &dyn Bodies, named: &BTreeSet<String>) -> BTreeSet<String> {
+    let mut seen = BTreeSet::new();
+    let mut todo: Vec<String> = named.iter().cloned().collect();
+    let mut typed = BTreeSet::new();
+    while let Some(name) = todo.pop() {
+        use cpl_items::decls::Named;
+        let item = match d.named(d.program, &name) {
+            Some(Named::Fn(f)) => &d.fns[f].item,
+            Some(Named::Struct(s)) => &d.structs[s].item,
+            Some(
+                Named::Trait(_)
+                | Named::Alias(_)
+                | Named::Refused(_)
+                | Named::Const(_)
+                | Named::Context(_)
+                | Named::Module(_),
+            )
+            | None => continue,
+        };
+        let Some(syntax) = items.item(item).filter(|_| seen.insert(item.clone())) else {
+            continue;
+        };
+        for n in syntax.syntax().descendants() {
+            if let Some(t) = next::PathType::cast(n.clone()) {
+                typed.extend(t.segments().map(|s| s.text().to_string()));
+            }
+            todo.extend(
+                (next::NameRef::cast(n).and_then(|r| r.ident())).map(|t| t.text().to_string()),
+            );
+        }
+    }
+    typed
 }
 
 /// The expression at `at`, in any module's item.
@@ -301,13 +339,14 @@ struct Run<'a> {
     tops: bool,
     running: &'a [Key],
     main: Vec<(ItemId, next::Item)>,
+    items: &'a Loaded,
 }
 
 impl<'a> Run<'a> {
     fn new(
         db: &'a Db,
         d: &'a Decls,
-        loaded: &Loaded,
+        loaded: &'a Loaded,
         scope: &'a Scope,
         build: &'a Build,
         tops: bool,
@@ -322,6 +361,7 @@ impl<'a> Run<'a> {
             tops,
             running,
             main,
+            items: loaded,
         }
     }
 
@@ -352,9 +392,13 @@ impl<'a> Run<'a> {
         let mut admitted: BTreeSet<String> = BTreeSet::new();
         let mut keys = Vec::new();
         for (k, s) in &self.main {
+            // A run that checks an item whose type names a constant reads that constant's
+            // answer, so it runs alone, after the batch.
             let closed = |e: &next::Expr, admitted: &BTreeSet<String>| {
-                (names(e).iter())
+                let named = names(e);
+                (named.iter())
                     .all(|n| admitted.contains(n) || !(bound.contains(n) || consts.contains(n)))
+                    && typed_through(self.d, self.items, &named).is_disjoint(&consts)
             };
             match s.decl() {
                 Some(next::Decl::Const(c)) => {
