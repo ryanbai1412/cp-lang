@@ -314,6 +314,13 @@ fn an_optional_parameter_says_its_whole_type() {
 }
 
 #[test]
+fn a_char_domain_end_points_at_its_start() {
+    let src = "domain C = 'a'..=\"z\"\nprint(C.len)\n";
+    let (_, labels) = mismatch(src, "\"z\"");
+    assert_eq!(labels, ["'a'"]);
+}
+
+#[test]
 fn a_domain_end_says_what_positions_are() {
     let src = "domain V = 0..\"s\"\nprint(V.count)\n";
     let (notes, _) = mismatch(src, "\"s\"");

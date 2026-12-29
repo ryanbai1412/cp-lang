@@ -43,7 +43,7 @@ impl Infer<'_> {
                 self.b.mode.joining = want.is_none();
                 let t = self.join_ty(&e.ty.clone());
                 let e = match !o.leaves(&|n| self.traps(n)) && self.shallow(&t) != Ty::Unit {
-                    true => self.coerce(e, &t, Why::Unsaid),
+                    true => self.coerce(e, &t, Why::Checked),
                     false => e,
                 };
                 ty = Some(t);

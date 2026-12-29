@@ -232,7 +232,7 @@ impl<'a> Infer<'a> {
             let mk = |kind, ty| TExpr { kind, ty, span };
             let ty = (cx.cell_of(&c.ty)).unwrap_or_else(|| Ty::Error(cx.error_of(&c.ty, span)));
             let init = cx.expr(&value, Some(&ty));
-            let init = cx.coerce(init, &ty, Why::Unsaid);
+            let init = cx.coerce(init, &ty, Why::Place(c.span));
             let has = cx.membership(k.clone(), c.clone(), span);
             if let Some(set) = cx.index_set_held(c.clone(), k.clone(), init, span) {
                 let set = mk(TK::Block(vec![TStmt::Expr(set)], None), Ty::Unit);
@@ -266,7 +266,7 @@ impl<'a> Infer<'a> {
             return;
         };
         let init = self.expr(value, Some(&inner));
-        let init = self.coerce(init, &inner, Why::Unsaid);
+        let init = self.coerce(init, &inner, Why::Place(cell.span));
         let init = self.some(init, cell.ty.clone());
         let has = mk(TK::Field(Box::new(cell.clone()), 0), Ty::Bool);
         let set = mk(

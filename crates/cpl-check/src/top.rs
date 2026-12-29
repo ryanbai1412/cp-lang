@@ -119,8 +119,8 @@ impl Infer<'_> {
         let mut out = Vec::new();
         let want = (k.ty.as_ref()).map(|t| self.body_ty(t, &mut out));
         let mut e = self.expr(&k.init, want.as_ref());
-        if let Some(t) = &want {
-            e = self.coerce(e, t, Why::Unsaid);
+        if let (Some(t), Some(w)) = (&want, k.ty.as_ref()) {
+            e = self.coerce(e, t, Why::Written(self.at(w)));
         }
         self.close_body();
         self.zonk_expr(&mut e);

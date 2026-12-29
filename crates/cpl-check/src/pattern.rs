@@ -486,7 +486,7 @@ impl Infer<'_> {
                 binds.flawed(self.mismatch(span, &format!("`{head}(..)`"), &v.ty));
                 return None;
             }
-            let x = self.coerce(v.clone(), &Ty::Int, Why::Unsaid);
+            let x = self.coerce(v.clone(), &Ty::Int, Why::Checked);
             let at = self.domain_at(dty.clone(), x, span);
             let flag = mk(TK::Field(Box::new(at.clone()), 0), Ty::Bool);
             let val = mk(TK::Field(Box::new(at), 1), dty);

@@ -80,7 +80,7 @@ impl Infer<'_> {
             }
         }
         let v = match self.shallow(&v.ty) {
-            t if t.is_int_range() => self.coerce(v, &Ty::Int, Why::Unsaid),
+            t if t.is_int_range() => self.coerce(v, &Ty::Int, Why::Checked),
             _ => v,
         };
         let conv = self.rows.role_trait(Role::Convert).and_then(|tr| {

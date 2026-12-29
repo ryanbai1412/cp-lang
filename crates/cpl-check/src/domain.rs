@@ -37,7 +37,7 @@ impl Infer<'_> {
             false => e,
         };
         let hi = match chars {
-            true => self.coerce(hi, &Ty::Char, Why::Unsaid),
+            true => self.coerce(hi, &Ty::Char, Why::Start(lo.span)),
             false => hi,
         };
         let (lo, hi) = (code(lo), code(hi));
@@ -742,7 +742,7 @@ impl Infer<'_> {
             e.map(|e| {
                 let b = cx.expr(&e, Some(&Ty::Int));
                 let known = super::unify::known_range(&cx.b.let_ranges, &|v| cx.var_ty(v), &b);
-                let b = cx.coerce(b, &Ty::Int, Why::Unsaid);
+                let b = cx.coerce(b, &Ty::Int, Why::Position);
                 let span = b.span;
                 let b = match open {
                     true => {

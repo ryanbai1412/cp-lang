@@ -1153,7 +1153,7 @@ impl<'a> Infer<'a> {
                 let (ps, r) = self.clo_sig(c);
                 let ft = Ty::Fn(ps, Box::new(r), self.new_set());
                 if self.member_named(&ft, name.sym).is_some() {
-                    (self.coerce(recv, &ft, Why::Unsaid), ft)
+                    (self.coerce(recv, &ft, Why::Checked), ft)
                 } else {
                     (recv, rt)
                 }

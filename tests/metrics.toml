@@ -6,7 +6,7 @@ check.error-pending = { value = 0, direction = "down" }
 check.error-sites = { value = 72, direction = "down" }
 check.infer-fields = { value = 118, direction = "down" }
 check.no-error-count = { value = 2, direction = "down" }
-check.why-unsaid = { value = 65, direction = "down" }
+check.why-unsaid = { value = 56, direction = "down" }
 forms-gaps = { value = 1, direction = "down" }
 old-pipeline-lines = { value = 0, direction = "down" }
 recover.missing-typed.prefix.0 = { value = 7, direction = "down" }
