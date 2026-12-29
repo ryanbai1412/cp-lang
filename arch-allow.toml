@@ -137,7 +137,6 @@
 "crates/cpl-check/src/loops.rs" = 3
 "crates/cpl-check/src/member.rs" = 2
 "crates/cpl-check/src/memo.rs" = 1
-"crates/cpl-check/src/nest.rs" = 2
 "crates/cpl-check/src/question.rs" = 1
 "crates/cpl-check/src/recipe.rs" = 2
 "crates/cpl-check/src/requires.rs" = 3

@@ -315,8 +315,8 @@ arguments and constructors change today (`defaults.rs` ~18-44, `variants.rs` ~21
 ### 5.3 Copies, instances and constants
 
 A copy or instance of another fn (`nested`, `check_instance`) is a fresh `Check` with its own
-`Solver`, `Env` and `Sink`, as its own query; `Body::open`/`reopen` and the `check_fn` resets go,
-because each `Check` owns its state. A copy's `Sink` records no resolutions. A library constant is
+`Solver`, `Env` and `Sink`, as its own query; the `check_fn` resets go, because each `Check`
+owns its state (done: `Body::open`/`reopen` deleted, as every body already starts fresh). A copy's `Sink` records no resolutions. A library constant is
 `const_body(c)`, which reads global ranges from top-level facts, never the reader's body; a cycle
 is the database's cycle diagnostic. Until K6b deletes per-instance checking, a copy's
 diagnostics are deduplicated by (node, code) against the generic check's.

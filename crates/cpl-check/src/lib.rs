@@ -1534,7 +1534,6 @@ impl<'a> Infer<'a> {
             .collect()
     }
     fn check_fn(&mut self, id: FnId, frames: Vec<CtxFrame>) -> TypedFn {
-        let outer = self.b.open();
         // An instance copy solves its own variables for what its caller left open, and the
         // caller takes the answer (`check_instance`): each body stays its own store.
         let mut inst = self.copies.inst.take();
@@ -1766,7 +1765,6 @@ impl<'a> Infer<'a> {
             self.copies.inst_done = done.iter().map(|t| self.concrete(t)).collect();
         }
         self.sink.leave_body(outer_said);
-        self.b.reopen(outer);
         out
     }
 }

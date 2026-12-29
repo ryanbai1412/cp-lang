@@ -50,7 +50,7 @@ impl Infer<'_> {
     fn close_vars(&mut self) {
         let own = |x: usize| !self.b.solver.tys.foreign(x);
         let mut classes: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
-        for x in (self.b.solver.tys.base..self.b.solver.tys.end()).filter(|&x| own(x)) {
+        for x in (0..self.b.solver.tys.end()).filter(|&x| own(x)) {
             if let Ty::Var(r) = self.shallow_var(&Ty::Var(x)) {
                 if own(r) {
                     classes.entry(r).or_default().push(x);
@@ -111,7 +111,7 @@ impl Infer<'_> {
     /// `let x = read()` says nothing of what `read`'s `T` is.
     /// What a variable left open at `at` stood for.
     pub(super) fn open_kind(&self, at: &SourceId) -> Option<VarKind> {
-        (self.b.solver.tys.base..self.b.solver.tys.end())
+        (0..self.b.solver.tys.end())
             .find(|&x| self.b.solver.tys[x].origin.at == *at)
             .map(|x| self.b.solver.tys[x].origin.kind)
     }

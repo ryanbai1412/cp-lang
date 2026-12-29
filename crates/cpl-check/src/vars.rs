@@ -75,7 +75,7 @@ impl Infer<'_> {
     /// editor's offers, made last, probe with variables of their own.
     pub(super) fn open_own(&self) -> usize {
         let own = |x: usize| !self.b.solver.tys.foreign(x);
-        (self.b.solver.tys.base..self.b.solver.tys.end())
+        (0..self.b.solver.tys.end())
             .filter(|&x| own(x))
             .filter(|&x| matches!(self.shallow_var(&Ty::Var(x)), Ty::Var(r) if own(r)))
             .count()

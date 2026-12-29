@@ -53,118 +53,41 @@ pub(super) enum Generic {
     Alias(decls::AliasId),
 }
 
-/// One body's type or set variables. They are numbered from `base` on, after those of the
-/// body around it, so a number this body did not make is told apart: one below `base`, or
-/// one of a body checked to its end inside it (`closed`), is another body's.
+/// One body's type or set variables; a number past them is another body's.
 #[derive(Debug, Clone)]
 pub(super) struct Vars<T> {
-    pub(super) base: usize,
     pub(super) vars: Vec<T>,
-    pub(super) closed: Vec<std::ops::Range<usize>>,
 }
 
 impl<T> Default for Vars<T> {
     fn default() -> Self {
-        Vars {
-            base: 0,
-            vars: Vec::new(),
-            closed: Vec::new(),
-        }
+        Vars { vars: Vec::new() }
     }
 }
 
 impl<T> Vars<T> {
     pub(super) fn end(&self) -> usize {
-        self.base + self.vars.len()
+        self.vars.len()
     }
     pub(super) fn push(&mut self, v: T) -> usize {
         self.vars.push(v);
         self.end() - 1
     }
-    /// The store of a body opened inside this one.
-    pub(super) fn after(&self) -> Vars<T> {
-        Vars {
-            base: self.end(),
-            ..Vars::default()
-        }
-    }
     /// Whether `x` is another body's variable.
     pub(super) fn foreign(&self, x: usize) -> bool {
-        x < self.base || x >= self.end() || unify::in_closed(&self.closed, x)
-    }
-    /// Takes back the numbers of `inner`, a body opened inside this one and now checked to its end.
-    pub(super) fn close(&mut self, inner: Vars<T>) {
-        debug_assert_eq!(inner.base, self.end());
-        let end = inner.end();
-        self.vars.extend(inner.vars);
-        unify::close(&mut self.closed, inner.base..end);
+        x >= self.end()
     }
 }
 
 impl<T> std::ops::Index<usize> for Vars<T> {
     type Output = T;
     fn index(&self, x: usize) -> &T {
-        &self.vars[x - self.base]
+        &self.vars[x]
     }
 }
 
 impl<T> std::ops::IndexMut<usize> for Vars<T> {
     fn index_mut(&mut self, x: usize) -> &mut T {
-        &mut self.vars[x - self.base]
-    }
-}
-
-/// What a body keeps of its own while another body is checked inside it: each body's
-/// variables start at its `base`, and what it left to decide at its close stays its own.
-pub(super) struct Outer {
-    tys: Vars<TyVar>,
-    sets: Vars<SetVar>,
-    foreign: u32,
-    adds: Adds,
-    records: (Vec<LambdaId>, Vec<AddedId>),
-    rejects: Vec<(cpl_base::ids::SourceId, formal::Rejected)>,
-    unmet_said: std::collections::HashMap<(cpl_base::ids::SourceId, Ty, TraitId), Cause>,
-    left_parts: HashSet<cpl_base::ids::SourceId>,
-    defaulted: Vec<(StructId, Vec<Ty>)>,
-    default_int: Vec<Ty>,
-    obligations: Vec<(Ty, decls::TraitRef, cpl_base::ids::SourceId, Origin)>,
-    list_doms: Vec<(Ty, usize, Span)>,
-}
-
-impl Body {
-    /// Opens a body inside this one, its variables numbered after this one's.
-    pub(super) fn open(&mut self) -> Outer {
-        let (tys, sets) = (self.solver.tys.after(), self.solver.sets.after());
-        Outer {
-            tys: std::mem::replace(&mut self.solver.tys, tys),
-            sets: std::mem::replace(&mut self.solver.sets, sets),
-            foreign: std::mem::take(&mut self.once.foreign),
-            adds: std::mem::take(&mut self.adds),
-            records: std::mem::take(&mut self.records),
-            rejects: std::mem::take(&mut self.close.rejects),
-            unmet_said: std::mem::take(&mut self.once.unmet_said),
-            left_parts: std::mem::take(&mut self.once.left_parts),
-            defaulted: std::mem::take(&mut self.close.defaulted),
-            default_int: std::mem::take(&mut self.close.default_int),
-            obligations: std::mem::take(&mut self.close.obligations),
-            list_doms: std::mem::take(&mut self.close.list_doms),
-        }
-    }
-    /// Gives the body around the closed one back what `open` kept.
-    pub(super) fn reopen(&mut self, o: Outer) {
-        let tys = std::mem::replace(&mut self.solver.tys, o.tys);
-        let sets = std::mem::replace(&mut self.solver.sets, o.sets);
-        self.solver.tys.close(tys);
-        self.solver.sets.close(sets);
-        self.once.foreign = o.foreign;
-        (self.adds, self.records) = (o.adds, o.records);
-        (self.close.rejects, self.close.defaulted) = (o.rejects, o.defaulted);
-        self.once.unmet_said = o.unmet_said;
-        self.once.left_parts = o.left_parts;
-        (
-            self.close.default_int,
-            self.close.obligations,
-            self.close.list_doms,
-        ) = (o.default_int, o.obligations, o.list_doms);
+        &mut self.vars[x]
     }
 }
