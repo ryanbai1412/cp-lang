@@ -285,3 +285,10 @@ fn a_keep_assignment_points_at_its_place() {
     let (_, labels) = mismatch(src, "\"s\"");
     assert_eq!(labels, ["m"]);
 }
+
+#[test]
+fn a_domain_end_says_what_positions_are() {
+    let src = "domain V = 0..\"s\"\nprint(V.count)\n";
+    let (notes, _) = mismatch(src, "\"s\"");
+    assert_eq!(notes, ["the domain's positions are `Int`"]);
+}

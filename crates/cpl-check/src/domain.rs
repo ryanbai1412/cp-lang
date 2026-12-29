@@ -114,8 +114,8 @@ impl Infer<'_> {
         } else {
             most.map(|m| m.saturating_sub(1))
         };
-        let lo = self.coerce(lo, &Ty::Int, Why::Unsaid);
-        let hi = self.coerce(hi, &Ty::Int, Why::Unsaid);
+        let lo = self.coerce(lo, &Ty::Int, Why::Position);
+        let hi = self.coerce(hi, &Ty::Int, Why::Position);
         let end = if let (true, TK::Int(k)) = (inclusive, &hi.kind) {
             let k = k.checked_add(1).map_or(TK::Error, TK::Int);
             TExpr { kind: k, ..hi }
