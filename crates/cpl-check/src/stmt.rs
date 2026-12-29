@@ -1011,11 +1011,11 @@ impl<'a> Infer<'a> {
                 Ty::Clo(c) => {
                     let (ps, r) = self.clo_sig(&c);
                     let slot = Ty::Fn(ps, Box::new(r), self.new_set());
-                    self.coerce(v, &slot, Why::Unsaid)
+                    self.coerce(v, &slot, Why::Checked)
                 }
                 Ty::Fn(ps, r, set) if !matches!(self.shallow_set(&set), SetTy::Var(_)) => {
                     let slot = Ty::Fn(ps, r, self.new_set());
-                    self.coerce(v, &slot, Why::Unsaid)
+                    self.coerce(v, &slot, Why::Checked)
                 }
                 _ => v,
             },

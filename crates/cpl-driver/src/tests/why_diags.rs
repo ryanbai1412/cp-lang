@@ -294,6 +294,13 @@ fn a_yield_says_what_its_generator_yields() {
 }
 
 #[test]
+fn a_generator_body_says_what_it_yields() {
+    let src = "fn gen() -> yields Int = [\"s\"]\nfor x in gen(): print(x)\n";
+    let (notes, _) = mismatch(src, "[\"s\"]");
+    assert_eq!(notes, ["`gen` yields `Int`"]);
+}
+
+#[test]
 fn a_logic_operand_says_what_its_operator_takes() {
     let (notes, _) = mismatch("let b = 1 and true\n", "1 and");
     assert_eq!(notes, ["`and` takes `Bool`s"]);

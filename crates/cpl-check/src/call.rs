@@ -1277,7 +1277,7 @@ impl Infer<'_> {
                 continue;
             }
             let ty = self.unrecorded(|cx| cx.body_ty_open(w, &[], pre, false));
-            let checked = self.coerce(v.clone(), &ty, Why::Unsaid);
+            let checked = self.coerce(v.clone(), &ty, Why::Written(self.at(w)));
             let tmp = self.temp("$jagged", ty);
             pre.push(TStmt::Let(tmp, checked));
         }
