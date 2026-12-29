@@ -1196,8 +1196,7 @@ impl<'a> Infer<'a> {
             }
             None if (self.b.decl).is_some_and(|f| self.items.f(f).lends.is_some()) => {
                 let (ret, why) = self.b.ret.clone();
-                let v = self.expr(place, Some(&ret));
-                let v = self.coerce(v, &ret, why);
+                let v = self.expr_to(place, &ret, why);
                 out.push(TStmt::Return(Some(v)));
             }
             _ => {
@@ -1269,8 +1268,7 @@ impl<'a> Infer<'a> {
                     ty: Ty::Int,
                     span,
                 };
-                let hi = self.expr(&count, Some(&Ty::Int));
-                let hi = self.coerce(hi, &Ty::Int, Why::Repeat);
+                let hi = self.expr_to(&count, &Ty::Int, Why::Repeat);
                 self.b.loops += 1;
                 self.b.scopes.push(HashMap::new());
                 let var = self.temp("$each", Ty::Int);
@@ -1281,10 +1279,7 @@ impl<'a> Infer<'a> {
             }
             next::Stmt::Return(r) => {
                 let (ret, why) = self.b.ret.clone();
-                let v = r.value().map(|e| {
-                    let v = self.expr(&e, Some(&ret));
-                    self.coerce(v, &ret, why)
-                });
+                let v = r.value().map(|e| self.expr_to(&e, &ret, why));
                 out.push(TStmt::Return(v));
             }
             next::Stmt::Break(b) => {

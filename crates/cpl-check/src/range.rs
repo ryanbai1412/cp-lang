@@ -137,10 +137,7 @@ impl Infer<'_> {
                     value: ArgValue::Written(v),
                     ..
                 }],
-            ) => {
-                let x = self.expr(v, Some(&Ty::Int));
-                Some(self.coerce(x, &Ty::Int, Why::Param(m, 0)))
-            }
+            ) => Some(self.expr_to(v, &Ty::Int, Why::Param(m, 0))),
             Some(_) => return None,
         };
         let Intrinsic::Domain(op) = op else {
@@ -424,18 +421,14 @@ impl Infer<'_> {
         }
         let v = match &dty {
             Ty::Dom(i) if self.domains[&i].chars => {
-                let c = self.expr(x, Some(&Ty::Char));
-                let c = self.coerce(c, &Ty::Char, Why::Position);
+                let c = self.expr_to(x, &Ty::Char, Why::Position);
                 TExpr {
                     kind: TK::CodeOf(Box::new(c)),
                     ty: Ty::Int,
                     span,
                 }
             }
-            _ => {
-                let v = self.expr(x, Some(&Ty::Int));
-                self.coerce(v, &Ty::Int, Why::Position)
-            }
+            _ => self.expr_to(x, &Ty::Int, Why::Position),
         };
         TExpr {
             kind: TK::DomFrom(dty.clone(), Box::new(v), CheckKind::Domain),
@@ -619,8 +612,7 @@ impl Infer<'_> {
         span: Span,
     ) -> TExpr {
         let t = lo.ty.clone();
-        let hi = self.expr(hi, Some(&t));
-        let hi = self.coerce(hi, &t, Why::Start(lo.span));
+        let hi = self.expr_to(hi, &t, Why::Start(lo.span));
         // `I128` and `U64` ends have positions: their struct takes the ends as written, whether
         // the end is in, and the step (R01.8.4).
         if matches!(self.shallow(&t), Ty::I128 | Ty::U64) {
@@ -749,10 +741,7 @@ impl Infer<'_> {
             false => (int(TK::Int(0)), if inclusive { past(v) } else { v }),
         };
         let step = match step {
-            Some(k) => {
-                let k = self.expr(k, Some(&Ty::Int));
-                self.coerce(k, &Ty::Int, Why::Step)
-            }
+            Some(k) => self.expr_to(k, &Ty::Int, Why::Step),
             None => int(TK::Int(1)),
         };
         Ok((vec![l, h, step], Ty::Int))
