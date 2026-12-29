@@ -417,7 +417,8 @@ mod tests {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
         let [(_, sites), (_, fields), (_, pending), (_, counts), (_, bools), (_, unsaid)] =
             measure(root).unwrap();
-        assert!(sites > 0 && fields > 0 && counts > 0 && bools > 0 && unsaid > 0);
+        assert!(sites > 0 && fields > 0 && counts > 0 && unsaid > 0);
         assert_eq!(pending, 0, "`Cause::Pending` is deleted");
+        assert_eq!(bools, 0, "every comparison outside unify answers a clash");
     }
 }
