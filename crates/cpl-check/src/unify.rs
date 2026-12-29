@@ -234,6 +234,8 @@ impl<'a> Infer<'a> {
                     self.own_set(x);
                     self.own_set(y);
                     // Both are roots: `shallow_set` followed the links.
+                    self.log_set(x);
+                    self.log_set(y);
                     let was = std::mem::replace(&mut self.b.solver.sets[x], SetVar::Link(y));
                     if let (SetVar::Root(ms), SetVar::Root(into)) =
                         (was, &mut self.b.solver.sets[y])
@@ -246,6 +248,7 @@ impl<'a> Infer<'a> {
             (SetTy::Var(x), other) | (other, SetTy::Var(x)) => {
                 // A variable with members cannot become someone else's set: the members would be lost.
                 let empty = matches!(&self.b.solver.sets[x], SetVar::Root(ms) if ms.is_empty());
+                self.log_set(x);
                 if empty {
                     self.own_set(x);
                     self.b.solver.sets[x] = SetVar::Bound(other);
@@ -1146,6 +1149,7 @@ impl<'a> Infer<'a> {
                 }
                 match self.shallow_set(set) {
                     SetTy::Var(v) => {
+                        self.log_set(v);
                         if let SetVar::Root(ms) = &mut self.b.solver.sets[v] {
                             ms.push(Member::Clo((**c).clone()));
                         }
@@ -1196,6 +1200,7 @@ impl<'a> Infer<'a> {
                         e
                     }
                     (_, SetTy::Var(v)) => {
+                        self.log_set(*v);
                         if let SetVar::Root(ms) = &mut self.b.solver.sets[*v] {
                             ms.push(Member::Sub(a.clone()));
                         }

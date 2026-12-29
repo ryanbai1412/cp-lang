@@ -485,6 +485,7 @@ pub struct RangeInfo {
     /// Where the type is written.
     at: Span,
 }
+#[derive(Clone)]
 enum SetVar {
     Link(usize),
     Root(Vec<Member>),

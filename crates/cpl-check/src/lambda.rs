@@ -53,6 +53,7 @@ impl<'a> Infer<'a> {
             match self.shallow_set(s) {
                 SetTy::Var(v) => {
                     self.own_set(v);
+                    self.log_set(v);
                     if let super::SetVar::Root(ms) = &mut self.b.solver.sets[v] {
                         ms.push(m);
                     }

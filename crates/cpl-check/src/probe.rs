@@ -51,6 +51,12 @@ impl Infer<'_> {
             self.b.solver.undo.push(was);
         }
     }
+    pub(super) fn log_set(&mut self, x: usize) {
+        if self.b.solver.trials > 0 {
+            let was = Undo::Set(x, self.b.solver.sets[x].clone());
+            self.b.solver.undo.push(was);
+        }
+    }
     /// Puts back each write logged since `to`, newest first.
     fn roll_back(&mut self, to: usize) {
         while self.b.solver.undo.len() > to {
@@ -59,6 +65,7 @@ impl Infer<'_> {
                     let v = &mut self.b.solver.tys[x];
                     (v.solved, v.failed) = (solved, failed);
                 }
+                Some(Undo::Set(x, was)) => self.b.solver.sets[x] = was,
                 Some(Undo::Decided(x)) => self.b.decided.forget(x),
                 None => break,
             }

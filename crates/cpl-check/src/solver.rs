@@ -21,6 +21,8 @@ pub(super) struct Solver {
 pub(super) enum Undo {
     /// Type variable `x`'s solution and remembered failure before the write.
     Var(usize, Option<Ty>, Option<Cause>),
+    /// Set variable `x` before the write.
+    Set(usize, SetVar),
     /// The use that decided variable `x`, first noted inside the trial.
     Decided(usize),
 }
