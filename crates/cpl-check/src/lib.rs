@@ -32,6 +32,7 @@ mod call;
 mod cases;
 mod clash;
 mod close;
+mod coerce;
 mod counted;
 mod cut_literal;
 mod decided;

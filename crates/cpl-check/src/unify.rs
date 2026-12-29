@@ -1,6 +1,5 @@
 //! Type and function-set variables: unification, coercion, display.
 
-use super::member::Called;
 use super::variants::int_conversion;
 use super::*;
 use cpl_base::unbuilt::Unbuilt;
@@ -696,7 +695,7 @@ impl<'a> Infer<'a> {
     /// A store of `e` into a range whose least value lies in `least` and greatest in `most`,
     /// decided when checked: a constant outside every value the range can take is E0902, and a
     /// value inside every one needs no check (R03.1.10). `None` leaves it to run time.
-    fn proved_store(
+    pub(super) fn proved_store(
         &mut self,
         e: &TExpr,
         least: Option<(i64, i64)>,
@@ -757,7 +756,7 @@ impl<'a> Infer<'a> {
     /// A range type's end as a run-time value: a constant, or the global of the top-level `let`
     /// it names (R02.10.3), made before any body is checked; `less` is one below it, for an
     /// excluded end.
-    fn range_end(&mut self, end: &cpl_ty::ty::End, less: bool, span: Span) -> TExpr {
+    pub(super) fn range_end(&mut self, end: &cpl_ty::ty::End, less: bool, span: Span) -> TExpr {
         use cpl_ty::ty::End;
         let mk = |kind| TExpr {
             kind,
@@ -1022,58 +1021,10 @@ impl<'a> Infer<'a> {
             (r, Ty::Int) if r.is_int_range() => TExpr { ty: Ty::Int, ..e },
             (Ty::RangeOf(a), Ty::RangeOf(b)) if a == b => e,
             (h, Ty::RangeTo(d, m, lo, k)) if *h == Ty::Int || h.is_int_range() => {
-                let int = |i| TExpr {
-                    kind: TK::Int(i),
-                    ty: Ty::Int,
-                    span,
-                };
-                let (lo, k, m) = (*lo, *k, *m);
-                let text = self.items.f(m).name.clone();
-                let name = Called {
-                    id: None,
-                    text: &text,
-                    sym: self.syms.get(&text),
-                    span,
-                };
-                let Some(end) = self.domain_fn_of((**d).clone(), m, name, None, span) else {
-                    let what = format!("`{}` has no `{}`", self.show(d), text);
-                    self.err(span, Msg::verdict(cpl_diag::codes::UNKNOWN_FIELD, what));
-                    return TExpr { ty: want_s, ..e };
-                };
-                let end = match k {
-                    0 => end,
-                    k => TExpr {
-                        kind: TK::Bin(BinOp::Add, Box::new(end), Box::new(int(k))),
-                        ty: Ty::Int,
-                        span,
-                    },
-                };
-                let v = TExpr { ty: Ty::Int, ..e };
-                let v = self.checked_between(v, Some(int(lo)), Some(end), span);
-                TExpr { ty: want_s, ..v }
+                self.range_to_store(e, d, *m, (*lo, *k), &want_s)
             }
             (h, Ty::RangeOf(r)) if *h == Ty::Int || h.is_int_range() => {
-                let end = |v: Option<VarRef>| {
-                    v.map(|v| TExpr {
-                        kind: TK::Var(v),
-                        ty: Ty::Int,
-                        span,
-                    })
-                };
-                // Each end's slot keeps what it can be, so a store is proved as with fixed ends.
-                let held = |v: Option<VarRef>, open: i64| match v {
-                    Some(v) => self.b.let_ranges.get(&v).copied(),
-                    None => Some((open, open)),
-                };
-                let RangeInfo { lo, hi, .. } = self.range_info(r);
-                let (least, most) = (held(lo, i64::MIN), held(hi, i64::MAX));
-                if let Some(done) = self.proved_store(&e, least, most, &want_s, span) {
-                    return done;
-                }
-                let (lo, hi) = (end(lo), end(hi));
-                let v = TExpr { ty: Ty::Int, ..e };
-                let v = self.checked_between(v, lo, hi, span);
-                TExpr { ty: want_s, ..v }
+                self.range_of_store(e, r, &want_s)
             }
             (h, Ty::RangeEnds { lo, hi, inclusive })
                 if (*h == Ty::Int || h.is_int_range())
@@ -1084,151 +1035,15 @@ impl<'a> Infer<'a> {
                         self.b.decl.map_or(&[][..], |f| self.facts.value_params(f)),
                     ) =>
             {
-                let (lo, hi, inclusive) = (lo.clone(), hi.clone(), *inclusive);
-                // A top-level `let` end lies in its declared range: a constant outside every
-                // value the range can take is an error now, and a value inside every one needs
-                // no check (R03.1.10).
-                let least = lo.bounds();
-                let most = (hi.bounds()).map(|(a, b)| match inclusive {
-                    true => (a, b),
-                    false => (a.saturating_sub(1), b.saturating_sub(1)),
-                });
-                if let Some(done) = self.proved_store(&e, least, most, &want_s, span) {
-                    return done;
-                }
-                let lo = self.range_end(&lo, false, span);
-                let hi = self.range_end(&hi, !inclusive, span);
-                let v = TExpr { ty: Ty::Int, ..e };
-                let v = self.checked_between(v, Some(lo), Some(hi), span);
-                TExpr { ty: want_s, ..v }
+                self.range_ends_store(e, (lo, hi, *inclusive), &want_s)
             }
             (Ty::Range(a, b), Ty::Range(lo, hi)) if lo <= a && b <= hi => TExpr { ty: want_s, ..e },
             (h, Ty::Range(lo, hi)) if *h == Ty::Int || h.is_int_range() => {
-                let (lo, hi) = (*lo, *hi);
-                // A constant is checked here, not when the program runs (R03.1.10), and so is
-                // arithmetic on the `let`s that keep one (R02.10.2); a value known to fit needs
-                // no check.
-                if let Some(done) =
-                    self.proved_store(&e, Some((lo, lo)), Some((hi, hi)), &want_s, span)
-                {
-                    return done;
-                }
-                let int = |i| TExpr {
-                    kind: TK::Int(i),
-                    ty: Ty::Int,
-                    span,
-                };
-                let v = TExpr { ty: Ty::Int, ..e };
-                let v = self.checked_between(v, Some(int(lo)), Some(int(hi)), span);
-                TExpr { ty: want_s, ..v }
+                self.range_store(e, *lo, *hi, &want_s)
             }
-            (Ty::Clo(c), Ty::Fn(ps, r, set)) => {
-                let (cps, cr) = self.clo_sig(c);
-                // The result is joined even when the parameters don't fit, so the error is the only one.
-                let fits =
-                    cps.len() == ps.len() && cps.iter().zip(ps).all(|(x, y)| self.unify(x, y));
-                let ok = self.unify(&cr, r.result()) && fits;
-                if !ok {
-                    self.err(
-                        span,
-                        Msg::verdict(
-                            cpl_diag::codes::TYPE_MISMATCH,
-                            format!("this function does not fit `{}`", self.show(&want_s)),
-                        ),
-                    );
-                }
-                match self.shallow_set(set) {
-                    SetTy::Var(v) => {
-                        self.log_set(v);
-                        if let SetVar::Root(ms) = &mut self.b.solver.sets[v] {
-                            ms.push(Member::Clo((**c).clone()));
-                        }
-                    }
-                    SetTy::Param(i) => {
-                        if let Some(f) = self.b.decl {
-                            let m = Member::Clo((**c).clone());
-                            self.param_add((f, i), [m]);
-                        }
-                    }
-                    SetTy::Global(g, k) => {
-                        let m = Member::Clo((**c).clone());
-                        self.global_add((g, k), [m]);
-                    }
-                    _ => self.err(
-                        span,
-                        Msg::internal("a function value is put in a set no fn or call owns"),
-                    ),
-                }
-                TExpr {
-                    kind: TK::Inject(Box::new(e)),
-                    ty: want_s,
-                    span,
-                }
-            }
+            (Ty::Clo(c), Ty::Fn(ps, r, set)) => self.clo_into_fn(e, c, (ps, r, set), &want_s),
             (Ty::Fn(p1, r1, s1), Ty::Fn(p2, r2, s2)) => {
-                let ok = p1.len() == p2.len()
-                    && p1.iter().zip(p2).all(|(x, y)| self.unify(x, y))
-                    && self.unify_result(r1, r2);
-                if !ok {
-                    let text = format!(
-                        "expected `{}`, found `{}`",
-                        self.show(&want_s),
-                        self.show(&have)
-                    );
-                    let clash = self.clash(&have, &want_s);
-                    self.report(
-                        span,
-                        Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, text),
-                        clash,
-                    );
-                }
-                let (a, b) = (self.shallow_set(s1), self.shallow_set(s2));
-                match (&a, &b) {
-                    _ if a == b => e,
-                    (SetTy::Var(_), SetTy::Var(_)) if !self.b.joining => {
-                        self.unify_set(&a, &b);
-                        e
-                    }
-                    (_, SetTy::Var(v)) => {
-                        self.log_set(*v);
-                        if let SetVar::Root(ms) = &mut self.b.solver.sets[*v] {
-                            ms.push(Member::Sub(a.clone()));
-                        }
-                        TExpr {
-                            kind: TK::Widen(Box::new(e)),
-                            ty: want_s,
-                            span,
-                        }
-                    }
-                    (SetTy::Var(_), _) => {
-                        self.unify_set(&a, &b);
-                        e
-                    }
-                    // Into a global's own set: the program puts `a` in it.
-                    (_, SetTy::Global(g, k)) => {
-                        let m = Member::Sub(a.clone());
-                        self.global_add((*g, *k), [m]);
-                        TExpr {
-                            kind: TK::Widen(Box::new(e)),
-                            ty: want_s,
-                            span,
-                        }
-                    }
-                    // Into the fn's own set parameter, which each call passes: the fn adds `a`.
-                    (_, SetTy::Param(j)) if let Some(g) = self.b.decl => {
-                        let m = Member::Sub(a.clone());
-                        self.param_add((g, *j), [m]);
-                        TExpr {
-                            kind: TK::Widen(Box::new(e)),
-                            ty: want_s,
-                            span,
-                        }
-                    }
-                    _ => {
-                        self.err(span, Unbuilt::FnValueSetsDiffer);
-                        e
-                    }
-                }
+                self.fn_into_fn(e, &have, (p1, r1, s1), (p2, r2, s2), &want_s)
             }
             // A struct whose function fields hold fewer functions than the slot allows is rebuilt field by field.
             (Ty::Struct(d1, t1, s1), Ty::Struct(d2, t2, s2))
@@ -1240,40 +1055,7 @@ impl<'a> Infer<'a> {
                             && matches!(b, SetTy::Var(_) | SetTy::Param(_) | SetTy::Global(..))
                     }) =>
             {
-                for (x, y) in t1.iter().zip(t2) {
-                    self.unify(x, y);
-                }
-                let fields = self.items.s(*d1).fields.clone();
-                let (from, to) = (Subst { tys: t1, sets: s1 }, Subst { tys: t2, sets: s2 });
-                self.b.scopes.push(HashMap::new());
-                let tmp = self.temp("$widen", have.clone());
-                let read = TExpr {
-                    kind: TK::Var(tmp),
-                    ty: have.clone(),
-                    span,
-                };
-                let mut out = Vec::new();
-                for (i, (_, fty)) in fields.iter().enumerate() {
-                    let f = TExpr {
-                        kind: TK::Field(Box::new(read.clone()), i),
-                        ty: from.ty(fty),
-                        span,
-                    };
-                    out.push(self.coerce(f, &to.ty(fty), Why::Unsaid));
-                }
-                self.b.scopes.pop();
-                TExpr {
-                    kind: TK::Block(
-                        vec![TStmt::Let(tmp, e)],
-                        Some(Box::new(TExpr {
-                            kind: TK::Struct(out),
-                            ty: want_s.clone(),
-                            span,
-                        })),
-                    ),
-                    ty: want_s,
-                    span,
-                }
+                self.widen_struct(e, &have, *d1, (t1, s1), (t2, s2), &want_s)
             }
             _ if let Some(read) = self.reading(&have, &want_s) => self.read_through(read, e, want),
             _ => {
@@ -1324,7 +1106,7 @@ impl<'a> Infer<'a> {
     }
     /// A fn result `have` fits slot `want`: the types unify, and an owned result fits a `lends`
     /// slot, never the reverse (R05.10.18).
-    fn unify_result(&mut self, have: &Ty, want: &Ty) -> bool {
+    pub(super) fn unify_result(&mut self, have: &Ty, want: &Ty) -> bool {
         let lends = |t: &Ty| matches!(t, Ty::Lends(_));
         self.unify(have.result(), want.result()) && (lends(want) || !lends(have))
     }
@@ -1579,5 +1361,178 @@ fn consts_in(values: &dyn Consts, t: &Ty) -> Ty {
             s.clone(),
         ),
         _ => t.clone(),
+    }
+}
+
+impl Infer<'_> {
+    /// A closure into a fn type: its signature joined, and it a member of the fn's set.
+    pub(super) fn clo_into_fn(
+        &mut self,
+        e: TExpr,
+        c: &CloRef,
+        (ps, r, set): (&[Ty], &Ty, &SetTy),
+        want_s: &Ty,
+    ) -> TExpr {
+        let span = e.span;
+        let (cps, cr) = self.clo_sig(c);
+        // The result is joined even when the parameters don't fit, so the error is the only one.
+        let fits = cps.len() == ps.len() && cps.iter().zip(ps).all(|(x, y)| self.unify(x, y));
+        let ok = self.unify(&cr, r.result()) && fits;
+        if !ok {
+            self.err(
+                span,
+                Msg::verdict(
+                    cpl_diag::codes::TYPE_MISMATCH,
+                    format!("this function does not fit `{}`", self.show(want_s)),
+                ),
+            );
+        }
+        match self.shallow_set(set) {
+            SetTy::Var(v) => {
+                self.log_set(v);
+                if let SetVar::Root(ms) = &mut self.b.solver.sets[v] {
+                    ms.push(Member::Clo(c.clone()));
+                }
+            }
+            SetTy::Param(i) => {
+                if let Some(f) = self.b.decl {
+                    let m = Member::Clo(c.clone());
+                    self.param_add((f, i), [m]);
+                }
+            }
+            SetTy::Global(g, k) => {
+                let m = Member::Clo(c.clone());
+                self.global_add((g, k), [m]);
+            }
+            _ => self.err(
+                span,
+                Msg::internal("a function value is put in a set no fn or call owns"),
+            ),
+        }
+        TExpr {
+            kind: TK::Inject(Box::new(e)),
+            ty: want_s.clone(),
+            span,
+        }
+    }
+    /// A fn value into another fn type: signatures joined, its set widened into the slot's.
+    pub(super) fn fn_into_fn(
+        &mut self,
+        e: TExpr,
+        have: &Ty,
+        (p1, r1, s1): (&[Ty], &Ty, &SetTy),
+        (p2, r2, s2): (&[Ty], &Ty, &SetTy),
+        want_s: &Ty,
+    ) -> TExpr {
+        let span = e.span;
+        let ok = p1.len() == p2.len()
+            && p1.iter().zip(p2).all(|(x, y)| self.unify(x, y))
+            && self.unify_result(r1, r2);
+        if !ok {
+            let text = format!(
+                "expected `{}`, found `{}`",
+                self.show(want_s),
+                self.show(have)
+            );
+            let clash = self.clash(have, want_s);
+            self.report(
+                span,
+                Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, text),
+                clash,
+            );
+        }
+        let (a, b) = (self.shallow_set(s1), self.shallow_set(s2));
+        match (&a, &b) {
+            _ if a == b => e,
+            (SetTy::Var(_), SetTy::Var(_)) if !self.b.joining => {
+                self.unify_set(&a, &b);
+                e
+            }
+            (_, SetTy::Var(v)) => {
+                self.log_set(*v);
+                if let SetVar::Root(ms) = &mut self.b.solver.sets[*v] {
+                    ms.push(Member::Sub(a.clone()));
+                }
+                TExpr {
+                    kind: TK::Widen(Box::new(e)),
+                    ty: want_s.clone(),
+                    span,
+                }
+            }
+            (SetTy::Var(_), _) => {
+                self.unify_set(&a, &b);
+                e
+            }
+            // Into a global's own set: the program puts `a` in it.
+            (_, SetTy::Global(g, k)) => {
+                let m = Member::Sub(a.clone());
+                self.global_add((*g, *k), [m]);
+                TExpr {
+                    kind: TK::Widen(Box::new(e)),
+                    ty: want_s.clone(),
+                    span,
+                }
+            }
+            // Into the fn's own set parameter, which each call passes: the fn adds `a`.
+            (_, SetTy::Param(j)) if let Some(g) = self.b.decl => {
+                let m = Member::Sub(a.clone());
+                self.param_add((g, *j), [m]);
+                TExpr {
+                    kind: TK::Widen(Box::new(e)),
+                    ty: want_s.clone(),
+                    span,
+                }
+            }
+            _ => {
+                self.err(span, Unbuilt::FnValueSetsDiffer);
+                e
+            }
+        }
+    }
+    /// A struct rebuilt field by field, so its function fields widen into the slot's sets.
+    pub(super) fn widen_struct(
+        &mut self,
+        e: TExpr,
+        have: &Ty,
+        d1: StructId,
+        (t1, s1): (&[Ty], &[SetTy]),
+        (t2, s2): (&[Ty], &[SetTy]),
+        want_s: &Ty,
+    ) -> TExpr {
+        let span = e.span;
+        for (x, y) in t1.iter().zip(t2) {
+            self.unify(x, y);
+        }
+        let fields = self.items.s(d1).fields.clone();
+        let (from, to) = (Subst { tys: t1, sets: s1 }, Subst { tys: t2, sets: s2 });
+        self.b.scopes.push(HashMap::new());
+        let tmp = self.temp("$widen", have.clone());
+        let read = TExpr {
+            kind: TK::Var(tmp),
+            ty: have.clone(),
+            span,
+        };
+        let mut out = Vec::new();
+        for (i, (_, fty)) in fields.iter().enumerate() {
+            let f = TExpr {
+                kind: TK::Field(Box::new(read.clone()), i),
+                ty: from.ty(fty),
+                span,
+            };
+            out.push(self.coerce(f, &to.ty(fty), Why::Unsaid));
+        }
+        self.b.scopes.pop();
+        TExpr {
+            kind: TK::Block(
+                vec![TStmt::Let(tmp, e)],
+                Some(Box::new(TExpr {
+                    kind: TK::Struct(out),
+                    ty: want_s.clone(),
+                    span,
+                })),
+            ),
+            ty: want_s.clone(),
+            span,
+        }
     }
 }
