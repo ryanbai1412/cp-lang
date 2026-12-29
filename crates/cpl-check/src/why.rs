@@ -27,6 +27,8 @@ pub(super) enum Why {
     Step,
     /// The `if` branch whose value gave the chain its type.
     Branch(Span),
+    /// The operand of `-x`, `not x` or `~x`.
+    Prefix(UnOp),
 }
 
 impl Infer<'_> {
@@ -83,6 +85,9 @@ impl Infer<'_> {
                 (msg.labels).push((self.b.item.at(at), gives));
             }
             Why::Branch(_) => {}
+            Why::Prefix(op) => msg
+                .notes
+                .push(format!("`{op}` takes `{}`", self.show(want))),
             Why::Step => msg
                 .notes
                 .push(format!("a range's step is `{}`", self.show(want))),

@@ -130,3 +130,10 @@ fn an_if_branch_points_at_the_branch_that_gave_its_type() {
     let (_, labels) = mismatch(src, "1 else");
     assert_eq!(labels, ["\"s\""]);
 }
+
+#[test]
+fn a_prefix_operand_says_what_its_operator_takes() {
+    let src = "fn f(a: Str):\n    print(not a)\nf(\"x\")\n";
+    let (notes, _) = mismatch(src, "a)");
+    assert_eq!(notes, ["`not` takes `Bool`"]);
+}

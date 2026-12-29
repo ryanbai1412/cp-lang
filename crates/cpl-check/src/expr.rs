@@ -1396,7 +1396,7 @@ impl Infer<'_> {
                 Ty::U64 => Ty::U64,
                 _ => Ty::Int,
             };
-            let v = self.coerce(v, &t, Why::Unsaid);
+            let v = self.coerce(v, &t, Why::Prefix(op));
             let ones = mk(TK::Int(-1), Ty::Int);
             let ones = match t {
                 Ty::U64 => mk(TK::ToU64(Box::new(ones)), Ty::U64),
@@ -1429,7 +1429,7 @@ impl Infer<'_> {
             }
             _ => want_t,
         };
-        let v = self.coerce(v, &want_t, Why::Unsaid);
+        let v = self.coerce(v, &want_t, Why::Prefix(op));
         mk(kind(Box::new(v)), want_t)
     }
 
