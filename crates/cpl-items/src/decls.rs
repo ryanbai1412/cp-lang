@@ -121,6 +121,9 @@ pub struct FnDecl {
     /// Its generics that each take one value, an `Int` (`P` of `Mod<P>`, R08.2.4).
     pub value_params: Vec<usize>,
     pub bounds: Vec<(usize, TraitRef)>,
+    /// `where fields(T): Eq`: each field of the `i`-th type parameter's struct meets the trait,
+    /// asked at each call of its concrete type (R08.2.13, decision 756).
+    pub field_bounds: Vec<(usize, TraitRef)>,
     /// What its bounds' traits say of the associated types they leave hidden (`S.Out: Seq<T>`
     /// under `S: Walks<T>`): the body assumes them and a call never has to meet them, as the
     /// impl that chose each type met them (R08.1.1); a call only fixes their hidden arguments.
@@ -1514,19 +1517,8 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     let n_ret_sets = sig
         .as_ref()
         .map_or(cx.ret_slots.unwrap_or(0), |s| s.ret_sets);
-    let (mut bounds, mut implied) = (Vec::new(), Vec::new());
-    let mut nth_bound: HashMap<Sym, usize> = HashMap::new();
-    for b in &f.bounds {
-        let j = nth_bound.entry(b.param).or_insert(0);
-        let Some(i) = generics.iter().position(|g| *g == b.param) else {
-            *j += 1;
-            continue;
-        };
-        *j += match trait_ref(&mut cx, &b.tr, &mut errors) {
-            Some(r) => bound_ref(d, r, i, (b.param, *j), &hidden, (&mut bounds, &mut implied)),
-            None => 1,
-        };
-    }
+    let (mut bounds, mut implied, field_bounds) =
+        bounds::stated(&mut cx, d, f, &generics, &hidden, &mut errors);
     let out = (&mut bounds, &mut implied);
     bounds::row_bounds(d, rows.take(), &rest_traits, &generics, &hidden, out);
     indexed::apply(d, &tpls, &mut params, &hidden, (&mut bounds, &mut implied));
@@ -1767,6 +1759,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             generics,
             owner_generics: outer.len(),
             bounds,
+            field_bounds,
             implied,
             params,
             labels: (f.params.iter())

@@ -1305,6 +1305,7 @@ core-08/domain-kind-param.cp	44	2	44
 core-08/explicit-conversion.cp	29	1	29
 core-08/explicit-struct-arg-gives-a-bare-ops-bound-arg.cp	74	3	74
 core-08/f64-operators-are-trait-impls.cp	77	5	77
+core-08/field-bound-met-by-the-callers-own.cp	33	1	33
 core-08/field-trait.cp	33	2	33
 core-08/fields-a-programs-own-fn-wins.cp	33	2	33
 core-08/fields-builds-a-struct-field-by-field.cp	40	2	40

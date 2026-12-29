@@ -2,6 +2,8 @@
 //! a written item and directly by synth and records for a made one (R02.5.2, R08.1.6). The kind
 //! builders and the type conversion read only forms, so a made declaration is never written as
 //! syntax and parsed back.
+mod bounds;
+
 use crate::attrs::Decorator;
 use crate::sym::Sym;
 use crate::synth::SynthBody;
@@ -133,6 +135,9 @@ pub struct FnForm {
     /// Its `const N: Int` parameters (R08.2.4).
     pub value_params: Vec<Sym>,
     pub bounds: Vec<BoundForm>,
+    /// `where fields(T): Eq`: each field of `T`'s values meets the trait (R08.2.13).
+    /// `name(T): Tr` where bounds, with `name`: field-wise when `name` is the fields walk.
+    pub field_bounds: Vec<(Sym, BoundForm)>,
     pub params: Vec<ParamForm>,
     pub ret: Option<TyForm>,
     pub yields: bool,
@@ -368,53 +373,6 @@ impl Reader<'_> {
         t.map(TyForm::Written)
     }
 
-    pub fn generics(
-        &mut self,
-        g: Option<ast::GenericParams>,
-    ) -> (Vec<Sym>, Vec<Option<TyForm>>, Vec<BoundForm>) {
-        let (mut names, mut defaults, mut bounds) = (Vec::new(), Vec::new(), Vec::new());
-        for p in g.iter().flat_map(|g| g.params().collect::<Vec<_>>()) {
-            names.push(self.bounded(&p, &mut bounds));
-            defaults.push(self.ty(p.default()));
-        }
-        (names, defaults, bounds)
-    }
-
-    /// The `const N: Int` parameters of `g`.
-    fn value_params(&mut self, g: Option<ast::GenericParams>) -> Vec<Sym> {
-        (g.iter().flat_map(|g| g.params().collect::<Vec<_>>()))
-            .filter(|p| p.is_const())
-            .map(|p| self.sym(p.name()))
-            .collect()
-    }
-
-    /// A generic parameter's name, its bounds pushed onto `out`.
-    fn bounded(&mut self, p: &ast::GenericParam, out: &mut Vec<BoundForm>) -> Sym {
-        let name = self.sym(p.name());
-        for t in p.bound().iter().flat_map(|b| b.types().collect::<Vec<_>>()) {
-            out.push(BoundForm {
-                param: name,
-                tr: TyForm::Written(t),
-            });
-        }
-        name
-    }
-
-    pub fn where_bounds(&mut self, w: Option<ast::WhereClause>, out: &mut Vec<BoundForm>) {
-        for p in w.iter().flat_map(|w| w.preds().collect::<Vec<_>>()) {
-            let Some(ast::Type::Path(t)) = p.ty() else {
-                continue;
-            };
-            let param = self.syms.intern(&crate::cycles::path_text(&t));
-            for tr in p.bound().iter().flat_map(|b| b.types().collect::<Vec<_>>()) {
-                out.push(BoundForm {
-                    param,
-                    tr: TyForm::Written(tr),
-                });
-            }
-        }
-    }
-
     pub fn param(&mut self, p: &ast::Param) -> ParamForm {
         let name = self.sym(p.name());
         let label = match p.label() {
@@ -439,7 +397,8 @@ impl Reader<'_> {
 
     pub fn func(&mut self, f: &ast::FnDecl, attrs: Vec<AttrForm>) -> FnForm {
         let (generics, _, mut bounds) = self.generics(f.generics());
-        self.where_bounds(f.where_clause(), &mut bounds);
+        let mut field_bounds = Vec::new();
+        self.where_bounds(f.where_clause(), &mut bounds, Some(&mut field_bounds));
         let params = (f.params().iter().flat_map(|l| l.params()))
             .map(|p| self.param(&p))
             .collect();
@@ -470,6 +429,7 @@ impl Reader<'_> {
             generics,
             value_params: self.value_params(f.generics()),
             bounds,
+            field_bounds,
             params,
             yields: ret.as_ref().is_some_and(|r| r.is_yields()),
             ret: (f.cut_ret().map(TyForm::Unread)).or_else(|| self.ty(ret?.ty())),
@@ -488,7 +448,7 @@ impl Reader<'_> {
             let body = l.body()?;
             let span = l.syntax().span();
             let mut bounds = Vec::new();
-            self.where_bounds(l.where_clause(), &mut bounds);
+            self.where_bounds(l.where_clause(), &mut bounds, None);
             let this = self.syms.intern("self");
             let me = ParamForm {
                 name: this,
@@ -515,6 +475,7 @@ impl Reader<'_> {
                 generics: Vec::new(),
                 value_params: Vec::new(),
                 bounds,
+                field_bounds: Vec::new(),
                 params: std::iter::once(me).chain(params).collect(),
                 ret: Some(TyForm::Named(bool_, Vec::new())),
                 yields: false,
@@ -733,7 +694,7 @@ impl Reader<'_> {
                 }
             }
         }
-        self.where_bounds(im.where_clause(), &mut bounds);
+        self.where_bounds(im.where_clause(), &mut bounds, None);
         let trait_ = self.bound_types(im.trait_ref()).into_iter().next();
         let members = im.members();
         let assoc = (members

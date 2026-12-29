@@ -30,6 +30,7 @@ impl Infer<'_> {
             };
             self.owe(f.targs[*i].clone(), r, span, why);
         }
+        self.owe_fields(f, &sub, span);
     }
     /// Meets each bound whose type is known by now; `last` drops those never known.
     /// A trait's default fn's body takes each defaulted associated type as its default
@@ -60,9 +61,10 @@ impl Infer<'_> {
         // ends: blanket impls that lead back to the bound with no base impl leave it unmet.
         let mut met: Vec<(Ty, TraitRef)> = Vec::new();
         loop {
-            let pending = std::mem::take(&mut self.b.close.obligations);
+            let mut pending = std::mem::take(&mut self.b.close.obligations);
             // A bound met by an impl may leave the impl's own bounds: they count as progress too.
             let (before, mut waiting) = (pending.len(), 0);
+            waiting += self.meet_fields(&mut pending);
             for (t, r, span, why) in pending {
                 // A struct whose arguments are still open meets a trait by the one impl its head
                 // takes, which can fix them (`Mon<?T>: Fold<Int>` by `impl<T> Fold<T> for Mon<T>`).
@@ -133,8 +135,8 @@ impl Infer<'_> {
     /// whatever it leaves open: more is no choice (R08.1.2), and the variables it leaves open
     /// remember that failure.
     pub(super) fn ambiguities(&mut self) {
-        for (t, r, span, _) in std::mem::take(&mut self.b.close.obligations) {
-            if self.unknown(&t) {
+        for (t, r, span, why) in std::mem::take(&mut self.b.close.obligations) {
+            if why == Origin::Fields || self.unknown(&t) {
                 continue;
             }
             let t = self.zonk(&self.concrete(&t));

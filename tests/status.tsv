@@ -7071,6 +7071,13 @@ core-08/f64-operators-are-trait-impls.cp	run	cpp	pass
 core-08/f64-operators-are-trait-impls.cp	run	engine	pass	
 core-08/f64-operators-are-trait-impls.cp	run	interp	pass	
 core-08/false-law-no-ub.cp	check	next	wrong-reject	check: program:8:9: E0606: `Sub` does not implement `Folds`
+core-08/field-bound-met-by-the-callers-own.cp	check	next	pass	
+core-08/field-bound-met-by-the-callers-own.cp	run	canonical	pass	
+core-08/field-bound-met-by-the-callers-own.cp	run	cpp	pass	
+core-08/field-bound-met-by-the-callers-own.cp	run	engine	pass	
+core-08/field-bound-met-by-the-callers-own.cp	run	interp	pass	
+core-08/field-bound-not-stated-by-a-generic-caller-is-e0606.cp	check	next	pass	E0606: the fields of `U` are not known to implement `Eq` = help: add `where fields(U): Eq` to this fn
+core-08/field-bound-unmet-at-a-call-is-e0606.cp	check	next	pass	E0606: field `f` of `P` is a `(Int) -> Int`, which does not implement `Eq` = help: `fields(..): Eq` asks it of every field
 core-08/field-trait-struct-opt-in.cp	check	next	pass	E0606: `Road` does not implement `HasW`
 core-08/field-trait.cp	check	next	pass	
 core-08/field-trait.cp	run	canonical	pass	

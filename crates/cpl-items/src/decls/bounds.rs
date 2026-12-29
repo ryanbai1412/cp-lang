@@ -159,3 +159,51 @@ pub(super) fn row_bounds(
         );
     }
 }
+
+/// `f`'s stated bounds, spread by [`bound_ref`] over its own and implied ones, and its
+/// field-wise ones `fields(T): Tr` (R08.2.13), each as `T`'s index and `Tr`. A field-wise
+/// bound's `name(..)` must be the `fields` walk.
+pub(super) fn stated(
+    cx: &mut TyCx,
+    d: &Decls,
+    f: &forms::FnForm,
+    generics: &[Sym],
+    hidden: &Hidden,
+    errors: &mut Vec<Msg>,
+) -> (Bounds, Bounds, Vec<(usize, TraitRef)>) {
+    let (mut bounds, mut implied) = (Vec::new(), Vec::new());
+    let mut nth_bound: Vec<(Sym, usize)> = Vec::new();
+    for b in &f.bounds {
+        let k = (nth_bound.iter().position(|(s, _)| *s == b.param)).unwrap_or_else(|| {
+            nth_bound.push((b.param, 0));
+            nth_bound.len() - 1
+        });
+        let j = &mut nth_bound[k].1;
+        let Some(i) = generics.iter().position(|g| *g == b.param) else {
+            *j += 1;
+            continue;
+        };
+        *j += match trait_ref(cx, &b.tr, errors) {
+            Some(r) => bound_ref(d, r, i, (b.param, *j), hidden, (&mut bounds, &mut implied)),
+            None => 1,
+        };
+    }
+    let mut fields = Vec::new();
+    for (via, b) in &f.field_bounds {
+        let walk = (cx.names)(*via);
+        if walk.is_none() || walk != d.roles.fields.map(Named::Fn) {
+            let text = format!(
+                "`{}(..)` in a where bound is not the `fields` walk",
+                cx.syms.text(*via)
+            );
+            let msg = Msg::verdict(cpl_diag::codes::UNKNOWN_TYPE, text);
+            errors.push(Msg::at(cx.item.at(f.span), msg));
+            continue;
+        }
+        let i = generics.iter().position(|g| *g == b.param);
+        if let (Some(i), Some(r)) = (i, trait_ref(cx, &b.tr, errors)) {
+            fields.push((i, r));
+        }
+    }
+    (bounds, implied, fields)
+}

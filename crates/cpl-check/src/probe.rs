@@ -190,9 +190,10 @@ impl Infer<'_> {
     }
     /// Whether a bound owed since `mark` is on a known type no impl of its trait fits.
     pub(super) fn unmet_since(&self, mark: Mark) -> bool {
-        (self.b.close.obligations[mark.obligations..].iter()).any(|(t, r, ..)| {
+        (self.b.close.obligations[mark.obligations..].iter()).any(|(t, r, _, why)| {
             let t = self.shallow(t);
-            !matches!(t, Ty::Var(_))
+            *why != Origin::Fields
+                && !matches!(t, Ty::Var(_))
                 && !(self.impls().impls_of(r.tr)).any(|im| self.impls().fits_impl(im, &t).is_some())
         })
     }

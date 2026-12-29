@@ -462,3 +462,79 @@ impl Infer<'_> {
         })
     }
 }
+
+/// A bound owed: its type, the trait, where it was asked, and why.
+type Owed = (Ty, decls::TraitRef, cpl_base::ids::SourceId, Origin);
+
+impl Infer<'_> {
+    /// `f`'s field-wise bounds `fields(T): Tr` (R08.2.13), owed at this call.
+    pub(super) fn owe_fields(&mut self, f: &FnRef, sub: &Subst<'_>, span: Span) {
+        for (i, r) in &self.items.f(f.decl).field_bounds {
+            let args = r.args.iter().map(|a| sub.ty(a)).collect();
+            let r = decls::TraitRef { tr: r.tr, args };
+            self.owe(f.targs[*i].clone(), r, span, Origin::Fields);
+        }
+    }
+    /// Takes the field-wise bounds out of `pending` and meets those whose type is known by now;
+    /// the rest wait, and their count is returned.
+    pub(super) fn meet_fields(&mut self, pending: &mut Vec<Owed>) -> usize {
+        let (owed, rest) = std::mem::take(pending)
+            .into_iter()
+            .partition(|o: &Owed| o.3 == Origin::Fields);
+        *pending = rest;
+        let mut waiting = 0;
+        for (t, r, span, why) in owed {
+            if self.unknown(&t) {
+                self.b.close.obligations.push((t, r, span, why));
+                waiting += 1;
+            } else {
+                let t = self.zonk(&self.concrete(&t));
+                self.fieldwise(&t, &r, span);
+            }
+        }
+        waiting
+    }
+    /// Meets `fields(t): r`, asked at `span`: each field of the struct `t` meets `r`, and a
+    /// parameter's fields meet it by the body's own field-wise bound (R08.2.13). Any other
+    /// type is left to the walk, which says what it cannot walk.
+    pub(super) fn fieldwise(&mut self, t: &Ty, r: &decls::TraitRef, span: cpl_base::ids::SourceId) {
+        let tr = self.items.t(r.tr).name.clone();
+        if let Ty::Param(i) = t {
+            let fd = self.b.decl.map(|d| self.items.f(d));
+            if fd.is_some_and(|fd| fd.field_bounds.iter().any(|(j, b)| j == i && b == r)) {
+                return;
+            }
+            let shown = self.show(t);
+            let text = format!("the fields of `{shown}` are not known to implement `{tr}`");
+            let msg = Msg::verdict(cpl_diag::codes::MISSING_IMPL, text);
+            let help = format!("add `where fields({shown}): {tr}` to this fn");
+            self.say(span, msg, Some(help));
+            return;
+        }
+        let Some((s, tys)) = self.field_tys(t) else {
+            return;
+        };
+        for (k, ft) in tys.iter().enumerate() {
+            let ft = self.zonk(&self.concrete(ft));
+            if self.mentions_error(&ft) || self.impls().holds(&ft, r) {
+                continue;
+            }
+            let mut params = std::collections::BTreeSet::new();
+            cpl_ty::ty::params_in(&ft, &mut params);
+            if self.unknown(&ft) || !params.is_empty() {
+                (self.b.close.obligations).push((ft, r.clone(), span.clone(), Origin::Bound));
+                continue;
+            }
+            let decl = self.items.s(s);
+            let (name, at) = (self.items.text(decl.fields[k].0), decl.field_at[k].clone());
+            let (shown, of) = (self.show(&ft), decl.name.clone());
+            let text =
+                format!("field `{name}` of `{of}` is a `{shown}`, which does not implement `{tr}`");
+            let mut msg = Msg::at(span, Msg::verdict(cpl_diag::codes::MISSING_IMPL, text));
+            msg.labels.push((at, format!("`{name}: {shown}`")));
+            msg.help = Some(format!("`fields(..): {tr}` asks it of every field"));
+            self.push_said(msg);
+            return;
+        }
+    }
+}

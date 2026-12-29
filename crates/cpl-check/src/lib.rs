@@ -129,6 +129,9 @@ enum Origin {
     /// `T(x)` where `T`'s `new` takes nothing: without a conversion, `x` is one argument too
     /// many (R02.6.3, R07.8.1).
     Construct,
+    /// `where fields(T): Tr` at a call: met field by field by the struct `T` is there, or by
+    /// the caller's own field-wise bound on its parameter (R08.2.13, decision 756).
+    Fields,
 }
 
 pub use cpl_ty::ty::VarRef;
