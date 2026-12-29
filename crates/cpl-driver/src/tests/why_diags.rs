@@ -200,6 +200,20 @@ fn a_match_arm_in_a_result_names_the_fn() {
 }
 
 #[test]
+fn a_domain_membership_says_what_positions_are() {
+    let src = "domain V = 0..5\nif \"s\" in V:\n    print(1)\n";
+    let (notes, _) = mismatch(src, "\"s\"");
+    assert_eq!(notes, ["the domain's positions are `Int`"]);
+}
+
+#[test]
+fn a_label_never_covers_the_mismatch_itself() {
+    let src = "fn f(a: Int):\n    if 1 < a < \"x\":\n        print(1)\nf(2)\n";
+    let (_, labels) = mismatch(src, "\"x\"");
+    assert!(labels.is_empty(), "{labels:?}");
+}
+
+#[test]
 fn a_domain_position_says_what_positions_are() {
     let src = "domain V = 0..5\nlet v = V(\"s\")\nprint(v.ord)\n";
     let (notes, _) = mismatch(src, "\"s\"");

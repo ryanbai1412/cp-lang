@@ -83,32 +83,32 @@ impl Infer<'_> {
                     msg.notes.push(format!("`{s}`'s field `{n}` is `{w}`"));
                 }
             }
-            Why::Written(at) if at != span => {
+            Why::Written(at) if !at.contains(span) => {
                 (msg.labels).push((self.b.item.at(at), "the type is written here".into()));
             }
             Why::Written(_) => {}
-            Why::Place(at) if at != span => {
+            Why::Place(at) if !at.contains(span) => {
                 let held = format!("this holds `{}`", self.show(want));
                 (msg.labels).push((self.b.item.at(at), held));
             }
             Why::Place(_) => {}
-            Why::Start(at) if at != span => {
+            Why::Start(at) if !at.contains(span) => {
                 let start = format!("the range starts with `{}`", self.show(want));
                 (msg.labels).push((self.b.item.at(at), start));
             }
             Why::Start(_) => {}
-            Why::Beside(at) if at != span => {
+            Why::Beside(at) if !at.contains(span) => {
                 let other = format!("the other side is `{}`", self.show(want));
                 (msg.labels).push((self.b.item.at(at), other));
             }
             Why::Beside(_) => {}
-            Why::Fallback(at) if at != span => {
+            Why::Fallback(at) if !at.contains(span) => {
                 let w = self.show(want);
                 let from = format!("this is `?{w}`, so the fallback is `{w}` too");
                 (msg.labels).push((self.b.item.at(at), from));
             }
             Why::Fallback(_) => {}
-            Why::Branch(at) if at != span => {
+            Why::Branch(at) if !at.contains(span) => {
                 let gives = format!("this branch gives `{}`", self.show(want));
                 (msg.labels).push((self.b.item.at(at), gives));
             }
