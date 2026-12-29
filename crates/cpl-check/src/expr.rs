@@ -3,7 +3,6 @@
 use super::call::CallArg;
 use super::lambda::{LamBody, LamParam};
 use super::member::Called;
-use super::variants::int_conversion;
 use super::*;
 use cpl_base::unbuilt::Unbuilt;
 use cpl_items::decls::Role;
@@ -21,25 +20,7 @@ impl<'a> Infer<'a> {
         if let Some(cause) = self.top_error(&l.ty).or_else(|| self.top_error(&r.ty)) {
             return Self::error_said(span, cause);
         }
-        // An `Int` operand of `+`, `-` or `*` beside a struct whose impl of it takes that struct
-        // is one, by the struct's `from_int`: `before[i] + 1` on a `Mod<P>` (R04.4.28).
-        let (l, r) = if matches!(op, BinOp::Add | BinOp::Sub | BinOp::Mul) {
-            let (lt, rt) = (self.shallow(&l.ty), self.shallow(&r.ty));
-            let int = |t: &Ty| *t == Ty::Int || t.is_int_range();
-            let takes = |t: &Ty| {
-                int_conversion(self.rows, self.impls(), t).is_some()
-                    && (self.op_rhs(op, t)).is_some_and(|rhs| self.shallow(&rhs) == *t)
-            };
-            if (int(&lt) && takes(&rt)) || self.lifts_beside(&lt, &rt) {
-                (self.coerce(l, &rt, Why::Unsaid), r)
-            } else if int(&rt) && takes(&lt) {
-                (l, self.coerce(r, &lt, Why::Unsaid))
-            } else {
-                (l, r)
-            }
-        } else {
-            (l, r)
-        };
+        let (l, r) = self.lift_beside(op, l, r);
         let logic = matches!(op, BinOp::And | BinOp::Or);
         let shift = matches!(op, BinOp::Shl | BinOp::Shr);
         // `U64` arithmetic wraps, and a shift's count is an `Int` (R02.1).
@@ -105,8 +86,9 @@ impl<'a> Infer<'a> {
             true => Ty::Int,
             false => self.op_rhs(op, &want).unwrap_or_else(|| want.clone()),
         };
-        let l = self.coerce(l, &want, Why::Unsaid);
-        let r = self.coerce(r, &rhs, Why::Unsaid);
+        let why = if logic { Why::Infix(op) } else { Why::Unsaid };
+        let l = self.coerce(l, &want, why);
+        let r = self.coerce(r, &rhs, why);
         if op == BinOp::Coalesce {
             self.err(span, Unbuilt::Operator);
         }
@@ -391,7 +373,7 @@ impl<'a> Infer<'a> {
                 if let Some(m) = self.method_in(&self.items.t(tr.tr).methods, method) {
                     self.reach(m);
                 }
-                let arg = self.coerce(arg, &rt, Why::Unsaid);
+                let arg = self.coerce(arg, &rt, Why::Beside(recv.span));
                 mk(
                     TK::CallTrait {
                         ctx: self.trait_ctx(tr.tr, method),
@@ -1338,7 +1320,7 @@ impl Infer<'_> {
                     (_, Some(d)) => mk(TK::Int(i64::from(d)), Ty::Int),
                     (_, None) => self.none_value(Some(&want), span),
                 };
-                args.push(TArg::Value(self.coerce(x, &want, Why::Unsaid)));
+                args.push(TArg::Value(self.coerce(x, &want, Why::Checked)));
             }
             let call = TK::Call {
                 f,
@@ -1523,13 +1505,13 @@ impl Infer<'_> {
         let (r, inner) = self.fallback(rhs, inner);
         let opt = l.ty.clone();
         let (r, out) = match self.optional_of(&r.ty) {
-            Some(_) => (self.coerce(r, &opt, Why::Unsaid), opt.clone()),
+            Some(_) => (self.coerce(r, &opt, Why::Beside(l.span)), opt.clone()),
             None => (self.coerce(r, &inner, Why::Fallback(l.span)), inner.clone()),
         };
         self.b.scopes.push(HashMap::new());
         let (bind, flag, val) = self.opened(l, payload);
         self.b.scopes.pop();
-        let val = self.coerce(val, &inner, Why::Unsaid);
+        let val = self.coerce(val, &inner, Why::Checked);
         let val = if out == opt { self.some(val, opt) } else { val };
         let pick = mk(
             TK::If(Box::new(flag), Box::new(val), Box::new(r)),

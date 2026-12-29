@@ -2,6 +2,7 @@
 //! is, `coerce` logs the row it takes, and the rows that build a node of their own are here.
 
 use super::member::Called;
+use super::variants::int_conversion;
 use super::*;
 use cpl_ty::ty::End;
 
@@ -161,6 +162,29 @@ const OVERLAPS: &[(Row, Row)] = &[
 ];
 
 impl Infer<'_> {
+    /// An `Int` operand of `+`, `-` or `*` beside a struct whose impl of it takes that struct
+    /// is one, by the struct's `from_int`: `before[i] + 1` on a `Mod<P>` (R04.4.28); a `T`
+    /// beside a `?T` lifts into it (R02.4.4).
+    pub(super) fn lift_beside(&mut self, op: BinOp, l: TExpr, r: TExpr) -> (TExpr, TExpr) {
+        if !matches!(op, BinOp::Add | BinOp::Sub | BinOp::Mul) {
+            return (l, r);
+        }
+        let (lt, rt) = (self.shallow(&l.ty), self.shallow(&r.ty));
+        let int = |t: &Ty| *t == Ty::Int || t.is_int_range();
+        let takes = |t: &Ty| {
+            int_conversion(self.rows, self.impls(), t).is_some()
+                && (self.op_rhs(op, t)).is_some_and(|rhs| self.shallow(&rhs) == *t)
+        };
+        if (int(&lt) && takes(&rt)) || self.lifts_beside(&lt, &rt) {
+            (self.coerce(l, &rt, Why::Beside(r.span)), r)
+        } else if int(&rt) && takes(&lt) {
+            let beside = Why::Beside(l.span);
+            (l, self.coerce(r, &lt, beside))
+        } else {
+            (l, r)
+        }
+    }
+
     /// The rows from or into a number: a domain position, `I128`, a `U64` or `F64` literal.
     pub(super) fn number_row(
         &mut self,

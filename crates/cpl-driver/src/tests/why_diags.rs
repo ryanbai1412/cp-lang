@@ -294,6 +294,19 @@ fn a_yield_says_what_its_generator_yields() {
 }
 
 #[test]
+fn a_logic_operand_says_what_its_operator_takes() {
+    let (notes, _) = mismatch("let b = 1 and true\n", "1 and");
+    assert_eq!(notes, ["`and` takes `Bool`s"]);
+}
+
+#[test]
+fn an_optional_fallback_points_at_the_optional() {
+    let src = "let a: ?Int = None\nlet s: ?Str = None\nlet c = a ?? s\n";
+    let (_, labels) = mismatch(src, "s\n");
+    assert_eq!(labels, ["a"]);
+}
+
+#[test]
 fn an_optional_parameter_says_its_whole_type() {
     let src = "fn f(p: ?Int) -> Int = p ?? 0\nprint(f(\"s\"))\n";
     let (notes, _) = mismatch(src, "\"s\"");

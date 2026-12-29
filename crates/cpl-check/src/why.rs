@@ -55,6 +55,8 @@ pub(super) enum Why {
     Branch(Span),
     /// The operand of `-x`, `not x` or `~x`.
     Prefix(UnOp),
+    /// An operand of the logic operator `.0`, which takes `Bool`s.
+    Infix(BinOp),
     /// A `repeat n:` loop's count.
     Repeat,
     /// The position `x` in `D(x)`, for a domain `D`.
@@ -127,6 +129,7 @@ impl Infer<'_> {
             Why::Elem => msg.notes.push(format!("the list holds `{w}`")),
             Why::Repeat => msg.notes.push(format!("a `repeat` count is `{w}`")),
             Why::Prefix(op) => msg.notes.push(format!("`{op}` takes `{w}`")),
+            Why::Infix(op) => msg.notes.push(format!("`{op}` takes `{w}`s")),
             Why::Step => msg.notes.push(format!("a range's step is `{w}`")),
             Why::Yields(Some(f)) if shown(&self.items.f(f).name) => {
                 let f = &self.items.f(f).name;
