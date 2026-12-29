@@ -942,6 +942,9 @@ impl Infer<'_> {
             }
             _ => None,
         };
+        if let Some(p) = &piece {
+            self.took(super::coerce::Row::Piece, &t, p);
+        }
         if piece.is_some() && inclusive {
             self.closed_cuts(&t, span);
         }

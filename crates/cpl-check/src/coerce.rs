@@ -1,11 +1,228 @@
-//! The rows of `coerce` that build a conversion of their own (check.md 4.5, K4b): each is one
-//! spec rule's node, picked by `coerce`'s match on the two shapes.
+//! The implicit conversions (check.md 4.5, K4b): `COERCIONS` names each with the spec rule it
+//! is, `coerce` logs the row it takes, and the rows that build a node of their own are here.
 
 use super::member::Called;
 use super::*;
 use cpl_ty::ty::End;
 
+/// One implicit conversion.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Row {
+    Fresh,
+    Optional,
+    Marked,
+    FromInt,
+    Cut,
+    PositionInt,
+    IntPosition,
+    Wide,
+    U64Lit,
+    F64Lit,
+    Parts,
+    RangeLoad,
+    SameRange,
+    RangeStore,
+    SubRange,
+    CloFn,
+    FnFn,
+    WidenSets,
+    Read,
+    Fill,
+    Piece,
+}
+
+/// Every implicit conversion with the spec rule it is. R04.4.22 closes the list: `xtask arch`
+/// fails when one of its rules has no row here or no case (check.coercion-table). `Fill` is
+/// built by `fill` and `Piece` by `domain_range`; the rest are `coerce`'s.
+pub(super) const COERCIONS: [(Row, &str); 21] = [
+    (Row::Fresh, "R02.9.3"),
+    (Row::Optional, "R04.4.23"),
+    (Row::Marked, "R06.4.12"),
+    (Row::FromInt, "R04.4.28"),
+    (Row::Cut, "R04.4.30"),
+    (Row::PositionInt, "R04.3.4"),
+    (Row::IntPosition, "R04.4.25"),
+    (Row::Wide, "R02.2.1"),
+    (Row::U64Lit, "R01.4.1"),
+    (Row::F64Lit, "R01.4.2"),
+    (Row::Parts, "R03.1.4"),
+    (Row::RangeLoad, "R04.4.24"),
+    (Row::SameRange, "R04.4.24"),
+    (Row::RangeStore, "R04.4.24"),
+    (Row::SubRange, "R04.4.24"),
+    (Row::CloFn, "R06.2.5"),
+    (Row::FnFn, "R08.1.10"),
+    (Row::WidenSets, "R06.2.5"),
+    (Row::Read, "R07.4.17"),
+    (Row::Fill, "R04.4.27"),
+    (Row::Piece, "R04.4.26"),
+];
+
 impl Infer<'_> {
+    /// The rows from or into a number: a domain position, `I128`, a `U64` or `F64` literal.
+    pub(super) fn number_row(
+        &mut self,
+        have: &Ty,
+        e: TExpr,
+        want_s: &Ty,
+        _: &Ty,
+    ) -> Result<TExpr, Box<TExpr>> {
+        let span = e.span;
+        let int = *have == Ty::Int || have.is_int_range();
+        let to = |kind, ty| TExpr { kind, ty, span };
+        // An anonymous range's position is its `Int` (R04.3.4).
+        if let (Ty::Dom(d), Ty::Int) = (have, want_s) {
+            if self.domains[d].anonymous() {
+                self.took(Row::PositionInt, have, want_s);
+                return Ok(self.position_int(e));
+            }
+        }
+        // An integer literal is that position of an integer domain (R04.2.18); an anonymous
+        // range takes any `Int`, checked (R04.3.4).
+        if let (Ty::Int, Ty::Dom(d)) = (have, want_s) {
+            if (matches!(e.kind, TK::Int(_) | TK::Neg(_)) || self.domains[d].anonymous()) {
+                self.took(Row::IntPosition, have, want_s);
+                return Ok(self.position(want_s.clone(), e, CheckKind::Domain));
+            }
+        }
+        // An `Int` where an `I128` is expected widens to it.
+        if int && *want_s == Ty::I128 {
+            self.took(Row::Wide, have, want_s);
+            return Ok(to(TK::ToI128(Box::new(e)), Ty::I128));
+        }
+        // An integer literal in a `U64` slot is that `U64`: its bits.
+        if *have == Ty::Int && *want_s == Ty::U64 && matches!(e.kind, TK::Int(_)) {
+            self.took(Row::U64Lit, have, want_s);
+            return Ok(to(TK::ToU64(Box::new(e)), Ty::U64));
+        }
+        // An integer literal where an `F64` is expected is that `F64`, if it holds it.
+        if let (Ty::Int, Ty::F64, &TK::Int(i)) = (have, want_s, &e.kind) {
+            self.took(Row::F64Lit, have, want_s);
+            if i as f64 as i128 != i128::from(i) {
+                let text = format!("`F64` cannot hold {i} exactly: write `F64({i})`");
+                let msg = Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, text);
+                self.err(span, msg);
+            }
+            return Ok(to(TK::Float((i as f64).to_bits()), Ty::F64));
+        }
+        Err(Box::new(e))
+    }
+    /// The rows between range types: loads widen, stores check (R03.1.4, R04.4.24).
+    pub(super) fn range_row(
+        &mut self,
+        have: &Ty,
+        e: TExpr,
+        want_s: &Ty,
+        _: &Ty,
+    ) -> Result<TExpr, Box<TExpr>> {
+        let int = *have == Ty::Int || have.is_int_range();
+        if have.is_int_range() && *want_s == Ty::Int {
+            self.took(Row::RangeLoad, have, want_s);
+            return Ok(TExpr { ty: Ty::Int, ..e });
+        }
+        if let (Ty::RangeOf(a), Ty::RangeOf(b)) = (have, want_s) {
+            if a == b {
+                self.took(Row::SameRange, have, want_s);
+                return Ok(e);
+            }
+        }
+        if let (Ty::Range(a, b), Ty::Range(lo, hi)) = (have, want_s) {
+            if lo <= a && b <= hi {
+                self.took(Row::SubRange, have, want_s);
+                return Ok(TExpr {
+                    ty: want_s.clone(),
+                    ..e
+                });
+            }
+        }
+        let known = |s: &mut Self, lo, hi| {
+            let params = s.b.decl.map_or(&[][..], |f| s.facts.value_params(f));
+            super::unify::ends_known(lo, hi, |t| s.shallow(t), params)
+        };
+        let store = if let Ty::RangeEnds { lo, hi, .. } = want_s {
+            int && known(self, lo, hi)
+        } else {
+            int && matches!(want_s, Ty::RangeTo(..) | Ty::RangeOf(_) | Ty::Range(..))
+        };
+        if !store {
+            return Err(Box::new(e));
+        }
+        self.took(Row::RangeStore, have, want_s);
+        Ok(match want_s {
+            Ty::RangeTo(d, m, lo, k) => self.range_to_store(e, d, *m, (*lo, *k), want_s),
+            Ty::RangeOf(r) => self.range_of_store(e, r, want_s),
+            Ty::RangeEnds { lo, hi, inclusive } => {
+                self.range_ends_store(e, (lo, hi, *inclusive), want_s)
+            }
+            Ty::Range(lo, hi) => self.range_store(e, *lo, *hi, want_s),
+            other => unreachable!("a store into {other:?}"),
+        })
+    }
+    /// The rows between fns, tuples and structs, and a read through a view or `@coerce` fn.
+    pub(super) fn shape_row(
+        &mut self,
+        have: &Ty,
+        e: TExpr,
+        want_s: &Ty,
+        want: &Ty,
+    ) -> Result<TExpr, Box<TExpr>> {
+        // A tuple's parts are held to their types one by one (R03.1.4).
+        if let (Ty::Struct(a, hs, _), Ty::Struct(b, ws, _)) = (have, want_s) {
+            if a == b
+                && hs != ws
+                && self.is_tuple(*a)
+                && self.int_parts(want_s).is_some_and(|w| w != *want_s)
+            {
+                self.took(Row::Parts, have, want_s);
+                return Ok(self.held_parts(e, want_s));
+            }
+        }
+        if let (Ty::Clo(c), Ty::Fn(ps, r, set)) = (have, want_s) {
+            self.took(Row::CloFn, have, want_s);
+            return Ok(self.clo_into_fn(e, c, (ps, r, set), want_s));
+        }
+        if let (Ty::Fn(p1, r1, s1), Ty::Fn(p2, r2, s2)) = (have, want_s) {
+            self.took(Row::FnFn, have, want_s);
+            return Ok(self.fn_into_fn(e, have, (p1, r1, s1), (p2, r2, s2), want_s));
+        }
+        // A struct whose function fields hold fewer functions than the slot allows is rebuilt
+        // field by field.
+        if let (Ty::Struct(d1, t1, s1), Ty::Struct(d2, t2, s2)) = (have, want_s) {
+            if d1 == d2
+                && s1.iter().zip(s2).any(|(a, b)| {
+                    let (a, b) = (self.shallow_set(a), self.shallow_set(b));
+                    a != b
+                        && (self.b.joining || !matches!(a, SetTy::Var(_)))
+                        && matches!(b, SetTy::Var(_) | SetTy::Param(_) | SetTy::Global(..))
+                })
+            {
+                self.took(Row::WidenSets, have, want_s);
+                return Ok(self.widen_struct(e, have, *d1, (t1, s1), (t2, s2), want_s));
+            }
+        }
+        let Some(read) = self.reading(have, want_s) else {
+            return Err(Box::new(e));
+        };
+        self.took(Row::Read, have, want_s);
+        Ok(self.read_through(read, e, want))
+    }
+    /// The row `coerce` takes from `have` to `want`, with its rule, at `check=trace`.
+    pub(super) fn took(&self, row: Row, have: &Ty, want: &Ty) {
+        let log = self.body_log();
+        let rule = (COERCIONS.iter())
+            .find(|(r, _)| *r == row)
+            .map_or("", |(_, rule)| rule);
+        cpl_base::ev!(
+            log,
+            Check,
+            Trace,
+            "coerce.row",
+            row = format!("{row:?}"),
+            rule = rule,
+            have = self.show(have),
+            want = self.show(want)
+        );
+    }
     /// Into `RangeTo`: an `Int` checked to lie below `d`'s end `m`, plus `k` (R03.1.10).
     pub(super) fn range_to_store(
         &mut self,

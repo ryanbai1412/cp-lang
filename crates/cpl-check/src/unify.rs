@@ -1,5 +1,6 @@
 //! Type and function-set variables: unification, coercion, display.
 
+use super::coerce::Row;
 use super::variants::int_conversion;
 use super::*;
 use cpl_base::unbuilt::Unbuilt;
@@ -846,7 +847,7 @@ impl<'a> Infer<'a> {
         Self::both(lo.map(|e| cmp(CmpOp::Ge, e)), hi.map(|e| cmp(CmpOp::Le, e)))
     }
     /// A tuple held to `want` part by part, each part coerced as it is stored (R03.1.4).
-    fn held_parts(&mut self, e: TExpr, want: &Ty) -> TExpr {
+    pub(super) fn held_parts(&mut self, e: TExpr, want: &Ty) -> TExpr {
         let span = e.span;
         let (Some((_, have)), Some((_, wants))) = (self.field_tys(&e.ty), self.field_tys(want))
         else {
@@ -934,23 +935,25 @@ impl<'a> Infer<'a> {
     /// `e` as `want`, which `why` wants: said with a mismatch.
     pub(super) fn coerce(&mut self, e: TExpr, want: &Ty, why: Why) -> TExpr {
         let (have, want_s) = (self.shallow(&e.ty), self.shallow(want));
-        let span = e.span;
         let pairs = self.fresh_pairs(&have, &want_s);
         // The rest of the result is the value's: `A` of `Rooted<V, _, _>` is what the body made.
         let as_fresh = (pairs.iter()).fold(self.zonk(&have), |t, (j, c)| {
             crate::pattern::retag(&t, j, c)
         });
         if !pairs.is_empty() && self.unify(&as_fresh, &want_s) {
+            self.took(Row::Fresh, &have, &want_s);
             return self.return_fresh(pairs, e, want_s);
         }
-        // `T` converts to `?T` (R02.4.2).
+        // `T` converts to `?T` (R04.4.23).
         if let Some(inner) = self.optional_of(&want_s) {
             if self.optional_of(&have).is_none() && !matches!(have, Ty::Var(_) | Ty::Error(_)) {
+                self.took(Row::Optional, &have, &want_s);
                 let v = self.coerce(e, &inner, Why::Unsaid);
                 return self.some(v, want_s);
             }
         }
         if let Some(f) = self.coercion(&have, &want_s) {
+            self.took(Row::Marked, &have, &want_s);
             return self.coerce_by(f, e, &want_s);
         }
         // An `Int` where a struct with a `@role(from_int)` impl is wanted is its `from_int`
@@ -958,6 +961,7 @@ impl<'a> Infer<'a> {
         let int = have == Ty::Int || have.is_int_range();
         let found = int.then(|| int_conversion(self.rows, self.impls(), &want_s));
         if let Some((tr, method, f)) = found.flatten() {
+            self.took(Row::FromInt, &have, &want_s);
             let v = if have.is_int_range() {
                 self.coerce(e, &Ty::Int, Why::Unsaid)
             } else {
@@ -966,106 +970,25 @@ impl<'a> Infer<'a> {
             return self.int_as_struct(v, (tr, method, f), want_s);
         }
         let e = match self.as_cut(&have, e, &want_s) {
-            Ok(cut) => return cut,
+            Ok(cut) => {
+                self.took(Row::Cut, &have, &want_s);
+                return cut;
+            }
             Err(e) => *e,
         };
-        match (&have, &want_s) {
-            // An anonymous range's position is its `Int` (R04.3.4).
-            (Ty::Dom(d), Ty::Int) if self.domains[&d].anonymous() => self.position_int(e),
-            // An integer literal is that position of an integer domain (R04.2.18); an anonymous
-            // range takes any `Int`, checked (R04.3.4).
-            (Ty::Int, Ty::Dom(d))
-                if matches!(e.kind, TK::Int(_) | TK::Neg(_)) || self.domains[d].anonymous() =>
-            {
-                self.position(want_s.clone(), e, CheckKind::Domain)
-            }
-            // An `Int` where an `I128` is expected widens to it (R02.1).
-            (h, Ty::I128) if *h == Ty::Int || h.is_int_range() => TExpr {
-                kind: TK::ToI128(Box::new(e)),
-                ty: Ty::I128,
-                span,
-            },
-            // An integer literal in a `U64` slot is that `U64`: its bits (R02.1).
-            (Ty::Int, Ty::U64) if matches!(e.kind, TK::Int(_)) => TExpr {
-                kind: TK::ToU64(Box::new(e)),
-                ty: Ty::U64,
-                span,
-            },
-            // An integer literal where an `F64` is expected is that `F64`, if it holds it (R01.4.2).
-            (Ty::Int, Ty::F64) if let TK::Int(i) = e.kind => {
-                if i as f64 as i128 != i128::from(i) {
-                    self.err(
-                        span,
-                        Msg::verdict(
-                            cpl_diag::codes::TYPE_MISMATCH,
-                            format!("`F64` cannot hold {i} exactly: write `F64({i})`"),
-                        ),
-                    );
-                }
-                TExpr {
-                    kind: TK::Float((i as f64).to_bits()),
-                    ty: Ty::F64,
-                    span,
-                }
-            }
-            // A tuple's parts are held to their types one by one (R03.1.4).
-            (Ty::Struct(a, hs, _), Ty::Struct(b, ws, _))
-                if a == b
-                    && hs != ws
-                    && self.is_tuple(*a)
-                    && self.int_parts(&want_s).is_some_and(|w| w != want_s) =>
-            {
-                self.held_parts(e, &want_s)
-            }
-            // Loads widen, stores check (R03.1.4).
-            (r, Ty::Int) if r.is_int_range() => TExpr { ty: Ty::Int, ..e },
-            (Ty::RangeOf(a), Ty::RangeOf(b)) if a == b => e,
-            (h, Ty::RangeTo(d, m, lo, k)) if *h == Ty::Int || h.is_int_range() => {
-                self.range_to_store(e, d, *m, (*lo, *k), &want_s)
-            }
-            (h, Ty::RangeOf(r)) if *h == Ty::Int || h.is_int_range() => {
-                self.range_of_store(e, r, &want_s)
-            }
-            (h, Ty::RangeEnds { lo, hi, inclusive })
-                if (*h == Ty::Int || h.is_int_range())
-                    && ends_known(
-                        lo,
-                        hi,
-                        |t| self.shallow(t),
-                        self.b.decl.map_or(&[][..], |f| self.facts.value_params(f)),
-                    ) =>
-            {
-                self.range_ends_store(e, (lo, hi, *inclusive), &want_s)
-            }
-            (Ty::Range(a, b), Ty::Range(lo, hi)) if lo <= a && b <= hi => TExpr { ty: want_s, ..e },
-            (h, Ty::Range(lo, hi)) if *h == Ty::Int || h.is_int_range() => {
-                self.range_store(e, *lo, *hi, &want_s)
-            }
-            (Ty::Clo(c), Ty::Fn(ps, r, set)) => self.clo_into_fn(e, c, (ps, r, set), &want_s),
-            (Ty::Fn(p1, r1, s1), Ty::Fn(p2, r2, s2)) => {
-                self.fn_into_fn(e, &have, (p1, r1, s1), (p2, r2, s2), &want_s)
-            }
-            // A struct whose function fields hold fewer functions than the slot allows is rebuilt field by field.
-            (Ty::Struct(d1, t1, s1), Ty::Struct(d2, t2, s2))
-                if d1 == d2
-                    && s1.iter().zip(s2).any(|(a, b)| {
-                        let (a, b) = (self.shallow_set(a), self.shallow_set(b));
-                        a != b
-                            && (self.b.joining || !matches!(a, SetTy::Var(_)))
-                            && matches!(b, SetTy::Var(_) | SetTy::Param(_) | SetTy::Global(..))
-                    }) =>
-            {
-                self.widen_struct(e, &have, *d1, (t1, s1), (t2, s2), &want_s)
-            }
-            _ if let Some(read) = self.reading(&have, &want_s) => self.read_through(read, e, want),
-            _ => {
-                // As written, so a copy's parameter type stays one for link (R08.2.13).
-                let given = e.ty.clone();
-                match self.unify_or_clash(&given, want) {
-                    Err(super::clash::Clash::Shape) => self.unfit(e, &have, &want_s, why),
-                    Ok(()) | Err(super::clash::Clash::AtError(_)) => e,
-                }
-            }
+        let rows = [Self::number_row, Self::range_row, Self::shape_row];
+        let mut e = e;
+        for row in rows {
+            e = match row(self, &have, e, &want_s, want) {
+                Ok(done) => return done,
+                Err(e) => *e,
+            };
+        }
+        // As written, so a copy's parameter type stays one for link (R08.2.13).
+        let given = e.ty.clone();
+        match self.unify_or_clash(&given, want) {
+            Err(super::clash::Clash::Shape) => self.unfit(e, &have, &want_s, why),
+            Ok(()) | Err(super::clash::Clash::AtError(_)) => e,
         }
     }
     /// `e` of type `have` where `want_s` is wanted and no coercion fits: said, and the error.

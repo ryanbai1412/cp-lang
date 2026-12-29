@@ -996,7 +996,10 @@ impl<'a> Infer<'a> {
             _ => None,
         };
         let v = match fill {
-            Some(array) => self.fill(v, array, span),
+            Some(array) => {
+                self.took(super::coerce::Row::Fill, &v.ty, &array);
+                self.fill(v, array, span)
+            }
             None => v,
         };
         match declared {

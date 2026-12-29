@@ -2011,4 +2011,9 @@ id = "check.coercion-table"
 step = "p1.10"
 tier = "commit"
 oracle = "every spec coercion rule has one COERCIONS row and a case; no two rows match one pair of shapes (K4b)"
-built = false
+# Built: xtask/src/coercions.rs reads R04.4.22's closed list and @coerce (R06.4.12) from
+# spec/core/04-indices.md and fails on a rule with no COERCIONS row in cpl-check's coerce.rs or
+# no case citing it, or a row citing a rule spec/core states nowhere. Not covered: that no two
+# rows match one pair of shapes.
+built = true
+run = "cargo xtask arch"

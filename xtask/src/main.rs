@@ -9,6 +9,7 @@ mod check;
 mod checkstate;
 mod ciwall;
 mod codecov;
+mod coercions;
 mod contracts;
 mod coverage;
 mod debt;
