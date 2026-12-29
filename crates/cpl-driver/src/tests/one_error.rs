@@ -456,3 +456,14 @@ fn a_supertrait_naming_self_is_the_bounded_type() {
         "{ds:#?}"
     );
 }
+
+#[test]
+fn a_lambda_of_the_wrong_arity_is_one_error() {
+    let src = "let xs = [3, 1, 2]\nprint(xs.map((a, b) => a))\n";
+    let ds: Vec<String> = diags(src).iter().map(|d| d.to_string()).collect();
+    assert_eq!(ds.len(), 1, "{ds:#?}");
+    assert!(
+        ds[0].contains("E0303: this lambda takes 2 parameters"),
+        "{ds:#?}"
+    );
+}

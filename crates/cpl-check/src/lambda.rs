@@ -311,7 +311,7 @@ impl<'a> Infer<'a> {
         let (mut ids, mut ptys, mut vals) = (Vec::new(), Vec::new(), Vec::new());
         // A pattern parameter is a slot of its own; the body opens by taking it apart (R06.1.3).
         let mut opens = Vec::new();
-        let erred = want.and_then(|w| self.top_error(w));
+        let (erred, arity) = self.lambda_erred(eps.as_deref(), params.len(), &expected, want, span);
         for (i, p) in params.iter().enumerate() {
             let at = p.pat.as_ref().map_or(span, |q| self.at(q));
             let (name, opened) = match &p.pat {
@@ -448,13 +448,40 @@ impl<'a> Infer<'a> {
                 owned: false,
             },
         );
-        mk(
-            TK::Lambda {
-                id,
-                params: ids,
-                body: Box::new(b),
-            },
-            self.lambda_ty(id),
+        let lambda = TK::Lambda {
+            id,
+            params: ids,
+            body: Box::new(b),
+        };
+        arity.map_or_else(
+            || mk(lambda, self.lambda_ty(id)),
+            |c| Self::error_said(span, c),
+        )
+    }
+    /// The error a lambda's unwritten parameters hold: its wanted type's, or, when it takes a
+    /// different number of parameters than the fn type it is given, that one error, said here,
+    /// which the lambda then is (K5: one diagnostic, never one per parameter as well).
+    fn lambda_erred(
+        &mut self,
+        eps: Option<&[Ty]>,
+        k: usize,
+        expected: &Option<Ty>,
+        want: Option<&Ty>,
+        span: Span,
+    ) -> (Option<Cause>, Option<Cause>) {
+        let fn_ty = expected.as_ref().filter(|f| matches!(f, Ty::Fn(..)));
+        let arity = (eps.zip(fn_ty))
+            .filter(|(ps, _)| ps.len() != k)
+            .map(|(ps, f)| {
+                let (n, shown) = (ps.len(), self.show(f));
+                let text = format!("this lambda takes {k} parameters; `{shown}` takes {n}");
+                self.fail(span, Msg::verdict(cpl_diag::codes::WRONG_ARG_COUNT, text))
+            });
+        (
+            arity
+                .clone()
+                .or_else(|| want.and_then(|w| self.top_error(w))),
+            arity,
         )
     }
     /// A lambda's body run for its effects, its value dropped.
