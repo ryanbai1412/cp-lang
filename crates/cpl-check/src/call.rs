@@ -535,7 +535,10 @@ impl Infer<'_> {
         if let Some(said) = refused.clone().or(said) {
             let at = self.b.item.at(span);
             self.b.obligations.retain(|o| o.2 != at);
-            return Self::failed_call(refused.is_none().then_some(&fd.ret), span, said);
+            // A result the call's place refuses is that same failure, not a second one.
+            let kept = (refused.is_none().then_some(&fd.ret))
+                .filter(|r| want.is_none_or(|w| self.fits(r, w)));
+            return Self::failed_call(kept, span, said);
         }
         self.solve();
         if fd.same_keys {

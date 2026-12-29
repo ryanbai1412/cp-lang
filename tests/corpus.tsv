@@ -596,7 +596,7 @@ corpus/problems/cf2183b/dream.cp	check	next	pass
 corpus/problems/cf2183b/port.cp	check	next	pass		
 corpus/problems/cf2183c/dream.cp	check	next	pass		
 corpus/problems/cf2183c/port.cp	check	next	pass		
-corpus/problems/cf2183d1/dream.cp	check	next	reject	E0203: `depth` is a method: call it with `()`	3 E0203 E0302 E0303
+corpus/problems/cf2183d1/dream.cp	check	next	reject	E0203: `depth` is a method: call it with `()`	2 E0203 E0303
 corpus/problems/cf2183d1/port.cp	check	next	pass		
 corpus/problems/cf2183d2/dream.cp	check	next	reject	E0606: `Tuple2<V, V>` does not implement `(to:, e:, ..without u, v)`	2 E0606 E0704
 corpus/problems/cf2183d2/port.cp	check	next	pass		
