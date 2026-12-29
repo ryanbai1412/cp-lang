@@ -100,11 +100,27 @@ impl<'a> Infer<'a> {
     }
     /// `ms` join what fn `k.0`'s set parameter `k.1` holds, as this body gives them.
     pub(super) fn param_add(&mut self, k: (FnId, usize), ms: impl IntoIterator<Item = Member>) {
-        self.b.adds.0.entry(k).or_default().extend(ms);
+        let at = self.b.adds.0.entry(k).or_default();
+        let had = at.len();
+        at.extend(ms);
+        if self.b.solver.trials > 0 {
+            self.b
+                .solver
+                .undo
+                .push(super::solver::Undo::ParamAdd(k, had));
+        }
     }
     /// `ms` join what global `k.0`'s fn-value set `k.1` holds, as this body gives them.
     pub(super) fn global_add(&mut self, k: (usize, usize), ms: impl IntoIterator<Item = Member>) {
-        self.b.adds.1.entry(k).or_default().extend(ms);
+        let at = self.b.adds.1.entry(k).or_default();
+        let had = at.len();
+        at.extend(ms);
+        if self.b.solver.trials > 0 {
+            self.b
+                .solver
+                .undo
+                .push(super::solver::Undo::GlobalAdd(k, had));
+        }
     }
     /// What the body at hand recorded for the whole program, written out as it closes: its
     /// lambdas' types, its calls' sets, and the members it gave fns' and globals' sets. No later

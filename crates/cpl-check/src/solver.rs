@@ -23,6 +23,10 @@ pub(super) enum Undo {
     Var(usize, Option<Ty>, Option<Cause>),
     /// Set variable `x` before the write.
     Set(usize, SetVar),
+    /// What fn `k.0`'s set `k.1` held from this body before the write.
+    ParamAdd((FnId, usize), usize),
+    /// What global `k.0`'s set `k.1` held from this body before the write.
+    GlobalAdd((usize, usize), usize),
     /// The use that decided variable `x`, first noted inside the trial.
     Decided(usize),
 }

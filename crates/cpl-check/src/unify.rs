@@ -272,26 +272,16 @@ impl<'a> Infer<'a> {
                 true
             }
             (SetTy::Global(g, k), SetTy::Global(h, j)) if (g, k) != (h, j) => {
-                let adds = &mut self.b.adds.1;
-                adds.entry((g, k))
-                    .or_default()
-                    .push(Member::Sub(SetTy::Global(h, j)));
-                adds.entry((h, j))
-                    .or_default()
-                    .push(Member::Sub(SetTy::Global(g, k)));
+                self.global_add((g, k), [Member::Sub(SetTy::Global(h, j))]);
+                self.global_add((h, j), [Member::Sub(SetTy::Global(g, k))]);
                 true
             }
             // Two of the fn's own set parameters made one: each holds what its caller passes
             // for the other.
             (SetTy::Param(i), SetTy::Param(j)) if i != j => match self.b.decl {
                 Some(g) => {
-                    let adds = &mut self.b.adds.0;
-                    adds.entry((g, i))
-                        .or_default()
-                        .push(Member::Sub(SetTy::Param(j)));
-                    adds.entry((g, j))
-                        .or_default()
-                        .push(Member::Sub(SetTy::Param(i)));
+                    self.param_add((g, i), [Member::Sub(SetTy::Param(j))]);
+                    self.param_add((g, j), [Member::Sub(SetTy::Param(i))]);
                     true
                 }
                 None => false,

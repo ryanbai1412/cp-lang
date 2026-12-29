@@ -66,6 +66,16 @@ impl Infer<'_> {
                     (v.solved, v.failed) = (solved, failed);
                 }
                 Some(Undo::Set(x, was)) => self.b.solver.sets[x] = was,
+                Some(Undo::ParamAdd(k, had)) => {
+                    if let Some(ms) = self.b.adds.0.get_mut(&k) {
+                        ms.truncate(had);
+                    }
+                }
+                Some(Undo::GlobalAdd(k, had)) => {
+                    if let Some(ms) = self.b.adds.1.get_mut(&k) {
+                        ms.truncate(had);
+                    }
+                }
                 Some(Undo::Decided(x)) => self.b.decided.forget(x),
                 None => break,
             }
