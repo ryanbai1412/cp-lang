@@ -24,7 +24,7 @@ pub use members::{Offered, TypeFit};
 use resolved::CalleeName;
 pub use resolved::{MemberHole, Resolution, Resolved, Scoped, TypeRef, Wanted};
 use std::collections::{HashMap, HashSet};
-use why::Why;
+use why::{Want, Why};
 
 mod alphabet;
 mod assign;
@@ -1691,10 +1691,11 @@ impl<'a> Infer<'a> {
             && f.region.is_none()
             && f.intrinsic.is_none()
             && self.falls_through(&f.name, end, &ret);
+        let result = Some(Want::new(&ret, Why::Ret(id)));
         let body = match &syntax {
             _ if refused => Self::error_said(Span::new(0, 0), self.refused_said(id)),
-            Some(next::FnBody::Block(b)) if falls => self.block(b, Some(&Ty::Unit)),
-            Some(next::FnBody::Expr(e)) if falls => self.tail_block(&[], Some(e), Some(&Ty::Unit)),
+            Some(next::FnBody::Block(b)) if falls => self.block(b, Some(Want::UNIT)),
+            Some(next::FnBody::Expr(e)) if falls => self.tail_block(&[], Some(e), Some(Want::UNIT)),
             // A trait's fn whose body is an operation on `Self`, as `Domain`'s are.
             _ if f.intrinsic.is_some() => {
                 let span = Span::new(0, 0);
@@ -1725,7 +1726,7 @@ impl<'a> Infer<'a> {
             }
             // A block that reaches its end with no value gives `()`, not the result; a
             // generator's or lender's result is what it yields or lends.
-            Some(next::FnBody::Block(b)) => match self.block(b, Some(&ret)) {
+            Some(next::FnBody::Block(b)) => match self.block(b, result) {
                 v @ TExpr {
                     kind: TK::Block(_, None),
                     ..
@@ -1738,7 +1739,7 @@ impl<'a> Infer<'a> {
             // (`= match k: 0: yield 1 ...`), its body (R07.2.10).
             Some(next::FnBody::Expr(e)) if matches!(f.region, Some((false, _))) => {
                 if top::yields_in(e) {
-                    self.tail_block(&[], Some(e), Some(&ret))
+                    self.tail_block(&[], Some(e), result)
                 } else {
                     let span = self.at(e);
                     self.scoped_block(span, |cx, out| {
@@ -1749,7 +1750,7 @@ impl<'a> Infer<'a> {
             }
             // An expression that never gives a value is the body, not its result (R01.6.7).
             Some(next::FnBody::Expr(e)) if e.leaves(&|n| self.traps(n)) => {
-                self.tail_block(&[], Some(e), Some(&ret))
+                self.tail_block(&[], Some(e), result)
             }
             // A `lends mut` fn's one expression is the place it lends (R05.6.3).
             Some(next::FnBody::Expr(e)) if matches!(f.region, Some((true, _))) => {
@@ -1764,7 +1765,7 @@ impl<'a> Infer<'a> {
             Some(next::FnBody::Expr(e))
                 if e.bare_try().is_none() && self.shallow(&ret) == Ty::Unit =>
             {
-                self.tail_block(&[], Some(e), Some(&ret))
+                self.tail_block(&[], Some(e), result)
             }
             Some(next::FnBody::Expr(e)) => {
                 let v = match e.bare_try() {

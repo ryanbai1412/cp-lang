@@ -489,8 +489,8 @@ impl<'a> Infer<'a> {
     /// A lambda's body checked as its result.
     fn lambda_value(&mut self, body: LamBody<'_, 'a>, vals: Vec<TExpr>, ret: &Ty) -> TExpr {
         match body {
-            LamBody::Arm(b) => self.arm_body(&b, Some(ret)),
-            LamBody::Fn(next::FnBody::Block(b)) => self.block(&b, Some(ret)),
+            LamBody::Arm(b) => self.arm_body(&b, Some(Want::bare(ret))),
+            LamBody::Fn(next::FnBody::Block(b)) => self.block(&b, Some(Want::bare(ret))),
             LamBody::Fn(next::FnBody::Expr(e)) => self.expr(&e, Some(ret)),
             LamBody::Built(f) => f(self, vals, ret),
             LamBody::Ready(e) => *e,

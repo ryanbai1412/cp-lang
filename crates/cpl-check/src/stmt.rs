@@ -238,7 +238,7 @@ impl<'a> Infer<'a> {
             span,
         }
     }
-    pub(super) fn block(&mut self, b: &next::Block, want: Option<&Ty>) -> TExpr {
+    pub(super) fn block(&mut self, b: &next::Block, want: Option<Want<'_>>) -> TExpr {
         let entries: Vec<next::BlockEntry> = b.entries().collect();
         let span = self.at(b);
         // A block whose statements the parser could not read has no value to check.
@@ -252,7 +252,9 @@ impl<'a> Infer<'a> {
         let entries: Vec<next::BlockEntry> = b.entries().collect();
         let span = self.at(b);
         let valued = !b.ends_with_semi();
-        self.scoped_block(span, |cx, out| cx.entries(&entries, want, valued, out))
+        self.scoped_block(span, |cx, out| {
+            cx.entries(&entries, want.map(Want::bare), valued, out)
+        })
     }
     /// `stmts` then `tail`, in a scope of their own: a fn's `= e` body is
     /// `tail_block(&[], Some(e), ..)`. With no `tail`, a last expression statement is the value.
@@ -260,7 +262,7 @@ impl<'a> Infer<'a> {
         &mut self,
         stmts: &[next::Stmt],
         tail: Option<&next::Expr>,
-        want: Option<&Ty>,
+        want: Option<Want<'_>>,
     ) -> TExpr {
         let spans: Vec<Span> = (stmts.iter().map(|s| self.at(s)))
             .chain(tail.map(|e| self.at(e)))
@@ -283,7 +285,7 @@ impl<'a> Infer<'a> {
     pub(super) fn entries(
         &mut self,
         entries: &[next::BlockEntry],
-        want: Option<&Ty>,
+        want: Option<Want<'_>>,
         valued: bool,
         out: &mut Vec<TStmt>,
     ) -> Option<TExpr> {
@@ -341,7 +343,7 @@ impl<'a> Infer<'a> {
             // `let p = mut a[i]` names the cell: the statements through `p`'s last use run while
             // `a`'s `IndexedMut` lends it, `p` that cell (R05.3.4). A block value the lend would
             // hold is refused below with the bare `mut`.
-            let unit = want.is_none_or(|w| self.shallow(w) == Ty::Unit);
+            let unit = want.is_none_or(|w| self.shallow(w.ty) == Ty::Unit);
             let named = place_binding(s)
                 .map(|n| (place_last(&n.0, &entries[i + 1..]), n))
                 .filter(|(held, _)| unit || i + 1 + held < entries.len());
@@ -355,10 +357,10 @@ impl<'a> Infer<'a> {
                 // A last `if` with an `else` gives the block's value, wanted or still to be
                 // joined, as `else:` then `if c: a else: b` does in a valued `if`.
                 if let next::Stmt::If(x) = s {
-                    let unit = want.is_some_and(|w| self.shallow(w) == Ty::Unit);
+                    let unit = want.is_some_and(|w| self.shallow(w.ty) == Ty::Unit);
                     if !unit && x.else_clause().is_some() {
                         let v = self.if_stmt(x, want);
-                        return Some(want.map_or(v.clone(), |w| self.coerce(v, w, Why::Unsaid)));
+                        return Some(want.map_or(v.clone(), |w| self.coerce(v, w.ty, w.why)));
                     }
                 }
                 if let Some(e) = (match s {
@@ -379,7 +381,7 @@ impl<'a> Infer<'a> {
     fn tail_value(
         &mut self,
         e: &next::Expr,
-        want: Option<&Ty>,
+        want: Option<Want<'_>>,
         out: &mut Vec<TStmt>,
     ) -> Option<TExpr> {
         if e.leaves(&|n| self.traps(n)) {
@@ -388,13 +390,13 @@ impl<'a> Infer<'a> {
         }
         // `a[i].push(x)` last in a block that gives no value writes the cell, as the same line
         // anywhere else in the block does.
-        let unit = want.is_none_or(|w| self.shallow(w) == Ty::Unit);
+        let unit = want.is_none_or(|w| self.shallow(w.ty) == Ty::Unit);
         if unit && self.cell_method(e, out) {
             return None;
         }
-        let v = self.expr(e, want);
+        let v = self.expr(e, want.map(|w| w.ty));
         Some(match want {
-            Some(w) if self.shallow(w) != Ty::Unit => self.coerce(v, w, Why::Unsaid),
+            Some(w) if self.shallow(w.ty) != Ty::Unit => self.coerce(v, w.ty, w.why),
             _ => v,
         })
     }
@@ -634,10 +636,10 @@ impl<'a> Infer<'a> {
         ))));
     }
     /// The body of a match arm, a lambda, a table or an `if` value's branch.
-    pub(super) fn arm_body(&mut self, b: &next::ArmBody, want: Option<&Ty>) -> TExpr {
+    pub(super) fn arm_body(&mut self, b: &next::ArmBody, want: Option<Want<'_>>) -> TExpr {
         match b {
             next::ArmBody::Block(b) => self.block(b, want),
-            next::ArmBody::Expr(e) => self.expr(e, want),
+            next::ArmBody::Expr(e) => self.expr(e, want.map(|w| w.ty)),
             next::ArmBody::Stmt(s) => self.tail_block(std::slice::from_ref(s), None, want),
         }
     }
@@ -1247,7 +1249,7 @@ impl<'a> Infer<'a> {
                 };
                 let c = self.cond(&c);
                 self.b.loops += 1;
-                let b = self.block(&body, Some(&Ty::Unit));
+                let b = self.block(&body, Some(Want::UNIT));
                 self.b.loops -= 1;
                 self.close_scope(Span::new(c.span.start, b.span.end));
                 out.push(TStmt::While(c, b));
@@ -1334,7 +1336,7 @@ impl<'a> Infer<'a> {
             // Only a block's last line gives its value (R01.6.5): a statement `if` drops its
             // arms' values, so they need not agree.
             next::Stmt::If(i) => {
-                let e = self.if_stmt(i, Some(&Ty::Unit));
+                let e = self.if_stmt(i, Some(Want::UNIT));
                 out.push(TStmt::Expr(e));
             }
             next::Stmt::With(w) => self.with_stmt(w, out),
@@ -1351,7 +1353,7 @@ impl<'a> Infer<'a> {
     /// `body`'s statements and value, checked into `out` as one block.
     /// A loop's body gives no value, so its last line is a statement too.
     pub(super) fn block_into(&mut self, body: &next::Block, out: &mut Vec<TStmt>) {
-        let b = self.block(body, Some(&Ty::Unit));
+        let b = self.block(body, Some(Want::UNIT));
         out.push(TStmt::Expr(b));
     }
     /// `with checks(..)`, `with ctx(f: v)` and several at once: a block's own, or a bare line

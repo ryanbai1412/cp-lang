@@ -265,7 +265,7 @@ impl Infer<'_> {
             Ok((l, init)) => {
                 let mut stmts = vec![init];
                 let each = |cx: &mut Self, out: &mut Vec<TStmt>| {
-                    let v = cx.arm_body(body, Some(&l.elem));
+                    let v = cx.arm_body(body, Some(Want::bare(&l.elem)));
                     let push = cx.push_value(&l, v, span);
                     out.push(TStmt::Expr(push));
                 };

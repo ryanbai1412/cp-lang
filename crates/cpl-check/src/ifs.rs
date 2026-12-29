@@ -11,14 +11,14 @@ impl Infer<'_> {
         &mut self,
         branches: Vec<(next::Condition, next::ArmBody)>,
         otherwise: Option<next::ArmBody>,
-        want: Option<&Ty>,
+        want: Option<Want<'_>>,
         span: Span,
     ) -> TExpr {
         let mk = |kind, ty| TExpr { kind, ty, span };
         let valued = otherwise.is_some();
         let was_joining = self.b.joining;
         self.b.joining = want.is_none() && valued;
-        let mut ty = want.filter(|_| valued).cloned();
+        let mut ty = want.filter(|_| valued).map(|w| w.ty.clone());
         // The branch whose value gave the chain its type, when no expected type did.
         let mut from = None;
         let mut arms: Vec<Option<(TExpr, TExpr, bool)>> = branches.iter().map(|_| None).collect();
@@ -54,14 +54,14 @@ impl Infer<'_> {
         for (arm, br) in arms.iter_mut().zip(&branches) {
             if arm.is_none() {
                 // A branch of an `if` that gives no value is statements, its last `if` too.
-                *arm = Some(self.if_arm(br, ty.as_ref().or((!valued).then_some(&Ty::Unit))));
+                *arm = Some(self.if_arm(br, arm_want(ty.as_ref(), from, want, valued)));
             }
         }
         self.b.joining = was_joining;
         let checked = else_.is_some();
         let else_ = match (else_, &otherwise) {
             (Some(e), _) => e,
-            (None, Some(o)) => self.arm_body(o, ty.as_ref()),
+            (None, Some(o)) => self.arm_body(o, arm_want(ty.as_ref(), from, want, true)),
             (None, None) => mk(TK::Unit, Ty::Unit),
         };
         let ty = match ty {
@@ -72,7 +72,7 @@ impl Infer<'_> {
                 self.join_ty(&else_.ty.clone())
             }
         };
-        let why = from.map_or(Why::Unsaid, Why::Branch);
+        let why = branch_why(from, want);
         let converts = valued && self.shallow(&ty) != Ty::Unit;
         let else_leaves = otherwise
             .as_ref()
@@ -94,7 +94,7 @@ impl Infer<'_> {
     fn if_arm(
         &mut self,
         (c, b): &(next::Condition, next::ArmBody),
-        want: Option<&Ty>,
+        want: Option<Want<'_>>,
     ) -> (TExpr, TExpr, bool) {
         let parts: Vec<next::CondPart> = c.parts().collect();
         let narrows = matches!(&parts[..], [next::CondPart::Bound(_)]);
@@ -151,11 +151,11 @@ impl Infer<'_> {
             }
         }
         let otherwise = i.else_clause().and_then(|e| e.body());
-        self.if_chain(branches, otherwise, want, span)
+        self.if_chain(branches, otherwise, want.map(Want::bare), span)
     }
     /// `if` written as a statement: its blocks give a value only against `want`, as the last
     /// line of a block with an `else`.
-    pub(super) fn if_stmt(&mut self, i: &next::IfStmt, want: Option<&Ty>) -> TExpr {
+    pub(super) fn if_stmt(&mut self, i: &next::IfStmt, want: Option<Want<'_>>) -> TExpr {
         let span = self.at(i);
         if i.is_const() {
             let said = self.fail(
@@ -195,5 +195,26 @@ fn gives_none(b: &next::ArmBody, is_none: &dyn Fn(&next::NameRef) -> bool) -> bo
         next::ArmBody::Block(b) => {
             matches!(b.entries().last(), Some(next::BlockEntry::Stmt(s)) if stmt(&s))
         }
+    }
+}
+
+/// What a branch is checked for: the branch that gave the chain its type, else what wanted it.
+fn branch_why(from: Option<Span>, want: Option<Want<'_>>) -> Why {
+    from.map(Why::Branch)
+        .or(want.map(|w| w.why))
+        .unwrap_or(Why::Unsaid)
+}
+
+/// What a branch is checked against: `ty`, for `branch_why`; with no `else`, the branches are
+/// statements.
+fn arm_want<'a>(
+    ty: Option<&'a Ty>,
+    from: Option<Span>,
+    want: Option<Want<'_>>,
+    valued: bool,
+) -> Option<Want<'a>> {
+    match ty {
+        Some(t) => Some(Want::new(t, branch_why(from, want))),
+        None => (!valued).then_some(Want::UNIT),
     }
 }

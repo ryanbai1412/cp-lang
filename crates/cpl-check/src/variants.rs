@@ -483,7 +483,7 @@ impl Infer<'_> {
                 );
             }
             let guard = arm.guard().map(|g| self.bool_cond(&g));
-            let body = self.arm_body(&arm_body, ty.as_ref());
+            let body = self.arm_body(&arm_body, ty.as_ref().map(Want::bare));
             self.close_scope(self.at(&arm));
             // An arm that leaves gives no value, so it says nothing of the match's type.
             let body = match &ty {

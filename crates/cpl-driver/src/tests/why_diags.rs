@@ -156,6 +156,14 @@ fn a_for_range_start_says_what_it_counts() {
 }
 
 #[test]
+fn an_if_arm_in_a_result_names_the_fn() {
+    let src =
+        "fn f(b: Bool) -> Int:\n    if b:\n        1\n    else:\n        \"s\"\nprint(f(true))\n";
+    let (notes, _) = mismatch(src, "\"s\"");
+    assert_eq!(notes, ["`f` returns `Int`"]);
+}
+
+#[test]
 fn a_domain_position_says_what_positions_are() {
     let src = "domain V = 0..5\nlet v = V(\"s\")\nprint(v.ord)\n";
     let (notes, _) = mismatch(src, "\"s\"");

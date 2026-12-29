@@ -1,6 +1,28 @@
 //! Why a type is wanted where it is, said beside a mismatch there (check.md 4.3).
 use super::*;
 
+/// A type a value is checked against, and what wants it. A caller that cannot yet say why
+/// passes `Want::bare`; the coercion it reaches then says no reason.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Want<'a> {
+    pub(super) ty: &'a Ty,
+    pub(super) why: Why,
+}
+
+impl<'a> Want<'a> {
+    /// A statement's: it gives no value, so no mismatch against it is said.
+    pub(super) const UNIT: Want<'static> = Want {
+        ty: &Ty::Unit,
+        why: Why::Unsaid,
+    };
+    pub(super) fn new(ty: &'a Ty, why: Why) -> Self {
+        Want { ty, why }
+    }
+    pub(super) fn bare(ty: &'a Ty) -> Self {
+        Want::new(ty, Why::Unsaid)
+    }
+}
+
 /// What wants a type at a place: a mismatch there says it, so the user sees which declaration
 /// asked for the type, not only the type.
 #[derive(Clone, Copy, Debug)]
