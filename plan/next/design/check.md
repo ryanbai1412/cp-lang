@@ -316,9 +316,13 @@ arguments and constructors: `in_decl`; done for lambdas: `Fence`).
 
 A copy or instance of another fn (`nested`, `check_instance`) is a fresh `Check` with its own
 `Solver`, `Env` and `Sink`, as its own query; the `check_fn` resets go, because each `Check`
-owns its state (done: `Body::open`/`reopen` deleted, as every body already starts fresh). A copy's `Sink` records no resolutions. A library constant is
-`const_body(c)`, which reads global ranges from top-level facts, never the reader's body; a cycle
-is the database's cycle diagnostic. Until K6b deletes per-instance checking, a copy's
+owns its state (done: `Body::open`/`reopen` deleted, as every body already starts fresh; `nested`
+is `check_copy`, run only by `finish_ret` and `finish_instance`, each a checker that checks nothing
+else; `check_fn` saves no top-level counts or frames). A copy's `Sink` records no resolutions. A
+library constant is `const_body(c)`, which reads global ranges from top-level facts, never the
+reader's body; a cycle is the database's cycle diagnostic (done: a read asks `Keyed::konst`, the
+`const_value` query; `const_busy` is gone). What swaps remain are frames, not bodies: `in_decl`
+for a default argument read in its caller's solver, and a lambda's `Fence`. Until K6b deletes per-instance checking, a copy's
 diagnostics are deduplicated by (node, code) against the generic check's.
 
 ### 5.4 Probes and modes
@@ -403,7 +407,7 @@ this doc.
 | K5 | `Solver` with undo log; probes as transactions; `Mode`; field table published; types interned so `shallow` follows links by reference, with no clone | `check.infer-fields` falls; no cells in cpl-check (p1.9 excepts cpl-check; this closes it); an arity error in a lambda argument of an overloaded callee gives one diagnostic |
 | K6a | `Env`, `Answer`, nested frames; fresh `Check` per copy; `const_body` | swaps and resets gone |
 | K6b | per-instance checking deleted per decision 756; R08.2.13 cases become bound errors | ledger, by case |
-| K6c | function sets as answers (3): each body lists the members it adds, `fn_set(key)` unions them | `param_adds`/`global_adds` gone; `incr.body-edit-local` no worse; a body edit reruns no other `body` through a set |
+| K6c | function sets as answers (3): each body lists the members it adds, `fn_set(key)` unions them | `param_adds`/`global_adds` gone (done: a body's adds are its answer's `SetAdds`, written once); `incr.body-edit-local` no worse; a body edit reruns no other `body` through a set |
 | K7 | `resolve(item)`; one-insert `Sink::resolve`; 6.3; editor reads facts only; other recording sites deleted | `check.one-fact`; editor sweep floors hold; S4 |
 | K8 | cpl-check reads no `Decls` (items.md I3–I6 supply the queries; the gate is reached at I6) | count of `Decls` reads in cpl-check: 0 |
 | K9 | layers (5.5); depth (5.6) if not already done; file/fn caps | cpl-check overrides in `arch-allow.toml`: 0 |
