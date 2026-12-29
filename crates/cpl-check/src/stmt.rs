@@ -981,7 +981,8 @@ impl<'a> Infer<'a> {
         if let (false, Some(n), next::Expr::Lambda(_)) = (mutable, name, init) {
             self.b.recur = Some(n.to_string());
         }
-        let v = self.expr(init, cell.as_ref().or(declared));
+        let want = declared.map(|t| Want::new(t, why));
+        let v = self.expr_for(init, cell.as_ref().map(Want::bare).or(want));
         self.mark_owned(&v, declared);
         self.b.recur = None;
         // `var a: [V]Int = 0` fills every slot: it is `Array.filled(0)`.
@@ -1060,7 +1061,7 @@ impl<'a> Infer<'a> {
             _ => None,
         };
         let Some((name, var)) = name else {
-            let v = self.expr(init, declared.as_ref());
+            let v = self.expr_for(init, declared.as_ref().map(|t| Want::new(t, why)));
             let v = match &declared {
                 Some(t) => self.coerce(v, t, why),
                 None => v,
@@ -1131,7 +1132,7 @@ impl<'a> Infer<'a> {
                 ty: Ty::Int,
                 span: self.at(&value),
             },
-            _ => self.expr(&value, declared.as_ref()),
+            _ => self.expr_for(&value, declared.as_ref().map(|t| Want::new(t, why))),
         };
         let v = match &declared {
             Some(t) => self.coerce(v, t, why),

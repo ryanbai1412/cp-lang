@@ -75,6 +75,13 @@ fn an_assignment_points_at_its_place() {
 }
 
 #[test]
+fn an_if_in_a_let_points_at_its_written_type() {
+    let src = "fn f(b: Bool):\n    let x: Int = if b: 1 else: \"s\"\n    print(x)\nf(true)\n";
+    let (_, labels) = mismatch(src, "\"s\"");
+    assert_eq!(labels, ["Int"]);
+}
+
+#[test]
 fn a_const_points_at_its_written_type() {
     let src = "const K: Int = \"s\"\nprint(K)\n";
     let (_, labels) = mismatch(src, "\"s\"");
