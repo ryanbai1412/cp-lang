@@ -331,7 +331,7 @@ impl Infer<'_> {
         .unwrap_or_default()
     }
     /// The key and cell types of `rt`'s `Indexed` read.
-    fn read_sig(&self, rt: &Ty) -> Option<(Ty, Ty)> {
+    fn read_sig(&mut self, rt: &Ty) -> Option<(Ty, Ty)> {
         match self.read_member(rt) {
             Some(decls::Member::Method(m, ts, _)) => {
                 let sub = Subst {
@@ -345,14 +345,14 @@ impl Infer<'_> {
         }
     }
     /// The `at` of `rt`'s `Indexed` impl that reads rather than lends a place.
-    fn read_member(&self, rt: &Ty) -> Option<decls::Member> {
+    fn read_member(&mut self, rt: &Ty) -> Option<decls::Member> {
         let key = (rt.clone(), self.dom_rows.len());
-        if let Some(m) = self.b.index_reads.borrow().get(&key) {
+        if let Some(m) = self.b.index_reads.get(&key) {
             return m.clone();
         }
         let m = (self.syms.get(&self.index_read()))
             .and_then(|sym| self.impls().impl_member_by(rt, sym, |f| f.region.is_none()));
-        self.b.index_reads.borrow_mut().insert(key, m.clone());
+        self.b.index_reads.insert(key, m.clone());
         m
     }
     /// With more than one read for `rt` (a `Prefix` reads by cut and by position, R07.1.6),

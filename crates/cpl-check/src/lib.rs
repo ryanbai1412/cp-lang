@@ -759,7 +759,7 @@ struct Body {
     impl_memo: decls::ImplMemo,
     /// The `Indexed` read each receiver type takes, by the type and the count of domain rows
     /// then (rows are only added): every `s[i]` of one type asks the same.
-    index_reads: std::cell::RefCell<HashMap<(Ty, usize), Option<decls::Member>>>,
+    index_reads: HashMap<(Ty, usize), Option<decls::Member>>,
     decided: decided::Decided,
 }
 

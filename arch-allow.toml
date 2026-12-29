@@ -166,7 +166,7 @@
 "crates/cpl-link/src/table.rs" = 2
 
 [no-cell]
-"crates/cpl-check/src/lib.rs" = 4
+"crates/cpl-check/src/lib.rs" = 3
 "crates/cpl-check/src/place.rs" = 2
 "crates/cpl-check/src/stmt.rs" = 1
 "crates/cpl-cpp/src/lib.rs" = 10
