@@ -1501,7 +1501,7 @@ impl Infer<'_> {
         let opt = l.ty.clone();
         let (r, out) = match self.optional_of(&r.ty) {
             Some(_) => (self.coerce(r, &opt, Why::Unsaid), opt.clone()),
-            None => (self.coerce(r, &inner, Why::Unsaid), inner.clone()),
+            None => (self.coerce(r, &inner, Why::Fallback(l.span)), inner.clone()),
         };
         self.b.scopes.push(HashMap::new());
         let (bind, flag, val) = self.opened(l, payload);
@@ -1526,7 +1526,7 @@ impl Infer<'_> {
             return (self.coerce(prev, &ty, Why::Unsaid), r);
         }
         let ty = prev.ty.clone();
-        let r = self.coerce(r, &ty, Why::Unsaid);
+        let r = self.coerce(r, &ty, Why::Beside(prev.span));
         (prev, r)
     }
     /// `a < b`, a chain `a <= b < c`, and `x in xs`.

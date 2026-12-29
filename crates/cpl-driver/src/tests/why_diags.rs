@@ -87,3 +87,17 @@ fn a_loop_range_end_points_at_its_start() {
     let (_, labels) = mismatch(src, "\"x\"");
     assert_eq!(labels, ["a"]);
 }
+
+#[test]
+fn a_comparison_points_at_its_other_side() {
+    let src = "fn f(a: Int):\n    if a == \"x\":\n        print(1)\nf(1)\n";
+    let (_, labels) = mismatch(src, "\"x\"");
+    assert_eq!(labels, ["a"]);
+}
+
+#[test]
+fn a_fallback_points_at_its_optional() {
+    let src = "let m = Map<Int, Int>()\nlet x = m.get(1) ?? \"s\"\nprint(x)\n";
+    let (_, labels) = mismatch(src, "\"s\"");
+    assert_eq!(labels, ["m.get(1)"]);
+}

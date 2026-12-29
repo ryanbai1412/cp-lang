@@ -19,6 +19,10 @@ pub(super) enum Why {
     Place(Span),
     /// The start of a range, at this span, whose type its other end takes.
     Start(Span),
+    /// The other side of a comparison, at this span.
+    Beside(Span),
+    /// The optional at this span that a `??` falls back from.
+    Fallback(Span),
 }
 
 impl Infer<'_> {
@@ -59,6 +63,17 @@ impl Infer<'_> {
                 (msg.labels).push((self.b.item.at(at), start));
             }
             Why::Start(_) => {}
+            Why::Beside(at) if at != span => {
+                let other = format!("the other side is `{}`", self.show(want));
+                (msg.labels).push((self.b.item.at(at), other));
+            }
+            Why::Beside(_) => {}
+            Why::Fallback(at) if at != span => {
+                let w = self.show(want);
+                let from = format!("this is `?{w}`, so the fallback is `{w}` too");
+                (msg.labels).push((self.b.item.at(at), from));
+            }
+            Why::Fallback(_) => {}
             Why::Ret(f) => {
                 let fd = self.items.f(f);
                 if shown(&fd.name) {
