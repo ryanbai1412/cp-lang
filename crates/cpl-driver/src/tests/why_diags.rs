@@ -373,3 +373,10 @@ fn an_arithmetic_operand_points_at_its_other_side() {
     let (notes, _) = mismatch("print(1 << 1.5)\n", "1.5");
     assert_eq!(notes, ["`<<` takes `Int`s"]);
 }
+
+#[test]
+fn a_cut_end_says_what_positions_are() {
+    let src = "var u: [0..4]Int = [1, 2, 3, 4]\nprint(u[1..\"s\"])\n";
+    let (notes, _) = mismatch(src, "\"s\"");
+    assert_eq!(notes, ["the domain's positions are `0..=3`"]);
+}

@@ -285,17 +285,13 @@ impl Infer<'_> {
         if direct {
             recv
         } else if fd.self_mode == cpl_items::decls::SelfMode::Value && !fd.self_owned {
-            self.coerce_read(recv, st)
+            self.coerce_read_why(recv, st, Why::Recv(m))
         } else {
             self.coerce(recv, st, Why::Recv(m))
         }
     }
     /// `v` converted to `want` for a slot that only reads it: by the lending `@coerce` fn when
-    /// there is one (R05.3.1).
-    pub(super) fn coerce_read(&mut self, v: TExpr, want: &Ty) -> TExpr {
-        self.coerce_read_why(v, want, Why::Unsaid)
-    }
-    /// `coerce_read`, said with what wants `want` when it does not fit.
+    /// there is one (R05.3.1), said with what wants `want` when it does not fit.
     pub(super) fn coerce_read_why(&mut self, v: TExpr, want: &Ty, why: super::why::Why) -> TExpr {
         let (have, w) = (self.shallow(&v.ty), self.shallow(want));
         match self.lent_coercion(&have, &w) {

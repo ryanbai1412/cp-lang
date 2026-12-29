@@ -535,7 +535,7 @@ impl Infer<'_> {
                 let hi = self.expr(hi, Some(&Ty::Int));
                 let mut hi = match self.shallow(&hi.ty) == Ty::Int {
                     true => self.cut_ordinal(d.clone(), hi),
-                    false => self.coerce(hi, &d, Why::Unsaid),
+                    false => self.coerce(hi, &d, Why::Position),
                 };
                 if inclusive {
                     let one = Box::new(int(TK::Int(1)));
