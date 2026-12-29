@@ -127,4 +127,48 @@ impl Infer<'_> {
         let help = "write the type where the value goes, as in `var xs: List<Int> = []`";
         self.say(at, verdict, Some(help.to_string()))
     }
+    /// The type parameter a lambda is given to when nothing bounds it: its unwritten parameters
+    /// are `Int`s (R08.2.11).
+    pub(super) fn open_var(&self, t: Option<&Ty>) -> Option<usize> {
+        let Some(Ty::Var(v)) = t else {
+            return None;
+        };
+        (!self.obliged(*v)).then_some(*v)
+    }
+    /// A lambda whose unwritten parameters took `Int`s, given to a fn's open type parameter
+    /// `v`, whose body then said only type verdicts: it is E0806 at the lambda (R08.2.11).
+    pub(super) fn no_int_default(
+        &mut self,
+        before: Option<(usize, super::probe::Mark)>,
+        span: Span,
+        body: TExpr,
+    ) -> TExpr {
+        let Some((v, mark)) = before else {
+            return body;
+        };
+        use cpl_diag::codes as c;
+        let typed = [
+            c::TYPE_MISMATCH,
+            c::BAD_OPERANDS,
+            c::MISSING_IMPL,
+            c::UNSUPPORTED,
+        ];
+        let only_typed = self.sink.all_since(mark.said, |m| typed.contains(&m.code));
+        if !self.erred_since(mark) || !only_typed || self.b.solver.tys.foreign(v) {
+            return body;
+        }
+        let VarKind::TypeArg(Generic::Fn(f), k) = self.b.solver.tys[v].origin.kind else {
+            return body;
+        };
+        let fd = self.items.f(f);
+        let (name, g) = (fd.name.clone(), self.syms.text(fd.generics[k]).to_string());
+        let from = (fd.params.iter().find(|p| p.ty == Ty::Param(k)))
+            .map_or_else(|| name.clone(), |p| p.name.clone());
+        self.unsay(mark);
+        let text = cpl_diag::msgs::check::FN_VALUE_NO_DEFAULT.say(&[&name, &g, &from]);
+        let msg = Msg::verdict(c::INFERENCE_NEEDS_ANNOTATION, text);
+        let help = "write the parameters' types, as in `(a: Str, b: Str) => ..`".to_string();
+        let said = self.say(self.b.item.at(span), msg, Some(help));
+        Self::error_said(body.span, said)
+    }
 }

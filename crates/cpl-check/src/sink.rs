@@ -44,6 +44,10 @@ impl Sink {
     pub(super) fn here(&self) -> Said {
         Said(self.said.len())
     }
+    /// Whether all said since `at` is what `f` takes.
+    pub(super) fn all_since(&self, at: Said, f: impl Fn(&Msg) -> bool) -> bool {
+        self.said[at.0..].iter().all(f)
+    }
     pub(super) fn said_since(&self, at: Said) -> bool {
         self.said.len() > at.0
     }

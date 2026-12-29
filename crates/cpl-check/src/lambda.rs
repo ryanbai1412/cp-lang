@@ -257,10 +257,10 @@ impl<'a> Infer<'a> {
         };
         // Given to a type parameter nothing else fixes, unwritten parameters are `Int`s, as a
         // literal is (R08.2.11).
-        let open = matches!(&expected, Some(Ty::Var(v)) if !self.obliged(*v));
+        let open = self.open_var(expected.as_ref());
         let (eps, er) = match &expected {
             Some(Ty::Fn(ps, r, _)) => (Some(ps.clone()), Some(r.result().clone())),
-            _ if open => (Some(vec![Ty::Int; params.len()]), None),
+            _ if open.is_some() => (Some(vec![Ty::Int; params.len()]), None),
             _ => (None, None),
         };
         // `(a, b) => ..` passed as a fn of one tuple or record means `((a, b)) => ..` (R06.1.4):
@@ -399,6 +399,7 @@ impl<'a> Infer<'a> {
             _ => false,
         };
         let never = body.never_ends(&|n| self.traps(n));
+        let before = open.map(|v| (v, self.mark()));
         let b = match unit || falls {
             true => self.lambda_effect(body, vals, &ret, span),
             false => self.lambda_value(body, vals, &ret),
@@ -408,6 +409,7 @@ impl<'a> Infer<'a> {
             TK::Block(ss, None) if matches!(ss.last(), Some(TStmt::Return(_))) || never => b,
             _ => self.coerce(b, &ret, Why::Unsaid),
         };
+        let b = self.no_int_default(before, span, b);
         let b = block(pre, b);
         self.b.ret = saved_ret;
         self.b.region = saved_region;

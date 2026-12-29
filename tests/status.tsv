@@ -7077,7 +7077,7 @@ core-08/fn-items-still-coerce-to-their-fn-type.cp	run	cpp	pass
 core-08/fn-items-still-coerce-to-their-fn-type.cp	run	engine	pass	
 core-08/fn-items-still-coerce-to-their-fn-type.cp	run	interp	pass	
 core-08/fn-type-impl-has-trait-default-methods.cp	check	next	wrong-reject	check: program:7:35: E0606: `T` has no `impl Ord`, which `>` needs (R08.1.5)
-core-08/fn-value-that-cannot-default-is-an-error.cp	check	next	wrong-error	wanted E0806 on line 6, got: check: program:6:22: E0309: `+` can't combine an `Int` and a `Str`
+core-08/fn-value-that-cannot-default-is-an-error.cp	check	next	pass	E0806: `ap`'s `X` takes its type from `op`, but its parameters' types are unwritten and its body does not check with `Int`s = help: write the parameters' types,
 core-08/generic-body-cannot-assume-an-associated-type.cp	check	next	pass	E0302: expected `Int`, found `B.Item`
 core-08/generic-bound-allows-op.cp	check	next	pass	
 core-08/generic-bound-allows-op.cp	run	canonical	pass	
