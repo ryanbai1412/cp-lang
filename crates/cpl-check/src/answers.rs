@@ -6,7 +6,7 @@ impl Checker<'_> {
     /// The result `f`'s body fixes, checked alone by a checker that checks nothing else
     /// (structure.md change 1b, `ret`).
     pub fn finish_ret(mut self, f: FnId) -> Option<Ty> {
-        let tf = self.cx.nested(f, 0, None);
+        let tf = self.cx.check_copy(f, 0, None);
         unify::ground(&tf.ret).then_some(tf.ret)
     }
     /// Fn `g`'s own body checked alone, by a checker that checks nothing else (structure.md

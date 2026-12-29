@@ -36,21 +36,14 @@ impl<'a> Infer<'a> {
         let ret = fixed.flatten().unwrap_or_else(|| decl.ret.clone());
         self.open_holes(&ret, &decl.span)
     }
-    /// `f`'s body checked as copy `copy` at `inst`, from inside the check of another body,
-    /// which resumes after it.
-    pub(super) fn nested(&mut self, f: FnId, copy: u64, inst: Option<Vec<Ty>>) -> TypedFn {
-        let outer = std::mem::replace(&mut self.b, Body::new(self.program));
-        let copy = std::mem::replace(&mut self.copies.copy, copy);
-        let inst = std::mem::replace(&mut self.copies.inst, inst);
-        self.b.recorded.on = self.copies.copy == 0 && self.copies.inst.is_none();
-        let kept = std::mem::replace(&mut self.sticky.checks_kept, self.checks);
+    /// `f`'s body checked as copy `copy` at `inst` by this checker, which checks nothing else:
+    /// a copy is its own query with its own state (check.md 5.3), so there is no outer body to
+    /// set aside.
+    pub(super) fn check_copy(&mut self, f: FnId, copy: u64, inst: Option<Vec<Ty>>) -> TypedFn {
+        (self.copies.copy, self.copies.inst) = (copy, inst);
+        self.b.recorded.on = copy == 0 && self.copies.inst.is_none();
         let tf = self.check_fn(f, Vec::new());
-        (
-            self.copies.copy,
-            self.copies.inst,
-            self.b,
-            self.sticky.checks_kept,
-        ) = (copy, inst, outer, kept);
+        (self.copies.copy, self.copies.inst) = (0, None);
         tf
     }
     /// `t`, the result of the fn written at `at`, with each `_` a variable its body solves.

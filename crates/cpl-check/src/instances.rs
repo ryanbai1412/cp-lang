@@ -42,7 +42,7 @@ impl Infer<'_> {
         let body = self.body_key(g, im);
         let k = copy_of(&body, Some(&targs));
         self.sticky.ids.insts.insert((body, targs.clone()), k);
-        let (tf, inner) = self.said_in(|cx| cx.nested(g, k, Some(targs)));
+        let (tf, inner) = self.said_in(|cx| cx.check_copy(g, k, Some(targs)));
         let fixed = std::mem::take(&mut self.copies.inst_done);
         let mut said = self.sink.take_held();
         said.extend(inner);
