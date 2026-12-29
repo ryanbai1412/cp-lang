@@ -287,9 +287,9 @@ impl Infer<'_> {
             None => None,
         };
         let list = self.fill_over(&pats, walk, &body, want_list.as_ref(), span);
-        let elem = match self.shallow(&list.ty) {
+        let elem = match self.shallow_ref(&list.ty) {
             Ty::Struct(_, ts, _) if ts.len() == 1 => ts[0].clone(),
-            t => Ty::Error(self.error_of(&t, span)),
+            t => Ty::Error(self.error_of(t, span)),
         };
         // Into an array over another anonymous range the cells convert as a list does, their
         // count checked, since such an array takes any `Int` (R04.3.4).
@@ -309,7 +309,7 @@ impl Infer<'_> {
     /// Whether an array over the anonymous range `from` converts to one over `to`: both are
     /// anonymous, and two written counts that differ stay a type mismatch (R04.8.10).
     fn converts(&self, from: &Ty, to: &Ty) -> bool {
-        let count = |t: &Ty| match self.shallow(t) {
+        let count = |t: &Ty| match self.shallow_ref(t) {
             Ty::Dom(i) if self.sticky.domains[&i].anonymous() => {
                 Some(self.sticky.domains[&i].count)
             }

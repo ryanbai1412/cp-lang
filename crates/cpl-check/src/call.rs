@@ -487,7 +487,7 @@ impl Infer<'_> {
                 .flatten()
                 .unwrap_or_else(|| w.clone());
             let lifts = self.lifts_after(&w, fd);
-            match self.shallow(&w) {
+            match self.shallow_ref(&w) {
                 Ty::Struct(..) | Ty::Raw(_)
                     if !lifts && matches!(fd.ret, Ty::Struct(..) | Ty::Param(_) | Ty::Raw(_)) =>
                 {

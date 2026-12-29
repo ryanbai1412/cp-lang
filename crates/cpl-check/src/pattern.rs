@@ -952,7 +952,7 @@ impl Infer<'_> {
                     .collect(),
             );
         }
-        match self.shallow(t) {
+        match self.shallow_ref(t) {
             Ty::Bool => Some(vec![
                 ("false".into(), Vec::new()),
                 ("true".into(), Vec::new()),

@@ -1529,7 +1529,7 @@ impl<'a> Infer<'a> {
             Ty::Range(lo, hi) => (Some(lo), Some(hi)),
             _ => return,
         };
-        let width: u128 = match self.shallow(elem) {
+        let width: u128 = match self.shallow_ref(elem) {
             Ty::I128 => 16,
             Ty::Int | Ty::U64 | Ty::Dom(_) => 8,
             Ty::Bool | Ty::Char => 1,

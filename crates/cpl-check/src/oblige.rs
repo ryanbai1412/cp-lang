@@ -274,13 +274,13 @@ impl Infer<'_> {
     }
     /// The cause of the first error `t` holds, in the parts [`Self::mentions_error`] reads.
     pub(super) fn error_cause(&self, t: &Ty) -> Option<Cause> {
-        match self.shallow(t) {
-            t @ (Ty::Error(_) | Ty::Var(_)) => self.top_error(&t),
-            Ty::Raw(e) | Ty::Ref(e) | Ty::Mut(e) | Ty::RangeTo(e, ..) => self.error_cause(&e),
-            Ty::Lends(e) => self.error_cause(&e),
+        match self.shallow_ref(t) {
+            t @ (Ty::Error(_) | Ty::Var(_)) => self.top_error(t),
+            Ty::Raw(e) | Ty::Ref(e) | Ty::Mut(e) | Ty::RangeTo(e, ..) => self.error_cause(e),
+            Ty::Lends(e) => self.error_cause(e),
             Ty::Struct(_, ts, _) => ts.iter().find_map(|t| self.error_cause(t)),
             Ty::Fn(ps, r, _) => {
-                (ps.iter().find_map(|t| self.error_cause(t))).or_else(|| self.error_cause(&r))
+                (ps.iter().find_map(|t| self.error_cause(t))).or_else(|| self.error_cause(r))
             }
             Ty::Int | Ty::Range(..) | Ty::RangeOf(_) | Ty::AnyRange(_) | Ty::RangeEnds { .. } => {
                 None
@@ -423,12 +423,12 @@ impl Infer<'_> {
         said
     }
     fn holds(&self, t: &Ty, leaf: &dyn Fn(&Ty) -> bool) -> bool {
-        match self.shallow(t) {
-            t if leaf(&t) => true,
-            Ty::Raw(e) | Ty::Ref(e) | Ty::Mut(e) | Ty::RangeTo(e, ..) => self.holds(&e, leaf),
-            Ty::Lends(e) => self.holds(&e, leaf),
+        match self.shallow_ref(t) {
+            t if leaf(t) => true,
+            Ty::Raw(e) | Ty::Ref(e) | Ty::Mut(e) | Ty::RangeTo(e, ..) => self.holds(e, leaf),
+            Ty::Lends(e) => self.holds(e, leaf),
             Ty::Struct(_, ts, _) => ts.iter().any(|t| self.holds(t, leaf)),
-            Ty::Fn(ps, r, _) => ps.iter().any(|t| self.holds(t, leaf)) || self.holds(&r, leaf),
+            Ty::Fn(ps, r, _) => ps.iter().any(|t| self.holds(t, leaf)) || self.holds(r, leaf),
             _ => false,
         }
     }

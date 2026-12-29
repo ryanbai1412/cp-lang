@@ -497,10 +497,8 @@ impl<'a> Infer<'a> {
         self.damage_unclosed(e, at);
         let v = self.expr_as_typed_for(e, wanted);
         self.decided();
-        match self.shallow(&v.ty) {
-            have if have.is_int_range()
-                && want.map(|w| self.shallow(w)).as_ref() != Some(&have) =>
-            {
+        match self.shallow_ref(&v.ty) {
+            have if have.is_int_range() && want.map(|w| self.shallow(w)).as_ref() != Some(have) => {
                 TExpr { ty: Ty::Int, ..v }
             }
             _ => v,
@@ -1403,7 +1401,7 @@ impl Infer<'_> {
         // `~x` flips every bit: `x ^ ones`.
         if op == UnOp::BitNot {
             let v = self.expr(&x, None);
-            let t = match self.shallow(&v.ty) {
+            let t = match self.shallow_ref(&v.ty) {
                 Ty::U64 => Ty::U64,
                 _ => Ty::Int,
             };
@@ -1430,11 +1428,11 @@ impl Infer<'_> {
         {
             return self.operator_call(found, v, None, span);
         }
-        let want_t = match self.shallow(&v.ty) {
+        let want_t = match self.shallow_ref(&v.ty) {
             Ty::F64 if op == UnOp::Neg => Ty::F64,
             Ty::I128 if op == UnOp::Neg => Ty::I128,
-            t if op == UnOp::Neg && self.declares_operators(&t) => {
-                let t = self.show(&t);
+            t if op == UnOp::Neg && self.declares_operators(t) => {
+                let t = self.show(t);
                 let said = self.fail(span, Unbuilt::OperatorTrait { ty: t });
                 return mk(TK::Error, Ty::Error(said));
             }

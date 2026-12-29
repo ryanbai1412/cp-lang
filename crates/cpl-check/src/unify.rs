@@ -501,7 +501,7 @@ impl<'a> Infer<'a> {
         // A literal whose length differs from a constant count is wrong before it runs (R04.8.10).
         if let (Some(n), Ty::Struct(a, ts, _)) = (self.literal_len(&e), want) {
             let array = Some(*a) == self.role_structs.role_struct(Role::Array);
-            let count = ts.iter().find_map(|t| match self.shallow(t) {
+            let count = ts.iter().find_map(|t| match self.shallow_ref(t) {
                 Ty::Dom(i) => self.sticky.domains[&i].count,
                 Ty::Range(lo, hi) if array => Some(hi - lo + 1),
                 _ => None,
@@ -627,7 +627,7 @@ impl<'a> Infer<'a> {
     }
     /// Whether `t` has a range part whose ends are known only as the program runs.
     pub(super) fn runtime_ranged(&self, t: &Ty) -> bool {
-        match self.shallow(t) {
+        match self.shallow_ref(t) {
             Ty::RangeOf(_) => true,
             Ty::Struct(_, ts, _) => ts.iter().any(|t| self.runtime_ranged(t)),
             _ => false,
