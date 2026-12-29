@@ -620,7 +620,7 @@ impl Infer<'_> {
     ) -> TExpr {
         let t = lo.ty.clone();
         let hi = self.expr(hi, Some(&t));
-        let hi = self.coerce(hi, &t, Why::Unsaid);
+        let hi = self.coerce(hi, &t, Why::Start(lo.span));
         // `I128` and `U64` ends have positions: their struct takes the ends as written, whether
         // the end is in, and the step (R01.8.4).
         if matches!(self.shallow(&t), Ty::I128 | Ty::U64) {
@@ -628,7 +628,7 @@ impl Infer<'_> {
             let by = match step {
                 Some(k) => {
                     let k = self.expr(k, Some(&Ty::Int));
-                    self.int_end(k)
+                    self.int_end(k, Why::Unsaid)
                 }
                 None => lit(TK::Int(1), Ty::Int),
             };
@@ -795,9 +795,9 @@ impl Infer<'_> {
         step: Option<&next::Expr>,
         span: Span,
     ) -> Vec<TExpr> {
-        let lo = self.int_end(first);
+        let lo = self.int_end(first, Why::Unsaid);
         let hi = self.expr(hi, Some(&Ty::Int));
-        let mut hi = self.int_end(hi);
+        let mut hi = self.int_end(hi, Why::Start(lo.span));
         if inclusive {
             let one = TExpr {
                 kind: TK::Int(1),
@@ -813,7 +813,7 @@ impl Infer<'_> {
         let step = match step {
             Some(k) => {
                 let k = self.expr(k, Some(&Ty::Int));
-                self.int_end(k)
+                self.int_end(k, Why::Unsaid)
             }
             None => TExpr {
                 kind: TK::Int(1),
@@ -824,7 +824,7 @@ impl Infer<'_> {
         vec![lo, hi, step]
     }
     /// An `Int` range's end, step or bound.
-    fn int_end(&mut self, v: TExpr) -> TExpr {
+    fn int_end(&mut self, v: TExpr, why: Why) -> TExpr {
         if !matches!(self.shallow(&v.ty), Ty::Int | Ty::Range(..)) && !self.is_error(&v.ty) {
             let t = self.show(&v.ty);
             let said = match self.rows.role_trait(Role::Endpoint) {
@@ -838,7 +838,7 @@ impl Infer<'_> {
             };
             return Self::error_said(v.span, said);
         }
-        self.coerce(v, &Ty::Int, Why::Unsaid)
+        self.coerce(v, &Ty::Int, why)
     }
     /// Std's `@role(range_literal)` fn `(lo, hi, step)` over positions of `d`.
     fn range_of(&mut self, args: Vec<TExpr>, d: Ty, span: Span) -> TExpr {
@@ -930,7 +930,7 @@ impl Infer<'_> {
             && (matches!(hi.kind, TK::Int(_)) || int_cuts && self.shallow(&hi.ty) == Ty::Int);
         let hi = match cut {
             true => self.cut_ordinal(t.clone(), hi),
-            false => self.coerce(hi, &t, Why::Unsaid),
+            false => self.coerce(hi, &t, Why::Start(lo.span)),
         };
         let cuts = self.cut_domain(&t);
         let piece = match want.map(|w| self.shallow(w)) {

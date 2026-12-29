@@ -17,6 +17,8 @@ pub(super) enum Why {
     Ret(FnId),
     /// The place at this span, assigned to.
     Place(Span),
+    /// The start of a range, at this span, whose type its other end takes.
+    Start(Span),
 }
 
 impl Infer<'_> {
@@ -52,6 +54,11 @@ impl Infer<'_> {
                 (msg.labels).push((self.b.item.at(at), held));
             }
             Why::Place(_) => {}
+            Why::Start(at) if at != span => {
+                let start = format!("the range starts with `{}`", self.show(want));
+                (msg.labels).push((self.b.item.at(at), start));
+            }
+            Why::Start(_) => {}
             Why::Ret(f) => {
                 let fd = self.items.f(f);
                 if shown(&fd.name) {

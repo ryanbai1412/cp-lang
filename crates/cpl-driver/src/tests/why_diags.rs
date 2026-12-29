@@ -80,3 +80,10 @@ fn a_const_points_at_its_written_type() {
     let (_, labels) = mismatch(src, "\"s\"");
     assert_eq!(labels, ["Int"]);
 }
+
+#[test]
+fn a_loop_range_end_points_at_its_start() {
+    let src = "fn f(a: Int):\n    for i in a..\"x\":\n        print(i)\nf(1)\n";
+    let (_, labels) = mismatch(src, "\"x\"");
+    assert_eq!(labels, ["a"]);
+}

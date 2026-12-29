@@ -411,7 +411,7 @@ impl<'a> Infer<'a> {
         }
         let lo = self.coerce(first, &Ty::Int, Why::Unsaid);
         let hi = self.expr(&hi, Some(&Ty::Int));
-        let hi = self.coerce(hi, &Ty::Int, Why::Unsaid);
+        let hi = self.coerce(hi, &Ty::Int, Why::Start(lo.span));
         self.b.scopes.push(HashMap::new());
         let var = counter(self, Ty::Int);
         let b = self.scoped_block(at, |cx, out| {
