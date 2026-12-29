@@ -1,6 +1,6 @@
 //! The bodies link took beyond the program's lowering, each the first time it was asked for:
 //! the fns made of them, the domains they declare and what they give sets.
-use crate::reach::{join_adds, Reach, Reached};
+use crate::reach::{join_adds, Reached};
 use crate::Inputs;
 use cpl_ir::ir::{Func, FuncKey};
 use cpl_ir::prog::Program;
@@ -32,7 +32,7 @@ pub(crate) struct Taken {
     pub(crate) domains: BTreeMap<DomId, Dom>,
     made: BTreeMap<FuncKey, Arc<Func<Ty>>>,
     asked: BTreeSet<FuncKey>,
-    pub(crate) reached: Vec<Reach>,
+    pub(crate) reached: Vec<FuncKey>,
     pub(crate) adds: SetAdds,
 }
 
@@ -69,7 +69,7 @@ impl Taken {
     pub(crate) fn take(&mut self, v: &Inputs, k: &FuncKey, r: &Reached) {
         if v.fns.generic(k).is_none() {
             self.make(r);
-            self.reached.push(Reach::Body(k.clone()));
+            self.reached.push(k.clone());
         }
         self.absorb(v, r);
     }

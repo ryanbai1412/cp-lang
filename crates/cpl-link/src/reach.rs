@@ -3,7 +3,6 @@
 use cpl_ir::ir::{Arg, Func, FuncKey, GlobalDecl};
 use cpl_ir::prog::CTy;
 use cpl_ir::whole::Dom;
-use cpl_ty::order::{Keys, Ordered};
 use cpl_ty::ty::{DomId, FnId, SetAdds, SetTy, StructId, Ty};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -22,7 +21,7 @@ pub struct Reached {
 
 /// The bodies link reaches beyond the program's own lowering, each one answer by its key
 /// that link asks for once. Nothing is said or kept here: what a reached body says is its
-/// answer's, read by the key link returns it under ([`Reach`]).
+/// answer's, read by the key link returns it under.
 pub trait Reachable {
     /// Where link's events go: nowhere unless the driver logs (signals.md 4.2).
     fn log(&self) -> cpl_base::log::Log<'_> {
@@ -41,19 +40,6 @@ pub trait Reachable {
     /// The copy of `g` whose read params' written types take the lent marks `shapes` gives
     /// them (ownership.md 3b.1): its number and body, or `None` where `g` runs as declared.
     fn lent_copy(&self, g: FnId, shapes: &[Option<Ty>]) -> Option<(u64, Arc<Reached>)>;
-}
-
-/// What link reached beyond the program's own lowering, in the order it first asked.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Reach {
-    Body(FuncKey),
-}
-
-impl Ordered for Reach {
-    fn cmp_in<K: Keys + ?Sized>(&self, o: &Self, k: &K) -> std::cmp::Ordering {
-        let (Reach::Body(a), Reach::Body(b)) = (self, o);
-        a.cmp_in(b, k)
-    }
 }
 
 /// No body beyond the program's own lowering.

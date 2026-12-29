@@ -346,7 +346,7 @@ pub(crate) struct Compiled {
     /// The optimizer's transforms (`cpl_opt::transform`), and under a limit the last run.
     transforms: usize,
     last_transform: Option<String>,
-    reach: Vec<inst::Reach>,
+    reach: Vec<ir::FuncKey>,
 }
 
 /// Every layer through lowering, each run whatever an earlier one found (contracts 1-3).
@@ -361,7 +361,7 @@ pub(crate) struct Front {
     /// asked for it.
     linked: Option<inst::Program>,
     /// What link reached beyond the program's lowering, in the order it asked.
-    reach: Vec<inst::Reach>,
+    reach: Vec<ir::FuncKey>,
 }
 
 /// What [`Reached`] reads of the declarations: signatures, names and fn facts.
@@ -468,7 +468,7 @@ impl<'a> Reached<'a> {
         values: &dyn check::Consts,
         fns: &[ir::FuncKey],
         events: bool,
-    ) -> (inst::Program, Vec<inst::Reach>) {
+    ) -> (inst::Program, Vec<ir::FuncKey>) {
         use cpl_ir::verify::{all, callees, instances, Stage};
         let (mut prog, reach) = self.link(trace, values, fns, events);
         // A program link rejected can be partial (it stops at an instantiation that does not
@@ -492,7 +492,7 @@ impl<'a> Reached<'a> {
         values: &dyn check::Consts,
         fns: &[ir::FuncKey],
         events: bool,
-    ) -> (inst::Program, Vec<inst::Reach>) {
+    ) -> (inst::Program, Vec<ir::FuncKey>) {
         let rows = Default::default();
         let v = inst::Inputs {
             decls: &inputs::LinkView::new(self.items, self.names, &rows, Some(values)),
@@ -548,7 +548,7 @@ impl<'a> Reached<'a> {
     }
     /// What reaching `r` says: its answer's errors and what is said of its fn beyond them, then
     /// lowering's errors.
-    pub(crate) fn said(&self, r: &inst::Reach) -> (Vec<diag::Msg>, Vec<diag::Msg>) {
+    pub(crate) fn said(&self, r: &ir::FuncKey) -> (Vec<diag::Msg>, Vec<diag::Msg>) {
         let (keyed, build) = (self.keyed, &self.build);
         let errors = |l: Option<Arc<lower::Lowered>>| l.map_or_else(Vec::new, |l| l.errors.clone());
         let of_fn = |g: ty::FnId, msgs: &[diag::Msg], tf: &check::TypedFn| {
@@ -558,14 +558,14 @@ impl<'a> Reached<'a> {
             out
         };
         match r {
-            inst::Reach::Body(ir::FuncKey::Decl(g)) => match keyed.body_answer(build, *g) {
+            ir::FuncKey::Decl(g) => match keyed.body_answer(build, *g) {
                 Some(a) => (
                     of_fn(*g, &a.msgs, &a.typed),
                     errors(keyed.lowered_answer(build, *g)),
                 ),
                 None => Default::default(),
             },
-            inst::Reach::Body(ir::FuncKey::Ctx(g, c)) => {
+            ir::FuncKey::Ctx(g, c) => {
                 let Some(ask) = self.copy_ask(*g, *c) else {
                     return Default::default();
                 };
@@ -577,11 +577,14 @@ impl<'a> Reached<'a> {
                     None => Default::default(),
                 }
             }
-            inst::Reach::Body(ir::FuncKey::Const(c)) => match keyed.const_answer(*c) {
+            ir::FuncKey::Const(c) => match keyed.const_answer(*c) {
                 Some(_) => (Vec::new(), errors(keyed.lowered_const(*c))),
                 None => Default::default(),
             },
-            inst::Reach::Body(_) => Default::default(),
+            ir::FuncKey::Main
+            | ir::FuncKey::Case
+            | ir::FuncKey::Lent(..)
+            | ir::FuncKey::Lambda(_) => Default::default(),
         }
     }
 }
@@ -659,15 +662,12 @@ impl inst::Reachable for Reached<'_> {
 /// written.
 pub(crate) fn linked_bodies<'r>(
     reached: &'r Reached,
-    reach: &'r [&'r inst::Reach],
+    reach: &'r [&'r ir::FuncKey],
 ) -> impl Iterator<Item = (ir::FuncKey, ir::Func<ty::Ty>)> + 'r {
     use inst::Reachable;
-    reach.iter().flat_map(move |r| {
-        let inst::Reach::Body(k) = r;
-        (reached.body(k).into_iter())
-            .flat_map(|r| r.funcs.clone())
-            .map(|f| (f.key.clone(), f))
-    })
+    (reach.iter().flat_map(move |k| reached.body(k)))
+        .flat_map(|r| r.funcs.clone())
+        .map(|f| (f.key.clone(), f))
 }
 
 /// What reached bodies say, each checked error once.
@@ -795,7 +795,7 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
                 root_fns.extend(r.funcs.iter().map(|f| f.key.clone()));
                 written.extend(r.funcs.iter().cloned());
             }
-            said.take(reached.said(&inst::Reach::Body(k.clone())));
+            said.take(reached.said(&k));
             said_keys.insert(k);
             fn_bodies.push((id, a));
         }
@@ -816,7 +816,7 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
                 root_fns.extend(r.funcs.iter().map(|f| f.key.clone()));
                 written.extend(r.funcs.iter().cloned());
             }
-            said.take(reached.said(&inst::Reach::Body(k.clone())));
+            said.take(reached.said(&k));
             said_keys.insert(k);
         }
     }
@@ -838,9 +838,8 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
                 &root_fns,
                 events,
             );
-            let fresh: Vec<&inst::Reach> = (all.iter())
-                .filter(|r| !matches!(r, inst::Reach::Body(k) if said_keys.contains(k)))
-                .collect();
+            let fresh: Vec<&ir::FuncKey> =
+                (all.iter()).filter(|k| !said_keys.contains(k)).collect();
             for r in &fresh {
                 said.take(reached.said(r));
             }

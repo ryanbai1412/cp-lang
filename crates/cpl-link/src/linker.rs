@@ -182,7 +182,7 @@ impl<'a> Linker<'a> {
         mut insts: Vec<Func<CTy>>,
         main: usize,
         events: bool,
-    ) -> (Program, Vec<crate::Reach>) {
+    ) -> (Program, Vec<FuncKey>) {
         (self.globals).init_consts(&self.cache.const_reads, &self.table.index, &mut insts, main);
         let globals = self.globals.types.clone();
         let mut global_rows: Vec<GlobalRow> =

@@ -24,7 +24,7 @@ mod log;
 mod named;
 mod reach;
 mod rows;
-pub use reach::{join_adds, NoBodies, Reach, Reachable, Reached};
+pub use reach::{join_adds, NoBodies, Reachable, Reached};
 mod canon;
 mod checks;
 mod consts;
@@ -255,7 +255,7 @@ pub struct Roots {
 
 /// A closure in a signature takes its set from the calls that reach the fn.
 /// Returns the program and what it reached beyond `v.fns`.
-pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
+pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<FuncKey>) {
     let mut l = Linker::new(v);
     let main = l.seed(roots);
     l.closed(roots);
