@@ -541,7 +541,8 @@ impl Infer<'_> {
                 }
                 return Ok((vec![lo, hi, int(TK::Int(1))], d));
             }
-            Some(d @ Ty::Dom(_)) if int_first => self.coerce(first, &d, Why::Unsaid),
+            // An `Int` start is a position of the domain, checked when it runs.
+            Some(d @ Ty::Dom(_)) if int_first => self.coerce(first, &d, Why::Checked),
             _ => first,
         };
         Err(Box::new(
@@ -682,7 +683,7 @@ impl Infer<'_> {
         }
         let v = match whole {
             Some(d @ Ty::Dom(_)) if step.is_none() && self.shallow(&v.ty) == Ty::Int => {
-                self.coerce(v, &d, Why::Unsaid)
+                self.coerce(v, &d, Why::Checked)
             }
             _ => v,
         };

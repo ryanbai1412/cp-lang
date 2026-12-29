@@ -942,7 +942,7 @@ impl<'a> Infer<'a> {
             if self.optional_of(&have).is_none() && !matches!(have, Ty::Var(_) | Ty::Error(_)) {
                 self.took(Row::Optional, &have, &want_s);
                 // A value that is no `T` is said against `?T`, the type its place wants.
-                let (v, t) = self.trial(|cx| cx.coerce(e.clone(), &inner, Why::Unsaid));
+                let (v, t) = self.trial(|cx| cx.coerce(e.clone(), &inner, why));
                 if self.sink.said_since(t.mark.said) {
                     self.discard(t);
                     return self.unfit(e, &have, &want_s, why);
