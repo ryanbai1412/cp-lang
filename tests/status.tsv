@@ -2308,7 +2308,7 @@ core-04/a4-zip-offsets.cp	run	canonical	pass
 core-04/a4-zip-offsets.cp	run	cpp	pass	
 core-04/a4-zip-offsets.cp	run	engine	pass	
 core-04/a4-zip-offsets.cp	run	interp	pass	
-core-04/a5-assign-into-range.cp	check	next	unbuilt	check: program:4:3: E0302: expected `Int`, found `Range<Int>`
+core-04/a5-assign-into-range.cp	check	next	wrong-reject	check: program:4:3: E0302: expected `Int`, found `Range<Int>`
 core-04/a6-in-place-verbs.cp	check	next	wrong-reject	check: program:4:3: E0302: expected `Int`, found `Range<Int>`
 core-04/a7-consume-front.cp	check	next	pass	
 core-04/a7-consume-front.cp	run	canonical	pass	
@@ -5758,7 +5758,7 @@ core-07/bsearch-equal-range.cp	run	canonical	pass
 core-07/bsearch-equal-range.cp	run	cpp	pass	
 core-07/bsearch-equal-range.cp	run	engine	pass	
 core-07/bsearch-equal-range.cp	run	interp	pass	
-core-07/bsearch-on-a-coalesced-map-value-is-the-list-one.cp	check	next	unbuilt	check: program:9:5: slice: an operator on `Cut<a range with run-time ends>` (its operator trait)
+core-07/bsearch-on-a-coalesced-map-value-is-the-list-one.cp	check	next	wrong-reject	check: program:9:5: E0309: `+` can't combine an `Int` and a `Cut<a range with run-time ends>`
 core-07/bsearch-on-list-is-int.cp	check	next	wrong-reject	check: program:6:12: E0302: expected `Int`, found `Cut<a range with run-time ends>`
 core-07/chain-fn.cp	check	next	pass	
 core-07/chain-fn.cp	run	canonical	pass	
@@ -7077,7 +7077,7 @@ core-08/fn-items-still-coerce-to-their-fn-type.cp	run	cpp	pass
 core-08/fn-items-still-coerce-to-their-fn-type.cp	run	engine	pass	
 core-08/fn-items-still-coerce-to-their-fn-type.cp	run	interp	pass	
 core-08/fn-type-impl-has-trait-default-methods.cp	check	next	wrong-reject	check: program:7:35: E0606: `T` has no `impl Ord`, which `>` needs (R08.1.5)
-core-08/fn-value-that-cannot-default-is-an-error.cp	check	next	unbuilt	check: program:6:22: slice: an operator on `Str` (its operator trait)
+core-08/fn-value-that-cannot-default-is-an-error.cp	check	next	wrong-error	wanted E0806 on line 6, got: check: program:6:22: E0309: `+` can't combine an `Int` and a `Str`
 core-08/generic-body-cannot-assume-an-associated-type.cp	check	next	pass	E0302: expected `Int`, found `B.Item`
 core-08/generic-bound-allows-op.cp	check	next	pass	
 core-08/generic-bound-allows-op.cp	run	canonical	pass	
