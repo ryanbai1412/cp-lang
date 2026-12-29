@@ -82,7 +82,7 @@ enum Field<'e> {
 pub(super) fn is_place(e: &TExpr) -> bool {
     match &e.kind {
         TK::Var(_) => true,
-        TK::Field(b, _) => is_place(b),
+        TK::Field(b, _) | TK::Walked(b, _) => is_place(b),
         _ => false,
     }
 }

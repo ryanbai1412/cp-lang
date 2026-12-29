@@ -18,9 +18,12 @@ impl Lw<'_> {
             TK::Error => untyped(e, site, out),
             TK::Text(t) => mk(EK::Text(t.clone())),
             TK::Unset => mk(EK::Intr(Intr::Unset, vec![], 0)),
-            TK::Var(_) | TK::Field(..) | TK::Payload(..) | TK::Slot(..) | TK::Unwrapped(_) => {
-                mk(EK::Copy(self.place(e, out)))
-            }
+            TK::Var(_)
+            | TK::Field(..)
+            | TK::Walked(..)
+            | TK::Payload(..)
+            | TK::Slot(..)
+            | TK::Unwrapped(_) => mk(EK::Copy(self.place(e, out))),
             TK::Variant(i, x) => mk(self.variant(*i, x, out)),
             TK::Tag(x) => mk(self.tag(x, out)),
             TK::Call { f, recv, args } => self.call(e, site, f, recv.as_deref(), args, out),

@@ -389,7 +389,7 @@ impl<'a> Infer<'a> {
             sugar,
             &self.sticky.domains,
             self.b.shown.as_ref().unwrap_or(&self.b.generics),
-            &|t| self.shallow(t),
+            &|t| self.walked_out(self.shallow(t)),
             t,
         )
     }

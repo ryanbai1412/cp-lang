@@ -94,6 +94,9 @@ struct Making {
     captures_busy: BTreeSet<InstKey>,
     /// Each walk being unrolled and the index it is at (check.md 5.3a).
     walks: Vec<(u32, usize)>,
+    /// The generic fn's locals, and each local a walk added, by the one it copies per field.
+    generic: Vec<Ty>,
+    copied: Vec<usize>,
 }
 
 impl Making {
@@ -108,6 +111,8 @@ impl Making {
             named_busy: BTreeSet::new(),
             captures_busy: BTreeSet::new(),
             walks: Vec::new(),
+            generic: Vec::new(),
+            copied: Vec::new(),
         }
     }
     /// Starts instance `cur`, of `key`, whose body has `sites`.
@@ -268,7 +273,8 @@ impl Linker<'_> {
             })
             .collect();
         self.making.frame = locals.clone();
-        Func {
+        (self.making.generic, self.making.copied) = (f.locals.clone(), Vec::new());
+        let mut out = Func {
             key: f.key.clone(),
             name: f.name.clone(),
             params: f.params.clone(),
@@ -295,7 +301,9 @@ impl Linker<'_> {
             declared: (f.locals.iter())
                 .map(|t| Declared::of(t, self.v.structs))
                 .collect(),
-        }
+        };
+        self.walked_locals(&mut out);
+        out
     }
     /// `p` read through each lent slot on its path.
     fn place(&self, p: &Place<Ty>) -> Place {

@@ -15,7 +15,10 @@ impl<'a> Infer<'a> {
     /// What `f` writes out for the finished tree, with a set it met inside its own closures
     /// kept to be said once the check is over.
     pub(super) fn written<T>(&mut self, f: impl FnOnce(&Self, &mut Zonking) -> T) -> T {
-        let mut z = Zonking::default();
+        let mut z = Zonking {
+            out: true,
+            ..Zonking::default()
+        };
         let out = f(self, &mut z);
         if z.cyclic {
             self.sink.say_once(Msg::internal("a variable holding a function is assigned a function built from its own old value, so the set of functions it can hold contains itself; bind the new function to a new name"));
@@ -31,6 +34,9 @@ impl<'a> Infer<'a> {
             if let Ty::Field(e, k) = held {
                 return Ty::Field(Box::new(self.zonk_in(&e, z)), k);
             }
+        }
+        if let (true, Ty::Param(i)) = (z.out, self.shallow(t)) {
+            return self.walked_out(Ty::Param(i));
         }
         match self.shallow(t) {
             Ty::Var(v) => Ty::Var(v),
@@ -179,7 +185,7 @@ impl<'a> Infer<'a> {
         }
     }
     /// `t` written out for the finished tree.
-    fn zonk_out(&mut self, t: &Ty) -> Ty {
+    pub(super) fn zonk_out(&mut self, t: &Ty) -> Ty {
         self.written(|cx, z| cx.zonk_in(t, z))
     }
     pub(super) fn zonk_arg(&mut self, a: &mut TArg) {
@@ -212,6 +218,10 @@ impl<'a> Infer<'a> {
                 body.iter_mut().for_each(|s| self.zonk_stmt(s));
             }
             TStmt::Yield(e) | TStmt::LendOut(e) => self.zonk_expr(e),
+            TStmt::Walk(_, of, body) => {
+                *of = self.zonk_out(of);
+                body.iter_mut().for_each(|s| self.zonk_stmt(s));
+            }
             TStmt::Region {
                 callee,
                 recv,
@@ -244,6 +254,7 @@ impl<'a> Infer<'a> {
         e.ty = self.zonk_out(&e.ty);
         match &mut e.kind {
             TK::Field(b, _)
+            | TK::Walked(b, _)
             | TK::Payload(b, _)
             | TK::Unwrapped(b)
             | TK::Tag(b)
@@ -342,4 +353,6 @@ impl<'a> Infer<'a> {
 pub(super) struct Zonking {
     at: Vec<usize>,
     cyclic: bool,
+    /// Written out for the finished tree: a walked field's virtual parameter is `Ty::Walked`.
+    out: bool,
 }

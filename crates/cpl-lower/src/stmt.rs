@@ -21,6 +21,7 @@ impl Lw<'_> {
             TStmt::Continue => out.push(Stmt::Continue),
             TStmt::Yield(e) => self.yield_(e, out),
             TStmt::LendOut(p) => self.lend_out(p, out),
+            TStmt::Walk(walk, of, body) => self.walk(*walk, of, body, out),
             TStmt::Region {
                 callee,
                 recv,
@@ -42,6 +43,18 @@ impl Lw<'_> {
                 self.region(r, out);
             }
         }
+    }
+    /// A walk checked once: its body as one `Stmt::Walk`, which link unrolls (check.md 5.3a).
+    fn walk(&mut self, walk: u32, of: &Ty, body: &[TStmt], out: &mut Vec<Stmt<Ty>>) {
+        let mut inner = Vec::new();
+        self.scoped(|lw| body.iter().for_each(|s| lw.stmt(s, &mut inner)));
+        let (gen, of) = (cpl_ir::ir::Walks, of.clone());
+        out.push(Stmt::Walk {
+            gen,
+            walk,
+            of,
+            body: inner,
+        });
     }
     fn let_(&mut self, v: &VarRef, e: &TExpr, out: &mut Vec<Stmt<Ty>>) {
         let val = self.expr(e, out);

@@ -96,6 +96,7 @@ impl Lw<'_> {
         match &e.kind {
             TK::Var(v) => self.var(*v),
             TK::Field(b, i) => Place::Field(Box::new(self.place(b, out)), *i),
+            TK::Walked(b, w) => Place::Walked(cpl_ir::ir::Walks, Box::new(self.place(b, out)), *w),
             TK::Payload(b, i) => Place::Variant(Box::new(self.place(b, out)), *i),
             TK::Unwrapped(b) => {
                 let p = self.place(b, out);
@@ -191,7 +192,7 @@ impl Lw<'_> {
         let generic = matches!(v.ty, Ty::Param(_));
         let viewable = matches!(
             v.kind,
-            TK::Var(_) | TK::Field(..) | TK::Payload(..) | TK::Unwrapped(_)
+            TK::Var(_) | TK::Field(..) | TK::Walked(..) | TK::Payload(..) | TK::Unwrapped(_)
         );
         if !(viewable || matches!(v.kind, TK::Slot(..)))
             || !generic && v.ty.copied(&cpl_items::fields::fields(self.items))

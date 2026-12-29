@@ -134,7 +134,7 @@ impl Infer<'_> {
         }
         let mut locals = std::mem::take(&mut self.b.env.locals);
         for l in &mut locals {
-            l.ty = self.zonk(&l.ty);
+            l.ty = self.zonk_out(&l.ty);
         }
         self.settle_records();
         self.rejected_defaults();

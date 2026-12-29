@@ -164,9 +164,8 @@ impl TExpr {
             }
             TK::Struct(es) => es.iter().for_each(|e| e.each(f)),
             TK::Lambda { body, .. } => body.each(f),
-            TK::Field(e, _) | TK::Inject(e) | TK::Widen(e) | TK::Owned(e) | TK::Pack(e) => {
-                e.each(f)
-            }
+            TK::Field(e, _) | TK::Walked(e, _) | TK::Inject(e) | TK::Widen(e) => e.each(f),
+            TK::Owned(e) | TK::Pack(e) => e.each(f),
             TK::Elem(e) | TK::Not(e) | TK::Neg(e) | TK::ToU64(e) | TK::ToI128(e) => e.each(f),
             TK::DomFrom(_, e, _) | TK::CutOrd(_, e) | TK::DomNth(_, e) | TK::DomHas(_, e) => {
                 e.each(f)
@@ -203,6 +202,7 @@ impl TStmt {
                 e.iter().for_each(|e| e.each(f));
                 stmts.iter().for_each(|s| s.each(f));
             }
+            TStmt::Walk(_, _, stmts) => stmts.iter().for_each(|s| s.each(f)),
             TStmt::Region {
                 recv, args, body, ..
             } => {
@@ -225,6 +225,8 @@ pub enum TK {
     Unit,
     Var(VarRef),
     Field(Box<TExpr>, usize),
+    /// A type parameter's value's field at walk `w`'s index, checked once (check.md 5.3a).
+    Walked(Box<TExpr>, u32),
     Call {
         f: FnRef,
         recv: Option<Box<TArg>>,
@@ -373,6 +375,8 @@ pub enum TStmt {
         bound: bool,
         body: TExpr,
     },
+    /// `for pat in fields(x)` over a type parameter's value: `body` once; link unrolls it.
+    Walk(u32, Ty, Vec<TStmt>),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -617,6 +621,8 @@ struct Env {
     loops: u32,
     /// The loop depth a `fields` walk's body is checked at, which no `break` may leave.
     fields_at: Option<u32>,
+    /// Each walked field's virtual type parameter, past the body's own: its parameter and walk.
+    walked: Vec<(usize, u32)>,
     /// The loops around this point that have a label or an `else:`, innermost last.
     loop_frames: Vec<labels::Frame>,
     /// The loop statement whose label and `else:` are being handled, by its start.
@@ -1520,9 +1526,9 @@ impl<'a> Infer<'a> {
         self.zonk_expr(&mut tf.body);
         self.report_decided(&tf.locals);
         for l in &mut tf.locals {
-            l.ty = self.zonk(&l.ty);
+            l.ty = self.zonk_out(&l.ty);
         }
-        tf.region = (tf.region.take()).map(|(l, t)| (l, self.zonk(&t)));
+        tf.region = (tf.region.take()).map(|(l, t)| (l, self.zonk_out(&t)));
         self.as_body = AsBody::default();
     }
     /// What a body's check that solved other bodies' variables reports, once it is over.

@@ -9,6 +9,8 @@ use cpl_items::solve;
 use cpl_ty::ty::Cause;
 use decls::TraitRef;
 
+mod bounds;
+
 impl Infer<'_> {
     /// Owes `t: r` at `span`, settled when the body closes.
     pub(super) fn owe(&mut self, t: Ty, r: TraitRef, span: Span, why: Origin) {
@@ -688,43 +690,6 @@ impl Infer<'_> {
             have.extend(self.rows.role_trait(Role::Order));
         }
         solve::blanket_holds(self.items, have, tr)
-    }
-    /// The traits the fn being checked bounds its type parameter `i` by, with their supertraits (R08.1.1).
-    pub(super) fn bound_traits(&self, i: usize) -> Vec<TraitRef> {
-        self.bounds_of(i, true)
-    }
-    /// `bound_traits`, or with `implied` false only those written: a stated bound or an
-    /// `if T: Tr:`, not the `Domain` a domain parameter meets unwritten.
-    pub(super) fn bounds_of(&self, i: usize, implied: bool) -> Vec<TraitRef> {
-        let Some(decl) = self.b.decl else {
-            return Vec::new();
-        };
-        let fd = self.items.f(decl);
-        let mut traits: Vec<TraitRef> = (fd.bounds.iter().chain(&fd.implied))
-            .filter(|(pi, _)| *pi == i)
-            .map(|(_, r)| r.clone())
-            .collect();
-        let dom = implied && self.facts.domain_params(decl).contains(&i);
-        let ordered = implied && self.facts.ordered_params(decl).contains(&i);
-        let implied = [
-            self.rows.role_trait(Role::Positions).filter(|_| dom),
-            self.rows.role_trait(Role::Order).filter(|_| ordered),
-        ];
-        for tr in implied.into_iter().flatten() {
-            let r = TraitRef {
-                tr,
-                args: Vec::new(),
-            };
-            if !traits.contains(&r) {
-                traits.push(r);
-            }
-        }
-        for (j, r) in &self.b.close.assumed {
-            if *j == i && !traits.contains(r) {
-                traits.push(r.clone());
-            }
-        }
-        solve::with_supers(self.items, &Ty::Param(i), traits)
     }
 }
 

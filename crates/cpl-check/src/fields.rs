@@ -52,6 +52,18 @@ impl Infer<'_> {
         }
         held
     }
+    /// The type parameter every `held` value is, when the fn bounds its fields: the walk is
+    /// checked once, its fields that parameter's walked fields (check.md 5.3a).
+    fn walked_of(&self, held: &[(TExpr, Ty)]) -> Option<usize> {
+        let param = |t: &Ty| {
+            let Ty::Param(p) = self.shallow(t) else {
+                return None;
+            };
+            Some(p)
+        };
+        let p = param(&held.first()?.1)?;
+        (held.iter().all(|(_, t)| param(t) == Some(p)) && self.bounds_fields(p)).then_some(p)
+    }
     /// The field types of each value walked together, or `None` once one has been reported.
     fn shapes(&mut self, held: &[(TExpr, Ty)]) -> Option<Vec<Vec<Ty>>> {
         let mut shapes: Vec<Vec<Ty>> = Vec::new();
@@ -173,6 +185,19 @@ impl Infer<'_> {
             } else {
                 self.fields_variants(e, &targs, held, &mut each, at, out);
             }
+        } else if let Some(p) = self.walked_of(held) {
+            let (v, w) = self.walked_param(p);
+            let parts = (held.iter())
+                .map(|(e, _)| TExpr {
+                    kind: TK::Walked(Box::new(e.clone()), w),
+                    ty: Ty::Param(v),
+                    span: e.span,
+                })
+                .collect();
+            let val = self.at_field(parts, at);
+            let mut body = Vec::new();
+            each(self, val, &mut body);
+            out.push(TStmt::Walk(w, Ty::Param(p), body));
         } else if let Some(shapes) = self.shapes(held) {
             for i in 0..shapes[0].len() {
                 let parts = (held.iter().zip(&shapes))
