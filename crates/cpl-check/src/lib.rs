@@ -646,7 +646,8 @@ struct Once {
     unmet_said: std::collections::HashMap<(SourceId, Ty, TraitId), Cause>,
     /// The leaves from inside a part of a value this body already reported (E0410).
     left_parts: HashSet<SourceId>,
-    /// The names of items the checker refused: a use of one is downstream of that refusal.
+    /// The names of items the checker refused, or that name nothing: a use of one is downstream
+    /// of that refusal.
     refused_names: Vec<(String, Cause)>,
     /// How many of other bodies' variables this body's check solved: a checker bug (L2).
     foreign: u32,

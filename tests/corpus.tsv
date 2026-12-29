@@ -276,7 +276,7 @@ corpus/problems/cf2062e1/dream.cp	check	next	reject	E0501: a domain that is a ca
 corpus/problems/cf2062e1/port.cp	check	next	pass		
 corpus/problems/cf2062e2/dream.cp	check	next	reject	E0501: a domain that is a call	3 E0204 E0501
 corpus/problems/cf2062e2/port.cp	check	next	pass		
-corpus/problems/cf2062f/dream.cp	check	next	reject	E0201: no `start` in scope	21 E0201 E0501
+corpus/problems/cf2062f/dream.cp	check	next	reject	E0201: no `start` in scope	6 E0201 E0501
 corpus/problems/cf2062f/port.cp	check	next	pass		
 corpus/problems/cf2062g/dream.cp	check	next	reject	E0304: `?D` cannot be called	2 E0304 E0606
 corpus/problems/cf2062g/port.cp	check	next	pass		
@@ -474,7 +474,7 @@ corpus/problems/cf2147d/dream.cp	check	next	pass
 corpus/problems/cf2147d/port.cp	check	next	pass		
 corpus/problems/cf2147e/dream.cp	check	next	pass		
 corpus/problems/cf2147e/port.cp	check	next	pass		
-corpus/problems/cf2147f/dream.cp	check	next	reject	E0201: no `a` in scope	15 E0201 E0606
+corpus/problems/cf2147f/dream.cp	check	next	reject	E0201: no `a` in scope	6 E0201 E0606
 corpus/problems/cf2147f/port.cp	check	next	pass		
 corpus/problems/cf2147g/dream.cp	check	next	pass		
 corpus/problems/cf2147g/port.cp	check	next	pass		
@@ -536,7 +536,7 @@ corpus/problems/cf2159d1/dream.cp	check	next	reject	E0503: a `let` condition is 
 corpus/problems/cf2159d1/port.cp	check	next	pass		
 corpus/problems/cf2159d2/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`	6 E0302 E0503 E0603 E0606
 corpus/problems/cf2159d2/port.cp	check	next	pass		
-corpus/problems/cf2159e/dream.cp	check	next	reject	E0107: expected the end of the line, found `,`	8 E0107 E0201 E0309 E0501
+corpus/problems/cf2159e/dream.cp	check	next	reject	E0107: expected the end of the line, found `,`	4 E0107 E0201 E0309 E0501
 corpus/problems/cf2159e/port.cp	check	next	pass		
 corpus/problems/cf2159f/dream.cp	check	next	pass		
 corpus/problems/cf2159f/port.cp	check	next	pass		
@@ -727,9 +727,9 @@ corpus/problems/cf2237g/port.cp	check	next	reject	E0302: this function does not 
 corpus/problems/cf2237h/dream.cp	check	next	pass		
 corpus/problems/cf2237h/port.cp	check	next	pass		
 corpus/problems/cf2237i1/dream.cp	check	next	reject	E0102: expected an expression, found `if`	13 E0102 E0103 E0201 E0503 E0606
-corpus/problems/cf2237i1/port.cp	check	next	reject	E0606: `Bool` does not implement `Domain`	11 E0201 E0606
+corpus/problems/cf2237i1/port.cp	check	next	reject	E0606: `Bool` does not implement `Domain`	10 E0201 E0606
 corpus/problems/cf2237i2/dream.cp	check	next	reject	E0102: expected an expression, found `if`	2 E0102 E0103
-corpus/problems/cf2237i2/port.cp	check	next	reject	E0606: `Bool` does not implement `Domain`	11 E0201 E0606
+corpus/problems/cf2237i2/port.cp	check	next	reject	E0606: `Bool` does not implement `Domain`	10 E0201 E0606
 corpus/problems/cf2245a/dream.cp	check	next	pass		
 corpus/problems/cf2245a/port.cp	check	next	pass		
 corpus/problems/cf2245b/dream.cp	check	next	pass		
@@ -1025,7 +1025,7 @@ corpus/problems/ioi22p5/dream.cp	check	next	pass
 corpus/problems/ioi22p5/port.cp	check	next	pass		
 corpus/problems/ioi25_festival/dream.cp	check	next	reject	E0501: decorator `@grader`	4 E0501 E0503
 corpus/problems/ioi25_festival/port.cp	check	next	reject	E0302: expected `[a range with run-time ends][K]?Int`, found `?Int`	2 E0302 E0311
-corpus/problems/ioi25_migrations/dream.cp	check	next	reject	E0309: `-` can't combine an `Int` and a `Cut<Int>`	18 E0201 E0302 E0309 E0501 E0503
+corpus/problems/ioi25_migrations/dream.cp	check	next	reject	E0309: `-` can't combine an `Int` and a `Cut<Int>`	15 E0201 E0302 E0309 E0501 E0503
 corpus/problems/ioi25_obstacles/dream.cp	check	next	pass		
 corpus/problems/ioi25_obstacles/port.cp	check	next	pass		
 corpus/problems/ioi25_souvenirs/dream.cp	check	next	reject	E0501: a `mut` place	1 E0501

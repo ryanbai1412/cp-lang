@@ -198,9 +198,13 @@ impl Infer<'_> {
             // Old's first assignment declares it, so a later use says nothing more.
             self.refuse_name(n, said.clone());
             Some(said)
+        } else if let Some(said) = self.refused_cause(n) {
+            Some(said)
         } else {
-            self.refused_cause(n)
-                .or_else(|| Some(self.unscoped(n, span)))
+            // Every later use of a spelling that names nothing is this first one's (check.md 6.3).
+            let said = self.unscoped(n, span);
+            self.refuse_name(n, said.clone());
+            Some(said)
         };
         let cause = said.unwrap_or_else(|| self.unsaid(span));
         self.no_value(span, id, cause)

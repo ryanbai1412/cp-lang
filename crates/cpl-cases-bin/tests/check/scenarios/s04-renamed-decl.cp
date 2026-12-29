@@ -1,5 +1,4 @@
 // S4: the declaration `total` renamed `tota`, one diagnostic for all uses, each use unresolved.
-// owed: K7 (6.3 one diagnostic per unresolved spelling)
 fn add(a: Int, b: Int) -> Int:
     return a + b
 //         ^ resolves param a
