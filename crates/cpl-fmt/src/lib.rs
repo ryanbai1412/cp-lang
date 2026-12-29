@@ -12,14 +12,11 @@
 //! at most between statements, a bracketed list either on one line or one
 //! element per line with a trailing comma.
 
-mod files;
 mod imports;
 mod layout;
 mod range;
 mod spacing;
 mod style;
-
-pub mod cli;
 
 pub use range::{format_on_type, format_range, Edit};
 pub use style::{Style, StyleError};

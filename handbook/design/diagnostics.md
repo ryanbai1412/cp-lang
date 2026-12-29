@@ -43,7 +43,7 @@ playground share it.
   `Label`, `Fix`, `Diagnostic` and `Sink`.
 - `crates/cpl-diag/src/registry.rs`: `REGISTRY`, one entry per code, the
   source of `cpl explain`.
-- `crates/cpl-diag/src/render.rs`: the text form.
+- `crates/cpl-api/src/render.rs`: the text form (`cpl-diag` is vocabulary only).
 - `crates/cpl-diag/src/source.rs`: byte offsets to lines and columns.
 - `spec/diagnostics.md`: every E, W and R code with its name and example
   message; `spec/lints.md` (generated) does the same for lints.

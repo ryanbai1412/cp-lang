@@ -123,7 +123,7 @@ fn stopped(panel: String, error: Value, diagnostics: Vec<Value>, exit: Exit) -> 
     r
 }
 
-/// A trap or limit as the diagnostic `cpl_diag::render` prints (`error[R0001]: ...`) and as
+/// A trap or limit as the diagnostic `cpl_api::render_diagnostics` prints (`error[R0001]: ...`) and as
 /// the JSON `error` object.
 fn trap(
     file: &FileApi<'_>,

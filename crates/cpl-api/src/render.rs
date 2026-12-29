@@ -1,6 +1,6 @@
 //! Text rendering for the command line.
 
-use crate::{Diagnostic, LineIndex, Span};
+use cpl_diag::{Diagnostic, LineIndex, Span};
 use std::fmt::Write;
 
 /// Renders one diagnostic the way `cpl check` prints it:
@@ -29,7 +29,7 @@ pub fn render(diag: &Diagnostic, path: &str, lines: &LineIndex) -> String {
     for label in &diag.labels {
         marks.push((label.span, '-', &label.message));
     }
-    crate::sort_by_key(&mut marks, |m| m.0.start as u64);
+    cpl_diag::sort_by_key(&mut marks, |m| m.0.start as u64);
 
     let width = marks
         .iter()
@@ -115,7 +115,7 @@ pub fn render_all(diags: &[Diagnostic], path: &str, text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::codes;
+    use cpl_diag::codes;
 
     #[test]
     fn a_caret_past_column_65535_is_shown_under_it() {
@@ -197,5 +197,52 @@ mod tests {
         ];
         assert!(render_all(&diags, "a.cp", text).ends_with("a.cp: 1 error, 1 warning\n"));
         assert_eq!(render_all(&[], "a.cp", text), "");
+    }
+
+    /// A lone `\r` ends a line for `cpl check`'s text as it does for the editor (audit S4).
+    #[test]
+    fn a_lone_cr_ends_a_line() {
+        for src in ["let x = 1\rfoo\r", "let x = 1\r\nfoo\r\n"] {
+            let at = src.find("foo").unwrap() as u32;
+            let d = Diagnostic::error(cpl_diag::Code("E0201"), Span::new(at, at + 3), "no `foo`");
+            let text = render_all(&[d], "a.cp", src);
+            assert!(text.contains("a.cp:2:1"), "{src:?}: {text}");
+            assert!(text.contains("2 | foo\n"), "{src:?}: {text}");
+        }
+    }
+
+    /// The notes and help an editor shows are what `cpl check` writes under the caret (lsp.md 6).
+    #[test]
+    fn the_caret_says_what_the_editor_message_does() {
+        let src = "let x = 1\nfoo\n";
+        let d = Diagnostic::error(cpl_diag::Code("E0201"), Span::new(10, 13), "no `foo`")
+            .with_note("n1")
+            .with_fix("change to `x`", Span::new(10, 13), "x");
+        let printed = render_all(std::slice::from_ref(&d), "a.cp", src);
+        for line in d.lsp_message().lines().skip(1) {
+            assert!(
+                printed.contains(&format!("= {line}")),
+                "{line:?} not in\n{printed}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_gutter_fits_the_line_number_and_the_summary_counts_each_severity() {
+        let src = "a\n".repeat(9) + "boom\n";
+        let at = src.find("boom").unwrap() as u32;
+        let err = Diagnostic::error(cpl_diag::Code("E0201"), Span::new(at, at + 4), "bad");
+        let warn = Diagnostic::warning(cpl_diag::Code("L0306"), Span::new(0, 1), "odd");
+        let out = render_all(std::slice::from_ref(&err), "f.cp", &src);
+        assert!(out.lines().any(|l| l == "   |"), "{out}");
+        assert!(out.contains("10 | boom"), "{out}");
+        assert!(out.ends_with("f.cp: 1 error\n"), "{out}");
+        let out = render_all(&[err.clone(), err.clone(), warn.clone()], "f.cp", &src);
+        assert!(
+            out.contains("2 errors") && out.contains("1 warning"),
+            "{out}"
+        );
+        let out = render_all(&[warn], "f.cp", &src);
+        assert!(out.contains("1 warning") && !out.contains("error"), "{out}");
     }
 }

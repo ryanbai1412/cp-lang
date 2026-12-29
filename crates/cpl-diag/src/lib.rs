@@ -9,17 +9,13 @@ mod fix;
 pub mod habits;
 pub mod json;
 pub mod msgs;
-pub mod plain;
 pub mod registry;
-mod render;
 mod source;
 pub mod usage;
-pub mod view;
 
 pub use file::FileId;
 pub use fix::{import_edit, splice, splice_fixes, use_edit};
 pub use registry::{lookup, CodeInfo, REGISTRY};
-pub use render::{render, render_all};
 pub use source::LineIndex;
 
 /// Name of this crate.

@@ -7,6 +7,7 @@ mod complete;
 mod cursor;
 mod highlight;
 mod outline;
+pub mod plain;
 mod signature;
 
 pub use call::{call_at, call_signature, CallAt, CallHead, ParamAt};

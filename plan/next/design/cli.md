@@ -127,7 +127,7 @@ spec/tools/cli.md's (Rcli.2), which this release brings up to date in the same c
 
 | Command | Does |
 |---|---|
-| `cpl check [--json] FILE...` | every diagnostic of each file at `Depth::Full`, rendered by `cpl_diag::render` |
+| `cpl check [--json] FILE...` | every diagnostic of each file at `Depth::Full`, rendered by `cpl_api::render_diagnostics` |
 | `cpl run [--json] [--steps N] FILE [INPUT]` | `Snapshot::program`, then `ProgramApi::run` on INPUT or stdin; the program's stdout and stderr pass through as bytes |
 | `cpl fmt [--check] [--json] PATH...` | `FileApi::format` on each `.cp` file (a folder means its `.cp` files, `-` means stdin to stdout); writes changed files unless `--check` |
 | `cpl doc --format json [std \| FILE...]` | the documented items of std or of the files |
@@ -190,7 +190,7 @@ Broken input, every command:
 - An empty file is a program: `check` is clean, `run` exits 0 printing nothing.
 - An unterminated string, an unclosed bracket, a bad indent: `check` and `run` print the
   diagnostics and exit 1 (`run` starts nothing); `fmt` prints them and leaves the file alone.
-- A trap prints `cpl_diag::render` of the trap as a diagnostic with its registry code
+- A trap prints `cpl_api::render_diagnostics` of the trap as a diagnostic with its registry code
   (`error[R0001]: ...`) on stderr, after whatever the program printed.
 
 ### 10.3 Structure

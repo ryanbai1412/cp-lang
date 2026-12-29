@@ -139,3 +139,28 @@ fn superscript(c: char) -> Option<char> {
         _ => return None,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{math, text};
+
+    #[test]
+    fn doc_text_turns_math_to_unicode_and_links_to_code() {
+        assert_eq!(
+            text("costs \\( O(n \\log n) \\) per [`up`] and [`walk`](Rooted.up)."),
+            "costs O(n log n) per `up` and `walk`."
+        );
+        assert_eq!(text("a \\( x"), "a \\( x");
+        assert_eq!(text("[`a`](a-b) and [`b"), "`a`(a-b) and [`b");
+        assert_eq!(text("\\(n^2\\) then [`c`]"), "n² then `c`");
+        assert_eq!(math("n^2 + 2^{10} + x^{ab}"), "n² + 2¹⁰ + x^(ab)");
+        assert_eq!(math("^{0123456789n}"), "⁰¹²³⁴⁵⁶⁷⁸⁹ⁿ");
+        assert_eq!(
+            math("\\sqrt{n} \\cdot \\mathit{cnt} \\le 10^9"),
+            "√n · cnt ≤ 10⁹"
+        );
+        assert_eq!(math("\\sqrt n"), "√n");
+        assert_eq!(math("O( n )"), "O(n)");
+        assert_eq!(math("\\lvert S \\rvert"), "|S|");
+    }
+}

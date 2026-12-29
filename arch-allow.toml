@@ -9,27 +9,15 @@
 
 [arch-deps]
 "cpl-db -> cpl-base" = 1
-"cpl-ir -> cpl-diag" = 1
-"cpl-own -> cpl-diag" = 1
 
 [contract-edges]
-"cpl-base -> cpl-diag" = 1
 "cpl-cases -> cpl-env" = 1
 "cpl-cases -> cpl-judge" = 1
 "cpl-cases -> cpl-wait" = 1
-"cpl-check -> cpl-diag" = 1
 "cpl-driver -> cpl-config" = 1
-"cpl-driver -> cpl-diag" = 1
 "cpl-driver -> cpl-std" = 1
 "cpl-fmt -> cpl-config" = 1
-"cpl-fmt -> cpl-diag" = 1
-"cpl-ir -> cpl-diag" = 1
-"cpl-items -> cpl-diag" = 1
 "cpl-judge -> cpl-env" = 1
-"cpl-ops -> cpl-diag" = 1
-"cpl-own -> cpl-diag" = 1
-"cpl-syntax -> cpl-diag" = 1
-"cpl-ty -> cpl-diag" = 1
 
 [driver-surface]
 "crates/cpl-driver/src/lib.rs" = 12

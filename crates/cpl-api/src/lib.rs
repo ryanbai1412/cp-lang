@@ -3,6 +3,7 @@
 //! byte offsets into the file's text; [`LineIndex`] is the one converter to lines and columns.
 pub mod dev;
 mod diff;
+mod render;
 mod run;
 pub mod wire;
 mod workspace;
@@ -17,9 +18,9 @@ pub type Answer<T> = Result<T, Cancelled>;
 pub fn inventory_rows() -> Vec<cpl_driver::host::InventoryRow> {
     cpl_driver::host::inventory_rows()
 }
-/// Diagnostics as `cpl check` prints them.
-pub use cpl_diag::render_all as render_diagnostics;
 pub use cpl_diag::{codes, Code, Diagnostic, FileId, LineIndex, Severity, Span};
+/// Diagnostics as `cpl check` prints them.
+pub use render::render_all as render_diagnostics;
 
 /// `diags` on `text` as `cpl check --json` writes them, one object each (Rcli.2).
 pub fn diagnostics_json(diags: &[Diagnostic], text: &str) -> Vec<cpl_json::Value> {

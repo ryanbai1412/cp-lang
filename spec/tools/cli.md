@@ -141,7 +141,7 @@ it stopped on one, and the `view`: each line's values as a `live` line labelled 
 
 The view. Every report an editor shows (`--format json`) carries a `view`
 object the editor draws as is, built in Rust in one place
-(`cpl_diag::view`): `{"panel", "status"?: {"line", "ok", "label", "detail"?},
+(`cpl-cli`): `{"panel", "status"?: {"line", "ok", "label", "detail"?},
 "lines"?: [{"line", "kind", "label", "hover"?}], "diagnostic"?: {"line",
 "col"?, "code"?, "message", "help"?, "source"?}, "tests"?: [{"name",
 "outcome", "time_ms", "message"?, "expected"?, "output"}]}`. `panel` is the output

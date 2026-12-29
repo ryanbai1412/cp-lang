@@ -3,7 +3,7 @@
 //! page links, fix application, and the rendered gutter and summary.
 //! Rule: `errors/R12`, handbook/guidelines/errors-checklist.md#r12-every-tool-shows-the-same-diagnostic.
 
-use cpl_diag::{json, registry::page, render_all, splice_fixes, Code, Diagnostic, LineIndex, Span};
+use cpl_diag::{json, registry::page, splice_fixes, Code, Diagnostic, LineIndex, Span};
 
 fn field<'a>(v: &'a cpl_json::Value, key: &str) -> &'a cpl_json::Value {
     match v {
@@ -31,9 +31,6 @@ fn a_lone_cr_ends_a_line_in_the_text_and_the_json() {
             ["2", "1"],
             "{src:?}"
         );
-        let text = render_all(&[d], "a.cp", src);
-        assert!(text.contains("a.cp:2:1"), "{src:?}: {text}");
-        assert!(text.contains("2 | foo\n"), "{src:?}: {text}");
     }
 }
 
@@ -115,25 +112,6 @@ fn fixes_apply_side_by_side_but_not_over_each_other_or_outside_the_source() {
 }
 
 #[test]
-fn the_gutter_fits_the_line_number_and_the_summary_counts_each_severity() {
-    let src = "a\n".repeat(9) + "boom\n";
-    let at = src.find("boom").unwrap() as u32;
-    let err = Diagnostic::error(Code("E0201"), Span::new(at, at + 4), "bad");
-    let warn = Diagnostic::warning(Code("L0306"), Span::new(0, 1), "odd");
-    let out = render_all(std::slice::from_ref(&err), "f.cp", &src);
-    assert!(out.lines().any(|l| l == "   |"), "{out}");
-    assert!(out.contains("10 | boom"), "{out}");
-    assert!(out.ends_with("f.cp: 1 error\n"), "{out}");
-    let out = render_all(&[err.clone(), err.clone(), warn.clone()], "f.cp", &src);
-    assert!(
-        out.contains("2 errors") && out.contains("1 warning"),
-        "{out}"
-    );
-    let out = render_all(&[warn], "f.cp", &src);
-    assert!(out.contains("1 warning") && !out.contains("error"), "{out}");
-}
-
-#[test]
 fn edit_distance_counts_a_neighbour_swap_as_one_edit() {
     use cpl_diag::edit_distance as d;
     let cases = [
@@ -211,27 +189,6 @@ fn a_sink_keeps_one_diagnostic_per_place_and_none_inside_poison() {
 }
 
 #[test]
-fn doc_text_turns_math_to_unicode_and_links_to_code() {
-    use cpl_diag::plain::{math, text};
-    assert_eq!(
-        text("costs \\( O(n \\log n) \\) per [`up`] and [`walk`](Rooted.up)."),
-        "costs O(n log n) per `up` and `walk`."
-    );
-    assert_eq!(text("a \\( x"), "a \\( x");
-    assert_eq!(text("[`a`](a-b) and [`b"), "`a`(a-b) and [`b");
-    assert_eq!(text("\\(n^2\\) then [`c`]"), "n² then `c`");
-    assert_eq!(math("n^2 + 2^{10} + x^{ab}"), "n² + 2¹⁰ + x^(ab)");
-    assert_eq!(math("^{0123456789n}"), "⁰¹²³⁴⁵⁶⁷⁸⁹ⁿ");
-    assert_eq!(
-        math("\\sqrt{n} \\cdot \\mathit{cnt} \\le 10^9"),
-        "√n · cnt ≤ 10⁹"
-    );
-    assert_eq!(math("\\sqrt n"), "√n");
-    assert_eq!(math("O( n )"), "O(n)");
-    assert_eq!(math("\\lvert S \\rvert"), "|S|");
-}
-
-#[test]
 fn line_ranges_drop_the_line_break_and_utf16_columns_floor_to_a_character() {
     let crlf = LineIndex::new("ab\r\ncd");
     assert_eq!(crlf.line_range(0), Some((0, 2)));
@@ -279,18 +236,10 @@ fn json_gives_the_witness_as_names_and_values() {
 /// the help falling back to what the fix does, the same way (lsp.md 6).
 #[test]
 fn the_editor_message_says_what_check_writes_under_the_caret() {
-    let src = "let x = 1\nfoo\n";
     let mut d = Diagnostic::error(Code("E0201"), Span::new(10, 13), "no `foo`").with_note("n1");
     d = d.with_fix("change to `x`", Span::new(10, 13), "x");
     let shown = d.lsp_message();
     assert_eq!(shown, "no `foo`\nnote: n1\nhelp: change to `x`");
-    let printed = render_all(std::slice::from_ref(&d), "a.cp", src);
-    for line in shown.lines().skip(1) {
-        assert!(
-            printed.contains(&format!("= {line}")),
-            "{line:?} not in\n{printed}"
-        );
-    }
     d.help = Some("say `x`".into());
     assert!(d.lsp_message().ends_with("\nhelp: say `x`"));
 }

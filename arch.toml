@@ -43,7 +43,7 @@ deps = ["cpl-base", "cpl-syntax", "cpl-ty", "cpl-ops", "cpl-items", "cpl-diag"]
 
 [cpl-ir]
 rank = 6
-deps = ["cpl-base", "cpl-ty", "cpl-ops"]
+deps = ["cpl-base", "cpl-ty", "cpl-ops", "cpl-diag"]
 
 [cpl-lower]
 rank = 7
@@ -55,7 +55,7 @@ deps = ["cpl-base", "cpl-ty", "cpl-ir"]
 
 [cpl-own]
 rank = 9
-deps = ["cpl-base", "cpl-ty", "cpl-ir"]
+deps = ["cpl-base", "cpl-ty", "cpl-ir", "cpl-diag"]
 
 [cpl-opt]
 rank = 10
