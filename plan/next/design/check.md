@@ -325,6 +325,46 @@ reader's body; a cycle is the database's cycle diagnostic (done: a read asks `Ke
 for a default argument read in its caller's solver, and a lambda's `Fence`. Until K6b deletes per-instance checking, a copy's
 diagnostics are deduplicated by (node, code) against the generic check's.
 
+### 5.3a A `fields` walk checked once (K6b, decision 756)
+
+A walk of a type parameter's fields is checked once and unrolled by link, at the instance's
+concrete type. Nothing below link sees a walk; nothing above it depends on a caller's types.
+
+- **Type.** `Ty::Walked(of, w)` is "the field of `of` at walk `w`'s current index", for `of` a
+  type parameter (or a `Walked` of one, for a walk inside a walk). A field-wise bound's
+  `fields(T)` argument (`fields(Ms): FromOp<fields(T)>`) lowers to `Walked(Param(T), 0)`, read
+  at the walk that meets it. A reserved `Ty::Field` index was rejected: it hides a second meaning
+  in a type that already has one.
+- **Check.** `for pat in fields(a, b)` over values of type parameters binds `pat` to
+  `Walked(Param(i), w)` (the tuple of each value's, for several) and checks the body once.
+  The members and operators of a `Walked(Param(i), w)` are the traits of `i`'s field-wise
+  bounds and nothing else, so an unbounded walk can only move, lend or count its fields; any
+  other use is E0606 with the fix `where fields(T): Tr`. Values walked together are of one
+  type parameter, or of parameters a field-wise relation bound pairs (both have as many fields).
+  `T(e for pat in fields(..))` with `T` a parameter checks `e` once, expecting
+  `Walked(Param(T), w)`.
+- **Typed body and IR.** `TStmt::Walk { walk, of, body }`, `TK::Walked(value, walk)` (the
+  current field of a value) and `TK::WalkBuild { walk, of, each }` lower to `Stmt::Walk`,
+  `Place::Walked` and `EK::WalkBuild`. Each is `T::Walk` in IR: generic IR has it, and
+  linked IR's `Walk` is the empty `NoWalk`, as `Named` is `NoNamed`, so a backend matches it as
+  `match *n {}` and needs no rule of its own.
+- **Own.** `own.check` reads a walk's body as a loop body that runs any number of times, and a
+  `Walked` place as a field that may be any of them (it overlaps each field and the whole).
+- **Link.** `block` unrolls `Stmt::Walk` once per field of `of` at the instance's types, with
+  `w` bound to the index: `Place::Walked(p, w)` becomes `Place::Field(p, k)`, `Ty::Walked`
+  the field's type, `EK::WalkBuild` an `EK::MakeStruct` of each field's `each`. A walk of an
+  enum value unrolls per variant under a tag test, as the checker's concrete walk does today.
+- **Deleted.** `Copies.per_instance`, the answer's `per_instance`, the driver's `PerInstance`
+  query and `walks_fields`, instance answers lowered per caller types (`Reach::Instance`'s
+  walk path), link's per-instance keys, `Ty::Field` (copies' field types) and the walk's own
+  growth rule: a walk that hands a boxed field to a fn that walks it again grows like any
+  polymorphic recursion (R08.2.4) and is E0319 there.
+- **Steps.** (1) bounds at calls (landed); (2) std's walks state their bounds (landed for
+  `std/derive.cp`); (3) `Ty::Walked` and the IR forms, lowered, owned and unrolled, with no
+  producer yet, under unit tests; (4) the checker makes them for a parameter's walk, std's
+  `chain` and `Each` state their bounds, and the per-instance path is deleted in the same
+  commit; (5) R08.2.13's cases move to the ledger by case.
+
 ### 5.4 Probes and modes
 
 - Probes are undo logs (the design of rustc's `ena`): `Check::probe(|c| ..)` snapshots `Solver`,
@@ -406,7 +446,7 @@ this doc.
 | K4b | `COERCIONS` (4.5); the text-name checks moved to roles or kinds | `check.coercion-table`: one row per spec coercion rule, each with a case, no two rows matching one pair; 0 text-name checks |
 | K5 | `Solver` with undo log; probes as transactions; `Mode`; field table published; types interned so `shallow` follows links by reference, with no clone | `check.infer-fields` falls; no cells in cpl-check (p1.9 excepts cpl-check; this closes it); an arity error in a lambda argument of an overloaded callee gives one diagnostic |
 | K6a | `Env`, `Answer`, nested frames; fresh `Check` per copy; `const_body` | swaps and resets gone |
-| K6b | per-instance checking deleted per decision 756; R08.2.13 cases become bound errors | ledger, by case (started: `where fields(T): Tr` is a fn's `field_bounds`, met at each call field by field or by the caller's own; std/derive.cp's walks state theirs; std's many-value walks (`fields(ms, a, b)`) and the per-instance path are next) |
+| K6b | per-instance checking deleted per decision 756; R08.2.13 cases become bound errors | ledger, by case (started: `where fields(T): Tr` is a fn's `field_bounds`, met at each call field by field or by the caller's own; std/derive.cp's walks state theirs; the rest is 5.3a's steps 3 to 5) |
 | K6c | function sets as answers (3): each body lists the members it adds, `fn_set(key)` unions them | `param_adds`/`global_adds` gone (done: a body's adds are its answer's `SetAdds`, written once); `incr.body-edit-local` no worse; a body edit reruns no other `body` through a set |
 | K7 | `resolve(item)`; one-insert `Sink::resolve`; 6.3; editor reads facts only; other recording sites deleted | `check.one-fact`; editor sweep floors hold; S4 |
 | K8 | cpl-check reads no `Decls` (items.md I3–I6 supply the queries; the gate is reached at I6) | count of `Decls` reads in cpl-check: 0 |
