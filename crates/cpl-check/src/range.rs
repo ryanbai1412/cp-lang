@@ -139,7 +139,7 @@ impl Infer<'_> {
                 }],
             ) => {
                 let x = self.expr(v, Some(&Ty::Int));
-                Some(self.coerce(x, &Ty::Int, Why::Unsaid))
+                Some(self.coerce(x, &Ty::Int, Why::Param(m, 0)))
             }
             Some(_) => return None,
         };
@@ -425,7 +425,7 @@ impl Infer<'_> {
         let v = match &dty {
             Ty::Dom(i) if self.domains[&i].chars => {
                 let c = self.expr(x, Some(&Ty::Char));
-                let c = self.coerce(c, &Ty::Char, Why::Unsaid);
+                let c = self.coerce(c, &Ty::Char, Why::Position);
                 TExpr {
                     kind: TK::CodeOf(Box::new(c)),
                     ty: Ty::Int,
@@ -434,7 +434,7 @@ impl Infer<'_> {
             }
             _ => {
                 let v = self.expr(x, Some(&Ty::Int));
-                self.coerce(v, &Ty::Int, Why::Unsaid)
+                self.coerce(v, &Ty::Int, Why::Position)
             }
         };
         TExpr {

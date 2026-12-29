@@ -144,3 +144,18 @@ fn a_repeat_count_says_it_is_an_int() {
     let (notes, _) = mismatch(src, "\"s\"");
     assert_eq!(notes, ["a `repeat` count is `Int`"]);
 }
+
+#[test]
+fn a_domain_position_says_what_positions_are() {
+    let src = "domain V = 0..5\nlet v = V(\"s\")\nprint(v.ord)\n";
+    let (notes, _) = mismatch(src, "\"s\"");
+    assert_eq!(notes, ["the domain's positions are `Int`"]);
+}
+
+#[test]
+fn a_domain_method_argument_names_its_parameter() {
+    let src = "domain V = 0..5\nprint(V.nth(\"s\").ord)\n";
+    let (notes, _) = mismatch(src, "\"s\"");
+    assert_eq!(notes.len(), 1, "{notes:?}");
+    assert!(notes[0].starts_with("`nth`'s parameter"), "{notes:?}");
+}

@@ -31,6 +31,8 @@ pub(super) enum Why {
     Prefix(UnOp),
     /// A `repeat n:` loop's count.
     Repeat,
+    /// The position `x` in `D(x)`, for a domain `D`.
+    Position,
 }
 
 impl Infer<'_> {
@@ -87,6 +89,9 @@ impl Infer<'_> {
                 (msg.labels).push((self.b.item.at(at), gives));
             }
             Why::Branch(_) => {}
+            Why::Position => msg
+                .notes
+                .push(format!("the domain's positions are `{}`", self.show(want))),
             Why::Repeat => msg
                 .notes
                 .push(format!("a `repeat` count is `{}`", self.show(want))),
