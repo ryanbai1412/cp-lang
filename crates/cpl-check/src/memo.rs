@@ -39,7 +39,7 @@ impl Infer<'_> {
         let span = self.at(fd);
         // A block declared its fns before its statements; a top-level one is declared here, as
         // spans count from their own item's start.
-        if top || !self.b.group.iter().any(|g| g.0 == span.start) {
+        if top || !self.b.nest.group.iter().any(|g| g.0 == span.start) {
             self.declare_nested(&[next::BlockEntry::Decl(next::Decl::Fn(fd.clone()))]);
         }
         let table = memo_table(fd, self.syms, self.names, self.b.module);
@@ -83,10 +83,10 @@ impl Infer<'_> {
         out.push(TStmt::Let(table_v, fresh.clone()));
         // The body and `f` are one group: the body's `f` is the wrapper, which runs the body.
         let at = span.start;
-        let Some(k) = self.b.group.iter().rposition(|g| g.0 == at) else {
+        let Some(k) = self.b.nest.group.iter().rposition(|g| g.0 == at) else {
             return;
         };
-        let body_id = self.b.group[k].2;
+        let body_id = self.b.nest.group[k].2;
         let wrap_id = self.new_lambda(LambdaInfo {
             params: key.clone(),
             ret: value.clone(),
@@ -102,7 +102,8 @@ impl Infer<'_> {
                 l.group = vec![body_id, wrap_id];
             }
         }
-        self.b.group.insert(k, (at, Some(name.clone()), wrap_id));
+        let wrap = (at, Some(name.clone()), wrap_id);
+        self.b.nest.group.insert(k, wrap);
         let Some(body) = self.nested_fn(fd, None, out) else {
             return;
         };
@@ -185,8 +186,7 @@ impl Infer<'_> {
                 mutable: false,
             })
             .collect();
-        self.b.nested = Some(wrap_id);
-        self.b.recur = Some(name.clone());
+        (self.b.nest.nested, self.b.nest.recur) = (Some(wrap_id), Some(name.clone()));
         let wrapper = self.lambda_of(
             params,
             Some(Want::bare(&value)),
@@ -194,8 +194,7 @@ impl Infer<'_> {
             None,
             span,
         );
-        self.b.nested = None;
-        self.b.recur = None;
+        (self.b.nest.nested, self.b.nest.recur) = (None, None);
         let f = self.let_bind_named(&token, false, wrapper.ty.clone(), wrapper, span, out);
         // `f.clear()`: the table made fresh, as it was before the first call.
         let place = mk(TK::Var(table_v), table_ty);

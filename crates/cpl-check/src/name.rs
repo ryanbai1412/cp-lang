@@ -70,9 +70,9 @@ impl Infer<'_> {
     /// Nested `fn` `n`, read above its statement in its block (R06.1.7).
     fn ahead(&mut self, n: &str, span: Span, at: Option<NodeId>) -> Option<TExpr> {
         let &(_, _, id) =
-            (self.b.group.iter()).find(|g| g.1.as_deref() == Some(n) && g.0 > span.start)?;
+            (self.b.nest.group.iter()).find(|g| g.1.as_deref() == Some(n) && g.0 > span.start)?;
         let set = self.names_set();
-        self.b.ahead.push((id, n.to_string(), span, set));
+        self.b.nest.ahead.push((id, n.to_string(), span, set));
         let e = TExpr {
             kind: TK::Itself(id),
             ty: self.lambda_ty(id),

@@ -189,7 +189,7 @@ impl<'a> Infer<'a> {
     ) -> TExpr {
         self.open_scope();
         let mut out = Vec::new();
-        let outer = self.b.group.len();
+        let outer = self.b.nest.group.len();
         let (doms_at, locals_at) = (self.b.block_doms.len(), self.b.locals.len());
         let globals_at = self.globals.len();
         let checks_kept = self.checks_kept;
@@ -198,7 +198,7 @@ impl<'a> Infer<'a> {
         self.checks_kept = checks_kept;
         self.b.frames.truncate(frames);
         self.captures_set(outer, &out);
-        self.b.group.truncate(outer);
+        self.b.nest.group.truncate(outer);
         self.close_scope(span);
         let ty = value
             .as_ref()
@@ -979,12 +979,12 @@ impl<'a> Infer<'a> {
             cell = Some(ts[1].clone());
         }
         if let (false, Some(n), next::Expr::Lambda(_)) = (mutable, name, init) {
-            self.b.recur = Some(n.to_string());
+            self.b.nest.recur = Some(n.to_string());
         }
         let want = declared.map(|t| Want::new(t, why));
         let v = self.expr_for(init, cell.as_ref().map(Want::bare).or(want));
         self.mark_owned(&v, declared);
-        self.b.recur = None;
+        self.b.nest.recur = None;
         // `var a: [V]Int = 0` fills every slot: it is `Array.filled(0)`.
         let fill = match (declared, self.array_id()) {
             (Some(array @ Ty::Struct(d, ts, _)), Some(arr))

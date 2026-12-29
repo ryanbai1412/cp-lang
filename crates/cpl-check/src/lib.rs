@@ -647,6 +647,26 @@ struct Mode {
     assigning: Option<Span>,
 }
 
+/// The nested fns and lambdas being made around the code being checked (`Env::frames`, 5.2).
+#[derive(Default)]
+struct Nest {
+    /// The name a `let` binds the lambda being checked to; and the lambdas whose bodies see
+    /// their own name, with the scope their parameters live in.
+    recur: Option<String>,
+    /// Whether the lambda about to be made is a `move` one (R05.10.15).
+    moving: bool,
+    /// In a `move` closure: the first variable it binds; those before it are what it owns.
+    move_floor: Option<VarRef>,
+    selves: Vec<(String, LambdaId, usize)>,
+    /// The nested `fn`s of the blocks being checked, by the offset of their statement; and the
+    /// one whose lambda is being made.
+    group: Vec<(u32, Option<String>, LambdaId)>,
+    /// Each use of a nested `fn` above its statement, with the names set at that point: every
+    /// capture of the fn must be among them (R06.1.7).
+    ahead: Vec<(LambdaId, String, Span, std::collections::BTreeSet<VarRef>)>,
+    nested: Option<LambdaId>,
+}
+
 struct Body {
     doms: HashMap<Sym, Ty>,
     /// `type Z = Mod(p)`: each type a statement made from values, by its name (R03.5.1).
@@ -699,21 +719,8 @@ struct Body {
     framed: Option<u32>,
     /// The flags the check runs under.
     mode: Mode,
-    /// The name a `let` binds the lambda being checked to; and the lambdas whose bodies see
-    /// their own name, with the scope their parameters live in.
-    recur: Option<String>,
-    /// Whether the lambda about to be made is a `move` one (R05.10.15).
-    moving: bool,
-    /// In a `move` closure: the first variable it binds; those before it are what it owns.
-    move_floor: Option<VarRef>,
-    selves: Vec<(String, LambdaId, usize)>,
-    /// The nested `fn`s of the blocks being checked, by the offset of their statement; and the
-    /// one whose lambda is being made.
-    group: Vec<(u32, Option<String>, LambdaId)>,
-    /// Each use of a nested `fn` above its statement, with the names set at that point: every
-    /// capture of the fn must be among them (R06.1.7).
-    ahead: Vec<(LambdaId, String, Span, std::collections::BTreeSet<VarRef>)>,
-    nested: Option<LambdaId>,
+    /// The nested fns and lambdas being made around the code being checked.
+    nest: Nest,
     /// Each list literal of `n` elements made a `[D]T` whose `D` nothing has fixed yet: unless
     /// another argument of its call fixes it, `D` is the list's positions `0..n` (R04.4.30).
     list_doms: Vec<(Ty, usize, Span)>,
@@ -818,12 +825,7 @@ impl Body {
             framed: None,
             fields_at: None,
             mode: Mode::default(),
-            recur: None,
-            moving: false,
-            move_floor: None,
-            selves: Vec::new(),
-            group: Vec::new(),
-            ahead: Vec::new(),
+            nest: Nest::default(),
             list_doms: Vec::new(),
             recv_doms: None,
             default_int: Vec::new(),
@@ -835,7 +837,6 @@ impl Body {
             refused_names: Default::default(),
             filter_is: None,
             is_only: Vec::new(),
-            nested: None,
             item: ItemId::file(
                 cpl_base::ids::FileId::new(crate::modules::PROGRAM),
                 crate::modules::PROGRAM.into(),

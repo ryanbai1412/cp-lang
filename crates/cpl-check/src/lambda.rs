@@ -255,9 +255,9 @@ impl<'a> Infer<'a> {
         span: Span,
     ) -> TExpr {
         let mk = |kind, ty| TExpr { kind, ty, span };
-        let me = self.b.recur.take();
+        let me = self.b.nest.recur.take();
         let (moving, saved_floor) = self.enter_move();
-        let pre = self.b.nested.take();
+        let pre = self.b.nest.nested.take();
         let nested = pre.and(me.clone());
         // A lambda passed where `?(A -> R)` is wanted is that fn, made `Some` by the coercion (R02.4.2).
         let expected = want.map(|w| {
@@ -375,14 +375,14 @@ impl<'a> Infer<'a> {
         // The body sees its own signature, so a lambda bound by `let` can call itself (R06.2.3).
         // A nested `fn` was made before its block was checked; it also sees its siblings.
         let (id, group) = self.lambda_id(pre, &ptys, &ret);
-        let outer_selves = self.b.selves.len();
+        let outer_selves = self.b.nest.selves.len();
         let depth = self.b.scopes.len();
         if let Some(name) = me {
-            self.b.selves.push((name, id, depth));
+            self.b.nest.selves.push((name, id, depth));
         }
-        for (_, name, sib) in &self.b.group {
+        for (_, name, sib) in &self.b.nest.group {
             if let Some(name) = name.as_ref().filter(|_| *sib != id && group.contains(sib)) {
-                self.b.selves.push((name.clone(), *sib, depth));
+                self.b.nest.selves.push((name.clone(), *sib, depth));
             }
         }
         let mut pre = Vec::new();
@@ -430,9 +430,9 @@ impl<'a> Infer<'a> {
         self.b.region = saved_region;
         self.b.loops = saved_loops;
         self.b.loop_frames = saved_frames;
-        self.b.move_floor = saved_floor;
+        self.b.nest.move_floor = saved_floor;
         self.close_scope(span);
-        self.b.selves.truncate(outer_selves);
+        self.b.nest.selves.truncate(outer_selves);
         let written =
             (self.lambdas.get_mut(&id)).map_or_else(Vec::new, |l| std::mem::take(&mut l.written));
         self.lambdas.insert(
@@ -592,7 +592,7 @@ impl<'a> Infer<'a> {
 
     /// `n` inside the body of the lambda `let n = ...` binds, unless something inside shadows it.
     pub(super) fn itself(&self, n: &str, span: Span) -> Option<TExpr> {
-        let &(_, id, depth) = self.b.selves.iter().rev().find(|s| s.0 == n)?;
+        let &(_, id, depth) = self.b.nest.selves.iter().rev().find(|s| s.0 == n)?;
         if self.b.scopes[depth - 1..].iter().any(|s| s.contains_key(n)) {
             return None;
         }

@@ -70,12 +70,12 @@ impl Infer<'_> {
             let at = self.at(fd).start;
             if memo {
                 end_run(self, &mut run);
-                self.b.group.push((at, None, id));
+                self.b.nest.group.push((at, None, id));
                 run.push(id);
                 end_run(self, &mut run);
                 continue;
             }
-            self.b.group.push((at, Some(own), id));
+            self.b.nest.group.push((at, Some(own), id));
             run.push(id);
         }
         end_run(self, &mut run);
@@ -97,7 +97,7 @@ impl Infer<'_> {
                 None => self.temp("$body", Ty::Error(said)),
             });
         }
-        let &(_, _, id) = self.b.group.iter().rev().find(|g| g.0 == span.start)?;
+        let &(_, _, id) = self.b.nest.group.iter().rev().find(|g| g.0 == span.start)?;
         let body = LamBody::Fn(fd.body()?);
         let (tys, ret) = self.fn_sig(fd, out);
         let params = (nested_params(fd).into_iter().zip(tys))
@@ -107,16 +107,16 @@ impl Infer<'_> {
                 mutable: false,
             })
             .collect();
-        self.b.nested = Some(id);
-        self.b.recur = name.map(str::to_string);
-        self.b.moving = fd.is_move();
+        self.b.nest.nested = Some(id);
+        self.b.nest.recur = name.map(str::to_string);
+        self.b.nest.moving = fd.is_move();
         let ret = match fd.ret().and_then(|r| r.ty()) {
             Some(t) => Want::new(&ret, Why::Written(self.at(&t))),
             None => Want::bare(&ret),
         };
         let v = self.lambda_of(params, Some(ret), body, None, span);
-        self.b.nested = None;
-        self.b.recur = None;
+        self.b.nest.nested = None;
+        self.b.nest.recur = None;
         // A body no name reaches (a `@memo` fn's) is the checker's own binding.
         let Some(name) = name else {
             let var = self.temp("$body", v.ty.clone());
@@ -150,11 +150,11 @@ impl Infer<'_> {
     /// A nested `fn` used above its statement, in the block `out` checked: each variable it or a
     /// sibling it may call captures must be set where it is used (E0205, R06.1.7).
     pub(super) fn captures_set(&mut self, outer: usize, out: &[TStmt]) {
-        let run: Vec<LambdaId> = self.b.group[outer..].iter().map(|g| g.2).collect();
-        let (mine, rest) = std::mem::take(&mut self.b.ahead)
+        let run: Vec<LambdaId> = self.b.nest.group[outer..].iter().map(|g| g.2).collect();
+        let (mine, rest) = std::mem::take(&mut self.b.nest.ahead)
             .into_iter()
             .partition(|a| run.contains(&a.0));
-        self.b.ahead = rest;
+        self.b.nest.ahead = rest;
         let mine: Vec<(LambdaId, String, Span, BTreeSet<VarRef>)> = mine;
         if mine.is_empty() {
             return;
@@ -201,10 +201,10 @@ impl Infer<'_> {
     /// Starts a lambda: whether it is a `move` one, and the floor to restore after it. In a `move`
     /// closure, every variable bound before it is one it owns (R05.10.15).
     pub(super) fn enter_move(&mut self) -> (bool, Option<VarRef>) {
-        let moving = std::mem::take(&mut self.b.moving);
-        let saved = self.b.move_floor;
+        let moving = std::mem::take(&mut self.b.nest.moving);
+        let saved = self.b.nest.move_floor;
         if moving {
-            self.b.move_floor = Some(match self.top_code() {
+            self.b.nest.move_floor = Some(match self.top_code() {
                 true => VarRef::Global(self.globals.len()),
                 false => VarRef::Local(self.b.locals.len()),
             });
@@ -214,7 +214,7 @@ impl Infer<'_> {
 
     /// A write in a `move` closure to what it captured: it only reads what it owns (R05.10.15).
     pub(super) fn owned_capture_written(&self, place: &TExpr) -> Option<Msg> {
-        let floor = self.b.move_floor?;
+        let floor = self.b.nest.move_floor?;
         let mut root = place;
         while let TK::Field(b, _) | TK::Unwrapped(b) = &root.kind {
             root = b;
