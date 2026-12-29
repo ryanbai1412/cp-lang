@@ -1200,7 +1200,7 @@ impl<'a> Infer<'a> {
                 self.lend_out(p, &t, span, out);
             }
             None if (self.b.decl).is_some_and(|f| self.items.f(f).lends.is_some()) => {
-                let (ret, why) = self.b.ret.clone();
+                let super::Ret(ret, why) = self.b.env.ret.clone();
                 let v = self.expr_to(place, &ret, why);
                 out.push(TStmt::Return(Some(v)));
             }

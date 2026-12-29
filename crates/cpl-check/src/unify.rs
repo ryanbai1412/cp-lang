@@ -887,7 +887,7 @@ impl<'a> Infer<'a> {
                 (Ty::Dom(j), Ty::Dom(c))
                     if j != c
                         && self.doms.fresh_dom(&c)
-                        && crate::pattern::holds_dom(&self.b.ret.0, &c) =>
+                        && crate::pattern::holds_dom(&self.b.env.ret.0, &c) =>
                 {
                     Some((j, c))
                 }

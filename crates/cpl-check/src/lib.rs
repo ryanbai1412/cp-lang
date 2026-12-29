@@ -636,6 +636,18 @@ struct Env {
     is_only: Vec<(String, Span, Span)>,
     held: alphabet::Held,
     place: place::Placing,
+    /// The result the body's value and its `return`s are held to, and what wants it.
+    ret: Ret,
+}
+
+/// A body's result type and what wants it.
+#[derive(Clone)]
+struct Ret(Ty, Why);
+
+impl Default for Ret {
+    fn default() -> Ret {
+        Ret(Ty::Unit, Why::Unsaid)
+    }
 }
 
 /// The body's said-once sets: what the `Sink` will hold per body (5.1a).
@@ -734,11 +746,6 @@ struct Body {
     module: ModId,
     /// This body's variables and the trials' undo log.
     solver: solver::Solver,
-    /// The lambdas and set-passing calls this body made, written out as it closes.
-    records: (Vec<LambdaId>, Vec<AddedId>),
-    /// The members this body gave fns' and globals' sets: its own answer, which the program's
-    /// `sticky.adds` takes written out as it closes (`settle_records`).
-    adds: Adds,
     /// The impl search's answers this body asked for: index sites ask again and again.
     impl_memo: decls::ImplMemo,
     /// The `Indexed` read each receiver type takes, by the type and the count of domain rows
@@ -748,8 +755,6 @@ struct Body {
     close: Close,
     /// What this body already said, so each is said once.
     once: Once,
-    /// The result the body's value and its `return`s are held to, and what wants it.
-    ret: (Ty, Why),
     /// The blocks and loops around the code being checked.
     env: Env,
 }
@@ -764,8 +769,6 @@ impl Body {
     fn new(module: ModId) -> Body {
         Body {
             solver: Default::default(),
-            records: Default::default(),
-            adds: (HashMap::new(), HashMap::new()),
             impl_memo: decls::ImplMemo::default(),
             index_reads: Default::default(),
             decl: None,
@@ -774,7 +777,6 @@ impl Body {
             generics: Vec::new(),
             mode: Mode::default(),
             nest: Nest::default(),
-            ret: (Ty::Unit, Why::Unsaid),
             env: Env {
                 top_depth: 1,
                 locals: Vec::new(),
@@ -1564,8 +1566,8 @@ impl<'a> Infer<'a> {
         self.b.env.region =
             (f.region.clone()).map(|(l, t)| (l, map_slots(&t, &|k| SetTy::Param(n + k))));
         let ret = self.own_ret(id, assume(&d.f(id).ret), &at);
-        self.b.ret = (map_slots(&ret, &|k| SetTy::Param(n + k)), Why::Ret(id));
-        let ret = self.b.ret.0.clone();
+        self.b.env.ret = Ret(map_slots(&ret, &|k| SetTy::Param(n + k)), Why::Ret(id));
+        let ret = self.b.env.ret.0.clone();
         // A fn refused as declared (a decorator the slice lacks) is that refusal, and one rejected
         // as declared is that error: its body is not checked.
         let refused = self.facts.refused(id) || self.facts.body_rejected(id);

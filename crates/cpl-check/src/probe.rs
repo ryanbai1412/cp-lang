@@ -67,12 +67,12 @@ impl Infer<'_> {
                 }
                 Some(Undo::Set(x, was)) => self.b.solver.sets[x] = was,
                 Some(Undo::ParamAdd(k, had)) => {
-                    if let Some(ms) = self.b.adds.0.get_mut(&k) {
+                    if let Some(ms) = self.sticky.body_adds.0.get_mut(&k) {
                         ms.truncate(had);
                     }
                 }
                 Some(Undo::GlobalAdd(k, had)) => {
-                    if let Some(ms) = self.b.adds.1.get_mut(&k) {
+                    if let Some(ms) = self.sticky.body_adds.1.get_mut(&k) {
                         ms.truncate(had);
                     }
                 }

@@ -48,7 +48,7 @@ impl<'a> Infer<'a> {
                 n,
             };
             self.sticky.added.insert(at, (f.clone(), slot));
-            self.b.records.1.push(at);
+            self.sticky.records.1.push(at);
             let m = Member::Sub(SetTy::AddedAt(at));
             match self.shallow_set(s) {
                 SetTy::Var(v) => {
@@ -100,7 +100,7 @@ impl<'a> Infer<'a> {
     }
     /// `ms` join what fn `k.0`'s set parameter `k.1` holds, as this body gives them.
     pub(super) fn param_add(&mut self, k: (FnId, usize), ms: impl IntoIterator<Item = Member>) {
-        let at = self.b.adds.0.entry(k).or_default();
+        let at = self.sticky.body_adds.0.entry(k).or_default();
         let had = at.len();
         at.extend(ms);
         if self.b.solver.trials > 0 {
@@ -112,7 +112,7 @@ impl<'a> Infer<'a> {
     }
     /// `ms` join what global `k.0`'s fn-value set `k.1` holds, as this body gives them.
     pub(super) fn global_add(&mut self, k: (usize, usize), ms: impl IntoIterator<Item = Member>) {
-        let at = self.b.adds.1.entry(k).or_default();
+        let at = self.sticky.body_adds.1.entry(k).or_default();
         let had = at.len();
         at.extend(ms);
         if self.b.solver.trials > 0 {
@@ -126,7 +126,7 @@ impl<'a> Infer<'a> {
     /// lambdas' types, its calls' sets, and the members it gave fns' and globals' sets. No later
     /// body solves its variables (`next_foreign_binds`), so these are final once it closes.
     pub(super) fn settle_records(&mut self) {
-        let (lambdas, calls) = std::mem::take(&mut self.b.records);
+        let (lambdas, calls) = std::mem::take(&mut self.sticky.records);
         for id in lambdas {
             let Some(mut l) = self.sticky.lambdas.remove(&id) else {
                 continue;
@@ -144,7 +144,7 @@ impl<'a> Infer<'a> {
         }
         // The body's own members written out first: that is its answer, and the program's sets
         // take it as one more body's, never by a write into another's.
-        let (fns, globals) = std::mem::take(&mut self.b.adds);
+        let (fns, globals) = std::mem::take(&mut self.sticky.body_adds);
         let mut fns: Vec<_> = fns.into_iter().collect();
         fns.sort_unstable_by_key(|((f, j), _)| (self.items.fn_place(*f), *j));
         for (k, ms) in fns {
@@ -198,7 +198,7 @@ impl<'a> Infer<'a> {
             n,
         };
         self.sticky.lambdas.insert(id, info);
-        self.b.records.0.push(id);
+        self.sticky.records.0.push(id);
         id
     }
     /// An unwritten parameter's type is the expected one; a variable nothing fixes by the end of
@@ -254,7 +254,7 @@ impl<'a> Infer<'a> {
     fn fence(&mut self) -> (bool, Fence) {
         let (moving, move_floor) = self.enter_move();
         let fence = Fence {
-            ret: self.b.ret.clone(),
+            ret: self.b.env.ret.clone(),
             region: self.b.env.region.take(),
             loops: std::mem::take(&mut self.b.env.loops),
             loop_frames: std::mem::take(&mut self.b.env.loop_frames),
@@ -264,7 +264,7 @@ impl<'a> Infer<'a> {
         (moving, fence)
     }
     fn unfence(&mut self, f: Fence) {
-        self.b.ret = f.ret;
+        self.b.env.ret = f.ret;
         self.b.env.region = f.region;
         self.b.env.loops = f.loops;
         self.b.env.loop_frames = f.loop_frames;
@@ -391,7 +391,7 @@ impl<'a> Infer<'a> {
         }
         let ret_ty = ret_ty.map(|w| (w.ty.clone(), w.why));
         let (ret, why) = ret_ty.unwrap_or_else(|| (self.open_ret(er, span), Why::Open));
-        self.b.ret = (ret.clone(), why);
+        self.b.env.ret = super::Ret(ret.clone(), why);
         // The body sees its own signature, so a lambda bound by `let` can call itself (R06.2.3).
         // A nested `fn` was made before its block was checked; it also sees its siblings.
         let (id, group) = self.lambda_id(pre, &ptys, &ret);
@@ -757,7 +757,7 @@ impl<'a> Infer<'a> {
 
 /// The outer body's state a lambda sets aside (`Infer::fence`).
 struct Fence {
-    ret: (Ty, Why),
+    ret: super::Ret,
     region: Option<(bool, Ty)>,
     loops: u32,
     loop_frames: Vec<super::labels::Frame>,

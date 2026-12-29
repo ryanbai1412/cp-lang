@@ -127,7 +127,7 @@ impl Infer<'_> {
                 self.label_unless_in(&mut msg, at, span, gives)
             }
             Why::Open | Why::Returned(_) => {
-                if let Why::Returned(at) = self.b.ret.1 {
+                if let Why::Returned(at) = self.b.env.ret.1 {
                     let gave = format!("this `return` gives `{w}`");
                     self.label_unless_in(&mut msg, at, span, gave)
                 }
@@ -172,12 +172,12 @@ impl Infer<'_> {
     /// `return e`: `e` against the body's result; the first to fix a lambda's open result is
     /// what a later mismatch against it points at.
     pub(super) fn return_stmt(&mut self, r: &next::ReturnStmt, out: &mut Vec<TStmt>) {
-        let (ret, why) = self.b.ret.clone();
+        let super::Ret(ret, why) = self.b.env.ret.clone();
         let open = matches!(self.shallow_ref(&ret), Ty::Var(_));
         let v = r.value().map(|e| self.expr_to(&e, &ret, why));
         if let (true, Why::Open, Some(v)) = (open, why, &v) {
             if !matches!(self.shallow_ref(&ret), Ty::Var(_)) {
-                self.b.ret.1 = Why::Returned(v.span);
+                self.b.env.ret.1 = Why::Returned(v.span);
             }
         }
         out.push(TStmt::Return(v));
