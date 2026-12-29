@@ -228,6 +228,22 @@ fn a_comprehension_says_what_the_list_holds() {
 }
 
 #[test]
+fn a_literal_pattern_points_at_what_is_matched() {
+    let src =
+        "fn f(s: Str) -> Int:\n    match s:\n        1 => 1\n        _ => 2\nprint(f(\"a\"))\n";
+    let (_, labels) = mismatch(src, "1 =>");
+    assert_eq!(labels, ["s"]);
+}
+
+#[test]
+fn a_scalar_literal_pattern_points_at_what_is_matched() {
+    let src =
+        "fn f(s: Int) -> Int:\n    match s:\n        \"a\" => 1\n        _ => 2\nprint(f(1))\n";
+    let (_, labels) = mismatch(src, "\"a\"");
+    assert_eq!(labels, ["s"]);
+}
+
+#[test]
 fn a_domain_position_says_what_positions_are() {
     let src = "domain V = 0..5\nlet v = V(\"s\")\nprint(v.ord)\n";
     let (notes, _) = mismatch(src, "\"s\"");

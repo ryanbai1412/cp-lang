@@ -346,8 +346,7 @@ impl Infer<'_> {
                     // Any other literal, such as a string, matches what its type's `Eq` says
                     // is equal (R01.7).
                     t @ Ty::Struct(..) => {
-                        let lit = self.expr(&e, Some(&t));
-                        let lit = self.coerce(lit, &t, Why::Unsaid);
+                        let lit = self.expr_to(&e, &t, Why::Place(v.span));
                         binds.flaw_in(self.error_in([&lit]));
                         return Some(self.op_call(CmpOp::Eq, v.clone(), lit, span));
                     }
@@ -362,8 +361,7 @@ impl Infer<'_> {
                     }
                 };
                 let here = self.coerce(v.clone(), &t, Why::Unsaid);
-                let lit = self.expr(&e, Some(&t));
-                let lit = self.coerce(lit, &t, Why::Unsaid);
+                let lit = self.expr_to(&e, &t, Why::Place(v.span));
                 binds.flaw_in(self.error_in([&lit]));
                 Some(mk(
                     TK::Cmp(CmpOp::Eq, Box::new(here), Box::new(lit)),

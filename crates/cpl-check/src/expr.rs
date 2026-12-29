@@ -491,6 +491,11 @@ impl<'a> Infer<'a> {
     pub(super) fn expr(&mut self, e: &next::Expr, want: Option<&Ty>) -> TExpr {
         self.expr_for(e, want.map(Want::bare))
     }
+    /// `e` checked against and converted to `want`, a mismatch saying `why` it is wanted.
+    pub(super) fn expr_to(&mut self, e: &next::Expr, want: &Ty, why: Why) -> TExpr {
+        let v = self.expr_for(e, Some(Want::new(want, why)));
+        self.coerce(v, want, why)
+    }
     /// `e` checked against `want`, whose mismatch says what wants the type.
     pub(super) fn expr_for(&mut self, e: &next::Expr, wanted: Option<Want<'_>>) -> TExpr {
         let want = wanted.map(|w| w.ty);
