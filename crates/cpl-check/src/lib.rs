@@ -642,6 +642,8 @@ struct Mode {
     rhs_extent: Option<Span>,
     /// Set while checking `a[i]` of `a[i][j]`: the whole index's span and `j`'s (R01.8.5).
     indexed_again: Option<(Span, Span)>,
+    /// Where a bare name is being set by `x = v`, while its target is checked.
+    assigning: Option<Span>,
 }
 
 struct Body {
@@ -737,8 +739,6 @@ struct Body {
     left_parts: HashSet<SourceId>,
     /// The names of items the checker refused: a use of one is downstream of that refusal.
     refused_names: Vec<(String, Cause)>,
-    /// Where a bare name is being set by `x = v`, while its target is checked.
-    assigning: Option<Span>,
     /// While a comprehension's filter is checked, each name an `is` in it binds, with the
     /// `is`'s value and pattern: the names are the test's own (decision 111).
     filter_is: Option<Vec<(String, Span, Span)>>,
@@ -834,7 +834,6 @@ impl Body {
             unmet_said: Default::default(),
             left_parts: Default::default(),
             refused_names: Default::default(),
-            assigning: None,
             filter_is: None,
             is_only: Vec::new(),
             nested: None,

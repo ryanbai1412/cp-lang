@@ -183,8 +183,7 @@ impl Infer<'_> {
             Some(self.two_imports(n, span))
         } else if let Some(said) = self.old_optional_spelling(n, span) {
             Some(said)
-        } else if self.b.assigning == Some(span) {
-            self.b.assigning = None;
+        } else if self.b.mode.assigning.take_if(|a| *a == span).is_some() {
             let text = cpl_diag::msgs::check::ASSIGNED_BEFORE_DECLARED.say(&[&n]);
             let mut msg = Msg::verdict(cpl_diag::codes::UNRESOLVED_NAME, text);
             msg.help = Some(cpl_diag::msgs::check::DECLARED_AT_FIRST_VALUE.say(&[&n]));

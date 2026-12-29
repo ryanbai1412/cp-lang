@@ -100,6 +100,47 @@ impl<'a> Infer<'a> {
             TStmt::Assign(p, v)
         })
     }
+    /// `p = v` and `p op= v` to a place with no index: a bare name being set is told it was
+    /// never declared when it resolves to nothing.
+    fn assign_unindexed(
+        &mut self,
+        (target, value, op): (&next::Expr, &next::Expr, next::AssignOp),
+        span: Span,
+        out: &mut Vec<TStmt>,
+    ) {
+        let target_at = self.at(target);
+        // `s[i].f = v`: the value runs before the index lends the cell (R11).
+        let v = super::cell::cell_path(target).map(|_| {
+            let probe = self.probe_ty(target);
+            let want = (!matches!(op, next::AssignOp::Fn(_))).then_some(&probe);
+            self.hoist(value, (want, true), "$rhs", out)
+        });
+        let bare = matches!(op, next::AssignOp::Set)
+            && matches!(super::index::unparen(target.clone()), next::Expr::Name(_));
+        let mode = Mode {
+            assigning: bare.then_some(target_at),
+            ..self.b.mode
+        };
+        self.with_mode(mode, |cx| {
+            cx.write(target, span, out, |cx, p| {
+                cx.b.mode.assigning = None;
+                let v = match (v, &op) {
+                    (Some(v), _) => v,
+                    (None, next::AssignOp::Fn(_)) => cx.expr(value, None),
+                    (None, _) => cx.expr(value, Some(&p.ty)),
+                };
+                let v = match &op {
+                    next::AssignOp::Set => v,
+                    how => cx.combine(how, p.clone(), v, target_at),
+                };
+                let ty = p.ty.clone();
+                let v = cx.coerce(v, &ty, Why::Place(target_at));
+                let stored = matches!(op, next::AssignOp::Set).then_some(value);
+                let v = cx.spelled_store(&p, v, stored);
+                TStmt::Assign(p, v)
+            })
+        })
+    }
     /// `p = v`, `p op= v` and `(a, b) = (b, a)` (R01.6.4): the indices, then the value, are
     /// read once, before the place is written.
     pub(super) fn assign(&mut self, a: &next::AssignStmt, out: &mut Vec<TStmt>) {
@@ -123,33 +164,7 @@ impl<'a> Infer<'a> {
             _ => None,
         };
         let Some(ix) = index else {
-            let target_at = self.at(&target);
-            // `s[i].f = v`: the value runs before the index lends the cell (R11).
-            let v = super::cell::cell_path(&target).map(|_| {
-                let probe = self.probe_ty(&target);
-                let want = (!matches!(op, next::AssignOp::Fn(_))).then_some(&probe);
-                self.hoist(&value, (want, true), "$rhs", out)
-            });
-            let bare = matches!(op, next::AssignOp::Set)
-                && matches!(super::index::unparen(target.clone()), next::Expr::Name(_));
-            self.b.assigning = bare.then_some(target_at);
-            return self.write(&target, span, out, |cx, p| {
-                cx.b.assigning = None;
-                let v = match (v, &op) {
-                    (Some(v), _) => v,
-                    (None, next::AssignOp::Fn(_)) => cx.expr(&value, None),
-                    (None, _) => cx.expr(&value, Some(&p.ty)),
-                };
-                let v = match &op {
-                    next::AssignOp::Set => v,
-                    how => cx.combine(how, p.clone(), v, target_at),
-                };
-                let ty = p.ty.clone();
-                let v = cx.coerce(v, &ty, Why::Place(target_at));
-                let stored = matches!(op, next::AssignOp::Set).then_some(&value);
-                let v = cx.spelled_store(&p, v, stored);
-                TStmt::Assign(p, v)
-            });
+            return self.assign_unindexed((&target, &value, op), span, out);
         };
         let Ok((root, keys)) = self.hoist_indices(&ix, out) else {
             return;

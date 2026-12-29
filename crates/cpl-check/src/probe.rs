@@ -18,7 +18,7 @@ pub(super) struct Mark {
     refused: usize,
     default_int: usize,
     failed: usize,
-    assigning: Option<Span>,
+    mode: Mode,
     undo: usize,
 }
 
@@ -39,7 +39,7 @@ impl Infer<'_> {
             refused: self.b.refused_names.len(),
             default_int: self.b.default_int.len(),
             failed: self.sink.failed_here(),
-            assigning: self.b.assigning,
+            mode: self.b.mode,
             undo: self.b.solver.undo.len(),
         }
     }
@@ -92,7 +92,7 @@ impl Infer<'_> {
     fn rewind(&mut self, mark: Mark) {
         self.unsay(mark);
         self.b.default_int.truncate(mark.default_int);
-        self.b.assigning = mark.assigning;
+        self.b.mode = mark.mode;
     }
     /// Drops what the checker said since `mark` and keeps what it resolved: for the parts of a
     /// form it refuses, whose errors come from the types the form would have given them.
