@@ -1274,9 +1274,7 @@ impl<'a> Checker<'a> {
                 let msg = Msg::verdict(cpl_diag::codes::FRESH_TYPE_LEAKS_TEST, text);
                 let help =
                     format!("declare `{name}` below `@!multitest`, so each test case has its own");
-                let outer = std::mem::replace(&mut cx.b.item, item);
-                cx.err_help(span, msg, Some(help));
-                cx.b.item = outer;
+                cx.err_help_at(item.at(span), msg, Some(help));
             }
             main_out.push(TStmt::Cases(count, body));
         }
