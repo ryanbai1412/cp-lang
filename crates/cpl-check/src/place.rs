@@ -203,15 +203,13 @@ pub(super) fn handed_on<N: AstNode>(held: &[N], later: &[N]) -> Vec<String> {
     names
 }
 
-/// The names a place binding's lend hands on, each with the block binding it fills and its
-/// type. A name bound inside the lend and used after it is handed on to a binding of the
-/// block's, so the lend still ends at `p`'s last use; ownership refuses one that borrows the cell.
-pub(super) type Handed = std::rc::Rc<std::cell::RefCell<Vec<(String, VarRef, Ty)>>>;
-
-/// A `Handed` list, twice: one for the lend to fill, one to read after it.
-pub(super) fn handed() -> (Handed, Handed) {
-    let h = Handed::default();
-    (std::rc::Rc::clone(&h), h)
+/// The place binding (`let p = mut a[i]`) being checked.
+#[derive(Default)]
+pub(super) struct Placing {
+    /// Lending the path: its cells are bound (R05.7.7).
+    pub(super) bound: bool,
+    /// The bindings the innermost lend hands on to its block (`hand_on`).
+    handing: Vec<(String, VarRef, Ty)>,
 }
 
 impl Infer<'_> {
@@ -233,14 +231,14 @@ impl Infer<'_> {
         let sym = self.b.syms.of(self.syms, &n);
         let item = self.b.item.clone();
         let top = (self.top_keys.iter()).position(|(i, s, ..)| *i == item && Some(*s) == sym);
-        self.place_bound = true;
+        self.place.bound = true;
         self.through_cell(
             root,
             keys,
             at,
             out,
             Box::new(move |this, cell, body| {
-                this.place_bound = false;
+                this.place.bound = false;
                 let TK::Var(v) = cell.kind else {
                     return;
                 };
@@ -258,7 +256,7 @@ impl Infer<'_> {
                 inside(this, body);
             }),
         );
-        self.place_bound = false;
+        self.place.bound = false;
     }
     /// `s`, a `let p = mut a[i]` naming `named`, then the entries `lent` its lend holds;
     /// `later` the rest of the block.
@@ -274,29 +272,25 @@ impl Infer<'_> {
         let names = handed_on(&rest, later);
         let span = self.at(s);
         let decl_at = out.len();
-        let (outer, outer_in) = handed();
+        let held = std::mem::take(&mut self.place.handing);
         let inside: InPlace<'_> = Box::new(move |this, body| {
             let v = this.scoped_block(span, |cx, out| {
                 if let Some(v) = cx.entries(&rest, None, false, out) {
                     out.push(TStmt::Expr(v));
                 }
-                cx.hand_on(&names, span, &outer_in, out);
+                cx.hand_on(&names, span, out);
                 None
             });
             body.push(TStmt::Expr(v));
         });
         self.place_rest(named, span, inside, out);
-        self.declare_handed(&outer, decl_at, span, out);
+        let outer = std::mem::replace(&mut self.place.handing, held);
+        self.declare_handed(outer, decl_at, span, out);
     }
     /// At the end of a lend, copies each name of `handed` the lend bound to a new binding of the
-    /// block's, recorded in `outer`.
-    pub(super) fn hand_on(
-        &mut self,
-        handed: &[String],
-        span: Span,
-        outer: &Handed,
-        out: &mut Vec<TStmt>,
-    ) {
+    /// block's, recorded in `handing`: a name bound inside the lend and used after it is handed
+    /// on, so the lend still ends at `p`'s last use; ownership refuses one that borrows the cell.
+    pub(super) fn hand_on(&mut self, handed: &[String], span: Span, out: &mut Vec<TStmt>) {
         for n in handed {
             let Some((inner, ty)) = self.lookup(n) else {
                 continue;
@@ -312,18 +306,18 @@ impl Infer<'_> {
                 span,
             };
             out.push(TStmt::Assign(var(o), var(inner)));
-            outer.borrow_mut().push((n.clone(), o, ty.clone()));
+            self.place.handing.push((n.clone(), o, ty.clone()));
         }
     }
     /// Declares at `at` the block bindings `outer` names, and puts them in scope.
     pub(super) fn declare_handed(
         &mut self,
-        outer: &Handed,
+        outer: Vec<(String, VarRef, Ty)>,
         at: usize,
         span: Span,
         out: &mut Vec<TStmt>,
     ) {
-        for (k, (n, o, ty)) in outer.take().into_iter().enumerate() {
+        for (k, (n, o, ty)) in outer.into_iter().enumerate() {
             let kind = TK::Unset;
             out.insert(at + k, TStmt::Let(o, TExpr { kind, ty, span }));
             if let Some(id) = Self::bound_slot(o) {

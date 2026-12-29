@@ -585,8 +585,8 @@ struct Infer<'a> {
     top_slots: Vec<LocalId>,
     /// Whether each top-level value's `let` has bound its global, even to `Error`.
     top_filled: Vec<bool>,
-    /// Lending the path of a place binding (`let p = mut a[i]`): its cells are bound (R05.7.7).
-    place_bound: bool,
+    /// The place binding (`let p = mut a[i]`) being checked.
+    place: place::Placing,
     param_adds: HashMap<(FnId, usize), Vec<Member>>,
     /// What the top level and each body put in a global's set (`SetTy::Global`).
     global_adds: HashMap<(usize, usize), Vec<Member>>,
@@ -1005,7 +1005,7 @@ impl<'a> Checker<'a> {
             global_names: HashMap::new(),
             top_slots: (0..top_values.len()).collect(),
             top_filled: vec![false; top_values.len()],
-            place_bound: false,
+            place: Default::default(),
             param_adds: HashMap::new(),
             global_adds: HashMap::new(),
             added: Default::default(),
