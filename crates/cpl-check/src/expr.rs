@@ -815,18 +815,18 @@ impl<'a> Infer<'a> {
         }
     }
     fn index_one(&mut self, base: &next::Expr, key: &next::Expr, span: Span) -> TExpr {
-        let again = self.b.indexed_again.take();
+        let again = self.b.mode.indexed_again.take();
         let point =
             |e: &next::Expr| !matches!(super::index::unparen(e.clone()), next::Expr::Range(_));
         let inner_points = match super::index::unparen(base.clone()) {
             next::Expr::Index(first) => first.indices().all(|e| point(&e)),
             _ => false,
         };
-        if point(key) && inner_points {
-            self.b.indexed_again = Some((span, self.at(key)));
-        }
-        let b = self.expr(base, None);
-        self.b.indexed_again = None;
+        let mode = Mode {
+            indexed_again: (point(key) && inner_points).then(|| (span, self.at(key))),
+            ..self.b.mode
+        };
+        let b = self.with_mode(mode, |cx| cx.expr(base, None));
         if let Some(cause) = self.top_error(&b.ty) {
             return Self::error_said(span, cause);
         }

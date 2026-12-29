@@ -640,6 +640,8 @@ struct Mode {
     kept: Option<VarRef>,
     /// A statement's right side that is a bare `?` try, by its span: it is checked as an extent.
     rhs_extent: Option<Span>,
+    /// Set while checking `a[i]` of `a[i][j]`: the whole index's span and `j`'s (R01.8.5).
+    indexed_again: Option<(Span, Span)>,
 }
 
 struct Body {
@@ -695,8 +697,6 @@ struct Body {
     framed: Option<u32>,
     /// The flags the check runs under.
     mode: Mode,
-    /// Set while checking `a[i]` of `a[i][j]`: the whole index's span and `j`'s (R01.8.5).
-    indexed_again: Option<(Span, Span)>,
     /// The name a `let` binds the lambda being checked to; and the lambdas whose bodies see
     /// their own name, with the scope their parameters live in.
     recur: Option<String>,
@@ -819,7 +819,6 @@ impl Body {
             framed: None,
             fields_at: None,
             mode: Mode::default(),
-            indexed_again: None,
             recur: None,
             moving: false,
             move_floor: None,
