@@ -175,7 +175,7 @@ impl Infer<'_> {
     /// `N` is bound to the error `said`: no later use of it says more.
     pub(super) fn domain_refused(&mut self, name: &str, said: Cause) -> Cause {
         let sym = self.b.syms.intern(self.syms, name);
-        self.b.doms.insert(sym, Ty::Error(said.clone()));
+        self.b.env.doms.insert(sym, Ty::Error(said.clone()));
         self.refuse_name(name, said.clone());
         said
     }

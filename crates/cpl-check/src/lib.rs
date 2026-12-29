@@ -647,6 +647,43 @@ struct Mode {
     assigning: Option<Span>,
 }
 
+/// The blocks and loops around the code being checked: `Env` (5.1a), its locals still the body's.
+#[derive(Default)]
+struct Env {
+    doms: HashMap<Sym, Ty>,
+    /// `type Z = Mod(p)`: each type a statement made from values, by its name (R03.5.1).
+    types: HashMap<Sym, Ty>,
+    /// The domains declared in the blocks being checked, innermost last (R02.9.2).
+    block_doms: Vec<DomId>,
+    /// The domains a binding owns, by the binding and the path to each in its value: `t`'s
+    /// `Pre`, or `r`'s `tree.Pre` (R02.9.1).
+    owned: HashMap<(VarRef, Vec<String>), DomId>,
+    /// A block's `@memo` fn's `f.clear`, by the fn's binding (R06.4.1).
+    memo_clears: HashMap<VarRef, VarRef>,
+    /// Its read-only `[K]T` parameters' templates it reads as the array itself, each with that
+    /// array: every type naming one reads the array there (R07.5.11, `needs_array`).
+    arrays: Vec<(usize, Ty)>,
+    /// How many scopes are open at top level: one, or more while a `let p = mut a[i]`'s held
+    /// items run inside its lend, which are top-level items still (R05.3.4).
+    top_depth: usize,
+    /// The value a struct's body reads its bare fields from as it is made (R04b.1.7).
+    made: Option<VarRef>,
+    /// Temporaries holding an input value whose parts are held to their types one by one.
+    input_parts: std::collections::HashSet<VarRef>,
+    /// The range each `let` keeps from its initializer, where it is known (R02.10.2).
+    let_ranges: std::collections::HashMap<VarRef, (i64, i64)>,
+    /// How many loops enclose the statement being checked.
+    loops: u32,
+    /// The loop depth a `fields` walk's body is checked at, which no `break` may leave.
+    fields_at: Option<u32>,
+    /// The loops around this point that have a label or an `else:`, innermost last.
+    loop_frames: Vec<labels::Frame>,
+    /// The loop statement whose label and `else:` are being handled, by its start.
+    framed: Option<u32>,
+    /// The `?` extents being checked, innermost last, and the statement right-hand side that is one.
+    tries: Vec<question::Extent>,
+}
+
 /// The body's said-once sets: what the `Sink` will hold per body (5.1a).
 #[derive(Default)]
 struct Once {
@@ -708,20 +745,7 @@ struct Nest {
 }
 
 struct Body {
-    doms: HashMap<Sym, Ty>,
-    /// `type Z = Mod(p)`: each type a statement made from values, by its name (R03.5.1).
-    types: HashMap<Sym, Ty>,
-    /// The domains declared in the blocks being checked, innermost last (R02.9.2).
-    block_doms: Vec<DomId>,
-    /// The domains a binding owns, by the binding and the path to each in its value: `t`'s
-    /// `Pre`, or `r`'s `tree.Pre` (R02.9.1).
-    owned: HashMap<(VarRef, Vec<String>), DomId>,
-    /// A block's `@memo` fn's `f.clear`, by the fn's binding (R06.4.1).
-    memo_clears: HashMap<VarRef, VarRef>,
     decl: Option<FnId>,
-    /// Its read-only `[K]T` parameters' templates it reads as the array itself, each with that
-    /// array: every type naming one reads the array there (R07.5.11, `needs_array`).
-    arrays: Vec<(usize, Ty)>,
     /// The caller's type parameters' names while a default is read with them unnamed: its
     /// diagnostics still name the caller's types (R06.1.5).
     shown: Option<Vec<Sym>>,
@@ -733,28 +757,11 @@ struct Body {
     /// The names this body binds that no declaration gave.
     syms: BodySyms,
     scopes: Vec<HashMap<String, LocalId>>,
-    /// How many scopes are open at top level: one, or more while a `let p = mut a[i]`'s held
-    /// items run inside its lend, which are top-level items still (R05.3.4).
-    top_depth: usize,
     self_local: Option<LocalId>,
-    /// The value a struct's body reads its bare fields from as it is made (R04b.1.7).
-    made: Option<VarRef>,
-    /// Temporaries holding an input value whose parts are held to their types one by one.
-    input_parts: std::collections::HashSet<VarRef>,
-    /// The range each `let` keeps from its initializer, where it is known (R02.10.2).
-    let_ranges: std::collections::HashMap<VarRef, (i64, i64)>,
     /// The result the body's value and its `return`s are held to, and what wants it.
     ret: (Ty, Why),
     /// What the fn being checked yields or lends.
     region: Option<(bool, Ty)>,
-    /// How many loops enclose the statement being checked.
-    loops: u32,
-    /// The loop depth a `fields` walk's body is checked at, which no `break` may leave.
-    fields_at: Option<u32>,
-    /// The loops around this point that have a label or an `else:`, innermost last.
-    loop_frames: Vec<labels::Frame>,
-    /// The loop statement whose label and `else:` are being handled, by its start.
-    framed: Option<u32>,
     /// The flags the check runs under.
     mode: Mode,
     /// The nested fns and lambdas being made around the code being checked.
@@ -770,8 +777,6 @@ struct Body {
     item: ItemId,
     /// The module whose names the code being checked sees.
     module: ModId,
-    /// The `?` extents being checked, innermost last, and the statement right-hand side that is one.
-    tries: Vec<question::Extent>,
     /// The fields `with` lines set around the code being checked, innermost last (R09.1.2).
     frames: Vec<CtxFrame>,
     /// This body's variables and the trials' undo log.
@@ -790,6 +795,8 @@ struct Body {
     close: Close,
     /// What this body already said, so each is said once.
     once: Once,
+    /// The blocks and loops around the code being checked.
+    env: Env,
 }
 
 /// The fns' sets and the globals' sets a body gave members, each with the member it gave.
@@ -800,41 +807,29 @@ type Adds = (
 
 impl Body {
     fn new(module: ModId) -> Body {
-        let doms = HashMap::new();
         Body {
-            tries: Vec::new(),
             frames: Vec::new(),
             solver: Default::default(),
             records: Default::default(),
             adds: (HashMap::new(), HashMap::new()),
             impl_memo: decls::ImplMemo::default(),
             index_reads: Default::default(),
-            doms,
-            types: HashMap::new(),
-            block_doms: Vec::new(),
-            owned: HashMap::new(),
-            memo_clears: HashMap::new(),
             decl: None,
-            arrays: Vec::new(),
             shown: None,
             konst: None,
             generics: Vec::new(),
             locals: Vec::new(),
             syms: BodySyms::default(),
             scopes: vec![HashMap::new()],
-            top_depth: 1,
             self_local: None,
-            made: None,
-            input_parts: Default::default(),
-            let_ranges: Default::default(),
             ret: (Ty::Unit, Why::Unsaid),
             region: None,
-            loops: 0,
-            loop_frames: Vec::new(),
-            framed: None,
-            fields_at: None,
             mode: Mode::default(),
             nest: Nest::default(),
+            env: Env {
+                top_depth: 1,
+                ..Env::default()
+            },
             close: Close::default(),
             once: Once::default(),
             recorded: resolved::Recorded::default(),
@@ -1209,7 +1204,7 @@ impl<'a> Checker<'a> {
                 cx.err(span, Unbuilt::Decorator { name });
             }
             if let (None, Some(m), None) = (&cases, &counted, &root) {
-                case_doms = cx.b.block_doms.len();
+                case_doms = cx.b.env.block_doms.len();
                 main_out.push(TStmt::Item(off.clone()));
                 let reads = case_count(m).unwrap_or_else(|| {
                     cx.err(span, Unbuilt::MultitestArg);
@@ -1317,7 +1312,7 @@ impl<'a> Checker<'a> {
         }
         cx.close_body();
         if let Some((count, body)) = cases {
-            let doms: Vec<(DomId, String)> = (cx.b.block_doms[case_doms..].iter())
+            let doms: Vec<(DomId, String)> = (cx.b.env.block_doms[case_doms..].iter())
                 .map(|k| (k.clone(), cx.domains[&k].name.clone()))
                 .collect();
             let above: Vec<(VarRef, String, Ty)> = (main_out.iter())
@@ -1626,20 +1621,20 @@ impl<'a> Infer<'a> {
         let top_made = std::mem::take(&mut self.made);
         self.fn_at = ty::FnAt::of(d.fns_of(&f.item).iter().position(|&g| g == id));
         self.b.module = f.module;
-        let top_doms = self.b.doms.clone();
-        let top_owned = self.b.owned.clone();
-        let top_clears = self.b.memo_clears.clone();
+        let top_doms = self.b.env.doms.clone();
+        let top_owned = self.b.env.owned.clone();
+        let top_clears = self.b.env.memo_clears.clone();
         self.b.generics = f.generics.clone();
         // A fn's result slots are set parameters after its own: each call passes its sets.
         self.b.solver.params = f.n_sets + f.n_ret_sets;
         self.b.locals = Vec::new();
         // What a local was known to hold belongs to the body that bound it (R02.10.2).
-        (self.b.let_ranges).retain(|v, _| matches!(v, VarRef::Global(_)));
+        (self.b.env.let_ranges).retain(|v, _| matches!(v, VarRef::Global(_)));
         // A body names a top-level `let` by key: its known range carries over under that key.
         for (k, &g) in self.top_keys.iter().zip(&self.top_slots) {
-            if let Some(&r) = self.b.let_ranges.get(&VarRef::Global(g)) {
+            if let Some(&r) = self.b.env.let_ranges.get(&VarRef::Global(g)) {
                 let t = VarRef::Named(cpl_ty::ty::Named::Top(k.2));
-                self.b.let_ranges.insert(t, r);
+                self.b.env.let_ranges.insert(t, r);
             }
         }
         self.b.syms = BodySyms::default();
@@ -1826,9 +1821,9 @@ impl<'a> Infer<'a> {
         self.made = top_made;
         self.b.module = self.program;
         self.b.region = None;
-        self.b.doms = top_doms;
-        self.b.owned = top_owned;
-        self.b.memo_clears = top_clears;
+        self.b.env.doms = top_doms;
+        self.b.env.owned = top_owned;
+        self.b.env.memo_clears = top_clears;
         self.b.generics = Vec::new();
         self.b.solver.params = 0;
         self.b.self_local = None;

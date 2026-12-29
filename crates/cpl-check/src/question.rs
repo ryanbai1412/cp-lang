@@ -53,12 +53,12 @@ impl Infer<'_> {
     pub(super) fn extent(&mut self, e: &next::Expr, want: Option<&Ty>) -> TExpr {
         let inner = want.map(|w| self.optional_of(w).unwrap_or_else(|| w.clone()));
         let depth = self.b.scopes.len();
-        self.b.tries.push(Extent {
+        self.b.env.tries.push(Extent {
             depth,
             held: Vec::new(),
         });
         let v = self.expr(e, inner.as_ref());
-        let held = self.b.tries.pop().map(|x| x.held).unwrap_or_default();
+        let held = self.b.env.tries.pop().map(|x| x.held).unwrap_or_default();
         if held.is_empty() || self.shallow(&v.ty).is_error() {
             return v;
         }
@@ -92,7 +92,7 @@ impl Infer<'_> {
 
     /// `x?` inside an extent: `x`'s value, held so the extent can test it first.
     pub(super) fn question(&mut self, x: &next::Expr, span: Span) -> TExpr {
-        let open = self.b.tries.last().map(|t| t.depth);
+        let open = self.b.env.tries.last().map(|t| t.depth);
         if open != Some(self.b.scopes.len()) {
             // A `?` with no extent of its own around it, or under a name the extent can't see.
             let kind = "Try".to_string();
@@ -117,7 +117,7 @@ impl Infer<'_> {
             ty: v.ty.clone(),
             span,
         };
-        if let Some(open) = self.b.tries.last_mut() {
+        if let Some(open) = self.b.env.tries.last_mut() {
             open.held.push((t, v));
         }
         TExpr {
@@ -173,7 +173,7 @@ impl Infer<'_> {
             return true;
         }
         let Ty::Range(lo, hi) = t else { return false };
-        let known = unify::known_range(&self.b.let_ranges, &|v| self.var_ty(v), r);
+        let known = unify::known_range(&self.b.env.let_ranges, &|v| self.var_ty(v), r);
         let typed = if let Ty::Range(a, b) = rt {
             Some((a, b))
         } else {

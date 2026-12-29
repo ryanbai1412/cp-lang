@@ -298,11 +298,11 @@ impl<'a> Infer<'a> {
             return;
         };
         let conds: Vec<next::Condition> = c.filters().collect();
-        self.b.loops += 1;
+        self.b.env.loops += 1;
         let walk =
             |cx: &mut Self, out: &mut Vec<TStmt>| cx.for_filters(&conds, body, rest, at, out);
         self.for_loop(&pat, &iter, walk, at, out);
-        self.b.loops -= 1;
+        self.b.env.loops -= 1;
     }
     fn for_filters(
         &mut self,
@@ -450,13 +450,13 @@ impl<'a> Infer<'a> {
         let it = super::index::unparen(seq.clone());
         let mode = self.region_mode(matches!(it, next::Expr::Call(_) | next::Expr::Field(_)));
         let call = self.with_mode(mode, |cx| cx.expr(&it, None));
-        self.b.loops += 1;
+        self.b.env.loops += 1;
         let why = Why::Yields(self.b.decl);
         let each = move |cx: &mut Self, item: TExpr, out: &mut Vec<TStmt>| {
             let v = cx.coerce(item, &t, why);
             out.push(TStmt::Yield(v))
         };
         self.walk_value(call, &[], each, span, out);
-        self.b.loops -= 1;
+        self.b.env.loops -= 1;
     }
 }

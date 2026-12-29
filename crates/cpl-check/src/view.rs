@@ -161,7 +161,7 @@ impl Infer<'_> {
         if let Some(g) = self.b.decl {
             self.needs_array.insert((g, k));
         }
-        self.b.arrays.push((i, array));
+        self.b.env.arrays.push((i, array));
     }
 
     /// Whether `have` is the body's own read-only `[K]T` parameter's template, or has it as an

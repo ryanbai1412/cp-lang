@@ -107,7 +107,7 @@ impl Infer<'_> {
         own.item = k.item.clone();
         own.konst = Some(c.0);
         own.scopes.push(HashMap::new());
-        own.let_ranges = (self.b.let_ranges.iter())
+        own.env.let_ranges = (self.b.env.let_ranges.iter())
             .filter(|(v, _)| matches!(v, VarRef::Global(_)))
             .map(|(v, r)| (*v, *r))
             .collect();
@@ -142,8 +142,8 @@ impl Infer<'_> {
         (self.made, self.copy) = (made, copy);
         self.sink.leave_body(outer_said);
         let own = std::mem::replace(&mut self.b, reader);
-        let tops = own.let_ranges.into_iter();
-        (self.b.let_ranges).extend(tops.filter(|(v, _)| matches!(v, VarRef::Global(_))));
+        let tops = own.env.let_ranges.into_iter();
+        (self.b.env.let_ranges).extend(tops.filter(|(v, _)| matches!(v, VarRef::Global(_))));
         let ty = e.ty.clone();
         let row = const_row(&k.name, &ty);
         let body = TExpr {

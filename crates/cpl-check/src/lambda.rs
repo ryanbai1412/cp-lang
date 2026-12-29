@@ -367,8 +367,8 @@ impl<'a> Infer<'a> {
         let saved_ret = self.b.ret.clone();
         // A lambda is not part of the generator or lender around it: no `yield` or `lend` inside.
         let saved_region = self.b.region.take();
-        let saved_loops = std::mem::take(&mut self.b.loops);
-        let saved_frames = std::mem::take(&mut self.b.loop_frames);
+        let saved_loops = std::mem::take(&mut self.b.env.loops);
+        let saved_frames = std::mem::take(&mut self.b.env.loop_frames);
         let ret_ty = ret_ty.map(|w| (w.ty.clone(), w.why));
         let (ret, why) = ret_ty.unwrap_or_else(|| (self.open_ret(er, span), Why::Unsaid));
         self.b.ret = (ret.clone(), why);
@@ -428,8 +428,8 @@ impl<'a> Infer<'a> {
         let b = block(pre, b);
         self.b.ret = saved_ret;
         self.b.region = saved_region;
-        self.b.loops = saved_loops;
-        self.b.loop_frames = saved_frames;
+        self.b.env.loops = saved_loops;
+        self.b.env.loop_frames = saved_frames;
         self.b.nest.move_floor = saved_floor;
         self.close_scope(span);
         self.b.nest.selves.truncate(outer_selves);

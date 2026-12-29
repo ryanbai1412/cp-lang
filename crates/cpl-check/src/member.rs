@@ -1351,7 +1351,7 @@ impl<'a> Infer<'a> {
     fn memo_clear(&self, f: &str, member: &str) -> Option<Clear> {
         let (clear, name) = match self.lookup(f) {
             Some((v, _)) => {
-                let c = *self.b.memo_clears.get(&v)?;
+                let c = *self.b.env.memo_clears.get(&v)?;
                 let name = &self.row(c).name;
                 (Clear::Bound(c), name)
             }

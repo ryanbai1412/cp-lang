@@ -212,7 +212,7 @@ impl Infer<'_> {
             r.synthetic = true;
         }
         out.push(TStmt::Let(clear, clear_fn));
-        self.b.memo_clears.insert(f, clear);
+        self.b.env.memo_clears.insert(f, clear);
         self.memo_writes(fd, rest);
     }
 

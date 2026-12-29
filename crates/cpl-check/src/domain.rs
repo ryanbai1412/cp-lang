@@ -88,7 +88,7 @@ impl Infer<'_> {
             if let Some(Ty::Dom(i)) = self.b_doms().get(&sym).cloned() {
                 self.domains[&i].name = name.to_string();
             }
-            self.b.doms.insert(sym, Ty::Error(said));
+            self.b.env.doms.insert(sym, Ty::Error(said));
             return true;
         };
         let (lo, end, within) = self.typed_ends(at(TK::Int(0), Ty::Int), count, false);
@@ -148,8 +148,8 @@ impl Infer<'_> {
         let info = self.domain_info(name, lo, end, within, span, out);
         let i = self.place_domain(name, info);
         let sym = self.b.syms.intern(self.syms, name);
-        self.b.doms.insert(sym, Ty::Dom(i.clone()));
-        self.b.block_doms.push(i.clone());
+        self.b.env.doms.insert(sym, Ty::Dom(i.clone()));
+        self.b.env.block_doms.push(i.clone());
         i
     }
     /// Adds domain `info` named `name`: at top level, as the domain the program's items know by
@@ -179,7 +179,7 @@ impl Infer<'_> {
         let mut info = self.domain_info(&name, lo, end, within, span, out);
         info.shown = shown;
         let i = self.add_domain(info);
-        self.b.block_doms.push(i.clone());
+        self.b.env.block_doms.push(i.clone());
         i
     }
     /// Adds domain `info` with the impls every domain has (`domain_rows`), so a body's domain,
@@ -294,7 +294,7 @@ impl Infer<'_> {
                     return self.err(at, Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, msg));
                 };
                 let sym = self.b.syms.intern(self.syms, name);
-                self.b.doms.insert(sym, p);
+                self.b.env.doms.insert(sym, p);
             }
             // `domain V = [n]` counts `0..n` (R04.2.29).
             next::Expr::List(l) => match <[_; 1]>::try_from(l.elems().collect::<Vec<_>>()) {
@@ -741,7 +741,7 @@ impl Infer<'_> {
         let mut end = |cx: &mut Self, e: Option<next::Expr>, open: bool| {
             e.map(|e| {
                 let b = cx.expr(&e, Some(&Ty::Int));
-                let known = super::unify::known_range(&cx.b.let_ranges, &|v| cx.var_ty(v), &b);
+                let known = super::unify::known_range(&cx.b.env.let_ranges, &|v| cx.var_ty(v), &b);
                 let b = cx.coerce(b, &Ty::Int, Why::Position);
                 let span = b.span;
                 let b = match open {
@@ -765,7 +765,7 @@ impl Infer<'_> {
                     false => Some((a, b)),
                 });
                 if let Some(k) = known {
-                    cx.b.let_ranges.insert(v, k);
+                    cx.b.env.let_ranges.insert(v, k);
                 }
                 out.push(TStmt::Let(v, b));
                 v

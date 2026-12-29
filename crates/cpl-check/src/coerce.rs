@@ -406,7 +406,7 @@ impl Infer<'_> {
         };
         // Each end's slot keeps what it can be, so a store is proved as with fixed ends.
         let held = |v: Option<VarRef>, open: i64| match v {
-            Some(v) => self.b.let_ranges.get(&v).copied(),
+            Some(v) => self.b.env.let_ranges.get(&v).copied(),
             None => Some((open, open)),
         };
         let RangeInfo { lo, hi, .. } = self.range_info(r);

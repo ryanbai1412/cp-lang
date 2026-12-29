@@ -84,7 +84,7 @@ impl<'a> Infer<'a> {
                 // An instance copy reads its type parameters as their arguments (R08.2.13).
                 Ty::Param(i) => match self.inst.as_ref().and_then(|a| a.get(*i)) {
                     Some(n) => n,
-                    None => match self.b.arrays.iter().find(|(j, _)| j == i) {
+                    None => match self.b.env.arrays.iter().find(|(j, _)| j == i) {
                         Some((_, n)) => n,
                         None => break t,
                     },
@@ -697,7 +697,7 @@ impl<'a> Infer<'a> {
         want: &Ty,
         span: Span,
     ) -> Option<TExpr> {
-        let (i, j) = known_range(&self.b.let_ranges, &|v| self.var_ty(v), e)?;
+        let (i, j) = known_range(&self.b.env.let_ranges, &|v| self.var_ty(v), e)?;
         let outside = least.is_some_and(|l| i < l.0) || most.is_some_and(|m| i > m.1);
         if i == j && outside && self.constant(e) {
             self.const_out_of_range(e, i, want, span);
@@ -851,7 +851,7 @@ impl<'a> Infer<'a> {
         self.b.scopes.push(HashMap::new());
         let tmp = self.temp("$parts", ety.clone());
         if input {
-            self.b.input_parts.insert(tmp);
+            self.b.env.input_parts.insert(tmp);
         }
         let mut parts = Vec::new();
         for (i, (h, w)) in have.into_iter().zip(&wants).enumerate() {

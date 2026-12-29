@@ -87,7 +87,7 @@ impl<'a> Infer<'a> {
     }
     /// Whether a binding here is one of the program's top-level ones, not a block's in them.
     pub(super) fn at_top(&self) -> bool {
-        self.top_code() && self.b.scopes.len() == self.b.top_depth
+        self.top_code() && self.b.scopes.len() == self.b.env.top_depth
     }
     /// Whether the code being checked is the program's top level (or a module's), whose
     /// bindings are globals: not a fn's body nor a const's initializer.
@@ -158,7 +158,7 @@ impl<'a> Infer<'a> {
             .map(|id| (VarRef::Global(*id), self.globals[*id].ty.clone()))
     }
     pub(super) fn self_expr(&self, span: Span) -> Option<TExpr> {
-        if let Some(v) = self.b.made {
+        if let Some(v) = self.b.env.made {
             let ty = self.var_ty(v);
             return Some(TExpr {
                 kind: TK::Var(v),
@@ -190,7 +190,7 @@ impl<'a> Infer<'a> {
         self.open_scope();
         let mut out = Vec::new();
         let outer = self.b.nest.group.len();
-        let (doms_at, locals_at) = (self.b.block_doms.len(), self.b.locals.len());
+        let (doms_at, locals_at) = (self.b.env.block_doms.len(), self.b.locals.len());
         let globals_at = self.globals.len();
         let checks_kept = self.checks_kept;
         let frames = self.b.frames.len();
@@ -204,7 +204,7 @@ impl<'a> Infer<'a> {
             .as_ref()
             .map(|v: &TExpr| v.ty.clone())
             .unwrap_or(Ty::Unit);
-        let mine = self.b.block_doms.split_off(doms_at);
+        let mine = self.b.env.block_doms.split_off(doms_at);
         if !mine.is_empty() {
             let local = |t: &Ty| {
                 let mut ds = Vec::new();
@@ -408,7 +408,7 @@ impl<'a> Infer<'a> {
             if let (Some(t), None) = (a.ty(), a.generics()) {
                 let ty = self.body_ty(&t, out);
                 let sym = self.b.syms.intern(self.syms, n);
-                self.b.types.insert(sym, ty);
+                self.b.env.types.insert(sym, ty);
                 return;
             }
         }
@@ -445,9 +445,9 @@ impl<'a> Infer<'a> {
             let at = self.at(s);
             // The held items stay top-level items: their `let`s fill their own top values.
             let inside: InPlace<'_> = Box::new(move |this, body| {
-                let depth = std::mem::replace(&mut this.b.top_depth, this.b.scopes.len());
+                let depth = std::mem::replace(&mut this.b.env.top_depth, this.b.scopes.len());
                 this.items_placed(&inner, body);
-                this.b.top_depth = depth;
+                this.b.env.top_depth = depth;
             });
             self.place_rest(named, at, inside, out);
             k += held;
@@ -825,9 +825,9 @@ impl<'a> Infer<'a> {
         }
         if let (false, Some(r)) = (
             mutable,
-            super::unify::known_range(&self.b.let_ranges, &|v| self.var_ty(v), &v),
+            super::unify::known_range(&self.b.env.let_ranges, &|v| self.var_ty(v), &v),
         ) {
-            self.b.let_ranges.insert(var, r);
+            self.b.env.let_ranges.insert(var, r);
         }
         let let_at = (!mutable).then(|| self.let_keyword(span)).flatten();
         if let Some(row) = self.row_mut(var) {
@@ -1162,7 +1162,7 @@ impl<'a> Infer<'a> {
     pub(super) fn lend_stmt(&mut self, place: &next::Expr, span: Span, out: &mut Vec<TStmt>) {
         match self.b.region.clone() {
             // Every path through a lender reaches one `lend`; inside a loop it could run twice.
-            Some((true, _)) if self.b.loops > 0 => {
+            Some((true, _)) if self.b.env.loops > 0 => {
                 let code = cpl_diag::codes::BAD_PROJECTION;
                 let text = "`lend` inside a loop: a lender lends one place once";
                 self.err(span, Msg::verdict(code, text))
@@ -1240,7 +1240,7 @@ impl<'a> Infer<'a> {
                 }
             }
             next::Stmt::Assign(a) => self.assign(a, out),
-            next::Stmt::For(_) | next::Stmt::While(_) if self.b.framed != Some(span.start) => {
+            next::Stmt::For(_) | next::Stmt::While(_) if self.b.env.framed != Some(span.start) => {
                 self.framed_loop(s, out)
             }
             next::Stmt::While(w) => {
@@ -1248,9 +1248,9 @@ impl<'a> Infer<'a> {
                     return;
                 };
                 let c = self.cond(&c);
-                self.b.loops += 1;
+                self.b.env.loops += 1;
                 let b = self.block(&body, Some(Want::UNIT));
-                self.b.loops -= 1;
+                self.b.env.loops -= 1;
                 self.close_scope(Span::new(c.span.start, b.span.end));
                 out.push(TStmt::While(c, b));
             }
@@ -1271,12 +1271,12 @@ impl<'a> Infer<'a> {
                     span,
                 };
                 let hi = self.expr_to(&count, &Ty::Int, Why::Repeat);
-                self.b.loops += 1;
+                self.b.env.loops += 1;
                 self.b.scopes.push(HashMap::new());
                 let var = self.temp("$each", Ty::Int);
                 let b = self.block(&body, None);
                 self.b.scopes.pop();
-                self.b.loops -= 1;
+                self.b.env.loops -= 1;
                 out.push(TStmt::For(var, lo, hi, Box::new(b), false));
             }
             next::Stmt::Return(r) => {
@@ -1551,7 +1551,7 @@ impl<'a> Infer<'a> {
     pub(super) fn is_input(&self, v: &TExpr) -> bool {
         match &v.kind {
             TK::Call { f, .. } => self.rows.marked(f.decl, Decorator::Input),
-            TK::Field(b, _) => matches!(&b.kind, TK::Var(t) if self.b.input_parts.contains(t)),
+            TK::Field(b, _) => matches!(&b.kind, TK::Var(t) if self.b.env.input_parts.contains(t)),
             _ => false,
         }
     }

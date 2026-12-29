@@ -15,7 +15,7 @@ impl Infer<'_> {
         let Some(d) = found else {
             let msg = format!("unknown type `{}`", path.join("."));
             let said = self.fail(span, Msg::verdict(cpl_diag::codes::UNKNOWN_TYPE, msg));
-            self.b.types.insert(sym, Ty::Error(said));
+            self.b.env.types.insert(sym, Ty::Error(said));
             return;
         };
         if let Some(next::Type::Path(p)) = a.ty() {
@@ -28,7 +28,7 @@ impl Infer<'_> {
             let (path, takes, found) = (path.join("."), generics.len(), values.len());
             let msg = format!("`{path}` takes {takes} values, found {found}");
             let said = self.fail(span, Msg::verdict(cpl_diag::codes::WRONG_ARG_COUNT, msg));
-            self.b.types.insert(sym, Ty::Error(said));
+            self.b.env.types.insert(sym, Ty::Error(said));
             return;
         }
         // At the top level, the domains the program's declarations already name `Z` by.
@@ -67,10 +67,13 @@ impl Infer<'_> {
                 }
                 None => self.add_domain(info),
             };
-            self.b.block_doms.push(i.clone());
+            self.b.env.block_doms.push(i.clone());
             given.push(Ty::Dom(i));
         }
-        self.b.types.insert(sym, Ty::Struct(d, given, Vec::new()));
+        self.b
+            .env
+            .types
+            .insert(sym, Ty::Struct(d, given, Vec::new()));
         (a.name().into_iter()).for_each(|n| self.binds_type(&n));
     }
     /// `Z`, the type `type Z = Mod(p)` made: in a fn as well, which the program's declarations
@@ -115,6 +118,6 @@ fn type_values(a: &next::TypeAlias) -> Option<(String, Vec<String>, Vec<next::Ex
 impl Body {
     /// The type `type Z = Mod(p)` made, by its name `n` (R03.5.1).
     pub(super) fn made_type(&self, syms: &Syms, n: &str) -> Option<Ty> {
-        self.types.get(&self.syms.of(syms, n)?).cloned()
+        self.env.types.get(&self.syms.of(syms, n)?).cloned()
     }
 }

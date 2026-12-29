@@ -669,7 +669,7 @@ impl Infer<'_> {
         let c = self.fresh_slot_of(t)?;
         let shown = self.b.syms.text(self.syms, name).to_string();
         let i = self.fresh_from(&shown, &c, span, out);
-        self.b.doms.insert(name, Ty::Dom(i.clone()));
+        self.b.env.doms.insert(name, Ty::Dom(i.clone()));
         Some((c, i))
     }
     /// A domain of its own named `name`, its ends read from the fresh `C`'s slot.
@@ -756,6 +756,7 @@ impl Infer<'_> {
         }
         let (v, _) = self.lookup(binding)?;
         self.b
+            .env
             .owned
             .get(&(v, path.to_vec()))
             .map(|i| Ty::Dom(i.clone()))
@@ -770,11 +771,11 @@ impl Infer<'_> {
             return;
         };
         let field = self.b.syms.text(self.syms, field);
-        let moved: Vec<_> = (self.b.owned.iter())
+        let moved: Vec<_> = (self.b.env.owned.iter())
             .filter(|((v, path), _)| *v == from && path.first().is_some_and(|f| f == field))
             .map(|((_, path), i)| ((to, path[1..].to_vec()), i.clone()))
             .collect();
-        self.b.owned.extend(moved);
+        self.b.env.owned.extend(moved);
     }
     /// `let t = Rooted.new(..)`: each fresh domain of the result is one of `t`'s own, `t.Pre`,
     /// so two trees' positions never mix (R02.9.1).
@@ -789,7 +790,7 @@ impl Infer<'_> {
         for (c, p) in fresh {
             let shown = [name].into_iter().chain(p.iter().map(String::as_str));
             let i = self.fresh_from(&shown.collect::<Vec<_>>().join("."), &c, span, out);
-            self.b.owned.insert((var, p), i.clone());
+            self.b.env.owned.insert((var, p), i.clone());
             let held = self.zonk(&self.var_ty(var));
             if let Some(r) = self.row_mut(var) {
                 r.ty = retag(&held, &c, &i);

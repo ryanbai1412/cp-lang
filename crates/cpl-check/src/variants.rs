@@ -239,7 +239,7 @@ impl Infer<'_> {
             let held = self.temp("$made", ty.clone());
             pre.push(TStmt::Let(held, made));
             let self_local = self.b.self_local.take();
-            let outer = self.b.made.replace(held);
+            let outer = self.b.env.made.replace(held);
             for (k, c, size) in owned {
                 self.set_owned_ends(k, c, &size, &ty, &mut pre);
             }
@@ -248,7 +248,7 @@ impl Infer<'_> {
             self.b.item = item;
             self.b.scopes = scopes;
             self.b.self_local = self_local;
-            self.b.made = outer;
+            self.b.env.made = outer;
             self.b.generics = generics;
             self.b.shown = shown;
             TExpr {

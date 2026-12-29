@@ -26,19 +26,19 @@ impl Infer<'_> {
         if framed {
             let flag = self.temp(&format!("$broke{}", span.start), Ty::Bool);
             out.push(TStmt::Let(flag, boolean(false, span)));
-            self.b.loop_frames.push(Frame {
+            self.b.env.loop_frames.push(Frame {
                 label,
                 flag,
-                depth: self.b.loops + 1,
+                depth: self.b.env.loops + 1,
                 hits: 0,
             });
         }
         let before = self.frame_hits();
-        let was = self.b.framed.replace(span.start);
+        let was = self.b.env.framed.replace(span.start);
         self.stmt(s, out);
-        self.b.framed = was;
+        self.b.env.framed = was;
         let own = if framed {
-            self.b.loop_frames.pop()
+            self.b.env.loop_frames.pop()
         } else {
             None
         };
@@ -55,12 +55,12 @@ impl Infer<'_> {
     }
     /// How many `break`s leave each loop frame so far, for [`Self::leave_broken`].
     pub(super) fn frame_hits(&self) -> Vec<u32> {
-        self.b.loop_frames.iter().map(|f| f.hits).collect()
+        self.b.env.loop_frames.iter().map(|f| f.hits).collect()
     }
     /// A labelled break from an inner loop, written since `before`, to a loop around it leaves
     /// the loop this sits in too.
     pub(super) fn leave_broken(&self, before: &[u32], span: Span, out: &mut Vec<TStmt>) {
-        let left = (self.b.loop_frames.iter().zip(before)).filter(|(f, b)| f.hits > **b);
+        let left = (self.b.env.loop_frames.iter().zip(before)).filter(|(f, b)| f.hits > **b);
         for (f, _) in left {
             let then = TExpr {
                 kind: TK::Block(vec![TStmt::Break], None),
@@ -73,7 +73,7 @@ impl Infer<'_> {
     /// `break`, or `break 'name` to the loop of that label around it.
     /// An unlabelled `continue`: to the innermost loop of this fn or lambda (R05.10.7).
     pub(super) fn continue_here(&mut self, span: Span, out: &mut Vec<TStmt>) {
-        if self.b.loops == 0 {
+        if self.b.env.loops == 0 {
             let msg = &cpl_diag::msgs::check::UNSUPPORTED_NO_LOOP_TO_LEAVE;
             self.said(span, msg, &[&"continue"]);
         } else if !self.exits_a_walk(span) {
@@ -82,11 +82,12 @@ impl Infer<'_> {
     }
     pub(super) fn break_to(&mut self, label: Option<&str>, span: Span, out: &mut Vec<TStmt>) {
         let at = match label {
-            None => (self.b.loop_frames.last())
-                .filter(|f| f.depth == self.b.loops)
-                .map(|_| self.b.loop_frames.len() - 1),
+            None => (self.b.env.loop_frames.last())
+                .filter(|f| f.depth == self.b.env.loops)
+                .map(|_| self.b.env.loop_frames.len() - 1),
             Some(l) => {
-                let at = (self.b.loop_frames.iter()).rposition(|f| f.label.as_deref() == Some(l));
+                let at =
+                    (self.b.env.loop_frames.iter()).rposition(|f| f.label.as_deref() == Some(l));
                 if at.is_none() {
                     let code = cpl_diag::codes::UNRESOLVED_NAME;
                     let text = format!("no loop around this `break` is labelled `{l}`");
@@ -95,7 +96,7 @@ impl Infer<'_> {
                 at
             }
         };
-        if label.is_none() && self.b.loops == 0 {
+        if label.is_none() && self.b.env.loops == 0 {
             return self.said(
                 span,
                 &cpl_diag::msgs::check::UNSUPPORTED_NO_LOOP_TO_LEAVE,
@@ -103,8 +104,8 @@ impl Infer<'_> {
             );
         }
         if let Some(i) = at {
-            self.b.loop_frames[i].hits += 1;
-            let flag = self.b.loop_frames[i].flag;
+            self.b.env.loop_frames[i].hits += 1;
+            let flag = self.b.env.loop_frames[i].flag;
             out.push(TStmt::Assign(read(flag, span), boolean(true, span)));
         }
         out.push(TStmt::Break);

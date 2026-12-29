@@ -29,9 +29,9 @@ impl Infer<'_> {
             .b
             .shown
             .replace(self.b.shown.clone().unwrap_or_else(|| generics.clone()));
-        let mut doms = self.b.doms.clone();
+        let mut doms = self.b.env.doms.clone();
         doms.extend(named.iter().cloned());
-        let doms = std::mem::replace(&mut self.b.doms, doms);
+        let doms = std::mem::replace(&mut self.b.env.doms, doms);
         let v = self.expr_to(e, want.ty, want.why);
         self.b.module = module;
         self.b.recorded.on = resolving;
@@ -40,7 +40,7 @@ impl Infer<'_> {
         self.b.self_local = self_local;
         self.b.generics = generics;
         self.b.shown = shown;
-        self.b.doms = doms;
+        self.b.env.doms = doms;
         TExpr {
             ty: v.ty.clone(),
             kind: TK::Block(vec![from], Some(Box::new(v))),

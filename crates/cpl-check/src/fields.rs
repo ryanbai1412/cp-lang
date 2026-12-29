@@ -145,7 +145,7 @@ impl Infer<'_> {
         at: Span,
         out: &mut Vec<TStmt>,
     ) {
-        let outer = self.b.fields_at.replace(self.b.loops);
+        let outer = self.b.env.fields_at.replace(self.b.env.loops);
         let mut each = |cx: &mut Self, v: TExpr, out: &mut Vec<TStmt>| {
             let b = cx.scoped_block(at, |cx, out| {
                 cx.let_pattern(pat, false, v, out);
@@ -190,7 +190,7 @@ impl Infer<'_> {
                 self.field_said(said, name, &shapes[0][i]);
             }
         }
-        self.b.fields_at = outer;
+        self.b.env.fields_at = outer;
     }
     /// The walk over `held` values of enum `e`: per variant, its fields' checks under a test of
     /// every value's tag.
@@ -279,7 +279,7 @@ impl Infer<'_> {
     }
     /// A `break` or `continue` with no loop of its own inside a walk, which has none to leave.
     pub(super) fn exits_a_walk(&mut self, span: Span) -> bool {
-        let inside = self.b.fields_at == Some(self.b.loops);
+        let inside = self.b.env.fields_at == Some(self.b.env.loops);
         if inside {
             self.said(span, &m::UNSUPPORTED_A_FIELDS_LOOP_RUNS, &[]);
         }

@@ -291,7 +291,7 @@ impl Infer<'_> {
     /// Whether this body records name facts now: a copy, and a check whose result is thrown
     /// away, do not.
     pub(super) fn recording(&self) -> bool {
-        self.b.recorded.on && self.copy == 0 && self.b.fields_at.is_none()
+        self.b.recorded.on && self.copy == 0 && self.b.env.fields_at.is_none()
     }
     /// Closes the innermost scope, recording that its names are seen over `span`, as the ids of
     /// what lies there in the item's tree; a copy records nothing, as for `resolve`.
@@ -361,7 +361,7 @@ impl Infer<'_> {
     /// Records that binder token `name` declares the domain it now names, when it names one.
     pub(super) fn binds_domain(&mut self, name: &SyntaxToken) {
         let sym = self.b.syms.of(self.syms, name.text());
-        if let Some(Ty::Dom(dom)) = sym.and_then(|s| self.b.doms.get(&s)).cloned() {
+        if let Some(Ty::Dom(dom)) = sym.and_then(|s| self.b.env.doms.get(&s)).cloned() {
             let name_ = name.text().to_string();
             self.resolve(
                 Self::tok(name),
@@ -378,7 +378,7 @@ impl Infer<'_> {
         if self.b.decl.is_none() && self.tables.top_type(sym).is_some() {
             return;
         }
-        let ty = (self.b.types.get(&sym)).or_else(|| self.b.doms.get(&sym));
+        let ty = (self.b.env.types.get(&sym)).or_else(|| self.b.env.doms.get(&sym));
         if let Some(ty @ Ty::Struct(..)) = ty.cloned() {
             let name_ = name.text().to_string();
             self.resolve(Self::tok(name), Resolution::BindsType { ty, name: name_ });
@@ -585,7 +585,7 @@ impl Infer<'_> {
             let Some((owner, _)) = self.lookup(head.text()) else {
                 continue;
             };
-            let Some(dom) = self.b.owned.get(&(owner, path.clone())).cloned() else {
+            let Some(dom) = self.b.env.owned.get(&(owner, path.clone())).cloned() else {
                 continue;
             };
             self.resolve(Self::tok(head), Resolution::Var(owner));
