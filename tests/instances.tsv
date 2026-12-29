@@ -460,6 +460,7 @@ core-04/char-domain-position-to-char.cp	42	4	42
 core-04/char-domain-word-read-outside-traps.cp	54	2	54
 core-04/char-domain-word-read.cp	62	3	62
 core-04/char-nth-outside-its-codes-traps.cp	51	2	51
+core-04/char-range-is-a-range-of-positions.cp	43	2	43
 core-04/collect-keeps-keys.cp	50	2	50
 core-04/cut-from-int-is-count.cp	55	2	55
 core-04/cut-int-any-base.cp	35	2	35
