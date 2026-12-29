@@ -2,6 +2,7 @@
 //! alphabet, or whose length is in a range, held to it where a value is stored or read as one.
 use super::*;
 use cpl_items::decls::Role;
+use cpl_syntax::SyntaxToken;
 use std::collections::BTreeMap;
 
 /// `Str of "01"` or `Str(len: 1..=n)`: the type it refines, its alphabet (read, then as written)
@@ -34,6 +35,14 @@ fn len_of(t: &next::Type) -> Option<next::RangeExpr> {
         return None;
     };
     Some(r)
+}
+
+/// `len` of `Str(len: 1..=n)`, the label of a type's one labelled refinement.
+fn len_label(t: &next::Type) -> Option<SyntaxToken> {
+    let next::Type::Path(p) = t else {
+        return None;
+    };
+    p.args()?.args().find_map(|a| a.label())
 }
 
 /// `t`'s parts when it is `Str of ".."`, `Str(len: ..)` or both.
@@ -73,7 +82,19 @@ impl Infer<'_> {
         out: &mut Vec<TStmt>,
     ) -> (Ty, Option<Spelled>) {
         let s = spelled(t);
-        (self.body_ty(s.as_ref().map_or(t, |s| &s.base), out), s)
+        let ty = self.body_ty(s.as_ref().map_or(t, |s| &s.base), out);
+        if let Some(label) = s.as_ref().and_then(|s| len_label(&s.base)) {
+            self.resolve_label(&ty, &label);
+        }
+        (ty, s)
+    }
+    /// `len` of `Str(len: 1..=n)` names the base's `@get` member `len` (R02.3.2).
+    fn resolve_label(&mut self, base: &Ty, label: &SyntaxToken) {
+        let n = self.syms.get(label.text());
+        let to = n.and_then(|n| self.probe(|c| c.member_answer(base, n)));
+        if let Some(to) = to {
+            self.resolve(Self::tok(label), to);
+        }
     }
     /// `read<Str of "01">()`: `n`'s written type arguments, with a lone `Str of ".."` one read
     /// as its base when `n` gives a value of it, and the alphabet that value is then held to.

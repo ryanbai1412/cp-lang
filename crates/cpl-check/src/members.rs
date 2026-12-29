@@ -182,7 +182,7 @@ impl Infer<'_> {
 
     /// What `recv.n` resolves to on a receiver of type `rt`, in `member_on`'s order: a bound's
     /// fn, then a member the module may name, then an extension fn whose `self` `rt` fits.
-    fn member_answer(&mut self, rt: &Ty, n: Sym) -> Option<Resolution> {
+    pub(super) fn member_answer(&mut self, rt: &Ty, n: Sym) -> Option<Resolution> {
         let at = Span::new(0, 0);
         let name = Called::made(self.syms, self.syms.text(n), at);
         if let Ty::Param(i) = rt {
