@@ -2,8 +2,10 @@
 use super::forms::Form;
 use super::*;
 
-/// A result's `domain C` slot holds the fresh domain's positions, a `Range<C>` (R02.9.3).
-pub(super) fn fresh_results(d: &mut Decls) {
+/// A result's `domain C` slot holds the fresh domain's positions, a `Range<C>` (R02.9.3); the
+/// fns from the `from`-th on have their field-wise bounds' walks checked first.
+pub(super) fn fresh_results(d: &mut Decls, from: usize) {
+    super::bounds::check_walks(d, from);
     // `-> Rooted<V, _, _>`: a `_` in a domain's place is a domain of its own, as a `domain C` is.
     if let Some(domain) = d.roles.domain {
         for f in d.ret_holes.clone() {

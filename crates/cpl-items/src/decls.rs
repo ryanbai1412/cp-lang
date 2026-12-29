@@ -99,6 +99,8 @@ pub enum Body {
     None,
 }
 
+pub use bounds::FieldBound;
+
 #[derive(Clone, PartialEq)]
 pub struct FnDecl {
     pub name: String,
@@ -123,7 +125,7 @@ pub struct FnDecl {
     pub bounds: Vec<(usize, TraitRef)>,
     /// `where fields(T): Eq`: each field of the `i`-th type parameter's struct meets the trait,
     /// asked at each call of its concrete type (R08.2.13, decision 756).
-    pub field_bounds: Vec<(usize, TraitRef)>,
+    pub field_bounds: Vec<FieldBound>,
     /// What its bounds' traits say of the associated types they leave hidden (`S.Out: Seq<T>`
     /// under `S: Walks<T>`): the body assumes them and a call never has to meet them, as the
     /// impl that chose each type met them (R08.1.1); a call only fixes their hidden arguments.

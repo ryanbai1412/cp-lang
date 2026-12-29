@@ -7077,6 +7077,7 @@ core-08/field-bound-met-by-the-callers-own.cp	run	cpp	pass
 core-08/field-bound-met-by-the-callers-own.cp	run	engine	pass	
 core-08/field-bound-met-by-the-callers-own.cp	run	interp	pass	
 core-08/field-bound-not-stated-by-a-generic-caller-is-e0606.cp	check	next	pass	E0606: the fields of `U` are not known to implement `Eq` = help: add `where fields(U): Eq` to this fn
+core-08/field-bound-of-another-fn-is-e0204.cp	check	next	pass	E0204: `nope(..)` in a where bound is not the `fields` walk
 core-08/field-bound-unmet-at-a-call-is-e0606.cp	check	next	pass	E0606: field `f` of `P` is a `(Int) -> Int`, which does not implement `Eq` = help: `fields(..): Eq` asks it of every field
 core-08/field-trait-struct-opt-in.cp	check	next	pass	E0606: `Road` does not implement `HasW`
 core-08/field-trait.cp	check	next	pass	

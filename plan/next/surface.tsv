@@ -558,6 +558,7 @@ crates/cpl-items/src/decls.rs	struct TraitDecl
 crates/cpl-items/src/decls.rs	struct TraitRef
 crates/cpl-items/src/decls.rs	struct Unimplemented
 crates/cpl-items/src/decls.rs	type View
+crates/cpl-items/src/decls.rs	use bounds::FieldBound
 crates/cpl-items/src/decls.rs	use collect::{body_of, collect, factor_name, prepare, prepare_renumbered, Prepared}
 crates/cpl-items/src/decls.rs	use collect::{prepare_by_groups, prepare_group, under, Cx}
 crates/cpl-items/src/decls.rs	use cpl_ty::roles::Role
@@ -585,6 +586,7 @@ crates/cpl-items/src/decls/attr_rules.rs	fn lint
 crates/cpl-items/src/decls/attr_rules.rs	fn module_lints
 crates/cpl-items/src/decls/attr_rules.rs	fn unknown
 crates/cpl-items/src/decls/attr_rules.rs	struct LintedFn
+crates/cpl-items/src/decls/bounds.rs	struct FieldBound
 crates/cpl-items/src/decls/collect.rs	fn body_of
 crates/cpl-items/src/decls/collect.rs	fn collect
 crates/cpl-items/src/decls/collect.rs	fn factor_name

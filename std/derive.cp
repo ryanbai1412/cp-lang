@@ -6,7 +6,7 @@
 //!
 //! start: `eq_fields`, `lt_fields`, `show_fields`, `read_fields`, `hash_fields`
 //! example: `struct P(a: Int, b: Int); eq_fields(P(1, 2), P(1, 2)) == true`
-use std.hash.{splitmix64}
+use std.hash.{Hash, splitmix64}
 use std.rand.{Random}
 use std.raw.{fields}
 
@@ -17,7 +17,7 @@ use std.raw.{fields}
 /// traps: never
 /// example: `struct P(a: Int, b: Int); eq_fields(P(1, 2), P(1, 2)) == true`
 /// example: `struct P(a: Int, b: Int); eq_fields(P(1, 2), P(1, 3)) == false`
-pub fn eq_fields<T>(a: T, b: T) -> Bool:
+pub fn eq_fields<T>(a: T, b: T) -> Bool where fields(T): Eq:
     for (x, y) in fields(a, b):
         if x != y: return false
     true
@@ -30,7 +30,7 @@ pub fn eq_fields<T>(a: T, b: T) -> Bool:
 /// traps: never
 /// example: `struct P(a: Int, b: Int); lt_fields(P(1, 2), P(1, 3)) == true`
 /// example: `struct P(a: Int, b: Int); lt_fields(P(2, 0), P(1, 3)) == false`
-pub fn lt_fields<T>(a: T, b: T) -> Bool:
+pub fn lt_fields<T>(a: T, b: T) -> Bool where fields(T): Ord:
     for (x, y) in fields(a, b):
         if x != y: return x < y
     false
@@ -42,7 +42,7 @@ pub fn lt_fields<T>(a: T, b: T) -> Bool:
 /// order: declaration order
 /// traps: never
 /// example: `struct P(a: Int, b: Int); show_fields(P(3, 4)) == "3 4"`
-pub fn show_fields<T>(a: T) -> Str:
+pub fn show_fields<T>(a: T) -> Str where fields(T): Show:
     var s = ""
     var first = true
     for f in fields(a):
@@ -58,7 +58,7 @@ pub fn show_fields<T>(a: T) -> Str:
 /// order: declaration order
 /// traps: when input runs out or a token does not parse as its field's type
 /// example: `struct P(a: Int, b: Int); read_fields<P>().b == 5` (stdin `4 5`)
-pub fn read_fields<T>() -> T = T(read() for _ in fields(T))
+pub fn read_fields<T>() -> T where fields(T): Read = T(read() for _ in fields(T))
 
 /// A random `T`, each field drawn by its own type's `gen()`:
 /// `impl Random for P: fn gen() -> P = gen_fields<P>()`.
@@ -68,7 +68,7 @@ pub fn read_fields<T>() -> T = T(read() for _ in fields(T))
 /// order: declaration order
 /// traps: never
 /// example: `struct P(a: 1..=9); gen_fields<P>().a <= 9`
-pub fn gen_fields<T>() -> T = T(gen() for _ in fields(T))
+pub fn gen_fields<T>() -> T where fields(T): Random = T(gen() for _ in fields(T))
 
 /// The fields' hashes combined in declaration order, so equal structs hash equal and
 /// reordered field values usually do not.
@@ -79,12 +79,13 @@ pub fn gen_fields<T>() -> T = T(gen() for _ in fields(T))
 /// traps: never
 /// example: `struct P(a: Int, b: Int); hash_fields(P(1, 2)) == hash_fields(P(1, 2))`
 /// example: `struct P(a: Int, b: Int); hash_fields(P(1, 2)) != hash_fields(P(2, 1))`
-pub fn hash_fields<T>(a: T) -> U64:
+pub fn hash_fields<T>(a: T) -> U64 where fields(T): Hash:
     var h = U64(0)
     for f in fields(a): h = splitmix64(h ^ f.hash())
     h
 
 struct Trio(a: Int, b: Char, c: Bool)
+struct Duo(a: Int, b: Char)
 
 @test
 fn field_derives_agree_with_the_compilers_structural_ones():
@@ -93,6 +94,6 @@ fn field_derives_agree_with_the_compilers_structural_ones():
         for y in xs:
             assert eq_fields(x, y) == (x == y)
             assert lt_fields(x, y) == (x < y)
-    assert show_fields(xs[3]) == "0 z YES"
+    assert show_fields(Duo(0, 'z')) == "0 z"
     assert hash_fields(xs[0]) == hash_fields(Trio(1, 'a', false))
     assert hash_fields(xs[0]) != hash_fields(xs[1])

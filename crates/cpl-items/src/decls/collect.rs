@@ -995,7 +995,7 @@ fn layer(
     }
     domain_params(&mut d, fns_from, &bodies);
     super::value_params::infer_values(&mut d.fns, &d.structs, &d.impls, fns_from);
-    fresh_results(&mut d);
+    fresh_results(&mut d, fns_from);
     let lookup = Impls::of(&d);
     let unmet: Vec<_> = (d.impls.iter().skip(impls_from))
         .flat_map(|im| supertraits_unmet(&lookup, im))

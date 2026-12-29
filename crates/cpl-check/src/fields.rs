@@ -469,10 +469,10 @@ type Owed = (Ty, decls::TraitRef, cpl_base::ids::SourceId, Origin);
 impl Infer<'_> {
     /// `f`'s field-wise bounds `fields(T): Tr` (R08.2.13), owed at this call.
     pub(super) fn owe_fields(&mut self, f: &FnRef, sub: &Subst<'_>, span: Span) {
-        for (i, r) in &self.items.f(f.decl).field_bounds {
-            let args = r.args.iter().map(|a| sub.ty(a)).collect();
-            let r = decls::TraitRef { tr: r.tr, args };
-            self.owe(f.targs[*i].clone(), r, span, Origin::Fields);
+        for b in &self.items.f(f.decl).field_bounds {
+            let args = b.tr.args.iter().map(|a| sub.ty(a)).collect();
+            let r = decls::TraitRef { tr: b.tr.tr, args };
+            self.owe(f.targs[b.param].clone(), r, span, Origin::Fields);
         }
     }
     /// Takes the field-wise bounds out of `pending` and meets those whose type is known by now;
@@ -501,7 +501,7 @@ impl Infer<'_> {
         let tr = self.items.t(r.tr).name.clone();
         if let Ty::Param(i) = t {
             let fd = self.b.decl.map(|d| self.items.f(d));
-            if fd.is_some_and(|fd| fd.field_bounds.iter().any(|(j, b)| j == i && b == r)) {
+            if fd.is_some_and(|fd| fd.field_bounds.iter().any(|b| b.param == *i && b.tr == *r)) {
                 return;
             }
             let shown = self.show(t);

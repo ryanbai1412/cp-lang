@@ -161,8 +161,7 @@ pub(super) fn row_bounds(
 }
 
 /// `f`'s stated bounds, spread by [`bound_ref`] over its own and implied ones, and its
-/// field-wise ones `fields(T): Tr` (R08.2.13), each as `T`'s index and `Tr`. A field-wise
-/// bound's `name(..)` must be the `fields` walk.
+/// field-wise ones `fields(T): Tr` (R08.2.13).
 pub(super) fn stated(
     cx: &mut TyCx,
     d: &Decls,
@@ -170,7 +169,7 @@ pub(super) fn stated(
     generics: &[Sym],
     hidden: &Hidden,
     errors: &mut Vec<Msg>,
-) -> (Bounds, Bounds, Vec<(usize, TraitRef)>) {
+) -> (Bounds, Bounds, Vec<FieldBound>) {
     let (mut bounds, mut implied) = (Vec::new(), Vec::new());
     let mut nth_bound: Vec<(Sym, usize)> = Vec::new();
     for b in &f.bounds {
@@ -189,21 +188,46 @@ pub(super) fn stated(
         };
     }
     let mut fields = Vec::new();
-    for (via, b) in &f.field_bounds {
-        let walk = (cx.names)(*via);
-        if walk.is_none() || walk != d.roles.fields.map(Named::Fn) {
-            let text = format!(
-                "`{}(..)` in a where bound is not the `fields` walk",
-                cx.syms.text(*via)
-            );
-            let msg = Msg::verdict(cpl_diag::codes::UNKNOWN_TYPE, text);
-            errors.push(Msg::at(cx.item.at(f.span), msg));
-            continue;
-        }
+    for (walk, b) in &f.field_bounds {
         let i = generics.iter().position(|g| *g == b.param);
-        if let (Some(i), Some(r)) = (i, trait_ref(cx, &b.tr, errors)) {
-            fields.push((i, r));
+        if let (Some(param), Some(tr)) = (i, trait_ref(cx, &b.tr, errors)) {
+            let (walk, at) = (*walk, cx.item.at(f.span));
+            fields.push(FieldBound {
+                param,
+                tr,
+                walk,
+                at,
+            });
         }
     }
     (bounds, implied, fields)
+}
+
+/// A field-wise bound of a fn from the `from`-th on whose `name(..)` is not the `fields` walk
+/// where the fn is declared is E0204; collection asks once every fn and role is in.
+pub(super) fn check_walks(d: &mut Decls, from: usize) {
+    let walk = d.roles.fields.map(Named::Fn);
+    let mut errors = Vec::new();
+    for r in from..d.fns.len() {
+        let f = &d.fns[d.fns.id_at(r)];
+        for b in &f.field_bounds {
+            if walk.is_none() || d.views[f.module.0].get(&b.walk).copied() != walk {
+                let text = d.syms.text(b.walk);
+                let text = format!("`{text}(..)` in a where bound is not the `fields` walk");
+                let msg = Msg::verdict(cpl_diag::codes::UNKNOWN_TYPE, text);
+                errors.push(Msg::at(b.at.clone(), msg));
+            }
+        }
+    }
+    d.errors.extend(errors);
+}
+
+/// `where fields(T): Tr` (R08.2.13): `T` is the fn's `param`-th type parameter. `walk` is the
+/// name the bound calls its walk by, written at `at`; collection checks it is the `fields` walk.
+#[derive(Clone, PartialEq, Debug)]
+pub struct FieldBound {
+    pub param: usize,
+    pub tr: TraitRef,
+    pub walk: Sym,
+    pub at: SourceId,
 }
