@@ -130,6 +130,7 @@ impl Infer<'_> {
     pub(super) fn damage_unclosed(&mut self, e: &next::Expr, span: Span) {
         let unclosed = matches!(e, next::Expr::List(l) if l.unclosed())
             || matches!(e, next::Expr::Comp(c) if c.unclosed())
+            || matches!(e, next::Expr::Call(c) if c.args().is_none_or(|a| a.unclosed()))
             || matches!(e, next::Expr::Index(i) if i.unclosed());
         if unclosed {
             self.sink.damage(self.b.item.at(span));
@@ -162,7 +163,7 @@ impl Infer<'_> {
     }
     #[track_caller]
     pub(super) fn push_said(&mut self, msg: Msg) -> Cause {
-        if let Some(at) = (msg.at.as_ref()).filter(|a| self.sink.is_damaged(a)) {
+        if let Some(at) = (msg.at.as_ref()).and_then(|a| self.sink.damage_over(a)) {
             cpl_base::ev!(self.log, Check, Debug, "error.at_damage", code = msg.code.0);
             return Cause::Parse(at.clone());
         }

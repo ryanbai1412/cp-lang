@@ -81,9 +81,6 @@ impl Sink {
     pub(super) fn damage(&mut self, at: SourceId) {
         self.damaged.insert(at);
     }
-    pub(super) fn is_damaged(&self, at: &SourceId) -> bool {
-        self.damaged.contains(at)
-    }
     pub(super) fn explain(&mut self, at: SourceId, cause: Cause) {
         self.explained.entry(at).or_insert(cause);
     }
