@@ -7220,7 +7220,7 @@ core-08/getter-trait-struct-opt-in.cp	run	canonical	pass
 core-08/getter-trait-struct-opt-in.cp	run	cpp	pass	
 core-08/getter-trait-struct-opt-in.cp	run	engine	pass	
 core-08/getter-trait-struct-opt-in.cp	run	interp	pass	
-core-08/growth-through-a-trait-fn-is-an-error.cp	check	next	pass	E0319: `go` reaches itself through a trait's fn with a type or closure that grows on every call: it needs a new copy at every level, without end
+core-08/growth-through-a-trait-fn-is-an-error.cp	check	next	pass	E0319: `go` reaches itself through a trait's fn or a field walk with a type or closure that grows on every call: it needs a new copy at every level, without end
 core-08/has-bound-generic-impl.cp	check	next	pass	
 core-08/has-bound-generic-impl.cp	run	canonical	pass	
 core-08/has-bound-generic-impl.cp	run	cpp	pass	
