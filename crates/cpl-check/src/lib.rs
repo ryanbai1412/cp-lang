@@ -749,7 +749,7 @@ struct Body {
     /// The lambdas and set-passing calls this body made, written out as it closes.
     records: (Vec<LambdaId>, Vec<AddedId>),
     /// The members this body gave fns' and globals' sets: its own answer, which the program's
-    /// `param_adds` and `global_adds` take as it closes (`settle_records`).
+    /// `sticky.adds` takes written out as it closes (`settle_records`).
     adds: Adds,
     /// The impl search's answers this body asked for: index sites ask again and again.
     impl_memo: decls::ImplMemo,

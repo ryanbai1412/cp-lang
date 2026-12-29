@@ -37,7 +37,7 @@ impl<'a> Infer<'a> {
         self.sticky.made[super::Table::Domain as usize]
     }
     /// A call passing sets: each set it passes also holds what the callee adds to it, which
-    /// the callee's summary (`param_adds`) says and link reads per instance.
+    /// the callee's answer's `adds.params` say and link reads per instance.
     pub(super) fn set_call(&mut self, f: &FnRef) {
         for (slot, s) in f.sets.iter().enumerate() {
             let n = self.sticky.made[super::Table::Added as usize];
@@ -69,8 +69,8 @@ impl<'a> Infer<'a> {
         }
     }
     /// Each global's fn-value sets, made that global's own (`SetTy::Global`) once the top level
-    /// is checked: a body checked later adds to one in `global_adds`, so it changes no other
-    /// body's types and each body is typed once it is checked.
+    /// is checked: a body checked later adds to one in its answer's `adds.globals`, so it
+    /// changes no other body's types and each body is typed once it is checked.
     pub(super) fn own_global_sets(&mut self) {
         for g in 0..self.tops.globals.len() {
             let mut sets = Vec::new();
@@ -147,25 +147,15 @@ impl<'a> Infer<'a> {
         let (fns, globals) = std::mem::take(&mut self.b.adds);
         let mut fns: Vec<_> = fns.into_iter().collect();
         fns.sort_unstable_by_key(|((f, j), _)| (self.items.fn_place(*f), *j));
-        let fns: Vec<_> = (fns.into_iter())
-            .map(|(k, ms)| (k, self.written_members(ms)))
-            .collect();
+        for (k, ms) in fns {
+            let ms = SetTy::Closed(self.written_members(ms));
+            self.sticky.adds.params.insert(k, ms);
+        }
         let mut globals: Vec<_> = globals.into_iter().collect();
         globals.sort_unstable_by_key(|(k, _)| *k);
-        let globals: Vec<_> = (globals.into_iter())
-            .map(|(k, ms)| (k, self.written_members(ms)))
-            .collect();
-        for (k, ms) in fns {
-            let mut all = self.sticky.param_adds.remove(&k).unwrap_or_default();
-            all.extend(ms);
-            let all = self.written_members(all);
-            self.sticky.param_adds.insert(k, all);
-        }
         for (k, ms) in globals {
-            let mut all = self.sticky.global_adds.remove(&k).unwrap_or_default();
-            all.extend(ms);
-            let all = self.written_members(all);
-            self.sticky.global_adds.insert(k, all);
+            let ms = SetTy::Closed(self.written_members(ms));
+            self.sticky.adds.globals.insert(k, ms);
         }
     }
     /// `ms` as one set written out: each closure's types solved, the sets they name flattened.

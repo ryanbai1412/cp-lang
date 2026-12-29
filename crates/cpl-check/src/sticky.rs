@@ -23,10 +23,9 @@ pub(super) struct Sticky {
     pub(super) fresh_eq: Vec<(DomId, DomId)>,
     /// The checks kept where the code being checked is (R09.4).
     pub(super) checks_kept: Checks,
-    /// What this body puts in a parameter's set: the answer's adds until sets are answers (K6c).
-    pub(super) param_adds: BTreeMap<(FnId, usize), Vec<Member>>,
-    /// What the top level and each body put in a global's set (`SetTy::Global`).
-    pub(super) global_adds: BTreeMap<(usize, usize), Vec<Member>>,
+    /// What this checker's one body puts in fns' and globals' sets, written out as it closed:
+    /// its answer's adds, which the program's sets union with every other body's (K6c).
+    pub(super) adds: cpl_ty::ty::SetAdds,
     /// The `let`s bound to the `None` value: comparing one with a `?T` tests presence (R02.4.5).
     pub(super) none_lets: std::collections::BTreeSet<VarRef>,
     pub(super) ranges: BTreeMap<cpl_ty::ty::BodyRange, RangeInfo>,
@@ -48,8 +47,7 @@ impl Sticky {
             fresh_eq: Vec::new(),
             dom_rows: Default::default(),
             checks_kept: checks,
-            param_adds: Default::default(),
-            global_adds: Default::default(),
+            adds: Default::default(),
             none_lets: Default::default(),
             ranges: Default::default(),
             consts: Default::default(),

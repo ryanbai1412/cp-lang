@@ -276,13 +276,8 @@ impl Infer<'_> {
     /// What this checker's one body gave sets, written out as it closed: the answer's adds.
     pub(super) fn own_adds(&mut self) -> cpl_ty::ty::SetAdds {
         cpl_ty::ty::SetAdds {
-            params: (std::mem::take(&mut self.sticky.param_adds).into_iter())
-                .map(|(k, ms)| (k, SetTy::Closed(ms)))
-                .collect(),
-            globals: (std::mem::take(&mut self.sticky.global_adds).into_iter())
-                .map(|(k, ms)| (k, SetTy::Closed(ms)))
-                .collect(),
             calls: std::mem::take(&mut self.sticky.added),
+            ..std::mem::take(&mut self.sticky.adds)
         }
     }
     pub(super) fn asked_copies(&mut self) -> Vec<CopyAsk> {
