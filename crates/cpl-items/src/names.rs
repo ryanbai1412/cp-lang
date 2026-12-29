@@ -91,13 +91,13 @@ pub fn names(id: &ItemId, item: &ast::Item) -> Vec<Named> {
     out
 }
 
-/// Fn `f`, named `name` in `module`, and its parameters but `self`.
+/// Fn `f`, named `name` in `module`, and its parameters, `self` too, which its path's arity
+/// does not count.
 fn func(out: &mut Vec<Named>, module: &str, name: &str, f: &ast::FnDecl) {
     let is_self = |p: &ast::Param| p.name().is_some_and(|t| t.kind() == TokenKind::SelfKw);
-    let params: Vec<ast::Param> = (f.params().iter().flat_map(|l| l.params()))
-        .filter(|p| !is_self(p))
-        .collect();
-    let path = ItemPath::new(module, name, Some(params.len() as u32));
+    let params: Vec<ast::Param> = f.params().iter().flat_map(|l| l.params()).collect();
+    let arity = params.iter().filter(|p| !is_self(p)).count();
+    let path = ItemPath::new(module, name, Some(arity as u32));
     push(out, f.name(), |_| DeclKey::Item(path.clone()));
     generic_params(out, &path, f.generics());
     for p in &params {

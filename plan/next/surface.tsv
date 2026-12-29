@@ -931,6 +931,7 @@ crates/cpl-syntax/src/lib.rs	mod fall_through
 crates/cpl-syntax/src/lib.rs	mod grammar
 crates/cpl-syntax/src/lib.rs	mod literal
 crates/cpl-syntax/src/lib.rs	mod ops
+crates/cpl-syntax/src/lib.rs	mod scope
 crates/cpl-syntax/src/lib.rs	mod tree
 crates/cpl-syntax/src/lib.rs	mod visit
 crates/cpl-syntax/src/lib.rs	use file::{parse, tree, NodeKind, SyntaxFile}
@@ -962,6 +963,8 @@ crates/cpl-syntax/src/ops.rs	struct Binary
 crates/cpl-syntax/src/ops.rs	use cpl_base::ops::{BinOp, CmpOp, UnOp}
 crates/cpl-syntax/src/parser.rs	fn parse_expr
 crates/cpl-syntax/src/parser.rs	fn parse_stmts
+crates/cpl-syntax/src/scope.rs	fn meets
+crates/cpl-syntax/src/scope.rs	struct Meet
 crates/cpl-syntax/src/token.rs	const KEYWORDS
 crates/cpl-syntax/src/token.rs	const LITERAL_WORDS
 crates/cpl-syntax/src/token.rs	enum LiteralWord

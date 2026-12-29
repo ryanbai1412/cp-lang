@@ -251,3 +251,16 @@ fn an_unknown_member_records_what_its_receiver_offers() {
     let offered = offered_at(typed.clone());
     assert!(offered.contains(&"x".to_string()), "{offered:?}");
 }
+
+/// `self` read in a method names the method's receiver, a `mut self` one's too (editor
+/// sweep: hover and go-to-definition on `self`).
+#[test]
+fn a_self_read_names_the_receiver() {
+    let src = "struct C(n: Int)\nimpl C:\n    fn bump(mut self):\n        self.n += 1\n    fn twice(mut self):\n        self.bump()\nvar c = C(n: 0)\nc.twice()\nprint(c.n)\n";
+    let typed = checked(src, "twice");
+    let me = typed.self_local.expect("a method has a receiver");
+    let selfs: Vec<_> = (typed.resolved.iter())
+        .filter(|r| r.to == check::Resolution::Var(ty::VarRef::Local(me)))
+        .collect();
+    assert_eq!(selfs.len(), 1, "{:?}", typed.resolved);
+}

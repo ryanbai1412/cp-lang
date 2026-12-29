@@ -507,6 +507,16 @@ impl<'a> Infer<'a> {
     pub(super) fn expr_as_typed(&mut self, e: &next::Expr, want: Option<&Ty>) -> TExpr {
         self.expr_as_typed_for(e, want.map(Want::bare))
     }
+    /// `self`, read: the receiver, recorded as what token `t` names.
+    fn self_read(&mut self, t: &cpl_syntax::SyntaxToken, span: Span) -> TExpr {
+        let Some(e) = self.self_expr(span) else {
+            return self.unsaid_node(span);
+        };
+        if let TK::Var(v) = e.kind {
+            self.resolve(t.id(), Resolution::Var(v));
+        }
+        e
+    }
     /// `(e)`: `e`, against what `(e)` is wanted as.
     fn paren(&mut self, p: &next::ParenExpr, wanted: Option<Want<'_>>, span: Span) -> TExpr {
         match p.inner() {
@@ -521,9 +531,7 @@ impl<'a> Infer<'a> {
             next::Expr::Literal(l) => self.literal(l, want, span),
             next::Expr::Name(n) if self.names_none(n) => self.none_value(want, span),
             next::Expr::Name(n) => match n.ident() {
-                Some(t) if t.kind() == TokenKind::SelfKw => self
-                    .self_expr(span)
-                    .unwrap_or_else(|| self.unsaid_node(span)),
+                Some(t) if t.kind() == TokenKind::SelfKw => self.self_read(&t, span),
                 Some(t) => self.name_value(t.text(), want, span, t.id()),
                 None => self.unread(span),
             },

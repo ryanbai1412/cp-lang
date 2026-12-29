@@ -629,7 +629,7 @@ impl<'a> Keys<'a> {
     fn local(&self, l: ty::LocalId) -> Option<DeclKey> {
         let path = fn_path(self.d, self.owner?);
         let name = self.typed.locals.get(l)?.name.clone();
-        if self.typed.params.contains(&l) {
+        if self.typed.params.contains(&l) || self.typed.self_local == Some(l) {
             return Some(DeclKey::Param { fn_: path, name });
         }
         Some(DeclKey::Local {

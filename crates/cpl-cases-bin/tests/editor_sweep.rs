@@ -101,6 +101,50 @@ fn slow_every_name_of_an_accepted_file_answers() {
     assert!(hovered >= HOVERED, "hovered share fell below its floor");
 }
 
+/// Each read the editor names agrees with the binder scope alone says it meets, where scope
+/// alone decides (check.md §6.5, K7a): the oracle that `resolve(item)` replays.
+#[test]
+fn slow_every_read_names_the_binder_its_scope_meets() {
+    let mut ws = Workspace::closed();
+    let file = FileId::new("sweep.cp");
+    let (mut differ, mut reads) = (Vec::new(), 0);
+    for (path, src) in solutions() {
+        ws.apply(vec![Change::SetText {
+            file: file.clone(),
+            text: src.as_str().into(),
+        }]);
+        let snapshot = ws.snapshot();
+        let api = snapshot.file(&file).unwrap();
+        let diags = api.diagnostics(Depth::Full).expect("not cancelled");
+        if diags.iter().any(|d| d.severity == Severity::Error) {
+            continue;
+        }
+        let case = path.parent().unwrap().file_name().unwrap();
+        let case = case.to_string_lossy();
+        let line = |at: u32| src[..at as usize].matches('\n').count() + 1;
+        for m in cpl_syntax::scope::meets(&cpl_syntax::parse(&src).root) {
+            reads += 1;
+            let (read, binder) = (m.read.span(), m.binder.span());
+            let named = api.name_at(read.start).expect("not cancelled");
+            let got = named
+                .as_ref()
+                .and_then(|(_, d)| d.at.as_ref())
+                .map(|(_, s)| *s);
+            if got != Some(binder) {
+                differ.push(format!(
+                    "{case}:{} `{}` meets line {}, names {:?}",
+                    line(read.start),
+                    m.read.text(),
+                    line(binder.start),
+                    got.map(|s| line(s.start)),
+                ));
+            }
+        }
+    }
+    eprintln!("scope: {reads} reads, {} differ", differ.len());
+    assert!(differ.is_empty(), "{}", differ.join("\n"));
+}
+
 /// The misses by the syntax node holding the name, most first, each with its first example;
 /// with `CPL_SWEEP_ALL` set, every miss too.
 fn tally(what: &str, missed: &[(String, String)]) {

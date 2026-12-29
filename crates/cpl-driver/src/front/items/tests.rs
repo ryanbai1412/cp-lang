@@ -215,6 +215,7 @@ fn an_items_names_survive_a_broken_body() {
             ("x", field("x")),
             ("y", field("y")),
             ("sum", DeclKey::Item(sum.clone())),
+            ("self", param(&sum, "self")),
             ("k", param(&sum, "k")),
         ])
     );

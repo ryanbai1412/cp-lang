@@ -21,6 +21,7 @@ mod lexer;
 pub mod literal;
 pub mod ops;
 mod parser;
+pub mod scope;
 mod token;
 pub mod tree;
 pub mod visit;
