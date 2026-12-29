@@ -703,7 +703,9 @@ impl Infer<'_> {
             let one = Box::new(int(TK::Int(1)));
             int(TK::Bin(BinOp::Add, Box::new(e), one))
         };
-        if let Some(ord) = self.ord_ends(&t, None) {
+        // `Char` has positions but is no domain: `..'z'` is E0302 (R01.8.4).
+        let ords = (t != Ty::Char).then(|| self.ord_ends(&t, None)).flatten();
+        if let Some(ord) = ords {
             if step.is_some() {
                 let said = self.fail(span, Unbuilt::ByOnWalk);
                 return Err(Box::new(Self::error_said(span, said)));
