@@ -496,13 +496,13 @@ impl Infer<'_> {
                 Ty::Struct(..) | Ty::Raw(_)
                     if !lifts && matches!(fd.ret, Ty::Struct(..) | Ty::Param(_) | Ty::Raw(_)) =>
                 {
-                    self.unify(&ty, &w);
+                    self.guide(&ty, &w);
                 }
                 Ty::Range(..) if made => {
-                    self.unify(&ty, &w);
+                    self.guide(&ty, &w);
                 }
                 _ if orig.is_int_range() && matches!(fd.ret, Ty::Param(_)) => {
-                    self.unify(&ty, &Ty::Int);
+                    self.guide(&ty, &Ty::Int);
                 }
                 _ => {}
             }
@@ -1368,7 +1368,7 @@ impl Infer<'_> {
                     sets: &[],
                 }
                 .ty(d);
-                self.unify(&targs[i], &d);
+                self.guide(&targs[i], &d);
             }
         }
     }

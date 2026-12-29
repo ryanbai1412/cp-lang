@@ -1323,8 +1323,8 @@ impl Infer<'_> {
                 put,
                 self.items.f(put),
             );
-            self.unify(&formals[0].ty, &ty);
-            self.unify(&formals[1].ty, &v.ty);
+            self.guide(&formals[0].ty, &ty);
+            self.guide(&formals[1].ty, &v.ty);
             self.oblige(&f, span);
             // The layout a spec gives: its width, its zero fill and its decimals.
             let mut args = vec![TArg::Mut(read.clone()), TArg::Value(v)];
@@ -1383,7 +1383,7 @@ impl Infer<'_> {
                 let w = want
                     .cloned()
                     .unwrap_or_else(|| Ty::Error(self.unsaid(span)));
-                self.unify(&w, &o);
+                self.guide(&w, &o);
                 o
             }
             None => {

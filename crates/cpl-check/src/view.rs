@@ -118,7 +118,7 @@ impl Infer<'_> {
         };
         let Some(x) = written else {
             let v = self.read_arg(a, want);
-            self.unify(t, want);
+            self.guide(t, want);
             return v;
         };
         let v = self.expr(x, Some(want));
@@ -129,10 +129,10 @@ impl Infer<'_> {
             && self.coercion(&have, &want_s).is_none()
             && self.view_as(&have, &want_s).is_none();
         if own {
-            self.unify(t, &have);
+            self.guide(t, &have);
             return TArg::Value(v);
         }
-        self.unify(t, want);
+        self.guide(t, want);
         TArg::Value(self.coerce_read(v, want))
     }
 

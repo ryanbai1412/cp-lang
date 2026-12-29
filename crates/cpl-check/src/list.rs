@@ -125,7 +125,7 @@ impl Infer<'_> {
         // Every element flows into the list, so its fns share one set, not the first one's.
         if matches!(self.shallow(&l.elem), Ty::Var(_)) {
             let j = self.join_ty(&v.ty);
-            self.unify(&l.elem, &j);
+            self.guide(&l.elem, &j);
         }
         let v = self.coerce(v, &l.elem);
         TExpr {

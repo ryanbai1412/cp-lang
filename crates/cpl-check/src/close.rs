@@ -37,7 +37,7 @@ impl Infer<'_> {
             let v = self.shallow(&Ty::Var(x));
             if matches!(v, Ty::Var(_)) && !self.failed(&v) {
                 self.trace_var("var.int", x);
-                self.unify(&v, &Ty::Int);
+                self.guide(&v, &Ty::Int);
             }
         }
     }

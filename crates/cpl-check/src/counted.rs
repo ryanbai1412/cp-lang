@@ -132,7 +132,7 @@ impl Infer<'_> {
         };
         let (lo, end, within) = self.typed_ends(zero, count, false);
         let i = self.declare_anonymous(lo, end, within, Shown::RunTimeEnds, span, out);
-        self.unify(d, &Ty::Dom(i));
+        self.guide(d, &Ty::Dom(i));
         list
     }
     /// The positions `0..n` of a list literal of `n` elements where `[D]T` is wanted and nothing
@@ -146,7 +146,7 @@ impl Infer<'_> {
         let (lo, end, within) = self.typed_ends(int(0), int(n), false);
         let shown = Shown::Ends(format!("0..{n}"));
         let i = self.declare_anonymous(lo, end, within, shown, span, out);
-        self.unify(d, &Ty::Dom(i));
+        self.guide(d, &Ty::Dom(i));
     }
     /// The declarations of the list literals since `mark` whose `D` nothing fixed, each set to
     /// its positions `0..n` before its result meets anything (R04.8.10).

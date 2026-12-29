@@ -1180,7 +1180,7 @@ impl<'a> Infer<'a> {
                 Ok(Some((tr, m))) => {
                     let e = self.bound_trait_call(recv, &rt, (&tr, m), name, call, span);
                     if let Some(w) = want.filter(|_| self.unknown(&e.ty)) {
-                        self.unify(&e.ty, w);
+                        self.guide(&e.ty, w);
                     }
                     return e;
                 }
@@ -1225,7 +1225,7 @@ impl<'a> Infer<'a> {
                     let e = self.bound_trait_call(recv, &rt, (&r, m), name, call, span);
                     // The expected type may say the arguments: `let b: Bool = 5.cv()`.
                     if let Some(w) = want.filter(|_| self.unknown(&e.ty)) {
-                        self.unify(&e.ty, w);
+                        self.guide(&e.ty, w);
                     }
                     return e;
                 }

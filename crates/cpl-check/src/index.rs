@@ -538,7 +538,7 @@ impl Infer<'_> {
         };
         if let Some(st) = &fd.self_ty {
             let st = sub.ty(st);
-            self.unify(&s.ty, &st);
+            self.guide(&s.ty, &st);
         }
         // `self`'s impl settles the key type before an argument's literal could.
         self.oblige(&f, span);

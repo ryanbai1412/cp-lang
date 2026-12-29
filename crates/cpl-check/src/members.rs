@@ -306,7 +306,7 @@ impl Infer<'_> {
             sets: &[],
         };
         if let Some(s) = &f.self_ty {
-            self.unify(&sub.ty(s), rt);
+            self.guide(&sub.ty(s), rt);
         }
         match sub.ty(&f.ret) {
             Ty::Lends(t) | Ty::Ref(t) | Ty::Lent(t) => Some(*t),
@@ -330,7 +330,7 @@ impl Infer<'_> {
     /// `[nope][0]` reads the error, never an unknown a later member call would guess at.
     pub(super) fn recv_fixes_error(&mut self, recv: &Ty, self_ty: Option<&Ty>, sub: &Subst<'_>) {
         if let Some(st) = self_ty.filter(|_| self.mentions_error(recv)) {
-            self.unify(recv, &sub.ty(st));
+            self.guide(recv, &sub.ty(st));
         }
     }
     /// `Dir4.up`: struct `d`'s const `name`, read.

@@ -165,7 +165,7 @@ impl Infer<'_> {
         });
         if let Some(w) = want {
             let open = (0..sets.len()).map(|_| self.new_set()).collect();
-            self.unify(&Ty::Struct(d, targs.clone(), open), &w);
+            self.guide(&Ty::Struct(d, targs.clone(), open), &w);
         }
         let s = self.items.s(d);
         let sub = Subst {
@@ -603,7 +603,7 @@ impl Infer<'_> {
         pre.push(TStmt::Assign(var(to_len), len));
         if let Ty::Struct(_, targs, _) = ty {
             if let Some(t) = targs.get(k) {
-                self.unify(t, &c);
+                self.guide(t, &c);
             }
         }
     }

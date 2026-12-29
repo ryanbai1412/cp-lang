@@ -455,6 +455,11 @@ impl<'a> Infer<'a> {
             _ => false,
         }
     }
+    /// Leans `a` toward `b` where an expectation or a default only guides inference: a mismatch
+    /// left is no verdict here, and the use that compares them says it.
+    pub(super) fn guide(&mut self, a: &Ty, b: &Ty) {
+        self.unify(a, b);
+    }
     pub(super) fn unify_now(&mut self, a: &Ty, b: &Ty) -> bool {
         // A variable takes the other side as written, so a copy's parameter stays one.
         let (av, bv) = (self.shallow_var(a), self.shallow_var(b));

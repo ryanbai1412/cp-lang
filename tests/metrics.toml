@@ -1,7 +1,7 @@
 # Ratcheted numbers (xtask/src/metrics.rs). Each moves only in its direction; a worse
 # one needs a tests/debt.toml row `item = "metric: NAME"`. `cargo xtask arch --fix`
 # records the ones it measures.
-check.bool-compare = { value = 45, direction = "down" }
+check.bool-compare = { value = 23, direction = "down" }
 check.error-pending = { value = 0, direction = "down" }
 check.error-sites = { value = 72, direction = "down" }
 check.infer-fields = { value = 123, direction = "down" }

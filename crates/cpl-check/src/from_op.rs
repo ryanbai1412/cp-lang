@@ -185,7 +185,7 @@ impl Infer<'_> {
             sets: &f.sets,
         }
         .ty(&self.items.f(m).params[0].ty);
-        self.unify(&ret, want);
+        self.guide(&ret, want);
         self.oblige(&f, span);
         let arg = self.coerce(e, &param);
         TExpr {
