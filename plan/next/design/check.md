@@ -416,8 +416,9 @@ policy.
 5. What a lexical pass can and cannot decide (K7 scoping, 2026-12-29). The checker's order is
    binder, the fn itself, a `self` field, then by type (`variants.rs::nearer` runs before
    `expected_variant`), so a read that meets a lexical binder needs no types. One binder does
-   need them: a bare name in a refutable pattern is a tag test when the scrutinee's enum has
-   that variant (`pattern.rs::refute_name`), else a binder. `resolve(item)` records such a name
+   need them: a `PascalCase` bare name in a refutable pattern is a tag test when the
+   scrutinee's enum has that variant (`pattern.rs::refute_name`), else a binder; a lowercase
+   one always binds (R02.7.1), so only the `PascalCase` ones are open. `resolve(item)` records such a name
    as open, and leaves it and every read whose lookup meets it to `body`, which writes them
    through `Sink::resolve`; the two maps stay disjoint. K7a builds `resolve(item)` beside today's
    recording and asserts, on every case, that each fact it records is the one `body` records;
