@@ -207,6 +207,36 @@ tooling built on it needs (Ryan, 2026-12-28):
 6. **One design home**: `plan/next/` and `handbook/design/architecture.md` agree; the other
    architecture descriptions go.
 
+7. **Test and tooling trust** (Ryan, 2026-12-29), after K7, in this order:
+   1. `land` runs every suite the change reaches, from crate dependencies plus file globs
+      (`spec/`, `std/`, `web/` docs, `tests/debt.toml`, status rows): a green local run means
+      green CI.
+   2. A case's expected result lives in the case file; `status.tsv`, `instances.tsv` and
+      `corpus.tsv` stop being rewritten by runs.
+   3. Properties over every case, not examples only: each read scope decides names its
+      binder in the editor (`diag_spans.rs`, ratcheted to 0); formatting twice changes
+      nothing and keeps meaning; lowering and optimizing keep the interpreter's output; every
+      fix-it compiles.
+   4. Continuous interpreter / engine / C++ differential fuzzing on generated programs, and
+      sanitized C++ over the whole suite.
+   5. No stale result: every check names the build it ran and refuses an older one.
+   6. Compile time and memory per stage ratcheted on a fixed program set.
+   7. A failing run, crash or editor session becomes a minimal case in one command.
+8. **What the plan above does not yet cover** (2026-12-29, for Ryan to schedule):
+   - a language version per file and a `cpl fix` rewrite per breaking change, tested on the
+     corpus;
+   - one general model before more special cases: variadic generics with trait bounds
+     (`fields(T)` is one case), one model for values that index or borrow (domains, lends);
+   - an IR verifier between lower, own, link and opt on every case;
+   - a time budget per suite and CI shards that rebalance themselves.
+9. **Goals each workstream is measured by** (2026-12-29): correct (0 wrong accepts or
+   rejects), one semantics (backends never quietly differ), diagnostics (one root error, at
+   the right node, with its reason and a fix that compiles), editor truth (every name
+   resolves; one fact per token), fast to answer (per-stage budgets, an edit rechecks what it
+   touched), fast output (C++ bench ratchets), robust (no crash or hang on any text),
+   deterministic (same input, same output), maintainable (one owner per fact, caps hold),
+   trustworthy tooling (item 7), evolvable language (item 8).
+
 ## What this keeps, changes and deletes against today
 
 Keeps, because the requirements force it: the cpl-driver stage split, the
