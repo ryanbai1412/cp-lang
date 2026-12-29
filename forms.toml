@@ -141,7 +141,7 @@ cases = "traits/Show/Tuple2--show.cp"
 [[form]]
 id = "syntax:ListExpr"
 spec = "R01.8.8"
-check = "crates/cpl-check/src/domain.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/list.rs crates/cpl-check/src/range.rs crates/cpl-check/src/top.rs"
+check = "crates/cpl-check/src/domain.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/list.rs crates/cpl-check/src/range.rs crates/cpl-check/src/report.rs crates/cpl-check/src/top.rs"
 cases = "traits/Add/List--add.cp"
 
 [[form]]
@@ -159,7 +159,7 @@ cases = "traits/IndexGet/Map--at.cp"
 [[form]]
 id = "syntax:CompExpr"
 spec = "R01.8.2"
-check = "crates/cpl-check/src/expr.rs"
+check = "crates/cpl-check/src/expr.rs crates/cpl-check/src/report.rs"
 cases = "core-04/enum-position-int-is-its-ordinal.cp"
 
 [[form]]

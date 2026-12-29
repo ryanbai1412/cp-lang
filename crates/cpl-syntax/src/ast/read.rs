@@ -91,3 +91,9 @@ impl super::ListExpr {
         unclosed(&self.0, &[TokenKind::RBracket])
     }
 }
+
+impl super::CompExpr {
+    pub fn unclosed(&self) -> bool {
+        unclosed(&self.0, &[TokenKind::RBracket])
+    }
+}

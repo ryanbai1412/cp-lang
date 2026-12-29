@@ -515,6 +515,7 @@ impl<'a> Infer<'a> {
             return self.extent(e, want);
         }
         self.deciding(e);
+        self.damage_unclosed(e, at);
         let v = self.expr_as_typed(e, want);
         self.decided();
         match self.shallow(&v.ty) {
@@ -1717,9 +1718,6 @@ impl Infer<'_> {
 
     /// `[a, b, c]`.
     pub(super) fn list(&mut self, l: &next::ListExpr, want: Option<&Ty>, span: Span) -> TExpr {
-        if l.unclosed() {
-            self.sink.damage(self.b.item.at(span));
-        }
         let xs: Vec<next::Expr> = l.elems().collect();
         self.list_literal(&xs, want, span)
     }

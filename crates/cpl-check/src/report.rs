@@ -103,6 +103,14 @@ impl Infer<'_> {
     pub(super) fn unsaid_node(&self, span: Span) -> TExpr {
         Self::error_said(span, self.unsaid(span))
     }
+    /// A bracket the source never closes is parse damage: what is open inside it is that damage's.
+    pub(super) fn damage_unclosed(&mut self, e: &next::Expr, span: Span) {
+        let unclosed = matches!(e, next::Expr::List(l) if l.unclosed())
+            || matches!(e, next::Expr::Comp(c) if c.unclosed());
+        if unclosed {
+            self.sink.damage(self.b.item.at(span));
+        }
+    }
     #[track_caller]
     pub(super) fn say(&mut self, at: SourceId, msg: impl Into<Msg>, help: Option<String>) -> Cause {
         let mut msg = Msg::at(at, msg);
