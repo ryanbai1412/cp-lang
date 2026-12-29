@@ -20,7 +20,7 @@ pub fn names(id: &ItemId, item: &ast::Item) -> Vec<Named> {
     };
     let (variants, fields, block) = match &decl {
         D::Fn(f) => {
-            func(&mut out, &id.module, &id.name, f);
+            func(&mut out, (&id.module, &id.name), f, &mut Vec::new());
             return out;
         }
         D::Struct(s) => (Vec::new(), s.fields(), s.members()),
@@ -77,14 +77,11 @@ pub fn names(id: &ItemId, item: &ast::Item) -> Vec<Named> {
             DeclKey::Item(ItemPath::new(&id.module, &path, None))
         });
     }
+    let mut before = Vec::new();
     for f in block.iter().flat_map(|m| m.fns()) {
         if let Some(t) = f.name() {
-            func(
-                &mut out,
-                &id.module,
-                &format!("{}.{}", id.name, t.text()),
-                &f,
-            );
+            let name = format!("{}.{}", id.name, t.text());
+            func(&mut out, (&id.module, &name), &f, &mut before);
         }
     }
     out.sort_by_key(|n| (n.at.start, n.at.end));
@@ -92,12 +89,21 @@ pub fn names(id: &ItemId, item: &ast::Item) -> Vec<Named> {
 }
 
 /// Fn `f`, named `name` in `module`, and its parameters, `self` too, which its path's arity
-/// does not count.
-fn func(out: &mut Vec<Named>, module: &str, name: &str, f: &ast::FnDecl) {
+/// does not count. `before` holds the paths of the fns written before it in its block: an
+/// overload with as many parameters, `last(self)` beside `last(mut self)`, is told apart by
+/// its `nth`, as `fn_path` tells it.
+fn func(
+    out: &mut Vec<Named>,
+    (module, name): (&str, &str),
+    f: &ast::FnDecl,
+    before: &mut Vec<ItemPath>,
+) {
     let is_self = |p: &ast::Param| p.name().is_some_and(|t| t.kind() == TokenKind::SelfKw);
     let params: Vec<ast::Param> = f.params().iter().flat_map(|l| l.params()).collect();
     let arity = params.iter().filter(|p| !is_self(p)).count();
-    let path = ItemPath::new(module, name, Some(arity as u32));
+    let mut path = ItemPath::new(module, name, Some(arity as u32));
+    path.nth = before.iter().filter(|&p| *p == path).count() as u32;
+    before.push(ItemPath::new(module, name, Some(arity as u32)));
     push(out, f.name(), |_| DeclKey::Item(path.clone()));
     generic_params(out, &path, f.generics());
     for p in &params {

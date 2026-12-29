@@ -8,6 +8,8 @@
 //! On every case the editor rejects, its diagnostics are the ones that stop the program
 //! (check api.diag-same-as-program).
 //!
+//! On every case the editor accepts, each read names the binder scope alone says it meets.
+//!
 //! CI deals the cases to the conformance run's shards (`CPL_NEXT_SHARD`); `CPL_NEXT_ONLY`
 //! narrows them for a quick local loop.
 
@@ -108,6 +110,51 @@ fn no_case_leaves_a_variable_open_after_close() {
         (1, open)
     });
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// On every case the editor accepts, each read scope alone decides names the binder it meets
+/// (check.md 6.5, K7a): the facts `resolve(item)` takes over from `body`.
+#[test]
+fn every_accepted_case_names_the_binder_its_scope_meets() {
+    use cpl_api::Severity;
+    let (reads, failures) = over_cases(|snapshot, file| {
+        let f = snapshot.file(file).expect("the file is in the workspace");
+        let full = f.diagnostics(Depth::Full).expect("not cancelled");
+        if full.iter().any(|d| d.severity == Severity::Error) {
+            return (0, Vec::new());
+        }
+        let meets = cpl_syntax::scope::meets(&cpl_syntax::parse(f.text()).root);
+        let line = |at: u32| f.text()[..at as usize].matches('\n').count() + 1;
+        let differ = (meets.iter())
+            .filter_map(|m| {
+                let (read, binder) = (m.read.span(), m.binder.span());
+                let named = f.name_at(read.start).expect("not cancelled");
+                let got = named
+                    .as_ref()
+                    .and_then(|(_, d)| d.at.as_ref())
+                    .map(|(_, s)| *s);
+                (got != Some(binder)).then(|| {
+                    let got = got.map(|s| line(s.start));
+                    let (r, b) = (line(read.start), line(binder.start));
+                    format!(
+                        "`{}` at line {r} meets line {b}, names {got:?}",
+                        m.read.text()
+                    )
+                })
+            })
+            .collect();
+        (meets.len(), differ)
+    });
+    assert!(reads > 0, "no case reads a name");
+    // Reads the editor still misses (fields walks, shaped impl headers, `?mut` aliases): only
+    // ever lowered, to 0.
+    const MISSED: usize = 24;
+    let shown = failures.join("\n");
+    assert!(
+        failures.len() <= MISSED,
+        "{} > {MISSED} missed:\n{shown}",
+        failures.len()
+    );
 }
 
 /// `judge` of each case in this shard (`CPL_NEXT_ONLY` narrows them), on as many threads as

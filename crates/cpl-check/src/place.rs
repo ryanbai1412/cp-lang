@@ -224,6 +224,15 @@ impl Infer<'_> {
         inside: InPlace<'_>,
         out: &mut Vec<TStmt>,
     ) {
+        let binder = (place.syntax().ancestors().find_map(next::LetStmt::cast))
+            .and_then(|l| l.patterns().next())
+            .and_then(|p| {
+                let next::Pattern::Path(p) = p else {
+                    return None;
+                };
+                let name = p.segments().next();
+                name
+            });
         let next::Expr::Index(ix) = super::index::unparen(place) else {
             return;
         };
@@ -251,6 +260,9 @@ impl Infer<'_> {
                 // Diagnostics about the cell name `p`, not the lowering's temporary.
                 if let Some(row) = this.row_mut(v) {
                     row.name = n.clone();
+                }
+                if let Some(t) = &binder {
+                    this.binds(v, t);
                 }
                 if let Some(id) = Self::bound_slot(v) {
                     this.scope().insert(n, id);

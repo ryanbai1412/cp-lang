@@ -24,6 +24,7 @@ mod kinds;
 mod overloads;
 mod places;
 use places::Places;
+mod scope;
 mod shows;
 mod top;
 mod types;
@@ -242,6 +243,8 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
     signature_types(db, &d, program, &top_keys, &mut out)?;
     body(db, &top_keys, &mut out, &mut scopes)?;
     let module = module_offers(&d, program, &top_keys);
+    merge(&mut out);
+    scope::fill(db, root, &mut out)?;
     kinds::facts(db, (&d, &loaded), root, (&written, &memos), &mut out)?;
     merge(&mut out);
     scopes.sort_by_key(|s| (s.start, std::cmp::Reverse(s.end)));
@@ -640,14 +643,28 @@ impl<'a> Keys<'a> {
     }
 }
 
-/// Fn `f`'s path: a method's is its item's, then its own name (`names(item)`'s too).
-pub(crate) fn fn_path(d: &Decls, f: ty::FnId) -> ItemPath {
-    let f = d.f(f);
+/// Fn `f`'s path: a method's is its item's, then its own name (`names(item)`'s too), and its
+/// `nth` counts the methods before it in its item with that name and parameter count.
+pub(crate) fn fn_path(d: &Decls, id: ty::FnId) -> ItemPath {
+    let f = d.f(id);
     let name = match f.owner {
         Some(_) => format!("{}.{}", f.item.name, f.name),
         None => f.item.name.to_string(),
     };
-    ItemPath::new(&f.item.module, &name, Some(f.params.len() as u32))
+    // A trait impl's receiver written as a plain name, `a` of `fn add(a, b)`, is a parameter
+    // its text writes, which `names(item)` counts.
+    let named_receiver = f.self_mode != decls::SelfMode::None && f.self_name != "self";
+    let arity = f.params.len() + usize::from(named_receiver);
+    let mut path = ItemPath::new(&f.item.module, &name, Some(arity as u32));
+    if f.owner.is_some() {
+        let same = |g: &&ty::FnId| {
+            let g = d.f(**g);
+            g.owner.is_some() && g.name == f.name && g.params.len() == f.params.len()
+        };
+        let before = d.fns_of(&f.item).iter().filter(same).position(|&g| g == id);
+        path.nth = before.unwrap_or(0) as u32;
+    }
+    path
 }
 
 /// The `domain` line that declares `i`; `None` for a domain a body or a signature declares.
