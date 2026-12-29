@@ -351,7 +351,7 @@ impl Infer<'_> {
                 Some(e) => self.expr(&e, Some(&tys[k])),
                 None => self.name(n.text(), n.span(), n.id()),
             };
-            let v = self.coerce(v, &tys[k], Why::Unsaid);
+            let v = self.coerce(v, &tys[k], Why::Field(s, k));
             let tmp = self.temp("$with", tys[k].clone());
             pre.push(TStmt::Let(tmp, v));
             let v = TExpr {

@@ -115,3 +115,11 @@ fn an_index_assignment_points_at_its_cell() {
     let (_, labels) = mismatch(src, "\"x\"");
     assert_eq!(labels, ["a[0]"]);
 }
+
+#[test]
+fn a_with_update_names_its_field() {
+    let src =
+        "struct P(x: Int, name: Str)\nlet p = P(1, \"a\")\nlet q = p with name: 2\nprint(q.x)\n";
+    let (notes, _) = mismatch(src, "2\nprint");
+    assert_eq!(notes, ["`P`'s field `name` is `Str`"]);
+}
