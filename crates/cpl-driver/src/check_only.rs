@@ -20,9 +20,6 @@ use std::fmt::Write;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CheckOnly {
     pub diagnostics: Vec<(Stage, Diagnostic)>,
-    /// The internal errors the checker said that every run drops once it says anything else
-    /// (`Msg::unexplained`, the driver's filter K3c deletes): `recover.no-internal` counts them.
-    pub hidden: Vec<(Stage, Diagnostic)>,
     /// The program's own fn bodies, in declaration order, then its top-level items that hold
     /// code, in the order the top level runs them.
     pub bodies: Vec<CheckedBody>,
@@ -114,14 +111,9 @@ pub(crate) fn check_only(db: &Db, root: &FileId, build: &Build) -> Result<CheckO
     for item in items {
         bodies.extend(names.item(db, item, "top level".to_string(), &owners)?);
     }
-    let mut hidden = Vec::new();
-    if said.iter().any(|d| !d.unexplained) {
-        (hidden, said) = said.into_iter().partition(|d| d.unexplained);
-    }
     said.sort_by_key(Diag::order);
     Ok(CheckOnly {
         diagnostics: in_program(&said),
-        hidden: in_program(&hidden),
         bodies,
     })
 }
@@ -348,15 +340,6 @@ impl CheckOnly {
             let _ = writeln!(
                 out,
                 "{} {} [{stage:?}] {}",
-                at(d.span.start),
-                d.code.0,
-                d.message
-            );
-        }
-        for (stage, d) in &self.hidden {
-            let _ = writeln!(
-                out,
-                "{} {} [{stage:?}] hidden: {}",
                 at(d.span.start),
                 d.code.0,
                 d.message

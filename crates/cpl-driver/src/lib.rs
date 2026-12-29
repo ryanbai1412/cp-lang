@@ -91,8 +91,6 @@ pub struct Diag {
     src: Option<std::sync::Arc<str>>,
     /// The compiler line that made it (`file:line`), when a layer made it.
     pub origin: Option<String>,
-    /// `Msg::unexplained`: dropped from a run that says anything else.
-    unexplained: bool,
 }
 
 impl Diag {
@@ -111,7 +109,6 @@ impl Diag {
             fixes: Vec::new(),
             src: None,
             origin: None,
-            unexplained: false,
         }
     }
 
@@ -220,7 +217,6 @@ impl Diag {
                 .collect(),
             src,
             origin: Some(format!("{}:{}", m.origin.0.file(), m.origin.0.line())),
-            unexplained: m.unexplained,
         }
     }
 }
@@ -891,9 +887,6 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
         }
         _ => (None, Vec::new()),
     };
-    if out.iter().any(|d| !d.unexplained) {
-        out.retain(|d| !d.unexplained);
-    }
     out.sort_by_key(Diag::order);
     Ok(Front {
         loaded,

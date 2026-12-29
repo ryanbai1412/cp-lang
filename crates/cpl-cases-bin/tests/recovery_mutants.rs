@@ -12,9 +12,7 @@
 //! runs a sample stratified by damage kind, `PER_KIND` of each, drawn with the commit hash as
 //! seed, and fails on any finding but a cause-local one. The nightly (`CPL_RECOVER_ALL`) runs
 //! the full set, fails on a panic, lists every other finding, and ratchets the cause-local count
-//! (check recover.far) per shard against `recover.far.N` in `tests/metrics.toml`. An E9999 the
-//! driver drops under other diagnostics (`CheckOnly::hidden`, the filter K3c deletes) is
-//! ratcheted the same way as `recover.no-internal.hidden.N`. The files are
+//! (check recover.far) per shard against `recover.far.N` in `tests/metrics.toml`. The files are
 //! dealt to `SHARDS` tests, so nextest runs them side by side and the nightly runs each in its
 //! own job.
 //!
@@ -53,15 +51,7 @@ const CAUSE_LOCAL: &str = "recover.cause-local";
 const STABLE_BEFORE: &str = "recover.stable-before";
 const STABLE_CROSS: &str = "recover.stable-cross-item";
 const MISSING_TYPED: &str = "recover.missing-typed";
-/// The internal errors every run drops once it says anything else (`CheckOnly::hidden`).
-const HIDDEN: &str = "recover.no-internal.hidden";
-const RATCHETED: [&str; 5] = [
-    CAUSE_LOCAL,
-    STABLE_BEFORE,
-    STABLE_CROSS,
-    MISSING_TYPED,
-    HIDDEN,
-];
+const RATCHETED: [&str; 4] = [CAUSE_LOCAL, STABLE_BEFORE, STABLE_CROSS, MISSING_TYPED];
 /// Places each damage kind is tried at in one solution, spread through it.
 const PLACES: usize = 4;
 /// The finding of a damage that panicked the editor.
@@ -866,9 +856,6 @@ fn check(
         }
     }
     let checked = s.check_only(&file).unwrap();
-    for (_, d) in &checked.hidden {
-        out.push(format!("{HIDDEN}: E9999 under the others: {}", d.message));
-    }
     let missing = untyped(&checked, src, text);
     if let Some(first) = &missing.2 {
         out.push(format!(
@@ -1552,7 +1539,6 @@ fn sweep(family: Family, shard: usize) {
     }
     let of = |f: &str, check: &str| f.contains(&format!("]: {check}:"));
     let far = broken.iter().filter(|f| of(f, CAUSE_LOCAL)).count();
-    let hidden = broken.iter().filter(|f| of(f, HIDDEN)).count();
     let (added, before, cross, missing) = (total.added, total.before, total.cross, total.missing);
     eprintln!(
         "{n} {label} in {:.1}s, {} findings",
@@ -1574,7 +1560,6 @@ fn sweep(family: Family, shard: usize) {
         "{MISSING_TYPED}: {} of {} missing expressions at the damage have no type",
         missing.0, missing.1
     );
-    eprintln!("{HIDDEN}: {hidden} E9999s under other diagnostics");
     // The gate leaves the ratcheted checks' findings to the nightly; the full set fails on a
     // panic and a risen ratchet, and lists its other findings for triage.
     let failed: Vec<String> = if full {
@@ -1583,7 +1568,6 @@ fn sweep(family: Family, shard: usize) {
             (STABLE_BEFORE, before.0),
             (STABLE_CROSS, cross.0),
             (MISSING_TYPED, missing.0),
-            (HIDDEN, hidden),
         ];
         if mutants {
             counts.insert(0, ("recover.far", far));

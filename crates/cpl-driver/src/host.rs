@@ -339,7 +339,6 @@ pub fn check_only(
             stage: Stage::Check,
             ..Diag::internal(&e)
         }]),
-        hidden: Vec::new(),
         bodies: Vec::new(),
     })
 }
