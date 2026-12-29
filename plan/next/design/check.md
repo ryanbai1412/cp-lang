@@ -375,7 +375,7 @@ this doc.
 | K3a | `Error(Cause)` with a temporary `Cause::Pending`, mechanically, in every crate | `check.error-pending` recorded |
 | K3b | sites classified one or two files per commit through `Sink`, each diagnostic moving to node ids as its site is classified; 4.3's node rule; a node the checker refuses itself (e.g. `??` with `Unbuilt::Operator`, expr.rs ~110) is typed `Error(Said(..))`, so lower's L8 drops its duplicate refusal | `check.error-pending` falls; `recover.far` falls; `recover.no-internal.hidden` 0 and blocking (the `cause-*` scenarios met); `check.no-error-count` 0 |
 | K3c | `Pending` and the driver's E9999 filter deleted | 0 E9999, 0 CompilerBug on all cases |
-| K4 | the consumer table (4.3), items' matching included; 4.4 | S3, S5 (arguments of an unresolved callee keep types), S10, S15 |
+| K4 | the consumer table (4.3), items' matching included; 4.4; every comparison answers a `Clash` (`check.bool-compare` falls to 0) | S3, S5 (arguments of an unresolved callee keep types), S10, S15 |
 | K4b | `COERCIONS` (4.5); the text-name checks moved to roles or kinds | `check.coercion-table`: one row per spec coercion rule, each with a case, no two rows matching one pair; 0 text-name checks |
 | K5 | `Solver` with undo log; probes as transactions; `Mode`; field table published; types interned so `shallow` follows links by reference, with no clone | `check.infer-fields` falls; no cells in cpl-check (p1.9 excepts cpl-check; this closes it); an arity error in a lambda argument of an overloaded callee gives one diagnostic |
 | K6a | `Env`, `Answer`, nested frames; fresh `Check` per copy; `const_body` | swaps and resets gone |

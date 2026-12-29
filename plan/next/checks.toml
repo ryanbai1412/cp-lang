@@ -1781,6 +1781,16 @@ built = true
 run = "cargo xtask arch"
 
 [[check]]
+id = "check.bool-compare"
+step = "p1.10"
+tier = "commit"
+oracle = "count of bare-bool type comparisons in cpl-check outside unify.rs; falls to 0 at K4"
+# xtask/src/checkstate.rs in `xtask arch` (check.bool-compare in tests/metrics.toml): each
+# `.unify(..)` or `.fits(..)` outside unify.rs; K4 moves each to a `Clash` result.
+built = true
+run = "cargo xtask arch"
+
+[[check]]
 id = "incr.signature-edit-local"
 step = "p1.10"
 tier = "blocking"
