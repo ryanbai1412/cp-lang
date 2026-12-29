@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Every std type a prelude fn returns is a prelude name (handbook/guidelines/std-api-checklist.md#r18).
+"""Every std type a prelude fn returns is a prelude or core name (handbook/guidelines/std-api-checklist.md#r18).
 
 A program that gets a value from a prelude fn can name its type without a
 `use`: `let w: RingSlice<Int> = a.windows(3)` works because `windows` is in
@@ -22,6 +22,10 @@ def main():
             if n:
                 names.add(n)
                 by_module.setdefault(m.group(1), []).append(n)
+    # The core's names are every program's without a `use` too (R11.6).
+    core = open(os.path.join(ROOT, "std", "core.cp")).read()
+    for m in USE.finditer(core):
+        names.update(n for n in re.split(r"[,\s]+", m.group(2)) if n)
     types = {}
     for path in glob.glob(os.path.join(ROOT, "std", "*.cp")):
         for m in TYPE.finditer(open(path).read()):
