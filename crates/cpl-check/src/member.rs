@@ -923,8 +923,10 @@ impl<'a> Infer<'a> {
         }
         // `w.Idx.count`: a member of the domain value `w` owns (R04b.1.7).
         if let next::Expr::Field(f) = base {
-            if let Some(t) = (f.base().zip(f.name())).and_then(|(b, n)| self.owned_domain(&b, &n)) {
-                if let Some(e) = self.type_static(t, name, call, span) {
+            if let (Some(b), Some(n)) = (f.base(), f.name()) {
+                let t = self.owned_domain(&b, &n);
+                if let Some(e) = t.and_then(|t| self.type_static(t, name, call, span)) {
+                    self.read_owned(&b, &n);
                     self.no_targs(name, written_targs, span);
                     return e;
                 }

@@ -389,3 +389,19 @@ fn an_optional_mut_alias_is_its_own_binding() {
     let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
     assert_eq!(c.run("").output, "YES\n");
 }
+
+/// A nested fn's jagged range (`b: 0..a`) reads `a` as a reach, never as an expression: its
+/// read still names the parameter's variable (R06.4.1).
+#[test]
+fn a_jagged_ranges_read_names_its_parameter() {
+    let src = "fn zq_outer(m: 0..=9) -> Int:\n    fn h(a: 0..=9, b: 0..a) -> Int = a - b\n    h(m, m - 1)\nprint(zq_outer(3))\n";
+    assert_eq!(agreed_reads(src, "zq_outer"), ["a", "a", "b", "m", "m"]);
+}
+
+/// `t.P` as a value (`t.P.nth(1)`) reads the binding `t`, as `t.P` written in a type does
+/// (R02.9.3).
+#[test]
+fn an_owned_domains_value_path_reads_its_binding() {
+    let src = "struct Tagged<V, P>:\n    at: [P]V\nfn make<V: Domain>(from: V, k: Int) -> Tagged<V, _>:\n    domain O = 0..k\n    Tagged<V, O>(at: [O] o => V.nth(from.ord + o.ord))\ndomain W = 0..10\nfn inner():\n    let t = make(W(0), 2)\n    let q: t.P = t.P.nth(1)\n    print(Int(t.at[q]))\ninner()\n";
+    assert_eq!(agreed_reads(src, "inner"), ["t", "t", "q"]);
+}

@@ -118,6 +118,7 @@ impl Infer<'_> {
             },
         };
         let v = self.lambda(params, Some(ret), body, None, span);
+        self.resolve_jagged_reads(&nested_params(fd));
         self.b.nest.nested = None;
         self.b.nest.recur = None;
         // A body no name reaches (a `@memo` fn's) is the checker's own binding.
@@ -242,6 +243,36 @@ fn nested_params(fd: &next::FnDecl) -> Vec<next::Param> {
     fd.params()
         .map(|l| l.params().collect())
         .unwrap_or_default()
+}
+
+impl Infer<'_> {
+    /// Records each read of an earlier parameter in a jagged parameter's written range
+    /// (`b: 0..a`, R06.4.1) as the variable that parameter's binder recorded: the range is read
+    /// as a reach, never checked as an expression that would record it.
+    fn resolve_jagged_reads(&mut self, ps: &[next::Param]) {
+        let mut earlier: Vec<(String, VarRef)> = Vec::new();
+        for p in ps {
+            for t in p.ty().iter().flat_map(|t| t.syntax().tokens()) {
+                let named = earlier.iter().find(|(n, _)| *n == t.text());
+                if let (cpl_syntax::TokenKind::Ident, Some(&(_, v))) = (t.kind(), named) {
+                    self.resolve(t.id(), Resolution::Var(v));
+                }
+            }
+            let binder = p.name().and_then(|n| Some((n.text().to_string(), n.id()?)));
+            let Some((name, id)) = binder else {
+                continue;
+            };
+            let bound = (self.b.recorded.resolved.iter().rev())
+                .find(|r| r.at.node == id && r.at.item == self.b.item)
+                .and_then(|r| {
+                    let Resolution::Binds(v) = r.to.first() else {
+                        return None;
+                    };
+                    Some(*v)
+                });
+            earlier.extend(bound.map(|v| (name, v)));
+        }
+    }
 }
 
 /// Each parameter's name and written type, as `jagged` reads them.

@@ -426,7 +426,9 @@ policy.
    `cpl_check::resolve`) records each local read and the binder it meets; the index lists each
    read where the body names another variable (`Index::disagrees`), and the corpus editor
    property holds that list empty on every case. A name a lend hands on (R05.3.4) reads the
-   block's copy but its facts name the binder's (`Env::handed_from`). A parameter's
+   block's copy but its facts name the binder's (`Env::handed_from`). A read the body records
+   nothing for disagrees too: a nested fn's jagged range (`b: 0..a`) and a `t.P` value path,
+   neither checked as a name expression, record theirs where they are read. A parameter's
    binder is the header's, which `names` owns, so the body records none.
 
 ## 7. Errors

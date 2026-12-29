@@ -732,35 +732,6 @@ impl Infer<'_> {
             }
         }
     }
-    /// `t.Pre`: the domain `t` owns as its result's fresh `Pre`, if `t` is such a binding.
-    pub(super) fn owned_domain(&self, base: &next::Expr, name: &SyntaxToken) -> Option<Ty> {
-        let next::Expr::Name(b) = base else {
-            return None;
-        };
-        self.owned_at(b.ident()?.text(), &[name.text().to_string()])
-    }
-    /// `t.Pre` written in a type: the domain the binding `t` owns as its `Pre`; or `Z`, the
-    /// type `type Z = Mod(p)` made (R03.5.1).
-    pub(super) fn owned_named(&self, n: &str) -> Option<Ty> {
-        if let Some(t) = self.made_type(n) {
-            return Some(t);
-        }
-        let mut parts = n.split('.');
-        let head = parts.next()?;
-        let path: Vec<String> = parts.map(str::to_string).collect();
-        self.owned_at(head, &path)
-    }
-    fn owned_at(&self, binding: &str, path: &[String]) -> Option<Ty> {
-        if path.is_empty() {
-            return None;
-        }
-        let (v, _) = self.lookup(binding)?;
-        self.b
-            .env
-            .owned
-            .get(&(v, path.to_vec()))
-            .map(|i| Ty::Dom(i.clone()))
-    }
     /// `let (tree, ..) = r`: what `r` owns under `tree` the new binding `tree` owns.
     pub(super) fn hand_down(&mut self, whole: Sym, field: Sym, part: Sym) {
         let (whole, part) = (

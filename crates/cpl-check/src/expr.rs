@@ -759,7 +759,7 @@ impl<'a> Infer<'a> {
             let dot = f.dot().and_then(|d| d.id());
             return self.member_hole(f.base(), dot, span, want);
         };
-        match self.owned_domain(&base, &name) {
+        match self.read_owned(&base, &name) {
             Some(d) => self.domain_value(d, span),
             None => {
                 let at = name.span();
@@ -952,8 +952,8 @@ impl<'a> Infer<'a> {
                     return self.unread(span);
                 };
                 // `w.Idx(0)`: a position of the domain `w` owns (R04b.1.7).
-                if let (Some(to), Some(x)) = (self.owned_domain(&base, &m), &lone) {
-                    return self.domain_from(to, x, span);
+                if let Some((x, to)) = lone.and_then(|x| Some((x, self.read_owned(&base, &m)?))) {
+                    return self.domain_from(to, &x, span);
                 }
                 let name = Called::written(self.syms, m.text(), m.span(), Self::tok(&m));
                 self.member(&base, name, Some(&args), span, want, &[])

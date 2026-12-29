@@ -4,7 +4,8 @@ use crate::front::items::Resolve;
 
 /// K7a, over the program's checked bodies: each local read `resolve(item)` decides from scope
 /// alone should name the variable the body records its binder binding (check.md §6.5). The
-/// reads that name another, in the program's file.
+/// reads that name another, or that the body records nothing or no variable for, in the
+/// program's file.
 pub(super) fn disagrees<'a>(
     db: &Db,
     bodies: impl Iterator<Item = (Option<ty::FnId>, &'a TypedFn)>,
@@ -22,10 +23,12 @@ pub(super) fn disagrees<'a>(
                     node,
                 };
                 let (r, b) = (at(read), at(binder));
-                if let (Some(Resolution::Var(v)), Some(Resolution::Binds(b))) =
-                    (to.get(&r), to.get(&b))
-                {
-                    out.extend((v != b).then(|| places.file(&r)).flatten());
+                let Some(Resolution::Binds(b)) = to.get(&b) else {
+                    continue;
+                };
+                let names = |v: &VarRef| v == b;
+                if !matches!(to.get(&r), Some(Resolution::Var(v)) if names(v)) {
+                    out.extend(places.file(&r));
                 }
             }
         }
