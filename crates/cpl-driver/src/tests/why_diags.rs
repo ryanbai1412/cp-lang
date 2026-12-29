@@ -380,3 +380,17 @@ fn a_cut_end_says_what_positions_are() {
     let (notes, _) = mismatch(src, "\"s\"");
     assert_eq!(notes, ["the domain's positions are `0..=3`"]);
 }
+
+#[test]
+fn a_context_default_is_read_where_written() {
+    let src = "context opt:\n    k: Int = \"s\"\n\nprint(opt.k)\n";
+    let (notes, _) = mismatch(src, "\"s\"");
+    assert_eq!(notes, ["context `opt`'s field `k` is `Int`"]);
+}
+
+#[test]
+fn a_with_value_read_in_a_callee_is_read_at_its_with() {
+    let src = "context opt:\n    k: Int = 2\n\nfn show_k() uses opt = print(opt.k)\n\nwith opt(k: \"s\"):\n    show_k()\n";
+    let (notes, _) = mismatch(src, "\"s\"");
+    assert_eq!(notes, ["context `opt`'s field `k` is `Int`"]);
+}

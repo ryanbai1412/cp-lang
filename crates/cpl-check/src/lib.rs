@@ -830,6 +830,9 @@ struct CtxFrame {
     ctx: decls::ContextId,
     field: String,
     value: next::Expr,
+    /// The item and module the `with` line is in: its value is read in their text.
+    item: ItemId,
+    module: ModId,
 }
 
 /// What a check reads (db.md `check::Cx`): the declarations' keyed views, the items' syntax and

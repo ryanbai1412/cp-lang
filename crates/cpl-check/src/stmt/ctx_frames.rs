@@ -45,6 +45,8 @@ impl Infer<'_> {
                     ctx: id,
                     field,
                     value,
+                    item: self.b.item.clone(),
+                    module: self.b.module,
                 });
             }
         }

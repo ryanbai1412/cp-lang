@@ -21,11 +21,8 @@ impl Infer<'_> {
             return None;
         };
         let c = self.items.context(id);
-        let Some(f) = c
-            .fields
-            .iter()
-            .find(|f| self.syms.get(name.text) == Some(f.name))
-        else {
+        let at = (c.fields.iter()).position(|f| self.syms.get(name.text) == Some(f.name));
+        let Some((k, f)) = at.map(|k| (k, &c.fields[k])) else {
             let code = cpl_diag::codes::UNKNOWN_FIELD;
             let said = self.fail(
                 span,
@@ -38,11 +35,11 @@ impl Infer<'_> {
             });
         };
         let set = (self.b.env.frames.iter().rev()).find(|x| x.ctx == id && x.field == name.text);
-        let (value, m) = match set {
-            Some(x) => (x.value.clone(), self.b.module),
-            None => (f.default.clone()?, c.module),
+        let (value, m, item) = match set {
+            Some(x) => (x.value.clone(), x.module, x.item.clone()),
+            None => (f.default.clone()?, c.module, c.item.clone()),
         };
-        let m = std::mem::replace(&mut self.b.module, m);
+        let mine = std::mem::replace(&mut self.b.module, c.module);
         let ty = match &f.ty {
             // The type is written in the context's declaration, not here: reading it names nothing
             // in this item.
@@ -57,8 +54,8 @@ impl Infer<'_> {
                 Ty::Error(said)
             }
         };
-        let v = self.expr(&value, Some(&ty));
-        self.b.module = m;
-        Some(self.coerce(v, &ty, Why::Unsaid))
+        self.b.module = mine;
+        let want = Want::new(&ty, Why::Ctx(id, k));
+        Some(self.default_arg((&value, m, item), &[], want, span))
     }
 }

@@ -37,6 +37,8 @@ pub(super) enum Why {
     Recv(FnId),
     /// The value of struct `.0`'s field `.1`.
     Field(StructId, usize),
+    /// The value of context `.0`'s field `.1`, its default or a `with` line's.
+    Ctx(decls::ContextId, usize),
     /// The type written at this span of the body, a `let`'s.
     Written(Span),
     /// The result of fn `.0`, the one being checked.
@@ -85,6 +87,12 @@ impl Infer<'_> {
                     msg.notes
                         .push(format!("`{}`'s field `{n}` is `{w}`", sd.name));
                 }
+            }
+            Why::Ctx(c, k) => {
+                let c = self.items.context(c);
+                let n = self.items.text(c.fields[k].name);
+                msg.notes
+                    .push(format!("context `{}`'s field `{n}` is `{w}`", c.name));
             }
             Why::Written(at) if !at.contains(span) => {
                 (msg.labels).push((self.b.item.at(at), "the type is written here".into()));
