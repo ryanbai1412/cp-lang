@@ -102,6 +102,9 @@ mod targs;
 mod test_form;
 mod tops;
 use sticky::Sticky;
+
+/// The `Indexed` read each receiver type takes, by the type and the count of domain rows.
+type IndexReads = HashMap<(Ty, usize), Option<decls::Member>>;
 use tops::Tops;
 mod top;
 use multitest::multitest;
@@ -750,9 +753,6 @@ struct Body {
     solver: solver::Solver,
     /// The impl search's answers this body asked for: index sites ask again and again.
     impl_memo: decls::ImplMemo,
-    /// The `Indexed` read each receiver type takes, by the type and the count of domain rows
-    /// then (rows are only added): every `s[i]` of one type asks the same.
-    index_reads: HashMap<(Ty, usize), Option<decls::Member>>,
     /// What closing the body settles: obligations, defaults and the calls they wait on.
     close: Close,
     /// What this body already said, so each is said once.
@@ -772,7 +772,6 @@ impl Body {
         Body {
             solver: Default::default(),
             impl_memo: decls::ImplMemo::default(),
-            index_reads: Default::default(),
             decl: None,
             shown: None,
             konst: None,

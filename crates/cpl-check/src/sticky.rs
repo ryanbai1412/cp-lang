@@ -5,6 +5,9 @@ use std::collections::BTreeMap;
 
 /// The lambdas, ids, domains and added members a body's answer keeps.
 pub(super) struct Sticky {
+    /// The `Indexed` read each receiver type takes, by the type and the count of domain rows
+    /// then (rows are only added): every `s[i]` of one type asks the same.
+    pub(super) index_reads: super::IndexReads,
     /// The `Domain` and `Ordered` impls of each domain this check declares (R04.2).
     pub(super) dom_rows: cpl_items::decls::Rows,
     pub(super) lambdas: std::collections::BTreeMap<LambdaId, LambdaInfo>,
@@ -41,6 +44,7 @@ impl Sticky {
     pub(super) fn new(checks: Checks) -> Sticky {
         Sticky {
             lambdas: Default::default(),
+            index_reads: Default::default(),
             made: [0; 4],
             fn_at: ty::FnAt::Statements,
             added: Default::default(),

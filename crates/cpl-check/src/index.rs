@@ -350,12 +350,12 @@ impl Infer<'_> {
     /// The `at` of `rt`'s `Indexed` impl that reads rather than lends a place.
     fn read_member(&mut self, rt: &Ty) -> Option<decls::Member> {
         let key = (rt.clone(), self.sticky.dom_rows.len());
-        if let Some(m) = self.b.index_reads.get(&key) {
+        if let Some(m) = self.sticky.index_reads.get(&key) {
             return m.clone();
         }
         let m = (self.syms.get(&self.index_read()))
             .and_then(|sym| self.impls().impl_member_by(rt, sym, |f| f.region.is_none()));
-        self.b.index_reads.insert(key, m.clone());
+        self.sticky.index_reads.insert(key, m.clone());
         m
     }
     /// With more than one read for `rt` (a `Prefix` reads by cut and by position, R07.1.6),
