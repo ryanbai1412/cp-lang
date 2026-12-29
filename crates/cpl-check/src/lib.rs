@@ -647,6 +647,21 @@ struct Mode {
     assigning: Option<Span>,
 }
 
+/// The body's said-once sets: what the `Sink` will hold per body (5.1a).
+#[derive(Default)]
+struct Once {
+    /// Each bound this body already said unmet, by site, root type and trait: the one bound a
+    /// `where` and a default's impl both ask of a call's type is one error.
+    unmet_said: std::collections::HashMap<(SourceId, Ty, TraitId), Cause>,
+    /// The leaves from inside a part of a value this body already reported (E0410).
+    left_parts: HashSet<SourceId>,
+    /// The names of items the checker refused: a use of one is downstream of that refusal.
+    refused_names: Vec<(String, Cause)>,
+    /// How many of other bodies' variables this body's check solved: a checker bug (L2).
+    foreign: u32,
+    decided: decided::Decided,
+}
+
 /// The check layer's close state: what `close` settles once the body is checked (5.1a).
 #[derive(Default)]
 struct Close {
@@ -746,13 +761,6 @@ struct Body {
     nest: Nest,
     /// The name facts recorded so far (editor/resolution.md §2, §5).
     recorded: resolved::Recorded,
-    /// Each bound this body already said unmet, by site, root type and trait: the one bound a
-    /// `where` and a default's impl both ask of a call's type is one error.
-    unmet_said: std::collections::HashMap<(SourceId, Ty, TraitId), Cause>,
-    /// The leaves from inside a part of a value this body already reported (E0410).
-    left_parts: HashSet<SourceId>,
-    /// The names of items the checker refused: a use of one is downstream of that refusal.
-    refused_names: Vec<(String, Cause)>,
     /// While a comprehension's filter is checked, each name an `is` in it binds, with the
     /// `is`'s value and pattern: the names are the test's own (decision 111).
     filter_is: Option<Vec<(String, Span, Span)>>,
@@ -768,8 +776,6 @@ struct Body {
     frames: Vec<CtxFrame>,
     /// This body's variables and the trials' undo log.
     solver: solver::Solver,
-    /// How many of other bodies' variables this body's check solved: a checker bug (L2).
-    foreign: u32,
     /// The lambdas and set-passing calls this body made, written out as it closes.
     records: (Vec<LambdaId>, Vec<AddedId>),
     /// The members this body gave fns' and globals' sets: its own answer, which the program's
@@ -780,9 +786,10 @@ struct Body {
     /// The `Indexed` read each receiver type takes, by the type and the count of domain rows
     /// then (rows are only added): every `s[i]` of one type asks the same.
     index_reads: HashMap<(Ty, usize), Option<decls::Member>>,
-    decided: decided::Decided,
     /// What closing the body settles: obligations, defaults and the calls they wait on.
     close: Close,
+    /// What this body already said, so each is said once.
+    once: Once,
 }
 
 /// The fns' sets and the globals' sets a body gave members, each with the member it gave.
@@ -798,12 +805,10 @@ impl Body {
             tries: Vec::new(),
             frames: Vec::new(),
             solver: Default::default(),
-            foreign: 0,
             records: Default::default(),
             adds: (HashMap::new(), HashMap::new()),
             impl_memo: decls::ImplMemo::default(),
             index_reads: Default::default(),
-            decided: Default::default(),
             doms,
             types: HashMap::new(),
             block_doms: Vec::new(),
@@ -831,10 +836,8 @@ impl Body {
             mode: Mode::default(),
             nest: Nest::default(),
             close: Close::default(),
+            once: Once::default(),
             recorded: resolved::Recorded::default(),
-            unmet_said: Default::default(),
-            left_parts: Default::default(),
-            refused_names: Default::default(),
             filter_is: None,
             is_only: Vec::new(),
             item: ItemId::file(
@@ -1593,7 +1596,7 @@ impl<'a> Infer<'a> {
     }
     /// What a body's check that solved other bodies' variables reports, once it is over.
     fn foreign_text(&mut self, whose: &str) -> Vec<String> {
-        let n = std::mem::take(&mut self.b.foreign);
+        let n = std::mem::take(&mut self.b.once.foreign);
         let o = self.open_own();
         let solved = format!("{whose}'s check solved {n} variables of another body's check");
         let open = format!("{whose}'s check left {o} of its variables open after its close");

@@ -194,7 +194,7 @@ impl<'a> Infer<'a> {
     /// solve: each body is its own store (L2).
     pub(super) fn own_var(&mut self, x: usize) {
         if self.b.solver.tys.foreign(x) {
-            self.b.foreign += 1;
+            self.b.once.foreign += 1;
         }
     }
     /// Solves open variable `x` to `t`. A failure `x` remembered passes to the variable it is
@@ -214,7 +214,7 @@ impl<'a> Infer<'a> {
     /// `own_var` for set variable `x`.
     pub(super) fn own_set(&mut self, x: usize) {
         if self.b.solver.sets.foreign(x) {
-            self.b.foreign += 1;
+            self.b.once.foreign += 1;
         }
     }
     pub(super) fn unify_set(&mut self, a: &SetTy, b: &SetTy) -> bool {

@@ -138,12 +138,12 @@ impl Body {
         Outer {
             tys: std::mem::replace(&mut self.solver.tys, tys),
             sets: std::mem::replace(&mut self.solver.sets, sets),
-            foreign: std::mem::take(&mut self.foreign),
+            foreign: std::mem::take(&mut self.once.foreign),
             adds: std::mem::take(&mut self.adds),
             records: std::mem::take(&mut self.records),
             rejects: std::mem::take(&mut self.close.rejects),
-            unmet_said: std::mem::take(&mut self.unmet_said),
-            left_parts: std::mem::take(&mut self.left_parts),
+            unmet_said: std::mem::take(&mut self.once.unmet_said),
+            left_parts: std::mem::take(&mut self.once.left_parts),
             defaulted: std::mem::take(&mut self.close.defaulted),
             default_int: std::mem::take(&mut self.close.default_int),
             obligations: std::mem::take(&mut self.close.obligations),
@@ -156,11 +156,11 @@ impl Body {
         let sets = std::mem::replace(&mut self.solver.sets, o.sets);
         self.solver.tys.close(tys);
         self.solver.sets.close(sets);
-        self.foreign = o.foreign;
+        self.once.foreign = o.foreign;
         (self.adds, self.records) = (o.adds, o.records);
         (self.close.rejects, self.close.defaulted) = (o.rejects, o.defaulted);
-        self.unmet_said = o.unmet_said;
-        self.left_parts = o.left_parts;
+        self.once.unmet_said = o.unmet_said;
+        self.once.left_parts = o.left_parts;
         (
             self.close.default_int,
             self.close.obligations,

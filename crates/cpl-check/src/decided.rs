@@ -42,8 +42,8 @@ impl Infer<'_> {
         if !self.decides() {
             return;
         }
-        self.b.decided.depth += 1;
-        if self.b.decided.depth > 1 {
+        self.b.once.decided.depth += 1;
+        if self.b.once.decided.depth > 1 {
             return;
         }
         let text = e.syntax().text().to_string();
@@ -52,11 +52,11 @@ impl Infer<'_> {
             Some((i, _)) => format!("{}..", &shown[..i]),
             None => shown,
         };
-        self.b.decided.at = Some(shown);
+        self.b.once.decided.at = Some(shown);
     }
     pub(super) fn decided(&mut self) {
         if self.decides() {
-            let d = &mut self.b.decided;
+            let d = &mut self.b.once.decided;
             d.depth = d.depth.saturating_sub(1);
             if d.depth == 0 {
                 d.at = None;
@@ -65,8 +65,8 @@ impl Infer<'_> {
     }
     /// Notes that the expression being checked solved variable `v`.
     pub(super) fn solved(&mut self, v: usize) {
-        if let Some(at) = &self.b.decided.at {
-            if let std::collections::btree_map::Entry::Vacant(e) = self.b.decided.by.entry(v) {
+        if let Some(at) = &self.b.once.decided.at {
+            if let std::collections::btree_map::Entry::Vacant(e) = self.b.once.decided.by.entry(v) {
                 e.insert(at.clone());
                 if self.b.solver.trials > 0 {
                     self.b.solver.undo.push(super::solver::Undo::Decided(v));
@@ -168,7 +168,7 @@ impl Infer<'_> {
             };
             v = *w;
         }
-        self.b.decided.by.get(&v).cloned().unwrap_or_default()
+        self.b.once.decided.by.get(&v).cloned().unwrap_or_default()
     }
 }
 

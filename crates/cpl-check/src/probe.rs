@@ -36,7 +36,7 @@ impl Infer<'_> {
             said: self.sink.here(),
             obligations: self.b.close.obligations.len(),
             tys: self.b.solver.tys.end(),
-            refused: self.b.refused_names.len(),
+            refused: self.b.once.refused_names.len(),
             default_int: self.b.close.default_int.len(),
             failed: self.sink.failed_here(),
             mode: self.b.mode,
@@ -76,7 +76,7 @@ impl Infer<'_> {
                         ms.truncate(had);
                     }
                 }
-                Some(Undo::Decided(x)) => self.b.decided.forget(x),
+                Some(Undo::Decided(x)) => self.b.once.decided.forget(x),
                 None => break,
             }
         }
@@ -100,7 +100,7 @@ impl Infer<'_> {
         self.drop_made(mark);
         self.sink.rewind(mark.said);
         self.b.close.obligations.truncate(mark.obligations);
-        self.b.refused_names.truncate(mark.refused);
+        self.b.once.refused_names.truncate(mark.refused);
         // A failure whose diagnostic was unsaid is forgotten; another item's stays.
         for x in self.sink.forget_failed(mark.failed) {
             let unsaid = matches!(&self.b.solver.tys[x].failed, Some(Cause::Said(d))
@@ -135,11 +135,11 @@ impl Infer<'_> {
                 name = n,
                 cause = format!("{said:?}")
             );
-            self.b.refused_names.push((n.to_string(), said));
+            self.b.once.refused_names.push((n.to_string(), said));
         }
     }
     pub(super) fn refused_cause(&self, n: &str) -> Option<Cause> {
-        (self.b.refused_names.iter())
+        (self.b.once.refused_names.iter())
             .find(|(r, _)| r == n)
             .map(|(_, c)| c.clone())
     }
@@ -147,7 +147,7 @@ impl Infer<'_> {
     /// is refused, as the call its bound fails.
     pub(super) fn unmet_within(&self, span: Span) -> Option<Cause> {
         let at = self.b.item.at(span);
-        (self.b.unmet_said.iter())
+        (self.b.once.unmet_said.iter())
             .filter(|((s, ..), _)| s.item == at.item)
             .filter(|((s, ..), _)| at.span.start <= s.span.start && s.span.end <= at.span.end)
             .min_by_key(|((s, ..), _)| (s.span.start, s.span.end))
@@ -165,7 +165,11 @@ impl Infer<'_> {
     pub(super) fn unmet(&mut self, t: &Ty, r: &TraitRef, span: SourceId, why: Origin) -> Cause {
         let said = self.miss(t, r, span.clone(), why);
         let key = (span, t.clone(), r.tr);
-        self.b.unmet_said.entry(key).or_insert_with(|| said.clone());
+        self.b
+            .once
+            .unmet_said
+            .entry(key)
+            .or_insert_with(|| said.clone());
         said
     }
     /// `N` is bound to the error `said`: no later use of it says more.

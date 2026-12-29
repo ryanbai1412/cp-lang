@@ -399,7 +399,7 @@ impl Infer<'_> {
         let (root, rr) = self.impls().unmet_root(t, r);
         // Once per root and site: an enclosing expression that asks it again (`zip(..)`'s
         // bound, re-asked by `.map(..)` and `.sum()` on its result) is the same failure.
-        let asked = (self.b.unmet_said.iter())
+        let asked = (self.b.once.unmet_said.iter())
             .filter(|((at, r, tr), _)| *tr == rr.tr && *r == root && at.item == span.item)
             .filter(|((at, ..), _)| {
                 span.span.start <= at.span.start && at.span.end <= span.span.end
@@ -415,7 +415,7 @@ impl Infer<'_> {
         let help = (said.help.as_ref()).map(|h| h.replace("{T}", &shown));
         let msg = Msg::verdict(code, format!("`{shown}` does not implement `{tr}`"));
         let said = self.say(span.clone(), msg, help);
-        self.b.unmet_said.insert(key, said.clone());
+        self.b.once.unmet_said.insert(key, said.clone());
         said
     }
     fn holds(&self, t: &Ty, leaf: &dyn Fn(&Ty) -> bool) -> bool {
