@@ -1557,15 +1557,6 @@ impl<'a> Infer<'a> {
         // A fn's result slots are set parameters after its own: each call passes its sets.
         self.b.solver.params = f.n_sets + f.n_ret_sets;
         self.b.env.locals = Vec::new();
-        // What a local was known to hold belongs to the body that bound it (R02.10.2).
-        (self.b.env.let_ranges).retain(|v, _| matches!(v, VarRef::Global(_)));
-        // A body names a top-level `let` by key: its known range carries over under that key.
-        for (k, &g) in self.tops.top_keys.iter().zip(&self.tops.top_slots) {
-            if let Some(&r) = self.b.env.let_ranges.get(&VarRef::Global(g)) {
-                let t = VarRef::Named(cpl_ty::ty::Named::Top(k.2));
-                self.b.env.let_ranges.insert(t, r);
-            }
-        }
         self.b.env.syms = BodySyms::default();
         self.b.env.scopes = vec![HashMap::new()];
         self.b.item = f.item.clone();
