@@ -112,7 +112,7 @@ impl Infer<'_> {
             return e;
         }
         if let Some((v, ty)) = self.lookup(n) {
-            self.resolve(id, Resolution::Var(v));
+            self.resolve(id, Resolution::Var(self.read_fact(n, v)));
             return TExpr {
                 kind: TK::Var(v),
                 ty,

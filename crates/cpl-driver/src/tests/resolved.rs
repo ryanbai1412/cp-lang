@@ -349,3 +349,27 @@ fn resolve_agrees_with_what_the_body_records() {
         ["n", "xs", "s", "x", "k", "y", "s", "n", "f", "k", "m", "f", "n"]
     );
 }
+
+/// `if let s = seen` in the copy passed `seen` reads `seen`'s local, but `s` is its own
+/// binding: its binder and reads name an alias local, not the parameter.
+#[test]
+fn an_optional_mut_alias_is_its_own_binding() {
+    let src = "fn mark_seen(seen: ?mut List<Bool> = None):\n    if let s = seen:\n        s[0] = true\nvar a = [false]\nmark_seen(seen: mut a)\nmark_seen()\nprint(yes(a[0]))\n";
+    let typed = checked(src, "mark_seen");
+    let s: Vec<_> = (typed.resolved.iter())
+        .filter(|r| {
+            &*r.at.item.name == "mark_seen" && text_at(src, "fn mark_seen", r.at.node) == "s"
+        })
+        .map(|r| r.to.clone())
+        .collect();
+    let check::Resolution::Binds(v) = &s[0] else {
+        panic!("{s:?}")
+    };
+    assert_eq!(
+        s,
+        [check::Resolution::Binds(*v), check::Resolution::Var(*v)]
+    );
+    assert_ne!(*v, ty::VarRef::Local(typed.params[0]));
+    let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
+    assert_eq!(c.run("").output, "YES\n");
+}

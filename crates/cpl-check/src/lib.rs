@@ -626,6 +626,8 @@ struct Env {
     /// The names this body binds that no declaration gave.
     syms: BodySyms,
     scopes: Vec<HashMap<String, LocalId>>,
+    /// Each alias's own local, which facts name, and the local its reads are (`shapes.rs`).
+    aliases: std::collections::BTreeMap<LocalId, LocalId>,
     self_local: Option<LocalId>,
     /// What the fn being checked yields or lends.
     region: Option<(bool, Ty)>,

@@ -134,6 +134,7 @@ impl<'a> Infer<'a> {
     pub(super) fn lookup(&self, name: &str) -> Option<(VarRef, Ty)> {
         for (depth, s) in self.b.env.scopes.iter().enumerate().rev() {
             if let Some(id) = s.get(name) {
+                let id = self.b.env.aliases.get(id).unwrap_or(id);
                 return Some(if self.top_code() {
                     let _ = depth;
                     (VarRef::Global(*id), self.tops.globals[*id].ty.clone())

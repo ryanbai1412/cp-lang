@@ -86,7 +86,7 @@ fn every_case_holds_in_the_editor() {
     assert!(rest.is_empty(), "{}", shown(&rest));
     // Reads the editor still misses (fields walks, shaped impl headers, `?mut` aliases): only
     // ever lowered, to 0.
-    const MISSED: usize = 1;
+    const MISSED: usize = 0;
     assert!(
         missed.len() <= MISSED,
         "{} > {MISSED} missed:\n{}",

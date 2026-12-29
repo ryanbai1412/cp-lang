@@ -43,6 +43,14 @@ impl Infer<'_> {
         let first = self.b.env.locals.iter().position(|x| x.name == name);
         (first == Some(l)).then_some((l, p.mutable))
     }
+    /// What a read of `name`, which code reads as `v`, names: an alias's own local, else `v`.
+    pub(super) fn read_fact(&self, name: &str, v: VarRef) -> VarRef {
+        let own = (self.b.env.scopes.iter().rev()).find_map(|s| s.get(name));
+        match own.filter(|a| self.b.env.aliases.contains_key(a)) {
+            Some(a) => VarRef::Local(*a),
+            None => v,
+        }
+    }
     /// `if let s = seen`: where this copy is passed `seen`, `s` is another name for it and the
     /// test holds; where it is not, the test fails and `s` is an unset owned slot.
     pub(super) fn opt_mut_cond(
@@ -63,7 +71,16 @@ impl Infer<'_> {
         let name = t.text().to_string();
         let mk = |kind, ty| TExpr { kind, ty, span };
         if passed {
-            self.b.env.scopes.last_mut()?.insert(name, l);
+            // `s` reads `seen`'s local, but is its own binding to the editor: an alias.
+            let alias = Local {
+                name: name.clone(),
+                ..self.b.env.locals[l].clone()
+            };
+            self.b.env.locals.push(alias);
+            let a = self.b.env.locals.len() - 1;
+            self.b.env.aliases.insert(a, l);
+            self.binds(VarRef::Local(a), &t);
+            self.b.env.scopes.last_mut()?.insert(name, a);
             return Some(self.cond_in(more, span));
         }
         let inner = self.optional_of(&self.b.env.locals[l].ty)?;
