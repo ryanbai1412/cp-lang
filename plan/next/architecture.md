@@ -211,8 +211,12 @@ tooling built on it needs (Ryan, 2026-12-28):
    1. `land` runs every suite the change reaches, from crate dependencies plus file globs
       (`spec/`, `std/`, `web/` docs, `tests/debt.toml`, status rows): a green local run means
       green CI.
-   2. A case's expected result lives in the case file; `status.tsv`, `instances.tsv` and
-      `corpus.tsv` stop being rewritten by runs.
+   2. A case's expected result lives in the case file (already so: `// expect:`, `// has:`
+      pins wording). Measured over the last 150 `status.tsv` commits: 7,030 new rows, ~110
+      verdict changes, 81 pass-row note edits, so its churn is real records, not rewrites. The
+      gap was new cases' C++ rows, which a front-end run never writes and CI's total run
+      requires: `--changed` now builds C++ when a changed case has none, and land refuses
+      rows its suites recorded but the commits lack. `instances.tsv` churn is still open.
    3. Properties over every case, not examples only: each read scope decides names its
       binder in the editor (`diag_spans.rs`, ratcheted to 0); formatting twice changes
       nothing and keeps meaning; lowering and optimizing keep the interpreter's output; every

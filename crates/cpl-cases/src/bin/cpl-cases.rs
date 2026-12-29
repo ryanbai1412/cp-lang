@@ -13,7 +13,8 @@
 //! cpl-cases std-rename --bin BIN MODULE [PART,...]
 //!
 //! Runs the cases whose ids contain a PART (every case without one), or with `--changed` the
-//! case files changed since origin/main, and records their rows in `tests/status.tsv`.
+//! case files changed since origin/main, and records their rows in `tests/status.tsv`. A changed
+//! case with no C++ row yet builds the changed cases' C++ too: CI's full run needs every row.
 //! `--focused` runs the pinned corpus of `tests/focused.txt` and fails over its budget
 //! (check bench.focused-front).
 //! `merge` records rows another run wrote instead, such as CI's shards' `status.tsv`
@@ -133,6 +134,11 @@ fn main() -> ExitCode {
     if listed.as_ref().is_some_and(|ids| ids.is_empty()) {
         println!("cpl-cases: no case file changed since origin/main");
         return ExitCode::SUCCESS;
+    }
+    let unbuilt = listed.as_ref().filter(|_| changed && !cxx);
+    if let Some(case) = unbuilt.and_then(|ids| run::without_cxx(&root, ids)) {
+        println!("cpl-cases: {case} has no C++ row yet; building the changed cases' C++ too");
+        cxx = true;
     }
     run::init(run::Config {
         root,

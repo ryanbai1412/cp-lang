@@ -431,6 +431,11 @@ fn front_times(cases: &[(String, PathBuf)]) -> String {
     text
 }
 
+/// [`status::without_cxx`] of `tests/status.tsv`.
+pub fn without_cxx(root: &Path, ids: &BTreeSet<String>) -> Option<String> {
+    status::without_cxx(&status::read(&root.join(STATUS)), ids)
+}
+
 /// The ids of the case files changed since origin/main: committed, staged, edited or new.
 pub fn changed(root: &Path) -> BTreeSet<String> {
     let git = |args: &[&str]| {

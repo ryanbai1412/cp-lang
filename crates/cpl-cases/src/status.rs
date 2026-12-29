@@ -319,6 +319,20 @@ pub fn by_case(rows: &Rows) -> BTreeMap<&str, &Row> {
     out
 }
 
+/// The first of `ids` listed with no C++ row though it runs, or with no row at all (a new
+/// case): a front-end run leaves it so, and CI's full run, which needs every row, refuses it.
+pub fn without_cxx<'a>(listed: &Rows, ids: impl IntoIterator<Item = &'a String>) -> Option<String> {
+    let lacks = |id: &&String| {
+        let rows: Vec<&Key> = (listed.range(Key::new(id, "", "")..))
+            .map(|(k, _)| k)
+            .take_while(|k| &k.case == *id)
+            .collect();
+        let runs = rows.iter().any(|k| k.stage == "run");
+        rows.is_empty() || runs && !rows.iter().any(|k| k.stage == "run" && k.config == "cpp")
+    };
+    ids.into_iter().find(lacks).cloned()
+}
+
 /// The cases whose every row passes.
 pub fn passing(rows: &Rows) -> BTreeSet<String> {
     (by_case(rows).into_iter())
@@ -549,6 +563,33 @@ mod tests {
         let cases = by_case(&rows);
         assert_eq!(cases["a"].verdict, "split");
         assert_eq!(cases["b"].verdict, "pass");
+    }
+
+    #[test]
+    fn a_changed_case_with_no_cpp_row_wants_cpp_built() {
+        let rows = parse(
+            "a.cp\tcheck\tnext\tpass\t\nb.cp\tcheck\tnext\tpass\t\nb.cp\trun\tinterp\tpass\t\n\
+             c.cp\tcheck\tnext\tpass\t\nc.cp\trun\tcpp\tpass\t\nc.cp\trun\tinterp\tpass\t\n",
+        )
+        .unwrap();
+        let first = |ids: &[&str]| {
+            without_cxx(
+                &rows,
+                &ids.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
+            )
+        };
+        assert_eq!(
+            first(&["a.cp", "c.cp"]),
+            None,
+            "a reject case has no run rows to build"
+        );
+        assert_eq!(first(&["a.cp", "b.cp"]).as_deref(), Some("b.cp"));
+        assert_eq!(
+            first(&["c.cp", "a.c"]).as_deref(),
+            Some("a.c"),
+            "a new case has no row"
+        );
+        assert_eq!(first(&["b.cp2"]).as_deref(), Some("b.cp2"));
     }
 
     #[test]

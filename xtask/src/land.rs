@@ -59,7 +59,7 @@ fn suites(root: &Path) -> bool {
     let reached = crate::suites::reached(root, &files);
     let ids: Vec<&str> = reached.iter().map(|(id, _)| id.as_str()).collect();
     eprintln!("land: suites {}", ids.join(" "));
-    reached.iter().all(|(id, cmd)| {
+    let ran = reached.iter().all(|(id, cmd)| {
         let start = std::time::Instant::now();
         let ok = crate::run(root, "sh", &["-c", cmd]);
         let took = start.elapsed().as_secs_f64();
@@ -68,7 +68,18 @@ fn suites(root: &Path) -> bool {
             if ok { "ok" } else { "FAILED" }
         );
         ok
-    })
+    });
+    // A suite that records rows (cases into tests/status.tsv) found what the commits lack.
+    let dirty = crate::output(
+        root,
+        "git",
+        &["status", "--porcelain", "--untracked-files=no"],
+    );
+    if let Some(d) = dirty.as_deref().filter(|d| !d.trim().is_empty()) {
+        eprintln!("land: the suites changed tracked files; commit them, then land:\n{d}");
+        return false;
+    }
+    ran
 }
 
 /// Carry a stopped rebase through conflicts in generated files: while every conflicted file is
