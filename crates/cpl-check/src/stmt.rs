@@ -1266,7 +1266,7 @@ impl<'a> Infer<'a> {
                     span,
                 };
                 let hi = self.expr(&count, Some(&Ty::Int));
-                let hi = self.coerce(hi, &Ty::Int, Why::Unsaid);
+                let hi = self.coerce(hi, &Ty::Int, Why::Repeat);
                 self.b.loops += 1;
                 self.b.scopes.push(HashMap::new());
                 let var = self.temp("$each", Ty::Int);

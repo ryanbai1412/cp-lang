@@ -137,3 +137,10 @@ fn a_prefix_operand_says_what_its_operator_takes() {
     let (notes, _) = mismatch(src, "a)");
     assert_eq!(notes, ["`not` takes `Bool`"]);
 }
+
+#[test]
+fn a_repeat_count_says_it_is_an_int() {
+    let src = "repeat \"s\":\n    print(1)\n";
+    let (notes, _) = mismatch(src, "\"s\"");
+    assert_eq!(notes, ["a `repeat` count is `Int`"]);
+}

@@ -29,6 +29,8 @@ pub(super) enum Why {
     Branch(Span),
     /// The operand of `-x`, `not x` or `~x`.
     Prefix(UnOp),
+    /// A `repeat n:` loop's count.
+    Repeat,
 }
 
 impl Infer<'_> {
@@ -85,6 +87,9 @@ impl Infer<'_> {
                 (msg.labels).push((self.b.item.at(at), gives));
             }
             Why::Branch(_) => {}
+            Why::Repeat => msg
+                .notes
+                .push(format!("a `repeat` count is `{}`", self.show(want))),
             Why::Prefix(op) => msg
                 .notes
                 .push(format!("`{op}` takes `{}`", self.show(want))),
