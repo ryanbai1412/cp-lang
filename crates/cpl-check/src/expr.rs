@@ -662,8 +662,11 @@ impl<'a> Infer<'a> {
                 mutable: p.is_mut,
             });
         }
-        let ret = l.ret().map(|t| self.body_ty(&t, &mut pre));
+        let ret = l
+            .ret()
+            .map(|t| (self.body_ty(&t, &mut pre), Why::Written(self.at(&t))));
         self.b.moving = l.is_move();
+        let ret = ret.as_ref().map(|(t, why)| Want::new(t, *why));
         let v = self.lambda_of(params, ret, LamBody::Arm(body), want, span);
         block(pre, v)
     }

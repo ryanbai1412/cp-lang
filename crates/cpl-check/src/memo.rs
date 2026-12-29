@@ -189,7 +189,7 @@ impl Infer<'_> {
         self.b.recur = Some(name.clone());
         let wrapper = self.lambda_of(
             params,
-            Some(value.clone()),
+            Some(Want::bare(&value)),
             LamBody::Built(Box::new(built)),
             None,
             span,
@@ -202,7 +202,7 @@ impl Infer<'_> {
         let clear_body = mk(TK::Block(vec![TStmt::Assign(place, fresh)], None), Ty::Unit);
         let clear_fn = self.lambda_of(
             Vec::new(),
-            Some(Ty::Unit),
+            Some(Want::UNIT),
             LamBody::Ready(Box::new(clear_body)),
             None,
             span,

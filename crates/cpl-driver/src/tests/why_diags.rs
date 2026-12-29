@@ -257,3 +257,17 @@ fn a_domain_method_argument_names_its_parameter() {
     assert_eq!(notes.len(), 1, "{notes:?}");
     assert!(notes[0].starts_with("`nth`'s parameter"), "{notes:?}");
 }
+
+#[test]
+fn a_nested_fn_result_points_at_its_written_type() {
+    let src = "fn f(b: Bool) -> Int:\n    fn g(c: Bool) -> Int:\n        if c:\n            1\n        else:\n            \"s\"\n    g(b)\nprint(f(true))\n";
+    let (_, labels) = mismatch(src, "\"s\"");
+    assert_eq!(labels, ["Int"]);
+}
+
+#[test]
+fn a_lambda_result_points_at_its_written_type() {
+    let src = "let h = (c: Bool) -> Int => if c: 1 else: \"s\"\nprint(h(true))\n";
+    let (_, labels) = mismatch(src, "\"s\"");
+    assert_eq!(labels, ["Int"]);
+}

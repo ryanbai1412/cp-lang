@@ -249,7 +249,7 @@ impl<'a> Infer<'a> {
     pub(super) fn lambda_of(
         &mut self,
         params: Vec<LamParam>,
-        ret_ty: Option<Ty>,
+        ret_ty: Option<Want<'_>>,
         body: LamBody<'_, 'a>,
         want: Option<&Ty>,
         span: Span,
@@ -369,11 +369,9 @@ impl<'a> Infer<'a> {
         let saved_region = self.b.region.take();
         let saved_loops = std::mem::take(&mut self.b.loops);
         let saved_frames = std::mem::take(&mut self.b.loop_frames);
-        let ret = match ret_ty {
-            Some(t) => t,
-            None => er.unwrap_or_else(|| self.new_ty(VarKind::Lambda, span)),
-        };
-        self.b.ret = (ret.clone(), Why::Unsaid);
+        let ret_ty = ret_ty.map(|w| (w.ty.clone(), w.why));
+        let (ret, why) = ret_ty.unwrap_or_else(|| (self.open_ret(er, span), Why::Unsaid));
+        self.b.ret = (ret.clone(), why);
         // The body sees its own signature, so a lambda bound by `let` can call itself (R06.2.3).
         // A nested `fn` was made before its block was checked; it also sees its siblings.
         let (id, group) = self.lambda_id(pre, &ptys, &ret);
@@ -419,7 +417,7 @@ impl<'a> Infer<'a> {
         let before = open.map(|v| (v, self.mark()));
         let b = match unit || falls {
             true => self.lambda_effect(body, vals, &ret, span),
-            false => self.lambda_value(body, vals, &ret),
+            false => self.lambda_value(body, vals, Want::new(&ret, why)),
         };
         let b = match &b.kind {
             _ if unit || falls => b,
@@ -487,11 +485,16 @@ impl<'a> Infer<'a> {
         })
     }
     /// A lambda's body checked as its result.
-    fn lambda_value(&mut self, body: LamBody<'_, 'a>, vals: Vec<TExpr>, ret: &Ty) -> TExpr {
+    fn open_ret(&mut self, er: Option<Ty>, span: Span) -> Ty {
+        er.unwrap_or_else(|| self.new_ty(VarKind::Lambda, span))
+    }
+
+    fn lambda_value(&mut self, body: LamBody<'_, 'a>, vals: Vec<TExpr>, want: Want<'_>) -> TExpr {
+        let ret = want.ty;
         match body {
-            LamBody::Arm(b) => self.arm_body(&b, Some(Want::bare(ret))),
-            LamBody::Fn(next::FnBody::Block(b)) => self.block(&b, Some(Want::bare(ret))),
-            LamBody::Fn(next::FnBody::Expr(e)) => self.expr(&e, Some(ret)),
+            LamBody::Arm(b) => self.arm_body(&b, Some(want)),
+            LamBody::Fn(next::FnBody::Block(b)) => self.block(&b, Some(want)),
+            LamBody::Fn(next::FnBody::Expr(e)) => self.expr_for(&e, Some(want)),
             LamBody::Built(f) => f(self, vals, ret),
             LamBody::Ready(e) => *e,
         }

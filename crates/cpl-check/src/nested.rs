@@ -110,6 +110,10 @@ impl Infer<'_> {
         self.b.nested = Some(id);
         self.b.recur = name.map(str::to_string);
         self.b.moving = fd.is_move();
+        let ret = match fd.ret().and_then(|r| r.ty()) {
+            Some(t) => Want::new(&ret, Why::Written(self.at(&t))),
+            None => Want::bare(&ret),
+        };
         let v = self.lambda_of(params, Some(ret), body, None, span);
         self.b.nested = None;
         self.b.recur = None;
