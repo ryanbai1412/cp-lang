@@ -125,10 +125,10 @@ enum Dir = N | E | S | W  // one-line plain enum
 - **Records (`type`)** are structural and support both field names (`p.x`) and positional indexing (`p.0`).
 - **Structs and enums** are nominal. Seven core traits derive automatically whenever all fields support them: `Index`, `Seq`, `Eq`, `Ord`, `Hash`, `Show`, and `Read`. An enum orders by variant, in declaration order, then by the variant's fields, so `events.sort()` puts every `Open` before every `Close`. A written `impl` replaces a derived one everywhere: with `impl Read for Cell: fn read(mut input: Input) -> Cell`, which reads its parts with `input.read()`, `let moves: [n]Move = read()` reads each `Cell` inside each `Move` through it.
 - Automatic tagged-enum input with `@tags("...")` is specified but not yet implemented. Use explicit character matching as shown in [I/O & formatting](/docs/guides/io-and-formatting).
-- **`for f in fields(x)`** runs its body once per field of a struct, record or tuple, in declaration order, with `f` that field; `for (a, b) in fields(x, y)` walks two values of one type in step. The loop is unrolled when the program is compiled, so each `f` has its own type, the body has no `break` or `continue`, and a generic fn can use it on whatever it is given:
+- **`for f in fields(x)`** runs its body once per field of a struct, record or tuple, in declaration order, with `f` that field; `for (a, b) in fields(x, y)` walks two values of one type in step. The loop is unrolled when the program is compiled, so each `f` has its own type and the body has no `break` or `continue`. A generic fn's walk is checked once: a field has only what a `where fields(T): Tr` bound says of every field, and each call checks the bound field by field:
 
   ```cp CP Lang 0.3
-  fn same<T>(a: T, b: T) -> Int:
+  fn same<T>(a: T, b: T) -> Int where fields(T): Eq:
       var n = 0
       for (x, y) in fields(a, b):
           if x == y:
@@ -206,7 +206,7 @@ A lambda `() => e` is accepted too.
 A last positional parameter written `..xs: Ts` takes every remaining positional argument as one tuple; `Ts` is a type parameter, bound per call to the tuple's type, so the arguments can differ in type. Walk them with `fields`:
 
 ```cp
-fn show_line<Ts>(..xs: Ts):
+fn show_line<Ts>(..xs: Ts) where fields(Ts): Show:
     for x in fields(xs):
         print(x)
 
