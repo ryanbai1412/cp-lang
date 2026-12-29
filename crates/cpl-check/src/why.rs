@@ -23,6 +23,8 @@ pub(super) enum Why {
     Beside(Span),
     /// The optional at this span that a `??` falls back from.
     Fallback(Span),
+    /// A range's step, always an integer.
+    Step,
 }
 
 impl Infer<'_> {
@@ -74,6 +76,9 @@ impl Infer<'_> {
                 (msg.labels).push((self.b.item.at(at), from));
             }
             Why::Fallback(_) => {}
+            Why::Step => msg
+                .notes
+                .push(format!("a range's step is `{}`", self.show(want))),
             Why::Ret(f) => {
                 let fd = self.items.f(f);
                 if shown(&fd.name) {

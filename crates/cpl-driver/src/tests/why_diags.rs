@@ -101,3 +101,10 @@ fn a_fallback_points_at_its_optional() {
     let (_, labels) = mismatch(src, "\"s\"");
     assert_eq!(labels, ["m.get(1)"]);
 }
+
+#[test]
+fn a_range_step_says_it_is_an_int() {
+    let src = "fn f(a: Int):\n    for i in 0..a by \"x\":\n        print(i)\nf(1)\n";
+    let (notes, _) = mismatch(src, "\"x\"");
+    assert_eq!(notes, ["a range's step is `Int`"]);
+}

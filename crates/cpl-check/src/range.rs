@@ -628,7 +628,7 @@ impl Infer<'_> {
             let by = match step {
                 Some(k) => {
                     let k = self.expr(k, Some(&Ty::Int));
-                    self.int_end(k, Why::Unsaid)
+                    self.int_end(k, Why::Step)
                 }
                 None => lit(TK::Int(1), Ty::Int),
             };
@@ -751,7 +751,7 @@ impl Infer<'_> {
         let step = match step {
             Some(k) => {
                 let k = self.expr(k, Some(&Ty::Int));
-                self.coerce(k, &Ty::Int, Why::Unsaid)
+                self.coerce(k, &Ty::Int, Why::Step)
             }
             None => int(TK::Int(1)),
         };
@@ -813,7 +813,7 @@ impl Infer<'_> {
         let step = match step {
             Some(k) => {
                 let k = self.expr(k, Some(&Ty::Int));
-                self.int_end(k, Why::Unsaid)
+                self.int_end(k, Why::Step)
             }
             None => TExpr {
                 kind: TK::Int(1),
@@ -823,9 +823,12 @@ impl Infer<'_> {
         };
         vec![lo, hi, step]
     }
-    /// An `Int` range's end, step or bound.
+    /// An `Int` range's end, step or bound. A step is only ever an `Int`, so one of another type
+    /// is a plain mismatch, not ends with no `Endpoint` impl.
     fn int_end(&mut self, v: TExpr, why: Why) -> TExpr {
-        if !matches!(self.shallow(&v.ty), Ty::Int | Ty::Range(..)) && !self.is_error(&v.ty) {
+        let step = matches!(why, Why::Step);
+        if !step && !matches!(self.shallow(&v.ty), Ty::Int | Ty::Range(..)) && !self.is_error(&v.ty)
+        {
             let t = self.show(&v.ty);
             let said = match self.rows.role_trait(Role::Endpoint) {
                 // Ends whose type has no `@role(endpoint)` impl make no range.
