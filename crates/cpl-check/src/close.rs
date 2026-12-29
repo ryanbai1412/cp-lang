@@ -87,7 +87,10 @@ impl Infer<'_> {
                         c
                     }
                 },
-                None => failed.unwrap_or(Cause::Unobserved(origin)),
+                None => failed.unwrap_or_else(|| match self.sink.damage_over(&origin) {
+                    Some(d) => Cause::Parse(d.clone()),
+                    None => Cause::Unobserved(origin),
+                }),
             };
             if let Ty::Var(r) = root {
                 self.b.tys[r].solved = Some(Ty::Error(cause));

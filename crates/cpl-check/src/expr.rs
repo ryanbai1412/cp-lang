@@ -1717,6 +1717,9 @@ impl Infer<'_> {
 
     /// `[a, b, c]`.
     pub(super) fn list(&mut self, l: &next::ListExpr, want: Option<&Ty>, span: Span) -> TExpr {
+        if l.unclosed() {
+            self.sink.damage(self.b.item.at(span));
+        }
         let xs: Vec<next::Expr> = l.elems().collect();
         self.list_literal(&xs, want, span)
     }

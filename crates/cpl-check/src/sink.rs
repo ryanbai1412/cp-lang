@@ -67,6 +67,12 @@ impl Sink {
     pub(super) fn is_damaged(&self, at: &SourceId) -> bool {
         self.damaged.contains(at)
     }
+    /// The damage `at` lies in, if any.
+    pub(super) fn damage_over(&self, at: &SourceId) -> Option<&SourceId> {
+        (self.damaged.iter()).find(|d| {
+            d.item == at.item && d.span.start <= at.span.start && at.span.end <= d.span.end
+        })
+    }
     pub(super) fn say(&mut self, msg: Msg) {
         self.said.push(msg);
     }

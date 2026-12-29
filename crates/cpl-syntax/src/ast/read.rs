@@ -73,11 +73,21 @@ impl super::Arg {
     }
 }
 
+/// Whether the source never closes `node`: its closer is missing, or one the lexer supplied.
+fn unclosed(node: &SyntaxNode, closers: &[TokenKind]) -> bool {
+    !own_tokens(node)
+        .last()
+        .is_some_and(|t| closers.contains(&t.kind()) && !t.span().is_empty())
+}
+
 impl super::ArgList {
-    /// Whether the source never closes it: its closer is missing, or one the lexer supplied.
     pub fn unclosed(&self) -> bool {
-        !own_tokens(&self.0).last().is_some_and(|t| {
-            matches!(t.kind(), TokenKind::RParen | TokenKind::RBrace) && !t.span().is_empty()
-        })
+        unclosed(&self.0, &[TokenKind::RParen, TokenKind::RBrace])
+    }
+}
+
+impl super::ListExpr {
+    pub fn unclosed(&self) -> bool {
+        unclosed(&self.0, &[TokenKind::RBracket])
     }
 }
