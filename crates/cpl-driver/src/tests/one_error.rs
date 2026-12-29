@@ -467,3 +467,16 @@ fn a_lambda_of_the_wrong_arity_is_one_error() {
         "{ds:#?}"
     );
 }
+
+#[test]
+fn a_test_over_a_value_with_no_such_member_is_one_error() {
+    let ds: Vec<String> = diags("print(any(x > 1 for x in 5))\n")
+        .iter()
+        .map(|d| d.to_string())
+        .collect();
+    assert_eq!(ds.len(), 1, "{ds:#?}");
+    assert!(
+        ds[0].contains("E0203: `Int` has no member `any`"),
+        "{ds:#?}"
+    );
+}

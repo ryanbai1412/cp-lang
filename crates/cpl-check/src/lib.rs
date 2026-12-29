@@ -99,6 +99,7 @@ mod sink;
 mod stmt;
 mod synth;
 mod targs;
+mod test_form;
 mod top;
 mod types;
 use multitest::multitest;

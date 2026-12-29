@@ -9,7 +9,7 @@
 "crates/cpl-driver/src/lib.rs" = 12
 
 [file-lines]
-"crates/cpl-check/src/call.rs" = 1525
+"crates/cpl-check/src/call.rs" = 1425
 "crates/cpl-check/src/domain.rs" = 850
 "crates/cpl-check/src/expr.rs" = 1775
 "crates/cpl-check/src/lib.rs" = 1925
@@ -190,7 +190,7 @@
 
 [wildcard-arms]
 "crates/cpl-check/src/assign.rs" = 6
-"crates/cpl-check/src/call.rs" = 20
+"crates/cpl-check/src/call.rs" = 19
 "crates/cpl-check/src/cases.rs" = 1
 "crates/cpl-check/src/cell.rs" = 6
 "crates/cpl-check/src/domain.rs" = 16
