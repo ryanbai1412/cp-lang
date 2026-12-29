@@ -16,6 +16,24 @@ impl<'a> Infer<'a> {
     pub(super) fn list_struct(&mut self, span: Span) -> Option<StructId> {
         self.list_made(span).ok()
     }
+    /// Why each operand of `op` is wanted as its type: as its other side when that side has the
+    /// type, else by `op`; a shift's count is `op`'s.
+    fn operand_whys(
+        &self,
+        op: BinOp,
+        (l, r): (&TExpr, &TExpr),
+        (want, rhs): (&Ty, &Ty),
+        (logic, shift): (bool, bool),
+    ) -> (Why, Why) {
+        let beside = |side: &TExpr, t: &Ty, count: bool| {
+            if self.shallow(&side.ty) == *t && !logic && !count {
+                Why::Beside(side.span)
+            } else {
+                Why::Infix(op)
+            }
+        };
+        (beside(r, want, false), beside(l, rhs, shift))
+    }
     pub(super) fn binary(&mut self, op: BinOp, l: TExpr, r: TExpr, span: Span) -> TExpr {
         if let Some(cause) = self.top_error(&l.ty).or_else(|| self.top_error(&r.ty)) {
             return Self::error_said(span, cause);
@@ -86,9 +104,9 @@ impl<'a> Infer<'a> {
             true => Ty::Int,
             false => self.op_rhs(op, &want).unwrap_or_else(|| want.clone()),
         };
-        let why = if logic { Why::Infix(op) } else { Why::Unsaid };
-        let l = self.coerce(l, &want, why);
-        let r = self.coerce(r, &rhs, why);
+        let (wl, wr) = self.operand_whys(op, (&l, &r), (&want, &rhs), (logic, shift));
+        let l = self.coerce(l, &want, wl);
+        let r = self.coerce(r, &rhs, wr);
         if op == BinOp::Coalesce {
             self.err(span, Unbuilt::Operator);
         }

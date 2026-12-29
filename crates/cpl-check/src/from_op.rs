@@ -234,7 +234,8 @@ impl Infer<'_> {
         let x = if t == x.ty {
             x
         } else {
-            self.coerce(x, &t, Why::Unsaid)
+            // An `Int` needle narrows to the set's integer range, checked when it runs.
+            self.coerce(x, &t, Why::Checked)
         };
         TExpr {
             ty: Ty::Bool,

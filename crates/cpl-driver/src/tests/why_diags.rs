@@ -360,3 +360,16 @@ fn a_default_names_its_parameter() {
     let (notes, _) = mismatch(src, "\"s\"");
     assert_eq!(notes, ["`f`'s parameter `x` is `Int`"]);
 }
+
+#[test]
+fn an_arithmetic_operand_points_at_its_other_side() {
+    let (_, labels) = mismatch("let x: U64 = 1\nprint(x + 1.5)\n", "x +");
+    assert_eq!(labels, ["1.5"]);
+    let (notes, labels) = mismatch("print(true + true)\n", "true +");
+    assert_eq!(
+        (notes, labels),
+        (vec!["`+` takes `Int`s".to_string()], vec![])
+    );
+    let (notes, _) = mismatch("print(1 << 1.5)\n", "1.5");
+    assert_eq!(notes, ["`<<` takes `Int`s"]);
+}
