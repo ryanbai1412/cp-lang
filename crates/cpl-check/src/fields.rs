@@ -275,7 +275,7 @@ impl Infer<'_> {
                 m.labels
                     .push((at, format!("at the field `{field}: {shown}`")));
             }
-            self.walk_errs.push(m);
+            self.sink.hold(m);
         }
     }
     /// A `break` or `continue` with no loop of its own inside a walk, which has none to leave.

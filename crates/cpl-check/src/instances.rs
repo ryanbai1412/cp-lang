@@ -44,7 +44,7 @@ impl Infer<'_> {
         self.sticky.ids.insts.insert((body, targs.clone()), k);
         let (tf, inner) = self.said_in(|cx| cx.nested(g, k, Some(targs)));
         let fixed = std::mem::take(&mut self.copies.inst_done);
-        let mut said = std::mem::take(&mut self.walk_errs);
+        let mut said = self.sink.take_held();
         said.extend(inner);
         for m in said {
             self.sink.say_once(m);

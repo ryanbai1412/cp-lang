@@ -550,8 +550,6 @@ struct Infer<'a> {
     /// The judge the build is for, for its memory limit (R03.1.9).
     judge: Option<cpl_base::build::Judge>,
     sink: sink::Sink,
-    /// What an instance copy found wrong inside its walks, each with its field (R08.2.13).
-    walk_errs: Vec<Msg>,
     /// The place binding (`let p = mut a[i]`) being checked.
     place: place::Placing,
     /// While a finished body is zonked, how its types name a result's fresh domains (R02.9.3).
@@ -930,7 +928,6 @@ impl<'a> Checker<'a> {
             values: consts,
             keyed,
             checks,
-            walk_errs: Vec::new(),
             items,
             names,
             item_errors,
