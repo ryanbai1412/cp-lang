@@ -1119,7 +1119,7 @@ impl<'a> Infer<'a> {
             (&recv_ty, self.shallow(st)),
             (Ty::Clo(c), Ty::Fn(ps, ..)) if self.clo_sig(c).0.len() == ps.len()
         );
-        let direct = !(scalar || clo) && self.unify(&recv.ty, st);
+        let direct = !(scalar || clo) && self.unify_or_clash(&recv.ty, st).is_ok();
         let coerced = !(scalar || clo || direct) && self.coercion(&recv_ty, st).is_some();
         (scalar || clo || direct || coerced).then_some(direct)
     }

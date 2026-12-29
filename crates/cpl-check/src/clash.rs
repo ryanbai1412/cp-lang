@@ -19,12 +19,32 @@ impl Clash {
 }
 
 impl Infer<'_> {
-    /// Unifies `have` with `want`; on failure, what the comparison met.
-    pub(super) fn unify_or_clash(&mut self, have: &Ty, want: &Ty) -> Result<(), Clash> {
-        if self.unify(have, want) {
-            return Ok(());
+    /// A value flows into a slot of type `want`. The closed list of conversions lives here.
+    /// How `a` and `b` could be one type, nothing solved: an unknown fits anything, and a part
+    /// that is an earlier error is that error's, unless another part is a real mismatch.
+    pub(super) fn fit(&self, a: &Ty, b: &Ty) -> Result<(), Clash> {
+        match (self.shallow(a), self.shallow(b)) {
+            (Ty::Error(c), _) | (_, Ty::Error(c)) => Err(Clash::AtError(c)),
+            (Ty::Var(_), _) | (_, Ty::Var(_)) => Ok(()),
+            (Ty::Struct(x, xs, _), Ty::Struct(y, ys, _)) if x == y && xs.len() == ys.len() => {
+                let mut at = Ok(());
+                for r in xs.iter().zip(&ys).map(|(p, q)| self.fit(p, q)) {
+                    match r {
+                        Err(Clash::Shape) => return r,
+                        Err(c) if at.is_ok() => at = Err(c),
+                        Ok(()) | Err(Clash::AtError(_)) => {}
+                    }
+                }
+                at
+            }
+            (Ty::Raw(p), Ty::Raw(q)) | (Ty::Ref(p), Ty::Ref(q)) => self.fit(&p, &q),
+            (Ty::Mut(p), Ty::Mut(q)) | (Ty::Lends(p), Ty::Lends(q)) => self.fit(&p, &q),
+            (r, Ty::Int) | (Ty::Int, r) if r.is_int_range() => Ok(()),
+            (p, q) => match p == q {
+                true => Ok(()),
+                false => Err(Clash::Shape),
+            },
         }
-        Err(self.clash(have, want))
     }
     /// What a failed comparison of `have` with `want` met: the first error either holds, or
     /// a real mismatch.

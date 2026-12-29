@@ -295,6 +295,22 @@ impl<'a> Infer<'a> {
             _ => false,
         }
     }
+    /// Unifies `have` with `want`; on failure, what the comparison met.
+    pub(super) fn unify_or_clash(&mut self, have: &Ty, want: &Ty) -> Result<(), Clash> {
+        match self.unify(have, want) {
+            true => Ok(()),
+            false => Err(self.clash(have, want)),
+        }
+    }
+    /// Unifies each pair in turn, stopping at the first that is not one: what it met.
+    pub(super) fn unify_all<'t>(
+        &mut self,
+        pairs: impl IntoIterator<Item = (&'t Ty, &'t Ty)>,
+    ) -> Result<(), Clash> {
+        pairs
+            .into_iter()
+            .try_for_each(|(a, b)| self.unify_or_clash(a, b))
+    }
     /// Leans `a` toward `b` where an expectation or a default only guides inference: a mismatch
     /// left is no verdict here, and the use that compares them says it.
     pub(super) fn guide(&mut self, a: &Ty, b: &Ty) {
@@ -485,33 +501,6 @@ impl<'a> Infer<'a> {
             (vec![TStmt::Let(tmp, v)], read)
         };
         (hold, read)
-    }
-    /// A value flows into a slot of type `want`. The closed list of conversions lives here.
-    /// How `a` and `b` could be one type, nothing solved: an unknown fits anything, and a part
-    /// that is an earlier error is that error's, unless another part is a real mismatch.
-    pub(super) fn fit(&self, a: &Ty, b: &Ty) -> Result<(), Clash> {
-        match (self.shallow(a), self.shallow(b)) {
-            (Ty::Error(c), _) | (_, Ty::Error(c)) => Err(Clash::AtError(c)),
-            (Ty::Var(_), _) | (_, Ty::Var(_)) => Ok(()),
-            (Ty::Struct(x, xs, _), Ty::Struct(y, ys, _)) if x == y && xs.len() == ys.len() => {
-                let mut at = Ok(());
-                for r in xs.iter().zip(&ys).map(|(p, q)| self.fit(p, q)) {
-                    match r {
-                        Err(Clash::Shape) => return r,
-                        Err(c) if at.is_ok() => at = Err(c),
-                        Ok(()) | Err(Clash::AtError(_)) => {}
-                    }
-                }
-                at
-            }
-            (Ty::Raw(p), Ty::Raw(q)) | (Ty::Ref(p), Ty::Ref(q)) => self.fit(&p, &q),
-            (Ty::Mut(p), Ty::Mut(q)) | (Ty::Lends(p), Ty::Lends(q)) => self.fit(&p, &q),
-            (r, Ty::Int) | (Ty::Int, r) if r.is_int_range() => Ok(()),
-            (p, q) => match p == q {
-                true => Ok(()),
-                false => Err(Clash::Shape),
-            },
-        }
     }
     pub(super) fn coerce_by(&mut self, decl: FnId, e: TExpr, want: &Ty) -> TExpr {
         let span = e.span;

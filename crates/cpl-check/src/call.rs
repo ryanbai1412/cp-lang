@@ -1289,7 +1289,7 @@ impl Infer<'_> {
             ArgValue::Checked(v) => {
                 // A place checked already and lent `mut` (a made fn's `mut out`).
                 let place = matches!(v.kind, TK::Var(_) | TK::Field(..));
-                if pmut && a.mutable && place && self.unify(&v.ty, pty) {
+                if pmut && a.mutable && place && self.unify_or_clash(&v.ty, pty).is_ok() {
                     return TArg::Mut((**v).clone());
                 }
                 if pmut {

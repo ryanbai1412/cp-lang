@@ -6,6 +6,16 @@ use super::resolved::Called;
 use super::*;
 
 impl<'a> Infer<'a> {
+    /// The impls of `r` that fit `t`, of the most specific rank: one written for the type
+    /// beats a blanket one (R08.1.2). `Int` has `Into<Char>` and `Into<U64>`: the trait's
+    /// arguments, where known, choose among them.
+    pub(super) fn fitting(&self, t: &Ty, r: &TraitRef) -> Vec<(ImplIdx, Vec<Ty>)> {
+        let r = TraitRef {
+            tr: r.tr,
+            args: r.args.iter().map(|a| self.zonk(a)).collect(),
+        };
+        self.impls().best(t, &r)
+    }
     /// `rt`'s member named `name`; none when nothing anywhere declares that name.
     pub(super) fn member_named(&self, rt: &Ty, name: Option<Sym>) -> Option<decls::Member> {
         self.impls().lookup_member(rt, name?)

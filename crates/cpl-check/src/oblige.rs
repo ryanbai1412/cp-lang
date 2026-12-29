@@ -174,16 +174,6 @@ impl Infer<'_> {
         };
         (args, met)
     }
-    /// The impls of `r` that fit `t`, of the most specific rank: one written for the type
-    /// beats a blanket one (R08.1.2). `Int` has `Into<Char>` and `Into<U64>`: the trait's
-    /// arguments, where known, choose among them.
-    fn fitting(&self, t: &Ty, r: &TraitRef) -> Vec<(ImplIdx, Vec<Ty>)> {
-        let r = TraitRef {
-            tr: r.tr,
-            args: r.args.iter().map(|a| self.zonk(a)).collect(),
-        };
-        self.impls().best(t, &r)
-    }
     /// The bounds `i` states whose arguments fit `r`'s: `T: Cv<Int> + Cv<Bool>` meets `Cv<?U>` by both.
     fn stated(&self, i: usize, r: &TraitRef) -> Vec<TraitRef> {
         let tr = self.items.t(r.tr);
@@ -248,8 +238,8 @@ impl Infer<'_> {
             self.new_set(),
         );
         let args: Vec<Ty> = im.trait_.args.iter().map(|a| sub.ty(a)).collect();
-        let fits = args.iter().zip(&r.args).all(|(a, b)| self.unify(a, b));
-        (fits && self.unify(&Ty::Var(v), &f)).then_some(f)
+        let fits = self.unify_all(args.iter().zip(&r.args)).is_ok();
+        (fits && self.unify_or_clash(&Ty::Var(v), &f).is_ok()).then_some(f)
     }
     /// Whether `t` is an inference variable a pending bound may make a domain: it is bound by
     /// `Domain`, or is an argument an impl of a bound takes a domain for (`N: Next<V>`).
@@ -536,7 +526,7 @@ impl Infer<'_> {
                     None => self.blanket(i, r.tr),
                 });
             };
-            return Some(h.args.iter().zip(&r.args).all(|(a, b)| self.unify(a, b)));
+            return Some(self.unify_all(h.args.iter().zip(&r.args)).is_ok());
         }
         // A record meets a row trait with no impl for it by its fields, each field's type its
         // argument (R08.4.1).
@@ -544,9 +534,8 @@ impl Infer<'_> {
             let Some(fs) = self.impls().row_fields(t, r) else {
                 return Some(false);
             };
-            return Some(
-                (fs.iter()).all(|(i, ft)| r.args.get(*i).is_none_or(|a| self.unify(a, ft))),
-            );
+            let pairs = fs.iter().filter_map(|(i, ft)| Some((r.args.get(*i)?, ft)));
+            return Some(self.unify_all(pairs).is_ok());
         }
         match t {
             Ty::Error(_) => Some(true),
@@ -647,8 +636,11 @@ impl Infer<'_> {
             }
             _ => Vec::new(),
         };
-        open.iter().all(|(a, b)| self.unify(a, b))
-            && args.iter().zip(&r.args).all(|(a, b)| self.unify(a, b))
+        let pairs = open
+            .iter()
+            .map(|(a, b)| (a, b))
+            .chain(args.iter().zip(&r.args));
+        self.unify_all(pairs).is_ok()
     }
     /// The one blanket impl of `r` with trait arguments whose bounds on its target parameter
     /// `i`'s own bounds name: `S: Seq<T>` meets `Into<List<T>>` by
