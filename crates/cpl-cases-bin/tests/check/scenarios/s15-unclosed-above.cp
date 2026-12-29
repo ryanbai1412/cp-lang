@@ -1,5 +1,4 @@
 // S15: `xs.push(foo(` above `xs.push(3)`, one diagnostic.
-// owed: I2b (parser R5 readings); K4 (4.3 drop at parse damage)
 fn add(a: Int, b: Int) -> Int:
     return a + b
 //         ^ resolves param a

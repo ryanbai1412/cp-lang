@@ -80,7 +80,9 @@ fn markers(src: &str) -> Result<Vec<Marker>, String> {
                 i + 1
             ));
         };
-        if col + n > lines[c].len() || !lines[c].is_char_boundary(col + n) {
+        // One caret just past the end marks the end of the line, where a "found the end" sits.
+        let at_end = n == 1 && col == lines[c].len();
+        if !at_end && (col + n > lines[c].len() || !lines[c].is_char_boundary(col + n)) {
             return Err(format!(
                 "line {}: carets past the end of line {}",
                 i + 1,
