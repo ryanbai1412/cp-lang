@@ -34,10 +34,10 @@ impl Infer<'_> {
     pub(super) fn mark(&self) -> Mark {
         Mark {
             said: self.sink.here(),
-            obligations: self.b.obligations.len(),
+            obligations: self.b.close.obligations.len(),
             tys: self.b.solver.tys.end(),
             refused: self.b.refused_names.len(),
-            default_int: self.b.default_int.len(),
+            default_int: self.b.close.default_int.len(),
             failed: self.sink.failed_here(),
             mode: self.b.mode,
             undo: self.b.solver.undo.len(),
@@ -91,7 +91,7 @@ impl Infer<'_> {
     /// Drops everything the checker said since `mark`.
     fn rewind(&mut self, mark: Mark) {
         self.unsay(mark);
-        self.b.default_int.truncate(mark.default_int);
+        self.b.close.default_int.truncate(mark.default_int);
         self.b.mode = mark.mode;
     }
     /// Drops what the checker said since `mark` and keeps what it resolved: for the parts of a
@@ -99,7 +99,7 @@ impl Infer<'_> {
     pub(super) fn unsay(&mut self, mark: Mark) {
         self.drop_made(mark);
         self.sink.rewind(mark.said);
-        self.b.obligations.truncate(mark.obligations);
+        self.b.close.obligations.truncate(mark.obligations);
         self.b.refused_names.truncate(mark.refused);
         // A failure whose diagnostic was unsaid is forgotten; another item's stays.
         for x in self.sink.forget_failed(mark.failed) {
@@ -180,7 +180,7 @@ impl Infer<'_> {
     }
     /// Whether a bound owed since `mark` is on a known type no impl of its trait fits.
     pub(super) fn unmet_since(&self, mark: Mark) -> bool {
-        (self.b.obligations[mark.obligations..].iter()).any(|(t, r, ..)| {
+        (self.b.close.obligations[mark.obligations..].iter()).any(|(t, r, ..)| {
             let t = self.shallow(t);
             !matches!(t, Ty::Var(_))
                 && !(self.impls().impls_of(r.tr)).any(|im| self.impls().fits_impl(im, &t).is_some())

@@ -152,7 +152,7 @@ impl Infer<'_> {
     /// its positions `0..n` before its result meets anything (R04.8.10).
     pub(super) fn settle_list_doms(&mut self, mark: usize) -> Vec<TStmt> {
         let mut out = Vec::new();
-        for (d, n, span) in self.b.list_doms.split_off(mark) {
+        for (d, n, span) in self.b.close.list_doms.split_off(mark) {
             if matches!(self.shallow(&d), Ty::Var(_)) {
                 self.literal_domain(&d, n, span, &mut out);
             }
@@ -174,8 +174,8 @@ impl Infer<'_> {
     /// Where the list literals the call being checked settles start: at its receiver's, when
     /// one was checked before its arguments, else at its arguments'.
     pub(super) fn call_list_mark(&mut self) -> usize {
-        let n = self.b.list_doms.len();
-        self.b.recv_doms.take().map_or(n, |m| m.min(n))
+        let n = self.b.close.list_doms.len();
+        self.b.close.recv_doms.take().map_or(n, |m| m.min(n))
     }
     /// `xs`'s count through its impl of the role trait `tr`'s first getter (`@role(counted)`'s
     /// `len`, `@role(views)`'s end), `xs` read once in `out`.
@@ -203,7 +203,7 @@ impl Infer<'_> {
         };
         self.reach(m);
         let r = decls::TraitRef { tr, args: vec![] };
-        (self.b.obligations).push((ty.clone(), r.clone(), self.b.item.at(span), Origin::Bound));
+        self.owe(ty.clone(), r.clone(), span, Origin::Bound);
         let kind = TK::CallTrait {
             ctx: self.trait_ctx(r.tr, method),
             tr: r,
@@ -275,9 +275,9 @@ impl Infer<'_> {
     /// A receiver converted to `m`'s `self` type `st` unless it is one (`direct`): a read-only
     /// `self` lends it (R05.3.1). A list literal's `D` there settles with the call's arguments.
     pub(super) fn coerce_recv(&mut self, m: FnId, recv: TExpr, st: &Ty, direct: bool) -> TExpr {
-        let mark = self.b.list_doms.len();
+        let mark = self.b.close.list_doms.len();
         let e = self.coerce_self(m, recv, st, direct);
-        self.b.recv_doms = Some(mark);
+        self.b.close.recv_doms = Some(mark);
         e
     }
     fn coerce_self(&mut self, m: FnId, recv: TExpr, st: &Ty, direct: bool) -> TExpr {

@@ -215,7 +215,7 @@ impl<'a> Infer<'a> {
     /// the body is an `Int` (R08.2.11).
     fn unwritten_param(&mut self, t: &Ty) -> Ty {
         if matches!(self.shallow(t), Ty::Var(_)) {
-            self.b.default_int.push(t.clone());
+            self.b.close.default_int.push(t.clone());
         }
         t.clone()
     }

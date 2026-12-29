@@ -543,7 +543,7 @@ impl Infer<'_> {
                 tr,
                 args: args.clone(),
             };
-            (cx.b.obligations).push((r_ty.clone(), r, cx.b.item.at(span), Origin::Bound));
+            (cx.b.close.obligations).push((r_ty.clone(), r, cx.b.item.at(span), Origin::Bound));
             let c = cx.slot(ty.clone(), n);
             let at = |kind| TExpr {
                 kind,

@@ -75,7 +75,7 @@ impl Infer<'_> {
             tr,
             args: vec![elem.clone()],
         };
-        (self.b.obligations).push((lty.clone(), tr.clone(), self.b.item.at(span), Origin::Bound));
+        self.owe(lty.clone(), tr.clone(), span, Origin::Bound);
         let tmp = self.temp(name, lty.clone());
         let read = TExpr {
             kind: TK::Var(tmp),
@@ -466,7 +466,7 @@ impl Infer<'_> {
             self.b.item.at(span),
             Origin::Bound,
         );
-        self.b.obligations.push(o);
+        self.b.close.obligations.push(o);
         let kind = TK::CallTrait {
             ctx: self.trait_ctx(tr.tr, n),
             tr,

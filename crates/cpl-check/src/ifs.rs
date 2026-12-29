@@ -122,10 +122,10 @@ impl Infer<'_> {
         if narrows {
             self.solve();
         }
-        let n = self.b.assumed.len();
+        let n = self.b.close.assumed.len();
         if let TK::HasBound(t, r) = &c.kind {
             if let Ty::Param(i) = self.shallow(t) {
-                self.b.assumed.push((i, r.clone()));
+                self.b.close.assumed.push((i, r.clone()));
             }
         }
         // A bound test that failed to check is the error: the branch it narrows is downstream of it.
@@ -136,7 +136,7 @@ impl Infer<'_> {
         if narrows {
             self.solve();
         }
-        self.b.assumed.truncate(n);
+        self.b.close.assumed.truncate(n);
         self.close_scope(Span::new(c.span.start, b2.span.end));
         (c, b2, b.leaves(&|n| self.traps(n)))
     }

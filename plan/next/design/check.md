@@ -292,7 +292,7 @@ field names its row in the commit that adds it, and one that fits no row stops t
 |---|---|---|
 | `Inputs` (read-only, by key) | `items` `names` `item_errors` `facts` `bodies` `rows` `marks` `role_structs` `shapes` `methods` `doms` `tables` `syms` `program` `values` `keyed` `judge` `checks` `log` | `item` `module` `decl` `konst` `generics` `shown` |
 | `Solver` | `cyclic` | `solver` (done: `n_sets` as `params`) |
-| check layer: `close` state | | `obligations` `default_int` `defaulted` `rejects` `list_doms` `recv_doms` `calls` `assumed` |
+| check layer: `close` state | | done: `close` (`obligations` `default_int` `defaulted` `rejects` `list_doms` `recv_doms` `calls` `assumed`) |
 | `Sink` (diagnostics, said-once sets, bug records) | `sink` `walk_errs` | `unmet_said` `left_parts` `refused_names` `foreign` `decided` |
 | `NameFacts` | | `recorded` |
 | `Env` (locals and blocks) | `place` `held` | `locals` `scopes` `syms` `top_depth` `self_local` `made` `arrays` `ret` `region` `loops` `fields_at` `loop_frames` `framed` `tries` `frames` `doms` `types` `owned` `let_ranges` `block_doms` `memo_clears` `input_parts` |

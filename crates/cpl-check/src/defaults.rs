@@ -57,7 +57,7 @@ impl Infer<'_> {
                 code: r.code,
                 text: r.text.clone(),
             };
-            self.b.rejects.push((at, r));
+            self.b.close.rejects.push((at, r));
         }
         TArg::Value(match f.default {
             Some((e, m, ref item, ref named, owner)) => {
@@ -65,7 +65,7 @@ impl Infer<'_> {
                     let targs: Vec<Ty> = named.iter().map(|n| n.1.clone()).collect();
                     self.settle_defaults(s, &targs);
                 }
-                self.b.default_int.push(f.ty.clone());
+                self.b.close.default_int.push(f.ty.clone());
                 let want = Want::new(&f.ty, f.why);
                 self.default_arg((e, m, item.clone()), named, want, span)
             }

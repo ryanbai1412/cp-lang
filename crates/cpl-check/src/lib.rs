@@ -647,6 +647,31 @@ struct Mode {
     assigning: Option<Span>,
 }
 
+/// The check layer's close state: what `close` settles once the body is checked (5.1a).
+#[derive(Default)]
+struct Close {
+    /// Bounds calls must meet, with where: a type, the trait it must implement, and why.
+    obligations: Vec<(Ty, decls::TraitRef, SourceId, Origin)>,
+    /// Each list literal of `n` elements made a `[D]T` whose `D` nothing has fixed yet: unless
+    /// another argument of its call fixes it, `D` is the list's positions `0..n` (R04.4.30).
+    list_doms: Vec<(Ty, usize, Span)>,
+    /// Where a receiver's list literals start, so they settle with its call's arguments'.
+    recv_doms: Option<usize>,
+    /// Each call of a struct's own fn, by the struct and the call's type arguments: those the
+    /// body leaves open take the struct's defaults before it is zonked (R08.2.5).
+    defaulted: Vec<(StructId, Vec<Ty>)>,
+    /// Types whose variables still open at the end take `Int`, as a literal does (R08.2.11): an
+    /// omitted defaulted argument's parameter type, and a lambda's unwritten parameter's.
+    default_int: Vec<Ty>,
+    /// Each call that took a `@reject`ed default, by where it is: an error once the types it
+    /// names are known to hold (R06.4.17).
+    rejects: Vec<(SourceId, formal::Rejected)>,
+    /// Each call zonked so far: where, the callee, its type arguments.
+    calls: Vec<(SourceId, FnId, Vec<Ty>)>,
+    /// The bounds an `if T: Tr:` branch around this point has tested, of `T`'s parameter.
+    assumed: Vec<(usize, TraitRef)>,
+}
+
 /// The nested fns and lambdas being made around the code being checked (`Env::frames`, 5.2).
 #[derive(Default)]
 struct Nest {
@@ -699,8 +724,6 @@ struct Body {
     self_local: Option<LocalId>,
     /// The value a struct's body reads its bare fields from as it is made (R04b.1.7).
     made: Option<VarRef>,
-    /// Bounds calls must meet, with where: a type, the trait it must implement, and why.
-    obligations: Vec<(Ty, decls::TraitRef, SourceId, Origin)>,
     /// Temporaries holding an input value whose parts are held to their types one by one.
     input_parts: std::collections::HashSet<VarRef>,
     /// The range each `let` keeps from its initializer, where it is known (R02.10.2).
@@ -721,22 +744,6 @@ struct Body {
     mode: Mode,
     /// The nested fns and lambdas being made around the code being checked.
     nest: Nest,
-    /// Each list literal of `n` elements made a `[D]T` whose `D` nothing has fixed yet: unless
-    /// another argument of its call fixes it, `D` is the list's positions `0..n` (R04.4.30).
-    list_doms: Vec<(Ty, usize, Span)>,
-    /// Where a receiver's list literals start, so they settle with its call's arguments'.
-    recv_doms: Option<usize>,
-    /// Each call of a struct's own fn, by the struct and the call's type arguments: those the
-    /// body leaves open take the struct's defaults before it is zonked (R08.2.5).
-    defaulted: Vec<(StructId, Vec<Ty>)>,
-    /// Types whose variables still open at the end take `Int`, as a literal does (R08.2.11): an
-    /// omitted defaulted argument's parameter type, and a lambda's unwritten parameter's.
-    default_int: Vec<Ty>,
-    /// Each call that took a `@reject`ed default, by where it is: an error once the types it
-    /// names are known to hold (R06.4.17).
-    rejects: Vec<(SourceId, formal::Rejected)>,
-    /// Each call zonked so far: where, the callee, its type arguments.
-    calls: Vec<(SourceId, FnId, Vec<Ty>)>,
     /// The name facts recorded so far (editor/resolution.md §2, §5).
     recorded: resolved::Recorded,
     /// Each bound this body already said unmet, by site, root type and trait: the one bound a
@@ -757,8 +764,6 @@ struct Body {
     module: ModId,
     /// The `?` extents being checked, innermost last, and the statement right-hand side that is one.
     tries: Vec<question::Extent>,
-    /// The bounds an `if T: Tr:` branch around this point has tested, of `T`'s parameter.
-    assumed: Vec<(usize, TraitRef)>,
     /// The fields `with` lines set around the code being checked, innermost last (R09.1.2).
     frames: Vec<CtxFrame>,
     /// This body's variables and the trials' undo log.
@@ -776,6 +781,8 @@ struct Body {
     /// then (rows are only added): every `s[i]` of one type asks the same.
     index_reads: HashMap<(Ty, usize), Option<decls::Member>>,
     decided: decided::Decided,
+    /// What closing the body settles: obligations, defaults and the calls they wait on.
+    close: Close,
 }
 
 /// The fns' sets and the globals' sets a body gave members, each with the member it gave.
@@ -789,7 +796,6 @@ impl Body {
         let doms = HashMap::new();
         Body {
             tries: Vec::new(),
-            assumed: Vec::new(),
             frames: Vec::new(),
             solver: Default::default(),
             foreign: 0,
@@ -814,8 +820,6 @@ impl Body {
             top_depth: 1,
             self_local: None,
             made: None,
-            obligations: Vec::new(),
-            defaulted: Vec::new(),
             input_parts: Default::default(),
             let_ranges: Default::default(),
             ret: (Ty::Unit, Why::Unsaid),
@@ -826,11 +830,7 @@ impl Body {
             fields_at: None,
             mode: Mode::default(),
             nest: Nest::default(),
-            list_doms: Vec::new(),
-            recv_doms: None,
-            default_int: Vec::new(),
-            rejects: Vec::new(),
-            calls: Vec::new(),
+            close: Close::default(),
             recorded: resolved::Recorded::default(),
             unmet_said: Default::default(),
             left_parts: Default::default(),
@@ -1418,7 +1418,7 @@ impl<'a> Checker<'a> {
             ret: Ty::Unit,
             region: None,
             requires: Vec::new(),
-            calls: cx.b.calls.clone(),
+            calls: cx.b.close.calls.clone(),
             ctx: Vec::new(),
             resolved: cx.resolved_since(0),
             scopes: cx.scoped_since(0),
@@ -1613,7 +1613,7 @@ impl<'a> Infer<'a> {
         }
         self.inst = inst;
         let outer_said = self.sink.enter_body();
-        let calls0 = self.b.calls.len();
+        let calls0 = self.b.close.calls.len();
         let names0 = self.names_len();
         let lends_last = |b: &next::Block| matches!(b.stmts().last(), Some(next::Stmt::Lend(_)));
         let d = self.items;
@@ -1812,7 +1812,7 @@ impl<'a> Infer<'a> {
         self.settle_records();
         self.unexplained_errors(&out.locals);
         out.requires = self.rejected_defaults();
-        out.calls = self.b.calls.split_off(calls0);
+        out.calls = self.b.close.calls.split_off(calls0);
         for text in self.foreign_text(&format!("`{}`", f.name)) {
             self.sink
                 .say(Msg::at(f.item.at(Span::default()), Msg::internal(text)));

@@ -13,12 +13,12 @@ impl Infer<'_> {
     pub(super) fn close_body(&mut self) {
         self.solve();
         loop {
-            for (s, targs) in std::mem::take(&mut self.b.defaulted) {
+            for (s, targs) in std::mem::take(&mut self.b.close.defaulted) {
                 self.settle_defaults(s, &targs);
             }
             self.default_ints();
             self.solve();
-            if self.b.defaulted.is_empty() && self.b.default_int.is_empty() {
+            if self.b.close.defaulted.is_empty() && self.b.close.default_int.is_empty() {
                 break;
             }
         }
@@ -30,7 +30,7 @@ impl Infer<'_> {
     /// without `by`; `E` of `offline_over(0, [], by: e => (0, 0), ..)`.
     fn default_ints(&mut self) {
         let mut open = Vec::new();
-        for t in std::mem::take(&mut self.b.default_int) {
+        for t in std::mem::take(&mut self.b.close.default_int) {
             self.open_vars(&t, &mut open);
         }
         for x in open {

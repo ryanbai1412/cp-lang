@@ -1206,7 +1206,7 @@ impl<'a> Infer<'a> {
         }
     }
     pub(super) fn stmt(&mut self, s: &next::Stmt, out: &mut Vec<TStmt>) {
-        let (mark, at) = (self.b.list_doms.len(), out.len());
+        let (mark, at) = (self.b.close.list_doms.len(), out.len());
         let rhs = match s {
             next::Stmt::Let(l) if l.else_clause().is_none() => l.value(),
             next::Stmt::Assign(a) => a.value(),
@@ -1223,7 +1223,7 @@ impl<'a> Infer<'a> {
         };
         self.with_mode(mode, |cx| cx.stmt_kind(s, out));
         let pre = self.settle_list_doms(mark);
-        self.b.recv_doms = None;
+        self.b.close.recv_doms = None;
         out.splice(at..at, pre);
     }
     fn stmt_kind(&mut self, s: &next::Stmt, out: &mut Vec<TStmt>) {
@@ -1504,7 +1504,7 @@ impl<'a> Infer<'a> {
         let mut needs = Vec::new();
         super::oblige::struct_bounds(self.items, &ty, true, &mut needs);
         let at = self.b.item.at(span);
-        (self.b.obligations).extend(
+        (self.b.close.obligations).extend(
             needs
                 .into_iter()
                 .map(|(t, r)| (t, r, at.clone(), Origin::Bound)),

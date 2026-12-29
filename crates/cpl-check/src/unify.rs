@@ -549,7 +549,7 @@ impl<'a> Infer<'a> {
         let mut pre = Vec::new();
         let arg = match n {
             Some(n) => {
-                (open.into_iter()).for_each(|t| self.b.list_doms.push((t, n, span)));
+                (open.into_iter()).for_each(|t| self.b.close.list_doms.push((t, n, span)));
                 arg
             }
             None => (open.iter()).fold(arg, |arg, t| self.own_domain(t, arg, &mut pre)),

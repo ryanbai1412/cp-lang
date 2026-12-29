@@ -76,7 +76,7 @@ impl Infer<'_> {
     /// One the enclosing fn's type parameters leave open is that fn's requirement, answered.
     pub(super) fn rejected_defaults(&mut self) -> Vec<Requirement> {
         let mut out = Vec::new();
-        let mut taken = std::mem::take(&mut self.b.rejects);
+        let mut taken = std::mem::take(&mut self.b.close.rejects);
         taken.dedup_by(|a, b| a.0 == b.0);
         for (at, r) in taken {
             let when: Vec<(Ty, Ty)> = (r.when.iter())
@@ -524,7 +524,7 @@ impl Infer<'_> {
         });
         if let Some(decls::Owner::Struct(s)) = fd.owner {
             if self.shapes.struct_defaults(s).is_some() {
-                self.b.defaulted.push((s, f.targs.clone()));
+                self.b.close.defaulted.push((s, f.targs.clone()));
             }
         }
         self.oblige(&f, span);
@@ -535,7 +535,7 @@ impl Infer<'_> {
         let said = said.or_else(|| self.unmet_within(span));
         if let Some(said) = refused.clone().or(said) {
             let at = self.b.item.at(span);
-            self.b.obligations.retain(|o| o.2 != at);
+            self.b.close.obligations.retain(|o| o.2 != at);
             // A result the call's place refuses is that same failure, not a second one.
             let kept = (refused.is_none().then_some(&fd.ret))
                 .filter(|r| want.is_none_or(|w| !self.fit(r, w).is_err_and(|c| c.is_shape())));
@@ -925,7 +925,7 @@ impl Infer<'_> {
         // Arguments that do not fit the parameters make the call the error: its bounds are not asked.
         if misbound.is_some() {
             let at = self.b.item.at(span);
-            self.b.obligations.retain(|o| o.2 != at);
+            self.b.close.obligations.retain(|o| o.2 != at);
         }
         // A lambda with unwritten parameter types is checked after the other arguments, whose
         // types and bounds may fix the ones it takes (R06.1.2).

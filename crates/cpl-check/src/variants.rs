@@ -22,7 +22,7 @@ impl Infer<'_> {
             args: Vec::new(),
         };
         let at = self.b.item.at(v.span);
-        (self.b.obligations).push((to.clone(), r.clone(), at, Origin::Bound));
+        (self.b.close.obligations).push((to.clone(), r.clone(), at, Origin::Bound));
         let ctx = self.trait_ctx(tr, &method);
         from_int_call(r, method, ctx, v, to)
     }
@@ -98,6 +98,7 @@ impl Infer<'_> {
         };
         self.trace_bound("bound", &v.ty, &r, "asked");
         self.b
+            .close
             .obligations
             .push((v.ty.clone(), r.clone(), self.b.item.at(span), why));
         mk(
@@ -211,7 +212,7 @@ impl Infer<'_> {
         let mut needs = Vec::new();
         super::oblige::struct_bounds(self.items, &made.ty, false, &mut needs);
         let at = self.b.item.at(span);
-        (self.b.obligations).extend(
+        (self.b.close.obligations).extend(
             needs
                 .into_iter()
                 .map(|(t, r)| (t, r, at.clone(), Origin::Bound)),

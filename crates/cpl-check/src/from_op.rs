@@ -120,7 +120,7 @@ impl Infer<'_> {
     }
     /// The traits open type `v` is bound by so far.
     fn bounds_on(&self, v: usize) -> Vec<TraitId> {
-        (self.b.obligations.iter())
+        (self.b.close.obligations.iter())
             .filter(|(t, ..)| self.shallow(t) == Ty::Var(v))
             .map(|(_, r, ..)| r.tr)
             .collect()

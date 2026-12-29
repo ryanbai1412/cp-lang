@@ -204,12 +204,7 @@ impl<'a> Infer<'a> {
             tr,
             args: r.iter().map(|r| r.ty.clone()).collect(),
         };
-        (self.b.obligations).push((
-            self_ty.clone(),
-            tr.clone(),
-            self.b.item.at(span),
-            Origin::Bound,
-        ));
+        self.owe(self_ty.clone(), tr.clone(), span, Origin::Bound);
         TExpr {
             kind: TK::CallTrait {
                 ctx: self.trait_ctx(tr.tr, &method),
@@ -427,12 +422,7 @@ impl<'a> Infer<'a> {
                         tr: im.trait_.tr,
                         args: im.trait_.args.iter().map(|a| sub.ty(a)).collect(),
                     };
-                    (self.b.obligations).push((
-                        recv.ty.clone(),
-                        tr,
-                        self.b.item.at(span),
-                        Origin::Bound,
-                    ));
+                    self.owe(recv.ty.clone(), tr, span, Origin::Bound);
                 }
             }
             let arg = self.coerce(arg, &param, Why::Param(f.decl, 0));

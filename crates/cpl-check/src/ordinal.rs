@@ -23,9 +23,7 @@ impl Infer<'_> {
         let span = v.span;
         let (r, method, m) = ord.clone();
         self.reach(m);
-        self.b
-            .obligations
-            .push((v.ty.clone(), r.clone(), self.b.item.at(span), Origin::Bound));
+        self.owe(v.ty.clone(), r.clone(), span, Origin::Bound);
         TExpr {
             kind: TK::CallTrait {
                 ctx: self.trait_ctx(r.tr, &method),
@@ -45,6 +43,7 @@ impl Infer<'_> {
     pub(super) fn domain_count(&mut self, d: Ty, count: DomainFn, span: Span) -> TExpr {
         let (r, n, m) = count;
         self.b
+            .close
             .obligations
             .push((d.clone(), r.clone(), self.b.item.at(span), Origin::Bound));
         let name = Called {

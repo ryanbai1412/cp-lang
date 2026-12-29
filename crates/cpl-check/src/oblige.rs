@@ -10,6 +10,11 @@ use cpl_ty::ty::Cause;
 use decls::TraitRef;
 
 impl Infer<'_> {
+    /// Owes `t: r` at `span`, settled when the body closes.
+    pub(super) fn owe(&mut self, t: Ty, r: TraitRef, span: Span, why: Origin) {
+        let at = self.b.item.at(span);
+        self.b.close.obligations.push((t, r, at, why));
+    }
     /// The bounds `f`'s type arguments must meet at this call.
     pub(super) fn oblige(&mut self, f: &FnRef, span: Span) {
         let fd = self.items.f(f.decl);
@@ -23,7 +28,7 @@ impl Infer<'_> {
                 tr: r.tr,
                 args: r.args.iter().map(|a| sub.ty(a)).collect(),
             };
-            (self.b.obligations).push((f.targs[*i].clone(), r, self.b.item.at(span), why));
+            self.owe(f.targs[*i].clone(), r, span, why);
         }
     }
     /// Meets each bound whose type is known by now; `last` drops those never known.
@@ -55,7 +60,7 @@ impl Infer<'_> {
         // ends: blanket impls that lead back to the bound with no base impl leave it unmet.
         let mut met: Vec<(Ty, TraitRef)> = Vec::new();
         loop {
-            let pending = std::mem::take(&mut self.b.obligations);
+            let pending = std::mem::take(&mut self.b.close.obligations);
             // A bound met by an impl may leave the impl's own bounds: they count as progress too.
             let (before, mut waiting) = (pending.len(), 0);
             for (t, r, span, why) in pending {
@@ -64,7 +69,7 @@ impl Infer<'_> {
                 let partial = self.unknown(&t);
                 if partial && !matches!(self.shallow(&t), Ty::Struct(..)) {
                     self.trace_bound("bound", &t, &r, "waits: its type is open");
-                    self.b.obligations.push((t, r, span, why));
+                    self.b.close.obligations.push((t, r, span, why));
                     waiting += 1;
                     continue;
                 }
@@ -77,7 +82,7 @@ impl Infer<'_> {
                 if partial {
                     let Some((k, _)) = solve::head_impl(&self.impls(), &t, &r) else {
                         self.trace_bound("bound", &open, &r, "waits: no one impl's head fits");
-                        self.b.obligations.push((t, r, span, why));
+                        self.b.close.obligations.push((t, r, span, why));
                         waiting += 1;
                         continue;
                     };
@@ -114,7 +119,7 @@ impl Infer<'_> {
                         self.poison(&r, &said);
                     }
                     None => {
-                        self.b.obligations.push((t, r, span, why));
+                        self.b.close.obligations.push((t, r, span, why));
                         waiting += 1;
                     }
                 }
@@ -128,7 +133,7 @@ impl Infer<'_> {
     /// whatever it leaves open: more is no choice (R08.1.2), and the variables it leaves open
     /// remember that failure.
     pub(super) fn ambiguities(&mut self) {
-        for (t, r, span, _) in std::mem::take(&mut self.b.obligations) {
+        for (t, r, span, _) in std::mem::take(&mut self.b.close.obligations) {
             if self.unknown(&t) {
                 continue;
             }
@@ -195,7 +200,7 @@ impl Infer<'_> {
     }
     /// The one impl, of a bound on `v`, for a fn type of `arity` parameters (R08.1.4).
     pub(super) fn fn_impl(&self, v: usize, arity: usize) -> Option<(ImplIdx, TraitRef)> {
-        let bounds: Vec<TraitRef> = (self.b.obligations.iter())
+        let bounds: Vec<TraitRef> = (self.b.close.obligations.iter())
             .filter(|(t, ..)| self.shallow(t) == Ty::Var(v))
             .map(|(_, r, ..)| r.clone())
             .collect();
@@ -246,7 +251,7 @@ impl Infer<'_> {
     pub(super) fn domain_var(&self, t: &Ty) -> bool {
         let t = self.shallow(t);
         matches!(t, Ty::Var(_))
-            && (self.b.obligations.iter()).any(|(o, r, ..)| {
+            && (self.b.close.obligations.iter()).any(|(o, r, ..)| {
                 (Some(r.tr) == self.rows.role_trait(Role::Positions) && self.shallow(o) == t)
                     || (r.args.iter().enumerate())
                         .any(|(j, a)| self.shallow(a) == t && self.facts.arg_may_be_domain(r.tr, j))
@@ -254,7 +259,7 @@ impl Infer<'_> {
     }
     /// Whether a pending bound is on the inference variable `v`: it, not a default, fixes `v`.
     pub(super) fn obliged(&self, v: usize) -> bool {
-        (self.b.obligations.iter()).any(|(t, ..)| self.shallow(t) == Ty::Var(v))
+        (self.b.close.obligations.iter()).any(|(t, ..)| self.shallow(t) == Ty::Var(v))
     }
     /// Whether some part of `t` is still an inference variable.
     pub(super) fn unknown(&self, t: &Ty) -> bool {
@@ -475,7 +480,7 @@ impl Infer<'_> {
                 })
                 .collect();
             let t = t.clone();
-            self.b.obligations.extend(
+            self.b.close.obligations.extend(
                 needs
                     .into_iter()
                     .map(|n| (t.clone(), n, span.clone(), Origin::Bound)),
@@ -625,7 +630,7 @@ impl Infer<'_> {
             })
             .collect();
         let for_ = sub.ty(&im.for_);
-        self.b.obligations.extend(
+        self.b.close.obligations.extend(
             needs
                 .into_iter()
                 .map(|(t, b)| (t, b, span.clone(), Origin::Bound)),
@@ -711,7 +716,7 @@ impl Infer<'_> {
                 traits.push(r);
             }
         }
-        for (j, r) in &self.b.assumed {
+        for (j, r) in &self.b.close.assumed {
             if *j == i && !traits.contains(r) {
                 traits.push(r.clone());
             }

@@ -315,9 +315,7 @@ impl<'a> Infer<'a> {
             tr: first.tr,
             args: self.new_targs(Generic::Trait(first.tr), 0, first.args.len(), span),
         };
-        self.b
-            .obligations
-            .push((Ty::Param(i), r.clone(), self.b.item.at(span), Origin::Bound));
+        self.owe(Ty::Param(i), r.clone(), span, Origin::Bound);
         Ok(Some((r, m)))
     }
     /// `shown.m`, which traits `a` and `b` both give `ty`: the call names its trait,
@@ -607,6 +605,7 @@ impl<'a> Infer<'a> {
             }
         };
         self.b
+            .close
             .obligations
             .push((t.clone(), r.clone(), self.b.item.at(span), Origin::Bound));
         Some(self.static_call(t, r, m, name, call, span))
@@ -656,6 +655,7 @@ impl<'a> Infer<'a> {
             &t,
         );
         self.b
+            .close
             .obligations
             .push((t.clone(), r.clone(), self.b.item.at(span), Origin::Bound));
         let name = Called {
@@ -681,7 +681,7 @@ impl<'a> Infer<'a> {
                 tr: r.tr,
                 args: r.args.iter().map(|a| sub.ty(a)).collect(),
             };
-            (self.b.obligations).push((tys[*i].clone(), r, self.b.item.at(span), why));
+            self.owe(tys[*i].clone(), r, span, why);
         }
     }
     /// A call of trait `tr`'s fn `m` without `self`, its impl chosen by `self_ty`.
@@ -1209,12 +1209,7 @@ impl<'a> Infer<'a> {
                             .map(|k| self.new_ty(VarKind::TypeArg(Generic::Trait(tr), k), span))
                             .collect(),
                     };
-                    self.b.obligations.push((
-                        rt.clone(),
-                        r.clone(),
-                        self.b.item.at(span),
-                        Origin::Bound,
-                    ));
+                    self.owe(rt.clone(), r.clone(), span, Origin::Bound);
                     let Some(m) = member_of(&self.items.t(tr).methods, name) else {
                         let said = self.fail(
                             span,

@@ -141,13 +141,13 @@ impl Body {
             foreign: std::mem::take(&mut self.foreign),
             adds: std::mem::take(&mut self.adds),
             records: std::mem::take(&mut self.records),
-            rejects: std::mem::take(&mut self.rejects),
+            rejects: std::mem::take(&mut self.close.rejects),
             unmet_said: std::mem::take(&mut self.unmet_said),
             left_parts: std::mem::take(&mut self.left_parts),
-            defaulted: std::mem::take(&mut self.defaulted),
-            default_int: std::mem::take(&mut self.default_int),
-            obligations: std::mem::take(&mut self.obligations),
-            list_doms: std::mem::take(&mut self.list_doms),
+            defaulted: std::mem::take(&mut self.close.defaulted),
+            default_int: std::mem::take(&mut self.close.default_int),
+            obligations: std::mem::take(&mut self.close.obligations),
+            list_doms: std::mem::take(&mut self.close.list_doms),
         }
     }
     /// Gives the body around the closed one back what `open` kept.
@@ -158,10 +158,13 @@ impl Body {
         self.solver.sets.close(sets);
         self.foreign = o.foreign;
         (self.adds, self.records) = (o.adds, o.records);
-        (self.rejects, self.defaulted) = (o.rejects, o.defaulted);
+        (self.close.rejects, self.close.defaulted) = (o.rejects, o.defaulted);
         self.unmet_said = o.unmet_said;
         self.left_parts = o.left_parts;
-        (self.default_int, self.obligations, self.list_doms) =
-            (o.default_int, o.obligations, o.list_doms);
+        (
+            self.close.default_int,
+            self.close.obligations,
+            self.close.list_doms,
+        ) = (o.default_int, o.obligations, o.list_doms);
     }
 }

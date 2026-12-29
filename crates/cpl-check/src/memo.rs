@@ -223,7 +223,7 @@ impl Infer<'_> {
         let filled = (items.impls_by_trait(tref.tr).iter()).map(|&k| &items.imp(k).for_);
         if (filled.into_iter()).any(|t| matches!(t, Ty::Struct(s, ..) if *s == table)) {
             let at = self.b.item.at(at);
-            (self.b.obligations).push((table_ty.clone(), tref.clone(), at, Origin::Bound));
+            (self.b.close.obligations).push((table_ty.clone(), tref.clone(), at, Origin::Bound));
         }
     }
 
