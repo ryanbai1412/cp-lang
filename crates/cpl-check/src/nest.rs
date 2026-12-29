@@ -120,7 +120,6 @@ pub(super) struct Outer {
     tys: Vars<TyVar>,
     sets: Vars<SetVar>,
     foreign: u32,
-    foreign_reads: u32,
     adds: Adds,
     records: (Vec<LambdaId>, Vec<AddedId>),
     rejects: Vec<(cpl_base::ids::SourceId, formal::Rejected)>,
@@ -140,7 +139,6 @@ impl Body {
             tys: std::mem::replace(&mut self.solver.tys, tys),
             sets: std::mem::replace(&mut self.solver.sets, sets),
             foreign: std::mem::take(&mut self.foreign),
-            foreign_reads: self.foreign_reads.replace(0),
             adds: std::mem::take(&mut self.adds),
             records: std::mem::take(&mut self.records),
             rejects: std::mem::take(&mut self.rejects),
@@ -159,7 +157,6 @@ impl Body {
         self.solver.tys.close(tys);
         self.solver.sets.close(sets);
         self.foreign = o.foreign;
-        self.foreign_reads.set(o.foreign_reads);
         (self.adds, self.records) = (o.adds, o.records);
         (self.rejects, self.defaulted) = (o.rejects, o.defaulted);
         self.unmet_said = o.unmet_said;

@@ -61,9 +61,10 @@ impl<'a> Infer<'a> {
     pub(super) fn new_set(&mut self) -> SetTy {
         SetTy::Var(self.b.solver.sets.push(SetVar::Root(Vec::new())))
     }
+    /// `v`'s root; another body's variable is its own, never read through its store.
     pub(super) fn root(&self, mut v: usize) -> usize {
         if self.b.solver.sets.foreign(v) {
-            self.read_foreign();
+            return v;
         }
         while let SetVar::Link(n) = &self.b.solver.sets[v] {
             v = *n;
@@ -73,10 +74,8 @@ impl<'a> Infer<'a> {
     pub(super) fn shallow(&self, t: &Ty) -> Ty {
         let mut t = t.clone();
         loop {
-            if let Ty::Var(v) = &t {
-                self.note_read(*v);
-            }
             let next = match &t {
+                Ty::Var(v) if self.b.solver.tys.foreign(*v) => break t,
                 Ty::Var(v) => match &self.b.solver.tys[*v].solved {
                     Some(n) => n,
                     None => break t,
@@ -107,7 +106,9 @@ impl<'a> Infer<'a> {
     pub(super) fn shallow_var(&self, t: &Ty) -> Ty {
         let mut t = t.clone();
         while let Ty::Var(v) = t {
-            self.note_read(v);
+            if self.b.solver.tys.foreign(v) {
+                break;
+            }
             match &self.b.solver.tys[v].solved {
                 Some(n) => t = n.clone(),
                 None => break,
@@ -136,17 +137,6 @@ impl<'a> Infer<'a> {
             t @ Ty::Var(_) => t,
             t => self.zonk(&t),
         }
-    }
-    /// Notes a read of type variable `v`: one of another body is counted (`next_foreign_reads`).
-    fn note_read(&self, v: usize) {
-        if self.b.solver.tys.foreign(v) {
-            self.read_foreign();
-        }
-    }
-    /// A read of another body's variable, solved or not: what this body means would then
-    /// depend on that body's store, not on its answer.
-    fn read_foreign(&self) {
-        self.b.foreign_reads.set(self.b.foreign_reads.get() + 1);
     }
     pub(super) fn shallow_set(&self, s: &SetTy) -> SetTy {
         match s {

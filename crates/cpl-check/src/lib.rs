@@ -750,9 +750,6 @@ struct Body {
     solver: solver::Solver,
     /// How many of other bodies' variables this body's check solved: a checker bug (L2).
     foreign: u32,
-    /// Reads of another body's variables, solved or not: what this body means then depends on
-    /// that body's store, not its answer (`Infer::shallow`, `Infer::root`).
-    foreign_reads: std::cell::Cell<u32>,
     /// The lambdas and set-passing calls this body made, written out as it closes.
     records: (Vec<LambdaId>, Vec<AddedId>),
     /// The members this body gave fns' and globals' sets: its own answer, which the program's
@@ -782,7 +779,6 @@ impl Body {
             frames: Vec::new(),
             solver: Default::default(),
             foreign: 0,
-            foreign_reads: std::cell::Cell::new(0),
             records: Default::default(),
             adds: (HashMap::new(), HashMap::new()),
             impl_memo: decls::ImplMemo::default(),
@@ -1596,19 +1592,13 @@ impl<'a> Infer<'a> {
     /// What a body's check that solved other bodies' variables reports, once it is over.
     fn foreign_text(&mut self, whose: &str) -> Vec<String> {
         let n = std::mem::take(&mut self.b.foreign);
-        let r = self.b.foreign_reads.replace(0);
         let o = self.open_own();
         let solved = format!("{whose}'s check solved {n} variables of another body's check");
-        let read = format!("{whose}'s check read another body's variables {r} times");
         let open = format!("{whose}'s check left {o} of its variables open after its close");
-        [
-            (n > 0).then_some(solved),
-            (r > 0).then_some(read),
-            (o > 0).then_some(open),
-        ]
-        .into_iter()
-        .flatten()
-        .collect()
+        [(n > 0).then_some(solved), (o > 0).then_some(open)]
+            .into_iter()
+            .flatten()
+            .collect()
     }
     fn check_fn(&mut self, id: FnId, frames: Vec<CtxFrame>) -> TypedFn {
         let outer = self.b.open();
