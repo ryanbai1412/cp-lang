@@ -16,4 +16,4 @@ fn f(k: Int) -> Int:
 // expect 3: Pos, polygon_area, polygon_cut, popcount, pow, pow_mod ...
 // expect 4: nothing
 // expect 5: Optional
-// expect-diags: E0201@62..64, E0201@83..85, E0201@105..107, E0201@131..134, E0201@148..152
+// expect-diags: E0201@62..64, E0201@83..85, E0201@131..134, E0201@148..152

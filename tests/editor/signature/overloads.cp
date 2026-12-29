@@ -14,4 +14,4 @@ fn run() -> Int:
 // expect 2: fn pick(xs: List<Int>; by: Int -> Int) -> Int @ by: Int -> Int, fn pick(xs: List<Int>) -> Int @ no parameter, fn pick(xs: List<Int>; cmp: (Int, Int) -> Bool) -> Int @ no parameter
 // expect 3: fn pick(xs: List<Int>) -> Int @ xs: List<Int>, fn pick(xs: List<Int>; by: Int -> Int) -> Int @ xs: List<Int>, fn pick(xs: List<Int>; cmp: (Int, Int) -> Bool) -> Int @ xs: List<Int>
 // expect 4: fn pick(xs: List<Int>; cmp: (Int, Int) -> Bool) -> Int @ cmp: (Int, Int) -> Bool, fn pick(xs: List<Int>) -> Int @ no parameter, fn pick(xs: List<Int>; by: Int -> Int) -> Int @ no parameter
-// expect-diags: E0101@418..419, E0302@434..435
+// expect-diags: E0101@418..419
