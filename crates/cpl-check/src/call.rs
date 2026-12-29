@@ -1,6 +1,6 @@
 //! A call of a name: a fn, a type's constructor, a conversion, or an alias of a type (R02.6.3).
 use super::expr::{block, pure};
-use super::formal::{Formal, Rejected};
+use super::formal::Formal;
 use super::pair::lent_index;
 use super::*;
 use cpl_base::ids::NodeId;
@@ -1155,28 +1155,7 @@ impl Infer<'_> {
                     kind: TK::Pack(Box::new(v)),
                 }),
                 Some(a) => a,
-                None => {
-                    if let Some(r) = &f.reject {
-                        let at = self.b.item.at(span);
-                        let r = Rejected {
-                            when: r.when.clone(),
-                            code: r.code,
-                            text: r.text.clone(),
-                        };
-                        self.b.rejects.push((at, r));
-                    }
-                    TArg::Value(match f.default {
-                        Some((e, m, ref item, ref named, owner)) => {
-                            if let Some(s) = owner {
-                                let targs: Vec<Ty> = named.iter().map(|n| n.1.clone()).collect();
-                                self.settle_defaults(s, &targs);
-                            }
-                            self.b.default_int.push(f.ty.clone());
-                            self.default_arg((e, m, item.clone()), named, &f.ty, span)
-                        }
-                        None => self.unsaid_node(span),
-                    })
-                }
+                None => self.missing_arg(f, span),
             });
         }
         if formals.iter().any(|f| f.written.is_some()) {

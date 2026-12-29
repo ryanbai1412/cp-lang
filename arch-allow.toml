@@ -9,7 +9,7 @@
 "crates/cpl-driver/src/lib.rs" = 12
 
 [file-lines]
-"crates/cpl-check/src/call.rs" = 1550
+"crates/cpl-check/src/call.rs" = 1525
 "crates/cpl-check/src/domain.rs" = 850
 "crates/cpl-check/src/expr.rs" = 1775
 "crates/cpl-check/src/lib.rs" = 1925
@@ -39,7 +39,7 @@
 "crates/cpl-syntax/src/parser/tests.rs" = 1375
 
 [fn-lines]
-"crates/cpl-check/src/call.rs::args" = 260
+"crates/cpl-check/src/call.rs::args" = 240
 "crates/cpl-check/src/call.rs::call_fn" = 110
 "crates/cpl-check/src/call.rs::call_of" = 220
 "crates/cpl-check/src/cell.rs::cell_method" = 100

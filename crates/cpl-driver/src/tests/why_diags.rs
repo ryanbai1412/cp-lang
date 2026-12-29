@@ -353,3 +353,10 @@ fn a_field_walk_names_the_field_it_fills() {
     let (notes, _) = mismatch(src, "\"s\"");
     assert_eq!(notes, ["`P`'s field `x` is `Int`"]);
 }
+
+#[test]
+fn a_default_names_its_parameter() {
+    let src = "fn f(x: Int = \"s\") -> Int = x\nprint(f())\n";
+    let (notes, _) = mismatch(src, "\"s\"");
+    assert_eq!(notes, ["`f`'s parameter `x` is `Int`"]);
+}

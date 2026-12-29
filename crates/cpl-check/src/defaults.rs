@@ -10,7 +10,7 @@ impl Infer<'_> {
         &mut self,
         (e, m, item): (&next::Expr, ModId, ItemId),
         named: &[(Sym, Ty)],
-        ty: &Ty,
+        want: Want,
         span: Span,
     ) -> TExpr {
         // The caller's type parameters stay unnamed but still number a lambda's: `by: T -> K =
@@ -32,8 +32,7 @@ impl Infer<'_> {
         let mut doms = self.b.doms.clone();
         doms.extend(named.iter().cloned());
         let doms = std::mem::replace(&mut self.b.doms, doms);
-        let v = self.expr(e, Some(ty));
-        let v = self.coerce(v, ty, Why::Unsaid);
+        let v = self.expr_to(e, want.ty, want.why);
         self.b.module = module;
         self.b.recorded.on = resolving;
         self.b.item = item;
@@ -47,5 +46,30 @@ impl Infer<'_> {
             kind: TK::Block(vec![from], Some(Box::new(v))),
             span,
         }
+    }
+    /// The argument a call leaves out: its parameter's default, read where declared, after
+    /// the parameter's reject (if any) is owed for the call at `span`.
+    pub(super) fn missing_arg(&mut self, f: &super::formal::Formal, span: Span) -> TArg {
+        if let Some(r) = &f.reject {
+            let at = self.b.item.at(span);
+            let r = super::formal::Rejected {
+                when: r.when.clone(),
+                code: r.code,
+                text: r.text.clone(),
+            };
+            self.b.rejects.push((at, r));
+        }
+        TArg::Value(match f.default {
+            Some((e, m, ref item, ref named, owner)) => {
+                if let Some(s) = owner {
+                    let targs: Vec<Ty> = named.iter().map(|n| n.1.clone()).collect();
+                    self.settle_defaults(s, &targs);
+                }
+                self.b.default_int.push(f.ty.clone());
+                let want = Want::new(&f.ty, f.why);
+                self.default_arg((e, m, item.clone()), named, want, span)
+            }
+            None => self.unsaid_node(span),
+        })
     }
 }
