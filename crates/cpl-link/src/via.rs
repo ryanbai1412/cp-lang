@@ -2,11 +2,11 @@
 //! done, so the order link happened to make instances in never picks the call.
 
 use crate::reach::{Reach, Via};
-use cpl_base::ids::SourceId;
+use cpl_base::ids::{ItemNo, SourceId};
 use cpl_ir::ir::FuncKey;
 use cpl_ir::prog::InstKey;
 use cpl_ty::ty::{FnId, Ty};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// A call link made: the instance it is in, the one it calls and its site.
 pub(crate) type Call = (usize, usize, Option<SourceId>);
@@ -44,9 +44,18 @@ pub(crate) fn placed(
             );
         }
     }
+    // Asks by fn and a number of their type arguments, so each reach compares only the asks
+    // for its own key: a growing chain's arguments are deep, and every reach against every ask
+    // compared them whole.
+    let no = |ts: &Vec<Ty>| ItemNo::of_key(0, ts).0;
+    let mut by_key: BTreeMap<(FnId, u64), Vec<&Ask>> = BTreeMap::new();
+    for ask in asks.iter().filter(|(_, i, _)| *i < n) {
+        let ((g, ts), ..) = ask;
+        by_key.entry((*g, no(ts))).or_default().push(ask);
+    }
     let via = |g: FnId, ts: &Vec<Ty>| {
-        let first = (asks.iter())
-            .filter(|(a, i, _)| a.0 == g && a.1 == *ts && *i < n)
+        let first = (by_key.get(&(g, no(ts))).into_iter().flatten())
+            .filter(|(a, ..)| a.1 == *ts)
             .min_by_key(|(_, i, _)| order[*i]);
         let Some((_, i, at)) = first else {
             return Via {
