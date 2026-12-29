@@ -297,19 +297,8 @@ impl<'a> Infer<'a> {
             args: vec![rt.clone()],
         };
         if text(&lt) && !open && !self.impls().holds(&lt, &takes) {
-            let a = |t: &Ty| match self.show(t) {
-                t if t.starts_with(['A', 'E', 'I', 'O', 'U']) => format!("an `{t}`"),
-                t => format!("a `{t}`"),
-            };
-            let text = cpl_diag::msgs::check::BAD_OPERANDS_CAN_T_COMBINE_AND.say(&[
-                &op.to_string(),
-                &a(&lt),
-                &a(&rt),
-            ]);
             let help = cpl_diag::habits::BAD_OPERANDS_2.say(&[]);
-            let msg = Msg::verdict(cpl_diag::codes::BAD_OPERANDS, text);
-            let said = self.fail_help(span, msg, Some(help));
-            return Self::error_said(span, said);
+            return self.cant_combine(op, &lt, &rt, span, Some(help));
         }
         let open = self.unknown(&rt) || self.mentions_error(&rt) || self.unknown(&lt);
         if open {

@@ -80,6 +80,7 @@ mod missing;
 mod name;
 mod nest;
 mod nested;
+mod operands;
 use nest::{Generic, TyVar, VarKind, VarOrigin, Vars};
 mod multitest;
 mod oblige;

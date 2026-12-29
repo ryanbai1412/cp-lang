@@ -87,6 +87,10 @@ impl<'a> Infer<'a> {
             .into_iter()
             .find(|t| self.declares_operators(t));
         if let Some(t) = operand.filter(|_| !logic) {
+            // Only the right side has operators: the two do not combine.
+            if !self.declares_operators(&l.ty) {
+                return self.cant_combine(op, &l.ty, &r.ty, span, None);
+            }
             let t = self.show(t);
             let said = self.fail(span, Unbuilt::OperatorTrait { ty: t });
             return TExpr {
@@ -220,32 +224,6 @@ impl<'a> Infer<'a> {
             ty: self_ty,
             span,
         }
-    }
-    /// `&`, `|` and `^` are integer operators; on a `Bool` the error names the `Bool` one
-    /// (R01.5.9).
-    fn bool_bits(&mut self, op: BinOp, l: &TExpr, r: &TExpr, span: Span) -> TExpr {
-        let a = |t: String| match t.starts_with(['A', 'E', 'I', 'O', 'U']) {
-            true => format!("an {t}"),
-            false => format!("a {t}"),
-        };
-        let (lt, rt) = (a(self.show(&l.ty)), a(self.show(&r.ty)));
-        let text =
-            cpl_diag::msgs::check::BAD_OPERANDS_CAN_T_COMBINE_AND.say(&[&op.to_string(), &lt, &rt]);
-        let (help, bool_op) = match op {
-            BinOp::BitXor => (cpl_diag::habits::BAD_OPERANDS_3.say(&[]), "!="),
-            BinOp::BitAnd => ("on `Bool`s, `&` is `and`".to_string(), "and"),
-            _ => ("on `Bool`s, `|` is `or`".to_string(), "or"),
-        };
-        let mut msg = Msg::verdict(cpl_diag::codes::BAD_OPERANDS, text);
-        if [&l.ty, &r.ty].iter().all(|t| self.shallow(t) == Ty::Bool) {
-            let new = format!("{} {bool_op} {}", self.text(l.span), self.text(r.span));
-            msg.fixes.push(cpl_base::msg::Fix {
-                title: format!("write `{new}`"),
-                edits: vec![(self.b.item.at(span), new)],
-            });
-        }
-        let said = self.fail_help(span, msg, Some(help));
-        Self::error_said(span, said)
     }
     /// A reference to a fn with fresh type and set arguments after `given`.
     pub(super) fn fnref(

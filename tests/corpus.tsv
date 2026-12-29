@@ -513,7 +513,7 @@ corpus/problems/cf2152g/port.cp	check	next	pass
 corpus/problems/cf2152h1/dream.cp	check	next	pass		
 corpus/problems/cf2152h1/port.cp	check	next	pass		
 corpus/problems/cf2152h2/dream.cp	check	next	pass		
-corpus/problems/cf2152h2/port.cp	check	next	reject	E0501: an operator on `Cut<a range with run-time ends>` (its operator trait)	2 E0302 E0501
+corpus/problems/cf2152h2/port.cp	check	next	reject	E0309: `*` can't combine an `Int` and a `Cut<a range with run-time ends>`	2 E0302 E0309
 corpus/problems/cf2157a/dream.cp	check	next	pass		
 corpus/problems/cf2157a/port.cp	check	next	pass		
 corpus/problems/cf2157b/dream.cp	check	next	pass		
@@ -536,7 +536,7 @@ corpus/problems/cf2159d1/dream.cp	check	next	reject	E0503: a `let` condition is 
 corpus/problems/cf2159d1/port.cp	check	next	pass		
 corpus/problems/cf2159d2/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`	6 E0302 E0503 E0603 E0606
 corpus/problems/cf2159d2/port.cp	check	next	pass		
-corpus/problems/cf2159e/dream.cp	check	next	reject	E0107: expected the end of the line, found `,`	8 E0107 E0201 E0501
+corpus/problems/cf2159e/dream.cp	check	next	reject	E0107: expected the end of the line, found `,`	8 E0107 E0201 E0309 E0501
 corpus/problems/cf2159e/port.cp	check	next	pass		
 corpus/problems/cf2159f/dream.cp	check	next	pass		
 corpus/problems/cf2159f/port.cp	check	next	pass		
@@ -1025,7 +1025,7 @@ corpus/problems/ioi22p5/dream.cp	check	next	pass
 corpus/problems/ioi22p5/port.cp	check	next	pass		
 corpus/problems/ioi25_festival/dream.cp	check	next	reject	E0501: decorator `@grader`	4 E0501 E0503
 corpus/problems/ioi25_festival/port.cp	check	next	reject	E0302: expected `Array<a range with run-time ends, Array<K, ?Int>>`, found `?Int`	2 E0302 E0311
-corpus/problems/ioi25_migrations/dream.cp	check	next	reject	E0501: an operator on `Cut<Int>` (its operator trait)	18 E0201 E0302 E0501 E0503
+corpus/problems/ioi25_migrations/dream.cp	check	next	reject	E0309: `-` can't combine an `Int` and a `Cut<Int>`	18 E0201 E0302 E0309 E0501 E0503
 corpus/problems/ioi25_obstacles/dream.cp	check	next	pass		
 corpus/problems/ioi25_obstacles/port.cp	check	next	pass		
 corpus/problems/ioi25_souvenirs/dream.cp	check	next	reject	E0501: a `mut` place	1 E0501

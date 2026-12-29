@@ -199,7 +199,7 @@
 "crates/cpl-check/src/cell.rs" = 6
 "crates/cpl-check/src/domain.rs" = 16
 "crates/cpl-check/src/entry.rs" = 1
-"crates/cpl-check/src/expr.rs" = 24
+"crates/cpl-check/src/expr.rs" = 23
 "crates/cpl-check/src/fields.rs" = 2
 "crates/cpl-check/src/free.rs" = 2
 "crates/cpl-check/src/from_op.rs" = 3
