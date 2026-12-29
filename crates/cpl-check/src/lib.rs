@@ -691,6 +691,12 @@ struct Env {
     region: Option<(bool, Ty)>,
     /// The fields `with` lines set around the code being checked, innermost last (R09.1.2).
     frames: Vec<CtxFrame>,
+    /// While a comprehension's filter is checked, each name an `is` in it binds, with the
+    /// `is`'s value and pattern: the names are the test's own (decision 111).
+    filter_is: Option<Vec<(String, Span, Span)>>,
+    /// Those names while what the filter guards is checked: a use of one is told to bind it
+    /// with `if let` (decision 111).
+    is_only: Vec<(String, Span, Span)>,
 }
 
 /// The body's said-once sets: what the `Sink` will hold per body (5.1a).
@@ -768,12 +774,6 @@ struct Body {
     nest: Nest,
     /// The name facts recorded so far (editor/resolution.md §2, §5).
     recorded: resolved::Recorded,
-    /// While a comprehension's filter is checked, each name an `is` in it binds, with the
-    /// `is`'s value and pattern: the names are the test's own (decision 111).
-    filter_is: Option<Vec<(String, Span, Span)>>,
-    /// Those names while what the filter guards is checked: a use of one is told to bind it
-    /// with `if let` (decision 111).
-    is_only: Vec<(String, Span, Span)>,
     item: ItemId,
     /// The module whose names the code being checked sees.
     module: ModId,
@@ -833,8 +833,6 @@ impl Body {
             close: Close::default(),
             once: Once::default(),
             recorded: resolved::Recorded::default(),
-            filter_is: None,
-            is_only: Vec::new(),
             item: ItemId::file(
                 cpl_base::ids::FileId::new(crate::modules::PROGRAM),
                 crate::modules::PROGRAM.into(),

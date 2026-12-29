@@ -598,7 +598,7 @@ impl<'a> Infer<'a> {
             Test::Match(p, v, _) => Some((self.at(v), self.at(p))),
             _ => None,
         });
-        if let (Some(names), Some((v, p))) = (&mut self.b.filter_is, first) {
+        if let (Some(names), Some((v, p))) = (&mut self.b.env.filter_is, first) {
             names.extend(scope.into_keys().map(|n| (n, v, p)));
         }
         t
@@ -611,14 +611,14 @@ impl<'a> Infer<'a> {
         at: Span,
         out: &mut Vec<TStmt>,
     ) {
-        let outer = self.b.filter_is.replace(Vec::new());
+        let outer = self.b.env.filter_is.replace(Vec::new());
         let test = self.cond_binding(cond, false);
-        let own = std::mem::replace(&mut self.b.filter_is, outer).unwrap_or_default();
-        let mark = self.b.is_only.len();
-        self.b.is_only.extend(own);
+        let own = std::mem::replace(&mut self.b.env.filter_is, outer).unwrap_or_default();
+        let mark = self.b.env.is_only.len();
+        self.b.env.is_only.extend(own);
         let mut body = Vec::new();
         then(self, &mut body);
-        self.b.is_only.truncate(mark);
+        self.b.env.is_only.truncate(mark);
         self.close_scope(at);
         let unit = |kind| TExpr {
             kind,

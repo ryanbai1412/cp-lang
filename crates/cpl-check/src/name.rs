@@ -234,7 +234,7 @@ impl Infer<'_> {
             cpl_diag::codes::UNRESOLVED_NAME,
             cpl_diag::msgs::check::NO_NAME_IN_SCOPE.say(&[&n]),
         );
-        let own = (self.b.is_only.iter().rev()).find(|o| o.0 == n);
+        let own = (self.b.env.is_only.iter().rev()).find(|o| o.0 == n);
         if let Some(&(_, v, p)) = own {
             let (x, p, test) = (self.text(v), self.text(p), v.to(p));
             msg.help = Some(cpl_diag::msgs::check::IS_BINDS_ONLY_ITS_TEST.say(&[&x, &p, &p, &x]));
