@@ -261,7 +261,12 @@ fn trait_ref_unplaced(cx: &mut TyCx, t: &TyForm, errors: &mut Vec<Msg>) -> Optio
     }
 }
 
-fn trait_named(cx: &TyCx, n: Option<Sym>, text: String, errors: &mut Vec<Msg>) -> Option<TraitId> {
+pub(super) fn trait_named(
+    cx: &TyCx,
+    n: Option<Sym>,
+    text: String,
+    errors: &mut Vec<Msg>,
+) -> Option<TraitId> {
     match n.and_then(|n| (cx.names)(n)) {
         Some(Named::Trait(tr)) => Some(tr),
         _ => {
@@ -413,7 +418,7 @@ pub(super) fn conv_form(cx: &mut TyCx, t: &TyForm, errors: &mut Vec<Msg>) -> Ty 
     }
 }
 
-fn param(cx: &TyCx, i: usize) -> Ty {
+pub(super) fn param(cx: &TyCx, i: usize) -> Ty {
     cx.args.map_or(Ty::Param(i), |a| a[i].clone())
 }
 
@@ -511,7 +516,7 @@ pub fn takes_values(t: &Type) -> bool {
 }
 
 /// A type argument: a type, or a constant (R08.2.4).
-fn conv_arg(cx: &mut TyCx, a: &GenericArg, errors: &mut Vec<Msg>) -> Ty {
+pub(super) fn conv_arg(cx: &mut TyCx, a: &GenericArg, errors: &mut Vec<Msg>) -> Ty {
     match a {
         GenericArg::Type(t) => conv_targ(cx, t, errors),
         // `D` of `impl Show for Bitset<D: Show>`, its bounds read with the impl's.

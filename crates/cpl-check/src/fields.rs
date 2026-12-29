@@ -54,15 +54,39 @@ impl Infer<'_> {
     }
     /// The type parameter every `held` value is, when the fn bounds its fields: the walk is
     /// checked once, its fields that parameter's walked fields (check.md 5.3a).
-    fn walked_of(&self, held: &[(TExpr, Ty)]) -> Option<usize> {
-        let param = |t: &Ty| {
+    /// A walk of parameters `ps`' fields in step: its number, each one's virtual parameter, and
+    /// each `held` value's field at it.
+    fn walked_parts(
+        &mut self,
+        ps: &[usize],
+        held: &[(TExpr, Ty)],
+    ) -> (u32, Vec<usize>, Vec<TExpr>) {
+        let (w, vs) = self.walk_params(ps);
+        let parts = (held.iter())
+            .map(|(e, t)| {
+                let k = ps.iter().position(|&p| Ty::Param(p) == self.shallow(t));
+                TExpr {
+                    kind: TK::Walked(Box::new(e.clone()), w),
+                    ty: Ty::Param(vs[k.unwrap_or(0)]),
+                    span: e.span,
+                }
+            })
+            .collect();
+        (w, vs, parts)
+    }
+    fn walked_of(&self, held: &[(TExpr, Ty)]) -> Option<Vec<usize>> {
+        let mut ps: Vec<usize> = Vec::new();
+        for (_, t) in held {
             let Ty::Param(p) = self.shallow(t) else {
                 return None;
             };
-            Some(p)
-        };
-        let p = param(&held.first()?.1)?;
-        (held.iter().all(|(_, t)| param(t) == Some(p)) && self.bounds_fields(p)).then_some(p)
+            if !ps.contains(&p) {
+                ps.push(p);
+            }
+        }
+        let paired = |p: &usize| ps.iter().any(|q| q != p && self.partners(*p).contains(q));
+        let one = ps.len() == 1 || ps.iter().all(paired);
+        (one && ps.iter().all(|&p| self.bounds_fields(p))).then_some(ps)
     }
     /// The field types of each value walked together, or `None` once one has been reported.
     fn shapes(&mut self, held: &[(TExpr, Ty)]) -> Option<Vec<Vec<Ty>>> {
@@ -185,19 +209,12 @@ impl Infer<'_> {
             } else {
                 self.fields_variants(e, &targs, held, &mut each, at, out);
             }
-        } else if let Some(p) = self.walked_of(held) {
-            let (v, w) = self.walked_param(p);
-            let parts = (held.iter())
-                .map(|(e, _)| TExpr {
-                    kind: TK::Walked(Box::new(e.clone()), w),
-                    ty: Ty::Param(v),
-                    span: e.span,
-                })
-                .collect();
+        } else if let Some(ps) = self.walked_of(held) {
+            let (w, _, parts) = self.walked_parts(&ps, held);
             let val = self.at_field(parts, at);
             let mut body = Vec::new();
             each(self, val, &mut body);
-            out.push(TStmt::Walk(w, Ty::Param(p), body));
+            out.push(TStmt::Walk(w, Ty::Param(ps[0]), body));
         } else if let Some(shapes) = self.shapes(held) {
             for i in 0..shapes[0].len() {
                 let parts = (held.iter().zip(&shapes))
@@ -369,22 +386,39 @@ impl Infer<'_> {
             return None;
         };
         let values = self.reflected(&clause.iter()?)?;
-        if !values.iter().all(|v| self.names_param(v, i)) || clause.filters().next().is_some() {
-            return None;
-        }
         let (body, pat) = (c.body()?, clause.pattern()?);
-        if !matches!(pat, next::Pattern::Wildcard(_)) {
+        let by_type = values.iter().all(|v| self.names_param(v, i));
+        if clause.filters().next().is_some()
+            || by_type && !matches!(pat, next::Pattern::Wildcard(_))
+        {
             return None;
         }
-        let (v, w) = self.walked_param(i);
-        let each = self.walk_field(
-            *at,
-            Vec::new(),
-            (&pat, &body),
-            &Ty::Param(v),
-            Why::Walked(i),
-        );
-        let kind = TK::WalkBuild(w, Ty::Param(i), Box::new(each));
+        let mut lets = Vec::new();
+        let held = match by_type {
+            true => Vec::new(),
+            false => self.hold_values(&values, &mut lets),
+        };
+        let mut ps = vec![i];
+        for (_, t) in &held {
+            let Ty::Param(p) = self.shallow(t) else {
+                return None;
+            };
+            if p != i && !self.partners(i).contains(&p) {
+                return None;
+            }
+            ps.extend((!ps.contains(&p)).then_some(p));
+        }
+        let (w, vs, parts) = self.walked_parts(&ps, &held);
+        let each = self.walk_field(*at, parts, (&pat, &body), &Ty::Param(vs[0]), Why::Walked(i));
+        let build = TExpr {
+            kind: TK::WalkBuild(w, Ty::Param(i), Box::new(each)),
+            ty: Ty::Param(i),
+            span,
+        };
+        if lets.is_empty() {
+            return Some(build);
+        }
+        let kind = TK::Block(lets, Some(Box::new(build)));
         Some(TExpr {
             kind,
             ty: Ty::Param(i),
@@ -565,7 +599,8 @@ impl Infer<'_> {
         *pending = rest;
         let mut waiting = 0;
         for (t, r, span, why) in owed {
-            if self.unknown(&t) {
+            let open = |a: &Ty| matches!(a, Ty::Walked(x, _) if self.unknown(x));
+            if self.unknown(&t) || r.args.iter().any(open) {
                 self.b.close.obligations.push((t, r, span, why));
                 waiting += 1;
             } else {
@@ -595,8 +630,19 @@ impl Infer<'_> {
         let Some((s, tys)) = self.field_tys(t) else {
             return;
         };
+        let Some(paired) = self.paired_fields(t, tys.len(), r, span.clone()) else {
+            return;
+        };
         for (k, ft) in tys.iter().enumerate() {
             let ft = self.zonk(&self.concrete(ft));
+            let args = (r.args.iter().zip(&paired))
+                .map(|(a, p)| {
+                    p.as_ref()
+                        .map_or(a.clone(), |fs| self.zonk(&self.concrete(&fs[k])))
+                })
+                .collect();
+            let r = &decls::TraitRef { tr: r.tr, args };
+            let tr = self.show_trait(r);
             if self.mentions_error(&ft) || self.impls().holds(&ft, r) {
                 continue;
             }
@@ -608,14 +654,59 @@ impl Infer<'_> {
             }
             let decl = self.items.s(s);
             let (name, at) = (self.items.text(decl.fields[k].0), decl.field_at[k].clone());
-            let (shown, of) = (self.show(&ft), decl.name.clone());
-            let text =
-                format!("field `{name}` of `{of}` is a `{shown}`, which does not implement `{tr}`");
+            let shown = self.show(&ft);
+            let tuple = self.is_tuple(s);
+            let field = match tuple {
+                true => format!("item {} of `{}`", k + 1, self.show(t)),
+                false => format!("field `{name}` of `{}`", decl.name),
+            };
+            let text = format!("{field} is a `{shown}`, which does not implement `{tr}`");
             let mut msg = Msg::at(span, Msg::verdict(cpl_diag::codes::MISSING_IMPL, text));
-            msg.labels.push((at, format!("`{name}: {shown}`")));
+            if !tuple {
+                msg.labels.push((at, format!("`{name}: {shown}`")));
+            }
             msg.help = Some(format!("`fields(..): {tr}` asks it of every field"));
             self.push_said(msg);
             return;
         }
+    }
+    /// For each argument of `r` that is another type's fields (`FromOp<fields(T)>`), those
+    /// fields, which pair with `t`'s `n` one by one; None, said, when the counts differ, or
+    /// unsaid when that type is not a struct by now.
+    fn paired_fields(
+        &mut self,
+        t: &Ty,
+        n: usize,
+        r: &decls::TraitRef,
+        span: cpl_base::ids::SourceId,
+    ) -> Option<Vec<Option<Vec<Ty>>>> {
+        let mut paired = Vec::new();
+        for a in &r.args {
+            let Ty::Walked(x, _) = a else {
+                paired.push(None);
+                continue;
+            };
+            let x = self.zonk(&self.concrete(x));
+            let (_, fs) = self.field_tys(&x)?;
+            if fs.len() != n {
+                let (t, x) = (self.show(t), self.show(&x));
+                let text = format!("`{t}` has {n} fields and `{x}` has {}", fs.len());
+                let msg = Msg::verdict(cpl_diag::codes::MISSING_IMPL, text);
+                let help = "a field-wise bound pairs the two types' fields one by one".into();
+                self.say(span, msg, Some(help));
+                return None;
+            }
+            paired.push(Some(fs));
+        }
+        Some(paired)
+    }
+    /// `r` as a bound names it: `Eq`, or `FromOp<Int>`.
+    fn show_trait(&self, r: &decls::TraitRef) -> String {
+        let name = self.items.t(r.tr).name.clone();
+        if r.args.is_empty() {
+            return name;
+        }
+        let args: Vec<String> = r.args.iter().map(|a| self.show(a)).collect();
+        format!("{name}<{}>", args.join(", "))
     }
 }

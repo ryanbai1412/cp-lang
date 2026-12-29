@@ -2,6 +2,7 @@
 //! supertraits and its `where`s (R08.2.6), so checking never sees the alias.
 
 use super::*;
+use cpl_syntax::ast::{GenericArg, Type};
 
 /// Bound `tr` of `param`, written with `k` arguments, as the heads [`hidden_params`] reads: an
 /// alias's are its supertraits', so `G: WeightedNext<V, W>` names `G.Arc` as `G: Next<V>` does.
@@ -190,7 +191,7 @@ pub(super) fn stated(
     let mut fields = Vec::new();
     for (walk, b) in &f.field_bounds {
         let i = generics.iter().position(|g| *g == b.param);
-        if let (Some(param), Some(tr)) = (i, trait_ref(cx, &b.tr, errors)) {
+        if let (Some(param), Some(tr)) = (i, field_trait_ref(cx, &b.tr, errors)) {
             let (walk, at) = (*walk, cx.item.at(f.span));
             fields.push(FieldBound {
                 param,
@@ -230,4 +231,34 @@ pub struct FieldBound {
     pub tr: TraitRef,
     pub walk: Sym,
     pub at: SourceId,
+}
+
+/// A field-wise bound's trait (check.md 5.3a): a `fields(U)` argument, as in
+/// `fields(Ms): FromOp<fields(T)>`, is `U`'s field at the walk that meets the bound.
+pub(super) fn field_trait_ref(
+    cx: &mut TyCx,
+    t: &TyForm,
+    errors: &mut Vec<Msg>,
+) -> Option<TraitRef> {
+    let walked = |cx: &TyCx, a: &GenericArg| {
+        let GenericArg::Type(Type::Path(q)) = a else {
+            return None;
+        };
+        let (_, of) = forms::bounds::walked_param(q)?;
+        let i = (cx.generics.iter()).position(|g| cx.syms.get(&of) == Some(*g))?;
+        Some(Ty::Walked(Box::new(tyconv::param(cx, i)), 0))
+    };
+    let TyForm::Written(Type::Path(p)) = t else {
+        return tyconv::trait_ref(cx, t, errors);
+    };
+    let args = tyconv::generic_args(p);
+    if !args.iter().any(|a| walked(cx, a).is_some()) {
+        return tyconv::trait_ref(cx, t, errors);
+    }
+    let text = tyconv::path_text(p);
+    let tr = tyconv::trait_named(cx, cx.syms.get(&text), text, errors)?;
+    let args = (args.iter())
+        .map(|a| walked(cx, a).unwrap_or_else(|| tyconv::conv_arg(cx, a, errors)))
+        .collect();
+    Some(TraitRef { tr, args })
 }

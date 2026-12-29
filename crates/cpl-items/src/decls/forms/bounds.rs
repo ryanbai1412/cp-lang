@@ -68,7 +68,7 @@ impl Reader<'_> {
 }
 
 /// `fields` and `T` of `fields(T)`, a where bound's field-wise target (R08.2.13).
-fn walked_param(t: &ast::PathType) -> Option<(String, String)> {
+pub(in crate::decls) fn walked_param(t: &ast::PathType) -> Option<(String, String)> {
     let args: Vec<ast::Arg> = t.args()?.args().collect();
     let a = args.first().filter(|_| args.len() == 1)?;
     let of = if let Some(ast::Expr::Name(n)) = a.value() {

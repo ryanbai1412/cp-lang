@@ -2,7 +2,7 @@
 //! a written item and directly by synth and records for a made one (R02.5.2, R08.1.6). The kind
 //! builders and the type conversion read only forms, so a made declaration is never written as
 //! syntax and parsed back.
-mod bounds;
+pub(super) mod bounds;
 
 use crate::attrs::Decorator;
 use crate::sym::Sym;

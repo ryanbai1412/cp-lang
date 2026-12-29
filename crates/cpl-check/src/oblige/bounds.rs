@@ -45,23 +45,77 @@ impl Infer<'_> {
     /// A walked field's virtual parameter's bounds: the field-wise bounds of the parameter it
     /// walks (R08.2.13).
     fn walked_bounds(&self, i: usize) -> Option<Vec<TraitRef>> {
-        let &(p, _) = self
+        let &(p, w) = self
             .b
             .env
             .walked
             .get(i.checked_sub(self.b.generics.len())?)?;
         let fd = self.items.f(self.b.decl?);
+        let at_walk = |a: &Ty| {
+            let Ty::Walked(q, _) = a else {
+                return a.clone();
+            };
+            let Ty::Param(q) = **q else {
+                return a.clone();
+            };
+            self.walked_at(q, w).map_or(a.clone(), Ty::Param)
+        };
         let traits = (fd.field_bounds.iter())
             .filter(|b| b.param == p)
-            .map(|b| b.tr.clone())
+            .map(|b| TraitRef {
+                tr: b.tr.tr,
+                args: b.tr.args.iter().map(at_walk).collect(),
+            })
             .collect();
         Some(solve::with_supers(self.items, &Ty::Param(i), traits))
     }
-    /// A new virtual type parameter for a walk of parameter `p`'s fields, and the walk's number.
-    pub(crate) fn walked_param(&mut self, p: usize) -> (usize, u32) {
-        let w = u32::try_from(self.b.env.walked.len()).unwrap_or(u32::MAX);
-        self.b.env.walked.push((p, w));
-        (self.b.generics.len() + self.b.env.walked.len() - 1, w)
+    /// A new walk of the fields of parameters `ps` in step: its number, and a virtual type
+    /// parameter for each of `ps`, made with one for each parameter a field-wise bound pairs
+    /// them with, so the bound's `fields(T)` reads as `T`'s field at this walk.
+    pub(crate) fn walk_params(&mut self, ps: &[usize]) -> (u32, Vec<usize>) {
+        let w = (self.b.env.walked.iter())
+            .map(|x| x.1 + 1)
+            .max()
+            .unwrap_or(0);
+        let mut todo = ps.to_vec();
+        while let Some(p) = todo.pop() {
+            if self.walked_at(p, w).is_some() {
+                continue;
+            }
+            self.b.env.walked.push((p, w));
+            todo.extend(self.partners(p));
+        }
+        let vs = ps.iter().filter_map(|&p| self.walked_at(p, w)).collect();
+        (w, vs)
+    }
+    /// Walk `w`'s virtual parameter for parameter `p`'s field, once made.
+    fn walked_at(&self, p: usize, w: u32) -> Option<usize> {
+        let k = self.b.env.walked.iter().position(|&x| x == (p, w))?;
+        Some(self.b.generics.len() + k)
+    }
+    /// The parameters a field-wise bound of the fn pairs with `p`: `T` and `Ms` of
+    /// `fields(Ms): FromOp<fields(T)>`, each the other's.
+    pub(crate) fn partners(&self, p: usize) -> Vec<usize> {
+        let Some(d) = self.b.decl else {
+            return Vec::new();
+        };
+        let mut out = Vec::new();
+        for b in &self.items.f(d).field_bounds {
+            for a in &b.tr.args {
+                let Ty::Walked(q, _) = a else {
+                    continue;
+                };
+                let Ty::Param(q) = **q else {
+                    continue;
+                };
+                if b.param == p {
+                    out.push(q);
+                } else if q == p {
+                    out.push(b.param);
+                }
+            }
+        }
+        out
     }
     /// `t` with a walked field's virtual parameter written as the `Ty::Walked` link reads.
     pub(crate) fn walked_out(&self, t: Ty) -> Ty {
@@ -76,6 +130,6 @@ impl Infer<'_> {
     /// Whether the fn being checked states a field-wise bound on its parameter `p`.
     pub(crate) fn bounds_fields(&self, p: usize) -> bool {
         let field_bounds = |f: FnId| self.items.f(f).field_bounds.iter().any(|b| b.param == p);
-        self.b.decl.is_some_and(field_bounds)
+        self.b.decl.is_some_and(field_bounds) || !self.partners(p).is_empty()
     }
 }
