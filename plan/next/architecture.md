@@ -210,7 +210,9 @@ tooling built on it needs (Ryan, 2026-12-28):
 7. **Test and tooling trust** (Ryan, 2026-12-29), before the rest of K7, in this order:
    1. `land` runs every suite the change reaches, from crate dependencies plus file globs
       (`spec/`, `std/`, `web/` docs, `tests/debt.toml`, status rows): a green local run means
-      green CI.
+      green CI. It rebases, tests and pushes the committed tip in its own worktree
+      (`target/land`, its own incremental `target/`), then moves the checkout onto the pushed
+      commit with edits kept, so editing goes on while it runs.
    2. A case's expected result lives in the case file (already so: `// expect:`, `// has:`
       pins wording). Measured over the last 150 `status.tsv` commits: 7,030 new rows, ~110
       verdict changes, 81 pass-row note edits, so its churn is real records, not rewrites. The

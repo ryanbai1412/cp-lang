@@ -1,5 +1,6 @@
-//! `cargo xtask land`: rebase on origin/main, check the allowlist didn't grow, run the suites
-//! the change reaches, push. `--list` prints those suites and runs nothing.
+//! `cargo xtask land`: in its own worktree (`target/land`), rebase the committed tip on
+//! origin/main, check the allowlist didn't grow, run the suites the change reaches, push, and
+//! move this checkout onto what was pushed. `--list` prints those suites and runs nothing.
 //! A push that loses a race rebases and tries again (handbook/design/v2/09). A rebase that
 //! conflicts only in files a cheap gen.toml generator writes reruns it and goes on. What the
 //! commit hook checks runs again here, so a clone without hooks pushes nothing it would stop.
@@ -12,44 +13,94 @@ pub fn main(root: &Path, args: &[String]) -> bool {
         }
         return true;
     }
-    let dirty = crate::output(
-        root,
-        "git",
-        &["status", "--porcelain", "--untracked-files=no"],
-    );
-    if let Some(why) = refusal(dirty.as_deref()) {
-        eprintln!("land: {why}");
+    let Some(start) = crate::output(root, "git", &["rev-parse", "HEAD"]) else {
+        eprintln!("land: git rev-parse failed");
+        return false;
+    };
+    let start = start.trim();
+    let Ok(lock) = crate::artifact::open(root.join("target/land.lock")) else {
+        eprintln!("land: can't open target/land.lock");
+        return false;
+    };
+    if lock.lock().is_err() {
+        eprintln!("land: can't lock target/land.lock");
         return false;
     }
+    let Some(tree) = tree(root, start) else {
+        eprintln!("land: can't check {start} out in target/land");
+        return false;
+    };
+    match push(&tree) {
+        Some(pushed) => follow(root, start, &pushed),
+        None => false,
+    }
+}
+
+/// The worktree `target/land`, made once, checked out at `sha`: land rebases, tests and pushes
+/// there, so this checkout stays free to edit and what is pushed is what was tested, the
+/// commits and not the edits beside them. It keeps its own `target/`, built incrementally.
+fn tree(root: &Path, sha: &str) -> Option<std::path::PathBuf> {
+    let wt = root.join("target/land");
+    if !wt.join(".git").exists() {
+        let _ = crate::output(root, "git", &["worktree", "prune"]);
+        let path = wt.to_string_lossy();
+        crate::output(
+            root,
+            "git",
+            &["worktree", "add", "-q", "--detach", &path, sha],
+        )?;
+    }
+    let _ = crate::output(&wt, "git", &["rebase", "--abort"]);
+    crate::output(&wt, "git", &["checkout", "-q", "--force", "--detach", sha])?;
+    Some(wt)
+}
+
+/// Rebase `tree` on origin/main, check and test it, push it; the sha pushed.
+fn push(tree: &Path) -> Option<String> {
     for attempt in 1..=3 {
-        if !crate::run(root, "git", &["fetch", "-q", "origin", "main"]) {
+        if !crate::run(tree, "git", &["fetch", "-q", "origin", "main"]) {
             eprintln!("land: fetch failed");
-            return false;
+            return None;
         }
-        if !crate::run(root, "git", &["rebase", "-q", "origin/main"]) && !regenerate(root) {
-            let _ = crate::run(root, "git", &["rebase", "--abort"]);
+        if !crate::run(tree, "git", &["rebase", "-q", "origin/main"]) && !regenerate(tree) {
+            let _ = crate::run(tree, "git", &["rebase", "--abort"]);
             eprintln!("land: the rebase on origin/main conflicts; resolve it and land again");
-            return false;
+            return None;
         }
-        if !fresh_generated(root) || !hook_checks(root) || !subjects_ok(root) {
+        if !fresh_generated(tree) || !hook_checks(tree) || !subjects_ok(tree) {
             eprintln!("land: nothing pushed");
-            return false;
+            return None;
         }
-        if !crate::arch::check(root, Some("origin/main"), false, false) {
+        if !crate::arch::check(tree, Some("origin/main"), false, false) {
             eprintln!("land: arch failed; nothing pushed");
-            return false;
+            return None;
         }
-        if attempt == 1 && !suites(root) {
+        if attempt == 1 && !suites(tree) {
             eprintln!("land: a suite failed; nothing pushed");
-            return false;
+            return None;
         }
-        if crate::run(root, "git", &["push", "-q", "origin", "HEAD:main"]) {
+        if crate::run(tree, "git", &["push", "-q", "origin", "HEAD:main"]) {
             eprintln!("land: pushed");
-            return true;
+            return crate::output(tree, "git", &["rev-parse", "HEAD"]).map(|s| s.trim().into());
         }
         eprintln!("land: push rejected (attempt {attempt}); rebasing again");
     }
-    false
+    None
+}
+
+/// Move this checkout from `start` onto `pushed`: commits made here while land ran are
+/// replayed on it and uncommitted edits are kept. Land succeeded either way; a checkout that
+/// can't follow is left as it was, with the command that would.
+fn follow(root: &Path, start: &str, pushed: &str) -> bool {
+    let onto = ["rebase", "-q", "--autostash", "--onto", pushed, start];
+    if !crate::run(root, "git", &onto) {
+        let _ = crate::run(root, "git", &["rebase", "--abort"]);
+        eprintln!(
+            "land: this checkout stays on {start}; to follow: git {}",
+            onto.join(" ")
+        );
+    }
+    true
 }
 
 /// Every suite the commits to push reach (`suites::reached`), each run once, the first
@@ -76,7 +127,11 @@ fn suites(root: &Path) -> bool {
         &["status", "--porcelain", "--untracked-files=no"],
     );
     if let Some(d) = dirty.as_deref().filter(|d| !d.trim().is_empty()) {
-        eprintln!("land: the suites changed tracked files; commit them, then land:\n{d}");
+        let r = root.display();
+        eprintln!(
+            "land: the suites changed tracked files in {r}; bring them here with \
+             `git -C {r} diff | git apply`, commit, then land:\n{d}"
+        );
         return false;
     }
     ran
@@ -247,21 +302,6 @@ fn bad_subjects(areas: &[String], log: &str) -> Vec<String> {
             true => why(subject).map(|w| format!("{hash}: {form}: {w}: `{subject}`")),
         })
         .collect()
-}
-
-/// Why land can't start, from `git status --porcelain`: a rebase refuses a dirty tree, and
-/// saying "conflicts" then sends the reader after a conflict that isn't there.
-fn refusal(status: Option<&str>) -> Option<String> {
-    let Some(status) = status else {
-        return Some("git status failed".into());
-    };
-    let files: Vec<&str> = (status.lines()).filter_map(|l| l.get(3..)).collect();
-    (!files.is_empty()).then(|| {
-        format!(
-            "uncommitted changes in {}; commit or stash them, then land",
-            files.join(", ")
-        )
-    })
 }
 
 #[cfg(test)]
@@ -450,14 +490,56 @@ mod tests {
         }
     }
 
+    /// Land tests the committed tip in `target/land`, where an edit here isn't; after the push
+    /// this checkout follows onto the pushed commit, keeping a commit made meanwhile and the
+    /// uncommitted edit.
     #[test]
-    fn a_dirty_tree_is_named_not_called_a_conflict() {
-        let why = super::refusal(Some(" M tests/status.tsv\nM  a.rs\n")).unwrap();
+    fn land_tests_the_tip_apart_and_the_checkout_follows() {
+        let tmp = std::env::temp_dir().join(format!("xtask-land-tree-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let dir = tmp.join("work");
+        std::fs::create_dir_all(&dir).unwrap();
+        let put = |d: &Path, p: &str, s: &str| crate::artifact::write(d.join(p), s).unwrap();
+        let read = |d: &Path, p: &str| std::fs::read_to_string(d.join(p)).unwrap();
+        let head = |d: &Path| crate::output(d, "git", &["rev-parse", "HEAD"]).unwrap();
+        assert!(git(&dir, &["init", "-q"]));
+        for (k, v) in [
+            ("user.name", "t"),
+            ("user.email", "t@t"),
+            ("commit.gpgsign", "false"),
+        ] {
+            assert!(git(&dir, &["config", k, v]));
+        }
+        put(&dir, ".gitignore", "/target/\n");
+        put(&dir, "a.txt", "a\n");
+        put(&dir, "b.txt", "b\n");
+        assert!(git(&dir, &["add", "-A"]) && git(&dir, &["commit", "-q", "-m", "base"]));
+        let start = head(&dir);
+        put(&dir, "a.txt", "edited\n");
+        let wt = super::tree(&dir, start.trim()).unwrap();
         assert_eq!(
-            why,
-            "uncommitted changes in tests/status.tsv, a.rs; commit or stash them, then land"
+            read(&wt, "a.txt"),
+            "a\n",
+            "the tree has the tip, not the edit"
         );
-        assert_eq!(super::refusal(Some("")), None);
-        assert!(super::refusal(None).is_some());
+        put(&wt, "b.txt", "pushed\n");
+        assert!(git(&wt, &["commit", "-q", "-am", "pushed"]));
+        let pushed = head(&wt);
+        put(&dir, "c.txt", "c\n");
+        assert!(git(&dir, &["add", "c.txt"]) && git(&dir, &["commit", "-q", "-m", "later"]));
+        assert!(super::follow(&dir, start.trim(), pushed.trim()));
+        assert_eq!(read(&dir, "b.txt"), "pushed\n");
+        assert_eq!(read(&dir, "c.txt"), "c\n");
+        assert_eq!(read(&dir, "a.txt"), "edited\n");
+        let parent = crate::output(&dir, "git", &["rev-parse", "HEAD~1"]).unwrap();
+        assert_eq!(parent, pushed);
+        put(&wt, "b.txt", "left over\n");
+        let again = super::tree(&dir, pushed.trim()).unwrap();
+        assert_eq!(
+            read(&again, "b.txt"),
+            "pushed\n",
+            "a reused tree drops what it was left with"
+        );
+        let _ = std::fs::remove_dir_all(&tmp);
     }
 }
