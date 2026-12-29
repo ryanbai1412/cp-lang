@@ -611,7 +611,23 @@ impl Db {
         let fresh = deps.iter().all(|d| d.changed(self) <= verified);
         frame.done = true;
         let mut st = self.lock();
-        st.pop();
+        let (_, active, depth) = st.pop();
+        // A cycle met while its reads were walked keeps its keys unsettled: they go to the
+        // query under it, or settle here, and the answer is computed again with them.
+        let looped = active.filter(|a| a.head <= depth || !a.members.is_empty());
+        let fresh = fresh && looped.is_none();
+        if let Some(a) = looped {
+            let me = std::thread::current().id();
+            let under = (st.threads.get_mut(&me)).and_then(|s| s.active.last_mut());
+            if let Some(under) = under.filter(|_| a.head < depth) {
+                under.head = under.head.min(a.head);
+                under.members.extend(a.members);
+            } else {
+                drop(st);
+                self.settle(a.members);
+                st = self.lock();
+            }
+        }
         if fresh {
             if let Ok(Some(m)) =
                 Self::table::<Q::Key, Answer<Q>>(&mut st, t).map(|t| t.get_mut(key))

@@ -691,3 +691,59 @@ impl Spawn for Raising {
 }
 
 mod preload;
+
+/// Reads `Pong`, which reads it back only once `Num(7)` is positive.
+struct Ping;
+impl Query for Ping {
+    type Key = ();
+    type Value = Vec<u32>;
+    const NAME: &'static str = "ping";
+    const STAGE: Topic = Topic::Query;
+    fn compute(db: &Computing<Self>, _: &()) -> Result<Vec<u32>, DbError> {
+        let mut out = vec![0];
+        out.extend(db.get::<Pong>(&())?);
+        out.sort();
+        out.dedup();
+        Ok(out)
+    }
+    fn bottom(_: &()) -> Option<Vec<u32>> {
+        Some(Vec::new())
+    }
+}
+struct Pong;
+impl Query for Pong {
+    type Key = ();
+    type Value = Vec<u32>;
+    const NAME: &'static str = "pong";
+    const STAGE: Topic = Topic::Query;
+    fn compute(db: &Computing<Self>, _: &()) -> Result<Vec<u32>, DbError> {
+        let mut out = vec![1];
+        if db.input::<Num>(&7)?.is_some_and(|n| n > 0) {
+            out.extend(db.get::<Ping>(&())?);
+        }
+        out.sort();
+        out.dedup();
+        Ok(out)
+    }
+    fn bottom(_: &()) -> Option<Vec<u32>> {
+        Some(Vec::new())
+    }
+}
+
+/// A cycle first met while a held answer's reads are checked settles, and leaves no key in
+/// flight that a later read of it would take for itself.
+#[test]
+fn a_cycle_met_while_checking_a_held_answer_settles() {
+    let db = Db::default();
+    db.set::<Num>(7, 0).unwrap();
+    assert_eq!(db.get::<Ping>(&()), Ok(vec![0, 1]));
+    db.set::<Num>(7, 1).unwrap();
+    let fresh = Db::default();
+    fresh.set::<Num>(7, 1).unwrap();
+    assert_eq!(db.get::<Ping>(&()), fresh.get::<Ping>(&()));
+    assert_eq!(db.get::<Pong>(&()), fresh.get::<Pong>(&()));
+    let st = db.lock();
+    let idle = |s: &Stack| s.active.is_empty() && s.frames.is_empty() && s.settling == 0;
+    assert!(st.threads.values().all(idle), "no frame left");
+    assert!(st.waits.idle(), "no flight left");
+}
