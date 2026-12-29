@@ -313,7 +313,8 @@ impl<'a> Infer<'a> {
         let args = args
             .into_iter()
             .zip(&params)
-            .map(|(a, p)| TArg::Value(self.coerce(a, p, Why::Unsaid)))
+            .enumerate()
+            .map(|(k, (a, p))| TArg::Value(self.coerce(a, p, Why::Param(decl, k))))
             .collect();
         TExpr {
             kind: TK::Call {
@@ -456,7 +457,7 @@ impl<'a> Infer<'a> {
                     ));
                 }
             }
-            let arg = self.coerce(arg, &param, Why::Unsaid);
+            let arg = self.coerce(arg, &param, Why::Param(f.decl, 0));
             let recv = self.recv_arg(m, recv, span);
             Some(mk(
                 TK::Call {
