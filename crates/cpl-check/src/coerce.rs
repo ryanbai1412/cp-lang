@@ -21,8 +21,8 @@ pub(super) enum Row {
     Parts,
     RangeLoad,
     SameRange,
-    RangeStore,
     SubRange,
+    RangeStore,
     CloFn,
     FnFn,
     WidenSets,
@@ -48,14 +48,116 @@ pub(super) const COERCIONS: [(Row, &str); 21] = [
     (Row::Parts, "R03.1.4"),
     (Row::RangeLoad, "R04.4.24"),
     (Row::SameRange, "R04.4.24"),
-    (Row::RangeStore, "R04.4.24"),
     (Row::SubRange, "R04.4.24"),
+    (Row::RangeStore, "R04.4.24"),
     (Row::CloFn, "R06.2.5"),
     (Row::FnFn, "R08.1.10"),
     (Row::WidenSets, "R06.2.5"),
     (Row::Read, "R07.4.17"),
     (Row::Fill, "R04.4.27"),
     (Row::Piece, "R04.4.26"),
+];
+
+#[cfg(test)]
+/// The kind of type a row's guard looks at, coarse enough to compare rows without a checker.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Shape {
+    Any,
+    /// `Int`, a literal included.
+    Int,
+    /// An integer literal.
+    Lit,
+    /// An integer range type, `lo..=hi`.
+    Bounded,
+    /// A range of positions or cuts: `RangeOf`, `RangeTo`, `RangeEnds`.
+    Ranged,
+    Dom,
+    U64,
+    I128,
+    F64,
+    Struct,
+    Optional,
+    Tuple,
+    Cuts,
+    Fn,
+    Clo,
+}
+
+#[cfg(test)]
+impl Shape {
+    /// Whether one type can have both shapes.
+    fn meets(self, other: Shape) -> bool {
+        use Shape::*;
+        let within = |a, b| match (a, b) {
+            (Lit, Int) => true,
+            (Optional | Tuple | Cuts, Struct) => true,
+            (_, Any) => true,
+            _ => a == b,
+        };
+        within(self, other) || within(other, self)
+    }
+}
+
+#[cfg(test)]
+impl Row {
+    /// The (have, want) shapes the row's guard can take. `Fill` and `Piece` are built at their
+    /// own sites, never by `coerce`, so they meet no row.
+    fn shapes(self) -> &'static [(Shape, Shape)] {
+        use Shape::*;
+        match self {
+            Row::Fresh | Row::Marked | Row::WidenSets => &[(Struct, Struct)],
+            Row::Optional => &[(Any, Optional)],
+            Row::FromInt => &[(Int, Struct), (Bounded, Struct)],
+            Row::Cut => &[(Cuts, Cuts), (Lit, Cuts)],
+            Row::PositionInt => &[(Dom, Int)],
+            Row::IntPosition => &[(Int, Dom)],
+            Row::Wide => &[(Int, I128), (Bounded, I128)],
+            Row::U64Lit => &[(Lit, U64)],
+            Row::F64Lit => &[(Lit, F64)],
+            Row::Parts => &[(Tuple, Tuple)],
+            Row::RangeLoad => &[(Bounded, Int)],
+            Row::SameRange => &[(Ranged, Ranged)],
+            Row::SubRange => &[(Bounded, Bounded)],
+            Row::RangeStore => &[
+                (Int, Ranged),
+                (Int, Bounded),
+                (Bounded, Ranged),
+                (Bounded, Bounded),
+            ],
+            Row::CloFn => &[(Clo, Fn)],
+            Row::FnFn => &[(Fn, Fn)],
+            Row::Read => &[(Struct, Any)],
+            Row::Fill | Row::Piece => &[],
+        }
+    }
+}
+
+#[cfg(test)]
+/// The pairs of rows whose shapes meet, earlier row first: `coerce` tries rows in `COERCIONS`
+/// order, so the earlier one's finer guard decides. A new overlap is listed here or the test
+/// fails (check.coercion-table).
+const OVERLAPS: &[(Row, Row)] = &[
+    (Row::Fresh, Row::Optional),
+    (Row::Fresh, Row::Marked),
+    (Row::Fresh, Row::Cut),
+    (Row::Fresh, Row::Parts),
+    (Row::Fresh, Row::WidenSets),
+    (Row::Fresh, Row::Read),
+    (Row::Optional, Row::Marked),
+    (Row::Optional, Row::FromInt),
+    (Row::Optional, Row::WidenSets),
+    (Row::Optional, Row::Read),
+    (Row::Marked, Row::Cut),
+    (Row::Marked, Row::Parts),
+    (Row::Marked, Row::WidenSets),
+    (Row::Marked, Row::Read),
+    (Row::FromInt, Row::Cut),
+    (Row::Cut, Row::WidenSets),
+    (Row::Cut, Row::Read),
+    (Row::SubRange, Row::RangeStore),
+    (Row::Parts, Row::WidenSets),
+    (Row::Parts, Row::Read),
+    (Row::WidenSets, Row::Read),
 ];
 
 impl Infer<'_> {
@@ -344,6 +446,46 @@ impl Infer<'_> {
         TExpr {
             ty: want_s.clone(),
             ..v
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn order(row: Row) -> usize {
+        COERCIONS.iter().position(|(r, _)| *r == row).unwrap()
+    }
+
+    #[test]
+    fn rows_meet_only_where_listed_and_the_earlier_decides() {
+        let rows: Vec<Row> = COERCIONS.iter().map(|(r, _)| *r).collect();
+        let mut met = Vec::new();
+        for (i, a) in rows.iter().enumerate() {
+            for b in &rows[i + 1..] {
+                let meet = (a.shapes().iter())
+                    .any(|(h, w)| (b.shapes().iter()).any(|(h2, w2)| h.meets(*h2) && w.meets(*w2)));
+                if meet {
+                    met.push((*a, *b));
+                }
+            }
+        }
+        let unlisted: Vec<_> = met.iter().filter(|p| !OVERLAPS.contains(p)).collect();
+        let stale: Vec<_> = OVERLAPS.iter().filter(|p| !met.contains(p)).collect();
+        assert!(
+            unlisted.is_empty(),
+            "rows that meet with no listed order: {unlisted:?}"
+        );
+        assert!(
+            stale.is_empty(),
+            "listed overlaps whose rows no longer meet: {stale:?}"
+        );
+        for (a, b) in OVERLAPS {
+            assert!(
+                order(*a) < order(*b),
+                "{a:?} must come before {b:?} in COERCIONS"
+            );
         }
     }
 }
