@@ -423,10 +423,10 @@ policy.
    through `Sink::resolve`; the two maps stay disjoint. K7a builds `resolve(item)` beside today's
    recording and asserts, on every case, that each fact it records is the one `body` records;
    K7b stops `body` recording those tokens; K7c moves the editor index onto both maps. K7a step 1 (landed): the `resolve` query (`front::items::Resolve` over
-   `cpl_check::resolve`) records each local read and the binder it meets; the index logs a
-   `resolve.disagrees` event where the body names another variable: a name a lend hands on
-   (R05.3.4) reads the block's copy but its facts name the binder's (`Env::handed_from`); K7b
-   asserts once no case logs one. A parameter's
+   `cpl_check::resolve`) records each local read and the binder it meets; the index lists each
+   read where the body names another variable (`Index::disagrees`), and the corpus editor
+   property holds that list empty on every case. A name a lend hands on (R05.3.4) reads the
+   block's copy but its facts name the binder's (`Env::handed_from`). A parameter's
    binder is the header's, which `names` owns, so the body records none.
 
 ## 7. Errors

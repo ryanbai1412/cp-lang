@@ -2,33 +2,34 @@
 use super::*;
 use crate::front::items::Resolve;
 
-/// K7a, on every body the index reads: each local read `resolve(item)` decides from scope
-/// alone should name the variable the body records its binder binding (check.md §6.5). Place
-/// bindings (`let p = mut m[k]`) still read another local than they bind, so a disagreement
-/// is a `resolve.disagrees` event, which K7b turns into an error once those bind their own.
-pub(super) fn agree(db: &Db, keys: &Keys, item: &ItemId) -> Result<(), DbError> {
-    let facts = db.get::<Resolve>(item)?;
-    let to: BTreeMap<_, _> = (keys.typed.resolved.iter())
-        .filter(|r| &r.at.item == item)
-        .map(|r| (r.at.node, r.to.first()))
-        .collect();
-    for (read, binder) in &facts.locals {
-        if let (Some(Resolution::Var(v)), Some(Resolution::Binds(b))) =
-            (to.get(read), to.get(binder))
-        {
-            if v != b {
-                cpl_base::ev!(
-                    db.log(),
-                    Check,
-                    Info,
-                    "resolve.disagrees",
-                    item = format!("{item:?}"),
-                    read = read.0,
-                    body = format!("{v:?}"),
-                    binder = format!("{b:?}")
-                );
+/// K7a, over the program's checked bodies: each local read `resolve(item)` decides from scope
+/// alone should name the variable the body records its binder binding (check.md §6.5). The
+/// reads that name another, in the program's file.
+pub(super) fn disagrees<'a>(
+    db: &Db,
+    bodies: impl Iterator<Item = (Option<ty::FnId>, &'a TypedFn)>,
+    places: &Places,
+) -> Result<Vec<Span>, DbError> {
+    let mut out = Vec::new();
+    for (_, typed) in bodies {
+        let program = (typed.resolved.iter()).filter(|r| &*r.at.item.module == PROGRAM);
+        let to: BTreeMap<_, _> = program.map(|r| (&r.at, r.to.first())).collect();
+        let items: BTreeSet<&ItemId> = to.keys().map(|at| &at.item).collect();
+        for item in items {
+            for &(read, binder) in &db.get::<Resolve>(item)?.locals {
+                let at = |node| NodeRef {
+                    item: item.clone(),
+                    node,
+                };
+                let (r, b) = (at(read), at(binder));
+                if let (Some(Resolution::Var(v)), Some(Resolution::Binds(b))) =
+                    (to.get(&r), to.get(&b))
+                {
+                    out.extend((v != b).then(|| places.file(&r)).flatten());
+                }
             }
         }
     }
-    Ok(())
+    out.sort_by_key(|s| s.start);
+    Ok(out)
 }

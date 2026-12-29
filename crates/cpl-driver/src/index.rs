@@ -88,6 +88,8 @@ pub struct Index {
     /// Each contextual word the program's file reads as a keyword (`repeat` of `repeat n:`), in
     /// order: the syntax's `Word` tokens.
     pub keywords: Vec<Span>,
+    /// Each read `resolve(item)` and the body name differently (check.md §6.5, K7a).
+    pub disagrees: Vec<Span>,
 }
 
 /// A name a hole offers (editor/features/complete.md §1a).
@@ -234,7 +236,7 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
     let typed = (bodies.iter()).map(|(f, a)| (Some(*f), &a.0.typed));
     let all = typed.clone().chain([(None, top.typed)]);
     let doms = body_domains((&d, &shows), (&top, &places), all.clone());
-    let types = body_types((&d, &shows), (&top, &places), all);
+    let types = body_types((&d, &shows), (&top, &places), all.clone());
     let read = (&top, &doms, &types, &places);
     for (f, a) in &bodies {
         let keys = Keys::new((&d, &shows), Some(*f), &a.0.typed, read);
@@ -255,6 +257,7 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
         scopes,
         module,
         keywords: keywords(db, root)?,
+        disagrees: agree::disagrees(db, all, &places)?,
     })
 }
 
@@ -334,9 +337,6 @@ fn body(
             site: None,
             binding: keys.binding(&r.to),
         });
-    }
-    for item in roots.keys() {
-        agree::agree(db, keys, item)?;
     }
     Ok(())
 }

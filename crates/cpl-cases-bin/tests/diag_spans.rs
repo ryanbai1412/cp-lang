@@ -71,6 +71,11 @@ fn every_case_holds_in_the_editor() {
             false => {
                 let (reads, differ) = scope_reads(&f);
                 failures.extend(differ.into_iter().map(|d| format!("{SCOPE}: {d}")));
+                let line = |at: u32| f.text()[..at as usize].matches('\n').count() + 1;
+                let disagree = f.resolve_disagrees().expect("not cancelled");
+                failures.extend(
+                    (disagree.iter()).map(|s| format!("{RESOLVE}: line {}", line(s.start))),
+                );
                 reads
             }
         };
@@ -82,17 +87,20 @@ fn every_case_holds_in_the_editor() {
     let (missed, rest): (Vec<&String>, Vec<&String>) = failures
         .iter()
         .partition(|f| f.contains(&format!(": {SCOPE}: ")));
+    let (disagree, rest): (Vec<&String>, Vec<&String>) =
+        (rest.into_iter()).partition(|f| f.contains(&format!(": {RESOLVE}: ")));
     let shown = |fs: &[&String]| fs.iter().map(|f| f.as_str()).collect::<Vec<_>>().join("\n");
     assert!(rest.is_empty(), "{}", shown(&rest));
-    // Reads the editor still misses (fields walks, shaped impl headers, `?mut` aliases): only
-    // ever lowered, to 0.
-    const MISSED: usize = 0;
+    // Reads the editor misses, and reads `resolve(item)` and the body name differently: both
+    // reached 0 (check.md 6.5, K7a) and stay there.
     assert!(
-        missed.len() <= MISSED,
-        "{} > {MISSED} missed:\n{}",
+        missed.is_empty(),
+        "{} missed:\n{}",
         missed.len(),
         shown(&missed)
     );
+    let (n, all) = (disagree.len(), shown(&disagree));
+    assert!(disagree.is_empty(), "{n} disagree:\n{all}");
 }
 
 /// check api.diag-spans-in-file.
@@ -103,6 +111,8 @@ const SAME: &str = "editor and program differ";
 const OPEN: &str = "open after close";
 /// check.md 6.5, K7a.
 const SCOPE: &str = "scope";
+/// check.md 6.5, K7a: `resolve(item)` and the body.
+const RESOLVE: &str = "resolve";
 
 /// No case leaves a type variable open after its body's `close` (check
 /// check.no-open-after-close, check.md 4.2): the checker says so as an internal error.

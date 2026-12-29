@@ -420,6 +420,12 @@ impl<'a> FileApi<'a> {
         Ok(self.per.folds.get_or_init(|| found))
     }
 
+    /// Each local read where `resolve(item)` and the checked body name different variables
+    /// (check.md §6.5, K7a): none, once they agree.
+    pub fn resolve_disagrees(&self) -> Answer<Vec<Span>> {
+        Ok(self.names()?.disagrees.clone())
+    }
+
     /// The name token at byte `at`, a cursor just after it included, and the declaration it
     /// names (editor/resolution.md §5).
     pub fn name_at(&self, at: u32) -> Answer<Option<(Span, DeclRef)>> {
