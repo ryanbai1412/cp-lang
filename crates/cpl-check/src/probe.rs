@@ -236,6 +236,20 @@ impl Infer<'_> {
             self.fail_open(&a.ty, cause);
         }
     }
+    /// The current mode, with the one call that may be a generator or a lender allowed when `on`.
+    pub(super) fn region_mode(&self, on: bool) -> Mode {
+        Mode {
+            allow_region: on,
+            ..self.b.mode
+        }
+    }
+    /// `f`'s answer, checked under `mode`; the mode before it is restored after.
+    pub(super) fn with_mode<T>(&mut self, mode: Mode, f: impl FnOnce(&mut Self) -> T) -> T {
+        let was = std::mem::replace(&mut self.b.mode, mode);
+        let answer = f(self);
+        self.b.mode = was;
+        answer
+    }
     /// `f`'s answer, with nothing it output kept.
     pub(super) fn probe<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
         let (answer, t) = self.trial(f);

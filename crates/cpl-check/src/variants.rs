@@ -457,7 +457,7 @@ impl Infer<'_> {
         let mut counted = known;
         let mut ty = want.map(|w| w.ty.clone());
         let mut why = want.map_or(Why::Unsaid, |w| w.why);
-        let was_joining = self.b.joining;
+        let was_joining = self.b.mode.joining;
         let mut rows: Vec<Vec<Space>> = Vec::new();
         let mut built: Vec<(Option<TExpr>, bool, TExpr)> = Vec::new();
         for arm in m.arms() {
@@ -494,7 +494,7 @@ impl Infer<'_> {
                 // With no expected type, the arms meet in a type of their own, as an `if`'s do.
                 None => {
                     let j = self.join_ty(&body.ty.clone());
-                    self.b.joining = true;
+                    self.b.mode.joining = true;
                     (ty, why) = (Some(j.clone()), Why::Branch(body.span));
                     if self.shallow(&j) != Ty::Unit {
                         self.coerce(body, &j, why)
@@ -520,7 +520,7 @@ impl Infer<'_> {
                 }
             });
         }
-        self.b.joining = was_joining;
+        self.b.mode.joining = was_joining;
         let ty = ty.unwrap_or(Ty::Unit);
         let missing = counted
             .then(|| self.useful(&rows, &[Space::Any], &[Some(xt.clone())]))

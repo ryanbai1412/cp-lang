@@ -1357,7 +1357,7 @@ impl Infer<'_> {
         let (a, b) = (self.shallow_set(s1), self.shallow_set(s2));
         match (&a, &b) {
             _ if a == b => e,
-            (SetTy::Var(_), SetTy::Var(_)) if !self.b.joining => {
+            (SetTy::Var(_), SetTy::Var(_)) if !self.b.mode.joining => {
                 self.unify_set(&a, &b);
                 e
             }

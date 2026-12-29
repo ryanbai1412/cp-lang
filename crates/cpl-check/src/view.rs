@@ -14,7 +14,7 @@ impl Infer<'_> {
         let Ty::Struct(h, args, _) = have else {
             return None;
         };
-        let f = self.marks.view(*h).filter(|_| !self.b.no_view)?;
+        let f = self.marks.view(*h).filter(|_| !self.b.mode.no_view)?;
         let viewed = &self.shallow(args.first()?);
         let bounds = &self.items.f(f).bounds;
         let meets =

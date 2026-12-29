@@ -512,7 +512,7 @@ impl Infer<'_> {
             p.ty = self.fresh_sets(&p.ty);
         }
         // A `for` walks this call, never one in its arguments: `zip(g(), w)` holds `g()`.
-        let walked = std::mem::take(&mut self.b.allow_region);
+        let walked = std::mem::take(&mut self.b.mode.allow_region);
         let held = fd.region.is_some() && !walked;
         let unbuilt = held
             && (fd.region.as_ref().is_some_and(|r| r.0)
@@ -588,7 +588,7 @@ impl Infer<'_> {
             };
             // A lender is called only where its place is used (`for`, an assignment): elsewhere
             // the bound's reading fn of that name is meant (`IndexedMut.at` vs `Indexed.at`).
-            if self.items.f(m).region.is_some() && !self.b.allow_region {
+            if self.items.f(m).region.is_some() && !self.b.mode.allow_region {
                 continue;
             }
             self.reach(m);
@@ -1048,9 +1048,9 @@ impl Infer<'_> {
                             }
                         }
                         _ => {
-                            self.b.no_view = formals[i].grows;
+                            self.b.mode.no_view = formals[i].grows;
                             let arg = self.formal_arg(a, &formals[i]);
-                            self.b.no_view = false;
+                            self.b.mode.no_view = false;
                             Some(arg)
                         }
                     },

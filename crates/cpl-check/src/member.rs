@@ -813,7 +813,7 @@ impl<'a> Infer<'a> {
         self.resolve_member(name, Resolution::Method { fn_: m, targs });
         let fd = self.items.f(m);
         // A `for` walks this call, never one in its arguments: `zip(g(), w)` holds `g()`.
-        let walked = std::mem::take(&mut self.b.allow_region);
+        let walked = std::mem::take(&mut self.b.mode.allow_region);
         let held = fd.region.is_some() && !walked;
         if held
             && (fd.region.as_ref().is_some_and(|r| r.0)
@@ -1035,13 +1035,13 @@ impl<'a> Infer<'a> {
             }
         }
         // A `for` walks `base.name`, not `base`.
-        let walk = std::mem::take(&mut self.b.allow_region);
+        let walk = std::mem::take(&mut self.b.mode.allow_region);
         // `P.mk` of struct `P` read as a value still names `P`, which `type_base` recorded.
         let (recv, trial) = self.trial(|cx| match typed {
             true => cx.unrecorded(|cx| cx.expr(base, None)),
             false => cx.expr(base, None),
         });
-        self.b.allow_region = walk;
+        self.b.mode.allow_region = walk;
         self.habit_call(base, name, call, &recv, span);
         // `a[i].pop()`: a `mut self` method of an element is lent its cell, as `mut a[i]` is
         // (R05.3.3).
@@ -1162,7 +1162,7 @@ impl<'a> Infer<'a> {
         };
         // `recv.name` without `()` reads a `@get` fn that extends `recv` before a method of that
         // name; walked by a `for`, it names the yielding method.
-        let walked = call.is_none() && self.b.allow_region;
+        let walked = call.is_none() && self.b.mode.allow_region;
         let getter = (call.is_none() && !walked)
             .then(|| self.named(self.b.module, name.text))
             .flatten()

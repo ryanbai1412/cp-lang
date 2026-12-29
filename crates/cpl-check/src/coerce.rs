@@ -294,7 +294,7 @@ impl Infer<'_> {
                 && s1.iter().zip(s2).any(|(a, b)| {
                     let (a, b) = (self.shallow_set(a), self.shallow_set(b));
                     a != b
-                        && (self.b.joining || !matches!(a, SetTy::Var(_)))
+                        && (self.b.mode.joining || !matches!(a, SetTy::Var(_)))
                         && matches!(b, SetTy::Var(_) | SetTy::Param(_) | SetTy::Global(..))
                 })
             {

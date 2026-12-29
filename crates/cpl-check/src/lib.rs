@@ -627,6 +627,17 @@ struct Infer<'a> {
     log: cpl_base::log::Log<'a>,
 }
 
+/// The flags a check runs under (check.md 5.4); `with_mode` sets them for one check and restores them.
+#[derive(Clone, Copy, Debug, Default)]
+struct Mode {
+    /// Set while checking the one call that may be a generator or a lender.
+    allow_region: bool,
+    /// Set at a `List<T>` or `Str` parameter: the callee may grow it, so no view fills it.
+    no_view: bool,
+    /// Set while converting the branches of an `if` into their common type: sets are joined, never merged.
+    joining: bool,
+}
+
 struct Body {
     doms: HashMap<Sym, Ty>,
     /// `type Z = Mod(p)`: each type a statement made from values, by its name (R03.5.1).
@@ -678,10 +689,8 @@ struct Body {
     loop_frames: Vec<labels::Frame>,
     /// The loop statement whose label and `else:` are being handled, by its start.
     framed: Option<u32>,
-    /// Set while checking the one call that may be a generator or a lender.
-    allow_region: bool,
-    /// Set at a `List<T>` or `Str` parameter: the callee may grow it, so no view fills it.
-    no_view: bool,
+    /// The flags the check runs under.
+    mode: Mode,
     /// Set while checking `a[i]` of `a[i][j]`: the whole index's span and `j`'s (R01.8.5).
     indexed_again: Option<(Span, Span)>,
     /// Where a `min=` / `max=` checked as a statement puts its `Bool`, when it is a condition.
@@ -734,8 +743,6 @@ struct Body {
     /// Those names while what the filter guards is checked: a use of one is told to bind it
     /// with `if let` (decision 111).
     is_only: Vec<(String, Span, Span)>,
-    /// Set while converting the branches of an `if` into their common type: sets are joined, never merged.
-    joining: bool,
     item: ItemId,
     /// The module whose names the code being checked sees.
     module: ModId,
@@ -811,7 +818,7 @@ impl Body {
             loop_frames: Vec::new(),
             framed: None,
             fields_at: None,
-            allow_region: false,
+            mode: Mode::default(),
             indexed_again: None,
             kept: None,
             recur: None,
@@ -822,7 +829,6 @@ impl Body {
             ahead: Vec::new(),
             list_doms: Vec::new(),
             recv_doms: None,
-            no_view: false,
             default_int: Vec::new(),
             rejects: Vec::new(),
             calls: Vec::new(),
@@ -834,7 +840,6 @@ impl Body {
             filter_is: None,
             is_only: Vec::new(),
             nested: None,
-            joining: false,
             item: ItemId::file(
                 cpl_base::ids::FileId::new(crate::modules::PROGRAM),
                 crate::modules::PROGRAM.into(),

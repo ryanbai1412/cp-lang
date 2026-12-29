@@ -16,8 +16,8 @@ impl Infer<'_> {
     ) -> TExpr {
         let mk = |kind, ty| TExpr { kind, ty, span };
         let valued = otherwise.is_some();
-        let was_joining = self.b.joining;
-        self.b.joining = want.is_none() && valued;
+        let was_joining = self.b.mode.joining;
+        self.b.mode.joining = want.is_none() && valued;
         let mut ty = want.filter(|_| valued).map(|w| w.ty.clone());
         // The branch whose value gave the chain its type, when no expected type did.
         let mut from = None;
@@ -38,9 +38,9 @@ impl Infer<'_> {
                     arms[i] = Some(arm);
                 }
             } else {
-                self.b.joining = was_joining;
+                self.b.mode.joining = was_joining;
                 let e = self.arm_body(o, None);
-                self.b.joining = want.is_none();
+                self.b.mode.joining = want.is_none();
                 let t = self.join_ty(&e.ty.clone());
                 let e = match !o.leaves(&|n| self.traps(n)) && self.shallow(&t) != Ty::Unit {
                     true => self.coerce(e, &t, Why::Unsaid),
@@ -57,7 +57,7 @@ impl Infer<'_> {
                 *arm = Some(self.if_arm(br, arm_want(ty.as_ref(), from, want, valued)));
             }
         }
-        self.b.joining = was_joining;
+        self.b.mode.joining = was_joining;
         let checked = else_.is_some();
         let else_ = match (else_, &otherwise) {
             (Some(e), _) => e,

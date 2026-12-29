@@ -55,14 +55,13 @@ impl<'a> Infer<'a> {
             if let Ty::Param(p) = rt {
                 return self.bound_walk(p, call, pats, body, span, out);
             }
-            self.b.allow_region = true;
             let iteration = self.rows.role_trait(Role::Iteration);
             let own = (iteration.and_then(|tr| self.rows.own_walk(tr)))
                 .filter(|&(n, _)| self.impls().lookup_member(&rt, n).is_some());
             let walk = (own.or_else(|| iteration.and_then(|tr| self.rows.walk(tr))))
                 .map_or_else(String::new, |(n, _)| self.syms.text(n).to_string());
-            call = self.method_call(call, &walk, vec![], span, false);
-            self.b.allow_region = false;
+            let mode = self.region_mode(true);
+            call = self.with_mode(mode, |cx| cx.method_call(call, &walk, vec![], span, false));
         }
         let end = call.span.end;
         let TK::Call { f, recv, args } = call.kind else {
@@ -429,9 +428,8 @@ impl<'a> Infer<'a> {
         at: Span,
         out: &mut Vec<TStmt>,
     ) {
-        self.b.allow_region = matches!(iter, next::Expr::Call(_) | next::Expr::Field(_));
-        let call = self.expr(iter, None);
-        self.b.allow_region = false;
+        let mode = self.region_mode(matches!(iter, next::Expr::Call(_) | next::Expr::Field(_)));
+        let call = self.with_mode(mode, |cx| cx.expr(iter, None));
         self.walk_value(
             call,
             std::slice::from_ref(pat),
@@ -450,9 +448,8 @@ impl<'a> Infer<'a> {
             );
         };
         let it = super::index::unparen(seq.clone());
-        self.b.allow_region = matches!(it, next::Expr::Call(_) | next::Expr::Field(_));
-        let call = self.expr(&it, None);
-        self.b.allow_region = false;
+        let mode = self.region_mode(matches!(it, next::Expr::Call(_) | next::Expr::Field(_)));
+        let call = self.with_mode(mode, |cx| cx.expr(&it, None));
         self.b.loops += 1;
         let each = move |cx: &mut Self, item: TExpr, out: &mut Vec<TStmt>| {
             let v = cx.coerce(item, &t, Why::Unsaid);

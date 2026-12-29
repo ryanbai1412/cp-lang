@@ -23,7 +23,7 @@ impl Infer<'_> {
             return m;
         };
         let writes = matches!(self.items.f(m).region, Some((true, _)));
-        if writes == self.b.allow_region {
+        if writes == self.b.mode.allow_region {
             m
         } else {
             other
@@ -137,9 +137,8 @@ impl Infer<'_> {
     /// of a place pair. `None` when it lends no place, said here.
     pub(super) fn lender_root(&mut self, call: &next::Expr) -> Result<TExpr, Cause> {
         let span = self.at(call);
-        self.b.allow_region = true;
-        let root = self.expr(call, None);
-        self.b.allow_region = false;
+        let mode = self.region_mode(true);
+        let root = self.with_mode(mode, |cx| cx.expr(call, None));
         if self.is_error(&root.ty) || self.is_lender(&root) {
             return Ok(root);
         }
