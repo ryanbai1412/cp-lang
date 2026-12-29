@@ -1061,6 +1061,7 @@ core-07/array-swap-and-fill-in-place.cp	85	3	85
 core-07/bidir.cp	49	2	49
 core-07/break-through-a-fused-filter-of-a-generator.cp	34	2	34
 core-07/bsearch-equal-range.cp	80	4	80
+core-07/bsearch-on-a-coalesced-map-value-is-the-list-one.cp	101	4	101
 core-07/chain-fn.cp	39	2	39
 core-07/chain-sorted-materializes.cp	59	2	59
 core-07/chain-takes-any-number.cp	38	2	38

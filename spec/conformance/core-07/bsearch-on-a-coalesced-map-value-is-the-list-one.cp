@@ -6,7 +6,7 @@ m[0] = [1, 5, 9]
 var s = 0
 for hi in 0..4:
     let l = m.get(0) ?? []
-    s += l.bsearch(x => x >= hi)
+    s += Int(l.bsearch(x => x >= hi))
 let pos: Map<Int, List<Int>> = [1: [1, 2, 3]]
 if let ps = pos.get(1):
-    print(s, ps.bsearch(p => p > 1))
+    print(s, Int(ps.bsearch(p => p > 1)))

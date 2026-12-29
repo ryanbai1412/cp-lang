@@ -66,6 +66,17 @@ impl<'a> Infer<'a> {
             }
         }
     }
+    /// `q[3..] = suffix` writes a range of cells (R04a.2.5), which no `[]=` gives yet.
+    fn refuse_range_set(&mut self, ix: &next::IndexExpr, value: &next::Expr) -> bool {
+        let idx: Vec<next::Expr> = ix.indices().collect();
+        let [i] = &idx[..] else { return false };
+        let next::Expr::Range(_) = super::index::unparen(i.clone()) else {
+            return false;
+        };
+        self.fail(self.at(i), Unbuilt::AssignIntoRange);
+        self.expr(value, None);
+        true
+    }
     /// `place = v` with `v` already read: `[]=` on an indexed container that has one (spec 12,
     /// W8), else the write through the cell.
     fn set_place(&mut self, target: &next::Expr, v: TExpr, span: Span, out: &mut Vec<TStmt>) {
@@ -107,6 +118,7 @@ impl<'a> Infer<'a> {
             next::Expr::Tuple(t) if matches!(op, next::AssignOp::Set) => {
                 return self.assign_parts(&t, &value, span, out);
             }
+            next::Expr::Index(ix) if self.refuse_range_set(&ix, &value) => return,
             next::Expr::Index(ix) => Some(ix),
             _ => None,
         };
