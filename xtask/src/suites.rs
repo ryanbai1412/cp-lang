@@ -57,6 +57,10 @@ fn strings(list: &str) -> Vec<String> {
 pub fn reached(root: &Path, files: &BTreeSet<String>) -> Vec<(String, String)> {
     let text = std::fs::read_to_string(root.join(SUITES)).unwrap_or_default();
     let mut crates = crate::check::affected(root, files);
+    // `affected` leaves xtask to `xtask check`'s own gate; CI tests it, so land does.
+    if files.iter().any(|f| f.starts_with("xtask/")) {
+        crates.insert("xtask".into());
+    }
     // Tools over a reached crate too: CI runs their suites on every push.
     let all = crate::ws::crates(root);
     loop {
@@ -91,6 +95,29 @@ pub fn reached(root: &Path, files: &BTreeSet<String>) -> Vec<(String, String)> {
         if touched || tests_crate(cmd) {
             out.push((id.to_string(), get("land").unwrap_or(cmd).to_string()));
         }
+    }
+    // Their own tests, which CI's `cargo xtask test --all` runs, for crates no suite tests.
+    let named: BTreeSet<&str> = (out.iter())
+        .flat_map(|(_, cmd)| {
+            cmd.split_whitespace()
+                .collect::<Vec<_>>()
+                .windows(2)
+                .filter(|w| w[0] == "-p")
+                .map(|w| w[1])
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    let unit: Vec<&str> = (crates.iter().map(String::as_str))
+        .filter(|c| crate::check::all_tested(c) && !named.contains(c))
+        .collect();
+    if !unit.is_empty() {
+        out.insert(
+            0,
+            (
+                "unit".into(),
+                format!("cargo xtask test {}", unit.join(" ")),
+            ),
+        );
     }
     out
 }
@@ -425,6 +452,15 @@ mod tests {
             ["site.unit: pnpm --dir web test"]
         );
         assert!(ids(&["README.md"]).is_empty());
+        assert_eq!(
+            ids(&["xtask/src/land.rs"]),
+            ["unit: cargo xtask test xtask"]
+        );
+        let unit = check.iter().find(|s| s.starts_with("unit: ")).unwrap();
+        assert!(
+            unit.contains(" cpl-check") && !unit.contains("cpl-driver"),
+            "{unit}"
+        );
     }
 
     #[test]
