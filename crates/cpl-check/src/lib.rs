@@ -1553,9 +1553,6 @@ impl<'a> Infer<'a> {
         let top_made = std::mem::take(&mut self.sticky.made);
         self.sticky.fn_at = ty::FnAt::of(d.fns_of(&f.item).iter().position(|&g| g == id));
         self.b.module = f.module;
-        let top_doms = self.b.env.doms.clone();
-        let top_owned = self.b.env.owned.clone();
-        let top_clears = self.b.env.memo_clears.clone();
         self.b.generics = f.generics.clone();
         // A fn's result slots are set parameters after its own: each call passes its sets.
         self.b.solver.params = f.n_sets + f.n_ret_sets;
@@ -1752,14 +1749,6 @@ impl<'a> Infer<'a> {
         self.b.decl = None;
         self.sticky.made = top_made;
         self.b.module = self.program;
-        self.b.env.region = None;
-        self.b.env.doms = top_doms;
-        self.b.env.owned = top_owned;
-        self.b.env.memo_clears = top_clears;
-        self.b.generics = Vec::new();
-        self.b.solver.params = 0;
-        self.b.env.self_local = None;
-        self.b.env.scopes = vec![HashMap::new()];
         // An instance's arguments as its check fixed them, read while its variables are its own.
         if let Some(done) = &self.copies.inst {
             self.copies.inst_done = done.iter().map(|t| self.concrete(t)).collect();

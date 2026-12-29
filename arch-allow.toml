@@ -50,7 +50,7 @@
 "crates/cpl-check/src/fields.rs::fields_ctor" = 110
 "crates/cpl-check/src/free.rs::free_vars" = 110
 "crates/cpl-check/src/lambda.rs::lambda_of" = 200
-"crates/cpl-check/src/lib.rs::check_fn" = 210
+"crates/cpl-check/src/lib.rs::check_fn" = 200
 "crates/cpl-check/src/lib.rs::finished" = 270
 "crates/cpl-check/src/list.rs::new_list" = 90
 "crates/cpl-check/src/loops.rs::for_loop" = 90
@@ -132,7 +132,7 @@
 "crates/cpl-check/src/index.rs" = 2
 "crates/cpl-check/src/instances.rs" = 2
 "crates/cpl-check/src/lambda.rs" = 1
-"crates/cpl-check/src/lib.rs" = 25
+"crates/cpl-check/src/lib.rs" = 24
 "crates/cpl-check/src/list.rs" = 4
 "crates/cpl-check/src/loops.rs" = 3
 "crates/cpl-check/src/member.rs" = 2
