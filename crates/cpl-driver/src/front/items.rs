@@ -296,6 +296,21 @@ impl Query for ItemNames {
     }
 }
 
+/// `resolve(ItemId)`: what the item's text decides of its names with no types (check.md §3).
+pub struct Resolve;
+impl Query for Resolve {
+    type Key = ItemId;
+    type Value = Arc<cpl_check::NameFacts>;
+    const NAME: &'static str = "resolve";
+    const STAGE: Topic = Topic::Check;
+    fn compute(db: &Computing<Self>, id: &ItemId) -> Result<Self::Value, DbError> {
+        let facts = db
+            .get::<ItemOf>(id)?
+            .map(|it| cpl_check::resolve(&SyntaxNode::new_root(it.green)));
+        Ok(Arc::new(facts.unwrap_or_default()))
+    }
+}
+
 /// `line_starts(FileId)`: where each line of the file starts, so a line is found by search.
 pub struct LineStarts;
 impl Query for LineStarts {

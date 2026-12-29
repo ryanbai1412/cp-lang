@@ -422,7 +422,11 @@ policy.
    as open, and leaves it and every read whose lookup meets it to `body`, which writes them
    through `Sink::resolve`; the two maps stay disjoint. K7a builds `resolve(item)` beside today's
    recording and asserts, on every case, that each fact it records is the one `body` records;
-   K7b stops `body` recording those tokens; K7c moves the editor index onto both maps.
+   K7b stops `body` recording those tokens; K7c moves the editor index onto both maps. K7a step 1 (landed): the `resolve` query (`front::items::Resolve` over
+   `cpl_check::resolve`) records each local read and the binder it meets; the index logs a
+   `resolve.disagrees` event where the body names another variable: place bindings (`let p =
+   mut m[k]`) still read another local than they bind, which K7b fixes before asserting. A parameter's
+   binder is the header's, which `names` owns, so the body records none.
 
 ## 7. Errors
 

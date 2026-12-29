@@ -298,3 +298,54 @@ fn a_self_read_names_the_receiver() {
         .collect();
     assert_eq!(selfs.len(), 1, "{:?}", typed.resolved);
 }
+
+/// Each local read `resolve(item)` decides from scope alone names what the body records: the
+/// variable its binder binds (check.md §6.5, K7a).
+#[test]
+fn resolve_agrees_with_what_the_body_records() {
+    let src = "fn use_it(n: Int, xs: List<Int>) -> Int:\n    let k = n + 1\n    var s = 0\n    for x in xs:\n        s += x * k\n    let f = y => y + s\n    match n:\n        0 => f(k)\n        m => m + f(n)\nprint(use_it(1, [2]))\n";
+    let (db, root) = alone(src, &Roots::std());
+    let loaded = crate::front::load(&db, &root);
+    let d = decls::collect(
+        &db.get::<crate::front::StdDecls>(&()).unwrap().0,
+        &loaded.modules,
+        &loaded.seen,
+        &loaded.prelude,
+    );
+    let f = d.fns.ids().find(|id| d.f(*id).name == "use_it").unwrap();
+    let typed = answered(&db, &root, f).expect("use_it is checked");
+    let item = typed.resolved[0].at.item.clone();
+    let facts = db.get::<crate::front::items::Resolve>(&item).unwrap();
+    let to = |id| {
+        (typed.resolved.iter())
+            .find(|r| r.at.node == id)
+            .map(|r| r.to.first().clone())
+    };
+    let reads: Vec<_> = (facts.locals.iter())
+        .map(|&(read, binder)| {
+            let (text, met) = (
+                text_at(src, "fn use_it", read),
+                text_at(src, "fn use_it", binder),
+            );
+            let agree = match (to(read), to(binder)) {
+                (Some(check::Resolution::Var(v)), Some(check::Resolution::Binds(b))) => v == b,
+                // A parameter's name is the header's, which items' `names` records.
+                (Some(check::Resolution::Var(ty::VarRef::Local(l))), None) => {
+                    typed.params.contains(&l) && typed.locals[l].name == met
+                }
+                _ => false,
+            };
+            assert!(
+                agree,
+                "`{text}` meets `{met}`: {:?} vs {:?}",
+                to(read),
+                to(binder)
+            );
+            text
+        })
+        .collect();
+    assert_eq!(
+        reads,
+        ["n", "xs", "s", "x", "k", "y", "s", "n", "f", "k", "m", "f", "n"]
+    );
+}

@@ -18,6 +18,7 @@ use cpl_ty::ty::{self, VarRef};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+mod agree;
 mod domains;
 mod items;
 mod kinds;
@@ -333,6 +334,9 @@ fn body(
             site: None,
             binding: keys.binding(&r.to),
         });
+    }
+    for item in roots.keys() {
+        agree::agree(db, keys, item)?;
     }
     Ok(())
 }

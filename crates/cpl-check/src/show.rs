@@ -105,3 +105,10 @@ impl Show for crate::ConstError {
         }
     }
 }
+
+/// The local reads scope alone decides, by count.
+impl Show for crate::NameFacts {
+    fn show(&self, _: &dyn Names, out: &mut Shown) {
+        out.count("locals", self.locals.len());
+    }
+}
