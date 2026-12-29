@@ -477,7 +477,7 @@ impl Infer<'_> {
         // The expected type fixes type arguments the arguments cannot: `let xs: List<Int> = List.new()`.
         let ty = self.ret_ty(&f);
         if let Some(w) = want {
-            let orig = self.shallow(w);
+            let orig = self.shallow_ref(w);
             // A slot of a range with ends known as the program runs, alone or a tuple's part,
             // takes an `Int` and checks it as it is stored (R03.1.4); one with constant ends is
             // the type argument (`ranged_targ`).

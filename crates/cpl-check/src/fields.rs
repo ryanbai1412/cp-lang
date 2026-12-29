@@ -189,7 +189,7 @@ impl Infer<'_> {
             });
             out.push(TStmt::Expr(b));
         };
-        let first = self.shallow(&held[0].1);
+        let first = self.shallow_ref(&held[0].1);
         let variants = match &first {
             Ty::Struct(e, targs, _) if !self.items.s(*e).variants.is_empty() => {
                 Some((*e, targs.clone()))
@@ -197,8 +197,8 @@ impl Infer<'_> {
             _ => None,
         };
         if let Some((e, targs)) = variants {
-            if let Some((v, t)) = held.iter().find(|(_, t)| self.zonk(t) != self.zonk(&first)) {
-                let (this, first) = (self.show(t), self.show(&first));
+            if let Some((v, t)) = held.iter().find(|(_, t)| self.zonk(t) != self.zonk(first)) {
+                let (this, first) = (self.show(t), self.show(first));
                 self.said(
                     v.span,
                     &m::TYPE_MISMATCH_FIELDS_WALKS_VALUES_OF,

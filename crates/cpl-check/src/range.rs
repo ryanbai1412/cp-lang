@@ -595,7 +595,7 @@ impl Infer<'_> {
     /// which take `range_literal`.
     pub(super) fn endpoint_struct(&self, t: &Ty) -> Option<Ty> {
         let tr = self.rows.role_trait(Role::Endpoint)?;
-        let t = self.shallow(t);
+        let t = self.shallow_ref(t);
         let int_like = matches!(t, Ty::Int | Ty::Range(..) | Ty::Dom(_));
         if int_like || matches!(t, Ty::Error(_) | Ty::Var(_) | Ty::Param(_)) {
             return None;
@@ -605,7 +605,7 @@ impl Infer<'_> {
             tr,
             args: Vec::new(),
         };
-        let (k, targs) = impls.best(&t, &any).into_iter().next()?;
+        let (k, targs) = impls.best(t, &any).into_iter().next()?;
         let sub = Subst {
             tys: &targs,
             sets: &[],

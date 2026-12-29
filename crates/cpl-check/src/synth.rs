@@ -368,9 +368,9 @@ impl<'a> Infer<'a> {
                 },
             })
             .collect();
-        let rt = self.shallow(&recv.ty);
+        let rt = self.shallow_ref(&recv.ty);
         let of_impl = (!matches!(rt, Ty::Param(_) | Ty::Var(_)))
-            .then(|| self.impls().impl_member(&rt, m, tr))
+            .then(|| self.impls().impl_member(rt, m, tr))
             .flatten();
         let Some(decls::Member::Method(id, ts, ss)) = of_impl else {
             let at = self.called(m, span);

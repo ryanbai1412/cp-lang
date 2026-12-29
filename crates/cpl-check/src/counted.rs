@@ -301,7 +301,7 @@ impl Infer<'_> {
     }
     /// Whether `d` is a counted axis, `0..n`: an anonymous range from 0 (R02.8.2).
     fn counts_from_zero(&self, d: &Ty) -> bool {
-        let d = self.shallow(d);
+        let d = self.shallow_ref(d);
         if let Ty::Dom(i) = &d {
             return self.sticky.domains[i].anonymous()
                 && self.sticky.domains[i].within.0 == Some(0);

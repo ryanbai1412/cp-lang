@@ -292,11 +292,11 @@ impl Infer<'_> {
     }
     /// Whether `v`'s type is not known, so a pattern against it only binds its names.
     fn untyped(&mut self, v: &TExpr, span: Span) -> Option<Cause> {
-        let t = self.shallow(&v.ty);
-        if matches!(t, Ty::Var(_)) && !self.failed(&t) {
+        let t = self.shallow_ref(&v.ty);
+        if matches!(t, Ty::Var(_)) && !self.failed(t) {
             return Some(self.fail(span, Unbuilt::PatternOnUnknownType));
         }
-        matches!(t, Ty::Error(_) | Ty::Var(_)).then(|| self.error_of(&t, span))
+        matches!(t, Ty::Error(_) | Ty::Var(_)).then(|| self.error_of(t, span))
     }
     /// Whether `pat` is one name that binds, as `x` is and `None` or `E.V(..)` are not.
     pub(super) fn name_pattern(pat: &next::Pattern) -> bool {

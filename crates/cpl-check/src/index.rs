@@ -300,14 +300,14 @@ impl Infer<'_> {
     }
     /// `D`, when a bare `..` stands where a `Range<D>` is wanted: all of `D` (R04.4.11).
     pub(super) fn whole_of(&self, want: Option<&Ty>) -> Option<Ty> {
-        let w = self.shallow(want?);
+        let w = self.shallow_ref(want?);
         let Ty::Struct(_, a, _) = &w else {
             return None;
         };
         let [d] = &a[..] else {
             return None;
         };
-        (self.range_over(d.clone()).as_ref() == Some(&w)).then(|| d.clone())
+        (self.range_over(d.clone()).as_ref() == Some(w)).then(|| d.clone())
     }
     /// The range type over `k` that the `@index` fns take, where a literal range indexes a
     /// source keyed by `k`, so a range of cuts there is the piece between them (R04.4.4).
@@ -427,12 +427,12 @@ impl Infer<'_> {
     }
     /// Whether `t` is keyed by bare `Int`s: an anonymous range's positions or its cuts.
     fn int_keyed(&self, t: &Ty) -> bool {
-        let t = self.shallow(t);
+        let t = self.shallow_ref(t);
         if let Ty::Dom(d) = &t {
             return self.sticky.domains[d].anonymous();
         }
         if let Ty::Struct(_, of, _) = &t {
-            return self.is_cut(&t) && of.first().is_some_and(|d| self.int_keyed(d));
+            return self.is_cut(t) && of.first().is_some_and(|d| self.int_keyed(d));
         }
         matches!(t, Ty::Range(..) | Ty::RangeOf(_))
     }

@@ -361,15 +361,15 @@ impl<'a> Infer<'a> {
             return None;
         };
         let recv = self.arg_expr(first, None);
-        let rt = self.shallow(&recv.ty);
+        let rt = self.shallow_ref(&recv.ty);
         let Some(decls::Member::Method(m, ts, ss)) = self
             .syms
             .get(name.text)
-            .and_then(|sym| self.impls().impl_member(&rt, sym, Some(tr)))
+            .and_then(|sym| self.impls().impl_member(rt, sym, Some(tr)))
         else {
-            let mut cause = self.error_of(&rt, span);
-            if !self.is_error(&rt) {
-                let ty = self.show(&rt);
+            let mut cause = self.error_of(rt, span);
+            if !self.is_error(rt) {
+                let ty = self.show(rt);
                 let text = format!(
                     "`{ty}` has no impl of `{}` with a `{}`",
                     self.items.t(tr).name,

@@ -484,14 +484,14 @@ impl<'a> Infer<'a> {
             return Self::error_said(self.at(e), c);
         }
         let v = self.expr(e, Some(&Ty::Bool));
-        let t = self.shallow(&v.ty);
+        let t = self.shallow_ref(&v.ty);
         if matches!(t, Ty::Bool | Ty::Var(_) | Ty::Error(_))
-            || self.coercion(&t, &Ty::Bool).is_some()
+            || self.coercion(t, &Ty::Bool).is_some()
         {
             return self.coerce(v, &Ty::Bool, Why::Checked);
         }
         let code = cpl_diag::codes::CONDITION_NOT_BOOL;
-        let shown = self.show(&t);
+        let shown = self.show(t);
         self.err(
             v.span,
             Msg::verdict(code, format!("this condition is a `{shown}`, not a `Bool`")),
