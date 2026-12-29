@@ -228,6 +228,9 @@ pub enum Ty {
     /// argument (R08.2.13): a walk's field, which link reads off the argument, lent marks and
     /// all, so a lent pack field stays lent.
     Field(Box<Ty>, usize),
+    /// The field of a type parameter's value's type at walk `w`'s current index, in a walk
+    /// checked once (check.md 5.3a): link unrolls the walk and reads each field's type.
+    Walked(Box<Ty>, u32),
     /// A domain declared in a body: `domain V = 0..n`. Its size is a run-time value.
     Dom(DomId),
     Var(usize),
@@ -473,6 +476,7 @@ impl Subst<'_> {
             Ty::AnyRange(i) => self.tys.get(*i).cloned().unwrap_or(Ty::AnyRange(*i)),
             Ty::Raw(e) => Ty::Raw(Box::new(self.ty(e))),
             Ty::Field(e, k) => Ty::Field(Box::new(self.ty(e)), *k),
+            Ty::Walked(e, w) => Ty::Walked(Box::new(self.ty(e)), *w),
             Ty::RangeTo(d, m, lo, k) => Ty::RangeTo(Box::new(self.ty(d)), *m, *lo, *k),
             Ty::RangeEnds { lo, hi, inclusive } => {
                 let end = |e: &End| match e {
@@ -554,7 +558,8 @@ pub fn params_in(t: &Ty, out: &mut std::collections::BTreeSet<usize>) {
         | Ty::Mut(e)
         | Ty::Lends(e)
         | Ty::RangeTo(e, ..)
-        | Ty::Field(e, _) => params_in(e, out),
+        | Ty::Field(e, _)
+        | Ty::Walked(e, _) => params_in(e, out),
         Ty::RangeEnds { lo, hi, .. } => [lo, hi].into_iter().for_each(|e| match e {
             End::Of(t) => params_in(t, out),
             End::Lit(_) | End::Global { .. } => {}
@@ -623,8 +628,10 @@ impl Ty {
     }
 }
 
+mod grew;
 #[cfg(test)]
 mod tests;
+pub use grew::grew;
 
 macro_rules! numbered {
     ($($t:ident),*) => {$(
@@ -670,77 +677,6 @@ pub enum Named {
     Top(crate::ty::TopValueId),
 }
 
-/// Whether a recursion through walks grew its type arguments: one of them holds, inside it, what
-/// it was, built from other types, where the fn was reached before: each round walks a larger
-/// type (R08.2.13). A type built from none, like `()` closing a pack, grows nothing.
-pub fn grew(t: &[Ty], t0: &[Ty]) -> bool {
-    fn holds(t: &Ty, u: &Ty) -> bool {
-        t == u
-            || match t {
-                Ty::Raw(e)
-                | Ty::Ref(e)
-                | Ty::Lent(e)
-                | Ty::Mut(e)
-                | Ty::Lends(e)
-                | Ty::RangeTo(e, ..) => holds(e, u),
-                Ty::Struct(_, ts, _) => ts.iter().any(|e| holds(e, u)),
-                Ty::Fn(ps, r, _) => ps.iter().any(|e| holds(e, u)) || holds(r, u),
-                Ty::Int
-                | Ty::Range(..)
-                | Ty::RangeOf(_)
-                | Ty::AnyRange(_)
-                | Ty::RangeEnds { .. }
-                | Ty::Const(_)
-                | Ty::Bool
-                | Ty::Char
-                | Ty::U64
-                | Ty::I128
-                | Ty::F64
-                | Ty::Unit
-                | Ty::Clo(_)
-                | Ty::Param(_)
-                | Ty::Field(..)
-                | Ty::Dom(_)
-                | Ty::Var(_)
-                | Ty::Error(_)
-                | Ty::Hole => false,
-            }
-    }
-    let compound = |u: &Ty| match u {
-        Ty::Struct(_, ts, _) => !ts.is_empty(),
-        Ty::Raw(_)
-        | Ty::Ref(_)
-        | Ty::Lent(_)
-        | Ty::Mut(_)
-        | Ty::Lends(_)
-        | Ty::RangeTo(..)
-        | Ty::Fn(..) => true,
-        Ty::Int
-        | Ty::Range(..)
-        | Ty::RangeOf(_)
-        | Ty::AnyRange(_)
-        | Ty::RangeEnds { .. }
-        | Ty::Const(_)
-        | Ty::Bool
-        | Ty::Char
-        | Ty::U64
-        | Ty::I128
-        | Ty::F64
-        | Ty::Unit
-        | Ty::Clo(_)
-        | Ty::Param(_)
-        | Ty::Field(..)
-        | Ty::Dom(_)
-        | Ty::Var(_)
-        | Ty::Error(_)
-        | Ty::Hole => false,
-    };
-    // Each argument holds its earlier one, and one is larger: a pack's walk that drops its
-    // head while another argument holds a field is no growth.
-    let pairs = || t.iter().zip(t0);
-    pairs().all(|(t, u)| holds(t, u)) && pairs().any(|(t, u)| t != u && compound(u))
-}
-
 impl Ty {
     /// A fn type's result as a value: `R` of `A -> lends R` (R05.10.18).
     pub fn result(&self) -> &Ty {
@@ -759,7 +695,7 @@ impl Ty {
             | Ty::Mut(e)
             | Ty::Lends(e)
             | Ty::RangeTo(e, ..) => e.lambdas(out),
-            Ty::Field(e, _) => e.lambdas(out),
+            Ty::Field(e, _) | Ty::Walked(e, _) => e.lambdas(out),
             Ty::Struct(_, ts, _) => ts.iter().for_each(|t| t.lambdas(out)),
             Ty::Fn(ps, r, _) => {
                 ps.iter().for_each(|t| t.lambdas(out));

@@ -123,6 +123,7 @@ struct Pass<'a> {
 
 fn root(p: &Place) -> Option<&Place> {
     match p {
+        Place::Walked(gen, ..) => match *gen {},
         Place::Local(_) | Place::Global(_) | Place::Named(_) => Some(p),
         Place::Field(b, _) | Place::Variant(b, _) | Place::Slot(b, _) => root(b),
         Place::Deref(_) | Place::Through(_) => None,
@@ -165,6 +166,7 @@ impl Writes {
     fn block(&mut self, b: &[Stmt<CTy>]) {
         for s in b {
             match s {
+                Stmt::Walk { gen, .. } => match *gen {},
                 Stmt::Let(l, e) => {
                     self.places.push(Place::Local(*l));
                     self.expr(e);
@@ -473,6 +475,7 @@ fn escaped(f: usize, func: &Func<CTy>) -> BTreeSet<(Option<usize>, usize)> {
     fn st(b: &[Stmt<CTy>], f: usize, out: &mut BTreeSet<(Option<usize>, usize)>) {
         for s in b {
             match s {
+                Stmt::Walk { gen, .. } => match *gen {},
                 Stmt::Let(_, e)
                 | Stmt::Assign(_, e)
                 | Stmt::Expr(e)

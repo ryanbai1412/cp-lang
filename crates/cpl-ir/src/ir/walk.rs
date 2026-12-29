@@ -61,6 +61,10 @@ impl<'f, A: FnMut(&'f Ty), B: FnMut(&'f SetTy), C: FnMut(&'f Expr<Ty>)> Walk<'_,
         (self.ty)(&e.ty);
         match &e.kind {
             EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter().for_each(|x| self.expr(x)),
+            EK::WalkBuild { of, each, .. } => {
+                (self.ty)(of);
+                self.expr(each);
+            }
             EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => self.expr(x),
             EK::DomLen(t)
             | EK::DomLo(t)
@@ -111,6 +115,10 @@ impl<'f, A: FnMut(&'f Ty), B: FnMut(&'f SetTy), C: FnMut(&'f Expr<Ty>)> Walk<'_,
                 Stmt::Loop(x, y, _) => {
                     self.block(x);
                     self.block(y);
+                }
+                Stmt::Walk { of, body, .. } => {
+                    (self.ty)(of);
+                    self.block(body);
                 }
                 Stmt::Switch(c, arms) => {
                     self.expr(c);

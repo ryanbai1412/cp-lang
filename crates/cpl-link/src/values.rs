@@ -170,6 +170,7 @@ impl Uses {
 
     fn ex(&mut self, p: &Program, e: &Expr<CTy>) {
         match &e.kind {
+            EK::WalkBuild { gen, .. } => match *gen {},
             EK::DomLen(CTy::Dom(d)) => {
                 self.doms.insert(DomValue::Len(d.clone()));
             }
@@ -218,6 +219,7 @@ impl Uses {
     fn block(&mut self, p: &Program, b: &[Stmt<CTy>]) {
         for s in b {
             match s {
+                Stmt::Walk { gen, .. } => match *gen {},
                 Stmt::Let(_, e) | Stmt::Assign(_, e) | Stmt::Expr(e) | Stmt::Return(Some(e)) => {
                     self.ex(p, e)
                 }
@@ -309,6 +311,7 @@ impl Rw<'_> {
     fn ex(&mut self, e: &mut Expr<CTy>) {
         let ty = e.ty.clone();
         match &mut e.kind {
+            EK::WalkBuild { gen, .. } => match *gen {},
             EK::DomLen(CTy::Dom(d)) => *e = self.size(DomValue::Len(d.clone())),
             EK::DomLo(CTy::Dom(d)) => *e = self.size(DomValue::Lo(d.clone())),
             // A type that is not a domain is its own integers.
@@ -357,6 +360,7 @@ impl Rw<'_> {
     fn events(&mut self, b: &mut [Stmt<CTy>]) {
         for s in b {
             match s {
+                Stmt::Walk { gen, .. } => match *gen {},
                 Stmt::Event(ev) => ev.vals.iter_mut().for_each(|x| self.ex(x)),
                 Stmt::If(_, a, b2) | Stmt::Loop(a, b2, _) => {
                     self.events(a);
@@ -382,6 +386,7 @@ impl Rw<'_> {
     fn block(&mut self, b: &mut [Stmt<CTy>]) {
         for s in b {
             match s {
+                Stmt::Walk { gen, .. } => match *gen {},
                 Stmt::Let(_, e) | Stmt::Assign(_, e) | Stmt::Expr(e) | Stmt::Return(Some(e)) => {
                     self.ex(e)
                 }

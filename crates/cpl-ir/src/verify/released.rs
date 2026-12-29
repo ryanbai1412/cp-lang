@@ -99,6 +99,7 @@ impl Released {
                 return out;
             }
             Stmt::Loop(a, b, _) => return self.looped(a, b, s),
+            Stmt::Walk { body, .. } => return self.looped(body, &[], s),
             Stmt::Region {
                 target,
                 args,
@@ -148,6 +149,7 @@ impl Released {
                 self.read(p, s)
             }
             EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter().for_each(|x| self.expr(x, s)),
+            EK::WalkBuild { each, .. } => self.expr(each, s),
             EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => self.expr(x, s),
             EK::Intr(_, xs, _) => self.args(xs, s),
             EK::Call(t, xs, _) => {
@@ -199,9 +201,11 @@ impl Released {
                 self.read(b, s);
                 self.read(&Place::<T>::Local(*i), s);
             }
-            Place::Field(b, _) | Place::Variant(b, _) | Place::Deref(b) | Place::Through(b) => {
-                self.read(b, s)
-            }
+            Place::Field(b, _)
+            | Place::Variant(b, _)
+            | Place::Deref(b)
+            | Place::Through(b)
+            | Place::Walked(_, b, _) => self.read(b, s),
         }
     }
 }

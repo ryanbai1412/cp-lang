@@ -146,6 +146,7 @@ impl<'a> Moves<'a> {
     }
     fn stmt(&mut self, s: &Stmt<Ty>) {
         match s {
+            Stmt::Walk { body, .. } => self.lp(body, &[], None),
             Stmt::Let(l, e) => self.bind(*l, e),
             Stmt::Assign(p, e) => {
                 self.take(e);
@@ -162,6 +163,7 @@ impl<'a> Moves<'a> {
                     }
                     Place::Field(..) if self.refills(p) => {}
                     Place::Field(..)
+                    | Place::Walked(..)
                     | Place::Variant(..)
                     | Place::Deref(_)
                     | Place::Slot(..)
@@ -579,6 +581,7 @@ fn each_stmt<'s>(b: &'s [Stmt<Ty>], out: &mut Vec<&'s Stmt<Ty>>) {
     for s in b {
         out.push(s);
         match s {
+            Stmt::Walk { body, .. } => each_stmt(body, out),
             Stmt::If(_, a, b) | Stmt::Loop(a, b, _) => {
                 each_stmt(a, out);
                 each_stmt(b, out);
@@ -605,6 +608,7 @@ fn each_stmt<'s>(b: &'s [Stmt<Ty>], out: &mut Vec<&'s Stmt<Ty>>) {
 fn binds(b: &[Stmt<Ty>], out: &mut BTreeSet<Var>) {
     for s in b {
         match s {
+            Stmt::Walk { body, .. } => binds(body, out),
             Stmt::Let(l, _) => {
                 out.insert(Var::Local(*l));
             }
@@ -641,6 +645,10 @@ fn field_path(b: &Bodies, p: &Place<Ty>) -> Option<(Var, Vec<usize>)> {
             Some((v, path))
         }
         Place::Local(_) | Place::Global(_) | Place::Named(_) => Some((root(b, p)?, Vec::new())),
-        Place::Variant(..) | Place::Deref(_) | Place::Slot(..) | Place::Through(_) => None,
+        Place::Variant(..)
+        | Place::Deref(_)
+        | Place::Slot(..)
+        | Place::Through(_)
+        | Place::Walked(..) => None,
     }
 }

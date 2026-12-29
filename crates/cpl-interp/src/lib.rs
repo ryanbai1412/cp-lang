@@ -225,6 +225,7 @@ impl<'a> Machine<'a> {
     /// `place` for a read: shared fields and storage stay shared, where `place` unshares them.
     fn peek(&self, fp: usize, p: &Place) -> R<&V> {
         Ok(match p {
+            Place::Walked(gen, ..) => match *gen {},
             Place::Local(i) => &self.frames[fp].locals[*i],
             Place::Global(i) => &self.globals[*i],
             Place::Named(c) => match *c {},
@@ -279,6 +280,7 @@ impl<'a> Machine<'a> {
     }
     fn place(&mut self, fp: usize, p: &Place) -> R<&mut V> {
         Ok(match p {
+            Place::Walked(gen, ..) => match *gen {},
             Place::Local(i) => &mut self.frames[fp].locals[*i],
             Place::Global(i) => &mut self.globals[*i],
             Place::Named(c) => match *c {},
@@ -345,6 +347,7 @@ impl<'a> Machine<'a> {
     fn block(&mut self, b: &'a [Stmt<CTy>], fp: usize) -> R<Flow> {
         for s in b {
             match s {
+                Stmt::Walk { gen, .. } => match *gen {},
                 Stmt::Let(l, e) => self.frames[fp].locals[*l] = self.expr(e, fp)?,
                 Stmt::Assign(p, e) => {
                     let v = self.expr(e, fp)?;
@@ -531,6 +534,7 @@ impl<'a> Machine<'a> {
     }
     fn expr(&mut self, e: &'a Expr<CTy>, fp: usize) -> R<V> {
         Ok(match &e.kind {
+            EK::WalkBuild { gen, .. } => match *gen {},
             EK::Int(i) => V::Int(*i),
             EK::F64(b) => V::F64(f64::from_bits(*b)),
             EK::Bool(b) => V::Bool(*b),

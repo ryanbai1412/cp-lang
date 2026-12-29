@@ -141,6 +141,7 @@ impl Keep<'_> {
 fn walked_args<'e>(ss: &'e [Stmt<Ty>], out: &mut Vec<Use<'e>>) {
     for s in ss {
         match s {
+            Stmt::Walk { body, .. } => walked_args(body, out),
             Stmt::Region { args, body, .. } => {
                 crate::check::conflicts::uses_args(args, out);
                 walked_args(body, out);

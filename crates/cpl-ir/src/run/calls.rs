@@ -157,6 +157,7 @@ impl CallsOf<'_> {
                     self.block(x);
                     self.block(y);
                 }
+                Stmt::Walk { gen, .. } => match *gen {},
                 Stmt::Switch(c, arms) => {
                     self.expr(c);
                     arms.iter().for_each(|a| self.block(a));

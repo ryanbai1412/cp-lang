@@ -390,6 +390,7 @@ impl At<'_> {
     }
     fn stmt(&mut self, mut s: Stmt<CTy>, pre: &mut Vec<Stmt<CTy>>) -> Stmt<CTy> {
         match &mut s {
+            Stmt::Walk { gen, .. } => match *gen {},
             Stmt::Let(l, e) if self.views.contains(l) => {
                 match &e.kind {
                     EK::Copy(q) => e.kind = EK::Lent(q.clone()),

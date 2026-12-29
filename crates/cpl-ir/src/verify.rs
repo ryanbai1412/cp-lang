@@ -470,6 +470,10 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
                 self.block(b);
                 self.loops -= 1;
             }
+            Stmt::Walk { of, body, .. } => {
+                self.ty(of);
+                self.block(body);
+            }
             Stmt::Switch(c, arms) => {
                 self.expr(c, "a switch's value");
                 arms.iter().for_each(|a| self.block(a));
@@ -564,6 +568,10 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
             }
             EK::MakeStruct(xs) | EK::MakeClosure(xs) => {
                 xs.iter().for_each(|x| self.expr(x, "a struct or closure"))
+            }
+            EK::WalkBuild { of, each, .. } => {
+                self.ty(of);
+                self.expr(each, "a walk's build");
             }
             EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => self.expr(x, "a conversion"),
             EK::Intr(op, xs, s) => {
@@ -733,9 +741,11 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
                 self.read(b);
                 self.read(&Place::Local(*i));
             }
-            Place::Field(b, _) | Place::Variant(b, _) | Place::Deref(b) | Place::Through(b) => {
-                self.read(b)
-            }
+            Place::Field(b, _)
+            | Place::Variant(b, _)
+            | Place::Deref(b)
+            | Place::Through(b)
+            | Place::Walked(_, b, _) => self.read(b),
         }
     }
 }

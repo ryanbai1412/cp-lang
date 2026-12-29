@@ -17,6 +17,7 @@ impl Linker<'_> {
                     loop {
                         match p {
                             Place::Field(b, _)
+                            | Place::Walked(_, b, _)
                             | Place::Variant(b, _)
                             | Place::Deref(b)
                             | Place::Slot(b, _)

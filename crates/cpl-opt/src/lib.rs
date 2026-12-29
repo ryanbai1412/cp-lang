@@ -322,6 +322,7 @@ fn forward(b: &mut Vec<Stmt<CTy>>, uses: &[usize], plain: &[bool]) {
 /// Whether `p` is a local or global or a field of one, through lent slots at most.
 fn by_fields(p: &Place) -> bool {
     match p {
+        Place::Walked(gen, ..) => match *gen {},
         Place::Local(_) | Place::Global(_) | Place::Named(_) => true,
         Place::Field(b, _) | Place::Through(b) => by_fields(b),
         Place::Variant(..) | Place::Deref(_) | Place::Slot(..) => false,

@@ -64,6 +64,7 @@ pub(crate) fn lent_vars(b: &[Stmt<CTy>], lent: &[bool]) -> Vec<usize> {
     while let Some(b) = todo.pop() {
         for s in b {
             match s {
+                Stmt::Walk { gen, .. } => match *gen {},
                 Stmt::Region {
                     target, var, body, ..
                 } => {

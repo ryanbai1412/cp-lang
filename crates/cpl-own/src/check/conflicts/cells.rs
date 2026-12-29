@@ -29,9 +29,11 @@ pub(super) struct Cell {
 pub(super) fn in_cell(p: &Place<Ty>) -> bool {
     match p {
         Place::Slot(..) => true,
-        Place::Field(q, _) | Place::Variant(q, _) | Place::Deref(q) | Place::Through(q) => {
-            in_cell(q)
-        }
+        Place::Field(q, _)
+        | Place::Walked(_, q, _)
+        | Place::Variant(q, _)
+        | Place::Deref(q)
+        | Place::Through(q) => in_cell(q),
         Place::Local(_) | Place::Global(_) | Place::Named(_) => false,
     }
 }
@@ -68,6 +70,7 @@ impl Conflicts<'_> {
                 root(self.b, p).map_or(Key::Unknown, Key::At)
             }
             Place::Field(..)
+            | Place::Walked(..)
             | Place::Variant(..)
             | Place::Deref(_)
             | Place::Through(_)
@@ -163,6 +166,7 @@ impl Conflicts<'_> {
     pub(super) fn assigned(&self, b: &[Stmt<Ty>], out: &mut BTreeSet<Var>) {
         for s in b {
             match s {
+                Stmt::Walk { body, .. } => self.assigned(body, out),
                 Stmt::Let(l, _) => {
                     out.insert(Var::Local(*l));
                 }

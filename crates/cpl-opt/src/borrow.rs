@@ -73,6 +73,7 @@ fn apart(q: &Place<CTy>, p: &Place<CTy>) -> bool {
 /// another step.
 fn path(p: &Place<CTy>) -> Vec<Option<(bool, usize)>> {
     let (b, step) = match p {
+        Place::Walked(gen, ..) => match *gen {},
         Place::Local(_) | Place::Global(_) | Place::Named(_) => return Vec::new(),
         Place::Field(b, i) => (b, Some((true, *i))),
         Place::Variant(b, i) => (b, Some((false, *i))),
@@ -88,6 +89,7 @@ fn any_stmt(b: &[Stmt<CTy>], is: &dyn Fn(&Stmt<CTy>) -> bool) -> bool {
     b.iter().any(|s| {
         is(s)
             || match s {
+                Stmt::Walk { gen, .. } => match *gen {},
                 Stmt::If(_, x, y) | Stmt::Loop(x, y, _) => any_stmt(x, is) || any_stmt(y, is),
                 Stmt::Switch(_, arms) => arms.iter().any(|a| any_stmt(a, is)),
                 Stmt::Region { body, .. } => any_stmt(body, is),
@@ -110,6 +112,7 @@ fn any_stmt(b: &[Stmt<CTy>], is: &dyn Fn(&Stmt<CTy>) -> bool) -> bool {
 /// A local with fields and variants over it, nothing a write elsewhere could reach.
 fn parts(p: &Place<CTy>) -> bool {
     match p {
+        Place::Walked(gen, ..) => match *gen {},
         Place::Local(_) => true,
         Place::Field(b, _) | Place::Variant(b, _) => parts(b),
         Place::Global(_)
@@ -123,6 +126,7 @@ fn parts(p: &Place<CTy>) -> bool {
 fn collect(b: &[Stmt<CTy>], lets: &mut [usize], found: &mut Vec<(usize, Place<CTy>)>) {
     for s in b {
         match s {
+            Stmt::Walk { gen, .. } => match *gen {},
             Stmt::Let(l, e) => {
                 lets[*l] += 1;
                 if let EK::Copy(p) = &e.kind {
@@ -163,6 +167,7 @@ pub(crate) fn retain(b: &mut Vec<Stmt<CTy>>, keep: &dyn Fn(&Stmt<CTy>) -> bool) 
     b.retain(keep);
     for s in b {
         match s {
+            Stmt::Walk { gen, .. } => match *gen {},
             Stmt::If(_, x, y) | Stmt::Loop(x, y, _) => {
                 retain(x, keep);
                 retain(y, keep);
@@ -197,6 +202,7 @@ fn moves(b: &[Stmt<CTy>], l: usize) -> bool {
 pub(crate) fn any_expr(b: &[Stmt<CTy>], is: &dyn Fn(&Expr<CTy>) -> bool) -> bool {
     let e = |e: &Expr<CTy>| any_in(e, is);
     b.iter().any(|s| match s {
+        Stmt::Walk { gen, .. } => match *gen {},
         Stmt::Let(_, x) | Stmt::Assign(_, x) | Stmt::Expr(x) | Stmt::Yield(x) | Stmt::Fact(x) => {
             e(x)
         }
@@ -213,6 +219,7 @@ pub(crate) fn any_expr(b: &[Stmt<CTy>], is: &dyn Fn(&Expr<CTy>) -> bool) -> bool
 fn any_in(e: &Expr<CTy>, is: &dyn Fn(&Expr<CTy>) -> bool) -> bool {
     is(e)
         || match &e.kind {
+            EK::WalkBuild { gen, .. } => match *gen {},
             EK::Intr(_, xs, _) | EK::Call(_, xs, _) => any_arg(xs, is),
             EK::CallValue(f, xs, _) => any_in(f, is) || any_arg(xs, is),
             EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter().any(|x| any_in(x, is)),

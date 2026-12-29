@@ -254,6 +254,7 @@ fn site_of<T: IrStage>(b: &[Stmt<T>], hit: &dyn Fn(&Expr<T>) -> bool) -> Option<
             })
         };
         match &e.kind {
+            EK::WalkBuild { each, .. } => ex(each, hit),
             EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter().find_map(|x| ex(x, hit)),
             EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => ex(x, hit),
             EK::Intr(_, xs, _) | EK::Call(_, xs, _) => args(xs),
@@ -278,6 +279,7 @@ fn site_of<T: IrStage>(b: &[Stmt<T>], hit: &dyn Fn(&Expr<T>) -> bool) -> Option<
         }
     }
     b.iter().find_map(|s| match s {
+        Stmt::Walk { body, .. } => site_of(body, hit),
         Stmt::Let(_, e) | Stmt::Assign(_, e) => ex(e, hit),
         Stmt::Expr(e) | Stmt::Yield(e) | Stmt::Fact(e) | Stmt::Check { cond: e, .. } => ex(e, hit),
         Stmt::Return(e) => e.as_ref().and_then(|e| ex(e, hit)),

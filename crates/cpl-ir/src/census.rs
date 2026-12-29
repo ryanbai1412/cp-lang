@@ -58,6 +58,7 @@ fn stmts(b: &[Stmt<CTy>], k: &Count, c: &mut Census) {
                 arms.iter().for_each(|a| stmts(a, k, c));
             }
             Stmt::Return(e) => e.iter().for_each(|e| expr(e, k, c)),
+            Stmt::Walk { gen, .. } => match *gen {},
             Stmt::Check { kind, cond, .. } => {
                 match kind {
                     CheckKind::Domain | CheckKind::Key => c.bounds += 1,
@@ -94,6 +95,7 @@ fn expr(e: &Expr<CTy>, k: &Count, c: &mut Census) {
         EK::Copy(_) => c.copies += u32::from(k.p.stores(&e.ty)),
         EK::Move(_) => c.moves += 1,
         EK::MakeStruct(es) | EK::MakeClosure(es) => es.iter().for_each(|e| expr(e, k, c)),
+        EK::WalkBuild { gen, .. } => match *gen {},
         EK::Inject(e) | EK::Widen(e) | EK::MakeUnion(_, e) => expr(e, k, c),
         EK::Intr(i, args, _) => {
             c.allocs += u32::from(matches!(i, Intr::RawNew | Intr::RawCap));

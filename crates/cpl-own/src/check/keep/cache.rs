@@ -47,6 +47,7 @@ impl Keep<'_> {
             }
             EK::MakeClosure(..)
             | EK::MakeStruct(..)
+            | EK::WalkBuild { .. }
             | EK::MakeUnion(..)
             | EK::Move(..)
             | EK::Int(..)
@@ -76,14 +77,17 @@ fn field_of(p: &Place<Ty>, me: usize) -> Option<usize> {
         Place::Global(_)
         | Place::Named(_)
         | Place::Field(..)
+        | Place::Walked(..)
         | Place::Variant(..)
         | Place::Slot(..) => false,
     };
     match p {
         Place::Field(b, i) if is_me(b) => Some(*i),
-        Place::Field(b, _) | Place::Variant(b, _) | Place::Deref(b) | Place::Slot(b, _) => {
-            field_of(b, me)
-        }
+        Place::Walked(_, b, _)
+        | Place::Field(b, _)
+        | Place::Variant(b, _)
+        | Place::Deref(b)
+        | Place::Slot(b, _) => field_of(b, me),
         Place::Through(b) => field_of(b, me),
         Place::Local(_) | Place::Global(_) | Place::Named(_) => None,
     }

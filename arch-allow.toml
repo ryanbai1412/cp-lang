@@ -32,7 +32,6 @@
 "crates/cpl-items/src/decls/tyconv.rs" = 1275
 "crates/cpl-items/src/synth.rs" = 975
 "crates/cpl-link/src/lib.rs" = 1150
-"crates/cpl-own/src/lend.rs" = 825
 "crates/cpl-syntax/src/ast.rs" = 2300
 "crates/cpl-syntax/src/lexer.rs" = 1625
 "crates/cpl-syntax/src/parser/expr.rs" = 975
@@ -75,7 +74,6 @@
 "crates/cpl-check/src/zonk.rs::zonk_expr" = 100
 "crates/cpl-cpp/src/lib.rs::block" = 180
 "crates/cpl-cpp/src/lib.rs::emit" = 100
-"crates/cpl-cpp/src/lib.rs::expr" = 100
 "crates/cpl-db/src/db.rs::fetch" = 120
 "crates/cpl-driver/src/consts.rs::batch" = 90
 "crates/cpl-driver/src/lib.rs::front" = 110
@@ -112,7 +110,7 @@
 "crates/cpl-link/src/canon.rs::canon_block" = 130
 "crates/cpl-link/src/events.rs::block" = 90
 "crates/cpl-link/src/lib.rs::expr" = 110
-"crates/cpl-link/src/lib.rs::ty" = 140
+"crates/cpl-link/src/lib.rs::ty" = 130
 "crates/cpl-opt/src/facts.rs::block" = 100
 "crates/cpl-syntax/src/lexer.rs::foreign_header" = 90
 "crates/cpl-syntax/src/lexer.rs::number" = 100
@@ -272,7 +270,7 @@
 "crates/cpl-own/src/drops.rs" = 8
 "crates/cpl-own/src/escape.rs" = 3
 "crates/cpl-own/src/generic.rs" = 1
-"crates/cpl-own/src/lend.rs" = 16
+"crates/cpl-own/src/lend.rs" = 15
 "crates/cpl-own/src/pointers.rs" = 9
 "crates/cpl-syntax/src/ast.rs" = 7
 "crates/cpl-syntax/src/doc.rs" = 7

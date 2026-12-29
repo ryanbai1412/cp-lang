@@ -57,6 +57,7 @@ fn root(b: &Bodies, p: &Place<Ty>) -> Option<Var> {
         Place::Global(g) => Some(Var::Global(*g)),
         Place::Named(n) => b.named(n).map(Var::Global),
         Place::Field(p, _)
+        | Place::Walked(_, p, _)
         | Place::Variant(p, _)
         | Place::Deref(p)
         | Place::Slot(p, _)
@@ -90,6 +91,7 @@ fn intr_modes(i: cpl_ty::intr::Intr, n: usize) -> Vec<Mode> {
 /// The places `e` reads into the value it makes, each with the site that reads it.
 fn read_sites<'e>(e: &'e Expr<Ty>, out: &mut Vec<(&'e Place<Ty>, u32)>) {
     match &e.kind {
+        EK::WalkBuild { each, .. } => read_sites(each, out),
         EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter().for_each(|x| read_sites(x, out)),
         EK::Copy(p) | EK::Move(p) | EK::Pass(p, ..) | EK::AddrOf(p) | EK::Lent(p) | EK::Tag(p) => {
             out.push((p, e.site))
@@ -133,6 +135,7 @@ fn named(e: &Expr<Ty>) -> Vec<&Place<Ty>> {
         | EK::DomCounted(_)
         | EK::HasBound(..)
         | EK::MakeStruct(_)
+        | EK::WalkBuild { .. }
         | EK::Inject(_)
         | EK::Widen(_)
         | EK::MakeUnion(..)
@@ -145,6 +148,7 @@ fn named(e: &Expr<Ty>) -> Vec<&Place<Ty>> {
 /// closure's captures are read here, except a `move` closure's, which it takes over (R05.10.15).
 fn parts(e: &Expr<Ty>) -> (Vec<&Expr<Ty>>, &[Arg<Ty>]) {
     match &e.kind {
+        EK::WalkBuild { each, .. } => (vec![&**each], &[]),
         EK::MakeStruct(xs) => (xs.iter().collect(), &[]),
         EK::MakeClosure(xs) => (
             xs.iter()
@@ -196,6 +200,7 @@ fn whole(b: &Bodies, p: &Place<Ty>) -> Option<Var> {
     match p {
         Place::Local(_) | Place::Global(_) | Place::Named(_) => root(b, p),
         Place::Field(..)
+        | Place::Walked(..)
         | Place::Variant(..)
         | Place::Deref(_)
         | Place::Slot(..)

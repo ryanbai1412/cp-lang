@@ -46,6 +46,7 @@ pub fn ty(t: &Ty, n: &dyn Names) -> String {
         Ty::Clo(_) => "<closure>".into(),
         Ty::Param(i) => format!("T{i}"),
         Ty::Field(t, k) => format!("{}.{k}", ty(t, n)),
+        Ty::Walked(t, w) => format!("{}.walk{w}", ty(t, n)),
         Ty::Var(i) => format!("?{i}"),
         Ty::Error(_) => "error".into(),
         Ty::Hole => "_".into(),
@@ -122,6 +123,7 @@ impl<T: IrStage> Shower<'_, T> {
             Place::Deref(p) => format!("*{}", self.place(p)),
             Place::Slot(p, l) => format!("{}[slot {}]", self.place(p), self.local(*l)),
             Place::Through(p) => format!("{}^", self.place(p)),
+            Place::Walked(_, p, w) => format!("{}.walk{w}", self.place(p)),
         }
     }
 
@@ -174,6 +176,10 @@ impl<T: IrStage> Shower<'_, T> {
             EK::Text(s) => format!("{s:?}"),
             EK::MakeStruct(xs) => format!("{} {{{}}}", (self.t)(&e.ty), self.exprs(xs)),
             EK::MakeClosure(xs) => format!("closure {{{}}}", self.exprs(xs)),
+            EK::WalkBuild { walk, each, .. } => {
+                let t = (self.t)(&e.ty);
+                format!("{t} {{{} for walk{walk}}}", self.expr(each))
+            }
             EK::Inject(x) => format!("inject {}", self.expr(x)),
             EK::Widen(x) => format!("widen {}", self.expr(x)),
             EK::MakeUnion(i, x) => format!("#{i}({})", self.expr(x)),
@@ -252,6 +258,10 @@ impl<T: IrStage> Shower<'_, T> {
             Stmt::Drop(p) => line(format!("drop {}", self.place(p))),
             Stmt::Event(_) => line("event".into()),
             Stmt::Fact(e) => line(format!("fact {}", self.expr(e))),
+            Stmt::Walk { walk, of, body, .. } => {
+                line(format!("walk{walk} of {}:", (self.t)(of)));
+                self.block(body, d + 1, out);
+            }
         }
     }
 }

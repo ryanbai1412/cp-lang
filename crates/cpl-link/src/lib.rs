@@ -39,6 +39,7 @@ mod table;
 mod taken;
 mod values;
 mod via;
+mod walks;
 pub use canon::canonicalize;
 pub use events::add_events;
 
@@ -91,6 +92,8 @@ struct Making {
     named_busy: BTreeSet<FuncKey>,
     /// The closures whose captures are being read, so one met inside itself is not entered.
     captures_busy: BTreeSet<InstKey>,
+    /// Each walk being unrolled and the index it is at (check.md 5.3a).
+    walks: Vec<(u32, usize)>,
 }
 
 impl Making {
@@ -104,6 +107,7 @@ impl Making {
             reads: SetReads::default(),
             named_busy: BTreeSet::new(),
             captures_busy: BTreeSet::new(),
+            walks: Vec::new(),
         }
     }
     /// Starts instance `cur`, of `key`, whose body has `sites`.
@@ -297,6 +301,7 @@ impl Linker<'_> {
     fn place(&self, p: &Place<Ty>) -> Place {
         let sub = |b: &Place<Ty>| Box::new(self.place(b));
         match p {
+            Place::Walked(_, b, w) => self.place(&Place::Field(b.clone(), self.walk_at(*w))),
             Place::Field(b, i) => {
                 let f = Place::Field(sub(b), *i);
                 match self.place_ty(&f) {
@@ -322,6 +327,7 @@ impl Linker<'_> {
     fn numbered(&self, p: &Place<Ty>) -> Place {
         let sub = |b: &Place<Ty>| Box::new(self.numbered(b));
         match p {
+            Place::Walked(_, b, w) => Place::Field(sub(b), self.walk_at(*w)),
             Place::Local(l) => Place::Local(*l),
             Place::Global(g) => Place::Global(*g),
             // `reach_consts` numbered every const a body names before it is linked.
@@ -348,6 +354,7 @@ impl Linker<'_> {
     }
     fn place_ty(&self, p: &Place) -> Option<CTy> {
         match p {
+            Place::Walked(gen, ..) => match *gen {},
             Place::Local(l) => self.making.frame.get(*l).cloned(),
             Place::Global(g) => self.globals.types.get(*g).cloned(),
             Place::Named(c) => match *c {},
@@ -386,13 +393,8 @@ impl Linker<'_> {
     fn ty(&mut self, t: &Ty, env: &Env) -> CTy {
         match t {
             // Read off the argument as linked, so a pack's lent item is lent (R08.2.13).
-            Ty::Field(e, k) => {
-                let of = self.targ(e, env).unlent().clone();
-                (self.cache.shapes.structs.get(&of))
-                    .and_then(|fs| fs.get(*k))
-                    .cloned()
-                    .unwrap_or(CTy::Error)
-            }
+            Ty::Field(e, k) => self.field_ty(e, *k, env),
+            Ty::Walked(e, w) => self.field_ty(e, self.walk_at(*w), env),
             Ty::Int | Ty::Range(..) | Ty::RangeOf(_) | Ty::RangeTo(..) | Ty::RangeEnds { .. } => {
                 CTy::Int
             }
@@ -664,6 +666,7 @@ impl Linker<'_> {
     fn block(&mut self, b: &[Stmt<Ty>], env: &Env) -> Vec<Stmt<CTy>> {
         b.iter()
             .map(|s| match s {
+                Stmt::Walk { walk, of, body, .. } => self.walk_stmt(*walk, of, body, env),
                 Stmt::Let(l, e) => Stmt::Let(*l, self.expr(e, env)),
                 Stmt::Assign(p, e) => Stmt::Assign(self.numbered(p), self.expr(e, env)),
                 Stmt::Expr(e) => Stmt::Expr(self.expr(e, env)),
@@ -942,6 +945,7 @@ impl Linker<'_> {
         let site = e.site;
         let ty = self.ty(&e.ty, env);
         let kind = match &e.kind {
+            EK::WalkBuild { walk, of, each, .. } => self.walk_build(*walk, of, each, env),
             EK::Int(i) => EK::Int(*i),
             // A value parameter's read is the constant its instance is for (verify refuses one
             // left over).

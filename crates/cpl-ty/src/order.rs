@@ -176,6 +176,7 @@ impl Ordered for Ty {
             Field(..) => 24,
             Lends(_) => 25,
             Hole => 26,
+            Walked(..) => 27,
         };
         match (self, o) {
             (Range(a, b), Range(c, d)) => (a, b).cmp(&(c, d)),
@@ -210,6 +211,7 @@ impl Ordered for Ty {
                 .then_with(|| x.cmp_in(y, k)),
             (Clo(a), Clo(b)) => a.cmp_in(b, k),
             (Field(a, i), Field(b, j)) => a.cmp_in(b, k).then_with(|| i.cmp(j)),
+            (Walked(a, i), Walked(b, j)) => a.cmp_in(b, k).then_with(|| i.cmp(j)),
             (Dom(a), Dom(b)) => a.cmp(b),
             _ => rank(self).cmp(&rank(o)),
         }

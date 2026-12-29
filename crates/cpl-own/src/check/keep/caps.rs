@@ -84,6 +84,7 @@ impl Keep<'_> {
 
 pub(super) fn makes_closure(e: &Expr<Ty>) -> bool {
     match &e.kind {
+        EK::WalkBuild { each, .. } => makes_closure(each),
         EK::MakeClosure(_) => true,
         EK::MakeStruct(xs) => xs.iter().any(makes_closure),
         EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => makes_closure(x),

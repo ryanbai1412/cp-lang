@@ -58,6 +58,7 @@ pub(crate) fn tail_lenders(
 ) -> Vec<bool> {
     fn hands_off(s: &Stmt<CTy>) -> bool {
         match s {
+            Stmt::Walk { gen, .. } => match *gen {},
             Stmt::LendOut(_) | Stmt::Yield(_) | Stmt::Return(_) | Stmt::Region { .. } => true,
             Stmt::If(_, a, b) | Stmt::Loop(a, b, _) => a.iter().chain(b).any(hands_off),
             Stmt::Switch(_, arms) => arms.iter().flatten().any(hands_off),
@@ -75,6 +76,7 @@ pub(crate) fn tail_lenders(
     // The cell outlives the call: the place is reached from a param taken by reference.
     fn held(f: &Func<CTy>, p: &Place) -> bool {
         match p {
+            Place::Walked(gen, ..) => match *gen {},
             Place::Field(b, _) | Place::Variant(b, _) | Place::Through(b) | Place::Slot(b, _) => {
                 held(f, b)
             }
@@ -101,6 +103,7 @@ pub(crate) fn tail_lenders(
 /// Whether running `b` can leave it other than at its end: a jump out of it, a return, a yield.
 pub(crate) fn leaves(b: &[Stmt<CTy>], in_loop: bool) -> bool {
     b.iter().any(|s| match s {
+        Stmt::Walk { gen, .. } => match *gen {},
         Stmt::Return(_) | Stmt::Yield(_) | Stmt::LendOut(_) => true,
         Stmt::Break | Stmt::Continue => !in_loop,
         Stmt::If(_, a, c) => leaves(a, in_loop) || leaves(c, in_loop),

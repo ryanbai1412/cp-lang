@@ -311,6 +311,7 @@ fn named_units(f: &Func<CTy>) -> BTreeSet<usize> {
     fn block(b: &[Stmt<CTy>], out: &mut BTreeSet<usize>) {
         for s in b {
             match s {
+                Stmt::Walk { gen, .. } => match *gen {},
                 Stmt::Let(_, e) | Stmt::Expr(e) | Stmt::Yield(e) | Stmt::Fact(e) => {
                     named_ex(e, out)
                 }
@@ -353,6 +354,7 @@ fn named_units(f: &Func<CTy>) -> BTreeSet<usize> {
 /// The local a place starts from.
 fn named_root(p: &Place) -> Option<usize> {
     match p {
+        Place::Walked(gen, ..) => match *gen {},
         Place::Local(l) => Some(*l),
         Place::Global(_) => None,
         Place::Named(c) => match *c {},
@@ -375,6 +377,7 @@ fn named_arg(a: &Arg<CTy>, out: &mut BTreeSet<usize>) {
 /// `named_units` of an expression: a part of a place, an address, a pass or a read names it.
 fn named_ex(e: &Expr<CTy>, out: &mut BTreeSet<usize>) {
     match &e.kind {
+        EK::WalkBuild { gen, .. } => match *gen {},
         EK::AddrOf(p) | EK::Lent(p) | EK::Tag(p) | EK::Pass(p, ..) => out.extend(named_root(p)),
         EK::Copy(p) | EK::Move(p) => out.extend(named_root(p)),
         EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter().for_each(|x| named_ex(x, out)),
@@ -395,5 +398,15 @@ fn named_ex(e: &Expr<CTy>, out: &mut BTreeSet<usize>) {
         | EK::DomHeld(_)
         | EK::DomCounted(_)
         | EK::HasBound(..) => {}
+    }
+}
+
+impl Emit<'_> {
+    /// An argument as C++: a value, or the place a view or lend passes.
+    pub(crate) fn arg(&self, a: &Arg<CTy>) -> String {
+        match a {
+            Arg::Value(v) => self.expr(v),
+            Arg::View(p) | Arg::Lend(p) => self.place(p),
+        }
     }
 }

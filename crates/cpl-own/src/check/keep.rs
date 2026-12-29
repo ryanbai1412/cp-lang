@@ -172,6 +172,8 @@ impl<'a> Keep<'a> {
     fn stmt(&mut self, s: &Stmt<Ty>) {
         self.live(s);
         match s {
+            // A walk reads as a loop over its fields (check.md 5.3a).
+            Stmt::Walk { body, .. } => self.stmt(&Stmt::Loop(body.clone(), Vec::new(), 0)),
             Stmt::Let(l, e) => {
                 self.expr(e);
                 let srcs = self.value(e);
@@ -433,6 +435,7 @@ impl<'a> Keep<'a> {
             self.near = e.site;
         }
         match &e.kind {
+            EK::WalkBuild { each, .. } => self.expr(each),
             EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter().for_each(|x| self.expr(x)),
             EK::Inject(x) | EK::Widen(x) => {
                 self.expr(x);
@@ -490,6 +493,7 @@ impl<'a> Keep<'a> {
             | EK::AddrOf(_)
             | EK::Lent(_)
             | EK::MakeStruct(_)
+            | EK::WalkBuild { .. }
             | EK::MakeClosure(_)
             | EK::Inject(_)
             | EK::Widen(_)
@@ -575,6 +579,7 @@ impl<'a> Keep<'a> {
             return Srcs::new();
         }
         match &e.kind {
+            EK::WalkBuild { each, .. } => self.value(each),
             EK::Copy(p) | EK::Pass(p, ..) if fns && self.param_of(p).is_some() => {
                 BTreeSet::from([Src::Caps(Var::Local(self.param_of(p).expect("checked")))])
             }
@@ -613,6 +618,7 @@ impl<'a> Keep<'a> {
                     | EK::Move(_)
                     | EK::Pass(..)
                     | EK::MakeStruct(_)
+                    | EK::WalkBuild { .. }
                     | EK::MakeClosure(_)
                     | EK::Inject(_)
                     | EK::Widen(_)

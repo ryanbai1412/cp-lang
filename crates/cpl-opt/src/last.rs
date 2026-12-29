@@ -49,6 +49,7 @@ fn block(b: &mut [Stmt<CTy>], total: &BTreeMap<Key, usize>, var: &dyn Fn(&Place<
     }
     for s in b {
         match s {
+            Stmt::Walk { gen, .. } => match *gen {},
             Stmt::If(_, x, y) | Stmt::Loop(x, y, _) => {
                 block(x, total, var);
                 block(y, total, var);
@@ -106,6 +107,7 @@ fn mentions(b: &[Stmt<CTy>]) -> BTreeMap<Key, usize> {
 
 fn key(p: &Place<CTy>) -> Option<Key> {
     match p {
+        Place::Walked(gen, ..) => match *gen {},
         Place::Local(l) => Some((false, *l)),
         Place::Global(g) => Some((true, *g)),
         Place::Named(_)
@@ -119,6 +121,7 @@ fn key(p: &Place<CTy>) -> Option<Key> {
 
 fn root(p: &Place<CTy>) -> &Place<CTy> {
     match p {
+        Place::Walked(gen, ..) => match *gen {},
         Place::Field(b, _)
         | Place::Variant(b, _)
         | Place::Deref(b)

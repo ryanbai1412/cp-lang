@@ -292,7 +292,8 @@ impl Infer<'_> {
                 None
             }
             Ty::Const(_) | Ty::Bool | Ty::Char | Ty::U64 | Ty::I128 | Ty::F64 | Ty::Unit => None,
-            Ty::Lent(_) | Ty::Clo(_) | Ty::Param(_) | Ty::Field(..) | Ty::Dom(_) => None,
+            Ty::Lent(_) | Ty::Clo(_) | Ty::Param(_) | Ty::Dom(_) => None,
+            Ty::Field(..) | Ty::Walked(..) => None,
             Ty::Hole => None,
         }
     }

@@ -95,15 +95,25 @@ impl<T: IrStage> EventPoint<T> {
 /// one a global; after link, nothing, so no backend can be handed a const link has not numbered.
 pub trait IrStage {
     type Named: Copy + PartialEq + Eq + std::hash::Hash + std::fmt::Debug + Ord;
+    /// A `fields` walk checked once (check.md 5.3a): generic IR has it, linked IR does not.
+    type Walk: Copy + PartialEq + Eq + std::hash::Hash + std::fmt::Debug + Ord;
 }
 /// The const a linked place can name: none.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub enum NoNamed {}
+/// A walk in generic IR, which link unrolls once per field.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
+pub struct Walks;
+/// The walk linked IR can hold: none, link unrolled each.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
+pub enum NoWalk {}
 impl IrStage for Ty {
     type Named = crate::whole::Named;
+    type Walk = Walks;
 }
 impl IrStage for crate::prog::CTy {
     type Named = NoNamed;
+    type Walk = NoWalk;
 }
 use crate::prog::CTy;
 
@@ -122,6 +132,8 @@ pub enum Place<T: IrStage = CTy> {
     Slot(Box<Place<T>>, usize),
     /// The value a lent slot or closure capture (`Ty::Lent`) points at.
     Through(Box<Place<T>>),
+    /// The field at walk `w`'s current index (check.md 5.3a): link makes it a `Field`.
+    Walked(T::Walk, Box<Place<T>>, u32),
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -156,6 +168,14 @@ pub enum EK<T: IrStage> {
     /// The characters of a string literal, as storage.
     Text(String),
     MakeStruct(Vec<Expr<T>>),
+    /// `T(each for _ in fields(T))` checked once: link makes it a `MakeStruct` of `each` at
+    /// each field of `of`, with walk `walk` at that field's index (check.md 5.3a).
+    WalkBuild {
+        gen: T::Walk,
+        walk: u32,
+        of: T,
+        each: Box<Expr<T>>,
+    },
     /// A closure value: its captures, in order. The closure is named by the type.
     MakeClosure(Vec<Expr<T>>),
     Inject(Box<Expr<T>>),
@@ -261,6 +281,14 @@ pub enum Stmt<T: IrStage> {
     /// A condition that holds here, which lowering states for the facts (a `for` variable at
     /// or after its start). No backend runs it; the reference interpreter checks it.
     Fact(Expr<T>),
+    /// A `fields` walk checked once: link runs `body` once per field of `of`, with walk `walk`
+    /// at that field's index (check.md 5.3a).
+    Walk {
+        gen: T::Walk,
+        walk: u32,
+        of: T,
+        body: Vec<Stmt<T>>,
+    },
 }
 
 /// A bound test `if T: Trait<args>:` and whether the code it guards is its taken branch.
@@ -442,9 +470,11 @@ pub fn visit_places<T: IrStage>(b: &mut [Stmt<T>], f: &mut impl FnMut(&mut Place
                     local(i, f);
                     b
                 }
-                Place::Field(b, _) | Place::Variant(b, _) | Place::Deref(b) | Place::Through(b) => {
-                    b
-                }
+                Place::Field(b, _)
+                | Place::Variant(b, _)
+                | Place::Deref(b)
+                | Place::Through(b)
+                | Place::Walked(_, b, _) => b,
                 Place::Local(_) | Place::Global(_) | Place::Named(_) => break,
             };
         }
@@ -466,6 +496,7 @@ pub fn visit_places<T: IrStage>(b: &mut [Stmt<T>], f: &mut impl FnMut(&mut Place
             | EK::Lent(p)
             | EK::Tag(p) => place(p, f),
             EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter_mut().for_each(|x| expr(x, f)),
+            EK::WalkBuild { each, .. } => expr(each, f),
             EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => expr(x, f),
             EK::Intr(_, xs, _) | EK::Call(_, xs, _) => args(xs, f),
             EK::CallValue(g, xs, _) => {
@@ -508,6 +539,7 @@ pub fn visit_places<T: IrStage>(b: &mut [Stmt<T>], f: &mut impl FnMut(&mut Place
                 visit_places(x, f);
                 visit_places(y, f);
             }
+            Stmt::Walk { body, .. } => visit_places(body, f),
             Stmt::Switch(c, arms) => {
                 expr(c, f);
                 arms.iter_mut().for_each(|a| visit_places(a, f));
@@ -559,6 +591,7 @@ fn touches<T: IrStage>(b: &[Stmt<T>], l: usize, all: Touch) -> bool {
         Stmt::Return(e) => e.as_ref().is_some_and(|e| touches_in(e, l, all)),
         Stmt::If(c, a, b) => touches_in(c, l, all) || touches(a, l, all) || touches(b, l, all),
         Stmt::Loop(a, b, _) => touches(a, l, all) || touches(b, l, all),
+        Stmt::Walk { body, .. } => touches(body, l, all),
         Stmt::Switch(c, arms) => touches_in(c, l, all) || arms.iter().any(|a| touches(a, l, all)),
         Stmt::Check { cond, .. } => touches_in(cond, l, all),
         Stmt::Event(EventPoint { vals: vs, .. }) => vs.iter().any(|v| touches_in(v, l, all)),
@@ -598,6 +631,7 @@ impl<T: IrStage> Place<T> {
             | Place::Variant(b, _)
             | Place::Deref(b)
             | Place::Through(b)
+            | Place::Walked(_, b, _)
             | Place::Slot(b, _) => b.local(),
         }
     }
@@ -608,6 +642,7 @@ impl<T: IrStage> Place<T> {
             | Place::Variant(b, _)
             | Place::Deref(b)
             | Place::Slot(b, _)
+            | Place::Walked(_, b, _)
             | Place::Through(b) => b.root_mut(),
             p => p,
         }
@@ -636,6 +671,7 @@ pub fn pure<T: IrStage>(e: &Expr<T>) -> bool {
         | EK::TypeValue(_)
         | EK::HasBound(..) => true,
         EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter().all(pure),
+        EK::WalkBuild { each, .. } => pure(each),
         EK::Inject(x) | EK::MakeUnion(_, x) => pure(x),
         // Widening is a branch once sets are known, so it is a statement of its own.
         EK::Widen(_) => false,
@@ -702,6 +738,7 @@ mod tests {
 
     impl IrStage for () {
         type Named = NoNamed;
+        type Walk = NoWalk;
     }
 
     /// Taking a local's address lets a call write it, but is no write of the local itself.
@@ -716,5 +753,29 @@ mod tests {
         assert!(writes(&b, 0) && addressed(&b, 0) && !sets(&b, 0));
         assert!(writes(&b, 1) && !addressed(&b, 1) && sets(&b, 1));
         assert!(!writes(&b, 3) && !sets(&b, 3));
+    }
+
+    /// A walk's body is part of its block: a write in it writes the block's local, and the
+    /// walked field it reads is a place of the block (check.md 5.3a).
+    #[test]
+    fn a_walks_body_is_read_as_part_of_its_block() {
+        let field = Place::Walked(Walks, Box::new(Place::Local(0)), 0);
+        let read = Expr {
+            kind: EK::<Ty>::Copy(field.clone()),
+            ty: Ty::Walked(Box::new(Ty::Param(0)), 0),
+            site: Site::default(),
+        };
+        let body = vec![Stmt::Assign(Place::Local(1), read)];
+        let (gen, walk, of) = (Walks, 0, Ty::Param(0));
+        let mut b = vec![Stmt::Walk {
+            gen,
+            walk,
+            of,
+            body,
+        }];
+        assert!(writes(&b, 1) && sets(&b, 1) && !sets(&b, 0));
+        let mut seen = Vec::new();
+        visit_places(&mut b, &mut |p| seen.push(p.clone()));
+        assert!(seen.contains(&field));
     }
 }

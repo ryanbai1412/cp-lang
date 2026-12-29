@@ -55,6 +55,7 @@ pub(crate) fn cache_calls(d: &dyn Cx, funcs: &[&Func<Ty>]) -> Vec<(FuncKey, Msg)
 fn holding(b: &[Stmt<Ty>], lent: &dyn Fn(&Place<Ty>) -> bool, out: &mut Vec<u32>) {
     for s in b {
         match s {
+            Stmt::Walk { body, .. } => holding(body, lent, out),
             Stmt::If(_, a, b2) | Stmt::Loop(a, b2, _) => {
                 holding(a, lent, out);
                 holding(b2, lent, out);

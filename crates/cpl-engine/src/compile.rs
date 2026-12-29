@@ -369,6 +369,7 @@ impl Fc<'_> {
     }
     fn stmt(&mut self, s: &Stmt<CTy>) {
         match s {
+            Stmt::Walk { gen, .. } => match *gen {},
             Stmt::Let(l, e) => self.assign(&Place::Local(*l), e),
             // Optimized IR has none; a fact is for the facts, and the reference interpreter's.
             Stmt::Fact(_) => {}
@@ -772,6 +773,7 @@ impl Fc<'_> {
     }
     fn expr(&mut self, e: &Expr<CTy>, d: Reg) {
         match &e.kind {
+            EK::WalkBuild { gen, .. } => match *gen {},
             EK::Int(i) => self.ops.push(Op::Imm { d, v: *i as u64 }),
             EK::F64(b) => self.ops.push(Op::Imm { d, v: *b }),
             EK::Bool(b) => self.ops.push(Op::Imm {
@@ -1086,6 +1088,7 @@ impl Fc<'_> {
             (None, Root::Global(g)) => *g += at,
         };
         match p {
+            Place::Walked(gen, ..) => match *gen {},
             Place::Local(l) => (
                 Root::Local(self.off[*l]),
                 Vec::new(),
@@ -1211,6 +1214,7 @@ fn cost(b: &[Stmt<CTy>]) -> usize {
     b.iter()
         .map(|s| {
             1 + match s {
+                Stmt::Walk { gen, .. } => match *gen {},
                 Stmt::Let(_, x) | Stmt::Assign(_, x) | Stmt::Expr(x) => e(x),
                 Stmt::Fact(_) => 0,
                 Stmt::Return(x) => x.as_ref().map_or(0, e),

@@ -18,6 +18,7 @@ impl Keep<'_> {
             Place::Local(l) => !self.temp(*l),
             Place::Global(_) | Place::Named(_) => true,
             Place::Field(..)
+            | Place::Walked(..)
             | Place::Variant(..)
             | Place::Deref(_)
             | Place::Slot(..)
@@ -73,6 +74,7 @@ impl Keep<'_> {
             Place::Global(_) | Place::Named(_) => !self.main,
             // A part of a temporary moves out of it, as destructuring does.
             Place::Field(..)
+            | Place::Walked(..)
             | Place::Variant(..)
             | Place::Slot(..)
             | Place::Deref(_)

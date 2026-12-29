@@ -67,6 +67,7 @@ fn moves_in(b: &mut [Stmt<CTy>], last: &mut Last, movable: &[bool], kept: &[Vec<
             .filter(|&l| movable[l])
             .collect();
         match s {
+            Stmt::Walk { gen, .. } => match *gen {},
             Stmt::Let(_, e) | Stmt::Assign(_, e) | Stmt::Expr(e) | Stmt::Return(Some(e)) => {
                 moves_expr(e, &lasts, kept)
             }
@@ -85,6 +86,7 @@ fn moves_in(b: &mut [Stmt<CTy>], last: &mut Last, movable: &[bool], kept: &[Vec<
             | Stmt::Continue => {}
         }
         match s {
+            Stmt::Walk { gen, .. } => match *gen {},
             Stmt::If(_, x, y) | Stmt::Loop(x, y, _) => {
                 moves_in(x, last, movable, kept);
                 moves_in(y, last, movable, kept);
@@ -110,6 +112,7 @@ fn moves_in(b: &mut [Stmt<CTy>], last: &mut Last, movable: &[bool], kept: &[Vec<
 }
 fn moves_expr(e: &mut Expr<CTy>, lasts: &[usize], kept: &[Vec<bool>]) {
     match &mut e.kind {
+        EK::WalkBuild { gen, .. } => match *gen {},
         EK::Copy(Place::Local(l)) if lasts.contains(l) => e.kind = EK::Move(Place::Local(*l)),
         EK::MakeStruct(xs) | EK::MakeClosure(xs) => {
             xs.iter_mut().for_each(|x| moves_expr(x, lasts, kept))
@@ -187,6 +190,7 @@ impl Settle {
     }
     fn stmt(&mut self, st: &mut Stmt<CTy>, pre: &mut Vec<Stmt<CTy>>) {
         match st {
+            Stmt::Walk { gen, .. } => match *gen {},
             Stmt::Let(_, e)
             | Stmt::Assign(_, e)
             | Stmt::Expr(e)
@@ -237,6 +241,7 @@ impl Settle {
             return;
         }
         match &mut e.kind {
+            EK::WalkBuild { gen, .. } => match *gen {},
             EK::MakeStruct(xs) | EK::MakeClosure(xs) => {
                 xs.iter_mut().for_each(|x| self.expr(x, pre))
             }

@@ -164,7 +164,7 @@ impl<'a> Bodies<'a> {
             Ty::Fn(..) => Holds::Nothing,
             Ty::Param(k) if self.copy.borrow().contains(k) => Holds::Nothing,
             // A type parameter is a heap value in its generic body (R05.2.4).
-            Ty::Param(_) => Holds::Storage,
+            Ty::Param(_) | Ty::Walked(..) => Holds::Storage,
             Ty::Ref(_) | Ty::Lent(_) | Ty::Field(..) | Ty::Var(_) | Ty::Error(_) | Ty::Hole => {
                 Holds::Address
             }

@@ -56,6 +56,8 @@ impl Pl {
 /// still open to more fields.
 fn pl_open(b: &Bodies, p: &Place<Ty>) -> Option<(Pl, bool)> {
     match p {
+        // A walked field may be any field: its path stops at its value.
+        Place::Walked(_, q, _) => pl_open(b, q).map(|(x, _)| (x, false)),
         Place::Local(_) | Place::Global(_) | Place::Named(_) => Some((
             Pl {
                 var: root(b, p)?,
@@ -79,6 +81,7 @@ fn pl_open(b: &Bodies, p: &Place<Ty>) -> Option<(Pl, bool)> {
 fn base(p: &Place<Ty>) -> &Place<Ty> {
     match p {
         Place::Field(q, _)
+        | Place::Walked(_, q, _)
         | Place::Variant(q, _)
         | Place::Deref(q)
         | Place::Slot(q, _)
@@ -173,6 +176,8 @@ impl<'a> Conflicts<'a> {
     }
     fn stmt(&mut self, s: &Stmt<Ty>) {
         match s {
+            // A walk reads as a loop over its fields (check.md 5.3a).
+            Stmt::Walk { body, .. } => self.stmt(&Stmt::Loop(body.clone(), Vec::new(), 0)),
             Stmt::Let(l, e) => {
                 self.bind(Some(Var::Local(*l)), e);
                 self.forget(Var::Local(*l));
@@ -241,6 +246,7 @@ impl<'a> Conflicts<'a> {
     }
     fn expr(&mut self, e: &Expr<Ty>) {
         match &e.kind {
+            EK::WalkBuild { each, .. } => self.expr(each),
             EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter().for_each(|x| self.expr(x)),
             EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => self.expr(x),
             EK::Call(t, args, site) => {
@@ -460,6 +466,7 @@ impl<'a> Conflicts<'a> {
     }
     fn value(&self, e: &Expr<Ty>) -> Touch {
         match &e.kind {
+            EK::WalkBuild { each, .. } => self.value(each),
             EK::MakeClosure(xs) => match self.b.closure(&e.ty) {
                 Some(j) => {
                     let caps: Vec<Option<Pl>> = (xs.iter())
@@ -619,6 +626,7 @@ fn is_fn(t: &Ty) -> bool {
 pub(super) fn uses_in<'e>(ss: &'e [Stmt<Ty>], out: &mut Vec<Use<'e>>) {
     for s in ss {
         match s {
+            Stmt::Walk { body, .. } => uses_in(body, out),
             Stmt::Let(_, e)
             | Stmt::Return(Some(e))
             | Stmt::Yield(e)
@@ -662,6 +670,7 @@ pub(super) fn uses_in<'e>(ss: &'e [Stmt<Ty>], out: &mut Vec<Use<'e>>) {
 pub(super) fn uses_of<'e>(e: &'e Expr<Ty>, out: &mut Vec<Use<'e>>) {
     out.extend(named(e).into_iter().map(Use::Read));
     match &e.kind {
+        EK::WalkBuild { each, .. } => uses_of(each, out),
         EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter().for_each(|x| uses_of(x, out)),
         EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => uses_of(x, out),
         EK::Call(t, args, _) => {

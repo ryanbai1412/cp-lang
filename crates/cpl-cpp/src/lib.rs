@@ -417,6 +417,7 @@ impl Emit<'_> {
         }
         for st in ss {
             match st {
+                Stmt::Walk { gen, .. } => match *gen {},
                 Stmt::Let(_, x) | Stmt::Assign(_, x) | Stmt::Expr(x) | Stmt::Yield(x) => {
                     expr(self, x)
                 }
@@ -554,6 +555,7 @@ impl Emit<'_> {
     }
     fn place(&self, p: &Place) -> String {
         match p {
+            Place::Walked(gen, ..) => match *gen {},
             Place::Local(l) => format!("l{l}"),
             Place::Global(g) => format!("g{g}"),
             Place::Named(c) => match *c {},
@@ -567,6 +569,7 @@ impl Emit<'_> {
     /// The type of the value at `p`, as the layout table gives its parts.
     fn place_ty(&self, p: &Place) -> CTy {
         match p {
+            Place::Walked(gen, ..) => match *gen {},
             Place::Local(l) => self.locals.get()[*l].clone(),
             Place::Global(g) => self.p.globals[*g].clone(),
             Place::Named(c) => match *c {},
@@ -594,12 +597,6 @@ impl Emit<'_> {
             _ => "",
         }
     }
-    fn arg(&self, a: &Arg<CTy>) -> String {
-        match a {
-            Arg::Value(v) => self.expr(v),
-            Arg::View(p) | Arg::Lend(p) => self.place(p),
-        }
-    }
     /// A struct's field types, in the layout table's order (not a closure's or a union's).
     fn fields(&self, t: &CTy) -> Option<Vec<CTy>> {
         let t = self.p.rep(t);
@@ -613,6 +610,52 @@ impl Emit<'_> {
             _ => None,
         }
     }
+    /// Intrinsic `op` on `args`, its C++ text filled in.
+    fn intr(&self, e: &Expr<CTy>) -> String {
+        let EK::Intr(op, args, _) = &e.kind else {
+            return "/* not an intrinsic */".to_string();
+        };
+        let first = match args.first() {
+            Some(Arg::Value(x)) => ops::Operand::of(&x.ty),
+            _ => ops::Operand::Other,
+        };
+        // The storage an op makes or reaches: its result's type, else its first operand's.
+        let raw = match (&e.ty, args.first()) {
+            (CTy::Raw(x), _) => Some((**x).clone()),
+            (_, Some(Arg::Value(x))) => match x.ty.unlent() {
+                CTy::Raw(x) => Some((**x).clone()),
+                _ => None,
+            },
+            (_, Some(Arg::View(p) | Arg::Lend(p))) => match self.place_ty(p).unlent() {
+                CTy::Raw(x) => Some((**x).clone()),
+                _ => None,
+            },
+            _ => None,
+        };
+        let bool_cell = raw == Some(CTy::Bool);
+        let mut text = (self.cell_value(ops::cpp_text(*op, first), &e.ty))
+            .replace("$>", if bool_cell { ".f0" } else { "" });
+        let a = self.intr_args(args, &text);
+        for (k, x) in a.iter().enumerate() {
+            let cell = if bool_cell {
+                format!("{BOOL_CELL}{{{x}}}")
+            } else {
+                x.clone()
+            };
+            text = text.replace(&format!("$<{k}"), &cell);
+        }
+        text = text.replace("$*", &a.join(", "));
+        for (k, x) in a.iter().enumerate().rev() {
+            text = text.replace(&format!("${k}"), x);
+        }
+        if let Some(cell) = self.cells.get(&e.ty) {
+            text = text.replace("$W", &format!("INT64_C({cell})"));
+        }
+        match self.names.get(self.p.rep(&e.ty)) {
+            Some(t) => text.replace("$T", t),
+            None => text,
+        }
+    }
     fn expr(&self, e: &Expr<CTy>) -> String {
         let list = |xs: &[Expr<CTy>]| {
             xs.iter()
@@ -621,6 +664,7 @@ impl Emit<'_> {
                 .join(", ")
         };
         match &e.kind {
+            EK::WalkBuild { gen, .. } => match *gen {},
             EK::Int(i) if *i == i64::MIN => "INT64_MIN".to_string(),
             EK::Int(i) => format!("INT64_C({i})"),
             // The shortest decimal that reads back as these bits.
@@ -674,48 +718,7 @@ impl Emit<'_> {
                 }),
             EK::Call(Target::Inst(f), args, _) => format!("f{f}({})", self.call_args(*f, args)),
             EK::Call(..) | EK::CallValue(..) | EK::Pass(..) => "/* not canonical */".to_string(),
-            EK::Intr(op, args, _) => {
-                let first = match args.first() {
-                    Some(Arg::Value(x)) => ops::Operand::of(&x.ty),
-                    _ => ops::Operand::Other,
-                };
-                // The storage an op makes or reaches: its result's type, else its first operand's.
-                let raw = match (&e.ty, args.first()) {
-                    (CTy::Raw(x), _) => Some((**x).clone()),
-                    (_, Some(Arg::Value(x))) => match x.ty.unlent() {
-                        CTy::Raw(x) => Some((**x).clone()),
-                        _ => None,
-                    },
-                    (_, Some(Arg::View(p) | Arg::Lend(p))) => match self.place_ty(p).unlent() {
-                        CTy::Raw(x) => Some((**x).clone()),
-                        _ => None,
-                    },
-                    _ => None,
-                };
-                let bool_cell = raw == Some(CTy::Bool);
-                let mut text = (self.cell_value(ops::cpp_text(*op, first), &e.ty))
-                    .replace("$>", if bool_cell { ".f0" } else { "" });
-                let a = self.intr_args(args, &text);
-                for (k, x) in a.iter().enumerate() {
-                    let cell = if bool_cell {
-                        format!("{BOOL_CELL}{{{x}}}")
-                    } else {
-                        x.clone()
-                    };
-                    text = text.replace(&format!("$<{k}"), &cell);
-                }
-                text = text.replace("$*", &a.join(", "));
-                for (k, x) in a.iter().enumerate().rev() {
-                    text = text.replace(&format!("${k}"), x);
-                }
-                if let Some(cell) = self.cells.get(&e.ty) {
-                    text = text.replace("$W", &format!("INT64_C({cell})"));
-                }
-                match self.names.get(self.p.rep(&e.ty)) {
-                    Some(t) => text.replace("$T", t),
-                    None => text,
-                }
-            }
+            EK::Intr(..) => self.intr(e),
         }
     }
     fn leave(&self, what: Leave, ctx: Ctx) -> String {
@@ -772,6 +775,7 @@ impl Emit<'_> {
                 None => {}
             }
             match st {
+                Stmt::Walk { gen, .. } => match *gen {},
                 Stmt::Let(_, e) | Stmt::Assign(Place::Local(_), e) if e.ty == CTy::Unit => {
                     s.push_str(&self.effect(e, &pad))
                 }

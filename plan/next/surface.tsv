@@ -356,6 +356,7 @@ crates/cpl-ir/src/ir.rs	enum EventKind
 crates/cpl-ir/src/ir.rs	enum FuncKey
 crates/cpl-ir/src/ir.rs	enum Hands
 crates/cpl-ir/src/ir.rs	enum NoNamed
+crates/cpl-ir/src/ir.rs	enum NoWalk
 crates/cpl-ir/src/ir.rs	enum Place
 crates/cpl-ir/src/ir.rs	enum Stmt
 crates/cpl-ir/src/ir.rs	enum Target
@@ -374,6 +375,7 @@ crates/cpl-ir/src/ir.rs	struct Func
 crates/cpl-ir/src/ir.rs	struct GlobalDecl
 crates/cpl-ir/src/ir.rs	struct GlobalRow
 crates/cpl-ir/src/ir.rs	struct Proved
+crates/cpl-ir/src/ir.rs	struct Walks
 crates/cpl-ir/src/ir.rs	trait IrStage
 crates/cpl-ir/src/ir.rs	type Guard
 crates/cpl-ir/src/ir.rs	type Site
@@ -1026,7 +1028,6 @@ crates/cpl-ty/src/ty.rs	enum RangeRef
 crates/cpl-ty/src/ty.rs	enum SetTy
 crates/cpl-ty/src/ty.rs	enum Ty
 crates/cpl-ty/src/ty.rs	enum VarRef
-crates/cpl-ty/src/ty.rs	fn grew
 crates/cpl-ty/src/ty.rs	fn map_slots
 crates/cpl-ty/src/ty.rs	fn params_in
 crates/cpl-ty/src/ty.rs	struct AddedId
@@ -1044,3 +1045,5 @@ crates/cpl-ty/src/ty.rs	struct TopValueId
 crates/cpl-ty/src/ty.rs	struct TraitId
 crates/cpl-ty/src/ty.rs	type LocalId
 crates/cpl-ty/src/ty.rs	use crate::cause::{Cause, DiagRef, Layer}
+crates/cpl-ty/src/ty.rs	use grew::grew
+crates/cpl-ty/src/ty/grew.rs	fn grew

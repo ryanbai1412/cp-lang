@@ -57,6 +57,7 @@ impl Shares<'_> {
     fn block(&mut self, b: &[Stmt<CTy>]) {
         for st in b {
             match st {
+                Stmt::Walk { gen, .. } => match *gen {},
                 Stmt::Let(_, e)
                 | Stmt::Assign(_, e)
                 | Stmt::Expr(e)

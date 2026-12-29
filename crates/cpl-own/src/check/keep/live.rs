@@ -73,6 +73,7 @@ pub(super) fn occurrences(b: &crate::check::Bodies, ss: &[&Vec<Stmt<Ty>>]) -> BT
     fn binds(ss: &[Stmt<Ty>], out: &mut BTreeMap<Var, usize>) {
         for s in ss {
             match s {
+                Stmt::Walk { body, .. } => binds(body, out),
                 Stmt::Let(l, _) => *out.entry(Var::Local(*l)).or_default() += 1,
                 Stmt::If(_, a, b) => {
                     binds(a, out);
@@ -259,6 +260,7 @@ impl Keep<'_> {
                 0
             }
             Stmt::Loop(..)
+            | Stmt::Walk { .. }
             | Stmt::Return(None)
             | Stmt::Break
             | Stmt::Continue

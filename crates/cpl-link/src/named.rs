@@ -26,7 +26,8 @@ impl<'t> Named<'t> {
             | Ty::Mut(t)
             | Ty::Lends(t)
             | Ty::RangeTo(t, ..)
-            | Ty::Field(t, _) => self.ty(t),
+            | Ty::Field(t, _)
+            | Ty::Walked(t, _) => self.ty(t),
             Ty::Clo(c) => self.clo(c),
             Ty::Int
             | Ty::Range(..)

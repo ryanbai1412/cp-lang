@@ -9,6 +9,7 @@
 //!
 //! A body reads what each fn it calls lends from that fn's own answer ([`LendSigs`]), so a
 //! body is marked alone; a recursive cycle of fns settles as the answers' least fixpoint.
+use crate::calls::each_call;
 use crate::inputs::Cx;
 use cpl_ir::ir::{
     visit_places, visit_types, Arg, Expr, Func, FuncKey, IrStage, Mode, Place, Stmt, Target, EK,
@@ -279,6 +280,7 @@ impl Lw<'_> {
     fn stmt(&mut self, fr: &mut Fr, s: &mut Stmt<Ty>) {
         fr.last.stmt(s);
         match s {
+            Stmt::Walk { body, .. } => self.block(fr, body),
             Stmt::Let(l, v) => {
                 let pack = fr.packs.contains(l);
                 self.expr_in(fr, v, pack);
@@ -447,6 +449,7 @@ impl Lw<'_> {
     /// `pack` when `e` is a variadic argument: a place it reads is lent for the call.
     fn expr_in(&mut self, fr: &mut Fr, e: &mut Expr<Ty>, pack: bool) {
         match &mut e.kind {
+            EK::WalkBuild { each, .. } => self.expr(fr, each),
             EK::Copy(p) | EK::Move(p) | EK::Pass(p, ..) => {
                 if let Some(t) = self.place_ty(fr, p) {
                     // A whole binding is read as it is held; a lent field, where it points.
@@ -670,6 +673,7 @@ fn through(p: &mut Place<Ty>, lent: &[usize]) {
     }
     match p {
         Place::Field(b, _)
+        | Place::Walked(_, b, _)
         | Place::Variant(b, _)
         | Place::Deref(b)
         | Place::Through(b)
@@ -758,68 +762,6 @@ fn returns(b: &[Stmt<Ty>], f: &mut impl FnMut(&Ty)) {
             Stmt::Switch(_, arms) => arms.iter().for_each(|a| returns(a, f)),
             Stmt::Region { body, .. } => returns(body, f),
             _ => {}
-        }
-    }
-}
-
-fn each_call(b: &[Stmt<Ty>], f: &mut impl FnMut(&Target<Ty>, &[Arg<Ty>])) {
-    fn ex(e: &Expr<Ty>, f: &mut impl FnMut(&Target<Ty>, &[Arg<Ty>])) {
-        match &e.kind {
-            EK::Call(t, args, _) => {
-                f(t, args);
-                if let Target::Value(v) = t {
-                    ex(v, f);
-                }
-                args.iter().for_each(|a| arg(a, f));
-            }
-            EK::Intr(_, args, _) => args.iter().for_each(|a| arg(a, f)),
-            EK::CallValue(c, xs, _) => {
-                ex(c, f);
-                xs.iter().for_each(|a| arg(a, f));
-            }
-            EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter().for_each(|x| ex(x, f)),
-            EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => ex(x, f),
-            _ => {}
-        }
-    }
-    fn arg(a: &Arg<Ty>, f: &mut impl FnMut(&Target<Ty>, &[Arg<Ty>])) {
-        if let Arg::Value(v) = a {
-            ex(v, f);
-        }
-    }
-    for s in b {
-        match s {
-            Stmt::Let(_, e)
-            | Stmt::Assign(_, e)
-            | Stmt::Expr(e)
-            | Stmt::Yield(e)
-            | Stmt::Fact(e)
-            | Stmt::Check { cond: e, .. } => ex(e, f),
-            Stmt::Return(e) => e.iter().for_each(|e| ex(e, f)),
-            Stmt::Event(cpl_ir::ir::EventPoint { vals: es, .. }) => {
-                es.iter().for_each(|e| ex(e, f))
-            }
-            Stmt::If(c, a, b) => {
-                ex(c, f);
-                each_call(a, f);
-                each_call(b, f);
-            }
-            Stmt::Loop(a, b, _) => {
-                each_call(a, f);
-                each_call(b, f);
-            }
-            Stmt::Switch(c, arms) => {
-                ex(c, f);
-                arms.iter().for_each(|a| each_call(a, f));
-            }
-            Stmt::Region {
-                target, args, body, ..
-            } => {
-                f(target, args);
-                args.iter().for_each(|a| arg(a, f));
-                each_call(body, f);
-            }
-            Stmt::Break | Stmt::Continue | Stmt::LendOut(_) | Stmt::Drop(_) => {}
         }
     }
 }
