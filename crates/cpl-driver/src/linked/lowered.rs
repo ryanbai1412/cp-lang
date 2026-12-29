@@ -109,7 +109,7 @@ pub(super) fn lower_in(
     build: &Build,
     tops: bool,
     checks: cpl_base::build::Checks,
-    lambdas: &std::collections::HashMap<cpl_ty::ty::LambdaId, crate::check::LambdaInfo>,
+    lambdas: &std::collections::BTreeMap<cpl_ty::ty::LambdaId, crate::check::LambdaInfo>,
     lower: impl FnOnce(&crate::lower::ItemIn) -> crate::lower::Lowered,
 ) -> Result<crate::lower::Lowered, DbError> {
     let globals = &read_globals(db, scope, build, tops)?[..];

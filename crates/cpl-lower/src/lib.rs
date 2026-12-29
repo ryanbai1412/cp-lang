@@ -45,7 +45,7 @@ pub use konst::lower_const;
 use lambda::Cap;
 use region::Region;
 use show::shown_name;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Struct `s`'s fields as declared, the constants in them worked out by `values` (decision
 /// 688): link asks each struct's by its id.
@@ -65,10 +65,10 @@ pub fn lower(
     values: &dyn Consts,
     lines: &dyn cpl_items::views::Lines,
 ) -> Lowered {
-    let mut funcs: HashMap<FuncKey, Func<Ty>> = HashMap::new();
+    let mut funcs: BTreeMap<FuncKey, Func<Ty>> = BTreeMap::new();
     let rows = &top.typed.locals;
     let main = top.stmts();
-    let lambdas: HashMap<LambdaId, LambdaInfo> = top.lambdas.iter().cloned().collect();
+    let lambdas: BTreeMap<LambdaId, LambdaInfo> = top.lambdas.iter().cloned().collect();
     let checked = |f: FnId| cpl_check::has_body(d, f);
     let tys: Vec<Ty> = rows.iter().map(|g| g.ty.clone()).collect();
     let v = ItemIn {
@@ -161,7 +161,7 @@ pub struct ItemIn<'a> {
     pub globals: &'a [Ty],
     pub rows: &'a [Local],
     pub checked: &'a dyn Fn(FnId) -> bool,
-    pub lambdas: &'a HashMap<LambdaId, LambdaInfo>,
+    pub lambdas: &'a BTreeMap<LambdaId, LambdaInfo>,
     pub checks: Checks,
 }
 

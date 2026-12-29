@@ -416,7 +416,7 @@ struct AsBody {
 pub struct ConstAnswer {
     pub row: Local,
     pub typed: TypedFn,
-    pub lambdas: HashMap<LambdaId, LambdaInfo>,
+    pub lambdas: std::collections::BTreeMap<LambdaId, LambdaInfo>,
     /// The members its initializer gives sets, and its calls' `AddedAt`s.
     pub adds: cpl_ty::ty::SetAdds,
 }
@@ -550,7 +550,7 @@ struct Infer<'a> {
     /// The judge the build is for, for its memory limit (R03.1.9).
     judge: Option<cpl_base::build::Judge>,
     sink: sink::Sink,
-    lambdas: HashMap<LambdaId, LambdaInfo>,
+    lambdas: std::collections::BTreeMap<LambdaId, LambdaInfo>,
     /// Each lambda's, local domain's and range's id, by the copy of the fn it sits in and its
     /// place among that copy's: a body checked alone names them as the whole program's does.
     ids: Ids,
@@ -589,7 +589,7 @@ struct Infer<'a> {
     /// What the top level and each body put in a global's set (`SetTy::Global`).
     global_adds: HashMap<(usize, usize), Vec<Member>>,
     /// `SetTy::AddedAt(i)`'s call and the slot of the set it passes there.
-    added: HashMap<AddedId, (FnRef, usize)>,
+    added: std::collections::BTreeMap<AddedId, (FnRef, usize)>,
     domains: Domains,
     /// A body domain and the result's `domain C` it was returned as, which it then stands for;
     /// or a result's `domain C` and the domain its caller bound it to (R02.9.3).

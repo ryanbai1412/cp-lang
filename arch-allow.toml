@@ -5,7 +5,6 @@
 [answer-hash-order]
 "crates/cpl-driver/src/front.rs" = 3
 "crates/cpl-driver/src/lib.rs" = 1
-"crates/cpl-driver/src/linked/lowered.rs" = 1
 
 [driver-surface]
 "crates/cpl-driver/src/lib.rs" = 12
@@ -132,12 +131,12 @@
 "crates/cpl-check/src/cell.rs" = 1
 "crates/cpl-check/src/domain.rs" = 3
 "crates/cpl-check/src/expr.rs" = 3
-"crates/cpl-check/src/free.rs" = 3
-"crates/cpl-check/src/growing.rs" = 9
+"crates/cpl-check/src/free.rs" = 2
+"crates/cpl-check/src/growing.rs" = 8
 "crates/cpl-check/src/index.rs" = 2
 "crates/cpl-check/src/instances.rs" = 2
 "crates/cpl-check/src/lambda.rs" = 1
-"crates/cpl-check/src/lib.rs" = 48
+"crates/cpl-check/src/lib.rs" = 45
 "crates/cpl-check/src/list.rs" = 4
 "crates/cpl-check/src/loops.rs" = 3
 "crates/cpl-check/src/member.rs" = 2
@@ -173,17 +172,11 @@
 "crates/cpl-link/src/lib.rs" = 8
 "crates/cpl-link/src/linker.rs" = 3
 "crates/cpl-link/src/origins.rs" = 1
-"crates/cpl-link/src/reach.rs" = 1
 "crates/cpl-link/src/sets.rs" = 9
 "crates/cpl-link/src/shapes.rs" = 3
 "crates/cpl-link/src/share.rs" = 7
 "crates/cpl-link/src/table.rs" = 5
 "crates/cpl-link/src/taken.rs" = 2
-"crates/cpl-lower/src/frame.rs" = 1
-"crates/cpl-lower/src/lib.rs" = 3
-"crates/cpl-own/src/drops.rs" = 1
-"crates/cpl-own/src/lend.rs" = 5
-"crates/cpl-ty/src/ty.rs" = 3
 
 [no-cell]
 "crates/cpl-check/src/lib.rs" = 7

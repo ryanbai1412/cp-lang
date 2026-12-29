@@ -11,7 +11,7 @@ pub(super) struct Lw<'a> {
     /// Whether a fn has a checked body of its own.
     pub(super) checked: &'a dyn Fn(FnId) -> bool,
     /// The lambdas the code being lowered owns, as the checker typed them.
-    pub(super) infos: &'a HashMap<LambdaId, LambdaInfo>,
+    pub(super) infos: &'a BTreeMap<LambdaId, LambdaInfo>,
     /// The globals' rows as the checker bound them.
     pub(super) rows: &'a [Local],
     /// Where each line of the source starts, and how many of them are std.

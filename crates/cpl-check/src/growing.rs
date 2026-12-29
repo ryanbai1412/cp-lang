@@ -25,7 +25,7 @@ struct Edge {
 /// that its body never mentions is no part of its identity); `None` while being worked out.
 struct Named<'a> {
     bodies: HashMap<LambdaId, &'a TExpr>,
-    lambdas: &'a HashMap<LambdaId, LambdaInfo>,
+    lambdas: &'a std::collections::BTreeMap<LambdaId, LambdaInfo>,
     memo: HashMap<LambdaId, Option<BTreeSet<usize>>>,
 }
 

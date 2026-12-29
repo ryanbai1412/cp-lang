@@ -374,12 +374,12 @@ pub enum SetTy {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SetAdds {
     /// What `f`'s body adds to its `slot`-th set.
-    pub params: std::collections::HashMap<(FnId, usize), SetTy>,
+    pub params: std::collections::BTreeMap<(FnId, usize), SetTy>,
     /// Each `AddedAt`'s call and slot, for a call whose callee may add anything there; one that
     /// cannot is left out and adds nothing.
-    pub calls: std::collections::HashMap<AddedId, (FnRef, usize)>,
+    pub calls: std::collections::BTreeMap<AddedId, (FnRef, usize)>,
     /// What the program puts in `Global(g, k)`.
-    pub globals: std::collections::HashMap<(usize, usize), SetTy>,
+    pub globals: std::collections::BTreeMap<(usize, usize), SetTy>,
 }
 
 /// As derived, but a set parameter prints as `SetParam(i)`, apart from a type's `Param(i)`, so

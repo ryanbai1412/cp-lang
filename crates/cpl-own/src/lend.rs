@@ -14,7 +14,7 @@ use cpl_ir::ir::{
     visit_places, visit_types, Arg, Expr, Func, FuncKey, IrStage, Mode, Place, Stmt, Target, EK,
 };
 use cpl_ty::ty::*;
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
 
 mod shape;
 use shape::lent_shape;
@@ -61,7 +61,7 @@ pub fn mark(
         funcs,
         globals,
         mutable,
-        done: HashSet::new(),
+        done: BTreeSet::new(),
     };
     for k in keys.iter().filter(|k| !matches!(k, FuncKey::Lambda(_))) {
         w.decl_body(k);
@@ -103,7 +103,7 @@ fn sig_of(lowered: &Func<Ty>, marked: &Func<Ty>) -> LendSig {
 /// puts there (R05.7.6), so all its values have one form.
 fn settle(d: &dyn Cx, f: &mut Func<Ty>, globals: &[Ty]) {
     // The fields of each struct the fn builds, for the values settled into them.
-    let mut fields: HashMap<StructId, Vec<Ty>> = HashMap::new();
+    let mut fields: BTreeMap<StructId, Vec<Ty>> = BTreeMap::new();
     visit_types(
         f,
         &mut |t| {
@@ -118,7 +118,7 @@ fn settle(d: &dyn Cx, f: &mut Func<Ty>, globals: &[Ty]) {
 }
 
 fn settle_block(
-    fields: &HashMap<StructId, Vec<Ty>>,
+    fields: &BTreeMap<StructId, Vec<Ty>>,
     b: &mut [Stmt<Ty>],
     locals: &mut [Ty],
     names: &[String],
@@ -152,7 +152,7 @@ fn settle_block(
 /// Gives `v` the marks of `slot` where it is built, not read from a named place: a temp it
 /// copies takes them in turn. `field` when `slot` is a struct's field, which may be lent whole.
 fn settle_value(
-    fields: &HashMap<StructId, Vec<Ty>>,
+    fields: &BTreeMap<StructId, Vec<Ty>>,
     v: &mut Expr<Ty>,
     slot: &Ty,
     field: bool,
@@ -193,7 +193,7 @@ struct Lw<'a> {
     funcs: &'a mut BTreeMap<FuncKey, Func<Ty>>,
     globals: &'a mut [Ty],
     mutable: &'a [bool],
-    done: HashSet<LambdaId>,
+    done: BTreeSet<LambdaId>,
 }
 
 /// One fn being marked: its locals and the parameters its result holds.

@@ -4,10 +4,10 @@
 
 use cpl_ir::ir::{addressed, pure, visit_places, Arg, Expr, Hands, Place, Stmt, Target, EK};
 use cpl_ir::prog::{stores, CTy, InstKey, Program};
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 
 pub(crate) fn place(p: &mut Program) {
-    let caps: HashMap<InstKey, Vec<CTy>> = (p.index.iter())
+    let caps: BTreeMap<InstKey, Vec<CTy>> = (p.index.iter())
         .filter(|(_, &i)| i < p.insts.len())
         .map(|(k, _)| (k.clone(), p.captures(k)))
         .collect();
@@ -538,7 +538,7 @@ mod tests {
             targs: vec![],
             sets: vec![],
         };
-        let members: HashMap<InstKey, (usize, Vec<(bool, CTy)>)> = [
+        let members: BTreeMap<InstKey, (usize, Vec<(bool, CTy)>)> = [
             (
                 key(0),
                 (7, vec![(true, heap.clone()), (false, heap.clone())]),

@@ -6,7 +6,7 @@ use cpl_ir::prog::{CTy, InstKey};
 use cpl_ir::whole::Dom;
 use cpl_ty::order::{Keys, Ordered};
 use cpl_ty::ty::{DomId, FnId, SetAdds, SetTy, StructId, Ty};
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 /// One body group as link reaches it: its fns, each marked lent where it lends (the body
@@ -99,7 +99,7 @@ impl Reachable for NoBodies {
 
 /// `a`'s adds joined into `all`: a closed set takes the members of each that reaches it.
 pub fn join_adds(all: &mut SetAdds, a: &SetAdds) {
-    fn join<K: std::hash::Hash + Eq + Clone>(all: &mut HashMap<K, SetTy>, k: &K, s: &SetTy) {
+    fn join<K: Ord + Clone>(all: &mut BTreeMap<K, SetTy>, k: &K, s: &SetTy) {
         match (all.get_mut(k), s) {
             (Some(SetTy::Closed(ms)), SetTy::Closed(more)) => ms.extend(more.iter().cloned()),
             (Some(_), _) => {}
