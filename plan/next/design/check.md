@@ -295,7 +295,7 @@ field names its row in the commit that adds it, and one that fits no row stops t
 | check layer: `close` state | | done: `close` (`obligations` `default_int` `defaulted` `rejects` `list_doms` `recv_doms` `calls` `assumed`) |
 | `Sink` (diagnostics, said-once sets, bug records) | `sink` (done: `walk_errs` held in it) | grouped as `once` (`unmet_said` `left_parts` `refused_names` `foreign` `decided`) |
 | `NameFacts` | | `recorded` |
-| `Env` (locals and blocks) | `place` `held` | `ret`; done: `env` (`locals` `scopes` `syms` `self_local` `region` `frames` `top_depth` `made` `arrays` `loops` `fields_at` `loop_frames` `framed` `tries` `doms` `types` `owned` `let_ranges` `block_doms` `memo_clears` `input_parts`) |
+| `Env` (locals and blocks) | | `ret`; done: `env` (`place` `held` `locals` `scopes` `syms` `self_local` `region` `frames` `top_depth` `made` `arrays` `loops` `fields_at` `loop_frames` `framed` `tries` `doms` `types` `owned` `let_ranges` `block_doms` `memo_clears` `input_parts`) |
 | `Env::frames` (nested fns and lambdas) | | done: `nest` (`selves` `group` `ahead` `recur` `moving` `move_floor` `nested`) |
 | `Mode` (5.4) | | `mode` (done: `allow_region`, `no_view`, `joining`, `kept`, `rhs_extent`, `indexed_again`, `assigning`); `filter_is` `is_only` are scoped stacks, so `Env` |
 | a parameter (writer and reader one call apart) | `as_body` | |
@@ -304,8 +304,7 @@ field names its row in the commit that adds it, and one that fits no row stops t
 | items' queries | | `impl_memo` `index_reads` |
 | deleted (the database's cycle diagnostic) | `const_busy` | |
 
-`held` sits on `Infer` today (`alphabet::Held`) though a local's declaration writes it: it moves
-to `Env` with the locals.
+`held` (`alphabet::Held`), which a local's declaration writes, moved to `Env` with the locals.
 
 ### 5.2 Nested frames
 

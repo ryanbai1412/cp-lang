@@ -851,7 +851,7 @@ impl<'a> Infer<'a> {
         let ty = v.ty.clone();
         let var = self.let_bind(name, false, ty, v, span, out);
         if let Some(keys) = super::index::literal_cut(value) {
-            self.held.view_keys.insert(var, keys);
+            self.b.env.held.view_keys.insert(var, keys);
         }
         var
     }
@@ -938,9 +938,9 @@ impl<'a> Infer<'a> {
                 let ty = declared.unwrap_or_else(|| v.ty.clone());
                 let var = self.let_bind_named(&n, mutable || p.is_var(), ty, v, at, out);
                 if let Some(keys) = super::index::literal_cut(&init) {
-                    self.held.view_keys.insert(var, keys);
+                    self.b.env.held.view_keys.insert(var, keys);
                 }
-                (self.held.spelled).extend(spelled.map(|s| ((self.b.decl, var), s)));
+                (self.b.env.held.spelled).extend(spelled.map(|s| ((self.b.decl, var), s)));
             }
             _ => self.let_pattern_at(pat, mutable, v, at, out),
         }
@@ -1145,7 +1145,7 @@ impl<'a> Infer<'a> {
         let ty = declared.map_or_else(|| v.ty.clone(), |(t, _)| t);
         let var = self.let_bind_named(&name, false, ty, v, span, out);
         if let Some(keys) = super::index::literal_cut(&value) {
-            self.held.view_keys.insert(var, keys);
+            self.b.env.held.view_keys.insert(var, keys);
         }
     }
     /// An expression run for its effects.

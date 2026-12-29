@@ -233,14 +233,14 @@ impl Infer<'_> {
         let sym = self.b.env.syms.of(self.syms, &n);
         let item = self.b.item.clone();
         let top = (self.tops.top_keys.iter()).position(|(i, s, ..)| *i == item && Some(*s) == sym);
-        self.place.bound = true;
+        self.b.env.place.bound = true;
         self.through_cell(
             root,
             keys,
             at,
             out,
             Box::new(move |this, cell, body| {
-                this.place.bound = false;
+                this.b.env.place.bound = false;
                 let TK::Var(v) = cell.kind else {
                     return;
                 };
@@ -258,7 +258,7 @@ impl Infer<'_> {
                 inside(this, body);
             }),
         );
-        self.place.bound = false;
+        self.b.env.place.bound = false;
     }
     /// `s`, a `let p = mut a[i]` naming `named`, then the entries `lent` its lend holds;
     /// `later` the rest of the block.
@@ -271,13 +271,16 @@ impl Infer<'_> {
         out: &mut Vec<TStmt>,
     ) {
         let rest = lent.to_vec();
-        let after: Vec<_> = (later.iter()).chain(&self.place.after).cloned().collect();
+        let after: Vec<_> = (later.iter())
+            .chain(&self.b.env.place.after)
+            .cloned()
+            .collect();
         let names = handed_on(&rest, &after);
         let span = self.at(s);
         let decl_at = out.len();
-        let held = std::mem::take(&mut self.place.handing);
+        let held = std::mem::take(&mut self.b.env.place.handing);
         let inside: InPlace<'_> = Box::new(move |this, body| {
-            let was = std::mem::replace(&mut this.place.after, after);
+            let was = std::mem::replace(&mut this.b.env.place.after, after);
             let v = this.scoped_block(span, |cx, out| {
                 if let Some(v) = cx.entries(&rest, None, false, out) {
                     out.push(TStmt::Expr(v));
@@ -285,11 +288,11 @@ impl Infer<'_> {
                 cx.hand_on(&names, span, out);
                 None
             });
-            this.place.after = was;
+            this.b.env.place.after = was;
             body.push(TStmt::Expr(v));
         });
         self.place_rest(named, span, inside, out);
-        let outer = std::mem::replace(&mut self.place.handing, held);
+        let outer = std::mem::replace(&mut self.b.env.place.handing, held);
         self.declare_handed(outer, decl_at, span, out);
     }
     /// At the end of a lend, copies each name of `handed` the lend bound to a new binding of the
@@ -311,7 +314,7 @@ impl Infer<'_> {
                 span,
             };
             out.push(TStmt::Assign(var(o), var(inner)));
-            self.place.handing.push((n.clone(), o, ty.clone()));
+            self.b.env.place.handing.push((n.clone(), o, ty.clone()));
         }
     }
     /// Declares at `at` the block bindings `outer` names, and puts them in scope.

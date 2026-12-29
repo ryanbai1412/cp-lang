@@ -64,7 +64,7 @@ impl Infer<'_> {
         let keys = match unparen(base.clone()) {
             next::Expr::Name(n) => (n.ident())
                 .and_then(|n| self.lookup(n.text()))
-                .and_then(|(var, _)| self.held.view_keys.get(&var).copied()),
+                .and_then(|(var, _)| self.b.env.held.view_keys.get(&var).copied()),
             b => literal_cut(&b),
         };
         // Only a view whose keys are known here can prove a literal outside them; any other

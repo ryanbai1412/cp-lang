@@ -114,7 +114,7 @@ impl Infer<'_> {
     /// The `Str of ".."` or `Str(len: ..)` local `var` was declared as; a body names a top-level
     /// `var` by its key, held to the type the top level wrote.
     fn var_spelled(&self, var: VarRef) -> Option<Spelled> {
-        if let Some(s) = self.held.spelled.get(&(self.b.decl, var)) {
+        if let Some(s) = self.b.env.held.spelled.get(&(self.b.decl, var)) {
             return Some(s.clone());
         }
         let VarRef::Named(cpl_ty::ty::Named::Top(k)) = var else {

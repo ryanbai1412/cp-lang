@@ -545,13 +545,9 @@ struct Infer<'a> {
     values: &'a dyn Consts,
     /// The results `-> _` fns' bodies fix, each answered alone: the `ret` query.
     keyed: &'a dyn Keyed,
-    /// What a local's declaration proves of it or holds it to.
-    held: alphabet::Held,
     /// The judge the build is for, for its memory limit (R03.1.9).
     judge: Option<cpl_base::build::Judge>,
     sink: sink::Sink,
-    /// The place binding (`let p = mut a[i]`) being checked.
-    place: place::Placing,
     /// While a finished body is zonked, how its types name a result's fresh domains (R02.9.3).
     as_body: AsBody,
     const_busy: HashSet<decls::ConstId>,
@@ -638,6 +634,8 @@ struct Env {
     /// Those names while what the filter guards is checked: a use of one is told to bind it
     /// with `if let` (decision 111).
     is_only: Vec<(String, Span, Span)>,
+    held: alphabet::Held,
+    place: place::Placing,
 }
 
 /// The body's said-once sets: what the `Sink` will hold per body (5.1a).
@@ -942,10 +940,8 @@ impl<'a> Checker<'a> {
             tables,
             syms,
             program,
-            held: Default::default(),
             judge,
             sink: sink::Sink::default(),
-            place: Default::default(),
             as_body: Default::default(),
             const_busy: HashSet::new(),
             b: Body::new(program),
