@@ -146,6 +146,16 @@ fn a_repeat_count_says_it_is_an_int() {
 }
 
 #[test]
+fn a_for_range_start_says_what_it_counts() {
+    let src = "for i in \"a\"..3:\n    print(i)\n";
+    let (notes, _) = mismatch(src, "\"a\"");
+    assert_eq!(
+        notes,
+        ["a `for` range counts `Int`s or a domain's positions"]
+    );
+}
+
+#[test]
 fn a_domain_position_says_what_positions_are() {
     let src = "domain V = 0..5\nlet v = V(\"s\")\nprint(v.ord)\n";
     let (notes, _) = mismatch(src, "\"s\"");

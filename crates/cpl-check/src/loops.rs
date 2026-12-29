@@ -409,7 +409,7 @@ impl<'a> Infer<'a> {
                 out,
             );
         }
-        let lo = self.coerce(first, &Ty::Int, Why::Unsaid);
+        let lo = self.coerce(first, &Ty::Int, Why::Counted);
         let hi = self.expr(&hi, Some(&Ty::Int));
         let hi = self.coerce(hi, &Ty::Int, Why::Start(lo.span));
         self.b.scopes.push(HashMap::new());

@@ -33,6 +33,8 @@ pub(super) enum Why {
     Repeat,
     /// The position `x` in `D(x)`, for a domain `D`.
     Position,
+    /// The start of a `for` loop's range of `Int`s.
+    Counted,
 }
 
 impl Infer<'_> {
@@ -92,6 +94,10 @@ impl Infer<'_> {
             Why::Position => msg
                 .notes
                 .push(format!("the domain's positions are `{}`", self.show(want))),
+            Why::Counted => msg.notes.push(format!(
+                "a `for` range counts `{}`s or a domain's positions",
+                self.show(want)
+            )),
             Why::Repeat => msg
                 .notes
                 .push(format!("a `repeat` count is `{}`", self.show(want))),
