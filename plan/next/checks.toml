@@ -1791,6 +1791,16 @@ built = true
 run = "cargo xtask arch"
 
 [[check]]
+id = "check.why-unsaid"
+step = "p1.10"
+tier = "commit"
+oracle = "count of coercions in cpl-check whose mismatch says no reason (Why::Unsaid); falls at K4"
+# xtask/src/checkstate.rs in `xtask arch` (check.why-unsaid in tests/metrics.toml): each
+# `Why::Unsaid` outside tests in cpl-check; a site names its parameter, field, type or result.
+built = true
+run = "cargo xtask arch"
+
+[[check]]
 id = "incr.signature-edit-local"
 step = "p1.10"
 tier = "blocking"

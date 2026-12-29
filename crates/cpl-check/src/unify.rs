@@ -691,7 +691,7 @@ impl<'a> Infer<'a> {
             sub.ty(&self.items.f(decl).params[0].ty)
         };
         let n = self.literal_len(&e);
-        let arg = self.coerce(e, &param);
+        let arg = self.coerce(e, &param, Why::Unsaid);
         self.unify_said(span, &ty, want);
         let fd = self.items.f(decl);
         let domain = self.rows.role_trait(Role::Positions);
@@ -809,7 +809,7 @@ impl<'a> Infer<'a> {
                         *t = r.clone();
                     }
                 }
-                self.coerce(v, &r)
+                self.coerce(v, &r, Why::Unsaid)
             }
             None => v,
         }
@@ -834,7 +834,7 @@ impl<'a> Infer<'a> {
         let (hold, flag, val) = self.opened(v, inner);
         let fits = self.within(&val, want);
         let ok = Self::both(Some(flag.clone()), fits).unwrap_or(flag);
-        let held = self.coerce(val, want);
+        let held = self.coerce(val, want, Why::Unsaid);
         let yes = self.some(held, opt.clone());
         let unset = vec![mk(TK::Bool(false), Ty::Bool), mk(TK::Unset, want.clone())];
         let no = mk(TK::Struct(unset), opt.clone());
@@ -1023,7 +1023,7 @@ impl<'a> Infer<'a> {
                 ty: h,
                 span,
             };
-            parts.push(self.coerce(part, w));
+            parts.push(self.coerce(part, w, Why::Unsaid));
         }
         self.b.scopes.pop();
         let whole = TExpr {
@@ -1083,7 +1083,8 @@ impl<'a> Infer<'a> {
         }
         crate::expr::block(pre, TExpr { ty: want, ..e })
     }
-    pub(super) fn coerce(&mut self, e: TExpr, want: &Ty) -> TExpr {
+    /// `e` as `want`, which `why` wants: said with a mismatch.
+    pub(super) fn coerce(&mut self, e: TExpr, want: &Ty, why: Why) -> TExpr {
         let (have, want_s) = (self.shallow(&e.ty), self.shallow(want));
         let span = e.span;
         let pairs = self.fresh_pairs(&have, &want_s);
@@ -1097,7 +1098,7 @@ impl<'a> Infer<'a> {
         // `T` converts to `?T` (R02.4.2).
         if let Some(inner) = self.optional_of(&want_s) {
             if self.optional_of(&have).is_none() && !matches!(have, Ty::Var(_) | Ty::Error(_)) {
-                let v = self.coerce(e, &inner);
+                let v = self.coerce(e, &inner, Why::Unsaid);
                 return self.some(v, want_s);
             }
         }
@@ -1110,7 +1111,7 @@ impl<'a> Infer<'a> {
         let found = int.then(|| int_conversion(self.rows, self.impls(), &want_s));
         if let Some((tr, method, f)) = found.flatten() {
             let v = if have.is_int_range() {
-                self.coerce(e, &Ty::Int)
+                self.coerce(e, &Ty::Int, Why::Unsaid)
             } else {
                 e
             };
@@ -1407,7 +1408,7 @@ impl<'a> Infer<'a> {
                         ty: from.ty(fty),
                         span,
                     };
-                    out.push(self.coerce(f, &to.ty(fty)));
+                    out.push(self.coerce(f, &to.ty(fty), Why::Unsaid));
                 }
                 self.b.scopes.pop();
                 TExpr {
@@ -1428,14 +1429,14 @@ impl<'a> Infer<'a> {
                 // As written, so a copy's parameter type stays one for link (R08.2.13).
                 let given = e.ty.clone();
                 match self.unify_or_clash(&given, want) {
-                    Err(super::clash::Clash::Shape) => self.unfit(e, &have, &want_s),
+                    Err(super::clash::Clash::Shape) => self.unfit(e, &have, &want_s, why),
                     Ok(()) | Err(super::clash::Clash::AtError(_)) => e,
                 }
             }
         }
     }
     /// `e` of type `have` where `want_s` is wanted and no coercion fits: said, and the error.
-    fn unfit(&mut self, e: TExpr, have: &Ty, want_s: &Ty) -> TExpr {
+    fn unfit(&mut self, e: TExpr, have: &Ty, want_s: &Ty, why: super::why::Why) -> TExpr {
         let span = e.span;
         let help = self.narrows_cells(have, want_s).then(|| {
             let text = self.text(span);
@@ -1446,18 +1447,13 @@ impl<'a> Infer<'a> {
             (Ty::Dom(_), Ty::Dom(_)) => cpl_diag::codes::WRONG_DOMAIN,
             _ => cpl_diag::codes::TYPE_MISMATCH,
         };
-        let c = self.fail_help(
-            span,
-            Msg::verdict(
-                code,
-                format!(
-                    "expected `{}`, found `{}`",
-                    self.show(want_s),
-                    self.show(have)
-                ),
-            ),
-            help,
+        let text = format!(
+            "expected `{}`, found `{}`",
+            self.show(want_s),
+            self.show(have)
         );
+        let msg = self.why_said(why, span, want_s, Msg::verdict(code, text));
+        let c = self.fail_help(span, msg, help);
         self.char_literal_habit(want_s, span);
         Self::error_said(span, c)
     }

@@ -29,6 +29,8 @@ pub(super) struct Formal<'d> {
     pub reject: Option<Rejected>,
     /// What a label naming it names: its fn's parameter or its struct's field.
     pub names: Option<Resolution>,
+    /// What wants its type, said with a mismatch of its argument.
+    pub why: super::why::Why,
 }
 
 /// A `@reject`ed default a call took: the error it is when each type is the one named.
@@ -56,6 +58,7 @@ impl<'d> Formal<'d> {
             t => (t, false),
         };
         Formal {
+            why: Why::Unsaid,
             label: name,
             name,
             written,
@@ -158,6 +161,7 @@ impl Infer<'_> {
         };
         (fd.params.iter().enumerate())
             .map(|(k, p)| Formal {
+                why: Why::Param(f, k),
                 names: (p.label == p.name).then_some(Resolution::Param { fn_: f, index: k }),
                 label: &p.label,
                 name: &p.name,

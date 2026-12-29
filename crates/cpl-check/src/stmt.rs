@@ -358,7 +358,7 @@ impl<'a> Infer<'a> {
                     let unit = want.is_some_and(|w| self.shallow(w) == Ty::Unit);
                     if !unit && x.else_clause().is_some() {
                         let v = self.if_stmt(x, want);
-                        return Some(want.map_or(v.clone(), |w| self.coerce(v, w)));
+                        return Some(want.map_or(v.clone(), |w| self.coerce(v, w, Why::Unsaid)));
                     }
                 }
                 if let Some(e) = (match s {
@@ -394,7 +394,7 @@ impl<'a> Infer<'a> {
         }
         let v = self.expr(e, want);
         Some(match want {
-            Some(w) if self.shallow(w) != Ty::Unit => self.coerce(v, w),
+            Some(w) if self.shallow(w) != Ty::Unit => self.coerce(v, w, Why::Unsaid),
             _ => v,
         })
     }
@@ -487,7 +487,7 @@ impl<'a> Infer<'a> {
         if matches!(t, Ty::Bool | Ty::Var(_) | Ty::Error(_))
             || self.coercion(&t, &Ty::Bool).is_some()
         {
-            return self.coerce(v, &Ty::Bool);
+            return self.coerce(v, &Ty::Bool, Why::Unsaid);
         }
         let code = cpl_diag::codes::CONDITION_NOT_BOOL;
         let shown = self.show(&t);
@@ -928,9 +928,10 @@ impl<'a> Infer<'a> {
             let v = Self::error_said(at, c);
             return self.let_pattern_at(pat, mutable, v, at, out);
         }
+        let why = (l.ty()).map_or(Why::Unsaid, |t| Why::Written(self.at(&t)));
         let v = self.let_value(
             &init,
-            declared.as_ref(),
+            (declared.as_ref(), why),
             mutable,
             name.as_ref().map(|n| n.text()),
             at,
@@ -953,7 +954,7 @@ impl<'a> Infer<'a> {
     fn let_value(
         &mut self,
         init: &next::Expr,
-        declared: Option<&Ty>,
+        (declared, why): (Option<&Ty>, super::why::Why),
         mutable: bool,
         name: Option<&str>,
         span: Span,
@@ -999,18 +1000,18 @@ impl<'a> Infer<'a> {
             None => v,
         };
         match declared {
-            Some(t) => self.coerce(v, t),
+            Some(t) => self.coerce(v, t, why),
             // A `var` holding a function can be reassigned, so it gets a set; a `let` keeps the
             // closure's own type.
             None if mutable => match self.shallow(&v.ty) {
                 Ty::Clo(c) => {
                     let (ps, r) = self.clo_sig(&c);
                     let slot = Ty::Fn(ps, Box::new(r), self.new_set());
-                    self.coerce(v, &slot)
+                    self.coerce(v, &slot, Why::Unsaid)
                 }
                 Ty::Fn(ps, r, set) if !matches!(self.shallow_set(&set), SetTy::Var(_)) => {
                     let slot = Ty::Fn(ps, r, self.new_set());
-                    self.coerce(v, &slot)
+                    self.coerce(v, &slot, Why::Unsaid)
                 }
                 _ => v,
             },
@@ -1057,7 +1058,7 @@ impl<'a> Infer<'a> {
         let Some((name, var)) = name else {
             let v = self.expr(init, declared.as_ref());
             let v = match &declared {
-                Some(t) => self.coerce(v, t),
+                Some(t) => self.coerce(v, t, Why::Unsaid),
                 None => v,
             };
             let (hold, read) = self.held(v);
@@ -1082,7 +1083,7 @@ impl<'a> Infer<'a> {
         let want = declared.map(|t| self.optional_ty(t, at));
         let v = self.expr(init, want.as_ref());
         let v = match &want {
-            Some(w) => self.coerce(v, w),
+            Some(w) => self.coerce(v, w, Why::Unsaid),
             None => v,
         };
         let Some(inner) = self.optional_of(&v.ty) else {
@@ -1128,7 +1129,7 @@ impl<'a> Infer<'a> {
             _ => self.expr(&value, declared.as_ref()),
         };
         let v = match &declared {
-            Some(t) => self.coerce(v, t),
+            Some(t) => self.coerce(v, t, Why::Unsaid),
             None => v,
         };
         let ty = declared.unwrap_or_else(|| v.ty.clone());
@@ -1190,7 +1191,7 @@ impl<'a> Infer<'a> {
             None if (self.b.decl).is_some_and(|f| self.items.f(f).lends.is_some()) => {
                 let ret = self.b.ret.clone();
                 let v = self.expr(place, Some(&ret));
-                let v = self.coerce(v, &ret);
+                let v = self.coerce(v, &ret, Why::Unsaid);
                 out.push(TStmt::Return(Some(v)));
             }
             _ => {
@@ -1263,7 +1264,7 @@ impl<'a> Infer<'a> {
                     span,
                 };
                 let hi = self.expr(&count, Some(&Ty::Int));
-                let hi = self.coerce(hi, &Ty::Int);
+                let hi = self.coerce(hi, &Ty::Int, Why::Unsaid);
                 self.b.loops += 1;
                 self.b.scopes.push(HashMap::new());
                 let var = self.temp("$each", Ty::Int);
@@ -1276,7 +1277,7 @@ impl<'a> Infer<'a> {
                 let ret = self.b.ret.clone();
                 let v = r.value().map(|e| {
                     let v = self.expr(&e, Some(&ret));
-                    self.coerce(v, &ret)
+                    self.coerce(v, &ret, Why::Unsaid)
                 });
                 out.push(TStmt::Return(v));
             }
@@ -1298,7 +1299,7 @@ impl<'a> Infer<'a> {
                 match self.b.region.clone() {
                     Some((false, t)) => {
                         let v = self.expr(&v, Some(&t));
-                        let v = self.coerce(v, &t);
+                        let v = self.coerce(v, &t, Why::Unsaid);
                         out.push(TStmt::Yield(v));
                     }
                     _ => {

@@ -96,7 +96,9 @@ impl Infer<'_> {
         let own =
             matches!(self.shallow(base), Ty::Struct(a, ..) if !self.items.s(a).owned.is_empty());
         let i = match self.key_of(base) {
-            Some(k) if self.range_keyed(&k).is_some() && self.is_range(&i.ty) => self.coerce(i, &k),
+            Some(k) if self.range_keyed(&k).is_some() && self.is_range(&i.ty) => {
+                self.coerce(i, &k, Why::Unsaid)
+            }
             Some(k) => self.fit_key(&k, (array, own), i),
             None => i,
         };
@@ -547,7 +549,7 @@ impl Infer<'_> {
         for (a, p) in args.into_iter().zip(&fd.params) {
             let pty = sub.ty(&p.ty);
             let a = match a {
-                Some(a) => self.coerce(a, &pty),
+                Some(a) => self.coerce(a, &pty, Why::Unsaid),
                 None => {
                     let mk = |kind, ty| TExpr { kind, ty, span };
                     let inner = self

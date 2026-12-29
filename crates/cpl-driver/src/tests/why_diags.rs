@@ -1,0 +1,48 @@
+//! What a type mismatch says wanted the type: the parameter, field, written type or result.
+
+use super::Opened;
+
+/// The E0302 at `needle`, with its notes and the source its labels point at.
+fn mismatch(src: &str, needle: &str) -> (Vec<String>, Vec<String>) {
+    let s = Opened::new(src);
+    let diags = s.program().err().expect("refused");
+    let at = src.find(needle).expect("needle") as u32;
+    let d = (diags.iter())
+        .find(|d| {
+            matches!(d.kind, crate::Kind::Verdict(c) if c == cpl_diag::codes::TYPE_MISMATCH)
+                && d.at.as_ref().is_some_and(|a| a.span.start == at)
+        })
+        .unwrap_or_else(|| panic!("no E0302 at {needle:?}: {diags:?}"));
+    let labels = (d.labels.iter())
+        .map(|l| src[l.span.start as usize..l.span.end as usize].to_string())
+        .collect();
+    (d.notes.clone(), labels)
+}
+
+#[test]
+fn an_argument_names_its_parameter() {
+    let src = "fn f(a: Int, b: Str) -> Int = a\nprint(f(1, 2))\n";
+    let (notes, _) = mismatch(src, "2)");
+    assert_eq!(notes, ["`f`'s parameter `b` is `Str`"]);
+}
+
+#[test]
+fn a_struct_value_names_its_field() {
+    let src = "struct P(x: Int, name: Str)\nlet p = P(1, 2)\nprint(p.x)\n";
+    let (notes, _) = mismatch(src, "2)");
+    assert_eq!(notes, ["`P`'s field `name` is `Str`"]);
+}
+
+#[test]
+fn a_let_points_at_its_written_type() {
+    let src = "let x: Int = \"s\"\nprint(x)\n";
+    let (_, labels) = mismatch(src, "\"s\"");
+    assert_eq!(labels, ["Int"]);
+}
+
+#[test]
+fn a_body_names_its_fn_result() {
+    let src = "fn g() -> Int = \"no\"\nprint(g())\n";
+    let (notes, _) = mismatch(src, "\"no\"");
+    assert_eq!(notes, ["`g` returns `Int`"]);
+}

@@ -76,14 +76,14 @@ impl<'a> Infer<'a> {
             let held = v.clone();
             let assign = move |cx: &mut Self, cell: TExpr, out: &mut Vec<TStmt>| {
                 let ty = cell.ty.clone();
-                let v = cx.coerce(held, &ty);
+                let v = cx.coerce(held, &ty, Why::Unsaid);
                 out.push(TStmt::Assign(cell, v))
             };
             return self.cell_set(root, keys, v, span, out, Box::new(assign));
         }
         self.write(target, span, out, |cx, p| {
             let ty = p.ty.clone();
-            let v = cx.coerce(v, &ty);
+            let v = cx.coerce(v, &ty, Why::Unsaid);
             TStmt::Assign(p, v)
         })
     }
@@ -131,7 +131,7 @@ impl<'a> Infer<'a> {
                     how => cx.combine(how, p.clone(), v, target_at),
                 };
                 let ty = p.ty.clone();
-                let v = cx.coerce(v, &ty);
+                let v = cx.coerce(v, &ty, Why::Unsaid);
                 let stored = matches!(op, next::AssignOp::Set).then_some(&value);
                 let v = cx.spelled_store(&p, v, stored);
                 TStmt::Assign(p, v)
@@ -156,7 +156,7 @@ impl<'a> Infer<'a> {
                 let held = v.clone();
                 let assign = move |cx: &mut Self, cell: TExpr, out: &mut Vec<TStmt>| {
                     let ty = cell.ty.clone();
-                    let v = cx.coerce(held, &ty);
+                    let v = cx.coerce(held, &ty, Why::Unsaid);
                     out.push(TStmt::Assign(cell, v))
                 };
                 self.cell_set(root, keys, v, span, out, Box::new(assign))
@@ -166,7 +166,7 @@ impl<'a> Infer<'a> {
                 let inner = move |cx: &mut Self, cell: TExpr, out: &mut Vec<TStmt>| {
                     let r = cx.combine(&how, cell.clone(), v, target_at);
                     let ty = cell.ty.clone();
-                    let r = cx.coerce(r, &ty);
+                    let r = cx.coerce(r, &ty, Why::Unsaid);
                     out.push(TStmt::Assign(cell, r))
                 };
                 self.through_cell(root, keys, span, out, Box::new(inner))
@@ -218,7 +218,7 @@ impl<'a> Infer<'a> {
             let mk = |kind, ty| TExpr { kind, ty, span };
             let ty = (cx.cell_of(&c.ty)).unwrap_or_else(|| Ty::Error(cx.error_of(&c.ty, span)));
             let init = cx.expr(&value, Some(&ty));
-            let init = cx.coerce(init, &ty);
+            let init = cx.coerce(init, &ty, Why::Unsaid);
             let has = cx.membership(k.clone(), c.clone(), span);
             if let Some(set) = cx.index_set_held(c.clone(), k.clone(), init, span) {
                 let set = mk(TK::Block(vec![TStmt::Expr(set)], None), Ty::Unit);
@@ -252,7 +252,7 @@ impl<'a> Infer<'a> {
             return;
         };
         let init = self.expr(value, Some(&inner));
-        let init = self.coerce(init, &inner);
+        let init = self.coerce(init, &inner, Why::Unsaid);
         let init = self.some(init, cell.ty.clone());
         let has = mk(TK::Field(Box::new(cell.clone()), 0), Ty::Bool);
         let set = mk(
@@ -478,7 +478,7 @@ impl<'a> Infer<'a> {
     fn keep(&mut self, place: TExpr, max: bool, v: TExpr, span: Span) -> TExpr {
         let mk = |kind, ty| TExpr { kind, ty, span };
         let op = if max { CmpOp::Gt } else { CmpOp::Lt };
-        let v = self.coerce(v, &place.ty);
+        let v = self.coerce(v, &place.ty, Why::Unsaid);
         let tmp = self.temp("$keep", place.ty.clone());
         let read = mk(TK::Var(tmp), place.ty.clone());
         let better = match self.optional_of(&place.ty) {

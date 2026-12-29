@@ -65,12 +65,12 @@ impl Infer<'_> {
     /// An anonymous range's position as its `Int`; a `?` one as a `?Int`, mapped where present.
     fn int_read(&mut self, e: TExpr) -> TExpr {
         let Some(inner) = self.optional_of(&e.ty) else {
-            return self.coerce(e, &Ty::Int);
+            return self.coerce(e, &Ty::Int, Why::Unsaid);
         };
         let span = e.span;
         let int = self.optional_ty(Ty::Int, span);
         let (hold, flag, val) = self.opened(e, inner);
-        let present = self.coerce(val, &Ty::Int);
+        let present = self.coerce(val, &Ty::Int, Why::Unsaid);
         let present = self.some(present, int.clone());
         let absent = self.none_value(Some(&int), span);
         let kind = TK::If(Box::new(flag), Box::new(present), Box::new(absent));
@@ -287,16 +287,20 @@ impl Infer<'_> {
         } else if fd.self_mode == cpl_items::decls::SelfMode::Value && !fd.self_owned {
             self.coerce_read(recv, st)
         } else {
-            self.coerce(recv, st)
+            self.coerce(recv, st, Why::Unsaid)
         }
     }
     /// `v` converted to `want` for a slot that only reads it: by the lending `@coerce` fn when
     /// there is one (R05.3.1).
     pub(super) fn coerce_read(&mut self, v: TExpr, want: &Ty) -> TExpr {
+        self.coerce_read_why(v, want, Why::Unsaid)
+    }
+    /// `coerce_read`, said with what wants `want` when it does not fit.
+    pub(super) fn coerce_read_why(&mut self, v: TExpr, want: &Ty, why: super::why::Why) -> TExpr {
         let (have, w) = (self.shallow(&v.ty), self.shallow(want));
         match self.lent_coercion(&have, &w) {
             Some(f) => self.coerce_by(f, v, &w),
-            None => self.coerce(v, want),
+            None => self.coerce(v, want, why),
         }
     }
     /// Whether `d` is a counted axis, `0..n`: an anonymous range from 0 (R02.8.2).

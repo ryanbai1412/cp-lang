@@ -406,7 +406,7 @@ impl<'a> Infer<'a> {
         let b = match &b.kind {
             _ if unit || falls => b,
             TK::Block(ss, None) if matches!(ss.last(), Some(TStmt::Return(_))) || never => b,
-            _ => self.coerce(b, &ret),
+            _ => self.coerce(b, &ret, Why::Unsaid),
         };
         let b = block(pre, b);
         self.b.ret = saved_ret;

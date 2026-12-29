@@ -455,7 +455,7 @@ impl Infer<'_> {
                     cx.let_pattern(pat, false, v, out);
                 }
                 let e = cx.expr(body, Some(fty));
-                Some(cx.coerce(e, fty))
+                Some(cx.coerce(e, fty, Why::Unsaid))
             })
         })
     }

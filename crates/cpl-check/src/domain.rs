@@ -37,7 +37,7 @@ impl Infer<'_> {
             false => e,
         };
         let hi = match chars {
-            true => self.coerce(hi, &Ty::Char),
+            true => self.coerce(hi, &Ty::Char, Why::Unsaid),
             false => hi,
         };
         let (lo, hi) = (code(lo), code(hi));
@@ -114,8 +114,8 @@ impl Infer<'_> {
         } else {
             most.map(|m| m.saturating_sub(1))
         };
-        let lo = self.coerce(lo, &Ty::Int);
-        let hi = self.coerce(hi, &Ty::Int);
+        let lo = self.coerce(lo, &Ty::Int, Why::Unsaid);
+        let hi = self.coerce(hi, &Ty::Int, Why::Unsaid);
         let end = if let (true, TK::Int(k)) = (inclusive, &hi.kind) {
             let k = k.checked_add(1).map_or(TK::Error, TK::Int);
             TExpr { kind: k, ..hi }
@@ -742,7 +742,7 @@ impl Infer<'_> {
             e.map(|e| {
                 let b = cx.expr(&e, Some(&Ty::Int));
                 let known = super::unify::known_range(&cx.b.let_ranges, &|v| cx.var_ty(v), &b);
-                let b = cx.coerce(b, &Ty::Int);
+                let b = cx.coerce(b, &Ty::Int, Why::Unsaid);
                 let span = b.span;
                 let b = match open {
                     true => {

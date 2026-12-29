@@ -316,7 +316,7 @@ impl Infer<'_> {
             tys: &tys,
             sets: &sets,
         };
-        let i = self.coerce(i, &sub.ty(&fd.params[0].ty));
+        let i = self.coerce(i, &sub.ty(&fd.params[0].ty), Why::Unsaid);
         let elem = sub.ty(&fd
             .region
             .as_ref()

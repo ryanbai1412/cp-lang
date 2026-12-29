@@ -33,7 +33,7 @@ impl Infer<'_> {
         doms.extend(named.iter().cloned());
         let doms = std::mem::replace(&mut self.b.doms, doms);
         let v = self.expr(e, Some(ty));
-        let v = self.coerce(v, ty);
+        let v = self.coerce(v, ty, Why::Unsaid);
         self.b.module = module;
         self.b.recorded.on = resolving;
         self.b.item = item;

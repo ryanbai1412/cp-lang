@@ -49,12 +49,12 @@ impl<'a> Infer<'a> {
             };
             let items: &'a dyn Items = self.items;
             let text = self.text_value(items.text(*name).to_string(), span);
-            let text = self.coerce(text, name_ty);
+            let text = self.coerce(text, name_ty, Why::Unsaid);
             let sizes = self.law_sizes(picks, keys, sizes_ty, span);
-            let sizes = self.coerce(sizes, sizes_ty);
+            let sizes = self.coerce(sizes, sizes_ty, Why::Unsaid);
             let law = self.fnref(law, targs.clone(), sets.clone(), span);
             let holds = self.law_holds(me.clone(), law, picks, keys, holds_ty, span);
-            let holds = self.coerce(holds, holds_ty);
+            let holds = self.coerce(holds, holds_ty, Why::Unsaid);
             let kind = TK::Struct(vec![text, sizes, holds]);
             rows.push(TExpr {
                 kind,

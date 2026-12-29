@@ -40,7 +40,7 @@ impl Infer<'_> {
                 self.b.joining = want.is_none();
                 let t = self.join_ty(&e.ty.clone());
                 let e = match !o.leaves(&|n| self.traps(n)) && self.shallow(&t) != Ty::Unit {
-                    true => self.coerce(e, &t),
+                    true => self.coerce(e, &t, Why::Unsaid),
                     false => e,
                 };
                 ty = Some(t);
@@ -70,13 +70,13 @@ impl Infer<'_> {
             .as_ref()
             .is_some_and(|o| o.leaves(&|n| self.traps(n)));
         let mut tail = match converts && !else_leaves && !checked {
-            true => self.coerce(else_, &ty),
+            true => self.coerce(else_, &ty, Why::Unsaid),
             false => else_,
         };
         for (c, b, leaves) in arms.into_iter().flatten().rev() {
             // A branch that leaves gives no value to convert.
             let b = match converts && !leaves {
-                true => self.coerce(b, &ty),
+                true => self.coerce(b, &ty, Why::Unsaid),
                 false => b,
             };
             tail = mk(TK::If(Box::new(c), Box::new(b), Box::new(tail)), ty.clone());

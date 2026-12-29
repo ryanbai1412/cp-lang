@@ -24,6 +24,7 @@ pub use members::{Offered, TypeFit};
 use resolved::CalleeName;
 pub use resolved::{MemberHole, Resolution, Resolved, Scoped, TypeRef, Wanted};
 use std::collections::{HashMap, HashSet};
+use why::Why;
 
 mod alphabet;
 mod assign;
@@ -101,6 +102,7 @@ use multitest::multitest;
 mod view;
 pub use types::{ItemTypes, TyId, TypeFacts, TypeView};
 mod unify;
+mod why;
 pub use unify::{settled, show_ty};
 mod variants;
 mod vars;
@@ -1736,7 +1738,7 @@ impl<'a> Infer<'a> {
                     kind: TK::Block(_, None),
                     ..
                 } if f.region.is_none() && !b.never_ends(&|n| self.traps(n)) && !lends_last(b) => {
-                    self.coerce(v, &ret)
+                    self.coerce(v, &ret, why::Why::Ret(id))
                 }
                 v => v,
             },
@@ -1777,7 +1779,7 @@ impl<'a> Infer<'a> {
                     Some(_) => self.extent(e, Some(&ret)),
                     None => self.expr(e, Some(&ret)),
                 };
-                self.coerce(v, &ret)
+                self.coerce(v, &ret, why::Why::Ret(id))
             }
             None => match (&f.body, f.owner) {
                 // A made fn: the source its variant stands for.

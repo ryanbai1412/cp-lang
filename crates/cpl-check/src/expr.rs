@@ -31,9 +31,9 @@ impl<'a> Infer<'a> {
                     && (self.op_rhs(op, t)).is_some_and(|rhs| self.shallow(&rhs) == *t)
             };
             if (int(&lt) && takes(&rt)) || self.lifts_beside(&lt, &rt) {
-                (self.coerce(l, &rt), r)
+                (self.coerce(l, &rt, Why::Unsaid), r)
             } else if int(&rt) && takes(&lt) {
-                (l, self.coerce(r, &lt))
+                (l, self.coerce(r, &lt, Why::Unsaid))
             } else {
                 (l, r)
             }
@@ -101,8 +101,8 @@ impl<'a> Infer<'a> {
             true => Ty::Int,
             false => self.op_rhs(op, &want).unwrap_or_else(|| want.clone()),
         };
-        let l = self.coerce(l, &want);
-        let r = self.coerce(r, &rhs);
+        let l = self.coerce(l, &want, Why::Unsaid);
+        let r = self.coerce(r, &rhs, Why::Unsaid);
         if op == BinOp::Coalesce {
             self.err(span, Unbuilt::Operator);
         }
@@ -313,7 +313,7 @@ impl<'a> Infer<'a> {
         let args = args
             .into_iter()
             .zip(&params)
-            .map(|(a, p)| TArg::Value(self.coerce(a, p)))
+            .map(|(a, p)| TArg::Value(self.coerce(a, p, Why::Unsaid)))
             .collect();
         TExpr {
             kind: TK::Call {
@@ -412,7 +412,7 @@ impl<'a> Infer<'a> {
                 if let Some(m) = self.method_in(&self.items.t(tr.tr).methods, method) {
                     self.reach(m);
                 }
-                let arg = self.coerce(arg, &rt);
+                let arg = self.coerce(arg, &rt, Why::Unsaid);
                 mk(
                     TK::CallTrait {
                         ctx: self.trait_ctx(tr.tr, method),
@@ -456,7 +456,7 @@ impl<'a> Infer<'a> {
                     ));
                 }
             }
-            let arg = self.coerce(arg, &param);
+            let arg = self.coerce(arg, &param, Why::Unsaid);
             let recv = self.recv_arg(m, recv, span);
             Some(mk(
                 TK::Call {
@@ -841,7 +841,7 @@ impl<'a> Infer<'a> {
         }
         if let Ty::Raw(t) = self.shallow(&b.ty) {
             let i = self.expr(key, Some(&Ty::Int));
-            let i = self.coerce(i, &Ty::Int);
+            let i = self.coerce(i, &Ty::Int, Why::Unsaid);
             return TExpr {
                 kind: TK::Slot(Box::new(b), Box::new(i)),
                 ty: *t,
@@ -1338,7 +1338,7 @@ impl Infer<'_> {
                     (_, Some(d)) => mk(TK::Int(i64::from(d)), Ty::Int),
                     (_, None) => self.none_value(Some(&want), span),
                 };
-                args.push(TArg::Value(self.coerce(x, &want)));
+                args.push(TArg::Value(self.coerce(x, &want, Why::Unsaid)));
             }
             let call = TK::Call {
                 f,
@@ -1417,7 +1417,7 @@ impl Infer<'_> {
                 Ty::U64 => Ty::U64,
                 _ => Ty::Int,
             };
-            let v = self.coerce(v, &t);
+            let v = self.coerce(v, &t, Why::Unsaid);
             let ones = mk(TK::Int(-1), Ty::Int);
             let ones = match t {
                 Ty::U64 => mk(TK::ToU64(Box::new(ones)), Ty::U64),
@@ -1450,7 +1450,7 @@ impl Infer<'_> {
             }
             _ => want_t,
         };
-        let v = self.coerce(v, &want_t);
+        let v = self.coerce(v, &want_t, Why::Unsaid);
         mk(kind(Box::new(v)), want_t)
     }
 
@@ -1521,13 +1521,13 @@ impl Infer<'_> {
         let (r, inner) = self.fallback(rhs, inner);
         let opt = l.ty.clone();
         let (r, out) = match self.optional_of(&r.ty) {
-            Some(_) => (self.coerce(r, &opt), opt.clone()),
-            None => (self.coerce(r, &inner), inner.clone()),
+            Some(_) => (self.coerce(r, &opt, Why::Unsaid), opt.clone()),
+            None => (self.coerce(r, &inner, Why::Unsaid), inner.clone()),
         };
         self.b.scopes.push(HashMap::new());
         let (bind, flag, val) = self.opened(l, payload);
         self.b.scopes.pop();
-        let val = self.coerce(val, &inner);
+        let val = self.coerce(val, &inner, Why::Unsaid);
         let val = if out == opt { self.some(val, opt) } else { val };
         let pick = mk(
             TK::If(Box::new(flag), Box::new(val), Box::new(r)),
@@ -1544,10 +1544,10 @@ impl Infer<'_> {
         let (prev, r) = self.compared_ints(prev, r);
         if self.optional_of(&prev.ty).is_none() && self.optional_of(&r.ty).is_some() {
             let ty = r.ty.clone();
-            return (self.coerce(prev, &ty), r);
+            return (self.coerce(prev, &ty, Why::Unsaid), r);
         }
         let ty = prev.ty.clone();
-        let r = self.coerce(r, &ty);
+        let r = self.coerce(r, &ty, Why::Unsaid);
         (prev, r)
     }
     /// `a < b`, a chain `a <= b < c`, and `x in xs`.
@@ -1618,7 +1618,7 @@ impl Infer<'_> {
                     Ok(r) if let Some(e) = self.scan_for_in(&prev, &r, op, span) => e,
                     Ok(r) => self.membership(prev, r, span),
                     Err(d) => {
-                        let x = self.coerce(prev, &Ty::Int);
+                        let x = self.coerce(prev, &Ty::Int, Why::Unsaid);
                         mk(TK::DomHas(d, Box::new(x)), Ty::Bool)
                     }
                 };

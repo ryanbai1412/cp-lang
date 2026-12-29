@@ -409,9 +409,9 @@ impl<'a> Infer<'a> {
                 out,
             );
         }
-        let lo = self.coerce(first, &Ty::Int);
+        let lo = self.coerce(first, &Ty::Int, Why::Unsaid);
         let hi = self.expr(&hi, Some(&Ty::Int));
-        let hi = self.coerce(hi, &Ty::Int);
+        let hi = self.coerce(hi, &Ty::Int, Why::Unsaid);
         self.b.scopes.push(HashMap::new());
         let var = counter(self, Ty::Int);
         let b = self.scoped_block(at, |cx, out| {
@@ -456,7 +456,7 @@ impl<'a> Infer<'a> {
         self.b.allow_region = false;
         self.b.loops += 1;
         let each = move |cx: &mut Self, item: TExpr, out: &mut Vec<TStmt>| {
-            let v = cx.coerce(item, &t);
+            let v = cx.coerce(item, &t, Why::Unsaid);
             out.push(TStmt::Yield(v))
         };
         self.walk_value(call, &[], each, span, out);

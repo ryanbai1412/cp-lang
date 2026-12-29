@@ -127,7 +127,7 @@ impl Infer<'_> {
             let j = self.join_ty(&v.ty);
             self.guide(&l.elem, &j);
         }
-        let v = self.coerce(v, &l.elem);
+        let v = self.coerce(v, &l.elem, Why::Unsaid);
         TExpr {
             kind: TK::CallTrait {
                 ctx: self.trait_ctx(l.tr.tr, &l.push),
@@ -446,7 +446,7 @@ impl Infer<'_> {
         } else {
             v
         };
-        let v = self.coerce(v, &elem);
+        let v = self.coerce(v, &elem, Why::Unsaid);
         let tr = (self.syms.get("[;]")).and_then(|op| self.rows.literal_trait(op));
         let fns = tr.map(|tr| self.methods.trait_fns(tr)).unwrap_or_default();
         let (Some(tr), Some(&(n, m))) = (tr, fns.first()) else {

@@ -80,7 +80,7 @@ impl Infer<'_> {
             }
         }
         let v = match self.shallow(&v.ty) {
-            t if t.is_int_range() => self.coerce(v, &Ty::Int),
+            t if t.is_int_range() => self.coerce(v, &Ty::Int, Why::Unsaid),
             _ => v,
         };
         let conv = self.rows.role_trait(Role::Convert).and_then(|tr| {
@@ -178,6 +178,7 @@ impl Infer<'_> {
         let named = super::expr::named_params(&generics, &sub);
         let formals: Vec<Formal> = (s.fields.iter().zip(&s.defaults).enumerate())
             .map(|(index, ((n, t), e))| Formal {
+                why: Why::Field(d, index),
                 names: Some(Resolution::Field { struct_: d, index }),
                 label: self.items.text(*n),
                 name: self.items.text(*n),
@@ -350,7 +351,7 @@ impl Infer<'_> {
                 Some(e) => self.expr(&e, Some(&tys[k])),
                 None => self.name(n.text(), n.span(), n.id()),
             };
-            let v = self.coerce(v, &tys[k]);
+            let v = self.coerce(v, &tys[k], Why::Unsaid);
             let tmp = self.temp("$with", tys[k].clone());
             pre.push(TStmt::Let(tmp, v));
             let v = TExpr {
@@ -487,7 +488,7 @@ impl Infer<'_> {
             // An arm that leaves gives no value, so it says nothing of the match's type.
             let body = match &ty {
                 _ if arm_leaves(&arm_body, &|n| self.traps(n)) => body,
-                Some(t) if self.shallow(t) != Ty::Unit => self.coerce(body, t),
+                Some(t) if self.shallow(t) != Ty::Unit => self.coerce(body, t, Why::Unsaid),
                 Some(_) => body,
                 // With no expected type, the arms meet in a type of their own, as an `if`'s do.
                 None => {
@@ -495,7 +496,7 @@ impl Infer<'_> {
                     self.b.joining = true;
                     ty = Some(j.clone());
                     if self.shallow(&j) != Ty::Unit {
-                        self.coerce(body, &j)
+                        self.coerce(body, &j, Why::Unsaid)
                     } else {
                         body
                     }

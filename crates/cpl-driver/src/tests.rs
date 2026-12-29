@@ -100,6 +100,7 @@ mod stack;
 mod std_bodies;
 mod std_groups;
 mod std_roles;
+mod why_diags;
 
 use cpl_cases::run::cxx;
 

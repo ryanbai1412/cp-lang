@@ -187,7 +187,7 @@ impl Infer<'_> {
         .ty(&self.items.f(m).params[0].ty);
         self.guide(&ret, want);
         self.oblige(&f, span);
-        let arg = self.coerce(e, &param);
+        let arg = self.coerce(e, &param, Why::Unsaid);
         TExpr {
             kind: TK::Call {
                 f,
@@ -231,7 +231,11 @@ impl Infer<'_> {
         span: Span,
     ) -> TExpr {
         let t = self.needle_ty(&x, &s, found.0);
-        let x = if t == x.ty { x } else { self.coerce(x, &t) };
+        let x = if t == x.ty {
+            x
+        } else {
+            self.coerce(x, &t, Why::Unsaid)
+        };
         TExpr {
             ty: Ty::Bool,
             ..self.operator_call(found, s, Some(x), span)

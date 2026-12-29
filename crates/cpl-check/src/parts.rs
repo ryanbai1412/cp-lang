@@ -39,7 +39,7 @@ impl Infer<'_> {
             } else {
                 self.unrecorded(|s| read(s, CalleeName::unwritten(&n)))
             };
-            let v = self.coerce(v, &t);
+            let v = self.coerce(v, &t, Why::Unsaid);
             self.let_pattern_at(p, mutable, v, at, out);
         }
         true

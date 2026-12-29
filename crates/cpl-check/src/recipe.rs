@@ -120,7 +120,7 @@ impl Infer<'_> {
         .ty(&self.items.s(gen).fields[0].1);
         let ty = Ty::Struct(gen, vec![elem], sets);
         let field = self.fresh_sets(&field);
-        let run = self.coerce(lambda, &field);
+        let run = self.coerce(lambda, &field, Why::Unsaid);
         block(
             pre,
             TExpr {

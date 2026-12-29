@@ -25,7 +25,7 @@ impl Infer<'_> {
     /// `e` read through the `@view` fn `f` as the `viewed` value it views, then as `want`.
     pub(super) fn read_view(&mut self, f: FnId, viewed: &Ty, e: TExpr, want: &Ty) -> TExpr {
         let v = self.coerce_by(f, e, viewed);
-        self.coerce(v, want)
+        self.coerce(v, want, Why::Unsaid)
     }
     /// A compared view is the value it views, read (R07.4.17): `a[1..3] == [1, 4]` compares
     /// lists, so the literal takes the source's element type.
@@ -66,7 +66,7 @@ impl Infer<'_> {
             Read::View(f, viewed) => self.read_view(f, &viewed, e, want),
             Read::Array => {
                 let ty = self.zonk(&e.ty);
-                self.coerce(TExpr { ty, ..e }, want)
+                self.coerce(TExpr { ty, ..e }, want, Why::Unsaid)
             }
         }
     }
@@ -75,22 +75,22 @@ impl Infer<'_> {
     pub(super) fn formal_arg(&mut self, a: &CallArg, formal: &Formal<'_>) -> TArg {
         match (&formal.indexed, formal.mutable) {
             (Some((want, array)), false) => self.indexed_arg(a, want, &formal.ty, *array),
-            (None, false) if !formal.owned => self.read_arg(a, &formal.ty),
-            (Some(_), true) | (None, _) => self.arg(a, &formal.ty, formal.mutable),
+            (None, false) if !formal.owned => self.read_arg(a, &formal.ty, formal.why),
+            (Some(_), true) | (None, _) => self.arg(a, &formal.ty, formal.mutable, formal.why),
         }
     }
 
     /// The written argument `a` to a read-only parameter `want`: by the lending `@coerce` fn
     /// when there is one, so a list read as `[V]V` is lent, not moved (R05.3.1).
-    fn read_arg(&mut self, a: &CallArg, want: &Ty) -> TArg {
+    fn read_arg(&mut self, a: &CallArg, want: &Ty, why: super::why::Why) -> TArg {
         match &a.value {
             ArgValue::Written(x) if !matches!(x, next::Expr::Mut(_)) => {
                 let v = self.expr(x, Some(want));
                 let v = self.lift_item(v, want);
-                TArg::Value(self.coerce_read(v, want))
+                TArg::Value(self.coerce_read_why(v, want, why))
             }
             ArgValue::Written(_) | ArgValue::Checked(_) | ArgValue::Punned | ArgValue::Missing => {
-                self.arg(a, want, false)
+                self.arg(a, want, false, why)
             }
         }
     }
@@ -117,7 +117,7 @@ impl Infer<'_> {
             ArgValue::Checked(_) | ArgValue::Punned | ArgValue::Missing => None,
         };
         let Some(x) = written else {
-            let v = self.read_arg(a, want);
+            let v = self.read_arg(a, want, Why::Unsaid);
             self.guide(t, want);
             return v;
         };

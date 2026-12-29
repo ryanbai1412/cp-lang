@@ -120,7 +120,7 @@ impl<'a> Infer<'a> {
             .into_iter()
             .zip(&ptys)
             .map(|(a, pty)| match a {
-                TArg::Value(v) => TArg::Value(self.coerce(v, pty)),
+                TArg::Value(v) => TArg::Value(self.coerce(v, pty, Why::Unsaid)),
                 m => m,
             })
             .collect();
@@ -1153,7 +1153,7 @@ impl<'a> Infer<'a> {
                 let (ps, r) = self.clo_sig(c);
                 let ft = Ty::Fn(ps, Box::new(r), self.new_set());
                 if self.member_named(&ft, name.sym).is_some() {
-                    (self.coerce(recv, &ft), ft)
+                    (self.coerce(recv, &ft, Why::Unsaid), ft)
                 } else {
                     (recv, rt)
                 }

@@ -13,6 +13,8 @@
 //!   `bool` (`.unify(..)`, `.fits(..)`), which say neither what differed nor whether an earlier
 //!   error did; K4 moves each to a `Clash` (`unify_or_clash`, `unify_said`), or to `guide` where
 //!   only inference is led and the later use says any mismatch.
+//! - `check.why-unsaid`: the `Why::Unsaid`s outside tests in cpl-check, the coercions whose
+//!   mismatch cannot yet say what wanted the type (check.md 4.3, K4).
 use std::path::Path;
 
 pub const ERROR_SITES: &str = "check.error-sites";
@@ -20,15 +22,16 @@ pub const INFER_FIELDS: &str = "check.infer-fields";
 pub const ERROR_PENDING: &str = "check.error-pending";
 pub const ERROR_COUNT: &str = "check.no-error-count";
 pub const BOOL_COMPARE: &str = "check.bool-compare";
+pub const WHY_UNSAID: &str = "check.why-unsaid";
 const SRC: &str = "crates/cpl-check/src";
 /// The structs holding the inference state: K5 replaces them with `Solver`, `Env` and `Sink`,
 /// and renames them here.
 const STATE: [&str; 2] = ["Infer", "Body"];
 
 /// `[(check.error-sites, n), (check.infer-fields, n), (check.error-pending, n),
-/// (check.no-error-count, n), (check.bool-compare, n)]`, or why a number can't be counted.
-pub fn measure(root: &Path) -> Result<[(&'static str, u64); 5], String> {
-    let (mut sites, mut counts, mut bools) = (0, 0, 0);
+/// (check.no-error-count, n), (check.bool-compare, n), (check.why-unsaid, n)]`, or why a number can't be counted.
+pub fn measure(root: &Path) -> Result<[(&'static str, u64); 6], String> {
+    let (mut sites, mut counts, mut bools, mut unsaid) = (0, 0, 0, 0);
     let mut fields = STATE.map(|_| None::<u64>);
     for file in crate::exit::files(&root.join(SRC), "rs") {
         let text =
@@ -37,6 +40,7 @@ pub fn measure(root: &Path) -> Result<[(&'static str, u64); 5], String> {
         sites += error_sites(&toks);
         counts +=
             path_sites(&toks, &["errors", ".", "len"]) + path_sites(&toks, &["sink", ".", "here"]);
+        unsaid += path_sites(&toks, &["Why", "::", "Unsaid"]);
         if !file.ends_with("unify.rs") {
             bools +=
                 path_sites(&toks, &[".", "unify", "("]) + path_sites(&toks, &[".", "fits", "("]);
@@ -71,6 +75,7 @@ pub fn measure(root: &Path) -> Result<[(&'static str, u64); 5], String> {
         (ERROR_PENDING, pending),
         (ERROR_COUNT, counts),
         (BOOL_COMPARE, bools),
+        (WHY_UNSAID, unsaid),
     ])
 }
 
@@ -410,9 +415,9 @@ mod tests {
     #[test]
     fn the_checker_is_measured() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-        let [(_, sites), (_, fields), (_, pending), (_, counts), (_, bools)] =
+        let [(_, sites), (_, fields), (_, pending), (_, counts), (_, bools), (_, unsaid)] =
             measure(root).unwrap();
-        assert!(sites > 0 && fields > 0 && counts > 0 && bools > 0);
+        assert!(sites > 0 && fields > 0 && counts > 0 && bools > 0 && unsaid > 0);
         assert_eq!(pending, 0, "`Cause::Pending` is deleted");
     }
 }

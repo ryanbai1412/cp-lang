@@ -120,7 +120,7 @@ impl Infer<'_> {
         let want = (k.ty.as_ref()).map(|t| self.body_ty(t, &mut out));
         let mut e = self.expr(&k.init, want.as_ref());
         if let Some(t) = &want {
-            e = self.coerce(e, t);
+            e = self.coerce(e, t, Why::Unsaid);
         }
         self.close_body();
         self.zonk_expr(&mut e);

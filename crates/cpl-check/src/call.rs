@@ -1273,13 +1273,13 @@ impl Infer<'_> {
                 continue;
             }
             let ty = self.unrecorded(|cx| cx.body_ty_open(w, &[], pre, false));
-            let checked = self.coerce(v.clone(), &ty);
+            let checked = self.coerce(v.clone(), &ty, Why::Unsaid);
             let tmp = self.temp("$jagged", ty);
             pre.push(TStmt::Let(tmp, checked));
         }
         self.b.scopes.pop();
     }
-    pub(super) fn arg(&mut self, a: &CallArg, pty: &Ty, pmut: bool) -> TArg {
+    pub(super) fn arg(&mut self, a: &CallArg, pty: &Ty, pmut: bool, why: super::why::Why) -> TArg {
         let x = match &a.value {
             ArgValue::Written(x) => x,
             ArgValue::Checked(v) => {
@@ -1293,7 +1293,7 @@ impl Infer<'_> {
                     self.err(a.at, Msg::internal(text));
                 }
                 let v = self.lift_item((**v).clone(), pty);
-                return TArg::Value(self.coerce(v, pty));
+                return TArg::Value(self.coerce(v, pty, why));
             }
             ArgValue::Punned if pmut => {
                 let n = a.label.as_deref().unwrap_or_default();
@@ -1303,7 +1303,7 @@ impl Infer<'_> {
             ArgValue::Punned => {
                 let v = self.punned(a, Some(pty));
                 let v = self.lift_item(v, pty);
-                return TArg::Value(self.coerce(v, pty));
+                return TArg::Value(self.coerce(v, pty, why));
             }
             ArgValue::Missing => return TArg::Value(self.unread(a.at)),
         };
@@ -1322,7 +1322,7 @@ impl Infer<'_> {
         } else {
             let v = self.expr(&inner, Some(pty));
             let v = self.lift_item(v, pty);
-            TArg::Value(self.coerce(v, pty))
+            TArg::Value(self.coerce(v, pty, why))
         }
     }
     /// `by:` of `f(by:)`: the variable `by`, read as a name written there would be.
@@ -1416,7 +1416,7 @@ impl Infer<'_> {
         if let Some(st) = &fd.self_ty {
             let st = sub.ty(st);
             let st = self.fresh_sets(&st);
-            seq = self.coerce(seq, &st);
+            seq = self.coerce(seq, &st, Why::Unsaid);
         }
         self.solve();
         let want = fd.params.first().map(|p| sub.ty(&p.ty));

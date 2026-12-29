@@ -1,0 +1,58 @@
+//! Why a type is wanted where it is, said beside a mismatch there (check.md 4.3).
+use super::*;
+
+/// What wants a type at a place: a mismatch there says it, so the user sees which declaration
+/// asked for the type, not only the type.
+#[derive(Clone, Copy, Debug)]
+pub(super) enum Why {
+    /// Nothing more to say than the wanted type.
+    Unsaid,
+    /// The argument of fn `.0`'s parameter `.1`.
+    Param(FnId, usize),
+    /// The value of struct `.0`'s field `.1`.
+    Field(StructId, usize),
+    /// The type written at this span of the body, a `let`'s.
+    Written(Span),
+    /// The result of fn `.0`, the one being checked.
+    Ret(FnId),
+}
+
+impl Infer<'_> {
+    /// `msg`, a mismatch at `span` against `want`, with what wanted `want`.
+    pub(super) fn why_said(&self, why: Why, span: Span, want: &Ty, mut msg: Msg) -> Msg {
+        let shown = |n: &str| !n.is_empty() && !n.starts_with('$');
+        match why {
+            Why::Unsaid => {}
+            Why::Param(f, k) => {
+                let fd = self.items.f(f);
+                if let Some(p) = fd
+                    .params
+                    .get(k)
+                    .filter(|p| shown(&fd.name) && shown(&p.name))
+                {
+                    let (f, p, w) = (&fd.name, &p.name, self.show(want));
+                    msg.notes.push(format!("`{f}`'s parameter `{p}` is `{w}`"));
+                }
+            }
+            Why::Field(d, k) => {
+                let sd = self.items.s(d);
+                if let Some((n, _)) = sd.fields.get(k).filter(|_| shown(&sd.name)) {
+                    let (s, n, w) = (&sd.name, self.items.text(*n), self.show(want));
+                    msg.notes.push(format!("`{s}`'s field `{n}` is `{w}`"));
+                }
+            }
+            Why::Written(at) if at != span => {
+                (msg.labels).push((self.b.item.at(at), "the type is written here".into()));
+            }
+            Why::Written(_) => {}
+            Why::Ret(f) => {
+                let fd = self.items.f(f);
+                if shown(&fd.name) {
+                    let (f, w) = (&fd.name, self.show(want));
+                    msg.notes.push(format!("`{f}` returns `{w}`"));
+                }
+            }
+        }
+        msg
+    }
+}

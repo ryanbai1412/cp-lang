@@ -88,7 +88,7 @@ impl<'a> Infer<'a> {
                 let all: Vec<Sym> = added.iter().chain(kept).copied().collect();
                 self.made_struct(ret, &all, span, |cx, n, t| {
                     match added.iter().position(|a| *a == n) {
-                        Some(k) => cx.coerce(given[k].clone(), t),
+                        Some(k) => cx.coerce(given[k].clone(), t, Why::Unsaid),
                         None => cx.field_named(&first, n, span),
                     }
                 })
@@ -385,7 +385,7 @@ impl<'a> Infer<'a> {
     fn read_as(&mut self, p: TExpr, m: Sym, t: &Ty, span: Span) -> TExpr {
         let at = self.called(m, span);
         let v = self.member_on(p, at, Some(&[]), span, Some(t), std::slice::from_ref(t));
-        self.coerce(v, t)
+        self.coerce(v, t, Why::Unsaid)
     }
 
     fn struct_field_tys(&mut self, t: &Ty, span: Span) -> Vec<Ty> {
@@ -465,7 +465,7 @@ impl<'a> Infer<'a> {
         }
         let vals = self.per_field(ty, &names, span, |cx, n, t| {
             let v = value(cx, n, t);
-            cx.coerce(v, t)
+            cx.coerce(v, t, Why::Unsaid)
         });
         lit(TK::Struct(vals), ty.clone(), span)
     }

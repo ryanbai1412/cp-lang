@@ -59,6 +59,6 @@ impl Infer<'_> {
         };
         let v = self.expr(&value, Some(&ty));
         self.b.module = m;
-        Some(self.coerce(v, &ty))
+        Some(self.coerce(v, &ty, Why::Unsaid))
     }
 }

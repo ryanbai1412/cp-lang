@@ -347,7 +347,7 @@ impl Infer<'_> {
                     // is equal (R01.7).
                     t @ Ty::Struct(..) => {
                         let lit = self.expr(&e, Some(&t));
-                        let lit = self.coerce(lit, &t);
+                        let lit = self.coerce(lit, &t, Why::Unsaid);
                         binds.flaw_in(self.error_in([&lit]));
                         return Some(self.op_call(CmpOp::Eq, v.clone(), lit, span));
                     }
@@ -361,9 +361,9 @@ impl Infer<'_> {
                         return None;
                     }
                 };
-                let here = self.coerce(v.clone(), &t);
+                let here = self.coerce(v.clone(), &t, Why::Unsaid);
                 let lit = self.expr(&e, Some(&t));
-                let lit = self.coerce(lit, &t);
+                let lit = self.coerce(lit, &t, Why::Unsaid);
                 binds.flaw_in(self.error_in([&lit]));
                 Some(mk(
                     TK::Cmp(CmpOp::Eq, Box::new(here), Box::new(lit)),
@@ -488,7 +488,7 @@ impl Infer<'_> {
                 binds.flawed(self.mismatch(span, &format!("`{head}(..)`"), &v.ty));
                 return None;
             }
-            let x = self.coerce(v.clone(), &Ty::Int);
+            let x = self.coerce(v.clone(), &Ty::Int, Why::Unsaid);
             let at = self.domain_at(dty.clone(), x, span);
             let flag = mk(TK::Field(Box::new(at.clone()), 0), Ty::Bool);
             let val = mk(TK::Field(Box::new(at), 1), dty);

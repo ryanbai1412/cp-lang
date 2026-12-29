@@ -139,7 +139,7 @@ impl Infer<'_> {
                 }],
             ) => {
                 let x = self.expr(v, Some(&Ty::Int));
-                Some(self.coerce(x, &Ty::Int))
+                Some(self.coerce(x, &Ty::Int, Why::Unsaid))
             }
             Some(_) => return None,
         };
@@ -298,7 +298,7 @@ impl Infer<'_> {
             }
             _ => dty,
         };
-        let cells = self.coerce(list, &Ty::Struct(array, vec![dty, elem], sets));
+        let cells = self.coerce(list, &Ty::Struct(array, vec![dty, elem], sets), Why::Unsaid);
         block(pre, cells)
     }
     /// Whether an array over the anonymous range `from` converts to one over `to`: both are
@@ -425,7 +425,7 @@ impl Infer<'_> {
         let v = match &dty {
             Ty::Dom(i) if self.domains[&i].chars => {
                 let c = self.expr(x, Some(&Ty::Char));
-                let c = self.coerce(c, &Ty::Char);
+                let c = self.coerce(c, &Ty::Char, Why::Unsaid);
                 TExpr {
                     kind: TK::CodeOf(Box::new(c)),
                     ty: Ty::Int,
@@ -434,7 +434,7 @@ impl Infer<'_> {
             }
             _ => {
                 let v = self.expr(x, Some(&Ty::Int));
-                self.coerce(v, &Ty::Int)
+                self.coerce(v, &Ty::Int, Why::Unsaid)
             }
         };
         TExpr {
@@ -527,7 +527,7 @@ impl Infer<'_> {
             )));
         }
         let first = match self.unknown(&first.ty) {
-            true => self.coerce(first, &Ty::Int),
+            true => self.coerce(first, &Ty::Int, Why::Unsaid),
             false => first,
         };
         let int_first = step.is_none() && self.shallow(&first.ty) == Ty::Int;
@@ -543,7 +543,7 @@ impl Infer<'_> {
                 let hi = self.expr(hi, Some(&Ty::Int));
                 let mut hi = match self.shallow(&hi.ty) == Ty::Int {
                     true => self.cut_ordinal(d.clone(), hi),
-                    false => self.coerce(hi, &d),
+                    false => self.coerce(hi, &d, Why::Unsaid),
                 };
                 if inclusive {
                     let one = Box::new(int(TK::Int(1)));
@@ -551,7 +551,7 @@ impl Infer<'_> {
                 }
                 return Ok((vec![lo, hi, int(TK::Int(1))], d));
             }
-            Some(d @ Ty::Dom(_)) if int_first => self.coerce(first, &d),
+            Some(d @ Ty::Dom(_)) if int_first => self.coerce(first, &d, Why::Unsaid),
             _ => first,
         };
         Err(Box::new(
@@ -623,7 +623,7 @@ impl Infer<'_> {
     ) -> TExpr {
         let t = lo.ty.clone();
         let hi = self.expr(hi, Some(&t));
-        let hi = self.coerce(hi, &t);
+        let hi = self.coerce(hi, &t, Why::Unsaid);
         // `I128` and `U64` ends have positions: their struct takes the ends as written, whether
         // the end is in, and the step (R01.8.4).
         if matches!(self.shallow(&t), Ty::I128 | Ty::U64) {
@@ -693,7 +693,7 @@ impl Infer<'_> {
         }
         let v = match whole {
             Some(d @ Ty::Dom(_)) if step.is_none() && self.shallow(&v.ty) == Ty::Int => {
-                self.coerce(v, &d)
+                self.coerce(v, &d, Why::Unsaid)
             }
             _ => v,
         };
@@ -746,7 +746,7 @@ impl Infer<'_> {
             let said = self.fail(at, Msg::verdict(code, msg));
             return Err(Box::new(Self::error_said(span, said)));
         }
-        let v = self.coerce(v, &Ty::Int);
+        let v = self.coerce(v, &Ty::Int, Why::Unsaid);
         let (l, h) = match from {
             true => (v, int(TK::Int(i64::MAX))),
             false => (int(TK::Int(0)), if inclusive { past(v) } else { v }),
@@ -754,7 +754,7 @@ impl Infer<'_> {
         let step = match step {
             Some(k) => {
                 let k = self.expr(k, Some(&Ty::Int));
-                self.coerce(k, &Ty::Int)
+                self.coerce(k, &Ty::Int, Why::Unsaid)
             }
             None => int(TK::Int(1)),
         };
@@ -841,7 +841,7 @@ impl Infer<'_> {
             };
             return Self::error_said(v.span, said);
         }
-        self.coerce(v, &Ty::Int)
+        self.coerce(v, &Ty::Int, Why::Unsaid)
     }
     /// Std's `@role(range_literal)` fn `(lo, hi, step)` over positions of `d`.
     fn range_of(&mut self, args: Vec<TExpr>, d: Ty, span: Span) -> TExpr {
@@ -855,7 +855,7 @@ impl Infer<'_> {
             Ty::Struct(id, _, sets) => Ty::Struct(id, vec![d], sets),
             t => t,
         };
-        self.coerce(r, &want)
+        self.coerce(r, &want, Why::Unsaid)
     }
     /// `D.at(x)`: `Some(D(x))` when `x` is a position of `D`, else `None`.
     pub(super) fn domain_at(&mut self, d: Ty, x: TExpr, span: Span) -> TExpr {
@@ -933,7 +933,7 @@ impl Infer<'_> {
             && (matches!(hi.kind, TK::Int(_)) || int_cuts && self.shallow(&hi.ty) == Ty::Int);
         let hi = match cut {
             true => self.cut_ordinal(t.clone(), hi),
-            false => self.coerce(hi, &t),
+            false => self.coerce(hi, &t, Why::Unsaid),
         };
         let cuts = self.cut_domain(&t);
         let piece = match want.map(|w| self.shallow(w)) {
