@@ -144,7 +144,7 @@ jobs:
           target: dev
       - uses: ./.github/actions/install-tools
         with:
-          tools: cargo-nextest@0.9.152
+          tools: cargo-nextest@0.9.152 cargo-llvm-cov@0.9.2
       - uses: astral-sh/setup-uv@v6
       - run: cargo nextest run -p cpl-diag
       - run: cargo nextest run -p cpl-persist --test fuzz --run-ignored only
@@ -161,6 +161,8 @@ jobs:
       - run: cargo nextest run --profile gate -p cpl-cases-bin --test hostile_growth
       - run: cargo xtask work --time
       - run: cargo xtask fuzz --cxx
+      # coverage reads `cargo llvm-cov`, which needs llvm-tools.
+      - run: rustup component add llvm-tools-preview
       - run: cargo xtask coverage --all
       - run: cargo xtask ci-wall
         env:
