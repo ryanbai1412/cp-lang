@@ -454,6 +454,20 @@ editor index (`index/*`) reads the same group answers. Records, derives and `ran
 whole-layer facts today; each becomes the group's over the groups it reads, the way std groups
 already make them. I7 then deletes the one-pass path and `merged_roles` with it.
 
+I6 state (2026-12-30): every decl answer type now names syntax by `NodeRef` (params' defaults and
+written types, struct field defaults and spellings, owned sizes, top values, consts, aliases,
+top ranges, context fields), so a decl row is a value two databases agree on and the artifact can
+hold. Read forms (`ModuleRead`, `Prepared.read`) still hold syntax; they are inputs to the layer,
+never persisted (std-artifact.md section 3), so they stay. What keeps `Decls` whole is the 40
+`DbItems` views that return a borrow into it (`f`, `s`, `t`, `imp`, `context`, `ranked`,
+`methods_named`, `alias`, `konst`, ...) after recording their `decl_read`. The route from here:
+(a) `signature(scope, item)`: the item's fn, struct, trait and impl rows, projected once per
+scope from an item-keyed index of its `Decls`, cut off by value; (b) `module_index(scope,
+module)`: its impls, marks, role claims, records and variadics; (c) the views answer from (a)
+and (b) as `Arc`s held by the `DbItems` for the check, and `whole` goes; (d) the layer takes
+std as (a) and (b), not as std's `Prepared`, which is what the artifact then persists (W4);
+(e) I7: the one-pass path, `merged_roles` and the monolith are deleted.
+
 The checker's K8 (check.md section 8) is I3–I6. The library artifact is specified in
 `std-artifact.md` (migration steps p1.11 and p1.12, after I6); library items carry a `LibId`.
 
