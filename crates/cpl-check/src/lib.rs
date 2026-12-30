@@ -1272,7 +1272,12 @@ impl<'a> Checker<'a> {
             adds,
             grows: Vec::new(),
             needs_array: Vec::new(),
-            domains: cx.sticky.domains.since(&Domains::default()),
+            domains: cx
+                .sticky
+                .domains
+                .iter()
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect(),
             ranges: cx.top_written(),
             lets: cx.sticky.top_lets.iter().map(|(&t, &r)| (t, r)).collect(),
         };
