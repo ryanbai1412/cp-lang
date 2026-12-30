@@ -359,9 +359,18 @@ whose `lambdas` gain the fn's. The steps, in order:
    slots come before the top-level values' globals, and a fresh domain is kept among `top_doms`
    under a name its own id makes (`Decls::fresh_dom`), so adding an item renames nothing another
    made (`adding_a_fresh_domain_renames_no_other`); `top_read` then only gains entries (`adding_a_memo_fn_renames_no_other_top_level_lambda`).
-2. A body reads the top-level lambdas of one item, as it meets them, not `top_read`'s whole list.
-3. A body reads the top-level values it names, by `TopValueId`, not `decl_basics`' whole list; a
+2. A body reads the top-level values it names, by `TopValueId`, not `decl_basics`' whole list
+   (done): `decl_top_values` is its own query, and a body checked by key (`Keyed::by_key`) loads
+   the values each `Ident` of its item's text names, and a range end's, through `global`; a
    checked body names a top-level value only as `Named::Top(id)`, never by its global's place.
+3. A body reads the top-level lambdas of the values it names, not `top_read`'s whole list
+   (done): `top_value_read(t)` holds the lambdas `t`'s type names, through their own types,
+   groups and closed sets (`BodyAnswer::value_read`); `top_read` keeps ranges, domains and lets.
+   Adding a memo fn now checks 0 other bodies, down from 25.
+4. Lowering still reads every top-level value, so the same edit lowers 25 bodies again. Next: a
+   lowered body reads the globals it names by key too. Also left: a fresh domain's end slots and
+   `SetTy::Global(g, k)` name a top-level global by its place, so a new one that sorts before
+   them still changes the types that name them.
 
 The checker's K8 (check.md section 8) is I3–I6. The library artifact is specified in
 `std-artifact.md` (migration steps p1.11 and p1.12, after I6); library items carry a `LibId`.

@@ -224,15 +224,18 @@ fn adding_a_struct_checks_no_body_and_lowers_at_most_the_bodies_measured() {
     );
 }
 
-/// I4c: adding a memo fn reruns 25 bodies: its table is a new global and its domain a new
-/// fresh domain, so every body reading `decl_basics`, `top_read` or a `global` reruns. Target:
-/// its own body, once memo tables and fresh domains are keyed by their fn. Ratchet down.
+/// I4c: adding a memo fn checks no other body: a body reads only the top-level values it names
+/// and their lambdas (`global`, `top_value_read`). It still lowers 25: lowering reads every
+/// top-level value. Target: its own body for both. Ratchet down.
 #[test]
 fn adding_a_memo_fn_checks_at_most_the_bodies_measured() {
     let up =
         "@memo(map)\nfn up(k: Int) -> Int = if k <= 1: 0 else: up(k - 1)\n\n@memo(map)\nfn steps";
-    let (checked, _) = redone_from(MEMO, &MEMO.replace("@memo(map)\nfn steps", up));
-    assert!(checked <= 25, "{checked} checked");
+    let (checked, lowered) = redone_from(MEMO, &MEMO.replace("@memo(map)\nfn steps", up));
+    assert!(
+        checked <= 1 && lowered <= 25,
+        "{checked} checked, {lowered} lowered"
+    );
 }
 
 /// I4c: a top-level item numbers the lambdas its statements make on its own, so adding a memo fn
@@ -244,7 +247,7 @@ fn adding_a_memo_fn_renames_no_other_top_level_lambda() {
         let build = Build::program(None, Checks::CHECKED);
         let _ = crate::compile(&db, &root, false, &build, None);
         let top = db
-            .get::<crate::linked::TopRead>(&(root, build))
+            .get::<crate::linked::Top>(&(root, build))
             .expect("top level checks");
         (top.0.lambdas.iter())
             .map(|(id, _)| *id)

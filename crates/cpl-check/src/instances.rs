@@ -27,7 +27,7 @@ pub struct BodyAnswer {
 
 /// What a body checked after the top level reads of the top level's answer (`read_top`): its own
 /// answer, so a top-level edit that leaves these equal checks no body again.
-#[derive(Clone, PartialEq)]
+#[derive(Clone, Default, PartialEq)]
 pub struct TopRead {
     pub ranges: Vec<(cpl_ty::ty::BodyRange, super::RangeInfo)>,
     pub domains: Vec<(DomId, super::DomInfo)>,
@@ -36,13 +36,37 @@ pub struct TopRead {
 }
 
 impl BodyAnswer {
-    /// What a later body reads of this top level's answer.
+    /// What a later body reads of this top level's answer, but its lambdas: a body reads those
+    /// of each top-level value it names ([`Self::value_read`]), so a new one reruns no other.
     pub fn top_read(&self) -> TopRead {
         TopRead {
             ranges: self.ranges.clone(),
             domains: self.domains.clone(),
-            lambdas: self.lambdas.clone(),
+            lambdas: Vec::new(),
             lets: self.lets.clone(),
+        }
+    }
+    /// What a body naming a top-level value of type `ty` reads of this answer: the lambdas the
+    /// type names, through their own types and fn groups too (items.md I4c).
+    pub fn value_read(&self, ty: &Ty) -> TopRead {
+        let mut todo = Vec::new();
+        named_lambdas(cpl_ty::walk::Part::Ty(ty), &mut todo);
+        let mut seen = std::collections::BTreeMap::new();
+        while let Some(id) = todo.pop() {
+            let Some((_, l)) = self.lambdas.iter().find(|(k, _)| *k == id) else {
+                continue;
+            };
+            if seen.insert(id, l.clone()).is_some() {
+                continue;
+            }
+            todo.extend(l.group.iter().copied());
+            for t in l.params.iter().chain([&l.ret]).chain(&l.yields) {
+                named_lambdas(cpl_ty::walk::Part::Ty(t), &mut todo);
+            }
+        }
+        TopRead {
+            lambdas: seen.into_iter().collect(),
+            ..TopRead::default()
         }
     }
     /// The statements of a top level's answer, `main`'s body; none for a fn's.
@@ -51,6 +75,29 @@ impl BodyAnswer {
             super::TK::Block(stmts, _) => stmts,
             _ => &[],
         }
+    }
+}
+
+/// The lambdas a type or set names, a closed set's members too, into `out`.
+fn named_lambdas(p: cpl_ty::walk::Part<'_>, out: &mut Vec<LambdaId>) {
+    let clo = |c: &cpl_ty::ty::CloRef, out: &mut Vec<LambdaId>| {
+        if let cpl_ty::ty::CloRef::Lambda(id, ..) = c {
+            out.push(*id);
+        }
+        c.each_part(&mut |p| named_lambdas(p, out));
+    };
+    match p {
+        cpl_ty::walk::Part::Ty(Ty::Clo(c)) => clo(c, out),
+        cpl_ty::walk::Part::Ty(t) => t.each_part(&mut |p| named_lambdas(p, out)),
+        cpl_ty::walk::Part::Set(cpl_ty::ty::SetTy::Closed(ms)) => {
+            for m in ms {
+                match m {
+                    cpl_ty::ty::Member::Clo(c) => clo(c, out),
+                    cpl_ty::ty::Member::Sub(s) => named_lambdas(cpl_ty::walk::Part::Set(s), out),
+                }
+            }
+        }
+        cpl_ty::walk::Part::Set(_) => {}
     }
 }
 

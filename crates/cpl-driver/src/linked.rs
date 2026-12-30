@@ -146,6 +146,25 @@ impl Query for TopRead {
     }
 }
 
+/// `top_value_read(root, build, t)`: what a body naming top-level value `t` reads of the top
+/// level's answer (`value_read`), so a new top-level lambda reruns only the bodies whose values
+/// name it (items.md I4c).
+pub struct TopValueRead;
+impl Query for TopValueRead {
+    type Key = (FileId, Build, cpl_ty::ty::TopValueId);
+    type Value = Shared<crate::check::TopRead>;
+    const NAME: &'static str = "top_value_read";
+    const STAGE: Topic = Topic::Check;
+    fn compute(db: &Computing<Self>, (root, build, t): &Self::Key) -> Result<Self::Value, DbError> {
+        let key = (root.clone(), build.clone());
+        let read = match db.get::<Global>(&(root.clone(), build.clone(), *t))? {
+            Some(row) => db.get::<Top>(&key)?.0.value_read(&row.ty),
+            None => crate::check::TopRead::default(),
+        };
+        Ok(Shared(Arc::new(read)))
+    }
+}
+
 // An answer a check reads: a key's missing input is answered `None` and said by the check that
 // reads the same input; a failed answer is read as none and said in the log (`answered`).
 use crate::answered::{answered, answered_or};
@@ -709,6 +728,14 @@ impl crate::check::Keyed for DbKeyed<'_> {
     }
     fn by_key(&self) -> bool {
         self.tops && matches!(self.scope, Scope::Program(_))
+    }
+    fn top_of(&self, t: cpl_ty::ty::TopValueId) -> Option<Arc<crate::check::TopRead>> {
+        let Scope::Program(root) = &self.scope else {
+            return None;
+        };
+        let asked = (self.tops)
+            .then(|| (self.db).get::<TopValueRead>(&(root.clone(), self.build.clone(), t)));
+        answered(self.db, asked?.map(Some)).map(|t| t.0)
     }
     fn global(&self, t: cpl_ty::ty::TopValueId) -> Option<crate::check::Local> {
         let Scope::Program(root) = &self.scope else {

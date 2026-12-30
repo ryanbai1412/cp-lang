@@ -102,6 +102,9 @@ impl Infer<'_> {
                 .named
                 .insert(t, (self.tops.globals.len() - 1, spelled));
         }
+        if let Some(read) = self.keyed.top_of(t) {
+            self.read_top(&read);
+        }
     }
     /// A top-level `let` known to hold `r`: each body reads its name so (R04.4.24).
     pub(super) fn keep_top_let(&mut self, var: VarRef, r: (i64, i64)) {

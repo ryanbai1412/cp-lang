@@ -88,6 +88,11 @@ pub trait Keyed {
     fn by_key(&self) -> bool {
         false
     }
+    /// What a body naming top-level value `t` reads of the top level's answer: the lambdas its
+    /// type names (`top_value_read`), apart from `top`, so a new one reruns no other body.
+    fn top_of(&self, _t: cpl_ty::ty::TopValueId) -> Option<std::sync::Arc<crate::TopRead>> {
+        None
+    }
     /// What a body reads of the top level's answer, whose ranges, domains and lambdas a
     /// global's type or value may name (`top_read`): `None` for a check that works the
     /// top-level values out itself (`global`).
