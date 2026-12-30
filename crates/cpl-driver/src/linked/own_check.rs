@@ -94,35 +94,26 @@ impl Query for OwnGroup {
         let roots = roots(db, scope)?;
         let place: BTreeMap<Option<FnId>, usize> =
             roots.iter().enumerate().map(|(i, r)| (*r, i)).collect();
-        let (mine, globals) = group(db, scope, build, *tops, *g)?;
-        let own: BTreeSet<FuncKey> = mine.iter().map(|f| f.key.clone()).collect();
-        // The groups `g` reaches: those whose fns its bodies call or hold, and the top level's
-        // when a body names a global.
-        let mut reached: BTreeMap<usize, (Option<FnId>, Vec<cpl_ir::ir::Func<Ty>>)> =
-            BTreeMap::new();
-        let mut queue = vec![(*g, mine)];
-        while let Some((at, mut funcs)) = queue.pop() {
+        let of = |g: Option<FnId>| db.get::<GroupFuncs>(&(scope.clone(), build.clone(), *tops, g));
+        let mine = of(*g)?;
+        let own: BTreeSet<FuncKey> = mine.0.funcs.iter().map(|f| f.key.clone()).collect();
+        // The groups `g` reaches, in declaration order: those whose fns its bodies call or
+        // hold, and the top level's when a body names a global.
+        let mut reached: BTreeMap<usize, Shared<Group>> = BTreeMap::new();
+        let mut queue = vec![*g];
+        while let Some(at) = queue.pop() {
             let Some(&i) = place.get(&at) else { continue };
             if reached.contains_key(&i) {
                 continue;
             }
-            let mut next: BTreeSet<Option<FnId>> = BTreeSet::new();
-            let mut fns = BTreeSet::new();
-            funcs.iter().for_each(|f| callees(f, &mut fns));
-            next.extend(fns.into_iter().map(Some));
-            if crate::marks::names_a_global(&mut funcs) {
-                next.insert(None);
-            }
-            reached.insert(i, (at, funcs));
-            for n in next {
-                if place.get(&n).is_some_and(|j| !reached.contains_key(j)) {
-                    queue.push((n, group(db, scope, build, *tops, n)?.0));
-                }
-            }
+            let got = if at == *g { mine.clone() } else { of(at)? };
+            queue.extend(got.0.next.iter().copied());
+            reached.insert(i, got);
         }
-        let funcs = reached.values().flat_map(|(_, l)| l.iter()).collect();
+        let funcs = reached.values().flat_map(|r| r.0.funcs.iter()).collect();
         let view = crate::inputs::OwnView(&*d);
-        let said = cpl_own::check_of(&view, db.log(), funcs, &globals, &|k| own.contains(k));
+        let globals = &mine.0.globals;
+        let said = cpl_own::check_of(&view, db.log(), funcs, globals, &|k| own.contains(k));
         Ok(GroupErrors(Arc::new(said)))
     }
 }
@@ -139,8 +130,50 @@ impl Query for GroupKeys {
         db: &Computing<Self>,
         (scope, build, tops, g): &Self::Key,
     ) -> Result<Self::Value, DbError> {
-        let (funcs, _) = group(db, scope, build, *tops, *g)?;
-        Ok(Shared(Arc::new(funcs.into_iter().map(|f| f.key).collect())))
+        let got = db.get::<GroupFuncs>(&(scope.clone(), build.clone(), *tops, *g))?;
+        Ok(Shared(Arc::new(
+            got.0.funcs.iter().map(|f| f.key.clone()).collect(),
+        )))
+    }
+}
+
+/// `group_funcs(scope, build, tops, g)`: fn `g`'s group of bodies, marked, with the globals
+/// they are checked against and the groups they reach, cut off by value.
+pub struct GroupFuncs;
+impl Query for GroupFuncs {
+    type Key = (Scope, Build, bool, Option<FnId>);
+    type Value = Shared<Group>;
+    const NAME: &'static str = "group_funcs";
+    const STAGE: Topic = Topic::Own;
+    fn compute(
+        db: &Computing<Self>,
+        (scope, build, tops, g): &Self::Key,
+    ) -> Result<Self::Value, DbError> {
+        let (mut funcs, globals) = group(db, scope, build, *tops, *g)?;
+        let mut fns = BTreeSet::new();
+        funcs.iter().for_each(|f| callees(f, &mut fns));
+        let mut next: BTreeSet<Option<FnId>> = fns.into_iter().map(Some).collect();
+        if matches!(scope, Scope::Program(_)) && crate::marks::names_a_global(&mut funcs) {
+            next.insert(None);
+        }
+        Ok(Shared(Arc::new(Group {
+            funcs,
+            globals,
+            next,
+        })))
+    }
+}
+
+/// A group of bodies, as [`GroupFuncs`] answers it.
+#[derive(PartialEq)]
+pub struct Group {
+    funcs: Vec<cpl_ir::ir::Func<Ty>>,
+    globals: Vec<cpl_ir::ir::GlobalDecl<Ty>>,
+    next: BTreeSet<Option<FnId>>,
+}
+impl cpl_base::show::Show for Group {
+    fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
+        out.count("bodies", self.funcs.len());
     }
 }
 

@@ -317,7 +317,9 @@ crates/cpl-driver/src/linked/lowered.rs	struct LoweredCopy
 crates/cpl-driver/src/linked/lowered.rs	struct LoweredTop
 crates/cpl-driver/src/linked/lowered.rs	struct MarkedGlobals
 crates/cpl-driver/src/linked/lowered.rs	struct MarkedTop
+crates/cpl-driver/src/linked/own_check.rs	struct Group
 crates/cpl-driver/src/linked/own_check.rs	struct GroupErrors
+crates/cpl-driver/src/linked/own_check.rs	struct GroupFuncs
 crates/cpl-driver/src/linked/own_check.rs	struct GroupKeys
 crates/cpl-driver/src/linked/own_check.rs	struct OwnCheck
 crates/cpl-driver/src/linked/own_check.rs	struct OwnErrors
