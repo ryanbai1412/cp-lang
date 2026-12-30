@@ -211,8 +211,8 @@ pub(super) fn struct_body(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId
     sdecl.var_fields = sd.fields.iter().map(|f| f.var).collect();
     sdecl.pub_fields = sd.fields.iter().map(|f| f.public).collect();
     sdecl.cached = sd.fields.iter().map(cached).collect();
-    sdecl.spelled = super::shapes::spelled_fields(&sd.fields);
-    sdecl.defaults = sd.fields.iter().map(|f| f.default.clone()).collect();
+    sdecl.spelled = crate::syntax_ref::refs_all(item, super::shapes::spelled_fields(&sd.fields));
+    sdecl.defaults = crate::syntax_ref::refs_all(item, sd.fields.iter().map(|f| f.default.clone()));
     sdecl.field_at = (sd.fields.iter())
         .map(|f| {
             let s = ty_at(&f.ty, f.span);

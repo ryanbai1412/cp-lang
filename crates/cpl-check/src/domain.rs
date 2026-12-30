@@ -724,19 +724,9 @@ impl Infer<'_> {
     fn value_range(&mut self, re: &next::RangeExpr, out: &mut Vec<TStmt>) -> Ty {
         self.value_range_as(re, None, out)
     }
-    /// The signatures' ranges whose last read is the top-level `let` of `item`, filled after
-    /// it, once for the whole run (R02.10.3).
-    pub(super) fn top_ranges_after(&mut self, item: &ItemId, out: &mut Vec<TStmt>) {
-        let items = self.items;
-        for tr in items.ranges_after(item) {
-            let back = std::mem::replace(&mut self.b.item, tr.at.item.clone());
-            self.value_range_as(&tr.range, Some(&tr.at), out);
-            self.b.item = back;
-        }
-    }
     /// A range type `lo..hi` with value ends as `value_range`; with `top`, the signature's range
     /// written there.
-    fn value_range_as(
+    pub(super) fn value_range_as(
         &mut self,
         re: &next::RangeExpr,
         top: Option<&cpl_base::ids::SourceId>,

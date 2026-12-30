@@ -122,9 +122,19 @@ impl Infer<'_> {
         self.b.konst = Some(c.0);
         self.b.env.scopes.push(HashMap::new());
         let mut out = Vec::new();
-        let want = (k.ty.as_ref()).map(|t| self.body_ty(t, &mut out));
-        let mut e = self.expr(&k.init, want.as_ref());
-        if let (Some(t), Some(w)) = (&want, k.ty.as_ref()) {
+        let written = (k.ty.as_ref())
+            .and_then(|t| self.bodies.node(t))
+            .and_then(next::Type::cast);
+        let Some(init) = self.bodies.node(&k.init).and_then(next::Expr::cast) else {
+            self.sink.say(Msg::internal(format!(
+                "const `{}` has no initializer to read",
+                k.name
+            )));
+            return;
+        };
+        let want = (written.as_ref()).map(|t| self.body_ty(t, &mut out));
+        let mut e = self.expr(&init, want.as_ref());
+        if let (Some(t), Some(w)) = (&want, written.as_ref()) {
             e = self.coerce(e, t, Why::Written(self.at(w)));
         }
         self.close_body();

@@ -25,6 +25,8 @@ mod shapes;
 pub trait TypeTables: Texts + Shapes + RoleStructs {
     fn alias(&self, id: AliasId) -> &AliasDecl;
     fn konst(&self, id: ConstId) -> &LibConst;
+    /// The node `at` names, in the item it lies in.
+    fn node(&self, at: &cpl_base::ids::NodeRef) -> Option<cpl_syntax::SyntaxNode>;
     /// The core type written `n`: `Int`, `Raw`.
     fn core_type(&self, n: crate::sym::Sym) -> Option<crate::decls::CoreType>;
     /// The value the program's top level binds as `name`, when it binds one: a value, not an item.
@@ -379,6 +381,11 @@ pub trait ImplChoice {
 pub trait Bodies {
     /// Item `id`'s syntax, its spans counted from its start.
     fn item(&self, id: &cpl_base::ids::ItemId) -> Option<cpl_syntax::ast::Item>;
+    /// The node `at` names, read from its item alone.
+    fn node(&self, at: &cpl_base::ids::NodeRef) -> Option<cpl_syntax::SyntaxNode> {
+        let item = self.item(&at.item)?;
+        crate::syntax_ref::node_in(cpl_syntax::ast::AstNode::syntax(&item), at.node)
+    }
     /// The text of the module `at` lies in.
     fn source(&self, at: &cpl_base::ids::SourceId) -> &crate::modules::Text;
     /// The items of `id`'s file read as its module, in file order, each with whether an
@@ -520,6 +527,9 @@ impl TypeTables for Decls {
     }
     fn konst(&self, id: ConstId) -> &LibConst {
         &self.consts[id]
+    }
+    fn node(&self, at: &cpl_base::ids::NodeRef) -> Option<cpl_syntax::SyntaxNode> {
+        self.syntax.node(at)
     }
     fn top_value(
         &self,

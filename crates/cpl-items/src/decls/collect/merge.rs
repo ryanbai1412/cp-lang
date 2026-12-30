@@ -423,6 +423,7 @@ impl Decls {
         let interactor_fns = pair_lists(&|d| &d.interactor_fns);
         let index_fns = fn_lists(&|d| &d.index_fns);
         let mut d = Decls {
+            syntax: crate::decls::Syntax::merged(ds.iter().map(|d| &d.syntax)),
             fns,
             item_fns,
             structs,

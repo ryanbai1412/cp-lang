@@ -195,7 +195,12 @@ pub(in crate::decls) fn see_aliases(d: &mut Decls, from: usize) {
             seen: Some(&seen),
         };
         // What is wrong in it is said at its uses, and as E0323 for a cycle.
-        conv(&mut cx, &decl.ty, &mut Vec::new());
+        if let Some(ty) = tables
+            .node(&decl.ty)
+            .and_then(<cpl_syntax::ast::Type as cpl_syntax::ast::AstNode>::cast)
+        {
+            conv(&mut cx, &ty, &mut Vec::new());
+        }
         let names = (decl.module, decl.at.item.clone(), seen.take());
         d.item_type_names.push(names);
     }

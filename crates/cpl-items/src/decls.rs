@@ -3,6 +3,7 @@
 pub use crate::cycles::{alias_cycle, field_holding_itself};
 use crate::diag::Msg;
 use crate::sym::{Sym, Syms};
+pub(crate) use crate::syntax_ref::{node_ref, refs, Syntax};
 use crate::ty::*;
 use bounds::bound_ref;
 use cpl_base::ids::{ItemId, SourceId};
@@ -12,6 +13,7 @@ pub use cpl_ty::roles::Role;
 pub use decorated::{DecoratorNames, DecoratorWord};
 pub use imports::{UseNames, UseWord};
 pub use marks::MarkIndex;
+use shapes::spelled;
 pub use shapes::Shape;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -201,13 +203,13 @@ pub struct Param {
     /// `..xs: Ts`: the arguments past the others, as a tuple, or a record when named (R06.1.5).
     pub variadic: bool,
     /// Read in the fn's module when a call leaves the parameter out (R06.1.5).
-    pub default: Option<cpl_syntax::ast::Expr>,
+    pub default: Option<cpl_base::ids::NodeRef>,
     /// `@reject(..)`: a call that takes the default where it holds is an error (R06.4.17).
     pub reject: Option<Reject>,
     /// A jagged parameter's written range, whose ends name earlier parameters (`k: 0..=n`); `ty`
     /// is the range those ends reach. A call checks the argument into it (R06.4.1), as it does
     /// into a written `Str of ".."` or `Str(len: ..)` (R02.3.2).
-    pub written: Option<cpl_syntax::ast::Type>,
+    pub written: Option<cpl_base::ids::NodeRef>,
     /// A read-only `[K]T` param's written type; `ty` is its template's type parameter (R07.5.11).
     pub indexed: Option<Ty>,
     /// `seen: ?mut T` (R05.4.5): `ty` is `?T`, the fn's twins in `FnDecl::shape` take `mut T`.
@@ -230,13 +232,13 @@ pub struct StructDecl {
     /// Per field: `@cache`, so a read-only method may write it (R05.10.10).
     pub cached: Vec<bool>,
     /// Per field: its written `Str of ".."` or `Str(len: ..)`, which a store is held to (R02.3.2).
-    pub spelled: Vec<Option<cpl_syntax::ast::Type>>,
+    pub spelled: Vec<Option<cpl_base::ids::NodeRef>>,
     /// Per field: where its type is written, as an offset into the source.
     pub field_at: Vec<SourceId>,
     /// Where its fields' types name a struct, a domain or an alias, item-relative, for the editor.
     pub type_names: TypeNames,
     /// Per field: the value a constructor that leaves it out stores, read in `module` (R02.6.1).
-    pub defaults: Vec<Option<cpl_syntax::ast::Expr>>,
+    pub defaults: Vec<Option<cpl_base::ids::NodeRef>>,
     pub module: ModId,
     /// Where its declaration starts in the source: the spans of its defaults count from here.
     pub item: ItemId,
@@ -258,7 +260,7 @@ pub struct StructDecl {
     pub bounds: Vec<(usize, TraitRef)>,
     /// Its body's `domain Idx = 0..src.len`s: the parameter each is, the fresh domain its
     /// constructor makes, and the size read from the new value's fields (R04b.1.7).
-    pub owned: Vec<(usize, Ty, cpl_syntax::ast::Expr)>,
+    pub owned: Vec<(usize, Ty, cpl_base::ids::NodeRef)>,
     /// An impl of it whose trait names none (items.md `Broken`): a bound on it is that slip's.
     pub broken: Option<ItemId>,
 }
@@ -342,7 +344,7 @@ pub struct TopValue {
     /// The range its written type declares; all of `Int` when it writes none.
     pub within: (i64, i64),
     /// Its written `Str of ".."` or `Str(len: ..)`, which a store is held to (R02.3.2).
-    pub spelled: Option<cpl_syntax::ast::Type>,
+    pub spelled: Option<cpl_base::ids::NodeRef>,
 }
 /// The top-level value `name` is, the last one bound under it.
 pub fn top_value(values: &[TopValue], name: Sym) -> Option<&TopValue> {
@@ -355,8 +357,8 @@ pub struct LibConst {
     pub module: ModId,
     pub name: String,
     pub item: ItemId,
-    pub ty: Option<cpl_syntax::ast::Type>,
-    pub init: cpl_syntax::ast::Expr,
+    pub ty: Option<cpl_base::ids::NodeRef>,
+    pub init: cpl_base::ids::NodeRef,
 }
 
 /// A type core names without a declaration: a primitive, or `Raw<T>`, with no CP body (R02.1).
@@ -391,7 +393,7 @@ pub struct AliasDecl {
     /// Where it is declared.
     pub at: SourceId,
     pub generics: Vec<Sym>,
-    pub ty: cpl_syntax::ast::Type,
+    pub ty: cpl_base::ids::NodeRef,
     pub names: View,
     /// Declared in the program, so `T` may name the program's domains (`type Cell = (Row, Col)`).
     pub program: bool,
@@ -439,7 +441,7 @@ impl Decls {
 pub struct TopRange {
     /// Where the type is written: the key its `Ty::RangeOf` index is found by.
     pub at: SourceId,
-    pub range: cpl_syntax::ast::RangeExpr,
+    pub range: cpl_base::ids::NodeRef,
     /// The top-level `let`s its ends read.
     pub reads: Vec<Sym>,
 }
@@ -618,6 +620,7 @@ pub struct Absent {
 
 #[derive(Default, Clone, PartialEq)]
 pub struct Decls {
+    pub(crate) syntax: Syntax,
     pub fns: Keyed<FnId, FnDecl>,
     /// The fns each item writes, so a per-item query finds them: a struct's item holds its
     /// methods, and `FnDecl::item` is the way back.
@@ -1484,9 +1487,9 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             owned: p.owned || shapes::opt_mut(&p.ty),
             named_only: p.named_only,
             variadic: p.variadic,
-            default: p.default.clone(),
+            default: refs(&item, p.default.clone()),
             reject: reject(&mut cx, &item, p, &mut errors),
-            written: jagged.map(|(_, t)| t).or_else(|| shapes::spelled(&p.ty)),
+            written: refs(&item, jagged.map(|j| j.1).or_else(|| spelled(&p.ty))),
             indexed: None,
             opt_mut: shapes::opt_mut(&p.ty),
         });

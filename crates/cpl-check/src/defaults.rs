@@ -33,8 +33,11 @@ impl Infer<'_> {
     pub(super) fn defaults_names(&mut self, id: FnId, assume: &dyn Fn(&Ty) -> Ty) {
         let items = self.items;
         for (k, p) in items.f(id).params.iter().enumerate() {
-            if let Some(e) = p.default.as_ref().filter(|_| self.recording()) {
-                self.default_names(e, &assume(&p.ty), Why::Param(id, k));
+            let e = (p.default.as_ref().filter(|_| self.recording()))
+                .and_then(|e| self.bodies.node(e))
+                .and_then(next::Expr::cast);
+            if let Some(e) = e {
+                self.default_names(&e, &assume(&p.ty), Why::Param(id, k));
             }
         }
     }
@@ -99,7 +102,7 @@ impl Infer<'_> {
             self.b.close.rejects.push((at, r));
         }
         TArg::Value(match f.default {
-            Some((e, m, ref item, ref named, owner)) => {
+            Some((ref e, m, ref item, ref named, owner)) => {
                 if let Some(s) = owner {
                     let targs: Vec<Ty> = named.iter().map(|n| n.1.clone()).collect();
                     self.settle_defaults(s, &targs);

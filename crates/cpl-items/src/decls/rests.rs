@@ -101,6 +101,13 @@ fn walk_path(
     }
     if let Some(Named::Alias(id)) = env.names.get(&n).copied() {
         let a = &d.aliases[id];
+        let Some(ty) = d
+            .syntax
+            .node(&a.ty)
+            .and_then(<cpl_syntax::ast::Type as cpl_syntax::ast::AstNode>::cast)
+        else {
+            return;
+        };
         if a.generics.len() == args.len() {
             let sub = (a.generics.iter().copied())
                 .zip(args.iter().map(|t| (t.clone(), env)))
@@ -112,7 +119,7 @@ fn walk_path(
                     names: &a.names,
                     sub,
                 },
-                &a.ty,
+                &ty,
                 out,
             );
         }

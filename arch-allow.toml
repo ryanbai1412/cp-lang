@@ -45,7 +45,7 @@
 "crates/cpl-items/src/decls/collect.rs" = 1650
 "crates/cpl-items/src/decls/forms.rs" = 925
 "crates/cpl-items/src/decls/impls.rs" = 1350
-"crates/cpl-items/src/decls/tyconv.rs" = 1275
+"crates/cpl-items/src/decls/tyconv.rs" = 1225
 "crates/cpl-items/src/synth.rs" = 950
 "crates/cpl-link/src/lib.rs" = 1150
 "crates/cpl-syntax/src/ast.rs" = 2300
@@ -164,7 +164,7 @@
 "crates/cpl-items/src/decls/names.rs" = 6
 "crates/cpl-items/src/decls/structs.rs" = 3
 "crates/cpl-items/src/decls/trait_impl.rs" = 2
-"crates/cpl-items/src/decls/tyconv.rs" = 11
+"crates/cpl-items/src/decls/tyconv.rs" = 10
 "crates/cpl-items/src/decls/tyconv/tables.rs" = 8
 "crates/cpl-items/src/modules.rs" = 9
 "crates/cpl-items/src/sym.rs" = 1

@@ -352,7 +352,7 @@ fn layer(
             })
             .collect(),
     };
-    let mut aliases: Vec<(ModId, SourceId, String, Vec<Sym>, cpl_syntax::ast::Type)> = Vec::new();
+    let mut aliases: Vec<(ModId, SourceId, String, Vec<Sym>, cpl_base::ids::NodeRef)> = Vec::new();
     let mut enums: Vec<(usize, String, Vec<String>, Vec<i64>)> = Vec::new();
     // Every record shape the program and its modules write is a core struct (R02.5.2).
     // A program's are those std does not write.
@@ -656,7 +656,7 @@ fn layer(
                     own[mi].insert(name.clone(), Named::Alias(d.aliases.next_id(item)));
                     let generics = a.generics.clone();
                     let at = item.at(Span::new(a.span.start, a.span.start));
-                    aliases.push((mid, at, name, generics, a.ty.clone()));
+                    aliases.push((mid, at, name, generics, d.syntax.refer(item, &a.ty)));
                 }
                 // A program's `@memo(word)` fn is a statement of its top level, whose table
                 // lives per test case; check makes the fn that answers from it (R06.4.1).
@@ -672,7 +672,7 @@ fn layer(
                 } => {
                     let name = d.text(*name).to_string();
                     own[mi].insert(name.clone(), Named::Const(d.consts.next_id(item)));
-                    let ty = ty.clone();
+                    let ty = ty.as_ref().map(|t| d.syntax.refer(item, t));
                     d.consts.push(
                         item,
                         LibConst {
@@ -680,7 +680,7 @@ fn layer(
                             name,
                             item: item.clone(),
                             ty,
-                            init: init.clone(),
+                            init: d.syntax.refer(item, init),
                         },
                     );
                     // The program's top level still runs in order: a directive on the `const`

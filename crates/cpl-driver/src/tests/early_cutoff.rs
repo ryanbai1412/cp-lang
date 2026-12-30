@@ -147,6 +147,17 @@ fn again_and_fresh(base: &str, edited: &str) -> (Option<Vec<Diag>>, Option<Vec<D
     (again, crate::compile(&db, &root, false, &build, None).err())
 }
 
+/// A decl names a default by its item and its id there, not by a tree: after a body edit that
+/// adds nodes, a call's left-off argument is read from the fn's new tree, as a fresh build reads it.
+#[test]
+fn a_body_edit_keeps_where_a_default_is_read() {
+    let base = "fn add(a: Int, b: Int = 5) -> Int:\n    a + b\n\nprint(add(1))\n";
+    let edited = base.replace("    a + b\n", "    let c = [a, b]\n    c[0] + \"b\"\n");
+    let (again, fresh) = again_and_fresh(base, &edited);
+    assert!(again.as_ref().is_some_and(|d| !d.is_empty()));
+    assert_eq!(again, fresh);
+}
+
 /// A body kept across an edit reads every view it used through `decl_read`: a signature, field
 /// or impl edit that breaks a caller reruns that caller, with a fresh build's errors.
 #[test]

@@ -49,7 +49,12 @@ pub(super) fn top_values_of(
             name: syms.intern(&n),
             item: item.clone(),
             mutable: var || is_var,
-            spelled: crate::decls::shapes::spelled(&ty.clone().map(TyForm::Written)),
+            spelled: crate::decls::shapes::spelled(&ty.clone().map(TyForm::Written)).map(|t| {
+                cpl_base::ids::NodeRef {
+                    item: item.clone(),
+                    node: cpl_syntax::ast::AstNode::syntax(&t).id(),
+                }
+            }),
             within: declared_within(ty),
         })
         .collect()

@@ -5,7 +5,12 @@ use super::*;
 /// The top level's values, slots and ranges: part of its `Answer` (5.1a).
 pub(super) struct Tops {
     /// Each top-level value's item and name, in `top_values` order: the global a `let` fills.
-    pub(super) top_keys: Vec<(ItemId, Sym, cpl_ty::ty::TopValueId, Option<next::Type>)>,
+    pub(super) top_keys: Vec<(
+        ItemId,
+        Sym,
+        cpl_ty::ty::TopValueId,
+        Option<cpl_base::ids::NodeRef>,
+    )>,
     /// A top-level domain a top-level statement named before the line declaring it.
     pub(super) early: Option<DomId>,
     pub(super) globals: Vec<Local>,
@@ -22,8 +27,10 @@ pub(super) struct Tops {
     pub(super) top_ranges: std::collections::BTreeMap<SourceId, RangeInfo>,
     /// A body's top-level values read by key (`Keyed::by_key`): each one's global here, and its
     /// written type, loaded as the body names it.
-    pub(super) named:
-        std::collections::BTreeMap<cpl_ty::ty::TopValueId, (LocalId, Option<next::Type>)>,
+    pub(super) named: std::collections::BTreeMap<
+        cpl_ty::ty::TopValueId,
+        (LocalId, Option<cpl_base::ids::NodeRef>),
+    >,
 }
 
 impl Tops {
@@ -92,7 +99,11 @@ impl Infer<'_> {
         }
     }
     /// Loads top-level value `t`'s global as the top level's check left it (`Keyed::global`).
-    pub(super) fn load_top(&mut self, t: cpl_ty::ty::TopValueId, spelled: Option<next::Type>) {
+    pub(super) fn load_top(
+        &mut self,
+        t: cpl_ty::ty::TopValueId,
+        spelled: Option<cpl_base::ids::NodeRef>,
+    ) {
         if !self.keyed.by_key() || self.tops.named.contains_key(&t) {
             return;
         }

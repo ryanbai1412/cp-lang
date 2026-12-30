@@ -133,7 +133,7 @@ pub(super) fn name_struct(
     let mut consts = HashMap::new();
     for (c, ty, init) in &sd.consts {
         consts.insert(*c, d.consts.next_id(item));
-        let ty = ty.clone();
+        let ty = ty.as_ref().map(|t| d.syntax.refer(item, t));
         d.consts.push(
             item,
             LibConst {
@@ -141,7 +141,7 @@ pub(super) fn name_struct(
                 name: format!("{name}.{}", d.text(*c)),
                 item: item.clone(),
                 ty,
-                init: init.clone(),
+                init: d.syntax.refer(item, init),
             },
         );
     }
@@ -183,7 +183,7 @@ pub(super) fn name_struct(
         };
         let shown = format!("{}.{}", d.structs[id].name, d.text(*n));
         let c = d.fresh_dom(item, shown);
-        d.structs[id].owned.push((k, c, size.clone()));
+        d.structs[id].owned.push((k, c, node_ref(item, size)));
     }
     id
 }

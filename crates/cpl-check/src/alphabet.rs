@@ -142,16 +142,20 @@ impl Infer<'_> {
             return None;
         };
         if let Some((_, s)) = self.tops.named.get(&k) {
-            return spelled(s.as_ref()?);
+            return self.written_spelled(s.as_ref()?);
         }
-        spelled(self.tops.top_keys.iter().find(|t| t.2 == k)?.3.as_ref()?)
+        self.written_spelled(self.tops.top_keys.iter().find(|t| t.2 == k)?.3.as_ref()?)
+    }
+    /// The `Str of ".."` or `Str(len: ..)` written at `at`.
+    fn written_spelled(&self, at: &cpl_base::ids::NodeRef) -> Option<Spelled> {
+        spelled(&self.bodies.node(at).and_then(next::Type::cast)?)
     }
     /// The written `Str of ".."` or `Str(len: ..)` of field `i` of struct type `t`.
     fn field_spelled(&mut self, t: &Ty, i: usize) -> Option<Spelled> {
         let Ty::Struct(d, ..) = self.shallow(t) else {
             return None;
         };
-        spelled(self.items.s(d).spelled.get(i)?.as_ref()?)
+        self.written_spelled(self.items.s(d).spelled.get(i)?.as_ref()?)
     }
     /// `x = v` (or `x += v`) of a local or field `place` declared `Str of ".."` or `Str(len: ..)`: `v`
     /// held to it, as its initializer was; `value` is what `=` stores, for a literal's check.

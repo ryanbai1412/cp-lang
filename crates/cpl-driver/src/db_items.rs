@@ -724,6 +724,11 @@ impl views::TypeTables for DbItems<'_> {
         self.read(Read::TypeTablesKonst(id));
         <Decls as views::TypeTables>::konst(self.whole(), id)
     }
+    fn node(&self, at: &cpl_base::ids::NodeRef) -> Option<cpl_syntax::SyntaxNode> {
+        let got = self.db.get::<crate::front::items::ItemOf>(&at.item);
+        let item = crate::answered::answered(self.db, got)?;
+        cpl_items::syntax_ref::node_in(&cpl_syntax::SyntaxNode::new_root(item.green), at.node)
+    }
     fn core_type(&self, n: cpl_items::sym::Sym) -> Option<cpl_items::decls::CoreType> {
         self.answer(Read::TypeTablesCoreType(n), |w| {
             <Decls as views::TypeTables>::core_type(w, n)

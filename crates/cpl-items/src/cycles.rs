@@ -73,7 +73,10 @@ pub fn alias_cycle(d: &dyn TypeTables, syms: &Syms, root: AliasId) -> bool {
                 }
                 if !seen.contains(&b) {
                     seen.push(b);
-                    if needs(d, syms, b, &d.alias(b).ty, root, seen) {
+                    let t = d
+                        .node(&d.alias(b).ty)
+                        .and_then(<cpl_syntax::ast::Type as cpl_syntax::ast::AstNode>::cast);
+                    if t.is_some_and(|t| needs(d, syms, b, &t, root, seen)) {
                         return true;
                     }
                 }
@@ -81,7 +84,10 @@ pub fn alias_cycle(d: &dyn TypeTables, syms: &Syms, root: AliasId) -> bool {
         }
         parts(t).iter().any(|t| needs(d, syms, at, t, root, seen))
     }
-    needs(d, syms, root, &d.alias(root).ty, root, &mut vec![root])
+    let t = d
+        .node(&d.alias(root).ty)
+        .and_then(<cpl_syntax::ast::Type as cpl_syntax::ast::AstNode>::cast);
+    t.is_some_and(|t| needs(d, syms, root, &t, root, &mut vec![root]))
 }
 
 /// The first field of struct `root` that stores a `root` inline, however deep (R03.2.9).

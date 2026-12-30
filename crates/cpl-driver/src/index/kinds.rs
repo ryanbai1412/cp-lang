@@ -205,7 +205,10 @@ pub(super) fn alias(d: &Decls, a: &decls::AliasDecl) -> OfferKind {
 /// names in turn, a tuple's or a record's.
 fn builds(d: &Decls, a: &decls::AliasDecl, depth: usize) -> bool {
     use cpl_syntax::ast::Type;
-    match &a.ty {
+    let Some(ty) = cpl_items::syntax_ref::cast(cpl_items::views::TypeTables::node(d, &a.ty)) else {
+        return false;
+    };
+    match &ty {
         Type::Tuple(t) => !t.is_grouping() && !t.elems().is_empty(),
         Type::Record(_) => true,
         Type::Path(_) => alias_struct(d, a, depth).is_some(),
@@ -229,7 +232,9 @@ pub(super) fn alias_struct(
     depth: usize,
 ) -> Option<cpl_ty::ty::StructId> {
     use decls::Named;
-    let cpl_syntax::ast::Type::Path(p) = &a.ty else {
+    let Some(cpl_syntax::ast::Type::Path(p)) =
+        cpl_items::syntax_ref::cast(cpl_items::views::TypeTables::node(d, &a.ty))
+    else {
         return None;
     };
     let mut segs = p.segments();

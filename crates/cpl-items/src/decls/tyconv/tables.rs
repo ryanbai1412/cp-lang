@@ -6,6 +6,7 @@ use super::*;
 pub(in crate::decls) struct Tables {
     aliases: Keyed<AliasId, AliasDecl>,
     consts: Keyed<ConstId, LibConst>,
+    syntax: crate::decls::Syntax,
     structs: Keyed<StructId, StructDecl>,
     pub(in crate::decls) values: Arc<Vec<TopValue>>,
     pub(in crate::decls) syms: Syms,
@@ -29,6 +30,7 @@ impl Decls {
         Tables {
             aliases: self.aliases.clone(),
             consts: self.consts.clone(),
+            syntax: self.syntax.clone(),
             structs: self.structs.clone(),
             values: self.top_values.clone(),
             syms: self.syms.clone(),
@@ -60,6 +62,9 @@ impl TypeTables for Tables {
     }
     fn konst(&self, id: ConstId) -> &LibConst {
         &self.consts[id]
+    }
+    fn node(&self, at: &cpl_base::ids::NodeRef) -> Option<cpl_syntax::SyntaxNode> {
+        self.syntax.node(at)
     }
     fn core_type(&self, n: Sym) -> Option<CoreType> {
         self.core.get(&n).copied()

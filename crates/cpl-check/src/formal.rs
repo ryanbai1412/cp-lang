@@ -42,13 +42,7 @@ pub(super) struct Rejected {
 
 /// A default's expression, its module and item, its type parameters' types at the call, and
 /// the struct whose own fn it is, whose type parameters' defaults settle what the call left open.
-pub(super) type DefaultAt<'d> = (
-    &'d next::Expr,
-    ModId,
-    ItemId,
-    Vec<(Sym, Ty)>,
-    Option<StructId>,
-);
+pub(super) type DefaultAt<'d> = (next::Expr, ModId, ItemId, Vec<(Sym, Ty)>, Option<StructId>);
 
 impl<'d> Formal<'d> {
     /// Parameter `k` of a fn value: a nested fn's is labelled by its name; a lambda's has none.
@@ -170,7 +164,9 @@ impl Infer<'_> {
                 names: (p.label == p.name).then_some(Resolution::Param { fn_: f, index: k }),
                 label: &p.label,
                 name: &p.name,
-                written: p.written.clone(),
+                written: (p.written.as_ref())
+                    .and_then(|w| self.bodies.node(w))
+                    .and_then(next::Type::cast),
                 ty: sub.ty(&p.ty),
                 mutable: p.mutable,
                 owned: p.owned,
@@ -179,6 +175,8 @@ impl Infer<'_> {
                 named_only: p.named_only,
                 variadic: p.variadic,
                 default: (p.default.as_ref())
+                    .and_then(|e| self.bodies.node(e))
+                    .and_then(next::Expr::cast)
                     .map(|e| (e, fd.module, fd.item.clone(), named.clone(), owner)),
                 reject: p.reject.as_ref().map(|r| Rejected {
                     when: (r.when.iter())

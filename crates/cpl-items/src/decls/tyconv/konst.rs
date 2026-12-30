@@ -21,7 +21,8 @@ fn const_init(cx: &TyCx, c: ConstId, depth: usize) -> Option<i64> {
     if depth > 64 {
         return None;
     }
-    const_value(&cx.env.konst(c).init, &|t: &SyntaxToken| {
+    let init = cx.env.node(&cx.env.konst(c).init).and_then(Expr::cast)?;
+    const_value(&init, &|t: &SyntaxToken| {
         let Some(Named::Const(d)) = cx.names.named(cx.syms.get(t.text())?) else {
             return None;
         };

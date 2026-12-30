@@ -6,6 +6,7 @@ use super::stmt::arm_leaves;
 use super::*;
 use cpl_base::unbuilt::Unbuilt;
 use cpl_items::decls::Role;
+use cpl_items::syntax_ref::{ast_at, ast_of};
 use cpl_syntax::SyntaxToken;
 
 impl Infer<'_> {
@@ -183,7 +184,7 @@ impl Infer<'_> {
                 names: Some(Resolution::Field { struct_: d, index }),
                 label: self.items.text(*n),
                 name: self.items.text(*n),
-                written: s.spelled.get(index).cloned().flatten(),
+                written: ast_of(self.bodies, s.spelled.get(index).and_then(Option::as_ref)),
                 ty: sub.ty(t),
                 mutable: false,
                 owned: true,
@@ -191,8 +192,7 @@ impl Infer<'_> {
                 indexed: None,
                 named_only: false,
                 variadic: false,
-                default: e
-                    .as_ref()
+                default: (e.as_ref().and_then(|e| ast_at(self.bodies, e)))
                     .map(|e| (e, s.module, s.item.clone(), named.clone(), Some(d))),
                 reject: None,
             })
@@ -559,11 +559,14 @@ impl Infer<'_> {
         &mut self,
         k: usize,
         c: Ty,
-        size: &next::Expr,
+        size: &cpl_base::ids::NodeRef,
         ty: &Ty,
         pre: &mut Vec<TStmt>,
     ) {
-        let at = self.at(size);
+        let Some(size) = ast_at::<next::Expr>(self.bodies, size) else {
+            return;
+        };
+        let (at, size) = (self.at(&size), &size);
         let ends = match size {
             next::Expr::Range(r) if r.step().is_none() && r.walk().is_none() => r
                 .lo()

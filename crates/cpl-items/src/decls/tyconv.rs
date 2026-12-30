@@ -16,6 +16,7 @@ use cpl_ty::ty::{ConstArg, End};
 
 /// A body's axis and range types the checker gave, by item-relative span.
 pub(super) type Axes = HashMap<cpl_diag::Span, Ty>;
+mod alias;
 mod axis;
 mod konst;
 mod said;
@@ -27,6 +28,7 @@ pub(super) use said::{decls_said, items_said, said_ty, unbuilt};
 use said::{type_arg_count, unknown};
 pub use tables::top_type;
 
+pub(super) use alias::alias;
 pub use axis::static_axis;
 use axis::static_range;
 pub(super) use konst::const_int;
@@ -157,57 +159,6 @@ pub(super) fn slot(cx: &mut TyCx) -> SetTy {
         }
         (None, None) => SetTy::Open,
     }
-}
-
-pub(super) fn alias(
-    cx: &mut TyCx,
-    id: AliasId,
-    name: &str,
-    a: Vec<Ty>,
-    errors: &mut Vec<Msg>,
-) -> Ty {
-    let env = cx.env;
-    let decl = env.alias(id);
-    if a.len() != decl.generics.len() {
-        let (takes, found) = (decl.generics.len(), a.len());
-        return type_arg_count(&cx.item, name, takes, found, errors);
-    }
-    // An alias defined by itself is E0323 where it is declared (`alias_cycle`).
-    if cx.expanding.contains(&id) {
-        return Ty::Error(items_said(&decl.at.item, 0));
-    }
-    let mut expanding = cx.expanding.clone();
-    expanding.push(id);
-    let none = HashMap::new();
-    let mut inner = TyCx {
-        axes: None,
-        names: &|n: Sym| decl.names.get(&n).copied(),
-        env,
-        syms: cx.syms,
-        // What is wrong in the alias's own type is said there, not at each use of it.
-        item: decl.at.item.clone(),
-        generics: &decl.generics,
-        outer: cx.outer,
-        args: Some(&a),
-        expanding,
-        doms: if decl.program {
-            cx.doms
-        } else {
-            Doms::of(&none)
-        },
-        scoped: if decl.program { cx.scoped } else { &unscoped },
-        self_ty: None,
-        self_name: None,
-        rows: cx.rows,
-        ret_slots: cx.ret_slots,
-        next_set: cx.next_set,
-        top_ranges: cx.top_ranges,
-        any_range: None,
-        seen: None,
-    };
-    let t = conv(&mut inner, &decl.ty, errors);
-    (cx.ret_slots, cx.next_set) = (inner.ret_slots, inner.next_set);
-    t
 }
 
 /// `Seq<T>` written where a trait is wanted; an error said with no place is placed at it.
@@ -558,7 +509,9 @@ fn conv_targ(cx: &mut TyCx, t: &Type, errors: &mut Vec<Msg>) -> Ty {
                 if let Some(Named::Const(c)) = s.and_then(|s| cx.names.named(s)) {
                     scope::see_value(cx, seg, scope::TypeName::Const(c));
                     let k = cx.env.konst(c);
-                    return Ty::Const(ConstArg::At(k.item.at(k.init.syntax().span())));
+                    if let Some(init) = cx.env.node(&k.init) {
+                        return Ty::Const(ConstArg::At(k.item.at(init.span())));
+                    }
                 }
                 if run_time(s) {
                     return said_ty(
@@ -943,7 +896,7 @@ fn top_range(cx: &TyCx, re: &next::RangeExpr) -> Option<SourceId> {
     if !rows.iter().any(|r| r.at == at) {
         rows.push(TopRange {
             at: at.clone(),
-            range: re.clone(),
+            range: crate::decls::node_ref(item, re),
             reads,
         });
     }

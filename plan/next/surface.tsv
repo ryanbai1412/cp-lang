@@ -708,6 +708,7 @@ crates/cpl-items/src/lib.rs	mod records
 crates/cpl-items/src/lib.rs	mod seed
 crates/cpl-items/src/lib.rs	mod solve
 crates/cpl-items/src/lib.rs	mod sym
+crates/cpl-items/src/lib.rs	mod syntax_ref
 crates/cpl-items/src/lib.rs	mod views
 crates/cpl-items/src/lib.rs	use decls::Cx
 crates/cpl-items/src/lib.rs	use synth::{jagged, memo_clear_name, memo_key, SynthBody}
@@ -767,6 +768,10 @@ crates/cpl-items/src/sym.rs	fn collided
 crates/cpl-items/src/sym.rs	struct Syms
 crates/cpl-items/src/sym.rs	trait SymLookup
 crates/cpl-items/src/sym.rs	use cpl_base::sym::{hash, Sym}
+crates/cpl-items/src/syntax_ref.rs	fn ast_at
+crates/cpl-items/src/syntax_ref.rs	fn ast_of
+crates/cpl-items/src/syntax_ref.rs	fn cast
+crates/cpl-items/src/syntax_ref.rs	fn node_in
 crates/cpl-items/src/synth.rs	fn jagged
 crates/cpl-items/src/synth.rs	use body::SynthBody
 crates/cpl-items/src/synth.rs	use memo::{memo_clear_name, memo_key}

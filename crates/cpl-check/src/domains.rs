@@ -2,6 +2,7 @@
 //! ends, by which one written again is the same domain.
 
 use super::*;
+use cpl_items::syntax_ref::ast_at;
 
 #[derive(Clone, PartialEq)]
 pub struct DomInfo {
@@ -68,6 +69,19 @@ pub(crate) enum End {
 }
 
 impl Infer<'_> {
+    /// The signatures' ranges whose last read is the top-level `let` of `item`, filled after
+    /// it, once for the whole run (R02.10.3).
+    pub(super) fn top_ranges_after(&mut self, item: &ItemId, out: &mut Vec<TStmt>) {
+        let items = self.items;
+        for tr in items.ranges_after(item) {
+            let Some(range) = ast_at::<next::RangeExpr>(self.bodies, &tr.range) else {
+                continue;
+            };
+            let back = std::mem::replace(&mut self.b.item, tr.at.item.clone());
+            self.value_range_as(&range, Some(&tr.at), out);
+            self.b.item = back;
+        }
+    }
     /// The end `e` as an axis key: a literal, a `let` binding, or `+`, `-` or `*` of those. Any
     /// other end, a `var` included, can differ between two spellings, so its axis is its own.
     pub(super) fn end_of(&self, e: &TExpr) -> Option<End> {

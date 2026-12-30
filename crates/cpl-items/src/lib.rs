@@ -21,6 +21,7 @@ pub mod seed;
 mod show;
 pub mod solve;
 pub mod sym;
+pub mod syntax_ref;
 mod synth;
 pub mod views;
 pub use decls::Cx;
