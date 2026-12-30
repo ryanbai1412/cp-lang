@@ -8,15 +8,14 @@ impl Infer<'_> {
     /// The fn of core's `Domain` whose body is the intrinsic `op`.
     pub(super) fn domain_method(&self, op: DomainOp) -> Option<DomainFn> {
         let tr = self.rows.role_trait(Role::Positions)?;
-        let ms = &self.items.t(tr).methods;
-        let (n, &m) = ms
-            .iter()
-            .find(|(_, &m)| self.items.f(m).intrinsic == Some(Intrinsic::Domain(op)))?;
+        // In declaration order, so the fns it reads are the same each run.
+        let (n, m) = (self.methods.trait_fns(tr).into_iter())
+            .find(|&(_, m)| self.items.f(m).intrinsic == Some(Intrinsic::Domain(op)))?;
         let r = decls::TraitRef {
             tr,
             args: Vec::new(),
         };
-        Some((r, self.items.text(*n).to_string(), m))
+        Some((r, self.items.text(n).to_string(), m))
     }
     /// `v.ord` of a value whose type implements `Domain`, through the trait.
     pub(super) fn ordinal(&mut self, v: TExpr, ord: &DomainFn) -> TExpr {

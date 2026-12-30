@@ -96,10 +96,12 @@ impl Infer<'_> {
     pub(super) fn position_int(&mut self, e: TExpr) -> TExpr {
         if matches!(self.shallow_ref(&e.ty), Ty::Param(_)) {
             let items = self.items;
+            // In declaration order, so the fns it reads are the same each run.
             let ord = (self.rows.role_trait(Role::Positions).iter())
-                .flat_map(|tr| items.t(*tr).methods.values())
-                .find(|&&m| items.f(m).intrinsic == Some(Intrinsic::Domain(DomainOp::Ord)));
-            if let Some(&m) = ord {
+                .flat_map(|tr| self.methods.trait_fns(*tr))
+                .map(|(_, m)| m)
+                .find(|&m| items.f(m).intrinsic == Some(Intrinsic::Domain(DomainOp::Ord)));
+            if let Some(m) = ord {
                 self.reach(m);
             }
         }
