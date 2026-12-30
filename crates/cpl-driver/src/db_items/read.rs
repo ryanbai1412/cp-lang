@@ -49,7 +49,7 @@ reads! { d;
     ItemsS(a0: StructId) => <Decls as views::Items>::s(d, *a0).clone();
     ItemsT(a0: TraitId) => <Decls as views::Items>::t(d, *a0).clone();
     ItemsStructIds() => <Decls as views::Items>::struct_ids(d);
-    ItemsImp(a0: cpl_items::decls::ImplId) => <Decls as views::Items>::imp(d, *a0).clone();
+    ItemsImplGroup(a0: TraitId) => impl_group(d, *a0);
     ItemsImplRow(a0: cpl_items::decls::ImplId) => <Decls as views::Items>::impl_row(d, *a0);
     ItemsContextKey(a0: cpl_items::decls::ContextId) => <Decls as views::Items>::context_key(d, *a0).clone();
     ItemsContext(a0: cpl_items::decls::ContextId) => <Decls as views::Items>::context(d, *a0).clone();
@@ -59,7 +59,6 @@ reads! { d;
     ItemsDomRows(a0: cpl_ty::ty::DomId) => <Decls as views::Items>::dom_rows(d, a0);
     ItemsRanked(a0: TraitId) => <Decls as views::Items>::ranked(d, *a0).map(<[_]>::to_vec);
     ItemsImplsNamed(a0: Sym) => <Decls as views::Items>::impls_named(d, *a0).to_vec();
-    ItemsLive(a0: cpl_items::decls::ImplId) => <Decls as views::Items>::live(d, *a0);
     ItemsFnsOf(a0: cpl_base::ids::ItemId) => <Decls as views::Items>::fns_of(d, a0).to_vec();
     ItemsImplTraits(a0: Ty) => <Decls as views::Items>::impl_traits(d, a0);
     ItemsFnPlace(a0: FnId) => <Decls as views::Items>::fn_place(d, *a0);
@@ -143,6 +142,20 @@ reads! { d;
     TypeTablesOperator(a0: cpl_items::sym::Sym) => <Decls as views::TypeTables>::operator(d, *a0);
     TypeTablesGetter(a0: cpl_items::sym::Sym) => <Decls as views::TypeTables>::getter(d, *a0);
     TypeTablesTopType(a0: cpl_items::sym::Sym) => <Decls as views::TypeTables>::top_type(d, *a0).map(|(a, b)| (a.clone(), b.clone()));
+}
+
+/// Trait `tr`'s impls, each with whether a lookup may find it: what reading any one of them
+/// depends on.
+fn impl_group(
+    d: &Decls,
+    tr: TraitId,
+) -> Vec<(cpl_items::decls::ImplId, cpl_items::decls::ImplDecl, bool)> {
+    (<Decls as views::Items>::impls_by_trait(d, tr).iter())
+        .map(|&k| {
+            let im = <Decls as views::Items>::imp(d, k).clone();
+            (k, im, <Decls as views::Items>::live(d, k))
+        })
+        .collect()
 }
 
 impl Show for Read {

@@ -20,7 +20,7 @@ use cpl_items::views;
 use cpl_syntax::grammar::{Decorator, RoleMember};
 use cpl_ty::ty::{FnId, StructId, TraitId, Ty};
 use read::{DeclRead, Got, Read};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::hash::{Hash, Hasher};
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -34,6 +34,8 @@ pub(crate) struct DbItems<'a> {
     whole: OnceLock<Arc<Decls>>,
     /// Each `Read` recorded, by its hash.
     read: Mutex<Recorded>,
+    /// The impls whose group (`impl_group`) is recorded.
+    impls: Mutex<BTreeSet<cpl_items::decls::ImplId>>,
     basics: OnceLock<Arc<BasicsOf>>,
 }
 
@@ -82,6 +84,7 @@ impl<'a> DbItems<'a> {
             scope: scope.clone(),
             whole: OnceLock::new(),
             read: Mutex::default(),
+            impls: Mutex::default(),
             basics: OnceLock::new(),
         }
     }
@@ -117,6 +120,20 @@ impl<'a> DbItems<'a> {
         got
     }
     /// `r`'s answer, recorded, or `whole`'s when `decl_read` gave none.
+    /// Records the group of impl `i`, its trait's impls: a check scanning a trait's impls
+    /// reads one group, not each impl (std's check made 13M impl reads, 4.6M of them db reads).
+    /// Its key comes from `i`'s own decl, which that group holds: an edit that moves or
+    /// drops `i` changes the group recorded.
+    fn impl_group(&self, i: cpl_items::decls::ImplId) {
+        if self.impls.lock().is_ok_and(|s| s.contains(&i)) {
+            return;
+        }
+        let tr = <Decls as views::Items>::imp(self.whole(), i).trait_.tr;
+        self.read(Read::ItemsImplGroup(tr));
+        if let Ok(mut s) = self.impls.lock() {
+            s.insert(i);
+        }
+    }
     fn answer<T: Clone + 'static>(&self, r: Read, whole: impl FnOnce(&Decls) -> T) -> T {
         match self.read(r).as_ref().and_then(Got::get::<T>) {
             Some(t) => t.clone(),
@@ -196,7 +213,7 @@ impl views::Items for DbItems<'_> {
         })
     }
     fn imp(&self, i: cpl_items::decls::ImplId) -> &ImplDecl {
-        self.read(Read::ItemsImp(i));
+        self.impl_group(i);
         <Decls as views::Items>::imp(self.whole(), i)
     }
     fn impl_row(&self, i: cpl_items::decls::ImplId) -> usize {
@@ -243,7 +260,8 @@ impl views::Items for DbItems<'_> {
         <Decls as views::Items>::impls_named(self.whole(), name)
     }
     fn live(&self, i: cpl_items::decls::ImplId) -> bool {
-        self.answer(Read::ItemsLive(i), |w| <Decls as views::Items>::live(w, i))
+        self.impl_group(i);
+        <Decls as views::Items>::live(self.whole(), i)
     }
     fn fns_of(&self, item: &cpl_base::ids::ItemId) -> &[FnId] {
         self.read(Read::ItemsFnsOf(item.clone()));

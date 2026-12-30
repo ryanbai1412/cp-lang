@@ -318,7 +318,11 @@ each `decl_read` projection with its per-item query. Rule: a `DbItems` view that
 checks kept bodies against a fresh build). A view that answers an owned value takes it from `decl_read`'s
 answer rather than computing it twice; the projection still costs a cold `cpl check` of
 `std-models/rooted.cp` about 9% more CPU (1.72 s -> 1.88 s, release), paid back when I4-I7 stop
-recomputing `decls`.
+recomputing `decls`. Debug builds pay far more: std's check makes about 36M view calls, so
+`std_clean` went 24 s -> 71 s. A read of one impl now records its trait's impls together
+(`impl_group`): a search over a trait's impls made 4.6M of the 6.3M `decl_read` reads, one per
+impl, and 52 s is the result. The rest is per-call cost; I5's `impls_for` and the per-item
+queries must make a read cost about what an index into `decls` did.
 
 The checker's K8 (check.md section 8) is I3–I6. The library artifact is specified in
 `std-artifact.md` (migration steps p1.11 and p1.12, after I6); library items carry a `LibId`.
