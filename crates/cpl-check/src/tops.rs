@@ -106,6 +106,14 @@ impl Infer<'_> {
             self.read_top(&read);
         }
     }
+    /// A top-level domain's end slot keyed by the statement that makes it, so a later body names
+    /// it as `Named::Top` and a new top-level value renumbers none it reads (items.md I4c).
+    pub(super) fn key_top_slot(&mut self, slot: VarRef, name: &str, role: &str) {
+        let VarRef::Global(g) = slot else { return };
+        let key = (self.top_owner().0, name, role);
+        let id = cpl_ty::ty::TopValueId(cpl_base::ids::ItemNo::of_key(TOP_SLOT_SALT, &key));
+        self.tops.globals[g].binds = Some(id);
+    }
     /// A top-level `let` known to hold `r`: each body reads its name so (R04.4.24).
     pub(super) fn keep_top_let(&mut self, var: VarRef, r: (i64, i64)) {
         let VarRef::Global(g) = var else { return };
@@ -115,3 +123,6 @@ impl Infer<'_> {
         }
     }
 }
+
+/// The salt a top-level domain's end slot is keyed under (`key_top_slot`).
+const TOP_SLOT_SALT: u64 = 0x7059_510e;

@@ -40,8 +40,28 @@ impl BodyAnswer {
     /// lambdas, ranges and known `let` values of each top-level value it names
     /// ([`Self::value_read`]), so a new one reruns no other.
     pub fn top_read(&self) -> TopRead {
+        let keyed = |v: &VarRef| match v {
+            VarRef::Global(g) => match self.typed.locals.get(*g).and_then(|l| l.binds) {
+                Some(t) => VarRef::Named(cpl_ty::ty::Named::Top(t)),
+                None => *v,
+            },
+            VarRef::Local(_) | VarRef::Named(_) => *v,
+        };
+        let domains = (self.domains.iter())
+            .map(|(k, i)| {
+                let (lo, len) = (keyed(&i.lo), keyed(&i.len));
+                (
+                    k.clone(),
+                    super::DomInfo {
+                        lo,
+                        len,
+                        ..i.clone()
+                    },
+                )
+            })
+            .collect();
         TopRead {
-            domains: self.domains.clone(),
+            domains,
             ..TopRead::default()
         }
     }
@@ -319,6 +339,13 @@ impl Infer<'_> {
                 .any(|r| r.for_ == cpl_ty::ty::Ty::Dom(k.clone()))
             {
                 self.sticky.dom_rows.extend(self.items.dom_rows(k));
+            }
+        }
+        for (_, i) in &doms {
+            for end in [&i.lo, &i.len] {
+                if let VarRef::Named(cpl_ty::ty::Named::Top(t)) = end {
+                    self.load_top(*t, None);
+                }
             }
         }
         self.sticky.domains.extend(doms);

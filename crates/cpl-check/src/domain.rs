@@ -247,6 +247,8 @@ impl Infer<'_> {
                 Box::new(v(TK::Var(tmp))),
             )),
         ));
+        self.key_top_slot(first, name, "$lo");
+        self.key_top_slot(len, name, "$len");
         DomInfo {
             name: name.to_string(),
             len,

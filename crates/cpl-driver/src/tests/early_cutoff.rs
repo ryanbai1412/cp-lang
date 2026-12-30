@@ -296,15 +296,14 @@ fn adding_a_fresh_domain_renames_no_other() {
 
 const DOMS: &str = "fn halves(n: Int) -> (domain P, [P]Int):\n    domain J = 0..n\n    (J, [J] j => j.ord * 2)\n\nfn g(x: Int) -> Int = x + 1\n\nlet (H, t) = halves(3)\nprint(t[H.first] + g(1))\n";
 
-/// I4c: a top-level `let` above a domain's reruns every body: the domain's ends sit in slots
-/// after the top-level values', so the new value renumbers them in `top_read`'s domains. Target:
-/// key those slots by the statement that makes them, then 0. Ratchet down.
+/// I4c: a top-level `let` above a domain's checks no other body: the domain's end slots are
+/// keyed by the statement that makes them, so the new value renumbers none `top_read` names.
 #[test]
-fn a_new_top_level_let_checks_at_most_the_bodies_measured() {
+fn a_new_top_level_let_above_a_domain_checks_no_other_body() {
     let more = DOMS.replace("let (H, t)", "let v = 5\nprint(v)\nlet (H, t)");
     let (checked, lowered) = redone_from(DOMS, &more);
     assert!(
-        checked <= 33 && lowered == 0,
+        checked <= 1 && lowered == 0,
         "{checked} checked, {lowered} lowered"
     );
 }

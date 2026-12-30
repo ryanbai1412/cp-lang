@@ -372,10 +372,11 @@ whose `lambdas` gain the fn's. The steps, in order:
    `Named::Top`, so `read_globals` gives it none, and the same edit lowers 0 other bodies, down
    from 25.
 5. Left, measured 2026-12-30 (`early_cutoff.rs` ratchets):
-   - A top-level `let` above a domain's `let` checks 33 bodies: the domain's ends sit in slots
-     the top level makes after the top-level values' globals, so `top_read`'s domains renumber.
-     Fix: key those slots by the statement that makes them (`Named` gains a slot key that link
-     numbers, as `Named::Top`).
+   - A top-level `let` above a domain's `let` checked 33 bodies: the domain's ends sat in slots
+     the top level makes after the top-level values' globals, so `top_read`'s domains
+     renumbered. Done: each end slot binds a `TopValueId` keyed by its statement, domain and
+     role (`key_top_slot`), so `top_read` names it as `Named::Top`, link numbers it as any
+     top-level value, and the edit checks 1 body.
    - A new fn returning a `domain C` checks 34: every check declares each domain `decl_basics`
      lists (`alone_checker`). Fix: a body reads the domains it meets by `DomId`.
    - `SetTy::Global(g, k)` names a top-level global by its place, so a new fn-valued global

@@ -33,7 +33,7 @@ impl<'a> Infer<'a> {
         }
     }
     /// The number of the top-level item being checked, which owns what its statements make.
-    fn top_owner(&self) -> cpl_base::ids::ItemNo {
+    pub(super) fn top_owner(&self) -> cpl_base::ids::ItemNo {
         cpl_base::ids::ItemNo::of_key(0, &self.b.item)
     }
     /// What `body_of` has made of table `t`: a fn copy's own, or a top-level item's.
