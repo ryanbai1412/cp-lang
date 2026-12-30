@@ -293,8 +293,6 @@ crates/cpl-driver/src/linked.rs	struct Growing
 crates/cpl-driver/src/linked.rs	struct Lends
 crates/cpl-driver/src/linked.rs	struct Linked
 crates/cpl-driver/src/linked.rs	struct NeedsArray
-crates/cpl-driver/src/linked.rs	struct OwnCheck
-crates/cpl-driver/src/linked.rs	struct OwnErrors
 crates/cpl-driver/src/linked.rs	struct Requires
 crates/cpl-driver/src/linked.rs	struct Ret
 crates/cpl-driver/src/linked.rs	struct RetCycle
@@ -307,6 +305,7 @@ crates/cpl-driver/src/linked.rs	use const_queries::{ConstAt, ConstBatch, ConstRe
 crates/cpl-driver/src/linked.rs	use cpl_db::db::Shared
 crates/cpl-driver/src/linked.rs	use crate::front::queries::{declared, loaded, Declared, Scope, StdDeclared}
 crates/cpl-driver/src/linked.rs	use lowered::*
+crates/cpl-driver/src/linked.rs	use own_check::{OwnCheck, OwnErrors}
 crates/cpl-driver/src/linked/const_queries.rs	struct ConstAt
 crates/cpl-driver/src/linked/const_queries.rs	struct ConstBatch
 crates/cpl-driver/src/linked/const_queries.rs	struct ConstReads
@@ -318,6 +317,11 @@ crates/cpl-driver/src/linked/lowered.rs	struct LoweredCopy
 crates/cpl-driver/src/linked/lowered.rs	struct LoweredTop
 crates/cpl-driver/src/linked/lowered.rs	struct MarkedGlobals
 crates/cpl-driver/src/linked/lowered.rs	struct MarkedTop
+crates/cpl-driver/src/linked/own_check.rs	struct GroupErrors
+crates/cpl-driver/src/linked/own_check.rs	struct GroupKeys
+crates/cpl-driver/src/linked/own_check.rs	struct OwnCheck
+crates/cpl-driver/src/linked/own_check.rs	struct OwnErrors
+crates/cpl-driver/src/linked/own_check.rs	struct OwnGroup
 crates/cpl-driver/src/linked/reach.rs	struct CheckReach
 crates/cpl-driver/src/program.rs	enum Verdict
 crates/cpl-driver/src/program.rs	struct Grown
@@ -863,6 +867,8 @@ crates/cpl-own/src/lend.rs	fn mark
 crates/cpl-own/src/lend.rs	struct LendSig
 crates/cpl-own/src/lend.rs	trait LendSigs
 crates/cpl-own/src/lib.rs	fn check
+crates/cpl-own/src/lib.rs	fn check_of
+crates/cpl-own/src/lib.rs	fn in_order
 crates/cpl-own/src/lib.rs	use drops::expand_calls
 crates/cpl-own/src/lib.rs	use inputs::Cx
 crates/cpl-own/src/lib.rs	use lend::{mark as lend_marks, LendSig, LendSigs}

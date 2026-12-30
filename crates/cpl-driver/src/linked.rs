@@ -13,11 +13,13 @@ use cpl_db::db::{Computing, Db, DbError, Query};
 
 mod const_queries;
 mod lowered;
+mod own_check;
 mod reach;
 mod staged;
 pub use const_queries::{ConstAt, ConstBatch, ConstReads, ConstValue};
 pub(crate) use const_queries::{MarkedRunTop, RunTop};
 pub use lowered::*;
+pub use own_check::{OwnCheck, OwnErrors};
 pub(crate) use staged::{Optimized, Staged};
 use std::sync::Arc;
 
@@ -353,83 +355,6 @@ impl Query for Growing {
             }
         };
         Ok(Shared(Arc::new(crate::check::growing(&roots, &uses))))
-    }
-}
-
-/// `own_check(scope, build, tops)`: the ownership errors of each body of `scope`, by fn (`None`:
-/// the top level), each body checked once before link (R7).
-pub struct OwnCheck;
-#[derive(Clone, PartialEq, Eq)]
-pub struct OwnErrors {
-    pub errors: std::collections::BTreeMap<Option<cpl_ty::ty::FnId>, Vec<cpl_items::diag::Msg>>,
-}
-impl Query for OwnCheck {
-    type Key = (Scope, Build, bool);
-    type Value = Shared<OwnErrors>;
-    const NAME: &'static str = "own_check";
-    const STAGE: Topic = Topic::Own;
-    fn compute(
-        db: &Computing<Self>,
-        (scope, build, tops): &Self::Key,
-    ) -> Result<Self::Value, DbError> {
-        use cpl_ir::ir::FuncKey;
-        let d = declared(db, scope)?;
-        let mut groups: Vec<(Option<cpl_ty::ty::FnId>, Vec<cpl_ir::ir::Func<_>>)> = Vec::new();
-        let marked_fns = |s: &Scope, g| -> Result<Option<Vec<_>>, DbError> {
-            let m = marked(db, &(s.clone(), build.clone(), *tops, g))?;
-            Ok(m.map(|(group, _)| group))
-        };
-        let std = db.get::<StdDeclared>(&())?.0;
-        let of_std: std::collections::BTreeSet<_> = std.fns.ids().collect();
-        // Std is checked like any code: every body of it once, with no program (suite 4).
-        let globals = match scope {
-            Scope::Program(root) => {
-                let top = db.get::<MarkedTop>(&(root.clone(), build.clone()))?;
-                groups.push((None, top.0.funcs.clone()));
-                // A fn the compiler made is marked where a body said alone reaches it.
-                let said = |g: &_| !of_std.contains(g) && crate::answered_alone(&*d, *g);
-                for g in d.fns.ids().filter(said) {
-                    groups.extend(marked_fns(scope, g)?.map(|l| (Some(g), l)));
-                }
-                top.0.globals.clone()
-            }
-            Scope::Std => {
-                for &g in &of_std {
-                    groups.extend(marked_fns(scope, g)?.map(|l| (Some(g), l)));
-                }
-                Vec::new()
-            }
-        };
-        let mut owner: std::collections::BTreeMap<FuncKey, Option<cpl_ty::ty::FnId>> =
-            Default::default();
-        for (g, l) in &groups {
-            for f in l {
-                owner.entry(f.key.clone()).or_insert(*g);
-            }
-        }
-        let funcs = groups.iter().flat_map(|(_, l)| l.iter()).collect();
-        let view = crate::inputs::OwnView(&*d);
-        let said = cpl_own::check(&view, db.log(), funcs, &globals);
-        for (k, m) in &said {
-            let log = db.log();
-            cpl_base::ev!(
-                log,
-                Own,
-                Debug,
-                "lend.error",
-                body = db.shown(k).text(),
-                code = m.code.0,
-                text = &m.text
-            );
-        }
-        let mut errors: std::collections::BTreeMap<_, Vec<_>> = Default::default();
-        for (k, m) in said {
-            errors
-                .entry(owner.get(&k).copied().flatten())
-                .or_default()
-                .push(m);
-        }
-        Ok(Shared(Arc::new(OwnErrors { errors })))
     }
 }
 
