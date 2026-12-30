@@ -143,7 +143,13 @@ impl Query for TopRead {
     const NAME: &'static str = "top_read";
     const STAGE: Topic = Topic::Check;
     fn compute(db: &Computing<Self>, key: &Self::Key) -> Result<Self::Value, DbError> {
-        Ok(Shared(Arc::new(db.get::<Top>(key)?.0.top_read())))
+        let mut read = db.get::<Top>(key)?.0.top_read();
+        // A body declares a fresh domain it reads itself (`Infer::load_fresh`), so a new one
+        // changes no body's read.
+        let d = crate::db_items::DbItems::new(db, &Scope::Program(key.0.clone()));
+        read.domains
+            .retain(|(c, _)| !<_ as cpl_items::views::DomFacts>::fresh_dom(&d, c));
+        Ok(Shared(Arc::new(read)))
     }
 }
 

@@ -585,6 +585,7 @@ impl Infer<'_> {
         let Ty::Dom(i) = c.clone() else {
             return;
         };
+        self.load_fresh(&[&i]);
         let var = |r| TExpr {
             kind: TK::Var(r),
             ty: Ty::Int,

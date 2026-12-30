@@ -340,7 +340,7 @@ fn a_new_fresh_domain_checks_at_most_the_bodies_measured() {
     let thirds = "fn thirds(n: Int) -> (domain Q, [Q]Int):\n    domain J = 0..n\n    (J, [J] j => j.ord * 3)\n\nfn g(";
     let (checked, lowered) = redone_from(DOMS, &DOMS.replace("fn g(", thirds));
     assert!(
-        checked <= 33 && lowered <= 2,
+        checked <= 13 && lowered <= 2,
         "{checked} checked, {lowered} lowered"
     );
 }

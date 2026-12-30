@@ -680,6 +680,7 @@ impl Infer<'_> {
         span: Span,
         out: &mut Vec<TStmt>,
     ) -> crate::DomId {
+        self.load_fresh(&[c]);
         let (lo, len) = (self.sticky.domains[&c].lo, self.sticky.domains[&c].len);
         let var = |r| TExpr {
             kind: TK::Var(r),
@@ -708,6 +709,7 @@ impl Infer<'_> {
             _ => Vec::new(),
         };
         out.retain(|(c, _)| !binders.contains(c));
+        out.iter().for_each(|(c, _)| self.load_fresh(&[c]));
         out
     }
     /// A record's are named through its fields: `s.P` of `(s: S<V, _>, k: Int)`.

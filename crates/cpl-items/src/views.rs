@@ -332,7 +332,11 @@ pub trait DomFacts {
     /// The name a top-level `domain` line gives domain `c`.
     fn top_dom_name(&self, c: &cpl_ty::ty::DomId) -> Option<Sym>;
     /// Whether domain `c` is one a record's field makes fresh per value.
-    fn fresh_dom(&self, c: &cpl_ty::ty::DomId) -> bool;
+    fn fresh_dom(&self, c: &cpl_ty::ty::DomId) -> bool {
+        self.fresh_name(c).is_some()
+    }
+    /// The name fresh domain `c` is shown by: its `domain C` binder's.
+    fn fresh_name(&self, c: &cpl_ty::ty::DomId) -> Option<String>;
     /// Whether module `m` is reached by the program.
     fn seen(&self, m: ModId) -> bool;
 }
@@ -712,8 +716,10 @@ impl DomFacts for Decls {
     fn top_dom_name(&self, c: &cpl_ty::ty::DomId) -> Option<Sym> {
         self.top_dom_names.get(c).copied()
     }
-    fn fresh_dom(&self, c: &cpl_ty::ty::DomId) -> bool {
-        self.fresh_doms.iter().any(|f| f.0 == *c)
+    fn fresh_name(&self, c: &cpl_ty::ty::DomId) -> Option<String> {
+        (self.fresh_doms.iter())
+            .find(|f| f.0 == *c)
+            .map(|f| f.1.clone())
     }
     fn seen(&self, m: ModId) -> bool {
         self.seen(m)

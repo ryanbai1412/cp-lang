@@ -913,6 +913,7 @@ impl<'a> Infer<'a> {
         // The value first: a call's result sets `J`'s ends as it returns.
         let (mut pre, e) = self.held(e);
         for (j, c) in pairs {
+            self.load_fresh(&[&j, &c]);
             self.sticky.fresh_eq.push((j.clone(), c.clone()));
             let (from, to) = (&self.sticky.domains[&j], &self.sticky.domains[&c]);
             pre.push(TStmt::Assign(var(to.lo), var(from.lo)));

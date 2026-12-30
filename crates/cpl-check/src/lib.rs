@@ -899,6 +899,11 @@ impl<'a> Checker<'a> {
     pub fn fresh_dom(&mut self, i: DomId, name: &str) {
         let cx = &mut self.cx;
         let (lo, len) = (cx.tops.fresh_slot("$lo"), cx.tops.fresh_slot("$len"));
+        for (end, role) in [(lo, "$lo"), (len, "$len")] {
+            if let VarRef::Global(g) = end {
+                cx.tops.globals[g].binds = Some(tops::fresh_key(&i, role));
+            }
+        }
         cx.sticky.domains[&i] = DomInfo {
             name: name.to_string(),
             len,

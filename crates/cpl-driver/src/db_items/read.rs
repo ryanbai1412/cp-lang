@@ -142,7 +142,7 @@ reads! { d;
     MethodsTraitFns(a0: TraitId) => <Decls as views::Methods>::trait_fns(d, *a0);
     DomFactsTopDom(a0: Sym) => <Decls as views::DomFacts>::top_dom(d, *a0).cloned();
     DomFactsTopDomName(a0: cpl_ty::ty::DomId) => <Decls as views::DomFacts>::top_dom_name(d, a0);
-    DomFactsFreshDom(a0: cpl_ty::ty::DomId) => <Decls as views::DomFacts>::fresh_dom(d, a0);
+    DomFactsFreshName(a0: cpl_ty::ty::DomId) => <Decls as views::DomFacts>::fresh_name(d, a0);
     DomFactsSeen(a0: ModId) => <Decls as views::DomFacts>::seen(d, *a0);
     TypeTablesAlias(a0: AliasId) => <Decls as views::TypeTables>::alias(d, *a0).clone();
     TypeTablesKonst(a0: ConstId) => <Decls as views::TypeTables>::konst(d, *a0).clone();

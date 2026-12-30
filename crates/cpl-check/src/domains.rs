@@ -114,6 +114,13 @@ static UNDECLARED: DomInfo = DomInfo {
     axis: None,
 };
 
+impl DomInfo {
+    /// Whether this is what an undeclared domain reads as: nameless, with no ends.
+    pub fn undeclared(&self) -> bool {
+        *self == UNDECLARED
+    }
+}
+
 impl Domains {
     pub fn get(&self, k: &DomId) -> Option<&DomInfo> {
         self.0.get(k)
@@ -129,7 +136,10 @@ impl Domains {
     /// The domains a check declared or settled since `before`: what one body's answer owns.
     pub fn since(&self, before: &Domains) -> Vec<(DomId, DomInfo)> {
         (self.0.iter())
-            .filter(|(k, v)| before.0.get(*k) != Some(*v))
+            .filter(|(k, v)| match before.0.get(*k) {
+                Some(b) => b != *v,
+                None => !v.undeclared(),
+            })
             .map(|(k, v)| (k.clone(), v.clone()))
             .collect()
     }

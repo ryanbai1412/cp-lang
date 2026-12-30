@@ -131,6 +131,13 @@ fn own_place(
         DomValue::Len(_) => dom.len,
         DomValue::Lo(_) => dom.lo,
     };
+    // A body checked by key names a fresh domain's end slot by its key (`Named::Top`).
+    let var = match var {
+        VarRef::Named(cpl_ir::whole::Named::Top(t)) => (rows.iter())
+            .position(|r| r.binds == Some(t))
+            .map_or(var, VarRef::Global),
+        var => var,
+    };
     match var {
         // A top-level domain of the file is one shared variable. One inside a block is not: a loop makes a new one.
         VarRef::Global(g) if dom.owner.is_none() => {

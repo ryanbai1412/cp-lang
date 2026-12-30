@@ -6,6 +6,9 @@ use crate::front::queries::{Declared, StdDeclared};
 mod read;
 mod seed;
 pub(crate) use seed::{seeded, DeclSeed};
+mod doms;
+pub(crate) use doms::alone_checker;
+use doms::{DomKeys, DomKeysOf};
 mod tops;
 use tops::{TopValues, TopValuesOf};
 
@@ -58,13 +61,11 @@ pub(crate) struct DbItems<'a> {
 #[derive(Clone, Default, PartialEq)]
 pub(crate) struct BasicsOf {
     program: ModId,
-    dom_keys: Vec<cpl_ty::ty::DomId>,
-    fresh_doms: Vec<(cpl_ty::ty::DomId, String)>,
 }
 
 impl Show for BasicsOf {
     fn show(&self, _: &dyn Names, out: &mut Shown) {
-        out.count("dom_keys", self.dom_keys.len());
+        out.count("program", self.program.0);
     }
 }
 
@@ -78,11 +79,7 @@ impl Query for Basics {
     const STAGE: Topic = Topic::Decls;
     fn compute(db: &Computing<Self>, scope: &Scope) -> Result<Self::Value, DbError> {
         let d = crate::front::queries::declared(db, scope)?;
-        Ok(Shared(Arc::new(BasicsOf {
-            program: d.program,
-            dom_keys: d.dom_keys.clone(),
-            fresh_doms: d.fresh_doms.clone(),
-        })))
+        Ok(Shared(Arc::new(BasicsOf { program: d.program })))
     }
 }
 
@@ -168,9 +165,9 @@ impl<'a> DbItems<'a> {
         }
     }
     /// The domains decls declares, and the `domain C`s fns' results bind, with their names.
-    pub fn domains(&self) -> (&[cpl_ty::ty::DomId], &[(cpl_ty::ty::DomId, String)]) {
-        let b = self.basics();
-        (&b.dom_keys, &b.fresh_doms)
+    pub fn domains(&self) -> Arc<DomKeysOf> {
+        let got = self.db.get::<DomKeys>(&self.scope).map(|s| s.0);
+        crate::answered::answered(self.db, got)
     }
     /// The program's module, as `decl_basics` answers it.
     pub(crate) fn program(&self) -> ModId {
@@ -706,9 +703,9 @@ impl views::DomFacts for DbItems<'_> {
             <Decls as views::DomFacts>::top_dom_name(w, c)
         })
     }
-    fn fresh_dom(&self, c: &cpl_ty::ty::DomId) -> bool {
-        self.answer(Read::DomFactsFreshDom(c.clone()), |w| {
-            <Decls as views::DomFacts>::fresh_dom(w, c)
+    fn fresh_name(&self, c: &cpl_ty::ty::DomId) -> Option<String> {
+        self.answer(Read::DomFactsFreshName(c.clone()), |w| {
+            <Decls as views::DomFacts>::fresh_name(w, c)
         })
     }
     fn seen(&self, m: ModId) -> bool {
@@ -778,21 +775,4 @@ impl views::TopLevel for DbItems<'_> {
         });
         &tv.0
     }
-}
-
-/// A check of one item over the declarations it reads (items.md 7a, I3): the declared domains,
-/// with no program seed.
-pub(crate) fn alone_checker<'a>(
-    cx: crate::CheckCx<'a, DbItems<'_>>,
-    build: crate::Build,
-) -> cpl_check::Checker<'a> {
-    let (keys, fresh) = cx.d.domains();
-    let mut c = cpl_check::Checker::new(&cx, build);
-    for k in keys {
-        c.declared_dom(k.clone());
-    }
-    for (i, name) in fresh {
-        c.fresh_dom(i.clone(), name);
-    }
-    c
 }

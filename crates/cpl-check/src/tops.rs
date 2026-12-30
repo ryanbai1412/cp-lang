@@ -106,6 +106,41 @@ impl Infer<'_> {
             self.read_top(&read);
         }
     }
+    /// The fresh domains a fn's result `ret` binds, whose ends the fn sets (R02.9.3).
+    pub(super) fn load_fresh_in(&mut self, ret: &Ty) {
+        let mut held = Vec::new();
+        super::domain::doms_in(ret, &mut held);
+        let held: Vec<&DomId> = held.iter().filter(|c| self.doms.fresh_dom(c)).collect();
+        self.load_fresh(&held);
+    }
+    /// Fresh domains `cs`, for a body that reads by key and so declared none: each one's name,
+    /// and its ends read by key from the top level's globals (R02.9.4).
+    pub(super) fn load_fresh(&mut self, cs: &[&DomId]) {
+        for &c in cs {
+            if !self.keyed.by_key() || self.sticky.domains.get(c).is_some() {
+                continue;
+            }
+            let Some(name) = self.doms.fresh_name(c) else {
+                continue;
+            };
+            let [lo, len] = ["$lo", "$len"].map(|role| fresh_key(c, role));
+            self.load_top(lo, None);
+            self.load_top(len, None);
+            let end = |t| VarRef::Named(cpl_ty::ty::Named::Top(t));
+            self.sticky.domains[c] = DomInfo {
+                name,
+                len: end(len),
+                lo: end(lo),
+                within: (None, None),
+                owner: None,
+                count: None,
+                chars: false,
+                counted: false,
+                shown: Shown::Name,
+                axis: None,
+            };
+        }
+    }
     /// A top-level domain's end slot keyed by the statement that makes it, so a later body names
     /// it as `Named::Top` and a new top-level value renumbers none it reads (items.md I4c).
     pub(super) fn key_top_slot(&mut self, slot: VarRef, name: &str, role: &str) {
@@ -126,3 +161,10 @@ impl Infer<'_> {
 
 /// The salt a top-level domain's end slot is keyed under (`key_top_slot`).
 const TOP_SLOT_SALT: u64 = 0x7059_510e;
+const FRESH_SLOT_SALT: u64 = 0x6672_6573;
+
+/// The key of fresh domain `c`'s `role` end (`$lo`, `$len`): the same in every body, so a body
+/// reads the slot by key and a new fresh domain renumbers none (R02.9.4).
+pub(super) fn fresh_key(c: &DomId, role: &str) -> cpl_ty::ty::TopValueId {
+    cpl_ty::ty::TopValueId(cpl_base::ids::ItemNo::of_key(FRESH_SLOT_SALT, &(c, role)))
+}

@@ -76,6 +76,7 @@ impl crate::Infer<'_> {
         params: &[LocalId],
         body: Option<&next::FnBody>,
     ) {
+        self.load_fresh_in(&self.b.env.ret.0.clone());
         let f = self.items.f(id);
         let (item, decl) = (&f.item, decl_of(body).unwrap_or(f.span.span));
         let env = &self.b.env;

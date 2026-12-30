@@ -48,6 +48,7 @@ impl BodyAnswer {
             VarRef::Local(_) | VarRef::Named(_) => *v,
         };
         let domains = (self.domains.iter())
+            .filter(|(_, i)| !i.undeclared())
             .map(|(k, i)| {
                 let (lo, len) = (keyed(&i.lo), keyed(&i.len));
                 (
