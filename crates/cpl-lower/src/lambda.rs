@@ -91,7 +91,7 @@ impl Lw<'_> {
             body: stmts,
             ret: info.ret.clone(),
             region: info.yields.clone().map(|t| (Hands::Owned, t)),
-            line: self.line(body.span),
+            written: self.user(body.span),
             maker: Some(self.scope.maker.clone()),
             shown: "lambda".into(),
             guards: self.scope.guards.clone(),

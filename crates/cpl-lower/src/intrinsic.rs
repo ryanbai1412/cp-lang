@@ -56,7 +56,7 @@ pub(super) fn value_intrinsics(lw: &mut Lw) -> Vec<Func<Ty>> {
             moving: false,
             declared: Vec::new(),
             fast: None,
-            line: lw.lines.program_line(&fd.span),
+            written: crate::written(&fd.span),
             sites,
             origins,
             views: Vec::new(),

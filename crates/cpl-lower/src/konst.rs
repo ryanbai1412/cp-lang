@@ -20,7 +20,7 @@ pub fn lower_const(v: &ItemIn, c: cpl_base::ids::ItemNo, row: &Local, tf: &Typed
             body,
             ret: tf.ret.clone(),
             region: None,
-            line: lw.lines.program_line(&item.at(tf.body.span)),
+            written: crate::written(&item.at(tf.body.span)),
             maker: None,
             shown: row.name.clone(),
             guards: Vec::new(),

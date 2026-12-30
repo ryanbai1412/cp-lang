@@ -63,7 +63,6 @@ pub fn lower(
     top: &BodyAnswer,
     checks: Checks,
     values: &dyn Consts,
-    lines: &dyn cpl_items::views::Lines,
 ) -> Lowered {
     let mut funcs: BTreeMap<FuncKey, Func<Ty>> = BTreeMap::new();
     let rows = &top.typed.locals;
@@ -74,7 +73,6 @@ pub fn lower(
     let v = ItemIn {
         items: d,
         facts: d,
-        lines,
         globals: &tys,
         rows,
         checked: &checked,
@@ -170,12 +168,11 @@ pub trait LowerInputs: Signatures + cpl_items::views::FnFacts {}
 impl<T: Signatures + cpl_items::views::FnFacts + ?Sized> LowerInputs for T {}
 
 /// What lowering one body reads beyond the body, each answered by its key: the items it names,
-/// its lines, the globals' types as the top level left them, which fns have a checked body, the
+/// the globals' types as the top level left them, which fns have a checked body, the
 /// lambdas it owns and the checks kept where it is.
 pub struct ItemIn<'a> {
     pub items: &'a dyn Signatures,
     pub facts: &'a dyn cpl_items::views::FnFacts,
-    pub lines: &'a dyn cpl_items::views::Lines,
     pub globals: &'a [Ty],
     pub rows: &'a [Local],
     pub checked: &'a dyn Fn(FnId) -> bool,
@@ -238,7 +235,7 @@ pub fn lower_copy(v: &ItemIn, key: FuncKey, g: FnId, tf: &TypedFn) -> Lowered {
             params,
             ret: tf.ret.clone(),
             region: (tf.region.clone()).map(|(cell, t)| (Hands::of(cell, fd.lends.is_some()), t)),
-            line: lw.lines.program_line(&fd.span),
+            written: written(&fd.span),
             fast,
             ..Head::unit(
                 key,
@@ -268,4 +265,9 @@ fn start(lw: &mut Lw, key: FuncKey, off: &ItemId, tf: &TypedFn) {
     lw.scope.off = off.clone();
     lw.f = Frame::of_body(locals.clone(), tf.ret.clone(), off);
     lw.body = Body::of_body(tf, lw.items);
+}
+
+/// Whether `at` is in the user's file (Rtrace.1).
+fn written(at: &cpl_base::ids::SourceId) -> bool {
+    &*at.item.module == cpl_items::modules::PROGRAM
 }

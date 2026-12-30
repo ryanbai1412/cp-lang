@@ -10,7 +10,7 @@ fn a_lowered_local_keeps_its_name() {
     let f = front(src, &Roots::std(), None, Checks::CHECKED);
     assert!(f.diags.is_empty(), "{:?}", f.diags);
     let g = (f.top.funcs.iter().chain(&f.written))
-        .find(|g| g.name == "f" && g.line != 0)
+        .find(|g| g.name == "f" && g.written)
         .expect("f is lowered");
     assert_eq!(g.names.len(), g.locals.len());
     for n in ["xs", "total"] {
@@ -24,7 +24,7 @@ fn a_lowered_expr_keeps_its_site() {
     let f = front(src, &Roots::std(), None, Checks::CHECKED);
     assert!(f.diags.is_empty(), "{:?}", f.diags);
     let g = (f.top.funcs.iter().chain(&f.written))
-        .find(|g| g.name == "f" && g.line != 0)
+        .find(|g| g.name == "f" && g.written)
         .expect("f is lowered");
     let ret = (g.body.iter())
         .find_map(|s| match s {
@@ -63,7 +63,7 @@ fn a_lowered_loop_keeps_its_body_site() {
     let f = front(src, &Roots::std(), None, Checks::CHECKED);
     assert!(f.diags.is_empty(), "{:?}", f.diags);
     let g = (f.top.funcs.iter().chain(&f.written))
-        .find(|g| g.name == "f" && g.line != 0)
+        .find(|g| g.name == "f" && g.written)
         .expect("f is lowered");
     let site = (g.body.iter())
         .find_map(|s| match s {
@@ -81,7 +81,7 @@ fn a_lowered_walk_keeps_its_body_site() {
     let f = front(src, &Roots::std(), None, Checks::CHECKED);
     assert!(f.diags.is_empty(), "{:?}", f.diags);
     let g = (f.top.funcs.iter().chain(&f.written))
-        .find(|g| g.name == "f" && g.line != 0)
+        .find(|g| g.name == "f" && g.written)
         .expect("f is lowered");
     let (site, body) = (g.body.iter())
         .find_map(|s| match s {

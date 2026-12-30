@@ -23,7 +23,7 @@ fn func<T: IrStage>(locals: Vec<T>, body: Vec<Stmt<T>>, ret: T) -> Func<T> {
         body,
         ret,
         region: None,
-        line: 0,
+        written: false,
         sites: vec![
             ItemId::file(crate::ids::FileId::new("m"), "m".into()).at(cpl_diag::Span::new(0, 0))
         ],

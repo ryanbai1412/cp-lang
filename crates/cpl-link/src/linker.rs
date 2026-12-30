@@ -64,7 +64,7 @@ impl<'a> Linker<'a> {
     pub(crate) fn closed(&mut self, roots: &Roots) {
         let d = self.v.decls;
         let mut closed: Vec<FuncKey> = (roots.fns.iter())
-            .filter(|k| self.body(k).is_some_and(|g| g.line != 0))
+            .filter(|k| self.body(k).is_some_and(|g| g.written))
             .filter(|k| matches!(k, FuncKey::Decl(f) if closed_fn(d, *f)))
             .cloned()
             .collect();

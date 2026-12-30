@@ -620,7 +620,7 @@ pub fn call_stack<T: IrStage>(
         .into_iter()
         .filter_map(|(f, o)| {
             let g = funcs.get(f)?;
-            (g.line != 0 || matches!(g.key, FuncKey::Main))
+            (g.written || matches!(g.key, FuncKey::Main))
                 .then(|| format!("{} (line {})", g.shown, line(o)))
         })
         .collect();

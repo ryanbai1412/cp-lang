@@ -1055,7 +1055,7 @@ fn a_lambda_names_the_copy_that_makes_it() {
     let f = front(src, &Roots::std(), None, Checks::CHECKED);
     assert!(f.diags.is_empty(), "{:?}", f.diags);
     let makers: Vec<ir::FuncKey> = (f.top.funcs.iter().chain(&f.written))
-        .filter(|g| matches!(g.key, ir::FuncKey::Lambda(_)) && g.line != 0)
+        .filter(|g| matches!(g.key, ir::FuncKey::Lambda(_)) && g.written)
         .filter(|g| {
             let maker = g.maker.as_ref().expect("a lambda has a maker");
             f.top.funcs.iter().any(|w| &w.key == maker) || f.written.iter().any(|w| &w.key == maker)
@@ -1063,7 +1063,7 @@ fn a_lambda_names_the_copy_that_makes_it() {
         .filter_map(|g| g.maker.clone())
         .collect();
     let add = (f.top.funcs.iter().chain(&f.written))
-        .find(|g| g.name == "add" && g.line != 0)
+        .find(|g| g.name == "add" && g.written)
         .and_then(|g| g.key.decl())
         .expect("add is lowered");
     assert!(makers.contains(&ir::FuncKey::Main), "{makers:?}");

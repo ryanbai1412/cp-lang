@@ -8,8 +8,7 @@ use cpl_items::decls;
 use cpl_items::modules::{Loaded, Text};
 use cpl_syntax::ast::{self, AstNode};
 use cpl_syntax::SyntaxNode;
-use std::collections::BTreeMap;
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::OnceLock;
 
 /// Bodies read through the per-item queries, so a check depends only on the items it reads and
 /// an edit inside one item leaves every other item's check standing (db.md, early cutoff). A
@@ -19,13 +18,7 @@ pub(crate) struct DbBodies<'a> {
     db: &'a Db,
     scope: Scope,
     whole: OnceLock<std::sync::Arc<Loaded>>,
-    /// Per program item read for its lines: the line it starts on and where each later line
-    /// starts within it.
-    lines: Mutex<BTreeMap<cpl_base::ids::ItemId, ItemLines>>,
 }
-
-/// The line an item starts on, and where each later line starts within it.
-type ItemLines = (u32, Arc<[u32]>);
 
 impl<'a> DbBodies<'a> {
     pub fn new(db: &'a Db, scope: &Scope) -> DbBodies<'a> {
@@ -33,33 +26,7 @@ impl<'a> DbBodies<'a> {
             db,
             scope: scope.clone(),
             whole: OnceLock::new(),
-            lines: Mutex::default(),
         }
-    }
-}
-
-impl cpl_items::views::Lines for DbBodies<'_> {
-    fn program_line(&self, at: &cpl_base::ids::SourceId) -> u32 {
-        // Only the program's own lines are shown (Rtrace.1).
-        if &*at.item.module != cpl_base::ids::PROGRAM {
-            return 0;
-        }
-        let mut lines = self.lines.lock().unwrap_or_else(|e| e.into_inner());
-        let (first, within) = lines.entry(at.item.clone()).or_insert_with(|| {
-            let first = answered(
-                self.db,
-                self.db.get::<crate::front::items::ItemLine>(&at.item),
-            );
-            let text = cpl_items::views::Bodies::item(self, &at.item)
-                .map(|i| i.syntax().text().to_string())
-                .unwrap_or_default();
-            let within = text
-                .match_indices('\n')
-                .map(|(i, _)| i as u32 + 1)
-                .collect();
-            (first.unwrap_or(0), within)
-        });
-        *first + within.partition_point(|s| *s <= at.span.start) as u32
     }
 }
 

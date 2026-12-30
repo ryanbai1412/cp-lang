@@ -320,12 +320,6 @@ pub fn cycle(edges: &[(String, String, Option<SourceId>)]) -> Option<(String, Op
         .find_map(|m| visit(m, &out, &mut state, &mut Vec::new()))
 }
 
-impl crate::views::Lines for Loaded {
-    fn program_line(&self, at: &SourceId) -> u32 {
-        Loaded::program_line(self, at)
-    }
-}
-
 /// Its modules and the groups it imports, by place.
 impl cpl_base::show::Show for StdComponent {
     fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {

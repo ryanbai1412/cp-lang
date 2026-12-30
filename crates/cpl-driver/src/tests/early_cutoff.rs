@@ -54,6 +54,14 @@ fn a_blank_line_above_an_item_checks_at_most_the_bodies_measured() {
     assert!(bodies <= 1, "{bodies} bodies");
 }
 
+/// A lowered fn carries no line (P1): a line added above every item lowers and marks none again.
+#[test]
+fn a_blank_line_above_every_item_lowers_no_body() {
+    let n = reran(BASE, &format!("\n{BASE}"));
+    let n = |q: &str| n.get(q).copied().unwrap_or(0);
+    assert_eq!((n("lowered"), n("lends")), (0, 0));
+}
+
 #[test]
 fn a_comment_after_the_last_item_checks_no_body() {
     assert_eq!(redone(&format!("{BASE}// done\n")), (0, 0));

@@ -345,8 +345,10 @@ pub struct Func<T: IrStage> {
     pub ret: T,
     /// Set for a generator or a lender: how it hands the caller's code a value, and its type.
     pub region: Option<(Hands, T)>,
-    /// Where it is written: its line in the user's file, 0 inside std (`Site`).
-    pub line: u32,
+    /// Whether it is written in the user's file: std's fns and the ones the compiler makes
+    /// are not, and a trace shows none of them (Rtrace.1). No line: a fn's lowered form does
+    /// not change when lines above it do.
+    pub written: bool,
     /// Where each of its sites (`Site`) is.
     pub sites: Vec<crate::ids::SourceId>,
     /// Per site, what a trap there names: its number in `Program::origins`, 0 for none (site 0,

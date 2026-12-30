@@ -194,14 +194,12 @@ crates/cpl-driver/src/front/items.rs	struct Dividers
 crates/cpl-driver/src/front/items.rs	struct FileNodes
 crates/cpl-driver/src/front/items.rs	struct Item
 crates/cpl-driver/src/front/items.rs	struct ItemAt
-crates/cpl-driver/src/front/items.rs	struct ItemLine
 crates/cpl-driver/src/front/items.rs	struct ItemNames
 crates/cpl-driver/src/front/items.rs	struct ItemNodes
 crates/cpl-driver/src/front/items.rs	struct ItemOf
 crates/cpl-driver/src/front/items.rs	struct ItemSpans
 crates/cpl-driver/src/front/items.rs	struct Items
 crates/cpl-driver/src/front/items.rs	struct Libraries
-crates/cpl-driver/src/front/items.rs	struct LineStarts
 crates/cpl-driver/src/front/items.rs	struct ModuleFile
 crates/cpl-driver/src/front/items.rs	struct Parse
 crates/cpl-driver/src/front/items.rs	struct Parsed
@@ -770,7 +768,6 @@ crates/cpl-items/src/views.rs	trait FnFacts
 crates/cpl-items/src/views.rs	trait ImplChoice
 crates/cpl-items/src/views.rs	trait ItemErrors
 crates/cpl-items/src/views.rs	trait Items
-crates/cpl-items/src/views.rs	trait Lines
 crates/cpl-items/src/views.rs	trait MarkSearches
 crates/cpl-items/src/views.rs	trait Marks
 crates/cpl-items/src/views.rs	trait Names

@@ -361,7 +361,7 @@ mod tests {
             body,
             ret: CTy::Int,
             region: None,
-            line: 0,
+            written: false,
             sites: vec![],
             origins: vec![],
             shown: String::new(),

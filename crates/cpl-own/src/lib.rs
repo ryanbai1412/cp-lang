@@ -37,8 +37,7 @@ pub fn check<'a>(
     let mut errors = cache::cache_calls(d, &funcs);
     // A trait's required method has no body to check; each impl's has its own.
     let bodied = |f: &&Func<Ty>| !f.key.decl().is_some_and(|g| d.bodiless(g));
-    let mut fs: Vec<_> = funcs.iter().copied().filter(bodied).collect();
-    fs.sort_by_key(|f| (f.line, &f.shown));
+    let fs: Vec<_> = funcs.iter().copied().filter(bodied).collect();
     errors.extend(escape::lenders_lend(fs));
     let tys = globals.iter().map(|g| g.ty.clone()).collect();
     let rows: Vec<_> = globals.iter().map(|g| g.row.clone()).collect();

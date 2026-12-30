@@ -14,8 +14,6 @@ pub(super) struct Lw<'a> {
     pub(super) infos: &'a BTreeMap<LambdaId, LambdaInfo>,
     /// The globals' rows as the checker bound them.
     pub(super) rows: &'a [Local],
-    /// Where each line of the source starts, and how many of them are std.
-    pub(super) lines: &'a dyn cpl_items::views::Lines,
     /// The globals' types, a lent mark added where one is bound to a value that lends.
     pub(super) globals: &'a [Ty],
     pub(super) out: Out,
@@ -114,7 +112,7 @@ pub(super) struct Head {
     pub(super) body: Vec<Stmt<Ty>>,
     pub(super) ret: Ty,
     pub(super) region: Option<(Hands, Ty)>,
-    pub(super) line: u32,
+    pub(super) written: bool,
     pub(super) maker: Option<FuncKey>,
     pub(super) shown: String,
     pub(super) guards: Vec<Guard>,
@@ -142,7 +140,7 @@ impl Head {
             body,
             ret: Ty::Unit,
             region: None,
-            line: 0,
+            written: false,
             maker: None,
             shown,
             guards: Vec::new(),
@@ -260,7 +258,7 @@ impl Frame {
             body: head.body,
             ret: head.ret,
             region: head.region,
-            line: head.line,
+            written: head.written,
             sites: self.sites,
             origins: self.origins,
             views: Vec::new(),
@@ -419,12 +417,6 @@ impl Lw<'_> {
     pub(super) fn user(&self, span: Span) -> bool {
         !self.body.made && &*self.scope.off.at(span).item.module == cpl_items::modules::PROGRAM
     }
-    pub(super) fn line(&self, span: Span) -> u32 {
-        if self.body.made {
-            return 0;
-        }
-        self.lines.program_line(&self.scope.off.at(span))
-    }
     /// Whether a check of `kind` is made where the code being lowered is (R09.4).
     pub(super) fn keeps(&mut self, kind: CheckKind) -> bool {
         kind.name().is_none_or(|n| self.kept(n))
@@ -443,7 +435,6 @@ pub(super) fn lw<'a>(v: &ItemIn<'a>) -> Lw<'a> {
         checked: v.checked,
         infos: v.lambdas,
         rows: v.rows,
-        lines: v.lines,
         globals: v.globals,
         out: Out::default(),
         body: Body {
