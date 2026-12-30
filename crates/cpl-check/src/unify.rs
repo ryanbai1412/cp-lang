@@ -1173,29 +1173,12 @@ fn consts_in(values: &dyn Consts, t: &Ty) -> Ty {
         },
         e => e.clone(),
     };
-    let boxed = |t: &Ty| Box::new(consts_in(values, t));
     match t {
         Ty::Const(c) => {
             const_int(values, c).map_or_else(|| t.clone(), |k| Ty::Const(ConstArg::Int(k)))
         }
         Ty::RangeEnds { lo, hi, inclusive } => Ty::range_ends(end(lo), end(hi), *inclusive),
-        Ty::RangeTo(e, m, lo, k) => Ty::RangeTo(boxed(e), *m, *lo, *k),
-        Ty::Raw(e) => Ty::Raw(boxed(e)),
-        Ty::Ref(e) => Ty::Ref(boxed(e)),
-        Ty::Lent(e) => Ty::Lent(boxed(e)),
-        Ty::Mut(e) => Ty::Mut(boxed(e)),
-        Ty::Lends(e) => Ty::Lends(boxed(e)),
-        Ty::Struct(d, ts, ss) => Ty::Struct(
-            *d,
-            ts.iter().map(|t| consts_in(values, t)).collect(),
-            ss.clone(),
-        ),
-        Ty::Fn(ps, r, s) => Ty::Fn(
-            ps.iter().map(|t| consts_in(values, t)).collect(),
-            boxed(r),
-            s.clone(),
-        ),
-        _ => t.clone(),
+        t => t.map_parts(&mut |t| consts_in(values, t), &mut |s| s.clone()),
     }
 }
 

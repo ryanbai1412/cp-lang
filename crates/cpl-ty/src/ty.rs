@@ -540,52 +540,26 @@ impl Subst<'_> {
     }
 }
 
-/// Replaces each result slot of a signature's result type.
 /// Every type parameter `t` mentions.
 pub fn params_in(t: &Ty, out: &mut std::collections::BTreeSet<usize>) {
     match t {
         Ty::Param(i) => {
             out.insert(*i);
         }
-        Ty::Raw(e)
-        | Ty::Ref(e)
-        | Ty::Lent(e)
-        | Ty::Mut(e)
-        | Ty::Lends(e)
-        | Ty::RangeTo(e, ..)
-        | Ty::Walked(e, _) => params_in(e, out),
-        Ty::RangeEnds { lo, hi, .. } => [lo, hi].into_iter().for_each(|e| match e {
-            End::Of(t) => params_in(t, out),
-            End::Lit(_) | End::Global { .. } => {}
+        t => t.each_part(&mut |p| {
+            if let crate::walk::Part::Ty(t) = p {
+                params_in(t, out);
+            }
         }),
-        Ty::Struct(_, ts, _) => ts.iter().for_each(|t| params_in(t, out)),
-        Ty::Fn(ps, r, _) => ps.iter().chain([&**r]).for_each(|t| params_in(t, out)),
-        _ => {}
     }
 }
 
+/// `t` with each result slot of a signature's result type replaced by `f`'s set.
 pub fn map_slots(t: &Ty, f: &dyn Fn(usize) -> SetTy) -> Ty {
-    let set = |s: &SetTy| match s {
+    t.map_parts(&mut |t| map_slots(t, f), &mut |s| match s {
         SetTy::RetSlot(k) => f(*k),
         other => other.clone(),
-    };
-    match t {
-        Ty::Raw(e) => Ty::Raw(Box::new(map_slots(e, f))),
-        Ty::Ref(e) => Ty::Ref(Box::new(map_slots(e, f))),
-        Ty::Mut(e) => Ty::Mut(Box::new(map_slots(e, f))),
-        Ty::Lends(e) => Ty::Lends(Box::new(map_slots(e, f))),
-        Ty::Struct(d, ts, ss) => Ty::Struct(
-            *d,
-            ts.iter().map(|t| map_slots(t, f)).collect(),
-            ss.iter().map(set).collect(),
-        ),
-        Ty::Fn(ps, r, s) => Ty::Fn(
-            ps.iter().map(|t| map_slots(t, f)).collect(),
-            Box::new(map_slots(r, f)),
-            set(s),
-        ),
-        other => other.clone(),
-    }
+    })
 }
 
 impl Ty {

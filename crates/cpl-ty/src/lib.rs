@@ -8,3 +8,4 @@ pub mod prim;
 pub mod roles;
 pub mod show;
 pub mod ty;
+pub mod walk;

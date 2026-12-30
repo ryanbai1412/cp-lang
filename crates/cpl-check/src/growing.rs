@@ -1,6 +1,7 @@
 //! R08.2.10: a generic fn may not reach itself, directly or through other fns, with a type or a
 //! set of closures that grows on every call, since everything monomorphizes (E0319).
 use super::*;
+use cpl_ty::walk::Part;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 /// A type parameter or a set parameter of a fn.
@@ -75,31 +76,14 @@ impl Named<'_> {
     fn ty(&mut self, t: &Ty, depth: i64, out: &mut Vec<(Slot, i64)>) {
         match t {
             Ty::Param(i) | Ty::AnyRange(i) => out.push((Slot::Ty(*i), depth)),
-            Ty::Raw(t)
-            | Ty::Ref(t)
-            | Ty::Lent(t)
-            | Ty::Mut(t)
-            | Ty::Lends(t)
-            | Ty::RangeTo(t, ..) => self.ty(t, depth + 1, out),
-            Ty::RangeEnds { lo, hi, .. } => {
-                for e in [lo, hi] {
-                    if let End::Of(t) = e {
-                        self.ty(t, depth + 1, out);
-                    }
-                }
-            }
-            Ty::Struct(_, ts, ss) => {
-                ts.iter().for_each(|t| self.ty(t, depth + 1, out));
-                ss.iter().for_each(|s| self.set(s, depth + 1, out));
-            }
-            Ty::Fn(ps, r, s) => {
-                ps.iter()
-                    .chain([&**r])
-                    .for_each(|t| self.ty(t, depth + 1, out));
-                self.set(s, depth + 1, out);
-            }
             Ty::Clo(c) => self.clo(c, depth + 1, out),
-            _ => {}
+            // A walked field's type stays opaque here, as before the walker: link refuses the
+            // growth a walk alone makes (R08.2.13).
+            Ty::Walked(..) => {}
+            t => t.each_part(&mut |p| match p {
+                Part::Ty(t) => self.ty(t, depth + 1, out),
+                Part::Set(s) => self.set(s, depth + 1, out),
+            }),
         }
     }
     fn set(&mut self, s: &SetTy, depth: i64, out: &mut Vec<(Slot, i64)>) {

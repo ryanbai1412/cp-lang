@@ -1003,6 +1003,7 @@ crates/cpl-ty/src/lib.rs	mod prim
 crates/cpl-ty/src/lib.rs	mod roles
 crates/cpl-ty/src/lib.rs	mod show
 crates/cpl-ty/src/lib.rs	mod ty
+crates/cpl-ty/src/lib.rs	mod walk
 crates/cpl-ty/src/order.rs	fn sort_in
 crates/cpl-ty/src/order.rs	trait Keys
 crates/cpl-ty/src/order.rs	trait Ordered
@@ -1045,3 +1046,4 @@ crates/cpl-ty/src/ty.rs	type LocalId
 crates/cpl-ty/src/ty.rs	use crate::cause::{Cause, DiagRef, Layer}
 crates/cpl-ty/src/ty.rs	use grew::grew
 crates/cpl-ty/src/ty/grew.rs	fn grew
+crates/cpl-ty/src/walk.rs	enum Part
