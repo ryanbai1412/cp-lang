@@ -39,3 +39,40 @@ fn slow_a_std_group_checked_alone_says_what_each_module_does() {
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
+
+/// W3: a std body reads nothing of the program that loads it (R08.5.2: no orphan impls), so the
+/// answer of each body in a module a program loads is the one std's own scope gives, and every
+/// program can share it.
+#[test]
+fn slow_a_std_bodys_answer_is_the_same_under_a_program() {
+    let dir = env!("CARGO_MANIFEST_DIR");
+    let mut differ = vec![];
+    for name in ["cco23p5", "cco16p3", "ccc19s4"] {
+        let path = format!("{dir}/../../tests/v02-snapshot/{name}/port.cp");
+        let (db, root) = alone(&std::fs::read_to_string(path).unwrap(), &Roots::std());
+        let build = Build::program(None, Checks::CHECKED);
+        let _ = crate::compile(&db, &root, false, &build, None);
+        let std = db.get::<crate::front::queries::StdDeclared>(&()).unwrap().0;
+        let seen = crate::front::queries::loaded(&db, &crate::linked::Scope::Program(root.clone()))
+            .seen
+            .clone();
+        let loads = |f: &cpl_ty::ty::FnId| seen.get(std.f(*f).module.0).copied().unwrap_or(false);
+        for f in std
+            .fns
+            .ids()
+            .filter(|f| loads(f) && crate::answered_alone(&*std, *f))
+        {
+            let at = |scope, tops| db.get::<crate::linked::Body>(&(scope, build.clone(), tops, f));
+            let program = at(crate::linked::Scope::Program(root.clone()), true).ok();
+            if program != at(crate::linked::Scope::Std, false).ok() {
+                differ.push(format!("{name}: {}", std.f(f).name));
+            }
+        }
+    }
+    assert!(
+        differ.is_empty(),
+        "{} differ: {:?}",
+        differ.len(),
+        &differ[..differ.len().min(12)]
+    );
+}
