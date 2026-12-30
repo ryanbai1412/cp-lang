@@ -241,6 +241,14 @@ tooling built on it needs (Ryan, 2026-12-28):
    - the 269 `arch-allow.toml` exceptions burned to 0 (108 wildcard arms, 78 fn-lines,
      37 hash-order, 27 file-lines, 11 cells, 8 others), wildcard arms first: a `_ =>` on a
      compiler enum hides the case a new variant needs (2026-12-29).
+     How (2026-12-30): a tree (`Ty`, `TK`, `TStmt`) is walked through its one exhaustive
+     walker (`Ty::each_part`/`map_parts` in `cpl_ty::walk`, `TExpr::each`, `TStmt::each`); a
+     fold names the variants it treats specially and hands the rest to the walker, so a new
+     variant is walked everywhere once the walker matches it. A catch-all stays only as a
+     one-shape test ("is this a `Struct` of role R"), written `let .. else` or `if let`. The
+     first walks moved had skipped parts: an E0805 leak inside a `fields(x)` walk was
+     accepted (now a case), `free_vars` skipped an `Ordinal`'s operand, and `params_in`,
+     `map_slots` and `consts_in` each skipped some of `Walked`, `Lent` and `Clo`.
 9. **Goals each workstream is measured by** (2026-12-29): correct (0 wrong accepts or
    rejects), one semantics (backends never quietly differ), diagnostics (one root error, at
    the right node, with its reason and a fix that compiles), editor truth (every name
