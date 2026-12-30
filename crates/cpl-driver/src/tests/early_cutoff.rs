@@ -196,10 +196,12 @@ fn a_body_edit_that_changes_domain_kinds_checks_the_caller_again() {
 }
 
 /// I4b: a body that writes a new record type makes its struct and derived impls, so every body
-/// that searched those traits' impls checks again (63 bodies, most of them std's). The target is
-/// the edited body alone, once I5's `impls_for` answers each search by value. Ratchet down.
+/// that searched those traits' impls checks again: 63 bodies, most of them std's, then 26 once
+/// names are read one by one and impl groups and member searches are keyed by struct. The
+/// target is the edited body alone, once I5's `impls_for` answers each search by value.
+/// Ratchet down.
 #[test]
 fn a_body_edit_adding_a_record_checks_at_most_the_bodies_measured() {
     let edited = BASE.replace("f(y) * 2", "(lo: y, hi: 2).hi * f(y)");
-    assert!(redone_from(BASE, &edited).0 <= 63);
+    assert!(redone_from(BASE, &edited).0 <= 26);
 }

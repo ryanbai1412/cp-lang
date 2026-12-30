@@ -301,7 +301,7 @@ one, cpl-db `cycle.rs`); a signature edit reruns 1 body (46 of 89 before I3a's `
 | I3 | every query of 2a first as a projection of today's `decls(root)` (`scope`, `role` and `top_value`, today's `global`, among them, since nothing can show them right until their readers switch), cut off by value; views become extension traits over `items::Cx`; bodies read only `items::Cx` | `incr.signature-edit-local` |
 | I4 | `collect` stops reading bodies (2a); synthesized items keyed (2c) | invariant 1's test; record type counter |
 | I4a | domain kinds read from the fn's own body only (invariant 1's exception), per item | a body edit that keeps kinds reruns no caller (`early_cutoff`; done 12-30: callers read `needs_array(f)`, not `body(f)`) |
-| I4b | records and tuples keyed by their field names (2c), made where a type names them, not by scanning every body (`records::written`) | record type counter; a body edit adding a record reruns no other body (`early_cutoff`: 63 today; the new record's derived impls change its traits' `ItemsImplGroup` and `ItemsImplsNamed` reads, which I5's `impls_for` answers by value; narrowing `impl_choices` to the receiver's struct alone left it at 63, because every `imp(k)` records `k`'s trait-wide group, the price of `std_clean` 71 s -> 52 s) |
+| I4b | records and tuples keyed by their field names (2c), made where a type names them, not by scanning every body (`records::written`) | record type counter; a body edit adding a record reruns no other body (`early_cutoff`: 63 -> 26 on 12-30, see I4b below; the rest are member searches whose `ItemsImplsNamedFor` list gained the record's impls, which I5's `impls_for` answers by value) |
 | I4c | memo fns, derived impls and fresh domains keyed by (origin item, kind, k) | renumbering test; `fresh_doms`, `dom_keys` deleted |
 | I5 | `module_index`, `members`, `impls_for`, `role` computed per module; first-match lookups 5 -> 0; role conflict/missing; member and bound searches leave cpl-check | `incr.impl-edit-local`; ambiguity cases; std firewall test; a typo'd trait gives one diagnostic and method calls on its head stay typed |
 | I6 | the driver's direct `Decls` reaches (index, `front`, `linked`) move to queries | `arch.no-decls-reach` (checks.toml) at 0 |
@@ -323,6 +323,18 @@ recomputing `decls`. Debug builds pay far more: std's check makes about 36M view
 (`impl_group`): a search over a trait's impls made 4.6M of the 6.3M `decl_read` reads, one per
 impl, and 52 s is the result. The rest is per-call cost; I5's `impls_for` and the per-item
 queries must make a read cost about what an index into `decls` did.
+
+I4b (2026-12-30): a body adding a record reran 63 bodies, for three reasons found by logging
+each stale dependency of `body`. (1) Every check read the whole name table in `decl_basics`, so
+a new name reran every body: names are now read one by one (`Read::SymsHas`, through
+`Views::syms: &dyn SymLookup`); a name's id is its text's hash, so whether it is declared is all
+a read can see change. (2) A read of one impl recorded its trait's whole group: groups are now
+keyed by (trait, the impl's struct head). (3) A member search read every impl naming the method:
+`impls_named_for(name, head)` reads only those that may fit the receiver's struct. 63 -> 26, and
+`std_clean` 52 s -> 30 s. Narrowing (3) alone, or (2) and (3) without (1), left 63: the
+dependencies hid each other. With fewer reads changing, a kept body now re-asks `decl_read`
+about ids an edit removed, which panicked; a read whose argument names nothing in `decls`
+answers `Gone` (`Present`, `a_read_of_an_id_decls_no_longer_has_answers_gone`).
 
 The checker's K8 (check.md section 8) is I3–I6. The library artifact is specified in
 `std-artifact.md` (migration steps p1.11 and p1.12, after I6); library items carry a `LibId`.

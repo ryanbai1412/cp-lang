@@ -237,6 +237,10 @@ pub trait Items: Texts + crate::paths::Paths {
     fn ranked(&self, tr: TraitId) -> Option<&[crate::decls::ImplId]>;
     /// The impls that write a fn named `name`, by index.
     fn impls_named(&self, name: Sym) -> &[crate::decls::ImplId];
+    /// The live impls that write a fn named `name` and may be for a value of struct `head`
+    /// (any value when none): what a member search reads, so a new struct's impls are no
+    /// change to a search for another's members.
+    fn impls_named_for(&self, name: Sym, head: Option<StructId>) -> Vec<ImplDecl>;
     /// Whether a lookup may find impl `i` (R11.3.4).
     fn live(&self, i: crate::decls::ImplId) -> bool;
     /// The fns item `item` writes, in the order they were declared.
@@ -445,6 +449,14 @@ impl Items for Decls {
     }
     fn impls_named(&self, name: Sym) -> &[crate::decls::ImplId] {
         self.impls_by_member.get(&name).map_or(&[], Vec::as_slice)
+    }
+    fn impls_named_for(&self, name: Sym, head: Option<StructId>) -> Vec<ImplDecl> {
+        (Items::impls_named(self, name).iter())
+            .filter(|&&k| Items::live(self, k))
+            .map(|&k| &self.impls[k])
+            .filter(|im| !matches!((head, &im.for_), (Some(s), Ty::Struct(t, ..)) if s != *t))
+            .cloned()
+            .collect()
     }
     fn live(&self, i: crate::decls::ImplId) -> bool {
         Decls::live(self, &self.impls[i])

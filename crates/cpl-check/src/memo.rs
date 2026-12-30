@@ -297,7 +297,7 @@ impl Infer<'_> {
 /// type parameters and no lend.
 fn memo_table(
     fd: &next::FnDecl,
-    syms: &Syms,
+    syms: &dyn cpl_items::sym::SymLookup,
     names: &dyn views::Names,
     module: ModId,
 ) -> Option<StructId> {

@@ -43,13 +43,15 @@ pub(crate) struct DbItems<'a> {
     /// [`Read`], for the reads a check makes most (std's: `f` 12M, `t` 6M).
     decls_read: Mutex<(BTreeSet<FnId>, BTreeSet<StructId>, BTreeSet<TraitId>)>,
     basics: OnceLock<Arc<BasicsOf>>,
+    /// The names whose [`Read::SymsHas`] is recorded, by id.
+    syms_read: Mutex<BTreeSet<u64>>,
 }
 
-/// What every check reads before its body: the names, the program's module and its top-level
-/// values, each equal across an edit that adds no name and no top-level value.
+/// What every check reads before its body: the program's module, its top-level values and its
+/// domains, each equal across an edit that adds no top-level value or domain. Names are read
+/// one by one ([`Read::SymsHas`]), so a name new to the program reruns no check.
 #[derive(Clone, Default, PartialEq)]
 pub(crate) struct BasicsOf {
-    syms: cpl_items::sym::Syms,
     program: ModId,
     top_values: Vec<cpl_items::decls::TopValue>,
     dom_keys: Vec<cpl_ty::ty::DomId>,
@@ -58,7 +60,6 @@ pub(crate) struct BasicsOf {
 
 impl Show for BasicsOf {
     fn show(&self, _: &dyn Names, out: &mut Shown) {
-        out.count("names", self.syms.len());
         out.count("top_values", self.top_values.len());
     }
 }
@@ -74,7 +75,6 @@ impl Query for Basics {
     fn compute(db: &Computing<Self>, scope: &Scope) -> Result<Self::Value, DbError> {
         let d = crate::front::queries::declared(db, scope)?;
         Ok(Shared(Arc::new(BasicsOf {
-            syms: d.syms.clone(),
             program: d.program,
             top_values: d.top_values.to_vec(),
             dom_keys: d.dom_keys.clone(),
@@ -93,6 +93,7 @@ impl<'a> DbItems<'a> {
             impls: Mutex::default(),
             decls_read: Mutex::default(),
             basics: OnceLock::new(),
+            syms_read: Mutex::default(),
         }
     }
     /// Today's `decls(root)`, which `decls` answers without fail: it reads no query that may
@@ -135,8 +136,13 @@ impl<'a> DbItems<'a> {
         if self.impls.lock().is_ok_and(|s| s.contains(&i)) {
             return;
         }
-        let tr = <Decls as views::Items>::imp(self.whole(), i).trait_.tr;
-        self.read(Read::ItemsImplGroup(tr));
+        let im = <Decls as views::Items>::imp(self.whole(), i);
+        let head = if let Ty::Struct(s, ..) = im.for_ {
+            Some(s)
+        } else {
+            None
+        };
+        self.read(Read::ItemsImplGroup(im.trait_.tr, head));
         if let Ok(mut s) = self.impls.lock() {
             s.insert(i);
         }
@@ -186,8 +192,37 @@ impl crate::check_cx::ItemViews for DbItems<'_> {
             doms: self,
             tables: self,
             top: self,
-            syms: &b.syms,
+            syms: self,
             program: b.program,
+        }
+    }
+}
+
+impl cpl_items::sym::SymLookup for DbItems<'_> {
+    fn get(&self, text: &str) -> Option<Sym> {
+        self.has(Sym::of(text));
+        self.whole().syms.get(text)
+    }
+    fn text(&self, s: Sym) -> &str {
+        self.has(s);
+        self.whole().syms.text(s)
+    }
+    fn find(&self, s: Sym) -> Option<&str> {
+        self.has(s);
+        self.whole().syms.find(s)
+    }
+}
+
+impl DbItems<'_> {
+    /// Records whether name `s` is declared, once per check: an id is its text's hash, so that
+    /// is all a name read can see change.
+    fn has(&self, s: Sym) {
+        if (self.syms_read.lock()).is_ok_and(|r| r.contains(&s.0)) {
+            return;
+        }
+        self.read(Read::SymsHas(s));
+        if let Ok(mut r) = self.syms_read.lock() {
+            r.insert(s.0);
         }
     }
 }
@@ -275,6 +310,11 @@ impl views::Items for DbItems<'_> {
     fn impls_named(&self, name: Sym) -> &[cpl_items::decls::ImplId] {
         self.read(Read::ItemsImplsNamed(name));
         <Decls as views::Items>::impls_named(self.whole(), name)
+    }
+    fn impls_named_for(&self, name: Sym, head: Option<StructId>) -> Vec<ImplDecl> {
+        self.answer(Read::ItemsImplsNamedFor(name, head), |w| {
+            <Decls as views::Items>::impls_named_for(w, name, head)
+        })
     }
     fn live(&self, i: cpl_items::decls::ImplId) -> bool {
         self.impl_group(i);

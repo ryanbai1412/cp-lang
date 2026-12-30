@@ -75,6 +75,8 @@ pub fn collided(had: &str, text: &str, s: Sym) -> Sym {
 pub trait SymLookup {
     fn get(&self, text: &str) -> Option<Sym>;
     fn text(&self, s: Sym) -> &str;
+    /// The text of `s`, when it is one of these names.
+    fn find(&self, s: Sym) -> Option<&str>;
 }
 
 impl SymLookup for Syms {
@@ -83,6 +85,9 @@ impl SymLookup for Syms {
     }
     fn text(&self, s: Sym) -> &str {
         Syms::text(self, s)
+    }
+    fn find(&self, s: Sym) -> Option<&str> {
+        Syms::find(self, s)
     }
 }
 

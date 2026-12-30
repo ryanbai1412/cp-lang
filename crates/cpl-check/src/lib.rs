@@ -7,7 +7,7 @@ use cpl_base::ids::{ItemId, ItemKey, SourceId};
 use cpl_base::unbuilt::Unbuilt;
 use cpl_diag::Span;
 use cpl_items::decls::{self, ImplDecl, Impls, ModId, Named, Owner, Role, SelfMode, TraitRef};
-use cpl_items::sym::{Sym, Syms};
+use cpl_items::sym::{Sym, SymLookup};
 use cpl_items::views::{self as views, Items, TypeTables};
 use cpl_items::{diag, kind_name, modules, records};
 use cpl_syntax::ast::{self as next, AstNode};
@@ -340,7 +340,7 @@ fn live_impls<'a>(items: &'a dyn Items, tr: TraitId) -> impl Iterator<Item = &'a
 }
 /// The global top-level value `t` binds, as a check that does not read the top level's answer
 /// sees it: its type unobserved, silently (check.md 4.1).
-pub fn top_global(syms: &Syms, t: &cpl_items::decls::TopValue) -> Local {
+pub fn top_global(syms: &dyn SymLookup, t: &cpl_items::decls::TopValue) -> Local {
     Local {
         binds: None,
         name: syms.text(t.name).to_string(),
@@ -470,7 +470,7 @@ struct Infer<'a> {
     methods: &'a dyn views::Methods,
     doms: &'a dyn views::DomFacts,
     tables: &'a dyn TypeTables,
-    syms: &'a Syms,
+    syms: &'a dyn SymLookup,
     /// The program's module.
     program: ModId,
     /// What a constant expression's value is, worked out by the driver's evaluator.
@@ -813,7 +813,7 @@ pub struct Views<'a> {
     pub doms: &'a dyn views::DomFacts,
     pub tables: &'a dyn TypeTables,
     pub top: &'a dyn views::TopLevel,
-    pub syms: &'a Syms,
+    pub syms: &'a dyn SymLookup,
     /// The program's module.
     pub program: ModId,
 }
@@ -1666,13 +1666,13 @@ pub(crate) struct BodySyms {
 
 impl BodySyms {
     /// The id `text` already has, a declaration's or this body's, without making one.
-    pub(crate) fn of(&self, syms: &Syms, text: &str) -> Option<Sym> {
+    pub(crate) fn of(&self, syms: &dyn SymLookup, text: &str) -> Option<Sym> {
         let s = Sym::of(text);
         let had = (syms.find(s)).or_else(|| self.texts.get(&s).map(|t| t.as_str()));
         had.map(|t| cpl_items::sym::collided(t, text, s))
     }
     /// The id of `text`: a declaration's, or else one of this body's own.
-    pub(crate) fn intern(&mut self, syms: &Syms, text: &str) -> Sym {
+    pub(crate) fn intern(&mut self, syms: &dyn SymLookup, text: &str) -> Sym {
         if let Some(s) = self.of(syms, text) {
             return s;
         }
@@ -1681,29 +1681,29 @@ impl BodySyms {
         s
     }
     /// The names a type written in this body finds: the declarations' and this body's own.
-    pub(crate) fn over<'s>(&'s self, syms: &'s Syms) -> BodyNames<'s> {
+    pub(crate) fn over<'s>(&'s self, syms: &'s dyn SymLookup) -> BodyNames<'s> {
         BodyNames { syms, body: self }
     }
     /// The text of `s`, a declaration's id or one of this body's.
-    pub(crate) fn text<'s>(&'s self, syms: &'s Syms, s: Sym) -> &'s str {
-        match self.texts.get(&s) {
-            Some(t) => t,
-            None => syms.text(s),
-        }
+    pub(crate) fn text<'s>(&'s self, syms: &'s dyn SymLookup, s: Sym) -> &'s str {
+        (self.texts.get(&s)).map_or_else(|| syms.text(s), String::as_str)
     }
 }
 
 pub(crate) struct BodyNames<'a> {
-    syms: &'a Syms,
+    syms: &'a dyn SymLookup,
     body: &'a BodySyms,
 }
 
-impl cpl_items::sym::SymLookup for BodyNames<'_> {
+impl SymLookup for BodyNames<'_> {
     fn get(&self, text: &str) -> Option<Sym> {
         self.body.of(self.syms, text)
     }
     fn text(&self, s: Sym) -> &str {
         self.body.text(self.syms, s)
+    }
+    fn find(&self, s: Sym) -> Option<&str> {
+        (self.body.texts.get(&s).map(|t| t.as_str())).or_else(|| self.syms.find(s))
     }
 }
 

@@ -324,6 +324,10 @@ impl<I: Numbered, T> Keyed<I, T> {
         }
         .by_place()
     }
+    /// Whether `i` has a row here: an id kept from an earlier `decls` may not.
+    pub fn has(&self, i: I) -> bool {
+        self.pos.contains_key(&i.no().0)
+    }
     /// The id of the `r`-th row built.
     pub fn id_at(&self, r: usize) -> I {
         I::of(ItemNo(self.nos[r]))

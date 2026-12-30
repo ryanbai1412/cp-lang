@@ -24,7 +24,7 @@ impl Tops {
     pub(super) fn new(
         top_values: &[cpl_items::decls::TopValue],
         keyed: &dyn Keyed,
-        syms: &Syms,
+        syms: &dyn cpl_items::sym::SymLookup,
     ) -> Tops {
         Tops {
             globals: (top_values.iter())

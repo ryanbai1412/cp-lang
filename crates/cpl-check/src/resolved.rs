@@ -173,7 +173,12 @@ pub(super) struct Called<'n> {
 
 impl<'n> Called<'n> {
     /// The member name `text` written at `span`, its token's id `id`.
-    pub fn written(syms: &Syms, text: &'n str, span: Span, id: NodeId) -> Self {
+    pub fn written(
+        syms: &dyn cpl_items::sym::SymLookup,
+        text: &'n str,
+        span: Span,
+        id: NodeId,
+    ) -> Self {
         Called {
             text,
             sym: syms.get(text),
@@ -182,7 +187,7 @@ impl<'n> Called<'n> {
         }
     }
     /// A member name the checker made for a form, at the text the form stands for.
-    pub fn made(syms: &Syms, text: &'n str, span: Span) -> Self {
+    pub fn made(syms: &dyn cpl_items::sym::SymLookup, text: &'n str, span: Span) -> Self {
         Called {
             text,
             sym: syms.get(text),

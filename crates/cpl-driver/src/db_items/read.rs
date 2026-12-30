@@ -32,9 +32,15 @@ macro_rules! reads {
                 }
             }
 
+            /// The view's answer, or [`Gone`] when an argument names nothing in `$d`: a
+            /// check kept from an earlier `decls` asks again about the ids it read, and an
+            /// edit may have removed one.
             fn project(&self, $d: &Decls) -> Got {
                 match self {
-                    $(Read::$v($($a),*) => got($e),)*
+                    $(Read::$v($($a),*) => match true $(&& $a.present($d))* {
+                        true => got($e),
+                        false => got(Gone),
+                    },)*
                 }
             }
         }
@@ -42,6 +48,8 @@ macro_rules! reads {
 }
 
 reads! { d;
+    // `true`; `Gone` when the name is not declared.
+    SymsHas(a0: Sym) => true;
     TextsText(a0: Sym) => <Decls as views::Texts>::text(d, *a0).to_string();
     PathsPath(a0: ItemNo) => <Decls as cpl_items::paths::Paths>::path(d, *a0);
     ItemsRangesAfter(a0: cpl_base::ids::ItemId) => <Decls as views::Items>::ranges_after(d, a0).into_iter().cloned().collect::<Vec<_>>();
@@ -49,7 +57,7 @@ reads! { d;
     ItemsS(a0: StructId) => <Decls as views::Items>::s(d, *a0).clone();
     ItemsT(a0: TraitId) => <Decls as views::Items>::t(d, *a0).clone();
     ItemsStructIds() => <Decls as views::Items>::struct_ids(d);
-    ItemsImplGroup(a0: TraitId) => impl_group(d, *a0);
+    ItemsImplGroup(a0: TraitId, a1: Option<StructId>) => impl_group(d, *a0, *a1);
     ItemsImplRow(a0: cpl_items::decls::ImplId) => <Decls as views::Items>::impl_row(d, *a0);
     ItemsContextKey(a0: cpl_items::decls::ContextId) => <Decls as views::Items>::context_key(d, *a0).clone();
     ItemsContext(a0: cpl_items::decls::ContextId) => <Decls as views::Items>::context(d, *a0).clone();
@@ -58,6 +66,7 @@ reads! { d;
     ItemsImplsByTraitHead(a0: TraitId, a1: Option<StructId>) => <Decls as views::Items>::impls_by_trait_head(d, *a0, *a1).to_vec();
     ItemsDomRows(a0: cpl_ty::ty::DomId) => <Decls as views::Items>::dom_rows(d, a0);
     ItemsRanked(a0: TraitId) => <Decls as views::Items>::ranked(d, *a0).map(<[_]>::to_vec);
+    ItemsImplsNamedFor(a0: Sym, a1: Option<StructId>) => <Decls as views::Items>::impls_named_for(d, *a0, *a1);
     ItemsImplsNamed(a0: Sym) => <Decls as views::Items>::impls_named(d, *a0).to_vec();
     ItemsFnsOf(a0: cpl_base::ids::ItemId) => <Decls as views::Items>::fns_of(d, a0).to_vec();
     ItemsImplTraits(a0: Ty) => <Decls as views::Items>::impl_traits(d, a0);
@@ -149,8 +158,9 @@ reads! { d;
 fn impl_group(
     d: &Decls,
     tr: TraitId,
+    head: Option<StructId>,
 ) -> Vec<(cpl_items::decls::ImplId, cpl_items::decls::ImplDecl, bool)> {
-    (<Decls as views::Items>::impls_by_trait(d, tr).iter())
+    (<Decls as views::Items>::impls_by_trait_head(d, tr, head).iter())
         .map(|&k| {
             let im = <Decls as views::Items>::imp(d, k).clone();
             (k, im, <Decls as views::Items>::live(d, k))
@@ -189,6 +199,82 @@ impl Got {
     }
 }
 
+/// The answer to a read whose argument names nothing in `decls`.
+#[derive(PartialEq)]
+struct Gone;
+
+/// Whether a read's argument names something in `decls`, so its view answers without panic.
+trait Present {
+    fn present(&self, d: &Decls) -> bool;
+}
+
+macro_rules! present_in {
+    ($($t:ty => $f:ident;)*) => {
+        $(impl Present for $t {
+            fn present(&self, d: &Decls) -> bool {
+                d.$f.has(*self)
+            }
+        })*
+    };
+}
+present_in! {
+    FnId => fns;
+    StructId => structs;
+    TraitId => traits;
+    cpl_items::decls::ImplId => impls;
+    AliasId => aliases;
+    ConstId => consts;
+    cpl_items::decls::ContextId => contexts;
+}
+
+impl Present for Sym {
+    fn present(&self, d: &Decls) -> bool {
+        d.syms.find(*self).is_some()
+    }
+}
+
+impl Present for ModId {
+    fn present(&self, d: &Decls) -> bool {
+        self.0 < d.views.len()
+    }
+}
+
+impl<T: Present> Present for Option<T> {
+    fn present(&self, d: &Decls) -> bool {
+        self.as_ref().is_none_or(|t| t.present(d))
+    }
+}
+
+impl<T: Present> Present for Vec<T> {
+    fn present(&self, d: &Decls) -> bool {
+        self.iter().all(|t| t.present(d))
+    }
+}
+
+/// Arguments that are values, not ids into `decls`.
+macro_rules! always_present {
+    ($($t:ty),*) => {
+        $(impl Present for $t {
+            fn present(&self, _: &Decls) -> bool {
+                true
+            }
+        })*
+    };
+}
+always_present!(
+    bool,
+    usize,
+    String,
+    Ty,
+    Role,
+    Decorator,
+    RoleMember,
+    ItemNo,
+    cpl_base::ids::ItemId,
+    cpl_ty::ty::DomId,
+    cpl_ty::ty::TopValueId
+);
+
 fn got<T: PartialEq + Send + Sync + 'static>(t: T) -> Got {
     Got(Arc::new(t))
 }
@@ -215,5 +301,22 @@ impl Query for DeclRead {
     fn compute(db: &Computing<Self>, (scope, r): &Self::Key) -> Result<Self::Value, DbError> {
         let d = crate::front::queries::declared(db, scope)?;
         Ok(r.project(&d))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A check kept from an earlier `decls` asks again about ids an edit removed: each read
+    /// answers `Gone`, not a panic.
+    #[test]
+    fn a_read_of_an_id_decls_no_longer_has_answers_gone() {
+        let d = Decls::default();
+        let gone = got(Gone);
+        assert!(Read::ItemsF(FnId(ItemNo(7))).project(&d) == gone);
+        assert!(Read::ItemsS(StructId(ItemNo(7))).project(&d) == gone);
+        assert!(Read::TextsText(Sym::of("nope")).project(&d) == gone);
+        assert!(Read::SymsHas(Sym::of("nope")).project(&d) == gone);
     }
 }

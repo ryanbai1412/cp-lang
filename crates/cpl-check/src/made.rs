@@ -117,7 +117,7 @@ fn type_values(a: &next::TypeAlias) -> Option<(String, Vec<String>, Vec<next::Ex
 
 impl Body {
     /// The type `type Z = Mod(p)` made, by its name `n` (R03.5.1).
-    pub(super) fn made_type(&self, syms: &Syms, n: &str) -> Option<Ty> {
+    pub(super) fn made_type(&self, syms: &dyn cpl_items::sym::SymLookup, n: &str) -> Option<Ty> {
         self.env.types.get(&self.env.syms.of(syms, n)?).cloned()
     }
 }

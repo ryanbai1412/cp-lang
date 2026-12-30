@@ -422,13 +422,16 @@ impl<'a> Impls<'a> {
     ) -> Vec<(TraitRef, Member)> {
         // A value's member has a `self`: `Domain.at(x)` is not `Int`'s `at`.
         let pick = |f: &FnDecl| f.self_mode != SelfMode::None && pick(f);
-        let live = (self.items.impls_named(name).iter())
-            .filter(|&&k| self.items.live(k))
-            .map(|&k| self.items.imp(k))
-            .chain(
-                (self.rows.into_iter().flat_map(Rows::iter))
-                    .filter(|im| (self.items.t(im.trait_.tr).methods).contains_key(&name)),
-            );
+        let head = if let Ty::Struct(s, ..) = recv {
+            Some(*s)
+        } else {
+            None
+        };
+        let named = self.items.impls_named_for(name, head);
+        let live = (named.iter()).chain(
+            (self.rows.into_iter().flat_map(Rows::iter))
+                .filter(|im| (self.items.t(im.trait_.tr).methods).contains_key(&name)),
+        );
         let mut found: Vec<(u8, TraitRef, Member)> = Vec::new();
         for im in live {
             let sets = match recv {
