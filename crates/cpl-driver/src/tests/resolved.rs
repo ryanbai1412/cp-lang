@@ -428,3 +428,39 @@ fn a_body_reading_only_its_parameter_names_it() {
         .collect();
     assert_eq!(reads.len(), 1, "{:?}", typed.resolved);
 }
+
+/// A getter default the fn does not check, as `= self`, still names its receiver: the header's
+/// `self` binds it and the read is named from that (K7c).
+#[test]
+fn a_getter_default_names_its_receiver() {
+    let src = "trait Tagged<T>:\n    @get fn tag(self) -> T = self\nimpl Tagged<Int> for Int\nfn tag_of<A: Tagged<Int>>(a: A) -> Int = a.tag\nprint(tag_of(3), tag_of((tag: 4)))\n";
+    let typed = checked(src, "tag");
+    let got: Vec<_> = (typed.resolved.iter())
+        .map(|r| (text_at(src, "trait Tagged", r.at.node), r.to.clone()))
+        .collect();
+    let me = ty::VarRef::Local(typed.self_local.expect("`tag` has a receiver"));
+    let want = [
+        ("self", check::Resolution::Binds(me)),
+        ("self", check::Resolution::Var(me)),
+    ];
+    assert_eq!(got, want);
+}
+
+/// Only a parameter's own name binds it: a later parameter's type that reads it, as
+/// `Str(len: n..=n)`, reads its variable (K7c).
+#[test]
+fn a_parameter_read_in_a_later_type_is_a_read() {
+    let src = "fn fits(n: Int, s: Str(len: n..=n)) -> Int:\n    s.len\nprint(fits(2, \"ab\"))\n";
+    let typed = checked(src, "fits");
+    let n = ty::VarRef::Local(typed.params[0]);
+    let got: Vec<_> = (typed.resolved.iter())
+        .filter(|r| text_at(src, "fn fits", r.at.node) == "n")
+        .map(|r| r.to.clone())
+        .collect();
+    let want = [
+        check::Resolution::Binds(n),
+        check::Resolution::Var(n),
+        check::Resolution::Var(n),
+    ];
+    assert_eq!(got, want);
+}

@@ -1586,7 +1586,7 @@ impl<'a> Infer<'a> {
             }
             decls::Body::Synth(_) | decls::Body::None => None,
         };
-        self.bind_header(&f.item, &params, resolve::decl_of(syntax.as_ref()));
+        self.bind_header(id, &params, syntax.as_ref());
         match &syntax {
             Some(next::FnBody::Block(b)) => self.leaves_from_parts(b.syntax()),
             Some(next::FnBody::Expr(e)) => self.leaves_from_parts(e.syntax()),

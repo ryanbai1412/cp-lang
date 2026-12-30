@@ -26,7 +26,6 @@ mod kinds;
 mod overloads;
 mod places;
 use places::Places;
-mod scope;
 mod shows;
 mod top;
 mod types;
@@ -248,7 +247,6 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
     body(db, &top_keys, &mut out, &mut scopes)?;
     let module = module_offers(&d, program, &top_keys);
     merge(&mut out);
-    scope::fill(db, root, &mut out)?;
     kinds::facts(db, (&d, &loaded), root, (&written, &memos), &mut out)?;
     merge(&mut out);
     scopes.sort_by_key(|s| (s.start, std::cmp::Reverse(s.end)));

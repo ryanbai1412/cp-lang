@@ -68,23 +68,36 @@ impl crate::Infer<'_> {
         facts.extend(out);
     }
 
-    /// Records that each parameter's name in the header of `item`'s fn at `decl` binds its
-    /// variable, the receiver's among them: a read of one is then named from that fact.
-    pub(super) fn bind_header(&mut self, item: &ItemId, params: &[LocalId], decl: Option<Span>) {
+    /// Records that each parameter's name in the header of fn `id`, whose body is `body`, binds
+    /// its variable, the receiver's among them: a read of one is then named from that fact.
+    pub(super) fn bind_header(
+        &mut self,
+        id: crate::FnId,
+        params: &[LocalId],
+        body: Option<&next::FnBody>,
+    ) {
+        let f = self.items.f(id);
+        let (item, decl) = (&f.item, decl_of(body).unwrap_or(f.span.span));
         let env = &self.b.env;
         let params: Vec<(String, LocalId)> = (params.iter().chain(&env.self_local))
             .map(|&l| (env.locals[l].name.clone(), l))
             .collect();
-        let it = decl.and_then(|d| Some((d, self.bodies.item(item)?)));
-        let fd = it.and_then(|(d, it)| {
+        let fd = self.bodies.item(item).and_then(|it| {
             (it.syntax().descendants())
                 .filter_map(next::FnDecl::cast)
-                .find(|f| f.syntax().span() == d)
+                .find(|f| f.syntax().span() == decl || f.signature_span() == decl)
         });
         let Some(list) = fd.and_then(|f| f.params()) else {
             return;
         };
-        for t in list.syntax().tokens() {
+        // A read of one is named from this fact, though the body may check none (a getter
+        // default the fn does not check, as `= self`).
+        let bodies = self.bodies;
+        let decided = &mut self.b.recorded.decided;
+        decided
+            .entry(item.clone())
+            .or_insert_with_key(|i| bodies.names(i));
+        for t in list.params().filter_map(|p| p.name()) {
             if let Some((_, l)) = params.iter().find(|(n, _)| n == t.text()) {
                 self.resolve(t.id(), Resolution::Binds(VarRef::Local(*l)));
             }
