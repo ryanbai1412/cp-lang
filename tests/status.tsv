@@ -11778,6 +11778,7 @@ next/n_destructure_copies_parts.cp	run	interp	pass
 next/n_diag_01_an_unknown_trait_names_the_near_one.cp	check	next	pass	E0204: unknown trait `Shw` = help: did you mean `Show`?
 next/n_diag_02_an_unknown_type_names_the_near_one.cp	check	next	pass	E0204: unknown type `Vectr` = help: did you mean `Vec`?
 next/n_diag_03_a_typod_trait_keeps_its_impls_fns.cp	check	next	pass	E0204: unknown trait `Shw` = help: did you mean `Show`?
+next/n_diag_03_a_typod_trait_says_its_bounds_once.cp	check	next	pass	E0204: unknown trait `Aera` = help: did you mean `Area`?
 next/n_domain_01_all_is_every_position.cp	check	next	pass	
 next/n_domain_01_all_is_every_position.cp	run	canonical	pass	
 next/n_domain_01_all_is_every_position.cp	run	cpp	pass	

@@ -48,6 +48,12 @@ pub(super) fn word_names(d: &mut Decls, v: &mut View) {
 }
 
 /// Struct `sd`: its id, its name among `own`, and the roles and tables it fills.
+/// Where each of `sd`'s `const P: Int` generics sits among its generics.
+fn value_params(sd: &StructForm) -> Vec<usize> {
+    (sd.value_params.iter())
+        .filter_map(|v| sd.generics.iter().position(|g| g == v))
+        .collect()
+}
 pub(super) fn name_struct(
     d: &mut Decls,
     own: &mut HashMap<String, Named>,
@@ -145,9 +151,7 @@ pub(super) fn name_struct(
             name,
             word: word_of(&sd.attrs),
             record: sd.record,
-            value_params: (sd.value_params.iter())
-                .filter_map(|v| sd.generics.iter().position(|g| g == v))
-                .collect(),
+            value_params: value_params(sd),
             generics: sd.generics.iter().map(|g| d.text(*g).to_string()).collect(),
             fields: Vec::new(),
             var_fields: Vec::new(),
@@ -169,6 +173,7 @@ pub(super) fn name_struct(
             values: Vec::new(),
             bounds: Vec::new(),
             owned: Vec::new(),
+            broken: None,
         },
     );
     // Named before any type is read, so `Rebased<S>` anywhere leaves its `Idx` out.

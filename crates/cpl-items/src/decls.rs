@@ -258,6 +258,8 @@ pub struct StructDecl {
     /// Its body's `domain Idx = 0..src.len`s: the parameter each is, the fresh domain its
     /// constructor makes, and the size read from the new value's fields (R04b.1.7).
     pub owned: Vec<(usize, Ty, cpl_syntax::ast::Expr)>,
+    /// An impl of it whose trait names none (items.md `Broken`): a bound on it is that slip's.
+    pub broken: Option<ItemId>,
 }
 #[derive(Clone, PartialEq)]
 pub struct TraitDecl {
@@ -1468,7 +1470,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
                 trait_impl::left_to_trait(t, declared, item.at(p.name_span), &what, &mut errors)
             }
             (None, None, None) => {
-                let m = untyped(item.at(p.name_span), d.syms.text(p.name));
+                let m = trait_impl::untyped(item.at(p.name_span), d.syms.text(p.name));
                 tyconv::said_ty(&item, &mut errors, m)
             }
         };
@@ -1827,11 +1829,6 @@ enum HiddenOf {
     /// The bound of trait `TraitId` its trait gives the hidden associated-type parameter at
     /// this index: `S.Out.Taken` for `type Out: Seq<T>` under `S: Walks<T>`.
     Assoc(usize, TraitId),
-}
-/// A parameter with no written type and no trait signature to take one from.
-fn untyped(at: SourceId, name: &str) -> Msg {
-    let m = format!("parameter `{name}` needs a type");
-    Msg::at(at, Msg::verdict(cpl_diag::codes::UNKNOWN_TYPE, m))
 }
 
 /// Whether a declaration with these attributes fills role `r`.

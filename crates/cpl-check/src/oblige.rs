@@ -6,7 +6,7 @@ use cpl_base::unbuilt::Unbuilt;
 use cpl_items::decls::ImplIdx;
 use cpl_items::decls::Role;
 use cpl_items::solve;
-use cpl_ty::ty::Cause;
+use cpl_ty::ty::{Cause, DiagRef, Layer};
 use cpl_ty::walk::Part;
 use decls::TraitRef;
 
@@ -346,6 +346,9 @@ impl Infer<'_> {
     }
     /// Says why `t` misses `r`, the bound `why` asked at `span`, once per site and root.
     pub(super) fn miss(&mut self, t: &Ty, r: &TraitRef, span: SourceId, why: Origin) -> Cause {
+        if let Some(said) = self.broken_said(t) {
+            return said;
+        }
         let tr = self.items.t(r.tr).name.clone();
         let shown = self.show(t);
         // A row trait no impl gives is met by a record's fields alone (R08.4.1).
@@ -395,6 +398,9 @@ impl Infer<'_> {
         // Named at its root: `print(xs)` on a `List<?Int>` is `?Int` lacking
         // `Show`, not the pack of arguments lacking `ShowAll` (R10.3.7).
         let (root, rr) = self.impls().unmet_root(t, r);
+        if let Some(said) = self.broken_said(&root) {
+            return said;
+        }
         // Once per root and site: an enclosing expression that asks it again (`zip(..)`'s
         // bound, re-asked by `.map(..)` and `.sum()` on its result) is the same failure.
         let asked = (self.b.once.unmet_said.iter())
@@ -422,6 +428,19 @@ impl Infer<'_> {
         let said = self.say(span.clone(), msg, help);
         self.b.once.unmet_said.insert(key, said.clone());
         said
+    }
+    /// A bound on a struct with an impl whose trait names none is that slip's, said once by
+    /// the impl (items.md `Broken`).
+    fn broken_said(&self, t: &Ty) -> Option<Cause> {
+        let Ty::Struct(s, ..) = self.shallow_ref(t) else {
+            return None;
+        };
+        let item = self.items.s(*s).broken.clone()?;
+        Some(Cause::Said(DiagRef {
+            item,
+            layer: Layer::Items,
+            k: 0,
+        }))
     }
     fn holds(&self, t: &Ty, leaf: &dyn Fn(&Ty) -> bool) -> bool {
         match self.shallow_ref(t) {

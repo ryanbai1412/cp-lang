@@ -399,7 +399,8 @@ domain roles). Completion's member names come from items' `member_names` (librar
 head's impls' trait fns, the struct's fields and methods); the checker adds only a body's bounds,
 domain rows and module extension fns. An impl of a trait that names none keeps its fns as its
 struct's (`trait_impl`'s `broken`), so a call on that head stays typed and the slip is said once
-(`n_diag_03`); a bound on that head is still reported, not yet `Fails(AtError(cause))`. Left on the whole list on purpose: searches whose
+(`n_diag_03`); a bound on that head is the slip's too (`StructDecl::broken`, read by the
+checker's `miss`), the transitional form of `Fails(AtError(cause))`. Left on the whole list on purpose: searches whose
 order is the rank (`laws`'s `find_map`), searches over every impl's struct (`op_bound_fn`, on an
 error path), and blanket searches. An unknown trait or type in a signature offers the near one in
 scope (`said::near`), toward I5's "a typo'd trait gives one diagnostic".

@@ -507,6 +507,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
 fn keep_broken(d: &mut Decls, mid: ModId, item: &ItemId, for_: &Ty, form: &ImplForm) {
     if let Ty::Struct(s, ..) = for_ {
         if d.s(*s).module == mid {
+            d.structs[*s].broken.get_or_insert_with(|| item.clone());
             super::inherent::inherent_impl(d, mid, item.clone(), *s, form);
         }
     }
@@ -523,6 +524,11 @@ fn in_impl_terms(td: &FnDecl, for_: &Ty, args: &[Ty], n_impl: usize) -> Vec<Ty> 
     tys
 }
 
+/// A parameter with no written type and no trait signature to take one from.
+pub(super) fn untyped(at: SourceId, name: &str) -> Msg {
+    let m = format!("parameter `{name}` needs a type");
+    Msg::at(at, Msg::verdict(cpl_diag::codes::UNKNOWN_TYPE, m))
+}
 /// The trait fn's type `t` for one an impl fn leaves out (R08.1.2). It names the trait fn's own
 /// generics as the impl fn's own, in order, so one past the `declared` generics the impl fn
 /// writes is E0204: nothing in the impl fn is that type.
