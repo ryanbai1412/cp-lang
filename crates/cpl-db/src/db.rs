@@ -434,6 +434,17 @@ impl Db {
         value
     }
 
+    /// `key`'s answer, as `get` gives it, but recording no read: the reader's answer must not
+    /// change when this one does except through parts it reads by other queries
+    /// (`cpl-driver`'s `decl_read` covers every part of `decls` a check uses).
+    pub fn get_covered<Q: Query>(&self, key: &Q::Key) -> Answer<Q> {
+        let (value, _) = self.fetch::<Q>(key);
+        if let Err(e) = &value {
+            self.lock().fault(e);
+        }
+        value
+    }
+
     /// How many times each query was computed, by name.
     pub fn computed(&self) -> HashMap<&'static str, usize> {
         self.lock().computed.clone()

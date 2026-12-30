@@ -164,15 +164,12 @@ impl Query for Ret {
         db: &Computing<Self>,
         (scope, build, f): &Self::Key,
     ) -> Result<Self::Value, DbError> {
-        let d = match scope {
-            Scope::Program(root) => db.get::<Declared>(root)?.0,
-            Scope::Std => db.get::<StdDeclared>(&())?.0,
-        };
+        let d = crate::db_items::DbItems::new(db, scope);
         let bodies = crate::check_cx::DbBodies::new(db, scope);
         let build = build.clone();
         let keyed = DbKeyed::alone(db, scope.clone(), &build);
         let values = keyed.values();
-        let checker = crate::checker(
+        let checker = crate::db_items::alone_checker(
             crate::CheckCx {
                 d: &d,
                 bodies: &bodies,
@@ -180,7 +177,6 @@ impl Query for Ret {
                 keyed: &keyed,
             },
             build,
-            None,
         );
         Ok(checker.finish_ret(*f))
     }
@@ -463,7 +459,7 @@ fn fresh_inside<T>(
     tops: bool,
     answer: impl for<'c> FnOnce(crate::check::Checker<'c>) -> T,
 ) -> Result<T, DbError> {
-    let d = declared(db, scope)?;
+    let d = crate::db_items::DbItems::new(db, scope);
     let bodies = crate::check_cx::DbBodies::new(db, scope);
     let mut keyed = match scope {
         Scope::Program(root) => DbKeyed::program(db, root, build),
@@ -471,7 +467,7 @@ fn fresh_inside<T>(
     };
     keyed.tops &= tops;
     let values = keyed.values();
-    let checker = crate::checker(
+    let checker = crate::db_items::alone_checker(
         crate::CheckCx {
             d: &d,
             bodies: &bodies,
@@ -479,7 +475,6 @@ fn fresh_inside<T>(
             keyed: &keyed,
         },
         build.clone(),
-        None,
     );
     Ok(answer(checker))
 }

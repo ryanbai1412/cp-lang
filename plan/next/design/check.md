@@ -32,8 +32,8 @@ Requirements owned: `lang.std-ordinary`, `diag.one-per-cause`, `diag.first-on-br
   `foreign_reads`, `index_reads`; `Handed = Rc<RefCell<..>>`).
 - **Name facts** are recorded at about 60 sites in check, items and the driver; three node kinds
   can be recorded twice ("one fact per token" is a debug assertion).
-- **Incrementality.** Every edit recomputes `decls`; a signature edit reruns 46 of 89 bodies, std's
-  included; a comment reruns `lends` 16 times (items.md section 0).
+- **Incrementality.** Every edit recomputes `decls`; a signature edit reran 46 of 89 bodies, std's
+  included (1 since I3a's `decl_read`, items.md 7a); a comment reruns `lends` 16 times (items.md section 0).
 
 ### 0.2 Changes from revision 2 (990146dd6), after four reviews
 
@@ -527,7 +527,7 @@ nothing fails there, so only `Unbuilt`'s cause can silence it.
 | 200-line program, std loaded | < 50 ms | `bench.check-cold` (796 ms; debt row, p1.9) |
 | corpus front end | p95 < 100 ms, max < 500 ms | `bench.corpus-front` (p95 81 ms, max 866 ms) |
 | a keystroke in a fn header | reruns that signature's callers only | `bench.keystroke`, `incr.*` |
-| `body` reruns per edit (cpl-driver `early_cutoff`, the five `incr.*` checks, ratcheted) | body edit 1; top-level edit 0; blank line 0; signature edit: its callers only; impl added or removed: the bodies that asked; item added: 1, its own | body edit 1 → 1; top-level edit 46 → 0 since `top_read` (bodies read only the top level's ranges, domains and lambdas); signature edit 46 → 46, std's bodies included (debt); from I0 (2026-12-04): blank line above an item 1 (the body below it), impl added 74 and removed 73, item added 47, std's bodies included |
+| `body` reruns per edit (cpl-driver `early_cutoff`, the five `incr.*` checks, ratcheted) | body edit 1; top-level edit 0; blank line 0; signature edit: its callers only; impl added or removed: the bodies that asked; item added: 1, its own | body edit 1 → 1; top-level edit 46 → 0 since `top_read` (bodies read only the top level's ranges, domains and lambdas); signature edit 46 → 1 (I3a `decl_read`, 2026-12-30); from I0 (2026-12-04): blank line above an item 1 (the body below it), impl added 74 → 2 and removed 73 → 1, item added 47 → 1 |
 | `VarOrigin` and undo logs | within 5% of the body budget | measured at K2 and K5 |
 | crate size | < 15,000 lines in the layers (26.8k today) | G4 |
 

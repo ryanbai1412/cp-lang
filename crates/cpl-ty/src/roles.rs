@@ -1,7 +1,7 @@
 //! The language roles of R11.6.1: the std items the core names by role, never by name.
 
 /// A language role of R11.6.1.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Role {
     Option,
     Show,

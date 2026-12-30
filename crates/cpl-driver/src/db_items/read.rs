@@ -1,0 +1,199 @@
+//! The views a check reads, each a `decl_read(scope, read)` query answered from `decls(scope)`
+//! and cut off by value (items.md 7a, I3a): a check depends on what it read, not on all of
+//! `decls`.
+
+use crate::linked::Scope;
+use cpl_base::ids::ItemNo;
+use cpl_base::log::{Topic, Val};
+use cpl_base::show::{Names, Show, Shown};
+use cpl_db::db::{Computing, DbError, Query};
+use cpl_items::decls::{AliasId, ConstId, Decls, ModId, Role};
+use cpl_items::sym::Sym;
+use cpl_items::views;
+use cpl_syntax::grammar::{Decorator, RoleMember};
+use cpl_ty::ty::{FnId, StructId, TraitId, Ty};
+use std::any::Any;
+use std::sync::Arc;
+
+/// Declares [`Read`], one variant per view method a `DbItems` answers, with the projection
+/// `decl_read` answers it by: the view's answer, owned.
+macro_rules! reads {
+    ($d:ident; $($v:ident($($a:ident: $t:ty),*) => $e:expr;)*) => {
+        /// One view a check reads: its method and arguments.
+        #[derive(Clone, PartialEq, Eq, Hash)]
+        pub(crate) enum Read {
+            $($v($($t),*),)*
+        }
+
+        impl Read {
+            fn name(&self) -> &'static str {
+                match self {
+                    $(Read::$v(..) => stringify!($v),)*
+                }
+            }
+
+            fn project(&self, $d: &Decls) -> Got {
+                match self {
+                    $(Read::$v($($a),*) => got($e),)*
+                }
+            }
+        }
+    };
+}
+
+reads! { d;
+    TextsText(a0: Sym) => <Decls as views::Texts>::text(d, *a0).to_string();
+    PathsPath(a0: ItemNo) => <Decls as cpl_items::paths::Paths>::path(d, *a0);
+    ItemsRangesAfter(a0: cpl_base::ids::ItemId) => <Decls as views::Items>::ranges_after(d, a0).into_iter().cloned().collect::<Vec<_>>();
+    ItemsF(a0: FnId) => <Decls as views::Items>::f(d, *a0).clone();
+    ItemsS(a0: StructId) => <Decls as views::Items>::s(d, *a0).clone();
+    ItemsT(a0: TraitId) => <Decls as views::Items>::t(d, *a0).clone();
+    ItemsStructIds() => <Decls as views::Items>::struct_ids(d);
+    ItemsImp(a0: cpl_items::decls::ImplId) => <Decls as views::Items>::imp(d, *a0).clone();
+    ItemsImplRow(a0: cpl_items::decls::ImplId) => <Decls as views::Items>::impl_row(d, *a0);
+    ItemsContextKey(a0: cpl_items::decls::ContextId) => <Decls as views::Items>::context_key(d, *a0).clone();
+    ItemsContext(a0: cpl_items::decls::ContextId) => <Decls as views::Items>::context(d, *a0).clone();
+    ItemsTopName(a0: cpl_ty::ty::TopValueId) => <Decls as views::Items>::top_name(d, *a0);
+    ItemsImplsByTrait(a0: TraitId) => <Decls as views::Items>::impls_by_trait(d, *a0).to_vec();
+    ItemsImplsByTraitHead(a0: TraitId, a1: Option<StructId>) => <Decls as views::Items>::impls_by_trait_head(d, *a0, *a1).to_vec();
+    ItemsDomRows(a0: cpl_ty::ty::DomId) => <Decls as views::Items>::dom_rows(d, a0);
+    ItemsRanked(a0: TraitId) => <Decls as views::Items>::ranked(d, *a0).map(<[_]>::to_vec);
+    ItemsImplsNamed(a0: Sym) => <Decls as views::Items>::impls_named(d, *a0).to_vec();
+    ItemsLive(a0: cpl_items::decls::ImplId) => <Decls as views::Items>::live(d, *a0);
+    ItemsFnsOf(a0: cpl_base::ids::ItemId) => <Decls as views::Items>::fns_of(d, a0).to_vec();
+    ItemsImplTraits(a0: Ty) => <Decls as views::Items>::impl_traits(d, a0);
+    ItemsFnPlace(a0: FnId) => <Decls as views::Items>::fn_place(d, *a0);
+    ItemsStructPlace(a0: StructId) => <Decls as views::Items>::struct_place(d, *a0);
+    ItemsTraitPlace(a0: TraitId) => <Decls as views::Items>::trait_place(d, *a0);
+    ItemsContextPlace(a0: cpl_items::decls::ContextId) => <Decls as views::Items>::context_place(d, *a0);
+    NamesNamed(a0: ModId, a1: Sym) => <Decls as views::Names>::named(d, *a0, *a1);
+    NamesExport(a0: ModId, a1: Sym) => <Decls as views::Names>::export(d, *a0, *a1);
+    NamesIsAmbiguous(a0: ModId, a1: Sym) => <Decls as views::Names>::is_ambiguous(d, *a0, *a1);
+    NamesFreeForm(a0: ModId, a1: Sym) => <Decls as views::Names>::free_form(d, *a0, *a1);
+    NamesTopValue(a0: ModId, a1: Sym) => <Decls as views::Names>::top_value(d, *a0, *a1);
+    NamesNames(a0: ModId) => <Decls as views::Names>::names(d, *a0);
+    NamesExporters(a0: Sym) => <Decls as views::Names>::exporters(d, *a0);
+    NamesModuleName(a0: ModId) => <Decls as views::Names>::module_name(d, *a0).to_string();
+    NamesOfProgram(a0: ModId) => <Decls as views::Names>::of_program(d, *a0);
+    NamesStatements(a0: ModId) => <Decls as views::Names>::statements(d, *a0).to_vec();
+    ItemErrorsFnErrors(a0: FnId) => <Decls as views::ItemErrors>::fn_errors(d, *a0).to_vec();
+    ItemErrorsStructErrors(a0: StructId) => <Decls as views::ItemErrors>::struct_errors(d, *a0).to_vec();
+    ItemErrorsTraitErrors(a0: TraitId) => <Decls as views::ItemErrors>::trait_errors(d, *a0).to_vec();
+    ItemErrorsModuleErrors(a0: ModId) => <Decls as views::ItemErrors>::module_errors(d, *a0).to_vec();
+    FnFactsWritesCache(a0: FnId) => <Decls as views::FnFacts>::writes_cache(d, *a0);
+    FnFactsOverloads(a0: FnId) => <Decls as views::FnFacts>::overloads(d, *a0).to_vec();
+    FnFactsDomainParams(a0: FnId) => <Decls as views::FnFacts>::domain_params(d, *a0).to_vec();
+    FnFactsValueParams(a0: FnId) => <Decls as views::FnFacts>::value_params(d, *a0).to_vec();
+    FnFactsOrderedParams(a0: FnId) => <Decls as views::FnFacts>::ordered_params(d, *a0).to_vec();
+    FnFactsMemoClear(a0: FnId) => <Decls as views::FnFacts>::memo_clear(d, *a0);
+    FnFactsRetHole(a0: FnId) => <Decls as views::FnFacts>::ret_hole(d, *a0);
+    FnFactsRefused(a0: FnId) => <Decls as views::FnFacts>::refused(d, *a0);
+    FnFactsBodyRejected(a0: FnId) => <Decls as views::FnFacts>::body_rejected(d, *a0);
+    FnFactsArgMayBeDomain(a0: TraitId, a1: usize) => <Decls as views::FnFacts>::arg_may_be_domain(d, *a0, *a1);
+    FnFactsPlacePair(a0: FnId) => <Decls as views::FnFacts>::place_pair(d, *a0);
+    RoleStructsRoleStruct(a0: Role) => <Decls as views::RoleStructs>::role_struct(d, *a0);
+    RoleRowsRoleTrait(a0: Role) => <Decls as views::RoleRows>::role_trait(d, *a0);
+    RoleRowsRoleFn(a0: Role) => <Decls as views::RoleRows>::role_fn(d, *a0);
+    RoleRowsMarked(a0: FnId, a1: Decorator) => <Decls as views::RoleRows>::marked(d, *a0, *a1);
+    RoleRowsBinaryOperator(a0: Sym) => <Decls as views::RoleRows>::binary_operator(d, *a0);
+    RoleRowsUnaryOperator(a0: Sym) => <Decls as views::RoleRows>::unary_operator(d, *a0);
+    RoleRowsOperatorTraits(a0: Sym) => <Decls as views::RoleRows>::operator_traits(d, *a0);
+    RoleRowsOperatorMethod(a0: TraitId) => <Decls as views::RoleRows>::operator_method(d, *a0);
+    RoleRowsLiteralTrait(a0: Sym) => <Decls as views::RoleRows>::literal_trait(d, *a0);
+    RoleRowsWalk(a0: TraitId) => <Decls as views::RoleRows>::walk(d, *a0);
+    RoleRowsOwnWalk(a0: TraitId) => <Decls as views::RoleRows>::own_walk(d, *a0);
+    RoleRowsRoleMember(a0: RoleMember) => <Decls as views::RoleRows>::role_member(d, *a0);
+    RoleRowsIsOperatorTrait(a0: TraitId) => <Decls as views::RoleRows>::is_operator_trait(d, *a0);
+    RoleRowsOperatorOf(a0: TraitId) => <Decls as views::RoleRows>::operator_of(d, *a0);
+    MarkSearchesIndexFns(a0: Ty) => <Decls as views::MarkSearches>::index_fns(d, a0).to_vec();
+    MarkSearchesIndexKey(a0: usize) => <Decls as views::MarkSearches>::index_key(d, *a0);
+    MarkSearchesIndexView(a0: StructId) => <Decls as views::MarkSearches>::index_view(d, *a0);
+    MarkSearchesCoercion(a0: StructId, a1: StructId, a2: bool) => <Decls as views::MarkSearches>::coercion(d, *a0, *a1, *a2);
+    MarkSearchesView(a0: StructId) => <Decls as views::MarkSearches>::view(d, *a0);
+    MarkSearchesMarkedFromOp(a0: StructId) => <Decls as views::MarkSearches>::marked_from_op(d, *a0).to_vec();
+    MarkSearchesTraces(a0: FnId) => <Decls as views::MarkSearches>::traces(d, *a0);
+    MarkSearchesPatternOf(a0: StructId) => <Decls as views::MarkSearches>::pattern_of(d, *a0);
+    ShapesNSets(a0: StructId) => <Decls as views::Shapes>::n_sets(d, *a0);
+    ShapesValueParams(a0: StructId) => <Decls as views::Shapes>::value_params(d, *a0).to_vec();
+    ShapesNParams(a0: StructId) => <Decls as views::Shapes>::n_params(d, *a0);
+    ShapesStructDefaults(a0: StructId) => <Decls as views::Shapes>::struct_defaults(d, *a0).cloned();
+    ShapesOwnedParams(a0: StructId) => <Decls as views::Shapes>::owned_params(d, *a0).into_iter().map(|(i, n, t)| (i, n.to_string(), t)).collect::<Vec<_>>();
+    ShapesByArity(a0: StructId, a1: usize) => <Decls as views::Shapes>::by_arity(d, *a0, *a1);
+    ShapesTuple(a0: usize) => <Decls as views::Shapes>::tuple(d, *a0);
+    ShapesRecord(a0: Vec<Sym>) => <Decls as views::Shapes>::record(d, a0);
+    ShapesRecordFields(a0: StructId) => <Decls as views::Shapes>::record_fields(d, *a0);
+    ShapesFieldNames(a0: StructId) => <Decls as views::Shapes>::field_names(d, *a0);
+    ShapesMember(a0: Sym) => <Decls as views::Shapes>::member(d, *a0);
+    ShapesVariant(a0: StructId, a1: Sym) => <Decls as views::Shapes>::variant(d, *a0, *a1);
+    ShapesVariants(a0: StructId) => <Decls as views::Shapes>::variants(d, *a0);
+    MethodsMethodsNamed(a0: Sym) => <Decls as views::Methods>::methods_named(d, *a0).to_vec();
+    MethodsMethodNames() => <Decls as views::Methods>::method_names(d);
+    MethodsShaped(a0: StructId, a1: Sym) => <Decls as views::Methods>::shaped(d, *a0, *a1).to_vec();
+    MethodsTraitsDeclaring(a0: Sym) => <Decls as views::Methods>::traits_declaring(d, *a0);
+    MethodsRenamedFrom(a0: String) => <Decls as views::Methods>::renamed_from(d, a0);
+    MethodsTraitFns(a0: TraitId) => <Decls as views::Methods>::trait_fns(d, *a0);
+    DomFactsTopDom(a0: Sym) => <Decls as views::DomFacts>::top_dom(d, *a0).cloned();
+    DomFactsTopDomName(a0: cpl_ty::ty::DomId) => <Decls as views::DomFacts>::top_dom_name(d, a0);
+    DomFactsFreshDom(a0: cpl_ty::ty::DomId) => <Decls as views::DomFacts>::fresh_dom(d, a0);
+    DomFactsSeen(a0: ModId) => <Decls as views::DomFacts>::seen(d, *a0);
+    TypeTablesAlias(a0: AliasId) => <Decls as views::TypeTables>::alias(d, *a0).clone();
+    TypeTablesKonst(a0: ConstId) => <Decls as views::TypeTables>::konst(d, *a0).clone();
+    TypeTablesCoreType(a0: cpl_items::sym::Sym) => <Decls as views::TypeTables>::core_type(d, *a0);
+    TypeTablesTopValue(a0: cpl_items::sym::Sym) => <Decls as views::TypeTables>::top_value(d, *a0);
+    TypeTablesOperator(a0: cpl_items::sym::Sym) => <Decls as views::TypeTables>::operator(d, *a0);
+    TypeTablesGetter(a0: cpl_items::sym::Sym) => <Decls as views::TypeTables>::getter(d, *a0);
+    TypeTablesTopType(a0: cpl_items::sym::Sym) => <Decls as views::TypeTables>::top_type(d, *a0).map(|(a, b)| (a.clone(), b.clone()));
+}
+
+impl Show for Read {
+    fn show(&self, _: &dyn Names, out: &mut Shown) {
+        out.field("read", Val::Text(self.name().to_string()));
+    }
+}
+
+/// A view's answer, compared by value whatever its type.
+#[derive(Clone)]
+pub(crate) struct Got(Arc<dyn Same>);
+
+pub(crate) trait Same: Any + Send + Sync {
+    fn same(&self, o: &dyn Same) -> bool;
+    fn any(&self) -> &dyn Any;
+}
+
+impl<T: PartialEq + Send + Sync + 'static> Same for T {
+    fn same(&self, o: &dyn Same) -> bool {
+        o.any().downcast_ref::<T>() == Some(self)
+    }
+    fn any(&self) -> &dyn Any {
+        self
+    }
+}
+
+fn got<T: PartialEq + Send + Sync + 'static>(t: T) -> Got {
+    Got(Arc::new(t))
+}
+
+impl PartialEq for Got {
+    fn eq(&self, o: &Got) -> bool {
+        self.0.same(&*o.0)
+    }
+}
+
+impl Eq for Got {}
+
+impl Show for Got {
+    fn show(&self, _: &dyn Names, _: &mut Shown) {}
+}
+
+/// `decl_read(scope, read)`: `read`'s answer from `decls(scope)`.
+pub(crate) struct DeclRead;
+impl Query for DeclRead {
+    type Key = (Scope, Read);
+    type Value = Got;
+    const NAME: &'static str = "decl_read";
+    const STAGE: Topic = Topic::Decls;
+    fn compute(db: &Computing<Self>, (scope, r): &Self::Key) -> Result<Self::Value, DbError> {
+        let d = crate::front::queries::declared(db, scope)?;
+        Ok(r.project(&d))
+    }
+}

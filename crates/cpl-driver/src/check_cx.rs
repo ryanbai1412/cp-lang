@@ -82,31 +82,16 @@ impl cpl_items::views::Bodies for DbBodies<'_> {
 
 /// What a check reads, answered by the driver: the declarations, the loaded bodies and the
 /// queries a keyed check asks.
-pub(crate) struct CheckCx<'a> {
-    pub d: &'a decls::Decls,
+pub(crate) struct CheckCx<'a, D: ItemViews + ?Sized = decls::Decls> {
+    pub d: &'a D,
     pub bodies: &'a dyn cpl_items::views::Bodies,
     pub consts: &'a dyn check::Consts,
     pub keyed: &'a dyn check::Keyed,
 }
 
-impl<'a> check::Cx<'a> for CheckCx<'a> {
+impl<'a, D: ItemViews + ?Sized> check::Cx<'a> for CheckCx<'a, D> {
     fn views(&self) -> check::Views<'a> {
-        check::Views {
-            items: self.d,
-            names: self.d,
-            item_errors: self.d,
-            facts: self.d,
-            rows: self.d,
-            marks: self.d,
-            role_structs: self.d,
-            shapes: self.d,
-            methods: self.d,
-            doms: self.d,
-            tables: self.d,
-            top: self.d,
-            syms: &self.d.syms,
-            program: self.d.program,
-        }
+        ItemViews::views(self.d)
     }
     fn bodies(&self) -> &'a dyn cpl_items::views::Bodies {
         self.bodies
@@ -116,5 +101,31 @@ impl<'a> check::Cx<'a> for CheckCx<'a> {
     }
     fn keyed(&self) -> &'a dyn check::Keyed {
         self.keyed
+    }
+}
+
+/// The declarations' views a check reads: all of today's `decls`, or each read when first needed.
+pub(crate) trait ItemViews: Sync {
+    fn views(&self) -> check::Views<'_>;
+}
+
+impl ItemViews for decls::Decls {
+    fn views(&self) -> check::Views<'_> {
+        check::Views {
+            items: self,
+            names: self,
+            item_errors: self,
+            facts: self,
+            rows: self,
+            marks: self,
+            role_structs: self,
+            shapes: self,
+            methods: self,
+            doms: self,
+            tables: self,
+            top: self,
+            syms: &self.syms,
+            program: self.program,
+        }
     }
 }

@@ -68,18 +68,18 @@ fn a_comment_marks_no_lends() {
     assert_eq!((n("lends"), n("marked_globals")), (0, 0));
 }
 
-/// incr.signature-edit-local: a signature edit reruns the bodies that read it, std's included:
-/// 46 today (check.md 0.1; target: its callers only, std 0).
+/// incr.signature-edit-local: a signature edit reruns the bodies that read it: 1 today, `h`'s
+/// own (check.md 0.1; target: its callers only, std 0).
 #[test]
 fn a_signature_edit_checks_at_most_the_bodies_measured() {
     let edited = (BASE.replace("fn h(z: Int) -> Int:", "fn h(z: Int, k: Int) -> Int:"))
         .replace("print(h(3))", "print(h(3, 0))");
     let bodies = redone(&edited).0;
-    assert!(bodies <= 46, "{bodies} bodies");
+    assert!(bodies <= 1, "{bodies} bodies");
 }
 
-/// incr.impl-edit-local: adding an impl reruns 74 bodies today and removing it 73, std's
-/// included (target: the bodies that asked for `Tag`, here `f`).
+/// incr.impl-edit-local: adding an impl reruns 2 bodies today and removing it 1 (target: the
+/// bodies that asked for `Tag`, here `f`).
 #[test]
 fn adding_or_removing_an_impl_checks_at_most_the_bodies_measured() {
     let with_q = TRAITS.replace(
@@ -89,17 +89,17 @@ fn adding_or_removing_an_impl_checks_at_most_the_bodies_measured() {
     let added = redone_from(TRAITS, &with_q).0;
     let removed = redone_from(&with_q, TRAITS).0;
     assert!(
-        added <= 74 && removed <= 73,
+        added <= 2 && removed <= 1,
         "{added} bodies adding, {removed} removing"
     );
 }
 
-/// incr.add-item-local: adding a fn reruns 47 bodies today, std's included (target 1, its own).
+/// incr.add-item-local: adding a fn reruns 1 body, its own: at target.
 #[test]
 fn adding_an_item_checks_at_most_the_bodies_measured() {
     let edited = BASE.replace("print(h(3))", "fn k(w: Int) -> Int:\n    w\n\nprint(h(3))");
     let bodies = redone(&edited).0;
-    assert!(bodies <= 47, "{bodies} bodies");
+    assert!(bodies <= 1, "{bodies} bodies");
 }
 
 /// A fn's body names a top-level value by its key, never a global, so no `lends` reads the
@@ -125,5 +125,50 @@ fn only_a_body_naming_a_global_reads_the_top_levels_marks() {
             "{}",
             key.text()
         );
+    }
+}
+
+/// `edited`'s diagnostics built after `base`'s in one db, beside a fresh db's: a body whose
+/// views read nothing that changed keeps its answer, so the two must agree.
+fn again_and_fresh(base: &str, edited: &str) -> (Option<Vec<Diag>>, Option<Vec<Diag>>) {
+    let build = Build::program(None, Checks::CHECKED);
+    let (db, root) = alone(base, &Roots::std());
+    let _ = crate::compile(&db, &root, false, &build, None);
+    program(&db, edited, &Roots::std());
+    let again = crate::compile(&db, &root, false, &build, None).err();
+    let (db, root) = alone(edited, &Roots::std());
+    (again, crate::compile(&db, &root, false, &build, None).err())
+}
+
+/// A body kept across an edit reads every view it used through `decl_read`: a signature, field
+/// or impl edit that breaks a caller reruns that caller, with a fresh build's errors.
+#[test]
+fn an_edit_a_kept_body_read_reruns_it() {
+    let edits = [
+        (
+            BASE,
+            BASE.replace(
+                "fn f(x: Int) -> Int:\n    x + 1",
+                "fn f(x: Str) -> Int:\n    1",
+            ),
+        ),
+        (
+            TRAITS,
+            TRAITS.replace("struct P: x: Int", "struct P: x: Str"),
+        ),
+        (
+            TRAITS,
+            TRAITS.replace("impl Tag for P:\n    fn tag(self) -> Int = self.x\n\n", ""),
+        ),
+        (
+            TRAITS,
+            TRAITS.replace("fn tag(self) -> Int\n", "fn tag(self) -> Str\n"),
+        ),
+    ];
+    for (base, edited) in edits {
+        assert_ne!(base, edited);
+        let (again, fresh) = again_and_fresh(base, &edited);
+        assert!(fresh.is_some(), "{edited}");
+        assert_eq!(again, fresh, "{edited}");
     }
 }

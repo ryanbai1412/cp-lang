@@ -15,7 +15,7 @@ has not moved. Measured:
   (`decls(root)`, `std_declared`); every other query reads the whole `Arc<Decls>`. No db adapter
   implements any per-item view: the checker gets all 12 of its views from one `&Decls`.
 - **Invalidation.** `decls` recomputes the whole program on every edit, even a comment. Equality
-  cutoff saves a body edit (1 body reruns), but a signature edit to one fn reruns 46 of 89 bodies,
+  cutoff saves a body edit (1 body reruns), but a signature edit to one fn reran 46 of 89 bodies before I3a (1 now),
   std's included, and `lends` reruns 16-17 times on a body edit or a comment (a value in the
   `MarkedGlobals`/`Top` chain that is not equal across edits, not yet pinned). `top` reloads the
   whole module text on any edit.
@@ -251,7 +251,7 @@ binaries, read from `--std <dir>` with an on-disk cache in development; `db.md`)
 | std | never, on any program edit | std-firewall test |
 
 Today: a comment reruns `decls` and `top` but no `lends` (I1: a settled cycle is verified as
-one, cpl-db `cycle.rs`); a signature edit reruns 46 of 89 bodies.
+one, cpl-db `cycle.rs`); a signature edit reruns 1 body (46 of 89 before I3a's `decl_read`).
 
 ## 5. Errors
 
@@ -299,6 +299,16 @@ one, cpl-db `cycle.rs`); a signature edit reruns 46 of 89 bodies.
 | I5 | `module_index`, `members`, `impls_for`, `role` computed per module; first-match lookups 5 -> 0; role conflict/missing; member and bound searches leave cpl-check | `incr.impl-edit-local`; ambiguity cases; std firewall test; a typo'd trait gives one diagnostic and method calls on its head stay typed |
 | I6 | the driver's direct `Decls` reaches (index, `front`, `linked`) move to queries | `arch.no-decls-reach` (checks.toml) at 0 |
 | I7 | `Decls`, `collect`'s monolith, `std_declared`, `StdGroupDecls` and the view traits deleted; item errors at declaration | all `incr.*` at target |
+
+I3a (2026-12-30): a check's item views go through `DbItems` (cpl-driver `db_items.rs`). Each
+view call records a `decl_read(scope, read)` query, keyed by the view's method and arguments and
+answered from `decls(scope)` cut off by value; the reference the view returns still comes from
+one `decls` read the db does not record (`Db::get_covered`). So a body depends on exactly the
+views it read, and `incr.signature-edit-local` fell 46 -> 1, `incr.impl-edit-local` 74/73 -> 2/1
+and `incr.add-item-local` 47 -> 1. `decls` itself still recomputes on every edit; I4-I7 replace
+each `decl_read` projection with its per-item query. Rule: a `DbItems` view that reads
+`whole()` without first recording its `Read` is a soundness bug (`an_edit_a_kept_body_read_reruns_it`
+checks kept bodies against a fresh build).
 
 The checker's K8 (check.md section 8) is I3–I6. The library artifact is specified in
 `std-artifact.md` (migration steps p1.11 and p1.12, after I6); library items carry a `LibId`.

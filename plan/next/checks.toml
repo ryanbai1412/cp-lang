@@ -1805,17 +1805,18 @@ id = "incr.signature-edit-local"
 step = "p1.10"
 tier = "blocking"
 oracle = "editing one fn signature reruns only that signature and the bodies that read it; std 0"
-# cpl-driver early_cutoff; the bound ratchets in check.md section 9: 46 bodies today, std's included (target: its callers).
+# cpl-driver early_cutoff; the bound ratchets in check.md section 9: 1 body today, the edited fn's (target: its callers).
+# an_edit_a_kept_body_read_reruns_it: a kept body's errors match a fresh build's.
 built = true
 run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
-tests = "a_signature_edit_checks_at_most_the_bodies_measured"
+tests = "a_signature_edit_checks_at_most_the_bodies_measured, an_edit_a_kept_body_read_reruns_it"
 
 [[check]]
 id = "incr.impl-edit-local"
 step = "p1.10"
 tier = "blocking"
 oracle = "adding or removing an impl reruns its module_index, impls_for of that trait and the bodies that asked"
-# cpl-driver early_cutoff; the bound ratchets in check.md section 9: 74 bodies adding, 73 removing today (target: the bodies that asked).
+# cpl-driver early_cutoff; the bound ratchets in check.md section 9: 2 bodies adding, 1 removing today (target: the bodies that asked).
 built = true
 run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
 tests = "adding_or_removing_an_impl_checks_at_most_the_bodies_measured"
@@ -1825,7 +1826,7 @@ id = "incr.add-item-local"
 step = "p1.10"
 tier = "blocking"
 oracle = "adding an item reruns scope and resolve of its module and importers, 0 bodies whose resolve is unchanged"
-# cpl-driver early_cutoff; the bound ratchets in check.md section 9: 47 bodies today (target 1, its own).
+# cpl-driver early_cutoff; the bound ratchets in check.md section 9: 1 body, its own: at target.
 built = true
 run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
 tests = "adding_an_item_checks_at_most_the_bodies_measured"
