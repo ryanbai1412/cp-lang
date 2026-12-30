@@ -102,6 +102,7 @@ crates/cpl-check/src/lib.rs	trait Cx
 crates/cpl-check/src/lib.rs	type CtxSetting
 crates/cpl-check/src/lib.rs	use answers::Keyed
 crates/cpl-check/src/lib.rs	use answers::has_body
+crates/cpl-check/src/lib.rs	use cpl_syntax::scope::NameFacts
 crates/cpl-check/src/lib.rs	use cpl_ty::ty::VarRef
 crates/cpl-check/src/lib.rs	use cpl_ty::ty::{DomBody, DomId}
 crates/cpl-check/src/lib.rs	use domains::{DomInfo, Domains, Shown}
@@ -112,7 +113,6 @@ crates/cpl-check/src/lib.rs	use key::{body_key, BodyKey}
 crates/cpl-check/src/lib.rs	use members::{Offered, TypeFit}
 crates/cpl-check/src/lib.rs	use pattern::plain_name
 crates/cpl-check/src/lib.rs	use requires::{inherited, ret_cycle, Inherited, Uses}
-crates/cpl-check/src/lib.rs	use resolve::{resolve, NameFacts}
 crates/cpl-check/src/lib.rs	use resolved::{MemberHole, Resolution, Resolved, Scoped, TypeRef, Wanted}
 crates/cpl-check/src/lib.rs	use shown::{show_ty, Sugar}
 crates/cpl-check/src/lib.rs	use unify::settled
@@ -124,8 +124,6 @@ crates/cpl-check/src/requires.rs	fn inherited
 crates/cpl-check/src/requires.rs	fn ret_cycle
 crates/cpl-check/src/requires.rs	struct Inherited
 crates/cpl-check/src/requires.rs	struct Uses
-crates/cpl-check/src/resolve.rs	fn resolve
-crates/cpl-check/src/resolve.rs	struct NameFacts
 crates/cpl-check/src/resolved.rs	enum Resolution
 crates/cpl-check/src/resolved.rs	enum TypeRef
 crates/cpl-check/src/resolved.rs	enum Wanted
@@ -969,6 +967,7 @@ crates/cpl-syntax/src/parser.rs	fn parse_expr
 crates/cpl-syntax/src/parser.rs	fn parse_stmts
 crates/cpl-syntax/src/scope.rs	fn meets
 crates/cpl-syntax/src/scope.rs	struct Meet
+crates/cpl-syntax/src/scope.rs	struct NameFacts
 crates/cpl-syntax/src/token.rs	const KEYWORDS
 crates/cpl-syntax/src/token.rs	const LITERAL_WORDS
 crates/cpl-syntax/src/token.rs	enum LiteralWord

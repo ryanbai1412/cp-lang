@@ -383,6 +383,14 @@ pub trait Bodies {
         let item = self.item(&at.item);
         item.map_or_else(String::new, |i| crate::modules::span_text(&i, at.span))
     }
+    /// What scope alone decides of item `id`'s names (check.md §6.5).
+    fn names(&self, id: &cpl_base::ids::ItemId) -> std::sync::Arc<cpl_syntax::scope::NameFacts> {
+        use cpl_syntax::ast::AstNode;
+        let facts = self
+            .item(id)
+            .map(|i| cpl_syntax::scope::NameFacts::of(i.syntax()));
+        std::sync::Arc::new(facts.unwrap_or_default())
+    }
 }
 
 impl Items for Decls {

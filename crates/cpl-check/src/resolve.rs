@@ -2,32 +2,12 @@
 //! K7a). Built beside the body's recording, which it must agree with until it replaces it.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::Arc;
 
 use crate::ty::{LocalId, VarRef};
 use crate::{Resolution, Resolved, Scoped};
 use cpl_base::ids::{ItemId, NodeId, NodeRef};
 use cpl_diag::Span;
 use cpl_syntax::ast::{self as next, AstNode};
-use cpl_syntax::tree::SyntaxNode;
-
-/// What scope alone says of an item's name tokens: each read of a local and the binder it
-/// meets, by item-relative node id, in source order.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct NameFacts {
-    pub locals: Vec<(NodeId, NodeId)>,
-}
-
-/// The name facts of the item whose syntax is `root`.
-pub fn resolve(root: &SyntaxNode) -> NameFacts {
-    let locals = (cpl_syntax::scope::meets(root).into_iter())
-        .filter_map(|m| Some((m.read.id()?, m.binder.id()?)))
-        .collect();
-    NameFacts { locals }
-}
-
-/// Each read of an item scope decides, by node id, and the binder it meets.
-pub(crate) type Decided = std::collections::BTreeMap<NodeId, NodeId>;
 
 impl crate::Infer<'_> {
     /// The name facts recorded since `names_len` said `from`, taken out.
@@ -70,11 +50,8 @@ impl crate::Infer<'_> {
     pub(super) fn scope_decides(&mut self, node: NodeId) -> bool {
         let bodies = self.bodies;
         let decided = &mut self.b.recorded.decided;
-        let meets = (decided.entry(self.b.item.clone())).or_insert_with_key(|item| {
-            let facts = bodies.item(item).map(|it| resolve(it.syntax()));
-            Arc::new(facts.unwrap_or_default().locals.into_iter().collect())
-        });
-        meets.contains_key(&node)
+        let facts = (decided.entry(self.b.item.clone())).or_insert_with_key(|i| bodies.names(i));
+        facts.binder(node).is_some()
     }
 
     /// Adds to `facts` each read `scope_decides` kept out, as the variable its binder's fact names,
@@ -99,7 +76,7 @@ impl crate::Infer<'_> {
                 .filter_map(|r| Some((r.at.node, read_of(&r.to)?)))
                 .collect();
             let header = self.header(item, params, decl);
-            for (&read, &binder) in meets.iter() {
+            for &(read, binder) in &meets.locals {
                 let header = || header.get(&binder).map(|v| Resolution::Var(*v));
                 let to = binds.get(&binder).cloned().or_else(header);
                 if let (false, Some(to)) = (known.contains(&read), to) {

@@ -6,6 +6,7 @@
 use crate::ast::{AstNode, FnDecl, LetStmt, NameRef, Param, ParamList, Pattern};
 use crate::file::NodeKind;
 use crate::tree::{SyntaxNode, SyntaxToken};
+use cpl_base::ids::NodeId;
 
 /// A read of a local and the binder token that declares what it names.
 #[derive(Clone, Debug)]
@@ -23,6 +24,36 @@ pub fn meets(root: &SyntaxNode) -> Vec<Meet> {
     s.node(root);
     s.out.sort_by_key(|m| m.read.span().start);
     s.out
+}
+
+/// What scope alone says of an item's name tokens (check.md §6.5): each read of a local and
+/// the binder it meets, by item-relative node id, ordered by read.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct NameFacts {
+    pub locals: Vec<(NodeId, NodeId)>,
+}
+
+impl NameFacts {
+    /// The name facts of the item whose syntax is `root`.
+    pub fn of(root: &SyntaxNode) -> NameFacts {
+        let mut locals: Vec<(NodeId, NodeId)> = (meets(root).into_iter())
+            .filter_map(|m| Some((m.read.id()?, m.binder.id()?)))
+            .collect();
+        locals.sort_by_key(|&(read, _)| read);
+        NameFacts { locals }
+    }
+    /// The binder the read at `read` meets, when scope decides it.
+    pub fn binder(&self, read: NodeId) -> Option<NodeId> {
+        let at = self.locals.binary_search_by_key(&read, |&(r, _)| r).ok()?;
+        Some(self.locals[at].1)
+    }
+}
+
+/// The local reads scope alone decides, by count: a query's answer as an agent reads it.
+impl cpl_base::show::Show for NameFacts {
+    fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
+        out.count("locals", self.locals.len());
+    }
 }
 
 struct Scopes {

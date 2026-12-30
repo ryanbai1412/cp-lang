@@ -825,7 +825,7 @@ cases = "core-11/use-unknown-module.cp"
 [[form]]
 id = "syntax:UseNames"
 spec = "R11.2.1"
-check = "crates/cpl-check/src/member.rs crates/cpl-check/src/members.rs crates/cpl-check/src/name.rs crates/cpl-driver/src/front.rs crates/cpl-items/src/decls/forms.rs crates/cpl-items/src/decls/imports.rs crates/cpl-items/src/views/bare.rs"
+check = "crates/cpl-check/src/member.rs crates/cpl-check/src/members.rs crates/cpl-check/src/name.rs crates/cpl-check/src/resolve.rs crates/cpl-driver/src/front.rs crates/cpl-items/src/decls/forms.rs crates/cpl-items/src/decls/imports.rs crates/cpl-items/src/views/bare.rs"
 cases = "traits/Show/Ratio--show.cp"
 
 [[form]]

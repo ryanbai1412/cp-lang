@@ -69,6 +69,10 @@ impl cpl_items::views::Bodies for DbBodies<'_> {
         let item = answered(self.db, self.db.get::<crate::front::items::ItemOf>(id))?;
         ast::Item::cast(SyntaxNode::new_root(item.green))
     }
+    fn names(&self, id: &cpl_base::ids::ItemId) -> std::sync::Arc<cpl_check::NameFacts> {
+        let facts = self.db.get::<crate::front::items::Resolve>(id);
+        answered(self.db, facts)
+    }
     fn source(&self, at: &cpl_base::ids::SourceId) -> &Text {
         let whole =
             (self.whole).get_or_init(|| crate::front::queries::loaded(self.db, &self.scope));

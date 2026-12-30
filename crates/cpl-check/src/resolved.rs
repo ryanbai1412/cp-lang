@@ -231,7 +231,7 @@ pub(super) struct Recorded {
     /// `fn` used above its statement), and where: it names the binding, once a `let` makes one.
     pub(super) unbound_reads: Vec<(LambdaId, NodeRef)>,
     /// Each item's reads scope decides, as `scope_decides` found them; kept across copies.
-    pub(super) decided: std::collections::BTreeMap<ItemId, std::sync::Arc<super::resolve::Decided>>,
+    pub(super) decided: std::collections::BTreeMap<ItemId, std::sync::Arc<super::NameFacts>>,
     pub(super) on: bool,
 }
 

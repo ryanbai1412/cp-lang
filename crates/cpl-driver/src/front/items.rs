@@ -306,7 +306,7 @@ impl Query for Resolve {
     fn compute(db: &Computing<Self>, id: &ItemId) -> Result<Self::Value, DbError> {
         let facts = db
             .get::<ItemOf>(id)?
-            .map(|it| cpl_check::resolve(&SyntaxNode::new_root(it.green)));
+            .map(|it| cpl_check::NameFacts::of(&SyntaxNode::new_root(it.green)));
         Ok(Arc::new(facts.unwrap_or_default()))
     }
 }
