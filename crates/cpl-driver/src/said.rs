@@ -43,7 +43,7 @@ pub(crate) fn said_alone(
     let mut said: Vec<diag::Msg> = Vec::new();
     let lends = db.get::<linked::OwnCheck>(&(scope.clone(), build.clone(), true))?;
     for id in fns.into_iter().filter(|&id| answered_alone(items, id)) {
-        let Some(a) = db.get::<linked::Body>(&(scope.clone(), build.clone(), true, id))? else {
+        let Some(a) = db.get::<linked::Body>(&(scope.clone(), build.typing(), true, id))? else {
             continue;
         };
         let low = db.get::<linked::Lowered>(&(scope.clone(), build.clone(), true, id))?;

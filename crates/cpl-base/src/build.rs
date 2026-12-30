@@ -123,6 +123,15 @@ impl Build {
             ..self.clone()
         }
     }
+    /// What typing reads of this build: neither its judge nor the checks it keeps, which a body
+    /// keeps relative to the build (`Keeps`) and lowering resolves (core-plan.md W3).
+    pub fn typing(&self) -> Build {
+        Build {
+            judge: None,
+            checks: Checks::CHECKED,
+            ..self.clone()
+        }
+    }
     /// A build of the file's top level.
     pub fn program(judge: Option<Judge>, checks: Checks) -> Build {
         Build {

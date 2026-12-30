@@ -64,7 +64,7 @@ pub(crate) fn found(
     out.push((Stage::Decls, d.errors.to_vec()));
     let keyed = linked::DbKeyed::program(db, root, build);
     let values = keyed.values();
-    let t = db.get::<linked::Top>(&(root.clone(), build.clone()))?.0;
+    let t = db.get::<linked::Top>(&(root.clone(), build.typing()))?.0;
     let top_said = t.said(judge.as_ref());
     out.push((Stage::Check, top_said.clone()));
     let top_decided = check::top_decided(&keyed, &t.typed.calls);

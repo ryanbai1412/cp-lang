@@ -15,7 +15,7 @@ impl Query for Lowered {
         db: &Computing<Self>,
         (scope, build, tops, f): &Self::Key,
     ) -> Result<Self::Value, DbError> {
-        let Some(a) = db.get::<Body>(&(scope.clone(), build.clone(), *tops, *f))? else {
+        let Some(a) = db.get::<Body>(&(scope.clone(), build.typing(), *tops, *f))? else {
             return Ok(None);
         };
         let a = a.0;
@@ -40,7 +40,7 @@ impl Query for LoweredConst {
         db: &Computing<Self>,
         (scope, build, c): &Self::Key,
     ) -> Result<Self::Value, DbError> {
-        let Some(a) = db.get::<ConstValue>(&(scope.clone(), build.clone(), *c))? else {
+        let Some(a) = db.get::<ConstValue>(&(scope.clone(), build.typing(), *c))? else {
             return Ok(None);
         };
         let a = a.0;
@@ -117,7 +117,7 @@ impl Query for LoweredTop {
     const STAGE: Topic = Topic::Lower;
     fn compute(db: &Computing<Self>, (root, build): &Self::Key) -> Result<Self::Value, DbError> {
         let d = db.get::<Declared>(root)?.0;
-        let t = db.get::<Top>(&(root.clone(), build.clone()))?.0;
+        let t = db.get::<Top>(&(root.clone(), build.typing()))?.0;
         let keyed = DbKeyed::program(db, root, build);
         let values = keyed.values();
         Ok(Shared(Arc::new(crate::lower::lower(
@@ -197,6 +197,10 @@ impl Query for CopyBody {
         db: &Computing<Self>,
         (scope, build, tops, ask): &Self::Key,
     ) -> Result<Self::Value, DbError> {
+        debug_assert!(
+            *build == build.typing(),
+            "a copy reads no judge or checks (W3)"
+        );
         let a = fresh_inside(db, scope, build, *tops, |c| c.finish_copy(ask))?;
         Ok(Shared(Arc::new(a)))
     }
@@ -210,8 +214,10 @@ impl Query for LoweredCopy {
     const NAME: &'static str = "lowered_copy";
     const STAGE: Topic = Topic::Lower;
     fn compute(db: &Computing<Self>, key: &Self::Key) -> Result<Self::Value, DbError> {
-        let a = db.get::<CopyBody>(key)?.0;
         let (scope, build, tops, ask) = key;
+        let a = db
+            .get::<CopyBody>(&(scope.clone(), build.typing(), *tops, ask.clone()))?
+            .0;
         let (g, c) = ask.copy();
         let lambdas = a.lambdas.iter().cloned().collect();
         let k = cpl_ir::ir::FuncKey::Ctx(g, c);

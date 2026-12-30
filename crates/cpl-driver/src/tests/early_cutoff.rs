@@ -470,6 +470,26 @@ fn a_build_for_another_judge_checks_no_body_again() {
     assert_eq!((n("top"), n("body"), n("lowered")), (0, 0, 0));
 }
 
+/// W3: a body keeps its checks relative to the build, so a release build of a checked program
+/// checks nothing again and only lowers it again.
+#[test]
+fn a_release_build_checks_no_body_again() {
+    let (db, root) = alone(BASE, &Roots::std());
+    let _ = crate::compile(
+        &db,
+        &root,
+        false,
+        &Build::program(None, Checks::CHECKED),
+        None,
+    );
+    let before = db.computed();
+    let _ = crate::compile(&db, &root, false, &Build::program(None, Checks::NONE), None);
+    let after = db.computed();
+    let n = |q: &str| after.get(q).copied().unwrap_or(0) - before.get(q).copied().unwrap_or(0);
+    assert_eq!((n("top"), n("body"), n("copy")), (0, 0, 0));
+    assert!(n("lowered") > 0, "release lowers with its own checks");
+}
+
 /// W3: a std fn's body is std's own answer, so a second program that calls it, or a test build
 /// of it, checks only its own bodies, and a program checks only the std bodies it reaches.
 #[test]

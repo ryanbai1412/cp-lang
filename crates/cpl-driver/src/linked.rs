@@ -93,8 +93,8 @@ impl Query for Top {
     const STAGE: Topic = Topic::Check;
     fn compute(db: &Computing<Self>, (root, build): &Self::Key) -> Result<Self::Value, DbError> {
         debug_assert!(
-            build.judge.is_none(),
-            "the top level is checked for no judge (W3)"
+            *build == build.typing(),
+            "the top level reads no judge or checks (W3)"
         );
         let scope = Scope::Program(root.clone());
         let d = crate::db_items::DbItems::new(db, &scope);
@@ -245,7 +245,10 @@ impl Query for Body {
         db: &Computing<Self>,
         (scope, build, tops, f): &Self::Key,
     ) -> Result<Self::Value, DbError> {
-        debug_assert!(build.judge.is_none(), "a body is checked for no judge (W3)");
+        debug_assert!(
+            *build == build.typing(),
+            "a body reads no judge or checks (W3)"
+        );
         // A dropped fn's id may still be asked for while a kept answer is checked.
         if !crate::db_items::DbItems::new(db, scope).declares(*f) {
             return Ok(None);
@@ -498,7 +501,7 @@ impl<'a> DbKeyed<'a> {
     }
     /// Fn `f`'s `body` key under `build` (`fn_key`).
     fn body_key(&self, build: &Build, f: cpl_ty::ty::FnId) -> <Body as Query>::Key {
-        fn_key(self.db, &self.scope, &build.checking(), self.tops, f)
+        fn_key(self.db, &self.scope, &build.typing(), self.tops, f)
     }
     pub(crate) fn program(db: &'a Db, root: &FileId, build: &Build) -> Self {
         let (scope, tops, build) = (Scope::Program(root.clone()), true, build.checking());
@@ -524,7 +527,7 @@ impl<'a> DbKeyed<'a> {
         crate::consts::Values {
             db: self.db,
             scope: self.scope.clone(),
-            build: self.build.clone(),
+            build: self.build.typing(),
             tops: self.tops,
             within: crate::consts::Within::default(),
         }
@@ -558,7 +561,7 @@ impl<'a> DbKeyed<'a> {
     ) -> Result<(Arc<crate::check::BodyAnswer>, Arc<crate::lower::Lowered>), DbError> {
         let key = (root.clone(), self.build.clone());
         Ok((
-            self.db.get::<Top>(&key)?.0,
+            self.db.get::<Top>(&(root.clone(), self.build.typing()))?.0,
             self.db.get::<MarkedTop>(&key)?.0,
         ))
     }
@@ -569,7 +572,7 @@ impl<'a> DbKeyed<'a> {
     ) -> Option<Arc<crate::check::ConstAnswer>> {
         let got = self
             .db
-            .get::<ConstValue>(&(self.scope.clone(), self.build.clone(), c));
+            .get::<ConstValue>(&(self.scope.clone(), self.build.typing(), c));
         answered(self.db, got).map(|s| s.0)
     }
     /// Fn `f`'s body under `build`, read as this check reads the top level (`body`).
@@ -593,7 +596,8 @@ impl<'a> DbKeyed<'a> {
         build: &Build,
         f: cpl_ty::ty::FnId,
     ) -> Option<Arc<crate::lower::Lowered>> {
-        answered(self.db, self.db.get::<Lowered>(&self.body_key(build, f))).map(|s| s.0)
+        let key = fn_key(self.db, &self.scope, &build.checking(), self.tops, f);
+        answered(self.db, self.db.get::<Lowered>(&key)).map(|s| s.0)
     }
     /// Library const `c`'s initializer lowered alone (`lowered_const`).
     pub(crate) fn lowered_const(
@@ -611,7 +615,7 @@ impl<'a> DbKeyed<'a> {
         build: &Build,
         ask: &crate::check::CopyAsk,
     ) -> Option<Arc<crate::check::BodyAnswer>> {
-        let key = (self.scope.clone(), build.checking(), self.tops, ask.clone());
+        let key = (self.scope.clone(), build.typing(), self.tops, ask.clone());
         answered(self.db, self.db.get::<CopyBody>(&key).map(Some)).map(|s| s.0)
     }
     /// The context copy `ask` under `build`, lowered alone (`lowered_copy`).
@@ -638,7 +642,7 @@ impl crate::check::Keyed for DbKeyed<'_> {
         self.db.log()
     }
     fn needs_array(&self, f: cpl_ty::ty::FnId) -> Option<Vec<usize>> {
-        let key = (self.scope.clone(), self.build.clone(), f);
+        let key = (self.scope.clone(), self.build.typing(), f);
         match self.db.read_cycle::<NeedsArray>(&key) {
             Ok(a) => a,
             Err(DbError::Cycle { .. }) => None,
@@ -646,7 +650,7 @@ impl crate::check::Keyed for DbKeyed<'_> {
         }
     }
     fn konst(&self, c: cpl_base::ids::ItemNo) -> Option<Arc<crate::check::ConstAnswer>> {
-        let key = (self.scope.clone(), self.build.clone(), c);
+        let key = (self.scope.clone(), self.build.typing(), c);
         match self.db.read_cycle::<ConstValue>(&key) {
             Ok(a) => a.map(|s| s.0),
             Err(DbError::Cycle { .. }) => None,
@@ -655,11 +659,11 @@ impl crate::check::Keyed for DbKeyed<'_> {
     }
     fn expansive(&self, f: cpl_ty::ty::FnId) -> Vec<cpl_items::diag::Msg> {
         // Its own scope's: std's fns are std's to say, and `growing(std)` checks all of std.
-        let key = (self.scope.clone(), self.build.clone(), self.tops, f);
+        let key = (self.scope.clone(), self.build.typing(), self.tops, f);
         answered(self.db, self.db.get::<Expansive>(&key))
     }
     fn ret(&self, f: cpl_ty::ty::FnId) -> Option<cpl_ty::ty::Ty> {
-        let key = (self.scope.clone(), self.build.clone(), f);
+        let key = (self.scope.clone(), self.build.typing(), f);
         match self.db.read_cycle::<Ret>(&key) {
             Ok(t) => t,
             // A cycle of `-> _` fns: each reads its result as declared, and `ret_cycle` says
@@ -680,7 +684,7 @@ impl crate::check::Keyed for DbKeyed<'_> {
         };
         let asked = self
             .tops
-            .then(|| self.db.get::<TopRead>(&(root.clone(), self.build.clone())));
+            .then(|| self.db.get::<TopRead>(&(root.clone(), self.build.typing())));
         answered(self.db, asked?.map(Some)).map(|t| t.0)
     }
     fn by_key(&self) -> bool {
@@ -691,7 +695,7 @@ impl crate::check::Keyed for DbKeyed<'_> {
             return None;
         };
         let asked = (self.tops)
-            .then(|| (self.db).get::<TopValueRead>(&(root.clone(), self.build.clone(), t)));
+            .then(|| (self.db).get::<TopValueRead>(&(root.clone(), self.build.typing(), t)));
         answered(self.db, asked?.map(Some)).map(|t| t.0)
     }
     fn global(&self, t: cpl_ty::ty::TopValueId) -> Option<crate::check::Local> {
@@ -700,7 +704,7 @@ impl crate::check::Keyed for DbKeyed<'_> {
         };
         let asked = self.tops.then(|| {
             self.db
-                .get::<Global>(&(root.clone(), self.build.clone(), t))
+                .get::<Global>(&(root.clone(), self.build.typing(), t))
         });
         answered(self.db, asked?)
     }

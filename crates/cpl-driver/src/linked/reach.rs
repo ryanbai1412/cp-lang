@@ -26,7 +26,7 @@ impl Query for CheckReach {
         if let Some(l) = db.get::<Lowered>(&own)? {
             reach = l.0.reaches;
         }
-        if let Some(a) = db.get::<Body>(&own)? {
+        if let Some(a) = db.get::<Body>(&(own.0.clone(), own.1.typing(), own.2, own.3))? {
             calls.extend(a.0.typed.calls.iter().map(|c| c.1));
         }
         for g in calls

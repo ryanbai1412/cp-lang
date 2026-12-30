@@ -214,7 +214,7 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
     let fns = (d.fns.ids()).filter(|&f| in_program(&d, program, d.f(f).module));
     let mut bodies = Vec::new();
     for f in fns.filter(|&f| crate::answered_alone(&*d, f)) {
-        if let Some(a) = db.get::<Body>(&(scope.clone(), build.clone(), true, f))? {
+        if let Some(a) = db.get::<Body>(&(scope.clone(), build.typing(), true, f))? {
             bodies.push((f, a));
         }
     }
