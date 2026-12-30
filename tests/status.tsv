@@ -18815,6 +18815,7 @@ std-seq/chain-item-is-the-sequences-item.cp	run	engine	pass
 std-seq/chain-item-is-the-sequences-item.cp	run	interp	pass	
 std-seq/chain-takes-six-sequences.cp	check	next	pass	
 std-seq/chain-takes-six-sequences.cp	run	canonical	pass	
+std-seq/chain-takes-six-sequences.cp	run	cpp	pass	
 std-seq/chain-takes-six-sequences.cp	run	engine	pass	
 std-seq/chain-takes-six-sequences.cp	run	interp	pass	
 std-seq/chunks-on-generic-indexed.cp	check	next	pass	
