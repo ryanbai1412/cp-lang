@@ -140,8 +140,8 @@ step = "p2.6"
 renewals = 0
 
 [[debt]]
-items = "bench: corpus-front.max under 1100 ms; bench: check-cold.bag under 1200 ms; bench: check-cold.noip02p4 under 1000 ms"
-reason = "over budget when built (plan/next/bench.tsv at 50a4c7ffa: corpus front-end max 866 ms vs 500, its p95 81 ms within; cold check bag 796 ms, noip02p4 605 ms vs 150). Ceilings sit ~25% above the worst run seen (front max 696-866 ms, bag 796-902, noip02p4 605-781). Owed by p1.9: parallel front end, early cutoff per item, lazy std loading"
+items = "bench: corpus-front.max under 1100 ms; bench: corpus-front.p95 under 130 ms; bench: check-cold.bag under 1200 ms; bench: check-cold.noip02p4 under 1000 ms"
+reason = "over budget when built (plan/next/bench.tsv at 50a4c7ffa: corpus front-end max 866 ms vs 500, its p95 81 ms within; cold check bag 796 ms, noip02p4 605 ms vs 150). Ceilings sit ~25% above the worst run seen (front max 696-866 ms, bag 796-902, noip02p4 605-781). Front p95 joined 2026-12-30: 103 ms twice on nightly, 89 once, vs 100. Owed by p1.9: parallel front end, early cutoff per item, lazy std loading"
 opened = "2026-12-03"
 step = "p1.9"
 expires = "2027-01-15"
