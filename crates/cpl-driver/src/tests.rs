@@ -117,7 +117,7 @@ fn a_method_call_loads_no_module() {
     let seen = |src: &str| {
         let f = front(src, &Roots::std(), None, Checks::CHECKED);
         assert!(f.diags.is_empty(), "{:?}", f.diags);
-        f.d.seen.clone()
+        f.found.d.seen.clone()
     };
     let g = "domain R = 0..2\ndomain C = 0..3\nlet g: [R, C]Int = [R, C] (r, c) => 10 * Int(r) + Int(c)\n";
     let called = seen(&format!("{g}print(g.transposed()[C(2), R(1)])\n"));
@@ -1002,7 +1002,7 @@ fn each_item_lists_the_fns_it_writes() {
     let src = "struct P:\n    x: Int\n    fn get(self) -> Int = self.x\nfn twice(p: P) -> Int = p.get() * 2\nprint(twice(P(3)))\n";
     let f = front(src, &Roots::std(), None, Checks::CHECKED);
     assert!(f.diags.is_empty(), "{:?}", f.diags);
-    let d = &*f.d;
+    let d = &*f.found.d;
     let named = |n: &str| {
         let mut ids = d.fns.ids();
         ids.find(|&i| d.f(i).name == n && d.f(i).module == d.program)
@@ -1054,15 +1054,16 @@ fn a_lambda_names_the_copy_that_makes_it() {
     let src = "fn add(n: Int) -> Int uses io:\n    let h = (k: Int) => k + n + io.base\n    h(1)\nlet t = (k: Int) => k * 2\nprint(add(2), t(3))\nwith io(base: 1):\n    print(add(2))\n";
     let f = front(src, &Roots::std(), None, Checks::CHECKED);
     assert!(f.diags.is_empty(), "{:?}", f.diags);
-    let makers: Vec<ir::FuncKey> = (f.top.funcs.iter().chain(&f.written))
+    let makers: Vec<ir::FuncKey> = (f.found.top.funcs.iter().chain(&f.found.written))
         .filter(|g| matches!(g.key, ir::FuncKey::Lambda(_)) && g.written)
         .filter(|g| {
             let maker = g.maker.as_ref().expect("a lambda has a maker");
-            f.top.funcs.iter().any(|w| &w.key == maker) || f.written.iter().any(|w| &w.key == maker)
+            f.found.top.funcs.iter().any(|w| &w.key == maker)
+                || f.found.written.iter().any(|w| &w.key == maker)
         })
         .filter_map(|g| g.maker.clone())
         .collect();
-    let add = (f.top.funcs.iter().chain(&f.written))
+    let add = (f.found.top.funcs.iter().chain(&f.found.written))
         .find(|g| g.name == "add" && g.written)
         .and_then(|g| g.key.decl())
         .expect("add is lowered");

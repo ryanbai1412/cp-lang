@@ -10,8 +10,8 @@ fn fn_given_its_own_domain_is_refused_once() {
     let src = std::fs::read_to_string(path).unwrap();
     let (db, root) = alone(&src, &Roots::std());
     let build = Build::program(None, Checks::CHECKED);
-    let f = crate::front(&db, &root, &build, Some(false)).unwrap();
-    assert!(f.diags.is_empty(), "{:?}", f.diags);
+    let f = crate::found::found(&db, &root, &build, Some(false)).unwrap();
+    assert!(f.said.iter().all(|(_, es)| es.is_empty()), "{:?}", f.said);
     let errors = f.linked.expect("linked").errors;
     assert_eq!(errors.len(), 1, "{errors:#?}");
     let own = Unbuilt::DomainTypeArg {

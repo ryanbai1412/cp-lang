@@ -1,7 +1,7 @@
 //! The stages after the front end, each a query's answer for a build (core-plan.md M): link,
 //! ownership lowering, canonicalization, and optimization with its verification.
 
-use crate::{canonical, diag, dump, inst, ir, tables, Build, Compiled, Db, Diag, FileId, Front};
+use crate::{canonical, diag, dump, inst, ir, tables, Build, Compiled, Db, Diag, FileId};
 use crate::{Limits, Stage};
 use std::sync::Arc;
 
@@ -9,7 +9,8 @@ use std::sync::Arc;
 /// query's answer.
 pub(crate) struct Linkage {
     prog: inst::Program,
-    front: Front,
+    found: crate::Found,
+    root: FileId,
 }
 
 /// A linked program lowered by ownership: the `own_lower` query's answer.
@@ -26,9 +27,11 @@ pub(crate) struct Canonical {
     canon: Vec<ir::Func<inst::CTy>>,
 }
 
-fn said(es: &[diag::Msg], f: &Front) -> Vec<Diag> {
+/// `es` placed in `root`'s files: only a build that fails reads where its messages are.
+fn said(db: &Db, root: &FileId, es: &[diag::Msg]) -> Vec<Diag> {
+    let loaded = crate::front::load(db, root);
     (es.iter())
-        .map(|e| Diag::new(Stage::Link, e, &f.loaded))
+        .map(|e| Diag::new(Stage::Link, e, &loaded))
         .collect()
 }
 
@@ -39,17 +42,19 @@ pub(crate) fn link(
     events: bool,
     build: &Build,
 ) -> Result<Linkage, Vec<Diag>> {
-    let mut f =
-        crate::front(db, root, build, Some(events)).map_err(|e| vec![Diag::internal(&e)])?;
+    let found = crate::found::found(db, root, build, Some(events));
+    let mut f = found.map_err(|e| vec![Diag::internal(&e)])?;
+    // A program links only where no layer said anything.
     let Some(prog) = f.linked.take() else {
-        return Err(f.diags);
+        return Err(crate::found::placed(db, root, f).diags);
     };
-    if !f.diags.is_empty() {
-        return Err(f.diags);
-    }
     let items: &dyn cpl_items::views::Items = &*f.d;
     cpl_ir::order::sort_in(&mut f.reach, items);
-    Ok(Linkage { prog, front: f })
+    Ok(Linkage {
+        prog,
+        found: f,
+        root: root.clone(),
+    })
 }
 
 /// `prog` lowered by `own::lower` and verified, unless link already rejected it: a program
@@ -74,10 +79,10 @@ pub(crate) fn owned(link: Arc<Linkage>) -> Owned {
 }
 
 /// `owned`'s program canonicalized; `events` adds the semantic events first.
-pub(crate) fn canonicalized(o: &Owned, events: bool) -> Result<Canonical, Vec<Diag>> {
+pub(crate) fn canonicalized(db: &Db, o: &Owned, events: bool) -> Result<Canonical, Vec<Diag>> {
     let (link, mut prog) = (o.link.clone(), o.prog.clone());
-    let f = &link.front;
-    let canon = canonical(&*f.d, &*f.d, &mut prog, events).map_err(|es| said(&es, f))?;
+    let d = &link.found.d;
+    let canon = canonical(&**d, &**d, &mut prog, events).map_err(|es| said(db, &link.root, &es))?;
     Ok(Canonical { link, prog, canon })
 }
 
@@ -89,7 +94,7 @@ pub(crate) fn optimized(
     build: &Build,
     opt_limit: Option<usize>,
 ) -> Result<Compiled, Vec<Diag>> {
-    let (f, prog, canon) = (&c.link.front, &c.prog, &c.canon);
+    let (f, prog, canon) = (&c.link.found, &c.prog, &c.canon);
     let labels = std::sync::OnceLock::new();
     let label = |i: usize| labels.get_or_init(|| dump::inst_labels(prog, &f.d))[i].clone();
     let (opt, proved) = cpl_opt::optimize(canon, prog, db.log(), &label, opt_limit);
@@ -109,14 +114,15 @@ pub(crate) fn optimized(
                 .map(diag::Msg::internal),
         );
         if !bad.is_empty() {
-            return Err(said(&bad, f));
+            return Err(said(db, &c.link.root, &bad));
         }
     }
+    let loaded = crate::front::load(db, &c.link.root);
     let lines = (prog.origins.iter())
-        .map(|o| f.loaded.program_line(o))
+        .map(|o| loaded.program_line(o))
         .collect();
     let spans = (prog.origins.iter())
-        .map(|o| f.loaded.program_span(o))
+        .map(|o| loaded.program_span(o))
         .collect();
     let items: &dyn cpl_items::views::Items = &*f.d;
     Ok(Compiled {
@@ -144,6 +150,6 @@ pub(crate) fn compile(
     opt_limit: Option<usize>,
 ) -> Result<Compiled, Vec<Diag>> {
     let l = link(db, root, events, build)?;
-    let c = canonicalized(&owned(Arc::new(l)), events)?;
+    let c = canonicalized(db, &owned(Arc::new(l)), events)?;
     optimized(db, &c, build, opt_limit)
 }

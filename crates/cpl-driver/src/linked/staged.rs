@@ -94,7 +94,7 @@ impl Query for Canonical {
     const STAGE: Topic = Topic::Link;
     fn compute(db: &Computing<Self>, job: &BuildKey) -> Result<Self::Value, DbError> {
         Ok(match db.get::<OwnLower>(job)?.0 {
-            Ok(o) => staged(crate::staged::canonicalized(&o, job.events)),
+            Ok(o) => staged(crate::staged::canonicalized(db, &o, job.events)),
             Err(ds) => Staged(Err(ds)),
         })
     }

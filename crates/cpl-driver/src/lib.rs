@@ -11,6 +11,7 @@ mod consts;
 mod db_items;
 pub(crate) mod docs;
 mod dump;
+mod found;
 mod front;
 pub mod host;
 mod index;
@@ -23,6 +24,7 @@ mod runs;
 mod said;
 mod show;
 mod staged;
+pub(crate) use found::front;
 #[cfg(test)]
 pub(crate) use staged::compile;
 mod std_said;
@@ -356,16 +358,22 @@ pub(crate) struct Compiled {
 /// Every layer through lowering, each run whatever an earlier one found (contracts 1-3).
 pub(crate) struct Front {
     loaded: std::sync::Arc<modules::Loaded>,
-    d: std::sync::Arc<decls::Decls>,
-    /// The top level lowered and marked, and the bodies it and link reached, as lowered.
-    top: Arc<lower::Lowered>,
-    written: Vec<ir::Func<ty::Ty>>,
+    found: Found,
     diags: Vec<Diag>,
+}
+
+/// What the front end finds of a program, no message placed in its file.
+pub(crate) struct Found {
+    pub(crate) d: Arc<decls::Decls>,
+    pub(crate) top: Arc<lower::Lowered>,
+    pub(crate) written: Vec<ir::Func<ty::Ty>>,
+    /// Each layer's messages, in the batches they were said in.
+    pub(crate) said: Vec<(Stage, Vec<diag::Msg>)>,
     /// The program linked and lowered by ownership, where it checked clean and the caller
     /// asked for it.
-    linked: Option<inst::Program>,
+    pub(crate) linked: Option<inst::Program>,
     /// What link reached beyond the program's lowering, in the order it asked.
-    reach: Vec<ir::FuncKey>,
+    pub(crate) reach: Vec<ir::FuncKey>,
 }
 
 /// What [`Reached`] reads of the declarations: signatures, names and fn facts.
@@ -727,119 +735,6 @@ pub(crate) fn roots(fns: &[ir::FuncKey], globals: usize) -> inst::Roots {
     }
 }
 
-/// `judge` is the judge the snapshot is built for; it is the tool's to resolve (contract 0).
-/// `link` asks for the program linked where it checked clean, with events or not.
-fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Front, DbError> {
-    let loaded = crate::front::load(db, root);
-    // What the parser could not read is checked as error nodes; a later layer says nothing
-    // on what the parser rejected, and every other unit is checked as if it were alone.
-    let rejected: Vec<SourceId> = (loaded.poisoned.iter().cloned())
-        .chain(loaded.errors.iter().filter_map(|m| m.at.clone()))
-        .collect();
-    let diags = |stage, es: &[diag::Msg]| said::staged(stage, es, &loaded, &rejected);
-    let mut out = diags(Stage::Syntax, &loaded.errors);
-    // `std` is the db's own `StdLib`, which `decls` reads: decls reads no query that reads it.
-    let d = db.get::<linked::Declared>(root)?.0;
-    out.extend(diags(Stage::Decls, &d.errors));
-    let keyed = linked::DbKeyed::program(db, root, build);
-    let values = keyed.values();
-    let t = db.get::<linked::Top>(&(root.clone(), build.clone()))?.0;
-    out.extend(diags(Stage::Check, &t.msgs));
-    let top_decided = check::top_decided(&keyed, &t.typed.calls);
-    out.extend(diags(Stage::Check, &top_decided));
-    let top = db
-        .get::<linked::MarkedTop>(&(root.clone(), build.clone()))?
-        .0;
-    out.extend(diags(Stage::Lower, &top.errors));
-    let reached = Reached::program(&keyed, build, &*d, root)?;
-    let mut said = Said::default();
-    let mut said_keys: std::collections::BTreeSet<ir::FuncKey> = Default::default();
-    let mut written: Vec<ir::Func<ty::Ty>> = Vec::new();
-    let mut root_fns: Vec<ir::FuncKey> = top.funcs.iter().map(|f| f.key.clone()).collect();
-    // Each body of the program's own fns and of the library fns a mark search traces is answered
-    // and said, linked or not.
-    let alone: Vec<ty::FnId> = (d.fns.ids())
-        .filter(|&id| d.of_program(d.f(id).module) || MarkSearches::traces(&*d, id))
-        .filter(|&id| answered_alone(&*d, id))
-        .collect();
-    keyed.check_bodies(build, &alone);
-    let mut fn_bodies = Vec::new();
-    for &id in &alone {
-        if let Some(a) = keyed.body_answer(build, id) {
-            let k = ir::FuncKey::Decl(id);
-            if let Some(r) = inst::Reachable::body(&reached, &k) {
-                root_fns.extend(r.funcs.iter().map(|f| f.key.clone()));
-                written.extend(r.funcs.iter().cloned());
-            }
-            said.take(reached.said(&k));
-            said_keys.insert(k);
-            fn_bodies.push((id, a));
-        }
-    }
-    // So is each context copy of those fns the top level or their bodies ask for, and each one
-    // those copies ask for in turn.
-    loop {
-        let fresh: Vec<ir::FuncKey> = (reached.asked().into_iter())
-            .filter(|(g, _)| said_keys.contains(&ir::FuncKey::Decl(*g)))
-            .map(|(g, c)| ir::FuncKey::Ctx(g, c))
-            .filter(|k| !said_keys.contains(k))
-            .collect();
-        if fresh.is_empty() {
-            break;
-        }
-        for k in fresh {
-            if let Some(r) = inst::Reachable::body(&reached, &k) {
-                root_fns.extend(r.funcs.iter().map(|f| f.key.clone()));
-                written.extend(r.funcs.iter().cloned());
-            }
-            said.take(reached.said(&k));
-            said_keys.insert(k);
-        }
-    }
-    let Said { checked, lowered } = std::mem::take(&mut said);
-    out.extend(diags(Stage::Check, &checked));
-    out.extend(diags(Stage::Lower, &lowered));
-    let scope = linked::Scope::Program(root.clone());
-    let lends = db.get::<linked::OwnCheck>(&(scope, build.clone(), true))?;
-    let lent: Vec<diag::Msg> = lends.0.errors.values().flatten().cloned().collect();
-    out.extend(diags(Stage::Own, &lent));
-    let clean = loaded.errors.is_empty() && t.msgs.is_empty() && d.errors.is_empty();
-    let clean = clean && top_decided.is_empty();
-    let clean = clean && checked.is_empty() && lowered.is_empty() && lent.is_empty();
-    let (linked, reach) = match link {
-        Some(events) if clean => {
-            let (prog, all) = reached.build(
-                cpl_items::views::Marks::role_fns(&*d, decls::Role::Trace),
-                &values,
-                &root_fns,
-                events,
-            );
-            let fresh: Vec<&ir::FuncKey> =
-                (all.iter()).filter(|k| !said_keys.contains(k)).collect();
-            for r in &fresh {
-                said.take(reached.said(r));
-            }
-            written.extend(linked_bodies(&reached, &fresh).map(|(_, f)| f));
-            let Said { checked, lowered } = said;
-            out.extend(diags(Stage::Check, &checked));
-            out.extend(diags(Stage::Lower, &lowered));
-            let sound = checked.is_empty() && lowered.is_empty();
-            (sound.then_some(prog), all)
-        }
-        _ => (None, Vec::new()),
-    };
-    out.sort_by_key(Diag::order);
-    Ok(Front {
-        loaded,
-        d,
-        top,
-        written,
-        diags: out,
-        linked,
-        reach,
-    })
-}
-
 /// Reads into `db` each file `missing` says a load lacks, from disk, until a pass reads
 /// none: what is still missing then cannot be read, and the load says so. Each pass but the
 /// last reads a file `db` lacked, so there are at most as many passes as files. It sets
@@ -907,27 +802,27 @@ pub(crate) fn units(
         Ok(f) => f,
         Err(e) => return (Vec::new(), vec![Diag::internal(&e)]),
     };
-    let fns = f.d.fns.ids().filter(|id| {
-        let fd = f.d.f(*id);
+    let fns = f.found.d.fns.ids().filter(|id| {
+        let fd = f.found.d.f(*id);
         // A derived impl's methods are made, not written: they are the struct's.
-        let derived = matches!(fd.owner, Some(decls::Owner::Impl(i)) if f.d.impls[i].derived);
-        f.d.of_program(fd.module) && !derived && fd.intrinsic.is_none() && !fd.bodiless()
+        let derived = matches!(fd.owner, Some(decls::Owner::Impl(i)) if f.found.d.impls[i].derived);
+        f.found.d.of_program(fd.module) && !derived && fd.intrinsic.is_none() && !fd.bodiless()
     });
     let fns = fns.map(|id| {
-        let fd = f.d.f(id);
+        let fd = f.found.d.f(id);
         let k = ir::FuncKey::Decl(id);
-        let lowered =
-            f.top.funcs.iter().any(|w| w.key == k) || f.written.iter().any(|w| w.key == k);
+        let lowered = f.found.top.funcs.iter().any(|w| w.key == k)
+            || f.found.written.iter().any(|w| w.key == k);
         (Some(fd.name.clone()), fn_extent(db, &fd.span), lowered)
     });
-    let statements = (f.d.statements.iter())
+    let statements = (f.found.d.statements.iter())
         .filter_map(|id| Some((id.clone(), cpl_items::views::Bodies::item(&*f.loaded, id)?)))
         .map(|(off, s)| {
             let span = off.at(cpl_syntax::ast::AstNode::syntax(&s).span());
             (
                 None,
                 span,
-                f.top.funcs.iter().any(|w| w.key == ir::FuncKey::Main),
+                f.found.top.funcs.iter().any(|w| w.key == ir::FuncKey::Main),
             )
         });
     let units = (fns.chain(statements))
@@ -950,7 +845,7 @@ pub(crate) fn units(
                 name,
                 span: local,
                 diags,
-                untyped: (f.top.funcs.iter().chain(&f.written))
+                untyped: (f.found.top.funcs.iter().chain(&f.found.written))
                     .flat_map(ir::untyped_sites)
                     .filter(|u| overlaps_in(u, &span))
                     .count(),

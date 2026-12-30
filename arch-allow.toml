@@ -35,7 +35,7 @@
 "crates/cpl-check/src/stmt.rs" = 1775
 "crates/cpl-check/src/unify.rs" = 1350
 "crates/cpl-cpp/src/lib.rs" = 1050
-"crates/cpl-driver/src/lib.rs" = 1075
+"crates/cpl-driver/src/lib.rs" = 975
 "crates/cpl-driver/src/tests.rs" = 1250
 "crates/cpl-engine/src/compile.rs" = 1475
 "crates/cpl-engine/src/exec.rs" = 1100
@@ -91,7 +91,6 @@
 "crates/cpl-cpp/src/lib.rs::emit" = 100
 "crates/cpl-db/src/db.rs::fetch" = 120
 "crates/cpl-driver/src/consts.rs::batch" = 90
-"crates/cpl-driver/src/lib.rs::front" = 110
 "crates/cpl-engine/src/compile.rs::compile" = 100
 "crates/cpl-engine/src/compile.rs::expr" = 90
 "crates/cpl-engine/src/compile.rs::inline" = 140
@@ -231,7 +230,7 @@
 "crates/cpl-driver/src/consts.rs" = 6
 "crates/cpl-driver/src/front/items.rs" = 2
 "crates/cpl-driver/src/inputs.rs" = 2
-"crates/cpl-driver/src/lib.rs" = 2
+"crates/cpl-driver/src/lib.rs" = 1
 "crates/cpl-driver/src/linked.rs" = 2
 "crates/cpl-engine/src/compile.rs" = 20
 "crates/cpl-engine/src/exec.rs" = 5

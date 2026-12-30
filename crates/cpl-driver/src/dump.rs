@@ -78,11 +78,11 @@ impl Built {
         // Raw IR comes before ownership, so a program ownership rejects still shows every fn.
         if let (IrStage::Raw, Err(_)) = (stage, &built) {
             let names = Named {
-                d: &front.d,
+                d: &front.found.d,
                 insts: Vec::new(),
             };
             let ty = |t: &Ty| show::ty(t, &names);
-            let mut out: Vec<_> = (front.top.funcs.iter().chain(&front.written))
+            let mut out: Vec<_> = (front.found.top.funcs.iter().chain(&front.found.written))
                 .map(|f| (label(&f.name, &f.key, ""), show::func(f, &names, &ty)))
                 .collect();
             out.sort();
@@ -91,8 +91,8 @@ impl Built {
         let p = built?;
         let prog = &p.0.prog;
         let names = Named {
-            d: &front.d,
-            insts: inst_labels(prog, &front.d),
+            d: &front.found.d,
+            insts: inst_labels(prog, &front.found.d),
         };
         let linked = |fs: &[Func<CTy>]| {
             let ty = |t: &CTy| show::cty(t, &names);
@@ -105,7 +105,7 @@ impl Built {
                 let reached: std::collections::BTreeSet<_> =
                     prog.insts.iter().map(|f| &f.key).collect();
                 let ty = |t: &Ty| show::ty(t, &names);
-                (front.top.funcs.iter().chain(&front.written))
+                (front.found.top.funcs.iter().chain(&front.found.written))
                     .filter(|f| reached.contains(&f.key))
                     .map(|f| (label(&f.name, &f.key, ""), show::func(f, &names, &ty)))
                     .collect()
@@ -129,8 +129,8 @@ impl Built {
         };
         let prog = &p.0.prog;
         let names = Named {
-            d: &front.d,
-            insts: inst_labels(prog, &front.d),
+            d: &front.found.d,
+            insts: inst_labels(prog, &front.found.d),
         };
         let ty = |t: &CTy| show::cty(t, &names);
         let mut out: Vec<(&'static str, Vec<(String, String)>)> = Vec::new();
@@ -158,7 +158,7 @@ impl Built {
         let (Ok(p), Some(front)) = (self.program.clone(), self.front.as_ref()) else {
             return Arc::from([]);
         };
-        Arc::from(inst_labels(&p.0.prog, &front.d))
+        Arc::from(inst_labels(&p.0.prog, &front.found.d))
     }
 }
 
@@ -171,13 +171,13 @@ impl Built {
         let Some(front) = self.front.as_ref() else {
             return Err(Arc::from(Vec::new()));
         };
-        let labels = inst_labels(&p.0.prog, &front.d);
-        let clone = front.d.roles.clone;
+        let labels = inst_labels(&p.0.prog, &front.found.d);
+        let clone = front.found.d.roles.clone;
         let clones: std::collections::BTreeSet<usize> = (p.0.prog.index.iter())
             .filter(|(k, _)| {
-                let owner = k.func.decl().and_then(|f| front.d.f(f).owner);
+                let owner = k.func.decl().and_then(|f| front.found.d.f(f).owner);
                 matches!(owner, Some(cpl_items::decls::Owner::Impl(i))
-                    if Some(cpl_items::views::Items::imp(&*front.d, i).trait_.tr) == clone)
+                    if Some(cpl_items::views::Items::imp(&*front.found.d, i).trait_.tr) == clone)
             })
             .map(|(_, &i)| i)
             .collect();

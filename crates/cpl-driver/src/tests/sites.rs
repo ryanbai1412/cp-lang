@@ -9,7 +9,7 @@ fn a_lowered_local_keeps_its_name() {
         "fn f(xs: List<Int>) -> Int:\n    let total = xs[0] + xs[1]\n    total\nprint(f([1, 2]))\n";
     let f = front(src, &Roots::std(), None, Checks::CHECKED);
     assert!(f.diags.is_empty(), "{:?}", f.diags);
-    let g = (f.top.funcs.iter().chain(&f.written))
+    let g = (f.found.top.funcs.iter().chain(&f.found.written))
         .find(|g| g.name == "f" && g.written)
         .expect("f is lowered");
     assert_eq!(g.names.len(), g.locals.len());
@@ -23,7 +23,7 @@ fn a_lowered_expr_keeps_its_site() {
     let src = "fn f(xs: List<Int>) -> Int:\n    xs[0] + xs[1]\nprint(f([1, 2]))\n";
     let f = front(src, &Roots::std(), None, Checks::CHECKED);
     assert!(f.diags.is_empty(), "{:?}", f.diags);
-    let g = (f.top.funcs.iter().chain(&f.written))
+    let g = (f.found.top.funcs.iter().chain(&f.found.written))
         .find(|g| g.name == "f" && g.written)
         .expect("f is lowered");
     let ret = (g.body.iter())
@@ -45,7 +45,7 @@ fn a_default_argument_keeps_the_sites_of_its_fn() {
     let src = "fn f(x: Int, g: Int -> Int = v => v + 1) -> Int:\n    g(x)\nprint(f(1))\n";
     let f = front(src, &Roots::std(), None, Checks::CHECKED);
     assert!(f.diags.is_empty(), "{:?}", f.diags);
-    let main = (f.top.funcs.iter().chain(&f.written))
+    let main = (f.found.top.funcs.iter().chain(&f.found.written))
         .find(|g| g.key == ir::FuncKey::Main)
         .expect("main is lowered");
     let lambda = src.find("v => v + 1").unwrap() - src.find("fn f").unwrap();
@@ -62,7 +62,7 @@ fn a_lowered_loop_keeps_its_body_site() {
     let src = "fn f(n: Int) -> Int:\n    var i = 0\n    while i < n:\n        i += 1\n    i\nprint(f(3))\n";
     let f = front(src, &Roots::std(), None, Checks::CHECKED);
     assert!(f.diags.is_empty(), "{:?}", f.diags);
-    let g = (f.top.funcs.iter().chain(&f.written))
+    let g = (f.found.top.funcs.iter().chain(&f.found.written))
         .find(|g| g.name == "f" && g.written)
         .expect("f is lowered");
     let site = (g.body.iter())
@@ -80,7 +80,7 @@ fn a_lowered_walk_keeps_its_body_site() {
     let src = "fn f(xs: List<Int>) -> Int:\n    var s = 0\n    for x in xs:\n        s += x\n    s\nprint(f([1, 2]))\n";
     let f = front(src, &Roots::std(), None, Checks::CHECKED);
     assert!(f.diags.is_empty(), "{:?}", f.diags);
-    let g = (f.top.funcs.iter().chain(&f.written))
+    let g = (f.found.top.funcs.iter().chain(&f.found.written))
         .find(|g| g.name == "f" && g.written)
         .expect("f is lowered");
     let (site, body) = (g.body.iter())
@@ -132,7 +132,7 @@ fn an_untyped_part_traps_at_its_own_node_in_every_frame() {
         let f = front(src, &Roots::std(), None, Checks::CHECKED);
         assert!(!f.diags.is_empty(), "{frame}: the checker says why");
         let at = src.find(node).unwrap() as u32;
-        let traps: Vec<cpl_diag::Span> = (f.top.funcs.iter().chain(&f.written))
+        let traps: Vec<cpl_diag::Span> = (f.found.top.funcs.iter().chain(&f.found.written))
             .flat_map(ir::untyped_sites)
             .filter_map(|s| f.loaded.program_span(s))
             .collect();
@@ -152,7 +152,7 @@ fn main_names_none_of_a_cases_region_locals() {
         "print(1)\n@!multitest\nlet n: Int = read()\nlet xs = [n, 2]\nfor x in xs:\n    print(x)\n";
     let f = front(src, &Roots::std(), None, Checks::CHECKED);
     assert!(f.diags.is_empty(), "{:?}", f.diags);
-    let main = (f.top.funcs.iter().chain(&f.written))
+    let main = (f.found.top.funcs.iter().chain(&f.found.written))
         .find(|g| g.key == ir::FuncKey::Main)
         .expect("main is lowered");
     assert!(main.names.iter().all(String::is_empty), "{:?}", main.names);
