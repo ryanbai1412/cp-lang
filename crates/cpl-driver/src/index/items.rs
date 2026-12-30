@@ -88,3 +88,29 @@ pub(super) fn keywords(db: &Db, root: &FileId) -> Result<Vec<Span>, DbError> {
     out.sort_by_key(|s| s.start);
     Ok(out)
 }
+
+/// Whether module `m` is the program's file: the program or an inline `mod` in it (R11.1.3).
+pub(super) fn in_program(d: &Decls, program: Option<decls::ModId>, m: decls::ModId) -> bool {
+    program.is_some() && d.of_program(m)
+}
+
+/// Whether `name`, declared in module `m`, is the whole item `item` names, not a member of it:
+/// an inline `mod`'s item is named under the mod's path, as `geo.BASE` (R11.1.3).
+pub(super) fn named_by_item(d: &Decls, m: decls::ModId, item: &ItemId, name: &str) -> bool {
+    let inline = d.within.get(m.0).copied().flatten().is_some();
+    *item.name == *name || (inline && item.name.ends_with(&format!(".{name}")))
+}
+
+/// Const `c`'s path: a struct's const is named in its struct, as `Dir4.up`, the way its methods
+/// are; either is named under its item's path.
+pub(super) fn const_path(d: &Decls, c: &decls::LibConst) -> ItemPath {
+    let item: &str = &c.item.name;
+    let path = match (
+        named_by_item(d, c.module, &c.item, &c.name),
+        c.name.rsplit_once('.'),
+    ) {
+        (true, _) | (false, None) => item.to_string(),
+        (false, Some((_, last))) => format!("{item}.{last}"),
+    };
+    ItemPath::new(&c.item.module, &path, None)
+}

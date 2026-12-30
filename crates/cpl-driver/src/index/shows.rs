@@ -25,18 +25,18 @@ impl<'a> Shows<'a> {
         domains: BTreeMap<ty::DomId, String>,
     ) -> Self {
         let fns = (d.fns.ids())
-            .filter(|&f| Some(d.f(f).module) == program)
+            .filter(|&f| in_program(d, program, d.f(f).module))
             .map(|f| (fn_path(d, f), f))
             .collect();
         let payloads: BTreeSet<ty::StructId> = (d.structs.ids())
             .flat_map(|e| d.s(e).variants.iter().map(|(_, p)| *p))
             .collect();
         let structs = (d.structs.ids())
-            .filter(|&s| Some(d.s(s).module) == program && !payloads.contains(&s))
+            .filter(|&s| in_program(d, program, d.s(s).module) && !payloads.contains(&s))
             .map(|s| (item_path(&d.s(s).item), s))
             .collect();
         let aliases = (d.aliases.iter())
-            .filter(|a| Some(a.module) == program)
+            .filter(|a| in_program(d, program, a.module))
             .map(|a| a.at.item.clone());
         let top_domains = (d.top_doms.values()).filter_map(|t| {
             let Ty::Dom(i) = t else { return None };
@@ -49,8 +49,8 @@ impl<'a> Shows<'a> {
             .map(|i| (item_path(&i), i))
             .collect();
         let consts = (d.consts.ids())
-            .filter(|&c| Some(d.consts[c].module) == program)
-            .map(|c| (const_path(&d.consts[c]), c))
+            .filter(|&c| in_program(d, program, d.consts[c].module))
+            .map(|c| (const_path(d, &d.consts[c]), c))
             .collect();
         Shows {
             db,
@@ -213,7 +213,7 @@ impl<'a> Shows<'a> {
 
     pub(super) fn const_(&self, c: decls::ConstId) -> Option<Arc<Shown>> {
         let lc = &self.d.consts[c];
-        let at = self.name_at(&lc.item, &DeclKey::Item(const_path(lc)))?;
+        let at = self.name_at(&lc.item, &DeclKey::Item(const_path(self.d, lc)))?;
         let (title, docs) = self.written(&at);
         Some(Arc::new(Shown {
             title,

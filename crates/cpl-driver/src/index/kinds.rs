@@ -125,7 +125,7 @@ fn items(d: &Decls) -> BTreeMap<ItemPath, (OfferKind, ItemId)> {
     });
     let made =
         (d.top_types.iter()).map(|(_, item, t)| (item_path(item), (made_kind(d, t), item.clone())));
-    let consts = (d.consts.iter()).map(|c| (const_path(c), (OfferKind::Const, c.item.clone())));
+    let consts = (d.consts.iter()).map(|c| (const_path(d, c), (OfferKind::Const, c.item.clone())));
     let contexts =
         (d.contexts.iter()).map(|c| (item_path(&c.item), (OfferKind::Context, c.item.clone())));
     let mut kinds = BTreeMap::new();

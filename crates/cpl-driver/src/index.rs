@@ -21,6 +21,7 @@ use std::sync::Arc;
 mod agree;
 mod domains;
 mod items;
+use items::{const_path, in_program, named_by_item};
 mod kinds;
 mod overloads;
 mod places;
@@ -210,7 +211,7 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
         .map(decls::ModId);
     let loaded = crate::front::load(db, root);
     let scope = Scope::Program(root.clone());
-    let fns = (d.fns.ids()).filter(|&f| Some(d.f(f).module) == program);
+    let fns = (d.fns.ids()).filter(|&f| in_program(&d, program, d.f(f).module));
     let mut bodies = Vec::new();
     for f in fns.filter(|&f| crate::answered_alone(&*d, f)) {
         if let Some(a) = db.get::<Body>(&(scope.clone(), build.clone(), true, f))? {
@@ -432,7 +433,7 @@ impl<'a> Keys<'a> {
                     name: d.text(c.fields.get(*index)?.name).to_string(),
                 })
             }
-            R::Const(c) => Some(DeclKey::Item(const_path(&d.consts[*c]))),
+            R::Const(c) => Some(DeclKey::Item(const_path(d, &d.consts[*c]))),
             R::TypeValue { .. } | R::Error { .. } => None,
             R::PerField(each) => self.agreed(each, |to| self.of(to)),
         }
@@ -608,6 +609,7 @@ impl<'a> Keys<'a> {
                 self.top.global(g)
             }
             VarRef::Named(ty::Named::Const(c)) => Some(DeclKey::Item(const_path(
+                self.d,
                 &self.d.consts[decls::ConstId(*c)],
             ))),
         }
@@ -667,7 +669,8 @@ impl<'a> Keys<'a> {
 pub(crate) fn fn_path(d: &Decls, id: ty::FnId) -> ItemPath {
     let f = d.f(id);
     // A fn of a block: a struct's, trait's or impl's, a shaped impl's too, which has no owner.
-    let member = |f: &decls::FnDecl| f.owner.is_some() || *f.item.name != *f.name;
+    let member =
+        |f: &decls::FnDecl| f.owner.is_some() || !named_by_item(d, f.module, &f.item, &f.name);
     let name = match member(f) {
         true => format!("{}.{}", f.item.name, f.name),
         false => f.item.name.to_string(),
@@ -708,12 +711,6 @@ pub(crate) fn core_name(c: decls::CoreType) -> &'static str {
 
 fn item_path(id: &ItemId) -> ItemPath {
     ItemPath::new(&id.module, &id.name, None)
-}
-
-/// Const `c`'s path: a struct's const is named in its struct, as `Dir4.up`, the way its methods
-/// are.
-fn const_path(c: &decls::LibConst) -> ItemPath {
-    ItemPath::new(&c.item.module, &c.name, None)
 }
 
 /// The names a bare name may name in module `program`'s view, as `Index::module` holds them.

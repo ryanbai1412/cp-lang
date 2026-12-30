@@ -9,21 +9,25 @@ pub(super) fn signature_types(
     keys: &Keys,
     out: &mut Vec<Indexed>,
 ) -> Result<(), DbError> {
-    let program_fns = (d.fns.ids()).filter(|&f| Some(d.f(f).module) == program);
+    let program_fns = (d.fns.ids()).filter(|&f| in_program(d, program, d.f(f).module));
     for f in program_fns {
         let fd = d.f(f);
         if let Some(spans) = db.get::<ItemSpans>(&fd.item)? {
             type_uses(keys, &spans, &fd.type_names, &|p| generic_key(d, f, p), out);
         }
     }
-    let program_structs = (d.structs.ids()).filter(|&s| Some(d.s(s).module) == program);
+    let program_structs = (d.structs.ids()).filter(|&s| in_program(d, program, d.s(s).module));
     for sd in program_structs.map(|s| d.s(s)) {
         if let Some(spans) = db.get::<ItemSpans>(&sd.item)? {
             let generic = |p: usize| Some(generic_of(&sd.item, sd.generics.get(p)?));
             type_uses(keys, &spans, &sd.type_names, &generic, out);
         }
     }
-    for (_, item, names) in d.use_names.iter().filter(|(m, ..)| Some(*m) == program) {
+    for (_, item, names) in d
+        .use_names
+        .iter()
+        .filter(|(m, ..)| in_program(d, program, *m))
+    {
         if let Some(start) = db.get::<ItemAt>(item)? {
             for (at, word) in names {
                 let key = match word {
@@ -43,7 +47,7 @@ pub(super) fn signature_types(
             }
         }
     }
-    let decorated = (d.decorator_names.iter()).filter(|(m, ..)| Some(*m) == program);
+    let decorated = (d.decorator_names.iter()).filter(|(m, ..)| in_program(d, program, *m));
     for (_, item, names) in decorated {
         if let Some(start) = db.get::<ItemAt>(item)? {
             for (at, word) in names {
@@ -62,7 +66,7 @@ pub(super) fn signature_types(
             }
         }
     }
-    let program_items = (d.item_type_names.iter()).filter(|(m, ..)| Some(*m) == program);
+    let program_items = (d.item_type_names.iter()).filter(|(m, ..)| in_program(d, program, *m));
     for (_, item, names) in program_items {
         if let Some(spans) = db.get::<ItemSpans>(item)? {
             let generics = item_generics(d, item);
