@@ -425,6 +425,13 @@ only a body's own rows (`dom_rows`, `impl_memo`, constants by value). Roles are 
 moves with I6: `module_index(module)` replacing the views over the whole table, and std groups'
 roles, which merge by first claim (`merged_roles`), checked for a second claim.
 
+I6 so far: `marked_run_top` and `const_value` read items one at a time (a new fn redoes no
+constant). `top` and `run_top` still check through the whole table: the seeded checker reads
+`misdeclared`, `const_clashes`, `test_fns` and `interactor_fns`, and asks `sized`/`fields` of
+every struct. Decided: those struct checks are each struct's own item errors and move to a
+per-struct answer; the rest is one keyed `seed` answer, apart from `decl_basics`, whose spans
+would otherwise rerun every body.
+
 The checker's K8 (check.md section 8) is I3–I6. The library artifact is specified in
 `std-artifact.md` (migration steps p1.11 and p1.12, after I6); library items carry a `LibId`.
 
