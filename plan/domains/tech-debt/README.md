@@ -2,8 +2,7 @@
 
 This folder holds tech-debt's time-bound work: [PLAN.md](PLAN.md) (next
 steps), [metrics.toml](metrics.toml) (today's numbers and targets, shown in
-[plan/STATUS.md](../../STATUS.md)), [worklog.md](worklog.md), the
-std-intercept audit in [std-intercepts.md](std-intercepts.md) and the
+[plan/STATUS.md](../../STATUS.md)), [worklog.md](worklog.md) and the
 re-architecture notes in `architecture/`. What the lane is, what it owns and
 how its quality is checked is in the charter,
 [handbook/domains/tech-debt.md](../../../handbook/domains/tech-debt.md); the
