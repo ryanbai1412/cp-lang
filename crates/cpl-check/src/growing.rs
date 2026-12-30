@@ -97,7 +97,11 @@ impl Named<'_> {
                     }
                 }
             }
-            _ => {}
+            SetTy::Var(_)
+            | SetTy::Open
+            | SetTy::AddedAt(_)
+            | SetTy::RetSlot(_)
+            | SetTy::Global(..) => {}
         }
     }
     /// A closure's key: a fn item's arguments, or a lambda's, less the sets it never names.
