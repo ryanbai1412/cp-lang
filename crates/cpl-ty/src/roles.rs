@@ -53,10 +53,12 @@ pub enum Role {
     /// The check a `Str of "01"` value goes through: each character is in the alphabet
     /// (R02.3.2).
     Alphabet,
+    /// The trap of an `assert` whose message has holes: R0401 with its message (R09.3.7).
+    Fail,
 }
 
 impl Role {
-    pub const ALL: [Role; 43] = [
+    pub const ALL: [Role; 44] = [
         Role::Option,
         Role::Show,
         Role::Print,
@@ -100,6 +102,7 @@ impl Role {
         Role::Clone,
         Role::Finite,
         Role::Alphabet,
+        Role::Fail,
     ];
     /// The name `@role(name)` gives it.
     pub fn name(self) -> &'static str {
@@ -149,6 +152,7 @@ impl Role {
             Role::Clone => "clone",
             Role::Finite => "finite",
             Role::Alphabet => "alphabet",
+            Role::Fail => "fail",
         }
     }
 }

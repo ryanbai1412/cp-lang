@@ -91,6 +91,7 @@ pub const INTRINSICS: &[(&str, Intrinsic)] = &[
     ("f64_of", Intrinsic::Op(Intr::ToF64)),
     ("f64_bits", Intrinsic::Op(Intr::F64Bits)),
     ("out", Intrinsic::Op(Intr::Out)),
+    ("fail", Intrinsic::Op(Intr::Fail)),
     ("f64_parse", Intrinsic::Op(Intr::ParseF64)),
     ("flush", Intrinsic::Op(Intr::Flush)),
     ("swap_input", Intrinsic::Op(Intr::SwapInput)),

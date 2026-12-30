@@ -186,7 +186,13 @@ impl<'a> Infer<'a> {
     }
     pub(super) fn zonk_stmt(&mut self, s: &mut TStmt) {
         match s {
-            TStmt::Let(_, e) | TStmt::Expr(e) | TStmt::Assert(e, ..) => self.zonk_expr(e),
+            TStmt::Let(_, e) | TStmt::Expr(e) => self.zonk_expr(e),
+            TStmt::Assert(e, _, _, _, m) => {
+                self.zonk_expr(e);
+                if let Some(m) = m {
+                    self.zonk_expr(m);
+                }
+            }
             TStmt::Assign(a, b) | TStmt::While(a, b) => {
                 self.zonk_expr(a);
                 self.zonk_expr(b);

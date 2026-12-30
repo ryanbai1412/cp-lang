@@ -553,6 +553,8 @@ pub struct Roles {
     pub todo: Option<FnId>,
     /// The `@role(alphabet)` fn: the check of a `Str of ".."` value (R02.3.2).
     pub alphabet: Option<FnId>,
+    /// The `@role(fail)` fn: the trap of an `assert` whose message has holes (R09.3.7).
+    pub fail: Option<FnId>,
     /// The `@role(fields)` fn: a `for` over a call of it, or a struct built by a generator over
     /// one, walks a value's fields, unrolled (R08.2.12).
     pub fields: Option<FnId>,
@@ -1636,12 +1638,11 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
         d.pattern_fns.push(fid);
     }
     for x in f.attrs.iter().filter(|x| x.attr == Decorator::Role) {
-        let role = form_role(x);
-        if let Some(Role::Trace) = role {
-            d.roles.trace.push(fid);
-            continue;
-        }
-        let slot = match role {
+        let slot = match form_role(x) {
+            Some(Role::Trace) => {
+                d.roles.trace.push(fid);
+                continue;
+            }
             Some(Role::Print) => &mut d.roles.print,
             Some(Role::Write) => &mut d.roles.write,
             Some(Role::StrLiteral) => &mut d.sugar.str_literal,
@@ -1651,6 +1652,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             Some(Role::VariantTag) => &mut d.roles.variant_tag,
             Some(Role::Todo) => &mut d.roles.todo,
             Some(Role::Alphabet) => &mut d.roles.alphabet,
+            Some(Role::Fail) => &mut d.roles.fail,
             Some(Role::Fields) => &mut d.roles.fields,
             Some(_) => {
                 let name = x.attr.name().to_string();

@@ -240,7 +240,7 @@ impl Infer<'_> {
         let mut stmts = vec![TStmt::Let(len, call)];
         let mut holds = |op, end: TExpr, msg: &str| {
             let c = mk(TK::Cmp(op, Box::new(got.clone()), Box::new(end)), Ty::Bool);
-            stmts.push(TStmt::Assert(c, msg.to_string(), span, kind));
+            stmts.push(TStmt::Assert(c, msg.to_string(), span, kind, None));
         };
         if s.alphabet.is_some() {
             holds(

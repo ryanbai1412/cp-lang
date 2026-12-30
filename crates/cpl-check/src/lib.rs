@@ -194,7 +194,9 @@ impl TStmt {
     pub fn each<'a>(&'a self, f: &mut dyn FnMut(&'a TExpr)) {
         match self {
             TStmt::Let(_, e) | TStmt::Expr(e) | TStmt::Yield(e) | TStmt::LendOut(e) => e.each(f),
-            TStmt::Assert(e, ..) => e.each(f),
+            TStmt::Assert(e, _, _, _, m) => std::iter::once(e)
+                .chain(m.as_deref())
+                .for_each(|e| e.each(f)),
             TStmt::Assign(a, b) | TStmt::While(a, b) => {
                 a.each(f);
                 b.each(f);
@@ -353,7 +355,8 @@ pub enum TStmt {
     /// `for v in lo..hi`, or `lo..=hi` when the flag is set.
     For(VarRef, TExpr, TExpr, Box<TExpr>, bool),
     Return(Option<TExpr>),
-    Assert(TExpr, String, Span, CheckKind),
+    /// `assert c, msg`, with the `@role(fail)` call that builds a message with holes (R09.3.7).
+    Assert(TExpr, String, Span, CheckKind, Option<Box<TExpr>>),
     Break,
     Continue,
     /// `@!multitest`: the code below it runs once per test case, `count` times, or while the

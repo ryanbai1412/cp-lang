@@ -467,7 +467,7 @@ pub fn cell(i: i64, len: usize, write: bool) -> Result<usize, Fault> {
 /// guard model, not semantics. These are the only `Intr` arms a back end has; every fault,
 /// bound, input rule and guard result inside them comes from this module, and every other
 /// operation is computed from it (`on_scalars`, `scalar`, `cpp_text`).
-pub const MACHINE: [Intr; 21] = [
+pub const MACHINE: [Intr; 22] = [
     Intr::RawEmpty,
     Intr::RawNew,
     Intr::RawGet,
@@ -475,6 +475,7 @@ pub const MACHINE: [Intr; 21] = [
     Intr::RawTake,
     Intr::RawCap,
     Intr::Out,
+    Intr::Fail,
     Intr::ParseF64,
     Intr::Flush,
     Intr::SwapInput,
@@ -506,6 +507,7 @@ pub fn machine_faults(op: Intr) -> bool {
         op,
         Intr::ReadInt
             | Intr::SwapInput
+            | Intr::Fail
             | Intr::CheckKey
             | Intr::CheckRange
             | Intr::CheckVariant
@@ -575,6 +577,7 @@ pub fn machine(
         | Intr::RawTake
         | Intr::RawCap
         | Intr::Out
+        | Intr::Fail
         | Intr::ParseF64 => return None,
         op if !MACHINE.contains(&op) => return None,
         // Every machine row is named above (`next_op_arms_outside_ir` checks).
@@ -802,12 +805,11 @@ pub fn cpp_text(op: Intr, first: Operand) -> String {
         I::CheckToken => "cpl_check_token($0)".into(),
         I::CheckInput => "cpl_check_input($0)".into(),
         I::RandWord => "cpl_rand_word()".into(),
-        I::Out => concat!(
-            "[](const cpl_raw<uint8_t>& r, int64_t n) { size_t k = cpl_out_len(n, r.size()); ",
-            "if (cpl_capture) cpl_capture->append((const char*)r.data(), k); ",
-            "else fwrite(r.data(), 1, k, stdout); return cpl_unit{}; }($0, $1)"
-        )
-        .into(),
+        I::Out => String::from("[](const cpl_raw<uint8_t>& r, int64_t n) { size_t k = cpl_out_len(n, r.size()); \
+            if (cpl_capture) cpl_capture->append((const char*)r.data(), k); \
+            else fwrite(r.data(), 1, k, stdout); return cpl_unit{}; }($0, $1)"),
+        I::Fail => String::from("[](const cpl_raw<uint8_t>& r, int64_t n) -> cpl_unit { \
+            cpl_trap(\"R0401\", std::string((const char*)r.data(), (size_t)n).c_str()); }($0, $1)"),
         I::ParseF64 => {
             "strtod(std::string((const char*)($0).data(), (size_t)($1)).c_str(), nullptr)".into()
         }

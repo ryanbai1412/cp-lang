@@ -691,6 +691,10 @@ impl<'a> Machine<'a> {
                 let i = self.int(&args[1], fp)?;
                 r[ops::cell(i, r.len(), false)?].clone()
             }
+            Intr::Fail => {
+                let text = self.text(args, fp)?;
+                return Err(check_failed(CheckKind::Assert, &text));
+            }
             Intr::Out => {
                 let text = self.text(args, fp)?;
                 self.out.text.push_str(&text);

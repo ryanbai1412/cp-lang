@@ -826,6 +826,7 @@ impl M<'_> {
                         });
                     }
                 }
+                Op::AssertFail { r, n } => return Err(Trap::failed(self.text(fp, r, n)?)),
                 Op::Out { r: s, n, owned } => {
                     let text = self.text(fp, s, n)?;
                     self.out.text.push_str(&text);
@@ -1005,6 +1006,7 @@ mod tests {
                 | Op::Leave { .. }
                 | Op::Check { .. }
                 | Op::Out { .. }
+                | Op::AssertFail { .. }
                 | Op::Showing { .. }
                 | Op::Capture
                 | Op::Event { .. }
@@ -1066,7 +1068,7 @@ mod tests {
         }
         let _typed: [fn(&Op) -> bool; 2] = [plumbing, not_an_op];
         let (plumbing, fail) = (named("plumbing"), named("not_an_op"));
-        assert_eq!((plumbing.len(), fail.len()), (32, 1), "read the matches");
+        assert_eq!((plumbing.len(), fail.len()), (33, 1), "read the matches");
         let variants = variants();
         assert!(variants.len() > 30, "found the Op enum: {variants:?}");
         for v in &variants {

@@ -79,7 +79,7 @@
 "crates/cpl-engine/src/compile.rs::compile" = 100
 "crates/cpl-engine/src/compile.rs::expr" = 90
 "crates/cpl-engine/src/compile.rs::inline" = 140
-"crates/cpl-engine/src/compile.rs::intr" = 160
+"crates/cpl-engine/src/compile.rs::intr" = 150
 "crates/cpl-engine/src/compile.rs::stmt" = 210
 "crates/cpl-engine/src/exec.rs::run_block" = 280
 "crates/cpl-engine/src/peep.rs::effect" = 100

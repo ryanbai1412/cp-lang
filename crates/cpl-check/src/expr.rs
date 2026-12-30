@@ -1166,7 +1166,7 @@ pub(super) fn todo_trap(span: Span, ty: Ty) -> TExpr {
         ty: Ty::Bool,
         span,
     };
-    let trap = TStmt::Assert(never, "`todo` reached".into(), span, CheckKind::Todo);
+    let trap = TStmt::Assert(never, "`todo` reached".into(), span, CheckKind::Todo, None);
     TExpr {
         kind: TK::Block(vec![trap], None),
         ty,

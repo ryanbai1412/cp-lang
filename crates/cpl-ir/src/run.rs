@@ -578,6 +578,13 @@ pub struct Outcome {
 }
 
 impl Trap {
+    /// A failed `assert`'s trap, with the message its holes built (R09.3.7).
+    pub fn failed(msg: String) -> Trap {
+        Trap {
+            msg,
+            ..Fault::Check(cpl_ty::intr::CheckKind::Assert).into()
+        }
+    }
     /// A fault reading input token `t`, which a message past `Int` names.
     pub fn at_token(fault: Fault, t: Option<&str>) -> Trap {
         match (fault, t) {

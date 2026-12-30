@@ -85,6 +85,12 @@ core-01/assert-holds.cp	run	canonical	pass
 core-01/assert-holds.cp	run	cpp	pass	
 core-01/assert-holds.cp	run	engine	pass	
 core-01/assert-holds.cp	run	interp	pass	
+core-01/assert-message-hole-is-checked.cp	check	next	pass	E0201: no `nope` in scope, and not in the stdlib (yet) = help: declare it first: `let nope = todo`
+core-01/assert-message-shows-its-holes.cp	check	next	pass	
+core-01/assert-message-shows-its-holes.cp	run	canonical	pass	
+core-01/assert-message-shows-its-holes.cp	run	cpp	pass	
+core-01/assert-message-shows-its-holes.cp	run	engine	pass	
+core-01/assert-message-shows-its-holes.cp	run	interp	pass	
 core-01/assert-message.cp	check	next	pass	
 core-01/assert-message.cp	run	canonical	pass	
 core-01/assert-message.cp	run	cpp	pass	
@@ -7764,7 +7770,7 @@ core-09/asserts-on-block-traps-in-release.cp	check	next	pass
 core-09/asserts-on-block-traps-in-release.cp	run	canonical	pass	
 core-09/asserts-on-block-traps-in-release.cp	run	cpp	pass	
 core-09/asserts-on-block-traps-in-release.cp	run	engine	pass	
-core-09/asserts-on-block-traps-in-release.cp	run	interp	wrong-output	missing ["need 3, got 2"]
+core-09/asserts-on-block-traps-in-release.cp	run	interp	pass	
 core-09/bounds-off-reaches-a-list-index.cp	check	next	pass	
 core-09/bounds-off-reaches-a-list-index.cp	run	canonical	pass	
 core-09/bounds-off-reaches-a-list-index.cp	run	cpp	pass	
@@ -13706,7 +13712,7 @@ std-bag/sorted-bag-duplicates.cp	run	canonical	pass
 std-bag/sorted-bag-duplicates.cp	run	cpp	pass	
 std-bag/sorted-bag-duplicates.cp	run	engine	pass	
 std-bag/sorted-bag-duplicates.cp	run	interp	pass	
-std-bag/sorted-bag-of-a-list-is-rejected.cp	check	next	pass	E0303: expected 0 arguments, found 1 = help: `SortedBag`'s `new` takes nothing, and `List<Int>` has no `impl Into<SortedBag>` to convert it
+std-bag/sorted-bag-of-a-list-is-rejected.cp	check	next	pass	E0303: this call takes 0 arguments, not 1 = help: `SortedBag`'s `new` takes nothing, and `List<Int>` has no `impl Into<SortedBag>` to convert it
 std-bag/sorted-bag-prints-and-walks-its-elements.cp	check	next	pass	
 std-bag/sorted-bag-prints-and-walks-its-elements.cp	run	canonical	pass	
 std-bag/sorted-bag-prints-and-walks-its-elements.cp	run	cpp	pass	
@@ -13732,13 +13738,13 @@ std-bag/sorted-map-neighbours.cp	run	canonical	pass
 std-bag/sorted-map-neighbours.cp	run	cpp	pass	
 std-bag/sorted-map-neighbours.cp	run	engine	pass	
 std-bag/sorted-map-neighbours.cp	run	interp	pass	
-std-bag/sorted-map-of-pairs-is-rejected.cp	check	next	pass	E0303: expected 0 arguments, found 1 = help: `SortedMap`'s `new` takes nothing, and `List<(Int, Int)>` has no `impl Into<SortedMap>` to convert it
+std-bag/sorted-map-of-pairs-is-rejected.cp	check	next	pass	E0303: this call takes 0 arguments, not 1 = help: `SortedMap`'s `new` takes nothing, and `List<(Int, Int)>` has no `impl Into<SortedMap>` to convert it
 std-bag/sorted-map-pop-drain.cp	check	next	pass	
 std-bag/sorted-map-pop-drain.cp	run	canonical	pass	
 std-bag/sorted-map-pop-drain.cp	run	cpp	pass	
 std-bag/sorted-map-pop-drain.cp	run	engine	pass	
 std-bag/sorted-map-pop-drain.cp	run	interp	pass	
-std-bag/sorted-set-of-a-list-is-rejected.cp	check	next	pass	E0303: expected 0 arguments, found 1 = help: `SortedSet`'s `new` takes nothing, and `List<Int>` has no `impl Into<SortedSet>` to convert it
+std-bag/sorted-set-of-a-list-is-rejected.cp	check	next	pass	E0303: this call takes 0 arguments, not 1 = help: `SortedSet`'s `new` takes nothing, and `List<Int>` has no `impl Into<SortedSet>` to convert it
 std-bag/sorted-set-pop-empty.cp	check	next	pass	
 std-bag/sorted-set-pop-empty.cp	run	canonical	pass	
 std-bag/sorted-set-pop-empty.cp	run	cpp	pass	
@@ -13956,7 +13962,7 @@ std-bitset/bitor-bitand-bitxor-empty.cp	run	canonical	pass
 std-bitset/bitor-bitand-bitxor-empty.cp	run	cpp	pass	
 std-bitset/bitor-bitand-bitxor-empty.cp	run	engine	pass	
 std-bitset/bitor-bitand-bitxor-empty.cp	run	interp	pass	
-std-bitset/bitset-of-an-int-is-rejected.cp	check	next	pass	E0303: expected 0 arguments, found 1 = help: `Bitset`'s `new` takes nothing, and `Int` has no `impl Into<Bitset>` to convert it
+std-bitset/bitset-of-an-int-is-rejected.cp	check	next	pass	E0303: this call takes 0 arguments, not 1 = help: `Bitset`'s `new` takes nothing, and `Int` has no `impl Into<Bitset>` to convert it
 std-bitset/bitxor-self-is-empty.cp	check	next	pass	
 std-bitset/bitxor-self-is-empty.cp	run	canonical	pass	
 std-bitset/bitxor-self-is-empty.cp	run	cpp	pass	
@@ -14079,7 +14085,7 @@ std-deque/deque-len-1.cp	run	canonical	pass
 std-deque/deque-len-1.cp	run	cpp	pass	
 std-deque/deque-len-1.cp	run	engine	pass	
 std-deque/deque-len-1.cp	run	interp	pass	
-std-deque/deque-of-a-list-is-rejected.cp	check	next	pass	E0303: expected 0 arguments, found 1 = help: `Deque`'s `new` takes nothing, and `List<Int>` has no `impl Into<Deque>` to convert it
+std-deque/deque-of-a-list-is-rejected.cp	check	next	pass	E0303: this call takes 0 arguments, not 1 = help: `Deque`'s `new` takes nothing, and `List<Int>` has no `impl Into<Deque>` to convert it
 std-deque/deque-pop_front_while-1.cp	check	next	pass	
 std-deque/deque-pop_front_while-1.cp	run	canonical	pass	
 std-deque/deque-pop_front_while-1.cp	run	cpp	pass	
@@ -14115,7 +14121,7 @@ std-deque/deque-to_list-1.cp	run	canonical	pass
 std-deque/deque-to_list-1.cp	run	cpp	pass	
 std-deque/deque-to_list-1.cp	run	engine	pass	
 std-deque/deque-to_list-1.cp	run	interp	pass	
-std-deque/linked-list-of-a-list-is-rejected.cp	check	next	pass	E0303: expected 0 arguments, found 1 = help: `LinkedList`'s `new` takes nothing, and `List<Int>` has no `impl Into<LinkedList>` to convert it
+std-deque/linked-list-of-a-list-is-rejected.cp	check	next	pass	E0303: this call takes 0 arguments, not 1 = help: `LinkedList`'s `new` takes nothing, and `List<Int>` has no `impl Into<LinkedList>` to convert it
 std-deque/linked-list-reverse-is-its-own.cp	check	next	pass	
 std-deque/linked-list-reverse-is-its-own.cp	run	canonical	pass	
 std-deque/linked-list-reverse-is-its-own.cp	run	cpp	pass	
@@ -16509,7 +16515,7 @@ std-marks/interner-new-1.cp	run	canonical	pass
 std-marks/interner-new-1.cp	run	cpp	pass	
 std-marks/interner-new-1.cp	run	engine	pass	
 std-marks/interner-new-1.cp	run	interp	pass	
-std-marks/interner-of-a-list-is-rejected.cp	check	next	pass	E0303: expected 0 arguments, found 1 = help: `Interner`'s `new` takes nothing, and `List<Int>` has no `impl Into<Interner>` to convert it
+std-marks/interner-of-a-list-is-rejected.cp	check	next	pass	E0303: this call takes 0 arguments, not 1 = help: `Interner`'s `new` takes nothing, and `List<Int>` has no `impl Into<Interner>` to convert it
 std-marks/interner-prints-in-id-order.cp	check	next	pass	
 std-marks/interner-prints-in-id-order.cp	run	canonical	pass	
 std-marks/interner-prints-in-id-order.cp	run	cpp	pass	
@@ -17894,7 +17900,7 @@ std-ntt/convolve-on-gcd-and-lcm.cp	run	canonical	pass
 std-ntt/convolve-on-gcd-and-lcm.cp	run	cpp	pass	
 std-ntt/convolve-on-gcd-and-lcm.cp	run	engine	pass	
 std-ntt/convolve-on-gcd-and-lcm.cp	run	interp	pass	
-std-ntt/convolve-past-an-ntt-primes-power-of-two.cp	check	next	wrong-reject	check: program:14:44: E0303: expected 1 arguments, found 0
+std-ntt/convolve-past-an-ntt-primes-power-of-two.cp	check	next	wrong-reject	check: program:14:44: E0303: this call takes 1 argument (p), but `p` is missing
 std-ntt/convolve-single-terms.cp	check	next	pass	
 std-ntt/convolve-single-terms.cp	run	canonical	pass	
 std-ntt/convolve-single-terms.cp	run	cpp	pass	
@@ -18047,10 +18053,8 @@ std-persistent/versions-live-in-the-value.cp	run	cpp	pass
 std-persistent/versions-live-in-the-value.cp	run	engine	pass	
 std-persistent/versions-live-in-the-value.cp	run	interp	pass	
 std-poly/advanced-free-fns-match-brute.cp	check	next	pass	
-std-poly/advanced-free-fns-match-brute.cp	run	canonical	pass	
 std-poly/advanced-free-fns-match-brute.cp	run	cpp	pass	
 std-poly/advanced-free-fns-match-brute.cp	run	engine	pass	
-std-poly/advanced-free-fns-match-brute.cp	run	interp	pass	
 std-poly/basics.cp	check	next	pass	
 std-poly/basics.cp	run	canonical	pass	
 std-poly/basics.cp	run	cpp	pass	
@@ -18125,7 +18129,7 @@ std-poly/stirling2-row-zero-is-one.cp	run	interp	pass
 std-poly/subproduct-gcd-compose-inv-match-brute.cp	check	next	timeout	the interpreter passed 10 s
 std-poly/subproduct-gcd-compose-inv-match-brute.cp	run	cpp	pass	
 std-poly/subproduct-gcd-compose-inv-match-brute.cp	run	engine	pass	
-std-prefix/a-prefix-of-a-table-literal-reads-each-cell-once.cp	check	next	wrong-reject	check: program:7:5: E0303: expected 1 arguments, found 2
+std-prefix/a-prefix-of-a-table-literal-reads-each-cell-once.cp	check	next	wrong-reject	check: program:7:5: E0303: this call takes 1 argument by position (r), not 2
 std-prefix/built-prefix-at-position-folds-through.cp	check	next	pass	
 std-prefix/built-prefix-at-position-folds-through.cp	run	canonical	pass	
 std-prefix/built-prefix-at-position-folds-through.cp	run	cpp	pass	
@@ -18172,7 +18176,7 @@ std-prefix/prefix-bodies.cp	run	canonical	pass
 std-prefix/prefix-bodies.cp	run	cpp	pass	
 std-prefix/prefix-bodies.cp	run	engine	pass	
 std-prefix/prefix-bodies.cp	run	interp	pass	
-std-prefix/prefix-on-grid-is-2d.cp	check	next	wrong-reject	check: program:6:7: E0303: expected 1 arguments, found 2
+std-prefix/prefix-on-grid-is-2d.cp	check	next	wrong-reject	check: program:6:7: E0303: this call takes 1 argument by position (r), not 2
 std-prefix/prefix-over-list.cp	check	next	pass	
 std-prefix/prefix-over-list.cp	run	canonical	pass	
 std-prefix/prefix-over-list.cp	run	cpp	pass	
@@ -25070,3 +25074,5 @@ widths/sub-wraps-when-unchecked.cp	run	canonical	pass
 widths/sub-wraps-when-unchecked.cp	run	cpp	pass	
 widths/sub-wraps-when-unchecked.cp	run	engine	pass	
 widths/sub-wraps-when-unchecked.cp	run	interp	pass	
+std-poly/advanced-free-fns-match-brute.cp	run	canonical	pass	
+std-poly/advanced-free-fns-match-brute.cp	run	interp	pass	

@@ -115,6 +115,11 @@ pub(crate) enum Op {
         n: Reg,
         owned: bool,
     },
+    /// Traps R0401 with the first `n` characters of storage `r` (`Intr::Fail`).
+    AssertFail {
+        r: Reg,
+        n: Reg,
+    },
     ParseF64 {
         d: Reg,
         r: Reg,

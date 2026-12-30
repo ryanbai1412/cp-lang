@@ -13,7 +13,9 @@ impl Lw<'_> {
             TStmt::While(c, b) => self.while_(c, b, out),
             TStmt::For(v, lo, hi, b, through) => self.for_(v, lo, hi, b, *through, out),
             TStmt::Return(e) => self.return_(e.as_ref(), out),
-            TStmt::Assert(c, msg, span, kind) => self.assert(c, msg, *span, *kind, out),
+            TStmt::Assert(c, msg, span, kind, built) => {
+                self.assert(c, msg, built.as_deref(), *span, *kind, out)
+            }
             TStmt::Break => out.push(Stmt::Break),
             TStmt::Item(off) => self.scope.off = off.clone(),
             TStmt::Checks(kept) => self.scope.kept = *kept,
@@ -119,13 +121,19 @@ impl Lw<'_> {
         &mut self,
         c: &TExpr,
         msg: &str,
+        built: Option<&TExpr>,
         span: Span,
         kind: CheckKind,
         out: &mut Vec<Stmt<Ty>>,
     ) {
         let cv = self.expr(c, out);
         let cv = self.spill(cv, out);
-        if self.keeps(kind) {
+        if let (true, Some(m)) = (self.keeps(kind), built) {
+            let mut failed = Vec::new();
+            let v = self.expr(m, &mut failed);
+            self.effect(v, &mut failed);
+            out.push(Stmt::If(cv, Vec::new(), failed));
+        } else if self.keeps(kind) {
             let site = self.site(span);
             out.push(Stmt::Check {
                 kind,

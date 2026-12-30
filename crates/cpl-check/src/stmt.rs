@@ -1,5 +1,6 @@
 //! Statements: scopes, blocks, lets, conditions, `const`, `lend`, `with`, checks and checked
 //! reads. Loops are in `loops.rs` and assignment in `assign.rs`.
+mod assert;
 use cpl_ty::ty::Cause;
 
 mod ctx_frames;
@@ -1325,10 +1326,13 @@ impl<'a> Infer<'a> {
                     return;
                 };
                 let c = self.bool_cond(&c);
-                let msg = (a.message())
-                    .and_then(|m| assert_text(&m))
-                    .unwrap_or_else(|| "assertion failed".to_string());
-                out.push(TStmt::Assert(c, msg, span, CheckKind::Assert));
+                let text = a.message().map(|m| (assert::assert_text(&m), m));
+                let built = match &text {
+                    Some((None, m)) => self.failed_with(m, span).map(Box::new),
+                    Some((Some(_), _)) | None => None,
+                };
+                let msg = (text.and_then(|(t, _)| t)).unwrap_or_else(|| "assertion failed".into());
+                out.push(TStmt::Assert(c, msg, span, CheckKind::Assert, built));
             }
             // Only a block's last line gives its value (R01.6.5): a statement `if` drops its
             // arms' values, so they need not agree.
@@ -1600,6 +1604,7 @@ impl<'a> Infer<'a> {
                     "value outside its range".to_string(),
                     span,
                     kind,
+                    None,
                 ));
             }
         }
@@ -1699,26 +1704,6 @@ fn decl_name(d: &next::Decl) -> Option<String> {
         D::Impl(_) | D::Extern(_) | D::Use(_) => None,
     };
     n.map(|t| t.text().to_string())
-}
-
-/// The text of an `assert`'s message, a string literal's text parts.
-fn assert_text(m: &next::Expr) -> Option<String> {
-    let next::Expr::Literal(l) = m else {
-        return None;
-    };
-    let tok = l.token()?;
-    if !matches!(tok.kind(), cpl_syntax::TokenKind::Str) {
-        return None;
-    }
-    let text = tok.text();
-    let parts = cpl_syntax::literal::string_parts(text);
-    let text_of = |p: &cpl_syntax::literal::StrPart| match p {
-        cpl_syntax::literal::StrPart::Text(s) => {
-            cpl_syntax::literal::unescape(&text[s.start as usize..s.end as usize])
-        }
-        cpl_syntax::literal::StrPart::Expr(_) => String::new(),
-    };
-    Some(parts.iter().map(text_of).collect())
 }
 
 /// One test of a condition: a pattern match, with `let`'s unwrapping of an optional or without,

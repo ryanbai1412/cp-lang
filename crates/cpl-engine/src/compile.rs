@@ -706,6 +706,22 @@ impl Fc<'_> {
         };
         Some(base + j as Reg)
     }
+    /// `out` or `fail` of the first `n` characters of storage: written, or the failed `assert`'s
+    /// message.
+    fn out(&mut self, op: Intr, args: &[Arg<CTy>]) {
+        let (Some(r), Some(Arg::Value(n))) = (args.first(), args.get(1)) else {
+            return self.fail("output without storage and a count");
+        };
+        let Some((r, owned)) = self.text_arg(r) else {
+            return self.fail("lent storage in an output");
+        };
+        let n = self.operand(n);
+        let fail = op == Intr::Fail;
+        self.ops.push(match fail {
+            true => Op::AssertFail { r, n },
+            false => Op::Out { r, n, owned },
+        });
+    }
     /// The register holding `e`'s value: a local's own when reading it copies nothing.
     /// Storage of characters into a fresh register, and whether the op owns it then: `None` for
     /// lent storage, which text never takes.
@@ -946,16 +962,7 @@ impl Fc<'_> {
                 d: None,
                 a: None,
             }),
-            Intr::Out => {
-                let (Some(r), Some(Arg::Value(n))) = (args.first(), args.get(1)) else {
-                    return self.fail("output without storage and a count");
-                };
-                let Some((t, owned)) = self.text_arg(r) else {
-                    return self.fail("lent storage in an output");
-                };
-                let n = self.operand(n);
-                self.ops.push(Op::Out { r: t, n, owned });
-            }
+            Intr::Out | Intr::Fail => self.out(op, args),
             Intr::RawGet => {
                 let (Some(r), Some(Arg::Value(i)), Some(elem)) =
                     (args.first(), args.get(1), elem(self, &first_ty))

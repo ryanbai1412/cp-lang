@@ -159,6 +159,7 @@ or `print` a program declares shadows that name and leaves the role alone.
 | `str_literal` | `str_of` | the fn that builds a string literal from its characters |
 | `range_literal` | `range_of` | the fn that builds `lo..hi by k` |
 | `alphabet` | `spelled_len` | the check a value stored or read as `Str of ".."` or `Str(len: ..)` goes through: its length, or -1 when a character is outside the alphabet (R02.3.2) |
+| `fail` | `assert_failed` | the trap of an `assert` whose message has holes: R0401 with the message built (R09.3.7) |
 | `interpolation` | `put_piece` | the fn each piece of an interpolated string calls, with its width, zero fill and digits (R10.3.2) |
 | `derive_fields` | `Show` | the trait every struct without its own impl gets through its fields, packed as `pack` pairs (R08.1.6) |
 | `derive_parts` | `Hash` | the trait every struct without its own impl gets through its fields packed as `pack` pairs, and every enum with a payload through its tag and payload (R08.1.6) |

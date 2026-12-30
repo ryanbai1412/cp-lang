@@ -126,7 +126,13 @@ fn stmts_vars(ss: &[TStmt], top: bool, used: &mut BTreeSet<VarRef>, bound: &mut 
                 bound.insert(*v);
                 free_vars(e, top, used, bound);
             }
-            TStmt::Expr(e) | TStmt::Assert(e, ..) => free_vars(e, top, used, bound),
+            TStmt::Expr(e) => free_vars(e, top, used, bound),
+            TStmt::Assert(e, _, _, _, m) => {
+                free_vars(e, top, used, bound);
+                if let Some(m) = m {
+                    free_vars(m, top, used, bound);
+                }
+            }
             TStmt::Assign(a, b) | TStmt::While(a, b) => {
                 free_vars(a, top, used, bound);
                 free_vars(b, top, used, bound);

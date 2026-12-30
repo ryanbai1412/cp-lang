@@ -10,6 +10,7 @@ use std.raw.{raw_empty, raw_new, raw_get, raw_set, raw_take, raw_cap, check_key}
 use std.seq.{Seq, IndexGet, IndexMut, IndexedMut, Keyed, Positional, Indexed, Slice, Window}
 
 fn out(text: Raw<Char>, n: Int) = @intrinsic("out")
+fn fail_with(text: Raw<Char>, n: Int) = @intrinsic("fail")
 
 /// A growable run of `T`s, `[a, b]`: \(O(1)\) at a position and amortized \(O(1)\) to `push` (R07.1).
 @role(list)
@@ -289,6 +290,13 @@ fn str_of(text: Raw<Char>, n: Int) -> Str:
     var s = Str()
     for i in 0..n: s.push(raw_get(text, i))
     s
+
+// `assert c, "..{x}.."` that fails: R0401 with the message its holes build (R09.3.7).
+@role(fail)
+fn assert_failed(message: Str):
+    let chars = message.chars
+    if chars.lo == 0: fail_with(chars.buf, chars.hi)
+    else: assert_failed(Str(chars.clone()))
 
 // `Str of "01"`, `Str(len: ..)`: `s.len`, or -1 when one of `s`'s characters is not one of the
 // alphabet's `n`; a negative `n` allows any (R02.3.2).

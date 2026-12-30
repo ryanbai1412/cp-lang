@@ -54,6 +54,9 @@ pub enum Intr {
     CheckInput,
     /// Writes the first `n` characters of storage to the output.
     Out,
+    /// Traps R0401 with the first `n` characters of storage as its message: an `assert`
+    /// whose message has holes (R09.3.7).
+    Fail,
     /// The `F64` nearest the number the first `n` characters of storage spell, a token
     /// `Read for F64` has checked (`ops::f64_token`, R10.2.6).
     ParseF64,

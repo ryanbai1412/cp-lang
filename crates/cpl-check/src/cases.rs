@@ -53,10 +53,10 @@ fn first_use(body: &[TStmt], v: VarRef) -> Option<(ItemId, Span)> {
             TStmt::Assign(place, value) => vec![value, place],
             TStmt::Let(_, e)
             | TStmt::Expr(e)
-            | TStmt::Assert(e, ..)
             | TStmt::Return(Some(e))
             | TStmt::Yield(e)
             | TStmt::LendOut(e) => vec![e],
+            TStmt::Assert(e, _, _, _, m) => std::iter::once(e).chain(m.as_deref()).collect(),
             TStmt::While(a, b) => vec![a, b],
             TStmt::For(_, a, b, c, _) => vec![a, b, c],
             TStmt::Region { body, .. } => vec![body],

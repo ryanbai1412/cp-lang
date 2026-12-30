@@ -10785,3 +10785,15 @@ at the call, against R04.2.27. An E0701 ambiguity instead would reject R04.2.27'
 example. The checker finds `Domain` by its `Positions` role, so a user trait outside the
 bound is unaffected. R08.1.4 now states both. Reverse: drop `Infer::walk_answers` in
 `crates/cpl-check/src/counted.rs` and its use in `type_static`, and make the case expect E0701.
+
+## 803. A failed assert's message is built from its holes, only when it fails (check, 2026-12-29)
+
+`assert n < 5, "n must be small: {n}"` trapped with "assertion failed" and never checked
+`{n}`: the checker kept only a literal message's text. Rule: a message with holes is an
+expression the checker checks; lowering turns the assert into `if c {} else { assert_failed(m) }`,
+so the message is built only on failure, and std's `@role(fail)` fn traps R0401 with it
+through the `fail` intrinsic on every backend. A message with no holes keeps the IR `Check`.
+Cost: a program that reaches an assert with holes links the formatting its holes need, 3 to 28
+more fns in about 250 cases (`tests/instances.tsv`). Reverse: drop `Role::Fail`, `Intr::Fail`
+and `TStmt::Assert`'s built call (`crates/cpl-check/src/stmt/assert.rs`), and the message
+again loses its holes.

@@ -145,6 +145,7 @@ pub(crate) fn traps(op: &Op, places: &[PlaceCode]) -> bool {
                 | Op::Switch { .. }
                 | Op::Leave(_)
                 | Op::Out { .. }
+                | Op::AssertFail { .. }
                 | Op::ParseF64 { .. }
                 | Op::Showing { .. }
                 | Op::Capture
@@ -549,7 +550,7 @@ pub(crate) fn effect(
         Op::Zero { d, n } | Op::GetG { d, n, .. } => (vec![], vec![(d, n)]),
         Op::PutG { s, n, .. } => (vec![(s, n)], vec![]),
         Op::Retain { s, lay } | Op::Drop { s, lay } => (vec![(s, size(lay))], vec![]),
-        Op::Out { r, n, .. } => (vec![one(r), one(n)], vec![]),
+        Op::Out { r, n, .. } | Op::AssertFail { r, n } => (vec![one(r), one(n)], vec![]),
         Op::ParseF64 { d, r, n, .. } => (vec![one(r), one(n)], vec![one(d)]),
         Op::Check { c, .. }
         | Op::JumpUnless { c, .. }
@@ -635,7 +636,7 @@ fn operands<'a>(op: &'a mut Op, lays: &Layouts) -> Vec<&'a mut Reg> {
         | Op::JumpIf { c: a, .. } => vec![a],
         Op::Move { s, n: 1, .. } | Op::PutG { s, n: 1, .. } | Op::Put { s, n: 1, .. } => vec![s],
         Op::RawGet { r, i, .. } => vec![r, i],
-        Op::Out { r, n, .. } | Op::ParseF64 { r, n, .. } => vec![r, n],
+        Op::Out { r, n, .. } | Op::ParseF64 { r, n, .. } | Op::AssertFail { r, n } => vec![r, n],
         Op::RawSet { i, x, elem, .. } => match one(*elem) {
             true => vec![i, x],
             false => vec![i],
