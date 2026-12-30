@@ -27,6 +27,9 @@ use std::sync::{Arc, Mutex, OnceLock};
 /// `scope`'s declarations, read from the db the first time a view needs them.
 /// Each `Read` a check made, by its hash, with its answer.
 type Recorded = BTreeMap<u64, Vec<(Read, Option<Got>)>>;
+/// One set of [`DbItems::decls_read`].
+type DeclsRead<K> =
+    fn(&mut (BTreeSet<FnId>, BTreeSet<StructId>, BTreeSet<TraitId>)) -> &mut BTreeSet<K>;
 
 pub(crate) struct DbItems<'a> {
     db: &'a Db,
@@ -36,6 +39,9 @@ pub(crate) struct DbItems<'a> {
     read: Mutex<Recorded>,
     /// The impls whose group (`impl_group`) is recorded.
     impls: Mutex<BTreeSet<cpl_items::decls::ImplId>>,
+    /// The fns, structs and traits whose decl is recorded: ordered lookups, no hash of a
+    /// [`Read`], for the reads a check makes most (std's: `f` 12M, `t` 6M).
+    decls_read: Mutex<(BTreeSet<FnId>, BTreeSet<StructId>, BTreeSet<TraitId>)>,
     basics: OnceLock<Arc<BasicsOf>>,
 }
 
@@ -85,6 +91,7 @@ impl<'a> DbItems<'a> {
             whole: OnceLock::new(),
             read: Mutex::default(),
             impls: Mutex::default(),
+            decls_read: Mutex::default(),
             basics: OnceLock::new(),
         }
     }
@@ -132,6 +139,16 @@ impl<'a> DbItems<'a> {
         self.read(Read::ItemsImplGroup(tr));
         if let Ok(mut s) = self.impls.lock() {
             s.insert(i);
+        }
+    }
+    /// Records `read(r(k))` once, in `pick`'s set of [`DbItems::decls_read`].
+    fn read_once<K: Ord + Copy>(&self, pick: DeclsRead<K>, k: K, r: fn(K) -> Read) {
+        if (self.decls_read.lock()).is_ok_and(|mut s| pick(&mut s).contains(&k)) {
+            return;
+        }
+        self.read(r(k));
+        if let Ok(mut s) = self.decls_read.lock() {
+            pick(&mut s).insert(k);
         }
     }
     fn answer<T: Clone + 'static>(&self, r: Read, whole: impl FnOnce(&Decls) -> T) -> T {
@@ -196,15 +213,15 @@ impl views::Items for DbItems<'_> {
         <Decls as views::Items>::ranges_after(self.whole(), item)
     }
     fn f(&self, id: FnId) -> &FnDecl {
-        self.read(Read::ItemsF(id));
+        self.read_once(|s| &mut s.0, id, Read::ItemsF);
         <Decls as views::Items>::f(self.whole(), id)
     }
     fn s(&self, id: StructId) -> &StructDecl {
-        self.read(Read::ItemsS(id));
+        self.read_once(|s| &mut s.1, id, Read::ItemsS);
         <Decls as views::Items>::s(self.whole(), id)
     }
     fn t(&self, id: TraitId) -> &TraitDecl {
-        self.read(Read::ItemsT(id));
+        self.read_once(|s| &mut s.2, id, Read::ItemsT);
         <Decls as views::Items>::t(self.whole(), id)
     }
     fn struct_ids(&self) -> Vec<StructId> {
