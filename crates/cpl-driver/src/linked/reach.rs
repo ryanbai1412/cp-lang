@@ -16,6 +16,9 @@ impl Query for CheckReach {
     const STAGE: Topic = Topic::Link;
     fn compute(db: &Computing<Self>, key: &Self::Key) -> Result<Self::Value, DbError> {
         let d = crate::db_items::DbItems::new(db, &key.0);
+        if !d.declares(key.3) {
+            return Ok(Checks::NONE);
+        }
         let mut calls = crate::check::run_by(&d, key.3);
         let mut reach = Checks::NONE;
         if let Some(l) = db.get::<Lowered>(key)? {

@@ -173,6 +173,23 @@ fn an_edit_a_kept_body_read_reruns_it() {
     }
 }
 
+/// A kept answer may ask for the body of a fn an edit dropped (a `lends` cycle's, checked fresh
+/// member by member): its id answers `body` none, not a panic (editor_sweep found it).
+#[test]
+fn a_dropped_fn_has_no_body() {
+    let base = "fn a(n: Int) -> Int:\n    n + 1\n\nfn b(n: Int) -> Int:\n    a(n)\n\nprint(b(3))\n";
+    let (db, root) = alone(base, &Roots::std());
+    let build = Build::program(None, Checks::CHECKED);
+    let _ = crate::compile(&db, &root, false, &build, None);
+    let scope = crate::linked::Scope::Program(root.clone());
+    let d = crate::front::queries::declared(&db, &scope).unwrap();
+    let b = d.fns.ids().find(|&g| d.fns[g].name == "b").unwrap();
+    let edited = base.replace("fn b(n: Int) -> Int:\n    a(n)\n\n", "");
+    program(&db, &edited.replace("b(3)", "a(3)"), &Roots::std());
+    let body = db.get::<crate::linked::Body>(&(scope, build, true, b));
+    assert!(matches!(body, Ok(None)));
+}
+
 /// A generic fn whose body makes `D` a domain (R08.2.4), and its caller.
 const DOMAIN: &str = "fn total<D>(d: [D]Int) -> Int:\n    var s = 0\n    for k in D: s += d[k]\n    s\n\nfn twice(xs: [0..3]Int) -> Int:\n    total(xs) * 2\n\nprint(twice([1, 2, 3]))\n";
 

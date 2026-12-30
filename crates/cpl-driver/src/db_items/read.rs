@@ -314,6 +314,15 @@ impl Query for DeclRead {
     }
 }
 
+impl super::DbItems<'_> {
+    /// Whether `decls` still declares `f`: an id kept from before an edit may name a fn it
+    /// dropped. Recorded, so the answer reruns when `f` comes or goes.
+    pub fn declares(&self, f: FnId) -> bool {
+        self.read_once(|s| &mut s.0, f, Read::ItemsF);
+        self.whole().fns.has(f)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

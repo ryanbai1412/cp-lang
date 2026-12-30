@@ -237,6 +237,10 @@ impl Query for Body {
         db: &Computing<Self>,
         (scope, build, tops, f): &Self::Key,
     ) -> Result<Self::Value, DbError> {
+        // A dropped fn's id may still be asked for while a kept answer is checked.
+        if !crate::db_items::DbItems::new(db, scope).declares(*f) {
+            return Ok(None);
+        }
         let a = fresh_inside(db, scope, build, *tops, |c| c.finish_body(*f))?;
         Ok(a.map(|a| Shared(Arc::new(a))))
     }
