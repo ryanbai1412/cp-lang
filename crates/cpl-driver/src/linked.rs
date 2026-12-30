@@ -294,7 +294,7 @@ impl Query for Requires {
             return Ok(Shared(Arc::default()));
         };
         let callee = |g| {
-            let got = db.get::<Requires>(&(key.0.clone(), key.1.clone(), key.2, g));
+            let got = db.get::<Requires>(&fn_key(db, &key.0, &key.1, key.2, g));
             got.map_or_else(|_| Vec::new(), |s| s.0.requires.clone())
         };
         Ok(Shared(Arc::new(crate::check::inherited(&uses.0, &callee))))
@@ -316,14 +316,26 @@ impl Query for RetCycle {
         db: &Computing<Self>,
         (scope, build, tops, f): &Self::Key,
     ) -> Result<Self::Value, DbError> {
-        let uses = |g| {
-            answered(
-                db,
-                db.get::<Uses>(&(scope.clone(), build.clone(), *tops, g)),
-            )
-            .map(|s| s.0)
-        };
+        let uses =
+            |g| answered(db, db.get::<Uses>(&fn_key(db, scope, build, *tops, g))).map(|s| s.0);
         Ok(crate::check::ret_cycle(*f, &uses))
+    }
+}
+
+/// Fn `g`'s key as `scope`'s queries ask for it: a std fn's is std's own, which reads nothing
+/// of the program (W3), so every program shares its answers.
+pub(crate) fn fn_key(
+    db: &Db,
+    scope: &Scope,
+    build: &Build,
+    tops: bool,
+    g: cpl_ty::ty::FnId,
+) -> (Scope, Build, bool, cpl_ty::ty::FnId) {
+    let of_std = matches!(scope, Scope::Program(_))
+        && (db.get::<StdDeclared>(&())).is_ok_and(|s| s.0.fns.key_of(g.0).is_some());
+    match of_std {
+        true => (Scope::Std, build.clone(), false, g),
+        false => (scope.clone(), build.clone(), tops, g),
     }
 }
 
@@ -339,13 +351,8 @@ impl Query for Growing {
         db: &Computing<Self>,
         (scope, build, tops): &Self::Key,
     ) -> Result<Self::Value, DbError> {
-        let uses = |g| {
-            answered(
-                db,
-                db.get::<Uses>(&(scope.clone(), build.clone(), *tops, g)),
-            )
-            .map(|s| s.0)
-        };
+        let uses =
+            |g| answered(db, db.get::<Uses>(&fn_key(db, scope, build, *tops, g))).map(|s| s.0);
         let d = declared(db, scope)?;
         let roots: Vec<_> = match scope {
             Scope::Std => d.fns.ids().collect(),
@@ -409,7 +416,7 @@ fn marked(
     (scope, build, tops, f): &(Scope, Build, bool, cpl_ty::ty::FnId),
 ) -> Result<Option<MarkedGroup>, DbError> {
     let d = crate::db_items::DbItems::new(db, scope);
-    let Some(low) = db.get::<Lowered>(&(scope.clone(), build.clone(), *tops, *f))? else {
+    let Some(low) = db.get::<Lowered>(&fn_key(db, scope, build, *tops, *f))? else {
         return Ok(None);
     };
     let read = read_globals(db, scope, build, *tops)?;
@@ -478,7 +485,11 @@ pub(crate) struct DbKeyed<'a> {
 impl<'a> DbKeyed<'a> {
     /// Fn `f`'s key in the per-fn answers this check reads.
     fn at(&self, f: cpl_ty::ty::FnId) -> <Body as Query>::Key {
-        (self.scope.clone(), self.build.clone(), self.tops, f)
+        self.body_key(&self.build, f)
+    }
+    /// Fn `f`'s `body` key under `build` (`fn_key`).
+    fn body_key(&self, build: &Build, f: cpl_ty::ty::FnId) -> <Body as Query>::Key {
+        fn_key(self.db, &self.scope, &build.checking(), self.tops, f)
     }
     pub(crate) fn program(db: &'a Db, root: &FileId, build: &Build) -> Self {
         let (scope, tops, build) = (Scope::Program(root.clone()), true, build.checking());
@@ -557,7 +568,7 @@ impl<'a> DbKeyed<'a> {
     /// answer, so reading them in order afterwards reads what is already answered.
     pub(crate) fn check_bodies(&self, build: &Build, fns: &[cpl_ty::ty::FnId]) {
         self.db.each(fns, |db, &f| {
-            let _ = db.get::<Body>(&(self.scope.clone(), build.checking(), self.tops, f));
+            let _ = db.get::<Body>(&self.body_key(build, f));
         });
     }
     pub(crate) fn body_answer(
@@ -565,8 +576,7 @@ impl<'a> DbKeyed<'a> {
         build: &Build,
         f: cpl_ty::ty::FnId,
     ) -> Option<Arc<crate::check::BodyAnswer>> {
-        let key = (self.scope.clone(), build.checking(), self.tops, f);
-        answered(self.db, self.db.get::<Body>(&key)).map(|s| s.0)
+        answered(self.db, self.db.get::<Body>(&self.body_key(build, f))).map(|s| s.0)
     }
     /// Fn `f`'s body under `build` lowered alone (`lowered`).
     pub(crate) fn lowered_answer(
@@ -574,8 +584,7 @@ impl<'a> DbKeyed<'a> {
         build: &Build,
         f: cpl_ty::ty::FnId,
     ) -> Option<Arc<crate::lower::Lowered>> {
-        let key = (self.scope.clone(), build.checking(), self.tops, f);
-        answered(self.db, self.db.get::<Lowered>(&key)).map(|s| s.0)
+        answered(self.db, self.db.get::<Lowered>(&self.body_key(build, f))).map(|s| s.0)
     }
     /// Library const `c`'s initializer lowered alone (`lowered_const`).
     pub(crate) fn lowered_const(
@@ -636,7 +645,9 @@ impl crate::check::Keyed for DbKeyed<'_> {
         }
     }
     fn expansive(&self, f: cpl_ty::ty::FnId) -> Vec<cpl_items::diag::Msg> {
-        answered(self.db, self.db.get::<Expansive>(&self.at(f)))
+        // Its own scope's: std's fns are std's to say, and `growing(std)` checks all of std.
+        let key = (self.scope.clone(), self.build.clone(), self.tops, f);
+        answered(self.db, self.db.get::<Expansive>(&key))
     }
     fn ret(&self, f: cpl_ty::ty::FnId) -> Option<cpl_ty::ty::Ty> {
         let key = (self.scope.clone(), self.build.clone(), f);
