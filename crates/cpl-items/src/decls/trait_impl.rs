@@ -249,6 +249,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
         }
         return Made::Done;
     }
+    let broken = tref.is_none() && id.is_none();
     let Some(tref) = tref.filter(|_| errors.is_empty()) else {
         if errors.is_empty() {
             errors.push(Msg::verdict(
@@ -257,6 +258,9 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
             ));
         }
         d.module_or_program_errors(mid, errors);
+        if broken {
+            keep_broken(d, mid, item, &for_, form);
+        }
         return Made::Done;
     };
     let fields = match asks {
@@ -496,6 +500,16 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
         replaced: false,
     });
     Made::Done
+}
+
+/// An impl of a trait that names none keeps its fns as its struct's, so a call on that head
+/// stays typed and the slip is said once (items.md `Broken`).
+fn keep_broken(d: &mut Decls, mid: ModId, item: &ItemId, for_: &Ty, form: &ImplForm) {
+    if let Ty::Struct(s, ..) = for_ {
+        if d.s(*s).module == mid {
+            super::inherent::inherent_impl(d, mid, item.clone(), *s, form);
+        }
+    }
 }
 
 /// What each of trait fn `td`'s parameters is in its impl fn's terms (R08.1.2): `Self` is the
