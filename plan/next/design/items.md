@@ -383,8 +383,10 @@ whose `lambdas` gain the fn's. The steps, in order:
      anonymous, which changes coercions). Instead, at I5/I6, a fn's `signature` answer carries
      its fresh domains' names, so a body declares a domain when it reads the signature that
      makes it, and `decl_basics` keeps only `program`. Rare in contest code, so it waits.
-   - `SetTy::Global(g, k)` names a top-level global by its place, so a new fn-valued global
-     that sorts before it changes the types that name it.
+   - `SetTy::Global(g, k)` names a top-level global by its place, so a new value before a
+     fn-valued global changes the types that name it. Measured: only the bodies naming that
+     global recheck (1 of 2 in the ratchet), so it is proportional; rekeying it by
+     `TopValueId` waits until it shows in a profile.
 
 The checker's K8 (check.md section 8) is I3–I6. The library artifact is specified in
 `std-artifact.md` (migration steps p1.11 and p1.12, after I6); library items carry a `LibId`.

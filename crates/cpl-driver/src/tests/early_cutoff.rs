@@ -320,3 +320,16 @@ fn a_new_fresh_domain_checks_at_most_the_bodies_measured() {
         "{checked} checked, {lowered} lowered"
     );
 }
+
+/// I4c: a top-level `let` above a fn-valued global checks only the body that names it: that
+/// global's set is still `SetTy::Global` by place, so the shift reaches its readers alone.
+#[test]
+fn a_new_top_level_let_above_a_fn_valued_global_checks_only_its_readers() {
+    let base = "var add = (x: Int) => x + 1\n\nfn g(x: Int) -> Int = add(x) * 2\n\n\
+        fn h(x: Int) -> Int = x * 3\n\nprint(g(1) + h(2))\n";
+    let (checked, lowered) = redone_from(base, &format!("let v = 5\nprint(v)\n{base}"));
+    assert!(
+        checked <= 1 && lowered <= 2,
+        "{checked} checked, {lowered} lowered"
+    );
+}
