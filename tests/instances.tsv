@@ -325,6 +325,7 @@ core-02/top-level-let-ends-a-signature-range.cp	30	2	30
 core-02/tuple-fields.cp	29	2	29
 core-02/tuple-fills-a-record-in-order.cp	50	3	50
 core-02/tuple-literal-keeps-a-local-two-items-read.cp	282	7	282
+core-02/tuple-pattern-opens-a-readable-struct.cp	29	2	29
 core-02/two-conversions-of-one-list-infer.cp	37	2	37
 core-02/type-alias-walks-as-its-type.cp	46	2	46
 core-02/unit-field-given-to-a-fn-value.cp	38	2	38

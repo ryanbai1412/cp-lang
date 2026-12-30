@@ -90,6 +90,15 @@ impl Infer<'_> {
             _ => None,
         }
     }
+    /// Whether a tuple pattern opens struct `s`: a tuple, a record, or a struct whose fields are
+    /// all readable here, in declaration order (R02.5.5).
+    pub(super) fn tuple_opens(&self, s: StructId) -> bool {
+        let d = self.items.s(s);
+        d.record
+            || self.shapes.tuple(d.fields.len()) == Some(s)
+            || (d.variants.is_empty()
+                && (d.module == self.b.module || d.pub_fields.iter().all(|p| *p)))
+    }
     /// The types of the fields of struct `t`, by their position.
     pub(super) fn field_tys(&self, t: &Ty) -> Option<(StructId, Vec<Ty>)> {
         let Ty::Struct(s, ts, ss) = self.shallow(t) else {
@@ -370,12 +379,8 @@ impl Infer<'_> {
             }
             next::Pattern::Tuple(tp) => {
                 let ps: Vec<next::Pattern> = tp.patterns().collect();
-                let tuple = self.shapes.tuple(ps.len());
                 match self.field_tys(&v.ty) {
-                    Some((s, tys))
-                        if Some(s) == tuple
-                            || (tys.len() == ps.len() && self.items.s(s).record) =>
-                    {
+                    Some((s, tys)) if tys.len() == ps.len() && self.tuple_opens(s) => {
                         self.pat_parts(ps.iter().map(Part::Pat).zip(0..), v, &tys, mutable, binds)
                     }
                     _ => {

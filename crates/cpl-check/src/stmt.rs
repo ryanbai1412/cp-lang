@@ -755,11 +755,11 @@ impl<'a> Infer<'a> {
         };
         let names = self.field_names(s);
         let record = self.items.s(s).record;
-        // A tuple pattern opens a tuple or a record, not another type's fields (R02.5.5).
-        if matches!(p, next::Pattern::Tuple(_))
-            && !record
-            && self.shapes.tuple(parts.len()) != Some(s)
-        {
+        // A tuple pattern opens a tuple, a record or a struct it can read, unless the callee's
+        // `@on_destructure` says its result is one value (R02.5.5).
+        let refused = callee.is_some_and(|(f, _)| self.items.f(f).on_destructure.is_some());
+        let readable = !refused && self.tuple_opens(s) && names.len() == parts.len();
+        if matches!(p, next::Pattern::Tuple(_)) && !(record || readable) {
             let said = self.cannot_open(p, parts.len(), callee, &read.ty, span);
             return self.bind_unknown(p, mutable, out, &said);
         }

@@ -1809,7 +1809,10 @@ core-02/tuple-literal-keeps-a-local-two-items-read.cp	run	canonical	pass
 core-02/tuple-literal-keeps-a-local-two-items-read.cp	run	cpp	pass	
 core-02/tuple-literal-keeps-a-local-two-items-read.cp	run	engine	pass	
 core-02/tuple-literal-keeps-a-local-two-items-read.cp	run	interp	pass	
-core-02/tuple-pattern-opens-a-readable-struct.cp	check	next	wrong-reject	check: program:7:5: E0302: a tuple pattern of 2 cannot match a `P`
+core-02/tuple-pattern-opens-a-readable-struct.cp	check	next	pass	
+core-02/tuple-pattern-opens-a-readable-struct.cp	run	canonical	pass	
+core-02/tuple-pattern-opens-a-readable-struct.cp	run	engine	pass	
+core-02/tuple-pattern-opens-a-readable-struct.cp	run	interp	pass	
 core-02/tuple-pattern-opens-no-other-struct.cp	check	next	pass	E0302: a tuple pattern of 2 cannot match a `List<Int>`
 core-02/two-conversions-of-one-list-infer.cp	check	next	pass	
 core-02/two-conversions-of-one-list-infer.cp	run	canonical	pass	
