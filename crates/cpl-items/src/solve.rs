@@ -37,7 +37,7 @@ pub fn with_supers(items: &dyn Items, self_ty: &Ty, mut traits: Vec<TraitRef>) -
 pub fn blanket_holds(items: &dyn Items, mut have: Vec<TraitId>, tr: TraitId) -> bool {
     let unheaded = items.impl_traits(&Ty::Param(0));
     let blankets: Vec<&ImplDecl> = (unheaded.iter())
-        .flat_map(|&t| items.impls_by_trait(t))
+        .flat_map(|&t| items.impls_by_trait_head(t, None))
         .map(|&k| items.imp(k))
         .filter(|im| im.trait_.args.is_empty() && matches!(im.for_, Ty::Param(_)))
         .collect();

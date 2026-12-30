@@ -220,7 +220,8 @@ impl Infer<'_> {
     /// without one is said at its `@memo_table`, E0327, not again here.
     fn oblige_table(&mut self, table: StructId, table_ty: &Ty, tref: &decls::TraitRef, at: Span) {
         let items = self.items;
-        let filled = (items.impls_by_trait(tref.tr).iter()).map(|&k| &items.imp(k).for_);
+        let filled =
+            (items.impls_by_trait_head(tref.tr, Some(table)).iter()).map(|&k| &items.imp(k).for_);
         if (filled.into_iter()).any(|t| matches!(t, Ty::Struct(s, ..) if *s == table)) {
             let at = self.b.item.at(at);
             (self.b.close.obligations).push((table_ty.clone(), tref.clone(), at, Origin::Bound));
