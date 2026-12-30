@@ -410,6 +410,15 @@ reruns no `std_*` query. `uses` and `lends` read the whole `decls` table, so a s
 an added item reran every reached fn's (35 and 27, std's included); they now read items through
 `DbItems`, and rerun only with their own body (at most 3).
 
+I5's searches already sit in cpl-items, 2026-12-30: member lookup (`Impls::lookup_member`,
+`impl_choices`: inherent, then the fitting impls of the most specific rank, more than one being
+no choice) and bound search (`best`, `has_impl`, `impls_fitting`) are `cpl-items`' `Impls`, read
+through keyed views (`impls_named_for(name, RecvHead)`, `impls_by_trait_head`); the checker passes
+only a body's own rows (`dom_rows`, `impl_memo`, constants by value). Roles are read one by one
+(`role_struct`, `role_trait`, `role_fn`). What is left of I5 needs items made per module, so it
+moves with I6: `module_index(module)` replacing the views over the whole table, and std groups'
+roles, which merge by first claim (`merged_roles`), checked for a second claim.
+
 The checker's K8 (check.md section 8) is I3–I6. The library artifact is specified in
 `std-artifact.md` (migration steps p1.11 and p1.12, after I6); library items carry a `LibId`.
 
