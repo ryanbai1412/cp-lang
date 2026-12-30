@@ -914,6 +914,7 @@ core-05/read-relend-of-mut-lend-blocks-writes.cp	37	3	37
 core-05/return-built-list-moves-out.cp	34	2	34
 core-05/return-through-recursive-generator.cp	29	1	29
 core-05/sequential-lends.cp	61	2	61
+core-05/sibling-fns-capture-a-domain-position-read.cp	31	1	31
 core-05/some-of-a-lent-item-lends-its-source.cp	34	2	34
 core-05/sorted-by-at-last-use-moves.cp	100	3	100
 core-05/sorted-walk-in-a-loop-reads-the-list-each-round.cp	88	4	88

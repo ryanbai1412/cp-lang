@@ -12,7 +12,7 @@
 "crates/cpl-check/src/call.rs" = 1425
 "crates/cpl-check/src/domain.rs" = 850
 "crates/cpl-check/src/expr.rs" = 1775
-"crates/cpl-check/src/lib.rs" = 1800
+"crates/cpl-check/src/lib.rs" = 1725
 "crates/cpl-check/src/member.rs" = 1425
 "crates/cpl-check/src/pattern.rs" = 1100
 "crates/cpl-check/src/range.rs" = 1075
@@ -190,7 +190,6 @@
 "crates/cpl-check/src/entry.rs" = 1
 "crates/cpl-check/src/expr.rs" = 23
 "crates/cpl-check/src/fields.rs" = 1
-"crates/cpl-check/src/free.rs" = 2
 "crates/cpl-check/src/from_op.rs" = 3
 "crates/cpl-check/src/growing.rs" = 3
 "crates/cpl-check/src/index.rs" = 7
