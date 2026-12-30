@@ -30,7 +30,7 @@ impl Checker<'_> {
         let had = cx.sticky.lambdas.keys().copied().collect();
         let before = cx.sticky.domains.clone();
         cx.copies.copy = ask.k;
-        cx.sticky.checks_kept = ask.checks.unwrap_or(cx.checks);
+        cx.sticky.checks_kept = ask.checks.unwrap_or_default();
         let (mut typed, msgs) = cx.said_in(|cx| cx.check_fn(ask.id, ask.frames.clone()));
         typed.ctx = ask.key.clone();
         cx.copies.copy = 0;

@@ -167,7 +167,7 @@ fn named_lambdas(p: cpl_ty::walk::Part<'_>, out: &mut Vec<LambdaId>) {
 
 /// A context copy asked for and not yet checked: its fn, copy, frames, their key, and the
 /// checks it keeps where they are not the build's.
-pub(super) type CtxPending = (FnId, u64, Vec<CtxFrame>, Vec<CtxSetting>, Option<Checks>);
+pub(super) type CtxPending = (FnId, u64, Vec<CtxFrame>, Vec<CtxSetting>, Option<Keeps>);
 
 /// A context copy a body asks for: fn `id` checked under the `with` frames around the call.
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
@@ -176,7 +176,7 @@ pub struct CopyAsk {
     pub(super) k: u64,
     pub(super) frames: Vec<CtxFrame>,
     pub(super) key: Vec<CtxSetting>,
-    pub(super) checks: Option<Checks>,
+    pub(super) checks: Option<Keeps>,
 }
 
 impl CopyAsk {
@@ -185,7 +185,7 @@ impl CopyAsk {
         (self.id, self.k)
     }
     /// The checks its body keeps where they are not the build's (`uses checks`).
-    pub fn checks(&self) -> Option<Checks> {
+    pub fn checks(&self) -> Option<Keeps> {
         self.checks
     }
 }
@@ -200,8 +200,8 @@ impl CopyAsk {
         reaches: Checks,
     ) -> Option<CopyAsk> {
         let checks = (self.checks)
-            .map(|c| build.taking(c, reaches))
-            .filter(|c| *c != build);
+            .map(|c| c.only(reaches).against(build))
+            .filter(|c| !c.as_built());
         if checks == self.checks {
             return Some(self.clone());
         }

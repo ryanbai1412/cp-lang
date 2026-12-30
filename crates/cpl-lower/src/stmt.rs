@@ -18,7 +18,7 @@ impl Lw<'_> {
             }
             TStmt::Break => out.push(Stmt::Break),
             TStmt::Item(off) => self.scope.off = off.clone(),
-            TStmt::Checks(kept) => self.scope.kept = *kept,
+            TStmt::Checks(kept) => self.scope.kept = kept.over(self.built),
             TStmt::Cases(count, body) => self.cases(count.as_ref(), body, out),
             TStmt::Continue => out.push(Stmt::Continue),
             TStmt::Yield(e) => self.yield_(e, out),

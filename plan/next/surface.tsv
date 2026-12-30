@@ -3,6 +3,7 @@ crates/cpl-base/src/build.rs	enum Entry
 crates/cpl-base/src/build.rs	struct Build
 crates/cpl-base/src/build.rs	struct Checks
 crates/cpl-base/src/build.rs	struct Judge
+crates/cpl-base/src/build.rs	struct Keeps
 crates/cpl-base/src/ids.rs	const PROGRAM
 crates/cpl-base/src/ids.rs	enum DeclKey
 crates/cpl-base/src/ids.rs	struct Interner

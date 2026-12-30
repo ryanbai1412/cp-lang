@@ -220,7 +220,7 @@ impl Query for LoweredCopy {
             scope,
             build,
             *tops,
-            ask.checks().unwrap_or(build.checks),
+            ask.checks().map_or(build.checks, |k| k.over(build.checks)),
             &lambdas,
             |v| crate::lower::lower_copy(v, k, g, &a.typed),
         )?;

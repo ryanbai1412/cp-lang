@@ -1363,7 +1363,7 @@ impl<'a> Infer<'a> {
             // `unchecked:` turns every check off in its block, in every build (R09.4.3).
             next::Stmt::Unchecked(u) => {
                 if let Some(body) = u.body() {
-                    let b = self.block_keeping(Checks::NONE, &body, span);
+                    let b = self.block_keeping(Keeps::NONE, &body, span);
                     out.push(TStmt::Expr(b));
                 }
             }
@@ -1435,7 +1435,7 @@ impl<'a> Infer<'a> {
     }
     /// The checks kept under `with checks(...)` here (R09.4): each field keeps its check on or
     /// turns it off, from the checks kept around it.
-    fn checks(&mut self, args: &[next::Arg], span: Span, from: Checks) -> Option<Checks> {
+    fn checks(&mut self, args: &[next::Arg], span: Span, from: Keeps) -> Option<Keeps> {
         let mut kept = from;
         for a in args {
             let on = match a
@@ -1462,7 +1462,7 @@ impl<'a> Infer<'a> {
         Some(kept)
     }
     /// `body` checked and lowered with `kept` its checks: the block opens by saying so.
-    fn block_keeping(&mut self, kept: Checks, body: &next::Block, span: Span) -> TExpr {
+    fn block_keeping(&mut self, kept: Keeps, body: &next::Block, span: Span) -> TExpr {
         let outer = std::mem::replace(&mut self.sticky.checks_kept, kept);
         let b = self.block(body, None);
         self.sticky.checks_kept = outer;

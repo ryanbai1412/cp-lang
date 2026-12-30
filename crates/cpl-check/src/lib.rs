@@ -2,7 +2,7 @@
 //! conversion. Nothing after this infers anything.
 use crate::diag::Msg;
 use crate::ty::*;
-use cpl_base::build::{Build, CheckName, Checks, Entry};
+use cpl_base::build::{Build, CheckName, Checks, Entry, Keeps};
 use cpl_base::ids::{ItemId, ItemKey, SourceId};
 use cpl_base::unbuilt::Unbuilt;
 use cpl_diag::Span;
@@ -292,7 +292,7 @@ pub enum TStmt {
     Item(ItemId),
     /// The checks kept from here to the end of the block (R09.4): `with checks(..)` and
     /// `unchecked:` set them, and lowering leaves out each check they do not keep.
-    Checks(Checks),
+    Checks(Keeps),
     /// In a generator: hand a value to the caller's loop body.
     Yield(TExpr),
     /// In a lender: hand a place to the caller's code; the rest of the fn runs after it.
@@ -480,8 +480,6 @@ struct Infer<'a> {
     sink: sink::Sink,
     /// The arrays bound so far and their peaks at the input bounds (`BodyAnswer::peaks`).
     peaks: Vec<Peak>,
-    /// The checks the build keeps, where nothing in the code says otherwise.
-    checks: Checks,
     /// What checking the body at hand keeps: a body checked inside another one's check (a
     /// `_` result its caller needs, R02.9.3) gets its own.
     b: Body,
@@ -822,7 +820,7 @@ impl<'a> Checker<'a> {
     /// A check over what `cx` reads.
     pub fn new(cx: &impl Cx<'a>, build: Build) -> Self {
         let (v, bodies, consts, keyed) = (cx.views(), cx.bodies(), cx.consts(), cx.keyed());
-        let Build { checks, entry, .. } = build;
+        let Build { entry, .. } = build;
         let Views {
             items,
             names,
@@ -848,7 +846,6 @@ impl<'a> Checker<'a> {
             log: keyed.log(),
             values: consts,
             keyed,
-            checks,
             items,
             names,
             item_errors,
@@ -868,7 +865,7 @@ impl<'a> Checker<'a> {
             b: Body::new(program),
             copies: Copies::default(),
             tops: Tops::new(top_values, keyed, syms),
-            sticky: Sticky::new(checks),
+            sticky: Sticky::new(),
         };
         // A global's type may name a range or an axis its top-level `let` wrote: the top
         // level's answer says which globals hold their ends.
@@ -1349,8 +1346,8 @@ impl<'a> Infer<'a> {
             .cloned()
             .collect();
         let checks = (f.uses.iter().any(|n| stmt::is_checks(n))
-            && self.sticky.checks_kept != self.checks)
-            .then_some(self.sticky.checks_kept);
+            && !self.sticky.checks_kept.as_built())
+        .then_some(self.sticky.checks_kept);
         if frames.is_empty() && checks.is_none() {
             return 0;
         }

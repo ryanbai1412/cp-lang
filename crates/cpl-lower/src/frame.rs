@@ -16,6 +16,8 @@ pub(super) struct Lw<'a> {
     pub(super) rows: &'a [Local],
     /// The globals' types, a lent mark added where one is bound to a value that lends.
     pub(super) globals: &'a [Ty],
+    /// The checks the build keeps, which each `TStmt::Checks` is relative to.
+    pub(super) built: Checks,
     pub(super) out: Out,
     pub(super) body: Body,
     pub(super) f: Frame,
@@ -436,6 +438,7 @@ pub(super) fn lw<'a>(v: &ItemIn<'a>) -> Lw<'a> {
         infos: v.lambdas,
         rows: v.rows,
         globals: v.globals,
+        built: v.checks,
         out: Out::default(),
         body: Body {
             fn_locals: Vec::new(),

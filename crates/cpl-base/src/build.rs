@@ -63,6 +63,49 @@ impl Checks {
     }
 }
 
+/// The checks a `with checks(..)` turns on or off over the build's (R09.4): what a body keeps,
+/// relative to whichever build it is linked into, so its answer is the same in each (W3).
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Hash, Default)]
+pub struct Keeps {
+    set: u8,
+    on: u8,
+}
+
+impl Keeps {
+    /// No check, in every build (`unchecked:`).
+    pub const NONE: Keeps = Keeps { set: 0x7f, on: 0 };
+    pub fn with(self, c: CheckName, on: bool) -> Keeps {
+        let bit = 1 << c as u8;
+        Keeps {
+            set: self.set | bit,
+            on: if on { self.on | bit } else { self.on & !bit },
+        }
+    }
+    /// The checks kept in a build that keeps `base`.
+    pub fn over(self, base: Checks) -> Checks {
+        Checks(base.0 & !self.set | self.on & self.set)
+    }
+    /// Only what these keep of the checks `names` holds; the rest as the build keeps them.
+    pub fn only(self, names: Checks) -> Keeps {
+        Keeps {
+            set: self.set & names.0,
+            on: self.on & names.0,
+        }
+    }
+    /// Only what these change of the checks `base` keeps.
+    pub fn against(self, base: Checks) -> Keeps {
+        let set = self.set & (self.on ^ base.0);
+        Keeps {
+            set,
+            on: self.on & set,
+        }
+    }
+    /// Whether these keep every check as the build does.
+    pub fn as_built(self) -> bool {
+        self.set == 0
+    }
+}
+
 /// What a build is for, as checking reads it: its judge and the checks it keeps (contract 0).
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub struct Build {

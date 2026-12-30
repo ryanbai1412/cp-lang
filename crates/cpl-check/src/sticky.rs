@@ -24,7 +24,7 @@ pub(super) struct Sticky {
     /// or a result's `domain C` and the domain its caller bound it to (R02.9.3).
     pub(super) fresh_eq: Vec<(DomId, DomId)>,
     /// The checks kept where the code being checked is (R09.4).
-    pub(super) checks_kept: Checks,
+    pub(super) checks_kept: Keeps,
     /// What this checker's one body puts in fns' and globals' sets, written out as it closed:
     /// its answer's adds, which the program's sets union with every other body's (K6c).
     pub(super) adds: cpl_ty::ty::SetAdds,
@@ -43,7 +43,7 @@ pub(super) struct Sticky {
 }
 
 impl Sticky {
-    pub(super) fn new(checks: Checks) -> Sticky {
+    pub(super) fn new() -> Sticky {
         Sticky {
             lambdas: Default::default(),
             index_reads: Default::default(),
@@ -54,7 +54,7 @@ impl Sticky {
             domains: Domains::default(),
             fresh_eq: Vec::new(),
             dom_rows: Default::default(),
-            checks_kept: checks,
+            checks_kept: Keeps::default(),
             adds: Default::default(),
             none_lets: Default::default(),
             ranges: Default::default(),
