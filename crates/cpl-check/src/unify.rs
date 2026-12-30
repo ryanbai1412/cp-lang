@@ -1049,7 +1049,7 @@ pub(super) fn ground(t: &Ty) -> bool {
 }
 
 /// Whether `f` holds for some type directly inside `t`.
-fn any_ty(t: &Ty, f: &mut dyn FnMut(&Ty) -> bool) -> bool {
+pub(super) fn any_ty(t: &Ty, f: &mut dyn FnMut(&Ty) -> bool) -> bool {
     let mut any = false;
     t.each_part(&mut |p| {
         if let Part::Ty(t) = p {

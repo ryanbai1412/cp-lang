@@ -426,11 +426,9 @@ impl Infer<'_> {
     fn holds(&self, t: &Ty, leaf: &dyn Fn(&Ty) -> bool) -> bool {
         match self.shallow_ref(t) {
             t if leaf(t) => true,
-            Ty::Raw(e) | Ty::Ref(e) | Ty::Mut(e) | Ty::RangeTo(e, ..) => self.holds(e, leaf),
-            Ty::Lends(e) => self.holds(e, leaf),
-            Ty::Struct(_, ts, _) => ts.iter().any(|t| self.holds(t, leaf)),
-            Ty::Fn(ps, r, _) => ps.iter().any(|t| self.holds(t, leaf)) || self.holds(r, leaf),
-            _ => false,
+            // A closure's own type arguments do not pick the impl a bound needs.
+            Ty::Clo(_) => false,
+            t => super::unify::any_ty(t, &mut |t| self.holds(t, leaf)),
         }
     }
     /// Whether `t` meets `r`, or `None` while `t` is not known. `open` is `t` before zonking.
