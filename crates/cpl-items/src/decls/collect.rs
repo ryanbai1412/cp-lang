@@ -700,7 +700,7 @@ fn layer(
                             item: item.clone(),
                             module: mid,
                             name,
-                            fields: fields.clone(),
+                            fields: super::context::ctx_fields(item, fields),
                         },
                     );
                 }

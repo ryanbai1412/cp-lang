@@ -34,6 +34,7 @@ mod impls;
 mod probe;
 mod trait_args;
 pub use probe::Probe;
+mod context;
 mod imports;
 mod indexed;
 mod inherent;
@@ -368,21 +369,13 @@ pub enum CoreType {
     Raw,
 }
 
-/// `context opt:` with its fields and their defaults (R09.1): values a `with` line sets for the
-/// rest of a block, read as `opt.k`.
-#[derive(Clone, Debug, PartialEq)]
-pub struct ContextDecl {
-    pub item: ItemId,
-    pub module: ModId,
-    pub name: String,
-    pub fields: Vec<forms::FieldForm>,
-}
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub struct ContextId(pub cpl_base::ids::ItemNo);
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub struct AliasId(pub cpl_base::ids::ItemNo);
 
+pub use context::{ContextDecl, CtxField};
 pub use cpl_ty::ty::ImplId;
 /// `type Name<G> = T`: `T` is read in its module's names, where `Name` itself means what it means
 /// outside (R02.6.2).
