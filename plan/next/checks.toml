@@ -1710,6 +1710,17 @@ run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
 tests = "a_blank_line_above_an_item_checks_at_most_the_bodies_measured"
 
 [[check]]
+id = "incr.core-plan-gates"
+step = "p1.10"
+tier = "blocking"
+oracle = "on cco23p5, cco16p3 and ccc19s4, a blank line at the top and a body edit rerun body, lowered, lends, own_check, decls and growing at most their ratcheted bounds (core-plan.md section 2)"
+# cpl-driver early_cutoff; bounds in the test: blank 0 for all but decls 1 (target 0, W2); body
+# edit body 2, lowered 1, lends 2, own_check 1, decls 1 (W2: 0), growing 1 (W6: 0).
+built = true
+run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
+tests = "slow_the_core_plan_gates_hold_on_three_programs, a_blank_line_above_every_item_lowers_no_body"
+
+[[check]]
 id = "incr.body-edit-local"
 step = "p1.10"
 tier = "blocking"

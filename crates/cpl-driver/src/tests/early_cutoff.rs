@@ -409,3 +409,35 @@ fn a_body_edit_checks_no_top_level() {
     let n = reran(BASE, &BASE.replace("x + 1", "x + 2"));
     assert_eq!(n.get("top"), None, "{n:?}");
 }
+
+/// The P1–P3 gates (core-plan.md section 2) on three contest programs: how many times each
+/// query computes again after a blank line at the top, and after a `let` added to the first fn's
+/// body. Each bound is the most any of the three reran: lower it when it falls, never raise it.
+/// Targets: `decls` 0 (W2), `growing` 0 and `own_check` per item (W6).
+#[test]
+fn slow_the_core_plan_gates_hold_on_three_programs() {
+    const QUERIES: [&str; 6] = ["body", "lowered", "lends", "own_check", "decls", "growing"];
+    const BLANK: [usize; 6] = [0, 0, 0, 0, 1, 0];
+    const BODY: [usize; 6] = [2, 1, 2, 1, 1, 1];
+    let mut over = vec![];
+    for name in ["cco23p5", "cco16p3", "ccc19s4"] {
+        let dir = env!("CARGO_MANIFEST_DIR");
+        let base =
+            std::fs::read_to_string(format!("{dir}/../../tests/v02-snapshot/{name}/port.cp"));
+        let base = base.unwrap();
+        let first = base.find("\nfn ").expect("a fn") + 1;
+        let body = (base[first..].find(":\n")).map(|i| first + i + 2).unwrap();
+        let indent: String = base[body..].chars().take_while(|c| *c == ' ').collect();
+        let probe = format!("{}{indent}let _probe = 1\n{}", &base[..body], &base[body..]);
+        for (edit, src, bound) in [("blank", format!("\n{base}"), BLANK), ("body", probe, BODY)] {
+            let n = reran(&base, &src);
+            for (q, b) in QUERIES.iter().zip(bound) {
+                let got = n.get(q).copied().unwrap_or(0);
+                if got > b {
+                    over.push(format!("{name} {edit}: {q} reran {got}, bound {b}"));
+                }
+            }
+        }
+    }
+    assert!(over.is_empty(), "{}", over.join("\n"));
+}
