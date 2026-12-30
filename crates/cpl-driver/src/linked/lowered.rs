@@ -61,6 +61,11 @@ pub(super) fn read_globals(
     build: &Build,
     tops: bool,
 ) -> Result<Vec<crate::check::Local>, DbError> {
+    // A body checked by key names each top-level value as `Named::Top`, never by its global
+    // (items.md I4c), so lowering it reads none and an added `let` lowers no body again.
+    if let (Scope::Program(_), true) = (scope, tops) {
+        return Ok(Vec::new());
+    }
     let d = crate::db_items::DbItems::new(db, scope);
     let program = cpl_items::views::TopLevel::top_values(&d, d.program());
     let mut out = Vec::new();

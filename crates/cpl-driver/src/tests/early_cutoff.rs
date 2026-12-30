@@ -224,16 +224,15 @@ fn adding_a_struct_checks_no_body_and_lowers_at_most_the_bodies_measured() {
     );
 }
 
-/// I4c: adding a memo fn checks no other body: a body reads only the top-level values it names
-/// and their lambdas (`global`, `top_value_read`). It still lowers 25: lowering reads every
-/// top-level value. Target: its own body for both. Ratchet down.
+/// I4c: adding a memo fn checks and lowers no other body: a body reads only the top-level values
+/// it names and their lambdas (`global`, `top_value_read`), and lowers reading no global.
 #[test]
 fn adding_a_memo_fn_checks_at_most_the_bodies_measured() {
     let up =
         "@memo(map)\nfn up(k: Int) -> Int = if k <= 1: 0 else: up(k - 1)\n\n@memo(map)\nfn steps";
     let (checked, lowered) = redone_from(MEMO, &MEMO.replace("@memo(map)\nfn steps", up));
     assert!(
-        checked <= 1 && lowered <= 25,
+        checked <= 1 && lowered <= 1,
         "{checked} checked, {lowered} lowered"
     );
 }

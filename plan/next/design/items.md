@@ -367,8 +367,9 @@ whose `lambdas` gain the fn's. The steps, in order:
    (done): `top_value_read(t)` holds the lambdas `t`'s type names, through their own types,
    groups and closed sets (`BodyAnswer::value_read`); `top_read` keeps ranges, domains and lets.
    Adding a memo fn now checks 0 other bodies, down from 25.
-4. Lowering still reads every top-level value, so the same edit lowers 25 bodies again. Next: a
-   lowered body reads the globals it names by key too. Also left: a fresh domain's end slots and
+4. A body checked by key lowers reading no global (done): it names each top-level value as
+   `Named::Top`, so `read_globals` gives it none, and the same edit lowers 0 other bodies, down
+   from 25. Also left: a fresh domain's end slots and
    `SetTy::Global(g, k)` name a top-level global by its place, so a new one that sorts before
    them still changes the types that name them.
 
