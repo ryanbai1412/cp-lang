@@ -15,8 +15,8 @@ impl Query for CheckReach {
     const NAME: &'static str = "check_reach";
     const STAGE: Topic = Topic::Link;
     fn compute(db: &Computing<Self>, key: &Self::Key) -> Result<Self::Value, DbError> {
-        let d = declared(db, &key.0)?;
-        let mut calls = crate::check::run_by(&*d, key.3);
+        let d = crate::db_items::DbItems::new(db, &key.0);
+        let mut calls = crate::check::run_by(&d, key.3);
         let mut reach = Checks::NONE;
         if let Some(l) = db.get::<Lowered>(key)? {
             reach = l.0.reaches;
@@ -26,7 +26,7 @@ impl Query for CheckReach {
         }
         for g in calls
             .into_iter()
-            .filter(|&g| crate::check::uses_checks(&*d, g))
+            .filter(|&g| crate::check::uses_checks(&d, g))
         {
             let k = (key.0.clone(), key.1.clone(), key.2, g);
             reach = reach.join(db.get::<CheckReach>(&k)?);
