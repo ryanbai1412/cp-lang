@@ -105,7 +105,9 @@ impl Infer<'_> {
         if fd.params.iter().all(|p| p.indexed.is_none()) {
             return vec![false; fd.params.len()];
         }
-        let reads = self.keyed.needs_array(f);
+        let reads = (self.b.decl != Some(f))
+            .then(|| self.keyed.needs_array(f))
+            .flatten();
         (0..fd.params.len())
             .map(|k| reads.as_ref().is_none_or(|r| r.contains(&k)))
             .collect()

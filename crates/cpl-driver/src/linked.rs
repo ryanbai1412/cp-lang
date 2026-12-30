@@ -664,7 +664,7 @@ impl crate::check::Keyed for DbKeyed<'_> {
         answered(self.db, asked?.map(Some)).map(|t| t.0)
     }
     fn by_key(&self) -> bool {
-        self.tops && matches!(self.scope, Scope::Program(_))
+        matches!(self.scope, Scope::Std) || (self.tops && matches!(self.scope, Scope::Program(_)))
     }
     fn top_of(&self, t: cpl_ty::ty::TopValueId) -> Option<Arc<crate::check::TopRead>> {
         let Scope::Program(root) = &self.scope else {

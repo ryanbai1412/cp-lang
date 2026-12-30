@@ -124,8 +124,26 @@ impl Infer<'_> {
                 continue;
             };
             let [lo, len] = ["$lo", "$len"].map(|role| fresh_key(c, role));
-            self.load_top(lo, None);
-            self.load_top(len, None);
+            for (key, role) in [(lo, "$lo"), (len, "$len")] {
+                if self.keyed.global(key).is_none() && !self.tops.named.contains_key(&key) {
+                    let local = Local {
+                        binds: Some(key),
+                        name: role.to_string(),
+                        ty: Ty::Int,
+                        top: true,
+                        mutable: true,
+                        fixed: false,
+                        let_at: None,
+                        synthetic: true,
+                        temp: true,
+                    };
+                    self.tops.globals.push(local);
+                    self.tops
+                        .named
+                        .insert(key, (self.tops.globals.len() - 1, None));
+                }
+                self.load_top(key, None);
+            }
             let end = |t| VarRef::Named(cpl_ty::ty::Named::Top(t));
             self.sticky.domains[c] = DomInfo {
                 name,
