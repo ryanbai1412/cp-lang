@@ -7,6 +7,7 @@ use super::*;
 use cpl_base::unbuilt::Unbuilt;
 use cpl_items::decls::Role;
 use cpl_ty::intr::Scalar;
+use cpl_ty::walk::Part;
 
 mod consts;
 mod literal_habits;
@@ -1122,7 +1123,7 @@ pub(super) fn const_int(values: &dyn Consts, c: &cpl_ty::ty::ConstArg) -> Option
 /// The errors working out `t`'s constant arguments gives, each said where it is written:
 /// one that traps, or one whose value is only known as the program runs.
 pub(super) fn const_errors(values: &dyn Consts, t: &Ty, sink: &mut super::sink::Sink) {
-    use cpl_ty::ty::{ConstArg, End};
+    use cpl_ty::ty::ConstArg;
     match t {
         Ty::Const(ConstArg::At(at)) => {
             let m = match values.value(at.clone()) {
@@ -1139,22 +1140,11 @@ pub(super) fn const_errors(values: &dyn Consts, t: &Ty, sink: &mut super::sink::
             };
             sink.say_new(m);
         }
-        Ty::RangeEnds { lo, hi, .. } => {
-            for e in [lo, hi] {
-                if let End::Of(t) = e {
-                    const_errors(values, t, sink);
-                }
+        t => t.each_part(&mut |p| {
+            if let Part::Ty(t) = p {
+                const_errors(values, t, sink);
             }
-        }
-        Ty::RangeTo(t, ..) | Ty::Raw(t) | Ty::Ref(t) | Ty::Lent(t) | Ty::Mut(t) | Ty::Lends(t) => {
-            const_errors(values, t, sink)
-        }
-        Ty::Struct(_, ts, _) => ts.iter().for_each(|t| const_errors(values, t, sink)),
-        Ty::Fn(ps, r, _) => {
-            ps.iter().for_each(|t| const_errors(values, t, sink));
-            const_errors(values, r, sink);
-        }
-        _ => {}
+        }),
     }
 }
 

@@ -5,6 +5,7 @@ use crate::domains::Axis;
 use crate::DomId;
 use cpl_items::decls::Role;
 use cpl_syntax::SyntaxToken;
+use cpl_ty::walk::Part;
 use std::collections::HashMap;
 
 impl Infer<'_> {
@@ -811,12 +812,11 @@ fn pattern_name(p: &next::Pattern) -> Option<String> {
 pub(super) fn doms_in(t: &Ty, out: &mut Vec<DomId>) {
     match t {
         Ty::Dom(d) => out.push(d.clone()),
-        Ty::Raw(e) | Ty::Ref(e) | Ty::Lent(e) | Ty::Mut(e) | Ty::Lends(e) | Ty::RangeTo(e, ..) => {
-            doms_in(e, out)
-        }
-        Ty::Struct(_, ts, _) => ts.iter().for_each(|t| doms_in(t, out)),
-        Ty::Fn(ps, r, _) => ps.iter().chain([&**r]).for_each(|t| doms_in(t, out)),
-        _ => {}
+        t => t.each_part(&mut |p| {
+            if let Part::Ty(t) = p {
+                doms_in(t, out);
+            }
+        }),
     }
 }
 

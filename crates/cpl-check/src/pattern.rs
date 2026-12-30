@@ -1048,29 +1048,16 @@ impl Infer<'_> {
 
 /// `t` names the domain `c` somewhere.
 pub(super) fn holds_dom(t: &Ty, c: &crate::DomId) -> bool {
-    match t {
-        Ty::Dom(i) => i == c,
-        Ty::Raw(e) | Ty::Ref(e) | Ty::Lent(e) | Ty::RangeTo(e, ..) => holds_dom(e, c),
-        Ty::Struct(_, ts, _) => ts.iter().any(|t| holds_dom(t, c)),
-        Ty::Fn(ps, r, _) => ps.iter().any(|t| holds_dom(t, c)) || holds_dom(r, c),
-        _ => false,
-    }
+    let mut held = Vec::new();
+    super::domain::doms_in(t, &mut held);
+    held.contains(c)
 }
 
 /// `t` with domain `from` named `to`: what a caller's `domain I` makes of a result's `[C]T`.
 pub(super) fn retag(t: &Ty, from: &crate::DomId, to: &crate::DomId) -> Ty {
-    let r = |t: &Ty| retag(t, from, to);
     match t {
         Ty::Dom(i) if i == from => Ty::Dom(to.clone()),
-        Ty::Raw(e) => Ty::Raw(Box::new(r(e))),
-        Ty::RangeTo(e, m, lo, k) => Ty::RangeTo(Box::new(r(e)), *m, *lo, *k),
-        Ty::Mut(e) => Ty::Mut(Box::new(r(e))),
-        Ty::Lends(e) => Ty::Lends(Box::new(r(e))),
-        Ty::Ref(e) => Ty::Ref(Box::new(r(e))),
-        Ty::Lent(e) => Ty::Lent(Box::new(r(e))),
-        Ty::Struct(d, ts, ss) => Ty::Struct(*d, ts.iter().map(r).collect(), ss.clone()),
-        Ty::Fn(ps, ret, s) => Ty::Fn(ps.iter().map(r).collect(), Box::new(r(ret)), s.clone()),
-        other => other.clone(),
+        t => t.map_parts(&mut |t| retag(t, from, to), &mut |s| s.clone()),
     }
 }
 
