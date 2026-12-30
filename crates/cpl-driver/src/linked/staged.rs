@@ -99,3 +99,48 @@ impl Query for Canonical {
         })
     }
 }
+
+/// `optimized(BuildKey)`: the canonical program optimized and verified, with no line of the
+/// user's file, so an edit that only moves items reruns none of it.
+pub(crate) struct Optimized;
+impl Query for Optimized {
+    type Key = BuildKey;
+    type Value = Opted;
+    const NAME: &'static str = "optimized";
+    const STAGE: Topic = Topic::Opt;
+    fn compute(db: &Computing<Self>, job: &BuildKey) -> Result<Opted, DbError> {
+        let c = match db.get::<Canonical>(&job.staged())?.0 {
+            Ok(c) => c,
+            Err(ds) => return Ok(Opted(Err(ds))),
+        };
+        let built = crate::staged::optimized(db, &c, &job.build(), job.opt_limit);
+        Ok(Opted(built.map(Arc::new).map_err(Arc::from)))
+    }
+}
+
+/// An optimized program, or what stops it; the same answer only as the same allocation.
+#[derive(Clone)]
+pub(crate) struct Opted(Result<Arc<crate::Compiled>, Arc<[Diag]>>);
+impl PartialEq for Opted {
+    fn eq(&self, o: &Self) -> bool {
+        match (&self.0, &o.0) {
+            (Ok(a), Ok(b)) => Arc::ptr_eq(a, b),
+            (Err(a), Err(b)) => Arc::ptr_eq(a, b),
+            (Ok(_), Err(_)) | (Err(_), Ok(_)) => false,
+        }
+    }
+}
+
+impl Eq for Opted {}
+
+impl cpl_base::show::Show for Opted {
+    fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
+        out.field("ok", cpl_base::log::Val::Bool(self.0.is_ok()));
+    }
+}
+
+impl Opted {
+    pub(super) fn of(&self) -> Result<Arc<crate::Compiled>, Arc<[Diag]>> {
+        self.0.clone()
+    }
+}

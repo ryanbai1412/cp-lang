@@ -335,17 +335,18 @@ fn tables(p: &inst::Program, items: &dyn cpl_items::views::Items) -> String {
     .concat()
 }
 
+#[derive(Clone)]
 pub(crate) struct Compiled {
-    prog: inst::Program,
+    prog: Arc<inst::Program>,
     /// The program's tables, each in the declarations' order (`emitted`).
     tables: String,
     /// The line of the user's file each of the program's origins is on (`Program::origins`).
     lines: Vec<u32>,
     /// The span of the user's file each origin covers, beside `lines`.
     spans: Vec<Option<cpl_diag::Span>>,
-    canon: Vec<ir::Func<inst::CTy>>,
+    canon: Arc<Vec<ir::Func<inst::CTy>>>,
     /// What the fast engine and the C++ run: canonical IR less the checks the facts prove.
-    opt: Vec<ir::Func<inst::CTy>>,
+    opt: Arc<Vec<ir::Func<inst::CTy>>>,
     proved: Vec<cpl_ir::ir::Proved>,
     /// What a run may use, from the snapshot's judge.
     limits: Limits,
@@ -935,9 +936,9 @@ impl Compiled {
     /// op is only a faster way to compute it, and `fast_ops_agree_with_their_bodies` holds
     /// the two together.
     pub fn without_fast(&mut self) {
-        for f in (self.prog.insts.iter_mut())
-            .chain(&mut self.canon)
-            .chain(&mut self.opt)
+        for f in (Arc::make_mut(&mut self.prog).insts.iter_mut())
+            .chain(Arc::make_mut(&mut self.canon))
+            .chain(Arc::make_mut(&mut self.opt))
         {
             f.fast = None;
         }

@@ -18,7 +18,7 @@ mod staged;
 pub use const_queries::{ConstAt, ConstBatch, ConstReads, ConstValue};
 pub(crate) use const_queries::{MarkedRunTop, RunTop};
 pub use lowered::*;
-pub(crate) use staged::{Canonical, Staged};
+pub(crate) use staged::{Optimized, Staged};
 use std::sync::Arc;
 
 /// What a build is of: the root file, and each setting that changes the program built from it.
@@ -68,20 +68,15 @@ impl Query for Linked {
         if db.input::<Source>(&job.root)?.is_none() {
             return Ok(Built(Err(Arc::from(Vec::new()))));
         }
-        let c = match db.get::<Canonical>(&job.staged())?.0 {
-            Ok(c) => c,
+        let mut c = match db.get::<Optimized>(job)?.of() {
+            Ok(c) => (*c).clone(),
             Err(ds) => return Ok(Built(Err(ds))),
         };
-        let built = crate::staged::optimized(db, &c, &job.build(), job.opt_limit);
-        Ok(Built(
-            (built.map(|mut c| {
-                if job.bodies {
-                    c.without_fast();
-                }
-                Arc::new(Program(c))
-            }))
-            .map_err(Arc::from),
-        ))
+        crate::staged::placed_lines(db, &job.root, &mut c);
+        if job.bodies {
+            c.without_fast();
+        }
+        Ok(Built(Ok(Arc::new(Program(c)))))
     }
 }
 

@@ -23,8 +23,8 @@ pub(crate) struct Owned {
 /// `canonical` query's answer.
 pub(crate) struct Canonical {
     link: Arc<Linkage>,
-    prog: inst::Program,
-    canon: Vec<ir::Func<inst::CTy>>,
+    prog: Arc<inst::Program>,
+    canon: Arc<Vec<ir::Func<inst::CTy>>>,
 }
 
 /// `es` placed in `root`'s files: only a build that fails reads where its messages are.
@@ -83,7 +83,11 @@ pub(crate) fn canonicalized(db: &Db, o: &Owned, events: bool) -> Result<Canonica
     let (link, mut prog) = (o.link.clone(), o.prog.clone());
     let d = &link.found.d;
     let canon = canonical(&**d, &**d, &mut prog, events).map_err(|es| said(db, &link.root, &es))?;
-    Ok(Canonical { link, prog, canon })
+    Ok(Canonical {
+        link,
+        prog: Arc::new(prog),
+        canon: Arc::new(canon),
+    })
 }
 
 /// The canonical program optimized and verified; `opt_limit` runs only the optimizer's first N
@@ -117,27 +121,49 @@ pub(crate) fn optimized(
             return Err(said(db, &c.link.root, &bad));
         }
     }
-    let loaded = crate::front::load(db, &c.link.root);
-    let lines = (prog.origins.iter())
-        .map(|o| loaded.program_line(o))
-        .collect();
-    let spans = (prog.origins.iter())
-        .map(|o| loaded.program_span(o))
-        .collect();
     let items: &dyn cpl_items::views::Items = &*f.d;
     Ok(Compiled {
         tables: tables(prog, items),
         prog: prog.clone(),
-        lines,
-        spans,
+        lines: Vec::new(),
+        spans: Vec::new(),
         canon: canon.clone(),
-        opt,
+        opt: Arc::new(opt),
         proved,
         limits: Limits::of(build.judge.as_ref()),
         transforms,
         last_transform,
         reach: f.reach.clone(),
     })
+}
+
+/// `c` with the line and span of the user's file each origin is at: the one step after
+/// `optimized` that reads the load, so an edit that only moves items optimizes nothing again.
+pub(crate) fn placed_lines(db: &Db, root: &FileId, c: &mut Compiled) {
+    let loaded = crate::front::load(db, root);
+    let (mut lines, mut spans) = (Vec::new(), Vec::new());
+    // Origins come item by item: each item's text and start are looked up once.
+    let mut item: Option<(&cpl_base::ids::ItemId, &cpl_items::modules::Text, u32)> = None;
+    for o in &c.prog.origins {
+        if *o.item.module != *cpl_base::ids::PROGRAM {
+            lines.push(0);
+            spans.push(None);
+            continue;
+        }
+        let (text, start) = match item.filter(|(i, ..)| *i == &o.item) {
+            Some((_, t, s)) => (t, s),
+            None => {
+                let t = loaded.text_of(o);
+                let s = t.span(&o.item.at(cpl_diag::Span::new(0, 0))).start;
+                item = Some((&o.item, t, s));
+                (t, s)
+            }
+        };
+        let at = cpl_diag::Span::new(start + o.span.start, start + o.span.end);
+        lines.push(text.line_col(at.start).0);
+        spans.push(Some(at));
+    }
+    (c.lines, c.spans) = (lines, spans);
 }
 
 /// `link`, `owned`, `canonicalized` and `optimized` in one go, outside the queries that keep each.
@@ -151,5 +177,7 @@ pub(crate) fn compile(
 ) -> Result<Compiled, Vec<Diag>> {
     let l = link(db, root, events, build)?;
     let c = canonicalized(db, &owned(Arc::new(l)), events)?;
-    optimized(db, &c, build, opt_limit)
+    let mut o = optimized(db, &c, build, opt_limit)?;
+    placed_lines(db, root, &mut o);
+    Ok(o)
 }

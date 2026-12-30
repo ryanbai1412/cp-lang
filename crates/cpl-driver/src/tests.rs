@@ -266,7 +266,10 @@ fn the_engine_and_the_cpp_release_every_value_ownership_made() {
         }
     }
     let mut c = compile(srcs[0], &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
-    (c.opt.iter_mut().filter(|f| f.name == "f")).for_each(|f| unplaced(&mut f.body));
+    (std::sync::Arc::make_mut(&mut c.opt)
+        .iter_mut()
+        .filter(|f| f.name == "f"))
+    .for_each(|f| unplaced(&mut f.body));
     let (_, held) =
         cpl_engine::Engine::new(&c.prog, &c.opt).run_held(cpl_engine::RunInput::fixed(""));
     assert!(held > 0, "a missing release is seen");
