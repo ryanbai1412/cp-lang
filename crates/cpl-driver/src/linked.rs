@@ -99,21 +99,26 @@ impl Query for Top {
     const NAME: &'static str = "top";
     const STAGE: Topic = Topic::Check;
     fn compute(db: &Computing<Self>, (root, build): &Self::Key) -> Result<Self::Value, DbError> {
-        let d = db.get::<Declared>(root)?.0;
-        let loaded = crate::front::load(db, root);
-        let keyed = DbKeyed::alone(db, Scope::Program(root.clone()), build);
+        let scope = Scope::Program(root.clone());
+        let d = crate::db_items::DbItems::new(db, &scope);
+        let bodies = crate::check_cx::DbBodies::new(db, &scope);
+        let keyed = DbKeyed::alone(db, scope.clone(), build);
         let values = keyed.values();
-        let c = crate::checker(
+        let seed = db
+            .get::<crate::db_items::DeclSeed>(&(scope, build.clone()))?
+            .0;
+        let c = crate::db_items::alone_checker(
             crate::CheckCx {
                 d: &d,
-                bodies: &*loaded,
+                bodies: &bodies,
                 consts: &values,
                 keyed: &keyed,
             },
             build.clone(),
-            Some(crate::Seed { top: &d.statements }),
         );
-        Ok(Shared(Arc::new(c.finish())))
+        Ok(Shared(Arc::new(
+            crate::db_items::seeded(c, &seed, &seed.statements).finish(),
+        )))
     }
 }
 
@@ -577,7 +582,7 @@ impl<'a> DbKeyed<'a> {
             within: crate::consts::Within::default(),
         }
     }
-    fn alone(db: &'a Db, scope: Scope, build: &Build) -> Self {
+    pub(crate) fn alone(db: &'a Db, scope: Scope, build: &Build) -> Self {
         let (tops, build) = (false, build.clone());
         DbKeyed {
             db,

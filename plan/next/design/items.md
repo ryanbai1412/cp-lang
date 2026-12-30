@@ -431,6 +431,11 @@ constant). `top` and `run_top` still check through the whole table: the seeded c
 every struct. Decided: those struct checks are each struct's own item errors and move to a
 per-struct answer; the rest is one keyed `seed` answer, apart from `decl_basics`, whose spans
 would otherwise rerun every body.
+`top` now reads items one at a time and that `seed` answer (`decl_seed`, cut off by value), so
+an edit inside a fn's body checks no top level. `seed` is still computed from the whole table
+until the per-struct answers and per-module tables replace it. `@!multitest` dividers read
+`dividers(file, module)`, the file's item order with which items carry one, never the file text
+or another item's syntax.
 
 The checker's K8 (check.md section 8) is I3–I6. The library artifact is specified in
 `std-artifact.md` (migration steps p1.11 and p1.12, after I6); library items carry a `LibId`.

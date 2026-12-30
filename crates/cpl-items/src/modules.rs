@@ -352,6 +352,14 @@ impl crate::views::Bodies for Loaded {
     fn source(&self, at: &cpl_base::ids::SourceId) -> &Text {
         self.text_of(at)
     }
+    fn file_items(&self, id: &cpl_base::ids::ItemId) -> Vec<(cpl_base::ids::ItemId, bool)> {
+        (self.modules.iter())
+            .filter(|m| m.name == *id.module)
+            .flat_map(|m| m.items.iter())
+            .filter(|i| i.id.file == id.file)
+            .map(|i| (i.id.clone(), i.item.multitest().is_some()))
+            .collect()
+    }
 }
 
 /// `use std.` with nothing after its last `.`: a path still being written, which names no

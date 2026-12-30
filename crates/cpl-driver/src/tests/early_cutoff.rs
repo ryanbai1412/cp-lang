@@ -393,3 +393,11 @@ fn adding_a_fn_redoes_no_constant() {
     let n = reran(CONSTS, &edited);
     assert_eq!(n.get("const_value"), None, "{n:?}");
 }
+
+/// I6: the top level's check reads items one at a time and its seeds apart, so an edit inside
+/// a fn's body checks the top level again only if it changes what the top level reads.
+#[test]
+fn a_body_edit_checks_no_top_level() {
+    let n = reran(BASE, &BASE.replace("x + 1", "x + 2"));
+    assert_eq!(n.get("top"), None, "{n:?}");
+}

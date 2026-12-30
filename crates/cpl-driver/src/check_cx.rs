@@ -73,6 +73,10 @@ impl cpl_items::views::Bodies for DbBodies<'_> {
         let facts = self.db.get::<crate::front::items::Resolve>(id);
         answered(self.db, facts)
     }
+    fn file_items(&self, id: &cpl_base::ids::ItemId) -> Vec<(cpl_base::ids::ItemId, bool)> {
+        let of = (id.file.clone(), id.module.clone());
+        answered(self.db, self.db.get::<crate::front::items::Dividers>(&of))
+    }
     fn source(&self, at: &cpl_base::ids::SourceId) -> &Text {
         let whole =
             (self.whole).get_or_init(|| crate::front::queries::loaded(self.db, &self.scope));

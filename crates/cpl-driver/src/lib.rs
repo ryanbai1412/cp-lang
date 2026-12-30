@@ -708,28 +708,7 @@ pub(crate) fn checker<'a>(cx: CheckCx<'a>, build: Build, seed: Option<Seed>) -> 
     let Some(Seed { top }) = seed else {
         return c;
     };
-    for (at, code, msg) in &d.misdeclared {
-        c.misdeclared(at.clone(), *code, msg.clone());
-    }
-    for (at, msg) in d.const_clashes(cx.consts) {
-        c.misdeclared(at, cpl_diag::codes::DUPLICATE_DEFINITION, msg);
-    }
-    for (id, at) in &d.test_fns {
-        c.test_fn(*id, at.clone());
-    }
-    for (id, at) in &d.interactor_fns {
-        c.interactor_fn(*id, at.clone());
-    }
-    for id in top {
-        c.top(id.clone());
-    }
-    for s in d.structs.ids() {
-        if d.seen(d.structs[s].module) {
-            c.sized(s);
-        }
-        c.fields(s);
-    }
-    c
+    db_items::seeded(c, &d.seed(cx.consts), top)
 }
 
 /// Whether fn `id`'s body is answered as soon as its module is checked. A made fn (a record's

@@ -383,6 +383,9 @@ pub trait Bodies {
     fn item(&self, id: &cpl_base::ids::ItemId) -> Option<cpl_syntax::ast::Item>;
     /// The text of the module `at` lies in.
     fn source(&self, at: &cpl_base::ids::SourceId) -> &crate::modules::Text;
+    /// The items of `id`'s file read as its module, in file order, each with whether an
+    /// `@!multitest` heads it.
+    fn file_items(&self, id: &cpl_base::ids::ItemId) -> Vec<(cpl_base::ids::ItemId, bool)>;
     /// The source text `at` covers, read from its item alone.
     fn text(&self, at: &cpl_base::ids::SourceId) -> String {
         let item = self.item(&at.item);

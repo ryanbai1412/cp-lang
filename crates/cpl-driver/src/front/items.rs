@@ -210,6 +210,25 @@ impl Query for Items {
     }
 }
 
+/// `dividers(FileId, module)`: each item's id in file order, with whether an `@!multitest` heads
+/// it: what the top level reads of the file's order, cut off by value, so an edit inside an
+/// item reruns no top level (items.md I6).
+pub struct Dividers;
+impl Query for Dividers {
+    type Key = (FileId, Arc<str>);
+    type Value = Vec<(ItemId, bool)>;
+    const NAME: &'static str = "dividers";
+    const STAGE: Topic = Topic::Parse;
+    fn compute(db: &Computing<Self>, of: &Self::Key) -> Result<Self::Value, DbError> {
+        Ok((db.get::<ItemNodes>(of)?.nodes.iter())
+            .map(|(id, green, _)| {
+                let item = ast::Item::cast(SyntaxNode::new_root(green.clone()));
+                (id.clone(), item.is_some_and(|i| i.multitest().is_some()))
+            })
+            .collect())
+    }
+}
+
 /// One item's syntax, offset-free.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Item {

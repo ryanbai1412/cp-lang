@@ -17,29 +17,25 @@ pub(super) fn dividers(
     bodies: &dyn views::Bodies,
     main: &[(ItemId, next::Item)],
 ) -> Vec<Option<next::Directive>> {
-    let start = |id: &ItemId| {
-        bodies
-            .source(&id.at(Span::new(0, 0)))
-            .span(&id.at(Span::new(0, 0)))
-    };
-    let mut above = None;
+    // The file's items in order with which carry one, so an edit inside an item reruns no
+    // top level: only a divider's own item is read.
+    let marks = main
+        .first()
+        .map_or_else(Vec::new, |(id, _)| bodies.file_items(id));
+    let mut above: Option<usize> = None;
     (main.iter())
         .map(|(id, s)| {
-            let text = bodies.source(&id.at(Span::new(0, 0)));
-            let mut found = s.directive().filter(multitest);
-            let mut pos = start(id).start;
-            while let (None, Some(at)) =
-                (&found, pos.checked_sub(1).and_then(|p| text.at_offset(p)))
-            {
-                pos = start(&at.item).start;
-                if above.is_some_and(|a| pos <= a) {
-                    break;
+            let mut found = s.multitest();
+            if let Some(k) = marks.iter().position(|(i, _)| i == id) {
+                let from = above.map_or(0, |a| a + 1).min(k);
+                if found.is_none() {
+                    found = (marks[from..k].iter().rev())
+                        .find(|(_, marked)| *marked)
+                        .and_then(|(i, _)| bodies.item(i))
+                        .and_then(|i| i.multitest());
                 }
-                found = (bodies.item(&at.item))
-                    .and_then(|i| i.directive())
-                    .filter(multitest);
+                above = Some(k);
             }
-            above = Some(start(id).start);
             found
         })
         .collect()

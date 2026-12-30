@@ -4,6 +4,8 @@
 
 use crate::front::queries::{Declared, StdDeclared};
 mod read;
+mod seed;
+pub(crate) use seed::{seeded, DeclSeed};
 mod tops;
 use tops::{TopValues, TopValuesOf};
 

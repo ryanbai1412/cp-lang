@@ -514,3 +514,14 @@ impl LintArg {
         Self::ROWS.iter().find(|r| r.0 == self).map_or("", |r| r.2)
     }
 }
+
+impl crate::ast::Item {
+    /// The `@!multitest` heading the item.
+    pub fn multitest(&self) -> Option<crate::ast::Directive> {
+        let multitest = |d: &crate::ast::Directive| {
+            let mark = d.name().and_then(|n| Decorator::of(n.text()));
+            mark == Some(Decorator::Multitest)
+        };
+        self.directive().filter(multitest)
+    }
+}
