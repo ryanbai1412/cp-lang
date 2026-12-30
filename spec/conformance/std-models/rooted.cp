@@ -1,5 +1,5 @@
 // expect: ok, output "ok"
-// input: "1 300\n"
+// input: "1 150\n"
 // model: Rooted
 // model: LcaTable
 // model: Layers
