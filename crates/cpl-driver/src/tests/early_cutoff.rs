@@ -208,3 +208,29 @@ fn a_body_edit_adding_a_record_checks_only_that_body() {
     assert_eq!(checked, 1);
     assert!(lowered <= 37);
 }
+
+/// A memo fn, a struct and a fn that uses both.
+const MEMO: &str = "fn a(x: Int) -> Int:\n    x + 1\n\n@memo(map)\nfn steps(k: Int) -> Int = if k <= 1: 0 else: 1 + steps(k / 2)\n\nstruct P: x: Int\n\nfn b(p: P) -> Int = steps(p.x) + a(1)\n\nprint(b(P(6)) == 2, P(1) == P(2))\n";
+
+/// Adding a struct checks no body and lowers 1: lowering reads the items it uses through
+/// `DbItems`, not the whole `decls` (I3a), which reran every lowering (25) before.
+#[test]
+fn adding_a_struct_checks_no_body_and_lowers_at_most_the_bodies_measured() {
+    let edited = MEMO.replace("struct P:", "struct R: z: Int\n\nstruct P:");
+    let (checked, lowered) = redone_from(MEMO, &edited);
+    assert!(
+        checked == 0 && lowered <= 1,
+        "{checked} checked, {lowered} lowered"
+    );
+}
+
+/// I4c: adding a memo fn reruns 25 bodies: its table is a new global and its domain a new
+/// fresh domain, so every body reading `decl_basics`, `top_read` or a `global` reruns. Target:
+/// its own body, once memo tables and fresh domains are keyed by their fn. Ratchet down.
+#[test]
+fn adding_a_memo_fn_checks_at_most_the_bodies_measured() {
+    let up =
+        "@memo(map)\nfn up(k: Int) -> Int = if k <= 1: 0 else: up(k - 1)\n\n@memo(map)\nfn steps";
+    let (checked, _) = redone_from(MEMO, &MEMO.replace("@memo(map)\nfn steps", up));
+    assert!(checked <= 25, "{checked} checked");
+}

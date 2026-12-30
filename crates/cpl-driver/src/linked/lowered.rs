@@ -61,8 +61,8 @@ pub(super) fn read_globals(
     build: &Build,
     tops: bool,
 ) -> Result<Vec<crate::check::Local>, DbError> {
-    let d = declared(db, scope)?;
-    let program = cpl_items::views::TopLevel::top_values(&*d, d.program);
+    let d = crate::db_items::DbItems::new(db, scope);
+    let program = cpl_items::views::TopLevel::top_values(&d, d.program());
     let mut out = Vec::new();
     for t in program {
         let read = match (scope, tops) {
@@ -71,7 +71,7 @@ pub(super) fn read_globals(
             }
             (Scope::Program(_), false) | (Scope::Std, _) => None,
         };
-        out.push(read.unwrap_or_else(|| crate::check::top_global(&d.syms, t)));
+        out.push(read.unwrap_or_else(|| crate::check::top_global(&d, t)));
     }
     Ok(out)
 }
@@ -88,13 +88,13 @@ pub(super) fn lower_in(
     lower: impl FnOnce(&crate::lower::ItemIn) -> crate::lower::Lowered,
 ) -> Result<crate::lower::Lowered, DbError> {
     let globals = &read_globals(db, scope, build, tops)?[..];
-    let d = declared(db, scope)?;
+    let d = crate::db_items::DbItems::new(db, scope);
     let bodies = crate::check_cx::DbBodies::new(db, scope);
     let tys: Vec<cpl_ty::ty::Ty> = globals.iter().map(|g| g.ty.clone()).collect();
-    let checked = |g| crate::check::has_body(&*d, g);
+    let checked = |g| crate::check::has_body(&d, g);
     let v = crate::lower::ItemIn {
-        items: &*d,
-        facts: &*d,
+        items: &d,
+        facts: &d,
         lines: &bodies,
         globals: &tys,
         rows: globals,

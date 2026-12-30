@@ -150,6 +150,7 @@ reads! { d;
     TypeTablesTopValue(a0: cpl_items::sym::Sym) => <Decls as views::TypeTables>::top_value(d, *a0);
     TypeTablesOperator(a0: cpl_items::sym::Sym) => <Decls as views::TypeTables>::operator(d, *a0);
     TypeTablesGetter(a0: cpl_items::sym::Sym) => <Decls as views::TypeTables>::getter(d, *a0);
+    SignaturesTraitsWith(a0: Sym) => <Decls as views::Signatures>::traits_with(d, *a0);
     TypeTablesTopType(a0: cpl_items::sym::Sym) => <Decls as views::TypeTables>::top_type(d, *a0).map(|(a, b)| (a.clone(), b.clone()));
 }
 

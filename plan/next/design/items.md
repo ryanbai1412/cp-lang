@@ -344,6 +344,15 @@ every fn of the program, so they checked the record's derived members eagerly: b
 the bodies said alone (`answered_alone`), as `said_alone` and `front` already did; a fn the
 compiler made is still searched where a written body's generic call or lend reaches it. 21 -> 1.
 
+Lowering (2026-12-30): `lowered` read the whole `decls` for its item views, so adding a struct
+lowered every body again (25) while checking none. It now reads through `DbItems`, as `body`
+does (`Signatures` joined it with `Read::SignaturesTraitsWith`): 25 -> 1. `marked`, `lends` and
+`own_check` still read `decls` whole; they move with I6.
+
+I4c measured (2026-12-30): adding a `@memo` fn reruns 25 bodies, because its table is a new
+global and its key a new fresh domain: every body reading `decl_basics` (`fresh_doms`,
+`dom_keys`), `top_read` or a `global` reruns (`adding_a_memo_fn_checks_at_most_the_bodies_measured`).
+
 The checker's K8 (check.md section 8) is I3–I6. The library artifact is specified in
 `std-artifact.md` (migration steps p1.11 and p1.12, after I6); library items carry a `LibId`.
 

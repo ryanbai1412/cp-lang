@@ -168,6 +168,10 @@ impl<'a> DbItems<'a> {
         let b = self.basics();
         (&b.dom_keys, &b.fresh_doms)
     }
+    /// The program's module, as `decl_basics` answers it.
+    pub(crate) fn program(&self) -> ModId {
+        self.basics().program
+    }
     fn basics(&self) -> &BasicsOf {
         self.basics.get_or_init(|| {
             let got = self.db.get::<Basics>(&self.scope).map(|s| s.0);
@@ -745,6 +749,17 @@ impl views::TypeTables for DbItems<'_> {
     fn top_type(&self, name: cpl_items::sym::Sym) -> Option<(&cpl_base::ids::ItemId, &Ty)> {
         self.read(Read::TypeTablesTopType(name));
         <Decls as views::TypeTables>::top_type(self.whole(), name)
+    }
+}
+
+impl views::Signatures for DbItems<'_> {
+    fn sym(&self, text: &str) -> Option<cpl_items::sym::Sym> {
+        cpl_items::sym::SymLookup::get(self, text)
+    }
+    fn traits_with(&self, name: cpl_items::sym::Sym) -> Vec<TraitId> {
+        self.answer(Read::SignaturesTraitsWith(name), |w| {
+            <Decls as views::Signatures>::traits_with(w, name)
+        })
     }
 }
 
