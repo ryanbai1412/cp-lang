@@ -259,9 +259,10 @@ impl Query for Uses {
         let a = db
             .get::<Body>(&(scope.clone(), build, *tops, *f))?
             .map(|s| s.0);
-        let d = declared(db, scope)?;
-        let hole = |g| cpl_items::views::FnFacts::ret_hole(&*d, g);
-        let uses = |a: Arc<crate::check::BodyAnswer>| crate::check::Uses::of(*f, &a, &*d, &hole);
+        // Read item by item, so an edit elsewhere leaves a std fn's `uses` standing.
+        let d = crate::db_items::DbItems::new(db, scope);
+        let hole = |g| cpl_items::views::FnFacts::ret_hole(&d, g);
+        let uses = |a: Arc<crate::check::BodyAnswer>| crate::check::Uses::of(*f, &a, &d, &hole);
         Ok(a.map(|a| Shared(Arc::new(uses(a)))))
     }
 }
@@ -471,7 +472,7 @@ fn marked(
     db: &Db,
     (scope, build, tops, f): &(Scope, Build, bool, cpl_ty::ty::FnId),
 ) -> Result<Option<MarkedGroup>, DbError> {
-    let d = declared(db, scope)?;
+    let d = crate::db_items::DbItems::new(db, scope);
     let Some(low) = db.get::<Lowered>(&(scope.clone(), build.clone(), *tops, *f))? else {
         return Ok(None);
     };
@@ -493,7 +494,7 @@ fn marked(
         build: build.clone(),
         tops: *tops,
     };
-    let (group, sigs) = crate::lend_marks(&*d, group, &mut globals, &mutable, &lends);
+    let (group, sigs) = crate::lend_marks(&d, group, &mut globals, &mutable, &lends);
     Ok(Some((group, sigs)))
 }
 

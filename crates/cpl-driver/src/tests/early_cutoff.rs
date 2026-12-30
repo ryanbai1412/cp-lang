@@ -333,3 +333,36 @@ fn a_new_top_level_let_above_a_fn_valued_global_checks_only_its_readers() {
         "{checked} checked, {lowered} lowered"
     );
 }
+
+/// std.firewall: editing a program reruns no std query, and a fn's `uses` and `lends` only when
+/// its body was checked or lowered again: they read items one by one, never the whole table.
+#[test]
+fn a_program_edit_reruns_no_std_answer() {
+    let impl_q = "impl Tag for Q:\n    fn tag(self) -> Int = self.y\n\nfn f(p";
+    let edits = [
+        (BASE, BASE.replace("x + 1", "x + 2")),
+        (
+            BASE,
+            BASE.replace("fn f(x: Int)", "fn f(x: Int, w: Int = 0)"),
+        ),
+        (
+            BASE,
+            BASE.replace("print(h(3))", "fn k(w: Int) -> Int:\n    w\n\nprint(h(3))"),
+        ),
+        (TRAITS, TRAITS.replace("fn f(p", impl_q)),
+    ];
+    for (base, edited) in edits {
+        let n = reran(base, &edited);
+        let std: Vec<_> = n.keys().filter(|q| q.starts_with("std_")).collect();
+        let n = |q: &str| n.get(q).copied().unwrap_or(0);
+        assert!(std.is_empty(), "{std:?} reran for {edited:?}");
+        assert!(
+            n("uses") <= n("body"),
+            "{} uses, {} bodies",
+            n("uses"),
+            n("body")
+        );
+        let (lends, lowered) = (n("lends"), n("lowered"));
+        assert!(lends <= lowered, "{lends} lends, {lowered} lowered");
+    }
+}

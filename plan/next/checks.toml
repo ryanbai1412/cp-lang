@@ -1998,7 +1998,10 @@ id = "std.firewall"
 step = "p1.10"
 tier = "blocking"
 oracle = "editing a program recomputes no std signature, module_index or body answer"
-built = false
+# cpl-driver early_cutoff: no `std_*` query reruns, and `uses`/`lends` rerun only with their body.
+built = true
+run = "cargo nextest run --profile gate -p cpl-driver"
+tests = "a_program_edit_reruns_no_std_answer"
 
 [[check]]
 id = "check.no-error-count"

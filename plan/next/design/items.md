@@ -405,6 +405,11 @@ order is the rank (`laws`'s `find_map`), searches over every impl's struct (`op_
 error path), and blanket searches. An unknown trait or type in a signature offers the near one in
 scope (`said::near`), toward I5's "a typo'd trait gives one diagnostic".
 
+std firewall, 2026-12-30 (`std.firewall`, `a_program_edit_reruns_no_std_answer`): a program edit
+reruns no `std_*` query. `uses` and `lends` read the whole `decls` table, so a signature edit or
+an added item reran every reached fn's (35 and 27, std's included); they now read items through
+`DbItems`, and rerun only with their own body (at most 3).
+
 The checker's K8 (check.md section 8) is I3–I6. The library artifact is specified in
 `std-artifact.md` (migration steps p1.11 and p1.12, after I6); library items carry a `LibId`.
 
