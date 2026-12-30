@@ -223,7 +223,11 @@ binaries, read from `--std <dir>` with an on-disk cache in development; `db.md`)
 
 1. Signatures never depend on bodies, except an omitted return type, which comes from
    `result_type(scc)` (R06.2.3); items relying on it are counted (O7) because their callers
-   then depend on bodies. Otherwise signatures never depend on bodies (a body edit leaves every `signature` and
+   then depend on bodies. A second exception reads only the item's own body: a
+   generic parameter's `domain` kind (and whether it is ordered), inferred from how the body
+   uses it (R08.2.4, "as the domain kind is"; collect's `domain_params`). So `signature(f)`
+   reads `item_syntax(f)` whole, and a body edit reruns `f`'s signature, cut off by value:
+   callers rerun only when a kind changes (decision 2026-12-30, I4). Otherwise signatures never depend on bodies (a body edit leaves every `signature` and
    every `signature` unchanged; incremental test).
 2. Ids are order-free: renumbering seeds give identical answers (existing tests kept).
    An item is named by what it declares, never by its place: a top-level `let`/`var` is its own
@@ -296,6 +300,9 @@ one, cpl-db `cycle.rs`); a signature edit reruns 1 body (46 of 89 before I3a's `
 | I2b | parser R5 readings and partial signatures (type arguments end at the header's newline) | S1, S6, S15, S19 |
 | I3 | every query of 2a first as a projection of today's `decls(root)` (`scope`, `role` and `top_value`, today's `global`, among them, since nothing can show them right until their readers switch), cut off by value; views become extension traits over `items::Cx`; bodies read only `items::Cx` | `incr.signature-edit-local` |
 | I4 | `collect` stops reading bodies (2a); synthesized items keyed (2c) | invariant 1's test; record type counter |
+| I4a | domain kinds read from the fn's own body only (invariant 1's exception), per item | a body edit that keeps kinds reruns no caller (`early_cutoff`: 4 bodies today, target 2) |
+| I4b | records and tuples keyed by their field names (2c), made where a type names them, not by scanning every body (`records::written`) | record type counter; a body edit adding a record reruns no other body |
+| I4c | memo fns, derived impls and fresh domains keyed by (origin item, kind, k) | renumbering test; `fresh_doms`, `dom_keys` deleted |
 | I5 | `module_index`, `members`, `impls_for`, `role` computed per module; first-match lookups 5 -> 0; role conflict/missing; member and bound searches leave cpl-check | `incr.impl-edit-local`; ambiguity cases; std firewall test; a typo'd trait gives one diagnostic and method calls on its head stay typed |
 | I6 | the driver's direct `Decls` reaches (index, `front`, `linked`) move to queries | `arch.no-decls-reach` (checks.toml) at 0 |
 | I7 | `Decls`, `collect`'s monolith, `std_declared`, `StdGroupDecls` and the view traits deleted; item errors at declaration | all `incr.*` at target |

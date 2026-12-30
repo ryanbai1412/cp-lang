@@ -172,3 +172,15 @@ fn an_edit_a_kept_body_read_reruns_it() {
         assert_eq!(again, fresh, "{edited}");
     }
 }
+
+/// A generic fn whose body makes `D` a domain (R08.2.4), and its caller.
+const DOMAIN: &str = "fn total<D>(d: [D]Int) -> Int:\n    var s = 0\n    for k in D: s += d[k]\n    s\n\nfn twice(xs: [0..3]Int) -> Int:\n    total(xs) * 2\n\nprint(twice([1, 2, 3]))\n";
+
+/// I4a: a fn's domain kinds come from its own body (items.md invariant 1), so a body edit that
+/// keeps them should rerun no caller. Today it reruns 4 bodies, the generic fn's and its
+/// caller's, each in both top-level modes; the target is the edited fn's 2. Ratchet down.
+#[test]
+fn a_body_edit_that_keeps_domain_kinds_checks_at_most_the_bodies_measured() {
+    let edited = DOMAIN.replace("s += d[k]", "s -= d[k]");
+    assert!(redone_from(DOMAIN, &edited).0 <= 4);
+}
