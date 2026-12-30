@@ -87,7 +87,7 @@ Self time per query, ms:
 - **Doesn't:** 60–85 ms of whole-program work per edit, against about 2 ms that is needed.
 - **Line shifts:** adding an item re-lowers 9–10 fns below it and reruns 15 lend marks (P1).
 - **Read re-validation:** about 3,190 recorded declaration reads are re-validated on any edit that changes the table.
-- **After M and W1** (12-30, release, a blank line at the top): no body, lowered or lend reruns, but `decls` still changes (its spans move), so every later stage reruns. Self ms: link 40.8, own_lower 15.6, opt (`program`) 17.8, decls 14.2, canonical 9.2, C++ emit 2.9; 105 ms wall. W2 removes the `decls` rerun; W7 the rest.
+- **After M and W1** (12-30, release, a blank line at the top): no body, lowered or lend reruns, but `decls` still changes (its spans move), so every later stage reruns. Self ms: link 40.8, own_lower 15.6, opt (`program`) 17.8, decls 14.2, canonical 9.2, C++ emit 2.9; 105 ms wall. W2 removes the `decls` rerun; W7 the rest. [12-30, after W2's first two steps (debug): `decls` is not made again (it records `decl_inputs`), and link, own_lower and canonical do not rerun: link reads `found`, every message where it was said, and only a failed build reads the load to place them. `program` and C++ emit still rerun, since the optimized program's lines and spans are read from the load; relative lines there are W7's.]
 - **Already improved:** commit `4bb76aa4ee` makes the top level read items one at a time. The traces above predate it. [review]
 
 ### 3.2 Cold start and run [traced, release, same program]
