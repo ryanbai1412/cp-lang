@@ -1347,7 +1347,7 @@ impl<'a> Infer<'a> {
                 let v = self.call_method(f, recv, getter.then_some(name), call, span, want);
                 self.held_to(v, ranged)
             }
-            None => self.no_member(recv.span, &rt, name, call, span),
+            None => self.member_read_as(recv, name, call, span, want, written_targs),
         }
     }
 

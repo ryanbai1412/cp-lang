@@ -17,8 +17,9 @@ pub struct MarkIndex {
     /// The structs an `@index` fn cuts from a source of another type.
     pub index_views: BTreeSet<StructId>,
     /// The first `@coerce` fn from each struct to another, and (`true`) the first lending one:
-    /// what a read-only slot takes.
-    pub coercions: BTreeMap<(StructId, StructId, bool), FnId>,
+    /// what a read-only slot takes; to `None`, a scalar or a type parameter, what the struct
+    /// reads as at a member or an operator it lacks (decision 750).
+    pub coercions: BTreeMap<(StructId, Option<StructId>, bool), FnId>,
     /// The first `@view` fn from each struct: what a lent value of it reads as (R07.4.17).
     pub views: BTreeMap<StructId, FnId>,
     /// Per struct, its `@from_op` fns in declaration order.
@@ -70,8 +71,16 @@ impl MarkIndex {
             {
                 let lends = fd.lends.is_some() && !fd.params[0].owned;
                 if h != w {
-                    m.coercions.entry((h, w, lends)).or_insert(f);
+                    m.coercions.entry((h, Some(w), lends)).or_insert(f);
                 }
+            } else if let (Some(h), true) = (
+                head(fd.params.first().map(|p| &p.ty)),
+                matches!(
+                    fd.ret,
+                    Ty::Param(_) | Ty::Int | Ty::Bool | Ty::Char | Ty::U64 | Ty::I128 | Ty::F64
+                ) || fd.ret.is_int_range(),
+            ) {
+                m.coercions.entry((h, None, false)).or_insert(f);
             }
         }
         // A pair with only a lending fn converts by it everywhere.

@@ -116,7 +116,7 @@ reads! { d;
     MarkSearchesIndexFns(a0: Ty) => <Decls as views::MarkSearches>::index_fns(d, a0).to_vec();
     MarkSearchesIndexKey(a0: usize) => <Decls as views::MarkSearches>::index_key(d, *a0);
     MarkSearchesIndexView(a0: StructId) => <Decls as views::MarkSearches>::index_view(d, *a0);
-    MarkSearchesCoercion(a0: StructId, a1: StructId, a2: bool) => <Decls as views::MarkSearches>::coercion(d, *a0, *a1, *a2);
+    MarkSearchesCoercion(a0: StructId, a1: Option<StructId>, a2: bool) => <Decls as views::MarkSearches>::coercion(d, *a0, *a1, *a2);
     MarkSearchesView(a0: StructId) => <Decls as views::MarkSearches>::view(d, *a0);
     MarkSearchesMarkedFromOp(a0: StructId) => <Decls as views::MarkSearches>::marked_from_op(d, *a0).to_vec();
     MarkSearchesTraces(a0: FnId) => <Decls as views::MarkSearches>::traces(d, *a0);

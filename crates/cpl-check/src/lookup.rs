@@ -54,6 +54,11 @@ impl<'a> Infer<'a> {
         let decls::Named::Fn(f) = *e else {
             return true;
         };
+        // A struct that reads as another type takes the member of that type over an extension
+        // refusing it as `self` (R06.4.12).
+        if self.reads_by_coerce(rt) && self.self_refuses(f, rt) {
+            return false;
+        }
         let mut forms = std::iter::once(f).chain(self.facts.overloads(f).iter().copied());
         self.member_named(rt, name).is_none() || forms.any(|f| fits_call(self.items.f(f), call))
     }

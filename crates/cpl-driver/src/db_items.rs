@@ -571,7 +571,7 @@ impl views::MarkSearches for DbItems<'_> {
             <Decls as views::MarkSearches>::index_view(w, s)
         })
     }
-    fn coercion(&self, from: StructId, to: StructId, lent: bool) -> Option<FnId> {
+    fn coercion(&self, from: StructId, to: Option<StructId>, lent: bool) -> Option<FnId> {
         self.answer(Read::MarkSearchesCoercion(from, to, lent), |w| {
             <Decls as views::MarkSearches>::coercion(w, from, to, lent)
         })

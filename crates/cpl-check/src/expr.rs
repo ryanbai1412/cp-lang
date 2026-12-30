@@ -38,7 +38,7 @@ impl<'a> Infer<'a> {
         if let Some(cause) = self.top_error(&l.ty).or_else(|| self.top_error(&r.ty)) {
             return Self::error_said(span, cause);
         }
-        let (l, r) = self.lift_beside(op, l, r);
+        let (l, r) = self.read_beside(op, l, r);
         let logic = matches!(op, BinOp::And | BinOp::Or);
         let shift = matches!(op, BinOp::Shl | BinOp::Shr);
         // `U64` arithmetic wraps, and a shift's count is an `Int` (R02.1).
@@ -138,7 +138,7 @@ impl<'a> Infer<'a> {
         Some(sub.ty(impls.imp(*k).trait_.args.first()?))
     }
     /// A struct, whose operators are its impls of the operator traits (R08.1.5).
-    fn declares_operators(&self, t: &Ty) -> bool {
+    pub(super) fn declares_operators(&self, t: &Ty) -> bool {
         matches!(self.shallow_ref(t), Ty::Struct(..))
     }
     /// The `@operator(text)` trait, binary or prefix, and its fn, when `t`'s operator is that
@@ -1430,6 +1430,7 @@ impl Infer<'_> {
             }
         };
         let v = self.expr(&x, Some(&want_t));
+        let v = self.read_prefix(op, v);
         if let Some(found) = (op == UnOp::Neg)
             .then(|| self.operator_trait(&op.to_string(), false, &v.ty))
             .flatten()
@@ -1540,6 +1541,7 @@ impl Infer<'_> {
         let prev = self.compared_view(prev);
         let r = self.expr_for(rhs, Some(Want::new(&prev.ty, Why::Beside(prev.span))));
         let (prev, r) = self.compared_ints(prev, r);
+        let (prev, r) = self.read_compared(prev, r);
         if self.optional_of(&prev.ty).is_none() && self.optional_of(&r.ty).is_some() {
             let ty = r.ty.clone();
             return (self.coerce(prev, &ty, Why::Beside(r.span)), r);

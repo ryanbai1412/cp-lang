@@ -5137,7 +5137,10 @@ core-05/written-local-lends-fn-type-may-lend.cp	run	cpp	pass
 core-05/written-local-lends-fn-type-may-lend.cp	run	engine	pass	
 core-05/written-local-lends-fn-type-may-lend.cp	run	interp	pass	
 core-05/yields-param-is-rejected.cp	check	next	pass	E0503: a parameter can't be `yields`; it is lent, `mut` or `var`, and only a fn's result yields
-core-06/a-coerce-applies-at-a-missing-operator.cp	check	next	wrong-reject	check: program:8:7: E0606: `Box` does not implement `Add`
+core-06/a-coerce-applies-at-a-missing-operator.cp	check	next	pass	
+core-06/a-coerce-applies-at-a-missing-operator.cp	run	canonical	pass	
+core-06/a-coerce-applies-at-a-missing-operator.cp	run	engine	pass	
+core-06/a-coerce-applies-at-a-missing-operator.cp	run	interp	pass	
 core-06/a-coerce-from-a-built-in-type-stays-a-mismatch.cp	check	next	pass	E0302: expected `Meters`, found `Int`
 core-06/a-documented-decorator-is-accepted.cp	check	next	pass	
 core-06/a-documented-decorator-is-accepted.cp	run	canonical	pass	

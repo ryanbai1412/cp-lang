@@ -263,7 +263,7 @@ impl Infer<'_> {
         if as_list && !args.first().is_some_and(|d| self.counts_from_zero(d)) {
             return None;
         }
-        self.marks.coercion(*h, *w, false)
+        self.marks.coercion(*h, Some(*w), false)
     }
     /// The lending `@coerce` fn a read-only slot converts `have` by: a list read as `[D]T`
     /// lends its buffer rather than moving into it (R05.3.1).
@@ -272,7 +272,7 @@ impl Infer<'_> {
             return None;
         };
         self.coercion(have, want)?;
-        self.marks.coercion(*h, *w, true)
+        self.marks.coercion(*h, Some(*w), true)
     }
     /// A receiver converted to `m`'s `self` type `st` unless it is one (`direct`): a read-only
     /// `self` lends it (R05.3.1). A list literal's `D` there settles with the call's arguments.

@@ -327,7 +327,7 @@ impl Infer<'_> {
             }
         }
         let Some(read) = self.reading(have, want_s) else {
-            return Err(Box::new(e));
+            return self.read_row(have, e, want_s, want);
         };
         self.took(Row::Read, have, want_s);
         Ok(self.read_through(read, e, want.ty, want.why))
