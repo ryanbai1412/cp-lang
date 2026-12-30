@@ -51,11 +51,7 @@ impl<'a> Infer<'a> {
     pub(super) fn open_holes(&mut self, t: &Ty, at: &SourceId) -> Ty {
         match t {
             Ty::Hole => self.new_ty_at(VarKind::Hole, at.clone()),
-            Ty::Struct(s, ts, ss) => {
-                let ts = ts.iter().map(|t| self.open_holes(t, at)).collect();
-                Ty::Struct(*s, ts, ss.clone())
-            }
-            _ => t.clone(),
+            t => t.map_parts(&mut |t| self.open_holes(t, at), &mut SetTy::clone),
         }
     }
     pub(super) fn new_set(&mut self) -> SetTy {
@@ -272,16 +268,7 @@ impl<'a> Infer<'a> {
     fn occurs(&self, v: usize, t: &Ty) -> bool {
         match self.shallow(t) {
             Ty::Var(x) => x == v,
-            Ty::Raw(e) | Ty::Ref(e) | Ty::Mut(e) | Ty::Lends(e) | Ty::RangeTo(e, ..) => {
-                self.occurs(v, &e)
-            }
-            Ty::Struct(_, ts, _) => ts.iter().any(|t| self.occurs(v, t)),
-            Ty::Fn(ps, r, _) => ps.iter().any(|t| self.occurs(v, t)) || self.occurs(v, &r),
-            Ty::Clo(c) => match &*c {
-                CloRef::Item(f) => f.targs.iter().any(|t| self.occurs(v, t)),
-                CloRef::Lambda(_, ts, _) => ts.iter().any(|t| self.occurs(v, t)),
-            },
-            _ => false,
+            t => any_ty(&t, &mut |t| self.occurs(v, t)),
         }
     }
     /// Unifies `have` with `want`; on failure, what the comparison met.
@@ -1033,12 +1020,7 @@ impl<'a> Infer<'a> {
 pub(super) fn mentions(t: &Ty, i: usize) -> bool {
     match t {
         Ty::Param(j) => *j == i,
-        Ty::Raw(t) | Ty::Ref(t) | Ty::Lent(t) | Ty::Mut(t) | Ty::Lends(t) | Ty::RangeTo(t, ..) => {
-            mentions(t, i)
-        }
-        Ty::Struct(_, ts, _) => ts.iter().any(|t| mentions(t, i)),
-        Ty::Fn(ps, r, _) => ps.iter().any(|t| mentions(t, i)) || mentions(r, i),
-        _ => false,
+        t => any_ty(t, &mut |t| mentions(t, i)),
     }
 }
 
@@ -1062,11 +1044,19 @@ fn takes(fd: &decls::FnDecl, i: usize) -> bool {
 pub(super) fn ground(t: &Ty) -> bool {
     match t {
         Ty::Var(_) | Ty::Error(_) | Ty::Hole => false,
-        Ty::Raw(e) | Ty::Ref(e) | Ty::Lent(e) | Ty::RangeTo(e, ..) => ground(e),
-        Ty::Struct(_, ts, _) => ts.iter().all(ground),
-        Ty::Fn(ps, r, _) => ps.iter().all(ground) && ground(r),
-        _ => true,
+        t => !any_ty(t, &mut |t| !ground(t)),
     }
+}
+
+/// Whether `f` holds for some type directly inside `t`.
+fn any_ty(t: &Ty, f: &mut dyn FnMut(&Ty) -> bool) -> bool {
+    let mut any = false;
+    t.each_part(&mut |p| {
+        if let Part::Ty(t) = p {
+            any = any || f(t);
+        }
+    });
+    any
 }
 
 /// The range an `Int` expression is known to lie in: a literal, a `let` that keeps one, a

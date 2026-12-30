@@ -5,6 +5,7 @@ use super::*;
 use crate::DomId;
 use cpl_base::ids::NodeId;
 use cpl_base::unbuilt::Unbuilt;
+use cpl_ty::walk::Part;
 impl<'a> Infer<'a> {
     /// The key of the next domain this body declares (R02.9.2).
     pub(super) fn dom_key(&mut self) -> DomId {
@@ -172,22 +173,10 @@ impl<'a> Infer<'a> {
     }
     /// The fn-value sets of `t`, in order.
     fn sets_in(&self, t: &Ty, out: &mut Vec<SetTy>) {
-        match self.shallow(t) {
-            Ty::Raw(e) | Ty::Ref(e) | Ty::Lent(e) | Ty::Mut(e) | Ty::RangeTo(e, ..) => {
-                self.sets_in(&e, out)
-            }
-            Ty::Lends(e) => self.sets_in(&e, out),
-            Ty::Struct(_, ts, ss) => {
-                ts.iter().for_each(|t| self.sets_in(t, out));
-                out.extend(ss);
-            }
-            Ty::Fn(ps, r, s) => {
-                ps.iter().for_each(|t| self.sets_in(t, out));
-                self.sets_in(&r, out);
-                out.push(s);
-            }
-            _ => {}
-        }
+        self.shallow(t).each_part(&mut |p| match p {
+            Part::Ty(t) => self.sets_in(t, out),
+            Part::Set(s) => out.push(s.clone()),
+        });
     }
     pub(super) fn new_lambda(&mut self, info: LambdaInfo) -> LambdaId {
         let n = self.sticky.made[super::Table::Lambda as usize];

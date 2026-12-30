@@ -83,3 +83,44 @@ impl TStmt {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cpl_ty::ty::SetTy;
+
+    fn under_every_wrapper(t: Ty) -> Vec<Ty> {
+        let b = || Box::new(t.clone());
+        let f = Ty::Fn(vec![], b(), SetTy::Open);
+        vec![
+            Ty::Lent(b()),
+            Ty::Mut(b()),
+            Ty::Lends(b()),
+            Ty::Walked(b(), 0),
+            f,
+        ]
+    }
+
+    #[test]
+    fn a_parameter_under_any_wrapper_is_mentioned() {
+        for t in under_every_wrapper(Ty::Param(1)) {
+            assert!(unify::mentions(&t, 1), "{t:?}");
+        }
+    }
+
+    #[test]
+    fn a_variable_under_any_wrapper_is_not_ground() {
+        for t in under_every_wrapper(Ty::Var(0)) {
+            assert!(!unify::ground(&t), "{t:?}");
+        }
+        assert!(unify::ground(&Ty::Mut(Box::new(Ty::Int))));
+    }
+
+    #[test]
+    fn a_set_parameter_under_any_wrapper_is_counted() {
+        let f = Ty::Fn(vec![], Box::new(Ty::Int), SetTy::Param(2));
+        for t in under_every_wrapper(f) {
+            assert_eq!(oblige::set_params(&t), 3, "{t:?}");
+        }
+    }
+}

@@ -7,6 +7,7 @@ use cpl_items::decls::ImplIdx;
 use cpl_items::decls::Role;
 use cpl_items::solve;
 use cpl_ty::ty::Cause;
+use cpl_ty::walk::Part;
 use decls::TraitRef;
 
 mod bounds;
@@ -755,21 +756,14 @@ pub(super) fn struct_bounds(items: &dyn Items, t: &Ty, deep: bool, out: &mut Vec
 }
 
 /// One past the highest set parameter `t` holds.
-fn set_params(t: &Ty) -> usize {
-    let set = |s: &SetTy| match s {
-        SetTy::Param(i) => i + 1,
-        _ => 0,
-    };
-    match t {
-        Ty::Struct(_, ts, ss) => (ts.iter().map(set_params))
-            .chain(ss.iter().map(set))
-            .max()
-            .unwrap_or(0),
-        Ty::Fn(ps, r, s) => (ps.iter().map(set_params))
-            .chain([set_params(r), set(s)])
-            .max()
-            .unwrap_or(0),
-        Ty::Raw(e) | Ty::Mut(e) | Ty::Lends(e) | Ty::Ref(e) | Ty::Lent(e) => set_params(e),
-        _ => 0,
-    }
+pub(super) fn set_params(t: &Ty) -> usize {
+    let mut n = 0;
+    t.each_part(&mut |p| {
+        n = n.max(match p {
+            Part::Ty(t) => set_params(t),
+            Part::Set(SetTy::Param(i)) => i + 1,
+            Part::Set(_) => 0,
+        })
+    });
+    n
 }
