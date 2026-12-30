@@ -566,7 +566,7 @@ impl<'a> Reached<'a> {
         match r {
             ir::FuncKey::Decl(g) => match keyed.body_answer(build, *g) {
                 Some(a) => (
-                    of_fn(*g, &a.msgs, &a.typed),
+                    of_fn(*g, &a.said(build.judge.as_ref()), &a.typed),
                     errors(keyed.lowered_answer(build, *g)),
                 ),
                 None => Default::default(),
@@ -577,7 +577,7 @@ impl<'a> Reached<'a> {
                 };
                 match keyed.copy_answer(build, &ask) {
                     Some(a) => (
-                        of_fn(*g, &a.msgs, &a.typed),
+                        of_fn(*g, &a.said(build.judge.as_ref()), &a.typed),
                         errors(keyed.lowered_copy(build, &ask)),
                     ),
                     None => Default::default(),

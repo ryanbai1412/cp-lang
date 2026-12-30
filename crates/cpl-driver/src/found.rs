@@ -63,7 +63,8 @@ pub(crate) fn found(
     let keyed = linked::DbKeyed::program(db, root, build);
     let values = keyed.values();
     let t = db.get::<linked::Top>(&(root.clone(), build.clone()))?.0;
-    out.push((Stage::Check, t.msgs.to_vec()));
+    let top_said = t.said(build.judge.as_ref());
+    out.push((Stage::Check, top_said.clone()));
     let top_decided = check::top_decided(&keyed, &t.typed.calls);
     out.push((Stage::Check, top_decided.to_vec()));
     let top = db
@@ -95,7 +96,7 @@ pub(crate) fn found(
     let lends = db.get::<linked::OwnCheck>(&(scope, build.clone(), true))?;
     let lent: Vec<diag::Msg> = lends.0.errors.values().flatten().cloned().collect();
     out.push((Stage::Own, lent.to_vec()));
-    let clean = parsed && t.msgs.is_empty() && d.errors.is_empty();
+    let clean = parsed && top_said.is_empty() && d.errors.is_empty();
     let clean = clean && top_decided.is_empty();
     let clean = clean && checked.is_empty() && lowered.is_empty() && lent.is_empty();
     let (linked, reach) = if let Some(events) = link.filter(|_| clean) {

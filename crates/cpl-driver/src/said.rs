@@ -45,7 +45,7 @@ pub(crate) fn said_alone(
             continue;
         };
         let low = db.get::<linked::Lowered>(&(scope.clone(), build.clone(), true, id))?;
-        let more = (a.0.msgs.iter().cloned())
+        let more = (a.0.said(build.judge.as_ref()).into_iter())
             .chain(fn_said(keyed, facts, id))
             .chain(decided(keyed, id, &a.0.typed))
             .chain(low.map_or_else(Vec::new, |l| l.0.errors.clone()))

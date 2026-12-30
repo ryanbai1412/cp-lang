@@ -23,6 +23,17 @@ pub struct BodyAnswer {
     pub ranges: Vec<(cpl_ty::ty::BodyRange, super::RangeInfo)>,
     /// The top level's: what each top-level `let` is known to hold (R04.4.24).
     pub lets: Vec<(cpl_ty::ty::TopValueId, (i64, i64))>,
+    /// The arrays it binds the input alone can fill (R03.1.9), each measured at the input
+    /// bounds: E0904 against the judge's memory is said of them, not by the check.
+    pub peaks: Vec<Peak>,
+}
+
+/// One array's peak at the input bounds, where its `let` binds it (R03.1.9).
+#[derive(Clone, PartialEq, Debug)]
+pub struct Peak {
+    pub at: SourceId,
+    pub name: String,
+    pub bytes: u128,
 }
 
 /// What a body checked after the top level reads of the top level's answer (`read_top`): its own
@@ -36,6 +47,23 @@ pub struct TopRead {
 }
 
 impl BodyAnswer {
+    /// What the check said of it, and E0904 at each array over `judge`'s memory (R03.1.9).
+    pub fn said(&self, judge: Option<&cpl_base::build::Judge>) -> Vec<Msg> {
+        let mut out = self.msgs.clone();
+        let Some(judge) = judge else { return out };
+        let (mb, limit) = (judge.memory_mb, u128::from(judge.memory_mb) << 20);
+        for p in self.peaks.iter().filter(|p| p.bytes > limit) {
+            let text = format!(
+                "`{}` takes {} MB at the input bounds, over the {mb} MB limit on {}",
+                p.name,
+                p.bytes >> 20,
+                judge.name
+            );
+            let code = cpl_diag::codes::MEMORY_OVER_PROFILE;
+            out.push(Msg::at(p.at.clone(), Msg::verdict(code, text)));
+        }
+        out
+    }
     /// What every later body reads of this top level's answer: its domains. A body reads the
     /// lambdas, ranges and known `let` values of each top-level value it names
     /// ([`Self::value_read`]), so a new one reruns no other.
@@ -275,6 +303,7 @@ impl Infer<'_> {
             domains: self.sticky.domains.since(before),
             ranges: Vec::new(),
             lets: Vec::new(),
+            peaks: std::mem::take(&mut self.peaks),
         }
     }
     /// What this checker's one body gave sets, written out as it closed: the answer's adds.

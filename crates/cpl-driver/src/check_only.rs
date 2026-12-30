@@ -57,7 +57,7 @@ pub(crate) fn check_only(db: &Db, root: &FileId, build: &Build) -> Result<CheckO
     let top = db
         .get::<crate::linked::Top>(&(root.clone(), build.clone()))?
         .0;
-    said.extend(staged(Stage::Check, &top.msgs));
+    said.extend(staged(Stage::Check, &top.said(build.judge.as_ref())));
     let decided = crate::check::top_decided(&keyed, &top.typed.calls);
     said.extend(staged(Stage::Check, &decided));
     let alone: Vec<ty::FnId> = (d.fns.ids())
@@ -74,7 +74,7 @@ pub(crate) fn check_only(db: &Db, root: &FileId, build: &Build) -> Result<CheckO
     let mut bodies = Vec::new();
     for (f, a) in &answers {
         let f = *f;
-        said.extend(staged(Stage::Check, &a.msgs));
+        said.extend(staged(Stage::Check, &a.said(build.judge.as_ref())));
         let names = Names {
             d: &d,
             written: crate::show::AsWritten {

@@ -69,7 +69,7 @@ mod cell;
 mod from_op;
 mod index;
 mod instances;
-pub use instances::{impl_ask, run_by, uses_checks, BodyAnswer, CopyAsk, TopRead};
+pub use instances::{impl_ask, run_by, uses_checks, BodyAnswer, CopyAsk, Peak, TopRead};
 mod labels;
 mod lambda;
 mod laws;
@@ -477,9 +477,9 @@ struct Infer<'a> {
     values: &'a dyn Consts,
     /// The results `-> _` fns' bodies fix, each answered alone: the `ret` query.
     keyed: &'a dyn Keyed,
-    /// The judge the build is for, for its memory limit (R03.1.9).
-    judge: Option<cpl_base::build::Judge>,
     sink: sink::Sink,
+    /// The arrays bound so far and their peaks at the input bounds (`BodyAnswer::peaks`).
+    peaks: Vec<Peak>,
     /// The checks the build keeps, where nothing in the code says otherwise.
     checks: Checks,
     /// What checking the body at hand keeps: a body checked inside another one's check (a
@@ -822,11 +822,7 @@ impl<'a> Checker<'a> {
     /// A check over what `cx` reads.
     pub fn new(cx: &impl Cx<'a>, build: Build) -> Self {
         let (v, bodies, consts, keyed) = (cx.views(), cx.bodies(), cx.consts(), cx.keyed());
-        let Build {
-            judge,
-            checks,
-            entry,
-        } = build;
+        let Build { checks, entry, .. } = build;
         let Views {
             items,
             names,
@@ -867,8 +863,8 @@ impl<'a> Checker<'a> {
             tables,
             syms,
             program,
-            judge,
             sink: sink::Sink::default(),
+            peaks: Vec::new(),
             b: Body::new(program),
             copies: Copies::default(),
             tops: Tops::new(top_values, keyed, syms),
@@ -1280,6 +1276,7 @@ impl<'a> Checker<'a> {
                 .collect(),
             ranges: cx.top_written(),
             lets: cx.sticky.top_lets.iter().map(|(&t, &r)| (t, r)).collect(),
+            peaks: std::mem::take(&mut cx.peaks),
         };
         (top, cx)
     }

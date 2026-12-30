@@ -1536,10 +1536,11 @@ impl<'a> Infer<'a> {
         );
         ty
     }
-    /// E0904: an array the input alone can fill past the judge's memory limit (R03.1.9). Only
-    /// one-domain arrays of fixed-width cells are measured; nothing else is claimed.
+    /// The peak of an array the input alone can fill, at the input bounds (R03.1.9): E0904
+    /// compares it with the judge's memory. Only one-domain arrays of fixed-width cells are
+    /// measured; nothing else is claimed.
     fn memory_peak(&mut self, name: &str, t: &Ty, span: Span) {
-        let (Some(judge), Some(arr)) = (&self.judge, self.array_id()) else {
+        let Some(arr) = self.array_id() else {
             return;
         };
         let Ty::Struct(a, ts, _) = self.shallow(t) else {
@@ -1563,13 +1564,10 @@ impl<'a> Infer<'a> {
             return;
         };
         let cells = u128::try_from(hi - lo + 1).unwrap_or(0);
-        let (bytes, limit) = (cells * width, u128::from(judge.memory_mb) << 20);
-        if a == arr && bytes > limit {
-            let (mb, judge) = (judge.memory_mb, judge.name.clone());
-            self.err(
-                span,
-                Msg::verdict(cpl_diag::codes::MEMORY_OVER_PROFILE, format!("`{name}` takes {} MB at the input bounds, over the {mb} MB limit on {judge}", bytes >> 20)),
-            );
+        let at = self.b.item.at(span);
+        if a == arr && !self.peaks.iter().any(|p| p.at == at) {
+            let (name, bytes) = (name.to_string(), cells * width);
+            self.peaks.push(Peak { at, name, bytes });
         }
     }
     /// Whether `v` is input: a value an `@input` fn gives, or a part of one (R10.2.2).
