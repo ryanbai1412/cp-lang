@@ -6,28 +6,20 @@
 "crates/cpl-driver/src/front.rs" = 3
 
 [decls-reach]
-"crates/cpl-base/src/log.rs" = 1
-"crates/cpl-base/src/msg.rs" = 2
 "crates/cpl-driver/src/check_cx.rs" = 2
-"crates/cpl-driver/src/check_only.rs" = 3
+"crates/cpl-driver/src/check_only.rs" = 2
 "crates/cpl-driver/src/consts.rs" = 4
-"crates/cpl-driver/src/db_items.rs" = 109
-"crates/cpl-driver/src/db_items/read.rs" = 116
-"crates/cpl-driver/src/db_items/tops.rs" = 1
-"crates/cpl-driver/src/docs.rs" = 1
+"crates/cpl-driver/src/db_items.rs" = 108
+"crates/cpl-driver/src/db_items/read.rs" = 115
 "crates/cpl-driver/src/dump.rs" = 3
-"crates/cpl-driver/src/front.rs" = 2
-"crates/cpl-driver/src/front/queries.rs" = 8
-"crates/cpl-driver/src/front/std_decls.rs" = 4
+"crates/cpl-driver/src/front/queries.rs" = 6
 "crates/cpl-driver/src/index.rs" = 6
 "crates/cpl-driver/src/index/domains.rs" = 2
 "crates/cpl-driver/src/index/items.rs" = 4
 "crates/cpl-driver/src/index/kinds.rs" = 7
 "crates/cpl-driver/src/index/shows.rs" = 2
 "crates/cpl-driver/src/index/types.rs" = 3
-"crates/cpl-driver/src/lib.rs" = 2
-"crates/cpl-driver/src/std_said.rs" = 1
-"crates/cpl-ty/src/cause.rs" = 1
+"crates/cpl-driver/src/lib.rs" = 1
 
 [driver-surface]
 "crates/cpl-driver/src/lib.rs" = 12

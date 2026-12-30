@@ -188,11 +188,14 @@ fn allowance(rule: &str, n: usize) -> usize {
     }
 }
 
-/// Whether a line names cpl-items' `Decls` table itself (not `StdGroupDecls` or `decls::`).
+/// Whether a line names cpl-items' `Decls` table (not `StdGroupDecls` or a `Stage::Decls`).
 fn names_decls(l: &str) -> bool {
     let ident = |c: char| c.is_alphanumeric() || c == '_';
-    l.match_indices("Decls")
-        .any(|(i, _)| !l[..i].ends_with(ident) && !l[i + "Decls".len()..].starts_with(ident))
+    l.match_indices("Decls").any(|(i, _)| {
+        let before = &l[..i];
+        let variant = before.ends_with("Stage::") || before.ends_with("Topic::");
+        !variant && !before.ends_with(ident) && !l[i + "Decls".len()..].starts_with(ident)
+    })
 }
 
 fn hint(rule: &str) -> &'static str {
@@ -499,7 +502,11 @@ fn measure(root: &Path, arch: &Arch, crates: &BTreeMap<String, Crate>) -> Found 
                 let n = count_lines(&text, |l| l.contains("strip_prefix(\"file:"));
                 add(&mut f, "file-uris", key.clone(), n);
             }
-            if rank.is_some_and(|r| r <= DRIVER_RANK) && !key.starts_with("crates/cpl-items/") {
+            if rank.is_some_and(|r| r <= DRIVER_RANK)
+                && !["crates/cpl-items/", "crates/cpl-base/", "crates/cpl-ty/"]
+                    .iter()
+                    .any(|c| key.starts_with(c))
+            {
                 add(
                     &mut f,
                     "decls-reach",
