@@ -235,6 +235,12 @@ tooling built on it needs (Ryan, 2026-12-28):
      (`fields(T)` is one case), one model for values that index or borrow (domains, lends);
    - an IR verifier between lower, own, link and opt on every case;
    - a time budget per suite and CI shards that rebalance themselves.
+   - the editor index as per-item queries in the `ide` crate (item 2), not one index rebuilt
+     from every body of the file on each edit: a 5,000-line check is 39-48 ms against a 50 ms
+     budget (2026-12-29);
+   - the 269 `arch-allow.toml` exceptions burned to 0 (108 wildcard arms, 78 fn-lines,
+     37 hash-order, 27 file-lines, 11 cells, 8 others), wildcard arms first: a `_ =>` on a
+     compiler enum hides the case a new variant needs (2026-12-29).
 9. **Goals each workstream is measured by** (2026-12-29): correct (0 wrong accepts or
    rejects), one semantics (backends never quietly differ), diagnostics (one root error, at
    the right node, with its reason and a fix that compiles), editor truth (every name
