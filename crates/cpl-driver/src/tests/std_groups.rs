@@ -35,10 +35,10 @@ fn std_made_by_groups_is_std_made_whole() {
             .values()
             .chain(e.structs.values())
             .chain(e.traits.values()))
-        .flatten()
-        .map(|m| format!("{m:?}"));
+        .flatten();
         items(
-            all.chain(d.module_errors.iter().flatten().map(|m| format!("{m:?}")))
+            (all.chain(d.module_errors.iter().flatten()).chain(&d.errors))
+                .map(|m| format!("{m:?}"))
                 .collect(),
         )
     };
@@ -47,7 +47,10 @@ fn std_made_by_groups_is_std_made_whole() {
     assert_eq!(fns(a), fns(b));
     assert_eq!(structs(a), structs(b));
     assert_eq!(traits(a), traits(b));
+    // Groups merge roles by first claim (`merged_roles`); built whole, a second claim is
+    // `again`'s error, so a role two groups claim fails here.
     assert_eq!(errors(a), errors(b));
+    assert_eq!(errors(a), Vec::<String>::new());
     assert_eq!((&whole.shapes, &whole.rows), (&made.shapes, &made.rows));
 }
 

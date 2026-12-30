@@ -136,7 +136,23 @@ fn std_group_said(
     )
     .finish();
     t.msgs.extend(check::top_decided(&keyed, &t.typed.calls));
+    // A std item's own errors wait for a program to reach it; checked alone, they are said.
+    let mine = |m: decls::ModId| at.contains(&m);
+    let kept: Vec<_> = ((d.fns.ids().filter(|&i| mine(d.f(i).module)))
+        .flat_map(|i| d.item_errors.of_fn(i).iter()))
+    .chain(
+        (d.structs.ids().filter(|&i| mine(d.s(i).module)))
+            .flat_map(|i| d.item_errors.of_struct(i).iter()),
+    )
+    .chain(
+        (d.traits.ids().filter(|&i| mine(d.traits[i].module)))
+            .flat_map(|i| d.item_errors.of_trait(i).iter()),
+    )
+    .chain(at.iter().flat_map(|m| d.module_errors[m.0].iter()))
+    .cloned()
+    .collect();
     let ds: Vec<Diag> = (said::staged(Stage::Decls, &d.errors, &loaded, &[]).into_iter())
+        .chain(said::staged(Stage::Decls, &kept, &loaded, &[]))
         .chain(said::staged(Stage::Check, &t.msgs, &loaded, &[]))
         .chain(said::staged(Stage::Check, &said, &loaded, &[]))
         .collect();
