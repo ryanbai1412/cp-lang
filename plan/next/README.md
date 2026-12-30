@@ -12,4 +12,6 @@ How the plan is made: [process.md](process.md). Each stage's output lives in one
 | 6–7 Strategy and plan | [migration.md](migration.md), checked by `cargo xtask exit`; [end-state.md](end-state.md) | executing |
 | 8 Attack | pre-mortem and audits, in `validation/` | not started |
 
+The order of the remaining compiler-core work, with its evidence: [core-plan.md](core-plan.md).
+
 Decisions and evidence, one line each: [log.md](log.md).
