@@ -176,11 +176,21 @@ fn an_edit_a_kept_body_read_reruns_it() {
 /// A generic fn whose body makes `D` a domain (R08.2.4), and its caller.
 const DOMAIN: &str = "fn total<D>(d: [D]Int) -> Int:\n    var s = 0\n    for k in D: s += d[k]\n    s\n\nfn twice(xs: [0..3]Int) -> Int:\n    total(xs) * 2\n\nprint(twice([1, 2, 3]))\n";
 
-/// I4a: a fn's domain kinds come from its own body (items.md invariant 1), so a body edit that
-/// keeps them should rerun no caller. Today it reruns 4 bodies, the generic fn's and its
-/// caller's, each in both top-level modes; the target is the edited fn's 2. Ratchet down.
+/// I4a: a fn's domain kinds come from its own body (items.md invariant 1), and a caller reads
+/// only them (`needs_array`), so a body edit that keeps them checks the edited fn alone, in
+/// both top-level modes.
 #[test]
-fn a_body_edit_that_keeps_domain_kinds_checks_at_most_the_bodies_measured() {
+fn a_body_edit_that_keeps_domain_kinds_checks_no_caller() {
     let edited = DOMAIN.replace("s += d[k]", "s -= d[k]");
-    assert!(redone_from(DOMAIN, &edited).0 <= 4);
+    assert_eq!(redone_from(DOMAIN, &edited).0, 2);
+}
+
+/// I4a's other half: a body edit that changes a fn's domain kinds checks its caller again, and
+/// answers as a fresh build does.
+#[test]
+fn a_body_edit_that_changes_domain_kinds_checks_the_caller_again() {
+    let edited = DOMAIN.replace("for k in D: s += d[k]", "for x in d: s += x");
+    assert!(redone_from(DOMAIN, &edited).0 > 2);
+    let (again, fresh) = again_and_fresh(DOMAIN, &edited);
+    assert_eq!(again, fresh);
 }

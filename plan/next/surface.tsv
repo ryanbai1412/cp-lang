@@ -292,6 +292,7 @@ crates/cpl-driver/src/linked.rs	struct Global
 crates/cpl-driver/src/linked.rs	struct Growing
 crates/cpl-driver/src/linked.rs	struct Lends
 crates/cpl-driver/src/linked.rs	struct Linked
+crates/cpl-driver/src/linked.rs	struct NeedsArray
 crates/cpl-driver/src/linked.rs	struct OwnCheck
 crates/cpl-driver/src/linked.rs	struct OwnErrors
 crates/cpl-driver/src/linked.rs	struct Requires
