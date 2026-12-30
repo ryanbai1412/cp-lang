@@ -37,7 +37,10 @@ impl BodyScope<'_> {
     ) -> ((R, Vec<Msg>), TypeNames) {
         let seen = std::cell::RefCell::new(Vec::new());
         let mut errors = Vec::new();
-        let names = |n: Sym| self.names.named(self.m, n);
+        let names = super::Offering(
+            |n: Sym| self.names.named(self.m, n),
+            || self.names.names(self.m),
+        );
         let mut cx = TyCx {
             axes,
             names: &names,
@@ -127,7 +130,7 @@ pub(super) fn see(cx: &TyCx, segs: &[SyntaxToken], n: Sym) {
     if cx.self_name == Some(n) {
         return;
     }
-    let named = (cx.names)(n);
+    let named = cx.names.named(n);
     let found = if let Some(Named::Alias(a)) = named {
         TypeName::Alias(a)
     } else if let Some(Ty::Dom(i)) = cx.doms.get(&n) {

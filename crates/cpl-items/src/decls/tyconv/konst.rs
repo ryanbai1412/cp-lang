@@ -6,7 +6,7 @@ use super::*;
 /// (`0..=CAP` with `const CAP = 2_000_000_000`).
 pub(crate) fn const_int(cx: &TyCx, e: &Expr) -> Option<i64> {
     const_value(e, &|t: &SyntaxToken| {
-        let Some(Named::Const(c)) = (cx.names)(cx.syms.get(t.text())?) else {
+        let Some(Named::Const(c)) = cx.names.named(cx.syms.get(t.text())?) else {
             return None;
         };
         let k = const_init(cx, c, 0)?;
@@ -22,7 +22,7 @@ fn const_init(cx: &TyCx, c: ConstId, depth: usize) -> Option<i64> {
         return None;
     }
     const_value(&cx.env.konst(c).init, &|t: &SyntaxToken| {
-        let Some(Named::Const(d)) = (cx.names)(cx.syms.get(t.text())?) else {
+        let Some(Named::Const(d)) = cx.names.named(cx.syms.get(t.text())?) else {
             return None;
         };
         const_init(cx, d, depth + 1)

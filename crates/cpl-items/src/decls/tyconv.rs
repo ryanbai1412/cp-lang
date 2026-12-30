@@ -19,6 +19,7 @@ pub(super) type Axes = HashMap<cpl_diag::Span, Ty>;
 mod axis;
 mod konst;
 mod said;
+pub(super) use said::{Offering, Scope};
 mod scope;
 mod tables;
 
@@ -100,7 +101,7 @@ impl<'a> Doms<'a> {
 #[derive(Clone)]
 pub(super) struct TyCx<'a> {
     /// What a name means where the type is written.
-    pub(super) names: &'a dyn Fn(Sym) -> Option<Named>,
+    pub(super) names: &'a dyn said::Scope,
     /// The signatures' tables, each read by key.
     pub(super) env: &'a dyn TypeTables,
     /// The names' ids, for the names the type writes.
@@ -242,7 +243,7 @@ fn trait_ref_unplaced(cx: &mut TyCx, t: &TyForm, errors: &mut Vec<Msg>) -> Optio
                 .map(|f| f.name().map_or(String::new(), |n| n.text().to_string()))
                 .collect();
             let row = cx.syms.get(&crate::records::row_name(&names));
-            let Some(Named::Trait(tr)) = row.and_then(|s| (cx.names)(s)) else {
+            let Some(Named::Trait(tr)) = row.and_then(|s| cx.names.named(s)) else {
                 errors.push(Unbuilt::BoundNotNamed.into());
                 return None;
             };
@@ -267,13 +268,15 @@ pub(super) fn trait_named(
     text: String,
     errors: &mut Vec<Msg>,
 ) -> Option<TraitId> {
-    match n.and_then(|n| (cx.names)(n)) {
+    match n.and_then(|n| cx.names.named(n)) {
         Some(Named::Trait(tr)) => Some(tr),
         _ => {
-            errors.push(Msg::verdict(
+            let m = Msg::verdict(
                 cpl_diag::codes::UNKNOWN_TYPE,
                 format!("unknown trait `{text}`"),
-            ));
+            );
+            let help = said::near(cx, &text, true).map(|c| format!("did you mean `{c}`?"));
+            errors.push(Msg { help, ..m });
             None
         }
     }
@@ -535,10 +538,12 @@ pub(super) fn conv_arg(cx: &mut TyCx, a: &GenericArg, errors: &mut Vec<Msg>) -> 
 /// (`Mod<P1>`) or a constant expression (`Mod<1e9 + 7>`) is where it is written, for check to
 /// work out once (decision 688). A value read as the program runs is not a constant.
 fn conv_targ(cx: &mut TyCx, t: &Type, errors: &mut Vec<Msg>) -> Ty {
-    let konst = |s: Option<Sym>| matches!(s.and_then(|s| (cx.names)(s)), Some(Named::Const(_)));
+    let konst = |s: Option<Sym>| matches!(s.and_then(|s| cx.names.named(s)), Some(Named::Const(_)));
     let run_time = |s: Option<Sym>| {
         s.is_some_and(|s| {
-            !cx.generics.contains(&s) && (cx.names)(s).is_none() && cx.env.top_value(s).is_some()
+            !cx.generics.contains(&s)
+                && cx.names.named(s).is_none()
+                && cx.env.top_value(s).is_some()
         })
     };
     match t {
@@ -550,7 +555,7 @@ fn conv_targ(cx: &mut TyCx, t: &Type, errors: &mut Vec<Msg>) -> Ty {
         Type::Path(p) if p.generic_args().is_none() => {
             if let [seg] = &p.segments().collect::<Vec<_>>()[..] {
                 let s = cx.syms.get(seg.text());
-                if let Some(Named::Const(c)) = s.and_then(|s| (cx.names)(s)) {
+                if let Some(Named::Const(c)) = s.and_then(|s| cx.names.named(s)) {
                     scope::see_value(cx, seg, scope::TypeName::Const(c));
                     let k = cx.env.konst(c);
                     return Ty::Const(ConstArg::At(k.item.at(k.init.syntax().span())));
@@ -669,7 +674,8 @@ fn conv_path(cx: &mut TyCx, segs: &[SyntaxToken], a: Vec<Ty>, errors: &mut Vec<M
             named(cx, n, a, errors)
         }
         // `t.Pre`: a domain the binding `t` owns, which no declaration names (R02.9.3).
-        None => (cx.scoped)(&text).unwrap_or_else(|| unknown(&cx.item, &text, errors)),
+        None => (cx.scoped)(&text)
+            .unwrap_or_else(|| unknown(&cx.item, &text, said::near(cx, &text, false), errors)),
     }
 }
 
@@ -687,7 +693,7 @@ pub(super) fn named(cx: &mut TyCx, n: Sym, mut a: Vec<Ty>, errors: &mut Vec<Msg>
     if let Some(t) = cx.doms.get(&n).cloned() {
         return t;
     }
-    let found = (cx.names)(n);
+    let found = cx.names.named(n);
     if let Some(Named::Alias(id)) = found {
         let syms = cx.syms;
         return alias(cx, id, syms.text(n), a, errors);
@@ -739,7 +745,12 @@ pub(super) fn named(cx: &mut TyCx, n: Sym, mut a: Vec<Ty>, errors: &mut Vec<Msg>
             let sets = (0..cx.env.n_sets(d)).map(|_| slot(cx)).collect();
             Ty::Struct(d, a, sets)
         }
-        _ => unknown(&cx.item, cx.syms.text(n), errors),
+        _ => unknown(
+            &cx.item,
+            cx.syms.text(n),
+            said::near(cx, cx.syms.text(n), false),
+            errors,
+        ),
     }
 }
 
@@ -923,7 +934,7 @@ fn top_range(cx: &TyCx, re: &next::RangeExpr) -> Option<SourceId> {
         .copied()
         .filter(|&s| value(s).is_some())
         .collect();
-    let named = |s: Sym| value(s).is_some() || (cx.names)(s).is_some();
+    let named = |s: Sym| value(s).is_some() || cx.names.named(s).is_some();
     if reads.is_empty() || !names.iter().all(|&s| named(s)) {
         return None;
     }
@@ -1081,7 +1092,7 @@ fn item_of(cx: &mut TyCx, o: &next::TypeOfType, errors: &mut Vec<Msg>) -> Ty {
             let Some(k) = n.ident() else {
                 return Ty::Error(said::items_unread(&cx.item, n.syntax().span()));
             };
-            match cx.syms.get(k.text()).and_then(|s| (cx.names)(s)) {
+            match cx.syms.get(k.text()).and_then(|s| cx.names.named(s)) {
                 Some(Named::Fn(f)) => return fn_ref(f),
                 None if cx
                     .syms
@@ -1257,5 +1268,5 @@ pub(super) fn has_hole(t: &Type) -> bool {
 fn is_type_name(cx: &TyCx, n: &SyntaxToken) -> bool {
     cx.syms
         .get(n.text())
-        .is_some_and(|s| cx.generics.contains(&s) || (cx.names)(s).is_some())
+        .is_some_and(|s| cx.generics.contains(&s) || cx.names.named(s).is_some())
 }

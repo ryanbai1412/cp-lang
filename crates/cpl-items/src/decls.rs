@@ -1397,7 +1397,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     let (rows, top_ranges, seen) = Default::default();
     let mut cx = TyCx {
         axes: None,
-        names: &named,
+        names: &tyconv::Offering(&named, || tyconv::Scope::every(&*names)),
         env: &tables,
         syms: &tables.syms,
         item: item.clone(),

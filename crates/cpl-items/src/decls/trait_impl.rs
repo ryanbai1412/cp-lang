@@ -120,7 +120,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
     let seen = std::cell::RefCell::new(Vec::new());
     let mut cx = TyCx {
         axes: None,
-        names: &names,
+        names: &*view,
         env: &tables,
         syms: &tables.syms,
         item: item.clone(),
@@ -723,7 +723,7 @@ pub(super) fn traces_meet(d: &Decls, a: FnId, b: FnId) -> bool {
 /// A derived impl's trait: its head named where the trait is declared, its arguments here.
 fn home_trait_ref<'a>(
     cx: &mut TyCx<'a>,
-    home: &'a dyn Fn(Sym) -> Option<Named>,
+    home: &'a dyn tyconv::Scope,
     tr: &TyForm,
     errors: &mut Vec<Msg>,
 ) -> Option<TraitRef> {

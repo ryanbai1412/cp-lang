@@ -31,7 +31,7 @@ pub(super) fn struct_sets(d: &mut Decls, (mid, item): (ModId, &ItemId), sd: &Str
     let tables = d.tables();
     let mut cx = TyCx {
         axes: None,
-        names: &|n: Sym| view.get(&n).copied(),
+        names: &*view,
         env: &tables,
         syms: &tables.syms,
         item: item.clone(),
@@ -72,7 +72,7 @@ pub(super) fn struct_defaults(
     let tables = d.tables();
     let mut cx = TyCx {
         axes: None,
-        names: &|n: Sym| view.get(&n).copied(),
+        names: &*view,
         env: &tables,
         syms: &tables.syms,
         item: item.clone(),
@@ -107,7 +107,7 @@ pub(super) fn struct_body(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId
     let seen = std::cell::RefCell::new(Vec::new());
     let mut cx = TyCx {
         axes: None,
-        names: &|n: Sym| view.get(&n).copied(),
+        names: &*view,
         env: &tables,
         syms: &tables.syms,
         item: item.clone(),
@@ -238,7 +238,7 @@ pub(super) fn trait_body(d: &mut Decls, mid: ModId, item: &ItemId, id: TraitId, 
     let tables = d.tables();
     let mut cx = TyCx {
         axes: None,
-        names: &|n: Sym| view.get(&n).copied(),
+        names: &*view,
         env: &tables,
         syms: &tables.syms,
         item: item.clone(),
