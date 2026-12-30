@@ -6,7 +6,7 @@ Status: executing (Ryan, 2026-12-30: one session does all of it and edits this d
 - **[traced]** — run on 2026-12-30.
 - **[code]** — read in the code.
 - **[recorded]** — it comes from the repo's own records.
-- **[review]** — it comes from a second reading of the plan and has not been re-checked here.
+- **[review]** — it comes from a review of this plan (Ryan's sessions, two passes on 2026-12-30) and has not been re-checked here.
 
 ## 1. Verdict
 
@@ -18,7 +18,7 @@ What stops it lasting a year is that three kinds of work are still done for the 
 2. **Typing answers are keyed by program and build**, so std is re-answered per program and per judge and can't be shipped prebuilt. [code]
 3. **Everything from link onward is one computation.** Link, ownership check, canonical, opt, engine compile and C++ emit rerun in full on any edit. [traced]
 
-Most of the correctness debt has one cause: member lookup is a stack of special cases, not one mechanism (section 3.4).
+The correctness debt has three or four causes of similar size, not one (section 3.4). What stops P3 is that an instance's name holds a whole-program fixpoint (its closure sets), so that is designed and tried before the build is split (section 4).
 
 ## 2. Three rules a test can check
 
@@ -26,8 +26,49 @@ Most of the correctness debt has one cause: member lookup is a stack of special 
   Test: inserting a blank line at the top of a file reruns 0 lowered answers, 0 lend marks, 0 instances.
 - **P2. Typing answers are keyed by item, never by program or build.**
   Test: two programs, or two judge settings, share every std answer.
-- **P3. Program-wide work starts at `link(job)` and is per instance after it.** The editor path never links.
+- **P3. No typing-layer query reads a job; program-wide work starts at `reach(job)` and is per instance after it.** The typing layer may read instances: a constant's value links and runs the slice it reaches (`consts.rs` ~545). So an instance's key holds no job: a constant's slice, a test's entry and the program share instances.
   Test: a body edit does work proportional to the instances whose input changed.
+
+The three rules, as counters on three programs (`cco23p5`, `cco16p3`, `ccc19s4`), extend the five `incr.*` checks in `checks.toml` and are ratcheted before any workstream that moves a key.
+
+## 2a. The end shape
+
+Every workstream moves a query from its key today to its target key. `vis` is `items.md`'s `VisId`, the import closure an item sees (its library's, for a library item); that is what makes P2 sound. This joins `items.md` 2a and `ir.md` 2a. [review, keys today checked in `linked.rs`]
+
+| Layer | Query | Target key | Key today | May read |
+|---|---|---|---|---|
+| Text | `item_tree`, `item_syntax` | file, item | same | text |
+| Items | `scope`, `module_index` | module | inside `decls(root)` | names, imports |
+| Items | `signature` | item | inside `decls(root)` | scope, aliases |
+| Items | `members`, `impls_for`, `role` | (vis, head, name), … | inside `decls(root)` | module indexes of `vis` |
+| Typing | `body`, `resolve`, `uses`, `requires` | item | (Scope, Build, tops, fn) | Items for `vis_of(item)`, `const_value` |
+| Typing | `const_value` | constant site | key with build | Instance layer |
+| Generic IR | `lowered` | item | (Scope, Build, …) | typed body |
+| Ownership | `own_facts` (errors, lend signature, call modes) | item | `own_check(Scope, Build, tops)` | lowered, callees' lend signatures |
+| Instance | `instance`, `owned`, `canonical`, `optimized` | instance key, no job | inside `program(BuildKey)` | lowered, `own_facts`, other instances by key |
+| Job | `reach(job)`: reachable keys, closure-set contents, global slots, numbering | job | inside `program` | Instance layer |
+| Job | `engine_code(job)`, `cpp(job)` | job | inside `program` | per-instance code, `reach` |
+
+Where each build input belongs:
+
+| Input | Belongs in | Why |
+|---|---|---|
+| Root file | `vis` of program items; job | a library item never sees it |
+| Judge | one query for the memory rule; job | read once in check (`stmt.rs:1542`) |
+| Kept checks | instance key, absolute; a body records each call's ask relative to its caller | `with checks(..)` makes distinct callee instances (`instances.rs:160–239`) |
+| Entry (program or a test) | job | changes roots, not instances |
+| Events (trace) | instance key, or a pass over instances | `add_events` rewrites instance bodies |
+| `@fast` bodies | instance key | chooses an instance's body |
+| `opt_limit` | job, debugging only | |
+| Library and compiler build identity | artifact header | W4 |
+
+Rules the shape fixes:
+- **Kept checks.** Lowered generic IR keeps every check, tagged with its name; the first instance pass drops what the key does not keep. A checked and a release build share typing and lowering, no instances.
+- **Closure sets in instance keys** hold the set's *name* (the call site, global or fn that owns it), not its contents; `reach(job)` fills each set as a switch (`ir.md` 2a). Open: a closure stored inline makes a slot's size depend on the set's contents, so B needs boxed captures or a per-set maximum from `reach`. Designed and tried on one closure-heavy program before W7 is sized. [code: `InstKey { func, targs, sets }`]
+- **Positions.** IR holds site ids relative to an item; only the driver turns a site into a line. C++ source maps and stack traces read the same table (`prog.origins`).
+- **Ids** are a function of (library, module path, item), not interning order (`Keyed::counted(salt)`, `collect.rs:225`, today), so an artifact loads without renumbering. Fixed in W2, the last cheap moment.
+- **Std artifact** is memo persistence: every query whose key is under one `vis`, with build id and library hash in the header. User libraries get the same path. Contents: item trees, items answers, typed bodies, lowered IR, `own_facts`, constant values.
+- **Queries** are defined in stage crates against a `Cx` trait (`items.md` 2b); the driver registers them. Test: no driver `compute` matches on a `Ty`, an IR node or syntax.
 
 ## 3. Evidence
 
@@ -95,7 +136,9 @@ Self time per query, ms:
 - `extension()` (`lookup.rs:66`) is a 4-step fallback whose comments name the std cases its order was tuned for.
 - About 20 entry points in total. Precedence lives in code order. A type gets members only if some branch knows its shape.
 
-**Not yet known:** why `Counter<K, 0..=10>` reports "`0..=10` does not implement `Add`". `head_fits` is not the cause: it gives an int range `Int`'s impls. The failing path is a bound on a type argument. It must be traced before the lookup design is written.
+**`Counter<K, 0..=10>`** [review, traced with `--log impls=trace@*Add`]: lookup finds `impl Add for Int` and chooses it; the bound then fails with `args=0..=10 got=unmet` (`oblige.rs:427`). `Add`'s right-hand type defaults to `Self` (`0..=10`) and is compared with the impl's `Int` without widening. So it is ranges as trait arguments in impl matching: solver work (W5), not lookup.
+
+**The 207 wrong rejects by cause** [review, from messages, not traced row by row]: views lacking what they view ~24; impl search on built-in shapes (ranges, fn values, `List`, `Set`, optionals) ~25; member lookup ~25–35; unbuilt features reported as wrong rejects ≥18; range widening inside a generic ~3 of the 40 E0302.
 
 **Unification** [code]: `unify_now` is structural with no subtyping, so `List<0..=49>` does not fit `List<0..=99>`. Ranges widen only on the outermost type, through an ordered 8-row coercion cascade.
 
@@ -108,7 +151,13 @@ Self time per query, ms:
 
 ### 3.6 Stage order
 
-The design doc (`ir.md`) says canonical → own::lower → opt. The code does link → own::lower → canonical → opt. `cpl-opt`'s header says the interpreter runs canonical IR, and the tests run it on raw IR. [code]
+The design doc (`ir.md`) says canonical → own::lower → opt. The code does link → own::lower → canonical → opt. `cpl-opt`'s header says the interpreter runs canonical IR, and the tests run it on raw IR. [code] Keeping the code's order means [review]:
+- the reference interpreter implements every form canonical removes (views, iteration, generators): its keyed-slice and `rekey` failures are that surface;
+- canonical runs on owned IR and must keep "moved or dropped exactly once" (it takes `cpl_own::expand_calls` for this);
+- `canonicalize` lives in `cpl-link/src/canon.rs`; once instances are queries it is a per-instance pass and moves to the passes;
+- `ir.md` 2a's stage table is rewritten, not annotated.
+
+The IR verifier already runs after link, own::lower, canonical and opt in every compile; it is missing only after each optimizer pass. [review]
 
 ### 3.7 Nightly [traced]
 
@@ -125,42 +174,46 @@ Sizes are agent time: S under 2 h, M about half a day, L a day or more. **Every 
 
 | # | Work | Size | Done when |
 |---|---|---|---|
-| W0 | **Nightly green.** Fix each of the five causes that still fails. One architecture doc with the stage order written once. | S–M | 3 green nightlies in a row |
-| W1 | **P1.** Replace `Func.line` with an item-order key and a `written` flag; fix its 3 readers. Add the line-insertion test. | S | blank line at top: 0 lowered, 0 lends, 0 instances rerun |
-| W2 | **Items I5 (role conflicts) → I6 → I7.** Per-module and per-item declaration queries, no std clone. Includes the editor half of P3 while in that code: `front()` stops at items. | L | `Decls`, `collect`, the view traits deleted; body edit reruns no `decls`; read re-validations per edit under 100 on `cco23p5` |
-| W3 | **P2.** Std answered under its own scope. Kept checks become a link-time input, so they leave body keys, instance keys and `own_check`'s key. The judge memory rule becomes its own query. | M–L | two programs and two judges share every std answer |
-| W4 | **Std artifact,** after W2's I6 and W3. | L | cold check of `print(1)` ≤ 150 ms; 0 std queries computed on load |
-| W5 | **Checker K5, K8, K9.** Solver owns unification and types are interned; no `Decls` reads; layers and caps. | L | cpl-check rows in `arch-allow.toml` = 0 |
-| W6 | **P3, ownership.** `own_check` per item, plus a keyed query for `fed(global, set)`. Lend marks move from the driver into `cpl-own`. Settle the 4 open decisions in `ownership.md` first. [review] | M–L | body edit: 1 `own_check` rerun |
-| W7 | **P3, build.** `instance(job, key)` with calls by key and numbering as a last step; closure sets as a fixpoint query; owned, canonical, optimized and engine code per instance; `perf --run` shows build queries. | L | body edit on `cco23p5`: relink and re-emit only changed instances; whole-program work ≤ 10 ms |
-| W8 | **C++ size.** Emit only what a program reaches; shrink the runtime prelude. | M–L | `cco23p5` ≤ 32 KB; `print(1)` within its budget |
-| W9 | **Driver is query wiring only.** One diagnostics vocabulary shared by CLI, editor and API. [review] | M | about 4k lines; nothing but queries exported |
-| W10 | **Interpreter fixed as the reference.** IR verifier after every pass. Differential fuzzing across the three backends. Stage order made true in code and doc. | M | interp 0 wrong; verifier on in every test run |
-| W11 | **One member lookup.** First trace the `Counter<K, 0..=10>` rejection. Then one ordered candidate table with precedence in the spec; ranges, optionals, slices, cuts and cells as ordinary std impls. Then the other general mechanisms: `Domain` as a trait, views keep keys, range facts in IR types, `filter`/`map` as std code. | L | the 135 E0606/E0203/E0302 wrong rejects at 0; no std names in the compiler |
-| W12 | **Remaining language forms.** The ~70 core `Unbuilt` forms; the remaining wrong rejects, 77 wrong errors, 5 wrong accepts. | L | those counts at 0 |
-| W13 | **Dev loop.** `land`'s cases suite takes 11 minutes [review]; bring it under the repo's 3-minute rule. | M | `land` under 3 minutes for a one-crate change |
-| W14 | **Allowance burn-down,** continuous, with a final sweep. | ongoing | `arch-allow.toml` empty |
+| G | **Gates.** P1–P3 as counters on `cco23p5`, `cco16p3`, `ccc19s4`, extending the `incr.*` checks; the blank-line counter also counts `own_check`, `decls` and `program`. | S | ratcheted in `checks.toml` |
+| W0 | **Nightly green.** Fix each cause that still fails. One architecture doc: the end shape above and `ir.md` 2a's stage table rewritten. Does not gate W1. | S–M | 3 green nightlies in a row |
+| M | **Measure `program`.** Split it into four whole-program queries: link, own::lower, canonical, opt. | S | `perf --by query` shows each |
+| W1 | **P1.** `Func.line` becomes `written` (order is already `FuncKey`'s `cmp_in`); its 3 readers fixed. | S | blank line at top: 0 lowered, 0 lends rerun |
+| W2 | **Items I5 (role conflicts) → I6 → I7,** with path-based ids. Per-module and per-item declaration queries, no std clone. Editor half of P3: `front()` stops at items. Known gaps: a fn returning a fresh domain re-checks 33 bodies; two std groups claiming one role, first wins silently. | L | `Decls`, `collect`, the view traits deleted; body edit reruns no `decls`; read re-validations per edit < 100 on `cco23p5` |
+| W2e | **Editor index per item.** `index.rs`, `docs.rs`, `check_only.rs`, `host.rs` (~2k lines) rebuild from every body per edit, 39–48 ms at 5k lines. [review] | M | index work proportional to items edited |
+| W6 | **P3, ownership.** `own_facts(item)`. One query owns "which fn values reach a global's set", read by ownership and by `reach` (today `growing(scope)`, `fed` and `Grown::Global` look like that one fact [review, not checked]). Lend marks move into `cpl-own`. Settle the 4 open decisions in `ownership.md`. Uncalled closed fns stop being linked. | M–L | body edit: 1 `own_facts` rerun |
+| W3 | **P2.** Std answered under its own `vis`. Kept checks relative in bodies, absolute in instance keys; generic IR keeps them tagged. Judge memory rule its own query. | M–L | two programs and two judges share every std answer |
+| W4 | **Std artifact** as memo persistence under one `vis`. | L | cold check of `print(1)` ≤ 150 ms; 0 std queries computed on load |
+| D1 | **Decision 1, then W5: checker K5, K8, K9.** Solver owns unification (incl. ranges as trait arguments, `Counter<K, 0..=10>`), types interned, no `Decls` reads, layers and caps. | L | cpl-check rows in `arch-allow.toml` = 0 |
+| W11 | **Member lookup.** (a) one resolve step for what the base denotes, returning one enum; (b) the cascades replaced by `members(vis, head, name)` and `impls_for`, built-in types through `Head::Core` and ordinary std impls. Nothing else. | L | lookup's wrong rejects at 0; no std names in the compiler |
+| W11a–d | **Four separate designs:** views keep keys and have what they view; `Domain` as a trait; range facts in IR types; `filter`/`map` as std code. | L each | their wrong rejects at 0 |
+| W7 | **P3, build. Last.** After the closure-set design and its trial: instances keyed without job, calls by key, numbering in `reach(job)`; owned, canonical, optimized, engine code per instance. Closes p1.9 (parallel front end). Argued from constants (each constant slice relinks and recompiles today) and the 27x engine gap, not edit time: `program` is 10–50 ms, inside every stated budget. | L | body edit on `cco23p5`: re-emit only changed instances; constant slices share instances |
+| W8 | **C++ size,** after W7 decides what `cpp(job)` is. Runtime prelude size can start any time. | M–L | `cco23p5` ≤ 32 KB; `print(1)` within its budget |
+| W9 | **Driver is query wiring only,** tested as above. One diagnostics vocabulary for CLI, editor and API. | M | no driver `compute` matches on `Ty`, IR or syntax |
+| W10 | **Interpreter fixed as the reference.** Verifier after each optimizer pass. Differential fuzzing across the three backends. | M | interp 0 wrong |
+| W12 | **Remaining language forms.** ~70 core `Unbuilt` forms; the rest of the wrong rejects, 77 wrong errors, 5 wrong accepts. | L | those counts at 0 |
+| W13 | **Dev loop,** early: `land`'s cases suite took 11 minutes [review]. | M | `land` < 3 minutes for a one-crate change |
+| W14 | **Allowance burn-down,** continuous. | ongoing | `arch-allow.toml` empty |
+| W15 | **Engine speed.** 27x C++ on one program against a 5x requirement; profile first. | M | within the requirement on the bench set |
 
-**Order:** W0 → W1 → W2 (through I6) → W3 → W4 → rest of W2 → W5 → W6 → W7 → W8 → W9. W10–W12 can start any time after W2, because they touch different crates. W13 goes early if it is slowing every landing. W14 runs throughout.
-
-**Two known gaps to close inside W2** [review]:
-- a fn returning a fresh domain still re-checks 33 bodies;
-- when two std groups claim one role, the first claim wins silently.
+**Order** (review 2, 2026-12-30): G → M → W1 → W2 (+W2e) → W6 → W3 → W4 → D1/W5 → W11 → W7 → W8. W0 and W13 go early and gate nothing. D1, W5 and W11 are all in `cpl-check`, so they run one after another. Beside the main line: the wrong-reject triage as a committed table, W11a's std and spec half, W8's prelude, W10, W15. W14 runs throughout.
 
 ## 5. Calls made (Ryan may overrule any)
 
 - **Stage order:** the code's order wins and the docs get fixed. The interpreter keeps running IR from before canonical and opt, so it checks both.
 - **Reference interpreter:** fix it, don't delete it.
-- **Kept checks:** a link-time input, not part of a body's answer. This is the route to P2.
+- **Kept checks:** relative in a body's answer, absolute in the instance key (section 2a). This is the route to P2.
+- **Closure sets:** instance keys name sets, they don't hold their contents; tried before W7.
+- **Ids:** path-based, fixed in W2.
+- **Queries:** defined in stage crates behind `Cx`; the driver registers them.
 - **Timings:** release only, each tied to a named program.
 
 ## 6. Decisions for Ryan
 
-1. **Ranges inside generic arguments.** About 40 wrong rejects depend on it.
-   - **Widen:** `List<0..=49>` fits `List<0..=99>` in read-only positions. This keeps the proofs in the types, and needs variance rules.
-   - **Erase:** ranges become `Int` inside generics. It is simpler, and loses the proofs.
+1. **Ranges inside generic arguments** (and as trait arguments, which `Counter<K, 0..=10>` needs). Few rows depend on it directly (~3 E0302 plus range `Add` ~5), but the solver (W5) is built on the answer.
+   - **Widen:** `List<0..=49>` fits `List<0..=99>` in read-only positions. Keeps the proofs. Ranges choose storage width (8–64 bits), so widening across widths is an O(n) copy or a narrow-reading view; a hidden O(n) breaks "costs are visible".
+   - **Erase:** ranges become `Int` inside generics. Simpler; loses the proofs.
 
-   The lean is towards widening.
+   Lean: widen, only within one width or through lent views, with the rule in the spec before W5.
 2. **`Domain` as a trait users can implement, and variadic generics** (W11). Default: spec them, mark `Ryan to review`, keep building.
 
 ## 7. What this plan still rests on
@@ -168,4 +221,5 @@ Sizes are agent time: S under 2 h, M about half a day, L a day or more. **Every 
 - **One program for timings.** Every release number is from `cco23p5`, plus the bench record.
 - **Checker read in part.** Read in full: member lookup, `unify_now`, `coerce`, the impl search entry points. The other ~28k lines are sampled.
 - **Ownership, link, engine:** the driver loops and state were read, not every rule.
-- **Items marked [review]** are not re-checked.
+- **Items marked [review]** are not re-checked: the one-fact claim for `growing`/`fed`/`Grown::Global`, the wrong-reject triage, the split of `program`'s time.
+- **Closure-set layout under named sets** is unresolved until the W7 trial.
