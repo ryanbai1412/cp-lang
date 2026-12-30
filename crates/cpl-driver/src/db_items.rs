@@ -311,7 +311,7 @@ impl views::Items for DbItems<'_> {
         self.read(Read::ItemsImplsNamed(name));
         <Decls as views::Items>::impls_named(self.whole(), name)
     }
-    fn impls_named_for(&self, name: Sym, head: Option<StructId>) -> Vec<ImplDecl> {
+    fn impls_named_for(&self, name: Sym, head: views::RecvHead) -> Vec<ImplDecl> {
         self.answer(Read::ItemsImplsNamedFor(name, head), |w| {
             <Decls as views::Items>::impls_named_for(w, name, head)
         })

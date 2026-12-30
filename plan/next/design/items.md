@@ -301,7 +301,7 @@ one, cpl-db `cycle.rs`); a signature edit reruns 1 body (46 of 89 before I3a's `
 | I3 | every query of 2a first as a projection of today's `decls(root)` (`scope`, `role` and `top_value`, today's `global`, among them, since nothing can show them right until their readers switch), cut off by value; views become extension traits over `items::Cx`; bodies read only `items::Cx` | `incr.signature-edit-local` |
 | I4 | `collect` stops reading bodies (2a); synthesized items keyed (2c) | invariant 1's test; record type counter |
 | I4a | domain kinds read from the fn's own body only (invariant 1's exception), per item | a body edit that keeps kinds reruns no caller (`early_cutoff`; done 12-30: callers read `needs_array(f)`, not `body(f)`) |
-| I4b | records and tuples keyed by their field names (2c), made where a type names them, not by scanning every body (`records::written`) | record type counter; a body edit adding a record reruns no other body (`early_cutoff`: 63 -> 26 on 12-30, see I4b below; the rest are member searches whose `ItemsImplsNamedFor` list gained the record's impls, which I5's `impls_for` answers by value) |
+| I4b | records and tuples keyed by their field names (2c), made where a type names them, not by scanning every body (`records::written`) | record type counter; a body edit adding a record reruns no other body (`early_cutoff`: 63 -> 26 -> 21 on 12-30, see I4b below; the 21 are the edited body and the record's 20 new derived members, so no kept body reruns) |
 | I4c | memo fns, derived impls and fresh domains keyed by (origin item, kind, k) | renumbering test; `fresh_doms`, `dom_keys` deleted |
 | I5 | `module_index`, `members`, `impls_for`, `role` computed per module; first-match lookups 5 -> 0; role conflict/missing; member and bound searches leave cpl-check | `incr.impl-edit-local`; ambiguity cases; std firewall test; a typo'd trait gives one diagnostic and method calls on its head stay typed |
 | I6 | the driver's direct `Decls` reaches (index, `front`, `linked`) move to queries | `arch.no-decls-reach` (checks.toml) at 0 |
@@ -335,6 +335,12 @@ keyed by (trait, the impl's struct head). (3) A member search read every impl na
 dependencies hid each other. With fewer reads changing, a kept body now re-asks `decl_read`
 about ids an edit removed, which panicked; a read whose argument names nothing in `decls`
 answers `Gone` (`Present`, `a_read_of_an_id_decls_no_longer_has_answers_gone`).
+(4) A member search on a receiver that is not a struct still read every struct's impls: the
+search is keyed by `RecvHead` (a struct, not known yet, or another type), as `args_in` fits a
+struct's impl only to that struct or an unsolved type. 26 -> 21, and the 21 are the edited body
+and the 20 members derived for the new record, checked for the first time (logged by key as
+each `body` computed): no kept body reruns. What is left is I4c's: derived members are checked
+eagerly, where checking only the reached ones would leave 1.
 
 The checker's K8 (check.md section 8) is I3–I6. The library artifact is specified in
 `std-artifact.md` (migration steps p1.11 and p1.12, after I6); library items carry a `LibId`.

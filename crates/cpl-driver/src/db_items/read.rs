@@ -66,7 +66,7 @@ reads! { d;
     ItemsImplsByTraitHead(a0: TraitId, a1: Option<StructId>) => <Decls as views::Items>::impls_by_trait_head(d, *a0, *a1).to_vec();
     ItemsDomRows(a0: cpl_ty::ty::DomId) => <Decls as views::Items>::dom_rows(d, a0);
     ItemsRanked(a0: TraitId) => <Decls as views::Items>::ranked(d, *a0).map(<[_]>::to_vec);
-    ItemsImplsNamedFor(a0: Sym, a1: Option<StructId>) => <Decls as views::Items>::impls_named_for(d, *a0, *a1);
+    ItemsImplsNamedFor(a0: Sym, a1: views::RecvHead) => <Decls as views::Items>::impls_named_for(d, *a0, *a1);
     ItemsImplsNamed(a0: Sym) => <Decls as views::Items>::impls_named(d, *a0).to_vec();
     ItemsFnsOf(a0: cpl_base::ids::ItemId) => <Decls as views::Items>::fns_of(d, a0).to_vec();
     ItemsImplTraits(a0: Ty) => <Decls as views::Items>::impl_traits(d, a0);
@@ -230,6 +230,15 @@ present_in! {
 impl Present for Sym {
     fn present(&self, d: &Decls) -> bool {
         d.syms.find(*self).is_some()
+    }
+}
+
+impl Present for views::RecvHead {
+    fn present(&self, d: &Decls) -> bool {
+        match self {
+            views::RecvHead::Struct(s) => s.present(d),
+            views::RecvHead::Unknown | views::RecvHead::Other => true,
+        }
     }
 }
 

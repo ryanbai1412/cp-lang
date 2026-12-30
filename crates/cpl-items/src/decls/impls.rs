@@ -422,12 +422,7 @@ impl<'a> Impls<'a> {
     ) -> Vec<(TraitRef, Member)> {
         // A value's member has a `self`: `Domain.at(x)` is not `Int`'s `at`.
         let pick = |f: &FnDecl| f.self_mode != SelfMode::None && pick(f);
-        let head = if let Ty::Struct(s, ..) = recv {
-            Some(*s)
-        } else {
-            None
-        };
-        let named = self.items.impls_named_for(name, head);
+        let named = (self.items).impls_named_for(name, crate::views::RecvHead::of(recv));
         let live = (named.iter()).chain(
             (self.rows.into_iter().flat_map(Rows::iter))
                 .filter(|im| (self.items.t(im.trait_.tr).methods).contains_key(&name)),
