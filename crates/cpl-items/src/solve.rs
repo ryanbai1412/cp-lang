@@ -64,8 +64,8 @@ pub fn blanket_holds(items: &dyn Items, mut have: Vec<TraitId>, tr: TraitId) -> 
 /// The one impl of `r` for a struct whose arguments are still open, by its head alone.
 pub fn head_impl(impls: &Impls<'_>, t: &Ty, r: &TraitRef) -> Option<(ImplIdx, Vec<Ty>)> {
     let headed = |im: &ImplDecl| !im.blanket() && impls.fits_impl(im, t).is_some();
-    if (impls.trait_impls(r.tr))
-        .filter(|(_, im)| headed(im))
+    if (impls.impls_fitting(r.tr, t))
+        .filter(|im| headed(im))
         .count()
         != 1
     {
@@ -116,7 +116,7 @@ impl Impls<'_> {
         if self.items.t(tr).defaults.is_empty() {
             return self.has_impl(t, tr).then(Vec::new);
         }
-        let mut args = (self.impls_of(tr)).filter_map(|im| {
+        let mut args = (self.impls_fitting(tr, t)).filter_map(|im| {
             let tys = self.fits_impl(im, t)?;
             let sub = Subst {
                 tys: &tys,

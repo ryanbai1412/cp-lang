@@ -49,8 +49,8 @@ impl Infer<'_> {
             Some(t @ Ty::Struct(s, ..))
                 if s != list
                     && Some(s) != self.array_id()
-                    && (self.impls().trait_impls(tr))
-                        .any(|(_, im)| matches!(&im.for_, Ty::Struct(f, ..) if *f == s)) =>
+                    && (self.impls().impls_fitting(tr, &t))
+                        .any(|im| matches!(&im.for_, Ty::Struct(f, ..) if *f == s)) =>
             {
                 Some(t)
             }

@@ -15,7 +15,7 @@ fn dom_impls(
         rows: Some(&rows),
         memo: None,
         log: cpl_base::log::Log::OFF,
-        // Never read: `trait_impls` only lists heads, and each is compared by `==` with a
+        // Never read: `impls_fitting` only lists heads, and each is compared by `==` with a
         // `Ty::Dom`, which holds no constant argument, so no head is fitted.
         consts: None,
     };
@@ -25,7 +25,7 @@ fn dom_impls(
         .role_trait(Role::Positions)
         .into_iter()
         .chain(roles.role_trait(Role::Order)))
-    .filter(|&tr| impls.trait_impls(tr).any(|(_, im)| im.for_ == dom))
+    .filter(|&tr| impls.impls_fitting(tr, &dom).any(|im| im.for_ == dom))
     .collect()
 }
 
