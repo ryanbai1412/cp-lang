@@ -470,29 +470,37 @@ fn a_build_for_another_judge_checks_no_body_again() {
     assert_eq!((n("top"), n("body"), n("lowered")), (0, 0, 0));
 }
 
-/// W3: a std fn's body is std's own answer, so a second program that calls it checks only its
-/// own bodies, and a program checks only the std bodies it reaches, never all of std.
+/// W3: a std fn's body is std's own answer, so a second program that calls it, or a test build
+/// of it, checks only its own bodies, and a program checks only the std bodies it reaches.
 #[test]
 fn a_second_program_checks_no_std_body_again() {
     let db = warm();
-    let build = Build::program(None, Checks::CHECKED);
-    let compiled = |path: &str, src: &str| {
+    use cpl_base::build::Entry;
+    let compiled = |path: &str, src: &str, entry: Entry| {
         let root = FileId::new(path);
         db.set::<Source>(root.clone(), src.into()).unwrap();
         (db.set::<crate::front::items::Libraries>(root.clone(), Roots::std().libraries())).unwrap();
+        let build = Build {
+            entry,
+            ..Build::program(None, Checks::CHECKED)
+        };
         let before = db.computed();
         let _ = crate::compile(&db, &root, false, &build, None);
         let after = db.computed();
         after.get("body").copied().unwrap_or(0) - before.get("body").copied().unwrap_or(0)
     };
-    let first = compiled("a.cp", "var xs = [3, 1, 2]\nxs.sort()\nprint(xs[0])\n");
+    let first = compiled(
+        "a.cp",
+        "var xs = [3, 1, 2]\nxs.sort()\nprint(xs[0])\n",
+        Entry::Program,
+    );
     assert!(
         first < 400,
         "a program reaching `sort` checked {first} bodies"
     );
-    let second = compiled(
-        "b.cp",
-        "fn k(a: Int) -> Int:\n    a\n\nvar ys = [5, 4]\nys.sort()\nprint(k(ys[0]))\n",
-    );
-    assert!(second <= 2, "the second program checked {second} bodies");
+    let src = "@test\nfn t(): assert(k(1) == 1)\n\nfn k(a: Int) -> Int:\n    a\n\nvar ys = [5, 4]\nys.sort()\nprint(k(ys[0]))\n";
+    let second = compiled("b.cp", src, Entry::Program);
+    assert!(second <= 3, "the second program checked {second} bodies");
+    let test = compiled("b.cp", src, Entry::Test("t".into()));
+    assert!(test <= 3, "its test build checked {test} bodies");
 }

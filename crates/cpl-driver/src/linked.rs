@@ -323,7 +323,7 @@ impl Query for RetCycle {
 }
 
 /// Fn `g`'s key as `scope`'s queries ask for it: a std fn's is std's own, which reads nothing
-/// of the program (W3), so every program shares its answers.
+/// of the program or its entry (W3), so every program and tool build shares its answers.
 pub(crate) fn fn_key(
     db: &Db,
     scope: &Scope,
@@ -334,7 +334,16 @@ pub(crate) fn fn_key(
     let of_std = matches!(scope, Scope::Program(_))
         && (db.get::<StdDeclared>(&())).is_ok_and(|s| s.0.fns.key_of(g.0).is_some());
     match of_std {
-        true => (Scope::Std, build.clone(), false, g),
+        // Which entry a build starts at moves only the program's top level, never std's.
+        true => (
+            Scope::Std,
+            Build {
+                entry: Entry::Program,
+                ..build.clone()
+            },
+            false,
+            g,
+        ),
         false => (scope.clone(), build.clone(), tops, g),
     }
 }
