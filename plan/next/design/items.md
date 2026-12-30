@@ -423,7 +423,7 @@ through keyed views (`impls_named_for(name, RecvHead)`, `impls_by_trait_head`); 
 only a body's own rows (`dom_rows`, `impl_memo`, constants by value). Roles are read one by one
 (`role_struct`, `role_trait`, `role_fn`). What is left of I5 needs items made per module, so it
 moves with I6: `module_index(module)` replacing the views over the whole table, and std groups'
-roles, which merge by first claim (`merged_roles`), checked for a second claim.
+roles, which merge by first claim (`merged_roles`), checked for a second claim. [12-30: that merge is only the by-groups path the tests keep (`prepare_by_groups`, `StdGroupDecls`); builds make std in one pass, where a second claim is E0202, and `std_groups` fails on any error, so no conflict ships. The path is deleted at I7.]
 
 I6 so far: `marked_run_top` and `const_value` read items one at a time (a new fn redoes no
 constant). `top` and `run_top` still check through the whole table: the seeded checker reads
