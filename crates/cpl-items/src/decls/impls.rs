@@ -569,6 +569,11 @@ impl<'a> Impls<'a> {
     pub fn impls_of(&self, tr: TraitId) -> impl Iterator<Item = &'a ImplDecl> {
         self.ranked_impls(tr).map(|(_, im)| im)
     }
+    /// The impls of `tr` that may fit `t`: those for `t`'s struct and those for no one struct, read
+    /// by head so a body depends on no other type's impls (items.md I5). Unranked.
+    pub fn impls_fitting(&self, tr: TraitId, t: &Ty) -> impl Iterator<Item = &'a ImplDecl> {
+        self.trait_impls_fitting(tr, t).map(|(_, im)| im)
+    }
     /// `impls_of`, each with its index.
     pub fn ranked_impls(&self, tr: TraitId) -> impl Iterator<Item = (ImplIdx, &'a ImplDecl)> {
         let items = self.items;

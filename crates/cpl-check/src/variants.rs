@@ -614,7 +614,7 @@ pub(super) fn int_conversion(
 ) -> Option<(TraitId, String, FnId)> {
     let tr = rows.role_trait(Role::FromInt)?;
     let own = |im: &decls::ImplDecl| !im.blanket() && impls.fits_impl(im, t).is_some();
-    if !matches!(t, Ty::Struct(..)) || !impls.impls_of(tr).any(own) {
+    if !matches!(t, Ty::Struct(..)) || !impls.impls_fitting(tr, t).any(own) {
         return None;
     }
     let (m, f) = impls.items.t(tr).methods.iter().next()?;

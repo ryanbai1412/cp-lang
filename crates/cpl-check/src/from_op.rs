@@ -105,7 +105,7 @@ impl Infer<'_> {
     }
     /// Whether some impl of `tr` is for `t`'s own type.
     pub(super) fn has_impl(&self, t: &Ty, tr: TraitId) -> bool {
-        (self.impls().impls_of(tr))
+        (self.impls().impls_fitting(tr, t))
             .any(|im| !im.blanket() && self.impls().fits_impl(im, t).is_some())
     }
     /// Whether an impl of `tr` for every type reaches `item` through bounds its own impls meet:

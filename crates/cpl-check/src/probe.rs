@@ -194,7 +194,8 @@ impl Infer<'_> {
             let t = self.shallow_ref(t);
             *why != Origin::Fields
                 && !matches!(t, Ty::Var(_))
-                && !(self.impls().impls_of(r.tr)).any(|im| self.impls().fits_impl(im, t).is_some())
+                && !(self.impls().impls_fitting(r.tr, t))
+                    .any(|im| self.impls().fits_impl(im, t).is_some())
         })
     }
     /// `f`'s answer, with its name facts in a sink of their own until the trial is decided.

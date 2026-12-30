@@ -388,6 +388,16 @@ whose `lambdas` gain the fn's. The steps, in order:
      global recheck (1 of 2 in the ratchet), so it is proportional; rekeying it by
      `TopValueId` waits until it shows in a profile.
 
+I5 inventory, 2026-12-30: the impl searches that read a trait's whole impl list are
+`impls_by_trait` (6 sites: `instances`, `live_impls`, `memo`, `trait_impls`, the all-heads arm of
+`trait_impls_fitting`, `solve`'s blankets), `ranked` (behind `impls_of`, 11 sites) and
+`impl_traits` (4). `trait_impls_fitting` already reads by head (`impls_by_trait_head`); a search
+that asks whether some impl fits a known type goes through it (`impls_fitting`: `probe`'s E0204
+filter, `has_impl`, `@from_int`'s own-impl test). Left on the whole list on purpose: searches whose
+order is the rank (`laws`'s `find_map`), searches over every impl's struct (`op_bound_fn`, on an
+error path), and blanket searches. An unknown trait or type in a signature offers the near one in
+scope (`said::near`), toward I5's "a typo'd trait gives one diagnostic".
+
 The checker's K8 (check.md section 8) is I3–I6. The library artifact is specified in
 `std-artifact.md` (migration steps p1.11 and p1.12, after I6); library items carry a `LibId`.
 
