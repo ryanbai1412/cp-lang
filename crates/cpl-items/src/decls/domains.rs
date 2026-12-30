@@ -99,13 +99,8 @@ fn fill_holes(d: &mut Decls, f: FnId, t: &mut Ty, domain: TraitId) {
             fill_holes(d, f, a, domain);
         } else if domain_param_of(d, *s, k, domain) {
             let item = d.fns[f].item.clone();
-            let c = d.new_dom(&item);
-            if let Ty::Dom(i) = c.clone() {
-                let name = format!("{}.{}", d.fns[f].name, d.structs[*s].generics[k]);
-                d.fresh_doms.push((i, name));
-            }
-            let k = d.syms.intern(&format!("${}", d.fresh_doms.len()));
-            d.top_doms.insert(k, c.clone());
+            let name = format!("{}.{}", d.fns[f].name, d.structs[*s].generics[k]);
+            let c = d.fresh_dom(&item, name);
             *a = c;
         }
     }
@@ -480,5 +475,20 @@ fn made_types(d: &mut Decls, read: &[(ItemId, Form)]) {
         let t = Ty::Struct(s, given, Vec::new());
         d.top_types.push((a.name, id.clone(), t.clone()));
         d.top_doms.insert(a.name, t);
+    }
+}
+
+impl super::Decls {
+    /// The next fresh domain `item` declares, shown as `shown` (R02.9.3), kept among `top_doms`
+    /// under a name its id makes, so another item's fresh domain renames none (items.md I4c).
+    pub(crate) fn fresh_dom(&mut self, item: &ItemId, shown: String) -> Ty {
+        let t = self.new_dom(item);
+        if let Ty::Dom(i) = &t {
+            let no = cpl_base::ids::ItemNo::of_key(0, &i.item);
+            let k = self.syms.intern(&format!("${:x}.{}", no.0, i.nth));
+            self.top_doms.insert(k, t.clone());
+            self.fresh_doms.push((i.clone(), shown));
+        }
+        t
     }
 }

@@ -265,3 +265,29 @@ fn adding_a_memo_fn_renames_no_other_top_level_lambda() {
     let kept = before.is_subset(&after) && owners(&added).is_disjoint(&owners(&before));
     assert!(!added.is_empty() && kept, "{before:?}\n{after:?}");
 }
+
+/// I4c: a fresh domain is kept under a name its own item makes, so adding a fn with one above
+/// another renames none.
+#[test]
+fn adding_a_fresh_domain_renames_no_other() {
+    let base = "fn halves(n: Int) -> (domain P, [P]Int):\n    domain J = 0..n\n    (J, [J] j => j.ord * 2)\n\nlet (H, t) = halves(3)\nprint(t[H.first])\n";
+    let more = "fn thirds(n: Int) -> (domain Q, [Q]Int):\n    domain J = 0..n\n    (J, [J] j => j.ord * 3)\n\n";
+    let keys = |src: &str| {
+        let (db, root) = alone(src, &Roots::std());
+        let d = crate::front::queries::declared(&db, &crate::linked::Scope::Program(root))
+            .expect("declares");
+        let halves =
+            |t: &&cpl_ty::ty::Ty| matches!(t, cpl_ty::ty::Ty::Dom(i) if &*i.item.name == "halves");
+        let mut k: Vec<String> = (d.top_doms.iter())
+            .filter(|(_, t)| halves(t))
+            .map(|(k, _)| d.text(*k).to_string())
+            .collect();
+        k.sort();
+        k
+    };
+    let before = keys(base);
+    assert!(
+        !before.is_empty() && before == keys(&format!("{more}{base}")),
+        "{before:?}"
+    );
+}

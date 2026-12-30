@@ -355,9 +355,10 @@ reads, never a `global`: `decl_basics`, whose `top_values` gains the fn's table,
 whose `lambdas` gain the fn's. The steps, in order:
 
 1. Ids stable under insertion (done): a top-level item numbers the lambdas, ranges and domains its
-   statements make on its own (`BodyOf::Top(ItemNo)`, `Sticky::top_made`), and fresh domains' end
-   slots come before the top-level values' globals, so adding an item renames nothing another
-   made; `top_read` then only gains entries (`adding_a_memo_fn_renames_no_other_top_level_lambda`).
+   statements make on its own (`BodyOf::Top(ItemNo)`, `Sticky::top_made`), fresh domains' end
+   slots come before the top-level values' globals, and a fresh domain is kept among `top_doms`
+   under a name its own id makes (`Decls::fresh_dom`), so adding an item renames nothing another
+   made (`adding_a_fresh_domain_renames_no_other`); `top_read` then only gains entries (`adding_a_memo_fn_renames_no_other_top_level_lambda`).
 2. A body reads the top-level lambdas of one item, as it meets them, not `top_read`'s whole list.
 3. A body reads the top-level values it names, by `TopValueId`, not `decl_basics`' whole list; a
    checked body names a top-level value only as `Named::Top(id)`, never by its global's place.

@@ -123,12 +123,7 @@ pub(super) fn fresh_doms(
     let binders = super::forms::fresh_binders(f.ret.as_ref());
     let mut named = Vec::new();
     for (_, c) in &binders {
-        let t = d.new_dom(item);
-        if let Ty::Dom(i) = t.clone() {
-            d.fresh_doms.push((i, format!("{fname}.{c}")));
-        }
-        let k = d.syms.intern(&format!("${}", d.fresh_doms.len()));
-        d.top_doms.insert(k, t.clone());
+        let t = d.fresh_dom(item, format!("{fname}.{c}"));
         named.push((d.syms.intern(c), t));
     }
     (binders, named)

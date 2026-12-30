@@ -176,13 +176,8 @@ pub(super) fn name_struct(
         let Some(k) = sd.generics.iter().position(|g| g == n) else {
             continue;
         };
-        let c = d.new_dom(item);
-        if let Ty::Dom(i) = c.clone() {
-            let shown = format!("{}.{}", d.structs[id].name, d.text(*n));
-            d.fresh_doms.push((i, shown));
-        }
-        let key = d.syms.intern(&format!("${}", d.fresh_doms.len()));
-        d.top_doms.insert(key, c.clone());
+        let shown = format!("{}.{}", d.structs[id].name, d.text(*n));
+        let c = d.fresh_dom(item, shown);
         d.structs[id].owned.push((k, c, size.clone()));
     }
     id
