@@ -365,13 +365,21 @@ whose `lambdas` gain the fn's. The steps, in order:
    checked body names a top-level value only as `Named::Top(id)`, never by its global's place.
 3. A body reads the top-level lambdas of the values it names, not `top_read`'s whole list
    (done): `top_value_read(t)` holds the lambdas `t`'s type names, through their own types,
-   groups and closed sets (`BodyAnswer::value_read`); `top_read` keeps ranges, domains and lets.
+   groups and closed sets (`BodyAnswer::value_read`), and the ranges it names and its known
+   `let` value too; `top_read` keeps only the domains.
    Adding a memo fn now checks 0 other bodies, down from 25.
 4. A body checked by key lowers reading no global (done): it names each top-level value as
    `Named::Top`, so `read_globals` gives it none, and the same edit lowers 0 other bodies, down
-   from 25. Also left: a fresh domain's end slots and
-   `SetTy::Global(g, k)` name a top-level global by its place, so a new one that sorts before
-   them still changes the types that name them.
+   from 25.
+5. Left, measured 2026-12-30 (`early_cutoff.rs` ratchets):
+   - A top-level `let` above a domain's `let` checks 33 bodies: the domain's ends sit in slots
+     the top level makes after the top-level values' globals, so `top_read`'s domains renumber.
+     Fix: key those slots by the statement that makes them (`Named` gains a slot key that link
+     numbers, as `Named::Top`).
+   - A new fn returning a `domain C` checks 34: every check declares each domain `decl_basics`
+     lists (`alone_checker`). Fix: a body reads the domains it meets by `DomId`.
+   - `SetTy::Global(g, k)` names a top-level global by its place, so a new fn-valued global
+     that sorts before it changes the types that name it.
 
 The checker's K8 (check.md section 8) is I3–I6. The library artifact is specified in
 `std-artifact.md` (migration steps p1.11 and p1.12, after I6); library items carry a `LibId`.

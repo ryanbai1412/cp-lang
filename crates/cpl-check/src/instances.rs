@@ -36,21 +36,21 @@ pub struct TopRead {
 }
 
 impl BodyAnswer {
-    /// What a later body reads of this top level's answer, but its lambdas: a body reads those
-    /// of each top-level value it names ([`Self::value_read`]), so a new one reruns no other.
+    /// What every later body reads of this top level's answer: its domains. A body reads the
+    /// lambdas, ranges and known `let` values of each top-level value it names
+    /// ([`Self::value_read`]), so a new one reruns no other.
     pub fn top_read(&self) -> TopRead {
         TopRead {
-            ranges: self.ranges.clone(),
             domains: self.domains.clone(),
-            lambdas: Vec::new(),
-            lets: self.lets.clone(),
+            ..TopRead::default()
         }
     }
     /// What a body naming a top-level value of type `ty` reads of this answer: the lambdas the
     /// type names, through their own types and fn groups too (items.md I4c).
-    pub fn value_read(&self, ty: &Ty) -> TopRead {
-        let mut todo = Vec::new();
+    pub fn value_read(&self, t: cpl_ty::ty::TopValueId, ty: &Ty) -> TopRead {
+        let (mut todo, mut ranges) = (Vec::new(), Vec::new());
         named_lambdas(cpl_ty::walk::Part::Ty(ty), &mut todo);
+        named_ranges(cpl_ty::walk::Part::Ty(ty), &mut ranges);
         let mut seen = std::collections::BTreeMap::new();
         while let Some(id) = todo.pop() {
             let Some((_, l)) = self.lambdas.iter().find(|(k, _)| *k == id) else {
@@ -60,13 +60,19 @@ impl BodyAnswer {
                 continue;
             }
             todo.extend(l.group.iter().copied());
-            for t in l.params.iter().chain([&l.ret]).chain(&l.yields) {
-                named_lambdas(cpl_ty::walk::Part::Ty(t), &mut todo);
+            for x in l.params.iter().chain([&l.ret]).chain(&l.yields) {
+                named_lambdas(cpl_ty::walk::Part::Ty(x), &mut todo);
+                named_ranges(cpl_ty::walk::Part::Ty(x), &mut ranges);
             }
         }
         TopRead {
+            ranges: (self.ranges.iter())
+                .filter(|(r, _)| ranges.contains(r))
+                .cloned()
+                .collect(),
+            domains: Vec::new(),
             lambdas: seen.into_iter().collect(),
-            ..TopRead::default()
+            lets: self.lets.iter().filter(|(k, _)| *k == t).copied().collect(),
         }
     }
     /// The statements of a top level's answer, `main`'s body; none for a fn's.
@@ -75,6 +81,15 @@ impl BodyAnswer {
             super::TK::Block(stmts, _) => stmts,
             _ => &[],
         }
+    }
+}
+
+/// The ranges a body writes that a type names, into `out`.
+fn named_ranges(p: cpl_ty::walk::Part<'_>, out: &mut Vec<cpl_ty::ty::BodyRange>) {
+    match p {
+        cpl_ty::walk::Part::Ty(Ty::RangeOf(cpl_ty::ty::RangeRef::Body(r))) => out.push(*r),
+        cpl_ty::walk::Part::Ty(t) => t.each_part(&mut |p| named_ranges(p, out)),
+        cpl_ty::walk::Part::Set(_) => {}
     }
 }
 
@@ -288,7 +303,10 @@ impl Infer<'_> {
     /// may hold.
     pub(super) fn read_top(&mut self, top: &TopRead) {
         self.sticky.ranges.extend(top.ranges.iter().cloned());
-        self.sticky.top_lets.extend(top.lets.iter().copied());
+        for &(t, r) in &top.lets {
+            self.sticky.top_lets.insert(t, r);
+            (self.b.env.let_ranges).insert(VarRef::Named(cpl_ty::ty::Named::Top(t)), r);
+        }
         let doms: Vec<_> = (top.domains.iter())
             .filter(|(k, _)| self.sticky.domains.get(k).is_none())
             .cloned()

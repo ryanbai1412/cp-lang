@@ -158,7 +158,7 @@ impl Query for TopValueRead {
     fn compute(db: &Computing<Self>, (root, build, t): &Self::Key) -> Result<Self::Value, DbError> {
         let key = (root.clone(), build.clone());
         let read = match db.get::<Global>(&(root.clone(), build.clone(), *t))? {
-            Some(row) => db.get::<Top>(&key)?.0.value_read(&row.ty),
+            Some(row) => db.get::<Top>(&key)?.0.value_read(*t, &row.ty),
             None => crate::check::TopRead::default(),
         };
         Ok(Shared(Arc::new(read)))
