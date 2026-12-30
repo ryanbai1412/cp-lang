@@ -428,13 +428,19 @@ policy.
    property holds that list empty on every case. A name a lend hands on (R05.3.4) reads the
    block's copy but its facts name the binder's (`Env::handed_from`). A read the body records
    nothing for disagrees too: a nested fn's jagged range (`b: 0..a`) and a `t.P` value path,
-   neither checked as a name expression, record theirs where they are read. A parameter's
-   binder is the header's, which `names` owns, so the body records none.
+   neither checked as a name expression, record theirs where they are read.
    K7b step 1: the body records no `Var` for a read scope decides (`Infer::scope_decides`,
    over the item's `cpl_syntax::scope::NameFacts`); `resolved_since` names it from its
-   binder's `Binds`, or a header parameter's local, so every consumer still reads one table.
+   binder's `Binds`, so every consumer still reads one table.
    The checker reads those facts through `Bodies::names`, which the driver answers from its
    cached `Resolve` query; `Index::disagrees` checks body and query never drift.
+   K7c step 1 (landed): each parameter's own name token, the receiver's too, records `Binds`
+   (`Infer::bind_header`), even where the fn checks no body text, as a `= self` getter
+   default; a later parameter's type that names it is a read. So every read scope decides is
+   named from a fact, and the index's second scope walk (`index/scope.rs`) is gone.
+   What K7 leaves to the items steps: a name that meets no lexical binder names an item (a
+   fn, type, variant or const), and which one is the module tables' answer, not the text's.
+   Its fact moves out of `body` when items answer per item (I4-I6), with K8.
 
 ## 7. Errors
 
