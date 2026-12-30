@@ -784,8 +784,7 @@ impl Infer<'_> {
             self.tops.top_ranges.insert(top.clone(), info);
             return Ty::RangeOf(RangeRef::Top(top.clone()));
         }
-        let n = self.sticky.made[super::Table::Range as usize];
-        self.sticky.made[super::Table::Range as usize] += 1;
+        let n = self.next_made(super::Table::Range);
         let id = cpl_ty::ty::BodyRange {
             owner: self.body_of(),
             copy: self.copies.copy,

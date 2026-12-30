@@ -894,22 +894,7 @@ impl<'a> Checker<'a> {
     /// Domain `i`, a `domain C` a fn's result binds, shown as `name` (R02.9.3).
     pub fn fresh_dom(&mut self, i: DomId, name: &str) {
         let cx = &mut self.cx;
-        // A result's `domain C` keeps its ends in one static slot per declaration site (R02.9.4).
-        let slot = |cx: &mut Infer, role: &str| {
-            cx.tops.globals.push(Local {
-                binds: None,
-                name: role.to_string(),
-                ty: Ty::Int,
-                top: true,
-                mutable: true,
-                fixed: false,
-                let_at: None,
-                synthetic: true,
-                temp: true,
-            });
-            VarRef::Global(cx.tops.globals.len() - 1)
-        };
-        let (lo, len) = (slot(cx, "$lo"), slot(cx, "$len"));
+        let (lo, len) = (cx.tops.fresh_slot("$lo"), cx.tops.fresh_slot("$len"));
         cx.sticky.domains[&i] = DomInfo {
             name: name.to_string(),
             len,

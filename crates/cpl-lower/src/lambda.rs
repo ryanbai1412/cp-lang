@@ -201,7 +201,7 @@ impl Lw<'_> {
     fn lambda_name(&self, id: LambdaId) -> String {
         match id.owner {
             BodyOf::Fn(f) => format!("lambda{}_{}_{}", self.items.fn_place(f), id.copy, id.n),
-            BodyOf::Top => format!("lambda_{}_{}", id.copy, id.n),
+            BodyOf::Top(t) => format!("lambda_t{}_{}_{}", t.0, id.copy, id.n),
             BodyOf::Const(c) => format!("lambda_c{}_{}_{}", c.0, id.copy, id.n),
         }
     }

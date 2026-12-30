@@ -349,9 +349,18 @@ lowered every body again (25) while checking none. It now reads through `DbItems
 does (`Signatures` joined it with `Read::SignaturesTraitsWith`): 25 -> 1. `marked`, `lends` and
 `own_check` still read `decls` whole; they move with I6.
 
-I4c measured (2026-12-30): adding a `@memo` fn reruns 25 bodies, because its table is a new
-global and its key a new fresh domain: every body reading `decl_basics` (`fresh_doms`,
-`dom_keys`), `top_read` or a `global` reruns (`adding_a_memo_fn_checks_at_most_the_bodies_measured`).
+I4c measured (2026-12-30): adding a `@memo` fn reruns 25 bodies
+(`adding_a_memo_fn_checks_at_most_the_bodies_measured`). Logging why each body reran shows two
+reads, never a `global`: `decl_basics`, whose `top_values` gains the fn's table, and `top_read`,
+whose `lambdas` gain the fn's. The steps, in order:
+
+1. Ids stable under insertion (done): a top-level item numbers the lambdas, ranges and domains its
+   statements make on its own (`BodyOf::Top(ItemNo)`, `Sticky::top_made`), and fresh domains' end
+   slots come before the top-level values' globals, so adding an item renames nothing another
+   made; `top_read` then only gains entries (`adding_a_memo_fn_renames_no_other_top_level_lambda`).
+2. A body reads the top-level lambdas of one item, as it meets them, not `top_read`'s whole list.
+3. A body reads the top-level values it names, by `TopValueId`, not `decl_basics`' whole list; a
+   checked body names a top-level value only as `Named::Top(id)`, never by its global's place.
 
 The checker's K8 (check.md section 8) is I3–I6. The library artifact is specified in
 `std-artifact.md` (migration steps p1.11 and p1.12, after I6); library items carry a `LibId`.

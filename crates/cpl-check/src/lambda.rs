@@ -9,8 +9,7 @@ use cpl_ty::walk::Part;
 impl<'a> Infer<'a> {
     /// The key of the next domain this body declares (R02.9.2).
     pub(super) fn dom_key(&mut self) -> DomId {
-        let nth = self.dom_nth();
-        self.sticky.made[super::Table::Domain as usize] += 1;
+        let nth = self.next_made(super::Table::Domain);
         let fn_at = match self.b.decl {
             Some(_) => self.sticky.fn_at,
             None => cpl_ty::ty::FnAt::Statements,
@@ -30,19 +29,40 @@ impl<'a> Infer<'a> {
         match (self.b.konst, self.b.decl) {
             (Some(c), _) => BodyOf::Const(c),
             (None, Some(f)) => BodyOf::Fn(f),
-            (None, None) => BodyOf::Top,
+            (None, None) => BodyOf::Top(self.top_owner()),
         }
+    }
+    /// The number of the top-level item being checked, which owns what its statements make.
+    fn top_owner(&self) -> cpl_base::ids::ItemNo {
+        cpl_base::ids::ItemNo::of_key(0, &self.b.item)
+    }
+    /// What `body_of` has made of table `t`: a fn copy's own, or a top-level item's.
+    fn made(&mut self, t: super::Table) -> &mut u32 {
+        let made = match self.b.decl.is_none() && self.b.konst.is_none() {
+            true => self.sticky.top_made.entry(self.top_owner()).or_default(),
+            false => &mut self.sticky.made,
+        };
+        &mut made[t as usize]
+    }
+    /// The place the next id of table `t` takes among `body_of`'s.
+    pub(super) fn next_made(&mut self, t: super::Table) -> u32 {
+        let n = self.made(t);
+        *n += 1;
+        *n - 1
     }
     /// The place among this body's domains the next one it declares takes.
     pub(super) fn dom_nth(&self) -> u32 {
-        self.sticky.made[super::Table::Domain as usize]
+        let made = match self.b.decl.is_none() && self.b.konst.is_none() {
+            true => self.sticky.top_made.get(&self.top_owner()).copied(),
+            false => Some(self.sticky.made),
+        };
+        made.unwrap_or_default()[super::Table::Domain as usize]
     }
     /// A call passing sets: each set it passes also holds what the callee adds to it, which
     /// the callee's answer's `adds.params` say and link reads per instance.
     pub(super) fn set_call(&mut self, f: &FnRef) {
         for (slot, s) in f.sets.iter().enumerate() {
-            let n = self.sticky.made[super::Table::Added as usize];
-            self.sticky.made[super::Table::Added as usize] += 1;
+            let n = self.next_made(super::Table::Added);
             let at = AddedId {
                 owner: self.body_of(),
                 copy: self.copies.copy,
@@ -179,8 +199,7 @@ impl<'a> Infer<'a> {
         });
     }
     pub(super) fn new_lambda(&mut self, info: LambdaInfo) -> LambdaId {
-        let n = self.sticky.made[super::Table::Lambda as usize];
-        self.sticky.made[super::Table::Lambda as usize] += 1;
+        let n = self.next_made(super::Table::Lambda);
         let id = LambdaId {
             owner: self.body_of(),
             copy: self.copies.copy,

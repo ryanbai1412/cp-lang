@@ -13,6 +13,8 @@ pub(super) struct Tops {
     /// The global each top-level value (`Decls::top_values`, by `TopValueId`) binds, made before
     /// any body is checked so a fn's range type may end at it wherever the fn is (R02.10.3).
     pub(super) top_slots: Vec<LocalId>,
+    /// How many globals hold fresh domains' ends, which come first (`Checker::fresh_dom`).
+    pub(super) fresh_slots: usize,
     /// Whether each top-level value's `let` has bound its global, even to `Error`.
     pub(super) top_filled: Vec<bool>,
     /// The signatures' ranges ending at top-level `let`s, each by where it is written, as the
@@ -32,6 +34,7 @@ impl Tops {
                 .collect(),
             global_names: Default::default(),
             top_slots: (0..top_values.len()).collect(),
+            fresh_slots: 0,
             top_filled: vec![false; top_values.len()],
             top_keys: (top_values.iter())
                 .map(|t| (t.item.clone(), t.name, t.id, t.spelled.clone()))
@@ -39,6 +42,26 @@ impl Tops {
             top_ranges: Default::default(),
             early: Default::default(),
         }
+    }
+    /// A static slot for a result's `domain C` end (R02.9.4), one per declaration site, placed
+    /// before the top-level values' globals so adding one renumbers none (items.md I4c).
+    pub(super) fn fresh_slot(&mut self, role: &str) -> VarRef {
+        let at = self.fresh_slots;
+        self.fresh_slots += 1;
+        self.top_slots.iter_mut().for_each(|g| *g += 1);
+        let local = Local {
+            binds: None,
+            name: role.to_string(),
+            ty: Ty::Int,
+            top: true,
+            mutable: true,
+            fixed: false,
+            let_at: None,
+            synthetic: true,
+            temp: true,
+        };
+        self.globals.insert(at, local);
+        VarRef::Global(at)
     }
 }
 

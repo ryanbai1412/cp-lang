@@ -229,7 +229,7 @@ impl Infer<'_> {
     /// The ranges with run-time ends the top level writes, by the globals that hold them.
     pub(super) fn top_written(&self) -> Vec<(cpl_ty::ty::BodyRange, super::RangeInfo)> {
         let mut top: Vec<_> = (self.sticky.ranges.iter())
-            .filter(|(r, _)| r.owner == cpl_ty::ty::BodyOf::Top)
+            .filter(|(r, _)| matches!(r.owner, cpl_ty::ty::BodyOf::Top(_)))
             .map(|(r, i)| (*r, i.clone()))
             .collect();
         top.sort_by_key(|(r, _)| (r.copy, r.n));

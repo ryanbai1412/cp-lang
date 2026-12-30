@@ -27,18 +27,20 @@ pub enum ImplIdx {
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub struct TraitId(pub crate::ids::ItemNo);
 pub type LocalId = usize;
-/// The body what a check makes sits in: the top level, a fn, or a library const's initializer.
+/// The body what a check makes sits in: a top-level item's statements, by the item's number, a
+/// fn, or a library const's initializer. A top-level item numbers what it makes on its own, so
+/// adding an item above renames none of it (items.md I4c).
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub enum BodyOf {
-    Top,
+    Top(crate::ids::ItemNo),
     Fn(FnId),
     Const(crate::ids::ItemNo),
 }
 
 /// A lambda is named by the body it sits in, the context copy of that body, and which of its
 /// lambdas it is: what checks it, not the order bodies are checked. Printed
-/// `LambdaId(owner:copy:n)`, the owner blank at the top level and `c` and its number for a
-/// const, and read back by [`str::parse`] from the part inside the parentheses.
+/// `LambdaId(owner:copy:n)`, the owner `t` and its item's number at the top level and `c` and
+/// its number for a const, and read back by [`str::parse`] from the part inside the parentheses.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct LambdaId {
     pub owner: BodyOf,
@@ -49,7 +51,7 @@ pub struct LambdaId {
 impl std::fmt::Debug for LambdaId {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let owner = match self.owner {
-            BodyOf::Top => String::new(),
+            BodyOf::Top(t) => format!("t{}", t.0),
             BodyOf::Fn(o) => o.0 .0.to_string(),
             BodyOf::Const(c) => format!("c{}", c.0),
         };
@@ -63,12 +65,12 @@ impl std::str::FromStr for LambdaId {
     fn from_str(s: &str) -> Result<Self, ()> {
         let mut parts = s.split(':');
         let mut next = || parts.next().ok_or(());
-        let owner = match next()? {
-            "" => BodyOf::Top,
-            o => match o.strip_prefix('c') {
-                Some(c) => BodyOf::Const(crate::ids::ItemNo(c.parse().map_err(|_| ())?)),
-                None => BodyOf::Fn(FnId(crate::ids::ItemNo(o.parse().map_err(|_| ())?))),
-            },
+        let no = |s: &str| s.parse().map(crate::ids::ItemNo).map_err(|_| ());
+        let o = next()?;
+        let owner = match (o.strip_prefix('t'), o.strip_prefix('c')) {
+            (Some(t), _) => BodyOf::Top(no(t)?),
+            (_, Some(c)) => BodyOf::Const(no(c)?),
+            (None, None) => BodyOf::Fn(FnId(no(o)?)),
         };
         let copy = next()?.parse().map_err(|_| ())?;
         let n = next()?.parse().map_err(|_| ())?;

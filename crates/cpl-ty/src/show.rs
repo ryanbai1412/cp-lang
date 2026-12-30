@@ -92,7 +92,7 @@ impl Show for Ty {
 impl Show for LambdaId {
     fn show(&self, names: &dyn Names, out: &mut Shown) {
         match self.owner {
-            BodyOf::Top => out.item("top".into()),
+            BodyOf::Top(_) => out.item("top".into()),
             BodyOf::Fn(f) => f.show(names, out),
             BodyOf::Const(c) => c.show(names, out),
         }

@@ -24,7 +24,7 @@ fn a_constant_argument_ends_a_range_as_a_literal() {
 fn a_lambda_id_reads_back_what_it_prints() {
     let no = crate::ids::ItemNo(5);
     let ids = [
-        (BodyOf::Top, ":2:3"),
+        (BodyOf::Top(no), "t5:2:3"),
         (BodyOf::Fn(FnId(no)), "5:2:3"),
         (BodyOf::Const(no), "c5:2:3"),
     ];

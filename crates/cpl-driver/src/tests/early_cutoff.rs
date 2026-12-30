@@ -234,3 +234,34 @@ fn adding_a_memo_fn_checks_at_most_the_bodies_measured() {
     let (checked, _) = redone_from(MEMO, &MEMO.replace("@memo(map)\nfn steps", up));
     assert!(checked <= 25, "{checked} checked");
 }
+
+/// I4c: a top-level item numbers the lambdas its statements make on its own, so adding a memo fn
+/// above one renames none of the lambdas the others made.
+#[test]
+fn adding_a_memo_fn_renames_no_other_top_level_lambda() {
+    let lambdas = |src: &str| {
+        let (db, root) = alone(src, &Roots::std());
+        let build = Build::program(None, Checks::CHECKED);
+        let _ = crate::compile(&db, &root, false, &build, None);
+        let top = db
+            .get::<crate::linked::TopRead>(&(root, build))
+            .expect("top level checks");
+        (top.0.lambdas.iter())
+            .map(|(id, _)| *id)
+            .collect::<std::collections::BTreeSet<_>>()
+    };
+    let owners = |ids: &std::collections::BTreeSet<cpl_ty::ty::LambdaId>| {
+        ids.iter()
+            .map(|l| l.owner)
+            .collect::<std::collections::BTreeSet<_>>()
+    };
+    let up =
+        "@memo(map)\nfn up(k: Int) -> Int = if k <= 1: 0 else: up(k - 1)\n\n@memo(map)\nfn steps";
+    let (before, after) = (
+        lambdas(MEMO),
+        lambdas(&MEMO.replace("@memo(map)\nfn steps", up)),
+    );
+    let added: std::collections::BTreeSet<_> = after.difference(&before).copied().collect();
+    let kept = before.is_subset(&after) && owners(&added).is_disjoint(&owners(&before));
+    assert!(!added.is_empty() && kept, "{before:?}\n{after:?}");
+}

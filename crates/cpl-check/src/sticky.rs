@@ -13,6 +13,8 @@ pub(super) struct Sticky {
     pub(super) lambdas: std::collections::BTreeMap<LambdaId, LambdaInfo>,
     /// Per table, the next id and how many the fn copy being checked has made.
     pub(super) made: [u32; 4],
+    /// Per top-level item, what its statements have made of each table.
+    pub(super) top_made: BTreeMap<cpl_base::ids::ItemNo, [u32; 4]>,
     /// The fn being checked's place among its item's fns, for the keys of its domains.
     pub(super) fn_at: ty::FnAt,
     /// `SetTy::AddedAt(i)`'s call and the slot of the set it passes there.
@@ -46,6 +48,7 @@ impl Sticky {
             lambdas: Default::default(),
             index_reads: Default::default(),
             made: [0; 4],
+            top_made: Default::default(),
             fn_at: ty::FnAt::Statements,
             added: Default::default(),
             domains: Domains::default(),

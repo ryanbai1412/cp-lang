@@ -281,7 +281,11 @@ fn a_closure_value_checks_the_stack_only_when_it_can_recur() {
         let rest = &cpp[at + 1..];
         rest[..rest.find("\n}\n").expect("a body ends")].to_string()
     };
-    for unchecked in ["lambda_0_0", "sort"] {
+    let lambda = cpp.split("\n// ").find(|l| l.starts_with("lambda_t"));
+    let lambda = lambda
+        .and_then(|l| l.lines().next())
+        .expect("a top-level lambda");
+    for unchecked in [lambda, "sort"] {
         let b = body(unchecked);
         assert!(!b.contains("cpl_stack_enter"), "{b}");
     }
