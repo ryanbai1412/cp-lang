@@ -47,3 +47,28 @@ impl Methods for Decls {
         self.trait_fns(tr)
     }
 }
+
+/// The names a receiver of type `rt` may take as members, before a body adds its module's
+/// extension fns: the library methods, the fns of `rt`'s impls' traits and of `more`, and its
+/// struct's fields and methods (items.md `member_names`). Unsorted, with repeats.
+pub fn member_names(
+    items: &dyn Items,
+    methods: &dyn Methods,
+    rt: &Ty,
+    more: Vec<TraitId>,
+) -> Vec<Sym> {
+    let mut names = methods.method_names();
+    let mut traits = more;
+    if !matches!(rt, Ty::Param(_)) {
+        traits.extend(items.impl_traits(rt));
+    }
+    for tr in traits {
+        names.extend(methods.trait_fns(tr).into_iter().map(|(n, _)| n));
+    }
+    if let Ty::Struct(s, ..) = rt {
+        let sd = items.s(*s);
+        names.extend(sd.fields.iter().map(|f| f.0));
+        names.extend(sd.methods.keys().chain(sd.shaped.keys()));
+    }
+    names
+}

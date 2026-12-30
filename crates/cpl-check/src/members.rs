@@ -158,22 +158,12 @@ impl Infer<'_> {
     /// traits it has impls of (or a parameter's bounds), the library methods, and the module's
     /// fns with a `self`. Most are not; `member_answer` keeps those that are.
     fn member_names(&self, rt: &Ty) -> Vec<Sym> {
-        let mut names = self.methods.method_names();
-        let traits = if let Ty::Param(i) = rt {
+        let more = if let Ty::Param(i) = rt {
             (self.bound_traits(*i).into_iter()).map(|r| r.tr).collect()
         } else {
-            let mut trs = self.items.impl_traits(rt);
-            trs.extend(self.sticky.dom_rows.iter().map(|im| im.trait_.tr));
-            trs
+            self.sticky.dom_rows.iter().map(|im| im.trait_.tr).collect()
         };
-        for tr in traits {
-            names.extend(self.methods.trait_fns(tr).into_iter().map(|(n, _)| n));
-        }
-        if let Ty::Struct(s, ..) = rt {
-            let sd = self.items.s(*s);
-            names.extend(sd.fields.iter().map(|f| f.0));
-            names.extend(sd.methods.keys().chain(sd.shaped.keys()));
-        }
+        let mut names = views::member_names(self.items, self.methods, rt, more);
         let own = |n: &decls::Named| matches!(n, decls::Named::Fn(f) if self.items.f(*f).self_ty.is_some());
         let module = self.names.names(self.b.module).into_iter();
         names.extend(module.filter(|(_, n)| own(n)).map(|(s, _)| s));

@@ -395,7 +395,9 @@ I5 inventory, 2026-12-30: the impl searches that read a trait's whole impl list 
 that asks whether some impl fits a known type goes through it (`impls_fitting`: `probe`'s E0204
 filter, `has_impl`, `@from_int`'s own-impl test, `blanket_reaches`, `unmet_root`'s own-impl test,
 `head_fits`'s range-impl test, `head_impl`, `trait_args`, a list literal's own-impl test, lower's
-domain roles). Left on the whole list on purpose: searches whose
+domain roles). Completion's member names come from items' `member_names` (library methods, the
+head's impls' trait fns, the struct's fields and methods); the checker adds only a body's bounds,
+domain rows and module extension fns. Left on the whole list on purpose: searches whose
 order is the rank (`laws`'s `find_map`), searches over every impl's struct (`op_bound_fn`, on an
 error path), and blanket searches. An unknown trait or type in a signature offers the near one in
 scope (`said::near`), toward I5's "a typo'd trait gives one diagnostic".

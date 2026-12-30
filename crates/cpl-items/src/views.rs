@@ -17,7 +17,7 @@ use cpl_ty::ty::{FnId, StructId, TraitId, Ty};
 
 mod methods;
 mod recv;
-pub use methods::Methods;
+pub use methods::{member_names, Methods};
 pub use recv::RecvHead;
 mod shapes;
 
