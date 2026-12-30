@@ -198,11 +198,13 @@ fn a_body_edit_that_changes_domain_kinds_checks_the_caller_again() {
 /// I4b: a body that writes a new record type makes its struct and derived impls, so every body
 /// that searched those traits' impls checks again: 63 bodies, most of them std's, then 26 once
 /// names are read one by one and impl groups and member searches are keyed by struct, then 21
-/// once a member search on a known non-struct receiver skips every struct's impls. The 21 are
-/// the edited body and the 20 members derived for the new record, each checked for the first
-/// time: no kept body reruns. Ratchet down: checking derived members only where reached is next.
+/// once a member search on a known non-struct receiver skips every struct's impls, then 1 once
+/// growth and ownership check the record's 20 derived members only where a written body reaches
+/// them. Lowering still lowers 37 fns the record reaches for the first time; ratchet down.
 #[test]
-fn a_body_edit_adding_a_record_checks_at_most_the_bodies_measured() {
+fn a_body_edit_adding_a_record_checks_only_that_body() {
     let edited = BASE.replace("f(y) * 2", "(lo: y, hi: 2).hi * f(y)");
-    assert!(redone_from(BASE, &edited).0 <= 21);
+    let (checked, lowered) = redone_from(BASE, &edited);
+    assert_eq!(checked, 1);
+    assert!(lowered <= 37);
 }

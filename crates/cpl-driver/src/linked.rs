@@ -319,7 +319,11 @@ impl Query for Growing {
             Scope::Program(_) => {
                 let std = db.get::<StdDeclared>(&())?.0;
                 let of_std: std::collections::BTreeSet<_> = std.fns.ids().collect();
-                (d.fns.ids()).filter(|g| !of_std.contains(g)).collect()
+                // Only bodies said alone root the search: a fn made for a record or written by
+                // the compiler grows only through a written fn's generic call, which reaches it.
+                (d.fns.ids())
+                    .filter(|g| !of_std.contains(g) && crate::answered_alone(&*d, *g))
+                    .collect()
             }
         };
         Ok(Shared(Arc::new(crate::check::growing(&roots, &uses))))
@@ -356,7 +360,9 @@ impl Query for OwnCheck {
             Scope::Program(root) => {
                 let top = db.get::<MarkedTop>(&(root.clone(), build.clone()))?;
                 groups.push((None, top.0.funcs.clone()));
-                for g in d.fns.ids().filter(|g| !of_std.contains(g)) {
+                // A fn the compiler made is marked where a body said alone reaches it.
+                let said = |g: &_| !of_std.contains(g) && crate::answered_alone(&*d, *g);
+                for g in d.fns.ids().filter(said) {
                     groups.extend(marked_fns(scope, g)?.map(|l| (Some(g), l)));
                 }
                 top.0.globals.clone()
