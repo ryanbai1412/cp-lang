@@ -188,8 +188,19 @@ fn allowance(rule: &str, n: usize) -> usize {
     }
 }
 
+/// Whether a line names cpl-items' `Decls` table itself (not `StdGroupDecls` or `decls::`).
+fn names_decls(l: &str) -> bool {
+    let ident = |c: char| c.is_alphanumeric() || c == '_';
+    l.match_indices("Decls")
+        .any(|(i, _)| !l[..i].ends_with(ident) && !l[i + "Decls".len()..].starts_with(ident))
+}
+
 fn hint(rule: &str) -> &'static str {
     match rule {
+        "decls-reach" => {
+            "a reach into cpl-items' `Decls` table: read the item through a query; the count only \
+             falls, to 0 at I6 (arch.no-decls-reach, items.md)"
+        }
         "arch-deps" => "a dependency edge handbook/design/v2/01-crates.md doesn't allow",
         "doc-commands" => {
             "a live doc names a script, xtask or cpl command or just recipe that doesn't exist: \
@@ -487,6 +498,14 @@ fn measure(root: &Path, arch: &Arch, crates: &BTreeMap<String, Crate>) -> Found 
             if !checker && key != URI_MAP {
                 let n = count_lines(&text, |l| l.contains("strip_prefix(\"file:"));
                 add(&mut f, "file-uris", key.clone(), n);
+            }
+            if rank.is_some_and(|r| r <= DRIVER_RANK) && !key.starts_with("crates/cpl-items/") {
+                add(
+                    &mut f,
+                    "decls-reach",
+                    key.clone(),
+                    count_lines(&code, names_decls),
+                );
             }
             if rank.is_some_and(|r| r <= DRIVER_RANK) {
                 let n = crate::traced::bypasses(&key, &code);

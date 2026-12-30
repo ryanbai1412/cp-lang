@@ -1836,7 +1836,10 @@ id = "arch.no-decls-reach"
 step = "p1.10"
 tier = "commit"
 oracle = "no crate outside cpl-items reads Decls directly; count may only fall to 0"
-built = false
+# Built: xtask/src/arch.rs counts code lines naming `Decls` (decls-reach) per file outside
+# cpl-items, ratcheted in arch-allow.toml. db_items is the query bridge and falls at I7.
+built = true
+run = "cargo xtask arch"
 
 # p1.11 and p1.12 library artifacts (design/std-artifact.md §10)
 [[check]]
