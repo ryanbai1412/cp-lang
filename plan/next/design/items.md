@@ -377,8 +377,12 @@ whose `lambdas` gain the fn's. The steps, in order:
      renumbered. Done: each end slot binds a `TopValueId` keyed by its statement, domain and
      role (`key_top_slot`), so `top_read` names it as `Named::Top`, link numbers it as any
      top-level value, and the edit checks 1 body.
-   - A new fn returning a `domain C` checks 34: every check declares each domain `decl_basics`
-     lists (`alone_checker`). Fix: a body reads the domains it meets by `DomId`.
+   - A new fn returning a `domain C` checks 33 and lowers 2: every check declares each domain
+     `decl_basics` lists (`alone_checker`), so a new one changes what every check reads.
+     Decided: no lazy lookup on a missing `DomId` (a domain read before it is declared shows as
+     anonymous, which changes coercions). Instead, at I5/I6, a fn's `signature` answer carries
+     its fresh domains' names, so a body declares a domain when it reads the signature that
+     makes it, and `decl_basics` keeps only `program`. Rare in contest code, so it waits.
    - `SetTy::Global(g, k)` names a top-level global by its place, so a new fn-valued global
      that sorts before it changes the types that name it.
 

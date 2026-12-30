@@ -309,13 +309,14 @@ fn a_new_top_level_let_above_a_domain_checks_no_other_body() {
 }
 
 /// I4c: a new fn returning a `domain C` reruns every body: each check declares every domain
-/// `decl_basics` lists. Target: a body reads the domains it meets by key, then 1. Ratchet down.
+/// `decl_basics` lists. Target (I5/I6): a body declares the domains of the signatures it reads,
+/// then 1. Ratchet down.
 #[test]
 fn a_new_fresh_domain_checks_at_most_the_bodies_measured() {
     let thirds = "fn thirds(n: Int) -> (domain Q, [Q]Int):\n    domain J = 0..n\n    (J, [J] j => j.ord * 3)\n\nfn g(";
     let (checked, lowered) = redone_from(DOMS, &DOMS.replace("fn g(", thirds));
     assert!(
-        checked <= 34 && lowered <= 3,
+        checked <= 33 && lowered <= 2,
         "{checked} checked, {lowered} lowered"
     );
 }
