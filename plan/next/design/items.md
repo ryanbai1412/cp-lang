@@ -383,6 +383,10 @@ whose `lambdas` gain the fn's. The steps, in order:
      anonymous, which changes coercions). Instead, at I5/I6, a fn's `signature` answer carries
      its fresh domains' names, so a body declares a domain when it reads the signature that
      makes it, and `decl_basics` keeps only `program`. Rare in contest code, so it waits.
+     Its ends' slots must be keyed first: `Tops::fresh_slot` numbers them in declaring order
+     (`VarRef::Global(at)`), which link reads as one numbering across bodies, so a body that
+     declared only its own would number them differently; key them by (`DomId`, end) as
+     `key_top_slot` keys a statement's (checked 2026-12-30).
    - `SetTy::Global(g, k)` names a top-level global by its place, so a new value before a
      fn-valued global changes the types that name it. Measured: only the bodies naming that
      global recheck (1 of 2 in the ratchet), so it is proportional; rekeying it by
