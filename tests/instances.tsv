@@ -3542,6 +3542,7 @@ std-seq/buckets-of-a-mapped-view.cp	81	6	81
 std-seq/chain-1.cp	42	2	42
 std-seq/chain-head-runs-once.cp	78	2	78
 std-seq/chain-item-is-the-sequences-item.cp	96	4	96
+std-seq/chain-takes-six-sequences.cp	44	2	44
 std-seq/chunks-on-generic-indexed.cp	65	2	65
 std-seq/chunks-uneven-and-empty.cp	66	2	66
 std-seq/chunks-view-lends-its-source.cp	47	2	47
