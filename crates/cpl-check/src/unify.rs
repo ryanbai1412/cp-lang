@@ -336,10 +336,6 @@ impl<'a> Infer<'a> {
                     || const_int(self.values, x)
                         .is_some_and(|k| const_int(self.values, y) == Some(k))
             }
-            (Ty::Raw(x), Ty::Raw(y)) | (Ty::Mut(x), Ty::Mut(y)) => self.unify(x, y),
-            (Ty::RangeTo(x, m, a, k), Ty::RangeTo(y, n, b, j)) => {
-                m == n && a == b && k == j && self.unify(x, y)
-            }
             (Ty::Struct(d1, t1, s1), Ty::Struct(d2, t2, s2)) => {
                 d1 == d2
                     && t1.len() == t2.len()
@@ -352,9 +348,26 @@ impl<'a> Infer<'a> {
                     && self.unify(r1, r2)
                     && self.unify_set(s1, s2)
             }
-            (Ty::Lends(x), Ty::Lends(y)) => self.unify(x, y),
-            _ => a == b,
+            _ => self.unify_parts(&a, &b),
         }
+    }
+    /// Two types of one shape, their parts unified pairwise; a leaf is its own shape.
+    fn unify_parts(&mut self, a: &Ty, b: &Ty) -> bool {
+        let shape = |t: &Ty| t.map_parts(&mut |_| Ty::Unit, &mut |_| SetTy::Open);
+        if shape(a) != shape(b) {
+            return false;
+        }
+        let parts = |t| {
+            let mut out = Vec::new();
+            Ty::each_part(t, &mut |p| out.push(p));
+            out
+        };
+        let (pa, pb) = (parts(a), parts(b));
+        pa.into_iter().zip(pb).all(|pair| match pair {
+            (Part::Ty(x), Part::Ty(y)) => self.unify(x, y),
+            (Part::Set(x), Part::Set(y)) => self.unify_set(x, y),
+            (Part::Ty(_), Part::Set(_)) | (Part::Set(_), Part::Ty(_)) => false,
+        })
     }
     pub(super) fn show(&self, t: &Ty) -> String {
         let sugar = Sugar {
