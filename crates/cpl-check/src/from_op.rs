@@ -111,7 +111,7 @@ impl Infer<'_> {
     /// Whether an impl of `tr` for every type reaches `item` through bounds its own impls meet:
     /// `impl<T, M: FromOp<T>> Folds<T> for M` gives `max` its `Folds`.
     fn blanket_reaches(&self, item: &Ty, tr: TraitId) -> bool {
-        (self.impls().impls_of(tr)).any(|im| {
+        (self.impls().impls_fitting(tr, item)).any(|im| {
             im.blanket()
                 && (im.bounds.iter())
                     .filter(|(k, _)| im.for_ == Ty::Param(*k))

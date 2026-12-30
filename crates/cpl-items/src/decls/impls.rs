@@ -789,7 +789,7 @@ impl<'a> Impls<'a> {
             // impls of the bound it misses (`max`'s `Folds` through its `FromOp`); one among many
             // (a `Show` for every `Domain`) is not why `?Int` lacks `Show`.
             let own = |a: &Ty, tr| {
-                (self.impls_of(tr)).any(|o| !o.blanket() && self.fits_impl(o, a).is_some())
+                (self.impls_fitting(tr, a)).any(|o| !o.blanket() && self.fits_impl(o, a).is_some())
             };
             let sole = || {
                 (self.impls_of(r.tr))
@@ -819,7 +819,7 @@ impl<'a> Impls<'a> {
     pub fn head_fits(&self, im: &ImplDecl, t: &Ty) -> bool {
         match t {
             t if t.is_int_range() && im.for_ == Ty::Int => {
-                !(self.impls_of(im.trait_.tr)).any(|o| matches!(o.for_, Ty::AnyRange(_)))
+                !(self.impls_fitting(im.trait_.tr, t)).any(|o| matches!(o.for_, Ty::AnyRange(_)))
             }
             _ => true,
         }
