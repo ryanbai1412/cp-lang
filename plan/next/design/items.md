@@ -437,6 +437,23 @@ until the per-struct answers and per-module tables replace it. `@!multitest` div
 `dividers(file, module)`, the file's item order with which items carry one, never the file text
 or another item's syntax.
 
+I6 route (2026-12-30, from reading `collect::layer`): the layer runs its phases over every module
+at once: forms (`read_forms`, or std's `std_read`), records and their shapes, derives and lawful
+impls, memo tables, enum structs, naming (`name_struct`/`name_trait`, aliases, consts, contexts),
+imports and views (`remake_views`), the fn/impl queue in rounds, `domain_params` over generic
+bodies, impl checks and roles, then `rank_impls` and `MarkIndex`. Std's own table is already
+copy-on-write (`Layer`), so the per-program cost is these phases, not a copy. Std already has the
+split the program needs: `std_components` are import groups, and `prepare_group` builds a group
+alone over the merge of the groups it reads (`Decls::merged`), held equal to the one-pass build by
+`std_groups`. I6 extends that to the program: (1) `module_read((file, module))` per program
+module, as `std_read` is per std module, and `decl_inputs` from those, not `load`; (2) the
+program's modules grouped by imports like std's, each group's declarations a query over std and
+the groups it reads, so an edit re-makes only its own group's; (3) `decl_read` projects from the
+group that owns the item read (an `ItemNo` names its module), and `DbItems::whole` goes; (4) the
+editor index (`index/*`) reads the same group answers. Records, derives and `rank_impls` are
+whole-layer facts today; each becomes the group's over the groups it reads, the way std groups
+already make them. I7 then deletes the one-pass path and `merged_roles` with it.
+
 The checker's K8 (check.md section 8) is I3–I6. The library artifact is specified in
 `std-artifact.md` (migration steps p1.11 and p1.12, after I6); library items carry a `LibId`.
 
