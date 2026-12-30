@@ -763,8 +763,8 @@ impl<'a> Infer<'a> {
         }
         let at = match end {
             End::Lit(k) => return lit(*k),
-            End::Global { id, .. } => match (self.tops.top_keys.iter()).position(|t| t.2 == *id) {
-                Some(i) => mk(TK::Var(VarRef::Global(self.tops.top_slots[i]))),
+            End::Global { id, .. } => match self.top_end(*id) {
+                Some(v) => mk(TK::Var(v)),
                 None => {
                     let said = self.fail(
                         span,

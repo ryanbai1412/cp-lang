@@ -100,6 +100,15 @@ impl<'a> Infer<'a> {
         let i = (self.tops.top_keys.iter()).position(|k| k.2 == t);
         i.map_or(self.tops.globals.len(), |i| self.tops.top_slots[i])
     }
+    /// The variable a range type's end at the top-level value `t` reads: its global at the top
+    /// level, its key in a body, so a top-level item added before it renames none (items.md I4c).
+    pub(super) fn top_end(&self, t: cpl_ty::ty::TopValueId) -> Option<VarRef> {
+        let i = (self.tops.top_keys.iter()).position(|k| k.2 == t)?;
+        Some(match self.top_code() {
+            true => VarRef::Global(self.tops.top_slots[i]),
+            false => VarRef::Named(cpl_ty::ty::Named::Top(t)),
+        })
+    }
     /// Which top-level value (R02.10.3) `name` bound by the current item is: its global was
     /// made before checking, found by item and Sym.
     fn top_at(&self, name: &str) -> Option<usize> {
