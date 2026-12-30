@@ -41,7 +41,7 @@ pub struct Prepared {
     /// Each record shape std writes and the modules that write it.
     writers: HashMap<Vec<String>, Vec<ModId>>,
     /// Each variadic fn of the modules so far, with its labels (`records::variadics`).
-    variadics: Vec<(String, Vec<String>)>,
+    pub(super) variadics: Vec<(String, Vec<String>)>,
 }
 
 /// Std's declarations: `mods` are the core and std's modules.

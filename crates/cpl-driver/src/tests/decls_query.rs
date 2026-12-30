@@ -30,7 +30,7 @@ fn across(src: &str) -> (bool, usize) {
 #[test]
 fn a_body_edit_leaves_decls_equal() {
     let longer = BASE.replace("x + 1", "x * 10 + (x - 1)");
-    assert_eq!(across(&longer), (true, 2), "recomputed, and equal");
+    assert_eq!(across(&longer), (true, 1), "made once");
 }
 
 #[test]

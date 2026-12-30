@@ -35,6 +35,7 @@ pub use probe::Probe;
 mod imports;
 mod indexed;
 mod inherent;
+pub mod inputs;
 mod layer;
 mod marks;
 mod members;

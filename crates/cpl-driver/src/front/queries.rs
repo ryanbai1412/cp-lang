@@ -26,8 +26,29 @@ impl Query for Declared {
     const STAGE: Topic = Topic::Decls;
     fn compute(db: &Computing<Self>, root: &FileId) -> Result<Shared<Decls>, DbError> {
         let std = db.get::<StdDecls>(&())?;
-        let l = crate::front::load(db, root);
+        // What `collect` reads of the load is all in `decl_inputs`, so a body edit that leaves
+        // those equal makes no declarations.
+        db.get::<DeclInputsOf>(root)?;
+        let l = match db.get_covered::<crate::front::Loads>(root) {
+            Ok(crate::front::LoadedOnce(l)) => l,
+            Err(_) => crate::front::load(db, root),
+        };
         let d = decls::collect(&std.0, &l.modules, &l.seen, &l.prelude);
+        Ok(Shared(Arc::new(d)))
+    }
+}
+
+/// `decl_inputs(root)`: what `decls(root)` reads of the program's own modules, cut off by value.
+pub struct DeclInputsOf;
+impl Query for DeclInputsOf {
+    type Key = FileId;
+    type Value = Shared<decls::inputs::DeclInputs>;
+    const NAME: &'static str = "decl_inputs";
+    const STAGE: Topic = Topic::Decls;
+    fn compute(db: &Computing<Self>, root: &FileId) -> Result<Self::Value, DbError> {
+        let std = db.get::<StdDecls>(&())?;
+        let l = crate::front::load(db, root);
+        let d = decls::inputs::decl_inputs(&std.0, &l.modules, &l.seen, &l.prelude);
         Ok(Shared(Arc::new(d)))
     }
 }
