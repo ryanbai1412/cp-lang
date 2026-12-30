@@ -98,6 +98,26 @@ jobs:
           CPL_RECOVER_ALL: "1"
         run: cargo test -p cpl-cases-bin --test recovery_mutants -- --exact slow_no_prefix_breaks_an_editor_answer_${{ matrix.shard }} --nocapture
 
+  # case.parallel-agree: every case builds alike on N threads and on one, a quarter of the cases
+  # per job: all of them in one debug job took over nextest's 5 minutes (run 52782443847).
+  parallel-agree:
+    name: every case builds alike on N threads (shard ${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          target: dev
+      - shell: bash
+        env:
+          CPL_NEXT_SHARD: ${{ matrix.shard }}/4
+        run: cargo test -p cpl-cases-bin --test parallel_agree
+
   # bench.corpus-front: the release front end's p95 and max over the corpus, against budget. Its
   # own job, so a run over budget fails only this one.
   corpus-front:
@@ -138,8 +158,6 @@ jobs:
       - run: uv run --quiet python scripts/std-api-snapshot.py
       - run: uv run --quiet python scripts/std-docs-lint.py
       - run: uv run --quiet python scripts/std-trait-matrix.py
-      # case.parallel-agree: every case builds alike on N threads and on one.
-      - run: cargo nextest run --profile gate -p cpl-cases-bin --test parallel_agree
       - run: cargo nextest run --profile gate -p cpl-cases-bin --test hostile_growth
       - run: cargo xtask work --time
       - run: cargo xtask fuzz --cxx
