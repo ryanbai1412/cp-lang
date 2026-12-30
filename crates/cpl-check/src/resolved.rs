@@ -230,6 +230,8 @@ pub(super) struct Recorded {
     /// Each name read as a lambda no `let` has bound yet (a fn's own name in its body, a nested
     /// `fn` used above its statement), and where: it names the binding, once a `let` makes one.
     pub(super) unbound_reads: Vec<(LambdaId, NodeRef)>,
+    /// Each item's reads scope decides, as `scope_decides` found them; kept across copies.
+    pub(super) decided: std::collections::BTreeMap<ItemId, std::sync::Arc<super::resolve::Decided>>,
     pub(super) on: bool,
 }
 
@@ -238,6 +240,7 @@ impl Recorded {
     pub(super) fn scratch(&self) -> Recorded {
         Recorded {
             on: self.on,
+            decided: self.decided.clone(),
             ..Recorded::default()
         }
     }
@@ -251,8 +254,10 @@ impl Recorded {
             resolved,
             scopes,
             unbound_reads,
+            decided,
             on: _,
         } = later;
+        self.decided.extend(decided);
         self.resolved
             .extend(resolved.into_iter().filter(|r| keep(&r.at)));
         self.scopes
@@ -277,6 +282,7 @@ impl Recorded {
             resolved: self.resolved.split_off(r),
             scopes: self.scopes.split_off(s),
             unbound_reads: self.unbound_reads.split_off(u),
+            decided: self.decided.clone(),
             on: self.on,
         }
     }
@@ -313,6 +319,7 @@ impl Default for Recorded {
             resolved,
             scopes,
             unbound_reads: Vec::new(),
+            decided: std::collections::BTreeMap::new(),
             on: true,
         }
     }
@@ -330,15 +337,14 @@ impl Infer<'_> {
     pub(super) fn names_len(&self) -> (usize, usize) {
         (self.b.recorded.resolved.len(), self.b.recorded.scopes.len())
     }
-    /// The name facts recorded since `names_len` said `from`, taken out.
-    pub(super) fn names_since(&mut self, from: (usize, usize)) -> (Vec<Resolved>, Vec<Scoped>) {
-        (self.resolved_since(from.0), self.scoped_since(from.1))
-    }
     /// Records that the token at `at` resolved `to`. A copy, of an instance or a context, records
     /// nothing (§4), and neither does a concrete walk's body, checked once per field; a generic
     /// walk's body, checked once, records as any other.
     pub(super) fn resolve(&mut self, at: impl Into<Option<NodeId>>, to: Resolution) {
         if let (Some(node), true) = (at.into(), self.recording()) {
+            if matches!(to, Resolution::Var(_)) && self.scope_decides(node) {
+                return;
+            }
             let at = NodeRef {
                 item: self.b.item.clone(),
                 node,
@@ -739,7 +745,7 @@ impl Infer<'_> {
         self.domain_value(d, span)
     }
     /// `to` with the types its check solved since, and a member hole's offers.
-    fn solve_fact(&mut self, to: &mut Resolution) {
+    pub(super) fn solve_fact(&mut self, to: &mut Resolution) {
         match to {
             Resolution::Fn { targs, .. } | Resolution::Method { targs, .. } => {
                 for t in targs.iter_mut() {
@@ -765,20 +771,5 @@ impl Infer<'_> {
             | Resolution::TypeValue { .. }
             | Resolution::Error { .. } => {}
         }
-    }
-    /// The entries recorded since `from`, solved and in source order: one per token (R1).
-    pub(super) fn resolved_since(&mut self, from: usize) -> Vec<Resolved> {
-        let mut out = self.b.recorded.resolved.split_off(from);
-        for r in &mut out {
-            self.solve_fact(&mut r.to);
-        }
-        let key = |r: &Resolved| r.at.clone();
-        out.sort_by_key(key);
-        debug_assert!(
-            out.windows(2).all(|w| key(&w[0]) != key(&w[1])),
-            "a token resolved twice: {:?}",
-            out.windows(2).find(|w| key(&w[0]) == key(&w[1]))
-        );
-        out
     }
 }

@@ -142,7 +142,7 @@ impl Infer<'_> {
             self.sink.say(Msg::internal(text));
         }
         // The editor's offers come after: their probes make variables past `close`.
-        let resolved = self.resolved_since(0);
+        let resolved = self.resolved_since(0, &[], None);
         let scopes = self.scoped_since(0);
         let ty = e.ty.clone();
         let row = const_row(&k.name, &ty);

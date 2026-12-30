@@ -1339,7 +1339,7 @@ impl<'a> Checker<'a> {
             requires: Vec::new(),
             calls: cx.b.close.calls.clone(),
             ctx: Vec::new(),
-            resolved: cx.resolved_since(0),
+            resolved: cx.resolved_since(0, &[], None),
             scopes: cx.scoped_since(0),
         };
         let top = BodyAnswer {
@@ -1583,6 +1583,7 @@ impl<'a> Infer<'a> {
             }
             decls::Body::Synth(_) | decls::Body::None => None,
         };
+        let decl = resolve::decl_of(syntax.as_ref());
         match &syntax {
             Some(next::FnBody::Block(b)) => self.leaves_from_parts(b.syntax()),
             Some(next::FnBody::Expr(e)) => self.leaves_from_parts(e.syntax()),
@@ -1717,7 +1718,7 @@ impl<'a> Infer<'a> {
                 .say(Msg::at(f.item.at(Span::default()), Msg::internal(text)));
         }
         // The editor's offers come after: their probes' variables go with the body's store.
-        (out.resolved, out.scopes) = self.names_since(names0);
+        (out.resolved, out.scopes) = self.names_since(names0, &resolve::params_of(&out), decl);
         self.b.decl = None;
         self.b.module = self.program;
         self.sink.leave_body(outer_said);

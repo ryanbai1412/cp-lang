@@ -405,3 +405,16 @@ fn an_owned_domains_value_path_reads_its_binding() {
     let src = "struct Tagged<V, P>:\n    at: [P]V\nfn make<V: Domain>(from: V, k: Int) -> Tagged<V, _>:\n    domain O = 0..k\n    Tagged<V, O>(at: [O] o => V.nth(from.ord + o.ord))\ndomain W = 0..10\nfn inner():\n    let t = make(W(0), 2)\n    let q: t.P = t.P.nth(1)\n    print(Int(t.at[q]))\ninner()\n";
     assert_eq!(agreed_reads(src, "inner"), ["t", "t", "q"]);
 }
+
+/// A body whose only name is a parameter read still names it: the read scope decides is
+/// named from the header though the body recorded nothing else (K7b).
+#[test]
+fn a_body_reading_only_its_parameter_names_it() {
+    let src = "fn zq_twice(n: Int) -> Int:\n    n * 2\nprint(zq_twice(3))\n";
+    let typed = checked(src, "zq_twice");
+    let n = typed.params[0];
+    let reads: Vec<_> = (typed.resolved.iter())
+        .filter(|r| r.to == check::Resolution::Var(ty::VarRef::Local(n)))
+        .collect();
+    assert_eq!(reads.len(), 1, "{:?}", typed.resolved);
+}

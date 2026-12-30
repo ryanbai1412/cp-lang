@@ -430,6 +430,11 @@ policy.
    nothing for disagrees too: a nested fn's jagged range (`b: 0..a`) and a `t.P` value path,
    neither checked as a name expression, record theirs where they are read. A parameter's
    binder is the header's, which `names` owns, so the body records none.
+   K7b step 1: the body records no `Var` for a read scope decides (`Infer::scope_decides`,
+   from `cpl_check::resolve` over the item); `resolved_since` names it from its binder's
+   `Binds`, or a header parameter's local, so every consumer still reads one table. The
+   checker computes `resolve` itself until items are queries (I3); the driver's `Resolve`
+   query and `Index::disagrees` check the two never drift.
 
 ## 7. Errors
 
