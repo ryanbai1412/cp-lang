@@ -8729,6 +8729,7 @@ core-10/test-position-lent-mut-above-multitest.cp	run	cpp	pass
 core-10/test-position-lent-mut-above-multitest.cp	run	engine	pass	
 core-10/test-position-lent-mut-above-multitest.cp	run	interp	pass	
 core-10/test-position-stored-above-multitest.cp	check	next	pass	E0805: `keep` is declared above `@!multitest`, so a `V` stored in it would outlive its test case = help: declare `keep` below `@!multitest`, so each test case h
+core-10/test-position-stored-in-a-field-walk.cp	check	next	pass	E0805: `keep` is declared above `@!multitest`, so a `V` stored in it would outlive its test case = help: declare `keep` below `@!multitest`, so each test case h
 core-10/token-read-skips-blank-lines.cp	check	next	pass	
 core-10/token-read-skips-blank-lines.cp	run	canonical	pass	
 core-10/token-read-skips-blank-lines.cp	run	cpp	pass	

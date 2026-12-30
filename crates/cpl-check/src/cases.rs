@@ -1,7 +1,5 @@
 //! What one test case under `@!multitest` may leave for the next (R10.1.1).
-use super::free::free_vars;
 use super::*;
-use std::collections::BTreeSet;
 
 /// An E0805: `name`, declared above `@!multitest`, holds a `dom` the case declares, first used
 /// by the case at `span` in `item`.
@@ -40,35 +38,22 @@ pub(super) fn per_test_leaks(
     out
 }
 
-/// The item and span of the first statement of `body` that uses `v`: an assignment's value, else
-/// the statement's first expression.
+/// The item and span of the first read of `v` in `body`, in statements a walk or block holds too.
 fn first_use(body: &[TStmt], v: VarRef) -> Option<(ItemId, Span)> {
     let mut item = None;
     for s in body {
-        let es: Vec<&TExpr> = match s {
-            TStmt::Item(i) => {
-                item = Some(i.clone());
-                continue;
+        if let TStmt::Item(i) = s {
+            item = Some(i.clone());
+            continue;
+        }
+        let mut at = None;
+        s.each(&mut |e| {
+            if at.is_none() && matches!(e.kind, TK::Var(u) if u == v) {
+                at = Some(e.span);
             }
-            TStmt::Assign(place, value) => vec![value, place],
-            TStmt::Let(_, e)
-            | TStmt::Expr(e)
-            | TStmt::Return(Some(e))
-            | TStmt::Yield(e)
-            | TStmt::LendOut(e) => vec![e],
-            TStmt::Assert(e, _, _, _, m) => std::iter::once(e).chain(m.as_deref()).collect(),
-            TStmt::While(a, b) => vec![a, b],
-            TStmt::For(_, a, b, c, _) => vec![a, b, c],
-            TStmt::Region { body, .. } => vec![body],
-            _ => Vec::new(),
-        };
-        let uses = es.iter().any(|e| {
-            let (mut used, mut bound) = (BTreeSet::new(), BTreeSet::new());
-            free_vars(e, true, &mut used, &mut bound);
-            used.contains(&v)
         });
-        if let (true, Some(e)) = (uses, es.first()) {
-            return Some((item.clone()?, e.span));
+        if let Some(at) = at {
+            return Some((item.clone()?, at));
         }
     }
     None
