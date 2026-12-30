@@ -385,8 +385,10 @@ whose `lambdas` gain the fn's. The steps, in order:
      makes it, and `decl_basics` keeps only `program`. Rare in contest code, so it waits.
      Its ends' slots must be keyed first: `Tops::fresh_slot` numbers them in declaring order
      (`VarRef::Global(at)`), which link reads as one numbering across bodies, so a body that
-     declared only its own would number them differently; key them by (`DomId`, end) as
-     `key_top_slot` keys a statement's (checked 2026-12-30).
+     declared only its own would number them differently. They need a key of their own by
+     (`DomId`, end): not `Local::binds` as `key_top_slot` uses, since link and the queries then
+     look every std fresh slot up as a top-level value in every check (tried 2026-12-30:
+     `logged_query_keys_name_items_by_path` saw 4150 unnamed keys).
    - `SetTy::Global(g, k)` names a top-level global by its place, so a new value before a
      fn-valued global changes the types that name it. Measured: only the bodies naming that
      global recheck (1 of 2 in the ratchet), so it is proportional; rekeying it by
