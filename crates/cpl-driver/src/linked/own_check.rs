@@ -265,57 +265,41 @@ fn owners(groups: &[(Option<FnId>, Vec<cpl_ir::ir::Func<Ty>>)]) -> BTreeMap<Func
     owner
 }
 
-/// The declared fns body `f` calls or holds as a value.
+/// The declared fns body `f` calls or holds as a value, in a type or a closed set.
 fn callees(f: &cpl_ir::ir::Func<Ty>, out: &mut BTreeSet<FnId>) {
+    use cpl_ty::walk::Part;
     cpl_ir::ir::visit_exprs(f, &mut |e| {
         if let EK::Call(Target::Fn(r), ..) = &e.kind {
             out.insert(r.decl);
         }
-        held(&e.ty, out);
+        held(Part::Ty(&e.ty), out);
     });
-    let mut tys = Vec::new();
-    cpl_ir::ir::visit_types(f, &mut |t| tys.push(t), &mut |_| {});
-    tys.into_iter().for_each(|t| held(t, out));
+    let (mut tys, mut sets) = (Vec::new(), Vec::new());
+    cpl_ir::ir::visit_types(f, &mut |t| tys.push(t), &mut |s| sets.push(s));
+    tys.into_iter().for_each(|t| held(Part::Ty(t), out));
+    sets.into_iter().for_each(|s| held(Part::Set(s), out));
 }
 
-/// The declared fns type `t` holds as values.
-fn held(t: &Ty, out: &mut BTreeSet<FnId>) {
-    match t {
-        Ty::Clo(c) => match &**c {
-            CloRef::Item(r) => {
-                out.insert(r.decl);
-                r.targs.iter().for_each(|t| held(t, out));
-            }
-            CloRef::Lambda(_, ts, _) => ts.iter().for_each(|t| held(t, out)),
-        },
-        Ty::RangeTo(t, ..)
-        | Ty::Raw(t)
-        | Ty::Ref(t)
-        | Ty::Lent(t)
-        | Ty::Mut(t)
-        | Ty::Lends(t)
-        | Ty::Walked(t, _) => held(t, out),
-        Ty::Struct(_, ts, _) => ts.iter().for_each(|t| held(t, out)),
-        Ty::Fn(ps, r, _) => {
-            ps.iter().for_each(|t| held(t, out));
-            held(r, out);
+/// The declared fns a type or set holds as values, its closed sets' members too.
+fn held(p: cpl_ty::walk::Part<'_>, out: &mut BTreeSet<FnId>) {
+    use cpl_ty::walk::Part;
+    let clo = |c: &CloRef, out: &mut BTreeSet<FnId>| {
+        if let CloRef::Item(r) = c {
+            out.insert(r.decl);
         }
-        Ty::Int
-        | Ty::Range(..)
-        | Ty::RangeOf(_)
-        | Ty::AnyRange(_)
-        | Ty::RangeEnds { .. }
-        | Ty::Const(_)
-        | Ty::Bool
-        | Ty::Char
-        | Ty::U64
-        | Ty::I128
-        | Ty::F64
-        | Ty::Unit
-        | Ty::Param(_)
-        | Ty::Dom(_)
-        | Ty::Var(_)
-        | Ty::Error(_)
-        | Ty::Hole => {}
+        c.each_part(&mut |p| held(p, out));
+    };
+    match p {
+        Part::Ty(Ty::Clo(c)) => clo(c, out),
+        Part::Ty(t) => t.each_part(&mut |p| held(p, out)),
+        Part::Set(cpl_ty::ty::SetTy::Closed(ms)) => {
+            for m in ms {
+                match m {
+                    cpl_ty::ty::Member::Clo(c) => clo(c, out),
+                    cpl_ty::ty::Member::Sub(s) => held(Part::Set(s), out),
+                }
+            }
+        }
+        Part::Set(_) => {}
     }
 }
