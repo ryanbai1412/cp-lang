@@ -4,6 +4,8 @@
 
 use crate::front::queries::{Declared, StdDeclared};
 mod read;
+mod tops;
+use tops::{TopValues, TopValuesOf};
 
 use crate::linked::Scope;
 use cpl_base::ids::ItemNo;
@@ -43,24 +45,24 @@ pub(crate) struct DbItems<'a> {
     /// [`Read`], for the reads a check makes most (std's: `f` 12M, `t` 6M).
     decls_read: Mutex<(BTreeSet<FnId>, BTreeSet<StructId>, BTreeSet<TraitId>)>,
     basics: OnceLock<Arc<BasicsOf>>,
+    top_values: OnceLock<Arc<TopValuesOf>>,
     /// The names whose [`Read::SymsHas`] is recorded, by id.
     syms_read: Mutex<BTreeSet<u64>>,
 }
 
-/// What every check reads before its body: the program's module, its top-level values and its
-/// domains, each equal across an edit that adds no top-level value or domain. Names are read
-/// one by one ([`Read::SymsHas`]), so a name new to the program reruns no check.
+/// What every check reads before its body: the program's module and its domains, equal across
+/// an edit that adds no domain. Names are read one by one ([`Read::SymsHas`]) and top-level
+/// values on their own ([`TopValues`]), so a new name or `let` reruns no check by these.
 #[derive(Clone, Default, PartialEq)]
 pub(crate) struct BasicsOf {
     program: ModId,
-    top_values: Vec<cpl_items::decls::TopValue>,
     dom_keys: Vec<cpl_ty::ty::DomId>,
     fresh_doms: Vec<(cpl_ty::ty::DomId, String)>,
 }
 
 impl Show for BasicsOf {
     fn show(&self, _: &dyn Names, out: &mut Shown) {
-        out.count("top_values", self.top_values.len());
+        out.count("dom_keys", self.dom_keys.len());
     }
 }
 
@@ -76,7 +78,6 @@ impl Query for Basics {
         let d = crate::front::queries::declared(db, scope)?;
         Ok(Shared(Arc::new(BasicsOf {
             program: d.program,
-            top_values: d.top_values.to_vec(),
             dom_keys: d.dom_keys.clone(),
             fresh_doms: d.fresh_doms.clone(),
         })))
@@ -93,6 +94,7 @@ impl<'a> DbItems<'a> {
             impls: Mutex::default(),
             decls_read: Mutex::default(),
             basics: OnceLock::new(),
+            top_values: OnceLock::new(),
             syms_read: Mutex::default(),
         }
     }
@@ -765,11 +767,14 @@ impl views::Signatures for DbItems<'_> {
 
 impl views::TopLevel for DbItems<'_> {
     fn top_values(&self, m: ModId) -> &[cpl_items::decls::TopValue] {
-        let b = self.basics();
-        match m == b.program {
-            true => &b.top_values,
-            false => &[],
+        if m != self.basics().program {
+            return &[];
         }
+        let tv = self.top_values.get_or_init(|| {
+            let got = self.db.get::<TopValues>(&self.scope).map(|s| s.0);
+            crate::answered::answered(self.db, got)
+        });
+        &tv.0
     }
 }
 

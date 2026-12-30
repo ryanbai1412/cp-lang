@@ -843,7 +843,11 @@ impl<'a> Checker<'a> {
             syms,
             program,
         } = v;
-        let top_values = top.top_values(program);
+        let top_values = if keyed.by_key() {
+            &[]
+        } else {
+            top.top_values(program)
+        };
         let mut cx = Infer {
             log: keyed.log(),
             values: consts,
@@ -1452,6 +1456,7 @@ impl<'a> Infer<'a> {
         // A fn's result slots are set parameters after its own: each call passes its sets.
         self.b.solver.params = f.n_sets + f.n_ret_sets;
         self.b.item = f.item.clone();
+        self.load_tops(f.module);
         for (&t, &r) in &self.sticky.top_lets {
             (self.b.env.let_ranges).insert(VarRef::Named(cpl_ty::ty::Named::Top(t)), r);
         }

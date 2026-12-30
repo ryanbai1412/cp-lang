@@ -707,6 +707,9 @@ impl crate::check::Keyed for DbKeyed<'_> {
             .then(|| self.db.get::<TopRead>(&(root.clone(), self.build.clone())));
         answered(self.db, asked?.map(Some)).map(|t| t.0)
     }
+    fn by_key(&self) -> bool {
+        self.tops && matches!(self.scope, Scope::Program(_))
+    }
     fn global(&self, t: cpl_ty::ty::TopValueId) -> Option<crate::check::Local> {
         let Scope::Program(root) = &self.scope else {
             return None;

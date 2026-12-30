@@ -20,6 +20,10 @@ pub(super) struct Tops {
     /// The signatures' ranges ending at top-level `let`s, each by where it is written, as the
     /// top level fills them (R02.10.3).
     pub(super) top_ranges: std::collections::BTreeMap<SourceId, RangeInfo>,
+    /// A body's top-level values read by key (`Keyed::by_key`): each one's global here, and its
+    /// written type, loaded as the body names it.
+    pub(super) named:
+        std::collections::BTreeMap<cpl_ty::ty::TopValueId, (LocalId, Option<next::Type>)>,
 }
 
 impl Tops {
@@ -40,6 +44,7 @@ impl Tops {
                 .map(|t| (t.item.clone(), t.name, t.id, t.spelled.clone()))
                 .collect(),
             top_ranges: Default::default(),
+            named: Default::default(),
             early: Default::default(),
         }
     }
@@ -66,6 +71,38 @@ impl Tops {
 }
 
 impl Infer<'_> {
+    /// Loads each top-level value the current item's text names (an `Ident` anywhere in it, a
+    /// `{x}` in a string too), for a body that reads them by key (`Keyed::by_key`).
+    pub(super) fn load_tops(&mut self, module: ModId) {
+        if !self.keyed.by_key() || module != self.program {
+            return;
+        }
+        let Some(item) = self.bodies.item(&self.b.item) else {
+            return;
+        };
+        let names: std::collections::BTreeSet<String> = (item.syntax().tokens())
+            .filter(|t| t.kind() == cpl_syntax::TokenKind::Ident)
+            .map(|t| t.text().to_string())
+            .collect();
+        for n in names {
+            let sym = self.syms.get(&n);
+            if let Some((t, v)) = sym.and_then(|s| self.tables.top_value(s)) {
+                self.load_top(t, v.spelled.clone());
+            }
+        }
+    }
+    /// Loads top-level value `t`'s global as the top level's check left it (`Keyed::global`).
+    pub(super) fn load_top(&mut self, t: cpl_ty::ty::TopValueId, spelled: Option<next::Type>) {
+        if !self.keyed.by_key() || self.tops.named.contains_key(&t) {
+            return;
+        }
+        if let Some(row) = self.keyed.global(t) {
+            self.tops.globals.push(row);
+            self.tops
+                .named
+                .insert(t, (self.tops.globals.len() - 1, spelled));
+        }
+    }
     /// A top-level `let` known to hold `r`: each body reads its name so (R04.4.24).
     pub(super) fn keep_top_let(&mut self, var: VarRef, r: (i64, i64)) {
         let VarRef::Global(g) = var else { return };

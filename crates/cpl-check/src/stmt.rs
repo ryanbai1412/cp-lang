@@ -97,15 +97,25 @@ impl<'a> Infer<'a> {
     }
     /// The global the top-level value `t` binds, made before any body is checked.
     pub(super) fn top_slot(&self, t: cpl_ty::ty::TopValueId) -> usize {
-        let i = (self.tops.top_keys.iter()).position(|k| k.2 == t);
-        i.map_or(self.tops.globals.len(), |i| self.tops.top_slots[i])
+        self.top_global(t).unwrap_or(self.tops.globals.len())
+    }
+    /// The global this check holds top-level value `t` in, loaded by key or made up front.
+    pub(super) fn top_global(&self, t: cpl_ty::ty::TopValueId) -> Option<usize> {
+        if let Some((g, _)) = self.tops.named.get(&t) {
+            return Some(*g);
+        }
+        let i = (self.tops.top_keys.iter()).position(|k| k.2 == t)?;
+        Some(self.tops.top_slots[i])
     }
     /// The variable a range type's end at the top-level value `t` reads: its global at the top
     /// level, its key in a body, so a top-level item added before it renames none (items.md I4c).
-    pub(super) fn top_end(&self, t: cpl_ty::ty::TopValueId) -> Option<VarRef> {
-        let i = (self.tops.top_keys.iter()).position(|k| k.2 == t)?;
+    pub(super) fn top_end(&mut self, t: cpl_ty::ty::TopValueId) -> Option<VarRef> {
+        if !self.top_code() {
+            self.load_top(t, None);
+        }
+        let g = self.top_global(t)?;
         Some(match self.top_code() {
-            true => VarRef::Global(self.tops.top_slots[i]),
+            true => VarRef::Global(g),
             false => VarRef::Named(cpl_ty::ty::Named::Top(t)),
         })
     }
@@ -161,7 +171,7 @@ impl<'a> Infer<'a> {
         let sym = self.b.env.syms.of(self.syms, name);
         let top = sym.and_then(|s| self.names.top_value(self.program, s));
         if let (false, Some(t)) = (self.top_code(), top) {
-            let ty = self.tops.globals[self.top_slot(t)].ty.clone();
+            let ty = self.tops.globals[self.top_global(t)?].ty.clone();
             return Some((VarRef::Named(cpl_ty::ty::Named::Top(t)), ty));
         }
         self.tops

@@ -141,6 +141,9 @@ impl Infer<'_> {
         let VarRef::Named(cpl_ty::ty::Named::Top(k)) = var else {
             return None;
         };
+        if let Some((_, s)) = self.tops.named.get(&k) {
+            return spelled(s.as_ref()?);
+        }
         spelled(self.tops.top_keys.iter().find(|t| t.2 == k)?.3.as_ref()?)
     }
     /// The written `Str of ".."` or `Str(len: ..)` of field `i` of struct type `t`.

@@ -83,6 +83,11 @@ pub trait Keyed {
     /// The row of the program's top-level value `t` as the whole top level's check leaves it
     /// (`global`): `None` for a check that works it out itself.
     fn global(&self, t: cpl_ty::ty::TopValueId) -> Option<Local>;
+    /// Whether a body reads the top-level values it names one by one (`global`), not the whole
+    /// list, so an added `let` reruns no body that does not name it (items.md I4c).
+    fn by_key(&self) -> bool {
+        false
+    }
     /// What a body reads of the top level's answer, whose ranges, domains and lambdas a
     /// global's type or value may name (`top_read`): `None` for a check that works the
     /// top-level values out itself (`global`).
