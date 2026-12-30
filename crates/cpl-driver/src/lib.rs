@@ -22,6 +22,9 @@ mod program;
 mod runs;
 mod said;
 mod show;
+mod staged;
+#[cfg(test)]
+pub(crate) use staged::compile;
 mod std_said;
 mod threads;
 pub mod trace;
@@ -458,11 +461,9 @@ impl<'a> Reached<'a> {
         r.ask(&top.copies);
         r
     }
-    /// The run linked from its top level's fns, the fns `fns` and every global, with
-    /// events or not, `trace` the fns filling `@role(trace)`: the program and what link reached.
-    /// The run linked from its top level's fns, the fns `fns` and every global, verified, and
-    /// lowered by `own::lower` (ownership was decided before link): the program and what link
-    /// reached. Every build reaches its program this way.
+    /// The run linked from its top level's fns, the fns `fns` and every global, with events or
+    /// not, `trace` the fns filling `@role(trace)`, and verified: the program and what link
+    /// reached. Every build reaches its program this way; `staged::own_lowered` comes next.
     pub(crate) fn build(
         &self,
         trace: &[ty::FnId],
@@ -470,7 +471,7 @@ impl<'a> Reached<'a> {
         fns: &[ir::FuncKey],
         events: bool,
     ) -> (inst::Program, Vec<ir::FuncKey>) {
-        use cpl_ir::verify::{all, callees, instances, Stage};
+        use cpl_ir::verify::{all, callees, Stage};
         let (mut prog, reach) = self.link(trace, values, fns, events);
         // A program link rejected can be partial (it stops at an instantiation that does not
         // end), so there is nothing sound to verify or lower; link's error is the answer.
@@ -479,11 +480,6 @@ impl<'a> Reached<'a> {
             let n = prog.globals.len();
             prog.errors
                 .extend(all(&prog.insts, Stage::Instances, &fast, n));
-        }
-        if prog.errors.is_empty() {
-            own::lower(&mut prog);
-            prog.errors
-                .extend(instances(&prog.insts, Stage::Raw, &prog.globals));
         }
         (prog, reach)
     }
@@ -892,73 +888,6 @@ pub(crate) fn canonical(
         return Err(prog.errors.clone());
     }
     Ok(canon)
-}
-
-/// `events` adds the semantic events to the program, for both the interpreter and the C++;
-/// `opt_limit` runs only the optimizer's first N transforms.
-pub(crate) fn compile(
-    db: &Db,
-    root: &FileId,
-    events: bool,
-    build: &Build,
-    opt_limit: Option<usize>,
-) -> Result<Compiled, Vec<Diag>> {
-    let mut f = front(db, root, build, Some(events)).map_err(|e| vec![Diag::internal(&e)])?;
-    let Some(mut prog) = f.linked.take() else {
-        return Err(f.diags);
-    };
-    if !f.diags.is_empty() {
-        return Err(f.diags);
-    }
-    let link = |es: &[diag::Msg]| -> Vec<Diag> {
-        (es.iter())
-            .map(|e| Diag::new(Stage::Link, e, &f.loaded))
-            .collect()
-    };
-    let canon = canonical(&*f.d, &*f.d, &mut prog, events).map_err(|es| link(&es))?;
-    let labels = std::sync::OnceLock::new();
-    let label = |i: usize| labels.get_or_init(|| dump::inst_labels(&prog, &f.d))[i].clone();
-    let (opt, proved) = cpl_opt::optimize(&canon, &prog, db.log(), &label, opt_limit);
-    let transforms = canon.len() * cpl_opt::PASSES.len();
-    let last_transform = (opt_limit.filter(|&n| n > 0))
-        .map(|n| cpl_opt::transform(n.min(transforms).max(1) - 1))
-        .filter(|&(i, _)| i < canon.len())
-        .map(|(i, pass)| format!("{}:{pass}", label(i)));
-    {
-        use cpl_ir::verify::{accounted, instances, Stage};
-        let g = &prog.globals;
-        let mut bad = instances(&canon, Stage::Canonical, g);
-        bad.extend(instances(&opt, Stage::Optimized, g));
-        bad.extend(
-            (canon.iter().zip(&opt).enumerate())
-                .flat_map(|(i, (c, o))| accounted(i, c, o, &proved))
-                .map(diag::Msg::internal),
-        );
-        if !bad.is_empty() {
-            return Err(link(&bad));
-        }
-    }
-    let lines = (prog.origins.iter())
-        .map(|o| f.loaded.program_line(o))
-        .collect();
-    let spans = (prog.origins.iter())
-        .map(|o| f.loaded.program_span(o))
-        .collect();
-    let items: &dyn cpl_items::views::Items = &*f.d;
-    cpl_ir::order::sort_in(&mut f.reach, items);
-    Ok(Compiled {
-        tables: tables(&prog, items),
-        prog,
-        lines,
-        spans,
-        canon,
-        opt,
-        proved,
-        limits: Limits::of(build.judge.as_ref()),
-        transforms,
-        last_transform,
-        reach: std::mem::take(&mut f.reach),
-    })
 }
 
 /// What `compile` checks and lowers, unit by unit, and every diagnostic: the editor's view of a

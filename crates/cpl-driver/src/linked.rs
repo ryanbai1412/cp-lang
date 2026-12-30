@@ -5,7 +5,7 @@
 //! `next_snapshot_keyed_queries` counts it until then.
 use crate::front::items::Source;
 use crate::program::Program;
-use crate::{compile, Diag};
+use crate::Diag;
 use cpl_base::build::{Build, Checks, Entry, Judge};
 use cpl_base::ids::FileId;
 use cpl_base::log::Topic;
@@ -14,9 +14,11 @@ use cpl_db::db::{Computing, Db, DbError, Query};
 mod const_queries;
 mod lowered;
 mod reach;
+mod staged;
 pub use const_queries::{ConstAt, ConstBatch, ConstReads, ConstValue};
 pub(crate) use const_queries::{MarkedRunTop, RunTop};
 pub use lowered::*;
+pub(crate) use staged::{Canonical, Staged};
 use std::sync::Arc;
 
 /// What a build is of: the root file, and each setting that changes the program built from it.
@@ -61,22 +63,16 @@ impl Query for Linked {
     type Key = BuildKey;
     type Value = Built;
     const NAME: &'static str = "program";
-    const STAGE: Topic = Topic::Link;
+    const STAGE: Topic = Topic::Opt;
     fn compute(db: &Computing<Self>, job: &BuildKey) -> Result<Built, DbError> {
         if db.input::<Source>(&job.root)?.is_none() {
             return Ok(Built(Err(Arc::from(Vec::new()))));
         }
-        let built = compile(
-            db,
-            &job.root,
-            job.events,
-            &Build {
-                judge: job.judge.clone(),
-                checks: job.checks,
-                entry: job.entry.clone(),
-            },
-            job.opt_limit,
-        );
+        let c = match db.get::<Canonical>(&job.staged())?.0 {
+            Ok(c) => c,
+            Err(ds) => return Ok(Built(Err(ds))),
+        };
+        let built = crate::staged::optimized(db, &c, &job.build(), job.opt_limit);
         Ok(Built(
             (built.map(|mut c| {
                 if job.bodies {

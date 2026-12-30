@@ -126,6 +126,7 @@ pub struct InstKey {
     pub sets: Vec<CSet>,
 }
 
+#[derive(Clone)]
 pub struct Program {
     pub insts: Vec<Func<CTy>>,
     pub index: BTreeMap<InstKey, usize>,

@@ -116,6 +116,19 @@ impl Show for crate::linked::Built {
         }
     }
 }
+/// Whether the stage ran clean: or the diagnostics that stopped it.
+impl<T> Show for crate::linked::Staged<T> {
+    fn show(&self, _: &dyn Names, out: &mut Shown) {
+        match &self.0 {
+            Ok(_) => out.field("ok", Val::Bool(true)),
+            Err(ds) => {
+                out.field("ok", Val::Bool(false));
+                let texts: Vec<String> = ds.iter().map(|d| d.to_string()).collect();
+                out.field("diags", Val::Text(format!("[{}]", texts.join(" | "))));
+            }
+        }
+    }
+}
 impl Show for crate::linked::OwnErrors {
     fn show(&self, names: &dyn Names, out: &mut Shown) {
         out.seq("errors", self.errors.values().flatten(), names);
