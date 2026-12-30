@@ -249,6 +249,12 @@ tooling built on it needs (Ryan, 2026-12-28):
      first walks moved had skipped parts: an E0805 leak inside a `fields(x)` walk was
      accepted (now a case), `free_vars` skipped an `Ordinal`'s operand, and `params_in`,
      `map_slots` and `consts_in` each skipped some of `Walked`, `Lent` and `Clo`.
+     Later moves found the same: `ground` called `Mut(var)` and `Lends(var)` ground,
+     `unify_now` compared `Lent`, `Ref`, `Walked`, `RangeEnds` and `Clo` with `==` (now one
+     structural arm), and `occurs`, `mentions`, `set_params` and `sets_in` missed some
+     parts. Two stops are deliberate and named in code: `unknown` does not look inside a
+     `Clo` (its type arguments never pick an impl; looking broke 8 fold cases), and the
+     E0319 growth walk keeps `Walked` opaque (link refuses a walk's growth, R08.2.13).
 9. **Goals each workstream is measured by** (2026-12-29): correct (0 wrong accepts or
    rejects), one semantics (backends never quietly differ), diagnostics (one root error, at
    the right node, with its reason and a fix that compiles), editor truth (every name
