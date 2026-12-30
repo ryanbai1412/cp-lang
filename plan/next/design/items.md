@@ -308,7 +308,10 @@ views it read, and `incr.signature-edit-local` fell 46 -> 1, `incr.impl-edit-loc
 and `incr.add-item-local` 47 -> 1. `decls` itself still recomputes on every edit; I4-I7 replace
 each `decl_read` projection with its per-item query. Rule: a `DbItems` view that reads
 `whole()` without first recording its `Read` is a soundness bug (`an_edit_a_kept_body_read_reruns_it`
-checks kept bodies against a fresh build).
+checks kept bodies against a fresh build). A view that answers an owned value takes it from `decl_read`'s
+answer rather than computing it twice; the projection still costs a cold `cpl check` of
+`std-models/rooted.cp` about 9% more CPU (1.72 s -> 1.88 s, release), paid back when I4-I7 stop
+recomputing `decls`.
 
 The checker's K8 (check.md section 8) is I3–I6. The library artifact is specified in
 `std-artifact.md` (migration steps p1.11 and p1.12, after I6); library items carry a `LibId`.

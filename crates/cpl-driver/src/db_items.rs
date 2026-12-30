@@ -19,18 +19,21 @@ use cpl_items::sym::Sym;
 use cpl_items::views;
 use cpl_syntax::grammar::{Decorator, RoleMember};
 use cpl_ty::ty::{FnId, StructId, TraitId, Ty};
-use read::{DeclRead, Read};
+use read::{DeclRead, Got, Read};
 use std::collections::BTreeMap;
 use std::hash::{Hash, Hasher};
 use std::sync::{Arc, Mutex, OnceLock};
 
 /// `scope`'s declarations, read from the db the first time a view needs them.
+/// Each `Read` a check made, by its hash, with its answer.
+type Recorded = BTreeMap<u64, Vec<(Read, Option<Got>)>>;
+
 pub(crate) struct DbItems<'a> {
     db: &'a Db,
     scope: Scope,
     whole: OnceLock<Arc<Decls>>,
     /// Each `Read` recorded, by its hash.
-    read: Mutex<BTreeMap<u64, Vec<Read>>>,
+    read: Mutex<Recorded>,
     basics: OnceLock<Arc<BasicsOf>>,
 }
 
@@ -93,20 +96,31 @@ impl<'a> DbItems<'a> {
             crate::answered::answered_or(self.db, got, Arc::default())
         })
     }
-    /// Records that the check read `r`, once per check.
-    fn read(&self, r: Read) {
+    /// Records that the check read `r`, once per check, and gives its answer.
+    fn read(&self, r: Read) -> Option<Got> {
         let mut h = std::hash::DefaultHasher::new();
         r.hash(&mut h);
-        let first = (self.read.lock()).is_ok_and(|mut seen| {
-            let same = seen.entry(h.finish()).or_default();
-            let first = !same.contains(&r);
-            if first {
-                same.push(r.clone());
-            }
-            first
-        });
-        if first {
-            let _ = self.db.get::<DeclRead>(&(self.scope.clone(), r));
+        let key = h.finish();
+        let seen = |r: &Read| -> Option<Option<Got>> {
+            let read = self.read.lock().ok()?;
+            let same = read.get(&key)?;
+            same.iter().find(|(s, _)| s == r).map(|(_, g)| g.clone())
+        };
+        if let Some(got) = seen(&r) {
+            return got;
+        }
+        let got = self.db.get::<DeclRead>(&(self.scope.clone(), r.clone()));
+        let got = crate::answered::answered_or(self.db, got.map(Some), None);
+        if let Ok(mut read) = self.read.lock() {
+            read.entry(key).or_default().push((r, got.clone()));
+        }
+        got
+    }
+    /// `r`'s answer, recorded, or `whole`'s when `decl_read` gave none.
+    fn answer<T: Clone + 'static>(&self, r: Read, whole: impl FnOnce(&Decls) -> T) -> T {
+        match self.read(r).as_ref().and_then(Got::get::<T>) {
+            Some(t) => t.clone(),
+            None => whole(self.whole()),
         }
     }
     /// The domains decls declares, and the `domain C`s fns' results bind, with their names.
@@ -153,8 +167,9 @@ impl views::Texts for DbItems<'_> {
 
 impl cpl_items::paths::Paths for DbItems<'_> {
     fn path(&self, no: ItemNo) -> Option<String> {
-        self.read(Read::PathsPath(no));
-        <Decls as cpl_items::paths::Paths>::path(self.whole(), no)
+        self.answer(Read::PathsPath(no), |w| {
+            <Decls as cpl_items::paths::Paths>::path(w, no)
+        })
     }
 }
 
@@ -176,16 +191,18 @@ impl views::Items for DbItems<'_> {
         <Decls as views::Items>::t(self.whole(), id)
     }
     fn struct_ids(&self) -> Vec<StructId> {
-        self.read(Read::ItemsStructIds());
-        <Decls as views::Items>::struct_ids(self.whole())
+        self.answer(Read::ItemsStructIds(), |w| {
+            <Decls as views::Items>::struct_ids(w)
+        })
     }
     fn imp(&self, i: cpl_items::decls::ImplId) -> &ImplDecl {
         self.read(Read::ItemsImp(i));
         <Decls as views::Items>::imp(self.whole(), i)
     }
     fn impl_row(&self, i: cpl_items::decls::ImplId) -> usize {
-        self.read(Read::ItemsImplRow(i));
-        <Decls as views::Items>::impl_row(self.whole(), i)
+        self.answer(Read::ItemsImplRow(i), |w| {
+            <Decls as views::Items>::impl_row(w, i)
+        })
     }
     fn context_key(&self, id: cpl_items::decls::ContextId) -> &cpl_base::ids::ItemKey {
         self.read(Read::ItemsContextKey(id));
@@ -196,8 +213,9 @@ impl views::Items for DbItems<'_> {
         <Decls as views::Items>::context(self.whole(), id)
     }
     fn top_name(&self, g: cpl_ty::ty::TopValueId) -> Option<Sym> {
-        self.read(Read::ItemsTopName(g));
-        <Decls as views::Items>::top_name(self.whole(), g)
+        self.answer(Read::ItemsTopName(g), |w| {
+            <Decls as views::Items>::top_name(w, g)
+        })
     }
     fn impls_by_trait(&self, tr: TraitId) -> &[cpl_items::decls::ImplId] {
         self.read(Read::ItemsImplsByTrait(tr));
@@ -212,8 +230,9 @@ impl views::Items for DbItems<'_> {
         <Decls as views::Items>::impls_by_trait_head(self.whole(), tr, head)
     }
     fn dom_rows(&self, k: &cpl_ty::ty::DomId) -> Vec<ImplDecl> {
-        self.read(Read::ItemsDomRows(k.clone()));
-        <Decls as views::Items>::dom_rows(self.whole(), k)
+        self.answer(Read::ItemsDomRows(k.clone()), |w| {
+            <Decls as views::Items>::dom_rows(w, k)
+        })
     }
     fn ranked(&self, tr: TraitId) -> Option<&[cpl_items::decls::ImplId]> {
         self.read(Read::ItemsRanked(tr));
@@ -224,71 +243,83 @@ impl views::Items for DbItems<'_> {
         <Decls as views::Items>::impls_named(self.whole(), name)
     }
     fn live(&self, i: cpl_items::decls::ImplId) -> bool {
-        self.read(Read::ItemsLive(i));
-        <Decls as views::Items>::live(self.whole(), i)
+        self.answer(Read::ItemsLive(i), |w| <Decls as views::Items>::live(w, i))
     }
     fn fns_of(&self, item: &cpl_base::ids::ItemId) -> &[FnId] {
         self.read(Read::ItemsFnsOf(item.clone()));
         <Decls as views::Items>::fns_of(self.whole(), item)
     }
     fn impl_traits(&self, t: &Ty) -> Vec<TraitId> {
-        self.read(Read::ItemsImplTraits(t.clone()));
-        <Decls as views::Items>::impl_traits(self.whole(), t)
+        self.answer(Read::ItemsImplTraits(t.clone()), |w| {
+            <Decls as views::Items>::impl_traits(w, t)
+        })
     }
     fn fn_place(&self, f: FnId) -> usize {
-        self.read(Read::ItemsFnPlace(f));
-        <Decls as views::Items>::fn_place(self.whole(), f)
+        self.answer(Read::ItemsFnPlace(f), |w| {
+            <Decls as views::Items>::fn_place(w, f)
+        })
     }
     fn struct_place(&self, s: StructId) -> usize {
-        self.read(Read::ItemsStructPlace(s));
-        <Decls as views::Items>::struct_place(self.whole(), s)
+        self.answer(Read::ItemsStructPlace(s), |w| {
+            <Decls as views::Items>::struct_place(w, s)
+        })
     }
     fn trait_place(&self, t: TraitId) -> usize {
-        self.read(Read::ItemsTraitPlace(t));
-        <Decls as views::Items>::trait_place(self.whole(), t)
+        self.answer(Read::ItemsTraitPlace(t), |w| {
+            <Decls as views::Items>::trait_place(w, t)
+        })
     }
     fn context_place(&self, c: cpl_items::decls::ContextId) -> usize {
-        self.read(Read::ItemsContextPlace(c));
-        <Decls as views::Items>::context_place(self.whole(), c)
+        self.answer(Read::ItemsContextPlace(c), |w| {
+            <Decls as views::Items>::context_place(w, c)
+        })
     }
 }
 
 impl views::Names for DbItems<'_> {
     fn named(&self, m: ModId, name: Sym) -> Option<Named> {
-        self.read(Read::NamesNamed(m, name));
-        <Decls as views::Names>::named(self.whole(), m, name)
+        self.answer(Read::NamesNamed(m, name), |w| {
+            <Decls as views::Names>::named(w, m, name)
+        })
     }
     fn export(&self, m: ModId, name: Sym) -> Option<(Named, bool)> {
-        self.read(Read::NamesExport(m, name));
-        <Decls as views::Names>::export(self.whole(), m, name)
+        self.answer(Read::NamesExport(m, name), |w| {
+            <Decls as views::Names>::export(w, m, name)
+        })
     }
     fn is_ambiguous(&self, m: ModId, name: Sym) -> bool {
-        self.read(Read::NamesIsAmbiguous(m, name));
-        <Decls as views::Names>::is_ambiguous(self.whole(), m, name)
+        self.answer(Read::NamesIsAmbiguous(m, name), |w| {
+            <Decls as views::Names>::is_ambiguous(w, m, name)
+        })
     }
     fn free_form(&self, m: ModId, name: Sym) -> Option<(TraitId, Sym)> {
-        self.read(Read::NamesFreeForm(m, name));
-        <Decls as views::Names>::free_form(self.whole(), m, name)
+        self.answer(Read::NamesFreeForm(m, name), |w| {
+            <Decls as views::Names>::free_form(w, m, name)
+        })
     }
     fn top_value(&self, m: ModId, name: Sym) -> Option<cpl_ty::ty::TopValueId> {
-        self.read(Read::NamesTopValue(m, name));
-        <Decls as views::Names>::top_value(self.whole(), m, name)
+        self.answer(Read::NamesTopValue(m, name), |w| {
+            <Decls as views::Names>::top_value(w, m, name)
+        })
     }
     fn names(&self, m: ModId) -> Vec<(Sym, Named)> {
-        self.read(Read::NamesNames(m));
-        <Decls as views::Names>::names(self.whole(), m)
+        self.answer(Read::NamesNames(m), |w| {
+            <Decls as views::Names>::names(w, m)
+        })
     }
     fn exporters(&self, name: Sym) -> Vec<ModId> {
-        self.read(Read::NamesExporters(name));
-        <Decls as views::Names>::exporters(self.whole(), name)
+        self.answer(Read::NamesExporters(name), |w| {
+            <Decls as views::Names>::exporters(w, name)
+        })
     }
     fn module_name(&self, m: ModId) -> &str {
         self.read(Read::NamesModuleName(m));
         <Decls as views::Names>::module_name(self.whole(), m)
     }
     fn of_program(&self, m: ModId) -> bool {
-        self.read(Read::NamesOfProgram(m));
-        <Decls as views::Names>::of_program(self.whole(), m)
+        self.answer(Read::NamesOfProgram(m), |w| {
+            <Decls as views::Names>::of_program(w, m)
+        })
     }
     fn statements(&self, m: ModId) -> &[cpl_base::ids::ItemId] {
         self.read(Read::NamesStatements(m));
@@ -317,8 +348,9 @@ impl views::ItemErrors for DbItems<'_> {
 
 impl views::FnFacts for DbItems<'_> {
     fn writes_cache(&self, f: FnId) -> bool {
-        self.read(Read::FnFactsWritesCache(f));
-        <Decls as views::FnFacts>::writes_cache(self.whole(), f)
+        self.answer(Read::FnFactsWritesCache(f), |w| {
+            <Decls as views::FnFacts>::writes_cache(w, f)
+        })
     }
     fn overloads(&self, first: FnId) -> &[FnId] {
         self.read(Read::FnFactsOverloads(first));
@@ -337,90 +369,110 @@ impl views::FnFacts for DbItems<'_> {
         <Decls as views::FnFacts>::ordered_params(self.whole(), f)
     }
     fn memo_clear(&self, f: FnId) -> Option<FnId> {
-        self.read(Read::FnFactsMemoClear(f));
-        <Decls as views::FnFacts>::memo_clear(self.whole(), f)
+        self.answer(Read::FnFactsMemoClear(f), |w| {
+            <Decls as views::FnFacts>::memo_clear(w, f)
+        })
     }
     fn ret_hole(&self, f: FnId) -> bool {
-        self.read(Read::FnFactsRetHole(f));
-        <Decls as views::FnFacts>::ret_hole(self.whole(), f)
+        self.answer(Read::FnFactsRetHole(f), |w| {
+            <Decls as views::FnFacts>::ret_hole(w, f)
+        })
     }
     fn refused(&self, f: FnId) -> bool {
-        self.read(Read::FnFactsRefused(f));
-        <Decls as views::FnFacts>::refused(self.whole(), f)
+        self.answer(Read::FnFactsRefused(f), |w| {
+            <Decls as views::FnFacts>::refused(w, f)
+        })
     }
     fn body_rejected(&self, f: FnId) -> bool {
-        self.read(Read::FnFactsBodyRejected(f));
-        <Decls as views::FnFacts>::body_rejected(self.whole(), f)
+        self.answer(Read::FnFactsBodyRejected(f), |w| {
+            <Decls as views::FnFacts>::body_rejected(w, f)
+        })
     }
     fn arg_may_be_domain(&self, tr: TraitId, j: usize) -> bool {
-        self.read(Read::FnFactsArgMayBeDomain(tr, j));
-        <Decls as views::FnFacts>::arg_may_be_domain(self.whole(), tr, j)
+        self.answer(Read::FnFactsArgMayBeDomain(tr, j), |w| {
+            <Decls as views::FnFacts>::arg_may_be_domain(w, tr, j)
+        })
     }
     fn place_pair(&self, f: FnId) -> Option<FnId> {
-        self.read(Read::FnFactsPlacePair(f));
-        <Decls as views::FnFacts>::place_pair(self.whole(), f)
+        self.answer(Read::FnFactsPlacePair(f), |w| {
+            <Decls as views::FnFacts>::place_pair(w, f)
+        })
     }
 }
 
 impl views::RoleStructs for DbItems<'_> {
     fn role_struct(&self, r: Role) -> Option<StructId> {
-        self.read(Read::RoleStructsRoleStruct(r));
-        <Decls as views::RoleStructs>::role_struct(self.whole(), r)
+        self.answer(Read::RoleStructsRoleStruct(r), |w| {
+            <Decls as views::RoleStructs>::role_struct(w, r)
+        })
     }
 }
 
 impl views::RoleRows for DbItems<'_> {
     fn role_trait(&self, r: Role) -> Option<TraitId> {
-        self.read(Read::RoleRowsRoleTrait(r));
-        <Decls as views::RoleRows>::role_trait(self.whole(), r)
+        self.answer(Read::RoleRowsRoleTrait(r), |w| {
+            <Decls as views::RoleRows>::role_trait(w, r)
+        })
     }
     fn role_fn(&self, r: Role) -> Option<FnId> {
-        self.read(Read::RoleRowsRoleFn(r));
-        <Decls as views::RoleRows>::role_fn(self.whole(), r)
+        self.answer(Read::RoleRowsRoleFn(r), |w| {
+            <Decls as views::RoleRows>::role_fn(w, r)
+        })
     }
     fn marked(&self, f: FnId, d: Decorator) -> bool {
-        self.read(Read::RoleRowsMarked(f, d));
-        <Decls as views::RoleRows>::marked(self.whole(), f, d)
+        self.answer(Read::RoleRowsMarked(f, d), |w| {
+            <Decls as views::RoleRows>::marked(w, f, d)
+        })
     }
     fn binary_operator(&self, op: Sym) -> Option<FnId> {
-        self.read(Read::RoleRowsBinaryOperator(op));
-        <Decls as views::RoleRows>::binary_operator(self.whole(), op)
+        self.answer(Read::RoleRowsBinaryOperator(op), |w| {
+            <Decls as views::RoleRows>::binary_operator(w, op)
+        })
     }
     fn unary_operator(&self, op: Sym) -> Option<FnId> {
-        self.read(Read::RoleRowsUnaryOperator(op));
-        <Decls as views::RoleRows>::unary_operator(self.whole(), op)
+        self.answer(Read::RoleRowsUnaryOperator(op), |w| {
+            <Decls as views::RoleRows>::unary_operator(w, op)
+        })
     }
     fn operator_traits(&self, op: Sym) -> Vec<TraitId> {
-        self.read(Read::RoleRowsOperatorTraits(op));
-        <Decls as views::RoleRows>::operator_traits(self.whole(), op)
+        self.answer(Read::RoleRowsOperatorTraits(op), |w| {
+            <Decls as views::RoleRows>::operator_traits(w, op)
+        })
     }
     fn operator_method(&self, tr: TraitId) -> Option<(Sym, FnId)> {
-        self.read(Read::RoleRowsOperatorMethod(tr));
-        <Decls as views::RoleRows>::operator_method(self.whole(), tr)
+        self.answer(Read::RoleRowsOperatorMethod(tr), |w| {
+            <Decls as views::RoleRows>::operator_method(w, tr)
+        })
     }
     fn literal_trait(&self, op: Sym) -> Option<TraitId> {
-        self.read(Read::RoleRowsLiteralTrait(op));
-        <Decls as views::RoleRows>::literal_trait(self.whole(), op)
+        self.answer(Read::RoleRowsLiteralTrait(op), |w| {
+            <Decls as views::RoleRows>::literal_trait(w, op)
+        })
     }
     fn walk(&self, tr: TraitId) -> Option<(Sym, FnId)> {
-        self.read(Read::RoleRowsWalk(tr));
-        <Decls as views::RoleRows>::walk(self.whole(), tr)
+        self.answer(Read::RoleRowsWalk(tr), |w| {
+            <Decls as views::RoleRows>::walk(w, tr)
+        })
     }
     fn own_walk(&self, tr: TraitId) -> Option<(Sym, FnId)> {
-        self.read(Read::RoleRowsOwnWalk(tr));
-        <Decls as views::RoleRows>::own_walk(self.whole(), tr)
+        self.answer(Read::RoleRowsOwnWalk(tr), |w| {
+            <Decls as views::RoleRows>::own_walk(w, tr)
+        })
     }
     fn role_member(&self, m: RoleMember) -> Option<(Sym, FnId)> {
-        self.read(Read::RoleRowsRoleMember(m));
-        <Decls as views::RoleRows>::role_member(self.whole(), m)
+        self.answer(Read::RoleRowsRoleMember(m), |w| {
+            <Decls as views::RoleRows>::role_member(w, m)
+        })
     }
     fn is_operator_trait(&self, tr: TraitId) -> bool {
-        self.read(Read::RoleRowsIsOperatorTrait(tr));
-        <Decls as views::RoleRows>::is_operator_trait(self.whole(), tr)
+        self.answer(Read::RoleRowsIsOperatorTrait(tr), |w| {
+            <Decls as views::RoleRows>::is_operator_trait(w, tr)
+        })
     }
     fn operator_of(&self, tr: TraitId) -> Option<Sym> {
-        self.read(Read::RoleRowsOperatorOf(tr));
-        <Decls as views::RoleRows>::operator_of(self.whole(), tr)
+        self.answer(Read::RoleRowsOperatorOf(tr), |w| {
+            <Decls as views::RoleRows>::operator_of(w, tr)
+        })
     }
 }
 
@@ -430,47 +482,55 @@ impl views::MarkSearches for DbItems<'_> {
         <Decls as views::MarkSearches>::index_fns(self.whole(), on)
     }
     fn index_key(&self, params: usize) -> Option<StructId> {
-        self.read(Read::MarkSearchesIndexKey(params));
-        <Decls as views::MarkSearches>::index_key(self.whole(), params)
+        self.answer(Read::MarkSearchesIndexKey(params), |w| {
+            <Decls as views::MarkSearches>::index_key(w, params)
+        })
     }
     fn index_view(&self, s: StructId) -> bool {
-        self.read(Read::MarkSearchesIndexView(s));
-        <Decls as views::MarkSearches>::index_view(self.whole(), s)
+        self.answer(Read::MarkSearchesIndexView(s), |w| {
+            <Decls as views::MarkSearches>::index_view(w, s)
+        })
     }
     fn coercion(&self, from: StructId, to: StructId, lent: bool) -> Option<FnId> {
-        self.read(Read::MarkSearchesCoercion(from, to, lent));
-        <Decls as views::MarkSearches>::coercion(self.whole(), from, to, lent)
+        self.answer(Read::MarkSearchesCoercion(from, to, lent), |w| {
+            <Decls as views::MarkSearches>::coercion(w, from, to, lent)
+        })
     }
     fn view(&self, from: StructId) -> Option<FnId> {
-        self.read(Read::MarkSearchesView(from));
-        <Decls as views::MarkSearches>::view(self.whole(), from)
+        self.answer(Read::MarkSearchesView(from), |w| {
+            <Decls as views::MarkSearches>::view(w, from)
+        })
     }
     fn marked_from_op(&self, s: StructId) -> &[FnId] {
         self.read(Read::MarkSearchesMarkedFromOp(s));
         <Decls as views::MarkSearches>::marked_from_op(self.whole(), s)
     }
     fn traces(&self, f: FnId) -> bool {
-        self.read(Read::MarkSearchesTraces(f));
-        <Decls as views::MarkSearches>::traces(self.whole(), f)
+        self.answer(Read::MarkSearchesTraces(f), |w| {
+            <Decls as views::MarkSearches>::traces(w, f)
+        })
     }
     fn pattern_of(&self, s: StructId) -> Option<FnId> {
-        self.read(Read::MarkSearchesPatternOf(s));
-        <Decls as views::MarkSearches>::pattern_of(self.whole(), s)
+        self.answer(Read::MarkSearchesPatternOf(s), |w| {
+            <Decls as views::MarkSearches>::pattern_of(w, s)
+        })
     }
 }
 
 impl views::Shapes for DbItems<'_> {
     fn n_sets(&self, s: StructId) -> usize {
-        self.read(Read::ShapesNSets(s));
-        <Decls as views::Shapes>::n_sets(self.whole(), s)
+        self.answer(Read::ShapesNSets(s), |w| {
+            <Decls as views::Shapes>::n_sets(w, s)
+        })
     }
     fn value_params(&self, s: StructId) -> &[usize] {
         self.read(Read::ShapesValueParams(s));
         <Decls as views::Shapes>::value_params(self.whole(), s)
     }
     fn n_params(&self, s: StructId) -> usize {
-        self.read(Read::ShapesNParams(s));
-        <Decls as views::Shapes>::n_params(self.whole(), s)
+        self.answer(Read::ShapesNParams(s), |w| {
+            <Decls as views::Shapes>::n_params(w, s)
+        })
     }
     fn struct_defaults(&self, s: StructId) -> Option<&Vec<Option<Ty>>> {
         self.read(Read::ShapesStructDefaults(s));
@@ -481,36 +541,44 @@ impl views::Shapes for DbItems<'_> {
         <Decls as views::Shapes>::owned_params(self.whole(), s)
     }
     fn by_arity(&self, s: StructId, n: usize) -> StructId {
-        self.read(Read::ShapesByArity(s, n));
-        <Decls as views::Shapes>::by_arity(self.whole(), s, n)
+        self.answer(Read::ShapesByArity(s, n), |w| {
+            <Decls as views::Shapes>::by_arity(w, s, n)
+        })
     }
     fn tuple(&self, n: usize) -> Option<StructId> {
-        self.read(Read::ShapesTuple(n));
-        <Decls as views::Shapes>::tuple(self.whole(), n)
+        self.answer(Read::ShapesTuple(n), |w| {
+            <Decls as views::Shapes>::tuple(w, n)
+        })
     }
     fn record(&self, fields: &[Sym]) -> Option<StructId> {
-        self.read(Read::ShapesRecord(fields.to_vec()));
-        <Decls as views::Shapes>::record(self.whole(), fields)
+        self.answer(Read::ShapesRecord(fields.to_vec()), |w| {
+            <Decls as views::Shapes>::record(w, fields)
+        })
     }
     fn record_fields(&self, s: StructId) -> Option<Vec<Sym>> {
-        self.read(Read::ShapesRecordFields(s));
-        <Decls as views::Shapes>::record_fields(self.whole(), s)
+        self.answer(Read::ShapesRecordFields(s), |w| {
+            <Decls as views::Shapes>::record_fields(w, s)
+        })
     }
     fn field_names(&self, s: StructId) -> Vec<Sym> {
-        self.read(Read::ShapesFieldNames(s));
-        <Decls as views::Shapes>::field_names(self.whole(), s)
+        self.answer(Read::ShapesFieldNames(s), |w| {
+            <Decls as views::Shapes>::field_names(w, s)
+        })
     }
     fn member(&self, m: Sym) -> Option<StructId> {
-        self.read(Read::ShapesMember(m));
-        <Decls as views::Shapes>::member(self.whole(), m)
+        self.answer(Read::ShapesMember(m), |w| {
+            <Decls as views::Shapes>::member(w, m)
+        })
     }
     fn variant(&self, e: StructId, name: Sym) -> Option<usize> {
-        self.read(Read::ShapesVariant(e, name));
-        <Decls as views::Shapes>::variant(self.whole(), e, name)
+        self.answer(Read::ShapesVariant(e, name), |w| {
+            <Decls as views::Shapes>::variant(w, e, name)
+        })
     }
     fn variants(&self, e: StructId) -> Vec<Sym> {
-        self.read(Read::ShapesVariants(e));
-        <Decls as views::Shapes>::variants(self.whole(), e)
+        self.answer(Read::ShapesVariants(e), |w| {
+            <Decls as views::Shapes>::variants(w, e)
+        })
     }
 }
 
@@ -520,24 +588,28 @@ impl views::Methods for DbItems<'_> {
         <Decls as views::Methods>::methods_named(self.whole(), name)
     }
     fn method_names(&self) -> Vec<Sym> {
-        self.read(Read::MethodsMethodNames());
-        <Decls as views::Methods>::method_names(self.whole())
+        self.answer(Read::MethodsMethodNames(), |w| {
+            <Decls as views::Methods>::method_names(w)
+        })
     }
     fn shaped(&self, s: StructId, name: Sym) -> &[FnId] {
         self.read(Read::MethodsShaped(s, name));
         <Decls as views::Methods>::shaped(self.whole(), s, name)
     }
     fn traits_declaring(&self, name: Sym) -> Vec<TraitId> {
-        self.read(Read::MethodsTraitsDeclaring(name));
-        <Decls as views::Methods>::traits_declaring(self.whole(), name)
+        self.answer(Read::MethodsTraitsDeclaring(name), |w| {
+            <Decls as views::Methods>::traits_declaring(w, name)
+        })
     }
     fn renamed_from(&self, name: &str) -> Vec<FnId> {
-        self.read(Read::MethodsRenamedFrom(name.to_string()));
-        <Decls as views::Methods>::renamed_from(self.whole(), name)
+        self.answer(Read::MethodsRenamedFrom(name.to_string()), |w| {
+            <Decls as views::Methods>::renamed_from(w, name)
+        })
     }
     fn trait_fns(&self, tr: TraitId) -> Vec<(Sym, FnId)> {
-        self.read(Read::MethodsTraitFns(tr));
-        <Decls as views::Methods>::trait_fns(self.whole(), tr)
+        self.answer(Read::MethodsTraitFns(tr), |w| {
+            <Decls as views::Methods>::trait_fns(w, tr)
+        })
     }
 }
 
@@ -547,16 +619,19 @@ impl views::DomFacts for DbItems<'_> {
         <Decls as views::DomFacts>::top_dom(self.whole(), name)
     }
     fn top_dom_name(&self, c: &cpl_ty::ty::DomId) -> Option<Sym> {
-        self.read(Read::DomFactsTopDomName(c.clone()));
-        <Decls as views::DomFacts>::top_dom_name(self.whole(), c)
+        self.answer(Read::DomFactsTopDomName(c.clone()), |w| {
+            <Decls as views::DomFacts>::top_dom_name(w, c)
+        })
     }
     fn fresh_dom(&self, c: &cpl_ty::ty::DomId) -> bool {
-        self.read(Read::DomFactsFreshDom(c.clone()));
-        <Decls as views::DomFacts>::fresh_dom(self.whole(), c)
+        self.answer(Read::DomFactsFreshDom(c.clone()), |w| {
+            <Decls as views::DomFacts>::fresh_dom(w, c)
+        })
     }
     fn seen(&self, m: ModId) -> bool {
-        self.read(Read::DomFactsSeen(m));
-        <Decls as views::DomFacts>::seen(self.whole(), m)
+        self.answer(Read::DomFactsSeen(m), |w| {
+            <Decls as views::DomFacts>::seen(w, m)
+        })
     }
 }
 
@@ -570,23 +645,27 @@ impl views::TypeTables for DbItems<'_> {
         <Decls as views::TypeTables>::konst(self.whole(), id)
     }
     fn core_type(&self, n: cpl_items::sym::Sym) -> Option<cpl_items::decls::CoreType> {
-        self.read(Read::TypeTablesCoreType(n));
-        <Decls as views::TypeTables>::core_type(self.whole(), n)
+        self.answer(Read::TypeTablesCoreType(n), |w| {
+            <Decls as views::TypeTables>::core_type(w, n)
+        })
     }
     fn top_value(
         &self,
         name: cpl_items::sym::Sym,
     ) -> Option<(cpl_ty::ty::TopValueId, cpl_items::decls::TopValue)> {
-        self.read(Read::TypeTablesTopValue(name));
-        <Decls as views::TypeTables>::top_value(self.whole(), name)
+        self.answer(Read::TypeTablesTopValue(name), |w| {
+            <Decls as views::TypeTables>::top_value(w, name)
+        })
     }
     fn operator(&self, op: cpl_items::sym::Sym) -> Option<FnId> {
-        self.read(Read::TypeTablesOperator(op));
-        <Decls as views::TypeTables>::operator(self.whole(), op)
+        self.answer(Read::TypeTablesOperator(op), |w| {
+            <Decls as views::TypeTables>::operator(w, op)
+        })
     }
     fn getter(&self, m: cpl_items::sym::Sym) -> Option<FnId> {
-        self.read(Read::TypeTablesGetter(m));
-        <Decls as views::TypeTables>::getter(self.whole(), m)
+        self.answer(Read::TypeTablesGetter(m), |w| {
+            <Decls as views::TypeTables>::getter(w, m)
+        })
     }
     fn top_type(&self, name: cpl_items::sym::Sym) -> Option<(&cpl_base::ids::ItemId, &Ty)> {
         self.read(Read::TypeTablesTopType(name));

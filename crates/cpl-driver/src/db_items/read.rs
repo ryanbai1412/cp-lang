@@ -169,6 +169,13 @@ impl<T: PartialEq + Send + Sync + 'static> Same for T {
     }
 }
 
+impl Got {
+    /// The answer, when it is a `T`.
+    pub(crate) fn get<T: 'static>(&self) -> Option<&T> {
+        self.0.any().downcast_ref()
+    }
+}
+
 fn got<T: PartialEq + Send + Sync + 'static>(t: T) -> Got {
     Got(Arc::new(t))
 }
