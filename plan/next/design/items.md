@@ -463,8 +463,10 @@ never persisted (std-artifact.md section 3), so they stay. What keeps `Decls` wh
 `methods_named`, `alias`, `konst`, ...) after recording their `decl_read`. The route from here:
 (a) `signature(scope, item)`: the item's fn, struct, trait and impl rows, projected once per
 scope from an item-keyed index of its `Decls`, cut off by value; (b) `module_index(scope,
-module)`: its impls, marks, role claims, records and variadics; (c) the views answer from (a)
-and (b) as `Arc`s held by the `DbItems` for the check, and `whole` goes; (d) the layer takes
+module)`: its impls, marks, role claims, records and variadics; (c) the views keep returning
+borrows (a check reads `f` 12M times and `t` 6M on std, too many for a db read each), but from
+the tables of the groups the scope sees, std's loaded per module, not from one program-wide
+`Decls`, so `whole` goes; (d) the layer takes
 std as (a) and (b), not as std's `Prepared`, which is what the artifact then persists (W4);
 (e) I7: the one-pass path, `merged_roles` and the monolith are deleted.
 
