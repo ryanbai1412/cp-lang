@@ -575,10 +575,7 @@ pub fn domain_impls(
             generics: generics.clone(),
             field_bounds: Vec::new(),
             bounds: (generics.iter())
-                .map(|g| BoundForm {
-                    param: *g,
-                    tr: TyForm::Named(tr, Vec::new()),
-                })
+                .map(|g| BoundForm::of(*g, TyForm::Named(tr, Vec::new())))
                 .collect(),
             trait_: Some(TyForm::Named(tr, Vec::new())),
             self_ty: record.clone(),

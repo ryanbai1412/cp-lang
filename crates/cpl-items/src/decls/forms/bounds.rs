@@ -27,10 +27,7 @@ impl Reader<'_> {
     pub(super) fn bounded(&mut self, p: &ast::GenericParam, out: &mut Vec<BoundForm>) -> Sym {
         let name = self.sym(p.name());
         for t in p.bound().iter().flat_map(|b| b.types().collect::<Vec<_>>()) {
-            out.push(BoundForm {
-                param: name,
-                tr: TyForm::Written(t),
-            });
+            out.push(BoundForm::of(name, TyForm::Written(t)));
         }
         name
     }
@@ -50,9 +47,10 @@ impl Reader<'_> {
             let trs: Vec<ast::Type> = p.bound().iter().flat_map(|b| b.types()).collect();
             if let (Some((via, of)), Some(f)) = (walked_param(&t), fields.as_deref_mut()) {
                 let (via, param) = (self.syms.intern(&via), self.syms.intern(&of));
+                let on = Some(ast::Type::Path(t.clone()));
                 for tr in trs {
-                    let tr = TyForm::Written(tr);
-                    f.push((via, BoundForm { param, tr }));
+                    let (tr, on) = (TyForm::Written(tr), on.clone());
+                    f.push((via, BoundForm { param, tr, on }));
                 }
                 continue;
             }
@@ -61,6 +59,7 @@ impl Reader<'_> {
                 out.push(BoundForm {
                     param,
                     tr: TyForm::Written(tr),
+                    on: Some(ast::Type::Path(t.clone())),
                 });
             }
         }

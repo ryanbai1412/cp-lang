@@ -2,7 +2,7 @@
 //! supertraits and its `where`s (R08.2.6), so checking never sees the alias.
 
 use super::*;
-use cpl_syntax::ast::{GenericArg, Type};
+use cpl_syntax::ast::{AstNode, GenericArg, Type};
 use std::collections::BTreeMap;
 
 /// Bound `tr` of `param`, written with `k` arguments, as the heads [`hidden_params`] reads: an
@@ -181,6 +181,7 @@ pub(super) fn stated(
         });
         let j = &mut nth_bound[k].1;
         let Some(i) = generics.iter().position(|g| *g == b.param) else {
+            unparam(cx, b, errors);
             *j += 1;
             continue;
         };
@@ -191,6 +192,17 @@ pub(super) fn stated(
     }
     let fields = field_bounds(cx, &f.field_bounds, generics, f.span, errors);
     (bounds, implied, fields)
+}
+
+/// A `where` bound on no parameter of its fn or impl: what it is on is read as a type, so a
+/// name that is none is E0204 where it is written (R08.2.1). `G.Arc` is a parameter's
+/// associated type, which its own bounds answer.
+fn unparam(cx: &mut TyCx, b: &forms::BoundForm, errors: &mut Vec<Msg>) {
+    if let Some(on @ Type::Path(p)) = &b.on {
+        if !tyconv::path_text(p).contains('.') {
+            tyconv::conv(cx, on, errors);
+        }
+    }
 }
 
 /// An impl's written bounds: each it states, what each says of associated types, and its
@@ -209,7 +221,13 @@ pub(super) fn impl_bounds(
     let mut implied = Vec::new();
     let mut nth: BTreeMap<u64, usize> = BTreeMap::new();
     for b in &form.bounds {
-        let i = generics.iter().position(|g| *g == b.param).unwrap_or(0);
+        let Some(i) = generics.iter().position(|g| *g == b.param).or_else(|| {
+            let dotted = cx.syms.text(b.param).contains('.');
+            unparam(cx, b, errors);
+            dotted.then_some(0)
+        }) else {
+            continue;
+        };
         if let Some(r) = trait_ref(cx, &b.tr, errors) {
             let j = nth.entry(b.param.0).or_insert(0);
             *j += bound_ref(d, r, i, (b.param, *j), hidden, (&mut ibounds, &mut implied));
@@ -230,6 +248,13 @@ pub(super) fn field_bounds(
     let mut fields = Vec::new();
     for (walk, b) in written {
         let i = generics.iter().position(|g| *g == b.param);
+        if i.is_none() {
+            let of = cx.syms.text(b.param).to_string();
+            let text = format!("`fields({of})` walks `{of}`, which is no type parameter here");
+            let span = b.on.as_ref().map_or(span, |t| t.syntax().span());
+            let msg = Msg::verdict(cpl_diag::codes::UNKNOWN_TYPE, text);
+            errors.push(Msg::at(cx.item.at(span), msg));
+        }
         if let (Some(param), Some(tr)) = (i, field_trait_ref(cx, &b.tr, errors)) {
             let (walk, at) = (*walk, cx.item.at(span));
             fields.push(FieldBound {

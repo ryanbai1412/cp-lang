@@ -134,10 +134,7 @@ fn impl_laws(imp: &ImplForm, lw: &Lawful, syms: &mut Syms) -> Option<(String, Im
             .and_then(|a| head(a, syms))
             .filter(|(p, a)| a.is_empty() && imp.generics.contains(p));
         if let Some((param, _)) = own {
-            let b = BoundForm {
-                param,
-                tr: b.tr.clone(),
-            };
+            let b = BoundForm::of(param, b.tr.clone());
             if !bounds.contains(&b) {
                 bounds.push(b);
             }

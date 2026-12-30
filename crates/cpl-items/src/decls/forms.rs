@@ -34,6 +34,20 @@ pub enum TyForm {
 pub struct BoundForm {
     pub param: Sym,
     pub tr: TyForm,
+    /// What a `where` bound is on, as written; a name in it no parameter has is read as a type,
+    /// so an unknown one is E0204 there.
+    pub on: Option<ast::Type>,
+}
+
+impl BoundForm {
+    /// `param: tr`, a bound no `where` states.
+    pub fn of(param: Sym, tr: TyForm) -> BoundForm {
+        BoundForm {
+            param,
+            tr,
+            on: None,
+        }
+    }
 }
 
 /// A decorator read once, at its node: what it is and the node, for its arguments and span.

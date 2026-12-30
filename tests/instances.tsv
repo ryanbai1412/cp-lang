@@ -4190,7 +4190,7 @@ traits/FromInt/Mod--from_int.cp	37	2	37
 traits/FromInt/Poly--from_int.cp	58	3	58
 traits/FromInt/Ratio--from_int.cp	42	3	42
 traits/FromOp/Comm--monoid.cp	34	2	34
-traits/FromOp/Each--monoid.cp	58	3	58
+traits/FromOp/Each--monoid.cp	57	3	57
 traits/FromOp/Monoid--extreme.cp	42	2	42
 traits/FromOp/Monoid--monoid.cp	32	2	32
 traits/FromOp/Monoid--multiplies.cp	38	2	38

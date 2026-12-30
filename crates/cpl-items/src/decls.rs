@@ -1327,10 +1327,7 @@ fn trait_typed(
         let g = syms.intern(&format!("{}.impl", syms.text(f.params[k].name)));
         let o = out.get_or_insert_with(|| f.clone());
         o.generics.push(g);
-        o.bounds.push(forms::BoundForm {
-            param: g,
-            tr: t.clone(),
-        });
+        o.bounds.push(forms::BoundForm::of(g, t.clone()));
         o.params[k].ty = Some(forms::TyForm::Named(g, Vec::new()));
     }
     out

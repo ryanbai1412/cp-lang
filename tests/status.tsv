@@ -7078,6 +7078,7 @@ core-08/field-bound-met-by-the-callers-own.cp	run	engine	pass
 core-08/field-bound-met-by-the-callers-own.cp	run	interp	pass	
 core-08/field-bound-not-stated-by-a-generic-caller-is-e0606.cp	check	next	pass	E0606: the fields of `U` are not known to implement `Eq` = help: add `where fields(U): Eq` to this fn
 core-08/field-bound-of-another-fn-is-e0204.cp	check	next	pass	E0204: `nope(..)` in a where bound is not the `fields` walk
+core-08/field-bound-on-an-unknown-name-is-e0204.cp	check	next	pass	E0204: `fields(U)` walks `U`, which is no type parameter here
 core-08/field-bound-unmet-at-a-call-is-e0606.cp	check	next	pass	E0606: field `f` of `P` is a `(Int) -> Int`, which does not implement `Eq` = help: `fields(..): Eq` asks it of every field
 core-08/field-trait-struct-opt-in.cp	check	next	pass	E0606: `Road` does not implement `HasW`
 core-08/field-trait.cp	check	next	pass	
@@ -7715,6 +7716,7 @@ core-08/unwritten-lambda-param-nothing-fixes-takes-int.cp	run	cpp	pass
 core-08/unwritten-lambda-param-nothing-fixes-takes-int.cp	run	engine	pass	
 core-08/unwritten-lambda-param-nothing-fixes-takes-int.cp	run	interp	pass	
 core-08/walk-of-a-field-that-grows-is-e0319.cp	check	next	pass	E0319: `a` reaches itself through a trait's fn or a field walk with a type or closure that grows on every call: it needs a new copy at every level, without end
+core-08/where-bound-on-an-unknown-name-is-e0204.cp	check	next	pass	E0204: unknown type `nope`
 core-08/while-const.cp	check	next	pass	E0107: a `while` test runs every round, so it can't be `const`
 core-09/acos-outside-domain-trap.cp	check	next	pass	
 core-09/acos-outside-domain-trap.cp	run	canonical	pass	
