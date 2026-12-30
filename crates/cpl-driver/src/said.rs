@@ -38,6 +38,8 @@ pub(crate) fn said_alone(
     keyed: &dyn check::Keyed,
     fns: Vec<ty::FnId>,
 ) -> Result<Vec<diag::Msg>, DbError> {
+    let judge = build.judge.clone();
+    let build = &build.checking();
     let mut said: Vec<diag::Msg> = Vec::new();
     let lends = db.get::<linked::OwnCheck>(&(scope.clone(), build.clone(), true))?;
     for id in fns.into_iter().filter(|&id| answered_alone(items, id)) {
@@ -45,7 +47,7 @@ pub(crate) fn said_alone(
             continue;
         };
         let low = db.get::<linked::Lowered>(&(scope.clone(), build.clone(), true, id))?;
-        let more = (a.0.said(build.judge.as_ref()).into_iter())
+        let more = (a.0.said(judge.as_ref()).into_iter())
             .chain(fn_said(keyed, facts, id))
             .chain(decided(keyed, id, &a.0.typed))
             .chain(low.map_or_else(Vec::new, |l| l.0.errors.clone()))

@@ -55,6 +55,8 @@ pub(crate) fn found(
     build: &Build,
     link: Option<bool>,
 ) -> Result<Found, DbError> {
+    let judge = build.judge.clone();
+    let build = &build.checking();
     let parsed = db.get::<ParsedClean>(root)?;
     let mut out: Vec<(Stage, Vec<diag::Msg>)> = Vec::new();
     // `std` is the db's own `StdLib`, which `decls` reads: decls reads no query that reads it.
@@ -63,7 +65,7 @@ pub(crate) fn found(
     let keyed = linked::DbKeyed::program(db, root, build);
     let values = keyed.values();
     let t = db.get::<linked::Top>(&(root.clone(), build.clone()))?.0;
-    let top_said = t.said(build.judge.as_ref());
+    let top_said = t.said(judge.as_ref());
     out.push((Stage::Check, top_said.clone()));
     let top_decided = check::top_decided(&keyed, &t.typed.calls);
     out.push((Stage::Check, top_decided.to_vec()));

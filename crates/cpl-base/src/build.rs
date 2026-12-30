@@ -72,6 +72,14 @@ pub struct Build {
 }
 
 impl Build {
+    /// What checking reads of this build: everything but the judge, which only what is said
+    /// of the answers (E0904) and the run's limits read (core-plan.md W3).
+    pub fn checking(&self) -> Build {
+        Build {
+            judge: None,
+            ..self.clone()
+        }
+    }
     /// A build of the file's top level.
     pub fn program(judge: Option<Judge>, checks: Checks) -> Build {
         Build {

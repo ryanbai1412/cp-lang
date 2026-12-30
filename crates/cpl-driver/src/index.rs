@@ -196,6 +196,7 @@ pub struct Shown {
 
 /// Each name token of program `root`'s own file under `build`, sorted by place.
 pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbError> {
+    let build = &build.checking();
     let mut out = Vec::new();
     let mut scopes = Vec::new();
     let mut written = Vec::new();

@@ -78,6 +78,7 @@ crates/cpl-check/src/instances.rs	fn run_by
 crates/cpl-check/src/instances.rs	fn uses_checks
 crates/cpl-check/src/instances.rs	struct BodyAnswer
 crates/cpl-check/src/instances.rs	struct CopyAsk
+crates/cpl-check/src/instances.rs	struct Peak
 crates/cpl-check/src/instances.rs	struct TopRead
 crates/cpl-check/src/key.rs	fn body_key
 crates/cpl-check/src/key.rs	struct BodyKey
@@ -108,7 +109,7 @@ crates/cpl-check/src/lib.rs	use cpl_ty::ty::{DomBody, DomId}
 crates/cpl-check/src/lib.rs	use domains::{DomInfo, Domains, Shown}
 crates/cpl-check/src/lib.rs	use free::{free_vars, group_free}
 crates/cpl-check/src/lib.rs	use growing::{growing, Grows}
-crates/cpl-check/src/lib.rs	use instances::{impl_ask, run_by, uses_checks, BodyAnswer, CopyAsk, TopRead}
+crates/cpl-check/src/lib.rs	use instances::{impl_ask, run_by, uses_checks, BodyAnswer, CopyAsk, Peak, TopRead}
 crates/cpl-check/src/lib.rs	use key::{body_key, BodyKey}
 crates/cpl-check/src/lib.rs	use members::{Offered, TypeFit}
 crates/cpl-check/src/lib.rs	use pattern::plain_name

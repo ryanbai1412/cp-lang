@@ -397,6 +397,8 @@ use std::sync::Arc;
 pub(crate) struct Reached<'a> {
     keyed: &'a linked::DbKeyed<'a>,
     build: Build,
+    /// The judge what is said of the bodies is measured against (E0904).
+    judge: Option<Judge>,
     items: &'a dyn cpl_items::views::Signatures,
     names: &'a dyn cpl_items::views::Names,
     facts: &'a dyn cpl_items::views::FnFacts,
@@ -451,7 +453,8 @@ impl<'a> Reached<'a> {
             .collect();
         let r = Reached {
             keyed,
-            build: build.clone(),
+            build: build.checking(),
+            judge: build.judge.clone(),
             items: d,
             names: d,
             facts: d,
@@ -566,7 +569,7 @@ impl<'a> Reached<'a> {
         match r {
             ir::FuncKey::Decl(g) => match keyed.body_answer(build, *g) {
                 Some(a) => (
-                    of_fn(*g, &a.said(build.judge.as_ref()), &a.typed),
+                    of_fn(*g, &a.said(self.judge.as_ref()), &a.typed),
                     errors(keyed.lowered_answer(build, *g)),
                 ),
                 None => Default::default(),
@@ -577,7 +580,7 @@ impl<'a> Reached<'a> {
                 };
                 match keyed.copy_answer(build, &ask) {
                     Some(a) => (
-                        of_fn(*g, &a.said(build.judge.as_ref()), &a.typed),
+                        of_fn(*g, &a.said(self.judge.as_ref()), &a.typed),
                         errors(keyed.lowered_copy(build, &ask)),
                     ),
                     None => Default::default(),

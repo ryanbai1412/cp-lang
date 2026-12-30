@@ -440,3 +440,32 @@ fn slow_the_core_plan_gates_hold_on_three_programs() {
     }
     assert!(over.is_empty(), "{}", over.join("\n"));
 }
+
+/// P2 (W3): checking reads no judge, so a build for another judge checks and lowers no body
+/// again; only what is said of the answers (E0904) and the run's limits read the judge.
+#[test]
+fn a_build_for_another_judge_checks_no_body_again() {
+    let (db, root) = alone(BASE, &Roots::std());
+    let judge = |mb| cpl_base::build::Judge {
+        name: format!("j{mb}"),
+        memory_mb: mb,
+    };
+    let _ = crate::compile(
+        &db,
+        &root,
+        false,
+        &Build::program(Some(judge(256)), Checks::CHECKED),
+        None,
+    );
+    let before = db.computed();
+    let _ = crate::compile(
+        &db,
+        &root,
+        false,
+        &Build::program(Some(judge(1)), Checks::CHECKED),
+        None,
+    );
+    let after = db.computed();
+    let n = |q: &str| after.get(q).copied().unwrap_or(0) - before.get(q).copied().unwrap_or(0);
+    assert_eq!((n("top"), n("body"), n("lowered")), (0, 0, 0));
+}
