@@ -47,11 +47,10 @@ fn an_edit_to_a_top_level_statement_checks_no_body() {
     assert_eq!(redone(&BASE.replace("print(h(3))", "print(h(4) + 1)")).0, 0);
 }
 
-/// incr.blank-line-local: 1 today, the body below the line, whose spans moved (target 0).
+/// incr.blank-line-local: a blank line between two items is in neither's text (P1).
 #[test]
-fn a_blank_line_above_an_item_checks_at_most_the_bodies_measured() {
-    let bodies = redone(&BASE.replace("fn g(y", "\nfn g(y")).0;
-    assert!(bodies <= 1, "{bodies} bodies");
+fn a_blank_line_between_items_checks_no_body() {
+    assert_eq!(redone(&BASE.replace("fn g(y", "\nfn g(y")), (0, 0));
 }
 
 /// A lowered fn carries no line (P1): a line added above every item lowers and marks none again.

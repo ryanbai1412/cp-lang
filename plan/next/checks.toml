@@ -1704,10 +1704,10 @@ id = "incr.blank-line-local"
 step = "p1.10"
 tier = "blocking"
 oracle = "a blank line inserted above item k recomputes no body query"
-# cpl-driver early_cutoff; the bound ratchets in check.md section 9: 1 body today (target 0).
+# cpl-driver early_cutoff: 0 bodies (the lexer puts blank lines before a dedent outside the block).
 built = true
 run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
-tests = "a_blank_line_above_an_item_checks_at_most_the_bodies_measured"
+tests = "a_blank_line_between_items_checks_no_body"
 
 [[check]]
 id = "incr.core-plan-gates"
