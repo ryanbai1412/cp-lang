@@ -11,31 +11,17 @@ use cpl_syntax::ast::{self as next, AstNode};
 
 impl crate::Infer<'_> {
     /// The name facts recorded since `names_len` said `from`, taken out.
-    pub(super) fn names_since(
-        &mut self,
-        from: (usize, usize),
-        params: &[(String, LocalId)],
-        decl: Option<Span>,
-    ) -> (Vec<Resolved>, Vec<Scoped>) {
-        (
-            self.resolved_since(from.0, params, decl),
-            self.scoped_since(from.1),
-        )
+    pub(super) fn names_since(&mut self, from: (usize, usize)) -> (Vec<Resolved>, Vec<Scoped>) {
+        (self.resolved_since(from.0), self.scoped_since(from.1))
     }
     /// The entries recorded since `from`, solved and in source order: one per token (R1), the
-    /// reads scope decides named from their binders, the parameters `params` of the fn at
-    /// `decl` among them.
-    pub(super) fn resolved_since(
-        &mut self,
-        from: usize,
-        params: &[(String, LocalId)],
-        decl: Option<Span>,
-    ) -> Vec<Resolved> {
+    /// reads scope decides named from their binders.
+    pub(super) fn resolved_since(&mut self, from: usize) -> Vec<Resolved> {
         let mut out = self.b.recorded.resolved.split_off(from);
         for r in &mut out {
             self.solve_fact(&mut r.to);
         }
-        self.derive_reads(&mut out, params, decl);
+        self.derive_reads(&mut out);
         let key = |r: &Resolved| r.at.clone();
         out.sort_by_key(key);
         debug_assert!(
@@ -54,14 +40,8 @@ impl crate::Infer<'_> {
         facts.binder(node).is_some()
     }
 
-    /// Adds to `facts` each read `scope_decides` kept out, as the variable its binder's fact names,
-    /// or as the parameter among `params` the header of the fn at `decl` declares.
-    pub(super) fn derive_reads(
-        &self,
-        facts: &mut Vec<Resolved>,
-        params: &[(String, LocalId)],
-        decl: Option<Span>,
-    ) {
+    /// Adds to `facts` each read `scope_decides` kept out, as the variable its binder's fact names.
+    pub(super) fn derive_reads(&self, facts: &mut Vec<Resolved>) {
         let mut out = Vec::new();
         // An item whose every fact was a read kept out has none in `facts`.
         let decided = self.b.recorded.decided.keys();
@@ -75,11 +55,8 @@ impl crate::Infer<'_> {
             let binds: BTreeMap<NodeId, Resolution> = here()
                 .filter_map(|r| Some((r.at.node, read_of(&r.to)?)))
                 .collect();
-            let header = self.header(item, params, decl);
             for &(read, binder) in &meets.locals {
-                let header = || header.get(&binder).map(|v| Resolution::Var(*v));
-                let to = binds.get(&binder).cloned().or_else(header);
-                if let (false, Some(to)) = (known.contains(&read), to) {
+                if let (false, Some(to)) = (known.contains(&read), binds.get(&binder).cloned()) {
                     let at = NodeRef {
                         item: item.clone(),
                         node: read,
@@ -91,14 +68,13 @@ impl crate::Infer<'_> {
         facts.extend(out);
     }
 
-    /// The variable of each parameter among `params` whose name a token of the header of
-    /// `item`'s fn at `decl` writes, by that token's id.
-    fn header(
-        &self,
-        item: &ItemId,
-        params: &[(String, LocalId)],
-        decl: Option<Span>,
-    ) -> BTreeMap<NodeId, VarRef> {
+    /// Records that each parameter's name in the header of `item`'s fn at `decl` binds its
+    /// variable, the receiver's among them: a read of one is then named from that fact.
+    pub(super) fn bind_header(&mut self, item: &ItemId, params: &[LocalId], decl: Option<Span>) {
+        let env = &self.b.env;
+        let params: Vec<(String, LocalId)> = (params.iter().chain(&env.self_local))
+            .map(|&l| (env.locals[l].name.clone(), l))
+            .collect();
         let it = decl.and_then(|d| Some((d, self.bodies.item(item)?)));
         let fd = it.and_then(|(d, it)| {
             (it.syntax().descendants())
@@ -106,14 +82,13 @@ impl crate::Infer<'_> {
                 .find(|f| f.syntax().span() == d)
         });
         let Some(list) = fd.and_then(|f| f.params()) else {
-            return BTreeMap::new();
+            return;
         };
-        (list.syntax().tokens())
-            .filter_map(|t| {
-                let (_, l) = params.iter().find(|(n, _)| n == t.text())?;
-                Some((t.id()?, VarRef::Local(*l)))
-            })
-            .collect()
+        for t in list.syntax().tokens() {
+            if let Some((_, l)) = params.iter().find(|(n, _)| n == t.text()) {
+                self.resolve(t.id(), Resolution::Binds(VarRef::Local(*l)));
+            }
+        }
     }
 }
 
@@ -134,7 +109,7 @@ fn read_of(to: &Resolution) -> Option<Resolution> {
     ))
 }
 
-/// The span of the fn whose body is `body`: where `derive_reads` finds its header.
+/// The span of the fn whose body is `body`: where `bind_header` finds its header.
 pub(super) fn decl_of(body: Option<&next::FnBody>) -> Option<Span> {
     let body = body.map(|b| match b {
         next::FnBody::Block(b) => b.syntax().clone(),
@@ -142,11 +117,4 @@ pub(super) fn decl_of(body: Option<&next::FnBody>) -> Option<Span> {
     });
     let fd = body.and_then(|b| b.ancestors().find_map(next::FnDecl::cast));
     fd.map(|fd| fd.syntax().span())
-}
-
-/// `f`'s parameters, its receiver among them, by name.
-pub(super) fn params_of(f: &crate::TypedFn) -> Vec<(String, LocalId)> {
-    (f.params.iter().chain(&f.self_local))
-        .map(|&l| (f.locals[l].name.clone(), l))
-        .collect()
 }

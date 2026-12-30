@@ -25,6 +25,10 @@ fn a_body_records_what_each_bare_name_resolved_to() {
         .collect();
     let want = vec![
         (
+            "a",
+            check::Resolution::Binds(ty::VarRef::Local(typed.params[0])),
+        ),
+        (
             "twice",
             check::Resolution::Fn {
                 fn_: named("twice"),
@@ -121,7 +125,7 @@ fn a_concrete_walk_token_is_one_fact_per_field() {
     // `print` reads `Show` at `Int`, then at `Str`; `f` is each field's own local.
     assert_eq!(
         got,
-        [("f", 2), ("p", 1), ("print", 2), ("f", 2)],
+        [("p", 1), ("f", 2), ("p", 1), ("print", 2), ("f", 2)],
         "{:?}",
         typed.resolved
     );
@@ -136,7 +140,12 @@ fn a_default_records_its_names_once_where_declared() {
     let got: Vec<_> = (typed.resolved.iter())
         .map(|r| text_at(src, "fn use_it", r.at.node))
         .collect();
-    assert_eq!(got, ["x", "x", "abs", "by", "n"], "{:?}", typed.resolved);
+    assert_eq!(
+        got,
+        ["n", "by", "x", "x", "abs", "by", "n"],
+        "{:?}",
+        typed.resolved
+    );
 }
 
 /// A member token records the field it reads or the method it calls, a getter included
@@ -163,7 +172,12 @@ fn a_member_records_its_field_or_method() {
         other => format!("{other:?}"),
     };
     let got: Vec<_> = (typed.resolved.iter())
-        .filter(|r| !matches!(r.to, check::Resolution::Var(_)))
+        .filter(|r| {
+            !matches!(
+                r.to,
+                check::Resolution::Var(_) | check::Resolution::Binds(_)
+            )
+        })
         .map(|r| (text_at(&src, "fn use_it", r.at.node), named(&r.to)))
         .collect();
     assert_eq!(
@@ -207,7 +221,7 @@ fn a_binder_and_its_uses_name_one_variable() {
         vec![("q", "binds"), ("q", "reads")],
         vec![("s", "binds"), ("s", "reads"), ("s", "reads")],
         vec![("x", "binds"), ("x", "reads")],
-        vec![("xs", "reads")],
+        vec![("xs", "binds"), ("xs", "reads")],
     ];
     assert_eq!(got, want);
 }
@@ -349,10 +363,6 @@ fn agreed_reads<'s>(src: &'s str, name: &str) -> Vec<&'s str> {
             let (text, met) = (text_at(src, &head, read), text_at(src, &head, binder));
             let agree = match (to(read), to(binder)) {
                 (Some(check::Resolution::Var(v)), Some(check::Resolution::Binds(b))) => v == b,
-                // A parameter's name is the header's, which items' `names` records.
-                (Some(check::Resolution::Var(ty::VarRef::Local(l))), None) => {
-                    typed.params.contains(&l) && typed.locals[l].name == met
-                }
                 _ => false,
             };
             assert!(
