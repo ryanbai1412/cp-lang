@@ -192,16 +192,21 @@ impl cpl_base::show::Show for GroupErrors {
 fn roots(db: &Db, scope: &Scope) -> Result<Vec<Option<FnId>>, DbError> {
     let d = declared(db, scope)?;
     let std = db.get::<StdDeclared>(&())?.0;
-    let of_std: BTreeSet<_> = std.fns.ids().collect();
     Ok(match scope {
         Scope::Program(_) => std::iter::once(None)
             .chain(
                 (d.fns.ids())
-                    .filter(|g| !of_std.contains(g) && answered_alone(&*d, *g))
+                    .filter(|g| !std.fns.has(*g) && answered_alone(&*d, *g))
                     .map(Some),
             )
             .collect(),
-        Scope::Std => of_std.iter().map(|g| Some(*g)).collect(),
+        Scope::Std => std
+            .fns
+            .ids()
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .map(Some)
+            .collect(),
     })
 }
 

@@ -370,11 +370,10 @@ impl Query for Growing {
             Scope::Std => d.fns.ids().collect(),
             Scope::Program(_) => {
                 let std = db.get::<StdDeclared>(&())?.0;
-                let of_std: std::collections::BTreeSet<_> = std.fns.ids().collect();
                 // Only bodies said alone root the search: a fn made for a record or written by
                 // the compiler grows only through a written fn's generic call, which reaches it.
                 (d.fns.ids())
-                    .filter(|g| !of_std.contains(g) && crate::answered_alone(&*d, *g))
+                    .filter(|g| !std.fns.has(*g) && crate::answered_alone(&*d, *g))
                     .collect()
             }
         };
