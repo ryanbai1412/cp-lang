@@ -271,7 +271,8 @@ crates/cpl-driver/src/host.rs	use crate::check::TypeFit
 crates/cpl-driver/src/host.rs	use crate::check_only::{CheckOnly, CheckedBody}
 crates/cpl-driver/src/host.rs	use crate::docs::{
 crates/cpl-driver/src/host.rs	use crate::dump::{Built, Dumped, Passes}
-crates/cpl-driver/src/host.rs	use crate::front::{preload_std, std_artifact, std_text_hash, Unloaded, Unwritten}
+crates/cpl-driver/src/host.rs	use crate::front::{preload_std, std_text_hash, Unloaded}
+crates/cpl-driver/src/host.rs	use crate::front::{std_artifact, Unwritten}
 crates/cpl-driver/src/host.rs	use crate::index::{Binding, Index, Indexed, Offer, OfferKind, Shown, Standing}
 crates/cpl-driver/src/host.rs	use crate::linked::BuildKey
 crates/cpl-driver/src/host.rs	use crate::program::{Grown, Program, Verdict}

@@ -6,7 +6,7 @@ use super::*;
 use cpl_base::ids::StableHasher;
 use cpl_db::db::Reads;
 use cpl_items::decls::{LibAnswers, ModuleAnswer, Prepared, Signature};
-use cpl_persist::{self as file, Head, Want};
+use cpl_persist::{self as file, Want};
 use std::hash::Hasher;
 
 /// The payload size an artifact is expected under: four times it is rejected unread.
@@ -135,7 +135,7 @@ pub fn std_artifact(db: &Db, build: u64) -> Result<Vec<u8>, Unwritten> {
     w.section(StdLibAnswers::NAME, unshared(libs.0));
     w.section(StdSignature::NAME, unshared(sigs.0));
     w.section(StdModuleAnswer::NAME, unshared(mods.0));
-    let head = Head {
+    let head = file::Head {
         key: build,
         lib_text_hash: std_text_hash(db)?,
     };

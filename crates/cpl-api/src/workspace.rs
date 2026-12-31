@@ -203,6 +203,7 @@ impl Workspace {
     }
 
     /// Std's answers written as an artifact for build `build`, made on a fork if not held.
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn std_artifact(&self, build: u64) -> Option<Vec<u8>> {
         host::std_artifact(&self.db.fork(), build).ok()
     }
