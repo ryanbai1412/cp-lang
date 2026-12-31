@@ -885,10 +885,10 @@ fn layer(
             }
             match (s, id) {
                 (Form::Struct(sd), Some(Named::Struct(id))) => {
-                    super::structs::struct_body(&mut d, mid, &item, id, sd)
+                    super::structs::push_struct(&mut d, mid, &item, id, sd)
                 }
                 (Form::Trait(t), Some(Named::Trait(id))) => {
-                    super::structs::trait_body(&mut d, mid, &item, id, t)
+                    super::structs::push_trait(&mut d, mid, &item, id, t)
                 }
                 (Form::Impl(form), id) => match &form.trait_ {
                     Some(tr) => {

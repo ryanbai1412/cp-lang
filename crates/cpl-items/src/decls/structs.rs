@@ -1,6 +1,7 @@
 //! Pass two of collecting declarations for a struct or a trait, read from its form: its fields'
 //! types and set parameters, its default type arguments, its associated types, its supertraits
 //! and its methods.
+use super::build::{FnOut, ItemOut};
 use super::forms::{FieldForm, StructForm, TraitForm, TyForm};
 use super::tyconv::{self, conv_form, input_bound, trait_ref, TyCx};
 use super::*;
@@ -11,7 +12,7 @@ use cpl_diag::msgs::check::FIELD_BOUND_FROM_INPUT_A_FIELD_S_BOUNDS;
 use cpl_syntax::ast::AstNode as _;
 
 /// The domains module `m`'s types may name, by name.
-pub(super) fn doms(d: &mut Decls, m: ModId) -> HashMap<Sym, Ty> {
+pub(super) fn doms(d: &Decls, m: ModId) -> HashMap<Sym, Ty> {
     d.doms_in(m)
 }
 
@@ -125,107 +126,33 @@ pub fn defaults_of(
     Some((tys, errors))
 }
 
-/// Struct `id`'s fields, bounds and methods.
-pub(super) fn struct_body(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId, sd: &StructForm) {
-    let doms = doms(d, mid);
-    let view = d.views[mid.0].clone();
-    let seen = std::cell::RefCell::new(Vec::new());
-    let mut cx = TyCx {
-        axes: None,
-        names: &*view,
-        env: &*d,
-        syms: &d.syms,
-        item: item.clone(),
-        generics: &sd.generics,
-        outer: &sd.generics,
-        args: None,
-        expanding: Vec::new(),
-        doms: super::tyconv::Doms::of(&doms),
-        scoped: &tyconv::unscoped,
-        self_ty: None,
-        self_name: None,
-        rows: None,
-        ret_slots: None,
-        next_set: Some(0),
-        top_ranges: None,
-        any_range: None,
-        seen: Some(&seen),
-    };
-    let mut errors = Vec::new();
-    let mut fields: Vec<(Sym, Ty)> = Vec::new();
-    for f in &sd.fields {
-        let bound = match &f.ty {
-            TyForm::Written(t) => input_bound(t, &d.top_values, &d.syms),
-            _ => None,
-        };
-        let ty = match bound {
-            Some((written, name)) => {
-                let field = d.syms.text(f.name).to_string();
-                let text = FIELD_BOUND_FROM_INPUT_A_FIELD_S_BOUNDS.say(&[&field, &written, &name]);
-                let at = item.at(ty_at(&f.ty, f.span));
-                let cause = super::tyconv::items_said(item, errors.len());
-                errors.push(Msg::at(at, Msg::verdict(FIELD_BOUND_FROM_INPUT, text)));
-                Ty::Error(cause)
-            }
-            None => conv_form(&mut cx, &super::shapes::unspelled(&f.ty), &mut errors),
-        };
-        fields.push((f.name, ty));
-    }
-    // Each method says a bound's errors; the struct keeps the bounds it names.
-    let bounds: Vec<(usize, TraitRef)> = (sd.bounds.iter())
-        .filter_map(|b| {
-            let i = sd.generics.iter().position(|g| *g == b.param)?;
-            Some((i, trait_ref(&mut cx, &b.tr, &mut Vec::new())?))
-        })
-        .collect();
-    let n_sets = cx.next_set.unwrap_or(0);
-    d.structs[id].bounds = bounds;
-    d.structs[id].type_names = seen.take();
-    struct_errors(d, id, errors);
-    if let Some(domain) = d.roles.domain {
-        let owned: Vec<usize> = d.structs[id].owned.iter().map(|o| o.0).collect();
-        d.structs[id].bounds.extend(owned.into_iter().map(|k| {
-            let r = TraitRef {
-                tr: domain,
-                args: Vec::new(),
-            };
-            (k, r)
-        }));
-    }
-    let self_ty = Ty::Struct(
-        id,
-        (0..sd.generics.len()).map(Ty::Param).collect(),
-        (0..n_sets).map(SetTy::Param).collect(),
-    );
-    let mut methods = crate::sym::SymMap::default();
-    for m in &sd.methods {
-        // The struct's bounds hold in each of its methods (`struct Range<D: Domain>`).
-        let mut f = m.clone();
-        f.bounds.splice(0..0, sd.bounds.iter().cloned());
-        let within = Within {
-            owner: Some(Owner::Struct(id)),
-            generics: &sd.generics,
-            sets: n_sets,
-            self_ty: Some(self_ty.clone()),
-            sig: None,
-        };
-        let fid = push_fn(d, mid, item.clone(), &f, within);
-        match methods.get(&f.name) {
-            Some(&first) => _ = d.join_overloads(first, fid, item, f.span),
-            None => _ = methods.insert(f.name, fid),
-        }
-    }
-    for l in &sd.laws {
-        let within = Within {
-            owner: Some(Owner::Struct(id)),
-            generics: &sd.generics,
-            sets: n_sets,
-            self_ty: Some(self_ty.clone()),
-            sig: None,
-        };
-        let fid = push_fn(d, mid, item.clone(), l, within);
-        d.structs[id].laws.push((l.name, fid));
-    }
+/// What struct `id`'s body says before its fns: the bounds its methods hold (each owned
+/// parameter a `Domain`), the type names it reads, its errors, its fields and its set count.
+pub(super) struct StructHeadOut {
+    bounds: Vec<(usize, TraitRef)>,
+    type_names: TypeNames,
+    errors: Vec<Msg>,
+    fields: Vec<(Sym, Ty)>,
+    n_sets: usize,
+}
+
+/// Struct `id`'s fns, each with its name: methods with where each is written, then laws.
+pub(super) struct StructFns {
+    methods: Vec<(Sym, Span, FnOut)>,
+    laws: Vec<(Sym, FnOut)>,
+}
+
+/// Struct `id`'s fields, bounds and methods built, each folded into the scope's tables.
+pub(super) fn push_struct(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId, sd: &StructForm) {
+    let mut head = struct_head(d, mid, item, id, sd);
+    let fields = std::mem::take(&mut head.fields);
+    let n_sets = head.n_sets;
+    d.absorb_struct_head(id, head);
+    let mut io = d.item_out(item);
+    let fns = struct_fns(d, &mut io, mid, id, sd, n_sets);
+    let made = io.into_made();
+    d.absorb_item(item, made);
+    let methods = d.absorb_struct_fns(item, id, fns);
     let ctor = d.member(&methods, cpl_syntax::grammar::CONSTRUCTOR);
     let cached = |f: &FieldForm| f.attrs.iter().any(|a| a.attr == Decorator::Cache);
     let sdecl = &mut d.structs[id];
@@ -246,6 +173,150 @@ pub(super) fn struct_body(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId
     sdecl.methods = methods;
 }
 
+/// Struct `id`'s [`StructHeadOut`], read from its form `sd` in module `mid`.
+fn struct_head(
+    d: &Decls,
+    mid: ModId,
+    item: &ItemId,
+    id: StructId,
+    sd: &StructForm,
+) -> StructHeadOut {
+    let doms = doms(d, mid);
+    let view = d.views[mid.0].clone();
+    let seen = std::cell::RefCell::new(Vec::new());
+    let mut cx = TyCx {
+        axes: None,
+        names: &*view,
+        env: d,
+        syms: &d.syms,
+        item: item.clone(),
+        generics: &sd.generics,
+        outer: &sd.generics,
+        args: None,
+        expanding: Vec::new(),
+        doms: super::tyconv::Doms::of(&doms),
+        scoped: &tyconv::unscoped,
+        self_ty: None,
+        self_name: None,
+        rows: None,
+        ret_slots: None,
+        next_set: Some(0),
+        top_ranges: None,
+        any_range: None,
+        seen: Some(&seen),
+    };
+    let mut errors = Vec::new();
+    let fields = (sd.fields.iter())
+        .map(|f| (f.name, field_ty(&mut cx, d, item, f, &mut errors)))
+        .collect();
+    // Each method says a bound's errors; the struct keeps the bounds it names.
+    let mut bounds: Vec<(usize, TraitRef)> = (sd.bounds.iter())
+        .filter_map(|b| {
+            let i = sd.generics.iter().position(|g| *g == b.param)?;
+            Some((i, trait_ref(&mut cx, &b.tr, &mut Vec::new())?))
+        })
+        .collect();
+    let n_sets = cx.next_set.unwrap_or(0);
+    if let Some(domain) = d.roles.domain {
+        bounds.extend(d.structs[id].owned.iter().map(|o| {
+            let r = TraitRef {
+                tr: domain,
+                args: Vec::new(),
+            };
+            (o.0, r)
+        }));
+    }
+    StructHeadOut {
+        bounds,
+        type_names: seen.take(),
+        errors,
+        fields,
+        n_sets,
+    }
+}
+
+/// Field `f`'s type, or an error type where its bound names an input value.
+fn field_ty(cx: &mut TyCx, d: &Decls, item: &ItemId, f: &FieldForm, errors: &mut Vec<Msg>) -> Ty {
+    let bound = match &f.ty {
+        TyForm::Written(t) => input_bound(t, &d.top_values, &d.syms),
+        _ => None,
+    };
+    let Some((written, name)) = bound else {
+        return conv_form(cx, &super::shapes::unspelled(&f.ty), errors);
+    };
+    let field = d.syms.text(f.name).to_string();
+    let text = FIELD_BOUND_FROM_INPUT_A_FIELD_S_BOUNDS.say(&[&field, &written, &name]);
+    let at = item.at(ty_at(&f.ty, f.span));
+    let cause = super::tyconv::items_said(item, errors.len());
+    errors.push(Msg::at(at, Msg::verdict(FIELD_BOUND_FROM_INPUT, text)));
+    Ty::Error(cause)
+}
+
+/// Struct `id`'s methods and laws, its bounds holding in each (`struct Range<D: Domain>`).
+fn struct_fns(
+    d: &Decls,
+    io: &mut ItemOut,
+    mid: ModId,
+    id: StructId,
+    sd: &StructForm,
+    n_sets: usize,
+) -> StructFns {
+    let self_ty = Ty::Struct(
+        id,
+        (0..sd.generics.len()).map(Ty::Param).collect(),
+        (0..n_sets).map(SetTy::Param).collect(),
+    );
+    let within = || Within {
+        owner: Some(Owner::Struct(id)),
+        generics: &sd.generics,
+        sets: n_sets,
+        self_ty: Some(self_ty.clone()),
+        sig: None,
+    };
+    let mut out = StructFns {
+        methods: Vec::new(),
+        laws: Vec::new(),
+    };
+    for m in &sd.methods {
+        let mut f = m.clone();
+        f.bounds.splice(0..0, sd.bounds.iter().cloned());
+        let built = add_fn(d, io, mid, &f, within());
+        out.methods.push((f.name, f.span, built));
+    }
+    for l in &sd.laws {
+        out.laws.push((l.name, add_fn(d, io, mid, l, within())));
+    }
+    out
+}
+
+impl Decls {
+    /// Collect's fold of struct `id`'s [`StructHeadOut`] but its fields, which follow its fns.
+    fn absorb_struct_head(&mut self, id: StructId, head: StructHeadOut) {
+        self.structs[id].bounds = head.bounds;
+        self.structs[id].type_names = head.type_names;
+        struct_errors(self, id, head.errors);
+    }
+    /// Collect's fold of struct `id`'s fns: each row, a method joined to an earlier one of its
+    /// name, each law kept. Its methods by name.
+    fn absorb_struct_fns(&mut self, item: &ItemId, id: StructId, fns: StructFns) -> SymMap<FnId> {
+        let mut methods = SymMap::default();
+        for (name, span, f) in fns.methods {
+            let fid = f.id;
+            self.absorb_fn(f);
+            match methods.get(&name) {
+                Some(&first) => _ = self.join_overloads(first, fid, item, span),
+                None => _ = methods.insert(name, fid),
+            }
+        }
+        for (name, f) in fns.laws {
+            let fid = f.id;
+            self.absorb_fn(f);
+            self.structs[id].laws.push((name, fid));
+        }
+        methods
+    }
+}
+
 /// A trait's parameters: `Self`, its own, then `Self.A` for each associated type `A`.
 fn trait_params(s: &mut crate::sym::Added, t: &TraitForm) -> Vec<Sym> {
     let mut tgen = vec![s.intern("Self")];
@@ -257,16 +328,83 @@ fn trait_params(s: &mut crate::sym::Added, t: &TraitForm) -> Vec<Sym> {
     tgen
 }
 
-/// Trait `id`'s defaults, associated types, supertraits and methods.
-pub(super) fn trait_body(d: &mut Decls, mid: ModId, item: &ItemId, id: TraitId, t: &TraitForm) {
-    let tgen = d.with_added(|_, s| trait_params(s, t));
+/// What trait `id`'s body says before its fns: its parameters, defaults, `where` bounds,
+/// associated types' bounds and supertraits as written, and its errors.
+pub(super) struct TraitHeadOut {
+    tgen: Vec<Sym>,
+    defaults: Vec<Option<Ty>>,
+    wheres: Vec<(Sym, TraitRef)>,
+    assoc_bounds: Vec<(usize, TraitRef)>,
+    supers: Vec<TraitRef>,
+    errors: Vec<Msg>,
+}
+
+/// What a trait's fn is to it.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum TraitMember {
+    Method,
+    /// A method whose default is `= self`.
+    SelfDefault,
+    Law,
+}
+
+/// Trait `id`'s defaults, associated types, supertraits and methods built, each folded into
+/// the scope's tables.
+pub(super) fn push_trait(d: &mut Decls, mid: ModId, item: &ItemId, id: TraitId, t: &TraitForm) {
+    let mut io = d.item_out(item);
+    let head = trait_head(d, &mut io, mid, item, t);
+    let made = io.into_made();
+    d.absorb_item(item, made);
+    let TraitHeadOut {
+        tgen,
+        defaults,
+        wheres,
+        assoc_bounds,
+        supers,
+        errors,
+    } = head;
+    d.traits[id].defaults = defaults;
+    d.traits[id].wheres = wheres;
+    let assoc_bounds = (assoc_bounds.into_iter())
+        .map(|(p, r)| {
+            // Defaults fill the bound's parameters; its associated types are the chosen type's.
+            let t = &d.traits[r.tr];
+            let n = r.args.len().max(t.defaults.len() - t.assoc.len());
+            let mut r = d.with_defaults(r, &Ty::Param(p));
+            r.args.truncate(n);
+            (p, r)
+        })
+        .collect();
+    let supers = (supers.into_iter())
+        .map(|r| super::hidden::super_of_trait(d.cx(), r, t.alias))
+        .collect();
+    d.traits[id].assoc = t.assoc.iter().map(|a| d.text(a.name).to_string()).collect();
+    d.traits[id].assoc_bounds = assoc_bounds;
+    d.module_or_program_errors(mid, errors);
+    let mut io = d.item_out(item);
+    let fns = trait_fns(d, &mut io, mid, id, t, &tgen);
+    let made = io.into_made();
+    d.absorb_item(item, made);
+    d.absorb_trait_fns(id, tgen.len(), fns);
+    d.traits[id].supers = supers;
+}
+
+/// Trait form `t`'s [`TraitHeadOut`] in module `mid`.
+fn trait_head(
+    d: &Decls,
+    io: &mut ItemOut,
+    mid: ModId,
+    item: &ItemId,
+    t: &TraitForm,
+) -> TraitHeadOut {
+    let tgen = trait_params(&mut io.syms, t);
     let doms = doms(d, mid);
     let view = d.views[mid.0].clone();
     let mut cx = TyCx {
         axes: None,
         names: &*view,
-        env: &*d,
-        syms: &d.syms,
+        env: d,
+        syms: &io.syms,
         item: item.clone(),
         generics: &tgen,
         outer: &tgen,
@@ -310,7 +448,7 @@ pub(super) fn trait_body(d: &mut Decls, mid: ModId, item: &ItemId, id: TraitId, 
     let wheres: Vec<(Sym, TraitRef)> = (t.wheres.iter())
         .filter_map(|b| {
             let Some(assoc) = b.assoc else {
-                let text = d.syms.text(b.written);
+                let text = io.syms.text(b.written);
                 let text = format!("a trait alias's `where` bounds `Self.A`, not `{text}`");
                 errors.push(Msg::verdict(cpl_diag::codes::UNKNOWN_TYPE, text));
                 return None;
@@ -318,54 +456,78 @@ pub(super) fn trait_body(d: &mut Decls, mid: ModId, item: &ItemId, id: TraitId, 
             Some((assoc, trait_ref(&mut cx, &b.tr, &mut errors)?))
         })
         .collect();
-    d.traits[id].defaults = defaults;
-    d.traits[id].wheres = wheres;
-    let assoc_bounds = (assoc_bounds.into_iter())
-        .map(|(p, r)| {
-            // Defaults fill the bound's parameters; its associated types are the chosen type's.
-            let t = &d.traits[r.tr];
-            let n = r.args.len().max(t.defaults.len() - t.assoc.len());
-            let mut r = d.with_defaults(r, &Ty::Param(p));
-            r.args.truncate(n);
-            (p, r)
-        })
-        .collect();
-    let supers = (supers.into_iter())
-        .map(|r| super::hidden::super_of_trait(d.cx(), r, t.alias))
-        .collect();
-    d.traits[id].assoc = t.assoc.iter().map(|a| d.text(a.name).to_string()).collect();
-    d.traits[id].assoc_bounds = assoc_bounds;
-    d.module_or_program_errors(mid, errors);
-    let mut methods = crate::sym::SymMap::default();
-    let laws = t.laws.iter().map(|l| (l, true));
-    for (m, laws) in t.methods.iter().map(|m| (m, false)).chain(laws) {
+    TraitHeadOut {
+        tgen,
+        defaults,
+        wheres,
+        assoc_bounds,
+        supers,
+        errors,
+    }
+}
+
+/// Trait `id`'s methods then laws, over its parameters `tgen`, each with its name.
+fn trait_fns(
+    d: &Decls,
+    io: &mut ItemOut,
+    mid: ModId,
+    id: TraitId,
+    t: &TraitForm,
+    tgen: &[Sym],
+) -> Vec<(Sym, TraitMember, FnOut)> {
+    let methods = (t.methods.iter()).map(|m| {
+        // `= self` types only where `Self` is the member's type, so it is each such impl's own
+        // body, not one the trait checks for every `Self` (decision 714).
+        match crate::synth::is_self_value(&m.body) {
+            true => (m, TraitMember::SelfDefault),
+            false => (m, TraitMember::Method),
+        }
+    });
+    let laws = t.laws.iter().map(|l| (l, TraitMember::Law));
+    let mut out = Vec::new();
+    for (m, member) in methods.chain(laws) {
         let within = Within {
             owner: Some(Owner::Trait(id)),
-            generics: &tgen,
+            generics: tgen,
             sets: 0,
             self_ty: Some(Ty::Param(0)),
             sig: None,
         };
-        let fid = push_fn(d, mid, item.clone(), m, within);
-        // `= self` types only where `Self` is the member's type, so it is each such impl's own
-        // body, not one the trait checks for every `Self` (decision 714).
-        if !laws && crate::synth::is_self_value(&m.body) {
-            d.fns[fid].body = Body::None;
-            d.traits[id].self_defaults.push(m.name);
-        }
+        out.push((m.name, member, add_fn(d, io, mid, m, within)));
+    }
+    out
+}
+
+impl Decls {
+    /// Collect's fold of trait `id`'s fns, of its `n_params` parameters: each row, bounded by
+    /// the trait, a `= self` default's body left to each impl.
+    fn absorb_trait_fns(
+        &mut self,
+        id: TraitId,
+        n_params: usize,
+        fns: Vec<(Sym, TraitMember, FnOut)>,
+    ) {
         // Inside the trait, `Self` has the trait: a default body may call its other fns.
         let own = TraitRef {
             tr: id,
-            args: (1..tgen.len()).map(Ty::Param).collect(),
+            args: (1..n_params).map(Ty::Param).collect(),
         };
-        d.fns[fid].bounds.push((0, own));
-        match laws {
-            true => d.traits[id].laws.push((m.name, fid)),
-            false => _ = methods.insert(m.name, fid),
+        let mut methods = SymMap::default();
+        for (name, member, f) in fns {
+            let fid = f.id;
+            self.absorb_fn(f);
+            if member == TraitMember::SelfDefault {
+                self.fns[fid].body = Body::None;
+                self.traits[id].self_defaults.push(name);
+            }
+            self.fns[fid].bounds.push((0, own.clone()));
+            match member {
+                TraitMember::Law => self.traits[id].laws.push((name, fid)),
+                TraitMember::Method | TraitMember::SelfDefault => _ = methods.insert(name, fid),
+            }
         }
+        self.traits[id].methods = methods;
     }
-    d.traits[id].methods = methods;
-    d.traits[id].supers = supers;
 }
 
 /// Struct `s`'s parameters that are each value's own domain, with their names.
