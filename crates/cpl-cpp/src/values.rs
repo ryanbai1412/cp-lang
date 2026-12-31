@@ -30,43 +30,6 @@ pub(crate) fn frame_guard(stack: &Stack, f: usize) -> Option<C> {
     stack.checked(f).then_some(s)
 }
 
-/// GLUE: storage and the copy and release of a value (R1). A plain value copies its bits and
-/// releases nothing; storage and each type holding it (`emit`) copy and release cell by cell.
-/// Ownership says which value releases storage (`Stmt::Drop`, `Func::drops`, run by
-/// `cpl_exit`); a lent copy shares the cells and releases nothing, and a release leaves its
-/// value empty.
-pub(crate) const GLUE_RAW: &str = r#"template <class T> static T cpl_clone(const T& x) { return x; }
-template <class T> static void cpl_drop(T&) {}
-// Whether a cell copies as its bytes: every type the emitter gives no copy of its own.
-template <class T> struct cpl_plain : std::is_trivially_copyable<T> {};
-template <class T> struct cpl_raw;
-template <class T> struct cpl_plain<cpl_raw<T>> : std::false_type {};
-template <class T> struct cpl_raw {
-    T* p = nullptr; int64_t n = 0;
-    cpl_raw() = default;
-    explicit cpl_raw(int64_t k) : p(k ? new T[k]() : nullptr), n(k) {}
-    // Cells the caller fills before reading any.
-    cpl_raw(int64_t k, std::nullptr_t) : p(k ? new T[k] : nullptr), n(k) {}
-    cpl_raw(int64_t k, T x) : cpl_raw(k) { for (int64_t i = 1; i < k; i++) p[i] = cpl_clone(x); if (k) p[0] = x; else cpl_drop(x); }
-    static cpl_raw of(const char* s, int64_t k) { cpl_raw r(k); for (int64_t i = 0; i < k; i++) r.p[i] = (T)(unsigned char)s[i]; return r; }
-    T& operator[](int64_t i) const { return p[i]; }
-    int64_t size() const { return n; }
-    T* data() const { return p; }
-};
-template <class T> static cpl_raw<T> cpl_clone(const cpl_raw<T>& r) {
-    cpl_raw<T> c(r.n, nullptr);
-    if constexpr (cpl_plain<T>::value) { if (r.n) memcpy((void*)c.p, (const void*)r.p, (size_t)r.n * sizeof(T)); }
-    else for (int64_t i = 0; i < r.n; i++) c.p[i] = cpl_clone(r.p[i]);
-    return c;
-}
-template <class T> static void cpl_drop(cpl_raw<T>& r) { if constexpr (!cpl_plain<T>::value) for (int64_t i = 0; i < r.n; i++) cpl_drop(r.p[i]); delete[] r.p; r = {}; }
-// A lent value: its owner's bits, which it never copies or releases (`cpl_clone` and `cpl_drop`
-// have no case of their own for it).
-template <class T> struct cpl_lent { T v; };
-template <class F> struct cpl_exit { F f; ~cpl_exit() { f(); } };
-template <class F> cpl_exit(F) -> cpl_exit<F>;
-"#;
-
 /// A union's C++ body: the tag, then one member's payload in storage shared by all of them, as
 /// the layout table lays it out. It copies as bits: `cpl_clone` and `cpl_drop` reach the member
 /// its tag names.

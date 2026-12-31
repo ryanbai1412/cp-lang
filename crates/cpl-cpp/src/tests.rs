@@ -6,7 +6,7 @@ use std::fmt::Display;
 /// Every `GLUE` name is one the runtime defines.
 #[test]
 fn the_glue_is_the_runtimes() {
-    let glue = GLUE_TEXT.concat();
+    let glue = glue_text().concat();
     for g in GLUE {
         assert!(glue.contains(g), "{g}");
     }
@@ -34,9 +34,12 @@ fn no_glue_line_computes_a_value() {
         }
         out
     };
+    let rows: String = ops::cpp_runtime_pieces()
+        .into_iter()
+        .map(|(_, t)| t)
+        .collect();
     // No value type, value helper or op row is on the list.
-    let value =
-        no_parts("cpl_unit") + &with_parts(BOOL_CELL, &[]) + &ops::cpp_runtime() + &ops::cpp_rand();
+    let value = no_parts("cpl_unit") + &with_parts(BOOL_CELL, &[]) + &rows + &ops::cpp_rand();
     // A runtime line defines the first `cpl_` name of a `static`, `struct` or noreturn head.
     let defined: Vec<String> = value
         .lines()
@@ -61,10 +64,11 @@ fn no_glue_line_computes_a_value() {
             "{g} is on the GLUE list but the value runtime defines it"
         );
     }
-    let table = names(&ops::cpp_trap_table());
+    let table: String = ops::cpp_trap_pieces().into_iter().map(|(_, t)| t).collect();
+    let table = names(&table);
     // The input state (`ops::CPP_INPUT`), which GLUE's fill and argument line set up.
     let state = names(ops::CPP_INPUT);
-    for text in GLUE_TEXT {
+    for text in glue_text() {
         for (k, line) in text.lines().enumerate() {
             for n in names(line) {
                 assert!(
@@ -85,7 +89,7 @@ fn no_glue_line_computes_a_value() {
         ops::Operand::Char,
         ops::Operand::Other,
     ];
-    let glue = names(&GLUE_TEXT.concat());
+    let glue = names(&glue_text().concat());
     for &(name, i) in ops::INTRINSICS {
         let Some(op) = i.op() else { continue };
         for k in kinds {

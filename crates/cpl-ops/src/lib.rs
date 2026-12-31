@@ -9,9 +9,9 @@ pub mod prim;
 pub mod rules;
 pub use prim::{Kind, PrimOp};
 pub use rules::{
-    abs, after_token, char_of, cpp as cpp_runtime, f64_bits, i128_of, i128_of_u64, int_of_i128,
-    int_of_u64, int_token, neg, out_len, skip_blank, skip_space, skip_word, stack_enter,
-    storage_size, u64_of_i128, wabs, wneg,
+    abs, after_token, char_of, cpp as cpp_runtime, cpp_pieces as cpp_runtime_pieces, f64_bits,
+    i128_of, i128_of_u64, int_of_i128, int_of_u64, int_token, neg, out_len, skip_blank, skip_space,
+    skip_word, stack_enter, storage_size, u64_of_i128, wabs, wneg,
 };
 
 /// Every way a run can fail, one row each, with the code it carries and its message.
@@ -204,18 +204,20 @@ pub fn wide(op: Intr, a: i128, b: i128) -> Result<i128, Fault> {
     }
 }
 
-/// The C++ runtime's trap table, one `{code, message}` row per entry of `FAULTS`, and a
-/// name per row (`CPL_OVERFLOW`) for the helpers to trap with.
-pub fn cpp_trap_table() -> String {
+/// The C++ runtime's trap table, one `{code, message}` row per entry of `FAULTS`, then a name
+/// per row (`CPL_OVERFLOW`) for the helpers to trap with: each piece with the name it defines.
+pub fn cpp_trap_pieces() -> Vec<(String, String)> {
     let mut s = String::from("static const char* const cpl_faults[][2] = {\n");
     for f in FAULTS {
         s.push_str(&format!("    {{{:?}, {:?}}},\n", f.code(), f.message()));
     }
     s.push_str("};\n");
+    let mut out = vec![("cpl_faults".to_string(), s)];
     for (i, f) in FAULTS.iter().enumerate() {
-        s.push_str(&format!("#define CPL_{} {i}\n", cpp_name(*f)));
+        let n = format!("CPL_{}", cpp_name(*f));
+        out.push((n.clone(), format!("#define {n} {i}\n")));
     }
-    s
+    out
 }
 
 /// `Fault::DivisionByZero` is `DIVISION_BY_ZERO` in the C++.
