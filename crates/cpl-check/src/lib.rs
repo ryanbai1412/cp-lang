@@ -60,6 +60,7 @@ mod getter;
 mod growing;
 mod has_bound;
 mod ifs;
+mod prefix;
 mod requires;
 mod walk;
 pub use free::{free_vars, group_free};

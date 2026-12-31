@@ -172,6 +172,7 @@ core-01/trailing-comma.cp	37	2	37
 core-01/tuple-field-chain.cp	29	2	29
 core-01/type-args-capitalized.cp	27	1	27
 core-01/u64-power-negative-traps.cp	26	1	26
+core-01/unary-plus-is-the-number.cp	72	3	72
 core-01/unchecked-block-runs.cp	27	1	27
 core-01/unwrap-none-traps.cp	27	1	27
 core-01/user-none-variant.cp	27	1	27

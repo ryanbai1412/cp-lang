@@ -956,6 +956,10 @@ core-01/u64-power-negative-traps.cp	run	canonical	pass
 core-01/u64-power-negative-traps.cp	run	cpp	pass	
 core-01/u64-power-negative-traps.cp	run	engine	pass	
 core-01/u64-power-negative-traps.cp	run	interp	pass	
+core-01/unary-plus-is-the-number.cp	check	next	pass	
+core-01/unary-plus-is-the-number.cp	run	canonical	pass	
+core-01/unary-plus-is-the-number.cp	run	engine	pass	
+core-01/unary-plus-is-the-number.cp	run	interp	pass	
 core-01/unchecked-block-runs.cp	check	next	pass	
 core-01/unchecked-block-runs.cp	run	canonical	pass	
 core-01/unchecked-block-runs.cp	run	cpp	pass	
@@ -9537,6 +9541,7 @@ diagnostics/two-expressions.cp	check	next	pass	E0107: expected the end of the li
 diagnostics/type-of-a-closure-is-not-a-fn-item.cp	check	next	pass	E0324: `type_of` takes a `fn` declared by name, not this value
 diagnostics/type-of-an-unknown-name.cp	check	next	pass	E0201: no `mxx` in scope
 diagnostics/type-used-as-a-value.cp	check	next	pass	E0201: `SparseTable` is a type, not a value = help: make a value with its constructor: `SparseTable(..)`
+diagnostics/unary-plus-on-a-string.cp	check	next	pass	E0302: unary `+` needs a number, but `s` is `Str`
 diagnostics/unknown-type.cp	check	next	pass	E0204: unknown type `DoesNotExist`
 diagnostics/upper-case-value-becomes-const.cp	check	next	pass	E0208: a value's name starts lowercase, not `N` = help: make it a `const`
 lib-ops-ranges/an-operator-value-over-range-cells-is-over-ints.cp	check	next	unbuilt	check: program:6:25: slice: `!` on a `Int`
