@@ -339,6 +339,7 @@ export function intelligence(
       });
       return note(word.from, "Loading the compiler for suggestions…");
     }
+    const snippetOf = (insert: string) => snippet(insert.replace(/\$(\d+)/g, "${$1}"));
     const res = await pending;
     if (!res || ctx.aborted) return null;
     const options = (Array.isArray(res) ? res : res.items).map(
@@ -353,20 +354,29 @@ export function intelligence(
           boost: /^\d+$/.test(it.sortText ?? "")
             ? -Math.min(Number(it.sortText), 99)
             : 0,
-          apply:
-            insert && it.insertTextFormat === 2
-              ? snippet(insert.replace(/\$(\d+)/g, "${$1}"))
-              : it.additionalTextEdits?.length
-                ? (view: EditorView, _: Completion, from: number, to: number) => {
-                    const extra = it.additionalTextEdits!.flatMap((e) => {
-                      const at = fromLsp(view, e.range.start);
-                      const end = fromLsp(view, e.range.end);
-                      return at === null || end === null ? [] : [{ from: at, to: end, insert: e.newText }];
-                    });
-                    const changes = view.state.changes([{ from, to, insert: insert ?? it.label }, ...extra]);
-                    view.dispatch({ changes, selection: { anchor: changes.mapPos(to, 1) }, userEvent: "input.complete" });
-                  }
-                : insert,
+          // A snippet (`two_color($1)`) keeps its edits too: the `use` line an
+          // auto-import adds goes in first, then the call where the word was.
+          apply: it.additionalTextEdits?.length
+            ? (view: EditorView, c: Completion, from: number, to: number) => {
+                const extra = view.state.changes(
+                  it.additionalTextEdits!.flatMap((e) => {
+                    const at = fromLsp(view, e.range.start);
+                    const end = fromLsp(view, e.range.end);
+                    return at === null || end === null ? [] : [{ from: at, to: end, insert: e.newText }];
+                  }),
+                );
+                view.dispatch({ changes: extra, userEvent: "input.complete" });
+                const [a, b] = [extra.mapPos(from, 1), extra.mapPos(to, 1)];
+                if (insert && it.insertTextFormat === 2) return snippetOf(insert)(view, c, a, b);
+                view.dispatch({
+                  changes: { from: a, to: b, insert: insert ?? it.label },
+                  selection: { anchor: a + (insert ?? it.label).length },
+                  userEvent: "input.complete",
+                });
+              }
+            : insert && it.insertTextFormat === 2
+              ? snippetOf(insert)
+              : insert,
           info: doc
             ? () => markdown(doc)
             : it.data?.module
