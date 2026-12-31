@@ -891,11 +891,12 @@ impl Decls {
         let count = |n: &Sym| Some((*n, crate::views::count_getter(self, Some(tr), *n)?));
         Arc::new(ms.filter_map(count).collect())
     }
+    /// Each binary operator's fn, as `TypeTables::operator` gives it.
     pub(crate) fn operator_fns(&self) -> Arc<Vec<(Sym, FnId)>> {
+        let ops =
+            (self.operators.iter().map(|(o, _)| *o)).chain(self.op_fns.iter().map(|(o, _)| *o));
         Arc::new(
-            (self.operators.iter())
-                .filter_map(|(o, _)| Some((*o, self.operator_fn_of(*o, true)?)))
-                .chain(self.op_fns.iter().copied())
+            ops.filter_map(|o| Some((o, self.operator_fn_of(o, true)?)))
                 .collect(),
         )
     }
