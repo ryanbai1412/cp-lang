@@ -2,7 +2,7 @@
 //! and cut off by value (items.md 7a, I3a): a check depends on what it read, not on all of
 //! `decls`.
 
-use crate::front::answers::{ImplsOf, RowOwnersOf, SignatureOf};
+use crate::front::answers::{RowOwnersOf, SignatureOf};
 use crate::linked::Scope;
 use cpl_base::ids::ItemNo;
 use cpl_base::log::{Topic, Val};
@@ -60,18 +60,10 @@ reads! { d;
     ItemsS(a0: StructId) => <Decls as views::Items>::s(d, *a0).clone();
     ItemsT(a0: TraitId) => <Decls as views::Items>::t(d, *a0).clone();
     ItemsStructIds() => <Decls as views::Items>::struct_ids(d);
-    ItemsImplGroup(a0: TraitId, a1: Option<StructId>) => impl_group(d, *a0, *a1);
-    ItemsImplsByTrait(a0: TraitId) => <Decls as views::Items>::impls_by_trait(d, *a0).to_vec();
-    ItemsImplsByTraitHead(a0: TraitId, a1: Option<StructId>) => <Decls as views::Items>::impls_by_trait_head(d, *a0, *a1).to_vec();
-    ItemsRanked(a0: TraitId) => <Decls as views::Items>::ranked(d, *a0).map(<[_]>::to_vec);
-    ItemsImplsNamed(a0: Sym) => <Decls as views::Items>::impls_named(d, *a0).to_vec();
-    ItemsImplTraits(a0: Ty) => <Decls as views::Items>::impl_traits(d, a0);
-    ItemsImplRow(a0: cpl_items::decls::ImplId) => <Decls as views::Items>::impl_row(d, *a0);
     ItemsContextKey(a0: cpl_items::decls::ContextId) => <Decls as views::Items>::context_key(d, *a0).clone();
     ItemsContext(a0: cpl_items::decls::ContextId) => <Decls as views::Items>::context(d, *a0).clone();
     ItemsTopName(a0: cpl_ty::ty::TopValueId) => <Decls as views::Items>::top_name(d, *a0);
     ItemsDomRows(a0: cpl_ty::ty::DomId) => <Decls as views::Items>::dom_rows(d, a0);
-    ItemsImplsNamedFor(a0: Sym, a1: views::RecvHead) => <Decls as views::Items>::impls_named_for(d, *a0, *a1);
     ItemsFnsOf(a0: cpl_base::ids::ItemId) => <Decls as views::Items>::fns_of(d, a0).to_vec();
     ItemsFnPlace(a0: FnId) => <Decls as views::Items>::fn_place(d, *a0);
     ItemsStructPlace(a0: StructId) => <Decls as views::Items>::struct_place(d, *a0);
@@ -97,21 +89,6 @@ reads! { d;
     DomFactsFreshName(a0: cpl_ty::ty::DomId) => <Decls as views::DomFacts>::fresh_name(d, a0);
     DomFactsSeen(a0: ModId) => <Decls as views::DomFacts>::seen(d, *a0);
     TypeTablesTopType(a0: cpl_items::sym::Sym) => <Decls as views::TypeTables>::top_type(d, *a0).map(|(a, b)| (a.clone(), b.clone()));
-}
-
-/// Trait `tr`'s impls, each with whether a lookup may find it: what reading any one of them
-/// depends on.
-fn impl_group(
-    d: &Decls,
-    tr: TraitId,
-    head: Option<StructId>,
-) -> Vec<(cpl_items::decls::ImplId, cpl_items::decls::ImplDecl, bool)> {
-    (<Decls as views::Items>::impls_by_trait_head(d, tr, head).iter())
-        .map(|&k| {
-            let im = <Decls as views::Items>::imp(d, k).clone();
-            (k, im, <Decls as views::Items>::live(d, k))
-        })
-        .collect()
 }
 
 impl Show for Read {
@@ -257,31 +234,9 @@ impl Query for DeclRead {
         if let Some(got) = from_signature(db, scope, r)? {
             return Ok(got);
         }
-        if let Some(got) = from_impls(db, scope, r)? {
-            return Ok(got);
-        }
         let d = crate::front::queries::declared(db, scope)?;
         Ok(r.project(&d))
     }
-}
-
-/// A read of one impl lookup, answered from the scope's `impls`: a check depends on the lookups it
-/// made, not on the whole index, which a body writing a record changes (items.md I5).
-fn from_impls(db: &Computing<DeclRead>, scope: &Scope, r: &Read) -> Result<Option<Got>, DbError> {
-    let impls = || -> Result<_, DbError> { Ok(db.get::<ImplsOf>(scope)?.0) };
-    Ok(if let Read::ItemsImplsByTrait(tr) = r {
-        Some(got(impls()?.by_trait(*tr).to_vec()))
-    } else if let Read::ItemsImplsByTraitHead(tr, head) = r {
-        Some(got(impls()?.by_trait_head(*tr, *head).to_vec()))
-    } else if let Read::ItemsRanked(tr) = r {
-        Some(got(Some(impls()?.ranked(*tr).to_vec())))
-    } else if let Read::ItemsImplsNamed(name) = r {
-        Some(got(impls()?.named(*name).to_vec()))
-    } else if let Read::ItemsImplTraits(t) = r {
-        Some(got(impls()?.traits_at(t)))
-    } else {
-        None
-    })
 }
 
 /// A read of one fn's, struct's or trait's row or facts, answered from its item's `signature`, so

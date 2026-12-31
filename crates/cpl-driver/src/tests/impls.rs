@@ -38,6 +38,12 @@ fn differs(got: &ImplIndex, d: &Decls) -> Vec<String> {
     if (d.impls.ids()).any(|k| d.live(&d.impls[k]) != got.live(k)) {
         out.push("live".to_string());
     }
+    if (d.impls.ids()).any(|k| got.decls.get(&k) != Some(&d.impls[k])) {
+        out.push("decls".to_string());
+    }
+    if (d.impls.ids()).any(|k| got.rows.get(&k) != Some(&d.impls.row_of(k))) {
+        out.push("rows".to_string());
+    }
     out
 }
 

@@ -4,10 +4,11 @@
 use super::{ImplDecl, ImplId, ModId};
 use crate::sym::{Sym, SymMap};
 use crate::ty::{StructId, TraitId, Ty};
+use crate::views::RecvHead;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Each impl filed by trait, head and member name, in row order, and which ones no lookup finds.
-#[derive(Default, Clone, PartialEq, Debug)]
+#[derive(Default, Clone, PartialEq)]
 pub struct ImplIndex {
     /// Each trait's impls, in row order.
     pub by_trait: BTreeMap<TraitId, Vec<ImplId>>,
@@ -25,6 +26,9 @@ pub struct ImplIndex {
     pub homes: BTreeMap<ImplId, ImplHome>,
     /// The impls no lookup finds (R11.3.4).
     pub dead: BTreeSet<ImplId>,
+    /// Each impl's row, and where it is among the impls in the order they were filed.
+    pub decls: BTreeMap<ImplId, ImplDecl>,
+    pub rows: BTreeMap<ImplId, usize>,
 }
 
 /// Where an impl is written and what it is for: whether a program finds it depends on these.
@@ -62,6 +66,8 @@ impl ImplIndex {
             self.by_member.entry(n).or_default().push(k);
         }
         self.homes.insert(k, home);
+        self.rows.insert(k, self.decls.len());
+        self.decls.insert(k, im.clone());
     }
 
     /// Marks dead each impl that is replaced or that `seen` hides: one from a module the program
@@ -125,6 +131,29 @@ impl ImplIndex {
     pub fn live(&self, k: ImplId) -> bool {
         !self.dead.contains(&k)
     }
+    /// Impl `k`'s row: every impl a lookup names has one.
+    pub fn imp(&self, k: ImplId) -> &ImplDecl {
+        &self.decls[&k]
+    }
+    /// Where impl `k` is among the impls, in the order they were filed.
+    pub fn row(&self, k: ImplId) -> usize {
+        self.rows[&k]
+    }
+    /// Trait `tr`'s impls of one head, each with its row and whether a lookup finds it.
+    pub fn group(&self, tr: TraitId, head: Option<StructId>) -> Vec<(ImplId, ImplDecl, bool)> {
+        (self.by_trait_head(tr, head).iter())
+            .map(|&k| (k, self.imp(k).clone(), self.live(k)))
+            .collect()
+    }
+    /// The live impls that write a fn named `name` and may fit a receiver of head `head`.
+    pub fn named_for(&self, name: Sym, head: RecvHead) -> Vec<ImplDecl> {
+        (self.named(name).iter())
+            .filter(|&&k| self.live(k))
+            .map(|&k| self.imp(k))
+            .filter(|im| !matches!(im.for_, Ty::Struct(s, ..) if !head.fits(s)))
+            .cloned()
+            .collect()
+    }
     /// The traits with an impl whose head may fit `t`, unordered and possibly repeated: a
     /// struct's own impls and the impls headed by anything else; a type not known yet fits all.
     pub fn traits_at(&self, t: &Ty) -> Vec<TraitId> {
@@ -178,6 +207,8 @@ cpl_persist::persist!(ImplIndex {
     ranked,
     homes,
     dead,
+    decls,
+    rows,
 });
 
 impl cpl_base::show::Show for ImplIndex {

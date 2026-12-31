@@ -3,6 +3,7 @@
 //! until its per-item query replaces it.
 
 use crate::front::queries::{Declared, StdDeclared};
+mod impl_read;
 mod module_read;
 pub(crate) mod read;
 mod seed;
@@ -27,6 +28,7 @@ use cpl_items::sym::Sym;
 use cpl_items::views;
 use cpl_syntax::grammar::{Decorator, RoleMember};
 use cpl_ty::ty::{FnId, StructId, TraitId, Ty};
+use impl_read::{ImplAsk, ImplRead};
 use module_read::{ModuleAsk, ModulePart, ModuleRead, RowAsk, RowPart, RowRead};
 use read::{DeclRead, Got, Read};
 use std::collections::{BTreeMap, BTreeSet};
@@ -48,6 +50,8 @@ pub(crate) struct DbItems<'a> {
     read: Mutex<Recorded>,
     /// The impls whose group (`impl_group`) is recorded.
     impls: Mutex<BTreeSet<cpl_items::decls::ImplId>>,
+    /// The impl lookups recorded, by their hash.
+    impl_asks: Mutex<BTreeMap<u64, Vec<ImplAsk>>>,
     /// The fns, structs and traits whose decl is recorded: ordered lookups, no hash of a
     /// [`Read`], for the reads a check makes most (std's: `f` 12M, `t` 6M).
     decls_read: Mutex<(BTreeSet<FnId>, BTreeSet<StructId>, BTreeSet<TraitId>)>,
@@ -96,6 +100,7 @@ impl<'a> DbItems<'a> {
             whole: OnceLock::new(),
             read: Mutex::default(),
             impls: Mutex::default(),
+            impl_asks: Mutex::default(),
             decls_read: Mutex::default(),
             basics: OnceLock::new(),
             marks: OnceLock::new(),
@@ -141,19 +146,34 @@ impl<'a> DbItems<'a> {
     /// reads one group, not each impl (std's check made 13M impl reads, 4.6M of them db reads).
     /// Its key comes from `i`'s own decl, which that group holds: an edit that moves or
     /// drops `i` changes the group recorded.
+    /// Records that the check read impl `i`: its trait's impls of its head, rows and liveness.
     fn impl_group(&self, i: cpl_items::decls::ImplId) {
         if self.impls.lock().is_ok_and(|s| s.contains(&i)) {
             return;
         }
-        let im = <Decls as views::Items>::imp(self.whole(), i);
+        let im = self.impl_index().imp(i);
         let head = if let Ty::Struct(s, ..) = im.for_ {
             Some(s)
         } else {
             None
         };
-        self.read(Read::ItemsImplGroup(im.trait_.tr, head));
+        self.ask_impls(ImplAsk::Group(im.trait_.tr, head));
         if let Ok(mut s) = self.impls.lock() {
             s.insert(i);
+        }
+    }
+    /// Records that the check made impl lookup `ask`, once.
+    fn ask_impls(&self, ask: ImplAsk) {
+        let mut h = std::hash::DefaultHasher::new();
+        ask.hash(&mut h);
+        let key = h.finish();
+        if (self.impl_asks.lock()).is_ok_and(|s| s.get(&key).is_some_and(|v| v.contains(&ask))) {
+            return;
+        }
+        let got = self.db.get::<ImplRead>(&(self.scope.clone(), ask.clone()));
+        crate::answered::answered(self.db, got);
+        if let Ok(mut s) = self.impl_asks.lock() {
+            s.entry(key).or_default().push(ask);
         }
     }
     /// Records `read(r(k))` once, in `pick`'s set of [`DbItems::decls_read`].
@@ -234,7 +254,7 @@ impl<'a> DbItems<'a> {
             crate::answered::answered_or(self.db, got.map(|m| m.0), Arc::default())
         })
     }
-    /// The scope's impl lookups, recording none: each lookup records its own `Read`.
+    /// The scope's impl lookups, recording none: each lookup records its own `impl_read`.
     fn impl_index(&self) -> &cpl_items::decls::ImplIndex {
         self.impl_index.get_or_init(|| {
             let got = (self.db).get_covered::<crate::front::answers::ImplsOf>(&self.scope);
@@ -340,12 +360,11 @@ impl views::Items for DbItems<'_> {
     }
     fn imp(&self, i: cpl_items::decls::ImplId) -> &ImplDecl {
         self.impl_group(i);
-        <Decls as views::Items>::imp(self.whole(), i)
+        self.impl_index().imp(i)
     }
     fn impl_row(&self, i: cpl_items::decls::ImplId) -> usize {
-        self.answer(Read::ItemsImplRow(i), |w| {
-            <Decls as views::Items>::impl_row(w, i)
-        })
+        self.ask_impls(ImplAsk::Row(i));
+        self.impl_index().row(i)
     }
     fn context_key(&self, id: cpl_items::decls::ContextId) -> &cpl_base::ids::ItemKey {
         self.read(Read::ItemsContextKey(id));
@@ -361,7 +380,7 @@ impl views::Items for DbItems<'_> {
         })
     }
     fn impls_by_trait(&self, tr: TraitId) -> &[cpl_items::decls::ImplId] {
-        self.read(Read::ItemsImplsByTrait(tr));
+        self.ask_impls(ImplAsk::ByTrait(tr));
         self.impl_index().by_trait(tr)
     }
     fn impls_by_trait_head(
@@ -369,7 +388,7 @@ impl views::Items for DbItems<'_> {
         tr: TraitId,
         head: Option<StructId>,
     ) -> &[cpl_items::decls::ImplId] {
-        self.read(Read::ItemsImplsByTraitHead(tr, head));
+        self.ask_impls(ImplAsk::ByTraitHead(tr, head));
         self.impl_index().by_trait_head(tr, head)
     }
     fn dom_rows(&self, k: &cpl_ty::ty::DomId) -> Vec<ImplDecl> {
@@ -378,17 +397,16 @@ impl views::Items for DbItems<'_> {
         })
     }
     fn ranked(&self, tr: TraitId) -> Option<&[cpl_items::decls::ImplId]> {
-        self.read(Read::ItemsRanked(tr));
+        self.ask_impls(ImplAsk::Ranked(tr));
         Some(self.impl_index().ranked(tr))
     }
     fn impls_named(&self, name: Sym) -> &[cpl_items::decls::ImplId] {
-        self.read(Read::ItemsImplsNamed(name));
+        self.ask_impls(ImplAsk::Named(name));
         self.impl_index().named(name)
     }
     fn impls_named_for(&self, name: Sym, head: views::RecvHead) -> Vec<ImplDecl> {
-        self.answer(Read::ItemsImplsNamedFor(name, head), |w| {
-            <Decls as views::Items>::impls_named_for(w, name, head)
-        })
+        self.ask_impls(ImplAsk::NamedFor(name, head));
+        self.impl_index().named_for(name, head)
     }
     fn live(&self, i: cpl_items::decls::ImplId) -> bool {
         self.impl_group(i);
@@ -399,7 +417,7 @@ impl views::Items for DbItems<'_> {
         <Decls as views::Items>::fns_of(self.whole(), item)
     }
     fn impl_traits(&self, t: &Ty) -> Vec<TraitId> {
-        self.read(Read::ItemsImplTraits(t.clone()));
+        self.ask_impls(ImplAsk::Traits(t.clone()));
         let mut out = self.impl_index().traits_at(t);
         out.sort_by_key(|&tr| views::Items::trait_place(self, tr));
         out.dedup();
