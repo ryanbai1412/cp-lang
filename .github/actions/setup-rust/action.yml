@@ -40,14 +40,16 @@ runs:
         shared-key: ${{ inputs.shared-key }}
         key: ${{ inputs.key }}
         save-if: ${{ inputs.save-if }}
-    # rust-cache retains dependencies. Reuse unchanged local libraries too,
-    # keyed by rustc's inputs, across the partitioned Linux test builds.
+    # rust-cache retains dependencies. Cache local libraries by rustc inputs
+    # across test shards and successive compiler builds. The final executable
+    # is linked for each revision, including its generated version module.
     - uses: mozilla-actions/sccache-action@v0.0.9
-      if: inputs.shared-key == 'ci-test'
+      id: sccache
+      if: inputs.shared-key == 'ci-test' || startsWith(inputs.shared-key, 'edge-') || startsWith(inputs.shared-key, 'ci-site')
       with:
         version: v0.12.0
     - name: Reuse compiled libraries
-      if: inputs.shared-key == 'ci-test'
+      if: steps.sccache.outcome == 'success'
       shell: bash
       run: |
         echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
