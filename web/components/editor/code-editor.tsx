@@ -35,13 +35,15 @@ const highlight = HighlightStyle.define([
 
 const theme = EditorView.theme({
   '&': { fontSize: '13px', backgroundColor: 'transparent', height: '100%' },
-  '.cm-content': { fontFamily: 'var(--font-mono)', padding: '12px 0', caretColor: 'var(--foreground)' },
+  '.cm-content': { fontFamily: 'var(--font-mono)', padding: '12px 0', caretColor: 'var(--cp-cursor)' },
+  // drawSelection draws its own cursor, black unless told: invisible on the dark theme.
+  '.cm-cursor, .cm-dropCursor': { borderLeft: '2px solid var(--cp-cursor)' },
   '.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '1.6' },
   '.cm-gutters': { backgroundColor: 'transparent', border: 'none', color: 'var(--muted-foreground)' },
   '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: 'color-mix(in oklab, var(--muted) 60%, transparent)' },
   '&.cm-focused': { outline: 'none' },
   '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': {
-    backgroundColor: 'color-mix(in oklab, var(--ring) 35%, transparent) !important',
+    backgroundColor: 'var(--cp-selection) !important',
   },
 });
 

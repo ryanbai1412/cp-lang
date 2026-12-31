@@ -120,6 +120,8 @@
   --cp-type: #953800;
   --cp-function: #8250df;
   --cp-operator: #cf222e;
+  --cp-cursor: #0969da;
+  --cp-selection: rgb(84 174 255 / 40%);
 }
 .dark {
   --cp-keyword: #ff7b72;
@@ -130,6 +132,8 @@
   --cp-type: #ffa657;
   --cp-function: #d2a8ff;
   --cp-operator: #ff7b72;
+  --cp-cursor: #58a6ff;
+  --cp-selection: rgb(56 139 253 / 40%);
 }
 
 .dark .shiki,
