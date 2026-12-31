@@ -529,7 +529,7 @@ fn xor_convolve<T: Add + Sub + Mul + Zero + Clone>(a: List<T>, b: List<T>) -> Li
                 fwht(mut fa, inverse: true)
                 return fa
     assert false, "an xor convolution needs `One`, `Div` and `Eq` on its element type"
-    a
+    a.clone()
 
 fn semiring_convolve<T: Add + Sub, A: FromOp<T>, M: FromOp<T>>(
     a: List<T>,
