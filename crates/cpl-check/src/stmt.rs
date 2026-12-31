@@ -958,6 +958,7 @@ impl<'a> Infer<'a> {
         let v = self.spelled_let(v, spelled.as_ref(), &init);
         match (name, pat) {
             (Some(n), next::Pattern::Path(p)) => {
+                let v = self.held_as(v, (mutable || p.is_var()) && declared.is_none());
                 let ty = declared.unwrap_or_else(|| v.ty.clone());
                 let var = self.let_bind_named(&n, mutable || p.is_var(), ty, v, at, out);
                 if let Some(keys) = super::index::literal_cut(&init) {

@@ -269,7 +269,11 @@ library or by this spec:
   It goes one step only, and the struct's own members come first
   (decision 750). Beneath a `?` it applies at `??` and at a
   comparison: `a.max() ?? 0` and `a.max() == Some(3)` read the optional
-  entry as an optional value. `@operator("op")` on a fn makes it the value of an
+  entry as an optional value, and `xs.first ?? 0` over `Mod`s gives a
+  `Mod`. A struct with no walk, index or conversion of its own reads
+  through it at `for x in e`, `e[i]` and `Int(e)`, and a `var` with no
+  written type holds what its value reads as: `var best = a.max()!` is an
+  `Int` that takes `best = x` later (decision 806). `@operator("op")` on a fn makes it the value of an
   operator no trait gives, today `and` and `or` (std's `logical_and`,
   `logical_or`): bare `and` is that fn, while written `a and b` short-circuits
   (R01.5.7). On a fn for an operator a trait gives, such as `"+"`, it is

@@ -1519,6 +1519,7 @@ impl Infer<'_> {
         // New sets: a fallback lambda joins the value read, not the set of its place.
         let inner = self.join_ty(&inner);
         let (r, inner) = self.fallback(rhs, inner);
+        let (l, payload, inner) = self.read_for_fallback(l, payload, inner);
         let opt = l.ty.clone();
         let (r, out) = match self.optional_of(&r.ty) {
             Some(_) => (self.coerce(r, &opt, Why::Beside(l.span)), opt.clone()),

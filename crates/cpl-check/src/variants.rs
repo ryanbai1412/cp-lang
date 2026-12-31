@@ -63,6 +63,7 @@ impl Infer<'_> {
     /// `T(v)` of a value already checked.
     pub(super) fn convert_value(&mut self, to: Ty, v: TExpr, span: Span, why: Origin) -> TExpr {
         let mk = |kind, ty| TExpr { kind, ty, span };
+        let v = self.converted_as(v);
         if to == Ty::Int {
             // Until `Domain` is a trait type parameters meet by bounds, a parameter is a domain.
             let bounded = match self.shallow(&v.ty) {

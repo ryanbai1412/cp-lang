@@ -25263,3 +25263,8 @@ widths/sub-wraps-when-unchecked.cp	run	canonical	pass
 widths/sub-wraps-when-unchecked.cp	run	cpp	pass	
 widths/sub-wraps-when-unchecked.cp	run	engine	pass	
 widths/sub-wraps-when-unchecked.cp	run	interp	pass	
+core-07/entry-var-holds-its-value.cp	check	next	pass	
+core-07/entry-var-holds-its-value.cp	run	canonical	pass	
+core-07/entry-var-holds-its-value.cp	run	cpp	pass	
+core-07/entry-var-holds-its-value.cp	run	engine	pass	
+core-07/entry-var-holds-its-value.cp	run	interp	pass	

@@ -10817,3 +10817,9 @@ Python `accumulate` writes `.drop(1)`. Reverse: walk `D` with `through(v)` again
 - **Decision.** A struct with a `@coerce` fn to a type no struct heads is opened by a tuple pattern as what it reads as, never by its fields, for every struct, user or std. `s.items` walks `(K, T)` tuples again; only searches answer entries, whose key is `.key`. R02.5.5, R07.9.7; case `core-02/tuple-pattern-reads-an-entry-as-its-value.cp`.
 - **Why.** With 751 alone, `if let (u, v) = pairs.first` silently became `u` = key, `v` = the pair once `first` answered an entry: 7 corpus ports broke, 3 silently. Reading an entry as its value everywhere, patterns included, keeps one rule. Ryan skipped the question; recommended option A taken.
 - **Reverse.** Tuple patterns open entries as `(key, val)` (751) and code writes `.val` before opening a found tuple.
+
+## 806. An entry reads as its value at `for`, `[]`, `T(e)` and a `var` (check, 2026-12-30)
+
+- **Decision.** A struct with a `@coerce` fn to a type no struct heads, and no walk, index or conversion of its own, reads through that fn at `for x in e`, `e[i]` and `T(e)`; a `??` whose fallback is what the payload reads as reads the left side through it; and a `var` with no written type holds what its value reads as. R06.4.12; cases `core-07/entry-walks-and-indexes-as-its-value.cp`, `core-07/entry-var-holds-its-value.cp`.
+- **Why.** Making `first` answer an entry broke ports at `for x in g.first!`, `Int(s.first!)`, `dp.first ?? 0` over `Mod`s and `var root = s.first!` later assigned a plain value. Each is a place an entry should read as its value (750); a `var`'s key goes stale once it is reassigned, so it never holds one unless written.
+- **Reverse.** Code writes `.val` at each such place.

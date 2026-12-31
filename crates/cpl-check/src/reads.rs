@@ -45,6 +45,37 @@ impl Infer<'_> {
             false => v,
         }
     }
+    /// What `T(v)` converts: a struct with no conversion of its own that reads as another type
+    /// converts as that type (R06.4.12).
+    pub(super) fn converted_as(&mut self, v: TExpr) -> TExpr {
+        let t = self.zonk(&v.ty);
+        let convert = self.rows.role_trait(Role::Convert);
+        let own = convert.is_some_and(|tr| self.impls().has_impl(&t, tr));
+        match !own && self.reads_by_coerce(&t) {
+            true => self.read(v),
+            false => v,
+        }
+    }
+    /// What a `var` with no written type holds: a struct that reads as another type holds as
+    /// that type, so the `var` takes plain values later (R06.4.12, decision 806).
+    pub(super) fn held_as(&mut self, v: TExpr, var: bool) -> TExpr {
+        match var && self.reads_by_coerce(&v.ty) {
+            true => self.read(v),
+            false => v,
+        }
+    }
+    /// `l ?? r` whose fallback is what `l`'s payload reads as, not the payload: `l` read through
+    /// its `@coerce` fn, so `xs.first ?? 0` over `Mod`s gives a `Mod` (R06.4.12).
+    pub(super) fn read_for_fallback(&mut self, l: TExpr, payload: Ty, to: Ty) -> (TExpr, Ty, Ty) {
+        if to == payload || !self.reads_by_coerce(&payload) {
+            return (l, payload, to);
+        }
+        let l = self.read_maybe(l, Some(payload.clone()));
+        match self.optional_of(&l.ty) {
+            Some(p) => (l, p.clone(), p),
+            None => (l, payload, to),
+        }
+    }
     /// Whether `t` is a struct with a `@coerce` fn to a type no struct heads.
     pub(super) fn reads_by_coerce(&self, t: &Ty) -> bool {
         matches!(self.shallow_ref(t), Ty::Struct(h, ..) if self.marks.coercion(*h, None, false).is_some())
@@ -118,7 +149,7 @@ impl Infer<'_> {
         }
     }
     /// `e` read through its `@coerce` fn, under its `?` when `inner` is its payload.
-    fn read_maybe(&mut self, e: TExpr, inner: Option<Ty>) -> TExpr {
+    pub(super) fn read_maybe(&mut self, e: TExpr, inner: Option<Ty>) -> TExpr {
         let Some(inner) = inner else {
             return self.read(e);
         };
