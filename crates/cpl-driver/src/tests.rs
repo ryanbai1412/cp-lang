@@ -74,6 +74,7 @@ mod own_diags;
 mod own_grid;
 mod reach;
 mod run_io;
+mod scope_names;
 mod session;
 mod sites;
 mod stack;

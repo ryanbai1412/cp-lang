@@ -633,6 +633,21 @@ A3's steps toward loading std from its answers (settled 12-31, before the code):
 The checker's K8 (check.md section 8) is I3–I6. The library artifact is specified in
 `std-artifact.md` (migration steps p1.11 and p1.12, after I6); library items carry a `LibId`.
 
+- (k) The direct route to I7 (12-30, Ryan: "we can sacrifice intermediate states"). No more
+  reads moved one by one with a projection from `decls` held equal: collection itself is cut into
+  the 2a queries, built beside `collect` and switched to in one change that deletes `Decls`,
+  `Prepared`, `collect`, `rebuilt`, `DbItems`, `Read`/`decl_read` and the view impls over `Decls`.
+  The pieces, in build order: (1) `module_scope(m)`, a module's names, view, exports and
+  ambiguity from its item tree and the scopes it imports, ids from (module place, item key);
+  (2) `signature(item)` over `module_scope`, `role(vis)` and other items' signatures only for
+  aliases and defaults, the type conversion reading a `SigCx` trait, not `&mut Decls`;
+  (3) `module_index(m)`: its impls, marks, overload groups and place pairs; (4) per scope,
+  `members`, `impls_for`, `role` and the mark searches from the module indexes, std's loaded
+  from its artifact; (5) synthesized items by key (2c): records, enums as structs, derived impls,
+  memo fns. The checker's views become `items::Cx` over these (2b). The gate is the switch
+  itself: every conformance case, the interpreter against the backends, the std artifact round
+  trip and the `incr.*` tests; main may be red between pushes.
+
 ## 8. Alternatives
 
 | Option | Verdict |

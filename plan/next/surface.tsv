@@ -758,6 +758,7 @@ crates/cpl-items/src/lib.rs	mod names
 crates/cpl-items/src/lib.rs	mod ops
 crates/cpl-items/src/lib.rs	mod paths
 crates/cpl-items/src/lib.rs	mod records
+crates/cpl-items/src/lib.rs	mod scope
 crates/cpl-items/src/lib.rs	mod seed
 crates/cpl-items/src/lib.rs	mod solve
 crates/cpl-items/src/lib.rs	mod sym
@@ -812,6 +813,12 @@ crates/cpl-items/src/records.rs	fn written
 crates/cpl-items/src/records.rs	struct Positions
 crates/cpl-items/src/records.rs	struct Written
 crates/cpl-items/src/records.rs	type Form
+crates/cpl-items/src/scope.rs	enum Kind
+crates/cpl-items/src/scope.rs	fn own_names
+crates/cpl-items/src/scope.rs	fn scope
+crates/cpl-items/src/scope.rs	struct Modules
+crates/cpl-items/src/scope.rs	struct OwnNames
+crates/cpl-items/src/scope.rs	struct Scope
 crates/cpl-items/src/seed.rs	struct Seed
 crates/cpl-items/src/solve.rs	fn blanket_holds
 crates/cpl-items/src/solve.rs	fn head_impl

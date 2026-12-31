@@ -62,7 +62,7 @@ mod shapes;
 mod structs;
 pub use structs::owned_params;
 mod trait_impl;
-mod tyconv;
+pub(crate) mod tyconv;
 mod value_params;
 use crate::views::Shapes;
 pub use collect::{body_of, collect, factor_name, prepare, prepare_renumbered, Prepared};

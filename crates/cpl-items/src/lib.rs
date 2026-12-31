@@ -17,6 +17,7 @@ pub mod names;
 pub mod ops;
 pub mod paths;
 pub mod records;
+pub mod scope;
 pub mod seed;
 mod show;
 pub mod solve;
