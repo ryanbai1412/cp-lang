@@ -165,8 +165,8 @@ impl cpl_ty::show::Written for AsWritten<'_> {
         written.map_or_else(|| "a constant".into(), |w| w.trim().to_string())
     }
 
-    /// As a diagnostic writes it: the option, array and tuple structs by their sugar, any other
-    /// by its bare name.
+    /// As a diagnostic writes it: the option, array and tuple structs by their sugar, a record by
+    /// its fields, any other by its bare name.
     fn structure(
         &self,
         d: cpl_ty::ty::StructId,
@@ -194,7 +194,14 @@ impl cpl_ty::show::Written for AsWritten<'_> {
         if ts.len() > 1 && tuple(d) {
             return Some(format!("({})", list(ts)));
         }
-        if s.record || s.name.is_empty() {
+        if s.record {
+            let fields = s.fields.iter().zip(ts);
+            let fs: Vec<String> = (fields)
+                .map(|((f, _), t)| format!("{}: {}", self.items.text(*f), show(t)))
+                .collect();
+            return Some(format!("({})", fs.join(", ")));
+        }
+        if s.name.is_empty() {
             return None;
         }
         Some(match ts.is_empty() {
