@@ -18,6 +18,27 @@ pub struct Callee {
     pub shown: String,
 }
 
+/// The types the verifier reads across a call edge, independent of the callee's body.
+#[derive(Clone, PartialEq)]
+pub struct Signature<T> {
+    params: Vec<Option<T>>,
+    ret: T,
+    shown: String,
+}
+impl<T: IrStage + Clone> Signature<T> {
+    pub fn of(f: &Func<T>) -> Self {
+        Self {
+            params: f
+                .params
+                .iter()
+                .map(|&(l, _)| f.locals.get(l).cloned())
+                .collect(),
+            ret: f.ret.clone(),
+            shown: f.shown.clone(),
+        }
+    }
+}
+
 /// Each instance of `fs` as a callee.
 pub fn callees<T: IrStage>(fs: &[Func<T>]) -> Vec<Callee> {
     (fs.iter())
@@ -206,14 +227,21 @@ pub fn check<T: StageTy + PartialEq + std::fmt::Debug>(
 
 /// The rules `f` breaks at `stage`, each once per fault, `insts` the instances its calls
 /// name when their params are to be checked: what `ir.seeded-invalid` compares.
-pub fn broken<T: StageTy + PartialEq + std::fmt::Debug>(
+pub fn broken<T: StageTy + Clone + PartialEq + std::fmt::Debug>(
     f: &Func<T>,
     stage: Stage,
     callees: &[Callee],
     globals: usize,
     insts: &[Func<T>],
 ) -> Vec<Rule> {
-    let v = walk_in(f, stage, callees, (globals, &[]), insts);
+    let sigs: Vec<_> = insts.iter().map(Signature::of).collect();
+    let v = walk_in(
+        f,
+        stage,
+        callees,
+        (globals, &[]),
+        (!sigs.is_empty()).then_some(&sigs),
+    );
     v.out.into_iter().map(|(r, _)| r).collect()
 }
 
@@ -222,8 +250,9 @@ pub fn broken<T: StageTy + PartialEq + std::fmt::Debug>(
 /// (`Add<S>` given a `Rev<lent List>`) fails here rather than in a backend.
 pub fn instances(fs: &[Func<CTy>], stage: Stage, globals: &[CTy]) -> Vec<Msg> {
     let callees = callees(fs);
+    let sigs: Vec<_> = fs.iter().map(Signature::of).collect();
     (fs.iter())
-        .flat_map(|f| instance(f, stage, &callees, globals, fs))
+        .flat_map(|f| instance(f, stage, &callees, globals, &sigs))
         .map(|e| Msg::internal(format!("{stage:?} IR: {e}")))
         .collect()
 }
@@ -236,9 +265,9 @@ pub fn instance(
     stage: Stage,
     callees: &[Callee],
     globals: &[CTy],
-    insts: &[Func<CTy>],
+    insts: &[Signature<CTy>],
 ) -> Vec<String> {
-    let v = walk_in(f, stage, callees, (globals.len(), globals), insts);
+    let v = walk_in(f, stage, callees, (globals.len(), globals), Some(insts));
     v.out.into_iter().map(|(_, e)| e).collect()
 }
 
@@ -313,7 +342,7 @@ fn walk<'a, T: StageTy + PartialEq + std::fmt::Debug>(
     callees: &'a [Callee],
     globals: usize,
 ) -> V<'a, T> {
-    walk_in(f, stage, callees, (globals, &[]), &[])
+    walk_in(f, stage, callees, (globals, &[]), None)
 }
 
 /// `walk`, with the instances `insts` its calls name when their params are to be checked, and
@@ -323,7 +352,7 @@ fn walk_in<'a, T: StageTy + PartialEq + std::fmt::Debug>(
     stage: Stage,
     callees: &'a [Callee],
     (globals, global_tys): (usize, &'a [T]),
-    insts: &'a [Func<T>],
+    insts: Option<&'a [Signature<T>]>,
 ) -> V<'a, T> {
     let mut v = V {
         f,
@@ -355,7 +384,7 @@ struct V<'a, T: IrStage> {
     callees: &'a [Callee],
     globals: usize,
     global_tys: &'a [T],
-    insts: &'a [Func<T>],
+    insts: Option<&'a [Signature<T>]>,
     set: Vec<bool>,
     loops: usize,
     out: Vec<(Rule, String)>,
@@ -447,7 +476,7 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
     /// A returned value: of the result type, once instances are there to say it.
     fn ret(&mut self, e: &Expr<T>) {
         self.expr(e, "a return");
-        if !self.insts.is_empty() && e.ty != self.f.ret {
+        if self.insts.is_some() && e.ty != self.f.ret {
             let what = format!("a return of {:?}, not the result", e.ty);
             self.bad(Rule::ReturnType, what);
         }
@@ -662,17 +691,17 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
     /// Each argument of a call of instance `i` that is a value, a viewed local or a viewed
     /// global has the type of the param it fills.
     fn params(&mut self, i: usize, xs: &[Arg<T>]) {
-        let Some(g) = self.insts.get(i) else {
+        let Some(g) = self.insts.and_then(|s| s.get(i)) else {
             return;
         };
-        for (k, (a, &(p, _))) in xs.iter().zip(&g.params).enumerate() {
+        for (k, (a, p)) in xs.iter().zip(&g.params).enumerate() {
             let given = match a {
                 Arg::Value(e) => &e.ty,
                 Arg::View(Place::Local(l)) if *l < self.f.locals.len() => &self.f.locals[*l],
                 Arg::View(Place::Global(g)) if *g < self.global_tys.len() => &self.global_tys[*g],
                 _ => continue,
             };
-            if let Some(want) = g.locals.get(p).filter(|t| *t != given) {
+            if let Some(want) = p.as_ref().filter(|t| *t != given) {
                 self.bad(
                     Rule::ArgumentType,
                     format!("{}'s param {k}, a {want:?}, given a {given:?}", g.shown),
@@ -684,7 +713,7 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
     /// A call of instance `i` has the type its result is made with, lent marks included: a
     /// caller that took a lent view for its own storage would release what it never held.
     fn result(&mut self, i: usize, got: &T) {
-        if let Some(g) = self.insts.get(i).filter(|g| g.ret != *got) {
+        if let Some(g) = self.insts.and_then(|s| s.get(i)).filter(|g| g.ret != *got) {
             self.bad(
                 Rule::ResultType,
                 format!("a call of {} typed {got:?}, not its result", g.shown),

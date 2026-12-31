@@ -203,6 +203,13 @@ fn an_instance_lowers_alone_from_its_callees_linked_bodies() {
         let expected = cpl_link::canonicalize(&mut whole, &cpl_own::expand_calls).unwrap();
         assert_eq!(canon, expected, "{case}: canonical");
         assert_eq!(by_key.shares, whole.shares);
+        let label = |i: usize| i.to_string();
+        let opt = crate::linked::opt::assemble(&db, &ctx, &by_key, &canon, &label).unwrap();
+        assert_eq!(
+            opt,
+            cpl_opt::optimize(&expected, &whole, db.log(), &label, None),
+            "{case}: optimized"
+        );
         let t = T(&linked);
         let n = linked.insts.len();
         let mut lends = vec![false; n];

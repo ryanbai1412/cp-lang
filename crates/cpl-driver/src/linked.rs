@@ -15,6 +15,7 @@ pub(crate) mod canon;
 mod const_queries;
 pub(crate) mod lower;
 mod lowered;
+pub(crate) mod opt;
 mod own_check;
 pub(crate) mod per;
 mod reach;

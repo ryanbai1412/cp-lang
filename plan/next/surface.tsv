@@ -568,6 +568,7 @@ crates/cpl-ir/src/verify.rs	fn fields
 crates/cpl-ir/src/verify.rs	fn instance
 crates/cpl-ir/src/verify.rs	fn instances
 crates/cpl-ir/src/verify.rs	struct Callee
+crates/cpl-ir/src/verify.rs	struct Signature
 crates/cpl-ir/src/verify.rs	trait StageTy
 crates/cpl-ir/src/whole.rs	enum DomValue
 crates/cpl-ir/src/whole.rs	struct Dom
@@ -998,6 +999,7 @@ crates/cpl-opt/src/lib.rs	fn optimize
 crates/cpl-opt/src/lib.rs	fn optimize_one
 crates/cpl-opt/src/lib.rs	fn optimize_passes
 crates/cpl-opt/src/lib.rs	fn transform
+crates/cpl-opt/src/lib.rs	fn with_inputs
 crates/cpl-opt/src/lib.rs	mod facts
 crates/cpl-opt/src/lib.rs	struct Inputs
 crates/cpl-opt/src/lib.rs	struct Optimized

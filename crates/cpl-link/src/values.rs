@@ -22,6 +22,15 @@ pub struct Threaded {
 }
 
 impl Threaded {
+    /// Map a global read by this body to the program slot carrying its facts.
+    pub fn slot(&self, g: usize, globals: &BTreeMap<cpl_base::ids::ItemNo, usize>) -> usize {
+        if g < self.top {
+            g
+        } else {
+            globals[&self.consts[g - self.top]]
+        }
+    }
+
     /// Gives a later stage's body the job's numbers, including any new member calls.
     pub fn number(
         &self,

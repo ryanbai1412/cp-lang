@@ -28,6 +28,7 @@ impl Members for Local<'_> {
 pub(super) struct Canon {
     pub(super) func: Func<CTy>,
     pub(super) calls: Vec<InstKey>,
+    pub(super) named: std::collections::BTreeSet<usize>,
     bad: Vec<String>,
 }
 impl cpl_base::show::Show for Canon {
@@ -72,6 +73,7 @@ impl Query for Canonical {
             bad.push("a call through a fn value of a member the program lacks".into());
         }
         Ok(Some(Shared(Arc::new(Canon {
+            named: cpl_opt::Shared::of(0, &func, usize::MAX).named,
             func,
             calls: cx.calls,
             bad,

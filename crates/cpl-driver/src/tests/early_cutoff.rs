@@ -450,6 +450,20 @@ fn slow_the_core_plan_gates_hold_on_three_programs() {
         let probe = format!("{}{indent}let _probe = 1\n{}", &base[..body], &base[body..]);
         for (edit, src, bound) in [("blank", format!("\n{base}"), BLANK), ("body", probe, BODY)] {
             let n = reran(&base, &src);
+            if name == "cco23p5" {
+                for q in [
+                    "instance",
+                    "owned",
+                    "canonical_instance",
+                    "optimized_instance",
+                ] {
+                    assert_eq!(
+                        n.get(q).copied().unwrap_or(0),
+                        usize::from(edit == "body"),
+                        "{name} {edit}: {q}: {n:?}"
+                    );
+                }
+            }
             for (q, b) in QUERIES.iter().zip(bound) {
                 let got = n.get(q).copied().unwrap_or(0);
                 if got > b {
@@ -661,7 +675,13 @@ print(A + sq(4) + plus(1))
 #[test]
 fn one_body_edit_rethreads_and_owns_only_one_instance() {
     let changes = reran(BASE, &BASE.replace("f(y) * 2", "f(y) * 20 + 1"));
-    for q in ["threaded", "instance_lends", "owned", "canonical_instance"] {
+    for q in [
+        "threaded",
+        "instance_lends",
+        "owned",
+        "canonical_instance",
+        "optimized_instance",
+    ] {
         assert_eq!(changes.get(q), Some(&1), "{q}: {changes:?}");
     }
 }

@@ -13,7 +13,7 @@ use cpl_base::ev;
 use cpl_base::log::{Level, Log, Topic};
 use cpl_ir::ir::*;
 use cpl_ir::prog::{CTy, Program};
-use cpl_ir::verify::Callee;
+use cpl_ir::verify::{Callee, Signature};
 use std::collections::BTreeSet;
 
 /// What every instance's optimization reads of the whole program (`incremental.md`,
@@ -64,12 +64,13 @@ pub struct Inputs<'a> {
     pub main: usize,
     pub plain: &'a dyn Fn(&CTy) -> bool,
     pub callees: &'a [Callee],
-    pub insts: &'a [Func<CTy>],
+    pub insts: &'a [Signature<CTy>],
 }
 
 /// One instance optimized: its IR, the checks its passes proved, and what the verifier found
 /// after the first pass whose output broke the optimized contract (`after opt.PASS: FAULT`),
 /// when one did. The passes after a broken one do not run.
+#[derive(PartialEq)]
 pub struct Optimized {
     pub func: Func<CTy>,
     pub proved: Vec<Proved>,
@@ -198,7 +199,7 @@ impl Runner<'_, '_> {
 }
 
 /// What [`optimize_one`] reads of `p` and its canonical `funcs`, handed to `k`.
-fn with_inputs<R>(funcs: &[Func<CTy>], p: &Program, k: impl FnOnce(&Inputs) -> R) -> R {
+pub fn with_inputs<R>(funcs: &[Func<CTy>], p: &Program, k: impl FnOnce(&Inputs) -> R) -> R {
     let mut shared = Shared::default();
     for (i, f) in funcs.iter().enumerate() {
         shared.add(&Shared::of(i, f, p.main));
@@ -211,7 +212,7 @@ fn with_inputs<R>(funcs: &[Func<CTy>], p: &Program, k: impl FnOnce(&Inputs) -> R
         main: p.main,
         plain: &plain,
         callees: &callees,
-        insts: funcs,
+        insts: &funcs.iter().map(Signature::of).collect::<Vec<_>>(),
     })
 }
 
