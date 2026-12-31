@@ -304,7 +304,7 @@ impl<'a> Infer<'a> {
     /// type through its `Ord` impl.
     pub(super) fn ordered(&mut self, op: CmpOp, a: TExpr, b: TExpr, span: Span) -> TExpr {
         let mk = |kind, ty| TExpr { kind, ty, span };
-        if let Some(e) = self.unlifted_order(op, &a.ty, &b.ty, span) {
+        if let Some(e) = self.unlifted_order(op, &a, &b, span) {
             return e;
         }
         let primitive = matches!(

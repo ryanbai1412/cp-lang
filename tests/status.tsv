@@ -1364,8 +1364,8 @@ core-02/lift-add.cp	run	canonical	pass
 core-02/lift-add.cp	run	cpp	pass	
 core-02/lift-add.cp	run	engine	pass	
 core-02/lift-add.cp	run	interp	pass	
-core-02/lifted-sum-is-optional.cp	check	next	pass	E0302: expected `Int`, found `?Int`
-core-02/lifted-sum-not-int.cp	check	next	pass	E0302: expected `Int`, found `?Int`
+core-02/lifted-sum-is-optional.cp	check	next	pass	E0302: `a + 1` may be None: it is a `?Int`, and here the `Int` inside is needed
+core-02/lifted-sum-not-int.cp	check	next	pass	E0302: `a + 1` may be None: it is a `?Int`, and here the `Int` inside is needed
 core-02/list-of-a-converted-list-infers.cp	check	next	pass	
 core-02/list-of-a-converted-list-infers.cp	run	canonical	pass	
 core-02/list-of-a-converted-list-infers.cp	run	cpp	pass	
@@ -1433,7 +1433,7 @@ core-02/move-into-ctor-receiver.cp	run	canonical	pass
 core-02/move-into-ctor-receiver.cp	run	cpp	pass	
 core-02/move-into-ctor-receiver.cp	run	engine	pass	
 core-02/move-into-ctor-receiver.cp	run	interp	pass	
-core-02/named-struct-needs-impl.cp	check	next	pass	E0606: `Arc` does not implement `Target`
+core-02/named-struct-needs-impl.cp	check	next	pass	E0606: `Arc` does not implement `Target` = help: `dest`'s parameter `a` is `A`, where `A: Target<V>`
 core-02/named-struct-with-impl.cp	check	next	pass	
 core-02/named-struct-with-impl.cp	run	canonical	pass	
 core-02/named-struct-with-impl.cp	run	cpp	pass	
@@ -1471,7 +1471,7 @@ core-02/optional-compare-coalesced.cp	run	canonical	pass
 core-02/optional-compare-coalesced.cp	run	cpp	pass	
 core-02/optional-compare-coalesced.cp	run	engine	pass	
 core-02/optional-compare-coalesced.cp	run	interp	pass	
-core-02/optional-compare.cp	check	next	pass	E0308: `?Int` is an optional: optional values can't be ordered with `<`
+core-02/optional-compare.cp	check	next	pass	E0308: `d + 1` may be None: it is a `?Int`, and `<` cannot order None
 core-02/optional-eq-structural.cp	check	next	pass	
 core-02/optional-eq-structural.cp	run	canonical	pass	
 core-02/optional-eq-structural.cp	run	cpp	pass	
@@ -1484,7 +1484,7 @@ core-02/optional-min-assign-skips-none.cp	run	cpp	pass
 core-02/optional-min-assign-skips-none.cp	run	engine	pass	
 core-02/optional-min-assign-skips-none.cp	run	interp	pass	
 core-02/optional-min-max-skip-none-on-either-side.cp	check	next	wrong-reject	check: program:10:1: E0606: `?I` does not implement `Show`
-core-02/optional-not-implicit-down.cp	check	next	pass	E0302: expected `Int`, found `?Int`
+core-02/optional-not-implicit-down.cp	check	next	pass	E0302: `x` may be None: it is a `?Int`, and here the `Int` inside is needed
 core-02/optional-struct-fields-read-copy-and-refill.cp	check	next	pass	
 core-02/optional-struct-fields-read-copy-and-refill.cp	run	canonical	pass	
 core-02/optional-struct-fields-read-copy-and-refill.cp	run	cpp	pass	
@@ -1529,7 +1529,7 @@ core-02/question-extent.cp	run	cpp	pass
 core-02/question-extent.cp	run	engine	pass	
 core-02/question-extent.cp	run	interp	pass	
 core-02/question-in-condition.cp	check	next	pass	E0803: `?` cannot be used directly in a condition; write `(... ?? false)`
-core-02/question-not-early-return.cp	check	next	pass	E0302: expected `Int`, found `?Int`
+core-02/question-not-early-return.cp	check	next	pass	E0302: `v` may be None: it is a `?Int`, and here the `Int` inside is needed
 core-02/question-result-dropped.cp	check	next	pass	E0804: the result of `x?` is dropped: `?` makes its expression `None`, it never returns early
 core-02/range-alias-ends-are-its-min-and-max.cp	check	next	pass	
 core-02/range-alias-ends-are-its-min-and-max.cp	run	canonical	pass	
@@ -1563,7 +1563,7 @@ core-02/ranged-param-after-a-param-named-self.cp	run	canonical	pass
 core-02/ranged-param-after-a-param-named-self.cp	run	cpp	pass	
 core-02/ranged-param-after-a-param-named-self.cp	run	engine	pass	
 core-02/ranged-param-after-a-param-named-self.cp	run	interp	pass	
-core-02/rb1-q23-optional-ordering-does-not-lift.cp	check	next	pass	E0308: `?Int` is an optional: optional values can't be ordered with `<`
+core-02/rb1-q23-optional-ordering-does-not-lift.cp	check	next	pass	E0308: `d + 1` may be None: it is a `?Int`, and `<` cannot order None
 core-02/rb1-q24-min-assign-into-none.cp	check	next	pass	
 core-02/rb1-q24-min-assign-into-none.cp	run	canonical	pass	
 core-02/rb1-q24-min-assign-into-none.cp	run	cpp	pass	
@@ -2745,7 +2745,7 @@ core-04/dom-first-last.cp	run	canonical	pass
 core-04/dom-first-last.cp	run	cpp	pass	
 core-04/dom-first-last.cp	run	engine	pass	
 core-04/dom-first-last.cp	run	interp	pass	
-core-04/dom-first-not-position.cp	check	next	pass	E0302: expected `V`, found `?V`
+core-04/dom-first-not-position.cp	check	next	pass	E0302: `V.first` may be None: it is a `?V`, and here the `V` inside is needed
 core-04/dom-in.cp	check	next	pass	
 core-04/dom-in.cp	run	canonical	pass	
 core-04/dom-in.cp	run	cpp	pass	
@@ -3314,7 +3314,7 @@ core-04/option-lift-at-compare.cp	run	canonical	pass
 core-04/option-lift-at-compare.cp	run	cpp	pass	
 core-04/option-lift-at-compare.cp	run	engine	pass	
 core-04/option-lift-at-compare.cp	run	interp	pass	
-core-04/optional-range-end-names-the-end.cp	check	next	pass	E0302: expected `Pos`, found `?Pos`
+core-04/optional-range-end-names-the-end.cp	check	next	pass	E0302: `lo` may be None: it is a `?Pos`, and here the `Pos` inside is needed
 core-04/optional-record-literal-takes-domain-positions.cp	check	next	pass	
 core-04/optional-record-literal-takes-domain-positions.cp	run	canonical	pass	
 core-04/optional-record-literal-takes-domain-positions.cp	run	cpp	pass	
@@ -3613,7 +3613,7 @@ core-04/ranged-cells-take-a-narrower-list.cp	check	next	wrong-reject	check: prog
 core-04/ranged-cells-take-no-wider-list-by-assign.cp	check	next	pass	E0302: expected `List<0..=99>`, found `List<Int>` = help: check each element into the range: `[x for x in zs]`
 core-04/ranged-cells-take-no-wider-list-by-extend.cp	check	next	pass	E0302: expected `List<0..=99>`, found `List<Int>` = help: check each element into the range: `[x for x in zs]`
 core-04/ranged-cells-take-no-wider-list-by-return.cp	check	next	pass	E0302: expected `List<0..=99>`, found `List<Int>` = help: check each element into the range: `[x for x in g()]`
-core-04/rb1-q11-first-is-optional.cp	check	next	pass	E0302: expected `V`, found `?V`
+core-04/rb1-q11-first-is-optional.cp	check	next	pass	E0302: `V.first` may be None: it is a `?V`, and here the `V` inside is needed
 core-04/rb1-q12-literal-outside-domain.cp	check	next	pass	E0902: `9` is never a position of `V`
 core-04/rb1-q13-literal-inside-min-count.cp	check	next	pass	
 core-04/rb1-q13-literal-inside-min-count.cp	run	canonical	pass	
@@ -9666,7 +9666,7 @@ diagnostics/is-empty-fixed-to-len-zero.cp	check	next	pass	E0203: `Box` has no me
 diagnostics/key-label-is-by.cp	check	next	pass	E0310: no `fn sorted` takes `key:` = help: CP Lang names this argument `by`
 diagnostics/lazy-len-is-count.cp	check	next	pass	E0203: `Filtered<List<Int>, Int>` has no member `len` = help: `len` is spelled `count`: `xs.filter(x => x > 2).count()`
 diagnostics/library-domain-next-core-only.cp	check	next	pass	E0203: `Two` has no member `next` = help: `next` is `Ordered`'s, and `Two` does not implement `Ordered`
-diagnostics/max-of-a-slice-is-optional.cp	check	next	pass	E0302: expected `Int`, found `?Entry<V, Int>`
+diagnostics/max-of-a-slice-is-optional.cp	check	next	pass	E0302: `a[f..f].max()` may be None: it is a `?Int`, and here the `Int` inside is needed
 diagnostics/missing-name.cp	check	next	wrong-error	wanted E0108 on line 2, got: syntax: program:2:4: E0103: expected the fn's name, found a number
 diagnostics/missing-pattern.cp	check	next	wrong-error	wanted E0106 on line 3, got: syntax: program:3:5: E0103: expected a pattern, found `=>`
 diagnostics/missing-type.cp	check	next	wrong-error	wanted E0105 on line 2, got: syntax: program:2:8: E0103: expected a type, found `=`
@@ -9679,7 +9679,7 @@ diagnostics/stepping-needs-ordered.cp	check	next	pass	E0203: `D` has no member `
 diagnostics/str-chain-method-names-free-chain.cp	check	next	pass	E0203: `Slice<Str>` has no member `chain` = help: `chain` is a free fn, not a method: `chain(s[2..], s[..2].rev)`
 diagnostics/str-of-a-number-is-its-show.cp	check	next	pass	E0302: expected `Str`, found `Int` = help: `Str(x)` makes a word of characters; the text of a `Int` is its `Show`, `"{x}"`
 diagnostics/str-of-a-show-type-is-its-text.cp	check	next	pass	E0302: expected `Str`, found `Pair` = help: `Str(x)` makes a word of characters; the text of a `Pair` is its `Show`, `"{x}"`
-diagnostics/sum-of-str.cp	check	next	pass	E0606: `Str` does not implement `Zero`
+diagnostics/sum-of-str.cp	check	next	pass	E0606: `Str` does not implement `Zero` = help: `sum`'s parameter `of` is `(T) -> lends U`, where `U: Zero`
 diagnostics/test-fn-extends-a-type.cp	check	next	pass	E0328: `@test` fn `t` takes the parameter `self`, but `cpl test` calls it with no arguments and keeps no result = help: a `@test` fn takes no parameters and ret
 diagnostics/test-fn-returns-nothing.cp	check	next	pass	E0328: `@test` fn `t` returns `Int`, but `cpl test` calls it with no arguments and keeps no result = help: a `@test` fn takes no parameters and returns `()`; ch
 diagnostics/test-fn-takes-no-parameters.cp	check	next	pass	E0328: `@test` fn `t` takes the parameter `x`, but `cpl test` calls it with no arguments and keeps no result = help: a `@test` fn takes no parameters and return

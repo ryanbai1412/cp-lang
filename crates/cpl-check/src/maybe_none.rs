@@ -64,29 +64,73 @@ impl Infer<'_> {
         };
         msg.text =
             format!("`{x}` may be None: it is a `{shown}`, and `{asks}` needs the `{was}` inside");
+        self.settles(arg, &inner, false, msg);
+        Some((self.b.item.at(arg), None))
+    }
+}
+
+impl Infer<'_> {
+    /// Onto `msg`, the edits that settle the optional written at `arg`, holding an `inner`:
+    /// a default only where one is conventional, and `!` for a value known to be there.
+    /// `operand` says `arg` sits under an operator tighter than `??`.
+    pub(super) fn settles(&mut self, arg: Span, inner: &Ty, operand: bool, msg: &mut Msg) {
+        let x = self.text(arg);
         let (start, end) = (Span::new(arg.start, arg.start), Span::new(arg.end, arg.end));
         let (start, end) = (self.b.item.at(start), self.b.item.at(end));
-        // An operand written with spaces outside brackets may bind looser than `??`.
-        let wrap = loose(&x);
-        let x = if wrap { format!("({x})") } else { x };
-        let mut fix = |title: String, tail: &str| {
-            let mut edits = vec![(end.clone(), tail.to_string())];
-            if wrap {
-                edits = vec![
-                    (start.clone(), "(".into()),
-                    (end.clone(), format!("){tail}")),
-                ];
+        // An optional written with spaces outside brackets may bind looser than `??` or `!`.
+        let x = if loose(&x) { format!("({x})") } else { x };
+        let mut fix = |told: &str, new: String| {
+            // The edit keeps the text and writes around it: what `new` has before and after.
+            let (open, close) = new.split_once(&self.text(arg)).unwrap_or(("", &new));
+            let mut edits = vec![(end.clone(), close.to_string())];
+            if !open.is_empty() {
+                edits.insert(0, (start.clone(), open.to_string()));
             }
+            let title = format!("write `{new}`: {told}");
             msg.fixes.push(cpl_base::msg::Fix { title, edits });
         };
-        if self.shallow_ref(&inner) == &Ty::Int {
-            fix(format!("write `{x} ?? -1`: -1 when it is None"), " ?? -1");
+        if self.shallow_ref(inner) == &Ty::Int {
+            let or = format!("{x} ?? -1");
+            let or = if operand { format!("({or})") } else { or };
+            fix("-1 when it is None", or);
         }
-        fix(
-            format!("write `{x}!`: it is never None, and traps if it is"),
-            "!",
-        );
-        Some((self.b.item.at(arg), None))
+        fix("it is never None, and traps if it is", format!("{x}!"));
+    }
+
+    /// `msg`, that `e` is no `want`, the type asked of it for `why`, with where that was
+    /// asked; reworded, with its fixes, when `e` is an optional of what fits `want`.
+    pub(super) fn none_for(&mut self, e: &TExpr, want: &Ty, why: super::why::Why, msg: Msg) -> Msg {
+        let mut msg = self.why_said(why, e.span, want, msg);
+        // Fits as `e!` would: an entry reads as its value (R07.9.9), so `?Entry<K, T>` is
+        // said as the `?T` it gives here.
+        let fits = |me: &mut Self, inner: &Ty| {
+            let held = TExpr {
+                ty: inner.clone(),
+                ..e.clone()
+            };
+            let (_, t) = me.trial(|cx| cx.coerce(held, want, why));
+            let said = me.sink.said_since(t.mark.said);
+            me.discard(t);
+            !said
+        };
+        if self.optional_of(&e.ty).is_some_and(|i| fits(self, &i)) {
+            let (x, was) = (self.text(e.span), self.show(want));
+            msg.text = format!(
+                "`{x}` may be None: it is a `?{was}`, and here the `{was}` inside is needed"
+            );
+            self.settles(e.span, want, false, &mut msg);
+        }
+        msg
+    }
+
+    /// `msg` reworded, with its fixes, for an ordering whose side `e` alone is an optional.
+    pub(super) fn none_ordered(&mut self, e: &TExpr, op: &dyn std::fmt::Display, msg: &mut Msg) {
+        let Some(inner) = self.optional_of(&e.ty) else {
+            return;
+        };
+        let (x, shown) = (self.text(e.span), self.show(&e.ty));
+        msg.text = format!("`{x}` may be None: it is a `{shown}`, and `{op}` cannot order None");
+        self.settles(e.span, &inner, true, msg);
     }
 }
 

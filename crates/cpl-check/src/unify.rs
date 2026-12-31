@@ -1003,7 +1003,7 @@ impl<'a> Infer<'a> {
             self.show(want_s),
             self.show(have)
         );
-        let msg = self.why_said(why, span, want_s, Msg::verdict(code, text));
+        let msg = self.none_for(&e, want_s, why, Msg::verdict(code, text));
         let c = self.fail_help(span, msg, help);
         self.char_literal_habit(want_s, span);
         Self::error_said(span, c)

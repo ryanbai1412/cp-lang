@@ -134,6 +134,62 @@ fn an_optional_where_its_value_is_needed_offers_a_default_and_a_bang() {
 }
 
 #[test]
+fn an_optional_where_a_plain_value_is_wanted_is_said_as_maybe_none() {
+    let head = "let xs = [3, 1]\nlet ys = [1, 2, 3, 4]\nfn f(a: Int) -> Int: a\n";
+    let needed = "is a `?Int`, and here the `Int` inside is needed";
+    let order = "is a `?Int`, and `>` cannot order None";
+    // A slot's type, an index, an argument, and either side of an ordering.
+    for (line, x, why) in [
+        (
+            "let i: Int = xs.first_ge(2)\nprint(i)",
+            "xs.first_ge(2)",
+            needed,
+        ),
+        ("let i: Int = xs.max()\nprint(i)", "xs.max()", needed),
+        ("print(ys[xs.max()])", "xs.max()", needed),
+        ("print(f(xs.min()))", "xs.min()", needed),
+        ("if xs.max() > 2: print(1)", "xs.max()", order),
+        ("if 2 > xs.max(): print(1)", "xs.max()", order),
+    ] {
+        let (said, fixes) = mended(&format!("{head}{line}\n"));
+        assert!(
+            said.contains(&format!("`{x}` may be None: it {why}")),
+            "{said}"
+        );
+        let titles: Vec<&str> = fixes.iter().map(|f| f.0.as_str()).collect();
+        // Under `>`, which binds tighter than `??`, the default is written in parentheses.
+        let or = if why == order {
+            format!("({x} ?? -1)")
+        } else {
+            format!("{x} ?? -1")
+        };
+        let (or, bang) = (format!("write `{or}`: "), format!("write `{x}!`: "));
+        assert!(
+            titles[0].starts_with(&or) && titles[1].starts_with(&bang),
+            "{titles:?}"
+        );
+        for (_, fixed) in &fixes {
+            assert!(Opened::new(fixed).program().is_ok(), "{fixed}");
+        }
+    }
+    // Two optionals ordered, or an optional of another type, have no one edit: said as before.
+    for (line, text) in [
+        (
+            "if xs.max() > xs.min(): print(1)",
+            "optional values can't be ordered with `>`",
+        ),
+        (
+            "let s: Str = xs.max()\nprint(s)",
+            "expected `Str`, found `?",
+        ),
+    ] {
+        let (said, fixes) = mended(&format!("{head}{line}\n"));
+        assert!(said.contains(text), "{said}");
+        assert!(fixes.is_empty(), "{fixes:?}");
+    }
+}
+
+#[test]
 fn an_optional_written_loosely_is_parenthesized_by_its_fix() {
     let src = "let xs = [3, 1]\nlet big = true\nprint(if big: xs.max() else: xs.min())\n";
     let (_, fixes) = mended(src);

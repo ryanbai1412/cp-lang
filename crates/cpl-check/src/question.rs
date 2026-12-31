@@ -30,18 +30,33 @@ impl Infer<'_> {
     pub(super) fn unlifted_order(
         &mut self,
         op: CmpOp,
-        a: &Ty,
-        b: &Ty,
+        a: &TExpr,
+        b: &TExpr,
         span: Span,
     ) -> Option<TExpr> {
         if matches!(op, CmpOp::Eq | CmpOp::Ne) {
             return None;
         }
-        let t = [a, b].into_iter().find(|t| self.optional_of(t).is_some())?;
-        let (t, what) = (self.show(t), "an optional");
+        // A plain value beside an optional was lifted to one (R02.4.4): only the written
+        // optional is the reader's to settle.
+        let lifted = |e: &TExpr| matches!(&e.kind, TK::Struct(v) if matches!(v.first(), Some(TExpr { kind: TK::Bool(true), .. })));
+        let mut sides =
+            ([a, b].into_iter()).filter(|e| self.optional_of(&e.ty).is_some() && !lifted(e));
+        let (first, both) = (sides.next(), sides.next().is_some());
+        let any = [a, b]
+            .into_iter()
+            .find(|e| self.optional_of(&e.ty).is_some())?;
+        let side = first.unwrap_or(any);
+        let (t, what) = (self.show(&side.ty), "an optional");
         let text = cpl_diag::msgs::check::OPTIONAL_COMPARE_IS_OPTIONAL_VALUES_CAN;
         let text = text.say(&[&t, &what, &op]);
-        let said = self.fail(span, Msg::verdict(cpl_diag::codes::OPTIONAL_COMPARE, text));
+        let mut msg = Msg::verdict(cpl_diag::codes::OPTIONAL_COMPARE, text);
+        let mut at = span;
+        if first.is_some() && !both {
+            self.none_ordered(side, &op, &mut msg);
+            at = side.span;
+        }
+        let said = self.fail(at, msg);
         Some(TExpr {
             kind: TK::Error,
             ty: Ty::Error(said),
