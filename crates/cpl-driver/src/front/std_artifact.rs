@@ -133,6 +133,14 @@ pub fn std_artifact(db: &Db, build: u64) -> Result<Vec<u8>, Unwritten> {
     use std::any::Any;
     db.get::<StdDecls>(&())?;
     let lib = db.get::<StdLibAnswers>(&())?.0;
+    // A database that loaded std holds its answers unchecked: each is checked before it is
+    // written out again.
+    for i in &lib.items {
+        db.get::<StdSignature>(i)?;
+    }
+    for m in 0..lib.modules {
+        db.get::<StdModuleAnswer>(&m)?;
+    }
     let libs = db.export::<StdLibAnswers>([()])?;
     let sigs = db.export::<StdSignature>(lib.items.iter().cloned())?;
     let mods = db.export::<StdModuleAnswer>(0..lib.modules)?;
