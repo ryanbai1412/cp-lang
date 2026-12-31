@@ -268,6 +268,17 @@ function ownParams(sig) {
   return parts.map((p) => p.trim()).filter((p) => p && !/^(mut\s+)?self\b/.test(p)).length;
 }
 
+// `impl<V: Domain, S: Seq<A>> Next<V> for [V]S` without its parameter list: `impl Next<V> for [V]S`.
+function implTitle(sig) {
+  if (!sig.startsWith('impl<')) return sig;
+  let depth = 0;
+  for (let i = 4; i < sig.length; i++) {
+    if (sig[i] === '<') depth++;
+    else if (sig[i] === '>' && sig[i - 1] !== '-' && --depth === 0) return `impl ${sig.slice(i + 1).trim()}`;
+  }
+  return sig;
+}
+
 function renderItem(item, level, prefix, parentDoc, index, module, ctx, shared = []) {
   const name = prefix ? `${prefix}.${item.name}` : item.name;
   const { facts, examples, prose } = ownDoc(item, parentDoc);
@@ -284,7 +295,10 @@ function renderItem(item, level, prefix, parentDoc, index, module, ctx, shared =
   if (!item.signature?.trim()) ctx.unstructured.push(`${where}: no signature`);
   for (const l of prose.split('\n'))
     if (/^\s*(cost|empty|order|ties|traps)\s*:/i.test(l)) ctx.unstructured.push(`${where}: a \`${l.trim().split(':')[0]}:\` line left in the prose`);
-  const lines = [`${'#'.repeat(level)} \`${name}\``, '', '```cp', item.signature, '```', ''];
+  // An impl is titled by what it says, `impl Target<V> for V`, not by its type alone.
+  const title = item.kind === 'impl' ? implTitle(item.signature ?? '') : name;
+  if (!title.trim()) ctx.unstructured.push(`${module}: an entry with no heading (site/R25): ${item.signature}`);
+  const lines = [`${'#'.repeat(level)} \`${title}\``, '', '```cp', item.signature, '```', ''];
   if (prose) lines.push(linked(ctx.math(prose, name), item.links ?? []), '');
   const params = item.kind === 'fn' ? sigParams(item.signature) : [];
   if (item.kind === 'fn' && !params.length && ownParams(item.signature ?? ''))
@@ -397,7 +411,9 @@ function outline(m, ctx) {
   const [least, most] = all < 3 ? [all, all] : [3, 5];
   if (!purpose?.trim() || entries.length < least || entries.length > most || missing.length || !m.examples?.length)
     ctx.unstructured.push(`${m.name}: no outline (site/R22): purpose, \`start:\` with ${all < 3 ? `its ${all} public items` : '3 to 5 items'}${missing.length ? ` (no item ${missing.join(', ')})` : ''}, and an \`example:\``);
-  const lines = [linked(ctx.math(purpose ?? '', m.name), m.links ?? []), '', '## Start here', ''];
+  // The purpose is the page's description, which the page shows under its title.
+  ctx.math(purpose ?? '', m.name);
+  const lines = ['## Start here', ''];
   for (const [name, item] of entries) {
     if (!item) continue;
     const text = (t) => linked(ctx.math(t.replace(/\s+/g, ' '), `${m.name}.${name}`), item.links ?? []);
@@ -482,7 +498,7 @@ for (const m of modules) {
     '',
     ...m.items.filter((i) => !fields.includes(i)).map((i) => renderItem(i, 3, '', '', index, m.name, ctx)),
   ].join('\n');
-  write(`std/${m.name}.md`, page(m.name, moduleSummary(m) || `The ${m.name} module.`, body));
+  write(`std/${m.name}.md`, page(m.name, plainSpans(texSpans(moduleSummary(m))) || `The ${m.name} module.`, body));
 }
 index.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
 const esc = (s) => s.replace(/\|/g, '\\|');

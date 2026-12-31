@@ -185,7 +185,7 @@ Every `example:` on a std reference page type-checks and runs as shown (site/R1)
 
 ## site/R22: A module page opens with an outline
 
-Every std module page starts with what the module is for, the 3 to 5 entry points to begin with (each with its summary), and one example that runs; the per-item reference comes after.
+Every std module page starts with what the module is for (its description, under the title, said once and with math as plain text), the 3 to 5 entry points to begin with (each with its summary), and one example that runs; the per-item reference comes after.
 
 - **Why:** a reader new to a module wants the shape of it first, not every entry's table; Ryan: "i want smth progressive and some outline that's more high level".
 - **Example:** `std/segtree` opens with its purpose sentence, a "Start here" list (`SegTree`, `MergeSortTree`, `WaveletMatrix`, `SegTree2D`), then `SegTree(+, [1, 2, 3]).all == 6` as a runnable editor, then "Reference".
@@ -206,3 +206,11 @@ A code span in reference prose, a hover or a parameter table that is exactly an 
 - **Why:** a reader who meets a name wants its entry one click away; links an author must remember to write are the ones missing. Ryan, 2026-12-30: "two_color should be a link", "easy to click into the return type".
 - **Example:** in `bfs`'s entry, `Next<V>` in the parameter table links `Next`, and the *returns* row links its result type.
 - **Enforced by:** `web/scripts/gen-ref.mjs` (`autolinked`, `linkedType`), `web/scripts/links.mjs` for the targets.
+
+## site/R25: A reference heading says what it is
+
+Each heading on a reference page, and so each row of "On this page", names its entry the way the code would: an item by its name, an impl by `impl Trait for Type` without its parameter list; never a bare type parameter (`V`, `R`) or an empty heading.
+
+- **Why:** the page outline is how a reader scans a module; `V`, `Int` and an empty row read as entries that don't exist. Found in polish pass 2 on `std/graph`, whose outline listed `V`, `R`, `Int` and an empty row for `impl Next<V> for [V]S`.
+- **Example:** `std/graph` lists `impl Target<V> for V` and `impl Next<V> for [V]S`, then `V.to` and `out` under them.
+- **Enforced by:** `web/scripts/gen-ref.mjs` (`implTitle`; an empty heading fails the build).
