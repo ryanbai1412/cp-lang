@@ -17,13 +17,9 @@ Paired aggregate `(now, flipped)` for range-toggle / complement updates (`SegTre
 
 Arena-backed randomized treap with subtree-size-aware lazy tag propagation.
 
-Fields: `apply_fn: (T, Int, F) -> T,`, `split_fn: (F, Int) -> (F, F),`, `compose_fn: (F, F) -> F,`, `before_fn: (T, T) -> Bool,`, `mirror_fn: (F, Int) -> F,`.
-
 ## `struct ForestSeq`
 
 One sequence of a `LazyForest`, from `seq()` or `split_at`.
-
-Fields: `id: Int`.
 
 ## `struct LazyForest<T, F>`
 
@@ -55,8 +51,6 @@ Implicit-key rope over a domain `D` supporting \(O(\log n)\) expected cut, paste
 ## `struct SeqFold<T: Clone, F: Clone = Int, E = T>(m: Monoid<T>, act: ?Action<T, F>, mirror: ?(T -> T), lift: E -> T)`
 
 A sequence of `T` that folds any run with a monoid, under lazy range tags and range reversal: an implicit treap whose nodes keep each subtree's fold in both directions, so `reverse` is a swap of the two even when `op` does not commute.
-
-Fields: `m: Monoid<T>,`, `act: ?Action<T, F>,`, `mirror: ?(T -> T),`, `lift: E -> T,`.
 
 ## Functions
 

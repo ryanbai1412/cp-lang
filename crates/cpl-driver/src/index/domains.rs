@@ -34,6 +34,7 @@ pub(super) fn body_domains<'t>(
                 title,
                 ty: None,
                 docs,
+                members: Members::None,
             });
             out.entry(dom.clone()).or_insert((key, shown));
         }
@@ -74,6 +75,7 @@ pub(super) fn body_types<'t>(
                 title,
                 ty: None,
                 docs,
+                members: Members::None,
             });
             out.push((ty.clone(), key, shown));
         }

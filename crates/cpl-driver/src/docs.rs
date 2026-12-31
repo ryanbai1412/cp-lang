@@ -307,11 +307,13 @@ fn members(text: &str, base: u32, decl: &ast::Decl) -> Vec<DocItem> {
     let mut out: Vec<DocItem> = (variants.iter())
         .filter_map(|v| one("variant", v.name(), v.syntax().span(), v.syntax().span()))
         .collect();
-    out.extend(
-        fields
-            .iter()
-            .filter_map(|f| one("field", f.name(), f.syntax().span(), f.syntax().span())),
-    );
+    for f in fields {
+        let span = f.syntax().span();
+        if let Some(mut m) = one("field", f.name(), span, span) {
+            m.public = public || f.is_pub();
+            out.push(m);
+        }
+    }
     for f in block.iter().flat_map(|m| m.fns()) {
         if let Some(mut m) = one("fn", f.name(), f.signature_span(), f.syntax().span()) {
             m.public = public || f.is_pub();
@@ -321,7 +323,7 @@ fn members(text: &str, base: u32, decl: &ast::Decl) -> Vec<DocItem> {
     out
 }
 
-fn entry(text: &str, kind: &'static str, name: String, signature: String, at: usize) -> DocItem {
+pub(crate) fn declaration_doc(text: &str, at: usize) -> String {
     // Only a declaration that opens its line has the doc above it: a field of a one-line
     // `struct P(x: Int)` does not take the struct's.
     let line_start = text
@@ -332,11 +334,15 @@ fn entry(text: &str, kind: &'static str, name: String, signature: String, at: us
     let opens_line = text
         .get(line_start..at)
         .is_some_and(|s| s.trim().is_empty());
-    let doc = if opens_line {
+    if opens_line {
         doc_above(text, at)
     } else {
         String::new()
-    };
+    }
+}
+
+fn entry(text: &str, kind: &'static str, name: String, signature: String, at: usize) -> DocItem {
+    let doc = declaration_doc(text, at);
     let head = text.get(..at).unwrap_or("");
     let decorators = (text.get(at..).unwrap_or("").lines())
         .take_while(|l| l.trim_start().starts_with('@'))

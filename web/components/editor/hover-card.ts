@@ -13,12 +13,20 @@ export type Card = {
   examples?: string[];
   facts?: { label: string; text: string }[];
   related?: { name: string; why?: string }[];
+  members?: { kind: "Field" } | { kind: "Returns" | "Fields"; value: CardFields };
+};
+
+type CardFields = {
+  owner: { module: string; name: string };
+  args: string[];
+  rows: { name: string; ty: string; text?: string }[];
+  methods: { name: string; params: string[]; text?: string; cost?: string }[];
 };
 
 /** What the card needs of the editor: its colours, its inline text, where a name's entry is. */
 export type CardTools = {
   /** Code as the editor colours it. */
-  code: (text: string) => HTMLElement;
+  code: (text: string, typeEntry?: (name: string) => string | undefined) => HTMLElement;
   /** Doc text into `into`: code spans, links and math. */
   inline: (into: HTMLElement, text: string) => void;
   /** The docs page of a std name, if it has one. */
@@ -78,8 +86,7 @@ export function brokenHead(title: string): string {
 }
 
 /** A name as code, a link to its entry where it has one. */
-function named(name: string, tools: CardTools, parent: HTMLElement) {
-  const url = tools.entry(name);
+function named(name: string, url: string | undefined, parent: HTMLElement) {
   const code = document.createElement("code");
   code.textContent = name;
   if (!url) return void parent.appendChild(code);
@@ -94,6 +101,38 @@ function section(body: HTMLElement, label: string) {
   const s = el("section", "cm-card-section", body);
   el("h4", "cm-card-label", s).textContent = label;
   return s;
+}
+
+function access(parent: HTMLElement) {
+  el("span", "cm-card-access", parent).textContent = "field · O(1)";
+}
+
+function fields(body: HTMLElement, label: string, fields: CardFields, tools: CardTools) {
+  const { owner, args, rows, methods } = fields;
+  const s = section(body, label);
+  const type = el("div", "cm-card-owner", s);
+  named(owner.name, tools.entry(owner.name), type);
+  if (args.length) el("code", "", type).textContent = `<${args.join(", ")}>`;
+  const list = el("dl", "cm-card-fields", s);
+  for (const row of rows) {
+    const term = el("dt", "", list);
+    named(row.name, tools.entry(`${owner.name}.${row.name}`), term);
+    el("code", "cm-card-field-type", term).textContent = row.ty;
+    access(term);
+    const desc = el("dd", "", list);
+    if (row.text) tools.inline(desc, row.text);
+  }
+  if (!methods.length) return;
+  const more = el("details", "cm-card-examples", s);
+  el("summary", "", more).textContent = `Methods (${methods.length})`;
+  const calls = el("dl", "cm-card-fields", more);
+  for (const method of methods) {
+    const term = el("dt", "", calls);
+    named(`${method.name}(${method.params.join(", ")})`, tools.entry(`${owner.name}.${method.name}`), term);
+    if (method.cost) tools.inline(el("span", "cm-card-cost", term), method.cost);
+    const desc = el("dd", "", calls);
+    if (method.text) tools.inline(desc, method.text);
+  }
 }
 
 // The share of the window's height a card may take.
@@ -111,13 +150,16 @@ export function fit(card: HTMLElement, space: { bottom: number }) {
 /** The card of `card`, with a Docs link to `page` in its foot. */
 export function hoverCard(card: Card, page: string | undefined, tools: CardTools): HTMLElement {
   const root = el("div", "cm-lsp-doc cm-hover-card");
-  const head = el("header", "cm-card-head", root);
-  head.appendChild(tools.code(brokenHead(card.title))).classList.add("cm-card-title");
+  const content = el("div", "cm-card-content", root);
+  const head = el("header", "cm-card-head", content);
+  const signature = tools.code(brokenHead(card.title), page ? tools.entry : undefined);
+  head.appendChild(signature).classList.add("cm-card-title");
+  if (card.members?.kind === "Field") access(head);
   // Its type, or what this call made of each type parameter (`V = Node, W = Int`).
   if (card.type) head.appendChild(tools.code(card.type)).classList.add("cm-card-here");
   if (card.summary) tools.inline(el("p", "cm-card-summary", head), card.summary);
 
-  const body = el("div", "cm-card-body", root);
+  const body = el("div", "cm-card-body", content);
   const told = (card.params ?? []).filter((p) => p.text);
   if (told.length) {
     const rows = el("dl", "cm-card-rows", section(body, "Parameters"));
@@ -133,9 +175,19 @@ export function hoverCard(card: Card, page: string | undefined, tools: CardTools
       }
     }
   }
-  // One example here; the entry behind Docs has the rest.
-  const example = card.examples?.[0];
-  if (example) section(body, "Example").appendChild(tools.code(example)).classList.add("cm-card-example");
+  if (card.members && card.members.kind !== "Field") {
+    fields(body, card.members.kind, card.members.value, tools);
+  }
+  if (card.examples?.length) {
+    const s = section(body, "Example");
+    const [first, ...more] = card.examples;
+    s.appendChild(tools.code(first)).classList.add("cm-card-example");
+    if (more.length) {
+      const details = el("details", "cm-card-examples", s);
+      el("summary", "", details).textContent = `${more.length} more example${more.length === 1 ? "" : "s"}`;
+      for (const code of more) details.appendChild(tools.code(code)).classList.add("cm-card-example");
+    }
+  }
   if (card.facts?.length) {
     const rows = el("dl", "cm-card-rows cm-card-facts", el("section", "cm-card-section", body));
     for (const f of card.facts) {
@@ -153,7 +205,7 @@ export function hoverCard(card: Card, page: string | undefined, tools: CardTools
     const list = el("ul", "cm-card-related", section(body, "Related"));
     for (const r of card.related) {
       const li = el("li", "", list);
-      named(r.name, tools, li);
+      named(r.name, tools.entry(r.name), li);
       if (r.why) tools.inline(el("span", "cm-card-why", li), r.why);
     }
   }

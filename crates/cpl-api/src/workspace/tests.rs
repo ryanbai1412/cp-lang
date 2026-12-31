@@ -583,7 +583,7 @@ fn completion_gives_a_member_its_doc_in_parts() {
     let facts: Vec<_> = (card.facts.iter()).map(|f| (&*f.label, &*f.text)).collect();
     assert_eq!(facts, [("cost", "\\( O(1) \\)")]);
     let x = item(after("= p."), "x");
-    assert_eq!(x.card, None, "nothing said of it");
+    assert_eq!(x.card.unwrap().members, Some(crate::CardMembers::Field));
     assert_eq!(x.gives.as_deref(), Some("Int"));
     assert_eq!(x.head.as_deref(), Some("P.x: Int"));
     assert_eq!(item(after("= p."), "norm").gives.as_deref(), Some("Int"));
@@ -1100,6 +1100,70 @@ fn hover_shows_a_call_with_written_type_arguments() {
         assert!(h.is_some_and(|h| !h.title.is_empty()), "{at}");
         assert!(api.name_at(at).unwrap().is_some(), "{at}");
     }
+}
+
+#[test]
+fn multiline_decorators_do_not_hide_the_functions_doc() {
+    let src = "use std.graph.*\ndomain V = 0..2\ndomain E = 0..1\nlet es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 4)]\nlet p = dijkstra(Graph.directed(es), from: [(V(0), 0)])\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let at = src.find("dijkstra").unwrap() as u32;
+    let card = api.hover(at).unwrap().unwrap().card.unwrap();
+    assert_eq!(card.examples.len(), 3);
+    assert!(card.related.iter().any(|r| r.name == "bfs"));
+    let items = api.complete(at + 4).unwrap().items;
+    let entry = items.iter().find(|i| i.label == "dijkstra").unwrap();
+    assert_eq!(entry.card.as_ref().unwrap().examples, card.examples);
+}
+
+#[test]
+fn hover_and_completion_share_the_public_fields_of_the_resolved_result() {
+    let src = "use std.graph.*\ndomain V = 0..2\nlet g: [V]List<V> = [[1], []]\nlet p = bfs(g, from: [V(0)])\nprint(p.dist[1] ?? -1)\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let at = src.find("bfs").unwrap() as u32;
+    let hover = api.hover(at).unwrap().unwrap().card.unwrap();
+    let items = api.complete(at + 3).unwrap().items;
+    let item = items.iter().find(|i| i.label == "bfs").unwrap();
+    let Some(crate::CardMembers::Returns(offered)) = &item.card.as_ref().unwrap().members else {
+        panic!("no result on bfs completion")
+    };
+    let Some(crate::CardMembers::Returns(fields)) = hover.members else {
+        panic!("{hover:?}")
+    };
+    assert_eq!(&*fields.owner.module, "std.graph");
+    assert_eq!(&*fields.owner.name, "Paths");
+    assert_eq!(fields.owner, offered.owner);
+    assert_eq!(fields.methods, offered.methods);
+    let path = fields.methods.iter().find(|m| m.name == "path").unwrap();
+    assert_eq!(path.params, ["t"]);
+    assert!(path.cost.as_ref().unwrap().contains("path length"));
+    let names: Vec<_> = fields.rows.iter().map(|r| r.name.as_str()).collect();
+    assert_eq!(names, ["dist", "back"]);
+    assert_eq!(fields.rows[0].ty, "[V]?Int");
+    assert_eq!(fields.rows[0].text, offered.rows[0].text);
+    assert!(fields.rows[0]
+        .text
+        .as_ref()
+        .unwrap()
+        .contains("unreachable"));
+    assert!(fields.rows[1]
+        .text
+        .as_ref()
+        .unwrap()
+        .contains("previous vertex"));
+    let p = api
+        .hover(src.find("p.dist").unwrap() as u32)
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        p.card.unwrap().members,
+        Some(crate::CardMembers::Fields(fields))
+    );
 }
 
 /// A generic struct's field reads as declared, `Box.v: ?T`, never the checker's `?T0`.

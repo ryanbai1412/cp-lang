@@ -463,9 +463,13 @@ def parse_module(path: Path, prelude_names: list[str]) -> ModuleDoc:
                 sig = read_header(lines, i)
                 sig = re.sub(r"^(?:@get\s+)?pub\s+(?:@get\s+)?", "", sig)
                 functions.append(Member(kind="fn", name=m_fn.group(1), signature=sig, doc=collect_doc_above(lines, i), is_getter=is_get))
-        elif cur_type is not None and indent == 4 and not cur_type.methods and re.fullmatch(r"[a-z]\w*: [^=]+", re.sub(r"//.*", "", s).strip()):
-            cur_type.fields.append(re.sub(r"//.*", "", s).strip())
         elif cur_type is not None and indent <= 4:
+            declaration = re.sub(r"//.*", "", s).strip()
+            if cur_type.kind == "trait" or declaration.startswith("pub "):
+                name_type = declaration.removeprefix("pub ").removesuffix(",")
+                if re.fullmatch(r"[a-z]\w*: [^=]+", name_type):
+                    cur_type.fields.append(name_type)
+                    continue
             m_fn = re.match(r"^(?:@get\s+)?pub\s+(?:@get\s+)?fn\s+([A-Za-z_]\w*)", s)
             if m_fn:
                 is_get = "@get" in s or (i > 0 and lines[i - 1].strip() == "@get")

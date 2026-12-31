@@ -10,8 +10,6 @@ In prelude (no `use` needed): `Fenwick`, `Fenwick2D`.
 
 Point add and range sum over anything with `+` and `-` (`Int`, `Mod<P>`).
 
-Fields: `t: List<T>`.
-
 - `fn new() -> Fenwick<D, T> where T: Zero` — \(O(\lvert D \rvert)\) time; memory |D| + 1 values; An all-zero Fenwick tree over `D`.
 - `fn new<S: Summand>(a: [D]S) -> Fenwick<D, S.Sum> where S.Sum: Add + Sub` — \(O(\lvert D \rvert)\) time; memory |D| + 1 values; A Fenwick tree holding the values of `a`, its sums in what `a`'s elements sum in (`Summand`): over `a: [V]1..=1e9` it holds `Int`s, never values of `1..=1e9` (R03.1.7).
 - `fn add(mut self, i: D, x: T)`
@@ -30,8 +28,6 @@ Fields: `t: List<T>`.
 
 Point add and rectangle sum on a grid.
 
-Fields: `t: List<T>`.
-
 - `fn new() -> Fenwick2D<R, C, T> where T: Zero` — \(O(\lvert R \rvert \lvert C \rvert)\) time; memory (|R| + 1)(|C| + 1) values; An all-zero 2-D Fenwick tree over the grid `R` by `C`.
 - `fn add(mut self, r: R, c: C, x: T)` — \(O(\log \lvert R \rvert \log \lvert C \rvert)\); Add `x` to the cell `(r, c)`: `a[r, c] += x`.; traps: when `r` is outside `R` or `c` is outside `C`
 - `fn fold(self, rows: Range<R>, cols: Range<C>) -> T where T: Zero` — \(O(\log \lvert R \rvert \log \lvert C \rvert)\); The sum over the rectangle `rows` by `cols`, by inclusion-exclusion over four prefixes.; traps: when a range of a non-empty rectangle reaches outside its domain
@@ -43,8 +39,6 @@ Fields: `t: List<T>`.
 
 Range add and point get via a difference Fenwick tree.
 
-Fields: `t: List<T>`.
-
 - `fn new(a: ?[D]T = None) -> DualFenwick<D, T> where T: Zero + Clone` — \(O(\lvert D \rvert)\) time; memory |D| + 1 values; A range-add, point-get Fenwick tree over `D`: all zeros, or holding the values of `a` when given.
 - `fn add(mut self, r: Range<D>, x: T) where T: Zero` — \(O(\log \lvert D \rvert)\); Add `x` to every position of `r`.; traps: when a non-empty `r` reaches outside `D`
 - `fn get(self, i: D) -> T where T: Zero` — \(O(\log \lvert D \rvert)\); The current value at position `i`: its initial value plus every `x` added over a range containing `i`.; traps: when `i` is outside `D`
@@ -53,8 +47,6 @@ Fields: `t: List<T>`.
 ## `struct RangeFenwick<D>`
 
 Range add and range sum over `Int` with two difference Fenwick trees (`d[i]` and `i * d[i]`): `RangeFenwick<D>()` starts at zero and `RangeFenwick<D>(a)` from an array.
-
-Fields: `base: List<Int>`, `b1: List<Int>`, `b2: List<Int>`.
 
 - `fn new(a: ?[D]Int = None) -> RangeFenwick<D>` — \(O(\lvert D \rvert)\) time; memory 3(|D| + 1) values; A range-add, range-sum tree over `D`: all zeros, or holding the values of `a` when given.
 - `fn add(mut self, r: Range<D>, x: Int)` — \(O(\log \lvert D \rvert)\); Add `x` to every position of `r`.; traps: when a non-empty `r` reaches outside `D`
@@ -66,16 +58,12 @@ Fields: `base: List<Int>`, `b1: List<Int>`, `b2: List<Int>`.
 
 Point xor and range xor: `XorFenwick<D, T>()` starts at zero and `XorFenwick<D, T>(a)` from an array, in \(O(n)\).
 
-Fields: `t: List<T>`.
-
 - `fn new(a: ?[D]T = None) -> XorFenwick<D, T> where T: Zero` — \(O(\lvert D \rvert)\) time; memory |D| + 1 values; A xor Fenwick tree over `D`: all zeros, or holding the values of `a` when given.
 - `fn add(mut self, i: D, x: T)` — \(O(\log \lvert D \rvert)\); Xor `x` into the value at position `i`: `a[i] ^= x`.; traps: when `i` is outside `D`
 - `fn prefix(self, b: Cut<D>) -> T where T: Zero`
 - `fn xor(self, r: Range<D>) -> T where T: Zero` — \(O(\log \lvert D \rvert)\); The xor over the positions of `r`.; traps: when a non-empty `r` reaches outside `D`
 
 ## `struct SparseFenwick2D<T: Add + Sub>`
-
-Fields: `pts: List<(Int, Int)>`.
 
 - `fn new() -> SparseFenwick2D<T>` — \(O(1)\); An empty offline 2-D Fenwick builder.
 - `fn add_point(mut self, x: Int, y: Int)` — \(O(1)\) amortized; Register the point `(x, y)` as a future `add` target.; traps: after `build`

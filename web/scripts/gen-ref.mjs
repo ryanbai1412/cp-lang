@@ -313,8 +313,7 @@ function renderItem(item, level, prefix, parentDoc, index, module, ctx, shared =
   const see = (item.see ?? []).map((x) => `\`${x.name}\`${x.why ? ` (${x.why})` : ''}`).join(' · ');
   for (const x of item.see ?? [])
     if (!stdNames.get(x.name) && !ctx.members.has(x.name)) ctx.unstructured.push(`${module}.${name}: \`see:\` names \`${x.name}\`, which is no std item`);
-  // A field repeating its type's doc has no card of its own.
-  ctx.anchors.push([module, item.line, slug(name), item.doc === parentDoc ? null : (item.card ?? null)]);
+  ctx.anchors.push([module, item.line, slug(name)]);
   // site/R4 (handbook/guidelines/site-checklist.md): an entry is a highlighted
   // signature, a parameter table, prose, then labelled rows; never one blob.
   const where = `${module}.${name}`;
@@ -355,6 +354,7 @@ function renderItem(item, level, prefix, parentDoc, index, module, ctx, shared =
   const label = (k) => `**${k[0].toUpperCase()}${k.slice(1)}**`;
   const program = (v) => /^`[^`]+;\s[^`]+`$/.test(v.trim());
   const rows = facts.filter(([k, v]) => k === 'cost' || !program(v));
+  if (item.kind === 'field') rows.unshift(['access', 'field · \\(O(1)\\)']);
   if (rows.length || elsewhere || recipes.length || see) {
     lines.push('| | |', '|---|---|');
     for (const [k, v] of rows)
@@ -372,7 +372,7 @@ function renderItem(item, level, prefix, parentDoc, index, module, ctx, shared =
   }
   const memberShared = item.members?.length ? commonSetup(memberExamples(item)) : [];
   for (const m of item.members ?? []) {
-    if (m.kind === 'field' && (!m.doc || m.doc === item.doc)) continue;
+    if (m.kind === 'field' && !m.public) continue;
     lines.push(renderItem(m, Math.min(level + 1, 4), item.name, item.doc, index, module, ctx, memberShared));
   }
   return lines.join('\n');
@@ -494,7 +494,9 @@ const modules = std.modules.filter((m) => m.items.some(isPublic)).sort((a, b) =>
   for (const m of modules)
     for (const i of m.items) {
       if (i.kind !== 'impl' && i.kind !== 'field' && isPublic(i)) add(i.name, m.name);
-      for (const x of i.members ?? []) if (x.kind !== 'impl' && x.kind !== 'field') add(`${i.name}.${x.name}`, m.name);
+      if (i.kind === 'impl' || isPublic(i))
+        for (const x of i.members ?? [])
+          if (x.kind !== 'impl' && (x.kind !== 'field' || x.public)) add(`${i.name}.${x.name}`, m.name);
     }
   for (const [name, module] of seen) if (module) stdNames.set(name, `/docs/ref/std/${module}#${slug(name)}`);
 }
@@ -654,9 +656,7 @@ function formatBlocks() {
 }
 formatBlocks();
 
-// Each std item's source line, page anchor and hover card parts, one file per module,
-// for a site editor's hover and go to definition (the wasm build carries no
-// std doc comments).
+// Only source lines and page anchors: wasm supplies the resolved card and its docs.
 const items = {};
 for (const [module, ...item] of ctx.anchors) (items[module] ??= []).push(item);
 rmSync(join(web, 'public/std-docs'), { recursive: true, force: true });

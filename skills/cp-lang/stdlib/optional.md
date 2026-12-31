@@ -10,7 +10,7 @@ Import: `use std.optional.{...}`.
 
 `?T`: a `T`, or `None` (R02.4).
 
-Fields: `val: T`.
+Fields: `some: Bool`.
 
 - `fn map<U>(self, f: T -> U) -> ?U` — one call of `f` when present; `f` of the value, kept `?`: `None` stays `None` (R02.4.1).
 - `fn take(mut self) -> ?T` — \(O(1)\); The value, moved out, with `None` left in its place (R05.2).

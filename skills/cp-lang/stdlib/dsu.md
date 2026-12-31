@@ -30,7 +30,7 @@ Union-find with path halving and union by size.
 
 Union-find where every set carries a value of type `T`.
 
-Fields: `val: [V]T`, `join: (T, T) -> T`.
+Fields: `log: List<(V, V, T)>`.
 
 - `fn new(init: (V) -> T, var join: (T, T) -> T) -> DsuOf<V, T>` — \(O(n)\) calls of `init`; two `[V]` arrays; A union-find over `V` with every position alone, the set of `v` holding `init(v)`, and `join` combining the values of two sets when they merge.
 - `fn root(self, v: V) -> V` — \(O(\alpha(n))\) amortized; \(O(\log n)\) after the first `mark`; The representative of `v`'s set, as for [`Dsu.root`](Dsu.root).
@@ -51,7 +51,7 @@ Fields: `val: [V]T`, `join: (T, T) -> T`.
 
 Union-find that knows, for two positions of one set, whether they are on the same side or on opposite sides: two-colouring, parity constraints, `x[a] xor x[b] == d`.
 
-Fields: `up: [V]V`.
+Fields: `flip: [V]Bool`, `log: List<(V, Bool)>`.
 
 - `fn new() -> ParityDsu<V>` — \(O(n)\); three `[V]` arrays; A parity union-find over `V` with every position alone and nothing known.
 - `fn root(self, v: V) -> (root: V, flip: Bool)` — \(O(\log n)\); The representative of `v`'s set and whether `v` is on the other side from it.
@@ -69,8 +69,6 @@ Fields: `up: [V]V`.
 
 Weighted (potential / difference-constraint) union-find over domain `V` with `Mark` rollback.
 
-Fields: `g: Group<W>`, `up: [V]V`, `pot: [V]W`, `log: List<(V, Bool)>`.
-
 - `fn new<G: GroupOp<W>>(op: G = (+)) -> PotentialDsu<V, W>` — \(O(n)\); three `[V]` arrays; A potential union-find over `V` with every position alone at the identity potential.
 - `fn root(self, v: V) -> lends(self) (root: V, offset: W)` — \(O(\log n)\); The representative of `v`'s set and `val[v] - val[root]`.
 - `fn unite(mut self, a: V, b: V, diff: W) -> Bool where W: Eq` — \(O(\log n)\), plus one log entry when it merges or contradicts; Records `val[b] - val[a] == diff`.
@@ -85,8 +83,6 @@ Fields: `g: Group<W>`, `up: [V]V`, `pot: [V]W`, `log: List<(V, Bool)>`.
 ## `struct RollbackArray<D, T>`
 
 Domain-indexed array `[D]T` with `Mark` rollback.
-
-Fields: `data: [D]T`, `log: List<(D, T)>`.
 
 - `fn new(init: D -> T) -> RollbackArray<D, T>` — \(O(n)\) calls of `init`, for n = `D.count`; An array over `D` holding `init(i)` at each `i`, that can step back to any mark.
 - `fn get(self, i: D) -> lends T` — \(O(1)\); The current value at `i`.

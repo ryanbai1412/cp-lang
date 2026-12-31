@@ -493,7 +493,7 @@ impl<'a> FileApi<'a> {
             title: shown.title.clone(),
             ty: shown.ty.clone(),
             docs: shown.docs.as_deref().map(cpl_ide::plain::hover),
-            card: cpl_ide::card(&shown.title, shown.docs.as_deref()),
+            card: cpl_ide::shown_card(&shown),
             notes: Vec::new(),
             decl: self.declaration_at(at)?,
         }))

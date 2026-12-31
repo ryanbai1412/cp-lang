@@ -14,8 +14,6 @@ In prelude (no `use` needed): `Heap`, `MaxHeap`, `MinHeap`, `Settle`.
 
 A priority queue on `<`.
 
-Fields: `lt: ?((T, T) -> Bool)`.
-
 - `fn new<K: Ord>(by: ?(T -> K) = None) -> Heap<T>` — \(O(1)\); Create an empty `Heap<T>`, optionally ordered by key extractor `by:` (W7).
 - `fn of<K: Ord>(var xs: List<T>, by: ?(T -> K) = None) -> Heap<T>` — \(O(n)\); Build a `Heap<T>` from `xs` via Floyd heapify.
 - `@get fn len(self) -> Int` — \(O(1)\); Number of elements currently in the heap.
@@ -35,8 +33,6 @@ Fields: `lt: ?((T, T) -> Bool)`.
 
 Min-heap supporting \(O(\log n)\) arbitrary-value `remove(x)` via a lazy deletion heap.
 
-Fields: `live: Heap<T>`, `dead: Heap<T>`.
-
 - `fn new<K: Ord>(by: ?(T -> K) = None) -> ErasableHeap<T>` — \(O(1)\); Create an empty `ErasableHeap<T>`, optionally ordered by key extractor `by:` (W7).
 - `@get fn len(self) -> Int` — \(O(1)\); Number of active elements in the heap.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether no active elements remain.
@@ -50,8 +46,6 @@ Fields: `live: Heap<T>`, `dead: Heap<T>`.
 ## `struct IndexedHeap<D: Domain, K: Ord>`
 
 Domain-keyed min-heap over `D` supporting \(O(\log n)\) `set`, `decrease`, `increase`, `remove`, and `pop`, plus \(O(1)\) `contains`, `get`, and `peek`.
-
-Fields: `heap: List<D>`, `pos: [D]Int`, `keys: [D]?K`.
 
 - `fn new() -> IndexedHeap<D, K>` — \(O(\lvert D \rvert)\); Create an empty `IndexedHeap<D, K>`.
 - `@get fn len(self) -> Int` — \(O(1)\); Number of keys currently in the heap.
@@ -68,8 +62,6 @@ Fields: `heap: List<D>`, `pos: [D]Int`, `keys: [D]?K`.
 ## `struct MinMaxHeap<T: Ord>`
 
 Double-ended priority queue (min-max heap).
-
-Fields: `lt: ?((T, T) -> Bool)`.
 
 - `fn new<K: Ord>(by: ?(T -> K) = None) -> MinMaxHeap<T>` — \(O(1)\); Create an empty `MinMaxHeap<T>`, optionally ordered by key extractor `by:` (W7).
 - `fn of(var xs: List<T>) -> MinMaxHeap<T>` — \(O(n)\); Build a `MinMaxHeap<T>` from `xs` in linear time.
@@ -129,8 +121,6 @@ A pool of meldable min-heaps (skew heaps) that keep their nodes in one shared li
 ## `struct MaxHeap<T: Ord>`
 
 `Heap<T>(by: desc)` under its own name: pops the largest first, with the same operations and costs as `Heap`; it holds each element as `desc(x)`.
-
-Fields: `h: Heap<Desc<T>>`.
 
 - `fn new() -> MaxHeap<T>` — \(O(1)\); An empty `MaxHeap<T>`.
 - `fn of(var xs: List<T>) -> MaxHeap<T>` — \(O(n)\); Build a `MaxHeap<T>` from `xs` via Floyd heapify.

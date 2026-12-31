@@ -37,8 +37,6 @@ One version of a `Versioned` store read through it, from `v.within(store)`.
 
 Path-copying persistent segment tree over a domain `D` and monoid `Monoid<T>`.
 
-Fields: `val: List<T>`.
-
 - `fn new<M: FromOp<T>>(op: M, a: ?[D]T = None, fill: ?T = None) -> PersistentSegTree<D, T>` — \(O(n)\) time and memory with `a:` or `fill:`, \(O(1)\) otherwise, for n = `|D|`; Build version 0 over `D` from `a:`, a uniform `fill:`, or the monoid identity everywhere, and keep it as `base`.; traps: when both `a:` and `fill:` are given
 - `@get fn base(self) -> Version<PersistentSegTree<D, T>>` — \(O(1)\); The version built by `new`.
 - `fn set(mut self, v: Version<PersistentSegTree<D, T>>, i: D, var x: T) -> Version<PersistentSegTree<D, T>>` — \(O(\log n)\) time and memory; A new version equal to `v` with position `i` set to `x`.; traps: when `i` is not in `D`, or `v` did not come from this tree
@@ -55,8 +53,6 @@ Fields: `val: List<T>`.
 
 Static range k-th smallest and range rank queries over `[D]T`.
 
-Fields: `vals: List<T>`, `nodes: List<KthNode>`.
-
 - `fn new(a: [D]T) -> RangeKth<D, T> where T: Ord, T: Clone` — \(O(n \log n)\) time and memory for n = `a.len`; Build the static structure over `a`: one persistent count tree over the sorted distinct values per prefix of `a`.
 - `fn kth(self, r: Range<D>, k: 0..) -> lends T` — \(O(\log n)\); The `k`-th smallest element (0-based) of `a` over `r`, counting repeats.; traps: when `k < 0` or `k >= r.len`, or `r` reaches outside `D`
 - `fn count_le(self, r: Range<D>, x: T) -> Int where T: Ord` — \(O(\log n)\); The number of elements of `a` over `r` that are at most `x`.; traps: when a non-empty `r` reaches outside `D`
@@ -66,8 +62,6 @@ Fields: `vals: List<T>`, `nodes: List<KthNode>`.
 ## `struct PersistentLazySegTree<D, T: Clone, F: Clone>(act: Action<T, F>)`
 
 \(O(q \log \lvert D \rvert)\) space.
-
-Fields: `val: List<T>`, `tag: List<F>`.
 
 - `fn new(var act: Action<T, F>, a: ?[D]T = None, fill: ?T = None) -> PersistentLazySegTree<D, T, F>` — \(O(n)\) time and memory with `a:` or `fill:`, \(O(1)\) otherwise, for n = `|D|`; Build version 0 over `D` from `a:`, a uniform `fill:`, or the identity of `act`'s monoid, and keep it as `base`.; traps: when both `a:` and `fill:` are given
 - `@get fn base(self) -> Version<PersistentLazySegTree<D, T, F>>` — \(O(1)\); The version built by `new`.
@@ -80,8 +74,6 @@ Fields: `val: List<T>`, `tag: List<F>`.
 ## `struct PersistentArray<D, T: Clone>`
 
 Persistent array over domain `D`: \(O(\log \lvert D \rvert)\) `get` and path-copying `set`.
-
-Fields: `val: List<T>`.
 
 - `fn new(var a: ?[D]T = None, var fill: ?T = None) -> PersistentArray<D, T>` — \(O(n)\) time and memory for n = `|D|`; Build version 0 over `D` from `a:` or a uniform `fill:`, and keep it as `base`.; traps: when both or neither of `a:` and `fill:` are given
 - `@get fn base(self) -> Version<PersistentArray<D, T>>` — \(O(1)\); The version built by `new`.

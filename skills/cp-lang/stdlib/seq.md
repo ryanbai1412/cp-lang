@@ -43,9 +43,13 @@ A sequence: `for x in s` walks it in order, and each `for` runs it from the star
 
 An element a search found in a keyed sequence, with its key there (R07.9.7).
 
+Fields: `key: K`, `val: T`.
+
 ## `struct Remade<H, U>`
 
 A search's hit through a view that remakes each element, as `map` and `zip` do: the source's hit, which keeps its key, and the element the view made (R07.9.10).
+
+Fields: `src: H`, `val: U`.
 
 ## `trait HasKey<K>`
 
@@ -95,17 +99,19 @@ A keyed, sized, two-way sequence read in \(O(1)\) at any key; `take`/`drop` give
 
 \(O(1)\) to make.
 
-Fields: `p: T -> Bool,`.
+Fields: `src: S`.
 
 ## `struct Mapped<S, T, U>(`
 
 \(O(1)\) to make.
 
-Fields: `f: T -> U,`.
+Fields: `src: S`.
 
 ## `struct Zipped<A, B, T, U>(`
 
 \(O(1)\) to make.
+
+Fields: `first: A`, `second: B`.
 
 ## `struct Rev<S>(base: S)`
 
@@ -125,11 +131,11 @@ Fields: `f: T -> U,`.
 
 \(O(1)\) to make.
 
+Fields: `src: S`.
+
 ## `struct Slice<S>(`
 
 \(O(1)\) to make.
-
-Fields: `src: S,`, `lo: Int,`, `hi: Int,`.
 
 ## `trait Window`
 
@@ -139,19 +145,13 @@ A sequence a lent view of it reads as: the same storage, at the keys the view co
 
 \(O(1)\) to make.
 
-Fields: `src: [R, C]T,`, `r: R,`.
-
 ## `struct Col<R, C, T>(`
 
 \(O(1)\) to make.
 
-Fields: `src: [R, C]T,`, `c: C,`.
-
 ## `struct Rect<R, C, T>(`
 
 \(O(1)\) to make.
-
-Fields: `src: [R, C]T,`, `rs: Range<R>,`, `cs: Range<C>,`.
 
 ## `struct Rebased<S>(pub src: S)`
 

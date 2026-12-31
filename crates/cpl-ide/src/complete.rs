@@ -398,9 +398,7 @@ pub(crate) fn ranked<'a>(text: &str, range: Span, candidates: Vec<Candidate<'a>>
             docs: c
                 .shown
                 .and_then(|s| s.docs.as_deref().map(crate::plain::hover)),
-            card: c
-                .shown
-                .and_then(|s| crate::card(&s.title, s.docs.as_deref())),
+            card: c.shown.and_then(crate::shown_card),
             sort,
         })
         .collect();

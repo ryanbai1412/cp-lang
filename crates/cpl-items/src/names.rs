@@ -1,12 +1,14 @@
 //! `names(item)`: each declaration name an item writes and the declaration it names
 //! (editor/resolution.md §1, §2a). Read from syntax alone, so a broken body keeps them.
 use cpl_base::ids::{DeclKey, ItemId, ItemPath, Span};
-use cpl_syntax::{ast, SyntaxToken, TokenKind};
+use cpl_syntax::{ast, ast::AstNode, SyntaxNode, SyntaxToken, TokenKind};
 
 /// A declaration name token, relative to its item, and the declaration it names.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Named {
     pub at: Span,
+    /// Start of the declaration, including decorators, for reading its doc comment.
+    pub start: u32,
     pub decl: DeclKey,
 }
 
@@ -33,7 +35,9 @@ pub fn names(id: &ItemId, item: &ast::Item) -> Vec<Named> {
     };
     let owner = ItemPath::new(&id.module, &id.name, None);
     if !matches!(decl, D::Impl(_)) {
-        push(&mut out, item.name(), |_| DeclKey::Item(owner.clone()));
+        push(&mut out, decl.syntax(), item.name(), |_| {
+            DeclKey::Item(owner.clone())
+        });
     }
     let generics = match &decl {
         D::Struct(s) => s.generics(),
@@ -46,13 +50,13 @@ pub fn names(id: &ItemId, item: &ast::Item) -> Vec<Named> {
     };
     generic_params(&mut out, &owner, generics);
     for v in &variants {
-        push(&mut out, v.name(), |name| DeclKey::Variant {
+        push(&mut out, v.syntax(), v.name(), |name| DeclKey::Variant {
             owner: owner.clone(),
             name,
         });
         // A payload's field is the enum's: `i` of `M(i: Int)` is what `M(i: 1)` labels.
         for f in v.fields() {
-            push(&mut out, f.name(), |name| DeclKey::Field {
+            push(&mut out, f.syntax(), f.name(), |name| DeclKey::Field {
                 owner: owner.clone(),
                 name,
             });
@@ -60,7 +64,7 @@ pub fn names(id: &ItemId, item: &ast::Item) -> Vec<Named> {
     }
     let ctx = matches!(decl, D::Context(_));
     for f in &fields {
-        push(&mut out, f.name(), |name| match ctx {
+        push(&mut out, f.syntax(), f.name(), |name| match ctx {
             true => DeclKey::CtxField {
                 ctx: owner.clone(),
                 name,
@@ -72,7 +76,7 @@ pub fn names(id: &ItemId, item: &ast::Item) -> Vec<Named> {
         });
     }
     for c in block.iter().flat_map(|m| m.consts()) {
-        push(&mut out, c.name(), |name| {
+        push(&mut out, c.syntax(), c.name(), |name| {
             let path = format!("{}.{name}", id.name);
             DeclKey::Item(ItemPath::new(&id.module, &path, None))
         });
@@ -104,10 +108,10 @@ fn func(
     let mut path = ItemPath::new(module, name, Some(arity as u32));
     path.nth = before.iter().filter(|&p| *p == path).count() as u32;
     before.push(ItemPath::new(module, name, Some(arity as u32)));
-    push(out, f.name(), |_| DeclKey::Item(path.clone()));
+    push(out, f.syntax(), f.name(), |_| DeclKey::Item(path.clone()));
     generic_params(out, &path, f.generics());
     for p in &params {
-        push(out, p.name(), |name| DeclKey::Param {
+        push(out, p.syntax(), p.name(), |name| DeclKey::Param {
             fn_: path.clone(),
             name,
         });
@@ -117,7 +121,7 @@ fn func(
 /// The type parameters `generics` writes, each `item`'s.
 fn generic_params(out: &mut Vec<Named>, item: &ItemPath, generics: Option<ast::GenericParams>) {
     for g in generics.iter().flat_map(|g| g.params()) {
-        push(out, g.name(), |name| DeclKey::Generic {
+        push(out, g.syntax(), g.name(), |name| DeclKey::Generic {
             item: item.clone(),
             name,
         });
@@ -125,10 +129,16 @@ fn generic_params(out: &mut Vec<Named>, item: &ItemPath, generics: Option<ast::G
 }
 
 /// `token`, where it is written, naming what `decl` makes of its text.
-fn push(out: &mut Vec<Named>, token: Option<SyntaxToken>, decl: impl FnOnce(String) -> DeclKey) {
+fn push(
+    out: &mut Vec<Named>,
+    node: &SyntaxNode,
+    token: Option<SyntaxToken>,
+    decl: impl FnOnce(String) -> DeclKey,
+) {
     if let Some(t) = token {
         out.push(Named {
             at: t.span(),
+            start: node.span().start,
             decl: decl(t.text().to_string()),
         });
     }

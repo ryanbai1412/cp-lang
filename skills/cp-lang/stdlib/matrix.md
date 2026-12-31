@@ -10,6 +10,8 @@ In prelude (no `use` needed): `Mat`.
 
 A dense `rows x cols` matrix stored flat in row-major order.
 
+Fields: `rows: Len`, `cols: Len`.
+
 - `@get fn data(self) -> List<T>` — The entries, row by row, as a new list: `get(r, c)` is `data[r * cols + c]`.
 - `fn new<R, C>(var a: [R, C]T) -> Mat<T>` — \(O(\mathit{rows} \cdot \mathit{cols})\) time and space; A matrix from a 2-D table, multiplied under `T`'s own `+` and `*`.
 - `fn new<R, C, W: Clone, A: FromOp<W>, M: FromOp<W>>(a: [R, C]T, over: Semiring<A, M>) -> Mat<T> where T: Lifted<W> + Clone` — \(O(\mathit{rows} \cdot \mathit{cols})\) time and space; A matrix from a 2-D table, multiplied under the semiring `over`: `Mat(d, over: Semiring(min, +))`.
@@ -51,8 +53,6 @@ A number type whose `Mat` products under `Semiring(max, +)` and `Semiring(min, +
 
 Linear basis over GF(2) for non-negative 63-bit integers (`0 <= x < 2^63`).
 
-Fields: `basis: List<Int>`.
-
 - `fn new() -> XorBasis` — \(O(W)\); An empty basis of rank 0, whose span is `{0}`.
 - `@get fn rank(self) -> Int` — \(O(1)\); The number of linearly independent vectors in the basis: the span has `2^rank` elements.
 - `fn add(mut self, x: 0..) -> Bool` — \(O(W)\); Insert `x >= 0` into the basis.; traps: when `x < 0`
@@ -70,14 +70,14 @@ Fields: `basis: List<Int>`.
 
 Precomputed binary powers of a square matrix for fast multi-query `A^e * v`.
 
+Fields: `n: Len`.
+
 - `fn new(var a: Mat<T>, max_exp: Int) -> MatPow<T> where T: Zero, T: Clone` — \(O(n^3 \log \mathit{max\_exp})\) time, \(O(n^2 \log \mathit{max\_exp})\) space; Precompute `a^(2^k)` for every `k` with `2^k <= max_exp`, multiplied under `a`'s semiring.; traps: when `a` is not square or `max_exp < 0`
 - `fn apply_pow(self, e: Int, var v: List<T>) -> List<T> where T: Zero, T: Clone` — \(O(n^2 \log e)\) time, \(O(n)\) space; Compute `a^e * v` for `0 <= e <= max_exp`, as matrix-vector products with the stored powers for the set bits of `e`.; traps: when `e` is not in `0..=max_exp` or `v.len != n`
 
 ## `struct BitMat(pub rows: Int, pub cols: Int)`
 
 Bit-packed dense matrix over GF(2) with word-parallel elimination.
-
-Fields: `bits: List<Int>`.
 
 - `fn new(rows: Len, cols: Len) -> BitMat` — \(O(\mathit{rows} \cdot \mathit{cols} / 64)\) time and space; A zero GF(2) matrix of `rows x cols`, one bit per entry.; traps: when `rows < 0` or `rows >= 2^31` or `cols < 0` or `cols >= 2^31`
 - `fn identity(n: Len) -> BitMat` — \(O(n^2 / 64)\) time and space; The `n x n` GF(2) identity matrix.; traps: when `n < 0` or `n >= 2^31`
@@ -93,8 +93,6 @@ Fields: `bits: List<Int>`.
 ## `struct PrefixXorBasis`
 
 \(O(62)\) per push and query.
-
-Fields: `vecs: List<Int>`, `from: List<Int>`.
 
 - `fn new() -> PrefixXorBasis` — \(O(1)\); An empty prefix XOR basis, with no positions pushed.
 - `fn push(mut self, x: 0..)` — \(O(62)\) time and space; Append `x` at the next position (`0`, `1`, ...), keeping for each bit the basis vector with the rightmost source index, so any subarray's span reads off the vectors whose index lies in it.; traps: when `x < 0` or `x >= 2^62`

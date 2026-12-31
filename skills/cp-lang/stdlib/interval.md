@@ -10,8 +10,6 @@ In prelude (no `use` needed): `IntervalMap`.
 
 A total partition of domain `D` into maximal contiguous half-open runs, each carrying a value of type `T`.
 
-Fields: `segs: Map<Int, (hi: Int, val: T)>`.
-
 - `fn new(var init: T) -> IntervalMap<D, T>` — \(O(1)\); A map that gives every position of `D` the value `init`: one run, or None when `D` is empty.
 - `fn from(a: [D]T) -> IntervalMap<D, T> where T: Eq` — \(O(\lvert D \rvert)\); The map holding `a[i]` at every position `i`, stored as maximal runs of equal values.
 - `@get fn runs(self) -> Int` — \(O(1)\); The number of maximal runs, i.e.
@@ -28,8 +26,6 @@ Fields: `segs: Map<Int, (hi: Int, val: T)>`.
 
 Dynamic union of disjoint maximal half-open intervals over domain `D` (KACTL `IntervalContainer`).
 
-Fields: `segs: Map<Int, Int>`.
-
 - `fn new() -> IntervalSet<D>` — \(O(1)\); An empty set of positions of `D`.
 - `fn add(mut self, r: Range<D>)` — \(O((1 + \mathit{merged}) \log \mathit{runs})\) amortized; Add every position of `r`, merging runs that overlap or touch it into one maximal run.; traps: when a non-empty `r` reaches outside `D`
 - `fn remove(mut self, r: Range<D>)` — \(O((1 + \mathit{split}) \log \mathit{runs})\) amortized; Remove every position of `r`; a run straddling an end of `r` is cut there.; traps: when a non-empty `r` reaches outside `D`
@@ -44,8 +40,6 @@ Fields: `segs: Map<Int, Int>`.
 
 Dynamic union of disjoint half-open integer intervals `[lo, hi)` over unbounded `Int` coordinates.
 
-Fields: `segs: Map<Int, Int>`.
-
 - `fn new() -> SparseIntervalSet` — \(O(1)\); An empty set of `Int` coordinates, unbounded in both directions.
 - `fn add(mut self, r: Range<Int>)` — \(O((1 + \mathit{merged}) \log \mathit{runs})\) amortized; Add every coordinate of the half-open `r`, merging runs that overlap or touch it.
 - `fn remove(mut self, r: Range<Int>)` — \(O((1 + \mathit{split}) \log \mathit{runs})\) amortized; Remove every coordinate of the half-open `r`; a run straddling an end of `r` is cut there.
@@ -57,7 +51,7 @@ Fields: `segs: Map<Int, Int>`.
 
 Interval partition map over unbounded `Int` coordinates `[lo, hi)` (ODT without coordinate compression).
 
-Fields: `lo: Int`, `segs: Map<Int, (hi: Int, val: T)>`.
+Fields: `hi: Int`.
 
 - `fn new(lo: Int, hi: Int, var init: T) -> SparseIntervalMap<T>` — \(O(1)\); A map giving every coordinate of `lo..hi` the value `init`: one run, or None when `lo == hi`.; traps: when `lo > hi`
 - `@get fn runs(self) -> Int` — \(O(1)\); The number of maximal runs of equal values.

@@ -14,7 +14,7 @@ Fill direction for an append-only `Prefix.filling(...)` table.
 
 Append-only 1-D prefix/suffix sum table returned by `Prefix<D, T>.filling(...)`.
 
-Fields: `p: [D.cuts]T`.
+Fields: `rev: Bool`.
 
 - `fn set(mut self, i: D, x: T)` — \(O(1)\); Write the next cell in fill order (`D.first..=D.last` for `Forward`, reverse for `Reverse`).; traps: when `i` is not the next position in fill order (out of order, repeated, or after
 - `fn prefix(self, b: Cut<D>) -> lends T` — \(O(1)\); The sum of everything left of the cut `b`; zero at the first cut.; traps: when a position left of `b` is not yet written (with `Reverse`, every position left
@@ -26,8 +26,6 @@ Fields: `p: [D.cuts]T`.
 ## `struct Prefix<D: Ordered, T>`
 
 Prefix sums over a domain `D`, a 2-D grid `(R, C)`, or a `List<T>`, of `Int`s, `F64`s, `Mod`s, or anything else with `+`, `-` and a zero.
-
-Fields: `p: [D.cuts]T`, `sums: Bool`, `rises: Bool`, `back: Bool`.
 
 - `fn new<S: Summand>(a: [D]S) -> Prefix<D, S.Sum> where S.Sum: Add` — \(O(\lvert D \rvert)\) time and space; Build 1-D prefix sums over `a: [D]T`; `Prefix(a)` calls it.
 - `fn filling(order: FillOrder = FillOrder.Forward) -> FillPrefix<D, T> where T: Add + Sub + Zero` — \(O(\lvert D \rvert)\) time and space; Create an append-only 1-D prefix/suffix sum table filled via `.set(i, x)` in `order`.
@@ -48,7 +46,7 @@ Fields: `p: [D.cuts]T`, `sums: Bool`, `rises: Bool`, `back: Bool`.
 
 The append-only 2-D prefix/suffix sum table returned by `Prefix<R, C, T>.filling(...)`.
 
-Fields: `p: [R.cuts, C.cuts]T`.
+Fields: `rev: Bool`.
 
 - `fn set(mut self, r: R, c: C, x: T)` — \(O(1)\); Write the next cell in row-major fill order (top-left to bottom-right for `Forward`, bottom-right to top-left for `Reverse`).; traps: when `(r, c)` is not the next cell in fill order
 - `fn prefix(self, r: Cut<R>, c: Cut<C>) -> lends T` — \(O(1)\); The sum of everything above row cut `r` and left of column cut `c`; zero when either cut is the first.; traps: when that rectangle is non-empty and holds a cell not yet written
@@ -57,8 +55,6 @@ Fields: `p: [R.cuts, C.cuts]T`.
 ## `struct Prefix<R: Ordered, C: Ordered, T: Add + Sub + Zero>`
 
 2-D prefix sums `Prefix<R, C, T>`, built by `Prefix(a)` or `Prefix<R, C, T>.filling(...)`.
-
-Fields: `p: [R.cuts, C.cuts]T`.
 
 - `fn new(a: [R, C]T) -> Prefix<R, C, T>` — \(O(\lvert R \rvert \cdot \lvert C \rvert)\) time and space; Build 2-D prefix sums over `a: [R, C]T`; `Prefix(a)` on a grid calls it.
 - `fn filling(order: FillOrder = FillOrder.Forward) -> FillPrefix<R, C, T>` — \(O(\lvert R \rvert \cdot \lvert C \rvert)\) time and space; Create an append-only 2-D prefix/suffix sum table filled via `.set(r, c, x)` in row-major `order`.
@@ -69,7 +65,7 @@ Fields: `p: [R.cuts, C.cuts]T`.
 
 The append-only list prefix/suffix sum table returned by `Prefix<T>.filling(n, ...)`.
 
-Fields: `p: List<T>`.
+Fields: `rev: Bool`.
 
 - `fn set(mut self, i: Int, x: T)` — \(O(1)\); Write index `i` in fill order (`0..n` for `Forward`, `(0..n).rev` for `Reverse`).; traps: when `i` is not the next index in fill order (including any `i` outside `0..n`)
 - `fn cut(self, k: Int) -> lends T` — \(O(1)\); The sum of the first `k` values; zero for `k == 0`.; traps: when `k` is not in `0..=n`, or one of the first `k` values is not yet written
@@ -78,8 +74,6 @@ Fields: `p: List<T>`.
 ## `struct Prefix<T: Add + Sub + Zero>`
 
 List prefix sums `Prefix<T>`, built by `Prefix(a)` or `Prefix<T>.filling(n, ...)`.
-
-Fields: `p: List<T>`.
 
 - `fn new(a: List<T>) -> Prefix<T>` — \(O(a.\mathit{len})\) time and space; Build 1-D prefix sums over `a: List<T>`; `Prefix(a)` on a list calls it.
 - `fn filling(n: Len, order: FillOrder = FillOrder.Forward) -> FillPrefix<T>` — \(O(n)\) time and space; Create an append-only 1-D prefix/suffix sum table of length `n`, filled via `.set(i, x)` in `order`.; traps: when `n < 0` or `n >= 2^31`
@@ -91,8 +85,6 @@ Fields: `p: List<T>`.
 
 Offline difference array: `Diff<D, T>()` for 1-D ranges or `Diff<R, C, T>()` for 2-D grids.
 
-Fields: `d: [D.cuts]T`.
-
 - `fn new() -> Diff<D, T>` — \(O(\lvert D \rvert)\) time and space; Create an all-zero 1-D difference array over `D`.
 - `fn add(mut self, r: Range<D>, x: T)` — \(O(1)\); Add `x` to every position in `r`; an empty `r` changes nothing.
 - `fn finish(self) -> [D]T where T: Clone` — \(O(\lvert D \rvert)\) time and space; The accumulated values across `D`: each position's total of the `add`s covering it.
@@ -100,8 +92,6 @@ Fields: `d: [D.cuts]T`.
 ## `struct Diff<R: Ordered, C: Ordered, T: Add + Sub + Zero>`
 
 The 2-D difference array `Diff<R, C, T>`: \(O(1)\) rectangle `add`, \(O(\lvert R \rvert \cdot \lvert C \rvert)\) `finish`.
-
-Fields: `d: [R.cuts, C.cuts]T`.
 
 - `fn new() -> Diff<R, C, T>` — \(O(\lvert R \rvert \cdot \lvert C \rvert)\) time and space; Create an all-zero 2-D difference array over `(R, C)`.
 - `fn add(mut self, rows: Range<R>, cols: Range<C>, x: T)` — \(O(1)\); Add `x` to every cell in `rows` by `cols`; an empty side changes nothing.
@@ -111,7 +101,7 @@ Fields: `d: [R.cuts, C.cuts]T`.
 
 Online sweep-line difference accumulator: schedule future range adds in \(O(1)\) and advance a cursor through `D` in `order` in \(O(1)\) per position.
 
-Fields: `d: [D.cuts]T`.
+Fields: `rev: Bool`.
 
 - `fn new(order: FillOrder = FillOrder.Forward) -> SweepAdd<D, T>` — \(O(\lvert D \rvert)\) time and space; Create an all-zero online sweep accumulator in `order` (`Forward` or `Reverse`), with no position advanced yet.
 - `fn add(mut self, r: Range<D>, x: T)` — \(O(1)\); Schedule `+x` across `r`, which must start at or ahead of the current sweep cursor: no position of `r` may have been advanced past already.; traps: when `r` is non-empty and holds a position already advanced to
@@ -121,8 +111,6 @@ Fields: `d: [D.cuts]T`.
 ## `struct ArithDiff<D: Ordered, T: Add + Sub + Mul<Int> + Zero>`
 
 \(O(\lvert D \rvert)\) space.
-
-Fields: `d: [D.cuts]T`, `e: [D.cuts]T`.
 
 - `fn new() -> ArithDiff<D, T>` — \(O(\lvert D \rvert)\) time and space; Create an all-zero second-order difference array over `D`.
 - `fn add_arith(mut self, r: Range<D>, start: T, step: T)` — \(O(1)\); Add `start + step * (i.ord - r.start.ord)` to every position `i` in `r`: `start` at the first position of `r`, growing by `step` per position.

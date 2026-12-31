@@ -10,8 +10,6 @@ In prelude (no `use` needed): `Counter`, `tally`.
 
 Flat open-addressing hash map from `Int` keys to `V`, salted with `splitmix64`.
 
-Fields: `default_val: V`, `salt: U64`.
-
 - `fn new(var default_val: V, cap: Int = 16) -> FlatMap<V>` — \(O(\mathit{cap})\); [rename] Create an empty `FlatMap<V>` sized for at least `cap` entries (replaces `with_capacity`).
 - `@get fn len(self) -> Int` — \(O(1)\); Number of live key-value pairs.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether the map has no live entries.
@@ -30,8 +28,6 @@ Fields: `default_val: V`, `salt: U64`.
 ## `struct Counter<K: Hash + Eq + Clone, V: Add + Eq + Default + Clone = Int>`
 
 Default-valued frequency / weight map over hashable keys `K`: the hash multiset (bag), unordered [`SortedBag`].
-
-Fields: `init: V`.
 
 - `fn new(xs: Seq<K> = List<K>(); var init: V = V.default()) -> Counter<K, V>` — \(O(n)\) expected; Count each element of `xs`, as Python's `Counter(xs)` does; `Counter()` starts empty.
 - `fn of(xs: List<K>) -> Counter<K, Int>` — \(O(n)\) expected; Count occurrences of each element in `xs`.

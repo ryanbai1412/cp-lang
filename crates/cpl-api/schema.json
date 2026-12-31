@@ -14,6 +14,16 @@
           },
           "type": "array"
         },
+        "members": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CardMembers"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "more": {
           "anyOf": [
             {
@@ -62,6 +72,146 @@
         "examples",
         "facts",
         "related"
+      ],
+      "type": "object"
+    },
+    "CardField": {
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ty": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "ty"
+      ],
+      "type": "object"
+    },
+    "CardFields": {
+      "properties": {
+        "args": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "methods": {
+          "items": {
+            "$ref": "#/$defs/CardMethod"
+          },
+          "type": "array"
+        },
+        "owner": {
+          "$ref": "#/$defs/ItemPath"
+        },
+        "rows": {
+          "items": {
+            "$ref": "#/$defs/CardField"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "owner",
+        "args",
+        "rows",
+        "methods"
+      ],
+      "type": "object"
+    },
+    "CardMembers": {
+      "oneOf": [
+        {
+          "properties": {
+            "kind": {
+              "const": "Field"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "Fields"
+            },
+            "value": {
+              "$ref": "#/$defs/CardFields"
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "Returns"
+            },
+            "value": {
+              "$ref": "#/$defs/CardFields"
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "CardMethod": {
+      "properties": {
+        "cost": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "params": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "params"
       ],
       "type": "object"
     },
@@ -1276,6 +1426,6 @@
   "title": "cpl-api",
   "version": [
     1,
-    3
+    4
   ]
 }

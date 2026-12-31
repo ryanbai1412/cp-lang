@@ -14,10 +14,10 @@
 //! `Diagnostic` is not on the wire yet: its api shape waits on the `Diagnostic.file` decision
 //! (core.md §8); `cpl check --json` keeps its own shape (`cpl_diag::json`).
 use crate::{
-    Card, CardParam, Change, Completion, CompletionKind, Completions, DeclKey, DeclRef, Depth,
-    Edit, Fact, Fold, FoldKind, Foreign, Highlight, Hover, ItemPath, LimitKind, Limits,
-    OutlineItem, Related, RenameError, RunEnd, RunInput, RunResult, Signature, SignatureHelp,
-    SymbolKind, TokenKind, TokenMods, Use, UseKind,
+    Card, CardField, CardFields, CardMembers, CardMethod, CardParam, Change, Completion,
+    CompletionKind, Completions, DeclKey, DeclRef, Depth, Edit, Fact, Fold, FoldKind, Foreign,
+    Highlight, Hover, ItemPath, LimitKind, Limits, OutlineItem, Related, RenameError, RunEnd,
+    RunInput, RunResult, Signature, SignatureHelp, SymbolKind, TokenKind, TokenMods, Use, UseKind,
 };
 use cpl_diag::{FileId, Span};
 use cpl_json::Value;
@@ -27,7 +27,7 @@ use std::sync::Arc;
 
 /// The schema's version, `[major, minor]` on the wire: a change that only adds optional fields
 /// raises the minor, any other the major (core.md §8).
-pub const SCHEMA: (u32, u32) = (1, 3);
+pub const SCHEMA: (u32, u32) = (1, 4);
 
 /// Named types by name: what `$ref`s in a schema point at.
 pub type Defs = BTreeMap<String, Value>;
@@ -480,7 +480,11 @@ wire!(struct DeclRef { key, revision, at, std });
 wire!(struct CardParam { name, ty, default, text });
 wire!(struct Fact { label, text });
 wire!(struct Related { name, why });
-wire!(struct Card { short, summary, more, params, examples, facts, related });
+wire!(struct CardField { name, ty, text });
+wire!(struct CardMethod { name, params, cost, text });
+wire!(struct CardFields { owner, args, rows, methods });
+wire!(tagged CardMembers { Field, Fields(fields), Returns(fields) });
+wire!(struct Card { short, summary, more, params, examples, facts, related, members });
 wire!(struct Hover { range, title, ty, docs, card, notes, decl });
 wire!(
     enum UseKind {

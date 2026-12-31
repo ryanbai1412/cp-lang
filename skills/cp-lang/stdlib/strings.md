@@ -14,8 +14,6 @@ What `search` and `rsearch` look for in a sequence of `T`: a `Str` or one `Char`
 
 \(O(\lvert \mathit{pat} \rvert \cdot \lvert A \rvert)\).
 
-Fields: `alpha: Count`, `goto: List<Count>`, `pi: List<Count>`.
-
 - `fn new<S: Seq<A>>(pat: S) -> KmpAutomaton<A>` — \(O(\lvert \mathit{pat} \rvert \cdot \lvert A \rvert)\); The KMP automaton of `pat` over the alphabet domain `A`: one state per matched prefix length `0..=pat.len`, with a full transition table.; traps: when an element of `pat` is not in `A`
 - `@get fn len(self) -> Int` — \(O(1)\); The number of states, `pat.len + 1`; the states are `0..=pat.len` and `pat.len` means a full match.
 - `fn step(self, state: Int, a: A) -> Int` — \(O(1)\); The matched prefix length after reading `a` in `state`.; traps: when `state` is outside `0..self.len`
@@ -39,7 +37,7 @@ Fields: `alpha: Count`, `goto: List<Count>`, `pi: List<Count>`.
 
 Suffix array, inverse rank, adjacent LCP, and \(O(1)\) LCP/comparison queries.
 
-Fields: `rank: List<Int>`, `rmq: LinearRmq<Int, Int>`, `dcum: List<Int>`, `src: List<T>`.
+Fields: `sa: List<Int>`.
 
 - `fn new<S: Indexed<K, T>, K>(s: S) -> SuffixArray<T>` — \(O(n)\) time and memory for `Str` and small integer alphabets (SA-IS, Kasai, a block RMQ); other element types add an \(O(n \log n)\) sort to rank them; The suffix array of `s` with its inverse and LCP array: `sa[r]` is the start of the suffix of rank `r`, `rank[sa[r]] == r`, and `lcp[r]` is the LCP of the suffixes of ranks `r` and `r + 1`.
 - `@get fn lcp(self) -> lends [Int]Int` — \(O(1)\), lent; `lcp[r]`, the LCP of the suffixes of ranks `r` and `r + 1`, for `r` in `0..n - 1`; it is the array the LCP queries' RMQ is built over, not a copy.
@@ -60,6 +58,8 @@ Fields: `rank: List<Int>`, `rmq: LinearRmq<Int, Int>`, `dcum: List<Int>`, `src: 
 
 \(O(1)\) value.
 
+Fields: `top_size: Int`, `bottom_size: Int`, `parent_len: Int`, `edge_len: Int`, `rank_range: Range<Int>`.
+
 ## `struct HashVal(pub h1: Int, pub h2: Int)`
 
 \(O(1)\) space and comparison.
@@ -72,7 +72,7 @@ Fields: `rank: List<Int>`, `rmq: LinearRmq<Int, Int>`, `dcum: List<Int>`, `src: 
 
 \(O(n)\) build, \(O(1)\) slice hash.
 
-Fields: `pre: List<(Int, Int)>`, `pow: List<(Int, Int)>`.
+Fields: `bases: (Int, Int)`.
 
 - `fn new<S: Seq<T>, T: Hashable>(seq: S, bases: ?(Int, Int) = None) -> RollingHash`
 - `fn push<T: Hashable>(mut self, x: T)` — \(O(1)\) amortized; Appends `x` to the end of the hashed sequence.
@@ -92,8 +92,6 @@ Fields: `pre: List<(Int, Int)>`, `pow: List<(Int, Int)>`.
 
 \(O(R \cdot C)\) build, \(O(1)\) rectangle hash.
 
-Fields: `stride: Int`.
-
 - `fn new(code: (R, C) -> Int, bases: ?(Int, Int) = None) -> Hash2D<R, C>` — \(O(\lvert R \rvert \cdot \lvert C \rvert)\); A 2D polynomial prefix hash of the grid whose cell `(r, c)` has the token `code(r, c)`, for every `r` in `R` and `c` in `C`; call it as `Hash2D<R, C>(code)`.; traps: when a given base is outside `2..M`
 - `fn rect(self, rows: Range<R>, cols: Range<C>) -> HashVal` — \(O(1)\); The hash of the rectangle `rows` x `cols`; equal rectangles of equal shape hash equal.; traps: never (the ranges are typed by `R` and `C`)
 
@@ -105,7 +103,7 @@ Fields: `stride: Int`.
 
 \(O(n)\) build, \(O(1)\) query.
 
-Fields: `pre: List<U64>`, `pow: List<U64>`.
+Fields: `base: U64`.
 
 - `fn new<S: Seq<T>, T: Hashable>(seq: S, base: ?U64 = None) -> RollingHash61` — \(O(n)\); A single-modulus polynomial rolling hash of `seq` modulo the Mersenne prime `2^61 - 1`; call it as `RollingHash61(seq)`.; traps: when a given base is outside `2..2^61 - 1`
 - `@get fn len(self) -> Int` — \(O(1)\); The number of elements hashed.
@@ -122,8 +120,6 @@ Fields: `pre: List<U64>`, `pow: List<U64>`.
 
 \(O(n)\) build, \(O(\log n)\) point update and range hash.
 
-Fields: `bases: (Int, Int)`, `tok1: List<Int>`, `tok2: List<Int>`, `fwd1: List<Int>`, `fwd2: List<Int>`, `bwd1: List<Int>`, `bwd2: List<Int>`, `pow1: List<Int>`, `pow2: List<Int>`, `inv1: List<Int>`, `inv2: List<Int>`.
-
 - `fn new<S: Indexed<K, T>, K, T: Hashable>(seq: S, bases: ?(Int, Int) = None) -> DynamicHash<D>` — \(O(n \log n)\); A double-modulus rolling hash of `seq` that supports point updates, kept forwards and backwards in a segment tree; call it as `DynamicHash(seq)`.; traps: when a given base is outside `2..M`
 - `@get fn len(self) -> Int` — \(O(1)\); The number of hashed positions, `D.count`.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); True when there are no positions.
@@ -136,8 +132,6 @@ Fields: `bases: (Int, Int)`, `tok1: List<Int>`, `tok2: List<Int>`, `fwd1: List<I
 ## `struct SuffixAutomaton<A>`
 
 \(O(n \cdot \lvert A \rvert)\) space, \(O(\lvert A \rvert)\) amortized push.
-
-Fields: `alpha: Count`, `next: List<Slot>`, `links: List<Slot>`, `max_len: List<Count>`, `first_end: List<Slot>`, `prefix: List<Count>`, `letters: List<?A>`.
 
 - `fn new() -> SuffixAutomaton<A>` — \(O(\lvert A \rvert)\); An empty suffix automaton over the alphabet domain `A`: only the root state `0`.
 - `fn of<S: Seq<A>>(s: S) -> SuffixAutomaton<A>` — \(O(\lvert s \rvert \cdot \lvert A \rvert)\) memory, \(O(\lvert s \rvert \cdot \lvert A \rvert)\) time; The suffix automaton of `s`: `SuffixAutomaton<A>()` followed by `push` of each element.; traps: when an element of `s` is not in `A`
@@ -165,8 +159,6 @@ Fields: `alpha: Count`, `next: List<Slot>`, `links: List<Slot>`, `max_len: List<
 
 \(O(n \cdot \lvert A \rvert)\) space, \(O(\lvert A \rvert)\) amortized push.
 
-Fields: `alpha: Count`, `next: List<Slot>`, `slink: List<Count>`, `plen: List<Slot>`, `diff_val: List<Count>`, `ser_link: List<Count>`, `cnt: List<Count>`, `chars: List<A>`, `front: List<A>`, `undo: List<Count>`, `made: List<Count>`, `firsts: List<Count>`.
-
 - `fn new() -> PalindromicTree<A>` — \(O(\lvert A \rvert)\); An empty palindromic tree over the alphabet domain `A`: just the odd root `0` and the even root `1`.
 - `fn of<S: Seq<A>>(s: S) -> PalindromicTree<A>` — \(O(\lvert s \rvert \cdot \lvert A \rvert)\) memory, \(O(\lvert s \rvert \cdot \lvert A \rvert)\) time; The palindromic tree of `s`: `PalindromicTree<A>()` followed by `push` of each element.; traps: when an element of `s` is not in `A`
 - `fn push(mut self, a: A) -> Int where A: Clone` — \(O(\lvert A \rvert)\) amortized (a new state takes \(\lvert A \rvert\) slots); Appends the letter `a` and returns the state of the longest palindromic suffix of the new string, creating it if it is new.; traps: never (`a` is an `A`)
@@ -188,8 +180,6 @@ Fields: `alpha: Count`, `next: List<Slot>`, `slink: List<Count>`, `plen: List<Sl
 ## `struct Trie<A>`
 
 Dynamic trie over alphabet domain `A`.
-
-Fields: `alpha: Count`.
 
 - `fn new() -> Trie<A>`
 - `@get fn root(self) -> Int` — \(O(1)\); The root node, for the empty word: always `0`.
@@ -214,8 +204,6 @@ Fields: `alpha: Count`.
 
 \(O(\mathit{total} \cdot \lvert A \rvert)\) build, \(O(1)\) step.
 
-Fields: `width: Count`, `column: List<Count>`, `goto: List<Slot>`, `fail: List<Count>`, `first: List<Slot>`, `next: List<Slot>`, `exit: List<Slot>`, `order: List<Count>`, `lens: List<Count>`, `pat_state: List<Count>`.
-
 - `fn new<S: Seq<A>>(patterns: List<S>) -> AhoCorasick<A>` — \(O(\sum_p \lvert p \rvert \cdot \lvert A \rvert)\); The Aho-Corasick automaton of `patterns`; call it as `AhoCorasick<A>(patterns)`.; traps: when an element of a pattern is not in `A`
 - `@get fn root(self) -> Int` — \(O(1)\); The root state, before any letter is read: always `0`.
 - `@get fn len(self) -> Int` — \(O(1)\); The number of states, the root included.
@@ -232,8 +220,6 @@ Fields: `width: Count`, `column: List<Count>`, `goto: List<Slot>`, `fail: List<C
 ## `struct DynamicAhoCorasick<A>`
 
 \(O(\lvert \mathit{pat} \rvert \cdot \lvert A \rvert \cdot \log n)\) amortized insert/delete, \(O(\lvert \mathit{text} \rvert \cdot \log n)\) query.
-
-Fields: `alpha: Count`, `stored: Trie<A>`, `added: AcBuckets<A>`, `removed: AcBuckets<A>`.
 
 - `fn new() -> DynamicAhoCorasick<A>` — \(O(1)\); An empty online pattern set over the alphabet domain `A`; call it as `DynamicAhoCorasick<A>()`.
 - `@get fn len(self) -> Int` — \(O(1)\); The number of patterns stored, copies counted.

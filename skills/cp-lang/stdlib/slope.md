@@ -10,8 +10,6 @@ Import: `use std.slope.{...}`.
 
 A concave function on the integers `lo..=hi`: its value at `lo` and its slopes in falling order.
 
-Fields: `slopes: LazyTreap<Int, Slide>`.
-
 - `fn point(d: Int) -> Concave` — \(O(1)\); The function defined on the single point `d`, with `f(d) = 0`.
 - `fn flat(r: Range<Int>) -> Concave` — \(O(\lvert r \rvert \log \lvert r \rvert)\) expected; The function that is 0 on every point of `r`; its domain is `r`, so `lo` is the first point of `r` and `hi` the last.; traps: when `r` is empty
 - `fn reserve(mut self, n: Len)` — \(O(n)\); Make room for `n` slopes in total, so later operations do not regrow the storage.; traps: when `n < 0` or `n >= 2^31`

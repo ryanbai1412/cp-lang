@@ -9,6 +9,7 @@ pub(super) struct Shows<'a> {
     loaded: &'a Loaded,
     fns: BTreeMap<ItemPath, ty::FnId>,
     structs: BTreeMap<ItemPath, ty::StructId>,
+    fields: BTreeMap<ty::StructId, std::sync::OnceLock<Arc<Fields>>>,
     /// The program's aliases and top-level domains.
     types: BTreeMap<ItemPath, ItemId>,
     consts: BTreeMap<ItemPath, decls::ConstId>,
@@ -58,6 +59,15 @@ impl<'a> Shows<'a> {
             loaded,
             fns,
             structs,
+            fields: d
+                .structs
+                .ids()
+                .filter(|&s| {
+                    let st = d.s(s);
+                    !st.record && st.pub_fields.contains(&true)
+                })
+                .map(|s| (s, std::sync::OnceLock::new()))
+                .collect(),
             types,
             consts,
             domains,
@@ -109,6 +119,7 @@ impl<'a> Shows<'a> {
                     Some((f, p)) => self.generic(f, p),
                     None => Some(Arc::new(Shown {
                         title: name.clone(),
+                        members: Members::None,
                         ty: None,
                         docs: None,
                     })),
@@ -132,6 +143,7 @@ impl<'a> Shows<'a> {
         let prose = crate::docs::module_prose(text);
         Some(Arc::new(Shown {
             title: format!("mod {name}"),
+            members: Members::None,
             ty: None,
             docs: (!prose.is_empty()).then_some(prose),
         }))
@@ -140,7 +152,9 @@ impl<'a> Shows<'a> {
     /// Fn `f` as declared, with the type arguments a call inside fn `within` solved.
     pub(super) fn fn_(&self, f: ty::FnId, targs: &[Ty], within: Option<ty::FnId>) -> Arc<Shown> {
         let decl = self.d.f(f);
-        let (title, docs) = self.written(&decl.span);
+        let text = self.loaded.text_of(&decl.span);
+        let title = crate::docs::head(&text.text, text.span(&decl.span).start as usize);
+        let docs = self.fn_doc(f);
         let generics = decl.generics.iter().map(|g| self.d.text(*g));
         let ty = (!targs.is_empty() && targs.len() == decl.generics.len()).then(|| {
             // A bound's implicit parameters (`g.impl`, `g.impl.Arc`) are how the checker
@@ -155,7 +169,24 @@ impl<'a> Shows<'a> {
             ts.collect::<Vec<_>>().join(", ")
         });
         let ty = ty.filter(|t| !t.is_empty());
-        Arc::new(Shown { title, ty, docs })
+        let members = if decl.region.is_some() {
+            Members::None
+        } else if !targs.is_empty() && targs.len() == decl.generics.len() {
+            let ret = ty::Subst {
+                tys: targs,
+                sets: &[],
+            }
+            .ty(&decl.ret);
+            self.value_fields(&ret, within, Members::Returns)
+        } else {
+            self.value_fields(&decl.ret, Some(f), Members::Returns)
+        };
+        Arc::new(Shown {
+            title,
+            ty,
+            docs,
+            members,
+        })
     }
 
     /// Parameter `index` of fn `f`, a std fn's included: what an argument's label names.
@@ -175,6 +206,7 @@ impl<'a> Shows<'a> {
             title,
             ty: None,
             docs: None,
+            members: Members::None,
         }))
     }
 
@@ -186,6 +218,7 @@ impl<'a> Shows<'a> {
             title,
             ty,
             docs: None,
+            members: Members::None,
         }))
     }
 
@@ -201,32 +234,116 @@ impl<'a> Shows<'a> {
             title,
             ty,
             docs: None,
+            members: self.value_fields(&local.ty, within, Members::Fields),
         })
     }
 
     pub(super) fn struct_(&self, s: ty::StructId) -> Option<Arc<Shown>> {
-        self.named(&self.d.s(s).item)
+        let mut shown = self.named(&self.d.s(s).item)?;
+        if let Some(fields) = self.fields(s) {
+            Arc::make_mut(&mut shown).members = Members::Fields(fields);
+        }
+        Some(shown)
+    }
+
+    fn value_fields(
+        &self,
+        ty: &Ty,
+        within: Option<ty::FnId>,
+        kind: fn(Arc<Fields>) -> Members,
+    ) -> Members {
+        let Ty::Struct(s, ts, sets) = ty else {
+            return Members::None;
+        };
+        let Some(mut fields) = self.fields(*s) else {
+            return Members::None;
+        };
+        if !ts.is_empty() && ts.len() == fields.args.len() && ts.iter().all(told) {
+            let names = self.generics(within);
+            let args = ts
+                .iter()
+                .map(|t| self.text_in(t, &names))
+                .collect::<Vec<_>>();
+            if args != fields.args {
+                let fields = Arc::make_mut(&mut fields);
+                fields.args = args;
+                let sub = ty::Subst { tys: ts, sets };
+                let st = self.d.s(*s);
+                let public = st.fields.iter().zip(&st.pub_fields).filter(|(_, p)| **p);
+                for (row, ((_, t), _)) in fields.rows.iter_mut().zip(public) {
+                    row.ty = self.text_in(&sub.ty(t), &names);
+                }
+            }
+        }
+        kind(fields)
+    }
+
+    fn fields(&self, s: ty::StructId) -> Option<Arc<Fields>> {
+        let fields = self.fields.get(&s)?.get_or_init(|| {
+            let st = self.d.s(s);
+            let owner = item_path(&st.item);
+            let rows = st
+                .fields
+                .iter()
+                .zip(&st.pub_fields)
+                .filter(|(_, public)| **public)
+                .map(|((sym, t), _)| {
+                    let name = self.d.text(*sym).to_string();
+                    let key = DeclKey::Field {
+                        owner: owner.clone(),
+                        name: name.clone(),
+                    };
+                    Field {
+                        name,
+                        ty: self.text_in(t, &st.generics),
+                        docs: self.docs_of(&st.item, &key),
+                    }
+                })
+                .collect();
+            let mut methods = st
+                .methods
+                .values()
+                .map(|&id| (id, self.d.f(id)))
+                .filter(|(_, f)| f.public && f.self_mode != decls::SelfMode::None)
+                .collect::<Vec<_>>();
+            methods.sort_by_key(|(_, f)| f.span.span.start);
+            let methods = methods
+                .into_iter()
+                .map(|(id, f)| Method {
+                    name: f.name.clone(),
+                    params: f.params.iter().map(|p| p.name.clone()).collect(),
+                    docs: self.fn_doc(id),
+                })
+                .collect();
+            Arc::new(Fields {
+                owner,
+                args: st.generics.clone(),
+                rows,
+                methods,
+            })
+        });
+        Some(fields.clone())
     }
 
     /// Item `item` by the line that declares it: a struct, an alias, a const or a top-level domain.
     pub(super) fn named(&self, item: &ItemId) -> Option<Arc<Shown>> {
-        let at = self.name_at(item, &DeclKey::Item(item_path(item)))?;
-        let (title, docs) = self.written(&at);
+        let (title, docs) = self.declaration(item, &DeclKey::Item(item_path(item)))?;
         Some(Arc::new(Shown {
             title,
             ty: None,
             docs,
+            members: Members::None,
         }))
     }
 
     pub(super) fn const_(&self, c: decls::ConstId) -> Option<Arc<Shown>> {
         let lc = &self.d.consts[c];
-        let at = self.name_at(&lc.item, &DeclKey::Item(const_path(self.d, lc)))?;
-        let (title, docs) = self.written(&at);
+        let (title, docs) = self.declaration(&lc.item, &DeclKey::Item(const_path(self.d, lc)))?;
         Some(Arc::new(Shown {
             title,
             ty: None,
             docs,
+            members: Members::None,
         }))
     }
 
@@ -243,6 +360,7 @@ impl<'a> Shows<'a> {
             title,
             ty: None,
             docs: self.docs_of(&st.item, &key),
+            members: Members::Field,
         }))
     }
 
@@ -265,6 +383,7 @@ impl<'a> Shows<'a> {
             title,
             ty: None,
             docs: self.docs_of(&en.item, &key),
+            members: Members::None,
         }))
     }
 
@@ -276,21 +395,49 @@ impl<'a> Shows<'a> {
             ctx: item_path(&cd.item),
             name: self.d.text(cd.fields.get(index)?.name).to_string(),
         };
-        let (title, docs) = self.written(&self.name_at(&cd.item, &key)?);
+        let (title, docs) = self.declaration(&cd.item, &key)?;
         Some(Arc::new(Shown {
             title,
             ty: None,
             docs,
+            members: Members::None,
         }))
     }
 
-    pub(super) fn name_at(&self, item: &ItemId, key: &DeclKey) -> Option<SourceId> {
-        let names = crate::answered::answered(self.db, self.db.get::<ItemNames>(item).map(Some))?;
-        names.iter().find(|n| &n.decl == key).map(|n| item.at(n.at))
+    fn declaration(&self, item: &ItemId, key: &DeclKey) -> Option<(String, Option<String>)> {
+        let (at, doc) = self.located(item, key)?;
+        let text = self.loaded.text_of(&at);
+        Some((
+            crate::docs::head(&text.text, text.span(&at).start as usize),
+            doc,
+        ))
     }
 
-    pub(super) fn docs_of(&self, item: &ItemId, key: &DeclKey) -> Option<String> {
-        self.written(&self.name_at(item, key)?).1
+    fn fn_doc(&self, f: ty::FnId) -> Option<String> {
+        let decl = self.d.f(f);
+        // An operator fn has no name token. For named functions the declaration
+        // can start several lines before the signature, at the first decorator.
+        match self.located(&decl.item, &DeclKey::Item(fn_path(self.d, f))) {
+            Some((_, doc)) => doc,
+            None => self.doc_at(&decl.span.item, decl.span.span.start),
+        }
+    }
+
+    fn located(&self, item: &ItemId, key: &DeclKey) -> Option<(SourceId, Option<String>)> {
+        let names = crate::answered::answered(self.db, self.db.get::<ItemNames>(item).map(Some))?;
+        let name = names.iter().find(|n| &n.decl == key)?;
+        Some((item.at(name.at), self.doc_at(item, name.start)))
+    }
+
+    fn doc_at(&self, item: &ItemId, start: u32) -> Option<String> {
+        let at = item.at(Span::new(start, start));
+        let text = self.loaded.text_of(&at);
+        let doc = crate::docs::declaration_doc(&text.text, text.span(&at).start as usize);
+        (!doc.is_empty()).then_some(doc)
+    }
+
+    fn docs_of(&self, item: &ItemId, key: &DeclKey) -> Option<String> {
+        self.located(item, key)?.1
     }
 
     /// The declaration's line at `at` and the doc comment above it.
@@ -361,6 +508,7 @@ pub(super) fn core(c: decls::CoreType) -> Arc<Shown> {
     let name = core_name(c);
     Arc::new(Shown {
         title: format!("type {name}"),
+        members: Members::None,
         ty: None,
         docs: DOCS.get(name).filter(|d| !d.is_empty()).cloned(),
     })
@@ -375,6 +523,7 @@ fn root(name: &str) -> Arc<Shown> {
     };
     Arc::new(Shown {
         title: format!("lib {name}"),
+        members: Members::None,
         ty: None,
         docs: Some(docs.to_string()),
     })
@@ -388,6 +537,7 @@ fn decorator(name: &str) -> Option<Arc<Shown>> {
     let rule = Decorator::live(name).map_or("", Decorator::rule);
     Some(Arc::new(Shown {
         title: format!("@{name}"),
+        members: Members::None,
         ty: None,
         docs: Some(format!("{doc} ({rule}).")),
     }))

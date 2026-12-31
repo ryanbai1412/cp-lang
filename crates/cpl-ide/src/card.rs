@@ -1,6 +1,7 @@
 //! A doc as a hover card's parts (handbook/design/ux/editor-hover.md): the summary, what to
 //! pass for each parameter, the examples, the facts and the related items, each apart so a
 //! client lays them out as labelled sections. `plain::hover` is the same doc as one text.
+use cpl_driver::host;
 use cpl_syntax::ast::{self, AstNode};
 use cpl_syntax::doc::DocText;
 
@@ -20,6 +21,89 @@ pub struct Card {
     /// `cost`, `empty`, `traps`, `ties` and `order`, those the doc states, in that order.
     pub facts: Vec<Fact>,
     pub related: Vec<Related>,
+    pub members: Option<CardMembers>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum CardMembers {
+    Field,
+    Fields(CardFields),
+    Returns(CardFields),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CardFields {
+    pub owner: host::ItemPath,
+    pub args: Vec<String>,
+    pub rows: Vec<CardField>,
+    pub methods: Vec<CardMethod>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CardMethod {
+    pub name: String,
+    pub params: Vec<String>,
+    pub cost: Option<String>,
+    pub text: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CardField {
+    pub name: String,
+    pub ty: String,
+    pub text: Option<String>,
+}
+
+fn gloss(d: &DocText) -> Option<String> {
+    let text = d
+        .short
+        .as_deref()
+        .or_else(|| d.prose.split("\n\n").next())?;
+    (!text.is_empty()).then(|| crate::plain::links(text))
+}
+
+/// Hover and completion share the declaration chosen by resolution, not a lookup by name.
+pub fn shown_card(shown: &host::Shown) -> Option<Card> {
+    let doc = card(&shown.title, shown.docs.as_deref());
+    let fields = |f: &host::Fields| CardFields {
+        owner: f.owner.clone(),
+        args: f.args.clone(),
+        methods: f
+            .methods
+            .iter()
+            .map(|m| {
+                let d = DocText::parse(m.docs.as_deref().unwrap_or(""));
+                CardMethod {
+                    name: m.name.clone(),
+                    params: m.params.clone(),
+                    text: gloss(&d),
+                    cost: d.facts.cost,
+                }
+            })
+            .collect(),
+        rows: f
+            .rows
+            .iter()
+            .map(|row| CardField {
+                name: row.name.clone(),
+                ty: row.ty.clone(),
+                text: row
+                    .docs
+                    .as_deref()
+                    .and_then(|raw| gloss(&DocText::parse(raw))),
+            })
+            .collect(),
+    };
+    let members = match &shown.members {
+        host::Members::None => return doc,
+        host::Members::Field => CardMembers::Field,
+        host::Members::Fields(f) => CardMembers::Fields(fields(f)),
+        host::Members::Returns(f) => CardMembers::Returns(fields(f)),
+    };
+    Some(Card {
+        members: Some(members),
+        ..doc.unwrap_or_default()
+    })
 }
 
 /// One parameter: its name, type and default as the head writes them, and the doc's
@@ -70,6 +154,7 @@ pub fn card(title: &str, docs: Option<&str>) -> Option<Card> {
         ("order", &f.order),
     ];
     let card = Card {
+        members: None,
         short: d.short.as_deref().map(text),
         summary,
         more: (!more.is_empty()).then(|| more.join("\n\n")),

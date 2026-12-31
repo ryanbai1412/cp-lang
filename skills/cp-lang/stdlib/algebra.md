@@ -54,6 +54,8 @@ What a structure handed an invertible operation folds with: its group.
 
 A lazy update `F` on values `T` folded with `over`.
 
+Fields: `id: F`, `compose: (F, F) -> F`, `apply: (F, T, Int) -> T`, `over: Monoid<T>`, `commutes: Bool`.
+
 ## `trait Acts<T, F>`
 
 What an `act:` argument is: a stock action or an `Action`, acting with tags `F` on values `T`.
@@ -88,7 +90,7 @@ Maximum non-empty subarray summary (Kadane monoid).
 
 `MaxSub` that also knows where its best subarray is: build one per element with `MaxSubAt.of(i, a[i])` and join with `+` (or `MaxSubAt.join`), associative with identity `MaxSubAt<D>.zero` in \(O(1)\).
 
-Fields: `has: Bool,`, `total: Int,`, `pre: Int,`, `pre_end: Cut<D>,`, `suf: Int,`, `suf_start: Cut<D>,`.
+Fields: `best: Int`, `at: Range<D>`.
 
 ## `struct Semigroup<T>(pub op: (T, T) -> T)`
 

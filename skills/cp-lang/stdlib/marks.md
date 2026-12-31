@@ -21,8 +21,6 @@ A visited/mark set over a domain `D` with \(O(1)\) `add`, `remove`, `contains` (
 
 Epoch-stamped map over domain `D` with \(O(1)\) `get`, `set`, `contains`, `remove`, and `clear()`.
 
-Fields: `vals: [D]T`, `default_val: T`.
-
 - `fn new(var default_val: T) -> MarkMap<D, T>` — \(O(\lvert D \rvert)\); An empty map over `D`.
 - `@get fn len(self) -> Int` — \(O(1)\); The number of keys present.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether no key is present; `len == 0`.
@@ -36,8 +34,6 @@ Fields: `vals: [D]T`, `default_val: T`.
 
 Online value-to-id interner assigning contiguous `0..len` IDs to distinct keys `K`.
 
-Fields: `to_id: HashMap<K, Int>`.
-
 - `fn new() -> Interner<K>` — \(O(1)\); An empty interner.
 - `@get fn len(self) -> Int` — \(O(1)\); The number of distinct keys interned so far; ids are exactly `0..len`.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether no key has been interned; `len == 0`.
@@ -50,8 +46,6 @@ Fields: `to_id: HashMap<K, Int>`.
 ## `struct SparseSet<D>`
 
 Briggs-Torczon sparse set over domain `D`.
-
-Fields: `dense: List<D>`, `pos: [D]Int`.
 
 - `fn new() -> SparseSet<D>` — \(O(\lvert D \rvert)\); An empty sparse set over `D`.
 - `@get fn len(self) -> Int` — \(O(1)\); The number of elements.

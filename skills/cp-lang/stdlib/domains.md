@@ -30,8 +30,6 @@ The table `@memo(array)` keeps: a slot for each position of `K`, made on the fir
 
 A cut of `D`: the place between two neighbouring positions, or at either end, with `k` positions before it.
 
-Fields: `k: Int`.
-
 - `@get fn l(self) -> ?D` — `c.l`: the position just before `c`, or `None` at the start (R04.3.2).
 - `@get fn r(self) -> ?D` — `c.r`: the position just after `c`, or `None` at the end (R04.3.2).
 

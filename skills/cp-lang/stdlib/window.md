@@ -10,8 +10,6 @@ In prelude (no `use` needed): `Sweep`, `Undo`, `Undoing`, `Window`, `track`, `un
 
 A sliding fold queue over `op`.
 
-Fields: `front: List<T>`.
-
 - `fn new(var op: M) -> Window<T, M>` — \(O(1)\); An empty window over `op`, kept as two stacks: the back folds as it grows, and the front holds suffix folds of the older elements.
 - `fn push(mut self, var x: T, at: ?Int = None)` — \(O(1)\) amortized calls of `op`; Push `x` at the back, as the newest element.; traps: when `at:` is given to a window that has unkeyed elements or the other way round, or
 - `fn expire(mut self, before: Int)` — \(O(1)\) amortized calls of `op` per removed element; Remove every element pushed `at:` a place below `before`, oldest first.; traps: when the window has unkeyed elements

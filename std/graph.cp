@@ -1216,14 +1216,12 @@ fn a_plain_edge_list_needs_no_edge_domain():
     assert [(a.to.ord, a.w) for a in d[V(1)]] == [(1, 5), (3, 7)]
     assert d[V(2)].is_empty
 
-/// \(O(n)\) memory.
-/// What a search found: `p[v]` is the distance to `v` (`None` if unreachable),
-/// `back[v]` is `(from, via)`, the vertex before `v` on one shortest path and the
-/// arc or move that reached it (`None` at a source), and `order` the reached
-/// vertices in settling order, so every vertex comes after its `from` and
-/// distances never decrease. A search given `until: f` stops once it settles a vertex `v`
-/// with `f(v)`, the last of `order`: distances in `order` are exact, and any other vertex holds `None` or an upper
-/// bound. Cost: the witnesses take one slot per vertex and one write per improving
+/// What a search found. Read the distance with `p[v]`, recover a route with
+/// `p.path(v)`, or loop over `(v, d)` in `p` in settling order.
+///
+/// A search given `until: f` stops once it settles a vertex `v` with `f(v)`.
+/// Distances for settled vertices are exact; any other vertex holds `None` or an upper
+/// bound. The witnesses take \(O(n)\) memory: one slot per vertex and one write per improving
 /// relaxation, paid even when only `p[v]` is read.
 /// Storage is spelled like `@memo(array)` / `@memo(map)`: by default `dist` and `back`
 /// are dense tables over `V`, which must be a bounded type (a domain, range, enum or a
@@ -1231,7 +1229,9 @@ fn a_plain_edge_list_needs_no_edge_domain():
 /// reached, for state spaces like `Int` values or unbounded tuples. An unbounded `V`
 /// without it is a compile error that names `hashed: true`.
 pub struct Paths<V, W, A>:
+    /// `dist[v]` is the distance to `v`, or `None` if unreachable. With `until`, only settled distances are final.
     pub dist: [V]?W
+    /// `back[v]` gives the previous vertex and the arc into `v` on one shortest path. `None` at a root or an unreached vertex.
     pub back: [V]?(from: V, via: A)
     order: List<V>
 

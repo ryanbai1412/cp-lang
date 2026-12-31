@@ -14,7 +14,7 @@ In prelude (no `use` needed): `BigInt`, `Ratio`, `Sieve`, `Sign`, `abs`, `acos`,
 
 The primes up to `n` by a sieve of Eratosthenes over the odd numbers, kept as a primality bitset of \(n / 16\) bytes, the list `primes` and the smallest prime factor table `spf` of \(4n\) bytes, which `factor`, `phi`, `mobius`, `divisors` and the four table methods read.
 
-Fields: `top: Int`, `odd_composite: List<U64>`.
+Fields: `primes: List<SieveVal>`.
 
 - `fn new(n: 0..) -> Sieve`
 - `@get fn spf(self) -> lends List<SieveVal>` — \(O(1)\), lent; The smallest prime factor of every `0..=n`, with `spf[0]` and `spf[1]` 0, built with the sieve.
@@ -54,7 +54,7 @@ An exponent `e >= 0` kept small enough to reduce: `v` is `e` itself when `e < m`
 
 \(O(n^{2/3})\) time and memory.
 
-Fields: `pre: List<T>`, `g_sum: Int -> T`, `fg_sum: Int -> T`, `g1: T`, `memo: Map<Int, T>`.
+Fields: `n: Int`.
 
 - `fn new(n: 0.., f_small: List<T>, var g_sum: Int -> T, var fg_sum: Int -> T) -> DirichletSum<T> where T: Zero` — \(O(\mathit{f\_small}.\mathit{len})\) to build; queries as `sum`; A Du's-sieve cache for the prefix sums `F(m) = sum_{k=1..=m} f(k)` of a multiplicative `f`, up to `n`.; traps: when `n < 0`
 - `fn sum(mut self, m: Int) -> T where T: One + Eq` — \(O(1)\) cached; \(O(n^{2/3})\) total across all `n / i` queries; The prefix sum `F(m) = sum_{k=1..=m} f(k)`, with `F(0) == 0`.; traps: when `m` is outside `0..=n`, or `g(1)` is not invertible

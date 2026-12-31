@@ -215,6 +215,64 @@ await page.waitForFunction(() => /by/.test(document.querySelector(".cm-signature
 console.log("std parameter hints:", await sig.innerText());
 await page.keyboard.press("Escape");
 
+// A solved return type has the public fields, links and costs of its own declaration.
+await page.keyboard.press("ControlOrMeta+A");
+await page.keyboard.insertText(`use std.graph.*
+domain Node = 0..3
+domain E = 0..2
+let es: [E](u: Node, v: Node, w: Int) = [(u: 0, v: 1, w: 5), (u: 1, v: 2, w: 7)]
+let p = dijkstra(Graph.directed(es), from: [(Node(0), 0)])
+print(p.dist[2] ?? -1)
+`);
+await page.keyboard.press("Escape");
+const show = async (word, selector) => {
+  const at = await coords(word);
+  const tip = page.locator(".cm-tooltip-hover .cm-hover-card").filter({ has: page.locator(selector) }).first();
+  await page.mouse.move(0, 0);
+  await page.mouse.move(at.x, at.y);
+  await tip.waitFor({ timeout: 10000 }).catch(async () =>
+    fail(`no ${selector} on ${word}: ${await hover.textContent({ timeout: 500 }).catch(() => "no card")}`));
+  return tip;
+};
+const paths = await show("dijkstra", ".cm-card-owner");
+if (await paths.locator(".cm-card-head").evaluate((head) => head.scrollHeight > head.clientHeight + 1))
+  fail("the signature is clipped inside the card");
+for (const name of ["WeightedNext", "Folds", "Paths", "Ord", "Clone"]) {
+  if (!(await paths.locator(".cm-card-title a").getByText(name, { exact: true }).count()))
+    fail(`missing signature link for ${name}`);
+}
+if (await paths.locator('.cm-card-title a[href$="/flow#arc"]').count()) fail("G.Arc points to std.flow");
+const resultFields = paths.locator(".cm-card-fields").first();
+const fieldNames = await resultFields.locator("dt a").allTextContents();
+if (fieldNames.join() !== "dist,back") fail(`wrong public fields: ${fieldNames}`);
+if (await resultFields.locator(".cm-card-field-type").first().textContent() !== "[Node]?Int")
+  fail(`unsolved result: ${await paths.textContent()}`);
+if (!/unreachable/.test(await resultFields.textContent()) || !/previous vertex/.test(await resultFields.textContent()))
+  fail("the result does not explain both fields");
+if ((await resultFields.locator(".cm-card-access").allTextContents()).join() !== "field · O(1),field · O(1)")
+  fail("the cost of reading a field is missing");
+for (const name of ["dist", "back", "path"]) {
+  if (!(await paths.locator(`a[href="/docs/ref/std/graph#paths${name}"]`).count()))
+    fail(`${name} does not link to Paths.${name}`);
+}
+if (await paths.locator('a[href$="/range#back"]').count()) fail("Paths.back points to std.range");
+if (process.env.CARD_SHOTS) {
+  await page.screenshot({ path: `${process.env.CARD_SHOTS}/dijkstra-signature.png` });
+  await resultFields.evaluate((list) => list.scrollIntoView({ block: "center" }));
+  await page.screenshot({ path: `${process.env.CARD_SHOTS}/dijkstra-fields.png` });
+  await paths.locator(".cm-card-related").evaluate((list) => list.scrollIntoView({ block: "end" }));
+  await page.screenshot({ path: `${process.env.CARD_SHOTS}/dijkstra-related.png` });
+}
+if (await paths.locator(".cm-card-examples pre").count() < 2) fail("missing alternative examples");
+if (!(await paths.locator('.cm-card-related a[href="/docs/ref/std/graph#bfs"]').count()))
+  fail("missing related algorithm");
+const dist = await show("dist[", ".cm-card-head .cm-card-access");
+if (!/unreachable/.test(await dist.textContent())) fail("dist lacks its own explanation");
+if (await dist.locator(".cm-card-foot a").getAttribute("href") !== "/docs/ref/std/graph#pathsdist")
+  fail("dist links to the wrong declaration");
+console.log("Dijkstra and its result have typed, linked fields");
+await page.mouse.move(0, 0);
+
 // Ctrl/Cmd-click on a search result opens it in a new tab.
 await page.keyboard.press("ControlOrMeta+k");
 await page.keyboard.insertText("SegTree");

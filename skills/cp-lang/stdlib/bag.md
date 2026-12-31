@@ -129,8 +129,6 @@ Order-statistic ordered map from `K` to `V`, each value beside its key in the `S
 
 Monoid-augmented ordered multiset maintaining `op` over `leaf(k)` on every subtree (W10 operation values).
 
-Fields: `bag: SortedBag<K>`, `op: (T, T) -> T`, `id: T`, `leaf: K -> T`.
-
 - `fn new(var op: (T, T) -> T, var id: T, var leaf: K -> T) -> AugSortedBag<K, T>` — \(O(1)\); Create an empty `AugSortedBag<K, T>` with associative `op`, identity `id`, and key map `leaf`.
 - `fn reserve(mut self, cap: Int)` — \(O(n)\) when the storage grows (it moves the keys), \(O(1)\) otherwise; Preallocate leaf storage for at least `cap` distinct keys.
 - `@get fn len(self) -> Int` — \(O(1)\); Total number of elements (with multiplicity).
@@ -151,8 +149,6 @@ Fields: `bag: SortedBag<K>`, `op: (T, T) -> T`, `id: T`, `leaf: K -> T`.
 - `fn fold_between(self, lo: K, hi: K) -> lends T` — \(O(\log n)\) expected; Fold elements with key in `[lo, hi)`.
 
 ## `struct AugSortedSet<K: Ord + Clone, T>`
-
-Fields: `bag: AugSortedBag<K, T>`.
 
 - `fn new(var op: (T, T) -> T, var id: T, var leaf: K -> T) -> AugSortedSet<K, T>` — \(O(1)\); Create an empty `AugSortedSet<K, T>` with associative `op`, identity `id`, and key map `leaf`.
 - `fn reserve(mut self, cap: Int)` — \(O(n)\) when the storage grows (it moves the keys), \(O(1)\) otherwise; Preallocate leaf storage for at least `cap` keys.
@@ -176,8 +172,6 @@ Fields: `bag: AugSortedBag<K, T>`.
 
 Counts over an integer value range `r`, with \(O(1)\) point add and \(O(\sqrt{N})\) k-th order statistic: the value-range frequency table for Mo's algorithm.
 
-Fields: `lo: Int`, `hi: Int`, `sh: Int`, `cnt: List<Int>`, `blk: List<Int>`.
-
 - `fn new(r: Range<Int>) -> BucketCount` — \(O(r.\mathit{len})\)
 - `fn add(mut self, x: Int, delta: Int = 1)` — \(O(1)\); traps: when `x` is not in `r`; when the count of `x` would become negative
 - `fn remove(mut self, x: Int, delta: Int = 1)` — \(O(1)\); traps: when `x` is not in `r`; when the count of `x` would become negative
@@ -192,8 +186,6 @@ Fields: `lo: Int`, `hi: Int`, `sh: Int`, `cnt: List<Int>`, `blk: List<Int>`.
 
 The keys of a `SortedBag` or `SortedSet` inside a range, made by `range(r)`.
 
-Fields: `bag: SortedBag<K>`, `lo: ?K`, `hi: ?K`, `hi_inc: Bool`.
-
 - `@get fn first(self) -> lends ?K` — \(O(\log n)\) expected; The smallest key in the range.
 - `@get fn last(self) -> lends ?K` — \(O(\log n)\) expected; The largest key in the range.
 - `@get fn len(self) -> Int` — \(O(\log n)\) expected; The number of keys in the range, counting copies.
@@ -204,8 +196,6 @@ Fields: `bag: SortedBag<K>`, `lo: ?K`, `hi: ?K`, `hi_inc: Bool`.
 ## `struct SortedMapRange<K: Ord + Clone, V>`
 
 The entries of a `SortedMap` whose key is inside a range, made by `range(r)`.
-
-Fields: `map: SortedMap<K, V>`, `lo: ?K`, `hi: ?K`, `hi_inc: Bool`.
 
 - `@get fn first(self) -> lends ?(K, V)` — \(O(\log n)\) expected; The entry with the smallest key in the range.
 - `@get fn last(self) -> lends ?(K, V)` — \(O(\log n)\) expected; The entry with the largest key in the range.

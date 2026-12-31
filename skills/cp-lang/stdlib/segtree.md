@@ -14,8 +14,6 @@ The positions a `SegTree` runs over.
 
 Point update and range fold.
 
-Fields: `size: Len`, `log: Int`, `act: ?Action<T, F>`.
-
 - `fn new<M: FromOp<T>>(op: M, a: ?[D]T = None, fill: ?T = None) -> SegTree<D, T, F>` — \(O(\lvert D \rvert)\); A tree over `D` folding with `op`: built from `a`, filled with `fill`, or holding the identity everywhere when neither is given.; traps: when both `a` and `fill` are given
 - `fn new<M: FromOp<T>, A: Acts<T, F>>(op: M, a: ?[D]T = None, fill: ?T = None; act: A) -> SegTree<D, T, F>` — \(O(\lvert D \rvert)\); A tree folding with `op` that also takes range tags `act:` (`apply`, `apply_all`).; traps: when both `a` and `fill` are given
 - `fn new<A: Acts<T, F>>(; a: ?[D]T = None, fill: ?T = None, act: A) -> SegTree<D, T, F>` — \(O(\lvert D \rvert)\); A tree with no fold op: it applies the tags `act:` to ranges and reads one point at a time.; traps: when both `a` and `fill` are given, or neither is
@@ -43,8 +41,6 @@ Fields: `size: Len`, `log: Int`, `act: ?Action<T, F>`.
 
 Static merge-sort tree for orthogonal 2D range counting over `[D]T`.
 
-Fields: `data: List<T>`, `size: Len`.
-
 - `fn new(a: [D]T) -> MergeSortTree<D, T> where T: Ord + Clone` — \(O(\lvert D \rvert \log \lvert D \rvert)\) time and memory; A static tree over `a` whose nodes hold their values sorted, for counting values in a range.
 - `fn count_lt(self, r: Range<D>, x: T) -> Int where T: Ord` — \(O(\log^2 \lvert D \rvert)\); The number of positions in `r` whose value is `< x`.; traps: when a non-empty `r` reaches outside `D`
 - `fn count_le(self, r: Range<D>, x: T) -> Int where T: Ord` — \(O(\log^2 \lvert D \rvert)\); The number of positions in `r` whose value is `<= x`.; traps: when a non-empty `r` reaches outside `D`
@@ -58,8 +54,6 @@ Fields: `data: List<T>`, `size: Len`.
 
 Iterative 2D segment tree: point update and rectangle fold in \(O(\log \lvert R \rvert \cdot \log \lvert C \rvert)\).
 
-Fields: `t: List<T>`.
-
 - `fn new<M: FromOp<T>>(op: M, a: ?[R, C]T = None, fill: ?T = None) -> SegTree2D<R, C, T> where T: Clone` — \(O(\lvert R \rvert \cdot \lvert C \rvert)\); A grid tree over `(R, C)` folding with `op`: built from `a`, filled with `fill`, or holding the identity everywhere.; traps: when both `a` and `fill` are given
 - `fn get(self, r: R, c: C) -> lends T` — \(O(1)\); The value of cell `(r, c)`.; traps: when `r` is outside `R` or `c` is outside `C`
 - `fn set(mut self, r: R, c: C, x: T)` — \(O(\log \lvert R \rvert \cdot \log \lvert C \rvert)\); Make cell `(r, c)` hold `x`.; traps: when `r` is outside `R` or `c` is outside `C`
@@ -70,8 +64,6 @@ Fields: `t: List<T>`.
 ## `struct WaveletMatrix<D>`
 
 Wavelet matrix over non-negative integer values: \(O(\log V)\) range k-th smallest, frequency, value-range count, predecessor/successor, and quantile sum.
-
-Fields: `bits: Int`, `n: Len`, `zs: List<Int>`, `words: List<U64>`, `before: List<Int>`, `zsum: List<Int>`.
 
 - `fn new(a: [D]Int) -> WaveletMatrix<D>` — \(O(\lvert D \rvert \log V)\) time and memory; A wavelet matrix over the non-negative values of `a`, with one bit level per bit of the largest value (`V` below is that value plus one).; traps: when some value is negative
 - `fn kth(self, r: Range<D>, k: 0..) -> ?Int` — \(O(\log V)\); The `k`-th smallest value in `r`, counting from 0 and with repeats, or `None` when `k >= r.len`.; traps: when `k < 0`, or a non-empty `r` reaches outside `D`
@@ -85,8 +77,6 @@ Fields: `bits: Int`, `n: Len`, `zs: List<Int>`, `words: List<U64>`, `before: Lis
 ## `struct DynamicOrderTree<D, T>`
 
 \(O(\lvert D \rvert \log^2 \lvert D \rvert)\) space, or \(O(\lvert vs \rvert + \lvert D \rvert \log \lvert vs \rvert)\) built with `values: vs`.
-
-Fields: `n: Len`.
 
 - `fn new(a: [D]T, values: ?List<T> = None) -> DynamicOrderTree<D, T> where T: Ord + Clone` — \(O(\lvert D \rvert \log^2 \lvert D \rvert)\) time and memory; with `values: vs`, \(O(\lvert vs \rvert \log \lvert vs \rvert + \lvert D \rvert \log \lvert D \rvert \log \lvert vs \rvert)\) time and \(O(\lvert vs \rvert + \lvert D \rvert \log \lvert vs \rvert)\) memory; A structure over `a` answering value counts and order statistics on ranges while positions are reassigned.; traps: with `values:`, when `a` holds a value not in it
 - `fn set(mut self, i: D, var x: T) where T: Ord, T: Clone` — \(O(\log^2 \lvert D \rvert)\); Make position `i` hold `x`.; traps: when `i` is outside `D`

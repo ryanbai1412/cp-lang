@@ -14,9 +14,13 @@ How a value prints, and how an interpolated string formats it (R10.3).
 
 How `print` and interpolation write a value: `digits` decimals for an `F64` when given, the `base` a counted domain's positions print in, and the text of `print`'s `none:` for an absent element (R10.2.2, R10.3.1, R10.3.2, R10.3.4).
 
+Fields: `digits: ?Int`, `base: Int`, `none: ?Str`.
+
 ## `struct Pack<H, T>`
 
 Values walked one at a time: the first, and a pack of the rest or `()`; a struct's fields and a variadic tuple's parts show through it.
+
+Fields: `head: H`, `tail: T`.
 
 ## `struct Bare`
 

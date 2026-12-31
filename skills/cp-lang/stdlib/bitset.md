@@ -108,8 +108,6 @@ Dynamic binary bitwise XOR trie multiset over non-negative `bits`-bit integers (
 
 The node store shared by every `BitTrie<W>` built in it: one `List` of nodes, each a count and two optional children.
 
-Fields: `nodes: List<BitTrieNode>`.
-
 - `fn new(cap: Len = 0) -> BitTrieArena<W>` — \(O(1)\); An empty arena with room for `cap` nodes before it reallocates.; traps: when `cap < 0` or `cap >= 2^31`
 - `@get fn node_count(self) -> Int` — \(O(1)\); The number of nodes held, over every trie built in the arena.
 

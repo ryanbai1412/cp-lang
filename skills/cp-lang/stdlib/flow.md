@@ -16,8 +16,6 @@ A handle to one arc of a `FlowGraph`.
 
 A flow network over the vertices `V`, solved with Dinic's algorithm (`max_flow`) or push-relabel (`push_relabel`).
 
-Fields: `head: [V]List<Arc>`, `to: List<V>`, `left: List<Int>`, `cap0: List<Int>`.
-
 - `fn new() -> FlowGraph<V>` — \(O(n)\) for n = `V.count`; An empty flow network over the vertices `V`.
 - `fn add(mut self, u: V, v: V, cap: ?Int) -> Arc` — \(O(1)\) amortized; two arcs of memory; Adds an arc `u -> v` with capacity `cap`, and its reverse `v -> u` with capacity 0, and returns the forward arc.; traps: when `cap` is negative
 - `fn add_both(mut self, u: V, v: V, cap: Int) -> Arc` — \(O(1)\) amortized; two arcs of memory; Adds an undirected edge between `u` and `v`: an arc `u -> v` whose reverse also has capacity `cap`.; traps: when `cap` is negative
@@ -40,8 +38,6 @@ Fields: `head: [V]List<Arc>`, `to: List<V>`, `left: List<Int>`, `cap0: List<Int>
 
 A flow network with a cost per unit on every arc, solved by successive shortest paths with Johnson potentials.
 
-Fields: `head: [V]List<Arc>`, `to: List<V>`, `left: List<Int>`, `cap0: List<Int>`, `price: List<Int>`.
-
 - `fn new() -> CostFlow<V>` — \(O(n)\) for n = `V.count`; An empty min-cost flow network over the vertices `V`.
 - `fn add(mut self, u: V, v: V, cap: ?Int, cost: Int) -> Arc` — \(O(1)\) amortized; two arcs of memory; Adds an arc `u -> v` with capacity `cap` and cost `cost` per unit; its reverse has capacity 0 and cost `-cost`.; traps: when `cap` is negative
 - `fn flow(self, a: Arc) -> Int` — \(O(1)\); The flow currently sent along `a`; `flow(a.rev) == -flow(a)`.
@@ -58,8 +54,6 @@ Fields: `head: [V]List<Arc>`, `to: List<V>`, `left: List<Int>`, `cap0: List<Int>
 ## `struct Matching<L, R>`
 
 \(O(E \sqrt V)\) for the first `augment_all`, \(O(V + E)\) per later `add` + `augment`.
-
-Fields: `adj: [L]List<R>`, `mate_of: [L]?R`, `back_of: [R]?L`.
 
 - `fn new() -> Matching<L, R>` — \(O(L + R)\); An online bipartite matching between `L` and `R` with no edges and nothing matched.
 - `fn add(mut self, l: L, r: R)` — \(O(1)\) amortized; Allows `l` to match `r`.
@@ -81,15 +75,11 @@ An independence oracle for `matroid_intersection`.
 
 \(O(V + E)\) per rebuild.
 
-Fields: `edges: [E](u: V, v: V)`, `comp: [V]Int`, `tin: [V]Int`, `tout: [V]Int`, `below: [E]?V`.
-
 - `fn new(edges: [E](u: V, v: V)) -> lends GraphicMatroid<V, E>` — \(O(V + E)\) for its per-vertex and per-edge arrays; each `rebuild` is \(O(V + E)\), a DFS of the chosen forest; The graphic matroid of `edges`: a set of edges is independent when it is a forest on `V`.
 
 ## `struct ColorMatroid<E, C>`
 
 \(O(E)\) per rebuild.
-
-Fields: `color: [E]C`, `limit: [C]Int`, `used: [C]Int`.
 
 - `fn new(color: [E]C, limit: [C]Int) -> lends(color, limit) ColorMatroid<E, C>` — \(O(E + C)\) to check `limit` and size its arrays; each `rebuild` is \(O(E)\); The partition matroid of `color`: a set is independent when it holds at most `limit[c]` elements of each colour `c`.; traps: when some `limit[c]` is negative
 

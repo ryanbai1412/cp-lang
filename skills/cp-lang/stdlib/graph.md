@@ -47,6 +47,8 @@ A graph whose arcs carry edge ids: bridges, two-edge components, edge blocks.
 
 A fixed graph in compressed sparse row form: n + 1 offsets and one arcs list, the arcs of each vertex contiguous and in input order.
 
+Fields: `start: [V.cuts]Len`, `arcs: List<A>`.
+
 - `fn directed<S: Indexed<E, R>, E, R: (u: V, v: V, ..), B: Target<V>>(edges: S, keep: EdgeArc<V, E, R> -> B = a => a) -> Graph<V, B>`
 - `fn undirected<S: Indexed<E, R>, E, R: (u: V, v: V, ..), B: Target<V>>(edges: S, keep: EdgeArc<V, E, R> -> B = a => a) -> Graph<V, B>`
 - `fn of(arcs: Seq<(from: V, arc: A)>) -> Graph<V, A>` — \(O(n + m)\); A graph from `(from, arc)` pairs: `arc` is stored as one of `from`'s arcs.
@@ -65,9 +67,9 @@ A fixed graph in compressed sparse row form: n + 1 offsets and one arcs list, th
 
 ## `struct Paths<V, W, A>`
 
-\(O(n)\) memory.
+What a search found.
 
-Fields: `order: List<V>`.
+Fields: `dist: [V]?W`, `back: [V]?(from: V, via: A)`.
 
 - `fn get(self, v: V) -> lends ?W` — \(O(1)\) dense, \(O(1)\) expected `hashed`; `p[v]`: the distance to `v`, or `None` if no source reaches it (or the search stopped at `until` first).
 - `fn iter(self) -> yields lends(self) (v: V, d: W)` — \(O(1)\) to make, \(O(1)\) per item; The reached vertices with their distances, in settling order: `for (v, d) in bfs(g, from: [s])`.
@@ -80,6 +82,8 @@ Fields: `order: List<V>`.
 
 \(O(m)\) memory.
 
+Fields: `start: V`, `arcs: List<(to: V, e: E)>`.
+
 - `@get fn vertices(self) -> yields V` — \(O(1)\) to make, \(O(1)\) per vertex; The vertices visited, `start` first, then each arc's `to`: `arcs.len + 1` of them.
 
 ## `struct Lit<X: Domain>(pub x: X, pub value: Bool)`
@@ -91,6 +95,8 @@ Fields: `order: List<V>`.
 ## `struct TwoSat<X: Domain>`
 
 A conjunction of two-literal clauses over the variables `X`.
+
+Fields: `imp: List<List<Int>>`.
 
 - `fn new() -> TwoSat<X>` — \(O(\lvert X \rvert)\); An instance with no clauses over the variables of `X`; every assignment satisfies it.
 - `fn add_or(mut self, a: Lit<X>, b: Lit<X>)` — \(O(1)\) amortized; Adds the clause "at least one of `a`, `b` holds".
@@ -112,6 +118,8 @@ The complement of `missing` over a domain `V`: an arc `u -> v` for every `v != u
 ## `struct Functional<V>`
 
 \(O(n)\) build: the functional graph `v -> next[v]` (every vertex one out-arc).
+
+Fields: `next: [V]V`.
 
 - `fn new<S: Indexed<V, V>>(next: S) -> Functional<V>` — \(O(n)\); The functional graph `v -> next[v]` (every vertex has one out-arc), with its cycles, tails and one jump pointer per vertex (`O(n)` memory, `O(log n)` walks).
 - `fn on_cycle(self, v: V) -> Bool` — \(O(1)\); Does `v` lie on a cycle?

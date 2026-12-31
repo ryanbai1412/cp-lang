@@ -38,16 +38,12 @@ Direction of a sum-over-subsets (SOS) zeta/Mobius transform.
 
 \(O(\log^2 n)\) amortized per step, \(O(n \log^2 n)\) total.
 
-Fields: `a: List<Mod<P>>`, `b: List<Mod<P>>`, `c: List<Mod<P>>`.
-
 - `fn new() -> RelaxedConvolve<P>` — \(O(1)\); An empty online convolution: no values pushed yet.
 - `fn push(mut self, ai: Mod<P>, bi: Mod<P>) -> Mod<P>` — \(O(\log^2 k)\) amortized; Append `a[k] = ai` and `b[k] = bi` at the next index `k` and return `c[k] = sum_{i=0..=k} a[i] * b[k - i]`.; traps: when `k` reaches the largest NTT length `P` supports
 
 ## `struct SemiRelaxedConvolve<const P: Int>`
 
 \(O(\log^2 n)\) amortized per step.
-
-Fields: `b: List<Mod<P>>`, `a: List<Mod<P>>`, `c: List<Mod<P>>`.
 
 - `fn new(b: List<Mod<P>>) -> SemiRelaxedConvolve<P>` — \(O(b.\mathit{len})\); An online convolution against the fixed polynomial `b`, nothing pushed yet.
 - `fn push(mut self, ai: Mod<P>) -> Mod<P>` — \(O(\log^2 k)\) amortized; Append `a[k] = ai` at the next index `k` and return `c[k] = sum_{i=0..=k} a[i] * b[k - i]`.; traps: when `k` reaches the largest NTT length `P` supports

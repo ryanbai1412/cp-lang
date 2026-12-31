@@ -12,7 +12,10 @@ pub mod plain;
 mod signature;
 
 pub use call::{call_at, call_signature, CallAt, CallHead, ParamAt};
-pub use card::{card, Card, CardParam, Fact, Related};
+pub use card::{
+    card, shown_card, Card, CardField, CardFields, CardMembers, CardMethod, CardParam, Fact,
+    Related,
+};
 pub use complete::{complete, Completion, CompletionKind, Completions, MAX_ITEMS};
 pub use cpl_driver::host::Foreign;
 pub use cursor::{

@@ -10,7 +10,7 @@ In prelude (no `use` needed): `JumpTree`, `KruskalTree`, `LcaTable`, `Lift`, `Pr
 
 A tree rooted at `root`, owning its own fresh heavy-first preorder domain `t.Pre`.
 
-Fields: `in_arc: [V]?A`.
+Fields: `root: V`, `par: [V]?V`, `far: [V]Int`, `bfs: List<V>`, `heavy: [V]?V`, `head: [V]V`, `tin: [V]Pre`, `at: [Pre]V`.
 
 - `fn new(next: Next<V>, root: V) -> Rooted<V, _, _>` — \(O(n + m)\) for m listed arcs, without recursion; memory one `[V]` row per field,; Roots the tree given by `next` at `root`: `Rooted(g, root: r)` for a `Graph`, `Rooted(lists, root: r)` for a table of neighbour lists `[V]List<V>`, and `Rooted(root: r, next: u => ...)` for anything else.; traps: when some vertex is not reachable from `root`
 - `fn from_parents(par: [V]?V) -> Rooted<V, _, _>`
@@ -73,11 +73,13 @@ Fields: `in_arc: [V]?A`.
 
 A virtual tree from `Rooted.virtual`: a few vertices of a tree and their pairwise lowest common ancestors, over its own domain `K` in preorder.
 
+Fields: `at: [K]V`, `parent: [K]?K`, `w: [K]Int`, `key: [K]Bool`.
+
 ## `struct Centroids<V>`
 
 A centroid decomposition: the centroid of the tree, then recursively of each piece left when it is removed.
 
-Fields: `cpar: [V]?V`.
+Fields: `root: V`, `anc: [V]List<(c: V, dist: Int, branch: V)>`, `held: [V]List<V>`.
 
 - `fn new(next: Next<V>) -> Centroids<V>` — \(O(n \log n)\) time and memory; Decomposes the tree given by `next` (as for `Rooted`: a `Graph`, neighbour lists or a fn).; traps: when `next` is not a connected tree
 - `fn parent(self, c: V) -> ?V` — \(O(1)\); The parent of centroid `c` in the centroid tree; `None` at `cd.root`.
@@ -89,7 +91,7 @@ Fields: `cpar: [V]?V`.
 
 A rooted forest grown one leaf at a time, by skew-binary jump pointers: `add` is \(O(1)\), queries are \(O(\log n)\), and it keeps three arrays.
 
-Fields: `par: [V]?V`.
+Fields: `skip: [V]V`.
 
 - `fn new() -> JumpTree<V>`
 - `fn add(mut self, v: V, p: V)` — \(O(1)\); Hangs `v`, a lone vertex not yet in any tree, below `p`, setting its skew-binary jump pointer from `p`'s.; traps: when `v` already has a parent, or `v == p`
@@ -106,7 +108,7 @@ Fields: `par: [V]?V`.
 
 Binary lifting over a fixed forest given by parent links, each carrying a value on the edge up: \(O(n \log n)\) build and memory, \(O(\log n)\) queries.
 
-Fields: `jmp: List<[V]?V>`, `val: List<[V]T>`.
+Fields: `up: [V]?V`.
 
 - `fn new(par: [V]?(V, T), var op: (T, T) -> T, var identity: T) -> Lift<V, T>` — \(O(n \log n)\) time and memory; Binary lifting over the forest `par`: `par[v]` is `v`'s parent with the value on the edge to it, `None` at a root.; traps: when the parent links have a cycle
 - `fn of(next: V -> ?V) -> Lift<V, ()>` — \(O(n \log n)\) time and memory, n calls of `next`; Lifting over any partial successor function, such as "the next range a greedy picks".; traps: when the links have a cycle
@@ -121,8 +123,6 @@ Fields: `jmp: List<[V]?V>`, `val: List<[V]T>`.
 ## `struct LinkCut<V, T: Clone>(m: Monoid<T>)`
 
 A forest that changes: `link` and `cut` edges, re-root anywhere, and fold or set vertex values along paths, by a link-cut tree (splay trees over preferred paths).
-
-Fields: `lc: [V]?V`, `rc: [V]?V`, `pa: [V]?V`, `flip: [V]Bool`, `val: [V]T`, `agg: [V]T`, `stk: List<V>`.
 
 - `fn new<M: FromOp<T>>(op: M, a: ?[V]T = None) -> LinkCut<V, T> where T: Clone` — \(O(n)\); `V.count` single-vertex trees holding `a`, or the identity of `op` everywhere when `a` is absent.
 - `fn access(mut self, x: V) -> V` — amortized \(O(\log n)\); Makes the path from the root to `x` preferred, with `x` at the root of its splay tree.
@@ -142,7 +142,7 @@ Fields: `lc: [V]?V`, `rc: [V]?V`, `pa: [V]?V`, `flip: [V]Bool`, `val: [V]T`, `ag
 
 The preferred-path half of a link-cut tree over a fixed rooted tree: every node starts as its own path.
 
-Fields: `lc: [V]?V`, `rc: [V]?V`, `pa: [V]?V`, `stk: List<V>`.
+Fields: `hd: [V]V`.
 
 - `fn new<P: Ordered, A>(t: Rooted<V, P, A>) -> PreferredPaths<V>` — \(O(n)\); The preferred paths of `t` with every vertex its own path.
 - `fn access(mut self, v: V) -> yields (lost: ?V, gained: ?V)` — amortized \(O(\log n)\) switches; Makes the path from the root to `v` one preferred path, yielding each switch bottom-up.
@@ -150,8 +150,6 @@ Fields: `lc: [V]?V`, `rc: [V]?V`, `pa: [V]?V`, `stk: List<V>`.
 ## `struct LazyLinkCut<V, T: Clone, F: Clone>(act: Action<T, F>)`
 
 `LinkCut` with updates along a path: `LazyLinkCut(act, a)` with an add `Action` adds to every value on a path and folds paths, under the same `Action` as `SegTree(op, a, act:)`.
-
-Fields: `lc: [V]?V`, `rc: [V]?V`, `pa: [V]?V`, `flip: [V]Bool`, `val: [V]T`, `agg: [V]T`, `lz: [V]F`, `stk: List<V>`.
 
 - `fn new<A: Acts<T, F>, M: FromOp<T>>(act: A, a: ?[V]T = None, over: M = (+)) -> LazyLinkCut<V, T, F>` — \(O(n)\); `V.count` single-vertex trees holding `a`, or the identity of `act.over` everywhere when `a` is absent.
 - `fn access(mut self, x: V) -> V` — amortized \(O(\log n)\); Makes the path from the root to `x` preferred, with `x` at the root of its splay tree.
@@ -180,7 +178,7 @@ A permutation-tree node as `PermTree.node` shows it: `Leaf(i)` for position `i`,
 
 The binary permutation (interval-decomposition) tree of a bijection `p: [I]V`: every node covers a run of positions, leaves are single positions, a node's children split its run in two, and the values of every node but a `Partial` one form a run of consecutive values.
 
-Fields: `l: [Node]Node`, `last: [Node]I`, `lo: [Node]V`, `hi: [Node]V`.
+Fields: `root: Node`, `kind: [Node]PermKind`, `r: [Node]Node`, `first: [Node]I`.
 
 - `fn new(p: [I]V) -> PermTree<I, V, _>` — \(O(n)\); memory: the 2n nodes' fields, plus two rows of n narrow ints and the stack while building; The binary permutation tree of `p`, built by one stack pass from left to right: a run that keeps extending in one direction builds left-deep, so `[0, 1, 2]` is `((0, 1), 2)`.; traps: when `I` is empty, `I.count != V.count`, or `p` is not a bijection
 - `fn node(self, v: Node) -> lends PermNode<I, Node>` — \(O(1)\); The view of `v` to match on (decision 132): `Leaf(i)` or `Inner(l, r, kind)`.
@@ -194,7 +192,7 @@ Fields: `l: [Node]Node`, `last: [Node]I`, `lo: [Node]V`, `hi: [Node]V`.
 
 The vertices of a `Rooted` tree by depth, each depth in preorder, over their own domain `B`: the descendants of a vertex at one depth are a contiguous range of `B`.
 
-Fields: `pre: [V]Int`, `sz: [V]Int`, `dep: [V]Int`.
+Fields: `at: [B]V`, `slot: [V]B`, `start: List<Int>`.
 
 - `fn pos(self, v: V) -> B` — \(O(1)\); The position of `v` among the layers.
 - `fn level(self, d: Int) -> Range<B>` — \(O(1)\); Every vertex at depth `d`, in `t.Pre` order; empty past the deepest or below 0.
@@ -204,7 +202,7 @@ Fields: `pre: [V]Int`, `sz: [V]Int`, `dep: [V]Int`.
 
 The enter and exit events of a `Rooted` tree's `tour` over their own domain `P` of 2n members, for Mo's algorithm on trees.
 
-Fields: `ent: [V]P`, `ext: [V]P`, `jt: JumpTree<V>`.
+Fields: `at: [P]Visit<V, V>`.
 
 - `fn enter(self, v: V) -> P` — \(O(1)\); The event that enters `v`.
 - `fn exit(self, v: V) -> P` — \(O(1)\); The event that leaves `v`.
@@ -215,6 +213,8 @@ Fields: `ent: [V]P`, `ext: [V]P`, `jt: JumpTree<V>`.
 
 The long-path decomposition of a `Rooted` tree: each vertex continues the path of its tallest child, so a DP indexed by depth below `v` lives in one shared buffer over `L`, inheriting `deep[v]`'s values is free, and merging the other children costs their heights.
 
+Fields: `deep: [V]?V`, `height: [V]Int`, `pos: [V]L`.
+
 - `fn slots(self, v: V) -> Range<L>` — \(O(1)\); The slots of `v`, one per depth offset `0..=height[v]`, offset 0 first; `slots(deep[v])` starts one later in the same buffer.
 - `fn slot(self, v: V, d: Int) -> L` — \(O(1)\); The slot of `v` at depth offset `d`.; traps: unless `0 <= d <= height[v]`
 
@@ -222,7 +222,7 @@ The long-path decomposition of a `Rooted` tree: each vertex continues the path o
 
 Lowest common ancestors in \(O(1)\) after \(O(n \log n)\) preprocessing, by a sparse table over the Euler tour: for many queries on a fixed tree when `Rooted.lca` is the bottleneck.
 
-Fields: `par: [V]?V`, `dep: [V]Int`, `far: [V]Int`.
+Fields: `n: Int`, `pos: [V]Int`, `tab: List<V>`.
 
 - `fn new<Pre: Ordered, A>(t: Rooted<V, Pre, A>) -> LcaTable<V>` — \(O(n \log n)\) time and memory; A sparse table over the Euler walk of `t`, for \(O(1)\) lowest common ancestors on a fixed tree.
 - `fn lca(self, a: V, b: V) -> V` — \(O(1)\); The lowest common ancestor of `a` and `b`.; traps: when `a` and `b` are in different trees
@@ -231,8 +231,6 @@ Fields: `par: [V]?V`, `dep: [V]Int`, `far: [V]Int`.
 ## `struct EulerTourTree<V, T: Clone>(m: Monoid<T>)`
 
 A forest that changes, with folds over whole trees and subtrees, by an Euler tour tree (a balanced sequence of each tree's tour).
-
-Fields: `val: [V]T`, `lc: List<?Int>`, `rc: List<?Int>`, `pa: List<?Int>`, `agg: List<T>`, `cnt: List<Int>`, `arc: Map<(Int, Int), Int>`, `free: List<Int>`, `stk: List<Int>`.
 
 - `fn new<M: FromOp<T>>(op: M, a: ?[V]T = None) -> EulerTourTree<V, T>` — \(O(n)\); Lone vertices with values `a`, or the identity of `op` everywhere when `a` is `None`.
 - `fn link(mut self, u: V, v: V)` — expected \(O(\log n)\); Joins the trees of `u` and `v` by the edge `u`-`v`.; traps: when `u` and `v` are already in one tree
@@ -247,8 +245,6 @@ Fields: `val: [V]T`, `lc: List<?Int>`, `rc: List<?Int>`, `pa: List<?Int>`, `agg:
 ## `struct LazyEulerTourTree<V, T: Clone, F: Clone>(act: Action<T, F>)`
 
 `EulerTourTree` with updates to whole trees and subtrees under an action.
-
-Fields: `val: [V]T`, `lc: List<?Int>`, `rc: List<?Int>`, `pa: List<?Int>`, `agg: List<T>`, `cnt: List<Int>`, `lz: List<F>`, `arc: Map<(Int, Int), Int>`, `free: List<Int>`, `stk: List<Int>`.
 
 - `fn new<A: Acts<T, F>, M: FromOp<T>>(act: A, a: ?[V]T = None, over: M = (+)) -> LazyEulerTourTree<V, T, F>` — \(O(n)\); Lone vertices with values `a`, or the identity of `act.over` everywhere when `a` is `None`.
 - `fn link(mut self, u: V, v: V)` — expected \(O(\log n)\); Joins the trees of `u` and `v` by the edge `u`-`v`.; traps: when `u` and `v` are already in one tree
@@ -267,7 +263,7 @@ Fields: `val: [V]T`, `lc: List<?Int>`, `rc: List<?Int>`, `pa: List<?Int>`, `agg:
 
 The Kruskal reconstruction tree: each edge that merges two components, in increasing weight, becomes a node above them.
 
-Fields: `edge: [N]Int`, `links: JumpTree<N>`.
+Fields: `leaf: [V]N`, `w: [N]?W`.
 
 - `@get fn tree(self) -> Rooted<N, _, _>` — \(O(n)\); builds the `Rooted` on every read, so bind it once: `let t = kt.tree`; The nodes as a `Rooted` forest over `N`: subtree ranges, LCA and folds.
 - `fn reach(self, v: V, limit: W) -> N` — \(O(\log n)\); The highest node above `leaf[v]` whose weight is at most `limit` (`leaf[v]` itself when None is); its leaves are what `v` reaches by edges of weight at most `limit`.

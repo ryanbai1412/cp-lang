@@ -48,16 +48,12 @@ Fast Barrett modular multiplier for a runtime modulus `1 <= m < 2^31`.
 
 \(O(p^e)\) build, \(O(\mathit{log\_p} n)\) query.
 
-Fields: `free: List<Int>`.
-
 - `fn new(p: Int, e: Int) -> PrimePowerComb` — \(O(p^e)\) time and memory; Tables for binomial coefficients modulo `p^e`: the factorials with every factor of `p` removed, modulo `p^e`.; traps: when `p` is not prime, or `e < 1`, or `p^e` overflows `Int`
 - `fn choose(self, n: Int, k: Int) -> Int` — \(O(\mathit{log\_p} n)\); `C(n, k) mod p^e`, by Granville's generalization of Lucas's theorem; 0 when `k` is outside `0..=n`.
 
 ## `struct ModComb(pub m: Int)`
 
 \(O(\text{sum p\_i}^\mathit{e\_i})\) build, \(O(\mathit{omega}(m) \log n)\) query.
-
-Fields: `parts: List<PrimePowerComb>`.
 
 - `fn new(m: 1..) -> ModComb` — \(O(\sum_i p_i^{e_i})\) for \(m = \prod_i p_i^{e_i}\); Binomial coefficients modulo any `m >= 1`: factor `m` and build one `PrimePowerComb` per prime power, combined by CRT.; traps: when `m < 1`
 - `fn choose(self, n: Int, k: Int) -> Int` — \(O(\mathit{omega}(m) \log n)\); `C(n, k) mod m`, by CRT over the prime powers of `m`; 0 when `k` is outside `0..=n`.

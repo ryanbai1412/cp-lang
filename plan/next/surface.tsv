@@ -284,15 +284,19 @@ crates/cpl-driver/src/host.rs	use crate::docs::{
 crates/cpl-driver/src/host.rs	use crate::dump::{Built, Dumped, Passes}
 crates/cpl-driver/src/host.rs	use crate::front::{preload_std, std_text_hash, Unloaded}
 crates/cpl-driver/src/host.rs	use crate::front::{std_artifact, Unwritten}
-crates/cpl-driver/src/host.rs	use crate::index::{Binding, Foreign, Index, Indexed, Offer, OfferKind, Shown, Standing}
+crates/cpl-driver/src/host.rs	use crate::index::{
 crates/cpl-driver/src/host.rs	use crate::linked::BuildKey
 crates/cpl-driver/src/host.rs	use crate::program::{Grown, Program, Verdict}
 crates/cpl-driver/src/host.rs	use crate::runs::{Sliced, Stop}
 crates/cpl-driver/src/host.rs	use crate::view::Unit
 crates/cpl-driver/src/host.rs	use crate::{Diag, IrStage}
 crates/cpl-driver/src/index.rs	enum Binding
+crates/cpl-driver/src/index.rs	enum Members
+crates/cpl-driver/src/index.rs	struct Field
+crates/cpl-driver/src/index.rs	struct Fields
 crates/cpl-driver/src/index.rs	struct Index
 crates/cpl-driver/src/index.rs	struct Indexed
+crates/cpl-driver/src/index.rs	struct Method
 crates/cpl-driver/src/index.rs	struct Shown
 crates/cpl-driver/src/index.rs	use crate::foreign::Foreign
 crates/cpl-driver/src/index.rs	use crate::offer::{Offer, OfferKind, Standing}

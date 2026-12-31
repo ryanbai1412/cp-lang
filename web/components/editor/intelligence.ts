@@ -27,7 +27,7 @@ import {
 } from "@codemirror/view";
 import { compilerState, started } from "@/lib/cpl";
 import { LspDoc, type Placed } from "@/lib/lsp";
-import { highlightCode } from "@lezer/highlight";
+import { highlightCode, tags } from "@lezer/highlight";
 import { cpHighlight, cpLanguage } from "./cp-language";
 import { beside, columns, row, withRow } from "./completion-row";
 import { type Card, fit, hoverCard } from "./hover-card";
@@ -94,19 +94,33 @@ function math(tex: string): HTMLElement {
 }
 
 // Code as the editor colours it, in the editor's classes.
-function highlighted(code: string): HTMLElement {
+function highlighted(code: string, typeEntry?: (name: string) => string | undefined): HTMLElement {
   const pre = document.createElement("pre");
+  const typeClass = cpHighlight.style([tags.typeName]);
+  let offset = 0;
   highlightCode(
     code,
     cpLanguage.parser.parse(code),
     cpHighlight,
     (text, classes) => {
+      // `G.Arc` names an associated type of G, not std.flow.Arc.
+      const url = classes === typeClass && code[offset - 1] !== "." ? typeEntry?.(text) : undefined;
+      offset += text.length;
       if (!classes) return void pre.append(text);
-      const span = pre.appendChild(document.createElement("span"));
+      const span = document.createElement("span");
       span.className = classes;
       span.textContent = text;
+      if (!url) return void pre.appendChild(span);
+      const a = pre.appendChild(document.createElement("a"));
+      a.href = url;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.appendChild(span);
     },
-    () => pre.append("\n"),
+    () => {
+      offset++;
+      pre.append("\n");
+    },
   );
   return pre;
 }
@@ -150,7 +164,7 @@ function markdown(source: string): HTMLElement {
   return root;
 }
 
-type StdItem = [line: number, anchor: string, card: Omit<Card, "title" | "type"> | null];
+type StdItem = [line: number, anchor: string];
 const modules = new Map<string, Promise<StdItem[]>>();
 
 // The std item declared at or before `line` of `module`, from the docs build.
@@ -188,10 +202,29 @@ const stdTarget = (loc: Location | null) => {
 
 // The docs page of a std definition: its item's anchor on its module's page, or std's index.
 async function stdPage(std: { module: string | null; line: number }) {
-  if (std.module === null) return { page: "/docs/ref/std", item: undefined };
+  if (std.module === null) return "/docs/ref/std";
   const item = await stdItem(std.module, std.line);
-  const page = `/docs/ref/std/${std.module}${item ? `#${item[1]}` : ""}`;
-  return { page, item };
+  return `/docs/ref/std/${std.module}${item ? `#${item[1]}` : ""}`;
+}
+
+function cardTools(card: Card, known: Record<string, string>, own?: string) {
+  const fields = card.members && card.members.kind !== "Field" ? card.members.value : undefined;
+  const entry = (name: string) => {
+    if (name === own) return undefined;
+    if (fields) {
+      const owner = fields.owner;
+      const member = fields.rows.some((f) => f.name === name) || fields.methods.some((m) => m.name === name);
+      if (member || name === owner.name || name.startsWith(`${owner.name}.`)) {
+        // Never link a local Paths to std.graph, or Paths.back to std.range.back.
+        const target = known[member ? `${owner.name}.${name}` : name];
+        return owner.module.startsWith("std.") && target?.startsWith(`/docs/ref/std/${owner.module.slice(4)}#`)
+          ? target
+          : undefined;
+      }
+    }
+    return Object.hasOwn(known, name) ? known[name] : undefined;
+  };
+  return { code: highlighted, inline: (into: HTMLElement, t: string) => inline(into, t, entry), entry };
 }
 
 type SignatureHelp = {
@@ -293,8 +326,7 @@ export function intelligence(
     const known = await stdNames();
     // Only a name a module declares has one entry; a member's name may be many types'.
     const member = item.kind === 2 || item.kind === 5;
-    const entry = (name: string) => (name === item.label ? undefined : known[name]);
-    const tools = { code: highlighted, inline: (into: HTMLElement, t: string) => inline(into, t, entry), entry };
+    const tools = cardTools(item.card!, known, item.label);
     return hoverCard(item.card!, member ? undefined : known[item.label], tools);
   };
   const ask = <T>(
@@ -323,28 +355,19 @@ export function intelligence(
         ask<Location | Location[]>(view, "textDocument/definition", pos),
       ]);
       const std = stdTarget(Array.isArray(def) ? def[0] : def);
-      const { page, item } = std
-        ? await stdPage(std)
-        : { page: undefined, item: undefined };
       if (!h?.card) return null;
+      const [page, known] = await Promise.all([std && stdPage(std), stdNames()]);
       const from = (h.range && fromLsp(view, h.range.start)) ?? pos;
       const to = (h.range && fromLsp(view, h.range.end)) ?? pos;
-      // The wasm compiler carries no std doc comments: the docs build's parts fill a card the
-      // server could only give a head. They are the hovered name's own: a field (`r.dist`) is no
-      // item, and the item declared before it, `Paths`, says nothing of it.
-      const word = view.state.sliceDoc(from, to).toLowerCase();
-      const parts = word && item?.[1].endsWith(word) ? item[2] : null;
-      const card = h.card.summary || !parts ? h.card : { ...parts, title: h.card.title, type: h.card.type };
-      const known = await stdNames();
+      const card = h.card;
       // A card never links its own name to itself.
       const own = card.title.match(/^(?:pub\s+)?(?:fn|struct|enum|trait|type|domain)\s+(?:\w+\.)?(\w+)/)?.[1];
-      const entry = (name: string) => (name === own ? undefined : known[name]);
-      const tools = { code: highlighted, inline: (into: HTMLElement, t: string) => inline(into, t, entry), entry };
+      const tools = cardTools(card, known, own);
       return {
         pos: from,
         end: to,
         create: () => {
-          const dom = hoverCard(card, page, tools);
+          const dom = hoverCard(card, page ?? undefined, tools);
           return { dom, positioned: (space) => fit(dom, space) };
         },
       };
@@ -480,7 +503,7 @@ export function intelligence(
     }
     const std = stdTarget(loc);
     if (!std) return;
-    window.open((await stdPage(std)).page, "_blank", "noopener");
+    window.open(await stdPage(std), "_blank", "noopener");
   }
 
   const actions = lspActions({
@@ -576,7 +599,7 @@ export function intelligence(
         margin: "2px 0",
       },
       ".cm-lsp-doc p": { margin: "6px 0" },
-      // The hover card: a head and a foot that stay, sections that scroll between them.
+      // One scroll area, even when a long signature fills the card. Docs stays in reach.
       ".cm-hover-card": {
         display: "flex",
         flexDirection: "column",
@@ -590,12 +613,13 @@ export function intelligence(
         lineHeight: "1.5",
       },
       ".cm-hover-card code, .cm-hover-card pre": { fontFamily: "var(--font-mono)", fontSize: "12px" },
+      ".cm-card-content": { overflowY: "auto", overscrollBehavior: "contain" },
       ".cm-card-head": { padding: "8px 12px", borderBottom: "1px solid var(--border)" },
       ".cm-card-head:last-child": { borderBottom: "none" },
-      ".cm-card-title": { whiteSpace: "pre", overflowX: "auto", margin: "0" },
-      ".cm-card-here": { whiteSpace: "pre", overflowX: "auto", margin: "2px 0 0", opacity: "0.85" },
+      ".cm-card-title": { whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: "0" },
+      ".cm-card-here": { whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: "2px 0 0", opacity: "0.85" },
       ".cm-card-summary": { margin: "6px 0 0" },
-      ".cm-card-body": { overflowY: "auto", padding: "2px 12px 8px" },
+      ".cm-card-body": { padding: "2px 12px 8px", overflowWrap: "anywhere" },
       ".cm-card-section": { marginTop: "10px" },
       ".cm-card-label": {
         margin: "0 0 3px",
@@ -614,6 +638,20 @@ export function intelligence(
       },
       ".cm-card-rows dt": { whiteSpace: "nowrap" },
       ".cm-card-rows dd": { margin: "0" },
+      ".cm-card-owner": { marginBottom: "4px", overflowWrap: "anywhere" },
+      ".cm-card-fields": { margin: "0" },
+      ".cm-card-fields dt": {
+        display: "flex", alignItems: "baseline", flexWrap: "wrap", gap: "2px 10px",
+        borderTop: "1px solid var(--border)", paddingTop: "6px",
+      },
+      ".cm-card-fields dd": { margin: "2px 0 6px" },
+      ".cm-card-cost": { marginLeft: "auto", color: "var(--muted-foreground)" },
+      ".cm-card-field-type": { color: "var(--muted-foreground)", overflowWrap: "anywhere" },
+      ".cm-card-access": {
+        display: "inline-block", marginLeft: "auto", fontSize: "11px",
+        whiteSpace: "nowrap", backgroundColor: "var(--muted)", padding: "1px 6px", borderRadius: "4px",
+      },
+      ".cm-card-examples summary": { cursor: "pointer", color: "var(--muted-foreground)", padding: "3px 0" },
       ".cm-card-facts dt": { margin: "0", lineHeight: "1.9" },
       ".cm-card-facts .cm-card-example": { margin: "0" },
       ".cm-card-default, .cm-card-why": { color: "var(--muted-foreground)" },

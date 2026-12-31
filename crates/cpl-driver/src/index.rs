@@ -110,6 +110,38 @@ pub struct Shown {
     /// Its type, or a call's type arguments (`T = Int`).
     pub ty: Option<String>,
     pub docs: Option<String>,
+    pub members: Members,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Members {
+    None,
+    Field,
+    Fields(Arc<Fields>),
+    Returns(Arc<Fields>),
+}
+
+/// The visible fields in the type's own vocabulary, shared by its producers.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Fields {
+    pub owner: ItemPath,
+    pub args: Vec<String>,
+    pub rows: Vec<Field>,
+    pub methods: Vec<Method>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Method {
+    pub name: String,
+    pub params: Vec<String>,
+    pub docs: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Field {
+    pub name: String,
+    pub ty: String,
+    pub docs: Option<String>,
 }
 
 /// Each name token of program `root`'s own file under `build`, sorted by place.
@@ -484,6 +516,7 @@ impl<'a> Keys<'a> {
                 title,
                 ty: None,
                 docs,
+                members: Members::None,
             }));
         }
         let (local, param) = self.var_local(v)?;
@@ -544,6 +577,7 @@ impl<'a> Keys<'a> {
         };
         Some(Arc::new(Shown {
             title: format!("domain {name}.{}", path.join(".")),
+            members: Members::None,
             ty: None,
             docs: Some(format!(
                 "`{name}`'s own domain: no other value's positions mix with its (R02.9.3)."

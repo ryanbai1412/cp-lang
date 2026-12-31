@@ -34,8 +34,6 @@ A growable run of `T`s, `[a, b]`: \(O(1)\) at a position and amortized \(O(1)\) 
 
 `[D]T`: one `T` for each position of the domain `D`, read and written at a `D` (R04.3).
 
-Fields: `buf: Raw<T>`, `lo: Int`, `hi: Int`.
-
 - `@get fn len(self) -> Int`
 - `@get fn is_empty(self) -> Bool`
 - `fn filled(x: T) -> Array<D, T>`

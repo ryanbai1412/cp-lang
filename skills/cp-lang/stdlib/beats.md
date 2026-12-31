@@ -10,8 +10,6 @@ In prelude (no `use` needed): `BeatsSegTree`.
 
 Segment Tree Beats over a domain `D` of `Int` values.
 
-Fields: `s: List<Int>`, `mx1: List<Int>`, `mn1: List<Int>`, `lz_add: List<Int>`, `n: Len`.
-
 - `fn new(a: ?[D]Int = None, fill: ?Int = None) -> BeatsSegTree<D>` — \(O(\lvert D \rvert)\); \(2 \cdot \mathrm{bit\_ceil}(\lvert D \rvert)\) nodes of four `Int`s, eight; A Segment Tree Beats over `D` holding the values of `a`, or `fill` at every position, or zero everywhere when neither is given.; traps: when both `a` and `fill` are given
 - `fn chmin(mut self, r: Range<D>, x: Int)` — \(O(\log \lvert D \rvert)\) amortized; \(O(\log^2 \lvert D \rvert)\) amortized when mixed with `add`;; Replace every `a[i]` in `r` with `min(a[i], x)`.; traps: when a non-empty `r` reaches outside `D`
 - `fn chmax(mut self, r: Range<D>, x: Int)` — \(O(\log \lvert D \rvert)\) amortized; \(O(\log^2 \lvert D \rvert)\) amortized when mixed with `add`;; Replace every `a[i]` in `r` with `max(a[i], x)`; the mirror of `chmin`.; traps: when a non-empty `r` reaches outside `D`
@@ -31,8 +29,6 @@ Fields: `s: List<Int>`, `mx1: List<Int>`, `mn1: List<Int>`, `lz_add: List<Int>`,
 ## `struct HistoricBeatsSegTree<D>`
 
 Segment Tree Beats with historic maximum and historic sum tracking under range `chmin`, `chmax`, and `add` (Ji Driver with historic tags).
-
-Fields: `n: Len`.
 
 - `fn new(a: ?[D]Int = None, fill: ?Int = None) -> HistoricBeatsSegTree<D>` — \(O(\lvert D \rvert)\); A Beats tree that also tracks history, holding `a`, or `fill` everywhere, or zeros.; traps: when both `a` and `fill` are given
 - `fn chmin(mut self, r: Range<D>, x: Int)` — \(O(\log \lvert D \rvert)\) amortized; \(O(\log^2 \lvert D \rvert)\) amortized when mixed with `add`; Replace every `a[i]` in `r` with `min(a[i], x)`, then record a new version.; traps: when a non-empty `r` reaches outside `D`

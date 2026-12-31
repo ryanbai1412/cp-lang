@@ -10,8 +10,6 @@ Import: `use std.ranges.{...}`.
 
 `lo..hi by step` as a value: `n` values from `lo`, `step` apart.
 
-Fields: `lo: Int`, `hi: Int`, `by: Int`.
-
 - `@get fn len(self) -> Int`
 - `@get fn start(self) -> Cut<D>` — The cut before its first value, of a range walked forwards by one (R04.3.1).
 - `@get fn end(self) -> Cut<D>` — The cut after its last value, of a range walked forwards by one (R04.3.1).
@@ -42,8 +40,6 @@ An end type whose values an `I128` holds: a wide range's (R01.8.4).
 ## `struct WideRange<T: Wide>`
 
 `lo..hi`, `lo..=hi` and `lo..hi by k` over `I128` or `U64` ends, as written: its end is held wider than its values, so `U64(0)..=U64(-1)` ends one past `U64`'s greatest value, and its `len` traps only when it passes `Int.MAX` (R01.8.4).
-
-Fields: `lo: T`, `hi: T`, `through: Bool`, `by: Int`.
 
 - `@get fn len(self) -> Int`
 - `@get fn is_empty(self) -> Bool`
