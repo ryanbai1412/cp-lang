@@ -1,7 +1,7 @@
 # Comparative inventory
 
 Common operations from the C++ STL, Python builtins and `itertools`,
-Rust's iterators and collections, and the AtCoder Library, each with its
+Java's collections, Rust's iterators and collections, and the AtCoder Library, each with its
 CP Lang spelling (rule `std-api/R15`). The left-hand names are also the alias
 table: searching for one finds the std name on the right
 (handbook/domains/stdlib.md, "Findable without knowing the name"):
@@ -55,6 +55,18 @@ spelling names something std doesn't document.
 | Python | `itertools.chain` | `chain(a, b)` |
 | Python | `itertools.takewhile`, `dropwhile` | `a.take_while(p)`, `a.drop_while(p)` |
 | Python | `random.shuffle` | `shuffle(a)` |
+| Java | `ArrayList` | `List` |
+| Java | `Arrays.sort`, `Collections.sort` | `a.sort()`, `sorted(a)` |
+| Java | `Collections.reverse` | `a.reverse()`, the view `a.rev` |
+| Java | `Collections.shuffle` | `shuffle(a)` |
+| Java | `Collections.swap` | `swap(a, i, j)` |
+| Java | `TreeMap`, `TreeSet` | `SortedMap`, `SortedSet` |
+| Java | `LinkedHashMap`, `HashMap`, `HashSet` | `HashMap`, `HashMap`, `HashSet` |
+| Java | `ArrayDeque` | `Deque` |
+| Java | `PriorityQueue` | `Heap` |
+| Java | `BitSet` | `Bitset` |
+| Java | `Math.floorMod` | `a % b` |
+| Java | `BigInteger.modPow` | `pow(a, b)` over `Mod` |
 | Rust | `windows` | `a.windows(k)` |
 | Rust | `chunks` | `a.chunks(k)` |
 | Rust | `dedup` | `a.dedup()` |
