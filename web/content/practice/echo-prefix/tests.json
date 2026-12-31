@@ -1,0 +1,8 @@
+[
+  { "input": "abababa\n3\n", "expected": "2\n", "sample": true },
+  { "input": "aaaaa\n2\n", "expected": "3\n" },
+  { "input": "a\n1\n", "expected": "0\n" },
+  { "input": "aaaaa\n5\n", "expected": "0\n" },
+  { "input": "abracadabra\n1\n", "expected": "4\n" },
+  { "input": "abcdef\n2\n", "expected": "0\n" }
+]

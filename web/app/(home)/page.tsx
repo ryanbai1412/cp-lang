@@ -4,6 +4,7 @@ import { join } from "node:path";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Runner } from "@/components/runner";
+import { LearnLink } from "@/components/learn-progress";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -184,9 +185,7 @@ export default async function Home() {
           </ul>
           <div className="order-4 flex flex-wrap gap-3">
             <Button size="lg" asChild>
-              <Link href="/learn/intro">
-                Learn it in 30 minutes <ArrowRight />
-              </Link>
+              <LearnLink />
             </Button>
             <Button size="lg" variant="outline" asChild>
               <Link href="/play">Open the playground</Link>

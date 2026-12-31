@@ -1,0 +1,25 @@
+---
+title: Scoreboard
+description: "Turn each scoring event into a signed change in the lead."
+level: A
+chapter: 4
+teaches: "reading records, `fn`, `match` on a `Char`"
+---
+
+Teams A and B start tied at zero. Each event awards one team some points.
+Print A's final score minus B's. A negative answer means B won.
+
+**Input:** n (1 ≤ n ≤ 200,000), then n lines, each with `A` or `B` and
+an integer from 1 to 10⁹. **Output:** one signed integer.
+
+| Input | Output |
+|---|---|
+| `3`<br/>`B 5`<br/>`A 7`<br/>`B 1` | `1` |
+
+<Judge id="scoreboard">
+
+- For the sample, the changes are −5, +7 and −1. Add them up rather than storing two scores.
+- The starter reads each line as an `Event`. Use `e.team` and `e.points` inside `change`.
+- [Match](/learn/read/functions-and-records) returns a value. Match `'A'` explicitly and use `_` for the other team.
+
+</Judge>

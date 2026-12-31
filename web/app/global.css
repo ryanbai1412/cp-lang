@@ -150,3 +150,39 @@
 .std-reference .shiki .line:first-child {
   padding-inline-end: 2.75rem;
 }
+
+@media (width < 40rem) {
+  .practice-index table, .practice-index tbody {
+    display: block;
+    width: 100%;
+  }
+  .practice-index thead {
+    @apply sr-only;
+  }
+  .practice-index tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.4rem 0.75rem;
+    padding: 0.875rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .practice-index tbody td {
+    padding: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .practice-index td:first-child {
+    grid-column: 1 / -1;
+    font-weight: 500;
+  }
+  .practice-index td:nth-child(3) {
+    grid-area: 3 / 1 / 4 / -1;
+  }
+  .practice-index td:nth-child(even) {
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
+  }
+  .practice-index td:nth-child(2)::before { content: "Level "; }
+  .practice-index td:nth-child(4)::before { content: "After chapter "; }
+}

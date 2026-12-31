@@ -1,0 +1,7 @@
+[
+  { "input": "3\nB 5\nA 7\nB 1\n", "expected": "1\n", "sample": true },
+  { "input": "1\nA 9\n", "expected": "9\n" },
+  { "input": "1\nB 9\n", "expected": "-9\n" },
+  { "input": "4\nB 1\nA 5\nB 3\nB 1\n", "expected": "0\n" },
+  { "input": "3\nB 1000000000\nB 1000000000\nB 1000000000\n", "expected": "-3000000000\n" }
+]

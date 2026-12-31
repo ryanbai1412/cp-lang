@@ -1,0 +1,26 @@
+---
+title: Prefix echoes
+description: "Count overlapping copies of a prefix without scanning it again."
+level: B
+chapter: 14
+teaches: "`z_function(s)`, overlapping occurrences"
+---
+
+How many **other** positions start with the same k letters as the beginning of
+a word? Overlapping copies count. In `abababa` the first three letters `aba`
+occur again at zero-based positions 2 and 4.
+
+**Input:** a word s of 1 to 10⁶ lowercase English letters, then an integer k
+(1 ≤ k ≤ the length of s). **Output:** one integer.
+
+| Input | Output |
+|---|---|
+| `abababa`<br/>`3` | `2` |
+
+<Judge id="echo-prefix">
+
+- The copy at position 2 matches five characters. A longer match still counts.
+- The [Z-function](/learn/read/string-algorithms) tells you the match length at each position in linear time overall.
+- Start at position 1 to exclude the original. Count every `z[i] >= k` without skipping ahead after a match.
+
+</Judge>

@@ -1,0 +1,26 @@
+---
+title: Late bus
+description: "Find the first usable departure in an unsorted timetable."
+level: A
+chapter: 3
+teaches: "`?Int`, `min=`, `??`"
+---
+
+You arrive at the station at minute `now`. You miss buses that leave at that
+minute. Print the earliest departure **strictly later** than `now`, or `-1`
+if there isn't one. The timetable isn't sorted and can include duplicates.
+
+**Input:** n and `now`, then n departure times (1 ≤ n ≤ 200,000; all times
+are integers from 0 to 1439). **Output:** one integer.
+
+| Input | Output |
+|---|---|
+| `5 60`<br/>`95 60 3 72 82` | `72` |
+
+<Judge id="late-bus">
+
+- Start without a candidate. A bus leaving at minute 60 is already too early in the sample.
+- Among usable departures, keep the minimum with `min=`. You only need one pass.
+- Convert `None` to `-1` at the end, not before the comparisons. See [Optionals](/learn/read/optionals).
+
+</Judge>

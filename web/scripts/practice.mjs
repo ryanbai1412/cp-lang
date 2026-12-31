@@ -26,6 +26,25 @@ const problems = readdirSync(dir)
 const before = (s) => (meta.pages.indexOf(s) + 1 || Infinity);
 problems.sort((a, b) => a.chapter - b.chapter || before(a.slug) - before(b.slug) || a.slug.localeCompare(b.slug));
 
+const read = join(dir, '../read');
+const chapters = JSON.parse(readFileSync(join(read, 'meta.json'), 'utf8')).pages;
+const course = chapters.map((slug, i) => {
+  const file = join(read, `${slug}.mdx`);
+  const text = readFileSync(file, 'utf8');
+  const title = field(text, 'title', file);
+  const exercises = problems.filter((p) => p.chapter === i + 1).map(({ slug, title }) => ({ slug, title }));
+  if (exercises.length < 2) throw new Error(`practice: ${slug} needs at least two graded exercises`);
+  for (const [, id] of text.matchAll(/<Judge id="([^"]+)"/g)) {
+    if (!exercises.some((p) => p.slug === id)) throw new Error(`practice: ${id} should count toward ${slug}`);
+  }
+  return { slug, title, exercises };
+});
+for (const p of problems) {
+  if (!course[p.chapter - 1]) throw new Error(`practice: ${p.slug} has no chapter ${p.chapter}`);
+}
+const coursePath = join(dir, '../../../lib/course.json');
+writeFileSync(coursePath, `[\n${course.map((c) => `  ${JSON.stringify(c)}`).join(',\n')}\n]\n`);
+
 const table = [
   '| Problem | Level | Teaches | After chapter |',
   '|---|---|---|---|',
