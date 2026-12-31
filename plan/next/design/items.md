@@ -647,6 +647,19 @@ The checker's K8 (check.md section 8) is I3–I6. The library artifact is specif
   memo fns. The checker's views become `items::Cx` over these (2b). The gate is the switch
   itself: every conformance case, the interpreter against the backends, the std artifact round
   trip and the `incr.*` tests; main may be red between pushes.
+- (l) Piece (1) is `cpl_items::scope` (12-31): `own_names(module)` from the module's forms alone,
+  ids `ItemNo::of_key(salt, (item, at))` counted per item and kind as `Keyed` counts them, and
+  `scope(m)` over the own names of the modules it sees; `scope_names` tests hold it equal to
+  collect's views for std and every conformance program that imports, nests or memoizes. Records
+  are left out (2c names them by content). Piece (2), `signature(item)`, in this order:
+  (2a) `struct_shape(item)`: generics, value params, written field types, word, record, enum
+  variants, syntax only; (2b) `struct_sets(s)` as a `Query::bottom` least fixpoint over field
+  types (today's loop in `layer`), `struct_defaults(s)` over shapes; (2c) `alias(item)` expanded,
+  an alias cycle a `DbError` cycle turned into E-ALIAS_CYCLE; (2d) `TypeTables`, `Shapes` and
+  `RoleStructs` (the conversion already reads only these) implemented over those queries and
+  `scope`, so trait, fn, struct and impl headers convert with no `Decls`; (2e) derived impls
+  keyed by origin (2c), their "wait for the fields' impls" rounds an `impls_for` fixpoint.
+  Fill-order stamps (`FnDecl.made`, `dom_rows_made`, `dom_made`) are deleted, not ported.
 
 ## 8. Alternatives
 
