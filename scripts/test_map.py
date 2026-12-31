@@ -32,27 +32,44 @@ def selectors(groups):
     return {**groups, "workspace": "not (" + " or ".join(explicit) + ")"}
 
 
+def selection(group, expr):
+    scope = {
+        "cases": ["-p", "cpl-cases-bin", "--test", "programs"],
+        "editor": ["-p", "cpl-cases-bin", "--test", "diag_spans"],
+        "driver": ["-p", "cpl-driver", "--lib"],
+        "ports": ["-p", "cpl-cases-bin", "--test", "corpus_ports"],
+        "catalogue": ["-p", "cpl-cases-bin", "--test", "catalogue", "--test", "editor_sweep"],
+        "recovery": ["-p", "cpl-cases-bin", "--test", "recovery_mutants"],
+    }.get(group, ["--workspace"])
+    return [*scope, "-E", expr, "--run-ignored", "only" if group == "ignored" else "default"]
+
+
 def discover(*args):
-    cmd = ["cargo", "nextest", "list", "--workspace", "--message-format", "json", *args]
+    cmd = ["cargo", "nextest", "list", "--message-format", "json", *args]
     data = json.loads(subprocess.check_output(cmd))["rust-suites"]
     return {(binary, name): suite for binary, suite in data.items()
             for name, info in suite["testcases"].items()
             if info["filter-match"]["status"] == "matches"}
 
 
-def partition(groups):
+def partition(groups, parts=None):
     """Check the exact selectors used for execution against independent workspace discovery."""
-    all_tests = discover()
+    all_tests = discover("--workspace")
     assigned = {}
     for group, expr in groups.items():
-        selected = discover("-E", expr, "--run-ignored", "only" if group == "ignored" else "default")
-        if not selected:
-            sys.exit(f"empty Rust selection: {group}")
-        for key in selected:
-            if key in assigned:
-                sys.exit(f"{key} selected twice by {group} and {assigned[key]}")
-            assigned[key] = group
-    expected = all_tests | discover("--run-ignored", "only")
+        count = (parts or {}).get(group, 1)
+        for i in range(1, count + 1):
+            args = selection(group, expr)
+            if count > 1:
+                args += ["--partition", f"hash:{i}/{count}"]
+            selected = discover(*args)
+            if not selected:
+                sys.exit(f"empty Rust selection: {group} {i}/{count}")
+            for key in selected:
+                if key in assigned:
+                    sys.exit(f"{key} selected twice by {group} and {assigned[key]}")
+                assigned[key] = group
+    expected = all_tests | discover("--workspace", "--run-ignored", "only")
     if expected.keys() != assigned.keys():
         sys.exit(f"test map disagrees with discovery: {expected.keys() ^ assigned.keys()}")
     return expected, assigned
@@ -115,7 +132,7 @@ def inventory(registry):
     yield from rust_tests(selectors(registry["rust"]))
     yield from cases()
     for suite in registry["suite"]:
-        when = {"H": "hook", "F": "fast", "C": "main", "N": "nightly"}[suite["tier"]]
+        when = {"H": "hook", "F": "fast", "C": "main", "N": "nightly", "S": "site"}[suite["tier"]]
         yield Test(suite["id"], ", ".join(suite["files"]), when, suite.get("land", suite["cmd"]),
                    suite=suite["id"])
 
@@ -128,29 +145,42 @@ def suggest(tests, changed, affected, reached):
             ranked.append((0, test.name, "edited " + test.path, test.command, test.ms))
         elif test.name in reached:
             ranked.append((1, test.name, "suite inputs changed", test.command, test.ms))
+        elif test.package == "cpl-cases-bin":
+            # The fast profile excludes this package. Its reached suites and
+            # edited test files above provide the relevant commands.
+            continue
         elif test.package in affected and test.package not in packages:
             packages.add(test.package)
             cmd = "cargo xtask test " + test.package
-            if test.package == "cpl-cases-bin":
-                cmd = "cargo xtask tests --list cpl-cases-bin"
             ranked.append((2, test.package, "affected package", cmd, None))
     return sorted(ranked)
 
 
-def audit(groups):
-    tests, owners = partition(groups)
+def audit(groups, parts):
+    _, owners = partition(groups, parts)
     for name in groups:
         print(name, list(owners.values()).count(name))
-    print(len(tests), "Rust tests assigned exactly once")
+    print(len(owners), "Rust tests assigned exactly once")
     main = {name.split("::")[-1] for (_, name), group in owners.items()
             if group not in ("nightly", "ignored")}
     checks = tomllib.loads(Path("plan/next/checks.toml").read_text())["check"]
     for check in checks:
         if check.get("built") and check["tier"] == "blocking" and "tests" in check:
-            absent = {name.strip() for name in check["tests"].split(",")} - main
+            scope = main
+            if check["run"] == "cargo xtask tests --ci cases":
+                scope = {name for (_, name), group in owners.items() if group == "cases"}
+            absent = {name.strip() for name in check["tests"].split(",")} - scope
             if absent:
                 sys.exit(f"{check['id']} missing from main: {absent}")
     cases = dict(case_paths())
+    with open("tests/corpus.tsv") as f:
+        missing = [r["case"] for r in csv.DictReader(f, delimiter="\t") if not Path(r["case"]).is_file()]
+    if missing:
+        sys.exit(f"corpus rows with missing files: {missing[:10]}")
+    with open("tests/status.tsv") as f:
+        listed = {r["case"] for r in csv.DictReader(f, delimiter="\t")}
+    if listed != cases.keys():
+        sys.exit(f"case map disagrees with baseline: {listed ^ cases.keys()}")
     for sample in ("tests/focused.txt", "tests/cxx-smoke.txt"):
         ids = [s for s in Path(sample).read_text().splitlines() if s and not s.startswith("#")]
         if not ids or len(set(ids)) != len(ids) or set(ids) - cases.keys():
@@ -158,16 +188,17 @@ def audit(groups):
 
 
 def run_group(groups, group, part):
-    cmd = ["cargo", "nextest", "run", "--workspace", "--profile", "gate",
-           "--no-fail-fast", "-E", groups[group]]
-    if group == "ignored":
-        cmd += ["--run-ignored", "only"]
+    cmd = ["cargo", "nextest", "run", "--profile", "gate", "--no-fail-fast",
+           *selection(group, groups[group])]
     if part:
         cmd += ["--partition", "hash:" + part]
     report = Path("target/nextest/gate/junit.xml")
     report.unlink(missing_ok=True)
     start = time.monotonic()
-    code = subprocess.call(cmd)
+    env = os.environ.copy()
+    if "CPL_NEXT_CASES" in env:
+        env["CPL_NEXT_CASES"] = str(Path(env["CPL_NEXT_CASES"]).resolve(strict=True))
+    code = subprocess.call(cmd, env=env)
     path = Path("target/results")
     path.mkdir(parents=True, exist_ok=True)
     failures = []
@@ -180,18 +211,41 @@ def run_group(groups, group, part):
                 continue
             binary, name = test.get("classname"), test.get("name")
             command = rerun(binary, name, group == "ignored")
+            settings = [f"{k}={os.environ[k]}" for k in
+                        ("CPL_NEXT_CASES", "CPL_NEXT_SHARD", "CPL_NEXT_CXX") if k in os.environ]
+            if settings:
+                command = shlex.join(["env", *settings, "cargo", "xtask", "tests", "--ci", group])
+            detail = test.findtext("system-err") or test.findtext("system-out")
             print(f"{binary}::{name} failed. Rerun with {command}", file=sys.stderr)
-            failures.append(dict(test=f"{binary}::{name}", expected="pass",
-                                 actual=failed.get("message") or failed.text or "failed",
+            failures.append(dict(test=f"{binary}::{name}", expected="pass", kind="regression",
+                                 actual=detail or failed.get("message") or failed.text or "failed",
                                  seconds=float(test.get("time", "0")), rerun=command))
     if code and not failures:
         failures.append(dict(test=group, expected="test results", actual=f"runner exit {code}",
                              kind="infrastructure", rerun=shlex.join(cmd)))
     sha = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-    result = dict(sha=sha, suite=group, failures=failures, seconds=time.monotonic()-start,
-                  run=os.getenv("GITHUB_RUN_ID"), job=os.getenv("GITHUB_JOB"))
+    url = os.getenv("GITHUB_SERVER_URL", "https://github.com")
+    run = os.getenv("GITHUB_RUN_ID")
+    link = f"{url}/{os.getenv('GITHUB_REPOSITORY')}/actions/runs/{run}" if run else None
+    result = dict(sha=sha, link=link, part=part, shard=os.getenv("CPL_NEXT_SHARD"),
+                  cxx=bool(os.getenv("CPL_NEXT_CXX")), suite=group, failures=failures, seconds=time.monotonic()-start,
+                  run=os.getenv("GITHUB_RUN_ID"), attempt=os.getenv("GITHUB_RUN_ATTEMPT"),
+                  job=os.getenv("GITHUB_JOB"))
     (path / f"{group}.json").write_text(json.dumps(result, indent=2) + "\n")
     return code
+
+
+def matrix(groups, parts):
+    jobs = []
+    for group in groups:
+        if group in ("nightly", "ignored", "cases", "editor"):
+            continue
+        count = parts.get(group, 1)
+        if count < 1:
+            raise ValueError(f"no partitions for {group}")
+        for index in range(1, count + 1):
+            jobs.append({"group": group, "part": f"{index}/{count}"})
+    return {"include": jobs}
 
 
 def main():
@@ -201,7 +255,9 @@ def main():
     mode.add_argument("--suggest", action="store_true")
     mode.add_argument("--audit", action="store_true")
     mode.add_argument("--ci")
+    mode.add_argument("--matrix", action="store_true")
     parser.add_argument("--part")
+    parser.add_argument("--group", help="restrict --ci main to one matrix group")
     parser.add_argument("--reached", action="append", default=[], help=argparse.SUPPRESS)
     parser.add_argument("--changed", action="append", default=[], help=argparse.SUPPRESS)
     parser.add_argument("--affected", action="append", default=[], help=argparse.SUPPRESS)
@@ -209,8 +265,11 @@ def main():
     args = parser.parse_args()
     registry = tomllib.loads(Path("tests/suites.toml").read_text())
     groups = selectors(registry["rust"])
+    if args.matrix:
+        print(json.dumps(matrix(groups, registry["partitions"])))
+        return
     if args.audit:
-        audit(groups)
+        audit(groups, registry["partitions"])
         return
     if args.ci:
         if args.ci == "main":
@@ -219,6 +278,10 @@ def main():
             selected = [args.ci]
         else:
             parser.error("unknown CI group")
+        if args.group:
+            if args.ci != "main" or args.group not in selected:
+                parser.error("--group requires a main CI group")
+            selected = [args.group]
         codes = [run_group(groups, g, args.part) for g in selected]
         sys.exit(int(any(codes)))
     tests = (test for test in inventory(registry)

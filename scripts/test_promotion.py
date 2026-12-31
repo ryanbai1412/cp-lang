@@ -1,0 +1,95 @@
+"""Exercise report completeness, promotion and actual test scheduling."""
+from datetime import datetime, timedelta, timezone
+import json
+from pathlib import Path
+import sys
+import tempfile
+import tomllib
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from conformance import aggregate
+from promotion import decision, latest
+from test_map import matrix, selectors
+
+
+class Coverage(unittest.TestCase):
+    def test_every_group_is_scheduled_with_all_its_parts(self):
+        registry = tomllib.loads(Path("tests/suites.toml").read_text())
+        groups = selectors(registry["rust"])
+        jobs = matrix(groups, registry["partitions"])["include"]
+        self.assertEqual({j["group"] for j in jobs}, groups.keys() - {"cases", "editor", "nightly", "ignored"})
+        for group, count in registry["partitions"].items():
+            parts = [j["part"] for j in jobs if j["group"] == group]
+            self.assertEqual(parts, [f"{i}/{count}" for i in range(1, count + 1)])
+
+
+class Promotion(unittest.TestCase):
+    now = datetime.now(timezone.utc)
+
+    def shard(self, root, index, count):
+        path = root / f"status-{index-1}"
+        path.mkdir()
+        (path / "cases.json").write_text(json.dumps(dict(sha="tip", shard=f"{index}/2",
+                                                         cxx=True, failures=[], run="1", attempt="1")))
+        ids = [f"{index}-{i}" for i in range(count + 1)]
+        (path / "times.tsv").write_text("".join(f"{case}\t10\n" for case in ids))
+        (path / "status.tsv").write_text("case\tverdict\n" + "".join(f"{case}\tpass\n" for case in ids))
+        (path / "changes.tsv").write_text(
+            "case\tstage\tconfig\tkind\texpected\tactual\tnote\n"
+            + "".join(f"{case}\trun\t{backend}\tregression\tpass\tsplit\tmismatch\n"
+                      for case in ids[:-1] for backend in ("cpp", "engine"))
+            + f"{ids[-1]}\tcheck\tnext\tdebt\tpass\treject\tknown\n"
+            + f"{ids[-1]}\trun\tcpp\tunlisted\tno row\tpass\t\n")
+        return set(ids)
+
+    def test_count_only_regressed_cases_once(self):
+        for count in (0, 100, 101):
+            with self.subTest(count=count), tempfile.TemporaryDirectory() as d:
+                root = Path(d)
+                cases = self.shard(root, 1, count) | self.shard(root, 2, 0)
+                report = aggregate(root, "tip", cases, 2)
+                self.assertEqual(len(report["regressions"]), count)
+                self.assertEqual(bool(decision(report, "tip", self.now, self.now)), count > 100)
+
+    def test_never_promote_from_partial_or_mixed_results(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            cases = self.shard(root, 1, 0)
+            with self.assertRaises(FileNotFoundError):
+                aggregate(root, "tip", cases, 2)
+            cases |= self.shard(root, 2, 0)
+            with self.assertRaises(ValueError):
+                aggregate(root, "other", cases, 2)
+            with self.assertRaises(ValueError):
+                aggregate(root, "tip", cases | {"lost"}, 2)
+            path = root / "status-1/cases.json"
+            path.write_text(json.dumps(dict(json.loads(path.read_text()), attempt="2")))
+            with self.assertRaises(ValueError):
+                aggregate(root, "tip", cases, 2)
+            path.write_text(json.dumps(dict(json.loads(path.read_text()), attempt="1",
+                                           failures=[dict(kind="infrastructure")])))
+            with self.assertRaisesRegex(ValueError, "runner failed"):
+                aggregate(root, "tip", cases, 2)
+            path.write_text(json.dumps(dict(json.loads(path.read_text()), failures=[])))
+            (path.parent / "times.tsv").write_text("1-0\t10\n")
+            with self.assertRaisesRegex(ValueError, "duplicate case"):
+                aggregate(root, "tip", cases, 2)
+
+    def test_new_complete_result_supersedes_red_even_if_older_run_finishes_last(self):
+        def run(n):
+            return dict(id=n, run_number=n, head_sha=str(n), created_at=self.now.isoformat(),
+                        head_branch="main", event="push", conclusion="failure")
+
+        def load(row):
+            n = row["id"]
+            if n < 3:
+                return dict(sha=str(n), run=n, cases=120, regressions=list(range(102 - n)))
+
+        report, started = latest([run(1), run(3), run(2)], load)
+        self.assertEqual(report["sha"], "2")
+        self.assertFalse(decision(report, "3", started, self.now))
+        later = self.now + timedelta(hours=2)
+        self.assertTrue(decision(report, "3", started, later))
+        self.assertFalse(decision(report, "2", started, later))
+        self.assertTrue(decision(None, "3", None, self.now))

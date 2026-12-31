@@ -99,20 +99,20 @@ fn timeout_ms(nextest: &str) -> u64 {
     num("period") * num("terminate-after") * 1000
 }
 
-/// ci.yml's conform matrix is `1/N` to `N/N` for `N` = [`CI_SHARDS`], and the docs say `N`.
+/// conformance.yml's conform matrix is `1/N` to `N/N` for `N` = [`CI_SHARDS`], and the docs say `N`.
 #[test]
 fn ci_runs_the_shards_the_deal_is_for() {
     let root = root();
     let n = CI_SHARDS;
-    let ci = read(&root, ".github/workflows/ci.yml");
+    let ci = read(&root, ".github/workflows/conformance.yml");
     let matrix = (ci.lines())
         .find_map(|l| l.trim().strip_prefix("shard: [\""))
-        .expect("ci.yml's conform matrix");
+        .expect("conformance.yml's conform matrix");
     let want: Vec<String> = (1..=n).map(|i| format!("\"{i}/{n}\"")).collect();
     assert_eq!(format!("[\"{matrix}"), format!("[{}]", want.join(", ")));
     assert!(
         ci.contains(&format!("matrix.shard == '1/{n}'")),
-        "ci.yml saves the cache from another shard than 1/{n}"
+        "conformance.yml saves the cache from another shard than 1/{n}"
     );
     let doc = read(&root, "handbook/process/landing-and-ci.md");
     for said in [

@@ -11,9 +11,9 @@ version=$(fetch_optional https://cp-lang.org/version.json)
 version=${version:-'{}'}
 live=$(jq -r '.commit // empty' <<<"$version")
 built=$(jq -r '.built // empty' <<<"$version")
-retry gh run list -R "$repo" --workflow ci.yml --branch main --event push -L 60 \
+retry gh run list -R "$repo" --workflow site-checks.yml --branch main --event push -L 60 \
     --json databaseId,headSha,status,conclusion,updatedAt \
-    --jq '.[] | select(.status == "in_progress" or (.status == "completed" and .conclusion != "cancelled")) | "\(.databaseId) \(.headSha) \(.updatedAt)"' |
+    --jq '.[] | select(.status == "completed" and .conclusion == "success") | "\(.databaseId) \(.headSha) \(.updatedAt)"' |
 while read -r id sha updated; do
     # Superseded runs ran no job, and runs older than the live commit can't
     # move the site: skipping both keeps this to a few API calls (ci/R25).
@@ -33,11 +33,11 @@ while read -r id sha updated; do
     ! grep -v '^success ' <<<"$jobs" | grep -q ' site browser tests' || continue
     if [ -n "$live" ]; then
         rel=$(retry gh api "repos/$repo/compare/$sha...$live" --jq .status)
-        if [ "$rel" = identical ] || [ "$rel" = ahead ]; then
+        if [ "$rel" != behind ]; then
             echo "site-deployable: the live site ($live) already has $sha" >&2; exit 0
         fi
     fi
     echo "site-deployable: $sha (run $id, finished $updated)" >&2
-    [ -z "${GITHUB_OUTPUT:-}" ] || echo "since=$updated" >>"$GITHUB_OUTPUT"
+    [ -z "${GITHUB_OUTPUT:-}" ] || printf 'since=%s\nrun=%s\n' "$updated" "$id" >>"$GITHUB_OUTPUT"
     echo "$sha"; exit 0
 done

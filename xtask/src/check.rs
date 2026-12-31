@@ -60,6 +60,7 @@ fn candidate(root: &Path, land: bool) -> Option<bool> {
         gate(root, &files, Some(&base))
     };
     if !ok
+        || !git(&["ls-files", "--others", "--exclude-standard"])?.is_empty()
         || tree != git(&["write-tree"])?
         || !crate::run(root, "git", &["diff", "--exit-code", "--stat"])
     {

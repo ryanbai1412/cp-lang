@@ -1028,6 +1028,8 @@ fn max_sub_monoid_laws_and_kadane():
     assert a.rev() == b and MaxSub.monoid().reversed(a) == b
 
 /// \(O(1)\). Three-way ordering result returned by `cmp`.
+///
+/// example: `cmp(3, 1) == Ordering.Greater`
 pub enum Ordering:
     Less
     Equal

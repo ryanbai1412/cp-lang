@@ -329,10 +329,27 @@ pub fn record(r: &Record) -> Result<(), String> {
     // CI's sharded run is the full run: every result it finds must be listed, C++ ones too.
     let total = r.shard.is_some();
     let mut off = Vec::new();
+    // Write the comparator's decisions beside the shard. Consumers never have
+    // to infer a regression from log lines or reimplement the baseline rules.
+    let mut changes = String::from("case\tstage\tconfig\tkind\texpected\tactual\tnote\n");
     for (key, row) in &got {
         let held = status::baseline(&listed, key);
         let was = held.map_or("no row", |r| r.verdict.as_str());
-        match status::compare_in(held, row, total) {
+        let change = status::compare_in(held, row, total);
+        if total && matches!(change, status::Change::Worse) {
+            let kind = if owed.contains(key) {
+                "debt"
+            } else if held.is_none() {
+                "unlisted"
+            } else {
+                "regression"
+            };
+            changes += &format!(
+                "{}\t{}\t{}\t{kind}\t{was}\t{}\t{}\n",
+                key.case, key.stage, key.config, row.verdict, row.note
+            );
+        }
+        match change {
             status::Change::Same => match listed.get(key) {
                 Some(l) if l.note != row.note && key.stage == "check" && row.verdict == "pass" => {
                     println!("said: {key}: {} -> {}", l.note, row.note)
@@ -348,6 +365,10 @@ pub fn record(r: &Record) -> Result<(), String> {
                 off.push(format!("{key}: {was} -> {}: {}", row.verdict, row.note))
             }
         }
+    }
+    if total {
+        crate::artifact::write(found.join("changes.tsv"), changes)
+            .map_err(|err| format!("cannot record shard changes: {err}"))?;
     }
     let bless = r.bless;
     off.extend(crate::counts::settle(root, &counted, bless, |c| {

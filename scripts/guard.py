@@ -61,7 +61,7 @@ def main() -> int:
         if why := scan_added(paths, lines, hosts, deny):
             print(f"guard: {why}", file=sys.stderr)
             return 1
-    added = git("diff", "--cached", "--name-only", "--diff-filter=A", "--", "corpus/problems/*/tests/*").split()
+    added = [p for r in ranges for p in git("diff", r, "--name-only", "--diff-filter=A", "--", "corpus/problems/*/tests/*").splitlines()]
     if added:
         print("guard: new files in a problem's tests/ folder; list the case in its tests.toml and let gen.py"
               " make it:\n" + "\n".join(added), file=sys.stderr)

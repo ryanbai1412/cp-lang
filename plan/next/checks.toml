@@ -44,7 +44,8 @@ tier = "blocking"
 oracle = "every spec rule id has a case; every case's (stage, config) verdict equals status.tsv or is better; a `// tool: run --steps N` case's engine run ends within N steps"
 # Rules: arch rule-uncovered (4 seeded). Verdicts: the runner refuses a worse row without a debt row.
 built = true
-run = "every_case_has_its_recorded_status"
+run = "cargo xtask tests --ci cases"
+tests = "every_case_has_its_recorded_status"
 
 [[check]]
 id = "metric.diag-cascade"
@@ -312,7 +313,7 @@ step = "p1.3"
 tier = "blocking"
 oracle = "an edit to the root Cargo.toml, Cargo.lock, rust-toolchain, .cargo/ or arch.toml makes the local gate test every crate `cargo xtask test --all` tests, not none"
 built = true
-run = "cargo xtask test --all"
+run = "cargo xtask tests --ci main"
 tests = "a_root_build_input_tests_every_crate"
 
 [[check]]
@@ -383,7 +384,7 @@ step = "p1.3"
 tier = "blocking"
 oracle = "a land rebase that conflicts only in files a pre-commit gen.toml entry writes reruns it, stages and continues; any other conflict still stops"
 built = true
-run = "cargo xtask test --all"
+run = "cargo xtask tests --ci main"
 tests = "a_conflict_in_generated_files_only_is_regenerated, a_hand_written_conflict_still_stops"
 
 [[check]]
@@ -392,7 +393,7 @@ step = "p1.3"
 tier = "blocking"
 oracle = "land refuses to push a commit whose subject is not AGENTS.md's `area: summary` (a listed area, a summary not starting uppercase, at most 72 characters); a trailer-only message fails"
 built = true
-run = "cargo xtask test --all"
+run = "cargo xtask tests --ci main"
 tests = "a_subject_not_of_the_area_summary_form_is_refused"
 
 [[check]]
@@ -401,7 +402,7 @@ step = "p1.3"
 tier = "blocking"
 oracle = "land, hooks installed or not, reruns the pre-commit gen.toml generators on the rebased tip and amends what they rewrite, then runs the hook's guard, rustfmt, docs and skill checks before arch and the push"
 built = true
-run = "cargo xtask test --all"
+run = "cargo xtask tests --ci main"
 tests = "a_stale_generated_file_is_amended_into_the_tip, the_hook_runs_every_check_land_repeats"
 
 [[check]]
@@ -452,7 +453,7 @@ tier = "blocking"
 oracle = "golden cursor cases (testing.md §2: `‸` cursors, `// expect:` and `// expect-diags:` lines) per editor feature pass; a feature without cases fails"
 # Completion only so far; each feature joins with its cases.
 built = true
-run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
+run = "cargo xtask tests --ci main"
 tests = "every_golden_cursor_case_answers_as_it_expects"
 
 [[check]]
@@ -461,7 +462,7 @@ step = "p2.2"
 tier = "blocking"
 oracle = "at each identifier, cut before it: the real token is offered; top-1 and top-5 rates with denominators ratcheted"
 built = true
-run = "cargo nextest run --profile gate -p cpl-cases-bin"
+run = "cargo xtask tests --ci main"
 tests = "slow_completion_offers_the_name_written_next"
 
 [[check]]
@@ -470,7 +471,7 @@ step = "p2.2"
 tier = "blocking"
 oracle = "at each call's `(` and `,`, cut there: signature help shows the signature the finished call shows; the rate is ratcheted"
 built = true
-run = "cargo nextest run --profile gate -p cpl-cases-bin"
+run = "cargo xtask tests --ci main"
 tests = "slow_signature_help_shows_the_finished_calls_signature"
 
 [[check]]
@@ -600,7 +601,7 @@ tier = "blocking"
 oracle = "checking std on the new pipeline gives zero diagnostics"
 # cpl-cases-bin's tests/std_clean.rs, run with the crate's tests on every push.
 built = true
-run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
+run = "cargo xtask tests --ci main"
 tests = "std_checks_with_no_diagnostics"
 step = "p1.5a"
 
@@ -611,7 +612,7 @@ oracle = "each seeded-invalid IR fixture is rejected by exactly the verifier rul
 # cpl-ir's verify::tests::each_seeded_invalid_fixture_breaks_exactly_its_rule; the
 # fixture match has no wildcard, so a new verify::Rule needs its fixture to compile.
 built = true
-run = "cargo xtask test --all"
+run = "cargo xtask tests --ci main"
 tests = "each_seeded_invalid_fixture_breaks_exactly_its_rule"
 step = "p1.6"
 
@@ -642,7 +643,7 @@ oracle = "the conform shards deal every case to exactly one shard, by cost longe
 # cpl-cases-bin's tests/shards.rs, in ci.yml's corpus-walking step, over tests/case-ms.tsv, which `cpl-cases merge` updates from
 # the shards' times.tsv artifacts.
 built = true
-run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
+run = "cargo xtask tests --ci main"
 tests = "every_id_is_in_exactly_one_shard, a_costs_file_is_read_whole_or_refused, ci_runs_the_shards_the_deal_is_for, the_slowest_shard_projects_under_the_timeout"
 step = "p1.2"
 
@@ -654,7 +655,7 @@ oracle = "Session::run equals the one-shot run on every case, for interp and eng
 # (CPL_NEXT_SHARD). Each run
 # is compared over its first 2^18 steps, where 96% of the cases' runs end.
 built = true
-run = "cargo nextest run --profile gate -p cpl-cases-bin --test diag_spans"
+run = "cargo xtask tests --ci main"
 tests = "every_case_holds_in_the_editor_1, every_case_holds_in_the_editor_2, every_case_holds_in_the_editor_3, every_case_holds_in_the_editor_4"
 step = "p1.7a"
 
@@ -835,7 +836,7 @@ step = "p2.4"
 tier = "blocking"
 oracle = "an old request returns cancelled before the new one starts under concurrent edits"
 built = true
-run = "cargo xtask test --all"
+run = "cargo xtask tests --ci main"
 tests = "an_edit_supersedes_every_queued_whole_text_request, a_running_superseded_task_answers_content_modified, cancel_request_drops_a_queued_request_with_request_cancelled, diagnostics_finishing_after_an_edit_are_not_published, lsp_answers_every_request_once_across_edits"
 
 [[check]]
@@ -964,7 +965,7 @@ tier = "blocking"
 oracle = "every std/*.cp module is what `cpl fmt` makes of it"
 # cpl-fmt's tests/std_clean.rs, run with the crate's tests on every push.
 built = true
-run = "cargo xtask test --all"
+run = "cargo xtask tests --ci main"
 tests = "every_std_module_is_formatted"
 
 [[check]]
@@ -1150,7 +1151,7 @@ tier = "blocking"
 oracle = "a binary from other sources, another checkout or a copy is refused (exit 7), a frozen copy is not; a case run, report or kept verdict from another build is labelled stale or missed; every tool's output names its build first"
 # The LSP only reports its build until it moves onto the api: signals.identity-lsp.
 built = true
-run = "cargo xtask test --all && cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
+run = "cargo xtask tests --ci main"
 tests = "a_dir_inside_this_checkout_is_this_checkout, only_a_copy_under_target_frozen_is_frozen, a_report_from_another_build_or_none_is_stale, a_variable_that_can_change_a_verdict_is_in_the_key_and_a_case_picker_is_not, every_tool_prints_identity_first_records_then_its_end"
 
 [[check]]
@@ -1166,7 +1167,7 @@ step = "p1.7"
 tier = "blocking"
 oracle = "a sink wanting every event changes no answer; a direct emit and ev! obey the filter, which selects by topic, level and item; an unwanted event builds no fields"
 built = true
-run = "cargo xtask test --all && cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
+run = "cargo xtask tests --ci main"
 tests = "logging_every_event_changes_no_answer, a_direct_emit_obeys_the_filter, an_unwanted_event_builds_no_fields, filters_select_by_topic_level_and_item, logged_query_keys_name_items_by_path"
 
 [[check]]
@@ -1176,7 +1177,7 @@ tier = "blocking"
 oracle = "every IR stage dumps a small program; the last pass dumped is the optimized IR; a rejected program dumps its diagnostics and where to look; --diff names each changed line"
 # Not claimed: byte-golden dumps (they would churn with every IR edit) or a verifier per stage.
 built = true
-run = "cargo xtask test --all && cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
+run = "cargo xtask tests --ci main"
 tests = "slow_dump_ir_prints_each_stage_and_a_rejections_diagnostics, the_last_pass_dumped_is_the_optimized_ir, a_rejected_dump_names_a_log_and_a_query_for_its_item, a_diff_names_each_lost_and_gained_line"
 
 [[check]]
@@ -1186,7 +1187,7 @@ tier = "blocking"
 oracle = "every registered query's keys and values print by parts (`Show`), never as Debug text; --deps names what each answer read"
 # By construction: Query::Value and Input::Key require Show and there is no Debug fallback.
 built = true
-run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
+run = "cargo xtask tests --ci main"
 tests = "every_held_answer_shows_by_parts, every_tool_prints_identity_first_records_then_its_end"
 
 [[check]]
@@ -1195,7 +1196,7 @@ step = "p1.7"
 tier = "blocking"
 oracle = "each cause claims its fixtures and no others; unclaimed rows group by verdict and code; a run's origin reaches its row; why names a case or file, its rows and a rerun, and points a new diagnostic at reduce and bisect"
 built = true
-run = "cargo xtask test --all"
+run = "cargo xtask tests --ci main"
 tests = "every_cause_claims_its_fixtures_and_leaves_the_others, unclaimed_rows_group_by_verdict_and_code_largest_first, a_runs_origin_reaches_its_row_and_the_sample, a_file_no_case_list_holds_is_shown_by_its_path, a_diagnostic_the_expectation_does_not_name_points_at_reduce_and_bisect"
 
 [[check]]
@@ -1204,7 +1205,7 @@ step = "p1.7"
 tier = "blocking"
 oracle = "fixed seeds reproduce; a planted backend disagreement, refusal, trap or timeout is found and names its backend; the report is bounded"
 built = true
-run = "cargo xtask test --all"
+run = "cargo xtask tests --ci main"
 tests = "a_seed_gives_the_same_program_every_time, a_planted_backend_disagreement_is_found, a_refusal_trap_or_timeout_names_its_backend, the_report_is_bounded_and_ends_with_its_counts, a_run_past_its_time_starts_no_seed_and_says_so"
 
 [[check]]
@@ -1227,7 +1228,7 @@ oracle = "the reducer's output still satisfies its predicate and is no larger; b
 # shows.rs the_first_breaking_transform_is_found_in_a_log_of_runs; cpl-opt
 # a_pass_the_limit_refuses_leaves_the_fn_as_it_was (bisect --opt over --opt-limit).
 built = true
-run = "cargo xtask test --all"
+run = "cargo xtask tests --ci main"
 tests = "the_result_keeps_its_predicate_and_drops_the_rest, an_expression_shrinks_to_the_operand_that_keeps_the_predicate, bisect_names_a_planted_breaking_commit, a_commit_that_does_not_build_is_skipped_and_can_leave_a_range, the_first_breaking_transform_is_found_in_a_log_of_runs, a_pass_the_limit_refuses_leaves_the_fn_as_it_was"
 
 [[check]]
@@ -1236,7 +1237,7 @@ step = "p1.7"
 tier = "blocking"
 oracle = "each tool's default output is JSON lines, identity first, end record last, no Debug text; --text keeps both; a stray word is refused; a closed pipe exits 141; the debugging skill's commands exist"
 built = true
-run = "cargo xtask test --all && cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
+run = "cargo xtask tests --ci main"
 tests = "every_tool_prints_identity_first_records_then_its_end, text_output_keeps_the_identity_and_end_lines, a_valued_flag_s_value_is_no_positional_and_a_stray_word_is, only_std_s_write_to_a_closed_pipe_is_a_broken_pipe, a_missing_command_flag_or_topic_is_named"
 
 [[check]]
@@ -1247,7 +1248,7 @@ oracle = "a planted slow query is the first `perf` row and a gained row the firs
 # Built: perf.rs a_planted_slow_key_ranks_first, perfdiff.rs a_row_that_got_slower_comes_first,
 # cpl-driver tests/census.rs (the planted clone). Unit level: a real two-build diff is too slow here.
 built = true
-run = "cargo xtask test --all && cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
+run = "cargo xtask tests --ci main"
 tests = "a_planted_slow_key_ranks_first, a_row_that_got_slower_comes_first_and_escapes_read_back, the_census_counts_a_copy_a_bounds_check_and_an_allocation"
 
 [[check]]
@@ -1259,7 +1260,7 @@ oracle = "a planted flaky case lands in the flake ledger; a planted unexercised 
 # rows); unexercised rules are arch's rule-uncovered (xtask coverage.rs). Compiler-code
 # coverage is signals.code-coverage.
 built = true
-run = "cargo xtask test --all"
+run = "cargo xtask tests --ci main"
 tests = "a_planted_flaky_case_and_a_near_case_are_listed"
 
 [[check]]
@@ -1268,7 +1269,7 @@ step = "p1.7"
 tier = "blocking"
 oracle = "a planted fn no case reaches is listed under its crate, which ranks first"
 built = true
-run = "cargo xtask test --all"
+run = "cargo xtask tests --ci main"
 tests = "a_planted_unreached_fn_is_named_and_its_crate_ranks_first, a_line_without_fn_is_a_closure"
 
 [[check]]
@@ -1289,7 +1290,7 @@ oracle = "every error case pins a message; `xtask diags` lists a planted unprodu
 # (a change prints `said:` and shows in the diff); cpl-cases diags.rs
 # a_code_no_case_pins_comes_first. Related-place labels are not pinned yet (case.diag-text).
 built = true
-run = "cargo xtask test --all"
+run = "cargo xtask tests --ci main"
 tests = "a_code_no_case_pins_comes_first"
 
 [[check]]
@@ -1299,7 +1300,7 @@ tier = "blocking"
 oracle = "xtask and the case runner write files only through `artifact::write` (atomic: temp file, then rename) or `artifact::open` (logs, locks); clippy bans fs::write, File::create and OpenOptions::open there, so derived.listed's scan for `artifact::write` sees every writer"
 # Identity headers stay with each report's writer (signals.identity): committed pure files must not carry a build id.
 built = true
-run = "cargo xtask test --all"
+run = "cargo xtask tests --ci main"
 tests = "write_replaces_whole_and_leaves_no_temp, writes_follow_join_and_let_bindings"
 
 [[check]]
@@ -1309,7 +1310,7 @@ tier = "blocking"
 oracle = "every generator in derived.toml writes the same bytes run twice and in any input order"
 # By construction for order: xtask lists directories only through ws::listed (sorted); clippy bans fs::read_dir.
 built = true
-run = "cargo xtask test --all"
+run = "cargo xtask tests --ci main"
 tests = "pure_generators_give_the_same_bytes_twice, listing_is_in_name_order_whatever_the_creation_order"
 
 [[check]]
@@ -1326,7 +1327,7 @@ step = "p1.7"
 tier = "blocking"
 oracle = "every `fix` commit carries a `Class:` trailer from signals.md section 2; `xtask evidence` tallies them and a class seen 3+ times a month with no check becomes a todo"
 built = true
-run = "cargo xtask test --all"
+run = "cargo xtask tests --ci main"
 tests = "every_class_row_is_read_and_names_checks_that_exist, a_fix_needs_a_known_class_and_other_commits_need_none, a_recurring_class_with_no_built_check_is_a_todo"
 
 [[check]]
@@ -1344,7 +1345,7 @@ oracle = "every completion label is a name legal at the cursor and inserting it 
 # At a line end, `(` or `.` usually comes next, so a type's name is offered there (ranked after
 # values) and judged written as a call (complete.md §5; decided 2026-12-03).
 built = true
-run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
+run = "cargo xtask tests --ci main"
 tests = "slow_every_completion_is_legal_and_every_local_offered"
 
 [[check]]
@@ -1354,7 +1355,7 @@ tier = "blocking"
 oracle = "for every resolved name in accepted files, declaration_at then uses contains the starting span"
 # Over 96 corpus solutions spread by path; only the accepted ones count.
 built = true
-run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
+run = "cargo xtask tests --ci main"
 tests = "slow_every_name_of_an_accepted_file_answers"
 
 [[check]]
@@ -1364,7 +1365,7 @@ tier = "blocking"
 oracle = "Full diagnostics of a file equal what `cpl check` reports for it"
 # A spread of corpus solutions and conformance cases, and a project with a broken library.
 built = true
-run = "cargo xtask test --all"
+run = "cargo xtask tests --ci main"
 tests = "the_editors_full_diagnostics_are_what_check_reports"
 
 [[check]]
@@ -1374,7 +1375,7 @@ tier = "blocking"
 oracle = "for every check case, Full diagnostics of the root equal the front-half diagnostics of program(root)"
 # Every case the editor rejects, dealt to the conformance shards.
 built = true
-run = "cargo nextest run --profile gate -p cpl-cases-bin --test diag_spans"
+run = "cargo xtask tests --ci main"
 tests = "every_case_holds_in_the_editor_1, every_case_holds_in_the_editor_2, every_case_holds_in_the_editor_3, every_case_holds_in_the_editor_4"
 
 [[check]]
@@ -1385,7 +1386,7 @@ oracle = "every diagnostic span lies in its file, on char boundaries, over all c
 # cpl-cases-bin's tests/diag_spans.rs, in ci.yml's conform shards (CPL_NEXT_SHARD), with a
 # program whose library has a syntax error; tests/recovery_mutants.rs keeps mutants' in theirs.
 built = true
-run = "cargo nextest run --profile gate -p cpl-cases-bin --test diag_spans"
+run = "cargo xtask tests --ci main"
 tests = "every_case_holds_in_the_editor_1, every_case_holds_in_the_editor_2, every_case_holds_in_the_editor_3, every_case_holds_in_the_editor_4, a_librarys_errors_lie_in_the_file_they_are_about"
 
 [[check]]
@@ -1394,7 +1395,7 @@ step = "p2.1"
 tier = "blocking"
 oracle = "api formatting equals `cpl fmt` on the corpus"
 built = true
-run = "cargo xtask test --all"
+run = "cargo xtask tests --ci main"
 tests = "formatting_uses_the_style_of_the_nearest_cp_toml, format_edits_give_the_formatted_text_and_refuse_broken_files"
 
 [[check]]
@@ -1419,7 +1420,7 @@ step = "p2.1"
 tier = "blocking"
 oracle = "LineIndex round-trips UTF-8 and UTF-16 positions on generated text with astral chars, CRLF, lone CR and empty lines; it is the only LineIndex (arch rule line-index)"
 built = true
-run = "cargo xtask test --all && cargo xtask arch"
+run = "cargo xtask tests --ci main && cargo xtask arch"
 tests = "generated_texts_round_trip_in_both_encodings, every_char_start_round_trips_in_both_encodings, a_lone_cr_ends_a_line_as_lsp_says, columns_past_the_end_clamp_and_lines_past_the_end_are_none"
 
 [[check]]
@@ -1441,7 +1442,7 @@ tier = "blocking"
 oracle = "outline of every mutant lists every item that has a name"
 # Over the mutants of every 50th of the 200 longest solutions; nested mod items too.
 built = true
-run = "cargo xtask test --all && cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
+run = "cargo xtask tests --ci main"
 tests = "slow_no_damage_breaks_an_editor_answer_0, slow_no_damage_breaks_an_editor_answer_1, slow_no_damage_breaks_an_editor_answer_2, slow_no_damage_breaks_an_editor_answer_3, the_outline_lists_every_named_item"
 
 [[check]]
@@ -1451,7 +1452,7 @@ tier = "blocking"
 oracle = "answers from concurrent readers equal serial answers on the corpus"
 # 12 of the 96 sampled solutions: 4 threads on one fresh snapshot, each in its own order.
 built = true
-run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
+run = "cargo xtask tests --ci main"
 tests = "slow_concurrent_readers_answer_as_one_does"
 
 [[check]]
@@ -1462,7 +1463,7 @@ oracle = "the JSON schema only adds fields within a major version"
 # Every commit's crates/cpl-api/schema.json over the one before it, and the working tree's over
 # HEAD's, by `wire::breaks`; a change also raises the minor version, a break the major.
 built = true
-run = "cargo xtask test --all"
+run = "cargo xtask tests --ci main"
 tests = "each_change_of_the_checked_in_schema_only_adds_optional_fields, a_schema_change_within_a_major_only_adds_optional_fields"
 
 [[check]]
@@ -1475,7 +1476,7 @@ oracle = "the checked-in JSON schema equals the one generated from the api types
 # The encoder, decoder and schema come from one `wire!` line per type; corpus answers and every
 # run end and variant read back as themselves and fit the schema.
 built = true
-run = "cargo xtask test --all"
+run = "cargo xtask tests --ci main"
 tests = "the_checked_in_schema_is_the_one_the_types_generate, slow_every_answer_on_the_corpus_reads_back_and_fits_the_schema"
 
 [[check]]
@@ -1544,7 +1545,7 @@ step = "p2.4"
 tier = "blocking"
 oracle = "the initialize transcript advertises exactly the capabilities lsp.md lists"
 built = true
-run = "cargo xtask test --all"
+run = "cargo xtask tests --ci main"
 tests = "initialize_advertises_exactly_the_listed_capabilities"
 
 [[check]]
@@ -1553,7 +1554,7 @@ step = "p2.4"
 tier = "blocking"
 oracle = "a published diagnostic carries every part lsp.md 6 maps: code page, message with notes and help as cpl check writes them, labels as relatedInformation, Unnecessary tag, index as data"
 built = true
-run = "cargo xtask test --all"
+run = "cargo xtask tests --ci main"
 tests = "a_diagnostic_publishes_every_part_it_has, a_diagnostic_without_labels_tags_or_page_omits_them, an_unreachable_arm_is_published_unnecessary_with_its_page, the_editor_message_says_what_check_writes_under_the_caret"
 
 [[check]]
@@ -1562,7 +1563,7 @@ step = "p2.4"
 tier = "blocking"
 oracle = "cpl lsp answers a frame over 64 MiB or with no length with ParseError, allocating nothing, and keeps serving when it can"
 built = true
-run = "cargo xtask test --all"
+run = "cargo xtask tests --ci main"
 tests = "lsp_skips_an_oversized_frame_and_keeps_serving, lsp_answers_a_header_without_a_length"
 
 [[check]]
@@ -1571,7 +1572,7 @@ step = "p2.4"
 tier = "blocking"
 oracle = "URI -> file -> URI is the identity for percent-encoded, drive, UNC, untitled and std URIs; only cpl-lsp's uri module strips file: (arch rule file-uris)"
 built = true
-run = "cargo xtask test --all && cargo xtask arch"
+run = "cargo xtask tests --ci main && cargo xtask arch"
 tests = "every_path_round_trips_through_its_uri, file_uris_name_their_decoded_paths, other_uris_name_themselves, std_maps_under_its_root_and_only_where_the_client_can_open_it, an_open_document_keeps_the_uri_the_client_sent"
 
 [[check]]
@@ -1580,7 +1581,7 @@ step = "p2.4"
 tier = "blocking"
 oracle = "cpl/run follows lsp.md 9: cancelRun keyed by id, an edit never stops a started run, limits clamped, refused unless allowed"
 built = true
-run = "cargo xtask test --all"
+run = "cargo xtask tests --ci main"
 tests = "lsp_cancel_run_stops_the_run_it_names, lsp_an_edit_does_not_stop_a_started_run, run_limits_are_clamped_to_the_server_maxima, a_server_not_allowed_to_run_refuses_cpl_run, an_edit_before_the_run_starts_makes_it_content_modified"
 
 [[check]]
@@ -1590,7 +1591,7 @@ tier = "blocking"
 oracle = "every golden and protocol transcript gives identical output natively and under wasm"
 built = true
 tests = "every_transcript_gives_its_record"
-run = "cargo xtask test --all && node crates/cpl-wasm/tests/transcripts.mjs dist/wasm/cpl.wasm"
+run = "cargo xtask tests --ci main && node crates/cpl-wasm/tests/transcripts.mjs dist/wasm/cpl.wasm"
 
 [[check]]
 id = "perf.hostile-growth"
@@ -1638,7 +1639,7 @@ oracle = "0 panics and 0 E9999 shown over the recovery mutants and the prefix fa
 # Editor replay steps (corpus.edit-fresh, p2.1) and editor-session fuzz inputs (editor/testing.md
 # §3) are not counted yet: each joins this oracle when it is built.
 built = true
-run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
+run = "cargo xtask tests --ci main"
 tests = "slow_no_damage_breaks_an_editor_answer_0, slow_no_damage_breaks_an_editor_answer_1, slow_no_damage_breaks_an_editor_answer_2, slow_no_damage_breaks_an_editor_answer_3, slow_no_damage_breaks_an_editor_answer_4, slow_no_damage_breaks_an_editor_answer_5, slow_no_damage_breaks_an_editor_answer_6, slow_no_damage_breaks_an_editor_answer_7, slow_no_prefix_breaks_an_editor_answer_0, slow_no_prefix_breaks_an_editor_answer_1, slow_no_prefix_breaks_an_editor_answer_2, slow_no_prefix_breaks_an_editor_answer_3, slow_no_prefix_breaks_an_editor_answer_4, slow_no_prefix_breaks_an_editor_answer_5, slow_no_prefix_breaks_an_editor_answer_6, slow_no_prefix_breaks_an_editor_answer_7"
 
 [[check]]
@@ -1717,7 +1718,7 @@ tier = "blocking"
 oracle = "a blank line inserted above item k recomputes no body query"
 # cpl-driver early_cutoff: 0 bodies (the lexer puts blank lines before a dedent outside the block).
 built = true
-run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
+run = "cargo xtask tests --ci main"
 tests = "a_blank_line_between_items_checks_no_body"
 
 [[check]]
@@ -1728,7 +1729,7 @@ oracle = "on cco23p5, cco16p3 and ccc19s4, a blank line at the top and a body ed
 # cpl-driver early_cutoff; bounds in the test: blank 0 for all but decls 1 (target 0, W2); body
 # edit body 2, lowered 1, lends 2, own_check 1, decls 1 (W2: 0), growing 1 (W6: 0).
 built = true
-run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
+run = "cargo xtask tests --ci main"
 tests = "slow_the_core_plan_gates_hold_on_three_programs, a_blank_line_above_every_item_lowers_no_body"
 
 [[check]]
@@ -1738,7 +1739,7 @@ tier = "blocking"
 oracle = "an edit inside body k recomputes body(k) and lowered(k) and no other (cpl-driver test early_cutoff)"
 # cpl-driver early_cutoff; the bound ratchets in check.md section 9: at target: 1 body and 1 lowered.
 built = true
-run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
+run = "cargo xtask tests --ci main"
 tests = "an_edit_inside_one_body_checks_and_lowers_only_that_body, an_edit_to_a_top_level_statement_checks_no_body, a_comment_after_the_last_item_checks_no_body"
 
 [[check]]
@@ -1789,7 +1790,7 @@ oracle = "no inference variable is open after a body's close on any case"
 # (after `close` and everything after it but the editor's offers) into an internal error;
 # cpl-cases-bin diag_spans fails on that error in any case.
 built = true
-run = "cargo nextest run --profile gate -p cpl-cases-bin"
+run = "cargo xtask tests --ci main"
 tests = "every_case_holds_in_the_editor_1, every_case_holds_in_the_editor_2, every_case_holds_in_the_editor_3, every_case_holds_in_the_editor_4"
 
 [[check]]
@@ -1830,7 +1831,7 @@ oracle = "editing one fn signature reruns only that signature and the bodies tha
 # cpl-driver early_cutoff; the bound ratchets in check.md section 9: 1 body today, the edited fn's (target: its callers).
 # an_edit_a_kept_body_read_reruns_it: a kept body's errors match a fresh build's.
 built = true
-run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
+run = "cargo xtask tests --ci main"
 tests = "a_signature_edit_checks_at_most_the_bodies_measured, an_edit_a_kept_body_read_reruns_it"
 
 [[check]]
@@ -1840,7 +1841,7 @@ tier = "blocking"
 oracle = "adding or removing an impl reruns its module_index, impls_for of that trait and the bodies that asked"
 # cpl-driver early_cutoff; the bound ratchets in check.md section 9: 2 bodies adding, 1 removing today (target: the bodies that asked).
 built = true
-run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
+run = "cargo xtask tests --ci main"
 tests = "adding_or_removing_an_impl_checks_at_most_the_bodies_measured"
 
 [[check]]
@@ -1850,7 +1851,7 @@ tier = "blocking"
 oracle = "adding an item reruns scope and resolve of its module and importers, 0 bodies whose resolve is unchanged"
 # cpl-driver early_cutoff; the bound ratchets in check.md section 9: 1 body, its own: at target.
 built = true
-run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
+run = "cargo xtask tests --ci main"
 tests = "adding_an_item_checks_at_most_the_bodies_measured"
 
 [[check]]
@@ -1871,7 +1872,7 @@ tier = "blocking"
 oracle = "every persisted type round-trips through cpl-persist; listed fields match the definition (compile-time)"
 # Built on cpl-persist's own types (tests/roundtrip.rs) until items I3-I6 persist real ones.
 built = true
-run = "cargo xtask test --all && cargo test -q --doc -p cpl-persist"
+run = "cargo xtask tests --ci main && cargo test -q --doc -p cpl-persist"
 tests = "representative_types_round_trip, varint_edges_round_trip, depth_cap_is_exact_on_encode, usize_over_u32_is_refused, zero_width_sequences_are_refused, equal_keys_and_names_are_refused, heap_counter_sees_lost_and_gained_sharing"
 
 [[check]]
@@ -1880,7 +1881,7 @@ step = "p1.11"
 tier = "blocking"
 oracle = "truncated, flipped, wrong-key, huge-length, deep and empty bytes load nothing, raise nothing"
 built = true
-run = "cargo xtask test --all"
+run = "cargo xtask tests --ci main"
 tests = "empty_and_short_bytes_are_rejected, every_truncation_is_rejected, every_bit_flip_is_rejected, resealed_bit_flips_never_panic, wrong_key_or_text_loads_nothing, huge_lengths_are_rejected_before_allocating, deep_nesting_is_rejected, malformed_values_are_rejected"
 
 [[check]]
@@ -1900,7 +1901,7 @@ tier = "blocking"
 oracle = "two native exports with different demand orders and one wasm32 export have identical payloads"
 # Toy section (tests/toy) until A3 exports std: native orders agree, wasm32 equals the pin.
 built = true
-run = "cargo xtask test --all && RUSTFLAGS=--cfg=cpl_export CARGO_TARGET_DIR=target/export-wasm cargo build -q -p cpl-persist --example toy_wasm --target wasm32-unknown-unknown && node crates/cpl-persist/tests/toy.mjs target/export-wasm/wasm32-unknown-unknown/debug/examples/toy_wasm.wasm"
+run = "cargo xtask tests --ci main && RUSTFLAGS=--cfg=cpl_export CARGO_TARGET_DIR=target/export-wasm cargo build -q -p cpl-persist --example toy_wasm --target wasm32-unknown-unknown && node crates/cpl-persist/tests/toy.mjs target/export-wasm/wasm32-unknown-unknown/debug/examples/toy_wasm.wasm"
 tests = "insertion_order_does_not_change_bytes, toy_payload_is_pinned"
 
 [[check]]
@@ -2022,7 +2023,7 @@ tier = "blocking"
 oracle = "editing a program recomputes no std signature, module_index or body answer"
 # cpl-driver early_cutoff: no `std_*` query reruns, and `uses`/`lends` rerun only with their body.
 built = true
-run = "cargo nextest run --profile gate -p cpl-driver"
+run = "cargo xtask tests --ci main"
 tests = "a_program_edit_reruns_no_std_answer"
 
 [[check]]

@@ -1,5 +1,3 @@
-# The blocking tier (handbook/design/v3/reference.md R-L5): what every main tip must pass,
-# in about 10 minutes. Everything slower is in nightly.yml, which never blocks a land.
 name: ci
 
 on:
@@ -86,70 +84,21 @@ jobs:
           w=dist/wasm/cpl.wasm
           echo "cpl.wasm: $(stat -c %s $w) bytes, $(gzip -9c $w | wc -c) gzip" >> "$GITHUB_STEP_SUMMARY"
 
-  # The site and its playground (plan/next/design/editor/web.md 6): site.yml deploys
-  # the newest commit where both of these passed (scripts/site-deployable.sh).
-  site-build:
-    name: site build
+  inventory:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
+    outputs:
+      tests: ${{ steps.matrix.outputs.tests }}
     steps:
       - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup-rust
-        with:
-          shared-key: ci-site
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-      # The gate and the highlight test list corpus files with scripts/corpus.py.
-      - uses: astral-sh/setup-uv@v6
-      # Built first: the install generates the editor's name tables from `cpl doc`.
-      - run: cargo build --release -p cpl-cli
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter cp-lang-web build
-      # After gen-ref: every `cp` block of the generated reference is `cpl fmt`'s layout.
-      - run: cargo test --release -p cpl-fmt --lib docs_tests
-      # After the build: every std name and alias finds its page (search's own index).
-      - run: node web/tests/search-quality.mjs
-      # After the build: the LSP parity test drives the cpl.wasm it builds.
-      - run: pnpm --dir web test
-      - uses: actions/upload-artifact@v4
-        with:
-          name: site
-          path: web/out
-          retention-days: 3
+      - id: matrix
+        run: echo "tests=$(python3 scripts/test_map.py --matrix)" >> "$GITHUB_OUTPUT"
 
-  site-browser:
-    name: site browser tests
-    needs: site-build
+  audit:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile && pnpm --dir web exec playwright install --with-deps chromium
-      - uses: actions/download-artifact@v4
-        with:
-          name: site
-          path: web/out
-      - run: node web/tests/run.mjs smoke intelligence editor-parity search-tasks drafts settings learn-smoke resilience page-weight phone responsiveness
-
-  # The compiler's unit and layer tests: every compiler crate, fast profile (R-T4).
-  test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      # The recovery mutants read their corpus at tests/mutations.toml's pinned commit.
-      - uses: ./.github/actions/fetch-mutations-pin
       - uses: ./.github/actions/setup-rust
         with:
           shared-key: ci-test
@@ -157,40 +106,22 @@ jobs:
       - uses: ./.github/actions/install-tools
         with:
           tools: cargo-nextest@0.9.152
-      # gen.current: every pre-commit-tier generated file matches its generator (about 1.5 s).
       - run: python3 scripts/gen.py --check
-      - run: cargo xtask test --all
-      # libart.codec-roundtrip: persist! names every field, or the compile_fail doctest compiles.
+      - run: python3 -m unittest scripts/test_promotion.py
+      - run: cargo xtask tests --audit
       - run: cargo test -q --doc -p cpl-persist
-      # The fast profile skips slow_ tests; the corpus-walking step below runs cpl-driver's and
-      # cpl-cases-bin's, this every other crate's.
-      - name: slow unit tests
-        run: >-
-          cargo nextest run --profile gate --workspace --exclude cpl-driver --exclude cpl-cases-bin
-          --no-tests pass -E 'test(/(^|::)slow_/)'
-      # counter.check-work: the reference files' query keys and C++ bytes only fall.
       - run: cargo xtask work
-      - name: wall time and slowest tests
-        if: ${{ !cancelled() }}
-        run: cargo xtask slowest target/nextest/gate/junit.xml >> "$GITHUB_STEP_SUMMARY" || true
 
-  # The corpus-walking integration tests, beside `test`: in it they would double its time.
-  # Two parts of about equal work; `ports` names its binaries and `rest` is every other.
-  corpus:
-    name: corpus (${{ matrix.part }})
+  test:
+    needs: inventory
+    name: ${{ matrix.group }} (${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      matrix:
-        part: [ports, rest]
-    env:
-      PORTS: >-
-        package(cpl-driver) or binary_id(cpl-cases-bin::corpus_ports)
-        or binary_id(cpl-cases-bin::catalogue) or binary_id(cpl-cases-bin::editor_sweep)
+      matrix: ${{ fromJSON(needs.inventory.outputs.tests) }}
     steps:
       - uses: actions/checkout@v4
-      # The recovery mutants read their corpus at tests/mutations.toml's pinned commit.
       - uses: ./.github/actions/fetch-mutations-pin
       - uses: ./.github/actions/setup-rust
         with:
@@ -199,73 +130,74 @@ jobs:
       - uses: ./.github/actions/install-tools
         with:
           tools: cargo-nextest@0.9.152
-      # corpus_ports among them: every port.cp and dream.cp checks as tests/corpus.tsv says.
-      - name: corpus-walking integration tests (${{ matrix.part }})
-        env:
-          # `cond && '' || x` is always x, as '' is false: test for the part that wants `not`.
-          PICK: ${{ matrix.part == 'rest' && 'not' || '' }}
-        run: >-
-          cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin
-          -E "(kind(test) or kind(bin)) and not binary_id(cpl-cases-bin::programs)
-          and not binary_id(cpl-cases-bin::diag_spans)
-          and not binary_id(cpl-cases-bin::parallel_agree)
-          and not binary_id(cpl-cases-bin::hostile_growth)
-          and $PICK ($PORTS)"
-      - name: wall time and slowest tests
-        if: ${{ !cancelled() }}
-        run: cargo xtask slowest target/nextest/gate/junit.xml >> "$GITHUB_STEP_SUMMARY" || true
+      - env:
+          GROUP: ${{ matrix.group }}
+          PART: ${{ matrix.part }}
+        run: cargo xtask tests --ci main --group "$GROUP" --part "$PART"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: tests-${{ strategy.job-index }}
+          path: target/results
+          overwrite: true
+          retention-days: 7
+      - if: ${{ !cancelled() }}
+        run: cargo xtask slowest target/nextest/gate/junit.xml >> "$GITHUB_STEP_SUMMARY"
 
-  # Every conformance case is what tests/status.tsv says (R-T2), in shards.
-  conform:
-    name: conform (${{ matrix.shard }})
+  broad:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      # cpl_cases::shard::CI_SHARDS, which tests/shards.rs holds this matrix to.
       matrix:
-        shard: ["1/20", "2/20", "3/20", "4/20", "5/20", "6/20", "7/20", "8/20", "9/20", "10/20", "11/20", "12/20", "13/20", "14/20", "15/20", "16/20", "17/20", "18/20", "19/20", "20/20"]
+        shard: [1, 2, 3, 4, 5, 6]
+    env:
+      CPL_NEXT_SHARD: ${{ matrix.shard }}/6
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-rust
         with:
-          shared-key: ci-conform
-          save-if: ${{ github.ref == 'refs/heads/main' && matrix.shard == '1/20' }}
+          shared-key: ci-test
+          save-if: false
       - uses: ./.github/actions/install-tools
         with:
           tools: cargo-nextest@0.9.152
-      - name: cases in shard ${{ matrix.shard }}
-        env:
-          CPL_NEXT_SHARD: ${{ matrix.shard }}
-          CPL_NEXT_CXX: "1"
-        run: >-
-          cargo nextest run --profile gate -p cpl-cases-bin --test programs
-          -E 'test(=every_case_has_its_recorded_status)'
-      - name: wall time and slowest tests
-        if: ${{ !cancelled() }}
-        run: cargo xtask slowest target/nextest/gate/junit.xml >> "$GITHUB_STEP_SUMMARY" || true
-      # bench.corpus-front: this shard's front-end p95 and max; `cpl-cases front` over every
-      # shard's front.tsv gives the corpus's.
-      - name: front-end times
-        if: ${{ !cancelled() }}
-        run: cargo run -q -p cpl-cases --bin cpl-cases -- front --report target/cpl-driver/shard-*/front.tsv >> "$GITHUB_STEP_SUMMARY"
-      # The shard's rows, C++ ones included, for merging into tests/status.tsv, and its cases'
-      # times, for the shards' costs.
-      - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
+      - run: cargo xtask tests --ci cases
+      - if: ${{ !cancelled() }}
+        run: cargo xtask tests --ci editor
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
         with:
-          name: status-${{ strategy.job-index }}
+          name: broad-${{ matrix.shard }}
           path: |
-            target/cpl-driver/shard-*/status.tsv
-            target/cpl-driver/shard-*/front.tsv
-            target/cpl-driver/shard-*/instances.tsv
-            target/cpl-driver/shard-*/times.tsv
+            target/results
+            target/cpl-driver/shard-*/changes.tsv
+          overwrite: true
           retention-days: 7
-      # api.diag-spans-in-file, api.diag-same-as-program: the shard's cases' diagnostics lie in
-      # their files and are those that stop the program. case.session-agree: the shard's cases
-      # run as sessions every way, on both backends.
-      - name: diagnostics and sessions in shard ${{ matrix.shard }}
-        if: ${{ !cancelled() }}
+
+  cxx:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          shared-key: ci-test
+          save-if: false
+      - uses: ./.github/actions/install-tools
+        with:
+          tools: cargo-nextest@0.9.152
+      - run: cargo xtask tests --ci cases
         env:
-          CPL_NEXT_SHARD: ${{ matrix.shard }}
-        run: cargo nextest run --profile gate -p cpl-cases-bin --test diag_spans
+          CPL_NEXT_SHARD: 1/1
+          CPL_NEXT_CASES: tests/cxx-smoke.txt
+          CPL_NEXT_CXX: "1"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: cxx-smoke
+          path: |
+            target/results
+            target/cpl-driver/only/changes.tsv
+          overwrite: true
+          retention-days: 7

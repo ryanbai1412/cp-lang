@@ -33,7 +33,7 @@ const FIELDS: [&str; 7] = [
     "cmd",
     "files",
 ];
-const TIERS: [&str; 4] = ["H", "F", "C", "N"];
+const TIERS: [&str; 5] = ["H", "F", "C", "N", "S"];
 
 /// Whether `path` matches `glob`: `*` stays inside one segment, `**` spans any.
 pub fn matches(glob: &str, path: &str) -> bool {
@@ -70,7 +70,7 @@ fn strings(list: &str) -> Vec<String> {
         .collect()
 }
 
-/// The suites `land` runs for a change to `files` (plan/next/architecture.md 7.1): every C or F
+/// The suites `land --list` suggests for a change to `files` (plan/next/architecture.md 7.1): every C, S or F
 /// suite one of whose `files` or `reach` globs they touch, or whose `packages` include a crate they reach
 /// (`check::affected`). Each is `(id, command)`: its `land` command when it names one (a
 /// cheaper form of a long suite), else its `cmd`.
@@ -99,7 +99,7 @@ pub fn reached(root: &Path, files: &BTreeSet<String>) -> Vec<(String, String)> {
                 .map(|(_, v)| v.trim_matches('"'))
         };
         let (id, cmd) = (get("id").unwrap_or("?"), get("cmd").unwrap_or_default());
-        if !matches!(get("tier"), Some("C" | "F")) {
+        if !matches!(get("tier"), Some("C" | "S" | "F")) {
             continue;
         }
         let list = |k: &str| strings(t.iter().find(|(f, _)| f == k).map_or("", |(_, v)| v));
@@ -150,7 +150,7 @@ pub fn errors(
         }
         let tier = get("tier").unwrap_or_default().trim_matches('"');
         if !TIERS.contains(&tier) {
-            out.push(format!("{at}: tier {tier:?} is not H, F, C or N"));
+            out.push(format!("{at}: tier {tier:?} is not H, F, C, S or N"));
         }
         if get("budget_s")
             .and_then(|b| b.parse::<u32>().ok())
@@ -259,14 +259,10 @@ pub fn check(root: &Path) -> Vec<String> {
     let mut out = errors(&text, &files, &owed, &components);
     out.extend(stale_filters(root, &files));
     let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap_or_default();
-    let tested: BTreeSet<String> = (crate::ws::crates(root).into_values())
-        .map(|c| c.name)
-        .filter(|n| crate::check::all_tested(n))
-        .collect();
     let flows = Flows {
         ci: &read(CI),
+        site: &read(SITE),
         nightly: &read(NIGHTLY),
-        tested: &tested,
     };
     out.extend(unreached(&text, &flows));
     let runners = Runners {
@@ -359,17 +355,16 @@ fn can_fail(runner: &str) -> String {
 const CI: &str = ".github/workflows/ci.yml";
 const NIGHTLY: &str = ".github/workflows/nightly.yml";
 
-/// What the workflows run: their text, and the crates `cargo xtask test --all` tests.
+const SITE: &str = ".github/workflows/site-checks.yml";
+
 pub struct Flows<'a> {
     pub ci: &'a str,
+    pub site: &'a str,
     pub nightly: &'a str,
-    pub tested: &'a BTreeSet<String>,
 }
 
-/// Each suite its tier's workflow never runs: a C suite ci.yml doesn't reach, an N suite
-/// neither workflow does. A workflow reaches a suite that it names by `cmd` (or by `ci`, the
-/// command CI runs in its place), a `cargo nextest run -p X` suite whose crate `xtask test
-/// --all` or an explicit `-p X` covers.
+/// Script commands have explicit schedules. Rust packages use the executable
+/// nextest audit, which also checks the names in checks.toml against discovery.
 pub fn unreached(text: &str, flows: &Flows) -> Vec<String> {
     let mut out = Vec::new();
     for t in tables(text) {
@@ -383,16 +378,16 @@ pub fn unreached(text: &str, flows: &Flows) -> Vec<String> {
             get("tier"),
             get("cmd").unwrap_or(""),
         );
-        let krate =
-            (cmd.strip_prefix("cargo nextest run -p ")).and_then(|r| r.split_whitespace().next());
-        let named = |flow: &str| flow.contains(cmd) || get("ci").is_some_and(|c| flow.contains(c));
-        let in_ci = named(flows.ci)
-            || krate.is_some_and(|k| {
-                flows.tested.contains(k) && flows.ci.contains("cargo xtask test --all")
-                    || flows.ci.contains(&format!("-p {k} "))
-            });
+        let named = |flow: &str| flow.contains(get("ci").unwrap_or(cmd));
+        let in_ci = if get("packages").is_some() && get("ci").is_none() {
+            flows.ci.contains("cargo xtask tests --audit")
+                && flows.ci.contains("cargo xtask tests --ci main --group")
+        } else {
+            named(flows.ci)
+        };
         let (ok, flow) = match tier {
             Some("C") => (in_ci, CI),
+            Some("S") => (named(flows.site), SITE),
             Some("N") => (in_ci || named(flows.nightly), NIGHTLY),
             _ => continue,
         };
@@ -511,11 +506,11 @@ mod tests {
             suite("lost", "N", "node y.mjs"),
         ]
         .concat();
-        let tested = BTreeSet::from(["cpl-driver".to_string()]);
+
         let flows = Flows {
-            ci: "run: cargo xtask test --all\nrun: python3 x.py\n",
+            ci: "run: cargo nextest run -p cpl-driver\nrun: python3 x.py\n",
             nightly: "",
-            tested: &tested,
+            site: "",
         };
         let e = unreached(&text, &flows);
         assert_eq!(e.len(), 3, "{e:?}");

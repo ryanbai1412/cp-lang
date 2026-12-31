@@ -266,6 +266,24 @@ pub fn run_errors(checks_text: &str, found: &BTreeMap<String, BTreeSet<String>>)
             continue;
         };
         let named = cited(field(&c, "tests").unwrap_or(""));
+        // The CI matrix splits these tests across jobs. The executable audit
+        // checks group membership and ignored tests against nextest discovery.
+        if matches!(
+            run.split(" && ").next(),
+            Some("cargo xtask tests --ci main" | "cargo xtask tests --ci cases")
+        ) {
+            if named.is_empty() {
+                out.push(format!(
+                    "{CHECKS}: {id}: name the tests this check requires"
+                ));
+            }
+            for t in named {
+                if !found.contains_key(&t) {
+                    out.push(format!("{CHECKS}: {id}: `{t}` is no #[test] fn"));
+                }
+            }
+            continue;
+        }
         let reached = match reach(run) {
             Err(e) => {
                 out.push(format!("{CHECKS}: {id}: {e}"));
@@ -373,6 +391,10 @@ mod tests {
         errs(
             check("cargo xtask test --all, kind(bin)", "in_bin"),
             "no test command",
+        );
+        errs(
+            check("cargo xtask tests --ci main", "gone"),
+            "no #[test] fn",
         );
         errs(check("cargo xtask arch", "in_lib"), "runs none");
         let cargo = "cargo test -p cpl-cases-bin --test t -- --exact in_bin_${{ matrix.shard }}";

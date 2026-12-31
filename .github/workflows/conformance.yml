@@ -1,0 +1,82 @@
+name: conformance
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: conformance-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  # Every conformance case is what tests/status.tsv says (R-T2), in shards.
+  conform:
+    name: conform (${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      # cpl_cases::shard::CI_SHARDS, which tests/shards.rs holds this matrix to.
+      matrix:
+        shard: ["1/20", "2/20", "3/20", "4/20", "5/20", "6/20", "7/20", "8/20", "9/20", "10/20", "11/20", "12/20", "13/20", "14/20", "15/20", "16/20", "17/20", "18/20", "19/20", "20/20"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          shared-key: ci-conform
+          save-if: ${{ github.ref == 'refs/heads/main' && matrix.shard == '1/20' }}
+      - uses: ./.github/actions/install-tools
+        with:
+          tools: cargo-nextest@0.9.152
+      - name: cases in shard ${{ matrix.shard }}
+        env:
+          CPL_NEXT_SHARD: ${{ matrix.shard }}
+          CPL_NEXT_CXX: "1"
+        run: cargo xtask tests --ci cases
+      - name: Bind the report to the shard
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir shard
+          cp target/results/cases.json target/cpl-driver/shard-*/{status,front,instances,times,changes,origins}.tsv target/cpl-driver/shard-*/id.txt shard/
+      - name: wall time and slowest tests
+        if: ${{ !cancelled() }}
+        run: cargo xtask slowest target/nextest/gate/junit.xml >> "$GITHUB_STEP_SUMMARY" || true
+      # bench.corpus-front: this shard's front-end p95 and max; `cpl-cases front` over every
+      # shard's front.tsv gives the corpus's.
+      - name: front-end times
+        if: ${{ !cancelled() }}
+        run: cargo run -q -p cpl-cases --bin cpl-cases -- front --report target/cpl-driver/shard-*/front.tsv >> "$GITHUB_STEP_SUMMARY"
+      # The shard's rows, C++ ones included, for merging into tests/status.tsv, and its cases'
+      # times, for the shards' costs.
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: status-${{ strategy.job-index }}
+          path: shard/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+  report:
+    needs: conform
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: status-*
+          path: reports
+      - run: python3 scripts/conformance.py 20
+      - uses: actions/upload-artifact@v4
+        with:
+          name: conformance
+          path: conformance.json
+          overwrite: true
+          if-no-files-found: error

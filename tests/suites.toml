@@ -2,14 +2,19 @@
 # `cargo xtask arch` checks it (check suite.declared): every integration-test file, test script
 # and workflow is matched by some suite's `files`, every glob matches a file, `component` is a
 # contract of plan/next/architecture.md (or `old`, the pipeline p2.9 deletes), and `tier` is
-# H (hook, seconds), F (`xtask check`, under a minute), C (ci.yml) or N (nightly.yml); arch
+# H (hook, seconds), F (`xtask check`, under a minute), C (ci.yml), S (site-checks.yml) or N (nightly.yml); arch
 # fails a suite its tier's workflow never runs. `ci`, when given, is what CI runs in `cmd`'s place;
-# `land` what `cargo xtask land` runs in its place, and `reach` globs of inputs (not the suite's
-# own files) whose change makes land run it.
+# `land` what `cargo xtask land --list` suggests in its place, and `reach` globs of inputs (not the suite's
+# own files) whose change reaches it.
 # Helper scripts aren't suites; arch.no-dead holds those to being run by something.
 
 # Disjoint nextest selectors. Any new test outside the specialized groups
 # belongs to workspace. Use exact binary IDs so similar names cannot steal it.
+[partitions]
+workspace = 3
+driver = 3
+recovery = 2
+
 [rust]
 driver = 'binary_id(=cpl-driver)'
 recovery = 'binary_id(=cpl-cases-bin::recovery_mutants)'
@@ -24,7 +29,7 @@ ignored = 'binary_id(=cpl-persist::fuzz)'
 id = "hook"
 component = "xtask"
 tier = "H"
-budget_s = 10
+budget_s = 60
 reqs = []
 cmd = ".githooks/pre-commit"
 files = [".githooks/pre-commit", "scripts/guard.py"]
@@ -45,7 +50,7 @@ tier = "C"
 budget_s = 600
 reqs = []
 cmd = "cargo xtask cases --cxx"
-ci = "every_case_has_its_recorded_status"
+ci = "cargo xtask tests --ci cases"
 land = "cargo xtask cases --changed"
 reach = ["crates/*/src/**", "std/**"]
 files = ["spec/conformance/**", "crates/cpl-driver/tests/programs/**", "crates/cpl-cases/**"]
@@ -53,7 +58,7 @@ files = ["spec/conformance/**", "crates/cpl-driver/tests/programs/**", "crates/c
 [[suite]]
 id = "cpl-diag.tests"
 component = "diag"
-tier = "N"
+tier = "C"
 budget_s = 60
 reqs = []
 packages = ["cpl-diag"]
@@ -127,7 +132,7 @@ tier = "N"
 budget_s = 120
 reqs = []
 cmd = "python3 -m unittest discover -s scripts -p test_*.py"
-files = ["scripts/test_*.py"]
+files = ["scripts/test_*.py", "scripts/promotion.py", "scripts/conformance.py"]
 reach = ["scripts/*.py"]
 
 [[suite]]
@@ -142,9 +147,10 @@ files = ["scripts/test_check_handbook.py", "scripts/test_justfile.py", "scripts/
 [[suite]]
 id = "stdlib.docs-lint"
 component = "ci"
-tier = "H"
+tier = "N"
 budget_s = 5
 reqs = []
+ci = "python scripts/std-docs-lint.py --max 451"
 cmd = "python3 scripts/std-docs-lint.py --max 451"
 files = ["std/*.cp", "scripts/std-docs-lint.py"]
 
@@ -185,6 +191,7 @@ tier = "N"
 budget_s = 60
 reqs = []
 packages = ["cpl-persist"]
+ci = "cargo nextest run -p cpl-persist --test fuzz --run-ignored only"
 cmd = "cargo nextest run -p cpl-persist --test fuzz --run-ignored only"
 files = ["crates/cpl-persist/tests/fuzz.rs"]
 
@@ -210,7 +217,7 @@ files = ["crates/cpl-wasm/tests/smoke.mjs", "crates/cpl-wasm/tests/workers.mjs",
 [[suite]]
 id = "site.unit"
 component = "site"
-tier = "C"
+tier = "S"
 budget_s = 120
 reqs = []
 cmd = "pnpm --dir web test"
@@ -219,7 +226,7 @@ files = ["web/lib/*.test.ts", "web/scripts/*.test.mjs", "web/worker/*.test.ts", 
 [[suite]]
 id = "site.browser"
 component = "site"
-tier = "C"
+tier = "S"
 budget_s = 600
 reqs = []
 cmd = "cargo build -q --release -p cpl-cli && pnpm --filter cp-lang-web build && node web/tests/run.mjs smoke intelligence editor-parity search-tasks drafts settings learn-smoke resilience page-weight phone responsiveness"
@@ -229,7 +236,7 @@ files = ["web/tests/smoke.mjs", "web/tests/intelligence.mjs", "web/tests/editor-
 [[suite]]
 id = "site.search"
 component = "site"
-tier = "C"
+tier = "S"
 budget_s = 600
 reqs = []
 cmd = "cargo build -q --release -p cpl-cli && pnpm --filter cp-lang-web build && node web/tests/search-quality.mjs"
@@ -244,7 +251,6 @@ budget_s = 30
 reqs = []
 packages = ["cpl-fmt"]
 cmd = "cargo nextest run -p cpl-fmt --test std_clean"
-ci = "cargo xtask test --all"
 files = ["crates/cpl-fmt/tests/std_clean.rs"]
 
 [[suite]]
