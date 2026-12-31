@@ -270,3 +270,12 @@ budget_s = 900
 reqs = []
 cmd = "cargo xtask front"
 files = ["xtask/src/front.rs", "crates/cpl-cases/src/run/front.rs"]
+
+[[suite]]
+id = "bench.sizes"
+component = "cases"
+tier = "N"
+budget_s = 1800
+reqs = []
+cmd = "cargo build -q --release -p cpl-cases-bin --bin cpl-dev && python3 bench/sizes.py --cpl-dev target/release/cpl-dev --check -j 4 && python3 -m unittest bench/test_sizes.py"
+files = ["bench/sizes.py", "bench/sizes.counts", "bench/test_sizes.py"]
