@@ -27,9 +27,7 @@ fn ty_at(t: &TyForm, at: Span) -> Span {
 /// one per field of fn type, and those of each struct a field holds.
 pub(super) fn struct_sets(d: &mut Decls, (mid, item): (ModId, &ItemId), sd: &StructForm) -> usize {
     let doms = doms(d, mid);
-    let view = d.views[mid.0].clone();
-    let tables = d.tables();
-    sets_of(item, sd, &view, &tables, &tables.syms, Doms::of(&doms))
+    sets_of(item, sd, &d.views[mid.0], &*d, &d.syms, Doms::of(&doms))
 }
 
 /// How many set parameters struct `sd`'s fields take, its names read in `names` and other
@@ -78,13 +76,10 @@ pub(super) fn struct_defaults(
     sd: &StructForm,
 ) {
     let doms = doms(d, mid);
-    let view = d.views[mid.0].clone();
-    let tables = d.tables();
-    let Some((tys, errors)) = defaults_of(item, sd, &view, &tables, &tables.syms, Doms::of(&doms))
+    let Some((tys, errors)) = defaults_of(item, sd, &d.views[mid.0], &*d, &d.syms, Doms::of(&doms))
     else {
         return;
     };
-    drop(tables);
     Arc::make_mut(&mut d.struct_defaults).insert(id, tys);
     struct_errors(d, id, errors);
 }
@@ -134,13 +129,12 @@ pub fn defaults_of(
 pub(super) fn struct_body(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId, sd: &StructForm) {
     let doms = doms(d, mid);
     let view = d.views[mid.0].clone();
-    let tables = d.tables();
     let seen = std::cell::RefCell::new(Vec::new());
     let mut cx = TyCx {
         axes: None,
         names: &*view,
-        env: &tables,
-        syms: &tables.syms,
+        env: &*d,
+        syms: &d.syms,
         item: item.clone(),
         generics: &sd.generics,
         outer: &sd.generics,
@@ -161,12 +155,12 @@ pub(super) fn struct_body(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId
     let mut fields: Vec<(Sym, Ty)> = Vec::new();
     for f in &sd.fields {
         let bound = match &f.ty {
-            TyForm::Written(t) => input_bound(t, &tables.values, &tables.syms),
+            TyForm::Written(t) => input_bound(t, &d.top_values, &d.syms),
             _ => None,
         };
         let ty = match bound {
             Some((written, name)) => {
-                let field = tables.syms.text(f.name).to_string();
+                let field = d.syms.text(f.name).to_string();
                 let text = FIELD_BOUND_FROM_INPUT_A_FIELD_S_BOUNDS.say(&[&field, &written, &name]);
                 let at = item.at(ty_at(&f.ty, f.span));
                 let cause = super::tyconv::items_said(item, errors.len());
@@ -185,9 +179,6 @@ pub(super) fn struct_body(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId
         })
         .collect();
     let n_sets = cx.next_set.unwrap_or(0);
-    // Its tables share `d`'s rows; dropped first, the writes below copy none of them.
-    drop(cx);
-    drop(tables);
     d.structs[id].bounds = bounds;
     d.structs[id].type_names = seen.take();
     struct_errors(d, id, errors);
@@ -271,12 +262,11 @@ pub(super) fn trait_body(d: &mut Decls, mid: ModId, item: &ItemId, id: TraitId, 
     let tgen = d.with_added(|_, s| trait_params(s, t));
     let doms = doms(d, mid);
     let view = d.views[mid.0].clone();
-    let tables = d.tables();
     let mut cx = TyCx {
         axes: None,
         names: &*view,
-        env: &tables,
-        syms: &tables.syms,
+        env: &*d,
+        syms: &d.syms,
         item: item.clone(),
         generics: &tgen,
         outer: &tgen,
@@ -320,7 +310,7 @@ pub(super) fn trait_body(d: &mut Decls, mid: ModId, item: &ItemId, id: TraitId, 
     let wheres: Vec<(Sym, TraitRef)> = (t.wheres.iter())
         .filter_map(|b| {
             let Some(assoc) = b.assoc else {
-                let text = tables.syms.text(b.written);
+                let text = d.syms.text(b.written);
                 let text = format!("a trait alias's `where` bounds `Self.A`, not `{text}`");
                 errors.push(Msg::verdict(cpl_diag::codes::UNKNOWN_TYPE, text));
                 return None;
