@@ -1,0 +1,338 @@
+{
+ "date": "2026-12-31",
+ "who": "devin",
+ "site_commit": "unknown",
+ "build": "Already-served static export at http://localhost:4173/. Checkout at start: 47c99f2d08. Served build provenance was not independently verified; the lead confirmed local fixes for two_color auto-import and Graph.directed(n, edges) were not in the served build. No repo files changed by this walk.",
+ "timing_note": "Task minutes and minutes_lost are approximate active walk time and estimated incremental learner time, respectively, not stopwatch benchmarks; overlapping checks are not additive. The two explicitly instrumented browser timings are in milliseconds.",
+ "viewport": "1280 × 800 desktop; responsive regression spot-check at 390 × 844 in dark mode",
+ "task_results": [
+  {
+   "task": "find-hash-multiset",
+   "result": "fail",
+   "minutes": 0.6,
+   "observation": "Counter on hashmap at #2 for counter and frequency map; hash bag has no Counter hit in top five; count occurrences shows Counter in a recipe snippet at #4 but the hashmap page starts at #6, not a top-five direct std-item hit."
+  },
+  {
+   "task": "find-grid-graph",
+   "result": "pass",
+   "minutes": 0.4,
+   "observation": "First-screen library sidebar link grid lands on grid construction; the graph article itself has no first-screen contextual grid link."
+  },
+  {
+   "task": "find-cpp-names",
+   "result": "pass",
+   "minutes": 2.0,
+   "observation": "Item results landed on first_ge, Heap, HashMap, select, next_permutation. Useful snippets were second behind the module headings. One cross-page nth_element transition stalled; I opened a fresh tab and successfully retried in seq."
+  },
+  {
+   "task": "find-any-std-name",
+   "result": "fail",
+   "minutes": 0.7,
+   "observation": "mst → graph; toposort → graph; segment tree → segtree; z function → strings/z_function. power mod showed seven poly results before math; tree depth surfaced Functional.depth #2 and the tree module #7."
+  },
+  {
+   "task": "find-by-typing",
+   "result": "fail",
+   "minutes": 0.8,
+   "observation": "odd_cycle added use std.graph.{odd_cycle}; selected two_color did not add a use on either attempt."
+  },
+  {
+   "task": "complete-use",
+   "result": "pass",
+   "minutes": 0.5,
+   "observation": "use std. listed modules; selected graph, typed the next dot, chose bfs from its items; editor read use std.graph.bfs."
+  },
+  {
+   "task": "read-prefix",
+   "result": "fail",
+   "minutes": 0.7,
+   "observation": "Start here explains Prefix and cut vs position indexing, but the example code is below the fold and the first screen does not link required traits. Linked Add exists in a later member table; the module example uses Prefix(...).cut(3), not scan(+)."
+  },
+  {
+   "task": "read-bfs",
+   "result": "fail",
+   "minutes": 0.7,
+   "observation": "The bfs entry starts with the signature, source/enter/until edge cases, then a parameter/fact table. The first code cases are Empty and Ties (adjacency lists); the Grid BFS recipe is linked in Facts, and the graph module's first example constructs an edge list but does not call bfs."
+  },
+  {
+   "task": "read-dijkstra",
+   "result": "fail",
+   "minutes": 0.5,
+   "observation": "g's row says only G / required; the named (u: V, v: V, w: Int) record is illustrated later in the code cases, not stated near g."
+  },
+  {
+   "task": "read-index-space",
+   "result": "fail",
+   "minutes": 0.7,
+   "observation": "[n] lands on ntt; index finds Index spaces, domains & slices, which explains [0..n]T and [1..=n]T, not the exact [n]T notation. The Learn chapter also shows explicit bounds, not the exact shorthand."
+  },
+  {
+   "task": "follow-return-type",
+   "result": "fail",
+   "minutes": 0.6,
+   "observation": "No links in the formatted bfs or dijkstra signatures. The parameter table links Seq and Bool, and Paths can be followed, but the bfs returns cell contains trailing parameter text; dijkstra's table has no returns row."
+  },
+  {
+   "task": "read-math",
+   "result": "fail",
+   "minutes": 0.6,
+   "observation": "Graph entry math rendered, including O((n+m) log m). The bfs hover used plain text and displayed raw \\mathit and \\text commands. Search snippets also show raw $$O(n \\log n)$$."
+  },
+  {
+   "task": "editor-parity",
+   "result": "fail",
+   "minutes": 1.4,
+   "observation": "Selection wrap with (, [, and double quote; Tab/Shift+Tab; Ctrl+/; Ctrl+Z; Shift+Alt+F; and caret visibility in both themes passed. Ctrl+F opened Chromium Find, Ctrl+D opened Chromium's bookmark panel, and Alt-click left one cursor."
+  },
+  {
+   "task": "run-speed",
+   "result": "pass",
+   "minutes": 0.7,
+   "observation": "30-line sum program printed 406. First measured warmed click: loader at 6 ms, output at 95 ms. Follow-up sampled the first frame at 4 ms with a visible spinning Run icon and disabled button, then output at 103 ms. Output itself was below the fold when Run was clicked."
+  },
+  {
+   "task": "submit-cpp",
+   "result": "pass",
+   "minutes": 0.4,
+   "observation": "Copy C++ said Copied: 28.1 KB of the 32.0 KB source limit; Show the C++ expanded generated source. No external judge submission was attempted; the catalog stops at view/copy."
+  },
+  {
+   "task": "add-import-fix",
+   "result": "pass",
+   "minutes": 0.5,
+   "observation": "Hovering E0201 for odd_cycle() offered an action labelled add `use std.graph.{odd_cycle}`; clicking inserted it."
+  },
+  {
+   "task": "error-call-a-field",
+   "result": "pass",
+   "minutes": 0.7,
+   "observation": "E0304 described [V]?Int and suggested r.dist[v]. In print(), that exposes a separate ?Int does not implement Show; adding ?? -1 printed 2."
+  },
+  {
+   "task": "hover-generic",
+   "result": "pass",
+   "minutes": 0.5,
+   "observation": "bfs showed V := V, G := Graph<V, std.core<V, E>>, without T0 and with one copy of the documentation. The instantiated edge shape appeared as the unhelpful std.core<V, E>."
+  },
+  {
+   "task": "learn-practice",
+   "result": "pass",
+   "minutes": 0.8,
+   "observation": "Solved Halving game from hints without opening the reference answer. Accepted 7/7; reload restored the code and reported Solved on an earlier visit."
+  },
+  {
+   "task": "learn-page-load",
+   "result": "fail",
+   "minutes": 0.8,
+   "observation": "Uncached docs search transition to seq#first_ge: no seq request before click; route payload 119552 B / 130 ms; at 192 ms Documentation was still shown with no skeleton, at 1175 ms seq appeared with no skeleton observed. Prefetched Getting started & CLI transitioned in about 12 ms, not counted as cold."
+  },
+  {
+   "task": "extra-graph-directed-n-first",
+   "result": "fail",
+   "minutes": 0.6,
+   "observation": "E0606 and E0302 did not teach the edge-list-first call; recovered from the graph docs and verified Graph.directed(es) with typed named records."
+  },
+  {
+   "task": "regression-390-dark",
+   "result": "pass",
+   "minutes": 0.5,
+   "observation": "Play editor, caret and Run/Copy controls visible; graph intro and math legible without page-wide horizontal overflow. Share wraps onto a second toolbar row. Spot-check only."
+  }
+ ],
+ "findings": [
+  {
+   "id": "counter-not-found-from-bag",
+   "task": "find-hash-multiset",
+   "surface": "search",
+   "cause": "find",
+   "kind": "workaround",
+   "minutes_lost": 0.3,
+   "status": "open",
+   "summary": "Hash-multiset queries don't consistently return a direct Counter result.",
+   "evidence": "/docs: `hash bag` top five: bag, BagCursor, impl Show for BagCursor, SortedBag snippet mentioning Counter, strings. `count occurrences` ranks a recipe before the direct std item; a recipe snippet mentions Counter at #4, but hashmap starts at #6. `counter` and `frequency map` give Counter at #2. hash bag and count occurrences. Local: p2-search-0.png, p2-search-3.png"
+  },
+  {
+   "id": "algorithm-names-not-found",
+   "task": "find-any-std-name",
+   "surface": "search",
+   "cause": "find",
+   "kind": "workaround",
+   "minutes_lost": 0.3,
+   "status": "open",
+   "summary": "Natural queries power mod and tree depth bury the relevant result.",
+   "evidence": "/docs: `power mod` returns poly entries at #1–7; math is #8. `tree depth` returns Functional.depth #2 and graph Tree #4; the tree module is #7. power mod and tree depth. Local: p2-search-13.png, p2-search-14.png"
+  },
+  {
+   "id": "seq-search-navigation-stall",
+   "task": "find-cpp-names",
+   "surface": "site",
+   "cause": "speed",
+   "kind": "workaround",
+   "minutes_lost": 0.8,
+   "status": "open",
+   "summary": "One cross-module search navigation left the blurred prior view stuck despite changing the URL.",
+   "evidence": "From hash#hashmap, search `nth_element`, choose alias result → address changed to /docs/ref/std/seq/#select but modal/blur remained and page stopped responding across repeated probes. Had to open a fresh tab; later seq→seq#select worked. Observed once, cause not isolated. stall, retry. Local: ss_49886c02.png, p2-nth-land.png"
+  },
+  {
+   "id": "grid-graph-not-under-graph",
+   "task": "find-grid-graph",
+   "surface": "reference",
+   "cause": "find",
+   "kind": "hesitation",
+   "minutes_lost": 0.2,
+   "status": "open",
+   "summary": "The desktop sidebar meets the one-screen requirement, but graph Start here doesn't point learners to grid construction.",
+   "evidence": "/docs/ref/std/graph first screen has `grid` only as a sibling module link; click it to reach the explanation `A grid is a graph by writing its moves`. Graph start, Grid landing. Local: p2-graph.png, p2-grid-land.png"
+  },
+  {
+   "id": "no-auto-import-completion",
+   "task": "find-by-typing",
+   "surface": "editor",
+   "cause": "editor",
+   "kind": "workaround",
+   "minutes_lost": 0.5,
+   "status": "fixed",
+   "summary": "two_color completion accepts without its import, unlike odd_cycle.",
+   "evidence": "/play: type `let r = two_color` with no use, wait for the selected completion, press Tab; source remains exactly `let r = two_color`. Repeated twice; `let r = odd_cycle` instead inserts `use std.graph.{odd_cycle}`. Local fix reported by lead, not in this build. Offer, after Tab. Local: p2-two-color-offer.png, p2-two-color-accepted.png",
+   "fix": "snippet completions dropped additionalTextEdits in web/components/editor/intelligence.ts; editor-parity now picks two_color at a statement as well as odd_cycle as an argument"
+  },
+  {
+   "id": "prefix-what-is-it",
+   "task": "read-prefix",
+   "surface": "reference",
+   "cause": "explain",
+   "kind": "hesitation",
+   "minutes_lost": 0.3,
+   "status": "open",
+   "summary": "Prefix's first screen explains indexing but leaves the example code and trait details below the fold.",
+   "evidence": "/docs/ref/std/prefix, 1280×800: Start here has `Prefix` and `scan`; `Example` is visible near the bottom, but none of its code is visible. Example is `print(Prefix<Int>([3, 1, 4]).cut(3))`, not a scan(+)-to-Prefix walkthrough. First screen. Local: p2-prefix.png"
+  },
+  {
+   "id": "bfs-needs-examples",
+   "task": "read-bfs",
+   "surface": "reference",
+   "cause": "explain",
+   "kind": "hesitation",
+   "minutes_lost": 0.4,
+   "status": "open",
+   "summary": "BFS entry buries usable examples behind edge-case prose.",
+   "evidence": "/docs/ref/std/graph → `bfs`: first view discusses `enter`, `until`, repeats and hashed; no runnable example is above that prose. Scroll to Grid BFS recipe link, Empty/Ties and Examples. The module's example calls `Graph.directed(es).out(0)`, not `bfs`. BFS entry, Recipe below. Local: p2-bfs.png, p2-bfs-returns.png"
+  },
+  {
+   "id": "edge-tuple-why-works",
+   "task": "read-dijkstra",
+   "surface": "reference",
+   "cause": "explain",
+   "kind": "hesitation",
+   "minutes_lost": 0.3,
+   "status": "open",
+   "summary": "Dijkstra does not explain the accepted (u,v,w) edge shape where it describes g.",
+   "evidence": "/docs/ref/std/graph → `dijkstra`: `g | G | required`; prose explains starting distances and accumulator, then a later example shows `let es: [E](u: V, v: V, w: Int)` and `dijkstra(Graph.directed(es), from: [(V(0), 0)])`. Dijkstra entry. Local: p2-dijkstra.png"
+  },
+  {
+   "id": "index-space-n-unclear",
+   "task": "read-index-space",
+   "surface": "learn",
+   "cause": "find",
+   "kind": "workaround",
+   "minutes_lost": 0.4,
+   "status": "open",
+   "summary": "Learner cannot resolve the exact [n]T notation from either search.",
+   "evidence": "/learn search `[n]` → `ntt` at #1; `index` → `domains` at #1 and `Index spaces, domains & slices` at #4. The latter explains explicit `[0..n]T` and `[1..=n]T`, but not `[n]T`. Literal query, index query. Local: p2-index-n.png, p2-index.png"
+  },
+  {
+   "id": "return-type-not-link",
+   "task": "follow-return-type",
+   "surface": "reference",
+   "cause": "link",
+   "kind": "workaround",
+   "minutes_lost": 0.3,
+   "status": "open",
+   "summary": "Highlighted signatures omit std links; tables only partially compensate.",
+   "evidence": "/docs/ref/std/graph#bfs: `Next`, `Seq`, `Int`, `Bool`, `Paths` in the signature are not links. `Paths` in parameter table can be clicked, but returns is `Bool = (v,d) => true, hashed: Bool = false) -> Paths<V, Int, G.Arc>`; #dijkstra has no returns row. Signature, Malformed row. Local: p2-bfs.png, p2-bfs-returns.png"
+  },
+  {
+   "id": "inline-docs-rendering",
+   "task": "read-math",
+   "surface": "editor",
+   "cause": "link",
+   "kind": "hesitation",
+   "minutes_lost": 0.2,
+   "status": "open",
+   "summary": "Reference math renders, but hover math and search snippet math do not use that renderer.",
+   "evidence": "Hover `bfs` in `let r = bfs(g, from: [V(0)])` at /play. Tooltip text: `cost: O(n + m) dense; O(\\mathit{reached} + \\text{arcs scanned}) expected hashed; one until call per reached vertex` (zero KaTeX nodes). Cost was verified in tooltip text, not captured in the visible tooltip screenshot. Search `[n]` on /learn shows literal `$$O(n \\log n)$$` in NTT. Hover, Search. Local: p2-hover.png, p2-index-n.png"
+  },
+  {
+   "id": "playground-find-multicursor-browser-shortcuts",
+   "task": "editor-parity",
+   "surface": "editor",
+   "cause": "editor",
+   "kind": "workaround",
+   "minutes_lost": 0.5,
+   "status": "fixed",
+   "summary": "Find and multi-cursor shortcuts fall through to Chromium.",
+   "evidence": "/play with `let x = 1` then `print(x)`. Ctrl+F opened Chromium Find, not editor Find. Select first x and Ctrl+D opens Bookmark added instead of selecting next x. Removed the incidental bookmark. Alt-click a second line leaves one cursor. Find, Ctrl+D. Local: ss_7729e712.png, ss_1dae03af.png",
+   "fix": "the editor takes @codemirror/search keys (Mod-f find, Mod-d next match) and Alt-click adds a cursor; editor-parity checks Mod-f"
+  },
+  {
+   "id": "playground-run-output-below-fold",
+   "task": "run-speed",
+   "surface": "editor",
+   "cause": "explain",
+   "kind": "hesitation",
+   "minutes_lost": 0.1,
+   "status": "open",
+   "summary": "With 30 lines, output is below the fold when pressing Run.",
+   "evidence": "At 1280×800, warm rerun sampled Run at y=121 with visible spinner and output top y=842. Output was ready in 95–103 ms; scroll to see `406`. Timing and result. Local: p2-speed-timing.png"
+  },
+  {
+   "id": "call-field-fix-optional-show",
+   "task": "error-call-a-field",
+   "surface": "diagnostics",
+   "cause": "error",
+   "kind": "hesitation",
+   "minutes_lost": 0.3,
+   "status": "open",
+   "summary": "The field fix is correct; directly printing its optional result needs a second fix.",
+   "evidence": "At /play `print(r.dist(v))` gives E0304 `[V]?Int` and `help: index it: r.dist[v]`. Applying it gives E0606 `?Int` does not implement `Show`, with no remedy. `print(r.dist[v] ?? -1)` prints 2. Original help, Follow-on. Local: p2-call-field.png, ss_e114e0b5.png"
+  },
+  {
+   "id": "hover-type-std-paths",
+   "task": "hover-generic",
+   "surface": "editor",
+   "cause": "error",
+   "kind": "hesitation",
+   "minutes_lost": 0.2,
+   "status": "open",
+   "summary": "Generic substitution is visible, but prints an implementation-shaped std.core type where a learner expects the edge shape.",
+   "evidence": "/play hover `bfs` in `bfs(g, from: [V(0)])` with `g = Graph.directed(es)` and `es: [E](u: V, v: V)`: `V := V, G := Graph<V, std.core<V, E>>`. No T0 or duplicate doc in this sample. Tooltip. Local: p2-hover.png"
+  },
+  {
+   "id": "docs-page-load-stall",
+   "task": "learn-page-load",
+   "surface": "site",
+   "cause": "speed",
+   "kind": "hesitation",
+   "minutes_lost": 0.1,
+   "status": "open",
+   "summary": "Cold sequence reference navigation keeps the previous screen up with no skeleton.",
+   "evidence": "From /docs, search `lower_bound`, select the alias. /docs/ref/std/seq/#first_ge was not already fetched; 119552 transferred bytes in 130 ms. rAF: old Documentation at 192 ms, seq at 1175 ms, zero skeletons observed. Timing overlay. Local: p2-docs-cold.png"
+  },
+  {
+   "id": "graph-directed-n-first",
+   "task": "read-bfs",
+   "surface": "diagnostics",
+   "cause": "error",
+   "kind": "workaround",
+   "minutes_lost": 0.4,
+   "status": "open",
+   "summary": "Graph.directed still doesn't teach the edge-list-first call when you try the C++ n-first pattern.",
+   "evidence": "At /play paste `use std.graph\\nlet g = Graph.directed(3, [(0, 1), (1, 2)])`. E0606 `Int` does not implement `Indexed`; E0302 expected `(_) -> _`, found `List<(Int, Int)>`; note says parameter `keep` is `(_) -> _`. No edge-list example. Working from graph docs: typed vertex/edge domains and `[E](u: V, v: V)` records, then `Graph.directed(es)`. Lead confirmed the newer fix is not in the served wasm. Error. Local: p2-graph-n-first.png"
+  }
+ ],
+ "spot_checks": {
+  "dark_play": "",
+  "dark_graph": "",
+  "practice_accepted": ""
+ }
+}
