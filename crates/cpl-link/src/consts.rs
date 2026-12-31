@@ -5,12 +5,12 @@ use cpl_base::ids::ItemNo;
 use cpl_ir::whole::Named;
 
 impl Linker<'_> {
-    /// The library consts `f`'s body reads.
-    pub(super) fn const_reads(&mut self, func: &FuncKey, f: &Func<Ty>) -> BTreeSet<ItemNo> {
+    /// The library consts `f`'s body reads, in the order it first reads them.
+    pub(super) fn const_reads(&mut self, func: &FuncKey, f: &Func<Ty>) -> Vec<ItemNo> {
         match self.cache.const_reads.get(func) {
             Some(r) => r.clone(),
             None => {
-                let mut read = BTreeSet::new();
+                let mut read = Vec::new();
                 let mut body = f.body.clone();
                 visit_places(&mut body, &mut |p| {
                     // A const is the root of the places it heads: `one.v` reads `one`.
@@ -24,7 +24,9 @@ impl Linker<'_> {
                             | Place::Slot(b, _)
                             | Place::Through(b) => p = b,
                             Place::Named(Named::Const(c)) => {
-                                read.insert(*c);
+                                if !read.contains(c) {
+                                    read.push(*c);
+                                }
                                 break;
                             }
                             Place::Named(Named::Top(_)) | Place::Local(_) | Place::Global(_) => {

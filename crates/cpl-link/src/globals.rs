@@ -6,7 +6,7 @@ use cpl_ty::ty::TopValueId;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The consts each generic body reads.
-pub(crate) type Reads = BTreeMap<FuncKey, BTreeSet<ItemNo>>;
+pub(crate) type Reads = BTreeMap<FuncKey, Vec<ItemNo>>;
 
 /// Each global's type; the rows of the const globals, after the program's; each library
 /// const's global, by item; and each top-level value's global, as its row says.
