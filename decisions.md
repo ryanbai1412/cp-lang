@@ -10826,6 +10826,12 @@ Python `accumulate` writes `.drop(1)`. Reverse: walk `D` with `through(v)` again
 - **Why.** Making `first` answer an entry broke ports at `for x in g.first!`, `Int(s.first!)`, `dp.first ?? 0` over `Mod`s and `var root = s.first!` later assigned a plain value. Each is a place an entry should read as its value (750); a `var`'s key goes stale once it is reassigned, so it never holds one unless written.
 - **Reverse.** Code writes `.val` at each such place.
 
+## 808. An entry's value's members come before its own; `last` answers `?S.Hit` (check, 2026-12-30)
+
+- **Decision.** A struct whose `@coerce` fn reads it as a type no struct heads is that value first at a member: `x.m` takes the value's `m` when it has one, else the struct's own. So `stack.last!.val` on elements `(val: Int, idx: Int)` is the element's `val`, and `e.key`/`e.val` reach the entry only where the value has no member of that name. A tuple or struct literal reads such a part as the wanted part's type (`road[u, a]` with `a` an entry). `Bidir<T>: Seq<T, Self.Hit>` declares `type Hit` and `hits_rev`, so `last` answers `?S.Hit`. Amends 10387's "own members first" for these structs; case `core-07/an-entry-is-its-value-first-at-a-member.cp`.
+- **Why.** `last` answering an entry made `top.val` in 4 corpus ports read the entry's `val` (the whole tuple); with the entry first, an element field `key` of the same type as the source key would read silently wrong, the trap 805 removed from tuple patterns.
+- **Reverse.** Drop `value_has` from `member_on`; the struct's own members win again.
+
 ## 807. A supertrait written without its associated types leaves them to the impl (check, 2026-12-30)
 
 - **Decision.** `trait Bidir<T>: Seq<T>` does not fix `Seq`'s `Hit` to its default: a bound `S: Bidir<T>` hides a parameter `S.Hit` and bounds `S: Seq<T, S.Hit>`, as an associated type's bound leaves its trait's associated types to the chosen impl (724). A bound that writes the trait whole (`Keyed<D, T>: Seq<T, Entry<D, T>>`) wins over one that leaves them out; only a concrete type with no such bound takes the defaults. R08.1.1; case `core-08/a-supertrait-left-without-its-associated-types-leaves-them-to-the-impl.cp`.

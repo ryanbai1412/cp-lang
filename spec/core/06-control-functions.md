@@ -267,7 +267,10 @@ library or by this spec:
   `e + 1` read through it when the struct has no member `to` and no `+`,
   and so does a range's end that is no endpoint: `a.max()!..=a.sum()`.
   It goes one step only, and the struct's own members come first
-  (decision 750). Beneath a `?` it applies at `??` and at a
+  (decision 750), except on one read as a type no struct heads (an entry):
+  that is its value first, so `stack.last!.val` is the element's `val` when
+  it has one, and a tuple literal reads such a part as the wanted part's
+  type: `road[u, a]` (decision 808). Beneath a `?` it applies at `??` and at a
   comparison: `a.max() ?? 0` and `a.max() == Some(3)` read the optional
   entry as an optional value, and `xs.first ?? 0` over `Mod`s gives a
   `Mod`. A struct with no walk, index or conversion of its own reads

@@ -55,7 +55,7 @@ A `Seq` whose elements carry keys: `s.items` walks `(key, x)`, and keys survive 
 
 A sequence with an \(O(1)\) length (R07.3.3).
 
-## `trait Bidir<T>: Seq<T>`
+## `trait Bidir<T>: Seq<T, Self.Hit>`
 
 A `Seq` that can also walk from its end, which is what `.rev` needs.
 
@@ -255,7 +255,7 @@ A contiguous piece of a ring, possibly wrapping past the end, at most n elements
 - `@get fn rev<S: Bidir>(self: S) -> lends Rev<S>` — \(O(1)\)
 - `@get fn items<S: Keyed<K, T>, K, T>(self: S) -> lends Items<S>` — \(O(1)\)
 - `@get fn first<S: Seq<T>, T>(self: S) -> lends(self) ?S.Hit` — \(O(1)\)
-- `@get fn last<S: Bidir<T>, T>(self: S) -> lends(self) ?T` — \(O(1)\)
+- `@get fn last<S: Bidir<T>, T>(self: S) -> lends(self) ?S.Hit` — \(O(1)\)
 - `fn rfind<S: Seq<T>, T>(self: S, p: T -> Bool) -> lends(self) ?S.Hit`
 - `fn min<S: Seq<T>, T, K: Ord>(self: S; by: T -> lends K = x => x, ties: Ties = Ties.First) -> lends(self) ?S.Hit`
 - `fn max<S: Seq<T>, T, K: Ord>(self: S; by: T -> lends K = x => x, ties: Ties = Ties.First) -> lends(self) ?S.Hit`

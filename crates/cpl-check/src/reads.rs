@@ -95,7 +95,7 @@ impl Infer<'_> {
     }
     /// Whether `have` may read as another, known `want`: a struct through its `@coerce` fn, or a
     /// parameter through its `@role(reads_as)` bound at `want`.
-    fn reads_over(&self, have: &Ty, want: &Ty) -> bool {
+    pub(super) fn reads_over(&self, have: &Ty, want: &Ty) -> bool {
         reads_across(have, want)
             || (self.reads_as_bound(have)).is_some_and(|(_, to)| self.zonk(&to) == self.zonk(want))
     }
@@ -293,6 +293,54 @@ impl Infer<'_> {
         }
         self.discard(t);
         self.no_member(recv.span, &rt, name, call, span)
+    }
+    /// Whether `recv`, a struct that reads as a type no struct heads, reads as one with member
+    /// `name`, which then wins over the struct's own: `stack.last!.val` is the element's `val`
+    /// when it has one, as a tuple pattern opens the element (decisions 805, 808).
+    pub(super) fn value_has(&mut self, recv: &TExpr, name: Called) -> bool {
+        if !matches!(self.shallow_ref(&recv.ty), Ty::Struct(..)) || !self.reads_by_coerce(&recv.ty)
+        {
+            return false;
+        }
+        let (has, t) = self.trial(|cx| {
+            let v = cx.unwrapped(recv.clone()).ok()?;
+            let vt = cx.recv_ty(&v.ty);
+            Some(cx.member_named(&vt, name.sym).is_some() || cx.extension(&vt, name).is_some())
+        });
+        let said = self.sink.said_since(t.mark.said);
+        self.discard(t);
+        has == Some(true) && !said
+    }
+    /// A tuple or struct literal whose parts read as the wanted type's: `road[u, a]` with `a`
+    /// an entry reads `a` as its value (R06.4.12).
+    pub(super) fn read_parts(
+        &mut self,
+        e: TExpr,
+        have: &Ty,
+        want_s: &Ty,
+    ) -> Result<TExpr, Box<TExpr>> {
+        let (TK::Struct(parts), Ty::Struct(d1, t1, _), Ty::Struct(d2, t2, s2)) =
+            (&e.kind, have, want_s)
+        else {
+            return Err(Box::new(e));
+        };
+        let reads = t1.iter().zip(t2).any(|(a, b)| {
+            let (a, b) = (self.zonk(a), self.zonk(b));
+            a != b && self.reads_by_coerce(&a) && self.reads_over(&a, &b)
+        });
+        if d1 != d2 || !reads {
+            return Err(Box::new(e));
+        }
+        let fields = self.items.s(*d1).fields.clone();
+        let to = Subst { tys: t2, sets: s2 };
+        let parts = (parts.iter().zip(&fields))
+            .map(|(p, (_, fty))| self.coerce(p.clone(), &to.ty(fty), Why::Checked))
+            .collect();
+        Ok(TExpr {
+            kind: TK::Struct(parts),
+            ty: want_s.clone(),
+            span: e.span,
+        })
     }
     pub(super) fn read(&mut self, e: TExpr) -> TExpr {
         self.unwrapped(e).unwrap_or_else(|e| *e)

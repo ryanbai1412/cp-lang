@@ -100,6 +100,12 @@ impl Infer<'_> {
                     if let Some((at, to)) = self.int_sibling(branches, &mut arms) {
                         (t, why, from) = (to, Why::Branch(at), Some(at));
                     }
+                } else if self.reads_by_coerce(&t) {
+                    // An entry `else` reads as a sibling's value type: `if c: n else: st.last!`
+                    // is an `Int` (decision 808).
+                    if let Some((at, to)) = self.read_sibling(branches, &mut arms, &t) {
+                        (t, why, from) = (to, Why::Branch(at), Some(at));
+                    }
                 }
                 let e = match !o.leaves(&|n| self.traps(n)) && self.shallow(&t) != Ty::Unit {
                     true => self.coerce(e, &t, why),
@@ -116,6 +122,27 @@ impl Infer<'_> {
             }
         }
         (ty, from, arms, else_)
+    }
+    /// The first branch giving a type the `else`'s `have` reads as, its arms checked with no
+    /// type wanted: its span and type.
+    #[allow(clippy::type_complexity)]
+    fn read_sibling(
+        &mut self,
+        branches: &[(next::Condition, next::ArmBody)],
+        arms: &mut [Option<(TExpr, TExpr, bool)>],
+        have: &Ty,
+    ) -> Option<(Span, Ty)> {
+        for (i, br) in branches.iter().enumerate() {
+            let arm = self.if_arm(br, None);
+            let t = self.zonk(&arm.1.ty);
+            let hit = !arm.2 && t != self.zonk(have) && self.reads_over(have, &t);
+            let at = arm.1.span;
+            arms[i] = Some(arm);
+            if hit {
+                return Some((at, t));
+            }
+        }
+        None
     }
     /// The first branch giving a struct an `Int` converts to, its arms checked with no type
     /// wanted: its span and type.

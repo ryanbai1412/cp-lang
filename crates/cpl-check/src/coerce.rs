@@ -326,6 +326,10 @@ impl Infer<'_> {
                 return Ok(self.widen_struct(e, have, *d1, (t1, s1), (t2, s2), want_s));
             }
         }
+        let e = match self.read_parts(e, have, want_s) {
+            Ok(v) => return Ok(v),
+            Err(e) => *e,
+        };
         let Some(read) = self.reading(have, want_s) else {
             return self.read_row(have, e, want_s, want);
         };

@@ -1292,10 +1292,10 @@ impl<'a> Infer<'a> {
                 }
             }
         }
-        // A member no form of which fits, and no extension fn, is still the member: its call
-        // says what is wrong.
+        // A member no form fits is still the member; a struct read as a value is it first (808).
         let found =
             (self.member_called(&rt, name.sym, call)).or_else(|| self.member_named(&rt, name.sym));
+        let found = found.filter(|_| !self.value_has(&recv, name));
         let hidden = (found.as_ref())
             .and_then(|x| self.operator_by_name(x, recv.span, name, call))
             .or_else(|| {

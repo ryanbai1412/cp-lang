@@ -174,8 +174,8 @@ pub fn map<S: Seq<T>, T, U>(self: S, var f: T -> U) -> lends Mapped<S, T, U> = M
 /// traps: never
 /// example: `[4, 5].last == Some(5)`
 @lint(peek_then_pop, from: "let x = self.last!\nself.pop()", to: "let x = self.pop()!")
-@get pub fn last<S: Bidir<T>, T>(self: S) -> lends(self) ?T:
-    for x in self.iter_rev(): return Some(x)
+@get pub fn last<S: Bidir<T>, T>(self: S) -> lends(self) ?S.Hit:
+    for (_, h) in self.hits_rev(): return Some(h)
     None
 
 /// The last element satisfying `p`, `None` if None does; walks backwards and stops there.
@@ -2031,9 +2031,18 @@ pub trait Sized:
 pub fn len<S: Sized>(s: S) -> Int = s.len
 
 /// A `Seq` that can also walk from its end, which is what `.rev` needs.
-pub trait Bidir<T>: Seq<T>:
+pub trait Bidir<T>: Seq<T, Self.Hit>:
+    /// What a search answers for an element, as `Seq`'s (R07.9.8).
+    type Hit: ReadsAs<T> = T
     /// Walks the sequence from its end.
     fn iter_rev(self) -> yields lends T
+    /// `hits` from the end: each element beside what a search answers for it (R07.9.8).
+    ///
+    /// cost: what `iter_rev` costs
+    /// traps: never
+    /// example: `[5, 9].hits_rev().map(p => p.1.key).collect() == [1, 0]`
+    fn hits_rev(self) -> yields lends(self) (T, Self.Hit):
+        for x in self.iter_rev(): yield (x, x)
 
 impl Seq<T> for List<T>:
     type Hit = Entry<Int, T>
@@ -2043,10 +2052,16 @@ impl Seq<T> for List<T>:
         for x in self: yield x
 
 impl Bidir<T> for List<T>:
+    type Hit = Entry<Int, T>
     fn iter_rev(self) -> yields lends T:
         var i = self.len - 1
         while i >= 0:
             yield self[i]
+            i -= 1
+    fn hits_rev(self) -> yields lends(self) (T, Entry<Int, T>):
+        var i = self.len - 1
+        while i >= 0:
+            yield (self[i], Entry(key: i, val: self[i]))
             i -= 1
 
 impl Sized for List<T>:
@@ -2075,10 +2090,16 @@ impl Seq<Char> for Str:
         for c in self: yield c
 
 impl Bidir<Char> for Str:
+    type Hit = Entry<Int, Char>
     fn iter_rev(self) -> yields lends Char:
         var i = self.len - 1
         while i >= 0:
             yield self.nth(i)
+            i -= 1
+    fn hits_rev(self) -> yields lends(self) (Char, Entry<Int, Char>):
+        var i = self.len - 1
+        while i >= 0:
+            yield (self.nth(i), Entry(key: i, val: self.nth(i)))
             i -= 1
 
 impl Sized for Str:
@@ -2096,8 +2117,11 @@ impl Seq<T> for [D]T:
         for x in self: yield x
 
 impl Bidir<T> for [D]T:
+    type Hit = Entry<D, T>
     fn iter_rev(self) -> yields lends T:
         for v in D.rev: yield self[v]
+    fn hits_rev(self) -> yields lends(self) (T, Entry<D, T>):
+        for v in D.rev: yield (self[v], Entry(key: v, val: self[v]))
 
 impl Sized for [D]T:
     @get fn len(self) -> Int = self.len
@@ -2123,9 +2147,12 @@ impl<D: Ordered, T> Keyed<Cut<D>, T> for Prefix<D, T>:
             yield (c, self.at(c))
 
 impl<D: Ordered, T> Bidir<T> for Prefix<D, T>:
+    type Hit = Entry<Cut<D>, T>
     fn iter_rev(self) -> yields lends T:
         for c in D.cuts.rev:
             yield self.at(c)
+    fn hits_rev(self) -> yields lends(self) (T, Entry<Cut<D>, T>):
+        for c in D.cuts.rev: yield (self.at(c), Entry(key: c, val: self.at(c)))
 
 impl<D: Ordered, T> Sized for Prefix<D, T>:
     @get fn len(self) -> Int = D.count + 1
@@ -2238,9 +2265,13 @@ impl Keyed<D, T> for Filtered<S: Keyed<D, T>, T>:
             if p(x): yield (k, x)
 
 impl Bidir<T> for Filtered<S: Bidir<T>, T>:
+    type Hit = S.Hit
     fn iter_rev(self) -> yields lends T:
         for x in src.rev:
             if p(x): yield x
+    fn hits_rev(self) -> yields lends(self) (T, S.Hit):
+        for (x, h) in src.hits_rev():
+            if p(x): yield (x, h)
 
 impl<S: Seq<T>, T> Filtered<S, T>:
     /// \(O(1)\) per step. The first `k` elements the filter keeps, as a walk that stops pulling
@@ -2646,8 +2677,13 @@ impl<S: Indexed<K, T>, K: Domain, T> Keyed<K, T> for Slice<S>:
         for i in self.lo..self.hi: yield (self.src.keys.nth(i), self.src.nth(i))
 
 impl<S: Indexed<K, T>, K: Domain, T> Bidir<T> for Slice<S>:
+    type Hit = Entry<K, T>
     fn iter_rev(self) -> yields lends T:
         for i in (self.lo..self.hi).rev: yield self.src.nth(i)
+    fn hits_rev(self) -> yields lends(self) (T, Entry<K, T>):
+        for i in (self.lo..self.hi).rev:
+            let k = self.src.keys.nth(i)
+            yield (self.src.at(k), Entry(key: k, val: self.src.at(k)))
 
 impl<S: Indexed<K, T>, K: Domain, T> Positional<T> for Slice<S>:
     /// `(0..len)[k]` is `k`, read as a key so one outside the slice traps R0101 (R07.4.5).
