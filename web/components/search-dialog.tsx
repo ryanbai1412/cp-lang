@@ -29,6 +29,7 @@ function Item({ item, onClick }: { item: SearchItemType; onClick: () => void }) 
   return (
     <SearchDialogListItem
       item={item}
+      data-url={url}
       onClick={(e: MouseEvent) => ((e.metaKey || e.ctrlKey) && newTab(e)) || onClick()}
       onAuxClick={(e: MouseEvent) => e.button === 1 && newTab(e)}
     />

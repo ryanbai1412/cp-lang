@@ -63,14 +63,14 @@ let shown = '';
 for (const [query, want] of tasks) {
   await box.fill(query);
   // The answer to this query, not the list still showing the last one's.
-  let ids = [];
+  let urls = [];
   const fresh = async () => {
-    ids = await page.locator('[role=option]').evaluateAll((os) => os.map((o) => o.id.replace('fd-search-option-', '')));
-    return ids.length && ids.join() !== shown;
+    urls = await page.locator('[role=option][data-url]').evaluateAll((os) => os.map((o) => o.dataset.url));
+    return urls.length && urls.join() !== shown;
   };
   await until(fresh, shown ? 3000 : 10000);
-  shown = ids.join();
-  const pages = [...new Set(ids.map((id) => id.replace(/-\d+$/, '')))].slice(0, TOP);
+  shown = urls.join();
+  const pages = [...new Set(urls.map((url) => url.split('#')[0]))].slice(0, TOP);
   const rank = pages.findIndex((p) => want.some((w) => p === w || p.startsWith(w + '/')));
   if (rank < 0) misses.push(query);
   console.log(`${rank < 0 ? 'MISS' : `#${rank + 1}  `} ${query}${rank < 0 ? `  (got ${pages.join(' ') || 'nothing'})` : ''}`);

@@ -6,6 +6,10 @@ import { tokenizer } from '@/lib/search-client';
 
 type Page = ReturnType<typeof source.getPages>[number];
 
+// Every heading repeats its page id in three places. The id is private to this
+// static index; navigation and breadcrumbs use the original URL.
+const pageIds = new Map(source.getPages().map((page, i) => [page.url, i.toString(36)]));
+
 async function structured(page: Page): Promise<StructuredData> {
   const data = page.data as { structuredData?: StructuredData | (() => Promise<StructuredData>); load?: () => Promise<{ structuredData: StructuredData }> };
   if (typeof data.structuredData === 'function') return data.structuredData();
@@ -66,7 +70,7 @@ export const { staticGET: GET } = createFromSource(source, {
   async buildIndex(page) {
     const data = await structured(page);
     return {
-      id: page.url,
+      id: pageIds.get(page.url) ?? page.url,
       url: page.url,
       title: page.data.title ?? page.url,
       description: page.data.description,
