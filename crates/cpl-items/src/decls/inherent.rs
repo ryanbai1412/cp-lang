@@ -28,7 +28,7 @@ pub(super) fn inherent_impl(d: &mut Decls, mid: ModId, item: ItemId, t: StructId
         match a {
             GenericArg::Type(a) => d.with_added(|_, s| unnamed(a, &named, s, &mut generics)),
             GenericArg::Param(q) if !q.is_const() => {
-                let n = q.name().map(|n| d.syms.intern(n.text()));
+                let n = q.name().map(|n| d.with_added(|_, s| s.intern(n.text())));
                 generics.extend(n.filter(|n| !generics.contains(n)));
             }
             GenericArg::Param(_) => {}
