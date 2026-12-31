@@ -28,6 +28,17 @@ class Coverage(unittest.TestCase):
 
 
 class Edge(unittest.TestCase):
+    def test_wait_for_compatible_workflows_before_creating_an_older_tag(self):
+        candidate = dict(head_sha="a" * 40, run_number=12, id=123)
+        with patch.dict(edge.os.environ, GITHUB_SHA="b" * 40), \
+                patch.object(edge, "api", return_value={"workflow_runs": [candidate]}), \
+                patch("subprocess.run"), patch("subprocess.check_output") as diff, \
+                patch.object(edge, "check") as policy:
+            diff.return_value = b".github/workflows/ci.yml\n"
+            edge.select()
+            self.assertIn(".github/workflows", diff.call_args.args[0])
+            policy.assert_not_called()
+
     def test_all_tested_bytes_must_arrive_unchanged(self):
         sha = "a" * 40
         manifest = Path("Cargo.toml").read_bytes()

@@ -33,12 +33,16 @@ separate channel assets under the historical `edge` tag.
 
 ## What ships
 
-Each push to main requests an edge build. Five native jobs build in
-parallel and install their archives outside the checkout. Each checks
+Each push to main requests an edge build. Five targets build in
+parallel. Apple silicon runners build both macOS targets. An Intel Mac
+tests the Intel executable. Each target installs its archive outside
+the checkout, checks
 the version, type checks two sample programs and runs them against
 known answers. Linux jobs also verify static linkage.
 
-The publisher takes the newest successful main build, verifies the
+After a workflow or packaging change the publisher waits for a build
+with matching workflows and packaging rules. It takes the newest
+successful main build, verifies the
 commit, version and hash of every archive, and uploads the tested files
 to a draft. The release includes `latest.json` with the version, commit
 and each target's filename, size and SHA-256. After a final check of

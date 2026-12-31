@@ -16,7 +16,7 @@ TARGETS = {
     "x86_64-unknown-linux-musl": "ubuntu-latest",
     "aarch64-unknown-linux-musl": "ubuntu-24.04-arm",
     "aarch64-apple-darwin": "macos-15",
-    "x86_64-apple-darwin": "macos-15-intel",
+    "x86_64-apple-darwin": "macos-15",
     "x86_64-pc-windows-msvc": "windows-latest",
 }
 
@@ -95,14 +95,15 @@ def select():
         return
     candidate = max(runs, key=lambda r: r["run_number"])
     sha = candidate["head_sha"]
-    # During a packaging change, a conformance result can wake the new
-    # publisher before any builds include the new target set.
+    # GITHUB_TOKEN cannot create a tag that restores older workflow files.
+    # A conformance result can also wake a new publisher before a matching
+    # build exists. Wait for the next build in either case.
     if sha != os.environ["GITHUB_SHA"]:
         subprocess.run(["git", "fetch", "--quiet", "--depth=1", "--no-tags", "origin", sha], check=True)
         changed = subprocess.check_output(["git", "diff", "--name-only", sha, "HEAD", "--",
-                                           "scripts/edge.py", ".github/workflows/edge.yml", "Cargo.toml"])
+                                           "scripts/edge.py", ".github/workflows", "Cargo.toml"])
         if changed:
-            print("Waiting for a compiler built with the current packaging rules")
+            print("Waiting for a compiler built with the current workflows and packaging rules")
             return
     if api(f"compare/{sha}...main")["status"] not in ("ahead", "identical"):
         sys.exit("Compiler build is outside main history")

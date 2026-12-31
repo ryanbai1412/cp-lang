@@ -49,15 +49,29 @@ jobs:
           sudo apt-get install -y musl-tools
           CC=musl-gcc cargo build --locked --release --target "$TARGET" -p cpl-cli
           file "target/$TARGET/release/cpl" | grep -E 'statically linked|static-pie linked'
-      - name: Build the native compiler
+      - name: Build the macOS or Windows compiler
         if: runner.os != 'Linux'
         shell: bash
         run: |
-          rustc -vV | grep -Fx "host: $TARGET"
+          if [[ "$TARGET" != x86_64-apple-darwin ]]; then
+            rustc -vV | grep -Fx "host: $TARGET"
+          fi
           cargo build --locked --release --target "$TARGET" -p cpl-cli
+      # The Intel runner spent six minutes just linking. Use the same
+      # release profile on Apple silicon and run the result on real Intel.
+      - uses: actions/upload-artifact@v4
+        if: matrix.target == 'x86_64-apple-darwin'
+        with:
+          name: intel-binary
+          path: target/x86_64-apple-darwin/release/cpl
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
       - name: Install from the archive and run sample programs
+        if: matrix.target != 'x86_64-apple-darwin'
         run: python scripts/edge.py package
       - uses: actions/upload-artifact@v4
+        if: matrix.target != 'x86_64-apple-darwin'
         with:
           name: compiler-${{ matrix.target }}
           path: packages/
@@ -65,8 +79,36 @@ jobs:
           overwrite: true
           retention-days: 7
 
-  verify:
+  intel:
     needs: package
+    runs-on: macos-15-intel
+    timeout-minutes: 5
+    env:
+      TARGET: x86_64-apple-darwin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: intel-binary
+          path: target/x86_64-apple-darwin/release
+      - name: Install the Intel archive and run sample programs
+        run: |
+          test "$(uname -m)" = x86_64
+          chmod +x "target/$TARGET/release/cpl"
+          python scripts/edge.py package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compiler-x86_64-apple-darwin
+          path: packages/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+  verify:
+    needs: intel
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
