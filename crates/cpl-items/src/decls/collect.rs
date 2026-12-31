@@ -11,8 +11,10 @@ use cpl_base::ids::{ItemId, SourceId};
 use cpl_base::unbuilt::Unbuilt;
 use cpl_syntax::ast::AstNode as _;
 
+mod loaded;
 mod merge;
 mod rules;
+pub use loaded::LayerFacts;
 mod top_values;
 mod top_vars;
 pub use merge::{prepare_by_groups, prepare_group, under, Cx};
@@ -25,7 +27,8 @@ type PublicNames = Layer<HashSet<String>>;
 /// module's. A program's declarations are a layer over them.
 #[derive(PartialEq)]
 pub struct Prepared {
-    /// Each std module's forms, which a program's layer reads its derives and roles from too.
+    /// Each module's forms, which the std groups made over this one read. Whole std keeps
+    /// none: a program's layer reads `rules`.
     pub read: Arc<Vec<Vec<(ItemId, Form)>>>,
     /// Each module's forms a program's layer reads of it (`rules::rule_form`).
     rules: Arc<Vec<Vec<(ItemId, Form)>>>,
@@ -117,6 +120,7 @@ fn prepare_std(
         Kind::Std(Derives::Every),
     );
     std.d = std::mem::take(&mut std.d).by_place_frozen();
+    std.read = Arc::default();
     std.own = std::mem::take(&mut std.own).frozen();
     std.public = std::mem::take(&mut std.public).frozen();
     std
@@ -420,27 +424,12 @@ fn layer(
     let old_rows = rows.clone();
     rows.extend(new_rows.iter().cloned());
     rows.sort();
-    // The core's generated declarations: each new record shape's struct, row trait and
-    // `without` trait (R02.5.2, R08.4.1), as forms of the core's first item.
+    let records = loaded::record_forms(
+        core.and_then(|c| mods[c.0].items.first()).map(|it| &it.id),
+        (&new_shapes, &new_rows, &new_forms),
+        &mut d.syms,
+    );
     let at = Span::new(0, 0);
-    let records: Vec<(ItemId, Form)> = match core.and_then(|c| mods[c.0].items.first()) {
-        Some(it) => {
-            let syms = &mut d.syms;
-            let mut fs: Vec<Form> = (crate::records::structs(&new_shapes, syms, at).into_iter())
-                .map(Form::Struct)
-                .collect();
-            fs.extend(
-                crate::records::row_traits(&new_rows, syms, at)
-                    .into_iter()
-                    .map(Form::Trait),
-            );
-            fs.extend(
-                (crate::records::without_traits(&new_forms, syms, at).into_iter()).map(Form::Trait),
-            );
-            fs.into_iter().map(|f| (it.id.clone(), f)).collect()
-        }
-        None => Vec::new(),
-    };
     let forms_of = rules::forms_of(base, is_program, building, &read);
     let all: Vec<&Form> = (forms_of.iter())
         .flat_map(|fs| fs.iter().map(|(_, f)| f))

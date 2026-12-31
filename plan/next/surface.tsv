@@ -567,6 +567,7 @@ crates/cpl-items/src/decls.rs	struct TraitRef
 crates/cpl-items/src/decls.rs	struct Unimplemented
 crates/cpl-items/src/decls.rs	type View
 crates/cpl-items/src/decls.rs	use bounds::FieldBound
+crates/cpl-items/src/decls.rs	use collect::LayerFacts
 crates/cpl-items/src/decls.rs	use collect::{body_of, collect, factor_name, prepare, prepare_renumbered, Prepared}
 crates/cpl-items/src/decls.rs	use collect::{prepare_by_groups, prepare_group, under, Cx}
 crates/cpl-items/src/decls.rs	use context::{ContextDecl, CtxField}
@@ -607,7 +608,9 @@ crates/cpl-items/src/decls/collect.rs	fn prepare
 crates/cpl-items/src/decls/collect.rs	fn prepare_read
 crates/cpl-items/src/decls/collect.rs	fn prepare_renumbered
 crates/cpl-items/src/decls/collect.rs	struct Prepared
+crates/cpl-items/src/decls/collect.rs	use loaded::LayerFacts
 crates/cpl-items/src/decls/collect.rs	use merge::{prepare_by_groups, prepare_group, under, Cx}
+crates/cpl-items/src/decls/collect/loaded.rs	struct LayerFacts
 crates/cpl-items/src/decls/collect/merge.rs	fn prepare_by_groups
 crates/cpl-items/src/decls/collect/merge.rs	fn prepare_group
 crates/cpl-items/src/decls/collect/merge.rs	fn under

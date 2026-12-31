@@ -1,0 +1,139 @@
+//! A library's layer made again from its answers (items.md A3 (e)): what a program's layer
+//! reads of it beside its declarations, written with no map and no tree.
+use super::layer::Layer;
+use super::{Answers, BadAnswers, Decls, Form, ModId, Named, Prepared, Reader};
+use crate::sym::Syms;
+use crate::syntax_ref::Syntax;
+use cpl_base::ids::ItemId;
+use cpl_diag::Span;
+use cpl_syntax::ast::AstNode as _;
+use std::collections::BTreeSet;
+use std::sync::Arc;
+
+/// What a program's layer reads of a library beside its declarations (A3 (c)).
+#[derive(Clone, PartialEq, Default)]
+pub struct LayerFacts {
+    /// Each module's own names, by name.
+    pub own: Vec<Vec<(String, Named)>>,
+    /// Each module's public names, sorted.
+    pub public: Vec<Vec<String>>,
+    /// The record shapes, row bounds and `without` forms the library writes, sorted.
+    pub shapes: Vec<Vec<String>>,
+    pub rows: Vec<Vec<String>>,
+    pub forms: Vec<crate::records::Form>,
+    /// Each record shape the library writes, with the modules that write it, by shape.
+    pub writers: Vec<(Vec<String>, Vec<ModId>)>,
+    pub variadics: Vec<(String, Vec<String>)>,
+    /// The item the core's record forms are read at, when there are any: the core's first.
+    pub records_at: Option<ItemId>,
+    /// Each module's rule items (`rules::rule_form`), in order.
+    pub rule_items: Vec<Vec<ItemId>>,
+    /// Their trees, written as their text.
+    pub rule_syntax: Syntax,
+}
+
+impl LayerFacts {
+    /// `p`'s, its rule items' trees taken from `mods`, the modules it was made of.
+    pub fn of(p: &Prepared, mods: &[crate::modules::Module]) -> LayerFacts {
+        let rule_items: Vec<Vec<ItemId>> = (p.rules.iter())
+            .map(|fs| fs.iter().map(|(i, _)| i.clone()).collect())
+            .collect();
+        let ruled: BTreeSet<&ItemId> = rule_items.iter().flatten().collect();
+        let trees = (mods.iter().flat_map(|m| m.items.iter()))
+            .filter(|it| ruled.contains(&it.id))
+            .map(|it| (it.id.clone(), it.item.syntax().clone()));
+        let own = (p.own.iter()).map(|m| {
+            let mut v: Vec<(String, Named)> = m.iter().map(|(n, x)| (n.clone(), *x)).collect();
+            v.sort_by(|a, b| a.0.cmp(&b.0));
+            v
+        });
+        let public = (p.public.iter()).map(|m| {
+            let mut v: Vec<String> = m.iter().cloned().collect();
+            v.sort();
+            v
+        });
+        let mut writers: Vec<(Vec<String>, Vec<ModId>)> = (p.writers.iter())
+            .map(|(s, by)| (s.clone(), by.clone()))
+            .collect();
+        writers.sort_by(|a, b| a.0.cmp(&b.0));
+        LayerFacts {
+            own: own.collect(),
+            public: public.collect(),
+            shapes: p.shapes.clone(),
+            rows: p.rows.clone(),
+            forms: p.forms.clone(),
+            writers,
+            variadics: p.variadics.clone(),
+            records_at: p.records.first().map(|(i, _)| i.clone()),
+            rule_syntax: Syntax::of_items(trees),
+            rule_items,
+        }
+    }
+}
+
+impl Prepared {
+    /// A library's layer from its declarations' answers and `facts`. Its own read forms are
+    /// not among them: only std's groups read those, and a program reads `rules`.
+    pub fn rebuilt(a: Answers<'_>, facts: &LayerFacts) -> Result<Prepared, BadAnswers> {
+        let mut d = Decls::rebuilt(a)?;
+        let f = facts;
+        let written = (&f.shapes[..], &f.rows[..], &f.forms[..]);
+        let records = record_forms(f.records_at.as_ref(), written, &mut d.syms);
+        let mut rules = Vec::new();
+        for items in &f.rule_items {
+            let mut fs = Vec::new();
+            for i in items {
+                let it = (f.rule_syntax.tree(i).cloned())
+                    .and_then(cpl_syntax::ast::Item::cast)
+                    .ok_or_else(|| BadAnswers(format!("rule item {i:?}: no tree")))?;
+                let mut reader = Reader {
+                    syms: &mut d.syms,
+                    unread: Vec::new(),
+                };
+                fs.push((i.clone(), reader.item(&it).0));
+            }
+            rules.push(fs);
+        }
+        let own = f.own.iter().map(|m| m.iter().cloned().collect());
+        let public = f.public.iter().map(|m| m.iter().cloned().collect());
+        Ok(Prepared {
+            read: Arc::default(),
+            rules: Arc::new(rules),
+            d,
+            own: Layer::over(vec![Arc::new(own.collect())]),
+            public: Layer::over(vec![Arc::new(public.collect())]),
+            shapes: f.shapes.clone(),
+            rows: f.rows.clone(),
+            forms: f.forms.clone(),
+            records,
+            writers: f.writers.iter().cloned().collect(),
+            variadics: f.variadics.clone(),
+        })
+    }
+}
+
+/// The record shapes, row bounds and `without` forms a library writes.
+type Written<'a> = (
+    &'a [Vec<String>],
+    &'a [Vec<String>],
+    &'a [crate::records::Form],
+);
+
+/// The core's generated declarations: each record shape's struct, each row bound's trait and
+/// each `without` form's trait (R02.5.2, R08.4.1), as forms of the core's first item `at`.
+pub(super) fn record_forms(
+    at: Option<&ItemId>,
+    (shapes, rows, forms): Written<'_>,
+    syms: &mut Syms,
+) -> Vec<(ItemId, Form)> {
+    let Some(at) = at else {
+        return Vec::new();
+    };
+    let span = Span::new(0, 0);
+    let mut fs: Vec<Form> = (crate::records::structs(shapes, syms, span).into_iter())
+        .map(Form::Struct)
+        .collect();
+    fs.extend((crate::records::row_traits(rows, syms, span).into_iter()).map(Form::Trait));
+    fs.extend((crate::records::without_traits(forms, syms, span).into_iter()).map(Form::Trait));
+    fs.into_iter().map(|f| (at.clone(), f)).collect()
+}

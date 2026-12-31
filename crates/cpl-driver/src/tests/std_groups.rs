@@ -374,3 +374,38 @@ fn std_rebuilt_from_its_answers_is_std() {
         assert!(Decls::rebuilt(a).is_err());
     }
 }
+
+/// Std's layer made again from its answers, each written and read back first, is std's
+/// (items.md A3 (e)): what `Db::preload` will load.
+#[test]
+fn std_loaded_from_its_written_answers_is_std() {
+    use cpl_items::decls::{Answers, ItemRows, LayerFacts, Prepared};
+    fn trip<T: cpl_persist::Encode + cpl_persist::Decode + Clone + 'static>(x: &T) -> T {
+        let bytes = cpl_persist::single(x.clone()).expect("encodes");
+        cpl_persist::read_single(&bytes)
+            .expect("decodes")
+            .expect("holds it")
+    }
+    let db = crate::tests::warm();
+    let (mods, reads, records) = crate::front::std_reads(&db).unwrap();
+    let whole = cpl_items::decls::read::prepare_read(&mods, &reads, &records, 0);
+    let d = &whole.d;
+    let rows = ItemRows::of(d);
+    let items: Vec<_> = (rows.items())
+        .map(|i| (i.clone(), std::sync::Arc::new(trip(&rows.signature(d, i)))))
+        .collect();
+    let modules: Vec<_> = (0..d.module_names.len())
+        .map(|m| trip(&ModuleAnswer::of(d, ModId(m))))
+        .collect();
+    let facts = trip(&LibFacts::of(d));
+    let layer = trip(&LayerFacts::of(&whole, &mods));
+    let answers = Answers {
+        syntax: trip(&d.syntax),
+        items: &items,
+        modules: &modules,
+        facts: &facts,
+    };
+    let loaded = Prepared::rebuilt(answers, &layer).expect("rebuilds");
+    assert!(loaded.d == *d);
+    assert!(loaded == whole);
+}

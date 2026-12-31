@@ -84,6 +84,19 @@ impl Syntax {
         Arc::make_mut(&mut self.0).insert(item.clone(), root);
         node_ref(item, n)
     }
+    /// Each item's tree, rooted at the item, as `refer` keeps it.
+    pub(crate) fn of_items(items: impl IntoIterator<Item = (ItemId, SyntaxNode)>) -> Syntax {
+        let rooted = items.into_iter().map(|(i, mut n)| {
+            while let Some(p) = n.parent() {
+                n = p;
+            }
+            (i, n)
+        });
+        Syntax(Arc::new(rooted.collect()))
+    }
+    pub(crate) fn tree(&self, item: &ItemId) -> Option<&SyntaxNode> {
+        self.0.get(item)
+    }
     pub(crate) fn merged<'a>(parts: impl IntoIterator<Item = &'a Syntax>) -> Syntax {
         let mut s = Syntax::default();
         for p in parts {

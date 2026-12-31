@@ -563,9 +563,14 @@ A3's steps toward loading std from its answers (settled 12-31, before the code):
   overloads and place pairs are in its answer, their I7 home. One-pass std indexes its impls
   and orders its name tables in place order too (`by_place_frozen`), the order the rows already
   had, so the two are equal: `std_rebuilt_from_its_answers_is_std`.
-- (e) `Prepared::rebuilt` adds what a program's layer reads beside `d` (the rest of (c)). It is
-  the consumer that makes `signature` a query; A3's export then writes (a)-(c) and
-  `Db::preload` reads them back.
+- (e) `Prepared::rebuilt`, done: std's layer from (a)-(d) and `LayerFacts`, the rest of (c):
+  each module's own and public names, the record shapes, rows, `without` forms and writers, the
+  variadics, and the rule items as their text, read again into `rules` on load. The core's record
+  forms are made again from the shapes (`record_forms`, which collecting calls too). Whole std
+  keeps no `read`: only std's groups read it. `std_loaded_from_its_written_answers_is_std` writes
+  and reads back every answer first, so it is what a load will make.
+- (f) A3's export writes (a)-(e) through `cpl-persist` and `Db::preload` reads them; `signature`
+  and `module_index` become the queries the export reads.
 
 The checker's K8 (check.md section 8) is I3–I6. The library artifact is specified in
 `std-artifact.md` (migration steps p1.11 and p1.12, after I6); library items carry a `LibId`.
