@@ -5,6 +5,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Install } from '@/components/install';
 import { LiveCode } from '@/components/live-code';
+import { ReadingAnchor } from '@/components/reading-anchor';
 import { Runner } from '@/components/runner';
 import { source } from '@/lib/source';
 
@@ -21,6 +22,7 @@ export default async function Page({ params }: Props) {
       <DocsDescription>{page.data.description}</DocsDescription>
       <DocsBody className={page.url.startsWith('/docs/ref/std/') ? 'std-reference' : undefined}>
         <MDX components={{ ...defaultMdxComponents, Card, Cards, Install, LiveCode, Runner }} />
+        <ReadingAnchor />
       </DocsBody>
     </DocsPage>
   );

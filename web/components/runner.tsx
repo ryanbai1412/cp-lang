@@ -1,7 +1,7 @@
 'use client';
 
 import { AlignLeft, Check, Copy, Loader2, Play, RotateCcw, Share2, Square } from 'lucide-react';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CodeEditor } from '@/components/editor/code-editor';
 import { SettingsButton } from '@/components/editor/settings';
 import { PlaygroundSplit, SamplePanel } from '@/components/sample-panel';
@@ -9,6 +9,7 @@ import { useSamples } from '@/components/use-samples';
 import { type Status, StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { useDraft } from '@/lib/draft';
+import { defaults } from '@/lib/editor-settings';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -63,7 +64,41 @@ export function formatDiagnostics(diagnostics: LspDiagnostic[]): string {
     .join('\n\n');
 }
 
-export function Runner({ source: initial, setup = '', stdin: initialStdin = '', cases, status, caption, className, editorHeight, playgroundLink = true,
+export function Runner(props: RunnerProps) {
+  return props.compact ? <Example {...props} /> : <Workspace {...props} />;
+}
+
+// Reference pages can have hundreds of examples. Leave their text searchable and
+// reserve the toolbar and line heights, but only start editors near the viewport.
+function Example(props: RunnerProps) {
+  const host = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState<'nearby' | 'requested'>();
+  useEffect(() => {
+    if (active === 'requested') host.current?.querySelector<HTMLElement>('.cm-content')?.focus();
+    if (active) return;
+    if (!('IntersectionObserver' in window)) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) setActive((value) => value ?? 'nearby');
+    }, { rootMargin: '600px' });
+    observer.observe(host.current!);
+    return () => observer.disconnect();
+  }, [active]);
+  return (
+    <div ref={host} className="not-prose">
+      {active ? <Workspace {...props} /> : (
+        <button type="button" onClick={() => setActive('requested')} onFocus={() => setActive('requested')}
+          className="block w-full overflow-hidden rounded-xl border bg-card text-left shadow-sm">
+          <span className="block h-12 border-b" />
+          {props.setup && <span className="block h-8 border-b" />}
+          <span className="sr-only">Edit example: </span>
+          <span className="block whitespace-pre px-10 py-3 font-mono leading-[1.6]" style={{ fontSize: defaults.fontSize }}>{props.source}</span>
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Workspace({ source: initial, setup = '', stdin: initialStdin = '', cases, status, caption, className, editorHeight, playgroundLink = true,
   shareMenu = false, checkOnLoad = false, compact = false, run: runnable = true, build: buildable = false }: RunnerProps) {
   const legacy = useMemo(() => cases && ({ initial, scope: `src:${setup}`, convert: (src: string) => src }), [cases, initial, setup]);
   const [source, setSource] = useDraft(initial, `src:${cases ? JSON.stringify(cases) : setup}`, legacy);

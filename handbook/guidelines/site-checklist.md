@@ -62,7 +62,8 @@ No route is wider than 390 px; pages stay within the size budgets in `plan/domai
 
 - **Why:** readers arrive from phones and slow links, and leave before a large page renders.
 - **Example:** every route fits 390 px. The playground checks on open and downloads the compiler once; the home page and tour do not fetch it on load. Slow navigation keeps a page outline visible. The first playground error appears within 2 s of typing; a warm sample Run takes at most 500 ms from shortcut to visible output (median of three).
-- **Enforced by:** `web/tests/phone.mjs`, `web/tests/page-weight.mjs`, `web/tests/smoke.mjs`, `web/tests/search-tasks.mjs`, `web/tests/resilience.mjs`, `web/scripts/wasm-size.mjs` (the total cap, and on CI each crate's gzipped budget in `web/scripts/wasm-crate-budgets.json`, naming the owning lane), `web/scripts/budgets.mjs`.
+- **Responsiveness:** on a cold open or search navigation at 390 and 1280 px, no main-thread task exceeds 400 ms and the sum of time beyond 50 ms per task stays under 650 ms. These are regression ceilings, not targets. A reference link must land with the heading visible. Start only nearby examples (at most eight editors on open), keeping the offscreen source searchable.
+- **Enforced by:** `web/tests/phone.mjs`, `web/tests/page-weight.mjs`, `web/tests/responsiveness.mjs`, `web/tests/smoke.mjs`, `web/tests/search-tasks.mjs`, `web/tests/resilience.mjs`, `web/scripts/wasm-size.mjs` (the total cap, and on CI each crate's gzipped budget in `web/scripts/wasm-crate-budgets.json`, naming the owning lane), `web/scripts/budgets.mjs`.
 
 ## site/R8: Design chapters cite the spec
 

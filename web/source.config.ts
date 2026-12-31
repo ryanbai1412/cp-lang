@@ -12,7 +12,7 @@ const cpGrammar = JSON.parse(
 export const docs = defineDocs({ dir: 'content/docs' });
 export const learn = defineDocs({ dir: 'content/learn' });
 
-type Node = { type: string; lang?: string; meta?: string | null; value?: string; children?: Node[] };
+type Node = { type: string; lang?: string; meta?: string | null; value?: string; children?: Node[]; tagName?: string };
 
 // A `//---` line splits a fence into a setup, shown collapsed, and the code shown.
 function sourceAttrs(value = '') {
@@ -122,10 +122,30 @@ function remarkLive() {
   };
 }
 
+// Keep headings in normal flow for hash links and the table of contents.
+// Body layout can wait until that entry gets near the viewport.
+function rehypeReferenceEntries() {
+  return (tree: Node, file: { path: string }) => {
+    if (!relative(process.cwd(), file.path).replaceAll('\\', '/').startsWith('content/docs/ref/std/')) return;
+    const children: Node[] = [];
+    let body: Node[] | undefined;
+    for (const child of tree.children ?? []) {
+      if (child.tagName === 'h3' || child.tagName === 'h4') {
+        body = [];
+        const entry = { type: 'element', tagName: 'div', properties: { className: ['reference-entry'] }, children: body };
+        children.push(child, entry);
+      } else {
+        (body ?? children).push(child);
+      }
+    }
+    tree.children = children;
+  };
+}
+
 export default defineConfig({
   mdxOptions: {
     remarkPlugins: [[remarkMath, { singleDollarTextMath: false }], remarkLive, remarkRun, remarkDecisions],
-    rehypePlugins: (v) => [rehypeKatex, ...v],
+    rehypePlugins: (v) => [rehypeKatex, ...v, rehypeReferenceEntries],
     rehypeCodeOptions: {
       themes: { light: 'github-light-default', dark: 'github-dark-default' },
       langs: [{ ...cpGrammar, name: 'cp', aliases: ['cplang'] }, 'cpp', 'python', 'java', 'rust', 'sh', 'json'],

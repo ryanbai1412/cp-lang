@@ -113,9 +113,9 @@ await box.waitFor({ state: 'hidden' });
 if (process.env.SEARCH_SHOTS) await page.screenshot({ path: `${process.env.SEARCH_SHOTS}/loading-docs.png` });
 article.resolve();
 await page.waitForURL(/\/std\/graph\/?#dijkstra$/);
-await page.locator('#dijkstra + p').filter({ hasText: 'dijkstra(g, from)' }).waitFor();
+await page.locator('#dijkstra + .reference-entry > p').filter({ hasText: 'dijkstra(g, from)' }).waitFor();
 await placeholder.waitFor({ state: 'detached' });
-const signature = page.locator('#dijkstra + p + figure');
+const signature = page.locator('#dijkstra + .reference-entry > p + figure').first();
 assert.equal(await signature.getByRole('region').evaluate((el) => el.scrollWidth > el.clientWidth), false, 'phone signature scrolls sideways');
 assert.ok(await signature.evaluate((block) => {
   const button = block.querySelector('button').getBoundingClientRect();
