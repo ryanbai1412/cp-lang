@@ -313,14 +313,21 @@ function renderItem(item, level, prefix, parentDoc, index, module, ctx, shared =
   // What spec/lib/inventory.md says it is called in C++, Python, Rust or ACL.
   const elsewhere = (item.aliases ?? []).map(cell).join(', ');
   const recipes = (!prefix && item.kind !== 'impl' && item.kind !== 'field' && ctx.recipes.get(item.name)) || [];
-  if (facts.length || elsewhere || recipes.length) {
+  // A fact that is a whole program (`empty: \`domain V = 0..2; ...; p[0] == None\``) is a code
+  // block of one statement a line after the table, not a table cell wrapped mid-statement.
+  const label = (k) => `**${k[0].toUpperCase()}${k.slice(1)}**`;
+  const program = (v) => /^`[^`]+;\s[^`]+`$/.test(v.trim());
+  const rows = facts.filter(([k, v]) => k === 'cost' || !program(v));
+  if (rows.length || elsewhere || recipes.length) {
     lines.push('| | |', '|---|---|');
-    for (const [k, v] of facts)
-      lines.push(`| **${k[0].toUpperCase()}${k.slice(1)}** | ${linked(ctx.math(v, name, k === 'cost'), item.links ?? []).replace(/\|/g, '\\|')} |`);
+    for (const [k, v] of rows)
+      lines.push(`| ${label(k)} | ${linked(ctx.math(v, name, k === 'cost'), item.links ?? []).replace(/\|/g, '\\|')} |`);
     if (elsewhere) lines.push(`| **Elsewhere** | ${elsewhere} |`);
     if (recipes.length) lines.push(`| **Recipes** | ${recipes.map(([title, at]) => `[${title}](/docs/guides/recipes#${at})`).join(', ')} |`);
     lines.push('');
   }
+  for (const [k, v] of facts.filter((f) => !rows.includes(f)))
+    lines.push(`${label(k)}:`, '', '```cp', ...statements(v.trim().slice(1, -1)), '```', '');
   if (examples.length) {
     lines.push(examples.length > 1 ? 'Examples:' : 'Example:', '');
     for (const e of examples) lines.push(...renderExample(e, module, shared, ctx.ran, ctx.said, ctx.failing, `${module}.${name}`));
@@ -335,6 +342,24 @@ function renderItem(item, level, prefix, parentDoc, index, module, ctx, shared =
     lines.push(renderItem(m, Math.min(level + 1, 4), item.name, item.doc, index, module, ctx, memberShared));
   }
   return lines.join('\n');
+}
+
+// `a; f(b; c); "x; y"` as its top-level statements, split at each `;` outside brackets and strings.
+function statements(code) {
+  const out = [];
+  let depth = 0, quote = '', start = 0;
+  for (let i = 0; i < code.length; i++) {
+    const c = code[i];
+    if (quote) quote = c === quote && code[i - 1] !== '\\' ? '' : quote;
+    else if (c === '"' || c === "'") quote = c;
+    else if ('([{'.includes(c)) depth++;
+    else if (')]}'.includes(c)) depth--;
+    else if (c === ';' && depth === 0) {
+      out.push(code.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  return [...out, code.slice(start).trim()].filter(Boolean);
 }
 
 const memberExamples = (item) => (item.members ?? []).flatMap((m) => ownDoc(m, item.doc).examples);

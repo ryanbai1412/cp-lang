@@ -33,5 +33,10 @@
    "summary": "searching what a sorted lookup does, `first element not less than x`, finds algebra, heap and a guide, not `first_ge`: the alias table knew only library names (`lower_bound`, `bisect_left`)",
    "evidence": "search `first element not less than x` -> /docs/ref/std/algebra, /docs/ref/std/heap, /docs/guides/types-and-control",
    "fix": "spec/lib/inventory.md's 'In plain words' table: comparison phrasings for first_ge/first_gt/last_le/last_lt and `sort descending` for sort. Task top-1 67.7% to 73.3%, floor back to 70%",
+   "status": "fixed"},
+  {"id": "ref-code-facts-one-line", "task": "read-dijkstra", "surface": "reference", "cause": "explain", "kind": "hesitation",
+   "summary": "an entry's Empty and Ties rows are whole programs squeezed into one table cell (`domain V = 0..2; domain E = 0..1; let es: ...; p[0] == None and p[1] == None`), wrapped mid-statement",
+   "evidence": "/docs/ref/std/graph#dijkstra at 1280px: Empty and Ties cells each 3 lines of `;`-joined code",
+   "fix": "gen-ref writes a fact that is a program as a code block below the rows, one statement a line (site/R4); 760 facts across std",
    "status": "fixed"}
 ]}
