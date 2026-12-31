@@ -91,6 +91,17 @@ pub(crate) enum Op {
         c: Reg,
         t: u32,
     },
+    /// A comparison `Row` over `o`s and the jump its result decides, in one op: `d` is set as
+    /// the row sets it, then the flow goes to `t` when it is `when`.
+    CmpJump {
+        op: Intr,
+        o: ops::Operand,
+        d: Reg,
+        a: Reg,
+        b: Reg,
+        t: u32,
+        when: bool,
+    },
     JumpIf {
         c: Reg,
         t: u32,

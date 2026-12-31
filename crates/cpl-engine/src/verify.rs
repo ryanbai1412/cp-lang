@@ -173,6 +173,9 @@ fn block(c: &Code, b: usize, frame: u32, body: bool) -> Result<(), String> {
                 ));
             }
             Op::Row { op: r, k, .. } => row(r, k).map_err(|e| format!("op {i} {op:?}: {e}"))?,
+            Op::CmpJump { op: r, o, .. } => {
+                row(r, ops::Kernel::Cmp(o)).map_err(|e| format!("op {i} {op:?}: {e}"))?
+            }
             _ => {}
         }
         if let Some((reads, writes)) = peep::effect(op, &c.places, &c.lays) {
