@@ -1,0 +1,110 @@
+//! `struct_head(s)` (items.md 7a (l), 2a): what a struct's uses read before its fields are
+//! converted, from its item's syntax alone: its parameters, the `const` ones among them, the
+//! domains each value owns, and an enum's variants. Field types, sets and defaults come after.
+use crate::attrs::Decorator;
+use crate::decls::forms::{Form, StructForm};
+use crate::decls::read::ModuleRead;
+use crate::sym::{Sym, Syms};
+use crate::ty::{StructId, Ty};
+use cpl_base::ids::{ItemId, ItemKey, ItemNo, NodeRef, Numbered};
+use cpl_ty::ty::DomId;
+
+/// A struct's head.
+#[derive(Clone, PartialEq, Debug)]
+pub struct StructHead {
+    pub name: String,
+    pub generics: Vec<String>,
+    /// Which of `generics` are `const P: Int` (R08.2.4).
+    pub value_params: Vec<usize>,
+    pub record: bool,
+    /// The word `@word(w)` names it by too (R06.4.15).
+    pub word: Option<String>,
+    /// Each parameter that is each value's own domain, the domain, and its size's syntax
+    /// (R04b.1.7).
+    pub owned: Vec<(usize, Ty, NodeRef)>,
+    /// An enum's variants, each its own struct (R02.7); none for a struct.
+    pub variants: Vec<(Sym, StructId)>,
+    /// An enum's variants' values, in order.
+    pub values: Vec<i64>,
+}
+
+/// Each struct module `read` declares, an enum's own before its variants', with its head.
+pub fn struct_heads(read: &ModuleRead, salt: u64) -> Vec<(StructId, StructHead)> {
+    let mut syms = Syms::default();
+    let (forms, _) = read.joined(&mut syms);
+    let mut out = Vec::new();
+    for (item, f) in &forms {
+        match f {
+            Form::Struct(sd) => out.push((id(salt, item, 0), head(&syms, item, sd))),
+            Form::Enum(e) => {
+                let structs = crate::synth::enum_structs(e, &mut syms);
+                let ids: Vec<StructId> = (0..structs.len() as u32)
+                    .map(|k| id(salt, item, k))
+                    .collect();
+                for (k, sd) in structs.iter().enumerate() {
+                    let mut h = head(&syms, item, sd);
+                    if k == 0 {
+                        h.variants = (e.variants.iter().zip(&ids[1..]))
+                            .map(|(v, s)| (v.name, *s))
+                            .collect();
+                        h.values = (0..e.variants.len() as i64).collect();
+                    }
+                    out.push((ids[k], h));
+                }
+            }
+            Form::Fn(_)
+            | Form::Trait(_)
+            | Form::Impl(_)
+            | Form::Alias(_)
+            | Form::Const { .. }
+            | Form::Context { .. }
+            | Form::Domain(_)
+            | Form::Use(_)
+            | Form::Stmt(_)
+            | Form::Other(_) => {}
+        }
+    }
+    out
+}
+
+/// The `at`-th struct `item` declares.
+fn id(salt: u64, item: &ItemId, at: u32) -> StructId {
+    let key = ItemKey {
+        item: item.clone(),
+        at,
+    };
+    StructId::of(ItemNo::of_key(salt, &key))
+}
+
+fn head(syms: &Syms, item: &ItemId, sd: &StructForm) -> StructHead {
+    let word = sd.attrs.iter().find(|x| x.attr == Decorator::Word);
+    // A struct's domains are the first its item declares, in order.
+    let owned = (sd.domains.iter())
+        .filter_map(|(n, size)| Some((sd.generics.iter().position(|g| g == n)?, size)))
+        .zip(0u32..)
+        .map(|((k, size), nth)| {
+            let d = DomId {
+                item: item.clone(),
+                body: None,
+                nth,
+            };
+            (k, Ty::Dom(d), crate::syntax_ref::node_ref(item, size))
+        })
+        .collect();
+    StructHead {
+        name: syms.text(sd.name).to_string(),
+        generics: sd
+            .generics
+            .iter()
+            .map(|g| syms.text(*g).to_string())
+            .collect(),
+        value_params: (sd.value_params.iter())
+            .filter_map(|v| sd.generics.iter().position(|g| g == v))
+            .collect(),
+        record: sd.record,
+        word: word.and_then(|x| x.name_arg()),
+        owned,
+        variants: Vec::new(),
+        values: Vec::new(),
+    }
+}

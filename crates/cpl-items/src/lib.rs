@@ -20,6 +20,7 @@ pub mod records;
 pub mod scope;
 pub mod seed;
 mod show;
+pub mod sig;
 pub mod solve;
 pub mod sym;
 pub mod syntax_ref;

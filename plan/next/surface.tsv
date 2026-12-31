@@ -761,6 +761,7 @@ crates/cpl-items/src/lib.rs	mod paths
 crates/cpl-items/src/lib.rs	mod records
 crates/cpl-items/src/lib.rs	mod scope
 crates/cpl-items/src/lib.rs	mod seed
+crates/cpl-items/src/lib.rs	mod sig
 crates/cpl-items/src/lib.rs	mod solve
 crates/cpl-items/src/lib.rs	mod sym
 crates/cpl-items/src/lib.rs	mod syntax_ref
@@ -821,6 +822,8 @@ crates/cpl-items/src/scope.rs	struct Modules
 crates/cpl-items/src/scope.rs	struct OwnNames
 crates/cpl-items/src/scope.rs	struct Scope
 crates/cpl-items/src/seed.rs	struct Seed
+crates/cpl-items/src/sig.rs	fn struct_heads
+crates/cpl-items/src/sig.rs	struct StructHead
 crates/cpl-items/src/solve.rs	fn blanket_holds
 crates/cpl-items/src/solve.rs	fn head_impl
 crates/cpl-items/src/solve.rs	fn result_sccs
