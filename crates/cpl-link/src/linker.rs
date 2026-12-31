@@ -129,16 +129,21 @@ impl<'a> Linker<'a> {
                 .push(cpl_ir::prog::Growth::Dispatch { name, at });
             return Step::Stop;
         }
-        match self.instance(&key, f) {
+        let made = self.v.bodies.instance(&key);
+        self.take_made(&key, &made);
+        match made.inst.clone() {
             Some(inst) => Step::Made(Box::new(self.number(inst))),
             None => Step::Stop,
         }
     }
     /// Instance `key` of body `f` as the key alone makes it, or nothing where it is refused.
-    fn instance(&mut self, key: &InstKey, f: &Func<Ty>) -> Option<Instance> {
+    pub(crate) fn instance(&mut self, key: &InstKey, f: &Func<Ty>) -> Option<Instance> {
         // A fn used at a domain declared in its own body: inside that instance the type
         // argument and the local domain would be one type with two sizes. A run-time value
         // has to be keyed by its binding for this to run; until then it is refused.
+        let named = crate::doms::key_tys(&key.targs, &key.sets);
+        self.take_doms(&named);
+        named.iter().for_each(|t| self.shape(t, key.checks));
         let owner = match &key.func {
             FuncKey::Lambda(_) => f.maker.as_ref().and_then(FuncKey::decl),
             k => k.decl(),
@@ -146,7 +151,10 @@ impl<'a> Linker<'a> {
         let mut doms = Vec::new();
         key.targs.iter().for_each(|t| doms_of(t, &mut doms));
         let domains = &self.cache.taken.domains;
-        if let Some(d) = (doms.iter()).find(|d| owner.is_some() && domains[*d].owner == owner) {
+        let own = |d: &&cpl_ty::ty::DomId| {
+            owner.is_some() && domains.get(*d).is_some_and(|x| x.owner == owner)
+        };
+        if let Some(d) = doms.iter().find(own) {
             self.errors.push(
                 Unbuilt::DomainTypeArg {
                     func: f.name.clone(),

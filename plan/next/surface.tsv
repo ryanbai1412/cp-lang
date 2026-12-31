@@ -916,6 +916,8 @@ crates/cpl-link/src/inputs.rs	struct ImplHead
 crates/cpl-link/src/inputs.rs	trait Generics
 crates/cpl-link/src/inputs.rs	trait LinkInputs
 crates/cpl-link/src/inputs.rs	trait Summaries
+crates/cpl-link/src/instance.rs	fn instance
+crates/cpl-link/src/instance.rs	struct Made
 crates/cpl-link/src/lib.rs	fn link
 crates/cpl-link/src/lib.rs	struct Inputs
 crates/cpl-link/src/lib.rs	struct Roots
@@ -923,6 +925,7 @@ crates/cpl-link/src/lib.rs	use canon::canonicalize
 crates/cpl-link/src/lib.rs	use cpl_ir::prog::{parts, CSet, CTy, InstKey, Program}
 crates/cpl-link/src/lib.rs	use events::add_events
 crates/cpl-link/src/lib.rs	use inputs::{Chosen, Generics, ImplHead, LinkInputs, Summaries}
+crates/cpl-link/src/lib.rs	use instance::{instance, Made}
 crates/cpl-link/src/lib.rs	use reach::{join_adds, Reachable, Reached}
 crates/cpl-link/src/lib.rs	use sets::{grow, Grown, Of, Pend}
 crates/cpl-link/src/reach.rs	fn join_adds

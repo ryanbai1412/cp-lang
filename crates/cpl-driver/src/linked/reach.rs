@@ -158,6 +158,29 @@ pub(crate) fn grown(db: &Db, ctx: &LinkCtx, at: &cpl_link::Pend) -> cpl_link::Gr
     answered(db, read)
 }
 
+/// `instance(ctx, key)`: instance `key` as its key alone makes it in the link `ctx` names, its
+/// callees and consts by its own numbers, which only a job's reach numbers (ir.md 2b).
+pub(crate) struct InstanceOf;
+impl Query for InstanceOf {
+    type Key = (LinkCtx, cpl_link::InstKey);
+    type Value = Shared<cpl_link::Made>;
+    const NAME: &'static str = "instance";
+    const STAGE: Topic = Topic::Link;
+    fn compute(db: &Computing<Self>, (ctx, key): &Self::Key) -> Result<Self::Value, DbError> {
+        in_link(db, ctx, |r, values, trace| {
+            r.with_inputs(trace, values, |v| {
+                Shared(Arc::new(cpl_link::instance(v, key)))
+            })
+        })
+    }
+}
+
+/// Instance `key` in the link `ctx` names (`instance`): none made where it has no answer.
+pub(crate) fn instance(db: &Db, ctx: &LinkCtx, key: &cpl_link::InstKey) -> Arc<cpl_link::Made> {
+    let read = db.get::<InstanceOf>(&(ctx.clone(), key.clone()));
+    answered_or(db, read.map(|s| s.0), Arc::default())
+}
+
 /// `link_top(ctx)`: what every link from `ctx`'s top level shares, made once.
 pub(crate) struct LinkTopOf;
 impl Query for LinkTopOf {

@@ -49,6 +49,15 @@ impl Taken {
     pub(crate) fn body<'a>(&mut self, v: &Inputs<'a>, k: &FuncKey) -> Option<Body<'a>> {
         let fns = v.fns;
         let given = fns.generic(k);
+        // A lambda is made with the body group it is written in.
+        if let FuncKey::Lambda(l) = k {
+            let g = group(l.owner, l.copy);
+            if given.is_none() && self.ask(&g) {
+                if let Some(r) = v.bodies.body(&g) {
+                    self.take(v, &g, &r);
+                }
+            }
+        }
         if self.ask(k) {
             if let Some(r) = v.bodies.body(k) {
                 self.take(v, k, &r);

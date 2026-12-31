@@ -606,6 +606,9 @@ impl<'a> Reached<'a> {
 }
 
 impl inst::Reachable for Reached<'_> {
+    fn instance(&self, key: &inst::InstKey) -> Arc<inst::Made> {
+        linked::instance(self.keyed.db(), &self.ctx, key)
+    }
     fn grown(&self, at: &inst::Pend) -> inst::Grown {
         linked::grown(self.keyed.db(), &self.ctx, at)
     }

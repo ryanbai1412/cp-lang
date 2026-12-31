@@ -15,6 +15,7 @@ pub(crate) struct Instances {
 
 /// One instance as its key alone makes it, with no job: its body calls `callees[i]` as
 /// `Target::Inst(i)` and reads const `consts[c]` as the global after the top level's `c`th.
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Instance {
     pub(crate) func: Func<CTy>,
     pub(crate) callees: Vec<InstKey>,

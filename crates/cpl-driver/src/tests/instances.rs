@@ -42,6 +42,9 @@ fn unlowered_key_is_reported_once() {
         fn grown(&self, at: &inst::Pend) -> inst::Grown {
             self.0.grown(at)
         }
+        fn instance(&self, key: &inst::InstKey) -> Arc<inst::Made> {
+            self.0.instance(key)
+        }
     }
     let (db, root) = alone("fn g() -> Int = 1\nprint(g())\n", &Roots::std());
     let build = Build::program(None, Checks::CHECKED);
@@ -260,4 +263,28 @@ fn a_second_link_of_a_build_grows_no_closure_set_again() {
     let n = |q: &str| after.get(q).copied().unwrap_or(0) - before.get(q).copied().unwrap_or(0);
     assert!(before.get("grown").copied().unwrap_or(0) > 0);
     assert_eq!(n("grown"), 0);
+}
+
+/// An instance is keyed by no job: a session build, whose roots are every callable fn, reads
+/// the `instance` answer of each instance a run build of the same program made, and makes only
+/// those of the roots the run did not reach.
+#[test]
+fn a_session_build_makes_no_instance_a_run_build_made() {
+    let src = "fn twice(f: Int -> Int, x: Int) -> Int:\n    f(f(x))\n\nprint(twice((y: Int) => y + 1, 1))\n";
+    let (db, root) = alone(src, &Roots::std());
+    let run = Build::program(None, Checks::CHECKED);
+    let ran = crate::found::found(&db, &root, &run, Some(false)).unwrap();
+    let ran = ran.linked.expect("linked").insts.len();
+    let before = db.computed();
+    let session = Build {
+        roots: RootSet::Callable,
+        ..run
+    };
+    let f = crate::found::found(&db, &root, &session, Some(false)).unwrap();
+    let p = f.linked.expect("linked");
+    assert!(p.errors.is_empty(), "{:?}", p.errors);
+    let after = db.computed();
+    let n = |q: &str| after.get(q).copied().unwrap_or(0) - before.get(q).copied().unwrap_or(0);
+    assert!(before.get("instance").copied().unwrap_or(0) >= ran);
+    assert_eq!(n("instance"), p.insts.len() - ran);
 }

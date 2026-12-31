@@ -28,8 +28,7 @@ impl Pend {
             Pend::Call(_, targs, sets, _) => (&targs[..], &sets[..]),
             Pend::Global(..) => return Vec::new(),
         };
-        let members = sets.iter().flatten().map(|k| CTy::Clo(Box::new(k.clone())));
-        targs.iter().cloned().chain(members).collect()
+        crate::doms::key_tys(targs, sets)
     }
 }
 

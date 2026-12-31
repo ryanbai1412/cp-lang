@@ -47,6 +47,8 @@ pub trait Reachable {
     /// The copy of `g` whose read params' written types take the lent marks `shapes` gives
     /// them (ownership.md 3b.1): its number and body, or `None` where `g` runs as declared.
     fn lent_copy(&self, g: FnId, shapes: &[Option<Ty>]) -> Option<(u64, Arc<Reached>)>;
+    /// Instance `key` as its key alone makes it, its `instance` answer (`instance::instance`).
+    fn instance(&self, key: &cpl_ir::prog::InstKey) -> Arc<crate::Made>;
     /// `at`'s closure sets as its `grown` answer settles them (`sets::grow`).
     fn grown(&self, at: &crate::Pend) -> crate::Grown;
 }

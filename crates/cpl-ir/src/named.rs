@@ -26,3 +26,12 @@ impl Show for FuncKey {
         }
     }
 }
+
+/// The instance by its fn, then how many type arguments and sets it has.
+impl Show for crate::prog::InstKey {
+    fn show(&self, names: &dyn Names, out: &mut Shown) {
+        self.func.show(names, out);
+        out.count("targs", self.targs.len());
+        out.count("sets", self.sets.len());
+    }
+}

@@ -18,6 +18,8 @@ use table::{Instance, Instances};
 use taken::{Body, Taken};
 
 mod inputs;
+mod instance;
+pub use instance::{instance, Made};
 mod linker;
 mod log;
 mod named;
@@ -481,7 +483,7 @@ impl Linker<'_> {
                             let f = &*body;
                             self.making.captures_busy.insert(k.clone());
                             let env = Env {
-                                checks: self.v.checks,
+                                checks: k.checks,
                                 targs: &k.targs,
                                 sets: &k.sets,
                                 own: None,
@@ -515,26 +517,8 @@ impl Linker<'_> {
                     })
                     .collect();
                 let ss: Vec<CSet> = ss.iter().map(|s| self.set(s, env)).collect();
-                let out = CTy::Struct(*d, ts.clone(), ss.clone());
-                if !self.cache.shapes.structs.contains_key(&out) {
-                    self.cache.shapes.structs.insert(out.clone(), Vec::new());
-                    let fields = (self.v.structs)(*d);
-                    let inner = Env {
-                        checks: self.v.checks,
-                        targs: &ts,
-                        sets: &ss,
-                        own: None,
-                    };
-                    let fs = fields.iter().map(|t| self.ty(t, &inner)).collect();
-                    self.cache.shapes.structs.insert(out.clone(), fs);
-                    let own: Vec<Ty> = (0..ts.len()).map(Ty::Param).collect();
-                    let payloads: Vec<CTy> = (self.v.decls.payloads(*d).iter())
-                        .map(|p| self.ty(&Ty::Struct(*p, own.clone(), Vec::new()), &inner))
-                        .collect();
-                    if !payloads.is_empty() {
-                        self.cache.shapes.sums.insert(out.clone(), payloads);
-                    }
-                }
+                let out = CTy::Struct(*d, ts, ss);
+                self.shape(&out, env.checks);
                 out
             }
             Ty::Fn(ps, r, s) => CTy::Fn(
@@ -561,7 +545,7 @@ impl Linker<'_> {
         let mut targs: Vec<CTy> = f.targs.iter().map(|t| self.targ(t, env)).collect();
         self.take_arg_marks(f.decl, args, &mut targs);
         InstKey {
-            checks: self.v.checks,
+            checks: env.checks,
             func: match f.ctx {
                 0 if f.lent.iter().any(Option::is_some) => self.lent_key(f.decl, &f.lent),
                 0 => FuncKey::Decl(f.decl),
@@ -607,7 +591,7 @@ impl Linker<'_> {
                 // A fn item nothing calls is one value of the item, not of an instance (R08.1.10).
                 Some(match k.targs.contains(&CTy::Error) {
                     true => InstKey {
-                        checks: self.v.checks,
+                        checks: env.checks,
                         func: k.func,
                         targs: Vec::new(),
                         sets: Vec::new(),
@@ -620,7 +604,7 @@ impl Linker<'_> {
                 // A lambda written in a branch of a bound test this instance does not take is
                 // never made, so no set holds it (R08.2.9).
                 let at = Env {
-                    checks: self.v.checks,
+                    checks: env.checks,
                     targs: &targs,
                     sets: &[],
                     own: None,
@@ -649,7 +633,7 @@ impl Linker<'_> {
                     })
                     .collect();
                 Some(InstKey {
-                    checks: self.v.checks,
+                    checks: env.checks,
                     func: FuncKey::Lambda(*id),
                     targs,
                     sets,
@@ -697,7 +681,7 @@ impl Linker<'_> {
         match t {
             Target::Fn(f) => Some(self.fnref(f, args, env)),
             Target::Case => Some(InstKey {
-                checks: self.v.checks,
+                checks: env.checks,
                 func: FuncKey::Case,
                 targs: vec![],
                 sets: vec![],
@@ -765,7 +749,7 @@ impl Linker<'_> {
             fit_cty(p, w, &mut head);
         }
         let none = Env {
-            checks: self.v.checks,
+            checks: env.checks,
             targs: &[],
             sets: &[],
             own: None,
