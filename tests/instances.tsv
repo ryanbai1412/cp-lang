@@ -2389,7 +2389,7 @@ next/n_position_arith.cp	68	6	68
 next/n_q_01_question_extent.cp	41	2	41
 next/n_rand_01_rand_draws_one_stream_on_every_engine.cp	39	4	39
 next/n_range_01_step_is_its_own_member.cp	48	2	48
-next/n_range_02_open_and_stepped_walks.cp	59	3	59
+next/n_range_02_open_and_stepped_walks.cp	61	3	61
 next/n_range_03_domain_value_ends.cp	46	2	46
 next/n_range_eq.cp	51	2	51
 next/n_range_is_empty.cp	40	4	40
@@ -3109,7 +3109,7 @@ std-journeys/fenwick.cp	76	2	76
 std-journeys/hash-map.cp	121	4	121
 std-journeys/seg-tree.cp	175	3	175
 std-journeys/sorted-bag.cp	171	6	171
-std-journeys/sorted-set.cp	148	6	148
+std-journeys/sorted-set.cp	149	6	149
 std-journeys/subset.cp	71	4	71
 std-journeys/window.cp	63	2	63
 std-lazy/flip-action-on-a-segtree.cp	130	4	130
@@ -4723,7 +4723,7 @@ traits/Show/Settle--show.cp	104	5	104
 traits/Show/Slice--show.cp	45	2	45
 traits/Show/SortedBag--show.cp	100	2	100
 traits/Show/SortedMap--show.cp	101	3	101
-traits/Show/SortedRange--show.cp	105	2	105
+traits/Show/SortedRange--show.cp	106	2	106
 traits/Show/SortedSet--show.cp	88	2	88
 traits/Show/SparseFenwick2D--show.cp	119	4	119
 traits/Show/SparseIntervalMap--show.cp	113	4	113
