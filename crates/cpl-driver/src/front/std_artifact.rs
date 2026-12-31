@@ -78,24 +78,48 @@ fn hash(bytes: &[u8]) -> u64 {
     h.finish()
 }
 
+/// `source_hash(f)`: the hash of file `f`'s text, `None` while it has none; held so a run
+/// hashes each text once however many artifact reads and headers name it.
+pub(crate) struct SourceHashed;
+impl Query for SourceHashed {
+    type Key = FileId;
+    type Value = Option<u64>;
+    const NAME: &'static str = "source_hash";
+    const STAGE: Topic = Topic::Parse;
+    fn compute(db: &Computing<Self>, f: &FileId) -> Result<Option<u64>, DbError> {
+        Ok(db.input::<Source>(f)?.map(|t| hash(t.as_bytes())))
+    }
+}
+
+/// `std_text_hash()`: the hash of std's module names and texts, in load order: what an
+/// artifact's header must name.
+pub(crate) struct StdTextHashed;
+impl Query for StdTextHashed {
+    type Key = ();
+    type Value = u64;
+    const NAME: &'static str = "std_text_hash";
+    const STAGE: Topic = Topic::Parse;
+    fn compute(db: &Computing<Self>, _: &()) -> Result<u64, DbError> {
+        let mut h = StableHasher::new(0);
+        for name in db.input::<StdModules>(&())?.iter().flat_map(|m| m.iter()) {
+            h.write(name.as_bytes());
+            h.write_u8(0);
+            let text = db.get::<SourceHashed>(&std_file(name))?;
+            h.write_u64(text.unwrap_or_else(|| hash(b"")));
+        }
+        Ok(h.finish())
+    }
+}
+
 /// The hash of std's module names and texts, in load order: what an artifact's header must name.
 pub fn std_text_hash(db: &Db) -> Result<u64, DbError> {
-    let mut h = StableHasher::new(0);
-    for name in db.input::<StdModules>(&())?.iter().flat_map(|m| m.iter()) {
-        h.write(name.as_bytes());
-        h.write_u8(0);
-        let text = db.input::<Source>(&std_file(name))?.unwrap_or_default();
-        h.write_u64(hash(text.as_bytes()));
-    }
-    Ok(h.finish())
+    db.get::<StdTextHashed>(&())
 }
 
 /// What `db` holds now for the input `read` names: equal to `read` while the answers stand.
 fn now(db: &Db, read: &Read) -> Result<Option<Read>, DbError> {
     Ok(match read {
-        Read::Source(f, _) => {
-            (db.input::<Source>(f)?).map(|t| Read::Source(f.clone(), hash(t.as_bytes())))
-        }
+        Read::Source(f, _) => (db.get::<SourceHashed>(f)?).map(|h| Read::Source(f.clone(), h)),
         Read::Salt(_) => db.input::<StdKeysSalt>(&())?.map(Read::Salt),
         Read::Modules(_) => db
             .input::<StdModules>(&())?

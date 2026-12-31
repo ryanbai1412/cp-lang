@@ -461,6 +461,8 @@ fn std_loaded_from_its_artifact_reads_no_std_source() {
     ] {
         assert_eq!(computed.get(q), None, "{q}");
     }
+    let hashed = computed.get(crate::front::SourceHashed::NAME);
+    assert_eq!(hashed, Some(&names.len()), "each std text is hashed once");
 }
 
 #[test]
