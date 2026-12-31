@@ -3,6 +3,7 @@
 //! until its per-item query replaces it.
 
 use crate::front::queries::{Declared, StdDeclared};
+mod module_read;
 pub(crate) mod read;
 mod seed;
 pub(crate) use seed::{seeded, DeclSeed};
@@ -19,13 +20,14 @@ use cpl_base::msg::Msg;
 use cpl_base::show::{Names, Show, Shown};
 use cpl_db::db::{Computing, Db, DbError, Query, Shared};
 use cpl_items::decls::{
-    AliasDecl, AliasId, ConstId, Decls, FnDecl, ImplDecl, LibConst, ModId, Named, Role, StructDecl,
+    AliasDecl, AliasId, ConstId, Decls, FnDecl, ImplDecl, LibConst, ModId, Role, StructDecl,
     TraitDecl,
 };
 use cpl_items::sym::Sym;
 use cpl_items::views;
 use cpl_syntax::grammar::{Decorator, RoleMember};
 use cpl_ty::ty::{FnId, StructId, TraitId, Ty};
+use module_read::{ModuleAsk, ModulePart, ModuleRead, RowAsk, RowPart, RowRead};
 use read::{DeclRead, Got, Read};
 use std::collections::{BTreeMap, BTreeSet};
 use std::hash::{Hash, Hasher};
@@ -200,27 +202,21 @@ impl<'a> DbItems<'a> {
     pub(crate) fn program(&self) -> ModId {
         self.basics().program
     }
-    /// `p` of module `m`'s answer: its name, view, exports and statements.
-    fn module<T: Default>(
-        &self,
-        m: ModId,
-        p: impl FnOnce(&cpl_items::decls::ModuleAnswer) -> T,
-    ) -> T {
-        let got =
-            (self.db).get::<crate::front::answers::ModuleAnswerOf>(&(self.scope.clone(), m.0));
-        let a = crate::answered::answered_or(self.db, got.map(|a| a.0), Arc::default());
-        Option::as_ref(&a).map_or_else(T::default, p)
+    /// The part of a module's answer `ask` reads.
+    fn module_part(&self, ask: ModuleAsk) -> ModulePart {
+        let got = self.db.get::<ModuleRead>(&(self.scope.clone(), ask));
+        crate::answered::answered(self.db, got)
     }
-    /// The trait and method a plain call of fn `f` is, as `f`'s item's signature says.
-    fn free_form_of(&self, f: FnId) -> Option<(TraitId, Sym)> {
-        let owners = (self.db).get::<crate::front::answers::RowOwnersOf>(&self.scope);
-        let owners = crate::answered::answered_or(self.db, owners.map(|o| o.0), Arc::default());
-        let item = owners.of_fn(f)?.clone();
-        let sig = (self.db).get::<crate::front::answers::SignatureOf>(&(self.scope.clone(), item));
-        let sig = crate::answered::answered_or(self.db, sig.map(|s| Some(s.0)), None)?;
-        (sig.fns.iter())
-            .find(|r| r.0 == f)
-            .and_then(|r| r.2.free_form)
+    /// The value `name` binds at the program's top level.
+    fn top_value_named(&self, name: Sym) -> Option<cpl_items::decls::TopValue> {
+        let key = (self.scope.clone(), tops::TopName(name));
+        let got = self.db.get::<tops::TopValueRead>(&key);
+        crate::answered::answered(self.db, got).0
+    }
+    /// The part of a row `ask` reads.
+    fn row_part(&self, ask: RowAsk) -> RowPart {
+        let got = self.db.get::<RowRead>(&(self.scope.clone(), ask));
+        crate::answered::answered(self.db, got)
     }
     /// The searches the scope's fns' marks serve.
     fn marks(&self) -> &cpl_items::decls::MarkIndex {
@@ -304,9 +300,10 @@ impl views::Texts for DbItems<'_> {
 
 impl cpl_items::paths::Paths for DbItems<'_> {
     fn path(&self, no: ItemNo) -> Option<String> {
-        self.answer(Read::PathsPath(no), |w| {
-            <Decls as cpl_items::paths::Paths>::path(w, no)
-        })
+        let RowPart::Path(path) = self.row_part(RowAsk::Path(no)) else {
+            return None;
+        };
+        Some(path)
     }
 }
 
@@ -416,53 +413,6 @@ impl views::Items for DbItems<'_> {
         self.answer(Read::ItemsContextPlace(c), |w| {
             <Decls as views::Items>::context_place(w, c)
         })
-    }
-}
-
-impl views::Names for DbItems<'_> {
-    fn named(&self, m: ModId, name: Sym) -> Option<Named> {
-        self.module(m, |a| a.view.get(&name).copied())
-    }
-    fn export(&self, m: ModId, name: Sym) -> Option<(Named, bool)> {
-        self.module(m, |a| a.exports.get(&name).copied())
-    }
-    fn is_ambiguous(&self, m: ModId, name: Sym) -> bool {
-        self.module(m, |a| a.ambiguous.contains(&name))
-    }
-    fn free_form(&self, m: ModId, name: Sym) -> Option<(TraitId, Sym)> {
-        let Named::Fn(f) = self.named(m, name)? else {
-            return None;
-        };
-        self.free_form_of(f)
-    }
-    fn top_value(&self, m: ModId, name: Sym) -> Option<cpl_ty::ty::TopValueId> {
-        let values = views::TopLevel::top_values(self, m);
-        cpl_items::decls::top_value(values, name).map(|v| v.id)
-    }
-    fn names(&self, m: ModId) -> Vec<(Sym, Named)> {
-        self.module(m, |a| {
-            Vec::from_iter(a.view.in_name_order().map(|(n, x)| (n, *x)))
-        })
-    }
-    fn exporters(&self, name: Sym) -> Vec<ModId> {
-        self.answer(Read::NamesExporters(name), |w| {
-            <Decls as views::Names>::exporters(w, name)
-        })
-    }
-    fn module_name(&self, m: ModId) -> String {
-        self.module(m, |a| a.name.clone())
-    }
-    fn of_program(&self, mut m: ModId) -> bool {
-        loop {
-            match self.module(m, |a| Some((a.program, a.within))) {
-                Some((true, _)) => return true,
-                Some((false, Some(w))) => m = w,
-                Some((false, None)) | None => return false,
-            }
-        }
-    }
-    fn statements(&self, m: ModId) -> Vec<cpl_base::ids::ItemId> {
-        self.module(m, |a| a.statements.clone())
     }
 }
 
@@ -740,12 +690,16 @@ impl views::DomFacts for DbItems<'_> {
 
 impl views::TypeTables for DbItems<'_> {
     fn alias(&self, id: AliasId) -> Arc<AliasDecl> {
-        self.read(Read::TypeTablesAlias(id));
-        <Decls as views::TypeTables>::alias(self.whole(), id)
+        let RowPart::Alias(a) = self.row_part(RowAsk::Alias(id)) else {
+            panic!("alias {id:?} a check names has no row");
+        };
+        a
     }
     fn konst(&self, id: ConstId) -> Arc<LibConst> {
-        self.read(Read::TypeTablesKonst(id));
-        <Decls as views::TypeTables>::konst(self.whole(), id)
+        let RowPart::Const(c) = self.row_part(RowAsk::Const(id)) else {
+            panic!("const {id:?} a check names has no row");
+        };
+        c
     }
     fn node(&self, at: &cpl_base::ids::NodeRef) -> Option<cpl_syntax::SyntaxNode> {
         let got = self.db.get::<crate::front::items::ItemOf>(&at.item);
@@ -759,9 +713,7 @@ impl views::TypeTables for DbItems<'_> {
         &self,
         name: cpl_items::sym::Sym,
     ) -> Option<(cpl_ty::ty::TopValueId, cpl_items::decls::TopValue)> {
-        let values = views::TopLevel::top_values(self, self.program());
-        let v = cpl_items::decls::top_value(values, name)?;
-        Some((v.id, v.clone()))
+        self.top_value_named(name).map(|v| (v.id, v))
     }
     fn operator(&self, op: cpl_items::sym::Sym) -> Option<FnId> {
         views::RoleRows::binary_operator(self, op)

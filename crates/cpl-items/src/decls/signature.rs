@@ -3,7 +3,7 @@
 //! databases' signatures of one item are equal, and an edit inside another item leaves it equal.
 use std::collections::BTreeMap;
 
-use cpl_base::ids::{ItemId, Numbered, SourceId};
+use cpl_base::ids::{ItemId, ItemNo, Numbered, SourceId};
 use cpl_base::show::{Names, Show, Shown};
 
 use super::layer::Keyed;
@@ -294,19 +294,26 @@ impl Decls {
     }
 }
 
-/// The item that declares each fn, struct and trait row, so a read of one row asks only its
-/// item's signature.
+/// The item that declares each row, so a read of one row asks only its item's signature.
 #[derive(Clone, PartialEq, Eq, Default)]
 pub struct RowOwners {
     fns: BTreeMap<u64, ItemId>,
     structs: BTreeMap<u64, ItemId>,
     traits: BTreeMap<u64, ItemId>,
+    impls: BTreeMap<u64, ItemId>,
+    consts: BTreeMap<u64, ItemId>,
+    contexts: BTreeMap<u64, ItemId>,
+    aliases: BTreeMap<u64, ItemId>,
 }
 
 cpl_persist::persist!(RowOwners {
     fns,
     structs,
     traits,
+    impls,
+    consts,
+    contexts,
+    aliases,
 });
 
 impl RowOwners {
@@ -323,6 +330,29 @@ impl RowOwners {
         (self.fns).extend(s.fns.iter().map(|(f, ..)| (f.no().0, item.clone())));
         (self.structs).extend(s.structs.iter().map(|(x, ..)| (x.no().0, item.clone())));
         (self.traits).extend(s.traits.iter().map(|(t, ..)| (t.no().0, item.clone())));
+        (self.impls).extend(s.impls.iter().map(|(i, _)| (i.0 .0, item.clone())));
+        (self.consts).extend(s.consts.iter().map(|(c, _)| (c.0 .0, item.clone())));
+        (self.contexts).extend(s.contexts.iter().map(|(c, _)| (c.0 .0, item.clone())));
+        (self.aliases).extend(s.aliases.iter().map(|(a, _)| (a.0 .0, item.clone())));
+    }
+    /// The item that declares the fn, struct, trait, impl, const or context numbered `no`.
+    pub fn of_row(&self, no: ItemNo) -> Option<&ItemId> {
+        [
+            &self.fns,
+            &self.structs,
+            &self.traits,
+            &self.impls,
+            &self.consts,
+            &self.contexts,
+        ]
+        .into_iter()
+        .find_map(|rows| rows.get(&no.0))
+    }
+    pub fn of_const(&self, c: ConstId) -> Option<&ItemId> {
+        self.consts.get(&c.0 .0)
+    }
+    pub fn of_alias(&self, a: AliasId) -> Option<&ItemId> {
+        self.aliases.get(&a.0 .0)
     }
     pub fn of_fn(&self, f: FnId) -> Option<&ItemId> {
         self.fns.get(&f.no().0)
@@ -340,5 +370,9 @@ impl Show for RowOwners {
         out.count("fns", self.fns.len());
         out.count("structs", self.structs.len());
         out.count("traits", self.traits.len());
+        out.count("impls", self.impls.len());
+        out.count("consts", self.consts.len());
+        out.count("contexts", self.contexts.len());
+        out.count("aliases", self.aliases.len());
     }
 }

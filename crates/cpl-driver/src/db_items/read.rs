@@ -55,7 +55,6 @@ reads! { d;
     // `true`; `Gone` when the name is not declared.
     SymsHas(a0: Sym) => true;
     TextsText(a0: Sym) => <Decls as views::Texts>::text(d, *a0).to_string();
-    PathsPath(a0: ItemNo) => <Decls as cpl_items::paths::Paths>::path(d, *a0);
     ItemsRangesAfter(a0: cpl_base::ids::ItemId) => <Decls as views::Items>::ranges_after(d, a0).into_iter().cloned().collect::<Vec<_>>();
     ItemsF(a0: FnId) => <Decls as views::Items>::f(d, *a0).clone();
     ItemsS(a0: StructId) => <Decls as views::Items>::s(d, *a0).clone();
@@ -78,7 +77,6 @@ reads! { d;
     ItemsStructPlace(a0: StructId) => <Decls as views::Items>::struct_place(d, *a0);
     ItemsTraitPlace(a0: TraitId) => <Decls as views::Items>::trait_place(d, *a0);
     ItemsContextPlace(a0: cpl_items::decls::ContextId) => <Decls as views::Items>::context_place(d, *a0);
-    NamesExporters(a0: Sym) => <Decls as views::Names>::exporters(d, *a0);
     ItemErrorsFnErrors(a0: FnId) => <Decls as views::ItemErrors>::fn_errors(d, *a0).to_vec();
     ItemErrorsStructErrors(a0: StructId) => <Decls as views::ItemErrors>::struct_errors(d, *a0).to_vec();
     ItemErrorsTraitErrors(a0: TraitId) => <Decls as views::ItemErrors>::trait_errors(d, *a0).to_vec();
@@ -98,8 +96,6 @@ reads! { d;
     DomFactsTopDomName(a0: cpl_ty::ty::DomId) => <Decls as views::DomFacts>::top_dom_name(d, a0);
     DomFactsFreshName(a0: cpl_ty::ty::DomId) => <Decls as views::DomFacts>::fresh_name(d, a0);
     DomFactsSeen(a0: ModId) => <Decls as views::DomFacts>::seen(d, *a0);
-    TypeTablesAlias(a0: AliasId) => <Decls as views::TypeTables>::alias(d, *a0).clone();
-    TypeTablesKonst(a0: ConstId) => <Decls as views::TypeTables>::konst(d, *a0).clone();
     TypeTablesTopType(a0: cpl_items::sym::Sym) => <Decls as views::TypeTables>::top_type(d, *a0).map(|(a, b)| (a.clone(), b.clone()));
 }
 

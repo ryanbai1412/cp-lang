@@ -662,3 +662,47 @@ impl Query for StructHeadOf {
         }
     }
 }
+
+/// A name a check asks which std modules export.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) struct Exported(pub(crate) cpl_items::sym::Sym);
+
+impl cpl_base::show::Show for Exported {
+    fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
+        out.field("name", cpl_base::log::Val::Text(format!("{:?}", self.0)));
+    }
+}
+
+/// `exporters(name)`: the std modules but core that export `name` publicly, from their module
+/// answers: an `import` hint for an unknown name, the same under every scope.
+pub(crate) struct Exporters;
+impl Query for Exporters {
+    type Key = Exported;
+    type Value = ExportingMods;
+    const NAME: &'static str = "exporters";
+    const STAGE: Topic = Topic::Decls;
+    fn compute(db: &Computing<Self>, name: &Exported) -> Result<ExportingMods, DbError> {
+        let lib = db.get::<StdLibAnswers>(&())?.0;
+        let mut out = Vec::new();
+        for m in (0..lib.modules)
+            .map(cpl_items::decls::ModId)
+            .filter(|m| Some(*m) != lib.facts.core)
+        {
+            let a = db.get::<StdModuleAnswer>(&m.0)?.0;
+            if a.exports.get(&name.0).is_some_and(|e| e.1) {
+                out.push(m);
+            }
+        }
+        Ok(ExportingMods(out))
+    }
+}
+
+/// The std modules that export a name.
+#[derive(Clone, PartialEq, Eq, Default)]
+pub(crate) struct ExportingMods(pub(crate) Vec<cpl_items::decls::ModId>);
+
+impl cpl_base::show::Show for ExportingMods {
+    fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
+        out.count("modules", self.0.len());
+    }
+}
