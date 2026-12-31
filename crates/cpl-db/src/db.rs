@@ -3,7 +3,7 @@
 //! answer is kept with what it read and recomputed only when one of those changed since it was
 //! last verified; a recomputed answer equal to the old one changes nothing downstream.
 use std::any::{Any, TypeId};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Condvar, Mutex};
@@ -132,8 +132,12 @@ type Stored<Q> = (Answer<Q>, Vec<Dep>, u64, u64, Option<(ThreadId, usize)>);
 #[derive(Default)]
 struct State {
     revision: u64,
-    /// The last revision a durable input changed in, or an absent input was set in.
+    /// The last revision a durable input changed in, or an absent input a query read was set in.
     durable_changed: u64,
+    /// The input keys a query read as absent, by input type and key hash: an absent read is
+    /// durable, so setting one of these keys is a durable change. A shared hash only makes
+    /// one more durable change.
+    read_absent: HashSet<(TypeId, u64)>,
     /// By query or input type: `HashMap<Key, Memo<Value>>`.
     memos: HashMap<TypeId, Box<dyn Table>>,
     /// Per thread, the queries it is computing: threads that share one database each compute
@@ -395,6 +399,7 @@ impl Db {
         let state = State {
             revision: st.revision,
             durable_changed: st.durable_changed,
+            read_absent: st.read_absent.clone(),
             memos,
             threads: HashMap::new(),
             computed: st.computed.clone(),

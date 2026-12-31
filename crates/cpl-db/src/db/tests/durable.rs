@@ -142,3 +142,21 @@ fn setting_a_key_a_durable_answer_read_as_absent_reruns_it() {
     assert_eq!(db.get::<Twice>(&()), Ok(26));
     assert_eq!(db.computed().get(Total::NAME), Some(&3));
 }
+
+/// Setting a key no query read keeps every durable answer fresh with no walk; setting one a
+/// query read as absent is a durable change.
+#[test]
+fn setting_a_key_no_query_read_is_no_durable_change() {
+    let db = Db::default();
+    db.set_durable::<Num>(1, 5).unwrap();
+    assert_eq!(db.get::<Sign>(&()), Ok(true));
+    let since = db.lock().durable_changed;
+    db.set::<Num>(9, 1).unwrap();
+    db.remove::<Num>(&9).unwrap();
+    db.set::<Num>(9, 2).unwrap();
+    assert_eq!(db.lock().durable_changed, since);
+    assert_eq!(db.get::<Pos>(&7), Ok(false));
+    db.set::<Num>(7, 1).unwrap();
+    assert!(db.lock().durable_changed > since);
+    assert_eq!(db.get::<Pos>(&7), Ok(true));
+}

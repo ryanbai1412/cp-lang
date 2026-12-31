@@ -2,6 +2,7 @@
 //! seldom, so an answer that read only durable inputs is reused with no walk of what it read
 //! until one of them changes (db.md 2b).
 use std::any::TypeId;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::Arc;
 
 use super::{dep, Db, DbError, Dep, Input, InputMarker, Memo, RemovedMarker};
@@ -28,8 +29,12 @@ impl Db {
         if held.is_some_and(|m| m.value == value && m.durable == durable) {
             return Ok(());
         }
-        // An absent key reads as durable, so setting one changes a durable input.
-        let touches_durable = durable || held.is_none_or(|m| m.durable);
+        // An absent read is durable, so setting a key a query read as absent changes a durable
+        // input.
+        let was_durable = held.map(|m| m.durable);
+        let touches_durable =
+            durable || was_durable.unwrap_or_else(|| st.read_absent.contains(&(t, key_hash(&key))));
+        let table = Self::table::<I::Key, I::Value>(&mut st, t)?;
         let memo = Memo {
             value,
             deps: Arc::new([]),
@@ -90,7 +95,17 @@ impl Db {
         let dep: Dep = Arc::new(dep::InputRead::<I>(key.clone()));
         if let Some(f) = st.frame() {
             f.push(dep);
+            if value.is_none() {
+                st.read_absent.insert((t, key_hash(key)));
+            }
         }
         Ok(value)
     }
+}
+
+/// `key`'s hash, the same in every database and run.
+fn key_hash<K: Hash>(key: &K) -> u64 {
+    let mut h = DefaultHasher::new();
+    key.hash(&mut h);
+    h.finish()
 }
