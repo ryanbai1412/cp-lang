@@ -6,7 +6,7 @@ use cpl_db::db::{Db, DbError};
 use cpl_items::decls::{self, Decls};
 use cpl_items::modules::Loaded;
 use cpl_ty::ty::Ty;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 /// Each name's `written`, from the assignment targets `written`; its `item_kind`, `std` and
@@ -18,7 +18,7 @@ pub(super) fn facts(
     (written, memos): (&[Span], &BTreeMap<ItemId, ItemPath>),
     out: &mut [Indexed],
 ) -> Result<(), DbError> {
-    let mut kinds = items(d);
+    let mut kinds = items(d, &wanted(out));
     for (item, path) in memos {
         kinds.insert(path.clone(), (OfferKind::Fn, item.clone()));
     }
@@ -100,10 +100,32 @@ fn written_at(
     }))
 }
 
+/// The `(module, item name)` of each item the keys of `out` may be in: a path's own name, and
+/// for a member's `Item.name` its item's.
+fn wanted(out: &[Indexed]) -> BTreeSet<(Arc<str>, Arc<str>)> {
+    let paths = (out.iter()).filter_map(|n| match home(n.decl.as_ref()?) {
+        Home::Item(path) => Some(path),
+        Home::Module(_) | Home::Root(_) | Home::Language => None,
+    });
+    let mut wanted = BTreeSet::new();
+    for p in paths {
+        if let Some((item, _)) = p.name.rsplit_once('.') {
+            wanted.insert((p.module.clone(), item.into()));
+        }
+        wanted.insert((p.module.clone(), p.name.clone()));
+    }
+    wanted
+}
+
 /// What each item a `DeclKey::Item` may name is, and which item it is, by its path; an enum
-/// before the payload structs of its variants.
-fn items(d: &Decls) -> BTreeMap<ItemPath, (OfferKind, ItemId)> {
-    let fns = d.fns.ids().map(|f| {
+/// before the payload structs of its variants. Only fns of items in `wanted` are pathed: a
+/// fn's path costs a walk of its item's members, and std has thousands.
+fn items(
+    d: &Decls,
+    wanted: &BTreeSet<(Arc<str>, Arc<str>)>,
+) -> BTreeMap<ItemPath, (OfferKind, ItemId)> {
+    let named = |i: &ItemId| wanted.contains(&(i.module.clone(), i.name.clone()));
+    let fns = d.fns.ids().filter(|&f| named(&d.f(f).item)).map(|f| {
         let kind = match d.f(f).owner {
             Some(_) => OfferKind::Method,
             None => OfferKind::Fn,
