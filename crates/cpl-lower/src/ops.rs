@@ -64,18 +64,27 @@ impl Lw<'_> {
             Intr::Add
         });
         // Where a check is off, the operation is the one defining its result (R09.3).
-        let i = match e.ty == Ty::Int && !self.kept(CheckName::Overflow) {
-            true => i.wrapping(),
-            false => i,
-        };
-        let unchecked_div =
-            cpl_ir::ops::divides(i) && e.ty != Ty::F64 && !self.kept(CheckName::Div);
-        if unchecked_div {
-            self.divided_or_0(i, a, b, e, site, out)
-        } else {
-            let v = mk(EK::Intr(i, vec![Arg::Value(a), Arg::Value(b)], site));
-            self.spill(v, out)
-        }
+        let int = e.ty == Ty::Int;
+        let div = cpl_ir::ops::divides(i) && e.ty != Ty::F64;
+        let names = [(int, CheckName::Overflow), (div, CheckName::Div)];
+        let names: Vec<CheckName> = names.into_iter().filter(|n| n.0).map(|n| n.1).collect();
+        self.by_kept(&names, &e.ty, site, out, |lw, on, t, out| {
+            let i = match on.keeps(CheckName::Overflow) {
+                true => i,
+                false => i.wrapping(),
+            };
+            match on.keeps(CheckName::Div) {
+                true => {
+                    let v = mk(EK::Intr(
+                        i,
+                        vec![Arg::Value(a.clone()), Arg::Value(b.clone())],
+                        site,
+                    ));
+                    out.push(Stmt::Let(t, v));
+                }
+                false => lw.divided_or_0(i, a.clone(), b.clone(), site, t, out),
+            }
+        })
     }
     pub(super) fn cmp(
         &mut self,
@@ -168,14 +177,24 @@ impl Lw<'_> {
         let mk = |kind| at(e, site, kind);
         let v = self.expr(x, out);
         // Where `overflow` is off, `-x` is `0 - x` wrapped, as `a - b` is (R09.3.4).
-        let v = match e.ty == Ty::Int && !self.kept(CheckName::Overflow) {
-            true => {
-                let zero = Arg::Value(mk(EK::Int(0)));
-                mk(EK::Intr(Intr::SubWrap, vec![zero, Arg::Value(v)], site))
-            }
-            false => mk(EK::Intr(Intr::Neg, vec![Arg::Value(v)], site)),
+        let names: &[CheckName] = match e.ty == Ty::Int {
+            true => &[CheckName::Overflow],
+            false => &[],
         };
-        self.spill(v, out)
+        self.by_kept(names, &e.ty, site, out, |_, on, t, out| {
+            let v = match on.keeps(CheckName::Overflow) {
+                false => {
+                    let zero = Arg::Value(mk(EK::Int(0)));
+                    mk(EK::Intr(
+                        Intr::SubWrap,
+                        vec![zero, Arg::Value(v.clone())],
+                        site,
+                    ))
+                }
+                true => mk(EK::Intr(Intr::Neg, vec![Arg::Value(v.clone())], site)),
+            };
+            out.push(Stmt::Let(t, v));
+        })
     }
     /// `a / b` or `a % b` where `div` checks are off: by zero it is 0 (R09.3.6), as IR every
     /// An integer widened to a wider one, read once.
@@ -196,14 +215,13 @@ impl Lw<'_> {
         op: Intr,
         a: Expr<Ty>,
         b: Expr<Ty>,
-        e: &TExpr,
         site: Site,
+        r: usize,
         out: &mut Vec<Stmt<Ty>>,
-    ) -> Expr<Ty> {
-        let ty = e.ty.clone();
+    ) {
+        let ty = b.ty.clone();
         let b = self.spill(b, out);
         let ex = |kind, ty: Ty| Expr { site, kind, ty };
-        let r = self.temp(ty.clone());
         out.push(Stmt::Let(r, b.clone()));
         let pair = |x: &Expr<Ty>, y: Expr<Ty>| vec![Arg::Value(x.clone()), Arg::Value(y)];
         let zero = ex(EK::Intr(Intr::BitXor, pair(&b, b.clone()), 0), ty.clone());
@@ -214,7 +232,6 @@ impl Lw<'_> {
             vec![Stmt::Assign(Place::Local(r), q)],
             vec![],
         ));
-        ex(EK::Copy(Place::Local(r)), ty)
     }
 }
 

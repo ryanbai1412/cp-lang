@@ -121,6 +121,7 @@ fn expr(e: &Expr<CTy>, k: &Count, c: &mut Census) {
         | EK::TypeValue(_)
         | EK::F64(_)
         | EK::Bool(_)
+        | EK::Kept(..)
         | EK::Unit
         | EK::Pass(..)
         | EK::AddrOf(_)

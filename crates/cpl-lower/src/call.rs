@@ -26,11 +26,28 @@ impl Lw<'_> {
     ) -> Expr<Ty> {
         // `debug(x)` is `x` where asserts are off, so a submission writes nothing (Rtrace.4).
         let debug = self.items.role_fn(cpl_ty::roles::Role::Debug);
-        if debug == Some(f.decl) && !self.kept(cpl_base::build::CheckName::Asserts) {
-            if let Some(TArg::Value(x)) = args.first() {
-                return self.expr(x, out);
-            }
+        if let (true, Some(TArg::Value(x))) = (debug == Some(f.decl), args.first()) {
+            let asserts = cpl_base::build::CheckName::Asserts;
+            return self.by_kept(&[asserts], &e.ty, site, out, |lw, on, t, out| {
+                let v = match on.keeps(asserts) {
+                    true => lw.call_written(e, site, f, recv, args, out),
+                    false => lw.expr(x, out),
+                };
+                out.push(Stmt::Let(t, v));
+            });
         }
+        self.call_written(e, site, f, recv, args, out)
+    }
+    /// A call of fn `f` as written.
+    fn call_written(
+        &mut self,
+        e: &TExpr,
+        site: Site,
+        f: &FnRef,
+        recv: Option<&TArg>,
+        args: &[TArg],
+        out: &mut Vec<Stmt<Ty>>,
+    ) -> Expr<Ty> {
         let ty = e.ty.clone();
         let mk = |kind| at(e, site, kind);
         let fd = self.items.f(f.decl);
@@ -44,7 +61,9 @@ impl Lw<'_> {
                 Intr::RawGet
             });
             // A check std makes is off where its name is, as one the compiler makes (R09.3.10).
-            if op.check().is_some_and(|k| !self.keeps(k)) {
+            if let Some(k) = op.check() {
+                let c = mk(EK::Intr(op, a, site));
+                self.checking(k, out, |lw, out| lw.effect(c, out));
                 return mk(EK::Unit);
             }
             mk(EK::Intr(op, a, site))

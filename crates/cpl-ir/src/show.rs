@@ -165,6 +165,7 @@ impl<T: IrStage> Shower<'_, T> {
             EK::Int(k) => k.to_string(),
             EK::F64(b) => f64::from_bits(*b).to_string(),
             EK::Bool(b) => b.to_string(),
+            EK::Kept(_, n) => format!("kept({n:?})"),
             EK::Unit => "()".into(),
             EK::Copy(p) => self.place(p),
             EK::Move(p) => format!("move {}", self.place(p)),

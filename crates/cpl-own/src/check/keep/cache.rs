@@ -54,6 +54,7 @@ impl Keep<'_> {
             | EK::TypeValue(..)
             | EK::F64(..)
             | EK::Bool(..)
+            | EK::Kept(..)
             | EK::Unit
             | EK::Text(..)
             | EK::DomLen(..)

@@ -37,7 +37,7 @@ impl Linker<'_> {
         match s {
             SetTy::Param(i) => match env.own {
                 Some(f) => {
-                    let k = own_key(f);
+                    let k = own_key(f, self.v.checks);
                     self.grown(&k, Of::Own).get(*i).cloned().unwrap_or_default()
                 }
                 None => env.sets.get(*i).cloned().unwrap_or_default(),
@@ -75,6 +75,7 @@ impl Linker<'_> {
     fn global_set(&mut self, g: usize, k: usize) -> CSet {
         let mut v = self.fix(Pend::Global(g, k), 1, &mut |l: &mut Self| {
             let top = Env {
+                checks: l.v.checks,
                 targs: &[],
                 sets: &[],
                 own: None,
@@ -133,7 +134,12 @@ impl Linker<'_> {
                 0 => FuncKey::Decl(f.decl),
                 k => FuncKey::Ctx(f.decl, k),
             };
-            return Some(InstKey { func, targs, sets });
+            return Some(InstKey {
+                func,
+                targs,
+                sets,
+                checks: env.checks,
+            });
         };
         let (st, args) = f.targs.split_first()?;
         let method = self.v.decls.method_name(tr, f.decl)?;
@@ -166,6 +172,7 @@ impl Linker<'_> {
             let given = sets.len().min(n);
             sets.extend(was[given..].iter().cloned());
             let env = Env {
+                checks: l.v.checks,
                 targs: &k.targs,
                 sets: &sets,
                 own: None,
@@ -256,7 +263,7 @@ impl Linker<'_> {
     }
     /// A closed fn's sets: what its own body puts in each.
     pub(super) fn own_sets(&mut self, f: FnId) -> Vec<CSet> {
-        self.grown(&own_key(f), Of::Own)
+        self.grown(&own_key(f, self.v.checks), Of::Own)
     }
     /// Every closure a set in the instances, their keys or the globals can hold is an
     /// instance too: a value of the set may be any of them. They are numbered in the
@@ -286,8 +293,9 @@ impl Linker<'_> {
 }
 
 /// The key a closed fn's own sets grow under.
-fn own_key(f: FnId) -> InstKey {
+fn own_key(f: FnId, checks: cpl_base::build::Checks) -> InstKey {
     InstKey {
+        checks,
         func: FuncKey::Decl(f),
         targs: Vec::new(),
         sets: Vec::new(),

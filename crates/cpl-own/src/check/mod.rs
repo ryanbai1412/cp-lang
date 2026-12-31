@@ -111,6 +111,7 @@ fn read_sites<'e>(e: &'e Expr<Ty>, out: &mut Vec<(&'e Place<Ty>, u32)>) {
         | EK::TypeValue(_)
         | EK::F64(_)
         | EK::Bool(_)
+        | EK::Kept(..)
         | EK::Unit
         | EK::Text(_)
         | EK::DomLen(_)
@@ -138,6 +139,7 @@ fn named(e: &Expr<Ty>) -> Vec<&Place<Ty>> {
         | EK::TypeValue(_)
         | EK::F64(_)
         | EK::Bool(_)
+        | EK::Kept(..)
         | EK::Unit
         | EK::Text(_)
         | EK::DomLen(_)
@@ -174,6 +176,7 @@ fn parts(e: &Expr<Ty>) -> (Vec<&Expr<Ty>>, &[Arg<Ty>]) {
         | EK::TypeValue(_)
         | EK::F64(_)
         | EK::Bool(_)
+        | EK::Kept(..)
         | EK::Unit
         | EK::Text(_)
         | EK::DomLen(_)

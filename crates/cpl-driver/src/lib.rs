@@ -511,6 +511,7 @@ impl<'a> Reached<'a> {
             fns: &inputs::Given::of(&self.top.funcs),
             bodies: self,
             structs: &|s| lower::fields(self.items, values, s),
+            checks: self.build.checks,
         };
         let (mut p, reach) = inst::link(v, &found::roots(fns, self.top.globals.len(), set), events);
         let growth = std::mem::take(&mut p.growth);

@@ -795,6 +795,7 @@ impl Fc<'_> {
     fn expr(&mut self, e: &Expr<CTy>, d: Reg) {
         match &e.kind {
             EK::WalkBuild { gen, .. } => match *gen {},
+            EK::Kept(gen, ..) => match *gen {},
             EK::Int(i) => self.ops.push(Op::Imm { d, v: *i as u64 }),
             EK::F64(b) => self.ops.push(Op::Imm { d, v: *b }),
             EK::Bool(b) => self.ops.push(Op::Imm {

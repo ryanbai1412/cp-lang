@@ -596,3 +596,19 @@ fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
     }
     assert_ne!(was["edited"], now["edited"]);
 }
+
+/// Lowered generic IR keeps each check tagged by its name (W3c), so a checked and a release
+/// build of one program share every lowered body: the release build lowers none again.
+#[test]
+fn a_checked_and_a_release_build_share_every_lowered_body() {
+    let src = "fn f(a: Int, b: Int) -> Int:\n    -(a / b) + a * b\n\nprint(f(7, 2))\n";
+    let (db, root) = alone(src, &Roots::std());
+    let lowered = || db.answers::<crate::linked::Lowered>().len();
+    let checked = Build::program(None, Checks::CHECKED);
+    let _ = crate::compile(&db, &root, false, &checked, None);
+    let after_checked = lowered();
+    let release = Build::program(None, Checks::NONE);
+    let _ = crate::compile(&db, &root, false, &release, None);
+    assert!(after_checked > 0);
+    assert_eq!(lowered(), after_checked);
+}

@@ -178,6 +178,7 @@ impl Uses {
     fn ex(&mut self, p: &Program, e: &Expr<CTy>) {
         match &e.kind {
             EK::WalkBuild { gen, .. } => match *gen {},
+            EK::Kept(gen, ..) => match *gen {},
             EK::DomLen(CTy::Dom(d)) => {
                 self.doms.insert(DomValue::Len(d.clone()));
             }
@@ -319,6 +320,7 @@ impl Rw<'_> {
         let ty = e.ty.clone();
         match &mut e.kind {
             EK::WalkBuild { gen, .. } => match *gen {},
+            EK::Kept(gen, ..) => match *gen {},
             EK::DomLen(CTy::Dom(d)) => *e = self.size(DomValue::Len(d.clone())),
             EK::DomLo(CTy::Dom(d)) => *e = self.size(DomValue::Lo(d.clone())),
             // A type that is not a domain is its own integers.

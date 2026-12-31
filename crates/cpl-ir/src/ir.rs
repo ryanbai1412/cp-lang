@@ -104,6 +104,8 @@ pub trait IrStage {
     type Named: Copy + PartialEq + Eq + std::hash::Hash + std::fmt::Debug + Ord;
     /// A `fields` walk checked once (check.md 5.3a): generic IR has it, linked IR does not.
     type Walk: Copy + PartialEq + Eq + std::hash::Hash + std::fmt::Debug + Ord;
+    /// A check's choice left to the instance (`EK::Kept`): generic IR has it, linked IR not.
+    type Kept: Copy + PartialEq + Eq + std::hash::Hash + std::fmt::Debug + Ord;
 }
 /// The const a linked place can name: none.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
@@ -114,13 +116,21 @@ pub struct Walks;
 /// The walk linked IR can hold: none, link unrolled each.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub enum NoWalk {}
+/// A check generic IR keeps tagged with its name, which each instance keeps or drops.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
+pub struct Kepts;
+/// The tagged check linked IR can hold: none, link chose each.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
+pub enum NoKept {}
 impl IrStage for Ty {
     type Named = crate::whole::Named;
     type Walk = Walks;
+    type Kept = Kepts;
 }
 impl IrStage for crate::prog::CTy {
     type Named = NoNamed;
     type Walk = NoWalk;
+    type Kept = NoKept;
 }
 use crate::prog::CTy;
 
@@ -159,6 +169,9 @@ pub enum EK<T: IrStage> {
     /// An `F64` constant, by its bits.
     F64(u64),
     Bool(bool),
+    /// Whether the instance keeps check `name`, where no `with checks(..)` decides it: the
+    /// condition of an `If` whose arms are the code with the check and without (W3c).
+    Kept(T::Kept, cpl_base::build::CheckName),
     Unit,
     Copy(Place<T>),
     /// Ownership only: the last read of an owned local's heap value (R05.5.3). The C++ moves
@@ -515,6 +528,7 @@ pub fn visit_places<T: IrStage>(b: &mut [Stmt<T>], f: &mut impl FnMut(&mut Place
             EK::Int(_)
             | EK::F64(_)
             | EK::Bool(_)
+            | EK::Kept(..)
             | EK::Unit
             | EK::Text(_)
             | EK::DomLen(_)
@@ -665,6 +679,7 @@ pub fn pure<T: IrStage>(e: &Expr<T>) -> bool {
         EK::Int(_)
         | EK::F64(_)
         | EK::Bool(_)
+        | EK::Kept(..)
         | EK::Text(_)
         | EK::Unit
         | EK::Copy(_)
@@ -742,49 +757,4 @@ impl Hands {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    impl IrStage for () {
-        type Named = NoNamed;
-        type Walk = NoWalk;
-    }
-
-    /// Taking a local's address lets a call write it, but is no write of the local itself.
-    #[test]
-    fn an_address_is_a_write_only_through_a_call() {
-        let lent = |l| Expr {
-            kind: EK::<()>::Lent(Place::Local(l)),
-            ty: (),
-            site: Site::default(),
-        };
-        let b = vec![Stmt::Expr(lent(0)), Stmt::Assign(Place::Local(1), lent(2))];
-        assert!(writes(&b, 0) && addressed(&b, 0) && !sets(&b, 0));
-        assert!(writes(&b, 1) && !addressed(&b, 1) && sets(&b, 1));
-        assert!(!writes(&b, 3) && !sets(&b, 3));
-    }
-
-    /// A walk's body is part of its block: a write in it writes the block's local, and the
-    /// walked field it reads is a place of the block (check.md 5.3a).
-    #[test]
-    fn a_walks_body_is_read_as_part_of_its_block() {
-        let field = Place::Walked(Walks, Box::new(Place::Local(0)), 0);
-        let read = Expr {
-            kind: EK::<Ty>::Copy(field.clone()),
-            ty: Ty::Walked(Box::new(Ty::Param(0)), 0),
-            site: Site::default(),
-        };
-        let body = vec![Stmt::Assign(Place::Local(1), read)];
-        let (gen, walk, of) = (Walks, 0, Ty::Param(0));
-        let mut b = vec![Stmt::Walk {
-            gen,
-            walk,
-            of,
-            body,
-        }];
-        assert!(writes(&b, 1) && sets(&b, 1) && !sets(&b, 0));
-        let mut seen = Vec::new();
-        visit_places(&mut b, &mut |p| seen.push(p.clone()));
-        assert!(seen.contains(&field));
-    }
-}
+mod tests;

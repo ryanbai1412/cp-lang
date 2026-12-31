@@ -164,6 +164,7 @@ impl Released {
             | EK::F64(_)
             | EK::TypeValue(_)
             | EK::Bool(_)
+            | EK::Kept(..)
             | EK::Unit
             | EK::Text(_)
             | EK::DomLen(_)

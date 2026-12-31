@@ -43,6 +43,7 @@ impl<'a> Linker<'a> {
             self.body(k);
         }
         let none = Env {
+            checks: self.v.checks,
             targs: &[],
             sets: &[],
             own: None,
@@ -54,6 +55,7 @@ impl<'a> Linker<'a> {
             self.intern(k);
         }
         self.intern(InstKey {
+            checks: self.v.checks,
             func: FuncKey::Main,
             targs: vec![],
             sets: vec![],
@@ -75,6 +77,7 @@ impl<'a> Linker<'a> {
             let FuncKey::Decl(f) = func else { continue };
             let sets = self.own_sets(f);
             self.intern(InstKey {
+                checks: self.v.checks,
                 func,
                 targs: vec![],
                 sets,
@@ -154,6 +157,7 @@ impl<'a> Linker<'a> {
             return None;
         }
         let env = Env {
+            checks: self.v.checks,
             targs: &key.targs,
             sets: &key.sets,
             own: None,
@@ -216,7 +220,8 @@ impl<'a> Linker<'a> {
         main: usize,
         events: bool,
     ) -> (Program, Vec<FuncKey>) {
-        (self.globals).init_consts(&self.cache.const_reads, &self.table.index, &mut insts, main);
+        let (reads, index) = (&self.cache.const_reads, &self.table.index);
+        (self.globals).init_consts(reads, index, &mut insts, main, self.v.checks);
         let globals = self.globals.types.clone();
         let mut global_rows: Vec<GlobalRow> =
             self.top.globals.iter().map(|g| g.row.clone()).collect();
@@ -293,6 +298,7 @@ impl<'a> Linker<'a> {
                     continue;
                 };
                 let env = Env {
+                    checks: self.v.checks,
                     targs: &targs,
                     sets: &[],
                     own: None,
@@ -307,6 +313,7 @@ impl<'a> Linker<'a> {
                 continue;
             };
             let key = InstKey {
+                checks: self.v.checks,
                 func: FuncKey::Decl(first),
                 targs,
                 sets: vec![],

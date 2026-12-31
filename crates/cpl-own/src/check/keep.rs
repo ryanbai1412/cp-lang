@@ -448,6 +448,7 @@ impl<'a> Keep<'a> {
             | EK::TypeValue(_)
             | EK::F64(_)
             | EK::Bool(_)
+            | EK::Kept(..)
             | EK::Unit
             | EK::Text(_)
             | EK::DomLen(_)
@@ -471,6 +472,7 @@ impl<'a> Keep<'a> {
             | EK::TypeValue(_)
             | EK::F64(_)
             | EK::Bool(_)
+            | EK::Kept(..)
             | EK::Unit
             | EK::Text(_)
             | EK::DomLen(_)
@@ -592,33 +594,7 @@ impl<'a> Keep<'a> {
             // A closure's lent capture points at the captured variable, which it reads in place
             // at each call: it may change between uses (R05.10.14).
             EK::MakeClosure(xs) => (xs.iter())
-                .flat_map(|x| match &x.kind {
-                    EK::Lent(p) | EK::AddrOf(p) => self.capture(p),
-                    EK::Int(_)
-                    | EK::TypeValue(_)
-                    | EK::F64(_)
-                    | EK::Bool(_)
-                    | EK::Unit
-                    | EK::Text(_)
-                    | EK::DomLen(_)
-                    | EK::DomLo(_)
-                    | EK::DomHeld(_)
-                    | EK::DomCounted(_)
-                    | EK::HasBound(..)
-                    | EK::Tag(_)
-                    | EK::Copy(_)
-                    | EK::Move(_)
-                    | EK::Pass(..)
-                    | EK::MakeStruct(_)
-                    | EK::WalkBuild { .. }
-                    | EK::MakeClosure(_)
-                    | EK::Inject(_)
-                    | EK::Widen(_)
-                    | EK::MakeUnion(..)
-                    | EK::Call(..)
-                    | EK::Intr(..)
-                    | EK::CallValue(..) => self.value(x),
-                })
+                .flat_map(|x| self.captured(x))
                 .chain(self.lent_globals(&e.ty))
                 .collect(),
             EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => self.value(x),
@@ -640,6 +616,7 @@ impl<'a> Keep<'a> {
             | EK::TypeValue(_)
             | EK::F64(_)
             | EK::Bool(_)
+            | EK::Kept(..)
             | EK::Unit
             | EK::Text(_)
             | EK::DomLen(_)
@@ -651,6 +628,37 @@ impl<'a> Keep<'a> {
             | EK::Intr(..)
             | EK::CallValue(..)
             | EK::Call(..) => Srcs::new(),
+        }
+    }
+    /// What closure capture `x` holds: a lent one points at the captured variable.
+    fn captured(&self, x: &Expr<Ty>) -> Srcs {
+        match &x.kind {
+            EK::Lent(p) | EK::AddrOf(p) => self.capture(p),
+            EK::Int(_)
+            | EK::TypeValue(_)
+            | EK::F64(_)
+            | EK::Bool(_)
+            | EK::Kept(..)
+            | EK::Unit
+            | EK::Text(_)
+            | EK::DomLen(_)
+            | EK::DomLo(_)
+            | EK::DomHeld(_)
+            | EK::DomCounted(_)
+            | EK::HasBound(..)
+            | EK::Tag(_)
+            | EK::Copy(_)
+            | EK::Move(_)
+            | EK::Pass(..)
+            | EK::MakeStruct(_)
+            | EK::WalkBuild { .. }
+            | EK::MakeClosure(_)
+            | EK::Inject(_)
+            | EK::Widen(_)
+            | EK::MakeUnion(..)
+            | EK::Call(..)
+            | EK::Intr(..)
+            | EK::CallValue(..) => self.value(x),
         }
     }
     /// What a call's result borrows when it lends from the arguments at `from`.

@@ -365,6 +365,7 @@ fn named_arg(a: &Arg<CTy>, out: &mut BTreeSet<usize>) {
 fn named_ex(e: &Expr<CTy>, out: &mut BTreeSet<usize>) {
     match &e.kind {
         EK::WalkBuild { gen, .. } => match *gen {},
+        EK::Kept(gen, ..) => match *gen {},
         EK::AddrOf(p) | EK::Lent(p) | EK::Tag(p) | EK::Pass(p, ..) => out.extend(named_root(p)),
         EK::Copy(p) | EK::Move(p) => out.extend(named_root(p)),
         EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter().for_each(|x| named_ex(x, out)),

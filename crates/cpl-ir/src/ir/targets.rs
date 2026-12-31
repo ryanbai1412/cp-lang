@@ -78,6 +78,7 @@ fn expr<T: IrStage>(e: &mut Expr<T>, f: &mut impl FnMut(&mut Target<T>)) {
         | EK::Int(_)
         | EK::F64(_)
         | EK::Bool(_)
+        | EK::Kept(..)
         | EK::Unit
         | EK::Text(_)
         | EK::DomLen(_)

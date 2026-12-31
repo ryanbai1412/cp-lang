@@ -26,7 +26,7 @@ mod structs;
 
 use call::TraitCall;
 use control::{finish, returned};
-use cpl_base::build::{CheckName, Checks};
+use cpl_base::build::{CheckName, Checks, Keeps};
 use cpl_base::ids::{FileId, ItemId, SourceId, Span};
 use cpl_base::ops::{BinOp, CmpOp};
 use cpl_base::unbuilt::Unbuilt;
@@ -58,12 +58,7 @@ pub fn fields(d: &dyn cpl_items::views::Items, values: &dyn Consts, s: StructId)
 /// The top level's answer lowered: its body is `main`, its locals the globals.
 /// What it gives sets and the domains it declares are the top answer's, which link reads as
 /// it reads every body's.
-pub fn lower(
-    d: &dyn LowerInputs,
-    top: &BodyAnswer,
-    checks: Checks,
-    values: &dyn Consts,
-) -> Lowered {
+pub fn lower(d: &dyn LowerInputs, top: &BodyAnswer, keeps: Keeps, values: &dyn Consts) -> Lowered {
     let mut funcs: BTreeMap<FuncKey, Func<Ty>> = BTreeMap::new();
     let rows = &top.typed.locals;
     let main = top.stmts();
@@ -77,7 +72,7 @@ pub fn lower(
         rows,
         checked: &checked,
         lambdas: &lambdas,
-        checks,
+        keeps,
     };
     let mut lw = lw(&v);
     let mut body = Vec::new();
@@ -169,7 +164,7 @@ impl<T: Signatures + cpl_items::views::FnFacts + ?Sized> LowerInputs for T {}
 
 /// What lowering one body reads beyond the body, each answered by its key: the items it names,
 /// the globals' types as the top level left them, which fns have a checked body, the
-/// lambdas it owns and the checks kept where it is.
+/// lambdas it owns and the checks kept where it is, relative to the build.
 pub struct ItemIn<'a> {
     pub items: &'a dyn Signatures,
     pub facts: &'a dyn cpl_items::views::FnFacts,
@@ -177,7 +172,7 @@ pub struct ItemIn<'a> {
     pub rows: &'a [Local],
     pub checked: &'a dyn Fn(FnId) -> bool,
     pub lambdas: &'a BTreeMap<LambdaId, LambdaInfo>,
-    pub checks: Checks,
+    pub keeps: Keeps,
 }
 
 /// One body lowered as `key`: its fn, the lambdas it makes and the intrinsic fns it names as

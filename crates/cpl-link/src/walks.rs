@@ -24,6 +24,7 @@ impl Linker<'_> {
             targs: &ts,
             sets: &ss,
             own: None,
+            checks: env.checks,
         };
         self.targ(&t, &inner)
     }

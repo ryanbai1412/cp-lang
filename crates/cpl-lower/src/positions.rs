@@ -72,7 +72,6 @@ impl Lw<'_> {
         out: &mut Vec<Stmt<Ty>>,
     ) -> Expr<Ty> {
         let ty = e.ty.clone();
-        let keep = self.keeps(kind);
         let v = self.expr(x, out);
         let v = self.spill(v, out);
         let int = |kind| Expr {
@@ -85,27 +84,30 @@ impl Lw<'_> {
             kind: EK::Intr(op, vec![Arg::Value(a), Arg::Value(b)], 0),
             ty,
         };
-        let check = |cond: Expr<Ty>, out: &mut Vec<Stmt<Ty>>| {
-            if !keep {
-                return;
-            }
-            out.push(Stmt::Check {
-                kind,
-                cond,
-                msg: out_of_range(kind).into(),
-                site,
+        let check = |lw: &mut Self, cond: Expr<Ty>, out: &mut Vec<Stmt<Ty>>| {
+            lw.checking(kind, out, |_, out| {
+                out.push(Stmt::Check {
+                    kind,
+                    cond,
+                    msg: out_of_range(kind).into(),
+                    site,
+                })
             })
         };
         let (lo, len) = (int(EK::DomLo(t.clone())), int(EK::DomLen(t.clone())));
         // With a position in the domain and `v` at or after the first, none of
         // the arithmetic below can overflow. The last position is worked out inside
         // its check, so a check the facts prove takes that arithmetic with it.
-        check(op(Intr::Lt, int(EK::Int(0)), len.clone(), Ty::Bool), out);
-        check(op(Intr::Ge, v.clone(), lo.clone(), Ty::Bool), out);
+        check(
+            self,
+            op(Intr::Lt, int(EK::Int(0)), len.clone(), Ty::Bool),
+            out,
+        );
+        check(self, op(Intr::Ge, v.clone(), lo.clone(), Ty::Bool), out);
         // The last position is exact arithmetic, not wrapped, so the facts can read the check.
         let last = op(Intr::Sub, len, int(EK::Int(1)), Ty::Int);
         let last = op(Intr::Add, lo.clone(), last, Ty::Int);
-        check(op(Intr::Le, v.clone(), last, Ty::Bool), out);
+        check(self, op(Intr::Le, v.clone(), last, Ty::Bool), out);
         let ord = op(Intr::SubWrap, v, lo, Ty::Int);
         let ord = match held(t) {
             Some(h) => op(Intr::AddWrap, ord, h, Ty::Int),
@@ -144,14 +146,16 @@ impl Lw<'_> {
             op(Intr::Ge, ord.clone(), int(EK::Int(0)), Ty::Bool),
             op(Intr::Le, ord.clone(), int(EK::DomLen(t.clone())), Ty::Bool),
         ];
-        for cond in within.into_iter().filter(|_| self.keeps(CheckKind::Domain)) {
-            out.push(Stmt::Check {
-                kind: CheckKind::Domain,
-                cond,
-                msg: "cut outside the domain".into(),
-                site,
-            });
-        }
+        self.checking(CheckKind::Domain, out, |_, out| {
+            for cond in within {
+                out.push(Stmt::Check {
+                    kind: CheckKind::Domain,
+                    cond,
+                    msg: "cut outside the domain".into(),
+                    site,
+                });
+            }
+        });
         ord
     }
     pub(super) fn dom_has(
@@ -214,14 +218,14 @@ impl Lw<'_> {
             kind: EK::Intr(Intr::Below, vec![Arg::Value(v.clone()), Arg::Value(len)], 0),
             ty: Ty::Bool,
         };
-        if self.keeps(CheckKind::Domain) {
+        self.checking(CheckKind::Domain, out, |_, out| {
             out.push(Stmt::Check {
                 kind: CheckKind::Domain,
                 cond,
                 msg: "a position past the domain's end".into(),
                 site,
-            });
-        }
+            })
+        });
         let kind = match held(t) {
             Some(h) => EK::Intr(Intr::AddWrap, vec![Arg::Value(v), Arg::Value(h)], 0),
             None => v.kind,

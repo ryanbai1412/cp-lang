@@ -429,7 +429,7 @@ fn marked(
     (scope, build, tops, f): &(Scope, Build, bool, cpl_ty::ty::FnId),
 ) -> Result<Option<MarkedGroup>, DbError> {
     let d = crate::db_items::DbItems::new(db, scope);
-    let Some(low) = db.get::<Lowered>(&fn_key(db, scope, build, *tops, *f))? else {
+    let Some(low) = db.get::<Lowered>(&fn_key(db, scope, &build.typing(), *tops, *f))? else {
         return Ok(None);
     };
     let read = read_globals(db, scope, build, *tops)?;
@@ -598,7 +598,7 @@ impl<'a> DbKeyed<'a> {
         build: &Build,
         f: cpl_ty::ty::FnId,
     ) -> Option<Arc<crate::lower::Lowered>> {
-        let key = fn_key(self.db, &self.scope, &build.checking(), self.tops, f);
+        let key = fn_key(self.db, &self.scope, &build.typing(), self.tops, f);
         answered(self.db, self.db.get::<Lowered>(&key)).map(|s| s.0)
     }
     /// Library const `c`'s initializer lowered alone (`lowered_const`).
@@ -608,7 +608,7 @@ impl<'a> DbKeyed<'a> {
     ) -> Option<Arc<crate::lower::Lowered>> {
         let got = self
             .db
-            .get::<LoweredConst>(&(self.scope.clone(), self.build.clone(), c));
+            .get::<LoweredConst>(&(self.scope.clone(), self.build.typing(), c));
         answered(self.db, got).map(|s| s.0)
     }
     /// The context copy `ask` under `build`, checked alone from its ask.
@@ -626,7 +626,7 @@ impl<'a> DbKeyed<'a> {
         build: &Build,
         ask: &crate::check::CopyAsk,
     ) -> Option<Arc<crate::lower::Lowered>> {
-        let key = (self.scope.clone(), build.checking(), self.tops, ask.clone());
+        let key = (self.scope.clone(), build.typing(), self.tops, ask.clone());
         answered(self.db, self.db.get::<LoweredCopy>(&key).map(Some)).map(|s| s.0)
     }
     /// What each fn lends, as the bodies this check asks for are answered.

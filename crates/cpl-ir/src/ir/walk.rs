@@ -87,6 +87,7 @@ impl<'f, A: FnMut(&'f Ty), B: FnMut(&'f SetTy), C: FnMut(&'f Expr<Ty>)> Walk<'_,
             EK::Int(_)
             | EK::F64(_)
             | EK::Bool(_)
+            | EK::Kept(..)
             | EK::Unit
             | EK::Copy(_)
             | EK::Move(_)

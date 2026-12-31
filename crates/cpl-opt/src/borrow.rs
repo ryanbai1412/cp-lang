@@ -220,6 +220,7 @@ fn any_in(e: &Expr<CTy>, is: &dyn Fn(&Expr<CTy>) -> bool) -> bool {
     is(e)
         || match &e.kind {
             EK::WalkBuild { gen, .. } => match *gen {},
+            EK::Kept(gen, ..) => match *gen {},
             EK::Intr(_, xs, _) | EK::Call(_, xs, _) => any_arg(xs, is),
             EK::CallValue(f, xs, _) => any_in(f, is) || any_arg(xs, is),
             EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter().any(|x| any_in(x, is)),

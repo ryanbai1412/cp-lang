@@ -30,6 +30,7 @@ fn expr<'b>(e: &'b Expr<Ty>, f: &mut Calls<'b>) {
         | EK::TypeValue(_)
         | EK::F64(_)
         | EK::Bool(_)
+        | EK::Kept(..)
         | EK::Unit
         | EK::Copy(_)
         | EK::Move(_)
@@ -110,6 +111,7 @@ pub(crate) fn each_call(b: &[Stmt<Ty>], f: &mut impl FnMut(&Target<Ty>, &[Arg<Ty
             | EK::TypeValue(_)
             | EK::F64(_)
             | EK::Bool(_)
+            | EK::Kept(..)
             | EK::Unit
             | EK::Copy(_)
             | EK::Move(_)

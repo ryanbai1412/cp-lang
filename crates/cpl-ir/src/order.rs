@@ -74,5 +74,6 @@ impl Ordered for InstKey {
         (self.func.cmp_in(&o.func, k))
             .then_with(|| self.targs.cmp_in(&o.targs, k))
             .then_with(|| self.sets.cmp_in(&o.sets, k))
+            .then_with(|| self.checks.cmp(&o.checks))
     }
 }

@@ -36,6 +36,7 @@ impl Globals {
         index: &BTreeMap<InstKey, usize>,
         insts: &mut [Func<CTy>],
         main: usize,
+        checks: cpl_base::build::Checks,
     ) {
         let mut by_slot: Vec<_> = self.by_const.iter().map(|(c, g)| (*g, *c)).collect();
         by_slot.sort();
@@ -47,6 +48,7 @@ impl Globals {
         let inits: Vec<Stmt<CTy>> = (order.into_iter())
             .filter_map(|c| {
                 let k = InstKey {
+                    checks,
                     func: FuncKey::Const(c),
                     targs: vec![],
                     sets: vec![],

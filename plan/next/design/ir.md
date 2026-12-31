@@ -54,9 +54,11 @@ the program share every instance they have in common.
 
 **`InstKey { func, targs, sets, checks, traced }`.** `func` is the generic item (or lambda,
 context copy, const, `Main` of a root file); `targs` concrete types; `sets` closure sets by
-contents (below); `checks` the absolute set of checks this instance keeps (the build's, with
-the body's `Keeps` applied; generic IR keeps every check tagged with its name, W3c);
-`traced` whether events instrument it. No build, root, entry, judge or `opt_limit`.
+contents (below); `checks` the absolute set of checks this instance keeps, the build's.
+Generic IR keeps every check a `with checks(..)` leaves to the build tagged with its name
+(W3c): an `If` on `EK::Kept(name)` whose arms are the code with the check and without, and
+link takes the arm `checks` picks, so a checked and a release build share every lowered
+body. `traced` is whether events instrument it. No build, root, entry, judge or `opt_limit`.
 
 **Closure sets by contents (`CSet`).** A set is the closures it holds, by key, sorted by
 `order::sort_in`. Equal contents are one set, so two callers that pass the same closures share

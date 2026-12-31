@@ -535,6 +535,7 @@ impl<'a> Machine<'a> {
     fn expr(&mut self, e: &'a Expr<CTy>, fp: usize) -> R<V> {
         Ok(match &e.kind {
             EK::WalkBuild { gen, .. } => match *gen {},
+            EK::Kept(gen, ..) => match *gen {},
             EK::Int(i) => V::Int(*i),
             EK::F64(b) => V::F64(f64::from_bits(*b)),
             EK::Bool(b) => V::Bool(*b),

@@ -144,6 +144,7 @@ fn moves_expr(e: &mut Expr<CTy>, lasts: &[usize], kept: &[Vec<bool>]) {
         | EK::TypeValue(_)
         | EK::F64(_)
         | EK::Bool(_)
+        | EK::Kept(..)
         | EK::Unit
         | EK::Copy(_)
         | EK::Move(_)
@@ -255,6 +256,7 @@ impl Settle {
             | EK::TypeValue(_)
             | EK::F64(_)
             | EK::Bool(_)
+            | EK::Kept(..)
             | EK::Unit
             | EK::Copy(_)
             | EK::Move(_)

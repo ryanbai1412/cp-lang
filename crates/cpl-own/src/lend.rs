@@ -505,6 +505,7 @@ impl Lw<'_> {
             EK::Int(_)
             | EK::F64(_)
             | EK::Bool(_)
+            | EK::Kept(..)
             | EK::Unit
             | EK::Text(_)
             | EK::AddrOf(_)

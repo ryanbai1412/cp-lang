@@ -629,7 +629,7 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
                 self.ty(t);
             }
             EK::HasBound(t, _, ts) => [t].into_iter().chain(ts).for_each(|t| self.ty(t)),
-            EK::Int(_) | EK::F64(_) | EK::Bool(_) | EK::Unit | EK::Text(_) => {}
+            EK::Int(_) | EK::F64(_) | EK::Bool(_) | EK::Kept(..) | EK::Unit | EK::Text(_) => {}
         }
     }
 

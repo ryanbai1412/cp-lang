@@ -538,6 +538,7 @@ mod tests {
             func: cpl_ir::ir::FuncKey::Ctx(cpl_ty::ty::FnId(cpl_base::ids::ItemNo(0)), n),
             targs: vec![],
             sets: vec![],
+            checks: cpl_base::build::Checks::CHECKED,
         };
         let members: BTreeMap<InstKey, (usize, Vec<(bool, CTy)>)> = [
             (

@@ -472,6 +472,7 @@ impl Emit<'_> {
         let ty = || &self.names[&e.ty];
         match &e.kind {
             EK::WalkBuild { gen, .. } => match *gen {},
+            EK::Kept(gen, ..) => match *gen {},
             EK::Int(i) if *i == i64::MIN => "INT64_MIN".into(),
             EK::Int(i) => format!("INT64_C({i})").as_str().into(),
             // The shortest decimal that reads back as these bits.

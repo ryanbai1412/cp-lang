@@ -34,6 +34,7 @@ mod origins;
 mod sets;
 mod shapes;
 mod share;
+mod stmts;
 mod table;
 mod taken;
 mod values;
@@ -145,6 +146,8 @@ struct Env<'e> {
     sets: &'e [CSet],
     /// A closed fn whose own sets are being grown: its set parameters are those grown sets.
     own: Option<FnId>,
+    /// The checks the instance keeps, which pick each tagged check's arm.
+    checks: cpl_base::build::Checks,
 }
 
 const LIMIT: usize = 400;
@@ -255,6 +258,8 @@ pub struct Inputs<'a> {
     pub bodies: &'a dyn Reachable,
     /// Each struct's lowered layout: its fields' types, constants settled.
     pub structs: &'a dyn Fn(StructId) -> Vec<Ty>,
+    /// The checks every instance keeps (contract 0).
+    pub checks: cpl_base::build::Checks,
 }
 
 /// The items one build links: every lowered fn, and the program's globals in order.
@@ -471,6 +476,7 @@ impl Linker<'_> {
                             let f = &*body;
                             self.making.captures_busy.insert(k.clone());
                             let env = Env {
+                                checks: self.v.checks,
                                 targs: &k.targs,
                                 sets: &k.sets,
                                 own: None,
@@ -509,6 +515,7 @@ impl Linker<'_> {
                     self.cache.shapes.structs.insert(out.clone(), Vec::new());
                     let fields = (self.v.structs)(*d);
                     let inner = Env {
+                        checks: self.v.checks,
                         targs: &ts,
                         sets: &ss,
                         own: None,
@@ -549,6 +556,7 @@ impl Linker<'_> {
         let mut targs: Vec<CTy> = f.targs.iter().map(|t| self.targ(t, env)).collect();
         self.take_arg_marks(f.decl, args, &mut targs);
         InstKey {
+            checks: self.v.checks,
             func: match f.ctx {
                 0 if f.lent.iter().any(Option::is_some) => self.lent_key(f.decl, &f.lent),
                 0 => FuncKey::Decl(f.decl),
@@ -594,6 +602,7 @@ impl Linker<'_> {
                 // A fn item nothing calls is one value of the item, not of an instance (R08.1.10).
                 Some(match k.targs.contains(&CTy::Error) {
                     true => InstKey {
+                        checks: self.v.checks,
                         func: k.func,
                         targs: Vec::new(),
                         sets: Vec::new(),
@@ -606,6 +615,7 @@ impl Linker<'_> {
                 // A lambda written in a branch of a bound test this instance does not take is
                 // never made, so no set holds it (R08.2.9).
                 let at = Env {
+                    checks: self.v.checks,
                     targs: &targs,
                     sets: &[],
                     own: None,
@@ -634,6 +644,7 @@ impl Linker<'_> {
                     })
                     .collect();
                 Some(InstKey {
+                    checks: self.v.checks,
                     func: FuncKey::Lambda(*id),
                     targs,
                     sets,
@@ -673,87 +684,6 @@ impl Linker<'_> {
         k.sets.extend(ret.into_iter().take(n_ret));
         k.sets.resize(n_sets + n_ret, CSet::default());
     }
-    fn block(&mut self, b: &[Stmt<Ty>], env: &Env) -> Vec<Stmt<CTy>> {
-        b.iter()
-            .map(|s| match s {
-                Stmt::Walk { walk, of, body, .. } => self.walk_stmt(*walk, of, body, env),
-                Stmt::Let(l, e) => Stmt::Let(*l, self.expr(e, env)),
-                Stmt::Assign(p, e) => Stmt::Assign(self.numbered(p), self.expr(e, env)),
-                Stmt::Expr(e) => Stmt::Expr(self.expr(e, env)),
-                Stmt::Fact(e) => Stmt::Fact(self.expr(e, env)),
-                // A bound test is decided here; the branch it does not take is never linked,
-                // so it may call what only the bound gives (R08.2.9).
-                Stmt::If(c, a, b) => match &c.kind {
-                    EK::HasBound(t, tr, args) => {
-                        let v = self.has_bound(t, *tr, args, env);
-                        let cond = Expr {
-                            kind: EK::Bool(v),
-                            ty: self.ty(&c.ty, env),
-                            site: c.site,
-                        };
-                        match v {
-                            true => Stmt::If(cond, self.block(a, env), Vec::new()),
-                            false => Stmt::If(cond, Vec::new(), self.block(b, env)),
-                        }
-                    }
-                    _ => Stmt::If(self.expr(c, env), self.block(a, env), self.block(b, env)),
-                },
-                Stmt::Loop(a, b, s) => Stmt::Loop(self.block(a, env), self.block(b, env), *s),
-                Stmt::Switch(c, arms) => Stmt::Switch(
-                    self.expr(c, env),
-                    arms.iter().map(|a| self.block(a, env)).collect(),
-                ),
-                Stmt::Break => Stmt::Break,
-                Stmt::Continue => Stmt::Continue,
-                Stmt::Return(e) => Stmt::Return(e.as_ref().map(|e| self.expr(e, env))),
-                Stmt::Check {
-                    kind,
-                    cond,
-                    msg,
-                    site,
-                } => self.check(*kind, cond, msg, *site, env),
-                Stmt::Yield(e) => Stmt::Yield(self.expr(e, env)),
-                Stmt::LendOut(p) => Stmt::LendOut(self.numbered(p)),
-                Stmt::Drop(p) => Stmt::Drop(self.numbered(p)),
-                Stmt::Event(ev) => Stmt::Event(EventPoint {
-                    kind: ev.kind.clone(),
-                    func: ev.func,
-                    site: ev.site,
-                    vals: ev.vals.iter().map(|v| self.expr(v, env)).collect(),
-                }),
-                Stmt::Region {
-                    target,
-                    args,
-                    var,
-                    lend,
-                    bound,
-                    body,
-                    site,
-                    body_site,
-                } => {
-                    let args: Vec<Arg<CTy>> = args.iter().map(|a| self.arg(a, env)).collect();
-                    let body = self.block(body, env);
-                    let target = match target {
-                        Target::Value(c) => Some(Target::Value(Box::new(self.expr(c, env)))),
-                        t => self.target(t, &args, env).map(Target::Inst),
-                    };
-                    match target {
-                        Some(target) => Stmt::Region {
-                            target,
-                            args,
-                            var: *var,
-                            lend: *lend,
-                            bound: *bound,
-                            body,
-                            site: *site,
-                            body_site: *body_site,
-                        },
-                        None => Stmt::Break,
-                    }
-                }
-            })
-            .collect()
-    }
     /// The instance a call reaches. A method of a bound is resolved here, now that the type is known.
     fn target(&mut self, t: &Target<Ty>, args: &[Arg<CTy>], env: &Env) -> Option<usize> {
         self.key(t, args, env).map(|k| self.making.callee(k))
@@ -762,6 +692,7 @@ impl Linker<'_> {
         match t {
             Target::Fn(f) => Some(self.fnref(f, args, env)),
             Target::Case => Some(InstKey {
+                checks: self.v.checks,
                 func: FuncKey::Case,
                 targs: vec![],
                 sets: vec![],
@@ -829,6 +760,7 @@ impl Linker<'_> {
             fit_cty(p, w, &mut head);
         }
         let none = Env {
+            checks: self.v.checks,
             targs: &[],
             sets: &[],
             own: None,
@@ -894,6 +826,7 @@ impl Linker<'_> {
             d.trait_method(*tr, *method)
                 .filter(|&tm| !d.bodiless(tm))
                 .map(|tm| InstKey {
+                    checks: env.checks,
                     func: FuncKey::Decl(tm),
                     targs: std::iter::once(st.clone()).chain(trait_args).collect(),
                     sets: Vec::new(),
@@ -902,17 +835,20 @@ impl Linker<'_> {
         let found = match self.chosen(*tr, args, &st, env) {
             Some((k, binds)) => match d.impl_method(k, *method) {
                 Some((m, true)) => Some(InstKey {
+                    checks: env.checks,
                     func: FuncKey::Decl(m),
                     targs: vec![st.clone()],
                     sets: Vec::new(),
                 }),
                 Some((m, false)) => Some(InstKey {
+                    checks: env.checks,
                     func: FuncKey::Decl(m),
                     targs: binds,
                     sets: sets.clone(),
                 }),
                 None => {
                     let env = Env {
+                        checks: env.checks,
                         targs: &binds,
                         sets: &sets,
                         own: None,
@@ -946,6 +882,36 @@ impl Linker<'_> {
             Arg::Lend(p) => Arg::Lend(self.numbered(p)),
         }
     }
+    /// A domain's length: a constant where its linked type gives one.
+    fn dom_len(&mut self, t: &Ty, env: &Env) -> EK<CTy> {
+        match self.targ(t, env) {
+            CTy::Range(lo, hi) => EK::Int((hi - lo + 1).max(0)),
+            CTy::RangeTo(d, m, lo, k) => {
+                // Its count is `D.count`'s: `Domain` has no other getter a range may end at.
+                if !matches!(
+                    self.v.decls.intrinsic(m),
+                    Some(Intrinsic::Domain(DomainOp::Count))
+                ) {
+                    let name = self.v.decls.fn_name(m).to_string();
+                    self.errors.push(Msg::internal(format!(
+                        "a range type ends at `{name}`, which link has no count for"
+                    )));
+                }
+                let int = |kind| Expr {
+                    kind,
+                    ty: CTy::Int,
+                    site: 0,
+                };
+                let of = match *d {
+                    CTy::Range(a, b) => EK::Int((b - a + 1).max(0)),
+                    d => EK::DomLen(d),
+                };
+                let more = int(EK::Int(k - lo + 1));
+                EK::Intr(Intr::Add, vec![Arg::Value(int(of)), Arg::Value(more)], 0)
+            }
+            t => EK::DomLen(t),
+        }
+    }
     fn expr(&mut self, e: &Expr<Ty>, env: &Env) -> Expr<CTy> {
         let site = e.site;
         let ty = self.ty(&e.ty, env);
@@ -962,6 +928,7 @@ impl Linker<'_> {
             },
             EK::F64(b) => EK::F64(*b),
             EK::Bool(b) => EK::Bool(*b),
+            EK::Kept(_, n) => EK::Bool(env.checks.keeps(*n)),
             EK::Text(t) => EK::Text(t.clone()),
             EK::Unit => EK::Unit,
             EK::Copy(p) => EK::Copy(self.place(p)),
@@ -973,33 +940,7 @@ impl Linker<'_> {
             EK::AddrOf(p) => EK::AddrOf(self.numbered(p)),
             EK::Tag(p) => EK::Tag(self.place(p)),
             // A range with constant ends is the domain of its integers (R04.2.18).
-            EK::DomLen(t) => match self.targ(t, env) {
-                CTy::Range(lo, hi) => EK::Int((hi - lo + 1).max(0)),
-                CTy::RangeTo(d, m, lo, k) => {
-                    // Its count is `D.count`'s: `Domain` has no other getter a range may end at.
-                    if !matches!(
-                        self.v.decls.intrinsic(m),
-                        Some(Intrinsic::Domain(DomainOp::Count))
-                    ) {
-                        let name = self.v.decls.fn_name(m).to_string();
-                        self.errors.push(Msg::internal(format!(
-                            "a range type ends at `{name}`, which link has no count for"
-                        )));
-                    }
-                    let int = |kind| Expr {
-                        kind,
-                        ty: CTy::Int,
-                        site: 0,
-                    };
-                    let of = match *d {
-                        CTy::Range(a, b) => EK::Int((b - a + 1).max(0)),
-                        d => EK::DomLen(d),
-                    };
-                    let more = int(EK::Int(k - lo + 1));
-                    EK::Intr(Intr::Add, vec![Arg::Value(int(of)), Arg::Value(more)], 0)
-                }
-                t => EK::DomLen(t),
-            },
+            EK::DomLen(t) => self.dom_len(t, env),
             EK::DomLo(t) => match self.targ(t, env) {
                 CTy::Range(lo, _) | CTy::RangeTo(_, _, lo, _) => EK::Int(lo),
                 // `Int`'s positions are its integers, each its own place: `Int.nth(k) == k`.

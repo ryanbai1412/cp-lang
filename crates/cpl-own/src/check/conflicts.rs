@@ -277,6 +277,7 @@ impl<'a> Conflicts<'a> {
             | EK::TypeValue(_)
             | EK::F64(_)
             | EK::Bool(_)
+            | EK::Kept(..)
             | EK::Unit
             | EK::Text(_)
             | EK::DomLen(_)
@@ -499,6 +500,7 @@ impl<'a> Conflicts<'a> {
             | EK::TypeValue(_)
             | EK::F64(_)
             | EK::Bool(_)
+            | EK::Kept(..)
             | EK::Unit
             | EK::Text(_)
             | EK::DomLen(_)
@@ -675,6 +677,7 @@ pub(super) fn uses_of<'e>(e: &'e Expr<Ty>, out: &mut Vec<Use<'e>>) {
         | EK::TypeValue(_)
         | EK::F64(_)
         | EK::Bool(_)
+        | EK::Kept(..)
         | EK::Unit
         | EK::Text(_)
         | EK::DomLen(_)

@@ -46,6 +46,7 @@ impl Linker<'_> {
             return t.clone();
         }
         let none = Env {
+            checks: self.v.checks,
             targs: &[],
             sets: &[],
             own: None,
@@ -83,6 +84,7 @@ impl Linker<'_> {
         self.globals.by_const.insert(c, g);
         if made.is_some() {
             self.intern(InstKey {
+                checks: self.v.checks,
                 func: key,
                 targs: vec![],
                 sets: vec![],

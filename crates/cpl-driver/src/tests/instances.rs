@@ -59,6 +59,7 @@ fn unlowered_key_is_reported_once() {
         fns: &given,
         bodies: &Without(&reached, gone.clone()),
         structs: &|s| lower::fields(reached.items, &values, s),
+        checks: reached.build.checks,
     };
     let fns: Vec<ir::FuncKey> = (reached.top.funcs.iter())
         .map(|f| f.key.clone())

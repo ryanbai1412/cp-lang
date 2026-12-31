@@ -16,8 +16,6 @@ pub(super) struct Lw<'a> {
     pub(super) rows: &'a [Local],
     /// The globals' types, a lent mark added where one is bound to a value that lends.
     pub(super) globals: &'a [Ty],
-    /// The checks the build keeps, which each `TStmt::Checks` is relative to.
-    pub(super) built: Checks,
     pub(super) out: Out,
     pub(super) body: Body,
     pub(super) f: Frame,
@@ -47,8 +45,8 @@ pub(super) struct Frame {
 pub(super) struct Scope {
     /// The fn copy, top level or case being lowered: the maker of each lambda written in it.
     pub(super) maker: FuncKey,
-    /// The checks kept here (`TStmt::Checks`, R09.4).
-    pub(super) kept: Checks,
+    /// The checks kept here relative to the build (`TStmt::Checks`, R09.4).
+    pub(super) keeps: Keeps,
     /// Where the item being lowered starts: spans are relative to it.
     pub(super) off: ItemId,
     /// The bound tests around the code, each with the branch it is in.
@@ -426,14 +424,80 @@ impl Lw<'_> {
     pub(super) fn user(&self, span: Span) -> bool {
         !self.body.made && &*self.scope.off.at(span).item.module == cpl_items::modules::PROGRAM
     }
-    /// Whether a check of `kind` is made where the code being lowered is (R09.4).
-    pub(super) fn keeps(&mut self, kind: CheckKind) -> bool {
-        kind.name().is_none_or(|n| self.kept(n))
-    }
-    /// Whether check `n` is kept where the code being lowered is, which the body then reaches.
-    pub(super) fn kept(&mut self, n: CheckName) -> bool {
+    /// Whether check `n` is kept where the code being lowered is, which the body then reaches:
+    /// none where no `with checks(..)` decides it and each instance does (W3c).
+    pub(super) fn kept(&mut self, n: CheckName) -> Option<bool> {
         self.asked = self.asked.with(n, true);
-        self.scope.kept.keeps(n)
+        self.scope.keeps.decides(n)
+    }
+    /// The code `f` writes for a check of `kind` where it is kept (R09.4): as is or nothing
+    /// where that is decided here, else under a test each instance decides (`EK::Kept`).
+    pub(super) fn checking(
+        &mut self,
+        kind: CheckKind,
+        out: &mut Vec<Stmt<Ty>>,
+        f: impl FnOnce(&mut Self, &mut Vec<Stmt<Ty>>),
+    ) {
+        let Some(n) = kind.name() else {
+            return f(self, out);
+        };
+        match self.kept(n) {
+            Some(true) => f(self, out),
+            Some(false) => {}
+            None => {
+                let mut on = Vec::new();
+                f(self, &mut on);
+                out.push(Stmt::If(kept_test(n), on, Vec::new()));
+            }
+        }
+    }
+    /// A value of type `ty` that `f` binds to the temp it is given, with the checks `names`
+    /// kept as it is told: once each way for a check the instance decides, as `checking` does.
+    pub(super) fn by_kept(
+        &mut self,
+        names: &[CheckName],
+        ty: &Ty,
+        site: Site,
+        out: &mut Vec<Stmt<Ty>>,
+        mut f: impl FnMut(&mut Self, Checks, usize, &mut Vec<Stmt<Ty>>),
+    ) -> Expr<Ty> {
+        let t = self.temp(ty.clone());
+        self.kept_arms(names, Checks::CHECKED, t, out, &mut f);
+        Expr {
+            site,
+            kind: EK::Copy(Place::Local(t)),
+            ty: ty.clone(),
+        }
+    }
+    fn kept_arms(
+        &mut self,
+        names: &[CheckName],
+        on: Checks,
+        t: usize,
+        out: &mut Vec<Stmt<Ty>>,
+        f: &mut impl FnMut(&mut Self, Checks, usize, &mut Vec<Stmt<Ty>>),
+    ) {
+        let Some((&n, rest)) = names.split_first() else {
+            return f(self, on, t, out);
+        };
+        match self.kept(n) {
+            Some(k) => self.kept_arms(rest, on.with(n, k), t, out, f),
+            None => {
+                let (mut kept, mut not) = (Vec::new(), Vec::new());
+                self.kept_arms(rest, on, t, &mut kept, f);
+                self.kept_arms(rest, on.with(n, false), t, &mut not, f);
+                out.push(Stmt::If(kept_test(n), kept, not));
+            }
+        }
+    }
+}
+
+/// The test of whether an instance keeps check `n`.
+fn kept_test(n: CheckName) -> Expr<Ty> {
+    Expr {
+        site: 0,
+        kind: EK::Kept(cpl_ir::ir::Kepts, n),
+        ty: Ty::Bool,
     }
 }
 
@@ -445,7 +509,6 @@ pub(super) fn lw<'a>(v: &ItemIn<'a>) -> Lw<'a> {
         infos: v.lambdas,
         rows: v.rows,
         globals: v.globals,
-        built: v.checks,
         out: Out::default(),
         body: Body {
             fn_locals: Vec::new(),
@@ -459,7 +522,7 @@ pub(super) fn lw<'a>(v: &ItemIn<'a>) -> Lw<'a> {
         f: Frame::new(Ty::Unit),
         scope: Scope {
             maker: FuncKey::Main,
-            kept: v.checks,
+            keeps: v.keeps,
             off: nowhere().item,
             guards: Vec::new(),
         },

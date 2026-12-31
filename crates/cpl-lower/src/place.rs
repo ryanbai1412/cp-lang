@@ -100,21 +100,21 @@ impl Lw<'_> {
             TK::Payload(b, i) => Place::Variant(Box::new(self.place(b, out)), *i),
             TK::Unwrapped(b) => {
                 let p = self.place(b, out);
-                if self.keeps(CheckKind::Unwrap) {
+                let site = self.site(e.span);
+                self.checking(CheckKind::Unwrap, out, |lw, out| {
                     let flag = Expr {
                         site: 0,
                         kind: EK::Copy(Place::Field(Box::new(p.clone()), 0)),
                         ty: Ty::Bool,
                     };
-                    let cond = self.spill(flag, out);
-                    let site = self.site(e.span);
+                    let cond = lw.spill(flag, out);
                     out.push(Stmt::Check {
                         kind: CheckKind::Unwrap,
                         cond,
                         msg: "the value is None".to_string(),
                         site,
                     });
-                }
+                });
                 Place::Field(Box::new(p), 1)
             }
             TK::Slot(b, i) => {

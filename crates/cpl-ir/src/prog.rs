@@ -124,6 +124,8 @@ pub struct InstKey {
     pub func: FuncKey,
     pub targs: Vec<CTy>,
     pub sets: Vec<CSet>,
+    /// The checks the instance keeps, absolute: it picks each tagged check's arm (W3c).
+    pub checks: cpl_base::build::Checks,
 }
 
 #[derive(Clone)]
@@ -296,6 +298,7 @@ mod tests {
             func: FuncKey::Main,
             targs: vec![CTy::Range(0, n.len() as i64)],
             sets: vec![],
+            checks: cpl_base::build::Checks::CHECKED,
         }
     }
 
@@ -399,6 +402,7 @@ mod lent_slot_tests {
             func: FuncKey::Main,
             targs: vec![CTy::Range(0, n)],
             sets: vec![],
+            checks: cpl_base::build::Checks::CHECKED,
         };
         let caps = |k: &InstKey| match k.targs[0] {
             CTy::Range(0, 0) => Some(vec![CTy::Int, CTy::Bool]),

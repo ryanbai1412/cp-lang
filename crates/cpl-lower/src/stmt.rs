@@ -18,7 +18,7 @@ impl Lw<'_> {
             }
             TStmt::Break => out.push(Stmt::Break),
             TStmt::Item(off) => self.scope.off = off.clone(),
-            TStmt::Checks(kept) => self.scope.kept = kept.over(self.built),
+            TStmt::Checks(kept) => self.scope.keeps = *kept,
             TStmt::Cases(count, body) => self.cases(count.as_ref(), body, out),
             TStmt::Continue => out.push(Stmt::Continue),
             TStmt::Yield(e) => self.yield_(e, out),
@@ -128,20 +128,21 @@ impl Lw<'_> {
     ) {
         let cv = self.expr(c, out);
         let cv = self.spill(cv, out);
-        if let (true, Some(m)) = (self.keeps(kind), built) {
-            let mut failed = Vec::new();
-            let v = self.expr(m, &mut failed);
-            self.effect(v, &mut failed);
-            out.push(Stmt::If(cv, Vec::new(), failed));
-        } else if self.keeps(kind) {
-            let site = self.site(span);
-            out.push(Stmt::Check {
+        let site = self.site(span);
+        self.checking(kind, out, |lw, out| match built {
+            Some(m) => {
+                let mut failed = Vec::new();
+                let v = lw.expr(m, &mut failed);
+                lw.effect(v, &mut failed);
+                out.push(Stmt::If(cv, Vec::new(), failed));
+            }
+            None => out.push(Stmt::Check {
                 kind,
                 cond: cv,
                 msg: msg.to_owned(),
                 site,
-            });
-        }
+            }),
+        });
     }
     fn lend_out(&mut self, p: &TExpr, out: &mut Vec<Stmt<Ty>>) {
         let place = self.place(p, out);

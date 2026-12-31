@@ -22,7 +22,7 @@ impl Query for CheckReach {
         let mut calls = crate::check::run_by(&d, key.3);
         let mut reach = Checks::NONE;
         // Its body's answers are std's own for a std fn; what runs it stays this scope's.
-        let own = fn_key(db, &key.0, &key.1, key.2, key.3);
+        let own = fn_key(db, &key.0, &key.1.typing(), key.2, key.3);
         if let Some(l) = db.get::<Lowered>(&own)? {
             reach = l.0.reaches;
         }

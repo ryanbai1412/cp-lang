@@ -392,6 +392,7 @@ crates/cpl-ir/src/ir.rs	enum EK
 crates/cpl-ir/src/ir.rs	enum EventKind
 crates/cpl-ir/src/ir.rs	enum FuncKey
 crates/cpl-ir/src/ir.rs	enum Hands
+crates/cpl-ir/src/ir.rs	enum NoKept
 crates/cpl-ir/src/ir.rs	enum NoNamed
 crates/cpl-ir/src/ir.rs	enum NoWalk
 crates/cpl-ir/src/ir.rs	enum Place
@@ -411,6 +412,7 @@ crates/cpl-ir/src/ir.rs	struct Expr
 crates/cpl-ir/src/ir.rs	struct Func
 crates/cpl-ir/src/ir.rs	struct GlobalDecl
 crates/cpl-ir/src/ir.rs	struct GlobalRow
+crates/cpl-ir/src/ir.rs	struct Kepts
 crates/cpl-ir/src/ir.rs	struct Proved
 crates/cpl-ir/src/ir.rs	struct Walks
 crates/cpl-ir/src/ir.rs	trait IrStage

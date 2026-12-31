@@ -100,6 +100,11 @@ impl Keeps {
             on: self.on & set,
         }
     }
+    /// Whether check `c` is kept here whatever the build: none where the build decides.
+    pub fn decides(self, c: CheckName) -> Option<bool> {
+        let bit = 1 << c as u8;
+        (self.set & bit != 0).then_some(self.on & bit != 0)
+    }
     /// Whether these keep every check as the build does.
     pub fn as_built(self) -> bool {
         self.set == 0
