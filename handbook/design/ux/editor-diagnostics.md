@@ -361,9 +361,8 @@ It is generated from the same registry and goldens as the message.
 
 - An optional given where its value is needed (`print(xs.max())`) is said at the argument,
   as "may be None", with `?? -1` (an `Int`) and `!` as fixes. So is an optional where a plain
-  value is wanted (a typed `let`, an index, an argument) and one side of an ordering. Still
-  trait-first: an optional in arithmetic or in an interpolated string, and the other trait
-  errors. The message does not yet say when this API gives None (the std `empty:` fact), and
+  value is wanted (a typed `let`, an index, an argument), one side of an ordering, and one in
+  a string's hole. Still trait-first: an optional in arithmetic, and the other trait errors. The message does not yet say when this API gives None (the std `empty:` fact), and
   no fix writes the `if let`.
 - The editor's diagnostic is a card: the message in prose with code spans, notes, each fix a
   row (the edit, then when to pick it, where its title is `write \`edit\`: when`), and the

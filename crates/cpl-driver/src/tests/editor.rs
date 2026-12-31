@@ -190,6 +190,24 @@ fn an_optional_where_a_plain_value_is_wanted_is_said_as_maybe_none() {
 }
 
 #[test]
+fn an_optional_in_a_strings_hole_is_said_there_with_no_std_fn_named() {
+    let (said, fixes) = mended("let xs = [3, 1]\nprint(\"best {xs.max()} of {xs.len}\")\n");
+    let text = "`xs.max()` may be None: it is a `?Int`, and the string needs the `Int` inside";
+    assert!(said.contains(text), "{said}");
+    assert!(!said.contains("put_piece"), "{said}");
+    assert!(fixes[0].1.contains("{xs.max() ?? -1} of"), "{fixes:?}");
+    assert!(fixes[1].1.contains("{xs.max()!} of"), "{fixes:?}");
+    for (_, fixed) in &fixes {
+        assert!(Opened::new(fixed).program().is_ok(), "{fixed}");
+    }
+    // Only an `Int` has a default to guess: any other hit keeps its type and gets `!` alone.
+    let (said, fixes) = mended("let ws = [\"a\"]\nprint(\"at {ws.max()}\")\n");
+    assert!(said.contains("`ws.max()` may be None"), "{said}");
+    assert_eq!(fixes.len(), 1, "{fixes:?}");
+    assert!(Opened::new(&fixes[0].1).program().is_ok(), "{fixes:?}");
+}
+
+#[test]
 fn an_optional_written_loosely_is_parenthesized_by_its_fix() {
     let src = "let xs = [3, 1]\nlet big = true\nprint(if big: xs.max() else: xs.min())\n";
     let (_, fixes) = mended(src);

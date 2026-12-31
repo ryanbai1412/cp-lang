@@ -1303,7 +1303,7 @@ impl Infer<'_> {
                         }
                     };
                     let v = match h.value() {
-                        Some(x) => self.expr(&x, None),
+                        Some(x) => self.piece(&x),
                         None => self.unread(span),
                     };
                     let (width, zero) = spec.map_or((0, false), |s| (s.width, s.zero));
