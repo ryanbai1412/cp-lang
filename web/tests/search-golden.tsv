@@ -61,6 +61,7 @@ task	bitmask subsets	/docs/ref/std/subset /docs/ref/std/bitset
 task	read an array	/docs/ref/std/read /docs/ref/std/io
 task	read a grid	/docs/guides/io-and-formatting
 task	print with spaces	/docs/ref/std/show /docs/ref/std/io
+task	debug vs print	/docs/guides/testing
 task	random number	/docs/ref/std/rand
 task	deque	/docs/ref/std/deque
 task	hash map	/docs/ref/std/hash /docs/ref/std/hashmap

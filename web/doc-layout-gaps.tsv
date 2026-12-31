@@ -480,7 +480,6 @@ seq.Window.end	example, cost
 seq.Window.window	example, cost
 seq.Zipped	example
 show.Bare	example
-show.debug	example, cost
 show.Fmt	example
 show.Interactor	example
 show.Interactor.recv	example

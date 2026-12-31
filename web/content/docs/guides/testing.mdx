@@ -1,9 +1,9 @@
 ---
-title: "Memoization, stress testing & Trace"
-description: "@memo caching, @alt/@check/@interactor verification, and the visual Trace debugger."
+title: "Memoization, debugging & stress testing"
+description: "Cache results with @memo, inspect values with debug, and test your solution against an oracle."
 ---
 
-Contest bugs rarely come from the algorithm idea — they come from an edge case you did not construct by hand. CP Lang puts memoization, input generators, brute-force oracles, constructive checkers, and local interactors right inside the same `.cp` file, then strips all verification code automatically when `cpl build` emits your submission.
+Use `@memo` to cache recursive calls and `debug` to inspect values without changing the answer. For a suspected edge case, compare your solution with a slower reference on small inputs.
 
 ## Memoization with `@memo`
 
@@ -43,12 +43,32 @@ print(f(n - 1))
 
 For input `4`, `f(3)` evaluates to `45`.
 
-## Assertions and `debug`
+## `debug` vs `print`
 
-There is one assertion keyword, so a sanity check is never silently stripped in release mode:
+Use `print(lo, hi)` to write both values to the answer (stdout). Use `debug(x)` to inspect **one value** and get it back, even in the middle of a calculation. To inspect two values together, pass a tuple.
 
-- `assert cond` — checked in both local runs and compiled C++17, and also informs range and disjointness checks. Input constraints belong in typed `read()` bounds, `read(gen: f)`, `@gen`, and `@check` rather than assertions.
-- `debug(x, dp)` — prints checkpoints during local runs, records structured snapshots in `cpl run --trace` and the playground's **Trace** button, and replays side by side when stress testing catches a failing case. `cpl build` omits `debug(...)` from the final judge C++17, so the compiler rejects any `debug(...)` expression that mutates program state (`E0312`).
+```cp
+let (lo, hi) = (2, 8)
+debug((lo, hi))
+print(debug(lo + hi) / 2)
+```
+
+The answer is `5`. Both `cpl run` and **Run** in the [playground](/play) send these lines to stderr. The playground shows them below the answer and compares only stdout with the expected output.
+
+```text
+[line 2] (lo, hi) = 2 8
+[line 3] lo + hi = 10
+```
+
+The second argument to [`debug`](/docs/ref/std/show#debug), `src`, is a string label. With these integers, `debug(lo, hi)` fails with `E0302`. An explicit label replaces the line and expression, so `debug(lo, "left")` logs `left = 2`.
+
+Ranges stay compact in the log. With `let r = 1..=3`, `debug(r)` shows `r = 1..=3` and `print(r)` writes `1 2 3`.
+
+In the submission from **Copy C++**, `debug(x)` becomes `x`. The calculation still produces `5` and the log disappears. Keep mutations outside `debug` (`E0312`).
+
+## Assertions
+
+Use `assert cond` to check an invariant. Input constraints belong in typed `read()` bounds, `read(gen: f)`, `@gen`, and `@check`.
 
 ## Co-located `@alt`, `@check`, `@interactor`, and `@gen`
 
@@ -96,12 +116,6 @@ for n in 4..12:
     assert small[n] == 4 * small[n - 2] - small[n - 4]
 print("a[n] = 4 a[n-2] - a[n-4] holds on 0..12")
 ```
-
-## Visual debugging with Trace
-
-Every run in the [playground](/play) has a **Trace** button that records every top-level variable change, every `print`, and every `debug(...)` call — and runs `@alt(program)` side by side when the file defines one — then opens the interactive trace viewer.
-
-You can inspect arrays, 2D DP tables, grids, trees, and graphs step by step, scrub backward and forward through execution, and pinpoint the exact step where your fast solution diverges from `@alt(program)`.
 
 ## Profiling with `cpl profile`
 

@@ -372,8 +372,16 @@ fn traced<T: Show>(x: T) uses io:
     x.write_fmt(mut line, None, Fmt(io.precision, io.base, None, ends: true))
     line.write_out()
 
-/// `debug(x)`: writes `[line N] x = <value>` apart from the output and gives `x` back; the
-/// checker passes `src`, the line and the text of `x` (Rtrace.4).
+/// `debug(x)` returns `x` and logs `[line N] x = <value>` to stderr in local runs.
+/// The judge gets just `x` (Rtrace.4).
+///
+/// short: log one value and return it
+/// param x: the value to inspect. Use `debug((lo, hi))` for a pair.
+/// param src: the compiler supplies the line and expression in `debug(x)`. Pass `"mid"` to set your own label.
+/// cost: formatting and writing the line locally, no logging on the judge
+/// traps: only if formatting the value traps
+/// example: `let x = 3; debug(x + 1) == 4`
+/// see: `print` (write the answer to stdout)
 @role(debug_line)
 pub fn debug<T: Show>(x: T, src: Str) -> lends(x) T uses io:
     var line = "{src} = "

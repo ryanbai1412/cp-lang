@@ -5,7 +5,7 @@ description: "Find and shrink counterexamples with @alt, @gen, @check, and @inte
 
 When a fast solution disagrees with your intuition, `cpl stress file.cp` generates small valid inputs, runs your solution against an oracle or checker, shrinks the first failing case to a minimal counterexample, and prints it in input format. All verification functions (`@alt`, `@gen`, `@check`, `@interactor`) live in the same `.cp` file and are stripped automatically by `cpl build`.
 
-For memoization, assertions, `debug(...)`, and the visual Trace debugger, see [Memoization, stress testing & Trace](/docs/guides/testing).
+To inspect intermediate values while keeping the answer separate, see [`debug` vs `print`](/docs/guides/testing#debug-vs-print).
 
 ## 1. Brute oracle with `@alt` (typed input generation)
 
