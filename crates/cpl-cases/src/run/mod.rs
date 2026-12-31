@@ -396,14 +396,23 @@ pub fn record(r: &Record) -> Result<(), String> {
             }
         }
     }
+    let bless = r.bless;
+    for growth in crate::counts::settle(root, &counted, bless, |c| on_disk.contains(c)) {
+        if total {
+            changes += &format!(
+                "{}\tcounter\tinstances\tregression\t{:?}\t{:?}\t{:?}\n",
+                growth.case,
+                growth.expected,
+                growth.actual,
+                crate::counts::NAMES
+            );
+        }
+        off.push(growth.to_string());
+    }
     if total {
         crate::artifact::write(found.join("changes.tsv"), changes)
             .map_err(|err| format!("cannot record shard changes: {err}"))?;
     }
-    let bless = r.bless;
-    off.extend(crate::counts::settle(root, &counted, bless, |c| {
-        on_disk.contains(c)
-    }));
     let merged = status::merge(&listed, &got, &gone, bless, &owed);
     (gone.iter().filter(|k| !merged.contains_key(*k)))
         .for_each(|key| println!("gone: {key}: its row is dropped"));

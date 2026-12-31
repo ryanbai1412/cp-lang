@@ -111,6 +111,17 @@ class Promotion(unittest.TestCase):
                 self.assertEqual(len(report["regressions"]), count)
                 self.assertEqual(bool(decision(report, "tip", self.now, self.now)), count > 100)
 
+    def test_counter_growth_can_tip_the_release_threshold(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            cases = self.shard(root, 1, 100) | self.shard(root, 2, 0)
+            with (root / "status-0/changes.tsv").open("a") as changes:
+                for case in ("1-0", "1-100"):
+                    changes.write(f"{case}\tcounter\tinstances\tregression\t[22, 1, 22]\t[23, 1, 23]\tinsts, widest, fns\n")
+            report = aggregate(root, "tip", cases, 2)
+            self.assertEqual(len(report["regressions"]), 101)
+            self.assertTrue(decision(report, "tip", self.now, self.now))
+
     def test_never_promote_from_partial_or_mixed_results(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

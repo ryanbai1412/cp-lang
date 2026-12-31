@@ -67,12 +67,32 @@ pub fn owed(ledger: &str) -> BTreeSet<String> {
         .collect()
 }
 
-/// `got`'s cases whose counts grew past their row, one line each.
-pub fn worse(listed: &Rows, got: &Rows) -> Vec<String> {
+pub struct Growth {
+    pub case: String,
+    pub expected: Counts,
+    pub actual: Counts,
+}
+
+impl std::fmt::Display for Growth {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "{}: counter grew: {NAMES:?} {:?} -> {:?}",
+            self.case, self.expected, self.actual
+        )
+    }
+}
+
+/// `got`'s cases whose counts grew past their row.
+pub fn worse(listed: &Rows, got: &Rows) -> Vec<Growth> {
     (got.iter())
         .filter_map(|(case, c)| Some((case, listed.get(case)?, c)))
         .filter(|(_, was, c)| was.iter().zip(*c).any(|(w, n)| n > w))
-        .map(|(case, was, c)| format!("{case}: counter grew: {NAMES:?} {was:?} -> {c:?}"))
+        .map(|(case, was, c)| Growth {
+            case: case.clone(),
+            expected: *was,
+            actual: *c,
+        })
         .collect()
 }
 
@@ -85,10 +105,10 @@ pub fn merge(
     owed: &BTreeSet<String>,
     kept: impl Fn(&str) -> bool,
 ) -> Rows {
-    let grew: BTreeSet<&str> = (worse(listed, got).iter())
-        .filter_map(|l| l.split_once(": ").map(|(c, _)| c.to_string()))
+    let grew: BTreeSet<String> = worse(listed, got)
+        .into_iter()
+        .map(|growth| growth.case)
         .filter(|c| !bless && !owed.contains(c))
-        .map(|c| got.get_key_value(&c).map_or("", |(k, _)| k.as_str()))
         .collect();
     let mut out = listed.clone();
     out.extend(
@@ -102,7 +122,7 @@ pub fn merge(
 
 /// Settles a run's counts against `root`'s [`INSTANCES`]: writes the merged rows and returns
 /// the grown cases no debt row owes, which fail the run unless `bless`.
-pub fn settle(root: &Path, got: &Rows, bless: bool, kept: impl Fn(&str) -> bool) -> Vec<String> {
+pub fn settle(root: &Path, got: &Rows, bless: bool, kept: impl Fn(&str) -> bool) -> Vec<Growth> {
     let path = root.join(INSTANCES);
     let listed = parse(&std::fs::read_to_string(&path).unwrap_or_default()).unwrap_or_default();
     let owed = owed(&std::fs::read_to_string(root.join("tests/debt.toml")).unwrap_or_default());
@@ -113,7 +133,7 @@ pub fn settle(root: &Path, got: &Rows, bless: bool, kept: impl Fn(&str) -> bool)
     let grown = worse(&listed, got);
     grown
         .into_iter()
-        .filter(|l| !owed.iter().any(|c| l.starts_with(&format!("{c}: "))))
+        .filter(|growth| !owed.contains(&growth.case))
         .collect()
 }
 
