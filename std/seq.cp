@@ -1,6 +1,6 @@
 //! Sequences: reductions, scans, runs, searching, permutations, monotone stacks, and compression.
 //!
-//! start: `Seq.count`, `Seq.max`, `runs`, `compress`, `Seq.min`
+//! start: `Seq.count`, `max`, `runs`, `compress`, `min`
 //! example: `[1, 2, 3].sum(of: x => x * x) == 14`
 //!
 //! - Reductions & extrema: `prod`, `is_sorted`, `min`/`max` (with `by:`), `argmax`/`argmin` (with `by:`).
@@ -4636,7 +4636,7 @@ impl Rev<[D]T>:
     /// example: `domain D = 0..3; let a = [D] d => d.ord + 2; a.rev.scan(*).at(D(1).l) == 12`
     /// example: `domain D = 0..3; let a = [D] d => d.ord + 2; a.rev.scan(+).all == 9`
     /// example: `domain D = 0..3; let a: [D]Int = [3, 1, 4]; a.rev.scan(+).suffix(D(1).l) == 5`
-    /// example: `domain D = 0..3; let a: [D]Int = [3, 1, 4]; a.rev.scan(max).suffix(D(2).l) == 4`
+    /// example: `domain D = 0..3; let a: [D]Int = [4, 6, 9]; a.rev.scan(gcd).suffix(D(1).l) == 3`
     pub fn scan<M: Folds<T>>(
         self,
         f: M,
