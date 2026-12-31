@@ -1,21 +1,7 @@
 import type { StructuredData } from 'fumadocs-core/mdx-plugins';
 import { createFromSource } from 'fumadocs-core/search/server';
-import { components } from 'zbsearch';
 import { source } from '@/lib/source';
-
-// The default word splitter keeps `SortedBag.last_true` whole, so a search for
-// `last_true` missed every method; index each dotted name by its last part.
-// The owner's own heading already finds `SortedBag`, and keeping the whole
-// dotted name as well (a word per member) pushed the index over its size cap.
-const words = components.tokenizer.createTokenizer({ language: 'multilingual' });
-const tokenizer = {
-  language: words.language,
-  normalizationCache: words.normalizationCache,
-  tokenize(raw: string, language?: string, prop?: string, withCache?: boolean) {
-    const tokens = words.tokenize(raw, language, prop, withCache);
-    return tokens.map((t) => (t.includes('.') ? (t.split('.').filter(Boolean).at(-1) ?? t) : t));
-  },
-};
+import { tokenizer } from '@/lib/search-client';
 
 type Page = ReturnType<typeof source.getPages>[number];
 

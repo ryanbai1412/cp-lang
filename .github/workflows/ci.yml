@@ -112,6 +112,8 @@ jobs:
       - run: pnpm --filter cp-lang-web build
       # After gen-ref: every `cp` block of the generated reference is `cpl fmt`'s layout.
       - run: cargo test --release -p cpl-fmt --lib docs_tests
+      # After the build: every std name and alias finds its page (search's own index).
+      - run: node web/tests/search-quality.mjs
       # After the build: the LSP parity test drives the cpl.wasm it builds.
       - run: pnpm --dir web test
       - uses: actions/upload-artifact@v4
@@ -138,7 +140,7 @@ jobs:
         with:
           name: site
           path: web/out
-      - run: node web/tests/run.mjs smoke intelligence editor-parity
+      - run: node web/tests/run.mjs smoke intelligence editor-parity search-tasks
 
   # The compiler's unit and layer tests: every compiler crate, fast profile (R-T4).
   test:

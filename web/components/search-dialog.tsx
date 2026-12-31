@@ -1,6 +1,5 @@
 'use client';
 import { useDocsSearch } from 'fumadocs-core/search/client';
-import { staticClient } from 'fumadocs-core/search/client/orama-static';
 import {
   SearchDialog,
   SearchDialogClose,
@@ -15,6 +14,7 @@ import {
 } from 'fumadocs-ui/components/dialog/search';
 import type { SharedProps } from 'fumadocs-ui/contexts/search';
 import type { MouseEvent } from 'react';
+import { searchClient } from '@/lib/search-client';
 
 // Fumadocs' default dialog, except that Ctrl/Cmd-click or a middle click on a
 // result opens it in a new tab, the way a link would.
@@ -35,8 +35,10 @@ function Item({ item, onClick }: { item: SearchItemType; onClick: () => void }) 
   );
 }
 
+const client = searchClient();
+
 export default function Search(props: SharedProps) {
-  const search = useDocsSearch({ client: staticClient({}) });
+  const search = useDocsSearch({ client });
   return (
     <SearchDialog {...search} {...props}>
       <SearchDialogOverlay />

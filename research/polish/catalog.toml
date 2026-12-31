@@ -29,6 +29,15 @@ budget_min = 3
 check = "web/tests/search-tasks.mjs"
 
 [[task]]
+id = "find-any-std-name"
+surface = "search"
+goal = "Search any std item by its name, or by the C++/Python name spec/lib/inventory.md gives it, and land on its page"
+start = "/docs"
+done = "web/tests/search-quality.mjs holds its floors (top-1 and top-5, per kind)"
+budget_min = 1
+check = "web/tests/search-quality.mjs"
+
+[[task]]
 id = "find-by-typing"
 surface = "editor"
 goal = "Type an std function's name (odd_cycle, two_color) without its `use`; accept the completion"
