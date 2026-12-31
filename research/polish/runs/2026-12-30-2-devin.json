@@ -123,6 +123,16 @@
    "evidence": "print(topo(Graph.directed(es)) ?? [-1])",
    "status": "decision",
    "fix": "plan/QUESTIONS.md: what does `topo` give on a cycle?"
+  },
+  {
+   "id": "no-auto-import-completion",
+   "surface": "editor",
+   "cause": "find",
+   "kind": "workaround",
+   "summary": "typing odd_cycle does not suggest importing it",
+   "evidence": "/play: type odd_cy",
+   "status": "fixed",
+   "fix": "completion offers every public std name outside the view, after the names in it, and picking one adds its `use` line (cpl-api completion test; web/tests/editor-parity.mjs)"
   }
  ]
 }
