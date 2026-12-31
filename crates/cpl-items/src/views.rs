@@ -131,6 +131,35 @@ pub(crate) fn role_struct_of(roles: &Roles, sugar: &Sugar, r: Role) -> Option<St
     }
 }
 
+pub(crate) fn role_fn_of(roles: &Roles, sugar: &Sugar, r: Role) -> Option<FnId> {
+    let mut roles = roles.clone();
+    let mut sugar = *sugar;
+    *fn_slot(&mut roles, &mut sugar, r)?
+}
+
+/// The slot of fn role `r`, or `None` when a fn cannot fill it (`trace` is a list).
+pub(crate) fn fn_slot<'a>(
+    roles: &'a mut Roles,
+    sugar: &'a mut Sugar,
+    r: Role,
+) -> Option<&'a mut Option<FnId>> {
+    Some(match r {
+        Role::Print => &mut roles.print,
+        Role::Write => &mut roles.write,
+        Role::Todo => &mut roles.todo,
+        Role::Debug => &mut roles.debug,
+        Role::Alphabet => &mut roles.alphabet,
+        Role::Fail => &mut roles.fail,
+        Role::Fields => &mut roles.fields,
+        Role::Interpolation => &mut roles.interpolate,
+        Role::VariantCheck => &mut roles.variant_check,
+        Role::VariantTag => &mut roles.variant_tag,
+        Role::StrLiteral => &mut sugar.str_literal,
+        Role::RangeLiteral => &mut sugar.range_literal,
+        _ => return None,
+    })
+}
+
 /// The shapes of the structs, each read by key: a struct's sets, defaults, fields and variants,
 /// its siblings by arity, and the tuple, record and `@member` structs a written type names.
 pub trait Shapes: Texts {
@@ -562,21 +591,7 @@ impl RoleRows for Decls {
         self.roles.trait_of(r)
     }
     fn role_fn(&self, r: Role) -> Option<FnId> {
-        match r {
-            Role::Print => self.roles.print,
-            Role::Write => self.roles.write,
-            Role::Todo => self.roles.todo,
-            Role::Debug => self.roles.debug,
-            Role::Alphabet => self.roles.alphabet,
-            Role::Fail => self.roles.fail,
-            Role::Fields => self.roles.fields,
-            Role::Interpolation => self.roles.interpolate,
-            Role::VariantCheck => self.roles.variant_check,
-            Role::VariantTag => self.roles.variant_tag,
-            Role::StrLiteral => self.sugar.str_literal,
-            Role::RangeLiteral => self.sugar.range_literal,
-            _ => None,
-        }
+        role_fn_of(&self.roles, &self.sugar, r)
     }
     fn marked(&self, f: FnId, d: Decorator) -> bool {
         Marks::marked_fns(self, d).contains(&f)

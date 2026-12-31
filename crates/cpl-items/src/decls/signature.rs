@@ -15,6 +15,7 @@ use super::{
 use crate::diag::Msg;
 use crate::sym::Sym;
 use crate::ty::Ty;
+use cpl_ty::roles::Role;
 
 #[derive(Clone, PartialEq, Default)]
 pub struct Signature {
@@ -55,6 +56,8 @@ pub struct FnFacts {
     pub errors: Vec<Msg>,
     /// The name a call `x.name(..)` finds it by, when it is a `pub` fn with a `self`.
     pub method: Option<Sym>,
+    /// The language roles it claims (R11.6.1).
+    pub roles: Vec<Role>,
 }
 
 #[derive(Clone, PartialEq, Default)]
@@ -81,6 +84,12 @@ pub(super) fn of_arity(arity: &[(StructId, usize)], s: StructId, n: usize) -> St
 pub struct TraitFacts {
     pub absent: Vec<Absent>,
     pub errors: Vec<Msg>,
+    /// The language roles it claims (R11.6.1).
+    pub roles: Vec<Role>,
+    /// The operators it is the trait of, each with its method's name.
+    pub operators: Vec<(Sym, Option<Sym>)>,
+    /// The literals it is the trait of (`@literal("[]")`).
+    pub literals: Vec<Sym>,
 }
 
 /// Which rows each item declares, in the order they were built.
@@ -164,6 +173,17 @@ impl ItemRows {
             let facts = TraitFacts {
                 absent: d.absent.iter().filter(|a| a.of == t).cloned().collect(),
                 errors: d.item_errors.traits.get(&t).cloned().unwrap_or_default(),
+                roles: (Role::ALL.into_iter())
+                    .filter(|r| d.roles.trait_of(*r) == Some(t))
+                    .collect(),
+                operators: (d.operators.iter())
+                    .filter(|(_, x)| *x == t)
+                    .map(|(o, _)| (*o, d.operator_methods.get(&t).copied()))
+                    .collect(),
+                literals: (d.literals.iter())
+                    .filter(|(_, x)| *x == t)
+                    .map(|(o, _)| *o)
+                    .collect(),
             };
             (t, d.traits[t].clone(), facts)
         });
@@ -219,6 +239,12 @@ fn fn_facts(d: &Decls, f: FnId) -> FnFacts {
             .find(|(_, fs)| fs.contains(&f))
             .map(|(s, _)| *s),
         errors: d.item_errors.fns.get(&f).cloned().unwrap_or_default(),
+        roles: (Role::ALL.into_iter())
+            .filter(|r| {
+                let traced = *r == Role::Trace && d.roles.trace.contains(&f);
+                traced || crate::views::role_fn_of(&d.roles, &d.sugar, *r) == Some(f)
+            })
+            .collect(),
     }
 }
 

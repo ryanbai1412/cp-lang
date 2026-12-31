@@ -165,6 +165,11 @@ impl<'a> DbItems<'a> {
         }
     }
     /// Struct `s`'s head, read alone.
+    /// The fns and traits the scope's roles, operators and literals name.
+    fn roles(&self) -> Arc<cpl_items::sig::RoleTable> {
+        let got = (self.db).get::<crate::front::answers::RolesOf>(&self.scope);
+        crate::answered::answered_or(self.db, got.map(|r| r.0), Arc::default())
+    }
     /// The structs the scope's roles, tuples and `@member` names claim.
     fn claims(&self) -> Arc<cpl_items::sig::StructClaims> {
         let got = (self.db).get::<crate::front::answers::StructClaimsOf>(&self.scope);
@@ -506,14 +511,10 @@ impl views::RoleStructs for DbItems<'_> {
 
 impl views::RoleRows for DbItems<'_> {
     fn role_trait(&self, r: Role) -> Option<TraitId> {
-        self.answer(Read::RoleRowsRoleTrait(r), |w| {
-            <Decls as views::RoleRows>::role_trait(w, r)
-        })
+        self.roles().roles.trait_of(r)
     }
     fn role_fn(&self, r: Role) -> Option<FnId> {
-        self.answer(Read::RoleRowsRoleFn(r), |w| {
-            <Decls as views::RoleRows>::role_fn(w, r)
-        })
+        self.roles().role_fn(r)
     }
     fn marked(&self, f: FnId, d: Decorator) -> bool {
         self.answer(Read::RoleRowsMarked(f, d), |w| {
@@ -531,9 +532,9 @@ impl views::RoleRows for DbItems<'_> {
         })
     }
     fn operator_traits(&self, op: Sym) -> Vec<TraitId> {
-        self.answer(Read::RoleRowsOperatorTraits(op), |w| {
-            <Decls as views::RoleRows>::operator_traits(w, op)
-        })
+        let roles = self.roles();
+        let of = roles.operators.iter().filter(|(o, _)| *o == op);
+        of.map(|(_, t)| *t).collect()
     }
     fn operator_method(&self, tr: TraitId) -> Option<(Sym, FnId)> {
         self.answer(Read::RoleRowsOperatorMethod(tr), |w| {
@@ -541,9 +542,8 @@ impl views::RoleRows for DbItems<'_> {
         })
     }
     fn literal_trait(&self, op: Sym) -> Option<TraitId> {
-        self.answer(Read::RoleRowsLiteralTrait(op), |w| {
-            <Decls as views::RoleRows>::literal_trait(w, op)
-        })
+        let roles = self.roles();
+        (roles.literals.iter()).find_map(|(o, t)| (*o == op).then_some(*t))
     }
     fn walk(&self, tr: TraitId) -> Option<(Sym, FnId)> {
         self.answer(Read::RoleRowsWalk(tr), |w| {
@@ -561,14 +561,11 @@ impl views::RoleRows for DbItems<'_> {
         })
     }
     fn is_operator_trait(&self, tr: TraitId) -> bool {
-        self.answer(Read::RoleRowsIsOperatorTrait(tr), |w| {
-            <Decls as views::RoleRows>::is_operator_trait(w, tr)
-        })
+        self.roles().operators.iter().any(|(_, t)| *t == tr)
     }
     fn operator_of(&self, tr: TraitId) -> Option<Sym> {
-        self.answer(Read::RoleRowsOperatorOf(tr), |w| {
-            <Decls as views::RoleRows>::operator_of(w, tr)
-        })
+        let roles = self.roles();
+        (roles.operators.iter()).find_map(|(o, t)| (*t == tr).then_some(*o))
     }
 }
 

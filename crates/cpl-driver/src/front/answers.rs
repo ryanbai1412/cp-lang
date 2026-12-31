@@ -246,6 +246,38 @@ impl Query for RecordIdsOf {
     }
 }
 
+/// `roles(scope)`: the fns and traits `scope`'s roles, operators and literals name: std's,
+/// then each of its own items' claims.
+pub(crate) struct RolesOf;
+impl Query for RolesOf {
+    type Key = Scope;
+    type Value = Shared<cpl_items::sig::RoleTable>;
+    const NAME: &'static str = "roles";
+    const STAGE: Topic = Topic::Decls;
+    fn compute(db: &Computing<Self>, scope: &Self::Key) -> Result<Self::Value, DbError> {
+        let lib = db.get::<StdLibAnswers>(&())?.0;
+        let mut table = cpl_items::sig::RoleTable::of_facts(&lib.facts);
+        if let Scope::Std = scope {
+            return Ok(Shared(Arc::new(table)));
+        }
+        let std = db.get::<StdIndexed>(&())?.names;
+        let rows = db.get::<ItemRowsOf>(scope)?.0;
+        let own = rows
+            .items()
+            .filter(|i| !std.iter().any(|n| **n == *i.module));
+        for item in own {
+            let sig = db.get::<SignatureOf>(&(scope.clone(), item.clone()))?.0;
+            for (f, _, facts) in &sig.fns {
+                table.add_fn(*f, facts);
+            }
+            for (t, _, facts) in &sig.traits {
+                table.add_trait(*t, facts);
+            }
+        }
+        Ok(Shared(Arc::new(table)))
+    }
+}
+
 /// `struct_claims(scope)`: the structs `scope`'s roles, tuples and `@member` names claim: std's
 /// from the modules the scope loads, then each of its own modules' in load order.
 pub(crate) struct StructClaimsOf;

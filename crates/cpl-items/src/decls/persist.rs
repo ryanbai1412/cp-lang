@@ -292,6 +292,7 @@ persist!(FnFacts {
     free_form,
     method,
     errors,
+    roles,
 });
 persist!(StructFacts {
     sets,
@@ -299,7 +300,13 @@ persist!(StructFacts {
     arity,
     errors
 });
-persist!(TraitFacts { absent, errors });
+persist!(TraitFacts {
+    absent,
+    errors,
+    roles,
+    operators,
+    literals,
+});
 persist!(Absent { never, of });
 persist!(ModuleAnswer {
     name,

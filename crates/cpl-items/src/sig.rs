@@ -298,3 +298,67 @@ impl cpl_base::show::Show for StructClaims {
         out.count("members", self.members.len());
     }
 }
+
+/// The fns and traits a scope's roles, operators and literals name (R11.6.1): a library's
+/// from its facts, then each item's claims in turn, the first claim of each holding.
+#[derive(Clone, PartialEq, Default)]
+pub struct RoleTable {
+    pub roles: crate::decls::Roles,
+    pub sugar: crate::decls::Sugar,
+    pub operators: Vec<(Sym, crate::ty::TraitId)>,
+    pub operator_methods: std::collections::BTreeMap<crate::ty::TraitId, Sym>,
+    pub literals: Vec<(Sym, crate::ty::TraitId)>,
+}
+
+impl Eq for RoleTable {}
+
+impl RoleTable {
+    pub fn of_facts(f: &crate::decls::LibFacts) -> RoleTable {
+        RoleTable {
+            roles: f.roles.clone(),
+            sugar: f.sugar,
+            operators: f.operators.clone(),
+            operator_methods: f.operator_methods.clone(),
+            literals: f.literals.clone(),
+        }
+    }
+    pub fn add_fn(&mut self, f: crate::ty::FnId, facts: &crate::decls::FnFacts) {
+        for r in &facts.roles {
+            if *r == cpl_ty::roles::Role::Trace {
+                self.roles.trace.push(f);
+            } else if let Some(slot) = crate::views::fn_slot(&mut self.roles, &mut self.sugar, *r) {
+                slot.get_or_insert(f);
+            }
+        }
+    }
+    pub fn add_trait(&mut self, t: crate::ty::TraitId, facts: &crate::decls::TraitFacts) {
+        for r in &facts.roles {
+            if let Some(slot) = self.roles.trait_slot(*r) {
+                slot.get_or_insert(t);
+            }
+        }
+        for (op, m) in &facts.operators {
+            let methods = &self.operator_methods;
+            let same = |(o, x): &(Sym, crate::ty::TraitId)| o == op && methods.get(x) == m.as_ref();
+            if !self.operators.iter().any(same) {
+                self.operators.push((*op, t));
+                self.operator_methods.extend(m.map(|m| (t, m)));
+            }
+        }
+        for lit in &facts.literals {
+            if !self.literals.iter().any(|(o, _)| o == lit) {
+                self.literals.push((*lit, t));
+            }
+        }
+    }
+    pub fn role_fn(&self, r: cpl_ty::roles::Role) -> Option<crate::ty::FnId> {
+        crate::views::role_fn_of(&self.roles, &self.sugar, r)
+    }
+}
+
+impl cpl_base::show::Show for RoleTable {
+    fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
+        out.count("operators", self.operators.len());
+        out.count("literals", self.literals.len());
+    }
+}

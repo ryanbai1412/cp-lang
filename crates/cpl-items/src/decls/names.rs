@@ -312,4 +312,8 @@ impl Roles {
     pub fn trait_of(&self, r: Role) -> Option<TraitId> {
         *trait_slot!(self, r, &)
     }
+    /// The slot of trait role `r`, or `None` when a trait cannot fill it.
+    pub(crate) fn trait_slot(&mut self, r: Role) -> Option<&mut Option<TraitId>> {
+        trait_role_slot(self, Some(r))
+    }
 }

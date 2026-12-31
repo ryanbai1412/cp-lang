@@ -835,6 +835,7 @@ crates/cpl-items/src/sig.rs	enum Claim
 crates/cpl-items/src/sig.rs	fn struct_claims
 crates/cpl-items/src/sig.rs	fn struct_forms
 crates/cpl-items/src/sig.rs	fn struct_heads
+crates/cpl-items/src/sig.rs	struct RoleTable
 crates/cpl-items/src/sig.rs	struct StructClaims
 crates/cpl-items/src/sig.rs	struct StructHead
 crates/cpl-items/src/sig.rs	use crate::decls::forms::StructForm
