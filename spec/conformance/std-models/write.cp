@@ -1,12 +1,13 @@
-// expect: ok, output "131988640220562521--m\n16540112210267081-846073319757576596 -792319538577296259 5 960104671314384684-y\n5 mx\n-154490258858266979 -8, -8 -154490258858266979"
+// expect: ok, output "131988640220562521-m\n16540112210267081-846073319757576596 -792319538577296259 5 960104671314384684-y\n5 mx\n-154490258858266979 -8, -8 -154490258858266979"
 // input: "7 4 0\n"
 // model: write
 // compare: stdout
 // engines: next
 // `write(..xs, sep:)` against a brute force that builds the same text by hand, over seeded
 // random values: `Int`s (sign and digits), `Str` words, `Char`s, lists of each, a list of lists
-// and tuples, one to three values, with `sep:` absent or a random separator. Reads `seed n
-// side`: side 0 writes through `write`, side 1 through the brute force; the two outputs agree.
+// and tuples, one to three values, with `sep:` absent or a random separator; an empty list
+// takes no separator (R10.3.9). Reads `seed n side`: side 0 writes through `write`, side 1
+// through the brute force; the two outputs agree.
 let seed0 = read<Int>()
 let n = read<Int>()
 let side = read<Int>()
@@ -91,8 +92,9 @@ for _ in 0..n:
         elif kind == 4:
             digits(mut text, x)
             text.append(gap)
-            join_ints(mut text, xs, " ")
-            text.append(gap)
+            if xs.len > 0:
+                join_ints(mut text, xs, " ")
+                text.append(gap)
             text.push(c)
         elif kind == 5:
             join_ints(mut text, xs, " ")

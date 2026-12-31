@@ -3406,7 +3406,7 @@ std-models/timetree.cp	171	6	171
 std-models/todo.cp	28	1	28
 std-models/wavelet-matrix.cp	133	3	133
 std-models/window.cp	314	10	314
-std-models/write.cp	143	13	143
+std-models/write.cp	144	13	144
 std-models/xor-trie.cp	163	5	163
 std-ntt/convolve-2d-matches-the-loop.cp	290	9	290
 std-ntt/convolve-any-modulus-matches-the-loop.cp	420	12	420
