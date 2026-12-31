@@ -64,3 +64,29 @@ impl Query for TopValueRead {
         Ok(TopValueNamed(v.cloned()))
     }
 }
+
+/// A top-level value a check that does not read the top level names by id.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) struct TopAt(pub(super) cpl_ty::ty::TopValueId);
+
+impl Show for TopAt {
+    fn show(&self, _: &dyn Names, out: &mut Shown) {
+        out.field("id", cpl_base::log::Val::Text(format!("{:?}", self.0)));
+    }
+}
+
+/// `top_value_at((scope, id))`: the top-level value `id` names, cut off by value, so a body
+/// checked without the top level reads only the values it names (items.md I4c).
+pub(crate) struct TopValueAt;
+impl Query for TopValueAt {
+    type Key = (Scope, TopAt);
+    type Value = TopValueNamed;
+    const NAME: &'static str = "top_value_at";
+    const STAGE: Topic = Topic::Decls;
+    fn compute(db: &Computing<Self>, (scope, at): &Self::Key) -> Result<TopValueNamed, DbError> {
+        let values = db.get::<TopValues>(scope)?.0;
+        Ok(TopValueNamed(
+            values.0.iter().find(|v| v.id == at.0).cloned(),
+        ))
+    }
+}

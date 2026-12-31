@@ -247,6 +247,16 @@ impl<'a> DbItems<'a> {
         let got = self.db.get::<tops::TopValueRead>(&key);
         crate::answered::answered(self.db, got).0
     }
+    /// The top-level value `id` names.
+    pub(crate) fn top_value_at(
+        &self,
+        id: cpl_ty::ty::TopValueId,
+    ) -> Option<cpl_items::decls::TopValue> {
+        let got = self
+            .db
+            .get::<tops::TopValueAt>(&(self.scope.clone(), tops::TopAt(id)));
+        crate::answered::answered(self.db, got).0
+    }
     /// The part of a row `ask` reads.
     fn row_part(&self, ask: RowAsk) -> RowPart {
         let got = self.db.get::<RowRead>(&(self.scope.clone(), ask));

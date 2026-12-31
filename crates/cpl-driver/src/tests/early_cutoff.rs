@@ -212,12 +212,12 @@ fn a_dropped_fn_has_no_body() {
 const DOMAIN: &str = "fn total<D>(d: [D]Int) -> Int:\n    var s = 0\n    for k in D: s += d[k]\n    s\n\nfn twice(xs: [0..3]Int) -> Int:\n    total(xs) * 2\n\nprint(twice([1, 2, 3]))\n";
 
 /// I4a: a fn's domain kinds come from its own body (items.md invariant 1), and a caller reads
-/// only them (`needs_array`), so a body edit that keeps them checks the edited fn alone, in
-/// both top-level modes.
+/// only them (`needs_array`), so a body edit that keeps them checks the edited fn alone, once
+/// for both top-level modes as it reads no top-level value (`reads_top`).
 #[test]
 fn a_body_edit_that_keeps_domain_kinds_checks_no_caller() {
     let edited = DOMAIN.replace("s += d[k]", "s -= d[k]");
-    assert_eq!(redone_from(DOMAIN, &edited).0, 2);
+    assert_eq!(redone_from(DOMAIN, &edited).0, 1);
 }
 
 /// I4a's other half: a body edit that changes a fn's domain kinds checks its caller again, and
@@ -611,4 +611,33 @@ fn a_checked_and_a_release_build_share_every_lowered_body() {
     let _ = crate::compile(&db, &root, false, &release, None);
     assert!(after_checked > 0);
     assert_eq!(lowered(), after_checked);
+}
+/// A fn reading no top-level value is checked and lowered without the top level, so a program
+/// and its constants' run share its answers; one reading a top-level `let` keeps its own.
+#[test]
+fn a_program_and_its_constants_share_a_body_reading_no_top_value() {
+    let src = "fn sq(x: Int) -> Int = x * x
+
+let n = 3
+
+fn plus(x: Int) -> Int = x + n
+
+const A = sq(3)
+print(A + sq(4) + plus(1))
+";
+    let (db, root) = alone(src, &Roots::std());
+    let build = Build::program(None, Checks::CHECKED);
+    assert!(crate::compile(&db, &root, false, &build, None).is_ok());
+    let names = crate::db_items::DbItems::new(&db, &crate::front::queries::Scope::Program(root));
+    let tops = |name: &str| -> Vec<bool> {
+        let mut t: Vec<bool> = (db.answers::<crate::linked::Lowered>().into_iter())
+            .filter(|(k, _, _)| matches!(k.0, crate::front::queries::Scope::Program(_)))
+            .filter(|(k, _, _)| cpl_items::views::Items::f(&names, k.3).name == name)
+            .map(|(k, _, _)| k.2)
+            .collect();
+        t.sort();
+        t
+    };
+    assert_eq!(tops("sq"), [false]);
+    assert_eq!(tops("plus"), [true]);
 }

@@ -267,3 +267,35 @@ fn start(lw: &mut Lw, key: FuncKey, off: &ItemId, tf: &TypedFn) {
 fn written(at: &cpl_base::ids::SourceId) -> bool {
     &*at.item.module == cpl_items::modules::PROGRAM
 }
+
+impl Lowered {
+    /// Whether a body lowered here reads what the program's top level binds: a global, a
+    /// top-level name, a type whose range ends one, or a domain `fresh` says the top level
+    /// fixes the ends of.
+    pub fn reads_top(&self, fresh: &dyn Fn(&DomId) -> bool) -> bool {
+        self.funcs.iter().any(|f| {
+            let mut read = false;
+            visit_places(&mut f.body.clone(), &mut |p| {
+                read |= matches!(
+                    p,
+                    Place::Global(_) | Place::Named(cpl_ty::ty::Named::Top(_))
+                );
+            });
+            let mut tys = f.locals.iter().chain([&f.ret]);
+            read || tys.any(|t| ends_top(t, fresh))
+                || f.region.as_ref().is_some_and(|(_, t)| ends_top(t, fresh))
+        })
+    }
+}
+
+fn ends_top(t: &Ty, fresh: &dyn Fn(&DomId) -> bool) -> bool {
+    let global = |e: &End| matches!(e, End::Global { .. });
+    let mut found = matches!(t, Ty::RangeEnds { lo, hi, .. } if global(lo) || global(hi))
+        || matches!(t, Ty::Dom(c) if fresh(c));
+    t.each_part(&mut |p| {
+        if let cpl_ty::walk::Part::Ty(t) = p {
+            found |= ends_top(t, fresh);
+        }
+    });
+    found
+}

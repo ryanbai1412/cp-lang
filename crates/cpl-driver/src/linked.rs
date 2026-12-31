@@ -329,7 +329,9 @@ impl Query for RetCycle {
 }
 
 /// Fn `g`'s key as `scope`'s queries ask for it: a std fn's is std's own, which reads nothing
-/// of the program or its entry (W3), so every program and tool build shares its answers.
+/// of the program or its entry (W3), so every program and tool build shares its answers. A
+/// program fn reading no top-level value is asked without the top level (`reads_top`), so a
+/// program and its constants' runs share its answers.
 pub(crate) fn fn_key(
     db: &Db,
     scope: &Scope,
@@ -350,7 +352,11 @@ pub(crate) fn fn_key(
             false,
             g,
         ),
-        false => (scope.clone(), build.clone(), tops, g),
+        false => {
+            let reads = |b: &Build| db.get::<ReadsTop>(&(scope.clone(), b.typing(), g));
+            let tops = tops && matches!(scope, Scope::Program(_)) && reads(build).unwrap_or(true);
+            (scope.clone(), build.clone(), tops, g)
+        }
     }
 }
 
@@ -433,7 +439,7 @@ fn marked(
     let Some(low) = db.get::<Lowered>(&fn_key(db, scope, &build.typing(), *tops, *f))? else {
         return Ok(None);
     };
-    let read = read_globals(db, scope, build, *tops)?;
+    let read = read_globals(db, scope, true)?;
     let tys: Vec<cpl_ty::ty::Ty> = read.iter().map(|g| g.ty.clone()).collect();
     let mut group = low.0.funcs.to_vec();
     // Only a body that names a global reads the marks the top level puts in them.
@@ -472,6 +478,7 @@ fn fresh_inside<T>(
         Scope::Std => DbKeyed::std(db, build),
     };
     keyed.tops &= tops;
+    keyed.by_key = true;
     let values = keyed.values();
     let checker = crate::db_items::alone_checker(
         crate::CheckCx {
@@ -494,6 +501,9 @@ pub(crate) struct DbKeyed<'a> {
     /// `_` result is a body's domain and a library const reads no program value, so neither
     /// answer depends on a value's type.
     tops: bool,
+    /// Whether a check reads each top-level value it names by key (`Keyed::by_key`): every fn
+    /// body does, and a top level the program reads; a top level checked alone makes them all.
+    by_key: bool,
     /// The build the instances and walks it asks for are checked under.
     build: Build,
 }
@@ -512,6 +522,7 @@ impl<'a> DbKeyed<'a> {
             db,
             scope,
             tops,
+            by_key: true,
             build,
         }
     }
@@ -520,9 +531,11 @@ impl<'a> DbKeyed<'a> {
     }
     /// The answers of `scope` under `build`, reading top-level values when `tops`.
     pub(crate) fn scoped(db: &'a Db, scope: Scope, build: &Build, tops: bool) -> Self {
+        let alone = DbKeyed::alone(db, scope, build);
         DbKeyed {
             tops,
-            ..DbKeyed::alone(db, scope, build)
+            by_key: alone.by_key || tops,
+            ..alone
         }
     }
     /// The constant values a check with these answers reads.
@@ -539,6 +552,7 @@ impl<'a> DbKeyed<'a> {
         let (tops, build) = (false, build.checking());
         DbKeyed {
             db,
+            by_key: matches!(scope, Scope::Std),
             scope,
             tops,
             build,
@@ -711,8 +725,10 @@ impl crate::check::Keyed for DbKeyed<'_> {
             .then(|| self.db.get::<TopRead>(&(root.clone(), self.build.typing())));
         answered(self.db, asked?.map(Some)).map(|t| t.0)
     }
+    /// A body checked without the top level reads each value it names as `top_global`, so an
+    /// added `let` reruns no body that does not name it.
     fn by_key(&self) -> bool {
-        matches!(self.scope, Scope::Std) || (self.tops && matches!(self.scope, Scope::Program(_)))
+        self.by_key
     }
     fn top_of(&self, t: cpl_ty::ty::TopValueId) -> Option<Arc<crate::check::TopRead>> {
         let Scope::Program(root) = &self.scope else {
@@ -726,11 +742,12 @@ impl crate::check::Keyed for DbKeyed<'_> {
         let Scope::Program(root) = &self.scope else {
             return None;
         };
-        let asked = self.tops.then(|| {
-            self.db
-                .get::<Global>(&(root.clone(), self.build.typing(), t))
-        });
-        answered(self.db, asked?)
+        if !self.tops {
+            let d = crate::db_items::DbItems::new(self.db, &self.scope);
+            return d.top_value_at(t).map(|v| crate::check::top_global(&d, &v));
+        }
+        let asked = (self.db).get::<Global>(&(root.clone(), self.build.typing(), t));
+        answered(self.db, asked)
     }
 }
 

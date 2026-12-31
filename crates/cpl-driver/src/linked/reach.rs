@@ -47,7 +47,7 @@ impl DbKeyed<'_> {
     /// The checks a caller's setting can change in `uses checks` fn `f` (`check_reach`): all of
     /// them where that has no answer.
     pub(crate) fn check_reach(&self, build: &Build, f: cpl_ty::ty::FnId) -> Checks {
-        let key = (self.scope.clone(), build.clone(), self.tops, f);
+        let key = super::fn_key(self.db, &self.scope, build, self.tops, f);
         answered_or(self.db, self.db.get::<CheckReach>(&key), Checks::CHECKED)
     }
 }
