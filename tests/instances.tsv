@@ -3354,7 +3354,7 @@ std-models/seq-sorted-lookup.cp	149	8	149
 std-models/seq-sorted.cp	563	16	563
 std-models/seq-stack.cp	682	21	682
 std-models/seq-unzip.cp	96	3	96
-std-models/seq-views.cp	232	16	232
+std-models/seq-views.cp	222	14	222
 std-models/shuffle.cp	124	4	124
 std-models/slope.cp	208	6	208
 std-models/sortedmap.cp	250	7	250

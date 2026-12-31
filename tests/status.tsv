@@ -17829,7 +17829,7 @@ std-models/seq-views.cp	check	next	pass
 std-models/seq-views.cp	run	canonical	pass	
 std-models/seq-views.cp	run	cpp	pass	
 std-models/seq-views.cp	run	engine	pass	
-std-models/seq-views.cp	run	interp	wrong-trap	trap: R0101: line 77: key outside the sequence
+std-models/seq-views.cp	run	interp	pass	
 std-models/shuffle.cp	check	next	pass	
 std-models/shuffle.cp	run	canonical	pass	
 std-models/shuffle.cp	run	cpp	pass	

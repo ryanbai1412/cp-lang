@@ -29,7 +29,7 @@ for round in 0..40:
             for p in r: a[p] += x
         let q = P(rand(0, 6))..=P(rand(6, 12))
         let vals = [a[p] for p in q]
-        let want = (vals.sum(), vals.min(), vals.max())
+        let want: (Int, ?Int, ?Int) = (vals.sum(), vals.min(), vals.max())
         if probe(t, q) != want or probe(t, q) != want: ok = false
         let k = P(rand(0, 12))
         if t.get(k) != a[k]: ok = false
