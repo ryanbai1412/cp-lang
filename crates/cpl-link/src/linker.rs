@@ -214,19 +214,7 @@ impl<'a> Linker<'a> {
         let insts: Vec<usize> = (callees.into_iter().chain(named))
             .map(|k| self.intern(k))
             .collect();
-        cpl_ir::ir::visit_targets(&mut func.body, &mut |t| {
-            if let Target::Inst(i) = t {
-                *i = insts[*i];
-            }
-        });
-        // A const read through a field is numbered at its root: `one.v` reads `one`.
-        cpl_ir::ir::visit_places(&mut func.body, &mut |p| {
-            if let Place::Global(g) = p.root_mut() {
-                if let Some(c) = g.checked_sub(top) {
-                    *g = globals.get(c).copied().unwrap_or(usize::MAX);
-                }
-            }
-        });
+        renumber(&mut func, &insts, &globals, top);
         func
     }
     /// The program: the instances with the consts' initializers at the top of `main`, the
@@ -355,4 +343,22 @@ impl<'a> Linker<'a> {
         };
         i
     }
+}
+
+/// `func`, made in its own numbers, in a program's: its `i`th callee is instance `insts[i]` and
+/// the global after its `top` top-level ones it reads `c`th is `globals[c]`.
+pub fn renumber(func: &mut Func<CTy>, insts: &[usize], globals: &[usize], top: usize) {
+    cpl_ir::ir::visit_targets(&mut func.body, &mut |t| {
+        if let Target::Inst(i) = t {
+            *i = insts[*i];
+        }
+    });
+    // A const read through a field is numbered at its root: `one.v` reads `one`.
+    cpl_ir::ir::visit_places(&mut func.body, &mut |p| {
+        if let Place::Global(g) = p.root_mut() {
+            if let Some(c) = g.checked_sub(top) {
+                *g = globals.get(c).copied().unwrap_or(usize::MAX);
+            }
+        }
+    });
 }

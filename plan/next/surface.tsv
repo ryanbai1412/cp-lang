@@ -934,6 +934,7 @@ crates/cpl-link/src/lib.rs	use inputs::{Chosen, Generics, ImplHead, LinkInputs, 
 crates/cpl-link/src/lib.rs	use instance::{instance, Made}
 crates/cpl-link/src/lib.rs	use reach::{join_adds, Reachable, Reached}
 crates/cpl-link/src/lib.rs	use sets::{grow, Grown, Of, Pend}
+crates/cpl-link/src/linker.rs	fn renumber
 crates/cpl-link/src/reach.rs	fn join_adds
 crates/cpl-link/src/reach.rs	struct Reached
 crates/cpl-link/src/reach.rs	trait Reachable
