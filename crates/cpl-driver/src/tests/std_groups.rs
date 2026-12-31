@@ -186,7 +186,7 @@ fn every_std_signature_reads_back_as_written() {
     let whole = cpl_items::decls::read::prepare_read(&mods, &reads, &records, 0);
     let d = &whole.d;
     let rows = cpl_items::decls::ItemRows::of(d);
-    let (mut fns, mut structs, mut impls) = (0, 0, 0);
+    let (mut fns, mut structs, mut impls, mut names) = (0, 0, 0, 0);
     for item in rows.items() {
         let sig = rows.signature(d, item);
         (fns, structs, impls) = (
@@ -194,6 +194,7 @@ fn every_std_signature_reads_back_as_written() {
             structs + sig.structs.len(),
             impls + sig.impls.len(),
         );
+        names += sig.type_names.len() + sig.use_names.len() + sig.decorator_names.len();
         let bytes = cpl_persist::single(sig.clone()).expect("encodes");
         assert!(
             cpl_persist::read_single(&bytes).expect("decodes") == Some(sig),
@@ -204,6 +205,9 @@ fn every_std_signature_reads_back_as_written() {
         (fns, structs, impls),
         (d.fns.len(), d.structs.len(), d.impls.len())
     );
+    let all = d.item_type_names.len() + d.use_names.len() + d.decorator_names.len();
+    assert_eq!(names, all);
+    assert!(all > 100);
 }
 
 /// Every std module's answer reads back as written.
@@ -222,4 +226,16 @@ fn every_std_module_answer_reads_back_as_written() {
             "{m}"
         );
     }
+}
+
+/// Std's library facts read back as written.
+#[test]
+fn std_facts_read_back_as_written() {
+    let db = crate::tests::warm();
+    let (mods, reads, records) = crate::front::std_reads(&db).unwrap();
+    let whole = cpl_items::decls::read::prepare_read(&mods, &reads, &records, 0);
+    let facts = LibFacts::of(&whole.d);
+    assert!(facts.names.len() > 1000);
+    let bytes = cpl_persist::single(facts.clone()).expect("encodes");
+    assert!(cpl_persist::read_single(&bytes).expect("decodes") == Some(facts));
 }

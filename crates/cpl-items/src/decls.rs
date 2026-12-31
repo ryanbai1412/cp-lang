@@ -40,6 +40,8 @@ mod indexed;
 mod inherent;
 pub mod inputs;
 mod layer;
+mod lib_facts;
+pub use lib_facts::LibFacts;
 mod marks;
 mod members;
 mod module_answer;

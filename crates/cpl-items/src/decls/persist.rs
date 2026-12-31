@@ -1,6 +1,9 @@
 //! How a declaration row is written to a library artifact (items.md A3; std-artifact.md
 //! section 7): every row type and what it holds, field by field, beside one another.
-use super::{Absent, FnFacts, ModuleAnswer, StructFacts, TraitFacts};
+use super::{
+    Absent, DecoratorWord, FnFacts, LibFacts, ModuleAnswer, Roles, StructFacts, Sugar, TraitFacts,
+    UseWord,
+};
 use super::{
     AliasDecl, AliasId, Body, ConstId, ContextDecl, ContextId, CoreType, CtxField, FieldBound,
     FnDecl, ImplDecl, LibConst, ModId, Named, Owner, Param, Reject, SelfMode, Shape, Signature,
@@ -255,6 +258,9 @@ persist!(Signature {
     contexts,
     aliases,
     misdeclared,
+    type_names,
+    use_names,
+    decorator_names,
 });
 persist!(FnFacts {
     rejected_body,
@@ -291,4 +297,122 @@ persist!(ModuleAnswer {
     ambiguous,
     exports,
     errors,
+});
+persist!(
+    enum UseWord {
+        Root(a),
+        Named(a),
+    }
+);
+
+/// A decorator word as written: a decorator by its name, so the table of them may reorder.
+enum WrittenWord {
+    Decorator(String),
+    Table(super::StructId),
+}
+
+persist!(
+    enum WrittenWord {
+        Decorator(a),
+        Table(a),
+    }
+);
+
+cpl_persist::__if_encode! {
+    impl cpl_persist::Encode for DecoratorWord {
+        fn encode(&self, cx: &mut cpl_persist::EncodeCx) {
+            let w = match self {
+                DecoratorWord::Decorator(x) => WrittenWord::Decorator(x.name().to_string()),
+                DecoratorWord::Table(s) => WrittenWord::Table(*s),
+            };
+            w.encode(cx);
+        }
+    }
+}
+
+impl cpl_persist::Decode for DecoratorWord {
+    fn decode(cx: &mut cpl_persist::DecodeCx<'_>) -> Result<Self, cpl_persist::Bad> {
+        match WrittenWord::decode(cx)? {
+            WrittenWord::Decorator(n) => match crate::attrs::Decorator::of(&n) {
+                Some(x) => Ok(DecoratorWord::Decorator(x)),
+                None => Err(cx.bad("a decorator this build lacks")),
+            },
+            WrittenWord::Table(s) => Ok(DecoratorWord::Table(s)),
+        }
+    }
+}
+persist!(LibFacts {
+    core,
+    of_std,
+    seen,
+    roles,
+    sugar,
+    operators,
+    operator_methods,
+    literals,
+    records,
+    member_types,
+    tuples,
+    refused,
+    enum_rows,
+    unseen_records,
+    memo_homes,
+    top_doms,
+    top_types,
+    top_ranges,
+    ranges_after,
+    top_values,
+    fresh_doms,
+    dom_keys,
+    dom_rows_made,
+    dom_random,
+    dom_seen,
+    dom_made,
+    errors,
+    names,
+});
+persist!(Roles {
+    option,
+    print,
+    write,
+    trace,
+    iteration,
+    recipe,
+    cut,
+    domain,
+    order,
+    convert,
+    from_int,
+    counted,
+    bounds,
+    endpoint,
+    interpolate,
+    pack,
+    interactor,
+    derive_fields,
+    derive_parts,
+    variant_check,
+    variant_tag,
+    todo,
+    debug,
+    alphabet,
+    fail,
+    fields,
+    memo_table,
+    random,
+    uniform,
+    lawful,
+    views,
+    indexed,
+    plain,
+    clone,
+    finite,
+});
+persist!(Sugar {
+    list,
+    str,
+    map,
+    array,
+    str_literal,
+    range_literal,
 });

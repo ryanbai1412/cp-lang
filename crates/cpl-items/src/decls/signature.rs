@@ -8,8 +8,9 @@ use cpl_base::show::{Names, Show, Shown};
 
 use super::layer::Keyed;
 use super::{
-    Absent, AliasDecl, AliasId, ConstId, ContextDecl, ContextId, Decls, FnDecl, FnId, ImplDecl,
-    ImplId, LibConst, StructDecl, StructId, TraitDecl, TraitId,
+    Absent, AliasDecl, AliasId, ConstId, ContextDecl, ContextId, Decls, DecoratorNames, FnDecl,
+    FnId, ImplDecl, ImplId, LibConst, ModId, StructDecl, StructId, TraitDecl, TraitId, TypeNames,
+    UseNames,
 };
 use crate::diag::Msg;
 use crate::sym::Sym;
@@ -25,6 +26,10 @@ pub struct Signature {
     pub contexts: Vec<(ContextId, ContextDecl)>,
     pub aliases: Vec<(AliasId, AliasDecl)>,
     pub misdeclared: Vec<(SourceId, cpl_diag::Code, String)>,
+    /// What the names written in its types, `use` line and decorators name, for the editor.
+    pub type_names: Vec<(ModId, TypeNames)>,
+    pub use_names: Vec<(ModId, UseNames)>,
+    pub decorator_names: Vec<(ModId, DecoratorNames)>,
 }
 
 /// What a fn's own attributes and checks write of it beside its row, each `Decls` table's entry.
@@ -77,6 +82,9 @@ struct Rows {
     consts: Vec<ConstId>,
     contexts: Vec<ContextId>,
     aliases: Vec<AliasId>,
+    type_names: Vec<usize>,
+    use_names: Vec<usize>,
+    decorator_names: Vec<usize>,
 }
 
 fn rows_of<I: Numbered, T>(
@@ -103,6 +111,18 @@ impl ItemRows {
         rows_of(&d.consts, &mut rows, |r| &mut r.consts);
         rows_of(&d.contexts, &mut rows, |r| &mut r.contexts);
         rows_of(&d.aliases, &mut rows, |r| &mut r.aliases);
+        for (i, (_, item, _)) in d.item_type_names.iter().enumerate() {
+            rows.entry(item.clone()).or_default().type_names.push(i);
+        }
+        for (i, (_, item, _)) in d.use_names.iter().enumerate() {
+            rows.entry(item.clone()).or_default().use_names.push(i);
+        }
+        for (i, (_, item, _)) in d.decorator_names.iter().enumerate() {
+            rows.entry(item.clone())
+                .or_default()
+                .decorator_names
+                .push(i);
+        }
         ItemRows(rows)
     }
 
@@ -145,8 +165,15 @@ impl ItemRows {
                 .filter(|(at, ..)| at.item == *item)
                 .cloned()
                 .collect(),
+            type_names: names(&d.item_type_names, &r.type_names),
+            use_names: names(&d.use_names, &r.use_names),
+            decorator_names: names(&d.decorator_names, &r.decorator_names),
         }
     }
+}
+
+fn names<T: Clone>(all: &[(ModId, ItemId, T)], at: &[usize]) -> Vec<(ModId, T)> {
+    at.iter().map(|&i| (all[i].0, all[i].2.clone())).collect()
 }
 
 fn fn_facts(d: &Decls, f: FnId) -> FnFacts {
