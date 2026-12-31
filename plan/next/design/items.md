@@ -688,6 +688,19 @@ The checker's K8 (check.md section 8) is I3–I6. The library artifact is specif
   fact, and a per-fn query `fn_ret(f)` over `struct_head`s and `impls(scope)` fills it (no
   body read). Every reader of a fn's result reads `fn_ret`; `Ret`, which fills an omitted
   result from the body, starts from it.
+- (p) The builders read only `SigCx` (12-31): `add_fn`, `struct_head`/`struct_fns`,
+  `trait_head`/`trait_fns`, `inherent_impl` and `impl_head`/`impl_fns` name no `Decls` field;
+  folds (`absorb_*`) and coherence (`trait_impl`: ids, clashes, derived rounds) still do. What
+  they read of rows, and so what the driver's `SigCx` must answer without `signature(item)`
+  (which would read itself): a trait's `defaults`, `assoc`, `alias`, `assoc_bounds`, `supers`
+  and `methods` (bounds, hidden parameters, impl heads and fns); a struct's `owned`, `bounds`,
+  `generics` and `n_sets`; a trait fn's row (an impl fn's signature). Each is a head, built
+  before the item's fns and needing none of them (fn ids are `key_id(item, at)`): so
+  `trait_row(tr)` = `trait_head` plus member ids, `struct_row(s)` = `struct_head(s)`,
+  `struct_sets(s)` and `struct_head`'s bounds, and `signature(item)` = those plus `add_fn` per
+  fn. A builder reading its own item's head (a trait fn's `Self: Tr`, a struct fn's struct)
+  reads that head query, never a half-written row: today `push_trait` sets `defaults` before
+  `assoc_bounds` and `assoc` after, an order the head query replaces with one value.
 
 ## 8. Alternatives
 
