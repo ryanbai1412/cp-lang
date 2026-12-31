@@ -5,13 +5,13 @@ the loop is `research/polish/PROTOCOL.md`. Each cause is one general fix.
 
 21 open, 15 fixed, 3 logged as decisions; 20 catalog tasks, 3 with a check.
 
-## error (3)
+## semantics (3)
 
 | id | kind | task | summary | evidence |
 |---|---|---|---|---|
-| `memo-runtime-range-e9999` | blocker |  | @memo(array) fn f(i: 0..n) with a read n fails with two E9999 'no impl provides get/set' errors pointed at line 1, column 1 | let n: Int = read(); @memo(array) fn f(i: 0..n) -> Int: ...; a constant 0..10 or a domain works; --log impls=trace: check takes impl MemoTable for MemoArray<range, Int> (the memo key keeps the runtime range type, where an ordinary 0..n parameter reads as Int and is refused with E0311 'Int does not implement Finite'), then link finds no get/set for it |
-| `bad-error-messages` | hesitation | error-call-a-field | bad error messages (two screenshots in Notion) | Notion page, diagnostics section |
-| `hover-shows-t0` | hesitation | hover-generic | hover should give the actual type, not T0 | Notion screenshot |
+| `memo-runtime-range-e9999` | blocker | read-math | @memo(array) keyed by a range with a run-time end (0..n, 0..=n with n read) passes check and fails at link with two E9999 get/set errors at 1:1 | let n: Int = read(); @memo(array) fn f(i: 0..n) -> Int; also with n: 1..=100 and with a second key 0..2. Link reads a run-time range as Int, which has no Finite, so MemoArray has no impl. Five corpus ports write it and only check (tests/corpus.tsv `check next`): cf2115c, ioi00p5, noip06p1, noip08p3, noip21p3; `cpl run` on noip21p3 and ioi00p5 fails the same way. A domain key (domain S = 0..n) runs. Rejecting it in check (E0311, say to declare a domain) would turn those five rows from pass to reject; the alternative is making a run-time range key a dense table |
+| `list-of-int-range-type` | hesitation |  | why is it List<int range> (screenshot in Notion) | Notion page, bugs section |
+| `smallest-topo-config` | hesitation |  | smallest_topo should have more configurability | std graph smallest_topo |
 
 ## find (5)
 
@@ -41,12 +41,12 @@ the loop is `research/polish/PROTOCOL.md`. Each cause is one general fix.
 | `index-space-n-unclear` | hesitation | read-index-space | no clue if [n] is [1..=n] or [0..n] | let a: [n]Int |
 | `prefix-what-is-it` | hesitation | read-prefix | for Prefix it's really hard to tell exactly what Prefix is and what traits it implements; same with other stuff | /docs/ref/std/prefix |
 
-## semantics (2)
+## error (2)
 
 | id | kind | task | summary | evidence |
 |---|---|---|---|---|
-| `list-of-int-range-type` | hesitation |  | why is it List<int range> (screenshot in Notion) | Notion page, bugs section |
-| `smallest-topo-config` | hesitation |  | smallest_topo should have more configurability | std graph smallest_topo |
+| `bad-error-messages` | hesitation | error-call-a-field | bad error messages (two screenshots in Notion) | Notion page, diagnostics section |
+| `hover-shows-t0` | hesitation | hover-generic | hover should give the actual type, not T0 | Notion screenshot |
 
 ## speed (2)
 

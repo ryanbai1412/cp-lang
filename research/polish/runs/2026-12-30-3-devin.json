@@ -1,0 +1,7 @@
+{"date": "2026-12-30", "who": "devin", "site_commit": "d403eb6c7c",
+ "findings": [
+  {"id": "memo-runtime-range-e9999", "task": "read-math", "surface": "language", "cause": "semantics", "kind": "blocker",
+   "summary": "@memo(array) keyed by a range with a run-time end (0..n, 0..=n with n read) passes check and fails at link with two E9999 get/set errors at 1:1",
+   "evidence": "let n: Int = read(); @memo(array) fn f(i: 0..n) -> Int; also with n: 1..=100 and with a second key 0..2. Link reads a run-time range as Int, which has no Finite, so MemoArray has no impl. Five corpus ports write it and only check (tests/corpus.tsv `check next`): cf2115c, ioi00p5, noip06p1, noip08p3, noip21p3; `cpl run` on noip21p3 and ioi00p5 fails the same way. A domain key (domain S = 0..n) runs. Rejecting it in check (E0311, say to declare a domain) would turn those five rows from pass to reject; the alternative is making a run-time range key a dense table",
+   "status": "open"}
+ ]}
