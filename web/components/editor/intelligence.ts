@@ -73,13 +73,28 @@ const text = (m: Markup | Markup[] | undefined) =>
 
 // The server's Markdown, as DOM nodes and never as HTML: fenced code, inline
 // code, links and paragraphs are all hover and completion docs use.
+// Math written `\( O(n \log n) \)`, as the reference renders it: KaTeX's MathML, which needs no
+// stylesheet, loaded with the first hover that has any. Until then, and if it fails, the TeX.
+function math(tex: string): HTMLElement {
+  const span = document.createElement("span");
+  span.textContent = tex;
+  void import("katex")
+    .then(({ default: katex }) => {
+      span.innerHTML = katex.renderToString(tex, { output: "mathml", throwOnError: false });
+    })
+    .catch(() => null);
+  return span;
+}
+
 function markdown(source: string): HTMLElement {
   const root = document.createElement("div");
   root.className = "cm-lsp-doc";
   const inline = (into: HTMLElement, line: string) => {
-    for (const part of line.split(/(`[^`]+`|\[[^\]]+\]\([^)\s]+\))/)) {
+    for (const part of line.split(/(\\\([\s\S]+?\\\)|`[^`]+`|\[[^\]]+\]\([^)\s]+\))/)) {
       const link = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(part);
-      if (part.startsWith("`") && part.endsWith("`") && part.length > 1) {
+      if (part.startsWith("\\(")) {
+        into.appendChild(math(part.slice(2, -2).trim()));
+      } else if (part.startsWith("`") && part.endsWith("`") && part.length > 1) {
         into.appendChild(document.createElement("code")).textContent =
           part.slice(1, -1);
       } else if (link) {
