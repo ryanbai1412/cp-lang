@@ -61,8 +61,8 @@ The browser editor adds no analysis of its own; a feature the language server ha
 No route is wider than 390 px; pages stay within the size budgets in `plan/domains/site/metrics.toml`; anything heavy loads on first use.
 
 - **Why:** readers arrive from phones and slow links, and leave before a large page renders.
-- **Example:** every route fits 390 px; the compiler (`cpl.wasm`) loads only when a reader runs or edits code, and Build, Explain and Stress load a second module on first use.
-- **Enforced by:** `web/tests/phone.mjs`, `web/tests/page-weight.mjs`, `web/scripts/wasm-size.mjs` (the total cap, and on CI each crate's gzipped budget in `web/scripts/wasm-crate-budgets.json`, naming the owning lane), `web/scripts/budgets.mjs`.
+- **Example:** every route fits 390 px. The playground checks on open and downloads the compiler once; the home page and tour do not fetch it on load. Slow navigation keeps a page outline visible. The first playground error appears within 2 s of typing; a warm sample Run takes at most 500 ms from shortcut to visible output (median of three).
+- **Enforced by:** `web/tests/phone.mjs`, `web/tests/page-weight.mjs`, `web/tests/smoke.mjs`, `web/tests/search-tasks.mjs`, `web/tests/resilience.mjs`, `web/scripts/wasm-size.mjs` (the total cap, and on CI each crate's gzipped budget in `web/scripts/wasm-crate-budgets.json`, naming the owning lane), `web/scripts/budgets.mjs`.
 
 ## site/R8: Design chapters cite the spec
 
@@ -223,4 +223,3 @@ Each public std item's reference entry opens with a one-line summary and shows a
 - **Why:** a learner reads an entry to learn what an item is, how to call it and what it costs; one that lacks a part sends them to the source. Ryan, 2026-12-30, approving the polish plan: "Every std page has a one-line 'what it is', a runnable example, signature, traits and returns, edge cases and complexity".
 - **Example:** `graph.topo` opens "A topological order (every arc goes forward in it), or `None` if there is a directed cycle", shows `topo(g)` with its value, and states its cost \(O(n + m)\).
 - **Enforced by:** `web/scripts/gen-ref.mjs`; the entries that still lack a part are listed in `web/doc-layout-gaps.tsv`, which may only shrink: the build fails on a gap it lacks or a row whose entry is now whole.
-

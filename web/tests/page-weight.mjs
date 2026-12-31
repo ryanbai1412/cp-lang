@@ -7,13 +7,15 @@ import { base, done, open } from './browser.mjs';
 
 const { page, errors } = await open();
 const cdp = await page.context().newCDPSession(page);
-await cdp.send('Network.enable');
+// Read through the same session whose buffer we size: the default drops cpl.wasm.
+await cdp.send('Network.enable', { maxResourceBufferSize: 64 * 1024 ** 2, maxTotalBufferSize: 128 * 1024 ** 2 });
 await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
-for (const path of ['/', '/play', '/docs/guides/tour']) {
-  const bodies = [];
-  const collect = (r) =>
-    bodies.push(r.body().then((b) => ({ wasm: r.url().endsWith('.wasm'), size: gzipSync(b, { level: 9 }).length }), () => ({ size: 0 })));
-  page.on('response', collect);
+for (const [path, budget] of [['/', 800_000], ['/play', null], ['/docs/guides/tour', 900_000]]) {
+  const responses = new Map();
+  const collect = ({ requestId, response }) => {
+    if (response.url.startsWith('http')) responses.set(requestId, response.url);
+  };
+  cdp.on('Network.responseReceived', collect);
   await page.goto(base + path, { waitUntil: 'networkidle' });
   const lcp = await page.evaluate(
     () =>
@@ -24,12 +26,20 @@ for (const path of ['/', '/play', '/docs/guides/tour']) {
         }),
       ),
   );
-  page.off('response', collect);
-  const sizes = await Promise.all(bodies);
-  const sum = (xs) => xs.reduce((a, x) => a + x.size, 0).toLocaleString('en-US');
+  cdp.off('Network.responseReceived', collect);
+  let bytes = 0;
+  let compiler = 0;
+  for (const [requestId, url] of responses) {
+    const { body, base64Encoded } = await cdp.send('Network.getResponseBody', { requestId });
+    const size = gzipSync(Buffer.from(body, base64Encoded ? 'base64' : 'utf8'), { level: 9 }).length;
+    bytes += size;
+    if (new URL(url).pathname.endsWith('.wasm')) compiler += size;
+  }
   console.log(
-    `page-weight: ${path} ${sum(sizes)} bytes gzipped in ${sizes.length} requests (${sum(sizes.filter((x) => x.wasm))} of it cpl.wasm), LCP ${lcp} ms`,
+    `page-weight: ${path} ${bytes.toLocaleString('en-US')} bytes gzipped in ${responses.size} requests (${compiler.toLocaleString('en-US')} of it cpl.wasm), LCP ${lcp} ms`,
   );
+  if (budget && bytes > budget) throw new Error(`${path} exceeds ${budget} bytes`);
+  if ((path === '/play') !== (compiler > 0)) throw new Error(`${path}: unexpected compiler weight ${compiler}`);
 }
 await page.close();
 done(errors.length ? 1 : 0);

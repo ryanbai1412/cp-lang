@@ -44,4 +44,4 @@ for (const path of routes) {
 }
 console.log(`phone: ${routes.length - bad}/${routes.length} routes fit 390 px`);
 await page.close();
-done(errors.length ? 1 : 0);
+done(bad || errors.length ? 1 : 0);
