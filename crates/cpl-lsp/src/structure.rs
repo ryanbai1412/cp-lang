@@ -528,6 +528,7 @@ fn completion(c: &Completion, at: &Doc, enc: Encoding) -> Value {
         CompletionKind::Type => 7,
         CompletionKind::Enum => 13,
         CompletionKind::Variant => 20,
+        CompletionKind::Keyword => 14,
     };
     let (span, text) = &c.insert;
     let mut item = obj([

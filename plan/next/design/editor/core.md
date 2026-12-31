@@ -265,6 +265,8 @@ is not additive within the major version. Every message carries `"schema": [majo
 Built (`cpl-api::wire`): `schema(defs)` takes the named types it reaches and answers a `$ref`,
 so recursive types work; a `None` field is left out; `Diagnostic` waits on its api shape (§8).
 `api.schema-compatible` walks the file's git history, each commit over the one before it.
+Version 2.0 adds `Keyword` to the closed `CompletionKind` enum; a 1.x decoder cannot
+read that variant. LSP clients receive the standard keyword kind.
 
 ## 10. Open
 

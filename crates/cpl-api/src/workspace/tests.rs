@@ -2012,6 +2012,52 @@ fn completion_offers_a_std_name_outside_the_view_with_its_use_line() {
 }
 
 #[test]
+fn declaration_keywords_complete_only_a_statement_prefix() {
+    use crate::CompletionKind;
+    let mut ws = workspace();
+    for (src, expected) in [
+        ("str", Some("struct")),
+        ("fn f():\n    str", Some("struct")),
+        ("let a = 1\ndom", Some("domain")),
+        ("im", Some("impl")),
+        ("trai", Some("trait")),
+        ("s", None),
+        ("Str", None),
+        ("let a = str", None),
+        ("let a: str", None),
+        ("let a = 1\na.str", None),
+        ("print(\n    str", None),
+        ("// str", None),
+        ("\"str", None),
+        ("struct Point:\n    str", None),
+        ("let str = 1\nstr", Some("str")),
+    ] {
+        let file = set(&mut ws, src);
+        let snapshot = ws.snapshot();
+        let api = snapshot.file(&file).unwrap();
+        let items = api.complete(src.len() as u32).unwrap().items;
+        let keywords: Vec<_> = items
+            .iter()
+            .filter(|c| c.kind == CompletionKind::Keyword)
+            .map(|c| c.label.as_str())
+            .collect();
+        if let Some(first) = expected {
+            assert_eq!(
+                items.first().map(|c| c.label.as_str()),
+                Some(first),
+                "{src}"
+            );
+            assert_eq!(items[0].insert.1, first);
+            assert_eq!(items[0].call_empty, None);
+            assert!(items[0].edits.is_empty());
+            assert_eq!(keywords, [if first == "str" { "struct" } else { first }]);
+        } else {
+            assert!(keywords.is_empty(), "{src}: {keywords:?}");
+        }
+    }
+}
+
+#[test]
 fn completion_distinguishes_primitive_types_from_values() {
     let mut ws = workspace();
     for (src, expected) in [

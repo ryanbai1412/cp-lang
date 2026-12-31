@@ -424,7 +424,8 @@
         "Enum",
         "Variant",
         "Domain",
-        "Trait"
+        "Trait",
+        "Keyword"
       ],
       "type": "string"
     },
@@ -1435,7 +1436,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "cpl-api",
   "version": [
-    1,
-    5
+    2,
+    0
   ]
 }

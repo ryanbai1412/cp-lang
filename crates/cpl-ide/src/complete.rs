@@ -59,6 +59,7 @@ pub enum CompletionKind {
     Variant,
     Domain,
     Trait,
+    Keyword,
 }
 
 /// How a label matches the typed prefix, best first (complete.md §3).
@@ -232,7 +233,31 @@ fn bare(root: &crate::Tree, text: &str, index: &host::Index, range: Span) -> Com
         .map(|g| Candidate::own(g, CompletionKind::TypeParam, None))
         .collect();
     candidates.extend(seen(index, range.start, range.end));
+    let prefix = text
+        .get(range.start as usize..range.end as usize)
+        .unwrap_or("");
+    if after == crate::cursor::Follows::End && prefix.len() >= 2 {
+        let mut words = declarations(prefix).peekable();
+        if words.peek().is_some() && crate::cursor::statement_name(root, range) {
+            candidates
+                .extend(words.map(|word| Candidate::own(word, CompletionKind::Keyword, None)));
+        }
+    }
     with_module(text, range, index, candidates, takes, later)
+}
+
+fn declarations(prefix: &str) -> impl Iterator<Item = &'static str> + '_ {
+    use cpl_syntax::TokenKind::*;
+    cpl_syntax::grammar::KEYWORD_KINDS
+        .iter()
+        .filter(move |(word, kind)| {
+            matches!(
+                kind,
+                Let | Var | Fn | Struct | Enum | Domain | Type | Const | Trait | Impl | Use
+            ) && word.starts_with(prefix)
+                && *word != prefix
+        })
+        .map(|&(word, _)| word)
 }
 
 /// Both values and types see the module's names and matching auto-imports,
@@ -439,6 +464,7 @@ pub(crate) fn ranked<'a>(text: &str, range: Span, candidates: Vec<Candidate<'a>>
             kind: c.kind,
             detail: match c.import {
                 Some(m) => format!("use {m}.{{{}}}", c.name),
+                None if c.kind == CompletionKind::Keyword => "keyword".to_string(),
                 None => c.shown.map_or_else(String::new, |s| s.title.clone()),
             },
             insert: (range, c.name.to_string()),

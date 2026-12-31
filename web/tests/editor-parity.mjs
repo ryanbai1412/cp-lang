@@ -179,6 +179,11 @@ const accept = async (name, key = "Enter", left = 0, explicit = true) => {
   await page.keyboard.press(key);
   if (!(await text()).includes(name)) throw new Error(`${key} did not accept ${name}: ${await text()}; ${errors}`);
 };
+await row("declaration keyword before a caseless type", "let n = 1\n", async () => {
+  await page.keyboard.type("str");
+  await accept("struct", "Tab", 0, false);
+  await page.keyboard.type(" State:");
+}, "let n = 1\nstruct State:");
 await row("Enter after a complete type starts the next field", "struct State:\n    swaps: ", async () => {
   await page.keyboard.type("Bool");
   await accept("Bool", "Enter", 0, false);

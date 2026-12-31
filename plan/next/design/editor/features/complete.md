@@ -16,7 +16,7 @@
 | `use` path | modules, then items of the module |
 | struct literal field `S { f` | fields of `S` not yet given |
 | `match` arm pattern | variants of the scrutinee's enum not yet covered |
-| statement start | the above plus keywords valid there |
+| statement start | a bare name plus declaration keywords for a case-sensitive prefix of at least two letters (`str` → `struct`); not inside an expression or on a field line |
 | inside a string, comment or number | nothing |
 
 The receiver's type comes from the typed tree; when the receiver is `Error`, the result is
@@ -49,6 +49,8 @@ from the second letter, ranked as a caseless prefix after names that match thems
 for a getter, field or bare name. It says whether any overload accepts zero arguments
 besides the receiver. The plain text edit remains the name; a client can add parentheses
 without parsing signatures. No snippets in the first release (`lsp.md` §6).
+Declaration keywords use `CompletionKind::Keyword` (LSP kind 14). The edit inserts only
+the word, not a space or a declaration template.
 
 ## 3. Ranking
 

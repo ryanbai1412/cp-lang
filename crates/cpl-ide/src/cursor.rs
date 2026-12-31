@@ -228,6 +228,22 @@ pub fn bare_name_at(tree: &Tree, at: u32) -> Option<Span> {
     (named && first).then(|| Span::new(name.span().start, at))
 }
 
+/// A prefix that currently parses as an entire statement, not a name inside one.
+pub(crate) fn statement_name(tree: &Tree, range: Span) -> bool {
+    let Some(name) = tree
+        .0
+        .tokens()
+        .find(|t| t.span() == range && t.kind() == TokenKind::Ident)
+    else {
+        return false;
+    };
+    let path = name.parent();
+    path.kind() == NodeKind::NameRef
+        && path
+            .parent()
+            .is_some_and(|p| p.kind() == NodeKind::ExprStmt)
+}
+
 /// Whether type `path` is written as an array's size, `[n]` or `[I]`: a value or a domain.
 fn sizes(path: &SyntaxNode) -> bool {
     path.parent().is_some_and(|d| d.kind() == NodeKind::Dims)
