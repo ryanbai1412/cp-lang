@@ -63,5 +63,15 @@
    "summary": "The comparative inventory (C++/Python/algorithm name to CP Lang) shows `a.first_ge(x)` as plain code; the reader must search again to reach the entry, and the C++ guide doesn't point to the table",
    "evidence": "/docs/ref/lib/inventory: 0 of 137 CP Lang cells were links",
    "fix": "gen-ref links each CP Lang cell's first std name to its entry (128 of 137 rows; names several modules define stay code); the C++ guide links the inventory",
-   "status": "fixed"}
+   "status": "fixed"},
+  {"id": "hover-doc-twice", "task": "hover-generic", "surface": "editor", "cause": "explain", "kind": "hesitation",
+   "summary": "Hovering `Graph` in /play shows its doc twice, once plain and once with links, pushing the type's example below the fold",
+   "evidence": "/play, `let g = Graph.directed(...)`, hover `Graph`: the server's hover carries the doc since hover docs follow the reference layout, and the editor appends the docs build's copy too",
+   "fix": "the editor adds the docs build's copy only when the server's hover doesn't already hold it",
+   "status": "fixed"},
+  {"id": "graph-directed-n-first", "task": "read-bfs", "surface": "diagnostics", "cause": "error", "kind": "hesitation",
+   "summary": "`Graph.directed(3, [(0, 1), (1, 2)])`, the C++ habit of passing n, gets \"`Int` does not implement `Indexed`\" and a second error about a `keep` closure; nothing says the vertex count comes from the vertex domain",
+   "evidence": "/play and cpl check: E0606 at the call, E0302 `expected (_) -> _` on the edge list, then E0606 `Int` does not implement `Seq` on `bfs(g, 0)`; an adjacency list, `Graph.directed([[1], [2], []])`, gets \"`List<Int>` does not implement `(to:, e:, ..without u, v)`\" and E0704",
+   "fix": "",
+   "status": "open"}
 ]}
