@@ -12,12 +12,12 @@ old-pipeline-lines = { value = 0, direction = "down" }
 recover.missing-typed.prefix.0 = { value = 7, direction = "down" }
 recover.stable-before.prefix.0 = { value = 0, direction = "down" }
 recover.stable-cross-item.prefix.0 = { value = 0, direction = "down" }
-work.bag.cpp-bytes = { value = 149530, direction = "down" }
+work.bag.cpp-bytes = { value = 142988, direction = "down" }
 work.bag.fns = { value = 323, direction = "down" }
 work.bag.insts = { value = 323, direction = "down" }
 work.bag.keys = { value = 7406, direction = "down" }
 work.bag.widest = { value = 13, direction = "down" }
-work.noip02p4.cpp-bytes = { value = 55092, direction = "down" }
+work.noip02p4.cpp-bytes = { value = 52680, direction = "down" }
 work.noip02p4.fns = { value = 168, direction = "down" }
 work.noip02p4.insts = { value = 168, direction = "down" }
 work.noip02p4.keys = { value = 6782, direction = "down" }
