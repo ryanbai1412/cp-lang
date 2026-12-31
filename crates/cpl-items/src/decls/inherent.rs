@@ -1,5 +1,5 @@
 //! Inherent impls: `impl T:` blocks, whose fns are methods of `T` (R08.1.3).
-use super::build::{FnOut, ItemOut};
+use super::build::{FnOut, ItemOut, SigCx};
 use super::forms::{ImplForm, TyForm};
 use super::{add_fn, unnamed, Decls, ModId, Owner, StructId, TypeNames, Within};
 use crate::decls::TypeName;
@@ -32,7 +32,7 @@ impl InherentOut {
 /// Inherent impl `form` of `t` in `item` built, then folded into the scope's tables.
 pub(super) fn push_inherent(d: &mut Decls, mid: ModId, item: ItemId, t: StructId, form: &ImplForm) {
     let mut io = d.item_out(&item);
-    let out = inherent_impl(d, &mut io, mid, t, form);
+    let out = inherent_impl(d.cx(), &mut io, mid, t, form);
     let made = io.into_made();
     d.absorb_item(&item, made);
     d.absorb_inherent(mid, &item, out);
@@ -41,7 +41,7 @@ pub(super) fn push_inherent(d: &mut Decls, mid: ModId, item: ItemId, t: StructId
 /// `impl<F: Tag> S<F>:` adds its fns to `S`'s methods, its parameters standing for `S`'s and
 /// its bounds holding of each fn as if written on it (R08.1.3).
 fn inherent_impl(
-    d: &Decls,
+    sc: SigCx,
     io: &mut ItemOut,
     mid: ModId,
     t: StructId,
@@ -60,7 +60,7 @@ fn inherent_impl(
         .generic_args()
         .map(|a| a.args().collect())
         .unwrap_or_default();
-    let named = d.cx().type_names(mid);
+    let named = sc.type_names(mid);
     let mut generics = Vec::new();
     for a in &args {
         match a {
@@ -79,9 +79,11 @@ fn inherent_impl(
         GenericArg::Param(q) => !q.is_const(),
         _ => false,
     };
-    if !args.iter().all(bare) || generics.len() != args.len() || args.len() != d.s(t).generics.len()
+    if !args.iter().all(bare)
+        || generics.len() != args.len()
+        || args.len() != sc.items.s(t).generics.len()
     {
-        return shaped_impl(d, io, mid, form, out);
+        return shaped_impl(sc, io, mid, form, out);
     }
     // A parameter only its bounds name (`D` of `impl<S: Versioned<D, T>, D> Version<S>`) is
     // each fn's own, bound where the fn is called (R08.1.2).
@@ -97,7 +99,7 @@ fn inherent_impl(
             }
         }
     }
-    let n_sets = d.s(t).n_sets;
+    let n_sets = sc.items.s(t).n_sets;
     let self_ty = Ty::Struct(
         t,
         (0..generics.len()).map(Ty::Param).collect(),
@@ -115,8 +117,7 @@ fn inherent_impl(
             sig: None,
         };
         let at = Span::new(f.span.start, f.span.start);
-        out.fns
-            .push((f.name, at, add_fn(d.cx(), io, mid, &f, within)));
+        out.fns.push((f.name, at, add_fn(sc, io, mid, &f, within)));
     }
     out
 }
@@ -124,14 +125,14 @@ fn inherent_impl(
 /// `impl Rev<[D]T>:` adds each fn as one whose `self` is `Rev<[D]T>`, the header's parameters
 /// its own: the struct's method for a receiver of that shape (R08.1.3).
 fn shaped_impl(
-    d: &Decls,
+    sc: SigCx,
     io: &mut ItemOut,
     mid: ModId,
     form: &ImplForm,
     mut out: InherentOut,
 ) -> InherentOut {
     out.shaped = true;
-    let named = d.cx().type_names(mid);
+    let named = sc.type_names(mid);
     let mut generics = Vec::new();
     if let TyForm::Written(target) = &form.self_ty {
         unnamed(target, &named, &mut io.syms, &mut generics);
@@ -151,8 +152,7 @@ fn shaped_impl(
             sig: None,
         };
         let at = Span::new(f.span.start, f.span.start);
-        out.fns
-            .push((f.name, at, add_fn(d.cx(), io, mid, &f, within)));
+        out.fns.push((f.name, at, add_fn(sc, io, mid, &f, within)));
     }
     out
 }

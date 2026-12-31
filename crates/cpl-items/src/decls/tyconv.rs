@@ -216,7 +216,11 @@ pub(super) fn trait_named(
 /// A range type with an end naming a value the program's top level binds, as written, and that
 /// value: a struct field's layout is fixed before input is read, so no field is bounded by one
 /// (R03.1.3).
-pub(super) fn input_bound(t: &Type, values: &[TopValue], syms: &Syms) -> Option<(String, String)> {
+pub(super) fn input_bound(
+    t: &Type,
+    values: &[TopValue],
+    syms: &dyn crate::sym::SymLookup,
+) -> Option<(String, String)> {
     match t {
         Type::Range(r) => {
             let n = (r.syntax().descendants())

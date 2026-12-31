@@ -836,9 +836,15 @@ pub(super) trait ScopeRows {
     fn doms(&self, m: ModId) -> HashMap<Sym, Ty>;
     /// The id fn row `at` of `item` has, written or not.
     fn fn_id(&self, item: &ItemId, at: u32) -> FnId;
+    /// The program's top-level values, which a field's bound may not name.
+    fn top_values(&self) -> Arc<Vec<TopValue>>;
 }
 
 impl ScopeRows for Decls {
+    fn top_values(&self) -> Arc<Vec<TopValue>> {
+        self.top_values.clone()
+    }
+
     fn view(&self, m: ModId) -> Arc<View> {
         self.views[m.0].clone()
     }

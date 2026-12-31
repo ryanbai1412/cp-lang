@@ -1,7 +1,7 @@
 //! Pass two of collecting declarations for a struct or a trait, read from its form: its fields'
 //! types and set parameters, its default type arguments, its associated types, its supertraits
 //! and its methods.
-use super::build::{FnOut, ItemOut};
+use super::build::{FnOut, ItemOut, SigCx};
 use super::forms::{FieldForm, StructForm, TraitForm, TyForm};
 use super::tyconv::{self, conv_form, input_bound, trait_ref, TyCx};
 use super::*;
@@ -139,12 +139,12 @@ pub(super) struct StructFns {
 
 /// Struct `id`'s fields, bounds and methods built, each folded into the scope's tables.
 pub(super) fn push_struct(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId, sd: &StructForm) {
-    let mut head = struct_head(d, mid, item, id, sd);
+    let mut head = struct_head(d.cx(), mid, item, id, sd);
     let fields = std::mem::take(&mut head.fields);
     let n_sets = head.n_sets;
     d.absorb_struct_head(id, head);
     let mut io = d.item_out(item);
-    let fns = struct_fns(d, &mut io, mid, id, sd, n_sets);
+    let fns = struct_fns(d.cx(), &mut io, mid, id, sd, n_sets);
     let made = io.into_made();
     d.absorb_item(item, made);
     let methods = d.absorb_struct_fns(item, id, fns);
@@ -170,20 +170,20 @@ pub(super) fn push_struct(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId
 
 /// Struct `id`'s [`StructHeadOut`], read from its form `sd` in module `mid`.
 fn struct_head(
-    d: &Decls,
+    sc: SigCx,
     mid: ModId,
     item: &ItemId,
     id: StructId,
     sd: &StructForm,
 ) -> StructHeadOut {
-    let doms = d.cx().scope.doms(mid);
-    let view = d.views[mid.0].clone();
+    let doms = sc.scope.doms(mid);
+    let view = sc.scope.view(mid);
     let seen = std::cell::RefCell::new(Vec::new());
     let mut cx = TyCx {
         axes: None,
         names: &*view,
-        env: d,
-        syms: &d.syms,
+        env: sc.tables,
+        syms: sc.syms,
         item: item.clone(),
         generics: &sd.generics,
         outer: &sd.generics,
@@ -202,7 +202,7 @@ fn struct_head(
     };
     let mut errors = Vec::new();
     let fields = (sd.fields.iter())
-        .map(|f| (f.name, field_ty(&mut cx, d, item, f, &mut errors)))
+        .map(|f| (f.name, field_ty(&mut cx, sc, item, f, &mut errors)))
         .collect();
     // Each method says a bound's errors; the struct keeps the bounds it names.
     let mut bounds: Vec<(usize, TraitRef)> = (sd.bounds.iter())
@@ -212,8 +212,8 @@ fn struct_head(
         })
         .collect();
     let n_sets = cx.next_set.unwrap_or(0);
-    if let Some(domain) = d.roles.domain {
-        bounds.extend(d.structs[id].owned.iter().map(|o| {
+    if let Some(domain) = sc.roles.role_trait(Role::Positions) {
+        bounds.extend(sc.items.s(id).owned.iter().map(|o| {
             let r = TraitRef {
                 tr: domain,
                 args: Vec::new(),
@@ -231,15 +231,15 @@ fn struct_head(
 }
 
 /// Field `f`'s type, or an error type where its bound names an input value.
-fn field_ty(cx: &mut TyCx, d: &Decls, item: &ItemId, f: &FieldForm, errors: &mut Vec<Msg>) -> Ty {
+fn field_ty(cx: &mut TyCx, sc: SigCx, item: &ItemId, f: &FieldForm, errors: &mut Vec<Msg>) -> Ty {
     let bound = match &f.ty {
-        TyForm::Written(t) => input_bound(t, &d.top_values, &d.syms),
+        TyForm::Written(t) => input_bound(t, &sc.scope.top_values(), sc.syms),
         _ => None,
     };
     let Some((written, name)) = bound else {
         return conv_form(cx, &super::shapes::unspelled(&f.ty), errors);
     };
-    let field = d.syms.text(f.name).to_string();
+    let field = sc.syms.text(f.name).to_string();
     let text = FIELD_BOUND_FROM_INPUT_A_FIELD_S_BOUNDS.say(&[&field, &written, &name]);
     let at = item.at(ty_at(&f.ty, f.span));
     let cause = super::tyconv::items_said(item, errors.len());
@@ -249,7 +249,7 @@ fn field_ty(cx: &mut TyCx, d: &Decls, item: &ItemId, f: &FieldForm, errors: &mut
 
 /// Struct `id`'s methods and laws, its bounds holding in each (`struct Range<D: Domain>`).
 fn struct_fns(
-    d: &Decls,
+    sc: SigCx,
     io: &mut ItemOut,
     mid: ModId,
     id: StructId,
@@ -275,12 +275,11 @@ fn struct_fns(
     for m in &sd.methods {
         let mut f = m.clone();
         f.bounds.splice(0..0, sd.bounds.iter().cloned());
-        let built = add_fn(d.cx(), io, mid, &f, within());
+        let built = add_fn(sc, io, mid, &f, within());
         out.methods.push((f.name, f.span, built));
     }
     for l in &sd.laws {
-        out.laws
-            .push((l.name, add_fn(d.cx(), io, mid, l, within())));
+        out.laws.push((l.name, add_fn(sc, io, mid, l, within())));
     }
     out
 }
@@ -348,7 +347,7 @@ enum TraitMember {
 /// the scope's tables.
 pub(super) fn push_trait(d: &mut Decls, mid: ModId, item: &ItemId, id: TraitId, t: &TraitForm) {
     let mut io = d.item_out(item);
-    let head = trait_head(d, &mut io, mid, item, t);
+    let head = trait_head(d.cx(), &mut io, mid, item, t);
     let made = io.into_made();
     d.absorb_item(item, made);
     let TraitHeadOut {
@@ -378,7 +377,7 @@ pub(super) fn push_trait(d: &mut Decls, mid: ModId, item: &ItemId, id: TraitId, 
     d.traits[id].assoc_bounds = assoc_bounds;
     d.module_or_program_errors(mid, errors);
     let mut io = d.item_out(item);
-    let fns = trait_fns(d, &mut io, mid, id, t, &tgen);
+    let fns = trait_fns(d.cx(), &mut io, mid, id, t, &tgen);
     let made = io.into_made();
     d.absorb_item(item, made);
     d.absorb_trait_fns(id, tgen.len(), fns);
@@ -387,19 +386,19 @@ pub(super) fn push_trait(d: &mut Decls, mid: ModId, item: &ItemId, id: TraitId, 
 
 /// Trait form `t`'s [`TraitHeadOut`] in module `mid`.
 fn trait_head(
-    d: &Decls,
+    sc: SigCx,
     io: &mut ItemOut,
     mid: ModId,
     item: &ItemId,
     t: &TraitForm,
 ) -> TraitHeadOut {
     let tgen = trait_params(&mut io.syms, t);
-    let doms = d.cx().scope.doms(mid);
-    let view = d.views[mid.0].clone();
+    let doms = sc.scope.doms(mid);
+    let view = sc.scope.view(mid);
     let mut cx = TyCx {
         axes: None,
         names: &*view,
-        env: d,
+        env: sc.tables,
         syms: &io.syms,
         item: item.clone(),
         generics: &tgen,
@@ -464,7 +463,7 @@ fn trait_head(
 
 /// Trait `id`'s methods then laws, over its parameters `tgen`, each with its name.
 fn trait_fns(
-    d: &Decls,
+    sc: SigCx,
     io: &mut ItemOut,
     mid: ModId,
     id: TraitId,
@@ -489,7 +488,7 @@ fn trait_fns(
             self_ty: Some(Ty::Param(0)),
             sig: None,
         };
-        out.push((m.name, member, add_fn(d.cx(), io, mid, m, within)));
+        out.push((m.name, member, add_fn(sc, io, mid, m, within)));
     }
     out
 }
