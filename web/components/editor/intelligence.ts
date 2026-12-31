@@ -292,17 +292,8 @@ export function intelligence(
     class {
       doc: LspDoc;
       constructor(view: EditorView) {
-        // Shown at once, then again with each one's quick fixes as buttons unless a later push won.
-        let pushes = 0;
-        const show =
-          diagnostics &&
-          ((placed: Placed[]) => {
-            const push = ++pushes;
-            diagnostics.show(view, placed, head.length);
-            void actions.fixes(view, placed).then((fixed) => {
-              if (push === pushes && fixed.some((p) => p.fixes)) diagnostics.show(view, fixed, head.length);
-            }, () => {});
-          });
+        const show = diagnostics && ((placed: Placed[]) =>
+          diagnostics.show(view, actions.fixes(view, placed), head.length));
         this.doc = new LspDoc(() => head + view.state.doc.toString(), show ?? undefined);
         // Showing code costs no wasm: its diagnostics wait for focus, an edit, a run, or `onLoad`.
         if (diagnostics) this.doc.sync(diagnostics.onLoad);

@@ -19,7 +19,7 @@ function inline(into: HTMLElement, text: string) {
   }
 }
 
-export function diagnosticCard({ message, code, details }: LspDiagnostic, fixes: QuickFix[]): HTMLElement {
+export function diagnosticCard({ message, code, details }: LspDiagnostic, pending?: Promise<QuickFix[]>): HTMLElement {
   const card = document.createElement("div");
   card.className = "cm-diag-card";
   const head = el("div", "cm-diag-said", card);
@@ -28,11 +28,24 @@ export function diagnosticCard({ message, code, details }: LspDiagnostic, fixes:
     const row = el("div", "cm-diag-line", card);
     el("span", "cm-diag-label", row).textContent = label;
     inline(el("span", "", row), text);
+    return row;
   }
   for (const note of details?.notes ?? []) line("note", note);
-  if (details?.help && (!details.helpIsFix || !fixes.length)) line("help", details.help);
-  if (fixes.length) {
+  const help = details?.help && line("help", details.help);
+  const why = /^[EWR]\d{4}$/.test(code) ? el("a", "cm-diag-why", card) : null;
+  if (why) {
+    why.href = `/errors/${code}`;
+    why.target = "_blank";
+    why.rel = "noopener";
+    why.textContent = `Why? ${code}`;
+  }
+  // Republishing diagnostics closes CodeMirror's hover. Add the late rows to
+  // this card only, preserving keyboard focus on the explanation link.
+  void pending?.then((fixes) => {
+    if (!fixes.length) return;
+    if (help && details.helpIsFix) help.remove();
     const list = el("div", "cm-diag-fixes", card);
+    card.insertBefore(list, why);
     el("span", "cm-diag-label", list).textContent = "fix";
     for (const fix of fixes) {
       const button = el("button", "cm-diagnosticAction cm-diag-fix", list);
@@ -44,14 +57,7 @@ export function diagnosticCard({ message, code, details }: LspDiagnostic, fixes:
       } else inline(button, fix.title);
       button.onclick = fix.apply;
     }
-  }
-  if (/^[EWR]\d{4}$/.test(code)) {
-    const why = el("a", "cm-diag-why", card);
-    why.href = `/errors/${code}`;
-    why.target = "_blank";
-    why.rel = "noopener";
-    why.textContent = `Why? ${code}`;
-  }
+  });
   return card;
 }
 

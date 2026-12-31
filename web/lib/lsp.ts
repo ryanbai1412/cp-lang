@@ -25,7 +25,7 @@ export interface Placed {
   to: number;
   diagnostic: LspDiagnostic;
   /** Its quick fixes, each applied by a button on the diagnostic. */
-  fixes?: QuickFix[];
+  fixes?: Promise<QuickFix[]>;
 }
 
 // One change sent for a document: `[from, to)` of the text before it became `length` long.
@@ -145,14 +145,22 @@ function place(d: Open, version: number | undefined, list: LspDiagnostic[]) {
   const later = d.edits.filter((e) => e.version > version);
   const starts = lineStarts(text);
   d.show!(
-    list.map((diagnostic) => {
+    list.flatMap((diagnostic) => {
       let from = offset(text, starts, diagnostic.range.start);
       let to = offset(text, starts, diagnostic.range.end);
       for (const e of later) {
-        from = from < e.from ? from : from >= e.to ? from + e.length - (e.to - e.from) : e.from;
-        to = to <= e.from ? to : to > e.to ? to + e.length - (e.to - e.from) : e.from + e.length;
+        if (e.to <= from) {
+          const shift = e.length - (e.to - e.from);
+          from += shift;
+          to += shift;
+        } else if (e.from < to) {
+          // The text the error described no longer exists. Never underline
+          // the replacement with the previous program's error.
+          return [];
+        }
       }
-      return { from, to: Math.max(from, to), diagnostic };
+      // The action index is local to a particular diagnostics publication.
+      return [{ from, to: Math.max(from, to), diagnostic: later.length ? { ...diagnostic, data: undefined } : diagnostic }];
     }),
   );
   for (const v of d.texts.keys()) if (v < version) d.texts.delete(v);

@@ -125,6 +125,26 @@ describe('LSP client', () => {
     expect(text.slice(21, 24)).toBe('"a"');
   });
 
+  it('drops errors on replaced text and never matches a stale index to a current fix', async () => {
+    const { LspDoc } = await import('./lsp');
+    let text = 'print(bad)\nprint(other)';
+    const show = vi.fn();
+    const doc = new LspDoc(() => text, show);
+    await doc.request('textDocument/hover', {});
+    text = 'print(xs.max())\nprint(other)';
+    doc.sync();
+    await settle();
+    const diagnostics = ['bad', 'other'].map((word, line) => ({
+      range: { start: { line, character: 6 }, end: { line, character: 6 + word.length } },
+      message: word, data: line,
+    }));
+    workers[0].push({ method: 'textDocument/publishDiagnostics', params: { uri: doc.uri, version: 1, diagnostics } });
+    const placed = show.mock.calls[0][0];
+    expect(placed).toHaveLength(1);
+    expect(text.slice(placed[0].from, placed[0].to)).toBe('other');
+    expect(placed[0].diagnostic.data).toBeUndefined();
+  });
+
   it('replays every document on the fresh server after a panic, skipping the version that panicked', async () => {
     const { LspDoc } = await import('./lsp');
     const a = new LspDoc(() => 'let a = 1');

@@ -21,6 +21,14 @@ const row = async (name, source, keys, want) => {
   if (got !== want) fails.push(`${name}: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
 };
 const selectAll = () => page.keyboard.press("ControlOrMeta+A");
+// One move: polling with hover() restarts CodeMirror's hover timer.
+async function showError(word) {
+  const mark = editor.locator(".cm-lintRange-error").filter({ hasText: word }).first();
+  await mark.hover({ timeout: 10000 });
+  await page.locator(".cm-diag-card").first().waitFor({ timeout: 5000 }).catch(async () => {
+    throw new Error(`No diagnostic for ${word}: marks ${await editor.locator(".cm-lintRange-error").allTextContents()}, tooltips ${await page.locator(".cm-tooltip").allTextContents()}, errors ${errors}`);
+  });
+}
 
 await row("( wraps the selection", "a + b", async () => (await selectAll(), await page.keyboard.type("(")), "(a + b)");
 await row("[ wraps the selection", "a", async () => (await selectAll(), await page.keyboard.type("[")), "[a]");
@@ -71,26 +79,36 @@ if ((await text()).trimEnd() !== messy) fails.push("Format did not undo in a sin
 // A diagnostic's quick fix is a button on it: an std name used without its `use` gets one.
 await reset("domain V = 0..3\nlet g: [V]List<V> = [[1], [0, 2], [1]]\nprint(odd_cycle(g) == None)");
 const fix = page.locator(".cm-diagnosticAction", { hasText: "add use std.graph.{odd_cycle}" }).first();
-for (let i = 0; i < 40 && !(await fix.isVisible()); i++) {
-  await page.locator(".cm-lintRange-error").first().hover().catch(() => {});
-  await page.waitForTimeout(250);
-}
-if (await fix.isVisible()) {
-  await fix.click();
-  await page.waitForTimeout(300);
-  const fixed = await text();
-  if (!fixed.startsWith("use std.graph.{odd_cycle}\n")) fails.push(`add-import button: got ${JSON.stringify(fixed)}`);
-} else fails.push("add-import button: no `add use` button on the unknown name");
+await showError("odd_cycle");
+await fix.click({ timeout: 5000 });
+if (!await until(async () => (await text()).startsWith("use std.graph.{odd_cycle}\n")))
+  fails.push(`add-import button: got ${JSON.stringify(await text())}`);
 
 // An optional given for its value: the card says so in prose, each fix a row of the edit and
 // when to pick it, none said twice, and the first one settles the program.
+// Hold only the code-action request until the reader has opened the error.
+// Releasing it must fill the same card, without moving the pointer again.
+await page.evaluate(() => {
+  const post = Worker.prototype.postMessage;
+  const pending = [];
+  Worker.prototype.postMessage = function (...args) {
+    if (args[0]?.lsp?.method === "textDocument/codeAction") pending.push(() => post.apply(this, args));
+    else post.apply(this, args);
+  };
+  window.releaseFixes = () => {
+    Worker.prototype.postMessage = post;
+    for (const send of pending) send();
+    if (!pending.length) throw new Error("no pending code actions");
+  };
+});
 await reset("let xs = [3, 1, 2]\nprint(xs.max())");
 const rows = page.locator(".cm-diag-fix");
-for (let i = 0; i < 40 && !(await rows.first().isVisible()); i++) {
-  await page.locator(".cm-lintRange-error").first().hover().catch(() => {});
-  await page.waitForTimeout(250);
-}
-if (await rows.first().isVisible()) {
+await showError(/^xs\.max\(\)$/);
+const why = page.locator(".cm-diag-why[href='/errors/E0606']");
+await why.focus({ timeout: 5000 });
+await page.evaluate(() => window.releaseFixes());
+await rows.first().waitFor({ timeout: 5000 });
+{
   const card = await page.locator(".cm-diag-card").first().innerText();
   const edits = await rows.locator("code").allInnerTexts();
   const reasons = await rows.locator(".cm-diag-when").allInnerTexts();
@@ -98,11 +116,15 @@ if (await rows.first().isVisible()) {
   if (await page.locator(".cm-diag-line .cm-diag-label", { hasText: "help" }).count()) fails.push("diagnostic card repeats the fix as help");
   if (/`|help:/.test(card)) fails.push(`diagnostic card: raw message text in ${JSON.stringify(card)}`);
   if (edits.join() !== "xs.max() ?? -1,xs.max()!") fails.push(`diagnostic card: fixes are ${JSON.stringify(edits)}`);
-  if (!(await page.locator(".cm-diag-why[href='/errors/E0606']").count())) fails.push("diagnostic card: no link to its code's page");
+  if (!(await why.evaluate((el) => document.activeElement === el))) fails.push("diagnostic update lost focus on Why?");
+  await page.keyboard.press("Escape");
+  await why.waitFor({ state: "hidden", timeout: 1000 });
+  if (!(await editor.evaluate((el) => document.activeElement === el))) fails.push("Escape from Why? lost editor focus");
+  await showError(/^xs\.max\(\)$/);
   await rows.first().click();
-  await page.waitForTimeout(300);
-  if (!(await text()).includes("print(xs.max() ?? -1)")) fails.push(`diagnostic fix: got ${JSON.stringify(await text())}`);
-} else fails.push("diagnostic card: no fix rows on an optional that is printed");
+  if (!await until(async () => (await text()).includes("print(xs.max() ?? -1)")))
+    fails.push(`diagnostic fix: got ${JSON.stringify(await text())}`);
+}
 
 // Find is the editor's, as in VS Code, not the browser's page search.
 await reset("let ab = 1\nprint(ab)");
