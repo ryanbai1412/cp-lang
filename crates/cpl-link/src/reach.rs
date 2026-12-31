@@ -47,21 +47,8 @@ pub trait Reachable {
     /// The copy of `g` whose read params' written types take the lent marks `shapes` gives
     /// them (ownership.md 3b.1): its number and body, or `None` where `g` runs as declared.
     fn lent_copy(&self, g: FnId, shapes: &[Option<Ty>]) -> Option<(u64, Arc<Reached>)>;
-}
-
-/// No body beyond the program's own lowering.
-pub struct NoBodies;
-
-impl Reachable for NoBodies {
-    fn body(&self, _: &FuncKey) -> Option<Arc<Reached>> {
-        None
-    }
-    fn impl_copy(&self, _: &FuncKey, _: FnId) -> Option<FuncKey> {
-        None
-    }
-    fn lent_copy(&self, _: FnId, _: &[Option<Ty>]) -> Option<(u64, Arc<Reached>)> {
-        None
-    }
+    /// `at`'s closure sets as its `grown` answer settles them (`sets::grow`).
+    fn grown(&self, at: &crate::Pend) -> crate::Grown;
 }
 
 /// `a`'s adds joined into `all`: a closed set takes the members of each that reaches it.

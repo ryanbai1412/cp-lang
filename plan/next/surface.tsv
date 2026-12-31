@@ -923,11 +923,15 @@ crates/cpl-link/src/lib.rs	use canon::canonicalize
 crates/cpl-link/src/lib.rs	use cpl_ir::prog::{parts, CSet, CTy, InstKey, Program}
 crates/cpl-link/src/lib.rs	use events::add_events
 crates/cpl-link/src/lib.rs	use inputs::{Chosen, Generics, ImplHead, LinkInputs, Summaries}
-crates/cpl-link/src/lib.rs	use reach::{join_adds, NoBodies, Reachable, Reached}
+crates/cpl-link/src/lib.rs	use reach::{join_adds, Reachable, Reached}
+crates/cpl-link/src/lib.rs	use sets::{grow, Grown, Of, Pend}
 crates/cpl-link/src/reach.rs	fn join_adds
-crates/cpl-link/src/reach.rs	struct NoBodies
 crates/cpl-link/src/reach.rs	struct Reached
 crates/cpl-link/src/reach.rs	trait Reachable
+crates/cpl-link/src/sets.rs	enum Of
+crates/cpl-link/src/sets.rs	enum Pend
+crates/cpl-link/src/sets.rs	fn grow
+crates/cpl-link/src/sets.rs	struct Grown
 crates/cpl-lower/src/doms.rs	fn lowered_dom
 crates/cpl-lower/src/doms.rs	fn lowered_doms
 crates/cpl-lower/src/konst.rs	fn lower_const

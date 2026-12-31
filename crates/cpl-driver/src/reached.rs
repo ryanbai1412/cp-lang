@@ -41,4 +41,65 @@ impl Reached<'_> {
             ir::FuncKey::Case | ir::FuncKey::Lambda(_) => None,
         }
     }
+    /// What `f` makes of the inputs link reads for this build: `trace` the fns filling
+    /// `@role(trace)`, `values` the consts.
+    pub(crate) fn with_inputs<T>(
+        &self,
+        trace: &[ty::FnId],
+        values: &dyn check::Consts,
+        f: impl FnOnce(inst::Inputs) -> T,
+    ) -> T {
+        let rows = Default::default();
+        f(inst::Inputs {
+            decls: &inputs::LinkView::new(self.items, self.names, &rows, Some(values)),
+            globals: &self.puts,
+            trace,
+            fns: &*self.given,
+            bodies: self,
+            structs: &|s| lower::fields(self.items, values, s),
+            checks: self.build.checks,
+        })
+    }
+}
+
+/// What every link from one top level shares (`link_top`): the top level as a body, its
+/// domains lowered, what every body puts in each global's sets, and its fns by key.
+#[derive(PartialEq)]
+pub(crate) struct LinkTop {
+    pub(crate) top: Arc<inst::Reached>,
+    pub(crate) puts: Arc<std::collections::BTreeMap<(usize, usize), ty::SetTy>>,
+    pub(crate) given: Arc<inputs::Given>,
+}
+impl cpl_base::show::Show for LinkTop {
+    fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
+        out.count("funcs", self.top.funcs.len());
+        out.count("puts", self.puts.len());
+    }
+}
+impl LinkTop {
+    /// The top level `top`, lowered `low`, with `puts`; keeps the context copies it asks for.
+    pub(crate) fn of(
+        db: &cpl_db::db::Db,
+        d: &dyn cpl_items::views::Signatures,
+        top: &check::BodyAnswer,
+        low: &lower::Lowered,
+        puts: std::collections::BTreeMap<(usize, usize), ty::SetTy>,
+    ) -> Self {
+        for c in &top.copies {
+            db.intern(c.copy().1, c.clone());
+        }
+        let domains = (top.domains.iter())
+            .map(|(i, x)| (i.clone(), lower::lowered_dom(d, i, x)))
+            .collect();
+        LinkTop {
+            top: Arc::new(inst::Reached {
+                funcs: low.funcs.clone(),
+                domains,
+                adds: top.adds.clone(),
+                globals: low.globals.clone(),
+            }),
+            puts: Arc::new(puts),
+            given: Arc::new(inputs::Given::of(&low.funcs)),
+        }
+    }
 }

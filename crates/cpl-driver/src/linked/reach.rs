@@ -101,23 +101,91 @@ impl Query for LinkBody {
     const NAME: &'static str = "link_body";
     const STAGE: Topic = Topic::Link;
     fn compute(db: &Computing<Self>, (ctx, k): &Self::Key) -> Result<Self::Value, DbError> {
-        let got = match ctx {
-            LinkCtx::Program(root, build) => {
-                let d = db.get::<Declared>(root)?.0;
-                let keyed = DbKeyed::program(db, root, build);
-                Reached::program(&keyed, build, &*d, root)?.reach_body(k)
-            }
-            LinkCtx::Run(run) => {
-                let d = crate::db_items::DbItems::new(db, &run.scope);
-                let keyed = DbKeyed::scoped(db, run.scope.clone(), &run.build, run.tops);
-                Reached::run(&keyed, &run.build, &d, run)?.reach_body(k)
-            }
-        };
-        Ok(got.map(Shared))
+        Ok(in_link(db, ctx, |r, _, _| r.reach_body(k))?.map(Shared))
     }
 }
 
 /// Body `k` as link reaches it from `ctx` (`link_body`).
 pub(crate) fn link_body(db: &Db, ctx: &LinkCtx, k: &ir::FuncKey) -> Option<Arc<cpl_link::Reached>> {
     answered(db, db.get::<LinkBody>(&(ctx.clone(), k.clone()))).map(|s| s.0)
+}
+
+/// What `f` makes of the link `ctx` names: the bodies it reaches, the consts it reads and the
+/// fns filling `@role(trace)`.
+fn in_link<T>(
+    db: &Db,
+    ctx: &LinkCtx,
+    f: impl FnOnce(&Reached, &dyn crate::check::Consts, &[cpl_ty::ty::FnId]) -> T,
+) -> Result<T, DbError> {
+    use cpl_items::{decls::Role, views::Marks};
+    match ctx {
+        LinkCtx::Program(root, build) => {
+            let d = db.get::<Declared>(root)?.0;
+            let keyed = DbKeyed::program(db, root, build);
+            let r = Reached::program(&keyed, build, &*d, root)?;
+            Ok(f(&r, &keyed.values(), Marks::role_fns(&*d, Role::Trace)))
+        }
+        LinkCtx::Run(run) => {
+            let d = declared(db, &run.scope)?;
+            let keyed = DbKeyed::scoped(db, run.scope.clone(), &run.build, run.tops);
+            let r = Reached::run(&keyed, &run.build, &*d, run)?;
+            Ok(f(&r, &run.values(db), Marks::role_fns(&*d, Role::Trace)))
+        }
+    }
+}
+
+/// `grown(ctx, at)`: `at`'s closure sets in the link `ctx` names, the least fixpoint from
+/// empty over the answers it reads back (ir.md 2b).
+pub(crate) struct GrownSets;
+impl Query for GrownSets {
+    type Key = (LinkCtx, cpl_link::Pend);
+    type Value = cpl_link::Grown;
+    const NAME: &'static str = "grown";
+    const STAGE: Topic = Topic::Link;
+    fn compute(db: &Computing<Self>, (ctx, at): &Self::Key) -> Result<Self::Value, DbError> {
+        in_link(db, ctx, |r, values, trace| {
+            r.with_inputs(trace, values, |v| cpl_link::grow(v, at))
+        })
+    }
+    fn bottom(_: &Self::Key) -> Option<Self::Value> {
+        Some(cpl_link::Grown::default())
+    }
+}
+
+/// `at`'s closure sets in the link `ctx` names (`grown`).
+pub(crate) fn grown(db: &Db, ctx: &LinkCtx, at: &cpl_link::Pend) -> cpl_link::Grown {
+    let read = db.get::<GrownSets>(&(ctx.clone(), at.clone()));
+    answered(db, read)
+}
+
+/// `link_top(ctx)`: what every link from `ctx`'s top level shares, made once.
+pub(crate) struct LinkTopOf;
+impl Query for LinkTopOf {
+    type Key = LinkCtx;
+    type Value = Shared<crate::reached::LinkTop>;
+    const NAME: &'static str = "link_top";
+    const STAGE: Topic = Topic::Link;
+    fn compute(db: &Computing<Self>, ctx: &Self::Key) -> Result<Self::Value, DbError> {
+        use crate::reached::LinkTop;
+        let t = match ctx {
+            LinkCtx::Program(root, build) => {
+                let d = db.get::<Declared>(root)?.0;
+                let keyed = DbKeyed::program(db, root, build);
+                let (top, low) = keyed.top_of(root)?;
+                LinkTop::of(db, &*d, &top, &low, keyed.global_puts())
+            }
+            LinkCtx::Run(run) => {
+                let d = declared(db, &run.scope)?;
+                let keyed = DbKeyed::scoped(db, run.scope.clone(), &run.build, run.tops);
+                let (top, low) = keyed.run_of(run)?;
+                LinkTop::of(db, &*d, &top, &low, DbKeyed::run_puts(&top.adds))
+            }
+        };
+        Ok(Shared(Arc::new(t)))
+    }
+}
+
+/// What every link from `ctx`'s top level shares (`link_top`).
+pub(crate) fn link_top(db: &Db, ctx: &LinkCtx) -> Result<Arc<crate::reached::LinkTop>, DbError> {
+    Ok(db.get::<LinkTopOf>(ctx)?.0)
 }

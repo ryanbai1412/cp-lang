@@ -35,7 +35,7 @@
 "crates/cpl-check/src/stmt.rs" = 1750
 "crates/cpl-check/src/unify.rs" = 1350
 "crates/cpl-cpp/src/lib.rs" = 850
-"crates/cpl-driver/src/lib.rs" = 975
+"crates/cpl-driver/src/lib.rs" = 950
 "crates/cpl-driver/src/tests.rs" = 1050
 "crates/cpl-engine/src/compile.rs" = 1475
 "crates/cpl-engine/src/exec.rs" = 1100
@@ -88,7 +88,7 @@
 "crates/cpl-check/src/variants.rs::match_" = 110
 "crates/cpl-check/src/zonk.rs::zonk_expr" = 100
 "crates/cpl-cpp/src/lib.rs::block" = 160
-"crates/cpl-db/src/db.rs::fetch" = 120
+"crates/cpl-db/src/db.rs::fetch" = 110
 "crates/cpl-driver/src/consts.rs::batch" = 90
 "crates/cpl-engine/src/compile.rs::compile" = 100
 "crates/cpl-engine/src/compile.rs::expr" = 90

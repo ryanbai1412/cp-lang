@@ -200,6 +200,7 @@ impl cpl_own::Cx for OwnView<'_> {
 }
 
 /// The program's lowered fns, which link reads by key.
+#[derive(PartialEq)]
 pub(crate) struct Given(pub BTreeMap<FuncKey, Func<Ty>>);
 
 impl Given {

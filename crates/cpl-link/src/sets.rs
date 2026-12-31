@@ -3,29 +3,76 @@
 use super::*;
 
 /// What a closed fn's set (`own`) or a callee's added set is made of, under its key.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(super) enum Of {
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
+pub enum Of {
     /// A callee's: its sets are its key's, and those for its result what it adds there.
     Callee,
     /// A closed fn nothing calls: every set is what its own body puts there.
     Own,
 }
 
-/// A fixpoint being solved (`Linker::fix`): how many closure keys deep it began, and
-/// whether a key that deep or deeper read it: the set holds itself.
-pub(super) struct Solving {
-    at: Pend,
-    nest: usize,
-    held: bool,
-}
-
 /// What link grows to a least fixpoint: a key's sets, or what a call adds under the env
 /// it is read in.
-#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub(super) enum Pend {
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
+pub enum Pend {
     Grow(InstKey, Of),
     Call(AddedId, Vec<CTy>, Vec<CSet>, Option<FnId>),
     Global(usize, usize),
+}
+
+impl cpl_base::show::Show for Pend {
+    fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
+        out.field("at", cpl_base::log::Val::Text(format!("{self:?}")));
+    }
+}
+
+/// A `Pend`'s answer: its sets, and whether one holds itself, which ends its growing.
+#[derive(Clone, PartialEq, Eq, Default, Debug)]
+pub struct Grown {
+    pub sets: Vec<CSet>,
+    pub holds_itself: bool,
+}
+
+impl cpl_base::show::Show for Grown {
+    fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
+        out.count("sets", self.sets.len());
+        out.field("holds_itself", cpl_base::log::Val::Bool(self.holds_itself));
+    }
+}
+
+/// One round of `at`'s answer, inside the `grown` answer that keys it: what its body adds
+/// to each set, from its answer so far, which reading itself gives (empty before its first).
+/// A set read inside a closure key it holds that grows to hold what it held, or that nests
+/// past `DEEPEST`, holds itself.
+pub fn grow(v: Inputs, at: &Pend) -> Grown {
+    let mut l = Linker::new(v);
+    l.making.growing = Some(at.clone());
+    {
+        let of = match at {
+            Pend::Grow(..) => "grow",
+            Pend::Call(..) => "call",
+            Pend::Global(..) => "global",
+        };
+        let log = l.v.bodies.log();
+        cpl_base::ev!(log, Link, Trace, "sets.step", of = of);
+    }
+    let was = l.v.bodies.grown(at).sets;
+    let now = match at {
+        Pend::Grow(k, of) => l.grow_once(k, *of, &was),
+        Pend::Call(c, targs, sets, own) => {
+            let env = Env {
+                checks: l.v.checks,
+                targs,
+                sets,
+                own: *own,
+            };
+            vec![l.added_once(*c, &env)]
+        }
+        Pend::Global(g, k) => vec![l.global_once(*g, *k)],
+    };
+    let holds_itself = depth(&now) > DEEPEST || (l.making.held && holds(&now, &was));
+    let sets = if holds_itself { was } else { now };
+    Grown { sets, holds_itself }
 }
 
 const SELF_HOLDING: &str =
@@ -73,25 +120,24 @@ impl Linker<'_> {
     /// What global `g`'s `k`-th fn-value set holds: what the top level and any body put there.
     /// A global is the top level's, so it names no fn's parameters.
     fn global_set(&mut self, g: usize, k: usize) -> CSet {
-        let mut v = self.fix(Pend::Global(g, k), 1, &mut |l: &mut Self| {
-            let top = Env {
-                checks: l.v.checks,
-                targs: &[],
-                sets: &[],
-                own: None,
-            };
-            let put = l.v.globals.get(&(g, k)).cloned();
-            vec![put.map_or_else(CSet::new, |t| l.set(&t, &top))]
-        });
-        v.pop().unwrap_or_default()
+        self.fix(Pend::Global(g, k)).pop().unwrap_or_default()
+    }
+    fn global_once(&mut self, g: usize, k: usize) -> CSet {
+        let top = Env {
+            checks: self.v.checks,
+            targs: &[],
+            sets: &[],
+            own: None,
+        };
+        let put = self.v.globals.get(&(g, k)).cloned();
+        put.map_or_else(CSet::new, |t| self.set(&t, &top))
     }
     /// What the callee of call `c` adds to the set it is passed there. A call may pass on what
     /// it adds (a search's callback set): its arguments read their own call's guess, grown
     /// from empty until it holds all of it.
     fn added_at(&mut self, c: AddedId, env: &Env) -> CSet {
         let at = Pend::Call(c, env.targs.to_vec(), env.sets.to_vec(), env.own);
-        let mut v = self.fix(at, 1, &mut |l: &mut Self| vec![l.added_once(c, env)]);
-        v.pop().unwrap_or_default()
+        self.fix(at).pop().unwrap_or_default()
     }
     fn added_once(&mut self, c: AddedId, env: &Env) -> CSet {
         let Some((f, slot)) = self.cache.taken.added_at(&self.v, c) else {
@@ -155,111 +201,51 @@ impl Linker<'_> {
         Some(k)
     }
     /// Every set of `k` as its body grows them: for a callee, what it adds to each of its sets
-    /// and its result's; for a closed fn, what its own body puts in each. The least fixpoint
-    /// from empty, over the keys it reaches back to; a set that holds itself is an error.
+    /// and its result's; for a closed fn, what its own body puts in each.
     fn grown(&mut self, k: &InstKey, of: Of) -> Vec<CSet> {
+        match k.func.decl() {
+            Some(_) => self.fix(Pend::Grow(k.clone(), of)),
+            None => Vec::new(),
+        }
+    }
+    /// One round of `k`'s sets from `was`, its answer so far: a callee's own sets are its
+    /// key's, those for its result `was`'s.
+    fn grow_once(&mut self, k: &InstKey, of: Of, was: &[CSet]) -> Vec<CSet> {
         let Some(decl) = k.func.decl() else {
             return Vec::new();
         };
         let n = self.v.decls.n_sets(decl) + self.v.decls.n_ret_sets(decl);
-        let at = Pend::Grow(k.clone(), of);
-        self.fix(at.clone(), n, &mut |l: &mut Self| {
-            let was = l.answer(&at, n);
-            let mut sets = match of {
-                Of::Callee => k.sets.clone(),
-                Of::Own => Vec::new(),
-            };
-            let given = sets.len().min(n);
-            sets.extend(was[given..].iter().cloned());
-            let env = Env {
-                checks: l.v.checks,
-                targs: &k.targs,
-                sets: &sets,
-                own: None,
-            };
-            (0..n)
-                .map(|slot| match l.adds(&k.func, slot) {
-                    Some(t) => l.set(&t, &env),
-                    None => CSet::default(),
-                })
-                .collect()
-        })
+        let mut sets = match of {
+            Of::Callee => k.sets.clone(),
+            Of::Own => Vec::new(),
+        };
+        let given = sets.len().min(n);
+        sets.extend((given..n).map(|i| was.get(i).cloned().unwrap_or_default()));
+        let env = Env {
+            checks: self.v.checks,
+            targs: &k.targs,
+            sets: &sets,
+            own: None,
+        };
+        (0..n)
+            .map(|slot| match self.adds(&k.func, slot) {
+                Some(t) => self.set(&t, &env),
+                None => CSet::default(),
+            })
+            .collect()
     }
-    /// The fixpoint of `step` for `at`, from `n` empty sets, solved top-down: each answer
-    /// notes the answers that read it, and when it grows only those are solved again, when
-    /// next read. A cycle reads its own answer so far and is iterated where it changes. A set
-    /// that holds itself is an error.
-    fn fix(
-        &mut self,
-        at: Pend,
-        n: usize,
-        step: &mut dyn FnMut(&mut Self) -> Vec<CSet>,
-    ) -> Vec<CSet> {
-        if let Some(r) = self.making.solving.last() {
-            let r = r.at.clone();
-            self.cache.readers.entry(at.clone()).or_default().insert(r);
+    /// `at`'s sets as its `grown` answer settles them: the least fixpoint from empty over the
+    /// answers it reaches back to. A set that holds itself is an error.
+    fn fix(&mut self, at: Pend) -> Vec<CSet> {
+        if self.making.nest > 0 && self.making.growing.as_ref() == Some(&at) {
+            self.making.held = true;
         }
-        if let Some(d) = self.making.solving.iter().position(|s| s.at == at) {
-            let nest = self.making.nest;
-            let s = &mut self.making.solving[d];
-            s.held |= nest > s.nest;
-            return self.answer(&at, n);
+        let g = self.v.bodies.grown(&at);
+        if g.holds_itself && !self.making.self_holding {
+            self.making.self_holding = true;
+            self.errors.push(Msg::internal(SELF_HOLDING.to_string()));
         }
-        if self.cache.settled.contains(&at) {
-            return self.answer(&at, n);
-        }
-        self.making.solving.push(Solving {
-            at: at.clone(),
-            nest: self.making.nest,
-            held: false,
-        });
-        loop {
-            self.cache.settled.insert(at.clone());
-            let was = self.answer(&at, n);
-            let of = match &at {
-                Pend::Grow(..) => "grow",
-                Pend::Call(..) => "call",
-                Pend::Global(..) => "global",
-            };
-            let log = self.v.bodies.log();
-            cpl_base::ev!(log, Link, Trace, "sets.step", of = of);
-            let now = step(self);
-            if now == was {
-                // A read answer that grew while `step` ran unsettled this one: once more.
-                match self.cache.settled.contains(&at) {
-                    true => break,
-                    false => continue,
-                }
-            }
-            // Read inside a closure key it holds, a set that grows to hold what it held is
-            // one that holds itself; one that only grew around its own key converges.
-            let held = self.making.solving.last().is_some_and(|s| s.held);
-            let holds_itself = held && (holds(&now, &was) || depth(&now) > DEEPEST);
-            self.cache.grown.insert(at.clone(), now);
-            self.unsettle(&at);
-            if holds_itself {
-                self.errors.push(Msg::internal(SELF_HOLDING.to_string()));
-                self.cache.settled.insert(at.clone());
-                break;
-            }
-        }
-        self.making.solving.pop();
-        self.answer(&at, n)
-    }
-    /// `at`'s answer so far: `n` empty sets before its first.
-    fn answer(&self, at: &Pend, n: usize) -> Vec<CSet> {
-        (self.cache.grown.get(at).cloned()).unwrap_or_else(|| vec![CSet::default(); n])
-    }
-    /// `at` grew: every answer that read it, and those that read them, is solved again.
-    fn unsettle(&mut self, at: &Pend) {
-        let mut work = vec![at.clone()];
-        while let Some(x) = work.pop() {
-            for r in self.cache.readers.remove(&x).unwrap_or_default() {
-                if self.cache.settled.remove(&r) {
-                    work.push(r);
-                }
-            }
-        }
+        g.sets
     }
     /// A closed fn's sets: what its own body puts in each.
     pub(super) fn own_sets(&mut self, f: FnId) -> Vec<CSet> {

@@ -23,7 +23,8 @@ mod log;
 mod named;
 mod reach;
 mod rows;
-pub use reach::{join_adds, NoBodies, Reachable, Reached};
+pub use reach::{join_adds, Reachable, Reached};
+pub use sets::{grow, Grown, Of, Pend};
 mod canon;
 mod checks;
 mod consts;
@@ -52,11 +53,6 @@ impl<'a> Linker<'a> {
 #[derive(Default)]
 struct Caches {
     taken: Taken,
-    /// Each key's sets as its body grows them, what a call adds and a global's (`sets`): the
-    /// answer so far, final where settled; and the answers that read each.
-    grown: BTreeMap<sets::Pend, Vec<CSet>>,
-    settled: BTreeSet<sets::Pend>,
-    readers: BTreeMap<sets::Pend, BTreeSet<sets::Pend>>,
     shapes: Shapes,
     named: BTreeMap<FuncKey, BTreeSet<usize>>,
     /// The consts each generic body reads, and each const's type.
@@ -94,8 +90,11 @@ struct Making {
     callees: Vec<InstKey>,
     callee_at: BTreeMap<InstKey, usize>,
     consts: Vec<cpl_base::ids::ItemNo>,
-    /// The fixpoints being solved, innermost last (`Linker::fix`).
-    solving: Vec<sets::Solving>,
+    /// The answer this link grows one round of (`sets::grow`), whether it read itself inside
+    /// a closure key, and whether link said a set holds itself.
+    growing: Option<sets::Pend>,
+    held: bool,
+    self_holding: bool,
     /// How many closure keys deep the set being read is.
     nest: usize,
     /// The lambdas whose named sets are being read, so one met inside itself keeps all.
@@ -121,7 +120,9 @@ impl Making {
             callees: Vec::new(),
             callee_at: BTreeMap::new(),
             consts: Vec::new(),
-            solving: Vec::new(),
+            growing: None,
+            held: false,
+            self_holding: false,
             nest: 0,
             named_busy: BTreeSet::new(),
             captures_busy: BTreeSet::new(),

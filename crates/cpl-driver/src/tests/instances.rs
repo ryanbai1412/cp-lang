@@ -39,6 +39,9 @@ fn unlowered_key_is_reported_once() {
         ) -> Option<(u64, Arc<inst::Reached>)> {
             self.0.lent_copy(g, shapes)
         }
+        fn grown(&self, at: &inst::Pend) -> inst::Grown {
+            self.0.grown(at)
+        }
     }
     let (db, root) = alone("fn g() -> Int = 1\nprint(g())\n", &Roots::std());
     let build = Build::program(None, Checks::CHECKED);
@@ -241,4 +244,20 @@ fn a_second_link_of_a_build_marks_no_body_again() {
     let n = |q: &str| after.get(q).copied().unwrap_or(0) - before.get(q).copied().unwrap_or(0);
     assert!(before.get("link_body").copied().unwrap_or(0) > 0);
     assert_eq!(n("link_body"), 0);
+}
+
+/// A closure set is a `grown` answer: a second link of the same build grows none again.
+#[test]
+fn a_second_link_of_a_build_grows_no_closure_set_again() {
+    let src = "fn twice(f: Int -> Int, x: Int) -> Int:\n    f(f(x))\n\nlet k = 3\nprint(twice((y: Int) => y + k, 1))\n";
+    let (db, root) = alone(src, &Roots::std());
+    let build = Build::program(None, Checks::CHECKED);
+    let _ = crate::found::found(&db, &root, &build, Some(false)).unwrap();
+    let before = db.computed();
+    let f = crate::found::found(&db, &root, &build, Some(true)).unwrap();
+    assert!(f.linked.is_some_and(|p| p.errors.is_empty()));
+    let after = db.computed();
+    let n = |q: &str| after.get(q).copied().unwrap_or(0) - before.get(q).copied().unwrap_or(0);
+    assert!(before.get("grown").copied().unwrap_or(0) > 0);
+    assert_eq!(n("grown"), 0);
 }

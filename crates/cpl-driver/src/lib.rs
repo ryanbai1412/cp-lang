@@ -411,7 +411,9 @@ pub(crate) struct Reached<'a> {
     facts: &'a dyn cpl_items::views::FnFacts,
     lends: linked::DbLends<'a>,
     /// What every body puts in each global's fn-value sets (link's `Inputs::globals`).
-    puts: std::collections::BTreeMap<(usize, usize), ty::SetTy>,
+    puts: Arc<std::collections::BTreeMap<(usize, usize), ty::SetTy>>,
+    /// The top level's fns by key.
+    given: Arc<inputs::Given>,
     /// The globals' types as the top level's marks left them; which are `var`s.
     marked: Vec<ty::Ty>,
     mutable: Vec<bool>,
@@ -429,53 +431,32 @@ impl<'a> Reached<'a> {
         d: &'a D,
         root: &FileId,
     ) -> Result<Self, DbError> {
-        let (top, low) = keyed.top_of(root)?;
+        let (_, low) = keyed.top_of(root)?;
         let ctx = linked::LinkCtx::Program(root.clone(), build.checking());
-        Ok(Self::of(
-            keyed,
-            build,
-            d,
-            &top,
-            &low,
-            keyed.global_puts(),
-            ctx,
-        ))
+        let t = linked::link_top(keyed.db(), &ctx)?;
+        Ok(Self::of(keyed, build, d, &low, &t, ctx))
     }
-    /// The bodies a constant's run reaches.
+    /// The bodies constant run `run` reaches: its slice of the top level and what it calls.
     pub(crate) fn run<D: Views + 'a>(
         keyed: &'a linked::DbKeyed<'a>,
         build: &Build,
         d: &'a D,
         run: &consts::RunKey,
     ) -> Result<Self, DbError> {
-        let (top, low) = keyed.run_of(run)?;
-        let puts = linked::DbKeyed::run_puts(&top.adds);
-        Ok(Self::of(
-            keyed,
-            build,
-            d,
-            &top,
-            &low,
-            puts,
-            linked::LinkCtx::Run(run.clone()),
-        ))
+        let (_, low) = keyed.run_of(run)?;
+        let ctx = linked::LinkCtx::Run(run.clone());
+        let t = linked::link_top(keyed.db(), &ctx)?;
+        Ok(Self::of(keyed, build, d, &low, &t, ctx))
     }
     fn of<D: Views + 'a>(
         keyed: &'a linked::DbKeyed<'a>,
         build: &Build,
         d: &'a D,
-        top: &check::BodyAnswer,
         low: &lower::Lowered,
-        puts: std::collections::BTreeMap<(usize, usize), ty::SetTy>,
+        t: &reached::LinkTop,
         ctx: linked::LinkCtx,
     ) -> Self {
-        let lends = keyed.lends();
-        let mutable: Vec<bool> = low.globals.iter().map(|g| g.row.mutable).collect();
-        let marked: Vec<ty::Ty> = low.globals.iter().map(|g| g.ty.clone()).collect();
-        let domains = (top.domains.iter())
-            .map(|(i, x)| (i.clone(), lower::lowered_dom(d, i, x)))
-            .collect();
-        let r = Reached {
+        Reached {
             keyed,
             ctx,
             build: build.checking(),
@@ -483,19 +464,13 @@ impl<'a> Reached<'a> {
             items: d,
             names: d,
             facts: d,
-            lends,
-            puts,
-            marked,
-            mutable,
-            top: Arc::new(inst::Reached {
-                funcs: low.funcs.clone(),
-                domains,
-                adds: top.adds.clone(),
-                globals: low.globals.clone(),
-            }),
-        };
-        r.ask(&top.copies);
-        r
+            lends: keyed.lends(),
+            puts: t.puts.clone(),
+            given: t.given.clone(),
+            marked: low.globals.iter().map(|g| g.ty.clone()).collect(),
+            mutable: low.globals.iter().map(|g| g.row.mutable).collect(),
+            top: t.top.clone(),
+        }
     }
     /// The run linked from its top level's fns, the fns `fns` and every global, with events or
     /// not, `trace` the fns filling `@role(trace)`, and verified: the program and what link
@@ -528,17 +503,8 @@ impl<'a> Reached<'a> {
         set: RootSet,
         events: bool,
     ) -> (inst::Program, Vec<ir::FuncKey>) {
-        let rows = Default::default();
-        let v = inst::Inputs {
-            decls: &inputs::LinkView::new(self.items, self.names, &rows, Some(values)),
-            globals: &self.puts,
-            trace,
-            fns: &inputs::Given::of(&self.top.funcs),
-            bodies: self,
-            structs: &|s| lower::fields(self.items, values, s),
-            checks: self.build.checks,
-        };
-        let (mut p, reach) = inst::link(v, &found::roots(fns, self.top.globals.len(), set), events);
+        let roots = found::roots(fns, self.top.globals.len(), set);
+        let (mut p, reach) = self.with_inputs(trace, values, |v| inst::link(v, &roots, events));
         let growth = std::mem::take(&mut p.growth);
         p.errors
             .extend(growth.iter().map(|g| said::growth_msg(self.items, g)));
@@ -640,6 +606,9 @@ impl<'a> Reached<'a> {
 }
 
 impl inst::Reachable for Reached<'_> {
+    fn grown(&self, at: &inst::Pend) -> inst::Grown {
+        linked::grown(self.keyed.db(), &self.ctx, at)
+    }
     fn log(&self) -> cpl_base::log::Log<'_> {
         check::Keyed::log(self.keyed)
     }

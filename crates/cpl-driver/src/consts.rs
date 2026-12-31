@@ -131,7 +131,7 @@ impl RunKey {
             values: values.to_vec(),
         }
     }
-    fn values<'a>(&self, db: &'a Db) -> Values<'a> {
+    pub(crate) fn values<'a>(&self, db: &'a Db) -> Values<'a> {
         Values {
             db,
             scope: self.scope.clone(),

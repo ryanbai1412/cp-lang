@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 pub(crate) enum Body<'a> {
     Given(&'a Func<Ty>),
-    Made(Arc<Func<Ty>>),
+    Made(Arc<Reached>, usize),
 }
 
 impl std::ops::Deref for Body<'_> {
@@ -20,7 +20,7 @@ impl std::ops::Deref for Body<'_> {
     fn deref(&self) -> &Func<Ty> {
         match self {
             Body::Given(f) => f,
-            Body::Made(f) => f,
+            Body::Made(r, i) => &r.funcs[*i],
         }
     }
 }
@@ -31,7 +31,7 @@ impl std::ops::Deref for Body<'_> {
 #[derive(Default)]
 pub(crate) struct Taken {
     pub(crate) domains: BTreeMap<DomId, Dom>,
-    made: BTreeMap<FuncKey, Arc<Func<Ty>>>,
+    made: BTreeMap<FuncKey, (Arc<Reached>, usize)>,
     groups: BTreeMap<FuncKey, Arc<Reached>>,
     asked: BTreeSet<FuncKey>,
     pub(crate) reached: Vec<FuncKey>,
@@ -57,7 +57,7 @@ impl Taken {
         if let Some(f) = given {
             return Some(Body::Given(f));
         }
-        self.made.get(k).map(|f| Body::Made(f.clone()))
+        self.made.get(k).map(|(r, i)| Body::Made(r.clone(), *i))
     }
 
     /// Whether `k` is asked for the first time.
@@ -91,9 +91,9 @@ impl Taken {
     }
 
     /// Keeps the fns a reached body made.
-    pub(crate) fn make(&mut self, r: &Reached) {
-        for f in &r.funcs {
-            self.made.insert(f.key.clone(), Arc::new(f.clone()));
+    pub(crate) fn make(&mut self, r: &Arc<Reached>) {
+        for (i, f) in r.funcs.iter().enumerate() {
+            self.made.insert(f.key.clone(), (r.clone(), i));
         }
     }
 
