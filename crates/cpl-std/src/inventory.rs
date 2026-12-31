@@ -19,6 +19,9 @@ pub struct Row<'a> {
     /// The std names each backticked CP Lang spelling uses: `[["first_ge"]]`, `[["Heap"]]`.
     /// With as many spellings as `from` names, the `i`th spells the `i`th.
     pub spellings: Vec<Vec<String>>,
+    /// Which spellings only say what the one before is called on: `Mod` in `pow(a, b)` over
+    /// `Mod`.
+    pub receiver: Vec<bool>,
 }
 
 /// The rows of an inventory table.
@@ -29,11 +32,17 @@ pub fn rows(text: &str) -> Vec<Row<'_>> {
         let [lib, from, to] = cells[..] else {
             return None;
         };
+        let gap = |i: usize| to.split('`').nth(2 * i).unwrap_or("").trim();
+        let spelt = (code(to).map(named).enumerate()).filter(|(_, n)| !n.is_empty());
+        let (receiver, spellings) = spelt
+            .map(|(i, n)| (matches!(gap(i), "on" | "over"), n))
+            .unzip();
         Some(Row {
+            receiver,
+            spellings,
             line: n + 1,
             lib: LIBS.into_iter().find(|l| *l == lib)?,
             from: code(from).map(unapplied).collect(),
-            spellings: code(to).map(named).filter(|n| !n.is_empty()).collect(),
         })
     };
     text.lines().enumerate().filter_map(row).collect()
@@ -49,37 +58,56 @@ pub struct Foreign {
 
 /// What the table says std's `name` is called elsewhere, in table order, each once.
 pub fn foreign(name: &str) -> &'static [Foreign] {
-    static BY_NAME: OnceLock<Vec<(String, Vec<Foreign>)>> = OnceLock::new();
-    let table = BY_NAME.get_or_init(|| {
-        let mut table: Vec<(String, Vec<Foreign>)> = Vec::new();
-        for row in rows(INVENTORY) {
-            let paired = row.spellings.len() == row.from.len();
-            for (i, names) in row.spellings.iter().enumerate() {
-                let froms = match paired {
-                    true => &row.from[i..=i],
-                    false => &row.from[..],
+    static BY_NAME: OnceLock<Table> = OnceLock::new();
+    found(BY_NAME.get_or_init(|| table(false)), name)
+}
+
+/// The names of `foreign(name)` one types meaning `name` itself: those of the rows that spell
+/// it, not of a row that only calls something on it, so `lower_bound` is `first_ge` and `pow`
+/// is not `Mod`.
+pub fn typed(name: &str) -> &'static [Foreign] {
+    static BY_NAME: OnceLock<Table> = OnceLock::new();
+    found(BY_NAME.get_or_init(|| table(true)), name)
+}
+
+type Table = Vec<(String, Vec<Foreign>)>;
+
+fn found<'a>(table: &'a Table, name: &str) -> &'a [Foreign] {
+    let found = table.iter().find(|(n, _)| n == name);
+    found.map_or(&[], |(_, a)| a)
+}
+
+/// Each std name with what the rows that use it call it, or with `spelt`, the rows that spell it.
+fn table(spelt: bool) -> Table {
+    let mut table: Table = Vec::new();
+    for row in rows(INVENTORY) {
+        let paired = row.spellings.len() == row.from.len();
+        for (i, names) in row.spellings.iter().enumerate() {
+            if spelt && row.receiver[i] {
+                continue;
+            }
+            let froms = match paired {
+                true => &row.from[i..=i],
+                false => &row.from[..],
+            };
+            for n in names {
+                let at = match table.iter().position(|(t, _)| t == n) {
+                    Some(at) => at,
+                    None => {
+                        table.push((n.clone(), Vec::new()));
+                        table.len() - 1
+                    }
                 };
-                for n in names {
-                    let at = match table.iter().position(|(t, _)| t == n) {
-                        Some(at) => at,
-                        None => {
-                            table.push((n.clone(), Vec::new()));
-                            table.len() - 1
-                        }
-                    };
-                    for f in froms {
-                        if f != n && table[at].1.iter().all(|had| had.name != *f) {
-                            let (lib, name) = (row.lib, f.clone());
-                            table[at].1.push(Foreign { lib, name });
-                        }
+                for f in froms {
+                    if f != n && table[at].1.iter().all(|had| had.name != *f) {
+                        let (lib, name) = (row.lib, f.clone());
+                        table[at].1.push(Foreign { lib, name });
                     }
                 }
             }
         }
-        table
-    });
-    let found = table.iter().find(|(n, _)| n == name);
-    found.map_or(&[], |(_, a)| a)
+    }
+    table
 }
 
 /// The names of `foreign(name)`.
@@ -195,6 +223,19 @@ mod tests {
         assert!(aliases("SortedSet").any(|a| a == "TreeSet"));
         assert!(aliases("SortedSet").all(|a| a != "TreeMap"));
         assert!(aliases("HashMap").all(|a| a != "HashMap"));
+    }
+
+    #[test]
+    fn a_receiver_is_not_typed_as_what_is_called_on_it() {
+        let names = |f: &'static [Foreign]| f.iter().map(|f| f.name.as_str()).collect::<Vec<_>>();
+        assert!(names(foreign("Mod")).contains(&"pow"));
+        assert_eq!(names(typed("Mod")), ["modint"]);
+        assert!(names(typed("pow")).contains(&"BigInteger.modPow"));
+        assert!(
+            names(typed("rev")).contains(&"reverse"),
+            "a view is a spelling"
+        );
+        assert_eq!(names(typed("push"))[..2], ["push_back", "emplace_back"]);
     }
 
     #[test]

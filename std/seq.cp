@@ -1384,6 +1384,7 @@ fn sorted_cut<S: Positional<T>, T, J: Ord>(s: S, target: J, by: T -> lends J, pa
 /// The key of the first element of sorted `self` with `by(x) >= target`, or `None`: an index
 /// on a `List` or `Str`, a `D` on `[D]T`.
 ///
+/// short: first element at least the target
 /// cost: \(O(\log n)\)
 /// empty: `let a: List<Int> = []; a.first_ge(3) == None`
 /// ties: `[3, 3, 4].first_ge(3) == Some(0)`
@@ -1402,6 +1403,7 @@ pub fn first_ge<S: Indexed<K, T>, K, T, J: Ord>(
 /// The key of the first element of sorted `self` with `by(x) > target`, or `None`: an index
 /// on a `List` or `Str`, a `D` on `[D]T`.
 ///
+/// short: first element above the target
 /// cost: \(O(\log n)\)
 /// empty: `let a: List<Int> = []; a.first_gt(3) == None`
 /// ties: `[3, 3, 4].first_gt(3) == Some(2)`
@@ -1420,6 +1422,7 @@ pub fn first_gt<S: Indexed<K, T>, K, T, J: Ord>(
 /// The key of the last element of sorted `self` with `by(x) <= target`, or `None`: an index
 /// on a `List` or `Str`, a `D` on `[D]T`.
 ///
+/// short: last element at most the target
 /// cost: \(O(\log n)\)
 /// empty: `let a: List<Int> = []; a.last_le(3) == None`
 /// ties: `[3, 3, 4].last_le(3) == Some(1)`
@@ -1434,6 +1437,7 @@ pub fn last_le<S: Indexed<K, T>, K, T, J: Ord>(self: S, target: J, by: T -> lend
 /// The key of the last element of sorted `self` with `by(x) < target`, or `None`: an index
 /// on a `List` or `Str`, a `D` on `[D]T`.
 ///
+/// short: last element below the target
 /// cost: \(O(\log n)\)
 /// empty: `let a: List<Int> = []; a.last_lt(3) == None`
 /// ties: `[3, 3, 4].last_lt(4) == Some(1)`

@@ -1933,6 +1933,23 @@ fn completion_offers_ours_for_the_name_another_library_uses() {
     // A member answers to its foreign name too.
     let member = found("let xs = [1]\nprint(xs.lower_b)\n", "lower_b", "first_ge");
     assert_eq!(said(&member), Some(("C++", "lower_bound".into())));
+    let push = found("var xs = [1]\nxs.push_b\n", "push_b", "push");
+    assert_eq!(said(&push), Some(("C++", "push_back".into())));
+    let len = found("let xs = [1]\nprint(xs.siz)\n", "siz", "len");
+    assert_eq!(said(&len), Some(("C++", "size".into())));
+    let app = found("var xs = [1]\nxs.appe\n", "appe", "push");
+    assert_eq!(said(&app), Some(("Python", "append".into())));
+    // `it` starts `itertools.chain` and means no `chain`; `Po` is not `Mod` for `pow` over it.
+    let none = |src: &str, typed: &str| {
+        let mut ws = Workspace::closed();
+        let file = set(&mut ws, src);
+        let at = (src.find(typed).unwrap() + typed.len()) as u32;
+        let got = ws.snapshot().file(&file).unwrap().complete(at).unwrap();
+        let aliased = got.items.into_iter().find(|c| c.alias.is_some());
+        assert_eq!(aliased.map(|c| c.label), None, "{typed}");
+    };
+    none("print(it\n", "it");
+    none("let m: Po\n", "Po");
     // Its own name says nothing of another library's.
     assert_eq!(said(&found("print(first_g\n", "first_g", "first_ge")), None);
 }

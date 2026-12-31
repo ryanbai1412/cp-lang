@@ -34,6 +34,11 @@ spelling names something std doesn't document.
 | C++ | `unordered_multiset` | `Counter` |
 | C++ | `deque` | `Deque` |
 | C++ | `bitset` | `Bitset` |
+| C++ | `push_back`, `emplace_back` | `a.push(x)` |
+| C++ | `pop_back` | `a.pop()` |
+| C++ | `size`, `length` | `a.len` |
+| C++ | `empty` | `a.is_empty` |
+| C++ | `front`, `back` | `a.first`, `a.last` |
 | Python | `sorted` | `sorted(a)` |
 | Python | `reversed` | `a.rev` |
 | Python | `sum`, `min`, `max`, `any`, `all` | `a.sum()`, `a.min()`, `a.max()`, `a.any(p)`, `a.all(p)` |
@@ -55,6 +60,9 @@ spelling names something std doesn't document.
 | Python | `itertools.chain` | `chain(a, b)` |
 | Python | `itertools.takewhile`, `dropwhile` | `a.take_while(p)`, `a.drop_while(p)` |
 | Python | `random.shuffle` | `shuffle(a)` |
+| Python | `append` | `a.push(x)` |
+| Python | `appendleft` | `d.push_front(x)` |
+| Python | `popleft` | `d.pop_front()` |
 | Java | `ArrayList` | `List` |
 | Java | `Arrays.sort`, `Collections.sort` | `a.sort()`, `sorted(a)` |
 | Java | `Collections.reverse` | `a.reverse()`, the view `a.rev` |
@@ -66,6 +74,12 @@ spelling names something std doesn't document.
 | Java | `PriorityQueue` | `Heap` |
 | Java | `BitSet` | `Bitset` |
 | Java | `BigInteger.modPow` | `pow(a, b)` over `Mod` |
+| Java | `size`, `length` | `a.len` |
+| Java | `isEmpty` | `a.is_empty` |
+| Java | `addAll` | `a.extend(b)` |
+| Java | `addFirst`, `offerFirst` | `d.push_front(x)` |
+| Java | `pollFirst`, `removeFirst` | `d.pop_front()` |
+| Java | `containsKey` | `m.has(k)` |
 | Rust | `windows` | `a.windows(k)` |
 | Rust | `chunks` | `a.chunks(k)` |
 | Rust | `dedup` | `a.dedup()` |

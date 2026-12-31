@@ -427,16 +427,14 @@ fn gives(title: &str) -> Option<String> {
     Some(ty.trim().to_string())
 }
 
-/// The foreign name `typed` starts, from its second letter: its whole spelling or the part
-/// after its last `.` (`modPow` of `BigInteger.modPow`). A phrase is for search, not typing.
+/// The foreign name `typed` starts, from its second letter. What one types is the part after
+/// its last `.` (`modPow` of `BigInteger.modPow`): `it` starts every `itertools` name, and
+/// means none of them. A phrase is for search, not typing.
 fn alias<'a>(typed: &str, foreign: &'a [host::Foreign]) -> Option<&'a host::Foreign> {
-    let starts = |name: &str| {
-        let head = name.get(..typed.len());
-        head.is_some_and(|p| p.eq_ignore_ascii_case(typed))
-    };
     let typable = |f: &&host::Foreign| {
         let last = f.name.rsplit('.').next().unwrap_or(&f.name);
-        !f.name.contains(' ') && (starts(&f.name) || starts(last))
+        let head = last.get(..typed.len());
+        !f.name.contains(' ') && head.is_some_and(|p| p.eq_ignore_ascii_case(typed))
     };
     foreign.iter().filter(|_| typed.len() >= 2).find(typable)
 }
@@ -475,8 +473,8 @@ mod tests {
         assert_eq!(found("modP"), Some("BigInteger.modPow"));
         assert_eq!(
             found("bi"),
-            Some("BigInteger.modPow"),
-            "a phrase is never typed"
+            None,
+            "a phrase is never typed, nor a qualifier"
         );
         assert_eq!(found("bound"), None, "only from its start");
         let ours = |name| Candidate {
