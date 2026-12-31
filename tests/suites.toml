@@ -52,6 +52,16 @@ cmd = "cargo xtask check"
 files = ["xtask/src/check.rs", "scripts/test_map.py", "tests/cxx-smoke.txt"]
 
 [[suite]]
+id = "cases.cursor"
+component = "cases"
+tier = "F"
+budget_s = 15
+reqs = []
+cmd = "cargo test -p cpl-cases-bin --test editor_cursor"
+files = ["crates/cpl-cases-bin/tests/editor_cursor.rs", "tests/editor/**"]
+reach = ["crates/cpl-ide/src/**", "crates/cpl-api/src/**"]
+
+[[suite]]
 id = "cases.markers"
 component = "cases"
 tier = "F"
