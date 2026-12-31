@@ -50,6 +50,20 @@ fn strings(list: &str) -> Vec<String> {
         .collect()
 }
 
+/// The packages `cmd` tests: each `-p X` outside a `cargo build`, which only readies a tool (the
+/// site suites build cpl first, and a compiler change does not reach them).
+fn tested(cmd: &str) -> impl Iterator<Item = &str> {
+    (cmd.split("&&"))
+        .filter(|step| !step.trim_start().starts_with("cargo build"))
+        .flat_map(|step| {
+            let words: Vec<&str> = step.split_whitespace().collect();
+            (words.windows(2))
+                .filter(|w| w[0] == "-p")
+                .map(|w| w[1])
+                .collect::<Vec<_>>()
+        })
+}
+
 /// The suites `land` runs for a change to `files` (plan/next/architecture.md 7.1): every C or F
 /// suite one of whose `files` or `reach` globs they touch, or whose `cmd` tests a crate they reach
 /// (`check::affected`). Each is `(id, command)`: its `land` command when it names one (a
@@ -74,10 +88,7 @@ pub fn reached(root: &Path, files: &BTreeSet<String>) -> Vec<(String, String)> {
         }
         crates.extend(more);
     }
-    let tests_crate = |cmd: &str| {
-        let words: Vec<&str> = cmd.split_whitespace().collect();
-        (words.windows(2)).any(|w| w[0] == "-p" && crates.contains(w[1]))
-    };
+    let tests_crate = |cmd: &str| tested(cmd).any(|p| crates.contains(p));
     let mut out = Vec::new();
     for t in tables(&text) {
         let get = |k: &str| {
@@ -97,16 +108,7 @@ pub fn reached(root: &Path, files: &BTreeSet<String>) -> Vec<(String, String)> {
         }
     }
     // Their own tests, which CI's `cargo xtask test --all` runs, for crates no suite tests.
-    let named: BTreeSet<&str> = (out.iter())
-        .flat_map(|(_, cmd)| {
-            cmd.split_whitespace()
-                .collect::<Vec<_>>()
-                .windows(2)
-                .filter(|w| w[0] == "-p")
-                .map(|w| w[1])
-                .collect::<Vec<_>>()
-        })
-        .collect();
+    let named: BTreeSet<&str> = (out.iter()).flat_map(|(_, cmd)| tested(cmd)).collect();
     let unit: Vec<&str> = (crates.iter().map(String::as_str))
         .filter(|c| crate::check::all_tested(c) && !named.contains(c))
         .collect();
