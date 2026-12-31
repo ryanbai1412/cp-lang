@@ -70,7 +70,7 @@ The goals, the design rules and how every agent works are in
 - Compile speed beats exotic analysis.
 - Writable from the docs.
 
-How every agent works: Evidence or it isn't true; Goals, commitments and hypotheses stay separate; Read before you write; Fix the cause, not the symptom; Every fix lands with its test; Main stays green; Leave it better; Ask what the maximal version is; Own ordinary decisions; Report crisply; Nothing sensitive in the repo.
+How every agent works: Evidence or it isn't true; Goals, commitments and hypotheses stay separate; Read before you write; Fix the cause, not the symptom; Every fix lands with its test; Main stays green; Build it to last; Leave it better; Ask what the maximal version is; Own ordinary decisions; Report crisply; Nothing sensitive in the repo.
 
 Process never costs more than 10% of your time: if it does, skip it and add
 `Skipped: <process>, <reason>` to the commit
@@ -94,6 +94,8 @@ Process never costs more than 10% of your time: if it does, skip it and add
   then `cargo xtask land` (rebase on origin/main, run the suites the change
   reaches, push; `--list` names them; CI gates every tip). Never rewrite pushed history without Ryan's
   say-so.
+- Land once per finished step, a batch of commits each green on its own,
+  not after every commit; never hold finished work back past the end of a step.
 - Test cheaply, then ship: before landing run the touched crates' tests
   and the conformance cases for what you changed (`cargo xtask cases <prefix..>` or
   `--changed`; C++ only with `--cxx`, which a change to the C++ emitter or runtime needs);

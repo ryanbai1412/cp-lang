@@ -183,7 +183,12 @@ These decide design questions.
 - **Every fix lands with its test.** The port or snippet that exposed a
   problem becomes a regression test. Never weaken a test to land a change.
 - **Main stays green.** Small, focused commits, each passing
-  `cargo xtask check`.
+  `cargo xtask check`, landed together once a step is finished.
+- **Build it to last.** Write code to be the codebase a year from now:
+  clean names, stage boundaries kept, no shim, special case or duplicate
+  path left in "for now". A temporary step is allowed only on a written
+  route to the end state, naming what removes it, with a test or check that
+  keeps it from spreading.
 - **Leave it better.** If something you touch is confusing, fix it or log it;
   don't route around it.
 - **Ask what the maximal version is.** For whatever you are building, ask
