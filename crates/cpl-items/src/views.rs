@@ -199,6 +199,15 @@ pub trait Items: Texts + crate::paths::Paths {
     fn f(&self, id: FnId) -> &FnDecl;
     fn s(&self, id: StructId) -> &StructDecl;
     fn t(&self, id: TraitId) -> &TraitDecl;
+    /// Whether fn `f` is a generator whose item the loop steers: `yields T` of a struct with a
+    /// `var` field, which the generator reads back after `yield` (R06.3.4).
+    fn steers(&self, f: FnId) -> bool {
+        let d = self.f(f);
+        let Some((false, Ty::Struct(s, ..))) = &d.region else {
+            return false;
+        };
+        d.lends.is_none() && self.s(*s).var_fields.contains(&true)
+    }
     /// Every struct, by id.
     fn struct_ids(&self) -> Vec<StructId>;
     /// Impl `i`, an index into the program's impls.

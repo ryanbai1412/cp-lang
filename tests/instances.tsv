@@ -1013,7 +1013,9 @@ core-06/generator-body-labels-else.cp	39	3	39
 core-06/generator-closure-writes-its-local-across-yields.cp	38	2	38
 core-06/generator-lend-ends-at-last-use.cp	44	2	44
 core-06/generator-lockstep-via-list.cp	52	2	52
+core-06/generator-steering-item-taken-whole.cp	54	4	54
 core-06/generator-steering-prune.cp	54	2	54
+core-06/generator-steering-skips-subtree.cp	64	4	64
 core-06/generator-value-is-recipe.cp	43	2	43
 core-06/generic-call-arguments-run-once.cp	94	2	94
 core-06/generic-fn-as-a-value.cp	84	3	84
@@ -2689,6 +2691,7 @@ std-derive/structural-hash-comes-from-parts-and-impls.cp	60	7	60
 std-dp/aliens-convex-exact-count.cp	69	5	69
 std-dp/backtrack-leaf-start-one-step.cp	44	3	44
 std-dp/backtrack-preorder-depths.cp	82	4	82
+std-dp/backtrack-prune-list-state.cp	58	4	58
 std-dp/backtrack-prune-root.cp	43	3	43
 std-dp/dnc-layer-empty-and-unreachable.cp	61	3	61
 std-dp/dp-bodies.cp	185	9	185

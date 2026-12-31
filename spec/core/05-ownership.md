@@ -512,8 +512,10 @@ state of its arguments.
   (`yields T`: computed values, `drain`) move into `x`; lent items
   (`yields lends T`: a collection's elements) borrow what the walk lends,
   not the iteration, so `best = x` keeps a list element after its
-  iteration while the list is unwritten (R7). A generator may not yield a
-  lend of its own locals. (R05.9.2)
+  iteration while the list is unwritten (R7); steered items (`yields T`
+  of a struct with a `var` field, R06.3.4) are the generator's own
+  place, which `B` may write but not move for one turn: taking `x` whole
+  copies it. A generator may not yield a lend of its own locals. (R05.9.2)
 - `break`, `continue` and `return` in `B` act on the loop and the
   enclosing fn, through recursive generators too. (`x?` never transfers
   control: it propagates `None` within its expression, chapter 2.) (R05.9.3, permits)

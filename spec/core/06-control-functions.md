@@ -150,7 +150,9 @@ let s = divisors(n).filter(d => d % 2 == 0).sum()
   non-recursive generator inlines into the loop; a recursive one gets a
   hidden stop path only in specializations whose body can exit. (R06.3.3, permits)
 - A body steers its generator through the yielded item, read after
-  `yield` returns: `step.prune()` skips a DFS subtree. Enter/exit walks
+  `yield` returns: `step.prune()` skips a DFS subtree. An item whose
+  struct has a `var` field is handed in place, so the generator's local
+  holds what the body left in it. Enter/exit walks
   yield events (`Enter(v, via:)`, `Exit(v, via:)`, `Again(from, via)`). (R06.3.4)
 - Generators are push-only; there is no cursor. Lockstep over two
   generators is `List(g)` first, a visible allocation. (R06.3.5)

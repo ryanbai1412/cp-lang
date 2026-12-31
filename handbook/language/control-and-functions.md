@@ -89,7 +89,9 @@ hidden stop path only in the specializations whose body can exit.
 own the loop. It is spelled `List(g)`, a visible allocation (R06.3.5). The
 generator is also steerable without a protocol: the yielded item can carry
 methods the generator reads after `yield` returns, as `step.prune()`
-skips a DFS subtree (R06.3.4). That is ordinary library code, so a user
+skips a DFS subtree (R06.3.4): an item whose struct has a `var` field is
+the generator's own place, which the body writes but cannot move for its
+turn. That is ordinary library code, so a user
 generator can do the same, which is the "no privileged stdlib" test.
 
 ### A generator value is a recipe (R06.3.1)

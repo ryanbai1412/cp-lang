@@ -229,7 +229,8 @@ pub fn lower_copy(v: &ItemIn, key: FuncKey, g: FnId, tf: &TypedFn) -> Lowered {
         Head {
             params,
             ret: tf.ret.clone(),
-            region: (tf.region.clone()).map(|(cell, t)| (Hands::of(cell, fd.lends.is_some()), t)),
+            region: (tf.region.clone())
+                .map(|(cell, t)| (Hands::of(cell, fd.lends.is_some(), items.steers(g)), t)),
             written: written(&fd.span),
             fast,
             ..Head::unit(

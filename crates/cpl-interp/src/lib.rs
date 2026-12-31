@@ -477,9 +477,8 @@ impl<'a> Machine<'a> {
                     self.lent_back(fp, r)?;
                     let v = std::mem::take(&mut self.frames[r.fp].locals[r.var]);
                     *self.place(fp, p)? = v;
-                    // The rest of the lender still runs; the caller leaves after it.
-                    if !matches!(flow, Flow::Normal) {
-                        self.frames[fp].pending = Some(flow);
+                    if let Some(f) = self.lent_out(fp, flow) {
+                        return Ok(f);
                     }
                 }
                 Stmt::Event(_) if self.out.showing() => {}
@@ -605,6 +604,20 @@ impl<'a> Machine<'a> {
     }
     /// A site of the user's file or a library's starts running; inside std (origin 0) the
     /// origin stays the caller's.
+    /// After a `lend` whose caller's code left by `flow`: a steered generator stops when the
+    /// loop leaves, as at a `yield`; the rest of a lender runs, and the caller leaves after it.
+    fn lent_out(&mut self, fp: usize, flow: Flow) -> Option<Flow> {
+        let steered = matches!(
+            self.funcs[self.frames[fp].f].region,
+            Some((Hands::Steered, _))
+        );
+        match flow {
+            Flow::Normal => None,
+            Flow::Continue if steered => None,
+            other if steered => Some(Flow::Exit(Box::new(other))),
+            other => self.frames[fp].pending.replace(other).and(None),
+        }
+    }
     fn enter(&mut self, site: Site) -> u32 {
         let o = self.funcs[self.frames[self.cur].f].origins[site as usize];
         if o != 0 {

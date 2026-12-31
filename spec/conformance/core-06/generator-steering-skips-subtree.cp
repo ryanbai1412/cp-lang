@@ -1,5 +1,7 @@
-// expect: ok, output "5 7 4 2"
-// rule: 06.3.4 07.6.3
+// expect: ok, output "5 8 4 2"
+// rule: 06.3.4 07.6.3 05.9.2
+// A loop body steers a generator through its item; a predicate handed the item gets a copy
+// (a whole-item use copies), so its `prune` reaches no walk and `filter` visits all 8.
 var seen = 0
 for s in [1, 2, 3].subsequences():
     seen += 1
@@ -8,7 +10,7 @@ for s in [1, 2, 3].subsequences():
 var visits = 0
 let kept = [1, 2, 3].subsequences().filter(s => { visits += 1; s.items.len <= 1 or { s.prune(); false } }).count(s => true)
 
-struct Step(v: Int, pruned: Bool = false):
+struct Step(v: Int, var pruned: Bool = false):
     fn prune(mut self):
         pruned = true
 

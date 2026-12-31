@@ -484,7 +484,7 @@ impl M<'_> {
                         Flow::Normal | Flow::Continue => None,
                         other => Some(Flow::Exit(Box::new(other))),
                     }),
-                    Op::LendOut { p, lay } => {
+                    Op::LendOut { p, lay, steered } => {
                         let Some(rg) = self.frames[fr].region else {
                             return broken("lend with no caller code");
                         };
@@ -493,11 +493,13 @@ impl M<'_> {
                         let loc = self.loc(self.frames[fr].fp, p)?;
                         self.write(loc, v, n);
                         self.stack[v..v + n].fill(0);
-                        // The rest of the lender still runs; the caller leaves after it.
-                        if !matches!(flow, Flow::Normal) {
-                            self.frames[fr].pending = Some(flow);
+                        // A steered generator stops as at a `yield`; a lender runs on first.
+                        match flow {
+                            Flow::Normal => Ok(None),
+                            Flow::Continue if steered => Ok(None),
+                            other if steered => Ok(Some(Flow::Exit(Box::new(other)))),
+                            other => Ok(self.frames[fr].pending.replace(other).and(None)),
                         }
-                        Ok(None)
                     }
                     _ => broken("a region body returned to an op that runs none"),
                 }
@@ -772,7 +774,7 @@ impl M<'_> {
                     self.hand(rg, r(s), lay, owned);
                     return Ok(None);
                 }
-                Op::LendOut { p, lay } => {
+                Op::LendOut { p, lay, .. } => {
                     let Some(rg) = self.frames[fr].region else {
                         return broken("lend with no caller code");
                     };

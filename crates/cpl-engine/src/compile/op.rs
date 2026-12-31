@@ -80,6 +80,9 @@ pub(crate) enum Op {
     LendOut {
         p: u32,
         lay: Lay,
+        /// A steered generator's item (`Hands::Steered`): leaving the loop stops it, as at a
+        /// `Yield`.
+        steered: bool,
     },
     Jump {
         t: u32,

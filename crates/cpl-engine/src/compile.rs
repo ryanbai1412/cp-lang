@@ -572,7 +572,8 @@ impl Fc<'_> {
                 let ty = self.place_ty(p);
                 let lay = self.lay(&ty);
                 let p = self.place(p);
-                self.ops.push(Op::LendOut { p, lay });
+                let steered = matches!(self.f.region, Some((Hands::Steered, _)));
+                self.ops.push(Op::LendOut { p, lay, steered });
             }
         }
     }

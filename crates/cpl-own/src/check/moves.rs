@@ -202,9 +202,11 @@ impl<'a> Moves<'a> {
                 for a in args {
                     self.arg(a, *site);
                 }
-                // A lender's cell and a `yields lends` walk's item are lent: using one moves nothing.
+                // A lender's cell, a `yields lends` walk's item and a steered one are lent:
+                // using one moves nothing.
                 let walk = (self.b.decl_of(target)).filter(|f| self.b.d.generator(*f));
-                let lent_item = walk.is_some_and(|f| self.b.d.declares_lends(f));
+                let lent_item =
+                    walk.is_some_and(|f| self.b.d.declares_lends(f) || self.b.d.steers(f));
                 if *lend || lent_item {
                     self.lent.insert(*var);
                 }

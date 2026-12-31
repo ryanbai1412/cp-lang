@@ -199,7 +199,7 @@ impl<'a> Emit<'a> {
     pub(crate) fn item(&self, e: &Expr<CTy>) -> C {
         match self.hands.get() {
             Some(Hands::Lent) => self.borrowed(e),
-            Some(Hands::Owned | Hands::Cell) | None => self.expr(e),
+            Some(Hands::Owned | Hands::Cell | Hands::Steered) | None => self.expr(e),
         }
     }
     /// `e` read where its parts are: a copy is the place copied, and a struct of copies holds

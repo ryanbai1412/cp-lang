@@ -5458,12 +5458,21 @@ core-06/generator-lockstep-via-list.cp	run	cpp	pass
 core-06/generator-lockstep-via-list.cp	run	engine	pass	
 core-06/generator-lockstep-via-list.cp	run	interp	pass	
 core-06/generator-no-zip.cp	check	next	pass	E0606: `Gen<Int>` does not implement `Positional`
+core-06/generator-steering-item-taken-whole.cp	check	next	pass	
+core-06/generator-steering-item-taken-whole.cp	run	canonical	pass	
+core-06/generator-steering-item-taken-whole.cp	run	cpp	pass	
+core-06/generator-steering-item-taken-whole.cp	run	engine	pass	
+core-06/generator-steering-item-taken-whole.cp	run	interp	pass	
 core-06/generator-steering-prune.cp	check	next	pass	
 core-06/generator-steering-prune.cp	run	canonical	pass	
 core-06/generator-steering-prune.cp	run	cpp	pass	
 core-06/generator-steering-prune.cp	run	engine	pass	
 core-06/generator-steering-prune.cp	run	interp	pass	
-core-06/generator-steering-skips-subtree.cp	check	next	wrong-reject	check: program:13:9: E0405: field `Step.pruned` is fixed (not `var`) and cannot be assigned
+core-06/generator-steering-skips-subtree.cp	check	next	pass	
+core-06/generator-steering-skips-subtree.cp	run	canonical	pass	
+core-06/generator-steering-skips-subtree.cp	run	cpp	pass	
+core-06/generator-steering-skips-subtree.cp	run	engine	pass	
+core-06/generator-steering-skips-subtree.cp	run	interp	pass	
 core-06/generator-value-is-recipe.cp	check	next	pass	
 core-06/generator-value-is-recipe.cp	run	canonical	pass	
 core-06/generator-value-is-recipe.cp	run	cpp	pass	
@@ -14435,11 +14444,16 @@ std-dp/backtrack-preorder-depths.cp	run	canonical	pass
 std-dp/backtrack-preorder-depths.cp	run	cpp	pass	
 std-dp/backtrack-preorder-depths.cp	run	engine	pass	
 std-dp/backtrack-preorder-depths.cp	run	interp	pass	
+std-dp/backtrack-prune-list-state.cp	check	next	pass	
+std-dp/backtrack-prune-list-state.cp	run	canonical	pass	
+std-dp/backtrack-prune-list-state.cp	run	cpp	pass	
+std-dp/backtrack-prune-list-state.cp	run	engine	pass	
+std-dp/backtrack-prune-list-state.cp	run	interp	pass	
 std-dp/backtrack-prune-root.cp	check	next	pass	
 std-dp/backtrack-prune-root.cp	run	canonical	pass	
 std-dp/backtrack-prune-root.cp	run	cpp	pass	
 std-dp/backtrack-prune-root.cp	run	engine	pass	
-std-dp/backtrack-prune-root.cp	run	interp	wrong-output	wanted "1", got "1\n2\n4\n5\n3\n6\n7\n"
+std-dp/backtrack-prune-root.cp	run	interp	pass	
 std-dp/dnc-layer-empty-and-unreachable.cp	check	next	pass	
 std-dp/dnc-layer-empty-and-unreachable.cp	run	canonical	pass	
 std-dp/dnc-layer-empty-and-unreachable.cp	run	cpp	pass	
@@ -17468,7 +17482,7 @@ std-models/dp-step.cp	check	next	pass
 std-models/dp-step.cp	run	canonical	pass	
 std-models/dp-step.cp	run	cpp	pass	
 std-models/dp-step.cp	run	engine	pass	
-std-models/dp-step.cp	run	interp	wrong-output	wanted "ok", got "op 0: in a fn, width 1, below 10, cut 5\n"
+std-models/dp-step.cp	run	interp	pass	
 std-models/dsu-parity-potential.cp	check	next	pass	
 std-models/dsu-parity-potential.cp	run	canonical	pass	
 std-models/dsu-parity-potential.cp	run	cpp	pass	
@@ -17975,7 +17989,7 @@ std-models/seq-perm.cp	check	next	pass
 std-models/seq-perm.cp	run	canonical	pass	
 std-models/seq-perm.cp	run	cpp	pass	
 std-models/seq-perm.cp	run	engine	pass	
-std-models/seq-perm.cp	run	interp	wrong-output	wanted "ok", got "op 3: subsequences prune at 0 2 3 2 of 0 2 3 1 4\n"
+std-models/seq-perm.cp	run	interp	pass	
 std-models/seq-reduce.cp	check	next	pass	
 std-models/seq-reduce.cp	run	canonical	pass	
 std-models/seq-reduce.cp	run	cpp	pass	

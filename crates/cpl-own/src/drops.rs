@@ -49,10 +49,11 @@ pub(crate) fn place(p: &mut Program) {
     p.insts = insts;
 }
 
-/// Per instance, whether it is a generator whose items are lent (`yields lends T`).
+/// Per instance, whether it is a generator whose items are lent (`yields lends T`) or steered,
+/// each a place of the generator's.
 pub(crate) fn lent_items(p: &Program) -> Vec<bool> {
     (p.insts.iter())
-        .map(|f| matches!(f.region, Some((Hands::Lent, _))))
+        .map(|f| matches!(f.region, Some((Hands::Lent | Hands::Steered, _))))
         .collect()
 }
 

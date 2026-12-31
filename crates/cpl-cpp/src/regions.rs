@@ -7,6 +7,28 @@ use cpl_ir::ir::*;
 use cpl_ir::prog::CTy;
 
 impl Emit<'_> {
+    /// A lender's `lend`: the caller's code runs on the cell, and a way it left is kept for
+    /// after the lender's own code. A steered generator's item is its own place, which the
+    /// loop writes in turn; the generator stops as soon as the loop leaves, as at a `yield`.
+    pub(crate) fn lend_out(&self, p: &Place, ctx: Ctx) -> C {
+        let mut s = C::default();
+        match (self.hands.get(), ctx.in_lambda) {
+            (Some(Hands::Steered), true) => stmt!(
+                s,
+                "{{ int c = body({}); cpl_at = cpl_was; if (c) {{ cpl_code = c; return 2; }} }}",
+                self.place(p)
+            ),
+            (Some(Hands::Steered), false) => stmt!(
+                s,
+                "{{ int c = body({}); cpl_at = cpl_was; if (c) return c; }}",
+                self.place(p)
+            ),
+            (Some(Hands::Owned | Hands::Lent | Hands::Cell) | None, _) => {
+                stmt!(s, "cpl_code = body({});", self.place(p))
+            }
+        }
+        s
+    }
     /// A call of a lender in `tail_lenders`: the lender has nothing left to run after its lend,
     /// so the caller's code runs after it returns the cell, in place: no closure, nothing whose
     /// address is taken.

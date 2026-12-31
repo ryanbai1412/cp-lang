@@ -18,6 +18,7 @@ fn settle(p: &mut Program) {
     for f in &mut p.insts {
         Settle.block(&mut f.body);
     }
+    crate::steer::hand_places(p);
     let views: Vec<Vec<bool>> = p.insts.iter().map(|f| views(p, f)).collect();
     for (f, v) in p.insts.iter_mut().zip(views) {
         f.views = v;

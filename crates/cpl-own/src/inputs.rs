@@ -23,6 +23,9 @@ pub trait Cx: cpl_ir::order::Keys {
     fn trait_method(&self, tr: cpl_ty::ty::TraitId, m: Sym) -> Option<FnId>;
     /// Whether fn `f`'s signature writes `lends`.
     fn declares_lends(&self, f: FnId) -> bool;
+    /// Whether generator `f`'s item is steered by the loop: written in place for one turn,
+    /// never moved (R06.3.4).
+    fn steers(&self, f: FnId) -> bool;
     /// Whether fn `f` is an `s[k]` read: a call of it lends only the cell at key `k` (R12.4.5).
     fn reads_key(&self, f: FnId) -> bool;
     /// Whether fn `f` takes a receiver.

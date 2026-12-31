@@ -149,7 +149,7 @@ fn block(c: &Code, b: usize, frame: u32, body: bool) -> Result<(), String> {
             | Op::RawSet { elem: l, .. }
             | Op::RawTake { elem: l, .. }
             | Op::RawCap { elem: l, .. } => lay(i, l)?,
-            Op::LendOut { p, lay: l } => {
+            Op::LendOut { p, lay: l, .. } => {
                 place(i, p)?;
                 lay(i, l)?;
             }

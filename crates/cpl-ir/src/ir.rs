@@ -743,15 +743,21 @@ pub enum Hands {
     Lent,
     /// `lends T`: a lender's cell, the caller's code reading and writing it in place.
     Cell,
+    /// `yields T` of a `T` with a `var` field: each item is a place of the generator's
+    /// (`LendOut`), which the loop may write but not move for one turn and the generator then
+    /// reads back (R06.3.4).
+    Steered,
 }
 
 impl Hands {
-    /// How a fn declared a lender (`cell`) or a generator, its items lent or not, hands.
-    pub fn of(cell: bool, lends: bool) -> Hands {
-        match (cell, lends) {
-            (true, _) => Hands::Cell,
-            (false, true) => Hands::Lent,
-            (false, false) => Hands::Owned,
+    /// How a fn declared a lender (`cell`) or a generator, its items lent or `steered`
+    /// (written by the loop), hands.
+    pub fn of(cell: bool, lends: bool, steered: bool) -> Hands {
+        match (cell, lends, steered) {
+            (true, _, _) => Hands::Cell,
+            (false, true, _) => Hands::Lent,
+            (false, false, true) => Hands::Steered,
+            (false, false, false) => Hands::Owned,
         }
     }
 }

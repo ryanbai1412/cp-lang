@@ -22,6 +22,7 @@ mod lend;
 mod lent;
 mod pointers;
 mod show;
+mod steer;
 
 pub use facts::{BodyFacts, Facts, ItemFacts};
 pub use inputs::Cx;

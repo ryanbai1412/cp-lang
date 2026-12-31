@@ -142,6 +142,9 @@ impl cpl_own::Cx for OwnView<'_> {
     fn declares_lends(&self, f: FnId) -> bool {
         self.0.f(f).lends.is_some()
     }
+    fn steers(&self, f: FnId) -> bool {
+        cpl_items::views::Items::steers(self.0, f)
+    }
     fn reads_key(&self, f: FnId) -> bool {
         let tr = match self.0.f(f).owner {
             Some(Owner::Trait(tr)) => tr,

@@ -330,7 +330,11 @@ impl Emit<'_> {
             return c!("{} {}& {}({})", head, t, name, joined(&ps, ","));
         }
         if self.recursive[i] {
-            let by = if *hands == Hands::Cell { "&" } else { "" };
+            let by = if matches!(hands, Hands::Cell | Hands::Steered) {
+                "&"
+            } else {
+                ""
+            };
             ps.push(c!("cpl_body<{}{}> body", t, by));
             return c!("static int {}({})", name, joined(&ps, ","));
         }
@@ -663,7 +667,8 @@ impl Emit<'_> {
                     let (inner, fn_region) = (Inner::Region(*lend), ctx.fn_region);
                     let in_lambda = true;
                     self.block(body, &mut lam, label, Ctx { inner, in_lambda, fn_region });
-                    let by = if *lend { "&" } else { "" };
+                    let steered = matches!(self.funcs[*f].region, Some((Hands::Steered, _)));
+                    let by = if *lend || steered { "&" } else { "" };
                     stmt!(s, "{{");
                     stmt!(s, "auto code = [&]({}{} {}) -> int {{", vt, by, Name::Local(*var));
                     s.push(self.item_release(*var, *lend));
@@ -704,7 +709,7 @@ impl Emit<'_> {
                     stmt!(s, "cpl_capture = nullptr; cpl_tput({}, {}); cpl_tput(cpl_e.data(), cpl_e.size()); cpl_tput(\"\\n\", 1); }}", text, len);
                 }
                 // A lender finishes its own code first; the caller leaves after it.
-                Stmt::LendOut(p) => stmt!(s, "cpl_code = body({});", self.place(p)),
+                Stmt::LendOut(p) => s.push(self.lend_out(p, ctx)),
                 // Ownership's release runs here; a local in `Func::drops` is released when the
                 // fn leaves (`cpl_exit`), and a value moved out of it was left empty.
                 Stmt::Drop(p) => stmt!(s, "cpl_drop({});", self.place(p)),
