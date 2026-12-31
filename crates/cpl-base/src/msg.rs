@@ -61,12 +61,7 @@ impl Ord for Origin {
 }
 
 /// An edit set that makes the program what was likely meant: apply them all.
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub struct Fix {
-    pub title: String,
-    pub edits: Vec<(SourceId, String)>,
-}
-cpl_persist::persist!(Fix { title, edits });
+pub type Fix = cpl_diag::Fix<SourceId>;
 
 impl Msg {
     /// `m` placed at `at`. A message made through `Into` (a refusal) takes its origin from
@@ -253,10 +248,7 @@ mod persisted {
             help: Some("h".into()),
             notes: vec!["n".into()],
             labels: vec![],
-            fixes: vec![Fix {
-                title: "f".into(),
-                edits: vec![],
-            }],
+            fixes: vec![Fix::write("x!", Some("always present"), vec![])],
             origin: Origin::here(),
         }
     }

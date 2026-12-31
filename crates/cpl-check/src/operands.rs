@@ -44,10 +44,8 @@ impl Infer<'_> {
         let mut msg = Msg::verdict(cpl_diag::codes::BAD_OPERANDS, text);
         if [&l.ty, &r.ty].iter().all(|t| self.shallow(t) == Ty::Bool) {
             let new = format!("{} {bool_op} {}", self.text(l.span), self.text(r.span));
-            msg.fixes.push(cpl_base::msg::Fix {
-                title: format!("write `{new}`"),
-                edits: vec![(self.b.item.at(span), new)],
-            });
+            msg.fixes
+                .push(cpl_base::msg::Fix::replace(self.b.item.at(span), &new));
         }
         let said = self.fail_help(span, msg, Some(help));
         Self::error_said(span, said)

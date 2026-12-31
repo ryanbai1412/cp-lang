@@ -33,6 +33,20 @@ pub(crate) fn one(d: &Diagnostic, index: usize, uri: &str, doc: &Doc, enc: Encod
     if let Some(href) = cpl_api::code_page(d.code.0) {
         fields.push(("codeDescription", obj([("href", href.into())])));
     }
+    if !d.notes.is_empty() || d.help_line().is_some() {
+        let notes = d.notes.iter().map(|note| note.as_str().into()).collect();
+        let help = d.help_line();
+        let repeats_fix = help.is_some_and(|h| d.fixes.iter().any(|f| f.title == h));
+        fields.push((
+            "details",
+            obj([
+                ("headline", d.message.as_str().into()),
+                ("notes", Value::Array(notes)),
+                ("help", help.map_or(Value::Null, Value::from)),
+                ("helpIsFix", repeats_fix.into()),
+            ]),
+        ));
+    }
     if !d.labels.is_empty() {
         let related = (d.labels.iter()).map(|l| {
             let range = doc.range(l.span.start, l.span.end, enc);
@@ -116,6 +130,12 @@ mod tests {
         let page = Some("https://cp-lang.org/errors/W0101");
         assert_eq!(v.at(&["codeDescription", "href"]).as_str(), page);
         assert_eq!(v.at(&["data"]).as_i64(), Some(3));
+        assert_eq!(v.at(&["details", "headline"]).as_str(), Some("dropped"));
+        assert_eq!(v.at(&["details", "help"]).as_str(), Some("h"));
+        assert_eq!(
+            v.at(&["details", "notes"]).as_array().unwrap()[0].as_str(),
+            Some("n")
+        );
         assert_eq!(v.at(&["tags"]).as_array().map(<[Value]>::len), Some(1));
         assert_eq!(
             v.at(&["tags"]).as_array().unwrap()[0].as_i64(),

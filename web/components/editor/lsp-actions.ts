@@ -24,7 +24,7 @@ import {
   type ViewUpdate,
   ViewPlugin,
 } from "@codemirror/view";
-import { capabilities, type Placed } from "@/lib/lsp";
+import { capabilities, type Placed, type QuickFix } from "@/lib/lsp";
 
 type Position = { line: number; character: number };
 type Range = { start: Position; end: Position };
@@ -273,7 +273,12 @@ export function lspActions(lsp: Lsp): { extension: Extension; fixes: (view: Edit
   // Every diagnostic's quick fixes, as buttons on it: the document's actions, each matched to
   // its diagnostic by the index the server publishes as `data`. A button applies only to the
   // text it was computed for; an edit since then brings new diagnostics and new buttons.
-  type Action = { title: string; edit?: WorkspaceEdit; diagnostics?: { data?: unknown }[] };
+  type Action = {
+    title: string;
+    edit?: WorkspaceEdit;
+    diagnostics?: { data?: number }[];
+    data?: { preview?: QuickFix["preview"] };
+  };
   async function fixes(view: EditorView, placed: Placed[]): Promise<Placed[]> {
     if (!lsp.editable || !placed.length) return placed;
     const doc = view.state.doc;
@@ -281,7 +286,7 @@ export function lspActions(lsp: Lsp): { extension: Extension; fixes: (view: Edit
       range: { start: { line: 0, character: 0 }, end: lsp.toLsp(view, doc.length) },
       context: { diagnostics: [], only: ["quickfix"] },
     });
-    const of = new Map<unknown, { title: string; apply: () => void }[]>();
+    const of = new Map<number, QuickFix[]>();
     for (const a of got ?? []) {
       const i = a.diagnostics?.[0]?.data;
       const edits = editsFor(lsp.uri(view), a.edit ?? null);
@@ -289,10 +294,10 @@ export function lspActions(lsp: Lsp): { extension: Extension; fixes: (view: Edit
       const run = () => {
         if (view.state.doc.eq(doc)) apply(lsp, view, edits, { userEvent: "codeAction" });
       };
-      of.set(i, [...(of.get(i) ?? []), { title: a.title, apply: run }]);
+      of.set(i, [...(of.get(i) ?? []), { title: a.title, preview: a.data?.preview, apply: run }]);
     }
     return placed.map((p) => {
-      const fixes = of.get((p.diagnostic as { data?: unknown }).data);
+      const fixes = p.diagnostic.data === undefined ? undefined : of.get(p.diagnostic.data);
       return fixes ? { ...p, fixes } : p;
     });
   }

@@ -91,38 +91,36 @@ impl Infer<'_> {
             return;
         };
         let name = self.text(value);
-        let (msg, help, mark_as): (_, String, _) = match (address, formal.mutable, formal.owned) {
-            (true, true, _) => {
-                let msg = &cpl_diag::msgs::foreign::C_ADDRESS;
-                (msg, cpl_diag::habits::CHANGES.say(&[&name]), "mut ")
-            }
-            (true, false, false) => {
-                let msg = &cpl_diag::msgs::foreign::C_ADDRESS;
-                (msg, cpl_diag::habits::C_ADDRESS_2.say(&[]), "")
-            }
-            (true, false, true) => (
-                &cpl_diag::msgs::foreign::C_ADDRESS,
-                cpl_diag::habits::VAR_ADDRESS.to_string(),
-                "",
+        let edits = |prefix: &str| {
+            vec![(
+                self.b.item.at(Span::new(mark.start, value.start)),
+                prefix.to_string(),
+            )]
+        };
+        use cpl_base::msg::Fix;
+        let fix = match (address, formal.mutable, formal.owned) {
+            (true, true, _) => Fix::write(
+                &format!("mut {name}"),
+                Some("the fn gets the variable itself"),
+                edits("mut "),
             ),
+            (true, false, false) => Fix::new(cpl_diag::habits::C_ADDRESS_2.say(&[]), edits("")),
+            (true, false, true) => Fix::new(cpl_diag::habits::VAR_ADDRESS, edits("")),
             (false, true, _) => return,
-            (false, false, _) => {
-                let msg = &cpl_diag::msgs::check::MISSING_MUT_AT_CALL_NOT_A_MUT_PARAM;
-                (msg, cpl_diag::habits::WRITE.say(&[&name]), "")
-            }
+            (false, false, _) => Fix::write(&name, None, edits("")),
         };
-        let args: &[&dyn std::fmt::Display] = match address {
-            true => &[],
-            false => &[&formal.name],
-        };
-        self.said(mark, msg, args);
-        let edits = vec![(
-            self.b.item.at(Span::new(mark.start, value.start)),
-            mark_as.into(),
-        )];
+        if address {
+            self.said(mark, &cpl_diag::msgs::foreign::C_ADDRESS, &[]);
+        } else {
+            self.said(
+                mark,
+                &cpl_diag::msgs::check::MISSING_MUT_AT_CALL_NOT_A_MUT_PARAM,
+                &[&formal.name],
+            );
+        }
         if let Some(m) = self.sink.last_mut() {
-            m.help = Some(help.clone());
-            m.fixes.push(cpl_base::msg::Fix { title: help, edits });
+            m.help = Some(fix.title.clone());
+            m.fixes.push(fix);
         }
     }
     /// C's `&a` given to a callee nothing names: the help, with no fix, since only the
@@ -248,10 +246,7 @@ impl Infer<'_> {
             Some((*ours, a.label_at?))
         };
         let (ours, at) = args.iter().find_map(renamed)?;
-        let fix = cpl_base::msg::Fix {
-            title: cpl_diag::habits::WRITE.say(&[&ours]),
-            edits: vec![(self.b.item.at(at), ours.to_string())],
-        };
+        let fix = cpl_base::msg::Fix::replace(self.b.item.at(at), ours);
         Some((cpl_diag::habits::ARG_NAME.say(&[&ours]), fix))
     }
 }

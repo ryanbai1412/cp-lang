@@ -39,10 +39,7 @@ impl Infer<'_> {
             |m: &Msg| m.code == cpl_diag::codes::UNRESOLVED_NAME && m.at == Some(at.clone());
         if let Some(msg) = self.sink.latest_mut(unknown) {
             let title = cpl_diag::habits::HEAP_METHODS.say(&[&new]);
-            msg.fixes = vec![cpl_base::msg::Fix {
-                title,
-                edits: vec![(call_at, new)],
-            }];
+            msg.fixes = vec![cpl_base::msg::Fix::new(title, vec![(call_at, new)])];
         }
     }
     /// Whether bare name `n` is the `@role(todo)` fn, found in [`Infer::name`]'s order: a nearer
@@ -227,13 +224,13 @@ impl Infer<'_> {
         let mut msg = Msg::verdict(cpl_diag::codes::UNRESOLVED_NAME, text);
         msg.help = Some(cpl_diag::msgs::check::DECLARED_AT_FIRST_VALUE.say(&[&n]));
         if a.declarable {
-            msg.fixes.push(cpl_base::msg::Fix {
-                title: format!("declare `{n}` with `let`"),
-                edits: vec![(
+            msg.fixes.push(cpl_base::msg::Fix::new(
+                format!("declare `{n}` with `let`"),
+                vec![(
                     self.b.item.at(Span::new(a.at.start, a.at.start)),
                     "let ".into(),
                 )],
-            });
+            ));
         }
         let said = self.fail(a.at, msg);
         // Old's first assignment declares it, so a later use says nothing more.
@@ -249,10 +246,10 @@ impl Infer<'_> {
         if let Some(&(_, v, p)) = own {
             let (x, p, test) = (self.text(v), self.text(p), v.to(p));
             msg.help = Some(cpl_diag::msgs::check::IS_BINDS_ONLY_ITS_TEST.say(&[&x, &p, &p, &x]));
-            msg.fixes.push(cpl_base::msg::Fix {
-                title: format!("write `let {p} = {x}`"),
-                edits: vec![(self.b.item.at(test), format!("let {p} = {x}"))],
-            });
+            msg.fixes.push(cpl_base::msg::Fix::replace(
+                self.b.item.at(test),
+                &format!("let {p} = {x}"),
+            ));
         } else if let Some(help) = self.type_as_value(n) {
             msg.text = cpl_diag::msgs::check::TYPE_NOT_A_VALUE.say(&[&n]);
             msg.help = Some(help);
@@ -260,19 +257,20 @@ impl Infer<'_> {
             msg.fixes.push(fix);
         } else if let Some((help, fix)) = habit(n) {
             msg.help = Some(help);
-            msg.fixes
-                .extend(fix.filter(|f| !f.is_empty()).map(|f| cpl_base::msg::Fix {
-                    title: format!("change to `{f}`"),
-                    edits: vec![(self.b.item.at(span), f.to_string())],
-                }));
+            msg.fixes.extend(fix.filter(|f| !f.is_empty()).map(|f| {
+                cpl_base::msg::Fix::new(
+                    format!("change to `{f}`"),
+                    vec![(self.b.item.at(span), f.to_string())],
+                )
+            }));
         } else if let Some(help) = self.by_twin(n) {
             msg.help = Some(help);
         } else if let Some(near) = self.closest_name(n) {
             msg.help = Some(format!("did you mean `{near}`?"));
-            msg.fixes.push(cpl_base::msg::Fix {
-                title: format!("change to `{near}`"),
-                edits: vec![(self.b.item.at(span), near)],
-            });
+            msg.fixes.push(cpl_base::msg::Fix::new(
+                format!("change to `{near}`"),
+                vec![(self.b.item.at(span), near)],
+            ));
         } else {
             // No std export is one character long, and contest code is full of one-letter
             // locals, so "not in the stdlib" there is only noise.
@@ -326,10 +324,10 @@ impl Infer<'_> {
         let module = self.names.module_name(at);
         let text = self.bodies.source(&self.b.item.at(span));
         let (point, edit) = cpl_diag::use_edit(&text.text, &module, n);
-        Some(cpl_base::msg::Fix {
-            title: format!("add `use {module}.{{{n}}}`"),
-            edits: vec![(text.at_offset(point.start)?, edit)],
-        })
+        Some(cpl_base::msg::Fix::new(
+            format!("add `use {module}.{{{n}}}`"),
+            vec![(text.at_offset(point.start)?, edit)],
+        ))
     }
     /// `some` and `none`, the optional spellings before `Some` and `None` (decision 157): E0503
     /// with the fix `cpl migrate` applies, and its cause. `None` for any other name.
@@ -343,10 +341,8 @@ impl Infer<'_> {
         let text = cpl_diag::msgs::check::REMOVED_SYNTAX_IS_SPELLED_SINCE_0.say(&[&n, &new]);
         let mut msg = Msg::verdict(cpl_diag::codes::REMOVED_SYNTAX, text);
         msg.help = Some(cpl_diag::habits::OLD_OPTIONAL_SPELLING.say(&[&n]));
-        msg.fixes.push(cpl_base::msg::Fix {
-            title: format!("write `{new}`"),
-            edits: vec![(self.b.item.at(span), new.to_string())],
-        });
+        msg.fixes
+            .push(cpl_base::msg::Fix::replace(self.b.item.at(span), &new));
         Some(self.fail(span, msg))
     }
     /// The variant of enum `e` that the pattern path `Side.Left` (or `Left`) names, with the

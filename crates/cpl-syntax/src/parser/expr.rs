@@ -231,11 +231,7 @@ impl Parser<'_> {
             cpl_diag::msgs::foreign::THREE_WAY
                 .error(op, &[])
                 .with_help(cpl_diag::habits::THREE_WAY.say(&[]))
-                .with_fix(
-                    cpl_diag::habits::THREE_WAY_2.say(&[&l, &r]),
-                    Span::new(start, end),
-                    &ours,
-                ),
+                .with_replacement(Span::new(start, end), &ours),
         );
     }
 
@@ -480,7 +476,7 @@ impl Parser<'_> {
             .map_or(word.start, |t| t.span.end);
         let err = msgs::syntax::SECOND_FOR.error(word, &[]);
         let fix = Span::new(prev, word.end);
-        self.diagnostics.push(err.with_fix("write `,`", fix, ","));
+        self.diagnostics.push(err.with_replacement(fix, ","));
         self.start(NodeKind::Error);
         self.bump();
         self.finish();

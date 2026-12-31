@@ -604,13 +604,21 @@ fn actions(d: &Diagnostic, index: usize, at: &Doc, to: &At) -> Vec<Value> {
                 }
                 false => obj([("changes", obj([(to.uri, Value::Array(edits))]))]),
             };
-            obj([
+            let mut fields = vec![
                 ("title", fix.title.as_str().into()),
                 ("kind", "quickfix".into()),
                 ("diagnostics", Value::Array(vec![diagnostic.clone()])),
                 ("isPreferred", (d.fixes.len() == 1).into()),
                 ("edit", edit),
-            ])
+            ];
+            if let Some(p) = &fix.preview {
+                let mut preview = vec![("code", p.code.as_str().into())];
+                if let Some(when) = &p.when {
+                    preview.push(("when", when.as_str().into()));
+                }
+                fields.push(("data", obj([("preview", object(preview))])));
+            }
+            object(fields)
         })
         .collect()
 }

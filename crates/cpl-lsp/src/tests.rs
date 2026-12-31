@@ -519,12 +519,38 @@ fn an_edit_before_a_queued_request_is_answered_makes_it_content_modified() {
 }
 
 #[test]
+fn a_quickfix_previews_the_expression_not_just_the_inserted_suffix() {
+    let mut s = started();
+    open(&mut s, "let xs = [3, 1, 2]\nprint(xs.max())\n");
+    let found = actions(&mut s, 5, 1, "");
+    let fixes = found.as_array().unwrap();
+    assert_eq!(fixes.len(), 2);
+    for (fix, suffix, reason) in [
+        (&fixes[0], " ?? -1", "-1 when it is None"),
+        (&fixes[1], "!", "it is never None, and traps if it is"),
+    ] {
+        let preview = fix.at(&["data", "preview"]);
+        assert_eq!(
+            preview.at(&["code"]).as_str(),
+            Some(format!("xs.max(){suffix}").as_str())
+        );
+        assert_eq!(preview.at(&["when"]).as_str(), Some(reason));
+        let edits = fix
+            .at(&["edit", "changes", "untitled:a"])
+            .as_array()
+            .unwrap();
+        assert_eq!(edits[0].at(&["newText"]).as_str(), Some(suffix));
+    }
+}
+
+#[test]
 fn a_fix_is_a_preferred_quickfix_on_its_line_only() {
     let mut s = started();
     open(&mut s, "let count = 1\nprint(cuont)\n");
     let found = actions(&mut s, 5, 1, "");
     let fix = &found.as_array().unwrap()[0];
     assert_eq!(fix.at(&["kind"]).as_str(), Some("quickfix"));
+    assert!(fix.get("data").is_none());
     assert_eq!(fix.at(&["isPreferred"]).as_bool(), Some(true));
     let edit = &fix
         .at(&["edit", "changes", "untitled:a"])

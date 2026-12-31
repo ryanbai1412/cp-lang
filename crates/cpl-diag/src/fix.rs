@@ -4,6 +4,65 @@
 
 use crate::{Diagnostic, Span};
 
+/// One action, with item-relative locations in the checker and file spans in a diagnostic.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Fix<S = Span> {
+    pub title: String,
+    pub edits: Vec<(S, String)>,
+    pub preview: Option<FixPreview>,
+}
+cpl_persist::persist!(Fix<S> { title, edits, preview });
+
+/// What the edited expression looks like, not necessarily what the edits insert.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct FixPreview {
+    pub code: String,
+    pub when: Option<String>,
+}
+cpl_persist::persist!(FixPreview { code, when });
+
+impl<S> Fix<S> {
+    pub fn new(title: impl Into<String>, edits: Vec<(S, String)>) -> Self {
+        Self {
+            title: title.into(),
+            edits,
+            preview: None,
+        }
+    }
+
+    pub fn write(code: &str, when: Option<&str>, edits: Vec<(S, String)>) -> Self {
+        let mut title = crate::habits::WRITE.say(&[&code]);
+        if let Some(reason) = when {
+            title.push_str(": ");
+            title.push_str(reason);
+        }
+        Self {
+            title,
+            edits,
+            preview: Some(FixPreview {
+                code: code.into(),
+                when: when.map(str::to_owned),
+            }),
+        }
+    }
+
+    pub fn replace(at: S, code: &str) -> Self {
+        Self::write(code, None, vec![(at, code.into())])
+    }
+
+    pub fn map_locations<T>(&self, locate: impl Fn(&S) -> T) -> Fix<T> {
+        Fix {
+            title: self.title.clone(),
+            edits: self
+                .edits
+                .iter()
+                .map(|(at, text)| (locate(at), text.clone()))
+                .collect(),
+            preview: self.preview.clone(),
+        }
+    }
+}
+
 /// Applies the first fix of every diagnostic that has one. Fixes that
 /// overlap an earlier one are left for the next run; a fix with an edit
 /// outside `src` (a span that ends before it starts, past the end, or inside

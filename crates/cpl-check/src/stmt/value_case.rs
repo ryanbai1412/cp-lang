@@ -21,10 +21,8 @@ impl Infer<'_> {
         if let Some(kw) = made_const {
             msg.help = Some(cpl_diag::habits::LITERAL.say(&[]));
             let new = "const".to_string();
-            msg.fixes.push(cpl_base::msg::Fix {
-                title: cpl_diag::habits::WRITE.say(&[&new]),
-                edits: vec![(self.b.item.at(kw.span()), new)],
-            });
+            msg.fixes
+                .push(cpl_base::msg::Fix::replace(self.b.item.at(kw.span()), &new));
         } else {
             self.renamed_lowercase(n, stmt.and_then(|s| s.parent()), &mut msg);
         }
@@ -48,11 +46,10 @@ impl Infer<'_> {
         let uses = words
             .iter()
             .filter(|t| t.text() == old && t.span().start >= n.span().start);
-        msg.fixes.push(cpl_base::msg::Fix {
-            title: cpl_diag::habits::RENAME_VALUES.say(&[&old, &new]),
-            edits: uses
-                .map(|t| (self.b.item.at(t.span()), new.clone()))
+        msg.fixes.push(cpl_base::msg::Fix::new(
+            cpl_diag::habits::RENAME_VALUES.say(&[&old, &new]),
+            uses.map(|t| (self.b.item.at(t.span()), new.clone()))
                 .collect(),
-        });
+        ));
     }
 }

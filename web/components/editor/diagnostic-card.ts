@@ -2,7 +2,8 @@
 // row that says what it writes and when to pick it, and the code's page
 // (handbook/design/ux/editor-diagnostics.md).
 
-export type CardFix = { title: string; apply: () => void };
+import type { LspDiagnostic } from "@/lib/cpl";
+import type { QuickFix } from "@/lib/lsp";
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string, parent: HTMLElement) => {
   const e = parent.appendChild(document.createElement(tag));
@@ -18,31 +19,27 @@ function inline(into: HTMLElement, text: string) {
   }
 }
 
-/** The card of a diagnostic whose text is `message` (its notes and help on their own lines). */
-export function diagnosticCard(message: string, code: string, fixes: CardFix[]): HTMLElement {
+export function diagnosticCard({ message, code, details }: LspDiagnostic, fixes: QuickFix[]): HTMLElement {
   const card = document.createElement("div");
   card.className = "cm-diag-card";
-  const [said, ...lines] = message.split("\n");
   const head = el("div", "cm-diag-said", card);
-  inline(head, said);
-  for (const line of lines) {
-    const [, label, text] = /^(note|help): (.*)$/.exec(line) ?? [null, "", line];
-    // The help of a diagnostic with fixes is its first fix's title: the row below says it.
-    if (label === "help" && fixes.some((f) => f.title === text)) continue;
+  inline(head, details?.headline ?? message);
+  function line(label: string, text: string) {
     const row = el("div", "cm-diag-line", card);
-    if (label) el("span", "cm-diag-label", row).textContent = label;
+    el("span", "cm-diag-label", row).textContent = label;
     inline(el("span", "", row), text);
   }
+  for (const note of details?.notes ?? []) line("note", note);
+  if (details?.help && (!details.helpIsFix || !fixes.length)) line("help", details.help);
   if (fixes.length) {
     const list = el("div", "cm-diag-fixes", card);
     el("span", "cm-diag-label", list).textContent = "fix";
     for (const fix of fixes) {
-      // `write `x ?? -1`: -1 when it is None` is the edit and when to pick it.
-      const [, what, when] = /^write `([^`]+)`(?:: (.*))?$/.exec(fix.title) ?? [null, null, null];
       const button = el("button", "cm-diagnosticAction cm-diag-fix", list);
       button.type = "button";
-      if (what) {
-        el("code", "", button).textContent = what;
+      if (fix.preview) {
+        const { code, when } = fix.preview;
+        el("code", "", button).textContent = code;
         if (when) inline(el("span", "cm-diag-when", button), when);
       } else inline(button, fix.title);
       button.onclick = fix.apply;

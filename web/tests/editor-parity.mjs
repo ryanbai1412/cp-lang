@@ -93,6 +93,9 @@ for (let i = 0; i < 40 && !(await rows.first().isVisible()); i++) {
 if (await rows.first().isVisible()) {
   const card = await page.locator(".cm-diag-card").first().innerText();
   const edits = await rows.locator("code").allInnerTexts();
+  const reasons = await rows.locator(".cm-diag-when").allInnerTexts();
+  if (reasons.join("|") !== "-1 when it is None|it is never None, and traps if it is") fails.push(`diagnostic card: reasons are ${JSON.stringify(reasons)}`);
+  if (await page.locator(".cm-diag-line .cm-diag-label", { hasText: "help" }).count()) fails.push("diagnostic card repeats the fix as help");
   if (/`|help:/.test(card)) fails.push(`diagnostic card: raw message text in ${JSON.stringify(card)}`);
   if (edits.join() !== "xs.max() ?? -1,xs.max()!") fails.push(`diagnostic card: fixes are ${JSON.stringify(edits)}`);
   if (!(await page.locator(".cm-diag-why[href='/errors/E0606']").count())) fails.push("diagnostic card: no link to its code's page");

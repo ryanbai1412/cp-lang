@@ -213,16 +213,7 @@ impl Diag {
                     message: message.clone(),
                 })
                 .collect(),
-            fixes: (m.fixes.iter())
-                .map(|f| cpl_diag::Fix {
-                    title: f.title.clone(),
-                    edits: f
-                        .edits
-                        .iter()
-                        .map(|(at, t)| (local(at), t.clone()))
-                        .collect(),
-                })
-                .collect(),
+            fixes: m.fixes.iter().map(|f| f.map_locations(local)).collect(),
             src,
             origin: Some(format!("{}:{}", m.origin.0.file(), m.origin.0.line())),
         }

@@ -68,9 +68,6 @@ impl Infer<'_> {
             return;
         };
         msg.help = Some(help);
-        msg.fixes.push(cpl_base::msg::Fix {
-            title: cpl_diag::habits::WRITE.say(&[&new]),
-            edits: vec![(at, new)],
-        });
+        msg.fixes.push(cpl_base::msg::Fix::replace(at, &new));
     }
 }

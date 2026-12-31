@@ -35,7 +35,7 @@
 "crates/cpl-check/src/stmt.rs" = 1750
 "crates/cpl-check/src/unify.rs" = 1350
 "crates/cpl-cpp/src/lib.rs" = 850
-"crates/cpl-driver/src/lib.rs" = 950
+"crates/cpl-driver/src/lib.rs" = 925
 "crates/cpl-driver/src/tests.rs" = 1050
 "crates/cpl-engine/src/compile.rs" = 1400
 "crates/cpl-engine/src/exec.rs" = 1000
@@ -122,7 +122,7 @@
 "crates/cpl-opt/src/facts.rs::block" = 100
 "crates/cpl-syntax/src/lexer.rs::foreign_header" = 90
 "crates/cpl-syntax/src/lexer.rs::number" = 100
-"crates/cpl-syntax/src/lexer.rs::token" = 200
+"crates/cpl-syntax/src/lexer.rs::token" = 190
 "crates/cpl-syntax/src/parser/pattern.rs::pattern_atom" = 90
 "crates/cpl-syntax/src/token.rs::describe" = 100
 

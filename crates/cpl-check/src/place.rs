@@ -37,10 +37,10 @@ impl Infer<'_> {
     pub(super) fn with_var_fix(&self, place: &TExpr, name: &str, mut msg: Msg) -> Msg {
         if let Some(at) = self.let_root_at(place) {
             msg.labels.push((at.clone(), "declared here".into()));
-            msg.fixes.push(cpl_base::msg::Fix {
-                title: format!("declare `{name}` with `var`"),
-                edits: vec![(at, "var".into())],
-            });
+            msg.fixes.push(cpl_base::msg::Fix::new(
+                format!("declare `{name}` with `var`"),
+                vec![(at, "var".into())],
+            ));
         }
         msg
     }

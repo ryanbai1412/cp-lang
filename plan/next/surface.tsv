@@ -37,9 +37,9 @@ crates/cpl-base/src/log.rs	struct Log
 crates/cpl-base/src/log.rs	struct Scope
 crates/cpl-base/src/log.rs	trait Sink
 crates/cpl-base/src/msg.rs	enum Stage
-crates/cpl-base/src/msg.rs	struct Fix
 crates/cpl-base/src/msg.rs	struct Msg
 crates/cpl-base/src/msg.rs	struct Origin
+crates/cpl-base/src/msg.rs	type Fix
 crates/cpl-base/src/ops.rs	enum BinOp
 crates/cpl-base/src/ops.rs	enum CmpOp
 crates/cpl-base/src/ops.rs	enum UnOp

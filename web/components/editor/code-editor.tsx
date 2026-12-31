@@ -64,7 +64,7 @@ export function toCmDiagnostics(placed: Placed[], text: string, head = 0): CmDia
         ...span(from - head, to - head, text),
         severity: s === 'note' ? 'info' : s,
         message: d.message,
-        renderMessage: () => diagnosticCard(d.message, d.code, fixes ?? []),
+        renderMessage: () => diagnosticCard(d, fixes ?? []),
       };
     });
 }

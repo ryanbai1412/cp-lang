@@ -32,11 +32,7 @@ impl Parser<'_> {
             self.diagnostics.push(
                 (msgs::foreign::CMP_TOKEN.error(not, &[&"!=", &"is not"]))
                     .with_help(habits::CMP_TOKEN_3.say(&[&"!="]))
-                    .with_fix(
-                        habits::WRITE.say(&[&"!="]),
-                        Span::new(is.start, not.end),
-                        "!=",
-                    ),
+                    .with_replacement(Span::new(is.start, not.end), "!="),
             );
             self.bump_as(T::Skipped);
         }
@@ -83,7 +79,7 @@ impl Parser<'_> {
         self.diagnostics.push(
             (msgs::foreign::REVERSED_SLICE.error(self.span(), &[]))
                 .with_help(habits::REVERSED_SLICE.say(&[]))
-                .with_fix(habits::WRITE.say(&[&".rev"]), whole, ".rev"),
+                .with_replacement(whole, ".rev"),
         );
         self.start(NodeKind::RangeExpr);
         self.bump_as(T::DotDot);
@@ -122,7 +118,7 @@ impl Parser<'_> {
         self.diagnostics.push(
             (msgs::foreign::FOREIGN_THEN.error(word, &[&text]))
                 .with_help(habits::FOREIGN_THEN.say(&[&text]))
-                .with_fix(habits::WRITE.say(&[&":"]), word, ":"),
+                .with_replacement(word, ":"),
         );
         true
     }
@@ -137,7 +133,7 @@ impl Parser<'_> {
         self.diagnostics.push(
             (msgs::foreign::FOREIGN_STEP.error(word, &[]))
                 .with_help(habits::FOREIGN_STEP.say(&[]))
-                .with_fix(habits::WRITE.say(&[&"by"]), word, "by"),
+                .with_replacement(word, "by"),
         );
         true
     }
@@ -289,7 +285,7 @@ impl Parser<'_> {
         self.diagnostics.push(
             (msgs::foreign::C_CASE.error(word, &[&text]))
                 .with_help(habits::C_CASE.say(&[&pattern]))
-                .with_edits(habits::WRITE.say(&[&format!("{pattern} =>")]), edits),
+                .with_write(&format!("{pattern} =>"), edits),
         );
     }
 
@@ -369,7 +365,7 @@ impl Parser<'_> {
         self.diagnostics.push(
             (msgs::foreign::BRACKET_TYPE_ARGS.error(open, &[]))
                 .with_help(habits::BRACKET_TYPE_ARGS.say(&[]))
-                .with_edits(habits::WRITE.say(&[&format!("<{inner}>")]), edits),
+                .with_write(&format!("<{inner}>"), edits),
         );
         true
     }
@@ -487,7 +483,7 @@ impl Parser<'_> {
                 (Span::new(open, close.start), n.clone()),
                 (Span::point(close.end), format!(".filled({x})")),
             ];
-            diag = diag.with_edits(habits::RUST_REPEAT_2.say(&[&n, &x]), edits);
+            diag = diag.with_write(&format!("[{n}].filled({x})"), edits);
         }
         self.diagnostics.push(diag);
         true
@@ -513,7 +509,7 @@ impl Parser<'_> {
         self.diagnostics.push(
             (msgs::foreign::CPP_NPOS.error(span, &[]))
                 .with_help(habits::CPP_NPOS.say(&[]))
-                .with_fix(habits::WRITE.say(&[&"None"]), span, "None"),
+                .with_replacement(span, "None"),
         );
         true
     }
@@ -579,11 +575,7 @@ impl Parser<'_> {
         self.diagnostics.push(
             (msgs::foreign::SPLIT_READ.error(Span::new(from, end), &[]))
                 .with_help(habits::TUPLE_ASSIGN.say(&[]))
-                .with_fix(
-                    habits::WRITE.say(&[&new]),
-                    Span::new(start, end),
-                    new.clone(),
-                ),
+                .with_replacement(Span::new(start, end), &new),
         );
         true
     }
@@ -622,7 +614,7 @@ impl Parser<'_> {
             .with_help(habits::C_DECL_ERROR.say(&[]));
         if read {
             let new = format!("let {name}: {ty} = read()");
-            diag = diag.with_fix(habits::WRITE.say(&[&new]), line, new.clone());
+            diag = diag.with_replacement(line, &new);
         }
         self.start(NodeKind::ExprStmt);
         self.start(NodeKind::MissingExpr);

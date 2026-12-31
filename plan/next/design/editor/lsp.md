@@ -114,6 +114,12 @@ that file's index (`FileApi::text`, `FileApi::line_index`).
   (message, notes, help, as `cpl check` prints them); each label a `relatedInformation`
   with its own file's URI; `tags: [Unnecessary]` for codes the registry marks unused; `data`
   the diagnostic's index for code actions.
+- When notes or help exist, `details` also supplies `{ headline, notes, help, helpIsFix }`
+  for cards. Hide help only if `helpIsFix` and the card shows fix rows; read-only
+  editors still show it. The standard `message` remains complete for other clients.
+- A quick fix may carry `data.preview: { code, when? }`: the expression after
+  applying the edits and, when alternatives exist, when to choose it. Clients
+  show `title` without a preview and always apply `edit`, never the preview.
 
 ## 7. Feature mappings
 

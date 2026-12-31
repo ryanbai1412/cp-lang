@@ -14,7 +14,7 @@ mod source;
 pub mod usage;
 
 pub use file::FileId;
-pub use fix::{import_edit, splice, splice_fixes, use_edit};
+pub use fix::{import_edit, splice, splice_fixes, use_edit, Fix, FixPreview};
 pub use registry::{lookup, CodeInfo, REGISTRY};
 pub use source::LineIndex;
 
@@ -356,13 +356,6 @@ pub struct Label {
     pub message: String,
 }
 
-/// A machine-applicable fix: apply every edit and the error is gone.
-#[derive(Clone, PartialEq, Eq, Debug)]
-pub struct Fix {
-    pub title: String,
-    pub edits: Vec<(Span, String)>,
-}
-
 /// One problem, reported once at its root cause.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Diagnostic {
@@ -439,10 +432,7 @@ impl Diagnostic {
     pub fn suggest(&mut self, span: Span, name: impl Into<String>) {
         let name = name.into();
         self.help = Some(format!("did you mean `{name}`?"));
-        self.fixes.push(Fix {
-            title: format!("change to `{name}`"),
-            edits: vec![(span, name)],
-        });
+        self.fix(format!("change to `{name}`"), span, name);
     }
 
     pub fn with_help(mut self, help: impl Into<String>) -> Diagnostic {
@@ -452,6 +442,18 @@ impl Diagnostic {
 
     pub fn with_witness(mut self, witness: Vec<(String, i128)>) -> Diagnostic {
         self.witness = witness;
+        self
+    }
+
+    /// Preview the replacement itself.
+    pub fn with_replacement(mut self, span: Span, code: &str) -> Diagnostic {
+        self.fixes.push(Fix::replace(span, code));
+        self
+    }
+
+    /// Preview the result of edits that only write parts of the expression.
+    pub fn with_write(mut self, code: &str, edits: Vec<(Span, String)>) -> Diagnostic {
+        self.fixes.push(Fix::write(code, None, edits));
         self
     }
 
@@ -465,26 +467,19 @@ impl Diagnostic {
         self
     }
 
-    /// Adds a fix that replaces `span` with `replacement`.
     /// A fix of several edits, applied together.
     pub fn with_edits(
         mut self,
         title: impl Into<String>,
         edits: Vec<(Span, String)>,
     ) -> Diagnostic {
-        self.fixes.push(Fix {
-            title: title.into(),
-            edits,
-        });
+        self.fixes.push(Fix::new(title, edits));
         self
     }
 
     pub fn fix(&mut self, title: impl Into<String>, span: Span, replacement: impl Into<String>) {
         let edits = vec![(span, replacement.into())];
-        self.fixes.push(Fix {
-            title: title.into(),
-            edits,
-        });
+        self.fixes.push(Fix::new(title, edits));
     }
 
     /// Fix text written with `\n` line breaks, made to use `src`'s own:
@@ -725,10 +720,10 @@ mod tests {
         assert_eq!(splice_fixes(src, &[replace, insert]), ("(xy".into(), 2));
         // One fix whose own edits overlap is a producer bug, left alone.
         let mut both = Diagnostic::error(codes::UNRESOLVED_NAME, Span::new(0, 2), "b");
-        both.fixes.push(Fix {
-            title: "both".into(),
-            edits: vec![(Span::new(0, 2), "x".into()), (Span::new(1, 2), "y".into())],
-        });
+        both.fixes.push(Fix::new(
+            "both",
+            vec![(Span::new(0, 2), "x".into()), (Span::new(1, 2), "y".into())],
+        ));
         assert_eq!(splice_fixes(src, &[both]), ("ab".into(), 0));
     }
 

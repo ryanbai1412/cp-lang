@@ -254,12 +254,7 @@ fn parse(db: &Db, file: FileId, module: &str) -> FileItems {
                 .map(|l| (within(l.span), l.message.clone()))
                 .collect(),
             fixes: (d.fixes.iter())
-                .map(|f| cpl_base::msg::Fix {
-                    title: f.title.clone(),
-                    edits: (f.edits.iter())
-                        .map(|(s, t)| (within(*s), t.clone()))
-                        .collect(),
-                })
+                .map(|f| f.map_locations(|s| within(*s)))
                 .collect(),
             ..Msg::at(within(d.span), Msg::verdict(d.code, d.message.clone()))
         }

@@ -333,10 +333,8 @@ impl Infer<'_> {
                 "`Str(x)` makes a word of characters; the text of a `{shown}` is its `Show`, `\"{{x}}\"`"
             ));
             if let Some(arg) = arg {
-                msg.fixes.push(cpl_base::msg::Fix {
-                    title: format!("write `\"{{{arg}}}\"`"),
-                    edits: vec![(at, format!("\"{{{arg}}}\""))],
-                });
+                msg.fixes
+                    .push(cpl_base::msg::Fix::replace(at, &format!("\"{{{arg}}}\"")));
             }
             return self.push_said(msg);
         }

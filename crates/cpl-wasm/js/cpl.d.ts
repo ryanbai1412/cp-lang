@@ -49,6 +49,8 @@ export interface LspDiagnostic {
   code: string;
   source: string;
   message: string;
+  data?: number;
+  details?: { headline: string; notes: string[]; help: string | null; helpIsFix: boolean };
 }
 
 export type RunResult =

@@ -5,7 +5,7 @@
 > {"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"untitled:a","languageId":"cpl","version":1,"text":"let x: Int = \"𝄞\"\nprint(x)\n"}}}
 < []
 < []
-< [{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"diagnostics":[{"code":"E0502","codeDescription":{"href":"https://cp-lang.org/errors/E0502"},"data":0,"message":"`𝄞` is not ASCII; a string literal holds single-byte ASCII characters only\nhelp: Char is one byte and Str is a flat array of Char; there is no UTF-8","range":{"end":{"character":18,"line":0},"start":{"character":14,"line":0}},"severity":1,"source":"cpl"}],"uri":"untitled:a","version":1}}]
+< [{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"diagnostics":[{"code":"E0502","codeDescription":{"href":"https://cp-lang.org/errors/E0502"},"data":0,"details":{"headline":"`𝄞` is not ASCII; a string literal holds single-byte ASCII characters only","help":"Char is one byte and Str is a flat array of Char; there is no UTF-8","helpIsFix":false,"notes":[]},"message":"`𝄞` is not ASCII; a string literal holds single-byte ASCII characters only\nhelp: Char is one byte and Str is a flat array of Char; there is no UTF-8","range":{"end":{"character":18,"line":0},"start":{"character":14,"line":0}},"severity":1,"source":"cpl"}],"uri":"untitled:a","version":1}}]
 > {"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"untitled:a","version":2},"contentChanges":[{"range":{"start":{"line":0,"character":13},"end":{"line":0,"character":19}},"text":"1"}]}}
 < []
 > {"jsonrpc":"2.0","id":2,"method":"textDocument/hover","params":{"textDocument":{"uri":"untitled:a"},"position":{"line":1,"character":6}}}

@@ -106,7 +106,7 @@ impl Parser<'_> {
         self.postfix();
         let end = self.prev_token().map_or(cast.end, |t| t.span.end);
         let whole = group_end == Some(end);
-        let mut diag = msgs::foreign::C_CAST
+        let diag = msgs::foreign::C_CAST
             .error(cast, &[])
             .with_help(shape.say(&[]));
         let edits = if whole {
@@ -117,11 +117,8 @@ impl Parser<'_> {
                 (Span::point(end), ")".to_string()),
             ]
         };
-        diag.fixes.push(cpl_diag::Fix {
-            title: habits::C_CAST.say(&[ty]),
-            edits,
-        });
-        self.diagnostics.push(diag);
+        self.diagnostics
+            .push(diag.with_write(&format!("{ty}(...)"), edits));
         true
     }
 
@@ -150,8 +147,7 @@ impl Parser<'_> {
         if self.at(T::Mut) {
             let both = Span::new(let_at.start, self.span().end);
             let err = msgs::stmt::LET_MUT.error(both, &[]);
-            self.diagnostics
-                .push(err.with_fix("write `var`", both, "var"));
+            self.diagnostics.push(err.with_replacement(both, "var"));
             self.bump();
         }
     }
@@ -166,7 +162,7 @@ impl Parser<'_> {
         self.diagnostics.push(
             (msgs::foreign::LET_KEYWORD.error(kw, &[&self.text()]))
                 .with_help(habits::C_AUTO.say(&[]))
-                .with_fix(habits::WRITE.say(&[&"let"]), kw, "let"),
+                .with_replacement(kw, "let"),
         );
         self.let_stmt(at);
     }
@@ -264,7 +260,7 @@ impl Parser<'_> {
         } else {
             (msgs::foreign::PYTHON_TERNARY.error(sign, &[]))
                 .with_help(habits::PYTHON_TERNARY.say(&[]))
-                .with_fix(habits::WRITE.say(&[&ours]), whole, &ours)
+                .with_replacement(whole, &ours)
         };
         self.diagnostics.push(diag);
     }
@@ -283,7 +279,7 @@ impl Parser<'_> {
         self.diagnostics.push(
             (msgs::foreign::FOR_OF.error(word, &[]))
                 .with_help(habits::FOR_OF.say(&[]))
-                .with_fix(habits::WRITE.say(&[&"in"]), word, "in"),
+                .with_replacement(word, "in"),
         );
         self.bump_as(T::In);
         true
@@ -544,11 +540,7 @@ impl Parser<'_> {
         self.diagnostics.push(
             (msgs::foreign::KEYWORD_ARG.error(eq, &[]))
                 .with_help(habits::KEYWORD_ARG.say(&[]))
-                .with_fix(
-                    habits::WRITE.say(&[&ours]),
-                    Span::new(self.span().start, self.nth_span(2).start),
-                    &ours,
-                ),
+                .with_replacement(Span::new(self.span().start, self.nth_span(2).start), &ours),
         );
         true
     }
@@ -593,7 +585,7 @@ impl Parser<'_> {
         self.diagnostics.push(
             (msgs::foreign::RUST_CLOSURE.error(bars, &[]))
                 .with_help(habits::RUST_CLOSURE.say(&[]))
-                .with_fix(habits::WRITE.say(&[&ours]), bars, &ours),
+                .with_replacement(bars, &ours),
         );
         true
     }
@@ -605,7 +597,7 @@ impl Parser<'_> {
             self.diagnostics.push(
                 (msgs::foreign::ARROW_LAMBDA.error(arrow, &[]))
                     .with_help(habits::ARROW_LAMBDA.say(&[]))
-                    .with_fix(habits::WRITE.say(&[&"=>"]), arrow, "=>"),
+                    .with_replacement(arrow, "=>"),
             );
         } else if !self.at(T::Pipe) {
             return false;
@@ -661,7 +653,7 @@ impl Parser<'_> {
             false => format!("print({})", args.join(", ")),
         };
         if ends_line && (spaced || args.is_empty()) {
-            diag = diag.with_fix(habits::WRITE.say(&[&ours]), whole, &ours);
+            diag = diag.with_replacement(whole, &ours);
         }
         self.diagnostics.push(diag);
         true

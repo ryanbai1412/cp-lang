@@ -244,8 +244,7 @@ impl<'a> Infer<'a> {
         let edits = vec![(self.b.item.at(Span::new(l.start, r.end)), new.clone())];
         let msg = self.sink.last_mut()?;
         msg.help = Some(cpl_diag::habits::KEYED_FIND.say(&[&new]));
-        let title = cpl_diag::habits::WRITE.say(&[&new]);
-        msg.fixes.push(cpl_base::msg::Fix { title, edits });
+        msg.fixes.push(cpl_base::msg::Fix::write(&new, None, edits));
         Some(())
     }
     /// `m.count(k)` whose argument does not fit, on a receiver `in` tests: C++ counts a key's
@@ -273,10 +272,7 @@ impl<'a> Infer<'a> {
             return;
         }
         let new = cpl_diag::habits::keyed_count(&self.text(arg.at), &self.text(at));
-        let fix = cpl_base::msg::Fix {
-            title: cpl_diag::habits::WRITE.say(&[&new]),
-            edits: vec![(self.b.item.at(span), new.clone())],
-        };
+        let fix = cpl_base::msg::Fix::replace(self.b.item.at(span), &new);
         let msg = &mut said[0];
         msg.help = Some(cpl_diag::habits::KEYED_COUNT.say(&[&new]));
         msg.fixes.push(fix);
@@ -385,12 +381,13 @@ impl<'a> Infer<'a> {
                 None
             };
         if let Some((help, call, edits)) = found {
-            let fix = cpl_base::msg::Fix {
-                title: cpl_diag::habits::WRITE.say(&[&call]),
-                edits: (edits.into_iter())
+            let fix = cpl_base::msg::Fix::write(
+                &call,
+                None,
+                (edits.into_iter())
                     .map(|(at, t)| (self.b.item.at(at), t))
                     .collect(),
-            };
+            );
             let msg = &mut said[0];
             msg.help = Some(help);
             msg.fixes.push(fix);
@@ -412,10 +409,8 @@ impl<'a> Infer<'a> {
         let (tests, len) = cpl_diag::habits::EMPTY_BY_LEN;
         let sized = self.member_named(rt, self.syms.get(len)).is_some();
         (sized && tests.contains(&name.text)).then(|| {
-            let fix = cpl_base::msg::Fix {
-                title: cpl_diag::habits::UNKNOWN_MEMBER_5.say(&[]),
-                edits: vec![(self.b.item.at(name.span), format!("{len} == 0"))],
-            };
+            let fix =
+                cpl_base::msg::Fix::replace(self.b.item.at(name.span), &format!("{len} == 0"));
             (
                 cpl_diag::habits::UNKNOWN_MEMBER_4.say(&[&self.show(rt)]),
                 fix,
@@ -447,13 +442,8 @@ impl<'a> Infer<'a> {
         }
         let test = cpl_diag::habits::flipped_test(&self.text(arg.at));
         let written = format!("{}.{}({test})", self.text(base), f.name);
-        let fix = cpl_base::msg::Fix {
-            title: cpl_diag::habits::WRITE.say(&[&written]),
-            edits: vec![(
-                self.b.item.at(Span::new(base.start, span.end)),
-                written.clone(),
-            )],
-        };
+        let fix =
+            cpl_base::msg::Fix::replace(self.b.item.at(Span::new(base.start, span.end)), &written);
         Some((cpl_diag::habits::PARTITION_POINT.say(&[&written]), fix))
     }
     /// `a.begin()` on the list or string role's struct: C++'s iterator at the start is the index
@@ -475,13 +465,8 @@ impl<'a> Infer<'a> {
         if !(listed && call?.is_empty() && words.contains(&name.text)) {
             return None;
         }
-        let fix = cpl_base::msg::Fix {
-            title: cpl_diag::habits::WRITE.say(&[&start]),
-            edits: vec![(
-                self.b.item.at(Span::new(base.start, span.end)),
-                start.to_string(),
-            )],
-        };
+        let fix =
+            cpl_base::msg::Fix::replace(self.b.item.at(Span::new(base.start, span.end)), start);
         Some((cpl_diag::habits::ITERATOR_INDEX.say(&[]), fix))
     }
     /// `s.isdigit()` on the string role's struct, where a `Char` getter returning `Bool` is named
@@ -510,13 +495,8 @@ impl<'a> Infer<'a> {
             f.getter && f.params.is_empty() && f.self_ty == Some(Ty::Char) && f.ret == Ty::Bool
         })?;
         let written = cpl_diag::habits::str_test(&self.text(base), &test.name);
-        let fix = cpl_base::msg::Fix {
-            title: cpl_diag::habits::WRITE.say(&[&written]),
-            edits: vec![(
-                self.b.item.at(Span::new(base.start, span.end)),
-                written.clone(),
-            )],
-        };
+        let fix =
+            cpl_base::msg::Fix::replace(self.b.item.at(Span::new(base.start, span.end)), &written);
         Some((cpl_diag::habits::STR_TEST.say(&[&test.name, &written]), fix))
     }
     /// `m.insert(k, v)` on the map role's struct: C++ keeps a key already there, so the call is
@@ -542,13 +522,8 @@ impl<'a> Infer<'a> {
         }
         let (m, k, v) = (self.text(base), self.text(k.at), self.text(v.at));
         let written = cpl_diag::habits::map_insert(&m, &k, &v);
-        let fix = cpl_base::msg::Fix {
-            title: cpl_diag::habits::WRITE.say(&[&written]),
-            edits: vec![(
-                self.b.item.at(Span::new(base.start, span.end)),
-                written.clone(),
-            )],
-        };
+        let fix =
+            cpl_base::msg::Fix::replace(self.b.item.at(Span::new(base.start, span.end)), &written);
         let help = cpl_diag::habits::MAP_INSERT.say(&[&m, &k, &v, &name.text, &written]);
         Some((help, fix))
     }
@@ -571,13 +546,8 @@ impl<'a> Infer<'a> {
             return None;
         }
         let written = cpl_diag::habits::float_text(&self.text(base), &digits);
-        let fix = cpl_base::msg::Fix {
-            title: cpl_diag::habits::WRITE.say(&[&written]),
-            edits: vec![(
-                self.b.item.at(Span::new(base.start, span.end)),
-                written.clone(),
-            )],
-        };
+        let fix =
+            cpl_base::msg::Fix::replace(self.b.item.at(Span::new(base.start, span.end)), &written);
         Some((cpl_diag::habits::FLOAT_TEXT.say(&[&written]), fix))
     }
     /// `a.index(x)` where `a` has positions and no such member: the first key holding `x`.
@@ -599,13 +569,8 @@ impl<'a> Infer<'a> {
         }
         let (recv, x) = (self.text(base), self.text(arg.at));
         let written = cpl_diag::habits::index_of_call(&recv, &x);
-        let fix = cpl_base::msg::Fix {
-            title: cpl_diag::habits::WRITE.say(&[&written]),
-            edits: vec![(
-                self.b.item.at(Span::new(base.start, span.end)),
-                written.clone(),
-            )],
-        };
+        let fix =
+            cpl_base::msg::Fix::replace(self.b.item.at(Span::new(base.start, span.end)), &written);
         Some((cpl_diag::habits::INDEX_OF.say(&[&written]), fix))
     }
     /// `x.m(a)` where `x` has no `m` but `a`'s type has one taking a value like `x`: the call is
@@ -639,13 +604,8 @@ impl<'a> Infer<'a> {
         };
         fns.iter().find(|f| fits(f))?;
         let written = format!("{}.{}({})", self.text(arg.at), name.text, self.text(base));
-        let fix = cpl_base::msg::Fix {
-            title: cpl_diag::habits::WRITE.say(&[&written]),
-            edits: vec![(
-                self.b.item.at(Span::new(base.start, span.end)),
-                written.clone(),
-            )],
-        };
+        let fix =
+            cpl_base::msg::Fix::replace(self.b.item.at(Span::new(base.start, span.end)), &written);
         let help = cpl_diag::habits::JOIN_RECEIVER.say(&[&name.text, &self.show(&at), &written]);
         Some((help, fix))
     }
@@ -669,10 +629,10 @@ impl<'a> Infer<'a> {
         let i = part.filter(|&i| i < n && self.is_tuple(s) && !own)?;
         let text = cpl_diag::msgs::check::UNKNOWN_FIELD_A_TUPLE_HAS_NO.say(&[&name.text]);
         let mut msg = Msg::verdict(cpl_diag::codes::UNKNOWN_FIELD, text);
-        msg.fixes.push(cpl_base::msg::Fix {
-            title: cpl_diag::habits::MEMBER_ADVICE_4.say(&[&i]),
-            edits: vec![(self.b.item.at(name.span), i.to_string())],
-        });
+        msg.fixes.push(cpl_base::msg::Fix::new(
+            cpl_diag::habits::MEMBER_ADVICE_4.say(&[&i]),
+            vec![(self.b.item.at(name.span), i.to_string())],
+        ));
         Some((msg, cpl_diag::habits::MEMBER_ADVICE_3.say(&[&(n - 1)])))
     }
     /// `p.x` on a tuple: its parts have numbers, not names, `.0` to its last.
@@ -721,10 +681,10 @@ impl<'a> Infer<'a> {
         let (shown, trn) = (self.show(&s.ty), self.items.t(tr).name.clone());
         let text = cpl_diag::msgs::check::MISSING_IMPL_DOES_NOT_IMPLEMENT.say(&[&shown, &trn]);
         let mut msg = Msg::verdict(cpl_diag::codes::MISSING_IMPL, text);
-        msg.fixes.push(cpl_base::msg::Fix {
-            title: cpl_diag::habits::LIST_IN_2.say(&[&scan]),
-            edits: vec![(self.b.item.at(Span::new(x.span.start, s.span.end)), scan)],
-        });
+        msg.fixes.push(cpl_base::msg::Fix::new(
+            cpl_diag::habits::LIST_IN_2.say(&[&scan]),
+            vec![(self.b.item.at(Span::new(x.span.start, s.span.end)), scan)],
+        ));
         let help = Some(cpl_diag::habits::LIST_IN.say(&[]));
         Some(Self::error_said(span, self.fail_help(span, msg, help)))
     }

@@ -148,13 +148,13 @@ impl Infer<'_> {
         let span = self.at(e);
         let text = cpl_diag::msgs::check::CANNOT_USED_DIRECTLY_CONDITION.say(&[]);
         let mut msg = Msg::verdict(cpl_diag::codes::QUESTION_IN_CONDITION, text);
-        msg.fixes.push(cpl_base::msg::Fix {
-            title: "treat `None` as false".to_string(),
-            edits: vec![(
+        msg.fixes.push(cpl_base::msg::Fix::new(
+            "treat `None` as false",
+            vec![(
                 self.b.item.at(span),
                 format!("({}) ?? false", self.text(span)),
             )],
-        });
+        ));
         Some(self.fail(at, msg))
     }
 

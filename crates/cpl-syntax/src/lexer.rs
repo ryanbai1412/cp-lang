@@ -809,10 +809,7 @@ impl<'a> Lexer<'a> {
                 let span = Span::new(start as u32, self.pos as u32);
                 let mut diag = cpl_diag::msgs::lexer::CONCAT_PLUS_PLUS.error(span, &[]);
                 diag.help = Some("replace `++` with `+`".into());
-                diag.fixes.push(cpl_diag::Fix {
-                    title: "replace `++` with `+`".into(),
-                    edits: vec![(span, "+".into())],
-                });
+                diag.fix("replace `++` with `+`", span, "+");
                 self.out.diagnostics.push(diag);
                 self.push(Plus, start);
                 return;
@@ -959,7 +956,7 @@ impl<'a> Lexer<'a> {
                     cpl_diag::msgs::lexer::C_INT_SUFFIX
                         .error(at, &[&text, &&text[digits.len()..]])
                         .with_help(format!("every integer is an `Int`: write `{digits}`"))
-                        .with_fix(format!("write `{digits}`"), at, digits.to_string()),
+                        .with_replacement(at, digits),
                 );
                 self.push(TokenKind::Int, start);
                 return;
@@ -1220,10 +1217,8 @@ impl<'a> Lexer<'a> {
             .iter()
             .map(|span| (*span, span.text(self.src).replace('\t', "    ")))
             .collect();
-        diag.fixes.push(cpl_diag::Fix {
-            title: "replace tabs with spaces".into(),
-            edits,
-        });
+        diag.fixes
+            .push(cpl_diag::Fix::new("replace tabs with spaces", edits));
         self.out.diagnostics.push(diag);
     }
 }

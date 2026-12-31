@@ -12,3 +12,7 @@
 {"jsonrpc":"2.0","id":2,"method":"textDocument/codeAction","params":{"textDocument":{"uri":"untitled:c"},"range":{"start":{"line":1,"character":6},"end":{"line":1,"character":11}},"context":{"diagnostics":[]}}}
 
 {"jsonrpc":"2.0","method":"textDocument/didClose","params":{"textDocument":{"uri":"untitled:c"}}}
+
+// Fix rows preview the whole expression even when the edit only inserts a suffix.
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"untitled:d","languageId":"cpl","version":1,"text":"let xs = [3, 1, 2]\nprint(xs.max())\n"}}}
+{"jsonrpc":"2.0","id":3,"method":"textDocument/codeAction","params":{"textDocument":{"uri":"untitled:d"},"range":{"start":{"line":1,"character":6},"end":{"line":1,"character":14}},"context":{"diagnostics":[]}}}

@@ -106,10 +106,8 @@ impl<'a> Lexer<'a> {
         let mut d = cpl_diag::msgs::lexer::NO_MAIN
             .error(span(begin, begin + line.len()), &[])
             .with_help(habits::C_MAIN.say(&[]));
-        d.fixes.push(cpl_diag::Fix {
-            title: habits::C_MAIN_2.say(&[]),
-            edits,
-        });
+        d.fixes
+            .push(cpl_diag::Fix::new(habits::C_MAIN_2.say(&[]), edits));
         self.out.diagnostics.push(d);
         self.c_main = Some((width as u32, close, close_end));
         self.pos = end;

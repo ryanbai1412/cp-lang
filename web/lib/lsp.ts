@@ -13,13 +13,19 @@ type Message = { id?: number; method?: string; params?: Record<string, unknown>;
 /** What the server's `initialize` reply advertises. */
 export type Capabilities = Record<string, unknown>;
 
+export type QuickFix = {
+  title: string;
+  preview?: { code: string; when?: string };
+  apply: () => void;
+};
+
 /** A diagnostic placed in its document's current text, by UTF-16 offset. */
 export interface Placed {
   from: number;
   to: number;
   diagnostic: LspDiagnostic;
   /** Its quick fixes, each applied by a button on the diagnostic. */
-  fixes?: { title: string; apply: () => void }[];
+  fixes?: QuickFix[];
 }
 
 // One change sent for a document: `[from, to)` of the text before it became `length` long.

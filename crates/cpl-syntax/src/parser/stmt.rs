@@ -480,7 +480,7 @@ impl Parser<'_> {
         let err = msgs::stmt::BINDER_NEEDS_LET.error(at, &[]);
         let fix = Span::point(at.start);
         self.diagnostics
-            .push(err.with_fix("write `let`", fix, "let "));
+            .push(err.with_write("let", vec![(fix, "let ".into())]));
         self.start(NodeKind::LetCond);
         self.pattern();
         self.bump();
@@ -579,7 +579,7 @@ impl Parser<'_> {
             .map_or(and.start, |t| t.span.end);
         let err = msgs::syntax::AND_LET.error(and, &[]);
         let fix = Span::new(prev, and.end);
-        self.diagnostics.push(err.with_fix("write `,`", fix, ","));
+        self.diagnostics.push(err.with_replacement(fix, ","));
         self.start(NodeKind::Error);
         self.bump();
         self.finish();

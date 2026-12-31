@@ -76,13 +76,14 @@ impl Infer<'_> {
             let field = self.text(Span::new(span.start, name.span.end));
             let read = format!("{field}[{inner}]");
             msg.help = Some(cpl_diag::msgs::check::INDEX_FIELD.say(&[&read]));
-            msg.fixes.push(cpl_base::msg::Fix {
-                title: format!("write `{read}`"),
-                edits: vec![(
+            msg.fixes.push(cpl_base::msg::Fix::write(
+                &read,
+                None,
+                vec![(
                     self.b.item.at(Span::new(name.span.end, span.end)),
                     format!("[{inner}]"),
                 )],
-            });
+            ));
         }
         let said = self.fail(span, msg);
         Self::error_said(span, said)
@@ -92,13 +93,14 @@ impl Infer<'_> {
         let read = self.text(Span::new(span.start, name.span.end));
         let mut msg = Msg::verdict(cpl_diag::codes::NOT_CALLABLE, said.say(&[&name.text]));
         msg.help = Some(cpl_diag::msgs::check::READ_GETTER_BARE.say(&[&read]));
-        msg.fixes.push(cpl_base::msg::Fix {
-            title: format!("write `{read}`"),
-            edits: vec![(
+        msg.fixes.push(cpl_base::msg::Fix::write(
+            &read,
+            None,
+            vec![(
                 self.b.item.at(Span::new(name.span.end, span.end)),
                 String::new(),
             )],
-        });
+        ));
         let said = self.fail(span, msg);
         Self::error_said(span, said)
     }

@@ -154,12 +154,13 @@ impl Infer<'_> {
             let (before, after) = if grouped { ("(", ")") } else { ("", "") };
             let open = format!("{before}{left}");
             let close = format!("{right}{suffix}{after}");
-            let title = format!("write `{open}{x}{close}`: {told}");
+            let code = format!("{open}{x}{close}");
             let mut edits = vec![(end.clone(), close)];
             if !open.is_empty() {
                 edits.insert(0, (start.clone(), open));
             }
-            msg.fixes.push(cpl_base::msg::Fix { title, edits });
+            msg.fixes
+                .push(cpl_base::msg::Fix::write(&code, Some(told), edits));
         };
         // `xs[i]` also checks a parameter. Only an argument written as one is a value slot.
         let offer = match fallback {

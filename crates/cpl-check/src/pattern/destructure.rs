@@ -54,12 +54,9 @@ impl Infer<'_> {
         let code = said.code.unwrap_or(cpl_diag::codes::TYPE_MISMATCH);
         let mut msg = Msg::verdict(code, text);
         if let Some(fix) = said.fix {
-            let write = cpl_diag::habits::WRITE.say(&[&fix]);
-            msg.help = Some(write.clone());
-            msg.fixes.push(cpl_base::msg::Fix {
-                title: write,
-                edits: vec![(self.b.item.at(Span::new(end, end)), fix)],
-            });
+            let action = cpl_base::msg::Fix::replace(self.b.item.at(Span::new(end, end)), &fix);
+            msg.help = Some(action.title.clone());
+            msg.fixes.push(action);
         }
         Some(self.fail(at, msg))
     }

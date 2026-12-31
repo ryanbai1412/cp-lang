@@ -168,8 +168,7 @@ impl Parser<'_> {
             (Span::point(start), "mut ".to_string()),
         ];
         let err = msgs::syntax::AMP_MUT_PARAM.error(amp, &[]);
-        self.diagnostics
-            .push(err.with_edits("write `mut x: T`", edits));
+        self.diagnostics.push(err.with_write("mut x: T", edits));
         self.start(NodeKind::Error);
         self.bump();
         self.bump();
@@ -196,12 +195,13 @@ impl Parser<'_> {
             let err = msgs::syntax::LENDS_ARROW.error(at, &[]);
             let fix = Span::new(at.start, at.start);
             self.diagnostics
-                .push(err.with_fix("write `-> lends`", fix, "-> "));
+                .push(err.with_write("-> lends", vec![(fix, "-> ".into())]));
         } else {
             if half {
                 let err = msgs::syntax::HALF_ARROW.error(self.span(), &[]);
                 let fix = Span::point(self.span().start);
-                self.diagnostics.push(err.with_fix("write `->`", fix, "-"));
+                self.diagnostics
+                    .push(err.with_write("->", vec![(fix, "-".into())]));
             }
             self.bump();
         }
