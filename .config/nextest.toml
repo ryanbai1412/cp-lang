@@ -45,7 +45,7 @@ priority = 50
 # dev VM (12-31, after the per-scope tables landed), past the 5-min cap, so land timed it out
 # with the other 792 tests green. Its time is the check lane's to bring down.
 [[profile.gate.overrides]]
-filter = 'package(cpl-driver) & test(=slow_scope_views_are_the_collected_views)'
+filter = 'package(cpl-driver) & test(/::slow_scope_views_are_the_collected_views$/)'
 slow-timeout = { period = "60s", terminate-after = 10 }
 
 # scripts/test-times.py --write: every test's time, for the tools lane's
