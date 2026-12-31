@@ -6084,7 +6084,7 @@ core-07/entry-max-key-is-the-source-key.cp	run	canonical	pass
 core-07/entry-max-key-is-the-source-key.cp	run	cpp	pass	
 core-07/entry-max-key-is-the-source-key.cp	run	engine	pass	
 core-07/entry-max-key-is-the-source-key.cp	run	interp	pass	
-core-07/entry-never-reads-as-its-key.cp	check	next	wrong-accept	wanted E0302 on line 5, ran and printed: 
+core-07/entry-never-reads-as-its-key.cp	check	next	pass	E0302: expected `Int`, found `Char`
 core-07/entry-of-run-time-range-compares-as-int.cp	check	next	pass	
 core-07/entry-of-run-time-range-compares-as-int.cp	run	canonical	pass	
 core-07/entry-of-run-time-range-compares-as-int.cp	run	cpp	pass	
