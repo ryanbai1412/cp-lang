@@ -35,7 +35,6 @@ algebra.Op	example
 algebra.Op.folds	example, cost
 algebra.Op.lift	example, cost
 algebra.Op.op	summary, example, cost
-algebra.Ordering	example
 algebra.RangeApply	example
 algebra.RangeApply.apply	example, cost
 algebra.RangeFold	example
