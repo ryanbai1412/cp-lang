@@ -5469,7 +5469,7 @@ core-06/generator-lockstep-via-list.cp	run	canonical	pass
 core-06/generator-lockstep-via-list.cp	run	cpp	pass	
 core-06/generator-lockstep-via-list.cp	run	engine	pass	
 core-06/generator-lockstep-via-list.cp	run	interp	pass	
-core-06/generator-no-zip.cp	check	next	pass	E0606: `Gen<Int>` does not implement `Positional`
+core-06/generator-no-zip.cp	check	next	pass	E0606: `Gen<Int>` does not implement `Positional` = help: `zip`'s parameter `b` is `B`, where `B: Positional<U>`
 core-06/generator-steering-item-taken-whole.cp	check	next	pass	
 core-06/generator-steering-item-taken-whole.cp	run	canonical	pass	
 core-06/generator-steering-item-taken-whole.cp	run	cpp	pass	
