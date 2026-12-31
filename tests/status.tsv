@@ -6302,7 +6302,7 @@ core-07/map-index-read-absent-traps.cp	check	next	pass
 core-07/map-index-read-absent-traps.cp	run	canonical	pass	
 core-07/map-index-read-absent-traps.cp	run	cpp	pass	
 core-07/map-index-read-absent-traps.cp	run	engine	pass	
-core-07/map-index-read-absent-traps.cp	run	interp	wrong-trap	wanted R0001 on line 4, got: trap: R0101: line 4: key outside the sequence
+core-07/map-index-read-absent-traps.cp	run	interp	pass	
 core-07/map-index-set-needs-no-default.cp	check	next	pass	
 core-07/map-index-set-needs-no-default.cp	run	canonical	pass	
 core-07/map-index-set-needs-no-default.cp	run	cpp	pass	

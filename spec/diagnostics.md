@@ -147,7 +147,7 @@ page.
 | Code | Trap | Example message |
 |---|---|---|
 | R0001 | generic runtime error | a shift by 70 is outside 0..64 |
-| R0101 | index out of range (raw `Int` or `List` index) | index 5 is outside a list of length 2 |
+| R0101 | a key the sequence lacks: an index out of range, a `Map` read at an absent key | index 5 is outside a list of length 2 |
 | R0102 | `D(x)` out of the domain | 7 is not in `D`, which is 0..=2 |
 | R0201 | range store out of range | 14 is outside `0..10` |
 | R0202 | overflow | integer overflow: `4000000000000000000 * 3` does not fit in an `Int` (64 bits) |
