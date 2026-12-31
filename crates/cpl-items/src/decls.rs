@@ -825,13 +825,8 @@ impl Decls {
         self.operator_fn_of(self.sym(text)?, binary)
     }
     pub(crate) fn operator_fn_of(&self, op: Sym, binary: bool) -> Option<FnId> {
-        if let Some(&(_, f)) = self.op_fns.iter().find(|(o, _)| *o == op) {
-            return (self.f(f).params.len() == usize::from(binary) + 1).then_some(f);
-        }
-        self.operator_traits_of(op).find_map(|tr| {
-            let (_, m) = self.operator_method_of(tr)?;
-            (self.f(m).params.len() == usize::from(binary)).then_some(m)
-        })
+        let traits = self.operator_traits_of(op);
+        crate::views::operator_fn_in(self, &self.op_fns, traits, op, binary)
     }
     /// The trait `@literal(op)` marks: `"[]"` a list literal builds through, `"[;]"` an array fill.
     pub fn literal_trait(&self, op: &str) -> Option<TraitId> {
@@ -867,9 +862,7 @@ impl Decls {
         (self.operator_method_of(tr)).map(|(n, m)| (self.text(n), m))
     }
     pub(crate) fn operator_method_of(&self, tr: TraitId) -> Option<(Sym, FnId)> {
-        (self.traits[tr].methods.iter())
-            .min_by_key(|&(_, &m)| self.fns[m].at)
-            .map(|(&n, &m)| (n, m))
+        crate::views::operator_method_in(self, tr)
     }
     /// Each binary operator's fn, for `type_of(+)`.
     /// `Domain`'s getters by name, which a range type's end `D.m` names.
@@ -904,16 +897,7 @@ impl Decls {
     /// Trait `tr`'s yielding method every impl writes, or with `own` the one with a default
     /// body yielding the same that an impl may write its own of (not `hits`, yielding pairs).
     pub(crate) fn walk_of(&self, tr: TraitId, own: bool) -> Option<(Sym, FnId)> {
-        let yields = |f: FnId| self.f(f).region.as_ref().map(|r| r.1.clone());
-        let mut ms: Vec<(Sym, FnId)> = (self.traits[tr].methods.iter())
-            .filter_map(|(&n, &f)| yields(f).map(|_| (n, f)))
-            .collect();
-        ms.sort_by(|a, b| self.text(a.0).cmp(self.text(b.0)));
-        let walk = ms.iter().find(|p| self.f(p.1).bodiless());
-        let want = walk.and_then(|p| yields(p.1));
-        let fits = |f| !own || want.is_none() || yields(f) == want;
-        ms.into_iter()
-            .find(|&(_, f)| self.f(f).bodiless() != own && fits(f))
+        crate::views::walk_in(self, tr, own)
     }
 
     /// The iteration role's yielding method with a default body (`each`), which a type may

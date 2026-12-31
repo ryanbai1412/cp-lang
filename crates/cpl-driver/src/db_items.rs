@@ -522,14 +522,18 @@ impl views::RoleRows for DbItems<'_> {
         })
     }
     fn binary_operator(&self, op: Sym) -> Option<FnId> {
-        self.answer(Read::RoleRowsBinaryOperator(op), |w| {
-            <Decls as views::RoleRows>::binary_operator(w, op)
-        })
+        let roles = self.roles();
+        let traits = (roles.operators.iter())
+            .filter(|(o, _)| *o == op)
+            .map(|(_, t)| *t);
+        views::operator_fn_in(self, &roles.op_fns, traits, op, true)
     }
     fn unary_operator(&self, op: Sym) -> Option<FnId> {
-        self.answer(Read::RoleRowsUnaryOperator(op), |w| {
-            <Decls as views::RoleRows>::unary_operator(w, op)
-        })
+        let roles = self.roles();
+        let traits = (roles.operators.iter())
+            .filter(|(o, _)| *o == op)
+            .map(|(_, t)| *t);
+        views::operator_fn_in(self, &roles.op_fns, traits, op, false)
     }
     fn operator_traits(&self, op: Sym) -> Vec<TraitId> {
         let roles = self.roles();
@@ -537,28 +541,20 @@ impl views::RoleRows for DbItems<'_> {
         of.map(|(_, t)| *t).collect()
     }
     fn operator_method(&self, tr: TraitId) -> Option<(Sym, FnId)> {
-        self.answer(Read::RoleRowsOperatorMethod(tr), |w| {
-            <Decls as views::RoleRows>::operator_method(w, tr)
-        })
+        views::operator_method_in(self, tr)
     }
     fn literal_trait(&self, op: Sym) -> Option<TraitId> {
         let roles = self.roles();
         (roles.literals.iter()).find_map(|(o, t)| (*o == op).then_some(*t))
     }
     fn walk(&self, tr: TraitId) -> Option<(Sym, FnId)> {
-        self.answer(Read::RoleRowsWalk(tr), |w| {
-            <Decls as views::RoleRows>::walk(w, tr)
-        })
+        views::walk_in(self, tr, false)
     }
     fn own_walk(&self, tr: TraitId) -> Option<(Sym, FnId)> {
-        self.answer(Read::RoleRowsOwnWalk(tr), |w| {
-            <Decls as views::RoleRows>::own_walk(w, tr)
-        })
+        views::walk_in(self, tr, true)
     }
     fn role_member(&self, m: RoleMember) -> Option<(Sym, FnId)> {
-        self.answer(Read::RoleRowsRoleMember(m), |w| {
-            <Decls as views::RoleRows>::role_member(w, m)
-        })
+        views::role_member_in(self, m)
     }
     fn is_operator_trait(&self, tr: TraitId) -> bool {
         self.roles().operators.iter().any(|(_, t)| *t == tr)

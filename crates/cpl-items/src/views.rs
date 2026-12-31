@@ -20,7 +20,10 @@ mod methods;
 mod recv;
 pub use methods::{member_names, Methods};
 pub use recv::RecvHead;
+mod roles;
 mod shapes;
+pub(crate) use roles::{fn_slot, role_fn_of, role_struct_of};
+pub use roles::{operator_fn_in, operator_method_in, role_member_in, walk_in};
 
 /// What a written type is converted against, each table read by key, while Decls still builds.
 pub trait TypeTables: Texts + Shapes + RoleStructs {
@@ -113,51 +116,6 @@ pub trait MarkSearches {
 pub trait RoleStructs {
     /// The struct filling role `r`: `Optional`, `List`, the `@role(cuts)` struct.
     fn role_struct(&self, r: Role) -> Option<StructId>;
-}
-
-/// The struct `roles` and `sugar` say fills role `r`.
-pub(crate) fn role_struct_of(roles: &Roles, sugar: &Sugar, r: Role) -> Option<StructId> {
-    match r {
-        Role::Option => roles.option,
-        Role::Recipe => roles.recipe,
-        Role::Cuts => roles.cut,
-        Role::Pack => roles.pack,
-        Role::Interactor => roles.interactor,
-        Role::List => sugar.list,
-        Role::Str => sugar.str,
-        Role::Map => sugar.map,
-        Role::Array => sugar.array,
-        _ => None,
-    }
-}
-
-pub(crate) fn role_fn_of(roles: &Roles, sugar: &Sugar, r: Role) -> Option<FnId> {
-    let mut roles = roles.clone();
-    let mut sugar = *sugar;
-    *fn_slot(&mut roles, &mut sugar, r)?
-}
-
-/// The slot of fn role `r`, or `None` when a fn cannot fill it (`trace` is a list).
-pub(crate) fn fn_slot<'a>(
-    roles: &'a mut Roles,
-    sugar: &'a mut Sugar,
-    r: Role,
-) -> Option<&'a mut Option<FnId>> {
-    Some(match r {
-        Role::Print => &mut roles.print,
-        Role::Write => &mut roles.write,
-        Role::Todo => &mut roles.todo,
-        Role::Debug => &mut roles.debug,
-        Role::Alphabet => &mut roles.alphabet,
-        Role::Fail => &mut roles.fail,
-        Role::Fields => &mut roles.fields,
-        Role::Interpolation => &mut roles.interpolate,
-        Role::VariantCheck => &mut roles.variant_check,
-        Role::VariantTag => &mut roles.variant_tag,
-        Role::StrLiteral => &mut sugar.str_literal,
-        Role::RangeLiteral => &mut sugar.range_literal,
-        _ => return None,
-    })
 }
 
 /// The shapes of the structs, each read by key: a struct's sets, defaults, fields and variants,

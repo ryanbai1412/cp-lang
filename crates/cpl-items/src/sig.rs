@@ -308,6 +308,8 @@ pub struct RoleTable {
     pub operators: Vec<(Sym, crate::ty::TraitId)>,
     pub operator_methods: std::collections::BTreeMap<crate::ty::TraitId, Sym>,
     pub literals: Vec<(Sym, crate::ty::TraitId)>,
+    /// Each `@operator` fn, by the operator it is.
+    pub op_fns: Vec<(Sym, crate::ty::FnId)>,
 }
 
 impl Eq for RoleTable {}
@@ -320,9 +322,11 @@ impl RoleTable {
             operators: f.operators.clone(),
             operator_methods: f.operator_methods.clone(),
             literals: f.literals.clone(),
+            op_fns: Vec::new(),
         }
     }
     pub fn add_fn(&mut self, f: crate::ty::FnId, facts: &crate::decls::FnFacts) {
+        self.op_fns.extend(facts.ops.iter().map(|o| (*o, f)));
         for r in &facts.roles {
             if *r == cpl_ty::roles::Role::Trace {
                 self.roles.trace.push(f);

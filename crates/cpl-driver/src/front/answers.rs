@@ -256,10 +256,17 @@ impl Query for RolesOf {
     const STAGE: Topic = Topic::Decls;
     fn compute(db: &Computing<Self>, scope: &Self::Key) -> Result<Self::Value, DbError> {
         let lib = db.get::<StdLibAnswers>(&())?.0;
-        let mut table = cpl_items::sig::RoleTable::of_facts(&lib.facts);
         if let Scope::Std = scope {
+            let mut table = cpl_items::sig::RoleTable::of_facts(&lib.facts);
+            for item in &lib.items {
+                let sig = db.get::<SignatureOf>(&(Scope::Std, item.clone()))?.0;
+                for (f, _, facts) in &sig.fns {
+                    table.op_fns.extend(facts.ops.iter().map(|o| (*o, *f)));
+                }
+            }
             return Ok(Shared(Arc::new(table)));
         }
+        let mut table = Arc::unwrap_or_clone(db.get::<RolesOf>(&Scope::Std)?.0);
         let std = db.get::<StdIndexed>(&())?.names;
         let rows = db.get::<ItemRowsOf>(scope)?.0;
         let own = rows
