@@ -15,8 +15,8 @@ factory fast.
 
 ## Goals
 
-- **Ship continuously.** Hundreds of commits land on `main` every hour, and
-  a usable edge release comes out at least hourly.
+- **Ship continuously.** Target a tested edge release within ten minutes
+  of a push to `main`, including queue and publication time.
 - **Operate in hours, not days.** Plans, checkpoints and estimates are in
   hours. A week of human-team work is roughly one agent-day.
 - **Nobody waits.** Every lane always has unblocked work. A lane that is
