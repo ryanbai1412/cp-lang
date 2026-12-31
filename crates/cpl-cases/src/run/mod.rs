@@ -129,6 +129,36 @@ pub fn all_cases(root: &Path) -> Vec<(String, PathBuf)> {
     cases
 }
 
+// A recorded interpreter timeout can coexist with a passing engine or C++
+// verdict. Decide whether to retry on the row that timed out under load.
+fn lost_pass(listed: &status::Rows, id: &str, rows: &[Said]) -> bool {
+    rows.iter().any(|row| {
+        row.verdict == "timeout"
+            && listed
+                .get(&status::Key::new(id, row.stage, row.config))
+                .is_some_and(|held| held.verdict == "pass")
+    })
+}
+
+#[test]
+fn a_known_interpreter_timeout_does_not_hide_an_engine_load_timeout() {
+    let listed = status::Rows::from([
+        (
+            status::Key::new("x", "check", "next"),
+            status::Row::new("timeout", ""),
+        ),
+        (
+            status::Key::new("x", "run", "engine"),
+            status::Row::new("pass", ""),
+        ),
+    ]);
+    let timed = check("timeout", String::new());
+    let engine = |v| run("engine", v, String::new());
+    assert!(lost_pass(&listed, "x", &[timed.clone(), engine("timeout")]));
+    assert!(!lost_pass(&listed, "x", &[timed.clone(), engine("pass")]));
+    assert!(!lost_pass(&listed, "x", &[timed, engine("split")]));
+}
+
 /// Each case's verdict and how long it took, the cases the last full run timed slowest (else
 /// those [`crate::shard::COSTS`] says cost most) started first, so no slow case is left running
 /// alone at the end.
@@ -151,15 +181,15 @@ pub fn longest_first(root: &Path, cases: &[(String, PathBuf)]) -> Vec<(Vec<Said>
     verdicts.sort_by_key(|(i, _)| *i);
     // A listed pass that timed out under a full machine's load gets one run alone, so a
     // load timeout is not a lost pass; a real timeout times out again.
-    let passing = status::passing(&status::read(&root.join(STATUS)));
+    let listed = status::read(&root.join(STATUS));
     for (i, v) in &mut verdicts {
-        let timed_out = v.0.iter().any(|r| r.verdict == "timeout");
-        if timed_out && passing.contains(&cases[*i].0) {
+        let (id, path) = &cases[*i];
+        if lost_pass(&listed, id, &v.0) {
             let started = std::time::Instant::now();
-            let rows = rows_within(&cases[*i].1, None);
-            if !rows.iter().any(|r| r.verdict == "timeout") {
+            let rows = rows_within(path, None);
+            if !lost_pass(&listed, id, &rows) {
                 let now = rows.iter().map(|r| r.verdict).collect::<Vec<_>>().join(",");
-                let line = crate::health::flaky(&cases[*i].0, "load", "timeout", &now);
+                let line = crate::health::flaky(id, "load", "timeout", &now);
                 LOAD_FLAKY.lock().unwrap().push(line);
             }
             *v = (rows, v.1 + started.elapsed());
