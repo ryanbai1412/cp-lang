@@ -344,9 +344,9 @@ impl Query for StructHeadOf {
         let row = |scope: &Scope, item: &ItemId| -> Result<_, DbError> {
             let sig = db.get::<SignatureOf>(&(scope.clone(), item.clone()))?.0;
             let row = sig.structs.iter().find(|(x, _, _)| x == s);
-            Ok(Shared(Arc::new(
-                row.map(|(_, r, _)| cpl_items::sig::StructHead::of_row(r)),
-            )))
+            Ok(Shared(Arc::new(row.map(|(_, r, x)| {
+                cpl_items::sig::StructHead::of_row(r, x.arity.clone())
+            }))))
         };
         if let Some(item) = db.get::<RowOwnersOf>(&Scope::Std)?.0.of_struct(*s) {
             return row(&Scope::Std, item);

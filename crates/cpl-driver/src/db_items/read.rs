@@ -125,7 +125,6 @@ reads! { d;
     MarkSearchesMarkedFromOp(a0: StructId) => <Decls as views::MarkSearches>::marked_from_op(d, *a0).to_vec();
     MarkSearchesTraces(a0: FnId) => <Decls as views::MarkSearches>::traces(d, *a0);
     MarkSearchesPatternOf(a0: StructId) => <Decls as views::MarkSearches>::pattern_of(d, *a0);
-    ShapesByArity(a0: StructId, a1: usize) => <Decls as views::Shapes>::by_arity(d, *a0, *a1);
     ShapesTuple(a0: usize) => <Decls as views::Shapes>::tuple(d, *a0);
     ShapesRecord(a0: Vec<Sym>) => <Decls as views::Shapes>::record(d, a0);
     ShapesRecordFields(a0: StructId) => <Decls as views::Shapes>::record_fields(d, *a0);
@@ -390,9 +389,7 @@ fn fn_read(rows: &SigRows, r: &Read) -> Result<Option<Got>, DbError> {
 
 /// A struct's read its signature answers, if it is one.
 fn struct_read(rows: &SigRows, r: &Read) -> Result<Option<Got>, DbError> {
-    Ok(if let Read::ShapesByArity(s, n) = r {
-        rows.of_struct(*s, &|_, x| got(x.by_arity(*s, *n)))?
-    } else if let Read::ItemErrorsStructErrors(s) = r {
+    Ok(if let Read::ItemErrorsStructErrors(s) = r {
         rows.of_struct(*s, &|_, x| got(x.errors.clone()))?
     } else {
         None
@@ -515,11 +512,11 @@ mod tests {
             Read::FnFactsWritesCache,
         ];
         let reads = (d.fns.ids().flat_map(|f| fn_reads.map(|r| r(f))))
-            .chain(d.structs.ids().flat_map(|s| {
-                [Read::ItemsS(s), Read::ItemErrorsStructErrors(s)]
-                    .into_iter()
-                    .chain((0..4).map(move |n| Read::ShapesByArity(s, n)))
-            }))
+            .chain(
+                d.structs
+                    .ids()
+                    .flat_map(|s| [Read::ItemsS(s), Read::ItemErrorsStructErrors(s)].into_iter()),
+            )
             .chain(
                 d.traits
                     .ids()

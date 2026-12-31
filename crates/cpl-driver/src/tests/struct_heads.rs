@@ -13,7 +13,9 @@ fn std_struct_heads_are_its_rows() {
     for r in &reads {
         for (s, h) in struct_heads(r, 0) {
             n += 1;
-            let row = ids.contains(&s).then(|| StructHead::of_row(&d.structs[s]));
+            let row = ids
+                .contains(&s)
+                .then(|| StructHead::of_row(&d.structs[s], d.struct_arity.get(&s).cloned()));
             if row.as_ref() != Some(&h) {
                 wrong.push(format!("{}: {:?} vs {:?}", h.name, row, h));
             }

@@ -29,12 +29,18 @@ pub struct StructHead {
     pub values: Vec<i64>,
     /// Its fields' names, in order.
     pub fields: Vec<Sym>,
+    /// The first struct of a name: each struct of the name and its parameter count, when another
+    /// has a different count (R02.11.4).
+    pub arity: Option<Vec<(StructId, usize)>>,
 }
 
 impl StructHead {
     /// What row `r` says of its struct's head: a struct no item writes (a record) has only a
     /// row until records are made by content (items.md 2c).
-    pub fn of_row(r: &crate::decls::StructDecl) -> StructHead {
+    pub fn of_row(
+        r: &crate::decls::StructDecl,
+        arity: Option<Vec<(StructId, usize)>>,
+    ) -> StructHead {
         StructHead {
             name: r.name.clone(),
             generics: r.generics.clone(),
@@ -45,6 +51,7 @@ impl StructHead {
             variants: r.variants.clone(),
             values: r.values.clone(),
             fields: r.fields.iter().map(|(f, _)| *f).collect(),
+            arity,
         }
     }
 }
@@ -85,7 +92,27 @@ pub fn struct_heads(read: &ModuleRead, salt: u64) -> Vec<(StructId, StructHead)>
             | Form::Other(_) => {}
         }
     }
+    siblings(&mut out);
     out
+}
+
+/// The first struct of each name learns its siblings: each later one of a count no earlier one
+/// has (one of the same count is a duplicate, said where it is declared).
+fn siblings(heads: &mut [(StructId, StructHead)]) {
+    let mut first: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
+    for k in 0..heads.len() {
+        let n = heads[k].1.generics.len();
+        let Some(&f) = first.get(&heads[k].1.name) else {
+            first.insert(heads[k].1.name.clone(), k);
+            continue;
+        };
+        let (fid, fn_) = (heads[f].0, heads[f].1.generics.len());
+        let id = heads[k].0;
+        let arity = heads[f].1.arity.get_or_insert_with(|| vec![(fid, fn_)]);
+        if !arity.iter().any(|(_, c)| *c == n) {
+            arity.push((id, n));
+        }
+    }
 }
 
 /// The `at`-th struct `item` declares.
@@ -128,6 +155,7 @@ fn head(syms: &Syms, item: &ItemId, sd: &StructForm) -> StructHead {
         variants: Vec::new(),
         values: Vec::new(),
         fields: sd.fields.iter().map(|f| f.name).collect(),
+        arity: None,
     }
 }
 

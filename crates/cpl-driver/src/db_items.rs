@@ -633,9 +633,12 @@ impl views::Shapes for DbItems<'_> {
             .collect()
     }
     fn by_arity(&self, s: StructId, n: usize) -> StructId {
-        self.answer(Read::ShapesByArity(s, n), |w| {
-            <Decls as views::Shapes>::by_arity(w, s, n)
-        })
+        let head = self.head(s);
+        let arity = head
+            .as_ref()
+            .and_then(|h| h.arity.as_deref())
+            .unwrap_or(&[]);
+        arity.iter().find(|(_, k)| *k == n).map_or(s, |(o, _)| *o)
     }
     fn tuple(&self, n: usize) -> Option<StructId> {
         self.answer(Read::ShapesTuple(n), |w| {
