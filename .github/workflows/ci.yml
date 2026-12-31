@@ -92,6 +92,9 @@ jobs:
     name: site build
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # The `ci` profile: release's opt-level, built in about two thirds of the time.
+    env:
+      CPL: ${{ github.workspace }}/target/ci/cpl
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-rust
@@ -107,7 +110,7 @@ jobs:
       # The gate and the highlight test list corpus files with scripts/corpus.py.
       - uses: astral-sh/setup-uv@v6
       # Built first: the install generates the editor's name tables from `cpl doc`.
-      - run: cargo build --release -p cpl-cli
+      - run: cargo build --profile ci -p cpl-cli
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter cp-lang-web build
       # After gen-ref: every `cp` block of the generated reference is `cpl fmt`'s layout.
