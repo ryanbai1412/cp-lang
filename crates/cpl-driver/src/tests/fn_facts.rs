@@ -9,7 +9,7 @@ use cpl_items::views::{FnFacts, Items};
 use cpl_ty::ty::FnId;
 
 /// Each of `d`'s fns and items whose signature read differs from `d`'s answer.
-fn differ(db: &crate::Db, scope: &Scope, d: &Decls) -> Vec<String> {
+pub(super) fn differ(db: &crate::Db, scope: &Scope, d: &Decls) -> Vec<String> {
     let read = |r: Read| db.get::<DeclRead>(&(scope.clone(), r)).unwrap();
     let mut wrong = Vec::new();
     for f in d.fns.ids() {
@@ -45,40 +45,4 @@ fn differ(db: &crate::Db, scope: &Scope, d: &Decls) -> Vec<String> {
         }
     }
     wrong
-}
-
-/// For std and for every program that imports, nests modules or memoizes.
-#[test]
-fn slow_fn_facts_read_from_signatures_are_the_collected_ones() {
-    use crate::front::items::Source;
-    use crate::linked::Declared;
-    let db = crate::tests::warm();
-    let std = db.get::<crate::front::StdDecls>(&()).unwrap();
-    let wrong = differ(&db, &Scope::Std, &std.0.d);
-    assert!(wrong.is_empty(), "std: {:?}", &wrong[..wrong.len().min(5)]);
-    let root = cpl_base::ids::FileId::new(cpl_items::modules::PROGRAM);
-    let (mut bad, mut n) = (Vec::new(), 0);
-    for p in super::scope_names::programs() {
-        let src = std::fs::read_to_string(&p).unwrap();
-        db.set::<Source>(root.clone(), src.into()).unwrap();
-        let Ok(d) = db.get::<Declared>(&root) else {
-            continue;
-        };
-        n += 1;
-        let wrong = differ(&db, &Scope::Program(root.clone()), &d.0);
-        if !wrong.is_empty() {
-            bad.push(format!(
-                "{}: {:?}",
-                p.display(),
-                &wrong[..wrong.len().min(3)]
-            ));
-        }
-    }
-    assert!(n > 1000, "{n}");
-    assert!(
-        bad.is_empty(),
-        "{} differ:\n{}",
-        bad.len(),
-        bad[..bad.len().min(5)].join("\n")
-    );
 }

@@ -47,37 +47,12 @@ fn differs(got: &ImplIndex, d: &Decls) -> Vec<String> {
     out
 }
 
-/// For std and for every program that imports, nests modules or memoizes.
-#[test]
-fn slow_impls_are_the_collected_lookups() {
-    use crate::front::answers::ImplsOf;
-    use crate::front::items::Source;
-    use crate::front::queries::Scope;
-    use crate::linked::Declared;
-    let db = crate::tests::warm();
-    let std = db.get::<crate::front::StdDecls>(&()).unwrap();
-    let got = db.get::<ImplsOf>(&Scope::Std).unwrap().0;
-    assert_eq!(differs(&got, &std.0.d), Vec::<String>::new(), "std");
-    let root = cpl_base::ids::FileId::new(cpl_items::modules::PROGRAM);
-    let (mut wrong, mut n) = (Vec::new(), 0);
-    for p in super::scope_names::programs() {
-        let src = std::fs::read_to_string(&p).unwrap();
-        db.set::<Source>(root.clone(), src.into()).unwrap();
-        let Ok(d) = db.get::<Declared>(&root) else {
-            continue;
-        };
-        n += 1;
-        let got = db.get::<ImplsOf>(&Scope::Program(root.clone())).unwrap().0;
-        let bad = differs(&got, &d.0);
-        if !bad.is_empty() {
-            wrong.push(format!("{}: {bad:?}", p.display()));
-        }
-    }
-    assert!(n > 1000, "{n}");
-    assert!(
-        wrong.is_empty(),
-        "{} differ:\n{}",
-        wrong.len(),
-        wrong[..wrong.len().min(8)].join("\n")
-    );
+/// `impls(scope)` beside the lookups collection made.
+pub(super) fn check(
+    db: &crate::Db,
+    scope: &crate::front::queries::Scope,
+    d: &Decls,
+) -> Vec<String> {
+    let got = db.get::<crate::front::answers::ImplsOf>(scope).unwrap().0;
+    differs(&got, d)
 }

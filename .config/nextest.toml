@@ -38,7 +38,7 @@ priority = 100
 # The longest tests after it (40-90 s each in land 0515d1b531, 12-31) start as soon as
 # they finish: started last, two std-body tests ran alone 74 s past the rest of the run.
 [[profile.gate.overrides]]
-filter = 'binary_id(cpl-cases-bin::corpus_ports) | binary_id(cpl-cases-bin::catalogue) | (package(cpl-driver) & test(/std_bodies::slow_/))'
+filter = 'binary_id(cpl-cases-bin::corpus_ports) | binary_id(cpl-cases-bin::catalogue) | (package(cpl-driver) & test(/(std_bodies|front_equal)::slow_/))'
 priority = 50
 
 # scripts/test-times.py --write: every test's time, for the tools lane's

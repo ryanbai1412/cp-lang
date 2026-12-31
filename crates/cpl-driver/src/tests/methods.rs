@@ -25,41 +25,16 @@ fn collected(d: &Decls) -> MethodIndex {
     want
 }
 
-/// For std and for every program that imports, nests modules or memoizes.
-#[test]
-fn slow_methods_are_the_collected_index() {
-    use crate::front::answers::MethodsOf;
-    use crate::front::items::Source;
-    use crate::front::queries::Scope;
-    use crate::linked::Declared;
-    let db = crate::tests::warm();
-    let std = db.get::<crate::front::StdDecls>(&()).unwrap();
-    let got = db.get::<MethodsOf>(&Scope::Std).unwrap().0;
-    let want = collected(&std.0.d);
-    assert!(*got == want, "std: {got:?}\nvs {want:?}");
-    let root = cpl_base::ids::FileId::new(cpl_items::modules::PROGRAM);
-    let (mut wrong, mut n) = (Vec::new(), 0);
-    for p in super::scope_names::programs() {
-        let src = std::fs::read_to_string(&p).unwrap();
-        db.set::<Source>(root.clone(), src.into()).unwrap();
-        let Ok(d) = db.get::<Declared>(&root) else {
-            continue;
-        };
-        n += 1;
-        let got = db
-            .get::<MethodsOf>(&Scope::Program(root.clone()))
-            .unwrap()
-            .0;
-        let want = collected(&d.0);
-        if *got != want {
-            wrong.push(format!("{}: {got:?}\nvs {want:?}", p.display()));
-        }
-    }
-    assert!(n > 1000, "{n}");
-    assert!(
-        wrong.is_empty(),
-        "{} differ:\n{}",
-        wrong.len(),
-        wrong[..wrong.len().min(5)].join("\n")
-    );
+/// `methods(scope)` beside the index collection made.
+pub(super) fn check(
+    db: &crate::Db,
+    scope: &crate::front::queries::Scope,
+    d: &Decls,
+) -> Vec<String> {
+    let got = db.get::<crate::front::answers::MethodsOf>(scope).unwrap().0;
+    let want = collected(d);
+    (*got != want)
+        .then(|| format!("methods: {got:?}\nvs {want:?}"))
+        .into_iter()
+        .collect()
 }
