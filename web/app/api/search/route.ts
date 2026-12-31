@@ -23,8 +23,12 @@ function row(c: StructuredData['contents'][number]): StructuredData['contents'][
   return { ...c, content: content.split('\n').at(-1)!.replace(/\s+/g, ' ') };
 }
 
+// A heading is a result's line too (`Adapters (each makes a view: O(1), lazy)`).
+const heads = (data: StructuredData) =>
+  data.headings.map((h) => ({ ...h, content: plainMathSpans(h.content) }));
+
 function rows(data: StructuredData): StructuredData {
-  return { headings: data.headings, contents: data.contents.map(row) };
+  return { headings: heads(data), contents: data.contents.map(row) };
 }
 
 // Generated reference pages index their headings (one per item), the page
@@ -37,7 +41,7 @@ function rows(data: StructuredData): StructuredData {
 function brief(data: StructuredData, tables: boolean): StructuredData {
   const seen = new Set<string>();
   return {
-    headings: data.headings.filter((h) => !seen.has(h.content) && seen.add(h.content)),
+    headings: heads(data).filter((h) => !seen.has(h.content) && seen.add(h.content)),
     contents: data.contents.flatMap((c) => {
       const r = row(c);
       if (!c.heading || c.heading === 'start-here') return [r];
