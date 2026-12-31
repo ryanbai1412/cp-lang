@@ -11,13 +11,17 @@ const INCLUDES: &str = r##"#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cerrno>
+#ifndef _WIN32
 #include <pthread.h>
 #include <csignal>
+#endif
 #include <cstring>
 #include <unistd.h>
 #include <new>
 #include <vector>
 #include <string>
+#include <string_view>
+#include <type_traits>
 #include <utility>
 "##;
 
@@ -139,8 +143,8 @@ static int cpl_at = 0; static std::string* cpl_capture = nullptr;
 /// `ops::cpp_trap_pieces` writes.
 /// `cpl_segv` runs uninstrumented: ASan would warn that its `_exit` leaves from the signal stack.
 /// `cpl_sp` is the stack words the calls running take (`run::Stack`); a `cpl_frame` gives its
-/// call's words back as it leaves. The ASan hook defines no name the program says: the
-/// toolchain calls it, so it is always printed.
+/// call's words back as it leaves. The alternate signal stack and ASan hook belong to
+/// the POSIX stack guard. MinGW has neither sigaltstack nor sigaction.
 const STACK: Rows = &[
     (
         &["cpl_fail"],
@@ -163,35 +167,30 @@ const STACK: Rows = &[
 "##,
     ),
     (
-        &["cpl_altstack"],
-        r##"static char cpl_altstack[1 << 16];
-"##,
-    ),
-    (
-        &["cpl_segv"],
-        r##"__attribute__((no_sanitize_address)) static void cpl_segv(int) {
+        &[
+            "cpl_guard_stack",
+            "cpl_altstack",
+            "cpl_segv",
+            "__asan_default_options",
+        ],
+        r##"#ifndef _WIN32
+static char cpl_altstack[1 << 16];
+__attribute__((no_sanitize_address)) static void cpl_segv(int) {
     // Only `write` is safe here: the line goes after the trace through its buffer (`cpl_tput`).
     cpl_tput(CPL_HOST_OVERFLOW[cpl_host_got], strlen(CPL_HOST_OVERFLOW[cpl_host_got]));
     cpl_tflush();
     _exit(CPL_HOST_OVERFLOW_EXIT);
 }
-"##,
-    ),
-    (
-        &[],
-        r##"#ifdef __SANITIZE_ADDRESS__
+#ifdef __SANITIZE_ADDRESS__
 extern "C" const char* __asan_default_options() { return "handle_segv=0:handle_sigbus=0:use_sigaltstack=0"; }
 #endif
-"##,
-    ),
-    (
-        &["cpl_guard_stack"],
-        r##"static void cpl_guard_stack() {
+static void cpl_guard_stack() {
     stack_t ss; ss.ss_sp = cpl_altstack; ss.ss_size = sizeof cpl_altstack; ss.ss_flags = 0;
     sigaltstack(&ss, nullptr);
     struct sigaction sa; memset(&sa, 0, sizeof sa); sa.sa_handler = cpl_segv; sa.sa_flags = SA_ONSTACK;
     sigaction(SIGSEGV, &sa, nullptr); sigaction(SIGBUS, &sa, nullptr);
 }
+#endif
 "##,
     ),
 ];

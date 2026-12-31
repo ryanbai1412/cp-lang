@@ -353,10 +353,10 @@ const KEYWORDS: &[&str] = &[
 ];
 
 /// The C++ text of `c`, its names spelled as `spelling` says.
-pub(crate) fn print(c: &C, style: Style, spelling: &Spelling) -> String {
+pub(crate) fn print(c: &C, style: Style, spelling: &Spelling, column: &mut usize) -> String {
     let names = &spelling.names;
     let spell = |n| names.get(&n).cloned().unwrap_or_else(|| symbol(n));
-    write(&c.0, style, &spell, &spelling.words)
+    write(&c.0, style, &spell, &spelling.words, column)
 }
 
 /// How a token stream is written out.
@@ -368,12 +368,17 @@ pub enum Style {
     Compact,
 }
 
+/// MinGW GCC 10 can crash tracking macro expansions on very long lines. Break between
+/// tokens only, carrying the compact column across parts (even short fns add up).
+const COMPACT_WIDTH: usize = 2048;
+
 /// `toks` as C++ text, each `Name` spelled by `spell`.
-pub(crate) fn write(
+fn write(
     toks: &[Tok],
     style: Style,
     spell: &dyn Fn(Name) -> String,
     words: &BTreeMap<String, String>,
+    column: &mut usize,
 ) -> String {
     let mut out = String::new();
     let mut depth = 0usize;
@@ -398,11 +403,12 @@ pub(crate) fn write(
             }
             Tok::Nl => continue,
             Tok::Pre(p) => {
-                if !out.is_empty() && !out.ends_with('\n') {
+                if *column > 0 && !out.ends_with('\n') {
                     out.push('\n');
                 }
                 out += p;
                 out.push('\n');
+                *column = 0;
                 last.clear();
                 continue;
             }
@@ -412,6 +418,10 @@ pub(crate) fn write(
             if style == Style::Readable && out.ends_with("    ") && last.is_empty() {
                 out.truncate(out.len() - 4);
             }
+        }
+        if style == Style::Compact && *column > 0 && *column + text.len() + 1 > COMPACT_WIDTH {
+            out.push('\n');
+            *column = 0;
         }
         if !out.is_empty() && !out.ends_with('\n') && !out.ends_with(' ') {
             let spaced = matches!(
@@ -424,9 +434,11 @@ pub(crate) fn write(
                     && text.bytes().next().is_some_and(word));
             if (style == Style::Readable && spaced) || joins(&last, &text) {
                 out.push(' ');
+                *column += 1;
             }
         }
         out += &text;
+        *column += text.len();
         depth += usize::from(text == "{");
         before = std::mem::replace(&mut last, text);
     }
@@ -476,7 +488,28 @@ mod tests {
             Style::Compact,
             &|n| format!("{n:?}"),
             &BTreeMap::new(),
+            &mut 0,
         )
+    }
+
+    #[test]
+    fn compact_wraps_across_parts_without_splitting_tokens() {
+        let statement = "puts(\"literal with spaces\");";
+        let part = C::from(statement.repeat(50).as_str());
+        let mut column = 0;
+        let mut text = String::new();
+        for _ in 0..3 {
+            text += &print(&part, Style::Compact, &Spelling::default(), &mut column);
+        }
+        assert!(text.lines().all(|line| line.len() <= COMPACT_WIDTH));
+        assert_eq!(text.replace('\n', ""), statement.repeat(150));
+        assert_eq!(
+            lex(&text)
+                .iter()
+                .filter(|t| matches!(t, Tok::Lit(_)))
+                .count(),
+            150
+        );
     }
 
     #[test]
@@ -523,7 +556,7 @@ mod tests {
         let f = c!("int {}() {{ S x{{}}; {} }}", Name::Fn(0), &body);
         let spell = |n: Name| format!("{n:?}").to_lowercase().replace(['(', ')'], "");
         assert_eq!(
-            write(&f.0, Style::Compact, &spell, &BTreeMap::new()),
+            write(&f.0, Style::Compact, &spell, &BTreeMap::new(), &mut 0),
             "int fn0(){S x{};return local3+1;}"
         );
     }
@@ -544,7 +577,8 @@ mod tests {
             Style::Compact,
             &|_| String::new(),
             &BTreeMap::new(),
-        ) + &print(&c, Style::Compact, &s);
+            &mut 0,
+        ) + &print(&c, Style::Compact, &s, &mut 0);
         assert_eq!(text.matches("int64_t").count(), 1, "{text}");
         assert!(
             text.starts_with("#define ") && !text.contains("int64_t a"),
@@ -564,7 +598,7 @@ mod tests {
             let strip =
                 |ts: Vec<Tok>| -> Vec<Tok> { ts.into_iter().filter(|t| *t != Tok::Nl).collect() };
             assert_eq!(
-                strip(lex(&write(&toks, style, &spell, &BTreeMap::new()))),
+                strip(lex(&write(&toks, style, &spell, &BTreeMap::new(), &mut 0))),
                 strip(toks.clone()),
                 "{style:?}"
             );

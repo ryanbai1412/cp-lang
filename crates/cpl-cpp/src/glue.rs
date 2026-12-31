@@ -97,7 +97,7 @@ mod tests {
         let pieces = crate::runtime::pieces(&Limits::default());
         let run = |program: &str| {
             let c = used(&pieces, &[&C::from(program)]);
-            print(&c, Style::Readable, &Spelling::default())
+            print(&c, Style::Readable, &Spelling::default(), &mut 0)
         };
         let none = run("int main() { return 0; }");
         let fail = run("int main() { cpl_fail(CPL_OVERFLOW); }");

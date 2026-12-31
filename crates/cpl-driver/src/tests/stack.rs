@@ -366,7 +366,39 @@ fn a_cell_write_stores_in_place_with_no_closure() {
 /// The C++ built without the sanitizers, as a fn from a run's input to its stdout and stderr.
 fn cpp_run(cpp: &str) -> impl Fn(&str) -> (String, String) {
     let flags = ["-std=c++17", "-O1", "-w", "-pthread", "-x", "c++"];
-    let (bin, _) = cxx::build(cpp.as_bytes(), &flags).expect("g++ builds it");
+    cpp_run_with(cpp, &flags)
+}
+
+/// Exercise the judge's main-thread entry on Linux too. Poison the POSIX calls so
+/// a regression fails even when the host's headers happen to provide them.
+#[test]
+fn windows_multitest_uses_the_linkers_stack() {
+    let src = "@!multitest
+var (a, d, l, r, k): (Int, Int, Int, Int, Int) = read()
+for i in 0..k:
+    if l <= a <= r:
+        a = r + 1
+    if i == k - 1:
+        print(a)
+    a += d
+";
+    let c = compile(src, &Roots::std(), false, None, Checks::NONE).expect("compiles");
+    let flags = ["-std=c++17", "-D_WIN32", "-O1", "-x", "c++"];
+    // Load libstdc++'s own threading and signal declarations before poisoning the names.
+    let cpp = format!(
+        "#include <string>\n#include <csignal>\n\
+         #pragma GCC poison sigaltstack sigaction pthread_create\n{}",
+        c.cpp()
+    );
+    let run = cpp_run_with(&cpp, &flags);
+    assert_eq!(
+        run("2\n3 2 3 7 1\n1 2 3 7 3\n"),
+        ("8\n10\n".into(), String::new())
+    );
+}
+
+fn cpp_run_with(cpp: &str, flags: &[&str]) -> impl Fn(&str) -> (String, String) {
+    let (bin, _) = cxx::build(cpp.as_bytes(), flags).expect("g++ builds it");
     move |input: &str| {
         use std::io::Write;
         let mut p = (std::process::Command::new(&bin))

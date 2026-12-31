@@ -58,8 +58,9 @@ pub fn parts(
         .take_while(|t| matches!(t, Tok::Pre(_) | Tok::Nl))
         .count();
     runtime.splice(heads..heads, spelling.defines().0);
+    let mut column = 0;
     (out.iter())
-        .map(|(n, c)| (n.clone(), tokens::print(c, style, &spelling)))
+        .map(|(n, c)| (n.clone(), tokens::print(c, style, &spelling, &mut column)))
         .collect()
 }
 
@@ -89,15 +90,44 @@ fn sections(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
         let f = &funcs[i];
         out.push((format!("fn {}", f.name), e.func(i, f, &stack)));
     }
-    // Spec 9.6: the run's `Limits::stack` runs out as `run::Stack` counts it. `main` runs on a
-    // thread with `Limits::host_stack` of host stack, so the count, not the host, says when; a
-    // machine that will not give it, or a run that outgrows it anyway, is a `HostFailure`.
+    // Both entry points use the same counted stack. On Windows the judge sets the main
+    // thread's stack at link time. On POSIX we request Limits::host_stack on a new thread
+    // and install the overflow handler there, before entering the program.
     let base = tokens::text(format!("{}ULL", stack.base()));
-    stmt!(s, "static void* cpl_main(void*) {{ cpl_guard_stack(); cpl_sp = {}; {}(); fflush(stdout); cpl_tflush(); return nullptr; }}", base, Name::Fn(p.main));
     stmt!(
         s,
-        "int main(int argc, char** argv) {{ pthread_attr_t a; pthread_t t; pthread_attr_init(&a); cpl_args(argc, argv); for (; cpl_host_got < CPL_HOST_TRIED; cpl_host_got++) {{ pthread_attr_setstacksize(&a, (size_t)CPL_HOST_TRIES[cpl_host_got]); if (!pthread_create(&t, &a, cpl_main, nullptr)) {{ pthread_join(t, nullptr); return 0; }} }} fputs(CPL_HOST_REFUSED, stderr); return CPL_HOST_REFUSED_EXIT; }}"
+        "static void cpl_main() {{ cpl_sp = {}; {}(); fflush(stdout); cpl_tflush(); }}",
+        base,
+        Name::Fn(p.main)
     );
+    s.push(ENTRY);
     out.push(("main".to_string(), s));
     out
 }
+
+const ENTRY: &str = r#"
+int main(int argc, char** argv) {
+    cpl_args(argc, argv);
+#ifdef _WIN32
+    cpl_main();
+    return 0;
+#else
+    pthread_attr_t a;
+    pthread_t t;
+    pthread_attr_init(&a);
+    for (; cpl_host_got < CPL_HOST_TRIED; cpl_host_got++) {
+        pthread_attr_setstacksize(&a, (size_t)CPL_HOST_TRIES[cpl_host_got]);
+        if (!pthread_create(&t, &a, [](void*) -> void* {
+            cpl_guard_stack();
+            cpl_main();
+            return nullptr;
+        }, nullptr)) {
+            pthread_join(t, nullptr);
+            return 0;
+        }
+    }
+    fputs(CPL_HOST_REFUSED, stderr);
+    return CPL_HOST_REFUSED_EXIT;
+#endif
+}
+"#;
