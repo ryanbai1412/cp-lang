@@ -657,14 +657,15 @@ pub fn fwht<S: IndexedMut<D, T>, D: Domain, T>(
             n_t = n_t + n_t
             m >>= 1
         let inv_n = T.one / n_t
-        unchecked:
-            if inv_n != T.zero:
+        if inv_n != T.zero:
+            unchecked:
                 for i in 0..n: a[ks.nth(i)] = a[ks.nth(i)] * inv_n
-            else:
-                for i in 0..n:
-                    let q = a[ks.nth(i)] / n_t
-                    assert q * n_t == a[ks.nth(i)], "`fwht(inverse: true)` needs every entry divisible by `n`"
-                    a[ks.nth(i)] = q
+        else:
+            // The divisibility test is the contract, so it stays out of `unchecked`.
+            for i in 0..n:
+                let q = a[ks.nth(i)] / n_t
+                assert q * n_t == a[ks.nth(i)], "`fwht(inverse: true)` needs every entry divisible by `n`"
+                a[ks.nth(i)] = q
 
 /// \(O(\log^2 n)\) amortized per step, \(O(n \log^2 n)\) total. Online (relaxed) NTT convolution:
 /// supply `(a[k], b[k])` one step at a time and immediately receive `c[k] = sum_{i=0..=k} a[i] * b[k - i]`.
