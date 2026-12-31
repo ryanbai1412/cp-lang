@@ -5,6 +5,7 @@ import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirro
 import { bracketMatching, HighlightStyle, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language';
 import { blockIndent, typedIndent } from './indent';
 import { type Diagnostic as CmDiagnostic, lintGutter, setDiagnostics } from '@codemirror/lint';
+import { highlightSelectionMatches, searchKeymap } from '@codemirror/search';
 import { EditorState } from '@codemirror/state';
 import {
   drawSelection,
@@ -115,6 +116,10 @@ export function CodeEditor({ value, onChange, onRun, readOnly, live = true, clas
         highlightActiveLineGutter(),
         highlightActiveLine(),
         drawSelection(),
+        // VS Code's multi-cursor: Alt-click adds a cursor, Mod-d the next match (searchKeymap).
+        EditorState.allowMultipleSelections.of(true),
+        EditorView.clickAddsSelectionRange.of((e) => e.altKey),
+        highlightSelectionMatches(),
         history(),
         bracketMatching(),
         indentUnit.of('    '),
@@ -133,6 +138,7 @@ export function CodeEditor({ value, onChange, onRun, readOnly, live = true, clas
           ...closeBracketsKeymap,
           ...defaultKeymap,
           ...historyKeymap,
+          ...searchKeymap,
         ]),
         ...(live && !readOnly ? [lintGutter()] : []),
         ...(live ? [intelligence(prefix, !readOnly, readOnly ? null : { show: showDiagnostics, onLoad: checkOnLoad })] : []),

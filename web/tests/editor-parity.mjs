@@ -77,6 +77,13 @@ if (await fix.isVisible()) {
   if (!fixed.startsWith("use std.graph.{odd_cycle}\n")) fails.push(`add-import button: got ${JSON.stringify(fixed)}`);
 } else fails.push("add-import button: no `add use` button on the unknown name");
 
+// Find is the editor's, as in VS Code, not the browser's page search.
+await reset("let ab = 1\nprint(ab)");
+await page.keyboard.press("ControlOrMeta+f");
+await page.waitForTimeout(200);
+if (!(await page.locator(".cm-search").first().isVisible())) fails.push("find: Mod-f opens no editor search panel");
+await page.keyboard.press("Escape");
+
 // Completion offers an std name outside the module's view, and picking it brings its `use`:
 // as an argument (a plain name) and as a call that opens its own parentheses (a snippet).
 const program = "domain V = 0..3\nlet g: [V]List<V> = [[1], [0, 2], [1]]\n";
