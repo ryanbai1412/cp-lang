@@ -147,7 +147,8 @@ impl<'a> Keep<'a> {
     }
     pub(super) fn run(&mut self) {
         let f = self.f;
-        self.block(&f.body);
+        // The params (a lambda's captures among them) are the caller's: they outlive the body.
+        self.inner(&f.body);
     }
     fn block(&mut self, b: &[Stmt<Ty>]) {
         b.iter().for_each(|s| self.stmt(s));

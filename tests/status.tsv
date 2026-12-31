@@ -13557,7 +13557,7 @@ next/t25_tuples.cp	run	canonical	pass
 next/t25_tuples.cp	run	cpp	pass	
 next/t25_tuples.cp	run	engine	pass	
 next/t25_tuples.cp	run	interp	pass	
-next/t26_capture_escape.cp	check	next	pass	E0603: a value that borrows `a` would be stored in `out`, which outlives it; store a `.clone()`
+next/t26_capture_escape.cp	check	next	pass	E0603: `go` returns a function that uses a `var` of the fn that made it; the variable is gone by then
 next/t27_cap_ref.cp	check	next	pass	
 next/t27_cap_ref.cp	run	canonical	pass	
 next/t27_cap_ref.cp	run	cpp	pass	
