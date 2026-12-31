@@ -6497,7 +6497,7 @@ core-07/product-pairs-every-x-with-every-y.cp	run	canonical	pass
 core-07/product-pairs-every-x-with-every-y.cp	run	cpp	pass	
 core-07/product-pairs-every-x-with-every-y.cp	run	engine	pass	
 core-07/product-pairs-every-x-with-every-y.cp	run	interp	pass	
-core-07/product-second-argument-is-indexed.cp	check	next	pass	E0606: `Gen<Int>` does not implement `Indexed`
+core-07/product-second-argument-is-indexed.cp	check	next	pass	E0606: `Gen<Int>` does not implement `Indexed` = help: `product`'s parameter `b` is `B`, where `B: Indexed<L, U>`
 core-07/push-id-gives-the-new-index.cp	check	next	wrong-reject	check: program:5:9: E0203: `List<Node>` has no member `push_id`
 core-07/range-ends-answer-min-max-count.cp	check	next	pass	
 core-07/range-ends-answer-min-max-count.cp	run	canonical	pass	
@@ -6549,7 +6549,7 @@ core-07/rev-and-filter-keys-walk.cp	run	canonical	pass
 core-07/rev-and-filter-keys-walk.cp	run	cpp	pass	
 core-07/rev-and-filter-keys-walk.cp	run	engine	pass	
 core-07/rev-and-filter-keys-walk.cp	run	interp	pass	
-core-07/rev-does-not-satisfy-indexed.cp	check	next	pass	E0606: `Rev<List<Int>>` does not implement `Indexed`
+core-07/rev-does-not-satisfy-indexed.cp	check	next	pass	E0606: `Rev<List<Int>>` does not implement `Indexed` = help: `size`'s parameter `s` is `A`, where `A: Indexed<1.hidden, 2.hidden>`
 core-07/rev-drop-in-walk-order.cp	check	next	pass	
 core-07/rev-drop-in-walk-order.cp	run	canonical	pass	
 core-07/rev-drop-in-walk-order.cp	run	cpp	pass	
