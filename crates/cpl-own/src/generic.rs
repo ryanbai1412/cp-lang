@@ -5,7 +5,7 @@
 use crate::facts::{BodyFacts, Facts};
 use crate::inputs::Cx;
 use cpl_ir::ir::{Func, FuncKey, Target};
-use cpl_ty::ty::{CloRef, FnId, Holds, Subst, Ty};
+use cpl_ty::ty::{CloRef, FnId, Holds, SetTy, Subst, Ty};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -78,10 +78,9 @@ impl<'a> Bodies<'a> {
             set_lends: Default::default(),
         }
     }
-    /// The types of the fn values the scope's bodies put in global `g`'s `k`-th set: each
-    /// closure injected and each set widened into it (R05.10.17).
-    pub(crate) fn fed(&self, g: usize, k: usize) -> Vec<Ty> {
-        self.ext.fed(g, k)
+    /// What the scope's bodies put in global `g`'s `k`-th fn-value set (R05.10.17).
+    pub(crate) fn global_set(&self, g: usize, k: usize) -> Option<SetTy> {
+        self.ext.global_set(g, k)
     }
     /// Body `k`'s facts: what calling it or holding it as a value tells its reader.
     pub(crate) fn facts(&self, k: &FuncKey) -> Option<Arc<BodyFacts>> {

@@ -3,7 +3,7 @@
 //! reading only these facts of every other body, so an edit inside one body recomputes only
 //! its own item's facts.
 use crate::generic::Bodies;
-use cpl_ir::ir::{FuncKey, EK};
+use cpl_ir::ir::FuncKey;
 use cpl_ty::ty::{FnId, SetTy, Ty};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -30,11 +30,10 @@ pub struct BodyFacts {
     pub(crate) walked: BTreeSet<usize>,
 }
 
-/// One item's facts: each of its bodies', and the fn values it puts in globals' sets.
+/// One item's facts: each of its bodies'.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ItemFacts {
     bodies: BTreeMap<FuncKey, Arc<BodyFacts>>,
-    feeds: BTreeMap<(usize, usize), Vec<Ty>>,
 }
 
 impl ItemFacts {
@@ -42,16 +41,11 @@ impl ItemFacts {
     pub fn body(&self, k: &FuncKey) -> Option<Arc<BodyFacts>> {
         self.bodies.get(k).cloned()
     }
-    /// The types of the fn values the item puts in each global's sets, by (global, set).
-    pub fn feeds(&self) -> &BTreeMap<(usize, usize), Vec<Ty>> {
-        &self.feeds
-    }
 }
 
 impl cpl_base::show::Show for ItemFacts {
     fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
         out.count("bodies", self.bodies.len());
-        out.count("feeds", self.feeds.len());
     }
 }
 
@@ -61,8 +55,9 @@ pub trait Facts {
     fn body(&self, k: &FuncKey) -> Option<Arc<BodyFacts>>;
     /// Whether calling lambda `k`'s fn value returns a value borrowing what it uses (R05.10.18).
     fn lent_result(&self, k: &FuncKey) -> bool;
-    /// The types of the fn values the scope's bodies put in global `g`'s `k`-th set (R05.10.17).
-    fn fed(&self, g: usize, k: usize) -> Vec<Ty>;
+    /// What the scope's bodies put in global `g`'s `k`-th fn-value set (R05.10.17), as the
+    /// checker's summaries of them say.
+    fn global_set(&self, g: usize, k: usize) -> Option<SetTy>;
 }
 
 /// No other body: what an item's own facts are computed against, since they read none.
@@ -75,8 +70,8 @@ impl Facts for Alone {
     fn lent_result(&self, _: &FuncKey) -> bool {
         false
     }
-    fn fed(&self, _: usize, _: usize) -> Vec<Ty> {
-        Vec::new()
+    fn global_set(&self, _: usize, _: usize) -> Option<SetTy> {
+        None
     }
 }
 
@@ -88,13 +83,6 @@ pub(crate) fn item(b: &Bodies) -> ItemFacts {
             continue;
         }
         out.bodies.insert(f.key.clone(), Arc::new(body(b, i)));
-        cpl_ir::ir::visit_exprs(f, &mut |e| {
-            if let (EK::Inject(x) | EK::Widen(x), Ty::Fn(_, _, SetTy::Global(g, k))) =
-                (&e.kind, &e.ty)
-            {
-                out.feeds.entry((*g, *k)).or_default().push(x.ty.clone());
-            }
-        });
     }
     out
 }

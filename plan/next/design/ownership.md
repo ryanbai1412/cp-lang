@@ -33,14 +33,27 @@ never invalidate its readers:
   it touches outside it (globals, captures by position, the fns it calls: `Reach`, this
   design's `effects`, closed by the reader over the callees' facts, so no SCC query), its
   captures' types, whether it takes a fn, whether it is a generator yielding closures over its
-  `var`s, the generators it walks, and the globals it names; and the fn values it puts in
-  globals' sets.
+  `var`s, the generators it walks, and the globals it names.
 - `lent_result(lambda)`: whether calling a lambda's value returns a lend (R05.10.18): the
   lambda's own `Keep` walk, reading others through their answers; lambdas that call each other
   settle as the least fixpoint from none lending (`bottom`).
 - `own_group(item)`: the item's errors, every other body read only through the above;
-  `own_check(scope)` puts all items' errors in one order. `fed(scope)` unions the items' set
-  feeds (R05.10.17).
+  `own_check(scope)` puts all items' errors in one order.
+- `global_sets(scope)`: what the scope's bodies put in each global's fn-value sets
+  (R05.10.17): every item's checker summary (`SetAdds.globals`) joined as link joins them.
+
+**Global sets: one input, two answers (12-31).** Link's `Grown::Global` and ownership's old
+`fed` (a scan of the items' IR for closures injected or widened into a global's set) were
+compared on every conformance case and std's programs: own's members were always a subset
+of the checker's, and 523 of 6126 programs differed. 518 differ only by `AddedAt` members,
+the closures a callee puts in a set it is passed (`add(mut fs, 6)` in
+`n_set_01_closure_added_through_mut_param`); 5 also by a default argument's lambda
+(`merge_sorted`'s `by`). Neither changes ownership's answer: such a closure is checked
+against the callee's written fn type, which says `lends` when it lends (R05.10.18). So the
+input is one fact and ownership now reads it (`global_sets`); the scan is gone. The answers
+stay two, by design: link's set is the closures the bodies it takes put there, instantiated,
+so it depends on reach and runs per program; ownership's must not depend on reach (P3), and
+asks only whether any member lends.
 
 A body edit that keeps its facts reruns 1 `own_facts` and 1 `own_group`.
 

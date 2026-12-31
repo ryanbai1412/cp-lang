@@ -144,33 +144,50 @@ impl Query for LentResult {
     }
 }
 
-/// `fed(scope, build, tops)`: the types of the fn values the scope's bodies put in each
-/// global's sets, by (global, set) (R05.10.17), from every item's facts.
-pub struct Fed;
-impl Query for Fed {
+/// `global_sets(scope, build, tops)`: what the scope's bodies put in each global's fn-value
+/// sets, by (global, set) (R05.10.17): every item's checker summary (`adds.globals`) joined,
+/// as link joins those of the bodies it takes. Ownership reads it whole; link's sets are
+/// what the bodies it reaches put there, instantiated (ownership.md §2).
+pub struct GlobalSets;
+impl Query for GlobalSets {
     type Key = (Scope, Build, bool);
-    type Value = Shared<FedSets>;
-    const NAME: &'static str = "fed";
+    type Value = Shared<Sets>;
+    const NAME: &'static str = "global_sets";
     const STAGE: Topic = Topic::Own;
     fn compute(
         db: &Computing<Self>,
         (scope, build, tops): &Self::Key,
     ) -> Result<Self::Value, DbError> {
-        let mut fed: BTreeMap<(usize, usize), Vec<Ty>> = BTreeMap::new();
+        let typing = build.typing();
+        let mut all = cpl_ty::ty::SetAdds::default();
+        let mut join = |adds: &cpl_ty::ty::SetAdds| {
+            let globals = cpl_ty::ty::SetAdds {
+                globals: adds.globals.clone(),
+                ..Default::default()
+            };
+            cpl_link::join_adds(&mut all, &globals);
+        };
         for g in db.get::<OwnItems>(scope)?.0.iter() {
-            let facts = db.get::<OwnFacts>(&(scope.clone(), build.clone(), *tops, *g))?;
-            for (set, tys) in facts.0.feeds() {
-                fed.entry(*set).or_default().extend(tys.iter().cloned());
+            match (g, scope) {
+                (None, Scope::Program(root)) => {
+                    join(&db.get::<Top>(&(root.clone(), typing.clone()))?.0.adds);
+                }
+                (None, Scope::Std) => {}
+                (Some(f), _) => {
+                    if let Some(a) = db.get::<Body>(&fn_key(db, scope, &typing, *tops, *f))? {
+                        join(&a.0.adds);
+                    }
+                }
             }
         }
-        Ok(Shared(Arc::new(FedSets(fed))))
+        Ok(Shared(Arc::new(Sets(all.globals))))
     }
 }
 
-/// The fn values put in each global's sets, as [`Fed`] answers them.
+/// Each global's fn-value sets, as [`GlobalSets`] answers them.
 #[derive(PartialEq, Eq)]
-pub struct FedSets(BTreeMap<(usize, usize), Vec<Ty>>);
-impl cpl_base::show::Show for FedSets {
+pub struct Sets(BTreeMap<(usize, usize), cpl_ty::ty::SetTy>);
+impl cpl_base::show::Show for Sets {
     fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
         out.count("sets", self.0.len());
     }
@@ -260,12 +277,10 @@ impl cpl_own::Facts for DbFacts<'_> {
         let key = (self.scope.clone(), self.build.clone(), self.tops, k.clone());
         answered(self.db, self.db.get::<LentResult>(&key))
     }
-    fn fed(&self, g: usize, k: usize) -> Vec<Ty> {
+    fn global_set(&self, g: usize, k: usize) -> Option<cpl_ty::ty::SetTy> {
         let key = (self.scope.clone(), self.build.clone(), self.tops);
-        let got = self.db.get::<Fed>(&key).map(Some);
-        let fed = answered_or(self.db, got, None);
-        fed.and_then(|f| f.0 .0.get(&(g, k)).cloned())
-            .unwrap_or_default()
+        let got = self.db.get::<GlobalSets>(&key).map(Some);
+        answered_or(self.db, got, None)?.0 .0.get(&(g, k)).cloned()
     }
 }
 

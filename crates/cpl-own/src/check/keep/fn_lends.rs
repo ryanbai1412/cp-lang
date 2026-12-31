@@ -31,7 +31,8 @@ impl Keep<'_> {
                     return l;
                 }
                 self.b.set_lends.borrow_mut().insert((*g, *k), false);
-                let l = self.b.fed(*g, *k).iter().any(|t| self.lends_fn(t));
+                let set = self.b.global_set(*g, *k);
+                let l = set.is_some_and(|s| self.set_lends(&s));
                 self.b.set_lends.borrow_mut().insert((*g, *k), l);
                 l
             }

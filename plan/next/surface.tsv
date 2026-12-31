@@ -343,8 +343,7 @@ crates/cpl-driver/src/linked/lowered.rs	struct LoweredCopy
 crates/cpl-driver/src/linked/lowered.rs	struct LoweredTop
 crates/cpl-driver/src/linked/lowered.rs	struct MarkedGlobals
 crates/cpl-driver/src/linked/lowered.rs	struct MarkedTop
-crates/cpl-driver/src/linked/own_check.rs	struct Fed
-crates/cpl-driver/src/linked/own_check.rs	struct FedSets
+crates/cpl-driver/src/linked/own_check.rs	struct GlobalSets
 crates/cpl-driver/src/linked/own_check.rs	struct Group
 crates/cpl-driver/src/linked/own_check.rs	struct GroupErrors
 crates/cpl-driver/src/linked/own_check.rs	struct GroupFuncs
@@ -356,6 +355,7 @@ crates/cpl-driver/src/linked/own_check.rs	struct OwnErrors
 crates/cpl-driver/src/linked/own_check.rs	struct OwnFacts
 crates/cpl-driver/src/linked/own_check.rs	struct OwnGroup
 crates/cpl-driver/src/linked/own_check.rs	struct OwnItems
+crates/cpl-driver/src/linked/own_check.rs	struct Sets
 crates/cpl-driver/src/linked/reach.rs	struct CheckReach
 crates/cpl-driver/src/program.rs	enum Verdict
 crates/cpl-driver/src/program.rs	struct Grown
