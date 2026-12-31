@@ -87,6 +87,11 @@ pub enum LimitKind {
 }
 
 impl ProgramApi {
+    /// The C++ the judge builds: what a contestant submits (features/run.md).
+    pub fn cpp(&self) -> String {
+        self.program.cpp()
+    }
+
     /// Runs the program on `input` to its end, a limit or `cancel`.
     pub fn run(&self, input: RunInput, cancel: &Cancel) -> RunResult {
         let out = Capped::new(input.limits.output);

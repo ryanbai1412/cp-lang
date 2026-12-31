@@ -11,7 +11,7 @@ mod uri;
 pub use cpl_api::ANALYSIS_STACK;
 pub use task::{Done, Step, Task};
 
-use cpl_api::{Cancel, Cancelled, Change, RunInput, Workspace};
+use cpl_api::{Cancel, Cancelled, Change, Workspace};
 use cpl_json::{obj, Value};
 use doc::{Doc, Encoding};
 use run::Running;
@@ -48,12 +48,12 @@ enum Job {
         doc: Doc,
         ask: structure::Ask,
     },
-    /// Answers request `id`'s `cpl/run` of `doc` as it was when the request came.
+    /// Answers request `id`'s `cpl/run` or `cpl/build` of `doc` as it was when the request came.
     Run {
         id: Value,
         uri: String,
         doc: Doc,
-        input: RunInput,
+        want: run::Want,
     },
 }
 
@@ -162,7 +162,7 @@ impl Server {
         }
     }
 
-    /// Serves `cpl/run` (lsp.md 9): the native host and the browser's run worker do; the
+    /// Serves `cpl/run` and `cpl/build` (lsp.md 9): the native host and the browser's run worker do; the
     /// browser's language worker does not, so no run holds back its diagnostics.
     pub fn allow_runs(&mut self) {
         self.runs = true;
@@ -202,21 +202,17 @@ impl Server {
                 Ok(Value::Null)
             }
             (State::Running, "initialize") => Err((INVALID_REQUEST, "initialized already")),
-            (State::Running, "cpl/run") if !self.runs => Err((
+            (State::Running, "cpl/run" | "cpl/build") if !self.runs => Err((
                 METHOD_NOT_FOUND,
                 "this server runs no programs; the run worker does",
             )),
-            (State::Running, "cpl/run") => {
+            (State::Running, m @ ("cpl/run" | "cpl/build")) => {
                 let uri = params.at(&["textDocument", "uri"]).as_str();
                 match uri.and_then(|u| self.docs.get(u).map(|d| (u, d))) {
                     Some((uri, doc)) => {
-                        let (uri, doc, input) = (uri.to_string(), doc.clone(), run::input(params));
-                        let job = Job::Run {
-                            id,
-                            uri,
-                            doc,
-                            input,
-                        };
+                        let (uri, doc, want) =
+                            (uri.to_string(), doc.clone(), run::Want::of(m, params));
+                        let job = Job::Run { id, uri, doc, want };
                         self.queue.push_back(job);
                         return None;
                     }
@@ -497,12 +493,9 @@ impl Server {
                     std_root: self.std_root.clone(),
                 },
             },
-            Some(Job::Run {
-                id,
-                uri,
-                doc,
-                input,
-            }) => task::Kind::Run(self.start(id, uri, doc, input)),
+            Some(Job::Run { id, uri, doc, want }) => {
+                task::Kind::Run(self.start(id, uri, doc, want))
+            }
             Some(Job::Diagnose(uri)) => match self.docs.get(&uri) {
                 None => task::Kind::Ready(task::Outcome::Cancelled(None)),
                 Some(d) if self.skipped.contains(&(uri.clone(), d.version)) => {
@@ -561,8 +554,9 @@ impl Server {
         self.taken.remove(&key).and_then(|t| t.work)
     }
 
-    /// Builds a `cpl/run` of `doc` at the revision it was asked at, ready to run anywhere.
-    fn start(&self, id: Value, uri: String, doc: Doc, input: RunInput) -> Running {
+    /// Builds a `cpl/run` or `cpl/build` of `doc` at the revision it was asked at, ready to run
+    /// anywhere.
+    fn start(&self, id: Value, uri: String, doc: Doc, want: run::Want) -> Running {
         let stop = |e: (i64, &'static str)| Err(reply(id.clone(), Err(e)));
         let work = if self.skipped.contains(&(uri.clone(), doc.version)) {
             stop((
@@ -571,7 +565,7 @@ impl Server {
             ))
         } else {
             match run::build(&self.ws.snapshot(), &uri, &doc, self.enc) {
-                Ok(Ok(program)) => Ok((program, input, doc, self.enc)),
+                Ok(Ok(program)) => Ok((program, want, doc, self.enc)),
                 Ok(Err(result)) => Err(reply(id.clone(), Ok(result))),
                 Err(Cancelled) => stop(STALE),
             }
@@ -588,7 +582,7 @@ impl Server {
                 let version = self.docs.get(uri)?.version;
                 ("textDocument/publishDiagnostics", uri, None, version)
             }
-            Job::Run { uri, id, doc, .. } => ("cpl/run", uri, Some(id), doc.version),
+            Job::Run { uri, id, doc, want } => (want.method(), uri, Some(id), doc.version),
             Job::Answer { uri, ask, id, doc } => (ask.method(), uri, Some(id), doc.version),
         };
         Some(Work {

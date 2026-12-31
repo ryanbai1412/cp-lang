@@ -69,5 +69,21 @@ export type RunResult =
 export declare function run(source: string, stdin?: string, limits?: Limits): { result: Promise<RunResult>; cancel(): void };
 
 export declare function warm(): void;
-export declare function runner(wasm?: URL | ArrayBuffer | ArrayBufferView | WebAssembly.Module): Promise<(source: string, stdin?: string, limits?: Limits) => Promise<RunResult>>;
+export declare function runner(wasm?: URL | ArrayBuffer | ArrayBufferView | WebAssembly.Module): Promise<(source: string, stdin?: string, limits?: Limits, method?: 'cpl/run' | 'cpl/build') => Promise<RunResult | BuildResult>>;
+
+/** The `cpl/build` result (lsp.md 9): the C++ a judge takes and its size in bytes. */
+export type BuildResult = { kind: 'diagnostics'; diagnostics: LspDiagnostic[] } | { kind: 'built'; cpp: string; bytes: number };
+
+export declare function build(source: string): { result: Promise<BuildResult>; cancel(): void };
+
+export declare function buildHere(source: string, wasm?: URL | ArrayBuffer | ArrayBufferView | WebAssembly.Module): Promise<BuildResult>;
 export declare function runHere(source: string, stdin?: string, limits?: Limits, wasm?: URL | ArrayBuffer | ArrayBufferView | WebAssembly.Module): Promise<RunResult>;
+
+/** The `cpl/build` result (lsp.md 9): the C++ a judge takes and its size in bytes. */
+export type BuildResult = { kind: 'diagnostics'; diagnostics: LspDiagnostic[] } | { kind: 'built'; cpp: string; bytes: number };
+
+export declare function build(source: string): { result: Promise<BuildResult>; cancel(): void };
+
+export declare function buildHere(source: string, wasm?: URL | ArrayBuffer | ArrayBufferView | WebAssembly.Module): Promise<BuildResult>;
+
+export declare function programHere(method: 'cpl/run' | 'cpl/build', source: string, params: object, wasm?: URL | ArrayBuffer | ArrayBufferView | WebAssembly.Module): Promise<RunResult | BuildResult>;

@@ -109,7 +109,8 @@ keeps its fresh-worker replay and serialised requests). `code-editor.tsx` moves 
 |---|---|
 | `check`, `lint` | pushed diagnostics |
 | `run` with stdin (`runner.tsx`, `exercise.tsx`, `live-code.tsx`) | `cpl/run` on the run worker |
-| `trace`, `stress`, `explain`, `build` | cut: their UI and the Trace smoke step are removed; back in release 2 over `ProgramApi` |
+| `build` (the playground's Build C++ and C++ tab) | `cpl/build` on a run worker: `ProgramApi::cpp` and its size against the source limit (decision 762) |
+| `trace`, `stress`, `explain` | cut: their UI and the Trace smoke step are removed; back in release 2 over `ProgramApi` |
 
 ## 6. Deploy
 

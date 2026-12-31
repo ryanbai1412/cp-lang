@@ -189,6 +189,19 @@ export function warm() {
  * terminates the worker, starts a fresh one warming, and rejects with kind "cancelled".
  */
 export function run(source, stdin = "", limits = {}) {
+  return onRunWorker({ run: { source, stdin, limits } });
+}
+
+/**
+ * The `cpl/build` result of `source` (lsp.md 9): the C++ a judge takes and its size, built on the
+ * run worker in turn with runs. `cancel()` is a run's.
+ */
+export function build(source) {
+  return onRunWorker({ build: { source } });
+}
+
+// `job` (`{ run }` or `{ build }`) on the run worker, after the jobs before it.
+function onRunWorker(job) {
   let cancel;
   const result = new Promise((resolve, reject) => {
     let state = "queued";
@@ -223,11 +236,11 @@ export function run(source, stdin = "", limits = {}) {
           settled();
           if (state !== "running") return;
           state = "over";
-          if (data.ran) return resolve(data.ran);
+          if (data.ran || data.built) return resolve(data.ran ?? data.built);
           drop(r);
           reject(new CplError(data.kind ?? "panic", data.error));
         };
-        r.worker.postMessage({ run: { source, stdin, limits }, wasm });
+        r.worker.postMessage({ ...job, wasm });
       });
     };
     queue = queue.then(turn);
@@ -246,7 +259,7 @@ export async function runner(wasm = WASM) {
   lang.allowRuns();
   lang.handle({ jsonrpc: "2.0", id: 0, method: "initialize", params: {} });
   lang.handle({ jsonrpc: "2.0", method: "initialized", params: {} });
-  return async (source, stdin = "", limits = {}) => {
+  return async (source, stdin = "", limits = {}, method = "cpl/run") => {
     const id = ++version;
     const textDocument = { uri, languageId: "cpl", version, text: source };
     lang.handle(
@@ -254,7 +267,7 @@ export async function runner(wasm = WASM) {
         ? { jsonrpc: "2.0", method: "textDocument/didOpen", params: { textDocument } }
         : { jsonrpc: "2.0", method: "textDocument/didChange", params: { textDocument: { uri, version }, contentChanges: [{ text: source }] } },
     );
-    lang.handle({ jsonrpc: "2.0", id, method: "cpl/run", params: { textDocument: { uri }, stdin, limits } });
+    lang.handle({ jsonrpc: "2.0", id, method, params: { textDocument: { uri }, stdin, limits } });
     for (;;) {
       for (const m of lang.tick()) if (m.id === id) return m.result ?? Promise.reject(new CplError("panic", m.error.message));
       if (lang.idle()) throw new CplError("panic", "cpl: the run was never answered");
@@ -265,4 +278,9 @@ export async function runner(wasm = WASM) {
 /** The `cpl/run` of `source` on a server of its own, on the calling thread. */
 export async function runHere(source, stdin = "", limits = {}, wasm = WASM) {
   return (await runner(wasm))(source, stdin, limits);
+}
+
+/** The `cpl/build` of `source` on a server of its own, on the calling thread. */
+export async function buildHere(source, wasm = WASM) {
+  return (await runner(wasm))(source, "", {}, "cpl/build");
 }

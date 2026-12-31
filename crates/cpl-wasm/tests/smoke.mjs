@@ -3,7 +3,7 @@
 // Usage: node smoke.mjs CPL_WASM
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { load, runHere } from '../js/cpl.js';
+import { buildHere, load, runHere } from '../js/cpl.js';
 
 const bytes = readFileSync(process.argv[2]);
 const lang = await load(bytes);
@@ -50,4 +50,7 @@ const ran = await runHere('let n: Int = read()\nprint(n * 2)\n', '21\n', {}, byt
 assert.deepEqual([ran.kind, ran.status, ran.stdout], ['ran', 'exit', '42\n']);
 const looped = await runHere('var i = 0\nwhile true:\n    i += 1\n', '', { steps: 100000 }, bytes);
 assert.deepEqual([looped.status, looped.limit], ['limit', 'steps']);
+const built = await buildHere('let n: Int = read()\nprint(n * 2)\n', bytes);
+assert.deepEqual([built.kind, built.bytes], ['built', new TextEncoder().encode(built.cpp).length]);
+assert.ok(built.cpp.includes('int main('), 'the build answers C++');
 console.log(`cpl.wasm smoke: ok (cold ${Math.round(cold)} ms, edit ${Math.round(edit)} ms)`);

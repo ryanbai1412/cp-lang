@@ -7,8 +7,8 @@
 // clamps nested timeouts. The worker asks the page for the module with `{ wantWasm }` and is
 // answered `{ wasm }` or `{ wasmError }`. It posts `{ messages }` per batch, and
 // `{ panic, kind, failed }` when the compiler trapped or did not load, then serves on a fresh
-// instance. A run worker takes `{ run, wasm }`s, one at a time on one kept server, and posts
-// `{ ran }` or `{ error, kind }` for each; `{ warm, wasm }` checks std on it and posts nothing.
+// instance. A run worker takes `{ run, wasm }`s and `{ build, wasm }`s, one at a time on one kept
+// server, and posts `{ ran }`, `{ built }` or `{ error, kind }` for each; `{ warm, wasm }` checks std on it and posts nothing.
 
 import { CplError, load, runner } from "./cpl.js";
 
@@ -73,19 +73,21 @@ let runs = null;
 let served = Promise.resolve();
 
 // A run on the kept server; a server that panicked or did not load is dropped for a fresh one.
-async function serve({ run, wasm }) {
+async function serve({ run, build, wasm }) {
+  const job = run ?? build;
   try {
     runs ??= runner(wasm);
-    const ran = await (await runs)(run?.source ?? "", run?.stdin ?? "", run?.limits ?? {});
-    if (run) self.postMessage({ ran });
+    const method = build ? "cpl/build" : "cpl/run";
+    const out = await (await runs)(job?.source ?? "", run?.stdin ?? "", run?.limits ?? {}, method);
+    if (job) self.postMessage(build ? { built: out } : { ran: out });
   } catch (e) {
     runs = null;
-    if (run) self.postMessage({ error: e.message, kind: e.kind ?? "panic" });
+    if (job) self.postMessage({ error: e.message, kind: e.kind ?? "panic" });
   }
 }
 
 self.onmessage = async ({ data }) => {
-  if (data.run || data.warm) {
+  if (data.run || data.build || data.warm) {
     served = served.then(() => serve(data));
     return;
   }

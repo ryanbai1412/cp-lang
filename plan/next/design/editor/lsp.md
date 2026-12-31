@@ -140,7 +140,7 @@ readonly, mutable, defaultLibrary`. Only names get tokens (the grammar colours k
 literals and comments); an unresolved name gets none. Tokens are sorted, never overlap, and
 are split per line.
 
-## 9. `cpl/run`
+## 9. `cpl/run` and `cpl/build`
 
 Params `{ textDocument, stdin, limits?: { steps?, outputBytes? } }`; a limit is clamped to
 `[0, Limits::default()]`, the server's maxima. Result `{ kind: "diagnostics", diagnostics }`
@@ -156,6 +156,11 @@ browser the page sends `didOpen` with the text and then `cpl/run` to the run wor
 queued run answers `RequestCancelled`, a started one stops at its next slice and answers
 `status: "cancelled"`. Only a host that calls `Server::allow_runs` serves `cpl/run` (native
 and the run worker); the browser's language worker answers it `MethodNotFound`.
+
+`cpl/build` takes `{ textDocument }` and builds the program the same way, on the same hosts.
+Its result is `{ kind: "diagnostics", diagnostics }` or `{ kind: "built", cpp, bytes }`: the
+`ProgramApi::cpp` C++ the judge takes and its size in UTF-8 bytes. The playground shows it with
+a copy button and its size against the judge limit (decision 762).
 
 ## 10. Not in the first release
 

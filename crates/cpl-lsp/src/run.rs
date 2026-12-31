@@ -1,10 +1,35 @@
-//! `cpl/run` (lsp.md 9): builds an open document as a program and runs it on the engine.
+//! `cpl/run` and `cpl/build` (lsp.md 9): builds an open document as a program, then runs it on
+//! the engine or answers its C++.
 use crate::doc::{Doc, Encoding};
 use crate::publish;
 use cpl_api::{
     Answer, Cancel, LimitKind, Limits, ProgramApi, RunEnd, RunInput, RunResult, Snapshot,
 };
 use cpl_json::{obj, Value};
+
+/// What a program request wants of the program it builds.
+pub(crate) enum Want {
+    /// `cpl/run`: a run on this input.
+    Run(RunInput),
+    /// `cpl/build`: the C++ to submit.
+    Build,
+}
+
+impl Want {
+    pub(crate) fn of(method: &str, params: &Value) -> Want {
+        match method {
+            "cpl/build" => Want::Build,
+            _ => Want::Run(input(params)),
+        }
+    }
+
+    pub(crate) fn method(&self) -> &'static str {
+        match self {
+            Want::Run(_) => "cpl/run",
+            Want::Build => "cpl/build",
+        }
+    }
+}
 
 /// The run a `cpl/run` asked for, from its params. A client may lower the limits, never raise
 /// them past the defaults, which are the server's maxima.
@@ -37,19 +62,19 @@ pub(crate) fn build(
     }))
 }
 
-/// A `cpl/run` taken off the queue (`Server::step`): built on the server's thread, run on any,
-/// so a host can run it beside the server and cancel it (cli.md 10.3).
+/// A `cpl/run` or `cpl/build` taken off the queue (`Server::step`): built on the server's
+/// thread, run on any, so a host can run it beside the server and cancel it (cli.md 10.3).
 pub(crate) struct Running {
     id: Value,
     uri: String,
-    work: Result<(ProgramApi, RunInput, Doc, Encoding), Value>,
+    work: Result<(ProgramApi, Want, Doc, Encoding), Value>,
 }
 
 impl Running {
     pub(crate) fn new(
         id: Value,
         uri: String,
-        work: Result<(ProgramApi, RunInput, Doc, Encoding), Value>,
+        work: Result<(ProgramApi, Want, Doc, Encoding), Value>,
     ) -> Running {
         Running { id, uri, work }
     }
@@ -58,12 +83,23 @@ impl Running {
     pub(crate) fn run(self, cancel: &Cancel) -> Value {
         match self.work {
             Err(reply) => reply,
-            Ok((program, input, doc, enc)) => {
+            Ok((program, Want::Run(input), doc, enc)) => {
                 let ran = program.run(input, cancel);
                 crate::reply(self.id, Ok(result(ran, &self.uri, &doc, enc)))
             }
+            Ok((program, Want::Build, _, _)) => crate::reply(self.id, Ok(built(&program))),
         }
     }
+}
+
+/// The reply's result for a built program: its C++ and the C++'s size in bytes.
+fn built(program: &ProgramApi) -> Value {
+    let cpp = program.cpp();
+    obj([
+        ("kind", "built".into()),
+        ("bytes", Value::Int(cpp.len() as i64)),
+        ("cpp", cpp.into()),
+    ])
 }
 
 /// The reply's result for a finished run.

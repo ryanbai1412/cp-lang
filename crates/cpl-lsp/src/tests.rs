@@ -277,6 +277,51 @@ fn an_edit_before_the_run_starts_makes_it_content_modified() {
 }
 
 #[test]
+fn a_build_answers_the_cpp_and_its_size() {
+    let mut s = runner();
+    open(&mut s, "let n: Int = read()\nprint(n * 2)\n");
+    drain(&mut s);
+    let m = r#"{"jsonrpc":"2.0","id":9,"method":"cpl/build","params":{"textDocument":{"uri":"untitled:a"}}}"#;
+    assert!(
+        s.handle(&msg(m)).is_empty(),
+        "a build is answered by a tick"
+    );
+    let out = drain(&mut s);
+    let r = out
+        .iter()
+        .find(|m| m.at(&["id"]).as_i64() == Some(9))
+        .unwrap();
+    assert_eq!(r.at(&["result", "kind"]).as_str(), Some("built"));
+    let cpp = r.at(&["result", "cpp"]).as_str().unwrap();
+    assert!(cpp.contains("int main("));
+    assert_eq!(r.at(&["result", "bytes"]).as_i64(), Some(cpp.len() as i64));
+}
+
+#[test]
+fn a_build_that_does_not_check_answers_diagnostics() {
+    let mut s = runner();
+    open(&mut s, "print(x)\n");
+    drain(&mut s);
+    let m = r#"{"jsonrpc":"2.0","id":9,"method":"cpl/build","params":{"textDocument":{"uri":"untitled:a"}}}"#;
+    s.handle(&msg(m));
+    let out = drain(&mut s);
+    let r = out
+        .iter()
+        .find(|m| m.at(&["id"]).as_i64() == Some(9))
+        .unwrap();
+    assert_eq!(r.at(&["result", "kind"]).as_str(), Some("diagnostics"));
+}
+
+#[test]
+fn a_language_server_refuses_a_build() {
+    let mut s = started();
+    open(&mut s, "print(1)\n");
+    let m = r#"{"jsonrpc":"2.0","id":9,"method":"cpl/build","params":{"textDocument":{"uri":"untitled:a"}}}"#;
+    let out = s.handle(&msg(m));
+    assert_eq!(out[0].at(&["error", "code"]).as_i64(), Some(-32601));
+}
+
+#[test]
 fn a_run_of_a_document_not_open_is_refused() {
     let mut s = runner();
     let m = r#"{"jsonrpc":"2.0","id":9,"method":"cpl/run","params":{"textDocument":{"uri":"untitled:z"}}}"#;

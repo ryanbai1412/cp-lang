@@ -1,6 +1,6 @@
 'use client';
 
-import { Loader2, Play, RotateCcw, Share2, Square } from 'lucide-react';
+import { Check, Copy, Hammer, Loader2, Play, RotateCcw, Share2, Square } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { CodeEditor } from '@/components/editor/code-editor';
 import { type Status, StatusBadge } from '@/components/status-badge';
@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
-import { cpl, severity, stop, type LspDiagnostic } from '@/lib/cpl';
+import { build as buildCpp, cpl, fit, severity, SOURCE_LIMIT, stop, type LspDiagnostic } from '@/lib/cpl';
 import { tools } from '@/lib/tools';
 import { cn } from '@/lib/utils';
 
@@ -36,12 +36,21 @@ export interface RunnerProps {
   compact?: boolean;
   /** Offer Run (default true). */
   run?: boolean;
+  /** Offer a C++ tab that builds the program to the C++ a judge takes. */
+  build?: boolean;
 }
 
 type Result =
   | { kind: 'idle' }
   | { kind: 'running' }
   | { kind: 'output'; stdout: string; stderr: string; ok: boolean; diagnostics: LspDiagnostic[] }
+  | { kind: 'error'; message: string };
+
+type Built =
+  | { kind: 'idle' }
+  | { kind: 'building' }
+  | { kind: 'built'; cpp: string; bytes: number; source: string }
+  | { kind: 'diagnostics'; diagnostics: LspDiagnostic[] }
   | { kind: 'error'; message: string };
 
 export function formatDiagnostics(diagnostics: LspDiagnostic[]): string {
@@ -51,7 +60,7 @@ export function formatDiagnostics(diagnostics: LspDiagnostic[]): string {
 }
 
 export function Runner({ source: initial, setup = '', stdin: initialStdin = '', status, caption, className, editorHeight, playgroundLink = true,
-  shareMenu = false, checkOnLoad = false, compact = false, run: runnable = true }: RunnerProps) {
+  shareMenu = false, checkOnLoad = false, compact = false, run: runnable = true, build: buildable = false }: RunnerProps) {
   const [source, setSource] = useDraft(initial, `src:${setup}`);
   const [stdin, setStdin] = useDraft(initialStdin, `in:${initial}`);
   const program = setup ? `${setup}\n${source}` : source;
@@ -69,6 +78,18 @@ export function Runner({ source: initial, setup = '', stdin: initialStdin = '', 
     }
   }, [program, stdin]);
 
+  const [built, setBuilt] = useState<Built>({ kind: 'idle' });
+  const build = useCallback(async () => {
+    setTab('cpp');
+    setBuilt({ kind: 'building' });
+    try {
+      const r = await buildCpp(program);
+      setBuilt(r.kind === 'built' ? { ...r, source: program } : r);
+    } catch (e) {
+      setBuilt({ kind: 'error', message: (e as Error).message });
+    }
+  }, [program]);
+
   const share = typeof window === 'undefined' ? '' : encodeShare(program, stdin);
 
   return (
@@ -78,6 +99,12 @@ export function Runner({ source: initial, setup = '', stdin: initialStdin = '', 
           <Button size="sm" onClick={run} disabled={result.kind === 'running'}>
             {result.kind === 'running' ? <Loader2 className="animate-spin" /> : <Play />}
             Run
+          </Button>
+        )}
+        {buildable && (
+          <Button size="sm" variant="outline" onClick={build} disabled={built.kind === 'building'} title="Build to C++ to submit">
+            {built.kind === 'building' ? <Loader2 className="animate-spin" /> : <Hammer />}
+            Build C++
           </Button>
         )}
         {result.kind === 'running' && (
@@ -121,6 +148,7 @@ export function Runner({ source: initial, setup = '', stdin: initialStdin = '', 
       <Tabs value={tab} onValueChange={setTab} className="gap-0">
         <TabsList className="m-2">
           <TabsTrigger value="output">Run</TabsTrigger>
+          {buildable && <TabsTrigger value="cpp">C++</TabsTrigger>}
         </TabsList>
         <TabsContent value="output" className="grid gap-3 px-3 pb-3 sm:grid-cols-2">
           <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
@@ -132,6 +160,11 @@ export function Runner({ source: initial, setup = '', stdin: initialStdin = '', 
             <Output result={result} />
           </div>
         </TabsContent>
+        {buildable && (
+          <TabsContent value="cpp" className="px-3 pb-3">
+            <Cpp built={built} stale={built.kind === 'built' && built.source !== program} />
+          </TabsContent>
+        )}
       </Tabs>
       )}
       {caption && <p className="border-t px-3 py-2 text-sm text-muted-foreground">{caption}</p>}
@@ -150,6 +183,42 @@ function Output({ result }: { result: Result }) {
       {result.stdout}
       {errors && <span className={result.ok ? 'text-muted-foreground' : 'text-destructive'}>{(result.stdout ? '\n' : '') + errors}</span>}
     </pre>
+  );
+}
+
+const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;
+
+function Cpp({ built, stale }: { built: Built; stale: boolean }) {
+  const [copied, setCopied] = useState(false);
+  const box = 'min-h-16 max-h-96 overflow-auto rounded-md bg-muted p-3 font-mono text-xs whitespace-pre';
+  if (built.kind === 'idle') return <pre className={cn(box, 'text-muted-foreground')}>Press Build C++ to get the C++ to submit.</pre>;
+  if (built.kind === 'building') return <pre className={cn(box, 'text-muted-foreground')}>Loading the compiler and building…</pre>;
+  if (built.kind === 'error') return <pre className={cn(box, 'text-destructive')} role="status">{built.message}</pre>;
+  if (built.kind === 'diagnostics')
+    return <pre tabIndex={0} className={cn(box, 'whitespace-pre-wrap text-destructive')} role="status">{formatDiagnostics(built.diagnostics)}</pre>;
+  const where = fit(built.bytes);
+  const copy = async () => {
+    await navigator.clipboard.writeText(built.cpp);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+  return (
+    <div className="flex flex-col gap-2 text-xs">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="sm" variant="outline" onClick={copy}>
+          {copied ? <Check /> : <Copy />} {copied ? 'Copied' : 'Copy C++'}
+        </Button>
+        <span
+          role="status"
+          className={cn(where === 'over' ? 'text-destructive' : where === 'warn' ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground')}
+        >
+          {kb(built.bytes)} of the {kb(SOURCE_LIMIT)} source limit ({Math.round((built.bytes / SOURCE_LIMIT) * 100)}%)
+          {where === 'over' && ': too big for some judges'}
+        </span>
+        {stale && <span className="text-muted-foreground">The code changed since this build.</span>}
+      </div>
+      <pre tabIndex={0} className={box}>{built.cpp}</pre>
+    </div>
   );
 }
 
