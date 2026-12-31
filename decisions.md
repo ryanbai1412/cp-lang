@@ -10826,6 +10826,12 @@ Python `accumulate` writes `.drop(1)`. Reverse: walk `D` with `through(v)` again
 - **Why.** Making `first` answer an entry broke ports at `for x in g.first!`, `Int(s.first!)`, `dp.first ?? 0` over `Mod`s and `var root = s.first!` later assigned a plain value. Each is a place an entry should read as its value (750); a `var`'s key goes stale once it is reassigned, so it never holds one unless written.
 - **Reverse.** Code writes `.val` at each such place.
 
+## 807. A supertrait written without its associated types leaves them to the impl (check, 2026-12-30)
+
+- **Decision.** `trait Bidir<T>: Seq<T>` does not fix `Seq`'s `Hit` to its default: a bound `S: Bidir<T>` hides a parameter `S.Hit` and bounds `S: Seq<T, S.Hit>`, as an associated type's bound leaves its trait's associated types to the chosen impl (724). A bound that writes the trait whole (`Keyed<D, T>: Seq<T, Entry<D, T>>`) wins over one that leaves them out; only a concrete type with no such bound takes the defaults. R08.1.1; case `core-08/a-supertrait-left-without-its-associated-types-leaves-them-to-the-impl.cp`.
+- **Why.** `last` and the reverse searches take `S: Bidir<T>` and must answer `?S.Hit` (an entry over an indexed sequence); the default made `S.Hit` unknown under `Bidir` and `T` under `Bidir<T> + Seq<T>`.
+- **Reverse.** Supertraits take their defaults; generic code bounds `Seq<T>` explicitly.
+
 ## 804. Judge C++ is always compact and always opens with its CP Lang source (codegen, 2026-12-30)
 
 - **Decision.** The C++ a judge gets is printed compact (short names, aliases and macros, no

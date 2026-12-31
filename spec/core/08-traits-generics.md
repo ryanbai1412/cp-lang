@@ -54,7 +54,10 @@ impl Ord for Frac:
   Seq<T>`) leaves its own trait's associated types to the chosen type's
   impl, never their defaults, and a parameter bounded by a subtrait meets
   it; a fn's body assumes it of the type its bound hides, and a call never
-  asks it again (decision 724). (R08.1.1)
+  asks it again (decision 724). A supertrait written without its associated
+  types (`trait Bidir<T>: Seq<T>`) leaves them to the impl the same way: a
+  parameter bounded by the subtrait names them (`S.Hit` under `S: Bidir<T>`)
+  and has the impl's, never the defaults (decision 807). (R08.1.1)
 - `impl Trait for T` implements it; `impl A + B for T` is shorthand for
   two impls. One impl per (trait, type), declared with the trait or the
   type. Blanket impls are allowed (`impl<T: Add> Add for ?T`); an impl is

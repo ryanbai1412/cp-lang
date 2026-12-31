@@ -1829,6 +1829,9 @@ enum HiddenOf {
     /// The bound of trait `TraitId` its trait gives the hidden associated-type parameter at
     /// this index: `S.Out.Taken` for `type Out: Seq<T>` under `S: Walks<T>`.
     Assoc(usize, TraitId),
+    /// The supertrait `TraitId` the `j`th bound of a written parameter brings without its
+    /// associated types: `S.Hit` of `Seq` under `S: Bidir<T>`.
+    Super(Sym, usize, TraitId),
 }
 
 /// Whether a declaration with these attributes fills role `r`.

@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub fn with_supers(items: &dyn Items, self_ty: &Ty, mut traits: Vec<TraitRef>) -> Vec<TraitRef> {
     let mut k = 0;
     while k < traits.len() {
-        let r = traits[k].clone();
+        let r = crate::decls::with_defaults(items, traits[k].clone(), self_ty);
         let tys: Vec<Ty> = std::iter::once(self_ty.clone()).chain(r.args).collect();
         for sup in &items.t(r.tr).supers {
             let sub = Subst {
@@ -27,6 +27,20 @@ pub fn with_supers(items: &dyn Items, self_ty: &Ty, mut traits: Vec<TraitRef>) -
             }
         }
         k += 1;
+    }
+    // A supertrait written without its associated types is the bound that names them, else
+    // takes their defaults (decision 724).
+    let whole = |t: &TraitRef| t.args.len() >= items.t(t.tr).defaults.len();
+    let open: Vec<TraitRef> = traits.iter().filter(|t| !whole(t)).cloned().collect();
+    traits.retain(whole);
+    for s in open {
+        if (traits.iter()).any(|t| t.tr == s.tr && t.args.starts_with(&s.args)) {
+            continue;
+        }
+        let s = crate::decls::with_defaults(items, s, self_ty);
+        if !traits.contains(&s) {
+            traits.push(s);
+        }
     }
     traits
 }

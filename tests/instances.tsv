@@ -1127,7 +1127,7 @@ core-07/fold-method-and-free-forms.cp	87	6	87
 core-07/fold-of-and-or-over-a-nonempty-list.cp	50	2	50
 core-07/fold-of-and-or-over-empty-uses-identity.cp	79	4	79
 core-07/fold-with-init.cp	40	2	40
-core-07/for-over-views-of-temporary.cp	69	2	69
+core-07/for-over-views-of-temporary.cp	68	2	68
 core-07/for-walks-every-sequence.cp	61	3	61
 core-07/forwarding-generator-stops-early.cp	55	4	55
 core-07/generator-expression-body-for.cp	52	2	52
@@ -1230,7 +1230,7 @@ core-07/slice-reads-as-its-source.cp	77	2	77
 core-07/slice-view-then-write.cp	52	2	52
 core-07/sort-ties-keep-input-order-every-way.cp	143	5	143
 core-07/sorted-checks.cp	46	2	46
-core-07/sorted-of-slice-keyed-from-zero.cp	61	2	61
+core-07/sorted-of-slice-keyed-from-zero.cp	60	2	60
 core-07/sorted-on-a-generator.cp	59	2	59
 core-07/spec-block-divisors-break.cp	43	2	43
 core-07/split-keeps-empty-pieces.cp	86	4	86
@@ -1250,8 +1250,8 @@ core-07/tally.cp	70	3	70
 core-07/view-index-by-proven-key.cp	62	2	62
 core-07/view-key-outside-keys-traps.cp	62	2	62
 core-07/view-not-in-var.cp	46	2	46
-core-07/view-of-a-temporary-copied-is-owned.cp	66	2	66
-core-07/view-of-a-temporary-used-in-its-statement.cp	65	2	65
+core-07/view-of-a-temporary-copied-is-owned.cp	65	2	65
+core-07/view-of-a-temporary-used-in-its-statement.cp	64	2	64
 core-07/view-walks.cp	57	2	57
 core-07/views-pass-where-a-seq-is-written.cp	76	5	76
 core-07/while-adapters.cp	49	2	49
@@ -1278,6 +1278,7 @@ core-08/a-payload-enum-hashes-by-tag-and-payload.cp	111	6	111
 core-08/a-program-impl-leaves-std-impls-apart.cp	66	4	66
 core-08/a-range-type-impl-reads-each-list-item.cp	63	2	63
 core-08/a-std-struct-answers-its-static-trait-fns.cp	35	1	35
+core-08/a-supertrait-left-without-its-associated-types-leaves-them-to-the-impl.cp	57	3	57
 core-08/a-type-name-answers-its-static-trait-fns.cp	32	1	32
 core-08/a-value-parameter-takes-its-ints-getters.cp	45	2	45
 core-08/a-variant-named-like-a-trait-does-not-hide-it.cp	36	3	36
@@ -4672,7 +4673,7 @@ traits/Show/SortedBag--show.cp	99	2	99
 traits/Show/SortedMap--show.cp	100	3	100
 traits/Show/SortedRange--show.cp	108	2	108
 traits/Show/SortedSet--show.cp	87	2	87
-traits/Show/SparseFenwick2D--show.cp	117	4	117
+traits/Show/SparseFenwick2D--show.cp	116	4	116
 traits/Show/SparseIntervalMap--show.cp	112	4	112
 traits/Show/SparseIntervalSet--show.cp	68	3	68
 traits/Show/SparseSet--show.cp	67	3	67

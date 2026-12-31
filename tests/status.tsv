@@ -6904,6 +6904,11 @@ core-08/a-std-struct-answers-its-static-trait-fns.cp	run	canonical	pass
 core-08/a-std-struct-answers-its-static-trait-fns.cp	run	cpp	pass	
 core-08/a-std-struct-answers-its-static-trait-fns.cp	run	engine	pass	
 core-08/a-std-struct-answers-its-static-trait-fns.cp	run	interp	pass	
+core-08/a-supertrait-left-without-its-associated-types-leaves-them-to-the-impl.cp	check	next	pass	
+core-08/a-supertrait-left-without-its-associated-types-leaves-them-to-the-impl.cp	run	canonical	pass	
+core-08/a-supertrait-left-without-its-associated-types-leaves-them-to-the-impl.cp	run	cpp	pass	
+core-08/a-supertrait-left-without-its-associated-types-leaves-them-to-the-impl.cp	run	engine	pass	
+core-08/a-supertrait-left-without-its-associated-types-leaves-them-to-the-impl.cp	run	interp	pass	
 core-08/a-tuple-meets-no-constant-trait.cp	check	next	pass	E0606: `(Int, Int)` does not implement `Zero`
 core-08/a-type-is-not-a-value-argument.cp	check	next	pass	E0302: `Buf`'s parameter 1 is a value, so its argument is a constant, as in `Buf<5>`, not a type
 core-08/a-type-name-answers-its-static-trait-fns.cp	check	next	pass	

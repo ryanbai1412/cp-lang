@@ -305,7 +305,7 @@ pub(super) fn trait_body(d: &mut Decls, mid: ModId, item: &ItemId, id: TraitId, 
         })
         .collect();
     let supers = (supers.into_iter())
-        .map(|r| d.with_defaults(r, &Ty::Param(0)))
+        .map(|r| super::hidden::super_of_trait(d, r, t.alias))
         .collect();
     d.traits[id].assoc = t.assoc.iter().map(|a| d.text(a.name).to_string()).collect();
     d.traits[id].assoc_bounds = assoc_bounds;

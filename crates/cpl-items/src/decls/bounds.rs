@@ -123,7 +123,9 @@ pub(super) fn bound_ref(
             }
         }
     }
+    let supers = super::hidden::open_bounds(d, hidden, key, &r, i);
     out.push((i, r));
+    implied.extend(supers.into_iter().map(|s| (i, s)));
     1
 }
 

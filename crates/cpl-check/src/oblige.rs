@@ -403,9 +403,12 @@ impl Infer<'_> {
             return said;
         }
         // Once per root and site: an enclosing expression that asks it again (`zip(..)`'s
-        // bound, re-asked by `.map(..)` and `.sum()` on its result) is the same failure.
+        // bound, re-asked by `.map(..)` and `.sum()` on its result), or a supertrait of a
+        // bound already missed there (`Seq` under `Bidir`), is the same failure.
         let asked = (self.b.once.unmet_said.iter())
-            .filter(|((at, r, tr), _)| *tr == rr.tr && *r == root && at.item == span.item)
+            .filter(|((at, r, tr), _)| {
+                gives(self.items, *tr, rr.tr) && *r == root && at.item == span.item
+            })
             .filter(|((at, ..), _)| {
                 span.span.start <= at.span.start && at.span.end <= span.span.end
             })
@@ -785,4 +788,9 @@ pub(super) fn set_params(t: &Ty) -> usize {
         })
     });
     n
+}
+
+/// Whether a bound of trait `a` gives trait `b`: it is `b`, or a supertrait of it gives it.
+fn gives(items: &dyn cpl_items::views::Items, a: TraitId, b: TraitId) -> bool {
+    a == b || (items.t(a).supers.iter()).any(|s| gives(items, s.tr, b))
 }
