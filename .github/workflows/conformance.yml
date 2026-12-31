@@ -12,6 +12,7 @@ concurrency:
 
 env:
   CARGO_INCREMENTAL: "0"
+  CARGO_TERM_COLOR: always
 
 jobs:
   # Build once before requesting twenty runners. This gives main checks

@@ -52,6 +52,16 @@ def fake_curl(body):
             f"if [ -n \"$out\" ]; then printf '%s\\n' '{body}' >\"$out\"; printf 200; else printf '%s\\n' '{body}'; fi")
 
 class WorkflowTest(unittest.TestCase):
+    def test_shared_test_cache_uses_the_same_cargo_environment(self):
+        # Both rust-cache and sccache include CARGO_* in the key, even color.
+        def cargo_env(name):
+            path = os.path.join(ROOT, ".github", "workflows", name)
+            with open(path, encoding="utf-8") as f:
+                return dict(re.findall(r"^  (CARGO_\w+): (.+)$", f.read(), re.M))
+
+        for name in ("nightly.yml", "conformance.yml"):
+            self.assertEqual(cargo_env(name), cargo_env("ci.yml"), name)
+
     @unittest.skipUnless(shutil.which("actionlint") and shutil.which("shellcheck"),
                          "actionlint and shellcheck are not both installed")
     def test_actionlint_passes(self):
