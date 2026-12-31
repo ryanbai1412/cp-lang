@@ -139,41 +139,56 @@ pub(super) struct StructFns {
 
 /// Struct `id`'s fields, bounds and methods built, each folded into the scope's tables.
 pub(super) fn push_struct(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId, sd: &StructForm) {
-    let mut head = struct_head(d.cx(), mid, item, id, sd);
-    let fields = std::mem::take(&mut head.fields);
-    let n_sets = head.n_sets;
-    d.absorb_struct_head(id, head);
+    let base = d.structs[id].clone();
+    let (row, n_sets, errors) = struct_row(d.cx(), (mid, item), sd, base);
+    d.structs[id] = row;
+    struct_errors(d, id, errors);
     let mut io = d.item_out(item);
     let fns = struct_fns(d.cx(), &mut io, mid, id, sd, n_sets);
     let made = io.into_made();
     d.absorb_item(item, made);
     let methods = d.absorb_struct_fns(item, id, fns);
     let ctor = d.member(&methods, cpl_syntax::grammar::CONSTRUCTOR);
-    let cached = |f: &FieldForm| f.attrs.iter().any(|a| a.attr == Decorator::Cache);
     let sdecl = &mut d.structs[id];
-    sdecl.fields = fields;
-    sdecl.var_fields = sd.fields.iter().map(|f| f.var).collect();
-    sdecl.pub_fields = sd.fields.iter().map(|f| f.public).collect();
-    sdecl.cached = sd.fields.iter().map(cached).collect();
-    sdecl.spelled = crate::syntax_ref::refs_all(item, super::shapes::spelled_fields(&sd.fields));
-    sdecl.defaults = crate::syntax_ref::refs_all(item, sd.fields.iter().map(|f| f.default.clone()));
-    sdecl.field_at = (sd.fields.iter())
+    sdecl.ctor = ctor;
+    sdecl.methods = methods;
+}
+
+/// A struct's row as its uses read it, before its fns are built (items.md 7(p)): `row` is what
+/// the names pass knows of it. With its set parameters' count and its errors.
+fn struct_row(
+    sc: SigCx,
+    (mid, item): (ModId, &ItemId),
+    sd: &StructForm,
+    mut row: StructDecl,
+) -> (StructDecl, usize, Vec<Msg>) {
+    let head = struct_head(sc, mid, item, &row, sd);
+    let cached = |f: &FieldForm| f.attrs.iter().any(|a| a.attr == Decorator::Cache);
+    row.bounds = head.bounds;
+    row.type_names = head.type_names;
+    row.fields = head.fields;
+    row.var_fields = sd.fields.iter().map(|f| f.var).collect();
+    row.pub_fields = sd.fields.iter().map(|f| f.public).collect();
+    row.cached = sd.fields.iter().map(cached).collect();
+    row.spelled = crate::syntax_ref::refs_all(item, super::shapes::spelled_fields(&sd.fields));
+    row.defaults = crate::syntax_ref::refs_all(item, sd.fields.iter().map(|f| f.default.clone()));
+    row.field_at = (sd.fields.iter())
         .map(|f| {
             let s = ty_at(&f.ty, f.span);
             item.at(Span::new(s.start, s.start))
         })
         .collect();
-    sdecl.n_sets = n_sets;
-    sdecl.ctor = ctor;
-    sdecl.methods = methods;
+    row.n_sets = head.n_sets;
+    (row, head.n_sets, head.errors)
 }
 
-/// Struct `id`'s [`StructHeadOut`], read from its form `sd` in module `mid`.
+/// The [`StructHeadOut`] of the struct whose row the names pass made `own`, read from its form
+/// `sd` in module `mid`.
 fn struct_head(
     sc: SigCx,
     mid: ModId,
     item: &ItemId,
-    id: StructId,
+    own: &StructDecl,
     sd: &StructForm,
 ) -> StructHeadOut {
     let doms = sc.scope.doms(mid);
@@ -213,7 +228,7 @@ fn struct_head(
         .collect();
     let n_sets = cx.next_set.unwrap_or(0);
     if let Some(domain) = sc.roles.role_trait(Role::Positions) {
-        bounds.extend(sc.items.s(id).owned.iter().map(|o| {
+        bounds.extend(own.owned.iter().map(|o| {
             let r = TraitRef {
                 tr: domain,
                 args: Vec::new(),
@@ -285,12 +300,6 @@ fn struct_fns(
 }
 
 impl Decls {
-    /// Collect's fold of struct `id`'s [`StructHeadOut`] but its fields, which follow its fns.
-    fn absorb_struct_head(&mut self, id: StructId, head: StructHeadOut) {
-        self.structs[id].bounds = head.bounds;
-        self.structs[id].type_names = head.type_names;
-        struct_errors(self, id, head.errors);
-    }
     /// Collect's fold of struct `id`'s fns: each row, a method joined to an earlier one of its
     /// name, each law kept. Its methods by name.
     fn absorb_struct_fns(&mut self, item: &ItemId, id: StructId, fns: StructFns) -> SymMap<FnId> {
