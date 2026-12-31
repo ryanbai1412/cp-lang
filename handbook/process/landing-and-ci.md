@@ -13,8 +13,9 @@ Run `scripts/install-hooks.sh --warm` once per clone to install the hooks
 and prebuild the isolated test binaries. During an edit, use
 `cargo xtask tests --suggest` for focused commands and the reasons to run
 them. Search by name or path with `cargo xtask tests --list completion`.
-The first lookup may build test binaries. A missing time means there is
-no local JUnit or case timing for that test.
+Search and edits to Rust tests may build test binaries. If compilation
+fails, suggestions still include cases, suites and affected packages.
+A missing time means there is no local JUnit or case timing for that test.
 
 1. Run the focused tests. Use `cargo xtask cases --changed` for changed
    cases and add `--cxx` for emitter or runtime edits. Review any ledger diff.

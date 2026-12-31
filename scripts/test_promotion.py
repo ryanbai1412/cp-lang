@@ -2,6 +2,7 @@
 from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
+from subprocess import CalledProcessError
 import sys
 import tempfile
 import tomllib
@@ -13,10 +14,20 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import edge
 from conformance import aggregate
 from promotion import decision, latest
-from test_map import matrix, selectors
+from test_map import matrix, selectors, suggest, suggestion_inputs
 
 
 class Coverage(unittest.TestCase):
+    def test_suggest_without_a_working_compiler(self):
+        registry = tomllib.loads(Path("tests/suites.toml").read_text())
+        with patch("test_map.discover", side_effect=CalledProcessError(1, "cargo")) as discover, \
+                patch("sys.stderr"):
+            for path in ["std/seq.cp", "crates/cpl-driver/src/tests/instances.rs"]:
+                tests = suggestion_inputs(registry, [path], "")
+                rows = suggest(tests, {path}, {"cpl-driver"}, {"cases.conformance"})
+                self.assertEqual([r[3] for r in rows], ["cargo xtask cases --changed", "cargo xtask test cpl-driver"])
+            discover.assert_called_once_with("-p", "cpl-driver", "--run-ignored", "all")
+
     def test_every_group_is_scheduled_with_all_its_parts(self):
         registry = tomllib.loads(Path("tests/suites.toml").read_text())
         groups = selectors(registry)

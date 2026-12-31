@@ -1,6 +1,7 @@
 """Discovery, coverage and replay for cargo xtask tests. Run at the workspace root."""
 import argparse
 import csv
+import itertools
 import json
 import os
 import time
@@ -105,13 +106,12 @@ def rerun(binary, name, ignored=False):
     return shlex.join(cmd)
 
 
-def rust_tests(groups):
+def rust_tests(found, owners=None):
     times = {}
     for report in Path("target/nextest").glob("*/junit.xml"):
         for test in ET.parse(report).iter("testcase"):
             if test.get("time"):
                 times[test.get("classname"), test.get("name")] = round(float(test.get("time")) * 1000)
-    found, owners = partition(groups)
     # A function name alone can be ambiguous. Fall back to the test target
     # when macros or duplicate names prevent an unambiguous source location.
     sources = defaultdict(set)
@@ -123,7 +123,9 @@ def rust_tests(groups):
     for (binary, name), suite in sorted(found.items()):
         paths = sources[suite["cwd"], name.split("::")[-1]]
         path = next(iter(paths)) if len(paths) == 1 else str(Path(suite["cwd"]).relative_to(Path.cwd()))
-        group = owners[binary, name]
+        group = owners[binary, name] if owners is not None else ""
+        if suite["testcases"][name]["ignored"]:
+            group = "ignored"
         schedule = "nightly" if group in ("nightly", "ignored") else "main"
         yield Test(f"{binary}::{name}", path, schedule, rerun(binary, name, group == "ignored"),
                    ms=times.get((binary, name)), package=suite["package-name"], suite=group)
@@ -150,8 +152,7 @@ def cases():
                    suite="corpus.ports")
 
 
-def inventory(registry):
-    yield from rust_tests(selectors(registry))
+def non_rust_tests(registry):
     yield from cases()
     for suite in registry["suite"]:
         when = {"H": "hook", "F": "fast", "C": "main", "N": "nightly", "S": "site"}[suite["tier"]]
@@ -159,22 +160,49 @@ def inventory(registry):
                    suite=suite["id"])
 
 
-def suggest(tests, changed, affected, reached):
+def edited_test_packages(changed):
+    for path in map(Path, changed):
+        if path.suffix != ".rs" or not path.is_file():
+            continue
+        if "tests" not in path.parts and "#[test]" not in path.read_text():
+            continue
+        for directory in path.parents:
+            manifest = directory / "Cargo.toml"
+            if manifest.is_file():
+                package = tomllib.loads(manifest.read_text()).get("package")
+                if package:
+                    yield package["name"]
+                break
+
+
+def suggestion_inputs(registry, changed, query):
+    yield from non_rust_tests(registry)
+    # Only a search needs the full map. Otherwise discover individual
+    # functions in edited test packages, even when other crates won't build.
+    try:
+        if query:
+            yield from rust_tests(*partition(selectors(registry)))
+            return
+        for package in sorted(set(edited_test_packages(changed))):
+            found = discover("-p", package, "--run-ignored", "all")
+            yield from rust_tests(found)
+    except subprocess.CalledProcessError:
+        print("Rust discovery failed. Showing case, suite and package suggestions.", file=sys.stderr)
+
+
+def suggest(tests, changed, affected, reached, query=""):
     ranked = []
-    packages = set()
+    packages = {p for p in affected if query.lower() in p.lower()}
     for test in tests:
         if test.path in changed:
             ranked.append((0, test.name, "edited " + test.path, test.command, test.ms))
-        elif test.name in reached:
+        elif test.suite and test.name in reached:
             ranked.append((1, test.name, "suite inputs changed", test.command, test.ms))
-        elif test.package == "cpl-cases-bin":
-            # The fast profile excludes this package. Its reached suites and
-            # edited test files above provide the relevant commands.
-            continue
-        elif test.package in affected and test.package not in packages:
+        elif test.package in affected:
             packages.add(test.package)
-            cmd = "cargo xtask test " + test.package
-            ranked.append((2, test.package, "affected package", cmd, None))
+    # The fast profile excludes the case harness. Use its reached suites above.
+    for package in packages - {"cpl-cases-bin"}:
+        ranked.append((2, package, "affected package", "cargo xtask test " + package, None))
     return sorted(ranked)
 
 
@@ -315,10 +343,14 @@ def main():
             selected = [args.group]
         codes = [run_group(groups, g, args.part, args.archive_file) for g in selected]
         sys.exit(int(any(codes)))
-    tests = (test for test in inventory(registry)
+    if args.suggest:
+        entries = suggestion_inputs(registry, args.changed, args.query)
+    else:
+        entries = itertools.chain(rust_tests(*partition(groups)), non_rust_tests(registry))
+    tests = (test for test in entries
              if args.query.lower() in f"{test.name} {test.path} {test.schedule} {test.suite}".lower())
     if args.suggest:
-        rows = suggest(tests, set(args.changed), set(args.affected), set(args.reached))
+        rows = suggest(tests, set(args.changed), set(args.affected), set(args.reached), args.query)
         if not rows:
             print("No matching tests. Check repository rules with cargo xtask check.")
     else:
