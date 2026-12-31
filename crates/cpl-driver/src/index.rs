@@ -140,8 +140,8 @@ pub enum Standing {
     Called,
     /// A library method every receiver meeting its bounds has (`self: S` with `S: Seq<T>`).
     General,
-    /// One most types have and code rarely names: an `@operator` trait's (`eq` is `==`) or a
-    /// `@derive` trait's (`clone`).
+    /// One most types have and code rarely names: an `@operator` trait's (`eq` is `==`), a
+    /// `@derive` trait's (`clone`), or a blanket impl's (`read_as`).
     Common,
 }
 
@@ -531,7 +531,10 @@ impl<'a> Keys<'a> {
             Some(decls::Owner::Impl(k)) => Some(self.d.imp(k).trait_.tr),
             Some(decls::Owner::Struct(_)) | None => None,
         };
-        if tr.is_some_and(|t| self.d.is_operator_trait(t) || self.d.t(t).derived) {
+        // A blanket impl's (`impl<T> ReadsAs<T> for T`) is every type's alike.
+        let blanket = matches!(fd.owner,
+            Some(decls::Owner::Impl(k)) if matches!(self.d.imp(k).for_, Ty::Param(_)));
+        if blanket || tr.is_some_and(|t| self.d.is_operator_trait(t) || self.d.t(t).derived) {
             return Standing::Common;
         }
         match (fd.getter, &fd.self_ty) {
