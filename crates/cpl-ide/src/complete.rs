@@ -62,6 +62,9 @@ enum Fit {
 /// position takes, the members of the member hole at `at`, or the names seen at a bare name or
 /// where a value may go.
 pub fn complete(root: &crate::Tree, text: &str, index: &host::Index, at: u32) -> Completions {
+    if let Some(c) = use_path(text, index, at) {
+        return c;
+    }
     if let Some(t) = crate::cursor::type_at(root, text, at) {
         return types(text, index, &t);
     }
@@ -95,6 +98,40 @@ pub fn complete(root: &crate::Tree, text: &str, index: &host::Index, at: u32) ->
         return ranked(text, range, offered.collect());
     }
     bare(root, text, index, range)
+}
+
+/// In a `use std.` line: the std modules after `std.`, then after `std.m.` the names `m`
+/// exports. A module shows as a `Type`, as the wire's kinds have no module.
+fn use_path<'a>(text: &str, index: &'a host::Index, at: u32) -> Option<Completions> {
+    let line = text.get(..at as usize)?.rsplit('\n').next()?;
+    let path = line.trim_start().strip_prefix("use ")?.trim_start();
+    let path = path.rsplit(['{', ',']).next()?.trim_start();
+    let (parent, typed) = path.rsplit_once('.')?;
+    if !typed.chars().all(|c| c.is_alphanumeric() || c == '_') {
+        return None;
+    }
+    let range = Span::new(at - typed.len() as u32, at);
+    let module = |m: &str| m.strip_prefix("std.").unwrap_or(m).to_string();
+    let parent = parent.rsplit(['{', ',', ' ']).next().unwrap_or(parent);
+    let candidates: Vec<Candidate<'a>> = if parent == "std" {
+        let mods: BTreeSet<&str> = (index.exports.iter())
+            .map(|(_, m)| {
+                m.strip_prefix("std.")
+                    .unwrap_or(m)
+                    .split('.')
+                    .next()
+                    .unwrap_or(m)
+            })
+            .collect();
+        mods.into_iter()
+            .map(|m| Candidate::own(m, CompletionKind::Type, None))
+            .collect()
+    } else {
+        let parent = module(parent);
+        let names = (index.exports.iter()).filter(|(_, m)| module(m) == parent);
+        names.map(|(o, _)| Candidate::of(o)).collect()
+    };
+    (!candidates.is_empty()).then(|| ranked(text, range, candidates))
 }
 
 /// Whether the name at `callee` names a type or a fn, so a `<` after it opens type arguments:

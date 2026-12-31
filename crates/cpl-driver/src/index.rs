@@ -89,6 +89,9 @@ pub struct Index {
     /// The std names outside that view, each with the first std module that exports it, by
     /// name: completion offers one with the `use` that brings it in, as the unknown-name fix does.
     pub importable: Vec<(Offer, String)>,
+    /// Every public std name with the std module that exports it, by module: a `use std.m.`
+    /// path offers `m`'s, in the view or not.
+    pub exports: Vec<(Offer, String)>,
     /// Each contextual word the program's file reads as a keyword (`repeat` of `repeat n:`), in
     /// order: the syntax's `Word` tokens.
     pub keywords: Vec<Span>,
@@ -250,7 +253,7 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
     let top_keys = Keys::new((&d, &shows), None, top.typed, read);
     signature_types(db, &d, program, &top_keys, &mut out)?;
     body(db, &top_keys, &mut out, &mut scopes)?;
-    let (module, importable) = module_offers(&d, program, &top_keys);
+    let (module, importable, exports) = module_offers(&d, program, &top_keys);
     merge(&mut out);
     kinds::facts(db, (&d, &loaded), root, (&written, &memos), &mut out)?;
     merge(&mut out);
@@ -261,6 +264,7 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
         scopes,
         module,
         importable,
+        exports,
         keywords: keywords(db, root)?,
         disagrees: agree::disagrees(db, all, &places)?,
     })
@@ -688,15 +692,17 @@ fn top_domain(d: &Decls, i: &ty::DomId) -> Option<DeclKey> {
 }
 
 /// The names a bare name may name in module `program`'s view, as `Index::module` holds them;
-/// and the public std names outside it, as `Index::importable` does.
+/// the public std names outside it, as `Index::importable` does; and each std module's public
+/// names, as `Index::exports` does.
+#[allow(clippy::type_complexity)]
 fn module_offers(
     d: &Decls,
     program: Option<decls::ModId>,
     keys: &Keys,
-) -> (Vec<Offer>, Vec<(Offer, String)>) {
+) -> (Vec<Offer>, Vec<(Offer, String)>, Vec<(Offer, String)>) {
     use cpl_items::views::{bare_variants, Names};
     let Some(m) = program else {
-        return (Vec::new(), Vec::new());
+        return (Vec::new(), Vec::new(), Vec::new());
     };
     let in_program = |item: &ItemId| &*item_path(item).module == PROGRAM;
     let item = |to: Resolution| {
@@ -751,16 +757,22 @@ fn module_offers(
     let seen: BTreeSet<_> = offers.iter().map(|o| o.name.clone()).collect();
     let std = (0..d.module_names.len()).filter(|&i| d.of_std[i] && Some(decls::ModId(i)) != d.core);
     let mut importable: BTreeMap<String, (Offer, String)> = BTreeMap::new();
+    let mut exports = Vec::new();
     for i in std {
         for (sym, (named, public)) in d.exports[i].iter() {
             let (name, Some(kind)) = (d.text(*sym).to_string(), kind_of(*named)) else {
                 continue;
             };
             let offer = Offer::top(name.clone(), kind, None, false);
-            if *public && ident(&offer) && !name.starts_with('_') && !seen.contains(&name) {
+            if !*public || !ident(&offer) || name.starts_with('_') {
+                continue;
+            }
+            exports.push((offer.clone(), d.module_names[i].clone()));
+            if !seen.contains(&name) {
                 (importable.entry(name)).or_insert_with(|| (offer, d.module_names[i].clone()));
             }
         }
     }
-    (offers, importable.into_values().collect())
+    exports.sort_by(|(a, m), (b, n)| (m, &a.name).cmp(&(n, &b.name)));
+    (offers, importable.into_values().collect(), exports)
 }
