@@ -37,7 +37,7 @@ fn candidate(root: &Path, land: bool) -> Option<bool> {
         crate::output(root, "rustc", &["-vV"])?,
         crate::output(root, "cargo", &["nextest", "--version"])?
     );
-    let receipt = root.parent()?.join("commit/target/fast-check");
+    let receipt = root.join("target/fast-check");
     let reuse = land && std::fs::read_to_string(&receipt).is_ok_and(|s| s == signature);
     let changed = crate::output(
         root,

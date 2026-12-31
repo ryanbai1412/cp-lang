@@ -24,7 +24,7 @@ no local JUnit or case timing for that test.
    tests affected crates and smoke cases. `cargo xtask check` previews the
    fast checks on the working copy.
 3. Run `cargo xtask land`. It rebases the committed tip on `origin/main`
-   in a separate worktree, checks policy and pushes. It reuses successful
+   in the hook's isolated worktree, checks policy and pushes. It reuses successful
    tests for identical inputs. A competing push triggers a rebase and a
    fresh check. Resolve source conflicts in the editing checkout and retry.
 

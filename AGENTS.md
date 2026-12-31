@@ -106,7 +106,7 @@ Process never costs more than 10% of your time: if it does, skip it and add
   and verify it on main. See [Landing and CI](handbook/process/landing-and-ci.md).
 - Never run anything locally that takes over 3 minutes; it goes to CI or
   `cargo xtask full`. Start land in the background. It tests the committed
-  tip in `target/land`, so keep editing. Start any command that may take over 10 s in the
+  tip in `target/commit`, so keep editing. Start any command that may take over 10 s in the
   background (on a copied binary if it runs one) and keep working on
   something else meanwhile; never sit waiting on it.
 - `scripts/install-hooks.sh --warm` installs and prebuilds the hooks once per clone.

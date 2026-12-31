@@ -1,4 +1,4 @@
-//! `cargo xtask land`: in its own worktree (`target/land`), rebase the committed tip on
+//! `cargo xtask land`: in the hook's isolated worktree, rebase the committed tip on
 //! origin/main, verify the rebased candidate, push, and follow it here.
 //! --list prints the broader suites a change reaches for optional local replay.
 //! A push that loses a race rebases and tries again (handbook/design/v2/09). A rebase that
@@ -13,21 +13,23 @@ pub fn main(root: &Path, args: &[String]) -> bool {
         }
         return true;
     }
+    // Hold the same lock as the hook. A rebase needs fresh tests, but the
+    // unchanged crates can use the exact paths where the hook built them.
+    let Ok(lock) = crate::artifact::open(root.join("target/commit.lock")) else {
+        eprintln!("land: can't open target/commit.lock");
+        return false;
+    };
+    if lock.lock().is_err() {
+        eprintln!("land: can't lock target/commit.lock");
+        return false;
+    }
     let Some(start) = crate::output(root, "git", &["rev-parse", "HEAD"]) else {
         eprintln!("land: git rev-parse failed");
         return false;
     };
     let start = start.trim();
-    let Ok(lock) = crate::artifact::open(root.join("target/land.lock")) else {
-        eprintln!("land: can't open target/land.lock");
-        return false;
-    };
-    if lock.lock().is_err() {
-        eprintln!("land: can't lock target/land.lock");
-        return false;
-    }
     let Some(tree) = tree(root, start) else {
-        eprintln!("land: can't check {start} out in target/land");
+        eprintln!("land: can't check {start} out in target/commit");
         return false;
     };
     // During rollout older checkouts still pass this spelling. It skips nothing.
@@ -41,11 +43,11 @@ pub fn main(root: &Path, args: &[String]) -> bool {
     }
 }
 
-/// The worktree `target/land`, made once, checked out at `sha`: land rebases, tests and pushes
+/// The worktree `target/commit`, made once, checked out at `sha`: land rebases, tests and pushes
 /// there, so this checkout stays free to edit and what is pushed is what was tested, the
 /// commits and not the edits beside them. It keeps its own `target/`, built incrementally.
 fn tree(root: &Path, sha: &str) -> Option<std::path::PathBuf> {
-    let wt = root.join("target/land");
+    let wt = root.join("target/commit");
     if !wt.join(".git").exists() {
         let _ = crate::output(root, "git", &["worktree", "prune"]);
         let path = wt.to_string_lossy();
@@ -425,7 +427,7 @@ mod tests {
         }
     }
 
-    /// Land tests the committed tip in `target/land`, where an edit here isn't; after the push
+    /// Land tests the committed tip in `target/commit`, where an edit here isn't; after the push
     /// this checkout follows onto the pushed commit, keeping a commit made meanwhile and the
     /// uncommitted edit.
     #[test]
