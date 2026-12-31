@@ -29,7 +29,7 @@ Fields: `default_val: V`, `salt: U64`.
 
 ## `struct Counter<K: Hash + Eq + Clone, V: Add + Eq + Default + Clone = Int>`
 
-Default-valued frequency / weight map over hashable keys `K`.
+Default-valued frequency / weight map over hashable keys `K`: the hash multiset (bag), unordered [`SortedBag`].
 
 Fields: `init: V`.
 

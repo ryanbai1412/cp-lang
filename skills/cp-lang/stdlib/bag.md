@@ -12,7 +12,7 @@ Read-only handle to one key's slot in a `SortedBag<K>`, valid until the bag's ne
 
 ## `struct SortedBag<K: Ord + Clone>`
 
-An ordered multiset (bag) of `K` backed by an order-statistic B+tree over flat arrays: leaves of up to 32 keys with their multiplicities, linked for \(O(1)\) cursor steps, under inner nodes that keep each child's element count, with recycled node slots (decision 579).
+An ordered multiset (bag) of `K` ([`Counter`] is the unordered, hash one) backed by an order-statistic B+tree over flat arrays: leaves of up to 32 keys with their multiplicities, linked for \(O(1)\) cursor steps, under inner nodes that keep each child's element count, with recycled node slots (decision 579).
 
 - `fn new() -> SortedBag<K>` — \(O(1)\); Create an empty `SortedBag<K>`.
 - `fn of(xs: List<K>) -> SortedBag<K>` — \(O(n \log n)\) expected; Build a `SortedBag` containing every element of `xs`.

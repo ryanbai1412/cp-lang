@@ -34,7 +34,8 @@ impl<K: Ord + Clone> Seq<K> for SortedBag<K>:
                 for _ in 0..ws[s]: yield keys[s]
                 s = self.step(s, false)
 
-/// An ordered multiset (bag) of `K` backed by an order-statistic B+tree over flat arrays: leaves of
+/// An ordered multiset (bag) of `K` ([`Counter`] is the unordered, hash one) backed by an
+/// order-statistic B+tree over flat arrays: leaves of
 /// up to 32 keys with their multiplicities, linked for \(O(1)\) cursor steps, under inner nodes
 /// that keep each child's element count, with recycled node slots (decision 579).
 /// `add`, `add_many`, `remove`, `remove_all`, `contains`, `count`,

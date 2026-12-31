@@ -31,6 +31,7 @@ spelling names something std doesn't document.
 | C++ | `multiset` | `SortedBag` |
 | C++ | `map` | `SortedMap` |
 | C++ | `unordered_map`, `unordered_set` | `HashMap`, `HashSet` |
+| C++ | `unordered_multiset` | `Counter` |
 | C++ | `deque` | `Deque` |
 | C++ | `bitset` | `Bitset` |
 | Python | `sorted` | `sorted(a)` |

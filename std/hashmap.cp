@@ -267,7 +267,8 @@ impl<V: Clone> Contains<Int> for FlatMap<V>:
     /// example: `var m = FlatMap(0); m.set(-3, 1); m.contains(-3) and not m.contains(3)`
     fn contains(self, k: Int) -> Bool = self.get(k) != None
 
-/// Default-valued frequency / weight map over hashable keys `K`. `Counter<K>` counts with `Int`
+/// Default-valued frequency / weight map over hashable keys `K`: the hash multiset (bag), unordered
+/// [`SortedBag`]. `Counter<K>` counts with `Int`
 /// (`V = Int`) and is a `Track<K>` (`std.window`): `push(k)` adds 1, `pop(k)` takes 1 away.
 /// `c[k]` reads `init` without inserting; `add`, `get`, `set`, `remove`, and `contains` are \(O(1)\) expected.
 ///

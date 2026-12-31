@@ -37,7 +37,11 @@ const tasks = [
   ['convert from c++', ['/docs/guides/cpp-guide']],
   // A name from another language finds the std spelling (spec/lib/inventory.md).
   ['lower_bound', ['/docs/ref/std/seq', '/docs/ref/std/bag', '/docs/ref/std/prefix']],
-  ['unordered_map', ['/docs/ref/std/builtin', '/docs/ref/std/hashmap']],
+  ['unordered_map', ['/docs/ref/std/hash', '/docs/ref/std/hashmap']],
+  ['unordered_multiset', ['/docs/ref/std/hashmap']],
+  ['hash bag', ['/docs/ref/std/hashmap']],
+  ['count occurrences', ['/docs/ref/std/hashmap', '/docs/ref/std/bag']],
+  ['grid graph', ['/docs/ref/std/grid', '/docs/ref/std/graph']],
 ];
 const TOP = 5;
 // An answer page that no longer exists fails here, so this list can't go stale.
