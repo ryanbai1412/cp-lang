@@ -42,15 +42,7 @@ impl<'a> Linker<'a> {
         for k in &roots.fns {
             self.body(k);
         }
-        let none = Env {
-            checks: self.v.checks,
-            targs: &[],
-            sets: &[],
-            own: None,
-        };
-        self.globals.types = (roots.globals.iter())
-            .map(|g| self.ty(&top.globals[g.0].ty, &none).unlent().clone())
-            .collect();
+        self.type_globals(roots.globals.iter().map(|g| g.0));
         for k in self.making.take_callees() {
             self.intern(k);
         }
@@ -60,6 +52,20 @@ impl<'a> Linker<'a> {
             targs: vec![],
             sets: vec![],
         })
+    }
+    /// The types of the top level's globals `gs`, in order, with the shapes of their parts, so
+    /// a field read through one follows the lent slots on its path (`place`).
+    pub(crate) fn type_globals(&mut self, gs: impl Iterator<Item = usize>) {
+        let none = Env {
+            checks: self.v.checks,
+            targs: &[],
+            sets: &[],
+            own: None,
+        };
+        let top = self.top.clone();
+        self.globals.types = gs
+            .map(|g| self.ty(&top.globals[g].ty, &none).unlent().clone())
+            .collect();
     }
     /// Each root a run may start in besides main that has one instance (a closed fn), linked
     /// called or not. A root's body is the program's lowering or the one link asks for.

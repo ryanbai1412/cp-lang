@@ -38,6 +38,7 @@ pub fn instance(v: Inputs, key: &InstKey) -> Made {
     if l.cache.taken.ask(&FuncKey::Main) {
         l.cache.taken.take(&v, &FuncKey::Main, &top);
     }
+    l.type_globals(0..top.globals.len());
     let inst = match l.body(&key.func) {
         Some(body) => l.instance(key, &body),
         None => {
