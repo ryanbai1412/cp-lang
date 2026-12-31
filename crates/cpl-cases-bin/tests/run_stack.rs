@@ -307,7 +307,7 @@ fn cyclic_fns(cpp: &str) -> Vec<(String, u64)> {
     for (i, w) in lines.iter().enumerate() {
         let Some(rest) = w
             .trim()
-            .strip_prefix("cpl_frame cpl_fr{cpl_sp}; cpl_sp = cpl_stack_enter(cpl_sp, ")
+            .strip_prefix("cpl_frame cpl_fr { cpl_sp }; cpl_sp = cpl_stack_enter(cpl_sp, ")
         else {
             continue;
         };
