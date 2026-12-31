@@ -599,9 +599,10 @@ impl views::MarkSearches for DbItems<'_> {
 
 impl views::Shapes for DbItems<'_> {
     fn n_sets(&self, s: StructId) -> usize {
-        self.answer(Read::ShapesNSets(s), |w| {
-            <Decls as views::Shapes>::n_sets(w, s)
-        })
+        let got = self
+            .db
+            .get::<crate::front::answers::StructSetsOf>(&(self.scope.clone(), s));
+        crate::answered::answered(self.db, got)
     }
     fn value_params(&self, s: StructId) -> Vec<usize> {
         self.read(Read::ShapesValueParams(s));

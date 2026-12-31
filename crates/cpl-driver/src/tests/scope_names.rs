@@ -97,7 +97,7 @@ fn std_scopes_are_its_views() {
 }
 
 /// The conformance cases that import, nest modules, alias or memoize.
-fn programs() -> Vec<std::path::PathBuf> {
+pub(super) fn programs() -> Vec<std::path::PathBuf> {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../spec/conformance");
     let mut out = Vec::new();
     let mut dirs = vec![root];

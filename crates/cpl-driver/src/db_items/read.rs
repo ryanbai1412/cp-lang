@@ -125,7 +125,6 @@ reads! { d;
     MarkSearchesMarkedFromOp(a0: StructId) => <Decls as views::MarkSearches>::marked_from_op(d, *a0).to_vec();
     MarkSearchesTraces(a0: FnId) => <Decls as views::MarkSearches>::traces(d, *a0);
     MarkSearchesPatternOf(a0: StructId) => <Decls as views::MarkSearches>::pattern_of(d, *a0);
-    ShapesNSets(a0: StructId) => <Decls as views::Shapes>::n_sets(d, *a0);
     ShapesValueParams(a0: StructId) => <Decls as views::Shapes>::value_params(d, *a0);
     ShapesNParams(a0: StructId) => <Decls as views::Shapes>::n_params(d, *a0);
     ShapesStructDefaults(a0: StructId) => <Decls as views::Shapes>::struct_defaults(d, *a0);
@@ -398,9 +397,7 @@ fn fn_read(rows: &SigRows, r: &Read) -> Result<Option<Got>, DbError> {
 
 /// A struct's read its signature answers, if it is one.
 fn struct_read(rows: &SigRows, r: &Read) -> Result<Option<Got>, DbError> {
-    Ok(if let Read::ShapesNSets(s) = r {
-        rows.of_struct(*s, &|_, x| got(x.sets.unwrap_or(0)))?
-    } else if let Read::ShapesValueParams(s) = r {
+    Ok(if let Read::ShapesValueParams(s) = r {
         rows.of_struct(*s, &|d, _| got(d.value_params.clone()))?
     } else if let Read::ShapesNParams(s) = r {
         rows.of_struct(*s, &|d, _| got(d.generics.len()))?
@@ -542,7 +539,6 @@ mod tests {
                 [
                     Read::ItemsS(s),
                     Read::ItemErrorsStructErrors(s),
-                    Read::ShapesNSets(s),
                     Read::ShapesValueParams(s),
                     Read::ShapesNParams(s),
                     Read::ShapesStructDefaults(s),

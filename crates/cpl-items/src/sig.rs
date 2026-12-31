@@ -108,3 +108,31 @@ fn head(syms: &Syms, item: &ItemId, sd: &StructForm) -> StructHead {
         values: Vec::new(),
     }
 }
+
+/// Each struct module `read` declares, as its form, with the names the forms are read against:
+/// what `struct_sets(s)` converts.
+pub fn struct_forms(read: &ModuleRead, salt: u64) -> (Syms, Vec<(StructId, ItemId, StructForm)>) {
+    let mut syms = Syms::default();
+    let (forms, _) = read.joined(&mut syms);
+    let mut out = Vec::new();
+    for (item, f) in &forms {
+        let structs = match f {
+            Form::Struct(sd) => vec![sd.clone()],
+            Form::Enum(e) => crate::synth::enum_structs(e, &mut syms),
+            Form::Fn(_)
+            | Form::Trait(_)
+            | Form::Impl(_)
+            | Form::Alias(_)
+            | Form::Const { .. }
+            | Form::Context { .. }
+            | Form::Domain(_)
+            | Form::Use(_)
+            | Form::Stmt(_)
+            | Form::Other(_) => Vec::new(),
+        };
+        for (k, sd) in structs.into_iter().enumerate() {
+            out.push((id(salt, item, k as u32), item.clone(), sd));
+        }
+    }
+    (syms, out)
+}

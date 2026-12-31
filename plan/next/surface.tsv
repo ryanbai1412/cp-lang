@@ -825,6 +825,7 @@ crates/cpl-items/src/scope.rs	struct Modules
 crates/cpl-items/src/scope.rs	struct OwnNames
 crates/cpl-items/src/scope.rs	struct Scope
 crates/cpl-items/src/seed.rs	struct Seed
+crates/cpl-items/src/sig.rs	fn struct_forms
 crates/cpl-items/src/sig.rs	fn struct_heads
 crates/cpl-items/src/sig.rs	struct StructHead
 crates/cpl-items/src/solve.rs	fn blanket_holds

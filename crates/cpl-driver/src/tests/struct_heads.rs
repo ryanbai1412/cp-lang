@@ -48,3 +48,44 @@ fn std_struct_heads_are_its_rows() {
         wrong[..wrong.len().min(20)].join("\n")
     );
 }
+
+/// `struct_sets(s)` as a query equals the count collection made, for every struct of every
+/// program that imports, nests modules or memoizes.
+#[test]
+fn slow_struct_sets_are_their_rows() {
+    use crate::front::answers::StructSetsOf;
+    use crate::front::items::Source;
+    use crate::front::queries::Scope;
+    use crate::linked::Declared;
+    let db = crate::tests::warm();
+    let root = cpl_base::ids::FileId::new(cpl_items::modules::PROGRAM);
+    let (mut wrong, mut n) = (Vec::new(), 0);
+    for p in super::scope_names::programs() {
+        let src = std::fs::read_to_string(&p).unwrap();
+        db.set::<Source>(root.clone(), src.into()).unwrap();
+        let Ok(d) = db.get::<Declared>(&root) else {
+            continue;
+        };
+        for (s, row) in d.0.structs.ids().zip(d.0.structs.iter()) {
+            n += 1;
+            let got = db
+                .get::<StructSetsOf>(&(Scope::Program(root.clone()), s))
+                .unwrap();
+            if got != row.n_sets {
+                wrong.push(format!(
+                    "{}: {}: {} vs {got}",
+                    p.display(),
+                    row.name,
+                    row.n_sets
+                ));
+            }
+        }
+    }
+    assert!(n > 10_000, "{n}");
+    assert!(
+        wrong.is_empty(),
+        "{} differ:\n{}",
+        wrong.len(),
+        wrong[..wrong.len().min(30)].join("\n")
+    );
+}
