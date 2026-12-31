@@ -60,6 +60,20 @@ target = 0
 milestone = "M2"
 
 [[metric]]
+name = "pub_types_with_example"
+command = "python3 plan/domains/stdlib/measure.py doc-coverage"
+value = "7 of 384"
+target = "384 of 384"
+milestone = "M2"
+
+[[metric]]
+name = "pub_items_with_cpp_python_name"
+command = "python3 plan/domains/stdlib/measure.py doc-coverage"
+value = "131 of 2467 fns, 14 of 384 types"
+target = "every item spec/lib/inventory.md has a C++/Python row for"
+milestone = "M2"
+
+[[metric]]
 name = "spec_stub_problems"
 command = "python3 scripts/spec-gate.py std-docs"
 value = 13

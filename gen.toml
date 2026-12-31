@@ -115,6 +115,14 @@ check = "none"
 tier = "manual"
 
 [[gen]]
+name = "doc-coverage"
+files = ["plan/domains/stdlib/doc-coverage.md"]
+inputs = ["std/*.cp", "spec/lib/inventory.md"]
+write = ["plan/domains/stdlib/measure.py", "doc-coverage"]
+check = "none"
+tier = "manual"
+
+[[gen]]
 name = "blockers"
 files = ["plan/product/BLOCKERS.md"]
 inputs = ["research/acceptance/runs/*.json"]
