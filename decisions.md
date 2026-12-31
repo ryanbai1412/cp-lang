@@ -10772,6 +10772,10 @@ block still in scope. A `var` end can change between the two spellings, so it ke
 domain, and the E0302 stays. Reverse: drop `DomInfo.axis` and `Infer::axis_in_scope` in
 `crates/cpl-check/src/domains.rs`.
 
+Amended 2026-12-30: a getter with no `uses` read off such an end is one too, so
+`[0..=s.len, 0..=t.len]Int` over `let s, t` is one type wherever it is written (the
+edit-steps practice solution was E0302). A getter of a `var` keeps its own axis.
+
 ## 802. A static member two traits give is the higher-ranked impl's, and a domain's walk answers for its trait (spec, 2026-12-04)
 
 `T.m(..)` with no `self` found in two traits had two tie-breaks in the checker that no rule

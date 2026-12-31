@@ -66,6 +66,8 @@ pub(crate) enum End {
     Int(i64),
     Let(VarRef),
     Bin(BinOp, Box<End>, Box<End>),
+    /// A getter with no contexts read off a fixed end: `s.len` of a `let s`.
+    Get(cpl_ty::ty::FnId, Box<End>),
 }
 
 impl Infer<'_> {
@@ -82,7 +84,8 @@ impl Infer<'_> {
             self.b.item = back;
         }
     }
-    /// The end `e` as an axis key: a literal, a `let` binding, or `+`, `-` or `*` of those. Any
+    /// The end `e` as an axis key: a literal, a `let` binding, a getter of one, or `+`, `-` or
+    /// `*` of those. Any
     /// other end, a `var` included, can differ between two spellings, so its axis is its own.
     pub(super) fn end_of(&self, e: &TExpr) -> Option<End> {
         if let TK::Int(n) = &e.kind {
@@ -95,6 +98,21 @@ impl Infer<'_> {
                 VarRef::Named(_) => false,
             };
             return fixed.then_some(End::Let(*v));
+        }
+        if let TK::Call {
+            f,
+            recv: Some(r),
+            args,
+        } = &e.kind
+        {
+            let fd = self.items.f(f.decl);
+            let TArg::Value(r) = r.as_ref() else {
+                return None;
+            };
+            if !(fd.getter && fd.uses.is_empty() && args.is_empty()) {
+                return None;
+            }
+            return Some(End::Get(f.decl, Box::new(self.end_of(r)?)));
         }
         if let TK::Bin(op @ (BinOp::Add | BinOp::Sub | BinOp::Mul), a, b) = &e.kind {
             let (a, b) = (self.end_of(a)?, self.end_of(b)?);

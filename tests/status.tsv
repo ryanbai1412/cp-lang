@@ -2326,6 +2326,11 @@ core-04/a-run-time-range-written-twice-is-one-axis.cp	run	canonical	pass
 core-04/a-run-time-range-written-twice-is-one-axis.cp	run	cpp	pass	
 core-04/a-run-time-range-written-twice-is-one-axis.cp	run	engine	pass	
 core-04/a-run-time-range-written-twice-is-one-axis.cp	run	interp	pass	
+core-04/a-run-time-table-over-two-lens-written-twice-is-one-type.cp	check	next	pass	
+core-04/a-run-time-table-over-two-lens-written-twice-is-one-type.cp	run	canonical	pass	
+core-04/a-run-time-table-over-two-lens-written-twice-is-one-type.cp	run	cpp	pass	
+core-04/a-run-time-table-over-two-lens-written-twice-is-one-type.cp	run	engine	pass	
+core-04/a-run-time-table-over-two-lens-written-twice-is-one-type.cp	run	interp	pass	
 core-04/a-type-argument-axis-with-run-time-ends-is-declared-before-its-fn.cp	check	next	pass	
 core-04/a-type-argument-axis-with-run-time-ends-is-declared-before-its-fn.cp	run	canonical	pass	
 core-04/a-type-argument-axis-with-run-time-ends-is-declared-before-its-fn.cp	run	cpp	pass	
@@ -2390,6 +2395,7 @@ core-04/an-array-over-an-anonymous-range-takes-int.cp	run	cpp	pass
 core-04/an-array-over-an-anonymous-range-takes-int.cp	run	engine	pass	
 core-04/an-array-over-an-anonymous-range-takes-int.cp	run	interp	pass	
 core-04/an-axis-over-a-shadowing-let-is-another-axis.cp	check	next	pass	E0302: expected `[0..=n]Int`, found `[0..=n]Int`
+core-04/an-axis-over-a-var-lists-len-written-again-is-another-axis.cp	check	next	pass	E0302: expected `[a range with run-time ends, 0..=1]Int`, found `[a range with run-time ends, 0..=1]Int`
 core-04/an-axis-over-a-var-written-again-is-another-axis.cp	check	next	pass	E0302: expected `[0..=n]Int`, found `[0..=n]Int`
 core-04/an-inline-product-type-arg-is-a-domain-in-the-callee.cp	check	next	pass	
 core-04/an-inline-product-type-arg-is-a-domain-in-the-callee.cp	run	canonical	pass	

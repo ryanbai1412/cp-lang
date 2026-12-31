@@ -158,8 +158,8 @@ the domain is explicit (`v.next`, `V(x)`) (decision 379). (R04.3.3) Arrays over 
 (`[0..=n]Int`) take any `Int`, checked, so ordinary DP tables stay plain. Such a range counts its cells from a
 number (`[1..=n]`, `[-5..5]`); one starting at a value, `[n..4]Int`, is
 E0302: name it as a domain, `domain D = n..4`, then `[D]Int`. A range written
-again in scope over the same ends, each a literal, a `let` binding or `+`, `-` or `*` of
-those, is the same axis, so `dp = next` swaps two `[0..=n]Int` tables; an end over a `var`
+again in scope over the same ends, each a literal, a `let` binding, a getter of one (`s.len`)
+or `+`, `-` or `*` of those, is the same axis, so `dp = next` swaps two `[0..=n]Int` tables; an end over a `var`
 can change between the two, so each is an axis of its own (decision 801). (R04.3.4)
 
 ## Ranges
