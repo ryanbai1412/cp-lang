@@ -219,8 +219,10 @@ function linkedType(type) {
 function returnType(sig) {
   let depth = 0;
   for (let i = 0; i < sig.length; i++) {
-    if ('([{<'.includes(sig[i]) && !(sig[i] === '<' && sig[i - 1] === '-')) depth++;
-    else if (')]}>'.includes(sig[i]) && sig[i - 1] !== '-') depth--;
+    // `->`, `=>` and `<=` are arrows and comparisons, not angle brackets: `(v, d) => true`.
+    const arrow = sig[i - 1] === '-' || sig[i - 1] === '=' || sig[i + 1] === '=';
+    if ('([{'.includes(sig[i]) || (sig[i] === '<' && !arrow)) depth++;
+    else if (')]}'.includes(sig[i]) || (sig[i] === '>' && !arrow)) depth--;
     else if (depth === 0 && sig.startsWith('->', i)) return sig.slice(i + 2).replace(/:\s*$/, '').trim();
   }
   return '';
