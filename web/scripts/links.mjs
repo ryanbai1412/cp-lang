@@ -37,6 +37,7 @@ for (const page of walk(out)) {
 }
 // Editor destinations are fetched at runtime, not in any page's hrefs.
 const definitions = join(out, 'std-docs/definitions');
+const cards = new Set();
 for (const name of readdirSync(definitions)) {
   const targets = Object.values(JSON.parse(readFileSync(join(definitions, name), 'utf8')));
   const path = `/docs/ref/std/${name.replace(/\.json$/, '')}`;
@@ -45,6 +46,15 @@ for (const name of readdirSync(definitions)) {
   for (const id of targets) {
     if (!headings.has(id)) broken.set(`${path}#${id}`, [`std-docs/definitions/${name}`]);
   }
+  const entries = JSON.parse(readFileSync(join(out, 'std-docs/cards', name), 'utf8'));
+  for (const [id, card] of Object.entries(entries)) {
+    if (!headings.has(id) || !card.title) broken.set(`${path}#${id}`, [`std-docs/cards/${name}`]);
+    cards.add(`${path}#${id}`);
+  }
+}
+const names = JSON.parse(readFileSync(join(out, 'std-docs/names.json'), 'utf8'));
+for (const [name, url] of Object.entries(names)) {
+  if (!cards.has(url)) broken.set(url, [`hover link for ${name}`]);
 }
 for (const [href, pages] of broken) console.error(`links: ${href} <- ${pages.length} pages, e.g. ${pages[0]}`);
 console.log(`links: ${links} internal links (${anchors} to an anchor), ${broken.size} broken targets`);

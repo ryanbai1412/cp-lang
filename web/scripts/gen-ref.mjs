@@ -230,6 +230,26 @@ function implTitle(sig) {
   return sig;
 }
 
+// A link inside a hover names a declaration, not a call site. Keep its generic
+// signature and the compiler's card data; never reuse the caller's solved types.
+function declarationCard(item, module, parentDoc) {
+  const card = { title: item.signature, ...(item.doc !== parentDoc && item.card) };
+  if (item.kind === 'field') card.members = { kind: 'Field' };
+  const fields = item.members.filter((m) => m.public && m.kind === 'field');
+  if (fields.length) {
+    const rows = fields.map((f) => ({
+      name: f.name, ty: f.gives, text: f.doc !== item.doc ? f.short || f.card?.summary : undefined,
+    }));
+    const methods = item.members.filter((m) => m.public && m.kind === 'fn').map((m) => ({
+      name: m.name, params: m.arguments.filter((p) => p.name !== 'self').map((p) => p.name),
+      text: m.short || m.card?.summary, cost: m.facts.cost,
+    }));
+    const owner = { module: `std.${module}`, name: item.name };
+    card.members = { kind: 'Fields', value: { owner, args: [], rows, methods } };
+  }
+  return card;
+}
+
 function renderItem(item, level, prefix, parentDoc, index, module, ctx, shared = []) {
   const name = prefix ? `${prefix}.${item.name}` : item.name;
   const { facts, examples, prose } = ownDoc(item, parentDoc);
@@ -250,6 +270,7 @@ function renderItem(item, level, prefix, parentDoc, index, module, ctx, shared =
   // Count every heading in render order, including unnamed impls. Fumadocs
   // uses the same slugger to disambiguate overloads on a single page.
   const anchor = ctx.headings.slug(title);
+  if (item.kind !== 'impl') ctx.cards.set(anchor, declarationCard(item, module, parentDoc));
   if (item.definition) {
     const { line, character } = item.definition;
     const key = `${line}:${character}`;
@@ -530,10 +551,11 @@ const ctx = {
     return checkMath(where, texSpans(text, { legacyCost: cost }));
   },
 };
-const definitions = new Map();
+const editorDocs = new Map();
 for (const m of modules) {
-  const pageCtx = { ...ctx, headings: new Slugger(), definitions: new Map() };
-  definitions.set(m.name, pageCtx.definitions);
+  const docs = { definitions: new Map(), cards: new Map() };
+  editorDocs.set(m.name, docs);
+  const pageCtx = { ...ctx, headings: new Slugger(), ...docs };
   const fields = m.items.filter((i) => i.kind === 'field' || (i.kind !== 'impl' && !isPublic(i)));
   const body = [
     ...outline(m, pageCtx),
@@ -619,10 +641,12 @@ formatBlocks();
 
 rmSync(join(web, 'public/std-docs'), { recursive: true, force: true });
 mkdirSync(join(web, 'public/std-docs/definitions'), { recursive: true });
+mkdirSync(join(web, 'public/std-docs/cards'), { recursive: true });
 mkdirSync(join(web, 'generated'), { recursive: true });
 writeFileSync(join(web, 'generated/search-entries.json'), JSON.stringify(ctx.results));
-for (const [module, entries] of definitions) {
-  writeFileSync(join(web, `public/std-docs/definitions/${module}.json`), JSON.stringify(Object.fromEntries(entries)));
+for (const [module, docs] of editorDocs) {
+  for (const [kind, entries] of Object.entries(docs))
+    writeFileSync(join(web, `public/std-docs/${kind}/${module}.json`), JSON.stringify(Object.fromEntries(entries)));
 }
 // Each std name that one module defines, with its entry: what a hover card links a name to.
 writeFileSync(join(web, 'public/std-docs/names.json'), JSON.stringify(Object.fromEntries([...stdNames].sort())));

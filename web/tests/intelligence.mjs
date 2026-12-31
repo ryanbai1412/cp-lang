@@ -107,6 +107,18 @@ const dot = await coords("t.)", 0, 2);
 await page.mouse.click(dot.left + 0.5, dot.y);
 await page.keyboard.press("Control+Space");
 const menu = page.locator(".cm-tooltip-autocomplete").first();
+const checkDivider = async (card) => {
+  const obscured = await card.evaluate((el) => {
+    const handle = document.querySelector('[data-slot="resizable-handle"]');
+    if (!handle) return false;
+    const { x, y, width, height } = handle.getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    const cx = x + width / 2, cy = y + height / 2;
+    return cx > box.left && cx < box.right && cy > box.top && cy < box.bottom
+      && !el.contains(document.elementFromPoint(cx, cy));
+  });
+  if (obscured) fail("the resize handle covers the card");
+};
 await menu
   .getByText("fold", { exact: true })
   .first()
@@ -228,6 +240,7 @@ for (const [width, colorScheme] of [[1280, "dark"], [390, "light"]]) {
   const list = menu.locator(":scope > ul");
   await list.locator(".cm-completionLabel", { hasText: /^sorted_diff$/ }).waitFor();
   await list.locator(".cm-row-cost .katex-html").first().waitFor();
+  await checkDivider(page.locator(".cm-completionInfo .cm-hover-card").first());
   await page.evaluate(() => document.fonts.ready);
   if (process.env.CARD_SHOTS) await page.screenshot({ path: `${process.env.CARD_SHOTS}/sort-${width}.png` });
   const bad = await list.evaluate((ul) => {
@@ -299,12 +312,56 @@ if (process.env.CARD_SHOTS) {
 if (await paths.locator(".cm-card-examples pre").count() < 2) fail("missing alternative examples");
 if (!(await paths.locator('.cm-card-related a[href="/docs/ref/std/graph#bfs"]').count()))
   fail("missing related algorithm");
+// Links follow declarations inside this same hover. A failed request keeps
+// the solved call in view, and Back restores the original scroll and details.
+const panel = page.locator(".cm-tooltip-hover .cm-hover-card").first();
+const field = resultFields.locator('a[href$="#pathsdist"]');
+const tabs = page.context().pages().length;
+const solved = await panel.locator(".cm-card-here").innerText();
+await page.route("**/std-docs/cards/graph.json", (route) => route.abort(), { times: 1 });
+await field.click({ timeout: 5000 });
+await panel.getByRole("status").filter({ hasText: "retry" }).waitFor({ timeout: 5000 });
+await field.click();
+await panel.locator('.cm-card-foot a[href$="#pathsdist"]').waitFor({ timeout: 5000 });
+if (!(await panel.locator(".cm-card-access").count()) || !/unreachable/.test(await panel.innerText()))
+  fail("following Paths.dist lost the field docs or access cost");
+const back = panel.getByRole("button", { name: "← Back" });
+await back.click();
+const related = panel.locator('.cm-card-related a[href$="#bfs"]');
+await related.scrollIntoViewIfNeeded();
+const scroll = () => panel.locator(".cm-card-content").evaluate((n) => n.scrollTop);
+const before = await scroll();
+await related.click();
+await panel.locator(".cm-card-title").filter({ hasText: "fn bfs" }).waitFor({ timeout: 5000 });
+await checkDivider(panel);
+if (process.env.CARD_SHOTS) await page.screenshot({ path: `${process.env.CARD_SHOTS}/hover-bfs.png` });
+await panel.locator('.cm-card-title a[href$="#paths"]').first().click();
+await panel.locator('.cm-card-foot a[href$="#paths"]').waitFor({ timeout: 5000 });
+await back.click();
+await panel.locator('.cm-card-foot a[href$="#bfs"]').waitFor({ timeout: 5000 });
+await page.keyboard.press("Alt+ArrowLeft");
+if ((await panel.locator(".cm-card-here").innerText()) !== solved || Math.abs(await scroll() - before) > 2)
+  fail("Back lost the solved call or the scroll position");
+if (page.context().pages().length !== tabs || !page.url().includes("/play")) fail("following a hover link left the editor");
+console.log("hover: retry, field, related algorithm, type and Back stay inside the card");
 const dist = await show("dist[", ".cm-card-head .cm-card-access");
 if (!/unreachable/.test(await dist.textContent())) fail("dist lacks its own explanation");
 if (await dist.locator(".cm-card-foot a").getAttribute("href") !== "/docs/ref/std/graph#pathsdist")
   fail("dist links to the wrong declaration");
 console.log("Dijkstra and its result have typed, linked fields");
 await page.mouse.move(0, 0);
+
+await editor.click();
+await page.keyboard.press("ControlOrMeta+A");
+await page.keyboard.insertText("use std.graph.*\ndijks");
+await page.keyboard.press("Control+Space");
+const info = page.locator(".cm-completionInfo .cm-hover-card").first();
+await info.locator('.cm-card-title a[href$="#paths"]').first().click({ timeout: 5000 });
+await info.locator('.cm-card-foot a[href$="#paths"]').waitFor({ timeout: 5000 });
+await info.getByRole("button", { name: "← Back" }).click();
+await info.locator(".cm-card-title").filter({ hasText: "fn dijkstra" }).waitFor({ timeout: 5000 });
+if (!(await editor.evaluate((e) => e === document.activeElement))) fail("card navigation stole completion focus");
+await page.keyboard.press("Escape");
 
 // The type and all three fields are declared on one line in std.ranges.
 await editor.click();

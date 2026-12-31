@@ -32,6 +32,7 @@ import { highlightCode, tags } from "@lezer/highlight";
 import { cpHighlight, cpLanguage } from "./cp-language";
 import { beside, columns, row, withRow } from "./completion-row";
 import { type Card, fit, hoverCard } from "./hover-card";
+import { navigableCard } from "./card-navigation";
 import { lspActions } from "./lsp-actions";
 
 type Position = { line: number; character: number };
@@ -165,24 +166,26 @@ function markdown(source: string): HTMLElement {
   return root;
 }
 
-type DocLinks = Record<string, string>;
-const links = new Map<string, Promise<DocLinks>>();
-
-function docLinks(index: string): Promise<DocLinks> {
-  const cached = links.get(index);
-  if (cached) return cached;
-  const pending = fetch(`/std-docs/${index}.json`)
-    .then((r) => {
-      if (!r.ok) throw new Error(r.statusText);
-      return r.json() as Promise<DocLinks>;
-    })
-    .catch(() => {
-      links.delete(index);
-      return {};
-    });
-  links.set(index, pending);
-  return pending;
+function docIndex<T>() {
+  const cache = new Map<string, Promise<Record<string, T>>>();
+  return (index: string) => {
+    const cached = cache.get(index);
+    if (cached) return cached;
+    const pending: Promise<Record<string, T>> = fetch(`/std-docs/${index}.json`)
+      .then((r) => {
+        if (!r.ok) throw new Error(r.statusText);
+        return r.json();
+      })
+      .catch(() => {
+        cache.delete(index);
+        return {};
+      });
+    cache.set(index, pending);
+    return pending;
+  };
 }
+const docLinks = docIndex<string>();
+const docCards = docIndex<Card>();
 const stdNames = () => docLinks("names");
 
 const stdTarget = (loc: Location | null) => {
@@ -199,10 +202,10 @@ async function stdPage({ module, start }: { module: string | null; start: Positi
   return `/docs/ref/std/${module}${anchor ? `#${anchor}` : ""}`;
 }
 
-function cardTools(card: Card, known: Record<string, string>, own?: string) {
+function cardTools(card: Card, known: Record<string, string>, own?: string, page?: string) {
   const fields = card.members && card.members.kind !== "Field" ? card.members.value : undefined;
   const entry = (name: string) => {
-    if (name === own) return undefined;
+    if (name === own || (page && known[name] === page)) return undefined;
     if (fields) {
       const owner = fields.owner;
       const member = fields.rows.some((f) => f.name === name) || fields.methods.some((m) => m.name === name);
@@ -217,6 +220,14 @@ function cardTools(card: Card, known: Record<string, string>, own?: string) {
     return Object.hasOwn(known, name) ? known[name] : undefined;
   };
   return { code: highlighted, inline: (into: HTMLElement, t: string) => inline(into, t, entry), entry };
+}
+
+function editorCard(card: Card, page: string | undefined, known: Record<string, string>, own?: string) {
+  const root = hoverCard(card, page, cardTools(card, known, own, page));
+  return navigableCard(root, async (module, anchor) => {
+    const cards = await docCards(`cards/${module}`);
+    return Object.hasOwn(cards, anchor) ? cards[anchor] : undefined;
+  }, (next, url) => hoverCard(next, url, cardTools(next, known, undefined, url)));
 }
 
 type SignatureHelp = {
@@ -318,8 +329,7 @@ export function intelligence(
     const known = await stdNames();
     // Only a name a module declares has one entry; a member's name may be many types'.
     const member = item.kind === 2 || item.kind === 5;
-    const tools = cardTools(item.card!, known, item.label);
-    return hoverCard(item.card!, member ? undefined : known[item.label], tools);
+    return editorCard(item.card!, member ? undefined : known[item.label], known, item.label);
   };
   const ask = <T>(
     view: EditorView,
@@ -354,12 +364,11 @@ export function intelligence(
       const card = h.card;
       // A card never links its own name to itself.
       const own = card.title.match(/^(?:pub\s+)?(?:fn|struct|enum|trait|type|domain)\s+(?:\w+\.)?(\w+)/)?.[1];
-      const tools = cardTools(card, known, own);
       return {
         pos: from,
         end: to,
         create: () => {
-          const dom = hoverCard(card, page ?? undefined, tools);
+          const dom = editorCard(card, page ?? undefined, known, own);
           return { dom, positioned: (space) => fit(dom, space) };
         },
       };
@@ -572,6 +581,9 @@ export function intelligence(
       },
     }),
     EditorView.theme({
+      // The editor is an isolated stacking context. Raise it above the split
+      // pane's handle only while a tooltip extends across the divider.
+      "&:has(.cm-tooltip)": { zIndex: 20 },
       ".cm-tooltip": {
         backgroundColor: "var(--popover)",
         color: "var(--popover-foreground)",
@@ -667,6 +679,13 @@ export function intelligence(
         color: "var(--muted-foreground)",
       },
       ".cm-card-foot a": { textDecoration: "none" },
+      ".cm-card-back, .cm-card-status": {
+        padding: "5px 12px", textAlign: "left", color: "var(--muted-foreground)",
+        borderBottom: "1px solid var(--border)", flexShrink: "0",
+      },
+      ".cm-card-back": { cursor: "pointer" },
+      ".cm-card-back:hover": { backgroundColor: "var(--accent)", color: "var(--accent-foreground)" },
+      ".cm-card-back:focus-visible": { outlineOffset: "-2px" },
       ".cm-lsp-doc code": { fontFamily: "var(--font-mono)" },
       ".cm-lsp-doc a": { textDecoration: "underline" },
       // Rows share their columns: name, the type it gives, cost, gloss.
