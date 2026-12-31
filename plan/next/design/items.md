@@ -541,6 +541,27 @@ in any build. Each table's keys are written beside its rows; a load renumbers th
 key whose number differs or a row naming a number no key has, and an artifact built at another
 salt is never found (the salt is in its key).
 
+A3's steps toward loading std from its answers (settled 12-31, before the code):
+- (a) `signature(item)`, done: an item's rows by id, each fn's, struct's and trait's facts
+  (`FnFacts`, `StructFacts`, `TraitFacts`: one field per `Decls` table above that holds it) and
+  its diagnostics; `every_std_signature_reads_back_as_written`. The fact structs are the A3
+  form of those tables; at I7 each field moves to the home the field table gives it (marks
+  collected by `module_index` from its items' signatures, never written twice; the param lists
+  into `body`; refusals into the query's diagnostics), and the field is deleted with its table.
+- (b) A module's answer, the scope half: its name, `within`, `views`, `ambiguous`, `exports` (a
+  `SymMap`, as `View` is) and `module_errors`.
+- (c) The library's facts: `roles`, `sugar`, `role_members`, `operators`, `operator_methods`,
+  `literals`, `core_types`, `records`, `member_types`, `tuples`, `refused`, `enum_rows`, the
+  fresh-domain state, `syms` as the string table, and what a program's layer reads of
+  `Prepared` beside `d`: `rules` as its items' text (as d2), `own`, `public`, `shapes`, `rows`,
+  `forms`, the record forms, `writers`, `variadics`. Each table's keys in row order, which the
+  load checks already need (above), give each table's row order.
+- (d) `Prepared::rebuilt` makes std's `Prepared` from (a)-(c) and derives every rebuilt-on-load
+  field with the indexers `merged` uses (`index_impls`, `rank_impls`, `MarkIndex::of`, the
+  method, overload and item-fn lists by row). Its test: the rebuilt std equals the one-pass std
+  (`Decls: PartialEq`). It is the consumer that makes `signature` a query; A3's export then
+  writes (a)-(c) and `Db::preload` reads them back.
+
 The checker's K8 (check.md section 8) is I3–I6. The library artifact is specified in
 `std-artifact.md` (migration steps p1.11 and p1.12, after I6); library items carry a `LibId`.
 
