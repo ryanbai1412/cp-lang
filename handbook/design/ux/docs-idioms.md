@@ -1,4 +1,4 @@
-# The idiom table: from C++ and Python to CP Lang
+# The idiom table: from C++, Java and Python to CP Lang
 
 | | |
 |---|---|
@@ -56,14 +56,14 @@ honest absences (`treap` → `SortedSet`; `__int128` → what to do).
 | Diagnostics | the habit pattern produces an error naming our form with a fix (`editor-diagnostics.md`) |
 | Reference entry | the "Elsewhere" row with the difference |
 | Hover | "C++: lower_bound" line on the card |
-| Cheat-sheet pages | "Coming from C++" and "Coming from Python", by category |
+| Cheat-sheet pages | "Coming from C++", "Coming from Java" and "Coming from Python", by category |
 | Learn | the left-hand side of side-by-sides can cite rows |
 | Tests | one search query, one completion case and one habit case per row |
 
 ## Anatomy of the cheat-sheet page
 
 ```text
-Coming from C++        [C++ | Python]   filter… [ lower_b      ]     categories: I/O · arrays · sorting · …
+Coming from C++        [C++ | Java | Python]   filter… [ lower_b      ]     categories: I/O · arrays · sorting · …
 SEARCHING
  C++                                   CP Lang               Note
  lower_bound(all(a), x) - a.begin()    a.first_ge(x)         ?D: a position or None, not end()      ▸ try
@@ -110,7 +110,7 @@ only holds names the compiler accepts (checked, rule I2).
 | I3 | Every row finds its item in search top-1 and in completion | generated tests (search exists) |
 | I4 | Every habit pattern has a diagnostic with a fix | `tests/habits/` (shared with diagnostics D4) |
 | I5 | A row whose behaviour differs has a difference note | lint: reviewed flag per row |
-| I6 | Coverage: the 200 most used C++ and 100 most used Python contest idioms have rows | list derived from the corpus's C++ sources (frequency count) |
+| I6 | Coverage: the 200 most used C++ and 100 most used Java and Python contest idioms each have rows | list derived from the corpus's C++ sources (frequency count) |
 | I7 | Absences are rows too, with the nearest thing | lint: no alias without a target or an absence note |
 
 ## Prior art

@@ -35,7 +35,7 @@ is the same content cut to fit. An hour later they submit a real problem.
    unorganised is not.
 3. **About this use.** Wherever the checker knows more (solved types, arguments passed, where
    a value came from, whether a trap can apply), the surface shows the item as used here.
-4. **Their words in, our words out.** C++, Python, algorithm and task vocabulary is accepted
+4. **Their words in, our words out.** C++, Java, Python, algorithm and task vocabulary is accepted
    everywhere from one table (`ux/docs-idioms.md`), and every answer teaches our name.
 5. **Costs are visible at the point of choice.** Every member shows what reading or calling
    it costs: "field · O(1)", a method's cost, a named copy. A computed property never passes

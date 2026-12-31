@@ -55,7 +55,7 @@ comfortably.
 solution beside its C++ (runnable, with the output and the two line counts); "Take the
 10-minute tour" and "Open the playground". Below: three claims each with evidence that can be
 clicked (speed benchmarks, the std index by problem, an error message that fixes itself),
-then "coming from C++ / Python".
+then "coming from C++ / Java / Python".
 
 **Docs layout.** Left: section nav (collapsible, current page marked, remembers its scroll).
 Centre: content at a readable width (~75 characters of prose; code and tables may be wider).

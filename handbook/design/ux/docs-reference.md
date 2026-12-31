@@ -36,7 +36,7 @@ alphabetical list.
 | Checking before submitting | "cost? traps? empty input? ties?" | the facts table |
 | Choosing between two | "`bfs01` or `dial`?" | Related, with reasons; a compare table on the module page |
 | Hit a bound error | "what is `WeightedNext`? how do I make one?" | the trait page |
-| Came from C++/Python | "is this `lower_bound`? what differs?" | the "Elsewhere" row |
+| Came from C++/Java/Python | "is this `lower_bound`? what differs?" | the "Elsewhere" row |
 | Curious / verifying | "how is it implemented?" | Source link, collapsed implementation notes |
 
 ## Design principles
@@ -69,7 +69,7 @@ alphabetical list.
 | **empty / ties / order** | behaviour on empty input, on ties, the order of results | doc facts (as runnable assertions) | entry facts, hover strip |
 | **traps** | when it stops the program, or "never" | doc `traps:` | entry, hover, search flag |
 | **related** | neighbours with the reason: `bellman_ford (negative weights)` | doc `see:` | entry, hover chips |
-| **elsewhere** | C++ / Python / algorithm names, and how we differ | `inventory.md` | entry row, search, completion alias |
+| **elsewhere** | C++ / Java / Python / algorithm names, and how we differ | `inventory.md` | entry row, search, completion alias |
 | **recipes** | recipes that use it | generated backlinks | entry, hover |
 | **notes** | implementation, history, proofs | doc, after a blank `---` | entry only, collapsed |
 | **since / changed** | version notes, renames | doc `since:` | entry only |

@@ -42,7 +42,7 @@ offers nothing.
 | Not understanding the concept | "why does this language do that?" | a 30-second explanation one click away |
 | Pressed Run with errors | "which one first?" | errors listed in order, first one focused |
 | Runtime trap or wrong answer | "which line, with what values?" | the line, the values, a link into the code |
-| Habit from C++/Python | "why isn't `a.size()` there?" | the error names the habit and our form |
+| Habit from C++/Java/Python | "why isn't `a.size()` there?" | the error names the habit and our form |
 
 ## Design principles
 
@@ -253,7 +253,7 @@ when known.
 
 Each code has a page with, in order: the one-sentence meaning; the smallest program that
 triggers it, runnable, with the message it produces; each fix applied, runnable; why the
-language has this rule (three sentences); what C++ and Python do instead; related errors.
+language has this rule (three sentences); what C++, Java and Python do instead; related errors.
 It is generated from the same registry and goldens as the message.
 
 ## Where each part comes from
@@ -276,7 +276,7 @@ It is generated from the same registry and goldens as the message.
 | D1 | The top 50 codes by frequency each have a golden with ≥ 1 fix that applies cleanly | `test.fix-applies` + a frequency list from playground and corpus |
 | D2 | No message's first line names a trait or an internal rule | lint over the registry: first line has no `implement`, no CamelCase trait name |
 | D3 | Every optional-in-value-position error offers `??`, `!`, `if let` | goldens over `print`, arithmetic, index, argument |
-| D4 | Every row of the habits corpus (~500 C++/Python lines) gets an error naming our form, with a fix | new suite `tests/habits/` |
+| D4 | Every row of the habits corpus (~500 C++/Java/Python lines) gets an error naming our form, with a fix | new suite `tests/habits/` |
 | D5 | Unknown-name errors list ≤ 5 suggestions, related first, each with a gloss | goldens (exists for ranking) |
 | D6 | A bound error says the need in plain words before the trait | goldens per std trait used as a bound |
 | D7 | No cascades | `metric.diag-cascade` (exists) |

@@ -54,7 +54,7 @@ is second with "⚠ traps on negative weights" in its row, so they know why not.
 
 **The box.** Ctrl+K (and `/`) from any page, including the playground, opens a centred
 palette. The header always shows a search field on docs pages. Placeholder: "Search: a name, a
-C++ or Python name, or what you want to do".
+C++, Java or Python name, or what you want to do".
 
 **The results.**
 
@@ -156,7 +156,7 @@ Enter opens the entry in the docs side panel, not a navigation away.
 | # | Rule | Check |
 |---|---|---|
 | Q1 | Every public std name finds itself: top-1 ≥ 99%, top-3 100% | `search-quality.mjs` (exists) |
-| Q2 | Every alias (C++, Python, algorithm) finds its item top-1 | same, generated from `inventory.md` (exists) |
+| Q2 | Every alias (C++, Java, Python, algorithm) finds its item top-1 | same, generated from `inventory.md` (exists) |
 | Q3 | Task phrasings: top-1 ≥ 90%, top-3 100% (today 80%) | `search-golden.tsv`, grown to ~300 rows |
 | Q4 | Typos and run-togethers: top-1 ≥ 95% | same (today 93%) |
 | Q5 | Every operator, keyword and annotation finds its syntax card | new category, generated from the syntax-card table |
@@ -187,7 +187,7 @@ Enter opens the entry in the docs side panel, not a navigation away.
 | Journey | Who and when | What search must do |
 |---|---|---|
 | **From the code under the cursor** | "what is this thing?" in the editor or a docs block | Ctrl+K with a selection (or the word at the caret) opens pre-filled |
-| **A pasted line of C++ or Python** | `sort(a.begin(), a.end(), greater<int>())` | recognise the idiom and answer with its row: ours, and the difference |
+| **A pasted line of C++, Java or Python** | `sort(a.begin(), a.end(), greater<int>())` | recognise the idiom and answer with its row: ours, and the difference |
 | **A problem, not a tool** | "count inversions", "longest increasing subsequence", "number of islands" | the recipe first, then the std items it uses; these are the queries contestants actually have |
 | **Choosing** | "fenwick vs segment tree", "bfs or dijkstra" | a compare answer: the two rows side by side with the deciding facts |
 | **A second try** | first query missed | "related searches" and the nearest aliases under the results; the miss, with what was eventually clicked, is the best alias candidate |

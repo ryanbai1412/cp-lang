@@ -8,7 +8,7 @@
 | Rules today | site/R1 (programs run), R19 (hints link to docs); journeys J1-J3 |
 
 Learn is how an experienced contestant becomes productive in a new language in one sitting.
-They are not learning to program. They already think in algorithms and in C++ or Python. What
+They are not learning to program. They already think in algorithms and in C++, Java or Python. What
 they need is the mapping from what they would write to what CP Lang writes, enough practice
 that it sticks, and a reason to believe the switch pays off. Every page should respect that:
 show real contest code early, let them run and change it, and get out of the way.
@@ -39,7 +39,7 @@ and they do a full virtual problem from the practice list with their C++ time be
 
 1. **Run first, read second.** Every section opens with a program and a Run button. The
    explanation comes after the reader has seen it work and can change it.
-2. **Start from their code.** Each new idea is introduced as "you write this in C++/Python;
+2. **Start from their code.** Each new idea is introduced as "you write this in C++/Java/Python;
    here it is in CP Lang; here is what you no longer have to think about."
 3. **Contest order, not language order.** Chapters follow what a contestant needs in the
    order they need it: read input → loops and arrays → sorting and searching → DP → graphs →
@@ -57,7 +57,7 @@ and they do a full virtual problem from the practice list with their C++ time be
 ```text
 Home ── 2-minute pitch ──▶ Tour (10 min, 6 programs) ──▶ Chapters (12, each: sections + 3 problems)
                                                               │            ▲
-                    Idiom table ◀── "coming from C++/Python" ─┤            │ hints link out
+                    Idiom table ◀── "coming from C++/Java/Python" ─┤            │ hints link out
                          │                                    ▼            │
                          └────────▶ Recipes (by task) ◀──▶ Reference ◀─────┘
                                                               ▲
@@ -70,7 +70,7 @@ Concept guides (optionals, index spaces, ownership, costs) ◀── linked from
 ```text
 Graphs › Shortest paths                                                  ● ● ○ ○   2 of 4
 ┌──────────────────────────────────────────────┬────────────────────────────────────────┐
-│ C++                              [C++|Python]│ CP Lang                 [▶ Run] [Reset]│
+│ C++                              [C++|Java|Python]│ CP Lang                 [▶ Run] [Reset]│
 │ priority_queue<pair<ll,int>, …> pq;          │ let r = dijkstra(g, from: [(s, 0)])    │
 │ dist[s] = 0; pq.push({0, s});                │ print(r[t] ?? -1)                      │
 │ while (!pq.empty()) { … 12 more lines        │                                        │
@@ -85,7 +85,7 @@ Try it   change the weight of edge 0→1 to 1 and run. What is r.path(t)?
 ```
 
 - **Left: what they know. Right: editable CP Lang** with output beneath; the left side
-  toggles C++/Python and remembers the choice site-wide (a setting).
+  toggles C++/Java/Python and remembers the choice site-wide (a setting).
 - **"What changed"**: at most three bullets, each linking to a reference entry or concept
   guide; hovering names in the code shows the real hover card.
 - **"Try it"**: one small edit that makes the reader use the idea; no grading, just doing.
@@ -153,7 +153,7 @@ After solving: model solution(s) with notes · "what you could have used" (std i
 | hover or click a name in any example | hover card; click opens the entry in the side panel |
 | mark of completion | a section is done when its "try it" program was run after an edit; a problem when Submit passes |
 | "Continue" (home and Learn index) | goes to the first unfinished item |
-| switch C++/Python | all side-by-sides switch |
+| switch C++/Java/Python | all side-by-sides switch |
 | Open in Play | carries the program and its samples to the playground |
 
 ## States
@@ -177,7 +177,7 @@ After solving: model solution(s) with notes · "what you could have used" (std i
 | L6 | Each concept an error or hover links to has a guide (optionals, index spaces, ownership, ranges, costs) | lint: link targets from the diagnostics registry exist |
 | L7 | The tour takes a cold reader ≤ 10 minutes and the first problem ≤ 20 | cold walk in each polish pass (`research/polish/catalog.toml`) |
 | L8 | Progress persists across reloads and is exportable | browser test |
-| L9 | C++/Python toggle switches every side-by-side and persists | browser test |
+| L9 | C++/Java/Python toggle switches every side-by-side and persists | browser test |
 | L10 | Recipe coverage: the ~60 common contest tasks each have one | list in `plan/`, reported by the coverage report |
 
 ## Prior art: what we take, what we leave
@@ -225,7 +225,7 @@ After solving: model solution(s) with notes · "what you could have used" (std i
 4. **Mistakes as lessons**: sections on the errors a newcomer will meet (optional printing,
    index spaces) show the error on purpose and fix it with the quick fix, so the first real
    one is familiar.
-5. **Paths**: "from C++" and "from Python" are different orders through the same sections,
+5. **Paths**: "from C++", "from Java" and "from Python" are different orders through the same sections,
    plus a 30-minute "contest-ready" path for people in a hurry.
 6. **Model solutions show the revision**: for some problems, the solution is shown as two or
    three steps (first idea, then the change), because revising is part of the mission.
@@ -246,12 +246,12 @@ After solving: model solution(s) with notes · "what you could have used" (std i
    structures · Greedy and two pointers · Testing and stress · Contest workflow. Change?
 2. **Problems**: original problems only (safe), or statements linked from Codeforces with our
    own tests?
-3. **Side-by-side default**: C++ (proposed), with Python one click away?
+3. **Side-by-side default**: C++ (proposed), with Java and Python one click away?
 
 ## Gap from today (2026-12-31)
 
 Have: Learn chapters with runnable checked programs, guides, four recipes, practice problems
-with hints linking to docs. Missing: the tour, side-by-side from C++/Python in chapters,
+with hints linking to docs. Missing: the tour, side-by-side from C++/Java/Python in chapters,
 "try it" steps, in-browser grading with hidden tests, saved progress and "continue", graded
 hints, post-solve "what you could have used", concept guides for optionals and index spaces as
 link targets, ~55 more recipes, timed sets. `@memo` was only explained in the Testing guide

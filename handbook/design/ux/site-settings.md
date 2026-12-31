@@ -132,7 +132,7 @@ Each row shows its default; a changed row gets a dot and a reset arrow.
 
 | Journey | Who and when | What settings must offer |
 |---|---|---|
-| **Never opening settings** | most users | good defaults, and choices offered *in place* the first time they matter: the first Vim-like `Esc`+`:` offers Vim keys; the first C++/Python toggle is remembered |
+| **Never opening settings** | most users | good defaults, and choices offered *in place* the first time they matter: the first Vim-like `Esc`+`:` offers Vim keys; the first C++/Java/Python toggle is remembered |
 | **Learning vs competing** | the same person on Sunday and in a contest | two **presets**: *Learner* (full hover cards, inline error text, side cards, hints) and *Contest* (compact cards, quiet completion, focus layout); one switch in the header, each preset editable |
 | **A new device** | laptop to desktop | a settings link or code that carries everything, including personal template and snippets; no account needed |
 | **A shared or lab computer** | school, onsite contest | "don't keep anything on this computer" (session-only), and "erase everything here" |
