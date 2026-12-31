@@ -288,6 +288,16 @@ built = true
 run = "cargo xtask ci-wall"
 
 [[check]]
+id = "perf.warm-check"
+step = "p1.3"
+tier = "nightly"
+oracle = "a warm release `cpl check` of print(1), std's answers loaded from the cache, takes a median <= 150 ms over 9 runs"
+# `cargo xtask warm-check [CPL]` (xtask/src/warmcheck.rs): catches a lost allocator or a std
+# cache that stops loading, which nothing timed before.
+built = true
+run = "cargo xtask warm-check"
+
+[[check]]
 id = "check.wall"
 step = "p1.3"
 tier = "nightly"

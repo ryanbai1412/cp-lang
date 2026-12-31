@@ -131,6 +131,9 @@ jobs:
           target: release
       - shell: bash
         run: cargo xtask front | tee -a "$GITHUB_STEP_SUMMARY"
+      # perf.warm-check: a warm release `cpl check` of print(1), std cached, median <= 150 ms.
+      - shell: bash
+        run: cargo build -q --release -p cpl-cli && cargo xtask warm-check | tee -a "$GITHUB_STEP_SUMMARY"
       # bench.sizes: the C++ size ratchet over every v0.3 program (bench/sizes.counts).
       - run: cargo build -q --release -p cpl-cases-bin --bin cpl-dev && python3 bench/sizes.py --cpl-dev target/release/cpl-dev --check -j 4 && python3 -m unittest bench/test_sizes.py
 

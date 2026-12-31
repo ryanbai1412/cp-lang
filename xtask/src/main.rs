@@ -38,6 +38,7 @@ mod suites;
 mod surface;
 mod swallowed;
 mod traced;
+mod warmcheck;
 mod why;
 mod work;
 mod ws;
@@ -148,6 +149,7 @@ fn main() -> ExitCode {
         Some("bench-loop") => loopbench::main(&root, rest),
         Some("check") => check::main(&root, rest),
         Some("ci-wall") => ciwall::main(&root, rest),
+        Some("warm-check") => warmcheck::main(&root, rest),
         Some("slowest") => suites::slowest_main(rest),
         Some("test") => check::test_main(&root, rest),
         Some("full") => full::main(&root, rest),
