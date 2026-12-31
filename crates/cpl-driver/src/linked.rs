@@ -163,14 +163,14 @@ impl Query for TopRead {
     }
 }
 
-/// `top_value_read(root, build, t)`: what a body naming top-level value `t` reads of the top
+/// `top_value_type_read(root, build, t)`: what a body naming top-level value `t` reads of the top
 /// level's answer (`value_read`), so a new top-level lambda reruns only the bodies whose values
 /// name it (items.md I4c).
 pub struct TopValueRead;
 impl Query for TopValueRead {
     type Key = (FileId, Build, cpl_ty::ty::TopValueId);
     type Value = Shared<crate::check::TopRead>;
-    const NAME: &'static str = "top_value_read";
+    const NAME: &'static str = "top_value_type_read";
     const STAGE: Topic = Topic::Check;
     fn compute(db: &Computing<Self>, (root, build, t): &Self::Key) -> Result<Self::Value, DbError> {
         let key = (root.clone(), build.clone());

@@ -258,6 +258,19 @@ fn logging_every_event_changes_no_answer() {
     assert!(*all.0.lock().unwrap() > 0, "the sink saw no event");
 }
 
+/// The count and inspection APIs key by name. Two types sharing one
+/// name would leave the reported answer up to hash table iteration order.
+#[test]
+fn top_level_value_queries_have_distinct_names() {
+    let s = Opened::new("let answer = 42\nfn get() -> Int = answer\nprint(get())\n");
+    let names = s.query("").expect_err("no query has an empty name");
+    assert!(names.contains(&"top_value_read"));
+    assert!(names.contains(&"top_value_type_read"));
+    for pair in names.windows(2) {
+        assert_ne!(pair[0], pair[1], "duplicate query name");
+    }
+}
+
 /// Every query that holds an answer for a program, built or refused, shows its keys, values and
 /// reads by parts: no `Debug` text reaches an agent (signals.query).
 #[test]

@@ -260,7 +260,7 @@ fn adding_a_struct_checks_no_body_and_lowers_at_most_the_bodies_measured() {
 }
 
 /// I4c: adding a memo fn checks and lowers no other body: a body reads only the top-level values
-/// it names and their lambdas (`global`, `top_value_read`), and lowers reading no global.
+/// it names and their lambdas (`global`, `top_value_type_read`), and lowers reading no global.
 #[test]
 fn adding_a_memo_fn_checks_at_most_the_bodies_measured() {
     let up =

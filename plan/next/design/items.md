@@ -364,7 +364,7 @@ whose `lambdas` gain the fn's. The steps, in order:
    the values each `Ident` of its item's text names, and a range end's, through `global`; a
    checked body names a top-level value only as `Named::Top(id)`, never by its global's place.
 3. A body reads the top-level lambdas of the values it names, not `top_read`'s whole list
-   (done): `top_value_read(t)` holds the lambdas `t`'s type names, through their own types,
+   (done): `top_value_type_read(t)` holds the lambdas `t`'s type names, through their own types,
    groups and closed sets (`BodyAnswer::value_read`), and the ranges it names and its known
    `let` value too; `top_read` keeps only the domains.
    Adding a memo fn now checks 0 other bodies, down from 25.
