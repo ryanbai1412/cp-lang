@@ -163,7 +163,6 @@
 "crates/cpl-items/src/decls/structs.rs" = 1
 "crates/cpl-items/src/decls/trait_impl.rs" = 1
 "crates/cpl-items/src/decls/tyconv.rs" = 8
-"crates/cpl-items/src/decls/tyconv/tables.rs" = 5
 "crates/cpl-items/src/modules.rs" = 9
 "crates/cpl-items/src/sym.rs" = 1
 "crates/cpl-items/src/synth.rs" = 2

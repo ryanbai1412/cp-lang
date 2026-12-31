@@ -891,15 +891,6 @@ impl Decls {
         let count = |n: &Sym| Some((*n, crate::views::count_getter(self, Some(tr), *n)?));
         Arc::new(ms.filter_map(count).collect())
     }
-    /// Each binary operator's fn, as `TypeTables::operator` gives it.
-    pub(crate) fn operator_fns(&self) -> Arc<Vec<(Sym, FnId)>> {
-        let ops =
-            (self.operators.iter().map(|(o, _)| *o)).chain(self.op_fns.iter().map(|(o, _)| *o));
-        Arc::new(
-            ops.filter_map(|o| Some((o, self.operator_fn_of(o, true)?)))
-                .collect(),
-        )
-    }
     /// The iteration role's walk (R11.6.1): the yielding method of the trait filling it that
     /// every impl writes, the one without a default body.
     pub fn iteration_walk(&self) -> Option<(&str, FnId)> {
@@ -1367,13 +1358,14 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     let self_name = outer_self
         .is_some()
         .then(|| d.with_added(|_, s| s.intern("Self")));
-    let tables = d.tables();
+    let self_word = d.with_added(|_, s| s.intern("self"));
+    let (binders, fresh) = result::fresh_doms(d, &item, f, &fname);
     let (rows, top_ranges, seen) = Default::default();
     let mut cx = TyCx {
         axes: None,
         names: &tyconv::Offering(&named, || tyconv::Scope::every(&*names)),
-        env: &tables,
-        syms: &tables.syms,
+        env: &*d,
+        syms: &d.syms,
         item: item.clone(),
         generics: &generics,
         outer: &generics,
@@ -1393,7 +1385,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     let mut errors = Vec::new();
     let mut self_mode = SelfMode::None;
     let mut self_owned = false;
-    let mut self_name = d.with_added(|_, s| s.intern("self"));
+    let mut self_name = self_word;
     let mut self_ty = None;
     let mut params = Vec::new();
     let mut param_syms = Vec::new();
@@ -1468,7 +1460,6 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     // A fn type in a result is "whatever this fn returns": filled in after the body is checked.
     cx.next_set = None;
     cx.ret_slots = Some(0);
-    let (binders, fresh) = result::fresh_doms(d, &item, f, &fname);
     let mut ret_doms = doms.clone();
     ret_doms.extend(fresh);
     cx.doms = tyconv::Doms::of(&ret_doms);

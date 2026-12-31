@@ -5,7 +5,7 @@ use super::forms::TyForm;
 use super::*;
 use crate::ops::{bin_intr, fold, un_intr};
 use crate::sym::Added;
-use crate::views::{Names, RoleStructs, Shapes, Texts, TypeTables};
+use crate::views::{Names, TypeTables};
 use cpl_base::ids::{ItemId, SourceId};
 use cpl_base::unbuilt::Unbuilt;
 use cpl_syntax::ast::{self as next, AstNode, Expr, GenericArg, Type};
