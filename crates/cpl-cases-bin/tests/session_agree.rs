@@ -151,7 +151,7 @@ fn agree_on(cases: &[(String, PathBuf)], next: &AtomicUsize) -> (usize, Vec<Stri
         // keeps a file's answers after the file goes, so it starts afresh after them.
         let (mut ws, n) = match warm.take() {
             Some((w, n)) if n < WARM_FOR => (w, n),
-            Some(_) | None => (Workspace::disk(), 0),
+            Some(_) | None => (Workspace::disk_warm(), 0),
         };
         let file = FileId::new(&path);
         let set = Change::SetText {

@@ -75,23 +75,13 @@ impl Workspace {
     /// per case (the warm std cpl-driver's own tests share).
     pub fn closed_warm() -> Workspace {
         static WARM: std::sync::OnceLock<Workspace> = std::sync::OnceLock::new();
-        let warm = WARM.get_or_init(|| {
-            let mut ws = Workspace::closed();
-            let file = FileId::new("warm.cp");
-            let text: Arc<str> = "let xs = [3, 1, 2]\nprint(xs.len())\n".into();
-            ws.apply(vec![crate::Change::SetText {
-                file: file.clone(),
-                text,
-            }]);
-            let snap = ws.snapshot();
-            if let Some(f) = snap.file(&file) {
-                let _ = f.diagnostics(crate::Depth::Full);
-            }
-            drop(snap);
-            ws.apply(vec![crate::Change::Remove { file }]);
-            ws
-        });
-        warm.fork()
+        WARM.get_or_init(|| warmed(Workspace::closed())).fork()
+    }
+
+    /// [`Workspace::disk`], warm as [`Workspace::closed_warm`] is.
+    pub fn disk_warm() -> Workspace {
+        static WARM: std::sync::OnceLock<Workspace> = std::sync::OnceLock::new();
+        WARM.get_or_init(|| warmed(Workspace::disk())).fork()
     }
 
     /// [`Workspace::new`] on a database set up as `setup` asks.
@@ -165,4 +155,21 @@ impl Snapshot {
     pub fn keys(&self) -> Answer<BTreeMap<&'static str, usize>> {
         self.ask(host::keys)
     }
+}
+
+/// `ws` once a small program's std answers are in it, and the program gone again.
+fn warmed(mut ws: Workspace) -> Workspace {
+    let file = FileId::new("warm.cp");
+    let text: Arc<str> = "let xs = [3, 1, 2]\nprint(xs.len())\n".into();
+    ws.apply(vec![crate::Change::SetText {
+        file: file.clone(),
+        text,
+    }]);
+    let snap = ws.snapshot();
+    if let Some(f) = snap.file(&file) {
+        let _ = f.diagnostics(crate::Depth::Full);
+    }
+    drop(snap);
+    ws.apply(vec![crate::Change::Remove { file }]);
+    ws
 }

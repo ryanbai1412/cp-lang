@@ -234,7 +234,7 @@ fn try_check(ws: &mut Workspace, src: &str) -> Result<CheckOnly, String> {
     match std::panic::catch_unwind(AssertUnwindSafe(|| snapshot.check_only(&file).unwrap())) {
         Ok(checked) => Ok(checked),
         Err(p) => {
-            *ws = Workspace::closed();
+            *ws = Workspace::closed_warm();
             let why = (p.downcast_ref::<String>().cloned())
                 .or_else(|| p.downcast_ref::<&str>().map(|s| s.to_string()));
             Err(format!("panicked: {}", why.unwrap_or_default()))
@@ -248,7 +248,7 @@ fn every_case_meets_its_markers() {
     let mut paths = Vec::new();
     cases(&dir, &mut paths);
     assert!(!paths.is_empty(), "no cases under {}", dir.display());
-    let mut ws = Workspace::closed();
+    let mut ws = Workspace::closed_warm();
     check(&mut ws, "print(1)\n");
     let mut failed = Vec::new();
     for p in &paths {
@@ -291,7 +291,7 @@ fn every_case_meets_its_markers() {
 /// are each a miss, and a malformed marker is refused.
 #[test]
 fn the_harness_reports_each_kind_of_miss() {
-    let mut ws = Workspace::closed();
+    let mut ws = Workspace::closed_warm();
     let src = "fn add(a: Int, b: Int) -> Int:
     return a + b
 //         ^ Bool

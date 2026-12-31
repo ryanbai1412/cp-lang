@@ -37,7 +37,7 @@ fn names_something(t: &SyntaxToken) -> bool {
 
 #[test]
 fn slow_every_name_of_an_accepted_file_answers() {
-    let mut ws = Workspace::closed();
+    let mut ws = Workspace::closed_warm();
     let file = FileId::new("sweep.cp");
     let (mut unlit, mut unhovered, mut broken) = (Vec::new(), Vec::new(), Vec::new());
     let (mut files, mut names) = (0, 0);
@@ -105,7 +105,7 @@ fn slow_every_name_of_an_accepted_file_answers() {
 /// alone decides (check.md §6.5, K7a): the oracle that `resolve(item)` replays.
 #[test]
 fn slow_every_read_names_the_binder_its_scope_meets() {
-    let mut ws = Workspace::closed();
+    let mut ws = Workspace::closed_warm();
     let file = FileId::new("sweep.cp");
     let (mut differ, mut reads) = (Vec::new(), 0);
     for (path, src) in solutions() {
@@ -211,7 +211,7 @@ fn slow_concurrent_readers_answer_as_one_does() {
             .map(|t| t.span().start)
             .collect();
         let fresh = || {
-            let mut ws = Workspace::closed();
+            let mut ws = Workspace::closed_warm();
             ws.apply(vec![Change::SetText {
                 file: file.clone(),
                 text: src.as_str().into(),
@@ -270,7 +270,7 @@ fn no_hover_shows_an_internal_id(shard: usize) {
         .filter(|p| p.exists())
         .collect();
     all.sort();
-    let mut ws = Workspace::closed();
+    let mut ws = Workspace::closed_warm();
     let file = FileId::new("hover.cp");
     let (mut hovers, mut bad) = (0, Vec::new());
     for path in all.into_iter().skip(shard).step_by(HOVER_SHARDS) {

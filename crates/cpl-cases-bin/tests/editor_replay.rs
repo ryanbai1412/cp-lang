@@ -35,6 +35,21 @@ fn solutions() -> Vec<(PathBuf, String)> {
     all.into_iter().step_by(step).filter_map(read).collect()
 }
 
+/// `f` over each solution, each on its own thread from a warm workspace of its own: the answers
+/// in path order. A replay waits on its slowest solution, not on their sum.
+fn per_solution<R: Send>(f: impl Fn(Workspace, &Path, &str) -> R + Sync) -> Vec<R> {
+    let all = solutions();
+    std::thread::scope(|s| {
+        let f = &f;
+        let each: Vec<_> = (all.iter())
+            .map(|(path, src)| s.spawn(move || f(Workspace::closed_warm(), path, src)))
+            .collect();
+        (each.into_iter())
+            .map(|h| h.join().unwrap_or_else(|p| std::panic::resume_unwind(p)))
+            .collect()
+    })
+}
+
 /// The names `src` reads: a bare name, a member, a written type's first name.
 fn sites(src: &str) -> Vec<Site> {
     let file = cpl_syntax::parse(src);
@@ -88,11 +103,10 @@ impl Tally {
 
 /// Replays the sample's members (else its bare names) with `typed` chars of each name written.
 fn replay(typed: usize, member: bool) -> Tally {
-    let mut tally = Tally::default();
-    let mut ws = Workspace::closed();
     let file = FileId::new("replay.cp");
-    for (path, src) in solutions() {
-        for s in sites(&src).into_iter().filter(|s| s.member == member) {
+    let parts = per_solution(|mut ws, path, src| {
+        let mut tally = Tally::default();
+        for s in sites(src).into_iter().filter(|s| s.member == member) {
             let written = s
                 .name
                 .char_indices()
@@ -125,6 +139,12 @@ fn replay(typed: usize, member: bool) -> Tally {
                 ));
             }
         }
+        tally
+    });
+    let mut tally = Tally::default();
+    for t in parts {
+        tally.ranks.extend(t.ranks);
+        tally.misses.extend(t.misses);
     }
     tally
 }
@@ -206,18 +226,18 @@ const ACTIVE_FLOOR: f64 = 0.975;
 
 #[test]
 fn slow_signature_help_shows_the_finished_calls_signature() {
-    let mut ws = Workspace::closed();
     let file = FileId::new("replay.cp");
-    let (mut calls, mut shown, mut active, mut misses) = (0, Vec::new(), Vec::new(), Vec::new());
-    for (path, src) in solutions() {
+    let parts = per_solution(|mut ws, path, src| {
+        let (mut calls, mut shown, mut active, mut misses) =
+            (0, Vec::new(), Vec::new(), Vec::new());
         let set = |ws: &mut Workspace, text: &str| {
             ws.apply(vec![Change::SetText {
                 file: file.clone(),
                 text: text.into(),
             }])
         };
-        set(&mut ws, &src);
-        let sites = call_sites(&src);
+        set(&mut ws, src);
+        let sites = call_sites(src);
         calls += sites.len();
         let finished: Vec<_> = (sites.iter())
             .map(|&at| signatures(&ws, &file, at))
@@ -241,6 +261,14 @@ fn slow_signature_help_shows_the_finished_calls_signature() {
                 misses.push(format!("{name}:{line}: want `{want}`, got {got:?}"));
             }
         }
+        (calls, shown, active, misses)
+    });
+    let (mut calls, mut shown, mut active, mut misses) = (0, Vec::new(), Vec::new(), Vec::new());
+    for (c, s, a, m) in parts {
+        calls += c;
+        shown.extend(s);
+        active.extend(a);
+        misses.extend(m);
     }
     let share = |of: &[bool]| of.iter().filter(|&&s| s).count() as f64 / of.len().max(1) as f64;
     let (rate, active) = (share(&shown), share(&active));
@@ -285,7 +313,6 @@ fn applied(text: &str, edits: &[cpl_api::Edit]) -> String {
 /// name and back gives the solution again.
 #[test]
 fn slow_rename_and_back_gives_the_solution_again() {
-    let mut ws = Workspace::closed();
     let file = FileId::new("replay.cp");
     let set = |ws: &mut Workspace, text: &str| {
         ws.apply(vec![Change::SetText {
@@ -293,17 +320,17 @@ fn slow_rename_and_back_gives_the_solution_again() {
             text: text.into(),
         }])
     };
-    let (mut tried, mut misses) = (0, Vec::new());
-    for (path, src) in solutions() {
+    let parts = per_solution(|mut ws, path, src| {
+        let (mut tried, mut misses) = (0, Vec::new());
         assert!(!src.contains("renamed_here") && !src.contains("RenamedHere"));
-        set(&mut ws, &src);
+        set(&mut ws, src);
         let snapshot = ws.snapshot();
         let api = snapshot.file(&file).unwrap();
         let declares = |at: u32| {
             let decl = api.declaration_at(at).expect("not cancelled");
             decl.and_then(|d| d.at).is_some_and(|(_, s)| s.start == at)
         };
-        let names = cpl_syntax::parse(&src).root.tokens();
+        let names = cpl_syntax::parse(src).root.tokens();
         let declared: Vec<(usize, String)> = (names.filter(|t| t.kind() == TokenKind::Ident))
             .filter(|t| declares(t.span().start))
             .map(|t| (t.span().start as usize, t.text().to_string()))
@@ -319,7 +346,7 @@ fn slow_rename_and_back_gives_the_solution_again() {
             tried += 1;
             let line = src[..at].matches('\n').count() + 1;
             let mut miss = |what: String| misses.push(format!("{name}:{line}: `{old}` {what}"));
-            set(&mut ws, &src);
+            set(&mut ws, src);
             let snapshot = ws.snapshot();
             let api = snapshot.file(&file).unwrap();
             let decl = api.declaration_at(at as u32).unwrap().unwrap();
@@ -331,7 +358,7 @@ fn slow_rename_and_back_gives_the_solution_again() {
                     continue;
                 }
             };
-            let renamed = applied(&src, &edits);
+            let renamed = applied(src, &edits);
             let before = edits.iter().filter(|e| e.range.end as usize <= at).count();
             set(&mut ws, &renamed);
             let snapshot = ws.snapshot();
@@ -344,6 +371,12 @@ fn slow_rename_and_back_gives_the_solution_again() {
                 Err(e) => miss(format!("back refused: {e:?}")),
             }
         }
+        (tried, misses)
+    });
+    let (mut tried, mut misses) = (0, Vec::new());
+    for (t, m) in parts {
+        tried += t;
+        misses.extend(m);
     }
     eprintln!(
         "rename: {} of {tried} renamed and back",
@@ -412,10 +445,9 @@ fn local_name(key: &DeclKey) -> Option<&str> {
 /// written in as a call of the value that was there (`lcm(x, Array(y))`).
 #[test]
 fn slow_every_completion_is_legal_and_every_local_offered() {
-    let mut ws = Workspace::closed();
     let file = FileId::new("replay.cp");
-    let (mut items, mut illegal, mut locals, mut misses) = (0, 0, 0, Vec::new());
-    for (path, src) in solutions() {
+    let parts = per_solution(|mut ws, path, src| {
+        let (mut items, mut illegal, mut locals, mut misses) = (0, 0, 0, Vec::new());
         let name = path
             .parent()
             .unwrap()
@@ -425,18 +457,18 @@ fn slow_every_completion_is_legal_and_every_local_offered() {
             .to_string();
         ws.apply(vec![Change::SetText {
             file: file.clone(),
-            text: src.as_str().into(),
+            text: src.into(),
         }]);
         let snapshot = ws.snapshot();
         let api = snapshot.file(&file).unwrap();
-        let mut own: Vec<String> = (cpl_syntax::parse(&src).root.tokens())
+        let mut own: Vec<String> = (cpl_syntax::parse(src).root.tokens())
             .filter(|t| t.kind() == TokenKind::Ident)
             .filter_map(|t| api.name_at(t.span().start).expect("not cancelled"))
             .filter_map(|(_, d)| local_name(&d.key).map(str::to_string))
             .collect();
         own.sort();
         own.dedup();
-        let bare: Vec<Site> = sites(&src).into_iter().filter(|s| !s.member).collect();
+        let bare: Vec<Site> = sites(src).into_iter().filter(|s| !s.member).collect();
         let step = bare.len().div_ceil(LEGAL_SITES).max(1);
         for s in bare.into_iter().step_by(step) {
             let typed = s.name.chars().next().map_or(0, char::len_utf8);
@@ -460,7 +492,7 @@ fn slow_every_completion_is_legal_and_every_local_offered() {
                     K::Struct | K::Enum | K::Type => format!("{label}({})", s.name),
                     _ => label.clone(),
                 };
-                let text = written_in(&src, s.at, &s.name, &written);
+                let text = written_in(src, s.at, &s.name, &written);
                 let bad = unresolved(&mut ws, &file, text, s.at, label.len());
                 if bad {
                     illegal += 1;
@@ -474,7 +506,7 @@ fn slow_every_completion_is_legal_and_every_local_offered() {
                 if offered.contains(n) {
                     continue;
                 }
-                let text = written_in(&src, s.at, &s.name, n);
+                let text = written_in(src, s.at, &s.name, n);
                 if named(&mut ws, &file, text, s.at)
                     .as_ref()
                     .and_then(local_name)
@@ -488,6 +520,12 @@ fn slow_every_completion_is_legal_and_every_local_offered() {
                 }
             }
         }
+        (items, illegal, locals, misses)
+    });
+    let (mut items, mut illegal, mut locals, mut misses) = (0, 0, 0, Vec::new());
+    for (i, b, l, m) in parts {
+        (items, illegal, locals) = (items + i, illegal + b, locals + l);
+        misses.extend(m);
     }
     let legal = 1.0 - illegal as f64 / items.max(1) as f64;
     eprintln!(

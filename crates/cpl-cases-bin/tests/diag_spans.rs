@@ -224,7 +224,7 @@ fn check<const N: usize>(
         };
         let (mut ws, n) = match warm.take() {
             Some((w, n)) if n < WARM_FOR => (w, n),
-            Some(_) | None => (Workspace::disk(), 0),
+            Some(_) | None => (Workspace::disk_warm(), 0),
         };
         let file = FileId::new(path.to_string_lossy().as_ref());
         let set = Change::SetText {
