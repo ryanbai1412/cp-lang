@@ -1385,7 +1385,7 @@ code = """
 let pre = [3, 1, 2].scan(+)
 for t in pre: print(t)
 """
-out = "3\n4\n6"
+out = "0\n3\n4\n6"
 
 [case."Keyed/Prefix/items"]
 code = """
@@ -1393,14 +1393,39 @@ domain V = 0..3
 let a: [V]Int = [3, 1, 2]
 for (v, t) in a.scan(+).items(): print(v, t)
 """
-out = "0 3\n1 4\n2 6"
+out = "0 0\n1 3\n2 4\n3 6"
+
+[case."Positional/Prefix/nth"]
+code = """
+print([3, 1, 2].scan(+).nth(1))
+"""
+out = "3"
+
+[case."Seq/Prefix/hits"]
+code = """
+for (x, h) in [3, 1, 2].scan(+).hits(): print(x, h.key)
+"""
+out = "0 0\n3 1\n4 2\n6 3"
+
+[case."Indexed/Prefix/keys"]
+code = """
+let pre = [3, 1, 2].scan(+)
+print(pre.keys.len, pre.keys.nth(3))
+"""
+out = "4 3"
+
+[case."Sized/Prefix/len"]
+code = """
+print([3, 1, 2].scan(+).len)
+"""
+out = "4"
 
 [case."Bidir/Prefix/iter_rev"]
 code = """
 let pre = [3, 1, 2].scan(+)
 for t in pre.iter_rev(): print(t)
 """
-out = "6\n4\n3"
+out = "6\n4\n3\n0"
 
 [case."Show/SortedBag/show"]
 code = """
