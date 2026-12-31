@@ -228,6 +228,29 @@ function returnType(sig) {
   return '';
 }
 
+// A fn's type parameters with their bounds, `<V, G: WeightedNext<V, W>>` as `G` → `WeightedNext<V, W>`.
+function typeBounds(sig) {
+  const m = /^(?:pub )?fn\s+\w+\s*</.exec(sig);
+  const bounds = new Map();
+  if (!m) return bounds;
+  let depth = 1;
+  let part = '';
+  const parts = [];
+  for (let i = m[0].length; i < sig.length && depth > 0; i++) {
+    const c = sig[i];
+    const arrow = sig[i - 1] === '-' || sig[i - 1] === '=';
+    if ('([{'.includes(c) || (c === '<' && !arrow)) depth++;
+    else if (')]}'.includes(c) || (c === '>' && !arrow)) depth--;
+    if (depth === 0 || (depth === 1 && c === ',')) parts.push(part), (part = '');
+    else part += c;
+  }
+  for (const p of parts) {
+    const b = /^\s*(\w+)\s*:\s*(.+?)\s*$/.exec(p);
+    if (b) bounds.set(b[1], b[2]);
+  }
+  return bounds;
+}
+
 // The parameters after `self` of a `fn` signature, as `[name, type, default]`.
 function sigParams(sig) {
   if (!/^(pub )?(fn|law)\b/.test(sig)) return [];
@@ -302,13 +325,21 @@ function renderItem(item, level, prefix, parentDoc, index, module, ctx, shared =
   if (!title.trim()) ctx.unstructured.push(`${module}: an entry with no heading (site/R25): ${item.signature}`);
   const lines = [`${'#'.repeat(level)} \`${title}\``, '', '```cp', item.signature, '```', ''];
   if (prose) lines.push(linked(ctx.math(prose, name), item.links ?? []), '');
+  // site/R4: what it is, then how it's called, before the tables of what it takes and costs.
+  if (examples.length) {
+    lines.push(examples.length > 1 ? 'Examples:' : 'Example:', '');
+    for (const e of examples) lines.push(...renderExample(e, module, shared, ctx.ran, ctx.said, ctx.failing, `${module}.${name}`));
+  }
   const params = item.kind === 'fn' ? sigParams(item.signature) : [];
   if (item.kind === 'fn' && !params.length && ownParams(item.signature ?? ''))
     ctx.unstructured.push(`${where}: its parameters don't parse into a table: ${item.signature}`);
   const returns = item.kind === 'fn' ? returnType(item.signature ?? '') : '';
   if (params.length || returns) {
     lines.push('| Parameter | Type | Default |', '|---|---|---|');
-    for (const [n, t, d] of params) lines.push(`| ${cell(n)} | ${linkedType(t)} | ${d ? cell(d) : 'required'} |`);
+    // A parameter typed by a bounded type parameter shows the bound: what `g: G` accepts.
+    const bounds = typeBounds(item.signature ?? '');
+    const shown = (t) => (bounds.has(t.trim()) ? `${t.trim()}: ${bounds.get(t.trim())}` : t);
+    for (const [n, t, d] of params) lines.push(`| ${cell(n)} | ${linkedType(shown(t))} | ${d ? cell(d) : 'required'} |`);
     if (returns) lines.push(`| *returns* | ${linkedType(returns)} | |`);
     lines.push('');
   }
@@ -330,10 +361,6 @@ function renderItem(item, level, prefix, parentDoc, index, module, ctx, shared =
   }
   for (const [k, v] of facts.filter((f) => !rows.includes(f)))
     lines.push(`${label(k)}:`, '', '```cp', ...statements(v.trim().slice(1, -1)), '```', '');
-  if (examples.length) {
-    lines.push(examples.length > 1 ? 'Examples:' : 'Example:', '');
-    for (const e of examples) lines.push(...renderExample(e, module, shared, ctx.ran, ctx.said, ctx.failing, `${module}.${name}`));
-  }
   lines.push(`[Source](${blob}/${ctx.paths[module]}${item.line ? `#L${item.line}` : ''})`, '');
   if (item.indexed) {
     index.push({ name, module, kind: item.kind, cost: facts.find(([k]) => k === 'cost')?.[1] ?? '' });
