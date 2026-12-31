@@ -102,11 +102,21 @@ fn the_contest_judges_have_their_compiler_stack_and_usual_limits() {
 }
 
 #[test]
-fn every_builtin_runs_the_program_on_a_1_gb_thread_stack() {
+fn windows_uses_the_linkers_stack_and_linux_requests_a_thread() {
     for profile in builtins() {
-        assert_eq!(profile.thread_stack, Some(1 << 30), "{}", profile.name);
-        assert_eq!(profile.thread_warning(), None, "{}", profile.name);
+        match profile.os {
+            Os::Windows => {
+                assert_eq!(profile.thread_stack, None);
+                assert!(profile.thread_warning().unwrap().contains("256 MB stack"));
+            }
+            Os::Linux => {
+                assert_eq!(profile.thread_stack, Some(1 << 30), "{}", profile.name);
+                assert_eq!(profile.thread_warning(), None, "{}", profile.name);
+            }
+        }
     }
+    let config = Config::parse("[judge.win]\nextends = \"generic\"\nos = \"windows\"").unwrap();
+    assert_eq!(config.profile("win").unwrap().thread_stack, None);
 }
 
 /// macOS caps `ulimit -s` at 64 MB: a program on its own thread runs anyway,
@@ -136,12 +146,12 @@ fn a_capped_stack_stops_only_the_program_that_runs_on_main() {
         .find(|p| p.name == "codeforces")
         .unwrap();
     assert_eq!(codeforces.stack, Stack::Bytes(256 << 20));
-    assert_eq!(capped(&codeforces), (Some(0), String::new()));
-    let main_only = Profile {
-        thread_stack: None,
-        ..codeforces
+    let threaded = Profile {
+        stack: codeforces.stack,
+        ..builtin("generic").unwrap()
     };
-    let (code, said) = capped(&main_only);
+    assert_eq!(capped(&threaded), (Some(0), String::new()));
+    let (code, said) = capped(&codeforces);
     assert_eq!(code, Some(125));
     assert!(
         said.contains("can't give the program the 256 MB stack of judge `codeforces`"),

@@ -285,8 +285,9 @@ doc that gives its reasons.
   hidden slot per declaration, saved and restored on recursion. Its values
   leave their block only through an existential return type. See
   [indices-and-keys.md](indices-and-keys.md).
-- **Stack and storage.** `main` runs with the judge profile's stack, so
-  there is no depth inference and no depth annotation. Runtime-sized and
+- **Stack and storage.** CPL counts the stack space used by calls. On Windows
+  the judge's linker sets the main stack. On Linux the runtime requests
+  a separate stack for the program. Runtime-sized and
   large arrays live off the stack, and returns move. See
   [ownership.md](ownership.md).
 - **`Bool` is not printed bare.** Write `print(yes(b))`, so the judge's

@@ -54,8 +54,7 @@ pub struct Profile {
     pub flags: Vec<String>,
     pub os: Os,
     pub stack: Stack,
-    /// The stack the program asks for on a thread of its own, `None` on a
-    /// judge that allows no threads.
+    /// The stack requested for a separate thread, or `None` to run on the main stack.
     pub thread_stack: Option<u64>,
     /// The longest source the judge accepts, in bytes.
     pub source_limit: usize,
@@ -96,11 +95,15 @@ impl Profile {
         self.limit() / 2
     }
 
-    /// What a contestant must know before submitting to a judge that
-    /// allows no threads.
+    /// What a contestant must know when recursion is limited by the main stack.
     pub fn thread_warning(&self) -> Option<String> {
         match (self.thread_stack, self.stack) {
             (Some(_), _) | (None, Stack::Unlimited) => None,
+            (None, _) if self.os == Os::Windows => Some(format!(
+                "judge `{}` runs the program on the {} set by the Windows linker; deep recursion may overflow it",
+                self.name,
+                self.stack.describe()
+            )),
             (None, _) => Some(format!(
                 "judge `{}` allows no threads, so the program runs on the {} the judge gives `main`; \
                  deep recursion may overflow it",
@@ -401,7 +404,7 @@ fn profile(
         flags: words.collect(),
         os,
         stack,
-        thread_stack: Some(THREAD_STACK),
+        thread_stack: (os != Os::Windows).then_some(THREAD_STACK),
         source_limit,
         int128: true,
         cpu: cpu_of(ISAS[0].0),
@@ -684,7 +687,13 @@ impl Config {
 
     /// The profile called `name`, with the project's changes.
     pub fn profile(&self, name: &str) -> Option<Profile> {
-        self.profile_within(name, 0)
+        let mut profile = self.profile_within(name, 0)?;
+        // The emitted entry point selects the main stack at compile time on Windows,
+        // including for a profile that inherits a Linux judge's thread settings.
+        if profile.os == Os::Windows {
+            profile.thread_stack = None;
+        }
+        Some(profile)
     }
 
     fn profile_within(&self, name: &str, depth: usize) -> Option<Profile> {

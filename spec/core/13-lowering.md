@@ -19,9 +19,10 @@ lowering adds no undefined behaviour to valid programs.
   used library instances, then `main`. Same source and pins give the
   same bytes. Fail above 32 KB, or the profile's `source_kb` when smaller; warn
   above half of that limit (decision 762). (R13.1.1)
-- `main` runs the program on the profile's stack (default 1 GB,
-  halving down to 8 MB): on glibc a reserved one `main` switches to,
-  elsewhere a thread's. (R13.1.2)
+- Windows runs the program on the main stack reserved by the linker.
+  On POSIX the runtime requests a separate thread stack, retrying smaller
+  reservations down to the counted stack budget (decision 715). Both
+  entry points use the same call accounting (§9.6). (R13.1.2)
 - Input is one bulk `fread` and a hand-written parser; output is one
   buffer written at exit or flush. (R13.1.3)
 - Release builds compile with the profile's flags and emit no checks
