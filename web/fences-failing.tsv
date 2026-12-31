@@ -18,13 +18,6 @@ content/learn/language/ownership-and-mutation.mdx#5	wanted E0603, got no error
 content/learn/language/values.mdx#1	error[E0203]: `Tally` has no member `top`
 content/learn/read/functions-and-records.mdx#3	error[E0501]: an array indexed by a range outside a `let` or `read`
 content/learn/read/range-queries-and-trees.mdx#3	error[E0302]: expected `Array<I, Int>`, found `Array<I, 1..=1000000000>`
-content/practice/edit-steps/ref.cp	error[E0302]: expected `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`, found `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`
-content/practice/edit-steps/ref.cp@test1	error[E0302]: expected `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`, found `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`
-content/practice/edit-steps/ref.cp@test2	error[E0302]: expected `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`, found `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`
-content/practice/edit-steps/ref.cp@test3	error[E0302]: expected `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`, found `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`
-content/practice/edit-steps/ref.cp@test4	error[E0302]: expected `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`, found `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`
-content/practice/edit-steps/ref.cp@test5	error[E0302]: expected `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`, found `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`
-content/practice/edit-steps/ref.cp@test6	error[E0302]: expected `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`, found `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`
 content/practice/range-add-min/ref.cp@test7	output "-913836388\n-1349450984\n-1592097460\n-1589849380\n-1766556205\n-2120625174\n-713283386\n-2197554352\n5072126\n-2553770281\n-2553770281\n-2821126705\n-2821126705\n-1222232694\n-206140383\n-118
 content/practice/range-gcd/ref.cp	error[E0302]: expected `Array<I, Int>`, found `Array<I, 1..=1000000000>`
 content/practice/range-gcd/ref.cp@test1	error[E0302]: expected `Array<I, Int>`, found `Array<I, 1..=1000000000>`
