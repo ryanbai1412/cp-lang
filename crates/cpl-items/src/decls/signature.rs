@@ -233,3 +233,43 @@ impl Decls {
         self.decorator_names.sort_by(|a, b| a.1.cmp(&b.1));
     }
 }
+
+/// The item that declares each fn, struct and trait row, so a read of one row asks only its
+/// item's signature.
+#[derive(Clone, PartialEq, Eq, Default)]
+pub struct RowOwners {
+    fns: BTreeMap<u64, ItemId>,
+    structs: BTreeMap<u64, ItemId>,
+    traits: BTreeMap<u64, ItemId>,
+}
+
+fn owners<I: Numbered, T>(k: &Keyed<I, T>) -> BTreeMap<u64, ItemId> {
+    k.ids().map(|i| (i.no().0, k.key(i).item.clone())).collect()
+}
+
+impl RowOwners {
+    pub fn of(d: &Decls) -> RowOwners {
+        RowOwners {
+            fns: owners(&d.fns),
+            structs: owners(&d.structs),
+            traits: owners(&d.traits),
+        }
+    }
+    pub fn of_fn(&self, f: FnId) -> Option<&ItemId> {
+        self.fns.get(&f.no().0)
+    }
+    pub fn of_struct(&self, s: StructId) -> Option<&ItemId> {
+        self.structs.get(&s.no().0)
+    }
+    pub fn of_trait(&self, t: TraitId) -> Option<&ItemId> {
+        self.traits.get(&t.no().0)
+    }
+}
+
+impl Show for RowOwners {
+    fn show(&self, _: &dyn Names, out: &mut Shown) {
+        out.count("fns", self.fns.len());
+        out.count("structs", self.structs.len());
+        out.count("traits", self.traits.len());
+    }
+}

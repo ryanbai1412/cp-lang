@@ -198,14 +198,23 @@ fn a_std_signature_edit_changes_its_read() {
 /// declarations `decls` collected (items.md 7a (j) (1)).
 #[test]
 fn a_program_rebuilt_from_its_answers_is_its_decls() {
-    use cpl_items::decls::{Answers, Decls, ItemRows, LibFacts, ModId, ModuleAnswer};
+    use crate::front::answers::{ItemRowsOf, SignatureOf};
+    use cpl_items::decls::{Answers, Decls, LibFacts, ModId, ModuleAnswer};
     let src = "@derive\ntrait Twin:\n    fn twin(self) -> Self\nimpl Twin for Int:\n    fn twin(self) -> Int = self * 2\nstruct P:\n    a: Int\n    b: Int\nfn f(p: P) -> Int = p.a\nlet p = P(1, 2).twin()\nprint(f(p))\n";
     let db = crate::tests::warm();
     let root = super::program(&db, src, &super::Roots::std());
     let d = db.get::<Declared>(&root).unwrap().0;
-    let rows = ItemRows::of(&d);
+    let scope = crate::front::queries::Scope::Program(root.clone());
+    let rows = db.get::<ItemRowsOf>(&scope).unwrap().0;
     let items: Vec<_> = (rows.items())
-        .map(|i| (i.clone(), std::sync::Arc::new(rows.signature(&d, i))))
+        .map(|i| {
+            (
+                i.clone(),
+                db.get::<SignatureOf>(&(scope.clone(), i.clone()))
+                    .unwrap()
+                    .0,
+            )
+        })
         .collect();
     let modules: Vec<_> = (0..d.module_names.len())
         .map(|m| ModuleAnswer::of(&d, ModId(m)))

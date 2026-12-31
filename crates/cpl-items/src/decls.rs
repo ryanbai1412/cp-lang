@@ -55,7 +55,7 @@ mod range_impl;
 pub mod read;
 mod restate;
 mod signature;
-pub use signature::{FnFacts, ItemRows, Signature, StructFacts, TraitFacts};
+pub use signature::{FnFacts, ItemRows, RowOwners, Signature, StructFacts, TraitFacts};
 mod rests;
 mod result;
 mod shapes;

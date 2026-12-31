@@ -1,6 +1,7 @@
 //! The driver's half of contract 1: the queries that read and parse each module, std's
 //! per-module and per-group answers, and `load`, which finds the modules a program needs. The
 //! data they make, and every rule they apply, are `cpl_items::modules`'.
+pub(crate) mod answers;
 pub mod host;
 pub mod items;
 pub mod queries;

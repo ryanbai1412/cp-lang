@@ -309,9 +309,60 @@ impl Query for DeclRead {
     const NAME: &'static str = "decl_read";
     const STAGE: Topic = Topic::Decls;
     fn compute(db: &Computing<Self>, (scope, r): &Self::Key) -> Result<Self::Value, DbError> {
+        if let Some(got) = from_signature(db, scope, r)? {
+            return Ok(got);
+        }
         let d = crate::front::queries::declared(db, scope)?;
         Ok(r.project(&d))
     }
+}
+
+/// A read of one fn's, struct's or trait's row, answered from its item's `signature`, so it
+/// stands through an edit to any other item (items.md 7a (j)).
+fn from_signature(
+    db: &Computing<DeclRead>,
+    scope: &Scope,
+    r: &Read,
+) -> Result<Option<Got>, DbError> {
+    use crate::front::answers::{RowOwnersOf, SignatureOf};
+    let owners = || db.get::<RowOwnersOf>(scope).map(|o| o.0);
+    let sig = |item: Option<&cpl_base::ids::ItemId>| match item {
+        Some(i) => db
+            .get::<SignatureOf>(&(scope.clone(), i.clone()))
+            .map(|s| Some(s.0)),
+        None => Ok(None),
+    };
+    fn row<I: PartialEq, T: Clone + PartialEq + Send + Sync + 'static, F>(
+        rows: Option<&[(I, T, F)]>,
+        id: I,
+    ) -> Got {
+        match rows.and_then(|rs| rs.iter().find(|(k, ..)| *k == id)) {
+            Some((_, t, _)) => got(t.clone()),
+            None => got(Gone),
+        }
+    }
+    // Every other read projects from `decls`, which answers each one; a row read moves here as
+    // its item's answer holds it.
+    let got = if let Read::ItemsF(f) = r {
+        row(sig(owners()?.of_fn(*f))?.as_deref().map(|s| &s.fns[..]), *f)
+    } else if let Read::ItemsS(s) = r {
+        row(
+            sig(owners()?.of_struct(*s))?
+                .as_deref()
+                .map(|x| &x.structs[..]),
+            *s,
+        )
+    } else if let Read::ItemsT(t) = r {
+        row(
+            sig(owners()?.of_trait(*t))?
+                .as_deref()
+                .map(|x| &x.traits[..]),
+            *t,
+        )
+    } else {
+        return Ok(None);
+    };
+    Ok(Some(got))
 }
 
 impl super::DbItems<'_> {
@@ -326,6 +377,22 @@ impl super::DbItems<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Each fn, struct and trait read answered from its item's signature is the read projected
+    /// from all of `decls`.
+    #[test]
+    fn a_row_read_from_its_signature_is_the_row_decls_has() {
+        let db = crate::tests::warm();
+        let d = crate::front::queries::declared(&db, &Scope::Std).unwrap();
+        let reads = (d.fns.ids().map(Read::ItemsF))
+            .chain(d.structs.ids().map(Read::ItemsS))
+            .chain(d.traits.ids().map(Read::ItemsT))
+            .chain([Read::ItemsF(FnId(ItemNo(7)))]);
+        for r in reads {
+            let got = db.get::<DeclRead>(&(Scope::Std, r.clone())).unwrap();
+            assert!(got == r.project(&d), "{}", r.name());
+        }
+    }
 
     /// A check kept from an earlier `decls` asks again about ids an edit removed: each read
     /// answers `Gone`, not a panic.
