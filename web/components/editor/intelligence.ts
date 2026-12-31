@@ -29,6 +29,7 @@ import { compilerState, started } from "@/lib/cpl";
 import { LspDoc, type Placed } from "@/lib/lsp";
 import { highlightCode } from "@lezer/highlight";
 import { cpHighlight, cpLanguage } from "./cp-language";
+import { beside, columns, row, withRow } from "./completion-row";
 import { type Card, fit, hoverCard } from "./hover-card";
 import { lspActions } from "./lsp-actions";
 
@@ -47,8 +48,9 @@ type Item = {
   textEdit?: { newText: string };
   /** The `use` line a name from outside the module's view brings with it. */
   additionalTextEdits?: { range: Range; newText: string }[];
-  /** An item from a std module not given yet: its docs come from resolve. */
-  data?: { module?: string };
+  /** Beyond LSP: the type it gives, and its head and doc in parts (lsp.md §7). */
+  gives?: string;
+  card?: Card;
 };
 
 const kinds: Record<number, string> = {
@@ -284,11 +286,14 @@ export function intelligence(
     return Math.min(line.from + p.character, line.to);
   };
   // A std item's docs come with its completion item, resolved when it shows its info.
-  const resolveDocs = async (view: EditorView, item: Item) => {
-    const full = await LspDoc.request<Item>("completionItem/resolve", item)
-      .catch(() => null);
-    const doc = text(full?.documentation);
-    return doc ? markdown(doc) : null;
+  // The selected row's card is the hover card: one design for a name, wherever it is met.
+  const rowCard = async (item: Item) => {
+    const known = await stdNames();
+    // Only a name a module declares has one entry; a member's name may be many types'.
+    const member = item.kind === 2 || item.kind === 5;
+    const entry = (name: string) => (name === item.label ? undefined : known[name]);
+    const tools = { code: highlighted, inline: (into: HTMLElement, t: string) => inline(into, t, entry), entry };
+    return hoverCard(item.card!, member ? undefined : known[item.label], tools);
   };
   const ask = <T>(
     view: EditorView,
@@ -401,9 +406,8 @@ export function intelligence(
       (it): Completion => {
         const insert = it.textEdit?.newText ?? it.insertText;
         const doc = text(it.documentation);
-        return {
+        return withRow({
           label: it.label,
-          detail: it.detail,
           type: kinds[it.kind ?? 0],
           // `sortText` is the server's rank, zero-padded (lsp.md §6): rank 0 first.
           boost: /^\d+$/.test(it.sortText ?? "")
@@ -432,12 +436,12 @@ export function intelligence(
             : insert && it.insertTextFormat === 2
               ? snippetOf(insert)
               : insert,
-          info: doc
-            ? () => markdown(doc)
-            : it.data?.module
-              ? () => resolveDocs(view, it)
+          info: it.card
+            ? () => rowCard(it)
+            : doc
+              ? () => markdown(doc)
               : undefined,
-        };
+        }, row(it));
       },
     );
     // After `(`, `,` or `{` the server sends only argument names or `use` items,
@@ -521,7 +525,7 @@ export function intelligence(
     tooltips({ parent: document.body }),
     server,
     hover,
-    editable ? autocompletion({ override: [complete] }) : [],
+    editable ? autocompletion({ override: [complete], addToOptions: columns(inline), positionInfo: (_view, list, option, info, space) => beside(list, option, info, space) }) : [],
     editable ? Prec.highest(keymap.of([{ key: "Tab", run: acceptCompletion }])) : [],
     editable ? [signatureField, signature] : [],
     actions.extension,
@@ -628,10 +632,44 @@ export function intelligence(
       ".cm-card-foot a": { textDecoration: "none" },
       ".cm-lsp-doc code": { fontFamily: "var(--font-mono)" },
       ".cm-lsp-doc a": { textDecoration: "underline" },
+      // Rows share their columns: name, the type it gives, cost, gloss.
       ".cm-tooltip-autocomplete > ul": {
+        display: "grid",
+        gridTemplateColumns: "auto auto minmax(0, auto) auto minmax(0, 22rem)",
+        maxWidth: "min(54rem, 94vw)",
         fontFamily: "var(--font-mono)",
         maxHeight: "14rem",
       },
+      ".cm-tooltip-autocomplete > ul > li": {
+        display: "grid",
+        gridTemplateColumns: "subgrid",
+        gridColumn: "1 / -1",
+        alignItems: "baseline",
+        columnGap: "14px",
+        padding: "2px 8px 2px 4px",
+      },
+      ".cm-tooltip-autocomplete > ul > li > .cm-completionIcon": { padding: "0", width: "1em" },
+      ".cm-row-gives, .cm-row-cost, .cm-row-gloss": {
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+        whiteSpace: "nowrap",
+        color: "var(--muted-foreground)",
+      },
+      ".cm-row-gives": { maxWidth: "16rem" },
+      ".cm-row-cost": { maxWidth: "14rem" },
+      ".cm-row-gloss": { fontFamily: "var(--font-sans)" },
+      ".cm-row-gloss code": { fontFamily: "var(--font-mono)" },
+      ".cm-row-gloss a": { color: "inherit", textDecoration: "none", pointerEvents: "none" },
+      ".cm-row-from": { fontFamily: "var(--font-mono)", opacity: "0.8" },
+      ".cm-row-gloss:not(:empty) > .cm-row-from:not(:first-child)": { marginLeft: "0.8em" },
+      "li[aria-selected] > .cm-row-gives, li[aria-selected] > .cm-row-cost, li[aria-selected] > .cm-row-gloss": {
+        color: "inherit",
+      },
+      // A narrow editor drops the gloss first; the type and the cost stay.
+      "@media (max-width: 640px)": { ".cm-row-gloss": { display: "none" } },
+      ".cm-tooltip.cm-completionInfo": { padding: "0", maxWidth: "none" },
+      ".cm-completionInfo.cm-completionInfo-under": { margin: "2px 0" },
+      ".cm-completionInfo > .cm-hover-card": { maxHeight: "min(60vh, 26rem)", minWidth: "min(18rem, 90vw)", maxWidth: "min(30rem, 90vw)" },
       ".cm-tooltip-autocomplete > ul > li[aria-selected]": {
         backgroundColor: "var(--accent)",
         color: "var(--accent-foreground)",

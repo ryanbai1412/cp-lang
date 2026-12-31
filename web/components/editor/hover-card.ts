@@ -5,6 +5,8 @@
 export type Card = {
   title: string;
   type?: string;
+  /** What tells it from its neighbours, for a row. */
+  short?: string;
   summary?: string;
   more?: string;
   params?: { name: string; ty?: string; default?: string; text?: string }[];

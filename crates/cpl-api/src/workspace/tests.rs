@@ -529,6 +529,34 @@ fn completion_offers_a_holes_members_best_first() {
 }
 
 #[test]
+fn completion_gives_a_member_its_doc_in_parts() {
+    let src = "struct P(x: Int)\nimpl P:\n    /// The length, squared.\n    ///\n    /// short: squared length\n    /// cost: \\( O(1) \\)\n    fn norm(self) -> Int:\n        self.x * self.x\nfn use_it(p: P, xs: List<Int>) -> Int:\n    let a = p.\n    xs.\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let after = |s: &str| (src.find(s).unwrap() + s.len()) as u32;
+    let item = |at: u32, label: &str| {
+        let items = api.complete(at).unwrap().items;
+        items.into_iter().find(|c| c.label == label).unwrap()
+    };
+    let card = item(after("= p."), "norm").card.unwrap();
+    assert_eq!(card.short.as_deref(), Some("squared length"));
+    assert_eq!(card.summary.as_deref(), Some("The length, squared."));
+    let facts: Vec<_> = (card.facts.iter()).map(|f| (&*f.label, &*f.text)).collect();
+    assert_eq!(facts, [("cost", "\\( O(1) \\)")]);
+    let x = item(after("= p."), "x");
+    assert_eq!(x.card, None, "nothing said of it");
+    assert_eq!(x.gives.as_deref(), Some("Int"));
+    assert_eq!(x.head.as_deref(), Some("P.x: Int"));
+    assert_eq!(item(after("= p."), "norm").gives.as_deref(), Some("Int"));
+    // A std member's parts come with it: no client needs the std text.
+    let sort = item(after("    xs."), "sort").card.unwrap();
+    assert!(sort.summary.is_some_and(|s| !s.is_empty()));
+    assert!(sort.facts.iter().any(|f| f.label == "cost"));
+}
+
+#[test]
 fn completion_offers_the_locals_and_params_a_name_sees() {
     let head = "fn tzz() -> Int:\n    1\nfn g(tally: Int) -> Int:\n    tally\nfn f(count: Int, cap: Int) -> Int:\n";
     let local = |c: &&crate::Completion| {

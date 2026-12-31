@@ -26,7 +26,13 @@ pub struct Completion {
     pub insert: (Span, String),
     /// Edits besides `insert`: the `use` line that brings in a name from outside the view.
     pub edits: Vec<(Span, String)>,
+    /// Its declaration head on one line, which `detail` is unless a `use` line is.
+    pub head: Option<String>,
+    /// What it gives where it is written: a fn's result type, a field's or a local's type.
+    pub gives: Option<String>,
     pub docs: Option<String>,
+    /// The doc in parts, for a client that lays out a row's cost and gloss and a card.
+    pub card: Option<crate::Card>,
     /// Its rank, from 0: the items come in this order.
     pub sort: u32,
 }
@@ -373,13 +379,38 @@ pub(crate) fn ranked(text: &str, range: Span, candidates: Vec<Candidate<'_>>) ->
             edits: (c.import.iter())
                 .map(|m| cpl_diag::use_edit(text, m, c.name))
                 .collect(),
+            head: c.shown.map(|s| s.title.clone()),
+            gives: c.shown.and_then(|s| gives(&s.title)),
             docs: c
                 .shown
                 .and_then(|s| s.docs.as_deref().map(crate::plain::hover)),
+            card: c
+                .shown
+                .and_then(|s| crate::card(&s.title, s.docs.as_deref())),
             sort,
         })
         .collect();
     Completions { items, truncated }
+}
+
+/// The type the head `title` gives: after a fn's `->`, or after the `:` of a field or local.
+/// A fn that returns nothing, and a head that states no type, give none.
+fn gives(title: &str) -> Option<String> {
+    use cpl_syntax::ast::{self, AstNode};
+    let root = cpl_syntax::tree(title);
+    if let Some(f) = root.descendants().find_map(ast::FnDecl::cast) {
+        let span = f.ret()?.syntax().span();
+        let ret = title.get(span.start as usize..span.end as usize)?;
+        return Some(ret.trim_start_matches("->").trim().to_string());
+    }
+    let declares = [
+        "struct ", "enum ", "trait ", "type ", "domain ", "impl ", "use ",
+    ];
+    if declares.iter().any(|d| title.starts_with(d)) {
+        return None;
+    }
+    let (_, ty) = title.split_once(": ")?;
+    Some(ty.trim().to_string())
 }
 
 fn fit(prefix: &str, label: &str) -> Option<Fit> {
@@ -397,6 +428,24 @@ fn fit(prefix: &str, label: &str) -> Option<Fit> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_head_gives_its_result_or_its_type() {
+        let g = |t: &str| gives(t);
+        assert_eq!(
+            g("fn path(self, t: V) -> ?List<V>").as_deref(),
+            Some("?List<V>")
+        );
+        assert_eq!(
+            g("fn map<U>(self, f: fn(T) -> U) -> List<U>").as_deref(),
+            Some("List<U>")
+        );
+        assert_eq!(g("fn clear(mut self)"), None);
+        assert_eq!(g("Paths.dist: [V]?W").as_deref(), Some("[V]?W"));
+        assert_eq!(g("let n: Int").as_deref(), Some("Int"));
+        assert_eq!(g("struct P(x: Int)"), None);
+        assert_eq!(g("let n"), None);
+    }
 
     #[test]
     fn completion_cuts_at_its_cap() {

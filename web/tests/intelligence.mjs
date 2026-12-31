@@ -110,6 +110,43 @@ await menu
   .waitFor({ timeout: 30000 })
   .catch(() => fail("no `fold` completion after `t.`"));
 console.log("completion after `t.` offers fold");
+// site/R6: a row says what the name gives, what it costs and what it does, and the
+// selected row's card is the hover card (handbook/design/ux/editor-completion.md).
+const rows = await menu.locator("li").evaluateAll((lis) =>
+  lis.map((li) => ({
+    name: li.querySelector(".cm-completionLabel")?.textContent,
+    cells: li.querySelectorAll(".cm-row-gives, .cm-row-cost, .cm-row-gloss").length,
+    gives: li.querySelector(".cm-row-gives")?.textContent ?? "",
+    cost: li.querySelector(".cm-row-cost")?.textContent ?? "",
+    clipped: ((c) => !!c && c.scrollWidth > c.clientWidth + 1)(li.querySelector(".cm-row-cost")),
+    math: !!li.querySelector(".cm-row-cost math, .cm-row-cost .katex"),
+    gloss: li.querySelector(".cm-row-gloss")?.textContent ?? "",
+    left: [...li.children].map((c) => Math.round(c.getBoundingClientRect().left)).join(),
+  })),
+);
+const foldRow = rows.find((r) => r.name === "fold");
+if (rows.some((r) => r.cells !== 3)) fail("a completion row lacks a column");
+if (new Set(rows.map((r) => r.left)).size !== 1) fail("completion columns do not line up");
+if (!foldRow.gives) fail("the `fold` row has no result type");
+if (!foldRow.math || /\\\(|\$/.test(foldRow.cost)) fail(`the \`fold\` row's cost is not math: ${foldRow.cost}`);
+if (!foldRow.gloss) fail("the `fold` row has no gloss");
+if (rows.some((r) => /[`\\]/.test(r.gloss))) fail("a gloss shows raw markup");
+await menu.getByText("fold", { exact: true }).first().hover();
+await page.keyboard.press("ArrowDown");
+await page
+  .locator(".cm-completionInfo .cm-hover-card .cm-card-title")
+  .first()
+  .waitFor({ timeout: 10000 })
+  .catch(() => fail("the selected completion row has no card"));
+// The card sits beside or under the list, never on a row.
+const covers = await page.evaluate(() => {
+  const box = (q) => document.querySelector(q).getBoundingClientRect();
+  const [list, info] = [box(".cm-tooltip-autocomplete > ul"), box(".cm-completionInfo")];
+  return info.left < list.right - 1 && list.left < info.right - 1 && info.top < list.bottom - 1 && list.top < info.bottom - 1;
+});
+if (covers) fail("the selected row's card covers the completion list");
+if (rows.some((r) => r.clipped)) fail(`a row's cost is cut off: ${rows.find((r) => r.clipped).name}`);
+console.log(`completion row: fold  ${foldRow.gives}  ${foldRow.cost}  ${foldRow.gloss}`);
 await page.keyboard.press("Escape");
 
 // Over CDP a click's own modifiers don't reach the page; hold the key instead.
@@ -141,7 +178,8 @@ const opened = async (at) => {
 const docs = (await opened(ty)) ?? fail("ctrl-click on a std name opened no page");
 await docs.waitForLoadState("domcontentloaded");
 // `SegTree(..)` calls the constructor, so its definition is `SegTree.new`'s docs.
-if (!docs.url().endsWith("/docs/ref/std/segtree#segtreenew"))
+// The dev server adds a trailing slash to a page's path; the built site does not.
+if (!/\/docs\/ref\/std\/segtree\/?#segtreenew$/.test(docs.url()))
   fail(`std definition opened ${docs.url()}`);
 console.log(
   "go to definition on SegTree opens",
@@ -149,9 +187,12 @@ console.log(
 );
 await docs.close();
 
+// The card of the name last clicked stays while the pointer rests on it, and may cover `std`.
+await page.mouse.move(0, 0);
+await page.locator(".cm-hover-card").first().waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
 const index = (await opened(await coords("std"))) ?? fail("ctrl-click on the root `std` opened no page");
 await index.waitForLoadState("domcontentloaded");
-if (!new URL(index.url()).pathname.endsWith("/docs/ref/std"))
+if (!new URL(index.url()).pathname.replace(/\/$/, "").endsWith("/docs/ref/std"))
   fail(`std root definition opened ${index.url()}`);
 console.log("go to definition on the root `std` opens", new URL(index.url()).pathname);
 await index.close();

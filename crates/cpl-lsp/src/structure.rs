@@ -526,6 +526,18 @@ fn completion(c: &Completion, at: &Doc, enc: Encoding) -> Value {
         let docs = obj([("kind", "markdown".into()), ("value", docs.as_str().into())]);
         fields.insert("documentation".into(), docs);
     }
+    if let (Some(gives), Some(fields)) = (&c.gives, item.as_object_mut()) {
+        fields.insert("gives".into(), gives.as_str().into());
+    }
+    // Beyond LSP, as a hover's is: the head and the doc in parts, for a row and its card.
+    if let (Some(head), Some(fields)) = (&c.head, item.as_object_mut()) {
+        let mut card = match cpl_api::Wire::to_json(&c.card) {
+            Value::Object(o) => o,
+            _ => Default::default(),
+        };
+        card.insert("title".into(), head.as_str().into());
+        fields.insert("card".into(), Value::Object(card));
+    }
     if let (false, Some(fields)) = (c.edits.is_empty(), item.as_object_mut()) {
         let edits = (c.edits.iter()).map(|(span, text)| {
             obj([

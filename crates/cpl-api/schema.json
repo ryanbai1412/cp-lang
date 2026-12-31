@@ -36,6 +36,16 @@
           },
           "type": "array"
         },
+        "short": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "summary": {
           "anyOf": [
             {
@@ -136,6 +146,16 @@
     },
     "Completion": {
       "properties": {
+        "card": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Card"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "detail": {
           "type": "string"
         },
@@ -164,6 +184,26 @@
             "type": "array"
           },
           "type": "array"
+        },
+        "gives": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "head": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "insert": {
           "maxItems": 2,
@@ -1211,6 +1251,6 @@
   "title": "cpl-api",
   "version": [
     1,
-    1
+    2
   ]
 }

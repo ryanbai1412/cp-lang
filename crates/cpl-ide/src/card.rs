@@ -7,6 +7,8 @@ use cpl_syntax::doc::DocText;
 /// The parts of a card under its head; the head is the hover's title and type.
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct Card {
+    /// The doc's `short:` line: what tells the item from its neighbours, for a row.
+    pub short: Option<String>,
     /// The doc's first paragraph: what the item is.
     pub summary: Option<String>,
     /// The paragraphs after it.
@@ -68,6 +70,7 @@ pub fn card(title: &str, docs: Option<&str>) -> Option<Card> {
         ("order", &f.order),
     ];
     let card = Card {
+        short: d.short.as_deref().map(text),
         summary,
         more: (!more.is_empty()).then(|| more.join("\n\n")),
         params: params(title, &d),
@@ -151,6 +154,7 @@ mod tests {
 
     const DOC: &str =
         "Shortest paths from `from`, by [`step`].\n\nLazy deletion: \\( O(m \\log m) \\).\n\n\
+        short: weights at least 0\n\
         param g: any weighted graph\n\
         param from: the sources: `[(s, 0)]`\n\
         cost: \\( O((n + m) \\log m) \\)\n\
@@ -171,6 +175,7 @@ mod tests {
             c.summary.as_deref(),
             Some("Shortest paths from `from`, by `step`.")
         );
+        assert_eq!(c.short.as_deref(), Some("weights at least 0"));
         assert_eq!(
             c.more.as_deref(),
             Some("Lazy deletion: \\( O(m \\log m) \\).")

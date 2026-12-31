@@ -40,7 +40,8 @@ a checker built later outside the body would not know `T`'s bounds.
 `Completion` (`core.md` §8): `detail` is the signature or
 type in one line, `insert` replaces the identifier prefix range, `edits` holds extra edits (an
 added `use` line for an unimported std item, `Safety::Safe`), `docs` the first doc paragraph,
-`sort` the rank. No snippets in the first release (`lsp.md` §6).
+`head` the declaration head on one line, `gives` the type it gives there (a fn's result, a
+field's or local's type), `card` the doc in parts (`features/hover.md`), `sort` the rank. No snippets in the first release (`lsp.md` §6).
 
 ## 3. Ranking
 
