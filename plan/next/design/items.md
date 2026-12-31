@@ -490,6 +490,35 @@ reads `Prepared::rules` (every trait, role- or memo-table-marked structs and fns
 `let`s), which is all its derives, laws, comparisons, conversions, positions and memo tables read
 of std. Groups stay the route for a multi-module program's own modules (I6 (1)-(4)), off W4's
 critical path.
+Step (d2), measured: a program's layer still reads std syntax, through `Decls::syntax`: it
+expands std aliases (`std.range.Len`) and evaluates std consts from their written syntax at each
+use (`tyconv::alias`, `konst`). With std's syntax cleared, the layer resolves nothing and a
+program silently changes meaning (`slow_a_std_module_copied_into_a_library_behaves_as_std`). That
+syntax is small: 50 refs into 49 alias and const items, 11.7 KB of text. So std's rows carry
+those items' text, and loading reparses each alone into the item-rooted tree a `NodeRef` names
+(as `ItemOf` does). `Prepared::rules` is the same: those items' text, read again into forms on
+load. Std's remaining forms are never read by a program, so W4 persists no std syntax beyond these
+items. A resolution that misses must be an error, not `None`.
+Draft A3 inventory of `Decls`' 80 fields (12-30, by reading the struct; each is to be confirmed
+against its writers before A3's commit lists it as std-artifact.md section 3 asks):
+- `signature(item)`: the keyed rows (`fns`, `structs`, `traits`, `impls`, `consts`, `contexts`,
+  `aliases`) and the facts written per fn or struct from its own attrs (`rejected_bodies`,
+  `refused_fns`, `domain_params`, `ordered_params`, `coercions`, `view_fns`, `from_op`,
+  `op_fns`, `pattern_fns`, `input_fns`, `test_fns`, `interactor_fns`, `index_fns`,
+  `fresh_slots`, `ret_holes`, `memo_clears`, `free_forms`, `struct_defaults`, `struct_arity`,
+  `struct_sets`), with its item diagnostics (`item_errors`, `misdeclared`, `absent`).
+- `scope(module)`/`item_tree`: `item_type_names`, `use_names`, `decorator_names`, `exports`,
+  `ambiguous`, `module_names`, `of_std`, `within`.
+- `module_index(module)`: `views`, `statements`, `top_types`, `top_ranges`, `ranges_after`,
+  `top_values`, `top_doms`, `records`, `member_types`, `tuples`, `marks_by`, `memo_homes`,
+  `module_errors`, `refused`, `errors`.
+- library-scoped `role`: `roles`, `sugar`, `role_members`, `operators`, `operator_methods`,
+  `literals`, `core_types`.
+- rebuilt on load, never persisted: `item_fns`, `methods`, `overloads`, `place_pairs`,
+  `impls_by_*`, `impls_ranked`, `top_dom_names`, `seen`, `unseen_records`.
+- to settle: the fresh-domain state (`fresh_doms`, `dom_keys`, `dom_seen`, `dom_rows_made`,
+  `dom_random`, `dom_made`, `enum_rows`), which a program layer extends; `syms`, which persists
+  as the artifact's string table; `syntax`, which is step d2's item texts.
 
 The checker's K8 (check.md section 8) is I3–I6. The library artifact is specified in
 `std-artifact.md` (migration steps p1.11 and p1.12, after I6); library items carry a `LibId`.
