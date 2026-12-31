@@ -118,6 +118,19 @@ pub struct Bounds<K: Ord>(pub lo: ?K, pub hi: ?K, pub hi_in: Bool):
 @role(bounds_literal)
 pub fn bounds_of<K: Ord>(lo: ?K, hi: ?K, through: Bool) -> lends Bounds<K> = Bounds(lo, hi, through)
 
+/// A `Range<D>` of positions where `Bounds<D>` is wanted, as `s.range(c.r..)` over cuts or a
+/// `Range<Int>` value passed to `count_in` (decision 812): its first and last positions, both
+/// in. An empty one holds nothing.
+///
+/// traps: a range with a step over 1, whose positions no bounds hold
+/// example: `let r = 2..5; let b: Bounds<Int> = r; b.lo == Some(2) and b.hi == Some(4) and b.hi_in`
+@coerce
+fn bounds_of_range<D: Domain + Ord>(r: Range<D>) -> Bounds<D>:
+    assert r.by <= 1, "a range with a step has no bounds"
+    if let a = r.first: return Bounds(Some(a), r.last, true)
+    let at = D.try_nth(r.lo) ?? D.try_nth(r.lo - 1)
+    Bounds(at, at, false)
+
 /// The type of a range's ends picks what `lo..hi` is (decision 456): `Range<D>` over a domain's
 /// positions, `RealRange` over reals.
 /// How many positions `r` holds, wide enough that an open range's count is held (R01.8.4).

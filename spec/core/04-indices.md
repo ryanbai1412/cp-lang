@@ -236,8 +236,11 @@ edge. Where a value query wants `Bounds<K>` instead (`SortedBag`,
 same literals leave an end open, with nothing filled in: `b.range(..5)` is
 every key below 5, negatives included, `b.range(..)` every key, and the
 keys may be any `Ord` type, `Str` too, whose ends are lent (decision 812).
-Over plain `Int`, where neither is wanted, `..n` has no first value and is
-E0302 asking for `0..n`.
+A `Range<D>` given where `Bounds<D>` is wanted, a value (`count_in(r)`) or a
+literal over cuts (`s.range(c.r..)`, the keys after `c`), is the bounds of
+its first and last positions, both in; a stepped one traps. Over plain
+`Int`, where neither is wanted, `..n` has no first value and is E0302 asking
+for `0..n`.
 
 A literal end is a **position** of the indexed domain unless the other end
 is a cut (then it is a cut, as in the piece rule above). On `domain V =

@@ -17,9 +17,47 @@ impl Infer<'_> {
         (d == b && k.len() == 1).then(|| k[0].clone())
     }
 
+    /// A range literal where `Bounds<K>` (`want`) is wanted: its ends are `K`s, or else it is a
+    /// `Range<K>` of positions, as `c.r..` of cuts, which std's `@coerce` fn converts. A literal
+    /// that is neither is said as `Bounds<K>`'s.
+    pub(super) fn bounds_literal(
+        &mut self,
+        ends: (Option<&next::Expr>, Option<&next::Expr>),
+        inclusive: bool,
+        (k, want): (Ty, Option<&Ty>),
+        span: Span,
+    ) -> TExpr {
+        let (v, t) = self.trial(|cx| cx.bounds_value(ends, inclusive, k.clone(), span));
+        let Some(want) = want.filter(|_| self.sink.said_since(t.mark.said)) else {
+            self.commit(t);
+            return v;
+        };
+        self.discard(t);
+        let positions = self.range_ty(&k);
+        let (r, t) = self.trial(|cx| {
+            let r = cx.range_value(ends.0, ends.1, inclusive, None, positions.as_ref(), span);
+            cx.coerce(r, want, Why::Checked)
+        });
+        if !self.sink.said_since(t.mark.said) {
+            self.commit(t);
+            return r;
+        }
+        self.discard(t);
+        self.bounds_value(ends, inclusive, k, span)
+    }
+
+    /// `Range<K>`, the type std's `@role(range_literal)` fn builds over `K`.
+    fn range_ty(&self, k: &Ty) -> Option<Ty> {
+        let f = self.rows.role_fn(Role::RangeLiteral)?;
+        let Ty::Struct(r, _, rest) = &self.items.f(f).ret else {
+            return None;
+        };
+        Some(Ty::Struct(*r, vec![k.clone()], rest.clone()))
+    }
+
     /// `lo..hi`, `lo..=hi`, `..hi`, `lo..` or `..` where `Bounds<K>` is wanted: each end given
     /// is a `K`, each one left out is `None`.
-    pub(super) fn bounds_value(
+    fn bounds_value(
         &mut self,
         (lo, hi): (Option<&next::Expr>, Option<&next::Expr>),
         inclusive: bool,

@@ -1748,7 +1748,7 @@ impl Infer<'_> {
         let (lo, hi, step) = (r.lo(), r.hi(), r.step());
         let (ends, inclusive) = ((lo.as_ref(), hi.as_ref()), r.is_inclusive());
         if let Some(k) = self.bounds_wanted(want).filter(|_| step.is_none()) {
-            return self.bounds_value(ends, inclusive, k, span);
+            return self.bounds_literal(ends, inclusive, (k, want), span);
         }
         if lo.is_some() || hi.is_some() {
             return self.range_value(ends.0, ends.1, inclusive, step.as_ref(), want, span);
