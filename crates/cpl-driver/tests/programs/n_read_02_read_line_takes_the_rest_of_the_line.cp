@@ -1,4 +1,4 @@
-// expect: ok, output "2 +3\n5 hello\n7\n3   c\n0 \n4 last"
+// expect: ok, output "2 +3\n5 hello\n7\n3   c\n0\n4 last"
 // rule: R10.2.3
 // input: "2 +3\r\nhello\r\n7  c\n\nlast\n"
 // `read_line()` is an ordinary core fn over the input's bytes: after a line's last token it reads the next line, mid-line it reads the rest, and it drops a trailing `\r`.

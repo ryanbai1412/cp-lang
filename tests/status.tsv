@@ -13890,6 +13890,10 @@ std-bag/range-key-is-the-declared-range-key.cp	run	canonical	pass
 std-bag/range-key-is-the-declared-range-key.cp	run	cpp	pass	
 std-bag/range-key-is-the-declared-range-key.cp	run	engine	pass	
 std-bag/range-key-is-the-declared-range-key.cp	run	interp	pass	
+std-bag/range-of-positions-as-bounds.cp	check	next	pass	
+std-bag/range-of-positions-as-bounds.cp	run	canonical	pass	
+std-bag/range-of-positions-as-bounds.cp	run	engine	pass	
+std-bag/range-of-positions-as-bounds.cp	run	interp	pass	
 std-bag/range-takes-open-bounds.cp	check	next	pass	
 std-bag/range-takes-open-bounds.cp	run	canonical	pass	
 std-bag/range-takes-open-bounds.cp	run	cpp	pass	
