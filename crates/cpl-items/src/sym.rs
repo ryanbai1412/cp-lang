@@ -111,6 +111,48 @@ impl SymLookup for Syms {
     }
 }
 
+/// The names one builder adds over a table it only reads, each interned here and joined into
+/// the table after: an item's signature is built without writing the scope's names
+/// (items.md 7(n)).
+pub struct Added<'a> {
+    base: &'a dyn SymLookup,
+    added: Syms,
+}
+
+impl<'a> Added<'a> {
+    pub fn over(base: &'a dyn SymLookup) -> Self {
+        Added {
+            base,
+            added: Syms::default(),
+        }
+    }
+    pub fn intern(&mut self, text: &str) -> Sym {
+        match self.base.get(text) {
+            Some(s) => s,
+            None => self.added.intern(text),
+        }
+    }
+    /// The names it added, none of them its base's.
+    pub fn into_added(self) -> Syms {
+        self.added
+    }
+}
+
+impl SymLookup for Added<'_> {
+    fn get(&self, text: &str) -> Option<Sym> {
+        self.added.get(text).or_else(|| self.base.get(text))
+    }
+    fn text(&self, s: Sym) -> &str {
+        match self.added.find(s) {
+            Some(t) => t,
+            None => self.base.text(s),
+        }
+    }
+    fn find(&self, s: Sym) -> Option<&str> {
+        self.added.find(s).or_else(|| self.base.find(s))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

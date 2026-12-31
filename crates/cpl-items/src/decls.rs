@@ -24,6 +24,7 @@ mod alias_where;
 pub mod attr_rules;
 pub(crate) use attr_rules::form_role;
 mod bounds;
+mod build;
 mod collect;
 mod decl_tables;
 pub use decl_tables::DeclTables;
@@ -1383,7 +1384,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
         }
     }
     let tpls = indexed::params(d, f, sig.is_some(), &mut generics, &mut heads);
-    let hidden = hidden_params(d, &heads, &mut generics);
+    let hidden = d.with_added(|d, s| hidden_params(d, s, &heads, &mut generics));
     let jag_in: Vec<(String, Option<cpl_syntax::ast::Type>)> = (f.params.iter())
         .map(|p| {
             let t = match &p.ty {

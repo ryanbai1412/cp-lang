@@ -858,6 +858,7 @@ crates/cpl-items/src/solve.rs	fn head_impl
 crates/cpl-items/src/solve.rs	fn result_sccs
 crates/cpl-items/src/solve.rs	fn with_supers
 crates/cpl-items/src/sym.rs	fn collided
+crates/cpl-items/src/sym.rs	struct Added
 crates/cpl-items/src/sym.rs	struct Syms
 crates/cpl-items/src/sym.rs	trait SymLookup
 crates/cpl-items/src/sym.rs	use cpl_base::sym::{hash, Sym, SymMap}

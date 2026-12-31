@@ -110,7 +110,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
             }
         }
     }
-    let hidden = hidden_params(d, &heads, &mut generics);
+    let hidden = d.with_added(|d, s| hidden_params(d, s, &heads, &mut generics));
     let Some((range_param, arg_range)) = range_params(d, form, tr, item, &mut generics) else {
         return Made::Done;
     };
