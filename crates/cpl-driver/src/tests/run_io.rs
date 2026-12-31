@@ -283,3 +283,37 @@ fn an_optional_view_starts_as_the_views_none() {
     assert_eq!(ran.status.code(), Some(0));
     assert_eq!(String::from_utf8_lossy(&ran.stdout), o.output);
 }
+
+/// The C++ prints only what is named (cpp-size.md S2, S3): a program that reads nothing gets
+/// none of the input runtime, a fn declares only the locals its body names, and a fn whose last
+/// statement returns has no unreachable end. What is left still builds and runs.
+#[test]
+fn the_cpp_prints_only_what_the_program_names() {
+    let src = "fn f(n: Int) -> Int:\n    let k = n + 1\n    return k * 2\n\nprint(f(2))\n";
+    let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
+    let cpp = c.cpp();
+    assert!(!cpp.contains("cpl_fill"), "{cpp}");
+    let words = |s: &str| -> Vec<String> {
+        (s.split(|c: char| !(c.is_alphanumeric() || c == '_')))
+            .map(str::to_string)
+            .collect()
+    };
+    let fns = cpp
+        .split("\n// ")
+        .filter(|f| f.lines().nth(1).is_some_and(|l| l.ends_with(") {")));
+    for f in fns {
+        let named = words(f);
+        for decl in f.lines().filter_map(|l| l.trim().strip_suffix("{};")) {
+            let name = decl.rsplit(' ').next().expect("a name");
+            assert!(named.iter().filter(|w| *w == name).count() > 1, "{f}");
+        }
+        assert!(
+            !f.contains("return l") || !f.contains("__builtin_unreachable"),
+            "{f}"
+        );
+    }
+    let (bin, _) = cxx::build(cpp.as_bytes(), &["-std=c++17", "-O1", "-w", "-x", "c++"])
+        .expect("g++ builds it");
+    let out = std::process::Command::new(bin).output().expect("runs");
+    assert_eq!(String::from_utf8_lossy(&out.stdout), "6\n");
+}

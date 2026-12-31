@@ -165,12 +165,19 @@ pub(crate) fn glue(e: &mut Emit, s: &mut String) {
     }
 }
 
-/// The release of the locals `f` owns when it leaves, on every way out (`Func::drops`).
-pub(crate) fn releases(f: &Func<CTy>) -> String {
-    if f.drops.is_empty() {
+/// The release of the locals `f` owns when it leaves, on every way out (`Func::drops`). A local
+/// that is no param and that the body never `named` holds its empty value, so releases nothing.
+pub(crate) fn releases(f: &Func<CTy>, named: &BTreeSet<&str>) -> String {
+    let ls: Vec<String> = (f.drops.iter())
+        .map(|l| format!("l{l}"))
+        .filter(|l| {
+            named.contains(l.as_str()) || f.params.iter().any(|(p, _)| format!("l{p}") == *l)
+        })
+        .map(|l| format!("cpl_drop({l});"))
+        .collect();
+    if ls.is_empty() {
         return String::new();
     }
-    let ls: Vec<String> = f.drops.iter().map(|l| format!("cpl_drop(l{l});")).collect();
     format!("    cpl_exit cpl_rel{{[&] {{ {} }}}};\n", ls.join(" "))
 }
 
@@ -283,13 +290,15 @@ impl<'a> Emit<'a> {
 
 /// The declarations of `f`'s locals other than its params. A Unit value has no bits, so a Unit
 /// local gets none unless a place names it other than as a whole value read or written
-/// (`named_units`): a reference or an address needs one.
-pub(crate) fn local_decls(e: &Emit, f: &Func<CTy>) -> String {
-    let named = named_units(f);
+/// (`named_units`): a reference or an address needs one. A local the body's C++ never `named`
+/// gets none either.
+pub(crate) fn local_decls(e: &Emit, f: &Func<CTy>, named: &BTreeSet<&str>) -> String {
+    let units = named_units(f);
     let mut s = String::new();
     for (l, t) in f.locals.iter().enumerate() {
-        let bits = *t != CTy::Unit || named.contains(&l);
-        if bits && !f.params.iter().any(|(p, _)| *p == l) {
+        let bits = *t != CTy::Unit || units.contains(&l);
+        let used = named.contains(format!("l{l}").as_str());
+        if bits && used && !f.params.iter().any(|(p, _)| *p == l) {
             s += &format!("    {} l{l}{{}};\n", e.names[t]);
         }
     }

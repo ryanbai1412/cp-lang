@@ -224,96 +224,40 @@ struct Emit<'a> {
 
 /// The program as C++. A trap prints the line of `lines` its origin is on.
 pub fn emit(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) -> String {
-    let mut e = Emit {
-        p,
-        funcs,
-        recursive: recursive_regions(funcs),
-        tail: Vec::new(),
-        names: BTreeMap::new(),
-        order: Vec::new(),
-        lays: Layouts::default(),
-        cells: BTreeMap::new(),
-        origins: std::cell::Cell::new(&[]),
-        locals: std::cell::Cell::new(&[]),
-        drops: std::cell::Cell::new(&[]),
-        lent: std::cell::Cell::new(&[]),
-        hands: std::cell::Cell::new(None),
-        lines,
-    };
-    for f in funcs {
-        for t in &f.locals {
-            e.name(t);
-        }
-        e.name(&f.ret);
-        if let Some((_, t)) = &f.region {
-            e.name(t);
-        }
-        e.name_built(&f.body);
-    }
-    for t in &p.globals {
-        e.name(t);
-    }
-    e.order = e.by_value_order();
-    let raws: Vec<CTy> = (e.names.keys())
-        .filter(|t| matches!(t, CTy::Raw(_)))
-        .cloned()
-        .collect();
-    for t in raws {
-        if let CTy::Raw(elem) = &t {
-            let l = e.lays.of(p, elem);
-            let bytes = e.lays.cell_bytes(l);
-            e.cells.insert(t, bytes);
-        }
-    }
-    let mut s = runtime(limits);
+    parts(p, funcs, lines, limits)
+        .into_iter()
+        .map(|(_, text)| text)
+        .collect()
+}
+
+/// The C++ `emit` prints, in its order, cut into named parts: `runtime`, `types`, `globals`,
+/// `prototypes`, one `fn NAME` per fn, and `main`.
+pub fn parts(
+    p: &Program,
+    funcs: &[Func<CTy>],
+    lines: &[u32],
+    limits: &Limits,
+) -> Vec<(String, String)> {
+    let mut e = Emit::new(p, funcs, lines);
+    let mut s = String::new();
     for t in &e.order {
         put_line!(s, "struct {};", e.names[t]);
     }
     values::type_defs(&mut e, &mut s);
     values::glue(&mut e, &mut s);
+    let mut out = vec![("types".to_string(), std::mem::take(&mut s))];
     for (i, t) in p.globals.iter().enumerate() {
         put_line!(s, "static {} g{i}{{}};", e.names[t]);
     }
     let stack = cpl_ir::run::Stack::new(p, *limits);
     e.tail = regions::tail_lenders(funcs, &stack, &e.recursive);
+    out.push(("globals".to_string(), std::mem::take(&mut s)));
     for (i, f) in funcs.iter().enumerate() {
         put_line!(s, "{};", e.sig(i, f, !stack.checked(i)));
     }
+    out.push(("prototypes".to_string(), std::mem::take(&mut s)));
     for (i, f) in funcs.iter().enumerate() {
-        put_line!(s, "// {}", f.name);
-        put_line!(s, "{} {{", e.sig(i, f, !stack.checked(i)));
-        if let Some(guard) = values::frame_guard(&stack, i) {
-            put_line!(s, "{guard}");
-        }
-        s += &values::local_decls(&e, f);
-        let mut label = 0;
-        let tail = e.tail[i];
-        let region = f.region.is_some() && !tail;
-        let ctx = Ctx {
-            inner: Inner::None,
-            in_lambda: false,
-            fn_region: region,
-        };
-        if region {
-            put_line!(s, "    int cpl_code = 0;");
-        } else if !tail {
-            put_line!(s, "    {} cpl_ret{{}};", e.names[&f.ret]);
-        }
-        s += &values::releases(f);
-        e.enter(f);
-        // A lender in `tail` returns the cell its last statement lends.
-        let n = f.body.len() - usize::from(tail);
-        e.block(&f.body[..n], 1, &mut s, &mut label, ctx);
-        if let (true, Some(Stmt::LendOut(p))) = (tail, f.body.last()) {
-            put_line!(s, "    return {};", e.place(p));
-        } else if region {
-            put_line!(s, "    return cpl_code;");
-        } else if f.ret == CTy::Unit {
-            put_line!(s, "    return cpl_unit{{}};");
-        } else {
-            put_line!(s, "    __builtin_unreachable();");
-        }
-        put_line!(s, "}}");
+        out.push((format!("fn {}", f.name), e.func(i, f, &stack)));
     }
     // Spec 9.6: the run's `Limits::stack` runs out as `run::Stack` counts it. `main` runs on a
     // thread with `Limits::host_stack` of host stack, so the count, not the host, says when; a
@@ -324,7 +268,64 @@ pub fn emit(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
         s,
         "int main(int argc, char** argv) {{ pthread_attr_t a; pthread_t t; pthread_attr_init(&a);\n    cpl_args(argc, argv);\n    for (; cpl_host_got < CPL_HOST_TRIED; cpl_host_got++) {{\n        pthread_attr_setstacksize(&a, (size_t)CPL_HOST_TRIES[cpl_host_got]);\n        if (!pthread_create(&t, &a, cpl_main, nullptr)) {{ pthread_join(t, nullptr); return 0; }}\n    }}\n    fputs(CPL_HOST_REFUSED, stderr); return CPL_HOST_REFUSED_EXIT; }}"
     );
-    s
+    out.push(("main".to_string(), s));
+    let program: String = out.iter().map(|(_, text)| text.as_str()).collect();
+    out.insert(
+        0,
+        (
+            "runtime".to_string(),
+            glue::used(&runtime(limits), &program),
+        ),
+    );
+    out
+}
+
+impl<'a> Emit<'a> {
+    /// An `Emit` with every type `funcs` and the globals use named and laid out.
+    fn new(p: &'a Program, funcs: &'a [Func<CTy>], lines: &'a [u32]) -> Self {
+        let mut e = Emit {
+            p,
+            funcs,
+            recursive: recursive_regions(funcs),
+            tail: Vec::new(),
+            names: BTreeMap::new(),
+            order: Vec::new(),
+            lays: Layouts::default(),
+            cells: BTreeMap::new(),
+            origins: std::cell::Cell::new(&[]),
+            locals: std::cell::Cell::new(&[]),
+            drops: std::cell::Cell::new(&[]),
+            lent: std::cell::Cell::new(&[]),
+            hands: std::cell::Cell::new(None),
+            lines,
+        };
+        for f in funcs {
+            for t in &f.locals {
+                e.name(t);
+            }
+            e.name(&f.ret);
+            if let Some((_, t)) = &f.region {
+                e.name(t);
+            }
+            e.name_built(&f.body);
+        }
+        for t in &p.globals {
+            e.name(t);
+        }
+        e.order = e.by_value_order();
+        let raws: Vec<CTy> = (e.names.keys())
+            .filter(|t| matches!(t, CTy::Raw(_)))
+            .cloned()
+            .collect();
+        for t in raws {
+            if let CTy::Raw(elem) = &t {
+                let l = e.lays.of(p, elem);
+                let bytes = e.lays.cell_bytes(l);
+                e.cells.insert(t, bytes);
+            }
+        }
+        e
+    }
 }
 
 impl Emit<'_> {
@@ -1027,6 +1028,8 @@ pub const GLUE: &[&str] = &[
 #[cfg(test)]
 const GLUE_TEXT: [&str; 5] = [GLUE_INCLUDES, GLUE_TRAP, GLUE_STACK, GLUE_INPUT, GLUE_THUNK];
 
+mod func;
+mod glue;
 mod regions;
 mod values;
 
