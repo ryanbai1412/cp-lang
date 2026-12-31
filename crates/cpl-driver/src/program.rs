@@ -92,6 +92,16 @@ impl Program {
         self.0.cpp()
     }
 
+    /// The file a judge takes: `source`, the CP Lang this was built from, heading `cpp()`.
+    pub fn judge_file(&self, source: &str) -> String {
+        cpl_cpp::headed(source, &self.cpp())
+    }
+
+    /// `cpp()` laid out to read.
+    pub fn cpp_readable(&self) -> String {
+        self.0.cpp_readable()
+    }
+
     /// `cpp()` cut into its named parts.
     pub fn cpp_parts(&self) -> Vec<(String, String)> {
         self.0.cpp_parts()

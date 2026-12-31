@@ -67,7 +67,7 @@ pub fn main(args: &[String]) {
         return;
     }
     if has("--cpp") {
-        print!("{}", c.cpp());
+        print!("{}", c.cpp_readable());
         return;
     }
     if has("--cpp-sizes") {

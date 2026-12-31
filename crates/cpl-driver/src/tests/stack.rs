@@ -240,7 +240,7 @@ fn a_leaf_accessor_enters_unchecked_and_reads_its_cell_in_place() {
     let src = "fn f(k: Int) -> Int = if k == 0: 0 else: 1 + f(k - 1)\n\
                let a = [3, 1, 2]\nprint(a[1] + f(a[2]))\n";
     let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
-    let cpp = c.cpp();
+    let cpp = c.cpp_readable();
     let body = |name: &str| {
         let at =
             (cpp.find(&format!("\n// {name}\n"))).unwrap_or_else(|| panic!("no {name}:\n{cpp}"));
@@ -274,7 +274,7 @@ fn a_closure_value_checks_the_stack_only_when_it_can_recur() {
                var a = [3, 1, 2]\na.sort(by: x => -x)\nlet n: Int = read()\nprint(a[0], rec(n))\n";
     let mut c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
     c.limits.stack = 4 << 10;
-    let cpp = c.cpp();
+    let cpp = c.cpp_readable();
     let body = |name: &str| {
         let at =
             (cpp.find(&format!("\n// {name}\n"))).unwrap_or_else(|| panic!("no {name}:\n{cpp}"));
@@ -325,7 +325,7 @@ fn a_cell_write_stores_in_place_with_no_closure() {
     let src =
         "var a = [3, 1, 2]\nlet i: Int = read()\na[i] = 7\na[0] += a[i]\nprint(a[0], a[1], a[2])\n";
     let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
-    let cpp = c.cpp();
+    let cpp = c.cpp_readable();
     let main = &cpp[cpp.find("\n// main\n").expect("a main")..];
     let main = &main[..main.find("\n}\n").expect("a body ends")];
     assert!(!main.contains("auto code"), "{main}");

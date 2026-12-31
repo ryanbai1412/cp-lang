@@ -135,7 +135,7 @@ fn a_loop_counter_steps_with_no_overflow_check() {
              \x20       {body}\n    s\nprint(walk(read<Int>()))\n"
         );
         let c = compile(&src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
-        let cpp = c.cpp();
+        let cpp = c.cpp_readable();
         let at = (cpp.find("\n// walk\n")).unwrap_or_else(|| panic!("no walk:\n{cpp}"));
         let rest = &cpp[at + 1..];
         rest[..rest.find("\n}\n").expect("a body ends")].to_string()
@@ -152,7 +152,7 @@ fn a_release_build_calls_no_key_check_std_makes() {
     let src = "let a = [1, 2, 3]\nprint(a[read<Int>()])\n";
     let calls = |checks| {
         let c = compile(src, &Roots::std(), false, None, checks).expect("compiles");
-        let cpp = c.cpp();
+        let cpp = c.cpp_readable();
         // The runtime defines it on a `static` line; any other line naming it calls it.
         (cpp.lines())
             .filter(|l| l.contains("cpl_check_key(") && !l.starts_with("static"))
@@ -167,7 +167,7 @@ fn a_release_build_negates_with_no_overflow_check() {
     let src = "print(-read<Int>())\n";
     let calls = |checks| {
         let c = compile(src, &Roots::std(), false, None, checks).expect("compiles");
-        let cpp = c.cpp();
+        let cpp = c.cpp_readable();
         // The runtime defines it on a `static` line; any other line naming it calls it.
         (cpp.lines())
             .filter(|l| l.contains("cpl_neg(") && !l.starts_with("static"))
