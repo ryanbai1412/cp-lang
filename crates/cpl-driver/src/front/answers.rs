@@ -2,8 +2,9 @@
 //! program at a root, or under std alone, each cut off by value so a read of one item's rows
 //! stands through an edit to another's.
 use super::queries::{declared, Scope};
+use super::std_answers::{StdItemRows, StdLibAnswers, StdModuleAnswer, StdSignature};
 use super::*;
-use cpl_items::decls::{ItemRows, ModId, ModuleAnswer, Signature};
+use cpl_items::decls::{ItemRows, ModId, ModuleAnswer, RowOwners, Signature};
 
 /// `item_rows(scope)`: which rows of `decls(scope)` each item declares.
 pub(crate) struct ItemRowsOf;
@@ -13,6 +14,9 @@ impl Query for ItemRowsOf {
     const NAME: &'static str = "item_rows";
     const STAGE: Topic = Topic::Decls;
     fn compute(db: &Computing<Self>, scope: &Scope) -> Result<Shared<ItemRows>, DbError> {
+        if let Scope::Std = scope {
+            return db.get::<StdItemRows>(&());
+        }
         Ok(Shared(Arc::new(ItemRows::of(&*declared(db, scope)?))))
     }
 }
@@ -26,6 +30,9 @@ impl Query for SignatureOf {
     const NAME: &'static str = "signature";
     const STAGE: Topic = Topic::Decls;
     fn compute(db: &Computing<Self>, (scope, item): &Self::Key) -> Result<Self::Value, DbError> {
+        if let Scope::Std = scope {
+            return db.get::<StdSignature>(item);
+        }
         let rows = db.get::<ItemRowsOf>(scope)?.0;
         Ok(Shared(Arc::new(
             rows.signature(&*declared(db, scope)?, item),
@@ -33,16 +40,27 @@ impl Query for SignatureOf {
     }
 }
 
-/// `row_owners(scope)`: the item that declares each fn, struct and trait row of `decls(scope)`.
+/// `row_owners(scope)`: the item that declares each fn, struct and trait row under `scope`, read
+/// from its items' signatures.
 pub(crate) struct RowOwnersOf;
 impl Query for RowOwnersOf {
     type Key = Scope;
-    type Value = Shared<cpl_items::decls::RowOwners>;
+    type Value = Shared<RowOwners>;
     const NAME: &'static str = "row_owners";
     const STAGE: Topic = Topic::Decls;
     fn compute(db: &Computing<Self>, scope: &Scope) -> Result<Self::Value, DbError> {
-        let d = declared(db, scope)?;
-        Ok(Shared(Arc::new(cpl_items::decls::RowOwners::of(&d))))
+        let items: Vec<ItemId> = match scope {
+            Scope::Std => db.get::<StdLibAnswers>(&())?.0.items.clone(),
+            Scope::Program(_) => db.get::<ItemRowsOf>(scope)?.0.items().cloned().collect(),
+        };
+        let sig = |i: &ItemId| {
+            db.get::<SignatureOf>(&(scope.clone(), i.clone()))
+                .map(|s| s.0)
+        };
+        let sigs = items.iter().map(sig).collect::<Result<Vec<_>, DbError>>()?;
+        Ok(Shared(Arc::new(RowOwners::of(
+            items.iter().zip(sigs.iter().map(|s| &**s)),
+        ))))
     }
 }
 
@@ -56,6 +74,14 @@ impl Query for ModuleAnswerOf {
     const NAME: &'static str = "module_answer";
     const STAGE: Topic = Topic::Decls;
     fn compute(db: &Computing<Self>, (scope, m): &Self::Key) -> Result<Self::Value, DbError> {
+        // Std's own modules are its answers; the empty program module std alone is collected
+        // with is not std's, and goes with that collect (I7).
+        if let Scope::Std = scope {
+            if *m < db.get::<StdLibAnswers>(&())?.0.modules {
+                let a = ModuleAnswer::clone(&db.get::<StdModuleAnswer>(m)?.0);
+                return Ok(Shared(Arc::new(Some(a))));
+            }
+        }
         let d = declared(db, scope)?;
         let a = (*m < d.views.len()).then(|| ModuleAnswer::of(&d, ModId(*m)));
         Ok(Shared(Arc::new(a)))

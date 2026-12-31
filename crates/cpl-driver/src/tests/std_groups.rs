@@ -374,6 +374,35 @@ fn std_loaded_from_its_artifact_reads_no_std_source() {
     assert_eq!(hashed, Some(&names.len()), "each std text is hashed once");
 }
 
+/// Std's own row and module reads are its answers: loaded from the artifact, they collect no
+/// std declarations.
+#[test]
+fn std_reads_from_its_artifact_collect_nothing() {
+    use crate::db_items::read::{DeclRead, Read};
+    use crate::front::queries::{Scope, StdDeclared};
+    use crate::front::{preload_std, std_artifact, StdCollected, StdDecls};
+    use cpl_db::db::Query as _;
+    let lib = crate::tests::warm();
+    let made = lib.get::<StdDecls>(&()).unwrap();
+    let db = fresh_std();
+    assert!(preload_std(&db, 7, &std_artifact(&lib, 7).unwrap()).is_ok());
+    let f = made.0.d.fns.ids().next().unwrap();
+    let m = cpl_items::decls::ModId(0);
+    for r in [
+        Read::ItemsF(f),
+        Read::FnFactsRefused(f),
+        Read::NamesNames(m),
+    ] {
+        let got = db.get::<DeclRead>(&(Scope::Std, r.clone())).unwrap();
+        let want = lib.get::<DeclRead>(&(Scope::Std, r.clone())).unwrap();
+        assert!(got == want, "{}", r.name());
+    }
+    let computed = db.computed();
+    for q in [StdDeclared::NAME, StdCollected::NAME] {
+        assert_eq!(computed.get(q), None, "{q}");
+    }
+}
+
 #[test]
 fn std_artifact_refused_holds_nothing() {
     use crate::front::{preload_std, std_artifact, StdDecls, StdKeysSalt, Unloaded};

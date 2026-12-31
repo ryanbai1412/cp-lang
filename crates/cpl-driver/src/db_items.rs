@@ -3,7 +3,7 @@
 //! until its per-item query replaces it.
 
 use crate::front::queries::{Declared, StdDeclared};
-mod read;
+pub(crate) mod read;
 mod seed;
 pub(crate) use seed::{seeded, DeclSeed};
 mod doms;

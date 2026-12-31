@@ -26,7 +26,7 @@ macro_rules! reads {
         }
 
         impl Read {
-            fn name(&self) -> &'static str {
+            pub(crate) fn name(&self) -> &'static str {
                 match self {
                     $(Read::$v(..) => stringify!($v),)*
                 }

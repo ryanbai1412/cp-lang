@@ -243,17 +243,19 @@ pub struct RowOwners {
     traits: BTreeMap<u64, ItemId>,
 }
 
-fn owners<I: Numbered, T>(k: &Keyed<I, T>) -> BTreeMap<u64, ItemId> {
-    k.ids().map(|i| (i.no().0, k.key(i).item.clone())).collect()
-}
-
 impl RowOwners {
-    pub fn of(d: &Decls) -> RowOwners {
-        RowOwners {
-            fns: owners(&d.fns),
-            structs: owners(&d.structs),
-            traits: owners(&d.traits),
+    /// Read from each item's signature.
+    pub fn of<'a>(sigs: impl IntoIterator<Item = (&'a ItemId, &'a Signature)>) -> RowOwners {
+        let mut o = RowOwners::default();
+        for (item, s) in sigs {
+            o.fns
+                .extend(s.fns.iter().map(|(f, ..)| (f.no().0, item.clone())));
+            o.structs
+                .extend(s.structs.iter().map(|(x, ..)| (x.no().0, item.clone())));
+            o.traits
+                .extend(s.traits.iter().map(|(t, ..)| (t.no().0, item.clone())));
         }
+        o
     }
     pub fn of_fn(&self, f: FnId) -> Option<&ItemId> {
         self.fns.get(&f.no().0)
