@@ -332,47 +332,32 @@ impl Decls {
         let mut item_fns: HashMap<ItemId, Vec<FnId>> = HashMap::new();
         for d in ds {
             for (item, fs) in &d.item_fns {
-                let v = item_fns.entry(item.clone()).or_default();
-                v.extend(
-                    fs.iter()
-                        .filter(|f| !v.contains(f))
-                        .copied()
-                        .collect::<Vec<_>>(),
-                );
+                item_fns.entry(item.clone()).or_default().extend(fs);
             }
         }
         for v in item_fns.values_mut() {
             v.sort_by_key(fn_row);
+            v.dedup();
         }
         let mut methods: HashMap<Sym, Vec<FnId>> = HashMap::new();
         for d in ds {
             for (s, fs) in &d.methods {
-                let v = methods.entry(*s).or_default();
-                v.extend(
-                    fs.iter()
-                        .filter(|f| !v.contains(f))
-                        .copied()
-                        .collect::<Vec<_>>(),
-                );
+                methods.entry(*s).or_default().extend(fs);
             }
         }
         for v in methods.values_mut() {
             v.sort_by_key(fn_row);
+            v.dedup();
         }
         let mut overloads: HashMap<FnId, Vec<FnId>> = HashMap::new();
         for d in ds {
             for (f, fs) in &d.overloads {
-                let v = overloads.entry(*f).or_default();
-                v.extend(
-                    fs.iter()
-                        .filter(|g| !v.contains(g))
-                        .copied()
-                        .collect::<Vec<_>>(),
-                );
+                overloads.entry(*f).or_default().extend(fs);
             }
         }
         for v in overloads.values_mut() {
             v.sort_by_key(fn_row);
+            v.dedup();
         }
         let mut dom_made: HashMap<ItemId, u32> = HashMap::new();
         for d in ds {
