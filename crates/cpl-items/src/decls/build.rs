@@ -1,9 +1,11 @@
 //! How an item's signature is built over the other items' answers, read by key, without
 //! writing the scope's tables (items.md 7(n)).
 use super::bounds::RestTrait;
-use super::forms::{AttrForm, FnForm, TyForm};
+use super::forms::{AttrForm, BodyForm, FnForm, TyForm};
 use super::hidden::Hidden;
-use super::{attr_rules, collect, Decls, FnFacts, FnId, Named, Owner, SelfMode, TraitId, View};
+use super::{
+    attr_rules, collect, Decls, FnFacts, FnId, Named, Owner, Param, SelfMode, TraitId, View,
+};
 use crate::attrs::Decorator;
 use crate::diag::Msg;
 use crate::sym::Sym;
@@ -13,6 +15,7 @@ use cpl_base::ids::{ItemId, SourceId};
 use cpl_base::unbuilt::Unbuilt;
 use cpl_diag::{codes, Span};
 use cpl_ty::roles::Role;
+use cpl_ty::ty::Ty;
 
 /// What a builder reads of the scope: the other items' rows, aliases and roles by key and the
 /// names interned so far. Collect gives its tables; the driver, each read a query.
@@ -251,4 +254,75 @@ pub(super) fn fn_marks(
         roles,
         misdeclared,
     }
+}
+
+/// A fn's `intrinsic("id")` body: the table entry it names, or why it fits none
+/// (R12.14.1, R12.14.5); an unknown id leaves no body to check.
+pub(super) struct BuiltIntrinsic {
+    pub known: Option<cpl_ops::intrinsic::Intrinsic>,
+    pub misdeclared: Vec<(SourceId, cpl_diag::Code, String)>,
+    pub rejected: bool,
+}
+
+pub(super) fn intrinsic(
+    f: &FnForm,
+    item: &ItemId,
+    fname: &str,
+    receiver: Option<&Ty>,
+    params: &[Param],
+    ret: &Ty,
+) -> BuiltIntrinsic {
+    use cpl_syntax::ast::{AstNode, Expr, FnBody};
+    use cpl_syntax::literal::{string_parts, StrPart};
+    let mut built = BuiltIntrinsic {
+        known: None,
+        misdeclared: Vec::new(),
+        rejected: false,
+    };
+    let BodyForm::Written(Some(FnBody::Expr(Expr::Intrinsic(e)))) = &f.body else {
+        return built;
+    };
+    let tok = e.id();
+    let text = tok.as_ref().map_or("", |t| t.text());
+    let n: String = (string_parts(text).into_iter())
+        .filter_map(|p| match p {
+            StrPart::Text(s) => Some(&text[s.start as usize..s.end as usize]),
+            StrPart::Expr(_) => None,
+        })
+        .collect();
+    let at = item.at(e.syntax().span());
+    let code = cpl_diag::codes::UNKNOWN_INTRINSIC;
+    built.known = cpl_ops::intrinsic::Intrinsic::named(&n);
+    // The table grows only by a decision entry; a program names one of its ids
+    // (R12.14.1, R12.14.5).
+    if built.known.is_none() {
+        let ids: Vec<&str> = (cpl_ops::intrinsic::INTRINSICS.iter())
+            .map(|e| e.0)
+            .collect();
+        let msg = cpl_diag::msgs::check::UNKNOWN_INTRINSIC_NO_INTRINSIC_THE_TABLE
+            .say(&[&n, &ids.join(", ")]);
+        built.misdeclared.push((at.clone(), code, msg));
+        built.rejected = true;
+    }
+    // A type parameter stands for the entry's types; each call's are checked.
+    let fits = |ty: &Ty, want: &str| {
+        matches!(ty, Ty::Param(_)) || cpl_ops::intrinsic::entry_fits(ty, want)
+    };
+    if let Some((want, res)) = cpl_ops::intrinsic::entry_sig(&n) {
+        let taken: Vec<&Ty> = (receiver.into_iter())
+            .chain(params.iter().map(|p| &p.ty))
+            .collect();
+        let params_fit =
+            taken.len() == want.len() && (taken.iter().zip(want)).all(|(t, w)| fits(t, w));
+        if !params_fit || !fits(ret, res) {
+            let msg = cpl_diag::msgs::check::UNKNOWN_INTRINSIC_IS_MUST_HAVE_THAT.say(&[
+                &n,
+                &want.join(", "),
+                &res,
+                &fname,
+            ]);
+            built.misdeclared.push((at, code, msg));
+        }
+    }
+    built
 }

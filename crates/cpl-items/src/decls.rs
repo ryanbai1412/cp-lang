@@ -1582,55 +1582,13 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
         )
     });
     d.absorb_marks(fid, item.at(f.span), marks, &mut errors);
-    let intrinsic =
-        match &f.body {
-            BodyForm::Written(Some(cpl_syntax::ast::FnBody::Expr(
-                cpl_syntax::ast::Expr::Intrinsic(e),
-            ))) => {
-                use cpl_syntax::ast::AstNode;
-                use cpl_syntax::literal::{string_parts, StrPart};
-                let tok = e.id();
-                let text = tok.as_ref().map_or("", |t| t.text());
-                let n: String = (string_parts(text).into_iter())
-                    .filter_map(|p| match p {
-                        StrPart::Text(s) => Some(&text[s.start as usize..s.end as usize]),
-                        StrPart::Expr(_) => None,
-                    })
-                    .collect();
-                let span = e.syntax().span();
-                let known = cpl_ops::intrinsic::Intrinsic::named(&n);
-                // The table grows only by a decision entry; a program names one of its ids
-                // (R12.14.1, R12.14.5).
-                if known.is_none() {
-                    let ids: Vec<&str> = (cpl_ops::intrinsic::INTRINSICS.iter())
-                        .map(|e| e.0)
-                        .collect();
-                    let msg = cpl_diag::msgs::check::UNKNOWN_INTRINSIC_NO_INTRINSIC_THE_TABLE
-                        .say(&[&n, &ids.join(", ")]);
-                    let code = cpl_diag::codes::UNKNOWN_INTRINSIC;
-                    d.misdeclared.push((item.at(span), code, msg));
-                    d.rejected_bodies.insert(fid);
-                }
-                // A type parameter stands for the entry's types; each call's are checked.
-                let fits = |ty: &Ty, want: &str| {
-                    matches!(ty, Ty::Param(_)) || cpl_ops::intrinsic::entry_fits(ty, want)
-                };
-                if let Some((want, res)) = cpl_ops::intrinsic::entry_sig(&n) {
-                    let receiver = self_ty.iter().filter(|_| self_mode != SelfMode::None);
-                    let taken: Vec<&Ty> = receiver.chain(params.iter().map(|p| &p.ty)).collect();
-                    let params_fit = taken.len() == want.len()
-                        && (taken.iter().zip(want)).all(|(t, w)| fits(t, w));
-                    if !params_fit || !fits(&ret, res) {
-                        let msg = cpl_diag::msgs::check::UNKNOWN_INTRINSIC_IS_MUST_HAVE_THAT
-                            .say(&[&n, &want.join(", "), &res, &fname]);
-                        let code = cpl_diag::codes::UNKNOWN_INTRINSIC;
-                        d.misdeclared.push((item.at(span), code, msg));
-                    }
-                }
-                known
-            }
-            _ => None,
-        };
+    let receiver = self_ty.as_ref().filter(|_| self_mode != SelfMode::None);
+    let built = build::intrinsic(f, &item, &fname, receiver, &params, &ret);
+    if built.rejected {
+        d.rejected_bodies.insert(fid);
+    }
+    d.misdeclared.extend(built.misdeclared);
+    let intrinsic = built.known;
     let on_destructure = result::on_destructure(&item, f, &ret, &region, &mut errors);
     let fns = d.item_fns.entry(item.clone()).or_default();
     let at = fns.len() as u32;

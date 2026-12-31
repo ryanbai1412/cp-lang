@@ -219,7 +219,7 @@ cases = "traits/Show/Prefix--show.cp"
 [[form]]
 id = "syntax:IntrinsicExpr"
 spec = "R12.14.1"
-check = "crates/cpl-check/src/expr.rs crates/cpl-items/src/decls.rs crates/cpl-items/src/decls/forms.rs"
+check = "crates/cpl-check/src/expr.rs crates/cpl-items/src/decls/forms.rs"
 cases = "core-09/trusted-and-cpp.cp"
 
 [[form]]
