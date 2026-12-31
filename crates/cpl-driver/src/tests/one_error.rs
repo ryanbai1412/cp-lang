@@ -196,7 +196,7 @@ fn a_missing_impl_names_the_part_that_lacks_it() {
         ("let x: ?Int = None\nprint(1, x, sep: \",\")\n", "2:10", one),
         (
             "let xs: List<List<?Int>> = [[None]]\nprint(\"{xs}\")\n",
-            "2:7",
+            "2:9",
             part,
         ),
     ] {

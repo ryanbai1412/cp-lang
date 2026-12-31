@@ -607,7 +607,7 @@ struct Close {
     /// Bounds calls must meet, with where: a type, the trait it must implement, and why.
     obligations: Vec<(Ty, decls::TraitRef, SourceId, Origin)>,
     /// Each optional a call was given, so a bound it misses is said at that argument.
-    given: Vec<(SourceId, Ty)>,
+    given: Vec<maybe_none::Given>,
     /// Each list literal of `n` elements made a `[D]T` whose `D` nothing has fixed yet: unless
     /// another argument of its call fixes it, `D` is the list's positions `0..n` (R04.4.30).
     list_doms: Vec<(Ty, usize, Span)>,

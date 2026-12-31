@@ -6,30 +6,49 @@ use super::*;
 
 enum Fallback {
     Bare,
+    Argument,
     Grouped,
     Omit,
 }
 
+pub(super) struct Given {
+    site: SourceId,
+    arg: Span,
+    ty: Ty,
+}
+
 impl Infer<'_> {
-    /// A call's argument `x` checked against `want`, remembered when it is an optional.
-    pub(super) fn given(&mut self, x: &next::Expr, want: Want<'_>, at: Span) -> TExpr {
-        let v = self.expr_for(x, Some(want));
-        self.handed(&v.ty, at);
-        v
+    /// Remember the argument as read by the call, before coercion to its parameter.
+    pub(super) fn given(&mut self, x: &next::Expr, ty: &Ty, at: Span) {
+        if self.optional_of(ty).is_none() {
+            return;
+        }
+        if let Some(call) = x
+            .syntax()
+            .ancestors()
+            .skip(1)
+            .find_map(next::CallExpr::cast)
+        {
+            self.handed(ty, at, self.at(&call));
+        }
     }
 
     /// The value `x` written in a string's hole, remembered when it is an optional.
     pub(super) fn piece(&mut self, x: &next::Expr) -> TExpr {
         let v = self.expr(x, None);
-        self.handed(&v.ty, v.span);
+        if self.optional_of(&v.ty).is_some() {
+            self.handed(&v.ty, v.span, v.span);
+        }
         v
     }
 
-    /// Remembers a value of type `t` handed on at `at`, when it is an optional.
-    fn handed(&mut self, t: &Ty, at: Span) {
-        if self.optional_of(t).is_some() {
-            self.b.close.given.push((self.b.item.at(at), t.clone()));
-        }
+    /// An optional handed on at `arg`, whose bound is checked at `site`.
+    fn handed(&mut self, t: &Ty, arg: Span, site: Span) {
+        self.b.close.given.push(Given {
+            site: self.b.item.at(site),
+            arg,
+            ty: t.clone(),
+        });
     }
     /// Says `msg`, that `unmet.0` misses the trait `unmet.1` asks at `span`, with its help and
     /// the bound as stated; reworded first when only an answer for None is missing.
@@ -75,16 +94,15 @@ impl Infer<'_> {
         msg.text = format!("`{shown}` may be None, and `{tr}` needs the `{was}` inside");
         let help =
             "give it a value first: `x ?? d` is `d` when `x` is None, and `x!` says it never is";
-        // The outermost optional argument: `print(f(m))` is `f(m)`'s to settle, not `m`'s.
-        let within = |a: &Span, b: &Span| b.start <= a.start && a.end <= b.end;
-        let here: Vec<Span> = (self.b.close.given.iter())
-            .filter(|(a, _)| a.item == span.item && within(&a.span, &span.span))
-            .map(|(a, _)| a.span)
-            .collect();
-        let mut given = (here.iter()).filter(|a| !here.iter().any(|b| a != &b && within(a, b)));
-        let (Some(&arg), None) = (given.next(), given.next()) else {
+        // Only this call's own argument can settle its bound, not an argument of a nested call.
+        let mut given = self.b.close.given.iter().filter(|g| g.site == *span);
+        let (Some(g), None) = (given.next(), given.next()) else {
             return Some((span.clone(), Some(help.into())));
         };
+        if self.zonk(&g.ty) != self.zonk(root) {
+            return Some((span.clone(), Some(help.into())));
+        }
+        let arg = g.arg;
         // An entry reads as its value (R07.9.9): a search's `?Entry<K, Int>` is said, and
         // settled, as the `?Int` it gives.
         let x = self.text(arg);
@@ -112,31 +130,67 @@ impl Infer<'_> {
     /// Onto `msg`, the edits that settle the optional written at `arg`, holding an `inner`:
     /// a default only where one is conventional, and `!` for a value known to be there.
     fn settles(&mut self, arg: Span, inner: &Ty, fallback: Fallback, msg: &mut Msg) {
+        let Some(expr) = self.written_expr(arg) else {
+            return;
+        };
         let x = self.text(arg);
         let (start, end) = (Span::new(arg.start, arg.start), Span::new(arg.end, arg.end));
         let (start, end) = (self.b.item.at(start), self.b.item.at(end));
-        // An optional written with spaces outside brackets may bind looser than `??` or `!`.
-        let x = if loose(&x) { format!("({x})") } else { x };
-        let mut fix = |told: &str, new: String| {
-            // The edit keeps the text and writes around it: what `new` has before and after.
-            let (open, close) = new.split_once(&self.text(arg)).unwrap_or(("", &new));
-            let mut edits = vec![(end.clone(), close.to_string())];
+        // Postfix `!` must bind to all of `x+1`, however the author spaced it.
+        let (left, right) = if matches!(
+            expr,
+            next::Expr::Name(_)
+                | next::Expr::Call(_)
+                | next::Expr::Field(_)
+                | next::Expr::Index(_)
+                | next::Expr::Paren(_)
+                | next::Expr::Unwrap(_)
+        ) {
+            ("", "")
+        } else {
+            ("(", ")")
+        };
+        let mut fix = |told: &str, suffix: &str, grouped: bool| {
+            let (before, after) = if grouped { ("(", ")") } else { ("", "") };
+            let open = format!("{before}{left}");
+            let close = format!("{right}{suffix}{after}");
+            let title = format!("write `{open}{x}{close}`: {told}");
+            let mut edits = vec![(end.clone(), close)];
             if !open.is_empty() {
-                edits.insert(0, (start.clone(), open.to_string()));
+                edits.insert(0, (start.clone(), open));
             }
-            let title = format!("write `{new}`: {told}");
             msg.fixes.push(cpl_base::msg::Fix { title, edits });
         };
-        if self.shallow_ref(inner) == &Ty::Int && !matches!(fallback, Fallback::Omit) {
-            let or = format!("{x} ?? -1");
-            let or = if matches!(fallback, Fallback::Grouped) {
-                format!("({or})")
-            } else {
-                or
-            };
-            fix("-1 when it is None", or);
+        // `xs[i]` also checks a parameter. Only an argument written as one is a value slot.
+        let offer = match fallback {
+            Fallback::Argument => expr.syntax().parent().and_then(next::Arg::cast).is_some(),
+            Fallback::Bare | Fallback::Grouped => true,
+            Fallback::Omit => false,
+        };
+        if self.shallow_ref(inner) == &Ty::Int && offer {
+            fix(
+                "-1 when it is None",
+                " ?? -1",
+                matches!(fallback, Fallback::Grouped),
+            );
         }
-        fix("it is never None, and traps if it is", format!("{x}!"));
+        fix("it is never None, and traps if it is", "!", false);
+    }
+
+    fn written_expr(&self, at: Span) -> Option<next::Expr> {
+        let item = self.bodies.item(&self.b.item)?;
+        let mut node = item.syntax().clone();
+        loop {
+            if node.span() == at {
+                if let Some(expr) = next::Expr::cast(node.clone()) {
+                    return Some(expr);
+                }
+            }
+            let child = node
+                .children()
+                .find(|n| n.span().start <= at.start && at.end <= n.span().end)?;
+            node = child;
+        }
     }
 
     /// `msg`, that `e` is no `want`, the type asked of it for `why`, with where that was
@@ -150,11 +204,10 @@ impl Infer<'_> {
             msg.text = format!(
                 "`{x}` may be None: it is a `?{was}`, and here the `{was}` inside is needed"
             );
-            // A method argument can be a key in `xs[i]`: -1 is never a valid index.
-            let value = matches!(why, Why::Written(_) | Why::Ret(_) | Why::Place(_))
-                || matches!(why, Why::Param(f, _) if self.items.f(f).self_ty.is_none());
-            let fallback = if value {
+            let fallback = if matches!(why, Why::Written(_) | Why::Ret(_) | Why::Place(_)) {
                 Fallback::Bare
+            } else if matches!(why, Why::Param(..)) {
+                Fallback::Argument
             } else {
                 Fallback::Omit
             };
@@ -185,19 +238,4 @@ impl Infer<'_> {
         msg.text = format!("`{x}` may be None: it is a `{shown}`, and `{op}` cannot order None");
         self.settles(e.span, &inner, Fallback::Grouped, msg);
     }
-}
-
-/// Whether `text` has a space outside every bracket and string, so an operator after it could
-/// bind to its last part alone.
-fn loose(text: &str) -> bool {
-    let (mut depth, mut quoted) = (0usize, false);
-    text.chars().any(|c| {
-        quoted ^= c == '"';
-        if !quoted && matches!(c, '(' | '[' | '{') {
-            depth += 1;
-        } else if !quoted && matches!(c, ')' | ']' | '}') {
-            depth = depth.saturating_sub(1);
-        }
-        c == ' ' && depth == 0 && !quoted
-    })
 }

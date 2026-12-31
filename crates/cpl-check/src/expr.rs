@@ -1321,7 +1321,7 @@ impl Infer<'_> {
             );
             self.guide(&formals[0].ty, &ty);
             self.guide(&formals[1].ty, &v.ty);
-            self.oblige(&f, span);
+            self.oblige(&f, v.span);
             // The layout a spec gives: its width, its zero fill and its decimals.
             let mut args = vec![TArg::Mut(read.clone()), TArg::Value(v)];
             for k in 0..3 {

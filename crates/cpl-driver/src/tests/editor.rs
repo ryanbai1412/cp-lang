@@ -199,6 +199,35 @@ fn an_optional_index_never_defaults_to_a_negative_key() {
 }
 
 #[test]
+fn optional_fixes_follow_the_expression_not_its_spacing() {
+    for sum in ["x+1", "x + 1"] {
+        let src = format!("let x: ?Int = Some(1)\nlet y: Int = {sum}\nprint(y)\n");
+        let (said, fixes) = mended(&src);
+        assert_eq!(fixes.len(), 2, "{said}");
+        for (_, fixed) in fixes {
+            assert!(fixed.contains(&format!("= ({sum})")), "{fixed}");
+            assert!(Opened::new(&fixed).program().is_ok(), "{fixed}");
+        }
+    }
+}
+
+#[test]
+fn each_interpolation_reports_its_own_optional() {
+    let src = "let x: ?Int = None\nlet y: ?Int = None\nprint(\"{x} and {y}\")\n";
+    let errors = Opened::new(src).program().err().expect("refused");
+    assert_eq!(errors.len(), 2, "{errors:?}");
+    for name in ["x", "y"] {
+        let title = format!("write `{name}!`:");
+        assert!(
+            errors
+                .iter()
+                .any(|d| d.fixes.iter().any(|f| f.title.starts_with(&title))),
+            "{errors:?}"
+        );
+    }
+}
+
+#[test]
 fn a_bound_on_a_calls_result_never_edits_the_arguments_inside_it() {
     let head = "fn wrap(x: ?Int) -> List<?Int>: [x]\nlet m: ?Int = None\n";
     for line in ["print(wrap(m))", "print(\"{wrap(m)}\")"] {
