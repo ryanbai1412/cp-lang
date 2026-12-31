@@ -53,7 +53,7 @@ pub(super) fn range_params(
 }
 
 fn push(d: &mut Decls, generics: &mut Vec<Sym>, name: &str) -> usize {
-    generics.push(d.syms.intern(name));
+    generics.push(d.with_added(|_, s| s.intern(name)));
     generics.len() - 1
 }
 
