@@ -557,28 +557,7 @@ impl RoleStructs for Decls {
 
 impl RoleRows for Decls {
     fn role_trait(&self, r: Role) -> Option<TraitId> {
-        match r {
-            Role::Iteration => self.roles.iteration,
-            Role::Positions => self.roles.domain,
-            Role::Order => self.roles.order,
-            Role::Convert => self.roles.convert,
-            Role::FromInt => self.roles.from_int,
-            Role::Counted => self.roles.counted,
-            Role::RangeBounds => self.roles.bounds,
-            Role::Endpoint => self.roles.endpoint,
-            Role::DeriveFields => self.roles.derive_fields,
-            Role::DeriveParts => self.roles.derive_parts,
-            Role::MemoTable => self.roles.memo_table,
-            Role::Random => self.roles.random,
-            Role::Uniform => self.roles.uniform,
-            Role::Lawful => self.roles.lawful,
-            Role::Views => self.roles.views,
-            Role::Indexed => self.roles.indexed,
-            Role::Plain => self.roles.plain,
-            Role::Clone => self.roles.clone,
-            Role::Finite => self.roles.finite,
-            _ => None,
-        }
+        self.roles.trait_of(r)
     }
     fn role_fn(&self, r: Role) -> Option<FnId> {
         match r {

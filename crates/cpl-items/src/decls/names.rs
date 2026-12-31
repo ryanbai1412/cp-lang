@@ -199,31 +199,10 @@ pub(super) fn name_trait(
 ) -> TraitId {
     let id: TraitId = d.traits.next_id(item);
     for (x, role) in roles(&t.attrs) {
-        let slot = match role {
-            Some(Role::Iteration) => &mut d.roles.iteration,
-            Some(Role::Positions) => &mut d.roles.domain,
-            Some(Role::Order) => &mut d.roles.order,
-            Some(Role::Convert) => &mut d.roles.convert,
-            Some(Role::FromInt) => &mut d.roles.from_int,
-            Some(Role::Counted) => &mut d.roles.counted,
-            Some(Role::RangeBounds) => &mut d.roles.bounds,
-            Some(Role::Endpoint) => &mut d.roles.endpoint,
-            Some(Role::DeriveFields) => &mut d.roles.derive_fields,
-            Some(Role::DeriveParts) => &mut d.roles.derive_parts,
-            Some(Role::MemoTable) => &mut d.roles.memo_table,
-            Some(Role::Random) => &mut d.roles.random,
-            Some(Role::Uniform) => &mut d.roles.uniform,
-            Some(Role::Lawful) => &mut d.roles.lawful,
-            Some(Role::Views) => &mut d.roles.views,
-            Some(Role::Indexed) => &mut d.roles.indexed,
-            Some(Role::Plain) => &mut d.roles.plain,
-            Some(Role::Clone) => &mut d.roles.clone,
-            Some(Role::Finite) => &mut d.roles.finite,
-            _ => {
-                let at = item.at(attr_at(x, t.span));
-                d.errors.push(misplaced_role(item, at, role, "trait"));
-                continue;
-            }
+        let Some(slot) = trait_role_slot(&mut d.roles, role) else {
+            let at = item.at(attr_at(x, t.span));
+            d.errors.push(misplaced_role(item, at, role, "trait"));
+            continue;
         };
         let dup = again(item, t.span, "role(..)");
         once(slot, id, dup, &mut d.errors);
@@ -291,4 +270,46 @@ pub(super) fn name_trait(
         },
     );
     id
+}
+
+/// The trait slot of role `$r` in `$roles`, borrowed by `$at` (`&` or `&mut`); `None` for a role
+/// no trait fills.
+macro_rules! trait_slot {
+    ($roles:expr, $r:expr, $($at:tt)*) => {
+        match $r {
+            Role::Iteration => { $($at)* $roles.iteration }
+            Role::Positions => { $($at)* $roles.domain }
+            Role::Order => { $($at)* $roles.order }
+            Role::Convert => { $($at)* $roles.convert }
+            Role::ReadsAs => { $($at)* $roles.reads_as }
+            Role::FromInt => { $($at)* $roles.from_int }
+            Role::Counted => { $($at)* $roles.counted }
+            Role::RangeBounds => { $($at)* $roles.bounds }
+            Role::Endpoint => { $($at)* $roles.endpoint }
+            Role::DeriveFields => { $($at)* $roles.derive_fields }
+            Role::DeriveParts => { $($at)* $roles.derive_parts }
+            Role::MemoTable => { $($at)* $roles.memo_table }
+            Role::Random => { $($at)* $roles.random }
+            Role::Uniform => { $($at)* $roles.uniform }
+            Role::Lawful => { $($at)* $roles.lawful }
+            Role::Views => { $($at)* $roles.views }
+            Role::Indexed => { $($at)* $roles.indexed }
+            Role::Plain => { $($at)* $roles.plain }
+            Role::Clone => { $($at)* $roles.clone }
+            Role::Finite => { $($at)* $roles.finite }
+            _ => return None,
+        }
+    };
+}
+
+/// The table slot of a trait's `@role(..)`, if a trait may fill it.
+fn trait_role_slot(r: &mut Roles, role: Option<Role>) -> Option<&mut Option<TraitId>> {
+    Some(trait_slot!(r, role?, &mut))
+}
+
+impl Roles {
+    /// The trait filling role `r`, if a trait fills it.
+    pub fn trait_of(&self, r: Role) -> Option<TraitId> {
+        *trait_slot!(self, r, &)
+    }
 }

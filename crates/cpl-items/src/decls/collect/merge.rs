@@ -290,6 +290,7 @@ impl Decls {
             domain: t(&|r| r.domain),
             order: t(&|r| r.order),
             convert: t(&|r| r.convert),
+            reads_as: t(&|r| r.reads_as),
             from_int: t(&|r| r.from_int),
             counted: t(&|r| r.counted),
             bounds: t(&|r| r.bounds),

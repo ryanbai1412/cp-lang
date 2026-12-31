@@ -149,6 +149,7 @@ or `print` a program declares shadows that name and leaves the role alone.
 | `views` | `Window` | the trait a lent `Slice<S>` reads as an `S` through, whose getter is the key past a value's last: a list where `[D]T` is wanted keys `0..` it (R07.4.17) |
 | `indexed` | `Indexed` | the trait a read-only `[K]T` parameter's argument meets: the parameter is a template over it, so a view or `a.map(f)` is read in place (R07.5.11) |
 | `clone` | `Clone` | the explicit deep copy: a call of its method on a type that holds storage is a heap copy, which `cpl-dev code` counts (R05.2.2) |
+| `reads_as` | `ReadsAs<T>` | the bound on `Seq.Hit`: generic code reads a type parameter bounded by it at `T` as a `T`, by its one fn (R07.9.9) |
 | `range_bounds` | `RangeEnds<D>` | the trait whose first and second fns give the cuts `[r]T` covers (R04b.1.5) |
 | `endpoint` | `Endpoint` | the trait on a range's end type whose associated type `Range` is the struct `lo..hi` is: `Range<D>` for a domain `D`, `RealRange` for `F64` (decision 456) |
 | `tuple` | `Tuple1<A>`, `Tuple2<A, B>` and the rest | the struct an n-tuple of its field count is, one filler per field count |
@@ -194,7 +195,7 @@ Rules:
 - A filler has the shape its role needs: `option` is a generic type with a
   one-part constructor `Some` and an empty one `None`, `show` a trait with
   one method, `iteration` a trait whose `iter` yields its elements,
-  `positions`, `order`, `convert`, `counted`, `views` and `range_bounds` traits, `recipe` a generic
+  `positions`, `order`, `convert`, `reads_as`, `counted`, `views` and `range_bounds` traits, `recipe` a generic
   struct with one fn-typed field, `print`,
   `write` and `todo` fns, and `prelude` and `core` modules (the marker above
   the module's first `use`). A filler

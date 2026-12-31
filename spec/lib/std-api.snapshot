@@ -1802,7 +1802,7 @@ std/seq.cp: fill<S: IndexedMut<D, T>, D: Domain, T: Clone>(mut self: S, x: T)
 std/seq.cp: filter<S: Seq<T>, T>(self: S, p: T -> Bool) -> lends(self, p) Filtered<S, T>
 std/seq.cp: filter_map<S: Seq<T>, T, U>(self: S, f: T -> ?U) -> yields U
 std/seq.cp: find<S: Seq<T>, T>(self: S, p: T -> Bool) -> lends(self) ?S.Hit
-std/seq.cp: first<S: Seq<T>, T>(self: S) -> lends(self) ?T
+std/seq.cp: first<S: Seq<T>, T>(self: S) -> lends(self) ?S.Hit
 std/seq.cp: first_ge<S: Indexed<K, T>, K, T, J: Ord>(self: S, target: J, by: T -> lends J = x => x) -> ?K
 std/seq.cp: first_gt<S: Indexed<K, T>, K, T, J: Ord>(self: S, target: J, by: T -> lends J = x => x) -> ?K
 std/seq.cp: flat_map<S: Seq<T>, T, U: Seq<V>, V>(self: S, f: T -> U) -> yields V

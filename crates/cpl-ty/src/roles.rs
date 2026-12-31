@@ -16,6 +16,7 @@ pub enum Role {
     Positions,
     Order,
     Convert,
+    ReadsAs,
     Counted,
     RangeBounds,
     Endpoint,
@@ -59,7 +60,7 @@ pub enum Role {
 }
 
 impl Role {
-    pub const ALL: [Role; 45] = [
+    pub const ALL: [Role; 46] = [
         Role::Option,
         Role::Show,
         Role::Print,
@@ -73,6 +74,7 @@ impl Role {
         Role::Positions,
         Role::Order,
         Role::Convert,
+        Role::ReadsAs,
         Role::Counted,
         Role::RangeBounds,
         Role::Endpoint,
@@ -122,6 +124,7 @@ impl Role {
             Role::Positions => "positions",
             Role::Order => "order",
             Role::Convert => "convert",
+            Role::ReadsAs => "reads_as",
             Role::Counted => "counted",
             Role::RangeBounds => "range_bounds",
             Role::Endpoint => "endpoint",

@@ -43,6 +43,10 @@ A sequence: `for x in s` walks it in order, and each `for` runs it from the star
 
 An element a search found in a keyed sequence, with its key there (R07.9.7).
 
+## `trait ReadsAs<T>`
+
+A value that reads as a `T`: a search's hit read as its element (R07.9.9).
+
 ## `trait Keyed<D, T>: Seq<T, Entry<D, T>>`
 
 A `Seq` whose elements carry keys: `s.items` walks `(key, x)`, and keys survive `filter` (R07.3.2).
@@ -250,7 +254,7 @@ A contiguous piece of a ring, possibly wrapping past the end, at most n elements
 - `fn map<S: Seq<T>, T, U>(self: S, var f: T -> U) -> lends Mapped<S, T, U>` — \(O(1)\) to make; one call of `f` per element read; \(O(1)\) to make.; traps: never (beyond what `f` traps on)
 - `@get fn rev<S: Bidir>(self: S) -> lends Rev<S>` — \(O(1)\)
 - `@get fn items<S: Keyed<K, T>, K, T>(self: S) -> lends Items<S>` — \(O(1)\)
-- `@get fn first<S: Seq<T>, T>(self: S) -> lends(self) ?T` — \(O(1)\)
+- `@get fn first<S: Seq<T>, T>(self: S) -> lends(self) ?S.Hit` — \(O(1)\)
 - `@get fn last<S: Bidir<T>, T>(self: S) -> lends(self) ?T` — \(O(1)\)
 - `fn rfind<S: Seq<T>, T>(self: S, p: T -> Bool) -> lends(self) ?S.Hit`
 - `fn min<S: Seq<T>, T, K: Ord>(self: S; by: T -> lends K = x => x, ties: Ties = Ties.First) -> lends(self) ?S.Hit`

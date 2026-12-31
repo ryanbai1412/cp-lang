@@ -9,6 +9,9 @@ impl Infer<'_> {
     /// `e` read through its struct's `@coerce` fn to a type no struct heads, when it has one:
     /// one step, at a member or an operator the struct lacks.
     pub(super) fn unwrapped(&mut self, e: TExpr) -> Result<TExpr, Box<TExpr>> {
+        if let Some((tr, to)) = self.reads_as_bound(&e.ty) {
+            return Ok(self.read_by_bound(tr, e, to));
+        }
         let Ty::Struct(h, ..) = self.shallow(&e.ty) else {
             return Err(Box::new(e));
         };
@@ -88,11 +91,66 @@ impl Infer<'_> {
     /// Whether `t` is a struct with a `@coerce` fn to a type no struct heads.
     pub(super) fn reads_by_coerce(&self, t: &Ty) -> bool {
         matches!(self.shallow_ref(t), Ty::Struct(h, ..) if self.marks.coercion(*h, None, false).is_some())
+            || self.reads_as_bound(t).is_some()
+    }
+    /// Whether `have` may read as another, known `want`: a struct through its `@coerce` fn, or a
+    /// parameter through its `@role(reads_as)` bound at `want`.
+    fn reads_over(&self, have: &Ty, want: &Ty) -> bool {
+        reads_across(have, want)
+            || (self.reads_as_bound(have)).is_some_and(|(_, to)| self.zonk(&to) == self.zonk(want))
+    }
+    /// What a type parameter bounded by the `@role(reads_as)` trait at another type reads as:
+    /// `S.Hit` declared `type Hit: ReadsAs<T>` reads as `T` in generic code (R07.9.9).
+    fn reads_as_bound(&self, t: &Ty) -> Option<(TraitId, Ty)> {
+        let Ty::Param(i) = self.shallow_ref(t) else {
+            return None;
+        };
+        let tr = self.rows.role_trait(Role::ReadsAs)?;
+        (self.bound_traits(*i).into_iter())
+            .filter(|b| b.tr == tr)
+            .find_map(|b| b.args.first().filter(|a| **a != Ty::Param(*i)).cloned())
+            .map(|to| (tr, to))
+    }
+    /// `e` read by its bound's one fn of trait `tr`, as a `to`.
+    fn read_by_bound(&mut self, tr: TraitId, e: TExpr, to: Ty) -> TExpr {
+        let span = e.span;
+        let Some((m, f)) = self
+            .items
+            .t(tr)
+            .methods
+            .iter()
+            .next()
+            .map(|(m, f)| (*m, *f))
+        else {
+            return e;
+        };
+        let method = self.items.text(m).to_string();
+        self.reach(f);
+        let r = decls::TraitRef {
+            tr,
+            args: vec![to.clone()],
+        };
+        let at = self.b.item.at(span);
+        (self.b.close.obligations).push((e.ty.clone(), r.clone(), at, Origin::Convert));
+        let kind = TK::CallTrait {
+            ctx: self.trait_ctx(r.tr, &method),
+            tr: r,
+            method: Sym::of(&method),
+            self_ty: Box::new(e.ty.clone()),
+            targs: Box::default(),
+            sets: Box::default(),
+            recv: Some(Box::new(TArg::Value(e))),
+            args: Vec::new(),
+        };
+        TExpr { kind, ty: to, span }
     }
     /// Whether `t` is a struct that reads as another type and has no impl of `op`'s trait.
     fn reads_through_at(&self, op: &str, binary: bool, t: &Ty) -> bool {
         let t = self.zonk(t);
-        let lacks = |tr: TraitId| !self.impls().has_impl(&t, tr);
+        let lacks = |tr: TraitId| match self.shallow_ref(&t) {
+            Ty::Param(i) => !self.bound_traits(*i).iter().any(|b| b.tr == tr),
+            t => !self.impls().has_impl(t, tr),
+        };
         self.reads_by_coerce(&t) && (self.op_trait_of(op, binary)).is_none_or(lacks)
     }
     /// The `@operator(text)` trait, binary or prefix.
@@ -151,9 +209,9 @@ impl Infer<'_> {
         let (lo, ro) = (self.optional_of(&lt), self.optional_of(&rt));
         let lb = lo.clone().unwrap_or(lt);
         let rb = ro.clone().unwrap_or(rt);
-        if reads_across(&lb, &rb) && self.reads_by_coerce(&lb) {
+        if self.reads_over(&lb, &rb) && self.reads_by_coerce(&lb) {
             (self.read_maybe(l, lo), r)
-        } else if reads_across(&rb, &lb) && self.reads_by_coerce(&rb) {
+        } else if self.reads_over(&rb, &lb) && self.reads_by_coerce(&rb) {
             (l, self.read_maybe(r, ro))
         } else {
             (l, r)
@@ -191,13 +249,13 @@ impl Infer<'_> {
         // Under `?` too: `let m: ?Int = a.min()` reads the optional entry as an optional value.
         if let (Some(hi), Some(wi)) = (self.optional_of(have), self.optional_of(want_s)) {
             let (hi, wi) = (self.zonk(&hi), self.zonk(&wi));
-            if reads_across(&hi, &wi) && self.reads_by_coerce(&hi) {
+            if self.reads_over(&hi, &wi) && self.reads_by_coerce(&hi) {
                 let v = self.read_maybe(e, Some(hi));
                 return Ok(self.coerce(v, want.ty, want.why));
             }
             return Err(Box::new(e));
         }
-        if !reads_across(have, want_s) {
+        if !self.reads_over(have, want_s) {
             return Err(Box::new(e));
         }
         let (v, t) = self.trial(|cx| {

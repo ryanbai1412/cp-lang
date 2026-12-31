@@ -6331,6 +6331,13 @@ print(yes(a.items[0] < a.items[2]), yes(a.items[1] < a.items[0]))
 """
 out = "YES NO"
 
+[case."ReadsAs/Entry/read_as"]
+code = """
+let e = [5, 9].max()!
+print(e.read_as() + 1, e.key)
+"""
+out = "10 1"
+
 [case."Show/Entry/show"]
 code = """
 let a = [5, 9]

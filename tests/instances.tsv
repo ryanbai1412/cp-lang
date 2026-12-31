@@ -1134,6 +1134,7 @@ core-07/generator-expression-body-for.cp	52	2	52
 core-07/generator-expression-body-generic.cp	58	2	58
 core-07/generator-expression-body.cp	39	2	39
 core-07/generator-with-helper-closures-stops-early.cp	47	2	47
+core-07/generic-hit-reads-as-element.cp	59	2	59
 core-07/generic-indexed-fills-an-array-parameter.cp	51	3	51
 core-07/generic-mut-int-keyed-array-stays-array.cp	75	4	75
 core-07/get-or-insert.cp	73	4	73
@@ -1149,7 +1150,7 @@ core-07/in-place-verbs.cp	79	4	79
 core-07/indexed-builtins.cp	46	3	46
 core-07/indexed-param-fn-value.cp	51	2	51
 core-07/indexed-param-keeps-view-keys.cp	105	4	105
-core-07/indexed-param-search-answers-entry.cp	78	3	78
+core-07/indexed-param-search-answers-entry.cp	76	3	76
 core-07/indexed-param-takes-views.cp	62	3	62
 core-07/indexed-views.cp	47	3	47
 core-07/items-keep-keys.cp	44	2	44
@@ -4449,6 +4450,7 @@ traits/Read/Str--read.cp	44	1	44
 traits/Read/Tuple2--read.cp	50	1	50
 traits/Read/Tuple3--read.cp	50	1	50
 traits/Read/Tuple4--read.cp	50	1	50
+traits/ReadsAs/Entry--read_as.cp	43	2	43
 traits/Residue/Mod--modulus.cp	28	1	28
 traits/Residue/Mod--reduce.cp	39	2	39
 traits/Residue/Mod--residue.cp	31	2	31

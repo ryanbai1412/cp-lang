@@ -160,8 +160,8 @@ pub fn map<S: Seq<T>, T, U>(self: S, var f: T -> U) -> lends Mapped<S, T, U> = M
 /// ties: `[(1, 'a'), (1, 'b')].first == Some((1, 'a'))`
 /// traps: never
 /// example: `[4, 5].first == Some(4)`
-@get pub fn first<S: Seq<T>, T>(self: S) -> lends(self) ?T:
-    for x in self: return Some(x)
+@get pub fn first<S: Seq<T>, T>(self: S) -> lends(self) ?S.Hit:
+    for (_, h) in self.hits(): return Some(h)
     None
 
 /// \(O(1)\). The last element, `None` when empty. For the last element satisfying a predicate,
@@ -1620,7 +1620,7 @@ pub trait Seq<T>:
         for x in self.iter(): yield x
     /// What a search answers for an element: the element itself, or on a keyed sequence its
     /// `Entry` (R07.9.8).
-    type Hit = T
+    type Hit: ReadsAs<T> = T
     /// Walks each element beside what a search answers for it: `(x, x)`, or `(x, Entry(k, x))` on
     /// a keyed sequence (R07.9.8).
     ///
@@ -1984,6 +1984,19 @@ pub struct Entry<K, T>:
 /// example: `[5, 9].max()! + 1 == 10`
 @coerce
 pub fn entry_val<K, T>(e: Entry<K, T>) -> lends T = e.val
+
+/// An entry as its value: generic code reads a search's hit as its element (R07.9.9).
+impl<K, T> ReadsAs<T> for Entry<K, T>:
+    fn read_as(self) -> lends T = self.val
+
+/// A value that reads as a `T`: a search's hit read as its element (R07.9.9).
+@role(reads_as)
+pub trait ReadsAs<T>:
+    /// `self` as a `T`.
+    fn read_as(self) -> lends T
+
+impl<T> ReadsAs<T> for T:
+    fn read_as(self) -> lends T = self
 
 /// Entries order by value, then key (R07.9.7).
 impl<K: Ord, T: Ord> Ord for Entry<K, T>:

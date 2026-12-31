@@ -430,6 +430,7 @@ persist!(Roles {
     domain,
     order,
     convert,
+    reads_as,
     from_int,
     counted,
     bounds,

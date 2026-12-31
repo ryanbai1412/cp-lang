@@ -516,6 +516,9 @@ pub struct Roles {
     pub order: Option<TraitId>,
     /// The `@role(convert)` trait: `T(x)` for a core type `T` is `x`'s impl of it at `T`.
     pub convert: Option<TraitId>,
+    /// The `@role(reads_as)` trait: generic code reads a parameter bounded by it at `T` as a
+    /// `T` (R07.9.9).
+    pub reads_as: Option<TraitId>,
     /// The `@role(from_int)` trait: an `Int` where a struct with an impl of it is wanted is that
     /// impl's one fn of the `Int` (R04.4.28).
     pub from_int: Option<TraitId>,

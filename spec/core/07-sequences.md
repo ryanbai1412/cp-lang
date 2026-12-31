@@ -432,6 +432,9 @@ a `// gap:` line until the engines implement entries.
     value's members of the same names.
   - An entry never reads as `K`: `a[a.max()!]` is a mismatch unless `T`
     is `K`, and the fix names `.key`.
+  - In generic code `S.Hit` is bounded `ReadsAs<T>` (`@role(reads_as)`),
+    so over `S: Seq<T>` a hit reads as `T` at the same places:
+    `var y = s.first!` then `y = x` for an element `x`.
   (R07.9.9)
 - **`.key` is a key of the source the chain started from**, through
   slices, `filter`, `map`, `rev`, `take`, `drop` and `zip` (the first

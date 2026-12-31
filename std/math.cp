@@ -2121,7 +2121,7 @@ fn linear_congruence_is_the_least_solution():
             for b in -20..=20:
                 let want = [
                     x for x in 0..m if (a * x - b) % m == 0
-                ].first.map(r => (r:, step: m / gcd(a, m)))
+                ].first.map(e => (r: e.val, step: m / gcd(a, m)))
                 assert linear_congruence(a, b, m) == want
     let big = 1_000_000_000_000_000_003
     let s = linear_congruence(-123_456_789_012_345, 987_654_321_987, big)!
