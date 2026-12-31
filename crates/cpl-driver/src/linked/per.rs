@@ -52,6 +52,17 @@ impl Query for Rows {
     }
 }
 
+fn rows(db: &Db, ctx: &LinkCtx) -> Result<Arc<Globals>, DbError> {
+    // A shared home has no globals and reads no file. Memoizing its empty result by
+    // program would leave it (and link_top) alive after the file is removed.
+    static EMPTY: std::sync::LazyLock<Arc<Globals>> =
+        std::sync::LazyLock::new(|| Arc::new(Globals(Vec::new())));
+    match ctx {
+        LinkCtx::Shared(..) => Ok(EMPTY.clone()),
+        LinkCtx::Program(..) | LinkCtx::Run(..) => Ok(db.get::<Rows>(ctx)?.0),
+    }
+}
+
 /// The least set of sizes read here or by a callee and not supplied here.
 struct Needs;
 impl Query for Needs {
@@ -70,7 +81,7 @@ impl Query for Needs {
                 ..Sizes::default()
             }));
         }
-        let rows = db.get::<Rows>(ctx)?.0;
+        let rows = rows(db, ctx)?;
         let mut reads_job = false;
         let values = cpl_link::needs_one(&m, &rows.0, |j| {
             let n = needs(db, ctx, j);
@@ -121,7 +132,7 @@ impl Query for Thread {
     fn compute(db: &Computing<Self>, at: &Key) -> Result<Self::Value, DbError> {
         let (ctx, k) = at;
         let m = made(db, ctx, k);
-        let rows = db.get::<Rows>(ctx)?.0;
+        let rows = rows(db, ctx)?;
         let f = db
             .get::<Needs>(at)?
             .and_then(|n| {
