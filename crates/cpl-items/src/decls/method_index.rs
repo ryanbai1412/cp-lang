@@ -46,8 +46,8 @@ impl MethodIndex {
     }
 }
 
-/// Adds `x` unless a lower layer has it: a program re-signs the core's items, whose rows extend
-/// std's, and a row std already lists keeps its place.
+/// Adds `x` unless a lower layer has it: a program re-signs the std items it adds rows to, whose
+/// rows extend std's, and a row std already lists keeps its place.
 fn once<T: PartialEq>(v: &mut Vec<T>, x: T) {
     if !v.contains(&x) {
         v.push(x);

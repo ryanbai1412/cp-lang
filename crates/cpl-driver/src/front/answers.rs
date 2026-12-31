@@ -24,7 +24,8 @@ impl Query for ItemRowsOf {
 }
 
 /// `signature((scope, item))`: `item`'s rows, facts and diagnostics under `scope`. A std item's
-/// differ by scope: the core gains impls for a program's record shapes.
+/// differ by scope when the program adds rows to it: impls a std trait or the core derives for
+/// the program's records.
 pub(crate) struct SignatureOf;
 impl Query for SignatureOf {
     type Key = (Scope, ItemId);
@@ -35,7 +36,7 @@ impl Query for SignatureOf {
         if let Scope::Std = scope {
             return db.get::<StdSignature>(item);
         }
-        if !own_item(db, item)? {
+        if !own_item(db, scope, item)? {
             return db.get::<StdSignature>(item);
         }
         let rows = db.get::<ItemRowsOf>(scope)?.0;
@@ -45,15 +46,15 @@ impl Query for SignatureOf {
     }
 }
 
-/// Whether `item`'s signature under a program is its own and not std's: a program item, or an
-/// item of the core, which gains impls for the program's record shapes.
-fn own_item<Q: Query>(db: &Computing<Q>, item: &ItemId) -> Result<bool, DbError> {
+/// Whether `item`'s signature under program `scope` is its own and not std's: a program item, or
+/// a std item the program adds rows to.
+fn own_item<Q: Query>(db: &Computing<Q>, scope: &Scope, item: &ItemId) -> Result<bool, DbError> {
     let lib = db.get::<StdLibAnswers>(&())?.0;
     if lib.items.binary_search(item).is_err() {
         return Ok(true);
     }
-    let std = db.get::<StdIndexed>(&())?.names;
-    Ok(lib.facts.core.is_some_and(|c| *std[c.0] == *item.module))
+    let std = db.get::<StdSignature>(item)?.0;
+    Ok(!db.get::<ItemRowsOf>(scope)?.0.holds_rows_of(item, &std))
 }
 
 /// The items of program `scope` whose signatures are their own (`own_item`).
@@ -61,7 +62,7 @@ fn own_items<Q: Query>(db: &Computing<Q>, scope: &Scope) -> Result<Vec<ItemId>, 
     let rows = db.get::<ItemRowsOf>(scope)?.0;
     let mut own = Vec::new();
     for item in rows.items() {
-        if own_item(db, item)? {
+        if own_item(db, scope, item)? {
             own.push(item.clone());
         }
     }

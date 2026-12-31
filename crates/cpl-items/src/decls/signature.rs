@@ -58,6 +58,11 @@ pub struct FnFacts {
     pub method: Option<Sym>,
     /// The language roles it claims (R11.6.1).
     pub roles: Vec<Role>,
+    /// The later fns of its name in its scope a call chooses among with it, when it is the first
+    /// (R06.1.6).
+    pub overloads: Vec<FnId>,
+    /// The method its place pair joins it with (R05.6.5).
+    pub place_pair: Option<FnId>,
 }
 
 #[derive(Clone, PartialEq, Default)]
@@ -147,6 +152,21 @@ impl ItemRows {
                 .push(i);
         }
         ItemRows(rows)
+    }
+
+    /// Whether `item` declares here exactly the rows of `sig`, its signature elsewhere.
+    pub fn holds_rows_of(&self, item: &ItemId, sig: &Signature) -> bool {
+        fn ids<I: Copy, T>(v: &[(I, T)]) -> Vec<I> {
+            v.iter().map(|x| x.0).collect()
+        }
+        let r = self.0.get(item).cloned().unwrap_or_default();
+        r.fns == sig.fns.iter().map(|x| x.0).collect::<Vec<_>>()
+            && r.structs == sig.structs.iter().map(|x| x.0).collect::<Vec<_>>()
+            && r.traits == sig.traits.iter().map(|x| x.0).collect::<Vec<_>>()
+            && r.impls == ids(&sig.impls)
+            && r.consts == ids(&sig.consts)
+            && r.contexts == ids(&sig.contexts)
+            && r.aliases == ids(&sig.aliases)
     }
 
     /// Every item that declares a row, in item order.
@@ -239,6 +259,8 @@ fn fn_facts(d: &Decls, f: FnId) -> FnFacts {
             .find(|(_, fs)| fs.contains(&f))
             .map(|(s, _)| *s),
         errors: d.item_errors.fns.get(&f).cloned().unwrap_or_default(),
+        overloads: d.overloads.get(&f).cloned().unwrap_or_default(),
+        place_pair: d.place_pairs.get(&f).copied(),
         roles: (Role::ALL.into_iter())
             .filter(|r| {
                 let traced = *r == Role::Trace && d.roles.trace.contains(&f);

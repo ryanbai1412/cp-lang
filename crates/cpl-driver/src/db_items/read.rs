@@ -349,6 +349,15 @@ fn fn_read(rows: &SigRows, r: &Read) -> Result<Option<Got>, DbError> {
         }
     } else if let Read::ItemErrorsFnErrors(f) = r {
         rows.of_fn(*f, &|_, x| got(x.errors.clone()))?
+    } else if let Read::FnFactsOverloads(f) = r {
+        rows.of_fn(*f, &|_, x| got(x.overloads.clone()))?
+    } else if let Read::FnFactsPlacePair(f) = r {
+        rows.of_fn(*f, &|_, x| got(x.place_pair))?
+    } else if let Read::ItemsFnsOf(item) = r {
+        let sig = rows.sig(Some(item))?;
+        let mut fns: Vec<_> = sig.iter().flat_map(|s| &s.fns).collect();
+        fns.sort_by_key(|(_, d, _)| d.at);
+        Some(got(fns.iter().map(|(f, ..)| *f).collect::<Vec<FnId>>()))
     } else {
         None
     })

@@ -293,6 +293,8 @@ persist!(FnFacts {
     method,
     errors,
     roles,
+    overloads,
+    place_pair,
 });
 persist!(StructFacts {
     sets,
