@@ -54,8 +54,8 @@ for (const [kind, s] of Object.entries(scores)) {
 const FLOOR = {
   name: { top1: 96, top3: 99, top5: 100 },
   alias: { top1: 99, top3: 100, top5: 100 },
-  task: { top1: 48, top3: 85, top5: 90 },
-  typo: { top1: 60, top3: 75, top5: 75 },
+  task: { top1: 50, top3: 90, top5: 95 },
+  typo: { top1: 85, top3: 100, top5: 100 },
 };
 let low = 0;
 for (const [kind, f] of Object.entries(FLOOR)) {

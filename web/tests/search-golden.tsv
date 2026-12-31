@@ -18,7 +18,7 @@ task	2d prefix sum	/docs/ref/std/prefix
 task	difference array	/docs/ref/std/prefix
 task	range minimum query	/docs/ref/std/sparse /docs/ref/std/segtree
 task	range sum point update	/docs/ref/std/fenwick /docs/ref/std/segtree
-task	range add range sum	/docs/ref/std/lazy
+task	range add range sum	/docs/ref/std/fenwick /docs/ref/std/segtree
 task	connected components	/docs/ref/std/dsu /docs/ref/std/graph
 task	shortest path	/docs/ref/std/graph
 task	shortest path with negative edges	/docs/ref/std/graph

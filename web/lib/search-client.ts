@@ -40,12 +40,14 @@ export function searchClient(fetchIndex: () => Promise<unknown> = async () => (a
     async search(query: string): Promise<Result[]> {
       if (!query.trim()) return [];
       const d = await open();
-      // A word the index has never seen is a typo (`dijkstar`, `fenwik`): search again letting
-      // each word be an edit or two away, more for a longer word.
-      const exact = { term: query, properties: ['content'] as ['content'], limit: 2000 };
-      const longest = Math.max(0, ...(await unseen(d, query)).map((w) => w.length));
-      const found = await search(d, longest ? { ...exact, tolerance: longest >= 7 ? 2 : 1 } : exact);
-      const name = plain(query);
+      // A word the index has never seen is run together (`prefixsum`) or a typo (`binery`):
+      // search for its respelling, so the ranking below sees the name meant. A word still
+      // unseen may be an edit or two away, more for a longer word.
+      const q = (await respell(d, query)) ?? query;
+      const exact = { term: q, properties: ['content'] as ['content'], limit: 2000 };
+      const longest = Math.max(0, ...(await unseen(d, q)).map((w) => w.length));
+      const found = await search(d, longest ? { ...exact, tolerance: tolerance(longest) } : exact);
+      const name = plain(q);
       // A page that defines the query (a heading spelling it, or an item's Elsewhere row listing
       // it) outranks one that only mentions it; a heading containing it comes next. The defining
       // hit leads its page's hits, so the result opens on the item.
@@ -73,12 +75,69 @@ export function searchClient(fetchIndex: () => Promise<unknown> = async () => (a
   };
 }
 
+type Db = ReturnType<typeof create>;
+const run = search as unknown as (d: unknown, params: object) => Promise<{ count: number; hits: { document: { content?: string } }[] }>;
+// zbsearch's `exact` compares case-sensitively (`pmultiset` misses `PMultiset`), so a word is
+// seen when a hit for it holds it as a whole word.
+const seen = async (d: Db, w: string) =>
+  (await run(d, { term: w, properties: ['content'], limit: 30 })).hits.some(({ document }) => tokenizer.tokenize(document.content ?? '').includes(w));
+const tolerance = (len: number) => (len >= 7 ? 2 : 1);
+
 /** The query's words of four letters or more that no indexed document contains. */
-const count = search as unknown as (d: unknown, params: object) => Promise<{ count: number }>;
-async function unseen(d: ReturnType<typeof create>, query: string): Promise<string[]> {
+async function unseen(d: Db, query: string): Promise<string[]> {
   const words = tokenizer.tokenize(query).filter((w) => w.length >= 4);
-  const counts = await Promise.all(words.map(async (w) => (await count(d, { term: w, properties: ['content'], limit: 1, exact: true })).count));
-  return words.filter((_, i) => counts[i] === 0);
+  const known = await Promise.all(words.map((w) => seen(d, w)));
+  return words.filter((_, i) => !known[i]);
+}
+
+/** The query with each unseen word split into two seen ones (`prefixsum`: `prefix sum`) or
+ * respelled as the indexed word nearest it (`binery`: `binary`); undefined when none is. */
+async function respell(d: Db, query: string): Promise<string | undefined> {
+  const words = tokenizer.tokenize(query);
+  const missing = new Set(await unseen(d, query));
+  if (!missing.size) return undefined;
+  const out = await Promise.all(words.map(async (w) => (missing.has(w) ? ((await split(d, w)) ?? (await nearest(d, w)) ?? w) : w)));
+  return out.some((w, i) => w !== words[i]) ? out.join(' ') : undefined;
+}
+
+/** `w` as two seen words of three letters or more, the most even split first. */
+async function split(d: Db, w: string): Promise<string | undefined> {
+  const cuts = Array.from({ length: Math.max(0, w.length - 5) }, (_, i) => i + 3)
+    .sort((a, b) => Math.abs(2 * a - w.length) - Math.abs(2 * b - w.length));
+  for (const at of cuts) {
+    const [a, b] = [w.slice(0, at), w.slice(at)];
+    if ((await seen(d, a)) && (await seen(d, b))) return `${a} ${b}`;
+  }
+  return undefined;
+}
+
+/** The indexed word nearest `w` within its tolerance, the commoner among the nearest. */
+async function nearest(d: Db, w: string): Promise<string | undefined> {
+  const tol = tolerance(w.length);
+  const { hits } = await run(d, { term: w, properties: ['content'], tolerance: tol, limit: 200 });
+  const tally = new Map<string, number>();
+  for (const { document } of hits)
+    for (const t of new Set(tokenizer.tokenize(document.content ?? '')))
+      if (Math.abs(t.length - w.length) <= tol) tally.set(t, (tally.get(t) ?? 0) + 1);
+  let best: [string, number, number] | undefined;
+  for (const [t, n] of tally) {
+    const e = edits(t, w);
+    if (e === 0) return undefined;
+    if (e > tol) continue;
+    if (!best || e < best[1] || (e === best[1] && n > best[2])) best = [t, e, n];
+  }
+  return best?.[0];
+}
+
+/** Edit distance counting a swap of neighbours as one edit (`djikstra` is one from `dijkstra`). */
+function edits(a: string, b: string): number {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  return d[a.length][b.length];
 }
 
 /** Lower case, no backticks, `_` and `-` as spaces: `z_function` reads as `z function`. */

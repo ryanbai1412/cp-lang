@@ -152,7 +152,7 @@
    "summary": "a one-letter slip in a std or algorithm name (dijkstar, fenwik, kruskall) finds nothing",
    "evidence": "web/tests/search-golden.tsv typo rows: 3 of 15 first, 7 of 15 in the top 5",
    "status": "fixed",
-   "fix": "search retries with an edit or two of tolerance when a query word appears in no document; typo rows now 9 of 15 first, scored by web/tests/search-quality.mjs"
+   "fix": "a query word no page holds is split into two that pages hold (prefixsum: prefix sum) or respelled as the nearest indexed word (binery: binary, counting a swap as one edit), so the defining page ranks first; typo rows now 12 of 14 first and all in the top 3, scored by web/tests/search-quality.mjs"
   },
   {
    "id": "search-task-phrasing",
