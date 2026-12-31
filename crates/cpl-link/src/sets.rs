@@ -287,7 +287,8 @@ impl Linker<'_> {
         self.grown(&own_key(f), Of::Own)
     }
     /// Every closure a set in the instances, their keys or the globals can hold is an
-    /// instance too: a value of the set may be any of them.
+    /// instance too: a value of the set may be any of them. They are numbered in the
+    /// language's order, never their ids'.
     pub(super) fn intern_members(&mut self, insts: &[Func<CTy>]) {
         let mut sets = BTreeSet::new();
         for k in &self.table.keys {
@@ -303,9 +304,12 @@ impl Linker<'_> {
         for parts in self.cache.shapes.structs.values() {
             parts.iter().for_each(|t| sets_in(t, &mut sets));
         }
-        for k in sets.into_iter().flatten() {
+        let mut held: Vec<InstKey> = sets.into_iter().flatten().collect();
+        cpl_ir::order::sort_in(&mut held, self.v.decls);
+        held.dedup();
+        held.into_iter().for_each(|k| {
             self.intern(k);
-        }
+        });
     }
 }
 
