@@ -2,21 +2,19 @@
 //! of the generator's own (`LendOut`), which the loop may write but not move for one turn, and
 //! which the generator reads after the loop's turn as the loop left it.
 
-use cpl_ir::ir::{Expr, Hands, Place, Stmt, EK};
-use cpl_ir::prog::{CTy, Program};
+use cpl_ir::ir::{Expr, Func, Hands, Place, Stmt, EK};
+use cpl_ir::prog::CTy;
 
-/// Makes every `yield` of a steered instance a `LendOut` of a local the instance owns: a local
+/// Makes every `yield` of steered instance `f` a `LendOut` of a local the instance owns: a local
 /// yielded whole is handed itself, any other item is set in a fresh local first.
-pub(crate) fn hand_places(p: &mut Program) {
-    for f in &mut p.insts {
-        if !matches!(f.region, Some((Hands::Steered, _))) {
-            continue;
-        }
-        let kept: Vec<bool> = (0..f.locals.len())
-            .map(|l| f.is_lent(l) || f.params.iter().any(|&(x, _)| x == l))
-            .collect();
-        block(&mut f.body, &mut f.locals, &kept);
+pub(crate) fn hand_places(f: &mut Func<CTy>) {
+    if !matches!(f.region, Some((Hands::Steered, _))) {
+        return;
     }
+    let kept: Vec<bool> = (0..f.locals.len())
+        .map(|l| f.is_lent(l) || f.params.iter().any(|&(x, _)| x == l))
+        .collect();
+    block(&mut f.body, &mut f.locals, &kept);
 }
 
 fn block(b: &mut Vec<Stmt<CTy>>, locals: &mut Vec<CTy>, kept: &[bool]) {

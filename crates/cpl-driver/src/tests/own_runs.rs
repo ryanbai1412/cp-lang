@@ -164,3 +164,55 @@ fn the_engine_releases_no_lent_item_a_walk_hands_it() {
     assert!(run.trap.is_none());
     assert_eq!((run.output.as_str(), held), ("1 0\n", 0));
 }
+
+/// Lowering reads another instance only through what its linked body says (`Callee`), so an
+/// instance lowered alone from its callees' linked bodies, its `lends` settled one key at a
+/// time, is the one `lower` makes of the whole program, and its params viewed are the ones
+/// its linked body says.
+#[test]
+fn an_instance_lowers_alone_from_its_callees_linked_bodies() {
+    struct T<'a>(&'a inst::Program);
+    impl cpl_own::Types for T<'_> {
+        fn parts(&self, t: &CTy) -> Vec<CTy> {
+            self.0.parts(t)
+        }
+        fn captures(&self, k: &inst::InstKey) -> Option<Vec<CTy>> {
+            self.0.index.get(k).map(|_| self.0.captures(k))
+        }
+    }
+    let cases = [
+        "core-05/generic-wrapper-of-a-plain-value-lends-nothing",
+        "core-06/generator-steering-item-taken-whole",
+        "std-dp/backtrack-prune-list-state",
+    ];
+    for case in cases {
+        let path = format!("../../spec/conformance/{case}.cp");
+        let (db, root) = alone(&std::fs::read_to_string(path).unwrap(), &Roots::std());
+        let build = Build::program(None, Checks::CHECKED);
+        let found = crate::found::found(&db, &root, &build, Some(false)).unwrap();
+        let linked = found.linked.expect("linked");
+        let mut whole = linked.clone();
+        cpl_own::lower(&mut whole);
+        let t = T(&linked);
+        let n = linked.insts.len();
+        let mut lends = vec![false; n];
+        loop {
+            let next: Vec<bool> = (0..n)
+                .rev()
+                .map(|i| lends[i] || cpl_own::lends(&linked.insts[i], &t, &|j| lends[j]))
+                .rev()
+                .collect();
+            if next == lends {
+                break;
+            }
+            lends = next;
+        }
+        let callee = |j: usize| cpl_own::Callee::of(&linked.insts[j], &t, lends[j]);
+        for i in (0..n).rev() {
+            let mut f = linked.insts[i].clone();
+            cpl_own::lower_one(&mut f, &t, lends[i], &callee);
+            assert_eq!(f, whole.insts[i], "{case}: instance {i}");
+            assert_eq!(cpl_own::views(&linked.insts[i], &t), f.views, "{case}: {i}");
+        }
+    }
+}

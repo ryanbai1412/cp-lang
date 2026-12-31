@@ -4,63 +4,158 @@
 
 use super::*;
 
-/// Lowers every instance of `p`, which link made and the verifier passed.
-pub fn lower(p: &mut Program) {
-    crate::pointers::keep(p);
-    settle(p);
+/// What lowering reads of a program's types: a value's parts and a closure's captures.
+pub trait Types {
+    /// A struct's fields, then a sum's payloads (`Program::parts`).
+    fn parts(&self, t: &CTy) -> Vec<CTy>;
+    /// The types of what closure `k` captures; `None` for one with no instance.
+    fn captures(&self, k: &InstKey) -> Option<Vec<CTy>>;
 }
 
-/// Settles each place passed to a call (`EK::Pass`) in the linked program: a view from the
-/// call's start (R11) or a read; a call that also writes the place was rejected before link
-/// (decision 783). Then marks the params each instance reads in place (`Func::views`), and
-/// places every release (`Func::drops`, `Stmt::Drop`).
-fn settle(p: &mut Program) {
-    for f in &mut p.insts {
-        Settle.block(&mut f.body);
-    }
-    crate::steer::hand_places(p);
-    let views: Vec<Vec<bool>> = p.insts.iter().map(|f| views(p, f)).collect();
-    for (f, v) in p.insts.iter_mut().zip(views) {
-        f.views = v;
-    }
-    crate::lent::mark(p);
-    drops::place(p);
-    mark_moves(p);
+/// R1: whether a value of type `ty` is plain (`cpl_ir::prog::plain`).
+pub(crate) fn plain(t: &dyn Types, ty: &CTy) -> bool {
+    cpl_ir::prog::plain(&|s| t.parts(s), &|k| t.captures(k), ty)
 }
 
-/// The last read of an owned local's heap value moves it (R05.5.3): `EK::Move`. A local whose
-/// address a closure or a lent slot holds, a param the caller keeps, or a lent item is only
-/// ever copied.
-fn mark_moves(p: &mut Program) {
-    // Per fn, its params the caller keeps: a `var` param is a lend and a viewed one is read
-    // where the caller has it, so an argument passed to either is never moved.
-    let kept: Vec<Vec<bool>> = (p.insts.iter())
-        .map(|f| {
-            (f.params.iter().zip(&f.views))
-                .map(|(&(_, m), &v)| m.lent() || v)
-                .collect()
-        })
-        .collect();
-    let mut insts = std::mem::take(&mut p.insts);
-    for f in &mut insts {
-        let movable: Vec<bool> = (0..f.locals.len())
-            .map(|l| {
-                let kept = (f.params.iter()).any(|&(x, m)| x == l && m.lent());
-                let t = &f.locals[l];
-                !kept
-                    && !f.is_lent(l)
-                    && !p.plain(t)
-                    && !matches!(t, CTy::Ref(_))
-                    && !cpl_ir::ir::addressed(&f.body, l)
-            })
+/// What lowering an instance reads of an instance it calls: each is read from that
+/// instance's linked body alone, except `lends`, which recurses through its callees.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Callee {
+    /// It returns a value lent from its read params ([`lends`]).
+    pub lends: bool,
+    /// Each param's mode, whether the callee views it ([`views`]), and its type.
+    pub params: Vec<(Mode, bool, CTy)>,
+    /// How it hands its items, when it is a generator or lender.
+    pub hands: Option<Hands>,
+}
+
+impl Callee {
+    /// What `f`, a linked instance, tells the instances that call it, given whether it lends.
+    pub fn of(f: &Func<CTy>, t: &dyn Types, lends: bool) -> Callee {
+        let params = (f.params.iter().zip(views(f, t)))
+            .map(|(&(l, m), v)| (m, v, f.locals[l].clone()))
             .collect();
-        let mut last = Last::new(&f.body);
-        moves_in(&mut f.body, &mut last, &movable, &kept);
+        Callee {
+            lends,
+            params,
+            hands: f.region.as_ref().map(|(h, _)| *h),
+        }
+    }
+}
+
+/// Whether linked instance `f` returns a value lent from its read params, given which of its
+/// callees do: one step of a least fixpoint from `false`, since a callee can return another's
+/// result; the answers only grow as the callees' do.
+pub fn lends(f: &Func<CTy>, t: &dyn Types, callee: &dyn Fn(usize) -> bool) -> bool {
+    crate::pointers::returns_lent(f, t, callee)
+}
+
+/// Lowers every instance of `p`, which link made and the verifier passed, each through
+/// [`lower_one`] from what its callees' linked bodies say.
+pub fn lower(p: &mut Program) {
+    let mut insts = std::mem::take(&mut p.insts);
+    let t = Shapes {
+        structs: &p.structs,
+        sums: &p.sums,
+        caps: (p.index.iter())
+            .filter_map(|(k, &i)| Some((k.clone(), captures(insts.get(i)?))))
+            .collect(),
+    };
+    let mut lending = vec![false; insts.len()];
+    loop {
+        let next: Vec<bool> = (insts.iter().enumerate())
+            .map(|(i, f)| lending[i] || lends(f, &t, &|j| lending.get(j) == Some(&true)))
+            .collect();
+        if next == lending {
+            break;
+        }
+        lending = next;
+    }
+    let callees: Vec<Callee> = (insts.iter().zip(&lending))
+        .map(|(f, &l)| Callee::of(f, &t, l))
+        .collect();
+    let callee = |j: usize| callees.get(j).cloned().unwrap_or_default();
+    for (f, &l) in insts.iter_mut().zip(&lending) {
+        lower_one(f, &t, l, &callee);
     }
     p.insts = insts;
 }
+
+/// The types of what closure instance `f` captures.
+fn captures(f: &Func<CTy>) -> Vec<CTy> {
+    (f.params[..f.n_captures].iter())
+        .map(|(l, _)| f.locals[*l].clone())
+        .collect()
+}
+
+/// A linked program's types, its closures' captures read before lowering (which keeps them).
+struct Shapes<'a> {
+    structs: &'a BTreeMap<CTy, Vec<CTy>>,
+    sums: &'a BTreeMap<CTy, Vec<CTy>>,
+    caps: BTreeMap<InstKey, Vec<CTy>>,
+}
+impl Types for Shapes<'_> {
+    fn parts(&self, t: &CTy) -> Vec<CTy> {
+        cpl_ir::prog::parts(self.structs, self.sums, t)
+    }
+    fn captures(&self, k: &InstKey) -> Option<Vec<CTy>> {
+        self.caps.get(k).cloned()
+    }
+}
+
+/// Lowers one linked instance `f` (contract 4), reading other instances only through
+/// `callee`, by the index its body's `Target::Inst` names: makes its pointer slots explicit
+/// (`lends` says whether it returns lent), settles each place passed to a call (`EK::Pass`) as
+/// a view from the call's start (R11) or a read (a call that also writes the place was
+/// rejected before link, decision 783), marks the params it reads in place (`Func::views`)
+/// and its lent locals, places every release (`Func::drops`, `Stmt::Drop`) and marks moves.
+pub fn lower_one(f: &mut Func<CTy>, t: &dyn Types, lends: bool, callee: &dyn Fn(usize) -> Callee) {
+    crate::pointers::keep(f, t, lends, &|j| callee(j).lends);
+    Settle.block(&mut f.body);
+    crate::steer::hand_places(f);
+    f.views = views(f, t);
+    crate::lent::mark(f, &|j| callee(j).hands);
+    let params = |j: usize| -> Vec<(bool, CTy)> {
+        (callee(j).params.into_iter())
+            .map(|(_, v, ty)| (v, ty))
+            .collect()
+    };
+    drops::place(f, t, &params);
+    // A `var` param is a lend and a viewed one is read where the caller has it, so an
+    // argument passed to either is never moved.
+    let kept = |j: usize| -> Vec<bool> {
+        (callee(j).params.iter())
+            .map(|&(m, v, _)| m.lent() || v)
+            .collect()
+    };
+    mark_moves(f, t, &kept);
+}
+
+/// The last read of an owned local's heap value moves it (R05.5.3): `EK::Move`. A local whose
+/// address a closure or a lent slot holds, a param the caller keeps (`kept`, per callee), or a
+/// lent item is only ever copied.
+fn mark_moves(f: &mut Func<CTy>, t: &dyn Types, kept: &dyn Fn(usize) -> Vec<bool>) {
+    let movable: Vec<bool> = (0..f.locals.len())
+        .map(|l| {
+            let held = (f.params.iter()).any(|&(x, m)| x == l && m.lent());
+            let ty = &f.locals[l];
+            !held
+                && !f.is_lent(l)
+                && !plain(t, ty)
+                && !matches!(ty, CTy::Ref(_))
+                && !cpl_ir::ir::addressed(&f.body, l)
+        })
+        .collect();
+    let mut last = Last::new(&f.body);
+    moves_in(&mut f.body, &mut last, &movable, kept);
+}
 /// Marks the moves in `b`, its statements stepped through in `Last`'s order.
-fn moves_in(b: &mut [Stmt<CTy>], last: &mut Last, movable: &[bool], kept: &[Vec<bool>]) {
+fn moves_in(
+    b: &mut [Stmt<CTy>],
+    last: &mut Last,
+    movable: &[bool],
+    kept: &dyn Fn(usize) -> Vec<bool>,
+) {
     for s in b {
         last.stmt(s);
         let lasts: Vec<usize> = (last.here.iter())
@@ -111,7 +206,7 @@ fn moves_in(b: &mut [Stmt<CTy>], last: &mut Last, movable: &[bool], kept: &[Vec<
         }
     }
 }
-fn moves_expr(e: &mut Expr<CTy>, lasts: &[usize], kept: &[Vec<bool>]) {
+fn moves_expr(e: &mut Expr<CTy>, lasts: &[usize], kept: &dyn Fn(usize) -> Vec<bool>) {
     match &mut e.kind {
         EK::WalkBuild { gen, .. } => match *gen {},
         EK::Copy(Place::Local(l)) if lasts.contains(l) => e.kind = EK::Move(Place::Local(*l)),
@@ -121,9 +216,9 @@ fn moves_expr(e: &mut Expr<CTy>, lasts: &[usize], kept: &[Vec<bool>]) {
         EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => moves_expr(x, lasts, kept),
         EK::Call(t, xs, _) => {
             let keeps = if let Target::Inst(f) = t {
-                kept.get(*f).map_or(&[][..], |k| k.as_slice())
+                kept(*f)
             } else {
-                &[]
+                Vec::new()
             };
             for (k, a) in xs.iter_mut().enumerate() {
                 if let Arg::Value(v) = a {
@@ -163,9 +258,9 @@ fn moves_expr(e: &mut Expr<CTy>, lasts: &[usize], kept: &[Vec<bool>]) {
 }
 /// Which params the callee reads where the caller has them: nothing writes one and it has a
 /// heap part, so passing it takes no copy (R1).
-fn views(p: &Program, f: &Func<CTy>) -> Vec<bool> {
+pub fn views(f: &Func<CTy>, t: &dyn Types) -> Vec<bool> {
     (f.params.iter())
-        .map(|(l, m)| *m == Mode::Read && !sets(&f.body, *l) && !p.plain(&f.locals[*l]))
+        .map(|(l, m)| *m == Mode::Read && !sets(&f.body, *l) && !plain(t, &f.locals[*l]))
         .collect()
 }
 /// A passed place is viewed where it can be and read in place otherwise: no call copies one

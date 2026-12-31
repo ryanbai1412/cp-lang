@@ -2,64 +2,42 @@
 //! them: a frame releases `Func::drops` when the fn leaves, and `Stmt::Drop` releases a
 //! discarded value and the value an overwrite replaces.
 
-use cpl_ir::ir::{addressed, pure, visit_places, Arg, Expr, Hands, Place, Stmt, Target, EK};
+use crate::lower::Types;
+use cpl_ir::ir::{addressed, pure, visit_places, Arg, Expr, Func, Place, Stmt, Target, EK};
 use cpl_ir::prog::{stores, CTy, InstKey, Program};
-use std::collections::BTreeMap;
 
-pub(crate) fn place(p: &mut Program) {
-    let caps: BTreeMap<InstKey, Vec<CTy>> = (p.index.iter())
-        .filter(|(_, &i)| i < p.insts.len())
-        .map(|(k, _)| (k.clone(), p.captures(k)))
+/// Places instance `f`'s releases; `params` gives each callee's params: whether it views
+/// one (`Func::views`), and its type.
+pub(crate) fn place(f: &mut Func<CTy>, t: &dyn Types, params: &dyn Fn(usize) -> Vec<(bool, CTy)>) {
+    let stores = |ty: &CTy| stores(&|s| t.parts(s), &|k| t.captures(k), ty);
+    // A lent value is its source's and a `mut` param the caller's: neither is released here.
+    let borrowed = |l: usize| f.is_lent(l) || (f.params.iter()).any(|&(x, m)| x == l && m.lent());
+    let owned: Vec<bool> = (f.locals.iter().enumerate())
+        .map(|(l, ty)| !borrowed(l) && stores(ty))
         .collect();
-    let params: Vec<Vec<(bool, CTy)>> = (p.insts.iter())
-        .map(|f| {
-            (f.params.iter().zip(&f.views))
-                .map(|(&(l, _), &v)| (v, f.locals[l].clone()))
-                .collect()
-        })
+    // A call may read or write a local whose address is taken, so the local's old value
+    // is released only once the new one is computed.
+    let calm: Vec<bool> = (0..owned.len())
+        .map(|l| owned[l] && !addressed(&f.body, l))
         .collect();
-    let mut insts = std::mem::take(&mut p.insts);
-    for f in &mut insts {
-        let stores = |t: &CTy| stores(&|s| p.parts(s), &|k| caps.get(k).cloned(), t);
-        // A lent value is its source's and a `mut` param the caller's: neither is released here.
-        let borrowed =
-            |l: usize| f.is_lent(l) || (f.params.iter()).any(|&(x, m)| x == l && m.lent());
-        let owned: Vec<bool> = (f.locals.iter().enumerate())
-            .map(|(l, t)| !borrowed(l) && stores(t))
-            .collect();
-        // A call may read or write a local whose address is taken, so the local's old value
-        // is released only once the new one is computed.
-        let calm: Vec<bool> = (0..owned.len())
-            .map(|l| owned[l] && !addressed(&f.body, l))
-            .collect();
-        let mut body = std::mem::take(&mut f.body);
-        let mut placer = Placer {
-            locals: &mut f.locals,
-            stores: &stores,
-            params: &params,
-            owned,
-            calm,
-        };
-        placer.block(&mut body);
-        f.drops = (0..placer.owned.len())
-            .filter(|&l| placer.owned[l])
-            .collect();
-        f.body = body;
-    }
-    p.insts = insts;
-}
-
-/// Per instance, whether it is a generator whose items are lent (`yields lends T`) or steered,
-/// each a place of the generator's.
-pub(crate) fn lent_items(p: &Program) -> Vec<bool> {
-    (p.insts.iter())
-        .map(|f| matches!(f.region, Some((Hands::Lent | Hands::Steered, _))))
-        .collect()
+    let mut body = std::mem::take(&mut f.body);
+    let mut placer = Placer {
+        locals: &mut f.locals,
+        stores: &stores,
+        params,
+        owned,
+        calm,
+    };
+    placer.block(&mut body);
+    f.drops = (0..placer.owned.len())
+        .filter(|&l| placer.owned[l])
+        .collect();
+    f.body = body;
 }
 
 /// The loop variables of the walks in `b` whose items are lent (R05.9.2): each item stays the
 /// walked source's, so the walk's body neither releases nor moves it.
-pub(crate) fn lent_vars(b: &[Stmt<CTy>], lent: &[bool]) -> Vec<usize> {
+pub(crate) fn lent_vars(b: &[Stmt<CTy>], lent: &dyn Fn(usize) -> bool) -> Vec<usize> {
     let mut out = Vec::new();
     let mut todo: Vec<&[Stmt<CTy>]> = vec![b];
     while let Some(b) = todo.pop() {
@@ -69,7 +47,7 @@ pub(crate) fn lent_vars(b: &[Stmt<CTy>], lent: &[bool]) -> Vec<usize> {
                 Stmt::Region {
                     target, var, body, ..
                 } => {
-                    if matches!(target, Target::Inst(i) if lent.get(*i) == Some(&true)) {
+                    if matches!(target, Target::Inst(i) if lent(*i)) {
                         out.push(*var);
                     }
                     todo.push(body);
@@ -96,7 +74,7 @@ pub(crate) fn lent_vars(b: &[Stmt<CTy>], lent: &[bool]) -> Vec<usize> {
 
 /// An instance's index and its captures: whether its body views one (`Func::views`), and its
 /// type.
-type Member = Option<(usize, Vec<(bool, CTy)>)>;
+pub type Member = Option<(usize, Vec<(bool, CTy)>)>;
 
 /// Expands each call through a fn value in a canonical body (`cpl_link::canonicalize`);
 /// returns how many name a member the program lacks.
@@ -109,16 +87,26 @@ pub fn expand_calls(p: &Program, b: &mut Vec<Stmt<CTy>>) -> usize {
             .collect();
         Some((i, caps))
     };
-    expand(&member, b)
+    expand_calls_by(&member, b)
 }
 
-fn expand(m: &dyn Fn(&InstKey) -> Member, b: &mut Vec<Stmt<CTy>>) -> usize {
+/// Expands each call through a fn value in canonical body `b`, `member` giving each closure
+/// key's instance, by the index `b`'s `Target::Inst` names, and its captures; returns how
+/// many name a key `member` lacks.
+pub fn expand_calls_by(m: &dyn Fn(&InstKey) -> Member, b: &mut Vec<Stmt<CTy>>) -> usize {
     let mut left = 0;
     for mut st in std::mem::take(b) {
         match &mut st {
-            Stmt::If(_, x, y) | Stmt::Loop(x, y, _) => left += expand(m, x) + expand(m, y),
-            Stmt::Switch(_, arms) => left += arms.iter_mut().map(|a| expand(m, a)).sum::<usize>(),
-            Stmt::Region { body, .. } => left += expand(m, body),
+            Stmt::If(_, x, y) | Stmt::Loop(x, y, _) => {
+                left += expand_calls_by(m, x) + expand_calls_by(m, y)
+            }
+            Stmt::Switch(_, arms) => {
+                left += arms
+                    .iter_mut()
+                    .map(|a| expand_calls_by(m, a))
+                    .sum::<usize>()
+            }
+            Stmt::Region { body, .. } => left += expand_calls_by(m, body),
             _ => {}
         }
         let (dst, e) = match st {
@@ -134,30 +122,7 @@ fn expand(m: &dyn Fn(&InstKey) -> Member, b: &mut Vec<Stmt<CTy>>) -> usize {
             Some(at) => Stmt::Assign(at.clone(), e),
             None => Stmt::Expr(e),
         };
-        let call = |k: &InstKey, env: &Place, e: &Expr<CTy>| {
-            let (EK::CallValue(_, args, at), Some((i, caps))) = (&e.kind, m(k)) else {
-                return None;
-            };
-            let mut all: Vec<Arg<CTy>> = (caps.iter().enumerate())
-                .map(|(j, (view, t))| {
-                    let at = Place::Field(Box::new(env.clone()), j);
-                    match view {
-                        true => Arg::View(at),
-                        false => Arg::Value(Expr {
-                            kind: EK::Copy(at),
-                            ty: t.clone(),
-                            site: 0,
-                        }),
-                    }
-                })
-                .collect();
-            all.extend(args.iter().cloned());
-            Some(Expr {
-                kind: EK::Call(Target::Inst(i), all, *at),
-                ty: e.ty.clone(),
-                site: e.site,
-            })
-        };
+        let call = |k: &InstKey, env: &Place, e: &Expr<CTy>| member_call(m, k, env, e);
         let EK::CallValue(g, ..) = &e.kind else {
             continue;
         };
@@ -189,11 +154,43 @@ fn expand(m: &dyn Fn(&InstKey) -> Member, b: &mut Vec<Stmt<CTy>>) -> usize {
     left
 }
 
+/// The call through closure `k`, its env at `env`, that fn-value call `e` makes, when `m`
+/// knows `k`.
+fn member_call(
+    m: &dyn Fn(&InstKey) -> Member,
+    k: &InstKey,
+    env: &Place,
+    e: &Expr<CTy>,
+) -> Option<Expr<CTy>> {
+    let (EK::CallValue(_, args, at), Some((i, caps))) = (&e.kind, m(k)) else {
+        return None;
+    };
+    let mut all: Vec<Arg<CTy>> = (caps.iter().enumerate())
+        .map(|(j, (view, t))| {
+            let at = Place::Field(Box::new(env.clone()), j);
+            match view {
+                true => Arg::View(at),
+                false => Arg::Value(Expr {
+                    kind: EK::Copy(at),
+                    ty: t.clone(),
+                    site: 0,
+                }),
+            }
+        })
+        .collect();
+    all.extend(args.iter().cloned());
+    Some(Expr {
+        kind: EK::Call(Target::Inst(i), all, *at),
+        ty: e.ty.clone(),
+        site: e.site,
+    })
+}
+
 struct Placer<'a> {
     locals: &'a mut Vec<CTy>,
     stores: &'a dyn Fn(&CTy) -> bool,
     /// Each instance's params: whether it is viewed (`Func::views`), and its type.
-    params: &'a [Vec<(bool, CTy)>],
+    params: &'a dyn Fn(usize) -> Vec<(bool, CTy)>,
     /// The locals the frame releases; a temporary made here is released where it is made,
     /// except one holding an argument (`held`).
     owned: Vec<bool>,
@@ -296,7 +293,7 @@ impl Placer<'_> {
     }
     fn callee(&self, t: &Target<CTy>) -> Vec<(bool, CTy)> {
         match t {
-            Target::Inst(i) => self.params.get(*i).cloned().unwrap_or_default(),
+            Target::Inst(i) => (self.params)(*i),
             _ => Vec::new(),
         }
     }
@@ -424,6 +421,7 @@ fn reads(e: &Expr<CTy>, l: usize) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::BTreeMap;
 
     fn copy(l: usize) -> Expr<CTy> {
         Expr {
@@ -467,7 +465,7 @@ mod tests {
         Placer {
             locals: &mut locals,
             stores: &|t| !matches!(t, CTy::Int),
-            params: &[],
+            params: &|_| Vec::new(),
             owned: vec![true, true],
             calm: vec![true, true],
         }
@@ -513,7 +511,7 @@ mod tests {
         let mut placer = Placer {
             locals: &mut locals,
             stores: &|t| !matches!(t, CTy::Int),
-            params: &[],
+            params: &|_| Vec::new(),
             owned: vec![true, true],
             calm: vec![true, true],
         };
@@ -571,7 +569,7 @@ mod tests {
         let clo = CTy::Clo(Box::new(key(0)));
         let both = CTy::Fn(vec![], Box::new(CTy::Int), vec![key(0), key(1)]);
         let mut body = vec![through(clo), through(both)];
-        assert_eq!(expand(&|k| members.get(k).cloned(), &mut body), 0);
+        assert_eq!(expand_calls_by(&|k| members.get(k).cloned(), &mut body), 0);
         let args = |s: &Stmt<CTy>| match s {
             Stmt::Assign(Place::Local(1), e) => match &e.kind {
                 EK::Call(Target::Inst(i), xs, _) => {

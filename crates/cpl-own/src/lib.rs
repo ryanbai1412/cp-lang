@@ -3,21 +3,22 @@
 //! their [`facts`]; `mark_group` marks which values a body lends rather than moves, since link
 //! keys an instance by those marks; after link `lower` makes moves, copies, drops and pointer
 //! slots explicit and rejects nothing.
-use cpl_ir::ir::{sets, Arg, Expr, Func, Mode, Place, Stmt, Target, EK};
+use cpl_ir::ir::{sets, Arg, Expr, Func, Hands, Mode, Place, Stmt, Target, EK};
 use cpl_ir::last::Last;
-use cpl_ir::prog::{CTy, Program};
+use cpl_ir::prog::{CTy, InstKey, Program};
 use cpl_ty::ty::*;
+use std::collections::BTreeMap;
 mod check;
 mod drops;
 mod escape;
 mod facts;
 mod generic;
 mod inputs;
-pub use drops::expand_calls;
+pub use drops::{expand_calls, expand_calls_by, Member};
 mod cache;
 mod calls;
 mod lower;
-pub use lower::lower;
+pub use lower::{lends, lower, lower_one, views, Callee, Types};
 mod lend;
 mod lent;
 mod pointers;
