@@ -151,3 +151,16 @@ for any of these finds the std item on the right.
 | Algorithm | `sam` | `SuffixAutomaton` |
 | Algorithm | `convex hull trick`, `cht`, `li chao tree` | `LiChao`, `LineContainer` |
 | Algorithm | `convex hull`, `graham scan`, `monotone chain` | `convex_hull(pts)` |
+
+## In plain words
+
+How a contestant describes the operation before knowing its name: a search
+for any of these finds the std item on the right.
+
+| From | Description | CP Lang |
+|---|---|---|
+| Algorithm | `first not less than`, `first at least`, `smallest element at least` | `first_ge(x)` |
+| Algorithm | `first greater than`, `smallest element greater than`, `upper bound` | `first_gt(x)` |
+| Algorithm | `last not greater than`, `last at most`, `largest element at most` | `last_le(x)` |
+| Algorithm | `last less than`, `largest element less than`, `predecessor` | `last_lt(x)` |
+| Algorithm | `sort descending`, `sort decreasing`, `largest first` | `a.sort(by: x => desc(x))` |

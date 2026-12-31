@@ -11,7 +11,7 @@ task	priority queue	/docs/ref/std/heap
 task	min heap	/docs/ref/std/heap
 task	multiset	/docs/ref/std/bag
 task	ordered set	/docs/ref/std/bag
-task	first element not less than x	/docs/ref/std/search /docs/ref/std/bag
+task	first element not less than x	/docs/ref/std/seq /docs/ref/std/search /docs/ref/std/bag
 task	binary search on the answer	/docs/ref/std/search
 task	prefix sum	/docs/ref/std/prefix
 task	2d prefix sum	/docs/ref/std/prefix
@@ -77,7 +77,7 @@ typo	lower bound	/docs/ref/std/search /docs/ref/std/bag
 typo	lowerbound	/docs/ref/std/search /docs/ref/std/bag
 typo	unordered map	/docs/ref/std/hashmap
 typo	defaultdict	/docs/ref/std/hashmap
-typo	bisect left	/docs/ref/std/search /docs/ref/std/bag
+typo	bisect left	/docs/ref/std/seq /docs/ref/std/search /docs/ref/std/bag
 typo	counter	/docs/ref/std/hashmap
 typo	minheap	/docs/ref/std/heap
 typo	disjoint set union	/docs/ref/std/dsu

@@ -28,5 +28,10 @@
    "summary": "hover writes types by their std path, `std.optional.Optional<Int>` and `std.list.Array<0..m, Int>`, where the program and every error write `?Int` and `[0..m]Int`",
    "evidence": "/play: hover `m` in `let m = xs.argmax()` showed `std.optional.Optional<Int>`",
    "fix": "hover's type printer writes structs as a diagnostic does: `?T`, `[n]T`, `(A, B)`, a bare name; tests/editor/type/sugar.cp",
+   "status": "fixed"},
+  {"id": "search-plain-comparisons", "task": "find-cpp-names", "surface": "search", "cause": "find", "kind": "hesitation",
+   "summary": "searching what a sorted lookup does, `first element not less than x`, finds algebra, heap and a guide, not `first_ge`: the alias table knew only library names (`lower_bound`, `bisect_left`)",
+   "evidence": "search `first element not less than x` -> /docs/ref/std/algebra, /docs/ref/std/heap, /docs/guides/types-and-control",
+   "fix": "spec/lib/inventory.md's 'In plain words' table: comparison phrasings for first_ge/first_gt/last_le/last_lt and `sort descending` for sort. Task top-1 67.7% to 73.3%, floor back to 70%",
    "status": "fixed"}
- ]}
+]}
