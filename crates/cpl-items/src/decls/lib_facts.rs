@@ -30,8 +30,8 @@ pub struct LibFacts {
     pub literals: Vec<(Sym, TraitId)>,
     /// The core's first item, the home of its record structs (`Decls::record_home`).
     pub record_home: Option<ItemId>,
-    pub member_types: SymMap<StructId>,
-    pub tuples: BTreeMap<usize, StructId>,
+    /// Its tuple and member claims; `roles` are its roles.
+    pub claims: crate::sig::StructClaims,
     pub refused: Vec<Unbuilt>,
     pub enum_rows: Vec<StructId>,
     pub unseen_records: Vec<StructId>,
@@ -85,8 +85,7 @@ impl LibFacts {
             operator_methods: d.operator_methods.iter().map(|(t, s)| (*t, *s)).collect(),
             literals: d.literals.clone(),
             record_home: d.record_home.clone(),
-            member_types: d.member_types.iter().map(|(n, s)| (*n, *s)).collect(),
-            tuples: d.tuples.iter().map(|(n, s)| (*n, *s)).collect(),
+            claims: crate::sig::StructClaims::clone(&d.claims),
             refused: d.refused.clone(),
             enum_rows: d.enum_rows.clone(),
             unseen_records,

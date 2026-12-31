@@ -207,7 +207,7 @@ fn home(key: &DeclKey) -> Home<'_> {
 /// struct a call builds.
 pub(super) fn made_kind(d: &Decls, t: &Ty) -> OfferKind {
     let product =
-        |s: &cpl_ty::ty::StructId| d.structs[s].record || d.tuples.values().any(|p| p == s);
+        |s: &cpl_ty::ty::StructId| d.structs[s].record || d.claims.tuples.values().any(|p| p == s);
     match matches!(t, Ty::Struct(s, ..) if product(s)) {
         true => OfferKind::Domain,
         false => OfferKind::Struct,

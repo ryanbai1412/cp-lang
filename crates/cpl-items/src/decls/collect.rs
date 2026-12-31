@@ -302,9 +302,12 @@ fn layer(
         d.roles.recipe = None;
     }
     let unseen = |s: &StructId| !d.seen(d.structs[s].module);
-    if d.member_types.values().any(unseen) {
-        let kept = (d.member_types.iter()).filter(|(_, s)| !unseen(s));
-        d.member_types = Arc::new(kept.map(|(m, s)| (*m, *s)).collect());
+    if d.claims.members.iter().any(|(_, s)| unseen(s)) {
+        let kept = (d.claims.members.iter())
+            .filter(|(_, s)| !unseen(s))
+            .copied()
+            .collect();
+        Arc::make_mut(&mut d.claims).members = kept;
     }
     // Each module's items as their forms, read once (only this layer's modules are read).
     let mut unknown_marks = Vec::new();
@@ -1251,7 +1254,7 @@ pub(super) fn product(
     let (product, xs): (StructId, Vec<Expr>) = match def {
         Expr::Tuple(t) => {
             let xs: Vec<Expr> = t.syntax().children().filter_map(Expr::cast).collect();
-            (*d.tuples.get(&xs.len())?, xs)
+            (*d.claims.tuples.get(&xs.len())?, xs)
         }
         Expr::Record(r) => {
             let fs: Vec<_> = r.fields().collect();

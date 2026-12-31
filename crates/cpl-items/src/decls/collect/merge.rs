@@ -47,6 +47,22 @@ fn joined<K: Eq + Hash + Clone, V: Clone>(parts: &[&HashMap<K, V>]) -> HashMap<K
     out
 }
 
+/// Each part's tuple and member claims, the first part's of each arity and member name holding.
+fn merged_claims(ds: &[&Decls]) -> crate::sig::StructClaims {
+    let mut out = crate::sig::StructClaims::default();
+    for d in ds {
+        for (n, s) in &d.claims.tuples {
+            out.add(*s, crate::sig::Claim::Tuple(*n));
+        }
+        for (m, s) in &d.claims.members {
+            if out.member(*m).is_none() {
+                out.add(*s, crate::sig::Claim::Member(*m));
+            }
+        }
+    }
+    out
+}
+
 /// Each name's first entry among `parts`, as `joined` keeps a map's, in the parts' order.
 fn first_named<'a, K: PartialEq + Clone + 'a, I: Clone + 'a, T: Clone + 'a>(
     parts: impl Iterator<Item = &'a [(K, I, T)]>,
@@ -474,10 +490,7 @@ impl Decls {
             struct_arity: Arc::new(joined(
                 &ds.iter().map(|d| &*d.struct_arity).collect::<Vec<_>>(),
             )),
-            tuples: Arc::new(joined(&ds.iter().map(|d| &*d.tuples).collect::<Vec<_>>())),
-            member_types: Arc::new(joined(
-                &ds.iter().map(|d| &*d.member_types).collect::<Vec<_>>(),
-            )),
+            claims: Arc::new(merged_claims(ds)),
             sugar: Decls::merged_sugar(ds),
             roles: Decls::merged_roles(ds),
             record_home: ds.iter().find_map(|d| d.record_home.clone()),

@@ -88,9 +88,9 @@ pub(super) fn name_struct(
         // The tuple role takes one struct per field count (R02.5.1).
         if role == Some(Role::Tuple) {
             let n = sd.fields.len();
-            match d.tuples.contains_key(&n) {
+            match d.claims.tuples.contains_key(&n) {
                 true => d.errors.push(again(item, sd.span, "role(tuple)")),
-                false => _ = Arc::make_mut(&mut d.tuples).insert(n, id),
+                false => Arc::make_mut(&mut d.claims).add(id, crate::sig::Claim::Tuple(n)),
             }
             continue;
         }
@@ -120,7 +120,7 @@ pub(super) fn name_struct(
     let member = sd.attrs.iter().find(|x| x.attr == Decorator::Member);
     if let Some(m) = member.and_then(AttrForm::name_arg) {
         let m = d.syms.intern(&m);
-        Arc::make_mut(&mut d.member_types).insert(m, id);
+        Arc::make_mut(&mut d.claims).add(id, crate::sig::Claim::Member(m));
     }
     let mut consts = crate::sym::SymMap::default();
     for (c, ty, init) in &sd.consts {

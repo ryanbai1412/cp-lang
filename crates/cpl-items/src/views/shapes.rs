@@ -22,7 +22,7 @@ impl Shapes for Decls {
         crate::decls::by_arity(&self.struct_arity, s, n)
     }
     fn tuple(&self, n: usize) -> Option<StructId> {
-        self.tuples.get(&n).copied()
+        self.claims.tuples.get(&n).copied()
     }
     fn record(&self, fields: &[Sym]) -> Option<StructId> {
         crate::decls::record_of(&self.structs, self.record_home.as_ref(), &self.syms, fields)
@@ -34,7 +34,7 @@ impl Shapes for Decls {
         self.structs[s].fields.iter().map(|(f, _)| *f).collect()
     }
     fn member(&self, m: Sym) -> Option<StructId> {
-        self.member_types.get(&m).copied()
+        self.claims.member(m)
     }
     fn variant(&self, e: StructId, name: Sym) -> Option<usize> {
         (self.structs[e].variants.iter()).position(|(v, _)| *v == name)

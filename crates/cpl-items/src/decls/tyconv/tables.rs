@@ -15,11 +15,10 @@ pub(in crate::decls) struct Tables {
     struct_sets: Arc<HashMap<StructId, usize>>,
     struct_defaults: Arc<HashMap<StructId, Vec<Option<Ty>>>>,
     struct_arity: Arc<HashMap<StructId, Vec<(StructId, usize)>>>,
-    tuples: Arc<HashMap<usize, StructId>>,
     sugar: Sugar,
     roles: Roles,
     record_home: Option<ItemId>,
-    members: Arc<HashMap<Sym, StructId>>,
+    claims: Arc<crate::sig::StructClaims>,
     core: Arc<HashMap<Sym, CoreType>>,
     top_types: Arc<Vec<(Sym, ItemId, Ty)>>,
 }
@@ -39,11 +38,10 @@ impl Decls {
             struct_sets: self.struct_sets.clone(),
             struct_defaults: self.struct_defaults.clone(),
             struct_arity: self.struct_arity.clone(),
-            tuples: self.tuples.clone(),
             sugar: self.sugar,
             roles: self.roles.clone(),
             record_home: self.record_home.clone(),
-            members: self.member_types.clone(),
+            claims: self.claims.clone(),
             core: self.core_types.clone(),
             top_types: Arc::new(self.top_types.clone()),
         }
@@ -111,7 +109,7 @@ impl Shapes for Tables {
         by_arity(&self.struct_arity, s, n)
     }
     fn tuple(&self, n: usize) -> Option<StructId> {
-        self.tuples.get(&n).copied()
+        self.claims.tuples.get(&n).copied()
     }
     fn record(&self, fields: &[Sym]) -> Option<StructId> {
         record_of(&self.structs, self.record_home.as_ref(), &self.syms, fields)
@@ -123,7 +121,7 @@ impl Shapes for Tables {
         self.structs[s].fields.iter().map(|(f, _)| *f).collect()
     }
     fn member(&self, m: Sym) -> Option<StructId> {
-        self.members.get(&m).copied()
+        self.claims.member(m)
     }
     fn variant(&self, e: StructId, name: Sym) -> Option<usize> {
         (self.structs[e].variants.iter()).position(|(v, _)| *v == name)

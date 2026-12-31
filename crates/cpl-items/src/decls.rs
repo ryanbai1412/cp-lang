@@ -680,10 +680,9 @@ pub struct Decls {
     /// A module's structs of one name, each with its count of type parameters, under the first
     /// declared, which the name means (R02.11.4).
     pub struct_arity: Arc<HashMap<StructId, Vec<(StructId, usize)>>>,
-    /// Core's `@role(tuple)` structs by arity: `(A, B)` is the one with two fields.
-    pub tuples: Arc<HashMap<usize, StructId>>,
-    /// Core's `@member(m)` structs by `m`: `D.m` is the struct at `D` (R06).
-    pub member_types: Arc<HashMap<Sym, StructId>>,
+    /// The core's `@role(tuple)` structs by arity and its `@member(m)` structs by `m`, as a
+    /// scope's claims name them (R02.5.1, R06); the roles are `roles`.
+    pub claims: Arc<crate::sig::StructClaims>,
     /// What literals and type syntax build, each found by its std marker.
     pub sugar: Sugar,
     /// The language roles, each found by its `@role` (R11.6.1).

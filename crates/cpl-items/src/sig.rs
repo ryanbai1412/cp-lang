@@ -264,10 +264,8 @@ impl StructClaims {
                 out.roles.push((r, s));
             }
         }
-        out.tuples = f.tuples.clone();
-        let mut members: Vec<_> = f.member_types.iter().map(|(m, s)| (*m, *s)).collect();
-        members.sort_by_key(|(m, _)| m.0);
-        out.members = members;
+        out.tuples = f.claims.tuples.clone();
+        out.members = f.claims.members.clone();
         out
     }
     pub fn add(&mut self, s: StructId, c: Claim) {
