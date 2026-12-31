@@ -78,10 +78,9 @@ pub(super) fn hidden_params(
 /// A trait's supertrait `r` with its defaults; one written without its associated types leaves
 /// them to the impl, as an associated type's bound does (decision 724), unless the trait is an
 /// alias, which is met by its supertraits whole.
-pub(super) fn super_of_trait(cx: SigCx, r: TraitRef, alias: bool) -> TraitRef {
-    let st = &cx.items.t(r.tr);
+pub(super) fn super_of(st: &TraitDecl, r: TraitRef, alias: bool) -> TraitRef {
     let n = r.args.len().max(st.defaults.len() - st.assoc.len());
-    let mut r = super::members::with_defaults(cx.items, r, &Ty::Param(0));
+    let mut r = super::members::with_defaults_from(&st.defaults, r, &Ty::Param(0));
     if !alias {
         r.args.truncate(n);
     }

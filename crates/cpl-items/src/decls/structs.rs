@@ -347,34 +347,15 @@ enum TraitMember {
 /// the scope's tables.
 pub(super) fn push_trait(d: &mut Decls, mid: ModId, item: &ItemId, id: TraitId, t: &TraitForm) {
     let mut io = d.item_out(item);
-    let head = trait_head(d.cx(), &mut io, mid, item, t);
+    let base = d.traits[id].clone();
+    let (row, tgen, errors) = trait_row(d.cx(), &mut io, (mid, item, id), t, base);
     let made = io.into_made();
     d.absorb_item(item, made);
-    let TraitHeadOut {
-        tgen,
-        defaults,
-        wheres,
-        assoc_bounds,
-        supers,
-        errors,
-    } = head;
-    d.traits[id].defaults = defaults;
-    d.traits[id].wheres = wheres;
-    let assoc_bounds = (assoc_bounds.into_iter())
-        .map(|(p, r)| {
-            // Defaults fill the bound's parameters; its associated types are the chosen type's.
-            let t = &d.traits[r.tr];
-            let n = r.args.len().max(t.defaults.len() - t.assoc.len());
-            let mut r = d.with_defaults(r, &Ty::Param(p));
-            r.args.truncate(n);
-            (p, r)
-        })
-        .collect();
-    let supers = (supers.into_iter())
-        .map(|r| super::hidden::super_of_trait(d.cx(), r, t.alias))
-        .collect();
-    d.traits[id].assoc = t.assoc.iter().map(|a| d.text(a.name).to_string()).collect();
-    d.traits[id].assoc_bounds = assoc_bounds;
+    let supers = row.supers.clone();
+    d.traits[id] = TraitDecl {
+        supers: Vec::new(),
+        ..row
+    };
     d.module_or_program_errors(mid, errors);
     let mut io = d.item_out(item);
     let fns = trait_fns(d.cx(), &mut io, mid, id, t, &tgen);
@@ -382,6 +363,50 @@ pub(super) fn push_trait(d: &mut Decls, mid: ModId, item: &ItemId, id: TraitId, 
     d.absorb_item(item, made);
     d.absorb_trait_fns(id, tgen.len(), fns);
     d.traits[id].supers = supers;
+}
+
+/// Trait `id`'s row as its uses read it, before its fns are built (items.md 7(p)): `row` is what
+/// the names pass knows of it. A bound or supertrait naming the trait itself reads the row
+/// built so far, never the scope's. With its parameters and its errors.
+fn trait_row(
+    sc: SigCx,
+    io: &mut ItemOut,
+    (mid, item, id): (ModId, &ItemId, TraitId),
+    t: &TraitForm,
+    mut row: TraitDecl,
+) -> (TraitDecl, Vec<Sym>, Vec<Msg>) {
+    let TraitHeadOut {
+        tgen,
+        defaults,
+        wheres,
+        assoc_bounds,
+        supers,
+        errors,
+    } = trait_head(sc, io, mid, item, t);
+    row.defaults = defaults;
+    row.wheres = wheres;
+    row.assoc = t
+        .assoc
+        .iter()
+        .map(|a| io.syms.text(a.name).to_string())
+        .collect();
+    let row_of = |tr: TraitId| if tr == id { &row } else { sc.items.t(tr) };
+    let assoc_bounds = (assoc_bounds.into_iter())
+        .map(|(p, r)| {
+            // Defaults fill the bound's parameters; its associated types are the chosen type's.
+            let t = row_of(r.tr);
+            let n = r.args.len().max(t.defaults.len() - t.assoc.len());
+            let mut r = super::members::with_defaults_from(&t.defaults, r, &Ty::Param(p));
+            r.args.truncate(n);
+            (p, r)
+        })
+        .collect();
+    let supers = (supers.into_iter())
+        .map(|r| super::hidden::super_of(row_of(r.tr), r, t.alias))
+        .collect();
+    row.assoc_bounds = assoc_bounds;
+    row.supers = supers;
+    (row, tgen, errors)
 }
 
 /// Trait form `t`'s [`TraitHeadOut`] in module `mid`.

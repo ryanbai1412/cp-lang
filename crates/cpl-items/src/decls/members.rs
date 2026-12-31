@@ -52,8 +52,16 @@ pub fn self_fits(items: &dyn Items, consts: Option<&dyn ConstInts>, f: FnId, rec
 }
 
 /// `r` with its trait's defaulted arguments filled in for `self_ty`.
-pub fn with_defaults(items: &dyn Items, mut r: TraitRef, self_ty: &Ty) -> TraitRef {
-    let defaults = &items.t(r.tr).defaults;
+pub fn with_defaults(items: &dyn Items, r: TraitRef, self_ty: &Ty) -> TraitRef {
+    with_defaults_from(&items.t(r.tr).defaults, r, self_ty)
+}
+
+/// `r` with `defaults`, its trait's, filled in for `self_ty`.
+pub(super) fn with_defaults_from(
+    defaults: &[Option<Ty>],
+    mut r: TraitRef,
+    self_ty: &Ty,
+) -> TraitRef {
     while let Some(Some(t)) = defaults.get(r.args.len()) {
         let mut tys = vec![self_ty.clone()];
         tys.extend(r.args.iter().cloned());
