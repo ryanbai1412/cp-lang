@@ -11,13 +11,18 @@
 # Disjoint nextest selectors. Any new test outside the specialized groups
 # belongs to harness (cpl-cases-bin) or workspace (other crates).
 [partitions]
-workspace = 3
 harness = 3
 driver = 3
 recovery = 2
 
+# These packages own whole jobs. Exclude them from the catch-all build
+# as well as the test filter so the same test binaries aren't linked again.
+[packages]
+api = ["cpl-api"]
+tools = ["cpl-cli", "cpl-lsp"]
+driver = ["cpl-driver"]
+
 [rust]
-driver = 'binary_id(=cpl-driver)'
 recovery = 'binary_id(=cpl-cases-bin::recovery_mutants)'
 catalogue = 'binary_id(=cpl-cases-bin::catalogue) or binary_id(=cpl-cases-bin::editor_sweep)'
 ports = 'binary_id(=cpl-cases-bin::corpus_ports)'

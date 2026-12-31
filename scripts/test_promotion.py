@@ -19,7 +19,7 @@ from test_map import matrix, selectors
 class Coverage(unittest.TestCase):
     def test_every_group_is_scheduled_with_all_its_parts(self):
         registry = tomllib.loads(Path("tests/suites.toml").read_text())
-        groups = selectors(registry["rust"])
+        groups = selectors(registry)
         jobs = matrix(groups, registry["partitions"])["include"]
         self.assertEqual({j["group"] for j in jobs}, groups.keys() - {"cases", "editor", "nightly", "ignored"})
         for group, count in registry["partitions"].items():

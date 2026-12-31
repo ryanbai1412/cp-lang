@@ -26,28 +26,39 @@ class Test:
     suite: str = ""
 
 
-def selectors(groups):
+@dataclass(frozen=True)
+class Selector:
+    expr: str
+    scope: list[str]
+
+
+def selectors(registry):
+    groups = registry["rust"]
     # Ignored tests are orthogonal to every ordinary nextest filter.
     explicit = [f"({v})" for k, v in groups.items() if k != "ignored"]
     remaining = "not (" + " or ".join(explicit) + ")"
-    # Keep the harness's many integration binaries off the general workspace
-    # runners. A new binary in either scope still has exactly one owner.
-    return {**groups, "harness": f"package(=cpl-cases-bin) and {remaining}",
-            "workspace": f"not package(=cpl-cases-bin) and {remaining}"}
-
-
-def selection(group, expr):
-    scope = {
-        "harness": ["-p", "cpl-cases-bin"],
-        "workspace": ["--workspace", "--exclude", "cpl-cases-bin"],
+    scopes = {
         "cases": ["-p", "cpl-cases-bin", "--test", "programs"],
         "editor": ["-p", "cpl-cases-bin", "--test", "diag_spans"],
-        "driver": ["-p", "cpl-driver", "--lib"],
         "ports": ["-p", "cpl-cases-bin", "--test", "corpus_ports"],
         "catalogue": ["-p", "cpl-cases-bin", "--test", "catalogue", "--test", "editor_sweep"],
         "recovery": ["-p", "cpl-cases-bin", "--test", "recovery_mutants"],
-    }.get(group, ["--workspace"])
-    return [*scope, "-E", expr, "--run-ignored", "only" if group == "ignored" else "default"]
+    }
+    result = {name: Selector(expr, scopes.get(name, ["--workspace"])) for name, expr in groups.items()}
+    workspace = ["--workspace"]
+    for name, packages in {**registry["packages"], "harness": ["cpl-cases-bin"]}.items():
+        scope = []
+        for package in packages:
+            scope.extend(["-p", package])
+            workspace.extend(["--exclude", package])
+        result[name] = Selector(remaining, scope)
+    result["workspace"] = Selector(remaining, workspace)
+    return result
+
+
+def selection(group, selector):
+    ignored = "only" if group == "ignored" else "default"
+    return [*selector.scope, "-E", selector.expr, "--run-ignored", ignored]
 
 
 def discover(*args):
@@ -62,10 +73,10 @@ def partition(groups, parts=None):
     """Check the exact selectors used for execution against independent workspace discovery."""
     all_tests = discover("--workspace")
     assigned = {}
-    for group, expr in groups.items():
+    for group, selector in groups.items():
         count = (parts or {}).get(group, 1)
         for i in range(1, count + 1):
-            args = selection(group, expr)
+            args = selection(group, selector)
             if count > 1:
                 args += ["--partition", f"hash:{i}/{count}"]
             selected = discover(*args)
@@ -135,7 +146,7 @@ def cases():
 
 
 def inventory(registry):
-    yield from rust_tests(selectors(registry["rust"]))
+    yield from rust_tests(selectors(registry))
     yield from cases()
     for suite in registry["suite"]:
         when = {"H": "hook", "F": "fast", "C": "main", "N": "nightly", "S": "site"}[suite["tier"]]
@@ -199,7 +210,7 @@ def run_group(groups, group, part, archive=None):
         # The case runner locates cpl-harness at Cargo's compile-time path.
         # Restore the archive at the same path on this fresh runner.
         cmd += ["--archive-file", archive, "--extract-to", ".", "--extract-overwrite",
-                "-E", groups[group]]
+                "-E", groups[group].expr]
     else:
         cmd += selection(group, groups[group])
     if part:
@@ -279,7 +290,7 @@ def main():
     if args.archive_file and args.ci != "cases":
         parser.error("--archive-file requires --ci cases")
     registry = tomllib.loads(Path("tests/suites.toml").read_text())
-    groups = selectors(registry["rust"])
+    groups = selectors(registry)
     if args.matrix:
         print(json.dumps(matrix(groups, registry["partitions"])))
         return
