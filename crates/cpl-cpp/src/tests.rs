@@ -575,6 +575,36 @@ fn storage_releases_cells_only_when_they_are_not_plain() {
     assert_eq!(String::from_utf8_lossy(&out.stdout), "3 1\n");
 }
 
+/// The scope guard borrows each slot, including slots reassigned after
+/// entry. The release order is the IR's, even on an early return.
+#[test]
+#[allow(clippy::disallowed_methods)]
+fn a_scope_releases_current_values_in_order_and_a_move_empties_its_slot() {
+    let mut cpp = runtime(&Limits::default());
+    cpp.push_str(
+        r#"
+struct Slot { int id; };
+static void cpl_drop(Slot& s) { printf("%d", s.id); }
+static Slot take(bool early) {
+    Slot a{1}, b{2}, c{3};
+    auto guard = cpl_release(c, a, b);
+    b = Slot{4};
+    if (early) return cpl_take(a);
+    return cpl_take(c);
+}
+int main() {
+    Slot result = take(true);
+    cpl_drop(result);
+}
+"#,
+    );
+    let flags = ["-std=c++17", "-O2", "-x", "c++"];
+    let (bin, _) = cxx::build(cpp.as_bytes(), &flags).unwrap();
+    let out = std::process::Command::new(bin).output().unwrap();
+    assert!(out.status.success());
+    assert_eq!(out.stdout, b"3041");
+}
+
 #[test]
 fn a_judge_file_starts_with_its_source_and_the_comment_ends_where_it_should() {
     let version = "0.3.0-edge+0123456789ab";

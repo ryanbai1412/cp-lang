@@ -70,7 +70,8 @@ pub fn parts_with_stack(
     let program: Vec<&C> = out.iter().map(|(_, c)| c).collect();
     let runtime = glue::used(&runtime::pieces(limits), &program);
     out.insert(0, ("runtime".to_string(), runtime));
-    let spelling = tokens::spelling(&out.iter().map(|(_, c)| c).collect::<Vec<_>>(), style);
+    let mut parts: Vec<_> = out.iter_mut().map(|(_, c)| c).collect();
+    let spelling = tokens::prepare(&mut parts, style);
     // The macros go after the headers, which must not see them, and before any use.
     let runtime = &mut out[0].1 .0;
     let heads = (runtime.iter())

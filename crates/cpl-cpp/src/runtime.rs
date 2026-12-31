@@ -80,9 +80,21 @@ template <class T> struct cpl_lent { T v; };
 "##,
     ),
     (
+        &["cpl_take"],
+        r##"template <class T> static T cpl_take(T& x) { return std::exchange(x, {}); }
+"##,
+    ),
+    (
         &["cpl_exit"],
         r##"template <class F> struct cpl_exit { F f; ~cpl_exit() { f(); } };
 template <class F> cpl_exit(F) -> cpl_exit<F>;
+"##,
+    ),
+    (
+        &["cpl_release"],
+        r##"template <class... T> static auto cpl_release(T&... xs) {
+    return cpl_exit{[&] { (cpl_drop(xs), ...); }};
+}
 "##,
     ),
 ];

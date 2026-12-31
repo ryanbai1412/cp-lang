@@ -504,7 +504,7 @@ impl Emit<'_> {
             EK::Copy(p) if self.stores(&e.ty) => c!("cpl_clone({})", self.place(p)),
             EK::Copy(p) => self.place(p),
             // A move leaves its place empty, so a release of the place later releases nothing.
-            EK::Move(p) if self.stores(&e.ty) => c!("std::exchange({}, {{}})", self.place(p)),
+            EK::Move(p) if self.stores(&e.ty) => c!("cpl_take({})", self.place(p)),
             EK::Move(p) => self.place(p),
             EK::Lent(p) => c!("{}{{{}}}", ty(), self.place(p)),
             EK::AddrOf(p) => c!("(&{})", self.place(p)),

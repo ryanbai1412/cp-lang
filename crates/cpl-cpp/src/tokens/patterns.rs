@@ -1,0 +1,143 @@
+//! Print repeated definitions with a function-like macro. Expansion must give
+//! exactly the tokens we started with, including each instance's own name.
+use super::{c, joined, print, Spelling, Style, Tok, C, COMPACT_WIDTH};
+use std::collections::BTreeMap;
+
+/// Only single tokens which cannot contain a comma or expand as a macro
+/// may vary. Never take an argument from inside a literal or directive.
+fn fixed(t: &Tok) -> Option<&Tok> {
+    match t {
+        Tok::Name(_) => None,
+        Tok::Word(w) if w.starts_with(|c: char| c.is_ascii_digit()) => None,
+        Tok::Word(_) | Tok::Punct(_) | Tok::Lit(_) | Tok::Pre(_) | Tok::Nl | Tok::Comment(_) => {
+            Some(t)
+        }
+    }
+}
+
+/// Each fn is a separate part starting with its readable name as a
+/// comment. Leave all other parts alone, including the runtime headers.
+fn groups(parts: &[&mut C]) -> Vec<Vec<usize>> {
+    let mut groups = BTreeMap::new();
+    for (i, part) in parts.iter().enumerate() {
+        let [Tok::Comment(_), body @ ..] = &part.0[..] else {
+            continue;
+        };
+        if body.len() > COMPACT_WIDTH || body.iter().any(|t| matches!(t, Tok::Pre(_))) {
+            continue;
+        }
+        let key: Vec<_> = body.iter().map(fixed).collect();
+        groups.entry(key).or_insert_with(Vec::new).push(i);
+    }
+    groups.into_values().filter(|g| g.len() > 1).collect()
+}
+
+pub(super) fn share(
+    parts: &mut [&mut C],
+    spelling: &Spelling,
+    mut free: impl Iterator<Item = String>,
+) {
+    let mut params = Vec::new();
+    for group in groups(parts) {
+        let name = free.next().expect("unbounded names");
+        let mut body = parts[group[0]].0.clone();
+        let mut args = vec![Vec::new(); group.len()];
+        let mut columns = BTreeMap::new();
+        // Equal columns share a parameter. The two occurrences of a type
+        // name, for example, must agree in every member of this group.
+        for (i, token) in body.iter_mut().enumerate().skip(1) {
+            if fixed(token).is_some() || group.iter().all(|&j| parts[j].0[i] == *token) {
+                continue;
+            }
+            let column: Vec<_> = group.iter().map(|&j| &parts[j].0[i]).collect();
+            let next = columns.len();
+            let k = *columns.entry(column).or_insert_with(|| {
+                for (row, &j) in args.iter_mut().zip(&group) {
+                    row.push(C(vec![parts[j].0[i].clone()]));
+                }
+                next
+            });
+            if k == params.len() {
+                params.push(free.next().expect("unbounded names"));
+            }
+            *token = Tok::Word(params[k].clone());
+        }
+        let signature = params[..columns.len()].join(",");
+        let compact = |c: &C| print(c, Style::Compact, spelling, &mut 0);
+        let def = format!("#define {name}({signature}) {}", compact(&C(body)));
+        if def.len() > COMPACT_WIDTH || def.contains('\n') {
+            continue;
+        }
+        let mut calls: Vec<_> = args
+            .iter()
+            .map(|row| c!("{}({})", name.as_str(), joined(row, ",")))
+            .collect();
+        let old: usize = group.iter().map(|&i| compact(parts[i]).len()).sum();
+        let new: usize = calls.iter().map(|c| compact(c).len()).sum();
+        // The directive needs its own line, at most two extra newlines.
+        if new + def.len() + 2 < old {
+            calls[0].0.insert(0, Tok::Pre(def));
+            for (&i, call) in group.iter().zip(calls) {
+                *parts[i] = call;
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tokens::{prepare, text, Name};
+
+    #[test]
+    #[allow(clippy::disallowed_methods)]
+    fn expansion_preserves_each_name_literal_and_repeated_argument() {
+        let mut parts = Vec::new();
+        for i in 0..5 {
+            let mut part = C(vec![Tok::Comment(format!("function {i}"))]);
+            let f = Name::Fn(i);
+            let v = Name::Local(i);
+            // The two numbers agree in the first definition alone.
+            part.push(c!(
+                "constexpr int {}(int {}) {{ return {} * {} + {} + sizeof(\"x,y\"); }}",
+                f,
+                v,
+                v,
+                text(i + 1),
+                text(2 * i + 1)
+            ));
+            parts.push(part);
+        }
+        let mut check = C::default();
+        for i in 0..5 {
+            check.push(c!(
+                "static_assert({}(3) == {});",
+                Name::Fn(i),
+                text(5 * i + 8)
+            ));
+        }
+        check.push("int main() {}");
+        parts.push(check);
+        let original = parts.clone();
+        prepare(&mut parts.iter_mut().collect::<Vec<_>>(), Style::Readable);
+        assert_eq!(parts, original);
+        let s = prepare(&mut parts.iter_mut().collect::<Vec<_>>(), Style::Compact);
+        assert!(matches!(parts[0].0.first(), Some(Tok::Pre(_))));
+        let mut code = s.defines();
+        for part in parts {
+            code.push(part);
+        }
+        let source = print(&code, Style::Compact, &s, &mut 0);
+        crate::cxx::build(source.as_bytes(), &["-std=c++17", "-x", "c++"]).unwrap();
+    }
+
+    #[test]
+    fn a_directive_or_oversize_definition_stays_out_of_macros() {
+        for fragment in ["#define x 1\n".to_string(), "x();".repeat(COMPACT_WIDTH)] {
+            let mut part = C(vec![Tok::Comment("f".to_string())]);
+            part.push(fragment.as_str());
+            let mut other = part.clone();
+            assert!(groups(&[&mut part, &mut other]).is_empty());
+        }
+    }
+}

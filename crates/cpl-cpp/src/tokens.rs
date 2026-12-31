@@ -4,6 +4,8 @@
 //! lexed here; the program's C++ is never re-read.
 use std::collections::{BTreeMap, BTreeSet};
 
+mod patterns;
+
 /// A name the printer makes up, spelled only at assembly.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum Name {
@@ -15,7 +17,7 @@ pub(crate) enum Name {
     Union(usize),
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum Tok {
     /// A keyword, a runtime or library name, or a number.
     Word(String),
@@ -229,7 +231,8 @@ impl Spelling {
 /// `S4`), `Compact` as the shortest identifiers free in the file, the most used first. In
 /// `Compact` a word (a keyword or library name) the file says often enough gets a
 /// macro too: only where its uses save more than its `#define` line costs.
-pub(crate) fn spelling(parts: &[&C], style: Style) -> Spelling {
+/// Repeated definitions can then share a macro, using the remaining free names.
+pub(crate) fn prepare(parts: &mut [&mut C], style: Style) -> Spelling {
     let mut uses: BTreeMap<Name, usize> = BTreeMap::new();
     let mut words: BTreeMap<&str, usize> = BTreeMap::new();
     let mut directives = BTreeSet::new();
@@ -301,6 +304,7 @@ pub(crate) fn spelling(parts: &[&C], style: Style) -> Spelling {
         }
         free.next();
     }
+    patterns::share(parts, &out, free);
     out
 }
 
@@ -569,10 +573,10 @@ mod tests {
 
     #[test]
     fn only_private_names_outside_directives_are_renamed_directly() {
-        let c = C::from(
+        let mut c = C::from(
             "#define CPL_L static inline\n#define a cpl_keep\nCPL_L int cpl_f() { return cpl_keep + CPL_LIMIT; }\n",
         );
-        let s = spelling(&[&c], Style::Compact);
+        let s = prepare(&mut [&mut c], Style::Compact);
         assert!(s.defines().0.is_empty());
         assert_ne!(s.words["cpl_f"], "a");
         assert_ne!(s.words["CPL_LIMIT"], s.words["cpl_f"]);
@@ -584,13 +588,14 @@ mod tests {
             )),
             "{text}"
         );
-        assert!(spelling(&[&c], Style::Readable).words.is_empty());
+        assert!(prepare(&mut [&mut c], Style::Readable).words.is_empty());
     }
 
     #[test]
     fn a_word_said_often_enough_gets_a_macro_and_one_said_once_does_not() {
-        let c = C::from("int64_t f(int64_t a, int64_t b, int64_t c, int64_t d) { return memcpy; }");
-        let s = spelling(&[&c], Style::Compact);
+        let mut c =
+            C::from("int64_t f(int64_t a, int64_t b, int64_t c, int64_t d) { return memcpy; }");
+        let s = prepare(&mut [&mut c], Style::Compact);
         assert_eq!(
             s.words.get("int64_t").map(String::len),
             Some(1),

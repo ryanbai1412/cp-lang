@@ -154,15 +154,19 @@ pub(crate) fn glue(e: &mut Emit, s: &mut C) {
 /// The release of the locals `f` owns when it leaves, on every way out (`Func::drops`). A local
 /// that is no param and that the body never `named` holds its empty value, so releases nothing.
 pub(crate) fn releases(f: &Func<CTy>, used: &BTreeSet<usize>) -> C {
-    let mut drops = C::default();
+    let mut drops = Vec::new();
     for l in f.drops.iter() {
         if used.contains(l) || f.params.iter().any(|(p, _)| p == l) {
-            drops.push(c!("cpl_drop({});", Name::Local(*l)));
+            drops.push(C::from(Name::Local(*l)));
         }
     }
     let mut s = C::default();
-    if !drops.0.is_empty() {
-        stmt!(s, "cpl_exit cpl_rel{{[&] {{ {} }}}};", drops);
+    if !drops.is_empty() {
+        stmt!(
+            s,
+            "auto cpl_rel = cpl_release({});",
+            crate::tokens::joined(&drops, ",")
+        );
     }
     s
 }
@@ -260,7 +264,7 @@ impl<'a> Emit<'a> {
         let mut head = C::default();
         if !lend && self.drops.get().contains(&var) {
             let l = crate::tokens::Name::Local(var);
-            stmt!(head, "cpl_exit cpl_item{{[&] {{ cpl_drop({}); }}}};", l);
+            stmt!(head, "auto cpl_item = cpl_release({});", l);
         }
         head
     }
