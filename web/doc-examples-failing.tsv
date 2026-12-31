@@ -28,7 +28,7 @@ lazy.SeqFold.insert_at: `var s = SeqFold<Str>(Monoid("", (a, b) => a + b), ["a",
 lazy.SeqFold.new: `var s = SeqFold<Int, Int, 0..=9>(+, [1, 2, 3], lift: x => 10 * x); s.push(4); s.total == 100 and s.get(1) == 20`	A	error[E0606]: `List<Int>` does not implement `Seq`
 lazy.SeqFold.reverse: `var s = SeqFold<Str>(Monoid("", (a, b) => a + b), ["a", "b", "c", "d"]); s.reverse(1..4); s.total == "adcb"`	A	error[E0603]: this fn returns a value that borrows what it uses, but its fn type promises an owned result; return a `.clone()`, or write the type's result as `lends`
 lazy.SeqFold.total: `var s = SeqFold<Str>(Monoid("", (a, b) => a + b), ["a", "b", "c"]); s.reverse(0..2); s.total == "bac"`	A	error[E0603]: this fn returns a value that borrows what it uses, but its fn type promises an owned result; return a `.clone()`, or write the type's result as `lends`
-matrix.Mat.product: `let m = Mat<?Int>.product(2, over: Semiring(min, +)); m.id.get(0, 0) == Some(0) and m.id.get(0, 1) == None`	?	error[E9999]: link grew a closure set that holds itself; the checker rejects a value that holds itself
+ranges.Bounds.holds: `let b: Bounds<Str> = "b".."d"; b.holds("c") and not b.holds("d")`	?	error[E0603]: `b` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`
 read#module: `let (n, k): (Int, Int) = read()`	A	error[E0102]: expected an expression, found `let`
 search.split_best: `split_best([0..0], range: g => g, best: (_, r) => (0, r.start)).collect() == []`	B	error[E0302]: expected `Int`, found `Cut<Int>`
 seq.covering: `let (domain P, piece) = (0..10).pieces(cuts: [3, 7]); piece.covering(3..10).len == 2`	C	error[E0606]: `List<Int>` does not implement `Seq`

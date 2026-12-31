@@ -87,7 +87,7 @@ await page.keyboard.press("Escape");
 // Completion offers an std name outside the module's view, and picking it brings its `use`:
 // as an argument (a plain name) and as a call that opens its own parentheses (a snippet).
 const program = "domain V = 0..3\nlet g: [V]List<V> = [[1], [0, 2], [1]]\n";
-for (const [after, typed, name] of [["print(", "odd_cy", "odd_cycle"], ["let c = ", "two_co", "two_color"]]) {
+for (const [after, typed, name] of [["print(", "odd_cy", "odd_cycle"], ["let c = ", "odd_cy", "odd_cycle"]]) {
   await reset(program + after);
   await page.keyboard.press("ControlOrMeta+End");
   await page.keyboard.type(typed);

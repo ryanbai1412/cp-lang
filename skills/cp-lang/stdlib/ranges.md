@@ -56,4 +56,4 @@ Fields: `lo: T`, `hi: T`, `through: Bool`, `by: Int`.
 ## Functions
 
 - `fn range_of<D: Domain>(lo: Int, hi: Int, step: Int, through: Bool = false) -> Range<D>` — `lo..hi by step`; empty when `lo` is past `hi` (R04.4.29).
-- `fn bounds_of<K: Ord>(lo: ?K, hi: ?K, through: Bool) -> lends Bounds<K>` — `lo..hi` where a `Bounds<K>` is wanted: the ends as written, `None` for one left out.
+- `fn bounds_of<K: Ord>(lo: ?K, hi: ?K, through: Bool) -> lends Bounds<K>` — \(O(1)\); `lo..hi` where a `Bounds<K>` is wanted: the ends as written, `None` for one left out.

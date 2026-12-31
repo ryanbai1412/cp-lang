@@ -2929,6 +2929,8 @@ pub struct SortedRange<K: Ord + Clone>:
 /// The entries of a `SortedMap` whose key is inside a range, made by `range(r)`. A view: it
 /// stores the bounds and lends the map, and allocates nothing. `for (k, v) in m.range(r)` walks
 /// `each()`. `n` is the map's `len`, `k` the number of entries visited.
+///
+/// example: `var m: SortedMap<Int, Str> = SortedMap(); m.set(1, "a"); m.set(4, "d"); m.range(2..).len == 1`
 pub struct SortedMapRange<K: Ord + Clone, V>:
     map: SortedMap<K, V>
     lo: ?K

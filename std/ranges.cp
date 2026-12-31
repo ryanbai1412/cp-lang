@@ -115,6 +115,9 @@ pub struct Bounds<K: Ord>(pub lo: ?K, pub hi: ?K, pub hi_in: Bool):
         true
 
 /// `lo..hi` where a `Bounds<K>` is wanted: the ends as written, `None` for one left out.
+///
+/// cost: \(O(1)\)
+/// example: `let b: Bounds<Int> = bounds_of(Some(2), None, false); b.holds(9) and not b.holds(1)`
 @role(bounds_literal)
 pub fn bounds_of<K: Ord>(lo: ?K, hi: ?K, through: Bool) -> lends Bounds<K> = Bounds(lo, hi, through)
 
