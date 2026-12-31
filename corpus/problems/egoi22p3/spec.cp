@@ -20,7 +20,7 @@ let rest = g.only(v => v != home)
 var parts = Dsu<V>()
 for e in edges if e.u != home and e.v != home: parts.unite(e.u, e.v)
 // One tree per component of `rest`; `home` has no arcs there, so it is a tree of its own.
-let forest = Rooted.forest(rest, from: [home] + g[home].distinct(by: v => parts.find(v)))
+let forest = Rooted.forest(rest, from: [home] + g[home].distinct(by: v => parts.root(v)))
 
 // Children before parents: each vertex pairs the friends left open below it through
 // itself and passes at most one up.

@@ -50,7 +50,7 @@ for p in P:
 
 var across: [Side]List<Side> = []
 for w in W:
-    let (a, b) = (faces.find(side(w, true)), faces.find(side(w, false)))
+    let (a, b) = (faces.root(side(w, true)), faces.root(side(w, false)))
     for (x, y) in [(a, b), (b, a)]: across[x].push(y)
 
 var wet_at: [Side]?Int = None
@@ -60,7 +60,7 @@ for p in P.sort(by: p => (pts[p].x, pts[p].y)):
     // outside is the face turning counter-clockwise from its north wall, or
     // from its east wall if it has no north wall.
     let start = [North, East].first_some(d => out[p, d]) else: continue
-    let f = faces.find(start)
+    let f = faces.root(start)
     if wet_at[f] != None: continue
     wet_at[f] = 0
     queue.push(f)
@@ -71,7 +71,7 @@ for p in P.sort(by: p => (pts[p].x, pts[p].y)):
                 queue.push(b)
 
 let standing = [
-    w for w in W if wet_at[faces.find(side(w, true))] == wet_at[faces.find(side(w, false))]
+    w for w in W if wet_at[faces.root(side(w, true))] == wet_at[faces.root(side(w, false))]
 ]
 print(standing.len)
 for w in standing: print(w)

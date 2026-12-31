@@ -81,7 +81,7 @@ fn build(s: Span):
     rep[s] = rep[left]
 
 build((Int(Pin.first!), Int(Pin.last!)))
-let described = [(joins.find(p), p) for p in Pin if joins.find(p) != p]
+let described = [(joins.root(p), p) for p in Pin if joins.root(p) != p]
 print(queries)
 print(described.len)
 for (a, b) in described: print(a, b)

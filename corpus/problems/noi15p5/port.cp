@@ -28,12 +28,12 @@ var pairs = 0
 var best: ?Int = None
 
 fn join(a0: Rank, b0: Rank):
-    let (a, b) = (groups.find(a0), groups.find(b0))
+    let (a, b) = (groups.root(a0), groups.root(b0))
     pairs += groups.size(a) * groups.size(b)
     let corner = max(lo[a] * lo[b], lo[a] * hi[b], hi[a] * lo[b], hi[a] * hi[b])
     best = max(best ?? corner, corner)
     groups.unite(a, b)
-    let root = groups.find(a)
+    let root = groups.root(a)
     (lo[root], hi[root]) = (min(lo[a], lo[b]), max(hi[a], hi[b]))
 
 // lcp[j] is the common prefix of ranks j and j + 1

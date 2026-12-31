@@ -96,12 +96,12 @@ fn link(i: C, j: C):
     if not colour.same(node_of(i), node_of(j)): let _ = colour.unite(node_of(i), node_of(j))
 
 while not C.all(i => colour.same(node_of(i), node_of(C.first!))):
-    let roots = [u for u in Node if colour.find(u).root == u]
+    let roots = [u for u in Node if colour.root(u).root == u]
     var comp: [Node]Int = 0
     for (k, r) in roots.items: comp[r] = k
     let v = roots.len
     var best: [0..v]?(gap: (num: Int, den: Int), i: C, j: C) = None
-    let cc_of = [C] i => comp[colour.find(node_of(i)).root]
+    let cc_of = [C] i => comp[colour.root(node_of(i)).root]
     fn sweep(order: List<C>, sign: Int):
         var hulls = [Hull.new() for _ in 0..2 * v]
         for i in order:

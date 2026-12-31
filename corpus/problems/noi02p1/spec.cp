@@ -8,7 +8,7 @@ enum Cmd = M(i: 1..=30000, j: 1..=30000) | C(i: 1..=30000, j: 1..=30000)
 var line = PotentialDsu<Ship>()
 var head: [Ship]?Ship = None
 fn front(v: Ship) -> Ship:
-    let r = line.find(v).root
+    let r = line.root(v).root
     head[r] ?? r
 let t = read<1..=500_000>()
 for cmd in read<[t]Cmd>():
@@ -16,5 +16,5 @@ for cmd in read<[t]Cmd>():
         M(i, j) =>
             let (fi, fj) = (front(Ship(i)), front(Ship(j)))
             line.unite(fj, fi, line.size(Ship(j)))
-            head[line.find(fi).root] = Some(fj)
+            head[line.root(fi).root] = Some(fj)
         C(i, j) => print(line.diff(Ship(i), Ship(j)).map(d => abs(d) - 1) ?? -1)

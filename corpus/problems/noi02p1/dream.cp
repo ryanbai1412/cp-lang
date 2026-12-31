@@ -10,7 +10,7 @@ let t = read<1..=500_000>()
 for cmd in read<[t]Cmd>():
     match cmd:
         M(i, j) =>
-            let (fi, fj) = (front[line.find(i).root], front[line.find(j).root])
+            let (fi, fj) = (front[line.root(i).root], front[line.root(j).root])
             line.unite(fj, fi, diff: line.size(j))
-            front[line.find(i).root] = fj
+            front[line.root(i).root] = fj
         C(i, j) => print(line.diff(i, j).map(d => abs(d) - 1) ?? -1)

@@ -28,7 +28,7 @@ var sets = Dsu<U>()
 var top = [U] u => Node(u.ord)
 for (e, edge) in edges.items:
     let (su, sv) = (sets.size(edge.u), sets.size(edge.v))
-    let (tu, tv) = (top[sets.find(edge.u)], top[sets.find(edge.v)])
+    let (tu, tv) = (top[sets.root(edge.u)], top[sets.root(edge.v)])
     let joined = Node(n + e)
     cut[tu] = Some(Cut(edge.w * sv, su, joined))
     cut[tv] = Some(Cut(edge.w * su, sv, joined))

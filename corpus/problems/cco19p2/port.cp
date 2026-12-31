@@ -19,7 +19,7 @@ let g: [Row, Col]Char = read()
 var objects = Dsu<Cell>()
 for p in Cell if g[p] == '#':
     for q in p.adj4 if g[q] == '#': objects.unite(p, q)
-fn object(p: Cell) -> Cell = objects.find(p)
+fn object(p: Cell) -> Cell = objects.root(p)
 
 // in each column the lowest '#' is its height above the floor, each next one `w` rows above the last
 var floor: List<(Cell, Int)> = []

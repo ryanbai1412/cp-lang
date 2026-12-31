@@ -34,7 +34,7 @@ var sides = ParityDsu<Pos>()
 // the earliest position of each component leads it
 var lead: [Pos]?Pos = None
 for i in Pos:
-    let r = sides.find(i).root
+    let r = sides.root(i).root
     if lead[r] == None: lead[r] = i
 
 var (stack1, stack2) = (List<Int>(), List<Int>())
@@ -56,7 +56,7 @@ fn pop_due():
 if sides.consistent:
     for i in Pos:
         pop_due()
-        if sides.diff(lead[sides.find(i).root]!, i)!:
+        if sides.diff(lead[sides.root(i).root]!, i)!:
             stack2.push(a[i])
             script.push('c')
         else:
