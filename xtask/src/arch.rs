@@ -16,6 +16,11 @@ const MAX_FILE_LINES: usize = 800;
 const MAX_FN_LINES: usize = 80;
 
 pub fn main(root: &Path, args: &[String]) -> bool {
+    if let [flag, tree, rest @ ..] = args {
+        if flag == "--root" {
+            return main(Path::new(tree), rest);
+        }
+    }
     let mut base = None;
     let (mut fix, mut seed) = (false, false);
     let mut it = args.iter();
@@ -24,6 +29,8 @@ pub fn main(root: &Path, args: &[String]) -> bool {
             "--base" => base = it.next().cloned(),
             "--fix" => fix = true,
             "--seed" => seed = true,
+            "--near" => return near(root),
+            "--staged" => return staged(root, it.as_slice()),
             other => {
                 eprintln!("arch: unknown argument {other}");
                 return false;
@@ -31,6 +38,52 @@ pub fn main(root: &Path, args: &[String]) -> bool {
         }
     }
     check(root, base.as_deref(), fix, seed)
+}
+
+/// `arch --staged`: the checks on what the commit holds, not on the working tree, so an
+/// unstaged edit or untracked file neither fails nor passes an unrelated commit (the commit
+/// hook). With nothing unstaged that is this tree; else the index is checked out under
+/// `target/staged-tree` and checked there, git still reading this repository and its index.
+fn staged(root: &Path, rest: &[String]) -> bool {
+    let Some(tree) = staged_tree(root) else {
+        eprintln!("arch: could not check out the staged tree");
+        return false;
+    };
+    if tree == root {
+        return main(root, rest);
+    }
+    let Some(git_dir) = crate::output(root, "git", &["rev-parse", "--absolute-git-dir"]) else {
+        return false;
+    };
+    let exe = std::env::current_exe().expect("the running xtask");
+    let status = std::process::Command::new(exe)
+        .args(["arch", "--root"])
+        .arg(&tree)
+        .args(rest)
+        .env("GIT_DIR", git_dir.trim())
+        .env("GIT_WORK_TREE", &tree)
+        .status();
+    status.is_ok_and(|s| s.success())
+}
+
+/// The tree a commit would hold: `root` itself when it has no unstaged edit and no untracked
+/// file, else the index written out under `target/staged-tree`.
+fn staged_tree(root: &Path) -> Option<std::path::PathBuf> {
+    let unstaged = crate::output(root, "git", &["diff", "--name-only"])?;
+    let untracked = crate::output(root, "git", &["ls-files", "--others", "--exclude-standard"])?;
+    if unstaged.trim().is_empty() && untracked.trim().is_empty() {
+        return Some(root.to_path_buf());
+    }
+    let tree = root.join("target/staged-tree");
+    let _ = std::fs::remove_dir_all(&tree);
+    std::fs::create_dir_all(&tree).ok()?;
+    let prefix = format!("{}/", tree.display());
+    crate::run(
+        root,
+        "git",
+        &["checkout-index", "-a", &format!("--prefix={prefix}")],
+    )
+    .then_some(tree)
 }
 
 pub fn check(root: &Path, base: Option<&str>, fix: bool, seed: bool) -> bool {
@@ -388,6 +441,77 @@ fn add(f: &mut Found, rule: &str, key: String, n: usize) {
     }
 }
 
+/// The size-capped measures of a compiler crate's file: its lines and each fn's, with the cap.
+fn sizes(key: &str, text: &str, code: &str) -> Vec<(&'static str, String, usize, usize)> {
+    let mut out = vec![(
+        "file-lines",
+        key.to_string(),
+        text.lines().count(),
+        MAX_FILE_LINES,
+    )];
+    for (fname, n) in fn_lengths(code) {
+        out.push(("fn-lines", format!("{key}::{fname}"), n, MAX_FN_LINES));
+    }
+    out
+}
+
+/// `arch --near`: every file and fn within a tenth of its size cap (or of its allowance, when
+/// over the cap), so a change splits it before the commit hook refuses the change that crosses.
+fn near(root: &Path) -> bool {
+    let Ok(arch) = std::fs::read_to_string(root.join("arch.toml"))
+        .map_err(|e| e.to_string())
+        .and_then(|t| Arch::parse(&t))
+    else {
+        eprintln!("arch: arch.toml does not parse");
+        return false;
+    };
+    let allowed =
+        allow::parse(&std::fs::read_to_string(root.join("arch-allow.toml")).unwrap_or_default());
+    let mut rows = Vec::new();
+    for (name, c) in ws::crates(root) {
+        if !arch
+            .layers
+            .get(&name)
+            .is_some_and(|l| l.rank <= DRIVER_RANK)
+        {
+            continue;
+        }
+        for file in ws::sources(&c.dir) {
+            let Ok(text) = std::fs::read_to_string(&file) else {
+                continue;
+            };
+            let key = file
+                .strip_prefix(root)
+                .unwrap_or(&file)
+                .display()
+                .to_string();
+            let code = non_test_code(&file, &text);
+            rows.extend(near_rows(&allowed, sizes(&key, &text, &code)));
+        }
+    }
+    rows.sort();
+    for (room, rule, key, n, limit) in &rows {
+        println!("{room:>4} left  {rule} {key}: {n} of {limit}");
+    }
+    eprintln!("arch: {} near their size cap", rows.len());
+    true
+}
+
+type NearRow = (usize, &'static str, String, usize, usize);
+
+fn near_rows(allowed: &Counts, sizes: Vec<(&'static str, String, usize, usize)>) -> Vec<NearRow> {
+    (sizes.into_iter())
+        .filter_map(|(rule, key, n, cap)| {
+            let limit = match allowed.get(rule).and_then(|k| k.get(&key)) {
+                Some(&a) => allowance(rule, a).max(cap),
+                None => cap,
+            };
+            let room = limit.saturating_sub(n);
+            (room * 10 <= cap && n <= limit).then_some((room, rule, key, n, limit))
+        })
+        .collect()
+}
+
 fn measure(root: &Path, arch: &Arch, crates: &BTreeMap<String, Crate>) -> Found {
     let mut f = Found::new();
     for (doc, names) in crate::doccmds::dead(root) {
@@ -546,13 +670,9 @@ fn measure(root: &Path, arch: &Arch, crates: &BTreeMap<String, Crate>) -> Found 
                         count_lines(&code, bare),
                     );
                 }
-                let n = text.lines().count();
-                if n > MAX_FILE_LINES {
-                    add(&mut f, "file-lines", key.clone(), n);
-                }
-                for (fname, n) in fn_lengths(&code) {
-                    if n > MAX_FN_LINES {
-                        add(&mut f, "fn-lines", format!("{key}::{fname}"), n);
+                for (rule, key, n, cap) in sizes(&key, &text, &code) {
+                    if n > cap {
+                        add(&mut f, rule, key, n);
                     }
                 }
             }
@@ -957,6 +1077,63 @@ fn strip_trailing_comment(line: &str) -> &str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The commit hook checks what the commit holds: a staged edit, not the unstaged one over it
+    /// nor an untracked file.
+    #[test]
+    fn the_staged_tree_is_what_the_commit_holds() {
+        let dir = std::env::temp_dir().join(format!("xtask-staged-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let git = |args: &[&str]| assert!(crate::run(&dir, "git", args), "git {args:?}");
+        git(&["init", "-q"]);
+        git(&[
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@t",
+            "commit",
+            "-q",
+            "--allow-empty",
+            "-m",
+            "a",
+        ]);
+        crate::artifact::write(dir.join("f"), "one\n").unwrap();
+        git(&["add", "f"]);
+        assert_eq!(
+            staged_tree(&dir).unwrap(),
+            dir,
+            "nothing unstaged: the tree itself"
+        );
+        crate::artifact::write(dir.join("f"), "two\n").unwrap();
+        crate::artifact::write(dir.join("new"), "x").unwrap();
+        let tree = staged_tree(&dir).unwrap();
+        assert_eq!(tree, dir.join("target/staged-tree"));
+        assert_eq!(std::fs::read_to_string(tree.join("f")).unwrap(), "one\n");
+        assert!(!tree.join("new").exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn near_lists_what_is_within_a_tenth_of_its_cap_or_allowance() {
+        let mut allowed = Counts::new();
+        allowed
+            .entry("file-lines".into())
+            .or_default()
+            .insert("big.rs".into(), 1210);
+        let sizes = vec![
+            ("file-lines", "a.rs".to_string(), 790, 800),
+            ("file-lines", "b.rs".to_string(), 700, 800),
+            ("file-lines", "big.rs".to_string(), 1190, 800),
+            ("fn-lines", "a.rs::f".to_string(), 75, 80),
+            ("fn-lines", "a.rs::g".to_string(), 60, 80),
+        ];
+        let keys: Vec<String> = near_rows(&allowed, sizes)
+            .into_iter()
+            .map(|r| r.2)
+            .collect();
+        assert_eq!(keys, ["a.rs", "big.rs", "a.rs::f"]);
+    }
 
     #[test]
     fn text_decisions_are_literal_prefix_tests_and_debug_comparisons() {

@@ -9,11 +9,11 @@ block a local commit.
 
 | Step | Budget (warm cache) | What runs |
 |---|---|---|
-| `pre-commit` hook | 3 s | `rustfmt --check` on staged `.rs` files; `xtask arch` (no compile); public-history scan on the staged diff (AGENTS.md) |
+| `pre-commit` hook | 3 s | `rustfmt --check` on staged `.rs` files; `xtask arch --staged` (on the staged tree, so unstaged work neither fails nor passes it; no compile); public-history scan on the staged diff (AGENTS.md) |
 | `commit-msg` hook | 0.1 s | subject `area: summary`, ≤ 72 chars; nothing else |
 | `pre-push` hook | none | removed: CI gates main |
 | `cargo xtask check` (local fast gate) | 60 s | arch `--fix` beside the rest; rustfmt and clippy on touched crates; one build of the affected crates' tests (every crate's on a root `Cargo.toml`, `Cargo.lock`, toolchain, `.cargo/` or `arch.toml` edit), then cpl-driver's unit tests (one warm std) and nextest `fast`; nightly times its worst warm case per phase (`check --wall`, check.wall) |
-| `cargo xtask land` | 20 s + push | fetch, rebase, `xtask arch --base origin/main`, push; on a push race, rebase and retry 3 times; a conflict only in files a pre-commit gen.toml entry writes is rewritten (`gen.py --resolve`) and the rebase goes on; on the rebased tip the pre-commit gen.toml entries rerun and what they rewrite is amended in, and the hook's checks run again, so a clone without hooks pushes nothing the hook would stop |
+| `cargo xtask land` | 20 s + push | fetch, rebase, `xtask arch --base origin/main`, the suites the change reaches (every plain nextest one in one nextest run, so one scheduler packs their tests over all cores), push; on a push race, rebase and retry 3 times; a conflict only in files a pre-commit gen.toml entry writes is rewritten (`gen.py --resolve`) and the rebase goes on; on the rebased tip the pre-commit gen.toml entries rerun and what they rewrite is amended in, and the hook's checks run again, so a clone without hooks pushes nothing the hook would stop |
 | CI `fast` (every push to main) | 8 min wall | below |
 | CI `full` (every push to main, non-blocking, cancels superseded runs) | 25 min wall | below |
 

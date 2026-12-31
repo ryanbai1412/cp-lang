@@ -3,7 +3,8 @@
 # The public-history scan, rustfmt on the staged Rust files, the docs checks (handbook prose and
 # the justfile; sub-second, so drift fails the commit that causes it) and the architecture
 # rules, which include that every command a live doc names exists (doc.commands). plan/STATUS.md
-# is rewritten and staged when stale (status.fresh), so no commit leaves it stale.
+# is rewritten and staged when stale (status.fresh), so no commit leaves it stale. The
+# architecture rules run on the staged tree, so unstaged work neither fails nor passes a commit.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 python3 scripts/guard.py
@@ -22,4 +23,4 @@ if ! out=$(python3 scripts/skill-gen.py --drift 2>&1); then
     exit 1
 fi
 python3 scripts/status.py --staged
-cargo xtask arch
+cargo xtask arch --staged
