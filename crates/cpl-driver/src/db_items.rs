@@ -603,7 +603,7 @@ impl views::Shapes for DbItems<'_> {
             <Decls as views::Shapes>::n_sets(w, s)
         })
     }
-    fn value_params(&self, s: StructId) -> &[usize] {
+    fn value_params(&self, s: StructId) -> Vec<usize> {
         self.read(Read::ShapesValueParams(s));
         <Decls as views::Shapes>::value_params(self.whole(), s)
     }
@@ -612,11 +612,11 @@ impl views::Shapes for DbItems<'_> {
             <Decls as views::Shapes>::n_params(w, s)
         })
     }
-    fn struct_defaults(&self, s: StructId) -> Option<&Vec<Option<Ty>>> {
+    fn struct_defaults(&self, s: StructId) -> Option<Vec<Option<Ty>>> {
         self.read(Read::ShapesStructDefaults(s));
         <Decls as views::Shapes>::struct_defaults(self.whole(), s)
     }
-    fn owned_params(&self, s: StructId) -> Vec<(usize, &str, Ty)> {
+    fn owned_params(&self, s: StructId) -> Vec<(usize, String, Ty)> {
         self.read(Read::ShapesOwnedParams(s));
         <Decls as views::Shapes>::owned_params(self.whole(), s)
     }
@@ -716,11 +716,11 @@ impl views::DomFacts for DbItems<'_> {
 }
 
 impl views::TypeTables for DbItems<'_> {
-    fn alias(&self, id: AliasId) -> &AliasDecl {
+    fn alias(&self, id: AliasId) -> Arc<AliasDecl> {
         self.read(Read::TypeTablesAlias(id));
         <Decls as views::TypeTables>::alias(self.whole(), id)
     }
-    fn konst(&self, id: ConstId) -> &LibConst {
+    fn konst(&self, id: ConstId) -> Arc<LibConst> {
         self.read(Read::TypeTablesKonst(id));
         <Decls as views::TypeTables>::konst(self.whole(), id)
     }
@@ -752,7 +752,7 @@ impl views::TypeTables for DbItems<'_> {
             <Decls as views::TypeTables>::getter(w, m)
         })
     }
-    fn top_type(&self, name: cpl_items::sym::Sym) -> Option<(&cpl_base::ids::ItemId, &Ty)> {
+    fn top_type(&self, name: cpl_items::sym::Sym) -> Option<(cpl_base::ids::ItemId, Ty)> {
         self.read(Read::TypeTablesTopType(name));
         <Decls as views::TypeTables>::top_type(self.whole(), name)
     }

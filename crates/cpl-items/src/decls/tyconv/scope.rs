@@ -153,7 +153,7 @@ pub(super) fn see(cx: &TyCx, segs: &[SyntaxToken], n: Sym) {
 /// hides it.
 fn made(cx: &TyCx, n: Sym) -> Option<ItemId> {
     let (item, t) = cx.env.top_type(n)?;
-    (cx.doms.get(&n) == Some(t)).then(|| item.clone())
+    (cx.doms.get(&n) == Some(&t)).then_some(item)
 }
 
 /// The type a body makes as `n`, `type W = Mod(p)`'s or a product domain's, when `n` names it.

@@ -9,6 +9,7 @@ use crate::decls::{
 };
 use crate::sym::Sym;
 pub use bare::{bare_variant, bare_variants};
+use std::sync::Arc;
 
 mod bare;
 use cpl_base::msg::Msg;
@@ -23,8 +24,8 @@ mod shapes;
 
 /// What a written type is converted against, each table read by key, while Decls still builds.
 pub trait TypeTables: Texts + Shapes + RoleStructs {
-    fn alias(&self, id: AliasId) -> &AliasDecl;
-    fn konst(&self, id: ConstId) -> &LibConst;
+    fn alias(&self, id: AliasId) -> Arc<AliasDecl>;
+    fn konst(&self, id: ConstId) -> Arc<LibConst>;
     /// The node `at` names, in the item it lies in.
     fn node(&self, at: &cpl_base::ids::NodeRef) -> Option<cpl_syntax::SyntaxNode>;
     /// The core type written `n`: `Int`, `Raw`.
@@ -40,7 +41,7 @@ pub trait TypeTables: Texts + Shapes + RoleStructs {
     fn getter(&self, m: crate::sym::Sym) -> Option<FnId>;
     /// The type the program's top level makes as `name` and the statement making it, when that
     /// is no domain: `type Z = Mod(p)`'s, or a product domain's.
-    fn top_type(&self, name: crate::sym::Sym) -> Option<(&cpl_base::ids::ItemId, &Ty)>;
+    fn top_type(&self, name: crate::sym::Sym) -> Option<(cpl_base::ids::ItemId, Ty)>;
 }
 
 /// The declarations filling the language roles (R11.6.1) and the rows `@operator`, `@literal`
@@ -136,14 +137,14 @@ pub trait Shapes: Texts {
     /// How many set parameters struct `s` has, so a struct named in a type gets its own.
     fn n_sets(&self, s: StructId) -> usize;
     /// Struct `s`'s `const P: Int` parameters, each given a constant (R08.2.4).
-    fn value_params(&self, s: StructId) -> &[usize];
+    fn value_params(&self, s: StructId) -> Vec<usize>;
     /// How many type parameters struct `s` declares.
     fn n_params(&self, s: StructId) -> usize;
     /// Each of struct `s`'s type parameters' default, when it declares any.
-    fn struct_defaults(&self, s: StructId) -> Option<&Vec<Option<Ty>>>;
+    fn struct_defaults(&self, s: StructId) -> Option<Vec<Option<Ty>>>;
     /// The parameters of struct `s` that are each value's own domain, by name, with the domain
     /// a value it makes takes (R04b.1.7).
-    fn owned_params(&self, s: StructId) -> Vec<(usize, &str, Ty)>;
+    fn owned_params(&self, s: StructId) -> Vec<(usize, String, Ty)>;
     /// The struct of `s`'s name with `n` type parameters, else `s` (R02.11.4).
     fn by_arity(&self, s: StructId, n: usize) -> StructId;
     /// Core's `@role(tuple)` struct with `n` fields; `None` past the widest, where a longer tuple
@@ -165,7 +166,7 @@ pub trait Shapes: Texts {
     fn with_defaults_of(&self, s: StructId, given: &[Ty]) -> Vec<Ty> {
         let mut given = given.to_vec();
         if !given.is_empty() {
-            crate::decls::fill_defaults(self.struct_defaults(s), &mut given);
+            crate::decls::fill_defaults(self.struct_defaults(s).as_ref(), &mut given);
         }
         given
     }
@@ -521,11 +522,11 @@ impl TypeTables for Decls {
         self.core_types.get(&n).copied()
     }
 
-    fn alias(&self, id: AliasId) -> &AliasDecl {
-        &self.aliases[id]
+    fn alias(&self, id: AliasId) -> Arc<AliasDecl> {
+        Arc::new(self.aliases[id].clone())
     }
-    fn konst(&self, id: ConstId) -> &LibConst {
-        &self.consts[id]
+    fn konst(&self, id: ConstId) -> Arc<LibConst> {
+        Arc::new(self.consts[id].clone())
     }
     fn node(&self, at: &cpl_base::ids::NodeRef) -> Option<cpl_syntax::SyntaxNode> {
         self.syntax.node(at)
@@ -544,8 +545,9 @@ impl TypeTables for Decls {
         let tr = self.roles.domain?;
         (self.member(&self.traits[tr].methods, self.syms.text(m))).filter(|f| self.fns[f].getter)
     }
-    fn top_type(&self, name: crate::sym::Sym) -> Option<(&cpl_base::ids::ItemId, &Ty)> {
-        crate::decls::top_type(&self.top_types, name)
+    fn top_type(&self, name: crate::sym::Sym) -> Option<(cpl_base::ids::ItemId, Ty)> {
+        let (i, t) = crate::decls::top_type(&self.top_types, name)?;
+        Some((i.clone(), t.clone()))
     }
 }
 

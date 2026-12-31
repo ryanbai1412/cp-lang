@@ -205,7 +205,7 @@ impl Infer<'_> {
             }
         }
         if let Named::Struct(d) = named {
-            for m in decls::targ_kinds(n, self.shapes.value_params(d), &given) {
+            for m in decls::targ_kinds(n, &self.shapes.value_params(d), &given) {
                 self.err(span, m);
             }
         }

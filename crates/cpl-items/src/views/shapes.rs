@@ -6,16 +6,16 @@ impl Shapes for Decls {
     fn n_sets(&self, s: StructId) -> usize {
         self.struct_sets.get(&s).copied().unwrap_or(0)
     }
-    fn value_params(&self, s: StructId) -> &[usize] {
-        &self.structs[s].value_params
+    fn value_params(&self, s: StructId) -> Vec<usize> {
+        self.structs[s].value_params.clone()
     }
     fn n_params(&self, s: StructId) -> usize {
         self.structs[s].generics.len()
     }
-    fn struct_defaults(&self, s: StructId) -> Option<&Vec<Option<Ty>>> {
-        self.struct_defaults.get(&s)
+    fn struct_defaults(&self, s: StructId) -> Option<Vec<Option<Ty>>> {
+        self.struct_defaults.get(&s).cloned()
     }
-    fn owned_params(&self, s: StructId) -> Vec<(usize, &str, Ty)> {
+    fn owned_params(&self, s: StructId) -> Vec<(usize, String, Ty)> {
         crate::decls::owned_params(&self.structs[s])
     }
     fn by_arity(&self, s: StructId, n: usize) -> StructId {

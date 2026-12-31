@@ -669,7 +669,7 @@ pub(super) fn named(cx: &mut TyCx, n: Sym, mut a: Vec<Ty>, errors: &mut Vec<Msg>
                 if a.len() != k {
                     continue;
                 }
-                let sym = cx.syms.get(name);
+                let sym = cx.syms.get(&name);
                 let named = cx.generics.iter().position(|g| Some(*g) == sym);
                 a.push(match named {
                     Some(i) => param(cx, i),
@@ -692,7 +692,7 @@ pub(super) fn named(cx: &mut TyCx, n: Sym, mut a: Vec<Ty>, errors: &mut Vec<Msg>
                     errors,
                 );
             }
-            errors.extend(targ_kinds(cx.syms.text(n), cx.env.value_params(d), &a));
+            errors.extend(targ_kinds(cx.syms.text(n), &cx.env.value_params(d), &a));
             let sets = (0..cx.env.n_sets(d)).map(|_| slot(cx)).collect();
             Ty::Struct(d, a, sets)
         }
@@ -1105,7 +1105,7 @@ pub fn range_type(at: &BodyScope, re: &next::RangeExpr) -> (Ty, Vec<Msg>) {
 /// Struct `d` written with the arguments `a`: the declaration of that arity, its defaults filled.
 pub fn struct_args(sigs: &dyn TypeTables, d: StructId, mut a: Vec<Ty>) -> (StructId, Vec<Ty>) {
     let d = sigs.by_arity(d, a.len());
-    fill_defaults(sigs.struct_defaults(d), &mut a);
+    fill_defaults(sigs.struct_defaults(d).as_ref(), &mut a);
     (d, a)
 }
 

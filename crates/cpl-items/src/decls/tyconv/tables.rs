@@ -57,11 +57,11 @@ impl Texts for Tables {
 }
 
 impl TypeTables for Tables {
-    fn alias(&self, id: AliasId) -> &AliasDecl {
-        &self.aliases[id]
+    fn alias(&self, id: AliasId) -> Arc<AliasDecl> {
+        Arc::new(self.aliases[id].clone())
     }
-    fn konst(&self, id: ConstId) -> &LibConst {
-        &self.consts[id]
+    fn konst(&self, id: ConstId) -> Arc<LibConst> {
+        Arc::new(self.consts[id].clone())
     }
     fn node(&self, at: &cpl_base::ids::NodeRef) -> Option<cpl_syntax::SyntaxNode> {
         self.syntax.node(at)
@@ -79,8 +79,9 @@ impl TypeTables for Tables {
     fn getter(&self, m: Sym) -> Option<FnId> {
         self.getters.get(&m).copied()
     }
-    fn top_type(&self, name: Sym) -> Option<(&ItemId, &Ty)> {
-        top_type(&self.top_types, name)
+    fn top_type(&self, name: Sym) -> Option<(ItemId, Ty)> {
+        let (i, t) = top_type(&self.top_types, name)?;
+        Some((i.clone(), t.clone()))
     }
 }
 
@@ -94,16 +95,16 @@ impl Shapes for Tables {
     fn n_sets(&self, s: StructId) -> usize {
         self.struct_sets.get(&s).copied().unwrap_or(0)
     }
-    fn value_params(&self, s: StructId) -> &[usize] {
-        &self.structs[s].value_params
+    fn value_params(&self, s: StructId) -> Vec<usize> {
+        self.structs[s].value_params.clone()
     }
     fn n_params(&self, s: StructId) -> usize {
         self.structs[s].generics.len()
     }
-    fn struct_defaults(&self, s: StructId) -> Option<&Vec<Option<Ty>>> {
-        self.struct_defaults.get(&s)
+    fn struct_defaults(&self, s: StructId) -> Option<Vec<Option<Ty>>> {
+        self.struct_defaults.get(&s).cloned()
     }
-    fn owned_params(&self, s: StructId) -> Vec<(usize, &str, Ty)> {
+    fn owned_params(&self, s: StructId) -> Vec<(usize, String, Ty)> {
         crate::decls::owned_params(&self.structs[s])
     }
     fn by_arity(&self, s: StructId, n: usize) -> StructId {
