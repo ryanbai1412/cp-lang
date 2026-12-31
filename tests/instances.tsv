@@ -200,6 +200,7 @@ core-02/char-literal-pattern-matches.cp	48	1	48
 core-02/char-of-non-ascii-traps-every-build.cp	52	2	52
 core-02/char-of-non-ascii-traps.cp	47	1	47
 core-02/condition-is-bool.cp	29	1	29
+core-02/const-named-in-a-fn-that-puts-in-a-global.cp	68	2	68
 core-02/constrained-str.cp	29	1	29
 core-02/count-typed-by-range.cp	30	1	30
 core-02/counted-array-as-list.cp	66	2	66

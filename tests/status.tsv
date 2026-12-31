@@ -1117,6 +1117,10 @@ core-02/condition-is-bool.cp	run	cpp	pass
 core-02/condition-is-bool.cp	run	engine	pass	
 core-02/condition-is-bool.cp	run	interp	pass	
 core-02/condition-not-bool.cp	check	next	pass	E0307: this condition is a `Int`, not a `Bool`
+core-02/const-named-in-a-fn-that-puts-in-a-global.cp	check	next	pass	
+core-02/const-named-in-a-fn-that-puts-in-a-global.cp	run	canonical	pass	
+core-02/const-named-in-a-fn-that-puts-in-a-global.cp	run	engine	pass	
+core-02/const-named-in-a-fn-that-puts-in-a-global.cp	run	interp	pass	
 core-02/constrained-str-bad-const.cp	check	next	pass	E0902: '2' is never a character of `Str of "01"`
 core-02/constrained-str.cp	check	next	pass	
 core-02/constrained-str.cp	run	canonical	pass	

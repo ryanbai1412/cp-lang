@@ -633,20 +633,13 @@ impl<'a> DbKeyed<'a> {
         let got = self.db.get::<own_check::GlobalSets>(&key).map(Some);
         answered(self.db, got).map_or_else(Default::default, |s| s.0.puts().clone())
     }
-    /// What the scope's fns put in each global's fn-value sets, and what `top` (a constant
-    /// run's slice of the top level, checked while the top level is) puts there.
+    /// What a constant's run puts in each global's fn-value sets: only what its slice of the
+    /// top level, `top`, puts there. A fn's body may name the constant in a type
+    /// (`type Z = Mod<P>`), so the constant's value never reads what fns put.
     pub(crate) fn run_puts(
-        &self,
         top: &cpl_ty::ty::SetAdds,
     ) -> std::collections::BTreeMap<(usize, usize), cpl_ty::ty::SetTy> {
-        let fns = own_check::puts(self.db, &self.scope, &self.build, self.tops, false);
-        let mut all = fns.unwrap_or_default();
-        let top = cpl_ty::ty::SetAdds {
-            globals: top.globals.clone(),
-            ..Default::default()
-        };
-        cpl_link::join_adds(&mut all, &top);
-        all.globals
+        top.globals.clone()
     }
     /// The context copy `ask` under `build`, lowered alone (`lowered_copy`).
     pub(crate) fn lowered_copy(

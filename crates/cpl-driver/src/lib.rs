@@ -437,7 +437,7 @@ impl<'a> Reached<'a> {
         run: &consts::RunKey,
     ) -> Result<Self, DbError> {
         let (top, low) = keyed.run_of(run)?;
-        let puts = keyed.run_puts(&top.adds);
+        let puts = linked::DbKeyed::run_puts(&top.adds);
         Ok(Self::of(keyed, build, d, &top, &low, puts))
     }
     fn of<D: Views + 'a>(
