@@ -218,7 +218,8 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
     let written = id.is_none();
     let mut absent = Vec::new();
     let mut clash = false;
-    for im in (d.impls.iter()).filter(|im| d.live(im) && !(written && im.derived)) {
+    let candidates = d.trait_impls(head_ref.tr);
+    for (_, im) in candidates.filter(|(_, im)| !(written && im.derived)) {
         let Some(bs) = d.meets(im, rank, &head_ref, &head, &ibounds) else {
             continue;
         };

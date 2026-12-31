@@ -4,6 +4,21 @@ use cpl_items::views::{Chosen, ImplChoice};
 use cpl_ty::ty::Cause;
 use cpl_ty::ty::*;
 
+#[test]
+fn trait_impls_keep_the_live_candidates_in_declaration_order() {
+    let std = crate::tests::warm()
+        .get::<crate::front::StdDecls>(&())
+        .unwrap();
+    let d = &std.0.d;
+    for tr in d.traits.ids() {
+        let scan = d.impls.ids().filter(|&k| {
+            let im = &d.impls[k];
+            im.trait_.tr == tr && d.live(im)
+        });
+        assert!(d.trait_impls(tr).map(|(k, _)| k).eq(scan), "{tr:?}");
+    }
+}
+
 fn trait_named(d: &Decls, name: &str) -> TraitId {
     (d.traits.ids())
         .find(|&t| d.traits[t].name == name)
