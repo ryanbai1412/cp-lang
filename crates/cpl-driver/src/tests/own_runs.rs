@@ -199,6 +199,10 @@ fn an_instance_lowers_alone_from_its_callees_linked_bodies() {
         for (i, (one, all)) in by_key.insts.iter().zip(&whole.insts).enumerate() {
             assert_eq!(one, all, "{case}: keyed instance {i}");
         }
+        let canon = crate::linked::canon::assemble(&db, &ctx, &mut by_key).unwrap();
+        let expected = cpl_link::canonicalize(&mut whole, &cpl_own::expand_calls).unwrap();
+        assert_eq!(canon, expected, "{case}: canonical");
+        assert_eq!(by_key.shares, whole.shares);
         let t = T(&linked);
         let n = linked.insts.len();
         let mut lends = vec![false; n];

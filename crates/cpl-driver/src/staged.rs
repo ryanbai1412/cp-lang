@@ -96,7 +96,12 @@ pub(crate) fn owned(db: &Db, link: Arc<Linkage>) -> Owned {
 pub(crate) fn canonicalized(db: &Db, o: &Owned, events: bool) -> Result<Canonical, Vec<Diag>> {
     let (link, mut prog) = (o.link.clone(), o.prog.clone());
     let d = &link.found.d;
-    let canon = canonical(&**d, &**d, &mut prog, events).map_err(|es| said(db, &link.root, &es))?;
+    let canon = if events {
+        canonical(&**d, &**d, &mut prog, events)
+    } else {
+        crate::linked::canon::assemble(db, &link.ctx, &mut prog)
+    }
+    .map_err(|es| said(db, &link.root, &es))?;
     Ok(Canonical {
         link,
         prog: Arc::new(prog),

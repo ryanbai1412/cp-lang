@@ -44,8 +44,9 @@ mod table;
 mod taken;
 mod values;
 mod walks;
-pub use canon::{canonical_one, canonicalize, Members};
+pub use canon::{canonical_body, canonical_main, canonicalize, Members};
 pub use events::add_events;
+pub use share::shares;
 pub use values::{needs_one, thread_one, Threaded};
 
 impl<'a> Linker<'a> {

@@ -79,7 +79,7 @@ pub type Member = Option<(usize, Vec<(bool, CTy)>)>;
 /// Expands each call through a fn value in a canonical body (`cpl_link::canonicalize`);
 /// returns how many name a member the program lacks.
 pub fn expand_calls(p: &Program, b: &mut Vec<Stmt<CTy>>) -> usize {
-    let member = |k: &InstKey| -> Member {
+    let mut member = |k: &InstKey| -> Member {
         let &i = p.index.get(k)?;
         let views = &p.insts.get(i)?.views;
         let caps = (p.captures(k).into_iter().enumerate())
@@ -87,13 +87,13 @@ pub fn expand_calls(p: &Program, b: &mut Vec<Stmt<CTy>>) -> usize {
             .collect();
         Some((i, caps))
     };
-    expand_calls_by(&member, b)
+    expand_calls_by(&mut member, b)
 }
 
 /// Expands each call through a fn value in canonical body `b`, `member` giving each closure
 /// key's instance, by the index `b`'s `Target::Inst` names, and its captures; returns how
 /// many name a key `member` lacks.
-pub fn expand_calls_by(m: &dyn Fn(&InstKey) -> Member, b: &mut Vec<Stmt<CTy>>) -> usize {
+pub fn expand_calls_by(m: &mut dyn FnMut(&InstKey) -> Member, b: &mut Vec<Stmt<CTy>>) -> usize {
     let mut left = 0;
     for mut st in std::mem::take(b) {
         match &mut st {
@@ -122,7 +122,7 @@ pub fn expand_calls_by(m: &dyn Fn(&InstKey) -> Member, b: &mut Vec<Stmt<CTy>>) -
             Some(at) => Stmt::Assign(at.clone(), e),
             None => Stmt::Expr(e),
         };
-        let call = |k: &InstKey, env: &Place, e: &Expr<CTy>| member_call(m, k, env, e);
+        let mut call = |k: &InstKey, env: &Place, e: &Expr<CTy>| member_call(m, k, env, e);
         let EK::CallValue(g, ..) = &e.kind else {
             continue;
         };
@@ -157,7 +157,7 @@ pub fn expand_calls_by(m: &dyn Fn(&InstKey) -> Member, b: &mut Vec<Stmt<CTy>>) -
 /// The call through closure `k`, its env at `env`, that fn-value call `e` makes, when `m`
 /// knows `k`.
 fn member_call(
-    m: &dyn Fn(&InstKey) -> Member,
+    m: &mut dyn FnMut(&InstKey) -> Member,
     k: &InstKey,
     env: &Place,
     e: &Expr<CTy>,
@@ -569,7 +569,10 @@ mod tests {
         let clo = CTy::Clo(Box::new(key(0)));
         let both = CTy::Fn(vec![], Box::new(CTy::Int), vec![key(0), key(1)]);
         let mut body = vec![through(clo), through(both)];
-        assert_eq!(expand_calls_by(&|k| members.get(k).cloned(), &mut body), 0);
+        assert_eq!(
+            expand_calls_by(&mut |k| members.get(k).cloned(), &mut body),
+            0
+        );
         let args = |s: &Stmt<CTy>| match s {
             Stmt::Assign(Place::Local(1), e) => match &e.kind {
                 EK::Call(Target::Inst(i), xs, _) => {

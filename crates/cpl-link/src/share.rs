@@ -7,7 +7,7 @@ use cpl_ir::prog::{CTy, Program};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Each type `funcs` and `p` use whose representation is an earlier type's, mapped to that type.
-pub(crate) fn shares(p: &Program, funcs: &[Func<CTy>]) -> BTreeMap<CTy, CTy> {
+pub fn shares(p: &Program, funcs: &[Func<CTy>]) -> BTreeMap<CTy, CTy> {
     let mut s = Shares {
         p,
         first: BTreeMap::new(),

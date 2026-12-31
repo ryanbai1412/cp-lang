@@ -913,6 +913,8 @@ crates/cpl-items/src/views/roles.rs	fn operator_fn_in
 crates/cpl-items/src/views/roles.rs	fn operator_method_in
 crates/cpl-items/src/views/roles.rs	fn role_member_in
 crates/cpl-items/src/views/roles.rs	fn walk_in
+crates/cpl-link/src/canon.rs	fn canonical_body
+crates/cpl-link/src/canon.rs	fn canonical_main
 crates/cpl-link/src/canon.rs	fn canonical_one
 crates/cpl-link/src/canon.rs	fn canonicalize
 crates/cpl-link/src/canon.rs	trait Members
@@ -927,7 +929,7 @@ crates/cpl-link/src/instance.rs	struct Made
 crates/cpl-link/src/lib.rs	fn link
 crates/cpl-link/src/lib.rs	struct Inputs
 crates/cpl-link/src/lib.rs	struct Roots
-crates/cpl-link/src/lib.rs	use canon::{canonical_one, canonicalize, Members}
+crates/cpl-link/src/lib.rs	use canon::{canonical_body, canonical_main, canonicalize, Members}
 crates/cpl-link/src/lib.rs	use cpl_ir::prog::{parts, CSet, CTy, InstKey, Program}
 crates/cpl-link/src/lib.rs	use events::add_events
 crates/cpl-link/src/lib.rs	use inputs::{Chosen, Generics, ImplHead, LinkInputs, Summaries}
@@ -935,6 +937,7 @@ crates/cpl-link/src/lib.rs	use instance::{instance, Made}
 crates/cpl-link/src/lib.rs	use reach::{join_adds, Reachable, Reached}
 crates/cpl-link/src/lib.rs	use sets::{grow, Grown, Of, Pend}
 crates/cpl-link/src/lib.rs	use shapes::shape_parts
+crates/cpl-link/src/lib.rs	use share::shares
 crates/cpl-link/src/lib.rs	use values::{needs_one, thread_one, Threaded}
 crates/cpl-link/src/linker.rs	fn renumber
 crates/cpl-link/src/reach.rs	fn join_adds
@@ -945,6 +948,7 @@ crates/cpl-link/src/sets.rs	enum Pend
 crates/cpl-link/src/sets.rs	fn grow
 crates/cpl-link/src/sets.rs	struct Grown
 crates/cpl-link/src/shapes.rs	fn shape_parts
+crates/cpl-link/src/share.rs	fn shares
 crates/cpl-link/src/values.rs	fn needs_one
 crates/cpl-link/src/values.rs	fn thread_one
 crates/cpl-link/src/values.rs	struct Threaded

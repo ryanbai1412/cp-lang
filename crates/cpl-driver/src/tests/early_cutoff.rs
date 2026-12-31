@@ -661,7 +661,7 @@ print(A + sq(4) + plus(1))
 #[test]
 fn one_body_edit_rethreads_and_owns_only_one_instance() {
     let changes = reran(BASE, &BASE.replace("f(y) * 2", "f(y) * 20 + 1"));
-    for q in ["threaded", "instance_lends", "owned"] {
+    for q in ["threaded", "instance_lends", "owned", "canonical_instance"] {
         assert_eq!(changes.get(q), Some(&1), "{q}: {changes:?}");
     }
 }

@@ -59,7 +59,7 @@ impl Query for Captures {
         )))
     }
 }
-struct Read<'a>(&'a Db, &'a LinkCtx);
+pub(super) struct Read<'a>(pub(super) &'a Db, pub(super) &'a LinkCtx);
 impl Types for Read<'_> {
     fn parts(&self, t: &CTy) -> Vec<CTy> {
         if !matches!(t, CTy::Struct(..)) {
@@ -130,14 +130,14 @@ impl Query for Views {
 }
 
 #[derive(PartialEq)]
-struct LoweredOne(Func<CTy>);
+pub(super) struct LoweredOne(pub(super) Func<CTy>);
 impl Show for LoweredOne {
     fn show(&self, names: &dyn Names, out: &mut Shown) {
         self.0.key.show(names, out);
         out.count("locals", self.0.locals.len());
     }
 }
-struct Owned;
+pub(super) struct Owned;
 impl Query for Owned {
     type Key = Key;
     type Value = Option<Shared<LoweredOne>>;
@@ -157,7 +157,7 @@ impl Query for Owned {
     }
 }
 impl Read<'_> {
-    fn signature(&self, k: &InstKey) -> Callee {
+    pub(super) fn signature(&self, k: &InstKey) -> Callee {
         answered(
             self.0,
             self.0.get::<Views>(&(home(self.0, self.1, k), k.clone())),

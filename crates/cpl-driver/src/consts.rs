@@ -560,7 +560,7 @@ impl<'a> Run<'a> {
             return Ok(None);
         }
         crate::staged::own_lowered(self.db, &reached.ctx, &mut prog, false);
-        let Ok(canon) = crate::canonical(d, d, &mut prog, false) else {
+        let Ok(canon) = linked::canon::assemble(self.db, &reached.ctx, &mut prog) else {
             return Ok(None);
         };
         Ok(Some(cpl_engine::eval(&prog, &canon, gs, BUDGET).map(

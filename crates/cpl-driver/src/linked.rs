@@ -11,6 +11,7 @@ use cpl_base::ids::FileId;
 use cpl_base::log::Topic;
 use cpl_db::db::{Computing, Db, DbError, Query};
 
+pub(crate) mod canon;
 mod const_queries;
 pub(crate) mod lower;
 mod lowered;

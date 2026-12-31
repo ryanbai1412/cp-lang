@@ -32,11 +32,31 @@ pub fn canonical_one(
     expand: &mut dyn FnMut(&mut Vec<Stmt<CTy>>) -> usize,
     bad: &mut Vec<String>,
 ) -> Func<CTy> {
-    let body = std::mem::take(&mut f.body);
-    f.body = canon_block(cx, &mut f.locals, bad, body);
+    f = canonical_body(f, cx, bad);
     if expand(&mut f.body) > 0 {
         bad.push("a call through a fn value of a member the program lacks".into());
     }
+    f
+}
+
+/// The entry includes library initializers selected by reach, already in program numbers.
+pub fn canonical_main(
+    p: &Program,
+    expand: &dyn Fn(&Program, &mut Vec<Stmt<CTy>>) -> usize,
+    bad: &mut Vec<String>,
+) -> Func<CTy> {
+    canonical_one(
+        p.insts[p.main].clone(),
+        &mut ByIndex(p),
+        &mut |b| expand(p, b),
+        bad,
+    )
+}
+
+/// Canonicalize before expanding calls: a walk and a call can both add member keys to `cx`.
+pub fn canonical_body(mut f: Func<CTy>, cx: &mut dyn Members, bad: &mut Vec<String>) -> Func<CTy> {
+    let body = std::mem::take(&mut f.body);
+    f.body = canon_block(cx, &mut f.locals, bad, body);
     f
 }
 
