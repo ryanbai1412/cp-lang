@@ -703,9 +703,7 @@ impl views::TypeTables for DbItems<'_> {
         views::RoleRows::binary_operator(self, op)
     }
     fn getter(&self, m: cpl_items::sym::Sym) -> Option<FnId> {
-        let tr = self.roles().roles.domain?;
-        let f = *views::Items::t(self, tr).methods.get(&m)?;
-        views::Items::f(self, f).getter.then_some(f)
+        views::count_getter(self, self.roles().roles.domain, m)
     }
     fn top_type(&self, name: cpl_items::sym::Sym) -> Option<(cpl_base::ids::ItemId, Ty)> {
         self.table(TableAsk::TopType(name)).top_type(name)

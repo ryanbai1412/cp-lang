@@ -898,12 +898,13 @@ crates/cpl-items/src/views.rs	trait TypeTables
 crates/cpl-items/src/views.rs	use bare::{bare_variant, bare_variants}
 crates/cpl-items/src/views.rs	use methods::{member_names, Methods}
 crates/cpl-items/src/views.rs	use recv::RecvHead
-crates/cpl-items/src/views.rs	use roles::{operator_fn_in, operator_method_in, role_member_in, walk_in}
+crates/cpl-items/src/views.rs	use roles::{count_getter, operator_fn_in, operator_method_in, role_member_in, walk_in}
 crates/cpl-items/src/views/bare.rs	fn bare_variant
 crates/cpl-items/src/views/bare.rs	fn bare_variants
 crates/cpl-items/src/views/methods.rs	fn member_names
 crates/cpl-items/src/views/methods.rs	trait Methods
 crates/cpl-items/src/views/recv.rs	enum RecvHead
+crates/cpl-items/src/views/roles.rs	fn count_getter
 crates/cpl-items/src/views/roles.rs	fn operator_fn_in
 crates/cpl-items/src/views/roles.rs	fn operator_method_in
 crates/cpl-items/src/views/roles.rs	fn role_member_in

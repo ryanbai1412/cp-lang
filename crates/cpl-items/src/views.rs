@@ -22,8 +22,8 @@ pub use methods::{member_names, Methods};
 pub use recv::RecvHead;
 mod roles;
 mod shapes;
+pub use roles::{count_getter, operator_fn_in, operator_method_in, role_member_in, walk_in};
 pub(crate) use roles::{fn_role, fn_slot, role_fn_of, role_struct_of};
-pub use roles::{operator_fn_in, operator_method_in, role_member_in, walk_in};
 
 /// What a written type is converted against, each table read by key, while Decls still builds.
 pub trait TypeTables: Texts + Shapes + RoleStructs {
@@ -538,8 +538,7 @@ impl TypeTables for Decls {
         self.operator_fn_of(op, true)
     }
     fn getter(&self, m: crate::sym::Sym) -> Option<FnId> {
-        let tr = self.roles.domain?;
-        (self.member(&self.traits[tr].methods, self.syms.text(m))).filter(|f| self.fns[f].getter)
+        count_getter(self, self.roles.domain, m)
     }
     fn top_type(&self, name: crate::sym::Sym) -> Option<(cpl_base::ids::ItemId, Ty)> {
         let (i, t) = crate::decls::top_type(&self.top_types, name)?;

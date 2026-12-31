@@ -865,10 +865,6 @@ impl Decls {
             .filter(move |(o, _)| *o == op)
             .map(|&(_, tr)| tr)
     }
-    /// The `Domain` getter `m` a range type's end `D.m` names.
-    pub fn domain_getter(&self, m: &str) -> Option<FnId> {
-        self.domain_getters().get(&self.sym(m)?).copied()
-    }
     /// A trait's fns in the order it declares them, the role each plays in a literal (R01.8.8).
     pub fn trait_fns(&self, tr: TraitId) -> Vec<(Sym, FnId)> {
         let mut fns: Vec<_> = (self.traits[tr].methods.iter())
@@ -891,16 +887,9 @@ impl Decls {
         let Some(tr) = self.roles.domain else {
             return Arc::default();
         };
-        let ms = self.traits[tr].methods.iter();
-        Arc::new(
-            // A range type ends at a count: a static getter giving an `Int`.
-            ms.filter(|(_, f)| {
-                let f = self.f(**f);
-                f.getter && f.self_ty.is_none() && f.ret == Ty::Int
-            })
-            .map(|(n, f)| (*n, *f))
-            .collect(),
-        )
+        let ms = self.traits[tr].methods.keys();
+        let count = |n: &Sym| Some((*n, crate::views::count_getter(self, Some(tr), *n)?));
+        Arc::new(ms.filter_map(count).collect())
     }
     pub(crate) fn operator_fns(&self) -> Arc<Vec<(Sym, FnId)>> {
         Arc::new(

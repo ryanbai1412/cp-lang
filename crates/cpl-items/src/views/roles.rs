@@ -73,6 +73,13 @@ pub fn operator_fn_in<I: Items + ?Sized>(
     })
 }
 
+/// `Domain`'s getter `m` when a range type's end `D.m` can name it: static, giving an `Int`.
+pub fn count_getter<I: Items + ?Sized>(items: &I, domain: Option<TraitId>, m: Sym) -> Option<FnId> {
+    let f = *items.t(domain?).methods.get(&m)?;
+    let d = items.f(f);
+    (d.getter && d.self_ty.is_none() && d.ret == Ty::Int).then_some(f)
+}
+
 /// An operator trait's method: the one it declares first.
 pub fn operator_method_in<I: Items + ?Sized>(items: &I, tr: TraitId) -> Option<(Sym, FnId)> {
     (items.t(tr).methods.iter())
