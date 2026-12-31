@@ -91,12 +91,14 @@ impl Infer<'_> {
         }
     }
     /// Whether a tuple pattern opens struct `s`: a tuple, a record, or a struct whose fields are
-    /// all readable here, in declaration order (R02.5.5).
+    /// all readable here, in declaration order, unless it reads as another type through its
+    /// `@coerce` fn, which the pattern then opens (R02.5.5).
     pub(super) fn tuple_opens(&self, s: StructId) -> bool {
         let d = self.items.s(s);
         d.record
             || self.shapes.tuple(d.fields.len()) == Some(s)
             || (d.variants.is_empty()
+                && self.marks.coercion(s, None, false).is_none()
                 && (d.module == self.b.module || d.pub_fields.iter().all(|p| *p)))
     }
     /// The types of the fields of struct `t`, by their position.
@@ -376,6 +378,10 @@ impl Infer<'_> {
                     TK::Cmp(CmpOp::Eq, Box::new(here), Box::new(lit)),
                     Ty::Bool,
                 ))
+            }
+            next::Pattern::Tuple(_) if self.reads_by_coerce(&v.ty) => {
+                let read = self.opened_as(pat, v.clone());
+                self.refute(pat, &read, mutable, binds)
             }
             next::Pattern::Tuple(tp) => {
                 let ps: Vec<next::Pattern> = tp.patterns().collect();

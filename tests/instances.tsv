@@ -327,6 +327,7 @@ core-02/tuple-fields.cp	29	2	29
 core-02/tuple-fills-a-record-in-order.cp	50	3	50
 core-02/tuple-literal-keeps-a-local-two-items-read.cp	282	7	282
 core-02/tuple-pattern-opens-a-readable-struct.cp	29	2	29
+core-02/tuple-pattern-reads-an-entry-as-its-value.cp	48	3	48
 core-02/two-conversions-of-one-list-infer.cp	37	2	37
 core-02/type-alias-walks-as-its-type.cp	46	2	46
 core-02/unit-field-given-to-a-fn-value.cp	38	2	38
@@ -1108,7 +1109,7 @@ core-07/entry-keyed-generator-gives-walk-numbers.cp	41	2	41
 core-07/entry-max-key-is-the-source-key.cp	58	3	58
 core-07/entry-never-reads-as-its-key.cp	41	2	41
 core-07/entry-optional-key-chains.cp	44	2	44
-core-07/entry-orders-by-value-then-key.cp	78	3	78
+core-07/entry-orders-by-value-then-key.cp	81	4	81
 core-07/entry-place-answers-stay-keys.cp	61	2	61
 core-07/entry-reads-as-its-value-at-operators-and-members.cp	58	4	58
 core-07/entry-reads-as-its-value-at-range-ends.cp	75	3	75
@@ -3605,7 +3606,7 @@ std-seq/inverse-not-bijection-traps.cp	71	4	71
 std-seq/inversions-combinations-cycle.cp	147	8	147
 std-seq/is-sorted-by-is-the-std-body.cp	68	7	68
 std-seq/is-sorted-edges.cp	50	4	50
-std-seq/items-last-is-a-pair.cp	44	2	44
+std-seq/items-last-is-a-pair.cp	43	2	43
 std-seq/items-of-a-cuts-table-walks.cp	63	2	63
 std-seq/iterate-1.cp	41	2	41
 std-seq/keyed-by-answers-with-the-key.cp	41	2	41
@@ -3750,7 +3751,7 @@ std-seq/set-union-intersect-subtract.cp	112	3	112
 std-seq/shift-positions-and-cuts.cp	76	5	76
 std-seq/sized-and-keyed-through-std-impls.cp	68	6	68
 std-seq/sized-bound-met-by-std-impls-for-built-ins.cp	66	7	66
-std-seq/slice-items-come-from-its-keyed-impl.cp	75	3	75
+std-seq/slice-items-come-from-its-keyed-impl.cp	83	3	83
 std-seq/slice-keys-len-is-empty.cp	91	5	91
 std-seq/slice-runs-maximal-minimal.cp	276	6	276
 std-seq/sort-body-takes-cmp-str-and-a-named-key.cp	149	12	149
@@ -4410,7 +4411,7 @@ traits/Positional/Array--nth.cp	38	2	38
 traits/Positional/Col--nth.cp	63	3	63
 traits/Positional/Deque--nth.cp	42	2	42
 traits/Positional/GridRows--nth.cp	65	3	65
-traits/Positional/Items--nth.cp	43	2	43
+traits/Positional/Items--nth.cp	42	2	42
 traits/Positional/List--nth.cp	33	2	33
 traits/Positional/Mapped--nth.cp	36	2	36
 traits/Positional/Perm--nth.cp	52	2	52

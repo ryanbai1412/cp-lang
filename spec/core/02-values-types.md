@@ -158,9 +158,11 @@ keep source positions, as for every sequence (`04b-keys.md`). (R02.3.1)
   and parameters. Fields not named must be written as `..`:
   `(u:, ..)`. A tuple pattern reads a record's fields in order:
   `let (r, f) = d.root(v)` binds `root` and `flip`. A tuple pattern opens a tuple, a record, or a struct whose fields are
-  all readable where the pattern is, in declaration order (so
-  `for (i, x) in a.items` opens an `Entry`, decision 751), and nothing
-  else: on a list, a slice or a struct with a hidden field it is E0302. A fn or generator says why its result or item
+  all readable where the pattern is, in declaration order (decision 751).
+  A struct with a `@coerce` fn to a type no struct heads opens as what it
+  reads as, never by its fields: `let (u, v) = pairs.find(p)!` opens the
+  found pair, not the entry (decision 805). Nothing
+  else opens: on a list, a slice or a struct with a hidden field it is E0302. A fn or generator says why its result or item
   can't be taken apart with `@on_destructure("<message>", fix: "<text>")`:
   a tuple pattern of `n` over it that can't open it is that error, E0302
   unless `code:` names another, with the message, `{n}` the count, and the

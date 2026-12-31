@@ -26,6 +26,14 @@ impl Infer<'_> {
             false => v,
         }
     }
+    /// What a tuple pattern `p` opens `v` as: a struct that reads as another type opens as that
+    /// type, never by its fields (R02.5.5, decision 805).
+    pub(super) fn opened_as(&mut self, p: &next::Pattern, v: TExpr) -> TExpr {
+        match matches!(p, next::Pattern::Tuple(_)) && self.reads_by_coerce(&v.ty) {
+            true => self.read(v),
+            false => v,
+        }
+    }
     /// Whether `t` is a struct with a `@coerce` fn to a type no struct heads.
     pub(super) fn reads_by_coerce(&self, t: &Ty) -> bool {
         matches!(self.shallow_ref(t), Ty::Struct(h, ..) if self.marks.coercion(*h, None, false).is_some())

@@ -107,7 +107,7 @@ a.items        // (i, a[i]) pairs with a's own indices
 | Capability | What it guarantees | Examples |
 |---|---|---|
 | `Seq<T>` | `for x in s` walks it in order; each `for` runs it from the start | generators, `s.filter(p)`, `chain(a, b)`, `g[u]` (R07.3.1) |
-| `Keyed<D, T>` | `Seq` + `s.items` walks entries `Entry(key, x)`; keys survive `filter`; a found element is an entry (R07.9.8) | everything `Indexed`, `s.rev`, `s.filter(p)`, `s.take_while(p)`, `Map`, `g.keyed()`, `g.keyed(by: f)` (R07.3.2) |
+| `Keyed<D, T>` | `Seq` + `s.items` walks `(key, x)`; keys survive `filter`; a found element is an entry (R07.9.8) | everything `Indexed`, `s.rev`, `s.filter(p)`, `s.take_while(p)`, `Map`, `g.keyed()`, `g.keyed(by: f)` (R07.3.2) |
 | `Sized` | \(O(1)\) `s.len` | collections, ranges, `Indexed` views, sets, maps (R07.3.3) |
 | `Bidir<T>` | `s.rev` walks backwards; `s.last` is \(O(1)\) | everything `Indexed`, sorted sets, deques, `filter` over a `Bidir` (R07.3.4) |
 | `Positional<T>` | `Seq` + `Sized` + `s.nth(k)`, the element `k` steps into the walk, in \(O(1)\) | everything `Indexed`, `s.rev` of an `Indexed`, a domain (R07.3.7) |
@@ -399,9 +399,10 @@ The examples are the `entry-*` cases in `conformance/core-07/`, which carry
 a `// gap:` line until the engines implement entries.
 
 - **`Entry<K, T>`** is the std struct with fields `key: K` and `val: T`.
-  `s.items` on a `Keyed<K, T>` walks entries, and a tuple pattern opens
-  one in field order (R02.5.5), so `for (i, x) in s.items` reads as
-  before. (R07.9.7)
+  `s.items` on a `Keyed<K, T>` walks `(key, x)` pairs; a search
+  answers an entry, read for its key with `.key`. A tuple pattern opens an
+  entry as its value, never as `(key, val)` (R02.5.5, decision 805).
+  (R07.9.7)
 - **Entries order by `val`, then `key`** (decision 753).
   - `a.items.min()` is the smallest value at its smallest key, and
     `a.items.sorted()` is a stable value sort.

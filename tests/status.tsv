@@ -1820,6 +1820,11 @@ core-02/tuple-pattern-opens-a-readable-struct.cp	run	cpp	pass
 core-02/tuple-pattern-opens-a-readable-struct.cp	run	engine	pass	
 core-02/tuple-pattern-opens-a-readable-struct.cp	run	interp	pass	
 core-02/tuple-pattern-opens-no-other-struct.cp	check	next	pass	E0302: a tuple pattern of 2 cannot match a `List<Int>`
+core-02/tuple-pattern-reads-an-entry-as-its-value.cp	check	next	pass	
+core-02/tuple-pattern-reads-an-entry-as-its-value.cp	run	canonical	pass	
+core-02/tuple-pattern-reads-an-entry-as-its-value.cp	run	cpp	pass	
+core-02/tuple-pattern-reads-an-entry-as-its-value.cp	run	engine	pass	
+core-02/tuple-pattern-reads-an-entry-as-its-value.cp	run	interp	pass	
 core-02/two-conversions-of-one-list-infer.cp	check	next	pass	
 core-02/two-conversions-of-one-list-infer.cp	run	canonical	pass	
 core-02/two-conversions-of-one-list-infer.cp	run	cpp	pass	

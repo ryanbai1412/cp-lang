@@ -8,7 +8,7 @@ print(
     lst(ys.rev.filter(pos))!,
     lst(ys.filter(pos).rev)!,
     lst(ys.rev.map(x => x * 2))!,
-    lst(ys.items)!.key,
+    lst(ys.items)!.0,
     lst(ys.drop(1))!,
     lst(ys.step(2))!,
     lst(ys.rev.drop(1).filter(pos))!,

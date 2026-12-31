@@ -6,7 +6,7 @@
 //! start: `adj4`, `Dir4`, `step`, `ray`, `transposed`
 //! example: `domain R = 0..3; domain C = 0..3; (R(1), C(1)).adj4.collect() == [(R(0), C(1)), (R(1), C(2)), (R(2), C(1)), (R(1), C(0))]`
 
-use std.seq.{all, Bidir, Col, IndexGet, Indexed, Keyed, Positional, Row, Seq, Sized, Slice, Entry}
+use std.seq.{all, Bidir, Col, IndexGet, Indexed, Keyed, Positional, Row, Seq, Sized, Slice}
 
 const DR = [-1, -1, 0, 1, 1, 1, 0, -1]
 const DC = [0, 1, 1, 1, 0, -1, -1, -1]
@@ -392,8 +392,8 @@ impl<R: Domain, C: Domain, T> Sized for GridRows<R, C, T>:
     @get fn len(self) -> Int = R.count
 
 impl<R: Domain, C: Domain, T> Keyed<R, Row<R, C, T>> for GridRows<R, C, T>:
-    fn items(self) -> yields lends(self) Entry<R, Row<R, C, T>>:
-        for r in R: yield Entry(key: r, val: self.g[r])
+    fn items(self) -> yields lends(self) (R, Row<R, C, T>):
+        for r in R: yield (r, self.g[r])
 
 impl<R: Domain, C: Domain, T> Positional<Row<R, C, T>> for GridRows<R, C, T>:
     fn nth(self, i: Int) -> lends Row<R, C, T>:
@@ -429,8 +429,8 @@ impl<R: Domain, C: Domain, T> Sized for GridCols<R, C, T>:
     @get fn len(self) -> Int = C.count
 
 impl<R: Domain, C: Domain, T> Keyed<C, Slice<Col<R, C, T>>> for GridCols<R, C, T>:
-    fn items(self) -> yields lends(self) Entry<C, Slice<Col<R, C, T>>>:
-        for c in C: yield Entry(key: c, val: self.g[.., c])
+    fn items(self) -> yields lends(self) (C, Slice<Col<R, C, T>>):
+        for c in C: yield (c, self.g[.., c])
 
 impl<R: Domain, C: Domain, T> Positional<Slice<Col<R, C, T>>> for GridCols<R, C, T>:
     fn nth(self, i: Int) -> lends Slice<Col<R, C, T>>:

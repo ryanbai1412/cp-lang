@@ -749,6 +749,7 @@ impl<'a> Infer<'a> {
             _ => None,
         };
         out.push(TStmt::Let(whole, v));
+        let read = self.opened_as(p, read);
         let Some((s, tys)) = self.field_tys(&read.ty) else {
             let said = self.cannot_open(p, parts.len(), callee, &read.ty, span);
             return self.bind_unknown(p, mutable, out, &said);

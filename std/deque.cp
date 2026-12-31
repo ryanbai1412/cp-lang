@@ -6,7 +6,7 @@
 use std.literal.{ListLiteral}
 use std.range.{Len}
 use std.raw.{raw_empty, raw_get, raw_set, raw_take, raw_cap}
-use std.seq.{Bidir, IndexGet, IndexSet, Indexed, Keyed, Positional, Seq, Entry}
+use std.seq.{Bidir, IndexGet, IndexSet, Indexed, Keyed, Positional, Seq}
 
 /// A queue with both ends open: `var q = Deque<Int>()`. `push` / `pop` work at the back,
 /// `push_front` / `pop_front` at the front, all amortized \(O(1)\); `q[i]` is the `i`-th element
@@ -591,8 +591,8 @@ impl<T> Positional<T> for Deque<T>:
 impl<T> IndexGet<Int, T> for Deque<T>:
     fn at(self, i: Int) -> lends T = self.get(i)
 impl<T> Keyed<Int, T> for Deque<T>:
-    fn items(self) -> yields lends(self) Entry<Int, T>:
-        for i in 0..n: yield Entry(key: i, val: self.get(i))
+    fn items(self) -> yields lends(self) (Int, T):
+        for i in 0..n: yield (i, self.get(i))
 impl<T> Indexed<Int, T> for Deque<T>:
     @get fn keys(self) -> Range<Int> = 0..self.len
 impl<T> IndexSet<Int, T> for Deque<T>:

@@ -10376,7 +10376,7 @@ and C's seven Rev cases once the Rev commit lands.
 
 ## 749. A found element is an entry: it reads as its value and `.key` is its source key (stdlib, 2026-11-30)
 
-- **Decision.** `Seq<T>` gets `type Hit = T`, and a `Keyed<K, T>` impl chooses `Entry<K, T>` (`key: K`, `val: T`). `max`, `min`, `find`, `rfind`, `first`, `last` and the sorted lookups answer `?Self.Hit`; `min_k`/`max_k` answer `List<Self.Hit>`; `s.items` walks entries. An entry reads as its value through std's `@coerce` fn and never as `K`. On an `Indexed` source it is a place (a lend plus the key); on `map` views and `g.keyed()` it stores the value. `argmin`/`argmax` are superseded, std keeps them until the engines land, and `cpl fix` rewrites them. Places stay keys or cuts (`search`, `first_true`, `bsearch`, `prev_smaller`). A generator argument (`max(f(v) for v in V)`) is keyed by what its `for`s bind, as `argmax` of one was (R01). R07.9.7-R07.9.13; cases `core-07/entry-*` (gap).
+- **Decision.** `Seq<T>` gets `type Hit = T`, and a `Keyed<K, T>` impl chooses `Entry<K, T>` (`key: K`, `val: T`). `max`, `min`, `find`, `rfind`, `first`, `last` and the sorted lookups answer `?Self.Hit`; `min_k`/`max_k` answer `List<Self.Hit>`; `s.items` walks `(K, T)` pairs (805). An entry reads as its value through std's `@coerce` fn and never as `K`. On an `Indexed` source it is a place (a lend plus the key); on `map` views and `g.keyed()` it stores the value. `argmin`/`argmax` are superseded, std keeps them until the engines land, and `cpl fix` rewrites them. Places stay keys or cuts (`search`, `first_true`, `bsearch`, `prev_smaller`). A generator argument (`max(f(v) for v in V)`) is keyed by what its `for`s bind, as `argmax` of one was (R01). R07.9.7-R07.9.13; cases `core-07/entry-*` (gap).
 - **Why.** The same question had five return shapes (`max` returns a value; `argmax` and `a.keys.find(i => a[i] ...)` return a key; `first_ge` returns a key on a list, a value on a set and a pair on a map), and "now I need the index" meant rewriting the call. Corpus: 68 `argmax`/`argmin`, 54 `.keys` folds, 259 `.items` loops. 230 of 300 journeys keep their spelling (`plan/domains/stdlib/sequences-proposal.md`). Ryan agreed 2026-11-30.
 - **Reverse.** `Hit` is `T` everywhere, `items` yields `(K, T)`, and `argmin`/`argmax` stay the key forms.
 
@@ -10388,7 +10388,7 @@ and C's seven Rev cases once the Rev commit lands.
 
 ## 751. A tuple pattern opens a struct whose fields are all readable there (check, 2026-11-30)
 
-- **Decision.** R02.5.5: tuple patterns open tuples, records and structs whose fields are all readable where the pattern is, in declaration order. Case `core-02/tuple-pattern-opens-a-readable-struct.cp` (gap).
+- **Decision.** R02.5.5: tuple patterns open tuples, records and structs whose fields are all readable where the pattern is, in declaration order, except a struct that reads as another type (805). Case `core-02/tuple-pattern-opens-a-readable-struct.cp` (gap).
 - **Why.** `for (i, x) in a.items` must keep working when `items` walks `Entry` (749), and `let (u, v, w) = edge` reads naturally for user structs.
 - **Reverse.** Tuple patterns open tuples and records only, and `Entry` gets an `@on_destructure` message.
 
@@ -10811,3 +10811,9 @@ it is `Keyed<Cut<D>, T>` and `Indexed<Cut<D>, T>`, so `p.min()!.key` is a cut. `
 walks the n running totals. Reading by cut or by position is unchanged. Cost: code that wanted
 Python `accumulate` writes `.drop(1)`. Reverse: walk `D` with `through(v)` again in
 `std/seq.cp`'s `Prefix` impls.
+
+## 805. A tuple pattern opens an entry as its value; `items` walks pairs (check, 2026-12-30)
+
+- **Decision.** A struct with a `@coerce` fn to a type no struct heads is opened by a tuple pattern as what it reads as, never by its fields, for every struct, user or std. `s.items` walks `(K, T)` tuples again; only searches answer entries, whose key is `.key`. R02.5.5, R07.9.7; case `core-02/tuple-pattern-reads-an-entry-as-its-value.cp`.
+- **Why.** With 751 alone, `if let (u, v) = pairs.first` silently became `u` = key, `v` = the pair once `first` answered an entry: 7 corpus ports broke, 3 silently. Reading an entry as its value everywhere, patterns included, keeps one rule. Ryan skipped the question; recommended option A taken.
+- **Reverse.** Tuple patterns open entries as `(key, val)` (751) and code writes `.val` before opening a found tuple.
