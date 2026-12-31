@@ -70,6 +70,10 @@ pub fn main(args: &[String]) {
         print!("{}", c.cpp());
         return;
     }
+    if has("--cpp-sizes") {
+        print!("{}", cpp_sizes(&c.cpp_parts()));
+        return;
+    }
     // A file with an `@interactor` runs against it, stdin its hidden test (R06.4.3).
     if let Some(judge) = &judge {
         let mut hidden = Vec::new();
@@ -136,10 +140,10 @@ fn dump_ir(args: &[String]) {
     }
 }
 
-const USAGE: &str = "cpl-dev FILE [--engine] [--cpp] [--check] [--work] [--json] [--trace] [--bodies] [--log TOPIC[=LEVEL][@ITEM],..] [--text] [--log-limit N] [--judge NAME=MB] [--std DIR] [--opt-limit N] | --std-modules [MODULE] | --std-hash | dump-ir --stage STAGE FILE | dump FILE [--item GLOB] [--stage STAGE | --after-all] [--diff] [--limit N] [--text] | check FILE | query FILE NAME[@GLOB] [--deps] [--limit N] [--text] | perf FILE [--by stage|query|key] [--run [--input F]] [--edit F] [--mem] [--limit N] [--text] | code FILE [--item GLOB] [--limit N] [--owned] [--text] | emitted FILE [--events | --lowered] | emitted --batch LIST [--events | --lowered] [--time] [--digest] | emitted --std-bodies";
+const USAGE: &str = "cpl-dev FILE [--engine] [--cpp] [--cpp-sizes] [--release] [--check] [--work] [--json] [--trace] [--bodies] [--log TOPIC[=LEVEL][@ITEM],..] [--text] [--log-limit N] [--judge NAME=MB] [--std DIR] [--opt-limit N] | --std-modules [MODULE] | --std-hash | dump-ir --stage STAGE FILE | dump FILE [--item GLOB] [--stage STAGE | --after-all] [--diff] [--limit N] [--text] | check FILE | query FILE NAME[@GLOB] [--deps] [--limit N] [--text] | perf FILE [--by stage|query|key] [--run [--input F]] [--edit F] [--mem] [--limit N] [--text] | code FILE [--item GLOB] [--limit N] [--owned] [--text] | emitted FILE [--events | --lowered] | emitted --batch LIST [--events | --lowered] [--time] [--digest] | emitted --std-bodies";
 
 /// The flags `cpl-dev` takes; any other is refused, never ignored.
-const FLAGS: [&str; 33] = [
+const FLAGS: [&str; 35] = [
     "--batch",
     "--time",
     "--digest",
@@ -151,6 +155,8 @@ const FLAGS: [&str; 33] = [
     "--text",
     "--engine",
     "--cpp",
+    "--cpp-sizes",
+    "--release",
     "--check",
     "--work",
     "--json",
@@ -174,3 +180,26 @@ const FLAGS: [&str; 33] = [
     "--owned",
     "--opt-limit",
 ];
+
+/// The C++'s bytes by part (cpp-size.md S0): the total, each part with the fns summed, then
+/// the ten largest fns.
+fn cpp_sizes(parts: &[(String, String)]) -> String {
+    let total: usize = parts.iter().map(|(_, t)| t.len()).sum();
+    let mut fns: Vec<(usize, &str)> = (parts.iter())
+        .filter_map(|(n, t)| Some((t.len(), n.strip_prefix("fn ")?)))
+        .collect();
+    let mut out = format!("C++ by part: {total} bytes\n");
+    for (n, t) in parts.iter().filter(|(n, _)| !n.starts_with("fn ")) {
+        if n == "main" {
+            let bytes: usize = fns.iter().map(|(b, _)| b).sum();
+            out += &format!("  {:<12}{bytes:>8}  ({} fns)\n", "fns", fns.len());
+        }
+        out += &format!("  {n:<12}{:>8}\n", t.len());
+    }
+    fns.sort_by(|a, b| b.cmp(a));
+    out += "largest fns:\n";
+    for (bytes, name) in fns.iter().take(10) {
+        out += &format!("  {bytes:>8}  {name}\n");
+    }
+    out
+}

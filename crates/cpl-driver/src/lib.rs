@@ -918,6 +918,11 @@ impl Compiled {
         cpp::emit(&self.prog, &self.opt, &self.lines, &self.limits)
     }
 
+    /// `cpp()` cut into its named parts (`cpl_cpp::parts`).
+    pub fn cpp_parts(&self) -> Vec<(String, String)> {
+        cpp::parts(&self.prog, &self.opt, &self.lines, &self.limits)
+    }
+
     /// Each form's code, the program's tables, what a run may use and the C++, in one fixed
     /// order: two programs whose text agrees run alike on any input.
     pub fn emitted(&self) -> String {

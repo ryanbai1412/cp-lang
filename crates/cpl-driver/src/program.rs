@@ -92,6 +92,11 @@ impl Program {
         self.0.cpp()
     }
 
+    /// `cpp()` cut into its named parts.
+    pub fn cpp_parts(&self) -> Vec<(String, String)> {
+        self.0.cpp_parts()
+    }
+
     /// What the program grew into (check counter.instances).
     pub fn grown(&self) -> Grown {
         let insts = &self.0.prog.insts;

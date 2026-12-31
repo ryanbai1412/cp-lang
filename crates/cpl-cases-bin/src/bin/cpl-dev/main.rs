@@ -1,5 +1,6 @@
-//! `cpl-dev FILE [--engine] [--cpp] [--check] [--work] [--json] [--trace] [--bodies]`: run FILE on
-//! stdin on the engine, print its C++, or only compile it; `--bodies` runs each `@fast` fn's body, not its op; `--json` prints a rejection's diagnostics as JSON lines. Exits 0 after a run, 3 after a trap, 1 when the program is rejected, 4 when
+//! `cpl-dev FILE [--engine] [--cpp] [--check] [--work] [--json] [--trace] [--bodies]
+//! [--release] [--cpp-sizes]`: run FILE on stdin on the engine, print its C++ (by part with
+//! `--cpp-sizes`), or only compile it; `--release` builds it with every check off, as a judge gets it; `--bodies` runs each `@fast` fn's body, not its op; `--json` prints a rejection's diagnostics as JSON lines. Exits 0 after a run, 3 after a trap, 1 when the program is rejected, 4 when
 //! it is refused.
 //!
 //! `cpl-dev dump-ir --stage raw|owned|canonical|optimized FILE` prints FILE's IR at that stage:
