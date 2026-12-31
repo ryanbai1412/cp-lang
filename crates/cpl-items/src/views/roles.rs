@@ -117,6 +117,27 @@ pub(crate) fn role_fn_of(roles: &Roles, sugar: &Sugar, r: Role) -> Option<FnId> 
     *fn_slot(&mut roles, &mut sugar, r)?
 }
 
+/// Whether a fn fills role `r`: [`fn_slot`]'s roles, and `trace`, which many fns fill.
+pub(crate) fn fn_role(r: Role) -> bool {
+    matches!(
+        r,
+        Role::Trace
+            | Role::Print
+            | Role::Write
+            | Role::Todo
+            | Role::Debug
+            | Role::Alphabet
+            | Role::Fail
+            | Role::Fields
+            | Role::Interpolation
+            | Role::VariantCheck
+            | Role::VariantTag
+            | Role::StrLiteral
+            | Role::RangeLiteral
+            | Role::BoundsLiteral
+    )
+}
+
 /// The slot of fn role `r`, or `None` when a fn cannot fill it (`trace` is a list).
 pub(crate) fn fn_slot<'a>(
     roles: &'a mut Roles,
@@ -172,4 +193,18 @@ pub(crate) fn fn_slot<'a>(
         | Role::Clone
         | Role::Finite => return None,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_fn_role_is_one_a_fn_slot_holds_or_trace() {
+        for r in Role::ALL {
+            let (mut roles, mut sugar) = (Roles::default(), Sugar::default());
+            let slot = fn_slot(&mut roles, &mut sugar, r).is_some();
+            assert_eq!(fn_role(r), slot || r == Role::Trace, "{r:?}");
+        }
+    }
 }

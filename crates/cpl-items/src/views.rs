@@ -22,7 +22,7 @@ pub use methods::{member_names, Methods};
 pub use recv::RecvHead;
 mod roles;
 mod shapes;
-pub(crate) use roles::{fn_slot, role_fn_of, role_struct_of};
+pub(crate) use roles::{fn_role, fn_slot, role_fn_of, role_struct_of};
 pub use roles::{operator_fn_in, operator_method_in, role_member_in, walk_in};
 
 /// What a written type is converted against, each table read by key, while Decls still builds.

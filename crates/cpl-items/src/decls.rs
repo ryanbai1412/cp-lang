@@ -8,7 +8,7 @@ use crate::ty::*;
 use bounds::bound_ref;
 use cpl_base::ids::{ItemId, SourceId};
 use cpl_base::unbuilt::Unbuilt;
-use cpl_diag::{codes, Span};
+use cpl_diag::Span;
 pub use cpl_ty::roles::Role;
 pub use decorated::{DecoratorNames, DecoratorWord};
 pub use impl_index::{ImplHome, ImplIndex};
@@ -1569,117 +1569,19 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     let getter = has(Decorator::Get);
     let same_keys = has(Decorator::SameKeys);
     let words = |a: Decorator| decorated::words(&f.attrs, a);
-    if has(Decorator::Index) {
-        d.index_fns.push(fid);
-    }
-    for x in f.attrs.iter().filter(|x| x.attr == Decorator::FreeForm) {
-        match owner {
-            Some(Owner::Trait(tr)) if self_mode != SelfMode::None => {
-                d.free_forms.insert(fid, (tr, f.name));
-            }
-            _ => errors.push(Msg::at(attr_at(x), attr_rules::free_form_misplaced())),
-        }
-    }
-    if has(Decorator::FromOp) {
-        d.from_op.push(fid);
-    }
-    if let Some(p) = f.params.first().filter(|_| has(Decorator::Check)) {
-        errors.push(Msg::at(
-            item.at(p.name_span),
-            attr_rules::check_takes_nothing(),
-        ));
-    }
-    for x in f.attrs.iter().filter(|x| x.attr == Decorator::Operator) {
-        let Some(text) = x.str_arg() else {
-            continue;
-        };
-        let op = d.syms.intern(&text);
-        let msg = if d.operators.iter().any(|(o, _)| *o == op) {
-            Some(Msg {
-                help: Some(format!(
-                    "`{text}` is its `@operator` trait's: impl that trait"
-                )),
-                ..Msg::verdict(
-                    cpl_diag::codes::BAD_LIBRARY_LINT,
-                    format!("`@operator(\"{text}\")` on a fn, but a trait already gives `{text}`"),
-                )
-            })
-        } else if d.op_fns.iter().any(|(o, _)| *o == op) {
-            Some(Msg::verdict(
-                cpl_diag::codes::OVERLOAD_BY_TYPE,
-                format!("a second fn marked `@operator(\"{text}\")`"),
-            ))
-        } else {
-            d.op_fns.push((op, fid));
-            None
-        };
-        errors.extend(msg.map(|m| Msg::at(attr_at(x), m)));
-    }
-    let coerce = has(Decorator::Coerce);
-    if coerce {
-        d.coercions.push(fid);
-    }
-    if has(Decorator::View) {
-        d.view_fns.push(fid);
-    }
-    if has(Decorator::Pattern) {
-        d.pattern_fns.push(fid);
-    }
-    for x in f.attrs.iter().filter(|x| x.attr == Decorator::Role) {
-        let slot = match form_role(x) {
-            Some(Role::Trace) => {
-                d.roles.trace.push(fid);
-                continue;
-            }
-            Some(Role::Print) => &mut d.roles.print,
-            Some(Role::Write) => &mut d.roles.write,
-            Some(Role::StrLiteral) => &mut d.sugar.str_literal,
-            Some(Role::RangeLiteral) => &mut d.sugar.range_literal,
-            Some(Role::BoundsLiteral) => &mut d.sugar.bounds_literal,
-            Some(Role::Interpolation) => &mut d.roles.interpolate,
-            Some(Role::VariantCheck) => &mut d.roles.variant_check,
-            Some(Role::VariantTag) => &mut d.roles.variant_tag,
-            Some(Role::Todo) => &mut d.roles.todo,
-            Some(Role::Debug) => &mut d.roles.debug,
-            Some(Role::Alphabet) => &mut d.roles.alphabet,
-            Some(Role::Fail) => &mut d.roles.fail,
-            Some(Role::Fields) => &mut d.roles.fields,
-            Some(_) => {
-                let name = x.attr.name().to_string();
-                errors.push(Msg::at(attr_at(x), Unbuilt::Decorator { name }));
-                continue;
-            }
-            None => {
-                d.errors
-                    .push(collect::misplaced_role(&item, attr_at(x), None, "fn"));
-                continue;
-            }
-        };
-        let why = "a second declaration filling one `@role`";
-        let dup = Msg::at(
-            item.at(f.span),
-            Msg::verdict(codes::DUPLICATE_DEFINITION, why),
-        );
-        collect::once(slot, fid, dup, &mut d.errors);
-    }
-    if has(Decorator::Input) {
-        d.input_fns.push(fid);
-    }
-    if getter && params.iter().any(|p| p.default.is_none()) {
-        let msg = format!(
-            "getter `{fname}` is read like a field, so each parameter but `self` needs a default"
-        );
-        let code = cpl_diag::codes::GETTER_NEEDS_DEFAULTS;
-        d.misdeclared
-            .push((item.at(Span::new(f.span.start, f.span.start)), code, msg));
-    }
-    if !binders.is_empty() {
-        let slots = binders.iter().map(|b| b.0).collect();
-        d.fresh_slots.push((fid, slots));
-    }
-    if matches!(&f.ret, Some(TyForm::Written(t)) if tyconv::has_hole(t)) {
-        d.ret_holes.push(fid);
-    }
+    let missing_defaults = getter && params.iter().any(|p| p.default.is_none());
+    let marks = d.with_added(|_, s| {
+        let fn_at = (f, &item);
+        build::fn_marks(
+            s,
+            fn_at,
+            (owner, self_mode),
+            missing_defaults,
+            &binders,
+            &mut errors,
+        )
+    });
+    d.absorb_marks(fid, item.at(f.span), marks, &mut errors);
     let intrinsic =
         match &f.body {
             BodyForm::Written(Some(cpl_syntax::ast::FnBody::Expr(

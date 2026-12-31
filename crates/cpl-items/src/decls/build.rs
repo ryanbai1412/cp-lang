@@ -1,12 +1,18 @@
 //! How an item's signature is built over the other items' answers, read by key, without
 //! writing the scope's tables (items.md 7(n)).
 use super::bounds::RestTrait;
-use super::forms::FnForm;
+use super::forms::{AttrForm, FnForm, TyForm};
 use super::hidden::Hidden;
-use super::{Decls, Named, TraitId, View};
+use super::{attr_rules, collect, Decls, FnFacts, FnId, Named, Owner, SelfMode, TraitId, View};
+use crate::attrs::Decorator;
+use crate::diag::Msg;
 use crate::sym::Sym;
 use crate::sym::{Added, SymLookup};
 use crate::views::{Items, RoleRows, TypeTables};
+use cpl_base::ids::{ItemId, SourceId};
+use cpl_base::unbuilt::Unbuilt;
+use cpl_diag::{codes, Span};
+use cpl_ty::roles::Role;
 
 /// What a builder reads of the scope: the other items' rows, aliases and roles by key and the
 /// names interned so far. Collect gives its tables; the driver, each read a query.
@@ -19,6 +25,88 @@ pub(super) struct SigCx<'a> {
 }
 
 impl Decls {
+    /// Collect's fold of fn `fid`'s marks into the scope's tables, an `@operator` met with the
+    /// operators before it into `errors`; the driver's fold is per scope, over the signatures.
+    pub(super) fn absorb_marks(
+        &mut self,
+        fid: FnId,
+        at: SourceId,
+        m: FnMarks,
+        errors: &mut Vec<Msg>,
+    ) {
+        let FnMarks {
+            facts,
+            ops,
+            roles,
+            misdeclared,
+        } = m;
+        if facts.index {
+            self.index_fns.push(fid);
+        }
+        if let Some(ff) = facts.free_form {
+            self.free_forms.insert(fid, ff);
+        }
+        if facts.from_op {
+            self.from_op.push(fid);
+        }
+        for (op, text, x) in ops {
+            let msg = if self.operators.iter().any(|(o, _)| *o == op) {
+                Some(Msg {
+                    help: Some(format!(
+                        "`{text}` is its `@operator` trait's: impl that trait"
+                    )),
+                    ..Msg::verdict(
+                        codes::BAD_LIBRARY_LINT,
+                        format!(
+                            "`@operator(\"{text}\")` on a fn, but a trait already gives `{text}`"
+                        ),
+                    )
+                })
+            } else if self.op_fns.iter().any(|(o, _)| *o == op) {
+                Some(Msg::verdict(
+                    codes::OVERLOAD_BY_TYPE,
+                    format!("a second fn marked `@operator(\"{text}\")`"),
+                ))
+            } else {
+                self.op_fns.push((op, fid));
+                None
+            };
+            errors.extend(msg.map(|m| Msg::at(x, m)));
+        }
+        if facts.coercion {
+            self.coercions.push(fid);
+        }
+        if facts.view {
+            self.view_fns.push(fid);
+        }
+        if facts.pattern {
+            self.pattern_fns.push(fid);
+        }
+        for r in roles {
+            match r {
+                Ok(Role::Trace) => self.roles.trace.push(fid),
+                Ok(r) => {
+                    let why = "a second declaration filling one `@role`";
+                    let dup = Msg::at(at.clone(), Msg::verdict(codes::DUPLICATE_DEFINITION, why));
+                    if let Some(slot) = crate::views::fn_slot(&mut self.roles, &mut self.sugar, r) {
+                        collect::once(slot, fid, dup, &mut self.errors);
+                    }
+                }
+                Err(m) => self.errors.push(m),
+            }
+        }
+        if facts.input {
+            self.input_fns.push(fid);
+        }
+        self.misdeclared.extend(misdeclared);
+        if let Some(slots) = facts.fresh_slots {
+            self.fresh_slots.push((fid, slots));
+        }
+        if facts.ret_hole {
+            self.ret_holes.push(fid);
+        }
+    }
+
     pub(super) fn cx(&self) -> SigCx<'_> {
         SigCx {
             items: self,
@@ -81,5 +169,86 @@ pub(super) fn fn_heads(
         rest_traits,
         tpls,
         hidden,
+    }
+}
+
+/// What a fn's decorators mark beside its row: its own facts, and the `@operator` and `@role`
+/// claims its scope meets with every other item's, in the order written (a role `Err` names
+/// none).
+pub(super) struct FnMarks {
+    pub facts: FnFacts,
+    pub ops: Vec<(Sym, String, SourceId)>,
+    pub roles: Vec<Result<Role, Msg>>,
+    pub misdeclared: Vec<(SourceId, cpl_diag::Code, String)>,
+}
+
+/// Fn form `f`'s [`FnMarks`] in `item`; a mark misplaced on it goes to `errors`.
+pub(super) fn fn_marks(
+    syms: &mut Added,
+    (f, item): (&FnForm, &ItemId),
+    (owner, self_mode): (Option<Owner>, SelfMode),
+    missing_defaults: bool,
+    binders: &[(usize, String)],
+    errors: &mut Vec<Msg>,
+) -> FnMarks {
+    let has = |a: Decorator| f.attrs.iter().any(|x| x.attr == a);
+    let at = |x: &AttrForm| item.at(super::names::attr_at(x, f.span));
+    let mut facts = FnFacts {
+        index: has(Decorator::Index),
+        from_op: has(Decorator::FromOp),
+        coercion: has(Decorator::Coerce),
+        view: has(Decorator::View),
+        pattern: has(Decorator::Pattern),
+        input: has(Decorator::Input),
+        fresh_slots: (!binders.is_empty()).then(|| binders.iter().map(|b| b.0).collect()),
+        ret_hole: matches!(&f.ret, Some(TyForm::Written(t)) if super::tyconv::has_hole(t)),
+        ..FnFacts::default()
+    };
+    for x in f.attrs.iter().filter(|x| x.attr == Decorator::FreeForm) {
+        let trait_fn = owner.filter(|_| self_mode != SelfMode::None);
+        if let Some(Owner::Trait(tr)) = trait_fn {
+            facts.free_form = Some((tr, f.name));
+        } else {
+            errors.push(Msg::at(at(x), attr_rules::free_form_misplaced()));
+        }
+    }
+    if let Some(p) = f.params.first().filter(|_| has(Decorator::Check)) {
+        errors.push(Msg::at(
+            item.at(p.name_span),
+            attr_rules::check_takes_nothing(),
+        ));
+    }
+    let ops = (f.attrs.iter().filter(|x| x.attr == Decorator::Operator))
+        .filter_map(|x| {
+            let text = x.str_arg()?;
+            Some((syms.intern(&text), text, at(x)))
+        })
+        .collect();
+    let mut roles = Vec::new();
+    for x in f.attrs.iter().filter(|x| x.attr == Decorator::Role) {
+        match attr_rules::form_role(x) {
+            Some(r) if crate::views::fn_role(r) => roles.push(Ok(r)),
+            Some(_) => {
+                let name = x.attr.name().to_string();
+                errors.push(Msg::at(at(x), Unbuilt::Decorator { name }));
+            }
+            None => roles.push(Err(collect::misplaced_role(item, at(x), None, "fn"))),
+        }
+    }
+    let misdeclared = (missing_defaults.then(|| {
+        let fname = syms.text(f.name);
+        let msg = format!(
+            "getter `{fname}` is read like a field, so each parameter but `self` needs a default"
+        );
+        let at = item.at(Span::new(f.span.start, f.span.start));
+        (at, codes::GETTER_NEEDS_DEFAULTS, msg)
+    }))
+    .into_iter()
+    .collect();
+    FnMarks {
+        facts,
+        ops,
+        roles,
+        misdeclared,
     }
 }
