@@ -106,7 +106,7 @@ pub struct Bounds<K: Ord>(pub lo: ?K, pub hi: ?K, pub hi_in: Bool):
     /// cost: \(O(1)\) comparisons
     /// empty: `let b: Bounds<Int> = 5..2; not b.holds(3)`
     /// traps: never
-    /// example: `let b: Bounds<Str> = "b".."d"; b.holds("c") and not b.holds("d")`
+    /// example: `fn has(b: Bounds<Str>, k: Str) -> Bool = b.holds(k); has("b".."d", "c") and not has("b".."d", "d")`
     pub fn holds(self, k: K) -> Bool:
         if let a = lo:
             if k < a: return false
