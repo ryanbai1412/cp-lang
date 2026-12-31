@@ -1119,6 +1119,7 @@ core-02/condition-is-bool.cp	run	interp	pass
 core-02/condition-not-bool.cp	check	next	pass	E0307: this condition is a `Int`, not a `Bool`
 core-02/const-named-in-a-fn-that-puts-in-a-global.cp	check	next	pass	
 core-02/const-named-in-a-fn-that-puts-in-a-global.cp	run	canonical	pass	
+core-02/const-named-in-a-fn-that-puts-in-a-global.cp	run	cpp	pass	
 core-02/const-named-in-a-fn-that-puts-in-a-global.cp	run	engine	pass	
 core-02/const-named-in-a-fn-that-puts-in-a-global.cp	run	interp	pass	
 core-02/constrained-str-bad-const.cp	check	next	pass	E0902: '2' is never a character of `Str of "01"`
@@ -4603,6 +4604,7 @@ core-05/lent-optional-unwrapped-later-keeps-the-loan.cp	check	next	pass	E0602: `
 core-05/lent-source-not-moved.cp	check	next	pass	E0602: `a` is moved here, but `w` borrows it and is used after; use `w` first or write a `.clone()`
 core-05/lent-storage-declared-before-its-source.cp	check	next	pass	
 core-05/lent-storage-declared-before-its-source.cp	run	canonical	pass	
+core-05/lent-storage-declared-before-its-source.cp	run	cpp	pass	
 core-05/lent-storage-declared-before-its-source.cp	run	engine	pass	
 core-05/lent-storage-declared-before-its-source.cp	run	interp	pass	
 core-05/lent-storage-outlives-a-source-in-an-inner-block.cp	check	next	pass	E0603: a value that borrows `a` would be stored in `ps`, which outlives it; store a `.clone()`
@@ -13601,6 +13603,7 @@ ownership/fn-named-assign-after.cp	run	engine	pass
 ownership/fn-named-assign-after.cp	run	interp	pass	
 ownership/fn-named-assign-before.cp	check	next	pass	
 ownership/fn-named-assign-before.cp	run	canonical	pass	
+ownership/fn-named-assign-before.cp	run	cpp	pass	
 ownership/fn-named-assign-before.cp	run	engine	pass	
 ownership/fn-named-assign-before.cp	run	interp	pass	
 ownership/fn-named-let.cp	check	next	pass	
@@ -13657,6 +13660,7 @@ ownership/top-named-assign-after.cp	run	engine	pass
 ownership/top-named-assign-after.cp	run	interp	pass	
 ownership/top-named-assign-before.cp	check	next	pass	
 ownership/top-named-assign-before.cp	run	canonical	pass	
+ownership/top-named-assign-before.cp	run	cpp	pass	
 ownership/top-named-assign-before.cp	run	engine	pass	
 ownership/top-named-assign-before.cp	run	interp	pass	
 ownership/top-named-let.cp	check	next	pass	
@@ -13924,6 +13928,7 @@ std-bag/range-key-is-the-declared-range-key.cp	run	engine	pass
 std-bag/range-key-is-the-declared-range-key.cp	run	interp	pass	
 std-bag/range-of-positions-as-bounds.cp	check	next	pass	
 std-bag/range-of-positions-as-bounds.cp	run	canonical	pass	
+std-bag/range-of-positions-as-bounds.cp	run	cpp	pass	
 std-bag/range-of-positions-as-bounds.cp	run	engine	pass	
 std-bag/range-of-positions-as-bounds.cp	run	interp	pass	
 std-bag/range-takes-open-bounds.cp	check	next	pass	
