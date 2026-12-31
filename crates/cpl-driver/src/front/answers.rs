@@ -222,36 +222,111 @@ impl Query for StructSetsOf {
             let row = sig.structs.iter().find(|(x, _, _)| x == s);
             return Ok(row.map_or(0, |(_, r, _)| r.n_sets));
         }
-        let Scope::Program(root) = scope else {
+        let Some(p) = program_struct(db, scope, *s)? else {
             return Ok(0);
         };
-        let l = crate::front::load(db, root);
-        let std = db.get::<StdIndexed>(&())?.names;
-        let salt = db.input::<crate::front::StdKeysSalt>(&())?.unwrap_or(0);
-        for (m, module) in l.modules.iter().enumerate() {
-            if std.contains(&module.name) {
-                continue;
-            }
-            let read = cpl_items::decls::read::read_module(module);
-            let (_, forms) = cpl_items::sig::struct_forms(&read, salt);
-            let Some((_, item, sd)) = forms.iter().find(|(x, _, _)| x == s) else {
-                continue;
-            };
-            let view = db.get::<ScopeOf>(&(scope.clone(), m))?.0.view.clone();
-            let items = crate::db_items::DbItems::new(db, scope);
-            let none = Default::default();
-            let doms = cpl_items::decls::Doms {
-                own: &none,
-                top: (m + 1 == l.modules.len())
-                    .then_some(&items as &dyn cpl_items::views::DomFacts),
-            };
-            return Ok(cpl_items::decls::sets_of(
-                item, sd, &view, &items, &items, doms,
-            ));
-        }
-        Ok(0)
+        p.with(db, scope, |item, sd, view, items, doms| {
+            cpl_items::decls::sets_of(item, sd, view, items, items, doms)
+        })
     }
     fn bottom(_: &Self::Key) -> Option<usize> {
         Some(0)
+    }
+}
+
+/// A program struct: its module, its item and its form.
+struct ProgramStruct {
+    module: usize,
+    last: bool,
+    item: ItemId,
+    form: cpl_items::sig::StructForm,
+}
+
+/// Program struct `s`, when one of the program's own modules declares it.
+fn program_struct(
+    db: &Db,
+    scope: &Scope,
+    s: cpl_ty::ty::StructId,
+) -> Result<Option<ProgramStruct>, DbError> {
+    let Scope::Program(root) = scope else {
+        return Ok(None);
+    };
+    let l = crate::front::load(db, root);
+    let std = db.get::<StdIndexed>(&())?.names;
+    let salt = db.input::<crate::front::StdKeysSalt>(&())?.unwrap_or(0);
+    for (m, module) in l.modules.iter().enumerate() {
+        if std.contains(&module.name) {
+            continue;
+        }
+        let read = cpl_items::decls::read::read_module(module);
+        let (_, forms) = cpl_items::sig::struct_forms(&read, salt);
+        if let Some((_, item, form)) = forms.into_iter().find(|(x, _, _)| *x == s) {
+            let last = m + 1 == l.modules.len();
+            return Ok(Some(ProgramStruct {
+                module: m,
+                last,
+                item,
+                form,
+            }));
+        }
+    }
+    Ok(None)
+}
+
+impl ProgramStruct {
+    /// `f` of the struct, its module's view, the tables and the domains its types may name.
+    fn with<T>(
+        &self,
+        db: &Db,
+        scope: &Scope,
+        f: impl FnOnce(
+            &ItemId,
+            &cpl_items::sig::StructForm,
+            &cpl_items::decls::View,
+            &crate::db_items::DbItems,
+            cpl_items::decls::Doms,
+        ) -> T,
+    ) -> Result<T, DbError> {
+        let view = db
+            .get::<ScopeOf>(&(scope.clone(), self.module))?
+            .0
+            .view
+            .clone();
+        let items = crate::db_items::DbItems::new(db, scope);
+        let none = Default::default();
+        let doms = cpl_items::decls::Doms {
+            own: &none,
+            top: self
+                .last
+                .then_some(&items as &dyn cpl_items::views::DomFacts),
+        };
+        Ok(f(&self.item, &self.form, &view, &items, doms))
+    }
+}
+
+/// `struct_defaults((scope, s))`: struct `s`'s default type arguments, or none when it declares
+/// none. A std struct's are std's own answer.
+pub(crate) struct StructDefaultsOf;
+impl Query for StructDefaultsOf {
+    type Key = (Scope, cpl_ty::ty::StructId);
+    type Value = Shared<Option<Vec<Option<cpl_ty::ty::Ty>>>>;
+    const NAME: &'static str = "struct_defaults";
+    const STAGE: Topic = Topic::Decls;
+    fn compute(db: &Computing<Self>, (scope, s): &Self::Key) -> Result<Self::Value, DbError> {
+        let std_owner = db.get::<RowOwnersOf>(&Scope::Std)?.0;
+        if let Some(item) = std_owner.of_struct(*s) {
+            let sig = db.get::<SignatureOf>(&(Scope::Std, item.clone()))?.0;
+            let row = sig.structs.iter().find(|(x, _, _)| x == s);
+            return Ok(Shared(Arc::new(
+                row.and_then(|(_, _, f)| f.defaults.clone()),
+            )));
+        }
+        let Some(p) = program_struct(db, scope, *s)? else {
+            return Ok(Shared(Arc::new(None)));
+        };
+        let got = p.with(db, scope, |item, sd, view, items, doms| {
+            cpl_items::decls::defaults_of(item, sd, view, items, items, doms)
+        })?;
+        Ok(Shared(Arc::new(got.map(|(tys, _)| tys))))
     }
 }

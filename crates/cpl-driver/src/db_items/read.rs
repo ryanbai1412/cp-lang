@@ -127,7 +127,6 @@ reads! { d;
     MarkSearchesPatternOf(a0: StructId) => <Decls as views::MarkSearches>::pattern_of(d, *a0);
     ShapesValueParams(a0: StructId) => <Decls as views::Shapes>::value_params(d, *a0);
     ShapesNParams(a0: StructId) => <Decls as views::Shapes>::n_params(d, *a0);
-    ShapesStructDefaults(a0: StructId) => <Decls as views::Shapes>::struct_defaults(d, *a0);
     ShapesOwnedParams(a0: StructId) => <Decls as views::Shapes>::owned_params(d, *a0);
     ShapesByArity(a0: StructId, a1: usize) => <Decls as views::Shapes>::by_arity(d, *a0, *a1);
     ShapesTuple(a0: usize) => <Decls as views::Shapes>::tuple(d, *a0);
@@ -401,8 +400,6 @@ fn struct_read(rows: &SigRows, r: &Read) -> Result<Option<Got>, DbError> {
         rows.of_struct(*s, &|d, _| got(d.value_params.clone()))?
     } else if let Read::ShapesNParams(s) = r {
         rows.of_struct(*s, &|d, _| got(d.generics.len()))?
-    } else if let Read::ShapesStructDefaults(s) = r {
-        rows.of_struct(*s, &|_, x| got(x.defaults.clone()))?
     } else if let Read::ShapesOwnedParams(s) = r {
         rows.of_struct(*s, &|d, _| {
             let owned = owned_params(d)
@@ -541,7 +538,6 @@ mod tests {
                     Read::ItemErrorsStructErrors(s),
                     Read::ShapesValueParams(s),
                     Read::ShapesNParams(s),
-                    Read::ShapesStructDefaults(s),
                     Read::ShapesOwnedParams(s),
                 ]
                 .into_iter()

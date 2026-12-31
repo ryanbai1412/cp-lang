@@ -53,7 +53,7 @@ fn std_struct_heads_are_its_rows() {
 /// program that imports, nests modules or memoizes.
 #[test]
 fn slow_struct_sets_are_their_rows() {
-    use crate::front::answers::StructSetsOf;
+    use crate::front::answers::{StructDefaultsOf, StructSetsOf};
     use crate::front::items::Source;
     use crate::front::queries::Scope;
     use crate::linked::Declared;
@@ -78,6 +78,11 @@ fn slow_struct_sets_are_their_rows() {
                     row.name,
                     row.n_sets
                 ));
+            }
+            let key = (Scope::Program(root.clone()), s);
+            let defaults = db.get::<StructDefaultsOf>(&key).unwrap().0;
+            if *defaults != d.0.struct_defaults.get(&s).cloned() {
+                wrong.push(format!("{}: {}: defaults differ", p.display(), row.name));
             }
         }
     }

@@ -614,8 +614,9 @@ impl views::Shapes for DbItems<'_> {
         })
     }
     fn struct_defaults(&self, s: StructId) -> Option<Vec<Option<Ty>>> {
-        self.read(Read::ShapesStructDefaults(s));
-        <Decls as views::Shapes>::struct_defaults(self.whole(), s)
+        let key = (self.scope.clone(), s);
+        let got = self.db.get::<crate::front::answers::StructDefaultsOf>(&key);
+        crate::answered::answered(self.db, got.map(|d| Option::clone(&d.0)))
     }
     fn owned_params(&self, s: StructId) -> Vec<(usize, String, Ty)> {
         self.read(Read::ShapesOwnedParams(s));

@@ -77,23 +77,42 @@ pub(super) fn struct_defaults(
     id: StructId,
     sd: &StructForm,
 ) {
-    if sd.generic_defaults.iter().all(Option::is_none) {
-        return;
-    }
     let doms = doms(d, mid);
     let view = d.views[mid.0].clone();
     let tables = d.tables();
+    let Some((tys, errors)) = defaults_of(item, sd, &view, &tables, &tables.syms, Doms::of(&doms))
+    else {
+        return;
+    };
+    drop(tables);
+    Arc::make_mut(&mut d.struct_defaults).insert(id, tys);
+    struct_errors(d, id, errors);
+}
+
+/// Struct `sd`'s default type arguments and what converting them said, or `None` when it
+/// declares none; read through `names` and `env` alone, so `struct_defaults(s)` can be a query.
+pub fn defaults_of(
+    item: &ItemId,
+    sd: &StructForm,
+    names: &View,
+    env: &dyn crate::views::TypeTables,
+    syms: &dyn crate::sym::SymLookup,
+    doms: Doms<'_>,
+) -> Option<(Vec<Option<Ty>>, Vec<Msg>)> {
+    if sd.generic_defaults.iter().all(Option::is_none) {
+        return None;
+    }
     let mut cx = TyCx {
         axes: None,
-        names: &*view,
-        env: &tables,
-        syms: &tables.syms,
+        names,
+        env,
+        syms,
         item: item.clone(),
         generics: &sd.generics,
         outer: &sd.generics,
         args: None,
         expanding: Vec::new(),
-        doms: super::tyconv::Doms::of(&doms),
+        doms,
         scoped: &tyconv::unscoped,
         self_ty: None,
         self_name: None,
@@ -108,8 +127,7 @@ pub(super) fn struct_defaults(
     let tys = (sd.generic_defaults.iter())
         .map(|t| t.as_ref().map(|t| conv_form(&mut cx, t, &mut errors)))
         .collect();
-    Arc::make_mut(&mut d.struct_defaults).insert(id, tys);
-    struct_errors(d, id, errors);
+    Some((tys, errors))
 }
 
 /// Struct `id`'s fields, bounds and methods.

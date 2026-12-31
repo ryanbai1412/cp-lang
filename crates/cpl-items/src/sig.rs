@@ -2,7 +2,8 @@
 //! converted, from its item's syntax alone: its parameters, the `const` ones among them, the
 //! domains each value owns, and an enum's variants. Field types, sets and defaults come after.
 use crate::attrs::Decorator;
-use crate::decls::forms::{Form, StructForm};
+use crate::decls::forms::Form;
+pub use crate::decls::forms::StructForm;
 use crate::decls::read::ModuleRead;
 use crate::sym::{Sym, Syms};
 use crate::ty::{StructId, Ty};

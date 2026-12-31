@@ -619,7 +619,7 @@ crates/cpl-items/src/decls.rs	use rebuilt::{Answers, BadAnswers}
 crates/cpl-items/src/decls.rs	use shapes::Shape
 crates/cpl-items/src/decls.rs	use signature::{FnFacts, ItemRows, RowOwners, Signature, StructFacts, TraitFacts}
 crates/cpl-items/src/decls.rs	use structs::owned_params
-crates/cpl-items/src/decls.rs	use structs::sets_of
+crates/cpl-items/src/decls.rs	use structs::{defaults_of, sets_of}
 crates/cpl-items/src/decls.rs	use tyconv::{
 crates/cpl-items/src/decls/alias_where.rs	struct AliasWhere
 crates/cpl-items/src/decls/attr_rules.rs	fn built
@@ -719,6 +719,7 @@ crates/cpl-items/src/decls/signature.rs	struct RowOwners
 crates/cpl-items/src/decls/signature.rs	struct Signature
 crates/cpl-items/src/decls/signature.rs	struct StructFacts
 crates/cpl-items/src/decls/signature.rs	struct TraitFacts
+crates/cpl-items/src/decls/structs.rs	fn defaults_of
 crates/cpl-items/src/decls/structs.rs	fn owned_params
 crates/cpl-items/src/decls/structs.rs	fn sets_of
 crates/cpl-items/src/decls/tyconv.rs	fn alias_type
@@ -828,6 +829,7 @@ crates/cpl-items/src/seed.rs	struct Seed
 crates/cpl-items/src/sig.rs	fn struct_forms
 crates/cpl-items/src/sig.rs	fn struct_heads
 crates/cpl-items/src/sig.rs	struct StructHead
+crates/cpl-items/src/sig.rs	use crate::decls::forms::StructForm
 crates/cpl-items/src/solve.rs	fn blanket_holds
 crates/cpl-items/src/solve.rs	fn head_impl
 crates/cpl-items/src/solve.rs	fn result_sccs
