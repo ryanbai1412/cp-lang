@@ -532,8 +532,9 @@ A row's `ModId` persists as is (checked 12-30). It is the module's place in its 
 order: std is declared whole under every program (`seen` marks the modules a program loads),
 and a program's layer is built on std's, so std's numbers, and its `Named::Refused` indexes into
 `refused`, are the same in every program. A user library's would sit after std's; A3a numbers
-them from the library's first module and rebases them on load. Test: std's rows are equal
-under two programs that load different std modules.
+them from the library's first module and rebases them on load. A program's layer is built
+over std's whole `Prepared` (`collect`), so std's rows are one build's in every program; the
+std row trip test (`every_std_row_reads_back_as_written`) checks what that build writes.
 A row's ids (`FnId`, `StructId`, a `Ty`'s ids) persist as their numbers: a number is
 `ItemNo::of_key(salt, key)` and every production table numbers at salt 0, so it names its key
 in any build. Each table's keys are written beside its rows; a load renumbers the keys, refuses a
