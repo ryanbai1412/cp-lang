@@ -1085,6 +1085,7 @@ core-07/a-list-joins-a-struct-view-of-its-element.cp	50	3	50
 core-07/a-mapped-or-zipped-view-keeps-its-sources-keys.cp	86	5	86
 core-07/a-search-keeps-source-keys-through-rev-rebase-and-rows.cp	137	8	137
 core-07/a-struct-view-at-a-bound-walks-its-own-element.cp	69	4	69
+core-07/a-zipped-deque-walks-backwards.cp	65	3	65
 core-07/adapters-and-chains.cp	45	2	45
 core-07/adjacent-of-any-seq.cp	89	4	89
 core-07/adjacent.cp	46	2	46
@@ -4777,6 +4778,7 @@ traits/Show/XorFenwick--show.cp	70	2	70
 traits/Show/XorTrie--show.cp	62	2	62
 traits/Sized/Array--len.cp	40	2	40
 traits/Sized/Col--len.cp	51	2	51
+traits/Sized/Deque--len.cp	43	2	43
 traits/Sized/GridCols--len.cp	45	2	45
 traits/Sized/GridRows--len.cp	45	2	45
 traits/Sized/HashMap--len.cp	57	3	57

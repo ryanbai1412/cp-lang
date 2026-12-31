@@ -1034,6 +1034,13 @@ for (k, x) in xs.keyed(keys: 5..).items: print(k, x)
 """
 out = "5 3\\n6 1\\n7 2"
 
+[case."Sized/Deque/len"]
+code = """
+use std.deque.{Deque}
+print(Deque.of([4, 7, 1]).len)
+"""
+out = "3"
+
 [case."Sized/List/len"]
 code = """
 var xs = [3, 1, 2]

@@ -5865,6 +5865,11 @@ core-07/a-struct-view-at-a-bound-walks-its-own-element.cp	run	engine	pass
 core-07/a-struct-view-at-a-bound-walks-its-own-element.cp	run	interp	pass	
 core-07/a-take-while-chain-walked-twice-lint.cp	check	next	unbuilt	a lint
 core-07/a-take-while-of-a-generator-walked-twice-lint.cp	check	next	unbuilt	a lint
+core-07/a-zipped-deque-walks-backwards.cp	check	next	pass	
+core-07/a-zipped-deque-walks-backwards.cp	run	canonical	pass	
+core-07/a-zipped-deque-walks-backwards.cp	run	cpp	pass	
+core-07/a-zipped-deque-walks-backwards.cp	run	engine	pass	
+core-07/a-zipped-deque-walks-backwards.cp	run	interp	pass	
 core-07/adapters-and-chains.cp	check	next	pass	
 core-07/adapters-and-chains.cp	run	canonical	pass	
 core-07/adapters-and-chains.cp	run	cpp	pass	
@@ -6927,6 +6932,7 @@ core-08/a-bare-op-a-blanket-reaches-beside-a-headed-impl.cp	run	canonical	pass
 core-08/a-bare-op-a-blanket-reaches-beside-a-headed-impl.cp	run	cpp	pass	
 core-08/a-bare-op-a-blanket-reaches-beside-a-headed-impl.cp	run	engine	pass	
 core-08/a-bare-op-a-blanket-reaches-beside-a-headed-impl.cp	run	interp	pass	
+core-08/a-blanket-impl-meets-a-supertrait-only-where-its-bounds-hold.cp	check	next	pass	E0606: `impl Positional` needs an `impl Sized` for the same type (R08.1.1)
 core-08/a-bound-a-default-and-a-where-both-ask-is-one-error.cp	check	next	pass	E0606: `T` does not implement `One`
 core-08/a-bound-test-else-branch-sees-no-bound.cp	check	next	pass	E0203: `O` has no member `lab`
 core-08/a-callee-generic-is-not-the-receivers-of-the-same-name.cp	check	next	pass	
@@ -25051,6 +25057,11 @@ traits/Sized/Col--len.cp	run	canonical	pass
 traits/Sized/Col--len.cp	run	cpp	pass	
 traits/Sized/Col--len.cp	run	engine	pass	
 traits/Sized/Col--len.cp	run	interp	pass	
+traits/Sized/Deque--len.cp	check	next	pass	
+traits/Sized/Deque--len.cp	run	canonical	pass	
+traits/Sized/Deque--len.cp	run	cpp	pass	
+traits/Sized/Deque--len.cp	run	engine	pass	
+traits/Sized/Deque--len.cp	run	interp	pass	
 traits/Sized/GridCols--len.cp	check	next	pass	
 traits/Sized/GridCols--len.cp	run	canonical	pass	
 traits/Sized/GridCols--len.cp	run	cpp	pass	

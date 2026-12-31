@@ -1006,12 +1006,17 @@ pub(super) fn supertraits_unmet(
                     .collect::<Vec<_>>()
                     .into_iter())
                 .any(|o| impls.impl_args(impls.imp(o), &Ty::Range(0, 0)).is_some()),
+                // A blanket impl meets it only where its own bounds hold: `impl<D: Domain> Sized
+                // for D` is no `Sized` for a `Deque`.
                 t => (impls
                     .ranked_impls(sup.tr)
                     .map(|(k, _)| k)
                     .collect::<Vec<_>>()
                     .into_iter())
-                .any(|o| impls.impl_args(impls.imp(o), t).is_some()),
+                .any(|o| {
+                    let o = impls.imp(o);
+                    (impls.impl_args(o, t)).is_some_and(|b| impls.bounds_hold(o, &b, CAP))
+                }),
             };
             let why = match met {
                 true => agree::assoc_disagrees(impls, im, sup),

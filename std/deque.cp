@@ -6,7 +6,7 @@
 use std.literal.{ListLiteral}
 use std.range.{Len}
 use std.raw.{raw_empty, raw_get, raw_set, raw_take, raw_cap}
-use std.seq.{Bidir, Entry, IndexGet, IndexSet, Indexed, Keyed, Positional, Seq}
+use std.seq.{Bidir, Entry, IndexGet, IndexSet, Indexed, Keyed, Positional, Seq, Sized}
 
 /// A queue with both ends open: `var q = Deque<Int>()`. `push` / `pop` work at the back,
 /// `push_front` / `pop_front` at the front, all amortized \(O(1)\); `q[i]` is the `i`-th element
@@ -592,6 +592,8 @@ impl<T> ListLiteral<T> for Deque<T>:
 
 /// `q[i]` reads the `i`-th element from the front and `q[i] = x` writes it, in \(O(1)\)
 /// (R12.4.5).
+impl<T> Sized for Deque<T>:
+    @get fn len(self) -> Int = self.len
 impl<T> Positional<T> for Deque<T>:
     fn nth(self, k: Int) -> lends T = self.get(k)
 impl<T> IndexGet<Int, T> for Deque<T>:
