@@ -108,6 +108,8 @@ each is designed in the specs' "Second pass" sections.
 | Learn: tour, chapters, guides, recipes, practice | `ux/docs-learn.md` | how do I become productive | J1-J3 |
 | Idiom table | `ux/docs-idioms.md` | what is CP Lang's word for what I know | J2 |
 | Site shell: home, navigation, loading, themes, phone | `ux/site-shell.md` | where am I, where next | all |
+| Design system: type, colour, space, components | `ux/site-design-system.md` | does this look and feel like one product | all |
+| Quality bar: what done means, budgets, reviews | `ux/site-quality.md` | is this finished | all |
 
 The VS Code extension shows the same hover, completion, signature and diagnostics content;
 where it cannot lay out a card, it shows the same parts in the same order as markdown.
