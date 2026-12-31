@@ -34,6 +34,16 @@ for (const alias of aliasesInIndex) {
 }
 
 const doc = JSON.parse(execFileSync(cplBin(), ['doc', '--format', 'json', 'std'], { maxBuffer: 1 << 28 }));
+// Search groups overloads under one spelling, but a resolved editor link must
+// open the particular implementation. links.mjs checks these IDs in the HTML.
+const conversions = doc.modules.find((m) => m.name === 'convert').items
+  .filter((i) => i.kind === 'impl' && i.name === 'Int')
+  .flatMap((i) => i.members.filter((member) => member.name === 'into'));
+const definitions = JSON.parse(readFileSync(`${out}/std-docs/definitions/convert.json`, 'utf8'));
+assert.ok(conversions.length > 1);
+assert.deepEqual(conversions.map(({ definition: { line, character } }) => definitions[`${line}:${character}`]),
+  conversions.map((_, i) => i ? `intinto-${i}` : 'intinto'));
+
 const queries = new Map();
 const want = (q, page, kind) => {
   const key = q.toLowerCase();

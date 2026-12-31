@@ -191,9 +191,12 @@ per choice it explains.
 "start", "items", "examples", "links"}]}`: a module's `prose` is its doc without
 its `start:` and `example:` lines, `start` the entry points its `start:`
 line names, in order, and a std module's `path` is `std/<module>.cp`. An item is `{"kind", "name",
-"signature", "arguments", "bounds", "gives", "doc", "summary", "prose", "facts", "short", "params", "see", "card", "line", "examples", "members", "aliases", "links",
+"signature", "arguments", "bounds", "gives", "doc", "summary", "prose", "facts", "short", "params", "see", "card", "line", "definition", "examples", "members", "aliases", "links",
 "public", "prelude", "indexed"}`: `kind` one of `builtin`, `domain`, `type`, `struct`, `enum`, `trait`, `impl`, `const`,
 `let`, `fn`, `field`, `variant`; `signature` its declaration's first line as written, decorators left out and spaces squeezed, the same head hover shows;
+`line` the one-based source line for readers; `definition` the declared name's start as
+`{"line", "character"}` in zero-based LSP UTF-16 coordinates, or `null` for an unnamed
+`impl` or a builtin. Match the module and both coordinates within the same build.
 `arguments` the declared parameters in order (including `self`), each
 `{"name", "label", "mode", "variadic", "type", "default"}`. `name` is the binding or pattern,
 `label` an outer label or a named-only parameter's name, otherwise `null`; `mode` is `mut`,

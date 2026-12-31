@@ -164,47 +164,38 @@ function markdown(source: string): HTMLElement {
   return root;
 }
 
-type StdItem = [line: number, anchor: string];
-const modules = new Map<string, Promise<StdItem[]>>();
+type DocLinks = Record<string, string>;
+const links = new Map<string, Promise<DocLinks>>();
 
-// The std item declared at or before `line` of `module`, from the docs build.
-async function stdItem(module: string, line: number) {
-  if (!modules.has(module)) {
-    const items = fetch(`/std-docs/${module}.json`).then((r) =>
-      r.ok ? r.json() : [],
-    ) as Promise<StdItem[]>;
-    modules.set(
-      module,
-      items.catch(() => []),
-    );
-  }
-  return (await modules.get(module)!).filter(([l]) => l <= line).at(-1);
+function docLinks(index: string): Promise<DocLinks> {
+  const cached = links.get(index);
+  if (cached) return cached;
+  const pending = fetch(`/std-docs/${index}.json`)
+    .then((r) => {
+      if (!r.ok) throw new Error(r.statusText);
+      return r.json() as Promise<DocLinks>;
+    })
+    .catch(() => {
+      links.delete(index);
+      return {};
+    });
+  links.set(index, pending);
+  return pending;
 }
+const stdNames = () => docLinks("names");
 
-// Each std name's entry, from the docs build: what a hover card links a name to.
-let names: Promise<Record<string, string>> | undefined;
-const stdNames = () =>
-  (names ??= fetch("/std-docs/names.json")
-    .then((r): Promise<Record<string, string>> | Record<string, string> => (r.ok ? r.json() : {}))
-    .catch((): Record<string, string> => ({})));
-
-// Where a definition in std is: a module's file and line, or std's directory (the root `std`
-// of a `use` line), whose page is std's docs index.
 const stdTarget = (loc: Location | null) => {
-  const std = loc && /\/std\/(?:(.+)\.cp)?$/.exec(loc.uri);
-  return std
-    ? {
-        module: std[1]?.replace(/\//g, ".") ?? null,
-        line: loc!.range.start.line + 1,
-      }
-    : null;
+  if (!loc) return null;
+  const std = /\/std\/(?:(.+)\.cp)?$/.exec(loc.uri);
+  return std ? { module: std[1]?.replace(/\//g, ".") ?? null, start: loc.range.start } : null;
 };
 
-// The docs page of a std definition: its item's anchor on its module's page, or std's index.
-async function stdPage(std: { module: string | null; line: number }) {
-  if (std.module === null) return "/docs/ref/std";
-  const item = await stdItem(std.module, std.line);
-  return `/docs/ref/std/${std.module}${item ? `#${item[1]}` : ""}`;
+// Several fields can share one declaration line. Never guess a nearby item.
+async function stdPage({ module, start }: { module: string | null; start: Position }) {
+  if (module === null) return "/docs/ref/std";
+  const definitions = await docLinks(`definitions/${module}`);
+  const anchor = definitions[`${start.line}:${start.character}`];
+  return `/docs/ref/std/${module}${anchor ? `#${anchor}` : ""}`;
 }
 
 function cardTools(card: Card, known: Record<string, string>, own?: string) {

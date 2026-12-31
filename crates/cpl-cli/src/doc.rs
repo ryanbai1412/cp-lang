@@ -133,6 +133,12 @@ fn item(i: &DocItem) -> Value {
             cpl_api::Wire::to_json(&cpl_api::card(&i.signature, Some(&i.doc))),
         ),
         ("line", i.line.into()),
+        (
+            "definition",
+            i.definition.map_or(Value::Null, |(line, character)| {
+                obj([("line", line.into()), ("character", character.into())])
+            }),
+        ),
         ("examples", examples(&i.examples)),
         (
             "members",

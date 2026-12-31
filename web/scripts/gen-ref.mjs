@@ -3,6 +3,7 @@
 // spec/lib and spec/tools as-is, and the library from `cpl doc --format json`.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import Slugger, { slug } from 'github-slugger';
 import katex from 'katex';
 import { commonSetup, mathSpans, plainSpans, texSpans } from './doc-examples.mjs';
 import { plainMathSpans } from '../lib/plain-math.ts';
@@ -164,9 +165,6 @@ function renderExample(example, module, shared, ran, said, failing, at) {
 // The first sentence of a module's `//!` comment.
 const moduleSummary = (m) => (m.prose ?? m.doc ?? '').split(/\n\s*\n/)[0].replace(/\s+/g, ' ').trim();
 
-// The heading id fumadocs gives `### \`Rooted.up\``.
-const slug = (anchor) => anchor.toLowerCase().replace(/[^\p{L}\p{N}_\- ]/gu, '').replace(/ /g, '-');
-
 // [`up`] and [`text`](Rooted.up) become links to the item `cpl doc` resolved
 // them to; plain `up` stays code, and a link to a URL is left alone.
 function linked(text, links, own = new Set()) {
@@ -241,7 +239,6 @@ function renderItem(item, level, prefix, parentDoc, index, module, ctx, shared =
   const see = (item.see ?? []).map((x) => `\`${x.name}\`${x.why ? ` (${x.why})` : ''}`).join(' · ');
   for (const x of item.see ?? [])
     if (!stdNames.get(x.name) && !ctx.members.has(x.name)) ctx.unstructured.push(`${module}.${name}: \`see:\` names \`${x.name}\`, which is no std item`);
-  ctx.anchors.push([module, item.line, slug(name)]);
   // site/R4 (handbook/guidelines/site-checklist.md): an entry is a highlighted
   // signature, a parameter table, prose, then labelled rows; never one blob.
   const where = `${module}.${name}`;
@@ -250,6 +247,15 @@ function renderItem(item, level, prefix, parentDoc, index, module, ctx, shared =
     if (/^\s*(cost|empty|order|ties|traps)\s*:/i.test(l)) ctx.unstructured.push(`${where}: a \`${l.trim().split(':')[0]}:\` line left in the prose`);
   // An impl is titled by what it says, `impl Target<V> for V`, not by its type alone.
   const title = item.kind === 'impl' ? implTitle(item.signature ?? '') : name;
+  // Count every heading in render order, including unnamed impls. Fumadocs
+  // uses the same slugger to disambiguate overloads on a single page.
+  const anchor = ctx.headings.slug(title);
+  if (item.definition) {
+    const { line, character } = item.definition;
+    const key = `${line}:${character}`;
+    if (ctx.definitions.has(key)) throw new Error(`${where}: duplicate definition at ${key}`);
+    ctx.definitions.set(key, anchor);
+  }
   if (!title.trim()) ctx.unstructured.push(`${module}: an entry with no heading (site/R25): ${item.signature}`);
   const call = callForm(item, name);
   const stated = facts.find(([k]) => k === 'cost')?.[1];
@@ -421,21 +427,26 @@ function outline(m, ctx) {
     ctx.unstructured.push(`${m.name}: no outline (site/R22): purpose, \`start:\` with ${all < 3 ? `its ${all} public items` : '3 to 5 items'}${missing.length ? ` (no item ${missing.join(', ')})` : ''}, and an \`example:\``);
   // The purpose is the page's description, which the page shows under its title.
   ctx.math(purpose ?? '', m.name);
-  const lines = ['## Start here', ''];
+  const section = (title) => {
+    ctx.headings.slug(title);
+    return `## ${title}`;
+  };
+  const lines = [section('Start here'), ''];
   for (const [name, item] of entries) {
     if (!item) continue;
     const text = (t) => linked(ctx.math(t.replace(/\s+/g, ' '), `${m.name}.${name}`), item.links ?? []);
     const cost = item.facts?.cost ? ` Cost: ${text(item.facts.cost)}.` : '';
     lines.push(`- [\`${name}\`](#${slug(name)}): ${text(item.summary ?? '')}${cost}`);
   }
-  lines.push('', '## Example', '');
+  lines.push('', section('Example'), '');
   if (m.examples?.length) lines.push(...renderExample(m.examples[0], m.name, [], ctx.ran, ctx.said, ctx.failing, `${m.name}#module`));
   const more = rest.join('\n\n').trim();
-  if (more) lines.push('## Overview', '', linked(ctx.math(more, m.name), m.links ?? []), '');
+  if (more) lines.push(section('Overview'), '', linked(ctx.math(more, m.name), m.links ?? []), '');
+  lines.push(section('Reference'), '');
   return lines;
 }
 
-const isPublic = (i) => i.kind === 'builtin' || /^pub\b/.test(i.signature);
+const isPublic = (i) => i.public;
 const modules = std.modules.filter((m) => m.items.some(isPublic)).sort((a, b) => a.name.localeCompare(b.name));
 {
   const seen = new Map();
@@ -513,22 +524,22 @@ const ctx = {
   unstructured: [],
   // Every member's name: a `see:` may name a sibling (`peek` beside `top`).
   members: new Set(std.modules.flatMap((m) => m.items.flatMap((i) => (i.members ?? []).map((x) => x.name)))),
-  anchors: [],
   results: {},
   paths: Object.fromEntries(std.modules.map((m) => [m.name, m.path])),
   math(text, where, cost = false) {
     return checkMath(where, texSpans(text, { legacyCost: cost }));
   },
 };
+const definitions = new Map();
 for (const m of modules) {
+  const pageCtx = { ...ctx, headings: new Slugger(), definitions: new Map() };
+  definitions.set(m.name, pageCtx.definitions);
   const fields = m.items.filter((i) => i.kind === 'field' || (i.kind !== 'impl' && !isPublic(i)));
   const body = [
-    ...outline(m, ctx),
-    '## Reference',
-    '',
+    ...outline(m, pageCtx),
     `Generated from [${m.path}](${blob}/${m.path}) by \`cpl doc --format json\`.`,
     '',
-    ...m.items.filter((i) => !fields.includes(i)).map((i) => renderItem(i, 3, '', '', index, m.name, ctx)),
+    ...m.items.filter((i) => !fields.includes(i)).map((i) => renderItem(i, 3, '', '', index, m.name, pageCtx)),
   ].join('\n');
   write(`std/${m.name}.md`, page(m.name, plainSpans(texSpans(moduleSummary(m))) || `The ${m.name} module.`, body));
 }
@@ -606,16 +617,12 @@ function formatBlocks() {
 }
 formatBlocks();
 
-// Only source lines and page anchors: wasm supplies the resolved card and its docs.
-const items = {};
-for (const [module, ...item] of ctx.anchors) (items[module] ??= []).push(item);
 rmSync(join(web, 'public/std-docs'), { recursive: true, force: true });
-mkdirSync(join(web, 'public/std-docs'), { recursive: true });
+mkdirSync(join(web, 'public/std-docs/definitions'), { recursive: true });
 mkdirSync(join(web, 'generated'), { recursive: true });
 writeFileSync(join(web, 'generated/search-entries.json'), JSON.stringify(ctx.results));
-for (const [module, list] of Object.entries(items)) {
-  list.sort((a, b) => a[0] - b[0]);
-  writeFileSync(join(web, `public/std-docs/${module}.json`), JSON.stringify(list));
+for (const [module, entries] of definitions) {
+  writeFileSync(join(web, `public/std-docs/definitions/${module}.json`), JSON.stringify(Object.fromEntries(entries)));
 }
 // Each std name that one module defines, with its entry: what a hover card links a name to.
 writeFileSync(join(web, 'public/std-docs/names.json'), JSON.stringify(Object.fromEntries([...stdNames].sort())));

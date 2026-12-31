@@ -284,6 +284,7 @@ fn doc_std_lists_every_module_with_the_spec_keys_rcli_doc() {
         "arguments",
         "bounds",
         "card",
+        "definition",
         "doc",
         "examples",
         "facts",
@@ -339,6 +340,31 @@ fn doc_std_lists_every_module_with_the_spec_keys_rcli_doc() {
                 );
             }
         }
+    }
+}
+
+#[test]
+fn doc_definition_points_to_each_name_on_a_shared_line() {
+    let d = dir("doc-definition");
+    let declaration = "pub struct Pair(pub left: Int, pub right: Int)";
+    let path = file(
+        &d,
+        "a.cp",
+        format!("/// Two ends.\r\n{declaration}\r\n").as_bytes(),
+    );
+    let r = cpl(&["doc", "--format", "json", &path], "");
+    assert_eq!(r.exit(), Exit::Ok);
+    let pair = &list(&modules(&r)[0], "items")[0];
+    let fields = list(pair, "members");
+    assert_eq!(fields.len(), 2);
+    for entry in std::iter::once(pair).chain(fields) {
+        let position = entry.get("definition").unwrap();
+        assert_eq!(position.get("line").and_then(Value::as_u32), Some(1));
+        let start = declaration.find(text(entry, "name")).unwrap();
+        assert_eq!(
+            position.get("character").and_then(Value::as_u32),
+            Some(start as u32)
+        );
     }
 }
 

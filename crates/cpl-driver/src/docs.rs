@@ -4,7 +4,7 @@
 use crate::front::{StdIndexed, StdParsed};
 use cpl_base::log::Topic;
 use cpl_db::db::{Computing, DbError, Query};
-use cpl_diag::Span;
+use cpl_diag::{LineIndex, Span};
 use cpl_syntax::ast::{self, AstNode};
 use cpl_syntax::doc::{doc_above, doc_line, DocText, See};
 pub use cpl_syntax::doc::{Example, Facts};
@@ -65,6 +65,8 @@ pub struct DocItem {
     pub see: Vec<See>,
     /// 1-based.
     pub line: u32,
+    /// Start of the declared name, in the browser's zero-based LSP UTF-16 coordinates.
+    pub definition: Option<(u32, u32)>,
     pub examples: Vec<Example>,
     pub members: Vec<DocItem>,
     /// The other names `@aka` gives it.
@@ -206,8 +208,10 @@ pub(crate) fn module<'a>(
     items: impl Iterator<Item = (u32, &'a ast::Item)>,
     prelude: impl Fn(&str) -> bool,
 ) -> DocModule {
-    let items: Vec<DocItem> =
-        (items.filter_map(|(base, i)| item(text, base, i, &prelude))).collect();
+    let lines = LineIndex::new(text);
+    let items = items
+        .filter_map(|(base, i)| item(&lines, base, i, &prelude))
+        .collect();
     let doc = module_doc(text);
     let parsed = DocText::parse(&doc);
     let (prose, start) = outline(&parsed.prose);
@@ -309,8 +313,14 @@ fn outline(doc: &str) -> (String, Vec<String>) {
 }
 
 /// `it`'s documentation, its spans counted from byte `base` of `text`.
-fn item(text: &str, base: u32, it: &ast::Item, prelude: &dyn Fn(&str) -> bool) -> Option<DocItem> {
+fn item(
+    lines: &LineIndex,
+    base: u32,
+    it: &ast::Item,
+    prelude: &dyn Fn(&str) -> bool,
+) -> Option<DocItem> {
     use ast::Decl as D;
+    let text = lines.text();
     let at = |s: Span| Span::new(s.start + base, s.end + base);
     let decl = it.decl()?;
     let kind = match &decl {
@@ -324,13 +334,14 @@ fn item(text: &str, base: u32, it: &ast::Item, prelude: &dyn Fn(&str) -> bool) -
         D::Impl(_) => "impl",
         D::Domain(_) | D::Mod(_) | D::Extern(_) | D::Use(_) => return None,
     };
+    let token = it.name();
     let name = if let D::Impl(i) = &decl {
         let ty = slice(text, at(i.self_ty()?.syntax().span()));
         ty.split(|c: char| !c.is_alphanumeric() && c != '_')
             .next()?
             .to_string()
     } else {
-        it.name()?.text().to_string()
+        token.as_ref()?.text().to_string()
     };
     let from = at(decl.syntax().span()).start as usize;
     let signature = match &decl {
@@ -348,24 +359,34 @@ fn item(text: &str, base: u32, it: &ast::Item, prelude: &dyn Fn(&str) -> bool) -
         | D::Use(_) => head(text, from),
     };
     let mut out = entry(text, kind, name, signature, from);
+    out.definition = token.map(|t| lines.to_utf16(at(t.span()).start));
     if let D::Fn(f) = &decl {
         out.describe_fn(f);
     }
     out.public = it.is_pub();
     out.prelude = out.public && prelude(&out.name);
     out.aliases = aliases(&it.decorators(), |s| slice(text, at(s)));
-    out.members = members(text, base, &decl);
+    out.members = members(lines, base, &decl);
     Some(out)
 }
 
 /// A declaration's variants, fields and fns, in that order; a trait's or impl's fns are public.
-fn members(text: &str, base: u32, decl: &ast::Decl) -> Vec<DocItem> {
+fn members(lines: &LineIndex, base: u32, decl: &ast::Decl) -> Vec<DocItem> {
     use ast::Decl as D;
+    let text = lines.text();
     let at = |s: Span| Span::new(s.start + base, s.end + base);
     let one = |kind, name: Option<cpl_syntax::SyntaxToken>, span: Span, node: Span| {
-        let name = name?.text().to_string();
+        let token = name?;
         let s = flat(slice(text, at(span)));
-        Some(entry(text, kind, name, s, at(node).start as usize))
+        let mut member = entry(
+            text,
+            kind,
+            token.text().to_string(),
+            s,
+            at(node).start as usize,
+        );
+        member.definition = Some(lines.to_utf16(at(token.span()).start));
+        Some(member)
     };
     let (variants, fields, block, public) = match decl {
         D::Struct(s) => (Vec::new(), s.fields(), s.members(), false),
@@ -450,6 +471,7 @@ fn entry(text: &str, kind: &'static str, name: String, signature: String, at: us
         params: parsed.params,
         see: parsed.see,
         line: first + 1,
+        definition: None,
         examples,
         members: Vec::new(),
         aliases: Vec::new(),

@@ -273,6 +273,24 @@ if (await dist.locator(".cm-card-foot a").getAttribute("href") !== "/docs/ref/st
 console.log("Dijkstra and its result have typed, linked fields");
 await page.mouse.move(0, 0);
 
+// The type and all three fields are declared on one line in std.ranges.
+await editor.click();
+await page.keyboard.press("ControlOrMeta+A");
+await page.keyboard.insertText(`use std.ranges.*
+let b: Bounds<Int> = ..=5
+print(b.lo ?? 0, b.hi ?? 0)
+if b.hi_in: print(1)
+`);
+await page.keyboard.press("Escape");
+for (const [word, anchor] of [["Bounds", "bounds"], ["lo ", "boundslo"], ["hi ", "boundshi"], ["hi_in", "boundshi_in"]]) {
+  await page.mouse.move(0, 0);
+  await page.locator(".cm-tooltip-hover").waitFor({ state: "hidden" });
+  const tip = await show(word, ".cm-card-foot a");
+  const href = await tip.locator(".cm-card-foot a").getAttribute("href");
+  if (href !== `/docs/ref/std/ranges#${anchor}`) fail(`${word} opens ${href} instead of #${anchor}`);
+}
+await page.mouse.move(0, 0);
+
 // Ctrl/Cmd-click on a search result opens it in a new tab.
 await page.keyboard.press("ControlOrMeta+k");
 await page.keyboard.insertText("SegTree");

@@ -150,11 +150,13 @@ JSON (`--json` and `--format json` are the same on every command):
 - `fmt`: `{"files": [{"path", "changed", "ok", "diagnostics", "error"}]}`.
 - `doc`: `{"modules": [{"name", "path", "doc", "prose", "start", "items", "examples",
   "links"}]}`. An item is `{"kind", "name", "signature", "arguments", "bounds", "gives", "doc", "prose", "facts", "line",
-  "examples", "members", "aliases", "links", "public", "prelude", "summary", "indexed"}`: `kind` is one of `builtin`,
+  "definition", "examples", "members", "aliases", "links", "public", "prelude", "summary", "indexed"}`: `kind` is one of `builtin`,
   `domain`, `type`, `struct`, `enum`, `trait`, `impl`, `const`, `let`, `fn`, `field`,
   `variant`; `arguments`, `bounds` and `gives` come from the syntax tree so consumers need not
   parse the signature to recover labels, nested types, inline or `where` bounds, defaults
   or return types (spec/tools/cli.md §10.1);
+  `definition` is the name token's zero-based UTF-16 LSP position or `null` without a
+  declared name. The editor matches it exactly; `line` is for human source links.
   `facts` is `{"cost", "traps", "empty", "ties", "order"}`, each a string or `null`;
   an example is `{"code", "text", "line", "block", "stdin", "expect", "setup", "expr",
   "value"}` (its `setup; expr == value` split, as the doc-example suite reads it); a link is `{"text",

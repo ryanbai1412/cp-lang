@@ -35,6 +35,17 @@ for (const page of walk(out)) {
     broken.get(target).push('/' + relative(out, page));
   }
 }
+// Editor destinations are fetched at runtime, not in any page's hrefs.
+const definitions = join(out, 'std-docs/definitions');
+for (const name of readdirSync(definitions)) {
+  const targets = Object.values(JSON.parse(readFileSync(join(definitions, name), 'utf8')));
+  const path = `/docs/ref/std/${name.replace(/\.json$/, '')}`;
+  const headings = idsOf(join(out, path, 'index.html'));
+  if (new Set(targets).size !== targets.length) throw new Error(`${path}: distinct declarations share a destination`);
+  for (const id of targets) {
+    if (!headings.has(id)) broken.set(`${path}#${id}`, [`std-docs/definitions/${name}`]);
+  }
+}
 for (const [href, pages] of broken) console.error(`links: ${href} <- ${pages.length} pages, e.g. ${pages[0]}`);
 console.log(`links: ${links} internal links (${anchors} to an anchor), ${broken.size} broken targets`);
 process.exit(broken.size ? 1 : 0);

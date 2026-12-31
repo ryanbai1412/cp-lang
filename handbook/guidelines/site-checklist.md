@@ -47,6 +47,7 @@ Anything that navigates is an `<a href>` or behaves like one: plain click naviga
 
 - **Why:** contestants open docs beside their code; a link that cannot open in a new tab takes them away from their program.
 - **Example:** Cmd+click (or a middle click) on a search result opens it in a new tab; Cmd+click on `SegTree` in any editor opens its reference entry.
+- **Definitions:** match the exact name position from the compiler. Fields on one line and overloads with the same heading have distinct destinations. Fall back to the module, not a neighbouring entry.
 - **Enforced by:** `web/scripts/links.mjs`, `web/tests/intelligence.mjs`.
 
 ## site/R6: Editors are the language server
