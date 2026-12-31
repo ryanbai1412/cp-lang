@@ -1233,7 +1233,7 @@ impl Infer<'_> {
             let p = self.place(&inner);
             self.mut_arg(a, marked, p, at, pty)
         } else {
-            let v = self.expr_for(&inner, Some(Want::new(pty, why)));
+            let v = self.given(&inner, Want::new(pty, why), at);
             let v = self.lift_item(v, pty);
             let v = self.read_at_open(v, pty);
             TArg::Value(self.coerce(v, pty, why))

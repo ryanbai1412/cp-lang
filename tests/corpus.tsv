@@ -313,7 +313,7 @@ corpus/problems/cf2084e/port.cp	check	next	pass
 corpus/problems/cf2084f/dream.cp	check	next	reject	E0501: a domain that is a call	11 E0203 E0302 E0501 E0503 E0606
 corpus/problems/cf2084f/port.cp	check	next	reject	E0501: a domain that is a call	10 E0203 E0302 E0501 E0606
 corpus/problems/cf2084g1/dream.cp	check	next	reject	E0203: `P` has no member `label`	3 E0203 E0606
-corpus/problems/cf2084g1/port.cp	check	next	reject	E0606: `?1..=n` does not implement `Domain`	2 E0606
+corpus/problems/cf2084g1/port.cp	check	next	reject	E0606: `?1..=n` may be None, and `Domain` needs the `1..=n` inside	2 E0606
 corpus/problems/cf2084g2/dream.cp	check	next	reject	E0203: `P` has no member `label`	3 E0203 E0606
 corpus/problems/cf2084g2/port.cp	check	next	pass		
 corpus/problems/cf2084h/dream.cp	check	next	reject	E9999: Generic IR: a field's type: a constant argument check did not evaluate	7 E0201 E0302 E0606 E9999

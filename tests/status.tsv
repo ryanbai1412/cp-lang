@@ -8371,8 +8371,8 @@ core-10/hash-set-prints-through-sorted.cp	run	canonical	pass
 core-10/hash-set-prints-through-sorted.cp	run	cpp	pass	
 core-10/hash-set-prints-through-sorted.cp	run	engine	pass	
 core-10/hash-set-prints-through-sorted.cp	run	interp	pass	
-core-10/interpolated-hash-set-is-not-show.cp	check	next	pass	E0606: `HashSet<Int>` does not implement `Show`
-core-10/interpolated-optional-is-not-show.cp	check	next	pass	E0606: `?Int` does not implement `Show`
+core-10/interpolated-hash-set-is-not-show.cp	check	next	pass	E0606: `HashSet<Int>` does not implement `Show` = help: `put_piece`'s parameter `x` is `T`, where `T: Show`
+core-10/interpolated-optional-is-not-show.cp	check	next	pass	E0606: `?Int` may be None, and `Show` needs the `Int` inside = help: give it a value first: `x ?? d` is `d` when `x` is None, and `x!` says it never is
 core-10/interpolation-width.cp	check	next	pass	
 core-10/interpolation-width.cp	run	canonical	pass	
 core-10/interpolation-width.cp	run	cpp	pass	
@@ -8576,8 +8576,8 @@ core-10/print-none-single-optional.cp	run	canonical	pass
 core-10/print-none-single-optional.cp	run	cpp	pass	
 core-10/print-none-single-optional.cp	run	engine	pass	
 core-10/print-none-single-optional.cp	run	interp	pass	
-core-10/print-optional-error.cp	check	next	pass	E0606: `?Int` does not implement `Show`
-core-10/print-optional-list-without-none-refused.cp	check	next	pass	E0606: `?Int` does not implement `Show`
+core-10/print-optional-error.cp	check	next	pass	E0606: `x` may be None: it is a `?Int`, and `print` needs the `Int` inside
+core-10/print-optional-list-without-none-refused.cp	check	next	pass	E0606: `?Int` may be None, and `Show` needs the `Int` inside = help: give it a value first: `x ?? d` is `d` when `x` is None, and `x!` says it never is
 core-10/print-position-as-its-integer.cp	check	next	pass	
 core-10/print-position-as-its-integer.cp	run	canonical	pass	
 core-10/print-position-as-its-integer.cp	run	cpp	pass	
@@ -8634,7 +8634,7 @@ core-10/range-field-in-variant-reads-two-ends.cp	run	canonical	pass
 core-10/range-field-in-variant-reads-two-ends.cp	run	cpp	pass	
 core-10/range-field-in-variant-reads-two-ends.cp	run	engine	pass	
 core-10/range-field-in-variant-reads-two-ends.cp	run	interp	pass	
-core-10/rb1-q25-optional-not-print.cp	check	next	pass	E0606: `?Int` does not implement `Show`
+core-10/rb1-q25-optional-not-print.cp	check	next	pass	E0606: `x` may be None: it is a `?Int`, and `print` needs the `Int` inside
 core-10/rb1-q39-bool-not-print.cp	check	next	pass	E0606: `Bool` does not implement `Show`
 core-10/read-after-read-all.cp	check	next	pass	
 core-10/read-after-read-all.cp	run	canonical	pass	

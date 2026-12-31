@@ -72,6 +72,79 @@ fn a_getter_called_with_parens_offers_it_bare() {
     assert_eq!(edits, [("( )", "")]);
 }
 
+/// The first error of `src` with its fixes, each as its title and `src` after its edits.
+fn mended(src: &str) -> (String, Vec<(String, String)>) {
+    let s = Opened::new(src);
+    let diags = s.program().err().expect("refused");
+    let d = &diags[0];
+    let fixes = (d.fixes.iter()).map(|f| {
+        let mut edits = f.edits.clone();
+        edits.sort_by_key(|(at, _)| std::cmp::Reverse(at.start));
+        let mut out = src.to_string();
+        for (at, new) in edits {
+            out.replace_range(at.start as usize..at.end as usize, &new);
+        }
+        (f.title.clone(), out)
+    });
+    (d.to_string(), fixes.collect())
+}
+
+#[test]
+fn an_optional_where_its_value_is_needed_offers_a_default_and_a_bang() {
+    // An `Int` gets the contest's -1; any other type has no default to guess.
+    let (said, fixes) = mended("let xs = [3, 1]\nprint(\"best\", xs.max())\n");
+    let text = "`xs.max()` may be None: it is a `?Int`, and `print` needs the `Int` inside";
+    assert!(said.contains(text), "{said}");
+    let titles: Vec<&str> = fixes.iter().map(|f| f.0.as_str()).collect();
+    assert_eq!(
+        titles,
+        [
+            "write `xs.max() ?? -1`: -1 when it is None",
+            "write `xs.max()!`: it is never None, and traps if it is"
+        ]
+    );
+    assert!(
+        fixes[0].1.contains("print(\"best\", xs.max() ?? -1)"),
+        "{fixes:?}"
+    );
+    assert!(
+        fixes[1].1.contains("print(\"best\", xs.max()!)"),
+        "{fixes:?}"
+    );
+    let (_, fixes) = mended("let ws = [\"a\"]\nprint(ws.max())\n");
+    assert_eq!(fixes.len(), 1, "{fixes:?}");
+    assert!(fixes[0].1.contains("print(ws.max()!)"), "{fixes:?}");
+    // Each fix leaves a program that checks.
+    for src in fixes.iter().map(|f| &f.1) {
+        assert!(Opened::new(src).program().is_ok(), "{src}");
+    }
+    // Two optionals, or one inside a list, are not one argument's to settle: no edit is guessed.
+    for src in [
+        "let m = [3].max()\nprint(m, m)\n",
+        "let xs: List<?Int> = [None]\nprint(xs)\n",
+    ] {
+        let (said, fixes) = mended(src);
+        assert!(
+            said.contains("`?Int` may be None, and `Show` needs the `Int` inside"),
+            "{said}"
+        );
+        assert!(said.contains("`x ?? d` is `d` when `x` is None"), "{said}");
+        assert!(fixes.is_empty(), "{fixes:?}");
+    }
+}
+
+#[test]
+fn an_optional_written_loosely_is_parenthesized_by_its_fix() {
+    let src = "let xs = [3, 1]\nlet big = true\nprint(if big: xs.max() else: xs.min())\n";
+    let (_, fixes) = mended(src);
+    for (_, fixed) in &fixes {
+        assert!(Opened::new(fixed).program().is_ok(), "{fixed}");
+    }
+    let wrapped = "print((if big: xs.max() else: xs.min()) ?? -1)";
+    assert!(fixes[0].1.contains(wrapped), "{fixes:?}");
+    assert!(fixes[1].1.contains("xs.min())!)"), "{fixes:?}");
+}
+
 #[test]
 fn a_question_in_a_condition_offers_none_as_false() {
     let src = "fn first(xs: List<Int>) -> ?Bool:\n    if xs.first()? > 0:\n        return true\n    false\nprint(first([1]))\n";

@@ -359,7 +359,10 @@ It is generated from the same registry and goldens as the message.
 
 ## Gap from today (2026-12-31)
 
-- `print(?Int)` says "does not implement `Show`"; trait-first wording is common.
+- An optional given where its value is needed (`print(xs.max())`) is said at the argument,
+  as "may be None", with `?? -1` (an `Int`) and `!` as fixes. Still trait-first: an optional
+  in arithmetic, as an index, in an interpolated string, and the other trait errors. The
+  message does not yet say when this API gives None (the std `empty:` fact).
 - Fix coverage is unmeasured; fixes have no "when to pick it"; no preview; no "fix all".
 - Diagnostics and hover are separate popups; no problems strip; Run prints text.
 - Traps show a line number, not values or a likely cause.

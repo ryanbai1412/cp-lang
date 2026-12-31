@@ -694,7 +694,7 @@ core-04/subset-type-walk-binds-subsets.cp	88	3	88
 core-04/subset-walk-empty-domain.cp	50	2	50
 core-04/table-one-cell-parameter.cp	48	2	48
 core-04/three-axis-table-one-name.cp	57	3	57
-core-04/three-d-str-cell-append-and-last-dim-trap.cp	58	3	58
+core-04/three-d-str-cell-append-and-last-dim-trap.cp	57	3	57
 core-04/trap-in-a-small-fn-names-its-frame.cp	49	1	49
 core-04/tuple-holding-record-fits-named-product.cp	33	2	33
 core-04/tuple-of-domains-indexes-pair-table.cp	45	2	45

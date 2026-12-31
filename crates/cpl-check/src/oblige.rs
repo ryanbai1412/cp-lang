@@ -430,7 +430,7 @@ impl Infer<'_> {
         }
         let msg = Msg::verdict(code, format!("`{shown}` does not implement `{tr}`"));
         let stated = (rr.tr == r.tr).then(|| self.stated_on(why, r)).flatten();
-        let said = self.say_stated(span.clone(), msg, help, stated);
+        let said = self.say_unmet((&root, &rr), span.clone(), why, msg, (help, stated));
         self.b.once.unmet_said.insert(key, said.clone());
         said
     }
