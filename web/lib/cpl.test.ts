@@ -47,6 +47,50 @@ describe('run', () => {
     vi.unstubAllGlobals();
   });
 
+  const cases = [{ input: 'one' }, { input: 'two' }, { input: 'three' }];
+
+  it('continues after an input-specific trap, but not after a build or worker error', async () => {
+    const { runCases } = await import('./run-cases');
+    const started = vi.fn();
+    const finished = vi.fn();
+    const fake = vi.fn()
+      .mockReturnValueOnce({ result: Promise.resolve({ ...base, status: 'trap' }), cancel: vi.fn() })
+      .mockReturnValueOnce({ result: Promise.resolve({ kind: 'diagnostics', diagnostics: [] }), cancel: vi.fn() })
+      .mockImplementation(() => { throw new Error('offline'); });
+    vi.stubGlobal('fakeRun', fake);
+    const { signal } = new AbortController();
+    expect(await runCases('p', cases, signal, { started, finished })).toBe('diagnostics');
+    expect(started.mock.calls).toEqual([[0], [1]]);
+    expect(finished).toHaveBeenNthCalledWith(1, 0, expect.objectContaining({ result: expect.objectContaining({ ok: false }) }));
+    expect(await runCases('p', cases, signal, { started, finished })).toBe('worker-error');
+    expect(finished).toHaveBeenLastCalledWith(0, expect.objectContaining({ result: { kind: 'error', message: 'offline' } }));
+    expect(fake).toHaveBeenCalledTimes(3);
+  });
+
+  it('drops a late answer after stop and reruns only the selected input at its original index', async () => {
+    const { runCases } = await import('./run-cases');
+    const request = new AbortController();
+    const started = vi.fn();
+    const finished = vi.fn();
+    const cancel = vi.fn();
+    const late = Promise.withResolvers<typeof base>();
+    const entered = Promise.withResolvers<void>();
+    vi.stubGlobal('fakeRun', () => {
+      entered.resolve();
+      return { result: late.promise, cancel };
+    });
+    const old = runCases('old', cases, request.signal, { started, finished });
+    await entered.promise;
+    request.abort();
+    expect(cancel).toHaveBeenCalledOnce();
+    vi.stubGlobal('fakeRun', () => ({ result: Promise.resolve(base), cancel }));
+    await runCases('new', cases, new AbortController().signal, { only: 1, started, finished });
+    late.resolve(base);
+    await old;
+    expect(started.mock.calls).toEqual([[0], [1]]);
+    expect(finished).toHaveBeenCalledExactlyOnceWith(1, expect.objectContaining({ source: 'new', input: 'two' }));
+  });
+
   // cpl.ts with its shim loaded, then a run that never ends and fake timers.
   async function hanging() {
     const cpl = await import('./cpl');

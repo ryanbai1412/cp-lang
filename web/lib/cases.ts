@@ -1,3 +1,5 @@
+import type { Ran } from './cpl';
+
 export type Sample = { input: string; expected?: string };
 export const MAX_CASES = 64;
 
@@ -34,4 +36,24 @@ export function firstDifference(expected: string, actual: string): Difference | 
     if (a && b && (a[0] === b[0] || decimal(a[0]) === decimal(b[0]))) continue;
     return { number, expected: a?.[0], actual: b?.[0], offset: b?.index ?? actual.length };
   }
+}
+
+export type CaseResult = ({ kind: 'output' } & Ran) | { kind: 'error'; message: string };
+export type CaseRun = { source: string; input: string; result: CaseResult; ms: number };
+type Comparison = 'decimal-tokens' | 'exact-lines';
+
+const lines = (s: string) => s.trimEnd().split('\n').map((line) => line.trimEnd()).join('\n');
+
+// Compare against today's expectation, not the one in effect when the case ran.
+export function verdict(policy: Comparison, sample: Sample, source: string, record?: CaseRun) {
+  if (!record) return { status: 'Idle' } as const;
+  const { result, ms } = record;
+  if (record.source !== source || record.input !== sample.input) return { status: 'Stale', result, ms } as const;
+  if (result.kind === 'error' || !result.ok) return { status: 'Error', result, ms } as const;
+  if (sample.expected === undefined) return { status: 'Done', result, ms } as const;
+  if (policy === 'exact-lines') {
+    return { status: lines(sample.expected) === lines(result.stdout) ? 'Pass' : 'Fail', result, ms } as const;
+  }
+  const diff = firstDifference(sample.expected, result.stdout);
+  return { status: diff ? 'Fail' : 'Pass', result, ms, diff } as const;
 }

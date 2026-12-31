@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckCircle2, Loader2, Play, RotateCcw, XCircle } from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { AfterSolve } from "@/components/learn-progress";
 import { recordSolved, useProgress } from "@/lib/progress";
 import { CodeEditor } from "@/components/editor/code-editor";
@@ -9,7 +9,8 @@ import { SettingsButton } from "@/components/editor/settings";
 import { formatDiagnostics } from "@/components/runner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { ran, run } from "@/lib/cpl";
+import { useCaseRunner } from "@/components/use-case-runner";
+import { verdict } from "@/lib/cases";
 import { useDraft } from "@/lib/draft";
 import type { Test } from "@/lib/practice";
 import { cn } from "@/lib/utils";
@@ -22,33 +23,6 @@ type Verdict = {
   input: string;
   error?: string;
 };
-
-const norm = (s: string) =>
-  s
-    .replace(/\s+$/g, "")
-    .split("\n")
-    .map((l) => l.trimEnd())
-    .join("\n");
-
-async function judge(source: string, tests: Test[], signal: AbortSignal): Promise<Verdict[]> {
-  const out: Verdict[] = [];
-  for (const [i, t] of tests.entries()) {
-    const r = ran(await run(source, t.input, undefined, signal));
-    const error = r.ok
-      ? undefined
-      : formatDiagnostics(r.diagnostics) || r.stderr;
-    out.push({
-      test: i + 1,
-      ok: r.ok && norm(r.stdout) === norm(t.expected),
-      got: r.stdout,
-      expected: t.expected,
-      input: t.input,
-      error,
-    });
-    if (!r.ok && r.diagnostics.length) break;
-  }
-  return out;
-}
 
 export interface SolveProps {
   id: string;
@@ -123,36 +97,44 @@ function CodeTask({
   onEdit: () => void;
 }) {
   const [source, setSource] = useDraft(starter, 'judge');
-  const pending = useRef<AbortController | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { execute, stop, running } = useCaseRunner(source, tests);
+  const busy = running !== null;
   const [failure, setFailure] = useState('');
   const [verdicts, setVerdicts] = useState<Verdict[] | null>(null);
-  useEffect(() => () => pending.current?.abort(), []);
   const edit = (text: string) => {
-    pending.current?.abort();
+    stop();
     onEdit();
     setVerdicts(null);
     setFailure('');
     setSource(text);
   };
-  const submit = async () => {
-    if (pending.current) return;
-    const controller = new AbortController();
-    pending.current = controller;
-    setBusy(true);
-    setVerdicts(null);
-    setFailure('');
-    try {
-      const v = await judge(source, tests, controller.signal);
-      if (controller.signal.aborted) return;
-      setVerdicts(v);
-      if (v.length && v.length === tests.length && v.every((x) => x.ok)) onSolved();
-    } catch (error) {
-      if (!controller.signal.aborted) setFailure(error instanceof Error ? error.message : 'Could not run tests. Try again.');
-    } finally {
-      pending.current = null;
-      setBusy(false);
-    }
+  const submit = () => {
+    const rows: Verdict[] = [];
+    return execute({
+      begin() {
+        setVerdicts(null);
+        setFailure('');
+      },
+      finished(i, record) {
+        const { result } = record;
+        if (result.kind === 'error') {
+          setFailure(result.message);
+          return;
+        }
+        rows.push({
+          test: i + 1,
+          ok: verdict('exact-lines', tests[i], source, record).status === 'Pass',
+          got: result.stdout,
+          expected: tests[i].expected,
+          input: record.input,
+          error: result.ok ? undefined : formatDiagnostics(result.diagnostics) || result.stderr || 'Run failed',
+        });
+      },
+      complete() {
+        setVerdicts(rows);
+        if (rows.length && rows.length === tests.length && rows.every((row) => row.ok)) onSolved();
+      },
+    });
   };
   return (
     <div className="not-prose overflow-hidden rounded-xl border bg-card shadow-sm">
@@ -167,7 +149,7 @@ function CodeTask({
         <Button size="sm" onClick={submit} disabled={busy}>
           {busy ? <Loader2 className="animate-spin" /> : <Play />} Submit
         </Button>
-        {busy && <Button size="sm" variant="ghost" onClick={() => pending.current?.abort()}>Stop</Button>}
+        {busy && <Button size="sm" variant="ghost" onClick={stop}>Stop</Button>}
         <Button size="sm" variant="ghost" onClick={() => edit(starter)} title="Reset">
           <RotateCcw />
         </Button>
