@@ -193,16 +193,30 @@ def suggestion_inputs(registry, changed, query):
 def suggest(tests, changed, affected, reached, query=""):
     ranked = []
     packages = {p for p in affected if query.lower() in p.lower()}
+    modules = {Path(p).stem for p in changed if re.fullmatch(r"std/\w+\.cp", p)}
+    edited_case = any(p.endswith(".cp") and p.startswith(("spec/conformance/", "crates/cpl-driver/tests/programs/"))
+                      and Path(p).is_file() for p in changed)
     for test in tests:
         if test.path in changed:
             ranked.append((0, test.name, "edited " + test.path, test.command, test.ms))
+        elif modules and test.name.startswith("std-models/"):
+            imports = re.findall(r"^use std\.(\w+)", Path(test.path).read_text(), re.M)
+            matched = modules.intersection(imports)
+            if matched:
+                reason = "model imports " + ", ".join("std." + m for m in sorted(matched))
+                ranked.append((1, test.name, reason, test.command + " --check", test.ms))
         elif test.suite and test.name in reached:
-            ranked.append((1, test.name, "suite inputs changed", test.command, test.ms))
+            if test.name == "cases.conformance" and not edited_case:
+                # --changed selects case files only. Compiler and library edits
+                # still need a runnable sample from the conformance suite.
+                ranked.append((2, test.name, "focused sample", "cargo xtask cases --focused --check", None))
+            else:
+                ranked.append((2, test.name, "suite inputs changed", test.command, test.ms))
         elif test.package in affected:
             packages.add(test.package)
     # The fast profile excludes the case harness. Use its reached suites above.
     for package in packages - {"cpl-cases-bin"}:
-        ranked.append((2, package, "affected package", "cargo xtask test " + package, None))
+        ranked.append((3, package, "affected package", "cargo xtask test " + package, None))
     return sorted(ranked)
 
 

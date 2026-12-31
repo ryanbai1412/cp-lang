@@ -2,6 +2,7 @@
 //! and the fns the engine and the C++ run, as rows of `tests/instances.tsv` that may only fall.
 //! A change that multiplies instances, one per ownership mode say (plan/next/design/ir.md D6),
 //! fails on every case it grows; a `counter: CASE` row of `tests/debt.toml` is the escape.
+use crate::Ledger;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -120,15 +121,16 @@ pub fn merge(
     out
 }
 
-/// Settles a run's counts against `root`'s [`INSTANCES`]: writes the merged rows and returns
-/// the grown cases no debt row owes, which fail the run unless `bless`.
-pub fn settle(root: &Path, got: &Rows, bless: bool, kept: impl Fn(&str) -> bool) -> Vec<Growth> {
+/// Returns growth outside the debt ledger. Recording runs also update [`INSTANCES`].
+pub fn settle(root: &Path, got: &Rows, ledger: Ledger, kept: impl Fn(&str) -> bool) -> Vec<Growth> {
     let path = root.join(INSTANCES);
     let listed = parse(&std::fs::read_to_string(&path).unwrap_or_default()).unwrap_or_default();
     let owed = owed(&std::fs::read_to_string(root.join("tests/debt.toml")).unwrap_or_default());
-    let merged = merge(&listed, got, bless, &owed, kept);
-    if merged != listed {
-        let _ = crate::artifact::write(&path, render(&merged));
+    if ledger != Ledger::Check {
+        let merged = merge(&listed, got, ledger == Ledger::Bless, &owed, kept);
+        if merged != listed {
+            let _ = crate::artifact::write(&path, render(&merged));
+        }
     }
     let grown = worse(&listed, got);
     grown
@@ -143,6 +145,21 @@ mod tests {
 
     fn rows(r: &[(&str, Counts)]) -> Rows {
         r.iter().map(|(c, n)| (c.to_string(), *n)).collect()
+    }
+
+    #[test]
+    fn check_reports_growth_without_recording_improvements() {
+        let root = std::env::temp_dir().join(format!("cpl-counts-{}", std::process::id()));
+        let path = root.join(INSTANCES);
+        let before = render(&rows(&[("a", [3, 1, 3]), ("b", [5, 2, 5])]));
+        std::fs::create_dir_all(root.join("tests")).unwrap();
+        crate::artifact::write(&path, &before).unwrap();
+        let got = rows(&[("a", [4, 1, 3]), ("b", [4, 2, 4])]);
+        let growth = settle(&root, &got, Ledger::Check, |_| true);
+        assert_eq!(growth.len(), 1);
+        assert_eq!(growth[0].case, "a");
+        assert_eq!(std::fs::read_to_string(path).unwrap(), before);
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

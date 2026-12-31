@@ -1,4 +1,4 @@
-//! `cargo xtask cases [--changed|--focused] [--cxx] [--bless] [PART..]`: the hot loop's
+//! `cargo xtask cases [--changed|--focused] [--cxx] [--check|--bless] [PART..]`: the hot loop's
 //! conformance run; `--focused` is the pinned corpus, failing over its budget.
 //! `--diff [--all] [--limit N]` triages the last run's worse rows by cause instead, and
 //! `--causes` lists the causes (`cpl_cases::triage`).

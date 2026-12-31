@@ -77,8 +77,7 @@ pub struct Record {
     pub listed: Option<BTreeSet<String>>,
     /// Shard `i` of `n` (`CPL_NEXT_SHARD`).
     pub shard: Option<(u64, u64)>,
-    /// Write every row, worse ones too (`CPL_BLESS`).
-    pub bless: bool,
+    pub ledger: crate::Ledger,
     /// The pinned corpus ([`FOCUSED`]): an over-budget run fails (check bench.focused-front).
     pub focused: bool,
 }
@@ -396,8 +395,8 @@ pub fn record(r: &Record) -> Result<(), String> {
             }
         }
     }
-    let bless = r.bless;
-    for growth in crate::counts::settle(root, &counted, bless, |c| on_disk.contains(c)) {
+    let bless = r.ledger == crate::Ledger::Bless;
+    for growth in crate::counts::settle(root, &counted, r.ledger, |c| on_disk.contains(c)) {
         if total {
             changes += &format!(
                 "{}\tcounter\tinstances\tregression\t{:?}\t{:?}\t{:?}\n",
@@ -413,11 +412,13 @@ pub fn record(r: &Record) -> Result<(), String> {
         crate::artifact::write(found.join("changes.tsv"), changes)
             .map_err(|err| format!("cannot record shard changes: {err}"))?;
     }
-    let merged = status::merge(&listed, &got, &gone, bless, &owed);
-    (gone.iter().filter(|k| !merged.contains_key(*k)))
-        .for_each(|key| println!("gone: {key}: its row is dropped"));
-    if merged != listed {
-        crate::artifact::write(&path, status::render(&merged)).unwrap();
+    if r.ledger != crate::Ledger::Check {
+        let merged = status::merge(&listed, &got, &gone, bless, &owed);
+        (gone.iter().filter(|k| !merged.contains_key(*k)))
+            .for_each(|key| println!("gone: {key}: its row is dropped"));
+        if merged != listed {
+            crate::artifact::write(&path, status::render(&merged)).unwrap();
+        }
     }
     let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
     (status::by_case(&got).values())

@@ -1,6 +1,6 @@
 //! `cpl-cases`: the case runner from the command line, as `cargo xtask cases` calls it.
 //!
-//! cpl-cases --bin BIN [--cxx] [--bless] [--changed|--focused] [--fresh] [PART,...]
+//! cpl-cases --bin BIN [--cxx] [--check|--bless] [--changed|--focused] [--fresh] [PART,...]
 //! cpl-cases merge [--bless] FILE...
 //! cpl-cases worse BASE
 //! cpl-cases diff [--all] [--limit N]
@@ -15,6 +15,7 @@
 //! Runs the cases whose ids contain a PART (every case without one), or with `--changed` the
 //! case files changed since origin/main, and records their rows in `tests/status.tsv`. A changed
 //! case with no C++ row yet builds the changed cases' C++ too: CI's full run needs every row.
+//! `--check` compares against both ledgers and writes results only under target/.
 //! `--focused` runs the pinned corpus of `tests/focused.txt` and fails over its budget
 //! (check bench.focused-front).
 //! `merge` records rows another run wrote instead, such as CI's shards' `status.tsv`
@@ -41,7 +42,7 @@
 //! (check case.determinism, nightly). `std-rename` runs them against std and against std with
 //! MODULE renamed, and fails when a verdict moves (check arch.std-rename, nightly).
 
-use cpl_cases::run;
+use cpl_cases::{run, Ledger};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -102,6 +103,7 @@ fn main() -> ExitCode {
     }
     let mut args = std::env::args().skip(1);
     let (mut bin, mut parts) = (None, Vec::new());
+    let mut check = false;
     let (mut cxx, mut bless, mut changed, mut fresh, mut focused) =
         (false, false, false, false, false);
     while let Some(a) = args.next() {
@@ -109,6 +111,7 @@ fn main() -> ExitCode {
             "--bin" => bin = args.next().map(PathBuf::from),
             "--cxx" => cxx = true,
             "--bless" => bless = true,
+            "--check" => check = true,
             "--changed" => changed = true,
             "--fresh" => fresh = true,
             "--focused" => focused = true,
@@ -116,6 +119,11 @@ fn main() -> ExitCode {
             _ => parts.push(a),
         }
     }
+    let ledger = match (check, bless) {
+        (true, true) => return usage("--check and --bless are mutually exclusive"),
+        (true, false) => Ledger::Check,
+        (false, _) => Ledger::recording(bless),
+    };
     let Some(bin) = bin else {
         return usage("--bin names the cpl-harness under test");
     };
@@ -153,7 +161,7 @@ fn main() -> ExitCode {
         only,
         listed,
         shard,
-        bless,
+        ledger,
         focused,
     }) {
         Ok(()) => ExitCode::SUCCESS,
@@ -638,7 +646,9 @@ fn merge_counts(root: &std::path::Path, files: &[&String], bless: bool) -> ExitC
         .into_iter()
         .map(|(id, _)| id)
         .collect();
-    let grown = counts::settle(root, &got, bless, |c| on_disk.contains(c));
+    let grown = counts::settle(root, &got, Ledger::recording(bless), |c| {
+        on_disk.contains(c)
+    });
     grown.iter().for_each(|l| println!("worse: {l}"));
     println!("cpl-cases: {} cases read, {} grown", got.len(), grown.len());
     ExitCode::SUCCESS
@@ -692,7 +702,7 @@ fn worse(base: &str) -> ExitCode {
 }
 
 fn usage(why: &str) -> ExitCode {
-    eprintln!("cpl-cases: {why}\nusage: cpl-cases --bin BIN [--cxx] [--bless] [--changed|--focused] [--fresh] [PART,...]\n       cpl-cases merge [--bless] FILE...\n       cpl-cases worse BASE\n       cpl-cases diff [--all] [--limit N]\n       cpl-cases causes\n       cpl-cases why CASE --bin BIN\n       cpl-cases health [--limit N]\n       cpl-cases diags [--limit N]");
+    eprintln!("cpl-cases: {why}\nusage: cpl-cases --bin BIN [--cxx] [--check|--bless] [--changed|--focused] [--fresh] [PART,...]\n       cpl-cases merge [--bless] FILE...\n       cpl-cases worse BASE\n       cpl-cases diff [--all] [--limit N]\n       cpl-cases causes\n       cpl-cases why CASE --bin BIN\n       cpl-cases health [--limit N]\n       cpl-cases diags [--limit N]");
     ExitCode::from(2)
 }
 

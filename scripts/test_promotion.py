@@ -25,8 +25,20 @@ class Coverage(unittest.TestCase):
             for path in ["std/seq.cp", "crates/cpl-driver/src/tests/instances.rs"]:
                 tests = suggestion_inputs(registry, [path], "")
                 rows = suggest(tests, {path}, {"cpl-driver"}, {"cases.conformance"})
-                self.assertEqual([r[3] for r in rows], ["cargo xtask cases --changed", "cargo xtask test cpl-driver"])
+                self.assertEqual([r[3] for r in rows[-2:]],
+                                 ["cargo xtask cases --focused --check", "cargo xtask test cpl-driver"])
             discover.assert_called_once_with("-p", "cpl-driver", "--run-ignored", "all")
+
+    def test_library_edit_suggests_importing_models_and_preserves_edited_cases(self):
+        registry = tomllib.loads(Path("tests/suites.toml").read_text())
+        model = "std-models/math-sums.cp"
+        changed = {"std/math.cp", "spec/conformance/std-models/math-prime.cp"}
+        rows = suggest(suggestion_inputs(registry, changed, ""), changed, set(), {"cases.conformance"})
+        self.assertEqual(rows[0][1], "std-models/math-prime.cp")
+        self.assertEqual(sum(r[1] == rows[0][1] for r in rows), 1)
+        self.assertIn((model, "model imports std.math", f"cargo xtask cases --cxx {model} --check"),
+                      [r[1:4] for r in rows])
+        self.assertEqual(rows[-1][3], "cargo xtask cases --changed")
 
     def test_every_group_is_scheduled_with_all_its_parts(self):
         registry = tomllib.loads(Path("tests/suites.toml").read_text())

@@ -63,7 +63,7 @@ fn every_case_has_its_recorded_status() {
         only: cpl_env::NEXT_ONLY.text(),
         listed,
         shard: cpl_env::NEXT_SHARD.text().map(|s| shard_spec(&s)),
-        bless: cpl_env::BLESS.is_set(),
+        ledger: cpl_cases::Ledger::recording(cpl_env::BLESS.is_set()),
         focused: false,
     };
     if let Err(e) = run::record(&r) {

@@ -31,6 +31,25 @@ use std::path::{Path, PathBuf};
 
 pub use header::{header_input, header_values, marked_lines, parse_header, unquote, Expect, HERE};
 
+/// What a case run may write to the tracked status and instance ledgers.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Ledger {
+    Check,
+    #[default]
+    Record,
+    Bless,
+}
+
+impl Ledger {
+    pub fn recording(bless: bool) -> Self {
+        if bless {
+            Self::Bless
+        } else {
+            Self::Record
+        }
+    }
+}
+
 /// A conformance case: its id (the path under `spec/conformance/`) and its file.
 #[derive(Clone, Debug)]
 pub struct Case {
