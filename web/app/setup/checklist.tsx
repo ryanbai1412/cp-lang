@@ -237,13 +237,23 @@ const steps: { id: string; title: string; body: ReactNode }[] = [
     body: (
       <>
         <p>
-          Until prebuilt releases return, build it from source with a Rust
-          toolchain:
+          Open{" "}
+          <a href="https://github.com/ryanbai1412/cp-lang/releases">
+            GitHub Releases
+          </a>{" "}
+          and choose the newest <code>edge-</code> prerelease with a full
+          commit hash. Download the archive for your platform, verify its
+          SHA-256 against <code>SHA256SUMS</code>, then extract it and add
+          the directory containing <code>cpl</code> to your PATH.
+        </p>
+        <p className="mt-3">
+          You can also build from source with a Rust toolchain.
         </p>
         <Code>{`${facts.install.clone}\n${facts.install.source}`}</Code>
         <p className="mt-3">
-          Then open a new terminal and run <code>cpl --version</code>, which
-          prints <code>cpl {facts.version}</code>.
+          Open a new terminal and run <code>cpl --version</code>. For an edge
+          build, check that the suffix after <code>-edge+</code> matches the
+          first 12 characters of the release commit.
         </p>
       </>
     ),
