@@ -550,6 +550,7 @@ crates/cpl-ir/src/verify.rs	fn callees
 crates/cpl-ir/src/verify.rs	fn check
 crates/cpl-ir/src/verify.rs	fn error_typed
 crates/cpl-ir/src/verify.rs	fn fields
+crates/cpl-ir/src/verify.rs	fn instance
 crates/cpl-ir/src/verify.rs	fn instances
 crates/cpl-ir/src/verify.rs	struct Callee
 crates/cpl-ir/src/verify.rs	trait StageTy
@@ -931,6 +932,7 @@ crates/cpl-opt/src/lib.rs	fn optimize_passes
 crates/cpl-opt/src/lib.rs	fn transform
 crates/cpl-opt/src/lib.rs	mod facts
 crates/cpl-opt/src/lib.rs	struct Inputs
+crates/cpl-opt/src/lib.rs	struct Optimized
 crates/cpl-opt/src/lib.rs	struct Shared
 crates/cpl-own/src/drops.rs	fn expand_calls
 crates/cpl-own/src/facts.rs	struct BodyFacts

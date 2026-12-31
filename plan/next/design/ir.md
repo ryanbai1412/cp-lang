@@ -64,6 +64,10 @@ algorithm uses a CFG derived on the fly from the structured IR; the IR itself st
   edge; every `CheckId` unique and sourced; every break targets an enclosing loop.
 - After `own::lower`: every non-copy value is moved or dropped exactly once on every path.
 - After `opt`: same observable behaviour (O2 against interpreter; not provable by the verifier).
+- After each `opt` pass: the optimized contract, and every check the canonical fn makes
+  that the pass output leaves out named by a proof. The pass runner (`cpl_opt::optimize_one`)
+  calls the verifier itself, per instance; a fault names the pass (`after opt.PASS:`) and the
+  passes after it do not run.
 
 ## 5. Size and speed
 

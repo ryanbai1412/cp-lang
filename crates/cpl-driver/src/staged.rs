@@ -101,22 +101,16 @@ pub(crate) fn optimized(
     let (f, prog, canon) = (&c.link.found, &c.prog, &c.canon);
     let labels = std::sync::OnceLock::new();
     let label = |i: usize| labels.get_or_init(|| dump::inst_labels(prog, &f.d))[i].clone();
-    let (opt, proved) = cpl_opt::optimize(canon, prog, db.log(), &label, opt_limit);
+    let (opt, proved, faults) = cpl_opt::optimize(canon, prog, db.log(), &label, opt_limit);
     let transforms = canon.len() * cpl_opt::PASSES.len();
     let last_transform = (opt_limit.filter(|&n| n > 0))
         .map(|n| cpl_opt::transform(n.min(transforms).max(1) - 1))
         .filter(|&(i, _)| i < canon.len())
         .map(|(i, pass)| format!("{}:{pass}", label(i)));
     {
-        use cpl_ir::verify::{accounted, instances, Stage};
-        let g = &prog.globals;
-        let mut bad = instances(canon, Stage::Canonical, g);
-        bad.extend(instances(&opt, Stage::Optimized, g));
-        bad.extend(
-            (canon.iter().zip(&opt).enumerate())
-                .flat_map(|(i, (c, o))| accounted(i, c, o, &proved))
-                .map(diag::Msg::internal),
-        );
+        use cpl_ir::verify::{instances, Stage};
+        let mut bad = instances(canon, Stage::Canonical, &prog.globals);
+        bad.extend(faults.into_iter().map(diag::Msg::internal));
         if !bad.is_empty() {
             return Err(said(db, &c.link.root, &bad));
         }

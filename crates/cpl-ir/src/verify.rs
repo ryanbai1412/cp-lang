@@ -223,9 +223,23 @@ pub fn broken<T: StageTy + PartialEq + std::fmt::Debug>(
 pub fn instances(fs: &[Func<CTy>], stage: Stage, globals: &[CTy]) -> Vec<Msg> {
     let callees = callees(fs);
     (fs.iter())
-        .flat_map(|f| walk_in(f, stage, &callees, (globals.len(), globals), fs).out)
-        .map(|(_, e)| Msg::internal(format!("{stage:?} IR: {e}")))
+        .flat_map(|f| instance(f, stage, &callees, globals, fs))
+        .map(|e| Msg::internal(format!("{stage:?} IR: {e}")))
         .collect()
+}
+
+/// What instance `f` of a program breaks of `stage`'s contract, as [`instances`] checks each:
+/// `insts` the instances its calls name, whose params check its arguments' types. One fn at a
+/// time, so a pass runner verifies each instance after each pass.
+pub fn instance(
+    f: &Func<CTy>,
+    stage: Stage,
+    callees: &[Callee],
+    globals: &[CTy],
+    insts: &[Func<CTy>],
+) -> Vec<String> {
+    let v = walk_in(f, stage, callees, (globals.len(), globals), insts);
+    v.out.into_iter().map(|(_, e)| e).collect()
 }
 
 /// The instances holding an error type, by name. The checker should have refused or resolved

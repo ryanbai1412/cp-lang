@@ -13,6 +13,7 @@ use cpl_base::ev;
 use cpl_base::log::{Level, Log, Topic};
 use cpl_ir::ir::*;
 use cpl_ir::prog::{CTy, Program};
+use cpl_ir::verify::Callee;
 use std::collections::BTreeSet;
 
 /// What every instance's optimization reads of the whole program (`incremental.md`,
@@ -55,18 +56,30 @@ pub fn transform(k: usize) -> (usize, &'static str) {
 }
 
 /// What optimizing one instance reads, by name: the program's `Shared` part, the globals'
-/// types, the entry, and whether a type is plain.
+/// types, the entry, whether a type is plain, and the program's canonical instances (`insts`,
+/// with the `callees` their calls name), which the verifier checks each pass's output against.
 pub struct Inputs<'a> {
     pub shared: &'a Shared,
     pub globals: &'a [CTy],
     pub main: usize,
     pub plain: &'a dyn Fn(&CTy) -> bool,
+    pub callees: &'a [Callee],
+    pub insts: &'a [Func<CTy>],
 }
 
-/// Instance `i`'s optimized IR from its canonical IR `f`, and the checks it proves. With
-/// `opt=debug`, each pass says whether it changed the fn (`opt.pass`); `cpl-dev dump --diff`
-/// shows how. `keep` gets the fn after each pass, every pass named for every fn; a pass `runs`
-/// refuses (by its index in [`PASSES`]) leaves the fn as it is.
+/// One instance optimized: its IR, the checks its passes proved, and what the verifier found
+/// after the first pass whose output broke the optimized contract (`after opt.PASS: FAULT`),
+/// when one did. The passes after a broken one do not run.
+pub struct Optimized {
+    pub func: Func<CTy>,
+    pub proved: Vec<Proved>,
+    pub faults: Vec<String>,
+}
+
+/// Instance `i`'s optimized IR from its canonical IR `f`, each pass's output verified
+/// ([`Runner::verify`]). With `opt=debug`, each pass says whether it changed the fn
+/// (`opt.pass`); `cpl-dev dump --diff` shows how. `keep` gets the fn after each pass, every pass
+/// named for every fn; a pass `runs` refuses (by its index in [`PASSES`]) leaves the fn as it is.
 pub fn optimize_one(
     i: usize,
     f: &Func<CTy>,
@@ -74,35 +87,40 @@ pub fn optimize_one(
     log: Log,
     runs: &dyn Fn(usize) -> bool,
     keep: &mut dyn FnMut(&'static str, &Func<CTy>),
-) -> (Func<CTy>, Vec<Proved>) {
+) -> Optimized {
+    let canon = f;
     let (mut f, proved) = match runs(0) {
-        true => facts::prove(i, f, &v.shared.facts),
-        false => (f.clone(), Vec::new()),
+        true => facts::prove(i, canon, &v.shared.facts),
+        false => (canon.clone(), Vec::new()),
     };
     if log.on(Topic::Opt, Level::Debug) {
         let n = proved.len();
         ev!(log, Opt, Debug, "pass", pass = "facts", proved = n);
     }
-    keep("facts", &f);
-    match i == v.main && runs(1) {
-        true => pass(log, keep, "localize", &mut f, |f| {
-            localize(f, v.globals, &v.shared.named)
-        }),
-        false => keep("localize", &f),
+    let mut r = Runner {
+        i,
+        canon,
+        v,
+        log,
+        keep,
+        proved,
+        faults: Vec::new(),
+    };
+    (r.keep)("facts", &f);
+    if runs(0) {
+        r.verify("facts", &f);
     }
-    match runs(2) {
-        true => pass(log, keep, "borrow", &mut f, |f| borrow::borrow(f, v.plain)),
-        false => keep("borrow", &f),
-    }
-    let globals = (i == v.main).then_some((v.globals, &v.shared.named));
+    let main = i == v.main;
+    r.pass(main && runs(1), "localize", &mut f, |f| {
+        localize(f, v.globals, &v.shared.named)
+    });
+    r.pass(runs(2), "borrow", &mut f, |f| borrow::borrow(f, v.plain));
+    let globals = main.then_some((v.globals, &v.shared.named));
     let vars = last::Vars {
         plain: v.plain,
         globals,
     };
-    match runs(3) {
-        true => pass(log, keep, "last", &mut f, |f| last::last(f, &vars)),
-        false => keep("last", &f),
-    }
+    r.pass(runs(3), "last", &mut f, |f| last::last(f, &vars));
     let mut uses = vec![0usize; f.locals.len()];
     for (l, _) in &f.params {
         uses[*l] = usize::MAX;
@@ -115,39 +133,68 @@ pub fn optimize_one(
     let flags: Vec<bool> = (f.locals.iter().zip(&uses))
         .map(|(t, &n)| *t == CTy::Bool && n == 3)
         .collect();
-    match runs(4) {
-        true => pass(log, keep, "fold", &mut f, |f| fold(&mut f.body, &flags)),
-        false => keep("fold", &f),
-    }
+    r.pass(runs(4), "fold", &mut f, |f| fold(&mut f.body, &flags));
     let plain: Vec<bool> = f.locals.iter().map(|t| (v.plain)(t)).collect();
-    match runs(5) {
-        true => pass(log, keep, "forward", &mut f, |f| {
-            forward(&mut f.body, &uses, &plain)
-        }),
-        false => keep("forward", &f),
+    r.pass(runs(5), "forward", &mut f, |f| {
+        forward(&mut f.body, &uses, &plain)
+    });
+    Optimized {
+        func: f,
+        proved: r.proved,
+        faults: r.faults,
     }
-    (f, proved)
 }
 
-/// Runs `run` on `f`, then hands `keep` the result; when the log wants it, says whether it
-/// changed `f`.
-fn pass(
-    log: Log,
-    keep: &mut dyn FnMut(&'static str, &Func<CTy>),
-    name: &'static str,
-    f: &mut Func<CTy>,
-    run: impl FnOnce(&mut Func<CTy>),
-) {
-    match log.on(Topic::Opt, Level::Debug) {
-        false => run(f),
-        true => {
-            let before = f.body.clone();
-            run(f);
-            let changed = f.body != before;
-            ev!(log, Opt, Debug, "pass", pass = name, changed = changed);
+/// The pass runner of one instance: runs each pass, hands `keep` its output and verifies it.
+struct Runner<'r, 'a> {
+    i: usize,
+    canon: &'r Func<CTy>,
+    v: &'r Inputs<'a>,
+    log: Log<'r>,
+    keep: &'r mut dyn FnMut(&'static str, &Func<CTy>),
+    proved: Vec<Proved>,
+    faults: Vec<String>,
+}
+
+impl Runner<'_, '_> {
+    /// Runs `run` on `f` when `on` and no pass before it broke the contract, then hands `keep`
+    /// the result and verifies it; when the log wants it, says whether `run` changed `f`.
+    fn pass(
+        &mut self,
+        on: bool,
+        name: &'static str,
+        f: &mut Func<CTy>,
+        run: impl FnOnce(&mut Func<CTy>),
+    ) {
+        let on = on && self.faults.is_empty();
+        if on {
+            match self.log.on(Topic::Opt, Level::Debug) {
+                false => run(f),
+                true => {
+                    let before = f.body.clone();
+                    run(f);
+                    let changed = f.body != before;
+                    ev!(self.log, Opt, Debug, "pass", pass = name, changed = changed);
+                }
+            }
+        }
+        (self.keep)(name, f);
+        if on {
+            self.verify(name, f);
         }
     }
-    keep(name, f);
+
+    /// The verifier on pass `name`'s output `f`: optimized IR's contract, and every check the
+    /// canonical fn makes that `f` leaves out named by a proof.
+    fn verify(&mut self, name: &'static str, f: &Func<CTy>) {
+        use cpl_ir::verify::{accounted, instance, Stage};
+        let v = self.v;
+        let mut out = instance(f, Stage::Optimized, v.callees, v.globals, v.insts);
+        out.extend(accounted(self.i, self.canon, f, &self.proved));
+        self.faults = (out.into_iter())
+            .map(|e| format!("after opt.{name}: {e}"))
+            .collect();
+    }
 }
 
 /// What [`optimize_one`] reads of `p` and its canonical `funcs`, handed to `k`.
@@ -157,11 +204,14 @@ fn with_inputs<R>(funcs: &[Func<CTy>], p: &Program, k: impl FnOnce(&Inputs) -> R
         shared.add(&Shared::of(i, f, p.main));
     }
     let plain = |t: &CTy| p.plain(t);
+    let callees = cpl_ir::verify::callees(funcs);
     k(&Inputs {
         shared: &shared,
         globals: &p.globals,
         main: p.main,
         plain: &plain,
+        callees: &callees,
+        insts: funcs,
     })
 }
 
@@ -185,26 +235,29 @@ pub fn optimize_passes(funcs: &[Func<CTy>], p: &Program) -> Vec<Vec<(&'static st
 /// Every instance of `p` optimized, each from its own canonical IR and the join of their
 /// `Shared` parts; `label` names instance `i` in the log. With `limit`, only the program's first
 /// `limit` transforms run ([`transform`]), so a bisect over it names the pass that breaks a run.
+/// The faults are what the verifier found after each instance's passes, labelled.
 pub fn optimize(
     funcs: &[Func<CTy>],
     p: &Program,
     log: Log,
     label: &dyn Fn(usize) -> String,
     limit: Option<usize>,
-) -> (Vec<Func<CTy>>, Vec<Proved>) {
+) -> (Vec<Func<CTy>>, Vec<Proved>, Vec<String>) {
     with_inputs(funcs, p, |v| {
         let mut proved = Vec::new();
+        let mut faults = Vec::new();
         let out = (funcs.iter().enumerate())
             .map(|(i, f)| {
                 let name = log.wants(Topic::Opt, Level::Debug).then(|| label(i));
                 let at = name.as_deref().map_or(log, |n| log.at(n));
                 let runs = |j: usize| limit.is_none_or(|n| i * PASSES.len() + j < n);
-                let (o, mut pr) = optimize_one(i, f, v, at, &runs, &mut |_, _| {});
-                proved.append(&mut pr);
-                o
+                let mut o = optimize_one(i, f, v, at, &runs, &mut |_, _| {});
+                proved.append(&mut o.proved);
+                faults.extend(o.faults.into_iter().map(|e| format!("{}: {e}", label(i))));
+                o.func
             })
             .collect();
-        (out, proved)
+        (out, proved, faults)
     })
 }
 
@@ -362,8 +415,11 @@ mod tests {
             ret: CTy::Int,
             region: None,
             written: false,
-            sites: vec![],
-            origins: vec![],
+            sites: vec![
+                cpl_base::ids::ItemId::file(cpl_base::ids::FileId::new("m"), "m".into())
+                    .at(cpl_base::ids::Span::new(0, 0)),
+            ],
+            origins: vec![0],
             shown: String::new(),
             fast: None,
             guards: vec![],
@@ -380,11 +436,22 @@ mod tests {
             ty: CTy::Int,
             site: 0,
         };
-        let main = func(vec![Stmt::Assign(Place::Global(0), int(Place::Local(0)))]);
+        let one = Expr {
+            kind: EK::Int(1),
+            ty: CTy::Int,
+            site: 0,
+        };
+        let main = func(vec![
+            Stmt::Assign(Place::Local(0), one.clone()),
+            Stmt::Assign(Place::Global(0), int(Place::Local(0))),
+        ]);
         for names in [false, true] {
             let other = func(match names {
                 true => vec![Stmt::Expr(int(Place::Global(0)))],
-                false => vec![Stmt::Expr(int(Place::Local(0)))],
+                false => vec![
+                    Stmt::Assign(Place::Local(0), one.clone()),
+                    Stmt::Expr(int(Place::Local(0))),
+                ],
             });
             let mut shared = Shared::default();
             for (i, f) in [&main, &other].into_iter().enumerate() {
@@ -396,9 +463,12 @@ mod tests {
                 globals: &[CTy::Int],
                 main: 0,
                 plain: &plain,
+                callees: &[],
+                insts: &[],
             };
-            let (m, _) = optimize_one(0, &main, &v, Log::OFF, &|_| true, &mut |_, _| {});
-            assert_eq!(m.locals.len() == 1, names, "{m:?}");
+            let m = optimize_one(0, &main, &v, Log::OFF, &|_| true, &mut |_, _| {});
+            assert!(m.faults.is_empty(), "{:?}", m.faults);
+            assert_eq!(m.func.locals.len() == 1, names, "{:?}", m.func);
         }
     }
 
@@ -418,13 +488,15 @@ mod tests {
             globals: &[CTy::Int],
             main: 0,
             plain: &plain,
+            callees: &[],
+            insts: &[],
         };
         let localize = PASSES.iter().position(|p| *p == "localize").unwrap();
         let mut seen = Vec::new();
-        let (m, _) = optimize_one(0, &main, &v, Log::OFF, &|j| j != localize, &mut |n, _| {
+        let m = optimize_one(0, &main, &v, Log::OFF, &|j| j != localize, &mut |n, _| {
             seen.push(n)
         });
-        assert_eq!(m.locals, main.locals);
+        assert_eq!(m.func.locals, main.locals);
         assert_eq!(seen, PASSES);
         assert_eq!(transform(PASSES.len() + 1), (1, "localize"));
     }
@@ -479,5 +551,49 @@ mod tests {
         ];
         fold(&mut b, &[false, false]);
         assert_eq!(b.len(), 2);
+    }
+
+    #[test]
+    fn a_pass_that_breaks_the_optimized_contract_is_named_and_the_passes_after_it_do_not_run() {
+        let int = |p: Place| Expr {
+            kind: EK::Copy(p),
+            ty: CTy::Int,
+            site: 0,
+        };
+        let main = func(vec![Stmt::Expr(int(Place::Local(0)))]);
+        let shared = Shared::default();
+        let plain = |_: &CTy| true;
+        let v = Inputs {
+            shared: &shared,
+            globals: &[],
+            main: 0,
+            plain: &plain,
+            callees: &[],
+            insts: &[],
+        };
+        let mut kept = Vec::new();
+        let mut keep = |n: &'static str, _: &Func<CTy>| kept.push(n);
+        let mut r = Runner {
+            i: 0,
+            canon: &main,
+            v: &v,
+            log: Log::OFF,
+            keep: &mut keep,
+            proved: Vec::new(),
+            faults: Vec::new(),
+        };
+        let mut f = main.clone();
+        r.pass(true, "fold", &mut f, |f| {
+            f.body.push(Stmt::Expr(int(Place::Local(7))))
+        });
+        r.pass(true, "forward", &mut f, |_| {
+            panic!("ran after a broken pass")
+        });
+        let faults = r.faults.clone();
+        assert!(
+            !faults.is_empty() && faults.iter().all(|e| e.starts_with("after opt.fold: ")),
+            "{faults:?}"
+        );
+        assert_eq!(kept, ["fold", "forward"]);
     }
 }
