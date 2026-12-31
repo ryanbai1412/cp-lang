@@ -1444,6 +1444,7 @@ core-08/unwritten-lambda-param-nothing-fixes-takes-int.cp	38	2	38
 core-09/acos-outside-domain-trap.cp	69	2	69
 core-09/asin-outside-domain-trap.cp	69	2	69
 core-09/assert-after-64k-of-output-prints-it-first.cp	60	2	60
+core-09/assert-of-a-key-test-and-more-is-an-assert.cp	40	2	40
 core-09/assert-of-a-key-test-passes-on-a-key.cp	40	2	40
 core-09/assert-of-only-a-key-test-traps-as-an-index.cp	40	2	40
 core-09/assert-passes.cp	28	1	28
