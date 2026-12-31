@@ -6,12 +6,13 @@ export const choices = {
   tabWidth: [2, 4, 8],
   wrap: [false, true],
   numbers: [false, true],
+  inlayHints: [false, true],
   formatOnSave: [false, true],
 } as const;
 
 export type Settings = { [K in keyof typeof choices]: typeof choices[K][number] };
 export const defaults: Settings = {
-  keymap: 'VS Code', fontSize: 13, tabWidth: 4, wrap: false, numbers: true, formatOnSave: false,
+  keymap: 'VS Code', fontSize: 13, tabWidth: 4, wrap: false, numbers: true, inlayHints: false, formatOnSave: false,
 };
 
 const key = 'cp-editor-settings';

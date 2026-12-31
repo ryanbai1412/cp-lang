@@ -281,6 +281,7 @@ impl Server {
             ("documentFormattingProvider", true.into()),
             ("documentSymbolProvider", true.into()),
             ("foldingRangeProvider", true.into()),
+            ("inlayHintProvider", true.into()),
             (
                 "semanticTokensProvider",
                 obj([

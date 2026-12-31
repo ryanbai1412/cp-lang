@@ -33,7 +33,7 @@ pub(crate) const TOKEN_TYPES: [&str; 16] = [
 pub(crate) const TOKEN_MODIFIERS: [&str; 4] =
     ["declaration", "readonly", "mutable", "defaultLibrary"];
 
-const METHODS: [&str; 13] = [
+const METHODS: [&str; 14] = [
     "textDocument/documentSymbol",
     "textDocument/foldingRange",
     "textDocument/formatting",
@@ -47,6 +47,7 @@ const METHODS: [&str; 13] = [
     "textDocument/prepareRename",
     "textDocument/rename",
     "textDocument/semanticTokens/full",
+    "textDocument/inlayHint",
 ];
 
 /// A request on one document, queued behind the edits before it.
@@ -97,6 +98,7 @@ pub(crate) enum Ask {
     },
     /// What each name in the document is.
     Tokens,
+    InlayHints(cpl_api::Span),
 }
 
 /// Where an answer goes: the document, its encoding and the client's edit support.
@@ -160,7 +162,11 @@ impl Ask {
                 at: doc.offset(params.at(&["position"]), enc)?,
                 to: params.at(&["newName"]).as_str()?.to_string(),
             },
-            _ => Ask::Tokens,
+            12 => Ask::Tokens,
+            _ => Ask::InlayHints(cpl_api::Span::new(
+                doc.offset(params.at(&["range", "start"]), enc)?,
+                doc.offset(params.at(&["range", "end"]), enc)?,
+            )),
         })
     }
 
@@ -168,7 +174,11 @@ impl Ask {
     /// apply to the text it was asked on, or tokens for the whole of it.
     pub(crate) fn superseded_by_edit(&self) -> bool {
         match self {
-            Ask::Format | Ask::Actions { .. } | Ask::Rename { .. } | Ask::Tokens => true,
+            Ask::Format
+            | Ask::Actions { .. }
+            | Ask::Rename { .. }
+            | Ask::Tokens
+            | Ask::InlayHints(_) => true,
             Ask::Symbols
             | Ask::Folds
             | Ask::Definition { .. }
@@ -196,6 +206,7 @@ impl Ask {
             Ask::PrepareRename { .. } => METHODS[10],
             Ask::Rename { .. } => METHODS[11],
             Ask::Tokens => METHODS[12],
+            Ask::InlayHints(_) => METHODS[13],
         }
     }
 
@@ -213,6 +224,18 @@ impl Ask {
                     .collect(),
             ),
             Ask::Tokens => obj([("data", tokens(&file.highlights()?, &at, enc))]),
+            Ask::InlayHints(range) => Value::Array(
+                file.inlay_hints(range)?
+                    .into_iter()
+                    .map(|(offset, label)| {
+                        obj([
+                            ("position", at.position(offset, enc)),
+                            ("label", label.into()),
+                            ("kind", Value::Int(1)),
+                        ])
+                    })
+                    .collect(),
+            ),
             Ask::Folds => Value::Array(
                 file.folds()?
                     .iter()

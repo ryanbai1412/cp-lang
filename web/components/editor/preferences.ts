@@ -3,7 +3,7 @@ import { indentUnit } from '@codemirror/language';
 import { Compartment, EditorState, type Extension, Prec } from '@codemirror/state';
 import { EditorView, keymap, lineNumbers } from '@codemirror/view';
 import { type Settings } from '@/lib/editor-settings';
-import { formatDocument } from './lsp-actions';
+import { formatDocument, inlayHints } from './lsp-actions';
 
 export const presentation = new Compartment();
 export const bindings = new Compartment();
@@ -15,6 +15,7 @@ export function display(settings: Settings): Extension {
     indentUnit.of(' '.repeat(settings.tabWidth)),
     settings.wrap ? EditorView.lineWrapping : [],
     settings.numbers ? lineNumbers() : [],
+    inlayHints.of(settings.inlayHints),
     settings.formatOnSave ? Prec.highest(keymap.of([{
       key: 'Mod-s',
       run: (view) => !view.state.readOnly && formatDocument(view),

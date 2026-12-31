@@ -105,7 +105,7 @@ step = "p2.2a"
 renewals = 0
 
 [[debt]]
-items = "editor: textDocument/typeDefinition; editor: textDocument/implementation; editor: textDocument/rangeFormatting; editor: textDocument/onTypeFormatting; editor: textDocument/inlayHint; editor: textDocument/documentLink; editor: textDocument/linkedEditingRange; editor: call hierarchy; editor: workspace/symbol"
+items = "editor: textDocument/typeDefinition; editor: textDocument/implementation; editor: textDocument/rangeFormatting; editor: textDocument/onTypeFormatting; editor: textDocument/documentLink; editor: textDocument/linkedEditingRange; editor: call hierarchy; editor: workspace/symbol"
 reason = "not in the first release (plan/next/design/editor/lsp.md 10): the site editor stopped asking for them and returns each with the server"
 opened = "2026-12-03"
 step = "p2.7"

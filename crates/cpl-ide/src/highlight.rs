@@ -2,6 +2,36 @@
 //! semantic tokens (editor/features/structure.md §1).
 use cpl_diag::Span;
 use cpl_driver::host::{self, Binding, DeclKey, OfferKind};
+use cpl_syntax::ast::{AstNode, LetStmt};
+
+/// The type from hover, just after each name bound by an unannotated let or var.
+/// Only visit names inside the patterns, not the initializer or nested bodies.
+pub fn inlay_hints(tree: &crate::Tree, index: &host::Index, range: Span) -> Vec<(u32, String)> {
+    let mut hints = Vec::new();
+    for stmt in tree.0.descendants().filter_map(LetStmt::cast) {
+        if stmt.ty().is_some() || stmt.value().is_none() {
+            continue;
+        }
+        for pattern in stmt.patterns() {
+            let span = pattern.syntax().span();
+            let first = index.names.partition_point(|n| n.at.start < span.start);
+            for name in index.names[first..]
+                .iter()
+                .take_while(|n| n.at.start < span.end)
+            {
+                if name.declares
+                    && name.binding.is_some()
+                    && range.contains(Span::point(name.at.end))
+                {
+                    if let Some(ty) = name.shown.as_ref().and_then(|s| s.ty.as_ref()) {
+                        hints.push((name.at.end, format!(": {ty}")));
+                    }
+                }
+            }
+        }
+    }
+    hints
+}
 
 /// What a name names, as `lsp.md` §8's legend says it, or a contextual word read as a keyword.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

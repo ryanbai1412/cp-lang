@@ -535,23 +535,21 @@ at code finds five more journeys and a set of improvements.
 
 ## Open questions for Ryan
 
-1. **Docs link target**: side panel beside the editor (proposed) or a new tab?
-2. **Default depth**: open with all sections (proposed, scrolls) or head + collapsed section
+1. **Default depth**: open with all sections (proposed, scrolls) or head + collapsed section
    titles that expand on click? A setting either way (`site-settings.md`).
-3. **"This use" trap relevance** ("cannot trap here") needs the checker's range facts in
+2. **"This use" trap relevance** ("cannot trap here") needs the checker's range facts in
    hover. Worth it now, or after the content sections land?
-4. **Inlay type hints** on `let` (off by default): include as a setting?
 
 ## Gap from today (2026-12-31)
 
-Done locally this pass: declared generic names in a field's type, a field's own doc only,
-coloured code, own-member links. Everything else above is not built:
+Hover and completion share a structured card with solved types when known, parameters,
+fields, costs, examples and related entries. Follow a linked std name inside the card;
+Back restores the caller's solved types and scroll. Use Docs or Ctrl/Cmd-click to open
+the reference separately. Inlay type hints are an opt-in editor setting.
 
-- The card is one markdown column: no sections, no tables, no sticky head, no navigation
-  inside, no pin, no keyboard access, no bottom sheet.
-- No "this use" line, arguments in force, receiver or provenance.
-- Std docs lack parameter lines, `see:`, field docs, multi-line examples and cost variables;
-  `Paths`'s doc opens with `O(n) memory.` instead of what it is.
+- No sticky head, pin, keyboard-only entry point or phone bottom sheet.
+- No full "this use" analysis, arguments in force, receiver or provenance.
+- The new doc sections are not yet filled out across std.
 - No keyword, operator, domain, literal or module cards beyond a title.
 - Hover and diagnostics are separate popups.
 - No sweep tests (H2, H3, H5, H7) and no layout goldens.

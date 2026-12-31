@@ -8,6 +8,7 @@ import { foldGutter, foldKeymap, foldService } from "@codemirror/language";
 import {
   EditorSelection,
   EditorState,
+  Facet,
   type Extension,
   type Range as CmRange,
   StateEffect,
@@ -23,6 +24,7 @@ import {
   type Tooltip,
   type ViewUpdate,
   ViewPlugin,
+  WidgetType,
 } from "@codemirror/view";
 import { capabilities, type Placed, type QuickFix } from "@/lib/lsp";
 
@@ -132,7 +134,12 @@ const flat = (symbols: Symbol[], depth = 0): [Symbol, number][] =>
   symbols.flatMap((s) => [[s, depth] as [Symbol, number], ...flat(s.children ?? [], depth + 1)]);
 
 /** Fetches something for the whole document after edits settle; `show` gets it. */
-function onDocument<T>(lsp: Lsp, ms: number, fetch: (view: EditorView) => Promise<T | null>, show: (view: EditorView, got: T) => void) {
+function onDocument<T>(
+  lsp: Lsp, ms: number,
+  fetch: (view: EditorView) => Promise<T | null>,
+  show: (view: EditorView, got: T) => void,
+  enabled: (state: EditorState) => boolean = () => true,
+) {
   return ViewPlugin.fromClass(
     class {
       timer = 0;
@@ -141,10 +148,13 @@ function onDocument<T>(lsp: Lsp, ms: number, fetch: (view: EditorView) => Promis
         this.schedule(0);
       }
       update(u: ViewUpdate) {
-        if (u.docChanged || u.focusChanged) this.schedule(ms);
+        if (enabled(u.startState) !== enabled(u.state)) this.schedule(0);
+        else if (u.docChanged || u.focusChanged) this.schedule(ms);
       }
       schedule(wait: number) {
         clearTimeout(this.timer);
+        ++this.asked;
+        if (!enabled(this.view.state)) return;
         this.timer = window.setTimeout(() => void this.refresh(), wait);
       }
       async refresh() {
@@ -155,10 +165,58 @@ function onDocument<T>(lsp: Lsp, ms: number, fetch: (view: EditorView) => Promis
         if (got !== null && ask === this.asked && doc === this.view.state.doc) show(this.view, got);
       }
       destroy() {
+        ++this.asked;
         clearTimeout(this.timer);
       }
     },
   );
+}
+
+export const inlayHints = Facet.define<boolean, boolean>({ combine: (values) => values.includes(true) });
+
+class TypeHint extends WidgetType {
+  constructor(readonly label: string) { super(); }
+  eq(other: TypeHint) { return other.label === this.label; }
+  toDOM() {
+    const span = document.createElement("span");
+    span.className = "cm-type-hint";
+    span.textContent = this.label;
+    span.title = `Inferred type${this.label}`;
+    return span;
+  }
+}
+
+function typeHints(lsp: Lsp): Extension {
+  const enabled = (state: EditorState) => state.facet(inlayHints);
+  const set = StateEffect.define<DecorationSet>();
+  const field = StateField.define<DecorationSet>({
+    create: () => Decoration.none,
+    update: (current, tr) => {
+      if (tr.docChanged || !enabled(tr.state)) return Decoration.none;
+      return tr.effects.find((e) => e.is(set))?.value ?? current;
+    },
+    provide: (f) => EditorView.decorations.from(f),
+  });
+  const plugin = onDocument(
+    lsp, 250,
+    (view) => lsp.request<{ position: Position; label: string }[]>(view, "textDocument/inlayHint", {
+      range: { start: lsp.toLsp(view, 0), end: lsp.toLsp(view, view.state.doc.length) },
+    }),
+    (view, hints) => {
+      const widgets = hints.flatMap(({ position, label }) => {
+        const pos = lsp.fromLsp(view, position);
+        return pos === null ? [] : [Decoration.widget({ widget: new TypeHint(label), side: 1 }).range(pos)];
+      });
+      view.dispatch({ effects: set.of(Decoration.set(widgets, true)) });
+    },
+    enabled,
+  );
+  return [field, plugin, EditorView.theme({
+    ".cm-type-hint": {
+      color: "var(--muted-foreground)", backgroundColor: "var(--muted)",
+      fontSize: "0.9em", borderRadius: "3px", padding: "0 0.18em", userSelect: "none",
+    },
+  })];
 }
 
 /** A decoration set a plugin replaces, mapped through edits until then. */
@@ -390,6 +448,7 @@ export function lspActions(lsp: Lsp): { extension: Extension; fixes: (view: Edit
     lsp.editable ? foldGutter() : [],
     tokens.field,
     tokenPlugin,
+    typeHints(lsp),
     lsp.editable ? EditorState.allowMultipleSelections.of(true) : [],
     lsp.editable
       ? ViewPlugin.define((view) => {

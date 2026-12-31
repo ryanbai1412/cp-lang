@@ -33,7 +33,8 @@ struct Doc { file: FileId, version: i32, text: Arc<str>, index: LineIndex }
 - `positionEncoding`: `utf-8` if offered, else `utf-16`;
 - `textDocumentSync: { openClose: true, change: 2 }`;
 - `hoverProvider`, `definitionProvider`, `referencesProvider`, `documentHighlightProvider`,
-  `documentFormattingProvider`, `documentSymbolProvider`, `foldingRangeProvider`: `true`;
+  `documentFormattingProvider`, `documentSymbolProvider`, `foldingRangeProvider`,
+  `inlayHintProvider`: `true`;
 - `completionProvider: { triggerCharacters: ["."], resolveProvider: false }`;
 - `signatureHelpProvider: { triggerCharacters: ["(", ","], retriggerCharacters: [")"] }`
   (`,` already triggers; `)` asks again, so help moves to the outer call or closes);
@@ -81,7 +82,7 @@ that file's index (`FileApi::text`, `FileApi::line_index`).
   to `Server::finish`; `tick` is `step`, run, `finish` on one thread (the browser, tests).
   `cpl lsp` runs tasks on threads, up to one per core, and keeps reading messages.
 - One rule says which jobs an edit supersedes (`Job::superseded_by_edit`): those whose answer
-  is about the whole old text: diagnostics, semantic tokens, formatting, code actions, rename,
+  is about the old text: diagnostics, semantic tokens, inlay hints, formatting, code actions, rename,
   and a `cpl/run` not yet started. When an `Apply` is queued, the queued ones are dropped,
   each request answered `ContentModified` (-32801) at once. A running one is cancelled when
   the `Apply` takes its write (`Db::write` unwinds its lease) or, finishing after an edit
@@ -135,6 +136,7 @@ that file's index (`FileApi::text`, `FileApi::line_index`).
 | `codeAction` | full diagnostics at the request's revision intersecting the range | ignores `context.diagnostics`; filters by `context.only`; one `quickfix` per fix, `isPreferred` when it is the diagnostic's only `Safe` fix; versioned `documentChanges` when supported |
 | `formatting` | `format` | one minimal `TextEdit` list; none on a file that does not parse |
 | `semanticTokens/full` | `highlights` | §8 |
+| `inlayHint` | `inlay_hints` | type (`kind: 1`), at the end of each unannotated `let` or `var` binding in the requested range, including destructured names; use hover's inferred type and omit unknowns |
 | `documentSymbol`, `foldingRange` | `outline`, `folds` | hierarchical symbols; folds as line ranges |
 | `cpl/run` | `ProgramApi` | §9 |
 
@@ -174,8 +176,8 @@ it in one click, over the limit too, with a warning.
 ## 10. Not in the first release
 
 Every other method answers `MethodNotFound`; the site client stops sending `typeDefinition`,
-`implementation`, `rangeFormatting`, `onTypeFormatting`, `inlayHint`, `documentLink`,
-`prepareCallHierarchy` and `workspace/symbol`. Inlay hints, code lenses, the `cpl.exec`/`cpl.import`/`cpl.show`/`cpl.clear` commands and
+`implementation`, `rangeFormatting`, `onTypeFormatting`, `documentLink`,
+`prepareCallHierarchy` and `workspace/symbol`. Other inlay hints, code lenses, the `cpl.exec`/`cpl.import`/`cpl.show`/`cpl.clear` commands and
 `cpl/command(s)`, storage size in hover, `completionItem/resolve`, range formatting, type
 definition, implementation, call hierarchy, workspace symbols. Each is a `tests/debt.toml`
 row expiring at release 2; `editors/lsp-matrix.json` and `spec/tools/lsp.md`'s conformance

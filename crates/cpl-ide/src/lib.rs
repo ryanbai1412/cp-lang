@@ -22,6 +22,6 @@ pub use cursor::{
     after_name, bare_name_at, size_generics, type_args_at, type_at, value_may_start, Follows, Tree,
     TypeAt, TypeSlot,
 };
-pub use highlight::{highlights, Highlight, TokenKind, TokenMods};
+pub use highlight::{highlights, inlay_hints, Highlight, TokenKind, TokenMods};
 pub use outline::{folds, outline};
 pub use signature::{help, Signature, SignatureHelp};

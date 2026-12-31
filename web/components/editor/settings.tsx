@@ -9,7 +9,7 @@ import { choices, decodeSettings, defaults, encodeSettings, type Settings, updat
 
 const labels = {
   keymap: 'Keymap', fontSize: 'Font size', tabWidth: 'Tab width',
-  wrap: 'Word wrap', numbers: 'Line numbers', formatOnSave: 'Format on Ctrl/⌘ + S',
+  wrap: 'Word wrap', numbers: 'Line numbers', inlayHints: 'Inlay type hints', formatOnSave: 'Format on Ctrl/⌘ + S',
 } satisfies Record<keyof Settings, string>;
 
 const openEvent = 'cp-open-editor-settings';

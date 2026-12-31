@@ -535,6 +535,18 @@ impl<'a> FileApi<'a> {
         Ok(cpl_ide::highlights(self.names()?))
     }
 
+    /// Inferred type labels and insertion offsets in the requested source range.
+    pub fn inlay_hints(&self, range: Span) -> Answer<Vec<(u32, String)>> {
+        let Some(root) = self.snapshot.ask(|db| host::tree(db, self.id))? else {
+            return Ok(Vec::new());
+        };
+        Ok(cpl_ide::inlay_hints(
+            &cpl_ide::Tree::new(root),
+            self.names()?,
+            range,
+        ))
+    }
+
     /// What completion offers at `at` (editor/features/complete.md): at a member hole, the
     /// members its receiver offers; at a bare name or where a value may go, the names seen
     /// there. Best first.

@@ -950,6 +950,29 @@ fn reply_to(out: &[Value], id: i64) -> Vec<&Value> {
 
 const TOP: &str = r#"{"start":{"line":0,"character":0},"end":{"line":0,"character":0}}"#;
 
+#[test]
+fn type_hints_only_follow_inferred_bindings_in_range() {
+    let mut s = started();
+    open(
+        &mut s,
+        "let before = 0\nvar n = 1\nlet explicit: Int = n\nlet (x, y) = (n, true)\nlet after = x\n",
+    );
+    let range = r#","range":{"start":{"line":1,"character":0},"end":{"line":4,"character":0}}"#;
+    assert!(s
+        .handle(&request(7, "textDocument/inlayHint", range))
+        .is_empty());
+    let out = drain(&mut s);
+    let reply = reply_to(&out, 7)[0];
+    assert_eq!(
+        reply.at(&["result"]),
+        &msg(r#"[
+        {"kind":1,"label":": Int","position":{"line":1,"character":5}},
+        {"kind":1,"label":": Int","position":{"line":3,"character":6}},
+        {"kind":1,"label":": Bool","position":{"line":3,"character":9}}
+    ]"#)
+    );
+}
+
 /// An edit takes every queued answer about the whole old text: each is answered
 /// `ContentModified` as the edit comes, and nothing else after.
 #[test]
@@ -971,19 +994,20 @@ fn an_edit_supersedes_every_queued_whole_text_request() {
             r#","position":{"line":1,"character":4},"newName":"n""#,
         ),
         request(4, "textDocument/semanticTokens/full", ""),
+        request(5, "textDocument/inlayHint", range),
     ];
     for ask in &asks {
         assert!(s.handle(ask).is_empty());
     }
     let out = change(&mut s, 2, TOP, "\\n");
-    for id in 1..=4 {
+    for id in 1..=5 {
         let got = reply_to(&out, id);
         assert_eq!(got.len(), 1, "{id}: {out:?}");
         assert_eq!(got[0].at(&["error", "code"]).as_i64(), Some(-32801));
     }
     let later = drain(&mut s);
     assert!(
-        (1..=4).all(|id| reply_to(&later, id).is_empty()),
+        (1..=5).all(|id| reply_to(&later, id).is_empty()),
         "{later:?}"
     );
 }
@@ -1118,7 +1142,7 @@ fn initialize_advertises_exactly_the_listed_capabilities() {
     assert_eq!(cpl_json::to_string(&out[0]), want);
 }
 
-const INITIALIZED: &str = r#"{"id":1,"jsonrpc":"2.0","result":{"capabilities":{"codeActionProvider":{"codeActionKinds":["quickfix"]},"completionProvider":{"resolveProvider":false,"triggerCharacters":["."]},"definitionProvider":true,"documentFormattingProvider":true,"documentHighlightProvider":true,"documentSymbolProvider":true,"foldingRangeProvider":true,"hoverProvider":true,"positionEncoding":"utf-16","referencesProvider":true,"renameProvider":{"prepareProvider":true},"semanticTokensProvider":{"full":true,"legend":{"tokenModifiers":["declaration","readonly","mutable","defaultLibrary"],"tokenTypes":["keyword","type","function","method","property","variable","parameter","enumMember","number","string","comment","operator","decorator","domain","typeParameter","namespace"]},"range":false},"signatureHelpProvider":{"retriggerCharacters":[")"],"triggerCharacters":["(",","]},"textDocumentSync":{"change":2,"openClose":true}},"serverInfo":{"name":"cpl","version":"VERSION"}}}"#;
+const INITIALIZED: &str = r#"{"id":1,"jsonrpc":"2.0","result":{"capabilities":{"codeActionProvider":{"codeActionKinds":["quickfix"]},"completionProvider":{"resolveProvider":false,"triggerCharacters":["."]},"definitionProvider":true,"documentFormattingProvider":true,"documentHighlightProvider":true,"documentSymbolProvider":true,"foldingRangeProvider":true,"hoverProvider":true,"inlayHintProvider":true,"positionEncoding":"utf-16","referencesProvider":true,"renameProvider":{"prepareProvider":true},"semanticTokensProvider":{"full":true,"legend":{"tokenModifiers":["declaration","readonly","mutable","defaultLibrary"],"tokenTypes":["keyword","type","function","method","property","variable","parameter","enumMember","number","string","comment","operator","decorator","domain","typeParameter","namespace"]},"range":false},"signatureHelpProvider":{"retriggerCharacters":[")"],"triggerCharacters":["(",","]},"textDocumentSync":{"change":2,"openClose":true}},"serverInfo":{"name":"cpl","version":"VERSION"}}}"#;
 
 #[test]
 fn a_change_without_a_version_drops_the_document_and_says_so() {

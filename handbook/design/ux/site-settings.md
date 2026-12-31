@@ -164,13 +164,16 @@ Each row shows its default; a changed row gets a dot and a reset arrow.
 
 ## Open questions for Ryan
 
-1. **Which keymaps at first**: VS Code + Vim (proposed), with Emacs and Sublime after?
-2. **Errors "on Run" only** as an option: some contestants prefer a quiet editor. Include?
-3. Anything you personally want configurable that is not listed?
+1. **Errors "on Run" only** as an option: some contestants prefer a quiet editor. Include?
+2. Anything you personally want configurable that is not listed?
 
 ## Gap from today (2026-12-31)
 
-No settings exist. Theme follows the site toggle; everything else is fixed.
+The gear or Ctrl/Cmd+, opens shared settings: VS Code, Vim and Emacs-style keys,
+font size, tab width, wrapping, line numbers, inlay type hints, formatting on save and
+the site theme. Inlay type hints are off by default. Turn them on to see the compiler's
+type after an inferred name (`let n = 1` displays as `let n: Int = 1`); the label is
+not source text. It clears on edit until the new answer arrives. No cost hints yet.
 
 ## Changes
 
