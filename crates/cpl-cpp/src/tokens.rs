@@ -205,22 +205,21 @@ pub(crate) fn joined(xs: &[C], sep: &str) -> C {
     out
 }
 
-/// How a file's names are spelled: each `Name`, and in `Compact` the words worth a `#define`.
+/// How a file's names are spelled. Only external words need a macro to recover
+/// their original spelling. Private runtime names can be shortened directly.
 #[derive(Default)]
 pub(crate) struct Spelling {
-    pub names: BTreeMap<Name, String>,
-    /// Each abbreviated word, and the macro that stands for it.
-    pub words: BTreeMap<String, String>,
+    names: BTreeMap<Name, String>,
+    words: BTreeMap<String, String>,
+    macros: BTreeMap<String, String>,
 }
 
 impl Spelling {
     /// The `#define` lines that make each macro mean the word it stands for.
     pub(crate) fn defines(&self) -> C {
-        let mut by_macro: Vec<(&String, &String)> =
-            self.words.iter().map(|(w, m)| (m, w)).collect();
-        by_macro.sort();
-        let lines = by_macro
-            .into_iter()
+        let lines = self
+            .macros
+            .iter()
             .map(|(m, w)| Tok::Pre(format!("#define {m} {w}")));
         C(lines.collect())
     }
@@ -228,11 +227,12 @@ impl Spelling {
 
 /// Each `Name` in `parts` spelled for `style`: `Readable` as the printer's symbols (`l3`, `f12`,
 /// `S4`), `Compact` as the shortest identifiers free in the file, the most used first. In
-/// `Compact` a word (a keyword, a type, a runtime name) the file says often enough gets a
+/// `Compact` a word (a keyword or library name) the file says often enough gets a
 /// macro too: only where its uses save more than its `#define` line costs.
 pub(crate) fn spelling(parts: &[&C], style: Style) -> Spelling {
     let mut uses: BTreeMap<Name, usize> = BTreeMap::new();
     let mut words: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut directives = BTreeSet::new();
     let mut taken: BTreeSet<String> = KEYWORDS.iter().map(|k| k.to_string()).collect();
     for t in parts.iter().flat_map(|c| &c.0) {
         match t {
@@ -245,7 +245,7 @@ pub(crate) fn spelling(parts: &[&C], style: Style) -> Spelling {
             Tok::Pre(p) => {
                 for t in lex(&p[1..]) {
                     if let Tok::Word(w) = t {
-                        taken.insert(w);
+                        directives.insert(w);
                     }
                 }
             }
@@ -275,7 +275,7 @@ pub(crate) fn spelling(parts: &[&C], style: Style) -> Spelling {
     });
     let mut free = (0..)
         .map(short)
-        .filter(|s| !taken.contains(s.as_str()))
+        .filter(|s| !taken.contains(s) && !directives.contains(s))
         .peekable();
     let mut out = Spelling::default();
     for (k, n, w) in by_use {
@@ -286,9 +286,15 @@ pub(crate) fn spelling(parts: &[&C], style: Style) -> Spelling {
             Some(n) => {
                 out.names.insert(n, s);
             }
+            // Both prefixes are private to the generated translation unit.
+            // Directives print verbatim, so their names still need macro aliases.
+            None if (w.starts_with("cpl_") || w.starts_with("CPL_")) && !directives.contains(w) => {
+                out.words.insert(w.to_string(), s);
+            }
             None if k * w.len().saturating_sub(s.len())
                 > "#define  \n".len() + s.len() + w.len() =>
             {
+                out.macros.insert(s.clone(), w.to_string());
                 out.words.insert(w.to_string(), s);
             }
             None => continue,
@@ -559,6 +565,26 @@ mod tests {
             write(&f.0, Style::Compact, &spell, &BTreeMap::new(), &mut 0),
             "int fn0(){S x{};return local3+1;}"
         );
+    }
+
+    #[test]
+    fn only_private_names_outside_directives_are_renamed_directly() {
+        let c = C::from(
+            "#define CPL_L static inline\n#define a cpl_keep\nCPL_L int cpl_f() { return cpl_keep + CPL_LIMIT; }\n",
+        );
+        let s = spelling(&[&c], Style::Compact);
+        assert!(s.defines().0.is_empty());
+        assert_ne!(s.words["cpl_f"], "a");
+        assert_ne!(s.words["CPL_LIMIT"], s.words["cpl_f"]);
+        let text = print(&c, Style::Compact, &s, &mut 0);
+        assert!(
+            text.ends_with(&format!(
+                "CPL_L int {}(){{return cpl_keep+{};}}",
+                s.words["cpl_f"], s.words["CPL_LIMIT"]
+            )),
+            "{text}"
+        );
+        assert!(spelling(&[&c], Style::Readable).words.is_empty());
     }
 
     #[test]
