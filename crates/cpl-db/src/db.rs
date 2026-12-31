@@ -194,6 +194,9 @@ struct Stack {
     /// Above zero while a cycle's answers are settled: a key met again then answers what it
     /// has so far, and joins no cycle.
     settling: usize,
+    /// Each settling cycle's depth, innermost last, where it computes its keys again, and the
+    /// least depth under it whose key one of them read: the cycle then reaches down to there.
+    settles: Vec<(usize, Option<usize>)>,
 }
 
 /// A query being computed.
@@ -223,6 +226,19 @@ impl Active {
 
 impl Stack {
     /// Puts every query from depth `d` up in the cycle that starts at `d`.
+    /// Marks the keys that read an unsettled answer of the key at depth `d` as in its cycle;
+    /// while a cycle settles, those above the key it computes again join that cycle, and a
+    /// read under it says the cycle reaches down to `d`.
+    fn join(&mut self, d: Option<usize>) {
+        let Some((b, under)) = self.settles.last_mut() else {
+            return d.into_iter().for_each(|d| self.mark(d));
+        };
+        let b = *b;
+        if let Some(d) = d.filter(|&d| d < b) {
+            *under = Some(under.map_or(d, |u| u.min(d)));
+        }
+        self.mark(d.map_or(b, |d| d.max(b)));
+    }
     fn mark(&mut self, d: usize) {
         self.active[d..]
             .iter_mut()
@@ -240,6 +256,25 @@ fn cycle_error<Q: Query>(key: &Q::Key) -> DbError {
 }
 
 impl State {
+    /// Moves a cycle's keys to the query this thread computes, to settle when it does: the
+    /// cycle now begins at depth `head`, so a key that reads one of them joins it there.
+    fn hold(&mut self, head: usize, members: Vec<Box<dyn Member>>) {
+        members.iter().for_each(|m| m.rehead(self, head));
+        if let Some(under) = self.stack().active.last_mut() {
+            under.head = under.head.min(head);
+            under.members.extend(members);
+        }
+    }
+    /// Takes the keys of a cycle that read the key at depth `d` under it while settling into
+    /// that key's cycle, to settle with it.
+    fn widen(&mut self, wider: Option<(usize, Vec<Box<dyn Member>>)>) {
+        let Some((d, members)) = wider else {
+            return;
+        };
+        self.stack().join(Some(d));
+        let head = self.stack().active.last().map_or(d, |a| a.head);
+        self.hold(head, members);
+    }
     fn stack(&mut self) -> &mut Stack {
         self.threads.entry(std::thread::current().id()).or_default()
     }
@@ -490,9 +525,7 @@ impl Db {
                 .iter()
                 .position(|a| a.t == t && a.key.downcast_ref::<Q::Key>() == Some(key));
             if let Some(d) = again {
-                if stack.settling == 0 {
-                    stack.mark(d);
-                }
+                stack.join(Some(d));
                 let Some(first) = Q::bottom(key) else {
                     drop(st);
                     return (Err(cycle_error::<Q>(key)), u64::MAX);
@@ -526,9 +559,8 @@ impl Db {
                 // cycle; another thread computes its own.
                 Some((value, _, _, changed, Some((owner, head)), _)) if owner == me => {
                     let stack = st.stack();
-                    if stack.settling == 0 && head < stack.active.len() {
-                        stack.mark(head);
-                    }
+                    let d = (head < stack.active.len()).then_some(head);
+                    stack.join(d);
                     return (value, changed);
                 }
                 Some((_, _, _, _, Some(_), _)) => (rev, None),
@@ -587,15 +619,13 @@ impl Db {
         }
         if head < depth {
             // Its cycle began below it: the query under it settles it.
-            if let Some(under) = st.stack().active.last_mut() {
-                under.head = under.head.min(head);
-                under.members.extend(members);
-            }
+            st.hold(head, members);
             return (value, changed);
         }
         drop(st);
-        self.settle(members);
+        let wider = self.settle(members);
         let mut st = self.lock();
+        st.widen(wider);
         settle::held::<Q>(&mut st, key).map_or((value, changed), |m| (m.value.clone(), m.changed))
     }
 
@@ -646,15 +676,13 @@ impl Db {
         let looped = active.filter(|a| a.head <= depth || !a.members.is_empty());
         let fresh = fresh && looped.is_none();
         if let Some(a) = looped {
-            let me = std::thread::current().id();
-            let under = (st.threads.get_mut(&me)).and_then(|s| s.active.last_mut());
-            if let Some(under) = under.filter(|_| a.head < depth) {
-                under.head = under.head.min(a.head);
-                under.members.extend(a.members);
+            if a.head < depth {
+                st.hold(a.head, a.members);
             } else {
                 drop(st);
-                self.settle(a.members);
+                let wider = self.settle(a.members);
                 st = self.lock();
+                st.widen(wider);
             }
         }
         if fresh {

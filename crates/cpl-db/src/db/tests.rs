@@ -691,6 +691,7 @@ impl Spawn for Raising {
 }
 
 mod preload;
+mod settling;
 
 /// Reads `Pong`, which reads it back only once `Num(7)` is positive.
 struct Ping;
