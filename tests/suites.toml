@@ -11,7 +11,9 @@
 # Disjoint nextest selectors. Any new test outside the specialized groups
 # belongs to harness (cpl-cases-bin) or workspace (other crates).
 [partitions]
-harness = 3
+# Four hash partitions put the four multi-threaded editor replays on
+# separate runners. With three, the longest three all landed on runner 1.
+harness = 4
 driver = 3
 recovery = 2
 
