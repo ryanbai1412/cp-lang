@@ -468,7 +468,7 @@ fn root_input(f: &str) -> bool {
 
 /// The crates whose code `files` touch, and every compiler crate that depends on them; every
 /// crate `test --all` tests when a [`root_input`] changed. Otherwise a tool
-/// crate is tested only when touched itself: its integration suites are nightly.yml's.
+/// crate is tested on direct edits and the runtime inputs below.
 pub fn affected(root: &Path, files: &BTreeSet<String>) -> BTreeSet<String> {
     let crates = ws::crates(root);
     let mut dirs: BTreeMap<String, String> = BTreeMap::new();
@@ -492,6 +492,13 @@ pub fn affected(root: &Path, files: &BTreeSet<String>) -> BTreeSet<String> {
         // The reachability tests read the registry at runtime.
         if f == crate::suites::SUITES {
             hit.insert("xtask".to_string());
+        }
+        // The transcripts pin the API's wire responses, including IDE answers.
+        if f.starts_with("tests/transcripts/")
+            || f.starts_with("crates/cpl-api/src/")
+            || f.starts_with("crates/cpl-ide/src/")
+        {
+            hit.insert("cpl-lsp".to_string());
         }
         if f.starts_with("std/") || f.starts_with("spec/conformance/") {
             hit.insert("cpl-driver".to_string());
@@ -553,6 +560,22 @@ mod tests {
         assert!(crate::suites::reached(root, &std)
             .iter()
             .any(|(id, _)| id == "cpl-fmt.std-clean"));
+    }
+
+    #[test]
+    fn transcript_replay_follows_the_api_and_its_fixtures() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .unwrap();
+        for file in [
+            "crates/cpl-api/src/run.rs",
+            "crates/cpl-ide/src/complete.rs",
+            "tests/transcripts/run/run.out",
+            "tests/transcripts/language/hover.jsonl",
+        ] {
+            let files = BTreeSet::from([file.to_string()]);
+            assert!(super::affected(root, &files).contains("cpl-lsp"), "{file}");
+        }
     }
 
     #[test]

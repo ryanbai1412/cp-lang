@@ -129,7 +129,7 @@ budget_s = 60
 reqs = []
 packages = ["cpl-lsp"]
 cmd = "cargo nextest run -p cpl-lsp --test transcripts"
-files = ["crates/cpl-lsp/tests/*.rs"]
+files = ["crates/cpl-lsp/tests/*.rs", "tests/transcripts/**"]
 
 [[suite]]
 id = "cpl-cases-bin.tests"
