@@ -35,6 +35,9 @@ pub trait Domain:
     /// `D.fills(n)`: whether `n` values, one per position, fill it, as a list read as `[D]T`
     /// must (R02.8.2).
     fn fills(n: Int) -> Bool = n == Self.count
+    /// `D.row_starts(k)`: whether the position `k` steps into the walk starts a printed row, as
+    /// each row of `[R, C]T` does: such an array prints one row per line (R10.3.6).
+    fn row_starts(k: Int) -> Bool = false
     /// `v.ord`: how many positions come before `v` in the walk (R04.2.15).
     @get fn ord(self) -> Int = @intrinsic("dom_ord")
 

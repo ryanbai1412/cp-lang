@@ -1551,6 +1551,7 @@ core-10/print-f64-default-ten-decimals.cp	53	2	53
 core-10/print-f64-precision-arg.cp	51	2	51
 core-10/print-forms-parity.cp	127	11	127
 core-10/print-forms.cp	64	5	64
+core-10/print-int-grid-rows.cp	76	3	76
 core-10/print-list-of-pairs-one-per-line.cp	35	2	35
 core-10/print-list-of-pairs-sep.cp	35	2	35
 core-10/print-list-of-ranges-like-lists.cp	57	4	57
@@ -1563,8 +1564,8 @@ core-10/print-rev-view-honors-sep.cp	67	3	67
 core-10/print-sep-joins-elements-not-fields.cp	35	2	35
 core-10/print-sep-past-64k-keeps-order-interp.cp	40	2	40
 core-10/print-sep-past-64k-keeps-order.cp	40	2	40
-core-10/print-shapes.cp	96	4	96
-core-10/print-str-is-one-word.cp	45	2	45
+core-10/print-shapes.cp	97	4	97
+core-10/print-str-is-one-word.cp	46	2	46
 core-10/print-view-honours-sep.cp	41	2	41
 core-10/range-field-in-variant-reads-two-ends.cp	84	4	84
 core-10/read-after-read-all.cp	60	2	60

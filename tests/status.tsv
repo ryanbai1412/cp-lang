@@ -8443,6 +8443,10 @@ core-10/print-forms.cp	run	canonical	pass
 core-10/print-forms.cp	run	cpp	pass	
 core-10/print-forms.cp	run	engine	pass	
 core-10/print-forms.cp	run	interp	pass	
+core-10/print-int-grid-rows.cp	check	next	pass	
+core-10/print-int-grid-rows.cp	run	canonical	pass	
+core-10/print-int-grid-rows.cp	run	engine	pass	
+core-10/print-int-grid-rows.cp	run	interp	pass	
 core-10/print-list-of-pairs-one-per-line.cp	check	next	pass	
 core-10/print-list-of-pairs-one-per-line.cp	run	canonical	pass	
 core-10/print-list-of-pairs-one-per-line.cp	run	cpp	pass	
@@ -8509,7 +8513,7 @@ core-10/print-shapes.cp	check	next	pass
 core-10/print-shapes.cp	run	canonical	pass	
 core-10/print-shapes.cp	run	cpp	pass	
 core-10/print-shapes.cp	run	engine	pass	
-core-10/print-shapes.cp	run	interp	wrong-output	wanted "ab\ncd\n1 2\n3\n3 1 2 3", got "abcd\n1 2\n3\n3 1 2 3\n"
+core-10/print-shapes.cp	run	interp	pass	
 core-10/print-str-is-one-word.cp	check	next	pass	
 core-10/print-str-is-one-word.cp	run	canonical	pass	
 core-10/print-str-is-one-word.cp	run	cpp	pass	

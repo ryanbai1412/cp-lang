@@ -635,6 +635,7 @@ impl<D: Domain, T: Show> Show for Array<D, T>:
             let x = self.nth(i)
             if i > 0:
                 if let s = sep: out.append(s)
+                elif D.row_starts(i): out.push('\n')
                 else: x.gap(mut out)
             x.write_fmt(mut out, None, fmt)
     fn gap(self, mut out: Str):

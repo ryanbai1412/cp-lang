@@ -137,6 +137,7 @@ impl<A: Domain, B: Domain> Domain for Tuple2<A, B>:
     @get fn count() -> Int = A.count * B.count
     fn nth(k: Int) -> Tuple2<A, B> = (A.nth(k / B.count), B.nth(k % B.count))
     @get fn ord(self) -> Int = self._0.ord * B.count + self._1.ord
+    fn row_starts(k: Int) -> Bool = k > 0 and k % B.count == 0
 impl<A: Domain, B: Domain> Into<Tuple2<A, B>> for Tuple2<Int, Int>:
     fn into(self) -> Tuple2<A, B> = (A(self._0), B(self._1))
 impl<A: Domain, B: Domain> Into<Int> for Tuple2<A, B>:
