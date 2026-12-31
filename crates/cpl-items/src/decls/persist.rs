@@ -1,6 +1,6 @@
 //! How a declaration row is written to a library artifact (items.md A3; std-artifact.md
 //! section 7): every row type and what it holds, field by field, beside one another.
-use super::{Absent, FnFacts, StructFacts, TraitFacts};
+use super::{Absent, FnFacts, ModuleAnswer, StructFacts, TraitFacts};
 use super::{
     AliasDecl, AliasId, Body, ConstId, ContextDecl, ContextId, CoreType, CtxField, FieldBound,
     FnDecl, ImplDecl, LibConst, ModId, Named, Owner, Param, Reject, SelfMode, Shape, Signature,
@@ -284,3 +284,11 @@ persist!(StructFacts {
 });
 persist!(TraitFacts { absent, errors });
 persist!(Absent { never, of });
+persist!(ModuleAnswer {
+    name,
+    within,
+    view,
+    ambiguous,
+    exports,
+    errors,
+});

@@ -205,3 +205,21 @@ fn every_std_signature_reads_back_as_written() {
         (d.fns.len(), d.structs.len(), d.impls.len())
     );
 }
+
+/// Every std module's answer reads back as written.
+#[test]
+fn every_std_module_answer_reads_back_as_written() {
+    let db = crate::tests::warm();
+    let (mods, reads, records) = crate::front::std_reads(&db).unwrap();
+    let whole = cpl_items::decls::read::prepare_read(&mods, &reads, &records, 0);
+    let d = &whole.d;
+    assert!(d.module_names.len() > 30);
+    for m in 0..d.module_names.len() {
+        let answer = ModuleAnswer::of(d, ModId(m));
+        let bytes = cpl_persist::single(answer.clone()).expect("encodes");
+        assert!(
+            cpl_persist::read_single(&bytes).expect("decodes") == Some(answer),
+            "{m}"
+        );
+    }
+}

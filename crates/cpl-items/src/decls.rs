@@ -42,6 +42,8 @@ pub mod inputs;
 mod layer;
 mod marks;
 mod members;
+mod module_answer;
+pub use module_answer::ModuleAnswer;
 mod names;
 mod overload;
 mod persist;
@@ -627,7 +629,7 @@ pub struct Decls {
     pub within: Vec<Option<ModId>>,
     /// Per module, what each name it declares or exports means, and whether it is
     /// `pub`: `m.f` outside it.
-    pub exports: Vec<Arc<HashMap<Sym, (Named, bool)>>>,
+    pub exports: Vec<Arc<SymMap<(Named, bool)>>>,
     pub program: ModId,
     /// The module marked `@role(core)`: what every module names unimported, and the home of
     /// record structs (R02.5.2, R11.6).
