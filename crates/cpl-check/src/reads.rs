@@ -119,6 +119,15 @@ impl Infer<'_> {
         want_s: &Ty,
         want: Want,
     ) -> Result<TExpr, Box<TExpr>> {
+        // Under `?` too: `let m: ?Int = a.min()` reads the optional entry as an optional value.
+        if let (Some(hi), Some(wi)) = (self.optional_of(have), self.optional_of(want_s)) {
+            let (hi, wi) = (self.zonk(&hi), self.zonk(&wi));
+            if reads_across(&hi, &wi) && self.reads_by_coerce(&hi) {
+                let v = self.read_maybe(e, Some(hi));
+                return Ok(self.coerce(v, want.ty, want.why));
+            }
+            return Err(Box::new(e));
+        }
         if !reads_across(have, want_s) {
             return Err(Box::new(e));
         }

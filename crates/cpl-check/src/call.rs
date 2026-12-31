@@ -455,6 +455,17 @@ impl Infer<'_> {
             }
         }
     }
+    /// Whether `fd`'s result names an associated type a bound leaves hidden (`?S.Hit`): the impl
+    /// found for the receiver chooses it, so the expected type must not guess it first.
+    fn ret_chosen_by_impl(&self, fd: &decls::FnDecl) -> bool {
+        let mut named = std::collections::BTreeSet::new();
+        cpl_ty::ty::params_in(&fd.ret, &mut named);
+        (fd.bounds.iter()).any(|(_, r)| {
+            let td = self.items.t(r.tr);
+            let first = td.defaults.len() - td.assoc.len();
+            (r.args.iter().skip(first)).any(|a| matches!(a, Ty::Param(p) if named.contains(p)))
+        })
+    }
     pub(super) fn call_fn(
         &mut self,
         f: FnRef,
@@ -489,7 +500,9 @@ impl Infer<'_> {
             let lifts = self.lifts_after(&w, fd);
             match self.shallow_ref(&w) {
                 Ty::Struct(..) | Ty::Raw(_)
-                    if !lifts && matches!(fd.ret, Ty::Struct(..) | Ty::Param(_) | Ty::Raw(_)) =>
+                    if !lifts
+                        && !self.ret_chosen_by_impl(fd)
+                        && matches!(fd.ret, Ty::Struct(..) | Ty::Param(_) | Ty::Raw(_)) =>
                 {
                     self.guide(&ty, &w);
                 }
