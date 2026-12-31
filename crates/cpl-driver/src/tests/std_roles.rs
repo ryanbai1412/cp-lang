@@ -10,3 +10,20 @@ fn std_fills_the_endpoint_role_and_every_domain_has_it() {
     assert_eq!(d.traits[tr].assoc.len(), 1);
     assert!(d.trait_impls(tr).count() >= 1);
 }
+
+/// `roles(std)` folded from item signatures names the fn std's declarations give each fn role,
+/// `bounds_literal` (decision 812) among them.
+#[test]
+fn std_roles_answer_each_fn_role_as_collected() {
+    use crate::front::answers::RolesOf;
+    use crate::front::queries::Scope;
+    use cpl_items::views::RoleRows;
+    use cpl_ty::roles::Role;
+    let db = crate::tests::warm();
+    let std = db.get::<crate::front::StdDecls>(&()).unwrap();
+    let got = db.get::<RolesOf>(&Scope::Std).unwrap().0;
+    for r in Role::ALL {
+        assert_eq!(got.role_fn(r), std.0.d.role_fn(r), "{}", r.name());
+    }
+    assert!(got.role_fn(Role::BoundsLiteral).is_some());
+}
