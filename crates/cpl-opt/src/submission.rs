@@ -6,6 +6,8 @@ use cpl_ir::ops::{self, Scalar};
 use cpl_ir::run::Stack;
 use std::collections::BTreeMap;
 
+mod storage;
+
 /// A flag is fixed only if every call supplies the same literal. Canonicalization
 /// has expanded indirect calls to their possible targets, including callbacks.
 #[derive(Clone, Copy, Default, PartialEq)]
@@ -364,6 +366,7 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
                 }
                 .function(&mut f.body, f.region.is_some());
             });
+            runner.pass(!f.drops.is_empty(), "storage", f, storage::simplify);
             assert!(runner.faults.is_empty(), "{:?}", runner.faults);
         }
     });
