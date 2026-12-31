@@ -4,6 +4,7 @@ import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { bracketMatching, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language';
 import { blockIndent, typedIndent } from './indent';
+import { diagnosticCard, diagnosticCardTheme } from './diagnostic-card';
 import { type Diagnostic as CmDiagnostic, lintGutter, setDiagnostics } from '@codemirror/lint';
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search';
 import { EditorState } from '@codemirror/state';
@@ -25,6 +26,7 @@ import { formatDocument } from './lsp-actions';
 
 
 const theme = EditorView.theme({
+  ...diagnosticCardTheme,
   '&': { fontSize: '13px', backgroundColor: 'transparent', height: '100%' },
   '.cm-content': { fontFamily: 'var(--font-mono)', padding: '12px 0', caretColor: 'var(--cp-cursor)' },
   // drawSelection draws its own cursor, black unless told: invisible on the dark theme.
@@ -58,12 +60,8 @@ export function toCmDiagnostics(placed: Placed[], text: string, head = 0): CmDia
       return {
         ...span(from - head, to - head, text),
         severity: s === 'note' ? 'info' : s,
-        source: d.code,
         message: d.message,
-        actions: [
-          ...(fixes ?? []).map((f) => ({ name: f.title, apply: f.apply })),
-          ...(/^[EWR]\d{4}$/.test(d.code) ? [{ name: 'Why?', apply: () => window.open(`/errors/${d.code}`, '_blank', 'noopener') }] : []),
-        ],
+        renderMessage: () => diagnosticCard(d.message, d.code, fixes ?? []),
       };
     });
 }

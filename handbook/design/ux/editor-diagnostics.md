@@ -363,6 +363,9 @@ It is generated from the same registry and goldens as the message.
   as "may be None", with `?? -1` (an `Int`) and `!` as fixes. Still trait-first: an optional
   in arithmetic, as an index, in an interpolated string, and the other trait errors. The
   message does not yet say when this API gives None (the std `empty:` fact).
+- The editor's diagnostic is a card: the message in prose with code spans, notes, each fix a
+  row (the edit, then when to pick it, where its title is `write \`edit\`: when`), and the
+  code's page. Fixes whose titles are not in that form show as one line.
 - Fix coverage is unmeasured; fixes have no "when to pick it"; no preview; no "fix all".
 - Diagnostics and hover are separate popups; no problems strip; Run prints text.
 - Traps show a line number, not values or a likely cause.

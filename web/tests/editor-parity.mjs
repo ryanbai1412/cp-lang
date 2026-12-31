@@ -65,7 +65,7 @@ if (!formatted.startsWith("let x = 1")) fails.push(`Format: got ${JSON.stringify
 
 // A diagnostic's quick fix is a button on it: an std name used without its `use` gets one.
 await reset("domain V = 0..3\nlet g: [V]List<V> = [[1], [0, 2], [1]]\nprint(odd_cycle(g) == None)");
-const fix = page.locator(".cm-diagnosticAction", { hasText: "add `use std.graph.{odd_cycle}`" }).first();
+const fix = page.locator(".cm-diagnosticAction", { hasText: "add use std.graph.{odd_cycle}" }).first();
 for (let i = 0; i < 40 && !(await fix.isVisible()); i++) {
   await page.locator(".cm-lintRange-error").first().hover().catch(() => {});
   await page.waitForTimeout(250);
@@ -76,6 +76,25 @@ if (await fix.isVisible()) {
   const fixed = await text();
   if (!fixed.startsWith("use std.graph.{odd_cycle}\n")) fails.push(`add-import button: got ${JSON.stringify(fixed)}`);
 } else fails.push("add-import button: no `add use` button on the unknown name");
+
+// An optional given for its value: the card says so in prose, each fix a row of the edit and
+// when to pick it, none said twice, and the first one settles the program.
+await reset("let xs = [3, 1, 2]\nprint(xs.max())");
+const rows = page.locator(".cm-diag-fix");
+for (let i = 0; i < 40 && !(await rows.first().isVisible()); i++) {
+  await page.locator(".cm-lintRange-error").first().hover().catch(() => {});
+  await page.waitForTimeout(250);
+}
+if (await rows.first().isVisible()) {
+  const card = await page.locator(".cm-diag-card").first().innerText();
+  const edits = await rows.locator("code").allInnerTexts();
+  if (/`|help:/.test(card)) fails.push(`diagnostic card: raw message text in ${JSON.stringify(card)}`);
+  if (edits.join() !== "xs.max() ?? -1,xs.max()!") fails.push(`diagnostic card: fixes are ${JSON.stringify(edits)}`);
+  if (!(await page.locator(".cm-diag-why[href='/errors/E0606']").count())) fails.push("diagnostic card: no link to its code's page");
+  await rows.first().click();
+  await page.waitForTimeout(300);
+  if (!(await text()).includes("print(xs.max() ?? -1)")) fails.push(`diagnostic fix: got ${JSON.stringify(await text())}`);
+} else fails.push("diagnostic card: no fix rows on an optional that is printed");
 
 // Find is the editor's, as in VS Code, not the browser's page search.
 await reset("let ab = 1\nprint(ab)");
