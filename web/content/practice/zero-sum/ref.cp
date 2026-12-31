@@ -7,5 +7,5 @@ var count = 0
 for c in I.cuts:
     let s = pre.prefix(c)
     count += seen.get(s)
-    seen[s] += 1
+    seen.add(s, 1)
 print(count)
