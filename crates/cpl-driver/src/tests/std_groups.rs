@@ -333,7 +333,7 @@ fn std_loaded_from_its_artifact_reads_no_std_source() {
     use crate::front::{preload_std, std_artifact, StdCollected, StdDecls, StdImports};
     use crate::front::{StdIndexed, StdParsed, StdRead, StdTexted};
     use cpl_db::db::Query as _;
-    let lib = crate::tests::warm();
+    let lib = crate::tests::derived();
     let made = lib.get::<StdDecls>(&()).unwrap();
     let bytes = std_artifact(&lib, 7).unwrap();
     assert_eq!(
@@ -377,7 +377,7 @@ fn std_loaded_from_its_artifact_reads_no_std_source() {
 #[test]
 fn std_artifact_refused_holds_nothing() {
     use crate::front::{preload_std, std_artifact, StdDecls, StdKeysSalt, Unloaded};
-    let bytes = std_artifact(&crate::tests::warm(), 7).unwrap();
+    let bytes = std_artifact(&crate::tests::derived(), 7).unwrap();
     let refused = |db: &cpl_db::db::Db, build: u64, bytes: &[u8]| {
         let got = preload_std(db, build, bytes);
         assert!(got.is_err(), "{got:?}");

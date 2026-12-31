@@ -179,7 +179,7 @@ fn slow_a_std_module_copied_into_a_library_behaves_as_std() {
     std::fs::create_dir_all(dir.join("kit")).unwrap();
     std::fs::write(dir.join("cp.toml"), "[libs]\nkit = \"kit\"\n").unwrap();
     // One database for every case, as an editor holds one: std's answers are made once.
-    let db = super::warm();
+    let db = super::derived();
     let said = |src: &str, roots: &Roots| -> String {
         let root = program(&db, src, roots);
         let build = Build::program(None, Checks::CHECKED);

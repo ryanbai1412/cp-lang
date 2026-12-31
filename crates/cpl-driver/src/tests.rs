@@ -18,26 +18,6 @@ fn answered(db: &Db, root: &FileId, f: ty::FnId) -> Option<check::TypedFn> {
         .map(|a| a.0.typed.clone())
 }
 
-/// A database with std set and a small program's std answers made once per test process; each test gets its own fork
-/// (handbook/design/v2/09: a test that checks std itself is a bug).
-pub(crate) fn warm() -> Db {
-    static WARM: std::sync::OnceLock<Db> = std::sync::OnceLock::new();
-    let db = WARM.get_or_init(|| {
-        let db = Db::default();
-        crate::front::set_std(&db, &crate::front::host::std_texts(None)).unwrap();
-        let root = program(&db, "print(1)\n", &Roots::std());
-        let _ = crate::compile(
-            &db,
-            &root,
-            false,
-            &Build::program(None, Checks::CHECKED),
-            None,
-        );
-        db
-    });
-    db.fork()
-}
-
 fn alone(src: &str, roots: &Roots) -> (Db, FileId) {
     let db = warm();
     let root = program(&db, src, roots);
@@ -100,7 +80,9 @@ mod stack;
 mod std_bodies;
 mod std_groups;
 mod std_roles;
+mod warm;
 mod why_diags;
+pub(crate) use warm::{derived, warm};
 
 use cpl_cases::run::cxx;
 
