@@ -1,4 +1,4 @@
-import { components, create, getByID, load, search } from 'zbsearch';
+import { components, create, getByID, insertMultiple, search } from 'zbsearch';
 
 // The default word splitter keeps `SortedBag.last_true` whole, so a search for
 // `last_true` missed every method; index each dotted name by its last part.
@@ -21,22 +21,31 @@ export const tokenizer = {
 // (std/bag) wins. This client ranks a page whose heading is the query itself
 // (`first`, `SortedBag.first`) above the rest, then by each page's best hit.
 type Kind = 'page' | 'heading' | 'text';
-type Hit = { id: string; page_id: string; type: Kind; content: string; url: string; breadcrumbs?: string[]; table?: string };
-export type Result = { id: string; type: Kind; content: string; url: string; breadcrumbs?: string[]; table?: string };
+export type Hit = { id: string; page_id: string; type: Kind; content: string; url: string; breadcrumbs?: string[]; table?: string; entry?: Entry };
+export type Entry = { name: string; summary?: string; call?: string; gives?: string; cost?: string };
+export type Result = Omit<Hit, 'page_id'> & { alias?: string };
 
 const PER_PAGE = 8;
 const PAGES = 20;
 
-export function searchClient(fetchIndex: () => Promise<unknown> = async () => (await fetch('/api/search')).json()) {
-  let db: Promise<ReturnType<typeof create>> | undefined;
-  const open = () =>
-    (db ??= fetchIndex().then((data) => {
-      const d = create({ schema: { _: 'string' }, components: { tokenizer } });
-      load(d, data as Parameters<typeof load>[1]);
-      return d;
-    }));
+async function index(hits: Hit[]) {
+  const d = create({ schema: { content: 'string' } as const, sort: { enabled: false }, components: { tokenizer } });
+  await insertMultiple(d, hits);
+  return d;
+}
+
+export function searchClient(fetchIndex: () => Promise<Hit[]> = async () => {
+  const res = await fetch('/api/search');
+  if (!res.ok) throw new Error(`Search unavailable (${res.status})`);
+  return res.json();
+}) {
+  let db: Promise<Db> | undefined;
+  const open = () => db ??= fetchIndex().then(index).catch((error) => {
+    db = undefined;
+    throw error;
+  });
   return {
-    deps: [],
+    open,
     async search(query: string): Promise<Result[]> {
       if (!query.trim()) return [];
       const d = await open();
@@ -82,13 +91,34 @@ export function searchClient(fetchIndex: () => Promise<unknown> = async () => (a
         const page = getByID(d, id) as unknown as Hit | undefined;
         if (!page) return [];
         const head = { id, type: 'page' as const, content: page.content, breadcrumbs: page.breadcrumbs, url: page.url };
-        return [head, ...hits.map((h) => ({ id: String(h.id), type: h.type, content: h.content, breadcrumbs: h.breadcrumbs, url: h.url, table: h.table }))];
+        return results(head, hits, name);
       });
     },
   };
 }
 
-type Db = ReturnType<typeof create>;
+// An entry and its Elsewhere table are two ways to find one destination.
+// Enter on an exact match should land on that entry, not the module intro.
+function results(head: Result, hits: Hit[], name: string): Result[] {
+  const seen = new Set<string>();
+  const rows: Result[] = [];
+  for (const h of hits) {
+    const { id, type, content, breadcrumbs, url, table, entry } = h;
+    if (!entry) {
+      rows.push({ id: String(id), type, content, breadcrumbs, url, table });
+      continue;
+    }
+    if (seen.has(url)) continue;
+    seen.add(url);
+    const alias = type === 'text' && defines(h, name) === 2
+      ? [...content.matchAll(/`([^`]+)`/g)].find((m) => same(plain(m[1]), name))?.[1]
+      : undefined;
+    rows.push({ id: String(id), type: 'heading', content: entry.name, url, entry, alias });
+  }
+  return rows[0]?.entry && defines(hits[0], name) === 2 ? rows : [head, ...rows];
+}
+
+type Db = Awaited<ReturnType<typeof index>>;
 
 // Articles name nothing, and as search terms they match a prefix of nearly every word (`a` of
 // `add`, `and`, `array`), so `read a grid` ranked Fenwick first. Longer filler (`the`, `my`)
@@ -182,4 +212,3 @@ function defines(hit: Hit, name: string): number {
   if (!/^\W*\**Elsewhere\b/.test(hit.content.replace(/^\|\s*/, ''))) return 0;
   return [...hit.content.matchAll(/`([^`]+)`/g)].some((m) => same(plain(m[1]), name)) ? 2 : 0;
 }
-

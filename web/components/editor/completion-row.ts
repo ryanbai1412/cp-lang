@@ -2,6 +2,7 @@
 // what it costs, what it does. The language server sends the parts; this lays them out.
 import type { Completion } from "@codemirror/autocomplete";
 import type { Card } from "./hover-card";
+import { briefCost } from "../../lib/doc-brief";
 
 /** What a row shows after its name. */
 export type Row = {
@@ -38,22 +39,13 @@ export function row(item: {
   const use = item.additionalTextEdits?.map((e) => /^use ([\w.]+)\.\{/.exec(e.newText)?.[1]).find(Boolean);
   return {
     gives: item.gives ?? (item.card || use ? undefined : item.detail),
-    cost: (stated && brief(stated)) ?? (field ? "\\( O(1) \\)" : undefined),
+    cost: (stated && briefCost(stated)) ?? (field ? "\\( O(1) \\)" : undefined),
     field,
     gloss: item.card?.short ?? (item.card?.summary && sentence(item.card.summary)),
     from: use,
     alias: item.alias && `${item.alias.lib} ${item.alias.name}`,
   };
 }
-
-// A row's cost is the bound alone: the first clause, and an ellipsis when the doc's says more.
-const brief = (cost: string) => {
-  const clause = /^(?:\\\([\s\S]*?\\\)|[^;,\\]|\\(?!\())+/.exec(cost)?.[0].trim() ?? cost;
-  const math = /^\\\([\s\S]*?\\\)/.exec(clause)?.[0];
-  // Up to two words qualify a bound (`amortized`, `per write`); more is the card's to say.
-  const kept = math && clause.slice(math.length).trim().split(/\s+/).length > 2 ? math : clause;
-  return kept.length < cost.trim().length ? `${kept} …` : kept;
-};
 
 const rows = new WeakMap<Completion, Row>();
 /** Gives `option` its row. */

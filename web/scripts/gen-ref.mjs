@@ -4,7 +4,9 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import katex from 'katex';
-import { commonSetup, mathSpans, plainSpans, splitTop, texSpans } from './doc-examples.mjs';
+import { commonSetup, mathSpans, plainSpans, texSpans } from './doc-examples.mjs';
+import { plainMathSpans } from '../lib/plain-math.ts';
+import { briefCost, callForm } from '../lib/doc-brief.ts';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -215,19 +217,6 @@ function linkedType(type) {
   return out + (code ? cell(code) : '');
 }
 
-// The type after a signature's top-level `->`, or ''.
-function returnType(sig) {
-  let depth = 0;
-  for (let i = 0; i < sig.length; i++) {
-    // `->`, `=>` and `<=` are arrows and comparisons, not angle brackets: `(v, d) => true`.
-    const arrow = sig[i - 1] === '-' || sig[i - 1] === '=' || sig[i + 1] === '=';
-    if ('([{'.includes(sig[i]) || (sig[i] === '<' && !arrow)) depth++;
-    else if (')]}'.includes(sig[i]) || (sig[i] === '>' && !arrow)) depth--;
-    else if (depth === 0 && sig.startsWith('->', i)) return sig.slice(i + 2).replace(/:\s*$/, '').trim();
-  }
-  return '';
-}
-
 // A fn's type parameters with their bounds, `<V, G: WeightedNext<V, W>>` as `G` → `WeightedNext<V, W>`.
 function typeBounds(sig) {
   const m = /^(?:pub )?fn\s+\w+\s*</.exec(sig);
@@ -251,47 +240,9 @@ function typeBounds(sig) {
   return bounds;
 }
 
-// The parameters after `self` of a `fn` signature, as `[name, type, default]`.
-function sigParams(sig) {
-  if (!/^(pub )?(fn|law)\b/.test(sig)) return [];
-  const open = sig.indexOf('(');
-  let depth = 0;
-  let close = -1;
-  for (let i = open; open >= 0 && i < sig.length; i++) {
-    if ('([{'.includes(sig[i])) depth++;
-    else if (')]}'.includes(sig[i]) && --depth === 0) {
-      close = i;
-      break;
-    }
-  }
-  if (close < 0) return [];
-  return splitTop(sig.slice(open + 1, close), ',')
-    .map((p) => p.trim())
-    .filter((p) => p && !/^(mut )?self\b/.test(p))
-    .map((p) => {
-      const [head, ...dflt] = splitTop(p, ' = ');
-      const colon = head.indexOf(':');
-      return colon < 0 ? [head, '', dflt.join(' = ')] : [head.slice(0, colon).trim(), head.slice(colon + 1).trim(), dflt.join(' = ')];
-    });
-}
-
 const cell = (code) => (code ? `\`${code.replace(/\|/g, '\\|')}\`` : '');
 
-// A signature's parameters other than `self`, split at top-level commas.
-function ownParams(sig) {
-  const start = sig.indexOf('(');
-  if (start < 0) return 0;
-  const parts = [''];
-  let depth = 0;
-  for (let i = start; i < sig.length; i++) {
-    const c = sig[i];
-    if ('([<'.includes(c)) depth++;
-    else if (')]>'.includes(c) && sig[i - 1] !== '-' && --depth === 0) break;
-    if (depth === 1 && c === ',') parts.push('');
-    else if (i > start) parts[parts.length - 1] += c;
-  }
-  return parts.map((p) => p.trim()).filter((p) => p && !/^(mut\s+)?self\b/.test(p)).length;
-}
+const resultText = (s) => s ? plainMathSpans(s).replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replaceAll('`', '') : undefined;
 
 // `impl<V: Domain, S: Seq<A>> Next<V> for [V]S` without its parameter list: `impl Next<V> for [V]S`.
 function implTitle(sig) {
@@ -323,27 +274,43 @@ function renderItem(item, level, prefix, parentDoc, index, module, ctx, shared =
   // An impl is titled by what it says, `impl Target<V> for V`, not by its type alone.
   const title = item.kind === 'impl' ? implTitle(item.signature ?? '') : name;
   if (!title.trim()) ctx.unstructured.push(`${module}: an entry with no heading (site/R25): ${item.signature}`);
-  const lines = [`${'#'.repeat(level)} \`${title}\``, '', '```cp', item.signature, '```', ''];
+  const call = callForm(item, name);
+  const stated = facts.find(([k]) => k === 'cost')?.[1];
+  const cost = item.kind === 'field' ? 'field · \\(O(1)\\)' : stated && briefCost(stated);
+  const lines = [`${'#'.repeat(level)} \`${title}\``, ''];
+  if (call && item.public) {
+    lines.push(`\`${call}\`${cost ? ` · ${ctx.math(cost, name, true)}` : ''}`, '');
+  }
+  lines.push('```cp', item.signature, '```', '');
+  if (item.public && item.kind !== 'impl') {
+    const key = `${module}.${name}`;
+    ctx.results[key] ??= {
+      name, call: call || undefined, gives: item.gives || undefined, cost: resultText(cost),
+      summary: resultText(item.short || item.summary),
+    };
+  }
   if (prose) lines.push(linked(ctx.math(prose, name), item.links ?? [], own), '');
   // site/R4: what it is, then how it's called, before the tables of what it takes and costs.
   if (examples.length) {
     lines.push(examples.length > 1 ? 'Examples:' : 'Example:', '');
     for (const e of examples) lines.push(...renderExample(e, module, shared, ctx.ran, ctx.said, ctx.failing, `${module}.${name}`));
   }
-  const params = item.kind === 'fn' ? sigParams(item.signature) : [];
-  if (item.kind === 'fn' && !params.length && ownParams(item.signature ?? ''))
-    ctx.unstructured.push(`${where}: its parameters don't parse into a table: ${item.signature}`);
-  const returns = item.kind === 'fn' ? returnType(item.signature ?? '') : '';
+  const params = item.arguments.filter((p) => p.name !== 'self');
+  const returns = item.kind === 'fn' && item.gives;
   if (params.length || returns) {
-    const say = (n) => (told.size ? ` ${told.has(n.replace(/^mut /, '')) ? linked(ctx.math(told.get(n.replace(/^mut /, '')), name), item.links ?? [], own).replace(/\|/g, '\\|') : ''} |` : '');
+    const say = (n) => (told.size ? ` ${told.has(n) ? linked(ctx.math(told.get(n), name), item.links ?? [], own).replace(/\|/g, '\\|') : ''} |` : '');
     lines.push(`| Parameter | Type | Default |${told.size ? ' What to pass |' : ''}`, `|---|---|---|${told.size ? '---|' : ''}`);
     // A parameter typed by a bounded type parameter shows the bound: what `g: G` accepts.
     const bounds = typeBounds(item.signature ?? '');
     const shown = (t) => (bounds.has(t.trim()) ? `${t.trim()}: ${bounds.get(t.trim())}` : t);
-    for (const [n, t, d] of params) lines.push(`| ${cell(n)} | ${linkedType(shown(t))} | ${d ? cell(d) : 'required'} |${say(n)}`);
+    for (const p of params) {
+      const binding = `${p.variadic ? '..' : ''}${p.name}`;
+      const n = [p.label && `${p.label}:`, p.mode, binding].filter(Boolean).join(' ');
+      lines.push(`| ${cell(n)} | ${linkedType(shown(p.type ?? ''))} | ${p.default ? cell(p.default) : p.variadic ? 'variadic' : 'required'} |${say(p.name)}`);
+    }
     if (returns) lines.push(`| *returns* | ${linkedType(returns)} | |${told.size ? ' |' : ''}`);
     for (const n of told.keys())
-      if (!params.some(([p]) => p.replace(/^mut /, '') === n)) ctx.unstructured.push(`${where}: \`param ${n}:\` names no parameter of ${item.signature}`);
+      if (!params.some((p) => p.name === n)) ctx.unstructured.push(`${where}: \`param ${n}:\` names no parameter of ${item.signature}`);
     lines.push('');
   }
   // What spec/lib/inventory.md says it is called in C++, Python, Rust or ACL.
@@ -565,6 +532,7 @@ const ctx = {
   // Every member's name: a `see:` may name a sibling (`peek` beside `top`).
   members: new Set(std.modules.flatMap((m) => m.items.flatMap((i) => (i.members ?? []).map((x) => x.name)))),
   anchors: [],
+  results: {},
   paths: Object.fromEntries(std.modules.map((m) => [m.name, m.path])),
   math(text, where, cost = false) {
     return checkMath(where, texSpans(text, { legacyCost: cost }));
@@ -661,6 +629,8 @@ const items = {};
 for (const [module, ...item] of ctx.anchors) (items[module] ??= []).push(item);
 rmSync(join(web, 'public/std-docs'), { recursive: true, force: true });
 mkdirSync(join(web, 'public/std-docs'), { recursive: true });
+mkdirSync(join(web, 'generated'), { recursive: true });
+writeFileSync(join(web, 'generated/search-entries.json'), JSON.stringify(ctx.results));
 for (const [module, list] of Object.entries(items)) {
   list.sort((a, b) => a[0] - b[0]);
   writeFileSync(join(web, `public/std-docs/${module}.json`), JSON.stringify(list));

@@ -1,6 +1,8 @@
 // TeX in plain text, as cpl_ide::plain::math writes it for a hover: `\(O(n \log n)\)` is
 // `O(n log n)`. For text that is shown without a renderer, such as a search result's line.
 const WORDS: [string, string][] = [
+  ['\\lceil ', '⌈'], [' \\rceil', '⌉'], ['\\lfloor ', '⌊'], [' \\rfloor', '⌋'],
+  ['\\sum', '∑'], ['\\prod', '∏'],
   ['\\lvert ', '|'], [' \\rvert', '|'], ['\\lvert', '|'], ['\\rvert', '|'],
   ['\\deg', 'deg'], ['\\log', 'log'], ['\\ln', 'ln'], ['\\min', 'min'], ['\\max', 'max'],
   ['\\cdot', '·'], ['\\times', '×'], ['\\alpha', 'α'], ['\\Theta', 'Θ'], ['\\Omega', 'Ω'],

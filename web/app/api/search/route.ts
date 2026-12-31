@@ -1,14 +1,11 @@
 import type { StructuredData } from 'fumadocs-core/mdx-plugins';
-import { createFromSource } from 'fumadocs-core/search/server';
+import { getBreadcrumbItems } from 'fumadocs-core/breadcrumb';
+import { readFile } from 'node:fs/promises';
 import { source } from '@/lib/source';
 import { plainMathSpans } from '@/lib/plain-math';
-import { tokenizer } from '@/lib/search-client';
+import type { Entry, Hit } from '@/lib/search-client';
 
 type Page = ReturnType<typeof source.getPages>[number];
-
-// Every heading repeats its page id in three places. The id is private to this
-// static index; navigation and breadcrumbs use the original URL.
-const pageIds = new Map(source.getPages().map((page, i) => [page.url, i.toString(36)]));
 
 async function structured(page: Page): Promise<StructuredData> {
   const data = page.data as { structuredData?: StructuredData | (() => Promise<StructuredData>); load?: () => Promise<{ structuredData: StructuredData }> };
@@ -55,26 +52,36 @@ function brief(data: StructuredData, tables: boolean): StructuredData {
   };
 }
 
-// Search matches `content` only, groups by `page_id` and filters by `tags`
-// and `locale`; indexing every url and type for full text as well made a
-// third of the index. createFromSource hands `schema` to the database
-// (fumadocs-core 16) though its options type doesn't list it.
-const fields = { schema: { content: 'string', page_id: 'string', tags: 'enum[]', locale: 'enum' } };
-
 export const revalidate = false;
-export const { staticGET: GET } = createFromSource(source, {
-  // Results rank by relevance; no query sorts by a field, so skip the sort index.
-  sort: { enabled: false },
-  ...fields,
-  tokenizer,
-  async buildIndex(page) {
+
+// Ship only the documents. The worker builds the inverted index once; the
+// browser doesn't have to download a second copy of every word and position.
+export async function GET() {
+  const entries: Record<string, Entry> = JSON.parse(await readFile('generated/search-entries.json', 'utf8'));
+  const tree = source.getPageTree();
+  const pages = await Promise.all(source.getPages().map(async (page, i) => {
+    const { url } = page;
+    const page_id = i.toString(36);
+    const breadcrumbs = getBreadcrumbItems(url, tree, { includeRoot: true, includeSeparator: true })
+      .flatMap(({ name }) => typeof name === 'string' ? [name] : []);
+    const hits: Hit[] = [{ id: page_id, page_id, url, type: 'page', content: page.data.title ?? url, breadcrumbs }];
+    const add = (type: Hit['type'], content: string, anchor?: string, table?: string, entry?: Entry) =>
+      hits.push({ id: `${page_id}-${hits.length}`, page_id, type, content, url: anchor ? `${url}#${anchor}` : url, table, entry });
     const data = await structured(page);
-    return {
-      id: pageIds.get(page.url) ?? page.url,
-      url: page.url,
-      title: page.data.title ?? page.url,
-      description: page.data.description,
-      structuredData: page.url.startsWith('/docs/ref/') ? brief(data, page.url.startsWith('/docs/ref/core/')) : rows(data),
-    };
-  },
-});
+    const { headings, contents } = url.startsWith('/docs/ref/') ? brief(data, url.startsWith('/docs/ref/core/')) : rows(data);
+    const description = page.data.description;
+    if (description && !contents.some((c) => c.content === description)) add('text', plainMathSpans(description));
+    const module = url.match(/^\/docs\/ref\/std\/([^/]+)\/?$/)?.[1];
+    const byAnchor = new Map<string, Entry>();
+    for (const h of headings) {
+      const entry = module ? entries[`${module}.${h.content.replaceAll('`', '')}`] : undefined;
+      if (entry) byAnchor.set(h.id, entry);
+      add('heading', h.content, h.id, undefined, entry);
+    }
+    for (const c of contents) {
+      add('text', c.content, c.heading, (c as { table?: string }).table, c.heading ? byAnchor.get(c.heading) : undefined);
+    }
+    return hits;
+  }));
+  return Response.json(pages.flat());
+}

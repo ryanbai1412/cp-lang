@@ -1,6 +1,7 @@
 // handbook/guidelines/site-checklist.md site/R18: a contestant who describes
 // the task, not the item's name, finds the item in the first results.
 import { existsSync } from 'node:fs';
+import assert from 'node:assert/strict';
 import { base, done, open, until } from './browser.mjs';
 
 // Task phrasing -> the pages that answer it (any one counts): the std module
@@ -54,7 +55,7 @@ if (gone.length) {
   done(1);
 }
 
-const { page } = await open();
+const { page, errors } = await open();
 await page.goto(base + '/docs/guides/tour');
 await page.getByRole('button', { name: /^Search/ }).first().click();
 const box = page.getByRole('combobox', { name: 'Search' });
@@ -80,4 +81,44 @@ if (misses.length) {
   console.error(`search-tasks: missed: ${misses.join('; ')}`);
   done(1);
 }
+const first = page.locator('[role=option][data-url]').first();
+async function checkEntry(query, anchor, ...expected) {
+  await box.fill(query);
+  const matches = await until(async () => {
+    const row = await first.textContent();
+    return (await first.getAttribute('data-url'))?.endsWith(anchor) && expected.every((part) => row.includes(part));
+  }, 3000);
+  assert.ok(matches, `${query}: expected ${anchor} with ${expected}; saw ${await first.textContent()}`);
+  assert.equal(await first.evaluate((el) => el.scrollWidth > el.clientWidth), false, `${query}: clipped row`);
+}
+await checkEntry('lower_bound', '/seq#first_ge', 'lower_bound', 'self.first_ge(target)', '?K', 'O(log n)');
+if (process.env.SEARCH_SHOTS) await page.screenshot({ path: `${process.env.SEARCH_SHOTS}/search-alias.png` });
+await checkEntry('bisect_left', '/seq#first_ge', 'bisect_left', 'first element at least the target');
+await checkEntry('ArrayList', '/list#list', 'ArrayList', 'List', 'growable');
+await checkEntry('Paths.dist', '/graph#pathsdist', 'field · O(1)', 'self.dist', '[V]?W');
+await checkEntry('Paths.path', '/graph#pathspath', 'self.path(t)', '?List<V>', 'O(path length)');
+await page.setViewportSize({ width: 390, height: 844 });
+await page.emulateMedia({ colorScheme: 'dark' });
+await checkEntry('dijkstra', '/graph#dijkstra', 'dijkstra(g, from)', 'O((n + m) log m)', 'Paths<V, M.Acc, G.Arc>');
+if (process.env.SEARCH_SHOTS) await page.screenshot({ path: `${process.env.SEARCH_SHOTS}/search-phone.png` });
+await box.press('Enter');
+await page.waitForURL(/\/std\/graph\/?#dijkstra$/);
+await page.locator('#dijkstra + p').filter({ hasText: 'dijkstra(g, from)' }).waitFor();
+const signature = page.locator('#dijkstra + p + figure');
+assert.equal(await signature.getByRole('region').evaluate((el) => el.scrollWidth > el.clientWidth), false, 'phone signature scrolls sideways');
+assert.ok(await signature.evaluate((block) => {
+  const button = block.querySelector('button').getBoundingClientRect();
+  return Array.from(block.querySelectorAll('.line > span')).every((s) =>
+    Array.from(s.getClientRects()).every((r) => r.top >= button.bottom || r.right <= button.left));
+}), 'copy button covers signature');
+if (process.env.SEARCH_SHOTS) {
+  await page.locator('#dijkstra').evaluate((el) => el.scrollIntoView());
+  await page.screenshot({ path: `${process.env.SEARCH_SHOTS}/reference-phone.png` });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.locator('#dijkstra').evaluate((el) => el.scrollIntoView());
+  await page.screenshot({ path: `${process.env.SEARCH_SHOTS}/reference-desktop.png` });
+}
+assert.deepEqual(errors, []);
+console.log('search-tasks: foreign names, call forms, field and method costs, Enter to reference');
 done(0);

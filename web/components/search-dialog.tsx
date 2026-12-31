@@ -13,12 +13,37 @@ import {
   type SearchItemType,
 } from 'fumadocs-ui/components/dialog/search';
 import type { SharedProps } from 'fumadocs-ui/contexts/search';
-import type { MouseEvent } from 'react';
-import { searchClient } from '@/lib/search-client';
+import { useEffect, type MouseEvent } from 'react';
+import type { Entry, Result } from '@/lib/search-client';
+
+function LibraryRow({ entry, alias, url }: { entry: Entry; alias?: string; url: string }) {
+  const module = url.split('#')[0].split('/').at(-1);
+  return (
+    <div className="flex min-w-0 flex-col gap-1 px-1 py-0.5 [overflow-wrap:anywhere]">
+      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+        <code className="font-semibold">{entry.name}</code>
+        <span className="text-xs text-fd-muted-foreground">std/{module}</span>
+        {alias && <span className="text-xs text-fd-muted-foreground">also <code>{alias}</code></span>}
+        {entry.cost && (
+          <span className="ms-auto rounded-md bg-fd-muted px-1.5 py-0.5 text-xs text-fd-foreground">
+            {entry.cost}
+          </span>
+        )}
+      </div>
+      {entry.summary && <div className="line-clamp-2 text-sm text-fd-muted-foreground">{entry.summary}</div>}
+      {entry.call && (
+        <code className="text-xs leading-5">
+          {entry.call}
+          {entry.gives && <span className="text-fd-muted-foreground"> → {entry.gives}</span>}
+        </code>
+      )}
+    </div>
+  );
+}
 
 // Fumadocs' default dialog, except that Ctrl/Cmd-click or a middle click on a
 // result opens it in a new tab, the way a link would.
-function Item({ item, onClick }: { item: SearchItemType; onClick: () => void }) {
+function Item({ item, onClick }: { item: SearchItemType & { entry?: Entry; alias?: string }; onClick: () => void }) {
   const url = 'url' in item ? item.url : undefined;
   const newTab = (e: MouseEvent) => {
     if (!url) return false;
@@ -32,13 +57,55 @@ function Item({ item, onClick }: { item: SearchItemType; onClick: () => void }) 
       data-url={url}
       onClick={(e: MouseEvent) => ((e.metaKey || e.ctrlKey) && newTab(e)) || onClick()}
       onAuxClick={(e: MouseEvent) => e.button === 1 && newTab(e)}
-    />
+    >
+      {url && item.entry ? <LibraryRow entry={item.entry} alias={item.alias} url={url} /> : undefined}
+    </SearchDialogListItem>
   );
 }
 
-const client = searchClient();
+let worker: Worker | undefined;
+function start() {
+  if (worker) return worker;
+  const running = new Worker(new URL('../lib/search.worker.ts', import.meta.url), { type: 'module' });
+  running.onerror = (event) => {
+    event.preventDefault();
+    running.terminate();
+    if (worker === running) worker = undefined;
+  };
+  worker = running;
+  return running;
+}
+
+const client = {
+  deps: [],
+  search(query: string) {
+    return new Promise<Result[]>((resolve, reject) => {
+      const running = start();
+      const { port1, port2 } = new MessageChannel();
+      const finish = (rows: Result[] | null) => {
+        running.removeEventListener('error', fail);
+        port1.close();
+        if (rows) resolve(rows);
+        else reject(new Error('Search unavailable'));
+      };
+      const fail = () => finish(null);
+      running.addEventListener('error', fail);
+      port1.onmessageerror = fail;
+      port1.onmessage = (event) => finish(event.data);
+      running.postMessage(query, [port2]);
+    });
+  },
+};
 
 export default function Search(props: SharedProps) {
+  useEffect(() => {
+    if (!props.open) return;
+    try {
+      start();
+    } catch {
+      // Prewarming is optional. The query retries and reports a blocked worker.
+    }
+  }, [props.open]);
   const search = useDocsSearch({ client });
   return (
     <SearchDialog {...search} {...props}>

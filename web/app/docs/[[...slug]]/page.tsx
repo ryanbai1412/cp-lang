@@ -19,7 +19,7 @@ export default async function Page({ params }: Props) {
     <DocsPage toc={page.data.toc} full={page.data.full}>
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsDescription>{page.data.description}</DocsDescription>
-      <DocsBody>
+      <DocsBody className={page.url.startsWith('/docs/ref/std/') ? 'std-reference' : undefined}>
         <MDX components={{ ...defaultMdxComponents, Card, Cards, Install, LiveCode, Runner }} />
       </DocsBody>
     </DocsPage>

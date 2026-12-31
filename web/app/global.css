@@ -140,3 +140,13 @@
 .dark .shiki span {
   color: var(--shiki-dark) !important;
 }
+
+/* Let long declarations wrap before the copy control, without changing copied code. */
+.std-reference .shiki pre {
+  width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.std-reference .shiki .line:first-child {
+  padding-inline-end: 2.75rem;
+}
