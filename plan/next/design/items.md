@@ -472,9 +472,10 @@ std as (a) and (b), not as std's `Prepared`, which is what the artifact then per
 
 Measured before (c) (release, 2026-12-30): std made in one pass takes 458 ms; made by groups
 (`prepare_by_groups`) 2.63 s cold, and 201 ms when the groups are cached (the final merge and `std_derived`). Its 39
-groups cost 2.1 s: about 30 ms each even for one module over one group (a layer's fixed cost,
-paid per group), rising to 195 ms for the group over 35 others (`merged` copying every table
-under it). So groups replace the one pass only once both go: a layer pays for its own modules
+groups cost 2.1 s. A one-module group over core alone spends about 20 ms in `merged`, which
+copies even a single group's rows (a layer starts from its base and so holds every row under
+it), and 10-20 ms in its own layer; the group over 35 others spends 110-140 ms merging and
+16-25 ms in its layer. So groups replace the one pass only once both go: a layer pays for its own modules
 only, and looks through its imported groups' tables (an `Arc` per group) instead of merging
 them; a program's layer looks through the std groups it loads. That is (c)'s first work.
 
