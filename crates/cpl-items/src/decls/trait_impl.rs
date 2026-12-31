@@ -2,7 +2,8 @@
 //! bounds and methods, checked against the impls already made (R08.1).
 use super::build::SigCx;
 use super::forms::{FnForm, Form, ImplForm, TyForm};
-use super::impl_fns::{impl_fns, ImplAt, TraitSig};
+use super::impl_item::{assoc_args, bound_heads, impl_fn_bounds, impl_fns};
+use super::impl_item::{HeadSaid, ImplAt, ImplHead, TraitSig};
 use super::range_impl::{at_every_range, range_params};
 use super::tyconv::{self, conv_form, trait_ref, TyCx};
 use super::Impls;
@@ -94,137 +95,38 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
     } = of;
     let view = d.views[mid.0].clone();
     let names = |n: Sym| view.get(&n).copied();
-    let home = form.trait_home.map(|m| d.views[m.0].clone());
-    let home_names = |n: Sym| home.as_ref().and_then(|v| v.get(&n).copied());
-    let named = d.type_names(mid);
-    let mut generics = d.with_added(|cx, s| impl_generics(cx, s, &view, &named, form, tr));
-    let mut heads: Vec<(Sym, usize, TraitId, usize)> = Vec::new();
-    for b in &form.bounds {
-        if let Some((n, k)) = bound_trait(&d.syms, &b.tr) {
-            if let Some(Named::Trait(t)) = names(n) {
-                super::bounds::push_heads(d.cx(), &mut heads, b.param, t, k);
-            }
+    let mut io = d.item_out(item);
+    let built = impl_head(d, &mut io, mid, item, form, tr);
+    let made = io.into_made();
+    d.absorb_item(item, made);
+    let ImplHead {
+        generics,
+        arg_range,
+        for_,
+        head,
+        tref,
+        start,
+        said,
+        mut ibounds,
+        implied,
+        ifields,
+        mut fn_bounds,
+        n_sets,
+        seen,
+    } = match built {
+        Ok(h) => h,
+        Err((at, msg)) => {
+            (d.misdeclared).push((at, cpl_diag::codes::UNSUPPORTED, msg));
+            return Made::Done;
         }
-    }
-    let hidden = d.with_added(|d, s| hidden_params(d, s, &heads, &mut generics));
-    let Some((range_param, arg_range)) = range_params(d, form, tr, item, &mut generics) else {
-        return Made::Done;
     };
-    let doms = super::structs::doms(d, mid);
-    let mut errors = Vec::new();
-    let seen = std::cell::RefCell::new(Vec::new());
-    let mut cx = TyCx {
-        axes: None,
-        names: &*view,
-        env: &*d,
-        syms: &d.syms,
-        item: item.clone(),
-        generics: &generics,
-        outer: &generics,
-        args: None,
-        expanding: Vec::new(),
-        doms: super::tyconv::Doms::of(&doms),
-        scoped: &tyconv::unscoped,
-        self_ty: None,
-        self_name: None,
-        rows: None,
-        ret_slots: None,
-        next_set: Some(0),
-        top_ranges: None,
-        any_range: None,
-        seen: Some(&seen),
-    };
-    let for_ =
-        range_param.map_or_else(|| conv_form(&mut cx, &form.self_ty, &mut errors), Ty::Param);
-    cx.self_ty = Some(for_.clone());
-    let head = range_param.map_or_else(|| for_.clone(), Ty::AnyRange);
-    cx.any_range = arg_range;
-    let tref = match home.is_some() {
-        true => home_trait_ref(&mut cx, &home_names, tr, &mut errors),
-        false => trait_ref(&mut cx, tr, &mut errors),
-    };
-    cx.any_range = None;
-    let tref = tref.map(|r| d.with_defaults(r, &for_));
-    let start = item.at(Span::new(form.span.start, form.span.start));
-    // An associated type is the argument the impl's body writes: `type Arc = A`.
-    let mut assoc_at = Vec::new();
-    let mut missing = Vec::new();
+    let HeadSaid {
+        assoc_at,
+        mut missing,
+        overridden,
+        mut errors,
+    } = said;
     let mut placed = Vec::new();
-    // Each defaulted associated type the impl writes, as the trait's parameter it is.
-    let mut overridden: Vec<(usize, String, SourceId)> = Vec::new();
-    let tref = tref.map(|mut r| {
-        let assoc = d.traits[r.tr].assoc.clone();
-        let n = d.traits[r.tr].defaults.len() - assoc.len();
-        if r.args.len() >= n {
-            r.args.truncate(n);
-            for (k, a) in assoc.iter().enumerate() {
-                let written = form.assoc.iter().find(|(name, ..)| d.text(*name) == a);
-                assoc_at.push(written.map_or(start.clone(), |(_, sp, _)| {
-                    item.at(Span::new(sp.start, sp.start))
-                }));
-                let default = d.traits[r.tr].defaults[n + k].clone();
-                match (written, default) {
-                    (Some((.., t)), default) => {
-                        if let (Some((_, sp, _)), Some(_)) = (written, default) {
-                            let at = item.at(Span::new(sp.start, sp.start));
-                            overridden.push((n + k + 1, a.clone(), at));
-                        }
-                        r.args.push(conv_form(&mut cx, t, &mut errors));
-                    }
-                    (None, Some(t)) => {
-                        let mut tys = vec![for_.clone()];
-                        tys.extend(r.args.iter().cloned());
-                        r.args.push(
-                            Subst {
-                                tys: &tys,
-                                sets: &[],
-                            }
-                            .ty(&t),
-                        );
-                    }
-                    (None, None) => {
-                        let tname = &d.traits[r.tr].name;
-                        let k = (d.misdeclared.iter().filter(|m| m.0.item == *item).count())
-                            + missing.len();
-                        missing.push(format!(
-                            "`impl {tname}` does not say its associated type `{a}` (R08.1.9)"
-                        ));
-                        r.args.push(Ty::Error(tyconv::decls_said(item, k)));
-                    }
-                }
-            }
-        }
-        r
-    });
-    let (mut ibounds, implied, ifields) =
-        super::bounds::impl_bounds(d, &mut cx, form, &generics, &hidden, &mut errors);
-    // A range type is a domain with an order (R04.2.31), so `Self` in a `_..=_` impl's fns
-    // meets `Domain` and `Ordered`; the impl itself is not bound by them.
-    let mut fn_bounds = ibounds.clone();
-    for i in range_param.into_iter().chain(arg_range) {
-        for tr in [d.roles.domain, d.roles.order].into_iter().flatten() {
-            let r = TraitRef {
-                tr,
-                args: Vec::new(),
-            };
-            fn_bounds.push((i, r));
-        }
-    }
-    // An impl is only ever of a type its struct admits, so its fns assume the struct's bounds
-    // on the parameters its head passes on, as the struct's own methods do, unless the impl
-    // bounds that parameter by the trait itself (R08.1.13).
-    if let Ty::Struct(s, args, sets) = &for_ {
-        let sub = Subst { tys: args, sets };
-        for (j, r) in &d.structs[*s].bounds {
-            if let Some(Ty::Param(i)) = args.get(*j) {
-                let args = r.args.iter().map(|t| sub.ty(t)).collect();
-                if !fn_bounds.iter().any(|(p, t)| p == i && t.tr == r.tr) {
-                    fn_bounds.push((*i, TraitRef { tr: r.tr, args }));
-                }
-            }
-        }
-    }
-    let n_sets = cx.next_set.unwrap_or(0);
     // An impl the slice cannot build is said where a program reaches it: through its type when
     // that is a struct, else through its trait.
     if let (Some(r), false) = (&tref, errors.is_empty()) {
@@ -459,7 +361,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
     (d.misdeclared).extend(missing.into_iter().map(|m| (at.clone(), code, m)));
     (d.misdeclared).extend(placed.into_iter().map(|(at, m)| (at, code, m)));
     let generics = generics.iter().map(|g| d.text(*g).to_string()).collect();
-    d.item_type_names.push((mid, item.clone(), seen.take()));
+    d.item_type_names.push((mid, item.clone(), seen));
     d.push_impl(ImplDecl {
         trait_: head_ref,
         generics,
@@ -485,6 +387,86 @@ fn keep_broken(d: &mut Decls, mid: ModId, item: &ItemId, for_: &Ty, form: &ImplF
             super::inherent::push_inherent(d, mid, item.clone(), *s, form);
         }
     }
+}
+
+/// An impl's head, read from the scope only: its parameters, type and trait, the associated
+/// types it says, and its own and its fns' bounds (items.md 7(n)). `Err` is the E0501 of a
+/// misplaced `_..=_`.
+fn impl_head(
+    d: &Decls,
+    io: &mut ItemOut,
+    mid: ModId,
+    item: &ItemId,
+    form: &ImplForm,
+    tr: &TyForm,
+) -> Result<ImplHead, (SourceId, String)> {
+    let view = d.views[mid.0].clone();
+    let names = |n: Sym| view.get(&n).copied();
+    let home = form.trait_home.map(|m| d.views[m.0].clone());
+    let home_names = |n: Sym| home.as_ref().and_then(|v| v.get(&n).copied());
+    let named = d.type_names(mid);
+    let mut generics = impl_generics(d.cx(), &mut io.syms, &view, &named, form, tr);
+    let heads = bound_heads(d, &io.syms, &names, form);
+    let hidden = hidden_params(d.cx(), &mut io.syms, &heads, &mut generics);
+    let (range_param, arg_range) = range_params(&mut io.syms, form, tr, item, &mut generics)?;
+    let doms = super::structs::doms(d, mid);
+    let mut said = HeadSaid::default();
+    let seen = std::cell::RefCell::new(Vec::new());
+    let mut cx = TyCx {
+        axes: None,
+        names: &*view,
+        env: d,
+        syms: &io.syms,
+        item: item.clone(),
+        generics: &generics,
+        outer: &generics,
+        args: None,
+        expanding: Vec::new(),
+        doms: super::tyconv::Doms::of(&doms),
+        scoped: &tyconv::unscoped,
+        self_ty: None,
+        self_name: None,
+        rows: None,
+        ret_slots: None,
+        next_set: Some(0),
+        top_ranges: None,
+        any_range: None,
+        seen: Some(&seen),
+    };
+    let for_ = range_param.map_or_else(
+        || conv_form(&mut cx, &form.self_ty, &mut said.errors),
+        Ty::Param,
+    );
+    cx.self_ty = Some(for_.clone());
+    let head = range_param.map_or_else(|| for_.clone(), Ty::AnyRange);
+    cx.any_range = arg_range;
+    let tref = match home.is_some() {
+        true => home_trait_ref(&mut cx, &home_names, tr, &mut said.errors),
+        false => trait_ref(&mut cx, tr, &mut said.errors),
+    };
+    cx.any_range = None;
+    let tref = tref.map(|r| d.with_defaults(r, &for_));
+    let start = item.at(Span::new(form.span.start, form.span.start));
+    let tref = tref.map(|r| assoc_args(d, &mut cx, form, &for_, r, &mut said));
+    let (ibounds, implied, ifields) =
+        super::bounds::impl_bounds(d, &mut cx, form, &generics, &hidden, &mut said.errors);
+    let fn_bounds = impl_fn_bounds(d, &ibounds, [range_param, arg_range], &for_);
+    let n_sets = cx.next_set.unwrap_or(0);
+    Ok(ImplHead {
+        generics,
+        arg_range,
+        for_,
+        head,
+        tref,
+        start,
+        said,
+        ibounds,
+        implied,
+        ifields,
+        fn_bounds,
+        n_sets,
+        seen: seen.take(),
+    })
 }
 
 /// What each of trait fn `td`'s parameters is in its impl fn's terms (R08.1.2): `Self` is the

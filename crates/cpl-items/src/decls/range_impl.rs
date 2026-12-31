@@ -18,17 +18,17 @@ pub(super) fn any_range(t: &TyForm) -> bool {
 
 /// The impl's parameters `_..=_` stands for: as its type, which its body names `Self`, and as
 /// a whole trait argument, `impl Tr<_..=_> for X`, which no program can name.
-/// `None`, said as E0501, when it is written anywhere else or more than once.
+/// Where and why, said as E0501, when it is written anywhere else or more than once.
 pub(super) fn range_params(
-    d: &mut Decls,
+    syms: &mut crate::sym::Added,
     form: &super::forms::ImplForm,
     tr: &TyForm,
     item: &ItemId,
     generics: &mut Vec<Sym>,
-) -> Option<(Option<usize>, Option<usize>)> {
+) -> Result<(Option<usize>, Option<usize>), (SourceId, String)> {
     let in_type = any_range(&form.self_ty);
     let TyForm::Written(w) = tr else {
-        return Some((in_type.then(|| push(d, generics, "Self")), None));
+        return Ok((in_type.then(|| push(syms, generics, "Self")), None));
     };
     let anywhere = (w.syntax().descendants())
         .filter_map(next::RangeType::cast)
@@ -44,16 +44,14 @@ pub(super) fn range_params(
     if anywhere != whole || whole + usize::from(in_type) > 1 {
         let at = item.at(Span::new(form.span.start, form.span.start));
         let msg = "an impl writes `_..=_` once, as its type or as a whole trait argument (R08.4.5)";
-        d.misdeclared
-            .push((at, cpl_diag::codes::UNSUPPORTED, msg.into()));
-        return None;
+        return Err((at, msg.into()));
     }
-    let in_type = in_type.then(|| push(d, generics, "Self"));
-    Some((in_type, (whole == 1).then(|| push(d, generics, "_..=_"))))
+    let in_type = in_type.then(|| push(syms, generics, "Self"));
+    Ok((in_type, (whole == 1).then(|| push(syms, generics, "_..=_"))))
 }
 
-fn push(d: &mut Decls, generics: &mut Vec<Sym>, name: &str) -> usize {
-    generics.push(d.with_added(|_, s| s.intern(name)));
+fn push(syms: &mut crate::sym::Added, generics: &mut Vec<Sym>, name: &str) -> usize {
+    generics.push(syms.intern(name));
     generics.len() - 1
 }
 

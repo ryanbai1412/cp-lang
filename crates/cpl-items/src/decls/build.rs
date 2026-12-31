@@ -160,15 +160,6 @@ impl Decls {
             roles: self,
         }
     }
-    /// Runs builder step `f` over these tables read-only, joining the names it interns into
-    /// them after (items.md 7(n)).
-    pub(super) fn with_added<R>(&mut self, f: impl FnOnce(SigCx, &mut Added) -> R) -> R {
-        let mut added = Added::over(&self.syms);
-        let r = f(self.cx(), &mut added);
-        let new = added.into_added();
-        self.syms.join(&new);
-        r
-    }
 }
 
 /// One item's builder state, read-only over the scope: the names it interns, the next fn row

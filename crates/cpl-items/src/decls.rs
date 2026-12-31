@@ -34,9 +34,9 @@ mod domains;
 mod fn_ty;
 pub(crate) mod forms;
 mod hidden;
-mod impl_fns;
 mod impl_heads;
 mod impl_index;
+mod impl_item;
 mod impl_trace;
 mod impls;
 mod probe;
@@ -1269,7 +1269,7 @@ struct Within<'a> {
     self_ty: Option<Ty>,
     /// For an impl's fn, the trait's signature for it in the impl's terms: what an
     /// untyped parameter or a missing result means (R08.1.2).
-    sig: Option<impl_fns::TraitSig>,
+    sig: Option<impl_item::TraitSig>,
 }
 const FREE: Within = Within {
     owner: None,
