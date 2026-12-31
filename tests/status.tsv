@@ -9132,7 +9132,7 @@ core-12/contains-range.cp	run	canonical	pass
 core-12/contains-range.cp	run	cpp	pass	
 core-12/contains-range.cp	run	engine	pass	
 core-12/contains-range.cp	run	interp	pass	
-core-12/each-types-generic-folds.cp	check	next	wrong-reject	check: program:9:7: E0203: `W` has no member `max`
+core-12/each-types-generic-folds.cp	check	next	wrong-reject	check: program:9:7: E0606: `W` does not implement `Seq`
 core-12/field-trait-get.cp	check	next	pass	
 core-12/field-trait-get.cp	run	canonical	pass	
 core-12/field-trait-get.cp	run	cpp	pass	
@@ -9478,7 +9478,7 @@ diagnostics/is-empty-fixed-to-len-zero.cp	check	next	pass	E0203: `Box` has no me
 diagnostics/key-label-is-by.cp	check	next	pass	E0310: no `fn sorted` takes `key:` = help: CP Lang names this argument `by`
 diagnostics/lazy-len-is-count.cp	check	next	pass	E0203: `Filtered<List<Int>, Int>` has no member `len` = help: `len` is spelled `count`: `xs.filter(x => x > 2).count()`
 diagnostics/library-domain-next-core-only.cp	check	next	pass	E0203: `Two` has no member `next` = help: `next` is `Ordered`'s, and `Two` does not implement `Ordered`
-diagnostics/max-of-a-slice-is-optional.cp	check	next	pass	E0302: expected `Int`, found `?Int`
+diagnostics/max-of-a-slice-is-optional.cp	check	next	pass	E0302: expected `Int`, found `?Entry<V, Int>`
 diagnostics/missing-name.cp	check	next	wrong-error	wanted E0108 on line 2, got: syntax: program:2:4: E0103: expected the fn's name, found a number
 diagnostics/missing-pattern.cp	check	next	wrong-error	wanted E0106 on line 3, got: syntax: program:3:5: E0103: expected a pattern, found `=>`
 diagnostics/missing-type.cp	check	next	wrong-error	wanted E0105 on line 2, got: syntax: program:2:8: E0103: expected a type, found `=`
@@ -17379,9 +17379,9 @@ std-models/geometry-3d.cp	run	cpp	pass
 std-models/geometry-3d.cp	run	engine	pass	
 std-models/geometry-3d.cp	run	interp	pass	
 std-models/geometry-area.cp	check	next	pass	
-std-models/geometry-area.cp	run	canonical	pass	canonical IR: events uncompared: traced past budget
+std-models/geometry-area.cp	run	canonical	pass	
 std-models/geometry-area.cp	run	cpp	pass	
-std-models/geometry-area.cp	run	engine	pass	engine: events uncompared: traced past budget
+std-models/geometry-area.cp	run	engine	pass	
 std-models/geometry-area.cp	run	interp	pass	
 std-models/geometry-float.cp	check	next	pass	
 std-models/geometry-float.cp	run	canonical	pass	
