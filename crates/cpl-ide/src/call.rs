@@ -56,6 +56,16 @@ pub fn call_at(tree: &crate::cursor::Tree, text: &str, at: u32) -> Option<CallAt
     let (callee, method) = callee_name(call.callee()?)?;
     let callee = callee.span();
     let args = call.args()?;
+    // Check only below the innermost call: a call made *inside* a closure
+    // still owns its arguments, even when the closure itself is unfinished.
+    if args
+        .syntax()
+        .descendants()
+        .filter_map(ast::LambdaExpr::cast)
+        .any(|lambda| in_lambda_body(&lambda, text, at))
+    {
+        return None;
+    }
     let tokens = args.syntax().children_with_tokens().filter_map(token);
     let arg = tokens
         .filter(|t| t.kind() == TokenKind::Comma && t.span().end <= at)
@@ -69,6 +79,26 @@ pub fn call_at(tree: &crate::cursor::Tree, text: &str, at: u32) -> Option<CallAt
         arg,
         label,
     })
+}
+
+fn in_lambda_body(lambda: &ast::LambdaExpr, text: &str, at: u32) -> bool {
+    let node = lambda.syntax();
+    let span = node.span();
+    // Blank lines after the last statement (or an empty `=>`) can fall
+    // outside the node. Don't cross a comma or a closing delimiter.
+    if at < span.start
+        || (at > span.end
+            && !text
+                .get(span.end as usize..at as usize)
+                .is_some_and(|gap| gap.trim().is_empty()))
+    {
+        return false;
+    }
+    node.children_with_tokens()
+        .filter_map(token)
+        .find(|t| t.kind() == TokenKind::FatArrow)
+        .and_then(|arrow| text.get(arrow.span().end as usize..at as usize))
+        .is_some_and(|body| body.contains('\n'))
 }
 
 /// The name token a call's callee is written with, and whether it is a method's (`x.m`); `None`
@@ -186,4 +216,31 @@ fn token(e: SyntaxElement) -> Option<cpl_syntax::SyntaxToken> {
         return None;
     };
     Some(t)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn check(source: &str, expected: Option<&str>) {
+        let at = source.find('|').unwrap();
+        let text = source.replace('|', "");
+        let tree = crate::Tree::new(cpl_syntax::tree(&text));
+        let call = call_at(&tree, &text, at as u32);
+        let name = call.map(|c| &text[c.callee.start as usize..c.callee.end as usize]);
+        assert_eq!(name, expected, "{source}");
+    }
+
+    #[test]
+    fn multiline_lambda_keeps_only_calls_inside_its_body() {
+        check("xs.map((i, |x) =>\n    i + x\n)", Some("map"));
+        check("xs.map(x => x + |1)", Some("map"));
+        check("xs.map(x =>\n    |)", None);
+        check("xs.map(x =>\n    |", None);
+        check("xs.map(x =>\n    let d = |\n)", None);
+        check("xs.map(x =>\n    let d = min(x, |2)\n    d\n)", Some("min"));
+        check("xs.map(x =>\n    let d = min(x, 2)|\n    d\n)", None);
+        check("xs.map(x =>\n    let d = min(x, 2)\n\n    |\n)", None);
+        check("apply(x =>\n    x + 1\n, |2)", Some("apply"));
+    }
 }

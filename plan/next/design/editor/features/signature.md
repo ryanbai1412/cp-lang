@@ -19,8 +19,9 @@
   `,` before it says is coming: by its label, its position, a rest parameter, or, with no label
   written yet, a label-only parameter; the first when none can. A head that writes no
   parameter list (a block struct, a type converted to) can take any.
-- A closure argument: signature help for the outer call stays while the cursor is in the
-  closure's parameter list, and switches to an inner call inside its body.
+- A closure argument: keep the outer signature in the parameter list and on the `=>` line.
+  On subsequent lines in the body, including blank lines, show only the signature of a
+  call being written inside it. Resume the outer signature at the next argument.
 
 ## 2. Broken code and edge cases
 

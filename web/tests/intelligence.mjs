@@ -228,6 +228,19 @@ await page.waitForFunction(() => /by/.test(document.querySelector(".cm-signature
 console.log("std parameter hints:", await sig.innerText());
 await page.keyboard.press("Escape");
 
+// In a block lambda the outer signature belongs to its parameters, not to
+// the lines where we write the body. A nested call still gets its own hint.
+await page.keyboard.press("ControlOrMeta+A");
+await page.keyboard.insertText("let xs = [2, 1]\nlet ys = xs.map(x =>\n    let d = min(x, 1)\n    \n    d\n)");
+for (const [needle, offset, name] of [["x =>", 0, "map"], ["x, 1", 3, "min"]]) {
+  const pos = await coords(needle, 0, offset);
+  await page.mouse.click(pos.x, pos.y);
+  await sig.filter({ hasText: `fn ${name}` }).waitFor({ timeout: 5000 });
+}
+await page.keyboard.press("ArrowDown");
+await sig.waitFor({ state: "hidden", timeout: 5000 })
+  .catch(() => fail("outer signature covers a blank line in a multiline lambda"));
+
 // A narrow sorting menu used to render cramped native MathML, then truncate
 // the same cost twice (once under cost and again instead of a description).
 for (const [width, colorScheme] of [[1280, "dark"], [390, "light"]]) {
