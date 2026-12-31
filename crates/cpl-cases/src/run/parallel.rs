@@ -1,7 +1,7 @@
-//! Work over many items on every core but two, for suites whose cases are independent.
+//! Work over many items on every core, for suites whose cases are independent.
 
-/// `f` over `items` on every core but two, the results in order: each thread takes the next
-/// item as it frees up, so the g++ builds overlap, and a rebuild never queues behind a run.
+/// `f` over `items` on every core, the results in order: each thread takes the next item as it
+/// frees up, so the g++ builds overlap.
 pub fn parallel<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> {
     let threads = std::thread::available_parallelism().map_or(4, |n| threads(n.get()));
     let next = std::sync::atomic::AtomicUsize::new(0);
@@ -30,5 +30,5 @@ pub fn parallel<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Ve
 
 /// The threads [`parallel`] runs on a machine with `cores` cores.
 pub fn threads(cores: usize) -> usize {
-    cores.saturating_sub(2)
+    cores
 }
