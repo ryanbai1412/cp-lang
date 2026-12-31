@@ -19,7 +19,7 @@ Authority: handbook leads design; spec/ is its downstream exhaustive form.
 | [perf](domains/perf/README.md) | 19 |  | 0 |
 | [site](domains/site/README.md) | 15 |  | 4 |
 | [spec](domains/spec/README.md) | 21 |  | 0 |
-| [stdlib](domains/stdlib/README.md) | 19 |  | 6 |
+| [stdlib](domains/stdlib/README.md) | 19 |  | 9 |
 | [tech-debt](domains/tech-debt/README.md) | 31 |  | 3 |
 | [tools](domains/tools/README.md) | 18 |  | 0 |
 
@@ -401,3 +401,6 @@ Process costing more than 10% of a change is skipped with a trailer
 - idioms: does a function value whose parameter is wider fit a narrower slot?
 - idioms: does `if let` bind a value that is not optional?
 - compiler: is a type nothing observes, as `len([])`'s item, silent?
+- stdlib: does a domain of pairs build its index like a domain of ints does?
+- stdlib: does `count` take a value as well as a predicate?
+- stdlib: what does `topo` give on a cycle?

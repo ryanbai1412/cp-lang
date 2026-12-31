@@ -73,6 +73,56 @@
    "evidence": "/play: select `a + b`, type (",
    "status": "fixed",
    "fix": "closeBrackets in the shared editor: ( [ \" wrap a selection and close themselves; checked by editor-parity"
+  },
+  {
+   "id": "counter-add-plus-one",
+   "surface": "language",
+   "cause": "semantics",
+   "kind": "workaround",
+   "summary": "counter.add(x, +1) gives 'unsupported operator'",
+   "evidence": "var c = Counter(); c.add(3, +1)",
+   "status": "fixed",
+   "fix": "unary `+` is the number, as spec/core/01 says (case core-01/unary-plus-is-the-number; a non-number says so, case diagnostics/unary-plus-on-a-string)"
+  },
+  {
+   "id": "add-import-quick-fix",
+   "surface": "editor",
+   "cause": "missing",
+   "kind": "workaround",
+   "summary": "there should just be an 'add import' button on the unknown-name diagnostic",
+   "evidence": "/play: use odd_cycle without its use",
+   "status": "fixed",
+   "fix": "every quick fix of a diagnostic, `add use std.graph.{odd_cycle}` included, is a button on it (web/tests/editor-parity.mjs)"
+  },
+  {
+   "id": "domain-pair-call",
+   "surface": "language",
+   "cause": "semantics",
+   "kind": "workaround",
+   "summary": "domain A = (1..=n, 1..=m); A(1, 1) should just work",
+   "evidence": "domain A = (1..=n, 1..=m); let p = A(1, 1)",
+   "status": "decision",
+   "fix": "plan/QUESTIONS.md: does a domain of pairs build its index like a domain of ints does?"
+  },
+  {
+   "id": "count-by-value-or-predicate",
+   "surface": "language",
+   "cause": "semantics",
+   "kind": "non-idiomatic",
+   "summary": "wish .count(true), .count(>5) or .count(==true) just worked",
+   "evidence": "xs.count(>5)",
+   "status": "decision",
+   "fix": "plan/QUESTIONS.md: does `count` take a value as well as a predicate?"
+  },
+  {
+   "id": "topo-coalesce",
+   "surface": "language",
+   "cause": "semantics",
+   "kind": "workaround",
+   "summary": "print(topo(Graph.directed(es)) ?? -1) doesn't work, nor ?? [-1]",
+   "evidence": "print(topo(Graph.directed(es)) ?? [-1])",
+   "status": "decision",
+   "fix": "plan/QUESTIONS.md: what does `topo` give on a cycle?"
   }
  ]
 }

@@ -158,3 +158,25 @@ Options: (a) silent: no value of the type exists, so nothing can go wrong with i
 Recommendation: (a). The program has one meaning whatever the item type is; asking for an annotation that changes nothing is ceremony.
 How to reverse it: one branch of `close` (`crates/cpl-check/src/close.rs`).
 Meanwhile: (a).
+
+### stdlib: does a domain of pairs build its index like a domain of ints does?
+From polish pass 1 (`domain-pair-call`): `domain A = (1..=n, 1..=m)` then `A(1, 1)` is rejected with "`Range<(A.0, A.1)>` cannot be called", while `V(1)` builds an index of a one-axis domain.
+Options: (a) `A(i, j)` builds the pair index, as `V(i)` does for one axis; (b) keep it rejected and say how to write the index (`(A.0(1), A.1(1))`) in the error.
+Recommendation: (a). The obvious way is the one-axis one; a second axis should not change how an index is written.
+How to reverse it: the domain call in check; one case.
+Meanwhile: (b), a better error.
+
+### stdlib: does `count` take a value as well as a predicate?
+From polish pass 1 (`count-by-value-or-predicate`): `xs.count(true)` fails with "expected `(Bool) -> Bool`, found `Bool`"; `xs.count(x => x > 5)` works.
+Options: (a) a second form `count(value)` that counts equal items, as Python's `list.count(x)`; (b) predicates only, and the error says `xs.count(x => x == true)`; (c) (b) plus operator sections (`count(> 5)`), a language change.
+Recommendation: (a). C++ `std::count` and Python `count` both take a value; one form per meaning keeps both readable.
+How to reverse it: one std overload and its cases.
+Meanwhile: (b).
+
+### stdlib: what does `topo` give on a cycle?
+From polish pass 1 (`topo-coalesce`): `topo(g) ?? -1` is rejected (the fallback must be `List<V>`); `?? [-1]` too, since `-1` is no `V`. Ryan expected a sentinel.
+Options: (a) keep `?List<V>`; callers write `if let order = topo(g): ... else: print(-1)`, and topo's doc page shows it; (b) a `topo_or(g, fallback)`.
+Recommendation: (a). The type says a cycle has no order; the example teaches it.
+How to reverse it: std/graph only.
+Meanwhile: (a), with the example on topo's page.
+
