@@ -1,6 +1,6 @@
 //! Ownership (spec chapter 5): `check` checks each item's bodies once where they are written,
 //! before link, reading its callees through their signatures (R7) and other bodies through
-//! their [`facts`]; `lend_marks` marks which values a body lends rather than moves, since link
+//! their [`facts`]; `mark_group` marks which values a body lends rather than moves, since link
 //! keys an instance by those marks; after link `lower` makes moves, copies, drops and pointer
 //! slots explicit and rejects nothing.
 use cpl_ir::ir::{sets, Arg, Expr, Func, Mode, Place, Stmt, Target, EK};
@@ -25,7 +25,7 @@ mod show;
 
 pub use facts::{BodyFacts, Facts, ItemFacts};
 pub use inputs::Cx;
-pub use lend::{mark as lend_marks, LendSig, LendSigs};
+pub use lend::{lent_copy, mark_group, mark_top, names_a_global, LendSig, LendSigs};
 
 /// The bodies of one item (a fn's body and the lambdas it makes, or the top level's), in
 /// declaration order, reading every other body through `facts`.

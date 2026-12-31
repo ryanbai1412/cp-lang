@@ -168,13 +168,14 @@ pub(crate) fn run_top(db: &Db, k: &RunKey) -> Result<check::BodyAnswer, DbError>
 }
 
 /// `marked_run_top(run)`: a run's top level lowered and marked lent where it lends
-/// ([`crate::mark_top`]).
+/// ([`cpl_own::mark_top`]).
 pub(crate) fn marked_run_top(db: &Db, k: &RunKey) -> Result<lower::Lowered, DbError> {
     let d = crate::db_items::DbItems::new(db, &k.scope);
     let t = db.get::<linked::RunTop>(k)?.0;
     let keyed = DbKeyed::scoped(db, k.scope.clone(), &k.build, k.tops);
     let mut low = lower::lower(&d, &t, k.build.checks, &k.values(db));
-    crate::mark_top(&d, &mut low, &keyed.lends());
+    let view = crate::inputs::OwnView(&d);
+    crate::own::mark_top(&view, &mut low.funcs, &mut low.globals, &keyed.lends());
     Ok(low)
 }
 

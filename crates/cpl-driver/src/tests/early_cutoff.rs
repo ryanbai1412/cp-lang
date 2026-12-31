@@ -122,13 +122,13 @@ fn only_a_body_naming_a_global_reads_the_top_levels_marks() {
     let lends = db.rows("lends").unwrap_or_default();
     assert!(!lends.is_empty() && !lends.iter().any(reads));
     let top = db.get::<crate::linked::LoweredTop>(&(root.clone(), build.clone()));
-    assert!(crate::marks::names_a_global(
+    assert!(crate::own::names_a_global(
         &mut top.unwrap().0.funcs.clone()
     ));
     for (_, key, low) in db.answers::<crate::linked::Lowered>() {
         let funcs = low.unwrap().map(|l| l.0.funcs.clone()).unwrap_or_default();
         assert!(
-            !crate::marks::names_a_global(&mut { funcs }),
+            !crate::own::names_a_global(&mut { funcs }),
             "{}",
             key.text()
         );

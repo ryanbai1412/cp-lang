@@ -129,7 +129,7 @@ impl Query for LoweredTop {
     }
 }
 
-/// The program's top level lowered and marked lent where it lends ([`crate::mark_top`]).
+/// The program's top level lowered and marked lent where it lends ([`cpl_own::mark_top`]).
 pub(super) fn marked_top(
     db: &Db,
     root: &FileId,
@@ -137,7 +137,9 @@ pub(super) fn marked_top(
 ) -> Result<crate::lower::Lowered, DbError> {
     let d = db.get::<Declared>(root)?.0;
     let mut top = (*db.get::<LoweredTop>(&(root.clone(), build.clone()))?.0).clone();
-    crate::mark_top(&*d, &mut top, &DbKeyed::program(db, root, build).lends());
+    let view = crate::inputs::OwnView(&*d);
+    let lends = DbKeyed::program(db, root, build).lends();
+    crate::own::mark_top(&view, &mut top.funcs, &mut top.globals, &lends);
     Ok(top)
 }
 

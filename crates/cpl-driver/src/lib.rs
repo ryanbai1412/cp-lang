@@ -18,7 +18,6 @@ mod index;
 mod inputs;
 pub mod interact;
 mod linked;
-mod marks;
 mod program;
 mod runs;
 mod said;
@@ -54,7 +53,6 @@ use cpl_ty::ty;
 use diag::kind_of;
 pub use diag::Kind;
 pub use diag::Unbuilt;
-use marks::{lend_marks, mark_top};
 pub use modules::Roots;
 use std::path::PathBuf;
 use view::Unit;
@@ -521,7 +519,8 @@ impl<'a> Reached<'a> {
     fn marked_in(&self, fs: &[ir::Func<ty::Ty>]) -> Vec<ir::Func<ty::Ty>> {
         let mut globals = self.marked.clone();
         let group = fs.iter().cloned();
-        lend_marks(self.items, group, &mut globals, &self.mutable, &self.lends).0
+        let d = inputs::OwnView(self.items);
+        own::mark_group(&d, group, &mut globals, &self.mutable, &self.lends).0
     }
     fn reached(
         &self,
@@ -623,7 +622,8 @@ impl inst::Reachable for Reached<'_> {
                 let shapes = self.lent.borrow().get(*c as usize)?.1.clone();
                 let a = keyed.body_answer(build, *g)?;
                 self.ask(&a.copies);
-                let l = marks::shaped(&*keyed.lowered_answer(build, *g)?, k, &shapes)?;
+                let mut l = (*keyed.lowered_answer(build, *g)?).clone();
+                l.funcs = vec![own::lent_copy(&l.funcs, k, &shapes)?];
                 Some(self.reached(Some(&l), &a.domains, &a.adds))
             }
             ir::FuncKey::Const(c) => {

@@ -17,7 +17,9 @@ use cpl_ir::ir::{
 use cpl_ty::ty::*;
 use std::collections::{BTreeMap, BTreeSet};
 
+mod group;
 mod shape;
+pub use group::{lent_copy, mark_group, mark_top, names_a_global};
 use shape::lent_shape;
 
 /// What a declared fn lends its callers: its parameter types as lowered, receiver first, its
@@ -41,7 +43,7 @@ pub trait LendSigs {
 /// copy's), each lambda through the fn it is written in; `globals` are the globals' types,
 /// marked where the group puts a lent value in one, and `mutable` says which are `var`s.
 /// Returns what each declared fn's body of the group lends its callers.
-pub fn mark(
+pub(crate) fn mark(
     d: &dyn Cx,
     funcs: &mut BTreeMap<FuncKey, Func<Ty>>,
     globals: &mut [Ty],

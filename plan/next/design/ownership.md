@@ -165,8 +165,9 @@ lent shape of each such param, as it keys a generic by its type arguments:
   type with more lent marks, the call records the argument's marks for that param (`FnRef::lent`,
   one entry per param, `None` where the written type stands). A `mut` or `var` param never takes
   one: a `mut` lend writes the caller's place whole, a `var` owns its argument.
-- **The shaped copy.** The driver's query `lent_copy(f, shapes)` takes `f`'s lowered body, gives
-  each shaped param local its marks and marks the body group again, so the marks follow the
+- **The shaped copy.** `cpl_own::lent_copy` takes `f`'s lowered body and gives each shaped
+  param local its marks; the driver asks for it per `(f, shapes)` and marks the body group again
+  (`cpl_own::mark_group`), so the marks follow the
   values (fields read, calls made, lambdas' captures) exactly as they follow a type argument.
   Link keys the copy `FuncKey::Lent(f, n)`, `n` the copy's number in the run, as it keys context
   copies.
