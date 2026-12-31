@@ -311,13 +311,34 @@ impl Infer<'_> {
             self.expr(&place, None);
             return inside(self, out);
         };
+        self.names_only(|cx| {
+            cx.expr(&place, None);
+        });
         if let (Some(i), VarRef::Global(g)) = (top, v) {
             self.tops.top_slots[i] = g;
         }
+        // `q` reads `p`'s slot, but is its own binding to the editor: an alias.
+        let row = Local {
+            name: q.clone(),
+            ..self.row(v).clone()
+        };
+        let (a, alias) = match v {
+            VarRef::Global(_) => {
+                self.tops.globals.push(row);
+                let a = self.tops.globals.len() - 1;
+                (VarRef::Global(a), a)
+            }
+            VarRef::Local(_) | VarRef::Named(_) => {
+                self.b.env.locals.push(row);
+                let a = self.b.env.locals.len() - 1;
+                (VarRef::Local(a), a)
+            }
+        };
+        self.b.env.aliases.insert(alias, id);
         if let Some(t) = &binder {
-            self.binds(v, t);
+            self.binds(a, t);
         }
-        self.scope().insert(q.clone(), id);
+        self.scope().insert(q.clone(), alias);
         let held = (later.iter())
             .rposition(|(_, s)| visit::mentions_any(s, &[&q]))
             .map_or(0, |k| k + 1);

@@ -48,6 +48,7 @@ impl Infer<'_> {
     pub(super) fn read_fact(&self, name: &str, v: VarRef) -> VarRef {
         let own = (self.b.env.scopes.iter().rev()).find_map(|s| s.get(name));
         match own.filter(|a| self.b.env.aliases.contains_key(a)) {
+            Some(a) if matches!(v, VarRef::Global(_)) => VarRef::Global(*a),
             Some(a) => VarRef::Local(*a),
             None => self.b.env.handed_from.get(&v).copied().unwrap_or(v),
         }
