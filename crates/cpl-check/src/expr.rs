@@ -1421,12 +1421,10 @@ impl Infer<'_> {
             };
             return mk(TK::Bin(BinOp::BitXor, Box::new(v), Box::new(ones)), t);
         }
-        if op == UnOp::Pos {
-            return self.unary_plus(&x, _want, span);
-        }
         let (want_t, kind): (Ty, fn(Box<TExpr>) -> TK) = match op {
             UnOp::Not => (Ty::Bool, TK::Not),
             UnOp::Neg => (Ty::Int, TK::Neg),
+            UnOp::Pos => return self.unary_plus(&x, _want, span),
             _ => {
                 self.err(span, Unbuilt::Operator);
                 (Ty::Int, TK::Neg)

@@ -77,6 +77,20 @@ if (await fix.isVisible()) {
   if (!fixed.startsWith("use std.graph.{odd_cycle}\n")) fails.push(`add-import button: got ${JSON.stringify(fixed)}`);
 } else fails.push("add-import button: no `add use` button on the unknown name");
 
+// Completion offers an std name outside the module's view, and picking it brings its `use`.
+await reset("domain V = 0..3\nlet g: [V]List<V> = [[1], [0, 2], [1]]\nprint(");
+await page.keyboard.press("ControlOrMeta+End");
+await page.keyboard.type("odd_cy");
+const offer = page.locator(".cm-tooltip-autocomplete li", { hasText: "odd_cycle" }).first();
+for (let i = 0; i < 40 && !(await offer.isVisible()); i++) await page.waitForTimeout(250);
+if (await offer.isVisible()) {
+  await offer.click();
+  await page.waitForTimeout(300);
+  const got = await text();
+  const fits = got.startsWith("use std.graph.{odd_cycle}\n") && got.includes("print(odd_cycle");
+  if (!fits) fails.push(`auto-import completion: got ${JSON.stringify(got)}`);
+} else fails.push("auto-import completion: `odd_cy` offers no `odd_cycle`");
+
 if (errors.length) fails.push(`page errors: ${errors.join("; ")}`);
 for (const f of fails) console.error(`editor-parity: ${f}`);
 console.log(`editor-parity: ${fails.length ? "FAIL" : "ok"}`);
