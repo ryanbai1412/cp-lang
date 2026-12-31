@@ -37,20 +37,20 @@ fn every_builtin_has_a_distinct_name_a_compiler_and_a_limit() {
         );
         assert!(p.warn_at() < p.source_limit);
     }
-    assert_eq!(builtin("generic").unwrap().warn_at(), 32 * 1024);
+    assert_eq!(builtin("generic").unwrap().warn_at(), 16 * 1024);
 }
 
 #[test]
-fn every_builtin_aims_and_warns_past_32_kb_and_stops_past_64_kb() {
+fn every_builtin_warns_past_16_kb_and_stops_past_32_kb() {
     for p in builtins() {
         assert_eq!(
             (p.warn_at(), p.aim(), p.limit()),
-            (32 * 1024, 32 * 1024, 64 * 1024),
+            (16 * 1024, 32 * 1024, 32 * 1024),
             "{}",
             p.name
         );
     }
-    let toml = "[judge.tiny]\nextends = \"generic\"\nsource_kb = 40\n";
+    let toml = "[judge.tiny]\nextends = \"generic\"\nsource_kb = 20\n";
     let tiny = resolve(
         &dir("tiny-limit", Some(toml)).join("a.cp"),
         "// judge: tiny\n",
@@ -59,7 +59,7 @@ fn every_builtin_aims_and_warns_past_32_kb_and_stops_past_64_kb() {
     .unwrap();
     assert_eq!(
         (tiny.warn_at(), tiny.aim(), tiny.limit()),
-        (20 * 1024, 32 * 1024, 40 * 1024)
+        (10 * 1024, 20 * 1024, 20 * 1024)
     );
 }
 
