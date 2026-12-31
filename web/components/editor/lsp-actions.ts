@@ -175,6 +175,16 @@ function decorations() {
 }
 
 /** The extensions, and `link` for a Ctrl+click to try before going to a definition. */
+// Each editable view's format command, for a toolbar's Format button.
+const formatters = new WeakMap<EditorView, () => void>();
+
+/** Formats `view`'s document as Shift-Alt-F does; false when it has no language server. */
+export function formatDocument(view: EditorView): boolean {
+  const f = formatters.get(view);
+  f?.();
+  return !!f;
+}
+
 export function lspActions(lsp: Lsp): { extension: Extension } {
   const at = (view: EditorView, pos = view.state.selection.main.head) => ({ position: lsp.toLsp(view, pos) });
   const span = (view: EditorView, r: Range) => {
@@ -345,6 +355,12 @@ export function lspActions(lsp: Lsp): { extension: Extension } {
     tokens.field,
     tokenPlugin,
     lsp.editable ? EditorState.allowMultipleSelections.of(true) : [],
+    lsp.editable
+      ? ViewPlugin.define((view) => {
+          formatters.set(view, () => void format(view));
+          return { destroy: () => formatters.delete(view) };
+        })
+      : [],
     keymap.of([
       ...foldKeymap,
       { key: "Shift-F12", run: run(references) },

@@ -1,0 +1,70 @@
+// Enforces site/R23 (handbook/guidelines/site-checklist.md): a site editor
+// edits as VS Code does by default. One row per behaviour a learner reaches for.
+import { base, done, open } from "./browser.mjs";
+
+const { page, errors } = await open();
+const fails = [];
+await page.emulateMedia({ colorScheme: "dark" });
+await page.goto(base + "/play", { waitUntil: "networkidle" });
+const editor = page.locator(".cm-content").first();
+const text = () => editor.evaluate((e) => e.cmView?.view?.state.doc.toString() ?? e.innerText);
+const reset = async (source) => {
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.insertText(source);
+  await page.keyboard.press("Escape");
+};
+const row = async (name, source, keys, want) => {
+  await reset(source);
+  await keys();
+  const got = (await text()).trimEnd();
+  if (got !== want) fails.push(`${name}: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
+};
+const selectAll = () => page.keyboard.press("ControlOrMeta+A");
+
+await row("( wraps the selection", "a + b", async () => (await selectAll(), await page.keyboard.type("(")), "(a + b)");
+await row("[ wraps the selection", "a", async () => (await selectAll(), await page.keyboard.type("[")), "[a]");
+await row("( closes itself", "", () => page.keyboard.type("f("), "f()");
+await row(") types over its pair", "", () => page.keyboard.type("f()"), "f()");
+await row("\" closes itself", "", () => page.keyboard.type('print("'), 'print("")');
+await row("Ctrl+/ toggles a comment", "let x = 1", () => page.keyboard.press("ControlOrMeta+/"), "// let x = 1");
+
+// The caret contrasts with the editor's background in the dark theme.
+await reset("let x = 1");
+await editor.click();
+const caret = await page.evaluate(() => {
+  const c = document.querySelector(".cm-cursor");
+  if (!c) return null;
+  const color = getComputedStyle(c).borderLeftColor;
+  let el = c.closest(".cm-editor");
+  let bg = "rgba(0, 0, 0, 0)";
+  while (el && /rgba\(.*, 0\)|transparent/.test(bg)) (bg = getComputedStyle(el).backgroundColor), (el = el.parentElement);
+  if (/rgba\(.*, 0\)|transparent/.test(bg)) bg = getComputedStyle(document.body).backgroundColor;
+  const ctx = document.createElement("canvas").getContext("2d");
+  const rgb = (c) => ((ctx.fillStyle = c), ctx.fillRect(0, 0, 1, 1), [...ctx.getImageData(0, 0, 1, 1).data]);
+  return { color, bg, rgb: [rgb(color), rgb(bg)] };
+});
+// Any CSS colour (rgb, lab, oklch...) as its luminance, read back from a canvas.
+const lum = (c) => {
+  const [r, g, b] = c;
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+if (!caret) fails.push("caret: no .cm-cursor drawn");
+else if (Math.abs(lum(caret.rgb[0]) - lum(caret.rgb[1])) < 100) fails.push(`caret: ${caret.color} on ${caret.bg} is hard to see`);
+
+// Format sits in the toolbar, as Shift+Alt+F does.
+await reset("let  x=1\nprint(x)");
+const format = page.getByRole("button", { name: "Format" }).first();
+let formatted = "";
+for (let i = 0; i < 30 && !formatted.startsWith("let x = 1"); i++) {
+  await format.click();
+  await page.waitForTimeout(500);
+  formatted = await text();
+}
+if (!formatted.startsWith("let x = 1")) fails.push(`Format: got ${JSON.stringify(formatted)}`);
+
+if (errors.length) fails.push(`page errors: ${errors.join("; ")}`);
+for (const f of fails) console.error(`editor-parity: ${f}`);
+console.log(`editor-parity: ${fails.length ? "FAIL" : "ok"}`);
+await page.close();
+done(fails.length ? 1 : 0);

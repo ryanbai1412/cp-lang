@@ -1,5 +1,6 @@
 'use client';
 
+import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { bracketMatching, HighlightStyle, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language';
 import { blockIndent, typedIndent } from './indent';
@@ -14,12 +15,13 @@ import {
   lineNumbers,
 } from '@codemirror/view';
 import { tags as t } from '@lezer/highlight';
-import { useEffect, useRef } from 'react';
+import { type MutableRefObject, useEffect, useRef } from 'react';
 import { severity } from '@/lib/cpl';
 import type { Placed } from '@/lib/lsp';
 import { cn } from '@/lib/utils';
 import { cpLanguage } from './cp-language';
 import { intelligence } from './intelligence';
+import { formatDocument } from './lsp-actions';
 
 const highlight = HighlightStyle.define([
   { tag: t.keyword, color: 'var(--cp-keyword)' },
@@ -94,9 +96,11 @@ export interface CodeEditorProps {
   prefix?: string;
   /** What the editor holds, for screen readers (site/R14). */
   label?: string;
+  /** Set to this editor's Format command (Shift-Alt-F) while it is mounted. */
+  formatRef?: MutableRefObject<(() => boolean) | null>;
 }
 
-export function CodeEditor({ value, onChange, onRun, readOnly, live = true, className, minHeight, checkOnLoad = false, prefix = '', label }: CodeEditorProps) {
+export function CodeEditor({ value, onChange, onRun, readOnly, live = true, className, minHeight, checkOnLoad = false, prefix = '', label, formatRef }: CodeEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const callbacks = useRef({ onChange, onRun });
@@ -116,6 +120,7 @@ export function CodeEditor({ value, onChange, onRun, readOnly, live = true, clas
         blockIndent,
         typedIndent,
         indentOnInput(),
+        closeBrackets(),
         cpLanguage,
         syntaxHighlighting(highlight),
         theme,
@@ -124,6 +129,7 @@ export function CodeEditor({ value, onChange, onRun, readOnly, live = true, clas
         keymap.of([
           { key: 'Mod-Enter', run: () => (callbacks.current.onRun?.(), true) },
           indentWithTab,
+          ...closeBracketsKeymap,
           ...defaultKeymap,
           ...historyKeymap,
         ]),
@@ -135,8 +141,13 @@ export function CodeEditor({ value, onChange, onRun, readOnly, live = true, clas
         minHeight ? EditorView.theme({ '.cm-content, .cm-gutter': { minHeight } }) : [],
       ],
     });
-    view.current = new EditorView({ state, parent: host.current! });
-    return () => view.current?.destroy();
+    const v = new EditorView({ state, parent: host.current! });
+    view.current = v;
+    if (formatRef) formatRef.current = () => formatDocument(v);
+    return () => {
+      if (formatRef?.current) formatRef.current = null;
+      v.destroy();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [readOnly, live, checkOnLoad, prefix]);
 

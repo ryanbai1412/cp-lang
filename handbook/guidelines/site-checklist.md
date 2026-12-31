@@ -109,6 +109,7 @@ A reader's edit to any editor on the site, in the playground, an example or a pr
 - 2026-11-23: first version, from the site guideline.
 - 2026-11-23: site/R9 to R11 from the invariants in the former `plan/domains/site/ARCHITECTURE.md`.
 - 2026-11-24: site/R22, module pages open with an outline.
+- 2026-12-30: site/R23 editor parity with VS Code and site/R24 std names link, from the first polish pass.
 
 ## site/R13: A shared link previews its page
 
@@ -189,3 +190,19 @@ Every std module page starts with what the module is for, the 3 to 5 entry point
 - **Why:** a reader new to a module wants the shape of it first, not every entry's table; Ryan: "i want smth progressive and some outline that's more high level".
 - **Example:** `std/segtree` opens with its purpose sentence, a "Start here" list (`SegTree`, `MergeSortTree`, `WaveletMatrix`, `SegTree2D`), then `SegTree(+, [1, 2, 3]).all == 6` as a runnable editor, then "Reference".
 - **Enforced by:** `crates/cpl-doc/src/tests.rs` (`every_std_module_opens_with_an_outline`) in the commit tier of any `std/` change; `web/scripts/gen-ref.mjs` again in the site build; `cpl-conform docs` runs each module example. The `//!` format is in `std/README.md`.
+
+## site/R23: A site editor edits as VS Code does
+
+Every editing key a learner brings from VS Code does the same thing in a site editor: a bracket or quote wraps the selection and closes itself, Ctrl+/ toggles a comment, Tab and Shift+Tab indent, Alt+click adds a cursor, Shift+Alt+F (and the toolbar's Format button) formats, and the caret stands out in both themes.
+
+- **Why:** a contestant's hands know VS Code; each key that does something else costs a correction and their trust in the editor. Ryan, 2026-12-30: "select within a row and then hitting ( should wrap", "really hard to see the cursor in dark mode".
+- **Example:** select `a + b`, type `(`, and the line reads `(a + b)`.
+- **Enforced by:** `web/tests/editor-parity.mjs`, one row per behaviour; a missing behaviour found in a polish pass (`research/polish/PROTOCOL.md`) becomes a row.
+
+## site/R24: Every std name in the docs is a link
+
+A code span in reference prose, a hover or a parameter table that is exactly an std item's name (`two_color`, `Prefix`, `Graph.directed`) links to its entry, without the author writing [`two_color`]; each std type in a parameter's or return type does too.
+
+- **Why:** a reader who meets a name wants its entry one click away; links an author must remember to write are the ones missing. Ryan, 2026-12-30: "two_color should be a link", "easy to click into the return type".
+- **Example:** in `bfs`'s entry, `Next<V>` in the parameter table links `Next`, and the *returns* row links its result type.
+- **Enforced by:** `web/scripts/gen-ref.mjs` (`autolinked`, `linkedType`), `web/scripts/links.mjs` for the targets.

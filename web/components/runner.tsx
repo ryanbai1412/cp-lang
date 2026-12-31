@@ -1,7 +1,7 @@
 'use client';
 
-import { Check, Copy, Hammer, Loader2, Play, RotateCcw, Share2, Square } from 'lucide-react';
-import { useCallback, useState } from 'react';
+import { AlignLeft, Check, Copy, Hammer, Loader2, Play, RotateCcw, Share2, Square } from 'lucide-react';
+import { useCallback, useRef, useState } from 'react';
 import { CodeEditor } from '@/components/editor/code-editor';
 import { type Status, StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
@@ -91,6 +91,7 @@ export function Runner({ source: initial, setup = '', stdin: initialStdin = '', 
   }, [program]);
 
   const share = typeof window === 'undefined' ? '' : encodeShare(program, stdin);
+  const format = useRef<(() => boolean) | null>(null);
 
   return (
     <div className={cn('not-prose overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm', className)}>
@@ -112,6 +113,9 @@ export function Runner({ source: initial, setup = '', stdin: initialStdin = '', 
             <Square /> Stop
           </Button>
         )}
+        <Button size="sm" variant="ghost" onClick={() => format.current?.()} title="Format (Shift+Alt+F)" aria-label="Format">
+          <AlignLeft />
+        </Button>
         <Button size="sm" variant="ghost" onClick={() => { setSource(initial); setStdin(initialStdin); }} title="Reset">
           <RotateCcw />
         </Button>
@@ -131,7 +135,7 @@ export function Runner({ source: initial, setup = '', stdin: initialStdin = '', 
           <pre tabIndex={0} className="mt-2 overflow-x-auto font-mono">{setup}</pre>
         </details>
       )}
-      <CodeEditor value={source} onChange={setSource} onRun={run} minHeight={editorHeight} className="border-b" checkOnLoad={checkOnLoad} prefix={setup} />
+      <CodeEditor value={source} onChange={setSource} onRun={run} minHeight={editorHeight} className="border-b" checkOnLoad={checkOnLoad} prefix={setup} formatRef={format} />
       {compact && initialStdin && (
         <details className="border-b px-3 py-2 text-xs">
           <summary className="cursor-pointer text-muted-foreground">Input ({stdin.trimEnd().split('\n').length} lines)</summary>
