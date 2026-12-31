@@ -29,12 +29,3 @@ content/practice/range-gcd/ref.cp@test6	error[E0302]: expected `Array<I, Int>`, 
 content/practice/range-gcd/ref.cp@test7	error[E0302]: expected `Array<I, Int>`, found `Array<I, 1..=1000000000>`
 content/practice/range-gcd/ref.cp@test8	error[E0302]: expected `Array<I, Int>`, found `Array<I, 1..=1000000000>`
 content/practice/range-gcd/ref.cp@test9	error[E0302]: expected `Array<I, Int>`, found `Array<I, 1..=1000000000>`
-content/practice/zero-sum/ref.cp	error[E0305]: `Counter<Int, Int>` has no `IndexedMut` impl, so `[]` on it is not a place
-content/practice/zero-sum/ref.cp@test1	error[E0305]: `Counter<Int, Int>` has no `IndexedMut` impl, so `[]` on it is not a place
-content/practice/zero-sum/ref.cp@test2	error[E0305]: `Counter<Int, Int>` has no `IndexedMut` impl, so `[]` on it is not a place
-content/practice/zero-sum/ref.cp@test3	error[E0305]: `Counter<Int, Int>` has no `IndexedMut` impl, so `[]` on it is not a place
-content/practice/zero-sum/ref.cp@test4	error[E0305]: `Counter<Int, Int>` has no `IndexedMut` impl, so `[]` on it is not a place
-content/practice/zero-sum/ref.cp@test5	error[E0305]: `Counter<Int, Int>` has no `IndexedMut` impl, so `[]` on it is not a place
-content/practice/zero-sum/ref.cp@test6	error[E0305]: `Counter<Int, Int>` has no `IndexedMut` impl, so `[]` on it is not a place
-content/practice/zero-sum/ref.cp@test7	error[E0305]: `Counter<Int, Int>` has no `IndexedMut` impl, so `[]` on it is not a place
-content/practice/zero-sum/ref.cp@test8	error[E0305]: `Counter<Int, Int>` has no `IndexedMut` impl, so `[]` on it is not a place
