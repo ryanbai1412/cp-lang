@@ -9578,6 +9578,7 @@ diagnostics/type-of-a-closure-is-not-a-fn-item.cp	check	next	pass	E0324: `type_o
 diagnostics/type-of-an-unknown-name.cp	check	next	pass	E0201: no `mxx` in scope
 diagnostics/type-used-as-a-value.cp	check	next	pass	E0201: `SparseTable` is a type, not a value = help: make a value with its constructor: `SparseTable(..)`
 diagnostics/unary-plus-on-a-string.cp	check	next	pass	E0302: unary `+` needs a number, but `s` is `Str`
+diagnostics/unknown-member-lists-related-first.cp	check	next	pass	E0203: `List<Int>` has no member `max_by` = help: its methods are `argmax`, `max`, `max_count`, `max_k`, `minmax`, `add`, `adjacent`, `adjacent_diff`, `all`, `a
 diagnostics/unknown-type.cp	check	next	pass	E0204: unknown type `DoesNotExist`
 diagnostics/upper-case-value-becomes-const.cp	check	next	pass	E0208: a value's name starts lowercase, not `N` = help: make it a `const`
 lib-ops-ranges/an-operator-value-over-range-cells-is-over-ints.cp	check	next	unbuilt	check: program:6:25: slice: `!` on a `Int`

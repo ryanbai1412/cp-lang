@@ -50,10 +50,13 @@ impl Infer<'_> {
             .collect()
     }
 
-    /// What `recv` offers in place of a member it lacks: its fields when it has any, else its
-    /// methods.
-    pub(super) fn members_listed(&mut self, recv: &Ty) -> Option<String> {
-        let offered = self.members_of(recv);
+    /// What `recv` offers in place of the member `lacked` it lacks: its fields when it has any,
+    /// else its methods, those sharing a word with `lacked` first (`max` and `argmax` for
+    /// `max_by`).
+    pub(super) fn members_listed(&mut self, recv: &Ty, lacked: &str) -> Option<String> {
+        let mut offered = self.members_of(recv);
+        let words: Vec<&str> = (lacked.split('_')).filter(|w| w.len() >= 3).collect();
+        offered.sort_by_key(|o| !words.iter().any(|w| o.name.contains(w)));
         let shown = (offered.iter()).filter(|o| !o.name.starts_with('_'));
         let (fields, methods): (Vec<&Offered>, Vec<&Offered>) =
             shown.partition(|o| matches!(o.to, Resolution::Field { .. }));
