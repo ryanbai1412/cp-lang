@@ -44,3 +44,11 @@ impl ModuleAnswer {
         }
     }
 }
+
+impl cpl_base::show::Show for ModuleAnswer {
+    fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
+        out.field("name", cpl_base::log::Val::Text(self.name.clone()));
+        out.count("exports", self.exports.len());
+        out.count("errors", self.errors.len());
+    }
+}

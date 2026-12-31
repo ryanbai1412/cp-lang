@@ -4,7 +4,9 @@
 pub mod host;
 pub mod items;
 pub mod queries;
+mod std_answers;
 mod std_decls;
+pub use std_answers::*;
 pub use std_decls::*;
 
 use crate::answered::answered;
@@ -240,11 +242,12 @@ impl Input for StdKeysSalt {
     const NAME: &'static str = "StdKeysSalt";
 }
 
-/// Sets `db`'s std to `texts`, by module name, the core first.
+/// Sets `db`'s std to `texts`, by module name, the core first, its ids hashed at salt 0.
 pub fn set_std(db: &Db, texts: &[(String, Arc<str>)]) -> Result<(), DbError> {
     for (name, text) in texts {
         db.set_durable::<Source>(std_file(name), text.clone())?;
     }
+    db.set_durable::<StdKeysSalt>((), 0)?;
     db.set_durable::<StdModules>((), texts.iter().map(|(n, _)| n.clone()).collect())
 }
 

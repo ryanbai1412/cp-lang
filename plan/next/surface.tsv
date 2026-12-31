@@ -190,6 +190,7 @@ crates/cpl-driver/src/front.rs	struct StdModules
 crates/cpl-driver/src/front.rs	struct StdParsed
 crates/cpl-driver/src/front.rs	struct StdRead
 crates/cpl-driver/src/front.rs	struct StdUses
+crates/cpl-driver/src/front.rs	use std_answers::*
 crates/cpl-driver/src/front.rs	use std_decls::*
 crates/cpl-driver/src/front/host.rs	fn libs
 crates/cpl-driver/src/front/host.rs	fn std_texts
@@ -215,8 +216,13 @@ crates/cpl-driver/src/front/queries.rs	fn loaded
 crates/cpl-driver/src/front/queries.rs	struct DeclInputsOf
 crates/cpl-driver/src/front/queries.rs	struct Declared
 crates/cpl-driver/src/front/queries.rs	struct StdDeclared
+crates/cpl-driver/src/front/std_answers.rs	struct StdDecls
+crates/cpl-driver/src/front/std_answers.rs	struct StdItemRows
+crates/cpl-driver/src/front/std_answers.rs	struct StdLibAnswers
+crates/cpl-driver/src/front/std_answers.rs	struct StdModuleAnswer
+crates/cpl-driver/src/front/std_answers.rs	struct StdSignature
+crates/cpl-driver/src/front/std_decls.rs	struct StdCollected
 crates/cpl-driver/src/front/std_decls.rs	struct StdComponents
-crates/cpl-driver/src/front/std_decls.rs	struct StdDecls
 crates/cpl-driver/src/front/std_decls.rs	struct StdFixed
 crates/cpl-driver/src/front/std_decls.rs	struct StdRecords
 crates/cpl-driver/src/front/std_decls.rs	struct StdVariadics
@@ -567,7 +573,7 @@ crates/cpl-items/src/decls.rs	struct TraitRef
 crates/cpl-items/src/decls.rs	struct Unimplemented
 crates/cpl-items/src/decls.rs	type View
 crates/cpl-items/src/decls.rs	use bounds::FieldBound
-crates/cpl-items/src/decls.rs	use collect::LayerFacts
+crates/cpl-items/src/decls.rs	use collect::{LayerFacts, LibAnswers}
 crates/cpl-items/src/decls.rs	use collect::{body_of, collect, factor_name, prepare, prepare_renumbered, Prepared}
 crates/cpl-items/src/decls.rs	use collect::{prepare_by_groups, prepare_group, under, Cx}
 crates/cpl-items/src/decls.rs	use context::{ContextDecl, CtxField}
@@ -608,9 +614,10 @@ crates/cpl-items/src/decls/collect.rs	fn prepare
 crates/cpl-items/src/decls/collect.rs	fn prepare_read
 crates/cpl-items/src/decls/collect.rs	fn prepare_renumbered
 crates/cpl-items/src/decls/collect.rs	struct Prepared
-crates/cpl-items/src/decls/collect.rs	use loaded::LayerFacts
+crates/cpl-items/src/decls/collect.rs	use loaded::{LayerFacts, LibAnswers}
 crates/cpl-items/src/decls/collect.rs	use merge::{prepare_by_groups, prepare_group, under, Cx}
 crates/cpl-items/src/decls/collect/loaded.rs	struct LayerFacts
+crates/cpl-items/src/decls/collect/loaded.rs	struct LibAnswers
 crates/cpl-items/src/decls/collect/merge.rs	fn prepare_by_groups
 crates/cpl-items/src/decls/collect/merge.rs	fn prepare_group
 crates/cpl-items/src/decls/collect/merge.rs	fn under

@@ -2,12 +2,14 @@
 //! the groups themselves (`std_components`).
 use super::*;
 
-/// `std_decls()`: std's declarations, prepared from every module's `std_read` in one pass.
-pub struct StdDecls;
-impl Query for StdDecls {
+/// `std_collected()`: std's declarations, prepared from every module's `std_read` in one pass:
+/// what std's answers ([`StdSignature`] and the rest) read until each is its own query (items.md
+/// I7).
+pub struct StdCollected;
+impl Query for StdCollected {
     type Key = ();
     type Value = Shared<cpl_items::decls::Prepared>;
-    const NAME: &'static str = "std_decls";
+    const NAME: &'static str = "std_collected";
     const STAGE: Topic = Topic::Decls;
     fn compute(
         db: &Computing<Self>,

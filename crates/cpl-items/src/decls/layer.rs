@@ -246,6 +246,10 @@ impl<I: Numbered, T> Keyed<I, T> {
             ..Keyed::default()
         }
     }
+    /// The salt its ids are hashed with.
+    pub fn salt(&self) -> u64 {
+        self.ids.salt()
+    }
     /// The layer's modules, in the order `by_place` puts their rows.
     pub fn place(&mut self, modules: &[String]) {
         self.places = modules.into();

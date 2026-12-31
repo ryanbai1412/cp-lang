@@ -569,8 +569,21 @@ A3's steps toward loading std from its answers (settled 12-31, before the code):
   forms are made again from the shapes (`record_forms`, which collecting calls too). Whole std
   keeps no `read`: only std's groups read it. `std_loaded_from_its_written_answers_is_std` writes
   and reads back every answer first, so it is what a load will make.
-- (f) A3's export writes (a)-(e) through `cpl-persist` and `Db::preload` reads them; `signature`
-  and `module_index` become the queries the export reads.
+- (f) The queries, done: `std_signature(item)`, `std_module_answer(m)` and `std_lib_answers()`
+  (`LibAnswers`: the items, the module count, the rows' syntax, (c) and `LayerFacts`) read std
+  made in one pass (`std_collected`) and are what A3 exports; `std_decls` is `Prepared::loaded`
+  over them in every build, so a load and a build make std one way. `set_std` sets
+  `StdKeysSalt` to 0 durably, so std's answers read only durable inputs.
+  `std_preloaded_from_its_answers_reads_no_std_source` exports them, preloads them into a fresh
+  database and makes std's declarations equal with no std module parsed or read. They are std's
+  only until A3a keys them by library (std-artifact.md decision 2); at I7 each computes from its
+  item or module and `std_collected` goes. Until (g) loads them, a cold build makes std both ways
+  (about 90 ms more in release on `print(1)`), so (f) lands with (g). `std_decls` panics on answers
+  that do not make std: computed ones disagreeing is a compiler bug, and (g) runs `Prepared::loaded`
+  on an artifact's answers before preloading them, so a bad artifact is rejected, never loaded.
+- (g) The artifact: the three sections and their reads written through `cpl-persist`, read back
+  and preloaded in one `Db::write` (std-artifact.md section 6), then the test harness and the
+  CLI cache (A5) load it.
 
 The checker's K8 (check.md section 8) is I3–I6. The library artifact is specified in
 `std-artifact.md` (migration steps p1.11 and p1.12, after I6); library items carry a `LibId`.

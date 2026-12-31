@@ -18,6 +18,8 @@ use crate::ty::Ty;
 
 #[derive(Clone, PartialEq, Default)]
 pub struct LibFacts {
+    /// The salt its ids are hashed with: 0 but in a renumbering test.
+    pub salt: u64,
     pub core: Option<ModId>,
     pub of_std: Vec<bool>,
     pub seen: Vec<bool>,
@@ -72,6 +74,7 @@ impl LibFacts {
         let mut dom_seen: Vec<DomId> = d.dom_seen.iter().cloned().collect();
         dom_seen.sort();
         LibFacts {
+            salt: d.fns.salt(),
             core: d.core,
             of_std: d.of_std.clone(),
             seen: d.seen.clone(),

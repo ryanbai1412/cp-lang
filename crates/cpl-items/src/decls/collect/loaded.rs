@@ -2,6 +2,7 @@
 //! reads of it beside its declarations, written with no map and no tree.
 use super::layer::Layer;
 use super::{Answers, BadAnswers, Decls, Form, ModId, Named, Prepared, Reader};
+use super::{ItemRows, LibFacts, ModuleAnswer, Signature};
 use crate::sym::Syms;
 use crate::syntax_ref::Syntax;
 use cpl_base::ids::ItemId;
@@ -136,4 +137,69 @@ pub(super) fn record_forms(
     fs.extend((crate::records::row_traits(rows, syms, span).into_iter()).map(Form::Trait));
     fs.extend((crate::records::without_traits(forms, syms, span).into_iter()).map(Form::Trait));
     fs.into_iter().map(|f| (at.clone(), f)).collect()
+}
+
+/// What loading a library reads once, beside its items' signatures and its modules' answers.
+#[derive(Clone, PartialEq, Default)]
+pub struct LibAnswers {
+    /// The items whose signatures make it, in item order.
+    pub items: Vec<ItemId>,
+    /// How many modules it has: its module answers are `0..modules`.
+    pub modules: usize,
+    /// The syntax its rows name.
+    pub syntax: Syntax,
+    pub facts: LibFacts,
+    pub layer: LayerFacts,
+}
+
+impl LibAnswers {
+    /// `p`'s, made of the modules `mods`.
+    pub fn of(p: &Prepared, mods: &[crate::modules::Module]) -> LibAnswers {
+        LibAnswers {
+            items: ItemRows::of(&p.d).items().cloned().collect(),
+            modules: p.d.module_names.len(),
+            syntax: p.d.syntax.clone(),
+            facts: LibFacts::of(&p.d),
+            layer: LayerFacts::of(p, mods),
+        }
+    }
+}
+
+impl Prepared {
+    /// The library `lib` says, with `items`' signatures (in `lib.items` order) and `modules`'
+    /// answers.
+    pub fn loaded(
+        lib: &LibAnswers,
+        items: &[(ItemId, Arc<Signature>)],
+        modules: &[ModuleAnswer],
+    ) -> Result<Prepared, BadAnswers> {
+        if !(items.iter().map(|(i, _)| i)).eq(&lib.items) {
+            return Err(BadAnswers("the signatures are not its items'".into()));
+        }
+        if modules.len() != lib.modules {
+            return Err(BadAnswers(format!(
+                "{} module answers for {} modules",
+                modules.len(),
+                lib.modules
+            )));
+        }
+        let answers = Answers {
+            syntax: lib.syntax.clone(),
+            items,
+            modules,
+            facts: &lib.facts,
+        };
+        Prepared::rebuilt(answers, &lib.layer)
+    }
+}
+
+impl cpl_base::show::Show for LibAnswers {
+    fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
+        out.count("items", self.items.len());
+        out.count("modules", self.modules);
+        out.count(
+            "rule_items",
+            self.layer.rule_items.iter().map(Vec::len).sum(),
+        );
+    }
 }

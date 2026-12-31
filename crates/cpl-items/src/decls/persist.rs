@@ -1,8 +1,8 @@
 //! How a declaration row is written to a library artifact (items.md A3; std-artifact.md
 //! section 7): every row type and what it holds, field by field, beside one another.
 use super::{
-    Absent, DecoratorWord, FnFacts, LayerFacts, LibFacts, ModuleAnswer, Roles, RowOrder,
-    StructFacts, Sugar, TraitFacts, UseWord,
+    Absent, DecoratorWord, FnFacts, LayerFacts, LibAnswers, LibFacts, ModuleAnswer, Roles,
+    RowOrder, StructFacts, Sugar, TraitFacts, UseWord,
 };
 use super::{
     AliasDecl, AliasId, Body, ConstId, ContextDecl, ContextId, CoreType, CtxField, FieldBound,
@@ -345,6 +345,7 @@ impl cpl_persist::Decode for DecoratorWord {
     }
 }
 persist!(LibFacts {
+    salt,
     core,
     of_std,
     seen,
@@ -374,6 +375,14 @@ persist!(LibFacts {
     errors,
     names,
     order,
+});
+
+persist!(LibAnswers {
+    items,
+    modules,
+    syntax,
+    facts,
+    layer,
 });
 
 persist!(LayerFacts {

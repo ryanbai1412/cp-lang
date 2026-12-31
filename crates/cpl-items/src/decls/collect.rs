@@ -14,7 +14,7 @@ use cpl_syntax::ast::AstNode as _;
 mod loaded;
 mod merge;
 mod rules;
-pub use loaded::LayerFacts;
+pub use loaded::{LayerFacts, LibAnswers};
 mod top_values;
 mod top_vars;
 pub use merge::{prepare_by_groups, prepare_group, under, Cx};

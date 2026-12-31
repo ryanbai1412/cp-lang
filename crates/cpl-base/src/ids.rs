@@ -303,6 +303,10 @@ impl<K: Clone + Eq + std::hash::Hash> PartialEq for Interner<K> {
 
 impl<K: Clone + Eq + std::hash::Hash> Interner<K> {
     /// One whose numbers are all others: a test's renumbering.
+    /// The salt its numbers are hashed with.
+    pub fn salt(&self) -> u64 {
+        self.salt
+    }
     pub fn salted(salt: u64) -> Self {
         Interner {
             salt,

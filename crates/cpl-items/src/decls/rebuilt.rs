@@ -37,8 +37,9 @@ fn table<I: Numbered, T: Clone>(
     order: &[I],
     mut rows: Rows<'_, T>,
     places: &[String],
+    salt: u64,
 ) -> Result<Keyed<I, T>, BadAnswers> {
-    let mut k: Keyed<I, T> = Keyed::counted(0);
+    let mut k: Keyed<I, T> = Keyed::counted(salt);
     k.place(places);
     for &i in order {
         let Some((item, row)) = rows.remove(&i.no().0) else {
@@ -149,7 +150,7 @@ impl Decls {
                         }
                     }
                 }
-                self.$field = table($what, &order.$field, rows, &places)?;
+                self.$field = table($what, &order.$field, rows, &places, a.facts.salt)?;
             }};
         }
         keyed!(fns, "fns");
