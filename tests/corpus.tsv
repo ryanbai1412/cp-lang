@@ -1039,7 +1039,7 @@ corpus/problems/ioi96p1/dream.cp	check	next	reject	E0302: expected `Range<I>`, f
 corpus/problems/ioi99p2/port.cp	check	next	pass		
 corpus/problems/ioi99p6/port.cp	check	next	pass		
 corpus/problems/joi16fp2/port.cp	check	next	reject	E0302: expected `[E]1..=stations`, found `[E]a range with run-time ends`	2 E0302
-corpus/problems/joi16op3/port.cp	check	next	reject	E0301: a `(Int, Int, 0..=2)` indexes a `[(0..=n, 0..=limit, 0..=2)]` array: index it with a `(0..=n, 0..=limit, 0..=2)`	9 E0301 E0302
+corpus/problems/joi16op3/port.cp	check	next	reject	E0301: a `(Int, Int, 0..=2)` indexes a `[(0..=n, 0..=limit, 0..=2)]` array: index it with a `(0..=n, 0..=limit, 0..=2)`	8 E0301
 corpus/problems/mccc3j3/port.cp	check	next	pass		
 corpus/problems/mccc3j4/port.cp	check	next	pass		
 corpus/problems/mccc3j5/port.cp	check	next	pass		
