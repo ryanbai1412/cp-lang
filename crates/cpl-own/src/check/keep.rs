@@ -42,11 +42,11 @@ enum Src {
 
 type Srcs = BTreeSet<Src>;
 
-/// When storage dies: its block depth, then declaration order (later in a block dies first).
+/// When storage dies: with its block. Order within a block doesn't matter (decision 760): there
+/// are no destructors, and a lend freezes its sources while the storage holding it lives.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 struct Life {
     depth: usize,
-    birth: usize,
 }
 
 pub(super) struct Keep<'a> {
@@ -57,7 +57,6 @@ pub(super) struct Keep<'a> {
     /// Whether this is the file body or its multitest case, whose top-level variables are its own.
     main: bool,
     depth: usize,
-    births: usize,
     life: BTreeMap<Var, Life>,
     /// What each variable's value borrows from; absent when it borrows nothing.
     from: BTreeMap<Var, Srcs>,
@@ -117,7 +116,6 @@ impl<'a> Keep<'a> {
             f,
             main: matches!(f.key, FuncKey::Main | FuncKey::Case),
             depth: 0,
-            births: 0,
             life: BTreeMap::new(),
             from: BTreeMap::new(),
             lends_out,
@@ -139,7 +137,7 @@ impl<'a> Keep<'a> {
             errors: Vec::new(),
         };
         for (n, &(l, m)) in f.params.iter().enumerate() {
-            k.life.insert(Var::Local(l), Life { depth: 0, birth: 0 });
+            k.life.insert(Var::Local(l), Life { depth: 0 });
             if n < f.n_captures || m == Mode::Read {
                 k.from
                     .insert(Var::Local(l), BTreeSet::from([Src::Caller(l)]));
@@ -160,12 +158,7 @@ impl<'a> Keep<'a> {
         self.depth -= 1;
     }
     fn born(&mut self, v: Var, depth: usize) -> Life {
-        self.births += 1;
-        let l = Life {
-            depth,
-            birth: self.births,
-        };
-        *self.life.entry(v).or_insert(l)
+        *self.life.entry(v).or_insert(Life { depth })
     }
     fn stmt(&mut self, s: &Stmt<Ty>) {
         self.live(s);
@@ -319,10 +312,11 @@ impl<'a> Keep<'a> {
                 return;
             }
         }
-        let at = self.life.get(&v).copied().unwrap_or(Life {
-            depth: self.depth,
-            birth: 0,
-        });
+        let at = self
+            .life
+            .get(&v)
+            .copied()
+            .unwrap_or(Life { depth: self.depth });
         let short = srcs.iter().find(|s| match s {
             Src::Caller(_) | Src::Static => false,
             Src::Caps(Var::Local(l)) if self.param(*l).is_some() => false,
@@ -341,7 +335,7 @@ impl<'a> Keep<'a> {
         let Some(&s) = self.life.get(&v) else {
             return false;
         };
-        s.depth > at.depth || (s.depth == at.depth && s.birth > at.birth)
+        s.depth > at.depth
     }
     fn set(&mut self, v: Var, srcs: Srcs, whole: bool) {
         // A value lives as long as itself: what its own fns capture is already its own.
@@ -599,7 +593,7 @@ impl<'a> Keep<'a> {
             // at each call: it may change between uses (R05.10.14).
             EK::MakeClosure(xs) => (xs.iter())
                 .flat_map(|x| match &x.kind {
-                    EK::Lent(p) | EK::AddrOf(p) => caps::captured(self.view(p)),
+                    EK::Lent(p) | EK::AddrOf(p) => self.capture(p),
                     EK::Int(_)
                     | EK::TypeValue(_)
                     | EK::F64(_)

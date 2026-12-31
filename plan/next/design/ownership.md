@@ -299,8 +299,10 @@ lent-shape copies of 3b.1 (`FuncKey::Lent`, `lent_copy`), `lent_slot`, and the l
 (section 3c); 7 rows misplace E0602 at the loop header (fixed by step 6 reporting at the access);
 2 rule ids lack cases (`05.2.4`, `05.11.2`); 2 WIP branches of one commit each.
 
-Today vs this design, per step: kinds by right side (757) unbuilt; last-use capture moves (759)
-unbuilt; order-free storage (760) unbuilt; library top-level `var` (761) unbuilt; legality on
+Today vs this design, per step: kinds by right side (757) unbuilt for `mut` lend bindings;
+last-use capture moves (759) reversed by 768 (closures use variables in place, so a capture's
+sources include the variable); order-free storage (760) built in `keep`, where storage dies with
+its block; library top-level `var` (761) built as E0611; legality on
 generic bodies (755) split between `lend.rs` (pre-link) and `inst.rs` (post-link, 1,910 lines),
 which moves wholly into `check`; `pointers.rs`, `drops.rs` map onto `lower` (b) and (c).
 

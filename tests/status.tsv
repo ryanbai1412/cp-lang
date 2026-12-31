@@ -4178,7 +4178,7 @@ core-05/closure-b-lent-result-reads-live.cp	run	canonical	pass
 core-05/closure-b-lent-result-reads-live.cp	run	cpp	pass	
 core-05/closure-b-lent-result-reads-live.cp	run	engine	pass	
 core-05/closure-b-lent-result-reads-live.cp	run	interp	pass	
-core-05/closure-b-loop-item-closure-escapes.cp	check	next	pass	E0603: a value that borrows `$list` would be stored in `fs`, which outlives it; store a `.clone()`
+core-05/closure-b-loop-item-closure-escapes.cp	check	next	pass	E0603: a value that borrows `row` would be stored in `fs`, which outlives it; store a `.clone()`
 core-05/closure-b-move-cannot-take-a-param.cp	check	next	pass	E0603: `keep` would return `xs`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
 core-05/closure-b-move-closure-cannot-write.cp	check	next	pass	E0609: `c` belongs to this `move` closure, which only reads what it owns; keep changing state in a struct with a `mut` method (R05.10.15)
 core-05/closure-b-move-closure-has-no-clone.cp	check	next	pass	E0606: fn values implement no trait, so they have no `clone`: one with no heap captures copies as it is; make an owning one again where a second is needed (R05.
@@ -4592,7 +4592,11 @@ core-05/lent-optional-unwrap-into-var-keeps-the-loan.cp	check	next	pass	E0602: `
 core-05/lent-optional-unwrap-keeps-the-loan.cp	check	next	pass	E0602: `b` is written here, but `d` borrows it and is used after; use `d` first or write a `.clone()`
 core-05/lent-optional-unwrapped-later-keeps-the-loan.cp	check	next	pass	E0602: `b` is written here, but `d` borrows it and is used after; use `d` first or write a `.clone()`
 core-05/lent-source-not-moved.cp	check	next	pass	E0602: `a` is moved here, but `w` borrows it and is used after; use `w` first or write a `.clone()`
-core-05/lent-storage-declared-before-its-source.cp	check	next	wrong-reject	own: program:10:16: E0603: a value that borrows `s` would be stored in `words`, which outlives it; store a `.clone()`
+core-05/lent-storage-declared-before-its-source.cp	check	next	pass	
+core-05/lent-storage-declared-before-its-source.cp	run	canonical	pass	
+core-05/lent-storage-declared-before-its-source.cp	run	engine	pass	
+core-05/lent-storage-declared-before-its-source.cp	run	interp	pass	
+core-05/lent-storage-outlives-a-source-in-an-inner-block.cp	check	next	pass	E0603: a value that borrows `a` would be stored in `ps`, which outlives it; store a `.clone()`
 core-05/lent-through-a-recursive-pair-other-order.cp	check	next	pass	
 core-05/lent-through-a-recursive-pair-other-order.cp	run	canonical	pass	
 core-05/lent-through-a-recursive-pair-other-order.cp	run	cpp	pass	
@@ -13538,7 +13542,10 @@ ownership/fn-named-assign-after.cp	run	canonical	pass
 ownership/fn-named-assign-after.cp	run	cpp	pass	
 ownership/fn-named-assign-after.cp	run	engine	pass	
 ownership/fn-named-assign-after.cp	run	interp	pass	
-ownership/fn-named-assign-before.cp	check	next	pass	E0603: a value that borrows `a` would be stored in `w`, which outlives it; store a `.clone()`
+ownership/fn-named-assign-before.cp	check	next	pass	
+ownership/fn-named-assign-before.cp	run	canonical	pass	
+ownership/fn-named-assign-before.cp	run	engine	pass	
+ownership/fn-named-assign-before.cp	run	interp	pass	
 ownership/fn-named-let.cp	check	next	pass	
 ownership/fn-named-let.cp	run	canonical	pass	
 ownership/fn-named-let.cp	run	cpp	pass	
@@ -13550,7 +13557,10 @@ ownership/fn-named-push-after.cp	run	canonical	pass
 ownership/fn-named-push-after.cp	run	cpp	pass	
 ownership/fn-named-push-after.cp	run	engine	pass	
 ownership/fn-named-push-after.cp	run	interp	pass	
-ownership/fn-named-push-before.cp	check	next	pass	E0603: a value that borrows `a` would be stored in `ps`, which outlives it; store a `.clone()`
+ownership/fn-named-push-before.cp	check	next	pass	
+ownership/fn-named-push-before.cp	run	canonical	pass	
+ownership/fn-named-push-before.cp	run	engine	pass	
+ownership/fn-named-push-before.cp	run	interp	pass	
 ownership/fn-named-var.cp	check	next	pass	
 ownership/fn-named-var.cp	run	canonical	pass	
 ownership/fn-named-var.cp	run	cpp	pass	
@@ -13587,7 +13597,10 @@ ownership/top-named-assign-after.cp	run	canonical	pass
 ownership/top-named-assign-after.cp	run	cpp	pass	
 ownership/top-named-assign-after.cp	run	engine	pass	
 ownership/top-named-assign-after.cp	run	interp	pass	
-ownership/top-named-assign-before.cp	check	next	pass	E0603: a value that borrows `a` would be stored in `w`, which outlives it; store a `.clone()`
+ownership/top-named-assign-before.cp	check	next	pass	
+ownership/top-named-assign-before.cp	run	canonical	pass	
+ownership/top-named-assign-before.cp	run	engine	pass	
+ownership/top-named-assign-before.cp	run	interp	pass	
 ownership/top-named-let.cp	check	next	pass	
 ownership/top-named-let.cp	run	canonical	pass	
 ownership/top-named-let.cp	run	cpp	pass	
@@ -13598,7 +13611,10 @@ ownership/top-named-push-after.cp	run	canonical	pass
 ownership/top-named-push-after.cp	run	cpp	pass	
 ownership/top-named-push-after.cp	run	engine	pass	
 ownership/top-named-push-after.cp	run	interp	pass	
-ownership/top-named-push-before.cp	check	next	pass	E0603: a value that borrows `a` would be stored in `ps`, which outlives it; store a `.clone()`
+ownership/top-named-push-before.cp	check	next	pass	
+ownership/top-named-push-before.cp	run	canonical	pass	
+ownership/top-named-push-before.cp	run	engine	pass	
+ownership/top-named-push-before.cp	run	interp	pass	
 ownership/top-named-var.cp	check	next	pass	
 ownership/top-named-var.cp	run	canonical	pass	
 ownership/top-named-var.cp	run	cpp	pass	

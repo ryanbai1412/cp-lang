@@ -777,6 +777,7 @@ core-05/closure-b-lends-fn-type-set-lends.cp	60	3	60
 core-05/closure-b-lends-fn-type-sort-key.cp	64	3	64
 core-05/closure-b-lent-result-keeps-capture-lent.cp	40	3	40
 core-05/closure-b-lent-result-reads-live.cp	40	3	40
+core-05/closure-b-loop-item-closure-escapes.cp	16	3	16
 core-05/closure-b-move-closures-in-a-list.cp	49	3	49
 core-05/closure-b-move-copies-plain-var.cp	28	1	28
 core-05/closure-b-move-is-a-word-only-before-a-lambda.cp	28	1	28
@@ -854,6 +855,7 @@ core-05/lends-rest-of-block-returns.cp	53	2	53
 core-05/lends-result-struct-parser.cp	32	1	32
 core-05/lent-key-pushed-into-a-local-list.cp	42	2	42
 core-05/lent-optional-unwrap-ends-at-last-use.cp	38	2	38
+core-05/lent-storage-declared-before-its-source.cp	72	2	72
 core-05/lent-through-a-recursive-pair-other-order.cp	52	2	52
 core-05/lent-through-a-recursive-pair.cp	52	2	52
 core-05/lent-var-reassigned-from-itself.cp	58	2	58
@@ -2512,16 +2514,20 @@ next/t27_cap_ref.cp	34	2	34
 next/t28_cap_ref2.cp	28	1	28
 next/t29_cap_stale.cp	29	1	29
 ownership/fn-named-assign-after.cp	47	2	47
+ownership/fn-named-assign-before.cp	47	2	47
 ownership/fn-named-let.cp	45	2	45
 ownership/fn-named-push-after.cp	53	3	53
+ownership/fn-named-push-before.cp	53	3	53
 ownership/fn-named-var.cp	45	2	45
 ownership/fn-param-assign-after.cp	47	2	47
 ownership/fn-param-let.cp	45	2	45
 ownership/fn-param-push-after.cp	53	3	53
 ownership/fn-param-var.cp	45	2	45
 ownership/top-named-assign-after.cp	46	2	46
+ownership/top-named-assign-before.cp	46	2	46
 ownership/top-named-let.cp	44	2	44
 ownership/top-named-push-after.cp	52	3	52
+ownership/top-named-push-before.cp	52	3	52
 ownership/top-named-var.cp	44	2	44
 std-algebra/a-group-with-a-one-sided-identity-breaks-its-laws.cp	35	3	35
 std-algebra/a-group-with-a-one-sided-inverse-breaks-its-laws.cp	35	3	35

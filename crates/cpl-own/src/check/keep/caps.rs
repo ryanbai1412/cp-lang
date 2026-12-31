@@ -6,6 +6,21 @@ use cpl_ir::ir::{Arg, Expr, Mode, Place, Target, EK};
 use cpl_ty::ty::Ty;
 
 impl Keep<'_> {
+    /// What a closure's lent capture of `p` borrows: the captured variable itself, which the
+    /// closure uses in place and so can't outlive (decision 768), and what that variable holds.
+    pub(super) fn capture(&self, p: &Place<Ty>) -> Srcs {
+        let mut srcs = captured(self.view(p));
+        match root(self.b, p) {
+            Some(v @ Var::Local(l)) if !self.temp(l) && self.param(l).is_none() => {
+                srcs.insert(Src::Caps(v));
+            }
+            Some(v @ Var::Global(_)) if self.main => {
+                srcs.insert(Src::Caps(v));
+            }
+            Some(Var::Local(_) | Var::Global(_)) | None => {}
+        }
+        srcs
+    }
     /// What the result of a call with no `lends` borrows: what its `var` arguments take, and
     /// what the fns among the others capture when the result can hold a fn.
     pub(super) fn called(&self, t: &Target<Ty>, args: &[Arg<Ty>], ty: &Ty) -> Srcs {

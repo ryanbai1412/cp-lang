@@ -7,7 +7,8 @@ order of storage and source, and the scope (file body or fn body). The
 expected verdict comes from the rules, computed here, not from the compiler:
 
 - R05.7.8: storage may keep a lent value if it dies no later than every
-  source, so storage declared before its source can't (E0603);
+  source: it is in the same block as the source or a nested one, in either
+  order (decision 760);
 - R05.7.9: storage reached through a parameter is the caller's (E0603);
 - R05.7.10: the file body is a block like any fn body;
 - R07.5.10: an unnamed temporary dies at the end of its statement (E0603).
@@ -48,7 +49,7 @@ def case(source, storage, scope):
     elif kind == "out":
         verdict, rule, why = "E0603", "05.7.9", "storage reached through a parameter is the caller's"
     elif order == "before":
-        verdict, rule, why = "E0603", "05.7.8", "storage declared before its source dies after it"
+        verdict, rule, why = "ok", "05.7.8", "storage declared before its source in its block dies with it"
     else:
         verdict, rule, why = "ok", "05.7.8", "the storage dies no later than its source"
     if scope == "top":
