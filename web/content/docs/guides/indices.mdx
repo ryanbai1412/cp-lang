@@ -5,7 +5,9 @@ description: "Typed positions, .l/.r boundaries, grids, slices, arenas, and coor
 
 Most off-by-one bugs come from storing two kinds of numbers in the same `int`: an element position, a gap between elements, a count, or a vertex from a different graph. CP Lang separates them with two complementary tools: **structural range arrays** `[0..n]T` / `[0..=k]T` for quick integer-indexed tables, and **nominal domains** `domain V = 1..=n` when you want compile-time separation between index spaces.
 
-## Structural range arrays (`[0..n]T`, `[0..=k]T`)
+## Structural range arrays (`[0..n]T`, `[n]T`, `[0..=k]T`)
+
+A counted array `[n]T` is `[0..n]T`, `n` values indexed from 0: `let a: [n]Int = read()` reads `n` numbers, the way `vector<int> a(n)` holds them in C++.
 
 When an array is just a scratch table indexed by plain integers—like a frequency count or digit bucket—you do not need to name a domain:
 
