@@ -19,7 +19,7 @@ for trial in 0..20:
         for i in l..=h: s.push(b[W(i)])
         s.sort()
         for k in 0..s.len + 2:
-            let want = s.get(k)
+            let want: ?Int = if k < s.len: Some(s[k]) else: None
             if t.kth(W(l)..=W(h), k) != want: ok = false
         let x = rand(-7, 7)
         if t.count_lt(W(l)..=W(h), x) != s.count(v => v < x): ok = false

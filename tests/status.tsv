@@ -3074,7 +3074,7 @@ core-04/library-domain-count-trap-names-sizing-site-release.cp	check	next	pass
 core-04/library-domain-count-trap-names-sizing-site-release.cp	run	canonical	pass	
 core-04/library-domain-count-trap-names-sizing-site-release.cp	run	cpp	pass	
 core-04/library-domain-count-trap-names-sizing-site-release.cp	run	engine	pass	
-core-04/library-domain-count-trap-names-sizing-site-release.cp	run	interp	wrong-output	missing ["n <= 25 (line 13): too big"]
+core-04/library-domain-count-trap-names-sizing-site-release.cp	run	interp	pass	
 core-04/library-domain-count-trap-names-sizing-site.cp	check	next	pass	
 core-04/library-domain-count-trap-names-sizing-site.cp	run	canonical	pass	
 core-04/library-domain-count-trap-names-sizing-site.cp	run	cpp	pass	
@@ -18728,7 +18728,7 @@ std-segtree/dynamic-order-tree-with-values-matches-brute.cp	check	next	pass
 std-segtree/dynamic-order-tree-with-values-matches-brute.cp	run	canonical	pass	
 std-segtree/dynamic-order-tree-with-values-matches-brute.cp	run	cpp	pass	
 std-segtree/dynamic-order-tree-with-values-matches-brute.cp	run	engine	pass	
-std-segtree/dynamic-order-tree-with-values-matches-brute.cp	run	interp	wrong-trap	trap: R0101: line 22: key outside the sequence
+std-segtree/dynamic-order-tree-with-values-matches-brute.cp	run	interp	pass	
 std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	check	next	pass	
 std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	run	canonical	pass	
 std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	run	cpp	pass	
