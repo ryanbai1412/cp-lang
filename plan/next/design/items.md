@@ -471,11 +471,12 @@ std as (a) and (b), not as std's `Prepared`, which is what the artifact then per
 (e) I7: the one-pass path, `merged_roles` and the monolith are deleted.
 
 Measured before (c) (release, 2026-12-30): std made in one pass takes 458 ms; made by groups
-(`prepare_by_groups`) 2.63 s cold, because each group's base is a fresh `merged` copy of every
-group under it, and 201 ms when the groups are cached (the final merge and `std_derived`). So
-groups replace the one pass only once a group's base is shared, not copied: a layer looks
-through its imported groups' tables (an `Arc` per group) instead of merging them, and a
-program's layer looks through the std groups it loads. That is (c)'s first piece of work.
+(`prepare_by_groups`) 2.63 s cold, and 201 ms when the groups are cached (the final merge and `std_derived`). Its 39
+groups cost 2.1 s: about 30 ms each even for one module over one group (a layer's fixed cost,
+paid per group), rising to 195 ms for the group over 35 others (`merged` copying every table
+under it). So groups replace the one pass only once both go: a layer pays for its own modules
+only, and looks through its imported groups' tables (an `Arc` per group) instead of merging
+them; a program's layer looks through the std groups it loads. That is (c)'s first work.
 
 The checker's K8 (check.md section 8) is I3–I6. The library artifact is specified in
 `std-artifact.md` (migration steps p1.11 and p1.12, after I6); library items carry a `LibId`.
