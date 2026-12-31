@@ -169,10 +169,60 @@ const slug = (anchor) => anchor.toLowerCase().replace(/[^\p{L}\p{N}_\- ]/gu, '')
 // them to; plain `up` stays code, and a link to a URL is left alone.
 function linked(text, links) {
   const to = new Map(links.map((l) => [`${l.text}\0${l.path}`, `/docs/ref/std/${l.module}#${slug(l.anchor)}`]));
-  return text.replace(/\[`([^`\]]+)`\](?:\(([\w.]+)\))?/g, (all, name, path) => {
+  const explicit = text.replace(/\[`([^`\]]+)`\](?:\(([\w.]+)\))?/g, (all, name, path) => {
     const url = to.get(`${name}\0${path ?? name}`);
     return url ? `[\`${name}\`](${url})` : all;
   });
+  return autolinked(explicit);
+}
+
+// site/R5: a code span that is exactly an std item's name (`two_color`,
+// `Prefix`, `Graph.directed`) links to its entry, as [`two_color`] would. A
+// name more than one module defines stays code; so does code in a fence.
+const stdNames = new Map();
+function autolinked(text) {
+  return text
+    .split(/(^\s*```[^]*?^\s*```)/m)
+    .map((part, i) =>
+      i % 2
+        ? part
+        : part.replace(/(\[?)`([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?)`(?!\]|\()/g, (all, open, name, at, whole) => {
+            // "Rust `HashMap`" names another language's item, not ours.
+            const foreign = /\b(?:C\+\+|Python|Rust|ACL|Java)\s+$/.test(whole.slice(Math.max(0, at - 12), at));
+            const url = !open && !foreign && stdNames.get(name);
+            return url ? `[\`${name}\`](${url})` : all;
+          }),
+    )
+    .join('');
+}
+
+// A type as code with each std type in it a link: `?[V]` [`Prefix`](…) `<Int>`.
+function linkedType(type) {
+  const parts = type.split(/([A-Za-z_]\w*)/);
+  let out = '';
+  let code = '';
+  for (let i = 0; i < parts.length; i++) {
+    const url = i % 2 && !parts[i - 1].endsWith('.') && stdNames.get(parts[i]);
+    if (!url) {
+      code += parts[i];
+      continue;
+    }
+    if (code) out += cell(code);
+    out += `[${cell(parts[i])}](${url})`;
+    code = '';
+  }
+  return out + (code ? cell(code) : '');
+}
+
+// The type after a signature's top-level `->`, or ''.
+function returnType(sig) {
+  let depth = 0;
+  for (let i = 0; i < sig.length; i++) {
+    if ('([{<'.includes(sig[i]) && !(sig[i] === '<' && sig[i - 1] === '-')) depth++;
+    else if (')]}>'.includes(sig[i]) && sig[i - 1] !== '-') depth--;
+    else if (depth === 0 && sig.startsWith('->', i)) return sig.slice(i + 2).replace(/:\s*$/, '').trim();
+  }
+  return '';
 }
 
 // The parameters after `self` of a `fn` signature, as `[name, type, default]`.
@@ -234,9 +284,11 @@ function renderItem(item, level, prefix, parentDoc, index, module, ctx, shared =
   const params = item.kind === 'fn' ? sigParams(item.signature) : [];
   if (item.kind === 'fn' && !params.length && ownParams(item.signature ?? ''))
     ctx.unstructured.push(`${where}: its parameters don't parse into a table: ${item.signature}`);
-  if (params.length) {
+  const returns = item.kind === 'fn' ? returnType(item.signature ?? '') : '';
+  if (params.length || returns) {
     lines.push('| Parameter | Type | Default |', '|---|---|---|');
-    for (const [n, t, d] of params) lines.push(`| ${cell(n)} | ${cell(t)} | ${d ? cell(d) : 'required'} |`);
+    for (const [n, t, d] of params) lines.push(`| ${cell(n)} | ${linkedType(t)} | ${d ? cell(d) : 'required'} |`);
+    if (returns) lines.push(`| *returns* | ${linkedType(returns)} | |`);
     lines.push('');
   }
   // What spec/lib/inventory.md says it is called in C++, Python, Rust or ACL.
@@ -354,6 +406,16 @@ function outline(m, ctx) {
 
 const isPublic = (i) => i.kind === 'builtin' || /^pub\b/.test(i.signature);
 const modules = std.modules.filter((m) => m.items.some(isPublic)).sort((a, b) => a.name.localeCompare(b.name));
+{
+  const seen = new Map();
+  const add = (name, module) => seen.set(name, seen.has(name) && seen.get(name) !== module ? null : module);
+  for (const m of modules)
+    for (const i of m.items) {
+      if (i.kind !== 'impl' && i.kind !== 'field' && isPublic(i)) add(i.name, m.name);
+      for (const x of i.members ?? []) if (x.kind !== 'impl' && x.kind !== 'field') add(`${i.name}.${x.name}`, m.name);
+    }
+  for (const [name, module] of seen) if (module) stdNames.set(name, `/docs/ref/std/${module}#${slug(name)}`);
+}
 // Each example's programs, in the order renderExample tries them.
 const tries = [];
 const collect = (item, module, parentDoc, shared) => {
