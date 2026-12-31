@@ -292,8 +292,8 @@ corpus/problems/cf2066d2/dream.cp	check	next	reject	E0304: `?Time` cannot be cal
 corpus/problems/cf2066d2/port.cp	check	next	pass		
 corpus/problems/cf2066e/dream.cp	check	next	pass		
 corpus/problems/cf2066e/port.cp	check	next	pass		
-corpus/problems/cf2066f/dream.cp	check	next	reject	E0501: a domain that is a call	14 E0301 E0302 E0303 E0501 E0603 E0606
-corpus/problems/cf2066f/port.cp	check	next	reject	E0501: a domain that is a call	13 E0301 E0302 E0303 E0501 E0603 E0606
+corpus/problems/cf2066f/dream.cp	check	next	reject	E0501: a domain that is a call	14 E0203 E0301 E0302 E0501 E0603 E0606
+corpus/problems/cf2066f/port.cp	check	next	reject	E0501: a domain that is a call	13 E0203 E0301 E0302 E0501 E0603 E0606
 corpus/problems/cf2069c/dream.cp	check	next	pass		
 corpus/problems/cf2069c/port.cp	check	next	pass		
 corpus/problems/cf2069e/dream.cp	check	next	pass		
