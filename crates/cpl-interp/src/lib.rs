@@ -670,10 +670,10 @@ impl<'a> Machine<'a> {
         if ops::on_scalars(op) {
             return self.on_scalars(op, args, fp);
         }
-        if op == Intr::ReadInt {
+        if let Some(read) = model::reader(op) {
             let t = self.input.token(&mut self.out);
             let f = |f| Trap::at_token(model::fault(f), t.as_deref());
-            return model::read_int(t.as_deref()).map_err(|e| f(e).into());
+            return read(t.as_deref()).map_err(|e| f(e).into());
         }
         // A storage row's operands are stores, not scalars; `ops::machine` hands it back.
         if ops::MACHINE.contains(&op) && args.iter().all(|a| matches!(a, Arg::Value(_))) {

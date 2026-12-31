@@ -382,8 +382,12 @@ crates/cpl-interp/src/lib.rs	use cpl_ir::run::{Outcome, Trap}
 crates/cpl-interp/src/lib.rs	use session::Interp
 crates/cpl-interp/src/model.rs	enum Trap
 crates/cpl-interp/src/model.rs	fn fault
+crates/cpl-interp/src/model.rs	fn read_i128
 crates/cpl-interp/src/model.rs	fn read_int
+crates/cpl-interp/src/model.rs	fn read_u64
+crates/cpl-interp/src/model.rs	fn reader
 crates/cpl-interp/src/model.rs	fn scalar
+crates/cpl-interp/src/model.rs	type Reader
 crates/cpl-interp/src/session.rs	struct Interp
 crates/cpl-ir/src/census.rs	fn of
 crates/cpl-ir/src/census.rs	struct Census
@@ -441,7 +445,6 @@ crates/cpl-ir/src/lib.rs	mod session
 crates/cpl-ir/src/lib.rs	mod show
 crates/cpl-ir/src/lib.rs	mod verify
 crates/cpl-ir/src/lib.rs	mod whole
-crates/cpl-ir/src/ops.rs	const CPP_INPUT
 crates/cpl-ir/src/ops.rs	const MACHINE
 crates/cpl-ir/src/ops.rs	const RAND_SEED
 crates/cpl-ir/src/ops.rs	enum Cpp
@@ -465,10 +468,8 @@ crates/cpl-ir/src/ops.rs	fn divides
 crates/cpl-ir/src/ops.rs	fn f64_of_i128
 crates/cpl-ir/src/ops.rs	fn f64_of_int
 crates/cpl-ir/src/ops.rs	fn f64_text
-crates/cpl-ir/src/ops.rs	fn f64_token
 crates/cpl-ir/src/ops.rs	fn float
 crates/cpl-ir/src/ops.rs	fn float_fn
-crates/cpl-ir/src/ops.rs	fn is_space
 crates/cpl-ir/src/ops.rs	fn kernel
 crates/cpl-ir/src/ops.rs	fn load
 crates/cpl-ir/src/ops.rs	fn machine
@@ -476,15 +477,14 @@ crates/cpl-ir/src/ops.rs	fn machine_faults
 crates/cpl-ir/src/ops.rs	fn neg_float
 crates/cpl-ir/src/ops.rs	fn not
 crates/cpl-ir/src/ops.rs	fn on_scalars
+crates/cpl-ir/src/ops.rs	fn put
 crates/cpl-ir/src/ops.rs	fn rand_word
-crates/cpl-ir/src/ops.rs	fn read_int
 crates/cpl-ir/src/ops.rs	fn reads_input
 crates/cpl-ir/src/ops.rs	fn scalar
 crates/cpl-ir/src/ops.rs	fn show
 crates/cpl-ir/src/ops.rs	fn sig
 crates/cpl-ir/src/ops.rs	fn text
 crates/cpl-ir/src/ops.rs	fn to_int
-crates/cpl-ir/src/ops.rs	fn tokens
 crates/cpl-ir/src/ops.rs	fn u64_of_int
 crates/cpl-ir/src/ops.rs	fn unary
 crates/cpl-ir/src/ops.rs	fn words
@@ -493,7 +493,11 @@ crates/cpl-ir/src/ops.rs	struct Sig
 crates/cpl-ir/src/ops.rs	use cpl_ops::intrinsic::{entry_fits, entry_sig, DomainOp, Intrinsic, INTRINSICS}
 crates/cpl-ir/src/ops.rs	use cpl_ops::{
 crates/cpl-ir/src/ops.rs	use cpl_ty::intr::Scalar
-crates/cpl-ir/src/ops.rs	use input::{Input, InputMark}
+crates/cpl-ir/src/ops.rs	use input::{f64_token, is_space, tokens, Input, InputMark, CPP_INPUT}
+crates/cpl-ir/src/ops/input.rs	const CPP_INPUT
+crates/cpl-ir/src/ops/input.rs	fn f64_token
+crates/cpl-ir/src/ops/input.rs	fn is_space
+crates/cpl-ir/src/ops/input.rs	fn tokens
 crates/cpl-ir/src/ops/input.rs	struct Input
 crates/cpl-ir/src/ops/input.rs	struct InputMark
 crates/cpl-ir/src/order.rs	use cpl_ty::order::{sort_in, Keys, Ordered}

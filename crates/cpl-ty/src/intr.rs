@@ -42,6 +42,9 @@ pub enum Intr {
     /// A check an enum conversion makes: traps R0102 unless its operand is true (R02.7).
     CheckVariant,
     ReadInt,
+    /// A `U64` and an `I128` token, read as `ReadInt` reads an `Int` one (R10.2.6).
+    ReadU64,
+    ReadI128,
     /// Whether the input has another token.
     InputLeft,
     /// The input's next byte, or `-1` at its end (`ops::Input::byte`).
@@ -222,6 +225,8 @@ impl Intr {
             Intr::RawSet
                 | Intr::RawTake
                 | Intr::ReadInt
+                | Intr::ReadU64
+                | Intr::ReadI128
                 | Intr::ReadByte
                 | Intr::PeekByte
                 | Intr::Out
@@ -257,6 +262,8 @@ impl Intr {
                 | CheckInput
                 | RawNew
                 | ReadInt
+                | ReadU64
+                | ReadI128
                 | FromU64
                 | FromI128
                 | F64OfI128

@@ -156,7 +156,7 @@ impl M<'_> {
             return broken("a storage row as a machine op");
         };
         if let (Some(d), Some(v)) = (d, v?) {
-            self.stack[fp + d as usize] = ops::words(v)[0];
+            ops::put(v, &mut self.stack[fp + d as usize..]);
         }
         Ok(())
     }

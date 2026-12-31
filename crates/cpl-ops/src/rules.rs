@@ -195,6 +195,43 @@ kernels! {
          if (v > (INT_LAST - d) / 10) past = true; else v = v * 10 + d; } \
          if (past) cpl_trap(cpl_faults[CPL_INT_PAST_INT][0], (\"`\" + t + \"` does not fit in an `Int`\").c_str()); \
          return t[0] == '-' ? -(int64_t)v : (int64_t)v;"
+    u64_token(t: Tok) -> u64 {
+        let digits = t.strip_prefix('+').unwrap_or(t);
+        if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+            return Err(Fault::BadIntToken);
+        }
+        digits.parse::<u64>().map_err(|_| Fault::IntPastU64)
+    }
+        "size_t i = !t.empty() && t[0] == '+'; \
+         if (i == t.size()) cpl_fail(CPL_BAD_INT_TOKEN); \
+         uint64_t v = 0; bool past = false; \
+         for (; i < t.size(); i++) { \
+         if (t[i] < '0' || t[i] > '9') cpl_fail(CPL_BAD_INT_TOKEN); \
+         uint64_t d = (uint64_t)(t[i] - '0'); \
+         if (past) continue; \
+         if (v > (UINT64_MAX - d) / 10) past = true; else v = v * 10 + d; } \
+         if (past) cpl_trap(cpl_faults[CPL_INT_PAST_U64][0], (\"`\" + t + \"` does not fit in a `U64`\").c_str()); \
+         return v;"
+    i128_token(t: Tok) -> i128 {
+        let digits = t.strip_prefix(['+', '-']).unwrap_or(t);
+        if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+            return Err(Fault::BadIntToken);
+        }
+        t.parse::<i128>().map_err(|_| Fault::IntPastI128)
+    }
+        "size_t i = !t.empty() && (t[0] == '-' || t[0] == '+'); \
+         bool neg = !t.empty() && t[0] == '-'; \
+         if (i == t.size()) cpl_fail(CPL_BAD_INT_TOKEN); \
+         const __int128 least = ((__int128)1 << 126) * -2; \
+         __int128 v = 0; bool past = false; \
+         for (; i < t.size(); i++) { \
+         if (t[i] < '0' || t[i] > '9') cpl_fail(CPL_BAD_INT_TOKEN); \
+         int d = t[i] - '0'; \
+         if (past) continue; \
+         if (v < (least + d) / 10) past = true; else v = v * 10 - d; } \
+         if (!neg && v == least) past = true; \
+         if (past) cpl_trap(cpl_faults[CPL_INT_PAST_I128][0], (\"`\" + t + \"` does not fit in an `I128`\").c_str()); \
+         return neg ? v : -v;"
     stack_words(at: u64, cost: u64, room: u64) -> u64 { let _ = room; Ok(at + cost) }
         "(void)room; return at + cost;"
     f64_bits(x: f64) -> u64 { Ok(x.to_bits()) }
@@ -315,6 +352,9 @@ rows! {
     u64_of_i128(a: i128) -> u64 [a < 0 => Overflow, a > WIDE_U64_LAST => Overflow] u64_of_wide;
     /// The `Int` an input token spells: past `Int` is out of the contract (R10.2.6), not a bad token.
     int_token(t: Tok) -> i64 [] int_token;
+    /// The `U64` and the `I128` an input token spells, the same way (R10.2.6).
+    u64_token(t: Tok) -> u64 [] u64_token;
+    i128_token(t: Tok) -> i128 [] i128_token;
     /// The stack's words once a call taking `cost` enters at `at`, of the `room` a run has
     /// (`Limits::stack_words`): past it the stack runs out (R0601).
     stack_enter(at: u64, cost: u64, room: u64) -> u64 [at + cost > room => StackExhausted] stack_words;

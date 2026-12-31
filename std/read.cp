@@ -56,6 +56,8 @@ impl Show for Input:
         out
 
 fn stdin_int() -> Int = @intrinsic("read_int")
+fn stdin_u64() -> U64 = @intrinsic("read_u64")
+fn stdin_i128() -> I128 = @intrinsic("read_i128")
 fn stdin_byte() -> Int = @intrinsic("read_byte")
 fn stdin_peek(k: Int) -> Int = @intrinsic("input_peek")
 fn stdin_token(ok: Bool) = @intrinsic("token_check")
@@ -221,6 +223,7 @@ impl<D: Ordered> Read for D:
 /// `I128` reads one whole number; one past `I128`'s range traps R0502 (R10.2.6).
 impl Read for I128:
     fn read(mut input: Input) -> I128:
+        if input.text == None: return stdin_i128()
         input.skip_blank()
         let neg = input.peek(0) == 45
         if neg: input.byte()
@@ -240,6 +243,7 @@ impl Read for I128:
 /// `U64` reads one whole number, `0..=2^64 - 1`, with no `-`; one past it traps R0502 (R10.2.6).
 impl Read for U64:
     fn read(mut input: Input) -> U64:
+        if input.text == None: return stdin_u64()
         input.skip_blank()
         if input.peek(0) == 43: input.byte()
         input.token(input.peek(0) in 48..=57)

@@ -394,19 +394,35 @@ fn runtime_agrees_with_ops() {
         "-9223372036854775807",
         "-9223372036854775808",
         "+9223372036854775808",
+        "18446744073709551615",
+        "18446744073709551616",
+        "170141183460469231731687303715884105727",
+        "170141183460469231731687303715884105728",
+        "-170141183460469231731687303715884105728",
+        "-170141183460469231731687303715884105729",
         &long,
     ] {
-        let want = match ops::read_int(Some(t)) {
-            Ok(v) => format!("{v}\n"),
-            Err(f) => {
-                let msg = cpl_ir::run::Trap::at_token(f, Some(t)).msg;
-                format!("trap: {}: line 0: {msg}\n", f.code())
-            }
-        };
-        case(
-            format!("printf(\"%lld\\n\", (long long)cpl_int_token(std::string({t:?})));"),
-            want,
-        );
+        // Each token row's value, as its two words, or the trap naming the token and the type.
+        for (row, v) in [
+            ("int", ops::int_token(t).map(|v| v as u128)),
+            ("u64", ops::u64_token(t).map(u128::from)),
+            ("i128", ops::i128_token(t).map(|v| v as u128)),
+        ] {
+            let want = match v {
+                Ok(v) => format!("{} {}\n", (v >> 64) as u64, v as u64),
+                Err(f) => {
+                    let msg = cpl_ir::run::Trap::at_token(f, Some(t)).msg;
+                    format!("trap: {}: line 0: {msg}\n", f.code())
+                }
+            };
+            case(
+                format!(
+                    "{{ unsigned __int128 v = (unsigned __int128)cpl_{row}_token(std::string({t:?})); \
+                     printf(\"%llu %llu\\n\", (unsigned long long)(v >> 64), (unsigned long long)v); }}"
+                ),
+                want,
+            );
+        }
     }
     for t in [
         "",

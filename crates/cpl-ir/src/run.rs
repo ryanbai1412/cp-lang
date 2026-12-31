@@ -590,11 +590,16 @@ impl Trap {
             ..Fault::Check(cpl_ty::intr::CheckKind::Assert).into()
         }
     }
-    /// A fault reading input token `t`, which a message past `Int` names.
+    /// A fault reading input token `t`, which a message past its type names.
     pub fn at_token(fault: Fault, t: Option<&str>) -> Trap {
         match (fault, t) {
-            (Fault::IntPastInt, Some(t)) => Trap {
-                msg: format!("`{t}` does not fit in an `Int`"),
+            // The token stands where the fault's own message says "a whole number in the input".
+            (Fault::IntPastInt | Fault::IntPastU64 | Fault::IntPastI128, Some(t)) => Trap {
+                msg: (fault.message()).replacen(
+                    "a whole number in the input",
+                    &format!("`{t}`"),
+                    1,
+                ),
                 ..fault.into()
             },
             _ => fault.into(),

@@ -269,8 +269,8 @@ fn model_names_nothing_from_ops() {
     }
 }
 
-/// The model reads an `Int` token as the shared row does: signs, leading zeros, `Int`'s and
-/// `U64`'s ends and one past them, junk, the input's end, and seeded random digit runs.
+/// The model reads an `Int`, a `U64` and an `I128` token as the shared rows do: signs, leading
+/// zeros, each type's ends and one past them, junk, the input's end, and seeded random digit runs.
 #[test]
 fn model_reads_int_tokens_as_ops_does() {
     let mut tokens: Vec<String> = [
@@ -292,6 +292,9 @@ fn model_reads_int_tokens_as_ops_does() {
         "18446744073709551615",
         "18446744073709551616",
         "-18446744073709551616",
+        "340282366920938463463374607431768211455",
+        "340282366920938463463374607431768211456",
+        "99999999999999999999999999999999999999999",
     ]
     .map(String::from)
     .to_vec();
@@ -299,6 +302,9 @@ fn model_reads_int_tokens_as_ops_does() {
         "9223372036854775806",
         "9223372036854775807",
         "9223372036854775808",
+        "170141183460469231731687303715884105727",
+        "170141183460469231731687303715884105728",
+        "170141183460469231731687303715884105729",
     ] {
         for sign in ["", "+", "-", "000", "-000", "+000"] {
             tokens.push(format!("{sign}{end}"));
@@ -307,22 +313,32 @@ fn model_reads_int_tokens_as_ops_does() {
     let mut g = Gen(7);
     for _ in 0..20_000 {
         let sign = ["", "+", "-"][(g.next() % 3) as usize];
-        let digits: String = (0..1 + g.next() % 25)
+        let digits: String = (0..1 + g.next() % 45)
             .map(|_| char::from(b'0' + (g.next() % 10) as u8))
             .collect();
         let junk = if g.next().is_multiple_of(8) { "x" } else { "" };
         tokens.push(format!("{sign}{digits}{junk}"));
     }
-    let both = |t| {
+    type Read = fn(Option<&str>) -> Result<V, Fault>;
+    let rows: [(Read, Read); 3] = [
         (
-            model::read_int(t).map_err(fault),
-            ops::read_int(t).map(V::Int),
-        )
-    };
+            |t| model::read_int(t).map_err(fault),
+            |t| ops::int_token(t.unwrap_or("")).map(V::Int),
+        ),
+        (
+            |t| model::read_u64(t).map_err(fault),
+            |t| ops::u64_token(t.unwrap_or("")).map(V::U64),
+        ),
+        (
+            |t| model::read_i128(t).map_err(fault),
+            |t| ops::i128_token(t.unwrap_or("")).map(|w| V::I128(Box::new(w))),
+        ),
+    ];
     let mut wrong: Vec<String> = (tokens.iter().map(|t| Some(t.as_str())))
         .chain([None])
-        .filter(|&t| !same(&both(t).0, &both(t).1))
-        .map(|t| format!("{t:?}: model {:?}, ops {:?}", both(t).0, both(t).1))
+        .flat_map(|t| rows.map(|(m, o)| (t, m(t), o(t))))
+        .filter(|(_, m, o)| !same(m, o))
+        .map(|(t, m, o)| format!("{t:?}: model {m:?}, ops {o:?}"))
         .collect();
     wrong.truncate(20);
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));

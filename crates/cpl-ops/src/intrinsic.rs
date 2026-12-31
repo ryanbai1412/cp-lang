@@ -93,6 +93,8 @@ pub const INTRINSICS: &[(&str, Intrinsic)] = &[
     ("rand_word", Intrinsic::Op(Intr::RandWord)),
     ("read_byte", Intrinsic::Op(Intr::ReadByte)),
     ("read_int", Intrinsic::Op(Intr::ReadInt)),
+    ("read_u64", Intrinsic::Op(Intr::ReadU64)),
+    ("read_i128", Intrinsic::Op(Intr::ReadI128)),
     ("input_peek", Intrinsic::Op(Intr::PeekByte)),
     ("token_check", Intrinsic::Op(Intr::CheckToken)),
     ("input_check", Intrinsic::Op(Intr::CheckInput)),

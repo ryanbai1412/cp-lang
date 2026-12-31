@@ -948,21 +948,16 @@ impl Fc<'_> {
                 None => self.fail("storage of a type that is not storage"),
             },
             Intr::RawNew => {
-                let (Some(Arg::Value(n)), Some(Arg::Value(fill)), Some(elem)) =
+                let (Some(Arg::Value(n)), Some(Arg::Value(x)), Some(elem)) =
                     (args.first(), args.get(1), elem(self, ty))
                 else {
                     return self.fail("lent fill");
                 };
                 let n = self.operand(n);
-                let size = self.size(&fill.ty);
-                let f = self.temp(size);
-                self.expr(fill, f);
-                self.ops.push(Op::RawNew {
-                    d,
-                    n,
-                    fill: f,
-                    elem,
-                });
+                let size = self.size(&x.ty);
+                let fill = self.temp(size);
+                self.expr(x, fill);
+                self.ops.push(Op::RawNew { d, n, fill, elem });
             }
             Intr::Flush | Intr::SwapInput => self.ops.push(Op::Machine {
                 op,
@@ -1032,13 +1027,16 @@ impl Fc<'_> {
                 }
                 _ => self.fail("storage of a type that is not storage"),
             },
-            Intr::InputLeft | Intr::ReadInt | Intr::ReadByte | Intr::RandWord => {
-                self.ops.push(Op::Machine {
-                    op,
-                    d: Some(d),
-                    a: None,
-                })
-            }
+            Intr::InputLeft
+            | Intr::ReadInt
+            | Intr::ReadU64
+            | Intr::ReadI128
+            | Intr::ReadByte
+            | Intr::RandWord => self.ops.push(Op::Machine {
+                op,
+                d: Some(d),
+                a: None,
+            }),
             Intr::ParseF64 => {
                 let (Some(r), Some(Arg::Value(n))) = (args.first(), args.get(1)) else {
                     return self.fail("a number parse without storage and a count");

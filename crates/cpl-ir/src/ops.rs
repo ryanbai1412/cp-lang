@@ -12,8 +12,9 @@ use crate::run::Written;
 use cpl_ops::rules;
 pub use cpl_ops::{
     abs, after_token, char_of, cpp_runtime_pieces, cpp_trap_pieces, f64_bits, i128_of, i128_of_u64,
-    int, int_of_i128, int_of_u64, int_token, neg, out_len, skip_blank, skip_space, skip_word,
-    stack_enter, storage_size, u64_of_i128, value, wabs, wide, wneg, word, Fault, FAULTS, INTERNAL,
+    i128_token, int, int_of_i128, int_of_u64, int_token, neg, out_len, skip_blank, skip_space,
+    skip_word, stack_enter, storage_size, u64_of_i128, u64_token, value, wabs, wide, wneg, word,
+    Fault, FAULTS, INTERNAL,
 };
 
 /// The C++ helper for an `I128` operation; comparisons are C++'s own.
@@ -160,43 +161,8 @@ pub fn code_of(c: u8) -> i64 {
     i64::from(c)
 }
 
-/// Whitespace to a token read: space, `\t`, `\n`, `\v`, `\f` and `\r` (R10.2.8).
-pub fn is_space(c: u8) -> bool {
-    rules::space(i64::from(c)) == Ok(true)
-}
-
-/// The input's tokens, split at runs of whitespace (R10.2.8).
-pub fn tokens(input: &str) -> impl Iterator<Item = &str> {
-    input
-        .split(|c: char| u8::try_from(c).is_ok_and(is_space))
-        .filter(|t| !t.is_empty())
-}
-
-/// The `F64` nearest the number token `t` spells (R10.2.6): Rust's parse and C++'s `strtod`
-/// both round correctly, so every back end gets the same bits. `Read for F64` checks the
-/// token's syntax first, so a token neither accepts is a broken program, not an input error.
-pub fn f64_token(t: &str) -> Result<f64, Fault> {
-    t.parse()
-        .map_err(|_| Fault::Internal("a number token `Read for F64` did not check"))
-}
-
-/// The `Int` an input token spells. A whole number past `Int` is out of the contract, not a
-/// bad token (R10.2.6); the end of the input is a bad token.
-pub fn read_int(t: Option<&str>) -> Result<i64, Fault> {
-    int_token(t.unwrap_or(""))
-}
-
-/// [`Input`] as the C++ runtime holds it, one instance per input: the bytes read and not yet
-/// erased (`bytes`), the read position (`at`), whether `more` has ended and the descriptor it
-/// reads (`ended`, `fd`), and the input a swap trades it for (`peer`). Reads go through
-/// `cpl_in`, the instance they take from; a run with a peer has two (R06.4.3).
-pub const CPP_INPUT: &str = "struct cpl_input { std::string bytes; size_t at = 0; \
-    bool ended = false; int fd = 0; cpl_input* peer = nullptr; };
-static cpl_input cpl_inputs[2]; static cpl_input* cpl_in = cpl_inputs;
-";
-
 mod input;
-pub use input::{Input, InputMark};
+pub use input::{f64_token, is_space, tokens, Input, InputMark, CPP_INPUT};
 
 /// Whether `op` computes a scalar from scalars, so `scalar` gives its meaning.
 pub fn on_scalars(op: Intr) -> bool {
@@ -368,6 +334,12 @@ pub fn words(s: Scalar) -> [u64; 2] {
     }
 }
 
+/// Writes `s` into the register words that start `regs`: two for an `I128`, one otherwise.
+pub fn put(s: Scalar, regs: &mut [u64]) {
+    let n = 1 + usize::from(matches!(s, Scalar::I128(_)));
+    regs[..n].copy_from_slice(&words(s)[..n]);
+}
+
 /// A scalar operation of one operand, on the register words that hold it.
 pub fn unary(op: Intr, sig: Sig, a: [u64; 2]) -> Result<[u64; 2], Fault> {
     let other = || Fault::Internal("an operand of another kind");
@@ -467,7 +439,7 @@ pub fn cell(i: i64, len: usize, write: bool) -> Result<usize, Fault> {
 /// guard model, not semantics. These are the only `Intr` arms a back end has; every fault,
 /// bound, input rule and guard result inside them comes from this module, and every other
 /// operation is computed from it (`on_scalars`, `scalar`, `cpp_text`).
-pub const MACHINE: [Intr; 23] = [
+pub const MACHINE: [Intr; 25] = [
     Intr::RawEmpty,
     Intr::RawNew,
     Intr::RawGet,
@@ -482,6 +454,8 @@ pub const MACHINE: [Intr; 23] = [
     Intr::SwapInput,
     Intr::InputLeft,
     Intr::ReadInt,
+    Intr::ReadU64,
+    Intr::ReadI128,
     Intr::ReadByte,
     Intr::PeekByte,
     Intr::RandWord,
@@ -497,7 +471,13 @@ pub const MACHINE: [Intr; 23] = [
 pub fn reads_input(op: Intr) -> bool {
     matches!(
         op,
-        Intr::InputLeft | Intr::ReadInt | Intr::ReadByte | Intr::PeekByte | Intr::SwapInput
+        Intr::InputLeft
+            | Intr::ReadInt
+            | Intr::ReadU64
+            | Intr::ReadI128
+            | Intr::ReadByte
+            | Intr::PeekByte
+            | Intr::SwapInput
     )
 }
 
@@ -507,6 +487,8 @@ pub fn machine_faults(op: Intr) -> bool {
     matches!(
         op,
         Intr::ReadInt
+            | Intr::ReadU64
+            | Intr::ReadI128
             | Intr::SwapInput
             | Intr::Fail
             | Intr::CheckKey
@@ -554,12 +536,9 @@ pub fn machine(
             .map(|()| None)
             .map_err(crate::run::Trap::from),
         Intr::Unset => Ok(None),
-        Intr::ReadInt => {
-            let t = m.input.token(m.out);
-            read_int(t.as_deref())
-                .map(|i| Some(Scalar::Int(i)))
-                .map_err(|f| crate::run::Trap::at_token(f, t.as_deref()))
-        }
+        Intr::ReadInt => input::token(m, |t| int_token(t).map(Scalar::Int)),
+        Intr::ReadU64 => input::token(m, |t| u64_token(t).map(Scalar::U64)),
+        Intr::ReadI128 => input::token(m, |t| i128_token(t).map(Scalar::I128)),
         Intr::CheckRange
         | Intr::CheckKey
         | Intr::CheckVariant
@@ -774,15 +753,9 @@ pub fn cpp_text(op: Intr, first: Operand) -> String {
         // The reads `Input` makes, from the same rows: each fills the input (`cpl_fill`) only
         // until the bytes it reads are in or the input ends, and reads a view taken after the
         // last fill (a fill moves the input).
-        I::ReadInt => concat!(
-            "[] { std::string_view b; size_t s, e, k; do { ",
-            "b = std::string_view(cpl_in->bytes).substr(cpl_in->at); s = cpl_skip_space(b, 0); ",
-            "e = cpl_skip_word(b, s); k = cpl_skip_blank(b, e); } ",
-            "while (k == b.size() && !cpl_in->ended && (cpl_fill(k), true)); ",
-            "cpl_in->at += cpl_after_token(b, e, k); ",
-            "return cpl_int_token(std::string(b.substr(s, e - s))); }()"
-        )
-        .into(),
+        I::ReadInt => input::cpp_token("int"),
+        I::ReadU64 => input::cpp_token("u64"),
+        I::ReadI128 => input::cpp_token("i128"),
         I::InputLeft => concat!(
             "[] { std::string_view b; size_t s; do { ",
             "b = std::string_view(cpl_in->bytes).substr(cpl_in->at); s = cpl_skip_space(b, 0); } ",

@@ -10,8 +10,8 @@ pub mod rules;
 pub use prim::{Kind, PrimOp};
 pub use rules::{
     abs, after_token, char_of, cpp as cpp_runtime, cpp_pieces as cpp_runtime_pieces, f64_bits,
-    i128_of, i128_of_u64, int_of_i128, int_of_u64, int_token, neg, out_len, skip_blank, skip_space,
-    skip_word, stack_enter, storage_size, u64_of_i128, wabs, wneg,
+    i128_of, i128_of_u64, i128_token, int_of_i128, int_of_u64, int_token, neg, out_len, skip_blank,
+    skip_space, skip_word, stack_enter, storage_size, u64_of_i128, u64_token, wabs, wneg,
 };
 
 /// Every way a run can fail, one row each, with the code it carries and its message.
@@ -34,6 +34,8 @@ pub enum Fault {
     NoToken,
     InputOutside,
     IntPastInt,
+    IntPastU64,
+    IntPastI128,
     StackExhausted,
     F64PastInt,
     /// A swap of input with no peer: an `@interactor` run alone (R06.4.3).
@@ -45,7 +47,7 @@ pub enum Fault {
 }
 
 /// The faults an operation raises by itself, in the order of the C++ runtime's trap table.
-pub const FAULTS: [Fault; 20] = [
+pub const FAULTS: [Fault; 22] = [
     Fault::Overflow,
     Fault::U64PastInt,
     Fault::CharPastAscii,
@@ -66,6 +68,8 @@ pub const FAULTS: [Fault; 20] = [
     Fault::StackExhausted,
     Fault::F64PastInt,
     Fault::NoPeer,
+    Fault::IntPastU64,
+    Fault::IntPastI128,
 ];
 
 /// The code a failure is reported with when the fault is in the compiler.
@@ -88,7 +92,9 @@ impl Fault {
             }
             Fault::NoVariant => codes::DOMAIN_CAST,
             Fault::BadIntToken | Fault::NoToken => codes::BAD_INPUT_TOKEN,
-            Fault::IntPastInt | Fault::InputOutside => codes::INPUT_OUT_OF_CONTRACT,
+            Fault::IntPastInt | Fault::IntPastU64 | Fault::IntPastI128 | Fault::InputOutside => {
+                codes::INPUT_OUT_OF_CONTRACT
+            }
             Fault::StackExhausted => codes::STACK_EXHAUSTED,
             Fault::Check(k) => k.code(),
             Fault::Internal(_) => return INTERNAL,
@@ -115,6 +121,8 @@ impl Fault {
             Fault::NoToken => "expected a token in the input",
             Fault::InputOutside => "a value in the input is outside its contract",
             Fault::IntPastInt => "a whole number in the input does not fit in an `Int`",
+            Fault::IntPastU64 => "a whole number in the input does not fit in a `U64`",
+            Fault::IntPastI128 => "a whole number in the input does not fit in an `I128`",
             Fault::StackExhausted => "the stack ran out",
             Fault::F64PastInt => "the `F64` rounds to a value that does not fit in an `Int`",
             Fault::NoPeer => {

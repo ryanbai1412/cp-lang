@@ -28,6 +28,9 @@ pub enum Trap {
     BadToken,
     /// An `Int` token whose value is past `Int`, out of the input's contract (R10.2.6).
     TokenPastInt,
+    /// A `U64` token past `2^64 - 1`, and an `I128` token past 128 bits, the same way.
+    TokenPastU64,
+    TokenPastI128,
 }
 
 type R = Result<V, Trap>;
@@ -307,6 +310,53 @@ pub fn read_int(t: Option<&str>) -> R {
     int(signed(t.starts_with('-'), m)).map_err(|_| Trap::TokenPastInt)
 }
 
+/// The `U64` an input token spells (R10.2.6): an optional `+`, then decimal digits.
+pub fn read_u64(t: Option<&str>) -> R {
+    let t = t.unwrap_or("");
+    let digits = t.strip_prefix('+').unwrap_or(t);
+    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(Trap::BadToken);
+    }
+    // Without leading zeros, 21 digits are past `U64` whatever they are.
+    let d = digits.trim_start_matches('0');
+    let m: u128 = d.get(..21).unwrap_or(d).parse().unwrap_or(0);
+    u64::try_from(m).map(V::U64).map_err(|_| Trap::TokenPastU64)
+}
+
+/// The `I128` an input token spells (R10.2.6): as an `Int` token, `-2^127` the least.
+pub fn read_i128(t: Option<&str>) -> R {
+    let t = t.unwrap_or("");
+    let digits = t.strip_prefix(['+', '-']).unwrap_or(t);
+    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(Trap::BadToken);
+    }
+    // Without leading zeros, 40 digits are past `I128` whatever they are, and 39 can be.
+    let d = digits.trim_start_matches('0');
+    let m: u128 = match d.is_empty() {
+        true => 0,
+        false => d.get(..40).unwrap_or(d).parse().unwrap_or(u128::MAX),
+    };
+    let (neg, least) = (t.starts_with('-'), 1u128 << 127);
+    if m > least || (m == least && !neg) {
+        return Err(Trap::TokenPastI128);
+    }
+    let v = m as i128;
+    Ok(V::I128(Box::new(if neg { v.wrapping_neg() } else { v })))
+}
+
+/// A read of an input token's value.
+pub type Reader = fn(Option<&str>) -> R;
+
+/// The read of an input token's value `op` is, if it is one.
+pub fn reader(op: Intr) -> Option<Reader> {
+    const READS: [(Intr, Reader); 3] = [
+        (Intr::ReadInt, read_int),
+        (Intr::ReadU64, read_u64),
+        (Intr::ReadI128, read_i128),
+    ];
+    READS.iter().find(|r| r.0 == op).map(|r| r.1)
+}
+
 /// The run's fault for a trap: the one place the model names the shared vocabulary.
 pub fn fault(t: Trap) -> crate::Fault {
     use crate::Fault as F;
@@ -320,5 +370,7 @@ pub fn fault(t: Trap) -> crate::Fault {
         Trap::F64PastInt => F::F64PastInt,
         Trap::BadToken => F::BadIntToken,
         Trap::TokenPastInt => F::IntPastInt,
+        Trap::TokenPastU64 => F::IntPastU64,
+        Trap::TokenPastI128 => F::IntPastI128,
     }
 }

@@ -8721,12 +8721,12 @@ core-10/read-i128-too-big-traps-release.cp	check	next	pass
 core-10/read-i128-too-big-traps-release.cp	run	canonical	pass	
 core-10/read-i128-too-big-traps-release.cp	run	cpp	pass	
 core-10/read-i128-too-big-traps-release.cp	run	engine	pass	
-core-10/read-i128-too-big-traps-release.cp	run	interp	wrong-output	missing ["`170141183460469231731687303715884105728` does not fit in an `I128`"]
+core-10/read-i128-too-big-traps-release.cp	run	interp	pass	
 core-10/read-i128-too-big-traps.cp	check	next	pass	
 core-10/read-i128-too-big-traps.cp	run	canonical	pass	
 core-10/read-i128-too-big-traps.cp	run	cpp	pass	
 core-10/read-i128-too-big-traps.cp	run	engine	pass	
-core-10/read-i128-too-big-traps.cp	run	interp	wrong-output	missing ["`170141183460469231731687303715884105728` does not fit in an `I128`"]
+core-10/read-i128-too-big-traps.cp	run	interp	pass	
 core-10/read-int-plus-past-int-traps.cp	check	next	pass	
 core-10/read-int-plus-past-int-traps.cp	run	canonical	pass	
 core-10/read-int-plus-past-int-traps.cp	run	cpp	pass	
@@ -8882,12 +8882,12 @@ core-10/read-u64-too-big-traps-release.cp	check	next	pass
 core-10/read-u64-too-big-traps-release.cp	run	canonical	pass	
 core-10/read-u64-too-big-traps-release.cp	run	cpp	pass	
 core-10/read-u64-too-big-traps-release.cp	run	engine	pass	
-core-10/read-u64-too-big-traps-release.cp	run	interp	wrong-output	missing ["`18446744073709551616` does not fit in a `U64`"]
+core-10/read-u64-too-big-traps-release.cp	run	interp	pass	
 core-10/read-u64-too-big-traps.cp	check	next	pass	
 core-10/read-u64-too-big-traps.cp	run	canonical	pass	
 core-10/read-u64-too-big-traps.cp	run	cpp	pass	
 core-10/read-u64-too-big-traps.cp	run	engine	pass	
-core-10/read-u64-too-big-traps.cp	run	interp	wrong-output	missing ["`18446744073709551616` does not fit in a `U64`"]
+core-10/read-u64-too-big-traps.cp	run	interp	pass	
 core-10/read-unspaced-chars-by-domain.cp	check	next	pass	
 core-10/read-unspaced-chars-by-domain.cp	run	canonical	pass	
 core-10/read-unspaced-chars-by-domain.cp	run	cpp	pass	
