@@ -9,8 +9,8 @@
 "crates/cpl-driver/src/check_cx.rs" = 2
 "crates/cpl-driver/src/check_only.rs" = 2
 "crates/cpl-driver/src/consts.rs" = 4
-"crates/cpl-driver/src/db_items.rs" = 82
-"crates/cpl-driver/src/db_items/read.rs" = 89
+"crates/cpl-driver/src/db_items.rs" = 73
+"crates/cpl-driver/src/db_items/read.rs" = 80
 "crates/cpl-driver/src/dump.rs" = 3
 "crates/cpl-driver/src/front/queries.rs" = 6
 "crates/cpl-driver/src/index.rs" = 6
@@ -260,7 +260,7 @@
 "crates/cpl-items/src/ops.rs" = 1
 "crates/cpl-items/src/records.rs" = 1
 "crates/cpl-items/src/synth.rs" = 16
-"crates/cpl-items/src/views.rs" = 6
+"crates/cpl-items/src/views.rs" = 5
 "crates/cpl-link/src/canon.rs" = 4
 "crates/cpl-link/src/events.rs" = 6
 "crates/cpl-link/src/lib.rs" = 12

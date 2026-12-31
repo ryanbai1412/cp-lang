@@ -1,12 +1,13 @@
-//! The searches the marks on fns serve, indexed once a layer declares its fns.
+//! The searches the marks on fns serve, indexed fn by fn as a layer declares them.
 
-use super::{Decls, Owner};
+use super::{Decls, FnDecl, FnFacts, Owner};
 use crate::ty::*;
+use cpl_syntax::grammar::Decorator;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The searches the `@index`, `@coerce` and `@from_op` marks serve, each keyed by the type or
-/// struct it is for, not by the mark alone (decisions.md 686): built once a layer declares its fns.
-#[derive(Default, Clone, PartialEq)]
+/// struct it is for, not by the mark alone (decisions.md 686): each fn added in row order.
+#[derive(Default, Clone, PartialEq, Debug)]
 pub struct MarkIndex {
     /// Per struct, the `@index` fns whose `self` is that struct or no struct, in declaration order.
     pub index_on: BTreeMap<StructId, Vec<FnId>>,
@@ -24,90 +25,175 @@ pub struct MarkIndex {
     pub views: BTreeMap<StructId, FnId>,
     /// Per struct, its `@from_op` fns in declaration order.
     pub from_op: BTreeMap<StructId, Vec<FnId>>,
-    /// The fns filling the trace role.
-    pub trace: BTreeSet<FnId>,
     /// The first `@pattern` fn whose result is each struct.
     pub pattern_of: BTreeMap<StructId, FnId>,
+    /// Each fn with its marks, by their place in [`MARKS`].
+    pub marked: BTreeSet<(usize, FnId)>,
+}
+
+/// The marks a fn's searches serve, `@input` last.
+const MARKS: [Decorator; 6] = [
+    Decorator::Index,
+    Decorator::Coerce,
+    Decorator::View,
+    Decorator::FromOp,
+    Decorator::Pattern,
+    Decorator::Input,
+];
+
+cpl_persist::persist!(MarkIndex {
+    index_on,
+    index_any,
+    index_keys,
+    index_views,
+    coercions,
+    views,
+    from_op,
+    pattern_of,
+    marked,
+});
+
+fn head(t: Option<&Ty>) -> Option<StructId> {
+    if let Some(Ty::Struct(s, ..)) = t {
+        Some(*s)
+    } else {
+        None
+    }
 }
 
 impl MarkIndex {
+    /// `d`'s fns' marks, each mark's fns in the order `d` lists them.
     pub(crate) fn of(d: &Decls) -> MarkIndex {
-        let head = |t: Option<&Ty>| {
-            if let Some(Ty::Struct(s, ..)) = t {
-                Some(*s)
-            } else {
-                None
-            }
-        };
         let mut m = MarkIndex::default();
-        let own = |f: &FnId| head(d.fns[f].self_ty.as_ref());
-        for &f in &d.index_fns {
-            let fd = &d.fns[f];
-            let ret = head(Some(&fd.ret));
-            if ret.is_some() && ret != own(&f) {
-                m.index_views.extend(ret);
-            }
-            match own(&f) {
-                Some(s) => {
-                    let on: Vec<FnId> = (d.index_fns.iter().copied())
-                        .filter(|g| own(g).is_none_or(|x| x == s))
-                        .collect();
-                    m.index_on.insert(s, on);
-                }
-                None => {
-                    m.index_any.push(f);
-                    if let (Some(Ty::Param(_)), Some(k)) =
-                        (&fd.self_ty, head(fd.params.first().map(|p| &p.ty)))
-                    {
-                        m.index_keys.entry(fd.params.len()).or_insert(k);
-                    }
-                }
-            }
-        }
-        for &f in &d.coercions {
-            let fd = &d.fns[f];
-            if let (Some(h), Some(w)) =
-                (head(fd.params.first().map(|p| &p.ty)), head(Some(&fd.ret)))
-            {
-                let lends = fd.lends.is_some() && !fd.params[0].owned;
-                if h != w {
-                    m.coercions.entry((h, Some(w), lends)).or_insert(f);
-                }
-            } else if let (Some(h), true) = (
-                head(fd.params.first().map(|p| &p.ty)),
-                matches!(
-                    fd.ret,
-                    Ty::Param(_) | Ty::Int | Ty::Bool | Ty::Char | Ty::U64 | Ty::I128 | Ty::F64
-                ) || fd.ret.is_int_range(),
-            ) {
-                m.coercions.entry((h, None, false)).or_insert(f);
-            }
-        }
-        // A pair with only a lending fn converts by it everywhere.
-        let lent: Vec<_> = (m.coercions.iter())
-            .filter(|(k, _)| k.2)
-            .map(|(k, f)| (*k, *f))
-            .collect();
-        for ((h, w, _), f) in lent {
-            m.coercions.entry((h, w, false)).or_insert(f);
-        }
-        for &f in &d.view_fns {
-            let fd = &d.fns[f];
-            if let Some(h) = head(fd.params.first().map(|p| &p.ty)) {
-                m.views.entry(h).or_insert(f);
-            }
-        }
-        for &f in &d.from_op {
-            if let Some(Owner::Struct(s)) = d.fns[f].owner {
-                m.from_op.entry(s).or_default().push(f);
-            }
-        }
-        m.trace = d.roles.trace.iter().copied().collect();
-        for &f in &d.pattern_fns {
-            if let Some(s) = head(Some(&d.fns[f].ret)) {
-                m.pattern_of.entry(s).or_insert(f);
+        let lists = [
+            &d.index_fns,
+            &d.coercions,
+            &d.view_fns,
+            &d.from_op,
+            &d.pattern_fns,
+            &d.input_fns,
+        ];
+        for (i, fns) in lists.into_iter().enumerate() {
+            for &f in fns {
+                m.mark(f, &d.fns[f], i);
             }
         }
         m
+    }
+
+    /// Fn `f`'s marks, after every fn of a row before it. A fn already added adds nothing: a
+    /// scope adds its own fns to std's, and the core is both.
+    pub fn add(&mut self, f: FnId, fd: &FnDecl, x: &FnFacts) {
+        if (0..MARKS.len()).any(|i| self.marked.contains(&(i, f))) {
+            return;
+        }
+        let on = [x.index, x.coercion, x.view, x.from_op, x.pattern, x.input];
+        for (i, on) in on.into_iter().enumerate() {
+            if on {
+                self.mark(f, fd, i);
+            }
+        }
+    }
+
+    /// Whether fn `f` carries mark `d`.
+    pub fn marked(&self, f: FnId, d: Decorator) -> bool {
+        (MARKS.iter().position(|m| *m == d)).is_some_and(|i| self.marked.contains(&(i, f)))
+    }
+
+    /// The `@coerce` fn from `from` to `to`, or the lending one; a pair with only a lending fn
+    /// converts by it everywhere.
+    pub fn coercion(&self, from: StructId, to: Option<StructId>, lent: bool) -> Option<FnId> {
+        let got = |lent| self.coercions.get(&(from, to, lent)).copied();
+        got(lent).or_else(|| got(true))
+    }
+
+    /// The `@index` fns a value of type `on` indexes through.
+    pub fn index_fns(&self, on: &Ty) -> &[FnId] {
+        let own = if let Ty::Struct(s, ..) = on {
+            self.index_on.get(s)
+        } else {
+            None
+        };
+        own.map_or(self.index_any.as_slice(), Vec::as_slice)
+    }
+
+    /// Fn `f`'s mark `MARKS[i]` into its search.
+    fn mark(&mut self, f: FnId, fd: &FnDecl, i: usize) {
+        self.marked.insert((i, f));
+        let search: [fn(&mut Self, FnId, &FnDecl); MARKS.len()] = [
+            Self::index,
+            Self::coerce,
+            Self::view,
+            Self::from_op_fn,
+            Self::pattern,
+            |_, _, _| {},
+        ];
+        search[i](self, f, fd);
+    }
+
+    fn view(&mut self, f: FnId, fd: &FnDecl) {
+        if let Some(h) = head(fd.params.first().map(|p| &p.ty)) {
+            self.views.entry(h).or_insert(f);
+        }
+    }
+
+    fn from_op_fn(&mut self, f: FnId, fd: &FnDecl) {
+        if let Some(Owner::Struct(s)) = fd.owner {
+            self.from_op.entry(s).or_default().push(f);
+        }
+    }
+
+    fn pattern(&mut self, f: FnId, fd: &FnDecl) {
+        if let Some(s) = head(Some(&fd.ret)) {
+            self.pattern_of.entry(s).or_insert(f);
+        }
+    }
+
+    fn index(&mut self, f: FnId, fd: &FnDecl) {
+        let own = head(fd.self_ty.as_ref());
+        let ret = head(Some(&fd.ret));
+        if ret.is_some() && ret != own {
+            self.index_views.extend(ret);
+        }
+        match own {
+            Some(s) => {
+                let any = &self.index_any;
+                (self.index_on.entry(s).or_insert_with(|| any.clone())).push(f);
+            }
+            None => {
+                self.index_on.values_mut().for_each(|on| on.push(f));
+                self.index_any.push(f);
+                if let (Some(Ty::Param(_)), Some(k)) =
+                    (&fd.self_ty, head(fd.params.first().map(|p| &p.ty)))
+                {
+                    self.index_keys.entry(fd.params.len()).or_insert(k);
+                }
+            }
+        }
+    }
+
+    fn coerce(&mut self, f: FnId, fd: &FnDecl) {
+        let first = head(fd.params.first().map(|p| &p.ty));
+        if let (Some(h), Some(w)) = (first, head(Some(&fd.ret))) {
+            let lends = fd.lends.is_some() && !fd.params[0].owned;
+            if h != w {
+                self.coercions.entry((h, Some(w), lends)).or_insert(f);
+            }
+        } else if let (Some(h), true) = (
+            first,
+            matches!(
+                fd.ret,
+                Ty::Param(_) | Ty::Int | Ty::Bool | Ty::Char | Ty::U64 | Ty::I128 | Ty::F64
+            ) || fd.ret.is_int_range(),
+        ) {
+            self.coercions.entry((h, None, false)).or_insert(f);
+        }
+    }
+}
+
+impl cpl_base::show::Show for MarkIndex {
+    fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
+        out.count("marked", self.marked.len());
+        out.count("coercions", self.coercions.len());
     }
 }

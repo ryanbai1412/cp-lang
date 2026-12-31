@@ -50,6 +50,7 @@ pub(crate) struct DbItems<'a> {
     /// [`Read`], for the reads a check makes most (std's: `f` 12M, `t` 6M).
     decls_read: Mutex<(BTreeSet<FnId>, BTreeSet<StructId>, BTreeSet<TraitId>)>,
     basics: OnceLock<Arc<BasicsOf>>,
+    marks: OnceLock<Arc<cpl_items::decls::MarkIndex>>,
     top_values: OnceLock<Arc<TopValuesOf>>,
     /// The names whose [`Read::SymsHas`] is recorded, by id.
     syms_read: Mutex<BTreeSet<u64>>,
@@ -93,6 +94,7 @@ impl<'a> DbItems<'a> {
             impls: Mutex::default(),
             decls_read: Mutex::default(),
             basics: OnceLock::new(),
+            marks: OnceLock::new(),
             top_values: OnceLock::new(),
             syms_read: Mutex::default(),
         }
@@ -195,6 +197,13 @@ impl<'a> DbItems<'a> {
     /// The program's module, as `decl_basics` answers it.
     pub(crate) fn program(&self) -> ModId {
         self.basics().program
+    }
+    /// The searches the scope's fns' marks serve.
+    fn marks(&self) -> &cpl_items::decls::MarkIndex {
+        self.marks.get_or_init(|| {
+            let got = (self.db).get::<crate::front::answers::MarksOf>(&self.scope);
+            crate::answered::answered_or(self.db, got.map(|m| m.0), Arc::default())
+        })
     }
     fn basics(&self) -> &BasicsOf {
         self.basics.get_or_init(|| {
@@ -517,9 +526,7 @@ impl views::RoleRows for DbItems<'_> {
         self.roles().role_fn(r)
     }
     fn marked(&self, f: FnId, d: Decorator) -> bool {
-        self.answer(Read::RoleRowsMarked(f, d), |w| {
-            <Decls as views::RoleRows>::marked(w, f, d)
-        })
+        self.marks().marked(f, d)
     }
     fn binary_operator(&self, op: Sym) -> Option<FnId> {
         let roles = self.roles();
@@ -567,42 +574,28 @@ impl views::RoleRows for DbItems<'_> {
 
 impl views::MarkSearches for DbItems<'_> {
     fn index_fns(&self, on: &Ty) -> &[FnId] {
-        self.read(Read::MarkSearchesIndexFns(on.clone()));
-        <Decls as views::MarkSearches>::index_fns(self.whole(), on)
+        self.marks().index_fns(on)
     }
     fn index_key(&self, params: usize) -> Option<StructId> {
-        self.answer(Read::MarkSearchesIndexKey(params), |w| {
-            <Decls as views::MarkSearches>::index_key(w, params)
-        })
+        self.marks().index_keys.get(&params).copied()
     }
     fn index_view(&self, s: StructId) -> bool {
-        self.answer(Read::MarkSearchesIndexView(s), |w| {
-            <Decls as views::MarkSearches>::index_view(w, s)
-        })
+        self.marks().index_views.contains(&s)
     }
     fn coercion(&self, from: StructId, to: Option<StructId>, lent: bool) -> Option<FnId> {
-        self.answer(Read::MarkSearchesCoercion(from, to, lent), |w| {
-            <Decls as views::MarkSearches>::coercion(w, from, to, lent)
-        })
+        self.marks().coercion(from, to, lent)
     }
     fn view(&self, from: StructId) -> Option<FnId> {
-        self.answer(Read::MarkSearchesView(from), |w| {
-            <Decls as views::MarkSearches>::view(w, from)
-        })
+        self.marks().views.get(&from).copied()
     }
     fn marked_from_op(&self, s: StructId) -> &[FnId] {
-        self.read(Read::MarkSearchesMarkedFromOp(s));
-        <Decls as views::MarkSearches>::marked_from_op(self.whole(), s)
+        self.marks().from_op.get(&s).map_or(&[][..], Vec::as_slice)
     }
     fn traces(&self, f: FnId) -> bool {
-        self.answer(Read::MarkSearchesTraces(f), |w| {
-            <Decls as views::MarkSearches>::traces(w, f)
-        })
+        self.roles().roles.trace.contains(&f)
     }
     fn pattern_of(&self, s: StructId) -> Option<FnId> {
-        self.answer(Read::MarkSearchesPatternOf(s), |w| {
-            <Decls as views::MarkSearches>::pattern_of(w, s)
-        })
+        self.marks().pattern_of.get(&s).copied()
     }
 }
 

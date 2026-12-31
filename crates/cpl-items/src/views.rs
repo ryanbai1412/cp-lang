@@ -588,11 +588,7 @@ impl RoleRows for Decls {
 
 impl MarkSearches for Decls {
     fn index_fns(&self, on: &Ty) -> &[FnId] {
-        let own = match on {
-            Ty::Struct(s, ..) => self.marks_by.index_on.get(s),
-            _ => None,
-        };
-        own.map_or(self.marks_by.index_any.as_slice(), Vec::as_slice)
+        self.marks_by.index_fns(on)
     }
     fn index_key(&self, params: usize) -> Option<StructId> {
         self.marks_by.index_keys.get(&params).copied()
@@ -601,7 +597,7 @@ impl MarkSearches for Decls {
         self.marks_by.index_views.contains(&s)
     }
     fn coercion(&self, from: StructId, to: Option<StructId>, lent: bool) -> Option<FnId> {
-        self.marks_by.coercions.get(&(from, to, lent)).copied()
+        self.marks_by.coercion(from, to, lent)
     }
     fn view(&self, from: StructId) -> Option<FnId> {
         self.marks_by.views.get(&from).copied()
@@ -610,7 +606,7 @@ impl MarkSearches for Decls {
         self.marks_by.from_op.get(&s).map_or(&[][..], Vec::as_slice)
     }
     fn traces(&self, f: FnId) -> bool {
-        self.marks_by.trace.contains(&f)
+        self.roles.trace.contains(&f)
     }
     fn pattern_of(&self, s: StructId) -> Option<FnId> {
         self.marks_by.pattern_of.get(&s).copied()

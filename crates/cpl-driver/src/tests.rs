@@ -73,6 +73,7 @@ mod libraries;
 mod logged;
 mod opened;
 pub(crate) use opened::Opened;
+mod marks;
 mod one_error;
 mod own_diags;
 mod own_grid;
