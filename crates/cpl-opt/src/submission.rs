@@ -2,6 +2,7 @@
 //! Keep the original instance numbers: stack charges, sites and event labels refer
 //! to them. CallOrder visits just the bodies still reachable after these rewrites.
 use super::*;
+use cpl_ir::ops::{self, Scalar};
 use cpl_ir::run::Stack;
 use std::collections::BTreeMap;
 
@@ -119,6 +120,56 @@ struct Conditions<'a> {
     origins: &'a [u32],
 }
 
+/// Facts for a straight-line run of scalar bindings. Stop at any unknown
+/// operation (including calls, lends and control flow), so no fact crosses a
+/// possible mutation. Only track locals defined here, never reference params.
+#[derive(Default)]
+struct Scalars(BTreeMap<usize, Scalar>);
+
+impl Scalars {
+    fn eval(&self, e: &Expr<CTy>, origins: &[u32]) -> Option<Scalar> {
+        if !matches!(e.ty, CTy::Int | CTy::Bool) {
+            return None;
+        }
+        if let EK::Int(i) = e.kind {
+            return Some(Scalar::Int(i));
+        }
+        if let EK::Bool(b) = e.kind {
+            return Some(Scalar::Bool(b));
+        }
+        if let EK::Copy(Place::Local(l)) = e.kind {
+            return self.0.get(&l).copied();
+        }
+        let EK::Intr(op, args, site) = &e.kind else {
+            return None;
+        };
+        if !ops::on_scalars(*op) || origins[*site as usize] != 0 {
+            return None;
+        }
+        let arg = |a: &Arg<CTy>| {
+            let Arg::Value(x) = a else { return None };
+            self.eval(x, origins)
+        };
+        match &args[..] {
+            [x] => ops::scalar(*op, &[arg(x)?])?.ok(),
+            [x, y] => ops::scalar(*op, &[arg(x)?, arg(y)?])?.ok(),
+            [] | [_, _, _, ..] => None,
+        }
+    }
+
+    fn observe(&mut self, stmt: &Stmt<CTy>, origins: &[u32]) {
+        if let Stmt::Let(l, e) | Stmt::Assign(Place::Local(l), e) = stmt {
+            if let Some(v) = self.eval(e, origins) {
+                if matches!(stmt, Stmt::Let(..)) || self.0.contains_key(l) {
+                    self.0.insert(*l, v);
+                    return;
+                }
+            }
+        }
+        self.0.clear();
+    }
+}
+
 /// A check must keep its proof-ledger entry. An if-expression stores its
 /// result with Assign, except on paths that leave (e.g. return). Removing
 /// its only store would leave a syntactically uninitialized read after the
@@ -141,17 +192,27 @@ impl Arm {
 }
 
 impl Conditions<'_> {
-    /// Fold a literal, an immutable parameter, or a single-use temporary
-    /// bound immediately before this test. Only erase calls with no source line.
-    fn value(&self, cond: &Expr<CTy>, prev: Option<&Stmt<CTy>>) -> Option<bool> {
-        if let EK::Bool(v) = cond.kind {
-            return Some(v);
+    /// Simplify the function before computing which callees are reachable.
+    fn function(&self, body: &mut Vec<Stmt<CTy>>, region: bool) {
+        let summary = self.simplify(body);
+        // A now unconditional return can make a whole fallback unreachable.
+        // Only prune at function scope, where no later block depends on
+        // stores here, and keep the proof ledger.
+        if !summary.checks && !region {
+            if let Some(last) = body.iter().position(|s| matches!(s, Stmt::Return(_))) {
+                body.truncate(last + 1);
+            }
         }
+    }
+
+    /// A single-use binding immediately before the test can disappear
+    /// with it. Only erase calls with no source line.
+    fn binding(&self, cond: &Expr<CTy>, prev: Option<&Stmt<CTy>>) -> Option<bool> {
         let EK::Copy(Place::Local(l)) = cond.kind else {
             return None;
         };
         if self.uses[l] != 2 {
-            return self.params.get(&l).copied();
+            return None;
         }
         let Stmt::Let(temp, e) = prev? else {
             return None;
@@ -171,21 +232,40 @@ impl Conditions<'_> {
         self.constants[*i]
     }
 
+    fn known(&self, c: &Expr<CTy>, scalars: &Scalars) -> Option<bool> {
+        if let EK::Copy(Place::Local(l)) = c.kind {
+            if let Some(&v) = self.params.get(&l) {
+                return Some(v);
+            }
+        }
+        let Scalar::Bool(value) = scalars.eval(c, self.origins)? else {
+            return None;
+        };
+        Some(value)
+    }
+
     fn simplify(&self, b: &mut Vec<Stmt<CTy>>) -> Arm {
         let mut arm = Arm::default();
+        let mut scalars = Scalars::default();
         let mut out = Vec::with_capacity(b.len());
         for mut stmt in b.drain(..) {
             match &mut stmt {
                 Stmt::If(c, yes, no) => {
                     let a = self.simplify(yes);
                     let b = self.simplify(no);
-                    if let Some(taken) = self.value(c, out.last()) {
+                    let binding = self.binding(c, out.last());
+                    let known = binding.or_else(|| self.known(c, &scalars));
+                    if let Some(taken) = known {
                         let (keep, discard) = if taken { (&a, &b) } else { (&b, &a) };
                         if keep.can_replace(discard) {
-                            if matches!(c.kind, EK::Copy(Place::Local(l)) if self.uses[l] == 2) {
+                            if binding.is_some() {
                                 out.pop();
                             }
-                            out.append(if taken { yes } else { no });
+                            let selected = if taken { yes } else { no };
+                            for stmt in selected.iter() {
+                                scalars.observe(stmt, self.origins);
+                            }
+                            out.append(selected);
                             arm.include(if taken { a } else { b });
                             continue;
                         }
@@ -220,6 +300,7 @@ impl Conditions<'_> {
                 | Stmt::Event(_)
                 | Stmt::Fact(_) => {}
             }
+            scalars.observe(&stmt, self.origins);
             out.push(stmt);
         }
         *b = out;
@@ -281,7 +362,7 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
                     constants: &constants,
                     origins: &f.origins,
                 }
-                .simplify(&mut f.body);
+                .function(&mut f.body, f.region.is_some());
             });
             assert!(runner.faults.is_empty(), "{:?}", runner.faults);
         }
@@ -323,6 +404,59 @@ mod tests {
         fs[4].region = Some((Hands::Owned, CTy::Int));
         fs[5] = fs[4].clone();
         assert_eq!(targets(&fs, &|_| true, |i| i == 1), [0, 1, 0, 3, 4, 5]);
+    }
+
+    #[test]
+    fn constant_arithmetic_can_cut_off_a_fallback_but_a_fault_or_call_cannot() {
+        use cpl_ty::intr::Intr;
+        let int = |kind| Expr {
+            ty: CTy::Int,
+            ..e(kind)
+        };
+        let pair = |a, b| vec![Arg::Value(int(a)), Arg::Value(int(b))];
+        let read = || EK::Copy(Place::Local(0));
+        for (divisor, origin, intervening, result) in [
+            (4, 0, None, Some(1)),
+            (3, 0, None, Some(2)),
+            (0, 0, None, None),
+            (4, 1, None, None),
+            (
+                4,
+                0,
+                Some(Stmt::Expr(e(EK::Call(
+                    Target::Inst(0),
+                    vec![Arg::Lend(Place::Local(0))],
+                    0,
+                )))),
+                None,
+            ),
+        ] {
+            let rem = int(EK::Intr(Intr::Rem, pair(EK::Int(8), EK::Int(divisor)), 0));
+            let test = e(EK::Intr(Intr::Eq, pair(read(), EK::Int(0)), 0));
+            let mut f = func(vec![Stmt::Let(0, rem)]);
+            f.body.extend(intervening);
+            f.body.push(Stmt::If(
+                test,
+                vec![Stmt::Return(Some(int(EK::Int(1))))],
+                vec![],
+            ));
+            f.body.push(Stmt::Return(Some(int(EK::Int(2)))));
+            Conditions {
+                params: BTreeMap::new(),
+                uses: vec![2],
+                constants: &[],
+                origins: &[origin],
+            }
+            .function(&mut f.body, false);
+            if let Some(value) = result {
+                assert_eq!(f.body[1..], [Stmt::Return(Some(int(EK::Int(value))))]);
+            } else {
+                assert!(matches!(
+                    f.body.as_slice(),
+                    [.., Stmt::If(..), Stmt::Return(_)]
+                ));
+            }
+        }
     }
 
     #[test]
