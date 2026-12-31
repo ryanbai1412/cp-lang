@@ -155,14 +155,24 @@ fn bare(root: &crate::Tree, text: &str, index: &host::Index, range: Span) -> Com
         ..Candidate::of(o)
     });
     candidates.extend(module.filter(|o| !local.contains(o.name)));
-    let import =
-        (index.importable.iter()).filter(|(o, _)| takes(o.kind) && !local.contains(&*o.name));
+    let typed = text
+        .get(range.start as usize..range.end as usize)
+        .unwrap_or("");
+    let import = (index.importable.iter())
+        .filter(|(o, _)| takes(o.kind) && !local.contains(&*o.name) && imports_for(typed, &o.name));
     candidates.extend(import.map(|(o, module)| Candidate {
         later: later(o.kind),
         import: Some(module),
         ..Candidate::of(o)
     }));
     ranked(text, range, candidates)
+}
+
+/// Whether a name outside the view is offered, with its `use`, for what is typed: from the
+/// second letter, by prefix only, as rust-analyzer's flyimport, so std's ~900 names don't
+/// bury the module's own after one keystroke.
+fn imports_for(typed: &str, name: &str) -> bool {
+    typed.len() >= 2 && (name.get(..typed.len())).is_some_and(|p| p.eq_ignore_ascii_case(typed))
 }
 
 /// A type position: the type parameters around it, then the types of the module's view that
