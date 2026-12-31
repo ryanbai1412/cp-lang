@@ -1,6 +1,6 @@
 // expect: ok, output "2 3\n9\n3"
 // rule: 07.4.17
-fn first_of<K>(a: [K]Int) -> Int = a.first!
+fn first_of<K>(a: Indexed<K, Int>) -> Int = a.first!
 let xs = [1, 2, 3, 4, 9]
 var rest = xs[..]
 rest = rest.drop(1)

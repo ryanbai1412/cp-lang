@@ -190,7 +190,6 @@ impl Infer<'_> {
                 mutable: false,
                 owned: true,
                 grows: false,
-                indexed: None,
                 named_only: false,
                 variadic: false,
                 default: (e.as_ref().and_then(|e| ast_at(self.bodies, e)))

@@ -70,7 +70,7 @@ impl<'a> Infer<'a> {
     pub(super) fn shallow(&self, t: &Ty) -> Ty {
         self.shallow_ref(t).clone()
     }
-    /// `t` read through its solved variables and array-bound parameters, by reference.
+    /// Read through solved variables.
     pub(super) fn shallow_ref<'t>(&'t self, mut t: &'t Ty) -> &'t Ty {
         loop {
             t = match t {
@@ -79,28 +79,9 @@ impl<'a> Infer<'a> {
                     Some(n) => n,
                     None => return t,
                 },
-                Ty::Param(i) => match self.b.env.arrays.iter().find(|(j, _)| j == i) {
-                    Some((_, n)) => n,
-                    None => return t,
-                },
                 _ => return t,
             };
         }
-    }
-    /// `t` read through its solved variables only: a type parameter stays as written, so
-    /// what holds it keeps it for link.
-    pub(super) fn shallow_var(&self, t: &Ty) -> Ty {
-        let mut t = t.clone();
-        while let Ty::Var(v) = t {
-            if self.b.solver.tys.foreign(v) {
-                break;
-            }
-            match &self.b.solver.tys[v].solved {
-                Some(n) => t = n.clone(),
-                None => break,
-            }
-        }
-        t
     }
     /// `t` with every variable and type parameter read through: an instance's key.
     pub(super) fn concrete(&self, t: &Ty) -> Ty {
@@ -188,7 +169,7 @@ impl<'a> Infer<'a> {
         self.own_var(x);
         self.log_var(x);
         if let Some(cause) = self.b.solver.tys[x].failed.clone() {
-            if let Ty::Var(y) = self.shallow_var(&t) {
+            if let Ty::Var(y) = self.shallow(&t) {
                 self.log_var(y);
                 self.b.solver.tys[y].failed.get_or_insert(cause);
             }
@@ -293,9 +274,7 @@ impl<'a> Infer<'a> {
         self.unify(a, b);
     }
     pub(super) fn unify_now(&mut self, a: &Ty, b: &Ty) -> bool {
-        // A variable takes the other side as written, so a copy's parameter stays one.
-        let (av, bv) = (self.shallow_var(a), self.shallow_var(b));
-        let (a, b) = (self.shallow(&av), self.shallow(&bv));
+        let (a, b) = (self.shallow(a), self.shallow(b));
         match (&a, &b) {
             (Ty::Var(x), Ty::Var(y)) if x == y => true,
             // The error node fits anything. A variable compared with it stays open for what
@@ -311,14 +290,14 @@ impl<'a> Infer<'a> {
             (Ty::Var(x), _) => {
                 let ok = !self.occurs(*x, &b);
                 if ok {
-                    self.bind_var(*x, bv);
+                    self.bind_var(*x, b);
                 }
                 ok
             }
             (_, Ty::Var(y)) => {
                 let ok = !self.occurs(*y, &a);
                 if ok {
-                    self.bind_var(*y, av);
+                    self.bind_var(*y, a);
                 }
                 ok
             }
@@ -989,10 +968,13 @@ impl<'a> Infer<'a> {
     /// `e` of type `have` where `want_s` is wanted and no coercion fits: said, and the error.
     fn unfit(&mut self, e: TExpr, have: &Ty, want_s: &Ty, why: super::why::Why) -> TExpr {
         let span = e.span;
-        let help = self.narrows_cells(have, want_s).then(|| {
-            let text = self.text(span);
-            format!("check each element into the range: `[x for x in {text}]`")
-        });
+        let help = self
+            .narrows_cells(have, want_s)
+            .then(|| {
+                let text = self.text(span);
+                format!("check each element into the range: `[x for x in {text}]`")
+            })
+            .or_else(|| self.array_help(have, want_s));
         // A position of one domain is never one of another (R04.3.1).
         let code = match (self.shallow(have), self.shallow(want_s)) {
             (Ty::Dom(_), Ty::Dom(_)) => cpl_diag::codes::WRONG_DOMAIN,

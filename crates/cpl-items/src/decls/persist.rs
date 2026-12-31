@@ -99,7 +99,6 @@ persist!(Param {
     variadic,
     default,
     written,
-    indexed,
     opt_mut,
 });
 persist!(FnDecl {

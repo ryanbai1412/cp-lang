@@ -11,6 +11,7 @@ Import: `use std.ranges.{...}`.
 `lo..hi by step` as a value: `n` values from `lo`, `step` apart.
 
 - `@get fn len(self) -> Int`
+- `@get fn contiguous(self) -> Bool` — Whether the walk is a dense, ascending run of keys.
 - `@get fn start(self) -> Cut<D>` — The cut before its first value, of a range walked forwards by one (R04.3.1).
 - `@get fn end(self) -> Cut<D>` — The cut after its last value, of a range walked forwards by one (R04.3.1).
 - `@get fn is_empty(self) -> Bool` — Whether it holds no position (R04.4.12).

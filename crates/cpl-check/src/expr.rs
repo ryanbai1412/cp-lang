@@ -542,6 +542,9 @@ impl<'a> Infer<'a> {
             next::Expr::Comp(c) => self.comp_of(c.body(), c.clauses().collect(), want, span),
             next::Expr::Generator(g) => self.comp_of(g.body(), g.clauses().collect(), want, span),
             next::Expr::Table(t) => self.table(t, span, want),
+            next::Expr::Fill(f) => self
+                .table_fill(f, span, want)
+                .unwrap_or_else(|| self.unbuilt_expr(e, span)),
             next::Expr::Record(r) => match r.rest() {
                 Some(rest) if r.is_update() => match rest.expr() {
                     Some(base) => self.record_update(&base, &r.fields().collect::<Vec<_>>(), span),
@@ -596,10 +599,9 @@ impl<'a> Infer<'a> {
             next::Expr::Break(b) => self.leaving(next::Stmt::Break(b.clone()), want, span),
             next::Expr::Continue(c) => self.leaving(next::Stmt::Continue(c.clone()), want, span),
             next::Expr::Missing(m) => self.missing_value(span, m.syntax().id()),
-            next::Expr::Hole(_)
-            | next::Expr::Intrinsic(_)
-            | next::Expr::Mut(_)
-            | next::Expr::Fill(_) => self.unbuilt_expr(e, span),
+            next::Expr::Hole(_) | next::Expr::Intrinsic(_) | next::Expr::Mut(_) => {
+                self.unbuilt_expr(e, span)
+            }
         }
     }
     /// E0410 for each leave under `node` from inside a part of a value (R01.7.6), once each

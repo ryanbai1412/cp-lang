@@ -5,7 +5,6 @@ use crate::diag::Msg;
 use crate::sym::{Sym, SymLookup, SymMap, Syms};
 pub(crate) use crate::syntax_ref::{node_ref, refs, Syntax};
 use crate::ty::*;
-use bounds::bound_ref;
 use cpl_base::ids::{ItemId, SourceId};
 use cpl_base::unbuilt::Unbuilt;
 use cpl_diag::Span;
@@ -44,7 +43,6 @@ mod trait_args;
 pub use probe::Probe;
 mod context;
 mod imports;
-mod indexed;
 mod inherent;
 pub mod inputs;
 mod layer;
@@ -233,8 +231,6 @@ pub struct Param {
     /// is the range those ends reach. A call checks the argument into it (R06.4.1), as it does
     /// into a written `Str of ".."` or `Str(len: ..)` (R02.3.2).
     pub written: Option<cpl_base::ids::NodeRef>,
-    /// A read-only `[K]T` param's written type; `ty` is its template's type parameter (R07.5.11).
-    pub indexed: Option<Ty>,
     /// `seen: ?mut T` (R05.4.5): `ty` is `?T`, the fn's twins in `FnDecl::shape` take `mut T`.
     pub opt_mut: bool,
 }
@@ -582,7 +578,7 @@ pub struct Roles {
     /// The `@role(views)` trait: a lent view reads as its source through it, and its getter is
     /// the key past a value's last, the end of the domain a list keys as `[D]T` (R07.4.17).
     pub views: Option<TraitId>,
-    /// The `@role(indexed)` trait: a read-only `[K]T` parameter takes any type meeting it (R07.5.11).
+    /// The `@role(indexed)` trait for source-keyed reads (R07.5.11).
     pub indexed: Option<TraitId>,
     /// `T: Copy`: holds for exactly the plain types, by shape, never by a written impl (R05.2.4).
     pub plain: Option<TraitId>,

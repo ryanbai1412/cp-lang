@@ -218,28 +218,6 @@ impl Query for Ret {
     }
 }
 
-/// `needs_array(scope, build, f)`: the parameters fn `f`'s body uses as domains (R08.2.4), the
-/// one fact a caller's check reads of another fn's body, so a callee body edit that keeps them
-/// checks no caller again (items.md I4a). `None` on a cycle through `f`'s body.
-pub struct NeedsArray;
-impl Query for NeedsArray {
-    type Key = (Scope, Build, cpl_ty::ty::FnId);
-    type Value = Option<Vec<usize>>;
-    const NAME: &'static str = "needs_array";
-    const STAGE: Topic = Topic::Check;
-    fn compute(
-        db: &Computing<Self>,
-        (scope, build, f): &Self::Key,
-    ) -> Result<Self::Value, DbError> {
-        match db.read_cycle::<Body>(&(scope.clone(), build.clone(), false, *f)) {
-            Ok(Some(a)) => Ok(Some(a.0.needs_array.clone())),
-            Ok(None) => Ok(Some(Vec::new())),
-            Err(DbError::Cycle { .. }) => Ok(None),
-            Err(e) => Err(e),
-        }
-    }
-}
-
 /// `body(scope, build, tops, f)`: fn `f`'s own body checked alone (structure.md change 1b), so
 /// link reads the same answer whichever bodies were checked before it. `tops` says whether it
 /// reads the program's top-level values (`global`); a constant's run reads them only where the
@@ -665,14 +643,6 @@ impl<'a> DbKeyed<'a> {
 impl crate::check::Keyed for DbKeyed<'_> {
     fn log(&self) -> cpl_base::log::Log<'_> {
         self.db.log()
-    }
-    fn needs_array(&self, f: cpl_ty::ty::FnId) -> Option<Vec<usize>> {
-        let key = (self.scope.clone(), self.build.typing(), f);
-        match self.db.read_cycle::<NeedsArray>(&key) {
-            Ok(a) => a,
-            Err(DbError::Cycle { .. }) => None,
-            Err(e) => answered_or(self.db, Err(e), Some(Vec::new())),
-        }
     }
     fn konst(&self, c: cpl_base::ids::ItemNo) -> Option<Arc<crate::check::ConstAnswer>> {
         let key = (self.scope.clone(), self.build.typing(), c);

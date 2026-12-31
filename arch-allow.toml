@@ -31,13 +31,13 @@
 "crates/cpl-check/src/lib.rs" = 1700
 "crates/cpl-check/src/member.rs" = 1425
 "crates/cpl-check/src/pattern.rs" = 1100
-"crates/cpl-check/src/range.rs" = 1075
+"crates/cpl-check/src/range.rs" = 1050
 "crates/cpl-check/src/stmt.rs" = 1750
 "crates/cpl-check/src/unify.rs" = 1350
 "crates/cpl-driver/src/lib.rs" = 925
 "crates/cpl-driver/src/tests.rs" = 1050
 "crates/cpl-engine/src/compile.rs" = 1400
-"crates/cpl-engine/src/exec.rs" = 1000
+"crates/cpl-engine/src/exec.rs" = 975
 "crates/cpl-engine/src/peep.rs" = 1175
 "crates/cpl-ir/src/ops.rs" = 925
 "crates/cpl-items/src/decls.rs" = 1375
@@ -68,7 +68,7 @@
 "crates/cpl-check/src/list.rs::new_list" = 90
 "crates/cpl-check/src/loops.rs::for_loop" = 90
 "crates/cpl-check/src/member.rs::member" = 230
-"crates/cpl-check/src/member.rs::member_on" = 210
+"crates/cpl-check/src/member.rs::member_on" = 200
 "crates/cpl-check/src/memo.rs::memo_fn" = 190
 "crates/cpl-check/src/name.rs::name" = 90
 "crates/cpl-check/src/oblige.rs::meet" = 100
@@ -93,7 +93,7 @@
 "crates/cpl-engine/src/compile.rs::inline" = 140
 "crates/cpl-engine/src/compile.rs::intr" = 150
 "crates/cpl-engine/src/compile.rs::stmt" = 210
-"crates/cpl-engine/src/exec.rs::run_block" = 280
+"crates/cpl-engine/src/exec.rs::run_block" = 270
 "crates/cpl-engine/src/peep.rs::effect" = 100
 "crates/cpl-engine/src/peep.rs::tidy" = 90
 "crates/cpl-engine/src/peep.rs::unread" = 90
@@ -105,7 +105,7 @@
 "crates/cpl-items/src/decls.rs::outer_view" = 110
 "crates/cpl-items/src/decls/attr_rules.rs::lint_error" = 120
 "crates/cpl-items/src/decls/bounds.rs::bound_ref" = 90
-"crates/cpl-items/src/decls/build.rs::add_fn" = 300
+"crates/cpl-items/src/decls/build.rs::add_fn" = 290
 "crates/cpl-items/src/decls/collect.rs::layer" = 830
 "crates/cpl-items/src/decls/collect/merge.rs::merged" = 230
 "crates/cpl-items/src/decls/domains.rs::domain_params" = 160
@@ -162,8 +162,8 @@
 
 [no-cell]
 "crates/cpl-cpp/src/lib.rs" = 10
-"crates/cpl-interp/src/lib.rs" = 12
-"crates/cpl-interp/src/value.rs" = 3
+"crates/cpl-interp/src/lib.rs" = 11
+"crates/cpl-interp/src/value.rs" = 2
 "crates/cpl-items/src/decls/impls.rs" = 7
 "crates/cpl-items/src/decls/structs.rs" = 1
 "crates/cpl-items/src/decls/trait_impl.rs" = 1
@@ -223,7 +223,7 @@
 "crates/cpl-engine/src/exec.rs" = 4
 "crates/cpl-engine/src/peep.rs" = 19
 "crates/cpl-engine/src/verify.rs" = 6
-"crates/cpl-interp/src/lib.rs" = 14
+"crates/cpl-interp/src/lib.rs" = 11
 "crates/cpl-interp/src/model.rs" = 10
 "crates/cpl-ir/src/ir.rs" = 7
 "crates/cpl-ir/src/last.rs" = 2
@@ -234,7 +234,7 @@
 "crates/cpl-ir/src/verify.rs" = 4
 "crates/cpl-items/src/decls.rs" = 5
 "crates/cpl-items/src/decls/attr_rules.rs" = 11
-"crates/cpl-items/src/decls/collect.rs" = 23
+"crates/cpl-items/src/decls/collect.rs" = 22
 "crates/cpl-items/src/decls/collect/merge.rs" = 1
 "crates/cpl-items/src/decls/domains.rs" = 4
 "crates/cpl-items/src/decls/forms.rs" = 4
@@ -253,7 +253,7 @@
 "crates/cpl-items/src/views.rs" = 5
 "crates/cpl-link/src/canon.rs" = 4
 "crates/cpl-link/src/events.rs" = 6
-"crates/cpl-link/src/lib.rs" = 8
+"crates/cpl-link/src/lib.rs" = 7
 "crates/cpl-link/src/sets.rs" = 1
 "crates/cpl-link/src/shapes.rs" = 1
 "crates/cpl-link/src/share.rs" = 2

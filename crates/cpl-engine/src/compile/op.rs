@@ -203,7 +203,7 @@ pub(crate) enum Op {
         s: Reg,
         n: u32,
     },
-    /// The value in `s` gains a holder.
+    /// Replace the copied value's owned handles with independent handles.
     Retain {
         s: Reg,
         lay: Lay,

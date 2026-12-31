@@ -2511,7 +2511,11 @@ core-04/b1-rekey-list.cp	run	canonical	pass
 core-04/b1-rekey-list.cp	run	cpp	pass	
 core-04/b1-rekey-list.cp	run	engine	pass	
 core-04/b1-rekey-list.cp	run	interp	pass	
-core-04/b1-rekey-slice.cp	check	next	wrong-reject	check: program:4:9: E0203: `Slice<List<Int>>` has no member `rekey`
+core-04/b1-rekey-slice.cp	check	next	pass	
+core-04/b1-rekey-slice.cp	run	canonical	pass	
+core-04/b1-rekey-slice.cp	run	cpp	pass	
+core-04/b1-rekey-slice.cp	run	engine	pass	
+core-04/b1-rekey-slice.cp	run	interp	pass	
 core-04/b1-slice-first-and-nth-no-lint.cp	check	next	pass	
 core-04/b1-slice-first-and-nth-no-lint.cp	run	canonical	pass	
 core-04/b1-slice-first-and-nth-no-lint.cp	run	cpp	pass	
@@ -2537,7 +2541,11 @@ core-04/b3-items-are-keys.cp	run	canonical	pass
 core-04/b3-items-are-keys.cp	run	cpp	pass	
 core-04/b3-items-are-keys.cp	run	engine	pass	
 core-04/b3-items-are-keys.cp	run	interp	pass	
-core-04/b4-prefix-of-range.cp	check	next	wrong-reject	check: program:5:9: E0203: `Slice<[V]Int>` has no member `scan`
+core-04/b4-prefix-of-range.cp	check	next	pass	
+core-04/b4-prefix-of-range.cp	run	canonical	pass	
+core-04/b4-prefix-of-range.cp	run	cpp	pass	
+core-04/b4-prefix-of-range.cp	run	engine	pass	
+core-04/b4-prefix-of-range.cp	run	interp	pass	
 core-04/b5-prefix-matches-keyed-slice.cp	check	next	pass	
 core-04/b5-prefix-matches-keyed-slice.cp	run	canonical	pass	
 core-04/b5-prefix-matches-keyed-slice.cp	run	cpp	pass	
@@ -2621,6 +2629,11 @@ core-04/collect-keeps-keys.cp	run	canonical	pass
 core-04/collect-keeps-keys.cp	run	cpp	pass	
 core-04/collect-keeps-keys.cp	run	engine	pass	
 core-04/collect-keeps-keys.cp	run	interp	pass	
+core-04/complete-product-fill.cp	check	next	pass	
+core-04/complete-product-fill.cp	run	canonical	pass	
+core-04/complete-product-fill.cp	run	cpp	pass	
+core-04/complete-product-fill.cp	run	engine	pass	
+core-04/complete-product-fill.cp	run	interp	pass	
 core-04/cut-from-int-is-count.cp	check	next	pass	
 core-04/cut-from-int-is-count.cp	run	canonical	pass	
 core-04/cut-from-int-is-count.cp	run	cpp	pass	
@@ -2887,6 +2900,11 @@ core-04/fill-with-a-tuple-or-record-takes-the-cell-type.cp	run	canonical	pass
 core-04/fill-with-a-tuple-or-record-takes-the-cell-type.cp	run	cpp	pass	
 core-04/fill-with-a-tuple-or-record-takes-the-cell-type.cp	run	engine	pass	
 core-04/fill-with-a-tuple-or-record-takes-the-cell-type.cp	run	interp	pass	
+core-04/filled-named-range.cp	check	next	pass	
+core-04/filled-named-range.cp	run	canonical	pass	
+core-04/filled-named-range.cp	run	cpp	pass	
+core-04/filled-named-range.cp	run	engine	pass	
+core-04/filled-named-range.cp	run	interp	pass	
 core-04/filter-iterates-without-keys.cp	check	next	pass	
 core-04/filter-iterates-without-keys.cp	run	canonical	pass	
 core-04/filter-iterates-without-keys.cp	run	cpp	pass	
@@ -3659,6 +3677,16 @@ core-04/record-fits-named-product.cp	run	cpp	pass
 core-04/record-fits-named-product.cp	run	engine	pass	
 core-04/record-fits-named-product.cp	run	interp	pass	
 core-04/record-with-swapped-names-is-no-position.cp	check	next	pass	E0302: expected `(lo: C, hi: C)`, found `(hi: C, lo: C)`
+core-04/rekey-dense-storage.cp	check	next	pass	
+core-04/rekey-dense-storage.cp	run	canonical	pass	
+core-04/rekey-dense-storage.cp	run	cpp	pass	
+core-04/rekey-dense-storage.cp	run	engine	pass	
+core-04/rekey-dense-storage.cp	run	interp	pass	
+core-04/rekey-incomplete-domain.cp	check	next	pass	
+core-04/rekey-incomplete-domain.cp	run	canonical	pass	
+core-04/rekey-incomplete-domain.cp	run	cpp	pass	
+core-04/rekey-incomplete-domain.cp	run	engine	pass	
+core-04/rekey-incomplete-domain.cp	run	interp	pass	
 core-04/rekey-length-mismatch-traps.cp	check	next	pass	
 core-04/rekey-length-mismatch-traps.cp	run	canonical	pass	
 core-04/rekey-length-mismatch-traps.cp	run	cpp	pass	
@@ -3669,6 +3697,11 @@ core-04/rekey-onto-range.cp	run	canonical	pass
 core-04/rekey-onto-range.cp	run	cpp	pass	
 core-04/rekey-onto-range.cp	run	engine	pass	
 core-04/rekey-onto-range.cp	run	interp	pass	
+core-04/rekey-strided.cp	check	next	pass	
+core-04/rekey-strided.cp	run	canonical	pass	
+core-04/rekey-strided.cp	run	cpp	pass	
+core-04/rekey-strided.cp	run	engine	pass	
+core-04/rekey-strided.cp	run	interp	pass	
 core-04/rev-keyed-counts-in-walk-order.cp	check	next	wrong-reject	check: program:7:15: E0606: `Rev<List<Int>>` does not implement `Indexed`
 core-04/reversed-range-empty.cp	check	next	pass	
 core-04/reversed-range-empty.cp	run	canonical	pass	
@@ -3728,7 +3761,11 @@ core-04/spec-block-empty-domain-first.cp	run	canonical	pass
 core-04/spec-block-empty-domain-first.cp	run	cpp	pass	
 core-04/spec-block-empty-domain-first.cp	run	engine	pass	
 core-04/spec-block-empty-domain-first.cp	run	interp	pass	
-core-04/spec-block-first-drop-next-greater.cp	check	next	wrong-reject	check: program:4:39: E0203: `K` has no member `prev`
+core-04/spec-block-first-drop-next-greater.cp	check	next	pass	
+core-04/spec-block-first-drop-next-greater.cp	run	canonical	pass	
+core-04/spec-block-first-drop-next-greater.cp	run	cpp	pass	
+core-04/spec-block-first-drop-next-greater.cp	run	engine	pass	
+core-04/spec-block-first-drop-next-greater.cp	run	interp	pass	
 core-04/spec-block-split-by-search.cp	check	next	pass	
 core-04/spec-block-split-by-search.cp	run	canonical	pass	
 core-04/spec-block-split-by-search.cp	run	cpp	pass	
@@ -3767,10 +3804,26 @@ core-04/table-one-cell-parameter.cp	run	cpp	pass
 core-04/table-one-cell-parameter.cp	run	engine	pass	
 core-04/table-one-cell-parameter.cp	run	interp	pass	
 core-04/table-over-keys-probed-twice-names-one-domain.cp	check	next	unbuilt	decls: program:5:24: slice: a range type whose ends are not constants, outside a body
-core-04/table-over-keys-traps-outside.cp	check	next	unbuilt	check: program:4:9: slice: a table filled with one value, `[n] value`
-core-04/table-over-keys.cp	check	next	unbuilt	check: program:5:9: slice: a table filled with one value, `[n] value`
-core-04/table-over-named-product-unpacks.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-core-04/table-over-view-keys-keeps-keys.cp	check	next	unbuilt	check: program:5:10: E0204: unknown type `w.keys`
+core-04/table-over-keys-traps-outside.cp	check	next	pass	
+core-04/table-over-keys-traps-outside.cp	run	canonical	pass	
+core-04/table-over-keys-traps-outside.cp	run	cpp	pass	
+core-04/table-over-keys-traps-outside.cp	run	engine	pass	
+core-04/table-over-keys-traps-outside.cp	run	interp	pass	
+core-04/table-over-keys.cp	check	next	pass	
+core-04/table-over-keys.cp	run	canonical	pass	
+core-04/table-over-keys.cp	run	cpp	pass	
+core-04/table-over-keys.cp	run	engine	pass	
+core-04/table-over-keys.cp	run	interp	pass	
+core-04/table-over-named-product-unpacks.cp	check	next	pass	
+core-04/table-over-named-product-unpacks.cp	run	canonical	pass	
+core-04/table-over-named-product-unpacks.cp	run	cpp	pass	
+core-04/table-over-named-product-unpacks.cp	run	engine	pass	
+core-04/table-over-named-product-unpacks.cp	run	interp	pass	
+core-04/table-over-view-keys-keeps-keys.cp	check	next	pass	
+core-04/table-over-view-keys-keeps-keys.cp	run	canonical	pass	
+core-04/table-over-view-keys-keeps-keys.cp	run	cpp	pass	
+core-04/table-over-view-keys-keeps-keys.cp	run	engine	pass	
+core-04/table-over-view-keys-keeps-keys.cp	run	interp	pass	
 core-04/three-axis-table-one-name.cp	check	next	pass	
 core-04/three-axis-table-one-name.cp	run	canonical	pass	
 core-04/three-axis-table-one-name.cp	run	cpp	pass	
@@ -4360,7 +4413,11 @@ core-05/exercise-11-push-over-keys-range.cp	run	cpp	pass
 core-05/exercise-11-push-over-keys-range.cp	run	engine	pass	
 core-05/exercise-11-push-over-keys-range.cp	run	interp	pass	
 core-05/exercise-12-swap-unproven-distinct.cp	check	next	pass	E0601: `a` is lent twice, once for writing: its two cells may be one element; lend them where their keys are known to differ (`if i != j`)
-core-05/exercise-13-disjoint-slices-meet.cp	check	next	unbuilt	check: program:11:11: E0302: this is not a place that can be assigned or lent
+core-05/exercise-13-disjoint-slices-meet.cp	check	next	pass	
+core-05/exercise-13-disjoint-slices-meet.cp	run	canonical	pass	
+core-05/exercise-13-disjoint-slices-meet.cp	run	cpp	pass	
+core-05/exercise-13-disjoint-slices-meet.cp	run	engine	pass	
+core-05/exercise-13-disjoint-slices-meet.cp	run	interp	pass	
 core-05/exercise-14-write-while-mut-place-lent.cp	check	next	pass	E0602: `a` is lent to the cell this is inside; it can't change while that cell is in use
 core-05/exercise-15-args-before-target.cp	check	next	pass	
 core-05/exercise-15-args-before-target.cp	run	canonical	pass	
@@ -4888,7 +4945,7 @@ core-05/optional-mut-param-writes-the-callers-place.cp	run	canonical	pass
 core-05/optional-mut-param-writes-the-callers-place.cp	run	cpp	pass	
 core-05/optional-mut-param-writes-the-callers-place.cp	run	engine	pass	
 core-05/optional-mut-param-writes-the-callers-place.cp	run	interp	pass	
-core-05/overlapping-mut-slices-conflict.cp	check	next	unbuilt	check: program:9:11: E0302: this is not a place that can be assigned or lent
+core-05/overlapping-mut-slices-conflict.cp	check	next	pass	E0601: a mutable slice overlaps another argument or their ranges cannot be proved apart
 core-05/own-mut-self-fn-into-walked-row.cp	check	next	pass	E0602: `rows` is lent to the loop this is in; it can't change while the loop walks it
 core-05/own-swap-is-not-the-mutator.cp	check	next	pass	
 core-05/own-swap-is-not-the-mutator.cp	run	canonical	pass	
@@ -4994,7 +5051,12 @@ core-05/sibling-fns-capture-a-domain-position-read.cp	run	cpp	pass
 core-05/sibling-fns-capture-a-domain-position-read.cp	run	engine	pass	
 core-05/sibling-fns-capture-a-domain-position-read.cp	run	interp	pass	
 core-05/slice-is-a-lent-view-of-its-source.cp	check	next	pass	E0602: `a` is written here, but `w` borrows it and is used after; use `w` first or write a `.clone()`
-core-05/slices-proved-apart.cp	check	next	unbuilt	check: program:9:11: E0302: this is not a place that can be assigned or lent
+core-05/slice-var-cannot-upgrade-read-lend.cp	check	next	pass	E0403: `w` holds a lent value and owns nothing, so it can't be written through; bind a `.clone()` to own a copy
+core-05/slices-proved-apart.cp	check	next	pass	
+core-05/slices-proved-apart.cp	run	canonical	pass	
+core-05/slices-proved-apart.cp	run	cpp	pass	
+core-05/slices-proved-apart.cp	run	engine	pass	
+core-05/slices-proved-apart.cp	run	interp	pass	
 core-05/some-of-a-lent-item-lends-its-source.cp	check	next	pass	
 core-05/some-of-a-lent-item-lends-its-source.cp	run	canonical	pass	
 core-05/some-of-a-lent-item-lends-its-source.cp	run	cpp	pass	
@@ -5906,6 +5968,7 @@ core-07/and-or-operator-values-over-bools.cp	run	canonical	pass
 core-07/and-or-operator-values-over-bools.cp	run	cpp	pass	
 core-07/and-or-operator-values-over-bools.cp	run	engine	pass	
 core-07/and-or-operator-values-over-bools.cp	run	interp	pass	
+core-07/array-callback-rejects-slice.cp	check	next	pass	E0302: expected `[V]Int`, found `Slice<[V]Int>` = help: use `Indexed<V, Int>` to read a view, or build a stored table with a value for every key
 core-07/array-equals-list.cp	check	next	pass	
 core-07/array-equals-list.cp	run	canonical	pass	
 core-07/array-equals-list.cp	run	cpp	pass	
@@ -5921,6 +5984,12 @@ core-07/array-swap-and-fill-in-place.cp	run	canonical	pass
 core-07/array-swap-and-fill-in-place.cp	run	cpp	pass	
 core-07/array-swap-and-fill-in-place.cp	run	engine	pass	
 core-07/array-swap-and-fill-in-place.cp	run	interp	pass	
+core-07/array-window-keys.cp	check	next	pass	
+core-07/array-window-keys.cp	run	canonical	pass	
+core-07/array-window-keys.cp	run	cpp	pass	
+core-07/array-window-keys.cp	run	engine	pass	
+core-07/array-window-keys.cp	run	interp	pass	
+core-07/array-wrapper-rejects-map.cp	check	next	pass	E0302: expected `[V]Int`, found `Mapped<[V]Int, Int, Int>` = help: use `Indexed<V, Int>` to read a view, or build a stored table with a value for every key
 core-07/assign-into-range-rejects.cp	check	next	wrong-error	wanted E0408 on line 4, got: check: program:4:1: E0305: `Range<Int>` has no `IndexedMut` impl, so `[]` on it is not a place
 core-07/assign-into-range.cp	check	next	wrong-error	wanted E0408 on line 5, got: check: program:5:1: E0305: `Range<Int>` has no `IndexedMut` impl, so `[]` on it is not a place
 core-07/bidir.cp	check	next	pass	
@@ -5975,6 +6044,7 @@ core-07/combine-by-walk-order.cp	run	canonical	pass
 core-07/combine-by-walk-order.cp	run	cpp	pass	
 core-07/combine-by-walk-order.cp	run	engine	pass	
 core-07/combine-by-walk-order.cp	run	interp	pass	
+core-07/complete-array-rejects-slice.cp	check	next	pass	E0302: expected `[V]Int`, found `Slice<[V]Int>` = help: use `Indexed<V, Int>` to read a view, or build a stored table with a value for every key
 core-07/comprehension-if-filter.cp	check	next	pass	
 core-07/comprehension-if-filter.cp	run	canonical	pass	
 core-07/comprehension-if-filter.cp	run	cpp	pass	
@@ -6308,6 +6378,27 @@ core-07/indexed-builtins.cp	run	canonical	pass
 core-07/indexed-builtins.cp	run	cpp	pass	
 core-07/indexed-builtins.cp	run	engine	pass	
 core-07/indexed-builtins.cp	run	interp	pass	
+core-07/indexed-mut-slice-clone.cp	check	next	pass	
+core-07/indexed-mut-slice-clone.cp	run	canonical	pass	
+core-07/indexed-mut-slice-clone.cp	run	cpp	pass	
+core-07/indexed-mut-slice-clone.cp	run	engine	pass	
+core-07/indexed-mut-slice-clone.cp	run	interp	pass	
+core-07/indexed-mut-slice-immutable.cp	check	next	pass	E0403: `a` is bound by `let`, so it cannot be lent `mut`; declare it with `var`
+core-07/indexed-mut-slice-nested.cp	check	next	pass	
+core-07/indexed-mut-slice-nested.cp	run	canonical	pass	
+core-07/indexed-mut-slice-nested.cp	run	cpp	pass	
+core-07/indexed-mut-slice-nested.cp	run	engine	pass	
+core-07/indexed-mut-slice-nested.cp	run	interp	pass	
+core-07/indexed-mut-slice.cp	check	next	pass	
+core-07/indexed-mut-slice.cp	run	canonical	pass	
+core-07/indexed-mut-slice.cp	run	cpp	pass	
+core-07/indexed-mut-slice.cp	run	engine	pass	
+core-07/indexed-mut-slice.cp	run	interp	pass	
+core-07/indexed-mut-subslice.cp	check	next	pass	
+core-07/indexed-mut-subslice.cp	run	canonical	pass	
+core-07/indexed-mut-subslice.cp	run	cpp	pass	
+core-07/indexed-mut-subslice.cp	run	engine	pass	
+core-07/indexed-mut-subslice.cp	run	interp	pass	
 core-07/indexed-param-fn-value.cp	check	next	pass	
 core-07/indexed-param-fn-value.cp	run	canonical	pass	
 core-07/indexed-param-fn-value.cp	run	cpp	pass	
@@ -6318,7 +6409,7 @@ core-07/indexed-param-keeps-view-keys.cp	run	canonical	pass
 core-07/indexed-param-keeps-view-keys.cp	run	cpp	pass	
 core-07/indexed-param-keeps-view-keys.cp	run	engine	pass	
 core-07/indexed-param-keeps-view-keys.cp	run	interp	pass	
-core-07/indexed-param-read-as-array.cp	check	next	pass	E0302: expected `[V]Int`, found `Mapped<[V]Int, Int, Int>`
+core-07/indexed-param-read-as-array.cp	check	next	pass	E0302: expected `[V]Int`, found `Mapped<[V]Int, Int, Int>` = help: use `Indexed<V, Int>` to read a view, or build a stored table with a value for every key
 core-07/indexed-param-search-answers-entry.cp	check	next	pass	
 core-07/indexed-param-search-answers-entry.cp	run	canonical	pass	
 core-07/indexed-param-search-answers-entry.cp	run	cpp	pass	
@@ -6465,7 +6556,7 @@ core-07/next-permutation.cp	run	cpp	pass
 core-07/next-permutation.cp	run	engine	pass	
 core-07/next-permutation.cp	run	interp	pass	
 core-07/op-first-fold-fixes-to-method.cp	check	next	unbuilt	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
-core-07/overlapping-mut-views.cp	check	next	unbuilt	check: program:8:11: E0302: this is not a place that can be assigned or lent
+core-07/overlapping-mut-views.cp	check	next	pass	E0601: a mutable slice overlaps another argument or their ranges cannot be proved apart
 core-07/pairs.cp	check	next	pass	
 core-07/pairs.cp	run	canonical	pass	
 core-07/pairs.cp	run	cpp	pass	
@@ -6608,7 +6699,11 @@ core-07/rev-traits-come-from-std-impls.cp	run	cpp	pass
 core-07/rev-traits-come-from-std-impls.cp	run	engine	pass	
 core-07/rev-traits-come-from-std-impls.cp	run	interp	pass	
 core-07/rev-view-is-not-indexable.cp	check	next	pass	E0305: `Rev<List<Int>>` is not indexed: it has no `Indexed` impl
-core-07/reversed-view-passed-as-array-is-read-in-its-order.cp	check	next	wrong-reject	check: program:8:7: E0606: `Rev<[P]Int>` does not implement `Indexed`
+core-07/reversed-view-passed-as-array-is-read-in-its-order.cp	check	next	pass	
+core-07/reversed-view-passed-as-array-is-read-in-its-order.cp	run	canonical	pass	
+core-07/reversed-view-passed-as-array-is-read-in-its-order.cp	run	cpp	pass	
+core-07/reversed-view-passed-as-array-is-read-in-its-order.cp	run	engine	pass	
+core-07/reversed-view-passed-as-array-is-read-in-its-order.cp	run	interp	pass	
 core-07/rotate-needs-var.cp	check	next	wrong-error	wanted E0401 on line 5, got: check: program:5:1: E0403: `a` is bound by `let`, so it cannot be lent `mut`; declare it with `var`
 core-07/rotate.cp	check	next	pass	
 core-07/rotate.cp	run	canonical	pass	
@@ -6801,7 +6896,11 @@ core-07/swap-with-one-index-past-the-end-traps.cp	run	canonical	pass
 core-07/swap-with-one-index-past-the-end-traps.cp	run	cpp	pass	
 core-07/swap-with-one-index-past-the-end-traps.cp	run	engine	pass	
 core-07/swap-with-one-index-past-the-end-traps.cp	run	interp	pass	
-core-07/table-over-keys.cp	check	next	wrong-reject	check: program:5:8: E0204: unknown type `w.keys`
+core-07/table-over-keys.cp	check	next	pass	
+core-07/table-over-keys.cp	run	canonical	pass	
+core-07/table-over-keys.cp	run	cpp	pass	
+core-07/table-over-keys.cp	run	engine	pass	
+core-07/table-over-keys.cp	run	interp	pass	
 core-07/take-drop-clamped.cp	check	next	pass	
 core-07/take-drop-clamped.cp	run	canonical	pass	
 core-07/take-drop-clamped.cp	run	cpp	pass	
@@ -11735,7 +11834,10 @@ next/n_alias_01_alias_builds_its_type.cp	run	canonical	pass
 next/n_alias_01_alias_builds_its_type.cp	run	cpp	pass	
 next/n_alias_01_alias_builds_its_type.cp	run	engine	pass	
 next/n_alias_01_alias_builds_its_type.cp	run	interp	pass	
-next/n_array_over_key_run.cp	check	next	unbuilt	check: program:7:8: E0204: unknown type `w.keys`
+next/n_array_over_key_run.cp	check	next	pass	
+next/n_array_over_key_run.cp	run	canonical	pass	
+next/n_array_over_key_run.cp	run	engine	pass	
+next/n_array_over_key_run.cp	run	interp	pass	
 next/n_array_range_axes.cp	check	next	pass	
 next/n_array_range_axes.cp	run	canonical	pass	
 next/n_array_range_axes.cp	run	cpp	pass	
@@ -18478,7 +18580,11 @@ std-prefix/prefix-over-list.cp	run	canonical	pass
 std-prefix/prefix-over-list.cp	run	cpp	pass	
 std-prefix/prefix-over-list.cp	run	engine	pass	
 std-prefix/prefix-over-list.cp	run	interp	pass	
-std-prefix/prefix-suffix-fold-whole.cp	check	next	wrong-reject	check: program:4:9: E0203: `Rev<List<Int>>` has no member `scan`
+std-prefix/prefix-suffix-fold-whole.cp	check	next	pass	
+std-prefix/prefix-suffix-fold-whole.cp	run	canonical	pass	
+std-prefix/prefix-suffix-fold-whole.cp	run	cpp	pass	
+std-prefix/prefix-suffix-fold-whole.cp	run	engine	pass	
+std-prefix/prefix-suffix-fold-whole.cp	run	interp	pass	
 std-prefix/rev-scan-all-reads-the-first-cut.cp	check	next	pass	
 std-prefix/rev-scan-all-reads-the-first-cut.cp	run	canonical	pass	
 std-prefix/rev-scan-all-reads-the-first-cut.cp	run	cpp	pass	
@@ -18489,13 +18595,21 @@ std-prefix/rev-scan-folds-right-of-each-cut.cp	run	canonical	pass
 std-prefix/rev-scan-folds-right-of-each-cut.cp	run	cpp	pass	
 std-prefix/rev-scan-folds-right-of-each-cut.cp	run	engine	pass	
 std-prefix/rev-scan-folds-right-of-each-cut.cp	run	interp	pass	
-std-prefix/rev-scan-is-suffix-fold.cp	check	next	wrong-reject	check: program:6:9: E0203: `Rev<List<Int>>` has no member `scan`
+std-prefix/rev-scan-is-suffix-fold.cp	check	next	pass	
+std-prefix/rev-scan-is-suffix-fold.cp	run	canonical	pass	
+std-prefix/rev-scan-is-suffix-fold.cp	run	cpp	pass	
+std-prefix/rev-scan-is-suffix-fold.cp	run	engine	pass	
+std-prefix/rev-scan-is-suffix-fold.cp	run	interp	pass	
 std-prefix/scan-at-position-folds-through.cp	check	next	pass	
 std-prefix/scan-at-position-folds-through.cp	run	canonical	pass	
 std-prefix/scan-at-position-folds-through.cp	run	cpp	pass	
 std-prefix/scan-at-position-folds-through.cp	run	engine	pass	
 std-prefix/scan-at-position-folds-through.cp	run	interp	pass	
-std-prefix/scan-cut-call-index-is-a-cut.cp	check	next	wrong-reject	check: program:6:7: E0305: `Prefix<a range with run-time ends, Int>` is not indexed: it has no `Indexed` impl
+std-prefix/scan-cut-call-index-is-a-cut.cp	check	next	pass	
+std-prefix/scan-cut-call-index-is-a-cut.cp	run	canonical	pass	
+std-prefix/scan-cut-call-index-is-a-cut.cp	run	cpp	pass	
+std-prefix/scan-cut-call-index-is-a-cut.cp	run	engine	pass	
+std-prefix/scan-cut-call-index-is-a-cut.cp	run	interp	pass	
 std-prefix/scan-drop-one-walks-the-running-totals.cp	check	next	pass	
 std-prefix/scan-drop-one-walks-the-running-totals.cp	run	canonical	pass	
 std-prefix/scan-drop-one-walks-the-running-totals.cp	run	cpp	pass	
@@ -18508,7 +18622,7 @@ std-prefix/scan-empty-list.cp	run	engine	pass
 std-prefix/scan-empty-list.cp	run	interp	pass	
 std-prefix/scan-fn-int-index-is-an-error.cp	check	next	pass	E0320: an `Int` index into a cut table: a position and a cut are both `Int` here; `pre.cut(k)` folds the first `k`
 std-prefix/scan-fn-range-array-int-index-is-an-error.cp	check	next	pass	E0320: an `Int` index into a cut table: a position and a cut are both `Int` here; `pre.cut(k)` folds the first `k`
-std-prefix/scan-index-by-another-domain.cp	check	next	wrong-error	wanted E0302 on line 8, got: check: program:8:7: E0305: `Prefix<I, Int>` is not indexed: it has no `Indexed` impl
+std-prefix/scan-index-by-another-domain.cp	check	next	pass	E0301: expected `I`, found `J`
 std-prefix/scan-int-index-is-an-error.cp	check	next	pass	E0320: an `Int` index into a cut table: a position and a cut are both `Int` here; `pre.cut(k)` folds the first `k`
 std-prefix/scan-int-index-is-cut.cp	check	next	pass	
 std-prefix/scan-int-index-is-cut.cp	run	canonical	pass	
@@ -18531,19 +18645,42 @@ std-prefix/scan-of-list-int-is-cut.cp	run	cpp	pass
 std-prefix/scan-of-list-int-is-cut.cp	run	engine	pass	
 std-prefix/scan-of-list-int-is-cut.cp	run	interp	pass	
 std-prefix/scan-of-strings-keeps-no-copy-of-the-fold.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
-std-prefix/scan-owns-its-table.cp	check	next	wrong-reject	check: program:7:9: E0203: `Slice<List<Int>>` has no member `scan`
+std-prefix/scan-outside-window.cp	check	next	pass	
+std-prefix/scan-outside-window.cp	run	canonical	pass	
+std-prefix/scan-outside-window.cp	run	cpp	pass	
+std-prefix/scan-outside-window.cp	run	engine	pass	
+std-prefix/scan-outside-window.cp	run	interp	pass	
+std-prefix/scan-owns-its-table.cp	check	next	pass	
+std-prefix/scan-owns-its-table.cp	run	canonical	pass	
+std-prefix/scan-owns-its-table.cp	run	cpp	pass	
+std-prefix/scan-owns-its-table.cp	run	engine	pass	
+std-prefix/scan-owns-its-table.cp	run	interp	pass	
 std-prefix/scan-prefix-ends.cp	check	next	pass	
 std-prefix/scan-prefix-ends.cp	run	canonical	pass	
 std-prefix/scan-prefix-ends.cp	run	cpp	pass	
 std-prefix/scan-prefix-ends.cp	run	engine	pass	
 std-prefix/scan-prefix-ends.cp	run	interp	pass	
 std-prefix/scan-range-array-int-index-is-an-error.cp	check	next	pass	E0320: an `Int` index into a cut table: a position and a cut are both `Int` here; `pre.cut(k)` folds the first `k`
+std-prefix/scan-strided.cp	check	next	pass	
+std-prefix/scan-strided.cp	run	canonical	pass	
+std-prefix/scan-strided.cp	run	cpp	pass	
+std-prefix/scan-strided.cp	run	engine	pass	
+std-prefix/scan-strided.cp	run	interp	pass	
 std-prefix/scan-sums-are-int.cp	check	next	pass	
 std-prefix/scan-sums-are-int.cp	run	canonical	pass	
 std-prefix/scan-sums-are-int.cp	run	cpp	pass	
 std-prefix/scan-sums-are-int.cp	run	engine	pass	
 std-prefix/scan-sums-are-int.cp	run	interp	pass	
-std-prefix/scan-walks-its-running-folds.cp	check	next	wrong-reject	check: program:13:19: E0203: `Rev<List<Int>>` has no member `scan`
+std-prefix/scan-walks-its-running-folds.cp	check	next	pass	
+std-prefix/scan-walks-its-running-folds.cp	run	canonical	pass	
+std-prefix/scan-walks-its-running-folds.cp	run	cpp	pass	
+std-prefix/scan-walks-its-running-folds.cp	run	engine	pass	
+std-prefix/scan-walks-its-running-folds.cp	run	interp	pass	
+std-prefix/scan-window-keys.cp	check	next	pass	
+std-prefix/scan-window-keys.cp	run	canonical	pass	
+std-prefix/scan-window-keys.cp	run	cpp	pass	
+std-prefix/scan-window-keys.cp	run	engine	pass	
+std-prefix/scan-window-keys.cp	run	interp	pass	
 std-prefix/was-diff1-names-diff.cp	check	next	pass	E0201: no `Diff1` in scope = help: did you mean `Diff`?
 std-prefix/was-prefix2-names-prefix.cp	check	next	pass	E0204: unknown type `Prefix2` = help: did you mean `Prefix`?
 std-prefix/word-on-strings-names-the-written-type.cp	check	next	pass	E0606: `Str` does not implement `Summand` = help: a sum of `Str` values needs `+` and a zero to start from
@@ -19409,7 +19546,11 @@ std-seq/map-scan-keeps-the-source-cuts.cp	run	canonical	pass
 std-seq/map-scan-keeps-the-source-cuts.cp	run	cpp	pass	
 std-seq/map-scan-keeps-the-source-cuts.cp	run	engine	pass	
 std-seq/map-scan-keeps-the-source-cuts.cp	run	interp	pass	
-std-seq/map-scan-over-a-list-needs-finite-keys.cp	check	next	pass	E0311: `Int` does not implement `Finite` = help: a dense table needs finitely many keys, and `Int` has no end
+std-seq/map-scan-over-a-list-needs-finite-keys.cp	check	next	pass	
+std-seq/map-scan-over-a-list-needs-finite-keys.cp	run	canonical	pass	
+std-seq/map-scan-over-a-list-needs-finite-keys.cp	run	cpp	pass	
+std-seq/map-scan-over-a-list-needs-finite-keys.cp	run	engine	pass	
+std-seq/map-scan-over-a-list-needs-finite-keys.cp	run	interp	pass	
 std-seq/map-view-lends-its-source.cp	check	next	pass	E0602: `xs` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`
 std-seq/max-min-follow-a-reversed-ord-on-ties.cp	check	next	pass	
 std-seq/max-min-follow-a-reversed-ord-on-ties.cp	run	canonical	pass	
@@ -19746,7 +19887,10 @@ std-seq/search-at-the-ends-stays-total.cp	run	canonical	pass
 std-seq/search-at-the-ends-stays-total.cp	run	cpp	pass	
 std-seq/search-at-the-ends-stays-total.cp	run	engine	pass	
 std-seq/search-at-the-ends-stays-total.cp	run	interp	pass	
-std-seq/select-clip-cuts-nth-reverse.cp	check	next	wrong-reject	check: program:14:23: E0302: expected `Cut<Int>`, found `Int`
+std-seq/select-clip-cuts-nth-reverse.cp	check	next	pass	
+std-seq/select-clip-cuts-nth-reverse.cp	run	canonical	pass	
+std-seq/select-clip-cuts-nth-reverse.cp	run	engine	pass	
+std-seq/select-clip-cuts-nth-reverse.cp	run	interp	pass	
 std-seq/select-empty-traps.cp	check	next	pass	
 std-seq/select-empty-traps.cp	run	canonical	pass	
 std-seq/select-empty-traps.cp	run	cpp	pass	
@@ -19797,7 +19941,10 @@ std-seq/seq-u07-range-fold-table.cp	run	canonical	pass
 std-seq/seq-u07-range-fold-table.cp	run	cpp	pass	
 std-seq/seq-u07-range-fold-table.cp	run	engine	pass	
 std-seq/seq-u07-range-fold-table.cp	run	interp	pass	
-std-seq/seq-u08-scan-over-slice.cp	check	next	wrong-reject	check: program:3:7: E0203: `Slice<List<Int>>` has no member `scan`
+std-seq/seq-u08-scan-over-slice.cp	check	next	pass	
+std-seq/seq-u08-scan-over-slice.cp	run	canonical	pass	
+std-seq/seq-u08-scan-over-slice.cp	run	engine	pass	
+std-seq/seq-u08-scan-over-slice.cp	run	interp	pass	
 std-seq/seq-u10-runs.cp	check	next	pass	
 std-seq/seq-u10-runs.cp	run	canonical	pass	
 std-seq/seq-u10-runs.cp	run	cpp	pass	
@@ -19936,13 +20083,20 @@ std-seq/seq-u36-fold-without-identity.cp	run	canonical	pass
 std-seq/seq-u36-fold-without-identity.cp	run	cpp	pass	
 std-seq/seq-u36-fold-without-identity.cp	run	engine	pass	
 std-seq/seq-u36-fold-without-identity.cp	run	interp	pass	
-std-seq/seq-u37-suffix-folds.cp	check	next	wrong-reject	check: program:3:7: E0203: `Rev<List<Int>>` has no member `scan`
+std-seq/seq-u37-suffix-folds.cp	check	next	pass	
+std-seq/seq-u37-suffix-folds.cp	run	canonical	pass	
+std-seq/seq-u37-suffix-folds.cp	run	engine	pass	
+std-seq/seq-u37-suffix-folds.cp	run	interp	pass	
 std-seq/seq-u38-prefix-excl-method.cp	check	next	pass	
 std-seq/seq-u38-prefix-excl-method.cp	run	canonical	pass	
 std-seq/seq-u38-prefix-excl-method.cp	run	cpp	pass	
 std-seq/seq-u38-prefix-excl-method.cp	run	engine	pass	
 std-seq/seq-u38-prefix-excl-method.cp	run	interp	pass	
-std-seq/seq-u39-combined-scan.cp	check	next	wrong-reject	check: program:7:37: E0302: expected `Cut<a range with run-time ends>`, found `Int`
+std-seq/seq-u39-combined-scan.cp	check	next	pass	
+std-seq/seq-u39-combined-scan.cp	run	canonical	pass	
+std-seq/seq-u39-combined-scan.cp	run	cpp	pass	
+std-seq/seq-u39-combined-scan.cp	run	engine	pass	
+std-seq/seq-u39-combined-scan.cp	run	interp	pass	
 std-seq/seq-u41-frequency-counts.cp	check	next	pass	
 std-seq/seq-u41-frequency-counts.cp	run	canonical	pass	
 std-seq/seq-u41-frequency-counts.cp	run	cpp	pass	
@@ -22303,11 +22457,21 @@ traits/Domain/Piece--count.cp	run	canonical	pass
 traits/Domain/Piece--count.cp	run	cpp	pass	
 traits/Domain/Piece--count.cp	run	engine	pass	
 traits/Domain/Piece--count.cp	run	interp	pass	
+traits/Domain/Piece--covers.cp	check	next	pass	
+traits/Domain/Piece--covers.cp	run	canonical	pass	
+traits/Domain/Piece--covers.cp	run	cpp	pass	
+traits/Domain/Piece--covers.cp	run	engine	pass	
+traits/Domain/Piece--covers.cp	run	interp	pass	
 traits/Domain/Piece--fills.cp	check	next	pass	
 traits/Domain/Piece--fills.cp	run	canonical	pass	
 traits/Domain/Piece--fills.cp	run	cpp	pass	
 traits/Domain/Piece--fills.cp	run	engine	pass	
 traits/Domain/Piece--fills.cp	run	interp	pass	
+traits/Domain/Piece--has_cut.cp	check	next	pass	
+traits/Domain/Piece--has_cut.cp	run	canonical	pass	
+traits/Domain/Piece--has_cut.cp	run	cpp	pass	
+traits/Domain/Piece--has_cut.cp	run	engine	pass	
+traits/Domain/Piece--has_cut.cp	run	interp	pass	
 traits/Domain/Piece--nth.cp	check	next	pass	
 traits/Domain/Piece--nth.cp	run	canonical	pass	
 traits/Domain/Piece--nth.cp	run	cpp	pass	
@@ -22829,6 +22993,11 @@ traits/IndexMut/SegTree--at.cp	run	canonical	pass
 traits/IndexMut/SegTree--at.cp	run	cpp	pass	
 traits/IndexMut/SegTree--at.cp	run	engine	pass	
 traits/IndexMut/SegTree--at.cp	run	interp	pass	
+traits/IndexMut/Slice--at.cp	check	next	pass	
+traits/IndexMut/Slice--at.cp	run	canonical	pass	
+traits/IndexMut/Slice--at.cp	run	cpp	pass	
+traits/IndexMut/Slice--at.cp	run	engine	pass	
+traits/IndexMut/Slice--at.cp	run	interp	pass	
 traits/IndexMut/SortedMap--at.cp	check	next	pass	
 traits/IndexMut/SortedMap--at.cp	run	canonical	pass	
 traits/IndexMut/SortedMap--at.cp	run	cpp	pass	
@@ -25343,16 +25512,6 @@ traits/Versioned/PersistentSegTree--get.cp	run	canonical	pass
 traits/Versioned/PersistentSegTree--get.cp	run	cpp	pass	
 traits/Versioned/PersistentSegTree--get.cp	run	engine	pass	
 traits/Versioned/PersistentSegTree--get.cp	run	interp	pass	
-traits/Window/Array--end.cp	check	next	pass	
-traits/Window/Array--end.cp	run	canonical	pass	
-traits/Window/Array--end.cp	run	cpp	pass	
-traits/Window/Array--end.cp	run	engine	pass	
-traits/Window/Array--end.cp	run	interp	pass	
-traits/Window/Array--window.cp	check	next	pass	
-traits/Window/Array--window.cp	run	canonical	pass	
-traits/Window/Array--window.cp	run	cpp	pass	
-traits/Window/Array--window.cp	run	engine	pass	
-traits/Window/Array--window.cp	run	interp	pass	
 traits/Window/List--end.cp	check	next	pass	
 traits/Window/List--end.cp	run	canonical	pass	
 traits/Window/List--end.cp	run	cpp	pass	

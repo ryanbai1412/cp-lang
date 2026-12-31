@@ -21,7 +21,6 @@ impl Checker<'_> {
         let (typed, msgs) = cx.said_in(|cx| cx.check_fn(g, Vec::new()));
         let mut a = cx.answered(typed, msgs, &had, &before);
         a.grows = cx.grows_of(g, &a.typed.body, &a.lambdas);
-        a.needs_array = cx.array_reads(g);
         Some(a)
     }
     /// The context copy `ask` checked alone, by a checker that checks nothing else.
@@ -73,10 +72,6 @@ pub trait Keyed {
     /// `None` when it fixes none, `f` declares none to fix or `f` is in a cycle of such fns,
     /// whose calls read the result as declared.
     fn ret(&self, f: FnId) -> Option<Ty>;
-    /// The read-only `[K]T` parameters of fn `f`, by position, its body reads as the array
-    /// itself (R07.5.11, `needs_array`), so a call fills their templates with `[K]T`: `None` for
-    /// a call inside the body it asks of, whose every such parameter takes the array.
-    fn needs_array(&self, f: FnId) -> Option<Vec<usize>>;
     /// Library const `c`'s answer (`const_value`): `None` for a read inside its own
     /// initializer's check, a cycle.
     fn konst(&self, c: cpl_base::ids::ItemNo) -> Option<std::sync::Arc<ConstAnswer>>;

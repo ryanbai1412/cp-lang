@@ -46,10 +46,9 @@ fn start(c: &Code, input: Option<RunInput>, calls: Calls) -> M<'_> {
         trail: Vec::new(),
         stack: vec![0; c.globals as usize],
         heap: vec![Obj {
-            rc: 0,
             elem: 0,
             len: 0,
-            words: Vec::new(),
+            words: Arc::default(),
         }],
         free: Vec::new(),
         frames: Vec::new(),
@@ -388,8 +387,10 @@ impl M<'_> {
                     0 => {}
                     u32::MAX => return Err("a storage that holds itself"),
                     h => {
-                        self.heap[h as usize].rc += 1;
-                        words[0] = u64::from(h);
+                        let temp = self.stack.len();
+                        self.stack.push(u64::from(h));
+                        self.retain(lay, Loc::stack(temp));
+                        words[0] = self.stack.pop().unwrap();
                         return Ok(());
                     }
                 }

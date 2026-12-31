@@ -330,11 +330,11 @@ impl Infer<'_> {
             Ok(v) => return Ok(v),
             Err(e) => *e,
         };
-        let Some(read) = self.reading(have, want_s) else {
+        let Some((f, viewed)) = self.view_as(have, want_s) else {
             return self.read_row(have, e, want_s, want);
         };
         self.took(Row::Read, have, want_s);
-        Ok(self.read_through(read, e, want.ty, want.why))
+        Ok(self.read_view(f, &viewed, e, want))
     }
     /// The row `coerce` takes from `have` to `want`, with its rule, at `check=trace`.
     pub(super) fn took(&self, row: Row, have: &Ty, want: &Ty) {

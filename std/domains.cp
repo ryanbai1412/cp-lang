@@ -35,6 +35,10 @@ pub trait Domain:
     /// `D.fills(n)`: whether `n` values, one per position, fill it, as a list read as `[D]T`
     /// must (R02.8.2).
     fn fills(n: Int) -> Bool = n == Self.count
+    /// Whether ordinal `k` names a cut, including the end cut.
+    fn has_cut(k: Int) -> Bool = 0 <= k and k <= Self.count
+    /// Whether the dense run starting at ordinal `lo` is a legal stored table.
+    fn covers(lo: Int, n: Int) -> Bool = lo == 0 and n == Self.count
     /// `D.row_starts(k)`: whether the position `k` steps into the walk starts a printed row, as
     /// each row of `[R, C]T` does: such an array prints one row per line (R10.3.6).
     fn row_starts(k: Int) -> Bool = false
@@ -90,6 +94,8 @@ impl Domain for Int:
     fn try_nth(k: Int) -> ?Int = Some(k)
     /// A list's keys are `0..n` for any `n`, so a list reads as `[Int]T` whatever its length.
     fn fills(n: Int) -> Bool = true
+    fn covers(lo: Int, n: Int) -> Bool = true
+    fn has_cut(k: Int) -> Bool = true
 
 impl Ordered for Int:
     fn at(x: Int) -> ?Int = x
@@ -159,18 +165,18 @@ pub struct Cut<D: Domain>:
 impl<D: Domain> Domain for Cut<D>:
     @get fn count() -> Int = D.count + 1
     fn nth(k: Int) -> Cut<D>:
-        check_value(0 <= k and k <= D.count)
+        check_value(D.has_cut(k))
         Cut(k)
     @get fn ord(self) -> Int = k
 
 /// A domain's cuts are in order, whatever its positions are (R04.2.31).
 impl<D: Domain> Ordered for Cut<D>:
-    fn at(x: Int) -> ?Cut<D> = if 0 <= x and x <= D.count: Some(Cut(x)) else: None
+    fn at(x: Int) -> ?Cut<D> = if D.has_cut(x): Some(Cut(x)) else: None
 
 /// `D.cuts(k)`: the cut with `k` positions before it; traps R0102 past the ends (R04.2.17).
 impl<D: Domain> Into<Cut<D>> for Int:
     fn into(self) -> Cut<D>:
-        check_value(0 <= self and self <= D.count)
+        check_value(D.has_cut(self))
         Cut(self)
 
 /// `Int(c)`: how many positions come before `c` (R04.2.16).
@@ -184,5 +190,7 @@ pub trait RangeEnds<D: Domain>:
     fn end(self) -> Cut<D>
 
 impl<D: Domain> RangeEnds<D> for Range<D>:
-    fn start(self) -> Cut<D> = self.start
+    fn start(self) -> Cut<D>:
+        check_range(self.contiguous)
+        self.start
     fn end(self) -> Cut<D> = self.end

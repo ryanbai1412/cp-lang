@@ -660,8 +660,7 @@ impl Fc<'_> {
             }
         }
         if let EK::Copy(p) | EK::Move(p) = &e.kind {
-            if let Some(r) = self.direct(p) {
-                self.retain(r, &e.ty);
+            if let Some(r) = self.direct(p).filter(|_| !self.p.stores(&e.ty)) {
                 return r;
             }
         }
@@ -670,7 +669,7 @@ impl Fc<'_> {
         self.expr(e, d);
         d
     }
-    /// A copy of a value that holds storage counts one more holder of what it holds.
+    /// A copy gets new owner handles. A move transfers the existing handles.
     fn retain(&mut self, s: Reg, t: &CTy) {
         if self.p.stores(t) {
             let lay = self.lay(t);
@@ -698,6 +697,21 @@ impl Fc<'_> {
             }
         }
         Some(regs)
+    }
+    /// A moved local's drop must see a vacant slot. Projections keep the
+    /// parent's drop intact, so they need independent handles like a copy.
+    fn transfer(&mut self, e: &Expr<CTy>, d: Reg, n: u32) {
+        if !self.p.stores(&e.ty) || matches!(e.kind, EK::Lent(_)) {
+            return;
+        }
+        if let EK::Move(Place::Local(l)) = &e.kind {
+            let s = self.off[*l];
+            if s != d {
+                self.ops.push(Op::Zero { d: s, n });
+            }
+        } else {
+            self.retain(d, &e.ty);
+        }
     }
     fn expr(&mut self, e: &Expr<CTy>, d: Reg) {
         match &e.kind {
@@ -730,9 +744,7 @@ impl Fc<'_> {
                         }
                     },
                 }
-                if let EK::Copy(_) | EK::Move(_) = e.kind {
-                    self.retain(d, &e.ty);
-                }
+                self.transfer(e, d, n);
             }
             EK::AddrOf(Place::Local(l)) => self.ops.push(Op::Addr { d, s: self.off[*l] }),
             EK::AddrOf(Place::Global(g)) => self.ops.push(Op::Imm {

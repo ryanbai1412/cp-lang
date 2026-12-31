@@ -184,28 +184,31 @@ impl Layouts {
     }
     /// The handles a value of layout `l` in `words` holds.
     pub fn handles(&self, l: Lay, words: &[u64], out: &mut Vec<u32>) {
+        self.visit_handles(l, words, 0, &mut |at| out.push(words[at] as u32));
+    }
+    /// Visit owned storage words only. A borrowed field keeps the source's handle.
+    pub fn visit_handles(&self, l: Lay, words: &[u64], base: usize, visit: &mut impl FnMut(usize)) {
         if let Some(at) = &self.flat[l as usize] {
-            let hs = at.iter().map(|o| words[*o as usize]).filter(|&h| h != 0);
-            out.extend(hs.map(|h| h as u32));
+            for &offset in at {
+                let i = base + offset as usize;
+                if words[i] != 0 {
+                    visit(i);
+                }
+            }
             return;
         }
         match &self.shape[l as usize] {
-            Shape::Zero | Shape::Word => {}
-            Shape::Handle => {
-                if words[0] != 0 {
-                    out.push(words[0] as u32);
-                }
-            }
             Shape::Struct(fs) => {
-                for (at, f) in fs {
-                    self.handles(*f, &words[*at as usize..], out);
+                for &(at, f) in fs {
+                    self.visit_handles(f, words, base + at as usize, visit);
                 }
             }
             Shape::Union(ls) => {
-                if let Some(m) = ls.get(words[0] as usize) {
-                    self.handles(*m, &words[1..], out);
+                if let Some(&m) = ls.get(words[base] as usize) {
+                    self.visit_handles(m, words, base + 1, visit);
                 }
             }
+            Shape::Zero | Shape::Word | Shape::Handle => unreachable!("fixed layouts have offsets"),
         }
     }
 }

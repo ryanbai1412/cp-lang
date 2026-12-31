@@ -12,6 +12,74 @@ use cpl_ops::intrinsic::{DomainOp, Intrinsic};
 pub(super) type BoundArgs = (Vec<TStmt>, Vec<TStmt>, Vec<TArg>, Vec<Lend>, Option<Cause>);
 
 impl Infer<'_> {
+    /// The axis `[e]` keys an array by: a domain, a constant range, or a domain of its own.
+    pub(super) fn axis_of(
+        &mut self,
+        e: &next::Expr,
+        span: Span,
+        pre: &mut Vec<TStmt>,
+    ) -> Option<Ty> {
+        if let Some(t) = self.type_path(e) {
+            self.resolve_domain_path(e, &t);
+            return Some(t);
+        }
+        // A counted axis `[3]` is the range `0..3`, as the written type `[3]T` is (R02.8.1).
+        if let Some(n) = decls::literal_int(e).filter(|&n| n >= 0) {
+            return Some(Ty::Range(0, n - 1));
+        }
+        if let next::Expr::Range(re) = e {
+            if self.static_axis(re) {
+                let scoped = |n: &str| self.owned_named(n);
+                let at = decls::BodyScope {
+                    tables: self.tables,
+                    names: self.names,
+                    syms: &self.b.env.syms.over(self.syms),
+                    m: self.b.module,
+                    generics: &self.b.generics,
+                    doms: self.b_doms(),
+                    scoped: &scoped,
+                    item: self.b.item.clone(),
+                    seen: false,
+                };
+                let (t, errs) = decls::range_type(&at, re);
+                for e in errs {
+                    self.err(span, e);
+                }
+                return Some(t);
+            }
+        }
+        self.value_axis(e, span, pre)
+    }
+    /// A filled table evaluates its axis, then its cell value, each exactly once.
+    pub(super) fn table_fill(
+        &mut self,
+        t: &next::TableFill,
+        span: Span,
+        want: Option<&Ty>,
+    ) -> Option<TExpr> {
+        let mut pre = Vec::new();
+        let index = t.list()?.elems().next()?;
+        let value = t.fill()?;
+        let array = self.array_id()?;
+        let axis = self.axis_of(&index, span, &mut pre)?;
+        let cell = want.and_then(|w| {
+            let Ty::Struct(a, ts, _) = self.shallow_ref(w) else {
+                return None;
+            };
+            ts.get(1).filter(|_| *a == array).cloned()
+        });
+        let v = self.expr_as_typed(&value, cell.as_ref());
+        let ty = Ty::Struct(
+            array,
+            vec![axis, cell.unwrap_or_else(|| v.ty.clone())],
+            Vec::new(),
+        );
+        Some(super::expr::block(
+            pre,
+            self.fill(v, ty, span, Why::Checked),
+        ))
+    }
+
     /// The cause of the first argument in error: the call it is given to is the error too.
     pub(super) fn arg_fault(&self, args: &[TArg]) -> Option<Cause> {
         self.error_in(args.iter().map(|(TArg::Value(v) | TArg::Mut(v))| v))

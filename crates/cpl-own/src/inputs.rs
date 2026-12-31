@@ -28,6 +28,8 @@ pub trait Cx: cpl_ir::order::Keys {
     fn steers(&self, f: FnId) -> bool;
     /// Whether fn `f` is an `s[k]` read: a call of it lends only the cell at key `k` (R12.4.5).
     fn reads_key(&self, f: FnId) -> bool;
+    /// An index view's cells live in its source, even when the descriptor is a local.
+    fn index_view(&self, s: StructId) -> bool;
     /// Whether fn `f` takes a receiver.
     fn has_receiver(&self, f: FnId) -> bool;
     /// The struct fn `f` is a method of, when it is one.

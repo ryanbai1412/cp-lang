@@ -300,7 +300,7 @@ impl Infer<'_> {
     }
     /// The failure open variable `t` remembers.
     fn failed_cause(&self, t: &Ty) -> Option<Cause> {
-        let Ty::Var(x) = self.shallow_var(t) else {
+        let Ty::Var(x) = self.shallow(t) else {
             return None;
         };
         self.b.solver.tys[x].failed.clone()

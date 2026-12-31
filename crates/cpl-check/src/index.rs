@@ -63,7 +63,7 @@ impl Infer<'_> {
         };
         // A view: what an `@index` fn cuts from a source of another type. A range's sub-range is
         // a range, keyed by its values (R07.2.15).
-        if !self.marks.index_view(sid) {
+        if !self.items.index_view(sid) {
             return;
         }
         let keys = match unparen(base.clone()) {
@@ -403,14 +403,26 @@ impl Infer<'_> {
             .iter()
             .filter(|(_, key)| !self.fit(key, k).is_err_and(|c| c.is_shape()));
         let found = match (fit.next(), fit.next()) {
-            (Some((m, key)), None) => Some((m.clone(), self.shallow(key) != Ty::Int)),
+            (Some((m, key)), None) => {
+                let has_int_cut = keyed
+                    .iter()
+                    .any(|(_, k)| self.cut_domain(k) == Some(Ty::Int));
+                Some((m.clone(), self.shallow(key) != Ty::Int || has_int_cut))
+            }
             (Some(_), Some(_)) => None,
             // Every key of an anonymous range is an `Int`, a cut as much as a position: read the
             // position, and say so.
             (None, _) => (keyed.iter())
                 .filter(|(_, key)| int && self.int_keyed(key))
                 .min_by_key(|(_, key)| self.is_cut(key))
-                .map(|(m, _)| (m.clone(), true)),
+                .map(|(m, _)| (m.clone(), true))
+                // An unrelated domain is a mismatch against the position
+                // key of a cut table. Report that key at the call.
+                .or_else(|| {
+                    let d = keyed.iter().find_map(|(_, t)| self.cut_domain(t))?;
+                    let (m, _) = keyed.iter().find(|(_, t)| *t == d)?;
+                    Some((m.clone(), false))
+                }),
         };
         let (m, ambiguous) = found?;
         if int && ambiguous {

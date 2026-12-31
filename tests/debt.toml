@@ -28,13 +28,6 @@ step = "p1.8"
 renewals = 0
 
 [[debt]]
-items = "status: core-07/overlapping-mut-views.cp check next; status: core-05/overlapping-mut-slices-conflict.cp check next"
-reason = "a mut view through a domain range (`mut a[..V(3).r]`), whether lent as a place or passed to a mut parameter, is refused (E0302) until a view place exists through check, lower and every backend (todo: Place for a window). Renewed at the p1.7 exit: a view place through check, lower and every backend is phase-1 parity (p1.8: every remaining phase-1 row built)"
-opened = "2026-12-02"
-step = "p1.8"
-renewals = 1
-
-[[debt]]
 item = "status: core-05/let-field-then-conditional-reassign.cp run interp"
 reason = "the case runner refuses every `// copies:` header until the copy census of lowered IR is its oracle (own::lower, p1.7.5). Renewed at the p1.7 exit: p1.7 closed without building it; phase-1 parity (p1.8)"
 opened = "2026-12-02"

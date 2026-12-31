@@ -11,11 +11,26 @@ use cpl_ir::run::{Calls, Room, RunInput, Written};
 pub use cpl_ir::run::{Outcome, Trap};
 use cpl_ir::session::{Backend, Ran};
 use cpl_ty::intr::*;
+use std::cell::RefCell;
 use std::rc::Rc;
 
 pub mod model;
 mod session;
 mod value;
+use value::{dup, forget_scalar, scalar, value};
+
+// Lends share a handle. Owned handles may share leaf data until the first write.
+type Cells = Rc<RefCell<Rc<Vec<V>>>>;
+
+fn write_cells(cells: &Cells) -> std::cell::RefMut<'_, Vec<V>> {
+    std::cell::RefMut::map(cells.borrow_mut(), Rc::make_mut)
+}
+
+impl V {
+    fn raw(cells: Vec<V>) -> Self {
+        Self::Raw(RefCell::new(cells.into()).into())
+    }
+}
 
 pub use session::Interp;
 
@@ -29,10 +44,10 @@ pub enum V {
     U64(u64),
     I128(Box<i128>),
     F64(f64),
-    /// A struct's fields, shared until one is written, as storage is.
+    /// A struct's fields, shared until one is written.
     Agg(Rc<Vec<V>>),
-    /// Storage is shared until written, so a copy costs nothing until then.
-    Raw(Rc<Vec<V>>),
+    /// Views share their source's cells. Only an owned copy allocates distinct cells.
+    Raw(Cells),
     Clo(u32, Box<Vec<V>>),
     /// A `var` in a frame still on the stack (`None`: a global).
     Ref(Option<u32>, u32),
@@ -73,6 +88,8 @@ struct Frame<'a> {
 struct Machine<'a> {
     p: &'a Program,
     funcs: &'a [Func<CTy>],
+    /// Compute storage ownership once per struct, outside the execution loop.
+    owning: std::collections::BTreeSet<&'a CTy>,
     globals: Vec<V>,
     frames: Vec<Frame<'a>>,
     out: Written,
@@ -218,102 +235,81 @@ impl<'a> Machine<'a> {
             .filter(|p| p.1.lent());
         for ((l, _), p) in lent.zip(lent_places(r.args)) {
             let v = std::mem::take(&mut self.frames[fp].locals[*l]);
-            self.frames[fp].locals[*l] = std::mem::replace(self.place(r.fp, p)?, v);
+            self.frames[fp].locals[*l] = self.replace(r.fp, p, v)?;
         }
         Ok(())
     }
-    /// `place` for a read: shared fields and storage stay shared, where `place` unshares them.
-    fn peek(&self, fp: usize, p: &Place) -> R<&V> {
-        Ok(match p {
+    /// Keep the cell borrow inside this operation, including for fields of nested cells.
+    fn edit(&mut self, fp: usize, p: &Place, f: &mut dyn FnMut(&mut V) -> R<V>) -> R<V> {
+        match p {
             Place::Walked(gen, ..) => match *gen {},
-            Place::Local(i) => &self.frames[fp].locals[*i],
-            Place::Global(i) => &self.globals[*i],
+            Place::Local(i) => f(&mut self.frames[fp].locals[*i]),
+            Place::Global(i) => f(&mut self.globals[*i]),
             Place::Named(c) => match *c {},
-            Place::Field(b, i) => {
-                let fs: &[V] = match self.peek(fp, b)? {
-                    V::Agg(fs) => fs,
-                    V::Clo(_, fs) => fs,
-                    V::Unit
-                    | V::Int(_)
-                    | V::Bool(_)
-                    | V::Char(_)
-                    | V::U64(_)
-                    | V::I128(_)
-                    | V::F64(_)
-                    | V::Raw(_)
-                    | V::Ref(..)
-                    | V::Union(..) => {
-                        return broken("field of a value of another kind");
-                    }
-                };
-                &fs[*i]
-            }
-            Place::Through(b) => self.peek(fp, b)?,
-            Place::Deref(b) => {
-                let V::Ref(f, l) = self.peek(fp, b)? else {
-                    return broken("deref of a value of another kind");
-                };
-                match f {
-                    Some(f) => &self.frames[*f as usize].locals[*l as usize],
-                    None => &self.globals[*l as usize],
-                }
-            }
-            Place::Variant(b, _) => {
-                let V::Union(_, v) = self.peek(fp, b)? else {
+            Place::Field(b, i) => self.edit(fp, b, &mut |v| match v {
+                V::Agg(fs) => f(&mut Rc::make_mut(fs)[*i]),
+                V::Clo(_, fs) => f(&mut fs[*i]),
+                _ => broken("field of a value of another kind"),
+            }),
+            Place::Through(b) => self.edit(fp, b, f),
+            Place::Deref(b) => match self.peek(fp, b)? {
+                V::Ref(Some(fr), l) => f(&mut self.frames[fr as usize].locals[l as usize]),
+                V::Ref(None, g) => f(&mut self.globals[g as usize]),
+                _ => broken("deref of a value of another kind"),
+            },
+            Place::Variant(b, _) => self.edit(fp, b, &mut |v| {
+                let V::Union(_, x) = v else {
                     return broken("variant of a value of another kind");
                 };
-                v
-            }
+                f(x)
+            }),
             Place::Slot(b, l) => {
-                let V::Int(i) = self.frames[fp].locals[*l] else {
-                    return broken("a cell index that is not an Int");
-                };
-                let V::Raw(r) = self.peek(fp, b)? else {
-                    return broken("a cell of a value that is not storage");
-                };
-                match r.get(usize::try_from(i).unwrap_or(usize::MAX)) {
-                    Some(v) => v,
-                    None => return broken("a cell outside its storage"),
-                }
+                let (r, i) = self.slot(fp, b, *l)?;
+                let mut cells = write_cells(&r);
+                f(&mut cells[i])
             }
+        }
+    }
+
+    fn replace(&mut self, fp: usize, p: &Place, mut v: V) -> R<V> {
+        self.edit(fp, p, &mut |slot| {
+            Ok(std::mem::replace(slot, std::mem::take(&mut v)))
         })
     }
-    fn place(&mut self, fp: usize, p: &Place) -> R<&mut V> {
-        Ok(match p {
-            Place::Walked(gen, ..) => match *gen {},
-            Place::Local(i) => &mut self.frames[fp].locals[*i],
-            Place::Global(i) => &mut self.globals[*i],
-            Place::Named(c) => match *c {},
-            Place::Field(b, i) => match self.place(fp, b)? {
-                V::Agg(fs) => &mut Rc::make_mut(fs)[*i],
-                V::Clo(_, fs) => &mut fs[*i],
-                _ => return broken("field of a value of another kind"),
-            },
-            // A lent slot holds its source's shared storage, so reading through it is the slot.
-            Place::Through(b) => self.place(fp, b)?,
-            Place::Deref(b) => match self.peek(fp, b)?.clone() {
-                V::Ref(Some(f), l) => &mut self.frames[f as usize].locals[l as usize],
-                V::Ref(None, g) => &mut self.globals[g as usize],
-                _ => return broken("deref of a value of another kind"),
-            },
-            Place::Variant(b, _) => match self.place(fp, b)? {
-                V::Union(_, v) => v,
-                _ => return broken("variant of a value of another kind"),
-            },
-            Place::Slot(b, l) => {
-                let V::Int(i) = self.frames[fp].locals[*l] else {
-                    return broken("a cell index that is not an Int");
-                };
-                let V::Raw(r) = self.place(fp, b)? else {
-                    return broken("a cell of a value that is not storage");
-                };
-                // A negative index is past the end too.
-                match Rc::make_mut(r).get_mut(usize::try_from(i).unwrap_or(usize::MAX)) {
-                    Some(v) => v,
-                    None => return broken("a cell outside its storage"),
-                }
+
+    /// Match an owned copy in the IR. A lent field retains its original storage.
+    fn owned(&self, t: &CTy, v: &V) -> V {
+        match (self.p.rep(t), v) {
+            (CTy::Raw(elem), V::Raw(r)) if !self.p.stores(elem) => {
+                V::Raw(RefCell::new(r.borrow().clone()).into())
             }
-        })
+            (CTy::Raw(elem), V::Raw(r)) => {
+                let cells: Vec<_> = r.borrow().iter().map(|x| self.owned(elem, x)).collect();
+                V::raw(cells)
+            }
+            (ty @ CTy::Struct(..), V::Agg(fs)) if self.owning.contains(ty) => {
+                let ts = &self.p.structs[ty];
+                V::Agg(Rc::new(
+                    ts.iter()
+                        .zip(fs.iter())
+                        .map(|(t, x)| self.owned(t, x))
+                        .collect(),
+                ))
+            }
+            (ty @ CTy::Struct(..), V::Union(i, x)) => {
+                V::Union(*i, Box::new(self.owned(&self.p.sums[ty][*i as usize], x)))
+            }
+            (_, V::Clo(i, fs)) if self.p.stores(t) => {
+                let func = &self.funcs[*i as usize];
+                let caps = func
+                    .params
+                    .iter()
+                    .zip(fs.iter())
+                    .map(|((l, _), x)| self.owned(&func.locals[*l], x));
+                V::Clo(*i, Box::new(caps.collect()))
+            }
+            _ => dup(v),
+        }
     }
     /// Evaluates arguments: values first, then each lent place is handed over.
     fn pass(&mut self, args: &'a [Arg<CTy>], fp: usize) -> R<Vec<V>> {
@@ -328,14 +324,14 @@ impl<'a> Machine<'a> {
         }
         for (i, a) in args.iter().enumerate() {
             if let Arg::Lend(p) = a {
-                vals[i] = std::mem::take(self.place(fp, p)?);
+                vals[i] = self.replace(fp, p, V::Unit)?;
             }
         }
         Ok(vals)
     }
     fn hand_back(&mut self, args: &'a [Arg<CTy>], fp: usize, back: Vec<V>) -> R<()> {
         for (p, v) in lent_places(args).zip(back) {
-            *self.place(fp, p)? = v;
+            self.replace(fp, p, v)?;
         }
         Ok(())
     }
@@ -348,13 +344,15 @@ impl<'a> Machine<'a> {
         for s in b {
             match s {
                 Stmt::Walk { gen, .. } => match *gen {},
-                Stmt::Let(l, e) => self.frames[fp].locals[*l] = self.expr(e, fp)?,
+                Stmt::Let(l, e) => {
+                    self.frames[fp].locals[*l] = self.binding(&Place::Local(*l), e, fp)?
+                }
                 Stmt::Assign(p, e) => {
-                    let v = self.expr(e, fp)?;
-                    put(self.place(fp, p)?, v);
+                    let v = self.binding(p, e, fp)?;
+                    forget_scalar(self.replace(fp, p, v)?);
                 }
                 Stmt::Expr(e) => forget_scalar(self.expr(e, fp)?),
-                Stmt::Drop(p) => put(self.place(fp, p)?, V::Unit),
+                Stmt::Drop(p) => forget_scalar(self.replace(fp, p, V::Unit)?),
                 Stmt::Fact(c) => {
                     if !matches!(self.expr(c, fp)?, V::Bool(true)) {
                         return broken("a fact lowering states is false");
@@ -467,7 +465,7 @@ impl<'a> Machine<'a> {
                     let Some(r) = self.frames[fp].region else {
                         return broken("lend with no caller code");
                     };
-                    let v = std::mem::take(self.place(fp, p)?);
+                    let v = self.replace(fp, p, V::Unit)?;
                     self.frames[r.fp].locals[r.var] = v;
                     self.lent_back(fp, r)?;
                     let (here, was) = (self.at, self.cur);
@@ -476,7 +474,7 @@ impl<'a> Machine<'a> {
                     (self.at, self.cur) = (here, was);
                     self.lent_back(fp, r)?;
                     let v = std::mem::take(&mut self.frames[r.fp].locals[r.var]);
-                    *self.place(fp, p)? = v;
+                    self.replace(fp, p, v)?;
                     if let Some(f) = self.lent_out(fp, flow) {
                         return Ok(f);
                     }
@@ -504,26 +502,27 @@ impl<'a> Machine<'a> {
     fn arg(&mut self, a: &'a Arg<CTy>, fp: usize) -> R<V> {
         match a {
             Arg::Value(e) => self.expr(e, fp),
-            Arg::View(p) => Ok(dup(self.peek(fp, p)?)),
+            Arg::View(p) => self.peek(fp, p),
             Arg::Lend(_) => broken("lent operand"),
         }
     }
     /// The storage a lent operand names, to take from or write.
-    fn lent_raw(&mut self, a: &'a Arg<CTy>, fp: usize) -> R<&mut Rc<Vec<V>>> {
-        match a {
-            Arg::Lend(p) => match self.place(fp, p)? {
-                V::Raw(r) => Ok(r),
-                _ => broken("a lent operand that is not storage"),
-            },
-            _ => broken("storage written without a lend"),
-        }
+    fn lent_raw(&mut self, a: &'a Arg<CTy>, fp: usize) -> R<Cells> {
+        let Arg::Lend(p) = a else {
+            return broken("storage written without a lend");
+        };
+        let V::Raw(r) = self.peek(fp, p)? else {
+            return broken("a lent operand that is not storage");
+        };
+        Ok(r)
     }
     /// The first `args[1]` characters of the storage `args[0]` (`ops::out_len`).
     fn text(&mut self, args: &'a [Arg<CTy>], fp: usize) -> R<String> {
         let (n, V::Raw(r)) = (self.int(&args[1], fp)?, self.arg(&args[0], fp)?) else {
             return broken("text of non-storage");
         };
-        Ok(ops::text(n, r.iter().map(scalar))?)
+        let cells = r.borrow();
+        Ok(ops::text(n, cells.iter().map(scalar))?)
     }
     fn int(&mut self, a: &'a Arg<CTy>, fp: usize) -> R<i64> {
         match self.arg(a, fp)? {
@@ -538,21 +537,22 @@ impl<'a> Machine<'a> {
             EK::Int(i) => V::Int(*i),
             EK::F64(b) => V::F64(f64::from_bits(*b)),
             EK::Bool(b) => V::Bool(*b),
-            EK::Text(t) => V::Raw(Rc::new(t.bytes().map(V::Char).collect())),
+            EK::Text(t) => V::raw(t.bytes().map(V::Char).collect()),
             EK::Unit => V::Unit,
             EK::DomLen(_) | EK::DomLo(_) | EK::DomHeld(_) | EK::DomCounted(_) => {
                 return broken("a domain value the link step did not resolve")
             }
             EK::HasBound(..) | EK::TypeValue(_) => return broken("a node the link step removes"),
             EK::Pass(..) => return broken("a place passed before ownership decided how"),
-            EK::Copy(p) | EK::Move(p) | EK::Lent(p) => dup(self.peek(fp, p)?),
+            EK::Copy(p) => self.copy_place(fp, p, &e.ty)?,
+            EK::Move(p) | EK::Lent(p) => self.peek(fp, p)?,
             EK::AddrOf(p) => match p {
                 Place::Local(l) => V::Ref(Some(fp as u32), *l as u32),
                 Place::Global(g) => V::Ref(None, *g as u32),
                 _ => return broken("a reference to part of a variable"),
             },
             EK::Tag(p) => match self.peek(fp, p)? {
-                V::Union(i, _) => V::Int(i64::from(*i)),
+                V::Union(i, _) => V::Int(i64::from(i)),
                 _ => return broken("tag of a value of another kind"),
             },
             EK::MakeStruct(xs) => {
@@ -682,7 +682,7 @@ impl<'a> Machine<'a> {
             }
         }
         Ok(match op {
-            Intr::RawEmpty => V::Raw(Rc::default()),
+            Intr::RawEmpty => V::Raw(Cells::default()),
             Intr::RawNew | Intr::RawCap => {
                 let n = self.int(&args[0], fp)?;
                 let fill = match op {
@@ -690,11 +690,19 @@ impl<'a> Machine<'a> {
                     _ => V::Unit,
                 };
                 let n = self.room.cells(self.p, ty, n)?;
-                V::Raw(Rc::new(vec![fill; n]))
+                let CTy::Raw(elem) = ty else {
+                    return broken("storage created at a non-storage type");
+                };
+                if self.p.stores(elem) {
+                    V::raw((0..n).map(|_| self.owned(elem, &fill)).collect())
+                } else {
+                    V::raw(vec![fill; n])
+                }
             }
             Intr::RawTake => {
                 let i = self.int(&args[1], fp)?;
-                let xs = Rc::make_mut(self.lent_raw(&args[0], fp)?);
+                let raw = self.lent_raw(&args[0], fp)?;
+                let mut xs = write_cells(&raw);
                 let i = ops::cell(i, xs.len(), false)?;
                 std::mem::take(&mut xs[i])
             }
@@ -703,7 +711,8 @@ impl<'a> Machine<'a> {
                     return broken("read of non-storage");
                 };
                 let i = self.int(&args[1], fp)?;
-                r[ops::cell(i, r.len(), false)?].clone()
+                let cells = r.borrow();
+                self.owned(ty, &cells[ops::cell(i, cells.len(), false)?])
             }
             Intr::Fail => {
                 let text = self.text(args, fp)?;
@@ -719,7 +728,8 @@ impl<'a> Machine<'a> {
             Intr::RawSet => {
                 let i = self.int(&args[1], fp)?;
                 let x = self.arg(&args[2], fp)?;
-                let xs = Rc::make_mut(self.lent_raw(&args[0], fp)?);
+                let raw = self.lent_raw(&args[0], fp)?;
+                let mut xs = write_cells(&raw);
                 let i = ops::cell(i, xs.len(), true)?;
                 xs[i] = x;
                 V::Unit
@@ -736,60 +746,6 @@ fn check_failed(kind: CheckKind, msg: &str) -> Stop {
         ..Fault::Check(kind).into()
     }
     .into()
-}
-
-/// `v.clone()`, copying a scalar in place: most values the walk reads are scalars.
-#[inline]
-fn dup(v: &V) -> V {
-    match *v {
-        V::Unit => V::Unit,
-        V::Int(i) => V::Int(i),
-        V::Bool(b) => V::Bool(b),
-        V::Char(c) => V::Char(c),
-        V::U64(u) => V::U64(u),
-        V::F64(x) => V::F64(x),
-        V::I128(_) | V::Agg(_) | V::Raw(_) | V::Clo(..) | V::Ref(..) | V::Union(..) => v.clone(),
-    }
-}
-
-/// Writes `v` to `slot`, dropping what it held as `forget_scalar` does.
-#[inline]
-fn put(slot: &mut V, v: V) {
-    forget_scalar(std::mem::replace(slot, v));
-}
-
-/// Drops `v`, skipping the drop's call for a value that owns nothing: most operands are scalars.
-#[inline]
-fn forget_scalar(v: V) {
-    match v {
-        V::Unit | V::Int(_) | V::Bool(_) | V::Char(_) | V::U64(_) | V::F64(_) => {
-            std::mem::forget(v)
-        }
-        V::I128(_) | V::Agg(_) | V::Raw(_) | V::Clo(..) | V::Ref(..) | V::Union(..) => drop(v),
-    }
-}
-
-fn scalar(v: &V) -> Option<ops::Scalar> {
-    Some(match *v {
-        V::Int(i) => ops::Scalar::Int(i),
-        V::U64(u) => ops::Scalar::U64(u),
-        V::I128(ref w) => ops::Scalar::I128(**w),
-        V::F64(x) => ops::Scalar::F64(x.to_bits()),
-        V::Bool(b) => ops::Scalar::Bool(b),
-        V::Char(c) => ops::Scalar::Char(c),
-        _ => return None,
-    })
-}
-
-fn value(s: ops::Scalar) -> V {
-    match s {
-        ops::Scalar::Int(i) => V::Int(i),
-        ops::Scalar::U64(u) => V::U64(u),
-        ops::Scalar::I128(w) => V::I128(Box::new(w)),
-        ops::Scalar::F64(x) => V::F64(f64::from_bits(x)),
-        ops::Scalar::Bool(b) => V::Bool(b),
-        ops::Scalar::Char(c) => V::Char(c),
-    }
 }
 
 fn lent_places(args: &[Arg<CTy>]) -> impl Iterator<Item = &Place> {

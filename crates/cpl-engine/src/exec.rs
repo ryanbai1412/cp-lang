@@ -1,11 +1,11 @@
-//! Runs engine code. Registers are words of one stack; storage is counted heap objects,
-//! copied when written while shared. Flows, origins and events follow the reference
-//! interpreter's rules step for step.
+//! Registers are words of one stack. Each owner has its own storage handle. Views
+//! keep that handle, so detaching a shared buffer updates all views of that owner.
 use crate::compile::*;
 use crate::layout::Lay;
 use cpl_ir::ops::{self, Fault};
 use cpl_ir::run::{Calls, Stack};
 use cpl_ir::session::Cancel;
+use std::sync::Arc;
 
 mod session;
 use cpl_ir::layout::Shape;
@@ -15,10 +15,9 @@ use cpl_ir::run::{Outcome, Trap, Written};
 
 #[derive(Clone)]
 struct Obj {
-    rc: u32,
     elem: Lay,
     len: usize,
-    words: Vec<u64>,
+    words: Arc<Vec<u64>>,
 }
 
 #[derive(Clone)]
@@ -114,7 +113,7 @@ struct M<'a> {
     rand: u64,
     at: u32,
     texts: Vec<u32>,
-    scratch: Vec<u32>,
+    scratch: Vec<Loc>,
     /// Steps left: each fn entered and each jump taken back is one.
     steps: u64,
     room: Stack,
@@ -168,8 +167,7 @@ impl M<'_> {
         self.steps -= 1;
         self.steps == 0 || (self.steps.is_multiple_of(CANCEL_EVERY) && self.cancel.waiting())
     }
-    /// `pc` to op `t`, a step if it jumps back: whether the run stops there.
-    /// Text `t`'s string, made on its first use and shared after: one more holder of it.
+    /// A literal keeps one immutable buffer. Each use gets its own handle.
     fn literal(&mut self, t: u32) -> u64 {
         let mut h = self.texts[t as usize];
         if h == 0 {
@@ -177,8 +175,7 @@ impl M<'_> {
             h = self.alloc(self.c.char_lay, s.len(), s.bytes().map(u64::from).collect());
             self.texts[t as usize] = h;
         }
-        self.heap[h as usize].rc += 1;
-        u64::from(h)
+        u64::from(self.share(h))
     }
 
     fn jump(&mut self, pc: &mut usize, t: u32) -> bool {
@@ -187,12 +184,13 @@ impl M<'_> {
         back && self.tick()
     }
     fn alloc(&mut self, elem: Lay, len: usize, words: Vec<u64>) -> u32 {
-        let o = Obj {
-            rc: 1,
+        self.insert(Obj {
             elem,
             len,
-            words,
-        };
+            words: Arc::new(words),
+        })
+    }
+    fn insert(&mut self, o: Obj) -> u32 {
         match self.free.pop() {
             Some(h) => {
                 self.heap[h as usize] = o;
@@ -204,71 +202,55 @@ impl M<'_> {
             }
         }
     }
-    /// Counts one more holder of each handle in the value at stack address `a`.
-    fn retain(&mut self, lay: Lay, a: usize) {
-        let c = self.c;
-        if let Some(at) = &c.lays.flat[lay as usize] {
-            for &o in at {
-                let h = self.stack[a + o as usize];
-                if h != 0 {
-                    self.heap[h as usize].rc += 1;
-                }
+    /// A copy owns a distinct handle at each level. Copy only buffers containing
+    /// handles, keeping leaf data shared until a write. Use a worklist for trees.
+    fn share(&mut self, h: u32) -> u32 {
+        let obj = self.heap[h as usize].clone();
+        self.insert(obj)
+    }
+    fn retain(&mut self, lay: Lay, loc: Loc) {
+        let mut pending = std::mem::take(&mut self.scratch);
+        let words = match loc.h {
+            0 => &self.stack[..],
+            h => &self.heap[h as usize].words[..],
+        };
+        let lays = &self.c.lays;
+        lays.visit_handles(lay, words, loc.i, &mut |i| pending.push(Loc { i, ..loc }));
+        self.copy_handles(pending);
+    }
+    fn copy_handles(&mut self, mut pending: Vec<Loc>) {
+        let lays = &self.c.lays;
+        while let Some(slot) = pending.pop() {
+            let copy = self.share(self.word(slot) as u32);
+            self.set_word(slot, u64::from(copy));
+            let obj = &self.heap[copy as usize];
+            if lays.flat[obj.elem as usize]
+                .as_ref()
+                .is_some_and(Vec::is_empty)
+            {
+                continue;
             }
-            return;
+            let stride = self.size(obj.elem);
+            for k in 0..obj.len {
+                lays.visit_handles(obj.elem, &obj.words, k * stride, &mut |i| {
+                    pending.push(Loc::heap(copy, i))
+                });
+            }
         }
-        let mut hs = std::mem::take(&mut self.scratch);
-        self.c.lays.handles(lay, &self.stack[a..], &mut hs);
-        for h in hs.drain(..) {
-            self.heap[h as usize].rc += 1;
-        }
-        self.scratch = hs;
+        self.scratch = pending;
     }
-    fn retain_heap(&mut self, lay: Lay, h: u32, i: usize, times: usize) {
-        if times == 0 {
-            return;
-        }
-        let mut hs = std::mem::take(&mut self.scratch);
-        self.c
-            .lays
-            .handles(lay, &self.heap[h as usize].words[i..], &mut hs);
-        for x in hs.drain(..) {
-            self.heap[x as usize].rc += times as u32;
-        }
-        self.scratch = hs;
-    }
-    /// Drops the value at `loc`: what it holds loses a holder, and an object with none is freed.
     fn release(&mut self, lay: Lay, loc: Loc) {
-        let c = self.c;
-        if let Some(at) = &c.lays.flat[lay as usize] {
-            for &o in at {
-                let h = self.word(loc.off(o as usize));
-                if h == 0 {
-                    continue;
-                }
-                let obj = &mut self.heap[h as usize];
-                if obj.rc > 1 {
-                    obj.rc -= 1;
-                } else {
-                    self.dec(vec![h as u32]);
-                }
-            }
-            return;
-        }
         let mut hs = Vec::new();
         let words = match loc.h {
             0 => &self.stack[loc.i..],
             h => &self.heap[h as usize].words[loc.i..],
         };
-        c.lays.handles(lay, words, &mut hs);
+        self.c.lays.handles(lay, words, &mut hs);
         self.dec(hs);
     }
     fn dec(&mut self, mut hs: Vec<u32>) {
         while let Some(h) = hs.pop() {
             let o = &mut self.heap[h as usize];
-            o.rc -= 1;
-            if o.rc > 0 {
-                continue;
-            }
             let words = std::mem::take(&mut o.words);
             let (elem, len) = (o.elem, o.len);
             let stride = self.c.lays.size[elem as usize] as usize;
@@ -297,7 +279,7 @@ impl M<'_> {
     fn set_word(&mut self, loc: Loc, v: u64) {
         match loc.h {
             0 => self.stack[loc.i] = v,
-            h => self.heap[h as usize].words[loc.i] = v,
+            h => Arc::make_mut(&mut self.heap[h as usize].words)[loc.i] = v,
         }
     }
     /// Copies `n` stack words at `s` to `d`.
@@ -321,43 +303,13 @@ impl M<'_> {
     fn write(&mut self, loc: Loc, a: usize, n: usize) {
         match loc.h {
             0 => self.copy(a, loc.i, n),
-            h => {
-                self.heap[h as usize].words[loc.i..loc.i + n].copy_from_slice(&self.stack[a..a + n])
-            }
+            h => Arc::make_mut(&mut self.heap[h as usize].words)[loc.i..loc.i + n]
+                .copy_from_slice(&self.stack[a..a + n]),
         }
     }
-    /// The storage whose handle is at `loc`, made this holder's own first.
-    fn unique(&mut self, loc: Loc) -> R<u32> {
-        let h = self.word(loc) as u32;
-        if h == 0 {
-            return broken("a cell of a value that is not storage");
-        }
-        if self.heap[h as usize].rc == 1 {
-            return Ok(h);
-        }
-        let o = &self.heap[h as usize];
-        let (elem, len, words) = (o.elem, o.len, o.words.clone());
-        self.heap[h as usize].rc -= 1;
-        let n = self.alloc(elem, len, words);
-        let stride = self.c.lays.size[elem as usize] as usize;
-        for i in 0..len {
-            self.retain_heap(elem, n, i * stride, 1);
-        }
-        self.set_word(loc, u64::from(n));
-        Ok(n)
-    }
-    /// Where place `p` is, each storage on the way made this holder's own: it will be written.
+    /// Place resolution keeps a stable handle. The write detaches its buffer.
     #[inline(always)]
-    fn loc(&mut self, fp: usize, p: u32) -> R<Loc> {
-        self.place(fp, p, true)
-    }
-    /// Where place `p` is, to be read: storage shared with another holder stays shared.
-    #[inline(always)]
-    fn look(&mut self, fp: usize, p: u32) -> R<Loc> {
-        self.place(fp, p, false)
-    }
-    #[inline(always)]
-    fn place(&mut self, fp: usize, p: u32, own: bool) -> R<Loc> {
+    fn loc(&self, fp: usize, p: u32) -> R<Loc> {
         let pc = &self.c.places[p as usize];
         let mut loc = match pc.root {
             Root::Local(r) => Loc::stack(fp + r as usize),
@@ -369,13 +321,10 @@ impl M<'_> {
                 Step::Deref => Loc::stack(self.word(loc) as usize),
                 Step::Slot { i, stride } => {
                     let idx = self.stack[fp + i as usize] as i64;
-                    let h = match own {
-                        true => self.unique(loc)?,
-                        false => match self.word(loc) as u32 {
-                            0 => return broken("a cell of a value that is not storage"),
-                            h => h,
-                        },
-                    };
+                    let h = self.word(loc) as u32;
+                    if h == 0 {
+                        return broken("a cell of a value that is not storage");
+                    }
                     match usize::try_from(idx) {
                         Ok(idx) if idx < self.heap[h as usize].len => {
                             Loc::heap(h, idx * stride as usize)
@@ -684,6 +633,29 @@ impl M<'_> {
         self.at
     }
 
+    /// The first cell takes the initializer. Further cells own independent
+    /// copies. An empty fill must drop the initializer itself.
+    fn filled(&mut self, elem: Lay, len: usize, fill: usize) -> u32 {
+        let stride = self.size(elem);
+        let cell = &self.stack[fill..fill + stride];
+        let words = if stride == 1 {
+            vec![cell[0]; len]
+        } else {
+            cell.repeat(len)
+        };
+        let h = self.alloc(elem, len, words);
+        if len == 0 {
+            self.release(elem, Loc::stack(fill));
+        } else if !self.c.lays.flat[elem as usize]
+            .as_ref()
+            .is_some_and(Vec::is_empty)
+        {
+            for i in 1..len {
+                self.retain(elem, Loc::heap(h, i * stride));
+            }
+        }
+        h
+    }
     #[inline(always)]
     /// Block `b` from `pc` in frame `fr`: how it ends, or nothing where it starts a block
     /// (a call, a region body) on `acts` and stops, to resume when that ends.
@@ -699,11 +671,11 @@ impl M<'_> {
                 Op::Addr { d, s } => self.stack[r(d)] = r(s) as u64,
                 Op::Move { d, s, n } => self.copy(r(s), r(d), n as usize),
                 Op::Load { d, p, lay } => {
-                    let loc = self.look(fp, p)?;
+                    let loc = self.loc(fp, p)?;
                     self.read(loc, r(d), self.size(lay));
                 }
                 Op::Peek { d, p } => {
-                    let loc = self.look(fp, p)?;
+                    let loc = self.loc(fp, p)?;
                     self.stack[r(d)] = self.word(loc);
                 }
                 Op::Drop { s, lay } => self.release(lay, Loc::stack(r(s))),
@@ -868,20 +840,8 @@ impl M<'_> {
                 Op::RawNew { d, n, fill, elem } => {
                     let cell = self.c.lays.cell_bytes(elem);
                     let len = ops::storage_size(self.stack[r(n)] as i64, cell, self.memory)?;
-                    let stride = self.size(elem);
-                    let cell = &self.stack[r(fill)..r(fill) + stride];
-                    let words = if stride == 1 {
-                        vec![cell[0]; len]
-                    } else {
-                        cell.repeat(len)
-                    };
-                    let mut hs = Vec::new();
-                    c.lays.handles(elem, cell, &mut hs);
-                    for h in &hs {
-                        self.heap[*h as usize].rc += len as u32;
-                    }
-                    self.dec(hs);
-                    self.stack[r(d)] = u64::from(self.alloc(elem, len, words));
+                    let h = self.filled(elem, len, r(fill));
+                    self.stack[r(d)] = u64::from(h);
                 }
                 Op::RawGet {
                     d,
@@ -899,7 +859,7 @@ impl M<'_> {
                     let at = ops::cell(self.stack[r(i)] as i64, len, false)? * self.size(elem);
                     self.read(Loc::heap(h, at), r(d), self.size(elem));
                     if !lent {
-                        self.retain(elem, r(d));
+                        self.retain(elem, Loc::stack(r(d)));
                     }
                     if owned {
                         self.dec(vec![h]);
@@ -913,7 +873,6 @@ impl M<'_> {
                     }
                     let len = self.heap[h as usize].len;
                     let at = ops::cell(self.stack[r(i)] as i64, len, true)? * self.size(elem);
-                    let h = self.unique(loc)?;
                     self.release(elem, Loc::heap(h, at));
                     self.write(Loc::heap(h, at), r(x), self.size(elem));
                 }
@@ -925,9 +884,9 @@ impl M<'_> {
                     let len = self.heap[self.word(loc) as usize].len;
                     let size = self.size(elem);
                     let at = ops::cell(self.stack[r(i)] as i64, len, false)? * size;
-                    let h = self.unique(loc)?;
+                    let h = self.word(loc) as u32;
                     self.read(Loc::heap(h, at), r(d), size);
-                    self.heap[h as usize].words[at..at + size].fill(0);
+                    Arc::make_mut(&mut self.heap[h as usize].words)[at..at + size].fill(0);
                 }
                 Op::RawCap { d, n, elem } => {
                     let cell = self.c.lays.cell_bytes(elem);
@@ -953,7 +912,7 @@ impl M<'_> {
                 Op::PutG { a, s, n } => {
                     self.copy(r(s), a as usize, n as usize);
                 }
-                Op::Retain { s, lay } => self.retain(lay, r(s)),
+                Op::Retain { s, lay } => self.retain(lay, Loc::stack(r(s))),
                 Op::Zero { d, n } => self.stack[r(d)..r(d) + n as usize].fill(0),
                 Op::Restore { save } => self.at = self.stack[r(save)] as u32,
                 Op::Take { d, p, n } => {

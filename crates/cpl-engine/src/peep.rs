@@ -613,7 +613,8 @@ pub(crate) fn effect(
         Op::RawCap { d, n: a, .. } => (vec![one(a)], vec![one(d)]),
         Op::Zero { d, n } | Op::GetG { d, n, .. } => (vec![], vec![(d, n)]),
         Op::PutG { s, n, .. } => (vec![(s, n)], vec![]),
-        Op::Retain { s, lay } | Op::Drop { s, lay } => (vec![(s, size(lay))], vec![]),
+        Op::Retain { s, lay } => (vec![(s, size(lay))], vec![(s, size(lay))]),
+        Op::Drop { s, lay } => (vec![(s, size(lay))], vec![]),
         Op::Out { r, n, .. } | Op::AssertFail { r, n } => (vec![one(r), one(n)], vec![]),
         Op::ParseF64 { d, r, n, .. } => (vec![one(r), one(n)], vec![one(d)]),
         Op::Check { c, .. }

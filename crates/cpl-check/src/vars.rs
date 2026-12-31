@@ -78,7 +78,7 @@ impl Infer<'_> {
         let own = |x: usize| !self.b.solver.tys.foreign(x);
         (0..self.b.solver.tys.end())
             .filter(|&x| own(x))
-            .filter(|&x| matches!(self.shallow_var(&Ty::Var(x)), Ty::Var(r) if own(r)))
+            .filter(|&x| matches!(self.shallow(&Ty::Var(x)), Ty::Var(r) if own(r)))
             .count()
     }
 }

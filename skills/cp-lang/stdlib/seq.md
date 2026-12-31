@@ -275,7 +275,7 @@ A contiguous piece of a ring, possibly wrapping past the end, at most n elements
 - `fn reversed<S: Bidir<T>, T>(self: S) -> List<T> where T: Clone` — \(O(n)\)
 - `fn reverse<S: IndexedMut>(mut self: S, range: ?Range<Int> = None)` — \(O(n)\), \(O(1)\) extra space; \(O(n)\).; traps: when `range` falls outside the keys
 - `fn dedup<T: Eq>(mut self: List<T>)` — \(O(n)\), \(O(1)\) extra space; \(O(n)\).
-- `fn record_highs<D, T, K: Ord>(self: [D]T, by: T -> lends K = x => x) -> yields D` — \(O(1)\) per step; \(O(n)\).
+- `fn record_highs<D, T, K: Ord>(self: Indexed<D, T>, by: T -> lends K = x => x) -> yields D` — \(O(1)\) per step; \(O(n)\).
 - `fn distinct<S: Seq<T>, T, K: Hash + Eq>(self: S, by: T -> K = x => x) -> lends List<T>` — \(O(n)\) expected, \(O(n)\) extra space; Distinct values of `self` in first-seen order (optionally keyed by `by:`).
 - `fn partition<S: Seq<T>, T: Clone>(self: S, keep: T -> Bool) -> (List<T>, List<T>)` — \(O(n)\); The values of `self` that `keep` holds for, then the ones it does not, each in the order they came.
 - `fn select<S: IndexedMut<D, T>, D: Domain, T: Clone, K: Ord>(mut self: S, k: Int, by: T -> K = x => x, cmp: ?((T, T) -> Bool) = None)` — \(O(n)\) expected, \(O(n \log n)\) worst case, \(O(1)\) extra space; traps: when `k` is not in `0..self.len`

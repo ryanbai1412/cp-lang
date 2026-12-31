@@ -510,9 +510,6 @@ struct Env {
     owned: HashMap<(VarRef, Vec<String>), DomId>,
     /// A block's `@memo` fn's `f.clear`, by the fn's binding (R06.4.1).
     memo_clears: HashMap<VarRef, VarRef>,
-    /// Its read-only `[K]T` parameters' templates it reads as the array itself, each with that
-    /// array: every type naming one reads the array there (R07.5.11, `needs_array`).
-    arrays: Vec<(usize, Ty)>,
     /// How many scopes are open at top level: one, or more while a `let p = mut a[i]`'s held
     /// items run inside its lend, which are top-level items still (R05.3.4).
     top_depth: usize,
@@ -616,9 +613,6 @@ struct Close {
 struct Copies {
     /// The context copy of the fn being checked; 0 is the fn itself.
     copy: u64,
-    /// Each fn's read-only `[K]T` parameters, by position, its body reads as the array itself
-    /// (R07.5.11, `needs_array`).
-    needs_array: std::collections::BTreeSet<(FnId, usize)>,
     /// Each copy of a `uses` fn made so far, by the fn and the context values it is checked
     /// under; and those still to check.
     /// The context copies this check made, by `FnRef::ctx`.
@@ -1236,7 +1230,6 @@ impl<'a> Checker<'a> {
             copies,
             adds,
             grows: Vec::new(),
-            needs_array: Vec::new(),
             domains: cx
                 .sticky
                 .domains

@@ -27,15 +27,17 @@ Fields: `rev: Bool`.
 
 Prefix sums over a domain `D`, a 2-D grid `(R, C)`, or a `List<T>`, of `Int`s, `F64`s, `Mod`s, or anything else with `+`, `-` and a zero.
 
+- `@get fn len(self) -> Int` — \(O(1)\); The number of cuts, including the initial fold.
+- `@get fn cuts(self) -> Range<Cut<D>>` — The actual cuts covered by this scan, including its initial fold.
 - `fn new<S: Summand>(a: [D]S) -> Prefix<D, S.Sum> where S.Sum: Add` — \(O(\lvert D \rvert)\) time and space; Build 1-D prefix sums over `a: [D]T`; `Prefix(a)` calls it.
 - `fn filling(order: FillOrder = FillOrder.Forward) -> FillPrefix<D, T> where T: Add + Sub + Zero` — \(O(\lvert D \rvert)\) time and space; Create an append-only 1-D prefix/suffix sum table filled via `.set(i, x)` in `order`.
 - `fn prefix(self, b: Cut<D>) -> lends T`
-- `fn of_scan<S, M: Folds<S>>(a: [D]S, f: M, from: ?M.Acc) -> Prefix<D, M.Acc> where M.Acc: Clone` — \(O(n)\) calls of `f`; \(O(n)\) space; The prefix table of `a` under `f`, the table `a.scan(f)` returns; it is built in place, so scan returns it without a copy.; traps: never (beyond what `f` traps on)
-- `fn of_rev_scan<S, M: Folds<S>>(a: [D]S, f: M, from: ?M.Acc) -> Prefix<D, M.Acc> where M.Acc: Clone` — \(O(n)\) calls of `f`; \(O(n)\) space; The suffix table of `a` under `f`, the table `a.rev.scan(f)` returns.; traps: never (beyond what `f` traps on)
+- `fn of_scan<S, M: Folds<S>>(a: Indexed<D, S>, f: M, from: ?M.Acc) -> Prefix<D, M.Acc> where M.Acc: Clone` — \(O(n)\) calls of `f`; \(O(n)\) space; The prefix table of `a` under `f`, the table `a.scan(f)` returns; it is built in place, so scan returns it without a copy.; traps: for noncontiguous keys or if `f` traps
+- `fn of_rev_scan<S, M: Folds<S>>(a: Indexed<D, S>, f: M, from: ?M.Acc) -> Prefix<D, M.Acc> where M.Acc: Clone` — \(O(n)\) calls of `f`; \(O(n)\) space; The suffix table of `a` under `f`, the table `a.rev.scan(f)` returns.; traps: for noncontiguous keys or if `f` traps
 - `fn fold(self, r: Range<D>) -> T where T: Sub + Zero`
 - `fn cyclic_sum(self, r: RingRange<D>) -> T where T: Add + Sub + Zero` — \(O(1)\); The sum over a wrapping run of positions, e.g.; traps: on a table from `scan(f)` with `f` other than `+`
-- `fn at(self, c: Cut<D>) -> lends T` — \(O(1)\); `p[c]`: the sum of everything left of cut `c`, the same as `prefix(c)`.
-- `fn through(self, v: D) -> lends T` — \(O(1)\); The running fold at position `v`: through `v` from the start, or from `v` to the end on a suffix table (`a.rev.scan(f)`).
+- `fn at(self, c: Cut<D>) -> lends T` — \(O(1)\); `p[c]`: the sum of everything left of cut `c`, the same as `prefix(c)`.; traps: when the cut is outside the input window
+- `fn through(self, v: D) -> lends T` — \(O(1)\); The running fold at position `v`: through `v` from the start, or from `v` to the end on a suffix table (`a.rev.scan(f)`).; traps: when the position is outside the input window
 - `fn cut(self, k: Int) -> lends T`
 - `fn suffix(self, b: Cut<D>) -> lends T where T: Sub` — \(O(1)\); The sum of everything right of the cut `b`: `all - prefix(b)`, zero at the last cut.; traps: on a table from `scan(f)` with `f` other than `+`
 - `@get fn all(self) -> lends T` — \(O(1)\); The sum of the entire domain: `prefix` at the last cut (a suffix table's first), zero for an empty domain.
@@ -119,7 +121,7 @@ Fields: `rev: Bool`.
 
 ## Functions
 
-- `fn scan<D: Ordered, T, M: Folds<T>>(self: [D]T, f: M, from: ?M.Acc = None) -> Prefix<D, M.Acc> where M.Acc: Clone`
+- `fn scan<D: Ordered, T, M: Folds<T>>(self: Indexed<D, T>, f: M, from: ?M.Acc = None) -> Prefix<D, M.Acc> where M.Acc: Clone`
 - `fn prefix_fold<D: Ordered, T, M: Folds<T>>(op: M, a: [D]T) -> [D.cuts]M.Acc where M.Acc: Clone` — \(O(n)\) calls of `op`; \(O(n)\) space; Prefix monoid folds of `a`, indexed by `Cut<D>`: `p[b]` is the fold of `..b`, with `p[D.cuts.nth(0)] == m.id`.; traps: never (beyond what `op` traps on)
 
 ## Example

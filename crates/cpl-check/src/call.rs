@@ -370,7 +370,8 @@ impl Infer<'_> {
     /// The receiver of a method that changes it, lent `mut`: never a `let` binding (R05.4.2).
     pub(super) fn mut_recv(&mut self, recv: TExpr, span: Span) -> TArg {
         let cannot = ", so it cannot be lent `mut`";
-        if let Some(msg) = self.fixed_root(&recv, cpl_diag::codes::MUT_OF_IMMUTABLE, cannot) {
+        let source = self.view_source(&recv).unwrap_or(&recv);
+        if let Some(msg) = self.fixed_root(source, cpl_diag::codes::MUT_OF_IMMUTABLE, cannot) {
             self.err(span, msg);
         }
         TArg::Mut(recv)
@@ -379,7 +380,7 @@ impl Infer<'_> {
     pub(super) fn recv_arg(&mut self, m: FnId, recv: TExpr, span: Span) -> TArg {
         let place = super::cell::named_place(&recv);
         if self.items.f(m).self_mode == SelfMode::Mut {
-            if !place && !self.is_error(&recv.ty) {
+            if !place && self.view_source(&recv).is_none() && !self.is_error(&recv.ty) {
                 self.err(
                     span,
                     Msg::verdict(
@@ -958,6 +959,7 @@ impl Infer<'_> {
                 };
             }
         }
+        self.check_view_args(args, &typed, span);
         let mut lent_roots = BTreeSet::new();
         for (_, l) in lent.iter().flatten() {
             super::free::free_vars(&l.root, false, &mut lent_roots, &mut BTreeSet::new());
@@ -1232,7 +1234,8 @@ impl Infer<'_> {
             return TArg::Mut(Self::error_said(at, said));
         }
         let cannot = ", so it cannot be lent `mut`";
-        if let Some(msg) = self.fixed_root(&p, cpl_diag::codes::MUT_OF_IMMUTABLE, cannot) {
+        let source = self.view_source(&p).unwrap_or(&p);
+        if let Some(msg) = self.fixed_root(source, cpl_diag::codes::MUT_OF_IMMUTABLE, cannot) {
             self.err(at, msg);
         }
         self.unify_said(at, &p.ty, pty);

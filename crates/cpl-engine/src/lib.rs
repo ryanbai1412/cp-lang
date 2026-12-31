@@ -1,7 +1,7 @@
 //! Contract 7's fast engine: canonical IR compiled to code over registers and flat memory.
 //! A value is a run of 64-bit words laid out by its type (`layout`); a frame is a window of
-//! one stack of words; storage is a counted heap object, shared until written, as the
-//! reference interpreter's is. Operations mean what `ops` says, so the engine, the reference
+//! one stack of words. Each owner holds a handle to a copy-on-write buffer.
+//! Operations mean what `ops` says, so the engine, the reference
 //! interpreter and the C++ agree by construction; its output, events and trap are the
 //! reference interpreter's, which `tests/programs.rs` checks on every case.
 mod compile;

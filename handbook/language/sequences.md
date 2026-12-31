@@ -73,6 +73,20 @@ What a contestant holds in their head:
 
 ## Key decisions
 
+### Whole tables and indexed views
+
+For a finite domain `V`, `[V]T` promises a stored cell for every key.
+This applies equally to parameters, fields, results and function values.
+A list can lend that storage after one length check. A slice keeps a
+subset of the source's keys and a lazy map computes its values on demand.
+Write `Indexed<V, T>` to read either, or `mut a: IndexedMut<V, T>` to
+write through a mutable view. Walk `a.keys` to visit exactly those cells.
+
+A range such as `w.keys` can itself be the axis of a new table.
+`[w.keys] k => w[k]` stores the values with their original keys.
+`[Int]T` also carries its bounds at run time. Storage costs space
+proportional to the number of cells, including for large starting keys.
+
 ### One iterator: the generator (R07.1.1, decision 126)
 
 **Chosen.** A walk-only sequence is a generator (`-> yields T`), and
@@ -238,7 +252,9 @@ what a `SegTree` over `MaxSub` calls.
 left of cut `c`, and for a domain position `v`, `pre[v]` folds through
 `v` (`pre[v.r]`). On `Int` keys a position and a cut are both `Int`, so
 `pre[k]` is an error (E0320, decision 507) and `pre.cut(k)` names the
-fold of the first `k`. A domain keeps the two
+fold of the first `k`. For a window, `cut(0)` is its first cut and `cut(k)`
+counts from there. The table keeps the source cuts, so scans require a
+contiguous run of keys. A domain keeps the two
 apart, and a sum over `l..=r` is `pre[r.r] - pre[l.l]` with no `+ 1`
 to forget. `a.rev.scan(+)` is the suffix table, also indexed by cut,
 and the fold of everything but `i` is `op(pre[i.l], suf[i.r])` over the

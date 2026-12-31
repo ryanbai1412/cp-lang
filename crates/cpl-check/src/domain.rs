@@ -636,9 +636,7 @@ impl Infer<'_> {
             },
             next::Type::Path(p) => {
                 let segs: Vec<SyntaxToken> = p.segments().collect();
-                let [n] = &segs[..] else {
-                    return None;
-                };
+                let (n, path) = segs.split_first()?;
                 let n = n.text();
                 if p.generic_args().is_some()
                     || self.lookup(n).is_none()
@@ -651,8 +649,21 @@ impl Infer<'_> {
                     ty: Ty::Int,
                     span,
                 };
-                let count = self.name(n, span, segs[0].id());
-                let shown = Shown::Ends(format!("0..{n}"));
+                let mut count = self.name(n, span, segs[0].id());
+                for segment in path {
+                    let member = super::resolved::Called::written(
+                        self.syms,
+                        segment.text(),
+                        segment.span(),
+                        Self::tok(segment),
+                    );
+                    count = self.member_on(count, member, None, span, None, &[]);
+                }
+                let shown = if path.is_empty() {
+                    Shown::Ends(format!("0..{n}"))
+                } else {
+                    Shown::RunTimeEnds
+                };
                 Some(self.axis_domain(zero, count, false, shown, span, out))
             }
             _ => None,

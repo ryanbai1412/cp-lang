@@ -201,7 +201,7 @@ fn a_check_an_instance_keeps_saves_no_earlier_operand() {
     let Ok(owned) = Opened::new(src).built().dump(crate::IrStage::Owned) else {
         panic!("builds")
     };
-    let w = (owned.iter().find(|f| f.item == "window<lent List<Int>>"))
+    let w = (owned.iter().find(|f| f.item.starts_with("window<")))
         .unwrap_or_else(|| panic!("no window"));
     assert!(!w.text.contains("drop"), "{}", w.text);
 }

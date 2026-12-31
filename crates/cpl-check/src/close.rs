@@ -51,7 +51,7 @@ impl Infer<'_> {
         let own = |x: usize| !self.b.solver.tys.foreign(x);
         let mut classes: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
         for x in (0..self.b.solver.tys.end()).filter(|&x| own(x)) {
-            if let Ty::Var(r) = self.shallow_var(&Ty::Var(x)) {
+            if let Ty::Var(r) = self.shallow(&Ty::Var(x)) {
                 if own(r) {
                     classes.entry(r).or_default().push(x);
                 }
@@ -64,7 +64,7 @@ impl Infer<'_> {
         let quiet = self.sink.body_said();
         let mut said: Vec<(SourceId, Cause)> = Vec::new();
         for class in open {
-            let root = self.shallow_var(&Ty::Var(class[0]));
+            let root = self.shallow(&Ty::Var(class[0]));
             let kept = class.iter().filter(|&&x| !self.b.solver.tys[x].dropped);
             let failed = kept
                 .clone()

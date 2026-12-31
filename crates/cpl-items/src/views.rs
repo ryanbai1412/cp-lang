@@ -97,8 +97,6 @@ pub trait MarkSearches {
     /// The struct the first `@index` fn of `params` parameters on any `self` takes first:
     /// `Range` for one (R07.4.17).
     fn index_key(&self, params: usize) -> Option<StructId>;
-    /// Whether an `@index` fn cuts an `s` from a source of another type: `s` is a view (R07.4.5).
-    fn index_view(&self, s: StructId) -> bool;
     /// The `@coerce` fn from `from` to `to` (`None`: a scalar, R06.4.12), or the lending one.
     fn coercion(&self, from: StructId, to: Option<StructId>, lent: bool) -> Option<FnId>;
     /// The `@view` fn reading a lent `from` as the lent value it views (R07.4.17).
@@ -196,6 +194,8 @@ impl ItemErrors for Decls {
 pub trait Items: Texts + crate::paths::Paths {
     /// The signature ranges filled after the top-level `let` of `item`.
     fn ranges_after(&self, item: &cpl_base::ids::ItemId) -> Vec<&crate::decls::TopRange>;
+    /// Whether an `@index` fn cuts an `s` from a source of another type (R07.4.5).
+    fn index_view(&self, s: StructId) -> bool;
     fn f(&self, id: FnId) -> &FnDecl;
     fn s(&self, id: StructId) -> &StructDecl;
     fn t(&self, id: TraitId) -> &TraitDecl;
@@ -403,6 +403,9 @@ pub trait Bodies {
 }
 
 impl Items for Decls {
+    fn index_view(&self, s: StructId) -> bool {
+        self.marks_by.index_views.contains(&s)
+    }
     fn ranges_after(&self, item: &cpl_base::ids::ItemId) -> Vec<&crate::decls::TopRange> {
         let after = self.ranges_after.get(item).map_or(&[][..], Vec::as_slice);
         (after.iter())
@@ -600,9 +603,6 @@ impl MarkSearches for Decls {
     }
     fn index_key(&self, params: usize) -> Option<StructId> {
         self.marks_by.index_keys.get(&params).copied()
-    }
-    fn index_view(&self, s: StructId) -> bool {
-        self.marks_by.index_views.contains(&s)
     }
     fn coercion(&self, from: StructId, to: Option<StructId>, lent: bool) -> Option<FnId> {
         self.marks_by.coercion(from, to, lent)

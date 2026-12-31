@@ -111,7 +111,11 @@ impl Types for Shapes<'_> {
 /// and its lent locals, places every release (`Func::drops`, `Stmt::Drop`) and marks moves.
 pub fn lower_one(f: &mut Func<CTy>, t: &dyn Types, lends: bool, callee: &dyn Fn(usize) -> Callee) {
     crate::pointers::keep(f, t, lends, &|j| callee(j).lends);
-    Settle.block(&mut f.body);
+    Settle {
+        suspends: f.region.is_some(),
+        locals: &mut f.locals,
+    }
+    .block(&mut f.body);
     crate::steer::hand_places(f);
     f.views = views(f, t);
     crate::lent::mark(f, &|j| callee(j).hands);
@@ -265,8 +269,11 @@ pub fn views(f: &Func<CTy>, t: &dyn Types) -> Vec<bool> {
 }
 /// A passed place is viewed where it can be and read in place otherwise: no call copies one
 /// in (R4, decision 783).
-struct Settle;
-impl Settle {
+struct Settle<'a> {
+    suspends: bool,
+    locals: &'a mut Vec<CTy>,
+}
+impl Settle<'_> {
     fn block(&mut self, b: &mut Vec<Stmt<CTy>>) {
         for mut st in std::mem::take(b) {
             if let Stmt::Let(_, e) = &mut st {
@@ -311,7 +318,26 @@ impl Settle {
             Stmt::Event(cpl_ir::ir::EventPoint { vals: xs, .. }) => {
                 xs.iter_mut().for_each(|x| self.expr(x, pre))
             }
-            Stmt::Region { args, body, .. } => {
+            Stmt::Region {
+                args, body, lend, ..
+            } => {
+                // Yielding to an arbitrary caller can re-enter and replace a global
+                // while this generator is suspended. Walk its entry value.
+                if self.suspends && !*lend {
+                    for arg in &mut *args {
+                        let Arg::Value(v) = arg else { continue };
+                        let EK::Pass(p, true, _) = &v.kind else {
+                            continue;
+                        };
+                        if p.local().is_none() {
+                            let local = self.locals.len();
+                            self.locals.push(v.ty.clone());
+                            v.kind = EK::Copy(p.clone());
+                            pre.push(Stmt::Let(local, v.clone()));
+                            *arg = Arg::View(Place::Local(local));
+                        }
+                    }
+                }
                 self.args(args, pre);
                 self.block(body);
             }

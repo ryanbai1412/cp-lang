@@ -56,6 +56,43 @@ impl Infer<'_> {
         let args = vec![TArg::Value(k), TArg::Value(v)];
         Some(self.call_member(recv, m, args, at, false))
     }
+    /// A complete array parameter cannot borrow a partial or computed view.
+    pub(super) fn array_help(&self, have: &Ty, want: &Ty) -> Option<String> {
+        let Ty::Struct(a, ts, _) = want else {
+            return None;
+        };
+        if Some(*a) != self.array_id() || matches!(have, Ty::Struct(s, ..) if s == a) {
+            return None;
+        }
+        let tr = self.rows.role_trait(cpl_items::decls::Role::Indexed)?;
+        // Matching the impl head checks only inputs. Its inferred key and
+        // element types must fit too, or widening the signature won't help.
+        let impls = self.impls();
+        let indexed = decls::TraitRef {
+            tr,
+            args: Vec::new(),
+        };
+        let chosen = impls.choose(&self.followed(have), &indexed)?;
+        let sub = Subst {
+            tys: &chosen.binds,
+            sets: &[],
+        };
+        let args = &impls.imp(chosen.imp).trait_.args;
+        for (actual, expected) in args.get(..ts.len())?.iter().zip(ts) {
+            if self
+                .fit(&sub.ty(actual), expected)
+                .is_err_and(|c| c.is_shape())
+            {
+                return None;
+            }
+        }
+        let key = self.show(ts.first()?);
+        let cell = self.show(ts.get(1)?);
+        Some(format!(
+            "use `{}<{key}, {cell}>` to read a view, or build a stored table with a value for every key",
+            self.items.t(tr).name
+        ))
+    }
     /// The `[]=` method of `t`'s impl of the trait that declares the operator.
     /// Whether a container's cells are written by its `[]=`, as a `Map`'s are: it holds
     /// nothing at a key it lacks (spec 12, W8).
@@ -411,7 +448,7 @@ impl Infer<'_> {
             }
             _ => false,
         };
-        if !writes {
+        if !writes || self.view_source(&probe).is_some() {
             return false;
         }
         let Ok((root, mut keys)) = self.hoist_indices(&ix, out) else {

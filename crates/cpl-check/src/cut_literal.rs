@@ -9,12 +9,17 @@ impl<'a> Infer<'a> {
         if let Some(d) = self.int_cut_into(have, want) {
             return Ok(self.int_cut_as(e, d, want.clone()));
         }
-        let (Ty::Int, TK::Int(_) | TK::Neg(_)) = (have, &e.kind) else {
+        let (Ty::Int, Some(d)) = (have, self.cut_domain(want)) else {
             return Err(Box::new(e));
         };
-        let Some(d @ (Ty::Dom(_) | Ty::Range(..))) = self.cut_domain(want) else {
+        // Every integer is a cut of the open integer axis. Finite domains
+        // only admit literal counts here (R04.2.18).
+        if d != Ty::Int
+            && !(matches!(d, Ty::Dom(_) | Ty::Range(..))
+                && matches!(e.kind, TK::Int(_) | TK::Neg(_)))
+        {
             return Err(Box::new(e));
-        };
+        }
         let span = e.span;
         let k = self.literal_cut_count(d, e);
         Ok(TExpr {
@@ -27,6 +32,9 @@ impl<'a> Infer<'a> {
     /// domain's cut `k` is the one `Int` makes `k` (R04.2.16); an integer range's is the cut
     /// before position `k` (R04.4.30).
     fn literal_cut_count(&mut self, dty: Ty, i: TExpr) -> TExpr {
+        if dty == Ty::Int {
+            return i;
+        }
         let Ty::Dom(d) = &dty else {
             return self.cut_ordinal(dty, i);
         };

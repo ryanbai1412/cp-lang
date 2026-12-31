@@ -18,8 +18,6 @@ pub(super) struct Formal<'d> {
     pub owned: bool,
     /// Written `List<T>` or `Str`: a lent view does not fill it (R07.4.17).
     pub grows: bool,
-    /// A read-only `[K]T` as the call has it; true when the callee reads it as the array.
-    pub indexed: Option<(Ty, bool)>,
     pub named_only: bool,
     pub variadic: bool,
     /// Its expression, read in the module and with spans from the item that declares it, and
@@ -56,7 +54,6 @@ impl<'d> Formal<'d> {
             mutable,
             owned: false,
             grows: false,
-            indexed: None,
             named_only: false,
             variadic: false,
             default: None,
@@ -141,7 +138,6 @@ impl Infer<'_> {
         fd: &'d decls::FnDecl,
     ) -> Vec<Formal<'d>> {
         let named = named_params(&fd.generics, sub);
-        let arrays = self.array_params(f, fd);
         let owner = match fd.owner {
             Some(decls::Owner::Struct(s)) => Some(s),
             Some(decls::Owner::Trait(_) | decls::Owner::Impl(_)) | None => None,
@@ -159,7 +155,6 @@ impl Infer<'_> {
                 mutable: p.mutable,
                 owned: p.owned,
                 grows: self.grows(&p.ty),
-                indexed: p.indexed.as_ref().map(|t| (sub.ty(t), arrays[k])),
                 named_only: p.named_only,
                 variadic: p.variadic,
                 default: (p.default.as_ref())

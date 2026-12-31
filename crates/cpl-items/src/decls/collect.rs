@@ -1266,21 +1266,34 @@ pub(super) fn product(
         }
         _ => return None,
     };
-    let dom = |x: &Expr| match x {
-        Expr::Name(n) => Some(n.ident()?.text().to_string()),
-        _ => None,
-    };
-    let fits = |x: &Expr| match x {
-        Expr::Range(_) => true,
-        _ => (dom(x).and_then(|n| d.syms.get(&n))).is_some_and(|n| d.top_doms.contains_key(&n)),
-    };
-    if !xs.iter().all(fits) {
-        return None;
-    }
+    // Resolve every named factor before registering any anonymous ranges.
+    // Fieldless enums supply a finite domain just like a named range.
+    let factors = xs
+        .iter()
+        .map(|x| match x {
+            Expr::Range(_) => Some(None),
+            Expr::Name(n) => {
+                let name = n.ident()?;
+                if let Some(t) = d.syms.get(name.text()).and_then(|k| d.top_doms.get(&k)) {
+                    return Some(Some(t.clone()));
+                }
+                let s = d.struct_named(d.program, name.text())?;
+                let def = &d.structs[s];
+                (def.generics.is_empty()
+                    && !def.variants.is_empty()
+                    && def
+                        .variants
+                        .iter()
+                        .all(|(_, v)| d.structs[*v].fields.is_empty()))
+                .then(|| Some(Ty::Struct(s, Vec::new(), Vec::new())))
+            }
+            _ => None,
+        })
+        .collect::<Option<Vec<_>>>()?;
     let mut parts = Vec::new();
-    for (i, x) in xs.iter().enumerate() {
-        parts.push(match dom(x).and_then(|n| d.syms.get(&n)) {
-            Some(n) => d.top_doms[&n].clone(),
+    for (i, factor) in factors.into_iter().enumerate() {
+        parts.push(match factor {
+            Some(t) => t,
             None => {
                 let t = d.new_dom(item);
                 let k = d.syms.intern(&factor_name(name, i));

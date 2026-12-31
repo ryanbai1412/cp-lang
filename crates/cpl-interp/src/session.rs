@@ -246,6 +246,7 @@ impl Run<'_> {
         let mut m = Machine {
             p: self.p,
             funcs: self.funcs,
+            owning: self.p.structs.keys().filter(|t| self.p.stores(t)).collect(),
             globals: vec![V::Unit; self.p.globals.len()],
             frames: Vec::new(),
             out: std::mem::take(&mut self.out),

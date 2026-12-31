@@ -23,6 +23,12 @@ pub(crate) fn place(f: &mut Func<CTy>, t: &dyn Types, params: &dyn Fn(usize) -> 
     let mut body = std::mem::take(&mut f.body);
     let mut placer = Placer {
         locals: &mut f.locals,
+        viewed: f
+            .params
+            .iter()
+            .zip(&f.views)
+            .filter_map(|(&(l, _), &v)| v.then_some(l))
+            .collect(),
         stores: &stores,
         params,
         owned,
@@ -187,6 +193,8 @@ fn member_call(
 }
 
 struct Placer<'a> {
+    /// Whole read parameters stay stable across argument evaluation.
+    viewed: Vec<usize>,
     locals: &'a mut Vec<CTy>,
     stores: &'a dyn Fn(&CTy) -> bool,
     /// Each instance's params: whether it is viewed (`Func::views`), and its type.
@@ -333,10 +341,12 @@ impl Placer<'_> {
                 Arg::Value(Expr {
                     kind: EK::Copy(p), ..
                 }),
-            ) = (view && !later, &xs[k])
+            ) = (view, &xs[k])
             {
-                xs[k] = Arg::View(p.clone());
-                continue;
+                if !later || matches!(p, Place::Local(l) if self.viewed.contains(l)) {
+                    xs[k] = Arg::View(p.clone());
+                    continue;
+                }
             }
             if let Arg::Value(x) = &mut xs[k] {
                 let fresh = view && (self.stores)(&x.ty);
@@ -464,6 +474,7 @@ mod tests {
         ];
         Placer {
             locals: &mut locals,
+            viewed: Vec::new(),
             stores: &|t| !matches!(t, CTy::Int),
             params: &|_| Vec::new(),
             owned: vec![true, true],
@@ -510,6 +521,7 @@ mod tests {
         let mut body = vec![call(copy(1)), call(made)];
         let mut placer = Placer {
             locals: &mut locals,
+            viewed: Vec::new(),
             stores: &|t| !matches!(t, CTy::Int),
             params: &|_| Vec::new(),
             owned: vec![true, true],

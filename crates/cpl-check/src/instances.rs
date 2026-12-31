@@ -15,8 +15,6 @@ pub struct BodyAnswer {
     pub adds: cpl_ty::ty::SetAdds,
     /// Each call passing a parameter of its fn on, as `expansive` reads it (R08.2.10).
     pub grows: Vec<super::growing::Grows>,
-    /// Its read-only `[K]T` parameters, by position, it reads as the array itself (R07.5.11).
-    pub needs_array: Vec<usize>,
     /// The domains its body declares or settles, each by its key.
     pub domains: Vec<(DomId, super::DomInfo)>,
     /// The top level's: the ranges with run-time ends it writes, which a global's type may name.
@@ -299,7 +297,6 @@ impl Infer<'_> {
             copies: self.asked_copies(),
             adds: self.own_adds(),
             grows: Vec::new(),
-            needs_array: Vec::new(),
             domains: self.sticky.domains.since(before),
             ranges: Vec::new(),
             lets: Vec::new(),

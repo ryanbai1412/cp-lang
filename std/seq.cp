@@ -587,9 +587,9 @@ pub fn dedup<T: Eq>(mut self: List<T>):
 /// order: increasing keys of `self`
 /// traps: never
 /// example: `[3, 1, 4, 4, 5].record_highs().collect() == [0, 2, 4]`
-pub fn record_highs<D, T, K: Ord>(self: [D]T, by: T -> lends K = x => x) -> yields D:
+pub fn record_highs<D, T, K: Ord>(self: Indexed<D, T>, by: T -> lends K = x => x) -> yields D:
     var best: ?K = None
-    for i in D:
+    for i in self.keys:
         let k = by(self[i])
         if (if let b = best: k > b else: true):
             best = k
@@ -2211,32 +2211,32 @@ impl<D: Domain> Sized for D:
 impl<D: Ordered, T> Seq<T> for Prefix<D, T>:
     type Hit = Entry<Cut<D>, T>
     fn hits(self) -> yields lends(self) (T, Entry<Cut<D>, T>):
-        for c in D.cuts: yield (self.at(c), Entry(key: c, val: self.at(c)))
+        for c in self.cuts: yield (self.at(c), Entry(key: c, val: self.at(c)))
     fn iter(self) -> yields lends T:
-        for c in D.cuts:
+        for c in self.cuts:
             yield self.at(c)
 
 impl<D: Ordered, T> Keyed<Cut<D>, T> for Prefix<D, T>:
     fn items(self) -> yields lends(self) (Cut<D>, T):
-        for c in D.cuts:
+        for c in self.cuts:
             yield (c, self.at(c))
 
 impl<D: Ordered, T> Bidir<T> for Prefix<D, T>:
     type Hit = Entry<Cut<D>, T>
     fn iter_rev(self) -> yields lends T:
-        for c in D.cuts.rev:
+        for c in self.cuts.rev:
             yield self.at(c)
     fn hits_rev(self) -> yields lends(self) (T, Entry<Cut<D>, T>):
-        for c in D.cuts.rev: yield (self.at(c), Entry(key: c, val: self.at(c)))
+        for c in self.cuts.rev: yield (self.at(c), Entry(key: c, val: self.at(c)))
 
 impl<D: Ordered, T> Sized for Prefix<D, T>:
-    @get fn len(self) -> Int = D.count + 1
+    @get fn len(self) -> Int = self.len
 
 impl<D: Ordered, T> Positional<T> for Prefix<D, T>:
     fn nth(self, k: Int) -> lends T = self.cut(k)
 
 impl<D: Ordered, T> Indexed<Cut<D>, T> for Prefix<D, T>:
-    @get fn keys(self) -> Range<Cut<D>> = D.cuts
+    @get fn keys(self) -> Range<Cut<D>> = self.cuts
 
 /// A `Prefix` reads by cut, the fold left of it, and by position, the fold through it
 /// (R07.1.6).
@@ -2423,9 +2423,8 @@ impl Mapped<S: Indexed<D, T>, T, U>:
         self,
         op: M,
         from: ?M.Acc = None,
-    ) -> Prefix<D, M.Acc> where D: Finite + Ordered, M.Acc: Clone:
-        let whole = [D] k => self.at(k)
-        Prefix<D, M.Acc>.of_scan(whole, op, from)
+    ) -> Prefix<D, M.Acc> where D: Ordered, M.Acc: Clone =
+        Prefix<D, M.Acc>.of_scan(self, op, from)
 
 /// \(O(1)\) to make. The view `zip(a, b)`: `a`'s elements paired with `b`'s by walk order, as many
 /// as the shorter has, keyed by `a`'s keys (R04b.1.3).
@@ -2802,10 +2801,26 @@ impl<S: Indexed<K, T>, K: Domain, T> Positional<T> for Slice<S>:
     /// `(0..len)[k]` is `k`, read as a key so one outside the slice traps R0101 (R07.4.5).
     fn nth(self, k: Int) -> lends T = self.src.nth(self.lo + (0..self.len)[k])
 
+impl Slice<S: Indexed<K, T>>:
+    /// Read the cell at a source key in this slice.
+    ///
+    /// cost: \(O(1)\)
+    /// traps: unless the slice contains the key
+    /// example: `[3, 1, 4][1..].at(2) == 4`
+    pub fn at(self, i: K) -> lends T uses checks = self[i]
+
 impl<S: Indexed<K, T>, K: Domain, T> IndexGet<K, T> for Slice<S>:
     /// `keys[i]` is `i`, checked: a key outside the slice traps R0101, never reading the source
     /// around it (R07.4.5).
-    fn at(self, i: K) -> lends T = self.src.at(self.keys[i])
+    fn at(self, i: K) -> lends T = self.src[self.keys[i]]
+
+impl<S: IndexedMut<K, T>, K: Domain, T> IndexMut<K, T> for Slice<S>:
+    fn at(mut self, i: K) -> lends mut T uses checks:
+        let k = self.keys[i]
+        lend mut self.src[k]
+
+impl<S: IndexedMut<K, T>, K: Domain, T> IndexedMut<K, T> for Slice<S>
+
 impl<S: Indexed<K, T>, K: Domain, T> Indexed<K, T> for Slice<S>:
     /// \(O(1)\). The slice's keys: a sub-range of the source's keys.
     ///
@@ -2821,21 +2836,22 @@ impl<S: Indexed<K, T>, K: Domain, T> Indexed<K, T> for Slice<S>:
 pub trait Window:
     /// The positions `lo..hi` of `self`, lent: the same storage and the same keys, no copy.
     fn window(self, lo: Int, hi: Int) -> lends Self
-    /// The key past its last: a view's keys end where its source's storage does, so a list
-    /// where `[D]T` is wanted keys `0..end` and holds `end - len..end` (R04.8.10).
+    /// The key past this window's last element, in the source's coordinates.
     @get fn end(self) -> Int
 
 /// A lent view read where a lent value of its source's type is (R07.4.17).
 @view
 fn view_of<S: Window>(w: Slice<S>) -> lends S = w.src.window(w.lo, w.hi)
 
-impl<S: Window> Window for Slice<S>:
+impl<S: Indexed<K, T>, K: Domain, T> Window for Slice<S>:
     fn window(
         self,
         lo: Int,
         hi: Int,
-    ) -> lends Slice<S> = Slice(self.src, self.lo + lo, self.lo + hi)
-    @get fn end(self) -> Int = self.src.window(self.lo, self.hi).end
+    ) -> lends Slice<S> uses checks:
+        check_key(0 <= lo and lo <= hi and hi <= self.hi - self.lo)
+        Slice(self.src, self.lo + lo, self.lo + hi)
+    @get fn end(self) -> Int = self.src.keys.start.ord + self.hi
 
 /// \(O(n)\). An owned copy of the slice's elements, in order.
 ///
@@ -4814,7 +4830,7 @@ pub trait Sep<T>:
     fn is_sep(self, x: T) -> Bool
 
 /// A predicate cuts where it holds.
-impl Rev<[D]T>:
+impl Rev<S: Indexed<D, T>>:
     /// \(O(n)\) calls of `f`.
     ///
     /// The n + 1 suffix folds of the source, keyed by its own cuts: `suf[c]` folds everything right

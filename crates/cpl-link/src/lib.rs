@@ -817,10 +817,35 @@ impl Linker<'_> {
         match a {
             Arg::Value(v) => Arg::Value(self.expr(v, env)),
             Arg::View(p) => Arg::View(self.place(p)),
-            Arg::Lend(p) => Arg::Lend(self.numbered(p)),
+            Arg::Lend(p) => Arg::Lend(self.place(p)),
         }
     }
-    /// A domain's length: a constant where its linked type gives one.
+    /// Apply the selected intrinsic directly, or enqueue the concrete callee.
+    fn link_call(&mut self, key: Option<InstKey>, args: Vec<Arg<CTy>>, at: Site) -> EK<CTy> {
+        let Some(k) = key else {
+            // A method of a type nothing fixes still has its result type.
+            return EK::Intr(Intr::Unset, Vec::new(), at);
+        };
+        if let FuncKey::Decl(f) = k.func {
+            let intrinsic = self.v.decls.intrinsic(f);
+            // After selection, use the same domain reads as concrete lowering.
+            // A user-defined implementation still runs as an ordinary function.
+            if let (Some(Intrinsic::Domain(op)), [domain]) = (intrinsic, &k.targs[..]) {
+                if op == DomainOp::Count && args.is_empty() {
+                    self.take_doms([domain]);
+                    return self.dom_len(domain.clone());
+                }
+                if op == DomainOp::Ord && matches!(args.as_slice(), [Arg::Value(_)]) {
+                    return self.ordinal(domain, args);
+                }
+            }
+            if let Some(op) = intrinsic.and_then(Intrinsic::op) {
+                return EK::Intr(op, args, at);
+            }
+        }
+        EK::Call(Target::Inst(self.making.callee(k)), args, at)
+    }
+
     fn expr(&mut self, e: &Expr<Ty>, env: &Env) -> Expr<CTy> {
         let site = e.site;
         let ty = self.ty(&e.ty, env);
@@ -882,19 +907,7 @@ impl Linker<'_> {
                     // A method an impl gives as an intrinsic is that operation.
                     self.making.at(*at);
                     let key = self.key(t, &args, env);
-                    let intr = match &key {
-                        Some(InstKey {
-                            func: FuncKey::Decl(f),
-                            ..
-                        }) => self.v.decls.intrinsic(*f).and_then(|i| i.op()),
-                        _ => None,
-                    };
-                    match (intr, key) {
-                        (Some(op), _) => EK::Intr(op, args, *at),
-                        (None, Some(k)) => EK::Call(Target::Inst(self.making.callee(k)), args, *at),
-                        // A call nothing runs (a method of a type nothing fixes) still has its type.
-                        (None, None) => EK::Intr(Intr::Unset, Vec::new(), *at),
-                    }
+                    self.link_call(key, args, *at)
                 }
             }
         };

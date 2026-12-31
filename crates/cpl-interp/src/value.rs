@@ -1,12 +1,138 @@
 //! Values crossing a run's edge (`run::Value`): the words `Layouts` lays a type out in, read
 //! into the interpreter's values and back, by type.
-use crate::V;
+use crate::{broken, Cells, Machine, R, V};
+use cpl_ir::ir::{Expr, Place, EK};
 use cpl_ir::layout::{Layouts, Shape};
 use cpl_ir::ops::{self, Operand};
 use cpl_ir::prog::{CTy, Program};
 use cpl_ir::run::{Storage, Value};
 use cpl_ir::session::data;
 use std::rc::Rc;
+
+impl<'a> Machine<'a> {
+    /// A read copies the descriptor, including any shared storage handles.
+    pub(super) fn peek(&self, fp: usize, p: &Place) -> R<V> {
+        Ok(match p {
+            Place::Walked(gen, ..) => match *gen {},
+            Place::Local(i) => dup(&self.frames[fp].locals[*i]),
+            Place::Global(i) => dup(&self.globals[*i]),
+            Place::Named(c) => match *c {},
+            Place::Field(b, i) => {
+                let base = self.peek(fp, b)?;
+                if let V::Agg(fs) = base {
+                    dup(&fs[*i])
+                } else if let V::Clo(_, fs) = base {
+                    dup(&fs[*i])
+                } else {
+                    return broken("field of a value of another kind");
+                }
+            }
+            Place::Through(b) => self.peek(fp, b)?,
+            Place::Deref(b) => {
+                let V::Ref(frame, index) = self.peek(fp, b)? else {
+                    return broken("deref of a value of another kind");
+                };
+                let vars = match frame {
+                    Some(f) => &self.frames[f as usize].locals,
+                    None => &self.globals,
+                };
+                dup(&vars[index as usize])
+            }
+            Place::Variant(b, _) => {
+                let V::Union(_, v) = self.peek(fp, b)? else {
+                    return broken("variant of a value of another kind");
+                };
+                *v
+            }
+            Place::Slot(b, l) => {
+                let (r, i) = self.slot(fp, b, *l)?;
+                let cells = r.borrow();
+                dup(&cells[i])
+            }
+        })
+    }
+
+    pub(super) fn slot(&self, fp: usize, b: &Place, l: usize) -> R<(Cells, usize)> {
+        let V::Int(i) = self.frames[fp].locals[l] else {
+            return broken("a cell index that is not an Int");
+        };
+        let V::Raw(r) = self.peek(fp, b)? else {
+            return broken("a cell of a value that is not storage");
+        };
+        let i = usize::try_from(i).unwrap_or(usize::MAX);
+        if i >= r.borrow().len() {
+            return broken("a cell outside its storage");
+        }
+        Ok((r, i))
+    }
+
+    pub(super) fn copy_place(&self, fp: usize, p: &Place, ty: &CTy) -> R<V> {
+        let v = self.peek(fp, p)?;
+        if matches!(v, V::Agg(_) | V::Raw(_) | V::Union(..) | V::Clo(..)) {
+            Ok(self.owned(ty, &v))
+        } else {
+            Ok(v)
+        }
+    }
+
+    /// A copy into a lent binding is another read of the same storage.
+    pub(super) fn binding(&mut self, dst: &Place, e: &'a Expr<CTy>, fp: usize) -> R<V> {
+        if let (Place::Local(l), EK::Copy(p)) = (dst, &e.kind) {
+            if self.funcs[self.frames[fp].f].is_lent(*l) {
+                return self.peek(fp, p);
+            }
+        }
+        self.expr(e, fp)
+    }
+}
+
+/// `v.clone()`, copying a scalar in place: most values the walk reads are scalars.
+#[inline]
+pub(super) fn dup(v: &V) -> V {
+    match *v {
+        V::Unit => V::Unit,
+        V::Int(i) => V::Int(i),
+        V::Bool(b) => V::Bool(b),
+        V::Char(c) => V::Char(c),
+        V::U64(u) => V::U64(u),
+        V::F64(x) => V::F64(x),
+        V::I128(_) | V::Agg(_) | V::Raw(_) | V::Clo(..) | V::Ref(..) | V::Union(..) => v.clone(),
+    }
+}
+
+/// Drops `v`, skipping the drop's call for a value that owns nothing: most operands are scalars.
+#[inline]
+pub(super) fn forget_scalar(v: V) {
+    match v {
+        V::Unit | V::Int(_) | V::Bool(_) | V::Char(_) | V::U64(_) | V::F64(_) => {
+            std::mem::forget(v)
+        }
+        V::I128(_) | V::Agg(_) | V::Raw(_) | V::Clo(..) | V::Ref(..) | V::Union(..) => drop(v),
+    }
+}
+
+pub(super) fn scalar(v: &V) -> Option<ops::Scalar> {
+    Some(match *v {
+        V::Int(i) => ops::Scalar::Int(i),
+        V::U64(u) => ops::Scalar::U64(u),
+        V::I128(ref w) => ops::Scalar::I128(**w),
+        V::F64(x) => ops::Scalar::F64(x.to_bits()),
+        V::Bool(b) => ops::Scalar::Bool(b),
+        V::Char(c) => ops::Scalar::Char(c),
+        V::Unit | V::Agg(_) | V::Raw(_) | V::Clo(..) | V::Ref(..) | V::Union(..) => return None,
+    })
+}
+
+pub(super) fn value(s: ops::Scalar) -> V {
+    match s {
+        ops::Scalar::Int(i) => V::Int(i),
+        ops::Scalar::U64(u) => V::U64(u),
+        ops::Scalar::I128(w) => V::I128(Box::new(w)),
+        ops::Scalar::F64(x) => V::F64(f64::from_bits(x)),
+        ops::Scalar::Bool(b) => V::Bool(b),
+        ops::Scalar::Char(c) => V::Char(c),
+    }
+}
 
 type Got<T> = Result<T, &'static str>;
 pub(crate) const NOT_DATA: &str = "a value that is not data: a reference, fn, view or range";
@@ -54,7 +180,7 @@ impl Edge<'_> {
                 let cells = (0..s.len as usize)
                     .map(|k| self.read(elem, &s.cells[k * stride..], v, depth + 1))
                     .collect::<Got<Vec<V>>>()?;
-                V::Raw(Rc::new(cells))
+                V::raw(cells)
             }
             (_, Shape::Union(ls)) => {
                 let tag = words[0] as usize;
@@ -101,6 +227,7 @@ impl Edge<'_> {
         match (self.lays.shape[l as usize].clone(), v) {
             (Shape::Zero, _) => {}
             (Shape::Handle, V::Raw(cells)) => {
+                let cells = cells.borrow();
                 let CTy::Raw(elem) = t else {
                     return Err("a handle of a type that is not storage");
                 };

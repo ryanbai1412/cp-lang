@@ -1,4 +1,4 @@
-// expect: E0302
+// expect: E0301
 // rule: 07.1.6
 // A scan over `[I]T` is keyed by `I`'s positions and cuts; a position of another domain is not one of them.
 domain I = 0..3

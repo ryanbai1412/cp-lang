@@ -57,39 +57,6 @@ impl Infer<'_> {
         let call = self.call_fn(f, None, args, span, want);
         Some(block(pre, call))
     }
-    /// The axis `[e]` keys an array by: a domain, a constant range, or a domain of its own.
-    fn axis_of(&mut self, e: &next::Expr, span: Span, pre: &mut Vec<TStmt>) -> Option<Ty> {
-        if let Some(t) = self.type_path(e) {
-            self.resolve_domain_path(e, &t);
-            return Some(t);
-        }
-        // A counted axis `[3]` is the range `0..3`, as the written type `[3]T` is (R02.8.1).
-        if let Some(n) = decls::literal_int(e).filter(|&n| n >= 0) {
-            return Some(Ty::Range(0, n - 1));
-        }
-        if let next::Expr::Range(re) = e {
-            if self.static_axis(re) {
-                let scoped = |n: &str| self.owned_named(n);
-                let at = decls::BodyScope {
-                    tables: self.tables,
-                    names: self.names,
-                    syms: &self.b.env.syms.over(self.syms),
-                    m: self.b.module,
-                    generics: &self.b.generics,
-                    doms: self.b_doms(),
-                    scoped: &scoped,
-                    item: self.b.item.clone(),
-                    seen: false,
-                };
-                let (t, errs) = decls::range_type(&at, re);
-                for e in errs {
-                    self.err(span, e);
-                }
-                return Some(t);
-            }
-        }
-        self.value_axis(e, span, pre)
-    }
     /// `D.count`, `D.nth(k)`, `D.at(x)` and `D.all`: the core's `Domain` declares them; each
     /// `@intrinsic` one is the domain operation it names (R04.2.8, R04.2.9).
     pub(super) fn domain_fn(
@@ -213,7 +180,7 @@ impl Infer<'_> {
         let dty = match &parts[..] {
             [d] => d.clone(),
             ds if ds.len() > 1 => match self.shapes.tuple(ds.len()) {
-                Some(tu) => Ty::Struct(tu, parts.clone(), Vec::new()),
+                Some(tu) => Ty::Struct(tu, parts, Vec::new()),
                 None => return self.refuse(t, span),
             },
             _ => return self.refuse(t, span),

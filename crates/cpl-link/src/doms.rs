@@ -148,8 +148,24 @@ impl Linker<'_> {
             (DomRead::Counted, _) => EK::Bool(false),
         }
     }
+    /// Generic positions have the same representation as in lower::positions.
+    /// Only an integer range stores the integer instead of its ordinal.
+    pub(super) fn ordinal(&self, domain: &CTy, mut args: Vec<Arg<CTy>>) -> EK<CTy> {
+        let start = if let CTy::Range(lo, _) | CTy::RangeTo(_, _, lo, _) = domain {
+            *lo
+        } else {
+            0
+        };
+        args.push(Arg::Value(Expr {
+            kind: EK::Int(start),
+            ty: CTy::Int,
+            site: 0,
+        }));
+        EK::Intr(Intr::SubWrap, args, 0)
+    }
+
     /// A range with constant ends is the domain of its integers (R04.2.18).
-    fn dom_len(&mut self, t: CTy) -> EK<CTy> {
+    pub(super) fn dom_len(&mut self, t: CTy) -> EK<CTy> {
         match t {
             CTy::Range(lo, hi) => EK::Int((hi - lo + 1).max(0)),
             CTy::RangeTo(d, m, lo, k) => {

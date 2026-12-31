@@ -153,13 +153,10 @@ let t = w.rebase             // O(1) view keyed by a fresh 0..w.len domain t.Idx
 - **Materializing counts from 0:** `.collect()`, `.sorted()`, `List(w)`
   and `Str(w)` build a new sequence keyed from 0. To keep `w`'s keys, build
   a table over them: `[w.keys] k => w[k]` (see R04b.1.6). (R07.4.4)
-- **A slice reads as its source.** `s[r]` is the std struct `Slice<S>`, and
-  a lent `Slice<S>` is accepted wherever a lent `S` is read: a `let` or
-  `var` of type `S` that holds a lend (`rest = rest.drop(1)`), an `?S`
-  slot, and a `[K]T` parameter; a lent `S` view fills a `Slice<S>` slot the
-  same way. A `List<T>` or `Str` parameter still takes only the container,
-  since the callee may grow it (R04b.3.1). Diagnostics name the type
-  `Slice<S>`, as std's signatures write it. (R07.4.17)
+- **A slice keeps its source's keys.** `s[r]` is a `Slice<S>`. A helper
+  that needs the view itself can name that type. A source with a window
+  representation can expose that window through a lent read. A window
+  cannot stand in for a complete array. (R07.4.17)
 - **Cuts in walk order.** On any keyed view with cuts (`[D]T`, `List`,
   `Str`, slices, `.rev`), `s.cut_after(i)` and `s.cut_before(i)` are the cuts
   on either side of key `i` in walk order: `i.r` and `i.l` walking forward,
@@ -257,10 +254,12 @@ a[l..=r].rev.map(f)  // Mapped<Rev<Slice<[V]T>>, F>, F the lambda's own type
   later than its sources, never in a global from a fn or in an escaping
   closure. Keeping one longer is `List(w)`. An unnamed temporary lives to the end of its statement, and the temporaries of a
 `for` header live for the whole loop: `for r in a.sorted().runs():` is valid. (R07.5.10)
-- **Parameters.** A read-only `xs: [V]T` takes an array or any `Indexed`
-  over `V` (a `mut` one, any `IndexedMut`); it is a template parameter, so
-  each call site gets its own fused loop. `List<T>` and `Str` parameters
-  take only that container (chapter 4b, "User helpers"). (R07.5.11)
+- **Parameters.** For finite `V`, `xs: [V]T` and `xs: Array<V, T>`
+  require stored cells covering all of `V`. The same rule applies to
+  results, fields, function values and product domains. A matching list
+  lends its buffer after a length check. Use `Indexed<V, T>` for readers
+  of arrays, lists, maps and slices, or `mut xs: IndexedMut<V, T>` for
+  writers. The written parameter decides which arguments fit. (R07.5.11)
 - **Walk-only views.** `filter`, `take_while` and generators are `Seq`
   only: the `if` or the generator body is inlined into the `for`. (R07.5.12)
 
@@ -485,8 +484,10 @@ a[l..r].keys.max(by: i => a[i])!  // argmax inside a piece, still a position of 
 
 ## Scans are prefix sums over cuts
 
-`a.scan(op)` gives a `Prefix<D, T>`: n + 1 exclusive folds indexed by `D`'s
-cuts (`xs.scan(+).cut(k)` folds the first `k`; `xs.scan(+)[k]` with an `Int` `k` is E0320). Walking a scan yields its n + 1 folds keyed by cut, from the empty prefix, and `.drop(1)` walks the n running totals (decision 804). `a.rev` walks out of key order, so it is not indexable (decision 496), and `a.rev.scan(op)` gives the suffix folds, keyed by the same cuts (R07.4.16); `pre.suffix(c)` reads a `+` fold right of cut `c`, and `Prefix.of_rev_scan` folds any op from the right, indexed by the same cuts:
+`a.scan(op)` gives a `Prefix<D, T>` with n + 1 exclusive folds indexed by the
+cuts of the input window. The keys must be contiguous and ascending or the scan
+traps R0001. The first cut keeps the input's starting ordinal, even for an empty
+window. A count is relative to the start of the window (`xs.scan(+).cut(k)` folds the first `k`; `xs.scan(+)[k]` with an `Int` `k` is E0320). Walking a scan yields its n + 1 folds keyed by cut, from the empty prefix, and `.drop(1)` walks the n running totals (decision 804). `a.rev` walks out of key order, so it is not indexable (decision 496), and `a.rev.scan(op)` gives the suffix folds, keyed by the same cuts (R07.4.16); `pre.suffix(c)` reads a `+` fold right of cut `c`, and `Prefix.of_rev_scan` folds any op from the right, indexed by the same cuts:
 
 <!-- given:
   domain V = 0..6

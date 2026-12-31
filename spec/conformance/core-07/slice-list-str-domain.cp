@@ -1,7 +1,7 @@
 // expect: ok, output "9 50 cde\n2 2"
 // rule: 07.4.17
 domain V = 0..5
-fn total<K>(w: [K]Int) -> Int = sum(w)
+fn total<K>(w: Indexed<K, Int>) -> Int = sum(w)
 let xs = [1, 2, 3, 4, 5]
 let a: [V]Int = [10, 20, 30, 40, 50]
 let s = "abcdef"

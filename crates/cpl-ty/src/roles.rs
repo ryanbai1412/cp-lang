@@ -46,8 +46,7 @@ pub enum Role {
     Interactor,
     Lawful,
     Views,
-    /// The trait a read-only `[K]T` parameter's argument meets: the parameter is a template
-    /// over it (R07.5.11).
+    /// The explicit indexed-view contract for source-keyed reads (R07.5.11).
     Indexed,
     Plain,
     /// The explicit deep copy (`Clone`, R05.2.2): a call of its method is a heap copy.

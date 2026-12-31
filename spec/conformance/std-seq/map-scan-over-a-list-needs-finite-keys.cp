@@ -1,6 +1,6 @@
-// expect: E0311
-// rule: 06.4.1
-// A mapped list's keys are `Int`s, which have no end, so its scan has no dense table to fill.
+// expect: ok, output "32"
+// rule: 07.1.6
+// The mapped list supplies a finite run of Int keys.
 let xs = [5, 9, 2]
-let pre = xs.map(x => x * 2).scan(+) // <- here
+let pre = xs.map(x => x * 2).scan(+)
 print(pre.all)

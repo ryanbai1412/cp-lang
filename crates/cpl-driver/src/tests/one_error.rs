@@ -61,13 +61,13 @@ fn a_refused_fn_is_one_refusal() {
 /// A refusal names what is not built in the user's words, never the parser's name for it.
 #[test]
 fn a_refusal_names_the_construct_as_written() {
-    let ds: Vec<String> = diags("let a = [3] 1..=9 = read()\nprint(a)\n")
+    let ds: Vec<String> = diags("let x = 1.5\nprint(x % 2.0)\n")
         .iter()
         .map(|d| d.to_string())
         .collect();
     assert!(
         ds.iter()
-            .any(|d| d.ends_with("slice: a table filled with one value, `[n] value`")),
+            .any(|d| d.ends_with("slice: this operator on `F64`")),
         "{ds:?}"
     );
 }

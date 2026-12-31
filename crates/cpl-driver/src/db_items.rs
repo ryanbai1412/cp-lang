@@ -323,6 +323,9 @@ impl cpl_items::paths::Paths for DbItems<'_> {
 }
 
 impl views::Items for DbItems<'_> {
+    fn index_view(&self, s: StructId) -> bool {
+        self.marks().index_views.contains(&s)
+    }
     fn ranges_after(&self, item: &cpl_base::ids::ItemId) -> Vec<&cpl_items::decls::TopRange> {
         self.read(Read::ItemsRangesAfter(item.clone()));
         <Decls as views::Items>::ranges_after(self.whole(), item)
@@ -570,9 +573,6 @@ impl views::MarkSearches for DbItems<'_> {
     }
     fn index_key(&self, params: usize) -> Option<StructId> {
         self.marks().index_keys.get(&params).copied()
-    }
-    fn index_view(&self, s: StructId) -> bool {
-        self.marks().index_views.contains(&s)
     }
     fn coercion(&self, from: StructId, to: Option<StructId>, lent: bool) -> Option<FnId> {
         self.marks().coercion(from, to, lent)

@@ -1308,9 +1308,6 @@ impl<'a> Infer<'a> {
             let said = self.fail_help(span, msg, Some(help));
             return Self::error_said(span, said);
         }
-        if self.reads_as_array(&rt, found.as_ref(), &name) {
-            return self.member_on(recv, name, call, span, want, written_targs);
-        }
         match found {
             Some(decls::Member::Field(i, ty)) => {
                 self.no_targs(name, written_targs, span);

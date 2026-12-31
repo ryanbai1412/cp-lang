@@ -1,6 +1,6 @@
 // expect: ok, output "4 9"
 // rule: 07.5.11
-// A fn with a `[K]T` parameter passed as a fn value: each call through it fills the template.
+// Both a specialized and a generic array reader match the same callback type.
 domain V = 0..2
 fn pick(comp: [V]Int) -> Int = comp[V(0)]
 fn sum_of<K>(xs: [K]Int) -> Int = xs.sum()

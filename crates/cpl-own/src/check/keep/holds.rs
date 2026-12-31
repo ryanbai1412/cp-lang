@@ -55,9 +55,13 @@ impl Keep<'_> {
         if let EK::Copy(p) | EK::Pass(p, ..) = &e.kind {
             return self.lent_place(p);
         }
-        // An `s[k]` read is the cell itself; another `lends` result is a value of its own, as
-        // a borrowed struct is, whose `var` fields stay writable (R05.6.1).
-        matches!(&e.kind, EK::Call(Target::Fn(f), ..) if self.b.d.reads_key(f.decl))
+        // A lent view borrows its storage. Other results may own storage
+        // that contains lent elements, and can still write to it.
+        // Reassignment is allowed, but binding the result to a var does not
+        // turn a read lend into permission to mutate the backing storage.
+        matches!(&e.kind, EK::Call(Target::Fn(f), ..)
+            if self.b.d.reads_key(f.decl) || (self.b.d.declares_lends(f.decl)
+                && matches!(e.ty, Ty::Struct(s, ..) if self.b.d.index_view(s))))
     }
     /// Whether reading `p` reads a lent value: a lent binding, a parameter the caller lends,
     /// top-level state from a fn (R05.11.1), or a part of a binding.

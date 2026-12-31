@@ -137,8 +137,8 @@ pub struct List<T>:
 
     /// An array's storage as a list: the same buffer and keys, lent, and no room to grow
     /// (R02.8.2).
-    fn of_array<D: Domain>(a: Array<D, T>) -> lends List<T> = List(a.buf, a.lo, a.hi, 0)
-    fn from_array<D: Domain>(var a: Array<D, T>) -> List<T> = List(a.buf, a.lo, a.hi, 0)
+    fn of_array<D: Domain>(a: Array<D, T>) -> lends List<T> = List(a.buf, 0, a.hi - a.lo, 0)
+    fn from_array<D: Domain>(var a: Array<D, T>) -> List<T> = List(a.buf, 0, a.hi - a.lo, 0)
 
     /// Its positions `l..r`, lent: the same buffer and keys, and no room to grow (R07.4.17).
     fn window_of(self, l: Int, r: Int) -> lends List<T> =
@@ -152,8 +152,7 @@ impl<T> Window for List<T>:
 @role(array)
 pub struct Array<D: Domain, T>:
     buf: Raw<T>
-    /// The positions `lo..hi` of `D` it holds, in `buf`: all of them for an owned array; a view
-    /// of another array shares its `buf` and keeps its keys (R07.4.17, ownership.md 3c).
+    /// Key ordinals lo..hi. Storage is always dense, starting at slot zero.
     lo: Int
     hi: Int
 
@@ -162,35 +161,46 @@ pub struct Array<D: Domain, T>:
 
     @get pub fn is_empty(self) -> Bool = hi == lo
 
+    /// The cells at offsets `lo..hi`, lent with their original keys.
+    ///
+    /// cost: \(O(1)\)
+    /// traps: unless `0 <= lo <= hi <= self.len`
+    /// example: `domain D = 0..3; let a: [D]Int = [1, 2, 3]; a.window(1, 3).len == 2`
+    pub fn window(self, lo: Int, hi: Int) -> lends Slice<Array<D, T>> uses checks:
+        check_key(0 <= lo and lo <= hi and hi <= self.len)
+        Slice(self, lo, hi)
+
+    /// The ordinal just past the last key.
+    ///
+    /// cost: \(O(1)\)
+    /// traps: never
+    /// example: `domain D = 0..3; let a: [D]Int = [1, 2, 3]; a.end == 3`
+    @get pub fn end(self) -> Int = self.hi
+
     pub fn filled(x: T) -> Array<D, T>:
         Array(raw_new(D.count, x), 0, D.count)
 
     pub fn get(self, i: D) -> lends T uses checks:
         check_key(lo <= i.ord and i.ord < hi)
-        buf[i.ord]
+        buf[i.ord - lo]
 
     /// `a.swap(i, j)`: the elements at keys `i` and `j` trade places (R07.3.6). \(O(1)\)
     pub fn swap(mut self, i: D, j: D) uses checks:
         check_key(lo <= i.ord and i.ord < hi and lo <= j.ord and j.ord < hi)
         if i.ord != j.ord:
-            let x = raw_take(mut buf, i.ord)
-            raw_set(mut buf, i.ord, raw_take(mut buf, j.ord))
-            raw_set(mut buf, j.ord, x)
+            let x = raw_take(mut buf, i.ord - lo)
+            raw_set(mut buf, i.ord - lo, raw_take(mut buf, j.ord - lo))
+            raw_set(mut buf, j.ord - lo, x)
 
     pub fn each(self) -> yields lends T:
-        for i in lo..hi: yield raw_get(buf, i)
-
-impl<D: Domain, T> Window for Array<D, T>:
-    fn window(self, lo: Int, hi: Int) -> lends Array<D, T> =
-        Array(self.buf, self.lo + lo, self.lo + hi)
-    @get fn end(self) -> Int = self.hi
+        for i in lo..hi: yield raw_get(buf, i - lo)
 
 /// Cell by cell, in walk order (R08.1.6).
 impl<D: Domain, T: Eq> Eq for Array<D, T>:
     fn eq(a, b):
         if a.len != b.len: return false
         for i in 0..a.len:
-            if raw_get(a.buf, a.lo + i) != raw_get(b.buf, b.lo + i): return false
+            if raw_get(a.buf, i) != raw_get(b.buf, i): return false
         true
 
 /// Cell by cell in walk order, a prefix first, as a list (R08.1.5), so a table keys a `Map`.
@@ -198,15 +208,15 @@ impl<D: Domain, T: Ord> Ord for Array<D, T>:
     fn lt(a, b):
         let n = if a.len < b.len: a.len else: b.len
         for i in 0..n:
-            let (x, y) = (raw_get(a.buf, a.lo + i), raw_get(b.buf, b.lo + i))
+            let (x, y) = (raw_get(a.buf, i), raw_get(b.buf, i))
             if x != y: return x < y
         a.len < b.len
 
 /// Every cell present, in one pass: a `[D]T`, or a trap R0301 at the first gap (R02.4.8).
 impl<D: Domain, T> Unwrap<Array<D, T>> for Array<D, ?T>:
     fn unwrap(self) -> lends Array<D, T>:
-        var out: Raw<T> = raw_cap(hi)
-        for i in lo..hi: raw_set(mut out, i, raw_get(buf, i)!)
+        var out: Raw<T> = raw_cap(hi - lo)
+        for i in 0..(hi - lo): raw_set(mut out, i, raw_get(buf, i)!)
         Array(out, lo, hi)
 
 /// Every element present, in one pass: a `List<T>`, or a trap R0301 at the first gap (R02.4.8).
@@ -216,17 +226,16 @@ impl<T> Unwrap<List<T>> for List<?T>:
         for x in self: out.push(x!)
         out
 
-/// A list where `[D]T` is wanted: one element per position, in walk order (R04.8.10); a lent
-/// view of one keeps its keys, the positions `lo..hi` of `D` (R07.4.17).
+/// A whole list supplies one element per position in walk order (R04.8.10).
 @coerce
 fn array_of_list<D: Domain, T>(var xs: List<T>) -> [D]T:
-    check_range(D.fills(xs.hi))
+    check_range(xs.lo == 0 and D.fills(xs.hi))
     Array(xs.buf, xs.lo, xs.hi)
 
 /// A list read where a read-only `[D]T` is: a view of its buffer, which it lends (R05.3.1).
 @coerce
 fn array_view_of_list<D: Domain, T>(xs: List<T>) -> lends [D]T:
-    check_range(D.fills(xs.hi))
+    check_range(xs.lo == 0 and D.fills(xs.hi))
     Array(xs.buf, xs.lo, xs.hi)
 
 /// A counted array where a `List<T>` is read: the same storage and keys `0..n`, lent, with no
@@ -399,8 +408,8 @@ impl Clone for Str:
 impl<D: Domain, T: Clone> Clone for Array<D, T>:
     /// A new buffer at the same keys.
     fn clone(a):
-        var buf = raw_cap(a.hi)
-        for i in a.lo..a.hi: raw_set(mut buf, i, raw_get(a.buf, i).clone())
+        var buf = raw_cap(a.hi - a.lo)
+        for i in 0..(a.hi - a.lo): raw_set(mut buf, i, raw_get(a.buf, i).clone())
         Array(buf, a.lo, a.hi)
 
 impl<T> ListLiteral<T> for List<T>:
@@ -444,7 +453,7 @@ impl IndexMut<Int, Char> for Str:
 impl IndexedMut<Int, Char> for Str
 impl<D: Domain, T> Keyed<D, T> for Array<D, T>:
     fn items(self) -> yields lends(self) (D, T):
-        for i in self.lo..self.hi: yield (D.nth(i), raw_get(self.buf, i))
+        for i in self.lo..self.hi: yield (D.nth(i), raw_get(self.buf, i - self.lo))
 impl<D: Domain, T> Positional<T> for Array<D, T>:
     fn nth(self, k: Int) -> lends T uses checks = self.get(D.nth(self.lo + k))
 impl<D: Domain, T> IndexGet<D, T> for Array<D, T>:
@@ -452,8 +461,9 @@ impl<D: Domain, T> IndexGet<D, T> for Array<D, T>:
 impl<D: Domain, T> Indexed<D, T> for Array<D, T>:
     @get fn keys(self) -> Range<D> = range_of(self.lo, self.hi, 1)
 impl<D: Domain, T> IndexMut<D, T> for Array<D, T>:
-    fn at(mut self, i: D) -> lends mut T:
-        lend mut self.buf[i.ord]
+    fn at(mut self, i: D) -> lends mut T uses checks:
+        check_key(self.lo <= i.ord and i.ord < self.hi)
+        lend mut self.buf[i.ord - self.lo]
 impl<D: Domain, T> IndexedMut<D, T> for Array<D, T>
 
 /// `Str(s)`: a new word of the characters `s` walks, in walk order. \(O(n)\) (R07.8.1).
@@ -482,8 +492,8 @@ impl<S: Seq<T>, T> Into<List<T>> for S:
 ///
 /// cost: \(O(n)\), allocates
 /// empty: `let a: List<Int> = []; a.rekey(5..5).len == 0`
+/// traps: for a length mismatch, gaps in the keys or incomplete coverage of a finite domain
 /// order: same cells, keyed by `keys`
-/// traps: when `keys.len != self.len`
 /// example: `[4, 5].rekey(10..12)[11] == 5`
 @lint(
     query_index_shift,
@@ -527,9 +537,10 @@ impl<S: Seq<T>, T> Into<List<T>> for S:
     holes: "n, T, U",
     also: "self[i - 1]",
 )
-pub fn rekey<D: Domain, K: Domain, T: Clone>(self: [D]T, keys: Range<K>) -> [K]T:
+pub fn rekey<D: Domain, K: Domain, T: Clone>(self: Indexed<D, T>, keys: Range<K>) -> [K]T:
     check_range(self.len == keys.len)
     let at = keys.start.ord
-    var out: Raw<T> = raw_cap(at + self.len)
-    for i in 0..self.len: raw_set(mut out, at + i, self.nth(i).clone())
+    check_range(keys.contiguous and K.covers(at, self.len))
+    var out: Raw<T> = raw_cap(self.len)
+    for i in 0..self.len: raw_set(mut out, i, self.nth(i).clone())
     Array(out, at, at + self.len)

@@ -28,7 +28,8 @@ in user helpers and in library code.
      \(O(1)\), and traps past the end.
    - `w.keys.nth(k)` is the k-th key, because a range is an indexed
      sequence too. (R04b.1.4)
-5. **An array can cover any run of keys.** `[r]T` for a range `r` of `K` is
+5. **An array can cover a contiguous run of keys.** `[r]T` checks that `r` is
+   a dense ascending run (or empty). For keys of type `K` the table is
    indexed by `K` and valid on `r`, so `[s.keys].filled(0)` is a table shaped like
    `s`. A declared domain's array covers the whole domain, as before.
    `[0..=n]Int` is the case we already have, where `K` is `Int`. (R04b.1.5)
@@ -44,9 +45,9 @@ in user helpers and in library code.
    - `t.Idx` has every domain power: `Int(i)`, `t.Idx(k)`, `t.Idx.wrap(x)`,
      `[t.Idx]U` tables. Its keys can't be mixed with the source's or with
      another rebase's.
-   - `a.rekey(r)` is the inverse: the same cells re-keyed onto a range `r`
-     of equal length, \(O(1)\), trapping on a length mismatch. Library code uses
-     it to hand results back in the caller's keys. (R04b.1.7)
+   - `a.rekey(r)` copies the values in walk order to a dense range of equal
+     length in \(O(n)\) time and space. A gap, length mismatch or incomplete
+     finite target domain traps. (R04b.1.7)
 
 Diagnostics:
 - **Lint: literal index into a slice** (`w[0]`, `w[1]` on a slice whose
@@ -184,19 +185,19 @@ let rotated = Str(t[t.Idx.wrap(Int(i) + k)] for i in t.keys)
 
 ## User helpers
 
-**Preferred: generic over keys.** A parameter typed `[K]T` is a view type:
-it accepts an array, a `List`, a `Str` or any slice of them (any
-`Indexed<K, T>`; with `mut`, any `IndexedMut<K, T>`), and the helper
-answers in the caller's keys. It walks `a.keys`, never all of `K`: on a
-slice, `a[k]` outside `a.keys` traps in checked builds. Only an owned
-`[D]T` promises every key of `D`. This is the same code as stdlib code, with no extra power.
+**Generic over keys.** A parameter typed `Indexed<K, T>` accepts arrays,
+lists, strings, slices and lazy maps with those keys and values. Use
+`mut a: IndexedMut<K, T>` to write. Walk `a.keys`, since reading beyond a
+slice traps in checked builds. Use `[K]T` when every key of a finite
+domain must have a stored cell. For an open integer axis, the table's
+own bounds determine membership.
 
 ```python
-fn first_drop<K>(a: [K]Int) -> ?K =
+fn first_drop<K: Ordered>(a: Indexed<K, Int>) -> ?K =
     a.keys.drop(1).find(i => a[i] < a[i.prev!])
 
-fn next_greater<K>(a: [K]Int) -> [K]?K:  // keyed like a
-    var res: [K]?K = [a.keys].filled(None)
+fn next_greater<K>(a: [K]Int) -> [K]?K:
+    var res: [K]?K = None
     var stack = List<K>()
     for i in a.keys:
         while let j = stack.last, a[j] < a[i]:
@@ -206,10 +207,9 @@ fn next_greater<K>(a: [K]Int) -> [K]?K:  // keyed like a
     res
 ```
 
-Both work unchanged on `a` and on `a[l..=r]`, and their results index the
-source. A reversed view isn't indexable (R07.3.5), so it doesn't pass as
-`[K]Int`; `next_greater(List(a.rev))` copies it, in \(O(n)\), and its
-results are positions in the copy.
+The first helper accepts a slice and answers in the source's keys.
+The second takes a complete table. To run it on a reversed walk,
+`next_greater(List(a.rev))` copies in \(O(n)\) and answers in copy positions.
 
 **A helper that takes a container.** `List<T>` and `Str` parameters accept
 only that container, because the callee may grow it (`push`, `pop`,
@@ -228,7 +228,7 @@ costs a library author nothing.
 <!-- signatures: std/seq.cp -->
 ```python
 /// O(n). The keys where a new running maximum appears.
-pub fn record_highs<D, T, K: Ord>(self: [D]T, by: T -> K = x => x) -> yields D
+pub fn record_highs<D, T, K: Ord>(self: Indexed<D, T>, by: T -> lends K = x => x) -> yields D
 ```
 
 <!-- signatures: std/strings.cp -->
@@ -265,18 +265,18 @@ pub fn z_function<S: Indexed<K, T>, K, T: Eq>(s: S) -> [K]Int:
 
 <!-- signatures: std/prefix.cp -->
 ```python
-pub fn scan<D, T, M>(self: [D]T, f: M, from: ?T = None) -> Prefix<D, T>
+pub fn scan<D: Ordered, T, M: Folds<T>>(self: Indexed<D, T>, f: M, from: ?M.Acc = None) -> Prefix<D, M.Acc> where M.Acc: Clone
 ```
 
 **Getting a domain from what you were given (rule 7).**
 
 | Need | Write | Gives |
 |---|---|---|
-| Work in the caller's keys | take `[K]T` | `K` itself; nothing to build (R04b.4.1) |
-| A table over exactly `s`'s keys | `[s.keys]x` | `[K]T` valid on `s.keys` (R04b.4.2) |
+| Work in the caller's keys | take `Indexed<K, T>` | `K` itself; nothing to build (R04b.4.1) |
+| A table over exactly `s`'s keys | `[s.keys]x` | valid on `s.keys` (R04b.4.2) |
 | A private 0-based index space for `s` | `let t = s.rebase` | view over fresh `t.Idx` (R04b.4.3) |
 | An owned list as a domain array | `let (domain I, b) = xs.with_domain()` | `[I]T` that owns its cells (R04b.4.4) |
-| Results back in the caller's keys | `table.rekey(s.keys)` | \(O(1)\) re-key (R04b.4.5) |
+| Results back in the caller's keys | `table.rekey(s.keys)` | \(O(n)\) copy (R04b.4.5) |
 
 ## Spec changes this implies
 

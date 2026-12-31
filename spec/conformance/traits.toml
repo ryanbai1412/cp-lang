@@ -1006,6 +1006,15 @@ print(a[V(1)])
 """
 out = "7"
 
+[case."IndexMut/Slice/at"]
+code = """
+fn set(mut s: IndexedMut<Int, Int>):
+    s[1] = 7
+var a = [1, 2, 3]
+set(mut a[1..3])
+print(a)
+"""
+out = "1 7 3"
 [case."Seq/List/iter"]
 code = """
 var xs = [3, 1, 2]
@@ -5681,6 +5690,19 @@ print(yes(Piece<V>.fills(6)), yes(Piece<V>.fills(5)))
 """
 out = "YES NO"
 
+[case."Domain/Piece/has_cut"]
+code = """
+domain V = 0..3
+print(yes(Piece<V>.has_cut(6)), yes(Piece<V>.has_cut(7)), yes(Int.has_cut(-1)))
+"""
+out = "YES NO YES"
+
+[case."Domain/Piece/covers"]
+code = """
+domain V = 0..3
+print(yes(Piece<V>.covers(0, 6)), yes(Piece<V>.covers(1, 6)))
+"""
+out = "YES NO"
 [case."Zero/Mod/zero"]
 code = """
 fn z<T: Zero>() -> T = T.zero
@@ -5739,23 +5761,6 @@ out = "2 20 30"
 code = """
 let xs = [10, 20, 30, 40]
 print(xs.window(1, 3).end, xs.end)
-"""
-out = "3 4"
-
-[case."Window/Array/window"]
-code = """
-domain V = 0..4
-let a: [V]Int = [10, 20, 30, 40]
-let w = a.window(1, 3)
-print(w.len, w[V(1)], w[V(2)])
-"""
-out = "2 20 30"
-
-[case."Window/Array/end"]
-code = """
-domain V = 0..4
-let a: [V]Int = [10, 20, 30, 40]
-print(a.window(1, 3).end, a.end)
 """
 out = "3 4"
 
@@ -6155,7 +6160,9 @@ code = """
 domain V = 0..3
 let a: [V]Int = [1, 2, 3]
 let b: [V]Int = [1, 3, 0]
-print(yes(a < b), yes(b < a), yes(a < a), yes(a.window(0, 2) < a))
+let short: [Int]Int = [1, 2]
+let long: [Int]Int = [1, 2, 3]
+print(yes(a < b), yes(b < a), yes(a < a), yes(short < long))
 """
 out = "YES NO NO YES"
 

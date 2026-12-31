@@ -36,6 +36,8 @@ A growable run of `T`s, `[a, b]`: \(O(1)\) at a position and amortized \(O(1)\) 
 
 - `@get fn len(self) -> Int`
 - `@get fn is_empty(self) -> Bool`
+- `fn window(self, lo: Int, hi: Int) -> lends Slice<Array<D, T>> uses checks` — \(O(1)\); The cells at offsets `lo..hi`, lent with their original keys.; traps: unless `0 <= lo <= hi <= self.len`
+- `@get fn end(self) -> Int` — \(O(1)\); The ordinal just past the last key.
 - `fn filled(x: T) -> Array<D, T>`
 - `fn get(self, i: D) -> lends T uses checks`
 - `fn swap(mut self, i: D, j: D) uses checks` — `a.swap(i, j)`: the elements at keys `i` and `j` trade places (R07.3.6).
@@ -58,4 +60,4 @@ A word: a flat sequence of `Char`s, `"ab"` (R02.3).
 
 ## Functions
 
-- `fn rekey<D: Domain, K: Domain, T: Clone>(self: [D]T, keys: Range<K>) -> [K]T`
+- `fn rekey<D: Domain, K: Domain, T: Clone>(self: Indexed<D, T>, keys: Range<K>) -> [K]T`

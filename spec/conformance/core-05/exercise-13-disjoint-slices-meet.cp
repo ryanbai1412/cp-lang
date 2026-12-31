@@ -6,6 +6,8 @@ let i = V.first!
 let j = V.last!
 let l = V.first!
 let r = V.last!
-fn solve(mut lo: [V]Int, mut hi: [V]Int) = todo
+fn solve(mut lo: IndexedMut<V, Int>, mut hi: IndexedMut<V, Int>):
+    lo.fill(1)
+    hi.fill(2)
 let m = l.next(5)!
 solve(mut a[l..m], mut a[m..r])

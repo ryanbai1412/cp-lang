@@ -9,6 +9,9 @@
 //! \(O(r \cdot c)\) `finish()`.
 use std.algebra.{Monoid, FromOp, Folds, Summand}
 use std.range.{Len, RingRange, ends, first_true}
+use std.seq.Indexed
+use std.ranges.range_of
+use std.raw.{check_key, check_range}
 
 /// The n + 1 exclusive prefix folds, indexed by `D`'s cuts: `pre[c]` folds everything left of cut
 /// `c` (`from`, or `f`'s identity, at the first cut), and `pre[v]` for a position folds through
@@ -27,8 +30,8 @@ use std.range.{Len, RingRange, ends, first_true}
 ///
 /// cost: \(O(n)\) calls of `f`; \(O(n)\) space
 /// empty: `let e: List<Int> = []; e.scan(+).prefix(0) == 0 and e.scan(+, from: 10).prefix(0) == 10`
-/// order: keyed by `D.cuts`, left to right
-/// traps: never (beyond what `f` traps on); see `fold` for range reads
+/// order: from the first to the last cut of the input keys
+/// traps: for noncontiguous keys or if `f` traps
 /// example: `[3, 1, 4].scan(+).prefix(2) == 4`
 /// example: `[3, 1, 4].scan(+).fold(1..=2) == 5`
 /// example: `[3, 1, 4].scan(+, from: 10).prefix(0) == 10`
@@ -68,7 +71,7 @@ use std.range.{Len, RingRange, ends, first_true}
     holes: "xs, out",
 )
 pub fn scan<D: Ordered, T, M: Folds<T>>(
-    self: [D]T,
+    self: Indexed<D, T>,
     f: M,
     from: ?M.Acc = None,
 ) -> Prefix<D, M.Acc> where M.Acc: Clone =
@@ -171,11 +174,22 @@ pub struct FillPrefix<D: Ordered, T: Add + Sub + Zero>:
 @was(Prefix1, Prefix2, PrefixN)
 @word(prefix)
 pub struct Prefix<D: Ordered, T>:
-    p: [D.cuts]T
+    p: List<T>
+    first_cut: Cut<D>
     sums: Bool
     rises: Bool
     back: Bool
 
+    /// The number of cuts, including the initial fold.
+    ///
+    /// cost: \(O(1)\)
+    /// traps: never
+    /// example: `[3, 1, 4].scan(+).len == 4`
+    @get pub fn len(self) -> Int = p.len
+
+    /// The actual cuts covered by this scan, including its initial fold.
+    @get pub fn cuts(self) -> Range<Cut<D>> =
+        range_of(first_cut.ord, first_cut.ord + p.len, 1)
     /// Build 1-D prefix sums over `a: [D]T`; `Prefix(a)` calls it.
     ///
     /// cost: \(O(\lvert D \rvert)\) time and space
@@ -183,13 +197,16 @@ pub struct Prefix<D: Ordered, T>:
     /// traps: never
     /// example: `domain D = 0..3; let p = Prefix<D, Int>([D] v => 1 + Int(v)); p.all == 6`
     pub fn new<S: Summand>(a: [D]S) -> Prefix<D, S.Sum> where S.Sum: Add:
-        var p: [D.cuts]S.Sum = S.none
+        let keys = a.keys
+        let start = keys.start
+        var p = List.filled(a.len + 1, S.none)
         var rises = true
-        for i in D:
-            let x = a[i].widen()
+        for (i, value) in a.items:
+            let x = value.widen()
             if falls(S.none, x): rises = false
-            p[i.r] = p[i.l] + x
-        Prefix(p, true, rises, false)
+            let k = i.ord - start.ord
+            p[k + 1] = p[k] + x
+        Prefix(p, start, true, rises, false)
 
     /// Create an append-only 1-D prefix/suffix sum table filled via `.set(i, x)` in `order`.
     ///
@@ -237,23 +254,26 @@ pub struct Prefix<D: Ordered, T>:
         if back:
             assert sums, "a range read subtracts prefix folds, which is only right for a `scan(+)` table"
             if T: Sub:
-                return self.all - self.p[b]
-        self.p[b]
+                return self.all - self.at(b)
+        self.at(b)
 
     /// The prefix table of `a` under `f`, the table `a.scan(f)` returns; it is built in place, so
     /// scan returns it without a copy.
     ///
     /// cost: \(O(n)\) calls of `f`; \(O(n)\) space
     /// empty: `domain D = 0..0; let a: [D]Int = [D] v => 1; Prefix<D, Int>.of_scan(a, +, None).all == 0`
-    /// traps: never (beyond what `f` traps on)
+    /// traps: for noncontiguous keys or if `f` traps
     /// example: `domain D = 0..3; let a: [D]Int = [3, 1, 4]; Prefix<D, Int>.of_scan(a, +, None).all == 8`
     pub fn of_scan<S, M: Folds<S>>(
-        a: [D]S,
+        a: Indexed<D, S>,
         f: M,
         from: ?M.Acc,
     ) -> Prefix<D, M.Acc> where M.Acc: Clone:
         let m = f.acc_monoid()
-        var p: [D.cuts]M.Acc = from ?? m.id
+        let keys = a.keys
+        check_range(keys.contiguous)
+        let start = keys.start
+        var p = List.filled(keys.len + 1, from ?? m.id)
         var acc = from ?? m.id
         var rises = true
         var forward = true
@@ -263,30 +283,33 @@ pub struct Prefix<D: Ordered, T>:
             acc = next
             let c = a.cut_after(i)
             if c != i.r: forward = false
-            p[c] = acc.clone()
-        Prefix(p, forward and f.folds_sum(), forward and rises, not forward)
+            p[c.ord - start.ord] = acc.clone()
+        Prefix(p, start, forward and f.folds_sum(), forward and rises, not forward)
 
     /// The suffix table of `a` under `f`, the table `a.rev.scan(f)` returns.
     ///
     /// cost: \(O(n)\) calls of `f`; \(O(n)\) space
     /// empty: `domain D = 0..0; let a: [D]Int = [D] v => 1; Prefix<D, Int>.of_rev_scan(a, +, None).all == 0 and Prefix<D, Int>.of_rev_scan(a, +, Some(10)).all == 10`
-    /// traps: never (beyond what `f` traps on)
+    /// traps: for noncontiguous keys or if `f` traps
     /// example: `domain D = 0..3; let a: [D]Int = [3, 1, 4]; Prefix<D, Int>.of_rev_scan(a, +, None).all == 8`
     pub fn of_rev_scan<S, M: Folds<S>>(
-        a: [D]S,
+        a: Indexed<D, S>,
         f: M,
         from: ?M.Acc,
     ) -> Prefix<D, M.Acc> where M.Acc: Clone:
         let m = f.acc_monoid()
-        var p: [D.cuts]M.Acc = from ?? m.id
+        let keys = a.keys
+        check_range(keys.contiguous)
+        let start = keys.start
+        var p = List.filled(keys.len + 1, from ?? m.id)
         var acc = from ?? m.id
         var forward = true
-        for i in a.keys.rev:
+        for i in keys.rev:
             acc = m.op(f.into_acc(a[i]), acc)
             let c = a.cut_before(i)
             if c != i.l: forward = false
-            p[c] = acc.clone()
-        Prefix(p, forward and f.folds_sum(), false, true)
+            p[c.ord - start.ord] = acc.clone()
+        Prefix(p, start, forward and f.folds_sum(), false, true)
 
     /// The sum of `a[i]` for `i` in `r`, or `0` when `r` is empty: `prefix(r.r) - prefix(r.l)`.
     ///
@@ -306,8 +329,8 @@ pub struct Prefix<D: Ordered, T>:
         if r.is_empty: return T.zero
         self.between(r.l, r.r)
 
-    fn between(self, l: Cut<D>, r: Cut<D>) -> T where T: Sub = if back: self.p[l] - self.p[r]
-        else: self.p[r] - self.p[l]
+    fn between(self, l: Cut<D>, r: Cut<D>) -> T where T: Sub = if back: self.at(l) - self.at(r)
+        else: self.at(r) - self.at(l)
 
     /// The sum over a wrapping run of positions, e.g. `a.ring.span(i, k)`: the part from `r.start`
     /// to `D.last` plus the part from `D.first` to `r.end` when it wraps.
@@ -321,7 +344,7 @@ pub struct Prefix<D: Ordered, T>:
         if r.len == 0: return T.zero
         let (s, e) = (r.start, r.end)
         if s.ord <= e.ord: return self.between(s.l, e.r)
-        self.between(s.l, D.cuts.nth(D.count)) + self.between(D.cuts.nth(0), e.r)
+        self.between(s.l, self.cuts.nth(p.len - 1)) + self.between(first_cut, e.r)
 
     /// `p[c]`: the sum of everything left of cut `c`, the same as `prefix(c)`.
     ///
@@ -329,26 +352,29 @@ pub struct Prefix<D: Ordered, T>:
     /// `cut(k)` (decision 507). On a suffix table (`a.rev.scan(f)`), `p[c]` folds everything right of `c`.
     ///
     /// cost: \(O(1)\)
-    /// traps: never
+    /// traps: when the cut is outside the input window
     /// example: `domain D = 0..3; let p = Prefix<D, Int>([D] v => 1 + Int(v)); p[D(1)] == 3`
-    pub fn at(self, c: Cut<D>) -> lends T = self.p[c]
+    pub fn at(self, c: Cut<D>) -> lends T = self.p[c.ord - first_cut.ord]
 
     /// The running fold at position `v`: through `v` from the start, or from `v` to the end on a
     /// suffix table (`a.rev.scan(f)`). It is what walking the table yields at `v`.
     ///
     /// cost: \(O(1)\)
-    /// traps: never
+    /// traps: when the position is outside the input window
     /// example: `domain D = 0..3; let p = Prefix<D, Int>([D] v => 1 + Int(v)); p.through(D(1)) == 3`
-    pub fn through(self, v: D) -> lends T = if back: self.p[v.l] else: self.p[v.r]
+    pub fn through(self, v: D) -> lends T:
+        let i = v.ord - first_cut.ord
+        check_key(0 <= i and i < p.len - 1)
+        p[if back: i else: i + 1]
 
     /// The fold of the first `k` positions, whatever `D`'s base: the value at the cut `k`
-    /// positions in, the identity at `0` and `all` at `D.count`.
+    /// positions in, the identity at `0` and `all` at the input length.
     ///
     /// An `Int` index `pre[k]` is an
     /// error (E0320, decision 507): a count reads the table here, a typed cut or position by `[]`.
     ///
     /// cost: \(O(1)\)
-    /// traps: when `k` is not in `0..=D.count`
+    /// traps: when `k` is outside `0..self.len`
     /// example: `[5, -3, -2].scan(+).cut(1) == 5`
     /// example: `[5, -3, -2].scan(+).cut(3) == 0`
     /// example: `domain D = 1..=3; let p: [D]Int = [4, 1, 2]; p.scan(max).cut(2) == 4`
@@ -392,7 +418,7 @@ pub struct Prefix<D: Ordered, T>:
         advice: "let p = Prefix([e for i in r])",
         holes: "r, p, e",
     )
-    pub fn cut(self, k: Int) -> lends T = self.p[D.cuts.nth(k)]
+    pub fn cut(self, k: Int) -> lends T = self.p[k]
 
     /// The sum of everything right of the cut `b`: `all - prefix(b)`, zero at the last cut.
     ///
@@ -401,9 +427,9 @@ pub struct Prefix<D: Ordered, T>:
     /// example: `domain D = 0..3; let p = Prefix<D, Int>([D] v => 1 + Int(v)); p.suffix(1) == 5`
     /// trap: `[3, 1, 4].scan(max).suffix(1)`
     pub fn suffix(self, b: Cut<D>) -> lends T where T: Sub:
-        if back: return self.p[b]
+        if back: return self.at(b)
         assert sums, "a range read subtracts prefix folds, which is only right for a `scan(+)` table"
-        self.all - self.p[b]
+        self.all - self.at(b)
 
     /// The sum of the entire domain: `prefix` at the last cut (a suffix table's first), zero for an
     /// empty domain.
@@ -413,7 +439,7 @@ pub struct Prefix<D: Ordered, T>:
     /// traps: never
     /// example: `domain D = 0..3; let p = Prefix<D, Int>([D] v => 1 + Int(v)); p.all == 6`
     @get pub fn all(self) -> lends T:
-        self.p[D.cuts.nth(if back: 0 else: D.count)]
+        self.p[if back: 0 else: self.p.len - 1]
 
     /// The first cut `b` with `prefix(b) >= target`, or `None` when even `all` is smaller.
     ///
@@ -431,8 +457,9 @@ pub struct Prefix<D: Ordered, T>:
         assert not back, "a suffix table falls left to right; search a forward `scan(+)` instead"
         assert rises, "this binary search needs the prefix never to fall, so no element may be negative"
         if self.all < target: return None
-        let lo = (0..D.count).first_true(mid => self.p[D.cuts.nth(mid)] >= target) ?? D.count
-        Some(D.cuts.nth(lo))
+        let end = self.p.len - 1
+        let pos = (0..end).first_true(mid => self.p[mid] >= target) ?? end
+        Some(self.cuts.nth(pos))
 
     /// The first cut `b` with `prefix(b) > target`, or `None` when `all <= target`.
     ///
@@ -448,8 +475,9 @@ pub struct Prefix<D: Ordered, T>:
         assert not back, "a suffix table falls left to right; search a forward `scan(+)` instead"
         assert rises, "this binary search needs the prefix never to fall, so no element may be negative"
         if self.all <= target: return None
-        let lo = (0..D.count).first_true(mid => self.p[D.cuts.nth(mid)] > target) ?? D.count
-        Some(D.cuts.nth(lo))
+        let end = self.p.len - 1
+        let pos = (0..end).first_true(mid => self.p[mid] > target) ?? end
+        Some(self.cuts.nth(pos))
 
 /// The append-only 2-D prefix/suffix sum table returned by `Prefix<R, C, T>.filling(...)`.
 pub struct FillPrefix<R: Ordered, C: Ordered, T: Add + Sub + Zero>:

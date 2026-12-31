@@ -1071,11 +1071,13 @@ std/lazy.cp: SeqFold.split_at(mut self, k: 0..) -> SeqFold<T, F, E> where E: Clo
 std/lazy.cp: SeqFold.total(self) -> lends T
 std/lazy.cp: flip_action<T, M: FromOp<T>>(m: M) -> Action<Flip<T>, Bool> where T: Clone
 std/list.cp: Array.each(self) -> yields lends T
+std/list.cp: Array.end(self) -> Int
 std/list.cp: Array.filled(x: T) -> Array<D, T>
 std/list.cp: Array.get(self, i: D) -> lends T uses checks
 std/list.cp: Array.is_empty(self) -> Bool
 std/list.cp: Array.len(self) -> Int
 std/list.cp: Array.swap(mut self, i: D, j: D)
+std/list.cp: Array.window(self, lo: Int, hi: Int) -> lends Slice<Array<D, T>> uses checks
 std/list.cp: List.clear(mut self)
 std/list.cp: List.drain(mut self) -> yields T
 std/list.cp: List.each(self) -> yields lends T
@@ -1105,7 +1107,7 @@ std/list.cp: Str.push(mut self, c: Char)
 std/list.cp: Str.take(mut self) -> Str
 std/list.cp: Str.write_err(self)
 std/list.cp: Str.write_out(self)
-std/list.cp: rekey<D: Domain, K: Domain, T: Clone>(self: [D]T, keys: Range<K>) -> [K]T
+std/list.cp: rekey<D: Domain, K: Domain, T: Clone>(self: Indexed<D, T>, keys: Range<K>) -> [K]T
 std/map.cp: Map.clear(mut self)
 std/map.cp: Map.first(self) -> lends ?(K, V)
 std/map.cp: Map.first_ge(self, k: K) -> lends ?(K, V)
@@ -1533,6 +1535,7 @@ std/prefix.cp: FillPrefix.through(self, v: D) -> lends T
 std/prefix.cp: Prefix.all(self) -> lends T
 std/prefix.cp: Prefix.at(self, c: Cut<D>) -> lends T
 std/prefix.cp: Prefix.cut(self, k: Int) -> lends T
+std/prefix.cp: Prefix.cuts(self) -> Range<Cut<D>>
 std/prefix.cp: Prefix.cyclic_sum(self, r: RingRange<D>) -> T where T: Add + Sub + Zero
 std/prefix.cp: Prefix.filling(n: Len, order: FillOrder = FillOrder.Forward) -> FillPrefix<T>
 std/prefix.cp: Prefix.filling(order: FillOrder = FillOrder.Forward ) -> FillPrefix<D, T> where T: Add + Sub + Zero
@@ -1542,11 +1545,12 @@ std/prefix.cp: Prefix.first_gt(self, target: T) -> ?Cut<D> where T: Ord
 std/prefix.cp: Prefix.fold(self, r: Range<D>) -> T where T: Sub + Zero
 std/prefix.cp: Prefix.fold(self, r: Range<Int>) -> T
 std/prefix.cp: Prefix.fold(self, rows: Range<R>, cols: Range<C>) -> T
+std/prefix.cp: Prefix.len(self) -> Int
 std/prefix.cp: Prefix.new(a: List<T>) -> Prefix<T>
 std/prefix.cp: Prefix.new(a: [R, C]T) -> Prefix<R, C, T>
 std/prefix.cp: Prefix.new<S: Summand>(a: [D]S) -> Prefix<D, S.Sum> where S.Sum: Add
-std/prefix.cp: Prefix.of_rev_scan<S, M: Folds<S>>(a: [D]S, f: M, from: ?M.Acc) -> Prefix<D, M.Acc> where M.Acc: Clone
-std/prefix.cp: Prefix.of_scan<S, M: Folds<S>>(a: [D]S, f: M, from: ?M.Acc) -> Prefix<D, M.Acc> where M.Acc: Clone
+std/prefix.cp: Prefix.of_rev_scan<S, M: Folds<S>>(a: Indexed<D, S>, f: M, from: ?M.Acc) -> Prefix<D, M.Acc> where M.Acc: Clone
+std/prefix.cp: Prefix.of_scan<S, M: Folds<S>>(a: Indexed<D, S>, f: M, from: ?M.Acc) -> Prefix<D, M.Acc> where M.Acc: Clone
 std/prefix.cp: Prefix.prefix(self, b: Cut<D>) -> lends T
 std/prefix.cp: Prefix.prefix(self, r: Cut<R>, c: Cut<C>) -> lends T
 std/prefix.cp: Prefix.suffix(self, b: Cut<D>) -> lends T where T: Sub
@@ -1556,7 +1560,7 @@ std/prefix.cp: SweepAdd.advance(mut self, i: D) -> T where T: Clone
 std/prefix.cp: SweepAdd.current(self) -> lends T
 std/prefix.cp: SweepAdd.new(order: FillOrder = FillOrder.Forward) -> SweepAdd<D, T>
 std/prefix.cp: prefix_fold<D: Ordered, T, M: Folds<T>>(op: M, a: [D]T) -> [D.cuts]M.Acc where M.Acc: Clone
-std/prefix.cp: scan<D: Ordered, T, M: Folds<T>>(self: [D]T, f: M, from: ?M.Acc = None) -> Prefix<D, M.Acc> where M.Acc: Clone
+std/prefix.cp: scan<D: Ordered, T, M: Folds<T>>(self: Indexed<D, T>, f: M, from: ?M.Acc = None) -> Prefix<D, M.Acc> where M.Acc: Clone
 std/rand.cp: Rng.chance(mut self, p: F64) -> Bool
 std/rand.cp: Rng.float(mut self) -> F64
 std/rand.cp: Rng.int(mut self, lo: Int, hi: Int) -> Int
@@ -1589,6 +1593,7 @@ std/range.cp: shift<D: Domain>(self: D, r: Range<Int>) -> Range<D>
 std/range.cp: shift_saturating<D: Domain>(self: D, k: Int) -> D
 std/range.cp: splits<D>(self: Range<D>) -> yields (Range<D>, Range<D>)
 std/ranges.cp: Bounds.holds(self, k: K) -> Bool
+std/ranges.cp: Range.contiguous(self) -> Bool
 std/ranges.cp: Range.drop(self, k: Int = 1) -> Range<D>
 std/ranges.cp: Range.drop_last(self, k: Int = 1) -> Range<D>
 std/ranges.cp: Range.each(self) -> yields lends D
@@ -1722,7 +1727,7 @@ std/seq.cp: Compressed.try_index_of(self, val: T) -> ?D where T: Ord
 std/seq.cp: Filtered.drop(self, k: Len) -> yields lends T
 std/seq.cp: Filtered.keys<D>(self) -> yields lends(self) D where S: Keyed<D, T>
 std/seq.cp: Filtered.take(self, k: Len) -> yields lends T
-std/seq.cp: Mapped.scan<M: Folds<U>>(self, op: M, from: ?M.Acc = None) -> Prefix<D, M.Acc> where D: Finite + Ordered, M.Acc: Clone
+std/seq.cp: Mapped.scan<M: Folds<U>>(self, op: M, from: ?M.Acc = None) -> Prefix<D, M.Acc> where D: Ordered, M.Acc: Clone
 std/seq.cp: MonoStack.clear(mut self)
 std/seq.cp: MonoStack.is_empty(self) -> Bool
 std/seq.cp: MonoStack.items(self) -> yields lends(self) (D, T)
@@ -1768,6 +1773,7 @@ std/seq.cp: RingSlice.range(self) -> lends RingRange<D>
 std/seq.cp: RingSlice.start(self) -> lends D
 std/seq.cp: Seq.drop(self, k: Len) -> yields T
 std/seq.cp: Seq.take(self, k: Len) -> yields T
+std/seq.cp: Slice.at(self, i: K) -> lends T uses checks
 std/seq.cp: Slice.is_empty(self) -> Bool
 std/seq.cp: Slice.len(self) -> Int
 std/seq.cp: StepKeys.len(self) -> Int
@@ -1870,7 +1876,7 @@ std/seq.cp: prev_smaller<D, T, K: Ord>(self: [D]T, by: T -> K = x => x, strict: 
 std/seq.cp: product<A: Seq<T>, B: Indexed<L, U>, L, T: Clone, U>(a: A, b: B) -> yields (T, U)
 std/seq.cp: radix_sort<S: IndexedMut<D, T>, D: Domain, T: Clone>(mut self: S, by: T -> Int = x => x)
 std/seq.cp: rebase<S: Indexed<K, T>, K, T>(self: S) -> lends Rebased<S>
-std/seq.cp: record_highs<D, T, K: Ord>(self: [D]T, by: T -> lends K = x => x) -> yields D
+std/seq.cp: record_highs<D, T, K: Ord>(self: Indexed<D, T>, by: T -> lends K = x => x) -> yields D
 std/seq.cp: remade_val<H, U>(e: Remade<H, U>) -> lends U
 std/seq.cp: resized<S: Indexed<D, T>, D: Domain, T>(self: S, n: Len, fill: T) -> List<T> where T: Clone
 std/seq.cp: rev<S: Bidir>(self: S) -> lends Rev<S>

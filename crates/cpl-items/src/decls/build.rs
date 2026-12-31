@@ -230,11 +230,9 @@ impl Decls {
     }
 }
 
-/// A fn's bound heads with the traits its `..rest` parameters' records take (R06.1.5), its
-/// read-only `[K]T` templates (R07.5.11) and the hidden parameters (R08.4.1) they add.
+/// A fn's row bounds and their hidden parameters (R08.4.1).
 pub(super) struct FnHeads {
     pub rest_traits: Vec<RestTrait>,
-    pub tpls: Vec<(usize, usize, Sym)>,
     pub hidden: Hidden,
 }
 
@@ -245,7 +243,6 @@ pub(super) fn fn_heads(
     io: &mut ItemOut,
     (names, named): (&View, &dyn Fn(Sym) -> Option<Named>),
     f: &FnForm,
-    from_sig: bool,
     generics: &mut Vec<Sym>,
 ) -> FnHeads {
     // The bounds' traits, each the `j`th of its parameter's, then each `without` a row-bound
@@ -268,11 +265,9 @@ pub(super) fn fn_heads(
         }
     }
     let syms = &mut io.syms;
-    let tpls = super::indexed::params(cx, syms, f, from_sig, generics, &mut heads);
     let hidden = super::hidden::hidden_params(cx, syms, &heads, generics);
     FnHeads {
         rest_traits,
-        tpls,
         hidden,
     }
 }
@@ -471,12 +466,10 @@ pub(super) fn add_fn(
     let fname = io.syms.text(f.name).to_string();
     let mut generics = [outer, &f.generics[..]].concat();
     let declared = generics.len();
-    let from_sig = sig.is_some();
     let FnHeads {
         rest_traits,
-        tpls,
         hidden,
-    } = fn_heads(scope, io, (&names, &named), f, from_sig, &mut generics);
+    } = fn_heads(scope, io, (&names, &named), f, &mut generics);
     let jag_in: Vec<(String, Option<cpl_syntax::ast::Type>)> = (f.params.iter())
         .map(|p| {
             let t = p.ty.as_ref().and_then(TyForm::written).cloned();
@@ -576,7 +569,6 @@ pub(super) fn add_fn(
             variadic: p.variadic,
             default: refs(&item, p.default.clone()),
             written: refs(&item, jagged.map(|j| j.1).or_else(|| spelled(&p.ty))),
-            indexed: None,
             opt_mut: shapes::opt_mut(&p.ty),
         });
     }
@@ -615,13 +607,6 @@ pub(super) fn add_fn(
         bounds::stated(&mut cx, scope, f, &generics, &hidden, &mut errors);
     let out = (&mut bounds, &mut implied);
     bounds::row_bounds(scope, rows.take(), &rest_traits, &generics, &hidden, out);
-    indexed::apply(
-        scope,
-        &tpls,
-        &mut params,
-        &hidden,
-        (&mut bounds, &mut implied),
-    );
     // A decorator changes meaning, so one the slice does not implement refuses the program; it is
     // never skipped.
     let kind = DeclKind::Fn {
