@@ -3,6 +3,7 @@
 import { AlignLeft, Check, Copy, Loader2, Play, RotateCcw, Share2, Square } from 'lucide-react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { CodeEditor } from '@/components/editor/code-editor';
+import { SettingsButton } from '@/components/editor/settings';
 import { PlaygroundSplit, SamplePanel } from '@/components/sample-panel';
 import { useSamples } from '@/components/use-samples';
 import { type Status, StatusBadge } from '@/components/status-badge';
@@ -131,6 +132,7 @@ export function Runner({ source: initial, setup = '', stdin: initialStdin = '', 
         <Button size="sm" variant="ghost" onClick={() => { setSource(initial); samples.reset(); }} title="Reset">
           <RotateCcw />
         </Button>
+        <SettingsButton />
         <div className="ml-auto flex items-center gap-2">
           {status && <StatusBadge status={status} />}
           {shareMenu && <ShareMenu source={program} stdin={stdin} cases={cases && samples.cases} />}

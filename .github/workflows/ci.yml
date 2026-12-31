@@ -140,7 +140,7 @@ jobs:
         with:
           name: site
           path: web/out
-      - run: node web/tests/run.mjs smoke intelligence editor-parity search-tasks drafts resilience
+      - run: node web/tests/run.mjs smoke intelligence editor-parity search-tasks drafts settings resilience
 
   # The compiler's unit and layer tests: every compiler crate, fast profile (R-T4).
   test:

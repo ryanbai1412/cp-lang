@@ -298,7 +298,9 @@ export function lspActions(lsp: Lsp): { extension: Extension; fixes: (view: Edit
 
   // Shift+Alt+F: `cpl fmt` on the whole file.
   async function format(view: EditorView) {
+    const doc = view.state.doc;
     const edits = await lsp.request<TextEdit[]>(view, "textDocument/formatting", { options: FORMAT });
+    if (view.state.doc !== doc || !formatters.has(view)) return;
     apply(lsp, view, edits ?? [], { userEvent: "format" });
   }
 

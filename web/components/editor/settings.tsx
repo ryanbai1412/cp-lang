@@ -1,0 +1,162 @@
+'use client';
+
+import { Dialog } from 'radix-ui';
+import { RotateCcw, Settings as Gear, X } from 'lucide-react';
+import { useTheme } from 'next-themes';
+import { useEffect, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { choices, decodeSettings, defaults, encodeSettings, type Settings, updateSettings, useEditorSettings } from '@/lib/editor-settings';
+
+const labels = {
+  keymap: 'Keymap', fontSize: 'Font size', tabWidth: 'Tab width',
+  wrap: 'Word wrap', numbers: 'Line numbers', formatOnSave: 'Format on Ctrl/⌘ + S',
+} satisfies Record<keyof Settings, string>;
+
+const openEvent = 'cp-open-editor-settings';
+export function SettingsButton() {
+  return (
+    <Button size="sm" variant="ghost" aria-label="Editor settings" title="Editor settings (Ctrl/⌘ + ,)"
+      onClick={() => window.dispatchEvent(new Event(openEvent))}>
+      <Gear />
+    </Button>
+  );
+}
+
+export function EditorSettings() {
+  const [open, setOpen] = useState(false);
+  const [incoming, setIncoming] = useState<Settings>();
+  const [note, setNote] = useState('');
+  const [filter, setFilter] = useState('');
+  const [undo, setUndo] = useState<Settings>();
+  const [manual, setManual] = useState('');
+  const focus = useRef<HTMLElement | null>(null);
+  const { values, issue } = useEditorSettings();
+  const { theme, setTheme } = useTheme();
+  useEffect(() => {
+    const show = () => {
+      focus.current = document.activeElement as HTMLElement | null;
+      setOpen(true);
+    };
+    const keys = (e: KeyboardEvent) => {
+      if (e.key !== ',' || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+      e.preventDefault();
+      if (!open) show();
+    };
+    window.addEventListener(openEvent, show);
+    window.addEventListener('keydown', keys, true);
+    return () => {
+      window.removeEventListener(openEvent, show);
+      window.removeEventListener('keydown', keys, true);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const raw = url.searchParams.get('settings');
+    if (raw === null) return;
+    const decoded = decodeSettings(raw);
+    if (decoded) setIncoming(decoded);
+    else setNote('This settings link is invalid or from a newer version.');
+    setOpen(true);
+    url.searchParams.delete('settings');
+    window.history.replaceState(window.history.state, '', url);
+  }, []);
+
+  function change(patch: Partial<Settings>) {
+    setUndo(undefined);
+    setManual('');
+    setNote('');
+    updateSettings(patch);
+  }
+  async function share() {
+    const url = new URL('/play/', window.location.origin);
+    url.searchParams.set('settings', encodeSettings(values));
+    try {
+      await navigator.clipboard.writeText(url.href);
+      setNote('Editor settings link copied. Site theme stays on this device.');
+    } catch {
+      setManual(url.href);
+    }
+  }
+  const matches = (s: string) => s.toLowerCase().includes(filter.trim().toLowerCase());
+  const keys = (Object.keys(labels) as (keyof Settings)[]).filter((k) => matches(`${labels[k]} ${choices[k].join(' ')}`));
+  const appearance = matches('site theme system dark light');
+  const select = 'rounded-md border bg-background px-2 py-1.5 text-sm';
+  return (
+    <Dialog.Root open={open} onOpenChange={(next) => {
+      setOpen(next);
+      if (!next) {
+        setFilter('');
+        setNote('');
+        setIncoming(undefined);
+        setManual('');
+        setUndo(undefined);
+      }
+    }}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-fd-overlay" />
+        <Dialog.Content tabIndex={0} className="fixed inset-y-0 end-0 z-50 flex w-full flex-col gap-5 overflow-y-auto border-s bg-background p-5 text-foreground shadow-xl sm:max-w-sm"
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            focus.current?.focus({ preventScroll: true });
+          }}>
+          <div className="flex items-center justify-between">
+            <Dialog.Title className="text-lg font-semibold">Editor settings</Dialog.Title>
+            <Dialog.Close asChild><Button size="sm" variant="ghost" aria-label="Close settings"><X /></Button></Dialog.Close>
+          </div>
+          <Dialog.Description className="text-sm text-muted-foreground">
+            {issue ? 'Changes apply in this tab only. ' : 'Saved in this browser across the playground, docs and Learn.'}
+            {issue === 'invalid' && 'Your saved settings could not be read and were left untouched.'}
+            {issue === 'storage' && 'Browser storage is unavailable.'}
+          </Dialog.Description>
+          {incoming ? (
+            <>
+              <p>Use these editor settings?</p>
+              <dl className="space-y-2 text-sm">
+                {keys.map((k) => <div key={k} className="flex justify-between"><dt>{labels[k]}</dt><dd>{String(incoming[k])}</dd></div>)}
+              </dl>
+              <Button onClick={() => { change(incoming); setUndo(values); setIncoming(undefined); }}>Apply settings</Button>
+              <Dialog.Close asChild><Button variant="outline">Cancel</Button></Dialog.Close>
+            </>
+          ) : (
+            <>
+              <input type="search" className={select} placeholder="Find a setting" aria-label="Find a setting"
+                value={filter} onChange={(e) => setFilter(e.target.value)} />
+              <div className="divide-y">
+                {keys.map((k) => (
+                  <div key={k} className="flex min-h-14 items-center gap-2 py-2">
+                    <label className="flex flex-1 items-center justify-between gap-2 text-sm">
+                      {labels[k]}
+                      {typeof values[k] === 'boolean'
+                        ? <input type="checkbox" checked={Boolean(values[k])} className="size-4" onChange={(e) => change({ [k]: e.target.checked })} />
+                        : <select className={select} value={String(values[k])}
+                            onChange={(e) => change({ [k]: choices[k][e.target.selectedIndex] })}>
+                            {choices[k].map((v) => <option key={String(v)} value={String(v)}>{v === 'Emacs' ? 'Emacs-style' : String(v)}</option>)}
+                          </select>}
+                    </label>
+                    <Button size="sm" variant="ghost" disabled={defaults[k] === values[k]} title={`Reset to ${defaults[k]}`}
+                      aria-label={`Reset ${labels[k]}`} onClick={() => change({ [k]: defaults[k] })}><RotateCcw /></Button>
+                  </div>
+                ))}
+                {appearance && <label className="flex min-h-14 items-center justify-between gap-2 text-sm">
+                  Site theme
+                  <select className={select} value={theme ?? 'system'} onChange={(e) => setTheme(e.target.value)}>
+                    <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
+                  </select>
+                </label>}
+                {!appearance && !keys.length && <p className="text-sm">No matching settings.</p>}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" onClick={share}>Copy settings link</Button>
+                {undo ? <Button size="sm" onClick={() => change(undo)}>Undo</Button>
+                  : <Button size="sm" variant="ghost" onClick={() => { change(defaults); setUndo(values); }}>Reset editor</Button>}
+              </div>
+              {manual && <input className={select} aria-label="Copy settings link manually" readOnly onFocus={(e) => e.target.select()} value={manual} />}
+              <p role="status" className="text-sm text-muted-foreground">{note}</p>
+            </>
+          )}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}

@@ -13,7 +13,7 @@ export const blockIndent = indentService.of((cx, pos) => {
     line = cx.lineAt(line.from - 1, -1);
     text = line.text;
   }
-  const base = /^[ \t]*/.exec(text)![0].replace(/\t/g, '    ').length;
+  const base = cx.countColumn(text, text.search(/\S|$/));
   const opens = /:[ \t]*(\/\/.*)?$/.test(text);
   if (/^(elif|else)\b/.test(rest)) return opens ? base : Math.max(0, base - cx.unit);
   if (opens) return base + cx.unit;

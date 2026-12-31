@@ -3,6 +3,7 @@
 import { Loader2, Pencil, Play } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { CodeEditor } from "@/components/editor/code-editor";
+import { SettingsButton } from "@/components/editor/settings";
 import { encodeShare, formatDiagnostics } from "@/components/runner";
 import { Button } from "@/components/ui/button";
 import { cpl } from "@/lib/cpl";
@@ -68,6 +69,7 @@ export function LiveCode({
             Run
           </Button>
         )}
+        {editing && <SettingsButton />}
         {!editing && (
           <Button
             size="sm"

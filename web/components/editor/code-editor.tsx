@@ -2,7 +2,7 @@
 
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
-import { bracketMatching, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language';
+import { bracketMatching, indentOnInput, syntaxHighlighting } from '@codemirror/language';
 import { blockIndent, typedIndent } from './indent';
 import { diagnosticCard, diagnosticCardTheme } from './diagnostic-card';
 import { type Diagnostic as CmDiagnostic, lintGutter, setDiagnostics } from '@codemirror/lint';
@@ -14,9 +14,10 @@ import {
   highlightActiveLine,
   highlightActiveLineGutter,
   keymap,
-  lineNumbers,
 } from '@codemirror/view';
-import { type MutableRefObject, useEffect, useRef } from 'react';
+import { type MutableRefObject, useEffect, useRef, useState } from 'react';
+import { useEditorSettings } from '@/lib/editor-settings';
+import { bindings, display, loadBindings, presentation } from './preferences';
 import { severity } from '@/lib/cpl';
 import type { Placed } from '@/lib/lsp';
 import { cn } from '@/lib/utils';
@@ -27,7 +28,9 @@ import { formatDocument } from './lsp-actions';
 
 const theme = EditorView.theme({
   ...diagnosticCardTheme,
-  '&': { fontSize: '13px', backgroundColor: 'transparent', height: '100%' },
+  '&': { backgroundColor: 'transparent', height: '100%', isolation: 'isolate' },
+  '.cm-panels': { backgroundColor: 'var(--muted)', color: 'var(--foreground)' },
+  '.cm-vim-panel': { fontFamily: 'var(--font-mono)' },
   '.cm-content': { fontFamily: 'var(--font-mono)', padding: '12px 0', caretColor: 'var(--cp-cursor)' },
   // drawSelection draws its own cursor, black unless told: invisible on the dark theme.
   '.cm-cursor, .cm-dropCursor': { borderLeft: '2px solid var(--cp-cursor)' },
@@ -91,6 +94,9 @@ export interface CodeEditorProps {
 export function CodeEditor({ value, onChange, onRun, readOnly, live = true, className, minHeight, checkOnLoad = false, prefix = '', label, formatRef }: CodeEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
+  const { values } = useEditorSettings();
+  const [keyError, setKeyError] = useState(false);
+  const [retry, setRetry] = useState(0);
   const callbacks = useRef({ onChange, onRun });
   callbacks.current = { onChange, onRun };
 
@@ -98,7 +104,8 @@ export function CodeEditor({ value, onChange, onRun, readOnly, live = true, clas
     const state = EditorState.create({
       doc: value,
       extensions: [
-        lineNumbers(),
+        presentation.of(display(values)),
+        bindings.of([]),
         highlightActiveLineGutter(),
         highlightActiveLine(),
         drawSelection(),
@@ -108,7 +115,6 @@ export function CodeEditor({ value, onChange, onRun, readOnly, live = true, clas
         highlightSelectionMatches(),
         history(),
         bracketMatching(),
-        indentUnit.of('    '),
         blockIndent,
         typedIndent,
         indentOnInput(),
@@ -145,11 +151,35 @@ export function CodeEditor({ value, onChange, onRun, readOnly, live = true, clas
   }, [readOnly, live, checkOnLoad, prefix]);
 
   useEffect(() => {
+    view.current?.dispatch({ effects: presentation.reconfigure(display(values)) });
+  }, [values]);
+
+  useEffect(() => {
+    const v = view.current!;
+    let active = true;
+    setKeyError(false);
+    loadBindings(values.keymap).then((extension) => {
+      if (active) v.dispatch({ effects: bindings.reconfigure(extension) });
+    }, () => {
+      if (!active) return;
+      v.dispatch({ effects: bindings.reconfigure([]) });
+      setKeyError(true);
+    });
+    return () => { active = false; };
+  }, [values.keymap, retry, readOnly, live, checkOnLoad, prefix]);
+
+  useEffect(() => {
     const v = view.current;
     if (v && v.state.doc.toString() !== value) {
       v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: value } });
     }
   }, [value]);
 
-  return <div ref={host} className={cn('overflow-auto', className)} />;
+  return <>
+    {keyError && <p role="status" className="p-2 text-sm">
+      Could not load {values.keymap}. Using default keys.{' '}
+      <button type="button" className="underline" onClick={() => setRetry((n) => n + 1)}>Retry</button>
+    </p>}
+    <div ref={host} className={cn('overflow-auto', className)} />
+  </>;
 }
