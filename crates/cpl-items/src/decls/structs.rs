@@ -29,7 +29,7 @@ pub(super) fn struct_sets(d: &mut Decls, (mid, item): (ModId, &ItemId), sd: &Str
     let doms = doms(d, mid);
     let view = d.views[mid.0].clone();
     let tables = d.tables();
-    sets_of(item, sd, &*view, &tables, &tables.syms, Doms::of(&doms))
+    sets_of(item, sd, &view, &tables, &tables.syms, Doms::of(&doms))
 }
 
 /// How many set parameters struct `sd`'s fields take, its names read in `names` and other
