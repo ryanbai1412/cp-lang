@@ -25,7 +25,7 @@ pub mod attr_rules;
 pub(crate) use attr_rules::form_role;
 mod bounds;
 mod build;
-use build::{FnOut, ItemOut};
+use build::{add_fn, FnOut, ItemOut};
 mod collect;
 mod decl_tables;
 pub use decl_tables::DeclTables;
@@ -829,17 +829,34 @@ pub enum Member {
     Method(FnId, Vec<Ty>, Vec<SetTy>),
 }
 
-impl Decls {
-    /// `Tagged<Str>` written in a body: its arguments, the defaults filling those left off.
-    pub fn with_defaults_of(&self, d: StructId, given: Vec<Ty>) -> Vec<Ty> {
-        Shapes::with_defaults_of(self, d, &given)
+/// What a builder reads of its own scope besides the other items' rows: each module's names,
+/// the domains its types may name, and the row id an item's key gives.
+pub(super) trait ScopeRows {
+    fn view(&self, m: ModId) -> Arc<View>;
+    fn doms(&self, m: ModId) -> HashMap<Sym, Ty>;
+    /// The id fn row `at` of `item` has, written or not.
+    fn fn_id(&self, item: &ItemId, at: u32) -> FnId;
+}
+
+impl ScopeRows for Decls {
+    fn view(&self, m: ModId) -> Arc<View> {
+        self.views[m.0].clone()
     }
-    /// The domains a declaration in module `m` may name.
-    fn doms_in(&self, m: ModId) -> HashMap<Sym, Ty> {
+    fn doms(&self, m: ModId) -> HashMap<Sym, Ty> {
         match m == self.program {
             true => self.top_doms.clone(),
             false => HashMap::new(),
         }
+    }
+    fn fn_id(&self, item: &ItemId, at: u32) -> FnId {
+        self.fns.key_id(item, at)
+    }
+}
+
+impl Decls {
+    /// `Tagged<Str>` written in a body: its arguments, the defaults filling those left off.
+    pub fn with_defaults_of(&self, d: StructId, given: Vec<Ty>) -> Vec<Ty> {
+        Shapes::with_defaults_of(self, d, &given)
     }
     /// What a declaration uses that the slice does not build, kept with its module: said when
     /// the program reaches the module, at once for the program's own.
@@ -1327,322 +1344,12 @@ fn trait_typed(
 /// Fn form `f` of `item` built, then folded into the scope's tables.
 fn push_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: Within) -> FnId {
     let mut io = d.item_out(&item);
-    let out = add_fn(d, &mut io, m, f, within);
+    let out = add_fn(d.cx(), &mut io, m, f, within);
     let made = io.into_made();
     d.absorb_item(&item, made);
     let fid = out.id;
     d.absorb_fn(out);
     fid
-}
-
-/// Fn form `f` of `item`, built reading the scope only: its id and what it adds (items.md 7(n)).
-fn add_fn(d: &Decls, io: &mut ItemOut, m: ModId, f: &forms::FnForm, w: Within) -> FnOut {
-    use crate::attrs::{DeclKind, Decorator};
-    use forms::{BodyForm, TyForm};
-    let item = io.item.clone();
-    let fid: FnId = d.fns.key_id(&item, io.fns);
-    let Within {
-        owner,
-        generics: outer,
-        sets: outer_sets,
-        self_ty: outer_self,
-        sig,
-    } = w;
-    let names = d.views[m.0].clone();
-    let doms: HashMap<Sym, Ty> = d.doms_in(m);
-    let named = |n: Sym| names.get(&n).copied().filter(|_| !doms.contains_key(&n)); // R11.2.3
-    let desugared = trait_typed(f, outer, &named, &mut io.syms);
-    let f = desugared.as_ref().unwrap_or(f);
-    let fname = io.syms.text(f.name).to_string();
-    let mut generics = [outer, &f.generics[..]].concat();
-    let declared = generics.len();
-    let from_sig = sig.is_some();
-    let build::FnHeads {
-        rest_traits,
-        tpls,
-        hidden,
-    } = build::fn_heads(d.cx(), io, (&names, &named), f, from_sig, &mut generics);
-    let jag_in: Vec<(String, Option<cpl_syntax::ast::Type>)> = (f.params.iter())
-        .map(|p| {
-            let t = match &p.ty {
-                Some(TyForm::Written(t)) => Some(t.clone()),
-                _ => None,
-            };
-            (io.syms.text(p.name).to_string(), t)
-        })
-        .collect();
-    let jag = crate::synth::jagged(&jag_in);
-    let self_name = outer_self.is_some().then(|| io.syms.intern("Self"));
-    let self_word = io.syms.intern("self");
-    let (binders, fresh) = result::fresh_doms(io, f, &fname);
-    let (rows, top_ranges, seen) = Default::default();
-    let mut cx = TyCx {
-        axes: None,
-        names: &tyconv::Offering(&named, || tyconv::Scope::every(&*names)),
-        env: d,
-        syms: &io.syms,
-        item: item.clone(),
-        generics: &generics,
-        outer: &generics,
-        args: None,
-        expanding: Vec::new(),
-        doms: tyconv::Doms::of(&doms),
-        scoped: &tyconv::unscoped,
-        self_ty: outer_self.clone(),
-        self_name,
-        rows: Some(&rows),
-        ret_slots: None,
-        next_set: Some(outer_sets),
-        top_ranges: Some(&top_ranges),
-        any_range: None,
-        seen: Some(&seen),
-    };
-    let mut errors = Vec::new();
-    let mut self_mode = SelfMode::None;
-    let mut self_owned = false;
-    let mut self_name = self_word;
-    let mut self_ty = None;
-    let mut params = Vec::new();
-    let mut param_syms = Vec::new();
-    let sig_takes_self = sig.as_ref().is_some_and(|s| s.self_mode != SelfMode::None);
-    for (k, p) in f.params.iter().enumerate() {
-        if p.is_self || (k == 0 && sig_takes_self) {
-            self_name = p.name;
-            self_owned = p.owned;
-            self_mode = trait_impl::receiver_mode(p, sig.as_ref());
-            // A free fn's `self` says what it extends (R08.1.4).
-            self_ty = match (&outer_self, &p.ty) {
-                (Some(t), _) => Some(t.clone()),
-                (None, Some(t)) => Some(conv_form(&mut cx, t, &mut errors)),
-                (None, None) => {
-                    errors.push(Msg::at(
-                        item.at(p.name_span),
-                        Msg::verdict(
-                            cpl_diag::codes::UNKNOWN_TYPE,
-                            "`self` of a free fn needs a type",
-                        ),
-                    ));
-                    None
-                }
-            };
-            continue;
-        }
-        let from_trait = (sig.as_ref()).and_then(|s| s.params.get(params.len()).cloned());
-        let jagged = jag.get(k).cloned().flatten();
-        let ty = match (&p.ty, from_trait, &jagged) {
-            // `k: 0..=n`: the range its ends reach over the earlier parameters' (R06.4.1).
-            (_, _, Some(((lo, hi), _))) => Ty::Range(*lo, *hi),
-            (Some(t), tr, None) => {
-                let w = shapes::param_ty(&mut cx, t, &mut errors);
-                let what = || format!("`{fname}`'s parameter `{}`", io.syms.text(p.name));
-                restate::ty(
-                    w,
-                    tr.as_ref(),
-                    outer_sets,
-                    item.at(p.name_span),
-                    &what,
-                    &mut errors,
-                )
-            }
-            (None, Some(t), None) => {
-                let what = format!("`{fname}`'s parameter `{}`", io.syms.text(p.name));
-                trait_impl::left_to_trait(t, declared, item.at(p.name_span), &what, &mut errors)
-            }
-            (None, None, None) => {
-                let m = trait_impl::untyped(item.at(p.name_span), io.syms.text(p.name));
-                tyconv::said_ty(&item, &mut errors, m)
-            }
-        };
-        param_syms.push(p.name);
-        params.push(Param {
-            name: io.syms.text(p.name).to_string(),
-            label: io.syms.text(p.label).to_string(),
-            ty,
-            mutable: p.mutable,
-            owned: p.owned || shapes::opt_mut(&p.ty),
-            named_only: p.named_only,
-            variadic: p.variadic,
-            default: refs(&item, p.default.clone()),
-            reject: reject(&mut cx, &item, p, &mut errors),
-            written: refs(&item, jagged.map(|j| j.1).or_else(|| spelled(&p.ty))),
-            indexed: None,
-            opt_mut: shapes::opt_mut(&p.ty),
-        });
-    }
-    let n_sets = sig
-        .as_ref()
-        .map_or(cx.next_set.unwrap_or(0), |s| outer_sets + s.sets);
-    // A fn type in a result is "whatever this fn returns": filled in after the body is checked.
-    cx.next_set = None;
-    cx.ret_slots = Some(0);
-    let mut ret_doms = doms.clone();
-    ret_doms.extend(fresh);
-    cx.doms = tyconv::Doms::of(&ret_doms);
-    let receiver = (self_mode != SelfMode::None).then_some(self_name);
-    let lent = result::receiver_lent(f);
-    let (ret, region, lends) =
-        match result::of(&mut cx, f, receiver, &param_syms, &item, &mut errors) {
-            Some(r) => {
-                let what = || format!("`{fname}`'s result");
-                let tr = sig.as_ref().map(|s| &s.ret);
-                let ret = restate::ty(r.ret, tr, outer_sets, item.at(f.span), &what, &mut errors);
-                (ret, r.region, r.lends)
-            }
-            None => {
-                let lent = lent.or_else(|| sig.as_ref().and_then(|s| s.lends.clone()));
-                let ret = sig.as_ref().map_or(Ty::Unit, |s| {
-                    let (at, what) = (item.at(f.span), format!("`{fname}`'s result"));
-                    trait_impl::left_to_trait(s.ret.clone(), declared, at, &what, &mut errors)
-                });
-                (ret, None, lent)
-            }
-        };
-    let n_ret_sets = sig
-        .as_ref()
-        .map_or(cx.ret_slots.unwrap_or(0), |s| s.ret_sets);
-    let (mut bounds, mut implied, field_bounds) =
-        bounds::stated(&mut cx, d.cx(), f, &generics, &hidden, &mut errors);
-    let out = (&mut bounds, &mut implied);
-    bounds::row_bounds(d.cx(), rows.take(), &rest_traits, &generics, &hidden, out);
-    indexed::apply(
-        d.cx(),
-        &tpls,
-        &mut params,
-        &hidden,
-        (&mut bounds, &mut implied),
-    );
-    // A decorator changes meaning, so one the slice does not implement refuses the program; it is
-    // never skipped.
-    let kind = DeclKind::Fn {
-        params: f.params.len(),
-    };
-    let attr_at = |x: &forms::AttrForm| {
-        use cpl_syntax::ast::AstNode;
-        item.at(x.node.as_ref().map_or(f.span, |n| n.syntax().span()))
-    };
-    for x in &f.attrs {
-        // `@memo` spells its table: the word names which, never picked for it (R06.4.1).
-        let bare = x
-            .node
-            .as_ref()
-            .and_then(|n| n.args())
-            .is_none_or(|a| a.args().next().is_none());
-        if x.attr == Decorator::Memo && bare {
-            let msg = Msg::verdict(
-                cpl_diag::codes::BAD_MEMO,
-                "`@memo` spells its table: write `@memo(array)` or `@memo(map)`",
-            );
-            errors.push(Msg::at(attr_at(x), msg));
-            continue;
-        }
-        attr_rules::check(x, kind, &item, &mut errors);
-        if x.attr == Decorator::Lint {
-            let body = match &f.body {
-                BodyForm::Written(Some(cpl_syntax::ast::FnBody::Expr(e))) => {
-                    use cpl_syntax::ast::AstNode;
-                    let toks = e.syntax().tokens().filter(|t| !t.kind().is_trivia());
-                    Some(toks.map(|t| (t.kind(), t.text().to_string())).collect())
-                }
-                _ => None,
-            };
-            let receiver = (self_mode != SelfMode::None).then_some(self_name);
-            let lint_params = (receiver.into_iter().chain(param_syms.iter().copied()))
-                .map(|p| io.syms.text(p).to_string())
-                .collect();
-            let lf = attr_rules::LintedFn {
-                name: &fname,
-                params: lint_params,
-                yields: f.yields,
-                body,
-            };
-            attr_rules::lint(x, &lf, &item, &mut errors);
-        }
-        if !attr_rules::built(x.attr) {
-            let name = x.attr.name().to_string();
-            errors.push(Msg::at(attr_at(x), Unbuilt::Decorator { name }));
-        }
-    }
-    let has = |a: Decorator| f.attrs.iter().any(|x| x.attr == a);
-    // A getter is read like a field, so nothing but `self` may need an argument (R02.6.6).
-    let getter = has(Decorator::Get);
-    let same_keys = has(Decorator::SameKeys);
-    let words = |a: Decorator| decorated::words(&f.attrs, a);
-    let missing_defaults = getter && params.iter().any(|p| p.default.is_none());
-    let marks = build::fn_marks(
-        &mut io.syms,
-        (f, &item),
-        (owner, self_mode),
-        missing_defaults,
-        &binders,
-        &mut errors,
-    );
-    let receiver = self_ty.as_ref().filter(|_| self_mode != SelfMode::None);
-    let built = build::intrinsic(f, &item, &fname, receiver, &params, &ret);
-    let intrinsic = built.known;
-    let on_destructure = result::on_destructure(&item, f, &ret, &region, &mut errors);
-    let at = io.fns;
-    let body = f.body.kind();
-    let decl = FnDecl {
-        type_names: seen.take(),
-        made: (0, 0),
-        holes_from: io.reserve_doms(domains::hole_slots(&ret)),
-        at,
-        name: fname.clone(),
-        owner,
-        self_mode,
-        self_owned,
-        self_name: io.syms.text(self_name).to_string(),
-        self_ty,
-        value_params: value_params::positions(&f.value_params, &generics),
-        generics,
-        owner_generics: outer.len(),
-        bounds,
-        field_bounds,
-        implied,
-        params,
-        labels: (f.params.iter())
-            .filter(|p| p.named_only)
-            .map(|p| io.syms.text(p.label).to_string())
-            .collect(),
-        ret,
-        n_sets,
-        n_ret_sets,
-        region,
-        lends,
-        uses: f
-            .uses
-            .iter()
-            .map(|n| io.syms.text(*n).to_string())
-            .collect(),
-        body,
-        intrinsic,
-        fast: words(Decorator::Fast).into_iter().next(),
-        getter,
-        public: f.public,
-        same_keys,
-        aka: words(Decorator::Aka),
-        aka_args: decorated::aka_args(&f.attrs),
-        was: words(Decorator::Was),
-        on_destructure,
-        span: item.at(f.span),
-        item,
-        module: m,
-        shape: Default::default(),
-    };
-    // A method marked `@test` is no test: `cpl test` runs free fns only.
-    let out = FnOut {
-        id: fid,
-        decl,
-        rejected: built.rejected,
-        misdeclared: built.misdeclared,
-        errors,
-        marks,
-        test: owner.is_none() && has(Decorator::Test),
-        interactor: owner.is_none() && has(Decorator::Interactor),
-        top_ranges: top_ranges.into_inner(),
-    };
-    io.fns += 1;
-    out
 }
 
 /// Whose left-out trait arguments a run of hidden parameters stands for.

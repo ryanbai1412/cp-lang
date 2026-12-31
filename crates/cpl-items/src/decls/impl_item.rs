@@ -1,6 +1,7 @@
 //! A trait impl's own parts, built reading the scope only: what its head says and its fns
 //! (items.md 7(n)). Whether the impl coheres with the others is the scope's, in `trait_impl`.
 
+use super::build::SigCx;
 use super::forms::FnForm;
 use super::forms::ImplForm;
 use super::trait_impl::in_impl_terms;
@@ -34,7 +35,7 @@ pub(super) struct ImplAt<'a> {
 /// An impl's fns, each built reading the scope only, against its trait fn's signature in the
 /// impl's terms (items.md 7(n)).
 pub(super) fn impl_fns<'f>(
-    d: &Decls,
+    cx: SigCx,
     io: &mut ItemOut,
     mid: ModId,
     at: ImplAt,
@@ -42,8 +43,8 @@ pub(super) fn impl_fns<'f>(
 ) -> Vec<(Sym, FnOut)> {
     let mut out = Vec::new();
     for m in forms {
-        let sig = d.traits[at.tref.tr].methods.get(&m.name).map(|&tm| {
-            let td = d.f(tm);
+        let sig = cx.items.t(at.tref.tr).methods.get(&m.name).map(|&tm| {
+            let td = cx.items.f(tm);
             let tys = in_impl_terms(td, at.for_, &at.tref.args, at.generics.len());
             let sets: Vec<SetTy> = (0..td.n_sets)
                 .map(|j| SetTy::Param(at.n_sets + j))
@@ -68,7 +69,7 @@ pub(super) fn impl_fns<'f>(
             self_ty: Some(at.for_.clone()),
             sig,
         };
-        out.push((m.name, add_fn(d, io, mid, m, within)));
+        out.push((m.name, add_fn(cx, io, mid, m, within)));
     }
     out
 }

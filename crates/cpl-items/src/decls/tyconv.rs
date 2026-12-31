@@ -239,7 +239,7 @@ impl Decls {
     /// item or a top-level domain, rather than declaring a parameter (R02.10.4): under
     /// `domain V`, `impl Next<V> for Chain` is for that domain.
     pub(super) fn type_names(&self, m: ModId) -> impl Fn(Sym) -> bool + 'static {
-        let (view, doms) = (self.views[m.0].clone(), self.doms_in(m));
+        let (view, doms) = (self.views[m.0].clone(), self.cx().scope.doms(m));
         move |n| view.get(&n).is_some() || doms.contains_key(&n)
     }
 }

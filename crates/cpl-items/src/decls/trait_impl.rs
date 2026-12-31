@@ -353,7 +353,8 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
         n_sets,
     };
     let mut io = d.item_out(item);
-    let fns = impl_fns(d, &mut io, mid, at_impl, form.methods.iter().chain(&filled));
+    let forms = form.methods.iter().chain(&filled);
+    let fns = impl_fns(d.cx(), &mut io, mid, at_impl, forms);
     let made = io.into_made();
     d.absorb_item(item, made);
     let methods = d.absorb_impl_fns(fns, &fn_bounds, &implied, &ifields);
@@ -409,7 +410,7 @@ fn impl_head(
     let heads = bound_heads(d, &io.syms, &names, form);
     let hidden = hidden_params(d.cx(), &mut io.syms, &heads, &mut generics);
     let (range_param, arg_range) = range_params(&mut io.syms, form, tr, item, &mut generics)?;
-    let doms = super::structs::doms(d, mid);
+    let doms = d.cx().scope.doms(mid);
     let mut said = HeadSaid::default();
     let seen = std::cell::RefCell::new(Vec::new());
     let mut cx = TyCx {

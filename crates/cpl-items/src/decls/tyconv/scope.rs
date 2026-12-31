@@ -169,7 +169,7 @@ pub(in crate::decls) fn see_aliases(d: &mut Decls, from: usize) {
     let mut seen_names = Vec::new();
     for id in ids {
         let decl = d.alias(id);
-        let doms = d.doms_in(decl.module);
+        let doms = d.cx().scope.doms(decl.module);
         let seen = std::cell::RefCell::new(Vec::new());
         let mut cx = TyCx {
             axes: None,

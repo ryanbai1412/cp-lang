@@ -11,11 +11,6 @@ use cpl_diag::codes::FIELD_BOUND_FROM_INPUT;
 use cpl_diag::msgs::check::FIELD_BOUND_FROM_INPUT_A_FIELD_S_BOUNDS;
 use cpl_syntax::ast::AstNode as _;
 
-/// The domains module `m`'s types may name, by name.
-pub(super) fn doms(d: &Decls, m: ModId) -> HashMap<Sym, Ty> {
-    d.doms_in(m)
-}
-
 /// Where type `t` is written, or `at` for one the compiler made.
 fn ty_at(t: &TyForm, at: Span) -> Span {
     match t {
@@ -27,7 +22,7 @@ fn ty_at(t: &TyForm, at: Span) -> Span {
 /// How many set parameters struct `sd`'s fields take, as far as the structs it holds are known:
 /// one per field of fn type, and those of each struct a field holds.
 pub(super) fn struct_sets(d: &mut Decls, (mid, item): (ModId, &ItemId), sd: &StructForm) -> usize {
-    let doms = doms(d, mid);
+    let doms = d.cx().scope.doms(mid);
     sets_of(item, sd, &d.views[mid.0], &*d, &d.syms, Doms::of(&doms))
 }
 
@@ -76,7 +71,7 @@ pub(super) fn struct_defaults(
     id: StructId,
     sd: &StructForm,
 ) {
-    let doms = doms(d, mid);
+    let doms = d.cx().scope.doms(mid);
     let Some((tys, errors)) = defaults_of(item, sd, &d.views[mid.0], &*d, &d.syms, Doms::of(&doms))
     else {
         return;
@@ -181,7 +176,7 @@ fn struct_head(
     id: StructId,
     sd: &StructForm,
 ) -> StructHeadOut {
-    let doms = doms(d, mid);
+    let doms = d.cx().scope.doms(mid);
     let view = d.views[mid.0].clone();
     let seen = std::cell::RefCell::new(Vec::new());
     let mut cx = TyCx {
@@ -280,11 +275,12 @@ fn struct_fns(
     for m in &sd.methods {
         let mut f = m.clone();
         f.bounds.splice(0..0, sd.bounds.iter().cloned());
-        let built = add_fn(d, io, mid, &f, within());
+        let built = add_fn(d.cx(), io, mid, &f, within());
         out.methods.push((f.name, f.span, built));
     }
     for l in &sd.laws {
-        out.laws.push((l.name, add_fn(d, io, mid, l, within())));
+        out.laws
+            .push((l.name, add_fn(d.cx(), io, mid, l, within())));
     }
     out
 }
@@ -398,7 +394,7 @@ fn trait_head(
     t: &TraitForm,
 ) -> TraitHeadOut {
     let tgen = trait_params(&mut io.syms, t);
-    let doms = doms(d, mid);
+    let doms = d.cx().scope.doms(mid);
     let view = d.views[mid.0].clone();
     let mut cx = TyCx {
         axes: None,
@@ -493,7 +489,7 @@ fn trait_fns(
             self_ty: Some(Ty::Param(0)),
             sig: None,
         };
-        out.push((m.name, member, add_fn(d, io, mid, m, within)));
+        out.push((m.name, member, add_fn(d.cx(), io, mid, m, within)));
     }
     out
 }

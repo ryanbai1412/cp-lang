@@ -115,7 +115,8 @@ fn inherent_impl(
             sig: None,
         };
         let at = Span::new(f.span.start, f.span.start);
-        out.fns.push((f.name, at, add_fn(d, io, mid, &f, within)));
+        out.fns
+            .push((f.name, at, add_fn(d.cx(), io, mid, &f, within)));
     }
     out
 }
@@ -150,7 +151,8 @@ fn shaped_impl(
             sig: None,
         };
         let at = Span::new(f.span.start, f.span.start);
-        out.fns.push((f.name, at, add_fn(d, io, mid, &f, within)));
+        out.fns
+            .push((f.name, at, add_fn(d.cx(), io, mid, &f, within)));
     }
     out
 }
