@@ -181,6 +181,30 @@ const ctrlClick = async ({ x, y }) => {
   await page.keyboard.up("Control");
 };
 const call = await coords("twice", 1);
+const link = editor.locator(".cm-definition-link");
+const checkLink = async (name) => {
+  await link.filter({ hasText: name }).first().waitFor({ timeout: 10000 });
+  if ((await link.allTextContents()).join("") !== name) fail(`wrong definition underline on ${name}`);
+  if (!(await link.first().evaluate((el) => getComputedStyle(el).textDecorationLine.includes("underline"))))
+    fail(`definition of ${name} has no visible underline`);
+  if (await hover.isVisible()) fail("hover covers the definition preview");
+};
+await page.mouse.move(call.x, call.y);
+await page.keyboard.down("Control");
+await checkLink("twice");
+await page.keyboard.up("Control");
+await link.waitFor({ state: "detached" });
+await page.keyboard.down("Meta");
+await page.mouse.move(fold.x, fold.y);
+await checkLink("fold");
+const literal = await coords("[3, 1");
+await page.mouse.move(literal.x, literal.y);
+await link.waitFor({ state: "detached" });
+await page.mouse.move(fold.x, fold.y);
+await checkLink("fold");
+await page.mouse.move(0, 0);
+await link.waitFor({ state: "detached" });
+await page.keyboard.up("Meta");
 await ctrlClick(call);
 let sel;
 await until(async () => (sel = await selected()).text === "twice" && sel.line === 2, 15000);

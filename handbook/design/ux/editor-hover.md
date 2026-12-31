@@ -393,6 +393,7 @@ program:
 | Click a name in the card (a type, a Related chip) | the card *navigates* to that item, with a ← back arrow; the editor is untouched |
 | Click Docs ↗ | opens the entry in the docs side panel beside the editor (new tab with Ctrl/Cmd+click); the program is never navigated away from |
 | Click Source ↗ / F12 | go to definition (std opens read-only) |
+| Hold Ctrl/Cmd over a name in code | underline a resolved definition instead of covering the code with a card; click to follow it |
 | Pin | the card stays open, movable, while typing; one pinned card at a time |
 | Copy on an example | copies the program; Open in Play opens it in a new playground tab |
 | ▸ on a collapsed row | expands in place (more examples, all members) |

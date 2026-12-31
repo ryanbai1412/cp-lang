@@ -20,6 +20,7 @@ import {
 } from "@codemirror/state";
 import {
   closeHoverTooltips,
+  Decoration,
   EditorView,
   hasHoverTooltips,
   hoverTooltip,
@@ -346,6 +347,10 @@ export function intelligence(
   const wanted = (view: EditorView) => started() || view.hasFocus;
 
   let hoverDismissed = false;
+  async function definitionAt(view: EditorView, pos: number) {
+    const def = await ask<Location | Location[]>(view, "textDocument/definition", pos);
+    return Array.isArray(def) ? def[0] : def;
+  }
   const hover = hoverTooltip(
     async (view, pos) => {
       if (hoverDismissed || !wanted(view)) return null;
@@ -355,9 +360,9 @@ export function intelligence(
           "textDocument/hover",
           pos,
         ),
-        ask<Location | Location[]>(view, "textDocument/definition", pos),
+        definitionAt(view, pos),
       ]);
-      const std = stdTarget(Array.isArray(def) ? def[0] : def);
+      const std = stdTarget(def);
       if (!h?.card) return null;
       const [page, known] = await Promise.all([std && stdPage(std), stdNames()]);
       if (hoverDismissed) return null;
@@ -491,14 +496,90 @@ export function intelligence(
   }
 
   async function definition(view: EditorView, pos: number) {
-    const def = await ask<Location | Location[]>(
-      view,
-      "textDocument/definition",
-      pos,
-    );
-    const loc = Array.isArray(def) ? def[0] : def;
-    if (loc) await go(view, loc);
+    const doc = view.state.doc;
+    const target = view.plugin(links)?.target;
+    const loc = await (target && target.from <= pos && pos < target.to
+      ? target.location
+      : definitionAt(view, pos));
+    if (loc && view.state.doc === doc && view.plugin(server)) await go(view, loc);
   }
+
+  function characterAt(view: EditorView, pointer: { x: number; y: number }) {
+    const hit = view.posAndSideAtCoords(pointer);
+    return hit && hit.pos + (hit.assoc < 0 ? -1 : 0);
+  }
+
+  // Only the editor under the mouse tracks modifier changes. A stationary
+  // pointer also works when the user presses Cmd after finding the name.
+  const linkMark = Decoration.mark({ class: "cm-definition-link" });
+  const setLink = StateEffect.define<{ from: number; to: number } | null>();
+  const links = ViewPlugin.fromClass(class {
+    pointer: { x: number; y: number } | null = null;
+    target: { from: number; to: number; location: ReturnType<typeof definitionAt> } | null = null;
+    marks = Decoration.none;
+    constructor(readonly view: EditorView) {}
+    update(u: ViewUpdate) {
+      if (u.docChanged || u.selectionSet) {
+        this.target = null;
+        this.marks = Decoration.none;
+      }
+      for (const tr of u.transactions) for (const e of tr.effects) {
+        if (e.is(setLink)) this.marks = e.value
+          ? Decoration.set([linkMark.range(e.value.from, e.value.to)])
+          : Decoration.none;
+      }
+    }
+    key = (e: KeyboardEvent) => {
+      if (e.key === "Control" || e.key === "Meta") this.preview(e.ctrlKey || e.metaKey);
+    };
+    preview(active: boolean) {
+      const view = this.view;
+      if (active) {
+        hoverDismissed = true;
+        if (hasHoverTooltips(view.state)) view.dispatch({ effects: closeHoverTooltips });
+      }
+      const pos = active && this.pointer ? characterAt(view, this.pointer) ?? -1 : -1;
+      const word = pos >= 0 ? view.state.wordAt(pos) : null;
+      const next = word && pos < word.to ? word : null;
+      if (next?.from === this.target?.from) return;
+      this.target = null;
+      if (this.marks.size) view.dispatch({ effects: setLink.of(null) });
+      if (!next) return;
+      const location = definitionAt(view, next.from);
+      this.target = { from: next.from, to: next.to, location };
+      void location.then((loc) => {
+        if (!loc || this.target?.location !== location) return;
+        const local = loc.uri === view.plugin(server)!.doc.uri && fromLsp(view, loc.range.start) !== null;
+        if (local || stdTarget(loc)) view.dispatch({ effects: setLink.of(next) });
+      });
+    }
+    leave = () => {
+      this.preview(false);
+      this.destroy();
+    };
+    destroy() {
+      this.pointer = this.target = null;
+      window.removeEventListener("keydown", this.key);
+      window.removeEventListener("keyup", this.key);
+      window.removeEventListener("blur", this.leave);
+    }
+  }, {
+    decorations: (p) => p.marks,
+    eventObservers: {
+      mousemove(e) {
+        if (!this.pointer) {
+          window.addEventListener("keydown", this.key);
+          window.addEventListener("keyup", this.key);
+          window.addEventListener("blur", this.leave);
+        }
+        this.pointer = { x: e.clientX, y: e.clientY };
+        hoverDismissed = false;
+        this.preview(e.ctrlKey || e.metaKey);
+      },
+      mouseleave() { this.leave(); },
+      scroll() { this.leave(); },
+    },
+  });
 
   // Shows `loc`: a place in this editor, or the docs page of a std item or of std itself.
   async function go(view: EditorView, loc: Location) {
@@ -608,7 +689,7 @@ export function intelligence(
     hover,
     hoverKeys,
     Prec.highest(keymap.of([{ key: "Escape", run: dismiss }])),
-    EditorView.domEventObservers({ mousemove() { hoverDismissed = false; } }),
+    links,
     editable ? autocompletion({ override: [complete], addToOptions: columns(inline), positionInfo: (_view, list, option, info, space) => beside(list, option, info, space) }) : [],
     editable ? Prec.highest(keymap.of([{ key: "Tab", run: acceptCompletion }])) : [],
     editable ? [
@@ -637,14 +718,15 @@ export function intelligence(
       mousedown(event, view) {
         if (event.button !== 0 || !(event.ctrlKey || event.metaKey))
           return false;
-        const pos = view.posAtCoords({ x: event.clientX, y: event.clientY });
-        if (pos === null) return false;
+        const pos = characterAt(view, { x: event.clientX, y: event.clientY });
+        if (pos === null || pos < 0) return false;
         event.preventDefault();
         void definition(view, pos);
         return true;
       },
     }),
     EditorView.theme({
+      ".cm-definition-link": { cursor: "pointer", textDecoration: "underline", textUnderlineOffset: "0.18em" },
       // The editor is an isolated stacking context. Raise it above the split
       // pane's handle only while a tooltip extends across the divider.
       "&:has(.cm-tooltip)": { zIndex: 20 },
