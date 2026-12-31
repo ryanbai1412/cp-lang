@@ -94,7 +94,8 @@ class Edge(unittest.TestCase):
         sha, tip = "a" * 40, "b" * 40
         for before, after, calls in [(tip, tip, 0), (sha, tip, 1), (sha, sha, 2)]:
             with self.subTest(before=before, after=after), \
-                    patch.object(edge, "api", side_effect=[[], {"sha": before}, {"sha": after}]), \
+                    patch.object(edge, "compiler_releases", return_value=[]), \
+                    patch.object(edge, "api", side_effect=[{"sha": before}, {"sha": after}]), \
                     patch("subprocess.run"), patch("subprocess.check_output", return_value=b".github/workflows/ci.yml") as diff, \
                     patch.object(edge, "check", return_value=""), patch.object(edge, "gh") as gh:
                 edge.promote(sha, [])
@@ -131,14 +132,35 @@ class Edge(unittest.TestCase):
             with self.assertRaises(FileNotFoundError):
                 edge.manifest(sha)
 
-    def test_older_build_and_newly_red_result_cannot_publish(self):
+    def test_newer_release_after_the_first_page_prevents_rollback(self):
         old, new = "a" * 40, "b" * 40
-        published = dict(draft=False, tag_name=f"edge-{new}", published_at="2026-12-31")
-        with patch.object(edge, "api", side_effect=[[published], {"status": "behind"}]), \
-                patch.object(edge, "gh") as gh:
+        rows = [dict(isDraft=False, tagName=f"edge-{n:040x}", publishedAt="2026-12-29")
+                for n in range(100)]
+        rows.append(dict(isDraft=False, tagName=f"edge-{new}", publishedAt="2026-12-31"))
+        rows.append(dict(isDraft=True, tagName=f"edge-{old}", publishedAt=None))
+        rows.append(dict(isDraft=False, tagName="edge", publishedAt="2027-01-01"))
+        with patch.dict(edge.os.environ, GITHUB_REPOSITORY="owner/repo"), \
+                patch.object(edge, "api", return_value={"status": "behind"}) as api, \
+                patch.object(edge, "gh", return_value="\n".join(map(json.dumps, rows))) as gh:
             edge.promote(old, [])
-            gh.assert_not_called()
-        with patch.object(edge, "api", side_effect=[[], {"sha": new}]), patch.object(edge, "gh") as gh, \
+            api.assert_called_once_with(f"compare/{new}...{old}")
+            self.assertEqual(gh.call_count, 1)
+            self.assertIn("--paginate", gh.call_args.args)
+
+    def test_retry_checks_the_draft_target_before_upload(self):
+        sha = "a" * 40
+        draft = dict(isDraft=True, tagName=f"edge-{sha}", databaseId=42)
+        with patch.object(edge, "compiler_releases", return_value=[draft]), \
+                patch.object(edge, "api", side_effect=[{"sha": sha}, {"target_commitish": "other"}]) as api, \
+                patch.object(edge, "gh") as gh, self.assertRaisesRegex(ValueError, "different revision"):
+            edge.promote(sha, [])
+        api.assert_called_with("releases/42")
+        gh.assert_not_called()
+
+    def test_newly_red_result_cannot_publish(self):
+        new = "b" * 40
+        with patch.object(edge, "compiler_releases", return_value=[]), \
+                patch.object(edge, "api", return_value={"sha": new}), patch.object(edge, "gh") as gh, \
                 patch.object(edge, "check", return_value="101 distinct regressions"):
             with self.assertRaisesRegex(SystemExit, "101 distinct"):
                 edge.promote(new, [])

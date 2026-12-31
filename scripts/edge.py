@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -122,24 +123,44 @@ def select():
         print(f"run={candidate['id']}", file=output)
 
 
+def compiler_releases():
+    # The REST list can put a newer release on a later page. Ask for only
+    # the metadata needed for ordering, without every archive's details.
+    owner, name = os.environ["GITHUB_REPOSITORY"].split("/")
+    query = """
+    query($owner: String!, $name: String!, $endCursor: String) {
+      repository(owner: $owner, name: $name) {
+        releases(first: 100, after: $endCursor) {
+          nodes { tagName publishedAt isDraft databaseId }
+          pageInfo { hasNextPage endCursor }
+        }
+      }
+    }
+    """
+    rows = gh("api", "graphql", "--paginate", "-f", f"query={query}",
+              "-f", f"owner={owner}", "-f", f"name={name}",
+              "--jq", ".data.repository.releases.nodes[]")
+    return [r for r in map(json.loads, rows.splitlines())
+            if re.fullmatch(r"edge-[0-9a-f]{40}", r["tagName"])]
+
+
 def promote(sha, paths):
     # One publisher at a time. Only a fully uploaded, published prerelease
     # enters the automatic download list. Never move a tag or overwrite assets.
     tag = f"edge-{sha}"
-    releases = api("releases?per_page=100")
-    published = [r for r in releases if not r["draft"] and r["tag_name"].startswith("edge-")
-                 and len(r["tag_name"]) == len(tag)]
+    releases = compiler_releases()
+    published = [r for r in releases if not r["isDraft"]]
     if published:
-        live = max(published, key=lambda r: r["published_at"])["tag_name"][5:]
+        live = max(published, key=lambda r: r["publishedAt"])["tagName"][5:]
         if live == sha or api(f"compare/{live}...{sha}")["status"] != "ahead":
             print(f"Already published or superseded by {live}")
             return
     # Main may have advanced while the checked archives were downloading.
     if not compatible(sha, api("commits/main")["sha"]):
         return
-    draft = next((r for r in releases if r["tag_name"] == tag and r["draft"]), None)
+    draft = next((r for r in releases if r["tagName"] == tag and r["isDraft"]), None)
     if draft:
-        if draft["target_commitish"] != sha:
+        if api(f"releases/{draft['databaseId']}")["target_commitish"] != sha:
             raise ValueError("existing draft targets a different revision")
         gh("release", "upload", tag, "--clobber", *paths)
     else:
