@@ -1,44 +1,141 @@
-# C++/Python idiom table
+# The idiom table: from C++ and Python to CP Lang
 
 | | |
 |---|---|
 | Kind | Design (target) |
 | Owner | site, stdlib |
-| Status | Draft for Ryan's review |
+| Status | Target design, draft for Ryan's review (2026-12-31) |
+| Source | `spec/lib/inventory.md` (library and algorithm names) |
 
-The idiom table answers "what is CP Lang's name for the thing I already know?" It is one source
-(`spec/lib/inventory.md`) that search aliases, completion aliases, entry "C++:" lines and a
-cheat-sheet page are generated from.
+Every contestant arrives fluent in another vocabulary. The idiom table is the dictionary
+between that vocabulary and ours. It is one source, and it is the reason search, completion,
+errors, entries and Learn can all answer "what is CP Lang's word for the thing I already
+know?" in the same way.
 
 ## What good looks like
 
-A row: C++ `lower_bound(a.begin(), a.end(), x)`, Python `bisect_left(a, x)`, CP Lang
-`a.first_ge(x)` linked to its entry, with a note when the semantics differ (returns a cut, not an
-iterator). Searching or completing any of the three spellings finds the CP Lang item.
+A contestant never has to learn our names by reading. They type `lower_bound` in the editor
+and get `first_ge`. They search "defaultdict" and get `Counter` and `Map.or_default`. They
+write `a.size()` and the error says `a.len`. They open the cheat sheet once, skim their own
+template's contents down the left column, and see that all of it exists. Each surface was
+generated from the same row.
+
+## Who uses it
+
+| Reader | Use |
+|---|---|
+| First-day skeptic | skim: "is everything in my template covered?" |
+| Mid-contest | never opens it; meets it through search, completion and errors |
+| Porting old solutions | look up one row, see the difference note |
+| Us | the coverage list of what std must have, and the alias source for every surface |
+
+## The row (content model)
+
+| Field | Example |
+|---|---|
+| their form, C++ | `lower_bound(a.begin(), a.end(), x) - a.begin()` |
+| their form, Python | `bisect_left(a, x)` |
+| names to match (aliases) | `lower_bound`, `bisect_left`, "first not less than" |
+| ours | `a.first_ge(x)` → linked to the entry |
+| difference | "returns `?D`: a position or None, not `end()`" |
+| category | searching |
+| a tiny runnable pair | theirs and ours, same input, same output |
+| habit pattern (optional) | the syntax the compiler should recognise (`a.size()`), feeding diagnostics |
+
+Row kinds: library calls (`sort`, `push_back`), containers (`map`, `priority_queue`,
+`deque`), syntax habits (`for (int i…)`, `x++`, `cin >>`, `a[-1]`), template staples (DSU,
+segment tree, modint, fast I/O, `#define int long long`), algorithm names (`mst`, `hld`), and
+honest absences (`treap` → `SortedSet`; `__int128` → what to do).
+
+## What is generated from each row
+
+| Surface | What appears |
+|---|---|
+| Search | alias → item, labelled "C++ lower_bound" (`docs-search.md`) |
+| Completion | typing the foreign name offers ours with the label (`editor-completion.md`) |
+| Diagnostics | the habit pattern produces an error naming our form with a fix (`editor-diagnostics.md`) |
+| Reference entry | the "Elsewhere" row with the difference |
+| Hover | "C++: lower_bound" line on the card |
+| Cheat-sheet pages | "Coming from C++" and "Coming from Python", by category |
+| Learn | the left-hand side of side-by-sides can cite rows |
+| Tests | one search query, one completion case and one habit case per row |
+
+## Anatomy of the cheat-sheet page
+
+```text
+Coming from C++        [C++ | Python]   filter… [ lower_b      ]     categories: I/O · arrays · sorting · …
+SEARCHING
+ C++                                   CP Lang               Note
+ lower_bound(all(a), x) - a.begin()    a.first_ge(x)         ?D: a position or None, not end()      ▸ try
+ upper_bound(all(a), x) - a.begin()    a.first_gt(x)                                                ▸ try
+ binary_search(all(a), x)              a.sorted_contains(x)                                         ▸ try
+CONTAINERS
+ map<int,int> cnt; cnt[x]++            Counter.of(xs) · c[x] missing keys read 0                    ▸ try
+ priority_queue<T, vector<T>, greater<>>  Heap<T>()          min-first by default; MaxHeap for max  ▸ try
+```
+
+- A filter box that matches any column; categories as a sticky row; each row's CP Lang cell
+  links to the entry and shows the hover card.
+- "▸ try" expands the tiny runnable pair.
+- A "your template" section: the 15 things in nearly every contestant's template (fast I/O,
+  `ll`, modint, DSU, segment tree, …) each mapped to "built in: …".
+- Printable on two pages, for people who keep a cheat sheet beside them.
 
 ## Worked examples
 
-| C++ | Python | CP Lang | Note |
-|---|---|---|---|
-| `lower_bound(a.begin(), a.end(), x)` | `bisect_left(a, x)` | `a.first_ge(x)` | returns `?D`, the position or `None`, not an end iterator |
-| `map<int,int> cnt; cnt[x]++` | `Counter(a)` | `Counter.of(a)`, `c[x]` | missing keys read 0 |
-| `priority_queue<pair<ll,int>, ..., greater<>>` | `heapq` | `Heap<(Int, V)>()` | min-first by default; `MaxHeap` for max, no comparator |
+1. **A library call with a difference**: `lower_bound`, above.
+2. **A container whose model differs**: `priority_queue` with `greater<>` → `Heap`
+   (min-first); the note is the whole point.
+3. **A syntax habit**: `for (int i = 0; i < n; i++)` → `for i in 0..n:`; generates the
+   habit diagnostic and its fix.
+4. **A template staple**: `#define int long long` → "Int is checked against its range; write
+   `Int` and the compiler picks the width; overflow traps instead of wrapping".
+5. **A Python idiom**: `defaultdict(list)` → the map-with-default form; `enumerate(a)` →
+   `for (i, x) in a.indexed()`; `a[::-1]` → `a.reversed()`.
+6. **An algorithm name**: `toposort` → `topo(g)`, "returns None on a cycle".
+7. **An honest absence**: `__gnu_pbds::tree` → `SortedSet` with `rank` and `kth`;
+   `next_permutation` → what we have or "not yet" with the workaround.
+8. **One-to-many**: `sort(all(a), greater<>())` → `a.sort(by: x => -x)` or
+   `a.sort().reverse()`, with which is preferred.
 
-**Is three enough?** The table needs the ~200 rows; these three show the columns. Every row
-needs the note column when behaviour differs.
+The CP Lang spellings in this document are illustrations of the row format; the table itself
+only holds names the compiler accepts (checked, rule I2).
 
-## Rules
+## Rules and their checks
 
-1. **One source** (site/R2); everything else is generated.
-2. **Every row is a search benchmark query** with a floor.
-3. **Differences are stated**, not hidden: a row whose behaviour differs says how.
-4. **Coverage target**: the ~200 most used STL, `<algorithm>`, `collections`, `itertools`,
-   `bisect`, `heapq` idioms, and the common algorithm names.
+| # | Rule | Check |
+|---|---|---|
+| I1 | One source; every surface in the table above is generated from it | `gen` step + site/R2 |
+| I2 | Every row's CP Lang form compiles, and its runnable pair gives equal output | gate over the table |
+| I3 | Every row finds its item in search top-1 and in completion | generated tests (search exists) |
+| I4 | Every habit pattern has a diagnostic with a fix | `tests/habits/` (shared with diagnostics D4) |
+| I5 | A row whose behaviour differs has a difference note | lint: reviewed flag per row |
+| I6 | Coverage: the 200 most used C++ and 100 most used Python contest idioms have rows | list derived from the corpus's C++ sources (frequency count) |
+| I7 | Absences are rows too, with the nearest thing | lint: no alias without a target or an absence note |
 
 ## Prior art
 
-- "Rust for C++ programmers" tables; Kotlin's Java interop docs; the Python-to-Go cheat sheets.
+- **"Kotlin for Java developers", "Rust for C++ programmers", Swift's Objective-C names in
+  docs**: mapping tables as first-class docs.
+- **Rosetta-style cheat sheets (Hyperpolyglot)**: side-by-side rows by category; the model
+  for the page.
+- **Python's `2to3` and Rust's `cargo fix`**: migration knowledge as compiler suggestions;
+  the model for habit rows feeding diagnostics.
+- **TypeScript's "did you mean" for JS habits.**
+
+## Open questions for Ryan
+
+1. **Frequency source**: count idioms in the corpus's original C++ solutions to rank which
+   rows matter. OK to use those sources that way?
+2. **Absences**: say "not yet" publicly on the cheat sheet? I think yes; it builds trust.
 
 ## Gap from today (2026-12-31)
 
-- 137 rows plus ~55 algorithm names; no completion aliases; no "C++:" line on entries.
+137 library rows and ~55 algorithm names in `inventory.md`, used by search and the entry's
+Elsewhere row, linked from the C++ guide. Missing: Python coverage beyond a few rows, syntax
+habit rows, difference notes on most rows, runnable pairs, completion aliases, the filterable
+cheat-sheet pages, the "your template" section, absences, the frequency-ranked target list.
+
+## Changes
+
+- 2026-12-31: first written; rewritten in depth the same day after Ryan's review.
