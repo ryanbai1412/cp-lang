@@ -8,12 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { extractSource } from '@/lib/extract';
 
-const langs = [
-  { href: '/learn/from/cpp', label: 'C++' },
-  { href: '/learn/from/python', label: 'Python' },
-  { href: '/learn/from/java', label: 'Java' },
-  { href: '/learn/from/rust', label: 'Rust' },
-];
+import { languages } from '@/lib/quickstart-index';
 
 export function FromSubmission() {
   const [cpp, setCpp] = useState('');
@@ -68,9 +63,9 @@ export function FromSubmission() {
         <h2 className="text-xl font-semibold tracking-tight">Try it on a problem</h2>
         <p className="mt-1 text-muted-foreground">Six short problems, side by side with the language you already know.</p>
         <div className="mt-4 flex flex-wrap gap-2">
-          {langs.map((l, i) => (
-            <Button key={l.href} variant={i === 0 ? 'default' : 'outline'} asChild>
-              <Link href={l.href}>Coming from {l.label}</Link>
+          {Object.entries(languages).map(([id, l]) => (
+            <Button key={id} variant={id === 'cpp' ? 'default' : 'outline'} asChild>
+              <Link href={`/learn/from/${id}`}>Coming from {l.name}</Link>
             </Button>
           ))}
         </div>

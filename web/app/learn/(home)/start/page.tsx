@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Runner } from "@/components/runner";
+import { QuickstartCard } from "@/components/quickstart-card";
 import {
   Card,
   CardDescription,
@@ -20,11 +21,6 @@ const first = readFileSync(`${start}.cp`, "utf8");
 const stdin = readFileSync(`${start}.in`, "utf8");
 
 const next = [
-  {
-    href: "/learn/from/cpp",
-    title: "Quickstart for your language",
-    text: "C++, Python, Java or Rust: six problems side by side.",
-  },
   {
     href: "/learn",
     title: "Learn",
@@ -76,6 +72,7 @@ export default function Page() {
       </ul>
       <h2 className="mt-10 text-xl font-semibold">3. Where next</h2>
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        <QuickstartCard />
         {next.map((n) => (
           <Link key={n.href} href={n.href} className="group">
             <Card className="h-full transition-colors group-hover:bg-accent">

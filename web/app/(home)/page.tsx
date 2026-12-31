@@ -1,10 +1,11 @@
-import { ArrowRight, BookOpen, Code2, GraduationCap } from "lucide-react";
+import { ArrowRight, BookOpen, GraduationCap } from "lucide-react";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Runner } from "@/components/runner";
 import { LearnLink } from "@/components/learn-progress";
+import { QuickstartCard } from "@/components/quickstart-card";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -30,12 +31,6 @@ const starts = [
     icon: GraduationCap,
     title: "Learn it in 30 minutes",
     text: "One page, every example runs in the browser.",
-  },
-  {
-    href: "/learn/from/cpp",
-    icon: Code2,
-    title: "Coming from C++, Python, Java or Rust",
-    text: "Six problems, side by side with what you know.",
   },
   {
     href: "/docs",
@@ -238,6 +233,7 @@ export default async function Home() {
       </section>
 
       <section className="grid gap-4 border-t py-16 md:grid-cols-3">
+        <QuickstartCard icon />
         {starts.map(({ href, icon: Icon, title, text }) => (
           <Link key={href} href={href} className="group">
             <Card className="h-full transition-colors group-hover:bg-accent">

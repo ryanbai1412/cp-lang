@@ -88,6 +88,40 @@ await page.getByRole('alert').filter({ hasText: /load the compiler/ }).waitFor()
 await page.unroute('**/*.wasm');
 await page.getByRole('button', { name: 'Submit' }).click();
 await page.getByText(/Wrong answer on test|Compile or runtime error/).waitFor();
+await page.goto(`${base}/learn/start/`);
+for (const [name, id] of [['Java', 'java'], ['Python', 'python'], ['C++', 'cpp'], ['Rust', 'rust']]) {
+  assert.match(await page.getByRole('link', { name, exact: true }).getAttribute('href'), new RegExp(`/learn/from/${id}/?$`));
+}
+await page.getByRole('link', { name: 'Java', exact: true }).click();
+const quick = page.getByRole('region', { name: 'Quickstart progress' });
+await quick.getByText('0 of 6 programs passed').waitFor();
+if (process.env.LEARN_SHOTS) await page.screenshot({ path: `${process.env.LEARN_SHOTS}/quick-phone.png` });
+const lessons = page.locator('main ol > li[id]');
+assert.equal(await lessons.count(), 6);
+for (let i = 0; i < 6; i++) {
+  const lesson = lessons.nth(i);
+  await lesson.getByRole('button', { name: 'Submit' }).click();
+  await lesson.getByText('Accepted', { exact: true }).waitFor();
+  await quick.getByText(`${i + 1} of 6 programs passed`).waitFor();
+  if (i !== 0) continue;
+  await page.reload();
+  await quick.getByRole('link', { name: 'Continue: Pairs with a target sum' }).waitFor();
+  for (const name of ['Python', 'Rust', 'C++']) {
+    await page.getByRole('link', { name, exact: true }).click();
+    await page.getByRole('heading', { name: `CP Lang for ${name} programmers` }).waitFor();
+    await lesson.getByText('Solved previously').waitFor();
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.reload();
+  await quick.getByText('1 of 6 programs passed').waitFor();
+  if (process.env.LEARN_SHOTS) await page.screenshot({ path: `${process.env.LEARN_SHOTS}/quick-desktop.png` });
+  await quick.getByRole('link', { name: 'Continue: Pairs with a target sum' }).click();
+  await page.waitForURL(/#2-pairs$/);
+}
+await quick.getByRole('link', { name: 'Try a practice problem' }).click();
+await progress.getByText(/^7 of \d+ problems solved/).waitFor();
+console.log('all quickstart programs passed, progress shared across languages and separate from practice');
 await page.addInitScript(() => {
   Storage.prototype.getItem = () => { throw new Error('blocked'); };
   Storage.prototype.setItem = () => { throw new Error('blocked'); };

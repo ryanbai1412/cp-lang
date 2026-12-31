@@ -27,7 +27,7 @@ type Verdict = {
 export interface SolveProps {
   id: string;
   starter: string;
-  reference: string;
+  reference?: string;
   tests: Test[];
   children?: ReactNode;
 }
@@ -66,14 +66,14 @@ export function Solve({ id, starter, reference, tests, children }: SolveProps) {
               </div>
             </details>
           )}
-          <Button variant="ghost" size="sm" onClick={() => setShown((s) => !s)}>
+          {reference && <Button variant="ghost" size="sm" onClick={() => setShown((s) => !s)}>
             {shown
               ? "Hide the reference solution"
               : "Show the reference solution"}
-          </Button>
+          </Button>}
         </div>
       )}
-      {(solved || shown) && (
+      {reference && (solved || shown) && (
         <div className="not-prose overflow-hidden rounded-xl border bg-card shadow-sm">
           <p className="border-b px-3 py-2 text-xs text-muted-foreground">
             Reference solution

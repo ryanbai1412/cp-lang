@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import course from '@/lib/course.json';
-import { decodeProgress, encodeProgress, nextExercise, recordSolved, useProgress } from '@/lib/progress';
+import { decodeProgress, encodeProgress, nextExercise, practiceCount, quickstartProgress, recordSolved, useProgress } from '@/lib/progress';
+import { quickstartIndex } from '@/lib/quickstart-index';
 
 const total = course.reduce((n, c) => n + c.exercises.length, 0);
 const practice = (id: string) => `/learn/practice/${id}`;
@@ -24,7 +25,7 @@ export function ProgressMark({ path }: { path: string }) {
 export function LearnLink() {
   const { solved } = useProgress();
   const next = nextExercise(solved);
-  const started = solved.size > 0;
+  const started = practiceCount(solved) > 0;
   return (
     <Link href={!started ? '/learn/intro' : next ? practice(next.slug) : '/learn'}>
       {!started ? 'Learn it in 30 minutes' : next ? 'Continue learning' : 'Review the course'} <ArrowRight />
@@ -67,24 +68,44 @@ function Transfer({ solved }: { solved: ReadonlySet<string> }) {
   );
 }
 
+export function QuickstartProgress() {
+  const { solved, temporary } = useProgress();
+  const { count, next } = quickstartProgress(solved);
+  return (
+    <section aria-label="Quickstart progress" className="mt-6 space-y-2 rounded-xl border bg-card p-4 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-medium">{count} of {quickstartIndex.length} programs passed</span>
+        <Button size="sm" asChild className="h-auto whitespace-normal py-2">
+          {next ? <a href={`#${next.id}`}>{count ? 'Continue' : 'Start'}: {next.title} <ArrowRight /></a>
+            : <Link href="/learn/practice">Try a practice problem <ArrowRight /></Link>}
+        </Button>
+      </div>
+      <p className="text-muted-foreground">
+        {temporary ? 'Storage unavailable. Export from Learn before leaving.' : 'Progress is shared across languages in this browser. Each language keeps its own drafts.'}
+      </p>
+    </section>
+  );
+}
+
 export function LearnProgress() {
   const { solved, temporary } = useProgress();
   const next = nextExercise(solved);
+  const count = practiceCount(solved);
   return (
     <section aria-label="Practice progress" className="mb-6 space-y-3 rounded-xl border bg-card p-4 text-sm">
       <div className="flex flex-wrap items-center gap-1">
-        <span className="me-auto basis-full font-medium sm:basis-auto">{solved.size} of {total} problems solved</span>
+        <span className="me-auto basis-full font-medium sm:basis-auto">{count} of {total} problems solved</span>
         <Transfer solved={solved} />
       </div>
       <progress aria-label="Solved problems" className="block h-1.5 w-full overflow-hidden rounded-full accent-primary [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-primary"
-        value={solved.size} max={total} />
+        value={count} max={total} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="text-muted-foreground">
-          {temporary ? 'Storage unavailable. Export before leaving to keep your progress.' : 'Saved in this browser. Exports include progress only, not code.'}
+          {temporary ? 'Storage unavailable. Export before leaving to keep your progress.' : 'Saved in this browser. Exports include practice and quickstart progress, not code.'}
         </span>
         {next ? (
           <Button asChild size="sm" className="h-auto whitespace-normal py-2">
-            <Link href={practice(next.slug)}>{solved.size ? 'Continue' : 'Try'}: {next.title} <ArrowRight /></Link>
+            <Link href={practice(next.slug)}>{count ? 'Continue' : 'Try'}: {next.title} <ArrowRight /></Link>
           </Button>
         ) : <span className="flex items-center gap-2"><CheckCircle2 className="size-4" /> All problems solved</span>}
       </div>
@@ -116,12 +137,12 @@ export function ChapterPractice({ slug }: { slug: string }) {
 export function AfterSolve({ id }: { id: string }) {
   const { solved, temporary } = useProgress();
   const chapter = course.find((c) => c.exercises.some((p) => p.slug === id));
-  const next = nextExercise(solved, chapter?.slug);
+  const next = chapter ? nextExercise(solved, chapter.slug) : quickstartProgress(solved).next;
   return (
     <div className="space-y-1 text-sm">
       {temporary && <p role="status">Storage unavailable. This solve will be lost on reload.</p>}
-      <Link className="underline underline-offset-4" href={next ? practice(next.slug) : '/learn'}>
-        {next ? `Next problem: ${next.title}` : 'Chapter complete · View course progress'}
+      <Link className="underline underline-offset-4" href={next ? ('id' in next ? `#${next.id}` : practice(next.slug)) : '/learn'}>
+        {next ? `Next problem: ${next.title}` : `${chapter ? 'Chapter' : 'Quickstart'} complete · View course progress`}
       </Link>
     </div>
   );

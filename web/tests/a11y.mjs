@@ -6,6 +6,7 @@ import { base, done, open } from './browser.mjs';
 
 const routes = ['/', '/docs/guides/tour', '/docs/ref/std/algebra', '/docs/ref/std/segtree', '/learn', '/learn/start', '/learn/intro', '/learn/read/standard-library', '/learn/practice', '/learn/practice/prime-count', '/play', '/corpus', '/tools', '/performance', '/setup', '/errors', '/errors/E0301', '/decisions'];
 
+routes.push('/learn/from/java', '/docs/ref/lib/inventory');
 const { page } = await open();
 const found = new Map();
 for (const route of routes) {

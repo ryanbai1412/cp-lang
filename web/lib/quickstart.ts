@@ -1,18 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Test } from './practice';
-
-export const languages = {
-  cpp: { name: 'C++', shiki: 'cpp' },
-  python: { name: 'Python', shiki: 'python' },
-  java: { name: 'Java', shiki: 'java' },
-  rust: { name: 'Rust', shiki: 'rust' },
-} as const;
-export type Lang = keyof typeof languages;
+import { quickstartIndex, type Lang, type LessonId } from './quickstart-index';
 
 interface Problem {
-  id: string;
-  title: string;
   statement: string;
   teaches: string;
   tests: Test[];
@@ -22,10 +13,8 @@ interface Problem {
 
 const t = (input: string, expected: string): Test => ({ input, expected });
 
-const problems: Problem[] = [
-  {
-    id: '1-sum',
-    title: 'Sum of a list',
+const problems: Record<LessonId, Problem> = {
+  '1-sum': {
     statement: 'Read n (1 ≤ n ≤ 2·10⁵) and then n integers between -10⁹ and 10⁹. Print their sum.',
     teaches: 'read, ranges as input contracts, print',
     tests: [t('5\n3 1 4 1 5\n', '14\n'), t('1\n-7\n', '-7\n'), t('3\n1000000000 1000000000 1000000000\n', '3000000000\n')],
@@ -42,10 +31,8 @@ const problems: Problem[] = [
       rust: ['No `unwrap` and `parse` chains: `read()` parses into the declared type.', 'Integer widths come from ranges, not from `i32` or `i64`.'],
     },
   },
-  {
-    id: '2-pairs',
-    title: 'Pairs with a target sum',
-    statement: 'Read n and x, then n distinct integers in increasing order. Count the pairs i < j with a[i] + a[j] = x.',
+  '2-pairs': {
+    statement: 'Read n (1 ≤ n ≤ 2·10⁵) and x (1 ≤ x ≤ 2·10⁹), then n distinct integers from 1 to 10⁹ in increasing order. Count the pairs i < j with a[i] + a[j] = x.',
     teaches: 'var, while, two pointers',
     tests: [t('6 10\n1 3 5 7 9 11\n', '2\n'), t('2 3\n1 2\n', '1\n'), t('3 100\n1 2 3\n', '0\n')],
     yours: {
@@ -61,9 +48,7 @@ const problems: Problem[] = [
       rust: ['`var` is `let mut`; `let` is immutable, as in Rust.'],
     },
   },
-  {
-    id: '3-grid',
-    title: 'Nearest exit on a grid',
+  '3-grid': {
     statement: "Read an h × w grid of '.', '#', one 'S' and some 'E'. Print the fewest steps from S to any E, moving up, down, left or right, or -1.",
     teaches: 'domains, grids, ?Int and ??',
     tests: [t('3 4\nS..#\n.#..\n...E\n', '5\n'), t('1 3\nS#E\n', '-1\n'), t('1 2\nSE\n', '1\n')],
@@ -80,9 +65,7 @@ const problems: Problem[] = [
       rust: ['`?Int` is `Option<i64>`, but `!` traps with a source-level report instead of a panic backtrace.'],
     },
   },
-  {
-    id: '4-paths',
-    title: 'Count paths in a DAG',
+  '4-paths': {
     statement: 'Read a DAG with n vertices and m edges u → v. Print the number of paths from 1 to n modulo 10⁹ + 7.',
     teaches: 'functions, Mod<P>, memoized recursion',
     tests: [t('4 5\n1 2\n1 3\n2 4\n3 4\n2 3\n', '3\n'), t('2 0\n', '0\n'), t('1 0\n', '1\n')],
@@ -90,19 +73,17 @@ const problems: Problem[] = [
       cpp: 'const int MOD = 1e9 + 7;\nvector<long long> memo(n + 1, -1);\nfunction<long long(int)> paths = [&](int v) -> long long {\n  if (v == n) return 1;\n  if (memo[v] != -1) return memo[v];\n  long long t = 0;\n  for (int w : adj[v]) t = (t + paths(w)) % MOD;\n  return memo[v] = t;\n};',
       python: '@lru_cache(None)\ndef paths(v):\n    if v == n: return 1\n    return sum(paths(w) for w in adj[v]) % MOD\n# plus sys.setrecursionlimit and threading for deep graphs',
       java: 'long[] memo = new long[n + 1]; Arrays.fill(memo, -1);\nlong paths(int v) {\n  if (v == n) return 1;\n  if (memo[v] != -1) return memo[v];\n  long t = 0;\n  for (int w : adj.get(v)) t = (t + paths(w)) % MOD;\n  return memo[v] = t;\n}',
-      rust: 'fn paths(v: usize, adj: &[Vec<usize>], memo: &mut [Option<u64>]) -> u64 {\n    if let Some(x) = memo[v] { return x; }\n    let t = adj[v].iter().map(|&w| paths(w, adj, memo)).sum::<u64>() % MOD;\n    memo[v] = Some(t); t\n}',
+      rust: 'fn paths(v: usize, adj: &[Vec<usize>], memo: &mut [Option<u64>]) -> u64 {\n    if v == adj.len() - 1 { return 1; }\n    if let Some(x) = memo[v] { return x; }\n    let t = adj[v].iter().map(|&w| paths(w, adj, memo)).sum::<u64>() % MOD;\n    memo[v] = Some(t); t\n}',
     },
     notes: {
-      cpp: ['`Mod<1_000_000_007>` does the reduction on every operation; a missing `% MOD` can\'t be written.', 'The memo table is sized from the parameter\'s type `V`. In 0.3 the decorator is spelled `@cache`.'],
+      cpp: ['`Mod<1_000_000_007>` reduces every sum, so you can’t forget `% MOD`.', '`@memo(array)` sizes the memo table from the parameter’s type `V`.'],
       python: ['No recursion limit: recursion depth is limited by the stack, which judge profiles set to the judge\'s size.'],
       java: ['No memo array to allocate and fill with -1: the decorator owns it.'],
       rust: ['No `&mut memo` threaded through every call.'],
     },
   },
-  {
-    id: '5-rmq',
-    title: 'Range minimum with updates',
-    statement: 'Read n values and q queries: "1 i x" sets a[i] = x, "2 l r" prints the minimum of a[l..r].',
+  '5-rmq': {
+    statement: 'Read n and q, then n values and q queries. Positions start at 1. “1 i x” sets a[i] = x. “2 l r” prints the minimum from l through r, including both ends.',
     teaches: 'the library and operation values',
     tests: [t('5 4\n5 3 8 1 9\n2 1 3\n1 2 0\n2 1 3\n2 4 5\n', '3\n0\n1\n'), t('1 1\n7\n2 1 1\n', '7\n')],
     yours: {
@@ -114,13 +95,11 @@ const problems: Problem[] = [
     notes: {
       cpp: ['The tree is indexed by `V`, the same 1-based positions as the input: no `l - 1` conversions.', '`l..=r` is inclusive and says so.'],
       python: ['`SegTree` is in the standard library and compiles to a flat array.'],
-      java: ['The operation is a value: `Monoid<Int>(identity, op)`.'],
+      java: ['Pass `min` to `SegTree` instead of writing the tree and calling `Math.min` at every level. The range `l..=r` includes both ends.'],
       rust: ['Generic over the operation without traits or impl blocks.'],
     },
   },
-  {
-    id: '6-multitest',
-    title: 'Several test cases',
+  '6-multitest': {
     statement: 'Problem 3 again, but the input starts with t, the number of test cases.',
     teaches: '@!multitest and why state can\'t leak',
     tests: [t('2\n3 4\nS..#\n.#..\n...E\n1 3\nS#E\n', '5\n-1\n')],
@@ -137,15 +116,11 @@ const problems: Problem[] = [
       rust: ['No state struct to reset.'],
     },
   },
-];
+};
 
-export interface QuickProblem extends Problem {
-  source: string;
-}
-
-export function quickstart(): QuickProblem[] {
+export function quickstart() {
   const dir = join(process.cwd(), 'content/quickstart');
-  return problems.map((p) => {
-    return { ...p, source: readFileSync(join(dir, `${p.id}.cp`), 'utf8') };
-  });
+  return quickstartIndex.map((p) => ({
+    ...p, ...problems[p.id], source: readFileSync(join(dir, `${p.id}.cp`), 'utf8'),
+  }));
 }

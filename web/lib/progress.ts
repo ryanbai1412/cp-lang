@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react';
 import course from './course.json';
+import { quickstartIndex } from './quickstart-index';
 
 const exercises = course.flatMap((chapter) => chapter.exercises);
-const known = new Set(exercises.map(({ slug }) => slug));
+const known = new Set([...exercises, ...quickstartIndex].map(({ slug }) => slug));
 const prefix = 'cp-solved:';
 type Progress = { solved: ReadonlySet<string>; temporary: boolean };
 const initial: Progress = { solved: new Set(), temporary: false };
@@ -24,6 +25,15 @@ export function encodeProgress(solved: ReadonlySet<string>) {
 export function nextExercise(solved: ReadonlySet<string>, chapter?: string) {
   const group = course.find((c) => c.slug === chapter);
   return (group?.exercises ?? exercises).find((p) => !solved.has(p.slug));
+}
+
+export function quickstartProgress(solved: ReadonlySet<string>) {
+  const remaining = quickstartIndex.filter((lesson) => !solved.has(lesson.slug));
+  return { count: quickstartIndex.length - remaining.length, next: remaining[0] };
+}
+
+export function practiceCount(solved: ReadonlySet<string>) {
+  return exercises.filter((p) => solved.has(p.slug)).length;
 }
 
 function read(): Progress {
