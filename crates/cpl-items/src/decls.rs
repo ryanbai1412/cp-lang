@@ -1584,7 +1584,6 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             &mut errors,
         )
     });
-    d.absorb_marks(fid, item.at(f.span), marks, &mut errors);
     let receiver = self_ty.as_ref().filter(|_| self_mode != SelfMode::None);
     let built = build::intrinsic(f, &item, &fname, receiver, &params, &ret);
     if built.rejected {
@@ -1645,6 +1644,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     // A method marked `@test` is no test: `cpl test` runs free fns only.
     let out = build::FnOut {
         errors,
+        marks,
         test: owner.is_none() && has(Decorator::Test),
         interactor: owner.is_none() && has(Decorator::Interactor),
         top_ranges: top_ranges.into_inner(),

@@ -29,9 +29,11 @@ pub(super) struct SigCx<'a> {
 }
 
 impl Decls {
-    /// Collect's fold of fn `id`'s item-local results into the scope's tables: its shapes, its
-    /// place among the tests, its errors and the top-level ranges its types name.
-    pub(super) fn absorb_fn(&mut self, id: FnId, out: FnOut) {
+    /// Collect's fold of fn `id`'s item-local results into the scope's tables: its marks, its
+    /// shapes, its place among the tests, its errors and the top-level ranges its types name.
+    pub(super) fn absorb_fn(&mut self, id: FnId, mut out: FnOut) {
+        let at = self.fns[id].span.clone();
+        self.absorb_marks(id, at, out.marks, &mut out.errors);
         super::shapes::add_shapes(self, id);
         let span = || self.fns[id].span.clone();
         if out.test {
@@ -362,6 +364,7 @@ pub(super) fn intrinsic(
 /// its signature (items.md 7(n)).
 pub(super) struct FnOut {
     pub errors: Vec<Msg>,
+    pub marks: FnMarks,
     pub test: bool,
     pub interactor: bool,
     pub top_ranges: Vec<super::TopRange>,
