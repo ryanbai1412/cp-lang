@@ -10,7 +10,8 @@ pub(super) fn fresh_results(d: &mut Decls, from: usize) {
     if let Some(domain) = d.roles.domain {
         for f in d.ret_holes.clone() {
             let mut ret = std::mem::replace(&mut d.fns[f].ret, Ty::Unit);
-            fill_holes(d, f, &mut ret, domain);
+            let mut next = d.fns[f].holes_from;
+            fill_holes(d, f, &mut ret, domain, &mut next);
             d.fns[f].ret = ret;
         }
     }
@@ -89,21 +90,35 @@ fn is_domain(d: &Decls, t: TraitId, domain: TraitId, depth: usize) -> bool {
         || (depth < 8 && (d.traits[t].supers.iter()).any(|r| is_domain(d, r.tr, domain, depth + 1)))
 }
 
-/// The `_`s of `t`, a result, in its structs' domain parameters, each made a fresh domain.
-fn fill_holes(d: &mut Decls, f: FnId, t: &mut Ty, domain: TraitId) {
+/// The `_`s of `t`, a result, in its structs' domain parameters, each made a fresh domain: the
+/// `_` met `n`-th in pre-order takes slot `next + n`, whether or not its place is a domain's.
+fn fill_holes(d: &mut Decls, f: FnId, t: &mut Ty, domain: TraitId, next: &mut u32) {
     let Ty::Struct(s, ts, _) = t else {
         return;
     };
     for (k, a) in ts.iter_mut().enumerate() {
         if *a != Ty::Hole {
-            fill_holes(d, f, a, domain);
-        } else if domain_param_of(d, *s, k, domain) {
+            fill_holes(d, f, a, domain, next);
+            continue;
+        }
+        let nth = *next;
+        *next += 1;
+        if domain_param_of(d, *s, k, domain) {
             let item = d.fns[f].item.clone();
             let name = format!("{}.{}", d.fns[f].name, d.structs[*s].generics[k]);
-            let c = d.fresh_dom(&item, name);
-            *a = c;
+            *a = d.fresh_dom_at(&item, nth, name);
         }
     }
+}
+
+/// How many slots a result's `_`s take: one per `_` `fill_holes` meets.
+pub(super) fn hole_slots(t: &Ty) -> u32 {
+    let Ty::Struct(_, ts, _) = t else {
+        return 0;
+    };
+    (ts.iter())
+        .map(|a| if *a == Ty::Hole { 1 } else { hole_slots(a) })
+        .sum()
 }
 
 /// A type parameter in a place whose struct bounds it by `Domain`, in a fn's signature or in its
@@ -482,7 +497,13 @@ impl super::Decls {
     /// The next fresh domain `item` declares, shown as `shown` (R02.9.3), kept among `top_doms`
     /// under a name its id makes, so another item's fresh domain renames none (items.md I4c).
     pub(crate) fn fresh_dom(&mut self, item: &ItemId, shown: String) -> Ty {
-        let t = self.new_dom(item);
+        let nth = self.reserve_doms(item, 1);
+        self.fresh_dom_at(item, nth, shown)
+    }
+
+    /// `item`'s fresh domain in slot `nth`, shown as `shown`.
+    pub(crate) fn fresh_dom_at(&mut self, item: &ItemId, nth: u32, shown: String) -> Ty {
+        let t = self.dom_at(item, nth);
         if let Ty::Dom(i) = &t {
             let no = cpl_base::ids::ItemNo::of_key(0, &i.item);
             let k = self.syms.intern(&format!("${:x}.{}", no.0, i.nth));
@@ -496,13 +517,24 @@ impl super::Decls {
 impl super::Decls {
     /// The next domain `item` declares: the same id each time `item` is collected.
     pub(crate) fn new_dom(&mut self, item: &cpl_base::ids::ItemId) -> cpl_ty::ty::Ty {
-        let nth = self.dom_made.entry(item.clone()).or_default();
+        let nth = self.reserve_doms(item, 1);
+        self.dom_at(item, nth)
+    }
+
+    /// The next `n` domain slots of `item`, by the first.
+    pub(crate) fn reserve_doms(&mut self, item: &cpl_base::ids::ItemId, n: u32) -> u32 {
+        let made = self.dom_made.entry(item.clone()).or_default();
+        *made += n;
+        *made - n
+    }
+
+    /// `item`'s domain in slot `nth`.
+    fn dom_at(&mut self, item: &cpl_base::ids::ItemId, nth: u32) -> cpl_ty::ty::Ty {
         let key = cpl_ty::ty::DomId {
             item: item.clone(),
             body: None,
-            nth: *nth,
+            nth,
         };
-        *nth += 1;
         if self.dom_seen.insert(key.clone()) {
             self.dom_keys.push(key.clone());
         }

@@ -140,6 +140,7 @@ persist!(FnDecl {
     span,
     module,
     made,
+    holes_from,
     at,
     shape,
 });

@@ -197,6 +197,9 @@ pub struct FnDecl {
     /// When the collector made it: the round, then the pass (traits, fns and types, impls,
     /// derived impls). Std's and a program's together are checked in this order.
     pub made: (u32, u8),
+    /// The domain slot of its item the first `_` of its result takes: its own `domain C`
+    /// binders come just before, its item's earlier fns' slots before those (items.md 7(o)).
+    pub holes_from: u32,
     /// Its place among its item's fns, in written order: how `body(ItemId)` finds its body.
     pub at: u32,
     /// Its copies by which `?mut` params a call passes (decision 447), or the fn it copies.
@@ -1573,6 +1576,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     let decl = FnDecl {
         type_names: seen.take(),
         made: (0, 0),
+        holes_from: d.reserve_doms(&item, domains::hole_slots(&ret)),
         at,
         name: fname.clone(),
         owner,
