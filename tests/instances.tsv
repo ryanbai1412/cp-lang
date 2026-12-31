@@ -2196,7 +2196,7 @@ next/k24_ret_closure_var_copy.cp	31	1	31
 next/m01_case_return_in_loops.cp	63	3	63
 next/m02_until_eof_empty.cp	49	1	49
 next/n_alias_01_alias_builds_its_type.cp	36	2	36
-next/n_array_over_key_run.cp	86	5	86
+next/n_array_over_key_run.cp	87	5	87
 next/n_array_range_axes.cp	69	4	69
 next/n_assign_01_a_tuple_writes_its_places_after_reading_all.cp	55	4	55
 next/n_assoc_02_bound_names_a_defaulted_assoc.cp	35	2	35

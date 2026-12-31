@@ -11836,6 +11836,7 @@ next/n_alias_01_alias_builds_its_type.cp	run	engine	pass
 next/n_alias_01_alias_builds_its_type.cp	run	interp	pass	
 next/n_array_over_key_run.cp	check	next	pass	
 next/n_array_over_key_run.cp	run	canonical	pass	
+next/n_array_over_key_run.cp	run	cpp	pass	
 next/n_array_over_key_run.cp	run	engine	pass	
 next/n_array_over_key_run.cp	run	interp	pass	
 next/n_array_range_axes.cp	check	next	pass	
@@ -19889,6 +19890,7 @@ std-seq/search-at-the-ends-stays-total.cp	run	engine	pass
 std-seq/search-at-the-ends-stays-total.cp	run	interp	pass	
 std-seq/select-clip-cuts-nth-reverse.cp	check	next	pass	
 std-seq/select-clip-cuts-nth-reverse.cp	run	canonical	pass	
+std-seq/select-clip-cuts-nth-reverse.cp	run	cpp	pass	
 std-seq/select-clip-cuts-nth-reverse.cp	run	engine	pass	
 std-seq/select-clip-cuts-nth-reverse.cp	run	interp	pass	
 std-seq/select-empty-traps.cp	check	next	pass	
@@ -19943,6 +19945,7 @@ std-seq/seq-u07-range-fold-table.cp	run	engine	pass
 std-seq/seq-u07-range-fold-table.cp	run	interp	pass	
 std-seq/seq-u08-scan-over-slice.cp	check	next	pass	
 std-seq/seq-u08-scan-over-slice.cp	run	canonical	pass	
+std-seq/seq-u08-scan-over-slice.cp	run	cpp	pass	
 std-seq/seq-u08-scan-over-slice.cp	run	engine	pass	
 std-seq/seq-u08-scan-over-slice.cp	run	interp	pass	
 std-seq/seq-u10-runs.cp	check	next	pass	
@@ -20085,6 +20088,7 @@ std-seq/seq-u36-fold-without-identity.cp	run	engine	pass
 std-seq/seq-u36-fold-without-identity.cp	run	interp	pass	
 std-seq/seq-u37-suffix-folds.cp	check	next	pass	
 std-seq/seq-u37-suffix-folds.cp	run	canonical	pass	
+std-seq/seq-u37-suffix-folds.cp	run	cpp	pass	
 std-seq/seq-u37-suffix-folds.cp	run	engine	pass	
 std-seq/seq-u37-suffix-folds.cp	run	interp	pass	
 std-seq/seq-u38-prefix-excl-method.cp	check	next	pass	
