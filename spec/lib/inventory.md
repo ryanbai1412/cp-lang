@@ -79,7 +79,6 @@ spelling names something std doesn't document.
 | Java | `addAll` | `a.extend(b)` |
 | Java | `addFirst`, `offerFirst` | `d.push_front(x)` |
 | Java | `pollFirst`, `removeFirst` | `d.pop_front()` |
-| Java | `containsKey` | `m.has(k)` |
 | Rust | `windows` | `a.windows(k)` |
 | Rust | `chunks` | `a.chunks(k)` |
 | Rust | `dedup` | `a.dedup()` |
