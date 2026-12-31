@@ -378,6 +378,9 @@ pub(crate) struct Found {
     pub(crate) reach: Vec<ir::FuncKey>,
 }
 
+/// A `Lent` copy's fn and the lent shapes its read params take, kept by their hash.
+type LentAsk = (ty::FnId, Vec<Option<ty::Ty>>);
+
 /// What [`Reached`] reads of the declarations: signatures, names and fn facts.
 pub(crate) trait Views:
     cpl_items::views::Signatures + cpl_items::views::Names + cpl_items::views::FnFacts
@@ -404,11 +407,6 @@ pub(crate) struct Reached<'a> {
     names: &'a dyn cpl_items::views::Names,
     facts: &'a dyn cpl_items::views::FnFacts,
     lends: linked::DbLends<'a>,
-    /// The context copy each answer so far asks for, by the copy it names: the ask is the
-    /// copy's key, and a `Ctx` key names it by its hash.
-    asks: std::cell::RefCell<std::collections::BTreeMap<(ty::FnId, u64), check::CopyAsk>>,
-    /// The lent shapes each `Lent` copy so far takes, by its number (ownership.md 3b.1).
-    lent: std::cell::RefCell<Vec<(ty::FnId, Vec<Option<ty::Ty>>)>>,
     /// What every body puts in each global's fn-value sets (link's `Inputs::globals`).
     puts: std::collections::BTreeMap<(usize, usize), ty::SetTy>,
     /// The globals' types as the top level's marks left them; which are `var`s.
@@ -464,8 +462,6 @@ impl<'a> Reached<'a> {
             names: d,
             facts: d,
             lends,
-            asks: Default::default(),
-            lent: Default::default(),
             puts,
             marked,
             mutable,
@@ -550,21 +546,33 @@ impl<'a> Reached<'a> {
             globals: Vec::new(),
         })
     }
-    /// Keeps each context copy `copies` asks for, by the copy it names.
+    /// Keeps each context copy `copies` asks for, by the copy it names: its key names it by
+    /// hash, which any query reads back.
     fn ask(&self, copies: &[check::CopyAsk]) {
-        let mut asks = self.asks.borrow_mut();
         for c in copies {
-            asks.entry(c.copy()).or_insert_with(|| c.clone());
+            self.keyed.db().intern(c.copy().1, c.clone());
         }
     }
-    /// The context copies asked so far, in the order their fns are declared.
-    fn asked(&self) -> Vec<(ty::FnId, u64)> {
-        let mut out: Vec<_> = self.asks.borrow().keys().copied().collect();
-        out.sort_by_key(|(g, c)| (cpl_items::views::Items::fn_place(self.items, *g), *c));
-        out
+    /// The context copies body `k`'s answer asks for, kept for their keys to name.
+    fn asks_of(&self, k: &ir::FuncKey) -> Vec<(ty::FnId, u64)> {
+        let (keyed, build) = (self.keyed, &self.build);
+        let answer = match k {
+            ir::FuncKey::Decl(g) | ir::FuncKey::Lent(g, _) => keyed.body_answer(build, *g),
+            ir::FuncKey::Ctx(g, c) => {
+                (self.copy_ask(*g, *c)).and_then(|ask| keyed.copy_answer(build, &ask))
+            }
+            ir::FuncKey::Main | ir::FuncKey::Case | ir::FuncKey::Lambda(_) => None,
+            ir::FuncKey::Const(_) => None,
+        };
+        let Some(a) = answer else {
+            return Vec::new();
+        };
+        self.ask(&a.copies);
+        a.copies.iter().map(|c| c.copy()).collect()
     }
     fn copy_ask(&self, g: ty::FnId, c: u64) -> Option<check::CopyAsk> {
-        self.asks.borrow().get(&(g, c)).cloned()
+        let ask = self.keyed.db().interned::<check::CopyAsk>(c);
+        ask.filter(|a| a.copy() == (g, c))
     }
     /// What reaching `r` says: its answer's errors and what is said of its fn beyond them, then
     /// lowering's errors.
@@ -631,7 +639,7 @@ impl inst::Reachable for Reached<'_> {
                 Some(self.reached(l.as_deref(), &a.domains, &a.adds))
             }
             ir::FuncKey::Lent(g, c) => {
-                let shapes = self.lent.borrow().get(*c as usize)?.1.clone();
+                let (_, shapes) = self.keyed.db().interned::<LentAsk>(*c)?;
                 let a = keyed.body_answer(build, *g)?;
                 self.ask(&a.copies);
                 let mut l = (*keyed.lowered_answer(build, *g)?).clone();
@@ -655,12 +663,11 @@ impl inst::Reachable for Reached<'_> {
         g: ty::FnId,
         shapes: &[Option<ty::Ty>],
     ) -> Option<(u64, Arc<inst::Reached>)> {
-        let ask = (g, shapes.to_vec());
-        let found = self.lent.borrow().iter().position(|x| *x == ask);
-        let c = found.unwrap_or_else(|| {
-            self.lent.borrow_mut().push(ask);
-            self.lent.borrow().len() - 1
-        }) as u64;
+        let ask: LentAsk = (g, shapes.to_vec());
+        let mut h = cpl_base::ids::StableHasher::new(0);
+        std::hash::Hash::hash(&ask, &mut h);
+        let c = std::hash::Hasher::finish(&h);
+        self.keyed.db().intern(c, ask);
         let r = inst::Reachable::body(self, &ir::FuncKey::Lent(g, c))?;
         Some((c, r))
     }

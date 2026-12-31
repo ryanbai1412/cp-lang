@@ -4,6 +4,7 @@
 use super::*;
 use cpl_base::log::Topic;
 use cpl_db::db::{Computing, Query};
+use cpl_items::views::Items;
 
 /// `parsed_clean(root)`: whether every file the program loads parsed with no error, cut off
 /// by value, so what reads it need not read the load.
@@ -76,6 +77,7 @@ pub(crate) fn found(
     let reached = Reached::program(&keyed, build, &*d, root)?;
     let mut s = Saying {
         roots: top.funcs.iter().map(|f| f.key.clone()).collect(),
+        asks: t.copies.iter().map(|c| c.copy()).collect(),
         ..Saying::default()
     };
     // Each body of the program's own fns and of the library fns a mark search traces is answered
@@ -136,6 +138,8 @@ struct Saying {
     keys: std::collections::BTreeSet<ir::FuncKey>,
     written: Vec<ir::Func<ty::Ty>>,
     roots: Vec<ir::FuncKey>,
+    /// The context copies the top level and the bodies said ask for.
+    asks: std::collections::BTreeSet<(ty::FnId, u64)>,
 }
 
 impl Saying {
@@ -146,6 +150,7 @@ impl Saying {
             self.written.extend(r.funcs.iter().cloned());
         }
         self.said.take(reached.said(&k));
+        self.asks.extend(reached.asks_of(&k));
         self.keys.insert(k);
     }
 
@@ -153,7 +158,9 @@ impl Saying {
     /// those copies ask for in turn.
     fn copies(&mut self, reached: &Reached<'_>) {
         loop {
-            let fresh: Vec<ir::FuncKey> = (reached.asked().into_iter())
+            let mut asked: Vec<_> = self.asks.iter().copied().collect();
+            asked.sort_by_key(|(g, c)| (Items::fn_place(reached.items, *g), *c));
+            let fresh: Vec<ir::FuncKey> = (asked.into_iter())
                 .filter(|(g, _)| self.keys.contains(&ir::FuncKey::Decl(*g)))
                 .map(|(g, c)| ir::FuncKey::Ctx(g, c))
                 .filter(|k| !self.keys.contains(k))

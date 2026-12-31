@@ -59,6 +59,9 @@ Generic IR keeps every check a `with checks(..)` leaves to the build tagged with
 (W3c): an `If` on `EK::Kept(name)` whose arms are the code with the check and without, and
 link takes the arm `checks` picks, so a checked and a release build share every lowered
 body. `traced` is whether events instrument it. No build, root, entry, judge or `opt_limit`.
+A context copy's `func` names its ask (`Ctx(fn, hash)`) and a lent copy's its lent shapes
+(`Lent(fn, hash)`) by the hash of their content; the db keeps each by that hash
+(`Db::intern`), never changed once kept, so any query reads it back as it reads its key.
 
 **Closure sets by contents (`CSet`).** A set is the closures it holds, by key, sorted by
 `order::sort_in`. Equal contents are one set, so two callers that pass the same closures share

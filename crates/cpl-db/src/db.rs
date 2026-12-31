@@ -141,6 +141,9 @@ struct State {
     /// How each computed query's table is shown, by type.
     rows: HashMap<TypeId, rows::Rows>,
     waits: flight::Waits,
+    /// Values by type and the hash of their content, which a key names them by: never
+    /// changed once kept, so any query reads one back as it reads its own key.
+    interned: HashMap<(TypeId, u64), Arc<dyn Any + Send + Sync>>,
 }
 
 /// The queries one thread is computing, innermost last.
@@ -325,6 +328,20 @@ impl Db {
             })
     }
 
+    /// Keeps `v` under `id`, the hash of its content, for any key to name it by (a context
+    /// copy's ask): what a key holds by hash, read back with [`Db::interned`].
+    pub fn intern<T: Send + Sync + 'static>(&self, id: u64, v: T) {
+        let mut st = self.lock();
+        let at = (TypeId::of::<T>(), id);
+        st.interned.entry(at).or_insert_with(|| Arc::new(v));
+    }
+    /// The `T` kept under `id`, if one was.
+    pub fn interned<T: Clone + Send + Sync + 'static>(&self, id: u64) -> Option<T> {
+        let st = self.lock();
+        let v = st.interned.get(&(TypeId::of::<T>(), id))?;
+        v.downcast_ref::<T>().cloned()
+    }
+
     /// An independent database holding every input and answer this one holds now: what a
     /// warm std is shared by (a test process, a conformance worker, an editor session).
     /// Asked while a query runs, it forks what is settled and drops the rest.
@@ -342,6 +359,7 @@ impl Db {
             names: st.names.clone(),
             rows: st.rows.clone(),
             waits: flight::Waits::default(),
+            interned: st.interned.clone(),
         };
         Db {
             state: Mutex::new(state),

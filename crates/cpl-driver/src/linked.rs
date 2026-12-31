@@ -557,6 +557,10 @@ impl<'a> DbKeyed<'a> {
             self.db.get::<MarkedRunTop>(run)?.0,
         ))
     }
+    /// The database these answers come from, which keeps what keys name by hash.
+    pub(crate) fn db(&self) -> &'a Db {
+        self.db
+    }
     pub(crate) fn top_of(
         &self,
         root: &FileId,

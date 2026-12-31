@@ -747,3 +747,15 @@ fn a_cycle_met_while_checking_a_held_answer_settles() {
     assert!(st.threads.values().all(idle), "no frame left");
     assert!(st.waits.idle(), "no flight left");
 }
+
+/// A value kept by its content's hash reads back by it, as its type, in a fork too.
+#[test]
+fn an_interned_value_reads_back_by_its_hash_in_every_fork() {
+    let db = Db::default();
+    db.intern(7, String::from("ask"));
+    db.intern(7, String::from("again"));
+    assert_eq!(db.interned::<String>(7).as_deref(), Some("ask"));
+    assert_eq!(db.interned::<u32>(7), None);
+    assert_eq!(db.interned::<String>(8), None);
+    assert_eq!(db.fork().interned::<String>(7).as_deref(), Some("ask"));
+}
