@@ -1,0 +1,161 @@
+# Polish-pass tasks (research/polish/PROTOCOL.md). One [[task]] per thing a learner does.
+# `check` names the automated test that now covers the task; a walker still does it cold.
+# Grow this from every finding no task covered.
+
+# --- find: "I want X, where is it?" (search box, then completion) ---
+[[task]]
+id = "find-hash-multiset"
+surface = "search"
+goal = "Count occurrences of values (C++ unordered_map<int,int>, Python Counter): find the std item"
+start = "/docs"
+done = "Counter's entry is in the first 5 results for 'hash bag', 'counter', 'frequency map' and 'count occurrences'"
+budget_min = 1
+
+[[task]]
+id = "find-grid-graph"
+surface = "reference"
+goal = "BFS on a grid: from the graph module page, find how to make a grid graph"
+start = "/docs/ref/std/graph"
+done = "The graph page links to grid construction within one screen"
+budget_min = 1
+
+[[task]]
+id = "find-cpp-names"
+surface = "search"
+goal = "Search each STL name a C++ user knows and land on the std spelling"
+start = "/docs"
+done = "every row of web/tests/search-tasks.mjs passes"
+budget_min = 3
+check = "web/tests/search-tasks.mjs"
+
+[[task]]
+id = "find-by-typing"
+surface = "editor"
+goal = "Type an std function's name (odd_cycle, two_color) without its `use`; accept the completion"
+start = "/play"
+done = "completion offers it and inserts the `use` line"
+budget_min = 1
+
+[[task]]
+id = "complete-use"
+surface = "editor"
+goal = "Type `use std.` and pick a module, then an item"
+start = "/play"
+done = "completion lists modules after `use std.` and items after the module"
+budget_min = 1
+
+# --- read: the entry answers the question ---
+[[task]]
+id = "read-prefix"
+surface = "reference"
+goal = "Find out what `Prefix` (from `scan(+)`) is, what it is indexed by and which traits it has"
+start = "/docs/ref/std/prefix"
+done = "the entry's first screen says what it is, how to index it, with a runnable example; traits are listed with links"
+budget_min = 2
+
+[[task]]
+id = "read-bfs"
+surface = "reference"
+goal = "Learn to call bfs on an edge list and a grid from its entry"
+start = "/docs/ref/std/graph"
+done = "a runnable example comes before edge-case prose; each name in it links"
+budget_min = 2
+
+[[task]]
+id = "read-dijkstra"
+surface = "reference"
+goal = "Call dijkstra on (u, v, w) edges and understand why the tuple works"
+start = "/docs/ref/std/graph"
+done = "the accepted edge shapes are stated next to the parameter, with an example"
+budget_min = 2
+
+[[task]]
+id = "read-index-space"
+surface = "learn"
+goal = "Know whether `[n]T` is indexed 0..n or 1..=n"
+start = "/learn"
+done = "search for '[n]' or 'index' answers it in one page"
+budget_min = 1
+
+[[task]]
+id = "follow-return-type"
+surface = "reference"
+goal = "From an entry's signature, click its return type and its parameter types"
+start = "/docs/ref/std/graph"
+done = "every std type and item named in a signature, hover or prose is a link"
+budget_min = 1
+
+[[task]]
+id = "read-math"
+surface = "reference"
+goal = "Read a cost like O(n log n) on an entry and in hover"
+start = "/docs/ref/std/graph"
+done = "math renders, not raw \\( \\)"
+budget_min = 1
+
+# --- edit: the browser editor behaves like a standard editor ---
+[[task]]
+id = "editor-parity"
+surface = "editor"
+goal = "Use the editing keys of VS Code: wrap selection in ( [ \" , indent/dedent, toggle comment, multi-cursor, find, format, undo"
+start = "/play"
+done = "each behaves as in VS Code; the cursor is visible in both themes"
+budget_min = 3
+
+[[task]]
+id = "run-speed"
+surface = "editor"
+goal = "Press Run on a 30-line program"
+start = "/play"
+done = "output in under 1 s after the compiler has loaded, with a visible state while it loads"
+budget_min = 1
+
+[[task]]
+id = "submit-cpp"
+surface = "editor"
+goal = "Get C++ a judge accepts from the playground"
+start = "/play"
+done = "a C++ tab with copy, matching `cpl build --judge codeforces`"
+budget_min = 1
+
+[[task]]
+id = "add-import-fix"
+surface = "editor"
+goal = "Use an std name without its `use`; fix the error from the editor"
+start = "/play"
+done = "the diagnostic has an 'Add import' quick fix"
+budget_min = 1
+
+# --- fix: the error or hover explains ---
+[[task]]
+id = "error-call-a-field"
+surface = "diagnostics"
+goal = "Call a field as a method (`r.dist(v)`) and fix it from the message"
+start = "/play"
+done = "the message names the field's type and how to read it"
+budget_min = 1
+
+[[task]]
+id = "hover-generic"
+surface = "editor"
+goal = "Hover a call to a generic std function"
+start = "/play"
+done = "hover shows the instantiated types, never T0"
+budget_min = 1
+
+# --- learn: the course ---
+[[task]]
+id = "learn-practice"
+surface = "learn"
+goal = "Solve each practice problem in the browser, using hints only"
+start = "/learn/practice"
+done = "accepted from the page; progress is remembered across visits"
+budget_min = 10
+
+[[task]]
+id = "learn-page-load"
+surface = "site"
+goal = "Open a docs page that isn't cached yet"
+start = "/docs"
+done = "a skeleton shows at once; content within 1 s"
+budget_min = 1

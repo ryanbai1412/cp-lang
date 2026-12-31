@@ -123,6 +123,14 @@ check = ["research/acceptance/blockers.py", "--check"]
 tier = "pre-commit"
 
 [[gen]]
+name = "polish"
+files = ["plan/product/POLISH.md"]
+inputs = ["research/polish/runs/*.json", "research/polish/catalog.toml"]
+write = ["research/polish/ledger.py"]
+check = ["research/polish/ledger.py", "--check"]
+tier = "pre-commit"
+
+[[gen]]
 name = "widths"
 files = ["spec/conformance/widths/*.cp"]
 inputs = []
