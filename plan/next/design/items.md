@@ -534,6 +534,11 @@ and a program's layer is built on std's, so std's numbers, and its `Named::Refus
 `refused`, are the same in every program. A user library's would sit after std's; A3a numbers
 them from the library's first module and rebases them on load. Test: std's rows are equal
 under two programs that load different std modules.
+A row's ids (`FnId`, `StructId`, a `Ty`'s ids) persist as their numbers: a number is
+`ItemNo::of_key(salt, key)` and every production table numbers at salt 0, so it names its key
+in any build. Each table's keys are written beside its rows; a load renumbers the keys, refuses a
+key whose number differs or a row naming a number no key has, and an artifact built at another
+salt is never found (the salt is in its key).
 
 The checker's K8 (check.md section 8) is I3–I6. The library artifact is specified in
 `std-artifact.md` (migration steps p1.11 and p1.12, after I6); library items carry a `LibId`.
