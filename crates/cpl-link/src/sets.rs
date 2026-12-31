@@ -94,7 +94,7 @@ impl Linker<'_> {
         v.pop().unwrap_or_default()
     }
     fn added_once(&mut self, c: AddedId, env: &Env) -> CSet {
-        let Some((f, slot)) = self.cache.taken.adds.added_at(c) else {
+        let Some((f, slot)) = self.cache.taken.added_at(&self.v, c) else {
             return CSet::default();
         };
         let Some(k) = self.callee(&f, env) else {
@@ -113,7 +113,7 @@ impl Linker<'_> {
         // A set that holds the callee's result holds too what the caller passes for it.
         let own = self.v.decls.n_sets(decl);
         let mut rets = Vec::new();
-        if let Some(s) = self.adds(decl, slot) {
+        if let Some(s) = self.adds(&k.func, slot) {
             ret_params(&s, own, &mut rets);
         }
         for j in rets {
@@ -178,7 +178,7 @@ impl Linker<'_> {
                 own: None,
             };
             (0..n)
-                .map(|slot| match l.adds(decl, slot) {
+                .map(|slot| match l.adds(&k.func, slot) {
                     Some(t) => l.set(&t, &env),
                     None => CSet::default(),
                 })

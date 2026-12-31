@@ -1,11 +1,12 @@
 //! The bodies link took beyond the program's lowering, each the first time it was asked for:
 //! the fns made of them, the domains they declare and what they give sets.
-use crate::reach::{join_adds, Reached};
+use crate::inputs::Summaries;
+use crate::reach::Reached;
 use crate::Inputs;
 use cpl_ir::ir::{Func, FuncKey};
 use cpl_ir::prog::Program;
 use cpl_ir::whole::Dom;
-use cpl_ty::ty::{DomId, SetAdds, Ty};
+use cpl_ty::ty::{AddedId, BodyOf, DomId, FnId, FnRef, SetTy, Ty};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -26,14 +27,14 @@ impl std::ops::Deref for Body<'_> {
 
 /// Each domain's lowered row, the program's and those of the bodies link took; the bodies link
 /// made of what `bodies` gave; the keys it asked for; what it reached beyond the program's
-/// lowering, in order; and what every body taken gives sets: the top level's, then each body's.
+/// lowering, in order; and each body group taken, by its key, which says what it gives sets.
 #[derive(Default)]
 pub(crate) struct Taken {
     pub(crate) domains: BTreeMap<DomId, Dom>,
     made: BTreeMap<FuncKey, Arc<Func<Ty>>>,
+    groups: BTreeMap<FuncKey, Arc<Reached>>,
     asked: BTreeSet<FuncKey>,
     pub(crate) reached: Vec<FuncKey>,
-    pub(crate) adds: SetAdds,
 }
 
 const fn send_and_sync<T: Send + Sync>() {}
@@ -66,12 +67,27 @@ impl Taken {
 
     /// Takes body `k` as reached: its fns, where the program's lowering did not give them, and
     /// what it declares and gives sets.
-    pub(crate) fn take(&mut self, v: &Inputs, k: &FuncKey, r: &Reached) {
+    pub(crate) fn take(&mut self, v: &Inputs, k: &FuncKey, r: &Arc<Reached>) {
         if v.fns.generic(k).is_none() {
             self.make(r);
             self.reached.push(k.clone());
         }
         self.absorb(v, r);
+        self.groups.insert(k.clone(), r.clone());
+    }
+
+    /// What body `k`'s own group says fn `f`'s body adds to its set `slot`: an instance's
+    /// sets are its own body's, whatever else a job reaches.
+    pub(crate) fn adds(&mut self, v: &Inputs, k: &FuncKey, f: FnId, slot: usize) -> Option<SetTy> {
+        self.body(v, k);
+        self.groups.get(k)?.adds.adds(f, slot)
+    }
+
+    /// The call and slot `AddedAt(c)` names, as the body `c` is in says.
+    pub(crate) fn added_at(&mut self, v: &Inputs, c: AddedId) -> Option<(FnRef, usize)> {
+        let k = group(c.owner, c.copy);
+        self.body(v, &k);
+        self.groups.get(&k)?.adds.added_at(c)
     }
 
     /// Keeps the fns a reached body made.
@@ -81,7 +97,7 @@ impl Taken {
         }
     }
 
-    /// Takes the domains a reached body declares, each with its rows, and what it gives sets.
+    /// Takes the domains a reached body declares, each with its rows.
     pub(crate) fn absorb(&mut self, v: &Inputs, r: &Reached) {
         for (i, dom) in &r.domains {
             if !self.domains.contains_key(i) {
@@ -89,6 +105,16 @@ impl Taken {
             }
             self.domains.insert(i.clone(), dom.clone());
         }
-        join_adds(&mut self.adds, &r.adds);
+    }
+}
+
+/// The key of the body group made in `owner`'s copy `copy`, which holds its lambdas and the
+/// calls its sets name.
+pub(crate) fn group(owner: BodyOf, copy: u64) -> FuncKey {
+    match owner {
+        BodyOf::Fn(g) if copy == 0 => FuncKey::Decl(g),
+        BodyOf::Fn(g) => FuncKey::Ctx(g, copy),
+        BodyOf::Top(_) => FuncKey::Main,
+        BodyOf::Const(c) => FuncKey::Const(c),
     }
 }

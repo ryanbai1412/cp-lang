@@ -192,3 +192,36 @@ fn a_globals_set_is_what_every_body_puts_there_in_each_job() {
     assert_eq!(run.len(), 2, "{run:?}");
     assert_eq!(run, lambdas(cpl_base::build::RootSet::Callable));
 }
+
+/// A context copy's result set is what its own body adds there, as the body group it is checked
+/// in says, not a join of every copy of its fn the job reached: `ap` is linked once for each
+/// copy of `adder`, each holding only the lambda that copy makes.
+#[test]
+fn a_context_copys_sets_are_its_own_bodys() {
+    let src = "fn adder(n: Int) -> Int -> Int uses checks:\n    (y: Int) => y + n\n\nfn ap(f: Int -> Int) -> Int:\n    f(1)\n\nlet a = adder(1)\nprint(ap(a))\nwith checks(bounds: off):\n    let b = adder(2)\n    print(ap(b))\n";
+    let (db, root) = alone(src, &Roots::std());
+    let build = Build::program(None, Checks::CHECKED);
+    let f = crate::found::found(&db, &root, &build, Some(false)).unwrap();
+    let p = f.linked.expect("linked");
+    assert!(p.errors.is_empty(), "{:?}", p.errors);
+    let copy = |k: &cpl_ir::prog::InstKey| match &k.func {
+        ir::FuncKey::Lambda(id) => Some(id.copy),
+        _ => None,
+    };
+    let held = |k: &cpl_ir::prog::InstKey| {
+        let copies = k.sets.iter().flatten().filter_map(copy);
+        copies.collect::<std::collections::BTreeSet<_>>()
+    };
+    let aps: Vec<_> = (p.index.keys())
+        .filter(|k| matches!(k.func, ir::FuncKey::Decl(_)) && !k.sets.is_empty())
+        .map(held)
+        .collect();
+    assert!(aps.iter().all(|h| h.len() == 1), "{aps:?}");
+    assert_eq!(
+        aps.iter()
+            .flatten()
+            .collect::<std::collections::BTreeSet<_>>()
+            .len(),
+        2
+    );
+}

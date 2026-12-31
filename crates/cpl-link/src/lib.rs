@@ -669,10 +669,10 @@ impl Linker<'_> {
             k.func = self.v.bodies.masked(&c);
         }
     }
-    /// What `f`'s body adds to its set `slot`.
-    fn adds(&mut self, f: FnId, slot: usize) -> Option<SetTy> {
-        self.body(&FuncKey::Decl(f));
-        self.cache.taken.adds.adds(f, slot)
+    /// What the body of instance `k`, of a fn, adds to its set `slot`.
+    fn adds(&mut self, k: &FuncKey, slot: usize) -> Option<SetTy> {
+        let f = k.decl()?;
+        self.cache.taken.adds(&self.v, k, f, slot)
     }
     /// An impl's fn takes the sets its caller passes for its result after the impl's own.
     fn with_ret_sets(&self, k: &mut InstKey, ret: Vec<CSet>) {
