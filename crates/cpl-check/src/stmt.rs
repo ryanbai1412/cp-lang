@@ -1318,19 +1318,7 @@ impl<'a> Infer<'a> {
                     self.lend_stmt(&p, span, out)
                 }
             }
-            next::Stmt::Assert(a) => {
-                let Some(c) = a.cond() else {
-                    return;
-                };
-                let c = self.bool_cond(&c);
-                let text = a.message().map(|m| (assert::assert_text(&m), m));
-                let built = match &text {
-                    Some((None, m)) => self.failed_with(m, span).map(Box::new),
-                    Some((Some(_), _)) | None => None,
-                };
-                let msg = (text.and_then(|(t, _)| t)).unwrap_or_else(|| "assertion failed".into());
-                out.push(TStmt::Assert(c, msg, span, CheckKind::Assert, built));
-            }
+            next::Stmt::Assert(a) => self.assert_stmt(a, span, out),
             // Only a block's last line gives its value (R01.6.5): a statement `if` drops its
             // arms' values, so they need not agree.
             next::Stmt::If(i) => {

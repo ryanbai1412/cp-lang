@@ -272,21 +272,24 @@ decorators! {
 }
 
 /// A member a language role's trait declares, which the compiler reaches by this variant, its
-/// spelling kept here once (R11.6.1): `@role(memo_table)`'s `get` and `set` (R06.4.1).
+/// spelling kept here once (R11.6.1): `@role(memo_table)`'s `get` and `set` (R06.4.1), and
+/// `@role(indexed)`'s `keys`, which a key test `assert i in s.keys` reads (R09.3.10).
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
 pub enum RoleMember {
     MemoGet,
     MemoSet,
+    Keys,
 }
 
 impl RoleMember {
-    pub const ALL: [RoleMember; 2] = [RoleMember::MemoGet, RoleMember::MemoSet];
+    pub const ALL: [RoleMember; 3] = [RoleMember::MemoGet, RoleMember::MemoSet, RoleMember::Keys];
 
     /// The `@role(name)` whose trait declares it, and its name there.
     pub fn spelling(self) -> (&'static str, &'static str) {
         match self {
             RoleMember::MemoGet => ("memo_table", "get"),
             RoleMember::MemoSet => ("memo_table", "set"),
+            RoleMember::Keys => ("indexed", "keys"),
         }
     }
 }

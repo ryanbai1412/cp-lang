@@ -7955,7 +7955,7 @@ core-09/assert-of-only-a-key-test-traps-as-an-index.cp	check	next	pass
 core-09/assert-of-only-a-key-test-traps-as-an-index.cp	run	canonical	pass	
 core-09/assert-of-only-a-key-test-traps-as-an-index.cp	run	cpp	pass	
 core-09/assert-of-only-a-key-test-traps-as-an-index.cp	run	engine	pass	
-core-09/assert-of-only-a-key-test-traps-as-an-index.cp	run	interp	wrong-trap	wanted R0101 on line 4, got: trap: R0401: line 4: assertion failed
+core-09/assert-of-only-a-key-test-traps-as-an-index.cp	run	interp	pass	
 core-09/assert-passes.cp	check	next	pass	
 core-09/assert-passes.cp	run	canonical	pass	
 core-09/assert-passes.cp	run	cpp	pass	

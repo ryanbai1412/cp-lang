@@ -32,7 +32,7 @@
 "crates/cpl-check/src/member.rs" = 1425
 "crates/cpl-check/src/pattern.rs" = 1100
 "crates/cpl-check/src/range.rs" = 1075
-"crates/cpl-check/src/stmt.rs" = 1775
+"crates/cpl-check/src/stmt.rs" = 1750
 "crates/cpl-check/src/unify.rs" = 1350
 "crates/cpl-cpp/src/lib.rs" = 850
 "crates/cpl-driver/src/lib.rs" = 975
@@ -82,7 +82,7 @@
 "crates/cpl-check/src/stmt.rs::entries" = 90
 "crates/cpl-check/src/stmt.rs::let_else" = 90
 "crates/cpl-check/src/stmt.rs::let_parts" = 100
-"crates/cpl-check/src/stmt.rs::stmt_kind" = 120
+"crates/cpl-check/src/stmt.rs::stmt_kind" = 110
 "crates/cpl-check/src/synth.rs::synth_body" = 120
 "crates/cpl-check/src/variants.rs::construct" = 90
 "crates/cpl-check/src/variants.rs::match_" = 110
