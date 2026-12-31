@@ -166,7 +166,6 @@ fn gate(root: &Path, files: &BTreeSet<String>, base: Option<&str>) -> bool {
         let arch = s.spawn(|| {
             timed(|| policy(root) && crate::arch::check(root, base, base.is_none(), false))
         });
-        let mut ok = true;
         let rs: Vec<&str> = (files.iter())
             .filter(|f| f.ends_with(".rs") && root.join(f).is_file())
             .map(String::as_str)
@@ -174,7 +173,9 @@ fn gate(root: &Path, files: &BTreeSet<String>, base: Option<&str>) -> bool {
         if !rs.is_empty() {
             let mut args = vec!["--check", "--edition", "2021"];
             args.extend(rs.iter().copied());
-            ok &= step("rustfmt", || crate::run(root, "rustfmt", &args));
+            if !step("rustfmt", || crate::run(root, "rustfmt", &args)) {
+                return false;
+            }
         }
         let touched = touched(root, files);
         if !touched.is_empty() {
@@ -183,15 +184,17 @@ fn gate(root: &Path, files: &BTreeSet<String>, base: Option<&str>) -> bool {
                 args.extend(["-p", c.as_str()]);
             }
             args.extend(["--", "-D", "warnings"]);
-            ok &= step("clippy", || crate::run(root, "cargo", &args));
+            if !step("clippy", || crate::run(root, "cargo", &args)) {
+                return false;
+            }
         }
         let crates = affected(root, files);
-        if crates.is_empty() {
+        let ok = if crates.is_empty() {
             // Editor fixtures can change independently of the Rust crates.
-            ok &= cases(root, files, &crates);
+            cases(root, files, &crates)
         } else {
-            ok &= nextest(root, &crates, || cases(root, files, &crates));
-        }
+            nextest(root, &crates, || cases(root, files, &crates))
+        };
         let (arch_ok, took) = arch.join().unwrap_or((false, 0.0));
         report("arch (beside the rest)", arch_ok, took);
         ok && arch_ok
