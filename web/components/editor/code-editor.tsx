@@ -64,16 +64,17 @@ function span(from: number, to: number, text: string): { from: number; to: numbe
 export function toCmDiagnostics(placed: Placed[], text: string, head = 0): CmDiagnostic[] {
   return placed
     .filter((p) => p.from >= head)
-    .map(({ from, to, diagnostic: d }) => {
+    .map(({ from, to, diagnostic: d, fixes }) => {
       const s = severity(d);
       return {
         ...span(from - head, to - head, text),
         severity: s === 'note' ? 'info' : s,
         source: d.code,
         message: d.message,
-        actions: /^[EWR]\d{4}$/.test(d.code)
-          ? [{ name: 'Why?', apply: () => window.open(`/errors/${d.code}`, '_blank', 'noopener') }]
-          : [],
+        actions: [
+          ...(fixes ?? []).map((f) => ({ name: f.title, apply: f.apply })),
+          ...(/^[EWR]\d{4}$/.test(d.code) ? [{ name: 'Why?', apply: () => window.open(`/errors/${d.code}`, '_blank', 'noopener') }] : []),
+        ],
       };
     });
 }

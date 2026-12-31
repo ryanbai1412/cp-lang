@@ -18,6 +18,8 @@ export interface Placed {
   from: number;
   to: number;
   diagnostic: LspDiagnostic;
+  /** Its quick fixes, each applied by a button on the diagnostic. */
+  fixes?: { title: string; apply: () => void }[];
 }
 
 // One change sent for a document: `[from, to)` of the text before it became `length` long.

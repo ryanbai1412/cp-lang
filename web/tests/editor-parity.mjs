@@ -63,6 +63,20 @@ for (let i = 0; i < 30 && !formatted.startsWith("let x = 1"); i++) {
 }
 if (!formatted.startsWith("let x = 1")) fails.push(`Format: got ${JSON.stringify(formatted)}`);
 
+// A diagnostic's quick fix is a button on it: an std name used without its `use` gets one.
+await reset("domain V = 0..3\nlet g: [V]List<V> = [[1], [0, 2], [1]]\nprint(odd_cycle(g) == None)");
+const fix = page.locator(".cm-diagnosticAction", { hasText: "add `use std.graph.{odd_cycle}`" }).first();
+for (let i = 0; i < 40 && !(await fix.isVisible()); i++) {
+  await page.locator(".cm-lintRange-error").first().hover().catch(() => {});
+  await page.waitForTimeout(250);
+}
+if (await fix.isVisible()) {
+  await fix.click();
+  await page.waitForTimeout(300);
+  const fixed = await text();
+  if (!fixed.startsWith("use std.graph.{odd_cycle}\n")) fails.push(`add-import button: got ${JSON.stringify(fixed)}`);
+} else fails.push("add-import button: no `add use` button on the unknown name");
+
 if (errors.length) fails.push(`page errors: ${errors.join("; ")}`);
 for (const f of fails) console.error(`editor-parity: ${f}`);
 console.log(`editor-parity: ${fails.length ? "FAIL" : "ok"}`);

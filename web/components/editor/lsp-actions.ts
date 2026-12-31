@@ -23,7 +23,7 @@ import {
   type ViewUpdate,
   ViewPlugin,
 } from "@codemirror/view";
-import { capabilities } from "@/lib/lsp";
+import { capabilities, type Placed } from "@/lib/lsp";
 
 type Position = { line: number; character: number };
 type Range = { start: Position; end: Position };
@@ -185,7 +185,7 @@ export function formatDocument(view: EditorView): boolean {
   return !!f;
 }
 
-export function lspActions(lsp: Lsp): { extension: Extension } {
+export function lspActions(lsp: Lsp): { extension: Extension; fixes: (view: EditorView, placed: Placed[]) => Promise<Placed[]> } {
   const at = (view: EditorView, pos = view.state.selection.main.head) => ({ position: lsp.toLsp(view, pos) });
   const span = (view: EditorView, r: Range) => {
     const from = lsp.fromLsp(view, r.start);
@@ -267,6 +267,33 @@ export function lspActions(lsp: Lsp): { extension: Extension } {
       detail: a.kind,
       run: () => apply(lsp, view, editsFor(lsp.uri(view), a.edit!), { userEvent: "codeAction" }),
     })));
+  }
+
+  // Every diagnostic's quick fixes, as buttons on it: the document's actions, each matched to
+  // its diagnostic by the index the server publishes as `data`. A button applies only to the
+  // text it was computed for; an edit since then brings new diagnostics and new buttons.
+  type Action = { title: string; edit?: WorkspaceEdit; diagnostics?: { data?: unknown }[] };
+  async function fixes(view: EditorView, placed: Placed[]): Promise<Placed[]> {
+    if (!lsp.editable || !placed.length) return placed;
+    const doc = view.state.doc;
+    const got = await lsp.request<Action[]>(view, "textDocument/codeAction", {
+      range: { start: { line: 0, character: 0 }, end: lsp.toLsp(view, doc.length) },
+      context: { diagnostics: [], only: ["quickfix"] },
+    });
+    const of = new Map<unknown, { title: string; apply: () => void }[]>();
+    for (const a of got ?? []) {
+      const i = a.diagnostics?.[0]?.data;
+      const edits = editsFor(lsp.uri(view), a.edit ?? null);
+      if (i === undefined || !edits.length) continue;
+      const run = () => {
+        if (view.state.doc.eq(doc)) apply(lsp, view, edits, { userEvent: "codeAction" });
+      };
+      of.set(i, [...(of.get(i) ?? []), { title: a.title, apply: run }]);
+    }
+    return placed.map((p) => {
+      const fixes = of.get((p.diagnostic as { data?: unknown }).data);
+      return fixes ? { ...p, fixes } : p;
+    });
   }
 
   // Shift+Alt+F: `cpl fmt` on the whole file.
@@ -384,5 +411,5 @@ export function lspActions(lsp: Lsp): { extension: Extension } {
       ".cm-sem-readonly": { fontWeight: "500" },
     }),
   ];
-  return { extension };
+  return { extension, fixes };
 }
