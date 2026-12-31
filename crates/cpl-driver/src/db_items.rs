@@ -673,8 +673,8 @@ impl views::Methods for DbItems<'_> {
         })
     }
     fn shaped(&self, s: StructId, name: Sym) -> &[FnId] {
-        self.read(Read::MethodsShaped(s, name));
-        <Decls as views::Methods>::shaped(self.whole(), s, name)
+        let row = views::Items::s(self, s);
+        row.shaped.get(&name).map_or(&[], Vec::as_slice)
     }
     fn traits_declaring(&self, name: Sym) -> Vec<TraitId> {
         self.answer(Read::MethodsTraitsDeclaring(name), |w| {
@@ -687,9 +687,10 @@ impl views::Methods for DbItems<'_> {
         })
     }
     fn trait_fns(&self, tr: TraitId) -> Vec<(Sym, FnId)> {
-        self.answer(Read::MethodsTraitFns(tr), |w| {
-            <Decls as views::Methods>::trait_fns(w, tr)
-        })
+        let row = views::Items::t(self, tr);
+        let mut fns: Vec<_> = row.methods.iter().map(|(&n, &m)| (n, m)).collect();
+        fns.sort_by_key(|&(_, m)| views::Items::f(self, m).at);
+        fns
     }
 }
 
