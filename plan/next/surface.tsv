@@ -583,6 +583,7 @@ crates/cpl-items/src/decls.rs	use members::{method_for, self_fits, shaped_member
 crates/cpl-items/src/decls.rs	use overload::{
 crates/cpl-items/src/decls.rs	use probe::Probe
 crates/cpl-items/src/decls.rs	use shapes::Shape
+crates/cpl-items/src/decls.rs	use signature::{FnFacts, ItemRows, Signature, StructFacts, TraitFacts}
 crates/cpl-items/src/decls.rs	use tyconv::{
 crates/cpl-items/src/decls/alias_where.rs	struct AliasWhere
 crates/cpl-items/src/decls/attr_rules.rs	fn built
@@ -667,6 +668,11 @@ crates/cpl-items/src/decls/read.rs	fn read_module
 crates/cpl-items/src/decls/read.rs	struct ModuleRead
 crates/cpl-items/src/decls/read.rs	use super::collect::prepare_read
 crates/cpl-items/src/decls/shapes.rs	struct Shape
+crates/cpl-items/src/decls/signature.rs	struct FnFacts
+crates/cpl-items/src/decls/signature.rs	struct ItemRows
+crates/cpl-items/src/decls/signature.rs	struct Signature
+crates/cpl-items/src/decls/signature.rs	struct StructFacts
+crates/cpl-items/src/decls/signature.rs	struct TraitFacts
 crates/cpl-items/src/decls/tyconv.rs	fn alias_type
 crates/cpl-items/src/decls/tyconv.rs	fn body_type
 crates/cpl-items/src/decls/tyconv.rs	fn prim_type

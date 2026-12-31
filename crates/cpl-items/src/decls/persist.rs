@@ -1,9 +1,10 @@
 //! How a declaration row is written to a library artifact (items.md A3; std-artifact.md
 //! section 7): every row type and what it holds, field by field, beside one another.
+use super::{Absent, FnFacts, StructFacts, TraitFacts};
 use super::{
     AliasDecl, AliasId, Body, ConstId, ContextDecl, ContextId, CoreType, CtxField, FieldBound,
-    FnDecl, ImplDecl, LibConst, ModId, Named, Owner, Param, Reject, SelfMode, Shape, StructDecl,
-    TopRange, TopValue, TraitDecl, TraitRef, TypeName, Unimplemented,
+    FnDecl, ImplDecl, LibConst, ModId, Named, Owner, Param, Reject, SelfMode, Shape, Signature,
+    StructDecl, TopRange, TopValue, TraitDecl, TraitRef, TypeName, Unimplemented,
 };
 use crate::synth::SynthBody;
 use cpl_persist::persist;
@@ -245,3 +246,41 @@ persist!(
         Laws { laws, keys, of },
     }
 );
+persist!(Signature {
+    fns,
+    structs,
+    traits,
+    impls,
+    consts,
+    contexts,
+    aliases,
+    misdeclared,
+});
+persist!(FnFacts {
+    rejected_body,
+    refused,
+    domain_params,
+    ordered_params,
+    coercion,
+    view,
+    from_op,
+    ops,
+    pattern,
+    input,
+    test,
+    interactor,
+    index,
+    fresh_slots,
+    ret_hole,
+    memo_clear,
+    free_form,
+    errors,
+});
+persist!(StructFacts {
+    sets,
+    defaults,
+    arity,
+    errors
+});
+persist!(TraitFacts { absent, errors });
+persist!(Absent { never, of });

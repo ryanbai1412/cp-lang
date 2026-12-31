@@ -1,0 +1,194 @@
+//! An item's signature (items.md I6): the rows it declares, each by its id, with the facts its
+//! own attributes write and its own diagnostics. Its rows name syntax by node, so two
+//! databases' signatures of one item are equal, and an edit inside another item leaves it equal.
+use std::collections::BTreeMap;
+
+use cpl_base::ids::{ItemId, Numbered, SourceId};
+use cpl_base::show::{Names, Show, Shown};
+
+use super::layer::Keyed;
+use super::{
+    Absent, AliasDecl, AliasId, ConstId, ContextDecl, ContextId, Decls, FnDecl, FnId, ImplDecl,
+    ImplId, LibConst, StructDecl, StructId, TraitDecl, TraitId,
+};
+use crate::diag::Msg;
+use crate::sym::Sym;
+use crate::ty::Ty;
+
+#[derive(Clone, PartialEq, Default)]
+pub struct Signature {
+    pub fns: Vec<(FnId, FnDecl, FnFacts)>,
+    pub structs: Vec<(StructId, StructDecl, StructFacts)>,
+    pub traits: Vec<(TraitId, TraitDecl, TraitFacts)>,
+    pub impls: Vec<(ImplId, ImplDecl)>,
+    pub consts: Vec<(ConstId, LibConst)>,
+    pub contexts: Vec<(ContextId, ContextDecl)>,
+    pub aliases: Vec<(AliasId, AliasDecl)>,
+    pub misdeclared: Vec<(SourceId, cpl_diag::Code, String)>,
+}
+
+/// What a fn's own attributes and checks write of it beside its row, each `Decls` table's entry.
+#[derive(Clone, PartialEq, Default)]
+pub struct FnFacts {
+    pub rejected_body: bool,
+    pub refused: bool,
+    pub domain_params: Option<Vec<usize>>,
+    pub ordered_params: Option<Vec<usize>>,
+    pub coercion: bool,
+    pub view: bool,
+    pub from_op: bool,
+    pub ops: Vec<Sym>,
+    pub pattern: bool,
+    pub input: bool,
+    pub test: Option<SourceId>,
+    pub interactor: Option<SourceId>,
+    pub index: bool,
+    pub fresh_slots: Option<Vec<usize>>,
+    pub ret_hole: bool,
+    pub memo_clear: Option<FnId>,
+    pub free_form: Option<(TraitId, Sym)>,
+    pub errors: Vec<Msg>,
+}
+
+#[derive(Clone, PartialEq, Default)]
+pub struct StructFacts {
+    pub sets: Option<usize>,
+    pub defaults: Option<Vec<Option<Ty>>>,
+    pub arity: Option<Vec<(StructId, usize)>>,
+    pub errors: Vec<Msg>,
+}
+
+#[derive(Clone, PartialEq, Default)]
+pub struct TraitFacts {
+    pub absent: Vec<Absent>,
+    pub errors: Vec<Msg>,
+}
+
+/// Which rows each item declares, in the order they were built.
+#[derive(Clone, PartialEq, Eq, Default)]
+pub struct ItemRows(BTreeMap<ItemId, Rows>);
+
+#[derive(Clone, PartialEq, Eq, Default)]
+struct Rows {
+    fns: Vec<FnId>,
+    structs: Vec<StructId>,
+    traits: Vec<TraitId>,
+    impls: Vec<ImplId>,
+    consts: Vec<ConstId>,
+    contexts: Vec<ContextId>,
+    aliases: Vec<AliasId>,
+}
+
+fn rows_of<I: Numbered, T>(
+    k: &Keyed<I, T>,
+    rows: &mut BTreeMap<ItemId, Rows>,
+    pick: fn(&mut Rows) -> &mut Vec<I>,
+) {
+    for i in k.ids() {
+        pick(rows.entry(k.key(i).item.clone()).or_default()).push(i);
+    }
+}
+
+fn picked<I: Numbered, T: Clone>(k: &Keyed<I, T>, ids: &[I]) -> Vec<(I, T)> {
+    ids.iter().map(|&i| (i, k[i].clone())).collect()
+}
+
+impl ItemRows {
+    pub fn of(d: &Decls) -> ItemRows {
+        let mut rows = BTreeMap::new();
+        rows_of(&d.fns, &mut rows, |r| &mut r.fns);
+        rows_of(&d.structs, &mut rows, |r| &mut r.structs);
+        rows_of(&d.traits, &mut rows, |r| &mut r.traits);
+        rows_of(&d.impls, &mut rows, |r| &mut r.impls);
+        rows_of(&d.consts, &mut rows, |r| &mut r.consts);
+        rows_of(&d.contexts, &mut rows, |r| &mut r.contexts);
+        rows_of(&d.aliases, &mut rows, |r| &mut r.aliases);
+        ItemRows(rows)
+    }
+
+    /// Every item that declares a row, in item order.
+    pub fn items(&self) -> impl Iterator<Item = &ItemId> {
+        self.0.keys()
+    }
+
+    /// `item`'s rows in `d`, which these were read from; none if it declares none.
+    pub fn signature(&self, d: &Decls, item: &ItemId) -> Signature {
+        let Some(r) = self.0.get(item) else {
+            return Signature::default();
+        };
+        let fns = r.fns.iter().map(|&f| (f, d.fns[f].clone(), fn_facts(d, f)));
+        let structs = r.structs.iter().map(|&s| {
+            let facts = StructFacts {
+                sets: d.struct_sets.get(&s).copied(),
+                defaults: d.struct_defaults.get(&s).cloned(),
+                arity: d.struct_arity.get(&s).cloned(),
+                errors: d.item_errors.structs.get(&s).cloned().unwrap_or_default(),
+            };
+            (s, d.structs[s].clone(), facts)
+        });
+        let traits = r.traits.iter().map(|&t| {
+            let facts = TraitFacts {
+                absent: d.absent.iter().filter(|a| a.of == t).cloned().collect(),
+                errors: d.item_errors.traits.get(&t).cloned().unwrap_or_default(),
+            };
+            (t, d.traits[t].clone(), facts)
+        });
+        Signature {
+            fns: fns.collect(),
+            structs: structs.collect(),
+            traits: traits.collect(),
+            impls: picked(&d.impls, &r.impls),
+            consts: picked(&d.consts, &r.consts),
+            contexts: picked(&d.contexts, &r.contexts),
+            aliases: picked(&d.aliases, &r.aliases),
+            misdeclared: (d.misdeclared.iter())
+                .filter(|(at, ..)| at.item == *item)
+                .cloned()
+                .collect(),
+        }
+    }
+}
+
+fn fn_facts(d: &Decls, f: FnId) -> FnFacts {
+    let at = |v: &[(FnId, SourceId)]| v.iter().find(|(g, _)| *g == f).map(|(_, s)| s.clone());
+    FnFacts {
+        rejected_body: d.rejected_bodies.contains(&f),
+        refused: d.refused_fns.contains(&f),
+        domain_params: d.domain_params.get(&f).cloned(),
+        ordered_params: d.ordered_params.get(&f).cloned(),
+        coercion: d.coercions.contains(&f),
+        view: d.view_fns.contains(&f),
+        from_op: d.from_op.contains(&f),
+        ops: (d.op_fns.iter())
+            .filter(|(_, g)| *g == f)
+            .map(|(o, _)| *o)
+            .collect(),
+        pattern: d.pattern_fns.contains(&f),
+        input: d.input_fns.contains(&f),
+        test: at(&d.test_fns),
+        interactor: at(&d.interactor_fns),
+        index: d.index_fns.contains(&f),
+        fresh_slots: (d.fresh_slots.iter())
+            .find(|(g, _)| *g == f)
+            .map(|(_, s)| s.clone()),
+        ret_hole: d.ret_holes.contains(&f),
+        memo_clear: d.memo_clears.get(&f).copied(),
+        free_form: d.free_forms.get(&f).copied(),
+        errors: d.item_errors.fns.get(&f).cloned().unwrap_or_default(),
+    }
+}
+
+impl Show for Signature {
+    fn show(&self, _: &dyn Names, out: &mut Shown) {
+        out.count("fns", self.fns.len());
+        out.count("structs", self.structs.len());
+        out.count("traits", self.traits.len());
+        out.count("impls", self.impls.len());
+    }
+}
+
+impl Show for ItemRows {
+    fn show(&self, _: &dyn Names, out: &mut Shown) {
+        out.count("items", self.0.len());
+    }
+}

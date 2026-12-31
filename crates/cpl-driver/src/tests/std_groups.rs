@@ -177,3 +177,31 @@ fn every_std_row_reads_back_as_written() {
     trip(d.top_values.iter().cloned());
     assert_eq!(trip(std::iter::once(d.syntax.clone())), 1);
 }
+
+/// Every std item's signature reads back as written, and together they hold every row.
+#[test]
+fn every_std_signature_reads_back_as_written() {
+    let db = crate::tests::warm();
+    let (mods, reads, records) = crate::front::std_reads(&db).unwrap();
+    let whole = cpl_items::decls::read::prepare_read(&mods, &reads, &records, 0);
+    let d = &whole.d;
+    let rows = cpl_items::decls::ItemRows::of(d);
+    let (mut fns, mut structs, mut impls) = (0, 0, 0);
+    for item in rows.items() {
+        let sig = rows.signature(d, item);
+        (fns, structs, impls) = (
+            fns + sig.fns.len(),
+            structs + sig.structs.len(),
+            impls + sig.impls.len(),
+        );
+        let bytes = cpl_persist::single(sig.clone()).expect("encodes");
+        assert!(
+            cpl_persist::read_single(&bytes).expect("decodes") == Some(sig),
+            "{item:?}"
+        );
+    }
+    assert_eq!(
+        (fns, structs, impls),
+        (d.fns.len(), d.structs.len(), d.impls.len())
+    );
+}
