@@ -679,6 +679,15 @@ The checker's K8 (check.md section 8) is I3–I6. The library artifact is specif
   broken by `trait_head(tr)` (generics, defaults, associated names, syntax only) beside the
   trait's signature; overload joins and place pairs are `module_index` facts (3), not a fn's;
   derived impls' rounds are (2e); `made` stamps are deleted.
+- (o) A fn's fresh domains (12-31): the ones its result names, `domain C` binders and `_` holes
+  in a struct's domain place, are numbered by the fn's own slots: binders in written order, then
+  holes in the result's pre-order, after its item's earlier fns' (all syntax), so no `dom_made`
+  counter crosses items or passes. Whether a `_` is in a domain place reads other structs'
+  bounds and fields and every `Domain` impl, so a hole is not filled in `signature(item)` (whose
+  `impls(scope)` fold would read it back): the signature keeps `Ty::Hole` and its `ret_hole`
+  fact, and a per-fn query `fn_ret(f)` over `struct_head`s and `impls(scope)` fills it (no
+  body read). Every reader of a fn's result reads `fn_ret`; `Ret`, which fills an omitted
+  result from the body, starts from it.
 
 ## 8. Alternatives
 
