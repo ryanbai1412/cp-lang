@@ -27,6 +27,7 @@ mod links;
 mod loopbench;
 mod metrics;
 mod perfdiff;
+mod prof;
 mod req;
 mod rules;
 mod runbin;
@@ -46,6 +47,7 @@ use std::process::ExitCode;
 
 const USAGE: &str = "usage: cargo xtask <command>
   arch [--base REV] [--fix] [--seed]   static architecture checks against arch-allow.toml
+  arch --near | --staged               what is within a tenth of its size cap | check the index
   check [--wall]                       the local fast gate: arch --fix, rustfmt, affected tests;
                                        --wall times its worst warm case against the 60 s budget
   cases [--changed] [--cxx] [--bless] [PART..]
@@ -71,6 +73,7 @@ const USAGE: &str = "usage: cargo xtask <command>
   gap [--fix]                          plan/next/gap.md's crate line counts, measured
   front [--record]                     the corpus's release front-end p95 and max against budget
   land                                 rebase on origin/main, arch --base origin/main, push
+  prof -p PKG FILTER                   the filtered tests under perf record -g, hottest fns
   evidence [--days N]                  the last N days' `Class:` trailers per failure class, a
                                        todo for a recurring class no built check covers (JSON lines)
   commit-msg FILE                      the commit-msg hook's check: a `fix` commit names its class
@@ -151,6 +154,7 @@ fn main() -> ExitCode {
         Some("gap") => gap::main(&root, rest),
         Some("front") => front::main(&root, rest),
         Some("land") => land::main(&root, rest),
+        Some("prof") => prof::main(&root, rest),
         Some("req") => req::main(&root, rest),
         Some("signals") => signals::main(&root, rest),
         Some("exit") => exit::main(&root, rest),

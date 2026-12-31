@@ -93,3 +93,12 @@ edit -> cargo xtask check (≤60 s) -> git commit -m "area: summary" (hook ≤3 
 If `xtask check` reports an arch violation, fix the code. If it reports a
 conformance regression, fix it or revert. Do not edit `arch-allow.toml`
 upward; CI rejects it.
+
+When a test or suite is slow, `cargo xtask prof -p PKG FILTER` runs the
+tests the nextest filterset picks under `perf record -g`, built in the
+`profiling` profile (release speed, line tables, frame pointers), and prints
+the hottest functions; `cargo xtask arch --near` lists what is within a tenth
+of its size cap before a commit hits it.
+
+Starting a workflow by hand (`gh workflow run nightly.yml --ref main`)
+needs a token with `actions: write`; the default `gh` login token gets 403.
