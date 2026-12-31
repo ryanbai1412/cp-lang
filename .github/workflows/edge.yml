@@ -37,14 +37,24 @@ jobs:
       - uses: ./.github/actions/setup-rust
         with:
           shared-key: edge-${{ matrix.target }}
+          just: false
+          add: target add ${{ matrix.target }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Build a static Linux executable
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y musl-tools
+          CC=musl-gcc cargo build --locked --release --target "$TARGET" -p cpl-cli
+          file "target/$TARGET/release/cpl" | grep -E 'statically linked|static-pie linked'
       - name: Build the native compiler
+        if: runner.os != 'Linux'
         shell: bash
         run: |
           rustc -vV | grep -Fx "host: $TARGET"
-          cargo build --locked --release -p cpl-cli
+          cargo build --locked --release --target "$TARGET" -p cpl-cli
       - name: Install from the archive and run sample programs
         run: python scripts/edge.py package
       - uses: actions/upload-artifact@v4

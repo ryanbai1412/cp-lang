@@ -42,6 +42,11 @@ class Edge(unittest.TestCase):
             paths = edge.manifest(sha)
             metadata = json.loads(Path("packages/latest.json").read_text())
             self.assertEqual(set(metadata["assets"]), edge.TARGETS.keys())
+            for arch in ("x86_64", "aarch64"):
+                self.assertIn(f"{arch}-unknown-linux-musl", metadata["assets"])
+                self.assertIn(f"{arch}-apple-darwin", metadata["assets"])
+            self.assertIn("x86_64-pc-windows-msvc", metadata["assets"])
+            self.assertEqual(metadata["toolchain"], f"edge-{sha}")
             self.assertEqual(metadata["commit"], sha)
             with self.assertRaises(ValueError):
                 edge.manifest("b" * 40)

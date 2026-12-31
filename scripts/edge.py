@@ -1,5 +1,6 @@
 """Package, install and exercise the exact compiler archives offered on edge."""
 import hashlib
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -12,8 +13,10 @@ import tomllib
 from promotion import api, check, gh
 
 TARGETS = {
-    "x86_64-unknown-linux-gnu": "ubuntu-latest",
+    "x86_64-unknown-linux-musl": "ubuntu-latest",
+    "aarch64-unknown-linux-musl": "ubuntu-24.04-arm",
     "aarch64-apple-darwin": "macos-15",
+    "x86_64-apple-darwin": "macos-15-intel",
     "x86_64-pc-windows-msvc": "windows-latest",
 }
 
@@ -74,7 +77,9 @@ def manifest(sha):
             raise ValueError(f"{path}: bytes, version or revision changed after smoke test")
         assets[target] = dict(file=path.name, sha256=data["sha256"], size=path.stat().st_size)
         paths.append(path)
-    meta = dict(channel="edge", version=version(sha), commit=sha, assets=assets)
+    meta = dict(channel="edge", version=version(sha), commit=sha, assets=assets,
+                toolchain=f"edge-{sha}", tags=[f"edge-{sha}"],
+                date=datetime.now(timezone.utc).date().isoformat())
     index = Path("packages/latest.json")
     index.write_text(json.dumps(meta, indent=2) + "\n")
     sums = Path("packages/SHA256SUMS")
@@ -90,6 +95,15 @@ def select():
         return
     candidate = max(runs, key=lambda r: r["run_number"])
     sha = candidate["head_sha"]
+    # During a packaging change, a conformance result can wake the new
+    # publisher before any builds include the new target set.
+    if sha != os.environ["GITHUB_SHA"]:
+        subprocess.run(["git", "fetch", "--quiet", "--depth=1", "--no-tags", "origin", sha], check=True)
+        changed = subprocess.check_output(["git", "diff", "--name-only", sha, "HEAD", "--",
+                                           "scripts/edge.py", ".github/workflows/edge.yml", "Cargo.toml"])
+        if changed:
+            print("Waiting for a compiler built with the current packaging rules")
+            return
     if api(f"compare/{sha}...main")["status"] not in ("ahead", "identical"):
         sys.exit("Compiler build is outside main history")
     reason = check()
@@ -138,7 +152,7 @@ def main(args):
     if args == ["package"]:
         target = os.environ["TARGET"]
         binary = "cpl.exe" if "windows" in target else "cpl"
-        package(target, sha, Path("target/release") / binary)
+        package(target, sha, Path("target") / target / "release" / binary)
     elif args == ["select"]:
         select()
     elif args == ["publish"]:
