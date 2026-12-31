@@ -264,7 +264,8 @@ library or by this spec:
   a struct or an enum: from a built-in type, such as `Int` to a unit struct,
   the use stays E0302 and converts explicitly (decision 692). A `@coerce` fn
   also applies at a member or an operator its struct lacks: `e.to` and
-  `e + 1` read through it when the struct has no member `to` and no `+`.
+  `e + 1` read through it when the struct has no member `to` and no `+`,
+  and so does a range's end that is no endpoint: `a.max()!..=a.sum()`.
   It goes one step only, and the struct's own members come first
   (decision 750). Beneath a `?` it applies at `??` and at a
   comparison: `a.max() ?? 0` and `a.max() == Some(3)` read the optional

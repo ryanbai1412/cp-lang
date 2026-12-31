@@ -18,6 +18,14 @@ impl Infer<'_> {
         let to = self.new_ty(VarKind::TypeArg(Generic::Fn(f), 0), e.span);
         Ok(self.coerce_by(f, e, &to))
     }
+    /// A range's end that is no endpoint, read through its struct's `@coerce` fn:
+    /// `a.max()!..=a.sum()` ranges over values (R06.4.12). A step is never read through.
+    pub(super) fn read_end(&mut self, v: TExpr, why: &super::why::Why) -> TExpr {
+        match !matches!(why, super::why::Why::Step) && self.reads_by_coerce(&v.ty) {
+            true => self.read(v),
+            false => v,
+        }
+    }
     /// Whether `t` is a struct with a `@coerce` fn to a type no struct heads.
     pub(super) fn reads_by_coerce(&self, t: &Ty) -> bool {
         matches!(self.shallow_ref(t), Ty::Struct(h, ..) if self.marks.coercion(*h, None, false).is_some())

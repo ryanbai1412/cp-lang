@@ -827,7 +827,7 @@ impl Infer<'_> {
     /// An `Int` range's end, step or bound. A step is only ever an `Int`, so one of another type
     /// is a plain mismatch, not ends with no `Endpoint` impl.
     fn int_end(&mut self, v: TExpr, why: Why) -> TExpr {
-        let step = matches!(why, Why::Step);
+        let (step, v) = (matches!(why, Why::Step), self.read_end(v, &why));
         if !step && !matches!(self.shallow(&v.ty), Ty::Int | Ty::Range(..)) && !self.is_error(&v.ty)
         {
             let t = self.show(&v.ty);

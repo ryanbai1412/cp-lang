@@ -5999,6 +5999,11 @@ core-07/entry-reads-as-its-value-at-operators-and-members.cp	run	canonical	pass
 core-07/entry-reads-as-its-value-at-operators-and-members.cp	run	cpp	pass	
 core-07/entry-reads-as-its-value-at-operators-and-members.cp	run	engine	pass	
 core-07/entry-reads-as-its-value-at-operators-and-members.cp	run	interp	pass	
+core-07/entry-reads-as-its-value-at-range-ends.cp	check	next	pass	
+core-07/entry-reads-as-its-value-at-range-ends.cp	run	canonical	pass	
+core-07/entry-reads-as-its-value-at-range-ends.cp	run	cpp	pass	
+core-07/entry-reads-as-its-value-at-range-ends.cp	run	engine	pass	
+core-07/entry-reads-as-its-value-at-range-ends.cp	run	interp	pass	
 core-07/filter-not-indexed.cp	check	next	pass	E0305: `Filtered<List<Int>, Int>` is not indexed: it has no `Indexed` impl
 core-07/filter-view-not-indexable.cp	check	next	pass	E0305: `Filtered<List<Int>, Int>` is not indexed: it has no `Indexed` impl
 core-07/filter-walks.cp	check	next	pass	
