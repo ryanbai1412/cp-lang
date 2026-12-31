@@ -463,6 +463,43 @@ fn hover_shows_signatures_types_and_docs() {
     assert_eq!(shown(at("var a", 1)), None, "a keyword");
 }
 
+/// A generic call's hover says what the call made of each type parameter, as the program
+/// writes it, and nothing of one it left open (handbook/design/ux/editor-hover.md).
+#[test]
+fn hover_says_what_a_call_solved() {
+    let src = "fn pick<T, U>(a: T, b: U) -> T = a
+
+fn use_it(k: Int) -> Int:
+    pick(k, \"s\")
+
+fn pass<T, U>(a: T, b: U) -> T = pick(a, b)
+
+fn bad() -> Int:
+    pick(1, nope)
+";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let ty = |s: &str| api.hover(src.find(s).unwrap() as u32).unwrap().unwrap().ty;
+    assert_eq!(ty("pick(k"), Some("T = Int, U = Str".into()));
+    assert_eq!(ty("pick(a, b)"), None, "each left as declared");
+    assert_eq!(
+        ty("pick(1, nope)"),
+        Some("T = Int".into()),
+        "an error is not a type"
+    );
+    let seen = api
+        .hover(src.find("a, b)").unwrap() as u32)
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        seen.ty,
+        Some("T".into()),
+        "a local's type as its fn writes it"
+    );
+}
+
 /// A variable's uses are its declaration, the assignments that write it and the reads, in
 /// order (editor/features/navigation.md §1).
 #[test]

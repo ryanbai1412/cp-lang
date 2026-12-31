@@ -69,7 +69,7 @@ impl<'a> Shows<'a> {
         let d = self.d;
         match key {
             DeclKey::Item(p) => match (self.fns.get(p), self.structs.get(p)) {
-                (Some(f), _) => Some(self.fn_(*f, &[])),
+                (Some(f), _) => Some(self.fn_(*f, &[], None)),
                 (None, Some(s)) => self.struct_(*s),
                 (None, None) => match self.consts.get(p) {
                     Some(c) => self.const_(*c),
@@ -137,19 +137,24 @@ impl<'a> Shows<'a> {
         }))
     }
 
-    /// Fn `f` as declared, with the type arguments a call solved.
-    pub(super) fn fn_(&self, f: ty::FnId, targs: &[Ty]) -> Arc<Shown> {
+    /// Fn `f` as declared, with the type arguments a call inside fn `within` solved.
+    pub(super) fn fn_(&self, f: ty::FnId, targs: &[Ty], within: Option<ty::FnId>) -> Arc<Shown> {
         let decl = self.d.f(f);
         let (title, docs) = self.written(&decl.span);
         let generics = decl.generics.iter().map(|g| self.d.text(*g));
         let ty = (!targs.is_empty() && targs.len() == decl.generics.len()).then(|| {
             // A bound's implicit parameters (`g.impl`, `g.impl.Arc`) are how the checker
             // solved the call, not what the reader wrote; hover shows the written ones.
+            // Nor is one the call left as declared (`V = V`), or one with a part only the
+            // checker names: an error, a type not yet solved, a closure.
             let ts = (generics.zip(targs))
-                .filter(|(g, _)| !g.contains('.'))
-                .map(|(g, t)| format!("{g} := {}", self.text(t)));
+                .filter(|(g, t)| !g.contains('.') && told(t))
+                .map(|(g, t)| (g, self.text_in(t, &self.generics(within))))
+                .filter(|(g, t)| g != t)
+                .map(|(g, t)| format!("{g} = {t}"));
             ts.collect::<Vec<_>>().join(", ")
         });
+        let ty = ty.filter(|t| !t.is_empty());
         Arc::new(Shown { title, ty, docs })
     }
 
@@ -175,7 +180,7 @@ impl<'a> Shows<'a> {
 
     pub(super) fn param(&self, f: ty::FnId, index: usize) -> Option<Arc<Shown>> {
         let p = self.d.f(f).params.get(index)?;
-        let ty = self.ty(&p.ty);
+        let ty = self.ty(&p.ty, Some(f));
         let title = format!("{}: {}", p.name, ty.as_deref().unwrap_or("_"));
         Some(Arc::new(Shown {
             title,
@@ -184,8 +189,9 @@ impl<'a> Shows<'a> {
         }))
     }
 
-    pub(super) fn local(&self, local: &Local, param: bool) -> Arc<Shown> {
-        let ty = self.ty(&local.ty);
+    /// A local of fn `within`, its type as that fn writes it: `T`, not `T0`.
+    pub(super) fn local(&self, local: &Local, param: bool, within: Option<ty::FnId>) -> Arc<Shown> {
+        let ty = self.ty(&local.ty, within);
         let title = match (param, local.mutable) {
             (true, _) => format!("{}: {}", local.name, ty.as_deref().unwrap_or("_")),
             (false, true) => format!("var {}", local.name),
@@ -298,8 +304,20 @@ impl<'a> Shows<'a> {
 
     /// `t` as the checker's one printer writes it, with domains and constants as written;
     /// `None` for an error type.
-    pub(super) fn ty(&self, t: &Ty) -> Option<String> {
-        (!matches!(t, Ty::Error(_))).then(|| self.text(t))
+    pub(super) fn ty(&self, t: &Ty, within: Option<ty::FnId>) -> Option<String> {
+        (!matches!(t, Ty::Error(_))).then(|| self.text_in(t, &self.generics(within)))
+    }
+
+    /// The type parameters fn `f` declares, its owner's first, as a `Ty::Param` counts them.
+    fn generics(&self, f: Option<ty::FnId>) -> Vec<String> {
+        let names = f.map(|f| {
+            self.d
+                .f(f)
+                .generics
+                .iter()
+                .map(|g| self.d.text(*g).to_string())
+        });
+        names.into_iter().flatten().collect()
     }
 
     pub(super) fn text(&self, t: &Ty) -> String {
@@ -321,6 +339,17 @@ impl<'a> Shows<'a> {
         let within = crate::show::InDecl { written, generics };
         cpl_ty::show::ty_text_with(t, &crate::show::ItemPaths(self.d), &within)
     }
+}
+
+/// Whether every part of `t` is one a program can write.
+fn told(t: &Ty) -> bool {
+    let mut all = !matches!(t, Ty::Error(_) | Ty::Var(_) | Ty::Hole | Ty::Clo(_));
+    t.each_part(&mut |p| {
+        if let cpl_ty::walk::Part::Ty(t) = p {
+            all &= told(t);
+        }
+    });
+    all
 }
 
 /// Core type `c` by its line and doc in the docs' `builtin` module; `Raw` has neither.

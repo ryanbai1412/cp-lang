@@ -107,7 +107,7 @@ pub use crate::offer::{Offer, OfferKind, Standing};
 pub struct Shown {
     /// One line of CP Lang: a signature or declaration head as written, `let x`, `x: T`.
     pub title: String,
-    /// Its type, or a call's type arguments (`T := Int`).
+    /// Its type, or a call's type arguments (`T = Int`).
     pub ty: Option<String>,
     pub docs: Option<String>,
 }
@@ -360,11 +360,13 @@ impl<'a> Keys<'a> {
         use Resolution as R;
         match to {
             R::Binds(v) | R::Var(v) => self.var_shown(v),
-            R::Fn { fn_, targs } | R::Method { fn_, targs } => Some(self.shows.fn_(*fn_, targs)),
+            R::Fn { fn_, targs } | R::Method { fn_, targs } => {
+                Some(self.shows.fn_(*fn_, targs, self.owner))
+            }
             R::Field { struct_, index } => self.shows.field(*struct_, *index),
             R::Variant { enum_, index } => self.shows.variant(*enum_, *index),
             R::Type(TypeRef::Struct(s)) => self.shows.struct_(*s),
-            R::Candidates(fns) => Some(self.shows.fn_(*fns.first()?, &[])),
+            R::Candidates(fns) => Some(self.shows.fn_(*fns.first()?, &[], None)),
             R::Context(c) => self.shows.named(&self.d.contexts[*c].item),
             R::CtxField { ctx, index } => self.shows.ctx_field(*ctx, *index),
             R::Type(TypeRef::Domain(i)) | R::BindsDomain { dom: i, .. } => {
@@ -485,7 +487,7 @@ impl<'a> Keys<'a> {
             }));
         }
         let (local, param) = self.var_local(v)?;
-        Some(self.shows.local(local, param))
+        Some(self.shows.local(local, param, self.owner))
     }
 
     fn binding(&self, r: &Resolution) -> Option<Binding> {

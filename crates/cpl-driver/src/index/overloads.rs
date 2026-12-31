@@ -22,25 +22,25 @@ impl Keys<'_> {
                     built(s).is_some_and(|news| news.contains(fn_) && converts(&news))
                 });
                 let rest = group.into_iter().filter(|f| f != fn_);
-                (rest.map(|f| self.shows.fn_(f, &[])))
+                (rest.map(|f| self.shows.fn_(f, &[], None)))
                     .chain(of.and_then(|s| self.shows.struct_(s)))
                     .collect()
             }
             Resolution::Type(TypeRef::Struct(s)) => {
-                (built(*s)?.into_iter().map(|f| self.shows.fn_(f, &[]))).collect()
+                (built(*s)?.into_iter().map(|f| self.shows.fn_(f, &[], None))).collect()
             }
             // `Z(x)` for `type Z = Mod<p>` builds the struct `Z` names (R02.6.2).
             Resolution::Type(TypeRef::Alias(a)) => {
                 let s = kinds::alias_struct(d, &d.aliases[*a], d.aliases.len())?;
                 let news = built(s).into_iter().flatten();
                 (self.shows.struct_(s).into_iter())
-                    .chain(news.map(|f| self.shows.fn_(f, &[])))
+                    .chain(news.map(|f| self.shows.fn_(f, &[], None)))
                     .collect()
             }
             Resolution::Candidates(fns) => fns
                 .iter()
                 .skip(1)
-                .map(|f| self.shows.fn_(*f, &[]))
+                .map(|f| self.shows.fn_(*f, &[], None))
                 .collect(),
             Resolution::Binds(_)
             | Resolution::Context(_)
