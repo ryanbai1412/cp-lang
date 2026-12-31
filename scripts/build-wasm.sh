@@ -12,15 +12,15 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-# The committed tree of a build's inputs plus any edits to them, so a reader of
-# <out>/source.txt (web/scripts/browser-build.mjs) can tell a stale build from a current one.
-source_key() {
-    local paths=(crates std Cargo.toml Cargo.lock)
+# Hash the files Cargo reads, including new and unstaged inputs. Committing
+# the same bytes during a build must not change the key.
+source_key() (
+    cd "$root"
+    local paths=(crates std spec Cargo.toml Cargo.lock .cargo rust-toolchain.toml scripts/build-wasm.sh)
     { printf '%s\n' "${CPL_CHANNEL-dev}" "${CPL_COMMIT-}"
-      git -C "$root" rev-parse "${paths[@]/#/HEAD:}"
-      git -C "$root" diff HEAD -- "${paths[@]}"
-      git -C "$root" ls-files -o --exclude-standard -- "${paths[@]}"; } | sha256sum | cut -c1-16
-}
+      find "${paths[@]}" -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum
+    } | sha256sum | cut -c1-16
+)
 
 out="$root/dist/wasm"
 names=false
@@ -49,10 +49,16 @@ if $names; then
     cp "$CARGO_TARGET_DIR/$target/wasm/cpl_wasm.wasm" "$out/cpl.wasm"
     exit 0
 fi
+key=$(source_key)
 cargo build -q -p cpl-wasm --target "$target" --profile wasm
 dir="$(cargo metadata --format-version 1 --no-deps | sed -n 's/.*"target_directory":"\([^"]*\)".*/\1/p')"
 mkdir -p "$out"
+rm -f "$out/source.txt"
 cp "$dir/$target/wasm/cpl_wasm.wasm" "$out/cpl.wasm"
 cp crates/cpl-wasm/js/cpl.js crates/cpl-wasm/js/cpl.worker.js "$out/"
-source_key > "$out/source.txt"
+if [[ "$(source_key)" != "$key" ]]; then
+    echo "build-wasm: inputs changed during compilation, rerun the build" >&2
+    exit 1
+fi
+printf '%s\n' "$key" > "$out/source.txt"
 echo "build-wasm: $out/cpl.wasm: $(stat -c %s "$out/cpl.wasm") bytes, $(gzip -9c "$out/cpl.wasm" | wc -c) gzip" >&2

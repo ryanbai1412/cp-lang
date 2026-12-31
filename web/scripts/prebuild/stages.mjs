@@ -6,10 +6,10 @@
 // HEAD, the network) and always run. `cpl` stages run the release `cpl`
 // prebuild.mjs builds once and passes as $CPL.
 // crates' build scripts read spec/ (the lint tables, for one), so it is a compiler input.
-const compiler = ['crates', 'std', 'spec', 'Cargo.toml', 'Cargo.lock'];
+const compiler = ['crates', 'std', 'spec', 'Cargo.toml', 'Cargo.lock', '.cargo', 'rust-toolchain.toml'];
 
 export const stages = [
-  { name: 'wasm', inputs: [...compiler, 'scripts/build-wasm.sh', 'rust-toolchain.toml'], outputs: ['dist/wasm', 'web/public/wasm'] },
+  { name: 'wasm', inputs: [...compiler, 'scripts/build-wasm.sh'], outputs: ['dist/wasm', 'web/public/wasm'], env: ['CPL_CHANNEL', 'CPL_COMMIT'] },
   { name: 'wasm-size', always: true, inputs: ['dist/wasm', '.wasm-size', 'scripts/build-wasm.sh', 'web/scripts/wasm-crate-budgets.json', 'handbook/domains', 'tests/debt.toml'], outputs: [], env: ['WASM_SIZE_HISTORY', 'WASM_NAMES', 'GITHUB_ACTIONS', 'GITHUB_STEP_SUMMARY'] },
   { name: 'stamp', always: true, inputs: [], outputs: ['web/public/version.json'] },
   { name: 'releases', inputs: ['CHANGELOG.md'], outputs: ['web/content/docs/releases.mdx'] },

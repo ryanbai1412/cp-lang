@@ -14,6 +14,15 @@ const script = join(repo, 'scripts/build-wasm.sh');
 export const dist = join(repo, 'dist/wasm');
 export const files = ['cpl.js', 'cpl.worker.js', 'cpl.wasm'];
 
+// The gate loads dist, while Next ships public. A rebuild during prebuild
+// can leave the latter pointing at the previous compiler.
+export function verifyCopy(built, published) {
+  for (const file of files) {
+    if (!readFileSync(join(built, file)).equals(readFileSync(join(published, file))))
+      throw new Error(`public/wasm/${file} differs from the tested build, rerun prebuild`);
+  }
+}
+
 // Why the build in dist/wasm/ can't be used as it is, or null when it can.
 export function staleReason({ missing, stamp, key }) {
   if (missing) return `dist/wasm/${missing} is missing`;

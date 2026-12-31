@@ -14,6 +14,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { dependencies, hashFiles, record, recorded, saveMemo, stageKey, undeclared, web } from './prebuild/cache.mjs';
 import { alone, stages } from './prebuild/stages.mjs';
+import { dist, verifyCopy, whyRebuild } from './browser-build.mjs';
 
 // A stage that hangs fails by name instead of running into CI's job timeout
 // with no log; each stage's time is printed so slow ones show.
@@ -50,7 +51,10 @@ const run = (stage) =>
       rmSync(traceFile, { force: true });
       if (bad.length)
         return reject(new Error(`prebuild: ${name} read ${bad.join(', ')}, which scripts/prebuild/stages.mjs does not list among its inputs`));
-      if (key) record(name, { key: stageKey(stage), outputs: hashFiles(stage.outputs) });
+      if (key) {
+        if (key !== stageKey(stage)) return reject(new Error(`${name} inputs changed during prebuild, rerun it`));
+        record(name, { key, outputs: hashFiles(stage.outputs) });
+      }
       resolve();
     });
   });
@@ -102,4 +106,9 @@ for (const step of alone)
 saveMemo();
 const failed = results.filter((r) => r.status === 'rejected');
 for (const f of failed) console.error(f.reason.message);
+if (!failed.length && selected.has('wasm')) {
+  const stale = whyRebuild();
+  if (stale) throw new Error(stale);
+  verifyCopy(dist, join(web, 'public/wasm'));
+}
 process.exit(failed.length ? 1 : 0);
