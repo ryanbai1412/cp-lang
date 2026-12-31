@@ -81,7 +81,7 @@ export function Runner({ source: initial, setup = '', stdin: initialStdin = '', 
     try {
       const r = await buildCpp(program);
       if (r.kind !== 'built') return setBuilt(r);
-      const copied = r.fit !== 'over' && (await navigator.clipboard.writeText(r.cpp).then(() => true, () => false));
+      const copied = await navigator.clipboard.writeText(r.cpp).then(() => true, () => false);
       setBuilt({ ...r, source: program, copied });
     } catch (e) {
       setBuilt({ kind: 'error', message: (e as Error).message });
@@ -191,9 +191,10 @@ function Cpp({ built, stale }: { built: Built; stale: boolean }) {
   const { fit, bytes, limit, judge, copied } = built;
   const on = judge.name === 'generic' ? '' : ` on ${judge.title}`;
   const verdict =
-    fit === 'over'
-      ? `Not copied: ${kb(bytes)} is over the ${kb(limit)} source limit${on}, so the judge would refuse it.`
-      : `${copied ? 'Copied' : 'Built (the browser blocked the clipboard; copy it below)'}: ${kb(bytes)} of the ${kb(limit)} source limit${on}.`;
+    `${copied ? 'Copied' : 'Built (the browser blocked the clipboard; copy it below)'}: ${kb(bytes)}` +
+    (fit === 'over'
+      ? `, over the ${kb(limit)} source limit${on}; the judge may refuse it.`
+      : ` of the ${kb(limit)} source limit${on}.`);
   return (
     <div className={line}>
       <p role="status" className={cn(fit === 'over' ? 'text-destructive' : fit === 'warn' ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground')}>
