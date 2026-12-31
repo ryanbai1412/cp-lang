@@ -84,9 +84,8 @@ terminal, no script.
    output with its input lines when the program prints once per test.
 7. **Debug output.** `dbg(x, y)` prints `[12] x = 3, y = [1, 2]` to the Debug tab, not stdout,
    so the diff stays clean; it is stripped from "Copy C++".
-8. **Stress test.** "Stress" takes a brute-force function and a generator in the same file
-   (the language's `@test`/stress features) and reports the smallest failing input as a new
-   case.
+8. **[Stress test](editor-stress.md).** Compare against a brute in the same file. Generate
+   from typed reads or `@gen`, save the failure for replay and offer **Add as test**.
 9. **Copy C++.** Copies the single file `cpl build` would emit, with a comment naming the
    compiler version and the judge flags it expects; a toast confirms "copied, 148 lines". The
    C++ tab shows it read-only for the curious.
@@ -166,7 +165,7 @@ sample fails or the judge says no, which is where contest time actually goes.
 | **The very first run** | hello world, no input | no test panel in the way: with no cases and no reads, Run just shows output |
 | **Multitest problems** | `t` cases in one input | the output is split per inner test where the program's loop allows, so the diff says "test 3 of 5 differs", not "line 3" |
 | **Answers that aren't unique** | floats, any valid order, "print any" | per case: a compare mode (exact tokens, float tolerance, any order of lines, or "can't check: any answer"), chosen once per problem |
-| **Wrong answer on the judge, samples pass** | the classic | **Stress**: a second tab for a brute force and one for a generator; runs until outputs differ, then saves the smallest failing input as a case |
+| **Wrong answer on the judge, samples pass** | the classic | [Stress](editor-stress.md) beside Tests: jump to roles in one file, shrink the first failure and replay it before new inputs |
 | **Runtime error** | a trap on case 2 | the editor jumps to the line; the card shows the values; hover shows last values (`editor-hover.md`); the case is pinned first |
 | **Too slow** | TLE on the judge | a "scale" run: the same generator at n, 2n, 4n with the measured growth ("≈ n²"), and per-line hot counts; plus an honest note on how browser time relates to judge time |
 | **Debugging by print** | the fastest debugger there is | `dbg(x)` output appears beside its line in the editor (a "print lens") for the selected case, and is stripped from the C++ |

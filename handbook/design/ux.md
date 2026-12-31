@@ -102,6 +102,7 @@ each is designed in the specs' "Second pass" sections.
 | Diagnostics and quick fixes | `ux/editor-diagnostics.md` | what's wrong, in my terms, and what do I write | J5, J7 |
 | Editing: keys, Find, Format, navigation | `ux/editor-editing.md` | do my hands still work | J5 |
 | Run, tests, output, C++, Share | `ux/editor-run.md` | is it right on the samples; what do I submit | J6, J9 |
+| [Playground stress testing](ux/editor-stress.md) | `ux/editor-stress.md` | samples pass; what tiny input breaks my solution | J7 |
 | Settings | `ux/site-settings.md` | can I make this mine | all |
 | Search | `ux/docs-search.md` | where is the thing I need, in my words | J2, J5 |
 | Reference: entry, type, trait, module | `ux/docs-reference.md` | exactly how does this work | J2, J5 |
