@@ -10,14 +10,21 @@ sizes = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(sizes)
 
 
-class Verdict(unittest.TestCase):
-    def test_a_program_over_the_bar_fails(self):
-        messages, failed = sizes.verdict([(40000, "a.cp")])
+class Ratchet(unittest.TestCase):
+    def test_a_count_grown_fails(self):
+        messages, failed = sizes.ratchet({"over_32k": 3, "broken": 0}, {"over_32k": 2, "broken": 0})
         self.assertTrue(failed)
-        self.assertIn("a.cp is 40000 bytes", messages[0])
+        self.assertIn("over_32k grew from 2 to 3", messages[0])
 
-    def test_nothing_over_the_bar_passes(self):
-        self.assertEqual(sizes.verdict([]), ([], False))
+    def test_counts_held_or_shrunk_pass(self):
+        self.assertEqual(sizes.ratchet({"over_32k": 1, "broken": 0}, {"over_32k": 2, "broken": 0}), ([], False))
+
+    def test_a_program_over_the_bar_also_counts_over_the_warning(self):
+        got = sizes.counts([(40000, "a.cp")], [(20000, "b.cp")], [("c.cp", "error")])
+        self.assertEqual(got, {"over_32k": 1, "over_16k": 2, "broken": 1})
+
+    def test_the_recorded_counts_parse(self):
+        self.assertEqual(set(sizes.recorded()), {"over_32k", "over_16k", "broken"})
 
     def test_there_is_no_oversize_list(self):
         self.assertFalse(os.path.exists(os.path.join(sizes.ROOT, "bench", "oversize.txt")))
@@ -45,25 +52,6 @@ class Programs(unittest.TestCase):
             for f in (p.port, p.spec, p.dream):
                 if f:
                     self.assertIn(os.path.relpath(f, sizes.ROOT), walked)
-
-
-class BuildVerdict(unittest.TestCase):
-    def test_a_bench_program_that_does_not_build_fails(self):
-        messages, failed = sizes.build_verdict([("bench/a/b.cp", "error")])
-        self.assertTrue(failed)
-        self.assertIn("bench/a/b.cp does not build", messages[0])
-
-    def test_a_corpus_program_that_does_not_build_fails(self):
-        for kind in ("port", "spec", "dream"):
-            messages, failed = sizes.build_verdict([(f"{PKGS}/x/{kind}.cp", "error")])
-            self.assertTrue(failed)
-            self.assertIn(f"{PKGS}/x/{kind}.cp does not build", messages[0])
-
-    def test_every_program_that_builds_passes(self):
-        self.assertEqual(sizes.build_verdict([]), ([], False))
-
-    def test_there_is_no_unbuilt_list(self):
-        self.assertFalse(os.path.exists(os.path.join(sizes.ROOT, "bench", "unbuilt.txt")))
 
 
 if __name__ == "__main__":

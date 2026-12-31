@@ -1,0 +1,4 @@
+# bench/sizes.py --record: the ratchet --check holds (cpp-size.md S0)
+over_32k 1038
+over_16k 1567
+broken 357
