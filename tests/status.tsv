@@ -21625,6 +21625,10 @@ traits/Bidir/Col--iter_rev.cp	run	canonical	pass
 traits/Bidir/Col--iter_rev.cp	run	cpp	pass	
 traits/Bidir/Col--iter_rev.cp	run	engine	pass	
 traits/Bidir/Col--iter_rev.cp	run	interp	pass	
+traits/Bidir/Deque--hits_rev.cp	check	next	pass	
+traits/Bidir/Deque--hits_rev.cp	run	canonical	pass	
+traits/Bidir/Deque--hits_rev.cp	run	engine	pass	
+traits/Bidir/Deque--hits_rev.cp	run	interp	pass	
 traits/Bidir/Deque--iter_rev.cp	check	next	pass	
 traits/Bidir/Deque--iter_rev.cp	run	canonical	pass	
 traits/Bidir/Deque--iter_rev.cp	run	cpp	pass	
@@ -23608,6 +23612,10 @@ traits/Seq/Col--iter.cp	run	canonical	pass
 traits/Seq/Col--iter.cp	run	cpp	pass	
 traits/Seq/Col--iter.cp	run	engine	pass	
 traits/Seq/Col--iter.cp	run	interp	pass	
+traits/Seq/Deque--hits.cp	check	next	pass	
+traits/Seq/Deque--hits.cp	run	canonical	pass	
+traits/Seq/Deque--hits.cp	run	engine	pass	
+traits/Seq/Deque--hits.cp	run	interp	pass	
 traits/Seq/Deque--iter.cp	check	next	pass	
 traits/Seq/Deque--iter.cp	run	canonical	pass	
 traits/Seq/Deque--iter.cp	run	cpp	pass	

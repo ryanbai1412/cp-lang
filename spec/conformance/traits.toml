@@ -6454,3 +6454,21 @@ let g: [R, C]Int = [R, C] (r, c) => Int(r) * 3 + Int(c)
 for (x, h) in g[.., C(1)].hits_rev(): print(x, h.key)
 """
 out = "4 1\n1 0"
+
+[case."Seq/Deque/hits"]
+code = """
+use std.deque.Deque
+var q: Deque<Int> = [5, 9]
+q.push_front(7)
+for (x, h) in q.hits(): print(x, h.key)
+"""
+out = "7 0\n5 1\n9 2"
+
+[case."Bidir/Deque/hits_rev"]
+code = """
+use std.deque.Deque
+var q: Deque<Int> = [5, 9]
+q.push_front(7)
+for (x, h) in q.hits_rev(): print(x, h.key)
+"""
+out = "9 2\n5 1\n7 0"

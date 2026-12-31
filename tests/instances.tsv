@@ -4090,6 +4090,7 @@ traits/Bidir/Array--hits_rev.cp	37	2	37
 traits/Bidir/Array--iter_rev.cp	46	2	46
 traits/Bidir/Col--hits_rev.cp	65	3	65
 traits/Bidir/Col--iter_rev.cp	63	3	63
+traits/Bidir/Deque--hits_rev.cp	42	2	42
 traits/Bidir/Deque--iter_rev.cp	47	2	47
 traits/Bidir/Filtered--hits_rev.cp	40	2	40
 traits/Bidir/Filtered--iter_rev.cp	46	2	46
@@ -4487,6 +4488,7 @@ traits/Seq/Bitset--iter.cp	50	2	50
 traits/Seq/BucketCount--iter.cp	62	2	62
 traits/Seq/Col--hits.cp	61	2	61
 traits/Seq/Col--iter.cp	61	3	61
+traits/Seq/Deque--hits.cp	38	2	38
 traits/Seq/Deque--iter.cp	42	2	42
 traits/Seq/Domain--iter.cp	27	1	27
 traits/Seq/DynBitset--iter.cp	42	2	42

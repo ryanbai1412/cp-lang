@@ -6,7 +6,7 @@
 use std.literal.{ListLiteral}
 use std.range.{Len}
 use std.raw.{raw_empty, raw_get, raw_set, raw_take, raw_cap}
-use std.seq.{Bidir, IndexGet, IndexSet, Indexed, Keyed, Positional, Seq}
+use std.seq.{Bidir, Entry, IndexGet, IndexSet, Indexed, Keyed, Positional, Seq}
 
 /// A queue with both ends open: `var q = Deque<Int>()`. `push` / `pop` work at the back,
 /// `push_front` / `pop_front` at the front, all amortized \(O(1)\); `q[i]` is the `i`-th element
@@ -567,12 +567,18 @@ pub struct LinkedList<T>:
             u = self.bwd(u)
 
 impl Seq<T> for Deque<T>:
+    type Hit = Entry<Int, T>
+    fn hits(self) -> yields lends(self) (T, Entry<Int, T>):
+        for i in 0..n: yield (self.get(i), Entry(key: i, val: self.get(i)))
     fn iter(self) -> yields lends T:
         for x in self.each(): yield x
 
 impl Bidir<T> for Deque<T>:
+    type Hit = Entry<Int, T>
     fn iter_rev(self) -> yields lends T:
         for x in self.each_rev(): yield x
+    fn hits_rev(self) -> yields lends(self) (T, Entry<Int, T>):
+        for i in (0..n).rev: yield (self.get(i), Entry(key: i, val: self.get(i)))
 
 /// `[a, b]` where a `Deque` is wanted: the front is `a` (R01.8.8).
 impl<T> ListLiteral<T> for Deque<T>:
