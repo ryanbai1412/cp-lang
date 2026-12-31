@@ -7,7 +7,7 @@ const fails = [];
 await page.emulateMedia({ colorScheme: "dark" });
 await page.goto(base + "/play", { waitUntil: "networkidle" });
 const editor = page.locator(".cm-content").first();
-const text = () => editor.evaluate((e) => e.cmView?.view?.state.doc.toString() ?? e.innerText);
+const text = async () => (await editor.locator(".cm-line").allTextContents()).join("\n");
 const reset = async (source) => {
   await editor.click();
   await page.keyboard.press("ControlOrMeta+A");
@@ -36,6 +36,33 @@ await row("( closes itself", "", () => page.keyboard.type("f("), "f()");
 await row(") types over its pair", "", () => page.keyboard.type("f()"), "f()");
 await row("\" closes itself", "", () => page.keyboard.type('print("'), 'print("")');
 await row("Ctrl+/ toggles a comment", "let x = 1", () => page.keyboard.press("ControlOrMeta+/"), "// let x = 1");
+
+// Indent cases use real Enter presses and a following token to check the caret.
+const enter = () => page.keyboard.press("Enter");
+for (const arrow of ["=>", "⇒"]) {
+  await row(`${arrow} opens a block`, "match op:\n    Ask(i)", async () => {
+    await page.keyboard.type(" " + arrow);
+    await enter();
+    await page.keyboard.type("x");
+  }, `match op:\n    Ask(i) ${arrow}\n        x`);
+}
+for (const key of ["Backspace", "Shift+Tab"]) {
+  await row(`${key} exits one block across a blank line`, "if a:\n    if b:\n        x", async () => {
+    await enter();
+    await page.keyboard.press(key);
+    await enter();
+    await page.keyboard.type("y");
+  }, "if a:\n    if b:\n        x\n\n    y");
+}
+await row("typed indentation ends when leaving a block", "if a:", async () => {
+  await enter();
+  await page.keyboard.type("    x = 1");
+  await enter();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.type("enum Ev:");
+  await enter();
+  await page.keyboard.type("@tag");
+}, "if a:\n    x = 1\nenum Ev:\n    @tag");
 
 // The caret contrasts with the editor's background in the dark theme.
 await reset("let x = 1");

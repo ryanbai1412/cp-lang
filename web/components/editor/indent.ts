@@ -1,20 +1,38 @@
-import { indentService } from '@codemirror/language';
-import { EditorState, StateEffect, StateField, Transaction } from '@codemirror/state';
+import { type IndentContext, indentService, StringStream } from '@codemirror/language';
+import { countColumn, EditorState, StateEffect, StateField, Transaction } from '@codemirror/state';
+import { cpParser } from './cp-language';
 
-// Enter keeps the previous line's indent, one level deeper after a line that
-// opens a block (ends in `:`, ignoring a trailing comment) and one level
-// shallower after `return`, `break` or `continue`. An `elif` or `else` line
-// lines up with its `if`.
+// Use the editor's lexer so a comment can follow an opener, but a marker
+// inside a comment or an unfinished string never opens a block.
+function opensBlock(text: string, cx: IndentContext) {
+  const opener = /(:|=>|⇒)$/;
+  if (!text.includes('//') && !text.includes('"')) return opener.test(text.trimEnd());
+  const stream = new StringStream(text, cx.state.tabSize, cx.unit);
+  const state = cpParser.startState!(cx.unit);
+  let opens = false;
+  while (!stream.eol()) {
+    const tag = cpParser.token(stream, state);
+    if (tag === 'comment') break;
+    if (stream.current().trim()) opens = tag === 'operator' && opener.test(text.slice(0, stream.pos));
+    stream.start = stream.pos;
+  }
+  return opens;
+}
+
 export const blockIndent = indentService.of((cx, pos) => {
   const rest = cx.textAfterPos(pos).trimStart();
   let line = cx.lineAt(pos, -1);
   let text = line.text.slice(0, pos - line.from);
+  // Enter on a blank line carries the column the user chose with
+  // Backspace, Shift-Tab or Tab. Reindenting an existing line (e.g. else)
+  // still needs the previous statement.
+  if (cx.simulatedBreak === pos && !cx.state.doc.lineAt(pos).text.trim()) return cx.countColumn(text);
   while (!text.trim() && line.from > 0) {
     line = cx.lineAt(line.from - 1, -1);
     text = line.text;
   }
   const base = cx.countColumn(text, text.search(/\S|$/));
-  const opens = /:[ \t]*(\/\/.*)?$/.test(text);
+  const opens = opensBlock(text, cx);
   if (/^(elif|else)\b/.test(rest)) return opens ? base : Math.max(0, base - cx.unit);
   if (opens) return base + cx.unit;
   return /^[ \t]*(return|break|continue)\b/.test(text) ? Math.max(0, base - cx.unit) : base;
@@ -22,13 +40,23 @@ export const blockIndent = indentService.of((cx, pos) => {
 
 const typedOwn = StateEffect.define<null>();
 
-// Set once a line's typed indentation replaced Enter's; then a line typed
-// with no indentation starts at column 0, as written. Cleared by a click.
+// Follow a contiguous run of manually indented lines through its first
+// unindented line. A new block needs its first child, so it starts fresh.
 const typesOwnIndent = StateField.define<boolean>({
   create: () => false,
   update(value, tr) {
     if (tr.effects.some((e) => e.is(typedOwn))) return true;
-    return tr.isUserEvent('select.pointer') ? false : value;
+    if (!value) return false;
+    if (!tr.docChanged) return !tr.selection;
+    if (tr.isUserEvent('input.type')) return !tr.startState.field(autoIndented);
+    if (tr.annotation(Transaction.userEvent) !== 'input') return false;
+    const before = tr.startState.doc.lineAt(tr.startState.selection.main.head);
+    const after = tr.newDoc.lineAt(tr.newSelection.main.head);
+    if (!before.text.trim()) return false;
+    const tabSize = tr.startState.tabSize;
+    const base = countColumn(before.text, tabSize, before.text.search(/\S|$/));
+    const indent = countColumn(after.text, tabSize, tr.newSelection.main.head - after.from);
+    return indent <= base;
   },
 });
 

@@ -45,6 +45,34 @@ describe('typed indentation after Enter', () => {
 });
 
 describe('Enter after a block', () => {
+  it('indents after an arm arrow, ignoring trailing comments', () => {
+    for (const arm of ['Ask(i) =>', 'Ask(i) ⇒', 'Ask(i) =>  // ask', '"//" =>']) {
+      const s = run(start(`match op:\n    ${arm}`), insertNewlineAndIndent);
+      expect(s.doc.toString()).toBe(`match op:\n    ${arm}\n        `);
+    }
+  });
+
+  it('ignores arrows in comments, strings and completed arms', () => {
+    for (const line of ['// =>', 'x // ⇒', 'let s = "=>', 'Ask(i) => i']) {
+      expect(run(start(line), insertNewlineAndIndent).doc.toString()).toBe(line + '\n');
+    }
+  });
+
+  it('keeps a dedent to column zero across a blank line', () => {
+    const s = run(run(start('if a:\n    x'), insertNewlineAndIndent), indentLess);
+    expect(run(s, insertNewlineAndIndent).doc.toString()).toBe('if a:\n    x\n\n');
+  });
+
+  it('keeps the first child of a manually indented opener inside its block', () => {
+    const s = typeLines(start(''), ['match op:', '    Ask(i) =>', 'print(i)']);
+    expect(s.doc.toString()).toBe('match op:\n    Ask(i) =>\n        print(i)');
+  });
+
+  it('resumes auto-indent after typing an unindented line', () => {
+    const s = typeLines(start(''), ['if a:', '    x', 'enum Ev:', '@tag']);
+    expect(s.doc.toString()).toBe('if a:\n    x\nenum Ev:\n    @tag');
+  });
+
   it('dedents after return, break and continue', () => {
     for (const kw of ['return x', 'break', 'continue']) {
       const s = run(start(`fn f():\n    while a:\n        ${kw}`), insertNewlineAndIndent);
