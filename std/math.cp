@@ -273,10 +273,10 @@ pub struct Sieve:
         var primes: List<SieveVal> = List.filled(count, 2)
         // Every even number from 2 on already has its smallest factor.
         var spf: List<SieveVal> = List.filled(n + 1, 2)
-        spf[0] = 0
-        if n >= 1: spf[1] = 0
         var at = 1
         unchecked:
+            spf[0] = 0
+            if n >= 1: spf[1] = 0
             for k in 0..words:
                 var z = ~odd_composite[k]
                 while z != U64(0):
