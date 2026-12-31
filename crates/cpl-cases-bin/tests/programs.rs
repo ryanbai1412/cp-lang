@@ -707,13 +707,7 @@ fn a_traced_cpp_run_writes_its_whole_trace() {
             got.stderr.len() > 1 << 16,
             "{name}: the trace fits its buffer"
         );
-        // The call stack is the reference's own line after a trap; the C++ has none.
-        let trace = want
-            .stderr
-            .lines()
-            .filter(|l| !l.starts_with("call stack: "));
-        let want_err: String = trace.map(|l| format!("{l}\n")).collect();
-        assert_eq!((got.stdout, got.stderr), (want.stdout, want_err), "{name}");
+        assert_eq!(comparable_end(&got), comparable_end(&want), "{name}");
     }
 }
 

@@ -679,20 +679,11 @@ pub fn cpp_row(
     if let Some((v, d)) = killed_past(deep, "C++", &built, limit) {
         return run("cpp", v, d);
     }
-    // A trap's call stack and notes (its locals, the library line it ran) come from the
-    // engines' frames and events; generated C++ keeps no frames.
-    pub fn ended(r: &Ran) -> (Option<i32>, &str, Vec<&str>) {
-        let lines = r
-            .stderr
-            .lines()
-            .filter(|l| !l.starts_with("call stack: ") && !l.starts_with("note: "));
-        (r.status, &r.stdout, lines.collect())
-    }
     // Built as C++ the two sides say no verdict, only how each ended: interactor_entry.rs holds
     // the runners to one verdict, so here the C++ agrees on what the solution printed and the end.
     let agree = match interactor {
         true => (raw.status, &raw.stdout) == (built.status, &built.stdout),
-        false => ended(raw) == ended(&built),
+        false => comparable_end(raw) == comparable_end(&built),
     };
     match agree {
         true => run("cpp", "pass", String::new()),
@@ -707,6 +698,16 @@ pub fn cpp_row(
             ),
         ),
     }
+}
+
+/// A trap's call stack and notes (its locals, the library line it ran) come from the
+/// engines' frames and events; generated C++ keeps no frames.
+pub fn comparable_end(r: &Ran) -> (Option<i32>, &str, Vec<&str>) {
+    let lines = r
+        .stderr
+        .lines()
+        .filter(|l| !l.starts_with("call stack: ") && !l.starts_with("note: "));
+    (r.status, &r.stdout, lines.collect())
 }
 
 /// The C++ build of the case and its run, beside its interactor if it has one (then `true`), or
