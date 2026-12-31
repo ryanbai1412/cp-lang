@@ -136,7 +136,7 @@ pub(super) type RestTrait = ((Sym, crate::records::Form), (TraitId, usize));
 /// Each `without` the signature takes of a row-bound parameter bounds it by that form's trait,
 /// once per trait.
 pub(super) fn row_bounds(
-    d: &Decls,
+    sig: SigCx,
     rows: Vec<tyconv::Row>,
     rest_traits: &[RestTrait],
     generics: &[Sym],
@@ -155,7 +155,7 @@ pub(super) fn row_bounds(
         }
         seen.push(key);
         bound_ref(
-            d.cx(),
+            sig,
             TraitRef { tr: *tr, args },
             i,
             key,
@@ -169,7 +169,7 @@ pub(super) fn row_bounds(
 /// field-wise ones `fields(T): Tr` (R08.2.13).
 pub(super) fn stated(
     cx: &mut TyCx,
-    d: &Decls,
+    sig: SigCx,
     f: &forms::FnForm,
     generics: &[Sym],
     hidden: &Hidden,
@@ -190,7 +190,7 @@ pub(super) fn stated(
         };
         *j += match trait_ref(cx, &b.tr, errors) {
             Some(r) => bound_ref(
-                d.cx(),
+                sig,
                 r,
                 i,
                 (b.param, *j),

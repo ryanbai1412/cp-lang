@@ -1503,9 +1503,9 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
         .as_ref()
         .map_or(cx.ret_slots.unwrap_or(0), |s| s.ret_sets);
     let (mut bounds, mut implied, field_bounds) =
-        bounds::stated(&mut cx, d, f, &generics, &hidden, &mut errors);
+        bounds::stated(&mut cx, d.cx(), f, &generics, &hidden, &mut errors);
     let out = (&mut bounds, &mut implied);
-    bounds::row_bounds(d, rows.take(), &rest_traits, &generics, &hidden, out);
+    bounds::row_bounds(d.cx(), rows.take(), &rest_traits, &generics, &hidden, out);
     indexed::apply(
         d.cx(),
         &tpls,
