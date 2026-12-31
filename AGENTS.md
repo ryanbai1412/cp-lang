@@ -88,12 +88,11 @@ Process never costs more than 10% of your time: if it does, skip it and add
   retros), `ci`, `deps`, `revert`. An optional scope in parentheses
   narrows it.
 - One logical change per commit, each green on its own; a port and its
-  friction report go together. The loop (handbook/design/v2/09):
-  `cargo xtask check` (the local fast gate, under a minute), commit (the
-  hook takes seconds: public-history scan, rustfmt, `cargo xtask arch`),
-  then `cargo xtask land` (rebase on origin/main, run the suites the change
-  reaches, push; `--list` names them; CI gates every tip). Never rewrite pushed history without Ryan's
-  say-so.
+  friction report go together. Use `cargo xtask tests --suggest` to pick
+  focused tests. Stage the change and commit. The hook runs fast checks on
+  the staged tree. Then `cargo xtask land` rebases, verifies the candidate
+  and pushes directly to main. It repeats checks when the base changes.
+  Never rewrite pushed history without Ryan's say-so.
 - Land once per finished step, a batch of commits each green on its own,
   not after every commit; never hold finished work back past the end of a step.
   `cargo xtask land --no-suites` pushes after arch and clippy and leaves
@@ -102,12 +101,12 @@ Process never costs more than 10% of your time: if it does, skip it and add
   and the conformance cases for what you changed (`cargo xtask cases <prefix..>` or
   `--changed`; C++ only with `--cxx`, which a change to the C++ emitter or runtime needs);
   full suites run in CI, or locally with `cargo xtask full`, in the
-  background on copied binaries, so never wait on one. Triage a CI regression quickly:
-  an easy fix goes in `todo.md` for later; only a systematic regression
-  that questions the architecture interrupts the work.
+  background on copied binaries. For a red job, give the recovery owner
+  the job link, tested SHA and reproducer. Coordinate one tested repair
+  and verify it on main. See [Landing and CI](handbook/process/landing-and-ci.md).
 - Never run anything locally that takes over 3 minutes; it goes to CI or
-  `cargo xtask full` (land's reached suites excepted: start land in the
-  background; it tests the committed tip in `target/land`, so keep editing). Start any command that may take over 10 s in the
+  `cargo xtask full`. Start land in the background. It tests the committed
+  tip in `target/land`, so keep editing. Start any command that may take over 10 s in the
   background (on a copied binary if it runs one) and keep working on
   something else meanwhile; never sit waiting on it.
 - `scripts/install-hooks.sh` turns on the hooks once per clone.

@@ -1,60 +1,67 @@
 # Landing and CI
 
-> Deprecated (2026-11-30): written for many owners and lanes; one person and one agent now. Kept for reference; `plan/next/` leads.
-
 | | |
 |---|---|
 | Kind | Process |
 | Owner | infra |
 | Status | Active |
-| Describes | `xtask/`, `.githooks/`, `.github/workflows/ci.yml`, `full.yml` |
+| Describes | `xtask/`, `.githooks/`, `.github/workflows/` |
 
-How a commit gets onto main and what checks it. The rules and budgets are
-`handbook/design/v3/reference.md` R-L1…R-L7; this page is the how-to.
+## From an edit to main
 
-## The loop
+Run `scripts/install-hooks.sh` once per clone. During an edit, use
+`cargo xtask tests --suggest` for focused commands and the reasons to run
+them. Search by name or path with `cargo xtask tests --list completion`.
+The first lookup may build test binaries. A missing time means there is
+no local JUnit or case timing for that test.
 
-```sh
-cargo xtask check     # ≤ 60 s warm: arch --fix, rustfmt, clippy on touched crates,
-                      # fast tests on the compiler crates the change reaches
-git commit            # ≤ 3 s hook: public-history scan, rustfmt, cargo xtask arch
-cargo xtask land      # rebase on origin/main, arch against it, push; retries a lost race
-```
+1. Run the focused tests. Use `cargo xtask cases --changed` for changed
+   cases and add `--cxx` for emitter or runtime edits. Review any ledger diff.
+2. Stage the intended change and commit. The hook checks an isolated copy
+   of the index. It refreshes generated status, scans for private data,
+   checks architecture and formatting, runs Clippy on touched crates and
+   tests affected crates and smoke cases. `cargo xtask check` previews the
+   fast checks on the working copy.
+3. Run `cargo xtask land`. It rebases the committed tip on `origin/main`
+   in a separate worktree, checks policy and pushes. It reuses successful
+   tests for identical inputs. A competing push triggers a rebase and a
+   fresh check. Resolve source conflicts in the editing checkout and retry.
 
-There is no pre-push hook and no PR. Main is the only branch; CI checks every
-tip after it lands.
+The local target is under one minute warm. Record the slow step on a miss.
+`cargo xtask land --list` shows broader suites for optional local replay.
+Run `cargo xtask tests --audit` after changing selectors. It compares the
+actual nextest partitions with discovery and checks the case inventories.
 
-Run more only when your change needs it:
+## After a push
 
-- `cargo xtask test CRATE..`: the fast nextest profile on those crates.
-- `CPL_NEXT_SHARD=3/20 cargo nextest run --profile gate -p cpl-cases-bin --test programs -E 'test(=every_case_has_its_recorded_status)'`:
-  one CI conformance shard; `CPL_NEXT_ONLY=<case>` for one case.
-  A sharded run is the full run, so its ledger is total: a result with no row
-  in `tests/status.tsv` fails on every backend, C++ included, naming
-  `cargo xtask cases --cxx <id>`, the local run that records it. CI never
-  writes rows back; people record them from local runs.
-- A tool's integration tests (`cargo nextest run -p cpl-cli --test golden`)
-  when you touch that tool.
+Each workflow finishes its active run and takes the newest waiting tip.
+Read the tested SHA on each result. A superseded pending run has no verdict.
 
-## CI
+| Workflow | Evidence |
+|---|---|
+| `ci` | Main health. Architecture, formatting, Clippy, generated files, test coverage audit, Rust tests, corpus, diagnostics, editor sessions, WASM, broad cases and representative C++. Target under four minutes. |
+| `conformance` | Every case with sanitized C++ and event comparisons across 20 shards. Rerun all jobs together if a shard is missing. |
+| `edge` and `publish` | Linux x64, macOS arm64 and Windows x64 archives installed and smoke-tested outside the checkout. Publish those bytes together as a prerelease. Target ten minutes from push to availability. |
+| `site-checks` and `site` | Build once, test the artifact in browsers, smoke-test its preview, promote the worker version and check live pages. |
+| `nightly` | Determinism, mutations, fuzzing, coverage, performance budgets and tooling checks. |
 
-| Workflow | Blocks? | Jobs | Budget |
-|---|---|---|---|
-| `ci.yml` | yes: release and site wait on it | `arch` (vs the tip before the push), `static` (fmt, clippy -D warnings), `test` (`cargo xtask test --all`), `conform` (20 shards of the case lists) | ≤ 10 min |
-| `full.yml` | no | the old gate parts, tool suites (16 time shards), editors, CLI, acceptance, corpus, site build | ≤ 30 min |
-| `ci-slow.yml`, `os.yml`, `acceptance.yml`, `dreams.yml`, `verdicts.yml` | no | budgets, OS matrix, scheduled suites | — |
-| `release.yml`, `site.yml`, `bin.yml` | — | ship | — |
+The compiler and site can ship independently. Both need a complete
+conformance report. Up to 100 distinct cases worse than their recorded
+baseline can ship. At 101, hold both until a newer complete result clears
+the threshold. Known debt and missing expectations are reported separately.
+If main advances, a result more than an hour old holds publication.
+For rollback, use the previous tested compiler prerelease or worker version.
 
-## When main is red
+## When a job fails
 
-Whoever's commit broke `ci.yml` fixes it forward or reverts it, now. A red
-`full.yml` job is a normal bug: fix it in the area it belongs to. A budget
-blown (a hook, `xtask check` or a CI job over its line above) is a `ci:` bug,
-not a reason to skip the check.
+Share the job link, tested SHA and failing case with the recovery owner.
+Check the result artifact for a rerun command. For example, use
+`cargo xtask cases --cxx std-models/matrix-xor.cp` for a C++ case.
+Group repeats across shards and check current main before making a repair.
+The recovery owner coordinates one tested fix or targeted revert with the
+author and verifies a passing run containing it. Retry infrastructure
+failures separately. Investigate the first regression even when releases
+can continue.
 
-## Allowlist
-
-`arch-allow.toml` holds today's known violations. Counts may only fall;
-`cargo xtask arch --fix` lowers them after you fix code, CI rejects a raise.
-Never add a row to land a change: fix the code or, if the rule is wrong,
-change the rule and its row in the reference in the same commit.
+`arch-allow.toml` records existing violations. Counts may only fall.
+Use `cargo xtask arch --fix` after fixing a violation.

@@ -51,14 +51,11 @@ Every stage runs all the time, against the latest `main`.
    and requests from other lanes. Blockers of the milestone come first.
 2. **Make the change.** Follow `change.md`: find the general fix, update
    the design and spec when the language changes, land code with its test.
-3. **Land it.** Commit with a `Domain: <domain>` trailer, then run
-   `cargo xtask land`. It rebases onto `main` and pushes in about 10 seconds;
-   the pre-commit hook runs the commit tier (at most 25 seconds). Details in
-   `landing-and-ci.md`.
-4. **CI and the sheriff.** CI runs the full gate on every `main` tip. Infra
-   is the sheriff: it finds the commit that turned `main` red, then fixes it
-   or reverts it and tells the owner. Lanes don't stop pushing while `main`
-   is red, and no extra pre-push step is added to keep it green.
+3. **Land it.** The commit hook checks the staged tree. Run
+   `cargo xtask land` to verify and push the rebased commit.
+4. **CI and recovery.** Each workflow finishes the active run, then checks
+   the newest waiting main tip. Coordinate red jobs with one recovery
+   owner. See [Landing and CI](landing-and-ci.md).
 5. **Release.** The newest commit that passes the gate is published to the
    `edge` channel at most once an hour (`release.md`).
 6. **Report.** Each lane appends to its worklog what landed, the evidence,
