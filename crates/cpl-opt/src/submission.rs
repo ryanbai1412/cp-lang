@@ -7,6 +7,8 @@ use cpl_ir::run::Stack;
 use std::collections::BTreeMap;
 
 mod storage;
+mod values;
+use values::{constant, Known, Scalars};
 
 /// A flag is fixed only if every call supplies the same literal. Canonicalization
 /// has expanded indirect calls to their possible targets, including callbacks.
@@ -102,105 +104,60 @@ fn targets(
     to
 }
 
-/// A zero-argument function returning a literal has no argument evaluation,
-/// observable effects or cleanup. Its stack cost is already paid by the caller.
-fn constant(f: &Func<CTy>) -> Option<bool> {
-    let [Stmt::Return(Some(Expr {
-        kind: EK::Bool(v), ..
-    }))] = &f.body[..]
-    else {
-        return None;
-    };
-    (f.params.is_empty() && f.fast.is_none() && f.region.is_none() && f.drops.is_empty())
-        .then_some(*v)
-}
-
 struct Conditions<'a> {
+    func: usize,
+    proved: &'a mut Vec<Proved>,
     params: BTreeMap<usize, bool>,
     uses: Vec<usize>,
-    constants: &'a [Option<bool>],
+    constants: &'a [Option<Known>],
     origins: &'a [u32],
 }
 
-/// Facts for a straight-line run of scalar bindings. Stop at any unknown
-/// operation (including calls, lends and control flow), so no fact crosses a
-/// possible mutation. Only track locals defined here, never reference params.
-#[derive(Default)]
-struct Scalars(BTreeMap<usize, Scalar>);
-
-impl Scalars {
-    fn eval(&self, e: &Expr<CTy>, origins: &[u32]) -> Option<Scalar> {
-        if !matches!(e.ty, CTy::Int | CTy::Bool) {
-            return None;
-        }
-        if let EK::Int(i) = e.kind {
-            return Some(Scalar::Int(i));
-        }
-        if let EK::Bool(b) = e.kind {
-            return Some(Scalar::Bool(b));
-        }
-        if let EK::Copy(Place::Local(l)) = e.kind {
-            return self.0.get(&l).copied();
-        }
-        let EK::Intr(op, args, site) = &e.kind else {
-            return None;
-        };
-        if !ops::on_scalars(*op) || origins[*site as usize] != 0 {
-            return None;
-        }
-        let arg = |a: &Arg<CTy>| {
-            let Arg::Value(x) = a else { return None };
-            self.eval(x, origins)
-        };
-        match &args[..] {
-            [x] => ops::scalar(*op, &[arg(x)?])?.ok(),
-            [x, y] => ops::scalar(*op, &[arg(x)?, arg(y)?])?.ok(),
-            [] | [_, _, _, ..] => None,
-        }
-    }
-
-    fn observe(&mut self, stmt: &Stmt<CTy>, origins: &[u32]) {
-        if let Stmt::Let(l, e) | Stmt::Assign(Place::Local(l), e) = stmt {
-            if let Some(v) = self.eval(e, origins) {
-                if matches!(stmt, Stmt::Let(..)) || self.0.contains_key(l) {
-                    self.0.insert(*l, v);
-                    return;
-                }
-            }
-        }
-        self.0.clear();
-    }
-}
-
-/// A check must keep its proof-ledger entry. An if-expression stores its
-/// result with Assign, except on paths that leave (e.g. return). Removing
-/// its only store would leave a syntactically uninitialized read after the
-/// branch. Let bindings and region arguments are local to their own blocks.
+/// Checks on impossible paths have a proof of unreachability. A literal
+/// trap or empty switch also marks subsequent reads as unreachable in the
+/// initialization verifier, so keep those markers.
 #[derive(Default)]
 struct Arm {
-    checks: bool,
+    checks: Vec<Proved>,
+    marker: bool,
     assigns: BTreeSet<usize>,
 }
 
 impl Arm {
     fn include(&mut self, other: Self) {
-        self.checks |= other.checks;
+        self.checks.extend(other.checks);
+        self.marker |= other.marker;
         self.assigns.extend(other.assigns);
     }
 
-    fn can_replace(&self, discarded: &Self) -> bool {
-        !discarded.checks && discarded.assigns.is_subset(&self.assigns)
+    /// An if-expression may only assign its result in the discarded arm
+    /// (the other returns). Keep any such store needed by a later read.
+    fn can_replace(
+        &self,
+        discarded: &Self,
+        body: &mut [Stmt<CTy>],
+        before: &Scalars,
+        uses: &[usize],
+    ) -> bool {
+        if discarded.marker {
+            return false;
+        }
+        let mut local = None;
+        discarded.assigns.difference(&self.assigns).all(|&l| {
+            before.defined(l)
+                || local.get_or_insert_with(|| local_uses(uses.len(), &[], body))[l] == uses[l]
+        })
     }
 }
 
 impl Conditions<'_> {
     /// Simplify the function before computing which callees are reachable.
-    fn function(&self, body: &mut Vec<Stmt<CTy>>, region: bool) {
+    fn function(&mut self, body: &mut Vec<Stmt<CTy>>, region: bool) {
         let summary = self.simplify(body);
         // A now unconditional return can make a whole fallback unreachable.
         // Only prune at function scope, where no later block depends on
         // stores here, and keep the proof ledger.
-        if !summary.checks && !region {
+        if summary.checks.is_empty() && !region {
             if let Some(last) = body.iter().position(|s| matches!(s, Stmt::Return(_))) {
                 body.truncate(last + 1);
             }
@@ -209,29 +166,16 @@ impl Conditions<'_> {
 
     /// A single-use binding immediately before the test can disappear
     /// with it. Only erase calls with no source line.
-    fn binding(&self, cond: &Expr<CTy>, prev: Option<&Stmt<CTy>>) -> Option<bool> {
-        let EK::Copy(Place::Local(l)) = cond.kind else {
-            return None;
+    fn removable(&self, cond: &Expr<CTy>, prev: Option<&Stmt<CTy>>) -> bool {
+        let (EK::Copy(Place::Local(l)), Some(Stmt::Let(temp, e))) = (&cond.kind, prev) else {
+            return false;
         };
-        if self.uses[l] != 2 {
-            return None;
+        if temp != l || self.uses[*l] != 2 {
+            return false;
         }
-        let Stmt::Let(temp, e) = prev? else {
-            return None;
-        };
-        if *temp != l {
-            return None;
-        }
-        if let EK::Bool(v) = e.kind {
-            return Some(v);
-        }
-        let EK::Call(Target::Inst(i), args, site) = &e.kind else {
-            return None;
-        };
-        if !args.is_empty() || self.origins[*site as usize] != 0 {
-            return None;
-        }
-        self.constants[*i]
+        matches!(e.kind, EK::Bool(_))
+            || matches!(&e.kind, EK::Call(Target::Inst(i), args, site)
+                if args.is_empty() && self.origins[*site as usize] == 0 && self.constants[*i].is_some())
     }
 
     fn known(&self, c: &Expr<CTy>, scalars: &Scalars) -> Option<bool> {
@@ -246,26 +190,28 @@ impl Conditions<'_> {
         Some(value)
     }
 
-    fn simplify(&self, b: &mut Vec<Stmt<CTy>>) -> Arm {
+    fn simplify(&mut self, b: &mut Vec<Stmt<CTy>>) -> Arm {
         let mut arm = Arm::default();
         let mut scalars = Scalars::default();
         let mut out = Vec::with_capacity(b.len());
         for mut stmt in b.drain(..) {
             match &mut stmt {
                 Stmt::If(c, yes, no) => {
-                    let a = self.simplify(yes);
-                    let b = self.simplify(no);
-                    let binding = self.binding(c, out.last());
-                    let known = binding.or_else(|| self.known(c, &scalars));
-                    if let Some(taken) = known {
-                        let (keep, discard) = if taken { (&a, &b) } else { (&b, &a) };
-                        if keep.can_replace(discard) {
-                            if binding.is_some() {
+                    let mut a = self.simplify(yes);
+                    let mut b = self.simplify(no);
+                    if let Some(taken) = self.known(c, &scalars) {
+                        let (keep, discard, selected, dead) = if taken {
+                            (&a, &mut b, yes, no)
+                        } else {
+                            (&b, &mut a, no, yes)
+                        };
+                        if keep.can_replace(discard, dead, &scalars, &self.uses) {
+                            self.proved.append(&mut discard.checks);
+                            if self.removable(c, out.last()) {
                                 out.pop();
                             }
-                            let selected = if taken { yes } else { no };
                             for stmt in selected.iter() {
-                                scalars.observe(stmt, self.origins);
+                                scalars.observe(stmt, self);
                             }
                             out.append(selected);
                             arm.include(if taken { a } else { b });
@@ -281,11 +227,21 @@ impl Conditions<'_> {
                 }
                 Stmt::Region { body, .. } => arm.include(self.simplify(body)),
                 Stmt::Switch(_, arms) => {
+                    arm.marker |= arms.is_empty();
                     for case in arms {
                         arm.include(self.simplify(case));
                     }
                 }
-                Stmt::Check { .. } => arm.checks = true,
+                Stmt::Check {
+                    kind, site, cond, ..
+                } => {
+                    arm.marker |= matches!(cond.kind, EK::Bool(false));
+                    arm.checks.push(Proved {
+                        func: self.func,
+                        kind: *kind,
+                        site: *site,
+                    });
+                }
                 Stmt::Assign(Place::Local(l), _) => {
                     arm.assigns.insert(*l);
                 }
@@ -302,7 +258,7 @@ impl Conditions<'_> {
                 | Stmt::Event(_)
                 | Stmt::Fact(_) => {}
             }
-            scalars.observe(&stmt, self.origins);
+            scalars.observe(&stmt, self);
             out.push(stmt);
         }
         *b = out;
@@ -352,13 +308,15 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
                 proved: Vec::new(),
                 faults: Vec::new(),
             };
-            runner.pass(true, "submission", f, |f| {
+            runner.pass(true, "submission", f, |f, proved| {
                 visit_targets(&mut f.body, &mut |t| {
                     if let Target::Inst(j) = t {
                         *j = to[*j];
                     }
                 });
                 Conditions {
+                    func: i,
+                    proved,
                     params: fixed,
                     uses: local_uses(f.locals.len(), &f.params, &mut f.body),
                     constants: &constants,
@@ -366,7 +324,9 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
                 }
                 .function(&mut f.body, f.region.is_some());
             });
-            runner.pass(!f.drops.is_empty(), "storage", f, storage::simplify);
+            runner.pass(!f.drops.is_empty(), "storage", f, |f, _| {
+                storage::simplify(f)
+            });
             assert!(runner.faults.is_empty(), "{:?}", runner.faults);
         }
     });
@@ -445,6 +405,8 @@ mod tests {
             ));
             f.body.push(Stmt::Return(Some(int(EK::Int(2)))));
             Conditions {
+                func: 0,
+                proved: &mut vec![],
                 params: BTreeMap::new(),
                 uses: vec![2],
                 constants: &[],
@@ -460,6 +422,84 @@ mod tests {
                 ));
             }
         }
+    }
+
+    #[test]
+    fn tag_proof_accounts_for_unreachable_checks_and_keeps_the_call() {
+        let ty = |i| {
+            CTy::Struct(
+                cpl_ty::ty::StructId(cpl_base::ids::ItemNo(i)),
+                vec![],
+                vec![],
+            )
+        };
+        let tagged = |kind| Expr {
+            ty: ty(0),
+            ..e(kind)
+        };
+        let payload = Expr {
+            ty: ty(1),
+            ..e(EK::MakeStruct(vec![]))
+        };
+        let mut choose = func(vec![Stmt::Return(Some(tagged(EK::MakeUnion(
+            1,
+            Box::new(payload),
+        ))))]);
+        choose.ret = ty(0);
+        choose.locals[0] = CTy::Bool;
+        choose.params.push((0, Mode::Read));
+        let call = Stmt::Let(
+            0,
+            tagged(EK::Call(
+                Target::Inst(0),
+                vec![Arg::Value(e(EK::Bool(true)))],
+                0,
+            )),
+        );
+        let int = |kind| Expr {
+            ty: CTy::Int,
+            ..e(kind)
+        };
+        let test = e(EK::Intr(
+            cpl_ty::intr::Intr::Eq,
+            vec![
+                Arg::Value(int(EK::Tag(Place::Local(0)))),
+                Arg::Value(int(EK::Int(0))),
+            ],
+            0,
+        ));
+        let kind = cpl_ty::intr::CheckKind::Assert;
+        let check = Stmt::Check {
+            kind,
+            site: 0,
+            cond: e(EK::Copy(Place::Local(1))),
+            msg: String::new(),
+        };
+        let branch = Stmt::If(test, vec![Stmt::Let(1, e(EK::Bool(false))), check], vec![]);
+        let mut f = func(vec![call.clone(), branch]);
+        f.locals = vec![ty(0), CTy::Bool];
+        f.ret = CTy::Unit;
+        let original = f.clone();
+        let mut proved = Vec::new();
+        Conditions {
+            func: 1,
+            proved: &mut proved,
+            params: BTreeMap::new(),
+            uses: local_uses(f.locals.len(), &f.params, &mut f.body),
+            constants: &[constant(&choose)],
+            origins: &[0],
+        }
+        .function(&mut f.body, false);
+        assert_eq!(f.body, [call]);
+        assert_eq!(
+            proved,
+            [Proved {
+                func: 1,
+                kind,
+                site: 0
+            }]
+        );
+        assert!(cpl_ir::verify::accounted(1, &original, &f, &proved).is_empty());
     }
 
     #[test]
@@ -483,6 +523,8 @@ mod tests {
                 Stmt::If(e(EK::Copy(Place::Local(0))), arm, vec![Stmt::Return(None)]),
             ];
             Conditions {
+                func: 0,
+                proved: &mut vec![],
                 params: BTreeMap::new(),
                 uses: vec![2],
                 constants: &constants,

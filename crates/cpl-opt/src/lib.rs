@@ -113,23 +113,23 @@ pub fn optimize_one(
         r.verify("facts", &f);
     }
     let main = i == v.main;
-    r.pass(main && runs(1), "localize", &mut f, |f| {
+    r.pass(main && runs(1), "localize", &mut f, |f, _| {
         localize(f, v.globals, &v.shared.named)
     });
-    r.pass(runs(2), "borrow", &mut f, |f| borrow::borrow(f, v.plain));
+    r.pass(runs(2), "borrow", &mut f, |f, _| borrow::borrow(f, v.plain));
     let globals = main.then_some((v.globals, &v.shared.named));
     let vars = last::Vars {
         plain: v.plain,
         globals,
     };
-    r.pass(runs(3), "last", &mut f, |f| last::last(f, &vars));
+    r.pass(runs(3), "last", &mut f, |f, _| last::last(f, &vars));
     let uses = local_uses(f.locals.len(), &f.params, &mut f.body);
     let flags: Vec<bool> = (f.locals.iter().zip(&uses))
         .map(|(t, &n)| *t == CTy::Bool && n == 3)
         .collect();
-    r.pass(runs(4), "fold", &mut f, |f| fold(&mut f.body, &flags));
+    r.pass(runs(4), "fold", &mut f, |f, _| fold(&mut f.body, &flags));
     let plain: Vec<bool> = f.locals.iter().map(|t| (v.plain)(t)).collect();
-    r.pass(runs(5), "forward", &mut f, |f| {
+    r.pass(runs(5), "forward", &mut f, |f, _| {
         forward(&mut f.body, &uses, &plain)
     });
     Optimized {
@@ -172,15 +172,15 @@ impl Runner<'_, '_> {
         on: bool,
         name: &'static str,
         f: &mut Func<CTy>,
-        run: impl FnOnce(&mut Func<CTy>),
+        run: impl FnOnce(&mut Func<CTy>, &mut Vec<Proved>),
     ) {
         let on = on && self.faults.is_empty();
         if on {
             match self.log.on(Topic::Opt, Level::Debug) {
-                false => run(f),
+                false => run(f, &mut self.proved),
                 true => {
                     let before = f.body.clone();
-                    run(f);
+                    run(f, &mut self.proved);
                     let changed = f.body != before;
                     ev!(self.log, Opt, Debug, "pass", pass = name, changed = changed);
                 }
@@ -591,10 +591,10 @@ mod tests {
             faults: Vec::new(),
         };
         let mut f = main.clone();
-        r.pass(true, "fold", &mut f, |f| {
+        r.pass(true, "fold", &mut f, |f, _| {
             f.body.push(Stmt::Expr(int(Place::Local(7))))
         });
-        r.pass(true, "forward", &mut f, |_| {
+        r.pass(true, "forward", &mut f, |_, _| {
             panic!("ran after a broken pass")
         });
         let faults = r.faults.clone();

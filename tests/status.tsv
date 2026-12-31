@@ -227,6 +227,11 @@ core-01/const-within-the-step-budget.cp	run	canonical	pass
 core-01/const-within-the-step-budget.cp	run	cpp	pass	
 core-01/const-within-the-step-budget.cp	run	engine	pass	
 core-01/const-within-the-step-budget.cp	run	interp	pass	
+core-01/constant-result-keeps-argument-evaluation.cp	check	next	pass	
+core-01/constant-result-keeps-argument-evaluation.cp	run	canonical	pass	
+core-01/constant-result-keeps-argument-evaluation.cp	run	cpp	pass	
+core-01/constant-result-keeps-argument-evaluation.cp	run	engine	pass	
+core-01/constant-result-keeps-argument-evaluation.cp	run	interp	pass	
 core-01/continuation-leading-or.cp	check	next	pass	
 core-01/continuation-leading-or.cp	run	canonical	pass	
 core-01/continuation-leading-or.cp	run	cpp	pass	
