@@ -412,30 +412,76 @@ fn std_loaded_from_its_written_answers_is_std() {
 
 /// A database that preloads std's answers, exported from one that computed them, makes std's
 /// declarations from them alone, reading none of std's source (items.md A3 (f)).
+/// A database with std's texts set, and its revision before anything is loaded into it.
+fn fresh_std() -> cpl_db::db::Db {
+    let db = cpl_db::db::Db::default();
+    crate::front::set_std(&db, &crate::front::host::std_texts(None)).unwrap();
+    db
+}
+
 #[test]
-fn std_preloaded_from_its_answers_reads_no_std_source() {
-    use crate::front::{StdCollected, StdDecls, StdLibAnswers, StdModuleAnswer, StdParsed};
-    use crate::front::{StdRead, StdSignature};
-    use cpl_db::db::{Db, DbError, Query as _};
+fn std_loaded_from_its_artifact_reads_no_std_source() {
+    use crate::front::{preload_std, std_artifact, StdCollected, StdDecls, StdParsed, StdRead};
+    use cpl_db::db::Query as _;
     let lib = crate::tests::warm();
     let made = lib.get::<StdDecls>(&()).unwrap();
-    let answers = lib.get::<StdLibAnswers>(&()).unwrap().0;
-    let libs = lib.export::<StdLibAnswers>([()]).unwrap();
-    let sigs = (lib.export::<StdSignature>(answers.items.iter().cloned())).unwrap();
-    let mods = lib.export::<StdModuleAnswer>(0..answers.modules).unwrap();
-    let db = Db::default();
-    crate::front::set_std(&db, &crate::front::host::std_texts(None)).unwrap();
-    let at = db.revision();
-    let held = db.write(|db| -> Result<usize, DbError> {
-        Ok(db.preload::<StdLibAnswers>(at, libs.0, &libs.1)?
-            + db.preload::<StdSignature>(at, sigs.0, &sigs.1)?
-            + db.preload::<StdModuleAnswer>(at, mods.0, &mods.1)?)
-    });
-    assert_eq!(held, Ok(1 + answers.items.len() + answers.modules));
-    let loaded = db.get::<StdDecls>(&()).unwrap();
-    assert!(loaded.0 == made.0);
+    let bytes = std_artifact(&lib, 7).unwrap();
+    assert_eq!(
+        std_artifact(&lib, 7).unwrap(),
+        bytes,
+        "the bytes depend only on the answers"
+    );
+    let db = fresh_std();
+    let answers = lib.get::<crate::front::StdLibAnswers>(&()).unwrap().0;
+    assert_eq!(
+        preload_std(&db, 7, &bytes),
+        Ok(2 + answers.items.len() + answers.modules)
+    );
+    assert!(db.get::<StdDecls>(&()).unwrap().0 == made.0);
     let computed = db.computed();
-    for q in [StdCollected::NAME, StdParsed::NAME, StdRead::NAME] {
+    for q in [
+        StdCollected::NAME,
+        StdParsed::NAME,
+        StdRead::NAME,
+        StdDecls::NAME,
+    ] {
         assert_eq!(computed.get(q), None, "{q}");
     }
+}
+
+#[test]
+fn std_artifact_refused_holds_nothing() {
+    use crate::front::{preload_std, std_artifact, StdDecls, StdKeysSalt, Unloaded};
+    let bytes = std_artifact(&crate::tests::warm(), 7).unwrap();
+    let refused = |db: &cpl_db::db::Db, build: u64, bytes: &[u8]| {
+        let got = preload_std(db, build, bytes);
+        assert!(got.is_err(), "{got:?}");
+        for q in [
+            "std_lib_answers",
+            "std_signature",
+            "std_module_answer",
+            "std_decls",
+        ] {
+            assert_eq!(db.rows(q).map_or(0, |r| r.len()), 0, "{got:?} held {q}");
+        }
+        got.unwrap_err()
+    };
+    let db = fresh_std();
+    assert!(matches!(refused(&db, 8, &bytes), Unloaded::Bad(_)));
+    let mut flipped = bytes.clone();
+    let mid = flipped.len() / 2;
+    flipped[mid] ^= 1;
+    assert!(matches!(refused(&db, 7, &flipped), Unloaded::Bad(_)));
+    assert!(matches!(
+        refused(&db, 7, &bytes[..bytes.len() - 1]),
+        Unloaded::Bad(_)
+    ));
+    db.set_durable::<StdKeysSalt>((), 1).unwrap();
+    assert!(matches!(refused(&db, 7, &bytes), Unloaded::Stale(_)));
+    db.set_durable::<StdKeysSalt>((), 0).unwrap();
+    assert!(preload_std(&db, 7, &bytes).is_ok());
+    // Std made from its source after a refusal is std.
+    let other = fresh_std();
+    let _ = preload_std(&other, 8, &bytes);
+    assert!(other.get::<StdDecls>(&()).unwrap().0 == db.get::<StdDecls>(&()).unwrap().0);
 }

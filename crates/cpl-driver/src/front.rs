@@ -5,8 +5,10 @@ pub mod host;
 pub mod items;
 pub mod queries;
 mod std_answers;
+mod std_artifact;
 mod std_decls;
 pub use std_answers::*;
+pub use std_artifact::*;
 pub use std_decls::*;
 
 use crate::answered::answered;

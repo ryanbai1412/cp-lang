@@ -83,7 +83,7 @@ deps = [
     "cpl-base", "cpl-syntax", "cpl-db", "cpl-ty", "cpl-items",
     "cpl-check", "cpl-ir", "cpl-lower", "cpl-link", "cpl-own",
     "cpl-opt", "cpl-interp", "cpl-engine", "cpl-cpp", "cpl-std",
-    "cpl-config", "cpl-diag",
+    "cpl-config", "cpl-diag", "cpl-persist",
 ]
 
 # Editor analysis over the driver's answers, under the api (plan/next/architecture.md, the

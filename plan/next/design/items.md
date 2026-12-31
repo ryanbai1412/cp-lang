@@ -574,16 +574,19 @@ A3's steps toward loading std from its answers (settled 12-31, before the code):
   made in one pass (`std_collected`) and are what A3 exports; `std_decls` is `Prepared::loaded`
   over them in every build, so a load and a build make std one way. `set_std` sets
   `StdKeysSalt` to 0 durably, so std's answers read only durable inputs.
-  `std_preloaded_from_its_answers_reads_no_std_source` exports them, preloads them into a fresh
-  database and makes std's declarations equal with no std module parsed or read. They are std's
-  only until A3a keys them by library (std-artifact.md decision 2); at I7 each computes from its
-  item or module and `std_collected` goes. Until (g) loads them, a cold build makes std both ways
-  (about 90 ms more in release on `print(1)`), so (f) lands with (g). `std_decls` panics on answers
-  that do not make std: computed ones disagreeing is a compiler bug, and (g) runs `Prepared::loaded`
-  on an artifact's answers before preloading them, so a bad artifact is rejected, never loaded.
-- (g) The artifact: the three sections and their reads written through `cpl-persist`, read back
-  and preloaded in one `Db::write` (std-artifact.md section 6), then the test harness and the
-  CLI cache (A5) load it.
+  They are std's only until A3a keys them by library (std-artifact.md decision 2); at I7 each
+  computes from its item or module and `std_collected` goes. Until (g)'s cache loads them, a cold
+  build makes std both ways (about 90 ms more in release on `print(1)`), so (f) lands with the
+  CLI cache. `std_decls` panics on answers that do not make std: computed ones disagreeing is a
+  compiler bug, and (g) makes std from an artifact's answers before preloading any.
+- (g) The artifact, done: `std_artifact(db, build)` writes the three sections and the inputs they
+  read (a file's text by its `StableHasher` hash, which the header's text hash already covers)
+  through `cpl-persist`; `preload_std(db, build, bytes)` opens it against the build and std's
+  texts, compares each read with the database's, makes std's declarations from the answers and
+  preloads them with `std_decls` in one `Db::write`, or holds nothing and says why (`Unloaded`).
+  `std_loaded_from_its_artifact_reads_no_std_source` loads std parsing and reading none of it;
+  `std_artifact_refused_holds_nothing` refuses another build, flipped and cut bytes and a changed
+  salt, and std made after a refusal is std. Next the CLI cache (A5) and the test harness load it.
 
 The checker's K8 (check.md section 8) is I3–I6. The library artifact is specified in
 `std-artifact.md` (migration steps p1.11 and p1.12, after I6); library items carry a `LibId`.

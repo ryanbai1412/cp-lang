@@ -191,6 +191,7 @@ crates/cpl-driver/src/front.rs	struct StdParsed
 crates/cpl-driver/src/front.rs	struct StdRead
 crates/cpl-driver/src/front.rs	struct StdUses
 crates/cpl-driver/src/front.rs	use std_answers::*
+crates/cpl-driver/src/front.rs	use std_artifact::*
 crates/cpl-driver/src/front.rs	use std_decls::*
 crates/cpl-driver/src/front/host.rs	fn libs
 crates/cpl-driver/src/front/host.rs	fn std_texts
@@ -221,6 +222,11 @@ crates/cpl-driver/src/front/std_answers.rs	struct StdItemRows
 crates/cpl-driver/src/front/std_answers.rs	struct StdLibAnswers
 crates/cpl-driver/src/front/std_answers.rs	struct StdModuleAnswer
 crates/cpl-driver/src/front/std_answers.rs	struct StdSignature
+crates/cpl-driver/src/front/std_artifact.rs	enum Unloaded
+crates/cpl-driver/src/front/std_artifact.rs	enum Unwritten
+crates/cpl-driver/src/front/std_artifact.rs	fn preload_std
+crates/cpl-driver/src/front/std_artifact.rs	fn std_artifact
+crates/cpl-driver/src/front/std_artifact.rs	fn std_text_hash
 crates/cpl-driver/src/front/std_decls.rs	struct StdCollected
 crates/cpl-driver/src/front/std_decls.rs	struct StdComponents
 crates/cpl-driver/src/front/std_decls.rs	struct StdFixed
@@ -265,6 +271,7 @@ crates/cpl-driver/src/host.rs	use crate::check::TypeFit
 crates/cpl-driver/src/host.rs	use crate::check_only::{CheckOnly, CheckedBody}
 crates/cpl-driver/src/host.rs	use crate::docs::{
 crates/cpl-driver/src/host.rs	use crate::dump::{Built, Dumped, Passes}
+crates/cpl-driver/src/host.rs	use crate::front::{preload_std, std_artifact, std_text_hash, Unloaded, Unwritten}
 crates/cpl-driver/src/host.rs	use crate::index::{Binding, Index, Indexed, Offer, OfferKind, Shown, Standing}
 crates/cpl-driver/src/host.rs	use crate::linked::BuildKey
 crates/cpl-driver/src/host.rs	use crate::program::{Grown, Program, Verdict}

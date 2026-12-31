@@ -1,0 +1,232 @@
+//! Std's artifact (std-artifact.md sections 6 and 7): std's answers and the inputs they read,
+//! written through `cpl-persist`, and loaded by checking those inputs still read the same, making
+//! std's declarations from the answers and preloading them all in one `Db::write`. They are std's
+//! answers until A3a keys them by library; the file and the load are any library's.
+use super::*;
+use cpl_base::ids::StableHasher;
+use cpl_db::db::Reads;
+use cpl_items::decls::{LibAnswers, ModuleAnswer, Prepared, Signature};
+use cpl_persist::{self as file, Head, Want};
+use std::hash::Hasher;
+
+/// The payload size an artifact is expected under: four times it is rejected unread.
+const BUDGET: u64 = 8 << 20;
+
+const READS: &str = "reads";
+
+/// One input std's answers read and what it held when they were made. A file's text is held by
+/// its hash: the header's text hash already names the texts, and std's are megabytes.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Read {
+    Source(FileId, u64),
+    Salt(u64),
+    Modules(Vec<String>),
+}
+cpl_persist::persist!(
+    enum Read {
+        Source(file, text),
+        Salt(salt),
+        Modules(names),
+    }
+);
+
+/// Why an artifact was not loaded; the database then computes std from its source.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Unloaded {
+    /// The bytes are not an artifact for this build and these texts.
+    Bad(cpl_persist::Bad),
+    /// An input its answers read now reads differently.
+    Stale(String),
+    /// Its answers do not make std's declarations.
+    Answers(String),
+    Db(DbError),
+}
+
+impl From<DbError> for Unloaded {
+    fn from(e: DbError) -> Unloaded {
+        Unloaded::Db(e)
+    }
+}
+
+impl From<cpl_persist::Bad> for Unloaded {
+    fn from(e: cpl_persist::Bad) -> Unloaded {
+        Unloaded::Bad(e)
+    }
+}
+
+/// Why std's artifact could not be written.
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Debug, Clone, PartialEq)]
+pub enum Unwritten {
+    Db(DbError),
+    /// An answer the codec cannot write.
+    Refused(cpl_persist::Refused),
+    /// The answers read an input the artifact does not record.
+    Input(&'static str),
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl From<DbError> for Unwritten {
+    fn from(e: DbError) -> Unwritten {
+        Unwritten::Db(e)
+    }
+}
+
+fn hash(bytes: &[u8]) -> u64 {
+    let mut h = StableHasher::new(0);
+    h.write(bytes);
+    h.finish()
+}
+
+/// The hash of std's module names and texts, in load order: what an artifact's header must name.
+pub fn std_text_hash(db: &Db) -> Result<u64, DbError> {
+    let mut h = StableHasher::new(0);
+    for name in db.input::<StdModules>(&())?.iter().flat_map(|m| m.iter()) {
+        h.write(name.as_bytes());
+        h.write_u8(0);
+        let text = db.input::<Source>(&std_file(name))?.unwrap_or_default();
+        h.write_u64(hash(text.as_bytes()));
+    }
+    Ok(h.finish())
+}
+
+/// What `db` holds now for the input `read` names: equal to `read` while the answers stand.
+fn now(db: &Db, read: &Read) -> Result<Option<Read>, DbError> {
+    Ok(match read {
+        Read::Source(f, _) => {
+            (db.input::<Source>(f)?).map(|t| Read::Source(f.clone(), hash(t.as_bytes())))
+        }
+        Read::Salt(_) => db.input::<StdKeysSalt>(&())?.map(Read::Salt),
+        Read::Modules(_) => db
+            .input::<StdModules>(&())?
+            .map(|m| Read::Modules(m.to_vec())),
+    })
+}
+
+/// Std's answers in `db`, made if they are not held, written as an artifact for build `build`.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn std_artifact(db: &Db, build: u64) -> Result<Vec<u8>, Unwritten> {
+    use std::any::Any;
+    db.get::<StdDecls>(&())?;
+    let lib = db.get::<StdLibAnswers>(&())?.0;
+    let libs = db.export::<StdLibAnswers>([()])?;
+    let sigs = db.export::<StdSignature>(lib.items.iter().cloned())?;
+    let mods = db.export::<StdModuleAnswer>(0..lib.modules)?;
+    let mut reads = Vec::new();
+    for (name, key) in [&libs.1, &sigs.1, &mods.1].iter().flat_map(|r| r.inputs()) {
+        let key: &dyn Any = key;
+        let read = if name == Source::NAME {
+            key.downcast_ref::<FileId>()
+                .map(|f| Read::Source(f.clone(), 0))
+        } else if name == StdKeysSalt::NAME {
+            Some(Read::Salt(0))
+        } else if name == StdModules::NAME {
+            Some(Read::Modules(Vec::new()))
+        } else {
+            None
+        };
+        let read = read.ok_or(Unwritten::Input(name))?;
+        reads.push(now(db, &read)?.ok_or(Unwritten::Input(name))?);
+    }
+    reads.sort();
+    reads.dedup();
+    let mut w = file::Writer::new();
+    w.section(READS, vec![((), reads)]);
+    w.section(StdLibAnswers::NAME, unshared(libs.0));
+    w.section(StdSignature::NAME, unshared(sigs.0));
+    w.section(StdModuleAnswer::NAME, unshared(mods.0));
+    let head = Head {
+        key: build,
+        lib_text_hash: std_text_hash(db)?,
+    };
+    Ok(w.finish(head, hash).map_err(Unwritten::Refused)?.bytes)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn unshared<K, V>(answers: Vec<(K, Shared<V>)>) -> Vec<(K, Arc<V>)> {
+    answers.into_iter().map(|(k, v)| (k, v.0)).collect()
+}
+
+/// Loads std's artifact `bytes`, written by build `build`, into `db`: if its inputs read as they
+/// did and its answers make std, preloads them and std's declarations in one write, and counts
+/// the answers held. Holds nothing otherwise.
+pub fn preload_std(db: &Db, build: u64, bytes: &[u8]) -> Result<usize, Unloaded> {
+    let at = db.revision();
+    let want = Want {
+        key: Some(build),
+        lib_text_hash: std_text_hash(db)?,
+        budget: BUDGET,
+    };
+    let art = file::open(bytes, &want, hash)?;
+    let mut set = Reads::new();
+    for read in one::<Vec<Read>>(&art, READS)? {
+        if now(db, &read)?.as_ref() != Some(&read) {
+            return Err(Unloaded::Stale(format!("{read:?}")));
+        }
+        set = match read {
+            Read::Source(f, _) => set.input::<Source>(f),
+            Read::Salt(_) => set.input::<StdKeysSalt>(()),
+            Read::Modules(_) => set.input::<StdModules>(()),
+        };
+    }
+    let lib = one::<Arc<LibAnswers>>(&art, StdLibAnswers::NAME)?;
+    let mut sigs: BTreeMap<ItemId, Arc<Signature>> =
+        all(&art, StdSignature::NAME)?.into_iter().collect();
+    let mut mods: Vec<(usize, Arc<ModuleAnswer>)> = all(&art, StdModuleAnswer::NAME)?;
+    mods.sort_by_key(|(m, _)| *m);
+    if !(mods.iter().map(|(m, _)| *m)).eq(0..lib.modules) {
+        return Err(Unloaded::Answers(
+            "its modules' answers are not one each".into(),
+        ));
+    }
+    let items = (lib.items.iter())
+        .map(|i| Some((i.clone(), sigs.remove(i)?)))
+        .collect::<Option<Vec<_>>>()
+        .ok_or_else(|| Unloaded::Answers("an item has no signature".into()))?;
+    if !sigs.is_empty() {
+        return Err(Unloaded::Answers(format!(
+            "{} signatures of no item",
+            sigs.len()
+        )));
+    }
+    let modules: Vec<ModuleAnswer> = mods.iter().map(|(_, a)| ModuleAnswer::clone(a)).collect();
+    let made = Prepared::loaded(&lib, &items, &modules).map_err(|e| Unloaded::Answers(e.0))?;
+    let shared = |v| Shared(v);
+    let held = db.write(|db| -> Result<usize, DbError> {
+        Ok(
+            db.preload::<StdLibAnswers>(at, vec![((), Shared(lib))], &set)?
+                + db.preload::<StdSignature>(
+                    at,
+                    items.into_iter().map(|(i, s)| (i, shared(s))).collect(),
+                    &set,
+                )?
+                + db.preload::<StdModuleAnswer>(
+                    at,
+                    mods.into_iter().map(|(m, a)| (m, Shared(a))).collect(),
+                    &set,
+                )?
+                + db.preload::<StdDecls>(at, vec![((), Shared(Arc::new(made)))], &set)?,
+        )
+    })?;
+    Ok(held)
+}
+
+fn all<K: cpl_persist::Decode, V: cpl_persist::Decode>(
+    art: &file::Artifact<'_>,
+    name: &str,
+) -> Result<Vec<(K, V)>, Unloaded> {
+    let got = art.section::<K, V>(name)?;
+    Ok(got
+        .ok_or_else(|| Unloaded::Answers(format!("no section {name}")))?
+        .entries)
+}
+
+fn one<V: cpl_persist::Decode>(art: &file::Artifact<'_>, name: &str) -> Result<V, Unloaded> {
+    let mut got = all::<(), V>(art, name)?;
+    match got.pop() {
+        Some((_, v)) if got.is_empty() => Ok(v),
+        Some(_) | None => Err(Unloaded::Answers(format!(
+            "section {name} is not one answer"
+        ))),
+    }
+}

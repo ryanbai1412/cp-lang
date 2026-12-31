@@ -7,6 +7,7 @@ pub use crate::docs::{
     files as doc_files, inventory_rows, DocItem, DocLink, DocModule, InventoryRow,
 };
 pub use crate::dump::{Built, Dumped, Passes};
+pub use crate::front::{preload_std, std_artifact, std_text_hash, Unloaded, Unwritten};
 pub use crate::index::{Binding, Index, Indexed, Offer, OfferKind, Shown, Standing};
 pub use crate::linked::BuildKey;
 pub use crate::program::{Grown, Program, Verdict};
