@@ -47,6 +47,23 @@ while true:
 
 Use `@!multitest(until_eof)` for repeated test cases ending at EOF. `read()` currently reads whitespace-delimited tokens; a full-line `read_line()` API is not implemented.
 
+### Read a grid
+
+For `n` rows of `m` characters without spaces, use `let g: [n, m]Char = read()`.
+The first cell is `g[0, 0]`. `Char` allows more than `.` and `#`, so check each
+[row](/docs/ref/std/seq#row) if you want to catch unexpected symbols in local tests.
+
+```cp input="2 3\n###\n.#."
+let (n, m): (1..=1000, 1..=1000) = read()
+let g: [n, m]Char = read()
+for row in g.rows:
+    assert row.all(c => c == '.' or c == '#')
+    print(row.count(c => c == '#'))
+```
+
+This prints `3` then `1`. To reorder whole rows by that count, use
+[`g.rows.sorted(by: row => row.count(c => c == '#'))`](/docs/ref/std/grid#gridrows).
+
 ### Character-encoded grids and state enums
 
 Read a character grid and map its alphabet to enum states with `match`. Automatic `@tags` I/O is specification-only in the current execution backend:
@@ -107,10 +124,10 @@ print("{n:5}")              // width 5, space-padded
 print("{n:05}")             // width 5, zero-padded ("00042")
 print("{x:.6f}")            // fixed-point float, 6 decimal places (never -0.00)
 print("{x:8.2f}")           // width 8, 2 decimal places
-print("{n:x}")              // lowercase hex
-print("{n:b}")              // binary
 print(fixed(num, den, 6))   // exact integer rational formatted to 6 decimal places
 ```
+
+Hexadecimal (`:x`) and binary (`:b`) formatting are not implemented yet.
 
 Notice `fixed(num, den, k)`: when a problem asks for `p / q` to `k` decimal places and you want exact rounding without `F64` precision loss, `fixed(num, den, k)` formats the exact decimal digits directly from integers.
 

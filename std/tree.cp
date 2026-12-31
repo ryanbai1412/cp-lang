@@ -95,22 +95,23 @@ pub struct Rooted<V, Pre: Ordered, A>:
     /// The arc each vertex was entered by; `None` at a root.
     in_arc: [V]?A
 
-    /// Roots the tree given by `next` at `root`: `Rooted(g, root: r)` for a `Graph`,
-    /// `Rooted(lists, root: r)` for a table of neighbour lists `[V]List<V>`, and
-    /// `Rooted(root: r, next: u => ...)` for anything else.
+    /// `Rooted(g, root: r)` needs neighbours, not a list of edges. If you read
+    /// `es: Tree<V>`, use `Rooted(Graph.undirected(es), root: r)`.
     ///
-    /// `next` may list every neighbour (the parent is skipped) or only the children, as vertices or
-    /// as arcs. The tree is the breadth-first spanning tree from `root`, children in the order `next`
-    /// lists them, so on a graph with extra edges `depth` is the distance from the root. Edge
-    /// lengths come from the arcs, as in every graph algorithm: `Weighted` arcs (a `w` field, or
-    /// `g.weighted(f)`) give `dist`, `w` and `diameter` their lengths; others count 1 per edge.
-    /// The heavy child of a vertex is the child with the largest subtree, the first in child order
-    /// on ties; `t.Pre` is the preorder that visits the heavy child first and then the other
-    /// children in child order.
+    /// Pass a `Graph`, a table `[V]List<V>` or a function `Rooted(root: r, next: u => ...)`.
+    /// List either all neighbours or just the children, as vertices or arcs.
     ///
-    /// cost: \(O(n + m)\) for m listed arcs, without recursion; memory one `[V]` row per field,
-    /// filled in place (the preorder and its inverse are stored as built, not copied)
+    /// On a graph with extra edges, breadth-first search builds a spanning tree.
+    /// `depth` counts edges. For `dist`, `w` and `diameter`, `Weighted` arcs
+    /// use their lengths (a `w` field or `g.weighted(f)`); other arcs count as 1.
+    ///
+    /// Children keep neighbour order. The heavy child has the largest subtree,
+    /// first on ties. The preorder `t.Pre` visits it first, then the others in order.
+    ///
+    /// short: root a tree from a graph or neighbour lists
+    /// cost: \(O(n + m)\) for m listed arcs, without recursion. Each `[V]` field is filled in place.
     /// traps: when some vertex is not reachable from `root`
+    /// example: `domain V = 1..=3; let es: Tree<V> = read(); let t = Rooted(Graph.undirected(es), root: 1); t.depth(3) == 2` (stdin `1 2 2 3`)
     /// example: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); t.children(0).collect() == [1, 2] and t.children(1).collect() == [3, 4] and t.depth(4) == 2`
     pub fn new(next: Next<V>, root: V) -> Rooted<V, _, _> = Rooted.build(next, [root])
 

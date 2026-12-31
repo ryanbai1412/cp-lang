@@ -16,7 +16,7 @@ const step = (what, cmd, args) => {
 
 step('prebuild', process.execPath, ['scripts/prebuild.mjs']);
 
-const site = ['web', '!web/node_modules', '!web/.next', '!web/out', '!web/tests', '!web/scripts', '!web/.gate', '!web/public/version.json'];
+const site = ['web', '!web/node_modules', '!web/.next', '!web/out', '!web/tests', '!web/scripts', '!web/public/version.json'];
 const key = hashFiles(site);
 const out = ['web/out'];
 const last = recorded('next-build');

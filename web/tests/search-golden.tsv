@@ -59,7 +59,7 @@ task	convex hull	/docs/ref/std/geometry
 task	matrix exponentiation	/docs/ref/std/matrix
 task	bitmask subsets	/docs/ref/std/subset /docs/ref/std/bitset
 task	read an array	/docs/ref/std/read /docs/ref/std/io
-task	read a grid	/docs/ref/std/read /docs/ref/std/io /docs/ref/std/grid
+task	read a grid	/docs/guides/io-and-formatting
 task	print with spaces	/docs/ref/std/show /docs/ref/std/io
 task	random number	/docs/ref/std/rand
 task	deque	/docs/ref/std/deque

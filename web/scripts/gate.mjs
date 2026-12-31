@@ -144,9 +144,9 @@ const usesLib = (source) => /^\s*use lib\b/m.test(source);
 const ranFirst = new Map();
 const checked = new Map();
 const refused = (r) => r.check.status !== 0 && r.check.stderr.startsWith('error[');
-async function checkRun(s, k, file, stdin) {
+async function checkRun(s, k, file) {
   if (!usesLib(s.source)) {
-    const r = stdin === s.stdin && ranFirst.has(k) ? ranFirst.get(k) : asCli(await pool.run(s.source, stdin, 20000));
+    const r = ranFirst.get(k);
     // `cpl/run` refuses what fails to build; `cpl check` stops before the build, so the
     // few refused programs ask it whether they check.
     if (!refused(r)) return r;
@@ -154,7 +154,7 @@ async function checkRun(s, k, file, stdin) {
     return { check, run: check.status === 0 ? r.run : check };
   }
   const check = checked.get(k) ?? (await shAsync(['check', file]));
-  return { check, run: check.status === 0 ? await shAsync(['run', file], stdin) : check };
+  return { check, run: check.status === 0 ? await shAsync(['run', file], s.stdin) : check };
 }
 // `cpl check` takes many files and loads std once per call, so the refused programs
 // are checked a batch per core instead of a process each.
@@ -221,19 +221,18 @@ async function gate(k, dir) {
   const file = join(dir, 'main.cp');
   writeFileSync(file, s.source);
   const first = (r) => (r.stderr || r.stdout).split('\n').find((l) => l.startsWith('error')) ?? '';
-  const { check, run: ran0 } = await checkRun(s, k, file, s.stdin);
+  const { check, run } = await checkRun(s, k, file);
   // A fence written ```cp rejects=E0602 shows a mistake: it must fail `cpl check` with that code.
   // rejects=R0202 shows a trap: it checks, and `cpl run` on its input stops with that code.
   if (s.rejects) {
     const trap = s.rejects.startsWith('R');
-    const out = trap ? ran0 : check;
+    const out = trap ? run : check;
     const got = /^error\[([ER]\d{4})\]/m.exec(out.stderr || out.stdout)?.[1];
     const ok = out.status !== 0 && got === s.rejects;
     slots[k] = { status: ok ? 'rejects' : 'fails', declared: 'rejects', ...(ok ? {} : { note: `wanted ${s.rejects}, got ${got ?? 'no error'}` }) };
     if (!ok) short.set(k, `gate: ${s.id} should be rejected with ${s.rejects}: ${slots[k].note}`);
     return;
   }
-  const run = ran0;
   if (check.status === 0) cli[k] = { stdout: run.stdout, status: run.status };
   const matches = s.expected == null || run.stdout.trimEnd() === s.expected.trimEnd();
   // A program shown with no input and no output (a starter) runs until it reads: on empty stdin, running out of input is not a failure.
@@ -246,9 +245,7 @@ async function gate(k, dir) {
     status = 'checks';
     note = run.status === 0 ? `output ${JSON.stringify(run.stdout)} != expected` : first(run);
   }
-  // A fence with input runs live on the page only if it also prints with no input.
-  const live = status === 'runs' && (s.stdin ? (await checkRun(s, k, file, '')).run : run);
-  const ran = Boolean(live && live.status === 0 && live.stdout.trim());
+  const ran = run.status === 0 && Boolean(run.stdout.trim());
   slots[k] = { status, declared: s.declared, ...(status === 'runs' ? { ran } : { note }) };
   if (s.unbuilt) {
     const code = /^error\[([EW]\d{4})\]/m.exec(check.stderr || check.stdout)?.[1];

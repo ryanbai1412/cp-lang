@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Status } from '@/components/status-badge';
+import { gate } from '@/lib/gate';
 import { highlight } from '@/lib/highlight';
 
 const dir = join(process.cwd(), 'content/landing');
@@ -55,9 +56,6 @@ const library = [
       'EGOI 2023 Bikes vs Cars, the whole solution. One closure routine runs over two semirings, and Kruskal takes a key for the maximum forest.',
   },
 ];
-
-const gate = () =>
-  JSON.parse(readFileSync(join(process.cwd(), '.gate/status.json'), 'utf8')) as Record<string, { status: Status }>;
 
 export interface Live {
   id: string;
@@ -118,7 +116,6 @@ const lib = [
 // Every landing example is a program: Run shows once the compiler runs it.
 // `link` points each at its corpus page when the problem has one.
 function live(group: string, items: { id: string; title: string; caption: string }[], link = false): Promise<Live[]> {
-  const status = gate();
   return Promise.all(
     items.map(async (t) => {
       const base = join(dir, group, t.id);
@@ -129,7 +126,7 @@ function live(group: string, items: { id: string; title: string; caption: string
         source,
         stdin: existsSync(`${base}.in`) ? readFileSync(`${base}.in`, 'utf8') : '',
         cpp: existsSync(`${base}.cpp`) ? readFileSync(`${base}.cpp`, 'utf8').trimEnd() : undefined,
-        status: status[`content/landing/${group}/${file}`].status,
+        status: gate[`content/landing/${group}/${file}`].status,
         html: await highlight(source.trimEnd(), 'cp'),
         href: link && existsSync(join(process.cwd(), '../corpus/problems', t.id)) ? `/corpus/${t.id}` : undefined,
       };

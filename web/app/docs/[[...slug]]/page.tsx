@@ -4,7 +4,7 @@ import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layo
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Install } from '@/components/install';
-import { LiveCode } from '@/components/live-code';
+import { GatedCode } from '@/components/gated-code';
 import { ReadingAnchor } from '@/components/reading-anchor';
 import { Runner } from '@/components/runner';
 import { source } from '@/lib/source';
@@ -21,7 +21,7 @@ export default async function Page({ params }: Props) {
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsDescription>{page.data.description}</DocsDescription>
       <DocsBody className={page.url.startsWith('/docs/ref/std/') ? 'std-reference' : undefined}>
-        <MDX components={{ ...defaultMdxComponents, Card, Cards, Install, LiveCode, Runner }} />
+        <MDX components={{ ...defaultMdxComponents, Card, Cards, Install, GatedCode, Runner }} />
         <ReadingAnchor />
       </DocsBody>
     </DocsPage>

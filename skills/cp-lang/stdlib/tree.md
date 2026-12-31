@@ -12,7 +12,7 @@ A tree rooted at `root`, owning its own fresh heavy-first preorder domain `t.Pre
 
 Fields: `root: V`, `par: [V]?V`, `far: [V]Int`, `bfs: List<V>`, `heavy: [V]?V`, `head: [V]V`, `tin: [V]Pre`, `at: [Pre]V`.
 
-- `fn new(next: Next<V>, root: V) -> Rooted<V, _, _>` — \(O(n + m)\) for m listed arcs, without recursion; memory one `[V]` row per field,; Roots the tree given by `next` at `root`: `Rooted(g, root: r)` for a `Graph`, `Rooted(lists, root: r)` for a table of neighbour lists `[V]List<V>`, and `Rooted(root: r, next: u => ...)` for anything else.; traps: when some vertex is not reachable from `root`
+- `fn new(next: Next<V>, root: V) -> Rooted<V, _, _>` — \(O(n + m)\) for m listed arcs, without recursion. Each `[V]` field is filled in place.; `Rooted(g, root: r)` needs neighbours, not a list of edges.; traps: when some vertex is not reachable from `root`
 - `fn from_parents(par: [V]?V) -> Rooted<V, _, _>`
 - `fn try_from_parents(par: [V]?V) -> ?Rooted<V, _, _>` — \(O(n)\); `from_parents` for parents that may not form a forest: `None` when they have a cycle.
 - `fn forest(next: Next<V>, from: List<V> = []) -> Rooted<V, _, _>` — \(O(n + m)\); A spanning forest: walks `from` as `dfs` does, skipping a root already reached, then roots each unreached vertex in `V` order, so `from: []` spans every component (decision 451).; traps: when `V` is empty

@@ -156,6 +156,12 @@ await live.filter({ hasNotText: 'Loading' }).waitFor({ timeout: 30000 });
 if (!(await live.innerText()).trim() || (await live.getAttribute('class'))?.includes('text-destructive')) fail(`tour run: ${await live.innerText()}`);
 step('a guide block runs in place');
 
+await page.goto(base + '/docs/guides/io-and-formatting', { waitUntil: 'networkidle' });
+const grid = page.locator('.live-code').filter({ hasText: 'input: 2 3 / ### / .#.' });
+await grid.getByRole('button', { name: 'Run', exact: true }).click();
+await grid.getByRole('status').filter({ hasText: /^\s*3\s+1\s*$/ }).waitFor({ timeout: 30000 });
+step('grid example runs with the input shown on the page');
+
 // Typing while cpl.wasm still loads: one compiler instance must serve what came meanwhile.
 await page.goto(base + '/learn/practice/budget-window/');
 await page.locator('.cm-content[contenteditable=true]').first().click();

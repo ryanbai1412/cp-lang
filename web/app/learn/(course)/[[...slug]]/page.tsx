@@ -5,7 +5,7 @@ import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layo
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Install } from '@/components/install';
-import { LiveCode } from '@/components/live-code';
+import { GatedCode } from '@/components/gated-code';
 import { Judge } from '@/components/judge';
 import { ChapterPractice, LearnProgress, ProgressMark } from '@/components/learn-progress';
 import { Runner } from '@/components/runner';
@@ -26,7 +26,7 @@ export default async function Page({ params }: Props) {
       <DocsDescription>{page.data.description}</DocsDescription>
       {index && <LearnProgress />}
       <DocsBody className={index && slug?.length ? 'practice-index' : undefined}>
-        <MDX components={{ ...defaultMdxComponents, Card, Cards, Install, LiveCode, Runner, Judge, Decision, Spec,
+        <MDX components={{ ...defaultMdxComponents, Card, Cards, Install, GatedCode, Runner, Judge, Decision, Spec,
           a: (props) => (
             <>
               <Anchor {...props} />

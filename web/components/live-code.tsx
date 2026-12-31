@@ -20,7 +20,7 @@ export function LiveCode({
 }: {
   source: string;
   stdin?: string;
-  ran?: string;
+  ran?: boolean;
   children: ReactNode;
 }) {
   const [source, setSource] = useState(original);
