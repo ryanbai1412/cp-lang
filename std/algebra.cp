@@ -1141,10 +1141,9 @@ pub struct Each<Ms>(ms: Ms):
     /// traps: never (an op with no known identity is a compile-time error)
     /// example: `each(+, max).monoid<(Int, Int)>().op((1, 5), (2, 3)) == (3, 5)`
     pub fn monoid<T>(self) -> lends Monoid<T> where fields(Ms): FromOp<fields(T)>:
-        let ms = self.ms
         Monoid(
-            T(identity_of(m) for m in fields(ms)),
-            (a, b) => T(op_of(m, x, y) for (m, x, y) in fields(ms, a, b)),
+            T(identity_of(m) for m in fields(self.ms)),
+            (a, b) => T(op_of(m, x, y) for (m, x, y) in fields(self.ms, a, b)),
         )
 
 impl<T, S> FromOp<T> for Each<S> where fields(S): FromOp<fields(T)>:
