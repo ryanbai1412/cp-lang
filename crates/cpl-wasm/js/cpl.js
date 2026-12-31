@@ -249,8 +249,8 @@ function onRunWorker(job) {
 }
 
 /**
- * A server on the calling thread kept for runs: each call builds and runs `source` on `stdin`
- * as the next version of one document, and answers the `cpl/run` result.
+ * A server on the calling thread kept for runs and builds: each `run` or `build` sends `source`
+ * as the next version of one document and answers the `cpl/run` or `cpl/build` result.
  */
 export async function runner(wasm = WASM) {
   const lang = await load(wasm);
@@ -259,7 +259,7 @@ export async function runner(wasm = WASM) {
   lang.allowRuns();
   lang.handle({ jsonrpc: "2.0", id: 0, method: "initialize", params: {} });
   lang.handle({ jsonrpc: "2.0", method: "initialized", params: {} });
-  return async (source, stdin = "", limits = {}, method = "cpl/run") => {
+  const ask = async (method, source, params) => {
     const id = ++version;
     const textDocument = { uri, languageId: "cpl", version, text: source };
     lang.handle(
@@ -267,20 +267,24 @@ export async function runner(wasm = WASM) {
         ? { jsonrpc: "2.0", method: "textDocument/didOpen", params: { textDocument } }
         : { jsonrpc: "2.0", method: "textDocument/didChange", params: { textDocument: { uri, version }, contentChanges: [{ text: source }] } },
     );
-    lang.handle({ jsonrpc: "2.0", id, method, params: { textDocument: { uri }, stdin, limits } });
+    lang.handle({ jsonrpc: "2.0", id, method, params: { textDocument: { uri }, ...params } });
     for (;;) {
       for (const m of lang.tick()) if (m.id === id) return m.result ?? Promise.reject(new CplError("panic", m.error.message));
-      if (lang.idle()) throw new CplError("panic", "cpl: the run was never answered");
+      if (lang.idle()) throw new CplError("panic", `cpl: the ${method} was never answered`);
     }
+  };
+  return {
+    run: (source, stdin = "", limits = {}) => ask("cpl/run", source, { stdin, limits }),
+    build: (source) => ask("cpl/build", source, {}),
   };
 }
 
 /** The `cpl/run` of `source` on a server of its own, on the calling thread. */
 export async function runHere(source, stdin = "", limits = {}, wasm = WASM) {
-  return (await runner(wasm))(source, stdin, limits);
+  return (await runner(wasm)).run(source, stdin, limits);
 }
 
 /** The `cpl/build` of `source` on a server of its own, on the calling thread. */
 export async function buildHere(source, wasm = WASM) {
-  return (await runner(wasm))(source, "", {}, "cpl/build");
+  return (await runner(wasm)).build(source);
 }

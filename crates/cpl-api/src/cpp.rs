@@ -1,0 +1,83 @@
+//! The C++ a contestant submits (contract 9's `emit_cpp`): the program built for a judge with
+//! every check off (decision 299), held to the source size the judge takes (decision 762).
+use crate::{Answer, Diagnostic, FileId, Snapshot};
+use cpl_base::build::{Checks, Judge};
+use cpl_driver::host;
+pub use cpl_judge::Profile as JudgeProfile;
+
+/// A judge build's C++ and the source limit it is held to.
+pub struct CppFile {
+    pub text: String,
+    /// The most bytes of source the judge takes.
+    pub limit: usize,
+    /// The size worth a warning.
+    pub warn_at: usize,
+}
+
+/// Where a `CppFile` stands against its judge's source limit.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Fit {
+    Fits,
+    /// Over the warning size: it fits, but a bigger program may not.
+    Warn,
+    /// Over the limit: the judge refuses it, so the build fails.
+    Over,
+}
+
+impl Fit {
+    pub fn name(self) -> &'static str {
+        match self {
+            Fit::Fits => "fits",
+            Fit::Warn => "warn",
+            Fit::Over => "over",
+        }
+    }
+}
+
+impl CppFile {
+    pub fn fit(&self) -> Fit {
+        match self.text.len() {
+            n if n > self.limit => Fit::Over,
+            n if n > self.warn_at => Fit::Warn,
+            _ => Fit::Fits,
+        }
+    }
+}
+
+/// The judge a file is for when no project or command line chooses: the one its
+/// `// judge:` line names, else `generic`; `Err` names a judge cpl does not know.
+pub fn judge_of(source: &str) -> Result<JudgeProfile, String> {
+    let name = cpl_judge::named_in(source).unwrap_or("generic");
+    cpl_judge::builtin(name).ok_or_else(|| format!("no judge is called `{name}`"))
+}
+
+impl Snapshot {
+    /// `root` built for `profile` with every check off, as C++, or the diagnostics that stop
+    /// the build.
+    pub fn emit_cpp(
+        &self,
+        root: &FileId,
+        profile: &JudgeProfile,
+    ) -> Answer<Result<CppFile, Vec<Diagnostic>>> {
+        let judge = Judge {
+            name: profile.name.clone(),
+            memory_mb: profile.memory_mb,
+        };
+        let build = crate::dev::Build {
+            judge: Some(judge),
+            ..Default::default()
+        };
+        let key = host::BuildKey {
+            checks: Checks::NONE,
+            ..self.key(root, &build)
+        };
+        Ok(match self.ask(|db| host::program(db, &key))? {
+            Ok(program) => Ok(CppFile {
+                text: program.cpp(),
+                limit: profile.limit(),
+                warn_at: profile.warn_at(),
+            }),
+            Err(diags) => Err(self.sorted(diags.iter().map(|d| d.diagnostic()).collect())),
+        })
+    }
+}

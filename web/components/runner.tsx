@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
-import { build as buildCpp, cpl, fit, severity, SOURCE_LIMIT, stop, type LspDiagnostic } from '@/lib/cpl';
+import { build as buildCpp, cpl, severity, stop, type LspDiagnostic } from '@/lib/cpl';
 import { tools } from '@/lib/tools';
 import { cn } from '@/lib/utils';
 
@@ -49,7 +49,7 @@ type Result =
 type Built =
   | { kind: 'idle' }
   | { kind: 'building' }
-  | { kind: 'built'; cpp: string; bytes: number; source: string }
+  | { kind: 'built'; cpp: string; bytes: number; limit: number; fit: 'fits' | 'warn' | 'over'; source: string }
   | { kind: 'diagnostics'; diagnostics: LspDiagnostic[] }
   | { kind: 'error'; message: string };
 
@@ -196,7 +196,7 @@ function Cpp({ built, stale }: { built: Built; stale: boolean }) {
   if (built.kind === 'error') return <pre className={cn(box, 'text-destructive')} role="status">{built.message}</pre>;
   if (built.kind === 'diagnostics')
     return <pre tabIndex={0} className={cn(box, 'whitespace-pre-wrap text-destructive')} role="status">{formatDiagnostics(built.diagnostics)}</pre>;
-  const where = fit(built.bytes);
+  const { fit, bytes, limit } = built;
   const copy = async () => {
     await navigator.clipboard.writeText(built.cpp);
     setCopied(true);
@@ -205,15 +205,15 @@ function Cpp({ built, stale }: { built: Built; stale: boolean }) {
   return (
     <div className="flex flex-col gap-2 text-xs">
       <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" variant="outline" onClick={copy}>
-          {copied ? <Check /> : <Copy />} {copied ? 'Copied' : 'Copy C++'}
-        </Button>
-        <span
-          role="status"
-          className={cn(where === 'over' ? 'text-destructive' : where === 'warn' ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground')}
-        >
-          {kb(built.bytes)} of the {kb(SOURCE_LIMIT)} source limit ({Math.round((built.bytes / SOURCE_LIMIT) * 100)}%)
-          {where === 'over' && ': too big for some judges'}
+        {fit !== 'over' && (
+          <Button size="sm" variant="outline" onClick={copy}>
+            {copied ? <Check /> : <Copy />} {copied ? 'Copied' : 'Copy C++'}
+          </Button>
+        )}
+        <span role="status" className={cn(fit === 'over' ? 'text-destructive' : fit === 'warn' ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground')}>
+          {fit === 'over'
+            ? `${kb(bytes)}: over the ${kb(limit)} source limit judges take, so it can't be submitted yet.`
+            : `${kb(bytes)} of the ${kb(limit)} source limit (${Math.round((bytes / limit) * 100)}%)`}
         </span>
         {stale && <span className="text-muted-foreground">The code changed since this build.</span>}
       </div>

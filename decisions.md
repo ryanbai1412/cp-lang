@@ -6481,6 +6481,8 @@ constants and the `exit(3)` in the C++ runtime, and the sentence in
 
 ## 271. Fitting 32 KB minifies the C++ before it drops the source header (perf-3) (2026-11-22)
 
+Superseded by 804: the header is never dropped.
+
 - **Decision.** When a build is over its judge's aim, comments,
   indentation, needless spaces and numbered names go first and the CP Lang
   source in the header goes last (`crates/cpl-codegen/src/compact.rs`).
@@ -10797,3 +10799,14 @@ Cost: a program that reaches an assert with holes links the formatting its holes
 more fns in about 250 cases (`tests/instances.tsv`). Reverse: drop `Role::Fail`, `Intr::Fail`
 and `TStmt::Assert`'s built call (`crates/cpl-check/src/stmt/assert.rs`), and the message
 again loses its holes.
+
+## 804. Judge C++ is always compact and always opens with its CP Lang source (codegen, 2026-12-30)
+
+- **Decision.** The C++ a judge gets is printed compact (short names, aliases and macros, no
+  indentation or comments) whatever its size, and opens with the program's CP Lang source as a
+  comment that counts toward the judge's limit and is never dropped to fit. Readable C++ stays
+  for debugging (`cpl-dev --cpp`). Replaces 271.
+- **Why.** Ryan: "for emitted c++ it doesn't actually have to be that readable ... we should
+  just make sure we include the original .cp code on top because judges require no obfuscation".
+  The source is the readable form a judge or reviewer checks against.
+- **Reverse.** The style choice and the header are one step in `cpl-cpp`'s assembly.
