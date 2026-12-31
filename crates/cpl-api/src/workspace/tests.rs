@@ -2012,6 +2012,58 @@ fn completion_offers_a_std_name_outside_the_view_with_its_use_line() {
 }
 
 #[test]
+fn type_completion_imports_a_type_unless_a_generic_hides_it() {
+    let mut ws = workspace();
+    for (src, imported) in [("let x: Kmp", true), ("fn f<KmpAutomaton>(x: Kmp", false)] {
+        let file = set(&mut ws, src);
+        let snapshot = ws.snapshot();
+        let got = snapshot
+            .file(&file)
+            .unwrap()
+            .complete(src.len() as u32)
+            .unwrap();
+        let mut matches = got.items.iter().filter(|c| c.label == "KmpAutomaton");
+        let item = matches.next().expect("KmpAutomaton");
+        assert!(matches.next().is_none());
+        if imported {
+            assert_eq!(item.edits[0].1, "use std.strings.{KmpAutomaton}\n");
+        } else {
+            assert!(item.edits.is_empty());
+        }
+    }
+}
+
+#[test]
+fn completion_imports_traits_only_in_trait_positions() {
+    let mut ws = workspace();
+    let mut folds = |src: &str| {
+        let file = set(&mut ws, src);
+        let snapshot = ws.snapshot();
+        let at = src.trim_end().len() as u32;
+        let got = snapshot.file(&file).unwrap().complete(at).unwrap();
+        got.items
+            .into_iter()
+            .filter(|c| c.label == "Folds")
+            .collect::<Vec<_>>()
+    };
+    for src in ["impl Fold\n", "fn f<T: Fo\n", "impl Folds\n"] {
+        let items = folds(src);
+        let [item] = items.as_slice() else {
+            panic!("{src}: {items:?}")
+        };
+        assert_eq!(item.insert.1, "Folds");
+        assert_eq!(item.edits.len(), 1);
+        assert_eq!(item.edits[0].1, "use std.algebra.{Folds}\n");
+    }
+    let visible = folds("use std.algebra.Folds\nimpl Fold\n");
+    assert_eq!(visible.len(), 1);
+    assert!(visible[0].edits.is_empty());
+    for src in ["impl F\n", "let x: Fold\n", "let x = Fold\n"] {
+        assert!(folds(src).is_empty(), "{src}");
+    }
+}
+
+#[test]
 fn completion_offers_ours_for_the_name_another_library_uses() {
     let mut ws = workspace();
     let mut complete = |src: &str, typed: &str| {

@@ -190,6 +190,11 @@ await row("Enter after an exact name with longer alternatives", "let count = 1\n
   await accept("count", "Enter", 0, false);
   await page.keyboard.type("print(x)");
 }, "let count = 1\nlet counter = 2\nlet x = count\nprint(x)");
+await row("Enter on an exact trait still imports it", "impl ", async () => {
+  await page.keyboard.type("Folds");
+  await accept("Folds", "Enter", 0, false);
+  await page.keyboard.type("<Int>");
+}, "use std.algebra.{Folds}\nimpl Folds<Int>");
 await row("Enter after a complete method still opens the call", xs + "xs.pus", async () => {
   await accept("push", "h");
   await accept("push", "Enter", 0, false);

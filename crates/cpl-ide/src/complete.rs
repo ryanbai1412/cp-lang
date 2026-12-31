@@ -196,24 +196,38 @@ fn bare(root: &crate::Tree, text: &str, index: &host::Index, range: Span) -> Com
         .map(|g| Candidate::own(g, CompletionKind::TypeParam, None))
         .collect();
     candidates.extend(seen(index, range.start, range.end));
+    with_module(text, range, index, candidates, takes, later)
+}
+
+/// Both values and types see the module's names and matching auto-imports,
+/// unless a local binding or generic parameter hides the name.
+fn with_module<'a>(
+    text: &str,
+    range: Span,
+    index: &'a host::Index,
+    mut candidates: Vec<Candidate<'a>>,
+    takes: impl Fn(host::OfferKind) -> bool,
+    later: impl Fn(host::OfferKind) -> bool,
+) -> Completions {
     let local: std::collections::HashSet<&str> = candidates.iter().map(|c| c.name).collect();
-    let module = (index.module.iter()).filter(|o| takes(o.kind));
-    let module = module.map(|o| Candidate {
-        later: later(o.kind),
-        ..Candidate::of(o)
-    });
-    candidates.extend(module.filter(|o| !local.contains(o.name)));
     let typed = text
         .get(range.start as usize..range.end as usize)
         .unwrap_or("");
-    let import = (index.importable.iter())
-        .filter(|(o, _)| takes(o.kind) && !local.contains(&*o.name))
-        .filter(|(o, _)| imports_for(typed, &o.name) || alias(typed, o.foreign).is_some());
-    candidates.extend(import.map(|(o, module)| Candidate {
-        later: later(o.kind),
-        import: Some(module),
-        ..Candidate::of(o)
-    }));
+    let visible = index.module.iter().map(|o| (o, None));
+    let imports = index.importable.iter().map(|(o, m)| (o, Some(m.as_str())));
+    for (o, import) in visible.chain(imports) {
+        if !takes(o.kind) || local.contains(o.name.as_str()) {
+            continue;
+        }
+        if import.is_some() && !imports_for(typed, &o.name) && alias(typed, o.foreign).is_none() {
+            continue;
+        }
+        candidates.push(Candidate {
+            later: later(o.kind),
+            import,
+            ..Candidate::of(o)
+        });
+    }
     ranked(text, range, candidates)
 }
 
@@ -227,7 +241,7 @@ fn imports_for(typed: &str, name: &str) -> bool {
 /// A type position: the type parameters around it, then the types of the module's view that
 /// none hides; a bound takes the view's traits.
 fn types<'a>(text: &str, index: &'a host::Index, t: &'a crate::cursor::TypeAt) -> Completions {
-    let (mut candidates, takes): (Vec<_>, fn(host::OfferKind) -> bool) = match t.slot {
+    let (candidates, takes): (Vec<_>, fn(host::OfferKind) -> bool) = match t.slot {
         crate::cursor::TypeSlot::Type => {
             let param = |g: &'a String| Candidate::own(g, CompletionKind::TypeParam, None);
             (
@@ -237,10 +251,7 @@ fn types<'a>(text: &str, index: &'a host::Index, t: &'a crate::cursor::TypeAt) -
         }
         crate::cursor::TypeSlot::Bound => (Vec::new(), |k| k == host::OfferKind::Trait),
     };
-    let hidden: std::collections::HashSet<&str> = candidates.iter().map(|c| c.name).collect();
-    let module = (index.module.iter()).filter(|o| takes(o.kind) && !hidden.contains(&*o.name));
-    candidates.extend(module.map(Candidate::of));
-    ranked(text, t.range, candidates)
+    with_module(text, t.range, index, candidates, takes, |_| false)
 }
 
 /// A name completion may offer, before it is matched and ranked.
