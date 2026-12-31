@@ -308,11 +308,7 @@ pub fn min<S: Seq<T>, T, K: Ord>(
     when: "v <= -1000000000",
 )
 @lint(sort_for_extreme, from: "self.sorted().last!", to: "self.max()!")
-@lint(
-    sort_for_extreme,
-    from: "self.sorted(by: by).last!",
-    to: "self.max(by: by, ties: Ties.Last)!",
-)
+@lint(sort_for_extreme, from: "self.sorted(by: by).last!", to: "self.max(by: by, ties: Ties.Last)!")
 pub fn max<S: Seq<T>, T, K: Ord>(
     self: S;
     by: T -> lends K = x => x,
@@ -2936,7 +2932,6 @@ impl<K: Domain> Contains<K> for StepKeys:
     fn contains(self, i: K) -> Bool:
         let o = i.ord - first - from
         0 <= o < n - from and o % k == 0
-
 
 /// The end of a lazy chain, materialized into the type the context expects, else a `List`.
 /// \(O(n)\), allocates.
