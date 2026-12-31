@@ -81,6 +81,16 @@ cmd = "cargo xtask cases --unbuilt --check"
 files = ["crates/cpl-check/src/**"]
 
 [[suite]]
+id = "cases.registry-debt"
+component = "cases"
+tier = "F"
+budget_s = 10
+reqs = []
+cmd = "cargo nextest run -p cpl-cases-bin --test catalogue registry_debt_still_fails"
+files = ["crates/cpl-cases-bin/tests/catalogue.rs", "tests/debt.toml"]
+reach = ["crates/cpl-diag/src/**", "crates/cpl-own/src/**", "crates/cpl-check/src/**", "crates/cpl-items/src/**", "crates/cpl-syntax/src/**"]
+
+[[suite]]
 id = "cases.models"
 component = "cases"
 tier = "F"

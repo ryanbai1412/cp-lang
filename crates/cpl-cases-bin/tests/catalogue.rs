@@ -79,10 +79,21 @@ fn codes(snapshot: &cpl_api::Snapshot, info: &CodeInfo, part: &str) -> Vec<Strin
 
 #[test]
 fn every_emitted_code_has_an_exact_trigger_and_a_clean_fix() {
+    check_examples(false);
+}
+
+#[test]
+fn registry_debt_still_fails() {
+    check_examples(true);
+}
+
+fn check_examples(debt_only: bool) {
+    let owed = owed();
     // Lint codes come back with `cpl lint` in release 2 (tests/debt.toml: /lints).
     let entries: Vec<&CodeInfo> = REGISTRY
         .iter()
         .filter(|i| !i.code.0.starts_with('L'))
+        .filter(|i| owed.contains(i.code.0) == debt_only)
         .collect();
     let mut changes = Vec::new();
     for info in &entries {
@@ -96,7 +107,7 @@ fn every_emitted_code_has_an_exact_trigger_and_a_clean_fix() {
     let mut ws = Workspace::disk();
     ws.apply(changes);
     let snapshot = ws.snapshot();
-    let (unemitted, owed) = (unemitted(), owed());
+    let unemitted = unemitted();
     let mut wrong = Vec::new();
     for info in &entries {
         let code = info.code.0;
@@ -113,7 +124,7 @@ fn every_emitted_code_has_an_exact_trigger_and_a_clean_fix() {
         } else {
             let trigger = codes(&snapshot, info, "trigger");
             let ok = trigger == [code] && fix.is_empty();
-            if !ok && !owed.contains(code) {
+            if !ok && !debt_only {
                 wrong.push(format!(
                     "{code}: trigger gives {trigger:?}, fix gives {fix:?}"
                 ));
@@ -123,17 +134,19 @@ fn every_emitted_code_has_an_exact_trigger_and_a_clean_fix() {
         if silent && !ok {
             wrong.push(format!("{code}: fix gives {fix:?}"));
         }
-        if ok && owed.contains(code) {
+        if ok && debt_only {
             wrong.push(format!(
                 "{code} passes now: drop it from its tests/debt.toml item"
             ));
         }
     }
-    for code in &owed {
-        if !entries.iter().any(|i| i.code.0 == code) {
-            wrong.push(format!(
-                "tests/debt.toml owes {code}, which the registry lacks"
-            ));
+    if debt_only {
+        for code in &owed {
+            if !entries.iter().any(|i| i.code.0 == code) {
+                wrong.push(format!(
+                    "tests/debt.toml owes {code}, which the registry lacks"
+                ));
+            }
         }
     }
     assert!(

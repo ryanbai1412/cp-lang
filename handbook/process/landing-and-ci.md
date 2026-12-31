@@ -29,7 +29,9 @@ A missing time means there is no local JUnit or case timing for that test.
    tests affected crates and smoke cases. IDE, API and editor fixture
    edits run the golden cursor cases. IDE, API, LSP and transcript edits
    replay the native protocol transcripts. Parser, item and checker edits
-   also run the diagnostic marker tests. Checker edits run
+   also run the diagnostic marker tests. Those edits and changes to
+   ownership or diagnostics replay the diagnostic examples listed as
+   debt, so a newly working example prompts removal of its entry. Checker edits run
    `cargo xtask cases --unbuilt --check` to catch unsupported programs
    turning into incorrect rejections. For standard library edits,
    `cargo xtask tests --check-models` runs up to six additional models

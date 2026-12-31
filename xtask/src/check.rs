@@ -98,7 +98,11 @@ fn harness_checks(root: &Path, files: &BTreeSet<String>) -> impl Iterator<Item =
         .filter(|(id, _)| {
             matches!(
                 id.as_str(),
-                "cases.cursor" | "cases.markers" | "cases.unbuilt" | "cases.models"
+                "cases.cursor"
+                    | "cases.markers"
+                    | "cases.unbuilt"
+                    | "cases.registry-debt"
+                    | "cases.models"
             )
         })
 }
@@ -590,9 +594,17 @@ mod tests {
         };
         assert_eq!(
             checks("crates/cpl-check/src/call.rs"),
-            ["cases.markers", "cases.unbuilt"]
+            ["cases.markers", "cases.unbuilt", "cases.registry-debt"]
         );
-        assert_eq!(checks("crates/cpl-syntax/src/parser.rs"), ["cases.markers"]);
+        assert_eq!(
+            checks("crates/cpl-syntax/src/parser.rs"),
+            ["cases.markers", "cases.registry-debt"]
+        );
+        assert_eq!(
+            checks("crates/cpl-own/src/check/conflicts/debug.rs"),
+            ["cases.registry-debt"]
+        );
+        assert_eq!(checks("tests/debt.toml"), ["cases.registry-debt"]);
         assert_eq!(checks("crates/cpl-ide/src/complete.rs"), ["cases.cursor"]);
         assert_eq!(checks("std/math.cp"), ["cases.models"]);
         assert_eq!(checks("tests/editor/complete/types.cp"), ["cases.cursor"]);
