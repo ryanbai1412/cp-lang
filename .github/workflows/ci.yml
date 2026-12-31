@@ -202,7 +202,8 @@ jobs:
       # corpus_ports among them: every port.cp and dream.cp checks as tests/corpus.tsv says.
       - name: corpus-walking integration tests (${{ matrix.part }})
         env:
-          PICK: ${{ matrix.part == 'ports' && '' || 'not' }}
+          # `cond && '' || x` is always x, as '' is false: test for the part that wants `not`.
+          PICK: ${{ matrix.part == 'rest' && 'not' || '' }}
         run: >-
           cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin
           -E "(kind(test) or kind(bin)) and not binary_id(cpl-cases-bin::programs)
