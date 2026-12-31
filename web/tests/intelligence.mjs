@@ -220,6 +220,14 @@ const sig = page.locator(".cm-signature-help");
 await sig.waitFor({ timeout: 30000 }).catch(() => fail("no parameter hints after typing `twice(`"));
 if ((await sig.locator("b").innerText()) !== "x: Int") fail(`parameter hints for \`twice(\` don't bold \`x: Int\`: ${await sig.innerHTML()}`);
 console.log("parameter hints:", await sig.innerText());
+await page.keyboard.press("Escape");
+await sig.waitFor({ state: "hidden", timeout: 1000 });
+await page.keyboard.type("1");
+await sig.filter({ hasText: "twice" }).waitFor({ timeout: 5000 });
+await page.keyboard.press("Backspace");
+await page.keyboard.press("Escape");
+await page.waitForTimeout(400); // Past the signature debounce, still in the same call.
+if (await sig.isVisible()) fail("a pending signature reopened after Escape");
 // A std function's hints list its named options, as the language server's do.
 await page.keyboard.press("ControlOrMeta+A");
 await page.keyboard.insertText("let a = [3, 1, 2]\nprint(a.sorted(");
@@ -356,6 +364,9 @@ await page.keyboard.press("Alt+ArrowLeft");
 if ((await panel.locator(".cm-card-here").innerText()) !== solved || Math.abs(await scroll() - before) > 2)
   fail("Back lost the solved call or the scroll position");
 if (page.context().pages().length !== tabs || !page.url().includes("/play")) fail("following a hover link left the editor");
+await page.keyboard.press("Escape");
+await panel.waitFor({ state: "hidden", timeout: 1000 });
+if (!(await editor.evaluate((e) => e === document.activeElement))) fail("Escape in a hover link didn't return focus to the editor");
 console.log("hover: retry, field, related algorithm, type and Back stay inside the card");
 const dist = await show("dist[", ".cm-card-head .cm-card-access");
 if (!/unreachable/.test(await dist.textContent())) fail("dist lacks its own explanation");

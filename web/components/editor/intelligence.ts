@@ -1,6 +1,7 @@
 import {
   acceptCompletion,
   autocompletion,
+  closeCompletion,
   type Completion,
   type CompletionContext,
   type CompletionResult,
@@ -18,7 +19,9 @@ import {
   Transaction,
 } from "@codemirror/state";
 import {
+  closeHoverTooltips,
   EditorView,
+  hasHoverTooltips,
   hoverTooltip,
   keymap,
   showTooltip,
@@ -349,9 +352,10 @@ export function intelligence(
   // reader is working in this editor.
   const wanted = (view: EditorView) => started() || view.hasFocus;
 
+  let hoverDismissed = false;
   const hover = hoverTooltip(
     async (view, pos) => {
-      if (!wanted(view)) return null;
+      if (hoverDismissed || !wanted(view)) return null;
       const [h, def] = await Promise.all([
         ask<{ range?: Range; card?: Card }>(
           view,
@@ -363,6 +367,7 @@ export function intelligence(
       const std = stdTarget(Array.isArray(def) ? def[0] : def);
       if (!h?.card) return null;
       const [page, known] = await Promise.all([std && stdPage(std), stdNames()]);
+      if (hoverDismissed) return null;
       const from = (h.range && fromLsp(view, h.range.start)) ?? pos;
       const to = (h.range && fromLsp(view, h.range.end)) ?? pos;
       const card = h.card;
@@ -536,9 +541,13 @@ export function intelligence(
       timer = 0;
       asked = 0;
       constructor(readonly view: EditorView) {}
+      cancel() {
+        clearTimeout(this.timer);
+        ++this.asked;
+      }
       update(u: ViewUpdate) {
         if (!(u.docChanged || u.selectionSet) || !u.view.hasFocus) return;
-        clearTimeout(this.timer);
+        this.cancel();
         this.timer = window.setTimeout(() => void this.refresh(), 150);
       }
       async refresh() {
@@ -558,16 +567,50 @@ export function intelligence(
         view.dispatch({ effects: setSignature.of(tip) });
       }
       destroy() {
-        clearTimeout(this.timer);
+        this.cancel();
       }
     },
   );
+
+  function dismiss(view: EditorView) {
+    hoverDismissed = true;
+    view.plugin(signature)?.cancel();
+    const open = hasHoverTooltips(view.state) || view.state.field(signatureField, false);
+    if (open) view.dispatch({ effects: [closeHoverTooltips, setSignature.of(null)] });
+    return closeCompletion(view) || !!open;
+  }
+
+  // Hover links and diagnostic buttons are mounted under body, outside the
+  // editor keymap. Listen there only while this editor has a hover open.
+  const hoverKeys = ViewPlugin.fromClass(class {
+    constructor(readonly view: EditorView) {}
+    key = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      const inside = event.target instanceof Element && event.target.closest(".cm-tooltip-hover");
+      if (!inside && event.target !== this.view.dom.ownerDocument.body) return;
+      dismiss(this.view);
+      if (inside) {
+        event.preventDefault();
+        this.view.focus();
+      }
+    };
+    update(u: ViewUpdate) {
+      if (hasHoverTooltips(u.startState) === hasHoverTooltips(u.state)) return;
+      if (hasHoverTooltips(u.state)) this.view.dom.ownerDocument.addEventListener("keydown", this.key);
+      else this.detach();
+    }
+    detach() { this.view.dom.ownerDocument.removeEventListener("keydown", this.key); }
+    destroy() { this.detach(); }
+  });
 
   return [
     // In the page body, so an editor that scrolls its own content can't clip them.
     tooltips({ parent: document.body }),
     server,
     hover,
+    hoverKeys,
+    Prec.highest(keymap.of([{ key: "Escape", run: dismiss }])),
+    EditorView.domEventObservers({ mousemove() { hoverDismissed = false; } }),
     editable ? autocompletion({ override: [complete], addToOptions: columns(inline), positionInfo: (_view, list, option, info, space) => beside(list, option, info, space) }) : [],
     editable ? Prec.highest(keymap.of([{ key: "Tab", run: acceptCompletion }])) : [],
     editable ? [signatureField, signature] : [],
