@@ -958,6 +958,7 @@ core-01/u64-power-negative-traps.cp	run	engine	pass
 core-01/u64-power-negative-traps.cp	run	interp	pass	
 core-01/unary-plus-is-the-number.cp	check	next	pass	
 core-01/unary-plus-is-the-number.cp	run	canonical	pass	
+core-01/unary-plus-is-the-number.cp	run	cpp	pass	
 core-01/unary-plus-is-the-number.cp	run	engine	pass	
 core-01/unary-plus-is-the-number.cp	run	interp	pass	
 core-01/unchecked-block-runs.cp	check	next	pass	
