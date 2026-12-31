@@ -251,7 +251,7 @@ core-02/literal-union-compares-passes-and-reads-in-a-tuple.cp	80	3	80
 core-02/literal-union-match.cp	34	2	34
 core-02/literal-union-read.cp	75	2	75
 core-02/local-range-type-runtime-bound.cp	48	1	48
-core-02/long-str-literal-is-shared-and-copied-on-write.cp	54	7	54
+core-02/long-str-literal-is-shared-and-copied-on-write.cp	53	7	53
 core-02/lowercase-none-local-beside-none-named-arg.cp	39	2	39
 core-02/min-assign-none-identity.cp	31	1	31
 core-02/min-assign-none.cp	29	1	29
@@ -2588,7 +2588,7 @@ std-bag/cursors-on-empty-bag.cp	102	4	102
 std-bag/drain-range-duplicates.cp	107	2	107
 std-bag/drain-range-empty-keeps-all.cp	106	2	106
 std-bag/fresh-cursor-after-mutation-is-valid.cp	109	3	109
-std-bag/range-key-is-the-declared-range-key.cp	123	4	123
+std-bag/range-key-is-the-declared-range-key.cp	122	4	122
 std-bag/range-of-positions-as-bounds.cp	198	8	198
 std-bag/range-takes-open-bounds.cp	87	2	87
 std-bag/range-view-answers-every-query.cp	156	7	156
@@ -3304,7 +3304,7 @@ std-models/fenwick-variants.cp	203	4	203
 std-models/fenwick.cp	94	2	94
 std-models/flatmap.cp	191	10	191
 std-models/flip.cp	254	5	254
-std-models/flow-matching.cp	757	33	757
+std-models/flow-matching.cp	755	33	755
 std-models/flow-network.cp	560	20	560
 std-models/flush.cp	69	3	69
 std-models/folds.cp	108	3	108
@@ -3328,7 +3328,7 @@ std-models/input.cp	87	3	87
 std-models/interactor.cp	48	1	48
 std-models/interval.cp	259	7	259
 std-models/io.cp	87	3	87
-std-models/jump-tree.cp	235	9	235
+std-models/jump-tree.cp	234	9	234
 std-models/kruskal-tree.cp	337	15	337
 std-models/laws.cp	173	9	173
 std-models/lines.cp	246	13	246
@@ -3400,7 +3400,7 @@ std-models/seq-sorted-lookup.cp	149	8	149
 std-models/seq-sorted.cp	566	16	566
 std-models/seq-stack.cp	694	21	694
 std-models/seq-unzip.cp	97	3	97
-std-models/seq-views.cp	233	14	233
+std-models/seq-views.cp	225	14	225
 std-models/shuffle.cp	125	4	125
 std-models/slope.cp	218	6	218
 std-models/sortedmap.cp	251	7	251
@@ -3411,7 +3411,7 @@ std-models/sparse2d.cp	127	4	127
 std-models/spec.cp	234	10	234
 std-models/strings-automata.cp	381	13	381
 std-models/strings-hash.cp	257	7	257
-std-models/strings-suffix.cp	433	13	433
+std-models/strings-suffix.cp	427	13	427
 std-models/strings-text.cp	175	3	175
 std-models/subset.cp	130	4	130
 std-models/timetree.cp	172	6	172
@@ -3621,7 +3621,7 @@ std-seq/deduped-edges.cp	50	3	50
 std-seq/drop-past-len-is-empty.cp	56	2	56
 std-seq/drop_while-1.cp	45	2	45
 std-seq/ends-of-empty-range.cp	39	2	39
-std-seq/every-view-keeps-the-traits-it-wraps.cp	154	9	154
+std-seq/every-view-keeps-the-traits-it-wraps.cp	147	9	147
 std-seq/extremes-ties-default-and-all-equal.cp	76	4	76
 std-seq/extremes-ties-last.cp	96	5	96
 std-seq/filter-and-map-views-show.cp	99	7	99
@@ -4108,7 +4108,7 @@ traits/Add/Poly--add.cp	52	3	52
 traits/Add/Pt--add.cp	40	3	40
 traits/Add/Pt3--add.cp	40	3	40
 traits/Add/Ratio--add.cp	42	3	42
-traits/Add/Str--add.cp	31	1	31
+traits/Add/Str--add.cp	30	1	30
 traits/Add/Vec--add.cp	31	1	31
 traits/Add/Vec3--add.cp	31	1	31
 traits/Alike/Tuple1--max_with.cp	36	2	36

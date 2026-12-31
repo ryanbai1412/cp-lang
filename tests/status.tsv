@@ -13859,9 +13859,11 @@ std-bag/aug-fold-takes-any-range.cp	run	canonical	pass
 std-bag/aug-fold-takes-any-range.cp	run	cpp	pass	
 std-bag/aug-fold-takes-any-range.cp	run	engine	pass	
 std-bag/aug-fold-takes-any-range.cp	run	interp	pass	
-std-bag/aug-sorted-bag-set-match-brute.cp	check	next	timeout	the interpreter passed 10 s
+std-bag/aug-sorted-bag-set-match-brute.cp	check	next	pass	
+std-bag/aug-sorted-bag-set-match-brute.cp	run	canonical	pass	
 std-bag/aug-sorted-bag-set-match-brute.cp	run	cpp	pass	
 std-bag/aug-sorted-bag-set-match-brute.cp	run	engine	pass	
+std-bag/aug-sorted-bag-set-match-brute.cp	run	interp	pass	
 std-bag/bucket-count-below-zero-traps.cp	check	next	pass	
 std-bag/bucket-count-below-zero-traps.cp	run	canonical	pass	
 std-bag/bucket-count-below-zero-traps.cp	run	cpp	pass	

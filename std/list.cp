@@ -338,10 +338,14 @@ impl<T: Clone> Mul<Int> for List<T>:
             for x in self: out.push(x.clone())
         out
 
+// One buffer of the joint length, filled by position: no growth, no walk.
 fn str_concat(a: Str, b: Str) -> Str:
+    let (m, n) = (a.len, a.len + b.len)
     var out = Str()
-    for c in a: out.push(c)
-    for c in b: out.push(c)
+    out.chars.reserve(n)
+    for i in 0..m: raw_set(mut out.chars.buf, i, raw_get(a.chars.buf, a.chars.lo + i))
+    for i in m..n: raw_set(mut out.chars.buf, i, raw_get(b.chars.buf, b.chars.lo + i - m))
+    out.chars.hi = n
     out
 
 /// Strings compare character by character, a prefix first (R08.1.5).

@@ -190,3 +190,21 @@ fn a_check_an_instance_keeps_saves_no_earlier_operand() {
         .unwrap_or_else(|| panic!("no window"));
     assert!(!w.text.contains("drop"), "{}", w.text);
 }
+
+/// `s + t` reserves the joint length once and fills it by position: no walk of either string and
+/// no `push` per character, whose growth and generator steps made concatenation the cost of a
+/// string-building loop.
+#[test]
+fn a_string_concatenation_fills_one_buffer() {
+    let src = "let s = \"ab\"\nlet t = \"cd\"\nprint(s + t)\n";
+    let Ok(opt) = Opened::new(src).built().dump(crate::IrStage::Optimized) else {
+        panic!("builds")
+    };
+    let f =
+        (opt.iter().find(|f| f.item == "str_concat")).unwrap_or_else(|| panic!("no str_concat"));
+    assert!(
+        f.text.contains("reserve<Char>(") && !f.text.contains("push") && !f.text.contains("each"),
+        "{}",
+        f.text
+    );
+}
