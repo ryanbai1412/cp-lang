@@ -1,423 +1,107 @@
-//! Closure sets (contract 5): each grown set at its least fixpoint, and a set that would hold a
-//! closure keyed by itself found when first met.
+//! Closure sets (contract 5, ir.md 2b): a set is the closures it holds, from its instance's key
+//! and the bodies that key reaches, with no job.
 use super::*;
 
-/// A set grown to a fixpoint: what call `c` adds under one instance's values (or under a closed
-/// fn's own grown sets), a global's, or a closed fn's own.
-#[derive(Clone, PartialEq, Eq, Hash)]
-pub(super) enum Grown {
-    Added(AddedId, Vec<CTy>, Vec<CSet>, Option<FnId>),
+/// What a closed fn's set (`own`) or a callee's added set is made of, under its key.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum Of {
+    /// A callee's: its sets are its key's, and those for its result what it adds there.
+    Callee,
+    /// A closed fn nothing calls: every set is what its own body puts there.
+    Own,
+}
+
+/// A fixpoint being grown (`Linker::fix`): its guess so far, and the count of answers
+/// made when it began, so those made on its guess are known.
+pub(super) struct Pending {
+    at: Pend,
+    guess: Vec<CSet>,
+    from: u64,
+}
+/// An answer that read the guess of a fixpoint still growing, the outermost one it read,
+/// and when it was made.
+pub(super) struct Tentative {
+    sets: Vec<CSet>,
+    low: usize,
+    made: u64,
+}
+
+/// What link grows to a least fixpoint: a key's sets, or what a call adds under the env
+/// it is read in.
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum Pend {
+    Grow(InstKey, Of),
+    Call(AddedId, Vec<CTy>, Vec<CSet>, Option<FnId>),
     Global(usize, usize),
-    Own(FnId, usize),
-}
-
-/// A [`Grown`] by the order it was first met: the fixpoint's graph compares and hashes these,
-/// not the keys inside each `Grown` (contract 5's sets get deep).
-#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Debug)]
-pub(super) struct GrownId(u32);
-
-impl GrownId {
-    fn ix(self) -> usize {
-        self.0 as usize
-    }
-}
-
-/// The fixpoint's graph, by [`GrownId`]: each id's grown set; the set once first grown; the
-/// sets that read it, in the order they first read it; the sets to grow again, each once; and
-/// whether a set was found to hold itself, after which no set grows again.
-#[derive(Default)]
-pub(super) struct Fixpoint {
-    grown: Vec<Grown>,
-    ids: std::collections::HashMap<Grown, GrownId>,
-    added: Vec<Option<Added>>,
-    readers: Vec<Vec<GrownId>>,
-    stale: std::collections::VecDeque<GrownId>,
-    queued: Vec<bool>,
-    pub(super) held_itself: bool,
-}
-
-/// A grown set: what it holds so far, the grown sets it read and how, and the reads its
-/// callee's arguments came from, kept to grow it again.
-pub(super) struct Added {
-    set: BTreeSet<InstKey>,
-    reads: Vec<(GrownId, Read)>,
-    deps: Vec<Vec<(GrownId, Read)>>,
-    targ_deps: Vec<(GrownId, Read)>,
-}
-
-/// How a grown set reads another: as its own members, inside a key or a type it holds, or only
-/// to find a callee (its value reaches nothing held).
-#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub(super) enum Read {
-    Members,
-    Inside,
-    Lookup,
-}
-
-/// A set being grown: its reads so far, and the reads into keys and callees open when it began.
-pub(super) struct Frame {
-    reads: Vec<(GrownId, Read)>,
-    nest: usize,
-    lookup: usize,
-}
-
-/// A callee's instance, with the grown sets each set argument and its type arguments were read
-/// from.
-struct Callee {
-    key: InstKey,
-    deps: Vec<Vec<(GrownId, Read)>>,
-    targ_deps: Vec<(GrownId, Read)>,
-}
-
-/// The reads of one callee argument being worked out, as `Frame`'s.
-pub(super) struct Gather {
-    reads: Vec<(GrownId, Read)>,
-    nest: usize,
-    lookup: usize,
-}
-
-/// The set reads open in a computation: the sets being grown, innermost last; the reads being
-/// gathered for a callee's arguments; and how many reads into a key's or a type's sets, and
-/// into a callee's key, are open.
-#[derive(Default)]
-pub(super) struct SetReads {
-    pub(super) growing: Vec<Frame>,
-    pub(super) gathering: Vec<Gather>,
-    pub(super) nest: usize,
-    pub(super) lookup: usize,
-}
-
-impl SetReads {
-    /// A read of grown set `g`, held as `how` where it was read from: noted for the set being
-    /// grown and for each callee argument being worked out, as the reads open since each began
-    /// make it.
-    pub(super) fn note(&mut self, g: GrownId, how: Read) {
-        let (nest, lookup) = (self.nest, self.lookup);
-        let read = |n: usize, l: usize, members: usize| {
-            let at = match () {
-                _ if lookup > l => Read::Lookup,
-                _ if nest > n + members => Read::Inside,
-                _ => Read::Members,
-            };
-            at.max(how)
-        };
-        if let Some(f) = self.growing.last_mut() {
-            f.reads.push((g, read(f.nest, f.lookup, 0)));
-        }
-        // An argument's own members are read one key deep: its `set` opens one.
-        for a in &mut self.gathering {
-            a.reads.push((g, read(a.nest, a.lookup, 1)));
-        }
-    }
-    /// A read of an argument the type arguments were worked out from: inside a type.
-    pub(super) fn read_targs(&mut self, env: &Env) {
-        for &(g, how) in env.targ_deps {
-            self.note(g, how.max(Read::Inside));
-        }
-    }
-    /// How many reads the set being grown has made so far.
-    pub(super) fn reads_so_far(&self) -> usize {
-        self.growing.last().map_or(0, |f| f.reads.len())
-    }
-    /// The reads made since `mark` built a closure that is never made: they find no closure
-    /// held, only that there is none.
-    pub(super) fn held_nothing(&mut self, mark: usize) {
-        if let Some(f) = self.growing.last_mut() {
-            f.reads[mark..].iter_mut().for_each(|r| r.1 = Read::Lookup);
-        }
-    }
 }
 
 const SELF_HOLDING: &str =
-    "a closure's set holds a closure keyed by that same set, so its type would contain itself";
+    "link grew a closure set that holds itself; the checker rejects a value that holds itself";
 
 impl Linker<'_> {
-    /// The closures a set holds, made into no instances. A read while sets are being grown is
-    /// one inside a key or a type.
-    pub(super) fn set_of(&mut self, s: &SetTy, env: &Env) -> CSet {
-        let mut out = BTreeSet::new();
-        let inner = usize::from(!self.making.reads.growing.is_empty());
-        self.making.reads.nest += inner;
-        self.set_into(s, env, &mut out);
-        self.making.reads.nest -= inner;
-        let mut v: CSet = out.into_iter().collect();
+    /// Set `s` under `env`: what it holds, a global's set by name.
+    pub(super) fn set(&mut self, s: &SetTy, env: &Env) -> CSet {
+        match s {
+            SetTy::Param(i) => match env.own {
+                Some(f) => {
+                    let k = own_key(f);
+                    self.grown(&k, Of::Own).get(*i).cloned().unwrap_or_default()
+                }
+                None => env.sets.get(*i).cloned().unwrap_or_default(),
+            },
+            SetTy::Closed(ms) => {
+                let mut parts = Vec::new();
+                for m in ms {
+                    match m {
+                        Member::Clo(c) => parts.extend(self.clo(c, env).map(|k| vec![k])),
+                        Member::Sub(s) => parts.push(self.set(s, env)),
+                    }
+                }
+                self.union(parts)
+            }
+            SetTy::AddedAt(c) => self.added_at(*c, env),
+            SetTy::Global(g, k) => self.global_set(*g, *k),
+            SetTy::RetSlot(_) | SetTy::Var(_) | SetTy::Open => CSet::default(),
+        }
+    }
+    /// The set holding what each of `sets` holds, sorted, so equal sets are one type.
+    pub(super) fn union(&self, sets: impl IntoIterator<Item = CSet>) -> CSet {
+        let held: BTreeSet<InstKey> = sets.into_iter().flatten().collect();
+        let mut v: CSet = held.into_iter().collect();
         cpl_ir::order::sort_in(&mut v, self.v.decls);
         v
     }
-    /// The closures a set holds, for this instance. Sorted, so the same set is the same type everywhere.
-    /// Only the outermost read makes instances: one inside an added set may be under sets that
-    /// have not grown to their fixpoint yet.
-    pub(super) fn set(&mut self, s: &SetTy, env: &Env) -> CSet {
-        let v = self.set_of(s, env);
-        if self.making.reads.growing.is_empty() {
-            for k in &v {
-                self.intern(k.clone());
-            }
-        }
-        v
-    }
-    /// A set a call adds to, a global's or a closed fn's own, at its least fixpoint. A set is
-    /// grown when first met, from what the sets it reads hold so far (one still being grown
-    /// holds what it held), and grown again whenever one of those changes, until none does.
-    /// The outermost read waits for that, so it reads the fixpoint.
-    fn grow(&mut self, at: Grown, env: &Env, out: &mut BTreeSet<InstKey>) {
-        if self.cache.fix.held_itself {
-            return;
-        }
-        let at = self.grown_id(at);
-        if self.cache.fix.added[at.ix()].is_none() {
-            self.cache.fix.added[at.ix()] = Some(Added {
-                set: BTreeSet::new(),
-                reads: Vec::new(),
-                deps: env.deps.to_vec(),
-                targ_deps: env.targ_deps.to_vec(),
-            });
-            self.grow_once(at, env);
-        }
-        if self.making.reads.growing.is_empty() {
-            self.settle();
-        }
-        self.making.reads.note(at, Read::Members);
-        if let Some(a) = &self.cache.fix.added[at.ix()] {
-            out.extend(a.set.iter().cloned());
-        }
-    }
-    /// `g`'s id, the next one when it is first met.
-    fn grown_id(&mut self, g: Grown) -> GrownId {
-        let f = &mut self.cache.fix;
-        if let Some(id) = f.ids.get(&g) {
-            return *id;
-        }
-        let id = GrownId(u32::try_from(f.grown.len()).expect("under 2^32 grown sets"));
-        f.grown.push(g.clone());
-        f.ids.insert(g, id);
-        f.added.push(None);
-        f.readers.push(Vec::new());
-        f.queued.push(false);
-        id
-    }
-    /// Grows the stale sets again until none is; a set queued twice is grown once.
-    fn settle(&mut self) {
-        while let Some(at) = self.cache.fix.stale.pop_front() {
-            self.cache.fix.queued[at.ix()] = false;
-            if self.cache.fix.held_itself {
-                self.cache.fix.stale.clear();
-                self.cache.fix.queued.fill(false);
-                return;
-            }
-            let Some(a) = &self.cache.fix.added[at.ix()] else {
-                continue;
+    /// What global `g`'s `k`-th fn-value set holds: what the top level and any body put there.
+    /// A global is the top level's, so it names no fn's parameters.
+    fn global_set(&mut self, g: usize, k: usize) -> CSet {
+        let mut v = self.fix(Pend::Global(g, k), 1, &mut |l: &mut Self| {
+            let top = Env {
+                targs: &[],
+                sets: &[],
+                own: None,
             };
-            let (deps, targ_deps) = (a.deps.clone(), a.targ_deps.clone());
-            let (targs, sets, own) = match &self.cache.fix.grown[at.ix()] {
-                Grown::Added(_, ts, ss, own) => (ts.clone(), ss.clone(), *own),
-                Grown::Global(..) => (Vec::new(), Vec::new(), None),
-                Grown::Own(f, _) => (Vec::new(), Vec::new(), Some(*f)),
-            };
-            let env = Env {
-                targs: &targs,
-                sets: &sets,
-                own,
-                deps: &deps,
-                targ_deps: &targ_deps,
-            };
-            self.grow_once(at, &env);
-        }
-    }
-    /// One growing of `at` from what the sets it reads hold now. When it changes, those that
-    /// read it go stale. A set that reaches itself through what it holds, once inside a key or
-    /// a type, would hold a closure keyed by itself (contract 5's closed list).
-    fn grow_once(&mut self, at: GrownId, env: &Env) {
-        self.making.reads.growing.push(Frame {
-            reads: Vec::new(),
-            nest: self.making.reads.nest,
-            lookup: self.making.reads.lookup,
+            let put = l.cache.taken.adds.global_set(GlobalId(g), k);
+            vec![put.map_or_else(CSet::new, |t| l.set(&t, &top))]
         });
-        let mut got = BTreeSet::new();
-        let head = match &self.cache.fix.grown[at.ix()] {
-            Grown::Added(c, ..) => Grown::Added(*c, Vec::new(), Vec::new(), None),
-            g => g.clone(),
-        };
-        match &head {
-            Grown::Added(c, ..) => self.added_by(*c, env, &mut got),
-            // A global is the top level's: what the program puts in it names no fn's parameters.
-            Grown::Global(g, k) => {
-                let set = self.cache.taken.adds.global_set(GlobalId(*g), *k);
-                if let Some(s) = set {
-                    let top = Env {
-                        targs: &[],
-                        sets: &[],
-                        own: None,
-                        deps: &[],
-                        targ_deps: &[],
-                    };
-                    self.set_into(&s, &top, &mut got);
-                }
-            }
-            Grown::Own(f, slot) => {
-                if let Some(s) = self.adds(*f, *slot) {
-                    self.set_into(&s, env, &mut got);
-                }
-            }
-        }
-        let Some(Frame { mut reads, .. }) = self.making.reads.growing.pop() else {
-            return;
-        };
-        let mut met = std::collections::BTreeSet::new();
-        reads.retain(|r| met.insert(*r));
-        let Some(a) = self.cache.fix.added[at.ix()].as_mut() else {
-            return;
-        };
-        let old = std::mem::replace(&mut a.reads, reads.clone());
-        let changed = a.set != got;
-        a.set = got;
-        let Fixpoint {
-            readers,
-            stale,
-            queued,
-            ..
-        } = &mut self.cache.fix;
-        for (g, _) in old {
-            readers[g.ix()].retain(|x| *x != at);
-        }
-        for (g, _) in &reads {
-            let r = &mut readers[g.ix()];
-            if !r.contains(&at) {
-                r.push(at);
-            }
-        }
-        if changed {
-            for r in &readers[at.ix()] {
-                if !std::mem::replace(&mut queued[r.ix()], true) {
-                    stale.push_back(*r);
-                }
-            }
-        }
-        if self.holds_itself(at) {
-            self.cache.fix.held_itself = true;
-            self.errors.push(Msg::internal(SELF_HOLDING.to_string()));
-        }
+        v.pop().unwrap_or_default()
     }
-    /// Whether `at` reaches itself through what grown sets hold, once inside a key or a type.
-    fn holds_itself(&self, at: GrownId) -> bool {
-        let mut seen = std::collections::BTreeSet::new();
-        let mut todo = vec![(at, false)];
-        while let Some((g, inside)) = todo.pop() {
-            let reads = self.cache.fix.added[g.ix()]
-                .as_ref()
-                .map_or(&[][..], |a| &a.reads[..]);
-            for &(h, how) in reads {
-                let inside = match how {
-                    Read::Lookup => continue,
-                    Read::Inside => true,
-                    Read::Members => inside,
-                };
-                if h == at && inside {
-                    return true;
-                }
-                if seen.insert((h, inside)) {
-                    todo.push((h, inside));
-                }
-            }
-        }
-        false
+    /// What the callee of call `c` adds to the set it is passed there. A call may pass on what
+    /// it adds (a search's callback set): its arguments read their own call's guess, grown
+    /// from empty until it holds all of it.
+    fn added_at(&mut self, c: AddedId, env: &Env) -> CSet {
+        let at = Pend::Call(c, env.targs.to_vec(), env.sets.to_vec(), env.own);
+        let mut v = self.fix(at, 1, &mut |l: &mut Self| vec![l.added_once(c, env)]);
+        v.pop().unwrap_or_default()
     }
-    /// `f`'s value, with the grown sets its evaluation read.
-    fn gather<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> (T, Vec<(GrownId, Read)>) {
-        self.making.reads.gathering.push(Gather {
-            reads: Vec::new(),
-            nest: self.making.reads.nest,
-            lookup: self.making.reads.lookup,
-        });
-        let v = f(self);
-        let mut reads = self
-            .making
-            .reads
-            .gathering
-            .pop()
-            .map_or_else(Vec::new, |g| g.reads);
-        let mut met = std::collections::BTreeSet::new();
-        reads.retain(|r| met.insert(*r));
-        (v, reads)
-    }
-    /// The instance a call of `f` runs (for a trait's fn, the impl's fn the type picks), with
-    /// the grown sets each of its set arguments and its type arguments were read from.
-    fn callee_reads(&mut self, f: &FnRef, env: &Env) -> Option<Callee> {
-        let set_reads = |l: &mut Self, ss: &[SetTy]| {
-            let mut sets = Vec::new();
-            let mut reads = Vec::new();
-            for s in ss {
-                let (v, r) = l.gather(|l| l.set(s, env));
-                sets.push(v);
-                reads.push(r);
-            }
-            (sets, reads)
-        };
-        match self.v.decls.trait_of(f.decl) {
-            Some(tr) => {
-                let (st, args) = f.targs.split_first()?;
-                let method = self.v.decls.method_name(tr, f.decl)?;
-                let (k, head) = self.gather(|l| l.trait_key(&tr, args, &method, st, env));
-                let mut k = k?;
-                self.in_copy(&mut k, Some(f.decl), f.ctx);
-                let base = self.v.decls.n_sets(f.decl).min(f.sets.len());
-                // The picked fn's own sets are its impl's, then the trait fn's own as the call
-                // passes them, then the caller's for its result.
-                let own = k.func.decl().map_or(0, |g| self.v.decls.n_sets(g));
-                let impl_sets = own.saturating_sub(base);
-                let (params, param_reads) = set_reads(self, &f.sets[..base]);
-                k.sets.resize(impl_sets, CSet::default());
-                k.sets.extend(params);
-                let (ret, ret_reads) = set_reads(self, &f.sets[base..]);
-                self.with_ret_sets(&mut k, ret);
-                let reads = (0..k.sets.len())
-                    .map(|j| match (j.checked_sub(impl_sets), j.checked_sub(own)) {
-                        (None, _) => head.clone(),
-                        (Some(i), None) => param_reads.get(i).cloned().unwrap_or_default(),
-                        (_, Some(r)) => ret_reads.get(r).cloned().unwrap_or_default(),
-                    })
-                    .collect();
-                Some(Callee {
-                    key: k,
-                    deps: reads,
-                    targ_deps: head,
-                })
-            }
-            _ => {
-                let (targs, targ_reads) =
-                    self.gather(|l| f.targs.iter().map(|t| l.targ(t, env)).collect());
-                let (sets, reads) = set_reads(self, &f.sets);
-                let func = match f.ctx {
-                    0 => FuncKey::Decl(f.decl),
-                    k => FuncKey::Ctx(f.decl, k),
-                };
-                Some(Callee {
-                    key: InstKey { func, targs, sets },
-                    deps: reads,
-                    targ_deps: targ_reads,
-                })
-            }
-        }
-    }
-    /// What the callee of call `c` adds to the set it is passed there, under `env`: its sets
-    /// read as the caller's arguments they are.
-    fn added_by(&mut self, c: AddedId, env: &Env, out: &mut BTreeSet<InstKey>) {
+    fn added_once(&mut self, c: AddedId, env: &Env) -> CSet {
         let Some((f, slot)) = self.cache.taken.adds.added_at(c) else {
-            return;
+            return CSet::default();
         };
-        self.making.reads.lookup += 1;
-        let found = self.callee_reads(&f, env);
-        self.making.reads.lookup -= 1;
-        let Some(Callee {
-            key: k,
-            deps,
-            targ_deps,
-        }) = found
-        else {
-            return;
+        let Some(k) = self.callee(&f, env) else {
+            return CSet::default();
         };
         let Some(decl) = k.func.decl() else {
-            return;
+            return CSet::default();
         };
         // A trait's result slot is the impl's, after the impl's own sets.
         let base = self.v.decls.n_sets(f.decl);
@@ -425,46 +109,218 @@ impl Linker<'_> {
             true => self.v.decls.n_sets(decl) + slot - base,
             false => slot,
         };
-        if let Some(s) = self.adds(decl, slot) {
-            let inner = Env {
-                targs: &k.targs,
-                sets: &k.sets,
-                own: None,
-                deps: &deps,
-                targ_deps: &targ_deps,
+        self.grown(&k, Of::Callee)
+            .get(slot)
+            .cloned()
+            .unwrap_or_default()
+    }
+    /// The instance a call of `f` runs, without the sets its caller passes for its result:
+    /// those are what it adds there (for a trait's fn, the impl's fn the type picks).
+    fn callee(&mut self, f: &FnRef, env: &Env) -> Option<InstKey> {
+        let Some(tr) = self.v.decls.trait_of(f.decl) else {
+            let n = self.v.decls.n_sets(f.decl).min(f.sets.len());
+            let targs = f.targs.iter().map(|t| self.targ(t, env)).collect();
+            let sets = f.sets[..n].iter().map(|s| self.set(s, env)).collect();
+            let func = match f.ctx {
+                0 => FuncKey::Decl(f.decl),
+                k => FuncKey::Ctx(f.decl, k),
             };
-            self.set_into(&s, &inner, out);
+            return Some(InstKey { func, targs, sets });
+        };
+        let (st, args) = f.targs.split_first()?;
+        let method = self.v.decls.method_name(tr, f.decl)?;
+        let mut k = self.trait_key(&tr, args, &method, st, env)?;
+        self.in_copy(&mut k, Some(f.decl), f.ctx);
+        let base = self.v.decls.n_sets(f.decl).min(f.sets.len());
+        // The picked fn's own sets are its impl's, then the trait fn's own as the call passes
+        // them.
+        let own = k.func.decl().map_or(0, |g| self.v.decls.n_sets(g));
+        k.sets.resize(own.saturating_sub(base), CSet::default());
+        let params: Vec<CSet> = f.sets[..base].iter().map(|s| self.set(s, env)).collect();
+        k.sets.extend(params);
+        Some(k)
+    }
+    /// Every set of `k` as its body grows them: for a callee, what it adds to each of its sets
+    /// and its result's; for a closed fn, what its own body puts in each. The least fixpoint
+    /// from empty, over the keys it reaches back to; a set that holds itself is an error.
+    fn grown(&mut self, k: &InstKey, of: Of) -> Vec<CSet> {
+        let Some(decl) = k.func.decl() else {
+            return Vec::new();
+        };
+        let n = self.v.decls.n_sets(decl) + self.v.decls.n_ret_sets(decl);
+        let at = Pend::Grow(k.clone(), of);
+        self.fix(at.clone(), n, &mut |l: &mut Self| {
+            let was = l.guess(&at);
+            let mut sets = match of {
+                Of::Callee => k.sets.clone(),
+                Of::Own => Vec::new(),
+            };
+            let given = sets.len().min(n);
+            sets.extend(was[given..].iter().cloned());
+            let env = Env {
+                targs: &k.targs,
+                sets: &sets,
+                own: None,
+            };
+            (0..n)
+                .map(|slot| match l.adds(decl, slot) {
+                    Some(t) => l.set(&t, &env),
+                    None => CSet::default(),
+                })
+                .collect()
+        })
+    }
+    /// The guess so far for `at`, which is growing.
+    fn guess(&self, at: &Pend) -> Vec<CSet> {
+        (self.making.pending.iter())
+            .find(|p| p.at == *at)
+            .map_or_else(Vec::new, |p| p.guess.clone())
+    }
+    /// The least fixpoint of `step` for `at`, from `n` empty sets. What `step` reads of a
+    /// set still growing is its guess; an answer that read a guess from outside it is kept
+    /// only until that guess grows, so each round of a cycle grows each of its sets once.
+    /// A set that holds itself is an error.
+    fn fix(
+        &mut self,
+        at: Pend,
+        n: usize,
+        step: &mut dyn FnMut(&mut Self) -> Vec<CSet>,
+    ) -> Vec<CSet> {
+        if let Some(v) = self.cache.grown.get(&at) {
+            return v.clone();
+        }
+        if let Some(d) = self.making.pending.iter().position(|p| p.at == at) {
+            self.making.low = self.making.low.min(d);
+            return self.making.pending[d].guess.clone();
+        }
+        if let Some(t) = self.making.tentative.get(&at) {
+            self.making.low = self.making.low.min(t.low);
+            return t.sets.clone();
+        }
+        let me = self.making.pending.len();
+        self.making.pending.push(Pending {
+            at: at.clone(),
+            guess: vec![CSet::default(); n],
+            from: self.making.made,
+        });
+        let outer = std::mem::replace(&mut self.making.low, usize::MAX);
+        let mut low = usize::MAX;
+        let sets = loop {
+            self.making.low = usize::MAX;
+            let was = self.making.pending[me].guess.clone();
+            let now = step(self);
+            low = low.min(self.making.low);
+            if now == was {
+                break now;
+            }
+            if holds_itself(&now, &was) {
+                self.errors.push(Msg::internal(SELF_HOLDING.to_string()));
+                break now;
+            }
+            // What was grown on the old guess is stale.
+            let from = self.making.pending[me].from;
+            self.making.tentative.retain(|_, t| t.made <= from);
+            self.making.pending[me].guess = now;
+        };
+        let from = self.making.pending.pop().map_or(0, |p| p.from);
+        self.making.made += 1;
+        let made = self.making.made;
+        match low < me {
+            true => {
+                self.making.low = outer.min(low);
+                let t = Tentative {
+                    sets: sets.clone(),
+                    low,
+                    made,
+                };
+                self.making.tentative.insert(at, t);
+            }
+            false => {
+                self.making.low = outer;
+                // A cycle closed here: what grew inside it is its answer too.
+                let done: Vec<Pend> = (self.making.tentative.iter())
+                    .filter(|(_, t)| t.made > from)
+                    .map(|(p, _)| p.clone())
+                    .collect();
+                for p in done {
+                    if let Some(t) = self.making.tentative.remove(&p) {
+                        self.cache.grown.insert(p, t.sets);
+                    }
+                }
+                self.cache.grown.insert(at, sets.clone());
+            }
+        }
+        sets
+    }
+    /// A closed fn's sets: what its own body puts in each.
+    pub(super) fn own_sets(&mut self, f: FnId) -> Vec<CSet> {
+        self.grown(&own_key(f), Of::Own)
+    }
+    /// Every closure a set in the instances, their keys or the globals can hold is an
+    /// instance too: a value of the set may be any of them.
+    pub(super) fn intern_members(&mut self, insts: &[Func<CTy>]) {
+        let mut sets = BTreeSet::new();
+        for k in &self.table.keys {
+            sets_in_key(k, &mut sets);
+        }
+        for f in insts {
+            f.locals.iter().for_each(|t| sets_in(t, &mut sets));
+        }
+        self.globals
+            .types
+            .iter()
+            .for_each(|t| sets_in(t, &mut sets));
+        for parts in self.cache.shapes.structs.values() {
+            parts.iter().for_each(|t| sets_in(t, &mut sets));
+        }
+        for k in sets.into_iter().flatten() {
+            self.intern(k);
         }
     }
-    pub(super) fn set_into(&mut self, s: &SetTy, env: &Env, out: &mut BTreeSet<InstKey>) {
-        match s {
-            SetTy::Param(i) => match env.own {
-                Some(f) => self.grow(Grown::Own(f, *i), env, out),
-                None => {
-                    let set = env.sets.get(*i).cloned().unwrap_or_default();
-                    // An argument that holds nothing yet still names what it is read from.
-                    for &(g, how) in env.deps.get(*i).map_or(&[][..], |d| &d[..]) {
-                        self.making.reads.note(g, how);
-                    }
-                    out.extend(set);
-                }
-            },
-            SetTy::Closed(ms) => {
-                for m in ms {
-                    match m {
-                        Member::Clo(c) => out.extend(self.clo(c, env)),
-                        Member::Sub(s) => self.set_into(s, env, out),
-                    }
-                }
-            }
-            SetTy::AddedAt(c) => self.grow(
-                Grown::Added(*c, env.targs.to_vec(), env.sets.to_vec(), env.own),
-                env,
-                out,
-            ),
-            SetTy::Global(g, k) => self.grow(Grown::Global(*g, *k), env, out),
-            SetTy::RetSlot(_) => {}
-            SetTy::Var(_) | SetTy::Open => {}
+}
+
+/// The key a closed fn's own sets grow under.
+fn own_key(f: FnId) -> InstKey {
+    InstKey {
+        func: FuncKey::Decl(f),
+        targs: Vec::new(),
+        sets: Vec::new(),
+    }
+}
+
+/// Whether a closure in `now` holds, inside its key, a set as it was a round ago: the set
+/// would hold itself, a key without end.
+fn holds_itself(now: &[CSet], was: &[CSet]) -> bool {
+    let was: BTreeSet<&CSet> = was.iter().filter(|s| !s.is_empty()).collect();
+    let mut inner = BTreeSet::new();
+    now.iter()
+        .flatten()
+        .for_each(|k| sets_in_key(k, &mut inner));
+    inner.iter().any(|s| was.contains(s))
+}
+
+/// Every set in `t`, and in the keys inside it.
+fn sets_in(t: &CTy, out: &mut BTreeSet<CSet>) {
+    match t {
+        CTy::Raw(e) | CTy::Ref(e) | CTy::Lent(e) | CTy::RangeTo(e, ..) => sets_in(e, out),
+        CTy::Struct(_, ts, ss) => {
+            ts.iter().for_each(|t| sets_in(t, out));
+            ss.iter().for_each(|s| set_in(s, out));
         }
+        CTy::Fn(ps, r, s) => {
+            ps.iter().chain([&**r]).for_each(|t| sets_in(t, out));
+            set_in(s, out);
+        }
+        CTy::Clo(k) => sets_in_key(k, out),
+        _ => {}
+    }
+}
+fn sets_in_key(k: &InstKey, out: &mut BTreeSet<CSet>) {
+    k.targs.iter().for_each(|t| sets_in(t, out));
+    k.sets.iter().for_each(|s| set_in(s, out));
+}
+fn set_in(s: &CSet, out: &mut BTreeSet<CSet>) {
+    if out.insert(s.clone()) {
+        s.iter().for_each(|k| sets_in_key(k, out));
     }
 }

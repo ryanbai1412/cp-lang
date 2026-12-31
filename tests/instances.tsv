@@ -1042,6 +1042,7 @@ core-06/overloads-by-positional-count-take-both-spellings.cp	65	3	65
 core-06/program-fn-shadows-each-std-form-of-its-name.cp	28	1	28
 core-06/rb1-q06-closure-mutates-capture.cp	28	1	28
 core-06/rb1-q41-generator-sum.cp	34	1	34
+core-06/recursion-grows-a-fn-params-closure-set.cp	34	3	34
 core-06/reject-inherited-decided-per-call.cp	63	5	63
 core-06/returned-closure-cannot-capture-a-list-parameter.cp	34	2	34
 core-06/returned-closure-copies-a-local-closure.cp	36	3	36

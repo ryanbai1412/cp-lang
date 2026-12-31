@@ -7,8 +7,8 @@ use crate::{
 use cpl_base::unbuilt::Unbuilt;
 use cpl_ir::ir::{Func, FuncKey, GlobalRow};
 use cpl_ir::order::Ordered;
-use cpl_ir::prog::{CSet, CTy, InstKey, Program};
-use cpl_ty::ty::{FnId, SetTy, Ty};
+use cpl_ir::prog::{CTy, InstKey, Program};
+use cpl_ty::ty::{FnId, Ty};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// What making one instance ends in: the instance, or a stop that ends all making.
@@ -46,8 +46,6 @@ impl<'a> Linker<'a> {
             targs: &[],
             sets: &[],
             own: None,
-            deps: &[],
-            targ_deps: &[],
         };
         self.globals.types = (roots.globals.iter())
             .map(|g| self.ty(&top.globals[g.0].ty, &none).unlent().clone())
@@ -73,19 +71,7 @@ impl<'a> Linker<'a> {
         // name those sets: grown from empty until they hold all of it.
         for func in closed {
             let FuncKey::Decl(f) = func else { continue };
-            let own = Env {
-                targs: &[],
-                sets: &[],
-                own: Some(f),
-                deps: &[],
-                targ_deps: &[],
-            };
-            let sets: Vec<CSet> = (0..d.n_sets(f) + d.n_ret_sets(f))
-                .map(|i| self.set_of(&SetTy::Param(i), &own))
-                .collect();
-            for k in sets.iter().flatten() {
-                self.intern(k.clone());
-            }
+            let sets = self.own_sets(f);
             self.intern(InstKey {
                 func,
                 targs: vec![],
@@ -100,10 +86,13 @@ impl<'a> Linker<'a> {
         let mut traced = !events;
         loop {
             while insts.len() < self.table.keys.len() {
-                match self.make_one(insts.len()) {
-                    Step::Made(f) => insts.push(*f),
-                    Step::Stop => return insts,
+                while insts.len() < self.table.keys.len() {
+                    match self.make_one(insts.len()) {
+                        Step::Made(f) => insts.push(*f),
+                        Step::Stop => return insts,
+                    }
                 }
+                self.intern_members(&insts);
             }
             if traced || !self.errors.is_empty() || !self.growth.is_empty() {
                 return insts;
@@ -160,8 +149,6 @@ impl<'a> Linker<'a> {
             targs: &key.targs,
             sets: &key.sets,
             own: None,
-            deps: &[],
-            targ_deps: &[],
         };
         self.reach_consts(&key.func, f);
         (self.making).start(key.func.clone(), n, f.sites.clone());
@@ -261,8 +248,6 @@ impl<'a> Linker<'a> {
                     targs: &targs,
                     sets: &[],
                     own: None,
-                    deps: &[],
-                    targ_deps: &[],
                 };
                 let holds = (d.bounds(f).iter())
                     .all(|(i, tr, args)| self.has_bound(&Ty::Param(*i), *tr, args, &env));

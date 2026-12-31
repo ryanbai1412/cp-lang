@@ -13,7 +13,6 @@ use std::collections::{BTreeMap, BTreeSet};
 pub use cpl_ir::prog::{parts, CSet, CTy, InstKey, Program};
 use globals::Globals;
 use origins::number_origins;
-use sets::{Fixpoint, GrownId, Read, SetReads};
 use shapes::Shapes;
 use table::Instances;
 use taken::{Body, Taken};
@@ -52,7 +51,8 @@ impl<'a> Linker<'a> {
 #[derive(Default)]
 struct Caches {
     taken: Taken,
-    fix: Fixpoint,
+    /// Each key's sets as its body grows them, what a call adds and a global's (`sets`).
+    grown: BTreeMap<sets::Pend, Vec<CSet>>,
     shapes: Shapes,
     named: BTreeMap<FuncKey, BTreeSet<usize>>,
     /// The consts each generic body reads.
@@ -85,7 +85,13 @@ struct Making {
     site: Option<cpl_base::ids::SourceId>,
     /// The locals of the instance being made, to type its places.
     frame: Vec<CTy>,
-    reads: SetReads,
+    /// What is growing to a fixpoint, innermost last, with its guess so far, and the
+    /// outermost of them a guess was read from (`Linker::fix`).
+    pending: Vec<sets::Pending>,
+    low: usize,
+    /// Answers made on a guess, and how many answers were made so far.
+    tentative: BTreeMap<sets::Pend, sets::Tentative>,
+    made: u64,
     /// The lambdas whose named sets are being read, so one met inside itself keeps all.
     named_busy: BTreeSet<FuncKey>,
     /// The closures whose captures are being read, so one met inside itself is not entered.
@@ -107,7 +113,10 @@ impl Making {
             sites: Vec::new(),
             site: None,
             frame: Vec::new(),
-            reads: SetReads::default(),
+            pending: Vec::new(),
+            tentative: BTreeMap::new(),
+            made: 0,
+            low: usize::MAX,
             named_busy: BTreeSet::new(),
             captures_busy: BTreeSet::new(),
             walks: Vec::new(),
@@ -131,10 +140,6 @@ struct Env<'e> {
     sets: &'e [CSet],
     /// A closed fn whose own sets are being grown: its set parameters are those grown sets.
     own: Option<FnId>,
-    /// The grown sets each set argument, and the type arguments, were read from, for a callee's
-    /// sets read under its caller's: what a set built here holds of them, and how.
-    deps: &'e [Vec<(GrownId, Read)>],
-    targ_deps: &'e [(GrownId, Read)],
 }
 
 const LIMIT: usize = 400;
@@ -393,10 +398,7 @@ impl Linker<'_> {
         match t {
             Ty::Range(lo, hi) => CTy::Range(*lo, *hi),
             Ty::RangeTo(d, m, lo, k) => CTy::RangeTo(Box::new(self.targ(d, env)), *m, *lo, *k),
-            Ty::Param(i) => {
-                self.making.reads.read_targs(env);
-                env.targs.get(*i).cloned().unwrap_or(CTy::Error)
-            }
+            Ty::Param(i) => env.targs.get(*i).cloned().unwrap_or(CTy::Error),
             Ty::Walked(e, w) => self.field_targ(e, self.walk_at(*w), env),
             t => self.ty(t, env),
         }
@@ -462,8 +464,6 @@ impl Linker<'_> {
                                 targs: &k.targs,
                                 sets: &k.sets,
                                 own: None,
-                                deps: &[],
-                                targ_deps: &[],
                             };
                             let cs: Vec<CTy> = (f.params[..f.n_captures].iter())
                                 .map(|(l, _)| self.ty(&f.locals[*l], &env))
@@ -478,13 +478,10 @@ impl Linker<'_> {
                     })
                 }
             },
-            Ty::Param(i) | Ty::AnyRange(i) => {
-                self.making.reads.read_targs(env);
-                match env.targs.get(*i) {
-                    Some(CTy::Range(..) | CTy::RangeTo(..)) => CTy::Int,
-                    t => t.cloned().unwrap_or(CTy::Error),
-                }
-            }
+            Ty::Param(i) | Ty::AnyRange(i) => match env.targs.get(*i) {
+                Some(CTy::Range(..) | CTy::RangeTo(..)) => CTy::Int,
+                t => t.cloned().unwrap_or(CTy::Error),
+            },
             Ty::Dom(d) => CTy::Dom(d.clone()),
             Ty::Struct(d, ts, ss) => {
                 // A lend changes a struct only through a field that holds it: `Version<S>`
@@ -505,8 +502,6 @@ impl Linker<'_> {
                         targs: &ts,
                         sets: &ss,
                         own: None,
-                        deps: &[],
-                        targ_deps: &[],
                     };
                     let fs = fields.iter().map(|t| self.ty(t, &inner)).collect();
                     self.cache.shapes.structs.insert(out.clone(), fs);
@@ -597,7 +592,6 @@ impl Linker<'_> {
                 })
             }
             CloRef::Lambda(id, ts, ss) => {
-                let mark = self.making.reads.reads_so_far();
                 let targs: Vec<CTy> = ts.iter().map(|t| self.targ(t, env)).collect();
                 // A lambda written in a branch of a bound test this instance does not take is
                 // never made, so no set holds it (R08.2.9).
@@ -605,15 +599,12 @@ impl Linker<'_> {
                     targs: &targs,
                     sets: &[],
                     own: None,
-                    deps: &[],
-                    targ_deps: &[],
                 };
                 let guards =
                     (self.body(&FuncKey::Lambda(*id))).map_or_else(Vec::new, |f| f.guards.clone());
                 if (guards.iter())
                     .any(|(t, tr, args, taken)| self.has_bound(t, *tr, args, &at) != *taken)
                 {
-                    self.making.reads.held_nothing(mark);
                     return None;
                 }
                 // A lambda is one instance per value of the parameters its body names. A set
@@ -628,7 +619,7 @@ impl Linker<'_> {
                         if used.contains(&i) {
                             self.set(s, env)
                         } else {
-                            Vec::new()
+                            CSet::default()
                         }
                     })
                     .collect();
@@ -831,8 +822,6 @@ impl Linker<'_> {
             targs: &[],
             sets: &[],
             own: None,
-            deps: &[],
-            targ_deps: &[],
         };
         let binds = (c.binds.iter().zip(head))
             .map(|(b, h)| h.unwrap_or_else(|| self.targ(b, &none)))
@@ -917,8 +906,6 @@ impl Linker<'_> {
                         targs: &binds,
                         sets: &sets,
                         own: None,
-                        deps: &[],
-                        targ_deps: &[],
                     };
                     default(
                         d.impl_head(k)

@@ -50,8 +50,6 @@ impl Linker<'_> {
             targs: &[],
             sets: &[],
             own: None,
-            deps: &[],
-            targ_deps: &[],
         };
         let made = (self.body(&key)).map(|init| (init.ret.clone(), init.name.clone()));
         let (ty, name) = match &made {

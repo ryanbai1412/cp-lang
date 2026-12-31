@@ -24,8 +24,6 @@ impl Linker<'_> {
             targs: &ts,
             sets: &ss,
             own: None,
-            deps: &[],
-            targ_deps: &[],
         };
         self.targ(&t, &inner)
     }
