@@ -22,7 +22,7 @@ export const tokenizer = {
 // (`first`, `SortedBag.first`) above the rest, then by each page's best hit.
 type Kind = 'page' | 'heading' | 'text';
 export type Hit = { id: string; page_id: string; type: Kind; content: string; url: string; breadcrumbs?: string[]; table?: string; entry?: Entry };
-export type Entry = { name: string; aliases?: string[]; summary?: string; call?: string; gives?: string; cost?: string };
+export type Entry = { name: string; kind?: 'struct' | 'enum' | 'type' | 'trait'; aliases?: string[]; summary?: string; call?: string; gives?: string; cost?: string };
 export type Result = Omit<Hit, 'page_id'> & { alias?: string };
 
 const PER_PAGE = 8;
@@ -205,7 +205,11 @@ function matchedAlias(entry: Entry, name: string) {
  * which beats a guide heading with that name, then a partial heading. */
 function definitionScore(hit: Hit, name: string, said: string): number {
   if (hit.type !== 'heading') return 0;
-  if (hit.entry?.name === said.trim()) return 4;
+  if (hit.entry?.name === said.trim()) {
+    // A type seen in an editor hint (Gen, Window) before an unrelated
+    // trait of the same name. Preserve exact case over either (gen).
+    return hit.entry.kind && hit.entry.kind !== 'trait' ? 5 : 4;
+  }
   const h = plain(hit.entry?.name ?? hit.content);
   if (same(h, name) || (hit.entry && matchedAlias(hit.entry, name))) return hit.entry ? EXACT_ENTRY : EXACT_HEADING;
   return name.length > 2 && h.includes(name) ? 1 : 0;

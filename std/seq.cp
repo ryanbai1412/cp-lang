@@ -1952,9 +1952,13 @@ pub trait Seq<T>:
                 out.push(x.clone())
         out
 
-/// A `-> yields T` call made outside a `for`: the call, held. Nothing runs until something walks
-/// it, and each walk reruns it from the start (R07.6.2). It walks and nothing more: keep the
-/// results with `List(g)`.
+/// A generator remembers how to produce values, not the values themselves.
+/// A call to a `-> yields T` function starts running when you iterate over it.
+/// Each `for x in g` starts again. Use `let saved = List(g)` to run it once
+/// and keep the results for indexing or later passes.
+///
+/// short: lazy sequence; use List(g) to store its values
+/// example: `let g = [1, 2, 3].adjacent; let saved = List(g); saved == [(1, 2), (2, 3)]`
 @role(recipe) pub struct Gen<T>:
     run: () -> ()
 
@@ -2856,8 +2860,14 @@ impl<S: Indexed<K, T>, K: Domain, T> Window for Slice<S>:
 /// example: `[5, 6, 7][1..].to_list() == [6, 7]`
 pub fn to_list<S: Indexed<K, T>, K, T: Clone>(self: Slice<S>) -> List<T> = self.collect()
 
-/// \(O(1)\) to make. `g[r]`: row `r` of a grid `[R, C]T`, a lent view keyed by the column
-/// domain, so its keys are `C`'s positions, not offsets from 0 (R04b.1.12).
+/// A borrowed view of one grid row. `g[r]` and `g.rows[r]` use the grid's
+/// column keys, even when columns start at 1. `g[r].sorted()` returns a
+/// sorted copy of that row's values, leaving the grid unchanged.
+///
+/// short: one grid row indexed by column
+/// cost: \(O(1)\) to make
+/// example: `domain C = 1..=3; let g: [0..2, C]Int = 7; let row = g[0]; row[C(3)] == 7`
+/// example: `let g: [0..2, 0..3]Char = read(); g[1].sorted() == ['#', '.', '.']` (stdin `### .#.`)
 pub struct Row<R, C, T>(
     /// The grid the row was cut from, lent: frozen while the row is alive.
     src: [R, C]T,

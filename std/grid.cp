@@ -318,8 +318,10 @@ pub fn ray<R: Ordered, C: Ordered, D: Dir>(self: (R, C), d: D) -> yields (R, C):
 )
 pub fn transposed<R, C, T>(self: [R, C]T) -> lends [C, R]T = [C, R] (c, r) => self[r, c]
 
-/// \(O(1)\). Every row of `g` as a view keyed by `R`: `g.rows[r]` is `g[r]` (R04b.1.12).
+/// The rows of `g`, keyed by `R`. `g.rows[r]` is the same row as `g[r]`.
+/// Sort `g.rows` to reorder whole rows, or `g[r]` to reorder the values in one row.
 ///
+/// short: views of the rows, without copying the grid
 /// cost: \(O(1)\) to make, \(O(1)\) per row
 /// empty: `domain R = 0..0; domain C = 0..3; let g: [R, C]Int = 1; g.rows.len == 0`
 /// order: by `R`
@@ -337,7 +339,11 @@ pub fn rows<R, C, T>(self: [R, C]T) -> lends GridRows<R, C, T> = GridRows(self)
 /// example: `domain R = 0..2; domain C = 0..3; let g: [R, C]Int = 1; g.cols.len == 3`
 @get pub fn cols<R, C, T>(self: [R, C]T) -> lends GridCols<R, C, T> = GridCols(self)
 
-/// The rows of a grid, made by `g.rows`; lends the grid.
+/// A view of the rows of `g`. Each row borrows the grid. Sorting `g.rows`
+/// gives a list of row views in the new order and leaves `g` unchanged.
+///
+/// short: grid rows in row-key order
+/// example: `let g: [0..2, 0..3]Char = read(); let rows = g.rows.sorted(by: r => r.count(c => c == '#')); rows[0].collect() == ['.', '#', '.']` (stdin `### .#.`)
 pub struct GridRows<R, C, T>(g: [R, C]T):
     /// \(O(1)\). Whether there are no rows: `R` is empty.
     ///

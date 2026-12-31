@@ -143,7 +143,7 @@ A sequence a lent view of it reads as: the same storage, at the keys the view co
 
 ## `struct Row<R, C, T>(`
 
-\(O(1)\) to make.
+A borrowed view of one grid row.
 
 ## `struct Col<R, C, T>(`
 

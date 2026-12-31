@@ -91,6 +91,10 @@ async function checkEntry(query, anchor, ...expected) {
   assert.ok(matches, `${query}: expected ${anchor} with ${expected}; saw ${await first.textContent()}`);
   assert.equal(await first.evaluate((el) => el.scrollWidth > el.clientWidth), false, `${query}: clipped row`);
 }
+await checkEntry('Gen', '/seq#gen', 'lazy sequence', 'List(g)');
+await checkEntry('gen', '/rand#gen', 'gen()');
+await checkEntry('Tree', '/graph#tree', 'pairs of vertices');
+await checkEntry('Row', '/seq#row', 'indexed by column');
 await checkEntry('lower_bound', '/seq#first_ge', 'lower_bound', 'self.first_ge(target)', '?K', 'O(log n)');
 if (process.env.SEARCH_SHOTS) await page.screenshot({ path: `${process.env.SEARCH_SHOTS}/search-alias.png` });
 await checkEntry('bisect_left', '/seq#first_ge', 'bisect_left', 'first element at least the target');

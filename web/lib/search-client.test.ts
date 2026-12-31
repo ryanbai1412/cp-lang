@@ -48,6 +48,18 @@ it('preserves case when two declarations normalize to the same name', async () =
   for (const name of ['Lift', 'lift']) expect((await client.search(name))[0].entry?.name).toBe(name);
 });
 
+it('prefers a concrete type to a homonymous trait without hiding either or overriding case', async () => {
+  const client = searchClient(async () => [
+    { id: '1', page_id: '1', type: 'page', url: '/docs/ref/std/rand', content: 'Random' },
+    { ...docs[1], id: '1-1', page_id: '1', content: 'Gen', entry: { name: 'Gen', kind: 'trait' } },
+    { ...docs[1], id: '1-2', page_id: '1', content: 'gen', entry: { name: 'gen' } },
+    docs[0],
+    { ...docs[1], content: 'Gen', entry: { name: 'Gen', kind: 'struct' } },
+  ]);
+  expect((await client.search('Gen')).slice(0, 2).map((h) => h.entry?.kind)).toEqual(['struct', 'trait']);
+  expect((await client.search('gen'))[0].entry?.name).toBe('gen');
+});
+
 it('does not label a canonical name as its own alias', async () => {
   const map = { name: 'HashMap', aliases: ['HashMap', 'unordered_map'] };
   const client = searchClient(async () => [docs[0], { ...docs[1], entry: map, content: '`HashMap`' }]);

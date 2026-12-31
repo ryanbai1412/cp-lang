@@ -34,7 +34,7 @@ A direction a cell steps in, `Dir4` or `Dir8`: what `step` and `ray` take.
 
 ## `struct GridRows<R, C, T>(g: [R, C]T)`
 
-The rows of a grid, made by `g.rows`; lends the grid.
+A view of the rows of `g`.
 
 - `@get fn is_empty(self) -> Bool` — \(O(1)\)
 - `fn each(self) -> yields lends Row<R, C, T>` — \(O(1)\) per row; The rows in `R` order.
@@ -57,7 +57,7 @@ The columns of a grid, made by `g.cols`; lends the grid.
 - `@get fn adj4<R: Ordered, C: Ordered>(self: (R, C)) -> yields (R, C)`
 - `@get fn adj8<R: Ordered, C: Ordered>(self: (R, C)) -> yields (R, C)` — \(O(1)\) to create, \(O(1)\) per cell; The up to eight cells sharing a side or a corner with `self`: `self.step(d)` for each `d` in `Dir8.all()`, skipping steps that leave the grid.
 - `fn transposed<R, C, T>(self: [R, C]T) -> lends [C, R]T`
-- `@get fn rows<R, C, T>(self: [R, C]T) -> lends GridRows<R, C, T>` — \(O(1)\) to make, \(O(1)\) per row; \(O(1)\).
+- `@get fn rows<R, C, T>(self: [R, C]T) -> lends GridRows<R, C, T>` — \(O(1)\) to make, \(O(1)\) per row; The rows of `g`, keyed by `R`.
 - `@get fn cols<R, C, T>(self: [R, C]T) -> lends GridCols<R, C, T>` — \(O(1)\) to make, \(O(1)\) per column; \(O(1)\).
 
 ## Example

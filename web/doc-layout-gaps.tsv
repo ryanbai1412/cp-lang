@@ -161,7 +161,6 @@ grid.Dir.delta	example, cost
 grid.Dir4	example
 grid.Dir8	example
 grid.GridCols	example
-grid.GridRows	example
 hash.Hash	example
 hash.Hash.hash	summary, example, cost
 hash.HashMap	example
@@ -433,7 +432,6 @@ seq.Col	example
 seq.Compressed	example
 seq.Entry	example
 seq.Filtered	example
-seq.Gen	example
 seq.Gen.drop	example, cost
 seq.Gen.take	example, cost
 seq.Indexed	example
@@ -462,7 +460,6 @@ seq.Rev	example
 seq.Ring	example
 seq.RingSlice	summary, example
 seq.RingWindows	example
-seq.Row	example
 seq.Sep	example
 seq.Sep.is_sep	summary, example, cost
 seq.Seq	example

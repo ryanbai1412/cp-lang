@@ -141,9 +141,13 @@ impl<V: Domain, E, A: Target<V> + (e: E, ..), W> Next<V> for Reweighted<V, E, A,
         for a in g.out(u):
             yield (to: a.to, e: a.e, w: f(a))
 
-/// \(O(n)\) to read.
-/// The `V.len - 1` edges of a tree on `V`, one `u v` pair per line, as an input
-/// gives them. `cpl stress` makes and shrinks it as a tree.
+/// An edge list, not an adjacency list. `let es: Tree<V> = read()` reads
+/// `V.count - 1` pairs of vertices. To visit neighbours, build `Graph.undirected(es)`.
+/// `cpl stress` generates and shrinks this input as a tree.
+///
+/// short: tree input as pairs of vertices
+/// cost: \(O(n)\) to read
+/// example: `domain V = 1..=3; let es: Tree<V> = read(); Graph.undirected(es).deg(2) == 2` (stdin `1 2 2 3`)
 @stress(tree)
 pub type Tree<V> = [0..V.count - 1](u: V, v: V)
 

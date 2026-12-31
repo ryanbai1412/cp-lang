@@ -290,6 +290,7 @@ function renderItem(item, level, prefix, parentDoc, index, module, ctx, shared =
     const key = `${module}.${name}`;
     ctx.results[key] ??= {
       name, call: call || undefined, gives: item.gives || undefined, cost: resultText(cost),
+      kind: ['struct', 'enum', 'type', 'trait'].includes(item.kind) ? item.kind : undefined,
       summary: resultText(item.short || item.summary),
     };
     // A heading shared by several impls has one search destination.
