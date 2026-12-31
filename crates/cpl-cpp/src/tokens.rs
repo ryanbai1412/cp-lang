@@ -330,14 +330,26 @@ fn short(mut k: usize) -> String {
     String::from_utf8(s).unwrap_or_default()
 }
 
-/// Words a generated name may not take: C++ keywords, and names the C and C++ headers the
-/// runtime includes declare at global scope. A name passes four characters only after
-/// 52 * 62^3 shorter ones, more than any file a judge takes, so longer words are never at risk.
+/// Words a generated name may not take: C++ keywords, and every identifier of two or three
+/// characters that `g++ -E` shows in the runtime's headers and `<cmath>` (g++ 11.4, glibc 2.35),
+/// so no global those headers declare, such as `<ctime>`'s `struct tm`, is defined again (a
+/// one-letter word there is a parameter, never a global). A name passes four characters only
+/// after 52 * 62^3 shorter ones, more than any file a judge takes, so longer words are never at
+/// risk.
 const KEYWORDS: &[&str] = &[
     "do", "if", "or", "and", "asm", "for", "int", "new", "not", "try", "xor", "auto", "bool",
     "case", "char", "else", "enum", "goto", "long", "this", "true", "void", "j0", "j1", "jn", "y0",
     "y1", "yn", "abs", "div", "exp", "log", "pow", "sin", "cos", "tan", "erf", "fma", "max", "min",
-    "std", "puts", "read", "free", "time", "main", "exit", "NULL", "EOF",
+    "std", "puts", "read", "free", "time", "main", "exit", "NULL", "EOF", "ALT", "At", "Bad",
+    "EIO", "EXT", "F2", "GCC", "HI", "LO", "Lf", "MSG", "NAN", "OP", "PRM", "STL", "Sum", "UL",
+    "UTF", "Use", "an", "arg", "as", "at", "be", "bit", "brk", "bug", "can", "cpu", "cr2", "cs",
+    "cwd", "dup", "end", "eof", "eq", "err", "ext", "f32", "f64", "fct", "fd", "ffs", "fld", "fop",
+    "fs", "ftw", "get", "gs", "in", "ios", "is", "its", "j0f", "j0l", "j1f", "j1l", "jnf", "jnl",
+    "ld", "lld", "llu", "lt", "lu", "m32", "m64", "maj", "msg", "nan", "non", "of", "omp", "one",
+    "op", "out", "pmr", "pop", "ptr", "r10", "r11", "r12", "r13", "r14", "r15", "r8", "r9", "rax",
+    "rbp", "rbx", "rcx", "rdi", "rdp", "rdx", "rem", "ret", "rip", "rsi", "rsp", "set", "sig",
+    "sum", "sv", "swd", "tai", "tbb", "the", "tm", "tmp", "to", "too", "use", "y0f", "y0l", "y1f",
+    "y1l", "ynf", "ynl", "zu",
 ];
 
 /// The C++ text of `c`, its names spelled as `spelling` says.
@@ -465,6 +477,13 @@ mod tests {
             &|n| format!("{n:?}"),
             &BTreeMap::new(),
         )
+    }
+
+    #[test]
+    fn no_generated_name_is_a_header_global() {
+        for global in ["tm", "nan", "NAN", "dup", "brk", "ffs", "EIO"] {
+            assert!(KEYWORDS.contains(&global), "{global}");
+        }
     }
 
     #[test]
