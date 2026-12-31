@@ -219,7 +219,7 @@ fn pieces(cap: Int) -> Int:
             cur = 0
         cur += x
     count
-let best = (a.max()!..=a.sum()).first_true(cap => pieces(cap) <= k)
+let best = (a.max()!.val..=a.sum()).first_true(cap => pieces(cap) <= k)
 print(best!)
 ```
 

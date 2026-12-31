@@ -85,13 +85,13 @@ fn pieces(cap: Int) -> Int:
             cur = 0
         cur += x
     count
-let best = (a.max()!..=a.sum()).first_true(cap => pieces(cap) <= k)
+let best = (a.max()!.val..=a.sum()).first_true(cap => pieces(cap) <= k)
 print(best!)
 ```
 
 Splitting `7 2 5 10 8` into at most 3 consecutive pieces, the largest
 piece sum can be kept down to 14 (`7 2 5 | 10 | 8`). The search range
-starts at `a.max()!`, where every element fits in a piece of its own,
+starts at `a.max()!.val`, the largest element, where every element fits in a piece of its own,
 so `pieces` never meets an element above `cap`.
 
 ## Problem: At most
