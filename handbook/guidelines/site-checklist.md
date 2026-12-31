@@ -159,7 +159,8 @@ A contestant who types the task ("range minimum query", "union find") rather tha
 
 - **Why:** a contestant who doesn't know the name yet is the one who most needs search; if it only matches names, they fall back to scrolling the module list.
 - **Example:** "union find" finds `std/dsu`; "convex hull" finds the geometry topic page.
-- **Enforced by:** `web/tests/search-tasks.mjs` (site browser tests), which fails on any missed phrasing.
+- **Foreign names:** index the aliases from `cpl doc` on the entry itself, not by reading a rendered table. A match for `bisect_left` opens `first_ge`, not the module intro.
+- **Enforced by:** `web/tests/search-tasks.mjs` (site browser tests) checks phrasing and destinations. `web/tests/search-quality.mjs` checks public aliases on the generated headings and ranks queries against the built index.
 
 ## site/R19: Every practice problem has hints that point into the docs
 

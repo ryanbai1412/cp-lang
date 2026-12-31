@@ -2,13 +2,36 @@
 // every std item's name and every alias `cpl doc` gives it (spec/lib/inventory.md) is a query
 // whose answer is the item's module page. Runs the site's own static search index, as the
 // search dialog does, so it scores ranking as a contestant sees it.
+import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { cplBin } from '../scripts/cpl-bin.mjs';
 
 const out = new URL('../out', import.meta.url).pathname;
 const { searchClient } = await import('../lib/search-client.ts');
-const client = searchClient(async () => JSON.parse(readFileSync(`${out}/api/search`, 'utf8')));
+const raw = readFileSync(`${out}/api/search`, 'utf8');
+const hits = JSON.parse(raw);
+const client = searchClient(async () => hits);
+
+// A mention elsewhere on the same page can pass the ranking check even
+// when the actual entry has lost its aliases or its fragment.
+const entries = new Map();
+for (const hit of hits) {
+  if (!hit.entry) continue;
+  const [page, anchor] = hit.url.split('#');
+  const key = `${page}:${hit.entry.name}`;
+  assert.ok(anchor && hit.type === 'heading', `missing heading for ${key}`);
+  assert.ok(!entries.has(key), `duplicate search entry for ${key}`);
+  entries.set(key, hit.entry);
+}
+
+// Some aliases are also canonical names; an exact declaration wins in that case.
+const aliasesInIndex = new Set([...entries.values()].flatMap((entry) => entry.aliases ?? []));
+for (const alias of aliasesInIndex) {
+  const [first] = await client.search(alias);
+  assert.ok(first?.entry?.aliases?.includes(alias) || first?.entry?.name.toLowerCase() === alias.toLowerCase(),
+    `${alias} should open a matching entry, got ${first?.url}`);
+}
 
 const doc = JSON.parse(execFileSync(cplBin(), ['doc', '--format', 'json', 'std'], { maxBuffer: 1 << 28 }));
 const queries = new Map();
@@ -20,9 +43,17 @@ const want = (q, page, kind) => {
 };
 for (const m of doc.modules) {
   const page = `/docs/ref/std/${m.name}`;
+  const aliases = (item, name) => {
+    for (const alias of item.aliases ?? []) {
+      want(alias, page, 'alias');
+      if (!item.public || item.kind === 'impl') continue;
+      const key = `${page}:${name}`;
+      assert.ok(entries.get(key)?.aliases?.includes(alias), `missing alias ${alias} for ${key}`);
+    }
+  };
   for (const item of m.items) {
-    for (const a of item.aliases ?? []) want(a, page, 'alias');
-    for (const mem of item.members ?? []) for (const a of mem.aliases ?? []) want(a, page, 'alias');
+    aliases(item, item.name);
+    for (const mem of item.members ?? []) aliases(mem, `${item.name}.${mem.name}`);
     if (item.public && /^[A-Za-z]\w*$/.test(item.name)) want(item.name, page, 'name');
   }
 }
@@ -52,14 +83,14 @@ for (const [kind, s] of Object.entries(scores)) {
 }
 // The floor each score holds; raise it as ranking improves, never lower it.
 const FLOOR = {
-  name: { top1: 99, top3: 100, top5: 100 },
-  alias: { top1: 99, top3: 100, top5: 100 },
+  name: { top1: 100, top3: 100, top5: 100 },
+  alias: { top1: 100, top3: 100, top5: 100 },
   task: { top1: 80, top3: 100, top5: 100 },
   typo: { top1: 90, top3: 100, top5: 100 },
 };
 let low = 0;
 // A result's line is shown as plain text, so the index holds no raw TeX (`\(O(n \log n)\)`, `$$O(n \log n)$$`).
-const tex = readFileSync(`${out}/api/search`, 'utf8').match(/.{0,40}(\\\\\(|\$\$).{0,40}/);
+const tex = raw.match(/.{0,40}(\\\\\(|\$\$).{0,40}/);
 if (tex) {
   console.error(`search-quality: the index holds raw TeX, shown as is in a result: ${tex[0]}`);
   low++;

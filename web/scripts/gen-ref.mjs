@@ -288,6 +288,11 @@ function renderItem(item, level, prefix, parentDoc, index, module, ctx, shared =
       name, call: call || undefined, gives: item.gives || undefined, cost: resultText(cost),
       summary: resultText(item.short || item.summary),
     };
+    // A heading shared by several impls has one search destination.
+    if (item.aliases?.length) {
+      const entry = ctx.results[key];
+      entry.aliases = [...new Set([...(entry.aliases ?? []), ...item.aliases])];
+    }
   }
   if (prose) lines.push(linked(ctx.math(prose, name), item.links ?? [], own), '');
   // site/R4: what it is, then how it's called, before the tables of what it takes and costs.
@@ -313,7 +318,7 @@ function renderItem(item, level, prefix, parentDoc, index, module, ctx, shared =
       if (!params.some((p) => p.name === n)) ctx.unstructured.push(`${where}: \`param ${n}:\` names no parameter of ${item.signature}`);
     lines.push('');
   }
-  // What spec/lib/inventory.md says it is called in C++, Python, Rust or ACL.
+  // The compiler's aliases, for readers of the full reference.
   const elsewhere = (item.aliases ?? []).map(cell).join(', ');
   const recipes = (!prefix && item.kind !== 'impl' && item.kind !== 'field' && ctx.recipes.get(item.name)) || [];
   // A fact that is a whole program (`empty: \`domain V = 0..2; ...; p[0] == None\``) is a code

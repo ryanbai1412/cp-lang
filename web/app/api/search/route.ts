@@ -32,11 +32,8 @@ function rows(data: StructuredData): StructuredData {
   return { headings: heads(data), contents: data.contents.map(row) };
 }
 
-// Generated reference pages index their headings (one per item), the page
-// intro, its "Start here" list and each item's "Elsewhere" row (the names
-// other languages use) only: their full text made the index larger than
-// the compiler. Core chapters also keep their table rows, where each method
-// gets one line.
+// Generated references index headings, the intro and "Start here". Library
+// headings carry aliases directly from cpl doc. Core chapters keep their tables.
 // A heading repeated on one page (a trait's impls each head their own block)
 // finds nothing its first copy doesn't.
 function brief(data: StructuredData, tables: boolean): StructuredData {
@@ -46,7 +43,7 @@ function brief(data: StructuredData, tables: boolean): StructuredData {
     contents: data.contents.flatMap((c) => {
       const r = row(c);
       if (!c.heading || c.heading === 'start-here') return [r];
-      if ((c as { table?: string }).table && (tables || /^\W*Elsewhere\b/.test(r.content))) return [r];
+      if (tables && (c as { table?: string }).table) return [r];
       return [];
     }),
   };
@@ -72,14 +69,12 @@ export async function GET() {
     const description = page.data.description;
     if (description && !contents.some((c) => c.content === description)) add('text', plainMathSpans(description));
     const module = url.match(/^\/docs\/ref\/std\/([^/]+)\/?$/)?.[1];
-    const byAnchor = new Map<string, Entry>();
     for (const h of headings) {
       const entry = module ? entries[`${module}.${h.content.replaceAll('`', '')}`] : undefined;
-      if (entry) byAnchor.set(h.id, entry);
       add('heading', h.content, h.id, undefined, entry);
     }
     for (const c of contents) {
-      add('text', c.content, c.heading, (c as { table?: string }).table, c.heading ? byAnchor.get(c.heading) : undefined);
+      add('text', c.content, c.heading, (c as { table?: string }).table);
     }
     return hits;
   }));

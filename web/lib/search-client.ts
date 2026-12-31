@@ -22,15 +22,19 @@ export const tokenizer = {
 // (`first`, `SortedBag.first`) above the rest, then by each page's best hit.
 type Kind = 'page' | 'heading' | 'text';
 export type Hit = { id: string; page_id: string; type: Kind; content: string; url: string; breadcrumbs?: string[]; table?: string; entry?: Entry };
-export type Entry = { name: string; summary?: string; call?: string; gives?: string; cost?: string };
+export type Entry = { name: string; aliases?: string[]; summary?: string; call?: string; gives?: string; cost?: string };
 export type Result = Omit<Hit, 'page_id'> & { alias?: string };
 
 const PER_PAGE = 8;
 const PAGES = 20;
+const EXACT_HEADING = 2;
+const EXACT_ENTRY = 3;
 
 async function index(hits: Hit[]) {
   const d = create({ schema: { content: 'string' } as const, sort: { enabled: false }, components: { tokenizer } });
-  await insertMultiple(d, hits);
+  await insertMultiple(d, hits.map((hit) => hit.entry?.aliases
+    ? { ...hit, content: [hit.entry.name, ...hit.entry.aliases].join(' ') }
+    : hit));
   return d;
 }
 
@@ -59,8 +63,8 @@ export function searchClient(fetchIndex: () => Promise<Hit[]> = async () => {
       const found = await search(d, longest ? { ...exact, tolerance: tolerance(longest) } : exact);
       // A heading is matched as written, filler and all: `Read the input`.
       const name = plain(said);
-      // A page that defines the query (a heading spelling it, or an item's Elsewhere row listing
-      // it) outranks one that only mentions it; a heading containing it comes next. The defining
+      // A page that defines the query (by name or alias) outranks one that
+      // only mentions it; a heading containing it comes next. The defining
       // hit leads its page's hits, so the result opens on the item.
       const score = new Map<string, number>();
       const pages = new Map<string, Hit[]>();
@@ -68,12 +72,13 @@ export function searchClient(fetchIndex: () => Promise<Hit[]> = async () => {
       for (const { document } of found.hits) {
         const hit = document as unknown as Hit;
         url.set(hit.page_id, hit.url);
-        const s = defines(hit, name);
-        if (s > (score.get(hit.page_id) ?? 0)) score.set(hit.page_id, s);
+        const s = definitionScore(hit, name, said);
+        const best = score.get(hit.page_id) ?? 0;
+        if (s > best) score.set(hit.page_id, s);
         const hits = pages.get(hit.page_id) ?? [];
         pages.set(hit.page_id, hits);
         if (hit.type === 'page') continue;
-        if (s === 2) hits.unshift(hit);
+        if (s >= EXACT_HEADING && s > best) hits.unshift(hit);
         else if (hits.length < PER_PAGE) hits.push(hit);
         if (hits.length > PER_PAGE) hits.pop();
       }
@@ -91,31 +96,20 @@ export function searchClient(fetchIndex: () => Promise<Hit[]> = async () => {
         const page = getByID(d, id) as unknown as Hit | undefined;
         if (!page) return [];
         const head = { id, type: 'page' as const, content: page.content, breadcrumbs: page.breadcrumbs, url: page.url };
-        return results(head, hits, name);
+        return results(head, hits, name, (score.get(id) ?? 0) >= EXACT_ENTRY);
       });
     },
   };
 }
 
-// An entry and its Elsewhere table are two ways to find one destination.
 // Enter on an exact match should land on that entry, not the module intro.
-function results(head: Result, hits: Hit[], name: string): Result[] {
-  const seen = new Set<string>();
-  const rows: Result[] = [];
-  for (const h of hits) {
+function results(head: Result, hits: Hit[], name: string, exactEntry: boolean): Result[] {
+  const rows = hits.map((h): Result => {
     const { id, type, content, breadcrumbs, url, table, entry } = h;
-    if (!entry) {
-      rows.push({ id: String(id), type, content, breadcrumbs, url, table });
-      continue;
-    }
-    if (seen.has(url)) continue;
-    seen.add(url);
-    const alias = type === 'text' && defines(h, name) === 2
-      ? [...content.matchAll(/`([^`]+)`/g)].find((m) => same(plain(m[1]), name))?.[1]
-      : undefined;
-    rows.push({ id: String(id), type: 'heading', content: entry.name, url, entry, alias });
-  }
-  return rows[0]?.entry && defines(hits[0], name) === 2 ? rows : [head, ...rows];
+    if (!entry) return { id: String(id), type, content, breadcrumbs, url, table };
+    return { id: String(id), type, content: entry.name, url, entry, alias: matchedAlias(entry, name) };
+  });
+  return exactEntry ? rows : [head, ...rows];
 }
 
 type Db = Awaited<ReturnType<typeof index>>;
@@ -202,13 +196,17 @@ const plain = (s: string) => s.replaceAll('`', '').toLowerCase().replace(/[_-]+/
 /** Equal but for spaces: `rolling hash` is `RollingHash`. */
 const same = (a: string, b: string) => a.replaceAll(' ', '') === b.replaceAll(' ', '');
 
-/** 2 when `hit` defines `name` (a heading spelling it, or an Elsewhere row listing it), 1 when a
- * heading contains it, else 0. */
-function defines(hit: Hit, name: string): number {
-  if (hit.type === 'heading') {
-    const h = plain(hit.content);
-    return same(h, name) ? 2 : name.length > 2 && h.includes(name) ? 1 : 0;
-  }
-  if (!/^\W*\**Elsewhere\b/.test(hit.content.replace(/^\|\s*/, ''))) return 0;
-  return [...hit.content.matchAll(/`([^`]+)`/g)].some((m) => same(plain(m[1]), name)) ? 2 : 0;
+function matchedAlias(entry: Entry, name: string) {
+  if (same(plain(entry.name), name)) return undefined;
+  return entry.aliases?.find((alias) => same(plain(alias), name));
+}
+
+/** An exact spelling (`Lift` vs `lift`) beats a normalized name or alias,
+ * which beats a guide heading with that name, then a partial heading. */
+function definitionScore(hit: Hit, name: string, said: string): number {
+  if (hit.type !== 'heading') return 0;
+  if (hit.entry?.name === said.trim()) return 4;
+  const h = plain(hit.entry?.name ?? hit.content);
+  if (same(h, name) || (hit.entry && matchedAlias(hit.entry, name))) return hit.entry ? EXACT_ENTRY : EXACT_HEADING;
+  return name.length > 2 && h.includes(name) ? 1 : 0;
 }

@@ -3,13 +3,12 @@ import { briefCost, callForm } from './doc-brief';
 import { searchClient, type Hit } from './search-client';
 
 const url = '/docs/ref/std/seq';
-const entry = { name: 'first_ge', call: 'self.first_ge(target)', gives: '?K', cost: 'O(log n)' };
+const entry = { name: 'first_ge', aliases: ['lower_bound', 'bisect_left'], call: 'self.first_ge(target)', gives: '?K', cost: 'O(log n)' };
 const item = { page_id: '0', url: `${url}#first_ge`, entry };
 const docs: Hit[] = [
   { id: '0', page_id: '0', type: 'page', url, content: 'Sequence' },
   { ...item, id: '0-1', type: 'heading', content: '`first_ge`' },
-  { ...item, id: '0-2', type: 'text', content: '| Elsewhere | C++ `lower_bound`, Python `bisect_left` |' },
-  { id: '0-3', page_id: '0', type: 'heading', url: `${url}#intro`, content: 'Introduction' },
+  { id: '0-2', page_id: '0', type: 'heading', url: `${url}#intro`, content: 'Introduction' },
 ];
 
 it('shares a single load, retries failures, and keeps ordinary headings navigable', async () => {
@@ -27,7 +26,33 @@ it('returns the canonical entry once with the matched alias, not the first alias
   const client = searchClient(async () => docs);
   const rows = await client.search('bisect_left');
   expect(rows).toHaveLength(1);
-  expect(rows[0]).toMatchObject({ url: item.url, alias: 'bisect_left', entry });
+  expect(rows[0]).toMatchObject({ url: item.url, content: entry.name, alias: 'bisect_left', entry });
+});
+
+it('ranks a structured alias above a table that looks like an alias definition', async () => {
+  const other = '/docs/guides/other';
+  const client = searchClient(async () => [
+    { id: '1', page_id: '1', type: 'page', url: other, content: 'Other' },
+    { id: '1-1', page_id: '1', type: 'text', url: other, content: '| Elsewhere | `bisect_left` |' },
+    { id: '1-2', page_id: '1', type: 'heading', url: other, content: 'Bisect left' },
+    ...docs,
+  ]);
+  expect((await client.search('bisect_left'))[0]).toMatchObject({ url: item.url, alias: 'bisect_left' });
+});
+
+it('preserves case when two declarations normalize to the same name', async () => {
+  const client = searchClient(async () => [
+    docs[0],
+    ...['Lift', 'lift'].map((name) => ({ ...docs[1], id: name, entry: { name }, content: name, url: `${url}#${name}` })),
+  ]);
+  for (const name of ['Lift', 'lift']) expect((await client.search(name))[0].entry?.name).toBe(name);
+});
+
+it('does not label a canonical name as its own alias', async () => {
+  const map = { name: 'HashMap', aliases: ['HashMap', 'unordered_map'] };
+  const client = searchClient(async () => [docs[0], { ...docs[1], entry: map, content: '`HashMap`' }]);
+  expect((await client.search('HashMap'))[0].alias).toBeUndefined();
+  expect((await client.search('unordered_map'))[0].alias).toBe('unordered_map');
 });
 
 it('keeps commas inside math and indicates omitted clauses', () => {
