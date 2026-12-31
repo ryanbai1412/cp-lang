@@ -127,7 +127,7 @@ fn solve() -> ?Int:
             if q.len != 1: turns += 1
 
     for v in Val.rev:
-        let (root, opp) = parity.find(v)
+        let (root, opp) = parity.root(v)
         base_side[root] ??= if opp: flip(active) else: active
         let bs = base_side[root]!
         face(if opp: flip(bs) else: bs)

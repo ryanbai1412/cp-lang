@@ -30,7 +30,7 @@ for i in 0..vers.len:
         j = up
     for a in V:
         if vers[i].size(ar, a) != plain.size(a): ok = false
-        if not plain.same(vers[i].find(ar, a), a): ok = false
+        if not plain.same(vers[i].root(ar, a), a): ok = false
         for b in V:
             if vers[i].same(ar, a, b) != plain.same(a, b): ok = false
 print(yes(ok))

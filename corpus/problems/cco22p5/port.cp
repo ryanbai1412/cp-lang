@@ -45,7 +45,7 @@ for l in b:
     let (mark, pairs) = (net_b.dsu.mark(), net_b.pairs)
     history.push((mark, pairs, net_b.link(l.u, l.v)))
 
-var group = [House] h => (net_a.dsu.find(h), net_b.dsu.find(h))
+var group = [House] h => (net_a.dsu.root(h), net_b.dsu.root(h))
 var together = HashMap<(House, House), Int>()
 var both = 0
 fn enter(h: House):
@@ -55,7 +55,7 @@ fn enter(h: House):
 fn regroup(h: House):
     together[group[h]] -= 1
     both -= together[group[h]]
-    group[h] = (net_a.dsu.find(h), net_b.dsu.find(h))
+    group[h] = (net_a.dsu.root(h), net_b.dsu.root(h))
     enter(h)
 for h in House: enter(h)
 fn talking() -> Int = net_a.pairs + net_b.pairs - both

@@ -3466,7 +3466,7 @@ pub fn boruvka<V, C, W: Summand>(
         var comp: [V]Int = 0
         var next_c = 0
         for v in V:
-            let r = dsu.find(v)
+            let r = dsu.root(v)
             if comp_id[r] < 0:
                 comp_id[r] = next_c
                 next_c += 1

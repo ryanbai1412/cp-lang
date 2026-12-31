@@ -2313,7 +2313,7 @@ pub struct SuffixAutomaton<A>:
     /// from.
     ///
     /// cost: \(O(1)\)
-    /// ties: `let m = SuffixAutomaton<Char>.of("abab"); m.first_pos(m.find("ab")!) == Some(1)`
+    /// ties: `let m = SuffixAutomaton<Char>.of("abab"); m.first_pos(m.state("ab")!) == Some(1)`
     /// traps: when `state` is outside `0..self.len`
     /// example: `let m = SuffixAutomaton<Char>.of("abb"); m.first_pos(4) == Some(1) and m.first_pos(0) == None`
     pub fn first_pos(self, state: Int) -> ?Int:
@@ -2326,11 +2326,11 @@ pub struct SuffixAutomaton<A>:
     /// A substring lies in exactly one state.
     ///
     /// cost: \(O(\lvert \mathit{word} \rvert)\)
-    /// empty: `SuffixAutomaton<Char>.of("ab").find("") == Some(0)`
-    /// ties: `let m = SuffixAutomaton<Char>.of("abab"); m.find("ab") == m.find("b")`
+    /// empty: `SuffixAutomaton<Char>.of("ab").state("") == Some(0)`
+    /// ties: `let m = SuffixAutomaton<Char>.of("abab"); m.state("ab") == m.state("b")`
     /// traps: when an element of `word` is not in `A`
-    /// example: `let m = SuffixAutomaton<Char>.of("abb"); m.find("bb") == Some(3) and m.find("ba") == None`
-    pub fn find<S: Seq<A>>(self, word: S) -> ?Int:
+    /// example: `let m = SuffixAutomaton<Char>.of("abb"); m.state("bb") == Some(3) and m.state("ba") == None`
+    pub fn state<S: Seq<A>>(self, word: S) -> ?Int:
         var at = 0
         for a in word:
             let t = next[at * alpha + a.ord]
@@ -2338,13 +2338,13 @@ pub struct SuffixAutomaton<A>:
             at = t
         at
 
-    /// True when `word` is a substring of the automaton's string: `find(word) != None`.
+    /// True when `word` is a substring of the automaton's string: `state(word) != None`.
     ///
     /// cost: \(O(\lvert \mathit{word} \rvert)\)
     /// empty: `SuffixAutomaton<Char>.of("ab").contains("") == true`
     /// traps: when an element of `word` is not in `A`
     /// example: `let m = SuffixAutomaton<Char>.of("abb"); m.contains("ab") and not m.contains("ba")`
-    pub fn contains<S: Seq<A>>(self, word: S) -> Bool = self.find(word) != None
+    pub fn contains<S: Seq<A>>(self, word: S) -> Bool = self.state(word) != None
 
     /// The number of distinct non-empty substrings: the sum of `longest(v) - shortest(v) + 1`
     /// over the states other than the root.
@@ -2946,11 +2946,11 @@ pub struct Trie<A>:
     /// A word has one node.
     ///
     /// cost: \(O(\lvert \mathit{word} \rvert)\)
-    /// empty: `var t = Trie<Char>(); let e = t.find(""); t.add("a"); (e, t.find("")) == (None, Some(0))`
-    /// ties: `var t = Trie<Char>(); t.add("ab"); t.add("ab"); t.find("ab") == Some(2)`
+    /// empty: `var t = Trie<Char>(); let e = t.node(""); t.add("a"); (e, t.node("")) == (None, Some(0))`
+    /// ties: `var t = Trie<Char>(); t.add("ab"); t.add("ab"); t.node("ab") == Some(2)`
     /// traps: never
-    /// example: `var t = Trie<Char>(); t.add("ab"); t.find("a") == Some(1) and t.find("b") == None`
-    pub fn find<S: Seq<A>>(self, word: S) -> ?Int:
+    /// example: `var t = Trie<Char>(); t.add("ab"); t.node("a") == Some(1) and t.node("b") == None`
+    pub fn node<S: Seq<A>>(self, word: S) -> ?Int:
         var at = 0
         for a in word:
             let t = next[at * alpha + a.ord]
@@ -2989,7 +2989,7 @@ pub struct Trie<A>:
     /// traps: never
     /// example: `var t = Trie<Char>(); t.add("ab"); t.remove("ab") and not t.remove("ab")`
     pub fn remove<S: Seq<A>>(mut self, word: S) -> Bool:
-        let node = self.find(word)
+        let node = self.node(word)
         if node == None or ends[node!] == 0: return false
         var at = 0
         pass[0] -= 1
@@ -3006,7 +3006,7 @@ pub struct Trie<A>:
     /// traps: never
     /// example: `var t = Trie<Char>(); t.add("ab"); t.add("ab"); t.count("ab") == 2 and t.count("a") == 0`
     pub fn count<S: Seq<A>>(self, word: S) -> Int:
-        let node = self.find(word)
+        let node = self.node(word)
         if node == None: 0 else: ends[node!]
 
     /// The number of stored words (with multiplicity) that start with `prefix`.
@@ -3016,7 +3016,7 @@ pub struct Trie<A>:
     /// traps: never
     /// example: `var t = Trie<Char>(); t.add("ab"); t.add("ac"); t.count_prefix("a") == 2`
     pub fn count_prefix<S: Seq<A>>(self, prefix: S) -> Int:
-        let node = self.find(prefix)
+        let node = self.node(prefix)
         if node == None: 0 else: pass[node!]
 
     /// The number of stored words that end at `node`.
@@ -3042,7 +3042,7 @@ pub struct Trie<A>:
     /// traps: never
     /// example: `var t = Trie<Char>(); t.add("ab"); t.contains("ab") and not t.contains("a")`
     pub fn contains<S: Seq<A>>(self, word: S) -> Bool:
-        if let node = self.find(word): ends[node] > 0 else: false
+        if let node = self.node(word): ends[node] > 0 else: false
 
     /// Removes every word and node, leaving just the root.
     ///
@@ -3799,7 +3799,7 @@ fn suffix_automaton_matches_brute_and_linear_occurrences():
                 let w = [A((code >> i) % 2) for i in 0..len]
                 let times = sum(Int((0..len).all(j => s[i + j] == w[j])) for i in 0..=n - len)
                 assert sam.contains(w) == (times > 0)
-                if let v = sam.find(w):
+                if let v = sam.state(w):
                     assert occ[v] == times
                     if len == sam.longest(v):
                         let start = (0..=n - len).find(i => (0..len).all(j => s[i + j] == w[j]))
@@ -4163,7 +4163,7 @@ fn trie_counts_words_walks_them_and_keeps_node_ids():
         per_node.resize(t.nodes, 0)
         per_node[at] += 1
     assert t.len == 4 and t.nodes == 6
-    assert per_node.sum() == 4 and per_node[t.find("ba")!] == 2
+    assert per_node.sum() == 4 and per_node[t.node("ba")!] == 2
     assert t.each().collect() == [['a'], ['a', 'b', 'c'], ['b', 'a'], ['b', 'a']] and
         "{t}" == "a abc ba ba"
     t.remove("ba")

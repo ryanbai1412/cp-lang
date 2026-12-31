@@ -418,7 +418,7 @@ Already ships `Mark`, `Dsu<V>`, `DsuOf<V, T>`, and `ParityDsu<V>`. Additions:
 // New in std.dsu:
 struct PotentialDsu<V, W = Int>                   // O(alpha(n)), O(log n) after mark
     fn new<G>(op: G = (+)) -> PotentialDsu<V, W>  // O(n); op: +, ^, or a commutative Group<W>
-    fn find(self, v: V) -> (root: V, offset: W)   // pot(v) - pot(root)
+    fn root(self, v: V) -> (root: V, offset: W)   // pot(v) - pot(root)
     fn unite(mut self, a: V, b: V, diff: W) -> Bool
     // Records pot(b) - pot(a) == diff; false on contradiction
     fn diff(self, a: V, b: V) -> ?W  // pot(b) - pot(a), or None
@@ -635,11 +635,11 @@ impl<S: Versioned<D, T>, D: Domain, T> Version<S>
 
 struct PersistentDsu<V>  // one version of a union-find (std.dsu)
     fn new(mut ar: PArena<DsuNode<V>>) -> PersistentDsu<V>  // O(n) time, 2n - 1 nodes
-    fn find(self, ar: PArena<DsuNode<V>>, v: V) -> V                            // O(log^2 n)
+    fn root(self, ar: PArena<DsuNode<V>>, v: V) -> V                            // O(log^2 n)
     fn same(self, ar: PArena<DsuNode<V>>, a: V, b: V) -> Bool                   // O(log^2 n)
     fn size(self, ar: PArena<DsuNode<V>>, v: V) -> Int                          // O(log^2 n)
     fn unite(self, mut ar: PArena<DsuNode<V>>, a: V, b: V) -> PersistentDsu<V>  // O(log^2 n), O(log n) nodes; self when already one set
-    fn within(self, ar: PArena<DsuNode<V>>) -> lends PersistentDsuWithin<V>  // O(1); len, is_empty, items (v, find(v)), Show as Dsu
+    fn within(self, ar: PArena<DsuNode<V>>) -> lends PersistentDsuWithin<V>  // O(1); len, is_empty, items (v, root(v)), Show as Dsu
 ```
 
 `cmp` orders the sorted elements lexicographically (largest first with

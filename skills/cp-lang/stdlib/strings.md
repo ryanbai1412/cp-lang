@@ -149,8 +149,8 @@ Fields: `alpha: Count`, `next: List<Slot>`, `links: List<Slot>`, `max_len: List<
 - `fn longest(self, state: Int) -> Int` — \(O(1)\); The length of the longest substring in `state`; `0` at the root.; traps: when `state` is outside `0..self.len`
 - `fn shortest(self, state: Int) -> Int` — \(O(1)\); The length of the shortest substring in `state`, `longest(link) + 1`; `0` at the root.; traps: when `state` is outside `0..self.len`
 - `fn first_pos(self, state: Int) -> ?Int` — \(O(1)\); The 0-based position where the first occurrence of `state`'s substrings ends; `None` at the root, whose only substring is empty.; traps: when `state` is outside `0..self.len`
-- `fn find<S: Seq<A>>(self, word: S) -> ?Int` — \(O(\lvert \mathit{word} \rvert)\); The state holding `word`, or `None` when `word` is not a substring; the root for an empty `word`.; traps: when an element of `word` is not in `A`
-- `fn contains<S: Seq<A>>(self, word: S) -> Bool` — \(O(\lvert \mathit{word} \rvert)\); True when `word` is a substring of the automaton's string: `find(word) != None`.; traps: when an element of `word` is not in `A`
+- `fn state<S: Seq<A>>(self, word: S) -> ?Int` — \(O(\lvert \mathit{word} \rvert)\); The state holding `word`, or `None` when `word` is not a substring; the root for an empty `word`.; traps: when an element of `word` is not in `A`
+- `fn contains<S: Seq<A>>(self, word: S) -> Bool` — \(O(\lvert \mathit{word} \rvert)\); True when `word` is a substring of the automaton's string: `state(word) != None`.; traps: when an element of `word` is not in `A`
 - `fn distinct(self) -> Int` — \(O(\mathit{states})\); The number of distinct non-empty substrings: the sum of `longest(v) - shortest(v) + 1` over the states other than the root.
 - `fn topo_order(self) -> List<Int>` — \(O(\mathit{states})\); Every state, by non-decreasing `longest` (counting sort), so each state comes after its suffix link; iterate it backwards to push values up the links.
 - `fn occ_counts(self) -> List<Int>` — \(O(\mathit{states})\); For each state, the number of end positions of its substrings in the automaton's string; the root counts every position, `n`.
@@ -198,7 +198,7 @@ Fields: `alpha: Count`.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); True when no words are stored (every count is zero), whatever nodes remain.
 - `fn each(self) -> yields lends List<A>` — \(O(\mathit{nodes} \cdot \lvert A \rvert)\) plus the letters yielded; \(O(\mathit{nodes} \cdot \lvert A \rvert + \mathit{letters})\).
 - `fn step(self, node: Int, a: A) -> ?Int` — \(O(1)\); The child of `node` along `a`, or `None` when it was never created.; traps: when `node` is outside `0..self.nodes`
-- `fn find<S: Seq<A>>(self, word: S) -> ?Int` — \(O(\lvert \mathit{word} \rvert)\); The node of `word`, or `None` when no stored word starts with `word` (`count_prefix(word) == 0`).
+- `fn node<S: Seq<A>>(self, word: S) -> ?Int` — \(O(\lvert \mathit{word} \rvert)\); The node of `word`, or `None` when no stored word starts with `word` (`count_prefix(word) == 0`).
 - `fn add<S: Seq<A>>(mut self, word: S) -> Int` — \(O(\lvert \mathit{word} \rvert \cdot \lvert A \rvert)\) (a new node takes \(\lvert A \rvert\) slots); Inserts one copy of `word` and returns its terminal node; `count(word)` and `count_prefix(p)` for every prefix `p` of `word` grow by one.
 - `fn remove<S: Seq<A>>(mut self, word: S) -> Bool` — \(O(\lvert \mathit{word} \rvert)\); Removes one copy of `word`, reversing one `add`, and returns `true`; returns `false` and changes nothing when `count(word) == 0`.
 - `fn count<S: Seq<A>>(self, word: S) -> Int` — \(O(\lvert \mathit{word} \rvert)\); The number of copies of exactly `word` stored.

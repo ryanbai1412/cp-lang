@@ -142,7 +142,7 @@ name (`z_function`, `prefix_function`, `manacher`, `suffix_array`,
 `lyndon_factorization`, `min_rotation`, `AhoCorasick`,
 `SuffixAutomaton`, `PalindromicTree`, `Trie`, `RollingHash`, `Hash2D`). Options
 are named arguments (`bases:`). Container-like structures follow `plan/STDLIB.md`
-§2 (`len`, `root`, `step`, `find`, `contains`, `add`, `remove`, `count`).
+§2 (`len`, `root`, `step`, `node`, `contains`, `add`, `remove`, `count`).
 
 ## 3. Coherent API, costs, and laws
 
@@ -318,7 +318,7 @@ struct SuffixAutomaton<A>:
     fn longest(self, state: Int) -> Int         // O(1)
     fn shortest(self, state: Int) -> Int        // O(1)
     fn first_pos(self, state: Int) -> ?Int      // O(1); end index of first occurrence, None at root
-    fn find<S: Seq>(self, word: S) -> ?Int      // O(|word|)
+    fn state<S: Seq>(self, word: S) -> ?Int     // O(|word|)
     fn contains<S: Seq>(self, word: S) -> Bool  // O(|word|)
     @get fn distinct(self) -> Int               // O(states)
     fn topo_order(self) -> List<Int>            // O(states); non-decreasing longest
@@ -332,7 +332,7 @@ Laws:
 - `lcp_between(i, i) == n - i` and `lcp_between(i, j) == lcp_between(j, i)`.
 - `sa[j]` starts with `pat` iff `j in sa_obj.rank_range(pat)`.
 - `sa_obj.distinct == sam.distinct` for any string `s`.
-- `sam.contains(w)` iff `sa_obj.count(w) > 0`; when `sam.find(w) == Some(v)`,
+- `sam.contains(w)` iff `sa_obj.count(w) > 0`; when `sam.state(w) == Some(v)`,
   `sam.occ_counts()[v] == sa_obj.count(w)`.
 
 ### 3.6 Tries and Aho-Corasick
@@ -347,7 +347,7 @@ struct Trie<A>:
     @get fn is_empty(self) -> Bool                   // O(1); no word stored
     fn each(self) -> yields List<A>                  // O(nodes * |A|); words, kth order
     fn step(self, node: Int, a: A) -> ?Int           // O(1)
-    fn find<S: Seq>(self, word: S) -> ?Int           // O(|word|)
+    fn node<S: Seq>(self, word: S) -> ?Int           // O(|word|)
     fn add<S: Seq>(mut self, word: S) -> Int         // O(|word|); returns terminal node
     fn remove<S: Seq>(mut self, word: S) -> Bool     // O(|word|)
     fn count<S: Seq>(self, word: S) -> Int           // O(|word|)
@@ -583,9 +583,9 @@ Audit against AtCoder Library (`string`), KACTL (`strings`), cp-algorithms (`str
 | Mersenne `2^61 - 1` rolling hash (1D) | KACTL `Hashing` (mod `2^64-1`/Mersenne), Benq | new | `RollingHash61.{new(s, base:),len,all,slice,get,combine,lcp,lcs}` |
 | Dynamic rolling hash (point update + range hash, forward & reverse) | Contest templates (SegTree/Fenwick hash) | new | `DynamicHash<D>.{new(seq, bases:),len,is_empty,all,get,set,rev_get,is_palindrome}` |
 | 2D rolling hash (grid sub-rectangles) | cp-alg, contest templates | have | `Hash2D<R, C>.{new,rect}` |
-| Suffix automaton (SAM) + online/generalized + k-th substring | cp-alg, Benq, jiangly | have / new | `SuffixAutomaton<A>.{new,of,push,root,len,step,link,longest,shortest,first_pos,find,contains,distinct,topo_order,occ_counts,lcs}` (have); `{reset,add_word,kth_substring}` (new) |
+| Suffix automaton (SAM) + online/generalized + k-th substring | cp-alg, Benq, jiangly | have / new | `SuffixAutomaton<A>.{new,of,push,root,len,step,link,longest,shortest,first_pos,state,contains,distinct,topo_order,occ_counts,lcs}` (have); `{reset,add_word,kth_substring}` (new) |
 | Palindromic tree (eertree) + series_link + deque/rollback/min-partition | cp-alg, Benq, jiangly | have / new | `PalindromicTree<A>.{new,of,push,len,pal_len,link,step,diff,series_link,occ_counts}` (have); `{push_front,pop,last_state,contains,min_palindrome_partition}` (new) |
-| Prefix trie + order statistics | cp-alg, contest templates | have / new | `Trie<A>.{new,root,nodes,len,each,step,find,add,remove,count,count_prefix,ends_at,pass_at}` (have); `{contains,clear,kth,count_less}` (new) |
+| Prefix trie + order statistics | cp-alg, contest templates | have / new | `Trie<A>.{new,root,nodes,len,each,step,node,add,remove,count,count_prefix,ends_at,pass_at}` (have); `{contains,clear,kth,count_less}` (new) |
 | Binary XOR trie (max/min XOR, count `< limit`, k-th XOR) | Benq, jiangly, cp-alg | out | Owned by `std.bitset` (`std.bitset.XorTrie`). |
 | Aho-Corasick (static) | KACTL `AhoCorasick`, cp-alg | have / new | `AhoCorasick<A>.{new,root,len,step,link,hit,words_at,find_all,counts}` (have); `{fail_order,exit_link,pattern_state}` (new) |
 | Dynamic / online Aho-Corasick (log-decomposed buckets) | cp-alg, contest templates | new | `DynamicAhoCorasick<A>.{new,add,remove,count_matches}` |
@@ -613,7 +613,7 @@ Audit against AtCoder Library (`string`), KACTL (`strings`), cp-algorithms (`str
 Every power from `spec/core/12-powers.md` (and any gap beyond it) needed by `std/strings.cp`:
 
 1. **W4 (Sequences, views, and index spaces — `Indexed`, `Seq`, `Range<D>`, cut ranges):**
-   - Signatures: `starts_with`, `ends_with`, `z_function`, `prefix_function`, `find_all`, `borders`, `prefix_matches`, `overlap`, `lyndon_factorization`, `min_rotation`, `max_rotation`, `lyndon_runs`, `manacher`, `suffix_array`, `SuffixArray.{rank_range,find_all,count}`, `suffix_tree_edges`, `RollingHash.{new,get}`, `RollingHash61.{new,get}`, `DynamicHash.new`, `SuffixAutomaton.{of,find,contains,lcs,add_word}`, `PalindromicTree.{of,contains}`, `Trie.{find,add,remove,count,count_prefix,contains,count_less}`, `AhoCorasick.{new,find_all,counts}`, `DynamicAhoCorasick.{add,remove,count_matches}`.
+   - Signatures: `starts_with`, `ends_with`, `z_function`, `prefix_function`, `find_all`, `borders`, `prefix_matches`, `overlap`, `lyndon_factorization`, `min_rotation`, `max_rotation`, `lyndon_runs`, `manacher`, `suffix_array`, `SuffixArray.{rank_range,find_all,count}`, `suffix_tree_edges`, `RollingHash.{new,get}`, `RollingHash61.{new,get}`, `DynamicHash.new`, `SuffixAutomaton.{of,state,contains,lcs,add_word}`, `PalindromicTree.{of,contains}`, `Trie.{node,add,remove,count,count_prefix,contains,count_less}`, `AhoCorasick.{new,find_all,counts}`, `DynamicAhoCorasick.{add,remove,count_matches}`.
    - Smallest example: `let sa = suffix_array(a)` where `a: [N]Int`, and `h.get(l..r)` where `l, r: N`.
 2. **W6 (Generators / `yields`):**
    - Signatures: `find_all`, `borders`, `KmpAutomaton.find_all`, `shift_and`, `find_all_wildcard`, `SuffixArray.find_all`, `AhoCorasick.find_all`.

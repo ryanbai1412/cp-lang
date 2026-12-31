@@ -157,7 +157,7 @@ keep source positions, as for every sequence (`04b-keys.md`). (R02.3.1)
   `(u:, v:)` is shorthand for `(u: u, v: v)`, in `let`, `for`, `match`
   and parameters. Fields not named must be written as `..`:
   `(u:, ..)`. A tuple pattern reads a record's fields in order:
-  `let (r, f) = d.find(v)` binds `root` and `flip`. A tuple pattern opens a tuple, a record, or a struct whose fields are
+  `let (r, f) = d.root(v)` binds `root` and `flip`. A tuple pattern opens a tuple, a record, or a struct whose fields are
   all readable where the pattern is, in declaration order (so
   `for (i, x) in a.items` opens an `Entry`, decision 751), and nothing
   else: on a list, a slice or a struct with a hidden field it is E0302. A fn or generator says why its result or item

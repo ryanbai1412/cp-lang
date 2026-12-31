@@ -58,8 +58,8 @@ for k in 0..n:
         groups.push([V(i) for i in 0..7 if root[i] == r.ord])
     groups.sort(by: g => g[0])
     for i in 0..7:
-        if d.find(V(i)) != V(root[i]) or o.find(V(i)) != V(root[i]) or o.get(V(i)) != val[root[i]]:
-            bad = "op {k}: find or get {i}"
+        if d.root(V(i)) != V(root[i]) or o.root(V(i)) != V(root[i]) or o.get(V(i)) != val[root[i]]:
+            bad = "op {k}: root or get {i}"
         for j in 0..7:
             if d.same(V(i), V(j)) != (root[i] == root[j]) or o.same(V(i), V(j)) != (root[i] == root[j]):
                 bad = "op {k}: same {i} {j}"

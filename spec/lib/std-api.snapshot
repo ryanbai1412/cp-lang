@@ -391,23 +391,23 @@ std/dp.cp: subset_folds<T, M: FromOp<T>>(xs: List<T>, op: M) -> List<T>
 std/dp.cp: subset_sums(xs: List<Int>) -> List<Int>
 std/dp.cp: supermasks(m: Int, bits: 0..) -> yields Int
 std/dsu.cp: Dsu.components(self) -> Int
-std/dsu.cp: Dsu.find(self, v: V) -> V
 std/dsu.cp: Dsu.groups(self) -> List<List<V>>
 std/dsu.cp: Dsu.mark(mut self) -> Mark
 std/dsu.cp: Dsu.merge(mut self, a: V, b: V) -> ?(kept: V, merged: V)
 std/dsu.cp: Dsu.new(rollback: Bool = false) -> Dsu<V>
+std/dsu.cp: Dsu.root(self, v: V) -> V
 std/dsu.cp: Dsu.roots(self) -> yields V
 std/dsu.cp: Dsu.same(self, a: V, b: V) -> Bool
 std/dsu.cp: Dsu.size(self, v: V) -> Int
 std/dsu.cp: Dsu.undo_to(mut self, snap: Mark)
 std/dsu.cp: Dsu.unite(mut self, a: V, b: V) -> Bool
 std/dsu.cp: DsuOf.components(self) -> Int
-std/dsu.cp: DsuOf.find(self, v: V) -> V
 std/dsu.cp: DsuOf.get(self, v: V) -> lends T
 std/dsu.cp: DsuOf.groups(mut self) -> List<List<V>>
 std/dsu.cp: DsuOf.mark(mut self) -> Mark
 std/dsu.cp: DsuOf.merge(mut self, a: V, b: V) -> ?(kept: V, merged: V)
 std/dsu.cp: DsuOf.new(init: (V) -> T, var join: (T, T) -> T) -> DsuOf<V, T>
+std/dsu.cp: DsuOf.root(self, v: V) -> V
 std/dsu.cp: DsuOf.roots(self) -> yields V
 std/dsu.cp: DsuOf.same(self, a: V, b: V) -> Bool
 std/dsu.cp: DsuOf.set(mut self, v: V, var x: T)
@@ -418,16 +418,16 @@ std/dsu.cp: DsuOf.values(self) -> yields lends T
 std/dsu.cp: ParityDsu.components(self) -> Int
 std/dsu.cp: ParityDsu.consistent(self) -> Bool
 std/dsu.cp: ParityDsu.diff(self, a: V, b: V) -> ?Bool
-std/dsu.cp: ParityDsu.find(self, v: V) -> (root: V, flip: Bool)
 std/dsu.cp: ParityDsu.groups(self) -> List<List<V>>
 std/dsu.cp: ParityDsu.mark(self) -> Mark
 std/dsu.cp: ParityDsu.new() -> ParityDsu<V>
+std/dsu.cp: ParityDsu.root(self, v: V) -> (root: V, flip: Bool)
 std/dsu.cp: ParityDsu.same(self, a: V, b: V) -> Bool
 std/dsu.cp: ParityDsu.size(self, v: V) -> Int
 std/dsu.cp: ParityDsu.undo_to(mut self, snap: Mark)
 std/dsu.cp: ParityDsu.unite(mut self, a: V, b: V, differ: Bool = true) -> Bool
-std/dsu.cp: PersistentDsu.find(self, ar: PArena<DsuNode<V>>, v: V) -> V
 std/dsu.cp: PersistentDsu.new(mut ar: PArena<DsuNode<V>>) -> PersistentDsu<V>
+std/dsu.cp: PersistentDsu.root(self, ar: PArena<DsuNode<V>>, v: V) -> V
 std/dsu.cp: PersistentDsu.same(self, ar: PArena<DsuNode<V>>, a: V, b: V) -> Bool
 std/dsu.cp: PersistentDsu.size(self, ar: PArena<DsuNode<V>>, v: V) -> Int
 std/dsu.cp: PersistentDsu.unite(self, mut ar: PArena<DsuNode<V>>, a: V, b: V) -> PersistentDsu<V>
@@ -438,9 +438,9 @@ std/dsu.cp: PersistentDsuWithin.len(self) -> Int
 std/dsu.cp: PotentialDsu.components(self) -> Int
 std/dsu.cp: PotentialDsu.consistent(self) -> Bool
 std/dsu.cp: PotentialDsu.diff(self, a: V, b: V) -> ?W
-std/dsu.cp: PotentialDsu.find(self, v: V) -> lends(self) (root: V, offset: W)
 std/dsu.cp: PotentialDsu.mark(self) -> Mark
 std/dsu.cp: PotentialDsu.new<G: GroupOp<W>>(op: G = (+)) -> PotentialDsu<V, W>
+std/dsu.cp: PotentialDsu.root(self, v: V) -> lends(self) (root: V, offset: W)
 std/dsu.cp: PotentialDsu.same(self, a: V, b: V) -> Bool
 std/dsu.cp: PotentialDsu.size(self, v: V) -> Int
 std/dsu.cp: PotentialDsu.undo_to(mut self, snap: Mark)
@@ -2078,7 +2078,6 @@ std/strings.cp: SuffixAutomaton.add_word<S: Seq<A>>(mut self, word: S)
 std/strings.cp: SuffixAutomaton.contains<S: Seq<A>>(self, word: S) -> Bool
 std/strings.cp: SuffixAutomaton.distinct(self) -> Int
 std/strings.cp: SuffixAutomaton.endpos_tree(self) -> List<List<Int>>
-std/strings.cp: SuffixAutomaton.find<S: Seq<A>>(self, word: S) -> ?Int
 std/strings.cp: SuffixAutomaton.first_pos(self, state: Int) -> ?Int
 std/strings.cp: SuffixAutomaton.kth_substring(self, k: 0.., distinct: Bool = true) -> ?List<A>
 std/strings.cp: SuffixAutomaton.lcs<S: Seq<A>>(self, other: S) -> (len: Int, end: Int)
@@ -2092,6 +2091,7 @@ std/strings.cp: SuffixAutomaton.push(mut self, a: A)
 std/strings.cp: SuffixAutomaton.reset(mut self)
 std/strings.cp: SuffixAutomaton.root(self) -> Int
 std/strings.cp: SuffixAutomaton.shortest(self, state: Int) -> Int
+std/strings.cp: SuffixAutomaton.state<S: Seq<A>>(self, word: S) -> ?Int
 std/strings.cp: SuffixAutomaton.states(self) -> yields Int
 std/strings.cp: SuffixAutomaton.step(self, state: Int, a: A) -> ?Int
 std/strings.cp: SuffixAutomaton.topo_order(self) -> List<Int>
@@ -2103,11 +2103,11 @@ std/strings.cp: Trie.count_less<S: Seq<A>>(self, word: S) -> Int
 std/strings.cp: Trie.count_prefix<S: Seq<A>>(self, prefix: S) -> Int
 std/strings.cp: Trie.each(self) -> yields lends List<A>
 std/strings.cp: Trie.ends_at(self, node: Int) -> Int
-std/strings.cp: Trie.find<S: Seq<A>>(self, word: S) -> ?Int
 std/strings.cp: Trie.is_empty(self) -> Bool
 std/strings.cp: Trie.kth(self, k: 0..) -> ?List<A>
 std/strings.cp: Trie.len(self) -> Int
 std/strings.cp: Trie.new() -> Trie<A>
+std/strings.cp: Trie.node<S: Seq<A>>(self, word: S) -> ?Int
 std/strings.cp: Trie.nodes(self) -> Int
 std/strings.cp: Trie.pass_at(self, node: Int) -> Int
 std/strings.cp: Trie.remove<S: Seq<A>>(mut self, word: S) -> Bool

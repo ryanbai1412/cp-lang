@@ -7,4 +7,4 @@ for w in ["ba", "a", "ba", "abc"]:
     let at = t.add(w)
     hits.resize(t.nodes, 0)
     hits[at] += 1
-print(t.nodes, t.len, hits[t.find("ba")!])
+print(t.nodes, t.len, hits[t.node("ba")!])

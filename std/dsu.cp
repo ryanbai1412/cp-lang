@@ -11,7 +11,7 @@ use std.persistent.{PArena}
 pub struct Mark(at: 0..=2_000_000_000)
 
 /// Union-find with path halving and union by size.
-/// `find`, `unite`, `same` and `size` are \(O(\alpha(n))\) amortized; memory is one `[V]` array (4 B/vertex).
+/// `root`, `unite`, `same` and `size` are \(O(\alpha(n))\) amortized; memory is one `[V]` array (4 B/vertex).
 ///
 /// It can also step back in time: `let snap = d.mark()` remembers the present and
 /// `d.undo_to(snap)` returns to it. From the first
@@ -58,40 +58,40 @@ pub struct Dsu<V>:
     /// The representative is fixed by the merges: the larger set's root, `a`'s root on equal sizes.
     ///
     /// cost: \(O(\alpha(n))\) amortized; \(O(\log n)\) after the first `mark`
-    /// ties: `var d = Dsu<0..3>(); d.unite(1, 2); d.unite(0, 1); d.find(2) == 1 and d.find(0) == 1`
+    /// ties: `var d = Dsu<0..3>(); d.unite(1, 2); d.unite(0, 1); d.root(2) == 1 and d.root(0) == 1`
     /// traps: never
-    /// example: `var d = Dsu<0..4>(); d.unite(2, 3); d.find(3) == 2 and d.find(0) == 0`
+    /// example: `var d = Dsu<0..4>(); d.unite(2, 3); d.root(3) == 2 and d.root(0) == 0`
     @lint(
         hand_rolled_dsu,
         from: "par[u] = root(par[u])\nreturn par[u]",
-        to: "par.find",
+        to: "par.root",
         holes: "par, u, root",
     )
     @lint(
         hand_rolled_dsu,
         from: "par[u] = root(par[u])\npar[u]",
-        to: "par.find",
+        to: "par.root",
         holes: "par, u, root",
     )
     @lint(
         hand_rolled_dsu,
         from: "fn root(u: V) -> V:\n    var r = u\n    while let p = par[r]: r = p\n    var x = u\n    while let p = par[x]:\n        par[x] = r\n        x = p\n    r",
-        to: "par.find",
+        to: "par.root",
         holes: "par",
     )
     @lint(
         hand_rolled_dsu,
         from: "fn root(u: Int) -> Int:\n    var r = u\n    while let p = par[r]: r = p\n    var x = u\n    while let p = par[x]:\n        par[x] = r\n        x = p\n    r",
-        to: "par.find",
+        to: "par.root",
         holes: "par",
     )
     @lint(
         hand_rolled_dsu,
         from: "while par[x] != x:\n    par[x] = par[par[x]]\n    x = par[x]",
-        to: "par.find(x)",
+        to: "par.root(x)",
         holes: "par, x",
     )
-    pub fn find(self, v: V) -> V = V.nth(self.find_ord(v.ord))
+    pub fn root(self, v: V) -> V = V.nth(self.find_ord(v.ord))
 
     /// The present, to return to with [`undo_to`](Dsu.undo_to). The first call switches path
     /// shortening off for good.
@@ -204,7 +204,7 @@ pub struct Dsu<V>:
         var gid: [V]Int = -1
         var out: List<List<V>> = []
         for v in V:
-            let r = self.find(v)
+            let r = self.root(v)
             if gid[r] < 0:
                 gid[r] = out.len
                 out.push([])
@@ -253,16 +253,16 @@ pub struct DsuOf<V, T>:
                     x = par
             return V.nth(x)
 
-    /// The representative of `v`'s set, as for [`Dsu.find`](Dsu.find). Halves paths through
+    /// The representative of `v`'s set, as for [`Dsu.root`](Dsu.root). Halves paths through
     /// `@cache` until the first `mark`.
     ///
     /// The representative is fixed by the merges: the larger set's root, `a`'s root on equal sizes.
     ///
     /// cost: \(O(\alpha(n))\) amortized; \(O(\log n)\) after the first `mark`
-    /// ties: `var d = DsuOf<0..3, Int>(init: v => Int(v), join: (x, y) => x + y); d.unite(1, 2); d.unite(0, 1); d.find(2) == 1 and d.find(0) == 1`
+    /// ties: `var d = DsuOf<0..3, Int>(init: v => Int(v), join: (x, y) => x + y); d.unite(1, 2); d.unite(0, 1); d.root(2) == 1 and d.root(0) == 1`
     /// traps: never
-    /// example: `var d = DsuOf<0..3, Int>(init: v => Int(v), join: (x, y) => x + y); d.unite(1, 2); d.find(2) == 1`
-    pub fn find(self, v: V) -> V = self.find_root(v)
+    /// example: `var d = DsuOf<0..3, Int>(init: v => Int(v), join: (x, y) => x + y); d.unite(1, 2); d.root(2) == 1`
+    pub fn root(self, v: V) -> V = self.find_root(v)
 
     /// The value of `v`'s set.
     ///
@@ -407,7 +407,7 @@ pub struct DsuOf<V, T>:
         var gid: [V]Int = -1
         var out: List<List<V>> = []
         for v in V:
-            let r = self.find(v)
+            let r = self.root(v)
             if gid[r] < 0:
                 gid[r] = out.len
                 out.push([])
@@ -442,11 +442,11 @@ pub struct ParityDsu<V>:
     /// The representative is fixed by the merges: the larger set's root, `a`'s root on equal sizes.
     ///
     /// cost: \(O(\log n)\)
-    /// ties: `var d = ParityDsu<0..3>(); d.unite(1, 2); d.unite(0, 1); d.find(2).root == 1 and d.find(0).root == 1`
+    /// ties: `var d = ParityDsu<0..3>(); d.unite(1, 2); d.unite(0, 1); d.root(2).root == 1 and d.root(0).root == 1`
     /// traps: never
-    /// example: `var d = ParityDsu<0..3>(); d.unite(0, 1); d.find(1) == (root: 0, flip: true)`
-    /// example: `let d = ParityDsu<0..3>(); d.find(2) == (root: 2, flip: false)`
-    pub fn find(self, v: V) -> (root: V, flip: Bool):
+    /// example: `var d = ParityDsu<0..3>(); d.unite(0, 1); d.root(1) == (root: 0, flip: true)`
+    /// example: `let d = ParityDsu<0..3>(); d.root(2) == (root: 2, flip: false)`
+    pub fn root(self, v: V) -> (root: V, flip: Bool):
         var (x, side) = (v, false)
         while up[x] != x:
             side = side != flip[x]
@@ -466,8 +466,8 @@ pub struct ParityDsu<V>:
     /// example: `var d = ParityDsu<0..3>(); d.unite(0, 1); d.unite(1, 2); not d.unite(0, 2) and not d.consistent`
     /// example: `var d = ParityDsu<0..3>(); d.unite(0, 1); d.unite(1, 2); d.unite(0, 2, differ: false) and d.consistent`
     pub fn unite(mut self, a: V, b: V, differ: Bool = true) -> Bool:
-        let (ra, sa) = self.find(a)
-        let (rb, sb) = self.find(b)
+        let (ra, sa) = self.root(a)
+        let (rb, sb) = self.root(b)
         if ra == rb:
             if (sa != sb) == differ: return true
             conflicts += 1
@@ -488,8 +488,8 @@ pub struct ParityDsu<V>:
     /// example: `var d = ParityDsu<0..3>(); d.unite(0, 1); d.unite(1, 2); d.diff(0, 2) == Some(false) and d.diff(1, 0) == Some(true)`
     /// example: `ParityDsu<0..3>().diff(0, 2) == None`
     pub fn diff(self, a: V, b: V) -> ?Bool:
-        let (ra, sa) = self.find(a)
-        let (rb, sb) = self.find(b)
+        let (ra, sa) = self.root(a)
+        let (rb, sb) = self.root(b)
         if ra != rb: None else: sa != sb
 
     /// Whether `a` and `b` are in the same set, so that their relative side is known.
@@ -497,14 +497,14 @@ pub struct ParityDsu<V>:
     /// cost: \(O(\log n)\)
     /// traps: never
     /// example: `var d = ParityDsu<0..3>(); d.unite(0, 1); d.same(1, 0) and not d.same(0, 2)`
-    pub fn same(self, a: V, b: V) -> Bool = self.find(a).root == self.find(b).root
+    pub fn same(self, a: V, b: V) -> Bool = self.root(a).root == self.root(b).root
 
     /// The number of positions in `v`'s set, `v` included.
     ///
     /// cost: \(O(\log n)\)
     /// traps: never
     /// example: `var d = ParityDsu<0..3>(); d.unite(0, 1); d.unite(1, 2); d.size(2) == 3`
-    pub fn size(self, v: V) -> Int = sz[self.find(v).root]
+    pub fn size(self, v: V) -> Int = sz[self.root(v).root]
 
     /// The number of sets: `V.count` minus the merging `unite`s still in effect.
     ///
@@ -524,7 +524,7 @@ pub struct ParityDsu<V>:
         var gid: [V]Int = -1
         var out: List<List<V>> = []
         for v in V:
-            let r = self.find(v).root
+            let r = self.root(v).root
             if gid[r] < 0:
                 gid[r] = out.len
                 out.push([])
@@ -595,11 +595,11 @@ pub struct PotentialDsu<V, W = Int>:
     /// The representative is fixed by the merges: the larger set's root, `a`'s root on equal sizes.
     ///
     /// cost: \(O(\log n)\)
-    /// ties: `var d = PotentialDsu<0..3>(); d.unite(1, 2, 0); d.unite(0, 1, 0); d.find(2).root == 1 and d.find(0).root == 1`
+    /// ties: `var d = PotentialDsu<0..3>(); d.unite(1, 2, 0); d.unite(0, 1, 0); d.root(2).root == 1 and d.root(0).root == 1`
     /// traps: never
-    /// example: `var d = PotentialDsu<0..3>(); d.unite(0, 1, 5); d.find(1) == (root: 0, offset: 5)`
-    /// example: `let d = PotentialDsu<0..3>(); d.find(2) == (root: 2, offset: 0)`
-    pub fn find(self, v: V) -> lends(self) (root: V, offset: W):
+    /// example: `var d = PotentialDsu<0..3>(); d.unite(0, 1, 5); d.root(1) == (root: 0, offset: 5)`
+    /// example: `let d = PotentialDsu<0..3>(); d.root(2) == (root: 2, offset: 0)`
+    pub fn root(self, v: V) -> lends(self) (root: V, offset: W):
         var x = v
         var d = g.id
         while up[x] != x:
@@ -618,8 +618,8 @@ pub struct PotentialDsu<V, W = Int>:
     /// traps: never
     /// example: `var d = PotentialDsu<0..3>(); d.unite(0, 1, 5); d.unite(1, 2, 3); not d.unite(0, 2, 7) and d.unite(0, 2, 8)`
     pub fn unite(mut self, a: V, b: V, diff: W) -> Bool where W: Eq:
-        let (ra, da) = self.find(a)
-        let (rb, db) = self.find(b)
+        let (ra, da) = self.root(a)
+        let (rb, db) = self.root(b)
         if ra == rb:
             if g.op(db, g.inv(da)) == diff: return true
             conflicts += 1
@@ -648,8 +648,8 @@ pub struct PotentialDsu<V, W = Int>:
     /// example: `var d = PotentialDsu<0..3>(); d.unite(0, 1, 5); d.unite(1, 2, 3); d.diff(0, 2) == Some(8) and d.diff(2, 0) == Some(-8)`
     /// example: `PotentialDsu<0..3>().diff(0, 1) == None`
     pub fn diff(self, a: V, b: V) -> ?W:
-        let (ra, da) = self.find(a)
-        let (rb, db) = self.find(b)
+        let (ra, da) = self.root(a)
+        let (rb, db) = self.root(b)
         if ra != rb: None else: g.op(db, g.inv(da))
 
     /// Whether `a` and `b` are in the same set, so that their difference is known.
@@ -657,14 +657,14 @@ pub struct PotentialDsu<V, W = Int>:
     /// cost: \(O(\log n)\)
     /// traps: never
     /// example: `var d = PotentialDsu<0..3>(); d.unite(2, 0, 1); d.same(0, 2) and not d.same(0, 1)`
-    pub fn same(self, a: V, b: V) -> Bool = self.find(a).root == self.find(b).root
+    pub fn same(self, a: V, b: V) -> Bool = self.root(a).root == self.root(b).root
 
     /// The number of positions in `v`'s set, `v` included.
     ///
     /// cost: \(O(\log n)\)
     /// traps: never
     /// example: `var d = PotentialDsu<0..3>(); d.unite(2, 0, 1); d.size(0) == 2`
-    pub fn size(self, v: V) -> Int = sz[self.find(v).root]
+    pub fn size(self, v: V) -> Int = sz[self.root(v).root]
 
     /// The number of sets.
     ///
@@ -709,7 +709,7 @@ impl Show for PotentialDsu<V, W: Show>:
     fn show(d):
         var out = ""
         for v in V:
-            let (root, offset) = d.find(v)
+            let (root, offset) = d.root(v)
             if not out.is_empty: out += " "
             out += "{root}:{offset}"
         out
@@ -790,13 +790,13 @@ pub struct PersistentDsu<V>:
     pub fn new(mut ar: PArena<DsuNode<V>>) -> PersistentDsu<V> =
         PersistentDsu(build(mut ar, 0, V.count))
 
-    /// The representative of `v`'s set, chosen by union by size as in [`Dsu.find`](Dsu.find).
+    /// The representative of `v`'s set, chosen by union by size as in [`Dsu.root`](Dsu.root).
     ///
     /// cost: \(O(\log^2 n)\)
-    /// ties: `use std.persistent.{PArena}; domain V = 0..2; var ar = PArena<DsuNode<V>>(); let d = PersistentDsu<V>.new(mut ar); d.unite(mut ar, 0, 1).find(ar, 1) == 0`
+    /// ties: `use std.persistent.{PArena}; domain V = 0..2; var ar = PArena<DsuNode<V>>(); let d = PersistentDsu<V>.new(mut ar); d.unite(mut ar, 0, 1).root(ar, 1) == 0`
     /// traps: never
-    /// example: `use std.persistent.{PArena}; domain V = 0..3; var ar = PArena<DsuNode<V>>(); let d = PersistentDsu<V>.new(mut ar); let e = d.unite(mut ar, 2, 1); e.find(ar, 1) == 2 and d.find(ar, 1) == 1`
-    pub fn find(self, ar: PArena<DsuNode<V>>, v: V) -> V = V.nth(self.root_ord(ar, v.ord))
+    /// example: `use std.persistent.{PArena}; domain V = 0..3; var ar = PArena<DsuNode<V>>(); let d = PersistentDsu<V>.new(mut ar); let e = d.unite(mut ar, 2, 1); e.root(ar, 1) == 2 and d.root(ar, 1) == 1`
+    pub fn root(self, ar: PArena<DsuNode<V>>, v: V) -> V = V.nth(self.root_ord(ar, v.ord))
 
     /// Whether `a` and `b` are in the same set.
     ///
@@ -969,13 +969,13 @@ fn undo_to_returns_to_every_mark():
     for step in 0..30:
         if step % 5 == 0:
             marks.push(d.mark())
-            reps.push([d.find(v) for v in V])
+            reps.push([d.root(v) for v in V])
             parts.push(d.components)
         d.unite(V.nth(rand(0, 9)), V.nth(rand(0, 9)))
     var i = marks.len - 1
     while i >= 0:
         d.undo_to(marks[i])
-        assert [d.find(v) for v in V] == reps[i] and d.components == parts[i]
+        assert [d.root(v) for v in V] == reps[i] and d.components == parts[i]
         i -= 1
 
 @test
@@ -1011,11 +1011,11 @@ fn merge_says_which_root_stayed():
     var total = [V] v => v.ord
     for (a, b) in [(0, 1), (2, 3), (1, 3), (0, 2), (4, 5)]:
         if let (kept, merged) = d.merge(V(a), V(b)):
-            assert d.find(kept) == kept and d.find(merged) == kept
+            assert d.root(kept) == kept and d.root(merged) == kept
             total[kept] += total[merged]
         else:
             assert (a, b) == (0, 2)
-    assert total[d.find(V(0))] == 6 and total[d.find(V(5))] == 9 and d.components == 2
+    assert total[d.root(V(0))] == 6 and total[d.root(V(5))] == 9 and d.components == 2
 
 @test
 fn values_follow_merges_and_roll_back():
@@ -1062,7 +1062,7 @@ fn a_directional_join_keeps_the_second_value():
     let snap = d.mark()
     d.set(V(4), Some(V(4)))
     if let (kept, merged) = d.merge(V(4), V(3)):
-        assert d.find(merged) == kept
+        assert d.root(merged) == kept
     assert d.get(V(2)) == Some(V(1)) and d.components == 2
     d.undo_to(snap)
     assert d.get(V(4)) == None and d.get(V(2)) == Some(V(1)) and d.components == 3
@@ -1124,7 +1124,7 @@ fn roots_and_values_yield_one_entry_per_component():
     let _ = d.unite(V(1), V(3))
     let rs = d.roots().collect()
     assert rs.len == 3
-    for r in rs: assert d.find(r) == r
+    for r in rs: assert d.root(r) == r
     var w = DsuOf<V, Int>(v => v.ord + 1, +)
     let _ = w.unite(V(0), V(2))
     let _ = w.unite(V(2), V(4))
@@ -1210,14 +1210,14 @@ pub struct PersistentDsuWithin<V>(ar: PArena<DsuNode<V>>, dsu: PersistentDsu<V>)
     /// example: `use std.persistent.{PArena}; domain V = 0..3; var ar = PArena<DsuNode<V>>(); not PersistentDsu<V>.new(mut ar).within(ar).is_empty`
     @get pub fn is_empty(self) -> Bool = V.count == 0
 
-    /// Visit every position with its set's representative, as `find` gives it.
+    /// Visit every position with its set's representative, as `root` gives it.
     ///
     /// cost: \(O(n \log^2 n)\)
     /// order: increasing position
     /// traps: never
     /// example: `use std.persistent.{PArena}; domain V = 0..3; var ar = PArena<DsuNode<V>>(); let d = PersistentDsu<V>.new(mut ar).unite(mut ar, 0, 2); d.within(ar).items.collect() == [(0, 0), (1, 1), (2, 0)]`
     @get pub fn items(self) -> yields lends(self) (V, V):
-        for v in V: yield (v, dsu.find(ar, v))
+        for v in V: yield (v, dsu.root(ar, v))
 
 impl Show for PersistentDsuWithin<V: Show>:
     /// Each position's representative, in position order, as `Dsu` prints.
@@ -1232,7 +1232,7 @@ impl Show for PersistentDsuWithin<V: Show>:
 
 impl Show for PersistentDsu<V>:
     /// The arena node this version's tree is rooted at, as `version at node i`; read a version's
-    /// sets with `find(ar, v)`, which needs the arena.
+    /// sets with `root(ar, v)`, which needs the arena.
     ///
     /// example: `use std.persistent.{PArena}; domain V = 0..3; var ar = PArena<DsuNode<V>>(); "{PersistentDsu<V>.new(mut ar)}" == "version at node 4"`
     fn show(d) = "version at node {d._root.raw}"

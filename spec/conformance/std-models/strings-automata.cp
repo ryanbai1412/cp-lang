@@ -61,7 +61,7 @@ for k in 0..n:
         let v = trie.add(w.clone())
         bag.push(w.clone())
         made = uniq(made + [cut(w, 0, j) for j in 0..=w.len])
-        if trie.find(w) != Some(v): bad = "op {k}: Trie.add({w})"
+        if trie.node(w) != Some(v): bad = "op {k}: Trie.add({w})"
     else:
         let x = if rng.chance(0.7): bag[rng.int(0, bag.len - 1)] else: w.clone()
         let i = (0..bag.len).filter(j => bag[j] == x).min()
@@ -75,9 +75,9 @@ for k in 0..n:
     let nc = bag.filter(x => x == q).count()
     if trie.root != 0 or trie.nodes != made.len or trie.len != bag.len or trie.is_empty != (bag.len == 0): bad = "op {k}: Trie.nodes/len/is_empty"
     elif trie.count(q) != nc or trie.contains(q) != (nc > 0) or trie.count_prefix(q) != np: bad = "op {k}: Trie.count({q})"
-    elif (trie.find(q) == None) != (np == 0): bad = "op {k}: Trie.find({q})"
-    elif np > 0 and (trie.ends_at(trie.find(q)!) != nc or trie.pass_at(trie.find(q)!) != np): bad = "op {k}: Trie.ends_at/pass_at({q})"
-    elif q.len > 0 and np > 0 and trie.step(trie.find(cut(q, 0, q.len - 1))!, q[q.len - 1]) != trie.find(q): bad = "op {k}: Trie.step({q})"
+    elif (trie.node(q) == None) != (np == 0): bad = "op {k}: Trie.node({q})"
+    elif np > 0 and (trie.ends_at(trie.node(q)!) != nc or trie.pass_at(trie.node(q)!) != np): bad = "op {k}: Trie.ends_at/pass_at({q})"
+    elif q.len > 0 and np > 0 and trie.step(trie.node(cut(q, 0, q.len - 1))!, q[q.len - 1]) != trie.node(q): bad = "op {k}: Trie.step({q})"
     elif trie.kth(kk) != (if kk < bag.len: Some([c for c in sorted[kk]]) else: None): bad = "op {k}: Trie.kth({kk})"
     elif trie.count_less(q) != bag.filter(x => x < q).count(): bad = "op {k}: Trie.count_less({q})"
     if bad != "": break

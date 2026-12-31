@@ -52,7 +52,7 @@ for k in 0..n:
         roots.push(root)
         for w in [src, vers.len - 1]:
             for i in 0..7:
-                if vers[w].find(ar, V(i)) != V(roots[w][i]) or vers[w].size(ar, V(i)) != roots[w].count(r => r == roots[w][i]):
+                if vers[w].root(ar, V(i)) != V(roots[w][i]) or vers[w].size(ar, V(i)) != roots[w].count(r => r == roots[w][i]):
                     bad = "op {k}: version {w} find or size {i}"
                 for j in 0..7:
                     if vers[w].same(ar, V(i), V(j)) != (roots[w][i] == roots[w][j]): bad = "op {k}: version {w} same {i} {j}"

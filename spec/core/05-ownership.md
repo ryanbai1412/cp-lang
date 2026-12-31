@@ -644,7 +644,7 @@ fn counter() -> (() -> Int):
 ## 10a. Caches: `@cache` fields
 
 A method that is logically a read can write a field marked `@cache`
-through a read `self`: path compression in `Dsu.find`, lazy tables in
+through a read `self`: path compression in `Dsu.root`, lazy tables in
 `Comb`, tag pushes in a lazy segment tree query, splay-tree reads.
 
 ```python
@@ -652,10 +652,10 @@ pub struct Dsu<V>:
     @cache parent: [V]V
     size: [V]Int
 
-    pub fn find(self, x: V) -> V:
+    pub fn root(self, x: V) -> V:
         let p = self.parent[x]
         if p == x: return x
-        let r = self.find(p)
+        let r = self.root(p)
         self.parent[x] = r
         r
 ```
@@ -668,13 +668,13 @@ Checked by the compiler (these make it memory-safe):
 - **C2. Only the struct's own methods write it.** Outside code can't, even
   through `mut` (E0610). (R05.10.10)
 - **C3. Inside the struct, a cache write is a `mut` access to the field.**
-  A method walking `self.parent` can't call `self.find` partway through.
+  A method walking `self.parent` can't call `self.root` partway through.
   Only callers are relaxed. (R05.10.11)
 - **C4. No unknown calls while the field is lent.** A method holding a
   lend into the field may not call a closure or fn parameter: it could
-  capture the struct and call `find`, writing under the method's view. (R05.10.12)
+  capture the struct and call `root`, writing under the method's view. (R05.10.12)
 - **C5. Derived `==`, `hash`, `Ord` and `print` skip `@cache` fields.**
-  Otherwise `d1 == d2` could flip after a `find`; a struct that needs them
+  Otherwise `d1 == d2` could flip after a `root`; a struct that needs them
   compared writes the impl by hand. (R05.10.13, permits)
 
 Promised by the author (this makes it correct):
@@ -696,7 +696,7 @@ two comparable, so no struct needs its own checker.
   fn build_dsu(es: List<(V, V)>) -> Dsu<V> = Dsu<V>() -->
 ```python
 let d = build_dsu(edges)      // a let
-for v in V: print(d.find(v))  // fine: find takes read self
+for v in V: print(d.root(v))  // fine: root takes read self
 ```
 
 ## 10b. Bit rows: `@bits` fields
@@ -780,7 +780,7 @@ Earlier documents disagree with each other in places. This page picks:
 | Returning a closure over a local | never | a `move` closure, which owns what it captures | 768 |
 | Lent storage declared before its source | an error | allowed in the same block | 760: no destructors |
 | Top-level `var` in a module | allowed | main file only | 761 |
-| Interior mutability | `Comb` alone had it (19.10) | `@cache` fields, for any struct | no stdlib privilege; `Dsu.find` needs it too |
+| Interior mutability | `Comb` alone had it (19.10) | `@cache` fields, for any struct | no stdlib privilege; `Dsu.root` needs it too |
 
 ## 13a. Why, compared with Rust, and limits
 

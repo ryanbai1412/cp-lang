@@ -476,7 +476,7 @@ One sub-family per module. Each says: you rebuilt something the library has.
 
 | Lint | Catches | Write instead | Tier | P | Engine |
 |---|---|---|---|---|---|
-| manual_dsu_roots | `for v in V: if dsu.find(v) == v: ...` | `dsu.roots()` | fix | #1 | loop |
+| manual_dsu_roots | `for v in V: if dsu.root(v) == v: ...` | `dsu.roots()` | fix | #1 | loop |
 | manual_dsu_diff | potential-DSU computing `pot[v] - pot[u]` manually | `dsu.diff(u, v)` | fix? | #1 | ty |
 | hand_rolled_persistent_dsu | persistent array + union-by-rank for versioned connectivity | `PersistentDsu` | warn | #1 | ty |
 

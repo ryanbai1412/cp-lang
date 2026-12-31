@@ -4109,8 +4109,8 @@ pub fn kruskal_tree<V, E, W: Ord + Clone, R: (u: V, v: V, ..)>(edges: [E]R, w: E
     var key: List<Int> = [-1 for _ in V]
     for e in order:
         let r = edges[e]
-        let a = top[dsu.find(r.u)]
-        let b = top[dsu.find(r.v)]
+        let a = top[dsu.root(r.u)]
+        let b = top[dsu.root(r.v)]
         if dsu.unite(r.u, r.v):
             let x = par.len
             par[a] = x
@@ -4118,7 +4118,7 @@ pub fn kruskal_tree<V, E, W: Ord + Clone, R: (u: V, v: V, ..)>(edges: [E]R, w: E
             par.push(-1)
             weight.push(Some(w(e)))
             key.push(e.ord)
-            top[dsu.find(r.u)] = x
+            top[dsu.root(r.u)] = x
     domain N = 0..par.len
     var links = JumpTree<N>()
     for x in N.rev:

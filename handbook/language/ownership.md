@@ -520,21 +520,21 @@ never from the generator's frame (R05.9.2, decision 763).
 ### 11. `@cache` fields: interior mutability with a promise
 
 **Chose:** a method that is logically a read may write a field marked
-`@cache` through a read `self`: path compression in `Dsu.find`, lazy
+`@cache` through a read `self`: path compression in `Dsu.root`, lazy
 tables in `Comb` (decision 145; chapter 5 §10a).
 
 ```cp
 struct Dsu:
     @cache parent: List<Int>
-    pub fn find(self, x: Int) -> Int:
+    pub fn root(self, x: Int) -> Int:
         let p = self.parent[x]
         if p == x: return x
-        let r = self.find(p)
+        let r = self.root(p)
         self.parent[x] = r
         r
 
 let d = Dsu(parent: [0, 0, 1])
-print(d.find(2), d.parent[2])
+print(d.root(2), d.parent[2])
 ```
 
 The compiler checks what keeps it memory-safe: no lend of the field
@@ -547,8 +547,8 @@ and comparing output.
 
 **Lost:** `Comb` alone having interior mutability (a stdlib privilege,
 against "no privileged stdlib"); Rust's `Cell`/`RefCell` types, which
-put the mode in the type; making `find` take `mut self`, which would
-forbid `find` on a `let` DSU and inside any read-only walk.
+put the mode in the type; making `root` take `mut self`, which would
+forbid `root` on a `let` DSU and inside any read-only walk.
 
 ### 11a. `@bits` fields: a bit row any struct can declare
 

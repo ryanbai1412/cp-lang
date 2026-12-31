@@ -21,7 +21,7 @@ var asked: [Pair<V>]Int = 0
 
 // yes only to the last unasked pair between two components
 fn answer(u0: V, v0: V) -> Int:
-    let (u, v) = (dsu.find(u0), dsu.find(v0))
+    let (u, v) = (dsu.root(u0), dsu.root(v0))
     if u == v: return 0
     asked[u, v] += 1
     if asked[u, v] < dsu.size(u) * dsu.size(v): return 0

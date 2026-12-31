@@ -75,10 +75,10 @@ for k in 0..n:
     if bad != "": break
     let w = Str(["abc"[rng.int(0, 2)] for _ in 0..rng.int(0, 3)])
     let has = w.len == 0 or ends(s, w).len > 0
-    let st = sam.find(w)
-    if sam.root != 0 or sam.len > max(2, 2 * m - 1) or sam.contains(w) != has or (st == None) == has: bad = "op {k}: SuffixAutomaton.find({w}) of {s}"
+    let st = sam.state(w)
+    if sam.root != 0 or sam.len > max(2, 2 * m - 1) or sam.contains(w) != has or (st == None) == has: bad = "op {k}: SuffixAutomaton.state({w}) of {s}"
     elif sam.distinct() != all.len or SuffixAutomaton<Char>.of(s).distinct() != all.len: bad = "op {k}: SuffixAutomaton.distinct of {s}"
-    elif sam.step(0, c) != sam.find("{c}"): bad = "op {k}: SuffixAutomaton.step of {s}"
+    elif sam.step(0, c) != sam.state("{c}"): bad = "op {k}: SuffixAutomaton.step of {s}"
     if bad != "": break
     if w.len > 0 and has:
         let v = st!

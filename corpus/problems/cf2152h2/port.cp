@@ -67,7 +67,7 @@ for (u, v, w) in edges.sorted(by: e => desc(e.w)):
     if bound[kept] < br.node[top].at: set[kept] = raise(top, bound[kept])
 
 var breaks: List<Int> = []
-var h = set[dsu.find(V.first!)]
+var h = set[dsu.root(V.first!)]
 while let b = h:
     repeat br.node[b].cnt: breaks.push(br.node[b].at)
     h = br.rest(b)

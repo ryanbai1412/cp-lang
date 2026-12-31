@@ -78,9 +78,9 @@ for k in 0..n:
     elif p.groups() != [[V(i) for i in 0..7 if proot[i] == r] for r in [proot[i] for i in 0..7 if proot[i] == i].sorted(by: r => [i for i in 0..7 if proot[i] == r][0])]:
         bad = "op {k}: parity groups"
     for i in 0..7:
-        if p.find(V(i)) != (root: V(proot[i]), flip: side[i]) or p.size(V(i)) != proot.count(r => r == proot[i]):
+        if p.root(V(i)) != (root: V(proot[i]), flip: side[i]) or p.size(V(i)) != proot.count(r => r == proot[i]):
             bad = "op {k}: parity find or size {i}"
-        if q.find(V(i)) != (root: V(qroot[i]), offset: pot[i]) or q.size(V(i)) != qroot.count(r => r == qroot[i]):
+        if q.root(V(i)) != (root: V(qroot[i]), offset: pot[i]) or q.size(V(i)) != qroot.count(r => r == qroot[i]):
             bad = "op {k}: potential find or size {i}"
         for j in 0..7:
             let pd = if proot[i] == proot[j]: Some(side[i] != side[j]) else: None
