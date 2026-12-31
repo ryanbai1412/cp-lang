@@ -666,6 +666,19 @@ The checker's K8 (check.md section 8) is I3–I6. The library artifact is specif
   core's record names (`(a:, b:)`) still come from `decls` and are added to the core's view and
   exports in `module_answer`; 2c (records by content) removes them, and `scope_names` keeps every
   other name equal.
+- (n) Piece (2) proper (12-31): the builders (`struct_body`, `trait_body`, `add_fn`,
+  `trait_impl`, `inherent_impl`) stop taking `&mut Decls`. Each reads other items through a
+  `SigCx` trait (`view(m)`, `doms(m)`, `trait_head(tr)`, `struct_head(s)`, `fn_row(f)`, `roles`,
+  plus `TypeTables`; conversion already reads only `dyn TypeTables` and `dyn said::Scope`) and
+  writes one item's rows into an `ItemOut` (rows counted per item and kind from 0, so ids are
+  collect's; its errors, misdeclared and facts): a row the item wrote earlier is read from
+  `ItemOut` first. `Decls` implements `SigCx` until the switch; the driver implements it with
+  `Db::get` over `scope`, `struct_head`, `trait_head` and other items' signatures. Collect's
+  cross-item order goes: fn names before impl heads is `own_names` (every name is known up
+  front, no `remake_views`); trait before impl is a query edge; a supertrait or default cycle is
+  broken by `trait_head(tr)` (generics, defaults, associated names, syntax only) beside the
+  trait's signature; overload joins and place pairs are `module_index` facts (3), not a fn's;
+  derived impls' rounds are (2e); `made` stamps are deleted.
 
 ## 8. Alternatives
 
