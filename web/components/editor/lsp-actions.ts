@@ -347,7 +347,8 @@ export function lspActions(lsp: Lsp): { extension: Extension; fixes: (view: Edit
     lsp,
     300,
     async (view) => {
-      const caps = await capabilities();
+      const caps = await capabilities().catch(() => null);
+      if (!caps) return null;
       const legend = (caps.semanticTokensProvider as { legend?: { tokenTypes: string[]; tokenModifiers: string[] } } | undefined)?.legend;
       const got = legend ? await lsp.request<{ data: number[] }>(view, "textDocument/semanticTokens/full") : null;
       return got && legend ? { data: got.data, legend } : null;

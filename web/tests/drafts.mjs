@@ -1,5 +1,6 @@
 // Enforces site/R12 (handbook/guidelines/site-checklist.md): an edit in the
 // playground, an example or a practice problem survives a reload; Reset forgets it.
+import { readFileSync } from "node:fs";
 import { base, done, open, until } from "./browser.mjs";
 
 const { page, errors } = await open();
@@ -14,6 +15,25 @@ const mark = "// kept after reload";
 for (const path of ["/play", "/learn/practice/prime-count"]) {
   await page.goto(base + path, { waitUntil: "networkidle" });
   const before = await text();
+  if (path === "/play") {
+    const input = page.getByLabel("Input", { exact: true });
+    const stdin = await input.inputValue();
+    await page.evaluate(([before, stdin]) => {
+      const hash = (s) => {
+        let h = 0x811c9dc5;
+        for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
+        return (h >>> 0).toString(36);
+      };
+      localStorage.setItem(`cp-draft:${location.pathname}:src::${hash(before)}`, "print(123)");
+      localStorage.setItem(`cp-draft:${location.pathname}:in:${before}:${hash(stdin)}`, "legacy input");
+    }, [readFileSync(new URL("../content/landing/hero/input.cp", import.meta.url), "utf8"), stdin]);
+    await page.reload({ waitUntil: "networkidle" });
+    await until(async () => (await text()) === "print(123)");
+    if (await text() !== "print(123)" || await input.inputValue() !== "legacy input") fail("legacy draft lost");
+    await page.locator('button[title="Reset"]').click();
+    await page.reload({ waitUntil: "networkidle" });
+    if (await input.inputValue() !== stdin) fail("Reset brought back old stdin");
+  }
   await editor().click();
   await page.keyboard.press("ControlOrMeta+End");
   await page.keyboard.insertText(`\n${mark}`);

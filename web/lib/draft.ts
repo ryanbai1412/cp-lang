@@ -11,19 +11,31 @@ const hash = (s: string) => {
   return (h >>> 0).toString(36);
 };
 
-export function useDraft(initial: string, scope = ''): [string, (s: string) => void] {
+type Legacy = { initial: string; scope: string; convert: (value: string) => string };
+
+export function useDraft(initial: string, scope = '', legacy?: Legacy): [string, (s: string) => void] {
   const [value, setValue] = useState(initial);
   const [key, setKey] = useState<string | null>(null);
   useEffect(() => {
-    const k = `cp-draft:${location.pathname}:${scope}:${hash(initial)}`;
+    const keyFor = (text: string, scope: string) => `cp-draft:${location.pathname}:${scope}:${hash(text)}`;
+    const k = keyFor(initial, scope);
     setKey(k);
     try {
-      const saved = localStorage.getItem(k);
+      let saved = localStorage.getItem(k);
+      if (legacy && saved === null && !location.hash && !location.pathname.startsWith('/p/')) {
+        const old = keyFor(legacy.initial, legacy.scope);
+        const previous = localStorage.getItem(old);
+        if (previous !== null) {
+          saved = legacy.convert(previous);
+          localStorage.setItem(k, saved);
+          localStorage.removeItem(old);
+        }
+      }
       setValue(saved ?? initial);
     } catch {
       setValue(initial);
     }
-  }, [initial, scope]);
+  }, [initial, scope, legacy]);
   const set = (s: string) => {
     setValue(s);
     if (!key) return;

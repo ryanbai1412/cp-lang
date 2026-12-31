@@ -9,6 +9,11 @@ describe('a run as the site shows it', () => {
     expect(ran({ ...base, stdout: '42\n' })).toEqual({ stdout: '42\n', stderr: '', ok: true, diagnostics: [] });
   });
 
+  it('cannot pass a sample with truncated or lossy output', () => {
+    expect(ran({ ...base, truncated: true }).ok).toBe(false);
+    expect(ran({ ...base, stdoutLossy: true }).ok).toBe(false);
+  });
+
   it('names a trap and its line on stderr', () => {
     const location = { uri: 'untitled:run.cp', range: { start: { line: 1, character: 6 }, end: { line: 1, character: 10 } } };
     const r = ran({ ...base, status: 'trap', exitCode: undefined, trap: { code: 'R0201', message: 'index 5 out of range', location } });
@@ -67,5 +72,16 @@ describe('run', () => {
     await vi.advanceTimersByTimeAsync(0);
     stop();
     expect(cancel).toHaveBeenCalled();
+  });
+
+  it('stops while the compiler loads without launching a worker', async () => {
+    const { run } = await import('./cpl');
+    const start = vi.fn();
+    vi.stubGlobal('fakeRun', start);
+    const controller = new AbortController();
+    const pending = run('x', '', undefined, controller.signal);
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+    expect(start).not.toHaveBeenCalled();
   });
 });

@@ -1,3 +1,5 @@
+import { parseCases, type Sample } from '../lib/cases';
+
 export interface Bucket {
   get(key: string): Promise<{ text(): Promise<string> } | null>;
   head(key: string): Promise<unknown | null>;
@@ -8,6 +10,7 @@ export interface Snapshot {
   v: 1;
   src: string;
   in: string;
+  cases?: Sample[];
   version: string;
 }
 
@@ -31,7 +34,9 @@ export function parseSnapshot(raw: unknown): Snapshot | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const r = raw as Record<string, unknown>;
   if (typeof r.src !== 'string' || typeof (r.in ?? '') !== 'string' || typeof r.version !== 'string') return null;
-  return { v: 1, src: r.src, in: (r.in as string | undefined) ?? '', version: r.version };
+  const cases = r.cases === undefined ? undefined : parseCases(r.cases);
+  if (cases === null) return null;
+  return { v: 1, src: r.src, in: cases?.[0].input ?? (r.in as string | undefined) ?? '', cases, version: r.version };
 }
 
 const json = (data: unknown, status = 200) =>

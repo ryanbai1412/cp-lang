@@ -22,6 +22,15 @@ function memory(): Bucket & { size(): number } {
 const post = (body: string) => new Request('https://example.com/api/share', { method: 'POST', body });
 
 describe('share links', () => {
+  it('round-trips all cases, including checked empty output, and rejects broken cases', async () => {
+    const bucket = memory();
+    const cases = [{ input: '3', expected: '6' }, { input: '0', expected: '' }, { input: '2' }];
+    const data = { src: 'print(6)', cases, version: 'test' };
+    const { id } = await (await create(post(JSON.stringify(data)), bucket)).json();
+    expect(await read(id, bucket)).toEqual({ ...data, in: '3', v: 1 });
+    expect((await create(post(JSON.stringify({ ...data, cases: [null] })), bucket)).status).toBe(400);
+  });
+
   it('stores a snapshot under a stable 10-character id and reads it back', async () => {
     const bucket = memory();
     const body = JSON.stringify({ src: 'print(1)\n', in: '', version: '0.2.2' });

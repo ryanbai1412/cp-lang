@@ -1,8 +1,10 @@
 'use client';
 
 import { AlignLeft, Check, Copy, Loader2, Play, RotateCcw, Share2, Square } from 'lucide-react';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { CodeEditor } from '@/components/editor/code-editor';
+import { PlaygroundSplit, SamplePanel } from '@/components/sample-panel';
+import { useSamples } from '@/components/use-samples';
 import { type Status, StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { useDraft } from '@/lib/draft';
@@ -13,7 +15,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Textarea } from '@/components/ui/textarea';
-import { build as buildCpp, cpl, severity, stop, type BuildResult, type LspDiagnostic } from '@/lib/cpl';
+import { parseCases, type Difference, type Sample } from '@/lib/cases';
+import { build as buildCpp, severity, type BuildResult, type LspDiagnostic } from '@/lib/cpl';
 import { tools } from '@/lib/tools';
 import { cn } from '@/lib/utils';
 
@@ -24,6 +27,7 @@ export interface RunnerProps {
   /** Lines run before `source`, shown collapsed: the shared setup of a doc example. */
   setup?: string;
   stdin?: string;
+  cases?: Sample[];
   status?: Status;
   caption?: string;
   className?: string;
@@ -58,22 +62,15 @@ export function formatDiagnostics(diagnostics: LspDiagnostic[]): string {
     .join('\n\n');
 }
 
-export function Runner({ source: initial, setup = '', stdin: initialStdin = '', status, caption, className, editorHeight, playgroundLink = true,
+export function Runner({ source: initial, setup = '', stdin: initialStdin = '', cases, status, caption, className, editorHeight, playgroundLink = true,
   shareMenu = false, checkOnLoad = false, compact = false, run: runnable = true, build: buildable = false }: RunnerProps) {
-  const [source, setSource] = useDraft(initial, `src:${setup}`);
-  const [stdin, setStdin] = useDraft(initialStdin, `in:${initial}`);
+  const legacy = useMemo(() => cases && ({ initial, scope: `src:${setup}`, convert: (src: string) => src }), [cases, initial, setup]);
+  const [source, setSource] = useDraft(initial, `src:${cases ? JSON.stringify(cases) : setup}`, legacy);
   const program = setup ? `${setup}\n${source}` : source;
-  const [result, setResult] = useState<Result>({ kind: 'idle' });
-
-  const run = useCallback(async () => {
-    setResult({ kind: 'running' });
-    try {
-      const r = await cpl.run(program, stdin);
-      setResult({ kind: 'output', stdout: r.stdout, stderr: r.stderr, ok: r.ok, diagnostics: r.diagnostics });
-    } catch (e) {
-      setResult({ kind: 'error', message: (e as Error).message });
-    }
-  }, [program, stdin]);
+  const samples = useSamples(program, initial, initialStdin, cases);
+  const { result, running } = samples;
+  const stdin = samples.cases[0].input;
+  const setStdin = (input: string) => samples.edit({ input });
 
   const [built, setBuilt] = useState<Built>({ kind: 'idle' });
   const copyCpp = useCallback(async () => {
@@ -88,38 +85,55 @@ export function Runner({ source: initial, setup = '', stdin: initialStdin = '', 
     }
   }, [program]);
 
-  const share = typeof window === 'undefined' ? '' : encodeShare(program, stdin);
+  const run = () => { if (runnable && built.kind !== 'building') void samples.execute(); };
+  const share = !playgroundLink || typeof window === 'undefined' ? '' : encodeShare(program, stdin);
   const format = useRef<(() => boolean) | null>(null);
+  const editor = <CodeEditor value={source} onChange={setSource} onRun={run} minHeight={editorHeight}
+    className={cases ? 'h-full' : 'border-b'} checkOnLoad={checkOnLoad} prefix={setup} formatRef={format} />;
 
   return (
-    <div className={cn('not-prose overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm', className)}>
-      <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
+    <div className={cn('not-prose overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm', className)}
+      onKeyDownCapture={(e) => {
+        if (!cases) return;
+        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+          e.preventDefault();
+          e.stopPropagation();
+          if (built.kind !== 'building') void samples.execute(e.shiftKey ? samples.active : undefined);
+        } else if (e.altKey && /^Digit[1-9]$/.test(e.code)) {
+          const i = Number(e.code.slice(-1)) - 1;
+          if (i < samples.cases.length) {
+            e.preventDefault();
+            samples.select(i);
+          }
+        }
+      }}>
+      <div className="flex flex-wrap items-center gap-1 border-b p-2 sm:gap-2 sm:px-3">
         {runnable && (
-          <Button size="sm" onClick={run} disabled={result.kind === 'running'}>
-            {result.kind === 'running' ? <Loader2 className="animate-spin" /> : <Play />}
-            Run
+          <Button size="sm" onClick={run} disabled={running !== null || built.kind === 'building'} title="Ctrl+Enter">
+            {running !== null ? <Loader2 className="animate-spin" /> : <Play />}
+            {samples.cases.length > 1 ? 'Run all' : 'Run'}
           </Button>
         )}
         {buildable && (
-          <Button size="sm" variant="outline" onClick={copyCpp} disabled={built.kind === 'building'} title="Build the C++ a judge takes and copy it">
+          <Button size="sm" variant="outline" onClick={copyCpp} disabled={running !== null || built.kind === 'building'} title="Build the C++ a judge takes and copy it">
             {built.kind === 'building' ? <Loader2 className="animate-spin" /> : built.kind === 'built' && built.copied && built.source === program ? <Check /> : <Copy />}
             Copy C++
           </Button>
         )}
-        {result.kind === 'running' && (
-          <Button size="sm" variant="ghost" onClick={() => (stop(), setResult({ kind: 'idle' }))}>
+        {running !== null && (
+          <Button size="sm" variant="ghost" onClick={samples.stop}>
             <Square /> Stop
           </Button>
         )}
         <Button size="sm" variant="ghost" onClick={() => format.current?.()} title="Format (Shift+Alt+F)" aria-label="Format">
           <AlignLeft />
         </Button>
-        <Button size="sm" variant="ghost" onClick={() => { setSource(initial); setStdin(initialStdin); }} title="Reset">
+        <Button size="sm" variant="ghost" onClick={() => { setSource(initial); samples.reset(); }} title="Reset">
           <RotateCcw />
         </Button>
         <div className="ml-auto flex items-center gap-2">
           {status && <StatusBadge status={status} />}
-          {shareMenu && <ShareMenu source={program} stdin={stdin} />}
+          {shareMenu && <ShareMenu source={program} stdin={stdin} cases={cases && samples.cases} />}
           {playgroundLink && (
             <Button size="sm" variant="outline" asChild>
               <a href={`/play#${share}`} suppressHydrationWarning>Open in playground</a>
@@ -134,14 +148,20 @@ export function Runner({ source: initial, setup = '', stdin: initialStdin = '', 
           <pre tabIndex={0} className="mt-2 overflow-x-auto font-mono">{setup}</pre>
         </details>
       )}
-      <CodeEditor value={source} onChange={setSource} onRun={run} minHeight={editorHeight} className="border-b" checkOnLoad={checkOnLoad} prefix={setup} formatRef={format} />
+      {cases ? (
+        <PlaygroundSplit editor={editor}>
+          <SamplePanel samples={samples} building={built.kind === 'building'}>
+            <Output result={result} diff={samples.current.diff} />
+          </SamplePanel>
+        </PlaygroundSplit>
+      ) : editor}
       {compact && initialStdin && (
         <details className="border-b px-3 py-2 text-xs">
           <summary className="cursor-pointer text-muted-foreground">Input ({stdin.trimEnd().split('\n').length} lines)</summary>
           <Textarea value={stdin} onChange={(e) => setStdin(e.target.value)} className="mt-2 min-h-16 font-mono text-xs" spellCheck={false} />
         </details>
       )}
-      {compact ? (
+      {cases ? null : compact ? (
         result.kind !== 'idle' && (
           <div className="px-3 py-2 text-xs">
             <Output result={result} />
@@ -164,15 +184,19 @@ export function Runner({ source: initial, setup = '', stdin: initialStdin = '', 
   );
 }
 
-function Output({ result }: { result: Result }) {
-  const box = 'min-h-16 max-h-64 overflow-auto rounded-md bg-muted p-3 font-mono text-xs whitespace-pre-wrap';
+function Output({ result, diff }: { result: Result; diff?: Difference | null }) {
+  const box = 'min-h-16 max-h-64 overflow-auto rounded-md bg-muted p-3 font-mono text-xs whitespace-pre-wrap break-all';
   if (result.kind === 'idle') return <pre className={cn(box, 'text-muted-foreground')}>Press Run (Ctrl+Enter).</pre>;
   if (result.kind === 'running') return <pre className={cn(box, 'text-muted-foreground')}>Loading the compiler and running…</pre>;
   if (result.kind === 'error') return <pre className={cn(box, 'text-destructive')} role="status">{result.message}</pre>;
   const errors = result.diagnostics.length ? formatDiagnostics(result.diagnostics) : result.stderr;
   return (
     <pre tabIndex={0} className={box} role="status">
-      {result.stdout}
+      {diff ? <>
+        {result.stdout.slice(0, diff.offset)}
+        <mark className="bg-destructive/15 font-semibold text-destructive">{diff.actual ?? '∅'}</mark>
+        {result.stdout.slice(diff.offset + (diff.actual?.length ?? 0))}
+      </> : result.stdout}
       {errors && <span className={result.ok ? 'text-muted-foreground' : 'text-destructive'}>{(result.stdout ? '\n' : '') + errors}</span>}
     </pre>
   );
@@ -209,31 +233,39 @@ function Cpp({ built, stale }: { built: Built; stale: boolean }) {
   );
 }
 
-export function encodeShare(source: string, stdin: string): string {
-  const bytes = new TextEncoder().encode(JSON.stringify({ v: 1, src: source, in: stdin }));
+export function encodeShare(source: string, stdin: string, cases?: Sample[]): string {
+  const bytes = new TextEncoder().encode(JSON.stringify({ v: 1, src: source, in: stdin, cases }));
   let bin = '';
   for (const b of bytes) bin += String.fromCharCode(b);
   return `c=${btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
 }
 
-export function decodeShare(hash: string): { src: string; in: string } | null {
+export function decodeShare(hash: string): { src: string; in: string; cases?: Sample[] } | null {
   const m = /(?:^#?|&)c=([^&]+)/.exec(hash);
   if (!m) return null;
   try {
     const bin = atob(m[1].replace(/-/g, '+').replace(/_/g, '/'));
     const data = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
-    return { src: String(data.src ?? ''), in: String(data.in ?? '') };
+    const cases = data.cases === undefined ? undefined : parseCases(data.cases);
+    if (cases === null || typeof data.src !== 'string' || typeof (data.in ?? '') !== 'string') return null;
+    return { src: data.src, in: data.in ?? '', cases };
   } catch {
     return null;
   }
 }
 
-function ShareMenu({ source, stdin }: { source: string; stdin: string }) {
+function ShareMenu({ source, stdin, cases }: { source: string; stdin: string; cases?: Sample[] }) {
   const [note, setNote] = useState('');
+  const [manual, setManual] = useState('');
   const copy = async (url: string, what: string) => {
-    await navigator.clipboard.writeText(url);
-    history.replaceState(null, '', url);
-    setNote(`${what} copied`);
+    try {
+      await navigator.clipboard.writeText(url);
+      setManual('');
+      setNote(`${what} copied`);
+    } catch {
+      setManual(url);
+      setNote('Copy manually:');
+    }
   };
   const short = async () => {
     setNote('Creating…');
@@ -241,14 +273,14 @@ function ShareMenu({ source, stdin }: { source: string; stdin: string }) {
       const r = await fetch('/api/share', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ src: source, in: stdin, version: compilerVersion }),
+        body: JSON.stringify({ src: source, in: stdin, cases, version: compilerVersion }),
       });
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? r.statusText);
       const { url } = (await r.json()) as { url: string };
       await copy(new URL(url, location.origin).toString(), 'Short link');
     } catch {
       // The full link needs no service (site/R17).
-      await copy(`${location.origin}/play#${encodeShare(source, stdin)}`, "Short links are down; full link");
+      await copy(`${location.origin}/play#${encodeShare(source, stdin, cases)}`, "Short links are down; full link");
     }
   };
   return (
@@ -258,14 +290,16 @@ function ShareMenu({ source, stdin }: { source: string; stdin: string }) {
           {note}
         </span>
       )}
-      <DropdownMenu>
+      {manual && <input aria-label="Share link" className="w-32 rounded border p-1 text-xs" readOnly value={manual}
+        onFocus={(e) => e.currentTarget.select()} />}
+      <DropdownMenu onOpenChange={(open) => { if (open) { setManual(''); setNote(''); } }}>
         <DropdownMenuTrigger asChild>
-          <Button size="sm" variant="outline">
-            <Share2 /> Share
+          <Button size="sm" variant="outline" title="Share">
+            <Share2 /><span className="max-sm:sr-only">Share</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={() => copy(`${location.origin}/play#${encodeShare(source, stdin)}`, 'Link')}>
+          <DropdownMenuItem onSelect={() => copy(`${location.origin}/play#${encodeShare(source, stdin, cases)}`, 'Link')}>
             Copy link (stays in the URL)
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={short}>Create short link (for chat)</DropdownMenuItem>

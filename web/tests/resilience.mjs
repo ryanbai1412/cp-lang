@@ -18,6 +18,10 @@ await page.getByText(/full link copied/).waitFor({ timeout: 10000 }).catch(() =>
 const copied = await page.evaluate(() => navigator.clipboard.readText());
 if (!copied.includes('/play#c=')) fail(`a failed short link copied ${JSON.stringify(copied)}`);
 console.log('share API down: the full link is copied');
+await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+await page.getByRole('button', { name: 'Share' }).click();
+await page.getByRole('menuitem', { name: /Copy link/ }).click();
+if (await page.getByLabel('Share link').inputValue() !== copied) fail('manual copy lost the share link');
 
 // A short link's API is down: the playground says so and still runs. The
 // worker serves /p/<id> as the playground page; the static server here doesn't.
@@ -43,23 +47,18 @@ await page.getByRole('button', { name: 'Run' }).click();
 await status.filter({ hasText: '115' }).waitFor({ timeout: 30000 }).catch(() => fail('Run does not recover once cpl.wasm loads'));
 console.log('wasm down: Run says so, and the next Run after it loads works');
 
-// A std module's text is fetched on its first use; when that fails Run says
-// which module, and the next Run after it loads works.
-await page.route('**/wasm/std/*.cp', (r) => r.abort());
+// The compiler bundles std. Imports must work without a second service.
+let requested = false;
+await page.route('**/wasm/std/*.cp', (r) => { requested = true; return r.abort(); });
 await page.goto(base + '/play');
 await page.locator('.cm-content').first().click();
 await page.keyboard.press('Control+A');
 await page.keyboard.insertText('use std.sparse.{SparseTable}\nprint(SparseTable(min, [3, 1, 4]).fold(0..3))\n');
 await page.getByRole('button', { name: 'Run' }).click();
-const stdError = page.getByText(/can't load std\.\w+/).first();
-await stdError.waitFor({ timeout: 30000 }).catch(() => fail('Run with std unreachable does not say which module failed to load'));
-console.log(`std down: Run shows ${JSON.stringify((await stdError.innerText()).trim().slice(0, 200))}`);
-await page.unroute('**/wasm/std/*.cp');
-await page.getByRole('button', { name: 'Run' }).click();
-await page
-  .waitForFunction(() => /\nOutput\n+1\n*$/.test(document.body.innerText), null, { timeout: 30000 })
-  .catch(() => fail('Run does not recover once std loads'));
-console.log('std down: Run names the module, and the next Run after it loads works');
+await page.getByRole('status').filter({ hasText: /^\s*1\s*$/ }).waitFor({ timeout: 30000 })
+  .catch(() => fail('Run cannot import the bundled std module'));
+if (requested) fail('Run still depends on separate std files');
+console.log('std: Run imports from the bundled library');
 
 if (errors.length) fail(`page errors: ${errors.join('; ')}`);
 done(0);
