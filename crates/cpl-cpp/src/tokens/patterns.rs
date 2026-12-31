@@ -34,7 +34,8 @@ pub(super) fn share(
     parts: &mut [&mut C],
     spelling: &Spelling,
     mut free: impl Iterator<Item = String>,
-) {
+) -> Vec<bool> {
+    let mut shared = vec![false; parts.len()];
     let mut params = Vec::new();
     for part in parts.iter_mut() {
         part.0.retain(|t| !matches!(t, Tok::Comment(_) | Tok::Nl));
@@ -85,9 +86,11 @@ pub(super) fn share(
             calls[0].0.insert(0, Tok::Pre(def));
             for (&i, call) in group.iter().zip(calls) {
                 *parts[i] = call;
+                shared[i] = true;
             }
         }
     }
+    shared
 }
 
 #[cfg(test)]

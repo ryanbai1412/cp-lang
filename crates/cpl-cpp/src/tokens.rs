@@ -5,6 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 mod patterns;
+mod phrases;
 
 /// A name the printer makes up, spelled only at assembly.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -304,7 +305,8 @@ pub(crate) fn prepare(parts: &mut [&mut C], style: Style) -> Spelling {
         }
         free.next();
     }
-    patterns::share(parts, &out, free);
+    let shared = patterns::share(parts, &out, &mut free);
+    phrases::share(parts, &shared, &mut out, free);
     out
 }
 
