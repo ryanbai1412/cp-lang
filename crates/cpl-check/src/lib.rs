@@ -1054,10 +1054,11 @@ impl<'a> Checker<'a> {
                     cx.err(span, Unbuilt::MultitestArg);
                     true
                 });
+                // The count's read is the divider's, not the leading comments' of its item.
                 let count = reads.then_some(TExpr {
                     kind: TK::ReadInt,
                     ty: Ty::Int,
-                    span,
+                    span: cx.at(m),
                 });
                 cases = Some((count, Vec::new()));
             }

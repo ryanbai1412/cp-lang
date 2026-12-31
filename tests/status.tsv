@@ -8305,7 +8305,7 @@ core-10/multitest-missing-count.cp	check	next	pass
 core-10/multitest-missing-count.cp	run	canonical	pass	
 core-10/multitest-missing-count.cp	run	cpp	pass	
 core-10/multitest-missing-count.cp	run	engine	pass	
-core-10/multitest-missing-count.cp	run	interp	wrong-trap	wanted R0501 on line 4, got: trap: R0501: line 1: expected an integer in the input
+core-10/multitest-missing-count.cp	run	interp	pass	
 core-10/multitest-per-test-domain-sizes.cp	check	next	pass	
 core-10/multitest-per-test-domain-sizes.cp	run	canonical	pass	
 core-10/multitest-per-test-domain-sizes.cp	run	cpp	pass	

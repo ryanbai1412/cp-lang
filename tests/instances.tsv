@@ -1005,7 +1005,7 @@ core-06/generator-body-labels-else.cp	37	3	37
 core-06/generator-closure-writes-its-local-across-yields.cp	36	2	36
 core-06/generator-lend-ends-at-last-use.cp	42	2	42
 core-06/generator-lockstep-via-list.cp	50	2	50
-core-06/generator-steering-prune.cp	50	2	50
+core-06/generator-steering-prune.cp	52	2	52
 core-06/generator-value-is-recipe.cp	41	2	41
 core-06/generic-call-arguments-run-once.cp	92	2	92
 core-06/generic-fn-as-a-value.cp	82	3	82
