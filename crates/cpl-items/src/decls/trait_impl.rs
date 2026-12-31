@@ -516,7 +516,7 @@ fn keep_broken(d: &mut Decls, mid: ModId, item: &ItemId, for_: &Ty, form: &ImplF
     if let Ty::Struct(s, ..) = for_ {
         if d.s(*s).module == mid {
             d.structs[*s].broken.get_or_insert_with(|| item.clone());
-            super::inherent::inherent_impl(d, mid, item.clone(), *s, form);
+            super::inherent::push_inherent(d, mid, item.clone(), *s, form);
         }
     }
 }

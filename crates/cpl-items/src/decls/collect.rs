@@ -1,7 +1,7 @@
 //! Collecting declarations: std's once, and each program's as a layer over them.
 use super::forms::{Form, ImplForm, Reader, TyForm, UseForm};
 use super::impls::{supertraits_unmet, Impls};
-use super::inherent::inherent_impl;
+use super::inherent::push_inherent;
 use super::read::ModuleRead;
 use super::trait_impl::Asks;
 use super::*;
@@ -934,7 +934,7 @@ fn layer(
                             ));
                             continue;
                         }
-                        inherent_impl(&mut d, mid, item, t, form);
+                        push_inherent(&mut d, mid, item, t, form);
                     }
                 },
                 (Form::Fn(f), _) => {

@@ -1,6 +1,7 @@
 //! Inherent impls: `impl T:` blocks, whose fns are methods of `T` (R08.1.3).
+use super::build::{FnOut, ItemOut};
 use super::forms::{ImplForm, TyForm};
-use super::{push_fn, unnamed, Decls, ModId, Owner, StructId, Within};
+use super::{add_fn, unnamed, Decls, ModId, Owner, StructId, TypeNames, Within};
 use crate::decls::TypeName;
 use crate::sym::Sym;
 use crate::ty::*;
@@ -8,15 +9,52 @@ use cpl_base::ids::ItemId;
 use cpl_diag::Span;
 use cpl_syntax::ast::{GenericArg, Type};
 
+/// What an inherent impl of struct `t` adds: its header's type names and its fns, each with
+/// where it is named, a method of `t` or, when `shaped`, one for a receiver of the header's shape.
+pub(super) struct InherentOut {
+    t: StructId,
+    header: Option<TypeNames>,
+    shaped: bool,
+    fns: Vec<(Sym, Span, FnOut)>,
+}
+
+impl InherentOut {
+    fn of(t: StructId) -> InherentOut {
+        InherentOut {
+            t,
+            header: None,
+            shaped: false,
+            fns: Vec::new(),
+        }
+    }
+}
+
+/// Inherent impl `form` of `t` in `item` built, then folded into the scope's tables.
+pub(super) fn push_inherent(d: &mut Decls, mid: ModId, item: ItemId, t: StructId, form: &ImplForm) {
+    let mut io = d.item_out(&item);
+    let out = inherent_impl(d, &mut io, mid, t, form);
+    let made = io.into_made();
+    d.absorb_item(&item, made);
+    d.absorb_inherent(mid, &item, out);
+}
+
 /// `impl<F: Tag> S<F>:` adds its fns to `S`'s methods, its parameters standing for `S`'s and
 /// its bounds holding of each fn as if written on it (R08.1.3).
-pub(super) fn inherent_impl(d: &mut Decls, mid: ModId, item: ItemId, t: StructId, form: &ImplForm) {
+fn inherent_impl(
+    d: &Decls,
+    io: &mut ItemOut,
+    mid: ModId,
+    t: StructId,
+    form: &ImplForm,
+) -> InherentOut {
+    let mut out = InherentOut::of(t);
     let TyForm::Written(Type::Path(p)) = &form.self_ty else {
-        return;
+        return out;
     };
     if let Some(name) = p.segments().last() {
-        let header = Vec::from_iter(name.id().map(|id| (id, TypeName::Struct(t))));
-        d.item_type_names.push((mid, item.clone(), header));
+        out.header = Some(Vec::from_iter(
+            name.id().map(|id| (id, TypeName::Struct(t))),
+        ));
     }
     let args: Vec<GenericArg> = p
         .generic_args()
@@ -26,9 +64,9 @@ pub(super) fn inherent_impl(d: &mut Decls, mid: ModId, item: ItemId, t: StructId
     let mut generics = Vec::new();
     for a in &args {
         match a {
-            GenericArg::Type(a) => d.with_added(|_, s| unnamed(a, &named, s, &mut generics)),
+            GenericArg::Type(a) => unnamed(a, &named, &mut io.syms, &mut generics),
             GenericArg::Param(q) if !q.is_const() => {
-                let n = q.name().map(|n| d.with_added(|_, s| s.intern(n.text())));
+                let n = q.name().map(|n| io.syms.intern(n.text()));
                 generics.extend(n.filter(|n| !generics.contains(n)));
             }
             GenericArg::Param(_) => {}
@@ -43,7 +81,7 @@ pub(super) fn inherent_impl(d: &mut Decls, mid: ModId, item: ItemId, t: StructId
     };
     if !args.iter().all(bare) || generics.len() != args.len() || args.len() != d.s(t).generics.len()
     {
-        return shaped_impl(d, mid, item, t, form);
+        return shaped_impl(d, io, mid, form, out);
     }
     // A parameter only its bounds name (`D` of `impl<S: Versioned<D, T>, D> Version<S>`) is
     // each fn's own, bound where the fn is called (R08.1.2).
@@ -51,7 +89,7 @@ pub(super) fn inherent_impl(d: &mut Decls, mid: ModId, item: ItemId, t: StructId
     for b in &form.bounds {
         let mut written = vec![b.param];
         if let TyForm::Written(bt) = &b.tr {
-            d.with_added(|_, s| unnamed(bt, &named, s, &mut written));
+            unnamed(bt, &named, &mut io.syms, &mut written);
         }
         for n in written {
             if !generics.contains(&n) && !only_bounds.contains(&n) && !named(n) {
@@ -76,29 +114,26 @@ pub(super) fn inherent_impl(d: &mut Decls, mid: ModId, item: ItemId, t: StructId
             self_ty: Some(self_ty.clone()),
             sig: None,
         };
-        let fid = push_fn(d, mid, item.clone(), &f, within);
-        if d.structs[t].methods.insert(f.name, fid).is_some() {
-            let msg = format!(
-                "`{}` is already a method of `{}`",
-                d.syms.text(f.name),
-                d.s(t).name
-            );
-            d.misdeclared.push((
-                item.at(Span::new(f.span.start, f.span.start)),
-                cpl_diag::codes::OVERLOAD_BY_TYPE,
-                msg,
-            ));
-        }
+        let at = Span::new(f.span.start, f.span.start);
+        out.fns.push((f.name, at, add_fn(d, io, mid, &f, within)));
     }
+    out
 }
 
 /// `impl Rev<[D]T>:` adds each fn as one whose `self` is `Rev<[D]T>`, the header's parameters
 /// its own: the struct's method for a receiver of that shape (R08.1.3).
-fn shaped_impl(d: &mut Decls, mid: ModId, item: ItemId, t: StructId, form: &ImplForm) {
+fn shaped_impl(
+    d: &Decls,
+    io: &mut ItemOut,
+    mid: ModId,
+    form: &ImplForm,
+    mut out: InherentOut,
+) -> InherentOut {
+    out.shaped = true;
     let named = d.type_names(mid);
     let mut generics = Vec::new();
     if let TyForm::Written(target) = &form.self_ty {
-        d.with_added(|_, s| unnamed(target, &named, s, &mut generics));
+        unnamed(target, &named, &mut io.syms, &mut generics);
     }
     for m in &form.methods {
         let mut f = m.clone();
@@ -114,7 +149,34 @@ fn shaped_impl(d: &mut Decls, mid: ModId, item: ItemId, t: StructId, form: &Impl
             self_ty: None,
             sig: None,
         };
-        let fid = push_fn(d, mid, item.clone(), &f, within);
-        d.structs[t].shaped.entry(f.name).or_default().push(fid);
+        let at = Span::new(f.span.start, f.span.start);
+        out.fns.push((f.name, at, add_fn(d, io, mid, &f, within)));
+    }
+    out
+}
+
+impl Decls {
+    /// Collect's fold of an inherent impl in `item`: each fn's row, then its place among its
+    /// struct's methods, a second of one name said where it is named.
+    fn absorb_inherent(&mut self, mid: ModId, item: &ItemId, out: InherentOut) {
+        let t = out.t;
+        if let Some(header) = out.header {
+            self.item_type_names.push((mid, item.clone(), header));
+        }
+        for (name, at, f) in out.fns {
+            let fid = f.id;
+            self.absorb_fn(f);
+            if out.shaped {
+                self.structs[t].shaped.entry(name).or_default().push(fid);
+            } else if self.structs[t].methods.insert(name, fid).is_some() {
+                let msg = format!(
+                    "`{}` is already a method of `{}`",
+                    self.syms.text(name),
+                    self.s(t).name
+                );
+                let code = cpl_diag::codes::OVERLOAD_BY_TYPE;
+                self.misdeclared.push((item.at(at), code, msg));
+            }
+        }
     }
 }
