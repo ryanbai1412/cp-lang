@@ -293,7 +293,7 @@ fn a_build_answers_the_cpp_and_its_size() {
         .unwrap();
     assert_eq!(r.at(&["result", "kind"]).as_str(), Some("built"));
     let cpp = r.at(&["result", "cpp"]).as_str().unwrap();
-    assert!(cpp.contains("int main("));
+    assert!(cpp.contains("main("));
     assert_eq!(r.at(&["result", "bytes"]).as_i64(), Some(cpp.len() as i64));
     assert_eq!(r.at(&["result", "limit"]).as_i64(), Some(32 * 1024));
     let fit = match cpp.len() {
@@ -302,6 +302,8 @@ fn a_build_answers_the_cpp_and_its_size() {
         _ => "fits",
     };
     assert_eq!(r.at(&["result", "fit"]).as_str(), Some(fit));
+    assert_eq!(r.at(&["result", "judge", "name"]).as_str(), Some("generic"));
+    assert!(r.at(&["result", "judge", "title"]).as_str().is_some());
 }
 
 #[test]

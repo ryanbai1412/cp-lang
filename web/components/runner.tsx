@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, Copy, Hammer, Loader2, Play, RotateCcw, Share2, Square } from 'lucide-react';
+import { Check, Copy, Loader2, Play, RotateCcw, Share2, Square } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { CodeEditor } from '@/components/editor/code-editor';
 import { type Status, StatusBadge } from '@/components/status-badge';
@@ -12,9 +12,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
-import { build as buildCpp, cpl, severity, stop, type LspDiagnostic } from '@/lib/cpl';
+import { build as buildCpp, cpl, severity, stop, type BuildResult, type LspDiagnostic } from '@/lib/cpl';
 import { tools } from '@/lib/tools';
 import { cn } from '@/lib/utils';
 
@@ -36,7 +35,7 @@ export interface RunnerProps {
   compact?: boolean;
   /** Offer Run (default true). */
   run?: boolean;
-  /** Offer a C++ tab that builds the program to the C++ a judge takes. */
+  /** Offer Copy C++: builds the program to the C++ its judge takes and copies it. */
   build?: boolean;
 }
 
@@ -49,7 +48,7 @@ type Result =
 type Built =
   | { kind: 'idle' }
   | { kind: 'building' }
-  | { kind: 'built'; cpp: string; bytes: number; limit: number; fit: 'fits' | 'warn' | 'over'; source: string }
+  | (Extract<BuildResult, { kind: 'built' }> & { source: string; copied: boolean })
   | { kind: 'diagnostics'; diagnostics: LspDiagnostic[] }
   | { kind: 'error'; message: string };
 
@@ -65,10 +64,8 @@ export function Runner({ source: initial, setup = '', stdin: initialStdin = '', 
   const [stdin, setStdin] = useDraft(initialStdin, `in:${initial}`);
   const program = setup ? `${setup}\n${source}` : source;
   const [result, setResult] = useState<Result>({ kind: 'idle' });
-  const [tab, setTab] = useState('output');
 
   const run = useCallback(async () => {
-    setTab('output');
     setResult({ kind: 'running' });
     try {
       const r = await cpl.run(program, stdin);
@@ -79,12 +76,13 @@ export function Runner({ source: initial, setup = '', stdin: initialStdin = '', 
   }, [program, stdin]);
 
   const [built, setBuilt] = useState<Built>({ kind: 'idle' });
-  const build = useCallback(async () => {
-    setTab('cpp');
+  const copyCpp = useCallback(async () => {
     setBuilt({ kind: 'building' });
     try {
       const r = await buildCpp(program);
-      setBuilt(r.kind === 'built' ? { ...r, source: program } : r);
+      if (r.kind !== 'built') return setBuilt(r);
+      const copied = r.fit !== 'over' && (await navigator.clipboard.writeText(r.cpp).then(() => true, () => false));
+      setBuilt({ ...r, source: program, copied });
     } catch (e) {
       setBuilt({ kind: 'error', message: (e as Error).message });
     }
@@ -102,9 +100,9 @@ export function Runner({ source: initial, setup = '', stdin: initialStdin = '', 
           </Button>
         )}
         {buildable && (
-          <Button size="sm" variant="outline" onClick={build} disabled={built.kind === 'building'} title="Build to C++ to submit">
-            {built.kind === 'building' ? <Loader2 className="animate-spin" /> : <Hammer />}
-            Build C++
+          <Button size="sm" variant="outline" onClick={copyCpp} disabled={built.kind === 'building'} title="Build the C++ a judge takes and copy it">
+            {built.kind === 'building' ? <Loader2 className="animate-spin" /> : built.kind === 'built' && built.copied && built.source === program ? <Check /> : <Copy />}
+            Copy C++
           </Button>
         )}
         {result.kind === 'running' && (
@@ -125,6 +123,7 @@ export function Runner({ source: initial, setup = '', stdin: initialStdin = '', 
           )}
         </div>
       </div>
+      {buildable && <Cpp built={built} stale={built.kind === 'built' && built.source !== program} />}
       {setup && (
         <details className="border-b px-3 py-2 text-xs">
           <summary className="cursor-pointer text-muted-foreground">Setup ({setup.split('\n').length} lines)</summary>
@@ -145,12 +144,7 @@ export function Runner({ source: initial, setup = '', stdin: initialStdin = '', 
           </div>
         )
       ) : (
-      <Tabs value={tab} onValueChange={setTab} className="gap-0">
-        <TabsList className="m-2">
-          <TabsTrigger value="output">Run</TabsTrigger>
-          {buildable && <TabsTrigger value="cpp">C++</TabsTrigger>}
-        </TabsList>
-        <TabsContent value="output" className="grid gap-3 px-3 pb-3 sm:grid-cols-2">
+        <div className="grid gap-3 p-3 sm:grid-cols-2">
           <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
             Input
             <Textarea value={stdin} onChange={(e) => setStdin(e.target.value)} className="min-h-16 flex-1 font-mono text-xs text-foreground" spellCheck={false} />
@@ -159,13 +153,7 @@ export function Runner({ source: initial, setup = '', stdin: initialStdin = '', 
             Output
             <Output result={result} />
           </div>
-        </TabsContent>
-        {buildable && (
-          <TabsContent value="cpp" className="px-3 pb-3">
-            <Cpp built={built} stale={built.kind === 'built' && built.source !== program} />
-          </TabsContent>
-        )}
-      </Tabs>
+        </div>
       )}
       {caption && <p className="border-t px-3 py-2 text-sm text-muted-foreground">{caption}</p>}
     </div>
@@ -188,36 +176,30 @@ function Output({ result }: { result: Result }) {
 
 const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;
 
+/** The verdict of the last Copy C++, one line under the toolbar, with the C++ folded below it. */
 function Cpp({ built, stale }: { built: Built; stale: boolean }) {
-  const [copied, setCopied] = useState(false);
-  const box = 'min-h-16 max-h-96 overflow-auto rounded-md bg-muted p-3 font-mono text-xs whitespace-pre';
-  if (built.kind === 'idle') return <pre className={cn(box, 'text-muted-foreground')}>Press Build C++ to get the C++ to submit.</pre>;
-  if (built.kind === 'building') return <pre className={cn(box, 'text-muted-foreground')}>Loading the compiler and building…</pre>;
-  if (built.kind === 'error') return <pre className={cn(box, 'text-destructive')} role="status">{built.message}</pre>;
+  const line = 'border-b px-3 py-2 text-xs';
+  if (built.kind === 'idle') return null;
+  if (built.kind === 'building') return <p className={cn(line, 'text-muted-foreground')} role="status">Building the C++…</p>;
+  if (built.kind === 'error') return <p className={cn(line, 'text-destructive')} role="status">{built.message}</p>;
   if (built.kind === 'diagnostics')
-    return <pre tabIndex={0} className={cn(box, 'whitespace-pre-wrap text-destructive')} role="status">{formatDiagnostics(built.diagnostics)}</pre>;
-  const { fit, bytes, limit } = built;
-  const copy = async () => {
-    await navigator.clipboard.writeText(built.cpp);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  };
+    return <pre tabIndex={0} className={cn(line, 'whitespace-pre-wrap font-mono text-destructive')} role="status">{`Not built:\n${formatDiagnostics(built.diagnostics)}`}</pre>;
+  const { fit, bytes, limit, judge, copied } = built;
+  const on = judge.name === 'generic' ? '' : ` on ${judge.title}`;
+  const verdict =
+    fit === 'over'
+      ? `Not copied: ${kb(bytes)} is over the ${kb(limit)} source limit${on}, so the judge would refuse it.`
+      : `${copied ? 'Copied' : 'Built (the browser blocked the clipboard; copy it below)'}: ${kb(bytes)} of the ${kb(limit)} source limit${on}.`;
   return (
-    <div className="flex flex-col gap-2 text-xs">
-      <div className="flex flex-wrap items-center gap-2">
-        {fit !== 'over' && (
-          <Button size="sm" variant="outline" onClick={copy}>
-            {copied ? <Check /> : <Copy />} {copied ? 'Copied' : 'Copy C++'}
-          </Button>
-        )}
-        <span role="status" className={cn(fit === 'over' ? 'text-destructive' : fit === 'warn' ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground')}>
-          {fit === 'over'
-            ? `${kb(bytes)}: over the ${kb(limit)} source limit judges take, so it can't be submitted yet.`
-            : `${kb(bytes)} of the ${kb(limit)} source limit (${Math.round((bytes / limit) * 100)}%)`}
-        </span>
-        {stale && <span className="text-muted-foreground">The code changed since this build.</span>}
-      </div>
-      <pre tabIndex={0} className={box}>{built.cpp}</pre>
+    <div className={line}>
+      <p role="status" className={cn(fit === 'over' ? 'text-destructive' : fit === 'warn' ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground')}>
+        {verdict}
+        {stale && ' The code has changed since: copy again for the new C++.'}
+      </p>
+      <details className="mt-1">
+        <summary className="cursor-pointer text-muted-foreground">Show the C++</summary>
+        <pre tabIndex={0} className="mt-2 max-h-96 overflow-auto rounded-md bg-muted p-3 font-mono whitespace-pre-wrap break-all">{built.cpp}</pre>
+      </details>
     </div>
   );
 }

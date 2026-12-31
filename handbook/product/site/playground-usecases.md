@@ -32,9 +32,11 @@ Evidence: integration `web/tests/intelligence.mjs`
 
 ### play/U6: get the C++ to submit
 Need: submit to a judge that only takes C++.
-Design: a C++ tab with the one-file output of `cpl build`, copy in one click.
-Milestone: M1-critical. Status: missing (cut from release 1 until `cpl explain`/`lint`/`build`/`stress` return (plan/next/design/cli.md 10.5))
-Evidence: none until it returns
+Design: Copy C++ builds the program for its judge (`// judge:`) with every check off and copies
+the one file, headed by the CP Lang source; one line gives its size against the judge's source
+limit, and over the limit nothing is copied and the line says so. Show the C++ opens the file.
+Milestone: M1-critical. Status: partial (the build is tested; the button is not, and library-heavy programs are still over the limit)
+Evidence: integration `crates/cpl-wasm/tests/smoke.mjs` (a build's C++, its source header, size and judge)
 
 ### play/U7: find why a run trapped or went wrong
 Need: see the state that first went wrong.

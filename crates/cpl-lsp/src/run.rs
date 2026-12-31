@@ -61,7 +61,8 @@ pub(crate) fn build(
 }
 
 /// The reply's result for a `cpl/build` for `profile`: the C++ to submit, its size in bytes, the
-/// judge's source limit and where the size stands against it; or the diagnostics that stop it.
+/// judge's source limit, where the size stands against it and the judge; or the diagnostics that
+/// stop it.
 pub(crate) fn emit(
     snapshot: &Snapshot,
     profile: &JudgeProfile,
@@ -75,6 +76,13 @@ pub(crate) fn emit(
             ("bytes", Value::Int(cpp.text.len() as i64)),
             ("limit", Value::Int(cpp.limit as i64)),
             ("fit", cpp.fit().name().into()),
+            (
+                "judge",
+                obj([
+                    ("name", profile.name.as_str().into()),
+                    ("title", profile.title.as_str().into()),
+                ]),
+            ),
             ("cpp", cpp.text.into()),
         ]),
         Err(ds) => stopped(&ds, uri, doc, enc),
