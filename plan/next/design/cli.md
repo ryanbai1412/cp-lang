@@ -149,10 +149,12 @@ JSON (`--json` and `--format json` are the same on every command):
   object as `view.diagnostic`. `values` and `view.lines` arrive with trace (release 2).
 - `fmt`: `{"files": [{"path", "changed", "ok", "diagnostics", "error"}]}`.
 - `doc`: `{"modules": [{"name", "path", "doc", "prose", "start", "items", "examples",
-  "links"}]}`. An item is `{"kind", "name", "signature", "doc", "prose", "facts", "line",
+  "links"}]}`. An item is `{"kind", "name", "signature", "arguments", "gives", "doc", "prose", "facts", "line",
   "examples", "members", "aliases", "links", "public", "prelude", "summary", "indexed"}`: `kind` is one of `builtin`,
   `domain`, `type`, `struct`, `enum`, `trait`, `impl`, `const`, `let`, `fn`, `field`,
-  `variant`; `facts` is `{"cost", "traps", "empty", "ties", "order"}`, each a string or `null`;
+  `variant`; `arguments` and `gives` come from the syntax tree so consumers need not parse the
+  signature to recover labels, nested types, defaults or return types (spec/tools/cli.md §10.1);
+  `facts` is `{"cost", "traps", "empty", "ties", "order"}`, each a string or `null`;
   an example is `{"code", "text", "line", "block", "stdin", "expect", "setup", "expr",
   "value"}` (its `setup; expr == value` split, as the doc-example suite reads it); a link is `{"text",
   "path", "module", "anchor"}`. A std module's `path` is `std/<module>.cp`.

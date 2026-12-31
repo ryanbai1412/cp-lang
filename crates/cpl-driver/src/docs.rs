@@ -27,6 +27,17 @@ pub struct DocModule {
     pub links: Vec<DocLink>,
 }
 
+/// A declared parameter, independent of whether it has a `param` doc line.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DocArgument {
+    pub name: String,
+    pub label: Option<String>,
+    pub mode: &'static str,
+    pub variadic: bool,
+    pub ty: Option<String>,
+    pub default: Option<String>,
+}
+
 /// A declaration's documentation: an item, or a member of one.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DocItem {
@@ -35,6 +46,9 @@ pub struct DocItem {
     pub name: String,
     /// Its first line as written, less decorators and a trailing `:`.
     pub signature: String,
+    pub arguments: Vec<DocArgument>,
+    /// Written return (including `lends` or `yields`) or field type.
+    pub gives: Option<String>,
     /// Its `///` comment.
     pub doc: String,
     /// The first sentence of its doc, on one line.
@@ -60,6 +74,41 @@ pub struct DocItem {
 }
 
 impl DocItem {
+    fn describe_fn(&mut self, f: &ast::FnDecl) {
+        self.gives = f.ret().map(|r| {
+            let ret = flat(&r.syntax().text());
+            ret.trim_start_matches("->").trim().to_owned()
+        });
+        let Some(params) = f.params() else { return };
+        for p in params.params() {
+            let name = p.name().map_or_else(
+                || {
+                    p.pattern()
+                        .map_or_else(String::new, |x| flat(&x.syntax().text()))
+                },
+                |n| n.text().to_owned(),
+            );
+            let label = p
+                .label()
+                .map(|l| l.text().to_owned())
+                .or_else(|| p.is_named_only().then(|| name.clone()));
+            self.arguments.push(DocArgument {
+                name,
+                label,
+                variadic: p.is_variadic(),
+                mode: if p.is_mut() {
+                    "mut"
+                } else if p.is_var() {
+                    "var"
+                } else {
+                    ""
+                },
+                ty: p.ty().map(|t| flat(&t.syntax().text())),
+                default: p.default().map(|e| flat(&e.syntax().text())),
+            });
+        }
+    }
+
     /// Whether std's index lists it: a nameable type, trait or fn, not a member, impl or value.
     pub fn indexed(&self) -> bool {
         matches!(self.kind, "builtin" | "struct" | "enum" | "trait" | "fn")
@@ -274,6 +323,9 @@ fn item(text: &str, base: u32, it: &ast::Item, prelude: &dyn Fn(&str) -> bool) -
         | D::Use(_) => head(text, from),
     };
     let mut out = entry(text, kind, name, signature, from);
+    if let D::Fn(f) = &decl {
+        out.describe_fn(f);
+    }
     out.public = it.is_pub();
     out.prelude = out.public && prelude(&out.name);
     out.aliases = aliases(&it.decorators(), |s| slice(text, at(s)));
@@ -310,12 +362,14 @@ fn members(text: &str, base: u32, decl: &ast::Decl) -> Vec<DocItem> {
     for f in fields {
         let span = f.syntax().span();
         if let Some(mut m) = one("field", f.name(), span, span) {
+            m.gives = f.ty().map(|t| flat(&t.syntax().text()));
             m.public = public || f.is_pub();
             out.push(m);
         }
     }
     for f in block.iter().flat_map(|m| m.fns()) {
         if let Some(mut m) = one("fn", f.name(), f.signature_span(), f.syntax().span()) {
+            m.describe_fn(&f);
             m.public = public || f.is_pub();
             out.push(m);
         }
@@ -361,6 +415,8 @@ fn entry(text: &str, kind: &'static str, name: String, signature: String, at: us
         kind,
         name,
         signature,
+        arguments: Vec::new(),
+        gives: None,
         summary,
         prose: parsed.prose,
         facts: parsed.facts,

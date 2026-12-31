@@ -169,6 +169,7 @@ crates/cpl-driver/src/check_only.rs	struct CheckOnly
 crates/cpl-driver/src/check_only.rs	struct CheckedBody
 crates/cpl-driver/src/docs.rs	fn files
 crates/cpl-driver/src/docs.rs	fn inventory_rows
+crates/cpl-driver/src/docs.rs	struct DocArgument
 crates/cpl-driver/src/docs.rs	struct DocItem
 crates/cpl-driver/src/docs.rs	struct DocLink
 crates/cpl-driver/src/docs.rs	struct DocModule

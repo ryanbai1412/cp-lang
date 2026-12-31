@@ -62,6 +62,24 @@ fn item(i: &DocItem) -> Value {
         ("kind", i.kind.into()),
         ("name", i.name.as_str().into()),
         ("signature", i.signature.as_str().into()),
+        ("gives", fact(&i.gives)),
+        (
+            "arguments",
+            i.arguments
+                .iter()
+                .map(|a| {
+                    obj([
+                        ("name", a.name.as_str().into()),
+                        ("label", fact(&a.label)),
+                        ("mode", a.mode.into()),
+                        ("variadic", a.variadic.into()),
+                        ("type", fact(&a.ty)),
+                        ("default", fact(&a.default)),
+                    ])
+                })
+                .collect::<Vec<_>>()
+                .into(),
+        ),
         ("doc", i.doc.as_str().into()),
         ("summary", i.summary.as_str().into()),
         ("indexed", i.indexed().into()),

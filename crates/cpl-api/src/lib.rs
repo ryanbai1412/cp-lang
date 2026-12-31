@@ -10,7 +10,7 @@ pub mod wire;
 mod workspace;
 pub use cpl_db::db::Cancelled;
 pub use cpl_diag::registry::{page as code_page, unbuilt, unnecessary};
-pub use cpl_driver::host::{DocItem, DocLink, DocModule, Example, Facts};
+pub use cpl_driver::host::{DocArgument, DocItem, DocLink, DocModule, Example, Facts};
 
 /// An answer, or `Cancelled` when a newer revision of the workspace was applied first.
 pub type Answer<T> = Result<T, Cancelled>;

@@ -281,10 +281,12 @@ fn doc_std_lists_every_module_with_the_spec_keys_rcli_doc() {
         .unwrap();
     let want = [
         "aliases",
+        "arguments",
         "card",
         "doc",
         "examples",
         "facts",
+        "gives",
         "indexed",
         "kind",
         "line",
@@ -337,6 +339,31 @@ fn doc_std_lists_every_module_with_the_spec_keys_rcli_doc() {
             }
         }
     }
+}
+
+#[test]
+fn doc_arguments_keep_nested_types_and_required_labels() {
+    let d = dir("doc-arguments");
+    let path = file(&d, "a.cp", b"struct Map<K, V>(pub keys: List<K>):\n    pub fn visit(mut self, row: (K, V); while ok: (K, V) -> Bool, limit: Int = 4) -> List<(K, V)> = []\n");
+    let r = cpl(&["doc", "--format", "json", &path], "");
+    assert_eq!(
+        r.exit(),
+        Exit::Ok,
+        "{}",
+        String::from_utf8_lossy(r.stderr())
+    );
+    let members = list(&list(&modules(&r)[0], "items")[0], "members");
+    assert_eq!(text(&members[0], "gives"), "List<K>");
+    let args = list(&members[1], "arguments");
+    assert_eq!(args.len(), 4);
+    assert_eq!(text(&args[0], "name"), "self");
+    assert_eq!(text(&args[0], "mode"), "mut");
+    assert_eq!(text(&args[1], "type"), "(K, V)");
+    assert_eq!(text(&args[2], "label"), "while");
+    assert_eq!(text(&args[2], "name"), "ok");
+    assert_eq!(text(&args[2], "type"), "(K, V) -> Bool");
+    assert_eq!(text(&args[3], "default"), "4");
+    assert_eq!(text(&members[1], "gives"), "List<(K, V)>");
 }
 
 #[test]

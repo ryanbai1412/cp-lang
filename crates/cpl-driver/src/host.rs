@@ -4,7 +4,7 @@
 pub use crate::check::TypeFit;
 pub use crate::check_only::{CheckOnly, CheckedBody};
 pub use crate::docs::{
-    files as doc_files, inventory_rows, DocItem, DocLink, DocModule, InventoryRow,
+    files as doc_files, inventory_rows, DocArgument, DocItem, DocLink, DocModule, InventoryRow,
 };
 pub use crate::dump::{Built, Dumped, Passes};
 pub use crate::front::{preload_std, std_text_hash, Unloaded};
