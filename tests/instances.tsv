@@ -3561,8 +3561,8 @@ std-seq/any-all-free-form-over-generator.cp	62	5	62
 std-seq/argmax-on-slice-keys-from-source.cp	62	3	62
 std-seq/argmax-ties-and-empty.cp	48	3	48
 std-seq/argmin-over-a-domain.cp	56	3	56
-std-seq/array-inverse-missing-image-traps.cp	73	4	73
-std-seq/array-inverse-of-offset-and-enum-domains.cp	170	9	170
+std-seq/array-inverse-missing-image-traps.cp	75	4	75
+std-seq/array-inverse-of-offset-and-enum-domains.cp	177	9	177
 std-seq/bsearch-cut-and-int-range-ends.cp	69	3	69
 std-seq/bsearch-last-wrong-way-traps.cp	45	1	45
 std-seq/bsearch-never-and-always.cp	71	4	71

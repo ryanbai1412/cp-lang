@@ -1444,9 +1444,10 @@ pub fn last_lt<S: Indexed<K, T>, K, T, J: Ord>(self: S, target: J, by: T -> lend
 /// example: `[2, 0, 1].inverse() == [1, 2, 0]`
 pub fn inverse<I, V>(self: [I]V) -> [V]I:
     var inv: [V]?I = self.keys.map(_ => None).collect()
+    check_range(self.len == inv.len)
     for i in self.keys:
         let v = self[i]
-        assert inv[v] == None, "inverse requires a bijection (duplicate image)"
+        check_range(inv[v] == None)
         inv[v] = i
     inv.map(i => i!).collect()
 

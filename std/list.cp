@@ -6,7 +6,7 @@
 use std.literal.{ListLiteral, Filled}
 use std.ops.Unwrap
 use std.ranges.range_of
-use std.raw.{raw_empty, raw_new, raw_get, raw_set, raw_take, raw_cap, check_key}
+use std.raw.{raw_empty, raw_new, raw_get, raw_set, raw_take, raw_cap, check_key, check_range}
 use std.seq.{Seq, IndexGet, IndexMut, IndexedMut, Keyed, Positional, Indexed, Slice, Window}
 
 fn out(text: Raw<Char>, n: Int) = @intrinsic("out")
@@ -220,13 +220,13 @@ impl<T> Unwrap<List<T>> for List<?T>:
 /// view of one keeps its keys, the positions `lo..hi` of `D` (R07.4.17).
 @coerce
 fn array_of_list<D: Domain, T>(var xs: List<T>) -> [D]T:
-    assert D.fills(xs.hi), "a list for `[D]T` has one element per position"
+    check_range(D.fills(xs.hi))
     Array(xs.buf, xs.lo, xs.hi)
 
 /// A list read where a read-only `[D]T` is: a view of its buffer, which it lends (R05.3.1).
 @coerce
 fn array_view_of_list<D: Domain, T>(xs: List<T>) -> lends [D]T:
-    assert D.fills(xs.hi), "a list for `[D]T` has one element per position"
+    check_range(D.fills(xs.hi))
     Array(xs.buf, xs.lo, xs.hi)
 
 /// A counted array where a `List<T>` is read: the same storage and keys `0..n`, lent, with no
@@ -524,7 +524,7 @@ impl<S: Seq<T>, T> Into<List<T>> for S:
     also: "self[i - 1]",
 )
 pub fn rekey<D: Domain, K: Domain, T: Clone>(self: [D]T, keys: Range<K>) -> [K]T:
-    assert self.len == keys.len, "`rekey` needs one key per element"
+    check_range(self.len == keys.len)
     let at = keys.start.ord
     var out: Raw<T> = raw_cap(at + self.len)
     for i in 0..self.len: raw_set(mut out, at + i, self.nth(i).clone())

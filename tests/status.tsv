@@ -2470,7 +2470,7 @@ core-04/array-value-run-time-count-differs-traps.cp	check	next	pass
 core-04/array-value-run-time-count-differs-traps.cp	run	canonical	pass	
 core-04/array-value-run-time-count-differs-traps.cp	run	cpp	pass	
 core-04/array-value-run-time-count-differs-traps.cp	run	engine	pass	
-core-04/array-value-run-time-count-differs-traps.cp	run	interp	wrong-trap	wanted R0001 on line 6, got: trap: R0401: line 6: a list for `[D]T` has one element per position
+core-04/array-value-run-time-count-differs-traps.cp	run	interp	pass	
 core-04/b1-argmax-in-range.cp	check	next	pass	
 core-04/b1-argmax-in-range.cp	run	canonical	pass	
 core-04/b1-argmax-in-range.cp	run	cpp	pass	
@@ -2495,7 +2495,7 @@ core-04/b1-rekey-length-mismatch.cp	check	next	pass
 core-04/b1-rekey-length-mismatch.cp	run	canonical	pass	
 core-04/b1-rekey-length-mismatch.cp	run	cpp	pass	
 core-04/b1-rekey-length-mismatch.cp	run	engine	pass	
-core-04/b1-rekey-length-mismatch.cp	run	interp	wrong-trap	wanted R0001 on line 3, got: trap: R0401: line 3: `rekey` needs one key per element
+core-04/b1-rekey-length-mismatch.cp	run	interp	pass	
 core-04/b1-rekey-list.cp	check	next	pass	
 core-04/b1-rekey-list.cp	run	canonical	pass	
 core-04/b1-rekey-list.cp	run	cpp	pass	
@@ -18901,7 +18901,7 @@ std-seq/array-inverse-missing-image-traps.cp	check	next	pass
 std-seq/array-inverse-missing-image-traps.cp	run	canonical	pass	
 std-seq/array-inverse-missing-image-traps.cp	run	cpp	pass	
 std-seq/array-inverse-missing-image-traps.cp	run	engine	pass	
-std-seq/array-inverse-missing-image-traps.cp	run	interp	wrong-trap	wanted R0001 on line 4, got: trap: R0401: line 4: a list for `[D]T` has one element per position
+std-seq/array-inverse-missing-image-traps.cp	run	interp	pass	
 std-seq/array-inverse-of-offset-and-enum-domains.cp	check	next	pass	
 std-seq/array-inverse-of-offset-and-enum-domains.cp	run	canonical	pass	
 std-seq/array-inverse-of-offset-and-enum-domains.cp	run	cpp	pass	
