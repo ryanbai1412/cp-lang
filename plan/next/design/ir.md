@@ -87,7 +87,7 @@ below it. Contents, grown per key, give the old linker's instances on every snap
 
 | Query | Key | Answer | Reads |
 |---|---|---|---|
-| `instance` | `InstKey` | the instance's body, calls by `InstKey` (`Target::Key`), the keys and sets it names | `lowered(item)`, item signatures and struct layouts, `grown` of its callees and globals, `instance` of nothing else |
+| `instance` | `InstKey` | the instance's body, naming instances and consts by its own numbers: `Target::Inst(i)` calls its `i`th callee key, the global after the top level's `c`th is its `c`th const | `lowered(item)`, item signatures and struct layouts, `grown` of its callees and globals, `instance` of nothing else |
 | `grown` | `InstKey` or global | what the key's body adds to each of its sets and its result's; what is put in a global | `lowered(func)` (for a global, of every body that stores it: `fed`, W6's one fact), `grown` of the keys it calls |
 | `owned` | `InstKey` | ownership lowered: copies, moves, drops, pointer slots | `instance(key)`, `own_facts(item)`, callees' lend signatures by key |
 | `canonical` | `InstKey` | calls through fn values expanded to their members, views and iteration explicit | `owned(key)`, its sets' members' captures |
@@ -98,7 +98,8 @@ below it. Contents, grown per key, give the old linker's instances on every snap
 | `engine` | job | the engine's loaded program | `reach(job)`, `engine_code` of each reached key |
 | `cpp` | job | C++ text | `reach(job)`, `optimized` of each reached key |
 
-Numbering exists only in `reach`; nothing keyed by `InstKey` names an instance by number. A
+Program numbering exists only in `reach`, which renumbers each instance's own; nothing keyed by
+`InstKey` names an instance by a program number. A
 body edit reruns `instance` of the keys whose item changed; every other per-instance answer is
 reused, and `cpp` re-emits only those instances.
 

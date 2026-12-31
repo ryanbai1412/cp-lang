@@ -6,7 +6,9 @@ pub(crate) use cpl_ty::intr::{CheckKind, FloatFn, Intr, Rounding};
 use std::sync::Arc;
 
 mod mode;
+mod targets;
 mod walk;
+pub use targets::visit_targets;
 pub use walk::{visit_exprs, visit_types};
 
 pub use mode::Mode;

@@ -1,12 +1,13 @@
 //! Library consts: link gives each one a body reads a global and runs its initializer before
 //! main, after the initializers of the consts it reads.
 use super::*;
+use cpl_base::ids::ItemNo;
 use cpl_ir::whole::Named;
 
 impl Linker<'_> {
-    /// Gives each library const `f`'s body reads a global, the first time any body reads it.
-    pub(super) fn reach_consts(&mut self, func: &FuncKey, f: &Func<Ty>) {
-        let read = match self.cache.const_reads.get(func) {
+    /// The library consts `f`'s body reads.
+    pub(super) fn const_reads(&mut self, func: &FuncKey, f: &Func<Ty>) -> BTreeSet<ItemNo> {
+        match self.cache.const_reads.get(func) {
             Some(r) => r.clone(),
             None => {
                 let mut read = BTreeSet::new();
@@ -35,28 +36,36 @@ impl Linker<'_> {
                 self.cache.const_reads.insert(func.clone(), read.clone());
                 read
             }
-        };
-        for c in read {
-            self.konst(c);
         }
     }
-    /// Const `c`'s global: the next one, when a body first reads it, its initializer an instance.
-    fn konst(&mut self, c: cpl_base::ids::ItemNo) -> Option<usize> {
-        if let Some(g) = self.globals.by_const.get(&c) {
-            return Some(*g);
+    /// Const `c`'s type: its initializer's result, an error where it has no body.
+    pub(super) fn const_ty(&mut self, c: ItemNo) -> CTy {
+        if let Some(t) = self.cache.const_tys.get(&c) {
+            return t.clone();
         }
-        let key = FuncKey::Const(c);
         let none = Env {
             targs: &[],
             sets: &[],
             own: None,
         };
-        let made = (self.body(&key)).map(|init| (init.ret.clone(), init.name.clone()));
-        let (ty, name) = match &made {
-            Some((ret, name)) => (self.ty(ret, &none).unlent().clone(), name.clone()),
+        let ret = self.body(&FuncKey::Const(c)).map(|init| init.ret.clone());
+        let t = ret.map_or(CTy::Error, |r| self.ty(&r, &none).unlent().clone());
+        self.cache.const_tys.insert(c, t.clone());
+        t
+    }
+    /// Const `c`'s global: the next one, when a body first reads it, its initializer an instance.
+    pub(super) fn konst(&mut self, c: ItemNo) -> usize {
+        if let Some(g) = self.globals.by_const.get(&c) {
+            return *g;
+        }
+        let key = FuncKey::Const(c);
+        let ty = self.const_ty(c);
+        let made = (self.body(&key)).map(|init| init.name.clone());
+        let name = match &made {
+            Some(name) => name.clone(),
             None => {
                 self.errors.push(unlowered(&key));
-                (CTy::Error, String::new())
+                String::new()
             }
         };
         let g = self.globals.types.len();
@@ -77,6 +86,6 @@ impl Linker<'_> {
                 sets: vec![],
             });
         }
-        Some(g)
+        g
     }
 }

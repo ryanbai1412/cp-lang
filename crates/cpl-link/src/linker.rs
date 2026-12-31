@@ -2,10 +2,10 @@
 //! `make_all` and `finish`, each instance made by `make_one` and numbered by `intern`.
 use crate::{
     closed_fn, doms_of, finite, fit_cty, item_value, selfless, unlowered, value_only, values,
-    Caches, Env, Globals, Inputs, Instances, Linker, Making, Roots, LIMIT,
+    Caches, Env, Globals, Inputs, Instance, Instances, Linker, Making, Roots, LIMIT,
 };
 use cpl_base::unbuilt::Unbuilt;
-use cpl_ir::ir::{Func, FuncKey, GlobalRow};
+use cpl_ir::ir::{Func, FuncKey, GlobalRow, Place, Target};
 use cpl_ir::order::Ordered;
 use cpl_ir::prog::{CTy, InstKey, Program};
 use cpl_ty::ty::{FnId, Ty};
@@ -50,6 +50,9 @@ impl<'a> Linker<'a> {
         self.globals.types = (roots.globals.iter())
             .map(|g| self.ty(&top.globals[g.0].ty, &none).unlent().clone())
             .collect();
+        for k in self.making.take_callees() {
+            self.intern(k);
+        }
         self.intern(InstKey {
             func: FuncKey::Main,
             targs: vec![],
@@ -104,7 +107,6 @@ impl<'a> Linker<'a> {
     /// Instance `n`, or a stop: its key has no body, its decl has made too many, or it is a
     /// fn given its own domain.
     fn make_one(&mut self, n: usize) -> Step {
-        let d = self.v.decls;
         let key = self.table.keys[n].clone();
         let Some(body) = self.body(&key.func) else {
             self.errors.push(unlowered(&key.func));
@@ -125,6 +127,13 @@ impl<'a> Linker<'a> {
                 .push(cpl_ir::prog::Growth::Dispatch { name, at });
             return Step::Stop;
         }
+        match self.instance(&key, f) {
+            Some(inst) => Step::Made(Box::new(self.number(inst))),
+            None => Step::Stop,
+        }
+    }
+    /// Instance `key` of body `f` as the key alone makes it, or nothing where it is refused.
+    fn instance(&mut self, key: &InstKey, f: &Func<Ty>) -> Option<Instance> {
         // A fn used at a domain declared in its own body: inside that instance the type
         // argument and the local domain would be one type with two sizes. A run-time value
         // has to be keyed by its binding for this to run; until then it is refused.
@@ -143,23 +152,61 @@ impl<'a> Linker<'a> {
                 }
                 .into(),
             );
-            return Step::Stop;
+            return None;
         }
         let env = Env {
             targs: &key.targs,
             sets: &key.sets,
             own: None,
         };
-        self.reach_consts(&key.func, f);
-        (self.making).start(key.func.clone(), n, f.sites.clone());
-        let mut inst = match item_value(d, &key) {
+        let d = self.v.decls;
+        let reads = self.const_reads(&key.func, f);
+        reads.iter().for_each(|c| _ = self.const_ty(*c));
+        self.making.start(key.func.clone(), f.sites.clone());
+        self.making.consts = reads.into_iter().collect();
+        let mut func = match item_value(d, key) {
             true => value_only(f),
-            false => self.instance(f, &env),
+            false => self.body_of(f, &env),
         };
-        if selfless(d, &key) {
-            inst.body.clear();
+        if selfless(d, key) {
+            func.body.clear();
         }
-        Step::Made(Box::new(inst))
+        let callees = self.making.take_callees();
+        let consts = std::mem::take(&mut self.making.consts);
+        Some(Instance {
+            func,
+            callees,
+            consts,
+        })
+    }
+    /// Instance `i` in the program's numbers: each const it reads gets its global, then each
+    /// instance it names its number, in the order it named them.
+    fn number(&mut self, i: Instance) -> Func<CTy> {
+        let Instance {
+            mut func,
+            callees,
+            consts,
+        } = i;
+        let globals: Vec<usize> = consts.iter().map(|c| self.konst(*c)).collect();
+        // What reading the consts' types named is numbered with the instance's own.
+        let named = self.making.take_callees().into_iter();
+        let insts: Vec<usize> = (callees.into_iter().chain(named))
+            .map(|k| self.intern(k))
+            .collect();
+        let top = self.top.globals.len();
+        cpl_ir::ir::visit_targets(&mut func.body, &mut |t| {
+            if let Target::Inst(i) = t {
+                *i = insts[*i];
+            }
+        });
+        cpl_ir::ir::visit_places(&mut func.body, &mut |p| {
+            if let Place::Global(g) = p {
+                if let Some(c) = g.checked_sub(top) {
+                    *g = globals.get(c).copied().unwrap_or(usize::MAX);
+                }
+            }
+        });
+        func
     }
     /// The program: the instances with the consts' initializers at the top of `main`, the
     /// tables link built, its origins numbered and, where nothing was refused, its values
@@ -265,6 +312,9 @@ impl<'a> Linker<'a> {
             };
             self.intern(key.clone());
             self.table.shown.insert(t, key);
+        }
+        for k in self.making.take_callees() {
+            self.intern(k);
         }
     }
     pub(crate) fn intern(&mut self, k: InstKey) -> usize {

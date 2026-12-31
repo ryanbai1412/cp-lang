@@ -14,7 +14,7 @@ pub use cpl_ir::prog::{parts, CSet, CTy, InstKey, Program};
 use globals::Globals;
 use origins::number_origins;
 use shapes::Shapes;
-use table::Instances;
+use table::{Instance, Instances};
 use taken::{Body, Taken};
 
 mod inputs;
@@ -55,8 +55,9 @@ struct Caches {
     grown: BTreeMap<sets::Pend, Vec<CSet>>,
     shapes: Shapes,
     named: BTreeMap<FuncKey, BTreeSet<usize>>,
-    /// The consts each generic body reads.
+    /// The consts each generic body reads, and each const's type.
     const_reads: globals::Reads,
+    const_tys: BTreeMap<cpl_base::ids::ItemNo, CTy>,
 }
 
 /// What the whole program has so far, and the instance being made.
@@ -79,12 +80,16 @@ struct Linker<'a> {
 struct Making {
     /// The instance being made, whose body asks for the instances it calls.
     key: FuncKey,
-    /// The instance being made, by number; its body's sites; the call at hand's site.
-    cur: usize,
     sites: Vec<cpl_base::ids::SourceId>,
     site: Option<cpl_base::ids::SourceId>,
     /// The locals of the instance being made, to type its places.
     frame: Vec<CTy>,
+    /// What the instance names by its own numbers, which link's reach renumbers: the instances
+    /// it calls or holds a closure of (`Target::Inst`), and the consts it reads, sorted, as
+    /// the globals after the top level's.
+    callees: Vec<InstKey>,
+    callee_at: BTreeMap<InstKey, usize>,
+    consts: Vec<cpl_base::ids::ItemNo>,
     /// What is growing to a fixpoint, innermost last, with its guess so far, and the
     /// outermost of them a guess was read from (`Linker::fix`).
     pending: Vec<sets::Pending>,
@@ -109,10 +114,12 @@ impl Making {
     fn new() -> Self {
         Making {
             key: FuncKey::Main,
-            cur: 0,
             sites: Vec::new(),
             site: None,
             frame: Vec::new(),
+            callees: Vec::new(),
+            callee_at: BTreeMap::new(),
+            consts: Vec::new(),
             pending: Vec::new(),
             tentative: BTreeMap::new(),
             made: 0,
@@ -126,9 +133,9 @@ impl Making {
         }
     }
     /// Starts instance `cur`, of `key`, whose body has `sites`.
-    fn start(&mut self, key: FuncKey, cur: usize, sites: Vec<cpl_base::ids::SourceId>) {
+    fn start(&mut self, key: FuncKey, sites: Vec<cpl_base::ids::SourceId>) {
         self.key = key;
-        (self.cur, self.sites, self.site) = (cur, sites, None);
+        (self.sites, self.site) = (sites, None);
     }
     /// The call at hand is at the body's site `at`.
     fn at(&mut self, at: u32) {
@@ -269,7 +276,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<FuncKey>) {
 }
 
 impl Linker<'_> {
-    fn instance(&mut self, f: &Func<Ty>, env: &Env) -> Func<CTy> {
+    fn body_of(&mut self, f: &Func<Ty>, env: &Env) -> Func<CTy> {
         // A closure's lent captures stay pointers; every other local owns its value.
         let lent_caps: Vec<usize> = f.params[..f.n_captures].iter().map(|(l, _)| *l).collect();
         let locals: Vec<CTy> = (f.locals.iter().enumerate())
@@ -345,14 +352,11 @@ impl Linker<'_> {
             Place::Walked(_, b, w) => Place::Field(sub(b), self.walk_at(*w)),
             Place::Local(l) => Place::Local(*l),
             Place::Global(g) => Place::Global(*g),
-            // `reach_consts` numbered every const a body names before it is linked.
-            Place::Named(cpl_ir::whole::Named::Const(c)) => Place::Global(
-                self.globals
-                    .by_const
-                    .get(c)
-                    .copied()
-                    .unwrap_or(self.globals.types.len()),
-            ),
+            Place::Named(cpl_ir::whole::Named::Const(c)) => {
+                let consts = &self.making.consts;
+                let at = consts.binary_search(c).unwrap_or(consts.len());
+                Place::Global(self.top.globals.len() + at)
+            }
             Place::Named(cpl_ir::whole::Named::Top(t)) => Place::Global(
                 self.globals
                     .by_top
@@ -371,7 +375,12 @@ impl Linker<'_> {
         match p {
             Place::Walked(gen, ..) => match *gen {},
             Place::Local(l) => self.making.frame.get(*l).cloned(),
-            Place::Global(g) => self.globals.types.get(*g).cloned(),
+            Place::Global(g) => match g.checked_sub(self.top.globals.len()) {
+                None => self.globals.types.get(*g).cloned(),
+                Some(c) => (self.making.consts.get(c))
+                    .and_then(|c| self.cache.const_tys.get(c))
+                    .cloned(),
+            },
             Place::Named(c) => match *c {},
             Place::Field(b, i) => self
                 .cache
@@ -524,7 +533,7 @@ impl Linker<'_> {
             ),
             Ty::Clo(c) => match self.clo(c, env) {
                 Some(k) => {
-                    self.intern(k.clone());
+                    self.making.callee(k.clone());
                     CTy::Clo(Box::new(k))
                 }
                 // Only a local of the branch it is written in has its type, and that branch is
@@ -746,7 +755,7 @@ impl Linker<'_> {
     }
     /// The instance a call reaches. A method of a bound is resolved here, now that the type is known.
     fn target(&mut self, t: &Target<Ty>, args: &[Arg<CTy>], env: &Env) -> Option<usize> {
-        self.key(t, args, env).map(|k| self.intern(k))
+        self.key(t, args, env).map(|k| self.making.callee(k))
     }
     fn key(&mut self, t: &Target<Ty>, args: &[Arg<CTy>], env: &Env) -> Option<InstKey> {
         match t {
@@ -792,7 +801,7 @@ impl Linker<'_> {
                 }
                 Some(k)
             }
-            Target::Inst(i) => Some(self.table.keys[*i].clone()),
+            Target::Inst(i) => self.making.callees.get(*i).cloned(),
             Target::Value(_) => None,
         }
     }
@@ -1039,7 +1048,7 @@ impl Linker<'_> {
                     };
                     match (intr, key) {
                         (Some(op), _) => EK::Intr(op, args, *at),
-                        (None, Some(k)) => EK::Call(Target::Inst(self.intern(k)), args, *at),
+                        (None, Some(k)) => EK::Call(Target::Inst(self.making.callee(k)), args, *at),
                         // A call nothing runs (a method of a type nothing fixes) still has its type.
                         (None, None) => EK::Intr(Intr::Unset, Vec::new(), *at),
                     }
