@@ -29,6 +29,7 @@ import { compilerState, started } from "@/lib/cpl";
 import { LspDoc, type Placed } from "@/lib/lsp";
 import { highlightCode } from "@lezer/highlight";
 import { cpHighlight, cpLanguage } from "./cp-language";
+import { type Card, fit, hoverCard } from "./hover-card";
 import { lspActions } from "./lsp-actions";
 
 type Position = { line: number; character: number };
@@ -106,26 +107,32 @@ function highlighted(code: string): HTMLElement {
   return pre;
 }
 
+// Doc text into `into`: math, code spans and links. A code span that `entry` knows links there.
+function inline(into: HTMLElement, line: string, entry?: (name: string) => string | undefined) {
+  const anchor = (href: string) => {
+    const a = into.appendChild(document.createElement("a"));
+    a.href = href.replace(/^https:\/\/cp-lang\.org/, "");
+    a.target = "_blank";
+    a.rel = "noopener";
+    return a;
+  };
+  for (const part of line.split(/(\\\([\s\S]+?\\\)|`[^`]+`|\[[^\]]+\]\([^)\s]+\))/)) {
+    const link = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(part);
+    if (part.startsWith("\\(")) {
+      into.appendChild(math(part.slice(2, -2).trim()));
+    } else if (part.startsWith("`") && part.endsWith("`") && part.length > 1) {
+      const name = part.slice(1, -1);
+      const url = into.tagName === "A" ? undefined : entry?.(name);
+      (url ? anchor(url) : into).appendChild(document.createElement("code")).textContent = name;
+    } else if (link) {
+      inline(anchor(link[2]), link[1]);
+    } else if (part) into.appendChild(document.createTextNode(part));
+  }
+}
+
 function markdown(source: string): HTMLElement {
   const root = document.createElement("div");
   root.className = "cm-lsp-doc";
-  const inline = (into: HTMLElement, line: string) => {
-    for (const part of line.split(/(\\\([\s\S]+?\\\)|`[^`]+`|\[[^\]]+\]\([^)\s]+\))/)) {
-      const link = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(part);
-      if (part.startsWith("\\(")) {
-        into.appendChild(math(part.slice(2, -2).trim()));
-      } else if (part.startsWith("`") && part.endsWith("`") && part.length > 1) {
-        into.appendChild(document.createElement("code")).textContent =
-          part.slice(1, -1);
-      } else if (link) {
-        const a = into.appendChild(document.createElement("a"));
-        a.href = link[2].replace(/^https:\/\/cp-lang\.org/, "");
-        a.target = "_blank";
-        a.rel = "noopener";
-        inline(a, link[1]);
-      } else if (part) into.appendChild(document.createTextNode(part));
-    }
-  };
   source.split(/(```\w*\n[\s\S]*?```)/).forEach((block) => {
     const code = /^```\w*\n([\s\S]*?)\n?```$/.exec(block);
     if (code) {
@@ -139,11 +146,7 @@ function markdown(source: string): HTMLElement {
   return root;
 }
 
-// Markdown as read: link text without its target, spaces collapsed.
-const plain = (md: string) =>
-  md.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\s+/g, " ").trim();
-
-type StdItem = [line: number, anchor: string, doc: string];
+type StdItem = [line: number, anchor: string, card: Omit<Card, "title" | "type"> | null];
 const modules = new Map<string, Promise<StdItem[]>>();
 
 // The std item declared at or before `line` of `module`, from the docs build.
@@ -159,6 +162,13 @@ async function stdItem(module: string, line: number) {
   }
   return (await modules.get(module)!).filter(([l]) => l <= line).at(-1);
 }
+
+// Each std name's entry, from the docs build: what a hover card links a name to.
+let names: Promise<Record<string, string>> | undefined;
+const stdNames = () =>
+  (names ??= fetch("/std-docs/names.json")
+    .then((r): Promise<Record<string, string>> | Record<string, string> => (r.ok ? r.json() : {}))
+    .catch((): Record<string, string> => ({})));
 
 // Where a definition in std is: a module's file and line, or std's directory (the root `std`
 // of a `use` line), whose page is std's docs index.
@@ -298,7 +308,7 @@ export function intelligence(
     async (view, pos) => {
       if (!wanted(view)) return null;
       const [h, def] = await Promise.all([
-        ask<{ contents: Markup | Markup[]; range?: Range }>(
+        ask<{ range?: Range; card?: Card }>(
           view,
           "textDocument/hover",
           pos,
@@ -309,20 +319,28 @@ export function intelligence(
       const { page, item } = std
         ? await stdPage(std)
         : { page: undefined, item: undefined };
-      // The server's hover already carries the item's doc; the docs build's copy is added only
-      // where it doesn't, so a std name's doc shows once. It is the hovered name's own: a field
-      // (`r.dist`) is no item, and the item declared before it, `Paths`, says nothing of it.
-      const said = text(h?.contents) ?? "";
-      const from = (h?.range && fromLsp(view, h.range.start)) ?? pos;
-      const to = (h?.range && fromLsp(view, h.range.end)) ?? pos;
+      if (!h?.card) return null;
+      const from = (h.range && fromLsp(view, h.range.start)) ?? pos;
+      const to = (h.range && fromLsp(view, h.range.end)) ?? pos;
+      // The wasm compiler carries no std doc comments: the docs build's parts fill a card the
+      // server could only give a head. They are the hovered name's own: a field (`r.dist`) is no
+      // item, and the item declared before it, `Paths`, says nothing of it.
       const word = view.state.sliceDoc(from, to).toLowerCase();
-      const doc = word && item?.[1].endsWith(word) ? item[2] : undefined;
-      const shown = doc && plain(said).includes(plain(doc).slice(0, 60)) ? undefined : doc;
-      const body = [said, shown, page && `[Docs](${page})`]
-        .filter(Boolean)
-        .join("\n\n");
-      if (!h || !body.trim()) return null;
-      return { pos: from, end: to, create: () => ({ dom: markdown(body) }) };
+      const parts = word && item?.[1].endsWith(word) ? item[2] : null;
+      const card = h.card.summary || !parts ? h.card : { ...parts, title: h.card.title, type: h.card.type };
+      const known = await stdNames();
+      // A card never links its own name to itself.
+      const own = card.title.match(/^(?:pub\s+)?(?:fn|struct|enum|trait|type|domain)\s+(?:\w+\.)?(\w+)/)?.[1];
+      const entry = (name: string) => (name === own ? undefined : known[name]);
+      const tools = { code: highlighted, inline: (into: HTMLElement, t: string) => inline(into, t, entry), entry };
+      return {
+        pos: from,
+        end: to,
+        create: () => {
+          const dom = hoverCard(card, page, tools);
+          return { dom, positioned: (space) => fit(dom, space) };
+        },
+      };
     },
     { hideOnChange: true },
   );
@@ -547,6 +565,67 @@ export function intelligence(
         margin: "2px 0",
       },
       ".cm-lsp-doc p": { margin: "6px 0" },
+      // The hover card: a head and a foot that stay, sections that scroll between them.
+      ".cm-hover-card": {
+        display: "flex",
+        flexDirection: "column",
+        width: "max-content",
+        minWidth: "min(22rem, 90vw)",
+        maxWidth: "min(40rem, 90vw)",
+        padding: "0",
+        overflow: "hidden",
+        fontFamily: "var(--font-sans)",
+        fontSize: "12.5px",
+        lineHeight: "1.5",
+      },
+      ".cm-hover-card code, .cm-hover-card pre": { fontFamily: "var(--font-mono)", fontSize: "12px" },
+      ".cm-card-head": { padding: "8px 12px", borderBottom: "1px solid var(--border)" },
+      ".cm-card-head:last-child": { borderBottom: "none" },
+      ".cm-card-title": { whiteSpace: "pre", overflowX: "auto", margin: "0" },
+      ".cm-card-here": { color: "var(--muted-foreground)", marginTop: "2px" },
+      ".cm-card-summary": { margin: "6px 0 0" },
+      ".cm-card-body": { overflowY: "auto", padding: "2px 12px 8px" },
+      ".cm-card-section": { marginTop: "10px" },
+      ".cm-card-label": {
+        margin: "0 0 3px",
+        color: "var(--muted-foreground)",
+        fontSize: "10.5px",
+        fontWeight: "600",
+        letterSpacing: "0.06em",
+        textTransform: "uppercase",
+      },
+      ".cm-card-rows": {
+        display: "grid",
+        gridTemplateColumns: "max-content minmax(0, 1fr)",
+        columnGap: "12px",
+        rowGap: "3px",
+        margin: "0",
+      },
+      ".cm-card-rows dt": { whiteSpace: "nowrap" },
+      ".cm-card-rows dd": { margin: "0" },
+      ".cm-card-facts dt": { margin: "0", lineHeight: "1.9" },
+      ".cm-card-facts .cm-card-example": { margin: "0" },
+      ".cm-card-default, .cm-card-why": { color: "var(--muted-foreground)" },
+      ".cm-card-example": {
+        whiteSpace: "pre",
+        overflowX: "auto",
+        margin: "0 0 4px",
+        padding: "6px 8px",
+        borderRadius: "4px",
+        backgroundColor: "var(--muted)",
+      },
+      ".cm-card-related": { display: "flex", flexWrap: "wrap", gap: "2px 14px", margin: "0", padding: "0", listStyle: "none" },
+      ".cm-card-why": { marginLeft: "5px" },
+      ".cm-hover-card a": { textDecoration: "underline dotted", textUnderlineOffset: "3px" },
+      ".cm-hover-card a:hover": { textDecoration: "underline" },
+      ".cm-card-foot": {
+        display: "flex",
+        gap: "14px",
+        padding: "5px 12px",
+        borderTop: "1px solid var(--border)",
+        color: "var(--muted-foreground)",
+      },
+      ".cm-card-foot a": { textDecoration: "none" },
       ".cm-lsp-doc code": { fontFamily: "var(--font-mono)" },
       ".cm-lsp-doc a": { textDecoration: "underline" },
       ".cm-tooltip-autocomplete > ul": {

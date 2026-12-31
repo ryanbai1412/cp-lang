@@ -71,6 +71,34 @@ await page
   .waitFor({ timeout: 30000 })
   .catch(() => fail("hover on a std method shows no doc text"));
 console.log("hover on fold shows its std doc");
+// The hover card (handbook/design/ux/editor-hover.md): a head that says what the name is, its
+// doc in labelled sections with code coloured, a Docs link in the foot, all inside the window.
+const card = await page.evaluate(() => {
+  const c = document.querySelector(".cm-tooltip-hover .cm-hover-card");
+  if (!c) return null;
+  const box = c.getBoundingClientRect();
+  return {
+    head: c.querySelector(".cm-card-head .cm-card-title")?.textContent ?? "",
+    summary: c.querySelector(".cm-card-summary")?.textContent ?? "",
+    labels: [...c.querySelectorAll(".cm-card-label")].map((l) => l.textContent),
+    coloured: c.querySelectorAll(".cm-card-example span[class]").length,
+    docs: c.querySelector(".cm-card-foot a")?.getAttribute("href") ?? "",
+    links: [...c.querySelectorAll("a")].map((a) => a.getAttribute("href")),
+    inside: box.top >= 0 && box.bottom <= innerHeight && box.right <= innerWidth,
+    raw: /\\\(|```|\]\(/.test(c.textContent),
+  };
+});
+if (!card) fail("the hover on a std method is no card");
+if (!/fn fold/.test(card.head)) fail(`the card's head is ${JSON.stringify(card.head)}`);
+if (!card.summary) fail("the card has no summary under its head");
+for (const label of ["Example", "Cost"])
+  if (!card.labels.includes(label)) fail(`the card has no ${label} section: ${card.labels}`);
+if (!card.coloured) fail("the card's example is not coloured");
+if (!card.docs.startsWith("/docs/ref/std/")) fail(`the card's Docs link goes to ${JSON.stringify(card.docs)}`);
+if (card.links.some((l) => !l?.startsWith("/"))) fail(`a card link leaves the site: ${card.links}`);
+if (!card.inside) fail("the card runs off the window");
+if (card.raw) fail("the card shows raw markup");
+console.log("hover card:", card.labels.join(", "));
 await page.mouse.move(0, 0);
 const dot = await coords("t.)", 0, 2);
 await page.mouse.click(dot.left + 0.5, dot.y);

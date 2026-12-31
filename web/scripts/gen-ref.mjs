@@ -122,7 +122,6 @@ function ownDoc(item, parentDoc) {
   };
 }
 const factOrder = ['cost', 'traps', 'empty', 'ties', 'order'];
-const hoverOrder = ['cost', 'empty', 'traps', 'ties', 'order'];
 
 // Each `example:` line becomes a program: the module's import and the setup
 // its type's examples share (collapsed), then its own statements and
@@ -309,20 +308,13 @@ function renderItem(item, level, prefix, parentDoc, index, module, ctx, shared =
   const name = prefix ? `${prefix}.${item.name}` : item.name;
   const { facts, examples, prose } = ownDoc(item, parentDoc);
   const own = new Set((item.members ?? []).map((x) => x.name));
-  const plain = (text, cost = false) => linked(plainSpans(texSpans(text, { legacyCost: cost })), item.links ?? [], own);
-  // The order of cpl_ide::plain::hover: prose, the first example as code, then the facts.
-  const first = examples.find((e) => e.code !== null);
-  const shown = first && ['```cpl', ...first.setup, first.value ? `${first.expr}  // ${first.value}` : first.expr, '```'].join('\n');
-  const hoverFacts = [...facts].sort(([a], [b]) => hoverOrder.indexOf(a) - hoverOrder.indexOf(b));
   // `param name: what to pass` lines and `see:` entries (handbook/design/ux/docs-reference.md).
   const told = new Map((item.params ?? []).map((p) => [p.name, p.text]));
   const see = (item.see ?? []).map((x) => `\`${x.name}\`${x.why ? ` (${x.why})` : ''}`).join(' · ');
   for (const x of item.see ?? [])
     if (!stdNames.get(x.name) && !ctx.members.has(x.name)) ctx.unstructured.push(`${module}.${name}: \`see:\` names \`${x.name}\`, which is no std item`);
-  const passed = (item.params ?? []).map((p) => `- \`${p.name}\`: ${plain(p.text)}`).join('\n');
-  const hoverParts = [shown, ...hoverFacts.map(([k, v]) => `${k}: ${plain(v, k === 'cost')}`), see && `related: ${plain(see)}`];
-  const hover = [prose && plain(prose), passed, ...hoverParts].filter(Boolean).join('\n\n');
-  ctx.anchors.push([module, item.line, slug(name), hover]);
+  // A field repeating its type's doc has no card of its own.
+  ctx.anchors.push([module, item.line, slug(name), item.doc === parentDoc ? null : (item.card ?? null)]);
   // site/R4 (handbook/guidelines/site-checklist.md): an entry is a highlighted
   // signature, a parameter table, prose, then labelled rows; never one blob.
   const where = `${module}.${name}`;
@@ -662,17 +654,19 @@ function formatBlocks() {
 }
 formatBlocks();
 
-// Each std item's source line, page anchor and doc text, one file per module,
+// Each std item's source line, page anchor and hover card parts, one file per module,
 // for a site editor's hover and go to definition (the wasm build carries no
 // std doc comments).
 const items = {};
-for (const [module, line, anchor, doc] of ctx.anchors) (items[module] ??= []).push([line, anchor, doc]);
+for (const [module, ...item] of ctx.anchors) (items[module] ??= []).push(item);
 rmSync(join(web, 'public/std-docs'), { recursive: true, force: true });
 mkdirSync(join(web, 'public/std-docs'), { recursive: true });
 for (const [module, list] of Object.entries(items)) {
   list.sort((a, b) => a[0] - b[0]);
   writeFileSync(join(web, `public/std-docs/${module}.json`), JSON.stringify(list));
 }
+// Each std name that one module defines, with its entry: what a hover card links a name to.
+writeFileSync(join(web, 'public/std-docs/names.json'), JSON.stringify(Object.fromEntries([...stdNames].sort())));
 // site/R1: every std example runs on cpl. One it refuses or gets wrong is a gap,
 // listed in doc-examples-failing.tsv with the lane that owns its module and what
 // cpl said. The build fails on a failing example the list lacks or a row whose
