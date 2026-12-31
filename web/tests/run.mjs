@@ -49,6 +49,15 @@ for (const s of suites) {
   }
 }
 
+// Deal the same ordered list across the CI runners. Check every name above
+// even when running just one part, and reject empty or invalid shards.
+const shard = process.env.BROWSER_SHARD ?? '1/1';
+const [part, count] = shard.split('/').map(Number);
+if (!/^[1-9]\d*\/[1-9]\d*$/.test(shard) || part > count || count > suites.length) {
+  console.error(`run: invalid BROWSER_SHARD=${shard} for ${suites.length} suites`);
+  process.exit(2);
+}
+
 let server;
 let base = process.env.BASE;
 if (!base) {
@@ -109,7 +118,9 @@ function runSuite(test) {
 }
 
 let status = 0;
-for (const test of suites) if (!(await runSuite(test))) status = 1;
+for (const [i, test] of suites.entries()) {
+  if (i % count === part - 1 && !(await runSuite(test))) status = 1;
+}
 await browser?.close();
 server?.close();
 process.exit(status);
