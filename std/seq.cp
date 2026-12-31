@@ -2213,6 +2213,16 @@ impl Seq<T> for Filtered<S: Seq<T>, T>:
         for x in src:
             if p(x): yield x
 
+impl<S, T> Filtered<S, T>:
+    /// \(O(n)\). The source keys of the elements that pass, in walk order (R07.3.2).
+    ///
+    /// cost: \(O(n)\) calls of the predicate
+    /// empty: `let a: List<Int> = []; a.filter(x => x > 0).keys.collect() == []`
+    /// traps: never
+    /// example: `[5, 6, 7].filter(x => x != 6).keys.collect() == [0, 2]`
+    @get pub fn keys<D>(self) -> yields lends(self) D where S: Keyed<D, T>:
+        for e in self.items: yield e.key
+
 impl Keyed<D, T> for Filtered<S: Keyed<D, T>, T>:
     fn items(self) -> yields lends(self) Entry<D, T>:
         for (k, x) in src.items:
@@ -2353,6 +2363,14 @@ pub struct Rev<S>(base: S):
     /// traps: never
     /// example: `let a = [1, 2]; a.rev.src == a`
     @get pub fn src(self) -> lends S = base
+
+    /// \(O(1)\). The source's keys in walk order, last first (R07.3.2).
+    ///
+    /// cost: \(O(1)\)
+    /// empty: `let a: List<Int> = []; a.rev.keys.collect() == []`
+    /// traps: never
+    /// example: `[5, 6, 7].rev.keys.collect() == [2, 1, 0]`
+    @get pub fn keys<D, T>(self) -> Range<D> where S: Indexed<D, T> = base.keys.rev
 
     /// \(O(1)\). The element `k` steps into the walk: `a.rev.nth(0)` is `a`'s last.
     ///

@@ -6387,7 +6387,10 @@ core-07/reducer-over-yields-getter-with-capture.cp	run	canonical	pass
 core-07/reducer-over-yields-getter-with-capture.cp	run	cpp	pass	
 core-07/reducer-over-yields-getter-with-capture.cp	run	engine	pass	
 core-07/reducer-over-yields-getter-with-capture.cp	run	interp	pass	
-core-07/rev-and-filter-keys-walk.cp	check	next	wrong-reject	check: program:5:19: E0203: `Rev<List<Int>>` has no member `keys`
+core-07/rev-and-filter-keys-walk.cp	check	next	pass	
+core-07/rev-and-filter-keys-walk.cp	run	canonical	pass	
+core-07/rev-and-filter-keys-walk.cp	run	engine	pass	
+core-07/rev-and-filter-keys-walk.cp	run	interp	pass	
 core-07/rev-does-not-satisfy-indexed.cp	check	next	pass	E0606: `Rev<List<Int>>` does not implement `Indexed`
 core-07/rev-drop-in-walk-order.cp	check	next	pass	
 core-07/rev-drop-in-walk-order.cp	run	canonical	pass	
@@ -6415,7 +6418,10 @@ core-07/rev-iter-resolves-through-seq.cp	run	cpp	pass
 core-07/rev-iter-resolves-through-seq.cp	run	engine	pass	
 core-07/rev-iter-resolves-through-seq.cp	run	interp	pass	
 core-07/rev-keeps-direction-through-generic-fn.cp	check	next	wrong-reject	check: program:4:43: E0203: `S` has no member `keys`
-core-07/rev-keeps-keys.cp	check	next	wrong-reject	check: program:6:27: E0203: `Rev<List<Int>>` has no member `keys`
+core-07/rev-keeps-keys.cp	check	next	pass	
+core-07/rev-keeps-keys.cp	run	canonical	pass	
+core-07/rev-keeps-keys.cp	run	engine	pass	
+core-07/rev-keeps-keys.cp	run	interp	pass	
 core-07/rev-of-a-generator-needs-bidir.cp	check	next	pass	E0606: `Gen<Int>` does not implement `Bidir`
 core-07/rev-of-slice-is-not-indexable.cp	check	next	pass	E0305: `Rev<Slice<List<Int>>>` is not indexed: it has no `Indexed` impl
 core-07/rev-pieces-cut-in-walk-order.cp	check	next	pass	

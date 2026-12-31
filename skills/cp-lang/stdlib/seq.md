@@ -100,6 +100,7 @@ Fields: `f: T -> U,`.
 \(O(1)\) to make.
 
 - `@get fn src(self) -> lends S` — \(O(1)\)
+- `@get fn keys<D, T>(self) -> Range<D> where S: Indexed<D, T>` — \(O(1)\)
 - `fn nth<D, T>(self, k: Int) -> lends T where S: Indexed<D, T>` — \(O(1)\); traps: unless `0 <= k < self.len`
 - `fn cut_after<D: Ordered, T>(self, i: D) -> Cut<D> where S: Indexed<D, T>` — \(O(1)\); traps: unless `i` is a key of the source (R0101)
 - `fn cut_before<D: Ordered, T>(self, i: D) -> Cut<D> where S: Indexed<D, T>` — \(O(1)\); traps: unless `i` is a key of the source (R0101)

@@ -1710,6 +1710,7 @@ std/seq.cp: Compressed.len(self) -> Int
 std/seq.cp: Compressed.slice(self, r: Range<D>) -> lends List<T>
 std/seq.cp: Compressed.try_index_of(self, val: T) -> ?D where T: Ord
 std/seq.cp: Filtered.drop(self, k: Len) -> yields lends T
+std/seq.cp: Filtered.keys<D>(self) -> yields lends(self) D where S: Keyed<D, T>
 std/seq.cp: Filtered.take(self, k: Len) -> yields lends T
 std/seq.cp: Mapped.scan<M: Folds<U>>(self, op: M, from: ?M.Acc = None) -> Prefix<D, M.Acc> where D: Finite + Ordered, M.Acc: Clone
 std/seq.cp: MonoStack.clear(mut self)
@@ -1735,6 +1736,7 @@ std/seq.cp: Rev.cut_after<D: Ordered, T>(self, i: D) -> Cut<D> where S: Indexed<
 std/seq.cp: Rev.cut_before<D: Ordered, T>(self, i: D) -> Cut<D> where S: Indexed<D, T>
 std/seq.cp: Rev.drop<D, T>(self, k: Len = 1) -> lends Rev<Slice<S>> where S: Indexed<D, T>
 std/seq.cp: Rev.drop_last<D, T>(self, k: Len = 1) -> lends Rev<Slice<S>> where S: Indexed<D, T>
+std/seq.cp: Rev.keys<D, T>(self) -> Range<D> where S: Indexed<D, T>
 std/seq.cp: Rev.nth<D, T>(self, k: Int) -> lends T where S: Indexed<D, T>
 std/seq.cp: Rev.scan<M: Folds<T>>(self, f: M, from: ?M.Acc = None) -> Prefix<D, M.Acc> where D: Ordered, M.Acc: Clone
 std/seq.cp: Rev.src(self) -> lends S

@@ -1185,11 +1185,13 @@ core-07/range-sum-closed-form-traps-on-overflow.cp	59	2	59
 core-07/range-sum-is-ranges-own.cp	41	2	41
 core-07/record-literal-compared-takes-other-side-type.cp	40	2	40
 core-07/reducer-over-yields-getter-with-capture.cp	48	3	48
+core-07/rev-and-filter-keys-walk.cp	64	4	64
 core-07/rev-drop-in-walk-order.cp	74	2	74
 core-07/rev-drop-last-in-walk-order.cp	74	2	74
 core-07/rev-is-a-nameable-view.cp	98	4	98
 core-07/rev-items-keep-source-keys.cp	47	2	47
 core-07/rev-iter-resolves-through-seq.cp	38	2	38
+core-07/rev-keeps-keys.cp	70	3	70
 core-07/rev-pieces-cut-in-walk-order.cp	86	3	86
 core-07/rev-take-in-walk-order.cp	74	2	74
 core-07/rev-take-last-in-walk-order.cp	74	2	74
