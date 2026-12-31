@@ -382,8 +382,35 @@ fn from_signature(
     } else if let Read::ItemErrorsTraitErrors(t) = r {
         of_trait(*t, |_, x| got(x.errors.clone()))?
     } else {
-        None
+        from_module_answer(db, scope, r)?
     })
+}
+
+/// A read of one module's names, errors or statements, answered from its `module_answer`. A
+/// read by name stays on `decls` until the names a scope knows are an answer of their own.
+fn from_module_answer(
+    db: &Computing<DeclRead>,
+    scope: &Scope,
+    r: &Read,
+) -> Result<Option<Got>, DbError> {
+    use crate::front::answers::ModuleAnswerOf;
+    let of = |m: &ModId, p: fn(&cpl_items::decls::ModuleAnswer) -> Got| {
+        let a = db.get::<ModuleAnswerOf>(&(scope.clone(), m.0))?;
+        Ok(Some(a.0.as_ref().as_ref().map_or_else(|| got(Gone), p)))
+    };
+    if let Read::NamesNames(m) = r {
+        of(m, |a| {
+            got(a.view.iter().map(|(n, x)| (*n, *x)).collect::<Vec<_>>())
+        })
+    } else if let Read::NamesModuleName(m) = r {
+        of(m, |a| got(a.name.clone()))
+    } else if let Read::NamesStatements(m) = r {
+        of(m, |a| got(a.statements.clone()))
+    } else if let Read::ItemErrorsModuleErrors(m) = r {
+        of(m, |a| got(a.errors.clone()))
+    } else {
+        Ok(None)
+    }
 }
 
 impl super::DbItems<'_> {
@@ -428,7 +455,31 @@ mod tests {
                     .flat_map(|t| [Read::ItemsT(t), Read::ItemErrorsTraitErrors(t)]),
             )
             .chain([Read::ItemsF(FnId(ItemNo(7)))]);
-        for r in reads {
+        let modules = (0..d.module_names.len() + 1).map(ModId);
+        let mod_reads = modules.flat_map(|m| {
+            let named = match m.0 < d.module_names.len() {
+                true => <Decls as views::Names>::names(&d, m),
+                false => Vec::new(),
+            };
+            let names = named.into_iter().map(|(n, _)| n);
+            let names: Vec<Sym> = names.chain([Sym(u64::MAX - 1)]).collect();
+            let each = names.into_iter().flat_map(move |n| {
+                [
+                    Read::NamesNamed(m, n),
+                    Read::NamesExport(m, n),
+                    Read::NamesIsAmbiguous(m, n),
+                ]
+            });
+            [
+                Read::NamesNames(m),
+                Read::NamesModuleName(m),
+                Read::NamesStatements(m),
+                Read::ItemErrorsModuleErrors(m),
+            ]
+            .into_iter()
+            .chain(each)
+        });
+        for r in reads.chain(mod_reads) {
             let got = db.get::<DeclRead>(&(Scope::Std, r.clone())).unwrap();
             assert!(got == r.project(&d), "{}", r.name());
         }

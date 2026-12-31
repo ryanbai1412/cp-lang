@@ -617,8 +617,9 @@ A3's steps toward loading std from its answers (settled 12-31, before the code):
   module and its statements, the name lists sort by item in every path (`Decls::sort_names`), and
   unseen impls leave the indexes through one method (`Decls::drop_unseen_impls`). (2) Started:
   `signature((scope, item))` with `row_owners(scope)` answers `decl_read`'s fn, struct and trait
-  row reads, held equal to the projection from `decls`; the other reads and
-  `module_answer((scope, module))` follow, as queries for every scope,
+  rows, fn facts and item errors, and `module_answer((scope, module))` its module-keyed reads,
+  each held equal to the projection from `decls`; reads by name wait on the scope's names as an
+  answer of their own, and the rest follow, as queries for every scope,
   std's delegating to `std_signature`/`std_module_answer` (a program's std rows differ from std's
   alone: the core gains impls for the program's record shapes, so a std item is keyed by scope
   too). (3) `decl_read` projects from them, and the views borrow from tables built from them, so

@@ -1,9 +1,9 @@
-//! Each scope's answers (items.md 7a (j)): an item's signature under the program at a root, or
-//! under std alone, cut off by value so a read of one item's rows stands through an edit to
-//! another's.
+//! Each scope's answers (items.md 7a (j)): an item's signature and a module's answer under the
+//! program at a root, or under std alone, each cut off by value so a read of one item's rows
+//! stands through an edit to another's.
 use super::queries::{declared, Scope};
 use super::*;
-use cpl_items::decls::{ItemRows, Signature};
+use cpl_items::decls::{ItemRows, ModId, ModuleAnswer, Signature};
 
 /// `item_rows(scope)`: which rows of `decls(scope)` each item declares.
 pub(crate) struct ItemRowsOf;
@@ -43,5 +43,21 @@ impl Query for RowOwnersOf {
     fn compute(db: &Computing<Self>, scope: &Scope) -> Result<Self::Value, DbError> {
         let d = declared(db, scope)?;
         Ok(Shared(Arc::new(cpl_items::decls::RowOwners::of(&d))))
+    }
+}
+
+/// `module_answer((scope, m))`: module `m`'s names, exports, errors and statements under the
+/// scope, or none when the scope has no module `m`.
+pub(crate) struct ModuleAnswerOf;
+impl Query for ModuleAnswerOf {
+    /// The module by its number: `ModId` keys nothing.
+    type Key = (Scope, usize);
+    type Value = Shared<Option<ModuleAnswer>>;
+    const NAME: &'static str = "module_answer";
+    const STAGE: Topic = Topic::Decls;
+    fn compute(db: &Computing<Self>, (scope, m): &Self::Key) -> Result<Self::Value, DbError> {
+        let d = declared(db, scope)?;
+        let a = (*m < d.views.len()).then(|| ModuleAnswer::of(&d, ModId(*m)));
+        Ok(Shared(Arc::new(a)))
     }
 }
