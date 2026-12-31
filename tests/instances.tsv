@@ -1113,6 +1113,7 @@ core-07/entry-orders-by-value-then-key.cp	81	4	81
 core-07/entry-place-answers-stay-keys.cp	61	2	61
 core-07/entry-reads-as-its-value-at-operators-and-members.cp	58	4	58
 core-07/entry-reads-as-its-value-at-range-ends.cp	75	3	75
+core-07/entry-walks-and-indexes-as-its-value.cp	55	3	55
 core-07/filter-walks.cp	40	2	40
 core-07/find-first-match.cp	46	2	46
 core-07/first-last-pred.cp	56	3	56
@@ -4564,7 +4565,7 @@ traits/Show/DualFenwick--show.cp	72	2	72
 traits/Show/DynBitset--show.cp	54	2	54
 traits/Show/DynamicOrderTree--show.cp	131	3	131
 traits/Show/Each--show.cp	41	3	41
-traits/Show/Entry--show.cp	43	2	43
+traits/Show/Entry--show.cp	36	2	36
 traits/Show/ErasableHeap--show.cp	78	3	78
 traits/Show/EulerTourTree--show.cp	109	4	109
 traits/Show/Fenwick--show.cp	69	2	69

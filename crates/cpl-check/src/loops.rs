@@ -27,6 +27,7 @@ impl<'a> Infer<'a> {
         out: &mut Vec<TStmt>,
     ) {
         call = self.args_first(call, out);
+        call = self.walked_as(call);
         if let Some(walk) = self.recipe_walk(&call) {
             let each = |cx: &mut Self, elem: Ty| cx.walk_each(pats, elem, body, span);
             return self.value_walk(walk, call, each, out);

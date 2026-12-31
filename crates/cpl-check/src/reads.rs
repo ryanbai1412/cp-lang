@@ -34,6 +34,17 @@ impl Infer<'_> {
             false => v,
         }
     }
+    /// What `for` walks `v` as: a struct with no walk of its own that reads as another type
+    /// walks as that type (R06.4.12).
+    pub(super) fn walked_as(&mut self, v: TExpr) -> TExpr {
+        let t = self.zonk(&v.ty);
+        let iteration = self.rows.role_trait(Role::Iteration);
+        let walks = iteration.is_some_and(|tr| self.impls().has_impl(&t, tr));
+        match !walks && self.reads_by_coerce(&t) {
+            true => self.read(v),
+            false => v,
+        }
+    }
     /// Whether `t` is a struct with a `@coerce` fn to a type no struct heads.
     pub(super) fn reads_by_coerce(&self, t: &Ty) -> bool {
         matches!(self.shallow_ref(t), Ty::Struct(h, ..) if self.marks.coercion(*h, None, false).is_some())
@@ -183,7 +194,7 @@ impl Infer<'_> {
         self.discard(t);
         self.no_member(recv.span, &rt, name, call, span)
     }
-    fn read(&mut self, e: TExpr) -> TExpr {
+    pub(super) fn read(&mut self, e: TExpr) -> TExpr {
         self.unwrapped(e).unwrap_or_else(|e| *e)
     }
 }

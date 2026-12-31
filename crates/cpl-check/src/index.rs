@@ -21,6 +21,11 @@ impl Infer<'_> {
             (_, Some(decls::Member::Method(m, ts, ss))) => {
                 self.call_member(s, (m, ts, ss), vec![TArg::Value(i)], span, false)
             }
+            // A struct that reads as an indexed type indexes as it (R06.4.12).
+            _ if self.reads_by_coerce(&s.ty) => {
+                let s = self.read(s);
+                return self.elem(s, i, span);
+            }
             _ => {
                 let clash = self.clash_in(&rt);
                 let shown = self.show(&rt);
