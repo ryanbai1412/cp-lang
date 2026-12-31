@@ -267,7 +267,9 @@ impl<'a> Linker<'a> {
                 matches!(&i.key, FuncKey::Decl(g) | FuncKey::Ctx(g, _) if program.contains(g));
             if mine && i.region.is_none() {
                 let params = i.params[i.n_captures..].iter().map(|(l, _)| &i.locals[*l]);
-                tys.extend(params.chain([&i.ret]).map(|t| t.unlent().clone()));
+                let named = (0..i.locals.len()).filter(|&l| crate::events::named(i, l));
+                let named = named.map(|l| &i.locals[l]);
+                tys.extend((params.chain([&i.ret]).chain(named)).map(|t| t.unlent().clone()));
             }
         }
         let top = |g: usize| (self.top.globals.get(g)).is_some_and(|x| x.row.top && !x.row.temp);

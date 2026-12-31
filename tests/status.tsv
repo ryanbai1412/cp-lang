@@ -21524,7 +21524,7 @@ tools-trace/trap-flushes-output-and-shows-locals.cp	check	next	pass
 tools-trace/trap-flushes-output-and-shows-locals.cp	run	canonical	pass	
 tools-trace/trap-flushes-output-and-shows-locals.cp	run	cpp	pass	
 tools-trace/trap-flushes-output-and-shows-locals.cp	run	engine	pass	
-tools-trace/trap-flushes-output-and-shows-locals.cp	run	interp	wrong-output	missing ["locals: xs = [1, 2, 3], i = 5"]
+tools-trace/trap-flushes-output-and-shows-locals.cp	run	interp	pass	
 traits/Acts/Action--action.cp	check	next	pass	
 traits/Acts/Action--action.cp	run	canonical	pass	
 traits/Acts/Action--action.cp	run	cpp	pass	

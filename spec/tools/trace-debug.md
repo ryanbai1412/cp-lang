@@ -6,7 +6,12 @@ Status: draft for 0.3.0. Sources: `plan/50-debugging.md`, decisions 41,
 - **Traps** (checked builds) print the rule, the place and local values
   in source terms (positions in the file's base, ranges by name), plus
   the call trace. A place's line is a line of the program's own file.
-  Output written so far is flushed first (Rtrace.1).
+  The locals are the innermost call of the file's, or its top-level
+  bindings, each as a trace shows it, from a second run recorded with
+  events on the same input (decision 219):
+  `note: locals: xs = 1 2 3, i = 5`, on one line (a table's rows joined
+  by ` / `). Generated C++ keeps no frames and
+  shows none. Output written so far is flushed first (Rtrace.1).
 - **`cpl run d input --trace`** writes one HTML file: every top-level
   statement and part call with its inputs and result, each read token
   with the value it became and the line that consumed it, and

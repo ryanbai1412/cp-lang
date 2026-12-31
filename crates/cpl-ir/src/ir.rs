@@ -63,6 +63,9 @@ pub enum EventKind {
     /// Top-level binding `global` of the user's file was written; the value is what it holds.
     /// `shown` is only what a trace calls it.
     Write { global: u32, shown: Arc<str> },
+    /// Local `local` a fn of the user's file names was bound or written; the value is what it
+    /// holds, `shown` its name. A trap's note reads the innermost call's (Rtrace.1).
+    Bind { local: u32, shown: Arc<str> },
 }
 
 impl EventKind {
@@ -71,7 +74,9 @@ impl EventKind {
         match self {
             EventKind::Enter => format!("enter {f}"),
             EventKind::Exit => format!("exit {f}"),
-            EventKind::Write { shown, .. } => format!("set {shown}"),
+            EventKind::Write { shown, .. } | EventKind::Bind { shown, .. } => {
+                format!("set {shown}")
+            }
         }
     }
 }

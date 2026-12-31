@@ -129,10 +129,41 @@ fn calls(events: &[Fired], names: &[Arc<str>]) -> Vec<Call> {
                     calls[c].returned = e.vals.first().cloned();
                 }
             }
-            EventKind::Write { .. } => {}
+            EventKind::Write { .. } | EventKind::Bind { .. } => {}
         }
     }
     calls
+}
+
+/// A trap's note on the values its innermost call of the user's file holds, from the events of
+/// a run with them (decision 219): each named local by its last value, in the order first bound,
+/// or at the top level each top-level binding written, on one line (Rtrace.1). `None` when it shows none.
+pub fn locals_note(events: &[Fired]) -> Option<String> {
+    let mut frames: Vec<Vec<(Arc<str>, String)>> = vec![Vec::new()];
+    for e in events {
+        let set = |frame: &mut Vec<(Arc<str>, String)>, name: &Arc<str>| {
+            let v = e.vals.first().cloned().unwrap_or_default();
+            match frame.iter_mut().find(|(n, _)| n == name) {
+                Some(at) => at.1 = v,
+                None => frame.push((name.clone(), v)),
+            }
+        };
+        match &e.kind {
+            EventKind::Enter => frames.push(Vec::new()),
+            EventKind::Exit if frames.len() > 1 => drop(frames.pop()),
+            EventKind::Exit => {}
+            EventKind::Bind { shown, .. } => {
+                frames.last_mut().into_iter().for_each(|f| set(f, shown))
+            }
+            EventKind::Write { shown, .. } => set(&mut frames[0], shown),
+        }
+    }
+    let top = frames.pop().filter(|f| !f.is_empty())?;
+    // The note is one line: a value a trace shows on several, such as a table, has its
+    // lines joined by ` / `.
+    let shown = |(n, v): &(Arc<str>, String)| format!("{n} = {}", v.replace('\n', " / "));
+    let shown: Vec<String> = top.iter().map(shown).collect();
+    Some(format!("note: locals: {}\n", shown.join(", ")))
 }
 
 #[cfg(test)]

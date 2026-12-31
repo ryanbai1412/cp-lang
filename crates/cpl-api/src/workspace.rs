@@ -325,6 +325,7 @@ impl Snapshot {
             Ok(program) => Ok(ProgramApi {
                 program,
                 root: root.clone(),
+                snapshot: self.clone(),
             }),
             Err(diags) => Err(self.sorted(diags.iter().map(|d| d.diagnostic()).collect())),
         })

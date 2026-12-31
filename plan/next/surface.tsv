@@ -363,6 +363,7 @@ crates/cpl-driver/src/program.rs	struct Grown
 crates/cpl-driver/src/program.rs	struct Program
 crates/cpl-driver/src/runs.rs	enum Stop
 crates/cpl-driver/src/runs.rs	struct Sliced
+crates/cpl-driver/src/trace.rs	fn locals_note
 crates/cpl-driver/src/trace.rs	fn trace
 crates/cpl-driver/src/trace.rs	struct Call
 crates/cpl-driver/src/trace.rs	struct Recording

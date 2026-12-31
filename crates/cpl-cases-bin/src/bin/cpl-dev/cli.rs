@@ -340,3 +340,52 @@ mod tests {
         assert!(!broken_pipe(&*named));
     }
 }
+
+/// What a run read from stdin, kept so a trap's run can be made again (decision 219).
+#[derive(Clone, Default)]
+pub struct Seen(Arc<std::sync::Mutex<Vec<u8>>>);
+
+struct Tee<R>(R, Seen);
+
+impl<R: std::io::Read> std::io::Read for Tee<R> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        let n = self.0.read(buf)?;
+        if let Ok(mut v) = self.1 .0.lock() {
+            v.extend_from_slice(&buf[..n]);
+        }
+        Ok(n)
+    }
+}
+
+impl Seen {
+    /// `r`, keeping here what is read from it.
+    pub fn tee<R: std::io::Read + Send + 'static>(&self, r: R) -> Box<dyn std::io::Read + Send> {
+        Box::new(Tee(r, self.clone()))
+    }
+    pub fn taken(&self) -> Vec<u8> {
+        self.0.lock().map(|v| v.clone()).unwrap_or_default()
+    }
+}
+
+/// A trap's note on its locals: FILE built again with events and run on what the trapped run
+/// read (decision 219), or nothing when that run shows none.
+pub fn noted(args: &[String], read: &[u8]) -> String {
+    let Some(path) = file(args) else {
+        return String::new();
+    };
+    let Ok(src) = std::fs::read_to_string(path) else {
+        return String::new();
+    };
+    let flags = Build {
+        events: true,
+        ..Build::default()
+    };
+    let (snapshot, file) = one_file(workspace(World::Disk, args), path, &src);
+    let Ok(p) = now(snapshot.build(&file, &with(&flags, &Entry::Program))) else {
+        return String::new();
+    };
+    let o = p.run(&String::from_utf8_lossy(read));
+    o.trap
+        .and(cpl_driver::trace::locals_note(&o.events))
+        .unwrap_or_default()
+}

@@ -14,6 +14,8 @@ const SLICE: u64 = 1 << 20;
 pub struct ProgramApi {
     pub(crate) program: Arc<Program>,
     pub(crate) root: FileId,
+    /// The snapshot it was built from, which builds it again with events for a trap's note.
+    pub(crate) snapshot: crate::Snapshot,
 }
 
 /// What a run is given.
@@ -87,10 +89,34 @@ pub enum LimitKind {
 }
 
 impl ProgramApi {
+    /// A trap's note on its locals: the program built again with events and run on what the
+    /// trapped run read (decision 219), or nothing when that run shows none.
+    fn locals_note(&self, read: Vec<u8>, limit: u64, cancel: &Cancel) -> String {
+        let build = crate::dev::Build {
+            events: true,
+            ..Default::default()
+        };
+        let key = self.snapshot.key(&self.root, &build);
+        let Ok(Ok(p)) = self.snapshot.ask(|db| cpl_driver::host::program(db, &key)) else {
+            return String::new();
+        };
+        let mut go_on = |steps: u64| match cancel.asked() {
+            true => 0,
+            false => limit.saturating_sub(steps),
+        };
+        let ran = p.sliced(read, Box::new(std::io::sink()), SLICE, &mut go_on);
+        match (ran.stop, ran.outcome.trap) {
+            (Stop::Ended, Some(_)) => cpl_driver::trace::locals_note(&ran.outcome.events),
+            _ => None,
+        }
+        .unwrap_or_default()
+    }
+
     /// Runs the program on `input` to its end, a limit or `cancel`.
     pub fn run(&self, input: RunInput, cancel: &Cancel) -> RunResult {
         let out = Capped::new(input.limits.output);
         let limit = input.limits.steps;
+        let read = input.stdin.clone();
         let mut go_on = |steps: u64| {
             if cancel.asked() {
                 0
@@ -104,7 +130,8 @@ impl ProgramApi {
         let (end, stderr) = match (ran.stop, ran.outcome.trap) {
             (Stop::Ended, None) => (RunEnd::Exit(0), Vec::new()),
             (Stop::Ended, Some(t)) => {
-                let stderr = self.program.said(&t).into_bytes();
+                let said = self.program.said(&t) + &self.locals_note(read, limit, cancel);
+                let stderr = said.into_bytes();
                 let at = self.program.site(&t).map(|s| (self.root.clone(), s));
                 (
                     RunEnd::Trap {

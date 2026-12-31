@@ -95,6 +95,7 @@ fn place(
     };
     let mut placer = Placer {
         shows,
+        f,
         sites: &f.sites,
         locals,
         user,
@@ -105,7 +106,14 @@ fn place(
         let args = (f.params[f.n_captures..].iter())
             .filter_map(|(l, _)| shows.of(&placer.locals[*l], Place::Local(*l)))
             .collect();
-        body.insert(0, point(EventKind::Enter, func, 0, args));
+        let named = (f.params[f.n_captures..].iter()).filter_map(|(l, _)| placer.bound(*l));
+        let bound: Vec<_> = named.collect();
+        body.splice(
+            0..0,
+            [point(EventKind::Enter, func, 0, args)]
+                .into_iter()
+                .chain(bound),
+        );
         if f.ret == CTy::Unit {
             body.push(point(EventKind::Exit, func, 0, vec![]));
         }
@@ -155,6 +163,7 @@ impl Shows<'_> {
 
 struct Placer<'a> {
     shows: &'a Shows<'a>,
+    f: &'a Func<CTy>,
     sites: &'a [SourceId],
     locals: &'a mut Vec<CTy>,
     user: bool,
@@ -208,6 +217,10 @@ impl Placer<'_> {
                         _ => {}
                     }
                 }
+                Stmt::Let(l, e) => out.extend(self.with_bound(Stmt::Let(l, e), l)),
+                Stmt::Assign(Place::Local(l), e) => {
+                    out.extend(self.with_bound(Stmt::Assign(Place::Local(l), e), l))
+                }
                 Stmt::If(c, a, b2) => {
                     let (a, b2) = (self.block(a), self.block(b2));
                     out.push(Stmt::If(c, a, b2));
@@ -247,4 +260,29 @@ impl Placer<'_> {
         }
         out
     }
+}
+
+impl Placer<'_> {
+    /// `s`, which binds local `l`, then the event showing it.
+    fn with_bound(&self, s: Stmt<CTy>, l: usize) -> impl Iterator<Item = Stmt<CTy>> {
+        [s].into_iter().chain(self.bound(l))
+    }
+    /// The event showing what named local `l` of a fn of the user's file holds once bound.
+    fn bound(&self, l: usize) -> Option<Stmt<CTy>> {
+        if !self.user || !named(self.f, l) {
+            return None;
+        }
+        let v = self.shows.of(&self.locals[l], Place::Local(l))?;
+        let shown = self.f.names[l].as_str().into();
+        let kind = EventKind::Bind {
+            local: l as u32,
+            shown,
+        };
+        Some(point(kind, self.func, 0, vec![v]))
+    }
+}
+
+/// Whether `f`'s local `l` is a binding the program names, not one the compiler made.
+pub(crate) fn named(f: &Func<CTy>, l: usize) -> bool {
+    !f.temps.get(l).copied().unwrap_or(true) && f.names.get(l).is_some_and(|n| !n.is_empty())
 }

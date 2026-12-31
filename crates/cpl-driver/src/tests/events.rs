@@ -150,12 +150,16 @@ return [n, p.x]\nbest = f(3, P(x: 4), true)\nprint(best.len)\n";
                 EventKind::Enter => format!("enter {:?}", e.vals),
                 EventKind::Exit => format!("exit {:?}", e.vals),
                 EventKind::Write { shown, .. } => format!("set {shown} {:?}", e.vals),
+                EventKind::Bind { shown, .. } => format!("let {shown} {:?}", e.vals),
             })
             .collect()
     };
     let want = [
         r#"set best ["1 2"]"#,
         r#"enter ["3", "P", "true"]"#,
+        r#"let n ["3"]"#,
+        r#"let p ["P"]"#,
+        r#"let ok ["true"]"#,
         r#"exit ["3 4"]"#,
         r#"set best ["3 4"]"#,
     ];
@@ -172,7 +176,7 @@ return [n, p.x]\nbest = f(3, P(x: 4), true)\nprint(best.len)\n";
     assert_eq!(String::from_utf8_lossy(&ran.stdout), "2\n");
     assert_eq!(
         String::from_utf8_lossy(&ran.stderr),
-        "ev set best 1 2\nev enter f 3 P true\nev exit f 3 4\nev set best 3 4\n"
+        "ev set best 1 2\nev enter f 3 P true\nev set n 3\nev set p P\nev set ok true\nev exit f 3 4\nev set best 3 4\n"
     );
 }
 
@@ -191,12 +195,16 @@ let a: [V]Int = 2\n    keep(a)\nprint(go(3))\n";
                 EventKind::Enter => format!("enter {:?}", e.vals),
                 EventKind::Exit => format!("exit {:?}", e.vals),
                 EventKind::Write { shown, .. } => format!("set {shown} {:?}", e.vals),
+                EventKind::Bind { shown, .. } => format!("let {shown} {:?}", e.vals),
             })
             .collect()
     };
     let want = [
         r#"enter ["3"]"#,
+        r#"let n ["3"]"#,
+        r#"let a ["2 2 2"]"#,
         r#"enter ["2 2 2"]"#,
+        r#"let a ["2 2 2"]"#,
         r#"exit ["7"]"#,
         r#"exit ["7"]"#,
     ];
@@ -213,7 +221,7 @@ let a: [V]Int = 2\n    keep(a)\nprint(go(3))\n";
     assert_eq!(String::from_utf8_lossy(&ran.stdout), "7\n");
     assert_eq!(
         String::from_utf8_lossy(&ran.stderr),
-        "ev enter go 3\nev enter keep 2 2 2\nev exit keep 7\nev exit go 7\n"
+        "ev enter go 3\nev set n 3\nev set a 2 2 2\nev enter keep 2 2 2\nev set a 2 2 2\nev exit keep 7\nev exit go 7\n"
     );
 }
 

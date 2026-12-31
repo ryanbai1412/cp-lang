@@ -93,11 +93,20 @@ pub fn main(args: &[String]) {
         return;
     }
     // Output goes to stdout as the program flushes and reads, so an interactor sees each query.
-    let mut input = c.streamed(Box::new(std::io::stdin()), Box::new(std::io::stdout()));
+    let seen = cli::Seen::default();
+    let stdin = seen.tee(std::io::stdin());
+    let mut input = c.streamed(stdin, Box::new(std::io::stdout()));
     input.log = crate::log::run_log(&args);
     let o = c.run_on(input);
     let c = &*c;
     eprint!("{}", said(c, &o));
+    if o.trap.is_some() {
+        let note = match has("--trace") {
+            true => cpl_driver::trace::locals_note(&o.events).unwrap_or_default(),
+            false => cli::noted(&args, &seen.taken()),
+        };
+        eprint!("{note}");
+    }
     if o.trap.is_some() {
         crate::log::exit(cpl_ir::run::EXIT_TRAPPED);
     }

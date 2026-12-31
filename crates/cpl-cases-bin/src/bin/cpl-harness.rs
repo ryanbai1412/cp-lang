@@ -291,7 +291,6 @@ fn every_case(limit: Duration, events: bool, args: &[String]) {
                     events: true,
                     ..flags.clone()
                 };
-                let traced = events.then_some(traced)?;
                 let program = build(&traced, &Entry::Program).ok()?;
                 let interactor = match dev::interactor(&src) {
                     None => None,
@@ -313,7 +312,7 @@ fn every_case(limit: Duration, events: bool, args: &[String]) {
                             let given = (given, events);
                             kept_forms(c, &traced, dir, budget, &input, Path::new(root), given);
                         }
-                        None => every_form(c, &traced, dir, budget, &input),
+                        None => every_form(c, &traced, dir, budget, &input, events),
                     }
                 }
                 (Err(ds), _) | (_, Err(ds)) => {
@@ -381,7 +380,7 @@ fn kept_forms(
         write(dir, "kept", "");
         return;
     }
-    every_form(c, traced, dir, budget, input);
+    every_form(c, traced, dir, budget, input, given.1);
     let fresh = root.join(format!("{name}.{}", std::process::id()));
     let stored = std::fs::create_dir_all(&fresh).is_ok()
         && copied(dir, &fresh)
@@ -415,16 +414,22 @@ fn every_form(
     dir: &Path,
     budget: Duration,
     input: &str,
+    events: bool,
 ) {
     // Says the case passed its limit, so the harness doesn't rerun the forms left unwritten
     // and judge what they print under a load the limit never allowed for.
     let done = form_watchdog(budget, dir.join("timeout"));
     let write = |name: &str, text: &str| write(dir, name, text);
+    let rebuilt = std::cell::OnceCell::new();
     for (name, form) in FORMS {
         let (out, said, code) = match run_form((c, interactor), form, input) {
             Ok((o, said)) => {
                 let code = if o.trap.is_some() { "3" } else { "0" };
-                (o.output, o.err + &said, code)
+                let note = match o.trap {
+                    Some(_) => locals_note(rebuilt.get_or_init(traced).as_ref(), form, input),
+                    None => String::new(),
+                };
+                (o.output, o.err + &said + &note, code)
             }
             Err(cpl_interp::TooDeep) => (String::new(), format!("{TOO_DEEP}\n"), "5"),
         };
@@ -439,7 +444,22 @@ fn every_form(
     }
     write("error-typed", &c.error_typed().join("\n"));
     drop(done);
-    event_forms(traced, dir, budget * TRACED, input);
+    if events {
+        event_forms(traced, dir, budget * TRACED, input);
+    }
+}
+
+/// A trapping form's note on its locals: the form run again `traced` on the same input
+/// (decision 219), or nothing when that run shows none.
+fn locals_note(traced: Option<&Built>, form: Option<Form>, input: &str) -> String {
+    let Some((c, interactor)) = traced else {
+        return String::new();
+    };
+    match run_form((c, interactor.as_ref()), form, input) {
+        Ok((o, _)) => o.trap.and(cpl_driver::trace::locals_note(&o.events)),
+        Err(cpl_interp::TooDeep) => None,
+    }
+    .unwrap_or_default()
 }
 
 /// Each form run again traced, writing its event stream as `NAME.events` for the harness to
