@@ -99,6 +99,29 @@ template <class F> cpl_exit(F) -> cpl_exit<F>;
     ),
 ];
 
+/// Cells are reached after the operation table checks the index. Reads and
+/// takes share the same reference. Writes own their argument before dropping
+/// the previous cell, even if evaluating it read from the same storage.
+const CELLS: Rows = &[
+    (
+        &["cpl_cell"],
+        r##"template <class T> static T& cpl_cell(const cpl_raw<T>& r, int64_t k) {
+    return r[cpl_read_cell(k, r.size())];
+}
+"##,
+    ),
+    (
+        &["cpl_set"],
+        r##"template <class T, class X> static cpl_unit cpl_set(cpl_raw<T>& r, int64_t k, X x) {
+    T& c = r[cpl_write_cell(k, r.size())];
+    cpl_drop(c);
+    c = x;
+    return {};
+}
+"##,
+    ),
+];
+
 /// GLUE: the trace buffer, where an event showing a value captures what is written instead of
 /// stdout (`cpl_capture`), and the trap. Under ASan a trap is an ordinary call (`CPL_NORETURN`): ASan
 /// clears the whole stack before a noreturn call and warns on stderr past 64 MB of it, as the
@@ -272,6 +295,7 @@ pub(crate) fn pieces(limits: &Limits) -> Vec<Piece> {
     ));
     out.extend(rows(STACK));
     out.extend(named(ops::cpp_runtime_pieces()));
+    out.extend(rows(CELLS));
     let input = ["cpl_input", "cpl_inputs", "cpl_in"];
     out.push(Piece::new(&input, ops::CPP_INPUT));
     out.extend(rows(INPUT));

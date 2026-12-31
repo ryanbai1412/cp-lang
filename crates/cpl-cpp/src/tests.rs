@@ -141,6 +141,7 @@ fn expect<T: Display>(r: Result<T, Fault>) -> String {
 /// An op as the emitter spells it on `Int` storage.
 fn spell(op: Intr, args: &[&str]) -> String {
     let mut s = (ops::cpp_text(op, ops::Operand::Other).replace("$>", ""))
+        .replace("$R", "$0")
         .replace("$W", "INT64_C(8)")
         .replace("$T", "cpl_raw<int64_t>")
         .replace("$C", "cpl_clone(")
@@ -573,6 +574,33 @@ fn storage_releases_cells_only_when_they_are_not_plain() {
     let (bin, _) = cxx::build(cpp.as_bytes(), &flags).unwrap();
     let out = std::process::Command::new(bin).output().unwrap();
     assert_eq!(String::from_utf8_lossy(&out.stdout), "3 1\n");
+}
+
+/// A write releases the old element exactly once. A take empties the
+/// original cell and transfers its value to the caller.
+#[test]
+#[allow(clippy::disallowed_methods)]
+fn replacing_and_taking_a_cell_preserves_ownership() {
+    let mut cpp = runtime(&Limits::default());
+    cpp.push_str(
+        r#"
+struct Held { int id; };
+static void cpl_drop(Held& x) { printf("%d", x.id); }
+int main() {
+    cpl_raw<Held> r(1);
+    r[0] = Held{3};
+    cpl_set(r, 0, Held{7});
+    Held item = cpl_take(cpl_cell(r, 0));
+    printf("%d%d", item.id, r[0].id);
+    cpl_drop(r);
+}
+"#,
+    );
+    let flags = ["-std=c++17", "-O2", "-x", "c++"];
+    let (bin, _) = cxx::build(cpp.as_bytes(), &flags).unwrap();
+    let out = std::process::Command::new(bin).output().unwrap();
+    assert!(out.status.success());
+    assert_eq!(out.stdout, b"370");
 }
 
 /// The scope guard borrows each slot, including slots reassigned after

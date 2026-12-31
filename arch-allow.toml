@@ -173,7 +173,6 @@
 "crates/cpl-syntax/src/parser.rs" = 2
 
 [no-name-gates]
-"crates/cpl-ir/src/ops.rs" = 1
 "crates/cpl-items/src/decls/attr_rules.rs" = 1
 "crates/cpl-items/src/modules.rs" = 1
 "crates/cpl-ops/src/rules.rs" = 1

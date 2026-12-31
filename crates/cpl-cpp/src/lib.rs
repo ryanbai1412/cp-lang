@@ -441,17 +441,23 @@ impl Emit<'_> {
         };
         let bool_cell = raw == Some(CTy::Bool);
         let text = ops::cpp_text(*op, first);
-        let a = self.intr_args(args, &text);
         let lent = matches!(e.ty, CTy::Lent(_));
-        let arg = |k: &str| k.parse::<usize>().ok().and_then(|k| a.get(k)).cloned();
+        let arg = |k: &str| {
+            k.parse::<usize>()
+                .ok()
+                .and_then(|k| args.get(k))
+                .map(|a| self.arg(a))
+        };
         tokens::fill_holes(&text, &|h| match h {
+            "R" if let Some(Arg::Value(x)) = args.first() => self.borrowed(x),
+            "R" if let Some(a) = args.first() => self.arg(a),
             ">" if bool_cell => ".f0".into(),
             ">" => C::default(),
             "C" if lent => c!("{}{{", &self.names[&e.ty]),
             "C" => "cpl_clone(".into(),
             "D" if lent => "}".into(),
             "D" => ")".into(),
-            "*" => tokens::joined(&a, ","),
+            "*" => tokens::joined(&args.iter().map(|a| self.arg(a)).collect::<Vec<_>>(), ","),
             "W" if let Some(cell) = self.cells.get(&e.ty) => {
                 format!("INT64_C({cell})").as_str().into()
             }

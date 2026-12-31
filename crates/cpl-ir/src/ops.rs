@@ -688,7 +688,8 @@ impl Operand {
 }
 
 /// The C++ expression for `op`: `$0`, `$1` and `$2` stand for its operands, `$*` for all of
-/// them joined by commas, and `$T` for the C++ name of its result type.
+/// them joined by commas, `$R` for the first operand's storage in place, and `$T` for the
+/// C++ name of its result type.
 pub fn cpp_text(op: Intr, first: Operand) -> String {
     use Intr as I;
     let text = |c: Cpp| match c {
@@ -738,14 +739,10 @@ pub fn cpp_text(op: Intr, first: Operand) -> String {
         // `$<k` is operand `k` as a cell of the storage and `$>` a cell's value (a Bool's cell holds it).
         I::RawNew => "$T(cpl_storage_size($0, $W, CPL_MEMORY), $<1)".into(),
         // `$C...$D` makes the result from the cell: a `cpl_clone`, or for a lent read its bits.
-        I::RawGet => "$C($0)[cpl_read_cell($1, (int64_t)($0).size())]$>$D".into(),
+        I::RawGet => "$C cpl_cell($R, $1)$>$D".into(),
         // A write releases the value it replaces; a take leaves its cell empty.
-        I::RawSet => concat!(
-            "[&](auto& r, int64_t k, auto x) { auto& c = r[cpl_write_cell(k, (int64_t)r.size())]$>; ",
-            "cpl_drop(c); c = x; return cpl_unit{}; }($0, $1, $2)"
-        )
-        .into(),
-        I::RawTake => "std::exchange(($0)[cpl_read_cell($1, (int64_t)($0).size())]$>, {})".into(),
+        I::RawSet => "cpl_set($0, $1, $<2)".into(),
+        I::RawTake => "cpl_take(cpl_cell($R, $1)$>)".into(),
         I::RawCap => "$T(cpl_storage_size($0, $W, CPL_MEMORY))".into(),
         I::CheckKey => "cpl_check_key($0)".into(),
         I::CheckVariant => "cpl_check_variant($0)".into(),

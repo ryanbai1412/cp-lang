@@ -238,19 +238,6 @@ impl<'a> Emit<'a> {
         self.lent.set(&f.lent);
         self.hands.set(f.region.as_ref().map(|(h, _)| *h));
     }
-    /// An op's operands. One its text reads twice is given where it is when it is a copy of a
-    /// place: the op only reads it, so a copy of a whole storage would be all waste.
-    pub(crate) fn intr_args(&self, args: &[Arg<CTy>], text: &str) -> Vec<C> {
-        let twice = text.matches("$0").count() > 1;
-        (args.iter().enumerate())
-            .map(|(k, a)| match a {
-                Arg::Value(Expr {
-                    kind: EK::Copy(p), ..
-                }) if k == 0 && twice => self.place(p),
-                Arg::Value(_) | Arg::View(_) | Arg::Lend(_) => self.arg(a),
-            })
-            .collect()
-    }
     /// A value assigned to place `p`: a lent local holds the value's bits.
     pub(crate) fn assigned(&self, p: &Place, e: &Expr<CTy>) -> C {
         if let Place::Local(l) = p {
