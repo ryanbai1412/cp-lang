@@ -124,7 +124,7 @@ impl MarkIndex {
             Self::index,
             Self::coerce,
             Self::view,
-            Self::from_op_fn,
+            Self::add_from_op,
             Self::pattern,
             |_, _, _| {},
         ];
@@ -137,7 +137,7 @@ impl MarkIndex {
         }
     }
 
-    fn from_op_fn(&mut self, f: FnId, fd: &FnDecl) {
+    fn add_from_op(&mut self, f: FnId, fd: &FnDecl) {
         if let Some(Owner::Struct(s)) = fd.owner {
             self.from_op.entry(s).or_default().push(f);
         }
