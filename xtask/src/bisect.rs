@@ -2,8 +2,8 @@
 //! line from GOOD to BAD (default HEAD) whose `cpl-harness` makes FILE show FINDING
 //! (`cpl_cases::shows`: `--has TEXT`, `--origin AT` or `--differ ON`, with `--exit N` and `--on ON`), as one
 //! `cpl-bisect/1` record (signals.md 6). With `--opt` instead of revisions, the optimizer
-//! transform of this checkout's build that first shows it (`cpl-cases opt`, over `--opt-limit`). Each tried commit builds in its own worktree into the
-//! shared `target/rev-build`, as `perf --diff` does, and one that doesn't build is skipped. Run it
+//! transform of this checkout's build that first shows it (`cpl-cases opt`, over `--opt-limit`).
+//! Each tried commit builds in the locked worktree used by `perf --diff`. Skip failed builds. Run it
 //! in the background: each build takes up to a minute.
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -107,19 +107,15 @@ pub fn main(root: &Path, args: &[String]) -> u8 {
     let cases = target.join("debug/cpl-cases");
     let mut tried = 0;
     let mut shows = |sha: &str| -> Option<bool> {
-        let bin = crate::perfdiff::rev_binary(root, sha, "cpl-harness", None)?;
+        let revision = crate::perfdiff::rev_binary(root, sha, "cpl-harness", None)?;
         tried += 1;
         let mut cmd = std::process::Command::new(&cases);
         cmd.arg("shows")
             .arg(&file)
             .args(&finding)
             .arg("--bin")
-            .arg(&bin);
-        let code = cmd
-            .current_dir(root.join("target/rev").join(sha))
-            .status()
-            .ok()?
-            .code();
+            .arg(&revision.bin);
+        let code = cmd.current_dir(&revision.tree).status().ok()?.code();
         match code {
             Some(0) => Some(false),
             Some(1) => Some(true),

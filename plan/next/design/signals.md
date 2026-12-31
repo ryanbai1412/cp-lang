@@ -318,7 +318,7 @@ fail a case instead of passing.
   `cpl_cases::reduce`, `cpl_cases::shows`). Not yet: the oracle-trap predicate, which waits for
   the ownership oracle (p1.7).
 - `xtask bisect FILE --good REV [--bad REV]` with `reduce`'s finding flags bisects the
-  first-parent commits, each built in its own worktree into the shared `target/rev-build` (one
+  first-parent commits, each built in the locked worktree `target/rev-build/tree` (one
   that doesn't build is skipped), into one `cpl-bisect/1` record: the first commit, or the range
   skips left open (built: `xtask/src/bisect.rs`, `cpl-cases shows`). `xtask bisect FILE --opt`
   with the same flags bisects `cpl-dev --opt-limit N` (only the optimizer's first N transforms,
@@ -350,7 +350,7 @@ Perf is debugged like a wrong result: one call names where the cost is and what 
   (`self_us`, `total_us`) at the database chokepoint, so a stage, a query or one key that got
   slow is found without a profiler. `xtask perf FILE` prints the top rows by self time
   (landed: `cpl-perf/1`, `--by key`, on a one-thread build; times from the timing sink rather
-  than log fields) and `--diff REV` compares two builds on the same file (landed: `cpl-perf-diff/1`, most own time gained first; REV builds in `target/rev/<sha>` into a shared `target/rev-build`, each build runs `--runs N` times and keeps a row's least time). Times are measured in the driver; stages
+  than log fields) and `--diff REV` compares two builds on the same file (landed: `cpl-perf-diff/1`, most own time gained first). REV builds and runs in the locked worktree `target/rev-build/tree`. Each build runs `--runs N` times and keeps a row's least time. Times are measured in the driver; stages
   read no clocks (the sink stamps events).
 - **Generated code:** per fn, counts of what lowering and the optimizer inserted or kept (copies,
   bounds checks, allocations, calls not inlined), from the same chokepoints as the events
@@ -546,4 +546,3 @@ topic enum, `fs::write` ban and random-filter equivalence test (4.2, 8); rotatin
   crate (`plan/next/clippy-stage.toml`), with `xtask arch` checking each copy matches.
 - Run identity (6b311044a) and stale-binary refusal (1d1ff7029) were per-binary; identity here
   extends them to every artifact and every consumer.
-

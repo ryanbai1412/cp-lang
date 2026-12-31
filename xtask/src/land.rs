@@ -246,11 +246,11 @@ fn bad_subjects(areas: &[String], log: &str) -> Vec<String> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use std::path::Path;
     use std::process::Command;
 
-    fn git(dir: &Path, args: &[&str]) -> bool {
+    pub(crate) fn git(dir: &Path, args: &[&str]) -> bool {
         let who = [
             ("GIT_AUTHOR_NAME", "t"),
             ("GIT_AUTHOR_EMAIL", "t@t"),

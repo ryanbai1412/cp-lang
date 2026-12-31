@@ -1,8 +1,8 @@
 //! `cargo xtask perf FILE --diff REV [--by stage|query|key] [--run [--input F]] [--runs N] [--limit N] [--text]
 //! [--release]`:
 //! FILE's compile time on REV's build against this checkout's (signals.md 7a), one
-//! `cpl-perf-diff/1` record per row, the most own time gained first. REV builds in its own
-//! worktree (`target/rev/<sha>`) into one shared `target/rev-build`, so another REV rebuilds
+//! `cpl-perf-diff/1` record per row, the most own time gained first. Revisions build in one
+//! isolated worktree (`target/rev-build/tree`), so another REV rebuilds
 //! incrementally. Each build runs N times (default 3) and a row keeps its least time, which
 //! takes out most load noise. `--release` times both on [`OPTIMIZED`] builds.
 use std::collections::BTreeMap;
@@ -77,12 +77,10 @@ pub fn main(root: &Path, args: &[String]) -> u8 {
         eprintln!("perf: {rev}'s cpl-driver doesn't build (see the cargo output above)");
         return 1;
     };
-    let wt = root.join("target/rev").join(sha);
-    let timings = (
-        timed(&base, &wt, &file, (by, &run), runs),
-        timed(&head, root, &file, (by, &run), runs),
-    );
-    let (old, new) = match timings {
+    let old = timed(&base.bin, &base.tree, &file, (by, &run), runs);
+    drop(base);
+    let new = timed(&head, root, &file, (by, &run), runs);
+    let (old, new) = match (old, new) {
         (Ok(old), Ok(new)) => (old, new),
         (Err(why), _) => {
             eprintln!("perf: {rev}'s build gave no rows: {why}");
@@ -136,30 +134,37 @@ fn out_dir(profile: Option<&str>) -> &str {
     }
 }
 
-/// REV's `bin`, from a worktree at `target/rev/<sha>` made once, frozen at
-/// `target/rev/<sha>/target/frozen/<sha>[-profile]/`. Every REV shares `target/rev-build` so it
-/// rebuilds incrementally; a lock on it spans the build and the copy, so a concurrent bisect or
-/// `perf --diff` can't swap another REV's binary in between.
-pub fn rev_binary(root: &Path, sha: &str, bin: &str, profile: Option<&str>) -> Option<PathBuf> {
-    let build = root.join("target/rev-build");
-    std::fs::create_dir_all(&build).ok()?;
+/// Keep the checkout and its executable together until the caller finishes running it.
+pub struct Revision {
+    pub tree: PathBuf,
+    pub bin: PathBuf,
+    _lock: std::fs::File,
+}
+
+/// Cargo can reuse a previous checkout's absolute include paths when different
+/// worktrees share a target. Keep the source path stable across revision changes.
+pub fn rev_binary(root: &Path, sha: &str, bin: &str, profile: Option<&str>) -> Option<Revision> {
+    let dir = root.join("target/rev-build");
+    std::fs::create_dir_all(&dir).ok()?;
     let lock = crate::artifact::open(root.join("target/rev-build.lock")).ok()?;
     lock.lock().ok()?;
-    let wt = root.join("target/rev").join(sha);
-    if !wt.join("Cargo.toml").exists() {
-        let path = wt.to_string_lossy();
+    let tree = dir.join("tree");
+    if tree.join(".git").is_file() {
+        crate::output(&tree, "git", &["checkout", "-q", "--detach", sha])?;
+    } else {
+        let path = tree.to_string_lossy();
         crate::output(
             root,
             "git",
             &["worktree", "add", "-q", "--detach", &path, sha],
         )?;
     }
-    let made = built(root, &wt, bin, Some(&build), profile)?;
-    let label = profile.map_or(sha.to_string(), |p| format!("{sha}-{p}"));
-    let kept = wt.join("target/frozen").join(label).join(bin);
-    std::fs::create_dir_all(kept.parent()?).ok()?;
-    std::fs::copy(&made, &kept).ok()?;
-    Some(kept)
+    let bin = built(root, &tree, bin, Some(&tree.join("target")), profile)?;
+    Some(Revision {
+        tree,
+        bin,
+        _lock: lock,
+    })
 }
 
 /// Each row's least own and total time over `runs` runs of `bin perf FILE --by BY`, run in
@@ -320,6 +325,41 @@ fn print(rows: &[Change], sha: &str, by: &str, limit: usize, text: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn revision_builds_read_the_selected_checkout() {
+        use crate::land::tests::git;
+        let root = std::env::temp_dir().join(format!("xtask-rev-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        assert!(git(&root, &["init", "-q"]));
+        let put = |name: &str, text: &str| crate::artifact::write(root.join(name), text).unwrap();
+        put(
+            "Cargo.toml",
+            "[package]\nname='cpl-cases-bin'\nversion='0.1.0'\nedition='2021'\n",
+        );
+        put(
+            "src/main.rs",
+            r#"fn main() { print!("{}", include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/value"))); }"#,
+        );
+        for value in ["first", "second"] {
+            put("value", value);
+            assert!(git(&root, &["add", "."]));
+            assert!(git(&root, &["commit", "-q", "-m", value]));
+        }
+        let sha = |rev| crate::output(&root, "git", &["rev-parse", rev]).unwrap();
+        for (rev, expected) in [("HEAD^", "first"), ("HEAD", "second"), ("HEAD^", "first")] {
+            let build = rev_binary(&root, sha(rev).trim(), "cpl-cases-bin", None).unwrap();
+            let lock = std::fs::File::open(root.join("target/rev-build.lock")).unwrap();
+            assert!(matches!(
+                lock.try_lock(),
+                Err(std::fs::TryLockError::WouldBlock)
+            ));
+            let printed = crate::output(&build.tree, build.bin.to_str().unwrap(), &[]).unwrap();
+            assert_eq!(printed, expected);
+        }
+        std::fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn a_profile_s_binary_is_in_its_own_folder() {
