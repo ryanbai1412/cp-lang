@@ -72,9 +72,12 @@ the instance. A set's contents come from its key with no job:
 
 `grown` is a least fixpoint, from empty: of what a key's body adds to each of its sets and its
 result's, or of what is put in a global. A call whose arguments hold what it adds (a search's
-callback set) reads its own guess the same way. Fixpoints nest only where keys reach each
-other back; an answer that read an outer guess is kept for that round only (`Linker::fix`).
-A set that holds itself is an error, as before. A fn value's representation is the union of
+callback set) reads its own guess the same way. Fixpoints are solved top-down
+(`Linker::fix`): each answer notes the answers that read it, and when it grows only those are
+solved again, when next read, so a cycle is iterated where it changes and nowhere else
+(SeqFold: 10k steps, where restarting each nested fixpoint took 750k). A set read inside a
+closure key it holds, whose answer grows to hold what it held, holds itself: an error, as
+before. A fn value's representation is the union of
 its members' captures (`Layouts`), all known from the key, so no boxing.
 
 Tried against names (core-plan 5's first rule: a name `Added(callee key, slot)`, with `Back`

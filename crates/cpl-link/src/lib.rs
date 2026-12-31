@@ -51,8 +51,11 @@ impl<'a> Linker<'a> {
 #[derive(Default)]
 struct Caches {
     taken: Taken,
-    /// Each key's sets as its body grows them, what a call adds and a global's (`sets`).
+    /// Each key's sets as its body grows them, what a call adds and a global's (`sets`): the
+    /// answer so far, final where settled; and the answers that read each.
     grown: BTreeMap<sets::Pend, Vec<CSet>>,
+    settled: BTreeSet<sets::Pend>,
+    readers: BTreeMap<sets::Pend, BTreeSet<sets::Pend>>,
     shapes: Shapes,
     named: BTreeMap<FuncKey, BTreeSet<usize>>,
     /// The consts each generic body reads, and each const's type.
@@ -90,15 +93,10 @@ struct Making {
     callees: Vec<InstKey>,
     callee_at: BTreeMap<InstKey, usize>,
     consts: Vec<cpl_base::ids::ItemNo>,
-    /// What is growing to a fixpoint, innermost last, with its guess so far, and the
-    /// outermost of them a guess was read from (`Linker::fix`).
-    pending: Vec<sets::Pending>,
-    low: usize,
+    /// The fixpoints being solved, innermost last (`Linker::fix`).
+    solving: Vec<sets::Solving>,
     /// How many closure keys deep the set being read is.
     nest: usize,
-    /// Answers made on a guess, and how many answers were made so far.
-    tentative: BTreeMap<sets::Pend, sets::Tentative>,
-    made: u64,
     /// The lambdas whose named sets are being read, so one met inside itself keeps all.
     named_busy: BTreeSet<FuncKey>,
     /// The closures whose captures are being read, so one met inside itself is not entered.
@@ -122,10 +120,7 @@ impl Making {
             callees: Vec::new(),
             callee_at: BTreeMap::new(),
             consts: Vec::new(),
-            pending: Vec::new(),
-            tentative: BTreeMap::new(),
-            made: 0,
-            low: usize::MAX,
+            solving: Vec::new(),
             nest: 0,
             named_busy: BTreeSet::new(),
             captures_busy: BTreeSet::new(),

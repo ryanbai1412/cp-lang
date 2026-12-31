@@ -11,23 +11,12 @@ pub(super) enum Of {
     Own,
 }
 
-/// A fixpoint being grown (`Linker::fix`): its guess so far, and the count of answers
-/// made when it began, so those made on its guess are known.
-pub(super) struct Pending {
+/// A fixpoint being solved (`Linker::fix`): how many closure keys deep it began, and
+/// whether a key that deep or deeper read it: the set holds itself.
+pub(super) struct Solving {
     at: Pend,
-    guess: Vec<CSet>,
-    from: u64,
-    /// How many closure keys deep it began, and whether a key that deep or deeper read it:
-    /// the set holds itself.
     nest: usize,
     held: bool,
-}
-/// An answer that read the guess of a fixpoint still growing, the outermost one it read,
-/// and when it was made.
-pub(super) struct Tentative {
-    sets: Vec<CSet>,
-    low: usize,
-    made: u64,
 }
 
 /// What link grows to a least fixpoint: a key's sets, or what a call adds under the env
@@ -169,7 +158,7 @@ impl Linker<'_> {
         let n = self.v.decls.n_sets(decl) + self.v.decls.n_ret_sets(decl);
         let at = Pend::Grow(k.clone(), of);
         self.fix(at.clone(), n, &mut |l: &mut Self| {
-            let was = l.guess(&at);
+            let was = l.answer(&at, n);
             let mut sets = match of {
                 Of::Callee => k.sets.clone(),
                 Of::Own => Vec::new(),
@@ -189,97 +178,80 @@ impl Linker<'_> {
                 .collect()
         })
     }
-    /// The guess so far for `at`, which is growing.
-    fn guess(&self, at: &Pend) -> Vec<CSet> {
-        (self.making.pending.iter())
-            .find(|p| p.at == *at)
-            .map_or_else(Vec::new, |p| p.guess.clone())
-    }
-    /// The least fixpoint of `step` for `at`, from `n` empty sets. What `step` reads of a
-    /// set still growing is its guess; an answer that read a guess from outside it is kept
-    /// only until that guess grows, so each round of a cycle grows each of its sets once.
-    /// A set that holds itself is an error.
+    /// The fixpoint of `step` for `at`, from `n` empty sets, solved top-down: each answer
+    /// notes the answers that read it, and when it grows only those are solved again, when
+    /// next read. A cycle reads its own answer so far and is iterated where it changes. A set
+    /// that holds itself is an error.
     fn fix(
         &mut self,
         at: Pend,
         n: usize,
         step: &mut dyn FnMut(&mut Self) -> Vec<CSet>,
     ) -> Vec<CSet> {
-        if let Some(v) = self.cache.grown.get(&at) {
-            return v.clone();
+        if let Some(r) = self.making.solving.last() {
+            let r = r.at.clone();
+            self.cache.readers.entry(at.clone()).or_default().insert(r);
         }
-        if let Some(d) = self.making.pending.iter().position(|p| p.at == at) {
-            self.read_inside(d);
-            self.making.low = self.making.low.min(d);
-            return self.making.pending[d].guess.clone();
+        if let Some(d) = self.making.solving.iter().position(|s| s.at == at) {
+            let nest = self.making.nest;
+            let s = &mut self.making.solving[d];
+            s.held |= nest > s.nest;
+            return self.answer(&at, n);
         }
-        if let Some(t) = self.making.tentative.get(&at) {
-            let (low, sets) = (t.low, t.sets.clone());
-            self.read_inside(low);
-            self.making.low = self.making.low.min(low);
-            return sets;
+        if self.cache.settled.contains(&at) {
+            return self.answer(&at, n);
         }
-        let me = self.making.pending.len();
-        self.making.pending.push(Pending {
+        self.making.solving.push(Solving {
             at: at.clone(),
-            guess: vec![CSet::default(); n],
-            from: self.making.made,
             nest: self.making.nest,
             held: false,
         });
-        let outer = std::mem::replace(&mut self.making.low, usize::MAX);
-        let mut low = usize::MAX;
-        let sets = loop {
-            self.making.low = usize::MAX;
-            let was = self.making.pending[me].guess.clone();
+        loop {
+            self.cache.settled.insert(at.clone());
+            let was = self.answer(&at, n);
+            let of = match &at {
+                Pend::Grow(..) => "grow",
+                Pend::Call(..) => "call",
+                Pend::Global(..) => "global",
+            };
+            let log = self.v.bodies.log();
+            cpl_base::ev!(log, Link, Trace, "sets.step", of = of);
             let now = step(self);
-            low = low.min(self.making.low);
             if now == was {
-                break now;
-            }
-            if self.making.pending[me].held {
-                self.errors.push(Msg::internal(SELF_HOLDING.to_string()));
-                break now;
-            }
-            // What was grown on the old guess is stale.
-            let from = self.making.pending[me].from;
-            self.making.tentative.retain(|_, t| t.made <= from);
-            self.making.pending[me].guess = now;
-        };
-        let from = self.making.pending.pop().map_or(0, |p| p.from);
-        self.making.made += 1;
-        let made = self.making.made;
-        match low < me {
-            true => {
-                self.making.low = outer.min(low);
-                let t = Tentative {
-                    sets: sets.clone(),
-                    low,
-                    made,
-                };
-                self.making.tentative.insert(at, t);
-            }
-            false => {
-                self.making.low = outer;
-                // A cycle closed here: what grew inside it is its answer too.
-                let done: Vec<Pend> = (self.making.tentative.iter())
-                    .filter(|(_, t)| t.made > from)
-                    .map(|(p, _)| p.clone())
-                    .collect();
-                for p in done {
-                    if let Some(t) = self.making.tentative.remove(&p) {
-                        self.cache.grown.insert(p, t.sets);
-                    }
+                // A read answer that grew while `step` ran unsettled this one: once more.
+                match self.cache.settled.contains(&at) {
+                    true => break,
+                    false => continue,
                 }
-                self.cache.grown.insert(at, sets.clone());
+            }
+            // Read inside a closure key it holds, a set that grows to hold what it held is
+            // one that holds itself; one that only grew around its own key converges.
+            let held = self.making.solving.last().is_some_and(|s| s.held);
+            let holds_itself = held && (holds(&now, &was) || depth(&now) > DEEPEST);
+            self.cache.grown.insert(at.clone(), now);
+            self.unsettle(&at);
+            if holds_itself {
+                self.errors.push(Msg::internal(SELF_HOLDING.to_string()));
+                self.cache.settled.insert(at.clone());
+                break;
             }
         }
-        sets
+        self.making.solving.pop();
+        self.answer(&at, n)
     }
-    /// Fixpoint `d`'s guess is read here: inside a closure key it holds, it holds itself.
-    fn read_inside(&mut self, d: usize) {
-        if let Some(p) = self.making.pending.get_mut(d) {
-            p.held |= self.making.nest > p.nest;
+    /// `at`'s answer so far: `n` empty sets before its first.
+    fn answer(&self, at: &Pend, n: usize) -> Vec<CSet> {
+        (self.cache.grown.get(at).cloned()).unwrap_or_else(|| vec![CSet::default(); n])
+    }
+    /// `at` grew: every answer that read it, and those that read them, is solved again.
+    fn unsettle(&mut self, at: &Pend) {
+        let mut work = vec![at.clone()];
+        while let Some(x) = work.pop() {
+            for r in self.cache.readers.remove(&x).unwrap_or_default() {
+                if self.cache.settled.remove(&r) {
+                    work.push(r);
+                }
+            }
         }
     }
     /// A closed fn's sets: what its own body puts in each.
@@ -337,6 +309,24 @@ fn sets_in(t: &CTy, out: &mut BTreeSet<CSet>) {
         CTy::Clo(k) => sets_in_key(k, out),
         _ => {}
     }
+}
+/// How deep closure keys nest in sets: past `DEEPEST`, only a set that holds itself, which
+/// grows a key deeper each round, reaches.
+const DEEPEST: usize = 64;
+fn depth(sets: &[CSet]) -> usize {
+    (sets.iter().flatten())
+        .map(|k| 1 + depth(&k.sets))
+        .max()
+        .unwrap_or(0)
+}
+/// Whether a key inside `now` holds one of the sets `was` holds: each answer of a set that
+/// holds itself holds the one before it.
+fn holds(now: &[CSet], was: &[CSet]) -> bool {
+    let mut inside = BTreeSet::new();
+    now.iter()
+        .flatten()
+        .for_each(|k| sets_in_key(k, &mut inside));
+    was.iter().any(|w| !w.is_empty() && inside.contains(w))
 }
 fn sets_in_key(k: &InstKey, out: &mut BTreeSet<CSet>) {
     k.targs.iter().for_each(|t| sets_in(t, out));

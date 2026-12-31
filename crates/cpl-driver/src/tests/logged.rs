@@ -333,3 +333,34 @@ fn link_never_runs_on_a_program_with_errors() {
     let (built, events) = linked(&format!("{clean}var n: Int = \"one\"\n"));
     assert_eq!((built, events), (false, 0), "broken");
 }
+
+/// Closure sets are solved again only where an answer they read grew, so sets that read one
+/// another down many calls link in steps near their count, not in rounds that multiply down
+/// the calls: `SeqFold` took 750k steps and 17 s to link when each fixpoint restarted.
+#[test]
+fn slow_closure_sets_solve_each_only_where_what_it_read_grew() {
+    use cpl_base::log::{Event, Level, Sink, Topic};
+    #[derive(Default)]
+    struct Steps(Mutex<usize>);
+    impl Sink for Steps {
+        fn on(&self, topic: Topic, _: Level, _: Option<&str>) -> bool {
+            topic == Topic::Link
+        }
+        fn wants(&self, topic: Topic, _: Level) -> bool {
+            topic == Topic::Link
+        }
+        fn emit(&self, e: &Event<'_>) {
+            if e.what == "sets.step" {
+                *self.0.lock().unwrap() += 1;
+            }
+        }
+    }
+    let path = "../../spec/conformance/std-lazy/seq-fold-bulk-edits-match-brute.cp";
+    let src = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(path));
+    let steps = Arc::new(Steps::default());
+    let s = Opened::logged(&src.unwrap(), steps.clone());
+    assert!(s.program().is_ok());
+    let steps = *steps.0.lock().unwrap();
+    eprintln!("sets.step {steps}");
+    assert!(steps < 20_000, "{steps} steps");
+}
