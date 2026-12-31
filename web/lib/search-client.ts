@@ -66,11 +66,15 @@ export function searchClient(fetchIndex: () => Promise<unknown> = async () => (a
         else if (hits.length < PER_PAGE) hits.push(hit);
         if (hits.length > PER_PAGE) hits.pop();
       }
-      // At equal score a std reference page, which holds the item, outranks a spec or guide page
-      // that lists or mentions it (the inventory names every alias, so it matches every one).
-      const std = (id: string) => (url.get(id)?.startsWith('/docs/ref/std/') ? 1 : 0);
+      // At equal score the std and guide pages that hold or teach an item come before the spec,
+      // and the spec's library pages last: they list std's items by what they are called
+      // elsewhere, so the inventory matches every alias.
+      const lists = (id: string) => {
+        const u = url.get(id) ?? '';
+        return u.startsWith('/docs/ref/lib/') ? 2 : u.startsWith('/docs/ref/std/') || u.startsWith('/docs/guides/') ? 0 : 1;
+      };
       const ranked = [...pages]
-        .sort(([a], [b]) => (score.get(b) ?? 0) - (score.get(a) ?? 0) || std(b) - std(a))
+        .sort(([a], [b]) => (score.get(b) ?? 0) - (score.get(a) ?? 0) || lists(a) - lists(b))
         .slice(0, PAGES);
       return ranked.flatMap(([id, hits]) => {
         const page = getByID(d, id) as unknown as Hit | undefined;

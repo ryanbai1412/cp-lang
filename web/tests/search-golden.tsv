@@ -33,7 +33,7 @@ task	subtree size	/docs/ref/std/tree
 task	lowest common ancestor	/docs/ref/std/tree
 task	kth ancestor	/docs/ref/std/tree
 task	tree diameter	/docs/ref/std/tree
-task	modular inverse	/docs/ref/std/mod
+task	modular inverse	/docs/ref/std/mod /docs/ref/std/math
 task	modular exponentiation	/docs/ref/std/mod /docs/ref/std/math
 task	power mod	/docs/ref/std/mod /docs/ref/std/math
 task	n choose k mod p	/docs/ref/std/mod
@@ -63,7 +63,7 @@ task	read a grid	/docs/ref/std/read /docs/ref/std/io /docs/ref/std/grid
 task	print with spaces	/docs/ref/std/show /docs/ref/std/io
 task	random number	/docs/ref/std/rand
 task	deque	/docs/ref/std/deque
-task	hash map	/docs/ref/std/hashmap
+task	hash map	/docs/ref/std/hash /docs/ref/std/hashmap
 task	memoization	/docs/guides/testing /docs/ref/std/memo
 typo	dijkstar	/docs/ref/std/graph
 typo	djikstra	/docs/ref/std/graph

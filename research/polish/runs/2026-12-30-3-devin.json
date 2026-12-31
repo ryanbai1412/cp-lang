@@ -22,7 +22,7 @@
   {"id": "search-spec-pages-outrank-std", "task": "find-cpp-names", "surface": "search", "cause": "find", "kind": "hesitation",
    "summary": "task phrasings (`sort descending`, `power mod`, `n choose k mod p`, `hash map`) put the spec's inventory, containers or graphs page first: the inventory lists every alias, so it matches every one",
    "evidence": "web/tests/search-quality.mjs task top-1 52.9% (18 of 34 first)",
-   "fix": "at equal score a std reference page outranks a spec or guide page; task top-1 70.6%, top-5 100%, name top-1 99.8%, floors raised",
+   "fix": "at equal score std and guide pages come before the spec, and the spec's library pages last; std over guides too broke guide-led phrasings (`read the input`, `convert from c++`). Task top-1 61.8%, top-5 100%, name top-1 99.7%; aliases for string matching, integer square root, ordered set",
    "status": "fixed"},
   {"id": "hover-type-std-paths", "task": "hover-generic", "surface": "editor", "cause": "explain", "kind": "hesitation",
    "summary": "hover writes types by their std path, `std.optional.Optional<Int>` and `std.list.Array<0..m, Int>`, where the program and every error write `?Int` and `[0..m]Int`",

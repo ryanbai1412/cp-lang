@@ -82,7 +82,7 @@ the loop is `research/polish/PROTOCOL.md`. Each cause is one general fix.
 | `playground-format` | fixed | Format button in the runner toolbar, same action as Shift+Alt+F; checked by editor-parity |
 | `ref-outline-bare-impl-headings` | fixed | an impl's heading is `impl Trait for Type` (site/R25); the purpose is said once, as the description (site/R22) |
 | `return-type-not-link` | fixed | gen-ref adds a returns row; std types in parameter and return types link to their entries (site/R24) |
-| `search-spec-pages-outrank-std` | fixed | at equal score a std reference page outranks a spec or guide page; task top-1 70.6%, top-5 100%, name top-1 99.8%, floors raised |
+| `search-spec-pages-outrank-std` | fixed | at equal score std and guide pages come before the spec, and the spec's library pages last; std over guides too broke guide-led phrasings (`read the input`, `convert from c++`). Task top-1 61.8%, top-5 100%, name top-1 99.7%; aliases for string matching, integer square root, ordered set |
 | `search-typos-find-nothing` | fixed | a query word no page holds is split into two that pages hold (prefixsum: prefix sum) or respelled as the nearest indexed word (binery: binary, counting a swap as one edit), so the defining page ranks first; typo rows now 12 of 14 first and all in the top 3, scored by web/tests/search-quality.mjs |
 | `select-then-paren-wraps` | fixed | closeBrackets in the shared editor: ( [ " wrap a selection and close themselves; checked by editor-parity |
 | `topo-coalesce` | decision | plan/QUESTIONS.md: what does `topo` give on a cycle? |

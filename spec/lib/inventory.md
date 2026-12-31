@@ -141,10 +141,13 @@ for any of these finds the std item on the right.
 | Algorithm | `mo's algorithm`, `mo` | `Sweep` |
 | Algorithm | `kmp`, `knuth morris pratt`, `failure function` | `prefix_function(s)`, `KmpAutomaton` |
 | Algorithm | `z algorithm`, `z array` | `z_function(s)` |
+| Algorithm | `string matching`, `substring search`, `pattern search` | `find_all(s, pat)` |
 | Algorithm | `string hashing`, `polynomial hash` | `RollingHash` |
 | Algorithm | `longest palindrome`, `palindromic substrings`, `manacher's algorithm` | `manacher(s)`, `Palindromes` |
 | Algorithm | `aho-corasick`, `multiple pattern matching`, `dictionary matching` | `AhoCorasick` |
 | Algorithm | `prefix tree` | `Trie` |
+| Algorithm | `integer square root` | `isqrt(n)` |
+| Algorithm | `ordered set`, `sorted set` | `SortedSet` |
 | Algorithm | `sam` | `SuffixAutomaton` |
 | Algorithm | `convex hull trick`, `cht`, `li chao tree` | `LiChao`, `LineContainer` |
 | Algorithm | `convex hull`, `graham scan`, `monotone chain` | `convex_hull(pts)` |
