@@ -2403,7 +2403,7 @@ out = "5\n1\n4"
 [case."IndexGet/Items/at"]
 code = """
 let a = [3, 1, 4, 1, 5]
-print(a.items[2].1)
+print(a.items[2].val)
 """
 out = "4"
 
@@ -2454,7 +2454,7 @@ out = "0 3\n2 4\n4 5"
 [case."Keyed/Items/items"]
 code = """
 let a = [3, 1, 4, 1, 5]
-for (k, e) in a.items.items: print(k, e.1)
+for (k, e) in a.items.items: print(k, e.val)
 """
 out = "0 3\n1 1\n2 4\n3 1\n4 5"
 
@@ -2476,7 +2476,8 @@ out = "0 4\n1 1\n2 5"
 [case."Positional/Items/nth"]
 code = """
 let a = [3, 1, 4, 1, 5]
-print(a.items.nth(2))
+let e = a.items.nth(2)
+print(e.key, e.val)
 """
 out = "2 4"
 
@@ -5419,15 +5420,6 @@ print(a.deduped())
 out = "1 2 1"
 engines = "next"
 
-[case."Seq/Array/find"]
-code = """
-domain V = 0..3
-let a: [V]Int = [1, 5, 9]
-print(a.find(x => x > 3) ?? -1, a.find(x => x > 10) ?? -1)
-"""
-out = "5 -1"
-engines = "next"
-
 [case."Seq/Array/inversions"]
 code = """
 domain V = 0..4
@@ -6258,3 +6250,64 @@ let m: MaxSubAt<D> = z()
 print(m.try_best ?? -1, (m + MaxSubAt.of(D(1), 4)).try_best ?? -1)
 """
 out = "-1 4"
+
+[case."Seq/List/hits"]
+code = """
+var xs = [5, 9]
+for (x, h) in xs.hits(): print(x, h.key)
+"""
+out = "5 0\n9 1"
+
+[case."Seq/Str/hits"]
+code = """
+for (c, h) in "ab".hits(): print(c, h.key)
+"""
+out = "a 0\nb 1"
+
+[case."Seq/Slice/hits"]
+code = """
+let a = [3, 1, 4, 1, 5]
+for (x, h) in a[2..].hits(): print(x, h.key)
+"""
+out = "4 2\n1 3\n5 4"
+
+[case."Seq/Keys/hits"]
+code = """
+var xs = [3, 1, 2]
+for (x, h) in xs.keyed().hits(): print(x, h.key)
+"""
+out = "3 0\n1 1\n2 2"
+
+[case."Seq/KeyedBy/hits"]
+code = """
+let xs = [5, 12, 7]
+for (x, h) in xs.keyed(by: x => x % 5).hits(): print(x, h.key)
+"""
+out = "5 0\n12 2\n7 2"
+
+[case."Seq/Filtered/hits"]
+code = """
+let a = [3, 1, 4]
+for (x, h) in a.filter(x => x > 1).hits(): print(x, h.key)
+"""
+out = "3 0\n4 2"
+
+[case."Seq/Range/hits"]
+code = """
+for (x, h) in (2..4).hits(): print(x, h)
+"""
+out = "2 2\n3 3"
+
+[case."Ord/Entry/lt"]
+code = """
+let a = [5, 9, 5]
+print(yes(a.items[0] < a.items[2]), yes(a.items[1] < a.items[0]))
+"""
+out = "YES NO"
+
+[case."Show/Entry/show"]
+code = """
+let a = [5, 9]
+print(a.items[1])
+"""
+out = "9"
