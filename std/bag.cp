@@ -316,8 +316,9 @@ pub struct SortedBag<K: Ord + Clone>:
     /// example: `var b = SortedBag.of([1, 3, 3, 5, 7]); b.drain_range(3..6).collect() == [3, 3, 5] and b.to_list() == [1, 7]`
     pub fn drain_range(mut self, r: Bounds<K>) -> yields K:
         while let x = self.range_first(r.lo, r.hi, r.hi_in):
-            let _ = self.remove(x)
-            yield x
+            let k = x.clone()
+            let _ = self.remove(k)
+            yield k
 
     /// Remove and return one copy of the largest element, or `None` when empty.
     ///
@@ -365,7 +366,8 @@ pub struct SortedBag<K: Ord + Clone>:
     /// empty: `let b = SortedBag.of([1, 5]); b.range(2..5).len == 0`
     /// traps: never
     /// example: `SortedBag.of([1, 3, 3, 7]).range(2..=7).len == 3`
-    pub fn range(self, r: Bounds<K>) -> lends SortedRange<K> = SortedRange(self, r.lo, r.hi, r.hi_in)
+    pub fn range(self, r: Bounds<K>) -> lends SortedRange<K> =
+        SortedRange(self, r.lo.clone(), r.hi.clone(), r.hi_in)
 
     fn range_first(self, lo: ?K, hi: ?K, hi_inc: Bool) -> lends ?K:
         let s = if let a = lo: self.ge(a, true) else: self.edge(false)
@@ -1813,7 +1815,7 @@ pub struct SortedMap<K: Ord + Clone, V>:
     /// traps: never
     /// example: `var m: SortedMap<Str, Int> = SortedMap(); m.set("ant", 1); m.set("bee", 2); m.set("cat", 3); m.range("b"..).each().collect() == [("bee", 2), ("cat", 3)]`
     pub fn range(self, r: Bounds<K>) -> lends SortedMapRange<K, V> =
-        SortedMapRange(self, r.lo, r.hi, r.hi_in)
+        SortedMapRange(self, r.lo.clone(), r.hi.clone(), r.hi_in)
 
     /// Yield `(key, val)` pairs in descending key order.
     ///
