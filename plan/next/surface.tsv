@@ -178,6 +178,7 @@ crates/cpl-driver/src/docs.rs	use cpl_syntax::doc::{Example, Facts}
 crates/cpl-driver/src/dump.rs	struct Built
 crates/cpl-driver/src/dump.rs	struct Dumped
 crates/cpl-driver/src/dump.rs	type Passes
+crates/cpl-driver/src/foreign.rs	use cpl_std::inventory::Foreign
 crates/cpl-driver/src/front.rs	fn load
 crates/cpl-driver/src/front.rs	fn load_std
 crates/cpl-driver/src/front.rs	fn set_std
@@ -283,19 +284,18 @@ crates/cpl-driver/src/host.rs	use crate::docs::{
 crates/cpl-driver/src/host.rs	use crate::dump::{Built, Dumped, Passes}
 crates/cpl-driver/src/host.rs	use crate::front::{preload_std, std_text_hash, Unloaded}
 crates/cpl-driver/src/host.rs	use crate::front::{std_artifact, Unwritten}
-crates/cpl-driver/src/host.rs	use crate::index::{Binding, Index, Indexed, Offer, OfferKind, Shown, Standing}
+crates/cpl-driver/src/host.rs	use crate::index::{Binding, Foreign, Index, Indexed, Offer, OfferKind, Shown, Standing}
 crates/cpl-driver/src/host.rs	use crate::linked::BuildKey
 crates/cpl-driver/src/host.rs	use crate::program::{Grown, Program, Verdict}
 crates/cpl-driver/src/host.rs	use crate::runs::{Sliced, Stop}
 crates/cpl-driver/src/host.rs	use crate::view::Unit
 crates/cpl-driver/src/host.rs	use crate::{Diag, IrStage}
 crates/cpl-driver/src/index.rs	enum Binding
-crates/cpl-driver/src/index.rs	enum OfferKind
-crates/cpl-driver/src/index.rs	enum Standing
 crates/cpl-driver/src/index.rs	struct Index
 crates/cpl-driver/src/index.rs	struct Indexed
-crates/cpl-driver/src/index.rs	struct Offer
 crates/cpl-driver/src/index.rs	struct Shown
+crates/cpl-driver/src/index.rs	use crate::foreign::Foreign
+crates/cpl-driver/src/index.rs	use crate::offer::{Offer, OfferKind, Standing}
 crates/cpl-driver/src/interact.rs	fn judged
 crates/cpl-driver/src/interact.rs	fn verdict
 crates/cpl-driver/src/interact.rs	struct Ruling
@@ -358,6 +358,9 @@ crates/cpl-driver/src/linked/own_check.rs	struct OwnGroup
 crates/cpl-driver/src/linked/own_check.rs	struct OwnItems
 crates/cpl-driver/src/linked/own_check.rs	struct Sets
 crates/cpl-driver/src/linked/reach.rs	struct CheckReach
+crates/cpl-driver/src/offer.rs	enum OfferKind
+crates/cpl-driver/src/offer.rs	enum Standing
+crates/cpl-driver/src/offer.rs	struct Offer
 crates/cpl-driver/src/program.rs	enum Verdict
 crates/cpl-driver/src/program.rs	struct Grown
 crates/cpl-driver/src/program.rs	struct Program

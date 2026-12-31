@@ -33,6 +33,9 @@ pub struct Completion {
     pub docs: Option<String>,
     /// The doc in parts, for a client that lays out a row's cost and gloss and a card.
     pub card: Option<crate::Card>,
+    /// What another library calls it, when that name is what the typed text matched:
+    /// `lower_b` offers `first_ge` and says `C++ lower_bound`.
+    pub alias: Option<host::Foreign>,
     /// Its rank, from 0: the items come in this order.
     pub sort: u32,
 }
@@ -202,7 +205,8 @@ fn bare(root: &crate::Tree, text: &str, index: &host::Index, range: Span) -> Com
         .get(range.start as usize..range.end as usize)
         .unwrap_or("");
     let import = (index.importable.iter())
-        .filter(|(o, _)| takes(o.kind) && !local.contains(&*o.name) && imports_for(typed, &o.name));
+        .filter(|(o, _)| takes(o.kind) && !local.contains(&*o.name))
+        .filter(|(o, _)| imports_for(typed, &o.name) || alias(typed, o.foreign).is_some());
     candidates.extend(import.map(|(o, module)| Candidate {
         later: later(o.kind),
         import: Some(module),
@@ -257,6 +261,8 @@ pub(crate) struct Candidate<'a> {
     /// The std module a name outside the view comes from: it ranks after every name in the
     /// view that matches as well, and brings its `use` line.
     pub(crate) import: Option<&'a str>,
+    /// What other libraries call it: typing one offers it.
+    pub(crate) foreign: &'a [host::Foreign],
 }
 
 impl<'a> Candidate<'a> {
@@ -272,6 +278,7 @@ impl<'a> Candidate<'a> {
             fit: host::TypeFit::Open,
             later: false,
             import: None,
+            foreign: &[],
         }
     }
 
@@ -288,6 +295,7 @@ impl<'a> Candidate<'a> {
             fit: o.fit,
             later: false,
             import: None,
+            foreign: o.foreign,
         }
     }
 }
@@ -343,18 +351,23 @@ fn binder(decl: &host::DeclKey) -> Option<(&str, CompletionKind, bool)> {
 }
 
 /// The candidates that match the text in `range`, ranked, each inserted over `range`.
-pub(crate) fn ranked(text: &str, range: Span, candidates: Vec<Candidate<'_>>) -> Completions {
+pub(crate) fn ranked<'a>(text: &str, range: Span, candidates: Vec<Candidate<'a>>) -> Completions {
     let Some(prefix) = text.get(range.start as usize..range.end as usize) else {
         return Completions::default();
     };
-    let mut fits: Vec<_> = (candidates.into_iter())
-        .filter_map(|c| Some((fit(prefix, c.name)?, c)))
-        .collect();
-    fits.sort_by_key(|(fit, c)| {
+    // A foreign name ranks as if it were the name, after a real name that matches as well; a
+    // name that only holds the typed letters in order gives way to it.
+    let matched = |c: Candidate<'a>| match (fit(prefix, c.name), alias(prefix, c.foreign)) {
+        (None | Some(Fit::Subsequence), Some(a)) => Some((Fit::CaselessPrefix, Some(a), c)),
+        (fit, _) => Some((fit?, None, c)),
+    };
+    let mut fits: Vec<_> = candidates.into_iter().filter_map(matched).collect();
+    fits.sort_by_key(|(fit, alias, c)| {
         let common = c.standing == host::Standing::Common;
         let fits = c.fit == host::TypeFit::Fits;
         (
             *fit,
+            alias.is_some(),
             c.import.is_some(),
             c.later,
             common,
@@ -368,7 +381,8 @@ pub(crate) fn ranked(text: &str, range: Span, candidates: Vec<Candidate<'_>>) ->
     });
     let truncated = fits.len() > MAX_ITEMS;
     let items = (fits.into_iter().take(MAX_ITEMS).zip(0..))
-        .map(|((_, c), sort)| Completion {
+        .map(|((_, alias, c), sort)| Completion {
+            alias: alias.cloned(),
             label: c.name.to_string(),
             kind: c.kind,
             detail: match c.import {
@@ -413,6 +427,20 @@ fn gives(title: &str) -> Option<String> {
     Some(ty.trim().to_string())
 }
 
+/// The foreign name `typed` starts, from its second letter: its whole spelling or the part
+/// after its last `.` (`modPow` of `BigInteger.modPow`). A phrase is for search, not typing.
+fn alias<'a>(typed: &str, foreign: &'a [host::Foreign]) -> Option<&'a host::Foreign> {
+    let starts = |name: &str| {
+        let head = name.get(..typed.len());
+        head.is_some_and(|p| p.eq_ignore_ascii_case(typed))
+    };
+    let typable = |f: &&host::Foreign| {
+        let last = f.name.rsplit('.').next().unwrap_or(&f.name);
+        !f.name.contains(' ') && (starts(&f.name) || starts(last))
+    };
+    foreign.iter().filter(|_| typed.len() >= 2).find(typable)
+}
+
 fn fit(prefix: &str, label: &str) -> Option<Fit> {
     if label.starts_with(prefix) {
         return Some(Fit::Prefix);
@@ -428,6 +456,45 @@ fn fit(prefix: &str, label: &str) -> Option<Fit> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_foreign_name_offers_ours_from_its_second_letter() {
+        let foreign = |lib, name: &str| host::Foreign {
+            lib,
+            name: name.to_string(),
+        };
+        let names = [
+            foreign("C++", "lower_bound"),
+            foreign("Algorithm", "binary search"),
+            foreign("Java", "BigInteger.modPow"),
+        ];
+        let found = |typed| alias(typed, &names).map(|f| f.name.as_str());
+        assert_eq!(found("lower_b"), Some("lower_bound"));
+        assert_eq!(found("LOW"), Some("lower_bound"));
+        assert_eq!(found("l"), None, "one letter is too few");
+        assert_eq!(found("modP"), Some("BigInteger.modPow"));
+        assert_eq!(
+            found("bi"),
+            Some("BigInteger.modPow"),
+            "a phrase is never typed"
+        );
+        assert_eq!(found("bound"), None, "only from its start");
+        let ours = |name| Candidate {
+            foreign: &names,
+            ..Candidate::own(name, CompletionKind::Function, None)
+        };
+        let got = ranked(
+            "low",
+            Span::new(0, 3),
+            vec![ours("first_ge"), ours("slow_walk")],
+        );
+        let labels: Vec<_> = got.items.iter().map(|c| c.label.as_str()).collect();
+        assert_eq!(labels, ["first_ge", "slow_walk"]);
+        assert_eq!(got.items[0].alias.as_ref().map(|f| f.lib), Some("C++"));
+        assert_eq!(got.items[0].insert.1, "first_ge");
+        let real = ranked("fir", Span::new(0, 3), vec![ours("first_ge")]);
+        assert_eq!(real.items[0].alias, None, "its own name matched");
+    }
 
     #[test]
     fn a_head_gives_its_result_or_its_type() {
@@ -460,6 +527,7 @@ mod tests {
             fit: cpl_driver::host::TypeFit::Open,
             later: false,
             import: None,
+            foreign: &[],
         });
         let got = ranked("m", Span::new(0, 1), offered.collect());
         assert!(got.truncated);

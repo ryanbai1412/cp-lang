@@ -146,6 +146,16 @@
     },
     "Completion": {
       "properties": {
+        "alias": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Foreign"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "card": {
           "anyOf": [
             {
@@ -659,6 +669,21 @@
         "Comment"
       ],
       "type": "string"
+    },
+    "Foreign": {
+      "properties": {
+        "lib": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "lib",
+        "name"
+      ],
+      "type": "object"
     },
     "Highlight": {
       "properties": {
@@ -1251,6 +1276,6 @@
   "title": "cpl-api",
   "version": [
     1,
-    2
+    3
   ]
 }

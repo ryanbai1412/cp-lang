@@ -15,9 +15,9 @@
 //! (core.md §8); `cpl check --json` keeps its own shape (`cpl_diag::json`).
 use crate::{
     Card, CardParam, Change, Completion, CompletionKind, Completions, DeclKey, DeclRef, Depth,
-    Edit, Fact, Fold, FoldKind, Highlight, Hover, ItemPath, LimitKind, Limits, OutlineItem,
-    Related, RenameError, RunEnd, RunInput, RunResult, Signature, SignatureHelp, SymbolKind,
-    TokenKind, TokenMods, Use, UseKind,
+    Edit, Fact, Fold, FoldKind, Foreign, Highlight, Hover, ItemPath, LimitKind, Limits,
+    OutlineItem, Related, RenameError, RunEnd, RunInput, RunResult, Signature, SignatureHelp,
+    SymbolKind, TokenKind, TokenMods, Use, UseKind,
 };
 use cpl_diag::{FileId, Span};
 use cpl_json::Value;
@@ -27,7 +27,7 @@ use std::sync::Arc;
 
 /// The schema's version, `[major, minor]` on the wire: a change that only adds optional fields
 /// raises the minor, any other the major (core.md §8).
-pub const SCHEMA: (u32, u32) = (1, 2);
+pub const SCHEMA: (u32, u32) = (1, 3);
 
 /// Named types by name: what `$ref`s in a schema point at.
 pub type Defs = BTreeMap<String, Value>;
@@ -516,7 +516,8 @@ wire!(
         Trait,
     }
 );
-wire!(struct Completion { label, kind, detail, insert, edits, head, gives, docs, card, sort });
+wire!(struct Foreign { lib, name });
+wire!(struct Completion { label, kind, detail, insert, edits, head, gives, docs, card, alias, sort });
 wire!(struct Completions { items, truncated });
 wire!(struct Signature { label, params, docs, active_param });
 wire!(struct SignatureHelp { signatures, active_signature });

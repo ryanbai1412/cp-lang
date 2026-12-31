@@ -231,7 +231,7 @@ the call is on.
 ```rust
 pub struct Hover { pub range: Range, pub kind: HoverKind, pub title: String, pub ty: Option<String>, pub docs: Option<String>, pub card: Option<Card>, pub notes: Vec<String>, pub decl: Option<DeclRef> }
 pub struct Completions { pub items: Vec<Completion>, pub truncated: bool }   // filtered by prefix, at most 200
-pub struct Completion { pub label: String, pub kind: CompletionKind, pub detail: String, pub insert: TextEdit, pub edits: Vec<TextEdit>, pub head: Option<String>, pub gives: Option<String>, pub docs: Option<String>, pub card: Option<Card>, pub sort: u32 }
+pub struct Completion { pub label: String, pub kind: CompletionKind, pub detail: String, pub insert: TextEdit, pub edits: Vec<TextEdit>, pub head: Option<String>, pub gives: Option<String>, pub alias: Option<Foreign>, pub docs: Option<String>, pub card: Option<Card>, pub sort: u32 }
 pub struct SignatureHelp { pub signatures: Vec<Signature>, pub active_signature: u32, pub active_param: Option<u32> }
 pub struct Signature { pub label: String, pub params: Vec<Range>, pub docs: Option<String> }
 pub struct Use { pub file: FileId, pub range: Range, pub kind: UseKind }      // Decl | Read | Write

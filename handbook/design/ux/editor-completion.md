@@ -321,9 +321,12 @@ below prefix matches. Aliases rank as if the alias were the name, below an exact
 ## Gap from today (2026-12-31)
 
 Built: legal members, locals, module names, `use std.` modules and names, std auto-import
-after two letters, a detail string and first doc paragraph. Not built: cost badges, glosses,
-groups, aliases, expected-type postfix rows, named-argument rows, the hover card as side
-panel, snippets beyond a few, the error-receiver row, the loading state.
+after two letters; rows with the result type, the cost (`field · O(1)` for a field) and a
+gloss; the hover card beside the selected row; another library's name (C++, Java, Python,
+from `spec/lib/inventory.md`) offering ours, member or module-level, the row saying whose
+name it was. Not built: groups, foreign names the inventory lacks (`push_back`, `size`),
+expected-type postfix rows, named-argument rows, snippets
+beyond a few, the error-receiver row, the loading state.
 
 ## Changes
 

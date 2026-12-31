@@ -117,12 +117,9 @@ fn inventory(item: &mut DocItem) {
 }
 
 fn aliased(item: &mut DocItem, spelled: bool) {
-    for a in cpl_std::inventory::aliases(&item.name)
-        .iter()
-        .filter(|_| spelled)
-    {
-        if !item.aliases.contains(a) {
-            item.aliases.push(a.clone());
+    for a in cpl_std::inventory::aliases(&item.name).filter(|_| spelled) {
+        if item.aliases.iter().all(|had| had != a) {
+            item.aliases.push(a.to_string());
         }
     }
 }

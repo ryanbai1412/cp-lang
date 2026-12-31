@@ -530,6 +530,11 @@ fn completion(c: &Completion, at: &Doc, enc: Encoding) -> Value {
         fields.insert("gives".into(), gives.as_str().into());
     }
     // Beyond LSP, as a hover's is: the head and the doc in parts, for a row and its card.
+    // The foreign name the typed text matched: a client keeps the item while it is typed.
+    if let (Some(alias), Some(fields)) = (&c.alias, item.as_object_mut()) {
+        fields.insert("filterText".into(), alias.name.as_str().into());
+        fields.insert("alias".into(), cpl_api::Wire::to_json(alias));
+    }
     if let (Some(head), Some(fields)) = (&c.head, item.as_object_mut()) {
         let mut card = match cpl_api::Wire::to_json(&c.card) {
             Value::Object(o) => o,

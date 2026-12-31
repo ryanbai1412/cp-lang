@@ -34,7 +34,7 @@ pub use cpl_base::tool::{Fold, FoldKind, OutlineItem, SymbolKind, ANALYSIS_STACK
 pub use cpl_driver::host::{DeclKey, ItemPath};
 pub use cpl_fmt::{FormatError, Style, StyleError};
 pub use cpl_ide::{card, Card, CardParam, Fact, Related};
-pub use cpl_ide::{Completion, CompletionKind, Completions, MAX_ITEMS};
+pub use cpl_ide::{Completion, CompletionKind, Completions, Foreign, MAX_ITEMS};
 pub use cpl_ide::{Highlight, TokenKind, TokenMods};
 pub use cpl_ide::{Signature, SignatureHelp};
 pub use cpp::{judge_of, CppFile, Fit, JudgeProfile};

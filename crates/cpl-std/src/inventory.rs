@@ -39,11 +39,19 @@ pub fn rows(text: &str) -> Vec<Row<'_>> {
     text.lines().enumerate().filter_map(row).collect()
 }
 
+/// A name another library has for a std item.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Foreign {
+    /// `C++`, `Python`, `Java`, `Rust`, `ACL`, or `Algorithm` for a textbook's phrase.
+    pub lib: &'static str,
+    pub name: String,
+}
+
 /// What the table says std's `name` is called elsewhere, in table order, each once.
-pub fn aliases(name: &str) -> &'static [String] {
-    static BY_NAME: OnceLock<Vec<(String, Vec<String>)>> = OnceLock::new();
+pub fn foreign(name: &str) -> &'static [Foreign] {
+    static BY_NAME: OnceLock<Vec<(String, Vec<Foreign>)>> = OnceLock::new();
     let table = BY_NAME.get_or_init(|| {
-        let mut table: Vec<(String, Vec<String>)> = Vec::new();
+        let mut table: Vec<(String, Vec<Foreign>)> = Vec::new();
         for row in rows(INVENTORY) {
             let paired = row.spellings.len() == row.from.len();
             for (i, names) in row.spellings.iter().enumerate() {
@@ -60,8 +68,9 @@ pub fn aliases(name: &str) -> &'static [String] {
                         }
                     };
                     for f in froms {
-                        if f != n && !table[at].1.contains(f) {
-                            table[at].1.push(f.clone());
+                        if f != n && table[at].1.iter().all(|had| had.name != *f) {
+                            let (lib, name) = (row.lib, f.clone());
+                            table[at].1.push(Foreign { lib, name });
                         }
                     }
                 }
@@ -69,10 +78,13 @@ pub fn aliases(name: &str) -> &'static [String] {
         }
         table
     });
-    table
-        .iter()
-        .find(|(n, _)| n == name)
-        .map_or(&[], |(_, a)| a)
+    let found = table.iter().find(|(n, _)| n == name);
+    found.map_or(&[], |(_, a)| a)
+}
+
+/// The names of `foreign(name)`.
+pub fn aliases(name: &str) -> impl Iterator<Item = &'static str> {
+    foreign(name).iter().map(|f| f.name.as_str())
 }
 
 /// Whether some std module declares `name` at its top level, as `seq` does `rev`: the item a
@@ -168,15 +180,21 @@ mod tests {
                 .all(|r| !r.from.is_empty() && !r.spellings.is_empty()),
             "{rows:?}"
         );
-        assert_eq!(aliases("first_ge")[..2], ["lower_bound", "bisect_left"]);
-        assert!(aliases("first_ge").contains(&"binary search".to_string()));
-        assert!(aliases("bsearch").contains(&"partition_point".to_string()));
-        assert!(aliases("Heap").contains(&"priority_queue".to_string()));
-        assert_eq!(aliases("first_gt")[..2], ["upper_bound", "bisect_right"]);
-        assert!(aliases("List").contains(&"ArrayList".to_string()));
-        assert!(aliases("SortedSet").contains(&"TreeSet".to_string()));
-        assert!(!aliases("SortedSet").contains(&"TreeMap".to_string()));
-        assert!(aliases("HashMap").is_empty() || !aliases("HashMap").contains(&"HashMap".into()));
+        let first = |name| aliases(name).take(2).collect::<Vec<_>>();
+        assert_eq!(first("first_ge"), ["lower_bound", "bisect_left"]);
+        assert!(aliases("first_ge").any(|a| a == "binary search"));
+        assert!(aliases("bsearch").any(|a| a == "partition_point"));
+        assert!(aliases("Heap").any(|a| a == "priority_queue"));
+        assert_eq!(first("first_gt"), ["upper_bound", "bisect_right"]);
+        let lib = |name, alias| Some(foreign(name).iter().find(|f| f.name == alias)?.lib);
+        assert_eq!(lib("first_ge", "lower_bound"), Some("C++"));
+        assert_eq!(lib("first_ge", "bisect_left"), Some("Python"));
+        assert_eq!(lib("List", "ArrayList"), Some("Java"));
+        assert_eq!(lib("first_ge", "push_back"), None);
+        assert!(aliases("List").any(|a| a == "ArrayList"));
+        assert!(aliases("SortedSet").any(|a| a == "TreeSet"));
+        assert!(aliases("SortedSet").all(|a| a != "TreeMap"));
+        assert!(aliases("HashMap").all(|a| a != "HashMap"));
     }
 
     #[test]

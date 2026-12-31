@@ -14,6 +14,8 @@ export type Row = {
   gloss?: string;
   /** The std module an item outside the file's view comes from. */
   from?: string;
+  /** The other library's name the typed text matched: `C++ lower_bound`. */
+  alias?: string;
 };
 
 const FIELD = 5;
@@ -28,6 +30,7 @@ export function row(item: {
   detail?: string;
   gives?: string;
   card?: Card;
+  alias?: { lib: string; name: string };
   additionalTextEdits?: { newText: string }[];
 }): Row {
   const field = item.kind === FIELD;
@@ -39,6 +42,7 @@ export function row(item: {
     field,
     gloss: item.card?.short ?? (item.card?.summary && sentence(item.card.summary)),
     from: use,
+    alias: item.alias && `${item.alias.lib} ${item.alias.name}`,
   };
 }
 
@@ -68,6 +72,10 @@ export function columns(inline: (into: HTMLElement, text: string) => void) {
     },
   });
   return [
+    // Whose name was typed sits by ours, and stays when a narrow editor drops the gloss.
+    cell("alias", 55, (into, r) => {
+      if (r.alias) into.textContent = r.alias;
+    }),
     cell("gives", 60, (into, r) => {
       if (r.gives) into.textContent = r.gives;
     }),

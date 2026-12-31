@@ -115,7 +115,7 @@ console.log("completion after `t.` offers fold");
 const rows = await menu.locator("li").evaluateAll((lis) =>
   lis.map((li) => ({
     name: li.querySelector(".cm-completionLabel")?.textContent,
-    cells: li.querySelectorAll(".cm-row-gives, .cm-row-cost, .cm-row-gloss").length,
+    cells: li.querySelectorAll(".cm-row-alias, .cm-row-gives, .cm-row-cost, .cm-row-gloss").length,
     gives: li.querySelector(".cm-row-gives")?.textContent ?? "",
     cost: li.querySelector(".cm-row-cost")?.textContent ?? "",
     clipped: ((c) => !!c && c.scrollWidth > c.clientWidth + 1)(li.querySelector(".cm-row-cost")),
@@ -125,7 +125,7 @@ const rows = await menu.locator("li").evaluateAll((lis) =>
   })),
 );
 const foldRow = rows.find((r) => r.name === "fold");
-if (rows.some((r) => r.cells !== 3)) fail("a completion row lacks a column");
+if (rows.some((r) => r.cells !== 4)) fail("a completion row lacks a column");
 if (new Set(rows.map((r) => r.left)).size !== 1) fail("completion columns do not line up");
 if (!foldRow.gives) fail("the `fold` row has no result type");
 if (!foldRow.math || /\\\(|\$/.test(foldRow.cost)) fail(`the \`fold\` row's cost is not math: ${foldRow.cost}`);
@@ -251,6 +251,24 @@ await page
   .waitFor({ timeout: 30000 })
   .catch(() => fail("no completion in an edited guide block"));
 console.log("a guide block edits in place, with completion");
+// Another library's name offers ours, and the row says whose name it was.
+await page.keyboard.press("Escape");
+await page.keyboard.insertText(")\nprint(lower_b");
+await page.keyboard.press("Control+Space");
+const ours = page.locator(".cm-tooltip-autocomplete li", {
+  has: page.locator(".cm-completionLabel", { hasText: /^first_ge$/ }),
+});
+await ours
+  .first()
+  .waitFor({ timeout: 30000 })
+  .catch(() => fail("typing `lower_b` offers no `first_ge`"));
+const whose = await ours.first().locator(".cm-row-alias").textContent().catch(() => "");
+if (whose !== "C++ lower_bound") fail(`the \`first_ge\` row names ${JSON.stringify(whose)}`);
+await ours.first().click();
+const written = await page.evaluate(() => document.activeElement.closest(".cm-editor")?.querySelector(".cm-content").innerText ?? "");
+if (!/print\(first_ge/.test(written) || /lower_b/.test(written))
+  fail(`accepting it wrote ${JSON.stringify(written.slice(-80))}`);
+console.log("typing `lower_b` offers first_ge, marked C++ lower_bound");
 
 // A std reference example is an editor where it stands, with the language server's hover (site/R21).
 await page.goto(base + "/docs/ref/std/sparse", { waitUntil: "networkidle" });

@@ -1,7 +1,7 @@
 //! A program file's name index (editor/resolution.md §5): each name token its items and bodies
 //! resolved, at its place in the file, with the declaration it names. Neither owner is redone
 //! here: item names are `names(item)`'s, body names each checked body's.
-use crate::check::{Local, Resolution, Scoped, TypeFit, TypeRef, TypedFn, Wanted};
+use crate::check::{Local, Resolution, Scoped, TypeRef, TypedFn, Wanted};
 use crate::front::items::{ItemAt, ItemNames, ItemOf, ItemSpans, Items};
 use crate::linked::{Body, Declared, Scope};
 use cpl_base::build::Build;
@@ -99,97 +99,8 @@ pub struct Index {
     pub disagrees: Vec<Span>,
 }
 
-/// A name a hole offers (editor/features/complete.md §1a).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Offer {
-    pub name: String,
-    pub kind: OfferKind,
-    pub shown: Option<Arc<Shown>>,
-    /// A module-level name declared in the file being edited: it ranks before a library's.
-    /// Members rank by kind alone.
-    pub own: bool,
-    /// How a member is written, which ranks members; every other name is `Called`.
-    pub standing: Standing,
-    /// How a member's type meets the type its place wants; every other name is `Open`.
-    pub fit: TypeFit,
-}
-
-impl Offer {
-    /// A module-level name, which ranks by `own` alone.
-    fn top(name: String, kind: OfferKind, shown: Option<Arc<Shown>>, own: bool) -> Offer {
-        let (standing, fit) = (Standing::Called, TypeFit::Open);
-        Offer {
-            name,
-            kind,
-            shown,
-            own,
-            standing,
-            fit,
-        }
-    }
-}
-
-/// How a member is written, in the order completion ranks members.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum Standing {
-    /// A variant or const a type's name offers: `Dir.Up`, `P.ORIGIN`.
-    Named,
-    /// Read like a field: a field, or a getter (`xs.len`).
-    Read,
-    /// Called by name: a method of the receiver's own type or of a trait it has.
-    Called,
-    /// A library method every receiver meeting its bounds has (`self: S` with `S: Seq<T>`).
-    General,
-    /// One most types have and code rarely names: an `@operator` trait's (`eq` is `==`), a
-    /// `@derive` trait's (`clone`), or a blanket impl's (`read_as`).
-    Common,
-}
-
-/// What a hole's offer names: a member after `recv.`, or a module-level name.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum OfferKind {
-    Field,
-    Method,
-    Fn,
-    Const,
-    Struct,
-    Enum,
-    /// An enum's variant named bare (R02.7.1).
-    Variant,
-    /// A top-level `domain` line's name (R02.9).
-    Domain,
-    Trait,
-    /// `type Cell = (Int, Int)` (R02.6.2).
-    Alias,
-    /// A core type, `Int` (contract 9's `Prim`).
-    Prim,
-    /// A `context` (R09.1): read as a value, `io.answers`.
-    Context,
-}
-
-impl OfferKind {
-    /// What a bare name in an expression may name.
-    pub fn is_value(self) -> bool {
-        !matches!(self, Self::Trait | Self::Alias | Self::Prim)
-    }
-
-    /// Whether a bare name of this kind is a whole value, with no `(` or `.` after it: a fn, a
-    /// const, a variant or a context, and a domain, whose name as a value is its whole range
-    /// (R04.2.21). A type's name is a value only called (R02.6.3, R07.8.1) or as a path's head.
-    pub fn is_bare_value(self) -> bool {
-        use OfferKind::*;
-        match self {
-            Field | Method | Fn | Const | Variant | Context | Domain => true,
-            Struct | Enum | Alias | Prim | Trait => false,
-        }
-    }
-
-    /// What a written type may name.
-    pub fn is_type(self) -> bool {
-        use OfferKind::*;
-        matches!(self, Struct | Enum | Domain | Alias | Prim)
-    }
-}
+pub use crate::foreign::Foreign;
+pub use crate::offer::{Offer, OfferKind, Standing};
 
 /// What hover shows of a name (editor/features/hover.md §1).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -509,6 +420,15 @@ impl<'a> Keys<'a> {
             own: false,
             standing: self.standing(&o.to),
             fit: o.fit,
+            foreign: (self.of(&o.to).as_ref())
+                .and_then(|key| {
+                    if let DeclKey::Item(path) = key {
+                        Some(path)
+                    } else {
+                        None
+                    }
+                })
+                .map_or(&[], crate::foreign::of_item),
         };
         Some(hole.offered.iter().map(offer).collect())
     }
@@ -721,9 +641,8 @@ fn module_offers(
         decls::Named::Alias(a) => Some(kinds::alias(d, &d.aliases[a])),
         decls::Named::Refused(_) | decls::Named::Context(_) | decls::Named::Module(_) => None,
     };
-    let named = (d.names(m).into_iter()).filter_map(|(sym, named)| {
-        let kind = kind_of(named)?;
-        let (shown, own) = match named {
+    let shows = |named: decls::Named| {
+        Some(match named {
             decls::Named::Fn(fn_) => item(Resolution::Fn {
                 fn_,
                 targs: Vec::new(),
@@ -735,8 +654,16 @@ fn module_offers(
             decls::Named::Refused(_) | decls::Named::Context(_) | decls::Named::Module(_) => {
                 return None
             }
-        };
-        Some(Offer::top(d.text(sym).to_string(), kind, shown, own))
+        })
+    };
+    let named = (d.names(m).into_iter()).filter_map(|(sym, named)| {
+        let (shown, own) = shows(named)?;
+        Some(Offer::top(
+            d.text(sym).to_string(),
+            kind_of(named)?,
+            shown,
+            own,
+        ))
     });
     let variants = bare_variants(d, d, m).into_iter().map(|(v, e, i)| {
         let (name, own) = (d.text(v).to_string(), in_program(&d.s(e).item));
@@ -756,26 +683,40 @@ fn module_offers(
         .filter(ident)
         .collect();
     offers.sort_by(|a, b| a.name.cmp(&b.name));
-    // Each public std name the view lacks, from the first std module that exports it.
-    let seen: BTreeSet<_> = offers.iter().map(|o| o.name.clone()).collect();
+    let top = |name: String, named: decls::Named| {
+        let shown = shows(named).and_then(|(shown, _)| shown);
+        Some(Offer::top(name, kind_of(named)?, shown, false)).filter(ident)
+    };
     let std = (0..d.module_names.len()).filter(|&i| d.of_std[i] && Some(decls::ModId(i)) != d.core);
+    let public = std.flat_map(|i| {
+        let names = d.exports[i].iter().filter(|(_, (_, public))| *public);
+        names.map(move |(sym, (named, _))| (d.text(*sym).to_string(), *named, &*d.module_names[i]))
+    });
+    let (importable, exports) = library(public, &offers, top);
+    (offers, importable, exports)
+}
+
+/// Each `public` std name (with what it names and its module) the view's `offers` lack, from
+/// the first std module that exports it, and each std module's public names; `top` is a
+/// name's offer, with its head and doc: a row and its card say what an import brings.
+#[allow(clippy::type_complexity)]
+fn library<'a>(
+    public: impl Iterator<Item = (String, decls::Named, &'a str)>,
+    offers: &[Offer],
+    top: impl Fn(String, decls::Named) -> Option<Offer>,
+) -> (Vec<(Offer, String)>, Vec<(Offer, String)>) {
+    let seen: BTreeSet<_> = offers.iter().map(|o| &o.name).collect();
     let mut importable: BTreeMap<String, (Offer, String)> = BTreeMap::new();
     let mut exports = Vec::new();
-    for i in std {
-        for (sym, (named, public)) in d.exports[i].iter() {
-            let (name, Some(kind)) = (d.text(*sym).to_string(), kind_of(*named)) else {
-                continue;
-            };
-            let offer = Offer::top(name.clone(), kind, None, false);
-            if !*public || !ident(&offer) || name.starts_with('_') {
-                continue;
-            }
-            exports.push((offer.clone(), d.module_names[i].clone()));
-            if !seen.contains(&name) {
-                (importable.entry(name)).or_insert_with(|| (offer, d.module_names[i].clone()));
-            }
+    for (name, named, module) in public.filter(|(name, ..)| !name.starts_with('_')) {
+        let Some(offer) = top(name.clone(), named) else {
+            continue;
+        };
+        exports.push((offer.clone(), module.to_string()));
+        if !seen.contains(&name) {
+            (importable.entry(name)).or_insert_with(|| (offer, module.to_string()));
         }
     }
     exports.sort_by(|(a, m), (b, n)| (m, &a.name).cmp(&(n, &b.name)));
-    (offers, importable.into_values().collect(), exports)
+    (importable.into_values().collect(), exports)
 }

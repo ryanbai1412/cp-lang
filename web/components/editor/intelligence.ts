@@ -50,6 +50,8 @@ type Item = {
   additionalTextEdits?: { range: Range; newText: string }[];
   /** Beyond LSP: the type it gives, and its head and doc in parts (lsp.md §7). */
   gives?: string;
+  /** The other library's name the typed text matched. */
+  alias?: { lib: string; name: string };
   card?: Card;
 };
 
@@ -446,6 +448,11 @@ export function intelligence(
     );
     // After `(`, `,` or `{` the server sends only argument names or `use` items,
     // so the next word asks again rather than filtering those.
+    // An item offered for another library's name (`lower_b` → `first_ge`) does not hold the
+    // typed letters: the server's choice and order stand, and the next letter asks again.
+    if ((Array.isArray(res) ? res : res.items).some((it) => it.alias)) {
+      return { from: word.from, options, filter: false };
+    }
     return { from: word.from, options, validFor: opener ? undefined : /^\w*$/ };
   }
 
@@ -635,7 +642,7 @@ export function intelligence(
       // Rows share their columns: name, the type it gives, cost, gloss.
       ".cm-tooltip-autocomplete > ul": {
         display: "grid",
-        gridTemplateColumns: "auto auto minmax(0, auto) auto minmax(0, 22rem)",
+        gridTemplateColumns: "auto auto auto minmax(0, auto) auto minmax(0, 22rem)",
         maxWidth: "min(54rem, 94vw)",
         fontFamily: "var(--font-mono)",
         maxHeight: "14rem",
@@ -649,7 +656,7 @@ export function intelligence(
         padding: "2px 8px 2px 4px",
       },
       ".cm-tooltip-autocomplete > ul > li > .cm-completionIcon": { padding: "0", width: "1em" },
-      ".cm-row-gives, .cm-row-cost, .cm-row-gloss": {
+      ".cm-row-alias, .cm-row-gives, .cm-row-cost, .cm-row-gloss": {
         overflow: "hidden",
         textOverflow: "ellipsis",
         whiteSpace: "nowrap",
@@ -660,9 +667,18 @@ export function intelligence(
       ".cm-row-gloss": { fontFamily: "var(--font-sans)" },
       ".cm-row-gloss code": { fontFamily: "var(--font-mono)" },
       ".cm-row-gloss a": { color: "inherit", textDecoration: "none", pointerEvents: "none" },
+      ".cm-row-alias:not(:empty)": {
+        fontSize: "0.85em",
+        alignSelf: "center",
+        padding: "0 0.4em",
+        marginLeft: "0.8em",
+        border: "1px solid var(--border)",
+        borderRadius: "4px",
+        whiteSpace: "nowrap",
+      },
       ".cm-row-from": { fontFamily: "var(--font-mono)", opacity: "0.8" },
       ".cm-row-gloss:not(:empty) > .cm-row-from:not(:first-child)": { marginLeft: "0.8em" },
-      "li[aria-selected] > .cm-row-gives, li[aria-selected] > .cm-row-cost, li[aria-selected] > .cm-row-gloss": {
+      "li[aria-selected] > .cm-row-alias, li[aria-selected] > .cm-row-gives, li[aria-selected] > .cm-row-cost, li[aria-selected] > .cm-row-gloss": {
         color: "inherit",
       },
       // A narrow editor drops the gloss first; the type and the cost stay.

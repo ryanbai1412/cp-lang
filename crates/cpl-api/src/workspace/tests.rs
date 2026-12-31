@@ -1900,6 +1900,43 @@ fn completion_offers_a_std_name_outside_the_view_with_its_use_line() {
     );
 }
 
+#[test]
+fn completion_offers_ours_for_the_name_another_library_uses() {
+    let found = |src: &str, typed: &str, label: &str| {
+        let mut ws = Workspace::closed();
+        let file = set(&mut ws, src);
+        let snapshot = ws.snapshot();
+        let at = (src.find(typed).unwrap() + typed.len()) as u32;
+        let got = snapshot.file(&file).unwrap().complete(at).unwrap();
+        let item = got.items.into_iter().find(|c| c.label == label);
+        item.unwrap_or_else(|| panic!("`{typed}` offers no `{label}`"))
+    };
+    let said = |c: &crate::Completion| c.alias.as_ref().map(|f| (f.lib, f.name.clone()));
+    let lower = found("let xs = [1, 2, 3]\nprint(lower_b\n", "lower_b", "first_ge");
+    assert_eq!(said(&lower), Some(("C++", "lower_bound".into())));
+    assert_eq!(lower.insert.1, "first_ge", "ours is what it writes");
+    // A name an import brings says what it is as a name in view does.
+    assert!(lower.gives.is_some(), "{:?}", lower.head);
+    assert!(lower
+        .card
+        .is_some_and(|c| c.facts.iter().any(|f| f.label == "cost")));
+    let bisect = found(
+        "let xs = [1, 2, 3]\nprint(bisect_l\n",
+        "bisect_l",
+        "first_ge",
+    );
+    assert_eq!(said(&bisect), Some(("Python", "bisect_left".into())));
+    let list = found("let xs: ArrayL\n", "ArrayL", "List");
+    assert_eq!(said(&list), Some(("Java", "ArrayList".into())));
+    let heap = found("let h = PriorityQ\n", "PriorityQ", "Heap");
+    assert_eq!(said(&heap), Some(("Java", "PriorityQueue".into())));
+    // A member answers to its foreign name too.
+    let member = found("let xs = [1]\nprint(xs.lower_b)\n", "lower_b", "first_ge");
+    assert_eq!(said(&member), Some(("C++", "lower_bound".into())));
+    // Its own name says nothing of another library's.
+    assert_eq!(said(&found("print(first_g\n", "first_g", "first_ge")), None);
+}
+
 /// Rtrace.4: a judge build has asserts off, so `debug(x)` there is `x` and writes nothing.
 #[test]
 fn a_judge_build_drops_debug_lines() {

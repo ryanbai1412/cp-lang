@@ -10,7 +10,7 @@ pub use crate::dump::{Built, Dumped, Passes};
 pub use crate::front::{preload_std, std_text_hash, Unloaded};
 #[cfg(not(target_arch = "wasm32"))]
 pub use crate::front::{std_artifact, Unwritten};
-pub use crate::index::{Binding, Index, Indexed, Offer, OfferKind, Shown, Standing};
+pub use crate::index::{Binding, Foreign, Index, Indexed, Offer, OfferKind, Shown, Standing};
 pub use crate::linked::BuildKey;
 pub use crate::program::{Grown, Program, Verdict};
 pub use crate::runs::{Sliced, Stop};
