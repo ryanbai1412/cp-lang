@@ -85,8 +85,8 @@ struct Making {
     /// The locals of the instance being made, to type its places.
     frame: Vec<CTy>,
     /// What the instance names by its own numbers, which link's reach renumbers: the instances
-    /// it calls or holds a closure of (`Target::Inst`), and the consts it reads, sorted, as
-    /// the globals after the top level's.
+    /// it calls or holds a closure of (`Target::Inst`), and the consts it reads, in the order
+    /// it first reads them, as the globals after the top level's.
     callees: Vec<InstKey>,
     callee_at: BTreeMap<InstKey, usize>,
     consts: Vec<cpl_base::ids::ItemNo>,
@@ -360,7 +360,7 @@ impl Linker<'_> {
             Place::Global(g) => Place::Global(*g),
             Place::Named(cpl_ir::whole::Named::Const(c)) => {
                 let consts = &self.making.consts;
-                let at = consts.binary_search(c).unwrap_or(consts.len());
+                let at = consts.iter().position(|x| x == c).unwrap_or(consts.len());
                 Place::Global(self.top.globals.len() + at)
             }
             Place::Named(cpl_ir::whole::Named::Top(t)) => Place::Global(
