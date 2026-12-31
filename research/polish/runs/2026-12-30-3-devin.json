@@ -18,5 +18,10 @@
    "summary": "std/graph's outline listed `V`, `R`, `Int` and an empty row as entries, one per impl, and repeated the module's description under the title",
    "evidence": "/docs/ref/std/graph at 1280px: 'On this page' rows V, R, Int, blank; the purpose sentence twice",
    "fix": "an impl's heading is `impl Trait for Type` (site/R25); the purpose is said once, as the description (site/R22)",
+   "status": "fixed"},
+  {"id": "search-spec-pages-outrank-std", "task": "find-cpp-names", "surface": "search", "cause": "find", "kind": "hesitation",
+   "summary": "task phrasings (`sort descending`, `power mod`, `n choose k mod p`, `hash map`) put the spec's inventory, containers or graphs page first: the inventory lists every alias, so it matches every one",
+   "evidence": "web/tests/search-quality.mjs task top-1 52.9% (18 of 34 first)",
+   "fix": "at equal score a std reference page outranks a spec or guide page; task top-1 70.6%, top-5 100%, name top-1 99.8%, floors raised",
    "status": "fixed"}
  ]}

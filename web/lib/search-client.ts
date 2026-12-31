@@ -53,8 +53,10 @@ export function searchClient(fetchIndex: () => Promise<unknown> = async () => (a
       // hit leads its page's hits, so the result opens on the item.
       const score = new Map<string, number>();
       const pages = new Map<string, Hit[]>();
+      const url = new Map<string, string>();
       for (const { document } of found.hits) {
         const hit = document as unknown as Hit;
+        url.set(hit.page_id, hit.url);
         const s = defines(hit, name);
         if (s > (score.get(hit.page_id) ?? 0)) score.set(hit.page_id, s);
         const hits = pages.get(hit.page_id) ?? [];
@@ -64,7 +66,12 @@ export function searchClient(fetchIndex: () => Promise<unknown> = async () => (a
         else if (hits.length < PER_PAGE) hits.push(hit);
         if (hits.length > PER_PAGE) hits.pop();
       }
-      const ranked = [...pages].sort(([a], [b]) => (score.get(b) ?? 0) - (score.get(a) ?? 0)).slice(0, PAGES);
+      // At equal score a std reference page, which holds the item, outranks a spec or guide page
+      // that lists or mentions it (the inventory names every alias, so it matches every one).
+      const std = (id: string) => (url.get(id)?.startsWith('/docs/ref/std/') ? 1 : 0);
+      const ranked = [...pages]
+        .sort(([a], [b]) => (score.get(b) ?? 0) - (score.get(a) ?? 0) || std(b) - std(a))
+        .slice(0, PAGES);
       return ranked.flatMap(([id, hits]) => {
         const page = getByID(d, id) as unknown as Hit | undefined;
         if (!page) return [];
