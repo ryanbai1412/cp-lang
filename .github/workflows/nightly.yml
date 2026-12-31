@@ -136,11 +136,21 @@ jobs:
           save-if: false
       - shell: bash
         run: cargo xtask front | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: corpus-front
+          path: target/cpl-driver/front.tsv
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 14
       # perf.warm-check: a warm release `cpl check` of print(1), std cached, median <= 150 ms.
       - shell: bash
+        if: ${{ !cancelled() }}
         run: cargo build -q --release -p cpl-cli && cargo xtask warm-check | tee -a "$GITHUB_STEP_SUMMARY"
       # bench.sizes: the C++ size ratchet over every v0.3 program (bench/sizes.counts).
       - run: cargo build -q --release -p cpl-cases-bin --bin cpl-dev && python3 bench/sizes.py --cpl-dev target/release/cpl-dev --check -j 4 && python3 -m unittest bench/test_sizes.py
+        if: ${{ !cancelled() }}
 
   # The tier-N suites and nightly checks that need no matrix (tests/suites.toml, plan/next/checks.toml).
   suites:
