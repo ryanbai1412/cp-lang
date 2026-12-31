@@ -29,17 +29,30 @@ pub(super) fn struct_sets(d: &mut Decls, (mid, item): (ModId, &ItemId), sd: &Str
     let doms = doms(d, mid);
     let view = d.views[mid.0].clone();
     let tables = d.tables();
+    sets_of(item, sd, &*view, &tables, &tables.syms, Doms::of(&doms))
+}
+
+/// How many set parameters struct `sd`'s fields take, its names read in `names` and other
+/// structs' through `env` alone, so `struct_sets(s)` can answer it as a query (items.md 7a (l)).
+pub fn sets_of(
+    item: &ItemId,
+    sd: &StructForm,
+    names: &View,
+    env: &dyn crate::views::TypeTables,
+    syms: &dyn crate::sym::SymLookup,
+    doms: Doms<'_>,
+) -> usize {
     let mut cx = TyCx {
         axes: None,
-        names: &*view,
-        env: &tables,
-        syms: &tables.syms,
+        names,
+        env,
+        syms,
         item: item.clone(),
         generics: &sd.generics,
         outer: &sd.generics,
         args: None,
         expanding: Vec::new(),
-        doms: super::tyconv::Doms::of(&doms),
+        doms,
         scoped: &tyconv::unscoped,
         self_ty: None,
         self_name: None,

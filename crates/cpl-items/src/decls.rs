@@ -48,6 +48,7 @@ mod marks;
 mod members;
 mod module_answer;
 pub use module_answer::ModuleAnswer;
+pub use structs::sets_of;
 mod names;
 mod overload;
 mod persist;
