@@ -13332,7 +13332,7 @@ next/n_variadic_03_min_max_of_values.cp	run	canonical	pass
 next/n_variadic_03_min_max_of_values.cp	run	cpp	pass	
 next/n_variadic_03_min_max_of_values.cp	run	engine	pass	
 next/n_variadic_03_min_max_of_values.cp	run	interp	pass	
-next/n_variadic_04_min_max_need_one_type.cp	check	next	pass	E0606: `Tuple1<Str>` does not implement `Alike`
+next/n_variadic_04_min_max_need_one_type.cp	check	next	pass	E0606: `Tuple1<Str>` does not implement `Alike` = help: `max`'s parameter `more` is `Ts`, where `Ts: Alike<T>`
 next/n_variadic_05_generator_is_the_method_fold.cp	check	next	pass	
 next/n_variadic_05_generator_is_the_method_fold.cp	run	canonical	pass	
 next/n_variadic_05_generator_is_the_method_fold.cp	run	cpp	pass	
