@@ -246,6 +246,42 @@ impl Query for RecordIdsOf {
     }
 }
 
+/// `struct_claims(scope)`: the structs `scope`'s roles, tuples and `@member` names claim: std's
+/// from the modules the scope loads, then each of its own modules' in load order.
+pub(crate) struct StructClaimsOf;
+impl Query for StructClaimsOf {
+    type Key = Scope;
+    type Value = Shared<cpl_items::sig::StructClaims>;
+    const NAME: &'static str = "struct_claims";
+    const STAGE: Topic = Topic::Decls;
+    fn compute(db: &Computing<Self>, scope: &Self::Key) -> Result<Self::Value, DbError> {
+        let lib = db.get::<StdLibAnswers>(&())?.0;
+        let mut claims = cpl_items::sig::StructClaims::of_facts(&lib.facts);
+        let Scope::Program(root) = scope else {
+            return Ok(Shared(Arc::new(claims)));
+        };
+        let l = crate::front::load(db, root);
+        let owners = db.get::<RowOwnersOf>(&Scope::Std)?.0;
+        let seen = |s: cpl_ty::ty::StructId| {
+            let Some(item) = owners.of_struct(s) else {
+                return true;
+            };
+            let at = l.modules.iter().position(|m| *m.name == *item.module);
+            at.is_none_or(|k| l.seen.get(k).copied().unwrap_or(true))
+        };
+        claims.retain(seen);
+        let std = db.get::<StdIndexed>(&())?.names;
+        let salt = db.input::<crate::front::StdKeysSalt>(&())?.unwrap_or(0);
+        for module in l.modules.iter().filter(|m| !std.contains(&m.name)) {
+            let read = cpl_items::decls::read::read_module(module);
+            for (s, c) in cpl_items::sig::struct_claims(&read, salt) {
+                claims.add(s, c);
+            }
+        }
+        Ok(Shared(Arc::new(claims)))
+    }
+}
+
 /// `scope((scope, m))`: what each name means in module `m`, what it exports and what its `use`
 /// lines get wrong, from the own names of the modules it sees (items.md 2a).
 pub(crate) struct ScopeOf;

@@ -193,3 +193,108 @@ impl cpl_base::show::Show for StructHead {
         out.count("parameters", self.generics.len());
     }
 }
+
+/// What a struct claims by its decorators (R11.6.1): a language role, the tuple of its field
+/// count, or the type a `@member(name)` names.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Claim {
+    Role(cpl_ty::roles::Role),
+    Tuple(usize),
+    Member(Sym),
+}
+
+/// The language roles a struct fills; a struct's other `@role`s are misplaced.
+const STRUCT_ROLES: [cpl_ty::roles::Role; 9] = {
+    use cpl_ty::roles::Role;
+    [
+        Role::Option,
+        Role::Recipe,
+        Role::Cuts,
+        Role::List,
+        Role::Str,
+        Role::Map,
+        Role::Array,
+        Role::Pack,
+        Role::Interactor,
+    ]
+};
+
+/// Each claim module `read`'s structs make, in the order they are written.
+pub fn struct_claims(read: &ModuleRead, salt: u64) -> Vec<(StructId, Claim)> {
+    use cpl_ty::roles::Role;
+    let (_, forms) = struct_forms(read, salt);
+    let mut out = Vec::new();
+    for (s, _, sf) in forms {
+        for x in sf.attrs.iter().filter(|x| x.attr == Decorator::Role) {
+            match crate::decls::attr_rules::form_role(x) {
+                Some(Role::Tuple) => out.push((s, Claim::Tuple(sf.fields.len()))),
+                Some(r) if STRUCT_ROLES.contains(&r) => out.push((s, Claim::Role(r))),
+                Some(_) | None => {}
+            }
+        }
+        let member = sf.attrs.iter().find(|x| x.attr == Decorator::Member);
+        if let Some(m) = member.and_then(crate::decls::forms::AttrForm::name_arg) {
+            out.push((s, Claim::Member(Sym::of(&m))));
+        }
+    }
+    out
+}
+
+/// The structs a scope's claims name: the first claim of a role or tuple holds (a second is
+/// an error of its item), and the last `@member(name)` names the type.
+#[derive(Clone, PartialEq, Eq, Debug, Default)]
+pub struct StructClaims {
+    pub roles: Vec<(cpl_ty::roles::Role, StructId)>,
+    pub tuples: std::collections::BTreeMap<usize, StructId>,
+    pub members: Vec<(Sym, StructId)>,
+}
+
+impl StructClaims {
+    /// A library's claims, from its facts.
+    pub fn of_facts(f: &crate::decls::LibFacts) -> StructClaims {
+        let mut out = StructClaims::default();
+        for r in STRUCT_ROLES {
+            if let Some(s) = crate::views::role_struct_of(&f.roles, &f.sugar, r) {
+                out.roles.push((r, s));
+            }
+        }
+        out.tuples = f.tuples.clone();
+        let mut members: Vec<_> = f.member_types.iter().map(|(m, s)| (*m, *s)).collect();
+        members.sort_by_key(|(m, _)| m.0);
+        out.members = members;
+        out
+    }
+    pub fn add(&mut self, s: StructId, c: Claim) {
+        match c {
+            Claim::Role(r) => match self.role(r) {
+                Some(_) => {}
+                None => self.roles.push((r, s)),
+            },
+            Claim::Tuple(n) => _ = self.tuples.entry(n).or_insert(s),
+            Claim::Member(m) => match self.members.iter_mut().find(|(x, _)| *x == m) {
+                Some(at) => at.1 = s,
+                None => self.members.push((m, s)),
+            },
+        }
+    }
+    /// Keeps only the claims `keep` says the scope loads; `recipe` is the one role it drops.
+    pub fn retain(&mut self, keep: impl Fn(StructId) -> bool) {
+        let recipe = cpl_ty::roles::Role::Recipe;
+        self.roles.retain(|(r, s)| *r != recipe || keep(*s));
+        self.members.retain(|(_, s)| keep(*s));
+    }
+    pub fn role(&self, r: cpl_ty::roles::Role) -> Option<StructId> {
+        self.roles.iter().find(|(x, _)| *x == r).map(|(_, s)| *s)
+    }
+    pub fn member(&self, m: Sym) -> Option<StructId> {
+        self.members.iter().find(|(x, _)| *x == m).map(|(_, s)| *s)
+    }
+}
+
+impl cpl_base::show::Show for StructClaims {
+    fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
+        out.count("roles", self.roles.len());
+        out.count("tuples", self.tuples.len());
+        out.count("members", self.members.len());
+    }
+}

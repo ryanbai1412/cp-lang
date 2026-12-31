@@ -9,8 +9,8 @@
 "crates/cpl-driver/src/check_cx.rs" = 2
 "crates/cpl-driver/src/check_only.rs" = 2
 "crates/cpl-driver/src/consts.rs" = 4
-"crates/cpl-driver/src/db_items.rs" = 97
-"crates/cpl-driver/src/db_items/read.rs" = 104
+"crates/cpl-driver/src/db_items.rs" = 94
+"crates/cpl-driver/src/db_items/read.rs" = 101
 "crates/cpl-driver/src/dump.rs" = 3
 "crates/cpl-driver/src/front/queries.rs" = 6
 "crates/cpl-driver/src/index.rs" = 6

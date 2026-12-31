@@ -165,6 +165,11 @@ impl<'a> DbItems<'a> {
         }
     }
     /// Struct `s`'s head, read alone.
+    /// The structs the scope's roles, tuples and `@member` names claim.
+    fn claims(&self) -> Arc<cpl_items::sig::StructClaims> {
+        let got = (self.db).get::<crate::front::answers::StructClaimsOf>(&self.scope);
+        crate::answered::answered_or(self.db, got.map(|r| r.0), Arc::default())
+    }
     /// The records the scope sees, by their fields and by their struct.
     fn records(&self) -> Arc<cpl_items::records::RecordIds> {
         let got = (self.db).get::<crate::front::answers::RecordIdsOf>(&self.scope);
@@ -495,9 +500,7 @@ impl views::FnFacts for DbItems<'_> {
 
 impl views::RoleStructs for DbItems<'_> {
     fn role_struct(&self, r: Role) -> Option<StructId> {
-        self.answer(Read::RoleStructsRoleStruct(r), |w| {
-            <Decls as views::RoleStructs>::role_struct(w, r)
-        })
+        self.claims().role(r)
     }
 }
 
@@ -646,9 +649,7 @@ impl views::Shapes for DbItems<'_> {
         arity.iter().find(|(_, k)| *k == n).map_or(s, |(o, _)| *o)
     }
     fn tuple(&self, n: usize) -> Option<StructId> {
-        self.answer(Read::ShapesTuple(n), |w| {
-            <Decls as views::Shapes>::tuple(w, n)
-        })
+        self.claims().tuples.get(&n).copied()
     }
     fn record(&self, fields: &[Sym]) -> Option<StructId> {
         let names: Vec<String> = (fields.iter())
@@ -664,9 +665,7 @@ impl views::Shapes for DbItems<'_> {
         self.head(s).map_or_else(Vec::new, |h| h.fields.clone())
     }
     fn member(&self, m: Sym) -> Option<StructId> {
-        self.answer(Read::ShapesMember(m), |w| {
-            <Decls as views::Shapes>::member(w, m)
-        })
+        self.claims().member(m)
     }
     fn variant(&self, e: StructId, name: Sym) -> Option<usize> {
         self.head(e)?.variants.iter().position(|(v, _)| *v == name)
