@@ -607,6 +607,10 @@ A3's steps toward loading std from its answers (settled 12-31, before the code):
   through the item queries (`DbBodies`), never through `Loaded`. Measured
   (release, `print(1)`, cache loaded): parsing std is 53% of the check and freeing the database
   at exit 17% (`cli: leave the database to the exit`), so (i) is what reaches the 150 ms target.
+  Done: a check of `print(1)` parses the 6 std files whose ~40 bodies it reaches, not 64, and
+  hashes each std text once (`source_hash(f)`); with mimalloc back in `cpl` (decision 249) it
+  takes 0.12 s median (release, cache loaded, 2026-12-31). Most of what is left is
+  `Decls::rebuilt` and decoding the answers, which I7's per-item tables remove.
 
 The checker's K8 (check.md section 8) is I3–I6. The library artifact is specified in
 `std-artifact.md` (migration steps p1.11 and p1.12, after I6); library items carry a `LibId`.
