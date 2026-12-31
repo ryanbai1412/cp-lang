@@ -4,6 +4,12 @@
 use super::clash::Clash;
 use super::resolved::Called;
 use super::*;
+use cpl_base::ids::NodeId;
+
+/// `Ty::prim` also gives a bounded integer's representation, not its static receiver.
+pub(super) fn primitive(t: &Ty) -> Option<cpl_ty::prim::Prim> {
+    t.prim().filter(|&p| Ty::of_prim(p) == *t)
+}
 
 /// A member a receiver offers, and what `recv.name` would resolve to.
 #[derive(Clone, Debug, PartialEq)]
@@ -26,6 +32,48 @@ pub enum TypeFit {
 }
 
 impl Infer<'_> {
+    pub(super) fn primitive_hole(
+        &mut self,
+        p: cpl_ty::prim::Prim,
+        at: Option<NodeId>,
+        want: Option<&Ty>,
+    ) {
+        let wanted = Wanted::Member(Box::new(MemberHole {
+            recv: Ty::of_prim(p),
+            base: resolved::MemberBase::Primitive,
+            want: want.cloned(),
+            offered: Vec::new(),
+        }));
+        self.resolve(at, Resolution::Error { wanted });
+    }
+
+    /// A non-struct name's static receiver, shared by lookup and completion.
+    pub(super) fn static_target(&mut self, n: &str) -> Option<(Ty, Option<decls::AliasId>)> {
+        let sym = self.b.env.syms.of(self.syms, n);
+        if self.lookup(n).is_some() || sym.is_some_and(|s| self.b.generics.contains(&s)) {
+            return None;
+        }
+        let (ty, alias) = match self.named(self.b.module, n) {
+            Some(decls::Named::Alias(id)) => {
+                let (t, errs) = self.with_body_scope(|at| decls::alias_type(at, id, Vec::new()));
+                if !errs.is_empty() {
+                    return None;
+                }
+                (t, Some(id))
+            }
+            Some(_) => return None,
+            None => {
+                let t = sym
+                    .and_then(|s| self.b_doms().get(&s).cloned())
+                    .or_else(|| self.owned_named(n))
+                    .or_else(|| decls::prim_type(n))?;
+                (t, None)
+            }
+        };
+        let t = self.shallow(&ty);
+        (!matches!(t, Ty::Error(_) | Ty::Param(_) | Ty::Var(_))).then_some((t, alias))
+    }
+
     /// The members `recv` offers in this body, by name: what completion lists after `recv.`.
     /// Each is answered as `member_on` answers a written name, and leaves no trace.
     pub(super) fn members_of(&mut self, recv: &Ty) -> Vec<Offered> {
@@ -127,34 +175,40 @@ impl Infer<'_> {
                 .iter()
                 .map(|(n, c)| offer(n, Resolution::Const(*c))),
         );
-        let mut fns: Vec<(Sym, FnId)> = sd.methods.iter().map(|(n, f)| (*n, *f)).collect();
+        let fns = sd.methods.iter().map(|(n, f)| (*n, *f)).collect();
         let at = sd.item.at(Span::default());
         let targs = (0..sd.generics.len())
             .map(|k| self.new_ty_at(VarKind::TypeArg(Generic::Struct(d), k), at.clone()))
             .collect();
         let t = Ty::Struct(d, targs, Vec::new());
-        for tr in self.items.impl_traits(&t) {
-            if self.impls().trait_args(&t, tr).is_some() {
+        out.extend(self.static_fns(&t, fns));
+        out
+    }
+
+    fn static_fns(&self, t: &Ty, mut fns: Vec<(Sym, FnId)>) -> Vec<Offered> {
+        let syms = self.syms;
+        for tr in self.items.impl_traits(t) {
+            if self.impls().trait_args(t, tr).is_some() {
                 fns.extend(self.items.t(tr).methods.iter().map(|(n, f)| (*n, *f)));
             }
         }
         let at = self.b.module;
-        out.extend(fns.into_iter().filter_map(|(n, fn_)| {
-            let f = self.items.f(fn_);
-            let member = decls::Member::Method(fn_, Vec::new(), Vec::new());
-            let hidden =
-                decls::hidden_member(self.items, self.names, &member, &t, syms.text(n), at);
-            (f.self_mode == SelfMode::None && hidden.is_none()).then(|| {
-                offer(
-                    &n,
-                    Resolution::Fn {
+        fns.into_iter()
+            .filter_map(|(n, fn_)| {
+                let f = self.items.f(fn_);
+                let member = decls::Member::Method(fn_, Vec::new(), Vec::new());
+                let hidden =
+                    decls::hidden_member(self.items, self.names, &member, t, syms.text(n), at);
+                (f.self_mode == SelfMode::None && hidden.is_none()).then(|| Offered {
+                    name: syms.text(n).to_string(),
+                    to: Resolution::Fn {
                         fn_,
                         targs: Vec::new(),
                     },
-                )
+                    fit: TypeFit::Open,
+                })
             })
-        }));
-        out
+            .collect()
     }
 
     /// Every name that could be a member of `rt`: its fields and own methods, the fns of the
@@ -216,15 +270,20 @@ impl Infer<'_> {
         })
     }
 
-    /// Whether `rt` meets the bounds of the generic `self` of `fn_`: a library method on every
-    /// `S: Seq<T>` is no member of a struct with no `Seq` impl, though its lookup finds it.
     /// Fills in, once the body is solved, what `hole` offers and how each offer fits.
     pub(super) fn offer_members(&mut self, hole: &mut MemberHole) {
         hole.recv = self.zonk(&hole.recv);
         hole.want = hole.want.as_ref().map(|t| self.zonk(t));
-        hole.offered = self.members_of(&hole.recv);
-        if let Some(d) = hole.of_type {
-            hole.offered.extend(self.probe(|c| c.statics_of(d)));
+        hole.offered = match hole.base {
+            resolved::MemberBase::Primitive => self.static_fns(&hole.recv, Vec::new()),
+            resolved::MemberBase::Struct(d) => {
+                let mut offers = self.members_of(&hole.recv);
+                offers.extend(self.probe(|c| c.statics_of(d)));
+                offers
+            }
+            resolved::MemberBase::Value => self.members_of(&hole.recv),
+        };
+        if hole.base != resolved::MemberBase::Value {
             hole.offered.sort_by(|a, b| a.name.cmp(&b.name));
             hole.offered.dedup_by(|a, b| a.name == b.name);
         }

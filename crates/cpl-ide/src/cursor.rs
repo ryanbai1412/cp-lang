@@ -252,6 +252,19 @@ pub fn size_generics(tree: &Tree, at: u32) -> Vec<String> {
 /// comparison until its `>` (`Set<|`, `read<In|`, `Map<Int, |`): the name before the `<`, and
 /// the type position. Whether that name names a type or a fn, as it must, is the index's to say.
 pub fn type_args_at(tree: &Tree, text: &str, at: u32) -> Option<(Span, TypeAt)> {
+    match qualified_at(tree, text, at)? {
+        Qualified::Args(name, ty) => Some((name, ty)),
+        Qualified::Member(..) => None,
+    }
+}
+
+pub(crate) enum Qualified {
+    Args(Span, TypeAt),
+    Member(Span, Span, Option<Vec<String>>),
+}
+
+/// A prefix after a name and `<` or `.`, even before the enclosing type is complete.
+pub(crate) fn qualified_at(tree: &Tree, text: &str, at: u32) -> Option<Qualified> {
     let root = &tree.0;
     let mut before = (root.tokens())
         .take_while(|t| t.span().start < at)
@@ -274,6 +287,22 @@ pub fn type_args_at(tree: &Tree, text: &str, at: u32) -> Option<(Span, TypeAt)> 
     } else {
         return None;
     };
+    if lt.kind() == TokenKind::Dot && lt.span().end == range.start {
+        let base = before.next()?;
+        let path = base.parent();
+        if base.kind() != TokenKind::Ident
+            || !matches!(path.kind(), NodeKind::NameRef | NodeKind::PathType)
+        {
+            return None;
+        }
+        let params = (path.kind() == NodeKind::PathType
+            && path
+                .tokens()
+                .find(written)
+                .is_some_and(|t| t.span() == base.span()))
+        .then(|| generics(&path));
+        return Some(Qualified::Member(base.span(), range, params));
+    }
     if lt.kind() == TokenKind::Comma {
         lt = opening_lt(&mut before)?;
     }
@@ -281,7 +310,7 @@ pub fn type_args_at(tree: &Tree, text: &str, at: u32) -> Option<(Span, TypeAt)> 
     let callee = name.kind() == TokenKind::Ident && name.parent().kind() == NodeKind::NameRef;
     (lt.kind() == TokenKind::Lt && callee).then(|| {
         let generics = generics(&lt.parent());
-        (
+        Qualified::Args(
             name.span(),
             TypeAt {
                 slot: TypeSlot::Type,

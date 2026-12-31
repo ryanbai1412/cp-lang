@@ -217,6 +217,11 @@ await row("zero arguments", xs + "xs.po", async () => {
   await page.keyboard.type("!");
 }, xs + "xs.pop()!");
 await row("getter alias", xs + "xs.siz", () => accept("len"), xs + "xs.len");
+await row("primitive static getter", "let limit = Int", async () => {
+  await page.keyboard.type(".MA");
+  await accept("MAX", "Enter", 0, false);
+}, "let limit = Int.MAX");
+await row("domain member in an array dimension", "domain I = 0..5\nvar a: [I.cu", () => accept("cuts", "Tab"), "domain I = 0..5\nvar a: [I.cuts");
 const fn = "fn twice(x: Int) -> Int = 2 * x\nlet f = ";
 await row("a function as a value", fn + "twic", () => accept("twice"), fn + "twice");
 const point = "struct Point(coord: Int)\nlet p = Point(1)\np.";

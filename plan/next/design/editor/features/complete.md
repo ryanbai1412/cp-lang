@@ -10,6 +10,7 @@
 |---|---|
 | after `recv.` or `recv.pre` | members by the method-lookup rule (spec R08.1.4): inherent methods and fields, methods of traits in scope that the receiver's type implements, then extension fns whose `self` the receiver fits; a member shadowing an extension fn hides it |
 | after `T.` or `T<A>.`, `T` a type's name | `T`'s variants and consts, the fns with no `self` it or a trait it has an impl of declares (`P.origin()`, `Str.default()`), as a written `T.name` finds them; plus its value's members when `T` is also a value (an enum's or domain's range) |
+| after `D.` for a named domain | the library's `@member` types (`D.cuts`, `D.subsets`), also in types and dimensions (`[D.cuts]Int`); only expressions also offer the range's members |
 | identifier in an expression | locals in scope (innermost first), params, fns and items of the module, imported items, std prelude |
 | type position (`: T`, `<T>`, `-> T`) | types, traits (in bounds), type params in scope |
 | `use` path | modules, then items of the module |
@@ -113,7 +114,7 @@ binder inside a `let`'s value right after itself. Open, each closed before compl
 array's `]`); an array's size is a value or a domain and offers as a value; it offers the type parameters around it, then the view's types, or in a bound
   its traits. From two typed letters, matching std types or traits outside the view bring a
   `use` edit, as in expressions (`impl Fold` offers `Folds` from `std.algebra`).
-  A qualified type (`m.T`) and `Self` offer nothing yet, and hover on a type name
+  Except for domain members, a qualified type (`m.T`) and `Self` offer nothing yet, and hover on a type name
   waits for `Resolution::Type`. An alias naming a struct is offered as a value too, since a call
   of it builds the struct (`Z(0)` for `type Z = Mod<..>`, `Cell(1, 2)` for a tuple); an alias
   of a range, array or other type stays a type.

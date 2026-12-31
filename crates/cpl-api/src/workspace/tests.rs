@@ -2012,6 +2012,74 @@ fn completion_offers_a_std_name_outside_the_view_with_its_use_line() {
 }
 
 #[test]
+fn completion_distinguishes_primitive_types_from_values() {
+    let mut ws = workspace();
+    for (src, expected) in [
+        ("let x = Int.", true),
+        ("let x = Int.MA", true),
+        ("type Count = Int\nlet x = Count.MA", true),
+        ("type Count = Int\nlet x = Count.", true),
+        ("let x = Char.M", true),
+        ("let x = Bool.", true),
+        ("let x = F64.", false),
+        ("let i = 1\nlet x = i.", false),
+        ("fn f(Int: Int) = Int.MA", false),
+        ("fn f(Int: Int) = Int.", false),
+        ("fn f<Int>(x: Int) = Int.", false),
+    ] {
+        let file = set(&mut ws, src);
+        let snapshot = ws.snapshot();
+        let api = snapshot.file(&file).unwrap();
+        let items = api.complete(src.len() as u32).unwrap().items;
+        let max = items.iter().find(|c| c.label == "MAX");
+        assert_eq!(max.is_some(), expected, "{src}");
+        if let Some(c) = max {
+            assert_eq!(c.call_empty, None);
+            assert_eq!(c.insert.1, "MAX");
+            assert_eq!(c.insert.0.start as usize, src.rfind('.').unwrap() + 1);
+            assert!(!items.iter().any(|c| c.label == "abs"));
+        }
+    }
+}
+
+#[test]
+fn completion_offers_member_types_on_domains_only() {
+    let mut ws = workspace();
+    for (src, expected) in [
+        ("domain I = 0..5\nlet x = I.", true),
+        ("domain I = 0..5\nlet x = I.cu", true),
+        ("domain I = 0..5\nlet x: [I.cu", true),
+        ("domain I = 0..5\nlet x: [I.", true),
+        ("domain I = 0..5\nlet x: I.cu", true),
+        ("fn f():\n    domain I = 0..5\n    let x = I.cu", true),
+        ("domain I = 0..5\nlet r = I\nlet x = r.cu", false),
+        ("let r = 0..5\nlet x = r.", false),
+        ("domain I = 0..5\nfn f(I: Int) = I.cu", false),
+        ("domain I = 0..5\nfn f<I>(x: I.cu", false),
+        ("domain I = 0..5\nlet x = 1 // I.cu", false),
+        ("domain I = 0..5\nlet x: [Other.I.cu", false),
+    ] {
+        let file = set(&mut ws, src);
+        let snapshot = ws.snapshot();
+        let api = snapshot.file(&file).unwrap();
+        let items = api.complete(src.len() as u32).unwrap().items;
+        let cuts = items.iter().find(|c| c.label == "cuts");
+        assert_eq!(cuts.is_some(), expected, "{src}");
+        if let Some(c) = cuts {
+            assert_eq!(c.call_empty, None);
+            assert_eq!(c.insert.0.start as usize, src.rfind('.').unwrap() + 1);
+            assert_eq!(items[0].label, "cuts");
+            assert!(c.docs.is_some());
+            if src.ends_with('.') {
+                assert!(items.iter().any(|c| c.label == "subsets"));
+                assert!(items.iter().any(|c| c.label == "ranges"));
+                assert_eq!(items.iter().any(|c| c.label == "len"), !src.contains('['));
+            }
+        }
+    }
+}
+
+#[test]
 fn type_completion_imports_a_type_unless_a_generic_hides_it() {
     let mut ws = workspace();
     for (src, imported) in [("let x: Kmp", true), ("fn f<KmpAutomaton>(x: Kmp", false)] {

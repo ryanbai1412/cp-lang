@@ -440,46 +440,8 @@ impl<'a> Infer<'a> {
         call: Option<&[CallArg]>,
         span: Span,
     ) -> Option<TExpr> {
-        let Some(n) = &bare_name(base) else {
-            return None;
-        };
-        if self.lookup(n).is_some()
-            || !matches!(
-                self.named(self.b.module, n),
-                None | Some(decls::Named::Alias(_))
-            )
-        {
-            return None;
-        }
-        let mut alias = None;
-        let t = match self.named(self.b.module, n) {
-            _ if (self.b.env.syms.of(self.syms, n))
-                .is_some_and(|g| self.b.generics.contains(&g)) =>
-            {
-                return None
-            }
-            Some(decls::Named::Alias(id)) => {
-                let (t, errs) = self.with_body_scope(|at| decls::alias_type(at, id, Vec::new()));
-                if !errs.is_empty() {
-                    return None;
-                }
-                alias = Some((Self::first_tok(base), id));
-                t
-            }
-            Some(_) => return None,
-            None => (self
-                .b
-                .env
-                .syms
-                .of(self.syms, n)
-                .and_then(|s| self.b_doms().get(&s).cloned()))
-            .or_else(|| self.owned_named(n))
-            .or_else(|| decls::prim_type(n))?,
-        };
-        let t = self.shallow(&t);
-        if matches!(t, Ty::Error(_) | Ty::Param(_) | Ty::Var(_)) {
-            return None;
-        }
+        let (t, id) = self.static_target(&bare_name(base)?)?;
+        let alias = id.map(|id| (Self::first_tok(base), id));
         // `type P = Pair<Int>` then `P.new(..)`, or `P.empty` of a self-less `@get` fn: the
         // struct's own fn before a trait's.
         if let Ty::Struct(d, given, _) = &t {
@@ -500,7 +462,11 @@ impl<'a> Infer<'a> {
                 return self.through_alias(alias, Some(v));
             }
         }
+        let prim = super::members::primitive(&t);
         let out = self.type_static(t, name, call, span);
+        if let Some(p) = prim.filter(|_| out.is_none() && self.recording()) {
+            self.primitive_hole(p, name.id, None);
+        }
         self.through_alias(alias, out)
     }
     /// `Pair<V>.count(p)`: a member a generic domain type lacks is its walk's, as `Two.count(p)`

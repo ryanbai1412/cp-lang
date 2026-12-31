@@ -58,7 +58,10 @@ pub(super) fn memo_fns(
     for item in named {
         let names = db.get::<ItemNames>(item)?;
         if let Some(DeclKey::Item(path)) = names.first().map(|n| &n.decl) {
-            out.insert(item.clone(), path.clone());
+            // A top-level domain is a named statement too. Only functions have arity.
+            if path.arity.is_some() {
+                out.insert(item.clone(), path.clone());
+            }
         }
     }
     Ok(out)

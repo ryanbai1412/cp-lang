@@ -79,13 +79,23 @@ pub fn complete(root: &crate::Tree, text: &str, index: &host::Index, at: u32) ->
     if let Some(t) = crate::cursor::type_at(root, text, at) {
         return types(text, index, &t);
     }
-    if let Some((callee, t)) = crate::cursor::type_args_at(root, text, at) {
-        if takes_type_args(text, index, callee) {
+    use crate::cursor::Qualified;
+    let domain = match crate::cursor::qualified_at(root, text, at) {
+        Some(Qualified::Args(callee, t)) if takes_type_args(text, index, callee) => {
             return types(text, index, &t);
         }
-    }
+        Some(Qualified::Member(base, range, params)) => {
+            domain_base(text, index, base, params.as_deref()).then_some(range)
+        }
+        Some(Qualified::Args(..)) | None => None,
+    };
     let touching = |n: &&host::Indexed| n.at.start <= at && at <= n.at.end;
-    let Some(name) = index.names.iter().filter(touching).find(|n| !n.declares) else {
+    let members = || index.domain_members.iter().map(Candidate::of);
+    let name = index.names.iter().filter(touching).find(|n| !n.declares);
+    if let Some(range) = domain.filter(|_| !name.is_some_and(|n| n.member)) {
+        return ranked(text, range, members().collect());
+    }
+    let Some(name) = name else {
         if let Some(range) = crate::cursor::bare_name_at(root, at) {
             return bare(root, text, index, range);
         }
@@ -106,9 +116,35 @@ pub fn complete(root: &crate::Tree, text: &str, index: &host::Index, at: u32) ->
                 named: named.contains(o.name.as_str()),
                 ..Candidate::of(o)
             });
-        return ranked(text, range, offered.collect());
+        let mut candidates: Vec<_> = offered.collect();
+        if domain.is_some() {
+            candidates.extend(members());
+        }
+        return ranked(text, range, candidates);
     }
     bare(root, text, index, range)
+}
+
+/// An incomplete type path may have no use recorded. Only there consult the
+/// module's domains; for expressions the actual receiver always decides.
+fn domain_base(text: &str, index: &host::Index, base: Span, params: Option<&[String]>) -> bool {
+    if let Some(n) = index
+        .names
+        .iter()
+        .find(|n| n.at == base && n.decl.is_some())
+    {
+        return n.item_kind == Some(host::OfferKind::Domain)
+            || matches!(n.decl, Some(host::DeclKey::Domain { .. }));
+    }
+    let Some(params) = params else { return false };
+    let Some(name) = text.get(base.start as usize..base.end as usize) else {
+        return false;
+    };
+    !params.iter().any(|p| p == name)
+        && index
+            .module
+            .iter()
+            .any(|o| o.kind == host::OfferKind::Domain && o.name == name)
 }
 
 /// In a `use std.` line: the std modules after `std.`, then after `std.m.` the names `m`

@@ -86,6 +86,8 @@ pub struct Index {
     /// fns, consts, structs, enums, bare variants and top-level domains a bare name may name,
     /// and the traits, aliases and core types a written type may.
     pub module: Vec<Offer>,
+    /// The library's `@member` types, available on domain names in expressions and types.
+    pub domain_members: Vec<Offer>,
     /// The std names outside that view, each with the first std module that exports it, by
     /// name: completion offers one with the `use` that brings it in, as the unknown-name fix does.
     pub importable: Vec<(Offer, String)>,
@@ -197,6 +199,13 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
     signature_types(db, &d, program, &top_keys, &mut out)?;
     body(db, &top_keys, &mut out, &mut scopes)?;
     let (module, importable, exports) = module_offers(&d, program, &top_keys);
+    let domain_members = d
+        .member_types()
+        .map(|(name, s)| Offer {
+            standing: Standing::Named,
+            ..Offer::top(name.to_string(), OfferKind::Domain, shows.struct_(s), false)
+        })
+        .collect();
     merge(&mut out);
     kinds::facts(db, (&d, &loaded), root, (&written, &memos), &mut out)?;
     merge(&mut out);
@@ -206,6 +215,7 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
         names: out,
         scopes,
         module,
+        domain_members,
         importable,
         exports,
         keywords: keywords(db, root)?,

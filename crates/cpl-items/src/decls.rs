@@ -949,6 +949,14 @@ impl Decls {
     pub fn member(&self, members: &SymMap<FnId>, name: &str) -> Option<FnId> {
         members.get(&self.sym(name)?).copied()
     }
+    /// Types named by `D.m` through a library `@member(m)` declaration.
+    pub fn member_types(&self) -> impl Iterator<Item = (&str, StructId)> {
+        self.claims
+            .members
+            .iter()
+            .filter(|&&(_, s)| self.s(s).n_sets == 0)
+            .map(|&(m, s)| (self.text(m), s))
+    }
     /// The fns item `item` writes, in the order they were declared.
     pub fn fns_of(&self, item: &ItemId) -> &[FnId] {
         self.item_fns.get(item).map_or(&[], Vec::as_slice)

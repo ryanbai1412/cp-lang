@@ -19,7 +19,7 @@ impl<'a> Infer<'a> {
     ) -> TExpr {
         let wanted = Wanted::Member(Box::new(MemberHole {
             recv: rt.clone(),
-            of_type: None,
+            base: resolved::MemberBase::Value,
             want: None,
             offered: Vec::new(),
         }));

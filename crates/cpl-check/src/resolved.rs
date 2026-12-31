@@ -152,12 +152,19 @@ pub enum Wanted {
 #[derive(Clone, Debug, PartialEq)]
 pub struct MemberHole {
     pub recv: Ty,
-    /// The struct the receiver names as a type (`P.`, `Dir.`), whose variants, consts and fns
-    /// with no `self` are members there too.
-    pub of_type: Option<StructId>,
+    pub(super) base: MemberBase,
     /// The type the place wants, which each offer's `fit` meets.
     pub want: Option<Ty>,
     pub offered: Vec<Offered>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum MemberBase {
+    Value,
+    /// A struct may also be a value, for example an enum's range.
+    Struct(StructId),
+    /// A primitive names only the type, never an instance.
+    Primitive,
 }
 
 /// A member's name and where it is written: `m` of `x.m`, or one a form calls for the program.
@@ -509,6 +516,15 @@ impl Infer<'_> {
         want: Option<&Ty>,
     ) -> TExpr {
         if let Some(base) = base {
+            if let Some(n) = super::member::bare_name(&base) {
+                if let Some(p) = self
+                    .static_target(&n)
+                    .and_then(|(t, _)| super::members::primitive(&t))
+                {
+                    self.primitive_hole(p, dot, want);
+                    return self.unread(span);
+                }
+            }
             let of_type = self.type_named(&base);
             let value = of_type.is_none()
                 || self.probe(|c| !matches!(c.expr(&base, None).ty, Ty::Error(_)));
@@ -518,7 +534,7 @@ impl Infer<'_> {
             };
             let wanted = Wanted::Member(Box::new(MemberHole {
                 recv,
-                of_type,
+                base: of_type.map_or(MemberBase::Value, MemberBase::Struct),
                 want: want.cloned(),
                 offered: Vec::new(),
             }));
