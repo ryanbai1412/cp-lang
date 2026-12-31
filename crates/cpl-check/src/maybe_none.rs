@@ -4,6 +4,12 @@
 use super::origin::Origin;
 use super::*;
 
+enum Fallback {
+    Bare,
+    Grouped,
+    Omit,
+}
+
 impl Infer<'_> {
     /// A call's argument `x` checked against `want`, remembered when it is an optional.
     pub(super) fn given(&mut self, x: &next::Expr, want: Want<'_>, at: Span) -> TExpr {
@@ -97,7 +103,7 @@ impl Infer<'_> {
         };
         msg.text =
             format!("`{x}` may be None: it is a `{shown}`, and {asks} needs the `{was}` inside");
-        self.settles(arg, &inner, false, msg);
+        self.settles(arg, &inner, Fallback::Bare, msg);
         Some((self.b.item.at(arg), None))
     }
 }
@@ -105,8 +111,7 @@ impl Infer<'_> {
 impl Infer<'_> {
     /// Onto `msg`, the edits that settle the optional written at `arg`, holding an `inner`:
     /// a default only where one is conventional, and `!` for a value known to be there.
-    /// `operand` says `arg` sits under an operator tighter than `??`.
-    pub(super) fn settles(&mut self, arg: Span, inner: &Ty, operand: bool, msg: &mut Msg) {
+    fn settles(&mut self, arg: Span, inner: &Ty, fallback: Fallback, msg: &mut Msg) {
         let x = self.text(arg);
         let (start, end) = (Span::new(arg.start, arg.start), Span::new(arg.end, arg.end));
         let (start, end) = (self.b.item.at(start), self.b.item.at(end));
@@ -122,9 +127,13 @@ impl Infer<'_> {
             let title = format!("write `{new}`: {told}");
             msg.fixes.push(cpl_base::msg::Fix { title, edits });
         };
-        if self.shallow_ref(inner) == &Ty::Int {
+        if self.shallow_ref(inner) == &Ty::Int && !matches!(fallback, Fallback::Omit) {
             let or = format!("{x} ?? -1");
-            let or = if operand { format!("({or})") } else { or };
+            let or = if matches!(fallback, Fallback::Grouped) {
+                format!("({or})")
+            } else {
+                or
+            };
             fix("-1 when it is None", or);
         }
         fix("it is never None, and traps if it is", format!("{x}!"));
@@ -141,7 +150,15 @@ impl Infer<'_> {
             msg.text = format!(
                 "`{x}` may be None: it is a `?{was}`, and here the `{was}` inside is needed"
             );
-            self.settles(e.span, want, false, &mut msg);
+            // A method argument can be a key in `xs[i]`: -1 is never a valid index.
+            let value = matches!(why, Why::Written(_) | Why::Ret(_) | Why::Place(_))
+                || matches!(why, Why::Param(f, _) if self.items.f(f).self_ty.is_none());
+            let fallback = if value {
+                Fallback::Bare
+            } else {
+                Fallback::Omit
+            };
+            self.settles(e.span, want, fallback, &mut msg);
         }
         msg
     }
@@ -166,7 +183,7 @@ impl Infer<'_> {
         };
         let (x, shown) = (self.text(e.span), self.show(&e.ty));
         msg.text = format!("`{x}` may be None: it is a `{shown}`, and `{op}` cannot order None");
-        self.settles(e.span, &inner, true, msg);
+        self.settles(e.span, &inner, Fallback::Grouped, msg);
     }
 }
 

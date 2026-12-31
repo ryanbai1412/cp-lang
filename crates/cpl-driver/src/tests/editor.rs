@@ -146,7 +146,6 @@ fn an_optional_where_a_plain_value_is_wanted_is_said_as_maybe_none() {
             needed,
         ),
         ("let i: Int = xs.max()\nprint(i)", "xs.max()", needed),
-        ("print(ys[xs.max()])", "xs.max()", needed),
         ("print(f(xs.min()))", "xs.min()", needed),
         ("if xs.max() > 2: print(1)", "xs.max()", order),
         ("if 2 > xs.max(): print(1)", "xs.max()", order),
@@ -185,6 +184,26 @@ fn an_optional_where_a_plain_value_is_wanted_is_said_as_maybe_none() {
     ] {
         let (said, fixes) = mended(&format!("{head}{line}\n"));
         assert!(said.contains(text), "{said}");
+        assert!(fixes.is_empty(), "{fixes:?}");
+    }
+}
+
+#[test]
+fn an_optional_index_never_defaults_to_a_negative_key() {
+    let src = "let xs = [1, 2]\nlet ys = [3, 4, 5]\nprint(ys[xs.max()])\n";
+    let (said, fixes) = mended(src);
+    assert!(said.contains("`xs.max()` may be None"), "{said}");
+    assert_eq!(fixes.len(), 1, "{said} {fixes:?}");
+    assert!(fixes[0].1.contains("ys[xs.max()!]"), "{fixes:?}");
+    assert!(Opened::new(&fixes[0].1).program().is_ok());
+}
+
+#[test]
+fn a_bound_on_a_calls_result_never_edits_the_arguments_inside_it() {
+    let head = "fn wrap(x: ?Int) -> List<?Int>: [x]\nlet m: ?Int = None\n";
+    for line in ["print(wrap(m))", "print(\"{wrap(m)}\")"] {
+        let (said, fixes) = mended(&format!("{head}{line}\n"));
+        assert!(said.contains("`?Int` may be None"), "{said}");
         assert!(fixes.is_empty(), "{fixes:?}");
     }
 }

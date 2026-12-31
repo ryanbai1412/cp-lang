@@ -14,6 +14,7 @@ use super::*;
 pub(super) struct Mark {
     pub(super) said: super::sink::Said,
     pub(super) obligations: usize,
+    given: usize,
     tys: usize,
     refused: usize,
     default_int: usize,
@@ -35,6 +36,7 @@ impl Infer<'_> {
         Mark {
             said: self.sink.here(),
             obligations: self.b.close.obligations.len(),
+            given: self.b.close.given.len(),
             tys: self.b.solver.tys.end(),
             refused: self.b.once.refused_names.len(),
             default_int: self.b.close.default_int.len(),
@@ -100,6 +102,7 @@ impl Infer<'_> {
         self.drop_made(mark);
         self.sink.rewind(mark.said);
         self.b.close.obligations.truncate(mark.obligations);
+        self.b.close.given.truncate(mark.given);
         self.b.once.refused_names.truncate(mark.refused);
         // A failure whose diagnostic was unsaid is forgotten; another item's stays.
         for x in self.sink.forget_failed(mark.failed) {
