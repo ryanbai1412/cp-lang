@@ -191,7 +191,7 @@ component = "site"
 tier = "C"
 budget_s = 600
 reqs = []
-cmd = "pnpm --filter cp-lang-web build && node web/tests/run.mjs smoke intelligence editor-parity"
+cmd = "cargo build -q --release -p cpl-cli && pnpm --filter cp-lang-web build && node web/tests/run.mjs smoke intelligence editor-parity"
 ci = "node web/tests/run.mjs smoke intelligence editor-parity"
 files = ["web/tests/smoke.mjs", "web/tests/intelligence.mjs", "web/tests/editor-parity.mjs", "web/tests/run.mjs", "web/tests/browser.mjs"]
 
