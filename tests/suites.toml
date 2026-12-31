@@ -81,6 +81,15 @@ cmd = "cargo xtask cases --unbuilt --check"
 files = ["crates/cpl-check/src/**"]
 
 [[suite]]
+id = "cases.models"
+component = "cases"
+tier = "F"
+budget_s = 15
+reqs = []
+cmd = "cargo xtask tests --check-models"
+files = ["std/*.cp"]
+
+[[suite]]
 id = "cases.conformance"
 component = "cases"
 tier = "C"

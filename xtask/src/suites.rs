@@ -10,7 +10,11 @@ pub const SUITES: &str = "tests/suites.toml";
 pub fn inventory(root: &Path, args: &[String]) -> bool {
     let mut cmd = std::process::Command::new("python3");
     cmd.current_dir(root).arg("scripts/test_map.py").args(args);
-    if args.iter().any(|a| a == "--suggest") {
+    if args.iter().any(|a| a == "--check-models") {
+        for file in crate::check::changed(root) {
+            cmd.arg("--changed").arg(file);
+        }
+    } else if args.iter().any(|a| a == "--suggest") {
         let files = crate::check::with_includers(root, crate::check::changed(root));
         for (id, _) in reached(root, &files) {
             cmd.arg("--reached").arg(id);

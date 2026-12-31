@@ -30,7 +30,10 @@ A missing time means there is no local JUnit or case timing for that test.
    edits run the golden cursor cases. Parser, item and checker edits
    also run the diagnostic marker tests. Checker edits run
    `cargo xtask cases --unbuilt --check` to catch unsupported programs
-   turning into incorrect rejections. `cargo xtask check` previews the
+   turning into incorrect rejections. For standard library edits,
+   `cargo xtask tests --check-models` runs up to six additional models
+   named for an edited module or importing it. It compares results
+   and counters without updating either ledger. `cargo xtask check` previews the
    fast checks on the working copy.
 3. Run `cargo xtask land`. It rebases the committed tip on `origin/main`
    in the hook's isolated worktree, checks policy and pushes. It reuses successful

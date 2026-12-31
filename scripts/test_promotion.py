@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import edge
 from conformance import aggregate
 from promotion import decision, latest
-from test_map import ARCHIVES, archived, matrix, selectors, suggest, suggestion_inputs
+from test_map import ARCHIVES, archived, fast_models, matrix, selectors, suggest, suggestion_inputs
 
 
 class Coverage(unittest.TestCase):
@@ -39,6 +39,13 @@ class Coverage(unittest.TestCase):
         self.assertIn((model, "model imports std.math", f"cargo xtask cases --cxx {model} --check"),
                       [r[1:4] for r in rows])
         self.assertEqual(rows[-1][3], "cargo xtask cases --changed")
+
+    def test_automatic_models_cover_sieve_and_bound_shared_helper_fanout(self):
+        self.assertIn("std-models/math-sums.cp", fast_models({"std/math.cp"}))
+        rand = fast_models({"std/rand.cp"})
+        self.assertEqual(len(rand), 6)
+        self.assertIn("std-models/rand-uniform-gen.cp", rand)
+        self.assertNotIn(rand[0], fast_models({"std/rand.cp", "spec/conformance/" + rand[0]}))
 
     def test_every_group_is_scheduled_with_all_its_parts(self):
         registry = tomllib.loads(Path("tests/suites.toml").read_text())

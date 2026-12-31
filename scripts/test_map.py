@@ -241,21 +241,44 @@ def suggestion_inputs(registry, changed, query):
         print("Rust discovery failed. Showing case, suite and package suggestions.", file=sys.stderr)
 
 
+def changed_modules(changed):
+    return {Path(p).stem for p in changed if re.fullmatch(r"std/\w+\.cp", p)}
+
+
+def model_imports(test, modules):
+    if not modules or not test.name.startswith("std-models/"):
+        return set()
+    return modules.intersection(re.findall(r"^use std\.(\w+)", Path(test.path).read_text(), re.M))
+
+
+def fast_models(changed):
+    # Common helpers such as std.rand reach nearly every model. Prefer a
+    # module's own models (including prelude names that need no import).
+    modules = changed_modules(changed)
+    ranked = []
+    for test in cases():
+        if not test.name.startswith("std-models/") or test.path in changed:
+            continue
+        imports = model_imports(test, modules)
+        stem = Path(test.name).stem
+        direct = {name for name in modules if stem == name or stem.startswith(name + "-")}
+        if direct or imports:
+            ranked.append((not direct, not (direct & imports), test.ms or 0, test.name))
+    return [row[-1] for row in sorted(ranked)[:6]]
+
+
 def suggest(tests, changed, affected, reached, query=""):
     ranked = []
     packages = {p for p in affected if query.lower() in p.lower()}
-    modules = {Path(p).stem for p in changed if re.fullmatch(r"std/\w+\.cp", p)}
+    modules = changed_modules(changed)
     edited_case = any(p.endswith(".cp") and p.startswith(("spec/conformance/", "crates/cpl-driver/tests/programs/"))
                       and Path(p).is_file() for p in changed)
     for test in tests:
         if test.path in changed:
             ranked.append((0, test.name, "edited " + test.path, test.command, test.ms))
-        elif modules and test.name.startswith("std-models/"):
-            imports = re.findall(r"^use std\.(\w+)", Path(test.path).read_text(), re.M)
-            matched = modules.intersection(imports)
-            if matched:
-                reason = "model imports " + ", ".join("std." + m for m in sorted(matched))
-                ranked.append((1, test.name, reason, test.command + " --check", test.ms))
+        elif matched := model_imports(test, modules):
+            reason = "model imports " + ", ".join("std." + m for m in sorted(matched))
+            ranked.append((1, test.name, reason, test.command + " --check", test.ms))
         elif test.suite and test.name in reached:
             if test.name == "cases.conformance" and not edited_case:
                 # --changed selects case files only. Compiler and library edits
@@ -374,6 +397,7 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--list", action="store_true")
     mode.add_argument("--suggest", action="store_true")
+    mode.add_argument("--check-models", action="store_true")
     mode.add_argument("--audit", action="store_true")
     mode.add_argument("--ci")
     mode.add_argument("--matrix", action="store_true")
@@ -387,6 +411,13 @@ def main():
     parser.add_argument("--affected", action="append", default=[], help=argparse.SUPPRESS)
     parser.add_argument("query", nargs="?", default="")
     args = parser.parse_args()
+    if args.check_models:
+        models = fast_models(set(args.changed))
+        if models:
+            print("Checking", *models, flush=True)
+            sys.exit(subprocess.call(["cargo", "xtask", "cases", "--check", *models]))
+        print("No additional models match the edited modules.")
+        return
     if args.archive_file and args.ci not in ("cases", "main"):
         parser.error("--archive-file requires --ci cases or --ci main")
     if args.archive_dir and not args.audit:
