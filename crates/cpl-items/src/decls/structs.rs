@@ -255,15 +255,20 @@ pub(super) fn struct_body(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId
     sdecl.methods = methods;
 }
 
-/// Trait `id`'s defaults, associated types, supertraits and methods. Its parameters are `Self`,
-/// its own, then `Self.A` for each associated type `A`.
-pub(super) fn trait_body(d: &mut Decls, mid: ModId, item: &ItemId, id: TraitId, t: &TraitForm) {
-    let mut tgen = vec![d.syms.intern("Self")];
+/// A trait's parameters: `Self`, its own, then `Self.A` for each associated type `A`.
+fn trait_params(s: &mut crate::sym::Added, t: &TraitForm) -> Vec<Sym> {
+    let mut tgen = vec![s.intern("Self")];
     tgen.extend(t.generics.iter().copied());
     for a in &t.assoc {
-        let n = format!("Self.{}", d.text(a.name));
-        tgen.push(d.syms.intern(&n));
+        let n = format!("Self.{}", s.text(a.name));
+        tgen.push(s.intern(&n));
     }
+    tgen
+}
+
+/// Trait `id`'s defaults, associated types, supertraits and methods.
+pub(super) fn trait_body(d: &mut Decls, mid: ModId, item: &ItemId, id: TraitId, t: &TraitForm) {
+    let tgen = d.with_added(|_, s| trait_params(s, t));
     let doms = doms(d, mid);
     let view = d.views[mid.0].clone();
     let tables = d.tables();
