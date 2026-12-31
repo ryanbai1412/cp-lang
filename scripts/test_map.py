@@ -46,13 +46,18 @@ def selectors(registry):
     }
     result = {name: Selector(expr, scopes.get(name, ["--workspace"])) for name, expr in groups.items()}
     workspace = ["--workspace"]
+    owned = []
     for name, packages in {**registry["packages"], "harness": ["cpl-cases-bin"]}.items():
         scope = []
         for package in packages:
             scope.extend(["-p", package])
             workspace.extend(["--exclude", package])
-        result[name] = Selector(remaining, scope)
-    result["workspace"] = Selector(remaining, workspace)
+        # Archives already contain every package. Express the same boundaries
+        # in the filterset that Cargo enforces at build time in a local run.
+        package_filter = " or ".join(f"package(={p})" for p in packages)
+        owned.append(package_filter)
+        result[name] = Selector(f"({package_filter}) and {remaining}", scope)
+    result["workspace"] = Selector(f"not ({' or '.join(owned)}) and {remaining}", workspace)
     return result
 
 
@@ -280,15 +285,15 @@ def main():
     mode.add_argument("--ci")
     mode.add_argument("--matrix", action="store_true")
     parser.add_argument("--part")
-    parser.add_argument("--archive-file", help="reuse the programs build on a fresh conformance runner")
+    parser.add_argument("--archive-file", help="reuse a nextest build on a fresh CI runner")
     parser.add_argument("--group", help="restrict --ci main to one matrix group")
     parser.add_argument("--reached", action="append", default=[], help=argparse.SUPPRESS)
     parser.add_argument("--changed", action="append", default=[], help=argparse.SUPPRESS)
     parser.add_argument("--affected", action="append", default=[], help=argparse.SUPPRESS)
     parser.add_argument("query", nargs="?", default="")
     args = parser.parse_args()
-    if args.archive_file and args.ci != "cases":
-        parser.error("--archive-file requires --ci cases")
+    if args.archive_file and args.ci not in ("cases", "main"):
+        parser.error("--archive-file requires --ci cases or --ci main")
     registry = tomllib.loads(Path("tests/suites.toml").read_text())
     groups = selectors(registry)
     if args.matrix:
