@@ -161,9 +161,9 @@ and the run worker); the browser's language worker answers it `MethodNotFound`.
 file names with `// judge:` (else `generic`; a name cpl does not know answers `InvalidParams`),
 with every check off (`Snapshot::emit_cpp`). Its result is `{ kind: "diagnostics", diagnostics }`
 or `{ kind: "built", cpp, bytes, limit, fit, judge: { name, title } }`: the C++ the judge takes,
-headed by the CP Lang source; its size in UTF-8 bytes; the judge's source limit; `fits`, `warn`
+headed by a generated-by-CP-Lang note and the CP Lang source; its size in UTF-8 bytes; the judge's source limit; `fits`, `warn`
 or `over` against it (decision 762); and the judge. The playground's Copy C++ builds and copies
-it in one click, and copies nothing over the limit.
+it in one click, over the limit too, with a warning.
 
 ## 10. Not in the first release
 
