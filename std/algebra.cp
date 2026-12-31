@@ -189,15 +189,24 @@ impl Summand for _..=_:
     @get fn none() -> Int = 0
     fn widen(var self) -> Int = Int(self)
 
-/// What a fold over `T` elements accumulates in: the operation's choice (R03.1.7). The
-/// arithmetic and bit operations `+`, `*`, `^`, `|`, `&` over range elements accumulate in `Int`,
-/// since a range is not closed under them, and every other operation keeps `T`, so `max` and
-/// `min` over a range fold to its ends when empty (decisions 456, 580). `fold`, `scan`,
-/// `prefix_fold` and `Prefix` take an operation through it.
+/// Choose the accumulator type and operation for `fold`, `scan`, `prefix_fold` and `Prefix`.
 ///
+/// To implement `Folds<T>` on your own type, import it with `use std.algebra.Folds`.
+/// Only `acc_monoid` is required. Return a [`Monoid`] pairing the empty result with an
+/// associative operation that combines two results. You can also pass that monoid
+/// directly to `fold`.
+///
+/// By default `Acc = T` and `into_acc(x)` returns `x`. To accumulate in another type, define
+/// `type Acc` and implement `into_acc` to convert each element. Leave `folds_sum` at `false`
+/// unless the operation is addition, since prefix tables use it to enable subtraction.
+///
+/// For range elements, `+`, `*`, `^`, `|`, `&` and `gcd` accumulate in `Int` (R03.1.7).
+/// `max` and `min` keep the range type and start at its lower and upper ends respectively.
+///
+/// example: `[2, 3].fold(*) == 6`
+/// example: `struct Product(); impl Folds<Int> for Product: fn acc_monoid(self) -> Monoid<Int> = Monoid<Int>(1, *); [2, 3].fold(Product()) == 6`
 /// example: `let a: List<1..=9> = [9, 9]; a.fold(+) == 18`
 /// example: `let a: List<1..=9> = []; a.fold(max) == 1`
-/// example: `[2, 3].fold(*) == 6`
 pub trait Folds<T>:
     /// The type a fold accumulates in.
     type Acc = T

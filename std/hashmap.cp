@@ -267,16 +267,19 @@ impl<V: Clone> Contains<Int> for FlatMap<V>:
     /// example: `var m = FlatMap(0); m.set(-3, 1); m.contains(-3) and not m.contains(3)`
     fn contains(self, k: Int) -> Bool = self.get(k) != None
 
-/// Default-valued frequency / weight map over hashable keys `K`: the hash multiset (bag), unordered
-/// [`SortedBag`]. `Counter<K>` counts with `Int`
-/// (`V = Int`) and is a `Track<K>` (`std.window`): `push(k)` adds 1, `pop(k)` takes 1 away.
-/// `c[k]` reads `init` without inserting; `add`, `get`, `set`, `remove`, and `contains` are \(O(1)\) expected.
+/// Count occurrences of each key in a hash bag (unordered multiset), or store a weight per key.
 ///
-/// Invariant: no stored entry equals `init`. A write that leaves a key at `init` (`add`, `set`,
-/// `absorb`) removes it, so `len` is the number of keys whose value differs from `init` and
-/// `contains(k)` is `get(k) != init`.
+/// Use `var c = Counter(xs)` to change counts. Read with `c[k]`, add a signed amount with
+/// `c.add(k, delta)`, or replace the count with `c.set(k, value)`. For `Int` counts (the
+/// default), `push(k)` adds one and `pop(k)` subtracts one, as required by `Track<K>`.
 ///
-/// example: `var c = Counter([3, 1, 3]); c.push(1); c[3] == 2 and c[1] == 2 and c[5] == 0`
+/// Missing keys read as `init` (normally zero) without inserting. Returning a key to `init`
+/// removes it, so `len` counts keys whose value differs from `init`. Reads and updates
+/// take \(O(1)\) expected amortized time. For sorted keys, see [`SortedBag`].
+///
+/// example: `var c = Counter([3, 1, 3]); c.push(1); c.pop(3); (c[1], c[3]) == (2, 1)`
+/// example: `var c = Counter<Char>(); c.add('a', 3); c.add('a', -1); c['a'] == 2`
+/// example: `var c = Counter([3, 1, 3]); c.set(3, 0); (c[3], c.len) == (0, 1)`
 pub struct Counter<K: Hash + Eq + Clone, V: Add + Eq + Default + Clone = Int>:
     _len: Int
     var m: HashMap<K, V>
@@ -337,14 +340,12 @@ pub struct Counter<K: Hash + Eq + Clone, V: Add + Eq + Default + Clone = Int>:
         if let v = m.get(k): return v
         init
 
-    /// Set `k` to `v` (W8 `IndexSet` backing `c[k] = v`).
-    ///
-    /// Setting a key to `init` removes it.
+    /// Set the value of `k` to `v`, removing the key if `v == init`.
     ///
     /// cost: \(O(1)\) expected amortized
     /// traps: never
-    /// example: `var c = Counter.of(['a']); c['a'] = 4; c['a'] == 4`
-    /// example: `var c = Counter.of(['a']); c['a'] = 0; c.contains('a') == false`
+    /// example: `var c = Counter(['a']); c.set('a', 4); c['a'] == 4`
+    /// example: `var c = Counter(['a']); c.set('a', 0); c.is_empty == true`
     pub fn set(mut self, k: K, var v: V) where V: Eq:
         if v == init:
             m.remove(k)
@@ -353,7 +354,7 @@ pub struct Counter<K: Hash + Eq + Clone, V: Add + Eq + Default + Clone = Int>:
 
     /// Add `delta` to `k`'s value, removing `k` if the result equals `init`.
     ///
-    /// An absent key starts from `init`. `c[k] += d` is `c.add(k, d)`.
+    /// An absent key starts from `init`. Use a negative `delta` to subtract.
     ///
     /// cost: \(O(1)\) expected amortized
     /// traps: never (overflow wraps in release, traps in debug)

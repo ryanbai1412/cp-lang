@@ -40,7 +40,7 @@ Prefix sums over a domain `D`, a 2-D grid `(R, C)`, or a `List<T>`, of `Int`s, `
 - `fn through(self, v: D) -> lends T` — \(O(1)\); The running fold at position `v`: through `v` from the start, or from `v` to the end on a suffix table (`a.rev.scan(f)`).; traps: when the position is outside the input window
 - `fn cut(self, k: Int) -> lends T`
 - `fn suffix(self, b: Cut<D>) -> lends T where T: Sub` — \(O(1)\); The sum of everything right of the cut `b`: `all - prefix(b)`, zero at the last cut.; traps: on a table from `scan(f)` with `f` other than `+`
-- `@get fn all(self) -> lends T` — \(O(1)\); The sum of the entire domain: `prefix` at the last cut (a suffix table's first), zero for an empty domain.
+- `@get fn all(self) -> lends T` — \(O(1)\); The whole fold, including the starting value: `prefix` at the last cut or `suffix` at the first cut for a reverse scan.
 - `fn first_ge(self, target: T) -> ?Cut<D> where T: Ord` — \(O(\log \lvert D \rvert)\); The first cut `b` with `prefix(b) >= target`, or `None` when even `all` is smaller.; traps: when some element is negative
 - `fn first_gt(self, target: T) -> ?Cut<D> where T: Ord` — \(O(\log \lvert D \rvert)\); The first cut `b` with `prefix(b) > target`, or `None` when `all <= target`.; traps: when some element is negative
 

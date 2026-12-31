@@ -2415,14 +2415,17 @@ impl Indexed<D, U> for Mapped<S: Indexed<D, T>, T, U>:
     @get fn keys(self) -> Range<D> = src.keys
 
 impl Mapped<S: Indexed<D, T>, T, U>:
-    /// \(O(n)\) calls of `op` and of the map. The n + 1 prefix folds of the mapped view, keyed by
-    /// the source's cuts as `scan` on an array is, so `a.map(g).scan(+)` needs no array between.
+    /// Scan the mapped values on the source's cuts without building an intermediate array.
     ///
-    /// cost: \(O(n)\) calls of `op`; \(O(n)\) space
+    /// The first cut holds `from`. Omitting it or passing `None` uses the identity of `op`
+    /// (`0` for `+`, `1` for `*`).
+    ///
+    /// cost: \(O(n)\) calls of `op` and the map; \(O(n)\) space
     /// empty: `domain D = 0..0; let a: [D]Int = []; a.map(x => x + 1).scan(+).all == 0`
     /// order: keyed by `D.cuts`, left to right
     /// traps: never (beyond what `op` and the map trap on)
     /// example: `domain D = 0..3; let a: [D]Int = [3, 1, 4]; a.map(x => x * 2).scan(+).cut(2) == 8`
+    /// example: `domain D = 0..3; let a: [D]Int = [3, 1, 4]; a.map(x => x * 2).scan(+, from: 10).cut(1) == 16`
     pub fn scan<M: Folds<U>>(
         self,
         op: M,
@@ -4837,14 +4840,15 @@ pub trait Sep<T>:
 
 /// A predicate cuts where it holds.
 impl Rev<S: Indexed<D, T>>:
-    /// \(O(n)\) calls of `f`.
+    /// Build the running suffix folds from right to left on the source's cuts.
     ///
-    /// The n + 1 suffix folds of the source, keyed by its own cuts: `suf[c]` folds everything right
-    /// of cut `c` (`from`, or `f`'s identity, at the last cut), so `suf[a.cut_before(i)]` folds
-    /// `a[i..]`. The folds run right to left, `suf[c] == f(a[c.r], suf[c.next])`, keeping the
-    /// elements' left-to-right order inside each fold, so `f` need not be commutative. `all` is the
-    /// whole fold, `suffix(b)` reads a stored fold, and `prefix(b)` and `fold` subtract, so they
-    /// need `f` to be `+`.
+    /// The last cut holds the empty suffix. Omit `from` or pass `None` to use the identity
+    /// of `f` (`0` for `+`, `1` for `*`). With `from: 10`, the empty suffix is `10`.
+    ///
+    /// `suf[c]` folds everything right of cut `c`. Each step combines the next element on
+    /// the left with the running suffix on the right, preserving element order. `all` is
+    /// the whole fold, `suffix(b)` reads a stored fold, and `prefix(b)` and `fold` subtract,
+    /// so they need `f` to be `+`.
     ///
     /// cost: \(O(n)\) calls of `f`; \(O(n)\) space
     /// empty: `domain D = 0..0; let a: [D]Int = []; a.rev.scan(+).all == 0`
@@ -4854,6 +4858,7 @@ impl Rev<S: Indexed<D, T>>:
     /// example: `domain D = 0..3; let a = [D] d => d.ord + 2; a.rev.scan(+).all == 9`
     /// example: `domain D = 0..3; let a: [D]Int = [3, 1, 4]; a.rev.scan(+).suffix(D(1).l) == 5`
     /// example: `domain D = 0..3; let a: [D]Int = [4, 6, 9]; a.rev.scan(gcd).suffix(D(1).l) == 3`
+    /// example: `domain D = 0..3; let a: [D]Int = [3, 1, 4]; a.rev.scan(+, from: 10).suffix(D(1).l) == 15`
     pub fn scan<M: Folds<T>>(
         self,
         f: M,

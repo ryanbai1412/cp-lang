@@ -13,20 +13,26 @@ use std.ranges.range_of
 use std.raw.{check_key, check_range}
 use std.seq.Indexed
 
-/// The n + 1 exclusive prefix folds, indexed by `D`'s cuts: `pre[c]` folds everything left of cut
-/// `c` (`from`, or `f`'s identity, at the first cut), and `pre[v]` for a position folds through
-/// `v`. Suffix folds are `self.rev.scan(f)`, on the same cuts.
+/// Build the running folds of `self`, including the empty prefix at the first cut.
+///
+/// Omit `from` or pass `from: None` to start with the operation's identity (`0` for `+`,
+/// `1` for `*`). With `from: 10`, the empty prefix is `10` and each step builds on it.
+/// For `[3, 1, 4]`, the sums at the four cuts are then `10, 13, 14, 18`.
+///
+/// For a custom operation, pass a `Monoid` or implement [`Folds`].
+/// With `let pre = a.scan(f)`, `pre[c]` folds everything left of cut `c`,
+/// and `pre[v]` folds through position `v`.
+/// The scan combines the running result on the left with each new element on the right.
+/// Use `self.rev.scan(f)` for suffixes on the same cuts.
 ///
 ///     let pre = a.scan(+)
-///     pre[r.r] - pre[r.l]          // sum over r; also pre.fold(r)
-///     pre[v.l] + a[v] + suf[v.r]   // with suf = a.rev.scan(+)
+///     let suf = a.rev.scan(+)
+///     pre[r.r] - pre[r.l]          // sum over range r, also pre.fold(r)
+///     pre[v.l] + a[v] + suf[v.r]   // whole sum split at position v
 ///
-/// The folds run left to right: the value at cut `c.next` is `f(pre[c], a[c.r])`, so `f` need not
-/// be commutative. Without `from`, `f` must be an op with an identity (`+`, `*`, `min`, a
-/// `Monoid`); a plain closure with neither is a compile error. The table's `prefix(b)`, `all`
-/// and `first_*` read stored folds and work for any `f`. Its `fold`, `suffix` and `cyclic_sum`
-/// subtract them, so they need `f` to be `+` and trap otherwise: for a range `min`, use a
-/// `SparseTable` or `SegTree`.
+/// `prefix`, `all` and `first_*` read stored folds. With `+`, `fold`, `suffix` and `cyclic_sum`
+/// use differences of prefixes, so the starting value cancels. These queries trap for other
+/// operations. For range minima use a `SparseTable` or `SegTree`.
 ///
 /// cost: \(O(n)\) calls of `f`; \(O(n)\) space
 /// empty: `let e: List<Int> = []; e.scan(+).prefix(0) == 0 and e.scan(+, from: 10).prefix(0) == 10`
@@ -34,7 +40,8 @@ use std.seq.Indexed
 /// traps: for noncontiguous keys or if `f` traps
 /// example: `[3, 1, 4].scan(+).prefix(2) == 4`
 /// example: `[3, 1, 4].scan(+).fold(1..=2) == 5`
-/// example: `[3, 1, 4].scan(+, from: 10).prefix(0) == 10`
+/// example: `[2, 3].scan(*, from: None).prefix(0) == 1`
+/// example: `let p = [3, 1, 4].scan(+, from: 10); (p.prefix(0), p.prefix(2), p.all) == (10, 14, 18)`
 @lint(
     prefix_totals_list,
     from: "var p = [0]\nfor x in self:\n    p.push(p.last! + x)",
@@ -435,8 +442,8 @@ pub struct Prefix<D: Ordered, T>:
         assert sums, "a range read subtracts prefix folds, which is only right for a `scan(+)` table"
         self.all - self.at(b)
 
-    /// The sum of the entire domain: `prefix` at the last cut (a suffix table's first), zero for an
-    /// empty domain.
+    /// The whole fold, including the starting value: `prefix` at the last cut or `suffix`
+    /// at the first cut for a reverse scan. On an empty domain this is the starting value.
     ///
     /// cost: \(O(1)\)
     /// empty: `domain D = 0..0; Prefix<D, Int>([D] v => 1).all == 0`

@@ -44,7 +44,7 @@ What a sum of `Self` values is held in: `Self` for a type with `+` and a zero (`
 
 ## `trait Folds<T>`
 
-What a fold over `T` elements accumulates in: the operation's choice (R03.1.7).
+Choose the accumulator type and operation for `fold`, `scan`, `prefix_fold` and `Prefix`.
 
 ## `trait GroupOp<T>`
 

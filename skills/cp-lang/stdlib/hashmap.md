@@ -27,14 +27,14 @@ Flat open-addressing hash map from `Int` keys to `V`, salted with `splitmix64`.
 
 ## `struct Counter<K: Hash + Eq + Clone, V: Add + Eq + Default + Clone = Int>`
 
-Default-valued frequency / weight map over hashable keys `K`: the hash multiset (bag), unordered [`SortedBag`].
+Count occurrences of each key in a hash bag (unordered multiset), or store a weight per key.
 
 - `fn new(xs: Seq<K> = List<K>(); var init: V = V.default()) -> Counter<K, V>` — \(O(n)\) expected; Count each element of `xs`, as Python's `Counter(xs)` does; `Counter()` starts empty.
 - `fn of(xs: List<K>) -> Counter<K, Int>` — \(O(n)\) expected; Count occurrences of each element in `xs`.
 - `@get fn len(self) -> Int` — \(O(1)\); Number of keys with a stored entry.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether no keys are stored.
 - `fn get(self, k: K) -> lends V` — \(O(1)\) expected; Value stored for `k`, or `init` if absent (does not insert).
-- `fn set(mut self, k: K, var v: V) where V: Eq` — \(O(1)\) expected amortized; Set `k` to `v` (W8 `IndexSet` backing `c[k] = v`).
+- `fn set(mut self, k: K, var v: V) where V: Eq` — \(O(1)\) expected amortized; Set the value of `k` to `v`, removing the key if `v == init`.
 - `fn add(mut self, k: K, delta: V) where V: Eq` — \(O(1)\) expected amortized; Add `delta` to `k`'s value, removing `k` if the result equals `init`.; traps: never (overflow wraps in release, traps in debug)
 - `fn remove(mut self, k: K) -> ?V` — \(O(1)\) expected; Remove `k` and return its previous value, or `None` if absent.
 - `fn reserve(mut self, cap: Int)` — \(O(\mathit{cap})\) when the table grows, \(O(1)\) otherwise; Reserve space for at least `cap` keys.
