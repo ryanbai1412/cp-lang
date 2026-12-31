@@ -55,6 +55,7 @@ needs to know our name for a thing to find it.
 | Reference entry and module page | `ux/docs-reference.md` | J2, J5 | `web/scripts/gen-ref.mjs` (site/R4, R22, R24-R26) |
 | Guides, Learn, recipes, practice | `ux/docs-learn.md` | J2 | `web/scripts/gate.mjs` (site/R1, R19) |
 | C++/Python idiom table | `ux/docs-idioms.md` | J2 | `search-quality.mjs` alias queries |
+| Settings: keymap, theme, font, editor options, everywhere | `ux/site-settings.md` | all | none yet |
 | Site shell: navigation, loading, theme, phone | `ux/site-shell.md` | all | site/R7, R11, R14, R17 |
 
 ## Shared rules

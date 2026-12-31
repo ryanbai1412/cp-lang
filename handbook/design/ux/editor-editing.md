@@ -27,7 +27,8 @@ categories (insertion, multi-cursor, whole-file).
 
 ## Rules
 
-1. **VS Code default keymap** for every editing key; a key we don't support does nothing, never
+1. **VS Code default keymap**, switchable to Vim/Emacs/Sublime in Settings
+   (`ux/site-settings.md`), for every editing key; a key we don't support does nothing, never
    something else.
 2. **Format on demand** (button and Shift+Alt+F), never on every keystroke; formatting a file
    with an error formats what parses and leaves the rest.
