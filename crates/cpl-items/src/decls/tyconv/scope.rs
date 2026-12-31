@@ -168,16 +168,16 @@ pub(in crate::decls) fn see_aliases(d: &mut Decls, from: usize) {
     let ids: Vec<AliasId> = (d.aliases.ids().skip(from))
         .filter(|&a| d.aliases[a].program)
         .collect();
-    let tables = d.tables();
+    let mut seen_names = Vec::new();
     for id in ids {
-        let decl = tables.alias(id);
+        let decl = d.alias(id);
         let doms = d.doms_in(decl.module);
         let seen = std::cell::RefCell::new(Vec::new());
         let mut cx = TyCx {
             axes: None,
             names: &|n: Sym| decl.names.get(&n).copied(),
-            env: &tables,
-            syms: &tables.syms,
+            env: &*d,
+            syms: &d.syms,
             item: decl.at.item.clone(),
             generics: &decl.generics,
             outer: &decl.generics,
@@ -195,13 +195,14 @@ pub(in crate::decls) fn see_aliases(d: &mut Decls, from: usize) {
             seen: Some(&seen),
         };
         // What is wrong in it is said at its uses, and as E0323 for a cycle.
-        if let Some(ty) = tables
+        if let Some(ty) = d
             .node(&decl.ty)
             .and_then(<cpl_syntax::ast::Type as cpl_syntax::ast::AstNode>::cast)
         {
             conv(&mut cx, &ty, &mut Vec::new());
         }
         let names = (decl.module, decl.at.item.clone(), seen.take());
-        d.item_type_names.push(names);
+        seen_names.push(names);
     }
+    d.item_type_names.extend(seen_names);
 }
