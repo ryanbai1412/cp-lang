@@ -2555,7 +2555,7 @@ impl Bidir<(D, T)> for Items<S: Indexed<D, T>>:
 
 impl Positional<(D, T)> for Items<S: Indexed<D, T>>:
     fn nth(self, k: Int) -> lends(self) (D, T):
-        let i = src.keys[k]
+        let i = src.keys.nth(k)
         (i, src.at(i))
 
 impl IndexGet<D, (D, T)> for Items<S: Indexed<D, T>>:
