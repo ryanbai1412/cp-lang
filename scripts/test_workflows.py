@@ -165,7 +165,7 @@ class WorkflowTest(unittest.TestCase):
             self.assertEqual(out.returncode, 0, out.stderr)
             self.assertEqual(out.stdout, "")
             with open(calls, encoding="utf-8") as f:
-                views = [l for l in f if l.startswith("api") and "/check-runs" in l]
+                views = [l for l in f if l.startswith("api") and "/jobs" in l]
             self.assertEqual(len(views), 1, "only the run newer than the live build is inspected")
 
     def test_the_site_deploys_only_when_every_browser_part_passed(self):
@@ -174,12 +174,20 @@ class WorkflowTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             for name, body in (
                 ("curl", fake_curl('{"commit":"live","built":"2026-11-23T16:15:00Z"}')),
-                ("gh", '[ "$2" = list ] && printf "%s\\n" "2 new 2026-11-23T18:00:00Z" "1 old 2026-11-23T17:00:00Z"\n'
-                       '[ "$1" = api ] && [[ "$2" = */commits/new/check-runs* ]] && printf "%s\\n" "success site build" '
-                       '"success site browser tests (1/2)" "failure site browser tests (2/2)"\n'
-                       '[ "$1" = api ] && [[ "$2" = */commits/old/check-runs* ]] && printf "%s\\n" "success site build" '
-                       '"success site browser tests (1/2)" "success site browser tests (2/2)"\n'
-                       '[ "$1" = api ] && [[ "$2" = */compare/old...live ]] && echo behind\ntrue'),
+                ("gh", '''if [ "$2" = list ]; then
+    echo "3 partial 2026-11-23T19:00:00Z"
+    echo "2 new 2026-11-23T18:00:00Z"
+    echo "1 old 2026-11-23T17:00:00Z"
+fi
+if [[ "$2" = */actions/runs/*/jobs* ]]; then
+    echo "success site build"
+    echo "success site browser tests (2)"
+    echo "success site browser tests (1)"
+    [[ "$2" = */runs/2/* ]] && echo "failure site browser tests (3)"
+    [[ "$2" = */runs/1/* ]] && echo "success site browser tests (3)"
+fi
+[[ "$2" = */compare/*...live ]] && echo behind
+true'''),
             ):
                 path = os.path.join(d, name)
                 with open(path, "w", encoding="utf-8") as f:

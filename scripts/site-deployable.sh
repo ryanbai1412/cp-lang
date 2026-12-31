@@ -21,16 +21,12 @@ while read -r id sha updated; do
     # The live commit's own run is often cancelled and so never listed; a run
     # that ended before the live site was built is no newer than it.
     [ -z "$built" ] || [[ "$updated" > "$built" ]] || { echo "site-deployable: no passing commit since the live build ($built)" >&2; exit 0; }
-    # The commit's check runs, latest per name, rather than the run's jobs: the
-    # jobs endpoint fails for some runs while Actions is degraded. A commit whose
-    # checks GitHub keeps failing to list is not known to pass; an older one may
-    # still move the site, and the next push looks again.
-    jobs=$(retry gh api "repos/$repo/commits/$sha/check-runs?per_page=100" --jq '.check_runs[] | select(.name == "site build" or (.name | startswith("site browser tests"))) | "\(.conclusion) \(.name)"') ||
+    # Bind all four jobs to the run whose site artifact we download. Another
+    # run for the same commit may have built different bytes.
+    jobs=$(retry gh api "repos/$repo/actions/runs/$id/jobs?per_page=100" --jq '.jobs[] | select(.name == "site build" or (.name | startswith("site browser tests"))) | "\(.conclusion) \(.name)"') ||
         { echo "site-deployable: skipping $sha: its checks could not be read" >&2; continue; }
-    grep -q '^success site build$' <<<"$jobs" || continue
-    # Every part of the browser tests passed, and there was at least one.
-    grep -q '^success site browser tests' <<<"$jobs" || continue
-    ! grep -v '^success ' <<<"$jobs" | grep -q ' site browser tests' || continue
+    expected=$(printf 'success site browser tests (%s)\n' 1 2 3; echo 'success site build')
+    [[ "$(LC_ALL=C sort <<<"$jobs")" == "$expected" ]] || continue
     if [ -n "$live" ]; then
         rel=$(retry gh api "repos/$repo/compare/$sha...$live" --jq .status)
         if [ "$rel" != behind ]; then
