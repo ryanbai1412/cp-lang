@@ -20,6 +20,19 @@ pub enum Pend {
     Global(usize, usize),
 }
 
+impl Pend {
+    /// The types its key names: its type arguments and its sets' members.
+    fn tys(&self) -> Vec<CTy> {
+        let (targs, sets) = match self {
+            Pend::Grow(k, _) => (&k.targs[..], &k.sets[..]),
+            Pend::Call(_, targs, sets, _) => (&targs[..], &sets[..]),
+            Pend::Global(..) => return Vec::new(),
+        };
+        let members = sets.iter().flatten().map(|k| CTy::Clo(Box::new(k.clone())));
+        targs.iter().cloned().chain(members).collect()
+    }
+}
+
 impl cpl_base::show::Show for Pend {
     fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
         out.field("at", cpl_base::log::Val::Text(format!("{self:?}")));
@@ -56,6 +69,7 @@ pub fn grow(v: Inputs, at: &Pend) -> Grown {
         let log = l.v.bodies.log();
         cpl_base::ev!(log, Link, Trace, "sets.step", of = of);
     }
+    l.take_doms(&at.tys());
     let was = l.v.bodies.grown(at).sets;
     let now = match at {
         Pend::Grow(k, of) => l.grow_once(k, *of, &was),

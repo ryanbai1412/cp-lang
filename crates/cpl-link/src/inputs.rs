@@ -74,6 +74,8 @@ pub trait LinkInputs: cpl_ir::order::Keys {
     fn text(&self, s: Sym) -> &str;
     /// Makes domain `d`'s rows visible to `impl_for`, as a body declaring it is reached (S11).
     fn add_dom(&self, d: &DomId);
+    /// Item `item`'s `k`th fn, in the order its domains' keys count them (`FnAt`).
+    fn item_fn(&self, item: &cpl_base::ids::ItemId, k: usize) -> Option<FnId>;
     /// The impl of `tr` at `args` that `t` takes, by the checker's one choice (R08.1.2).
     fn impl_for(&self, tr: TraitId, args: &[Ty], t: &Ty) -> Option<Chosen>;
     fn impl_head(&self, imp: ImplIdx) -> ImplHead<'_>;

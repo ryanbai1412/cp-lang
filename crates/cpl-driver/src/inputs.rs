@@ -353,6 +353,9 @@ impl cpl_link::LinkInputs for LinkView<'_> {
     fn text(&self, s: Sym) -> &str {
         self.d.text(s)
     }
+    fn item_fn(&self, item: &cpl_base::ids::ItemId, k: usize) -> Option<FnId> {
+        self.d.fns_of(item).get(k).copied()
+    }
     fn add_dom(&self, i: &DomId) {
         self.rows.extend(self.d.dom_rows(i));
     }

@@ -28,6 +28,7 @@ pub use sets::{grow, Grown, Of, Pend};
 mod canon;
 mod checks;
 mod consts;
+mod doms;
 mod events;
 mod finite;
 mod globals;
