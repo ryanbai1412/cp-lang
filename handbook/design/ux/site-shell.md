@@ -26,7 +26,7 @@ comfortably.
 |---|---|---|
 | Skeptic from a link | "why should I care, in 10 seconds" | home: one runnable comparison, one call to action |
 | Returning learner | "continue" | home and header show "Continue: Graphs › Shortest paths" |
-| Mid-contest user | playground and search, now | `/play` loads fast, Ctrl+K anywhere, docs open beside the editor |
+| Mid-contest user | playground and search, now | `/play` loads fast, search on every page, docs open beside the editor |
 | From a search engine onto a deep page | "where am I" | breadcrumb, module nav, a visible path to the playground |
 | On a phone | read, maybe run | everything readable, nothing sideways |
 | An LLM or script | the docs as text | `llms.txt`, stable URLs, plain HTML |
@@ -86,7 +86,8 @@ at the foot of docs pages and on search misses. It feeds the polish ledger.
 7. **404**: "No page here. Closest: … " from the search index over the URL's words, plus
    search. Old URLs redirect (a redirects table, checked).
 8. **Keyboard**: Ctrl+K search, `p` play, `g d` docs, `[` `]` previous/next page, `?` lists
-   the shortcuts.
+   the shortcuts. Page keys yield to text controls, composition and
+   [editor chords](editor-editing.md#who-gets-the-key).
 9. **After a deploy**: an open tab keeps working (old assets remain available); the next
    navigation picks up the new version without losing the editor's contents.
 10. **Offline / flaky service**: share or feedback failing shows a small inline message; the

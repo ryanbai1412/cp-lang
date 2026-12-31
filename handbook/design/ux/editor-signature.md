@@ -84,8 +84,8 @@ default, and that `until:` is the one for a single target. They never opened the
 | Start writing the expression, continue on a new line or leave the editor | clear the strip immediately, without waiting for a reply |
 | Ctrl+Shift+Space after `name:` | the named parameter becomes active |
 | `)` or Esc, or caret leaves the call | closes |
-| Completion opens | both show: completion below the line, the strip above |
-| Alt+↑/↓ | cycle signatures |
+| Completion opens | show both only if there is room; automatic help yields first, per [key ownership](editor-editing.md#who-gets-the-key) |
+| Alt+↑/↓ in the focused strip | cycle signatures; in code these keys move lines |
 | Click the function name in the strip | opens its hover card, pinned |
 
 ## States

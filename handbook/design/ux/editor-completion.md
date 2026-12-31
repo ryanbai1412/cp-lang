@@ -20,7 +20,7 @@ it returns and what it costs, most useful first. They arrow to `path`, and the p
 list shows its card with an example. Enter writes `r.path()` with the cursor inside, and signature help takes over.
 
 Later they type `lower_b` out of habit. The list shows `first_ge` with "C++ lower_bound" beside
-it. Enter writes `first_ge(` and adds the import. They did not search, did not open docs, and
+it. Enter writes `first_ge` and adds the import. They did not search, did not open docs, and
 learned the name for next time.
 
 ## Who completes, and what they are asking
@@ -198,15 +198,15 @@ the status bar. On a receiver whose type is an error: "can't complete: `r` has a
 | Type an identifier character | list opens after the first letter at a value position; immediately after `.` |
 | Ctrl+Space | opens (or toggles the card) anywhere |
 | ↑ ↓, PgUp/PgDn | move; the card follows after 150 ms |
-| Enter or Tab | accept (Tab-only is a setting, for people who want Enter to be newline) |
-| `(` `.` `,` while a row is selected and fully typed | accepts and types the character |
+| Enter or Tab | accept per [key ownership](editor-editing.md#who-gets-the-key); Tab-only is an option for people who want Enter to be newline |
+| `(` `.` `,` while a row is selected | type normally, never commit a suggestion implicitly |
 | Esc | closes; typing continues to work as if no list existed |
 | Accept a method | insert `xs.push(│)` with signature help, or `xs.sort()│` if an overload takes no required arguments; `│` is the cursor |
 | Type `)` at the inserted closing parenthesis | step over it; an outer call's closing parenthesis stays put |
 | Complete a method before an argument list | reuse the list without overwriting its arguments |
 | Accept a field, getter or bare name | insert the name only; `xs.len` stays `xs.len` and a function can be passed as a value |
 | Accept a snippet | tab stops; Tab moves, Esc leaves them |
-| Typing a full name that is the top row | nothing special: Enter makes a newline only if the list was closed |
+| Enter on a fully typed name | newline if acceptance would change nothing; still apply an import, method call or snippet expansion |
 
 **Insert method parentheses** is on by default. Turn it off in editor settings for
 name-only completion. Undo reverts the entire completion in one step.
@@ -275,8 +275,8 @@ below prefix matches. Aliases rank as if the alias were the name, below an exact
 
 | Journey | Who and when | What completion must do |
 |---|---|---|
-| **After accepting** | the user took `dijkstra`; now what? | the call is inserted with tab stops for required arguments, signature help opens at once, Tab moves to the next argument, and the cursor ends after `)` |
-| **Building a chain** | `xs.sorted().` `.dedup().` | accepting with `.` commits and continues; the next menu is already about the new type, with no flicker between |
+| **After accepting** | the user chose an explicit call snippet for `dijkstra` | the snippet has tab stops for required arguments, signature help opens, Tab moves to the next argument and the cursor ends after `)` |
+| **Building a chain** | `xs.sorted().` `.dedup().` | typing `.` after a completed call opens a menu for the new type, with no flicker between |
 | **Writing a lambda** | `until: ` or `.map(` | offers the lambda's shape from the expected type, with named parameters taken from the docs: `(v, d) => ` |
 | **Record and tuple fields** | `(u: 0, v: 1, ` / `e.` on `(u, v, w)` | offers the remaining field names in a literal, and the fields of a record value |
 | **Misspelling** | `dijsktra`, `frist_ge` | typo-tolerant matching, ranked below exact and prefix matches |
@@ -298,9 +298,8 @@ below prefix matches. Aliases rank as if the alias were the name, below an exact
    `root`"; accepting one inserts the new name.
 4. **Postfix forms on any value**: `.print`, `.for`, `.if`, `.let` rewrite `expr.for` into
    `for x in expr:`, as in IntelliJ; listed last, under a "rewrite" label.
-5. **Commit characters are predictable**: `.` `(` `,` `:` accept the selected row and type
-   themselves only when the row was chosen by typing at least one letter; Enter on an
-   untouched menu inserts a newline, never a surprise completion.
+5. **Punctuation stays literal**. Enter on an untouched automatic menu after
+   `.` inserts a newline, never a surprise completion.
 6. **Annotations and attributes**: after `@`, the list of annotations with what each does.
 7. **Cost-aware warning in the row.** A row whose cost is linear or worse inside a loop the
    checker can see is marked "O(n) in a loop", the moment the choice is made.
@@ -311,14 +310,14 @@ below prefix matches. Aliases rank as if the alias were the name, below an exact
 
 | # | Rule | Check |
 |---|---|---|
-| C13 | Accepting a function inserts tab stops and opens signature help; Tab walks the arguments | browser test |
+| C13 | An explicit call snippet has tab stops and opens signature help; a function name alone remains a value | browser test |
 | C14 | Typo and initials queries find the intended name within the top 3 | replay over generated one-edit typos and initials of std names |
-| C15 | Enter on a menu the user hasn't typed into or moved in inserts a newline | browser test |
+| C15 | Enter after a bare dot on an untouched automatic menu, or on a no-op proposal, inserts a newline | browser test |
 | C16 | A lambda-typed argument offers a lambda with the documented parameter names | API test over std functions taking lambdas |
 
 ## Open questions for Ryan
 
-1. **Enter accepts** (VS Code default, proposed) or Tab only? A setting either way.
+1. **Punctuation**: keep literal input even after explicitly choosing a row? Proposed: yes.
 2. **Cost tint in loops** (a row costing O(n) inside a loop is tinted): helpful or noisy?
 3. **Snippets set**: which dozen shapes? I propose reading (one value, n values, a grid),
    `for`, `while`, `fn`, `struct`, multitest `for _ in 0..read<Int>():`, `@memo fn`.
@@ -326,13 +325,15 @@ below prefix matches. Aliases rank as if the alias were the name, below an exact
 ## Gap from today (2026-12-31)
 
 Built: legal members, locals, module names, `use std.` modules and names, std auto-import
-after two letters; rows with the result type, the cost (`field · O(1)` for a field) and a
+in expressions after two letters; rows with the result type, the cost (`field · O(1)` for a field) and a
 gloss; the hover card beside the selected row; another library's name (C++, Java, Python,
 from `spec/lib/inventory.md`) offering ours, member or module-level, the row saying whose
 name it was. A foreign name matches by its last
 segment (`modPow`, not `BigInteger`), and only the item a row spells, not the type it is called
 on. Not built: groups, expected-type postfix rows, named-argument rows, snippets
-beyond a few, the error-receiver row, the loading state.
+beyond a few, the error-receiver row, the loading state. Type and trait positions
+need the same import path without hiding local names. The current no-op Enter
+guard covers a sole plain completion, not all the [target cases](editor-editing.md#enter-is-not-a-race).
 
 ## Changes
 

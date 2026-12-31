@@ -233,7 +233,7 @@ when known.
 | Hover a fix | diff preview in the buffer |
 | Apply a fix | one undo step; the caret lands where typing continues |
 | Click "Why?" | docs side panel (`editor-hover.md` interaction) |
-| Click a secondary span | jump there, with a way back (Alt+←) |
+| Click a secondary span | jump there, with a visible [Back command](editor-editing.md#find-replace-and-navigation); leave browser history keys alone |
 | Run with errors | first error card in the output panel; Run stays enabled |
 | "Fix all like this" | offered when ≥ 3 problems share a safe fix (e.g. `.size()` → `.len`) |
 

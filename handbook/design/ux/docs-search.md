@@ -130,7 +130,7 @@ Enter opens the entry in the docs side panel, not a navigation away.
 
 | Action | Result |
 |---|---|
-| Ctrl+K or `/` | open, with the previous query selected |
+| Ctrl+K or `/` outside text controls | open, with the previous query selected; in source [editor keys](editor-editing.md#shortcuts-without-surprises) take precedence |
 | typing | results update each keystroke, selection stays on the top row |
 | ↑ ↓ / Ctrl+N Ctrl+P | move |
 | Enter | open; scrolls to the entry and flashes it |
@@ -186,7 +186,7 @@ Enter opens the entry in the docs side panel, not a navigation away.
 
 | Journey | Who and when | What search must do |
 |---|---|---|
-| **From the code under the cursor** | "what is this thing?" in the editor or a docs block | Ctrl+K with a selection (or the word at the caret) opens pre-filled |
+| **From the code under the cursor** | "what is this thing?" in the editor or a docs block | Search docs for selection opens pre-filled with the selection or the word at the caret |
 | **A pasted line of C++, Java or Python** | `sort(a.begin(), a.end(), greater<int>())` | recognise the idiom and answer with its row: ours, and the difference |
 | **A problem, not a tool** | "count inversions", "longest increasing subsequence", "number of islands" | the recipe first, then the std items it uses; these are the queries contestants actually have |
 | **Choosing** | "fenwick vs segment tree", "bfs or dijkstra" | a compare answer: the two rows side by side with the deciding facts |

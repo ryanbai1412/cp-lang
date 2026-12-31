@@ -53,13 +53,14 @@ editor behind it), with a search box and four groups:
 │   Accept completion (•) Enter and Tab ( ) Tab only                 │
 │   Show all keys ▸                              │
 │ EDITOR                                         │
-│   Font size   [ 14 ]   Font  [ site mono ▾ ]  Ligatures [ ]        │
+│   Font size   [ 13 ]   Font  [ site mono ▾ ]  Ligatures [ ]        │
 │   Tab width   [ 4 ]    Word wrap [ ]   Line numbers [x]            │
 │   Indent guides [x]    Bracket colours [ ]   Minimap [ ]           │
 │ HELP WHILE TYPING                              │
 │   Completion  (•) as I type ( ) only on Ctrl+Space                 │
 │   Hover       (•) full card ( ) compact        Delay [ 300 ms ]    │
-│   Inlay type hints [ ]     Cost hints in loops [x]                 │
+│   Insert method parentheses [x]   Automatic parameter hints [x]     │
+│   Inlay type hints [ ]     Cost hints in loops [ ]                 │
 │   Errors      (•) as I type ( ) on Run                             │
 │ RUN                                            │
 │   Format on Run [ ]   Run on change [ ]   Show time [x]            │
@@ -81,7 +82,8 @@ Each row shows its default; a changed row gets a dot and a reset arrow.
    asks "Use these settings?" once, then stores them.
 3. **Chattiness**: a contest-focused user sets completion to Ctrl+Space only and hover to
    compact; a learner leaves both full. Both are honoured in docs examples too.
-4. **A projector**: Ctrl+= zooms the editor; the docs' code blocks follow the same size.
+4. **A projector**: changing font size enlarges the editor and docs' code blocks.
+   Ctrl+= remains browser zoom, per [editor shortcuts](editor-editing.md#shortcuts-without-surprises).
 5. **Reset**: "Reset all" returns to defaults after a confirm, with Undo in the toast.
 6. **Keyboard-only**: the panel is fully operable by keyboard; Esc closes; focus returns to
    the editor.
@@ -170,7 +172,7 @@ Each row shows its default; a changed row gets a dot and a reset arrow.
 ## Gap from today (2026-12-31)
 
 The gear or Ctrl/Cmd+, opens shared settings: VS Code, Vim and Emacs-style keys,
-font size, tab width, wrapping, line numbers, inlay type hints, formatting on save and
+font size, tab width, wrapping, line numbers, inlay type hints, automatic parameter hints, formatting on save and
 the site theme. **Insert method parentheses** is on by default: accepting a method
 completes the call, placing the cursor inside if arguments are required. Turn it off
 to insert just the name. Inlay type hints are off by default. Turn them on to see the compiler's
