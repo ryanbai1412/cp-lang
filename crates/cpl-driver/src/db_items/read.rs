@@ -317,8 +317,8 @@ impl Query for DeclRead {
     }
 }
 
-/// A read of one fn's, struct's or trait's row, answered from its item's `signature`, so it
-/// stands through an edit to any other item (items.md 7a (j)).
+/// A read of one fn's, struct's or trait's row or facts, answered from its item's `signature`, so
+/// it stands through an edit to any other item (items.md 7a (j)).
 fn from_signature(
     db: &Computing<DeclRead>,
     scope: &Scope,
@@ -327,42 +327,63 @@ fn from_signature(
     use crate::front::answers::{RowOwnersOf, SignatureOf};
     let owners = || db.get::<RowOwnersOf>(scope).map(|o| o.0);
     let sig = |item: Option<&cpl_base::ids::ItemId>| match item {
-        Some(i) => db
-            .get::<SignatureOf>(&(scope.clone(), i.clone()))
-            .map(|s| Some(s.0)),
+        Some(i) => (db.get::<SignatureOf>(&(scope.clone(), i.clone()))).map(|s| Some(s.0)),
         None => Ok(None),
     };
-    fn row<I: PartialEq, T: Clone + PartialEq + Send + Sync + 'static, F>(
-        rows: Option<&[(I, T, F)]>,
+    fn pick<I: PartialEq, D, F>(
+        rows: Option<&[(I, D, F)]>,
         id: I,
-    ) -> Got {
-        match rows.and_then(|rs| rs.iter().find(|(k, ..)| *k == id)) {
-            Some((_, t, _)) => got(t.clone()),
-            None => got(Gone),
-        }
+        pick: impl Fn(&D, &F) -> Got,
+    ) -> Option<Got> {
+        let (_, d, f) = rows?.iter().find(|(k, ..)| *k == id)?;
+        Some(pick(d, f))
     }
-    // Every other read projects from `decls`, which answers each one; a row read moves here as
-    // its item's answer holds it.
-    let got = if let Read::ItemsF(f) = r {
-        row(sig(owners()?.of_fn(*f))?.as_deref().map(|s| &s.fns[..]), *f)
-    } else if let Read::ItemsS(s) = r {
-        row(
-            sig(owners()?.of_struct(*s))?
-                .as_deref()
-                .map(|x| &x.structs[..]),
-            *s,
-        )
-    } else if let Read::ItemsT(t) = r {
-        row(
-            sig(owners()?.of_trait(*t))?
-                .as_deref()
-                .map(|x| &x.traits[..]),
-            *t,
-        )
-    } else {
-        return Ok(None);
+    let of_fn = |f: FnId, p: fn(&_, &cpl_items::decls::FnFacts) -> Got| {
+        Ok::<_, DbError>(pick(
+            sig(owners()?.of_fn(f))?.as_deref().map(|s| &s.fns[..]),
+            f,
+            p,
+        ))
     };
-    Ok(Some(got))
+    let of_struct = |s: StructId, p: fn(&_, &cpl_items::decls::StructFacts) -> Got| {
+        let rows = sig(owners()?.of_struct(s))?;
+        Ok::<_, DbError>(pick(rows.as_deref().map(|x| &x.structs[..]), s, p))
+    };
+    let of_trait = |t: TraitId, p: fn(&_, &cpl_items::decls::TraitFacts) -> Got| {
+        let rows = sig(owners()?.of_trait(t))?;
+        Ok::<_, DbError>(pick(rows.as_deref().map(|x| &x.traits[..]), t, p))
+    };
+    // Every other read, and one of a row no item declares, projects from `decls`, which answers
+    // each one; a read moves here as its item's answer holds it.
+    Ok(if let Read::ItemsF(f) = r {
+        Some(of_fn(*f, |d, _| got(d.clone()))?.unwrap_or_else(|| got(Gone)))
+    } else if let Read::ItemsS(s) = r {
+        Some(of_struct(*s, |d, _| got(d.clone()))?.unwrap_or_else(|| got(Gone)))
+    } else if let Read::ItemsT(t) = r {
+        Some(of_trait(*t, |d, _| got(d.clone()))?.unwrap_or_else(|| got(Gone)))
+    } else if let Read::FnFactsValueParams(f) = r {
+        of_fn(*f, |d, _| got(d.value_params.clone()))?
+    } else if let Read::FnFactsDomainParams(f) = r {
+        of_fn(*f, |_, x| got(x.domain_params.clone().unwrap_or_default()))?
+    } else if let Read::FnFactsOrderedParams(f) = r {
+        of_fn(*f, |_, x| got(x.ordered_params.clone().unwrap_or_default()))?
+    } else if let Read::FnFactsMemoClear(f) = r {
+        of_fn(*f, |_, x| got(x.memo_clear))?
+    } else if let Read::FnFactsRetHole(f) = r {
+        of_fn(*f, |_, x| got(x.ret_hole))?
+    } else if let Read::FnFactsRefused(f) = r {
+        of_fn(*f, |_, x| got(x.refused))?
+    } else if let Read::FnFactsBodyRejected(f) = r {
+        of_fn(*f, |_, x| got(x.rejected_body))?
+    } else if let Read::ItemErrorsFnErrors(f) = r {
+        of_fn(*f, |_, x| got(x.errors.clone()))?
+    } else if let Read::ItemErrorsStructErrors(s) = r {
+        of_struct(*s, |_, x| got(x.errors.clone()))?
+    } else if let Read::ItemErrorsTraitErrors(t) = r {
+        of_trait(*t, |_, x| got(x.errors.clone()))?
+    } else {
+        None
+    })
 }
 
 impl super::DbItems<'_> {
@@ -378,15 +399,34 @@ impl super::DbItems<'_> {
 mod tests {
     use super::*;
 
-    /// Each fn, struct and trait read answered from its item's signature is the read projected
-    /// from all of `decls`.
+    /// Each fn, struct and trait row and facts read answered from its item's signature is the
+    /// read projected from all of `decls`.
     #[test]
     fn a_row_read_from_its_signature_is_the_row_decls_has() {
         let db = crate::tests::warm();
         let d = crate::front::queries::declared(&db, &Scope::Std).unwrap();
-        let reads = (d.fns.ids().map(Read::ItemsF))
-            .chain(d.structs.ids().map(Read::ItemsS))
-            .chain(d.traits.ids().map(Read::ItemsT))
+        let fn_reads: [fn(FnId) -> Read; 9] = [
+            Read::ItemsF,
+            Read::FnFactsValueParams,
+            Read::FnFactsDomainParams,
+            Read::FnFactsOrderedParams,
+            Read::FnFactsMemoClear,
+            Read::FnFactsRetHole,
+            Read::FnFactsRefused,
+            Read::FnFactsBodyRejected,
+            Read::ItemErrorsFnErrors,
+        ];
+        let reads = (d.fns.ids().flat_map(|f| fn_reads.map(|r| r(f))))
+            .chain(
+                d.structs
+                    .ids()
+                    .flat_map(|s| [Read::ItemsS(s), Read::ItemErrorsStructErrors(s)]),
+            )
+            .chain(
+                d.traits
+                    .ids()
+                    .flat_map(|t| [Read::ItemsT(t), Read::ItemErrorsTraitErrors(t)]),
+            )
             .chain([Read::ItemsF(FnId(ItemNo(7)))]);
         for r in reads {
             let got = db.get::<DeclRead>(&(Scope::Std, r.clone())).unwrap();
