@@ -355,6 +355,7 @@ fn layer(
         (Some(c), _) => loaded::core_facts(&mods[c.0]),
         (None, _) => (None, Vec::new()),
     };
+    d.record_home = core_first.clone();
     // The core's `use` lines, for its view made again over a program's records.
     let mut imports: Vec<(ModId, UseForm)> = match core {
         Some(c) if !building[c.0] => core_uses.iter().map(|u| (c, u.clone())).collect(),
@@ -1257,7 +1258,7 @@ pub(super) fn product(
             let names = (fs.iter())
                 .map(|f| Some(f.name()?.text().to_string()))
                 .collect::<Option<Vec<String>>>()?;
-            let record = *d.records.get(&names)?;
+            let record = super::tyconv::record_struct(&d.structs, d.record_home.as_ref(), &names)?;
             (record, fs.iter().map(|f| f.value()).collect::<Option<_>>()?)
         }
         _ => return None,

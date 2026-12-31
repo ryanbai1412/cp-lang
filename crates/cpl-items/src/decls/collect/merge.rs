@@ -480,7 +480,7 @@ impl Decls {
             )),
             sugar: Decls::merged_sugar(ds),
             roles: Decls::merged_roles(ds),
-            records: Arc::new(joined(&ds.iter().map(|d| &*d.records).collect::<Vec<_>>())),
+            record_home: ds.iter().find_map(|d| d.record_home.clone()),
             aliases,
             errors: Decls::plain(ds, |d| &d.errors),
             misdeclared: Decls::plain(ds, |d| &d.misdeclared),

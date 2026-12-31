@@ -263,45 +263,6 @@ impl Query for OwnWritten {
     }
 }
 
-/// `record_ids(scope)`: each record shape `scope` writes, std's and its own, and the core's
-/// struct named by its fields (`(lo:, hi:)`, items.md 2c).
-pub(crate) struct RecordIdsOf;
-impl Query for RecordIdsOf {
-    type Key = Scope;
-    type Value = Shared<cpl_items::records::RecordIds>;
-    const NAME: &'static str = "record_ids";
-    const STAGE: Topic = Topic::Decls;
-    fn compute(db: &Computing<Self>, scope: &Self::Key) -> Result<Self::Value, DbError> {
-        let mut ids = cpl_items::records::RecordIds::default();
-        let lib = db.get::<StdLibAnswers>(&())?.0;
-        let Some(core) = lib.facts.core else {
-            return Ok(Shared(Arc::new(ids)));
-        };
-        let std = db.get::<StdIndexed>(&())?.names;
-        let mut shapes = db.get::<MadeRecords>(&Scope::Std)?.0.shapes.clone();
-        let at = match scope {
-            Scope::Std => Some(core.0),
-            Scope::Program(root) => {
-                shapes.extend(db.get::<MadeRecords>(scope)?.0.shapes.iter().cloned());
-                let l = crate::front::load(db, root);
-                l.modules.iter().position(|m| m.name == std[core.0])
-            }
-        };
-        let Some(at) = at else {
-            return Ok(Shared(Arc::new(ids)));
-        };
-        let own = db.get::<OwnNamesOf>(&(scope.clone(), at))?.0;
-        for shape in shapes {
-            let name = cpl_items::records::name(&shape);
-            if let Some(cpl_items::decls::Named::Struct(s)) = own.own.get(&name) {
-                ids.fields.insert(*s, shape.clone());
-                ids.by_fields.insert(shape, *s);
-            }
-        }
-        Ok(Shared(Arc::new(ids)))
-    }
-}
-
 /// `roles(scope)`: the fns and traits `scope`'s roles, operators and literals name: std's,
 /// then each of its own items' claims.
 pub(crate) struct RolesOf;

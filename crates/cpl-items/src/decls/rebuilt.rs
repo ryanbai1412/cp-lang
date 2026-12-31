@@ -104,7 +104,7 @@ impl Decls {
             member_types: Arc::new(f.member_types.iter().map(|(n, s)| (*n, *s)).collect()),
             sugar: f.sugar,
             roles: f.roles.clone(),
-            records: Arc::new(f.records.iter().map(|(k, s)| (k.clone(), *s)).collect()),
+            record_home: f.record_home.clone(),
             errors: f.errors.clone(),
             overloads: (a.modules.iter())
                 .flat_map(|m| m.overloads.iter().cloned())

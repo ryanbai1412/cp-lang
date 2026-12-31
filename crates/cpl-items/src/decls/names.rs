@@ -117,14 +117,6 @@ pub(super) fn name_struct(
         );
         once(slot, id, dup, &mut d.errors);
     }
-    if sd.record {
-        let names = sd
-            .fields
-            .iter()
-            .map(|f| d.text(f.name).to_string())
-            .collect();
-        Arc::make_mut(&mut d.records).insert(names, id);
-    }
     let member = sd.attrs.iter().find(|x| x.attr == Decorator::Member);
     if let Some(m) = member.and_then(AttrForm::name_arg) {
         let m = d.syms.intern(&m);

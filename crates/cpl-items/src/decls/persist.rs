@@ -375,7 +375,7 @@ persist!(LibFacts {
     operators,
     operator_methods,
     literals,
-    records,
+    record_home,
     member_types,
     tuples,
     refused,

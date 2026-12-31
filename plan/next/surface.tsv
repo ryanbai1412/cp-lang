@@ -819,6 +819,8 @@ crates/cpl-items/src/records.rs	fn derived
 crates/cpl-items/src/records.rs	fn domain_impls
 crates/cpl-items/src/records.rs	fn name
 crates/cpl-items/src/records.rs	fn positions
+crates/cpl-items/src/records.rs	fn record_id
+crates/cpl-items/src/records.rs	fn record_item
 crates/cpl-items/src/records.rs	fn row_name
 crates/cpl-items/src/records.rs	fn row_traits
 crates/cpl-items/src/records.rs	fn structs
@@ -832,7 +834,6 @@ crates/cpl-items/src/records.rs	fn without_shape
 crates/cpl-items/src/records.rs	fn without_traits
 crates/cpl-items/src/records.rs	fn written
 crates/cpl-items/src/records.rs	struct Positions
-crates/cpl-items/src/records.rs	struct RecordIds
 crates/cpl-items/src/records.rs	struct Records
 crates/cpl-items/src/records.rs	struct ShapeWriters
 crates/cpl-items/src/records.rs	struct Written

@@ -3,7 +3,7 @@
 //! std's declarations from the answers and preloading them all in one `Db::write`. They are std's
 //! answers until A3a keys them by library; the file and the load are any library's.
 use super::answers::{
-    ImplsOf, MadeRecords, MarksOf, MethodsOf, RecordIdsOf, RolesOf, RowOwnersOf, StructClaimsOf,
+    ImplsOf, MadeRecords, MarksOf, MethodsOf, RolesOf, RowOwnersOf, StructClaimsOf,
 };
 use super::queries::Scope;
 use super::std_decls::StdShapeWriters;
@@ -348,7 +348,6 @@ struct StdScoped {
     owners: Arc<cpl_items::decls::RowOwners>,
     claims: Arc<cpl_items::sig::StructClaims>,
     roles: Arc<cpl_items::sig::RoleTable>,
-    record_ids: Arc<cpl_items::records::RecordIds>,
     marks: Arc<cpl_items::decls::MarkIndex>,
     methods: Arc<cpl_items::decls::MethodIndex>,
     impls: Arc<cpl_items::decls::ImplIndex>,
@@ -361,7 +360,6 @@ impl StdScoped {
         db.get::<RowOwnersOf>(&Scope::Std)?;
         db.get::<StructClaimsOf>(&Scope::Std)?;
         db.get::<RolesOf>(&Scope::Std)?;
-        db.get::<RecordIdsOf>(&Scope::Std)?;
         db.get::<MarksOf>(&Scope::Std)?;
         db.get::<MethodsOf>(&Scope::Std)?;
         db.get::<ImplsOf>(&Scope::Std)?;
@@ -376,7 +374,6 @@ impl StdScoped {
             owners: std_one::<RowOwnersOf, _>(db, &mut reads)?,
             claims: std_one::<StructClaimsOf, _>(db, &mut reads)?,
             roles: std_one::<RolesOf, _>(db, &mut reads)?,
-            record_ids: std_one::<RecordIdsOf, _>(db, &mut reads)?,
             marks: std_one::<MarksOf, _>(db, &mut reads)?,
             methods: std_one::<MethodsOf, _>(db, &mut reads)?,
             impls: std_one::<ImplsOf, _>(db, &mut reads)?,
@@ -389,7 +386,6 @@ impl StdScoped {
         w.section(RowOwnersOf::NAME, vec![((), self.owners)]);
         w.section(StructClaimsOf::NAME, vec![((), self.claims)]);
         w.section(RolesOf::NAME, vec![((), self.roles)]);
-        w.section(RecordIdsOf::NAME, vec![((), self.record_ids)]);
         w.section(MarksOf::NAME, vec![((), self.marks)]);
         w.section(MethodsOf::NAME, vec![((), self.methods)]);
         w.section(ImplsOf::NAME, vec![((), self.impls)]);
@@ -400,7 +396,6 @@ impl StdScoped {
             owners: one(art, RowOwnersOf::NAME)?,
             claims: one(art, StructClaimsOf::NAME)?,
             roles: one(art, RolesOf::NAME)?,
-            record_ids: one(art, RecordIdsOf::NAME)?,
             marks: one(art, MarksOf::NAME)?,
             methods: one(art, MethodsOf::NAME)?,
             impls: one(art, ImplsOf::NAME)?,
@@ -411,7 +406,6 @@ impl StdScoped {
         Ok(db.preload::<RowOwnersOf>(at, std_scoped(self.owners), set)?
             + db.preload::<StructClaimsOf>(at, std_scoped(self.claims), set)?
             + db.preload::<RolesOf>(at, std_scoped(self.roles), set)?
-            + db.preload::<RecordIdsOf>(at, std_scoped(self.record_ids), set)?
             + db.preload::<MarksOf>(at, std_scoped(self.marks), set)?
             + db.preload::<MethodsOf>(at, std_scoped(self.methods), set)?
             + db.preload::<ImplsOf>(at, std_scoped(self.impls), set)?

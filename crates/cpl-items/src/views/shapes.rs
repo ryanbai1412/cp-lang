@@ -25,10 +25,10 @@ impl Shapes for Decls {
         self.tuples.get(&n).copied()
     }
     fn record(&self, fields: &[Sym]) -> Option<StructId> {
-        crate::decls::record_of(&self.records, &self.syms, fields)
+        crate::decls::record_of(&self.structs, self.record_home.as_ref(), &self.syms, fields)
     }
     fn record_fields(&self, s: StructId) -> Option<Vec<Sym>> {
-        crate::decls::fields_of_record(&self.records, &self.syms, s)
+        crate::decls::fields_of_record(&self.structs, s)
     }
     fn field_names(&self, s: StructId) -> Vec<Sym> {
         self.structs[s].fields.iter().map(|(f, _)| *f).collect()

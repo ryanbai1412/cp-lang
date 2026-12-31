@@ -28,7 +28,8 @@ pub struct LibFacts {
     pub operators: Vec<(Sym, TraitId)>,
     pub operator_methods: BTreeMap<TraitId, Sym>,
     pub literals: Vec<(Sym, TraitId)>,
-    pub records: BTreeMap<Vec<String>, StructId>,
+    /// The core's first item, the home of its record structs (`Decls::record_home`).
+    pub record_home: Option<ItemId>,
     pub member_types: SymMap<StructId>,
     pub tuples: BTreeMap<usize, StructId>,
     pub refused: Vec<Unbuilt>,
@@ -83,7 +84,7 @@ impl LibFacts {
             operators: d.operators.clone(),
             operator_methods: d.operator_methods.iter().map(|(t, s)| (*t, *s)).collect(),
             literals: d.literals.clone(),
-            records: d.records.iter().map(|(k, s)| (k.clone(), *s)).collect(),
+            record_home: d.record_home.clone(),
             member_types: d.member_types.iter().map(|(n, s)| (*n, *s)).collect(),
             tuples: d.tuples.iter().map(|(n, s)| (*n, *s)).collect(),
             refused: d.refused.clone(),

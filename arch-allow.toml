@@ -153,7 +153,7 @@
 "crates/cpl-check/src/top.rs" = 1
 "crates/cpl-check/src/unify.rs" = 3
 "crates/cpl-check/src/variants.rs" = 2
-"crates/cpl-items/src/decls.rs" = 50
+"crates/cpl-items/src/decls.rs" = 49
 "crates/cpl-items/src/decls/collect.rs" = 22
 "crates/cpl-items/src/decls/collect/merge.rs" = 15
 "crates/cpl-items/src/decls/domains.rs" = 2
@@ -162,8 +162,8 @@
 "crates/cpl-items/src/decls/names.rs" = 2
 "crates/cpl-items/src/decls/structs.rs" = 1
 "crates/cpl-items/src/decls/trait_impl.rs" = 1
-"crates/cpl-items/src/decls/tyconv.rs" = 10
-"crates/cpl-items/src/decls/tyconv/tables.rs" = 8
+"crates/cpl-items/src/decls/tyconv.rs" = 8
+"crates/cpl-items/src/decls/tyconv/tables.rs" = 7
 "crates/cpl-items/src/modules.rs" = 9
 "crates/cpl-items/src/sym.rs" = 1
 "crates/cpl-items/src/synth.rs" = 2

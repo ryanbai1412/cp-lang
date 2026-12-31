@@ -209,10 +209,16 @@ impl<'a> DbItems<'a> {
         let got = (self.db).get::<crate::front::answers::StructClaimsOf>(&self.scope);
         crate::answered::answered_or(self.db, got.map(|r| r.0), Arc::default())
     }
-    /// The records the scope sees, by their fields and by their struct.
-    fn records(&self) -> Arc<cpl_items::records::RecordIds> {
-        let got = (self.db).get::<crate::front::answers::RecordIdsOf>(&self.scope);
-        crate::answered::answered_or(self.db, got.map(|r| r.0), Arc::default())
+    /// The core's struct a record with fields `names` is, keyed by them (items.md 2c).
+    fn record_id(&self, names: &[&str]) -> Option<StructId> {
+        let got = self.db.get::<crate::front::StdLibAnswers>(&());
+        let lib = crate::answered::answered(self.db, got.map(|l| Some(l.0)))?;
+        let f = &lib.facts;
+        Some(cpl_items::records::record_id(
+            f.record_home.as_ref()?,
+            f.salt,
+            names,
+        ))
     }
     fn head(&self, s: StructId) -> Option<Arc<cpl_items::sig::StructHead>> {
         let got = self
@@ -614,14 +620,15 @@ impl views::Shapes for DbItems<'_> {
         self.claims().tuples.get(&n).copied()
     }
     fn record(&self, fields: &[Sym]) -> Option<StructId> {
-        let names: Vec<String> = (fields.iter())
-            .map(|f| views::Texts::text(self, *f).to_string())
+        let names: Vec<&str> = (fields.iter())
+            .map(|f| views::Texts::text(self, *f))
             .collect();
-        self.records().by_fields.get(&names).copied()
+        let s = self.record_id(&names)?;
+        self.head(s).is_some_and(|h| h.record).then_some(s)
     }
     fn record_fields(&self, s: StructId) -> Option<Vec<Sym>> {
-        let records = self.records();
-        Some(records.fields.get(&s)?.iter().map(|f| Sym::of(f)).collect())
+        let h = self.head(s)?;
+        h.record.then(|| h.fields.clone())
     }
     fn field_names(&self, s: StructId) -> Vec<Sym> {
         self.head(s).map_or_else(Vec::new, |h| h.fields.clone())

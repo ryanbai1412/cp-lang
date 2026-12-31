@@ -688,9 +688,9 @@ pub struct Decls {
     pub sugar: Sugar,
     /// The language roles, each found by its `@role` (R11.6.1).
     pub roles: Roles,
-    /// Each record struct by its field names, in order: `(lo: A, hi: B)` is the one keyed
-    /// `["lo", "hi"]` (R02.5.2).
-    pub records: Arc<HashMap<Vec<String>, StructId>>,
+    /// The core's first item: each record struct is the core's item named by its fields,
+    /// `records::record_item` (R02.5.2, items.md 2c).
+    pub record_home: Option<ItemId>,
     pub aliases: Keyed<AliasId, AliasDecl>,
     pub errors: Vec<Msg>,
     /// Declarations the program gets wrong: where, the code, what is wrong.

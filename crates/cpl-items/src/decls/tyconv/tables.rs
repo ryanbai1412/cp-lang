@@ -18,7 +18,7 @@ pub(in crate::decls) struct Tables {
     tuples: Arc<HashMap<usize, StructId>>,
     sugar: Sugar,
     roles: Roles,
-    records: Arc<HashMap<Vec<String>, StructId>>,
+    record_home: Option<ItemId>,
     members: Arc<HashMap<Sym, StructId>>,
     core: Arc<HashMap<Sym, CoreType>>,
     top_types: Arc<Vec<(Sym, ItemId, Ty)>>,
@@ -42,7 +42,7 @@ impl Decls {
             tuples: self.tuples.clone(),
             sugar: self.sugar,
             roles: self.roles.clone(),
-            records: self.records.clone(),
+            record_home: self.record_home.clone(),
             members: self.member_types.clone(),
             core: self.core_types.clone(),
             top_types: Arc::new(self.top_types.clone()),
@@ -114,10 +114,10 @@ impl Shapes for Tables {
         self.tuples.get(&n).copied()
     }
     fn record(&self, fields: &[Sym]) -> Option<StructId> {
-        record_of(&self.records, &self.syms, fields)
+        record_of(&self.structs, self.record_home.as_ref(), &self.syms, fields)
     }
     fn record_fields(&self, s: StructId) -> Option<Vec<Sym>> {
-        fields_of_record(&self.records, &self.syms, s)
+        fields_of_record(&self.structs, s)
     }
     fn field_names(&self, s: StructId) -> Vec<Sym> {
         self.structs[s].fields.iter().map(|(f, _)| *f).collect()
@@ -136,4 +136,36 @@ impl Shapes for Tables {
 /// The statement making top-level type `name` among `types`, and the type.
 pub fn top_type(types: &[(Sym, ItemId, Ty)], name: Sym) -> Option<(&ItemId, &Ty)> {
     (types.iter()).find_map(|(k, i, t)| (*k == name).then_some((i, t)))
+}
+
+/// The record struct whose fields are named `fields`, in that order, when `structs` has it.
+pub(crate) fn record_struct<S: AsRef<str>>(
+    structs: &Keyed<StructId, StructDecl>,
+    home: Option<&ItemId>,
+    fields: &[S],
+) -> Option<StructId> {
+    let s = crate::records::record_id(home?, structs.salt(), fields);
+    structs.key_of(s.0).map(|_| s)
+}
+
+/// The record struct whose fields are `fields`, in that order.
+pub(crate) fn record_of(
+    structs: &Keyed<StructId, StructDecl>,
+    home: Option<&ItemId>,
+    syms: &Syms,
+    fields: &[Sym],
+) -> Option<StructId> {
+    let names: Vec<&str> = fields.iter().map(|f| syms.text(*f)).collect();
+    record_struct(structs, home, &names)
+}
+
+/// Record `s`'s field names, or `None` when `s` is not a record.
+pub(crate) fn fields_of_record(
+    structs: &Keyed<StructId, StructDecl>,
+    s: StructId,
+) -> Option<Vec<Sym>> {
+    structs.key_of(s.0)?;
+    let sd = &structs[s];
+    sd.record
+        .then(|| sd.fields.iter().map(|(f, _)| *f).collect())
 }

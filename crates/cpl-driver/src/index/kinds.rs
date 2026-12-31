@@ -206,8 +206,9 @@ fn home(key: &DeclKey) -> Home<'_> {
 /// What a type made under a name is: a product domain's is a domain; `type Z = Mod(p)`'s a
 /// struct a call builds.
 pub(super) fn made_kind(d: &Decls, t: &Ty) -> OfferKind {
-    let mut shapes = d.tuples.values().chain(d.records.values());
-    match matches!(t, Ty::Struct(s, ..) if shapes.any(|p| p == s)) {
+    let product =
+        |s: &cpl_ty::ty::StructId| d.structs[s].record || d.tuples.values().any(|p| p == s);
+    match matches!(t, Ty::Struct(s, ..) if product(s)) {
         true => OfferKind::Domain,
         false => OfferKind::Struct,
     }

@@ -28,6 +28,7 @@ mod tables;
 pub(super) use said::{decls_said, items_said, said_ty, unbuilt};
 use said::{type_arg_count, unknown};
 pub use tables::top_type;
+pub(crate) use tables::{fields_of_record, record_of, record_struct};
 
 pub(super) use alias::alias;
 pub use axis::static_axis;
@@ -44,26 +45,6 @@ pub(crate) fn by_arity(
     n: usize,
 ) -> StructId {
     super::signature::of_arity(arity.get(&s).map_or(&[], Vec::as_slice), s, n)
-}
-
-/// The record struct whose fields are named `fields`, in that order.
-pub(crate) fn record_of(
-    records: &HashMap<Vec<String>, StructId>,
-    syms: &Syms,
-    fields: &[Sym],
-) -> Option<StructId> {
-    let names: Vec<String> = fields.iter().map(|f| syms.text(*f).to_string()).collect();
-    records.get(&names).copied()
-}
-
-/// Record `s`'s field names, or `None` when `s` is not a record.
-pub(crate) fn fields_of_record(
-    records: &HashMap<Vec<String>, StructId>,
-    syms: &Syms,
-    s: StructId,
-) -> Option<Vec<Sym>> {
-    let (names, _) = records.iter().find(|(_, id)| **id == s)?;
-    names.iter().map(|n| syms.get(n)).collect()
 }
 
 /// Type arguments written but left off the end take their defaults, which may name the

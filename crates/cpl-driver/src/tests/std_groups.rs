@@ -346,11 +346,11 @@ fn std_loaded_from_its_artifact_reads_no_std_source() {
     let names = lib.get::<StdIndexed>(&()).unwrap().names;
     assert_eq!(
         preload_std(&db, 7, &bytes),
-        Ok(13 + answers.items.len() + 2 * answers.modules + 2 * names.len())
+        Ok(12 + answers.items.len() + 2 * answers.modules + 2 * names.len())
     );
     {
         use crate::front::answers::{
-            ImplsOf, MarksOf, MethodsOf, RecordIdsOf, RolesOf, RowOwnersOf, StructClaimsOf,
+            ImplsOf, MarksOf, MethodsOf, RolesOf, RowOwnersOf, StructClaimsOf,
         };
         let std = crate::front::queries::Scope::Std;
         let same = |a: bool, what: &str| assert!(a, "std's {what} load as made");
@@ -369,10 +369,6 @@ fn std_loaded_from_its_artifact_reads_no_std_source() {
             "methods",
         );
         same(db.get::<ImplsOf>(&std) == lib.get::<ImplsOf>(&std), "impls");
-        same(
-            db.get::<RecordIdsOf>(&std) == lib.get::<RecordIdsOf>(&std),
-            "record ids",
-        );
         same(
             db.get::<crate::db_items::DeclTablesOf>(&std)
                 == lib.get::<crate::db_items::DeclTablesOf>(&std),
@@ -537,7 +533,7 @@ pub(super) fn decls_differ(
         member_types,
         sugar,
         roles,
-        records,
+        record_home,
         aliases,
         errors,
         misdeclared,

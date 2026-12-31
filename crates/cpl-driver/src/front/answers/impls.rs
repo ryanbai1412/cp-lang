@@ -61,12 +61,15 @@ fn unseen_records<Q: Query>(
         .map(|(_, m)| m.name.as_str())
         .collect();
     let own = db.get::<OwnWritten>(root)?.0;
-    let ids = db.get::<RecordIdsOf>(&Scope::Std)?.0;
+    let lib = db.get::<StdLibAnswers>(&())?.0;
+    let Some(home) = &lib.facts.record_home else {
+        return Ok(BTreeSet::new());
+    };
     Ok((writers.by_shape.iter())
         .filter(|(s, by)| {
             !by.iter().any(|m| loaded.contains(m.as_str())) && !own.shapes.contains(*s)
         })
-        .filter_map(|(s, _)| ids.by_fields.get(s).copied())
+        .map(|(s, _)| cpl_items::records::record_id(home, lib.facts.salt, s))
         .collect())
 }
 

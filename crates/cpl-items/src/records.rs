@@ -20,6 +20,33 @@ pub fn name<S: AsRef<str>>(fields: &[S]) -> String {
     format!("({})", fs.join(", "))
 }
 
+/// The core item a record with these fields is, `home` being the core's first item: named by
+/// its fields alone, so its id is too (items.md 2c).
+pub fn record_item<S: AsRef<str>>(
+    home: &cpl_base::ids::ItemId,
+    fields: &[S],
+) -> cpl_base::ids::ItemId {
+    cpl_base::ids::ItemId {
+        name: name(fields).into(),
+        nth: 0,
+        ..home.clone()
+    }
+}
+
+/// The struct a record with these fields is, numbered with `salt` as the structs are; whether
+/// a scope has it is whether it declares that struct.
+pub fn record_id<S: AsRef<str>>(
+    home: &cpl_base::ids::ItemId,
+    salt: u64,
+    fields: &[S],
+) -> cpl_ty::ty::StructId {
+    let key = cpl_base::ids::ItemKey {
+        item: record_item(home, fields),
+        at: 0,
+    };
+    cpl_ty::ty::StructId(cpl_base::ids::ItemNo::of_key(salt, &key))
+}
+
 /// The trait a row bound `R: (u: V, w: W, ..)` is: `(u:, w:, ..)`, met by every record with
 /// those fields (R08.4.1).
 pub fn row_name<S: AsRef<str>>(fields: &[S]) -> String {
@@ -683,6 +710,7 @@ impl Records {
             span,
         ));
         fs.extend(traits.map(|t| (t.name, Decl::Trait(t))));
+        // A shape's struct is `record_item(at, shape)`.
         let item = |name: Sym| cpl_base::ids::ItemId {
             name: syms.text(name).into(),
             nth: 0,
@@ -716,20 +744,5 @@ cpl_persist::persist!(ShapeWriters { by_shape });
 impl cpl_base::show::Show for ShapeWriters {
     fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
         out.count("shapes", self.by_shape.len());
-    }
-}
-
-/// Each record a scope sees, the core's struct named by its fields, both ways.
-#[derive(Clone, PartialEq, Eq, Debug, Default)]
-pub struct RecordIds {
-    pub by_fields: std::collections::BTreeMap<Vec<String>, cpl_ty::ty::StructId>,
-    pub fields: std::collections::BTreeMap<cpl_ty::ty::StructId, Vec<String>>,
-}
-
-cpl_persist::persist!(RecordIds { by_fields, fields });
-
-impl cpl_base::show::Show for RecordIds {
-    fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
-        out.count("records", self.by_fields.len());
     }
 }
