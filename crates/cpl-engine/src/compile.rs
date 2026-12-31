@@ -541,7 +541,14 @@ impl Fc<'_> {
                 });
                 self.pads(at);
             }
-            Stmt::Yield(e) => self.yield_op(e),
+            Stmt::Yield(e) => {
+                let n = self.size(&e.ty);
+                let s = self.temp(n);
+                self.expr(e, s);
+                let lay = self.lay(&e.ty);
+                let owned = !matches!(self.f.region, Some((Hands::Lent, _)));
+                self.ops.push(Op::Yield { s, lay, owned });
+            }
             Stmt::Drop(p) => {
                 let ty = self.place_ty(p);
                 let (n, lay) = (self.size(&ty), self.lay(&ty));

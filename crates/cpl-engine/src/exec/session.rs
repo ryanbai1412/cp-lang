@@ -511,25 +511,3 @@ impl M<'_> {
         self.push(rg.body, rg.fr, Then::Region { was });
     }
 }
-
-impl M<'_> {
-    /// With `back`, what the region body left in the loop variable goes back to the
-    /// generator's local `s` the lent item was read from (`Op::Yield`, R06.3.4).
-    pub(super) fn handed_back(
-        &mut self,
-        fr: usize,
-        (s, lay): (Reg, Lay),
-        back: bool,
-    ) -> R<Option<Flow>> {
-        if !back {
-            return Ok(None);
-        }
-        let Some(rg) = self.frames[fr].region else {
-            return broken("yield with no caller code");
-        };
-        let (v, n) = (self.frames[rg.fr].fp + rg.var as usize, self.size(lay));
-        let at = self.frames[fr].fp + s as usize;
-        self.stack.copy_within(v..v + n, at);
-        Ok(None)
-    }
-}

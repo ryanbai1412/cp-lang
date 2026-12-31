@@ -273,9 +273,6 @@ pub enum Stmt<T: IrStage> {
         /// The node of the source loop's body, where a message on the whole walk is placed.
         body_site: Site,
     },
-    /// Hands the caller's region body its item. In a `yields lends` fn an item read whole
-    /// from a local is that local: once the body goes on, the local holds what the body left
-    /// in its loop variable (R06.3.4, `step.prune()`).
     Yield(Expr<T>),
     LendOut(Place<T>),
     /// Ownership's release of the value a place holds: at an overwrite, or of a discarded

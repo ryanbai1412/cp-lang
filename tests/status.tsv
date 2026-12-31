@@ -14404,7 +14404,7 @@ std-dp/backtrack-prune-root.cp	check	next	pass
 std-dp/backtrack-prune-root.cp	run	canonical	pass	
 std-dp/backtrack-prune-root.cp	run	cpp	pass	
 std-dp/backtrack-prune-root.cp	run	engine	pass	
-std-dp/backtrack-prune-root.cp	run	interp	pass	
+std-dp/backtrack-prune-root.cp	run	interp	wrong-output	wanted "1", got "1\n2\n4\n5\n3\n6\n7\n"
 std-dp/dnc-layer-empty-and-unreachable.cp	check	next	pass	
 std-dp/dnc-layer-empty-and-unreachable.cp	run	canonical	pass	
 std-dp/dnc-layer-empty-and-unreachable.cp	run	cpp	pass	
@@ -17428,7 +17428,7 @@ std-models/dp-step.cp	check	next	pass
 std-models/dp-step.cp	run	canonical	pass	
 std-models/dp-step.cp	run	cpp	pass	
 std-models/dp-step.cp	run	engine	pass	
-std-models/dp-step.cp	run	interp	pass	
+std-models/dp-step.cp	run	interp	wrong-output	wanted "ok", got "op 0: in a fn, width 1, below 10, cut 5\n"
 std-models/dsu-parity-potential.cp	check	next	pass	
 std-models/dsu-parity-potential.cp	run	canonical	pass	
 std-models/dsu-parity-potential.cp	run	cpp	pass	

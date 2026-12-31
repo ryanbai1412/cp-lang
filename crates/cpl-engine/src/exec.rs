@@ -480,10 +480,10 @@ impl M<'_> {
                     return broken("a region body ended with no generator running");
                 };
                 match self.c.blocks[b as usize][pc - 1] {
-                    Op::Yield { s, lay, back, .. } => match flow {
-                        Flow::Normal | Flow::Continue => self.handed_back(fr, (s, lay), back),
-                        other => Ok(Some(Flow::Exit(Box::new(other)))),
-                    },
+                    Op::Yield { .. } => Ok(match flow {
+                        Flow::Normal | Flow::Continue => None,
+                        other => Some(Flow::Exit(Box::new(other))),
+                    }),
                     Op::LendOut { p, lay } => {
                         let Some(rg) = self.frames[fr].region else {
                             return broken("lend with no caller code");
@@ -765,7 +765,7 @@ impl M<'_> {
                     )?;
                     return Ok(None);
                 }
-                Op::Yield { s, lay, owned, .. } => {
+                Op::Yield { s, lay, owned } => {
                     let Some(rg) = self.frames[fr].region else {
                         return broken("yield with no caller code");
                     };

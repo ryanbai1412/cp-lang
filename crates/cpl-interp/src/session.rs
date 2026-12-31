@@ -440,21 +440,3 @@ struct Saved {
     state: State,
     plan: Vec<Logged>,
 }
-
-impl<'a> Machine<'a> {
-    /// After a region body went on: a lent item (`yields lends`) read whole from a local
-    /// takes back what the body left in the loop variable (R06.3.4).
-    pub(super) fn handed_back(
-        &mut self,
-        fp: usize,
-        r: super::Region<'a>,
-        e: &cpl_ir::ir::Expr<CTy>,
-    ) {
-        use cpl_ir::ir::{Hands, Place, EK};
-        let funcs: &'a [Func<CTy>] = self.funcs;
-        let f = &funcs[self.frames[fp].f];
-        if let (Some((Hands::Lent, _)), EK::Copy(Place::Local(l))) = (&f.region, &e.kind) {
-            self.frames[fp].locals[*l] = std::mem::take(&mut self.frames[r.fp].locals[r.var]);
-        }
-    }
-}

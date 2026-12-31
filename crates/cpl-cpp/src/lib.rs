@@ -662,16 +662,9 @@ impl Emit<'_> {
                     let (inner, fn_region) = (Inner::Region(*lend), ctx.fn_region);
                     let in_lambda = true;
                     self.block(body, &mut lam, label, Ctx { inner, in_lambda, fn_region });
-                    // A lent item is the generator's own place: what the body leaves in it
-                    // is the generator's to read once `yield` returns (R06.3.4).
-                    let lent_items = matches!(self.funcs[*f].region, Some((Hands::Lent, _)));
                     let by = if *lend { "&" } else { "" };
                     stmt!(s, "{{");
-                    if lent_items && !*lend {
-                        stmt!(s, "auto code = [&](auto&& {}) -> int {{", Name::Local(*var));
-                    } else {
-                        stmt!(s, "auto code = [&]({}{} {}) -> int {{", vt, by, Name::Local(*var));
-                    }
+                    stmt!(s, "auto code = [&]({}{} {}) -> int {{", vt, by, Name::Local(*var));
                     s.push(self.item_release(*var, *lend));
                     s.push(lam);
                     stmt!(s, "return 0;");

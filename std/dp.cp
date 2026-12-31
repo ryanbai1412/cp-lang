@@ -1032,10 +1032,10 @@ pub fn subset_folds<T, M: FromOp<T>>(xs: List<T>, op: M) -> List<T>:
 /// traps: never
 /// example: `backtrack(1, x => if x < 4: [2 * x, 2 * x + 1] else: []).map(s => s.state).collect() == [1, 2, 4, 5, 3, 6, 7]`
 /// example: `backtrack(1, x => if x < 4: [2 * x, 2 * x + 1] else: []).map(s => s.depth).collect() == [0, 1, 2, 2, 1, 2, 2]`
-pub fn backtrack<S>(start: S, next: S -> List<S>) -> yields lends Step<S>:
+pub fn backtrack<S>(start: S, next: S -> List<S>) -> yields Step<S>:
     var stack: List<(S, Int)> = [(start, 0)]
     while let (s, d) = stack.pop():
-        var step = Step(s, d, false)
+        let step = Step(s, d, false)
         yield step
         if step.pruned: continue
         var kids = next(step.state)
