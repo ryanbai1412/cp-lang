@@ -1542,8 +1542,8 @@ impl Infer<'_> {
     fn link_operands(&mut self, prev: TExpr, rhs: &next::Expr) -> (TExpr, TExpr) {
         let prev = self.compared_view(prev);
         let r = self.compared_side(&prev, rhs);
-        let (prev, r) = self.compared_ints(prev, r);
         let (prev, r) = self.read_compared(prev, r);
+        let (prev, r) = self.compared_ints(prev, r);
         if self.optional_of(&prev.ty).is_none() && self.optional_of(&r.ty).is_some() {
             let ty = r.ty.clone();
             return (self.coerce(prev, &ty, Why::Beside(r.span)), r);

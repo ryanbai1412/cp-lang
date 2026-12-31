@@ -43,7 +43,7 @@ impl Lw<'_> {
         vars.filter_map(|v| match (v, self.f.remapped(v)) {
             (_, Some(l)) => Some(by_ref(v, Place::Local(l), self.f.ty(l).clone())),
             (VarRef::Local(l), None) => Some(by_ref(v, Place::Local(*l), self.f.ty(*l).clone())),
-            (VarRef::Global(g), None) if moving || !self.rows[*g].top => {
+            (VarRef::Global(g), None) if self.rows.get(*g).is_some_and(|r| moving || !r.top) => {
                 Some(by_ref(v, Place::Global(*g), self.rows[*g].ty.clone()))
             }
             (VarRef::Global(_) | VarRef::Named(_), None) => None,

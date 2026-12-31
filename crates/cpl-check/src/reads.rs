@@ -16,7 +16,16 @@ impl Infer<'_> {
             return Err(Box::new(e));
         };
         let to = self.new_ty(VarKind::TypeArg(Generic::Fn(f), 0), e.span);
-        Ok(self.coerce_by(f, e, &to))
+        let v = self.coerce_by(f, e, &to);
+        // What it reads as is loaded: a range-typed value reads as an `Int` (R06.4.12).
+        let ranged = matches!(
+            self.shallow(&v.ty),
+            Ty::Range(..) | Ty::RangeOf(_) | Ty::RangeTo(..)
+        );
+        Ok(match ranged {
+            true => self.coerce(v, &Ty::Int, Why::Checked),
+            false => v,
+        })
     }
     /// A range's end that is no endpoint, read through its struct's `@coerce` fn:
     /// `a.max()!..=a.sum()` ranges over values (R06.4.12). A step is never read through.
@@ -123,7 +132,9 @@ impl Infer<'_> {
     /// `?T`, it keeps its own type: `a.min() == Some(1)`.
     pub(super) fn compared_side(&mut self, prev: &TExpr, rhs: &next::Expr) -> TExpr {
         let pt = self.zonk(&prev.ty);
-        let want = if self
+        let want = if self.reads_by_coerce(&pt) {
+            self.new_ty(VarKind::Element, prev.span)
+        } else if self
             .optional_of(&pt)
             .is_some_and(|i| self.reads_by_coerce(&i))
         {

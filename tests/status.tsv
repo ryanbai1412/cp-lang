@@ -5989,6 +5989,11 @@ core-07/entry-max-key-is-the-source-key.cp	run	cpp	pass
 core-07/entry-max-key-is-the-source-key.cp	run	engine	pass	
 core-07/entry-max-key-is-the-source-key.cp	run	interp	pass	
 core-07/entry-never-reads-as-its-key.cp	check	next	wrong-accept	wanted E0302 on line 5, ran and printed: 
+core-07/entry-of-run-time-range-compares-as-int.cp	check	next	pass	
+core-07/entry-of-run-time-range-compares-as-int.cp	run	canonical	pass	
+core-07/entry-of-run-time-range-compares-as-int.cp	run	cpp	pass	
+core-07/entry-of-run-time-range-compares-as-int.cp	run	engine	pass	
+core-07/entry-of-run-time-range-compares-as-int.cp	run	interp	pass	
 core-07/entry-optional-key-chains.cp	check	next	pass	
 core-07/entry-optional-key-chains.cp	run	canonical	pass	
 core-07/entry-optional-key-chains.cp	run	cpp	pass	
@@ -6014,6 +6019,11 @@ core-07/entry-reads-as-its-value-at-range-ends.cp	run	canonical	pass
 core-07/entry-reads-as-its-value-at-range-ends.cp	run	cpp	pass	
 core-07/entry-reads-as-its-value-at-range-ends.cp	run	engine	pass	
 core-07/entry-reads-as-its-value-at-range-ends.cp	run	interp	pass	
+core-07/entry-var-holds-its-value.cp	check	next	pass	
+core-07/entry-var-holds-its-value.cp	run	canonical	pass	
+core-07/entry-var-holds-its-value.cp	run	cpp	pass	
+core-07/entry-var-holds-its-value.cp	run	engine	pass	
+core-07/entry-var-holds-its-value.cp	run	interp	pass	
 core-07/entry-walks-and-indexes-as-its-value.cp	check	next	pass	
 core-07/entry-walks-and-indexes-as-its-value.cp	run	canonical	pass	
 core-07/entry-walks-and-indexes-as-its-value.cp	run	cpp	pass	
@@ -18924,7 +18934,7 @@ std-seq/chunks-on-generic-indexed.cp	run	engine	pass
 std-seq/chunks-on-generic-indexed.cp	run	interp	pass	
 std-seq/chunks-uneven-and-empty.cp	check	next	pass	
 std-seq/chunks-uneven-and-empty.cp	run	canonical	pass	
-std-seq/chunks-uneven-and-empty.cp	run	cpp	no-cxx	g++ failed on 5d0086ca1718e796.cpp: | 5d0086ca1718e796.cpp: In instantiation of ‘int f9(B&&) [with B = f23<f11(S19, U22)::<lambda(S26)>&>(S19, f11(S19, U22)::<l
+std-seq/chunks-uneven-and-empty.cp	run	cpp	no-cxx	g++ failed on 45f281ca1e4fcd3b.cpp: | 45f281ca1e4fcd3b.cpp: In instantiation of ‘int f9(B&&) [with B = f23<f11(S19, U22)::<lambda(S26)>&>(S19, f11(S19, U22)::<l
 std-seq/chunks-uneven-and-empty.cp	run	engine	pass	
 std-seq/chunks-uneven-and-empty.cp	run	interp	pass	
 std-seq/chunks-view-lends-its-source.cp	check	next	pass	E0602: `xs` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`
@@ -19640,9 +19650,9 @@ std-seq/seq-u15-zip-and-items.cp	run	cpp	pass
 std-seq/seq-u15-zip-and-items.cp	run	engine	pass	
 std-seq/seq-u15-zip-and-items.cp	run	interp	pass	
 std-seq/seq-u16-rev-keeps-keys-cost.cp	check	next	pass	
-std-seq/seq-u16-rev-keeps-keys-cost.cp	run	canonical	pass	
+std-seq/seq-u16-rev-keeps-keys-cost.cp	run	canonical	pass	canonical IR: events uncompared: traced past budget
 std-seq/seq-u16-rev-keeps-keys-cost.cp	run	cpp	pass	
-std-seq/seq-u16-rev-keeps-keys-cost.cp	run	engine	pass	
+std-seq/seq-u16-rev-keeps-keys-cost.cp	run	engine	pass	engine: events uncompared: traced past budget
 std-seq/seq-u16-rev-keeps-keys-cost.cp	run	interp	pass	
 std-seq/seq-u16-rev-keeps-keys.cp	check	next	pass	
 std-seq/seq-u16-rev-keeps-keys.cp	run	canonical	pass	
@@ -20090,17 +20100,17 @@ std-seq/views-keep-their-source-through-impl-bounds.cp	run	engine	pass
 std-seq/views-keep-their-source-through-impl-bounds.cp	run	interp	pass	
 std-seq/windows-k-at-and-past-len.cp	check	next	pass	
 std-seq/windows-k-at-and-past-len.cp	run	canonical	pass	
-std-seq/windows-k-at-and-past-len.cp	run	cpp	no-cxx	g++ failed on 4f45021a439fc8aa.cpp: | 4f45021a439fc8aa.cpp: In instantiation of ‘int f3(B&&) [with B = f16<f4(S14)::<lambda(S5)>&>(S14, f4(S14)::<lambda(S5)>&):
+std-seq/windows-k-at-and-past-len.cp	run	cpp	no-cxx	g++ failed on b3156ac0c5198b14.cpp: | b3156ac0c5198b14.cpp: In instantiation of ‘int f3(B&&) [with B = f16<f4(S14)::<lambda(S5)>&>(S14, f4(S14)::<lambda(S5)>&):
 std-seq/windows-k-at-and-past-len.cp	run	engine	pass	
 std-seq/windows-k-at-and-past-len.cp	run	interp	pass	
 std-seq/windows-longer-than-list.cp	check	next	pass	
 std-seq/windows-longer-than-list.cp	run	canonical	pass	
-std-seq/windows-longer-than-list.cp	run	cpp	no-cxx	g++ failed on 627f6c66caa57dd5.cpp: | 627f6c66caa57dd5.cpp: In instantiation of ‘int f3(B&&) [with B = f14<f5(S11, U14)::<lambda(S24)>&>(S11, f5(S11, U14)::<lam
+std-seq/windows-longer-than-list.cp	run	cpp	no-cxx	g++ failed on 4f6fd5912b425b90.cpp: | 4f6fd5912b425b90.cpp: In instantiation of ‘int f3(B&&) [with B = f14<f5(S11, U14)::<lambda(S24)>&>(S11, f5(S11, U14)::<lam
 std-seq/windows-longer-than-list.cp	run	engine	pass	
 std-seq/windows-longer-than-list.cp	run	interp	pass	
 std-seq/windows-of-empty.cp	check	next	pass	
 std-seq/windows-of-empty.cp	run	canonical	pass	
-std-seq/windows-of-empty.cp	run	cpp	no-cxx	g++ failed on f1c07ffc985a0315.cpp: | f1c07ffc985a0315.cpp: In instantiation of ‘int f2(B&&) [with B = f13<f3(S14)::<lambda(S4)>&>(S14, f3(S14)::<lambda(S4)>&):
+std-seq/windows-of-empty.cp	run	cpp	no-cxx	g++ failed on 5c93c484e2016b75.cpp: | 5c93c484e2016b75.cpp: In instantiation of ‘int f2(B&&) [with B = f13<f3(S14)::<lambda(S4)>&>(S14, f3(S14)::<lambda(S4)>&):
 std-seq/windows-of-empty.cp	run	engine	pass	
 std-seq/windows-of-empty.cp	run	interp	pass	
 std-seq/windows-view-lends-its-source.cp	check	next	pass	E0602: `xs` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`
@@ -25263,8 +25273,3 @@ widths/sub-wraps-when-unchecked.cp	run	canonical	pass
 widths/sub-wraps-when-unchecked.cp	run	cpp	pass	
 widths/sub-wraps-when-unchecked.cp	run	engine	pass	
 widths/sub-wraps-when-unchecked.cp	run	interp	pass	
-core-07/entry-var-holds-its-value.cp	check	next	pass	
-core-07/entry-var-holds-its-value.cp	run	canonical	pass	
-core-07/entry-var-holds-its-value.cp	run	cpp	pass	
-core-07/entry-var-holds-its-value.cp	run	engine	pass	
-core-07/entry-var-holds-its-value.cp	run	interp	pass	

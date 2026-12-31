@@ -1108,6 +1108,7 @@ core-07/entry-key-survives-slice-and-filter.cp	57	2	57
 core-07/entry-keyed-generator-gives-walk-numbers.cp	41	2	41
 core-07/entry-max-key-is-the-source-key.cp	58	3	58
 core-07/entry-never-reads-as-its-key.cp	41	2	41
+core-07/entry-of-run-time-range-compares-as-int.cp	76	3	76
 core-07/entry-optional-key-chains.cp	44	2	44
 core-07/entry-orders-by-value-then-key.cp	81	4	81
 core-07/entry-place-answers-stay-keys.cp	61	2	61
