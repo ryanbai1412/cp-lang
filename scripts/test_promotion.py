@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import edge
 from conformance import aggregate
 from promotion import decision, latest
-from test_map import matrix, selectors, suggest, suggestion_inputs
+from test_map import ARCHIVES, archived, matrix, selectors, suggest, suggestion_inputs
 
 
 class Coverage(unittest.TestCase):
@@ -45,9 +45,24 @@ class Coverage(unittest.TestCase):
         groups = selectors(registry)
         jobs = matrix(groups, registry["partitions"])["include"]
         self.assertEqual({j["group"] for j in jobs}, groups.keys() - {"cases", "editor", "nightly", "ignored"})
+        self.assertEqual({job["archive"] for job in jobs}, ARCHIVES.keys())
+        for job in jobs:
+            group = job["group"]
+            if group in ("ports", "recovery", "catalogue", "harness"):
+                self.assertEqual(job["archive"], "harness")
+            elif group == "driver":
+                self.assertEqual(job["archive"], "driver")
+            else:
+                self.assertEqual(job["archive"], "rest")
         for group, count in registry["partitions"].items():
             parts = [j["part"] for j in jobs if j["group"] == group]
             self.assertEqual(parts, [f"{i}/{count}" for i in range(1, count + 1)])
+
+    def test_duplicate_archive_members_fail_discovery(self):
+        sources = {"driver": ["driver"], "rest": ["rest"]}
+        with patch("test_map.discover", return_value={("cpl-driver", "example"): {}}), \
+                self.assertRaisesRegex(SystemExit, "multiple archives"):
+            archived(sources, sources)
 
 
 class Edge(unittest.TestCase):

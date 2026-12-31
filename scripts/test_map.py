@@ -10,6 +10,7 @@ import re
 import shlex
 import subprocess
 import sys
+import tempfile
 import tomllib
 import xml.etree.ElementTree as ET
 from collections import defaultdict
@@ -33,6 +34,23 @@ class Selector:
     scope: list[str]
 
 
+# Build the two expensive packages independently. Every other workspace
+# member, including new crates, goes into the remaining archive.
+SEPARATE = {"cpl-cases-bin": "harness", "cpl-driver": "driver"}
+ARCHIVES = {
+    **{name: ["-p", package] for package, name in SEPARATE.items()},
+    "rest": ["--workspace", *itertools.chain.from_iterable(("--exclude", p) for p in SEPARATE)],
+}
+
+
+def archive_for(selector):
+    packages = [selector.scope[i + 1] for i, arg in enumerate(selector.scope) if arg == "-p"]
+    names = {SEPARATE.get(package, "rest") for package in packages}
+    if len(names) > 1:
+        raise ValueError(f"group spans multiple test archives: {packages}")
+    return next(iter(names), "rest")
+
+
 def selectors(registry):
     groups = registry["rust"]
     # Ignored tests are orthogonal to every ordinary nextest filter.
@@ -53,7 +71,7 @@ def selectors(registry):
         for package in packages:
             scope.extend(["-p", package])
             workspace.extend(["--exclude", package])
-        # Archives already contain every package. Express the same boundaries
+        # Archives can contain several packages. Express the same boundaries
         # in the filterset that Cargo enforces at build time in a local run.
         package_filter = " or ".join(f"package(={p})" for p in packages)
         owned.append(package_filter)
@@ -62,9 +80,9 @@ def selectors(registry):
     return result
 
 
-def selection(group, selector):
+def filters(group, selector):
     ignored = "only" if group == "ignored" else "default"
-    return [*selector.scope, "-E", selector.expr, "--run-ignored", ignored]
+    return ["-E", selector.expr, "--run-ignored", ignored]
 
 
 def discover(*args):
@@ -75,24 +93,57 @@ def discover(*args):
             if info["filter-match"]["status"] == "matches"}
 
 
-def partition(groups, parts=None):
+def archived(sources, names, *args):
+    tests = {}
+    for name in names:
+        found = discover(*sources[name], *args)
+        overlap = tests.keys() & found.keys()
+        if overlap:
+            sys.exit(f"tests in multiple archives: {overlap}")
+        tests.update(found)
+    return tests
+
+
+def archive_sources(directory, tmp):
+    """Extract each archive once. Reuse nextest's metadata across all hash partitions."""
+    sources = {}
+    for name in ARCHIVES:
+        dest = Path(tmp) / name
+        dest.mkdir()
+        subprocess.run(["cargo", "nextest", "list", "--list-type", "binaries-only",
+                        "--archive-file", directory / f"{name}.tar.zst", "--extract-to", dest],
+                       stdout=subprocess.DEVNULL, check=True)
+        target = dest / "target"
+        sources[name] = ["--target-dir-remap", target,
+                         "--cargo-metadata", target / "nextest/cargo-metadata.json",
+                         "--binaries-metadata", target / "nextest/binaries-metadata.json"]
+    return sources
+
+
+def partition(groups, parts=None, archives=None):
     """Check the exact selectors used for execution against independent workspace discovery."""
-    all_tests = discover("--workspace")
+    expected = (archived(archives, ARCHIVES, "--run-ignored", "all") if archives
+                else discover("--workspace", "--run-ignored", "all"))
     assigned = {}
     for group, selector in groups.items():
         count = (parts or {}).get(group, 1)
         for i in range(1, count + 1):
-            args = selection(group, selector)
+            args = filters(group, selector)
             if count > 1:
                 args += ["--partition", f"hash:{i}/{count}"]
-            selected = discover(*args)
+            if archives:
+                # Nightly selectors search the entire workspace. Each main
+                # job can only see the archive it actually downloads.
+                names = ARCHIVES if group in ("nightly", "ignored") else [archive_for(selector)]
+                selected = archived(archives, names, *args)
+            else:
+                selected = discover(*selector.scope, *args)
             if not selected:
                 sys.exit(f"empty Rust selection: {group} {i}/{count}")
             for key in selected:
                 if key in assigned:
                     sys.exit(f"{key} selected twice by {group} and {assigned[key]}")
                 assigned[key] = group
-    expected = all_tests | discover("--workspace", "--run-ignored", "only")
     if expected.keys() != assigned.keys():
         sys.exit(f"test map disagrees with discovery: {expected.keys() ^ assigned.keys()}")
     return expected, assigned
@@ -220,8 +271,8 @@ def suggest(tests, changed, affected, reached, query=""):
     return sorted(ranked)
 
 
-def audit(groups, parts):
-    _, owners = partition(groups, parts)
+def audit(groups, parts, archives=None):
+    _, owners = partition(groups, parts, archives)
     for name in groups:
         print(name, list(owners.values()).count(name))
     print(len(owners), "Rust tests assigned exactly once")
@@ -259,7 +310,7 @@ def run_group(groups, group, part, archive=None):
         cmd += ["--archive-file", archive, "--extract-to", ".", "--extract-overwrite",
                 "-E", groups[group].expr]
     else:
-        cmd += selection(group, groups[group])
+        cmd += [*groups[group].scope, *filters(group, groups[group])]
     if part:
         cmd += ["--partition", "hash:" + part]
     report = Path("target/nextest/gate/junit.xml")
@@ -314,7 +365,7 @@ def matrix(groups, parts):
         if count < 1:
             raise ValueError(f"no partitions for {group}")
         for index in range(1, count + 1):
-            jobs.append({"group": group, "part": f"{index}/{count}"})
+            jobs.append({"group": group, "part": f"{index}/{count}", "archive": archive_for(groups[group])})
     return {"include": jobs}
 
 
@@ -326,6 +377,8 @@ def main():
     mode.add_argument("--audit", action="store_true")
     mode.add_argument("--ci")
     mode.add_argument("--matrix", action="store_true")
+    mode.add_argument("--build-archive", choices=ARCHIVES)
+    parser.add_argument("--archive-dir", type=Path, help="audit the archives produced by CI")
     parser.add_argument("--part")
     parser.add_argument("--archive-file", help="reuse a nextest build on a fresh CI runner")
     parser.add_argument("--group", help="restrict --ci main to one matrix group")
@@ -336,13 +389,21 @@ def main():
     args = parser.parse_args()
     if args.archive_file and args.ci not in ("cases", "main"):
         parser.error("--archive-file requires --ci cases or --ci main")
+    if args.archive_dir and not args.audit:
+        parser.error("--archive-dir requires --audit")
+    if args.build_archive:
+        subprocess.run(["cargo", "nextest", "archive", *ARCHIVES[args.build_archive],
+                        "--archive-file", f"{args.build_archive}.tar.zst", "--zstd-level", "1"], check=True)
+        return
     registry = tomllib.loads(Path("tests/suites.toml").read_text())
     groups = selectors(registry)
     if args.matrix:
         print(json.dumps(matrix(groups, registry["partitions"])))
         return
     if args.audit:
-        audit(groups, registry["partitions"])
+        with tempfile.TemporaryDirectory() as tmp:
+            sources = archive_sources(args.archive_dir, tmp) if args.archive_dir else None
+            audit(groups, registry["partitions"], sources)
         return
     if args.ci:
         if args.ci == "main":
