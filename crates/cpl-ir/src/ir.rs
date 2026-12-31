@@ -8,7 +8,7 @@ use std::sync::Arc;
 mod mode;
 mod targets;
 mod walk;
-pub use targets::visit_targets;
+pub use targets::{visit_calls, visit_targets};
 pub use walk::{visit_exprs, visit_types};
 
 pub use mode::Mode;

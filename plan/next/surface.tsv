@@ -135,8 +135,9 @@ crates/cpl-check/src/uses.rs	struct Uses
 crates/cpl-cpp/src/assemble.rs	fn emit
 crates/cpl-cpp/src/assemble.rs	fn headed
 crates/cpl-cpp/src/assemble.rs	fn parts
+crates/cpl-cpp/src/assemble.rs	fn parts_with_stack
 crates/cpl-cpp/src/lib.rs	const GLUE
-crates/cpl-cpp/src/lib.rs	use assemble::{emit, headed, parts}
+crates/cpl-cpp/src/lib.rs	use assemble::{emit, headed, parts, parts_with_stack}
 crates/cpl-cpp/src/lib.rs	use tokens::Style
 crates/cpl-cpp/src/tokens.rs	enum Style
 crates/cpl-db/src/db.rs	enum DbError
@@ -426,9 +427,10 @@ crates/cpl-ir/src/ir.rs	trait IrStage
 crates/cpl-ir/src/ir.rs	type Guard
 crates/cpl-ir/src/ir.rs	type Site
 crates/cpl-ir/src/ir.rs	use mode::Mode
-crates/cpl-ir/src/ir.rs	use targets::visit_targets
+crates/cpl-ir/src/ir.rs	use targets::{visit_calls, visit_targets}
 crates/cpl-ir/src/ir.rs	use walk::{visit_exprs, visit_types}
 crates/cpl-ir/src/ir/mode.rs	enum Mode
+crates/cpl-ir/src/ir/targets.rs	fn visit_calls
 crates/cpl-ir/src/ir/targets.rs	fn visit_targets
 crates/cpl-ir/src/ir/walk.rs	fn visit_exprs
 crates/cpl-ir/src/ir/walk.rs	fn visit_types
@@ -1004,6 +1006,8 @@ crates/cpl-opt/src/lib.rs	mod facts
 crates/cpl-opt/src/lib.rs	struct Inputs
 crates/cpl-opt/src/lib.rs	struct Optimized
 crates/cpl-opt/src/lib.rs	struct Shared
+crates/cpl-opt/src/lib.rs	use submission::submission
+crates/cpl-opt/src/submission.rs	fn submission
 crates/cpl-own/src/drops.rs	fn expand_calls
 crates/cpl-own/src/drops.rs	fn expand_calls_by
 crates/cpl-own/src/drops.rs	type Member

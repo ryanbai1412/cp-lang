@@ -8,7 +8,7 @@ use cpl_ir::ir::{Arg, Expr, Func, Hands, Place, Stmt, EK};
 use cpl_ir::layout::Shape;
 use cpl_ir::prog::CTy;
 use cpl_ir::run::Stack;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Fn `f`'s stack guard, for a checked call (`Stack::checked`): its check takes its own words
 /// and its unchecked calls' deepest chain, and it keeps only its own while it runs.
@@ -273,11 +273,27 @@ impl<'a> Emit<'a> {
 pub(crate) fn local_decls(e: &Emit, f: &Func<CTy>, used: &BTreeSet<usize>) -> C {
     let units = named_units(f);
     let mut s = C::default();
+    // First use order is stable even when the compiler interns types in a different order.
+    let mut index = BTreeMap::new();
+    let mut groups = Vec::new();
     for (l, t) in f.locals.iter().enumerate() {
         let bits = *t != CTy::Unit || units.contains(&l);
         if bits && used.contains(&l) && !f.params.iter().any(|(p, _)| *p == l) {
-            stmt!(s, "{} {}{{}};", &e.names[t], Name::Local(l));
+            // The star in a C++ pointer declaration belongs to the individual name.
+            let ty = e.p.rep(t);
+            if matches!(ty, CTy::Ref(_)) {
+                stmt!(s, "{} {}{{}};", &e.names[t], Name::Local(l));
+            } else {
+                let group = *index.entry(ty).or_insert_with(|| {
+                    groups.push((ty, Vec::new()));
+                    groups.len() - 1
+                });
+                groups[group].1.push(c!("{}{{}}", Name::Local(l)));
+            }
         }
+    }
+    for (ty, vars) in groups {
+        stmt!(s, "{} {};", &e.names[ty], crate::tokens::joined(&vars, ","));
     }
     s
 }

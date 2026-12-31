@@ -8,6 +8,8 @@
 mod borrow;
 pub mod facts;
 mod last;
+mod submission;
+pub use submission::submission;
 
 use cpl_base::ev;
 use cpl_base::log::{Level, Log, Topic};
@@ -46,8 +48,7 @@ impl Shared {
     }
 }
 
-/// Each instance's passes, in order. Transform `k` of a program (`--opt-limit`, which runs only
-/// the first N) is pass `k % 4` of instance `k / 4`.
+/// Each instance's passes, in order. The whole-program C++ pass runs separately.
 pub const PASSES: [&str; 6] = ["facts", "localize", "borrow", "last", "fold", "forward"];
 
 /// Instance and pass of a program's transform `k`.
@@ -122,15 +123,7 @@ pub fn optimize_one(
         globals,
     };
     r.pass(runs(3), "last", &mut f, |f| last::last(f, &vars));
-    let mut uses = vec![0usize; f.locals.len()];
-    for (l, _) in &f.params {
-        uses[*l] = usize::MAX;
-    }
-    visit_places(&mut f.body, &mut |p| {
-        if let Place::Local(l) = p.root_mut() {
-            uses[*l] = uses[*l].saturating_add(1);
-        }
-    });
+    let uses = local_uses(f.locals.len(), &f.params, &mut f.body);
     let flags: Vec<bool> = (f.locals.iter().zip(&uses))
         .map(|(t, &n)| *t == CTy::Bool && n == 3)
         .collect();
@@ -144,6 +137,20 @@ pub fn optimize_one(
         proved: r.proved,
         faults: r.faults,
     }
+}
+
+/// Count all mentions, including bindings. A parameter is never a temporary.
+fn local_uses(n: usize, params: &[(usize, Mode)], body: &mut [Stmt<CTy>]) -> Vec<usize> {
+    let mut uses = vec![0usize; n];
+    for (l, _) in params {
+        uses[*l] = usize::MAX;
+    }
+    visit_places(body, &mut |p| {
+        if let Place::Local(l) = p.root_mut() {
+            uses[*l] = uses[*l].saturating_add(1);
+        }
+    });
+    uses
 }
 
 /// The pass runner of one instance: runs each pass, hands `keep` its output and verifies it.
@@ -387,7 +394,7 @@ fn by_fields(p: &Place) -> bool {
 mod tests {
     use super::*;
 
-    fn e(kind: EK<CTy>) -> Expr<CTy> {
+    pub(super) fn e(kind: EK<CTy>) -> Expr<CTy> {
         Expr {
             kind,
             ty: CTy::Bool,
@@ -398,7 +405,7 @@ mod tests {
         Stmt::Assign(Place::Local(f), e(EK::Bool(v)))
     }
 
-    fn func(body: Vec<Stmt<CTy>>) -> Func<CTy> {
+    pub(super) fn func(body: Vec<Stmt<CTy>>) -> Func<CTy> {
         Func {
             key: FuncKey::Main,
             name: String::new(),

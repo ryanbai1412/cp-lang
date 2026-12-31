@@ -46,7 +46,7 @@ pub(super) fn recursion(p: &Program) -> (Vec<BTreeSet<usize>>, Vec<bool>) {
     }
     let mut called = vec![false; n];
     callees.iter().flatten().for_each(|&g| called[g] = true);
-    let cyclic = on_cycles(&callees, &mut |_| {});
+    let cyclic = on_cycles(&callees, 0..n, &mut |_| {});
     let mut checked: Vec<bool> = (0..n).map(|i| open[i] || cyclic[i] || !called[i]).collect();
     // A fn calling a checked one is checked too, so an unchecked call makes only unchecked ones.
     let mut grew = true;
@@ -65,7 +65,7 @@ pub(super) fn recursion(p: &Program) -> (Vec<BTreeSet<usize>>, Vec<bool>) {
 /// The call graph of the bodies being emitted. Optimisation can change their edges, so
 /// this order is computed from those bodies, independently of the run's stack accounting.
 pub struct CallOrder {
-    /// Every instance once, callees before callers except for edges back up the DFS path.
+    /// Each reachable body once, callees before callers except for edges back up the DFS path.
     pub postorder: Vec<usize>,
     /// Instances used before their definition in this order, excluding self calls.
     pub forward: BTreeSet<usize>,
@@ -75,15 +75,25 @@ pub struct CallOrder {
 
 impl CallOrder {
     pub fn new(p: &Program, funcs: &[Func<CTy>]) -> Self {
-        let edges: Vec<_> = funcs.iter().map(|f| CallsOf::of(p, f).to).collect();
-        Self::from_edges(&edges)
+        // The backends use the intrinsic at each fast call. Its reference body and
+        // callees are only needed by the interpreter. Stack accounting above still
+        // uses the original program, including every reference body.
+        let edges: Vec<_> = funcs
+            .iter()
+            .map(|f| {
+                let mut calls = CallsOf::of(p, f).to;
+                calls.retain(|&i| funcs[i].fast.is_none());
+                calls
+            })
+            .collect();
+        Self::from_edges(&edges, p.main)
     }
 
-    fn from_edges(edges: &[BTreeSet<usize>]) -> Self {
+    fn from_edges(edges: &[BTreeSet<usize>], main: usize) -> Self {
         let mut postorder = Vec::with_capacity(edges.len());
         let mut forward = BTreeSet::new();
         let mut defined = vec![false; edges.len()];
-        let recursive = on_cycles(edges, &mut |caller| {
+        let recursive = on_cycles(edges, [main], &mut |caller| {
             // A definition introduces its own name before its body.
             defined[caller] = true;
             forward.extend(edges[caller].iter().copied().filter(|&f| !defined[f]));
@@ -100,22 +110,29 @@ impl CallOrder {
 #[test]
 fn only_calls_to_a_later_definition_need_a_forward_declaration() {
     // 0 calls two helpers that share a leaf. One recurs directly, the other via 4.
-    let order = CallOrder::from_edges(&[
-        BTreeSet::from([1, 2]),
-        BTreeSet::from([1, 3]),
-        BTreeSet::from([3, 4]),
-        BTreeSet::new(),
-        BTreeSet::from([2]),
-        BTreeSet::new(),
-    ]);
-    assert_eq!(order.postorder, [3, 1, 4, 2, 0, 5]);
+    let order = CallOrder::from_edges(
+        &[
+            BTreeSet::from([1, 2]),
+            BTreeSet::from([1, 3]),
+            BTreeSet::from([3, 4]),
+            BTreeSet::new(),
+            BTreeSet::from([2]),
+            BTreeSet::from([5]),
+        ],
+        0,
+    );
+    assert_eq!(order.postorder, [3, 1, 4, 2, 0]);
     assert_eq!(order.forward, BTreeSet::from([2]));
     assert_eq!(order.recursive, [false, true, true, false, true, false]);
 }
 
-/// Which nodes of the graph `to` lie on a cycle: in a strongly connected component of more
+/// Which nodes reachable from `roots` lie on a cycle: in a strongly connected component of more
 /// than one node, or calling themselves (Tarjan). Report each node as its DFS visit ends.
-fn on_cycles(to: &[BTreeSet<usize>], finish: &mut impl FnMut(usize)) -> Vec<bool> {
+fn on_cycles(
+    to: &[BTreeSet<usize>],
+    roots: impl IntoIterator<Item = usize>,
+    finish: &mut impl FnMut(usize),
+) -> Vec<bool> {
     struct T<'a> {
         to: &'a [BTreeSet<usize>],
         index: Vec<Option<usize>>,
@@ -167,7 +184,7 @@ fn on_cycles(to: &[BTreeSet<usize>], finish: &mut impl FnMut(usize)) -> Vec<bool
         next: 0,
         out: vec![false; n],
     };
-    for v in 0..n {
+    for v in roots {
         if t.index[v].is_none() {
             t.visit(v, finish);
         }

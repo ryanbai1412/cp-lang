@@ -2,6 +2,8 @@
 //! and exits on.
 use crate::runs::Sliced;
 use crate::{Compiled, Diag, Form, Outcome, Stage};
+use cpl_base::log::Log;
+use cpl_cpp as cpp;
 use std::collections::BTreeMap;
 
 /// What a program's diagnostics say about it, the one exit rule every tool reads.
@@ -18,13 +20,42 @@ pub enum Verdict {
 /// A checked and built program: what it runs and what it prints as C++.
 pub struct Program(pub(crate) Compiled);
 
-/// What a program grew into: its instances, the most of any one generic item, and the fns the
-/// engine and the C++ run.
+/// The program's instances, the most of any one generic item, and its
+/// optimized functions before the C++ size pass.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Grown {
     pub insts: usize,
     pub widest: usize,
     pub fns: usize,
+}
+
+impl Compiled {
+    pub fn cpp(&self) -> String {
+        self.cpp_in(cpp::Style::Compact, Log::OFF)
+    }
+
+    pub fn cpp_readable(&self) -> String {
+        self.cpp_in(cpp::Style::Readable, Log::OFF)
+    }
+
+    pub fn cpp_parts(&self) -> Vec<(String, String)> {
+        self.cpp_parts_in(cpp::Style::Compact, Log::OFF)
+    }
+
+    fn cpp_in(&self, style: cpp::Style, log: Log) -> String {
+        self.cpp_parts_in(style, log)
+            .into_iter()
+            .map(|(_, text)| text)
+            .collect()
+    }
+
+    // Keep the engine's cached IR independent of whole-program size decisions.
+    // Both the optimizer and printer use the original run's stack charges.
+    fn cpp_parts_in(&self, style: cpp::Style, log: Log) -> Vec<(String, String)> {
+        let stack = cpl_ir::run::Stack::new(&self.prog, self.limits);
+        let funcs = cpl_opt::submission(&self.opt, &self.prog, &stack, log);
+        cpp::parts_with_stack(&self.prog, &funcs, &self.lines, &self.limits, style, &stack)
+    }
 }
 
 impl Verdict {
@@ -94,7 +125,12 @@ impl Program {
 
     /// The file a judge takes: `source`, the CP Lang this was built from, heading `cpp()`.
     pub fn judge_file(&self, source: &str, version: &str) -> String {
-        cpl_cpp::headed(source, &self.cpp(), version)
+        self.judge_file_logged(source, version, Log::OFF)
+    }
+
+    /// As `judge_file`, tracing whole-program optimizations to the build's log.
+    pub fn judge_file_logged(&self, source: &str, version: &str, log: Log) -> String {
+        cpp::headed(source, &self.0.cpp_in(cpp::Style::Compact, log), version)
     }
 
     /// `cpp()` laid out to read.

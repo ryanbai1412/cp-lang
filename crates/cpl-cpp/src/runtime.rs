@@ -148,17 +148,12 @@ static int cpl_at = 0; static std::string* cpl_capture = nullptr;
 const STACK: Rows = &[
     (
         &["cpl_fail"],
-        r##"CPL_NORETURN static void cpl_fail(int f) { cpl_trap(cpl_faults[f][0], cpl_faults[f][1]); }
+        r##"CPL_NORETURN static void cpl_fail(const char* const* fault) { cpl_trap(fault[0], fault[1]); }
 "##,
     ),
     (
         &["cpl_sp"],
         r##"static uint64_t cpl_sp = 0;
-"##,
-    ),
-    (
-        &["cpl_host_got"],
-        r##"static int cpl_host_got = 0;
 "##,
     ),
     (
@@ -169,22 +164,27 @@ const STACK: Rows = &[
     (
         &[
             "cpl_guard_stack",
+            "cpl_overflow_line",
             "cpl_altstack",
             "cpl_segv",
             "__asan_default_options",
         ],
         r##"#ifndef _WIN32
 static char cpl_altstack[1 << 16];
+static char cpl_overflow_line[sizeof CPL_HOST_OVERFLOW + 40];
 __attribute__((no_sanitize_address)) static void cpl_segv(int) {
     // Only `write` is safe here: the line goes after the trace through its buffer (`cpl_tput`).
-    cpl_tput(CPL_HOST_OVERFLOW[cpl_host_got], strlen(CPL_HOST_OVERFLOW[cpl_host_got]));
+    cpl_tput(cpl_overflow_line, strlen(cpl_overflow_line));
     cpl_tflush();
     _exit(CPL_HOST_OVERFLOW_EXIT);
 }
 #ifdef __SANITIZE_ADDRESS__
 extern "C" const char* __asan_default_options() { return "handle_segv=0:handle_sigbus=0:use_sigaltstack=0"; }
 #endif
-static void cpl_guard_stack() {
+static void cpl_guard_stack(uint64_t got) {
+    // Format before installing the handler. Each uint64_t takes at most 20 digits.
+    snprintf(cpl_overflow_line, sizeof cpl_overflow_line, CPL_HOST_OVERFLOW,
+             (unsigned long long)(got >> 20), (unsigned long long)(CPL_HOST_TRIES[0] >> 20));
     stack_t ss; ss.ss_sp = cpl_altstack; ss.ss_size = sizeof cpl_altstack; ss.ss_flags = 0;
     sigaltstack(&ss, nullptr);
     struct sigaction sa; memset(&sa, 0, sizeof sa); sa.sa_handler = cpl_segv; sa.sa_flags = SA_ONSTACK;
@@ -271,17 +271,11 @@ pub(crate) fn pieces(limits: &Limits) -> Vec<Piece> {
 fn memory(limits: &Limits) -> Vec<Piece> {
     let refused = HostFailure::Refused;
     let host = |asan: bool| {
-        let (tries, wanted) = (limits.host_tries(asan), limits.host_stack(asan));
-        let lines: Vec<String> = (tries.iter())
-            .map(|&got| format!("{:?}", HostFailure::overflow_line(got, wanted) + "\n"))
-            .collect();
+        let tries = limits.host_tries(asan);
         let sizes: Vec<String> = tries.iter().map(|n| format!("{n}ULL")).collect();
         format!(
-            "static const int CPL_HOST_TRIED = {};\nstatic const uint64_t CPL_HOST_TRIES[] = {{{}}};\n\
-             static const char* const CPL_HOST_OVERFLOW[] = {{{}}};\n",
-            tries.len(),
-            sizes.join(", "),
-            lines.join(", ")
+            "static const uint64_t CPL_HOST_TRIES[] = {{{}}};\n",
+            sizes.join(", ")
         )
     };
     let hosts = format!(
@@ -299,7 +293,14 @@ fn memory(limits: &Limits) -> Vec<Piece> {
             &["CPL_STACK_ROOM"],
             format!("static const uint64_t CPL_STACK_ROOM = {}ULL;\n", limits.stack_words()),
         ),
-        Piece::new(&["CPL_HOST_TRIED", "CPL_HOST_TRIES", "CPL_HOST_OVERFLOW"], hosts),
+        Piece::new(&["CPL_HOST_TRIES"], hosts),
+        Piece::new(
+            &["CPL_HOST_OVERFLOW"],
+            format!(
+                "static const char CPL_HOST_OVERFLOW[] = \"{}: the run got %llu MB of the %llu MB of host stack it wanted (not R0601)\\n\";\n",
+                HostFailure::Overflow.line()
+            ),
+        ),
         Piece::new(
             &["CPL_HOST_REFUSED", "CPL_HOST_REFUSED_EXIT"],
             format!(

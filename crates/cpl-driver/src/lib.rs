@@ -43,7 +43,6 @@ use cpl_base::build::{Build, Checks, Judge, RootSet};
 use cpl_base::ids::FileId;
 use cpl_base::ids::{ItemId, SourceId};
 use cpl_check as check;
-use cpl_cpp as cpp;
 use cpl_db::db::{Db, DbError};
 use cpl_ir::ir;
 use cpl_ir::run::{Io, Limits, RunInput};
@@ -857,25 +856,6 @@ impl Compiled {
             Form::Raw => (&self.prog, &self.prog.insts),
             Form::Canonical => (&self.prog, &self.canon),
         }
-    }
-
-    pub fn cpp(&self) -> String {
-        self.cpp_in(cpp::Style::Compact)
-    }
-
-    /// `cpp()` laid out to read: one statement a line, the printer's own names.
-    pub fn cpp_readable(&self) -> String {
-        self.cpp_in(cpp::Style::Readable)
-    }
-
-    fn cpp_in(&self, style: cpp::Style) -> String {
-        cpp::emit(&self.prog, &self.opt, &self.lines, &self.limits, style)
-    }
-
-    /// `cpp()` cut into its named parts (`cpl_cpp::parts`).
-    pub fn cpp_parts(&self) -> Vec<(String, String)> {
-        let style = cpp::Style::Compact;
-        cpp::parts(&self.prog, &self.opt, &self.lines, &self.limits, style)
     }
 
     /// Each form's code, the program's tables, what a run may use and the C++, in one fixed

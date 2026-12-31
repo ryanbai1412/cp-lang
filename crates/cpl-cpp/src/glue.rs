@@ -104,13 +104,14 @@ mod tests {
         assert!(!none.contains("cpl_k_add") && !none.contains("cpl_trap"));
         for n in [
             "cpl_trap",
-            "cpl_faults",
+            "integer overflow",
             "cpl_tflush",
-            "#define CPL_OVERFLOW",
+            "CPL_OVERFLOW[]",
         ] {
             assert!(fail.contains(n), "{n}");
         }
         assert!(!fail.contains("CPL_NEGATIVE_POWER") && !fail.contains("cpl_k_add"));
+        assert!(!fail.contains(cpl_ir::ops::Fault::NegativePower.message()));
         let quoted = run("int main() { puts(\"cpl_trap\"); }");
         assert!(
             !quoted.contains("static void cpl_trap"),

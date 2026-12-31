@@ -72,9 +72,13 @@ impl Snapshot {
             ..self.key(root, &build)
         };
         let source = self.source(root)?.unwrap_or_default();
-        Ok(match self.ask(|db| host::program(db, &key))? {
-            Ok(program) => Ok(CppFile {
-                text: program.judge_file(&source, cpl_build_id::VERSION),
+        let file = self.ask(|db| {
+            host::program(db, &key)
+                .map(|program| program.judge_file_logged(&source, cpl_build_id::VERSION, db.log()))
+        })?;
+        Ok(match file {
+            Ok(text) => Ok(CppFile {
+                text,
                 limit: profile.limit(),
                 warn_at: profile.warn_at(),
             }),

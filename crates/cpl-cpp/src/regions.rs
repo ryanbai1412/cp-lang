@@ -1,8 +1,7 @@
-//! Lender calls (`Stmt::Region`) whose callee returns the cell it lends, so the caller's code
-//! runs after the call, in place.
+//! Generator and lender calls (`Stmt::Region`), including lenders that return a cell directly.
 
 use crate::tokens::{c, joined, Name, C};
-use crate::{Ctx, Emit};
+use crate::{Ctx, Emit, Inner, Leave};
 use cpl_ir::ir::*;
 use cpl_ir::prog::CTy;
 
@@ -15,24 +14,22 @@ impl Emit<'_> {
         match (self.hands.get(), ctx.in_lambda) {
             (Some(Hands::Steered), true) => stmt!(
                 s,
-                "{{ int c = body({}); cpl_at = cpl_was; if (c) {{ cpl_code = c; return 2; }} }}",
+                "{{ int c = body({}); if (c) {{ cpl_code = c; return 2; }} }}",
                 self.place(p)
             ),
-            (Some(Hands::Steered), false) => stmt!(
-                s,
-                "{{ int c = body({}); cpl_at = cpl_was; if (c) return c; }}",
-                self.place(p)
-            ),
+            (Some(Hands::Steered), false) => {
+                stmt!(s, "{{ int c = body({}); if (c) return c; }}", self.place(p))
+            }
             (Some(Hands::Owned | Hands::Lent | Hands::Cell) | None, _) => {
                 stmt!(s, "cpl_code = body({});", self.place(p))
             }
         }
         s
     }
-    /// A call of a lender in `tail_lenders`: the lender has nothing left to run after its lend,
-    /// so the caller's code runs after it returns the cell, in place: no closure, nothing whose
-    /// address is taken.
-    pub(crate) fn cell_region(&self, st: &Stmt<CTy>, s: &mut C, label: &mut usize, ctx: Ctx) {
+    /// The callback result says how it left: 0 went on, 1 broke, 2 returned,
+    /// 3 continued a loop around a lend. A tail lender can hand the cell
+    /// straight back when the callback has no jump out of its body.
+    pub(crate) fn region(&self, st: &Stmt<CTy>, s: &mut C, label: &mut usize, ctx: Ctx) {
         let Stmt::Region {
             target: Target::Inst(f),
             args,
@@ -42,26 +39,59 @@ impl Emit<'_> {
             ..
         } = st
         else {
-            unreachable!("a lender's call")
+            unreachable!("a canonical region call")
         };
         let vt = &self.names[&self.locals_of(*f, *lend)];
         let a: Vec<C> = args.iter().map(|a| self.arg(a)).collect();
         stmt!(s, "{{");
-        stmt!(
-            s,
-            "{}& {} = {}({});",
-            vt,
-            Name::Local(*var),
-            Name::Fn(*f),
-            joined(&a, ",")
-        );
-        self.block(body, s, label, ctx);
+        if self.tail[*f] && !leaves(body, false) {
+            self.save_line(s);
+            stmt!(
+                s,
+                "{}& {} = {}({});",
+                vt,
+                Name::Local(*var),
+                Name::Fn(*f),
+                joined(&a, ",")
+            );
+            self.block(body, s, label, ctx);
+        } else {
+            let steered = matches!(self.funcs[*f].region, Some((Hands::Steered, _)));
+            let by = if *lend || steered { "&" } else { "" };
+            stmt!(
+                s,
+                "auto code = [&]({}{} {}) -> int {{",
+                vt,
+                by,
+                Name::Local(*var)
+            );
+            self.save_line(s);
+            s.push(self.item_release(*var, *lend));
+            self.block(
+                body,
+                s,
+                label,
+                Ctx {
+                    inner: Inner::Region(*lend),
+                    in_lambda: true,
+                    ..ctx
+                },
+            );
+            stmt!(s, "return 0;");
+            stmt!(s, "}};");
+            stmt!(s, "int c = {};", self.region_call(*f, a));
+            stmt!(s, "if (c == 2) {}", self.leave(Leave::Return, ctx));
+            if *lend && !matches!(ctx.inner, Inner::None) {
+                stmt!(s, "if (c == 1) {}", self.leave(Leave::Break, ctx));
+                stmt!(s, "if (c == 3) {}", self.leave(Leave::Continue, ctx));
+            }
+        }
         stmt!(s, "}}");
     }
 
     /// The call of generator or lender `f` on `a` with the caller's code as `code`. A lender in
     /// `tail_lenders` returns its cell for `code` to take: there, the code can leave the call.
-    pub(crate) fn region_call(&self, f: usize, mut a: Vec<C>) -> C {
+    fn region_call(&self, f: usize, mut a: Vec<C>) -> C {
         if self.tail[f] {
             return c!("code({}({}))", Name::Fn(f), joined(&a, ","));
         }

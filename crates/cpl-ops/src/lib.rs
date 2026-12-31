@@ -46,7 +46,7 @@ pub enum Fault {
     Internal(&'static str),
 }
 
-/// The faults an operation raises by itself, in the order of the C++ runtime's trap table.
+/// The faults an operation raises by itself.
 pub const FAULTS: [Fault; 22] = [
     Fault::Overflow,
     Fault::U64PastInt,
@@ -132,10 +132,6 @@ impl Fault {
             Fault::Internal(rule) => rule,
         }
     }
-    /// Its row in the C++ runtime's trap table.
-    pub fn row(self) -> usize {
-        FAULTS.iter().position(|f| *f == self).unwrap_or(0)
-    }
 }
 
 /// `Int` is `-(2^63-1)..=2^63-1`: the lowest bit pattern is not a value.
@@ -212,20 +208,20 @@ pub fn wide(op: Intr, a: i128, b: i128) -> Result<i128, Fault> {
     }
 }
 
-/// The C++ runtime's trap table, one `{code, message}` row per entry of `FAULTS`, then a name
-/// per row (`CPL_OVERFLOW`) for the helpers to trap with: each piece with the name it defines.
+/// Each helper names its own faults, so only those code/message pairs travel with it.
 pub fn cpp_trap_pieces() -> Vec<(String, String)> {
-    let mut s = String::from("static const char* const cpl_faults[][2] = {\n");
-    for f in FAULTS {
-        s.push_str(&format!("    {{{:?}, {:?}}},\n", f.code(), f.message()));
-    }
-    s.push_str("};\n");
-    let mut out = vec![("cpl_faults".to_string(), s)];
-    for (i, f) in FAULTS.iter().enumerate() {
-        let n = format!("CPL_{}", cpp_name(*f));
-        out.push((n.clone(), format!("#define {n} {i}\n")));
-    }
-    out
+    FAULTS
+        .into_iter()
+        .map(|f| {
+            let name = format!("CPL_{}", cpp_name(f));
+            let row = format!(
+                "static const char* const {name}[] = {{{:?}, {:?}}};\n",
+                f.code(),
+                f.message()
+            );
+            (name, row)
+        })
+        .collect()
 }
 
 /// `Fault::DivisionByZero` is `DIVISION_BY_ZERO` in the C++.

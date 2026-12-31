@@ -36,6 +36,7 @@ impl<'a> Emit<'a> {
         if let Some(guard) = values::frame_guard(stack, i) {
             s.push(guard);
         }
+        self.save_line(&mut s);
         s.push(values::local_decls(self, f, &used));
         if region {
             stmt!(s, "int cpl_code = 0;");

@@ -262,12 +262,12 @@ fn a_leaf_accessor_enters_unchecked_and_reads_its_cell_in_place() {
         let rest = &cpp[at + 1..];
         rest[..rest.find("\n}\n").expect("a body ends")].to_string()
     };
-    for leaf in ["at", "get"] {
-        let b = body(leaf);
-        assert!(!b.contains("cpl_stack_enter"), "{b}");
-        assert!(!b.contains("[&]"), "{b}");
-        assert!(b.contains("\nCPL_L "), "a leaf g++ may inline: {b}");
-    }
+    // The unchecked `at` wrapper forwards its arguments unchanged to `get`.
+    assert!(!cpp.contains("\n// at\n"));
+    let b = body("get");
+    assert!(!b.contains("cpl_stack_enter"), "{b}");
+    assert!(!b.contains("[&]"), "{b}");
+    assert!(b.contains("\nCPL_L "), "a leaf g++ may inline: {b}");
     assert!(body("f").contains("\nstatic "), "{}", body("f"));
     assert!(
         body("f").contains("cpl_stack_enter(cpl_sp, "),
@@ -360,6 +360,24 @@ fn a_cell_write_stores_in_place_with_no_closure() {
     assert!(
         out.is_empty() && err.starts_with(&format!("trap: {code}: line 3:")),
         "{err}"
+    );
+}
+
+#[test]
+fn only_a_flag_fixed_at_every_call_can_remove_a_helper() {
+    let src = "fn other() -> Int = 11
+fn choose(first: Bool) -> Int = if first: 7 else: other()
+print(choose(true))
+";
+    let build = |s| compile(s, &Roots::std(), false, None, Checks::NONE).expect("compiles");
+    let fixed = build(src);
+    assert!(fixed.opt.iter().any(|f| f.name == "other"));
+    assert!(!fixed.cpp_readable().contains("\n// other\n"));
+    let varying = build(&format!("{src}print(choose(false))\n"));
+    assert!(varying.cpp_readable().contains("\n// other\n"));
+    assert_eq!(
+        cpp_run(&varying.cpp())(""),
+        ("7\n11\n".into(), String::new())
     );
 }
 

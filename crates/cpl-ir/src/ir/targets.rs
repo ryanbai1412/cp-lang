@@ -3,6 +3,11 @@ use super::*;
 
 /// Calls `f` on every call's target in `b`, a region's too, outermost first.
 pub fn visit_targets<T: IrStage>(b: &mut [Stmt<T>], f: &mut impl FnMut(&mut Target<T>)) {
+    visit_calls(b, &mut |t, _| f(t))
+}
+
+/// Like `visit_targets`, also giving the arguments at each call, including region calls.
+pub fn visit_calls<T: IrStage>(b: &mut [Stmt<T>], f: &mut impl FnMut(&mut Target<T>, &[Arg<T>])) {
     for s in b {
         match s {
             Stmt::Let(_, e) | Stmt::Assign(_, e) => expr(e, f),
@@ -12,17 +17,17 @@ pub fn visit_targets<T: IrStage>(b: &mut [Stmt<T>], f: &mut impl FnMut(&mut Targ
             Stmt::Return(e) => e.iter_mut().for_each(|e| expr(e, f)),
             Stmt::If(c, x, y) => {
                 expr(c, f);
-                visit_targets(x, f);
-                visit_targets(y, f);
+                visit_calls(x, f);
+                visit_calls(y, f);
             }
             Stmt::Loop(x, y, _) => {
-                visit_targets(x, f);
-                visit_targets(y, f);
+                visit_calls(x, f);
+                visit_calls(y, f);
             }
-            Stmt::Walk { body, .. } => visit_targets(body, f),
+            Stmt::Walk { body, .. } => visit_calls(body, f),
             Stmt::Switch(c, arms) => {
                 expr(c, f);
-                arms.iter_mut().for_each(|a| visit_targets(a, f));
+                arms.iter_mut().for_each(|a| visit_calls(a, f));
             }
             Stmt::Region {
                 target: t,
@@ -30,9 +35,9 @@ pub fn visit_targets<T: IrStage>(b: &mut [Stmt<T>], f: &mut impl FnMut(&mut Targ
                 body,
                 ..
             } => {
-                target(t, f);
+                target(t, xs, f);
                 args(xs, f);
-                visit_targets(body, f);
+                visit_calls(body, f);
             }
             Stmt::Event(EventPoint { vals: xs, .. }) => xs.iter_mut().for_each(|x| expr(x, f)),
             Stmt::LendOut(_) | Stmt::Drop(_) | Stmt::Break | Stmt::Continue => {}
@@ -40,14 +45,18 @@ pub fn visit_targets<T: IrStage>(b: &mut [Stmt<T>], f: &mut impl FnMut(&mut Targ
     }
 }
 
-fn target<T: IrStage>(t: &mut Target<T>, f: &mut impl FnMut(&mut Target<T>)) {
-    f(t);
+fn target<T: IrStage>(
+    t: &mut Target<T>,
+    xs: &[Arg<T>],
+    f: &mut impl FnMut(&mut Target<T>, &[Arg<T>]),
+) {
+    f(t, xs);
     if let Target::Value(e) = t {
         expr(e, f);
     }
 }
 
-fn args<T: IrStage>(xs: &mut [Arg<T>], f: &mut impl FnMut(&mut Target<T>)) {
+fn args<T: IrStage>(xs: &mut [Arg<T>], f: &mut impl FnMut(&mut Target<T>, &[Arg<T>])) {
     for a in xs {
         if let Arg::Value(v) = a {
             expr(v, f);
@@ -55,14 +64,14 @@ fn args<T: IrStage>(xs: &mut [Arg<T>], f: &mut impl FnMut(&mut Target<T>)) {
     }
 }
 
-fn expr<T: IrStage>(e: &mut Expr<T>, f: &mut impl FnMut(&mut Target<T>)) {
+fn expr<T: IrStage>(e: &mut Expr<T>, f: &mut impl FnMut(&mut Target<T>, &[Arg<T>])) {
     match &mut e.kind {
         EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter_mut().for_each(|x| expr(x, f)),
         EK::WalkBuild { each, .. } => expr(each, f),
         EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => expr(x, f),
         EK::Intr(_, xs, _) => args(xs, f),
         EK::Call(t, xs, _) => {
-            target(t, f);
+            target(t, xs, f);
             args(xs, f);
         }
         EK::CallValue(g, xs, _) => {

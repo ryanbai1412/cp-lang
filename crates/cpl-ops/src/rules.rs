@@ -193,7 +193,7 @@ kernels! {
          uint64_t d = (uint64_t)(t[i] - '0'); \
          if (past) continue; \
          if (v > (INT_LAST - d) / 10) past = true; else v = v * 10 + d; } \
-         if (past) cpl_trap(cpl_faults[CPL_INT_PAST_INT][0], (\"`\" + t + \"` does not fit in an `Int`\").c_str()); \
+         if (past) cpl_trap(CPL_INT_PAST_INT[0], (\"`\" + t + \"` does not fit in an `Int`\").c_str()); \
          return t[0] == '-' ? -(int64_t)v : (int64_t)v;"
     u64_token(t: Tok) -> u64 {
         let digits = t.strip_prefix('+').unwrap_or(t);
@@ -210,7 +210,7 @@ kernels! {
          uint64_t d = (uint64_t)(t[i] - '0'); \
          if (past) continue; \
          if (v > (UINT64_MAX - d) / 10) past = true; else v = v * 10 + d; } \
-         if (past) cpl_trap(cpl_faults[CPL_INT_PAST_U64][0], (\"`\" + t + \"` does not fit in a `U64`\").c_str()); \
+         if (past) cpl_trap(CPL_INT_PAST_U64[0], (\"`\" + t + \"` does not fit in a `U64`\").c_str()); \
          return v;"
     i128_token(t: Tok) -> i128 {
         let digits = t.strip_prefix(['+', '-']).unwrap_or(t);
@@ -230,7 +230,7 @@ kernels! {
          if (past) continue; \
          if (v < (least + d) / 10) past = true; else v = v * 10 - d; } \
          if (!neg && v == least) past = true; \
-         if (past) cpl_trap(cpl_faults[CPL_INT_PAST_I128][0], (\"`\" + t + \"` does not fit in an `I128`\").c_str()); \
+         if (past) cpl_trap(CPL_INT_PAST_I128[0], (\"`\" + t + \"` does not fit in an `I128`\").c_str()); \
          return neg ? v : -v;"
     stack_words(at: u64, cost: u64, room: u64) -> u64 { let _ = room; Ok(at + cost) }
         "(void)room; return at + cost;"

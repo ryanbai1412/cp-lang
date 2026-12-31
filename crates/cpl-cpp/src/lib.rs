@@ -72,7 +72,7 @@ struct Emit<'a> {
 
 /// The program as C++. A trap prints the line of `lines` its origin is on.
 impl<'a> Emit<'a> {
-    /// An `Emit` with every type `funcs` and the globals use named and laid out.
+    /// An `Emit` with every type the reachable functions and globals use named and laid out.
     fn new(p: &'a Program, funcs: &'a [Func<CTy>], lines: &'a [u32]) -> Self {
         let mut e = Emit {
             p,
@@ -90,7 +90,8 @@ impl<'a> Emit<'a> {
             hands: std::cell::Cell::new(None),
             lines,
         };
-        for f in funcs {
+        for i in 0..e.calls.postorder.len() {
+            let f = &funcs[e.calls.postorder[i]];
             for t in &f.locals {
                 e.name(t);
             }
@@ -553,43 +554,33 @@ impl Emit<'_> {
             (Leave::Break | Leave::Continue, Inner::None) => "/* nothing to leave */;".into(),
         }
     }
-    /// The line `cpl_at` is set to around `st`, where the interpreter sets `Machine::at`: at an
-    /// operation that can trap, and around a call, which may run other lines of the user's file.
-    fn around(&self, st: &Stmt<CTy>) -> Option<u32> {
-        match st {
-            Stmt::Let(_, e) | Stmt::Assign(_, e) | Stmt::Expr(e) => match &e.kind {
-                EK::Call(_, _, site) => Some(self.line(*site)),
-                _ => None,
-            },
-            Stmt::Region { site, .. } => Some(self.line(*site)),
-            Stmt::Yield(_) | Stmt::LendOut(_) => Some(0),
-            _ => None,
+    /// A function or loop body that can set a user line restores its caller's line on
+    /// every exit. Like the interpreter's `enter`, a call leaves its own site active
+    /// after it returns. Library bodies without origins inherit that line across calls.
+    fn save_line(&self, s: &mut C) {
+        if self.origins.get().iter().any(|&o| o != 0) {
+            stmt!(
+                s,
+                "cpl_exit cpl_restore{{[was = cpl_at] {{ cpl_at = was; }}}};"
+            );
         }
     }
 
     fn block(&self, b: &[Stmt<CTy>], s: &mut C, label: &mut usize, ctx: Ctx) {
         for st in b {
-            let around = self.around(st);
-            let read = match st {
-                Stmt::Let(_, e) | Stmt::Assign(_, e) | Stmt::Expr(e) | Stmt::Yield(e) => Some(e),
-                Stmt::If(e, ..) | Stmt::Switch(e, _) | Stmt::Return(Some(e)) => Some(e),
-                _ => None,
-            };
-            // A call in a `return` runs other lines like any call; the caller's own `around`
-            // restores `cpl_at` once it returns.
-            let mut line = read.map_or(0, |e| self.trap_line(e));
-            if let (0, Stmt::Return(Some(e))) = (line, st) {
-                if let EK::Call(_, _, site) = &e.kind {
-                    line = self.line(*site);
+            let line = match st {
+                Stmt::Let(_, e) | Stmt::Assign(_, e) | Stmt::Expr(e) | Stmt::Return(Some(e)) => {
+                    match &e.kind {
+                        EK::Call(_, _, site) => self.line(*site),
+                        _ => self.trap_line(e),
+                    }
                 }
-            }
-            if line != 0 && around.is_none() {
+                Stmt::Yield(e) | Stmt::If(e, ..) | Stmt::Switch(e, _) => self.trap_line(e),
+                Stmt::Region { site, .. } => self.line(*site),
+                _ => 0,
+            };
+            if line != 0 {
                 stmt!(s, "cpl_at = {};", tokens::text(line));
-            }
-            match around {
-                Some(0) => stmt!(s, "{{ int cpl_was = cpl_at;"),
-                Some(line) => stmt!(s, "{{ const int cpl_was = cpl_at = {};", tokens::text(line)),
-                None => {}
             }
             match st {
                 Stmt::Walk { gen, .. } => match *gen {},
@@ -646,67 +637,33 @@ impl Emit<'_> {
                         }
                     }
                 }
-                // The caller's code is a C++ lambda the callee calls. Its result says how it left:
-                // 0 went on, 1 `break`, 2 `return`, 3 `continue` of a loop around a lend.
-                Stmt::Region { target: Target::Inst(f), body, .. }
-                    if self.tail[*f] && !regions::leaves(body, false) =>
-                {
-                    self.cell_region(st, s, label, ctx)
-                }
-                Stmt::Region {
-                    target,
-                    args,
-                    var,
-                    lend,
-                    body,
-                    ..
-                } => {
-                    let Target::Inst(f) = target else { continue };
-                    let a: Vec<C> = args.iter().map(|a| self.arg(a)).collect();
-                    let vt = &self.names[&self.locals_of(*f, *lend)];
-                    let mut lam = C::default();
-                    let (inner, fn_region) = (Inner::Region(*lend), ctx.fn_region);
-                    let in_lambda = true;
-                    self.block(body, &mut lam, label, Ctx { inner, in_lambda, fn_region });
-                    let steered = matches!(self.funcs[*f].region, Some((Hands::Steered, _)));
-                    let by = if *lend || steered { "&" } else { "" };
-                    stmt!(s, "{{");
-                    stmt!(s, "auto code = [&]({}{} {}) -> int {{", vt, by, Name::Local(*var));
-                    s.push(self.item_release(*var, *lend));
-                    s.push(lam);
-                    stmt!(s, "return 0;");
-                    stmt!(s, "}};");
-                    stmt!(s, "int c = {};", self.region_call(*f, a));
-                    stmt!(s, "cpl_at = cpl_was;");
-                    stmt!(s, "if (c == 2) {}", self.leave(Leave::Return, ctx));
-                    if *lend && !matches!(ctx.inner, Inner::None) {
-                        stmt!(s, "if (c == 1) {}", self.leave(Leave::Break, ctx));
-                        stmt!(s, "if (c == 3) {}", self.leave(Leave::Continue, ctx));
-                    }
-                    stmt!(s, "}}");
-                }
+                Stmt::Region { .. } => self.region(st, s, label, ctx),
                 // A generator stops as soon as the caller's code leaves.
                 Stmt::Yield(e) if ctx.in_lambda => stmt!(
                     s,
-                    "{{ int c = body({}); cpl_at = cpl_was; if (c) {{ cpl_code = c; return 2; }} }}",
+                    "{{ int c = body({}); if (c) {{ cpl_code = c; return 2; }} }}",
                     self.item(e)
                 ),
-                Stmt::Yield(e) => stmt!(
-                    s,
-                    "{{ int c = body({}); cpl_at = cpl_was; if (c) return c; }}",
-                    self.item(e)
-                ),
+                Stmt::Yield(e) => {
+                    stmt!(s, "{{ int c = body({}); if (c) return c; }}", self.item(e))
+                }
                 // Events go to the trace stream in order (`cpl_tput`).
                 Stmt::Event(ev) => {
                     // The code that shows an event's value places no events of its own. The
                     // values are shown before the event is written, so one that traps leaves
                     // no event, as on the engine.
                     let label = format!("ev {}", ev.label(self.funcs));
-                    stmt!(s, "if (!cpl_capture) {{ std::string cpl_e; cpl_capture = &cpl_e;");
+                    stmt!(
+                        s,
+                        "if (!cpl_capture) {{ std::string cpl_e; cpl_capture = &cpl_e;"
+                    );
                     for v in &ev.vals {
                         stmt!(s, "cpl_e += ' '; {};", self.expr(v));
                     }
-                    let (text, len) = (tokens::text(format!("{label:?}")), tokens::text(label.len()));
+                    let (text, len) = (
+                        tokens::text(format!("{label:?}")),
+                        tokens::text(label.len()),
+                    );
                     stmt!(s, "cpl_capture = nullptr; cpl_tput({}, {}); cpl_tput(cpl_e.data(), cpl_e.size()); cpl_tput(\"\\n\", 1); }}", text, len);
                 }
                 // A lender finishes its own code first; the caller leaves after it.
@@ -726,11 +683,15 @@ impl Emit<'_> {
                     };
                     let code = tokens::text(format!("{:?}", kind.code().0));
                     let msg = tokens::text(format!("{msg:?}"));
-                    stmt!(s, "if (!{}) {{ {}cpl_trap({}, {}); }}", self.expr(cond), at, code, msg)
+                    stmt!(
+                        s,
+                        "if (!{}) {{ {}cpl_trap({}, {}); }}",
+                        self.expr(cond),
+                        at,
+                        code,
+                        msg
+                    )
                 }
-            }
-            if around.is_some() {
-                stmt!(s, "cpl_at = cpl_was; }}");
             }
         }
     }
@@ -753,7 +714,7 @@ pub const GLUE: &[&str] = &[
     "cpl_altstack",
     "__asan_default_options",
     "cpl_guard_stack",
-    "cpl_host_got",
+    "cpl_overflow_line",
     "cpl_sp",
     "cpl_frame",
     "cpl_fill",
@@ -763,7 +724,7 @@ pub const GLUE: &[&str] = &[
 
 /// The runtime's GLUE, which `next_cpp_glue_lines` counts apart from its value runtime.
 mod assemble;
-pub use assemble::{emit, headed, parts};
+pub use assemble::{emit, headed, parts, parts_with_stack};
 mod func;
 mod glue;
 mod regions;

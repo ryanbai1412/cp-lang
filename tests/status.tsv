@@ -297,6 +297,11 @@ core-01/fill-runtime-sized-array.cp	run	canonical	pass
 core-01/fill-runtime-sized-array.cp	run	cpp	pass	
 core-01/fill-runtime-sized-array.cp	run	engine	pass	
 core-01/fill-runtime-sized-array.cp	run	interp	pass	
+core-01/fixed-flag-early-return.cp	check	next	pass	
+core-01/fixed-flag-early-return.cp	run	canonical	pass	
+core-01/fixed-flag-early-return.cp	run	cpp	pass	
+core-01/fixed-flag-early-return.cp	run	engine	pass	
+core-01/fixed-flag-early-return.cp	run	interp	pass	
 core-01/float-literals.cp	check	next	pass	
 core-01/float-literals.cp	run	canonical	pass	
 core-01/float-literals.cp	run	cpp	pass	
@@ -5419,6 +5424,11 @@ core-06/fed-loop-fn-value-writes-the-walked-global.cp	run	canonical	pass
 core-06/fed-loop-fn-value-writes-the-walked-global.cp	run	cpp	pass	
 core-06/fed-loop-fn-value-writes-the-walked-global.cp	run	engine	pass	
 core-06/fed-loop-fn-value-writes-the-walked-global.cp	run	interp	pass	
+core-06/flags-across-calls.cp	check	next	pass	
+core-06/flags-across-calls.cp	run	canonical	pass	
+core-06/flags-across-calls.cp	run	cpp	pass	
+core-06/flags-across-calls.cp	run	engine	pass	
+core-06/flags-across-calls.cp	run	interp	pass	
 core-06/fn-captures-earlier-top-level-let.cp	check	next	pass	
 core-06/fn-captures-earlier-top-level-let.cp	run	canonical	pass	
 core-06/fn-captures-earlier-top-level-let.cp	run	cpp	pass	

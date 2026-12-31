@@ -47,7 +47,26 @@ pub fn parts(
     limits: &Limits,
     style: Style,
 ) -> Vec<(String, String)> {
-    let mut out = sections(p, funcs, lines, limits);
+    parts_with_stack(
+        p,
+        funcs,
+        lines,
+        limits,
+        style,
+        &cpl_ir::run::Stack::new(p, *limits),
+    )
+}
+
+/// As `parts`, reusing the stack charges the submission optimizer consulted.
+pub fn parts_with_stack(
+    p: &Program,
+    funcs: &[Func<CTy>],
+    lines: &[u32],
+    limits: &Limits,
+    style: Style,
+    stack: &cpl_ir::run::Stack,
+) -> Vec<(String, String)> {
+    let mut out = sections(p, funcs, lines, stack);
     let program: Vec<&C> = out.iter().map(|(_, c)| c).collect();
     let runtime = glue::used(&runtime::pieces(limits), &program);
     out.insert(0, ("runtime".to_string(), runtime));
@@ -65,7 +84,12 @@ pub fn parts(
 }
 
 /// The program's own C++, by part, as tokens: everything but the runtime.
-fn sections(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) -> Vec<(String, C)> {
+fn sections(
+    p: &Program,
+    funcs: &[Func<CTy>],
+    lines: &[u32],
+    stack: &cpl_ir::run::Stack,
+) -> Vec<(String, C)> {
     let mut e = Emit::new(p, funcs, lines);
     let mut types = C::default();
     for t in &e.order {
@@ -78,8 +102,7 @@ fn sections(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
     for (i, t) in p.globals.iter().enumerate() {
         stmt!(s, "static {} {}{{}};", &e.names[t], Name::Global(i));
     }
-    let stack = cpl_ir::run::Stack::new(p, *limits);
-    e.tail = regions::tail_lenders(funcs, &stack, &e.calls.recursive);
+    e.tail = regions::tail_lenders(funcs, stack, &e.calls.recursive);
     out.push(("globals".to_string(), std::mem::take(&mut s)));
     // A definition doubles as its declaration. Only calls back up a cycle need a prototype.
     for &i in &e.calls.forward {
@@ -88,7 +111,7 @@ fn sections(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
     out.push(("prototypes".to_string(), std::mem::take(&mut s)));
     for &i in &e.calls.postorder {
         let f = &funcs[i];
-        out.push((format!("fn {}", f.name), e.func(i, f, &stack)));
+        out.push((format!("fn {}", f.name), e.func(i, f, stack)));
     }
     // Both entry points use the same counted stack. On Windows the judge sets the main
     // thread's stack at link time. On POSIX we request Limits::host_stack on a new thread
@@ -115,13 +138,13 @@ int main(int argc, char** argv) {
     pthread_attr_t a;
     pthread_t t;
     pthread_attr_init(&a);
-    for (; cpl_host_got < CPL_HOST_TRIED; cpl_host_got++) {
-        pthread_attr_setstacksize(&a, (size_t)CPL_HOST_TRIES[cpl_host_got]);
-        if (!pthread_create(&t, &a, [](void*) -> void* {
-            cpl_guard_stack();
+    for (uint64_t size : CPL_HOST_TRIES) {
+        if (pthread_attr_setstacksize(&a, (size_t)size)) continue;
+        if (!pthread_create(&t, &a, [](void* arg) -> void* {
+            cpl_guard_stack(*static_cast<uint64_t*>(arg));
             cpl_main();
             return nullptr;
-        }, nullptr)) {
+        }, &size)) {
             pthread_join(t, nullptr);
             return 0;
         }

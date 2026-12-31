@@ -323,15 +323,6 @@ impl HostFailure {
             HostFailure::Overflow => "host stack overflow",
         }
     }
-    /// The overflow's whole line on a host stack of `got` bytes, of the `wanted` the run asked:
-    /// a contestant tells a stack cut short from their own recursion by it.
-    pub fn overflow_line(got: u64, wanted: u64) -> String {
-        let (got, wanted) = (got >> 20, wanted >> 20);
-        let over = HostFailure::Overflow.line();
-        format!(
-            "{over}: the run got {got} MB of the {wanted} MB of host stack it wanted (not R0601)"
-        )
-    }
 }
 /// What a run may use (contract 0's `Limits`).
 #[derive(Clone, Copy, Debug)]
