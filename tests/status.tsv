@@ -2333,6 +2333,7 @@ core-04/a-part-or-a-built-value-returned.cp	run	engine	pass
 core-04/a-part-or-a-built-value-returned.cp	run	interp	pass	
 core-04/a-range-may-end-at-int-max.cp	check	next	pass	
 core-04/a-range-may-end-at-int-max.cp	run	canonical	pass	
+core-04/a-range-may-end-at-int-max.cp	run	cpp	pass	
 core-04/a-range-may-end-at-int-max.cp	run	engine	pass	
 core-04/a-range-may-end-at-int-max.cp	run	interp	pass	
 core-04/a-run-time-range-written-twice-is-one-axis.cp	check	next	pass	
@@ -5791,6 +5792,7 @@ core-06/yields-fn-loop-list-and-break.cp	run	engine	pass
 core-06/yields-fn-loop-list-and-break.cp	run	interp	pass	
 core-07/a-hit-indexes-a-generic-domain-as-its-value.cp	check	next	pass	
 core-07/a-hit-indexes-a-generic-domain-as-its-value.cp	run	canonical	pass	
+core-07/a-hit-indexes-a-generic-domain-as-its-value.cp	run	cpp	pass	
 core-07/a-hit-indexes-a-generic-domain-as-its-value.cp	run	engine	pass	
 core-07/a-hit-indexes-a-generic-domain-as-its-value.cp	run	interp	pass	
 core-07/a-list-joins-a-struct-view-of-its-element.cp	check	next	pass	
@@ -7896,6 +7898,7 @@ core-09/assert-after-64k-of-output-prints-it-first.cp	run	engine	pass
 core-09/assert-after-64k-of-output-prints-it-first.cp	run	interp	pass	
 core-09/assert-of-a-key-test-and-more-is-an-assert.cp	check	next	pass	
 core-09/assert-of-a-key-test-and-more-is-an-assert.cp	run	canonical	pass	
+core-09/assert-of-a-key-test-and-more-is-an-assert.cp	run	cpp	pass	
 core-09/assert-of-a-key-test-and-more-is-an-assert.cp	run	engine	pass	
 core-09/assert-of-a-key-test-and-more-is-an-assert.cp	run	interp	pass	
 core-09/assert-of-a-key-test-passes-on-a-key.cp	check	next	pass	
@@ -8471,6 +8474,7 @@ core-10/print-forms.cp	run	engine	pass
 core-10/print-forms.cp	run	interp	pass	
 core-10/print-int-grid-rows.cp	check	next	pass	
 core-10/print-int-grid-rows.cp	run	canonical	pass	
+core-10/print-int-grid-rows.cp	run	cpp	pass	
 core-10/print-int-grid-rows.cp	run	engine	pass	
 core-10/print-int-grid-rows.cp	run	interp	pass	
 core-10/print-list-of-pairs-one-per-line.cp	check	next	pass	
@@ -19200,6 +19204,7 @@ std-seq/items-last-is-a-pair.cp	run	engine	pass
 std-seq/items-last-is-a-pair.cp	run	interp	pass	
 std-seq/items-nth-is-by-position.cp	check	next	pass	
 std-seq/items-nth-is-by-position.cp	run	canonical	pass	
+std-seq/items-nth-is-by-position.cp	run	cpp	pass	
 std-seq/items-nth-is-by-position.cp	run	engine	pass	
 std-seq/items-nth-is-by-position.cp	run	interp	pass	
 std-seq/items-of-a-cuts-table-walks.cp	check	next	pass	
@@ -22140,6 +22145,7 @@ traits/Domain/Cut--range.cp	run	engine	pass
 traits/Domain/Cut--range.cp	run	interp	pass	
 traits/Domain/Cut--row_starts.cp	check	next	pass	
 traits/Domain/Cut--row_starts.cp	run	canonical	pass	
+traits/Domain/Cut--row_starts.cp	run	cpp	pass	
 traits/Domain/Cut--row_starts.cp	run	engine	pass	
 traits/Domain/Cut--row_starts.cp	run	interp	pass	
 traits/Domain/Cut--try_nth.cp	check	next	pass	
@@ -22189,6 +22195,7 @@ traits/Domain/Tuple2--ord.cp	run	engine	pass
 traits/Domain/Tuple2--ord.cp	run	interp	pass	
 traits/Domain/Tuple2--row_starts.cp	check	next	pass	
 traits/Domain/Tuple2--row_starts.cp	run	canonical	pass	
+traits/Domain/Tuple2--row_starts.cp	run	cpp	pass	
 traits/Domain/Tuple2--row_starts.cp	run	engine	pass	
 traits/Domain/Tuple2--row_starts.cp	run	interp	pass	
 traits/Domain/Tuple3--count.cp	check	next	pass	
