@@ -1787,7 +1787,7 @@ core-02/tagged-variant-prints.cp	check	next	pass
 core-02/tagged-variant-prints.cp	run	canonical	pass	
 core-02/tagged-variant-prints.cp	run	cpp	pass	
 core-02/tagged-variant-prints.cp	run	engine	pass	
-core-02/tagged-variant-prints.cp	run	interp	wrong-output	wanted "Q 3", got "Q\n"
+core-02/tagged-variant-prints.cp	run	interp	pass	
 core-02/token-set-is-an-enum.cp	check	next	pass	
 core-02/token-set-is-an-enum.cp	run	canonical	pass	
 core-02/token-set-is-an-enum.cp	run	cpp	pass	
@@ -20825,7 +20825,7 @@ std-timetree/add-range-steps.cp	check	next	pass
 std-timetree/add-range-steps.cp	run	canonical	pass	
 std-timetree/add-range-steps.cp	run	cpp	pass	
 std-timetree/add-range-steps.cp	run	engine	pass	
-std-timetree/add-range-steps.cp	run	interp	wrong-output	wanted "7\nQuery 0\nApply 0\nQuery 1\nUndo\nApply 1\nQuery 2\nUndo", got "7\nQuery\nApply\nQuery\nUndo\nApply\nQuery\nUndo\n"
+std-timetree/add-range-steps.cp	run	interp	pass	
 std-timetree/cdq-1.cp	check	next	pass	
 std-timetree/cdq-1.cp	run	canonical	pass	
 std-timetree/cdq-1.cp	run	cpp	pass	

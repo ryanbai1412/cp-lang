@@ -68,12 +68,7 @@ impl<'a> Infer<'a> {
                 self.method_named(packed, (*method, tr), rest, span)
             }
             SynthBody::VariantName { method, variants } => {
-                let tag = self.enum_tag(first);
-                let names = (variants.iter())
-                    .map(|(_, token)| self.text_value(token.clone(), span))
-                    .collect();
-                let name = self.pick(tag, names, span);
-                self.method_named(name, (*method, tr), rest, span)
+                self.variant_name(first, (*method, tr), rest, variants, span)
             }
             SynthBody::VariantPack { method, variants } => {
                 self.variant_pack(&first, (*method, tr), &rest, variants, span)
@@ -210,6 +205,47 @@ impl<'a> Infer<'a> {
             per.push(self.method_named(both, m, rest.to_vec(), span));
         }
         self.pick(tag(), per, span)
+    }
+
+    /// A `@derive_fields` method on enum `a`: on the variant's token, and on
+    /// `Pack(token, Pack(x, ..))` for a variant with a payload, so `Ask(3)` with `@tag("Q")`
+    /// prints `Q 3`, as it reads (R02.7.2, R10.3.5).
+    fn variant_name(
+        &mut self,
+        a: TExpr,
+        m: (Sym, Option<TraitId>),
+        rest: Vec<TArg>,
+        variants: &[(Sym, String)],
+        span: Span,
+    ) -> TExpr {
+        let (Ty::Struct(e, targs, _), Some(pack)) = (
+            self.shallow(&a.ty),
+            self.role_structs.role_struct(Role::Pack),
+        ) else {
+            return self.unsaid_node(span);
+        };
+        let tag = self.enum_tag(a.clone());
+        let mut per = Vec::new();
+        for (i, (_, token)) in variants.iter().enumerate() {
+            let name = self.text_value(token.clone(), span);
+            let (p, _) = self.variant_tys(e, &targs, i);
+            let fields: Vec<Sym> = self.items.s(p).fields.iter().map(|f| f.0).collect();
+            if fields.is_empty() {
+                per.push(self.method_named(name, m, rest.clone(), span));
+                continue;
+            }
+            let pty = Ty::Struct(p, targs.clone(), Vec::new());
+            let payload = lit(TK::Payload(Box::new(a.clone()), i), pty, span);
+            let parts = self.packed(&payload, &fields, span);
+            let both_targs = vec![name.ty.clone(), parts.ty.clone()];
+            let args = [
+                CallArg::held(None, name, span),
+                CallArg::held(None, parts, span),
+            ];
+            let both = self.construct(pack, both_targs, Vec::new(), &args, span, None);
+            per.push(self.method_named(both, m, rest.clone(), span));
+        }
+        self.pick(tag, per, span)
     }
 
     /// Enums `a` and `b` compared as `SynthBody::VariantCmp` says: by tag, then the payload of
