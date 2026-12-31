@@ -98,13 +98,27 @@ pub fn inventory_rows() -> Vec<InventoryRow> {
 }
 
 /// Adds the names `spec/lib/inventory.md` gives a std item, and each of its members, elsewhere.
+/// An impl or a trait only shares its name with the item the table spells (`impl Show for Dsu`,
+/// `std.seq`'s trait `Window`), and a member one a module declares (`Monoid.rev`, `seq.rev`),
+/// so none of those takes the aliases.
 fn inventory(item: &mut DocItem) {
-    for a in cpl_std::inventory::aliases(&item.name) {
+    let spelled = !matches!(item.kind, "impl" | "trait");
+    aliased(item, spelled);
+    for m in &mut item.members {
+        aliased(m, !cpl_std::inventory::module_level(&m.name));
+        m.members.iter_mut().for_each(|n| aliased(n, false));
+    }
+}
+
+fn aliased(item: &mut DocItem, spelled: bool) {
+    for a in cpl_std::inventory::aliases(&item.name)
+        .iter()
+        .filter(|_| spelled)
+    {
         if !item.aliases.contains(a) {
             item.aliases.push(a.clone());
         }
     }
-    item.members.iter_mut().for_each(inventory);
 }
 
 /// The documentation of the module `name` whose text is `text`.

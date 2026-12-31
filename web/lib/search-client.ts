@@ -43,11 +43,13 @@ export function searchClient(fetchIndex: () => Promise<unknown> = async () => (a
       // A word the index has never seen is run together (`prefixsum`) or a typo (`binery`):
       // search for its respelling, so the ranking below sees the name meant. A word still
       // unseen may be an edit or two away, more for a longer word.
-      const q = (await respell(d, query)) ?? query;
+      const said = (await respell(d, query)) ?? query;
+      const q = unfilled(said);
       const exact = { term: q, properties: ['content'] as ['content'], limit: 2000 };
       const longest = Math.max(0, ...(await unseen(d, q)).map((w) => w.length));
       const found = await search(d, longest ? { ...exact, tolerance: tolerance(longest) } : exact);
-      const name = plain(q);
+      // A heading is matched as written, filler and all: `Read the input`.
+      const name = plain(said);
       // A page that defines the query (a heading spelling it, or an item's Elsewhere row listing
       // it) outranks one that only mentions it; a heading containing it comes next. The defining
       // hit leads its page's hits, so the result opens on the item.
@@ -87,6 +89,19 @@ export function searchClient(fetchIndex: () => Promise<unknown> = async () => (a
 }
 
 type Db = ReturnType<typeof create>;
+
+// Articles name nothing, and as search terms they match a prefix of nearly every word (`a` of
+// `add`, `and`, `array`), so `read a grid` ranked Fenwick first. Longer filler (`the`, `my`)
+// stays: guides are phrased with it (`Read the input`). A longer query keeps its articles too:
+// there they weigh little, and a guide's sentence matches the phrase as written (`check my
+// solution against a brute force`).
+const FILLER = new Set(['a', 'an', 'i']);
+
+/** `query` less its articles when they are most of it: one to three other words. */
+export function unfilled(query: string): string {
+  const kept = query.split(/\s+/).filter((w) => w && !FILLER.has(w.toLowerCase()));
+  return kept.length && kept.length <= 3 ? kept.join(' ') : query;
+}
 const run = search as unknown as (d: unknown, params: object) => Promise<{ count: number; hits: { document: { content?: string } }[] }>;
 // zbsearch's `exact` compares case-sensitively (`pmultiset` misses `PMultiset`), so a word is
 // seen when a hit for it holds it as a whole word.

@@ -75,6 +75,32 @@ pub fn aliases(name: &str) -> &'static [String] {
         .map_or(&[], |(_, a)| a)
 }
 
+/// Whether some std module declares `name` at its top level, as `seq` does `rev`: the item a
+/// table spelling of that name means, over the members of types that share it (`Monoid.rev`).
+pub fn module_level(name: &str) -> bool {
+    static NAMES: OnceLock<std::collections::BTreeSet<&'static str>> = OnceLock::new();
+    let names = NAMES.get_or_init(|| {
+        let decl = |line: &'static str| {
+            let mut line = line;
+            while let Some(after) = line.strip_prefix('@') {
+                line = after.split_once(' ')?.1;
+            }
+            let rest = line.strip_prefix("pub ")?;
+            let rest = ["fn ", "struct ", "enum ", "trait ", "type ", "const "]
+                .iter()
+                .find_map(|k| rest.strip_prefix(k))?;
+            let end = rest
+                .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+                .unwrap_or(rest.len());
+            Some(&rest[..end])
+        };
+        (crate::TEXTS.iter())
+            .flat_map(|(_, text)| text.lines().filter_map(decl))
+            .collect()
+    });
+    names.contains(name)
+}
+
 fn code(cell: &str) -> impl Iterator<Item = &str> {
     cell.split('`').skip(1).step_by(2)
 }
@@ -148,6 +174,13 @@ mod tests {
         assert!(aliases("Heap").contains(&"priority_queue".to_string()));
         assert_eq!(aliases("first_gt")[..2], ["upper_bound", "bisect_right"]);
         assert!(aliases("HashMap").is_empty() || !aliases("HashMap").contains(&"HashMap".into()));
+    }
+
+    #[test]
+    fn a_name_is_module_level_where_a_module_declares_it() {
+        assert!(module_level("rev"), "`@get pub fn rev` in std.seq");
+        assert!(module_level("first_ge"));
+        assert!(!module_level("max_flow"), "only `FlowGraph.max_flow`");
     }
 
     #[test]

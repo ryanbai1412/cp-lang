@@ -73,15 +73,15 @@ typo	priorty queue	/docs/ref/std/heap
 typo	topologcal sort	/docs/ref/std/graph
 typo	kruskall	/docs/ref/std/graph
 typo	binery search	/docs/ref/std/search
-typo	lower bound	/docs/ref/std/search /docs/ref/std/bag
-typo	lowerbound	/docs/ref/std/search /docs/ref/std/bag
-typo	unordered map	/docs/ref/std/hashmap
-typo	defaultdict	/docs/ref/std/hashmap
+typo	lower bound	/docs/ref/std/search /docs/ref/std/bag /docs/ref/std/seq
+typo	lowerbound	/docs/ref/std/search /docs/ref/std/bag /docs/ref/std/seq
+typo	unordered map	/docs/ref/std/hashmap /docs/ref/std/hash
+typo	defaultdict	/docs/ref/std/hashmap /docs/ref/std/hash
 typo	bisect left	/docs/ref/std/seq /docs/ref/std/search /docs/ref/std/bag
 typo	counter	/docs/ref/std/hashmap
 typo	minheap	/docs/ref/std/heap
 typo	disjoint set union	/docs/ref/std/dsu
 typo	prefixsum	/docs/ref/std/prefix
 typo	sparsetable	/docs/ref/std/sparse
-typo	modinv	/docs/ref/std/mod
+typo	modinv	/docs/ref/std/mod /docs/ref/std/math
 typo	next permutation	/docs/ref/std/seq
