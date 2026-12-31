@@ -271,22 +271,31 @@ pub struct Sieve:
         var count = if n >= 2: 1 else: 0
         for w in odd_composite: count += popcount(~w)
         var primes: List<SieveVal> = List.filled(count, 2)
+        // Every even number from 2 on already has its smallest factor.
+        var spf: List<SieveVal> = List.filled(n + 1, 2)
+        spf[0] = 0
+        if n >= 1: spf[1] = 0
         var at = 1
         unchecked:
             for k in 0..words:
                 var z = ~odd_composite[k]
                 while z != U64(0):
-                    primes[at] = 128 * k + 2 * ctz(z) + 1
+                    let p: SieveVal = 128 * k + 2 * ctz(z) + 1
+                    primes[at] = p
+                    spf[p] = p
                     at += 1
                     z &= z - U64(1)
-        var spf: List<SieveVal> = List.filled(n + 1, 0)
+        // Each odd composite is uniquely i * p with p prime and p <= spf[i].
+        // The smallest odd prime is 3, so no larger i can contribute.
         unchecked:
-            for i in 2..=n:
-                if spf[i] == 0: spf[i] = i
+            var i = 3
+            while i <= n / 3:
                 let si = spf[i]
-                for p in primes:
+                for j in 1..count:
+                    let p = primes[j]
                     if p > si or i * p > n: break
                     spf[i * p] = p
+                i += 2
         Sieve(primes, bound, odd_composite, spf)
 
     /// The smallest prime factor of every `0..=n`, with `spf[0]` and `spf[1]` 0, built with the

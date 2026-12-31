@@ -1680,7 +1680,7 @@ core-10/return-ends-the-case.cp	49	1	49
 core-10/show-bound-generic.cp	32	2	32
 core-10/show-impl-enum.cp	40	3	40
 core-10/show-impl-struct.cp	43	3	43
-core-10/spec-block-multitest-sieve.cp	85	3	85
+core-10/spec-block-multitest-sieve.cp	83	3	83
 core-10/test-position-kept-below-multitest.cp	63	2	63
 core-10/test-position-lent-mut-above-multitest.cp	87	3	87
 core-10/token-read-skips-blank-lines.cp	48	1	48
@@ -3372,7 +3372,7 @@ std-models/marks.cp	243	10	243
 std-models/math-bits.cp	72	2	72
 std-models/math-int.cp	141	3	141
 std-models/math-mod.cp	202	6	202
-std-models/math-prime.cp	233	6	233
+std-models/math-prime.cp	232	6	232
 std-models/math-ratio.cp	162	5	162
 std-models/math-round.cp	80	3	80
 std-models/math-sums.cp	220	5	220
