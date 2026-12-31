@@ -312,7 +312,8 @@ impl Keep<'_> {
             let log = self.b.log.at(&self.f.name);
             let callee = t
                 .and_then(|t| self.b.direct(t))
-                .map(|j| self.b.funcs[j].name.to_string());
+                .and_then(|k| self.b.facts(&k))
+                .map(|f| f.name.clone());
             cpl_base::ev!(
                 log,
                 Own,

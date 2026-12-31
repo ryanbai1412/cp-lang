@@ -4,13 +4,10 @@
 use super::{Keep, Src, Srcs};
 use crate::check::conflicts::{uses_in, Use};
 use crate::check::{root, Var};
-use cpl_ir::ir::{Arg, Expr, Place, Stmt, Target, EK};
+use crate::generic::Bodies;
+use cpl_ir::ir::{Arg, Expr, Stmt, Target, EK};
 use cpl_ty::ty::{Member, SetTy, Ty};
 use std::collections::BTreeSet;
-
-/// How deep one lambda's check looks into the lambdas it calls; a recursive lambda lends
-/// through its other returns, so a cut-off call counts as owned.
-const NEST: u8 = 2;
 
 impl Keep<'_> {
     /// Whether a call through a fn value of type `t` returns a lend.
@@ -18,7 +15,7 @@ impl Keep<'_> {
         match t {
             Ty::Fn(_, r, s) => matches!(**r, Ty::Lends(_)) || self.set_lends(s),
             Ty::Mut(t) => self.lends_fn(t),
-            t => self.b.closure(t).is_some_and(|j| self.body_lends(j)),
+            t => self.b.closure(t).is_some_and(|k| self.b.lent_result(&k)),
         }
     }
     /// Whether a set the scope fills holds a fn whose result borrows (R05.10.18). A set
@@ -45,46 +42,28 @@ impl Keep<'_> {
             | SetTy::AddedAt(_) => false,
         }
     }
-    /// Whether lambda body `j` returns a value borrowing its captures, its read parameters or
-    /// top-level state.
-    fn body_lends(&self, j: usize) -> bool {
-        if let Some(&l) = self.b.lends.borrow().get(&j) {
-            return l;
-        }
-        if self.nest >= NEST {
-            return false;
-        }
-        let mut k = Keep::new(self.b, j);
-        k.nest = self.nest + 1;
-        k.run();
-        self.b.lends.borrow_mut().insert(j, k.returns_lent);
-        k.returns_lent
-    }
-    /// The top-level state the lambda of type `t` lends from, when its result borrows.
+    /// The top-level state the lambda of type `t` lends from, when its result borrows; else
+    /// what its walks hold for as long as the value lives (R05.7.3).
     pub(super) fn lent_globals(&self, t: &Ty) -> Srcs {
-        let Some(j) = self.b.closure(t) else {
+        let Some(k) = self.b.closure(t) else {
             return Srcs::new();
         };
-        let mut uses = Vec::new();
-        if self.body_lends(j) {
-            uses_in(&self.b.funcs[j].body, &mut uses);
+        let Some(f) = self.b.facts(&k) else {
+            return Srcs::new();
+        };
+        let gs = if self.b.lent_result(&k) {
+            &f.names
         } else {
-            // A generator's body holds what it walks for as long as the value lives (R05.7.3).
-            walked_args(&self.b.funcs[j].body, &mut uses);
-        }
-        (uses.into_iter())
-            .filter_map(|u| match u {
-                Use::Read(p) | Use::Write(p) => self.global_src(p),
-                Use::Call(_) | Use::CallValue(_) => None,
-            })
-            .collect()
-    }
-    fn global_src(&self, p: &Place<Ty>) -> Option<Src> {
-        match root(self.b, p)? {
-            Var::Global(g) if self.main => Some(Src::Global(g)),
-            Var::Global(_) => Some(Src::Static),
-            Var::Local(_) => None,
-        }
+            &f.walked
+        };
+        let src = |g| {
+            if self.main {
+                Src::Global(g)
+            } else {
+                Src::Static
+            }
+        };
+        gs.iter().map(|&g| src(g)).collect()
     }
     /// What a call through the lending fn value `g` borrows: what `g` holds (or `g` itself,
     /// for a fn that owns its captures) and the call's heap arguments.
@@ -112,8 +91,9 @@ impl Keep<'_> {
         }
         let m = "this fn returns a value that borrows what it uses, but its fn type promises \
                  an owned result; return a `.clone()`, or write the type's result as `lends`";
-        let lambda =
-            (self.b.closure(&x.ty)).map_or_else(String::new, |j| self.b.funcs[j].name.to_string());
+        let lambda = (self.b.closure(&x.ty))
+            .and_then(|k| self.b.facts(&k))
+            .map_or_else(String::new, |f| f.name.clone());
         let log = self.b.log.at(&self.f.name);
         cpl_base::ev!(
             log,
@@ -135,6 +115,26 @@ impl Keep<'_> {
             }
         }
     }
+}
+
+/// The globals body `i` names, and those its walks lend their generators.
+pub(crate) fn globals_named(b: &Bodies, i: usize) -> (BTreeSet<usize>, BTreeSet<usize>) {
+    fn globals(b: &Bodies, uses: Vec<Use>) -> BTreeSet<usize> {
+        (uses.into_iter())
+            .filter_map(|u| match u {
+                Use::Read(p) | Use::Write(p) => match root(b, p)? {
+                    Var::Global(g) => Some(g),
+                    Var::Local(_) => None,
+                },
+                Use::Call(_) | Use::CallValue(_) => None,
+            })
+            .collect()
+    }
+    let f = b.funcs[i];
+    let (mut named, mut walked) = (Vec::new(), Vec::new());
+    uses_in(&f.body, &mut named);
+    walked_args(&f.body, &mut walked);
+    (globals(b, named), globals(b, walked))
 }
 
 /// The places the walks in `ss` lend to their generators.

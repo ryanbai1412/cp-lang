@@ -78,25 +78,15 @@ pub(crate) fn lenders_lend<'a>(
 pub(crate) fn escape_item(b: &crate::generic::Bodies, i: usize) -> Vec<Msg> {
     let holds_fn = |t: &Ty| b.has_fn(t, 0);
     let Some(f) = b.get(i) else { return Vec::new() };
-    let yields_refs = |j: usize| {
-        (b.get(j)).is_some_and(|g| {
-            g.key.decl().is_some_and(|d| b.d.generator(d))
-                && yields_fn(b, &g.body)
-                && site_of(&g.body, &|e| by_ref_in(g, e)).is_some()
-        })
-    };
-    let walks_refs = |j: usize| {
-        (b.get(j)).is_some_and(|g| {
-            let mut ts = Vec::new();
-            walked(&g.body, &mut ts);
-            ts.iter().any(|t| b.direct(t).is_some_and(yields_refs))
-        })
+    let yields_refs = |k: &FuncKey| b.facts(k).is_some_and(|g| g.yields_refs);
+    let walks_refs = |k: &FuncKey| {
+        (b.facts(k)).is_some_and(|g| g.walks.iter().any(|w| yields_refs(&FuncKey::Decl(*w))))
     };
     let made = |e: &Expr<Ty>| {
         if let EK::Call(t, ..) = &e.kind {
-            return b.direct(t).is_some_and(yields_refs);
+            return b.direct(t).is_some_and(|k| yields_refs(&k));
         }
-        matches!(&e.kind, EK::MakeClosure(_)) && b.closure(&e.ty).is_some_and(walks_refs)
+        matches!(&e.kind, EK::MakeClosure(_)) && b.closure(&e.ty).is_some_and(|k| walks_refs(&k))
     };
     let mut bad = Vec::new();
     if let Some(site) = site_of(&f.body, &made).and_then(|s| f.sites.get(s)) {
@@ -131,6 +121,25 @@ pub(crate) fn escape_item(b: &crate::generic::Bodies, i: usize) -> Vec<Msg> {
     bad
 }
 
+/// Whether body `g` is a generator that yields closures over its own `var`s.
+pub(crate) fn yields_refs(b: &crate::generic::Bodies, g: &Func<Ty>) -> bool {
+    g.key.decl().is_some_and(|d| b.d.generator(d))
+        && yields_fn(b, &g.body)
+        && site_of(&g.body, &|e| by_ref_in(g, e)).is_some()
+}
+
+/// The declared generators body `g`'s `for`s walk.
+pub(crate) fn walked_fns(g: &Func<Ty>) -> std::collections::BTreeSet<cpl_ty::ty::FnId> {
+    let mut ts = Vec::new();
+    walked(&g.body, &mut ts);
+    (ts.into_iter())
+        .filter_map(|t| match t {
+            Target::Fn(r) => Some(r.decl),
+            Target::Trait { .. } | Target::Case | Target::Inst(_) | Target::Value(_) => None,
+        })
+        .collect()
+}
+
 // A closure over a fn's own `var`, made in body `g`.
 fn by_ref_in(g: &Func<Ty>, e: &Expr<Ty>) -> bool {
     let own = |l: &usize| !g.params.iter().any(|(p, _)| p == l);
@@ -161,7 +170,7 @@ fn yields_fn(b: &crate::generic::Bodies, ss: &[Stmt<Ty>]) -> bool {
 fn kept_item(
     b: &crate::generic::Bodies,
     ss: &[Stmt<Ty>],
-    refs: &dyn Fn(usize) -> bool,
+    refs: &dyn Fn(&FuncKey) -> bool,
 ) -> Option<usize> {
     fn binds(ss: &[Stmt<Ty>], out: &mut Vec<usize>) {
         for s in ss {
@@ -209,7 +218,7 @@ fn kept_item(
             target, body, var, ..
         } = s
         {
-            let hit = b.direct(target).is_some_and(refs).then(|| {
+            let hit = b.direct(target).is_some_and(|k| refs(&k)).then(|| {
                 let mut inner = Vec::new();
                 binds(body, &mut inner);
                 stores(body, *var, &inner)

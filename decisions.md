@@ -10842,3 +10842,10 @@ Python `accumulate` writes `.drop(1)`. Reverse: walk `D` with `through(v)` again
   just make sure we include the original .cp code on top because judges require no obfuscation".
   The source is the readable form a judge or reviewer checks against.
 - **Reverse.** The style choice and the header are one step in `cpl-cpp`'s assembly.
+
+## 807. Ownership reads other bodies only through per-item facts (check, 2026-12-31)
+
+- **Decision.** `own_group(item)` checks one item's bodies and reads every other body through `own_facts(item)` (`BodyFacts`, built from the item's bodies alone) and `lent_result(lambda)`; facts are a query apart from errors, so an edit that changes only a body's errors reruns no reader. `lent_result` is the least fixpoint over lambdas that call each other, replacing the fixed two-level `NEST` cut-off and its order-dependent memo. `fed` is every item's feeds, not only the bodies a group reached. A lambda's plain type parameters are those of the fn it is written in (`LambdaId.owner`), with the domains any body of that fn proves (R04.3), not the reading body's.
+- **Why.** core-plan W6: a body edit reran every group reaching it and each checked the bodies it reached (`group_funcs`); now 1 `own_facts`. The reached walk also missed feeds from bodies a group did not reach, and read a foreign lambda with the reader's type-parameter numbering.
+- **Reverse.** `own_group` walks the groups it reaches again (`next` in `group_funcs`, commit 61f0624e80) and `Keep` checks lambda bodies inline with `NEST = 2`.
+

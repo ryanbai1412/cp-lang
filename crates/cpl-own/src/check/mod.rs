@@ -10,6 +10,8 @@ mod conflicts;
 mod keep;
 mod moves;
 mod unequal;
+pub(crate) use conflicts::{reach, takes_fn, Reach};
+pub(crate) use keep::globals_named;
 
 /// The ownership errors of body `i` of `b`.
 pub(crate) fn body(b: &Bodies, i: usize) -> Vec<Msg> {
@@ -23,6 +25,15 @@ pub(crate) fn body(b: &Bodies, i: usize) -> Vec<Msg> {
         .chain(k.errors)
         .chain(conflicts(b, i))
         .collect()
+}
+
+/// Whether lambda body `i` returns a value borrowing its captures, its read parameters or
+/// top-level state (R05.10.18).
+pub(crate) fn returns_lent(b: &Bodies, i: usize) -> bool {
+    b.enter(i);
+    let mut k = keep::Keep::new(b, i);
+    k.run();
+    k.returns_lent
 }
 
 /// The conflicts closures bring to the calls of body `i` (R05.10.4, R05.10.14).

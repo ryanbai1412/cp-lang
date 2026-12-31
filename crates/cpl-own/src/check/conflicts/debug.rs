@@ -50,9 +50,9 @@ impl Conflicts<'_> {
         match u {
             Use::Write(_) => true,
             Use::Read(_) => false,
-            Use::Call(t) => (self.b.direct(t)).is_some_and(|j| {
+            Use::Call(t) => (self.b.direct(t)).is_some_and(|k| {
                 !self
-                    .body_touch(j, &[], &mut BTreeSet::new())
+                    .body_touch(&k, &[], &mut BTreeSet::new())
                     .writes
                     .is_empty()
             }),

@@ -7,12 +7,14 @@ use super::{named, root, var_name, Var};
 use crate::generic::Bodies;
 use cpl_base::msg::Msg;
 use cpl_diag::codes;
-use cpl_ir::ir::{Arg, EventPoint, Expr, Func, Place, Stmt, Target, EK};
+use cpl_ir::ir::{Arg, EventPoint, Expr, Func, FuncKey, Place, Stmt, Target, EK};
 use cpl_ty::ty::Ty;
 use std::collections::{BTreeMap, BTreeSet};
 
 mod cells;
 mod debug;
+mod reach;
+pub(crate) use reach::{reach, takes_fn, Reach};
 
 /// A variable, or a path into it: `s.a` and `s.b` are apart (R05.10.3), and so are `a[0]` and
 /// `a[2]` (R05.8.2).
@@ -96,8 +98,8 @@ pub(super) fn pl(b: &Bodies, p: &Place<Ty>) -> Option<Pl> {
 }
 
 /// The places a use reads and writes.
-#[derive(Clone, Default, Debug)]
-pub(super) struct Touch {
+#[derive(Clone, Default, Debug, PartialEq, Eq)]
+pub(crate) struct Touch {
     reads: BTreeSet<Pl>,
     writes: BTreeSet<Pl>,
 }
@@ -303,7 +305,7 @@ impl<'a> Conflicts<'a> {
         self.twice_in_call(site, args);
         let parts: Vec<Part> = args.iter().map(|a| self.part(a)).collect();
         let mut callee = match t.and_then(|t| self.b.direct(t)) {
-            Some(j) => self.body_touch(j, &[], &mut BTreeSet::new()),
+            Some(k) => self.body_touch(&k, &[], &mut BTreeSet::new()),
             None => Touch::default(),
         };
         if let Some(g) = g {
@@ -474,11 +476,11 @@ impl<'a> Conflicts<'a> {
         match &e.kind {
             EK::WalkBuild { each, .. } => self.value(each),
             EK::MakeClosure(xs) => match self.b.closure(&e.ty) {
-                Some(j) => {
+                Some(k) => {
                     let caps: Vec<Option<Pl>> = (xs.iter())
                         .map(|x| named(x).first().and_then(|p| pl(self.b, p)))
                         .collect();
-                    self.body_touch(j, &caps, &mut BTreeSet::new())
+                    self.body_touch(&k, &caps, &mut BTreeSet::new())
                 }
                 None => Touch::default(),
             },
@@ -515,8 +517,8 @@ impl<'a> Conflicts<'a> {
     /// What the closures a value of `t` holds touch, as far as their types tell: top-level
     /// state, since a lambda's captured locals are its maker's.
     fn typed(&self, t: &Ty, depth: usize) -> Touch {
-        if let Some(j) = self.b.closure(t) {
-            self.body_touch(j, &[], &mut BTreeSet::new())
+        if let Some(k) = self.b.closure(t) {
+            self.body_touch(&k, &[], &mut BTreeSet::new())
         } else if let Ty::Mut(t) = t {
             self.typed(t, depth)
         } else if let (Ty::Struct(..), true) = (t, depth < 4) {
@@ -528,46 +530,27 @@ impl<'a> Conflicts<'a> {
             Touch::default()
         }
     }
-    /// What running body `j` touches in this body's terms: top-level state, and its captures
-    /// as `caps` names them; the bodies it calls by name included.
-    fn body_touch(&self, j: usize, caps: &[Option<Pl>], seen: &mut BTreeSet<usize>) -> Touch {
+    /// What running body `k` touches in this body's terms: top-level state, and its captures
+    /// as `caps` names them; the bodies it calls by name included. Read from `k`'s facts.
+    fn body_touch(&self, k: &FuncKey, caps: &[Option<Pl>], seen: &mut BTreeSet<FuncKey>) -> Touch {
         let mut t = Touch::default();
-        if !seen.insert(j) {
+        if !seen.insert(k.clone()) {
             return t;
         }
-        let f = self.b.funcs[j];
-        let top = self.b.top_code(j);
-        let var = |p: &Place<Ty>| {
-            if !top && matches!(base(p), Place::Global(_)) {
-                return None;
-            }
-            let q = pl(self.b, p)?;
-            let Var::Local(l) = q.var else { return Some(q) };
-            let k = f.params[..f.n_captures].iter().position(|(x, _)| *x == l)?;
-            let mut c = caps.get(k)?.clone()?;
-            c.path.extend(q.path);
-            Some(c)
-        };
-        let mut uses = Vec::new();
-        uses_in(&f.body, &mut uses);
-        for u in uses {
-            match u {
-                Use::Read(p) => t.reads.extend(var(p)),
-                Use::Write(p) => {
-                    let w = var(p);
-                    if let Some(w) = &w {
-                        let log = self.b.log.at(&f.name);
-                        cpl_base::ev!(log, Own, Debug, "touch.write", var = format!("{:?}", w.var));
-                    }
-                    t.writes.extend(w);
-                }
-                Use::Call(c) => {
-                    if let Some(k) = self.b.direct(c) {
-                        t.add(&self.body_touch(k, &[], seen));
-                    }
-                }
-                Use::CallValue(_) => {}
-            }
+        let Some(f) = self.b.facts(k) else { return t };
+        t.add(&f.reach.globals);
+        for (write, c, path) in &f.reach.caps {
+            let Some(Some(mut p)) = caps.get(*c).cloned() else {
+                continue;
+            };
+            p.path.extend(path.iter().copied());
+            match write {
+                true => t.writes.insert(p),
+                false => t.reads.insert(p),
+            };
+        }
+        for g in &f.reach.calls {
+            t.add(&self.body_touch(&FuncKey::Decl(*g), &[], seen));
         }
         t
     }
@@ -578,10 +561,9 @@ impl<'a> Conflicts<'a> {
         } else if let Ty::Fn(ps, ..) = t {
             ps.iter().any(is_fn)
         } else {
-            self.b.closure(t).is_some_and(|j| {
-                let f = self.b.funcs[j];
-                (f.params[f.n_captures..].iter()).any(|(l, _)| f.locals.get(*l).is_some_and(is_fn))
-            })
+            (self.b.closure(t))
+                .and_then(|k| self.b.facts(&k))
+                .is_some_and(|f| f.takes_fn)
         }
     }
     fn err(&mut self, site: u32, m: String) {
@@ -765,7 +747,7 @@ fn call_touch(
     let mut c = Conflicts::new(b, i);
     c.vals = vals.clone();
     let mut touch = match t.and_then(|t| b.direct(t)) {
-        Some(j) => c.body_touch(j, &[], &mut BTreeSet::new()),
+        Some(k) => c.body_touch(&k, &[], &mut BTreeSet::new()),
         None => Touch::default(),
     };
     if let Some(g) = g {

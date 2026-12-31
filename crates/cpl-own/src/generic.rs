@@ -1,13 +1,13 @@
-//! A scope's generic bodies as own's walk sees them (R7): each fn's lowered body and the
-//! lambdas it makes, by key. What a type parameter holds is its caller's to know (R05.5.3).
+//! One item's generic bodies as own's walk sees them (R7): a fn's lowered body and the lambdas
+//! it makes, by key; any other body is read only through its [`BodyFacts`]. What a type
+//! parameter holds is its caller's to know (R05.5.3).
 
+use crate::facts::{BodyFacts, Facts};
 use crate::inputs::Cx;
-use cpl_ir::ir::{Func, FuncKey, Target, EK};
-use cpl_ty::ty::{CloRef, FnId, FnRef, Holds, SetTy, Subst, Ty};
+use cpl_ir::ir::{Func, FuncKey, Target};
+use cpl_ty::ty::{CloRef, FnId, Holds, Subst, Ty};
 use std::collections::{BTreeMap, BTreeSet};
-
-/// The fn values put in each global's sets, by (global, set).
-type Fed = BTreeMap<(usize, usize), Vec<Ty>>;
+use std::sync::Arc;
 
 pub(crate) struct Bodies<'a> {
     pub d: &'a dyn Cx,
@@ -16,14 +16,14 @@ pub(crate) struct Bodies<'a> {
     pub funcs: Vec<&'a Func<Ty>>,
     index: BTreeMap<FuncKey, usize>,
     globals: Vec<Ty>,
-    rows: &'a [cpl_ir::ir::GlobalRow],
+    rows: Vec<cpl_ir::ir::GlobalRow>,
     main: usize,
     /// The type parameters plain in the body being walked (`Cx::copy_params`, R05.2.4).
     copy: std::cell::RefCell<BTreeSet<usize>>,
-    /// Whether each lambda body's result borrows what it uses, once asked (R05.10.18).
-    pub lends: std::cell::RefCell<BTreeMap<usize, bool>>,
-    /// The fn values the bodies put in each global's sets, once asked (R05.10.17).
-    fed: std::cell::RefCell<Option<Fed>>,
+    /// What the scope's other bodies do, as their items' facts say.
+    ext: &'a dyn Facts,
+    /// Each body's facts, once asked.
+    facts: std::cell::RefCell<BTreeMap<FuncKey, Option<Arc<BodyFacts>>>>,
     /// Whether each global's set holds a fn whose result borrows, once asked (R05.10.18).
     pub set_lends: std::cell::RefCell<BTreeMap<(usize, usize), bool>>,
 }
@@ -56,8 +56,8 @@ impl<'a> Bodies<'a> {
         d: &'a dyn Cx,
         log: cpl_base::log::Log<'a>,
         funcs: Vec<&'a Func<Ty>>,
-        globals: Vec<Ty>,
-        rows: &'a [cpl_ir::ir::GlobalRow],
+        globals: &[cpl_ir::ir::GlobalDecl<Ty>],
+        ext: &'a dyn Facts,
     ) -> Self {
         let mut index = BTreeMap::new();
         for (i, f) in funcs.iter().enumerate() {
@@ -69,33 +69,32 @@ impl<'a> Bodies<'a> {
             log,
             funcs,
             index,
-            globals,
-            rows,
+            globals: globals.iter().map(|g| g.ty.clone()).collect(),
+            rows: globals.iter().map(|g| g.row.clone()).collect(),
             main,
             copy: Default::default(),
-            lends: Default::default(),
-            fed: Default::default(),
+            ext,
+            facts: Default::default(),
             set_lends: Default::default(),
         }
     }
-    /// The types of the fn values the bodies put in global `g`'s `k`-th set: each closure
-    /// injected and each set widened into it.
+    /// The types of the fn values the scope's bodies put in global `g`'s `k`-th set: each
+    /// closure injected and each set widened into it (R05.10.17).
     pub(crate) fn fed(&self, g: usize, k: usize) -> Vec<Ty> {
-        let mut fed = self.fed.borrow_mut();
-        let fed = fed.get_or_insert_with(|| {
-            let mut out: BTreeMap<(usize, usize), Vec<Ty>> = BTreeMap::new();
-            for f in &self.funcs {
-                cpl_ir::ir::visit_exprs(f, &mut |e| {
-                    if let (EK::Inject(x) | EK::Widen(x), Ty::Fn(_, _, SetTy::Global(g, k))) =
-                        (&e.kind, &e.ty)
-                    {
-                        out.entry((*g, *k)).or_default().push(x.ty.clone());
-                    }
-                });
-            }
-            out
-        });
-        fed.get(&(g, k)).cloned().unwrap_or_default()
+        self.ext.fed(g, k)
+    }
+    /// Body `k`'s facts: what calling it or holding it as a value tells its reader.
+    pub(crate) fn facts(&self, k: &FuncKey) -> Option<Arc<BodyFacts>> {
+        if let Some(f) = self.facts.borrow().get(k) {
+            return f.clone();
+        }
+        let f = self.ext.body(k);
+        self.facts.borrow_mut().insert(k.clone(), f.clone());
+        f
+    }
+    /// Whether calling lambda `k`'s fn value returns a value borrowing what it uses (R05.10.18).
+    pub(crate) fn lent_result(&self, k: &FuncKey) -> bool {
+        matches!(k, FuncKey::Lambda(_)) && self.ext.lent_result(k)
     }
     /// Whether a value of type `t` can hold a fn value.
     pub(crate) fn has_fn(&self, t: &Ty, depth: usize) -> bool {
@@ -117,15 +116,6 @@ impl<'a> Bodies<'a> {
     /// Global `g`'s binding facts.
     pub(crate) fn row(&self, g: usize) -> Option<&cpl_ir::ir::GlobalRow> {
         self.rows.get(g)
-    }
-    fn of_fn(&self, r: &FnRef) -> Option<usize> {
-        self.index.get(&FuncKey::Decl(r.decl)).copied()
-    }
-    fn captures(&self, i: usize) -> Vec<Ty> {
-        let f = self.funcs[i];
-        (f.params[..f.n_captures].iter())
-            .map(|(l, _)| f.locals[*l].clone())
-            .collect()
     }
     fn holds(&self, t: &Ty, depth: usize) -> Holds {
         let most = |ts: Vec<Ty>| {
@@ -152,13 +142,14 @@ impl<'a> Bodies<'a> {
             | Ty::Dom(_) => Holds::Nothing,
             Ty::Mut(t) | Ty::Lends(t) => self.holds(t, depth),
             Ty::Struct(..) => most(self.parts(t)),
-            Ty::Clo(c) => match (self.closure(t), &**c) {
-                (Some(i), _) => match (most(self.captures(i)), self.funcs[i].moving) {
+            // A declared fn captures nothing.
+            Ty::Clo(c) => match (&**c, self.closure(t).and_then(|k| self.facts(&k))) {
+                (CloRef::Item(_), _) => Holds::Nothing,
+                (CloRef::Lambda(..), Some(f)) => match (most(f.captures.clone()), f.moving) {
                     (Holds::Storage, false) => Holds::Address,
                     (h, _) => h,
                 },
-                (None, CloRef::Item(_)) => Holds::Nothing,
-                (None, CloRef::Lambda(..)) => Holds::Storage,
+                (CloRef::Lambda(..), None) => Holds::Storage,
             },
             // A fn value is plain (R1); what it lends are its captures, walked where it is made.
             Ty::Fn(..) => Holds::Nothing,
@@ -183,25 +174,28 @@ impl Bodies<'_> {
     pub(crate) fn plain(&self, t: &Ty) -> bool {
         self.holds(t, 0) == Holds::Nothing
     }
-    pub(crate) fn enter(&self, i: usize) {
-        // A closure's types are its maker's: the decl whose body made it names its parameters.
-        let mut at = self.funcs.get(i).copied();
-        let mut f = None;
-        for _ in 0..self.funcs.len() {
-            let Some(g) = at else { break };
-            if let Some(d) = g.key.decl() {
-                f = Some(d);
-                break;
-            }
-            let maker = g.maker.as_ref();
-            at = maker.and_then(|m| self.funcs.iter().copied().find(|h| &h.key == m));
+    /// The declared fn body `i` is written in, whose parameters its types name: a lambda's
+    /// is the fn it is written in.
+    fn owner(&self, i: usize) -> Option<FnId> {
+        match &self.funcs.get(i)?.key {
+            FuncKey::Lambda(id) => match id.owner {
+                cpl_ty::ty::BodyOf::Fn(f) => Some(f),
+                cpl_ty::ty::BodyOf::Top(_) | cpl_ty::ty::BodyOf::Const(_) => None,
+            },
+            k => k.decl(),
         }
+    }
+    pub(crate) fn enter(&self, i: usize) {
+        let f = self.owner(i);
         let mut copy = f.map(|f| self.d.copy_params(f)).unwrap_or_default();
-        // A local typed `[V]T` makes `V` a domain, as the checker requires (R04.3).
-        if let Some(g) = self.funcs.get(i) {
-            g.locals
-                .iter()
-                .for_each(|t| self.d.domains_in(t, &mut copy));
+        // A local typed `[V]T` anywhere in the fn makes `V` a domain, as the checker requires
+        // (R04.3): in body `i` or in another body of the same fn.
+        for (j, g) in self.funcs.iter().enumerate() {
+            if j == i || (f.is_some() && self.owner(j) == f) {
+                g.locals
+                    .iter()
+                    .for_each(|t| self.d.domains_in(t, &mut copy));
+            }
         }
         *self.copy.borrow_mut() = copy;
     }
@@ -218,10 +212,11 @@ impl Bodies<'_> {
         out.extend(self.d.payloads(*s).into_iter().map(payload));
         out
     }
-    pub(crate) fn direct(&self, t: &Target<Ty>) -> Option<usize> {
+    /// The declared fn a call names directly.
+    pub(crate) fn direct(&self, t: &Target<Ty>) -> Option<FuncKey> {
         match t {
-            Target::Fn(r) => self.of_fn(r),
-            _ => None,
+            Target::Fn(r) => Some(FuncKey::Decl(r.decl)),
+            Target::Trait { .. } | Target::Case | Target::Inst(_) | Target::Value(_) => None,
         }
     }
     pub(crate) fn named(&self, n: &cpl_ir::whole::Named) -> Option<usize> {
@@ -230,11 +225,16 @@ impl Bodies<'_> {
         };
         self.rows.iter().position(|r| r.binds == Some(*t))
     }
-    pub(crate) fn closure(&self, t: &Ty) -> Option<usize> {
+    /// Body `k`'s place among these bodies, when it is one of them.
+    pub(crate) fn local(&self, k: &FuncKey) -> Option<usize> {
+        self.index.get(k).copied()
+    }
+    /// The body a closure type runs.
+    pub(crate) fn closure(&self, t: &Ty) -> Option<FuncKey> {
         let Ty::Clo(c) = t else { return None };
-        match &**c {
-            CloRef::Item(r) => self.of_fn(r),
-            CloRef::Lambda(id, ..) => self.index.get(&FuncKey::Lambda(*id)).copied(),
-        }
+        Some(match &**c {
+            CloRef::Item(r) => FuncKey::Decl(r.decl),
+            CloRef::Lambda(id, ..) => FuncKey::Lambda(*id),
+        })
     }
 }

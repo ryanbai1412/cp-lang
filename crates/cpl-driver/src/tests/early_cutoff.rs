@@ -423,12 +423,21 @@ fn a_body_edit_checks_no_top_level() {
 /// The P1–P3 gates (core-plan.md section 2) on three contest programs: how many times each
 /// query computes again after a blank line at the top, and after a `let` added to the first fn's
 /// body. Each bound is the most any of the three reran: lower it when it falls, never raise it.
-/// Targets: `decls` 0 (W2), `growing` 0 and `own_check` per item (W6).
+/// Targets: `decls` 0 (W2), `growing` 0 (W6).
 #[test]
 fn slow_the_core_plan_gates_hold_on_three_programs() {
-    const QUERIES: [&str; 6] = ["body", "lowered", "lends", "own_check", "decls", "growing"];
-    const BLANK: [usize; 6] = [0, 0, 0, 0, 1, 0];
-    const BODY: [usize; 6] = [2, 1, 2, 1, 1, 1];
+    const QUERIES: [&str; 8] = [
+        "body",
+        "lowered",
+        "lends",
+        "own_check",
+        "own_facts",
+        "own_group",
+        "decls",
+        "growing",
+    ];
+    const BLANK: [usize; 8] = [0, 0, 0, 0, 0, 0, 1, 0];
+    const BODY: [usize; 8] = [2, 1, 2, 1, 1, 1, 1, 1];
     let mut over = vec![];
     for name in ["cco23p5", "cco16p3", "ccc19s4"] {
         let dir = env!("CARGO_MANIFEST_DIR");

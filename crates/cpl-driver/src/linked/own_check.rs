@@ -1,11 +1,18 @@
-//! `own_check`: the ownership errors of a scope's bodies. A program's are checked a group at a
-//! time (`own_group`), each group with the groups it reaches, so an edit inside one fn's body
-//! checks again only the groups that reach it (core-plan W6).
+//! Ownership of a scope's bodies, an item at a time (core-plan W6): an item is a fn's bodies,
+//! or the program's top level's. `own_facts(g)` says what item `g`'s bodies tell the bodies
+//! that call them or hold them as values, read from those bodies alone; `own_group(g)` checks
+//! them reading every other body only through its facts; `own_check` puts every item's errors
+//! in one order. So an edit inside one body computes its own item's facts and check again,
+//! and another item's check only if the facts it reads changed.
 use super::*;
+use crate::answered::{answered, answered_or};
 use crate::answered_alone;
-use cpl_ir::ir::{FuncKey, Target, EK};
-use cpl_ty::ty::{CloRef, FnId, Ty};
+use cpl_ir::ir::FuncKey;
+use cpl_ty::ty::{BodyOf, FnId, Ty};
 use std::collections::{BTreeMap, BTreeSet};
+
+/// An item of a scope, under a build: fn `g`'s bodies, or (`None`) the top level's.
+type ItemKey = (Scope, Build, bool, Option<FnId>);
 
 /// `own_check(scope, build, tops)`: the ownership errors of each body of `scope`, by fn (`None`:
 /// the top level), each body checked once before link (R7).
@@ -25,35 +32,21 @@ impl Query for OwnCheck {
     ) -> Result<Self::Value, DbError> {
         let d = declared(db, scope)?;
         let view = crate::inputs::OwnView(&*d);
-        let (owner, mut said) = match scope {
-            Scope::Std => {
-                let (groups, globals) = groups(db, scope, build, *tops)?;
-                let owner = owners(&groups);
-                let funcs = groups.iter().flat_map(|(_, l)| l.iter()).collect();
-                (
-                    owner,
-                    cpl_own::check_of(&view, db.log(), funcs, &globals, &|_| true),
-                )
+        let items = db.get::<OwnItems>(scope)?;
+        let item = |g: &Option<FnId>| (scope.clone(), build.clone(), *tops, *g);
+        // Each body's item: the first that holds it.
+        let mut owner = BTreeMap::new();
+        for g in items.0.iter() {
+            for k in db.get::<GroupKeys>(&item(g))?.0.iter() {
+                owner.entry(k.clone()).or_insert(*g);
             }
-            Scope::Program(_) => {
-                let roots = roots(db, scope)?;
-                let mut owner = BTreeMap::new();
-                for g in &roots {
-                    let key = (scope.clone(), build.clone(), *tops, *g);
-                    for k in db.get::<GroupKeys>(&key)?.0.iter() {
-                        owner.entry(k.clone()).or_insert(*g);
-                    }
-                }
-                let mut said = Vec::new();
-                for g in &roots {
-                    let key = (scope.clone(), build.clone(), *tops, *g);
-                    let got = db.get::<OwnGroup>(&key)?;
-                    let mine = |k: &FuncKey| owner.get(k).is_some_and(|o| o == g);
-                    said.extend((got.0.iter()).filter(|(_, k, _)| mine(k)).cloned());
-                }
-                (owner, said)
-            }
-        };
+        }
+        let mut said = Vec::new();
+        for g in items.0.iter() {
+            let got = db.get::<OwnGroup>(&item(g))?;
+            let mine = |k: &FuncKey| owner.get(k) == Some(g);
+            said.extend((got.0.iter()).filter(|(_, k, _)| mine(k)).cloned());
+        }
         cpl_own::in_order(&view, &mut said);
         for (_, k, m) in &said {
             let log = db.log();
@@ -78,70 +71,225 @@ impl Query for OwnCheck {
     }
 }
 
-/// `own_group(scope, build, tops, g)`: the ownership errors of fn `g`'s group of bodies (`None`:
-/// the top level's), checked with every group it reaches, each with its pass ([`cpl_own::check_of`]).
+/// `own_group(scope, build, tops, g)`: the ownership errors of item `g`'s bodies, each with its
+/// pass ([`cpl_own::check`]), reading every other body through its item's `own_facts`.
 pub struct OwnGroup;
 impl Query for OwnGroup {
-    type Key = (Scope, Build, bool, Option<FnId>);
+    type Key = ItemKey;
     type Value = GroupErrors;
     const NAME: &'static str = "own_group";
     const STAGE: Topic = Topic::Own;
-    fn compute(
-        db: &Computing<Self>,
-        (scope, build, tops, g): &Self::Key,
-    ) -> Result<Self::Value, DbError> {
-        let d = declared(db, scope)?;
-        let roots = roots(db, scope)?;
-        let place: BTreeMap<Option<FnId>, usize> =
-            roots.iter().enumerate().map(|(i, r)| (*r, i)).collect();
-        let of = |g: Option<FnId>| db.get::<GroupFuncs>(&(scope.clone(), build.clone(), *tops, g));
-        let mine = of(*g)?;
-        let own: BTreeSet<FuncKey> = mine.0.funcs.iter().map(|f| f.key.clone()).collect();
-        // The groups `g` reaches, in declaration order: those whose fns its bodies call or
-        // hold, and the top level's when a body names a global.
-        let mut reached: BTreeMap<usize, Shared<Group>> = BTreeMap::new();
-        let mut queue = vec![*g];
-        while let Some(at) = queue.pop() {
-            let Some(&i) = place.get(&at) else { continue };
-            if reached.contains_key(&i) {
-                continue;
-            }
-            let got = if at == *g { mine.clone() } else { of(at)? };
-            queue.extend(got.0.next.iter().copied());
-            reached.insert(i, got);
-        }
-        let funcs = reached.values().flat_map(|r| r.0.funcs.iter()).collect();
+    fn compute(db: &Computing<Self>, key: &Self::Key) -> Result<Self::Value, DbError> {
+        let d = declared(db, &key.0)?;
+        let group = db.get::<GroupFuncs>(key)?;
+        let facts = DbFacts::new(db, key)?;
         let view = crate::inputs::OwnView(&*d);
-        let globals = &mine.0.globals;
-        let said = cpl_own::check_of(&view, db.log(), funcs, globals, &|k| own.contains(k));
+        let funcs = group.0.funcs.iter().collect();
+        let said = cpl_own::check(&view, db.log(), funcs, &group.0.globals, &facts);
         Ok(GroupErrors(Arc::new(said)))
     }
 }
 
-/// `group_keys(scope, build, tops, g)`: the bodies of fn `g`'s group (`None`: the top level's),
-/// cut off by value, so which group owns a body is read without the bodies.
-pub struct GroupKeys;
-impl Query for GroupKeys {
-    type Key = (Scope, Build, bool, Option<FnId>);
-    type Value = Shared<Vec<FuncKey>>;
-    const NAME: &'static str = "group_keys";
+/// `own_facts(scope, build, tops, g)`: what item `g`'s bodies tell the bodies that call them
+/// or hold them as values ([`cpl_own::ItemFacts`]), read from its bodies alone.
+pub struct OwnFacts;
+impl Query for OwnFacts {
+    type Key = ItemKey;
+    type Value = Shared<cpl_own::ItemFacts>;
+    const NAME: &'static str = "own_facts";
+    const STAGE: Topic = Topic::Own;
+    fn compute(db: &Computing<Self>, key: &Self::Key) -> Result<Self::Value, DbError> {
+        let d = declared(db, &key.0)?;
+        let group = db.get::<GroupFuncs>(key)?;
+        let view = crate::inputs::OwnView(&*d);
+        let funcs = group.0.funcs.iter().collect();
+        let facts = cpl_own::facts(&view, db.log(), funcs, &group.0.globals);
+        Ok(Shared(Arc::new(facts)))
+    }
+}
+
+/// `lent_result(scope, build, tops, k)`: whether calling lambda `k`'s fn value returns a value
+/// borrowing what it uses (R05.10.18). Lambdas that call each other's values settle as the
+/// least fixpoint from none lending.
+pub struct LentResult;
+impl Query for LentResult {
+    type Key = (Scope, Build, bool, FuncKey);
+    type Value = bool;
+    const NAME: &'static str = "lent_result";
     const STAGE: Topic = Topic::Own;
     fn compute(
         db: &Computing<Self>,
-        (scope, build, tops, g): &Self::Key,
+        (scope, build, tops, k): &Self::Key,
     ) -> Result<Self::Value, DbError> {
-        let got = db.get::<GroupFuncs>(&(scope.clone(), build.clone(), *tops, *g))?;
+        let facts = DbFacts::new(db, &(scope.clone(), build.clone(), *tops, None))?;
+        let Some(item) = facts.item(k) else {
+            return Ok(false);
+        };
+        let d = declared(db, scope)?;
+        let group = db.get::<GroupFuncs>(&item)?;
+        let view = crate::inputs::OwnView(&*d);
+        let funcs = group.0.funcs.iter().collect();
+        let globals = &group.0.globals;
+        Ok(cpl_own::lent_result(
+            &view,
+            db.log(),
+            funcs,
+            globals,
+            &facts,
+            k,
+        ))
+    }
+    fn bottom(_: &Self::Key) -> Option<Self::Value> {
+        Some(false)
+    }
+}
+
+/// `fed(scope, build, tops)`: the types of the fn values the scope's bodies put in each
+/// global's sets, by (global, set) (R05.10.17), from every item's facts.
+pub struct Fed;
+impl Query for Fed {
+    type Key = (Scope, Build, bool);
+    type Value = Shared<FedSets>;
+    const NAME: &'static str = "fed";
+    const STAGE: Topic = Topic::Own;
+    fn compute(
+        db: &Computing<Self>,
+        (scope, build, tops): &Self::Key,
+    ) -> Result<Self::Value, DbError> {
+        let mut fed: BTreeMap<(usize, usize), Vec<Ty>> = BTreeMap::new();
+        for g in db.get::<OwnItems>(scope)?.0.iter() {
+            let facts = db.get::<OwnFacts>(&(scope.clone(), build.clone(), *tops, *g))?;
+            for (set, tys) in facts.0.feeds() {
+                fed.entry(*set).or_default().extend(tys.iter().cloned());
+            }
+        }
+        Ok(Shared(Arc::new(FedSets(fed))))
+    }
+}
+
+/// The fn values put in each global's sets, as [`Fed`] answers them.
+#[derive(PartialEq, Eq)]
+pub struct FedSets(BTreeMap<(usize, usize), Vec<Ty>>);
+impl cpl_base::show::Show for FedSets {
+    fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
+        out.count("sets", self.0.len());
+    }
+}
+
+/// `own_items(scope)`: the items of `scope` in declaration order: a program's top level, then
+/// each fn said alone; std's fns.
+pub struct OwnItems;
+impl Query for OwnItems {
+    type Key = Scope;
+    type Value = Shared<Items>;
+    const NAME: &'static str = "own_items";
+    const STAGE: Topic = Topic::Own;
+    fn compute(db: &Computing<Self>, scope: &Self::Key) -> Result<Self::Value, DbError> {
+        let d = declared(db, scope)?;
+        let std = db.get::<StdDeclared>(&())?.0;
+        let items = match scope {
+            Scope::Program(_) => std::iter::once(None)
+                .chain(
+                    (d.fns.ids())
+                        .filter(|g| !std.fns.has(*g) && answered_alone(&*d, *g))
+                        .map(Some),
+                )
+                .collect(),
+            Scope::Std => std.fns.ids().map(Some).collect(),
+        };
+        Ok(Shared(Arc::new(Items(items))))
+    }
+}
+
+/// A scope's items, as [`OwnItems`] answers them.
+#[derive(PartialEq, Eq)]
+pub struct Items(BTreeSet<Option<FnId>>);
+impl Items {
+    fn iter(&self) -> impl Iterator<Item = &Option<FnId>> {
+        self.0.iter()
+    }
+}
+impl cpl_base::show::Show for Items {
+    fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
+        out.count("items", self.0.len());
+    }
+}
+
+/// Every body's facts, as the `own_facts`, `lent_result` and `fed` answers of one scope and
+/// build say.
+struct DbFacts<'a> {
+    db: &'a Db,
+    scope: Scope,
+    build: Build,
+    tops: bool,
+    items: Shared<Items>,
+}
+impl<'a> DbFacts<'a> {
+    fn new(db: &'a Db, (scope, build, tops, _): &ItemKey) -> Result<Self, DbError> {
+        Ok(DbFacts {
+            db,
+            scope: scope.clone(),
+            build: build.clone(),
+            tops: *tops,
+            items: db.get::<OwnItems>(scope)?,
+        })
+    }
+    /// The item body `k` is one of: a lambda's is the item it is written in.
+    fn item(&self, k: &FuncKey) -> Option<ItemKey> {
+        let g = match k {
+            FuncKey::Decl(f) => Some(*f),
+            FuncKey::Lambda(id) => match id.owner {
+                BodyOf::Fn(f) => Some(f),
+                BodyOf::Top(_) => None,
+                BodyOf::Const(_) => return None,
+            },
+            FuncKey::Main | FuncKey::Case => None,
+            FuncKey::Ctx(..) | FuncKey::Lent(..) | FuncKey::Const(_) => return None,
+        };
+        let key = (self.scope.clone(), self.build.clone(), self.tops, g);
+        self.items.0 .0.contains(&g).then_some(key)
+    }
+}
+impl cpl_own::Facts for DbFacts<'_> {
+    fn body(&self, k: &FuncKey) -> Option<Arc<cpl_own::BodyFacts>> {
+        let item = self.item(k)?;
+        let got = self.db.get::<OwnFacts>(&item).map(Some);
+        answered_or(self.db, got, None)?.0.body(k)
+    }
+    fn lent_result(&self, k: &FuncKey) -> bool {
+        let key = (self.scope.clone(), self.build.clone(), self.tops, k.clone());
+        answered(self.db, self.db.get::<LentResult>(&key))
+    }
+    fn fed(&self, g: usize, k: usize) -> Vec<Ty> {
+        let key = (self.scope.clone(), self.build.clone(), self.tops);
+        let got = self.db.get::<Fed>(&key).map(Some);
+        let fed = answered_or(self.db, got, None);
+        fed.and_then(|f| f.0 .0.get(&(g, k)).cloned())
+            .unwrap_or_default()
+    }
+}
+
+/// `group_keys(scope, build, tops, g)`: the bodies of item `g`, cut off by value, so which
+/// item owns a body is read without the bodies.
+pub struct GroupKeys;
+impl Query for GroupKeys {
+    type Key = ItemKey;
+    type Value = Shared<Vec<FuncKey>>;
+    const NAME: &'static str = "group_keys";
+    const STAGE: Topic = Topic::Own;
+    fn compute(db: &Computing<Self>, key: &Self::Key) -> Result<Self::Value, DbError> {
+        let got = db.get::<GroupFuncs>(key)?;
         Ok(Shared(Arc::new(
             got.0.funcs.iter().map(|f| f.key.clone()).collect(),
         )))
     }
 }
 
-/// `group_funcs(scope, build, tops, g)`: fn `g`'s group of bodies, marked, with the globals
-/// they are checked against and the groups they reach, cut off by value.
+/// `group_funcs(scope, build, tops, g)`: item `g`'s bodies, marked, with the globals they are
+/// checked against, cut off by value.
 pub struct GroupFuncs;
 impl Query for GroupFuncs {
-    type Key = (Scope, Build, bool, Option<FnId>);
+    type Key = ItemKey;
     type Value = Shared<Group>;
     const NAME: &'static str = "group_funcs";
     const STAGE: Topic = Topic::Own;
@@ -149,27 +297,16 @@ impl Query for GroupFuncs {
         db: &Computing<Self>,
         (scope, build, tops, g): &Self::Key,
     ) -> Result<Self::Value, DbError> {
-        let (mut funcs, globals) = group(db, scope, build, *tops, *g)?;
-        let mut fns = BTreeSet::new();
-        funcs.iter().for_each(|f| callees(f, &mut fns));
-        let mut next: BTreeSet<Option<FnId>> = fns.into_iter().map(Some).collect();
-        if matches!(scope, Scope::Program(_)) && crate::marks::names_a_global(&mut funcs) {
-            next.insert(None);
-        }
-        Ok(Shared(Arc::new(Group {
-            funcs,
-            globals,
-            next,
-        })))
+        let (funcs, globals) = group(db, scope, build, *tops, *g)?;
+        Ok(Shared(Arc::new(Group { funcs, globals })))
     }
 }
 
-/// A group of bodies, as [`GroupFuncs`] answers it.
+/// An item's bodies, as [`GroupFuncs`] answers them.
 #[derive(PartialEq)]
 pub struct Group {
     funcs: Vec<cpl_ir::ir::Func<Ty>>,
     globals: Vec<cpl_ir::ir::GlobalDecl<Ty>>,
-    next: BTreeSet<Option<FnId>>,
 }
 impl cpl_base::show::Show for Group {
     fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
@@ -177,7 +314,7 @@ impl cpl_base::show::Show for Group {
     }
 }
 
-/// One group's ownership errors, each with its pass and body.
+/// One item's ownership errors, each with its pass and body.
 #[derive(Clone, PartialEq)]
 pub struct GroupErrors(pub Arc<Vec<(u8, FuncKey, cpl_items::diag::Msg)>>);
 impl Eq for GroupErrors {}
@@ -187,30 +324,7 @@ impl cpl_base::show::Show for GroupErrors {
     }
 }
 
-/// The groups of `scope`'s bodies in declaration order: a program's top level, then each fn
-/// said alone; std's fns.
-fn roots(db: &Db, scope: &Scope) -> Result<Vec<Option<FnId>>, DbError> {
-    let d = declared(db, scope)?;
-    let std = db.get::<StdDeclared>(&())?.0;
-    Ok(match scope {
-        Scope::Program(_) => std::iter::once(None)
-            .chain(
-                (d.fns.ids())
-                    .filter(|g| !std.fns.has(*g) && answered_alone(&*d, *g))
-                    .map(Some),
-            )
-            .collect(),
-        Scope::Std => std
-            .fns
-            .ids()
-            .collect::<BTreeSet<_>>()
-            .into_iter()
-            .map(Some)
-            .collect(),
-    })
-}
-
-/// Group `g`'s bodies, marked, and the globals they are checked against.
+/// Item `g`'s bodies, marked, and the globals they are checked against.
 #[allow(clippy::type_complexity)]
 fn group(
     db: &Db,
@@ -233,97 +347,4 @@ fn group(
         }
     };
     Ok((funcs, globals))
-}
-
-/// Every group of `scope`, whole, as std's own check reads them.
-#[allow(clippy::type_complexity)]
-fn groups(
-    db: &Db,
-    scope: &Scope,
-    build: &Build,
-    tops: bool,
-) -> Result<
-    (
-        Vec<(Option<FnId>, Vec<cpl_ir::ir::Func<Ty>>)>,
-        Vec<cpl_ir::ir::GlobalDecl<Ty>>,
-    ),
-    DbError,
-> {
-    let mut out = Vec::new();
-    let mut globals = Vec::new();
-    for g in roots(db, scope)? {
-        let (funcs, gs) = group(db, scope, build, tops, g)?;
-        globals = gs;
-        out.push((g, funcs));
-    }
-    Ok((out, globals))
-}
-
-/// Each body's group: the first that holds it.
-fn owners(groups: &[(Option<FnId>, Vec<cpl_ir::ir::Func<Ty>>)]) -> BTreeMap<FuncKey, Option<FnId>> {
-    let mut owner = BTreeMap::new();
-    for (g, l) in groups {
-        for f in l {
-            owner.entry(f.key.clone()).or_insert(*g);
-        }
-    }
-    owner
-}
-
-/// The declared fns body `f` calls or holds as a value, in a type or a closed set.
-fn callees(f: &cpl_ir::ir::Func<Ty>, out: &mut BTreeSet<FnId>) {
-    use cpl_ty::walk::Part;
-    cpl_ir::ir::visit_exprs(f, &mut |e| {
-        if let EK::Call(Target::Fn(r), ..) = &e.kind {
-            out.insert(r.decl);
-        }
-        held(Part::Ty(&e.ty), out);
-    });
-    walks(&f.body, out);
-    let (mut tys, mut sets) = (Vec::new(), Vec::new());
-    cpl_ir::ir::visit_types(f, &mut |t| tys.push(t), &mut |s| sets.push(s));
-    tys.into_iter().for_each(|t| held(Part::Ty(t), out));
-    sets.into_iter().for_each(|s| held(Part::Set(s), out));
-}
-
-/// The declared fns a `for` in `ss` walks: a generator's body is reached, not called.
-fn walks(ss: &[cpl_ir::ir::Stmt<Ty>], out: &mut BTreeSet<FnId>) {
-    use cpl_ir::ir::Stmt;
-    for s in ss {
-        if let Stmt::Region { target, body, .. } = s {
-            if let Target::Fn(r) = target {
-                out.insert(r.decl);
-            }
-            walks(body, out);
-        } else if let Stmt::If(_, x, y) | Stmt::Loop(x, y, _) = s {
-            walks(x, out);
-            walks(y, out);
-        } else if let Stmt::Switch(_, arms) = s {
-            arms.iter().for_each(|a| walks(a, out));
-        }
-    }
-}
-
-/// The declared fns a type or set holds as values, its closed sets' members too.
-fn held(p: cpl_ty::walk::Part<'_>, out: &mut BTreeSet<FnId>) {
-    use cpl_ty::walk::Part;
-    let clo = |c: &CloRef, out: &mut BTreeSet<FnId>| {
-        if let CloRef::Item(r) = c {
-            out.insert(r.decl);
-        }
-        c.each_part(&mut |p| held(p, out));
-    };
-    match p {
-        Part::Ty(Ty::Clo(c)) => clo(c, out),
-        Part::Ty(t) => t.each_part(&mut |p| held(p, out)),
-        Part::Set(cpl_ty::ty::SetTy::Closed(ms)) => {
-            for m in ms {
-                match m {
-                    cpl_ty::ty::Member::Clo(c) => clo(c, out),
-                    cpl_ty::ty::Member::Sub(s) => held(Part::Set(s), out),
-                }
-            }
-        }
-        Part::Set(_) => {}
-    }
 }

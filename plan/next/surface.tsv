@@ -342,13 +342,19 @@ crates/cpl-driver/src/linked/lowered.rs	struct LoweredCopy
 crates/cpl-driver/src/linked/lowered.rs	struct LoweredTop
 crates/cpl-driver/src/linked/lowered.rs	struct MarkedGlobals
 crates/cpl-driver/src/linked/lowered.rs	struct MarkedTop
+crates/cpl-driver/src/linked/own_check.rs	struct Fed
+crates/cpl-driver/src/linked/own_check.rs	struct FedSets
 crates/cpl-driver/src/linked/own_check.rs	struct Group
 crates/cpl-driver/src/linked/own_check.rs	struct GroupErrors
 crates/cpl-driver/src/linked/own_check.rs	struct GroupFuncs
 crates/cpl-driver/src/linked/own_check.rs	struct GroupKeys
+crates/cpl-driver/src/linked/own_check.rs	struct Items
+crates/cpl-driver/src/linked/own_check.rs	struct LentResult
 crates/cpl-driver/src/linked/own_check.rs	struct OwnCheck
 crates/cpl-driver/src/linked/own_check.rs	struct OwnErrors
+crates/cpl-driver/src/linked/own_check.rs	struct OwnFacts
 crates/cpl-driver/src/linked/own_check.rs	struct OwnGroup
+crates/cpl-driver/src/linked/own_check.rs	struct OwnItems
 crates/cpl-driver/src/linked/reach.rs	struct CheckReach
 crates/cpl-driver/src/program.rs	enum Verdict
 crates/cpl-driver/src/program.rs	struct Grown
@@ -918,14 +924,19 @@ crates/cpl-opt/src/lib.rs	mod facts
 crates/cpl-opt/src/lib.rs	struct Inputs
 crates/cpl-opt/src/lib.rs	struct Shared
 crates/cpl-own/src/drops.rs	fn expand_calls
+crates/cpl-own/src/facts.rs	struct BodyFacts
+crates/cpl-own/src/facts.rs	struct ItemFacts
+crates/cpl-own/src/facts.rs	trait Facts
 crates/cpl-own/src/inputs.rs	trait Cx
 crates/cpl-own/src/lend.rs	fn mark
 crates/cpl-own/src/lend.rs	struct LendSig
 crates/cpl-own/src/lend.rs	trait LendSigs
 crates/cpl-own/src/lib.rs	fn check
-crates/cpl-own/src/lib.rs	fn check_of
+crates/cpl-own/src/lib.rs	fn facts
 crates/cpl-own/src/lib.rs	fn in_order
+crates/cpl-own/src/lib.rs	fn lent_result
 crates/cpl-own/src/lib.rs	use drops::expand_calls
+crates/cpl-own/src/lib.rs	use facts::{BodyFacts, Facts, ItemFacts}
 crates/cpl-own/src/lib.rs	use inputs::Cx
 crates/cpl-own/src/lib.rs	use lend::{mark as lend_marks, LendSig, LendSigs}
 crates/cpl-own/src/lib.rs	use lower::lower

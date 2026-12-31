@@ -25,6 +25,25 @@ Serves (owned elsewhere): `std.views-never-copy`, `cost.visible` (copies), `diag
 the generic body. A test runs `lower` over the corpus and std and asserts it never produces a
 diagnostic.
 
+**Built (W6, 12-31).** An item is a fn's bodies (its body and the lambdas written in it) or the
+top level's. Three driver queries split what the table's first row does, so a check's errors
+never invalidate its readers:
+
+- `own_facts(item)`: each body's `BodyFacts`, read from the item's bodies alone: what running
+  it touches outside it (globals, captures by position, the fns it calls: `Reach`, this
+  design's `effects`, closed by the reader over the callees' facts, so no SCC query), its
+  captures' types, whether it takes a fn, whether it is a generator yielding closures over its
+  `var`s, the generators it walks, and the globals it names; and the fn values it puts in
+  globals' sets.
+- `lent_result(lambda)`: whether calling a lambda's value returns a lend (R05.10.18): the
+  lambda's own `Keep` walk, reading others through their answers; lambdas that call each other
+  settle as the least fixpoint from none lending (`bottom`).
+- `own_group(item)`: the item's errors, every other body read only through the above;
+  `own_check(scope)` puts all items' errors in one order. `fed(scope)` unions the items' set
+  feeds (R05.10.17).
+
+A body edit that keeps its facts reruns 1 `own_facts` and 1 `own_group`.
+
 ## 2a. Interface
 
 ```rust

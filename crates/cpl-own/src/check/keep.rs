@@ -13,6 +13,7 @@ use std::collections::{BTreeMap, BTreeSet};
 mod cache;
 mod caps;
 mod fn_lends;
+pub(crate) use fn_lends::globals_named;
 mod holds;
 mod live;
 mod region;
@@ -65,9 +66,7 @@ pub(super) struct Keep<'a> {
     /// Whether this is a lambda, whose result may borrow what it uses (R05.10.18).
     lambda: bool,
     /// Whether this lambda returns a value borrowing its captures, params or top-level state.
-    returns_lent: bool,
-    /// How many lambda checks this one sits inside.
-    nest: u8,
+    pub(super) returns_lent: bool,
     near: u32,
     /// Writes to sources of lent values, by the value, not yet followed by its use.
     pending: BTreeMap<Var, Vec<live::Wrote>>,
@@ -124,7 +123,6 @@ impl<'a> Keep<'a> {
             lends_out,
             lambda: matches!(f.key, FuncKey::Lambda(_)),
             returns_lent: false,
-            nest: 0,
             near: 0,
             pending: BTreeMap::new(),
             walks: Vec::new(),
