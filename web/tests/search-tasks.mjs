@@ -14,6 +14,8 @@ const tasks = [
   ['shortest path', ['/docs/ref/std/graph', '/docs/ref/lib/graphs-trees']],
   ['minimum spanning tree', ['/docs/ref/std/graph', '/docs/ref/std/dsu', '/docs/ref/lib/graphs-trees']],
   ['maximum flow', ['/docs/ref/std/flow', '/docs/ref/lib/flows']],
+  ['grid bfs', ['/docs/guides/recipes', '/docs/ref/std/grid', '/docs/ref/std/graph']],
+  ['topological sort with cycle check', ['/docs/guides/recipes', '/docs/ref/std/graph']],
   ['lowest common ancestor', ['/docs/ref/std/tree', '/docs/ref/lib/graphs-trees']],
   ['modular inverse', ['/docs/ref/std/mod', '/docs/ref/lib/math']],
   ['polynomial multiplication', ['/docs/ref/std/ntt', '/docs/ref/std/poly', '/docs/ref/lib/math']],

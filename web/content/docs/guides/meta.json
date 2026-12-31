@@ -13,6 +13,7 @@
     "stress",
     "stdlib",
     "cpp-guide",
-    "idioms"
+    "idioms",
+    "recipes"
   ]
 }
