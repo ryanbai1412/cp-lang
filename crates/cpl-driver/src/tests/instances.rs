@@ -64,7 +64,11 @@ fn unlowered_key_is_reported_once() {
         .map(|f| f.key.clone())
         .filter(|k| *k != gone)
         .collect();
-    let (p, _) = inst::link(v, &roots(&fns, reached.top.globals.len()), false);
+    let (p, _) = inst::link(
+        v,
+        &crate::found::roots(&fns, reached.top.globals.len(), RootSet::Main),
+        false,
+    );
     let said: Vec<&str> = p.errors.iter().map(|m| m.text.as_str()).collect();
     assert_eq!(said.len(), 1, "{said:#?}");
     assert!(said[0].contains("which has no lowered fn"), "{said:#?}");
@@ -141,4 +145,25 @@ fn a_check_added_to_a_callee_changes_its_callers_key() {
     };
     assert_eq!(made(&program(""), "pick", release()), 1);
     assert_eq!(made(&program("    assert x >= 0\n"), "pick", release()), 2);
+}
+
+/// A run links only what main reaches: a closed fn nothing calls has no instance. A session's
+/// build links it, since `Session::call` may name it (contract 7).
+#[test]
+fn a_regular_build_links_no_uncalled_closed_fn() {
+    let linked = |roots: RootSet| {
+        let (db, root) = alone(
+            "fn unused(k: Int) -> Int = k + 1\nprint(2)\n",
+            &Roots::std(),
+        );
+        let build = Build {
+            roots,
+            ..Build::program(None, Checks::CHECKED)
+        };
+        let c = crate::compile(&db, &root, false, &build, None).expect("compiles");
+        let fs = c.form(Form::Raw).1;
+        fs.iter().any(|f| f.name == "unused")
+    };
+    assert!(!linked(RootSet::Main), "a run links no uncalled fn");
+    assert!(linked(RootSet::Callable), "a session links every closed fn");
 }

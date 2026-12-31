@@ -55,7 +55,7 @@ pub(crate) fn found(
     build: &Build,
     link: Option<bool>,
 ) -> Result<Found, DbError> {
-    let judge = build.judge.clone();
+    let (judge, set) = (build.judge.clone(), build.roots);
     let build = &build.checking();
     let parsed = db.get::<ParsedClean>(root)?;
     let mut out: Vec<(Stage, Vec<diag::Msg>)> = Vec::new();
@@ -103,7 +103,7 @@ pub(crate) fn found(
     let clean = clean && checked.is_empty() && lowered.is_empty() && lent.is_empty();
     let (linked, reach) = if let Some(events) = link.filter(|_| clean) {
         let trace = cpl_items::views::Marks::role_fns(&*d, decls::Role::Trace);
-        let (prog, all) = reached.build(trace, &values, &s.roots, events);
+        let (prog, all) = reached.build(trace, &values, &s.roots, set, events);
         let fresh: Vec<&ir::FuncKey> = (all.iter()).filter(|k| !s.keys.contains(k)).collect();
         for r in &fresh {
             s.said.take(reached.said(r));
@@ -165,5 +165,22 @@ impl Saying {
                 self.body(reached, k);
             }
         }
+    }
+}
+
+/// Link's roots: the bodies `fns` given, every global, and the fns a run may start in besides
+/// main, which `set` names: none, or a session's every fn (`RootSet::Callable`).
+pub(crate) fn roots(
+    fns: &[ir::FuncKey],
+    globals: usize,
+    set: cpl_base::build::RootSet,
+) -> inst::Roots {
+    inst::Roots {
+        fns: fns.to_vec(),
+        globals: (0..globals).map(cpl_ir::whole::GlobalId).collect(),
+        called: match set {
+            cpl_base::build::RootSet::Main => Vec::new(),
+            cpl_base::build::RootSet::Callable => fns.to_vec(),
+        },
     }
 }

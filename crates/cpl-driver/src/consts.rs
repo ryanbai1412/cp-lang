@@ -553,6 +553,7 @@ impl<'a> Run<'a> {
             cpl_items::views::Marks::role_fns(d, cpl_items::decls::Role::Trace),
             &consts,
             &[],
+            cpl_base::build::RootSet::Main,
             false,
         );
         if reach.iter().any(|r| reached.said(r) != Default::default()) {

@@ -33,6 +33,7 @@ impl Opened {
             judge: None,
             checks: Checks::CHECKED,
             entry: Entry::Program,
+            roots: cpl_base::build::RootSet::Main,
             opt_limit: None,
         };
         Opened { db, key }

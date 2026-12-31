@@ -44,6 +44,7 @@ impl BuildKey {
             judge: self.judge.clone(),
             checks: self.checks,
             entry: self.entry.clone(),
+            roots: self.roots,
         }
     }
 }

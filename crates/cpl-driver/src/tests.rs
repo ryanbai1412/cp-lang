@@ -39,6 +39,7 @@ fn front(src: &str, roots: &Roots, judge: Option<&Judge>, checks: Checks) -> Fro
     crate::front(&db, &root, &Build::program(judge.cloned(), checks), None).unwrap()
 }
 
+/// `src` built as a session's (contract 7): every closed fn linked, for `Session::call`.
 fn compile(
     src: &str,
     roots: &Roots,
@@ -51,7 +52,10 @@ fn compile(
         &db,
         &root,
         events,
-        &Build::program(judge.cloned(), checks),
+        &Build {
+            roots: cpl_base::build::RootSet::Callable,
+            ..Build::program(judge.cloned(), checks)
+        },
         None,
     )
 }

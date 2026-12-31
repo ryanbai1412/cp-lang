@@ -6,7 +6,7 @@
 use crate::front::items::Source;
 use crate::program::Program;
 use crate::Diag;
-use cpl_base::build::{Build, Checks, Entry, Judge};
+use cpl_base::build::{Build, Checks, Entry, Judge, RootSet};
 use cpl_base::ids::FileId;
 use cpl_base::log::Topic;
 use cpl_db::db::{Computing, Db, DbError, Query};
@@ -35,6 +35,8 @@ pub struct BuildKey {
     pub checks: Checks,
     /// Where the run starts, so a test's build and the program's never share a link.
     pub entry: Entry,
+    /// The fns its runs may start in: main, or a session's every callable fn too.
+    pub roots: RootSet,
     /// Only the optimizer's first N transforms run (`--opt-limit`).
     pub opt_limit: Option<usize>,
 }

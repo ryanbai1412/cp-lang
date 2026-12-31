@@ -84,8 +84,9 @@ p1.9 needs, and C7–C9 do steps (4)–(5).
 | Instance being made | `linking`, `cur`, `sites`, `site`, `frame` | `instance`, `place_ty`, `intern`, `per_instance` |
 | Outcome | `errors` (read by `ty` to dedupe), `growth` (read by `grows` to dedupe) | many writers, read once in `link` |
 
-`link()` today: globals typed (interning their instances), `Main` interned, root and closed fns
-interned with their own sets, the worklist (per key: body or `unlowered`, per-decl `LIMIT`,
+`link()` today: globals typed (interning their instances), `Main` interned, the job's other
+roots (`Roots.called`: a session's closed fns, `RootSet::Callable`; none for a run, the judge or
+C++, decision 810) interned with their own sets, the worklist (per key: body or `unlowered`, per-decl `LIMIT`,
 domain-type-arg refusal, `reach_consts`, `instance`), the trace wave (only with events), the
 second loop (section 1), then const initializers, `Program`, `via::placed`, `number_origins`,
 `thread_values`, `check_finite`.
@@ -250,7 +251,7 @@ pub(crate) struct Made {
   where `split(&mut self) -> (LinkerView<'_, 'a>, &mut Caches)` and `LinkerView { v: &Inputs,
   top: &Arc<Reached>, table: &Instances, copies: &Copies, globals: &Globals }` borrows every
   field but `cache`, so the borrow checker accepts both at once.
-- Program-level work (globals' types, closed fns' sets, the trace wave) runs on a Typer whose
+- Program-level work (globals' types, a session's closed roots' sets, the trace wave) runs on a Typer whose
   `Made` is merged under instance 0, today's starting `cur` (`lib.rs` ~305). That is `Main` only
   when typing the globals interned nothing; `seed` merges its `Made` before interning `Main`.
 - A Maker writes the j-th new const as `Place::Global(view.globals.types.len() + j)` (true while

@@ -36,7 +36,7 @@ pub(crate) use std_said::{std_group_unchecked, std_unchecked_by_module};
 
 pub(crate) use crate::check_cx::CheckCx;
 use crate::front::items::Source;
-use cpl_base::build::{Build, Checks, Judge};
+use cpl_base::build::{Build, Checks, Judge, RootSet};
 use cpl_base::ids::FileId;
 use cpl_base::ids::{ItemId, SourceId};
 use cpl_check as check;
@@ -479,10 +479,11 @@ impl<'a> Reached<'a> {
         trace: &[ty::FnId],
         values: &dyn check::Consts,
         fns: &[ir::FuncKey],
+        set: RootSet,
         events: bool,
     ) -> (inst::Program, Vec<ir::FuncKey>) {
         use cpl_ir::verify::{all, callees, Stage};
-        let (mut prog, reach) = self.link(trace, values, fns, events);
+        let (mut prog, reach) = self.link(trace, values, fns, set, events);
         // A program link rejected can be partial (it stops at an instantiation that does not
         // end), so there is nothing sound to verify or lower; link's error is the answer.
         if prog.errors.is_empty() {
@@ -498,6 +499,7 @@ impl<'a> Reached<'a> {
         trace: &[ty::FnId],
         values: &dyn check::Consts,
         fns: &[ir::FuncKey],
+        set: RootSet,
         events: bool,
     ) -> (inst::Program, Vec<ir::FuncKey>) {
         let rows = Default::default();
@@ -508,7 +510,7 @@ impl<'a> Reached<'a> {
             bodies: self,
             structs: &|s| lower::fields(self.items, values, s),
         };
-        let (mut p, reach) = inst::link(v, &roots(fns, self.top.globals.len()), events);
+        let (mut p, reach) = inst::link(v, &found::roots(fns, self.top.globals.len(), set), events);
         let growth = std::mem::take(&mut p.growth);
         p.errors
             .extend(growth.iter().map(|g| said::growth_msg(self.items, g)));
@@ -732,13 +734,6 @@ fn answered_alone(d: &dyn cpl_items::views::Items, id: ty::FnId) -> bool {
 }
 
 /// A whole build's link roots: every fn of `fns` and the first `globals` globals.
-pub(crate) fn roots(fns: &[ir::FuncKey], globals: usize) -> inst::Roots {
-    inst::Roots {
-        fns: fns.to_vec(),
-        globals: (0..globals).map(cpl_ir::whole::GlobalId).collect(),
-    }
-}
-
 /// Reads into `db` each file `missing` says a load lacks, from disk, until a pass reads
 /// none: what is still missing then cannot be read, and the load says so. Each pass but the
 /// last reads a file `db` lacked, so there are at most as many passes as files. It sets

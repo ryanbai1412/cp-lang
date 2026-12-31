@@ -263,6 +263,9 @@ pub struct Inputs<'a> {
 pub struct Roots {
     pub fns: Vec<FuncKey>,
     pub globals: Vec<GlobalId>,
+    /// The fns a run may start in besides main (a session's, contract 7): each one with one
+    /// instance is linked whether or not main calls it.
+    pub called: Vec<FuncKey>,
 }
 
 /// A closure in a signature takes its set from the calls that reach the fn.

@@ -133,11 +133,12 @@ instance was made first.
   adds the rows of each domain in a type it asks `impl_for` about, as it asks, instead of link
   adding every reached body's domains to one shared `Rows` (`add_dom`). `ImplIdx::Row(j)` stays a
   place in one lookup: an instance reads its chosen impl inside its own compute and stores none.
-- `grown(job, Grown)`: a set that grows through recursion or an uncalled closed fn's own body. It
+- `grown(job, Grown)`: a set that grows through recursion, a global's, or a session root's own
+  (an uncalled closed fn's body). It
   is a monotone union, so it is a fixpoint query (`Query::bottom` is the empty set): a cycle of
   `grown` keys settles to the least fixpoint, which is unique, so the answer does not depend on
   which thread reached the cycle first (the p1.9 "cycle settlement" requirement).
-- `link(job)`: from main and the closed fns, asks `instance` for each wave of new keys through
+- `link(job)`: from the job's roots (main; a session's closed fns too, its key's `RootSet`), asks `instance` for each wave of new keys through
   `Db::each`, then numbers instances in a fixed order (wave, then asker's number, then call
   order), renumbers calls, and runs consts, `thread_values` and `check_finite`. Growth (R08.2.13)
   is checked here before a key is asked, along its first asker in that order, as today.

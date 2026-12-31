@@ -59,12 +59,11 @@ impl<'a> Linker<'a> {
             sets: vec![],
         })
     }
-    /// Every closed fn of the program is an instance too, called or not, so ownership checks
-    /// each one once; a backend emits only what main reaches. A root's body is the program's
-    /// lowering or the one link asks for.
+    /// Each root a run may start in besides main that has one instance (a closed fn), linked
+    /// called or not. A root's body is the program's lowering or the one link asks for.
     pub(crate) fn closed(&mut self, roots: &Roots) {
         let d = self.v.decls;
-        let mut closed: Vec<FuncKey> = (roots.fns.iter())
+        let mut closed: Vec<FuncKey> = (roots.called.iter())
             .filter(|k| self.body(k).is_some_and(|g| g.written))
             .filter(|k| matches!(k, FuncKey::Decl(f) if closed_fn(d, *f)))
             .cloned()

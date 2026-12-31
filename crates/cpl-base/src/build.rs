@@ -112,6 +112,7 @@ pub struct Build {
     pub judge: Option<Judge>,
     pub checks: Checks,
     pub entry: Entry,
+    pub roots: RootSet,
 }
 
 impl Build {
@@ -120,6 +121,7 @@ impl Build {
     pub fn checking(&self) -> Build {
         Build {
             judge: None,
+            roots: RootSet::Main,
             ..self.clone()
         }
     }
@@ -129,6 +131,7 @@ impl Build {
         Build {
             judge: None,
             checks: Checks::CHECKED,
+            roots: RootSet::Main,
             ..self.clone()
         }
     }
@@ -138,8 +141,20 @@ impl Build {
             judge,
             checks,
             entry: Entry::Program,
+            roots: RootSet::Main,
         }
     }
+}
+
+/// The fns a build's runs may start in, so link instances them whether or not main calls them:
+/// a run, the judge's or C++'s only main; a session's (contract 7) main and every fn with one
+/// instance, any of which `Session::call` may name. Only link reads it: checking and typing
+/// answers are the same for both.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
+pub enum RootSet {
+    #[default]
+    Main,
+    Callable,
 }
 
 /// Where a build's run starts: the subset of contract 9's `Job` cpl-driver builds today, each

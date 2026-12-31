@@ -43,6 +43,9 @@ impl Show for BuildKey {
         if let Some(n) = self.opt_limit {
             out.field("opt_limit", Val::Int(n as i64));
         }
+        if self.roots == cpl_base::build::RootSet::Callable {
+            out.field("callable", Val::Bool(true));
+        }
     }
 }
 

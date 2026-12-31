@@ -344,6 +344,7 @@ impl Snapshot {
             judge: build.judge.clone().or_else(|| config.judge.clone()),
             checks: config.checks,
             entry: build.entry.clone(),
+            roots: cpl_base::build::RootSet::Main,
             opt_limit: build.opt_limit,
         }
     }
