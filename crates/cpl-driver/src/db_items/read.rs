@@ -126,8 +126,6 @@ reads! { d;
     MarkSearchesTraces(a0: FnId) => <Decls as views::MarkSearches>::traces(d, *a0);
     MarkSearchesPatternOf(a0: StructId) => <Decls as views::MarkSearches>::pattern_of(d, *a0);
     ShapesTuple(a0: usize) => <Decls as views::Shapes>::tuple(d, *a0);
-    ShapesRecord(a0: Vec<Sym>) => <Decls as views::Shapes>::record(d, a0);
-    ShapesRecordFields(a0: StructId) => <Decls as views::Shapes>::record_fields(d, *a0);
     ShapesMember(a0: Sym) => <Decls as views::Shapes>::member(d, *a0);
     MethodsMethodsNamed(a0: Sym) => <Decls as views::Methods>::methods_named(d, *a0).to_vec();
     MethodsMethodNames() => <Decls as views::Methods>::method_names(d);

@@ -703,3 +703,16 @@ impl cpl_base::show::Show for Records {
         out.count("variadics", self.variadics.len());
     }
 }
+
+/// Each record a scope sees, the core's struct named by its fields, both ways.
+#[derive(Clone, PartialEq, Eq, Debug, Default)]
+pub struct RecordIds {
+    pub by_fields: std::collections::BTreeMap<Vec<String>, cpl_ty::ty::StructId>,
+    pub fields: std::collections::BTreeMap<cpl_ty::ty::StructId, Vec<String>>,
+}
+
+impl cpl_base::show::Show for RecordIds {
+    fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
+        out.count("records", self.by_fields.len());
+    }
+}

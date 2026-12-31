@@ -165,6 +165,11 @@ impl<'a> DbItems<'a> {
         }
     }
     /// Struct `s`'s head, read alone.
+    /// The records the scope sees, by their fields and by their struct.
+    fn records(&self) -> Arc<cpl_items::records::RecordIds> {
+        let got = (self.db).get::<crate::front::answers::RecordIdsOf>(&self.scope);
+        crate::answered::answered_or(self.db, got.map(|r| r.0), Arc::default())
+    }
     fn head(&self, s: StructId) -> Option<Arc<cpl_items::sig::StructHead>> {
         let got = self
             .db
@@ -646,14 +651,14 @@ impl views::Shapes for DbItems<'_> {
         })
     }
     fn record(&self, fields: &[Sym]) -> Option<StructId> {
-        self.answer(Read::ShapesRecord(fields.to_vec()), |w| {
-            <Decls as views::Shapes>::record(w, fields)
-        })
+        let names: Vec<String> = (fields.iter())
+            .map(|f| views::Texts::text(self, *f).to_string())
+            .collect();
+        self.records().by_fields.get(&names).copied()
     }
     fn record_fields(&self, s: StructId) -> Option<Vec<Sym>> {
-        self.answer(Read::ShapesRecordFields(s), |w| {
-            <Decls as views::Shapes>::record_fields(w, s)
-        })
+        let records = self.records();
+        Some(records.fields.get(&s)?.iter().map(|f| Sym::of(f)).collect())
     }
     fn field_names(&self, s: StructId) -> Vec<Sym> {
         self.head(s).map_or_else(Vec::new, |h| h.fields.clone())
