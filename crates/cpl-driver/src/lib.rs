@@ -342,6 +342,8 @@ pub(crate) struct Compiled {
     lines: Vec<u32>,
     /// The span of the user's file each origin covers, beside `lines`.
     spans: Vec<Option<cpl_diag::Span>>,
+    /// The file and line of each origin in a library: a trap there notes it (R09.4.5).
+    libs: Vec<Option<(String, u32)>>,
     canon: Arc<Vec<ir::Func<inst::CTy>>>,
     /// What the fast engine and the C++ run: canonical IR less the checks the facts prove.
     opt: Arc<Vec<ir::Func<inst::CTy>>>,

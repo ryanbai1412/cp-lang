@@ -222,8 +222,8 @@ impl Frame {
         }
     }
     /// A new site at `at`, which names the user's code where `user`.
-    pub(super) fn site(&mut self, at: SourceId, user: bool) -> Site {
-        self.origins.push(u32::from(user));
+    pub(super) fn site(&mut self, at: SourceId, named: bool) -> Site {
+        self.origins.push(u32::from(named));
         self.sites.push(at);
         (self.sites.len() - 1) as Site
     }
@@ -412,8 +412,15 @@ impl Lw<'_> {
     }
     pub(super) fn site(&mut self, span: Span) -> Site {
         let at = self.scope.off.at(span);
-        let user = self.user(span);
-        self.f.site(at, user)
+        let named = self.user(span) || self.library(span);
+        self.f.site(at, named)
+    }
+    /// Whether `span` is in a module of a library `[libs]` names (R11.2.1), not std's: a trap
+    /// there names the user's line that reached it, with this one as a note (R09.4.5).
+    pub(super) fn library(&self, span: Span) -> bool {
+        let module = &self.scope.off.at(span).item.module;
+        let root = module.split_once('.').map(|(r, _)| r);
+        !self.body.made && root.is_some_and(|r| r != cpl_items::modules::STD)
     }
     /// Whether a trap at `span` names it: it is in the user's file and not in a derived impl.
     pub(super) fn user(&self, span: Span) -> bool {

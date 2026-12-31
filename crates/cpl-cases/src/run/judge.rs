@@ -679,13 +679,13 @@ pub fn cpp_row(
     if let Some((v, d)) = killed_past(deep, "C++", &built, limit) {
         return run("cpp", v, d);
     }
-    // A trap's call stack and locals come from the engines' events; generated C++ keeps no
-    // frames.
+    // A trap's call stack and notes (its locals, the library line it ran) come from the
+    // engines' frames and events; generated C++ keeps no frames.
     pub fn ended(r: &Ran) -> (Option<i32>, &str, Vec<&str>) {
         let lines = r
             .stderr
             .lines()
-            .filter(|l| !l.starts_with("call stack: ") && !l.starts_with("note: locals: "));
+            .filter(|l| !l.starts_with("call stack: ") && !l.starts_with("note: "));
         (r.status, &r.stdout, lines.collect())
     }
     // Built as C++ the two sides say no verdict, only how each ended: interactor_entry.rs holds

@@ -121,6 +121,7 @@ pub(crate) fn optimized(
         prog: prog.clone(),
         lines: Vec::new(),
         spans: Vec::new(),
+        libs: Vec::new(),
         canon: canon.clone(),
         opt: Arc::new(opt),
         proved,
@@ -135,15 +136,19 @@ pub(crate) fn optimized(
 /// `optimized` that reads the load, so an edit that only moves items optimizes nothing again.
 pub(crate) fn placed_lines(db: &Db, root: &FileId, c: &mut Compiled) {
     let loaded = crate::front::load(db, root);
-    let (mut lines, mut spans) = (Vec::new(), Vec::new());
+    let (mut lines, mut spans, mut libs) = (Vec::new(), Vec::new(), Vec::new());
     // Origins come item by item: each item's text and start are looked up once.
     let mut item: Option<(&cpl_base::ids::ItemId, &cpl_items::modules::Text, u32)> = None;
     for o in &c.prog.origins {
         if *o.item.module != *cpl_base::ids::PROGRAM {
+            let t = loaded.text_of(o);
+            let file = cpl_items::modules::std_path(&o.item.module);
+            libs.push(Some((file, t.line_col(t.span(o).start).0)));
             lines.push(0);
             spans.push(None);
             continue;
         }
+        libs.push(None);
         let (text, start) = match item.filter(|(i, ..)| *i == &o.item) {
             Some((_, t, s)) => (t, s),
             None => {
@@ -157,7 +162,7 @@ pub(crate) fn placed_lines(db: &Db, root: &FileId, c: &mut Compiled) {
         lines.push(text.line_col(at.start).0);
         spans.push(Some(at));
     }
-    (c.lines, c.spans) = (lines, spans);
+    (c.lines, c.spans, c.libs) = (lines, spans, libs);
 }
 
 /// `link`, `owned`, `canonicalized` and `optimized` in one go, outside the queries that keep each.

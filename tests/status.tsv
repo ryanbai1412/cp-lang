@@ -3078,12 +3078,12 @@ core-04/library-domain-count-trap-names-sizing-site-release.cp	check	next	pass
 core-04/library-domain-count-trap-names-sizing-site-release.cp	run	canonical	pass	
 core-04/library-domain-count-trap-names-sizing-site-release.cp	run	cpp	pass	
 core-04/library-domain-count-trap-names-sizing-site-release.cp	run	engine	pass	
-core-04/library-domain-count-trap-names-sizing-site-release.cp	run	interp	wrong-output	missing ["n <= 25 (line 13): too big", "note: kit/m.cp:8: inside `sized`"]
+core-04/library-domain-count-trap-names-sizing-site-release.cp	run	interp	wrong-output	missing ["n <= 25 (line 13): too big"]
 core-04/library-domain-count-trap-names-sizing-site.cp	check	next	pass	
 core-04/library-domain-count-trap-names-sizing-site.cp	run	canonical	pass	
 core-04/library-domain-count-trap-names-sizing-site.cp	run	cpp	pass	
 core-04/library-domain-count-trap-names-sizing-site.cp	run	engine	pass	
-core-04/library-domain-count-trap-names-sizing-site.cp	run	interp	wrong-output	missing ["kit/m.cp:8: inside `sized`"]
+core-04/library-domain-count-trap-names-sizing-site.cp	run	interp	pass	
 core-04/library-domain-cxx-names-apart.cp	check	next	pass	
 core-04/library-domain-cxx-names-apart.cp	run	canonical	pass	
 core-04/library-domain-cxx-names-apart.cp	run	cpp	pass	

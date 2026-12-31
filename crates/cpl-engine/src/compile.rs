@@ -877,7 +877,7 @@ impl Fc<'_> {
             EK::Intr(op, args, site) => self.intr(*op, args, self.origin(*site), &e.ty, d),
         }
     }
-    /// The origin of the user's file `site` is on; 0 for none.
+    /// The origin of the user's file or a library's `site` is on; 0 for none.
     fn origin(&self, site: Site) -> u32 {
         self.f.origins[site as usize]
     }

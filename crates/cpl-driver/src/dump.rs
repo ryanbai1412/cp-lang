@@ -300,7 +300,7 @@ impl crate::Compiled {
             Debug,
             "trap",
             code = t.code(),
-            line = self.line(t.origin),
+            line = self.line(self.placed(t)),
             msg = &t.msg,
             stack = stack.join(" <- "),
             depth = t.calls.len()

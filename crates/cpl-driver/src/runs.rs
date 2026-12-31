@@ -28,20 +28,55 @@ impl Compiled {
         (o as usize).checked_sub(1).map_or(0, |i| self.lines[i])
     }
 
-    /// What a trap writes to stderr: its code, line and message, then its call stack.
+    /// Whether origin `o` is in a library.
+    fn in_library(&self, o: u32) -> bool {
+        (o as usize)
+            .checked_sub(1)
+            .is_some_and(|i| self.libs[i].is_some())
+    }
+
+    /// The origin of the user's file trap `t` names: where it ran, or the user's site that
+    /// reached the library code it ran (R09.4.5).
+    pub fn placed(&self, t: &Trap) -> u32 {
+        let mut ran = std::iter::once(t.origin).chain(t.calls.iter().map(|c| c.1));
+        ran.find(|&o| !self.in_library(o)).unwrap_or(0)
+    }
+
+    /// What a trap writes to stderr: its code, line and message, the library line it ran, then
+    /// its call stack, each call at the user's site running in it.
     pub fn said(&self, t: &Trap) -> String {
-        let mut s = format!(
-            "trap: {}: line {}: {}\n",
-            t.code(),
-            self.line(t.origin),
-            t.msg
-        );
-        let stack =
-            cpl_ir::run::call_stack(&self.prog.insts, t.calls.iter().copied(), |o| self.line(o));
+        let line = self.line(self.placed(t));
+        let mut s = format!("trap: {}: line {line}: {}\n", t.code(), t.msg);
+        if let Some(note) = self.library_note(t) {
+            s += &note;
+        }
+        let mut outside = 0;
+        let mut calls: Vec<(usize, u32)> = (t.calls.iter().rev())
+            .map(|&(f, o)| {
+                if !self.in_library(o) {
+                    outside = o;
+                }
+                (f, outside)
+            })
+            .collect();
+        calls.reverse();
+        let stack = cpl_ir::run::call_stack(&self.prog.insts, calls, |o| self.line(o));
         if stack.len() > 1 {
             s += &format!("call stack: {}\n", stack.join(" <- "));
         }
         s
+    }
+
+    /// `note: kit/m.cp:8: inside `sized``: the library line trap `t` ran and the fn it is in,
+    /// the outermost of the innermost calls running it (std's fns it called keep its origin).
+    fn library_note(&self, t: &Trap) -> Option<String> {
+        let (file, line) = self
+            .libs
+            .get((t.origin as usize).checked_sub(1)?)?
+            .as_ref()?;
+        let f = (t.calls.iter()).take_while(|c| c.1 == t.origin).last()?.0;
+        let shown = &self.prog.insts.get(f)?.shown;
+        Some(format!("note: {file}:{line}: inside `{shown}`\n"))
     }
 
     /// The span of the user's file origin `o` covers; none for none.

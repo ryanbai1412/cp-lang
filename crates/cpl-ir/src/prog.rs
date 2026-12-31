@@ -144,7 +144,7 @@ pub struct Program {
     /// Each type whose representation is an earlier type's, mapped to that type: link's
     /// canonicalization decides it once, and no backend tells the two apart.
     pub shares: BTreeMap<CTy, CTy>,
-    /// The sites of the user's file a trap can name, once each: origin `o` is `origins[o - 1]`,
+    /// The sites of the user's file and libraries a trap can name, once each: origin `o` is `origins[o - 1]`,
     /// and 0 is none (`Func::origins`).
     pub origins: Vec<crate::ids::SourceId>,
     /// Each instance's hidden leading params: the domain value each is handed, and its local.

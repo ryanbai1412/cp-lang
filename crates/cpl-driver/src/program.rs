@@ -69,7 +69,7 @@ impl Program {
 
     /// The span of the user's file trap `t` names; none for a trap outside it.
     pub fn site(&self, t: &crate::Trap) -> Option<cpl_diag::Span> {
-        self.0.site(t.origin)
+        self.0.site(self.0.placed(t))
     }
 
     /// A run on the engine stepped in slices, `go_on` asked between them (`Compiled::sliced`).

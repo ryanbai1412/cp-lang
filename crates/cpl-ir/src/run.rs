@@ -16,8 +16,8 @@ use calls::{chain, recursion};
 #[derive(Clone, Debug)]
 pub struct Trap {
     pub fault: Fault,
-    /// The innermost site of the user's file that was running: its `Program::origins` number,
-    /// 0 for none.
+    /// The innermost site of the user's file or a library's that was running: its
+    /// `Program::origins` number, 0 for none.
     pub origin: u32,
     pub msg: String,
     /// The calls it left, innermost first: each fn and the origin running in it. Only the

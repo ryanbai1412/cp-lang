@@ -3,7 +3,7 @@ use cpl_base::ids::SourceId;
 use cpl_ir::prog::Program;
 use std::collections::BTreeMap;
 
-/// Numbers each site lowering marked the user's (`Func::origins` 1) into `Program::origins`,
+/// Numbers each site lowering marked the user's or a library's (`Func::origins` 1) into `Program::origins`,
 /// one number per place however many instances hold it, so every engine names it alike.
 pub(crate) fn number_origins(p: &mut Program) {
     let mut seen: BTreeMap<SourceId, u32> = BTreeMap::new();

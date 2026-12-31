@@ -602,8 +602,8 @@ impl<'a> Machine<'a> {
             }
         })
     }
-    /// A site of the user's file starts running; inside std (origin 0) the origin stays the
-    /// caller's.
+    /// A site of the user's file or a library's starts running; inside std (origin 0) the
+    /// origin stays the caller's.
     fn enter(&mut self, site: Site) -> u32 {
         let o = self.funcs[self.frames[self.cur].f].origins[site as usize];
         if o != 0 {
