@@ -240,8 +240,18 @@ fn see(text: &str) -> Vec<See> {
 
 impl DocText {
     pub fn parse(doc: &str) -> DocText {
+        Self::parse_with_blocks(doc, true)
+    }
+
+    /// For clients that render the examples separately from the prose.
+    pub fn separate_examples(doc: &str) -> DocText {
+        Self::parse_with_blocks(doc, false)
+    }
+
+    fn parse_with_blocks(doc: &str, keep_blocks: bool) -> DocText {
         let mut out = DocText::default();
         let mut prose = Vec::new();
+        let mut fence_start = 0;
         // (code start, indent, lines) of an open CP fence
         let mut fence: Option<(u32, usize, Vec<&str>)> = None;
         let mut see_text = String::new();
@@ -283,6 +293,9 @@ impl DocText {
                 last = kind;
                 return;
             }
+            if matches!(kind, Line::Open) {
+                fence_start = prose.len();
+            }
             prose.push(line);
             match (kind, &mut fence) {
                 (Line::Open, _) => {
@@ -290,6 +303,9 @@ impl DocText {
                 }
                 (Line::Code, Some((_, _, code))) => code.push(line),
                 (Line::Close, Some((start, indent, code))) => {
+                    if !keep_blocks {
+                        prose.truncate(fence_start);
+                    }
                     let code: Vec<&str> = code
                         .iter()
                         .map(|l| l.get(*indent..).unwrap_or(l.trim_start()))

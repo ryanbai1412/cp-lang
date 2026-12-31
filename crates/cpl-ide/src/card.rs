@@ -136,7 +136,7 @@ const EXAMPLES: usize = 3;
 /// none when neither a doc nor a parameter gives it a part. Text keeps its math as written
 /// (`\( O(n) \)`), which a client renders; an intra-doc link is the code it names.
 pub fn card(title: &str, docs: Option<&str>) -> Option<Card> {
-    let d = DocText::parse(docs.unwrap_or(""));
+    let d = DocText::separate_examples(docs.unwrap_or(""));
     let text = |s: &str| crate::plain::links(s);
     let mut paragraphs = d
         .prose
@@ -301,6 +301,16 @@ mod tests {
             .map(|r| (&*r.name, r.why.as_deref()))
             .collect();
         assert_eq!(related, vec![("bfs", Some("unweighted")), ("dial", None)]);
+    }
+
+    #[test]
+    fn a_fenced_example_appears_as_code_only_once() {
+        let doc = "Compute a sum.\n\n```cp\nlet xs = [1, 2]\n\nxs.sum() == 3\n```\n\nIn order.";
+        let c = card("fn sum()", Some(doc)).unwrap();
+        assert_eq!(c.summary.as_deref(), Some("Compute a sum."));
+        assert_eq!(c.more.as_deref(), Some("In order."));
+        assert_eq!(c.examples, ["let xs = [1, 2]\n\nxs.sum() == 3\n"]);
+        assert!(DocText::parse(doc).prose.contains("```cp"));
     }
 
     /// A local has no doc and no parameters: no card. A struct's `param` lines stand alone.
