@@ -5787,6 +5787,10 @@ core-07/a-list-joins-a-struct-view-of-its-element.cp	run	cpp	pass
 core-07/a-list-joins-a-struct-view-of-its-element.cp	run	engine	pass	
 core-07/a-list-joins-a-struct-view-of-its-element.cp	run	interp	pass	
 core-07/a-member-of-an-unimplemented-trait-names-the-trait.cp	check	next	wrong-error	wanted E0606 on line 9, got: check: program:9:7: E0203: `Evens` has no member `len`
+core-07/a-search-keeps-source-keys-through-rev-rebase-and-rows.cp	check	next	pass	
+core-07/a-search-keeps-source-keys-through-rev-rebase-and-rows.cp	run	canonical	pass	
+core-07/a-search-keeps-source-keys-through-rev-rebase-and-rows.cp	run	engine	pass	
+core-07/a-search-keeps-source-keys-through-rev-rebase-and-rows.cp	run	interp	pass	
 core-07/a-struct-view-at-a-bound-walks-its-own-element.cp	check	next	pass	
 core-07/a-struct-view-at-a-bound-walks-its-own-element.cp	run	canonical	pass	
 core-07/a-struct-view-at-a-bound-walks-its-own-element.cp	run	cpp	pass	
@@ -21612,6 +21616,10 @@ traits/Bidir/Array--iter_rev.cp	run	canonical	pass
 traits/Bidir/Array--iter_rev.cp	run	cpp	pass	
 traits/Bidir/Array--iter_rev.cp	run	engine	pass	
 traits/Bidir/Array--iter_rev.cp	run	interp	pass	
+traits/Bidir/Col--hits_rev.cp	check	next	pass	
+traits/Bidir/Col--hits_rev.cp	run	canonical	pass	
+traits/Bidir/Col--hits_rev.cp	run	engine	pass	
+traits/Bidir/Col--hits_rev.cp	run	interp	pass	
 traits/Bidir/Col--iter_rev.cp	check	next	pass	
 traits/Bidir/Col--iter_rev.cp	run	canonical	pass	
 traits/Bidir/Col--iter_rev.cp	run	cpp	pass	
@@ -21683,11 +21691,19 @@ traits/Bidir/Range--iter_rev.cp	run	canonical	pass
 traits/Bidir/Range--iter_rev.cp	run	cpp	pass	
 traits/Bidir/Range--iter_rev.cp	run	engine	pass	
 traits/Bidir/Range--iter_rev.cp	run	interp	pass	
+traits/Bidir/Rebased--hits_rev.cp	check	next	pass	
+traits/Bidir/Rebased--hits_rev.cp	run	canonical	pass	
+traits/Bidir/Rebased--hits_rev.cp	run	engine	pass	
+traits/Bidir/Rebased--hits_rev.cp	run	interp	pass	
 traits/Bidir/Rebased--iter_rev.cp	check	next	pass	
 traits/Bidir/Rebased--iter_rev.cp	run	canonical	pass	
 traits/Bidir/Rebased--iter_rev.cp	run	cpp	pass	
 traits/Bidir/Rebased--iter_rev.cp	run	engine	pass	
 traits/Bidir/Rebased--iter_rev.cp	run	interp	pass	
+traits/Bidir/Rev--hits_rev.cp	check	next	pass	
+traits/Bidir/Rev--hits_rev.cp	run	canonical	pass	
+traits/Bidir/Rev--hits_rev.cp	run	engine	pass	
+traits/Bidir/Rev--hits_rev.cp	run	interp	pass	
 traits/Bidir/Rev--iter_rev.cp	check	next	pass	
 traits/Bidir/Rev--iter_rev.cp	run	canonical	pass	
 traits/Bidir/Rev--iter_rev.cp	run	cpp	pass	
@@ -21698,6 +21714,10 @@ traits/Bidir/RingWindows--iter_rev.cp	run	canonical	pass
 traits/Bidir/RingWindows--iter_rev.cp	run	cpp	pass	
 traits/Bidir/RingWindows--iter_rev.cp	run	engine	pass	
 traits/Bidir/RingWindows--iter_rev.cp	run	interp	pass	
+traits/Bidir/Row--hits_rev.cp	check	next	pass	
+traits/Bidir/Row--hits_rev.cp	run	canonical	pass	
+traits/Bidir/Row--hits_rev.cp	run	engine	pass	
+traits/Bidir/Row--hits_rev.cp	run	interp	pass	
 traits/Bidir/Row--iter_rev.cp	check	next	pass	
 traits/Bidir/Row--iter_rev.cp	run	canonical	pass	
 traits/Bidir/Row--iter_rev.cp	run	cpp	pass	
@@ -23579,6 +23599,10 @@ traits/Seq/BucketCount--iter.cp	run	canonical	pass
 traits/Seq/BucketCount--iter.cp	run	cpp	pass	
 traits/Seq/BucketCount--iter.cp	run	engine	pass	
 traits/Seq/BucketCount--iter.cp	run	interp	pass	
+traits/Seq/Col--hits.cp	check	next	pass	
+traits/Seq/Col--hits.cp	run	canonical	pass	
+traits/Seq/Col--hits.cp	run	engine	pass	
+traits/Seq/Col--hits.cp	run	interp	pass	
 traits/Seq/Col--iter.cp	check	next	pass	
 traits/Seq/Col--iter.cp	run	canonical	pass	
 traits/Seq/Col--iter.cp	run	cpp	pass	
@@ -23769,6 +23793,10 @@ traits/Seq/Range--iter.cp	run	canonical	pass
 traits/Seq/Range--iter.cp	run	cpp	pass	
 traits/Seq/Range--iter.cp	run	engine	pass	
 traits/Seq/Range--iter.cp	run	interp	pass	
+traits/Seq/Rebased--hits.cp	check	next	pass	
+traits/Seq/Rebased--hits.cp	run	canonical	pass	
+traits/Seq/Rebased--hits.cp	run	engine	pass	
+traits/Seq/Rebased--hits.cp	run	interp	pass	
 traits/Seq/Rebased--iter.cp	check	next	pass	
 traits/Seq/Rebased--iter.cp	run	canonical	pass	
 traits/Seq/Rebased--iter.cp	run	cpp	pass	
@@ -23779,6 +23807,10 @@ traits/Seq/Rect--iter.cp	run	canonical	pass
 traits/Seq/Rect--iter.cp	run	cpp	pass	
 traits/Seq/Rect--iter.cp	run	engine	pass	
 traits/Seq/Rect--iter.cp	run	interp	pass	
+traits/Seq/Rev--hits.cp	check	next	pass	
+traits/Seq/Rev--hits.cp	run	canonical	pass	
+traits/Seq/Rev--hits.cp	run	engine	pass	
+traits/Seq/Rev--hits.cp	run	interp	pass	
 traits/Seq/Rev--iter.cp	check	next	pass	
 traits/Seq/Rev--iter.cp	run	canonical	pass	
 traits/Seq/Rev--iter.cp	run	cpp	pass	
@@ -23794,6 +23826,10 @@ traits/Seq/RingWindows--iter.cp	run	canonical	pass
 traits/Seq/RingWindows--iter.cp	run	cpp	pass	
 traits/Seq/RingWindows--iter.cp	run	engine	pass	
 traits/Seq/RingWindows--iter.cp	run	interp	pass	
+traits/Seq/Row--hits.cp	check	next	pass	
+traits/Seq/Row--hits.cp	run	canonical	pass	
+traits/Seq/Row--hits.cp	run	engine	pass	
+traits/Seq/Row--hits.cp	run	interp	pass	
 traits/Seq/Row--iter.cp	check	next	pass	
 traits/Seq/Row--iter.cp	run	canonical	pass	
 traits/Seq/Row--iter.cp	run	cpp	pass	

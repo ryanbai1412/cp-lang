@@ -6390,3 +6390,67 @@ code = """
 for (x, h) in (0..3).hits_rev(): print(x, h)
 """
 out = "2 2\n1 1\n0 0"
+
+[case."Seq/Rev/hits"]
+code = """
+let a = [5, 9, 2]
+for (x, h) in a.rev.hits(): print(x, h.key)
+"""
+out = "2 2\n9 1\n5 0"
+
+[case."Bidir/Rev/hits_rev"]
+code = """
+let a = [5, 9, 2]
+for (x, h) in a.rev.hits_rev(): print(x, h.key)
+"""
+out = "5 0\n9 1\n2 2"
+
+[case."Seq/Rebased/hits"]
+code = """
+let a = [3, 1, 4]
+for (x, h) in a[1..].rebase.hits(): print(x, h.key)
+"""
+out = "1 0\n4 1"
+
+[case."Bidir/Rebased/hits_rev"]
+code = """
+let a = [3, 1, 4]
+for (x, h) in a[1..].rebase.hits_rev(): print(x, h.key)
+"""
+out = "4 1\n1 0"
+
+[case."Seq/Row/hits"]
+code = """
+domain R = 0..2
+domain C = 0..3
+let g: [R, C]Int = [R, C] (r, c) => Int(r) * 3 + Int(c)
+for (x, h) in g[R(1)].hits(): print(x, h.key)
+"""
+out = "3 0\n4 1\n5 2"
+
+[case."Bidir/Row/hits_rev"]
+code = """
+domain R = 0..2
+domain C = 0..3
+let g: [R, C]Int = [R, C] (r, c) => Int(r) * 3 + Int(c)
+for (x, h) in g[R(1)].hits_rev(): print(x, h.key)
+"""
+out = "5 2\n4 1\n3 0"
+
+[case."Seq/Col/hits"]
+code = """
+domain R = 0..2
+domain C = 0..3
+let g: [R, C]Int = [R, C] (r, c) => Int(r) * 3 + Int(c)
+for (x, h) in g[.., C(1)].hits(): print(x, h.key)
+"""
+out = "1 0\n4 1"
+
+[case."Bidir/Col/hits_rev"]
+code = """
+domain R = 0..2
+domain C = 0..3
+let g: [R, C]Int = [R, C] (r, c) => Int(r) * 3 + Int(c)
+for (x, h) in g[.., C(1)].hits_rev(): print(x, h.key)
+"""
+out = "4 1\n1 0"

@@ -2498,12 +2498,18 @@ impl Positional<T> for Rev<S: Indexed<D, T>>:
     fn nth(self, k: Int) -> lends T = self.src.nth(self.src.len - 1 - k)
 
 impl Seq<T> for Rev<S: Bidir<T>>:
+    type Hit = S.Hit
+    fn hits(self) -> yields lends(self) (T, S.Hit):
+        for (x, h) in self.src.hits_rev(): yield (x, h)
     fn iter(self) -> yields lends T:
         for x in self.src.iter_rev(): yield x
 
 impl Bidir<T> for Rev<S: Bidir<T>>:
+    type Hit = S.Hit
     fn iter_rev(self) -> yields lends T:
         for x in self.src: yield x
+    fn hits_rev(self) -> yields lends(self) (T, S.Hit):
+        for (x, h) in self.src.hits(): yield (x, h)
 
 impl Sized for Rev<S: Sized>:
     @get fn len(self) -> Int = self.src.len
@@ -2744,12 +2750,18 @@ pub struct Row<R, C, T>(
 @index fn row<R: Domain, C: Domain, T>(self: [R, C]T, r: R) -> lends Row<R, C, T> = Row(self, r)
 
 impl<R: Domain, C: Domain, T> Seq<T> for Row<R, C, T>:
+    type Hit = Entry<C, T>
+    fn hits(self) -> yields lends(self) (T, Entry<C, T>):
+        for c in C: yield (self.src[self.r, c], Entry(key: c, val: self.src[self.r, c]))
     fn iter(self) -> yields lends T:
         for c in C: yield self.src[self.r, c]
 
 impl<R: Domain, C: Domain, T> Bidir<T> for Row<R, C, T>:
+    type Hit = Entry<C, T>
     fn iter_rev(self) -> yields lends T:
         for c in self.keys.rev: yield self.src[self.r, c]
+    fn hits_rev(self) -> yields lends(self) (T, Entry<C, T>):
+        for c in self.keys.rev: yield (self.src[self.r, c], Entry(key: c, val: self.src[self.r, c]))
 
 impl<R: Domain, C: Domain, T> Sized for Row<R, C, T>:
     @get fn len(self) -> Int = C.count
@@ -2790,12 +2802,18 @@ pub struct Col<R, C, T>(
 ) -> lends Slice<Col<R, C, T>> = Col(self, k._1)[k._0]
 
 impl<R: Domain, C: Domain, T> Seq<T> for Col<R, C, T>:
+    type Hit = Entry<R, T>
+    fn hits(self) -> yields lends(self) (T, Entry<R, T>):
+        for r in R: yield (self.src[r, self.c], Entry(key: r, val: self.src[r, self.c]))
     fn iter(self) -> yields lends T:
         for r in R: yield self.src[r, self.c]
 
 impl<R: Domain, C: Domain, T> Bidir<T> for Col<R, C, T>:
+    type Hit = Entry<R, T>
     fn iter_rev(self) -> yields lends T:
         for r in self.keys.rev: yield self.src[r, self.c]
+    fn hits_rev(self) -> yields lends(self) (T, Entry<R, T>):
+        for r in self.keys.rev: yield (self.src[r, self.c], Entry(key: r, val: self.src[r, self.c]))
 
 impl<R: Domain, C: Domain, T> Sized for Col<R, C, T>:
     @get fn len(self) -> Int = R.count
@@ -2856,6 +2874,9 @@ pub struct Rebased<S>(pub src: S):
     domain Idx = 0..src.len
 
 impl<S: Indexed<K, T>, K: Domain, T> Seq<T> for Rebased<S>:
+    type Hit = Entry<Idx, T>
+    fn hits(self) -> yields lends(self) (T, Entry<Idx, T>):
+        for i in Idx.all: yield (self.src.nth(i.ord), Entry(key: i, val: self.src.nth(i.ord)))
     fn iter(self) -> yields lends T:
         for x in self.src: yield x
 
@@ -2867,8 +2888,11 @@ impl<S: Indexed<K, T>, K: Domain, T> Keyed<Idx, T> for Rebased<S>:
         for i in Idx.all: yield (i, self.src.nth(i.ord))
 
 impl<S: Indexed<K, T>, K: Domain, T> Bidir<T> for Rebased<S>:
+    type Hit = Entry<Idx, T>
     fn iter_rev(self) -> yields lends T:
         for x in self.src.rev: yield x
+    fn hits_rev(self) -> yields lends(self) (T, Entry<Idx, T>):
+        for i in Idx.all.rev: yield (self.src.nth(i.ord), Entry(key: i, val: self.src.nth(i.ord)))
 
 impl<S: Indexed<K, T>, K: Domain, T> Positional<T> for Rebased<S>:
     fn nth(self, k: Int) -> lends T = self.src.nth(k)
