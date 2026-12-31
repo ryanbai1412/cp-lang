@@ -248,7 +248,7 @@ a[l..=r].rev.map(f)  // Mapped<Rev<Slice<[V]T>>, F>, F the lambda's own type
   lives until its last use in the block that made it. It passes into fns
   (arguments are always lent) and comes back only from a fn declared
   `lends`, whose result borrows every non-plain parameter unless narrowed:
-  `fn window(xs: [V]Int, r: Range<V>) -> lends [V]Int = xs[r]`,
+  `fn window(xs: [V]Int, r: Range<V>) -> lends Slice<[V]Int> = xs[r]`,
   `fn pick(a: [V]Int, b: [V]Int) -> lends(a) [V]Int`. It is a lent value and is kept
   like one (R05.7.8): in a `let`, `var`, field or container that dies no
   later than its sources, never in a global from a fn or in an escaping

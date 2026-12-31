@@ -205,7 +205,7 @@ to say which.
 
 ```cp
 domain V = 1..=4
-fn window(xs: [V]Int, l: V) -> lends [V]Int = xs[l..]
+fn window(xs: [V]Int, l: V) -> lends Slice<[V]Int> = xs[l..]
 let a = [V] v => Int(v)
 print(window(a, V(3)).sum())
 ```
@@ -249,7 +249,7 @@ the block still act on the caller, because it is the caller's code.
 
 ```cp
 domain V = 1..=4
-fn window(xs: [V]Int, l: V) -> lends [V]Int = xs[l..]
+fn window(xs: [V]Int, l: V) -> lends Slice<[V]Int> = xs[l..]
 fn f(a: [V]Int) -> Int:
     let w = window(a, V(2))
     if w.sum() > 5: return 1

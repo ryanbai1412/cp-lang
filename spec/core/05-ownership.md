@@ -312,7 +312,7 @@ A fn whose result borrows from its arguments declares it:
 
 <!-- given: domain V = 0..8 -->
 ```python
-fn window(xs: [V]Int, l: V) -> lends [V]Int = xs[l..]  // read lend
+fn window(xs: [V]Int, l: V) -> lends Slice<[V]Int> = xs[l..]  // read lend
 struct Cell<D, T>:
     var a: [D]T
     pub fn at(mut self, i: D) -> lends mut T = self.a[i]       // a writable place
@@ -1136,9 +1136,9 @@ for d in gs[0]: print(d)
 **26.**
 <!-- rejects: E0603 -->
 ```python
-fn tail(xs: [V]Int, l: V) -> [V]Int = xs[l..]
+fn tail(xs: [V]Int, l: V) -> Slice<[V]Int> = xs[l..]
 ```
-<details><summary>Answer</summary>No. It returns a lent slice without <code>lends</code> (R5). Fix: <code>lends [V]Int</code>, or return the range <code>l..</code> and slice at the caller.</details>
+<details><summary>Answer</summary>No. It returns a lent slice without <code>lends</code> (R5). Use <code>lends Slice&lt;[V]Int&gt;</code>, or return the range <code>l..</code> and slice at the caller.</details>
 
 **27.**
 <!-- rejects: E0603 -->
