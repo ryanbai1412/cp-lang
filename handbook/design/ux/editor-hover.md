@@ -91,6 +91,12 @@ head plus as many sections as fit; it never opens taller than what it has to say
 - Section labels are small caps, muted; they are landmarks, not headings to read.
 - Links are the site's link colour and underlined on hover; a linked name inside code keeps its
   syntax colour and gains a dotted underline, so a signature stays readable.
+- **Everything that names something is a link.** No name that has an entry appears as plain
+  text: every type and std name in the signature, the "here" line, the sections and the prose;
+  every field and method row in Returns (to that member); every trait in a bound (to the
+  trait's page); every Related item, recipe and guide; an error code (to its page); and the
+  footer's Docs and Source. The item's own name in its own card is not a link. A click
+  navigates inside the card; Ctrl/Cmd+click opens the docs page.
 - The "here" line is muted, with the solved types in type colour.
 - The facts strip uses three fixed glyphs (cost ⏱, empty ∅, traps ⚠) so the eye finds "traps"
   without reading. A trap that applies to *this call* (see "This use" below) is tinted warning.
@@ -458,6 +464,7 @@ So the largest part of building this hover is writing those facts for std, under
 | H11 | Every public std function has parameter lines, a multi-line example and a `see:` | doc lint (site/R26 extended), gaps listed and only shrinking |
 | H12 | Hover and diagnostic on one name are one card | browser test (example 12) |
 | H13 | Keyboard: Ctrl+K Ctrl+I opens, Esc closes, links reachable by Tab | editor-parity browser test |
+| H15 | In a card, every name that has a reference entry is a link to it (types, std names, members, traits, related items, error codes) | sweep: hover every std name; each code token that resolves to an entry is inside a link |
 | H14 | Hover answers within the latency budget and never flickers on half-typed code | `editor.hover-latency`; browser test typing through a call |
 
 ## Prior art: what we take, what we leave
