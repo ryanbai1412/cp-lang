@@ -602,7 +602,7 @@ core-01/lowercase-const.cp	run	canonical	pass
 core-01/lowercase-const.cp	run	cpp	pass	
 core-01/lowercase-const.cp	run	engine	pass	
 core-01/lowercase-const.cp	run	interp	pass	
-core-01/lowercase-generic-needs-expected-type.cp	check	next	pass	E0806: nothing here says what `T` is in this call of `read` = help: write the type where the value goes, as in `let x: Int = read(..)`
+core-01/lowercase-generic-needs-expected-type.cp	check	next	pass	E0806: cannot infer the type argument `T` for `read` = help: specify `T` explicitly at the call or annotate the result type
 core-01/lowercase-none-is-a-name.cp	check	next	pass	
 core-01/lowercase-none-is-a-name.cp	run	canonical	pass	
 core-01/lowercase-none-is-a-name.cp	run	cpp	pass	
@@ -8911,7 +8911,7 @@ core-10/read-mod-reduces.cp	run	canonical	pass
 core-10/read-mod-reduces.cp	run	cpp	pass	
 core-10/read-mod-reduces.cp	run	engine	pass	
 core-10/read-mod-reduces.cp	run	interp	pass	
-core-10/read-needs-type.cp	check	next	pass	E0806: nothing here says what `T` is in this call of `read` = help: write the type where the value goes, as in `let x: Int = read(..)`
+core-10/read-needs-type.cp	check	next	pass	E0806: cannot infer the type argument `T` for `read` = help: specify `T` explicitly at the call or annotate the result type
 core-10/read-negative-into-range.cp	check	next	pass	
 core-10/read-negative-into-range.cp	run	canonical	pass	
 core-10/read-negative-into-range.cp	run	cpp	pass	
@@ -9820,6 +9820,10 @@ diagnostics/type-of-a-closure-is-not-a-fn-item.cp	check	next	pass	E0324: `type_o
 diagnostics/type-of-an-unknown-name.cp	check	next	pass	E0201: no `mxx` in scope
 diagnostics/type-used-as-a-value.cp	check	next	pass	E0201: `SparseTable` is a type, not a value = help: make a value with its constructor: `SparseTable(..)`
 diagnostics/unary-plus-on-a-string.cp	check	next	pass	E0302: unary `+` needs a number, but `s` is `Str`
+diagnostics/uninferred-associated-result.cp	check	next	pass	E0806: cannot infer the result type of `all` = help: annotate the result type
+diagnostics/uninferred-comb.cp	check	next	pass	E0806: cannot infer the type argument `M` for `Comb` = help: specify `M` in `Comb<M>` or annotate the result type
+diagnostics/uninferred-constructor-argument.cp	check	next	pass	E0806: cannot infer the type argument `V` for `Slot` = help: specify `V` in `Slot<K, V>` or annotate the result type
+diagnostics/uninferred-function-argument.cp	check	next	pass	E0806: cannot infer the type argument `T` for `make` = help: specify `T` explicitly at the call or annotate the result type
 diagnostics/unknown-member-lists-related-first.cp	check	next	pass	E0203: `List<Int>` has no member `max_by` = help: its methods are `argmax`, `max`, `max_count`, `max_k`, `minmax`, `add`, `adjacent`, `adjacent_diff`, `all`, `a
 diagnostics/unknown-type.cp	check	next	pass	E0204: unknown type `DoesNotExist`
 diagnostics/unmet-bound-names-its-parameter.cp	check	next	pass	E0606: `Int` does not implement `Indexed` = help: `directed`'s parameter `edges` is `S`, where `S: Indexed<E, R>`

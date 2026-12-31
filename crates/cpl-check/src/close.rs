@@ -102,19 +102,35 @@ impl Infer<'_> {
         call::only_in_result(self.items, self.rows, f, k)
             || (self.items.f(f).region.is_some() && !call::given(self.items, f).contains(&k))
     }
-    /// `let x = read()` says nothing of what `read`'s `T` is.
     /// What a variable left open at `at` stood for.
     pub(super) fn open_kind(&self, at: &SourceId) -> Option<VarKind> {
         (0..self.b.solver.tys.end())
             .find(|&x| self.b.solver.tys[x].origin.at == *at)
             .map(|x| self.b.solver.tys[x].origin.kind)
     }
+    /// A constructor or static method takes its owner's arguments on the type (R08.2.5).
     pub(super) fn unfixed_targ(&mut self, at: SourceId, f: FnId, k: usize) -> Cause {
         let fd = self.items.f(f);
-        let (name, g) = (fd.name.clone(), self.syms.text(fd.generics[k]).to_string());
-        let text = format!("nothing here says what `{g}` is in this call of `{name}`");
+        let g = self.syms.text(fd.generics[k]);
+        // Associated types and omitted trait arguments are not writable call arguments.
+        if g.contains('.') {
+            let text = format!("cannot infer the result type of `{}`", fd.name);
+            let verdict = Msg::verdict(cpl_diag::codes::INFERENCE_NEEDS_ANNOTATION, text);
+            return self.say(at, verdict, Some("annotate the result type".into()));
+        }
+        let (name, hint) = match fd.owner {
+            Some(Owner::Struct(s)) if k < fd.owner_generics => {
+                let sd = self.items.s(s);
+                let ty = format!("{}<{}>", sd.name, sd.generics.join(", "));
+                (&sd.name, format!("specify `{g}` in `{ty}`"))
+            }
+            Some(Owner::Struct(_) | Owner::Trait(_) | Owner::Impl(_)) | None => {
+                (&fd.name, format!("specify `{g}` explicitly at the call"))
+            }
+        };
+        let text = format!("cannot infer the type argument `{g}` for `{name}`");
         let verdict = Msg::verdict(cpl_diag::codes::INFERENCE_NEEDS_ANNOTATION, text);
-        let help = format!("write the type where the value goes, as in `let x: Int = {name}(..)`");
+        let help = format!("{hint} or annotate the result type");
         self.say(at, verdict, Some(help))
     }
     /// `var xs = []` says nothing of what `xs` holds.
