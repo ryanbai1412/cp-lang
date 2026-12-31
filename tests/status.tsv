@@ -6278,7 +6278,10 @@ core-07/materialize.cp	run	canonical	pass
 core-07/materialize.cp	run	cpp	pass	
 core-07/materialize.cp	run	engine	pass	
 core-07/materialize.cp	run	interp	pass	
-core-07/max-key-is-the-argmax-spelling.cp	check	next	wrong-reject	check: program:5:7: E0203: `Int` has no member `key`
+core-07/max-key-is-the-argmax-spelling.cp	check	next	pass	
+core-07/max-key-is-the-argmax-spelling.cp	run	canonical	pass	
+core-07/max-key-is-the-argmax-spelling.cp	run	engine	pass	
+core-07/max-key-is-the-argmax-spelling.cp	run	interp	pass	
 core-07/min-k-max-k.cp	check	next	pass	
 core-07/min-k-max-k.cp	run	canonical	pass	
 core-07/min-k-max-k.cp	run	cpp	pass	
@@ -6344,8 +6347,9 @@ core-07/range-ends-answer-min-max-count.cp	run	canonical	pass
 core-07/range-ends-answer-min-max-count.cp	run	cpp	pass	
 core-07/range-ends-answer-min-max-count.cp	run	engine	pass	
 core-07/range-ends-answer-min-max-count.cp	run	interp	pass	
-core-07/range-folds-are-ranges-own.cp	check	next	wrong-reject	link: E9999: Raw IR: top level: Seq.min's param 1, a Fn([Int], Int, []), given a Fn([Int], Int, [InstKey { func: Lambda(LambdaId(t18109621114979492067:0:0)), ta
+core-07/range-folds-are-ranges-own.cp	check	next	timeout	the interpreter passed 10 s
 core-07/range-folds-are-ranges-own.cp	run	cpp	timeout	the C++ passed 10 s
+core-07/range-folds-are-ranges-own.cp	run	engine	timeout	the engine passed 10 s
 core-07/range-has-no-source.cp	check	next	pass	E0203: `Range<Int>` has no member `src` = help: its methods are `adjacent`, `adjacent_diff`, `all`, `all_some`, `any`, `argmax`, `argmin`, `at`, `bsearch`, `buc
 core-07/range-in-brackets-help-names-list.cp	check	next	wrong-output	missing ["List(1..=n)"]
 core-07/range-indexed-not-view.cp	check	next	pass	
@@ -6364,12 +6368,15 @@ core-07/range-slice-outside-traps.cp	run	canonical	pass
 core-07/range-slice-outside-traps.cp	run	cpp	pass	
 core-07/range-slice-outside-traps.cp	run	engine	pass	
 core-07/range-slice-outside-traps.cp	run	interp	pass	
-core-07/range-sum-closed-form-exact-near-limit.cp	check	next	wrong-reject	link: E9999: Raw IR: top level: Seq.sum's param 1, a Fn([Int], Int, []), given a Fn([Int], Int, [InstKey { func: Lambda(LambdaId(t18109621114979492067:0:0)), ta
+core-07/range-sum-closed-form-exact-near-limit.cp	check	next	timeout	the interpreter passed 10 s
 core-07/range-sum-closed-form-exact-near-limit.cp	run	cpp	timeout	the C++ passed 10 s
-core-07/range-sum-closed-form-traps-on-overflow.cp	check	next	wrong-reject	link: E9999: Raw IR: top level: Seq.sum's param 1, a Fn([Int], Int, []), given a Fn([Int], Int, [InstKey { func: Lambda(LambdaId(t18109621114979492067:0:0)), ta
+core-07/range-sum-closed-form-exact-near-limit.cp	run	engine	timeout	the engine passed 10 s
+core-07/range-sum-closed-form-traps-on-overflow.cp	check	next	timeout	the interpreter passed 10 s
 core-07/range-sum-closed-form-traps-on-overflow.cp	run	cpp	timeout	the C++ passed 10 s
-core-07/range-sum-is-ranges-own.cp	check	next	wrong-reject	link: E9999: Raw IR: top level: Seq.sum's param 1, a Fn([Int], Int, []), given a Fn([Int], Int, [InstKey { func: Lambda(LambdaId(t18109621114979492067:0:0)), ta
+core-07/range-sum-closed-form-traps-on-overflow.cp	run	engine	timeout	the engine passed 10 s
+core-07/range-sum-is-ranges-own.cp	check	next	timeout	the interpreter passed 10 s
 core-07/range-sum-is-ranges-own.cp	run	cpp	timeout	the C++ passed 10 s
+core-07/range-sum-is-ranges-own.cp	run	engine	timeout	the engine passed 10 s
 core-07/record-literal-compared-takes-other-side-type.cp	check	next	pass	
 core-07/record-literal-compared-takes-other-side-type.cp	run	canonical	pass	
 core-07/record-literal-compared-takes-other-side-type.cp	run	cpp	pass	
@@ -18297,7 +18304,7 @@ std-prefix/scan-sums-are-int.cp	run	engine	pass
 std-prefix/scan-sums-are-int.cp	run	interp	pass	
 std-prefix/scan-walks-its-running-folds.cp	check	next	wrong-reject	check: program:13:19: E0203: `Rev<List<Int>>` has no member `scan`
 std-prefix/was-diff1-names-diff.cp	check	next	pass	E0201: no `Diff1` in scope = help: did you mean `Diff`?
-std-prefix/was-prefix2-names-prefix.cp	check	next	pass	E0204: unknown type `Prefix2`
+std-prefix/was-prefix2-names-prefix.cp	check	next	pass	E0204: unknown type `Prefix2` = help: did you mean `Prefix`?
 std-prefix/word-on-strings-names-the-written-type.cp	check	next	pass	E0606: `Str` does not implement `Summand` = help: a sum of `Str` values needs `+` and a zero to start from
 std-rand/chance-pick.cp	check	next	pass	
 std-rand/chance-pick.cp	run	canonical	pass	
@@ -19568,8 +19575,9 @@ std-seq/seq-u13-sort-order-and-ranks.cp	run	canonical	pass
 std-seq/seq-u13-sort-order-and-ranks.cp	run	cpp	pass	
 std-seq/seq-u13-sort-order-and-ranks.cp	run	engine	pass	
 std-seq/seq-u13-sort-order-and-ranks.cp	run	interp	pass	
-std-seq/seq-u14-windows-and-pairs-cost.cp	check	next	wrong-reject	link: E9999: Raw IR: top level: Seq.sum's param 1, a Fn([Int], Int, []), given a Fn([Int], Int, [InstKey { func: Lambda(LambdaId(t18109621114979492067:0:0)), ta
+std-seq/seq-u14-windows-and-pairs-cost.cp	check	next	timeout	the interpreter passed 10 s
 std-seq/seq-u14-windows-and-pairs-cost.cp	run	cpp	pass	
+std-seq/seq-u14-windows-and-pairs-cost.cp	run	engine	pass	
 std-seq/seq-u14-windows-and-pairs.cp	check	next	pass	
 std-seq/seq-u14-windows-and-pairs.cp	run	canonical	pass	
 std-seq/seq-u14-windows-and-pairs.cp	run	cpp	pass	
@@ -19818,7 +19826,7 @@ std-seq/slice-keys-len-is-empty.cp	run	canonical	pass
 std-seq/slice-keys-len-is-empty.cp	run	cpp	pass	
 std-seq/slice-keys-len-is-empty.cp	run	engine	pass	
 std-seq/slice-keys-len-is-empty.cp	run	interp	pass	
-std-seq/slice-max-optional.cp	check	next	pass	E0302: expected `Int`, found `?Int`
+std-seq/slice-max-optional.cp	check	next	pass	E0302: expected `Int`, found `?Entry<V, Int>`
 std-seq/slice-runs-maximal-minimal.cp	check	next	pass	
 std-seq/slice-runs-maximal-minimal.cp	run	canonical	pass	
 std-seq/slice-runs-maximal-minimal.cp	run	cpp	pass	

@@ -82,8 +82,8 @@ impl<V: Domain> Sized for Perm<V>:
     @get fn len(self) -> Int = V.count
 
 impl<V: Domain> Keyed<V, V> for Perm<V>:
-    fn items(self) -> yields lends(self) (V, V):
-        for v in V: yield (v, self.p[v])
+    fn items(self) -> yields lends(self) Entry<V, V>:
+        for v in V: yield Entry(key: v, val: self.p[v])
 
 impl<V: Domain> Positional<V> for Perm<V>:
     fn nth(self, k: Int) -> V = self.p.nth(k)
@@ -2001,7 +2001,7 @@ impl Show for Entry<K, T: Show>:
 /// (R07.3.2).
 pub trait Keyed<D, T>: Seq<T>:
     /// Walks `(key, x)` in walk order.
-    fn items(self) -> yields lends(self) (D, T)
+    fn items(self) -> yields lends(self) Entry<D, T>
 
 /// A sequence with an \(O(1)\) length (R07.3.3). `domain V = xs` has `xs.len` positions
 /// (R04.2.29).
@@ -2044,8 +2044,8 @@ impl Sized for List<T>:
     @get fn len(self) -> Int = self.len
 
 impl Keyed<Int, T> for List<T>:
-    fn items(self) -> yields lends(self) (Int, T):
-        for i in 0..self.len: yield (i, self[i])
+    fn items(self) -> yields lends(self) Entry<Int, T>:
+        for i in 0..self.len: yield Entry(key: i, val: self[i])
 
 impl Seq<D> for Range<D>:
     fn iter(self) -> yields lends D:
@@ -2076,8 +2076,8 @@ impl Sized for Str:
     @get fn len(self) -> Int = self.len
 
 impl Keyed<Int, Char> for Str:
-    fn items(self) -> yields lends(self) (Int, Char):
-        for i in self.keys: yield (i, self[i])
+    fn items(self) -> yields lends(self) Entry<Int, Char>:
+        for i in self.keys: yield Entry(key: i, val: self[i])
 
 impl Seq<T> for [D]T:
     type Hit = Entry<D, T>
@@ -2106,9 +2106,9 @@ impl<D: Ordered, T> Seq<T> for Prefix<D, T>:
             yield self.through(v)
 
 impl<D: Ordered, T> Keyed<D, T> for Prefix<D, T>:
-    fn items(self) -> yields lends(self) (D, T):
+    fn items(self) -> yields lends(self) Entry<D, T>:
         for v in D:
-            yield (v, self.through(v))
+            yield Entry(key: v, val: self.through(v))
 
 impl<D: Ordered, T> Bidir<T> for Prefix<D, T>:
     fn iter_rev(self) -> yields lends T:
@@ -2202,9 +2202,9 @@ impl Seq<T> for Filtered<S: Seq<T>, T>:
             if p(x): yield x
 
 impl Keyed<D, T> for Filtered<S: Keyed<D, T>, T>:
-    fn items(self) -> yields lends(self) (D, T):
+    fn items(self) -> yields lends(self) Entry<D, T>:
         for (k, x) in src.items:
-            if p(x): yield (k, x)
+            if p(x): yield Entry(key: k, val: x)
 
 impl Bidir<T> for Filtered<S: Bidir<T>, T>:
     fn iter_rev(self) -> yields lends T:
@@ -2245,8 +2245,8 @@ impl Seq<U> for Mapped<S: Seq<T>, T, U>:
         for x in src: yield f(x)
 
 impl Keyed<D, U> for Mapped<S: Keyed<D, T>, T, U>:
-    fn items(self) -> yields lends(self) (D, U):
-        for (k, x) in src.items: yield (k, f(x))
+    fn items(self) -> yields lends(self) Entry<D, U>:
+        for (k, x) in src.items: yield Entry(key: k, val: f(x))
 
 impl Sized for Mapped<S: Sized, T, U>:
     @get fn len(self) -> Int = src.len
@@ -2308,11 +2308,11 @@ impl Seq<(T, U)> for Zipped<A: Seq<T>, B: Positional<U>, T, U>:
             i += 1
 
 impl Keyed<D, (T, U)> for Zipped<A: Keyed<D, T>, B: Positional<U>, T, U>:
-    fn items(self) -> yields lends(self) (D, (T, U)):
+    fn items(self) -> yields lends(self) Entry<D, (T, U)>:
         var i = 0
         for (k, x) in first.items:
             if i == second.len: return
-            yield (k, (x, second.nth(i)))
+            yield Entry(key: k, val: (x, second.nth(i)))
             i += 1
 
 impl Sized for Zipped<A: Sized, B: Positional<U>, T, U>:
@@ -2447,9 +2447,9 @@ impl Keyed<D, T> for Rev<S: Indexed<D, T>>:
     /// order: decreasing key
     /// traps: never
     /// example: `[5, 6, 7].rev.items.collect() == [(2, 7), (1, 6), (0, 5)]`
-    fn items(self) -> yields lends(self) (D, T):
+    fn items(self) -> yields lends(self) Entry<D, T>:
         let s = self.src
-        for k in s.keys.rev: yield (k, s[k])
+        for k in s.keys.rev: yield Entry(key: k, val: s[k])
 
 /// \(O(1)\) to make. The view `s.items`: `(key, element)` pairs in `s`'s order.
 pub struct Items<S>(
@@ -2469,8 +2469,8 @@ impl Sized for Items<S: Sized>:
     @get fn len(self) -> Int = src.len
 
 impl Keyed<D, Entry<D, T>> for Items<S: Indexed<D, T>>:
-    fn items(self) -> yields lends(self) (D, Entry<D, T>) where D: Clone:
-        for (k, x) in src.items: yield (k.clone(), Entry(key: k, val: x))
+    fn items(self) -> yields lends(self) Entry<D, Entry<D, T>> where D: Clone:
+        for (k, x) in src.items: yield Entry(key: k.clone(), val: Entry(key: k, val: x))
 
 impl Bidir<Entry<D, T>> for Items<S: Indexed<D, T>>:
     fn iter_rev(self) -> yields lends(self) Entry<D, T>:
@@ -2603,8 +2603,8 @@ impl<S: Indexed<K, T>, K: Domain, T> Keyed<K, T> for Slice<S>:
     /// order: increasing key
     /// traps: never
     /// example: `[5, 6, 7][1..].items.collect() == [(1, 6), (2, 7)]`
-    fn items(self) -> yields lends(self) (K, T):
-        for i in self.lo..self.hi: yield (self.src.keys.nth(i), self.src.nth(i))
+    fn items(self) -> yields lends(self) Entry<K, T>:
+        for i in self.lo..self.hi: yield Entry(key: self.src.keys.nth(i), val: self.src.nth(i))
 
 impl<S: Indexed<K, T>, K: Domain, T> Bidir<T> for Slice<S>:
     fn iter_rev(self) -> yields lends T:
@@ -2680,8 +2680,8 @@ impl<R: Domain, C: Domain, T> Sized for Row<R, C, T>:
     @get fn len(self) -> Int = C.count
 
 impl<R: Domain, C: Domain, T> Keyed<C, T> for Row<R, C, T>:
-    fn items(self) -> yields lends(self) (C, T):
-        for c in C: yield (c, self.src[self.r, c])
+    fn items(self) -> yields lends(self) Entry<C, T>:
+        for c in C: yield Entry(key: c, val: self.src[self.r, c])
 
 impl<R: Domain, C: Domain, T> Positional<T> for Row<R, C, T>:
     fn nth(self, k: Int) -> lends T = self.src[self.r, C.nth((0..C.count)[k])]
@@ -2726,8 +2726,8 @@ impl<R: Domain, C: Domain, T> Sized for Col<R, C, T>:
     @get fn len(self) -> Int = R.count
 
 impl<R: Domain, C: Domain, T> Keyed<R, T> for Col<R, C, T>:
-    fn items(self) -> yields lends(self) (R, T):
-        for r in R: yield (r, self.src[r, self.c])
+    fn items(self) -> yields lends(self) Entry<R, T>:
+        for r in R: yield Entry(key: r, val: self.src[r, self.c])
 
 impl<R: Domain, C: Domain, T> Positional<T> for Col<R, C, T>:
     fn nth(self, k: Int) -> lends T = self.src[R.nth((0..R.count)[k]), self.c]
@@ -2762,9 +2762,9 @@ impl<R: Domain, C: Domain, T> Sized for Rect<R, C, T>:
     @get fn len(self) -> Int = self.rs.len * self.cs.len
 
 impl<R: Domain, C: Domain, T> Keyed<(R, C), T> for Rect<R, C, T>:
-    fn items(self) -> yields lends(self) ((R, C), T):
+    fn items(self) -> yields lends(self) Entry<(R, C), T>:
         for r in self.rs:
-            for c in self.cs: yield ((r, c), self.src[r, c])
+            for c in self.cs: yield Entry(key: (r, c), val: self.src[r, c])
 
 /// \(O(1)\). `self` keyed by a fresh domain `0..len` of its own (`let t = w.rebase`, keys `t.Idx`),
 /// for 0-based arithmetic on a piece; its keys can't be mixed with the source's.
@@ -2788,8 +2788,8 @@ impl<S: Sized> Sized for Rebased<S>:
     @get fn len(self) -> Int = self.src.len
 
 impl<S: Indexed<K, T>, K: Domain, T> Keyed<Idx, T> for Rebased<S>:
-    fn items(self) -> yields lends(self) (Idx, T):
-        for i in Idx.all: yield (i, self.src.nth(i.ord))
+    fn items(self) -> yields lends(self) Entry<Idx, T>:
+        for i in Idx.all: yield Entry(key: i, val: self.src.nth(i.ord))
 
 impl<S: Indexed<K, T>, K: Domain, T> Bidir<T> for Rebased<S>:
     fn iter_rev(self) -> yields lends T:
@@ -3019,10 +3019,10 @@ impl<S: Seq<T>, I: Positional<K>, T, K> Seq<T> for Keys<S, I, T, K>:
         for x in src: yield x
 
 impl<S: Seq<T>, I: Positional<K>, T, K> Keyed<K, T> for Keys<S, I, T, K>:
-    fn items(self) -> yields lends(self) (K, T):
+    fn items(self) -> yields lends(self) Entry<K, T>:
         var j = 0
         for x in src:
-            yield (keys.nth(j), x)
+            yield Entry(key: keys.nth(j), val: x)
             j += 1
 
 /// The view `keyed(by:)` returns.
@@ -3036,8 +3036,8 @@ impl<S: Seq<T>, T, K> Seq<T> for KeyedBy<S, T, K>:
         for x in src: yield x
 
 impl<S: Seq<T>, T, K> Keyed<K, T> for KeyedBy<S, T, K>:
-    fn items(self) -> yields lends(self) (K, T):
-        for x in src: yield (by(x), x)
+    fn items(self) -> yields lends(self) Entry<K, T>:
+        for x in src: yield Entry(key: by(x), val: x)
 
 /// \(O(1)\) per step. Yield leading elements while `keep(x)` holds, stopping at the first failure.
 ///

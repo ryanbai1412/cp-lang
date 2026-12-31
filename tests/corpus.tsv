@@ -610,8 +610,8 @@ corpus/problems/cf2183h/dream.cp	check	next	reject	E0302: expected `Cut<a range 
 corpus/problems/cf2183h/port.cp	check	next	pass		
 corpus/problems/cf2187a/dream.cp	check	next	pass		
 corpus/problems/cf2187a/port.cp	check	next	pass		
-corpus/problems/cf2187b/dream.cp	check	next	reject	E0606: `Bool` does not implement `Domain`	7 E0503 E0606
-corpus/problems/cf2187b/port.cp	check	next	reject	E0606: `Bool` does not implement `Domain`	6 E0606
+corpus/problems/cf2187b/dream.cp	check	next	reject	E0606: `Bool` does not implement `Domain`	6 E0503 E0606
+corpus/problems/cf2187b/port.cp	check	next	reject	E0606: `Bool` does not implement `Domain`	5 E0606
 corpus/problems/cf2187c/dream.cp	check	next	pass		
 corpus/problems/cf2187c/port.cp	check	next	pass		
 corpus/problems/cf2187d/dream.cp	check	next	reject	E0314: `match` misses _	1 E0314
@@ -1233,7 +1233,7 @@ corpus/problems/sdoi17r2p1/port.cp	check	next	pass
 corpus/problems/sdoi17r2p4/dream.cp	check	next	pass		
 corpus/problems/sdoi17r2p4/port.cp	check	next	pass		
 corpus/problems/shoi15p2/port.cp	check	next	pass		
-corpus/problems/shoi16p1/dream.cp	check	next	reject	E0203: `Reach` has no member `label`	5 E0203 E0302 E0606
+corpus/problems/shoi16p1/dream.cp	check	next	reject	E0203: `Reach` has no member `label`	4 E0203 E0606
 corpus/problems/shoi16p1/port.cp	check	next	pass		
 corpus/problems/shoi16p2/port.cp	check	next	pass		
 corpus/problems/shoi16p3/dream.cp	check	next	reject	E0203: `Others` has no member `label`	5 E0203

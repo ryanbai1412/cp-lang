@@ -62,7 +62,7 @@ fn fits(cap: Int) -> Bool:
         cur += w
     used <= days
 
-let lo = weights.max()!
+let lo: Int = weights.max()!
 let hi = weights.sum()
 let ans = (lo..=hi).first_true(cap => fits(cap))!
 print(ans)

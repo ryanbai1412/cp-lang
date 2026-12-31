@@ -7,7 +7,7 @@ use std.literal.{ListLiteral, Filled}
 use std.ops.Unwrap
 use std.ranges.range_of
 use std.raw.{raw_empty, raw_new, raw_get, raw_set, raw_take, raw_cap, check_key}
-use std.seq.{Seq, IndexGet, IndexMut, IndexedMut, Keyed, Positional, Indexed, Slice, Window}
+use std.seq.{Seq, IndexGet, IndexMut, IndexedMut, Keyed, Positional, Indexed, Slice, Window, Entry}
 
 fn out(text: Raw<Char>, n: Int) = @intrinsic("out")
 fn fail_with(text: Raw<Char>, n: Int) = @intrinsic("fail")
@@ -433,8 +433,8 @@ impl IndexMut<Int, Char> for Str:
         lend mut self.chars.buf[i]
 impl IndexedMut<Int, Char> for Str
 impl<D: Domain, T> Keyed<D, T> for Array<D, T>:
-    fn items(self) -> yields lends(self) (D, T):
-        for i in self.lo..self.hi: yield (D.nth(i), raw_get(self.buf, i))
+    fn items(self) -> yields lends(self) Entry<D, T>:
+        for i in self.lo..self.hi: yield Entry(key: D.nth(i), val: raw_get(self.buf, i))
 impl<D: Domain, T> Positional<T> for Array<D, T>:
     fn nth(self, k: Int) -> lends T uses checks = self.get(D.nth(self.lo + k))
 impl<D: Domain, T> IndexGet<D, T> for Array<D, T>:

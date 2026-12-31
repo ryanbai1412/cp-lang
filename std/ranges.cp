@@ -7,7 +7,7 @@
 use std.ops.{By}
 use std.range.{RealRange}
 use std.raw.{check_key, check_range}
-use std.seq.{IndexGet, Keyed, Positional, Indexed, Seq, Sized, Slice}
+use std.seq.{IndexGet, Keyed, Positional, Indexed, Seq, Sized, Slice, Entry}
 use std.show.{Fmt}
 
 /// `lo..hi by step` as a value: `n` values from `lo`, `step` apart. It walks both ways, and its
@@ -254,8 +254,8 @@ impl<D: Domain> Clone for Range<D>:
 
 /// A range is keyed by its own values, so `(2..5)[3] == 3`, and has no source to lend (R07.2.15).
 impl<D: Domain> Keyed<D, D> for Range<D>:
-    fn items(self) -> yields lends(self) (D, D):
-        for x in self: yield (x, x)
+    fn items(self) -> yields lends(self) Entry<D, D>:
+        for x in self: yield Entry(key: x, val: x)
 impl<D: Domain> Positional<D> for Range<D>:
     fn nth(self, k: Int) -> D uses checks:
         check_key(0 <= k and I128(k) < count_of(self))
