@@ -357,28 +357,6 @@ fn breaks_a_bound_if_expression_at_its_clauses() {
 }
 
 #[test]
-fn keeps_a_long_parameter_attribute_on_its_own_line() {
-    let src = "fn count(
-    self,
-    @reject(when: T = Bool, \"`count()` counts every element, the falses too: the trues are `count(x => x)`\", code: E0303)
-    p: T -> Bool = _ => true,
-) -> Int = 0
-";
-    let want = "fn count(
-    self,
-    @reject(
-        when: T = Bool,
-        \"`count()` counts every element, the falses too: the trues are `count(x => x)`\",
-        code: E0303,
-    )
-    p: T -> Bool = _ => true,
-) -> Int = 0
-";
-    assert_eq!(fmt(src), want);
-    assert_eq!(fmt(want), want);
-}
-
-#[test]
 fn breaks_a_long_condition_before_its_inline_body() {
     let src = "for i in 0..3:
     if aaaaaaaaaaaaaaaaaaaaaaaaaaaaa(a, b) == bbbbbbbbbbbbbbbbbbb and min(a, b) <= q and q <= max(a, b) and min(b, a) <= q: on = true

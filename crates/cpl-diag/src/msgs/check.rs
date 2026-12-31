@@ -181,7 +181,6 @@ super::msgs! {
     WRONG_DOMAIN_IS_INDEXED_BY_INT = WRONG_DOMAIN, "`{}` is indexed by `Int`, but `{}` is {}";
     NEGATIVE_LITERAL_INDEX_KEYS_NEVER_WRAP_SO = NEGATIVE_LITERAL_INDEX, "`{}[-{}]`: keys never wrap, so a negative key is out of range";
     WRONG_ARG_COUNT_A_SORT_TAKES_ITS = WRONG_ARG_COUNT, "a sort takes its key by name: `by: x => ..`";
-    WRONG_ARG_COUNT_COUNT_WITH_NO_TEST = WRONG_ARG_COUNT, "`count()` with no test counts every element, the falses too";
     WRONG_DOMAIN_ZIP_EXPECTS_MATCHING_DOMAINS = WRONG_DOMAIN, "`zip` expects matching domains, but `{}` is indexed by `{}` instead of `{}`";
     BAD_OPERANDS_SUM_ADDS_NUMBERS_NOT = BAD_OPERANDS, "`sum` adds numbers, not {}";
     WRONG_ARG_COUNT_TAKES_2_ARGUMENTS_BUT = WRONG_ARG_COUNT, "`{}` takes 2 arguments, but 1 was given; use `.{}()` on a sequence";

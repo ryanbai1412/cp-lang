@@ -60,8 +60,6 @@ pub(crate) fn check_only(db: &Db, root: &FileId, build: &Build) -> Result<CheckO
         .get::<crate::linked::Top>(&(root.clone(), build.clone()))?
         .0;
     said.extend(staged(Stage::Check, &top.said(judge.as_ref())));
-    let decided = crate::check::top_decided(&keyed, &top.typed.calls);
-    said.extend(staged(Stage::Check, &decided));
     let alone: Vec<ty::FnId> = (d.fns.ids())
         .filter(|&id| d.of_program(d.f(id).module) && crate::answered_alone(&*d, id))
         .collect();

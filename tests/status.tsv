@@ -5680,6 +5680,7 @@ core-06/overloads-by-positional-count-take-both-spellings.cp	run	interp	pass
 core-06/overloads-by-positional-count-that-meet-clash.cp	check	next	pass	E0702: `p` is already a fn; one name is one fn
 core-06/overloads-of-a-name-in-one-program-clash-by-count.cp	check	next	pass	E0702: `gen` is already a fn; one name is one fn
 core-06/overloads-of-a-struct-new-that-meet-clash.cp	check	next	pass	E0702: `new` is already a fn; one name is one fn
+core-06/parameter-decorator.cp	check	next	pass	E0103: expected a parameter without a decorator, found `@`
 core-06/pattern-params.cp	check	next	wrong-reject	check: program:3:35: E0201: no `a` in scope
 core-06/program-fn-shadows-each-std-form-of-its-name.cp	check	next	pass	
 core-06/program-fn-shadows-each-std-form-of-its-name.cp	run	canonical	pass	
@@ -5701,16 +5702,6 @@ core-06/recursion-grows-a-fn-params-closure-set.cp	run	canonical	pass
 core-06/recursion-grows-a-fn-params-closure-set.cp	run	cpp	pass	
 core-06/recursion-grows-a-fn-params-closure-set.cp	run	engine	pass	
 core-06/recursion-grows-a-fn-params-closure-set.cp	run	interp	pass	
-core-06/reject-guards-a-library-default.cp	check	next	pass	E0303: a `Str`'s width is its own question: pass `by:`
-core-06/reject-inherited-by-a-generic-fn.cp	check	next	pass	E0303: `count()` counts every element, the falses too: the trues are `count(x => x)`, every element is `len`
-core-06/reject-inherited-decided-per-call.cp	check	next	pass	
-core-06/reject-inherited-decided-per-call.cp	run	canonical	pass	
-core-06/reject-inherited-decided-per-call.cp	run	cpp	pass	
-core-06/reject-inherited-decided-per-call.cp	run	engine	pass	
-core-06/reject-inherited-decided-per-call.cp	run	interp	pass	
-core-06/reject-inherited-through-two-generic-fns.cp	check	next	pass	E0303: `count()` counts every element, the falses too: the trues are `count(x => x)`, every element is `len`
-core-06/reject-needs-a-default.cp	check	next	pass	E0505: `@reject` guards a parameter's default, and this one has none
-core-06/reject-when-names-type-parameters.cp	check	next	pass	E0505: `@reject` takes `when: T = Type`, each `T` a type parameter of the fn, joined by `and`
 core-06/returned-closure-cannot-capture-a-list-parameter.cp	check	next	pass	E0603: `mk` would return `xs`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
 core-06/returned-closure-copies-a-local-closure.cp	check	next	pass	
 core-06/returned-closure-copies-a-local-closure.cp	run	canonical	pass	
@@ -6014,14 +6005,26 @@ core-07/count-any-all.cp	run	canonical	pass
 core-07/count-any-all.cp	run	cpp	pass	
 core-07/count-any-all.cp	run	engine	pass	
 core-07/count-any-all.cp	run	interp	pass	
-core-07/count-of-bools-free-form.cp	check	next	pass	E0303: `count()` counts every element, the falses too: the trues are `count(x => x)`, every element is `len`
-core-07/count-of-bools-needs-a-predicate.cp	check	next	pass	E0303: `count()` counts every element, the falses too: the trues are `count(x => x)`, every element is `len`
+core-07/count-of-bools-free-form.cp	check	next	pass	
+core-07/count-of-bools-free-form.cp	run	canonical	pass	
+core-07/count-of-bools-free-form.cp	run	cpp	pass	
+core-07/count-of-bools-free-form.cp	run	engine	pass	
+core-07/count-of-bools-free-form.cp	run	interp	pass	
 core-07/count-of-bools-with-predicate.cp	check	next	pass	
 core-07/count-of-bools-with-predicate.cp	run	canonical	pass	
 core-07/count-of-bools-with-predicate.cp	run	cpp	pass	
 core-07/count-of-bools-with-predicate.cp	run	engine	pass	
 core-07/count-of-bools-with-predicate.cp	run	interp	pass	
-core-07/count-with-a-predicate-counts-bools.cp	check	next	bad-header	first line is not `// expect: ...`: // expect: pass
+core-07/count-of-bools.cp	check	next	pass	
+core-07/count-of-bools.cp	run	canonical	pass	
+core-07/count-of-bools.cp	run	cpp	pass	
+core-07/count-of-bools.cp	run	engine	pass	
+core-07/count-of-bools.cp	run	interp	pass	
+core-07/count-with-a-predicate-counts-bools.cp	check	next	pass	
+core-07/count-with-a-predicate-counts-bools.cp	run	canonical	pass	
+core-07/count-with-a-predicate-counts-bools.cp	run	cpp	pass	
+core-07/count-with-a-predicate-counts-bools.cp	run	engine	pass	
+core-07/count-with-a-predicate-counts-bools.cp	run	interp	pass	
 core-07/cut-after-a-key-not-in-the-view-traps.cp	check	next	pass	
 core-07/cut-after-a-key-not-in-the-view-traps.cp	run	canonical	pass	
 core-07/cut-after-a-key-not-in-the-view-traps.cp	run	cpp	pass	

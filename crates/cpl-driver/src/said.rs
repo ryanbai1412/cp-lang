@@ -14,20 +14,6 @@ pub(crate) fn fn_said(
     cycle.into_iter().chain(keyed.expansive(g)).collect()
 }
 
-/// The `@reject`ed defaults body `tf` of `g` decides for its callees. Only a generic call can.
-pub(crate) fn decided(
-    keyed: &dyn check::Keyed,
-    g: ty::FnId,
-    tf: &check::TypedFn,
-) -> Vec<diag::Msg> {
-    if !tf.calls.iter().any(|c| !c.2.is_empty()) {
-        return Vec::new();
-    }
-    keyed
-        .inherited(g)
-        .map_or_else(Vec::new, |i| i.decided.clone())
-}
-
 /// Each of `fns` in `scope`, answered alone and said: its body's errors and what is said of it
 /// beyond them, each once.
 pub(crate) fn said_alone(
@@ -49,7 +35,6 @@ pub(crate) fn said_alone(
         let low = db.get::<linked::Lowered>(&(scope.clone(), build.clone(), true, id))?;
         let more = (a.0.said(judge.as_ref()).into_iter())
             .chain(fn_said(keyed, facts, id))
-            .chain(decided(keyed, id, &a.0.typed))
             .chain(low.map_or_else(Vec::new, |l| l.0.errors.clone()))
             .chain(lends.0.errors.get(&Some(id)).into_iter().flatten().cloned());
         for m in more {

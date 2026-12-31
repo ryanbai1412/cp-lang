@@ -450,7 +450,6 @@ visible!(
 );
 generic!(FnDecl, StructDecl, EnumDecl, TraitDecl, ImplDecl, TypeAlias, AssocType);
 decorated!(
-    Param,
     FnDecl,
     StructDecl,
     EnumDecl,
@@ -568,7 +567,7 @@ impl Arg {
         child(&self.0)
     }
 
-    /// `T, Bool` of `@reject(when: T = Bool)`: each condition's two sides, in order (R06.4.17).
+    /// Types in a type argument such as `T` in the bound `fields(T)`.
     pub fn types(&self) -> impl Iterator<Item = Type> + '_ {
         children(&self.0)
     }

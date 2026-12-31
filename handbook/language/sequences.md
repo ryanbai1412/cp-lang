@@ -206,15 +206,16 @@ The variadic `List(a, b)` lost because `List(xs)` would then mean "copy
 `xs`" or "a list holding `xs`" depending on the argument's type, and the
 literal already says the second.
 
-### Folds are methods; their cost comes from the receiver (decisions 53, 326, 378)
+### Folds are methods; their cost comes from the receiver (decisions 53, 326, 815)
 
 **Chosen.** `xs.sum()`, `xs.max(by: f)`, `xs.fold(op)` are methods
 (decision 53), so completion finds them after a dot. Each fold resolves
 through ordinary method lookup on the receiver, so `Range.sum` is a
 closed form and `(0..3e9).sum()` is \(O(1)\) (decision 486). Folds of a
 possibly empty input return an option (`max() -> ?T`); there are no
-sentinels. `count()` counts elements; `count(p)` counts matches
-(decision 378). Options are named: `max(by: f)`, never `max_by`
+sentinels. `count()` counts every element, including `false`. On
+`[true, false, true]`, `count()` gives 3 and `count(x => x)` gives 2
+(decision 815). Options are named: `max(by: f)`, never `max_by`
 (decision 60); descending order is `sorted(by: x => desc(x))`, with no
 `desc:` flag (decision 366).
 

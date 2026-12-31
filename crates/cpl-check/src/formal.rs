@@ -25,19 +25,10 @@ pub(super) struct Formal<'d> {
     /// Its expression, read in the module and with spans from the item that declares it, and
     /// the types the declaration's type parameters stand for at this call.
     pub default: Option<DefaultAt<'d>>,
-    /// Its default's `@reject`, its `when` types as this call has them (R06.4.17).
-    pub reject: Option<Rejected>,
     /// What a label naming it names: its fn's parameter or its struct's field.
     pub names: Option<Resolution>,
     /// What wants its type, said with a mismatch of its argument.
     pub why: super::why::Why,
-}
-
-/// A `@reject`ed default a call took: the error it is when each type is the one named.
-pub(super) struct Rejected {
-    pub when: Vec<(Ty, Ty)>,
-    pub code: cpl_diag::Code,
-    pub text: String,
 }
 
 /// A default's expression, its module and item, its type parameters' types at the call, and
@@ -69,7 +60,6 @@ impl<'d> Formal<'d> {
             named_only: false,
             variadic: false,
             default: None,
-            reject: None,
             names: None,
         }
     }
@@ -178,13 +168,6 @@ impl Infer<'_> {
                     .and_then(|e| self.bodies.node(e))
                     .and_then(next::Expr::cast)
                     .map(|e| (e, fd.module, fd.item.clone(), named.clone(), owner)),
-                reject: p.reject.as_ref().map(|r| Rejected {
-                    when: (r.when.iter())
-                        .map(|(i, t)| (sub.ty(&Ty::Param(*i)), t.clone()))
-                        .collect(),
-                    code: r.code,
-                    text: r.text.clone(),
-                }),
             })
             .collect()
     }

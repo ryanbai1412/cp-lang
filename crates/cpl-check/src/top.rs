@@ -147,7 +147,6 @@ impl Infer<'_> {
             l.ty = self.zonk_out(&l.ty);
         }
         self.settle_records();
-        self.rejected_defaults();
         for text in self.foreign_text(&format!("const `{}`", k.name)) {
             self.sink.say(Msg::internal(text));
         }
@@ -168,7 +167,6 @@ impl Infer<'_> {
             body,
             ret: ty.clone(),
             region: None,
-            requires: Vec::new(),
             calls: Vec::new(),
             ctx: Vec::new(),
             resolved,

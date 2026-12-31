@@ -47,7 +47,8 @@ fn solve(n: Int, mut seen: [V]Bool; limit: Int = 10) -> ?Int:
   `..xs` make `xs` a tuple; named ones make it a named tuple with those
   fields in written order (`each(sum: +, hi: max)` gets `(sum: +, hi: max)`),
   and one call does not mix the two (decision 324). Options are always
-  named (`by:`, `desc`), never `_by` twins (decision 60). (R06.1.5)
+  named (`by:`, `desc`), never `_by` twins (decision 60). A parameter
+  cannot carry a decorator (E0103). (R06.1.5)
 - No overloading by type: one name, label set and count of positional
   arguments has one generic signature (decision 127). Fns of one name are
   overloads when their required labels (the named-only ones with no
@@ -303,17 +304,6 @@ library or by this spec:
   body, which is what `op` must agree with (std's `@fast(popcount)`). Any
   module may use either, on any number of fns; an `op` the IR does not
   declare is refused when the fn is lowered. (R06.4.12)
-- `@reject(when: T = Type, "<message>", code: C)` before a parameter with a
-  default: a call that takes the default where each `when` type parameter,
-  as the call infers it, is that type is error `C` at the call, with the
-  message; nothing is lowered. A generic fn that takes the default where its
-  own type parameters leave `when` open inherits the rejection: each call to
-  it decides `when` with the call's types, and a generic caller inherits it
-  in turn. `when` is one or more `T = Type`, joined by
-  `and`, each `T` a type parameter of the fn. Any library may guard a default
-  this way (std's `count`, chapter 7). A `@reject` on a parameter with no
-  default, without a message and code, or with any other `when`, and any
-  other decorator on a parameter, is E0505. (R06.4.17)
 - Documented where they act: `@bits` on a field and `@law` (chapter 5),
   `@on_unimplemented`, `@was(..)`, `@aka(..)` and `@stress(kind)` (chapter 12). Any
   other `@name` is E0107, naming the nearest decorator, so no later pass

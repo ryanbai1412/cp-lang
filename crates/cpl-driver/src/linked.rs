@@ -267,8 +267,7 @@ impl Query for Body {
     }
 }
 
-/// `uses(scope, f)`: fn `f`'s own body checked alone, as `requires` reads it: its own open
-/// `@reject` requirements and its generic calls.
+/// The body dependencies for result inference and growing instantiations.
 pub struct Uses;
 impl Query for Uses {
     type Key = (Scope, Build, bool, cpl_ty::ty::FnId);
@@ -289,30 +288,6 @@ impl Query for Uses {
         let hole = |g| cpl_items::views::FnFacts::ret_hole(&d, g);
         let uses = |a: Arc<crate::check::BodyAnswer>| crate::check::Uses::of(*f, &a, &d, &hole);
         Ok(a.map(|a| Shared(Arc::new(uses(a)))))
-    }
-}
-
-/// `requires(scope, f)`: what `f`'s callers decide of the `@reject`ed defaults it takes, its
-/// callees' still open at its type parameters included (R06.4.17). The fns of a call cycle
-/// settle together, as the least fixpoint from none.
-pub struct Requires;
-impl Query for Requires {
-    type Key = (Scope, Build, bool, cpl_ty::ty::FnId);
-    type Value = Shared<crate::check::Inherited>;
-    const NAME: &'static str = "requires";
-    const STAGE: Topic = Topic::Check;
-    fn compute(db: &Computing<Self>, key: &Self::Key) -> Result<Self::Value, DbError> {
-        let Some(uses) = db.get::<Uses>(key)? else {
-            return Ok(Shared(Arc::default()));
-        };
-        let callee = |g| {
-            let got = db.get::<Requires>(&fn_key(db, &key.0, &key.1, key.2, g));
-            got.map_or_else(|_| Vec::new(), |s| s.0.requires.clone())
-        };
-        Ok(Shared(Arc::new(crate::check::inherited(&uses.0, &callee))))
-    }
-    fn bottom(_: &Self::Key) -> Option<Self::Value> {
-        Some(Shared(Arc::default()))
     }
 }
 
@@ -721,9 +696,6 @@ impl crate::check::Keyed for DbKeyed<'_> {
             Err(DbError::Cycle { .. }) => None,
             Err(e) => answered(self.db, Err(e)),
         }
-    }
-    fn inherited(&self, f: cpl_ty::ty::FnId) -> Option<std::sync::Arc<crate::check::Inherited>> {
-        answered(self.db, self.db.get::<Requires>(&self.at(f)).map(Some)).map(|s| s.0)
     }
     fn ret_cycle(&self, f: cpl_ty::ty::FnId) -> Option<cpl_items::diag::Msg> {
         answered(self.db, self.db.get::<RetCycle>(&self.at(f)))

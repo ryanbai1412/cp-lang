@@ -85,11 +85,23 @@ impl Parser<'_> {
     /// `mut` lends the caller's place and `var` owns the argument
     /// (R05.2.3); the two don't combine.
     fn param(&mut self) {
+        // Recover the whole misplaced decorator so its arguments cannot become parameters.
+        while self.at(T::At) && self.nth(1) == T::Ident {
+            self.error_here(codes::EXPECTED_TOKEN, "a parameter without a decorator");
+            self.start(NodeKind::Error);
+            self.bump();
+            self.bump();
+            if self.at(T::LParen) {
+                if let Some(end) = self.nth_closes(0) {
+                    for _ in 0..=end {
+                        self.bump();
+                    }
+                }
+            }
+            self.finish();
+        }
         let start = self.span().start;
         self.start(NodeKind::Param);
-        while self.at(T::At) {
-            self.decorator();
-        }
         if self.word() == Some(W::Lazy) && self.nth(1) == T::Ident {
             self.lazy_param();
         }

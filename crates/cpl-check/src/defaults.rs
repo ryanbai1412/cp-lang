@@ -89,18 +89,8 @@ impl Infer<'_> {
         self.b.shown = shown;
         r
     }
-    /// The argument a call leaves out: its parameter's default, read where declared, after
-    /// the parameter's reject (if any) is owed for the call at `span`.
+    /// An omitted argument takes its default in the declaring module.
     pub(super) fn missing_arg(&mut self, f: &super::formal::Formal, span: Span) -> TArg {
-        if let Some(r) = &f.reject {
-            let at = self.b.item.at(span);
-            let r = super::formal::Rejected {
-                when: r.when.clone(),
-                code: r.code,
-                text: r.text.clone(),
-            };
-            self.b.close.rejects.push((at, r));
-        }
         TArg::Value(match f.default {
             Some((ref e, m, ref item, ref named, owner)) => {
                 if let Some(s) = owner {

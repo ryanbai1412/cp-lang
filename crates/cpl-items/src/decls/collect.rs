@@ -1437,9 +1437,7 @@ pub(super) fn unimplemented(
     }
 }
 
-/// The message and `code:` a library's diagnostic decorator gives, `@on_unimplemented`'s,
-/// `@reject`'s or `@on_destructure`'s, with the last's `fix:`; `@reject`'s `when:` is read
-/// apart (R06.4.17).
+/// Read the message and code of `@on_unimplemented` or `@on_destructure`, and the latter's fix.
 pub(super) fn said(
     item: &ItemId,
     node: &cpl_syntax::ast::Decorator,
@@ -1454,9 +1452,6 @@ pub(super) fn said(
     for a in args {
         let label = a.label().map(|l| l.text().to_string());
         let arg = label.as_deref().map(SaidArg::of);
-        if d == Decorator::Reject && arg == Some(Some(SaidArg::When)) {
-            continue;
-        }
         let value = a.value();
         // A message with a `{T}` hole is parsed into text pieces around it, so it is read whole.
         let text = match &value {

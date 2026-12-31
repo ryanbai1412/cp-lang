@@ -1,7 +1,5 @@
-// expect: E0303
+// expect: ok, output "2 3"
 // rule: 07.9.4
-// has: "len"
-// The free form `count(b)` is the same question as `b.count()`; a generator of tests, `count(x for x in b)`, counts the trues (decision 53).
+// A generator of tests counts the trues. The free form without a test counts all elements.
 let b = [true, false, true]
-print(count(x for x in b))
-print(count(b)) // <- here
+print(count(x for x in b), count(b))

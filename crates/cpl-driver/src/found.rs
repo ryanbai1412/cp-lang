@@ -68,8 +68,6 @@ pub(crate) fn found(
     let t = db.get::<linked::Top>(&(root.clone(), build.typing()))?.0;
     let top_said = t.said(judge.as_ref());
     out.push((Stage::Check, top_said.clone()));
-    let top_decided = check::top_decided(&keyed, &t.typed.calls);
-    out.push((Stage::Check, top_decided.to_vec()));
     let top = db
         .get::<linked::MarkedTop>(&(root.clone(), build.clone()))?
         .0;
@@ -101,7 +99,6 @@ pub(crate) fn found(
     let lent: Vec<diag::Msg> = lends.0.errors.values().flatten().cloned().collect();
     out.push((Stage::Own, lent.to_vec()));
     let clean = parsed && top_said.is_empty() && d.errors.is_empty();
-    let clean = clean && top_decided.is_empty();
     let clean = clean && checked.is_empty() && lowered.is_empty() && lent.is_empty();
     let (linked, reach) = if let Some(events) = link.filter(|_| clean) {
         let trace = cpl_items::views::Marks::role_fns(&*d, decls::Role::Trace);

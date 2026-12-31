@@ -229,8 +229,6 @@ pub struct Param {
     pub variadic: bool,
     /// Read in the fn's module when a call leaves the parameter out (R06.1.5).
     pub default: Option<cpl_base::ids::NodeRef>,
-    /// `@reject(..)`: a call that takes the default where it holds is an error (R06.4.17).
-    pub reject: Option<Reject>,
     /// A jagged parameter's written range, whose ends name earlier parameters (`k: 0..=n`); `ty`
     /// is the range those ends reach. A call checks the argument into it (R06.4.1), as it does
     /// into a written `Str of ".."` or `Str(len: ..)` (R02.3.2).
@@ -333,16 +331,6 @@ pub struct Unimplemented {
     pub help: Option<String>,
     /// `@on_destructure`'s `fix:`: the text written after the call (R02.5.5).
     pub fix: Option<String>,
-}
-
-/// `@reject(when: T = Bool, "..", code: E0303)` on a defaulted parameter: a call that takes the
-/// default where each `when` type parameter is its type is that error, said there (R06.4.17).
-#[derive(Clone, Debug, PartialEq)]
-pub struct Reject {
-    /// Each condition: the fn's type parameter, by index, and the type it is.
-    pub when: Vec<(usize, Ty)>,
-    pub code: cpl_diag::Code,
-    pub text: String,
 }
 
 impl TraitDecl {
@@ -1374,63 +1362,4 @@ enum HiddenOf {
 /// Whether a declaration with these attributes fills role `r`.
 pub(crate) fn form_fills(attrs: &[forms::AttrForm], r: Role) -> bool {
     attrs.iter().any(|x| form_role(x) == Some(r))
-}
-
-/// A parameter's `@reject(when: T = Bool, "..", code: C)` (R06.4.17). Any other decorator on a
-/// parameter, or a `@reject` with no default to guard, no message or code, or a `when` that is
-/// not type parameters equal to types, is E0505.
-fn reject(
-    cx: &mut TyCx,
-    item: &ItemId,
-    p: &forms::ParamForm,
-    errors: &mut Vec<Msg>,
-) -> Option<Reject> {
-    use cpl_syntax::ast::AstNode;
-    use cpl_syntax::grammar::SaidArg;
-    let mut out = None;
-    for x in &p.decorators {
-        let at = item.at(x.syntax().span());
-        let bad = |why: &str| {
-            Msg::at(
-                at.clone(),
-                Msg::verdict(cpl_diag::codes::BAD_LIBRARY_LINT, why.to_string()),
-            )
-        };
-        if x.name().and_then(|n| crate::attrs::Decorator::of(n.text()))
-            != Some(crate::attrs::Decorator::Reject)
-        {
-            errors.push(bad("only `@reject` goes on a parameter"));
-            continue;
-        }
-        let said = collect::said(item, x, crate::attrs::Decorator::Reject, errors);
-        let (mut when, mut typed) = (Vec::new(), true);
-        let args: Vec<_> = x.args().map(|l| l.args().collect()).unwrap_or_default();
-        for a in args
-            .iter()
-            .filter(|a| a.label().and_then(|l| SaidArg::of(l.text())) == Some(SaidArg::When))
-        {
-            let sides: Vec<_> = a.types().collect();
-            typed &= !sides.is_empty() && sides.len() % 2 == 0;
-            for pair in sides.chunks(2) {
-                let [l, r] = pair else { continue };
-                let l = conv_form(cx, &TyForm::Written(l.clone()), errors);
-                let r = conv_form(cx, &TyForm::Written(r.clone()), errors);
-                match l {
-                    Ty::Param(i) => when.push((i, r)),
-                    _ => typed = false,
-                }
-            }
-        }
-        match (said.code, said.help) {
-            _ if p.default.is_none() => {
-                errors.push(bad("`@reject` guards a parameter's default, and this one has none"))
-            }
-            _ if !typed || when.is_empty() => errors.push(bad(
-                "`@reject` takes `when: T = Type`, each `T` a type parameter of the fn, joined by `and`",
-            )),
-            (Some(code), Some(text)) => out = Some(Reject { when, code, text }),
-            _ => errors.push(bad("`@reject` takes a message and `code:` a diagnostic code")),
-        }
-    }
-    out
 }

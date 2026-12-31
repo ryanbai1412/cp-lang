@@ -950,18 +950,6 @@ impl<'a, 'b> Emitter<'a, 'b> {
                 self.flush_pending();
                 self.start_line(inner, false);
             }
-            // An element too long for its line puts each attribute on a
-            // line of its own: `@reject(..)` above the parameter it marks.
-            let mut element: &[Node] = element;
-            let mut prev = self.prev;
-            if inner + self.flat_width(element, &mut prev) + adds_comma as usize > self.width {
-                while let Some(k) = self.attribute_len(element) {
-                    self.seq(&element[..k], inner);
-                    self.flush_pending();
-                    self.start_line(inner, false);
-                    element = &element[k..];
-                }
-            }
             self.tail = adds_comma as usize;
             self.seq(element, inner);
             self.tail = 0;
@@ -985,25 +973,6 @@ impl<'a, 'b> Emitter<'a, 'b> {
             self.pending = Some(comment);
         }
         self.cont = outer_cont;
-    }
-
-    /// The length of the `@name` or `@name(..)` that starts `nodes`, when
-    /// something follows it.
-    fn attribute_len(&self, nodes: &[Node]) -> Option<usize> {
-        let tok = |n: usize| match nodes.get(n) {
-            Some(Node::Tok(i)) => Some(self.toks[*i].kind),
-            _ => None,
-        };
-        if tok(0) != Some(K::At) || tok(1) != Some(K::Ident) {
-            return None;
-        }
-        let k = if matches!(nodes.get(2), Some(Node::Group { open, .. }) if self.toks[*open].kind == K::LParen)
-        {
-            3
-        } else {
-            2
-        };
-        (k < nodes.len()).then_some(k)
     }
 
     /// A list written in rows of several elements, each of which fits on a

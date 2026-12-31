@@ -72,7 +72,7 @@ core-06/gen-struct-own-impl.cp
 core-06/get-no-parens.cp
 core-06/lint-to-drops-a-hole.cp
 core-06/operator-on-a-fn-for-a-trait-operator.cp
-core-06/reject-when-names-type-parameters.cp
+core-06/parameter-decorator.cp
 core-06/value-elif-chain-of-closures-calls-the-picked-one.cp
 core-07/assign-into-range-rejects.cp
 core-07/count-of-bools-free-form.cp

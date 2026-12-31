@@ -62,11 +62,11 @@ mod has_bound;
 mod ifs;
 mod one_bound;
 mod prefix;
-mod requires;
+mod uses;
 mod walk;
 pub use free::{free_vars, group_free};
 pub use growing::{growing, Grows};
-pub use requires::{inherited, ret_cycle, Inherited, Uses};
+pub use uses::{ret_cycle, Uses};
 mod answers;
 pub use answers::has_body;
 mod cell;
@@ -372,10 +372,8 @@ pub struct TypedFn {
     pub ret: Ty,
     /// What it yields or lends, with the sets its body gives a fn-typed result.
     pub region: Option<(bool, Ty)>,
-    /// What each call must meet, over its own type parameters, that its body could not decide.
-    pub requires: Vec<Requirement>,
-    /// Each call the body makes: where, the callee, its type arguments.
-    pub calls: Vec<(SourceId, FnId, Vec<Ty>)>,
+    /// Direct calls used by reachability and inferred-result cycle checks.
+    pub calls: Vec<(SourceId, FnId)>,
     /// For a context copy: the values it is checked under, by context key and field, in
     /// that order (R09.1.4); empty for the fn itself.
     pub ctx: Vec<CtxSetting>,
@@ -385,18 +383,6 @@ pub struct TypedFn {
     pub scopes: Vec<Scoped>,
 }
 
-/// What a generic fn's body asks of its type parameters and leaves to each call to decide.
-#[derive(Clone, Debug, PartialEq)]
-pub enum Requirement {
-    /// A `@reject`ed default the body takes (`origin`): a call where every `when` type is
-    /// the one named is that error (R06.4.17).
-    Rejected {
-        when: Vec<(Ty, Ty)>,
-        code: cpl_diag::Code,
-        text: String,
-        origin: SourceId,
-    },
-}
 #[derive(Clone, PartialEq)]
 pub struct LambdaInfo {
     pub params: Vec<Ty>,
@@ -619,11 +605,8 @@ struct Close {
     /// Types whose variables still open at the end take `Int`, as a literal does (R08.2.11): an
     /// omitted defaulted argument's parameter type, and a lambda's unwritten parameter's.
     default_int: Vec<Ty>,
-    /// Each call that took a `@reject`ed default, by where it is: an error once the types it
-    /// names are known to hold (R06.4.17).
-    rejects: Vec<(SourceId, formal::Rejected)>,
-    /// Each call zonked so far: where, the callee, its type arguments.
-    calls: Vec<(SourceId, FnId, Vec<Ty>)>,
+    /// The source and target of each call zonked so far.
+    calls: Vec<(SourceId, FnId)>,
     /// The bounds an `if T: Tr:` branch around this point has tested, of `T`'s parameter.
     assumed: Vec<(usize, TraitRef)>,
 }
@@ -750,14 +733,6 @@ pub trait Cx<'a> {
     fn bodies(&self) -> &'a dyn views::Bodies;
     fn consts(&self) -> &'a dyn Consts;
     fn keyed(&self) -> &'a dyn Keyed;
-}
-
-/// What the top level's calls decide of the `@reject`ed defaults their callees take
-/// (R06.4.17), read from the callees' answers: said by the reader of the top answer, so that
-/// answer reads no body's, and no body read inside it reads the top level back.
-pub fn top_decided(keyed: &dyn Keyed, calls: &[(SourceId, FnId, Vec<Ty>)]) -> Vec<Msg> {
-    let requires = |f: FnId| (keyed.inherited(f)).map_or(Vec::new(), |i| i.requires.clone());
-    requires::decided_at_top(calls, &requires)
 }
 
 pub use answers::Keyed;
@@ -986,8 +961,7 @@ impl<'a> Checker<'a> {
         self.values.push(at);
     }
 
-    /// The top level's answer: `main` as a body, its locals the globals (each `binds` the
-    /// top-level value it holds), its calls those `top_decided` reads.
+    /// The top level as a body, with one local for each global.
     pub fn finish(self) -> BodyAnswer {
         self.finished().0
     }
@@ -1217,7 +1191,6 @@ impl<'a> Checker<'a> {
             }
             cx.zonk_stmt(s);
         }
-        cx.rejected_defaults();
         let mut globals = cx.tops.globals.clone();
         for g in &mut globals {
             g.ty = cx.written(|cx, z| cx.zonk_in(&g.ty, z));
@@ -1251,7 +1224,6 @@ impl<'a> Checker<'a> {
             },
             ret: Ty::Unit,
             region: None,
-            requires: Vec::new(),
             calls: cx.b.close.calls.clone(),
             ctx: Vec::new(),
             resolved: cx.resolved_since(0),
@@ -1623,7 +1595,6 @@ impl<'a> Infer<'a> {
             body,
             ret,
             region: self.b.env.region.take(),
-            requires: Vec::new(),
             calls: Vec::new(),
             ctx: Vec::new(),
             resolved: Vec::new(),
@@ -1633,7 +1604,6 @@ impl<'a> Infer<'a> {
         self.zonk_fn(&mut out);
         self.settle_records();
         self.unexplained_errors(&out.locals);
-        out.requires = self.rejected_defaults();
         out.calls = self.b.close.calls.split_off(calls0);
         for text in self.foreign_text(&format!("`{}`", f.name)) {
             self.sink
