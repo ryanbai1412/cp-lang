@@ -143,8 +143,10 @@ impl<'a> Shows<'a> {
         let (title, docs) = self.written(&decl.span);
         let generics = decl.generics.iter().map(|g| self.d.text(*g));
         let ty = (!targs.is_empty() && targs.len() == decl.generics.len()).then(|| {
-            let ts = generics
-                .zip(targs)
+            // A bound's implicit parameters (`g.impl`, `g.impl.Arc`) are how the checker
+            // solved the call, not what the reader wrote; hover shows the written ones.
+            let ts = (generics.zip(targs))
+                .filter(|(g, _)| !g.contains('.'))
                 .map(|(g, t)| format!("{g} := {}", self.text(t)));
             ts.collect::<Vec<_>>().join(", ")
         });

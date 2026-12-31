@@ -182,6 +182,16 @@
    "evidence": "search 'grid bfs' lands on std/grid's module intro",
    "status": "fixed",
    "fix": "guides/recipes: whole programs the gate runs on their input; search-tasks rows for grid bfs and topo with a cycle check"
+  },
+  {
+   "id": "hover-no-example",
+   "surface": "editor",
+   "cause": "explain",
+   "kind": "hesitation",
+   "summary": "hover and completion show a std item's prose and raw fact lines (cost: \\(O(n + m)\\), the solver's g.impl := ... types) but no example; /play's hover shows no example at all",
+   "evidence": "cpl lsp hover on topo(g); /play hover on topo",
+   "status": "fixed",
+   "fix": "cpl_ide::plain::hover lays every hover, completion and signature doc out as a reference entry: prose, the first example as code (expr  // value), then the facts in plain math; gen-ref writes /play's std hover in the same order; hover drops a bound's implicit parameters"
   }
  ]
 }

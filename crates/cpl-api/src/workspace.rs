@@ -488,7 +488,7 @@ impl<'a> FileApi<'a> {
             range: n.at,
             title: shown.title.clone(),
             ty: shown.ty.clone(),
-            docs: shown.docs.clone(),
+            docs: shown.docs.as_deref().map(cpl_ide::plain::hover),
             notes: Vec::new(),
             decl: self.declaration_at(at)?,
         }))

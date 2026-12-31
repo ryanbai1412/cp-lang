@@ -122,6 +122,7 @@ function ownDoc(item, parentDoc) {
   };
 }
 const factOrder = ['cost', 'traps', 'empty', 'ties', 'order'];
+const hoverOrder = ['cost', 'empty', 'traps', 'ties', 'order'];
 
 // Each `example:` line becomes a program: the module's import and the setup
 // its type's examples share (collapsed), then its own statements and
@@ -271,7 +272,11 @@ function renderItem(item, level, prefix, parentDoc, index, module, ctx, shared =
   const name = prefix ? `${prefix}.${item.name}` : item.name;
   const { facts, examples, prose } = ownDoc(item, parentDoc);
   const plain = (text, cost = false) => linked(plainSpans(texSpans(text, { legacyCost: cost })), item.links ?? []);
-  const hover = [prose && plain(prose), ...facts.map(([k, v]) => `${k}: ${plain(v, k === 'cost')}`)].filter(Boolean).join('\n\n');
+  // The order of cpl_ide::plain::hover: prose, the first example as code, then the facts.
+  const first = examples.find((e) => e.code !== null);
+  const shown = first && ['```cpl', ...first.setup, first.value ? `${first.expr}  // ${first.value}` : first.expr, '```'].join('\n');
+  const hoverFacts = [...facts].sort(([a], [b]) => hoverOrder.indexOf(a) - hoverOrder.indexOf(b));
+  const hover = [prose && plain(prose), shown, ...hoverFacts.map(([k, v]) => `${k}: ${plain(v, k === 'cost')}`)].filter(Boolean).join('\n\n');
   ctx.anchors.push([module, item.line, slug(name), hover]);
   // site/R4 (handbook/guidelines/site-checklist.md): an entry is a highlighted
   // signature, a parameter table, prose, then labelled rows; never one blob.

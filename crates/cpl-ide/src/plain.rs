@@ -2,6 +2,39 @@
 //! terminal. Math written `\( O(n \log n) \)` becomes `O(n log n)`, and an
 //! intra-doc link [`up`] or [`text`](Rooted.up) becomes the code `up`.
 
+/// A doc as hover and completion show it, in a reference entry's order: the prose, the
+/// first one-line example as code (`expr  // value`), then the facts, math as plain text.
+pub fn hover(doc: &str) -> String {
+    let d = cpl_syntax::doc::DocText::parse(doc);
+    let mut parts = Vec::new();
+    if !d.prose.is_empty() {
+        parts.push(text(&d.prose));
+    }
+    if let Some(e) = (d.examples.iter()).find(|e| e.code.is_some() && !e.block) {
+        let (mut lines, expr, value) = e.claim();
+        lines.push(match value {
+            Some(v) => format!("{expr}  // {v}"),
+            None => expr,
+        });
+        parts.push(format!("```cpl\n{}\n```", lines.join("\n")));
+    }
+    let f = &d.facts;
+    let facts = [
+        ("cost", &f.cost),
+        ("empty", &f.empty),
+        ("traps", &f.traps),
+        ("ties", &f.ties),
+        ("order", &f.order),
+    ];
+    let facts: Vec<String> = (facts.iter())
+        .filter_map(|(label, v)| Some(format!("{label}: {}", text(v.as_deref()?))))
+        .collect();
+    if !facts.is_empty() {
+        parts.extend(facts);
+    }
+    parts.join("\n\n")
+}
+
 /// `doc` with its math in plain Unicode and its intra-doc links as code.
 pub fn text(doc: &str) -> String {
     let mut out = String::with_capacity(doc.len());
@@ -143,6 +176,15 @@ fn superscript(c: char) -> Option<char> {
 #[cfg(test)]
 mod tests {
     use super::{math, text};
+
+    #[test]
+    fn hover_puts_the_example_before_the_facts() {
+        let doc = "Sorts.\n\ncost: \\(O(n \\log n)\\)\ntraps: never\nexample: `var a = [2, 1]; a.sort(); a == [1, 2]`";
+        assert_eq!(
+            super::hover(doc),
+            "Sorts.\n\n```cpl\nvar a = [2, 1]\na.sort()\na  // [1, 2]\n```\n\ncost: O(n log n)\n\ntraps: never"
+        );
+    }
 
     #[test]
     fn doc_text_turns_math_to_unicode_and_links_to_code() {

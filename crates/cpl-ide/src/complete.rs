@@ -336,7 +336,9 @@ pub(crate) fn ranked(text: &str, range: Span, candidates: Vec<Candidate<'_>>) ->
             edits: (c.import.iter())
                 .map(|m| cpl_diag::use_edit(text, m, c.name))
                 .collect(),
-            docs: c.shown.and_then(|s| s.docs.clone()),
+            docs: c
+                .shown
+                .and_then(|s| s.docs.as_deref().map(crate::plain::hover)),
             sort,
         })
         .collect();

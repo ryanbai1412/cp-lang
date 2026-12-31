@@ -77,7 +77,7 @@ fn signature(call: &crate::call::CallAt, shown: &host::Shown) -> Option<(Signatu
     let signature = Signature {
         label,
         params,
-        docs: shown.docs.clone(),
+        docs: shown.docs.as_deref().map(crate::plain::hover),
         active_param: active.map(|a| a as u32),
     };
     Some((signature, takes))
