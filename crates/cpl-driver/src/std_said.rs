@@ -120,6 +120,7 @@ fn std_group_said(
     let fns = (d.fns.ids())
         .filter(|&id| at.contains(&d.f(id).module))
         .collect();
+    let bodies = crate::check_cx::DbBodies::new(db, &linked::Scope::Std);
     let said = match said::said_alone(db, (&linked::Scope::Std, &build), &*d, &*d, &keyed, fns) {
         Ok(said) => said,
         Err(e) => return (Vec::new(), vec![Diag::internal(&e)]),
@@ -127,7 +128,7 @@ fn std_group_said(
     let mut t = checker(
         crate::CheckCx {
             d: &d,
-            bodies: &loaded,
+            bodies: &bodies,
             consts: &values,
             keyed: &keyed,
         },
@@ -167,10 +168,10 @@ fn std_unchecked_in(
     judge: Option<&Judge>,
     checks: Checks,
 ) -> Vec<Diag> {
-    let loaded = match db.set::<Source>(root.clone(), format!("use {m}\n").into()) {
-        Ok(()) => crate::front::load(db, root),
-        Err(e) => return vec![Diag::internal(&e)],
-    };
+    if let Err(e) = db.set::<Source>(root.clone(), format!("use {m}\n").into()) {
+        return vec![Diag::internal(&e)];
+    }
+    let loaded = crate::front::load(db, root);
     let d = match db.get::<linked::Declared>(root) {
         Ok(d) => d.0,
         Err(e) => return vec![Diag::internal(&e)],
@@ -182,6 +183,7 @@ fn std_unchecked_in(
     let keyed = linked::DbKeyed::program(db, root, &build);
     let values = keyed.values();
     let scope = linked::Scope::Program(root.clone());
+    let bodies = crate::check_cx::DbBodies::new(db, &scope);
     let fns = (d.fns.ids())
         .filter(|&id| at == Some(d.f(id).module))
         .collect();
@@ -192,7 +194,7 @@ fn std_unchecked_in(
     let mut t = checker(
         crate::CheckCx {
             d: &d,
-            bodies: &*loaded,
+            bodies: &bodies,
             consts: &values,
             keyed: &keyed,
         },

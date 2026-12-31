@@ -819,8 +819,9 @@ pub(crate) fn units(
             || f.found.written.iter().any(|w| w.key == k);
         (Some(fd.name.clone()), fn_extent(db, &fd.span), lowered)
     });
+    let bodies = check_cx::DbBodies::new(db, &linked::Scope::Program(root.clone()));
     let statements = (f.found.d.statements.iter())
-        .filter_map(|id| Some((id.clone(), cpl_items::views::Bodies::item(&*f.loaded, id)?)))
+        .filter_map(|id| Some((id.clone(), cpl_items::views::Bodies::item(&bodies, id)?)))
         .map(|(off, s)| {
             let span = off.at(cpl_syntax::ast::AstNode::syntax(&s).span());
             (

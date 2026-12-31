@@ -335,27 +335,6 @@ impl cpl_base::show::Show for StdComponent {
     }
 }
 
-impl crate::views::Bodies for Loaded {
-    fn item(&self, id: &cpl_base::ids::ItemId) -> Option<cpl_syntax::ast::Item> {
-        (self.modules.iter())
-            .filter(|m| m.name == *id.module)
-            .flat_map(|m| m.items.iter())
-            .find(|i| i.id == *id)
-            .map(|i| i.item.clone())
-    }
-    fn source(&self, at: &cpl_base::ids::SourceId) -> &Text {
-        self.text_of(at)
-    }
-    fn file_items(&self, id: &cpl_base::ids::ItemId) -> Vec<(cpl_base::ids::ItemId, bool)> {
-        (self.modules.iter())
-            .filter(|m| m.name == *id.module)
-            .flat_map(|m| m.items.iter())
-            .filter(|i| i.id.file == id.file)
-            .map(|i| (i.id.clone(), i.item.multitest().is_some()))
-            .collect()
-    }
-}
-
 /// `use std.` with nothing after its last `.`: a path still being written, which names no
 /// module to load or import from (scenario S19).
 pub(crate) fn cut_short(u: &ast::UseDecl) -> bool {

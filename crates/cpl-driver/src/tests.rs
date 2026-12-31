@@ -608,56 +608,6 @@ fn types_told_apart_by_domains_share_a_representation() {
     assert_eq!(c.prog.rep(ss[0]), c.prog.rep(ss[1]), "{:?}", c.prog.shares);
 }
 
-/// A body an edit leaves alone checks to the same typed body, with the lambdas and set calls
-/// it makes keeping their ids: each is named by the body that makes it. The edit changes the
-/// body's length; spans count from each item's start, and a blank line parts items.
-#[test]
-fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
-    let typed = |src: &str| {
-        let (db, root) = alone(src, &Roots::std());
-        let loaded = crate::front::load(&db, &root);
-        let d = decls::collect(
-            &db.get::<crate::front::StdDecls>(&()).unwrap().0,
-            &loaded.modules,
-            &loaded.seen,
-            &loaded.prelude,
-        );
-        let build = Build::program(None, Checks::CHECKED);
-        let keyed = crate::linked::DbKeyed::program(&db, &root, &build);
-        let values = keyed.values();
-        let t = checker(
-            crate::CheckCx {
-                d: &d,
-                bodies: &*loaded,
-                consts: &values,
-                keyed: &keyed,
-            },
-            build,
-            Some(crate::Seed { top: &d.statements }),
-        )
-        .finish();
-        assert!(t.msgs.is_empty(), "{:?}", t.msgs);
-        let bodies: std::collections::HashMap<String, String> = (d.fns.ids())
-            .filter(|id| ["apply_twice", "left", "edited", "right"].contains(&&*d.f(*id).name))
-            .filter_map(|id| answered(&db, &root, id).map(|f| (id, f)))
-            .map(|(id, f)| (d.f(id).name.clone(), format!("{:?}", (&f.body, &f.ret))))
-            .collect();
-        bodies
-    };
-    let program = |b: &str| {
-        format!(
-            "fn apply_twice(f: (Int) -> Int, x: Int) -> Int = f(f(x))\n\nfn left(n: Int) -> Int = apply_twice((y) => y + n, 1)\n\nfn edited(n: Int) -> Int:\n    let g = (y: Int) => y + 1\n{b}\n\nfn right(n: Int) -> Int = apply_twice((y) => y * n, 2)\n\nprint(left(1), edited(2), right(3))\n"
-        )
-    };
-    let after = program("    g(n) * apply_twice((z) => z, 2) + 100");
-    let was = typed(&program("    g(n) * 2"));
-    let now = typed(&after);
-    for f in ["apply_twice", "left", "right"] {
-        assert_eq!(was[f], now[f], "{f}");
-    }
-    assert_ne!(was["edited"], now["edited"]);
-}
-
 /// A body's ranges keep the ids an earlier check gave them under where the body is written,
 /// not its `FnId`: a fn added before them renumbers every `FnId` and moves none of them.
 #[test]
@@ -665,6 +615,8 @@ fn a_fn_added_before_others_leaves_their_range_ids() {
     let ranges = |src: &str| {
         let (db, root) = alone(src, &Roots::std());
         let loaded = crate::front::load(&db, &root);
+        let bodies =
+            crate::check_cx::DbBodies::new(&db, &crate::linked::Scope::Program(root.clone()));
         let d = decls::collect(
             &db.get::<crate::front::StdDecls>(&()).unwrap().0,
             &loaded.modules,
@@ -677,7 +629,7 @@ fn a_fn_added_before_others_leaves_their_range_ids() {
         let t = checker(
             crate::CheckCx {
                 d: &d,
-                bodies: &*loaded,
+                bodies: &bodies,
                 consts: &values,
                 keyed: &keyed,
             },
@@ -722,6 +674,8 @@ fn a_body_adding_to_a_global_set_leaves_its_readers_typed_the_same() {
     let top = |src: &str| {
         let (db, root) = alone(src, &Roots::std());
         let loaded = crate::front::load(&db, &root);
+        let bodies =
+            crate::check_cx::DbBodies::new(&db, &crate::linked::Scope::Program(root.clone()));
         let d = decls::collect(
             &db.get::<crate::front::StdDecls>(&()).unwrap().0,
             &loaded.modules,
@@ -734,7 +688,7 @@ fn a_body_adding_to_a_global_set_leaves_its_readers_typed_the_same() {
         let t = checker(
             crate::CheckCx {
                 d: &d,
-                bodies: &*loaded,
+                bodies: &bodies,
                 consts: &values,
                 keyed: &keyed,
             },
@@ -1188,6 +1142,7 @@ fn each_body_answered_alone_is_its_answer_in_the_whole_program() {
     let src = "use std.geometry.{PI}\nvar v = []\nv.push(3)\nfn a() -> Int = b() + 1\nfn b() -> Int = v[0] + 1\nfn c(n: Int) -> Int = a() * n\nfn d() -> F64 = PI * 2.0\nfn e() -> Int = [1, 2].map(x => x + 1)[0]\nfn f() -> Int = [3].map(y => y * a())[0]\nstruct S<P>:\n    pub at: [P]Int\nfn make(k: Int) -> S<_>:\n    domain P = 0..k\n    S<P>([P] p => p.ord * 2)\nfn g() -> Int = make(3).at.len\nprint(c(2), e(), f(), d(), g())\n";
     let (db, root) = alone(src, &Roots::std());
     let loaded = crate::front::load(&db, &root);
+    let bodies = crate::check_cx::DbBodies::new(&db, &crate::linked::Scope::Program(root.clone()));
     let d = decls::collect(
         &db.get::<crate::front::StdDecls>(&()).unwrap().0,
         &loaded.modules,
@@ -1203,7 +1158,7 @@ fn each_body_answered_alone_is_its_answer_in_the_whole_program() {
     let whole = checker(
         crate::CheckCx {
             d: &d,
-            bodies: &*loaded,
+            bodies: &bodies,
             consts: &values,
             keyed: &keyed,
         },

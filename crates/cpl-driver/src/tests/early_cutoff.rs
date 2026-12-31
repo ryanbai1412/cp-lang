@@ -535,3 +535,55 @@ fn a_second_program_checks_no_std_body_again() {
     let test = compiled("b.cp", src, Entry::Test("t".into()));
     assert!(test <= 3, "its test build checked {test} bodies");
 }
+
+/// A body an edit leaves alone checks to the same typed body, with the lambdas and set calls
+/// it makes keeping their ids: each is named by the body that makes it. The edit changes the
+/// body's length; spans count from each item's start, and a blank line parts items.
+#[test]
+fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
+    let typed = |src: &str| {
+        let (db, root) = alone(src, &Roots::std());
+        let loaded = crate::front::load(&db, &root);
+        let bodies =
+            crate::check_cx::DbBodies::new(&db, &crate::linked::Scope::Program(root.clone()));
+        let d = decls::collect(
+            &db.get::<crate::front::StdDecls>(&()).unwrap().0,
+            &loaded.modules,
+            &loaded.seen,
+            &loaded.prelude,
+        );
+        let build = Build::program(None, Checks::CHECKED);
+        let keyed = crate::linked::DbKeyed::program(&db, &root, &build);
+        let values = keyed.values();
+        let t = checker(
+            crate::CheckCx {
+                d: &d,
+                bodies: &bodies,
+                consts: &values,
+                keyed: &keyed,
+            },
+            build,
+            Some(crate::Seed { top: &d.statements }),
+        )
+        .finish();
+        assert!(t.msgs.is_empty(), "{:?}", t.msgs);
+        let bodies: std::collections::HashMap<String, String> = (d.fns.ids())
+            .filter(|id| ["apply_twice", "left", "edited", "right"].contains(&&*d.f(*id).name))
+            .filter_map(|id| answered(&db, &root, id).map(|f| (id, f)))
+            .map(|(id, f)| (d.f(id).name.clone(), format!("{:?}", (&f.body, &f.ret))))
+            .collect();
+        bodies
+    };
+    let program = |b: &str| {
+        format!(
+            "fn apply_twice(f: (Int) -> Int, x: Int) -> Int = f(f(x))\n\nfn left(n: Int) -> Int = apply_twice((y) => y + n, 1)\n\nfn edited(n: Int) -> Int:\n    let g = (y: Int) => y + 1\n{b}\n\nfn right(n: Int) -> Int = apply_twice((y) => y * n, 2)\n\nprint(left(1), edited(2), right(3))\n"
+        )
+    };
+    let after = program("    g(n) * apply_twice((z) => z, 2) + 100");
+    let was = typed(&program("    g(n) * 2"));
+    let now = typed(&after);
+    for f in ["apply_twice", "left", "right"] {
+        assert_eq!(was[f], now[f], "{f}");
+    }
+    assert_ne!(was["edited"], now["edited"]);
+}

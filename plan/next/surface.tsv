@@ -321,7 +321,7 @@ crates/cpl-driver/src/linked.rs	struct Tops
 crates/cpl-driver/src/linked.rs	struct Uses
 crates/cpl-driver/src/linked.rs	use const_queries::{ConstAt, ConstBatch, ConstReads, ConstValue}
 crates/cpl-driver/src/linked.rs	use cpl_db::db::Shared
-crates/cpl-driver/src/linked.rs	use crate::front::queries::{declared, loaded, Declared, Scope, StdDeclared}
+crates/cpl-driver/src/linked.rs	use crate::front::queries::{declared, Declared, Scope, StdDeclared}
 crates/cpl-driver/src/linked.rs	use lowered::*
 crates/cpl-driver/src/linked.rs	use own_check::{OwnCheck, OwnErrors}
 crates/cpl-driver/src/linked/const_queries.rs	struct ConstAt

@@ -39,7 +39,7 @@ pub struct BuildKey {
     pub opt_limit: Option<usize>,
 }
 
-pub use crate::front::queries::{declared, loaded, Declared, Scope, StdDeclared};
+pub use crate::front::queries::{declared, Declared, Scope, StdDeclared};
 pub use cpl_db::db::Shared;
 
 /// A built program, or every diagnostic that stops it, in layer order. Two builds are the
