@@ -2,26 +2,13 @@
 //! bounds and methods, checked against the impls already made (R08.1).
 use super::build::SigCx;
 use super::forms::{FnForm, Form, ImplForm, TyForm};
+use super::impl_fns::{impl_fns, ImplAt, TraitSig};
 use super::range_impl::{at_every_range, range_params};
 use super::tyconv::{self, conv_form, trait_ref, TyCx};
 use super::Impls;
 use super::*;
 use crate::sym::Added;
 use cpl_base::ids::ItemId;
-
-/// The trait's signature for an impl's fn, in the impl's terms: what an untyped parameter or a
-/// missing result means (R08.1.2).
-pub(super) struct TraitSig {
-    pub(super) self_mode: SelfMode,
-    pub(super) params: Vec<Ty>,
-    pub(super) ret: Ty,
-    /// The trait fn's own set parameters, the impl's fn's after the impl's.
-    pub(super) sets: usize,
-    /// The trait fn's result slots, which `ret` names.
-    pub(super) ret_sets: usize,
-    /// What the trait fn's result lends, which an impl's fn writing no result keeps.
-    pub(super) lends: Option<Vec<usize>>,
-}
 
 /// What became of an impl: made, refused or reported, or waiting on its fields' impls.
 pub(super) enum Made {
@@ -456,39 +443,18 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
             (&mut missing, &mut placed),
         );
     }
-    let mut methods = crate::sym::SymMap::default();
-    for m in form.methods.iter().chain(&filled) {
-        let sig = d.traits[tref.tr].methods.get(&m.name).map(|&tm| {
-            let td = d.f(tm);
-            let tys = in_impl_terms(td, &for_, &tref.args, generics.len());
-            let sets: Vec<SetTy> = (0..td.n_sets).map(|j| SetTy::Param(n_sets + j)).collect();
-            let sub = Subst {
-                tys: &tys,
-                sets: &sets,
-            };
-            TraitSig {
-                sets: td.n_sets,
-                self_mode: td.self_mode,
-                params: td.params.iter().map(|p| sub.ty(&p.ty)).collect(),
-                ret: sub.ty(&td.ret),
-                ret_sets: td.n_ret_sets,
-                lends: td.lends.clone(),
-            }
-        });
-        let within = Within {
-            owner: Some(Owner::Impl(id)),
-            generics: &generics,
-            sets: n_sets,
-            self_ty: Some(for_.clone()),
-            sig,
-        };
-        let fid = push_fn(d, mid, item.clone(), m, within);
-        // The impl's parameters come first in each method's, with its bounds.
-        d.fns[fid].bounds.extend(fn_bounds.iter().cloned());
-        d.fns[fid].implied.extend(implied.iter().cloned());
-        d.fns[fid].field_bounds.extend(ifields.iter().cloned());
-        methods.insert(m.name, fid);
-    }
+    let at_impl = ImplAt {
+        id,
+        tref: &tref,
+        for_: &for_,
+        generics: &generics,
+        n_sets,
+    };
+    let mut io = d.item_out(item);
+    let fns = impl_fns(d, &mut io, mid, at_impl, form.methods.iter().chain(&filled));
+    let made = io.into_made();
+    d.absorb_item(item, made);
+    let methods = d.absorb_impl_fns(fns, &fn_bounds, &implied, &ifields);
     let code = cpl_diag::codes::MISSING_IMPL;
     (d.misdeclared).extend(missing.into_iter().map(|m| (at.clone(), code, m)));
     (d.misdeclared).extend(placed.into_iter().map(|(at, m)| (at, code, m)));
@@ -524,7 +490,7 @@ fn keep_broken(d: &mut Decls, mid: ModId, item: &ItemId, for_: &Ty, form: &ImplF
 /// What each of trait fn `td`'s parameters is in its impl fn's terms (R08.1.2): `Self` is the
 /// impl's type, the trait's parameters its arguments, and the trait fn's own generics the impl
 /// fn's own, which follow the impl's `n_impl`, as its set parameters follow the impl's.
-fn in_impl_terms(td: &FnDecl, for_: &Ty, args: &[Ty], n_impl: usize) -> Vec<Ty> {
+pub(super) fn in_impl_terms(td: &FnDecl, for_: &Ty, args: &[Ty], n_impl: usize) -> Vec<Ty> {
     let mut tys = vec![for_.clone()];
     tys.extend(args.iter().cloned());
     let own = td.generics.len().saturating_sub(td.owner_generics);
