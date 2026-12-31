@@ -2331,6 +2331,10 @@ core-04/a-part-or-a-built-value-returned.cp	run	canonical	pass
 core-04/a-part-or-a-built-value-returned.cp	run	cpp	pass	
 core-04/a-part-or-a-built-value-returned.cp	run	engine	pass	
 core-04/a-part-or-a-built-value-returned.cp	run	interp	pass	
+core-04/a-range-may-end-at-int-max.cp	check	next	pass	
+core-04/a-range-may-end-at-int-max.cp	run	canonical	pass	
+core-04/a-range-may-end-at-int-max.cp	run	engine	pass	
+core-04/a-range-may-end-at-int-max.cp	run	interp	pass	
 core-04/a-run-time-range-written-twice-is-one-axis.cp	check	next	pass	
 core-04/a-run-time-range-written-twice-is-one-axis.cp	run	canonical	pass	
 core-04/a-run-time-range-written-twice-is-one-axis.cp	run	cpp	pass	
@@ -2500,7 +2504,7 @@ core-04/b1-rekey-list.cp	check	next	pass
 core-04/b1-rekey-list.cp	run	canonical	pass	
 core-04/b1-rekey-list.cp	run	cpp	pass	
 core-04/b1-rekey-list.cp	run	engine	pass	
-core-04/b1-rekey-list.cp	run	interp	wrong-trap	trap: R0101: line 5: key outside the sequence
+core-04/b1-rekey-list.cp	run	interp	pass	
 core-04/b1-rekey-slice.cp	check	next	wrong-reject	check: program:4:9: E0203: `Slice<List<Int>>` has no member `rekey`
 core-04/b1-slice-first-and-nth-no-lint.cp	check	next	pass	
 core-04/b1-slice-first-and-nth-no-lint.cp	run	canonical	pass	
@@ -3272,7 +3276,7 @@ core-04/nested-slice-below-view-start-traps.cp	run	canonical	pass
 core-04/nested-slice-below-view-start-traps.cp	run	cpp	pass	
 core-04/nested-slice-below-view-start-traps.cp	run	engine	pass	
 core-04/nested-slice-below-view-start-traps.cp	run	interp	pass	
-core-04/nth-element-renamed.cp	check	next	pass	E0203: `List<Int>` has no member `nth_element` = help: its methods are `add`, `adjacent`, `adjacent_diff`, `all`, `all_some`, `any`, `argmax`, `argmin`, `bucket
+core-04/nth-element-renamed.cp	check	next	pass	E0203: `List<Int>` has no member `nth_element` = help: its methods are `nth`, `add`, `adjacent`, `adjacent_diff`, `all`, `all_some`, `any`, `argmax`, `argmin`, 
 core-04/nth-past-end-traps.cp	check	next	pass	
 core-04/nth-past-end-traps.cp	run	canonical	pass	
 core-04/nth-past-end-traps.cp	run	cpp	pass	
@@ -3652,7 +3656,7 @@ core-04/rekey-length-mismatch-traps.cp	check	next	pass
 core-04/rekey-length-mismatch-traps.cp	run	canonical	pass	
 core-04/rekey-length-mismatch-traps.cp	run	cpp	pass	
 core-04/rekey-length-mismatch-traps.cp	run	engine	pass	
-core-04/rekey-length-mismatch-traps.cp	run	interp	wrong-trap	wanted R0001 on line 3, got: trap: R0401: line 3: `rekey` needs one key per element
+core-04/rekey-length-mismatch-traps.cp	run	interp	pass	
 core-04/rekey-onto-range.cp	check	next	pass	
 core-04/rekey-onto-range.cp	run	canonical	pass	
 core-04/rekey-onto-range.cp	run	cpp	pass	
@@ -5266,7 +5270,7 @@ core-06/check-reads-the-output-with-read-output.cp	check	next	pass
 core-06/check-reads-the-output-with-read-output.cp	run	canonical	pass	
 core-06/check-reads-the-output-with-read-output.cp	run	cpp	pass	
 core-06/check-reads-the-output-with-read-output.cp	run	engine	pass	
-core-06/check-reads-the-output-with-read-output.cp	run	interp	wrong-trap	trap: R0501: line 5: expected an integer in the input
+core-06/check-reads-the-output-with-read-output.cp	run	interp	pass	
 core-06/checker-is-removed.cp	check	next	pass	E0503: `@checker` was removed in CP Lang 0.3; write `@check` = help: `@check` marks the fn that judges an output
 core-06/closure-captures-a-generic-operator-param.cp	check	next	wrong-reject	check: program:6:25: E0606: `A` does not implement `FromOp`
 core-06/closure-mutates-iterated-var.cp	check	next	pass	E0602: `xs` is lent to the loop this is in; it can't change while the loop walks it
@@ -8320,7 +8324,7 @@ core-10/multitest-shape.cp	check	next	pass
 core-10/multitest-shape.cp	run	canonical	pass	
 core-10/multitest-shape.cp	run	cpp	pass	
 core-10/multitest-shape.cp	run	engine	pass	
-core-10/multitest-shape.cp	run	interp	wrong-trap	trap: R0501: line 4: expected an integer in the input
+core-10/multitest-shape.cp	run	interp	pass	
 core-10/multitest-shared-lambda-captures.cp	check	next	pass	
 core-10/multitest-shared-lambda-captures.cp	run	canonical	pass	
 core-10/multitest-shared-lambda-captures.cp	run	cpp	pass	
@@ -13831,7 +13835,7 @@ std-bag/range-view-at-the-edges.cp	check	next	pass
 std-bag/range-view-at-the-edges.cp	run	canonical	pass	
 std-bag/range-view-at-the-edges.cp	run	cpp	pass	
 std-bag/range-view-at-the-edges.cp	run	engine	pass	
-std-bag/range-view-at-the-edges.cp	run	interp	wrong-trap	trap: R0202: line 5: integer overflow
+std-bag/range-view-at-the-edges.cp	run	interp	wrong-trap	trap: R0202: line 5: the value does not fit in an Int
 std-bag/range-view-keeps-the-bag-lent.cp	check	next	pass	E0602: `b` is written here, but `v` borrows it and is used after; use `v` first or write a `.clone()`
 std-bag/range-views-in-sequence.cp	check	next	pass	
 std-bag/range-views-in-sequence.cp	run	canonical	pass	
@@ -18068,7 +18072,7 @@ std-ntt/fwht-inverse-not-divisible-traps.cp	check	next	pass
 std-ntt/fwht-inverse-not-divisible-traps.cp	run	canonical	pass	
 std-ntt/fwht-inverse-not-divisible-traps.cp	run	cpp	pass	
 std-ntt/fwht-inverse-not-divisible-traps.cp	run	engine	pass	
-std-ntt/fwht-inverse-not-divisible-traps.cp	run	interp	wrong-output	wanted R0401 on line 4, ran to the end
+std-ntt/fwht-inverse-not-divisible-traps.cp	run	interp	pass	
 std-ntt/fwht-length-one.cp	check	next	pass	
 std-ntt/fwht-length-one.cp	run	canonical	pass	
 std-ntt/fwht-length-one.cp	run	cpp	pass	
@@ -19176,6 +19180,10 @@ std-seq/items-last-is-a-pair.cp	run	canonical	pass
 std-seq/items-last-is-a-pair.cp	run	cpp	pass	
 std-seq/items-last-is-a-pair.cp	run	engine	pass	
 std-seq/items-last-is-a-pair.cp	run	interp	pass	
+std-seq/items-nth-is-by-position.cp	check	next	pass	
+std-seq/items-nth-is-by-position.cp	run	canonical	pass	
+std-seq/items-nth-is-by-position.cp	run	engine	pass	
+std-seq/items-nth-is-by-position.cp	run	interp	pass	
 std-seq/items-of-a-cuts-table-walks.cp	check	next	pass	
 std-seq/items-of-a-cuts-table-walks.cp	run	canonical	pass	
 std-seq/items-of-a-cuts-table-walks.cp	run	cpp	pass	
@@ -19952,7 +19960,7 @@ std-seq/sort-cmp-not-strict-weak-order-traps.cp	check	next	pass
 std-seq/sort-cmp-not-strict-weak-order-traps.cp	run	canonical	pass	
 std-seq/sort-cmp-not-strict-weak-order-traps.cp	run	cpp	pass	
 std-seq/sort-cmp-not-strict-weak-order-traps.cp	run	engine	pass	
-std-seq/sort-cmp-not-strict-weak-order-traps.cp	run	interp	wrong-output	wanted R0001 on line 4, ran to the end
+std-seq/sort-cmp-not-strict-weak-order-traps.cp	run	interp	pass	
 std-seq/sort-cmp-orders-by-a-comparator.cp	check	next	pass	
 std-seq/sort-cmp-orders-by-a-comparator.cp	run	canonical	pass	
 std-seq/sort-cmp-orders-by-a-comparator.cp	run	cpp	pass	

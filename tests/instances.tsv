@@ -424,6 +424,7 @@ core-04/a-branching-key-writes-a-cell-of-its-domain.cp	60	2	60
 core-04/a-domain-counts-a-list-of-elements.cp	33	2	33
 core-04/a-list-literal-sets-its-domain-before-an-int-cut-arg.cp	39	2	39
 core-04/a-part-or-a-built-value-returned.cp	37	2	37
+core-04/a-range-may-end-at-int-max.cp	47	4	47
 core-04/a-run-time-range-written-twice-is-one-axis.cp	63	2	63
 core-04/a-run-time-table-over-two-lens-written-twice-is-one-type.cp	64	3	64
 core-04/a-type-argument-axis-with-run-time-ends-is-declared-before-its-fn.cp	76	3	76
@@ -455,7 +456,7 @@ core-04/b1-array-slice-keys-are-positions.cp	76	3	76
 core-04/b1-rekey-domain.cp	58	2	58
 core-04/b1-rekey-generic-table.cp	61	2	61
 core-04/b1-rekey-length-mismatch.cp	49	2	49
-core-04/b1-rekey-list.cp	74	2	74
+core-04/b1-rekey-list.cp	72	2	72
 core-04/b1-slice-first-and-nth-no-lint.cp	48	2	48
 core-04/b1-slice-in-keys-read.cp	49	2	49
 core-04/b1-slice-walk-by-nth-no-lint.cp	44	2	44
@@ -3572,7 +3573,7 @@ std-seq/bsearch-wrong-way-on-a-domain-traps.cp	62	2	62
 std-seq/buckets-of-a-mapped-view.cp	81	6	81
 std-seq/chain-1.cp	42	2	42
 std-seq/chain-head-runs-once.cp	78	2	78
-std-seq/chain-item-is-the-sequences-item.cp	96	4	96
+std-seq/chain-item-is-the-sequences-item.cp	95	4	95
 std-seq/chain-takes-six-sequences.cp	44	2	44
 std-seq/chunks-on-generic-indexed.cp	65	2	65
 std-seq/chunks-uneven-and-empty.cp	66	2	66
@@ -3617,6 +3618,7 @@ std-seq/inversions-combinations-cycle.cp	147	8	147
 std-seq/is-sorted-by-is-the-std-body.cp	68	7	68
 std-seq/is-sorted-edges.cp	50	4	50
 std-seq/items-last-is-a-pair.cp	43	2	43
+std-seq/items-nth-is-by-position.cp	61	2	61
 std-seq/items-of-a-cuts-table-walks.cp	63	2	63
 std-seq/iterate-1.cp	41	2	41
 std-seq/keyed-by-answers-with-the-key.cp	41	2	41
@@ -3633,7 +3635,7 @@ std-seq/majority-eq-call-bound.cp	53	4	53
 std-seq/majority-none.cp	47	2	47
 std-seq/map-of-a-list-is-indexed-through-its-source.cp	37	2	37
 std-seq/map-scan-keeps-the-source-cuts.cp	97	2	97
-std-seq/max-min-follow-a-reversed-ord-on-ties.cp	55	3	55
+std-seq/max-min-follow-a-reversed-ord-on-ties.cp	54	3	54
 std-seq/max-min-take-any-count.cp	38	2	38
 std-seq/maximal-empty.cp	89	3	89
 std-seq/maximal-window-sum.cp	83	2	83
@@ -3642,7 +3644,7 @@ std-seq/merge-sorted-by-ties-take-self-first.cp	67	4	67
 std-seq/merge-sorted-slices-from-view-start.cp	55	2	55
 std-seq/merge-sorted-with-empty.cp	55	2	55
 std-seq/method-after-std-import.cp	56	2	56
-std-seq/min-k-max-k-match-a-sort.cp	124	6	124
+std-seq/min-k-max-k-match-a-sort.cp	123	6	123
 std-seq/min-k-past-len.cp	68	3	68
 std-seq/min-max-by-tuple-field-shorthand.cp	54	3	54
 std-seq/min-of-empty-list-is-none.cp	40	2	40
@@ -3711,7 +3713,7 @@ std-seq/seq-u06-sorted-bounds.cp	88	5	88
 std-seq/seq-u07-range-fold-table.cp	82	3	82
 std-seq/seq-u10-runs.cp	100	5	100
 std-seq/seq-u11-group-by-key.cp	73	3	73
-std-seq/seq-u12-sort-by-key-cost.cp	89	3	89
+std-seq/seq-u12-sort-by-key-cost.cp	88	3	88
 std-seq/seq-u12-sort-by-key.cp	103	4	103
 std-seq/seq-u13-sort-order-and-ranks.cp	108	4	108
 std-seq/seq-u14-windows-and-pairs-cost.cp	54	2	54

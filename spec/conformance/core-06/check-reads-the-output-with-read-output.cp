@@ -1,5 +1,6 @@
 // expect: ok, output "3\n4 5 6"
 // rule: 06.4.3
+// input: "3\n"
 // A `@check` reads the output with `read_output`, typed by its argument or by the binding, as
 // `read` is (lib/random-stress Checkers); a plain run leaves the checker alone.
 let n: 1..=5 = read()
