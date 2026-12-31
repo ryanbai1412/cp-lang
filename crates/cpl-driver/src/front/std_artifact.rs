@@ -2,7 +2,9 @@
 //! written through `cpl-persist`, and loaded by checking those inputs still read the same, making
 //! std's declarations from the answers and preloading them all in one `Db::write`. They are std's
 //! answers until A3a keys them by library; the file and the load are any library's.
-use super::answers::{MadeRecords, MarksOf, RecordIdsOf, RolesOf, RowOwnersOf, StructClaimsOf};
+use super::answers::{
+    MadeRecords, MarksOf, MethodsOf, RecordIdsOf, RolesOf, RowOwnersOf, StructClaimsOf,
+};
 use super::queries::Scope;
 use super::*;
 use cpl_base::ids::StableHasher;
@@ -131,14 +133,26 @@ fn now(db: &Db, read: &Read) -> Result<Option<Read>, DbError> {
     })
 }
 
-/// Std's answers in `db`, made if they are not held, written as an artifact for build `build`.
+/// The input read an answer's input `name` at `key` is, before its value is filled in.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn std_artifact(db: &Db, build: u64) -> Result<Vec<u8>, Unwritten> {
-    use std::any::Any;
-    db.get::<StdDecls>(&())?;
+fn input_read(name: &str, key: &dyn std::any::Any) -> Option<Read> {
+    if name == Source::NAME {
+        key.downcast_ref::<FileId>()
+            .map(|f| Read::Source(f.clone(), 0))
+    } else if name == StdKeysSalt::NAME {
+        Some(Read::Salt(0))
+    } else if name == StdModules::NAME {
+        Some(Read::Modules(Vec::new()))
+    } else {
+        None
+    }
+}
+
+/// A database that loaded std holds its answers unchecked: each is checked before it is written
+/// out again.
+#[cfg(not(target_arch = "wasm32"))]
+fn check_held(db: &Db) -> Result<(), DbError> {
     let lib = db.get::<StdLibAnswers>(&())?.0;
-    // A database that loaded std holds its answers unchecked: each is checked before it is
-    // written out again.
     for i in &lib.items {
         db.get::<StdSignature>(i)?;
     }
@@ -146,6 +160,15 @@ pub fn std_artifact(db: &Db, build: u64) -> Result<Vec<u8>, Unwritten> {
         db.get::<StdModuleAnswer>(&m)?;
         db.get::<StdOwnNames>(&m)?;
     }
+    Ok(())
+}
+
+/// Std's answers in `db`, made if they are not held, written as an artifact for build `build`.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn std_artifact(db: &Db, build: u64) -> Result<Vec<u8>, Unwritten> {
+    db.get::<StdDecls>(&())?;
+    let lib = db.get::<StdLibAnswers>(&())?.0;
+    check_held(db)?;
     StdScoped::hold(db)?;
     let libs = db.export::<StdLibAnswers>([()])?;
     let sigs = db.export::<StdSignature>(lib.items.iter().cloned())?;
@@ -157,6 +180,7 @@ pub fn std_artifact(db: &Db, build: u64) -> Result<Vec<u8>, Unwritten> {
     let roles = db.export::<RolesOf>([Scope::Std])?;
     let record_ids = db.export::<RecordIdsOf>([Scope::Std])?;
     let marks = db.export::<MarksOf>([Scope::Std])?;
+    let methods = db.export::<MethodsOf>([Scope::Std])?;
     let index = db.export::<StdIndexed>([()])?;
     let names = db.get::<StdIndexed>(&())?.names;
     db.each(&names[..], |db, n| db.get::<StdImports>(n));
@@ -178,19 +202,10 @@ pub fn std_artifact(db: &Db, build: u64) -> Result<Vec<u8>, Unwritten> {
         &roles.1,
         &record_ids.1,
         &marks.1,
+        &methods.1,
     ];
     for (name, key) in all_reads.iter().flat_map(|r| r.inputs()) {
-        let key: &dyn Any = key;
-        let read = if name == Source::NAME {
-            key.downcast_ref::<FileId>()
-                .map(|f| Read::Source(f.clone(), 0))
-        } else if name == StdKeysSalt::NAME {
-            Some(Read::Salt(0))
-        } else if name == StdModules::NAME {
-            Some(Read::Modules(Vec::new()))
-        } else {
-            None
-        };
+        let read = input_read(name, key);
         let read = read.ok_or(Unwritten::Input(name))?;
         reads.push(now(db, &read)?.ok_or(Unwritten::Input(name))?);
     }
@@ -204,7 +219,13 @@ pub fn std_artifact(db: &Db, build: u64) -> Result<Vec<u8>, Unwritten> {
     w.section(StdOwnNames::NAME, unshared(owns.0));
     let records = records.0.into_iter().map(|(_, r)| ((), r.0)).collect();
     w.section(MadeRecords::NAME, records);
-    StdScoped::write(&mut w, owners.0, claims.0, roles.0, (record_ids.0, marks.0));
+    StdScoped::write(
+        &mut w,
+        owners.0,
+        claims.0,
+        roles.0,
+        (record_ids.0, marks.0, methods.0),
+    );
     w.section(StdIndexed::NAME, index.0);
     w.section(StdImports::NAME, imports.0);
     // A text is its file's `Source`, which the reads hold; only where items start is written.
@@ -316,6 +337,7 @@ struct StdScoped {
     roles: Arc<cpl_items::sig::RoleTable>,
     record_ids: Arc<cpl_items::records::RecordIds>,
     marks: Arc<cpl_items::decls::MarkIndex>,
+    methods: Arc<cpl_items::decls::MethodIndex>,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -329,6 +351,7 @@ impl StdScoped {
         db.get::<RolesOf>(&Scope::Std)?;
         db.get::<RecordIdsOf>(&Scope::Std)?;
         db.get::<MarksOf>(&Scope::Std)?;
+        db.get::<MethodsOf>(&Scope::Std)?;
         Ok(())
     }
     #[cfg(not(target_arch = "wasm32"))]
@@ -337,9 +360,10 @@ impl StdScoped {
         owners: Answers<cpl_items::decls::RowOwners>,
         claims: Answers<cpl_items::sig::StructClaims>,
         roles: Answers<cpl_items::sig::RoleTable>,
-        (record_ids, marks): (
+        (record_ids, marks, methods): (
             Answers<cpl_items::records::RecordIds>,
             Answers<cpl_items::decls::MarkIndex>,
+            Answers<cpl_items::decls::MethodIndex>,
         ),
     ) {
         w.section(RowOwnersOf::NAME, scoped(owners));
@@ -347,6 +371,7 @@ impl StdScoped {
         w.section(RolesOf::NAME, scoped(roles));
         w.section(RecordIdsOf::NAME, scoped(record_ids));
         w.section(MarksOf::NAME, scoped(marks));
+        w.section(MethodsOf::NAME, scoped(methods));
     }
     fn read(art: &file::Artifact<'_>) -> Result<StdScoped, Unloaded> {
         Ok(StdScoped {
@@ -355,6 +380,7 @@ impl StdScoped {
             roles: one(art, RolesOf::NAME)?,
             record_ids: one(art, RecordIdsOf::NAME)?,
             marks: one(art, MarksOf::NAME)?,
+            methods: one(art, MethodsOf::NAME)?,
         })
     }
     fn preload(self, db: &Db, at: u64, set: &Reads) -> Result<usize, DbError> {
@@ -362,7 +388,8 @@ impl StdScoped {
             + db.preload::<StructClaimsOf>(at, std_scoped(self.claims), set)?
             + db.preload::<RolesOf>(at, std_scoped(self.roles), set)?
             + db.preload::<RecordIdsOf>(at, std_scoped(self.record_ids), set)?
-            + db.preload::<MarksOf>(at, std_scoped(self.marks), set)?)
+            + db.preload::<MarksOf>(at, std_scoped(self.marks), set)?
+            + db.preload::<MethodsOf>(at, std_scoped(self.methods), set)?)
     }
 }
 

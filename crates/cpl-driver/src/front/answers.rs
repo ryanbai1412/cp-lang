@@ -328,21 +328,78 @@ impl Query for MarksOf {
                 (Arc::unwrap_or_clone(std), own_items(db, scope)?)
             }
         };
-        let mut sigs = Vec::new();
-        for item in items {
-            sigs.push(db.get::<SignatureOf>(&(scope.clone(), item))?.0);
-        }
-        let mut fns: Vec<_> = sigs.iter().flat_map(|s| &s.fns).collect();
-        if let Scope::Std = scope {
-            let rows: BTreeMap<_, _> = (lib.facts.order.fns.iter().enumerate())
-                .map(|(i, f)| (*f, i))
-                .collect();
-            fns.sort_by_key(|(f, ..)| rows.get(f).copied());
-        }
-        for (f, fd, x) in fns {
+        let sigs = signatures(db, scope, items)?;
+        for (f, fd, x) in fns_in_rows(&sigs, scope, &lib.facts.order.fns) {
             marks.add(*f, fd, x);
         }
         Ok(Shared(Arc::new(marks)))
+    }
+}
+
+/// The signatures of a scope's own `items`, in the order given.
+fn signatures<Q: Query>(
+    db: &Computing<Q>,
+    scope: &Scope,
+    items: Vec<ItemId>,
+) -> Result<Vec<Arc<Signature>>, DbError> {
+    let mut sigs = Vec::new();
+    for item in items {
+        sigs.push(db.get::<SignatureOf>(&(scope.clone(), item))?.0);
+    }
+    Ok(sigs)
+}
+
+/// The fns of `sigs` in row order: std's by its fact order, a program's as its items list them.
+fn fns_in_rows<'a>(
+    sigs: &'a [Arc<Signature>],
+    scope: &Scope,
+    std_order: &[cpl_ty::ty::FnId],
+) -> Vec<&'a (
+    cpl_ty::ty::FnId,
+    cpl_items::decls::FnDecl,
+    cpl_items::decls::FnFacts,
+)> {
+    let mut fns: Vec<_> = sigs.iter().flat_map(|s| &s.fns).collect();
+    if let Scope::Std = scope {
+        let rows: BTreeMap<_, _> = (std_order.iter().enumerate())
+            .map(|(i, f)| (*f, i))
+            .collect();
+        fns.sort_by_key(|(f, ..)| rows.get(f).copied());
+    }
+    fns
+}
+
+/// `methods(scope)`: the library methods, method-declaring traits and renamed fns a member name
+/// finds, std's layer then the program's own items.
+pub(crate) struct MethodsOf;
+impl Query for MethodsOf {
+    type Key = Scope;
+    type Value = Shared<cpl_items::decls::MethodIndex>;
+    const NAME: &'static str = "methods";
+    const STAGE: Topic = Topic::Decls;
+    fn compute(db: &Computing<Self>, scope: &Scope) -> Result<Self::Value, DbError> {
+        let lib = db.get::<StdLibAnswers>(&())?.0;
+        let (mut index, items) = match scope {
+            Scope::Std => (Default::default(), lib.items.clone()),
+            Scope::Program(_) => {
+                let std = db.get::<MethodsOf>(&Scope::Std)?.0;
+                (Arc::unwrap_or_clone(std), own_items(db, scope)?)
+            }
+        };
+        let sigs = signatures(db, scope, items)?;
+        for (f, fd, x) in fns_in_rows(&sigs, scope, &lib.facts.order.fns) {
+            index.add_fn(*f, fd, x);
+        }
+        let mut traits: Vec<_> = sigs.iter().flat_map(|s| &s.traits).collect();
+        if let Scope::Std = scope {
+            let order = &lib.facts.order.traits;
+            let rows: BTreeMap<_, _> = (order.iter().enumerate()).map(|(i, t)| (*t, i)).collect();
+            traits.sort_by_key(|(t, ..)| rows.get(t).copied());
+        }
+        for (tr, td, _) in traits {
+            index.add_trait(*tr, td);
+        }
+        Ok(Shared(Arc::new(index)))
     }
 }
 

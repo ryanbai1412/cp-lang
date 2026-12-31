@@ -346,10 +346,12 @@ fn std_loaded_from_its_artifact_reads_no_std_source() {
     let names = lib.get::<StdIndexed>(&()).unwrap().names;
     assert_eq!(
         preload_std(&db, 7, &bytes),
-        Ok(9 + answers.items.len() + 2 * answers.modules + 2 * names.len())
+        Ok(10 + answers.items.len() + 2 * answers.modules + 2 * names.len())
     );
     {
-        use crate::front::answers::{MarksOf, RecordIdsOf, RolesOf, RowOwnersOf, StructClaimsOf};
+        use crate::front::answers::{
+            MarksOf, MethodsOf, RecordIdsOf, RolesOf, RowOwnersOf, StructClaimsOf,
+        };
         let std = crate::front::queries::Scope::Std;
         let same = |a: bool, what: &str| assert!(a, "std's {what} load as made");
         same(
@@ -362,6 +364,10 @@ fn std_loaded_from_its_artifact_reads_no_std_source() {
         );
         same(db.get::<RolesOf>(&std) == lib.get::<RolesOf>(&std), "roles");
         same(db.get::<MarksOf>(&std) == lib.get::<MarksOf>(&std), "marks");
+        same(
+            db.get::<MethodsOf>(&std) == lib.get::<MethodsOf>(&std),
+            "methods",
+        );
         same(
             db.get::<RecordIdsOf>(&std) == lib.get::<RecordIdsOf>(&std),
             "record ids",

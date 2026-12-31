@@ -51,6 +51,7 @@ pub(crate) struct DbItems<'a> {
     decls_read: Mutex<(BTreeSet<FnId>, BTreeSet<StructId>, BTreeSet<TraitId>)>,
     basics: OnceLock<Arc<BasicsOf>>,
     marks: OnceLock<Arc<cpl_items::decls::MarkIndex>>,
+    methods: OnceLock<Arc<cpl_items::decls::MethodIndex>>,
     top_values: OnceLock<Arc<TopValuesOf>>,
     /// The names whose [`Read::SymsHas`] is recorded, by id.
     syms_read: Mutex<BTreeSet<u64>>,
@@ -95,6 +96,7 @@ impl<'a> DbItems<'a> {
             decls_read: Mutex::default(),
             basics: OnceLock::new(),
             marks: OnceLock::new(),
+            methods: OnceLock::new(),
             top_values: OnceLock::new(),
             syms_read: Mutex::default(),
         }
@@ -202,6 +204,13 @@ impl<'a> DbItems<'a> {
     fn marks(&self) -> &cpl_items::decls::MarkIndex {
         self.marks.get_or_init(|| {
             let got = (self.db).get::<crate::front::answers::MarksOf>(&self.scope);
+            crate::answered::answered_or(self.db, got.map(|m| m.0), Arc::default())
+        })
+    }
+    /// What a member name finds across the scope's fns and traits.
+    fn method_index(&self) -> &cpl_items::decls::MethodIndex {
+        self.methods.get_or_init(|| {
+            let got = (self.db).get::<crate::front::answers::MethodsOf>(&self.scope);
             crate::answered::answered_or(self.db, got.map(|m| m.0), Arc::default())
         })
     }
@@ -664,27 +673,22 @@ impl views::Shapes for DbItems<'_> {
 
 impl views::Methods for DbItems<'_> {
     fn methods_named(&self, name: Sym) -> &[FnId] {
-        self.read(Read::MethodsMethodsNamed(name));
-        <Decls as views::Methods>::methods_named(self.whole(), name)
+        self.method_index().methods_named(name)
     }
     fn method_names(&self) -> Vec<Sym> {
-        self.answer(Read::MethodsMethodNames(), |w| {
-            <Decls as views::Methods>::method_names(w)
-        })
+        let mut names: Vec<Sym> = self.method_index().methods.keys().copied().collect();
+        names.sort_by(|a, b| views::Texts::text(self, *a).cmp(views::Texts::text(self, *b)));
+        names
     }
     fn shaped(&self, s: StructId, name: Sym) -> &[FnId] {
         let row = views::Items::s(self, s);
         row.shaped.get(&name).map_or(&[], Vec::as_slice)
     }
     fn traits_declaring(&self, name: Sym) -> Vec<TraitId> {
-        self.answer(Read::MethodsTraitsDeclaring(name), |w| {
-            <Decls as views::Methods>::traits_declaring(w, name)
-        })
+        self.method_index().traits_with(name)
     }
     fn renamed_from(&self, name: &str) -> Vec<FnId> {
-        self.answer(Read::MethodsRenamedFrom(name.to_string()), |w| {
-            <Decls as views::Methods>::renamed_from(w, name)
-        })
+        self.method_index().renamed_from(name)
     }
     fn trait_fns(&self, tr: TraitId) -> Vec<(Sym, FnId)> {
         let row = views::Items::t(self, tr);
@@ -764,9 +768,7 @@ impl views::Signatures for DbItems<'_> {
         cpl_items::sym::SymLookup::get(self, text)
     }
     fn traits_with(&self, name: cpl_items::sym::Sym) -> Vec<TraitId> {
-        self.answer(Read::SignaturesTraitsWith(name), |w| {
-            <Decls as views::Signatures>::traits_with(w, name)
-        })
+        self.method_index().traits_with(name)
     }
 }
 

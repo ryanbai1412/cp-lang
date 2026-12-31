@@ -103,10 +103,6 @@ reads! { d;
     FnFactsBodyRejected(a0: FnId) => <Decls as views::FnFacts>::body_rejected(d, *a0);
     FnFactsArgMayBeDomain(a0: TraitId, a1: usize) => <Decls as views::FnFacts>::arg_may_be_domain(d, *a0, *a1);
     FnFactsPlacePair(a0: FnId) => <Decls as views::FnFacts>::place_pair(d, *a0);
-    MethodsMethodsNamed(a0: Sym) => <Decls as views::Methods>::methods_named(d, *a0).to_vec();
-    MethodsMethodNames() => <Decls as views::Methods>::method_names(d);
-    MethodsTraitsDeclaring(a0: Sym) => <Decls as views::Methods>::traits_declaring(d, *a0);
-    MethodsRenamedFrom(a0: String) => <Decls as views::Methods>::renamed_from(d, a0);
     DomFactsTopDom(a0: Sym) => <Decls as views::DomFacts>::top_dom(d, *a0).cloned();
     DomFactsTopDomName(a0: cpl_ty::ty::DomId) => <Decls as views::DomFacts>::top_dom_name(d, a0);
     DomFactsFreshName(a0: cpl_ty::ty::DomId) => <Decls as views::DomFacts>::fresh_name(d, a0);
@@ -117,7 +113,6 @@ reads! { d;
     TypeTablesTopValue(a0: cpl_items::sym::Sym) => <Decls as views::TypeTables>::top_value(d, *a0);
     TypeTablesOperator(a0: cpl_items::sym::Sym) => <Decls as views::TypeTables>::operator(d, *a0);
     TypeTablesGetter(a0: cpl_items::sym::Sym) => <Decls as views::TypeTables>::getter(d, *a0);
-    SignaturesTraitsWith(a0: Sym) => <Decls as views::Signatures>::traits_with(d, *a0);
     TypeTablesTopType(a0: cpl_items::sym::Sym) => <Decls as views::TypeTables>::top_type(d, *a0).map(|(a, b)| (a.clone(), b.clone()));
 }
 
