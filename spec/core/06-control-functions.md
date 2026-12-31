@@ -284,7 +284,11 @@ library or by this spec:
   decide (`sum((if c: x else: a.max()!) for x in a)`); and an open range's
   end, `..a.max()!`, a key, `pts[lo.last!]` with `lo: List<D>`, and
   a struct operator's right side its impls do not take, `x / y.last!` over
-  `Mod`s (decision 810). `@operator("op")` on a fn makes it the value of an
+  `Mod`s (decision 810); and a list's element when the list's element type
+  is still to infer, `sum(xs.map(f).min()! for t in ts)`, and a lambda's
+  result still to infer when no `return` in its body gives one, `() => a.max()!`
+  (decision 814).
+  `@operator("op")` on a fn makes it the value of an
   operator no trait gives, today `and` and `or` (std's `logical_and`,
   `logical_or`): bare `and` is that fn, while written `a and b` short-circuits
   (R01.5.7). On a fn for an operator a trait gives, such as `"+"`, it is

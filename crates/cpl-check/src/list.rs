@@ -122,6 +122,7 @@ impl Infer<'_> {
     }
     /// The checked `v` pushed onto the list being filled.
     fn push_value(&mut self, l: &Filling, v: TExpr, span: Span) -> TExpr {
+        let v = self.read_at_open(v, &l.elem);
         // Every element flows into the list, so its fns share one set, not the first one's.
         if matches!(self.shallow_ref(&l.elem), Ty::Var(_)) {
             let j = self.join_ty(&v.ty);

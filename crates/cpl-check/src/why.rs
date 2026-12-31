@@ -172,7 +172,7 @@ impl Infer<'_> {
     /// `return e`: `e` against the body's result; the first to fix a lambda's open result is
     /// what a later mismatch against it points at.
     pub(super) fn return_stmt(&mut self, r: &next::ReturnStmt, out: &mut Vec<TStmt>) {
-        let super::Ret(ret, why) = self.b.env.ret.clone();
+        let super::Ret(ret, why, _) = self.b.env.ret.clone();
         let open = matches!(self.shallow_ref(&ret), Ty::Var(_));
         let v = r.value().map(|e| self.expr_to(&e, &ret, why));
         if let (true, Why::Open, Some(v)) = (open, why, &v) {
@@ -180,6 +180,11 @@ impl Infer<'_> {
                 self.b.env.ret.1 = Why::Returned(v.span);
             }
         }
+        self.push_return(v, out);
+    }
+    /// A `return`, noting that the body's result has a value from one.
+    pub(super) fn push_return(&mut self, v: Option<TExpr>, out: &mut Vec<TStmt>) {
+        self.b.env.ret.2 |= v.is_some();
         out.push(TStmt::Return(v));
     }
 
@@ -199,5 +204,12 @@ impl Infer<'_> {
             None => ("receiver", &fd.self_name),
         };
         (shown(&fd.name) && shown(p)).then(|| format!("`{}`'s {what} `{p}` is `{w}`", fd.name))
+    }
+}
+
+impl super::Ret {
+    /// A body's result `ty` that `why` wants, which no `return` has given a value yet.
+    pub(super) fn new(ty: Ty, why: Why) -> Self {
+        super::Ret(ty, why, false)
     }
 }

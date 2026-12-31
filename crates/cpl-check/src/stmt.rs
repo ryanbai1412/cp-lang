@@ -1199,9 +1199,9 @@ impl<'a> Infer<'a> {
                 self.lend_out(p, &t, span, out);
             }
             None if (self.b.decl).is_some_and(|f| self.items.f(f).lends.is_some()) => {
-                let super::Ret(ret, why) = self.b.env.ret.clone();
+                let super::Ret(ret, why, _) = self.b.env.ret.clone();
                 let v = self.expr_to(place, &ret, why);
-                out.push(TStmt::Return(Some(v)));
+                self.push_return(Some(v), out);
             }
             _ => {
                 let code = cpl_diag::codes::BAD_PROJECTION;

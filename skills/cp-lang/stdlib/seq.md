@@ -43,11 +43,19 @@ A sequence: `for x in s` walks it in order, and each `for` runs it from the star
 
 An element a search found in a keyed sequence, with its key there (R07.9.7).
 
+## `struct Remade<H, U>`
+
+A search's hit through a view that remakes each element, as `map` and `zip` do: the source's hit, which keeps its key, and the element the view made (R07.9.10).
+
+## `trait HasKey<K>`
+
+A search's hit in a keyed sequence: where it was found (R07.9.10).
+
 ## `trait ReadsAs<T>`
 
 A value that reads as a `T`: a search's hit read as its element (R07.9.9).
 
-## `trait Keyed<D, T>: Seq<T, Entry<D, T>>`
+## `trait Keyed<D, T>: Seq<T, Self.Hit>`
 
 A `Seq` whose elements carry keys: `s.items` walks `(key, x)`, and keys survive `filter` (R07.3.2).
 
@@ -79,7 +87,7 @@ An `Indexed` sequence whose cells are places: what `sort`, `reverse` and `swap` 
 
 `s[k] = v` as a write of `v` at `k`, not through a place: a `Map` inserts or replaces, and its values need no default (spec 12, W8).
 
-## `trait Indexed<D, T>: IndexGet<D, T> + Keyed<D, T> + Positional<T> + Bidir<T>`
+## `trait Indexed<D, T>: IndexGet<D, T> + Keyed<D, T, Self.Hit> + Positional<T> + Bidir<T, Self.Hit>`
 
 A keyed, sized, two-way sequence read in \(O(1)\) at any key; `take`/`drop` give a slice.
 
@@ -314,6 +322,7 @@ A contiguous piece of a ring, possibly wrapping past the end, at most n elements
 - `fn pop_while<T>(mut self: List<T>, ok: T -> Bool) -> List<T>` — \(O(\mathit{popped})\)
 - `fn take_all<T>(mut self: List<T>) -> List<T>` — \(O(1)\); Move all elements out of `self` in \(O(1)\), leaving it empty.
 - `fn entry_val<K, T>(e: Entry<K, T>) -> lends T` — \(O(1)\); An entry read as its value (R07.9.9).
+- `fn remade_val<H, U>(e: Remade<H, U>) -> lends U` — \(O(1)\); A remade hit read as its element (R07.9.9).
 - `fn len<S: Sized>(s: S) -> Int` — what `s.len` costs, \(O(1)\) for every core sequence; The element count of any `Sized` value, as a call: `len(xs)` is `xs.len`.
 - `fn drop<S: Indexed>(self: S, k: Len = 1) -> lends Slice<S>`
 - `fn drop_last<S: Indexed>(self: S, k: Len = 1) -> lends Slice<S>` — \(O(1)\); traps: when `k < 0` or `k >= 2^31`

@@ -420,7 +420,12 @@ a `// gap:` line until the engines implement entries.
   - This holds on every keyed receiver alike: a list, an array, a `Str`, a
     slice, a filter, a `Map` (where `m.last_le(k)!.key` is the map key).
   - A set's element is its own key, so a set's `Hit` is `T`; the same holds
-    for ranges and domains.
+    for domains. A range's hit is an entry whose key is the value itself.
+  - A keyed sequence's `Hit` is any type that reads as `T` and has a `.key`
+    of its key type (`ReadsAs<T> + HasKey<D>`), and must be the one its
+    `Seq` impl chooses (R08.1.1). A view that remakes each element, `map`
+    or `zip`, answers a `Remade` hit: the source's hit, whose key it keeps,
+    and the remade element, so `a.map(f).max()!.key` is a key of `a`.
   - A walk-only sequence has no keys; `g.keyed()` adds walk numbers.
   (R07.9.8)
 - **An entry reads as its value.** Std's `@coerce` fn from `Entry<K, T>`
@@ -428,8 +433,8 @@ a `// gap:` line until the engines implement entries.
   and operators.
   - So `a.max()! + 1`, `print(a.max()!)`, `best.to` and `x == a.min()!`
     all read the value.
-  - `.key` and `.val` are the entry's own fields, so they win over the
-    value's members of the same names.
+  - The value's members come first (decision 808): `.key` and `.val`
+    reach the entry only when the value has no member of that name.
   - An entry never reads as `K`: `a[a.max()!]` is a mismatch unless `T`
     is `K`, and the fix names `.key`.
   - In generic code `S.Hit` is bounded `ReadsAs<T>` (`@role(reads_as)`),

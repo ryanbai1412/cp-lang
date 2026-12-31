@@ -79,10 +79,27 @@ impl Infer<'_> {
     /// What a value given where an open type is wanted, a type parameter's to infer, is: a
     /// struct that reads as another type gives that type, so `h(a.max()!)` takes the value
     /// (R06.4.12, decision 810).
+    /// An open lambda result `v`, checked as `inner`, read as its value where no `return` gave
+    /// the result one, or else kept as `ret` (decision 814).
+    pub(super) fn read_result(&mut self, v: TExpr, inner: &Ty, ret: &Ty) -> TExpr {
+        if !self.b.env.ret.2 && !matches!(v.kind, TK::Var(_)) {
+            return self.read_at_open(v, ret);
+        }
+        self.guide(inner, ret);
+        v
+    }
+    /// An optional one reads as an optional of the value: `opt(xs.first)` (decision 814).
     pub(super) fn read_at_open(&mut self, v: TExpr, want: &Ty) -> TExpr {
-        match matches!(self.shallow_ref(want), Ty::Var(_)) && self.reads_by_coerce(&v.ty) {
-            true => self.read(v),
-            false => v,
+        let open = |cx: &Self, t: &Ty| matches!(cx.shallow_ref(t), Ty::Var(_));
+        if !open(self, want) && !self.optional_of(want).is_some_and(|w| open(self, &w)) {
+            return v;
+        }
+        if self.reads_by_coerce(&v.ty) {
+            return self.read(v);
+        }
+        match self.optional_of(&v.ty) {
+            Some(p) if self.reads_by_coerce(&p) => self.read_maybe(v, Some(p)),
+            Some(_) | None => v,
         }
     }
     /// `l ?? r` whose fallback is what `l`'s payload reads as, not the payload: `l` read through
@@ -293,7 +310,10 @@ impl Infer<'_> {
         let (v, t) = self.trial(|cx| {
             let v = cx.unwrapped(recv.clone()).ok()?;
             let vt = cx.recv_ty(&v.ty);
-            let has = cx.member_named(&vt, name.sym).is_some() || cx.extension(&vt, name).is_some();
+            // A type parameter's members come from its bounds, which `member_on` searches.
+            let has = matches!(vt, Ty::Param(_))
+                || cx.member_named(&vt, name.sym).is_some()
+                || cx.extension(&vt, name).is_some();
             has.then_some(v)
         });
         if let Some(v) = v.filter(|_| !self.sink.said_since(t.mark.said)) {

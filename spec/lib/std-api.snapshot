@@ -1871,6 +1871,7 @@ std/seq.cp: product<A: Seq<T>, B: Indexed<L, U>, L, T: Clone, U>(a: A, b: B) -> 
 std/seq.cp: radix_sort<S: IndexedMut<D, T>, D: Domain, T: Clone>(mut self: S, by: T -> Int = x => x)
 std/seq.cp: rebase<S: Indexed<K, T>, K, T>(self: S) -> lends Rebased<S>
 std/seq.cp: record_highs<D, T, K: Ord>(self: [D]T, by: T -> lends K = x => x) -> yields D
+std/seq.cp: remade_val<H, U>(e: Remade<H, U>) -> lends U
 std/seq.cp: resized<S: Indexed<D, T>, D: Domain, T>(self: S, n: Len, fill: T) -> List<T> where T: Clone
 std/seq.cp: rev<S: Bidir>(self: S) -> lends Rev<S>
 std/seq.cp: reverse<S: IndexedMut>(mut self: S, range: ?Range<Int> = None)

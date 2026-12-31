@@ -6,7 +6,7 @@
 //! start: `adj4`, `Dir4`, `step`, `ray`, `transposed`
 //! example: `domain R = 0..3; domain C = 0..3; (R(1), C(1)).adj4.collect() == [(R(0), C(1)), (R(1), C(2)), (R(2), C(1)), (R(1), C(0))]`
 
-use std.seq.{all, Bidir, Col, IndexGet, Indexed, Keyed, Positional, Row, Seq, Sized, Slice}
+use std.seq.{all, Bidir, Col, Entry, IndexGet, Indexed, Keyed, Positional, Row, Seq, Sized, Slice}
 
 const DR = [-1, -1, 0, 1, 1, 1, 0, -1]
 const DC = [0, 1, 1, 1, 0, -1, -1, -1]
@@ -376,12 +376,18 @@ pub struct GridCols<R, C, T>(g: [R, C]T):
         for c in C: yield g[.., c]
 
 impl<R: Domain, C: Domain, T> Seq<Row<R, C, T>> for GridRows<R, C, T>:
+    type Hit = Entry<R, Row<R, C, T>>
+    fn hits(self) -> yields lends(self) (Row<R, C, T>, Entry<R, Row<R, C, T>>):
+        for r in R: yield (self.g[r], Entry(key: r, val: self.g[r]))
     fn iter(self) -> yields lends Row<R, C, T>:
         for r in R: yield self.g[r]
 
 impl<R: Domain, C: Domain, T> Bidir<Row<R, C, T>> for GridRows<R, C, T>:
+    type Hit = Entry<R, Row<R, C, T>>
     fn iter_rev(self) -> yields lends Row<R, C, T>:
         for r in self.keys.rev: yield self.g[r]
+    fn hits_rev(self) -> yields lends(self) (Row<R, C, T>, Entry<R, Row<R, C, T>>):
+        for r in self.keys.rev: yield (self.g[r], Entry(key: r, val: self.g[r]))
 
 impl<R: Domain, C: Domain, T> Sized for GridRows<R, C, T>:
     /// \(O(1)\). How many rows: `R.count`.
@@ -413,12 +419,18 @@ impl<R: Domain, C: Domain, T> Indexed<R, Row<R, C, T>> for GridRows<R, C, T>:
     @get fn keys(self) -> Range<R> = R
 
 impl<R: Domain, C: Domain, T> Seq<Slice<Col<R, C, T>>> for GridCols<R, C, T>:
+    type Hit = Entry<C, Slice<Col<R, C, T>>>
+    fn hits(self) -> yields lends(self) (Slice<Col<R, C, T>>, Entry<C, Slice<Col<R, C, T>>>):
+        for c in C: yield (self.g[.., c], Entry(key: c, val: self.g[.., c]))
     fn iter(self) -> yields lends Slice<Col<R, C, T>>:
         for c in C: yield self.g[.., c]
 
 impl<R: Domain, C: Domain, T> Bidir<Slice<Col<R, C, T>>> for GridCols<R, C, T>:
+    type Hit = Entry<C, Slice<Col<R, C, T>>>
     fn iter_rev(self) -> yields lends Slice<Col<R, C, T>>:
         for c in self.keys.rev: yield self.g[.., c]
+    fn hits_rev(self) -> yields lends(self) (Slice<Col<R, C, T>>, Entry<C, Slice<Col<R, C, T>>>):
+        for c in self.keys.rev: yield (self.g[.., c], Entry(key: c, val: self.g[.., c]))
 
 impl<R: Domain, C: Domain, T> Sized for GridCols<R, C, T>:
     /// \(O(1)\). How many columns: `C.count`.

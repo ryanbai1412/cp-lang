@@ -580,13 +580,13 @@ struct Env {
     ret: Ret,
 }
 
-/// A body's result type and what wants it.
+/// A body's result type, what wants it, and whether a `return` has given it a value.
 #[derive(Clone)]
-struct Ret(Ty, Why);
+struct Ret(Ty, Why, bool);
 
 impl Default for Ret {
     fn default() -> Ret {
-        Ret(Ty::Unit, Why::Unsaid)
+        Ret(Ty::Unit, Why::Unsaid, false)
     }
 }
 
@@ -1498,7 +1498,7 @@ impl<'a> Infer<'a> {
         self.b.env.region =
             (f.region.clone()).map(|(l, t)| (l, map_slots(&assume(&t), &|k| SetTy::Param(n + k))));
         let ret = self.own_ret(id, assume(&d.f(id).ret), &at);
-        self.b.env.ret = Ret(map_slots(&ret, &|k| SetTy::Param(n + k)), Why::Ret(id));
+        self.b.env.ret = Ret::new(map_slots(&ret, &|k| SetTy::Param(n + k)), Why::Ret(id));
         let ret = self.b.env.ret.0.clone();
         // A fn refused as declared (a decorator the slice lacks) is that refusal, and one rejected
         // as declared is that error: its body is not checked.

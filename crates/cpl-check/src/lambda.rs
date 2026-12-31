@@ -399,7 +399,7 @@ impl<'a> Infer<'a> {
         }
         let ret_ty = ret_ty.map(|w| (w.ty.clone(), w.why));
         let (ret, why) = ret_ty.unwrap_or_else(|| (self.open_ret(er, span), Why::Open));
-        self.b.env.ret = super::Ret(ret.clone(), why);
+        self.b.env.ret = super::Ret::new(ret.clone(), why);
         // The body sees its own signature, so a lambda bound by `let` can call itself (R06.2.3).
         // A nested `fn` was made before its block was checked; it also sees its siblings.
         let (id, group) = self.lambda_id(pre, &ptys, &ret);
@@ -444,7 +444,7 @@ impl<'a> Infer<'a> {
         let before = open.map(|v| (v, self.mark()));
         let b = match unit || falls {
             true => self.lambda_effect(body, vals, &ret, span),
-            false => self.lambda_value(body, vals, Want::new(&ret, why)),
+            false => self.lambda_value(body, vals, Want::new(&ret, why), span),
         };
         let b = match &b.kind {
             _ if unit || falls => b,
@@ -537,18 +537,39 @@ impl<'a> Infer<'a> {
         er.unwrap_or_else(|| self.new_ty(VarKind::Lambda, span))
     }
 
-    fn lambda_value(&mut self, body: LamBody<'_, 'a>, vals: Vec<TExpr>, want: Want<'_>) -> TExpr {
+    fn lambda_value(
+        &mut self,
+        body: LamBody<'_, 'a>,
+        vals: Vec<TExpr>,
+        want: Want<'_>,
+        span: Span,
+    ) -> TExpr {
         let ret = want.ty;
-        match body {
-            LamBody::Arm(b) => self.arm_body(&b, Some(want)),
-            LamBody::Fn(next::FnBody::Block(b)) => self.block(&b, Some(want)),
-            LamBody::Fn(next::FnBody::Expr(e)) => self.expr_for(&e, Some(want)),
-            LamBody::Built(f) => f(self, vals, ret),
-            LamBody::Ready(e) => *e,
+        // A result still to infer reads an entry the body made as its value, as a list's
+        // element does (decision 814): `j => xs.map(f).min()!` gives the minimum, while
+        // `x => x` keeps the entry it was given. A `return` of a value shares the body's
+        // result, so a body that returns one reads nothing.
+        let open = matches!(self.shallow_ref(ret), Ty::Var(_));
+        let inner = match open {
+            true => self.new_ty(VarKind::Lambda, span),
+            false => ret.clone(),
+        };
+        self.b.env.ret.0 = inner.clone();
+        let want = Some(Want::new(&inner, want.why));
+        let v = match body {
+            LamBody::Arm(b) => self.arm_body(&b, want),
+            LamBody::Fn(next::FnBody::Block(b)) => self.block(&b, want),
+            LamBody::Fn(next::FnBody::Expr(e)) => self.expr_for(&e, want),
+            LamBody::Built(f) => return f(self, vals, ret),
+            LamBody::Ready(e) => return *e,
+        };
+        match open {
+            true => self.read_result(v, &inner, ret),
+            false => v,
         }
     }
     /// A declared fn passed where a fn of fewer parameters is wanted: its defaults fill the rest,
-    /// so `xs.map(bump)` is `xs.map(x => bump(x))` (R06.1.8).
+    /// so `xs.map(bump)` is `xs.map(x => bump(x))` (R06.1.8); or where one taking an entry is.
     pub(super) fn filled(
         &mut self,
         n: &str,
@@ -560,9 +581,13 @@ impl<'a> Infer<'a> {
             return None;
         };
         let f = (self.fn_named(self.b.module, n)).filter(|_| self.lookup(n).is_none())?;
+        // A fn given where its parameter is wanted as an entry reads the entry as its value:
+        // `(0..h).find(p).map(probe)` with `probe(r: Int)` (decision 814).
+        let reads = |cx: &Self| ps.iter().any(|p| cx.reads_by_coerce(&cx.zonk(p)));
         let fd = self.items.f(f);
-        if fd.params.len() <= ps.len() || fd.params[ps.len()..].iter().any(|p| p.default.is_none())
-        {
+        let fewer =
+            fd.params.len() > ps.len() && fd.params[ps.len()..].iter().all(|p| p.default.is_some());
+        if !fewer && !(fd.params.len() == ps.len() && reads(self)) {
             return None;
         }
         Some(self.forwarding(n, ps.len(), want, (span, id)))

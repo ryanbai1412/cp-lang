@@ -398,6 +398,7 @@ impl<'a> Infer<'a> {
         };
         let inclusive = r.is_inclusive();
         let first = self.expr(&lo, Some(&Ty::Int));
+        let first = self.read_end(first, &Why::Counted);
         // A domain's or an endpoint's range walks its `Seq`; only `Int` ends count here.
         if self.ord_ends(&first.ty, None).is_some() || self.endpoint_struct(&first.ty).is_some() {
             let r = self.range_from(first, &hi, inclusive, None, None, iter_at);

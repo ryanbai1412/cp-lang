@@ -71,12 +71,18 @@ impl<V: Domain + Read> Read for Perm<V>:
         Perm<V>.known(if ok: p else: [V] v => v)
 
 impl<V: Domain> Seq<V> for Perm<V>:
+    type Hit = Entry<V, V>
+    fn hits(self) -> yields lends(self) (V, Entry<V, V>):
+        for v in V: yield (self.p[v], Entry(key: v, val: self.p[v]))
     fn iter(self) -> yields lends V:
         for v in V: yield self.p[v]
 
 impl<V: Domain> Bidir<V> for Perm<V>:
+    type Hit = Entry<V, V>
     fn iter_rev(self) -> yields lends V:
         for v in V.rev: yield self.p[v]
+    fn hits_rev(self) -> yields lends(self) (V, Entry<V, V>):
+        for v in V.rev: yield (self.p[v], Entry(key: v, val: self.p[v]))
 
 impl<V: Domain> Sized for Perm<V>:
     @get fn len(self) -> Int = V.count
@@ -1997,6 +2003,43 @@ pub fn entry_val<K, T>(e: Entry<K, T>) -> lends T = e.val
 impl<K, T> ReadsAs<T> for Entry<K, T>:
     fn read_as(self) -> lends T = self.val
 
+/// A search's hit through a view that remakes each element, as `map` and `zip` do: the source's
+/// hit, which keeps its key, and the element the view made (R07.9.10).
+pub struct Remade<H, U>:
+    /// The hit in the source the view was made from.
+    pub src: H
+    /// The element the view made.
+    pub val: U
+
+/// A remade hit read as its element (R07.9.9).
+///
+/// cost: \(O(1)\)
+/// traps: never
+/// example: `[5, 9].map(x => x * 2).max()! + 1 == 19`
+@coerce
+pub fn remade_val<H, U>(e: Remade<H, U>) -> lends U = e.val
+
+/// A remade hit as its element (R07.9.9).
+impl<H, U> ReadsAs<U> for Remade<H, U>:
+    fn read_as(self) -> lends U = self.val
+
+/// A remade hit's key is its source hit's (R07.9.10).
+impl<K> HasKey<K> for Remade<H: HasKey<K>, U>:
+    @get fn key(self) -> lends K = self.src.key
+
+/// A remade hit shows as its element.
+impl Show for Remade<H, U: Show>:
+    fn show(a) = "{a.val}"
+
+/// A search's hit in a keyed sequence: where it was found (R07.9.10).
+pub trait HasKey<K>:
+    /// Where the hit is in the source the chain started from.
+    @get fn key(self) -> lends K
+
+/// An entry's key is where its element was found (R07.9.10).
+impl<K, T> HasKey<K> for Entry<K, T>:
+    @get fn key(self) -> lends K = self.key
+
 /// A value that reads as a `T`: a search's hit read as its element (R07.9.9).
 @role(reads_as)
 pub trait ReadsAs<T>:
@@ -2016,7 +2059,10 @@ impl Show for Entry<K, T: Show>:
 
 /// A `Seq` whose elements carry keys: `s.items` walks `(key, x)`, and keys survive `filter`
 /// (R07.3.2).
-pub trait Keyed<D, T>: Seq<T, Entry<D, T>>:
+pub trait Keyed<D, T>: Seq<T, Self.Hit>:
+    /// What a search answers for an element: it reads as the element and knows its key
+    /// (R07.9.8).
+    type Hit: ReadsAs<T> + HasKey<D> = Entry<D, T>
     /// Walks `(key, x)` in walk order.
     fn items(self) -> yields lends(self) (D, T)
 
@@ -2080,12 +2126,18 @@ impl Keyed<Int, T> for List<T>:
         for i in 0..self.len: yield (i, self[i])
 
 impl Seq<D> for Range<D>:
+    type Hit = Entry<D, D>
+    fn hits(self) -> yields lends(self) (D, Entry<D, D>):
+        for x in self: yield (x, Entry(key: x, val: x))
     fn iter(self) -> yields lends D:
         for x in self: yield x
 
 impl Bidir<D> for Range<D>:
+    type Hit = Entry<D, D>
     fn iter_rev(self) -> yields lends D:
         for x in self.rev: yield x
+    fn hits_rev(self) -> yields lends(self) (D, Entry<D, D>):
+        for x in self.rev: yield (x, Entry(key: x, val: x))
 
 impl Sized for Range<D>:
     @get fn len(self) -> Int = self.len
@@ -2215,8 +2267,10 @@ pub trait IndexSet<K, T>:
 
 /// A keyed, sized, two-way sequence read in \(O(1)\) at any key; `take`/`drop` give a slice.
 @role(indexed)
-pub trait Indexed<D, T>: IndexGet<D, T> + Keyed<D, T> + Positional<T> + Bidir<T>:
+pub trait Indexed<D, T>: IndexGet<D, T> + Keyed<D, T, Self.Hit> + Positional<T> + Bidir<T, Self.Hit>:
     type Taken = Slice<Self>
+    /// What a search answers for an element, as `Keyed`'s (R07.9.8).
+    type Hit: ReadsAs<T> + HasKey<D> = Entry<D, T>
     /// The keys, in walk order.
     @get fn keys(self) -> Range<D>
     /// `s.cut_after(i)`: the cut after key `i` in walk order, `i.r` on a forward view; traps R0101
@@ -2311,10 +2365,14 @@ pub struct Mapped<S, T, U>(
 )
 
 impl Seq<U> for Mapped<S: Seq<T>, T, U>:
+    type Hit = Remade<S.Hit, U>
+    fn hits(self) -> yields lends(self) (U, Remade<S.Hit, U>):
+        for p in src.hits(): yield (f(p._0), Remade(src: p._1, val: f(p._0)))
     fn iter(self) -> yields lends U:
         for x in src: yield f(x)
 
 impl Keyed<D, U> for Mapped<S: Keyed<D, T>, T, U>:
+    type Hit = Remade<S.Hit, U>
     fn items(self) -> yields lends(self) (D, U):
         for (k, x) in src.items: yield (k, f(x))
 
@@ -2322,8 +2380,11 @@ impl Sized for Mapped<S: Sized, T, U>:
     @get fn len(self) -> Int = src.len
 
 impl Bidir<U> for Mapped<S: Bidir<T>, T, U>:
+    type Hit = Remade<S.Hit, U>
     fn iter_rev(self) -> yields lends U:
         for x in src.rev: yield f(x)
+    fn hits_rev(self) -> yields lends(self) (U, Remade<S.Hit, U>):
+        for p in src.hits_rev(): yield (f(p._0), Remade(src: p._1, val: f(p._0)))
 
 impl Positional<U> for Mapped<S: Indexed<D, T>, T, U>:
     fn nth(self, k: Int) -> U = f(src.nth(k))
@@ -2331,6 +2392,7 @@ impl Positional<U> for Mapped<S: Indexed<D, T>, T, U>:
 impl IndexGet<D, U> for Mapped<S: Indexed<D, T>, T, U>:
     fn at(self, i: D) -> U = f(src.at(i))
 impl Indexed<D, U> for Mapped<S: Indexed<D, T>, T, U>:
+    type Hit = Remade<S.Hit, U>
     @get fn keys(self) -> Range<D> = src.keys
 
 impl Mapped<S: Indexed<D, T>, T, U>:
@@ -2370,6 +2432,13 @@ pub struct Zipped<A, B, T, U>(
 fn shorter(a: Int, b: Int) -> Int = if a < b: a else: b
 
 impl Seq<(T, U)> for Zipped<A: Seq<T>, B: Positional<U>, T, U>:
+    type Hit = Remade<A.Hit, (T, U)>
+    fn hits(self) -> yields lends(self) ((T, U), Remade<A.Hit, (T, U)>):
+        var i = 0
+        for p in first.hits():
+            if i == second.len: return
+            yield ((p._0, second.nth(i)), Remade(src: p._1, val: (p._0, second.nth(i))))
+            i += 1
     fn iter(self) -> yields lends(self) (T, U):
         var i = 0
         for x in first:
@@ -2378,6 +2447,7 @@ impl Seq<(T, U)> for Zipped<A: Seq<T>, B: Positional<U>, T, U>:
             i += 1
 
 impl Keyed<D, (T, U)> for Zipped<A: Keyed<D, T>, B: Positional<U>, T, U>:
+    type Hit = Remade<A.Hit, (T, U)>
     fn items(self) -> yields lends(self) (D, (T, U)):
         var i = 0
         for (k, x) in first.items:
@@ -2391,9 +2461,16 @@ impl Sized for Zipped<A: Sized, B: Positional<U>, T, U>:
 impl Positional<(T, U)> for Zipped<A: Positional<T>, B: Positional<U>, T, U>:
     fn nth(self, k: Int) -> lends(self) (T, U) = (first.nth(k), second.nth(k))
 
-impl Bidir<(T, U)> for Zipped<A: Positional<T>, B: Positional<U>, T, U>:
+impl Bidir<(T, U)> for Zipped<A: Positional<T> + Bidir<T>, B: Positional<U>, T, U>:
+    type Hit = Remade<A.Hit, (T, U)>
     fn iter_rev(self) -> yields lends(self) (T, U):
         for k in (0..shorter(first.len, second.len)).rev: yield (first.nth(k), second.nth(k))
+    fn hits_rev(self) -> yields lends(self) ((T, U), Remade<A.Hit, (T, U)>):
+        let m = shorter(first.len, second.len)
+        var i = first.len
+        for p in first.hits_rev():
+            i -= 1
+            if i < m: yield ((p._0, second.nth(i)), Remade(src: p._1, val: (p._0, second.nth(i))))
 
 impl IndexGet<D, (T, U)> for Zipped<A: Indexed<D, T>, B: Positional<U>, T, U>:
     fn at(
@@ -2401,6 +2478,7 @@ impl IndexGet<D, (T, U)> for Zipped<A: Indexed<D, T>, B: Positional<U>, T, U>:
         i: D,
     ) -> lends(self) (T, U) = (first.at(i), second.nth(i.ord - first.keys.start.ord))
 impl Indexed<D, (T, U)> for Zipped<A: Indexed<D, T>, B: Positional<U>, T, U>:
+    type Hit = Remade<A.Hit, (T, U)>
     @get fn keys(self) -> Range<D> = first.keys.take(shorter(first.len, second.len))
 
 /// \(O(1)\) to make. The view `s.rev`: `s` walked backwards, keys unchanged.
@@ -2546,6 +2624,9 @@ pub struct Items<S>(
 )
 
 impl Seq<(D, T)> for Items<S: Keyed<D, T>>:
+    type Hit = Entry<D, (D, T)>
+    fn hits(self) -> yields lends(self) ((D, T), Entry<D, (D, T)>):
+        for p in src.items(): yield (p, Entry(key: p._0, val: p))
     fn iter(self) -> yields lends(self) (D, T):
         for (k, x) in src.items(): yield (k, x)
 
@@ -2557,8 +2638,11 @@ impl Keyed<D, (D, T)> for Items<S: Indexed<D, T>>:
         for (k, x) in src.items: yield (k.clone(), (k, x))
 
 impl Bidir<(D, T)> for Items<S: Indexed<D, T>>:
+    type Hit = Entry<D, (D, T)>
     fn iter_rev(self) -> yields lends(self) (D, T):
         for k in src.keys.rev: yield (k, src.at(k))
+    fn hits_rev(self) -> yields lends(self) ((D, T), Entry<D, (D, T)>):
+        for k in src.keys.rev: yield ((k, src.at(k)), Entry(key: k, val: (k, src.at(k))))
 
 impl Positional<(D, T)> for Items<S: Indexed<D, T>>:
     fn nth(self, k: Int) -> lends(self) (D, T):
@@ -2855,6 +2939,10 @@ pub struct Rect<R, C, T>(
     Rect(self, k._0, k._1)
 
 impl<R: Domain, C: Domain, T> Seq<T> for Rect<R, C, T>:
+    type Hit = Entry<(R, C), T>
+    fn hits(self) -> yields lends(self) (T, Entry<(R, C), T>):
+        for r in self.rs:
+            for c in self.cs: yield (self.src[r, c], Entry(key: (r, c), val: self.src[r, c]))
     fn iter(self) -> yields lends T:
         for r in self.rs:
             for c in self.cs: yield self.src[r, c]

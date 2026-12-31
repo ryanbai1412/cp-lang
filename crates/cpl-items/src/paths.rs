@@ -28,3 +28,16 @@ impl cpl_base::show::Names for ItemPaths<'_> {
         self.0.path(no)
     }
 }
+
+/// Items by their own names, as a diagnostic writes them: `Entry<Int, Int>`.
+pub(crate) struct ItemNames<'a>(pub(crate) &'a dyn crate::views::Items);
+
+impl cpl_base::show::Names for ItemNames<'_> {
+    fn item(&self, no: ItemNo) -> Option<String> {
+        let path = self.0.path(no)?;
+        Some(
+            path.rsplit_once('.')
+                .map_or(path.clone(), |(_, name)| name.into()),
+        )
+    }
+}

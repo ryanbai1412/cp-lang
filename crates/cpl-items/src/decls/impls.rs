@@ -4,6 +4,7 @@ use crate::views::{Chosen, ImplChoice, Items};
 use cpl_base::log::Log;
 use cpl_ty::ty::Cause;
 use std::cell::RefCell;
+mod agree;
 mod assoc_param;
 mod consts;
 mod fields;
@@ -1012,17 +1013,15 @@ pub(super) fn supertraits_unmet(
                     .into_iter())
                 .any(|o| impls.impl_args(impls.imp(o), t).is_some()),
             };
-            if !met {
-                out.push((
-                    im.at.clone(),
-                    cpl_diag::codes::MISSING_IMPL,
-                    format!(
-                        "`impl {}` needs an `impl {}` for the same type (R08.1.1)",
-                        tr.name,
-                        impls.items.t(sup.tr).name
-                    ),
-                ));
-            }
+            let why = match met {
+                true => agree::assoc_disagrees(impls, im, sup),
+                false => Some(format!(
+                    "`impl {}` needs an `impl {}` for the same type (R08.1.1)",
+                    tr.name,
+                    impls.items.t(sup.tr).name
+                )),
+            };
+            out.extend(why.map(|m| (im.at.clone(), cpl_diag::codes::MISSING_IMPL, m)));
         }
         // Its choice for an associated type has the traits the trait's bound names (R08.1.1).
         for (a, ab) in &tr.assoc_bounds {
