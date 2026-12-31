@@ -172,6 +172,16 @@ const accept = async (name, key = "Enter", left = 0, explicit = true) => {
   await page.keyboard.press(key);
   if (!(await text()).includes(name)) throw new Error(`${key} did not accept ${name}: ${await text()}; ${errors}`);
 };
+await row("Enter after a complete type starts the next field", "struct State:\n    swaps: ", async () => {
+  await page.keyboard.type("Bool");
+  await accept("Bool", "Enter", 0, false);
+  await page.keyboard.type("add: Int");
+}, "struct State:\n    swaps: Bool\n    add: Int");
+await row("Enter after a complete method still opens the call", xs + "xs.pus", async () => {
+  await accept("push", "h");
+  await accept("push", "Enter", 0, false);
+  await page.keyboard.type("42");
+}, xs + "xs.push(42)");
 await row("Enter opens a method call", xs + "xs", async () => {
   await page.keyboard.type(".pus");
   await accept("push", "Enter", 0, false);

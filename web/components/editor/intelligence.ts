@@ -6,6 +6,7 @@ import {
   type CompletionContext,
   type CompletionResult,
   completionStatus,
+  currentCompletions,
   pickedCompletion,
   snippet,
   startCompletion,
@@ -690,8 +691,23 @@ export function intelligence(
     hoverKeys,
     Prec.highest(keymap.of([{ key: "Escape", run: dismiss }])),
     links,
+    // CodeMirror installs its own Enter binding at highest precedence too.
+    editable ? Prec.highest(keymap.of([
+      { key: "Tab", run: acceptCompletion },
+      { key: "Enter", run(view) {
+        // Let the normal Enter binding run when accepting would change nothing.
+        // Imports, snippets and method calls have function-valued apply handlers.
+        const options = currentCompletions(view.state);
+        const { head, empty } = view.state.selection.main;
+        if (empty && options.length === 1 && typeof options[0].apply === "string") {
+          const line = view.state.doc.lineAt(head);
+          const word = line.text.slice(0, head - line.from).match(/\w+$/)?.[0];
+          if (word === options[0].apply) closeCompletion(view);
+        }
+        return false;
+      } },
+    ])) : [],
     editable ? autocompletion({ override: [complete], addToOptions: columns(inline), positionInfo: (_view, list, option, info, space) => beside(list, option, info, space) }) : [],
-    editable ? Prec.highest(keymap.of([{ key: "Tab", run: acceptCompletion }])) : [],
     editable ? [
       signatureField,
       signature,
