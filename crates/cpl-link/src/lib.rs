@@ -43,7 +43,7 @@ mod table;
 mod taken;
 mod values;
 mod walks;
-pub use canon::canonicalize;
+pub use canon::{canonical_one, canonicalize, Members};
 pub use events::add_events;
 
 impl<'a> Linker<'a> {

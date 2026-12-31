@@ -12,24 +12,49 @@ pub fn canonicalize(
     expand: &dyn Fn(&Program, &mut Vec<Stmt<CTy>>) -> usize,
 ) -> Result<Vec<Func<CTy>>, Vec<Msg>> {
     let mut bad = Vec::new();
-    let funcs = p
-        .insts
-        .iter()
-        .map(|f| {
-            let mut f = f.clone();
-            let body = std::mem::take(&mut f.body);
-            f.body = canon_block(p, &mut f.locals, &mut bad, body);
-            if expand(p, &mut f.body) > 0 {
-                bad.push("a call through a fn value of a member the program lacks".into());
-            }
-            f
-        })
+    let funcs = (p.insts.iter())
+        .map(|f| canonical_one(f.clone(), &mut ByIndex(p), &mut |b| expand(p, b), &mut bad))
         .collect::<Vec<_>>();
     if bad.is_empty() {
         p.shares = share::shares(p, &funcs);
         Ok(funcs)
     } else {
         Err(bad.into_iter().map(Msg::internal).collect())
+    }
+}
+
+/// Instance `f` canonicalized, calls through a fn value expanded by `expand` (which says how
+/// many it could not), reading the instances it walks closures of through `cx`; what is wrong
+/// with it said in `bad`.
+pub fn canonical_one(
+    mut f: Func<CTy>,
+    cx: &mut dyn Members,
+    expand: &mut dyn FnMut(&mut Vec<Stmt<CTy>>) -> usize,
+    bad: &mut Vec<String>,
+) -> Func<CTy> {
+    let body = std::mem::take(&mut f.body);
+    f.body = canon_block(cx, &mut f.locals, bad, body);
+    if expand(&mut f.body) > 0 {
+        bad.push("a call through a fn value of a member the program lacks".into());
+    }
+    f
+}
+
+/// What canonicalizing a body reads of the instances it walks closures of: each one's captured
+/// types and its number in the body's own numbering.
+pub trait Members {
+    fn captures(&self, k: &InstKey) -> Vec<CTy>;
+    fn index(&mut self, k: &InstKey) -> usize;
+}
+
+/// A linked program's instances, by the program's numbers.
+struct ByIndex<'p>(&'p Program);
+impl Members for ByIndex<'_> {
+    fn captures(&self, k: &InstKey) -> Vec<CTy> {
+        self.0.captures(k)
+    }
+    fn index(&mut self, k: &InstKey) -> usize {
+        self.0.index[k]
     }
 }
 
@@ -41,7 +66,7 @@ fn read(p: Place, ty: CTy) -> Expr<CTy> {
     }
 }
 fn canon_block(
-    p: &Program,
+    cx: &mut dyn Members,
     locals: &mut Vec<CTy>,
     bad: &mut Vec<String>,
     b: Vec<Stmt<CTy>>,
@@ -57,18 +82,18 @@ fn canon_block(
             },
             Stmt::If(c, a, b2) => out.push(Stmt::If(
                 canon_expr(bad, c),
-                canon_block(p, locals, bad, a),
-                canon_block(p, locals, bad, b2),
+                canon_block(cx, locals, bad, a),
+                canon_block(cx, locals, bad, b2),
             )),
             Stmt::Loop(a, b2, s) => out.push(Stmt::Loop(
-                canon_block(p, locals, bad, a),
-                canon_block(p, locals, bad, b2),
+                canon_block(cx, locals, bad, a),
+                canon_block(cx, locals, bad, b2),
                 s,
             )),
             Stmt::Switch(c, arms) => out.push(Stmt::Switch(
                 canon_expr(bad, c),
                 arms.into_iter()
-                    .map(|a| canon_block(p, locals, bad, a))
+                    .map(|a| canon_block(cx, locals, bad, a))
                     .collect(),
             )),
             Stmt::Return(e) => out.push(Stmt::Return(e.map(|e| canon_expr(bad, e)))),
@@ -99,14 +124,14 @@ fn canon_block(
                 locals.push(cty.clone());
                 let tmp = locals.len() - 1;
                 out.push(Stmt::Let(tmp, canon_expr(bad, *c)));
-                let body = canon_block(p, locals, bad, body);
-                let walk = |k: &InstKey, env: Place| {
-                    let mut all: Vec<Arg<CTy>> = (p.captures(k).into_iter().enumerate())
+                let body = canon_block(cx, locals, bad, body);
+                let mut walk = |k: &InstKey, env: Place| {
+                    let mut all: Vec<Arg<CTy>> = (cx.captures(k).into_iter().enumerate())
                         .map(|(j, t)| Arg::Value(read(Place::Field(Box::new(env.clone()), j), t)))
                         .collect();
                     all.extend(args.iter().cloned());
                     Stmt::Region {
-                        target: Target::Inst(p.index[k]),
+                        target: Target::Inst(cx.index(k)),
                         args: all,
                         var,
                         lend,
@@ -159,7 +184,7 @@ fn canon_block(
                     var,
                     lend,
                     bound,
-                    body: canon_block(p, locals, bad, body),
+                    body: canon_block(cx, locals, bad, body),
                     site,
                     body_site,
                 });

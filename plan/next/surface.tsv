@@ -913,7 +913,9 @@ crates/cpl-items/src/views/roles.rs	fn operator_fn_in
 crates/cpl-items/src/views/roles.rs	fn operator_method_in
 crates/cpl-items/src/views/roles.rs	fn role_member_in
 crates/cpl-items/src/views/roles.rs	fn walk_in
+crates/cpl-link/src/canon.rs	fn canonical_one
 crates/cpl-link/src/canon.rs	fn canonicalize
+crates/cpl-link/src/canon.rs	trait Members
 crates/cpl-link/src/events.rs	fn add_events
 crates/cpl-link/src/inputs.rs	struct Chosen
 crates/cpl-link/src/inputs.rs	struct ImplHead
@@ -925,7 +927,7 @@ crates/cpl-link/src/instance.rs	struct Made
 crates/cpl-link/src/lib.rs	fn link
 crates/cpl-link/src/lib.rs	struct Inputs
 crates/cpl-link/src/lib.rs	struct Roots
-crates/cpl-link/src/lib.rs	use canon::canonicalize
+crates/cpl-link/src/lib.rs	use canon::{canonical_one, canonicalize, Members}
 crates/cpl-link/src/lib.rs	use cpl_ir::prog::{parts, CSet, CTy, InstKey, Program}
 crates/cpl-link/src/lib.rs	use events::add_events
 crates/cpl-link/src/lib.rs	use inputs::{Chosen, Generics, ImplHead, LinkInputs, Summaries}
