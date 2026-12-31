@@ -277,8 +277,13 @@ fn opt_limit(args: &[String]) -> Option<usize> {
     }
 }
 
-/// `config` built for the judge `--judge NAME=MB` names; the caller resolves it.
+/// `config` built for the judge `--judge NAME=MB` names (the caller resolves it), and with
+/// every check off under `--release`, as the judge's C++ is (decision 299).
 pub fn judged(config: Config, args: &[String]) -> Config {
+    let config = match has(args, "--release") {
+        true => config.with_checks(cpl_base::build::Checks::NONE),
+        false => config,
+    };
     let at = args.iter().position(|a| a == "--judge");
     match at
         .and_then(|i| args.get(i + 1))
