@@ -6,7 +6,6 @@
 // suite fails if it runs past SUITE_SECONDS (default 150), exits without that
 // line, or is still running EXIT_GRACE_MS after it (a hang after the result
 // once hid a real red behind CI's job limit).
-import { chromium } from '@playwright/test';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -73,7 +72,12 @@ if (!base) {
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
   base = `http://127.0.0.1:${server.address().port}`;
 }
-const browser = process.env.CDP ? null : await chromium.launchServer();
+// Shard validation and the runner fixtures need only the verdict protocol.
+let browser;
+if (!process.env.CDP) {
+  const { chromium } = await import('@playwright/test');
+  browser = await chromium.launchServer();
+}
 
 // Not spawnSync: this process is also the server the test loads pages from.
 function runSuite(test) {

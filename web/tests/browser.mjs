@@ -1,13 +1,13 @@
 // One browser page for a smoke test: the chromium run.mjs shares between
 // suites (PW_WS), an already running Chrome when CDP is set, otherwise a
 // headless Chromium that Playwright starts.
-import { chromium } from '@playwright/test';
 
 export const base = process.env.BASE ?? 'http://127.0.0.1:3000';
 
 let current = null;
 
 export async function open() {
+  const { chromium } = await import('@playwright/test');
   const browser = process.env.PW_WS
     ? await chromium.connect(process.env.PW_WS)
     : process.env.CDP
