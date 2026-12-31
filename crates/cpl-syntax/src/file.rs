@@ -3,7 +3,6 @@
 use crate::ast::{self, AstNode};
 use crate::items::split_items;
 use crate::lexer::lex;
-use crate::parser::parse_item;
 use crate::token::{Token, TokenKind};
 use crate::tree::{GreenBuilder, GreenElement, GreenNode, SyntaxNode};
 use cpl_diag::{Diagnostic, Fix, Span};
@@ -498,6 +497,18 @@ pub fn tree(src: &str) -> SyntaxNode {
     parse_unchecked(src).root
 }
 
+/// The tree of one top-level item read from its text alone: the `Item` node [`parse`] gives it
+/// in its file, or none if `text` is not exactly one item. A library item is read back this way
+/// from its text, never by parsing its file (std-artifact.md section 4).
+pub fn parse_item(text: &str) -> Option<GreenNode> {
+    let root = parse_unchecked(text).root;
+    let mut items = root.children().filter(|n| n.kind() == NodeKind::Item);
+    match (items.next(), items.next()) {
+        (Some(item), None) if item.span() == root.span() => Some(item.green().clone()),
+        (Some(_), _) | (None, _) => None,
+    }
+}
+
 /// Keeps the fixes that leave `src` with fewer diagnostics, so every fix offered parses
 /// (editor/testing.md 6): a never-closed bracket's candidate closers are guesses only types
 /// can choose, and a construct's own repair can miss the layout around it (`and` ending a
@@ -558,7 +569,7 @@ fn parse_unchecked(src: &str) -> SyntaxFile {
             push(&mut b, t);
         }
         advance(&mut at, &|next, _| next >= last);
-        let (green, errors) = parse_item(src, &tokens[docs..at]);
+        let (green, errors) = crate::parser::parse_item(src, &tokens[docs..at]);
         for part in split_semis(green) {
             match part {
                 GreenElement::Node(n) => b.node(n),

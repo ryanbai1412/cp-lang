@@ -125,3 +125,24 @@ fn a_derive_waiting_on_std_derived_is_made_after_the_merge() {
                 if &*d.structs.key(*s).item.name == "JumpTree")
     }));
 }
+
+/// Std's items read back from their text alone are the items its files' parse holds
+/// (`syntax.item-parse-equal`, std half): what a loaded library's items rely on.
+#[test]
+fn every_std_item_parses_alone_as_in_its_file() {
+    let mut n = 0;
+    for (path, text) in cpl_std::TEXTS {
+        let file = cpl_syntax::parse(text);
+        for item in file.items() {
+            let alone = cpl_syntax::parse_item(&item.text());
+            assert_eq!(
+                alone.as_ref(),
+                Some(item.green()),
+                "{path}: {}",
+                item.text()
+            );
+            n += 1;
+        }
+    }
+    assert!(n > 1000, "{n} std items");
+}
