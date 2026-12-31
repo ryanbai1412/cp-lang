@@ -489,6 +489,10 @@ pub fn affected(root: &Path, files: &BTreeSet<String>) -> BTreeSet<String> {
     }
     let mut hit = BTreeSet::new();
     for f in files {
+        // The reachability tests read the registry at runtime.
+        if f == crate::suites::SUITES {
+            hit.insert("xtask".to_string());
+        }
         if f.starts_with("std/") || f.starts_with("spec/conformance/") {
             hit.insert("cpl-driver".to_string());
         }
@@ -540,6 +544,11 @@ mod tests {
         );
         let doc = BTreeSet::from(["handbook/README.md".to_string()]);
         assert!(super::affected(root, &doc).is_empty());
+        let registry = BTreeSet::from([crate::suites::SUITES.to_string()]);
+        assert_eq!(
+            super::affected(root, &registry),
+            BTreeSet::from(["xtask".to_string()])
+        );
         let std = BTreeSet::from(["std/seq.cp".to_string()]);
         assert!(crate::suites::reached(root, &std)
             .iter()
