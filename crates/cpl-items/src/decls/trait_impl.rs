@@ -124,14 +124,13 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
         return Made::Done;
     };
     let doms = super::structs::doms(d, mid);
-    let tables = d.tables();
     let mut errors = Vec::new();
     let seen = std::cell::RefCell::new(Vec::new());
     let mut cx = TyCx {
         axes: None,
         names: &*view,
-        env: &tables,
-        syms: &tables.syms,
+        env: &*d,
+        syms: &d.syms,
         item: item.clone(),
         generics: &generics,
         outer: &generics,
