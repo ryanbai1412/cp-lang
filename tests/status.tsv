@@ -22120,6 +22120,10 @@ traits/Domain/Cut--range.cp	run	canonical	pass
 traits/Domain/Cut--range.cp	run	cpp	pass	
 traits/Domain/Cut--range.cp	run	engine	pass	
 traits/Domain/Cut--range.cp	run	interp	pass	
+traits/Domain/Cut--row_starts.cp	check	next	pass	
+traits/Domain/Cut--row_starts.cp	run	canonical	pass	
+traits/Domain/Cut--row_starts.cp	run	engine	pass	
+traits/Domain/Cut--row_starts.cp	run	interp	pass	
 traits/Domain/Cut--try_nth.cp	check	next	pass	
 traits/Domain/Cut--try_nth.cp	run	canonical	pass	
 traits/Domain/Cut--try_nth.cp	run	cpp	pass	
@@ -22165,6 +22169,10 @@ traits/Domain/Tuple2--ord.cp	run	canonical	pass
 traits/Domain/Tuple2--ord.cp	run	cpp	pass	
 traits/Domain/Tuple2--ord.cp	run	engine	pass	
 traits/Domain/Tuple2--ord.cp	run	interp	pass	
+traits/Domain/Tuple2--row_starts.cp	check	next	pass	
+traits/Domain/Tuple2--row_starts.cp	run	canonical	pass	
+traits/Domain/Tuple2--row_starts.cp	run	engine	pass	
+traits/Domain/Tuple2--row_starts.cp	run	interp	pass	
 traits/Domain/Tuple3--count.cp	check	next	pass	
 traits/Domain/Tuple3--count.cp	run	canonical	pass	
 traits/Domain/Tuple3--count.cp	run	cpp	pass	
