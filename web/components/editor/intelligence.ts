@@ -104,6 +104,10 @@ function markdown(source: string): HTMLElement {
   return root;
 }
 
+// Markdown as read: link text without its target, spaces collapsed.
+const plain = (md: string) =>
+  md.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\s+/g, " ").trim();
+
 type StdItem = [line: number, anchor: string, doc: string];
 const modules = new Map<string, Promise<StdItem[]>>();
 
@@ -270,7 +274,12 @@ export function intelligence(
       const { page, item } = std
         ? await stdPage(std)
         : { page: undefined, item: undefined };
-      const body = [text(h?.contents), item?.[2], page && `[Docs](${page})`]
+      // The server's hover already carries the item's doc; the docs build's copy is added only
+      // where it doesn't, so a std name's doc shows once.
+      const said = text(h?.contents) ?? "";
+      const doc = item?.[2];
+      const shown = doc && plain(said).includes(plain(doc).slice(0, 60)) ? undefined : doc;
+      const body = [said, shown, page && `[Docs](${page})`]
         .filter(Boolean)
         .join("\n\n");
       if (!h || !body.trim()) return null;
