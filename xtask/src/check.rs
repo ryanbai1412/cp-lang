@@ -193,12 +193,7 @@ fn gate(root: &Path, files: &BTreeSet<String>, base: Option<&str>) -> bool {
             }
         }
         let crates = affected(root, files);
-        let ok = if crates.is_empty() {
-            // Editor fixtures can change independently of the Rust crates.
-            cases(root, files, &crates)
-        } else {
-            nextest(root, &crates, || cases(root, files, &crates))
-        };
+        let ok = fast_tests(root, &crates, || cases(root, files, &crates));
         let (arch_ok, took) = arch.join().unwrap_or((false, 0.0));
         report("arch (beside the rest)", arch_ok, took);
         ok && arch_ok
@@ -294,6 +289,17 @@ fn step(name: &str, f: impl FnOnce() -> bool) -> bool {
 // Run each of these libraries in one process so its tests can fork a
 // shared std. Integration tests, including LSP transcripts, stay in nextest.
 const WARM_LIBS: [&str; 3] = ["cpl-driver", "cpl-api", "cpl-lsp"];
+
+fn fast_tests(root: &Path, crates: &BTreeSet<String>, cases: impl FnOnce() -> bool) -> bool {
+    // The fast profile filters out every corpus binary *after* cargo links them.
+    // cases() builds the specific harnesses it needs, even on fixture-only edits.
+    let mut packages = crates.clone();
+    packages.remove("cpl-cases-bin");
+    if packages.is_empty() {
+        return cases();
+    }
+    nextest(root, &packages, cases)
+}
 
 /// One cargo build of every test binary, so the compile spreads over all cores at once (two
 /// builds, one for `cargo test` and one for nextest, ran their tails serially), then the runs.
@@ -580,6 +586,18 @@ mod tests {
             let files = BTreeSet::from([file.to_string()]);
             assert!(super::affected(root, &files).contains("cpl-lsp"), "{file}");
         }
+    }
+
+    #[test]
+    fn harness_only_edits_still_run_the_focused_checks() {
+        let root = std::path::Path::new("unused");
+        let crates = BTreeSet::from(["cpl-cases-bin".to_string()]);
+        let mut ran = false;
+        let ok = super::fast_tests(root, &crates, || {
+            ran = true;
+            false
+        });
+        assert!(ran && !ok);
     }
 
     #[test]
