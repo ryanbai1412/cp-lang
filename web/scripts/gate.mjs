@@ -55,9 +55,12 @@ const owed = new Set(
 );
 const snippets = [];
 
+// gen-ref writes and checks content/docs/ref's examples, so the gate runs beside it.
+const generatedRef = join(web, 'content/docs/ref');
 function walk(dir, f) {
   for (const e of readdirSync(dir, { withFileTypes: true })) {
     const p = join(dir, e.name);
+    if (p === generatedRef) continue;
     if (e.isDirectory()) walk(p, f);
     else f(p);
   }
