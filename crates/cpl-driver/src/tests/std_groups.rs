@@ -421,7 +421,8 @@ fn fresh_std() -> cpl_db::db::Db {
 
 #[test]
 fn std_loaded_from_its_artifact_reads_no_std_source() {
-    use crate::front::{preload_std, std_artifact, StdCollected, StdDecls, StdParsed, StdRead};
+    use crate::front::{preload_std, std_artifact, StdCollected, StdDecls, StdImports};
+    use crate::front::{StdIndexed, StdParsed, StdRead};
     use cpl_db::db::Query as _;
     let lib = crate::tests::warm();
     let made = lib.get::<StdDecls>(&()).unwrap();
@@ -433,17 +434,24 @@ fn std_loaded_from_its_artifact_reads_no_std_source() {
     );
     let db = fresh_std();
     let answers = lib.get::<crate::front::StdLibAnswers>(&()).unwrap().0;
+    let names = lib.get::<StdIndexed>(&()).unwrap().names;
     assert_eq!(
         preload_std(&db, 7, &bytes),
-        Ok(2 + answers.items.len() + answers.modules)
+        Ok(3 + answers.items.len() + answers.modules + names.len())
     );
     assert!(db.get::<StdDecls>(&()).unwrap().0 == made.0);
+    assert!(db.get::<StdIndexed>(&()).unwrap() == lib.get::<StdIndexed>(&()).unwrap());
+    for n in names.iter() {
+        assert!(db.get::<StdImports>(n).unwrap() == lib.get::<StdImports>(n).unwrap());
+    }
     let computed = db.computed();
     for q in [
         StdCollected::NAME,
         StdParsed::NAME,
         StdRead::NAME,
         StdDecls::NAME,
+        StdIndexed::NAME,
+        StdImports::NAME,
     ] {
         assert_eq!(computed.get(q), None, "{q}");
     }
@@ -461,6 +469,8 @@ fn std_artifact_refused_holds_nothing() {
             "std_signature",
             "std_module_answer",
             "std_decls",
+            "std_index",
+            "std_imports",
         ] {
             assert_eq!(db.rows(q).map_or(0, |r| r.len()), 0, "{got:?} held {q}");
         }

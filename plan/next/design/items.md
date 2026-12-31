@@ -596,6 +596,15 @@ A3's steps toward loading std from its answers (settled 12-31, before the code):
   0.35–0.47 s after. Half of what is left is std parsed again: the program's `load` holds std's
   parsed modules (`std_index`, `std_imports`, `Loaded.modules`), which (i) makes from answers.
   The test harness loads it with (i).
+- (i) A program's load parses no std module. Today `load` reads std's `StdParsed` three ways:
+  `std_index` (roles and the prelude's `use` lines), `std_imports(m)` (the walk) and
+  `Loaded.modules`/`texts` (std's items and item starts). `std_index` and `std_imports` become
+  answers the artifact holds (durable inputs only). A std entry of `Loaded` holds its name and no
+  items: `collect` reads std only through `Prepared` (the core's `use` forms and its first item
+  join `LibFacts`), and a std text and its item starts are read through the item queries when a
+  span in std is shown, which a program check does only to show a std diagnostic. Measured
+  (release, `print(1)`, cache loaded): parsing std is 53% of the check and freeing the database
+  at exit 17% (`cli: leave the database to the exit`), so (i) is what reaches the 150 ms target.
 
 The checker's K8 (check.md section 8) is I3–I6. The library artifact is specified in
 `std-artifact.md` (migration steps p1.11 and p1.12, after I6); library items carry a `LibId`.

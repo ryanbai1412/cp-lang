@@ -112,8 +112,13 @@ pub fn std_artifact(db: &Db, build: u64) -> Result<Vec<u8>, Unwritten> {
     let libs = db.export::<StdLibAnswers>([()])?;
     let sigs = db.export::<StdSignature>(lib.items.iter().cloned())?;
     let mods = db.export::<StdModuleAnswer>(0..lib.modules)?;
+    let index = db.export::<StdIndexed>([()])?;
+    let names = db.get::<StdIndexed>(&())?.names;
+    db.each(&names[..], |db, n| db.get::<StdImports>(n));
+    let imports = db.export::<StdImports>(names.iter().cloned())?;
     let mut reads = Vec::new();
-    for (name, key) in [&libs.1, &sigs.1, &mods.1].iter().flat_map(|r| r.inputs()) {
+    let all_reads = [&libs.1, &sigs.1, &mods.1, &index.1, &imports.1];
+    for (name, key) in all_reads.iter().flat_map(|r| r.inputs()) {
         let key: &dyn Any = key;
         let read = if name == Source::NAME {
             key.downcast_ref::<FileId>()
@@ -135,6 +140,8 @@ pub fn std_artifact(db: &Db, build: u64) -> Result<Vec<u8>, Unwritten> {
     w.section(StdLibAnswers::NAME, unshared(libs.0));
     w.section(StdSignature::NAME, unshared(sigs.0));
     w.section(StdModuleAnswer::NAME, unshared(mods.0));
+    w.section(StdIndexed::NAME, index.0);
+    w.section(StdImports::NAME, imports.0);
     let head = file::Head {
         key: build,
         lib_text_hash: std_text_hash(db)?,
@@ -189,6 +196,13 @@ pub fn preload_std(db: &Db, build: u64, bytes: &[u8]) -> Result<usize, Unloaded>
             sigs.len()
         )));
     }
+    let index = one::<StdIndex>(&art, StdIndexed::NAME)?;
+    let mut imports: BTreeMap<String, StdUses> = all(&art, StdImports::NAME)?.into_iter().collect();
+    let imports = (index.names.iter())
+        .map(|n| Some((n.clone(), imports.remove(n)?)))
+        .collect::<Option<Vec<_>>>()
+        .filter(|_| imports.is_empty())
+        .ok_or_else(|| Unloaded::Answers("its modules' imports are not one each".into()))?;
     let modules: Vec<ModuleAnswer> = mods.iter().map(|(_, a)| ModuleAnswer::clone(a)).collect();
     let made = Prepared::loaded(&lib, &items, &modules).map_err(|e| Unloaded::Answers(e.0))?;
     let shared = |v| Shared(v);
@@ -205,7 +219,9 @@ pub fn preload_std(db: &Db, build: u64, bytes: &[u8]) -> Result<usize, Unloaded>
                     mods.into_iter().map(|(m, a)| (m, Shared(a))).collect(),
                     &set,
                 )?
-                + db.preload::<StdDecls>(at, vec![((), Shared(Arc::new(made)))], &set)?,
+                + db.preload::<StdDecls>(at, vec![((), Shared(Arc::new(made)))], &set)?
+                + db.preload::<StdIndexed>(at, vec![((), index)], &set)?
+                + db.preload::<StdImports>(at, imports, &set)?,
         )
     })?;
     Ok(held)

@@ -7,9 +7,11 @@ pub mod queries;
 mod std_answers;
 mod std_artifact;
 mod std_decls;
+mod std_index;
 pub use std_answers::*;
 pub use std_artifact::*;
 pub use std_decls::*;
+pub use std_index::*;
 
 use crate::answered::answered;
 use cpl_base::ids::FileId;
@@ -85,66 +87,6 @@ impl Input for StdModules {
     const NAME: &'static str = "StdModules";
 }
 
-/// `std_index()`: where each std module is in `StdModules`, and what the core and prelude
-/// modules say of every program. It reads each module's `use` lines and role, so an edit
-/// inside a body leaves it equal.
-pub struct StdIndexed;
-impl Query for StdIndexed {
-    type Key = ();
-    type Value = StdIndex;
-    const NAME: &'static str = "std_index";
-    const STAGE: Topic = Topic::Decls;
-    fn compute(db: &Computing<Self>, _: &()) -> Result<StdIndex, DbError> {
-        let names = db.input::<StdModules>(&())?.unwrap_or_default();
-        // Each module is parsed alone, so they are parsed side by side first.
-        db.each(&names[..], |db, n| db.get::<StdParsed>(n));
-        let modules = (names.iter())
-            .map(|n| db.get::<StdParsed>(n).map(|StdModule(p)| p))
-            .collect::<Result<Vec<_>, _>>()?;
-        let marked = |r| (modules.iter()).position(|p| module_role(&p.items) == Some(r));
-        let mut prelude = BTreeMap::new();
-        if let Some(p) = marked(Role::Prelude).map(|i| &modules[i]) {
-            for (module, u, _) in uses(&p.items) {
-                for n in u.names().iter().flat_map(ast::UseNames::names) {
-                    prelude.insert(n.text().to_string(), module.clone());
-                }
-            }
-        }
-        let core = marked(Role::Core);
-        Ok(StdIndex {
-            index: Arc::new(
-                (names.iter().enumerate())
-                    .map(|(i, n)| (n.clone(), i))
-                    .collect(),
-            ),
-            prelude_module: marked(Role::Prelude).map(|i| names[i].clone()),
-            names,
-            core,
-            prelude_modules: (prelude.values().cloned())
-                .collect::<std::collections::BTreeSet<_>>()
-                .into_iter()
-                .collect(),
-            prelude: Arc::new(prelude),
-        })
-    }
-}
-
-/// What `std_index` says.
-#[derive(Clone, PartialEq, Eq, Debug, Default)]
-pub struct StdIndex {
-    /// The core first, then std's modules by name.
-    pub names: Arc<[String]>,
-    index: Arc<BTreeMap<String, usize>>,
-    /// The module marked `@role(core)`, which every module uses (R11.6).
-    pub core: Option<usize>,
-    /// Each prelude name and the module it is from.
-    pub prelude: Arc<BTreeMap<String, String>>,
-    /// The modules prelude names are from, sorted, each once.
-    prelude_modules: Arc<[String]>,
-    /// The module marked `@role(prelude)`, whose `use`s every program has (R11.6).
-    pub prelude_module: Option<String>,
-}
-
 /// `std_read(module)`: std's module `module` read into its forms alone. The forms carry no
 /// body the declarations don't read, so an edit inside one gives an equal answer.
 pub struct StdRead;
@@ -160,26 +102,6 @@ impl Query for StdRead {
         ))))
     }
 }
-
-/// `std_imports(module)`: each `use` line of std's module `module`, as the path it names and
-/// where. It reads only `use` lines, so an edit anywhere else gives an equal answer.
-pub struct StdImports;
-impl Query for StdImports {
-    type Key = String;
-    type Value = StdUses;
-    const NAME: &'static str = "std_imports";
-    const STAGE: Topic = Topic::Parse;
-    fn compute(db: &Computing<Self>, name: &String) -> Result<StdUses, DbError> {
-        let StdModule(p) = db.get::<StdParsed>(name)?;
-        Ok(StdUses(
-            uses(&p.items).map(|(to, _, at)| (to, at)).collect(),
-        ))
-    }
-}
-
-/// One std module's `use` lines, as `std_imports` reads them.
-#[derive(Clone, PartialEq, Eq, Debug, Default)]
-pub struct StdUses(pub Arc<[(String, SourceId)]>);
 
 /// One std module's forms, as `std_read` reads them.
 #[derive(Clone, PartialEq, Eq)]
