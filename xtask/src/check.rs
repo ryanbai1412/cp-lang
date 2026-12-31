@@ -91,6 +91,20 @@ fn policy(root: &Path) -> bool {
 }
 
 fn cases(root: &Path, files: &BTreeSet<String>, crates: &BTreeSet<String>) -> bool {
+    if !crates.contains("cpl-fmt")
+        && files
+            .iter()
+            .any(|f| f.starts_with("std/") && f.ends_with(".cp"))
+        && !step("stdlib formatting", || {
+            crate::run(
+                root,
+                "cargo",
+                &["nextest", "run", "-p", "cpl-fmt", "--test", "std_clean"],
+            )
+        })
+    {
+        return false;
+    }
     let edited = files.iter().any(|f| {
         f.ends_with(".cp")
             && (f.starts_with("spec/conformance/")
@@ -490,6 +504,10 @@ mod tests {
         );
         let doc = BTreeSet::from(["handbook/README.md".to_string()]);
         assert!(super::affected(root, &doc).is_empty());
+        let std = BTreeSet::from(["std/seq.cp".to_string()]);
+        assert!(crate::suites::reached(root, &std)
+            .iter()
+            .any(|(id, _)| id == "cpl-fmt.std-clean"));
     }
 
     #[test]

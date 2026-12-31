@@ -258,6 +258,7 @@ reqs = []
 packages = ["cpl-fmt"]
 cmd = "cargo nextest run -p cpl-fmt --test std_clean"
 files = ["crates/cpl-fmt/tests/std_clean.rs"]
+reach = ["std/**"]
 
 [[suite]]
 id = "cpl-cli.tests"
