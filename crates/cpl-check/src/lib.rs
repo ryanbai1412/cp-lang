@@ -1492,7 +1492,7 @@ impl<'a> Infer<'a> {
         self.defaults_names(id, &assume);
         let n = f.n_sets;
         self.b.env.region =
-            (f.region.clone()).map(|(l, t)| (l, map_slots(&t, &|k| SetTy::Param(n + k))));
+            (f.region.clone()).map(|(l, t)| (l, map_slots(&assume(&t), &|k| SetTy::Param(n + k))));
         let ret = self.own_ret(id, assume(&d.f(id).ret), &at);
         self.b.env.ret = Ret(map_slots(&ret, &|k| SetTy::Param(n + k)), Why::Ret(id));
         let ret = self.b.env.ret.0.clone();

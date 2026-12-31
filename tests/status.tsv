@@ -6905,6 +6905,10 @@ core-08/assoc-default-names-trait-param.cp	run	canonical	pass
 core-08/assoc-default-names-trait-param.cp	run	cpp	pass	
 core-08/assoc-default-names-trait-param.cp	run	engine	pass	
 core-08/assoc-default-names-trait-param.cp	run	interp	pass	
+core-08/assoc-default-reaches-a-yields-body.cp	check	next	pass	
+core-08/assoc-default-reaches-a-yields-body.cp	run	canonical	pass	
+core-08/assoc-default-reaches-a-yields-body.cp	run	engine	pass	
+core-08/assoc-default-reaches-a-yields-body.cp	run	interp	pass	
 core-08/assoc-names-an-impl-param-from-the-trait-arg.cp	check	next	pass	
 core-08/assoc-names-an-impl-param-from-the-trait-arg.cp	run	canonical	pass	
 core-08/assoc-names-an-impl-param-from-the-trait-arg.cp	run	cpp	pass	
