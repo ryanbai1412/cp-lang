@@ -49,5 +49,8 @@ fn run(argv: &[String]) -> Exit {
     }
     let _ = std::io::stderr().write_all(err);
     cache.store(&ws);
+    // The process ends here: freeing every answer the database holds would cost a sixth of a
+    // check that loaded std, for memory the exit frees anyway.
+    std::mem::forget(ws);
     report.exit()
 }
