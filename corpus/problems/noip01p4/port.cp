@@ -22,7 +22,7 @@ let corner = [Airport] ((c, k)) =>
     let (a, b, c3, _) = city[c]
     let (p, q, r) = [(a, b, c3), (b, c3, a), (c3, a, b)].find(
         ((p, q, r)) => dot(q - p, r - p) == 0
-    )!
+    )!.val
     [a, b, c3, q + r - p][k.ord]
 
 fn price(u: Airport, v: Airport) -> F64 =

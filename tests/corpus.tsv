@@ -272,7 +272,7 @@ corpus/problems/cf2057f/dream.cp	check	next	pass
 corpus/problems/cf2057f/port.cp	check	next	pass		
 corpus/problems/cf2057h/dream.cp	check	next	reject	E0302: expected `List<Int>`, found `List<0..=1000000000>`	2 E0302
 corpus/problems/cf2057h/port.cp	check	next	pass		
-corpus/problems/cf2062e1/dream.cp	check	next	reject	E0501: a domain that is a call	2 E0501
+corpus/problems/cf2062e1/dream.cp	check	next	reject	E0501: a domain that is a call	1 E0501
 corpus/problems/cf2062e1/port.cp	check	next	pass		
 corpus/problems/cf2062e2/dream.cp	check	next	reject	E0501: a domain that is a call	3 E0204 E0501
 corpus/problems/cf2062e2/port.cp	check	next	pass		
@@ -292,8 +292,8 @@ corpus/problems/cf2066d2/dream.cp	check	next	reject	E0304: `?Time` cannot be cal
 corpus/problems/cf2066d2/port.cp	check	next	pass		
 corpus/problems/cf2066e/dream.cp	check	next	pass		
 corpus/problems/cf2066e/port.cp	check	next	pass		
-corpus/problems/cf2066f/dream.cp	check	next	reject	E0501: a domain that is a call	14 E0203 E0301 E0302 E0501 E0603 E0606
-corpus/problems/cf2066f/port.cp	check	next	reject	E0501: a domain that is a call	13 E0203 E0301 E0302 E0501 E0603 E0606
+corpus/problems/cf2066f/dream.cp	check	next	reject	E0501: a domain that is a call	14 E0301 E0302 E0303 E0501 E0603 E0606
+corpus/problems/cf2066f/port.cp	check	next	reject	E0501: a domain that is a call	13 E0301 E0302 E0303 E0501 E0603 E0606
 corpus/problems/cf2069c/dream.cp	check	next	pass		
 corpus/problems/cf2069c/port.cp	check	next	pass		
 corpus/problems/cf2069e/dream.cp	check	next	pass		
@@ -492,7 +492,7 @@ corpus/problems/cf2150e1/dream.cp	check	next	pass
 corpus/problems/cf2150e1/port.cp	check	next	pass		
 corpus/problems/cf2150e2/dream.cp	check	next	pass		
 corpus/problems/cf2150e2/port.cp	check	next	pass		
-corpus/problems/cf2150f/dream.cp	check	next	reject	E0606: `(V, V)` does not implement `(to:, e:, ..without u, v)`	3 E0503 E0606 E0704
+corpus/problems/cf2150f/dream.cp	check	next	reject	E0606: `(V, V)` does not implement `(to:, e:, ..without u, v)`	4 E0503 E0603 E0606 E0704
 corpus/problems/cf2150f/port.cp	check	next	pass		
 corpus/problems/cf2150g/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`	1 E0503
 corpus/problems/cf2150g/port.cp	check	next	pass		
@@ -610,8 +610,8 @@ corpus/problems/cf2183h/dream.cp	check	next	reject	E0302: expected `Cut<a range 
 corpus/problems/cf2183h/port.cp	check	next	pass		
 corpus/problems/cf2187a/dream.cp	check	next	pass		
 corpus/problems/cf2187a/port.cp	check	next	pass		
-corpus/problems/cf2187b/dream.cp	check	next	reject	E0606: `Bool` does not implement `Domain`	6 E0503 E0606
-corpus/problems/cf2187b/port.cp	check	next	reject	E0606: `Bool` does not implement `Domain`	5 E0606
+corpus/problems/cf2187b/dream.cp	check	next	reject	E0606: `Bool` does not implement `Domain`	7 E0503 E0606
+corpus/problems/cf2187b/port.cp	check	next	reject	E0606: `Bool` does not implement `Domain`	6 E0606
 corpus/problems/cf2187c/dream.cp	check	next	pass		
 corpus/problems/cf2187c/port.cp	check	next	pass		
 corpus/problems/cf2187d/dream.cp	check	next	reject	E0314: `match` misses _	1 E0314
@@ -1039,7 +1039,7 @@ corpus/problems/ioi96p1/dream.cp	check	next	reject	E0302: expected `Range<I>`, f
 corpus/problems/ioi99p2/port.cp	check	next	pass		
 corpus/problems/ioi99p6/port.cp	check	next	pass		
 corpus/problems/joi16fp2/port.cp	check	next	reject	E0302: expected `[E]1..=stations`, found `[E]a range with run-time ends`	2 E0302
-corpus/problems/joi16op3/port.cp	check	next	reject	E0301: a `(Int, Int, 0..=2)` indexes a `[(0..=n, 0..=limit, 0..=2)]` array: index it with a `(0..=n, 0..=limit, 0..=2)`	8 E0301
+corpus/problems/joi16op3/port.cp	check	next	reject	E0301: a `(Int, Int, 0..=2)` indexes a `[(0..=n, 0..=limit, 0..=2)]` array: index it with a `(0..=n, 0..=limit, 0..=2)`	9 E0301 E0302
 corpus/problems/mccc3j3/port.cp	check	next	pass		
 corpus/problems/mccc3j4/port.cp	check	next	pass		
 corpus/problems/mccc3j5/port.cp	check	next	pass		
@@ -1233,7 +1233,7 @@ corpus/problems/sdoi17r2p1/port.cp	check	next	pass
 corpus/problems/sdoi17r2p4/dream.cp	check	next	pass		
 corpus/problems/sdoi17r2p4/port.cp	check	next	pass		
 corpus/problems/shoi15p2/port.cp	check	next	pass		
-corpus/problems/shoi16p1/dream.cp	check	next	reject	E0203: `Reach` has no member `label`	3 E0203
+corpus/problems/shoi16p1/dream.cp	check	next	reject	E0203: `Reach` has no member `label`	5 E0203 E0302 E0606
 corpus/problems/shoi16p1/port.cp	check	next	pass		
 corpus/problems/shoi16p2/port.cp	check	next	pass		
 corpus/problems/shoi16p3/dream.cp	check	next	reject	E0203: `Others` has no member `label`	5 E0203

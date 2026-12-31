@@ -303,7 +303,7 @@ fn ccc02s4hard_dual_field_cross_overwrite_and_interleaved_point_set():
             b[l] = nb
             st.set(l, (na, nb, na))
         else:
-            let want = (
+            let want: (Int, Int, Int) = (
                 [a[v] for v in l..=r].min()!,
                 [b[v] for v in l..=r].min()!,
                 sum(a[v] for v in l..=r),

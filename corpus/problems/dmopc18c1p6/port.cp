@@ -35,7 +35,7 @@ for c in Col.rev:
                 let hi = if let wider = b.next: min(b, turn[a, wider]) else: b
                 let (cost, s) = min(
                     (flips(c, a, s, b) + fewest[a, s] + fewest[s, b], s) for s in lo..=hi
-                )!
+                )!.val
                 here[a, b] = cost
                 turn[a, b] = s
     fewest = here

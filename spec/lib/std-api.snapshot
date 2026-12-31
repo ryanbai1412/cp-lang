@@ -1791,11 +1791,13 @@ std/seq.cp: distinct<S: Seq<T>, T, K: Hash + Eq>(self: S, by: T -> K = x => x) -
 std/seq.cp: drop<S: Indexed>(self: S, k: Len = 1) -> lends Slice<S>
 std/seq.cp: drop_last<S: Indexed>(self: S, k: Len = 1) -> lends Slice<S>
 std/seq.cp: drop_while<S: Seq<T>, T>(self: S, drop: T -> Bool) -> yields T
+std/seq.cp: entry_val<K, T>(e: Entry<K, T>) -> lends T
 std/seq.cp: equal_range<D, T, K: Ord>(self: [D]T, target: K, by: T -> lends K = x => x) -> Range<D>
 std/seq.cp: even<S: Indexed<K, T>, K, T>(self: S) -> lends Stepped<S, T>
 std/seq.cp: fill<S: IndexedMut<D, T>, D: Domain, T: Clone>(mut self: S, x: T)
 std/seq.cp: filter<S: Seq<T>, T>(self: S, p: T -> Bool) -> lends(self, p) Filtered<S, T>
 std/seq.cp: filter_map<S: Seq<T>, T, U>(self: S, f: T -> ?U) -> yields U
+std/seq.cp: find<S: Seq<T>, T>(self: S, p: T -> Bool) -> lends(self) ?S.Hit
 std/seq.cp: first<S: Seq<T>, T>(self: S) -> lends(self) ?T
 std/seq.cp: first_ge<S: Indexed<K, T>, K, T, J: Ord>(self: S, target: J, by: T -> lends J = x => x) -> ?K
 std/seq.cp: first_gt<S: Indexed<K, T>, K, T, J: Ord>(self: S, target: J, by: T -> lends J = x => x) -> ?K
@@ -1821,9 +1823,11 @@ std/seq.cp: lcs<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Eq>(a: A, b: B)
 std/seq.cp: len<S: Sized>(s: S) -> Int
 std/seq.cp: lis<D, T, K: Ord>(self: [D]T, strict: Bool = true, by: T -> K = x => x) -> List<D>
 std/seq.cp: map<S: Seq<T>, T, U>(self: S, var f: T -> U) -> lends Mapped<S, T, U>
+std/seq.cp: max<S: Seq<T>, T, K: Ord>(self: S; by: T -> lends K = x => x, ties: Ties = Ties.First) -> lends(self) ?S.Hit
 std/seq.cp: max_k<S: Seq<T>, T: Clone, K: Ord + Clone>(self: S, k: Len, by: T -> K = x => x) -> List<T>
 std/seq.cp: maximal<D, T, St: Track<T>>(self: [D]T, var state: St, ok: St -> Bool, anchor: Anchor = Anchor.End) -> [D]Range<D>
 std/seq.cp: merge_sorted<A: Positional<T>, B: Positional<T>, T, K: Ord>(self: A, b: B, by: T -> lends K = x => x) -> yields T
+std/seq.cp: min<S: Seq<T>, T, K: Ord>(self: S; by: T -> lends K = x => x, ties: Ties = Ties.First) -> lends(self) ?S.Hit
 std/seq.cp: min_k<S: Seq<T>, T: Clone, K: Ord + Clone>(self: S, k: Len, by: T -> K = x => x) -> List<T>
 std/seq.cp: minimal<D, T, St: Track<T>>(self: [D]T, var state: St, ok: St -> Bool, anchor: Anchor = Anchor.End) -> [D]?Range<D>
 std/seq.cp: next_permutation<S: IndexedMut<D, T>, D: Domain, T: Ord>(mut self: S) -> Bool
@@ -1859,7 +1863,7 @@ std/seq.cp: resized<S: Indexed<D, T>, D: Domain, T>(self: S, n: Len, fill: T) ->
 std/seq.cp: rev<S: Bidir>(self: S) -> lends Rev<S>
 std/seq.cp: reverse<S: IndexedMut>(mut self: S, range: ?Range<Int> = None)
 std/seq.cp: reversed<S: Bidir<T>, T>(self: S) -> List<T> where T: Clone
-std/seq.cp: rfind<S: Bidir<T>, T>(self: S, p: T -> Bool) -> lends(self) ?T
+std/seq.cp: rfind<S: Seq<T>, T>(self: S, p: T -> Bool) -> lends(self) ?S.Hit
 std/seq.cp: ring<D, T>(self: [D]T) -> lends Ring<D, T>
 std/seq.cp: rotate_left<S: IndexedMut>(mut self: S, k: Int, range: ?Range<Int> = None)
 std/seq.cp: rotate_right<S: IndexedMut>(mut self: S, k: Int, range: ?Range<Int> = None)

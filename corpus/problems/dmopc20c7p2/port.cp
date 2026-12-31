@@ -27,7 +27,7 @@ edges.sort(by: e => e.from)
 fn leaving(p: Pt) -> List<(from: Pt, to: Pt, tile: Tile)> = [
     edges[i] for i in edges.equal_range(p, by: e => e.from)
 ]
-let start = min(e.from for e in edges if leaving(e.from).len == 1)!
+let start = min(e.from for e in edges if leaving(e.from).len == 1)!.val
 var at = start
 var by = leaving(start)[0].tile
 var boundary: List<Pt> = []

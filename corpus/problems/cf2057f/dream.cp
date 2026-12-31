@@ -33,7 +33,7 @@ fn x_range(r: Range<C>, l: 1..=31) -> Range<Int>:
     let hi = if let nxt = r.last!.next: min(cap, cuts[nxt] << (l - 1)) else: cap
     lo..=hi
 
-var ans: [q]Int = a.max()!
+var ans: [q]Int = a.max()!.val
 for l in 1..=31:
     var saved = IntervalMap<C, ?Int>.new(None)
     let windows = [

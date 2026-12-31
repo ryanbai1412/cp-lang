@@ -61,7 +61,7 @@ fn on_sheet(x1: Int, y1: Int, x2: Int, y2: Int, seen: ?Seen) -> ?(Int, Int):
     fn at(x: Int, y: Int) -> Int = height((x, y, 0))
     if x2 - x1 <= y2 - y1:
         let mid = (y1 + y2) / 2
-        let (best, x) = [(at(i, mid), i) for i in x1..=x2].max()!
+        let (best, x) = [(at(i, mid), i) for i in x1..=x2].max()!.val
         if let p = seen:
             if p.h >= best:
                 let half = if p.y <= mid: on_sheet(x1, y1, x2, mid - 1, seen) else: on_sheet(
@@ -79,7 +79,7 @@ fn on_sheet(x1: Int, y1: Int, x2: Int, y2: Int, seen: ?Seen) -> ?(Int, Int):
         if a >= c: on_sheet(x1, y1, x2, mid - 1, here) else: on_sheet(x1, mid + 1, x2, y2, here)
     else:
         let mid = (x1 + x2) / 2
-        let (best, y) = [(at(mid, i), i) for i in y1..=y2].max()!
+        let (best, y) = [(at(mid, i), i) for i in y1..=y2].max()!.val
         if let p = seen:
             if p.h >= best:
                 let half = if p.x <= mid: on_sheet(x1, y1, mid - 1, y2, seen) else: on_sheet(

@@ -34,8 +34,8 @@ for run in height.runs():
         if let d = spills: ways.push((d, run.len - k - 1))
     elif let d = pulled:
         ways.push((d, run.len + 1))
-    alone = min(w.done + pours(w.cells) for w in ways)
-    spills = min(w.done + pours(w.cells + 1) for w in ways)
-    pulled = min(w.done + pours(w.cells - k - 1) for w in ways)
+    alone = min(w.done + pours(w.cells) for w in ways).map(e => e.val)
+    spills = min(w.done + pours(w.cells + 1) for w in ways).map(e => e.val)
+    pulled = min(w.done + pours(w.cells - k - 1) for w in ways).map(e => e.val)
     last = h
 print(alone!)

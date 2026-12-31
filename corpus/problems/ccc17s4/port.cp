@@ -33,4 +33,4 @@ fn saves_a_day(dearest: Int) -> Bool:
         p => not take[p] and is_old(p) and pipes[p].w <= d and not rest.same(pipes[p].u, pipes[p].v)
     )
 let dearest = max(pipes[p].w for p in Pipe if take[p])
-print(days - Int(dearest.map(saves_a_day) ?? false))
+print(days - Int(dearest.map(e => saves_a_day(e.val)) ?? false))

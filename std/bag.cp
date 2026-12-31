@@ -2753,10 +2753,10 @@ fn check_bag_against_counts(b: SortedBag<Int>, cnt: List<Int>):
     for x in 0..cnt.len + 1:
         if x % 7 == 0 or x == cnt.len:
             assert b.rank(x) == below
-            assert b.range(x..).first == plain.find(v => v >= x)
-            assert b.range(..x).last == plain.rfind(v => v < x)
-            assert b.first_true(v => v >= x) == plain.find(v => v >= x)
-            assert b.last_true(v => v < x) == plain.rfind(v => v < x)
+            assert plain.find(v => v >= x) == b.range(x..).first
+            assert plain.rfind(v => v < x) == b.range(..x).last
+            assert plain.find(v => v >= x) == b.first_true(v => v >= x)
+            assert plain.rfind(v => v < x) == b.last_true(v => v < x)
             assert b.range(x..x + 40).len == plain.count(v => x <= v < x + 40)
             for w in (if x % 49 == 0: [0, 1, 3, 700] else: []):
                 let y = x + w
@@ -2833,9 +2833,9 @@ fn sorted_map_btree_set_remove_and_walk_against_a_table():
             for y in 0..k:
                 if y % 37 == 0:
                     assert m.get(y) == want[y] and m.contains(y) == (want[y] != None)
-                    assert m.first_ge(y) == have.find(e => e.0 >= y)
-                    assert m.last_lt(y) == have.rfind(e => e.0 < y)
-                    assert m.first_true((key, _) => key >= y) == have.find(e => e.0 >= y)
+                    assert have.find(e => e.0 >= y) == m.first_ge(y)
+                    assert have.rfind(e => e.0 < y) == m.last_lt(y)
+                    assert have.find(e => e.0 >= y) == m.first_true((key, _) => key >= y)
                     assert m.rank(y) == have.count(e => e.0 < y)
     let n = m.len
     let hi = m.split_at(k / 2)

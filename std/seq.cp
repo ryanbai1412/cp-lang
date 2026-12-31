@@ -197,9 +197,179 @@ pub fn map<S: Seq<T>, T, U>(self: S, var f: T -> U) -> lends Mapped<S, T, U> = M
     to: "let x: ?Int = self.rfind(i => c)",
     holes: "c",
 )
-pub fn rfind<S: Bidir<T>, T>(self: S, p: T -> Bool) -> lends(self) ?T:
-    for x in self.rev:
-        if p(x): return Some(x)
+pub fn rfind<S: Seq<T>, T>(self: S, p: T -> Bool) -> lends(self) ?S.Hit:
+    var last: ?S.Hit = None
+    for (x, h) in self.hits():
+        if p(x): last = Some(h)
+    last
+
+/// The least element by `by`, the first on ties (`ties: Ties.Last` for the last); `None` when empty.
+///
+/// A method call (`s.min()`) picks this fold; a plain call with two values (`min(a, b)`) is the core binary `min`. `a.keys.min(by: i => a[i])`
+/// is argmin. \(O(n)\).
+///
+/// cost: \(O(n)\)
+/// empty: `let a: List<Int> = []; a.min() == None`
+/// ties: `[(1, 'a'), (1, 'b')].min(by: .0) == Some((1, 'a'))`
+/// traps: never
+/// example: `[3, 1, 1].min() == Some(1)`
+/// example: `[(1, 'a'), (1, 'b')].min(by: .0) == Some((1, 'a'))`
+/// example: `[(1, 'a'), (1, 'b')].min(by: .0, ties: Ties.Last) == Some((1, 'b'))`
+@lint(chmin_chmax_if, from: "x = min(x, e)", to: "x min= e", holes: "x, e")
+@lint(chmin_chmax_if, from: "x = min(e, x)", to: "x min= e", holes: "x, e")
+@lint(chmin_chmax_if, from: "if e < x: x = e", to: "x min= e", holes: "x, e")
+@lint(chmin_chmax_if, from: "if x > e: x = e", to: "x min= e", holes: "x, e")
+@lint(chmin_chmax_if, from: "if e <= x: x = e", to: "x min= e", holes: "x, e")
+@lint(chmin_chmax_if, from: "if x >= e: x = e", to: "x min= e", holes: "x, e")
+@lint(
+    loop_argmax,
+    from: "var j = self.first!\nfor i in self:\n    if a[i] < a[j]:\n        j = i",
+    to: "var j = self.min(by: i => a[i])!",
+    holes: "a",
+)
+@lint(
+    loop_argmax,
+    from: "var j = self.first!\nfor i in self if a[i] < a[j]:\n    j = i",
+    to: "var j = self.min(by: i => a[i])!",
+    holes: "a",
+)
+@lint(
+    sentinel_scalar,
+    from: "var x = v\nfor y in self:\n    x = min(x, y)",
+    to: "let x = self.min()",
+    holes: "v",
+    when: "v >= 1000000000",
+)
+@lint(
+    sentinel_scalar,
+    from: "var x = v\nfor y in self:\n    if y < x:\n        x = y",
+    to: "let x = self.min()",
+    holes: "v",
+    when: "v >= 1000000000",
+)
+@lint(sort_for_extreme, from: "self.sorted()[0]", to: "self.min()!")
+@lint(sort_for_extreme, from: "self.sorted().first!", to: "self.min()!")
+@lint(sort_for_extreme, from: "self.sorted(by: by)[0]", to: "self.min(by: by)!")
+@lint(sort_for_extreme, from: "self.sorted(by: by).first!", to: "self.min(by: by)!")
+pub fn min<S: Seq<T>, T, K: Ord>(
+    self: S;
+    by: T -> lends K = x => x,
+    ties: Ties = Ties.First,
+) -> lends(self) ?S.Hit:
+    let last = ties == Ties.Last
+    var best: ?S.Hit = None
+    var bx: ?T = None
+    for (x, h) in self.hits():
+        if let b = bx:
+            if not (by(x) < by(b) or (last and by(x) == by(b))): continue
+        bx = Some(x)
+        best = Some(h)
+    best
+
+/// The greatest element by `by`, the first on ties (`ties: Ties.Last` for the last); `None`
+/// when empty.
+///
+/// cost: \(O(n)\)
+/// empty: `let a: List<Int> = []; a.max() == None`
+/// ties: `[(2, 'a'), (2, 'b')].max(by: .0) == Some((2, 'a'))`
+/// traps: never
+/// example: `[(2, 'a'), (2, 'b')].max(by: .0) == Some((2, 'a'))`
+/// example: `[(2, 'a'), (2, 'b')].max(by: .0, ties: Ties.Last) == Some((2, 'b'))`
+@lint(chmin_chmax_if, from: "x = max(x, e)", to: "x max= e", holes: "x, e")
+@lint(chmin_chmax_if, from: "x = max(e, x)", to: "x max= e", holes: "x, e")
+@lint(chmin_chmax_if, from: "if e > x: x = e", to: "x max= e", holes: "x, e")
+@lint(chmin_chmax_if, from: "if x < e: x = e", to: "x max= e", holes: "x, e")
+@lint(chmin_chmax_if, from: "if e >= x: x = e", to: "x max= e", holes: "x, e")
+@lint(chmin_chmax_if, from: "if x <= e: x = e", to: "x max= e", holes: "x, e")
+@lint(
+    loop_argmax,
+    from: "var j = self.first!\nfor i in self:\n    if a[i] > a[j]:\n        j = i",
+    to: "var j = self.max(by: i => a[i])!",
+    holes: "a",
+)
+@lint(
+    loop_argmax,
+    from: "var j = self.first!\nfor i in self if a[i] > a[j]:\n    j = i",
+    to: "var j = self.max(by: i => a[i])!",
+    holes: "a",
+)
+@lint(
+    sentinel_scalar,
+    from: "var x = v\nfor y in self:\n    x = max(x, y)",
+    to: "let x = self.max()",
+    holes: "v",
+    when: "v <= -1000000000",
+)
+@lint(
+    sentinel_scalar,
+    from: "var x = v\nfor y in self:\n    if y > x:\n        x = y",
+    to: "let x = self.max()",
+    holes: "v",
+    when: "v <= -1000000000",
+)
+@lint(sort_for_extreme, from: "self.sorted().last!", to: "self.max()!")
+@lint(
+    sort_for_extreme,
+    from: "self.sorted(by: by).last!",
+    to: "self.max(by: by, ties: Ties.Last)!",
+)
+pub fn max<S: Seq<T>, T, K: Ord>(
+    self: S;
+    by: T -> lends K = x => x,
+    ties: Ties = Ties.First,
+) -> lends(self) ?S.Hit:
+    let last = ties == Ties.Last
+    var best: ?S.Hit = None
+    var bx: ?T = None
+    for (x, h) in self.hits():
+        if let b = bx:
+            if not (by(x) > by(b) or (last and by(x) == by(b))): continue
+        bx = Some(x)
+        best = Some(h)
+    best
+
+/// The first element satisfying `p`, `None` if None does; stops there. `(1..=m).find(ok)` is the
+/// least `ok` integer. \(O(k)\) for a first match at position \(k\).
+///
+/// cost: \(O(k)\) calls of `p` for a first match at position \(k\)
+/// empty: `let a: List<Int> = []; a.find(x => x > 0) == None`
+/// ties: `[(1, 'a'), (1, 'b')].find(p => p.0 == 1)!.key == 0`
+/// traps: never
+/// example: `(1..=10).find(x => x * x > 20) == Some(5)`
+/// example: `[5, 9, 2, 9].find(x => x < 5)!.key == 2`
+@lint(
+    count_until,
+    from: "var x = 1\nvar k = 0\nwhile x < n:\n    x *= c\n    k += 1",
+    to: "let k = (0..).find(k => c ** k >= n)!",
+    holes: "c, n",
+)
+@lint(
+    count_until,
+    from: "var x = 1\nvar k = 0\nwhile x < n:\n    k += 1\n    x *= c",
+    to: "let k = (0..).find(k => c ** k >= n)!",
+    holes: "c, n",
+)
+@lint(
+    count_until,
+    from: "var x = 1\nvar k = 0\nwhile x <= n:\n    x *= c\n    k += 1",
+    to: "let k = (0..).find(k => c ** k > n)!",
+    holes: "c, n",
+)
+@lint(
+    count_until,
+    from: "var x = 1\nvar k = 0\nwhile x <= n:\n    k += 1\n    x *= c",
+    to: "let k = (0..).find(k => c ** k > n)!",
+    holes: "c, n",
+)
+@lint(
+    manual_mex,
+    from: "while seen[m]:\n    m += 1",
+    to: "(lo..=hi).find(m => not seen[m])",
+    holes: "seen, m",
+)
+pub fn find<S: Seq<T>, T>(self: S, p: T -> Bool) -> lends(self) ?S.Hit:
+    for (x, h) in self.hits():
+        if p(x): return Some(h)
     None
 
 /// Sorts `self` in place by the comparator `cmp`, a strict weak order; `by:` and `cmp:`
@@ -1452,6 +1622,17 @@ pub trait Seq<T>:
     /// example: `Heap([3, 1, 2]).each().collect() == [1, 2, 3]`
     fn each(self) -> yields lends T:
         for x in self.iter(): yield x
+    /// What a search answers for an element: the element itself, or on a keyed sequence its
+    /// `Entry` (R07.9.8).
+    type Hit = T
+    /// Walks each element beside what a search answers for it: `(x, x)`, or `(x, Entry(k, x))` on
+    /// a keyed sequence (R07.9.8).
+    ///
+    /// cost: what `iter` costs
+    /// traps: never
+    /// example: `[5, 9].hits().map(p => p.1.key).collect() == [0, 1]`
+    fn hits(self) -> yields lends(self) (T, Self.Hit):
+        for x in self: yield (x, x)
     /// Sum of all elements (`T.zero` when empty), on any `Seq` of a type with `+`; `of:` maps each
     /// element first (`xs.sum(of: x => x * x)`). \(O(n)\).
     ///
@@ -1490,117 +1671,6 @@ pub trait Seq<T>:
             n += 1
         if n == 0: return None
         Some(total / F64(n))
-    /// The least element by `by`, the first on ties (`ties: Ties.Last` for the last); `None` when empty.
-    ///
-    /// A method call (`s.min()`) picks this fold; a plain call with two values (`min(a, b)`) is the core binary `min`. `a.keys.min(by: i => a[i])`
-    /// is argmin. \(O(n)\).
-    ///
-    /// cost: \(O(n)\)
-    /// empty: `let a: List<Int> = []; a.min() == None`
-    /// ties: `[(1, 'a'), (1, 'b')].min(by: .0) == Some((1, 'a'))`
-    /// traps: never
-    /// example: `[3, 1, 1].min() == Some(1)`
-    /// example: `[(1, 'a'), (1, 'b')].min(by: .0) == Some((1, 'a'))`
-    /// example: `[(1, 'a'), (1, 'b')].min(by: .0, ties: Ties.Last) == Some((1, 'b'))`
-    @lint(chmin_chmax_if, from: "x = min(x, e)", to: "x min= e", holes: "x, e")
-    @lint(chmin_chmax_if, from: "x = min(e, x)", to: "x min= e", holes: "x, e")
-    @lint(chmin_chmax_if, from: "if e < x: x = e", to: "x min= e", holes: "x, e")
-    @lint(chmin_chmax_if, from: "if x > e: x = e", to: "x min= e", holes: "x, e")
-    @lint(chmin_chmax_if, from: "if e <= x: x = e", to: "x min= e", holes: "x, e")
-    @lint(chmin_chmax_if, from: "if x >= e: x = e", to: "x min= e", holes: "x, e")
-    @lint(
-        loop_argmax,
-        from: "var j = self.first!\nfor i in self:\n    if a[i] < a[j]:\n        j = i",
-        to: "var j = self.min(by: i => a[i])!",
-        holes: "a",
-    )
-    @lint(
-        loop_argmax,
-        from: "var j = self.first!\nfor i in self if a[i] < a[j]:\n    j = i",
-        to: "var j = self.min(by: i => a[i])!",
-        holes: "a",
-    )
-    @lint(
-        sentinel_scalar,
-        from: "var x = v\nfor y in self:\n    x = min(x, y)",
-        to: "let x = self.min()",
-        holes: "v",
-        when: "v >= 1000000000",
-    )
-    @lint(
-        sentinel_scalar,
-        from: "var x = v\nfor y in self:\n    if y < x:\n        x = y",
-        to: "let x = self.min()",
-        holes: "v",
-        when: "v >= 1000000000",
-    )
-    @lint(sort_for_extreme, from: "self.sorted()[0]", to: "self.min()!")
-    @lint(sort_for_extreme, from: "self.sorted().first!", to: "self.min()!")
-    @lint(sort_for_extreme, from: "self.sorted(by: by)[0]", to: "self.min(by: by)!")
-    @lint(sort_for_extreme, from: "self.sorted(by: by).first!", to: "self.min(by: by)!")
-    fn min<K: Ord>(self, by: T -> lends K = x => x, ties: Ties = Ties.First) -> lends(self) ?T:
-        let last = ties == Ties.Last
-        var best: ?T = None
-        for x in self:
-            if let b = best:
-                if by(x) < by(b) or (last and by(x) == by(b)): best = Some(x)
-            else: best = Some(x)
-        best
-    /// The greatest element by `by`, the first on ties (`ties: Ties.Last` for the last); `None`
-    /// when empty.
-    ///
-    /// cost: \(O(n)\)
-    /// empty: `let a: List<Int> = []; a.max() == None`
-    /// ties: `[(2, 'a'), (2, 'b')].max(by: .0) == Some((2, 'a'))`
-    /// traps: never
-    /// example: `[(2, 'a'), (2, 'b')].max(by: .0) == Some((2, 'a'))`
-    /// example: `[(2, 'a'), (2, 'b')].max(by: .0, ties: Ties.Last) == Some((2, 'b'))`
-    @lint(chmin_chmax_if, from: "x = max(x, e)", to: "x max= e", holes: "x, e")
-    @lint(chmin_chmax_if, from: "x = max(e, x)", to: "x max= e", holes: "x, e")
-    @lint(chmin_chmax_if, from: "if e > x: x = e", to: "x max= e", holes: "x, e")
-    @lint(chmin_chmax_if, from: "if x < e: x = e", to: "x max= e", holes: "x, e")
-    @lint(chmin_chmax_if, from: "if e >= x: x = e", to: "x max= e", holes: "x, e")
-    @lint(chmin_chmax_if, from: "if x <= e: x = e", to: "x max= e", holes: "x, e")
-    @lint(
-        loop_argmax,
-        from: "var j = self.first!\nfor i in self:\n    if a[i] > a[j]:\n        j = i",
-        to: "var j = self.max(by: i => a[i])!",
-        holes: "a",
-    )
-    @lint(
-        loop_argmax,
-        from: "var j = self.first!\nfor i in self if a[i] > a[j]:\n    j = i",
-        to: "var j = self.max(by: i => a[i])!",
-        holes: "a",
-    )
-    @lint(
-        sentinel_scalar,
-        from: "var x = v\nfor y in self:\n    x = max(x, y)",
-        to: "let x = self.max()",
-        holes: "v",
-        when: "v <= -1000000000",
-    )
-    @lint(
-        sentinel_scalar,
-        from: "var x = v\nfor y in self:\n    if y > x:\n        x = y",
-        to: "let x = self.max()",
-        holes: "v",
-        when: "v <= -1000000000",
-    )
-    @lint(sort_for_extreme, from: "self.sorted().last!", to: "self.max()!")
-    @lint(
-        sort_for_extreme,
-        from: "self.sorted(by: by).last!",
-        to: "self.max(by: by, ties: Ties.Last)!",
-    )
-    fn max<K: Ord>(self, by: T -> lends K = x => x, ties: Ties = Ties.First) -> lends(self) ?T:
-        let last = ties == Ties.Last
-        var best: ?T = None
-        for x in self:
-            if let b = best:
-                if by(x) > by(b) or (last and by(x) == by(b)): best = Some(x)
-            else: best = Some(x)
-        best
     /// How many elements satisfy `p` (every element without `p`).
     ///
     /// cost: \(O(n)\)
@@ -1838,49 +1908,6 @@ pub trait Seq<T>:
             if let a = acc: acc = Some(f(a, x))
             else: acc = Some(x.clone())
         acc
-    /// The first element satisfying `p`, `None` if None does; stops there. `(1..=m).find(ok)` is the
-    /// least `ok` integer. \(O(k)\) for a first match at position \(k\).
-    ///
-    /// cost: \(O(k)\) calls of `p` for a first match at position \(k\)
-    /// empty: `let a: List<Int> = []; a.find(x => x > 0) == None`
-    /// ties: `[(1, 'a'), (1, 'b')].find(p => p.0 == 1) == Some((1, 'a'))`
-    /// traps: never
-    /// example: `(1..=10).find(x => x * x > 20) == Some(5)`
-    @lint(
-        count_until,
-        from: "var x = 1\nvar k = 0\nwhile x < n:\n    x *= c\n    k += 1",
-        to: "let k = (0..).find(k => c ** k >= n)!",
-        holes: "c, n",
-    )
-    @lint(
-        count_until,
-        from: "var x = 1\nvar k = 0\nwhile x < n:\n    k += 1\n    x *= c",
-        to: "let k = (0..).find(k => c ** k >= n)!",
-        holes: "c, n",
-    )
-    @lint(
-        count_until,
-        from: "var x = 1\nvar k = 0\nwhile x <= n:\n    x *= c\n    k += 1",
-        to: "let k = (0..).find(k => c ** k > n)!",
-        holes: "c, n",
-    )
-    @lint(
-        count_until,
-        from: "var x = 1\nvar k = 0\nwhile x <= n:\n    k += 1\n    x *= c",
-        to: "let k = (0..).find(k => c ** k > n)!",
-        holes: "c, n",
-    )
-    @lint(
-        manual_mex,
-        from: "while seen[m]:\n    m += 1",
-        to: "(lo..=hi).find(m => not seen[m])",
-        holes: "seen, m",
-    )
-    @free_form
-    fn find(self, p: T -> Bool) -> lends(self) ?T:
-        for x in self:
-            if p(x): return Some(x)
-        None
     /// \(O(n)\). The elements folded left to right with `op`: `op(op(op(id, x0), x1), x2)`. `op` is
     /// anything `Monoid.of` accepts (`+`, `*`, `^`, `|`, `&`, `max`, `min`, `gcd`, `or`, `and`, a
     /// `Monoid`), so the empty fold is its identity. A fn without an identity is `reduce(f)`, and a fold
@@ -1946,6 +1973,30 @@ impl<T: Show> Show for Gen<T>:
     fn gap(self, mut out: Str):
         out.push('\n')
 
+/// An element a search found in a keyed sequence, with its key there (R07.9.7). It reads as
+/// its value: `a.max()! + 1` (R07.9.9).
+pub struct Entry<K, T>:
+    /// Where the element is in the source the chain started from (R07.9.10).
+    pub key: K
+    /// The element.
+    pub val: T
+
+/// An entry read as its value (R07.9.9).
+///
+/// cost: \(O(1)\)
+/// traps: never
+/// example: `[5, 9].max()! + 1 == 10`
+@coerce
+pub fn entry_val<K, T>(e: Entry<K, T>) -> lends T = e.val
+
+/// Entries order by value, then key (R07.9.7).
+impl<K: Ord, T: Ord> Ord for Entry<K, T>:
+    fn lt(a, b) = a.val < b.val or (a.val == b.val and a.key < b.key)
+
+/// An entry shows as its value.
+impl Show for Entry<K, T: Show>:
+    fn show(a) = "{a.val}"
+
 /// A `Seq` whose elements carry keys: `s.items` walks `(key, x)`, and keys survive `filter`
 /// (R07.3.2).
 pub trait Keyed<D, T>: Seq<T>:
@@ -1976,6 +2027,9 @@ pub trait Bidir<T>: Seq<T>:
     fn iter_rev(self) -> yields lends T
 
 impl Seq<T> for List<T>:
+    type Hit = Entry<Int, T>
+    fn hits(self) -> yields lends(self) (T, Entry<Int, T>):
+        for i in 0..self.len: yield (self[i], Entry(key: i, val: self[i]))
     fn iter(self) -> yields lends T:
         for x in self: yield x
 
@@ -2005,6 +2059,9 @@ impl Sized for Range<D>:
     @get fn len(self) -> Int = self.len
 
 impl Seq<Char> for Str:
+    type Hit = Entry<Int, Char>
+    fn hits(self) -> yields lends(self) (Char, Entry<Int, Char>):
+        for i in self.keys: yield (self[i], Entry(key: i, val: self[i]))
     fn iter(self) -> yields lends Char:
         for c in self: yield c
 
@@ -2023,6 +2080,9 @@ impl Keyed<Int, Char> for Str:
         for i in self.keys: yield (i, self[i])
 
 impl Seq<T> for [D]T:
+    type Hit = Entry<D, T>
+    fn hits(self) -> yields lends(self) (T, Entry<D, T>):
+        for k in self.keys: yield (self[k], Entry(key: k, val: self[k]))
     fn iter(self) -> yields lends T:
         for x in self: yield x
 
@@ -2133,6 +2193,10 @@ pub struct Filtered<S, T>(
 )
 
 impl Seq<T> for Filtered<S: Seq<T>, T>:
+    type Hit = S.Hit
+    fn hits(self) -> yields lends(self) (T, S.Hit):
+        for (x, h) in src.hits():
+            if p(x): yield (x, h)
     fn iter(self) -> yields lends T:
         for x in src:
             if p(x): yield x
@@ -2397,29 +2461,29 @@ pub struct Items<S>(
     pub src: S,
 )
 
-impl Seq<(D, T)> for Items<S: Keyed<D, T>>:
-    fn iter(self) -> yields lends(self) (D, T):
-        for (k, x) in src.items(): yield (k, x)
+impl Seq<Entry<D, T>> for Items<S: Keyed<D, T>>:
+    fn iter(self) -> yields lends(self) Entry<D, T>:
+        for (k, x) in src.items(): yield Entry(key: k, val: x)
 
 impl Sized for Items<S: Sized>:
     @get fn len(self) -> Int = src.len
 
-impl Keyed<D, (D, T)> for Items<S: Indexed<D, T>>:
-    fn items(self) -> yields lends(self) (D, (D, T)) where D: Clone:
-        for (k, x) in src.items: yield (k.clone(), (k, x))
+impl Keyed<D, Entry<D, T>> for Items<S: Indexed<D, T>>:
+    fn items(self) -> yields lends(self) (D, Entry<D, T>) where D: Clone:
+        for (k, x) in src.items: yield (k.clone(), Entry(key: k, val: x))
 
-impl Bidir<(D, T)> for Items<S: Indexed<D, T>>:
-    fn iter_rev(self) -> yields lends(self) (D, T):
-        for k in src.keys.rev: yield (k, src.at(k))
+impl Bidir<Entry<D, T>> for Items<S: Indexed<D, T>>:
+    fn iter_rev(self) -> yields lends(self) Entry<D, T>:
+        for k in src.keys.rev: yield Entry(key: k, val: src.at(k))
 
-impl Positional<(D, T)> for Items<S: Indexed<D, T>>:
-    fn nth(self, k: Int) -> lends(self) (D, T):
+impl Positional<Entry<D, T>> for Items<S: Indexed<D, T>>:
+    fn nth(self, k: Int) -> lends(self) Entry<D, T>:
         let i = src.keys[k]
-        (i, src.at(i))
+        Entry(key: i, val: src.at(i))
 
-impl IndexGet<D, (D, T)> for Items<S: Indexed<D, T>>:
-    fn at(self, var i: D) -> lends(self) (D, T) = (i, src.at(i))
-impl Indexed<D, (D, T)> for Items<S: Indexed<D, T>>:
+impl IndexGet<D, Entry<D, T>> for Items<S: Indexed<D, T>>:
+    fn at(self, var i: D) -> lends(self) Entry<D, T> = Entry(key: i, val: src.at(i))
+impl Indexed<D, Entry<D, T>> for Items<S: Indexed<D, T>>:
     @get fn keys(self) -> Range<D> = src.keys
 
 /// \(O(1)\) to make. `s[r]`: a lent view of `s` over the range `r`. Every slice keeps its
@@ -2519,6 +2583,11 @@ pub fn take_last<S: Indexed>(
 pub fn nth<S: Indexed<D, T>, D: Domain, T>(self: S, k: Int) -> lends T = self.at(self.keys.nth(k))
 
 impl<S: Indexed<K, T>, K: Domain, T> Seq<T> for Slice<S>:
+    type Hit = Entry<K, T>
+    fn hits(self) -> yields lends(self) (T, Entry<K, T>):
+        for i in self.lo..self.hi:
+            let k = self.src.keys.nth(i)
+            yield (self.src.at(k), Entry(key: k, val: self.src.at(k)))
     fn iter(self) -> yields lends T:
         for i in self.lo..self.hi: yield self.src.nth(i)
 
@@ -2940,6 +3009,12 @@ pub fn keyed<S: Seq<T>, T, K>(
 pub struct Keys<S: Seq<T>, I, T, K>(pub src: S, pub keys: I)
 
 impl<S: Seq<T>, I: Positional<K>, T, K> Seq<T> for Keys<S, I, T, K>:
+    type Hit = Entry<K, T>
+    fn hits(self) -> yields lends(self) (T, Entry<K, T>):
+        var j = 0
+        for x in src:
+            yield (x, Entry(key: keys.nth(j), val: x))
+            j += 1
     fn iter(self) -> yields lends T:
         for x in src: yield x
 
@@ -2954,6 +3029,9 @@ impl<S: Seq<T>, I: Positional<K>, T, K> Keyed<K, T> for Keys<S, I, T, K>:
 pub struct KeyedBy<S: Seq<T>, T, K>(pub src: S, by: T -> K)
 
 impl<S: Seq<T>, T, K> Seq<T> for KeyedBy<S, T, K>:
+    type Hit = Entry<K, T>
+    fn hits(self) -> yields lends(self) (T, Entry<K, T>):
+        for x in src: yield (x, Entry(key: by(x), val: x))
     fn iter(self) -> yields lends T:
         for x in src: yield x
 
@@ -4440,8 +4518,8 @@ fn first_gt_and_last_lt_match_linear_scan():
     for _ in 0..50:
         let a = sorted([rand(-5, 5) for _ in 0..rand(0, 12)])
         for q in -6..=6:
-            assert a.first_gt(q) == first(i for i in 0..a.len if a[i] > q)
-            assert a.last_lt(q) == max(i for i in 0..a.len if a[i] < q)
+            assert first(i for i in 0..a.len if a[i] > q) == a.first_gt(q)
+            assert max(i for i in 0..a.len if a[i] < q) == a.last_lt(q)
 
 @test
 fn permutations_and_inversions():
@@ -5157,7 +5235,7 @@ fn ring_steps_wrap_both_ways():
 @test
 fn views_and_trackers_walk_and_show():
     let a = [5, 6, 7, 8]
-    assert a[1..3].items.collect() == [(1, 6), (2, 7)]
+    assert [(i, x) for (i, x) in a[1..3].items] == [(1, 6), (2, 7)]
     assert "{a[1..3]}" == "6 7"
     let st = a.step(2)
     assert st.each().collect() == [5, 7] and not st.is_empty

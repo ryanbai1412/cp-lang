@@ -14,7 +14,7 @@ type Z = Mod<1_000_000_007>
 
 let t: 1..=1000 = read()
 let asks: [t](n: 1..=1e6, m: 1..=1e6) = read()
-let top = max(max(a.n, a.m) for a in asks)!
+let top = max(max(a.n, a.m) for a in asks)!.val
 let mu = Sieve(top).mobius_table()
 
 var fib = List.filled(top + 1, Z.zero)

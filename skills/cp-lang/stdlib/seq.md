@@ -39,6 +39,10 @@ The distinct values of a coordinate compression, in increasing order, indexed by
 
 A sequence: `for x in s` walks it in order, and each `for` runs it from the start (R07.3.1).
 
+## `struct Entry<K, T>`
+
+An element a search found in a keyed sequence, with its key there (R07.9.7).
+
 ## `trait Keyed<D, T>: Seq<T>`
 
 A `Seq` whose elements carry keys: `s.items` walks `(key, x)`, and keys survive `filter` (R07.3.2).
@@ -247,7 +251,10 @@ A contiguous piece of a ring, possibly wrapping past the end, at most n elements
 - `@get fn items<S: Keyed<K, T>, K, T>(self: S) -> lends Items<S>` — \(O(1)\)
 - `@get fn first<S: Seq<T>, T>(self: S) -> lends(self) ?T` — \(O(1)\)
 - `@get fn last<S: Bidir<T>, T>(self: S) -> lends(self) ?T` — \(O(1)\)
-- `fn rfind<S: Bidir<T>, T>(self: S, p: T -> Bool) -> lends(self) ?T`
+- `fn rfind<S: Seq<T>, T>(self: S, p: T -> Bool) -> lends(self) ?S.Hit`
+- `fn min<S: Seq<T>, T, K: Ord>(self: S; by: T -> lends K = x => x, ties: Ties = Ties.First) -> lends(self) ?S.Hit`
+- `fn max<S: Seq<T>, T, K: Ord>(self: S; by: T -> lends K = x => x, ties: Ties = Ties.First) -> lends(self) ?S.Hit`
+- `fn find<S: Seq<T>, T>(self: S, p: T -> Bool) -> lends(self) ?S.Hit`
 - `fn sort<S: IndexedMut<D, T>, D: Domain, T>(mut self: S; cmp: (T, T) -> Bool)` — \(O(n \log n)\) calls of `cmp`; Sorts `self` in place by the comparator `cmp`, a strict weak order; `by:` and `cmp:` don't combine (E0310).; traps: in `cpl run` and `--checked`, when `cmp` is not a strict weak order
 - `fn sort<S: IndexedMut<D, T>, D: Domain, T, K: Ord>(mut self: S; by: T -> lends K = x => x)` — \(O(n \log n)\) comparisons, \(O(n)\) extra space; Sort `self` in place by `by`; descending is a key, `by: x => desc(x)`.; traps: in `cpl run` and `--checked`, when `cmp` is not a strict weak order (`cmp(x, x)`, or both `cmp(a, b)` and `cmp(b, a)`); otherwise never (beyond what `by` or `cmp` traps on)
 - `fn sorted<S: Seq<T>, T: Clone, K: Ord>(self: S; by: T -> lends K = x => x) -> List<T>`
@@ -301,6 +308,7 @@ A contiguous piece of a ring, possibly wrapping past the end, at most n elements
 - `fn pop_if<T>(mut self: List<T>, ok: T -> Bool) -> ?T` — \(O(1)\)
 - `fn pop_while<T>(mut self: List<T>, ok: T -> Bool) -> List<T>` — \(O(\mathit{popped})\)
 - `fn take_all<T>(mut self: List<T>) -> List<T>` — \(O(1)\); Move all elements out of `self` in \(O(1)\), leaving it empty.
+- `fn entry_val<K, T>(e: Entry<K, T>) -> lends T` — \(O(1)\); An entry read as its value (R07.9.9).
 - `fn len<S: Sized>(s: S) -> Int` — what `s.len` costs, \(O(1)\) for every core sequence; The element count of any `Sized` value, as a call: `len(xs)` is `xs.len`.
 - `fn drop<S: Indexed>(self: S, k: Len = 1) -> lends Slice<S>`
 - `fn drop_last<S: Indexed>(self: S, k: Len = 1) -> lends Slice<S>` — \(O(1)\); traps: when `k < 0` or `k >= 2^31`

@@ -25,4 +25,4 @@ fn meet(a: Caveman, b: Caveman, m: Int) -> Bool =
 
 fn peaceful(m: Int) -> Bool = not any(meet(a, b, m) for (a, b) in men.pairs())
 
-print((max(x.cave for x in men)!..=1_000_000).find(peaceful)!)
+print((max(x.cave for x in men)!.val..=1_000_000).find(peaceful)!)

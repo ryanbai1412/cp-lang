@@ -27,7 +27,7 @@ fn raise(l: 1..=31, x: Int) -> Int:
     let y = x - 1
     l + 2 * y - (y >> (l - 1)) - popcount(y & ((1 << (l - 1)) - 1))
 
-var ans: [q]Int = a.max()!
+var ans: [q]Int = a.max()!.val
 for l in 1..=31:
     var saved = IntervalMap<C, ?Int>.new(None)
     let windows = [

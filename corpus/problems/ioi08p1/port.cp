@@ -19,7 +19,7 @@ let n: 1..=25_000 = read()
 domain Word = 1..=n
 let words: [Word]Str = read()
 for word in words: trie.add([Letter(c) for c in word])
-let longest = words.max(by: w => w.len)!
+let longest = words.max(by: w => w.len)!.val
 
 var on_longest: Set<Int> = Set()
 var at = trie.root

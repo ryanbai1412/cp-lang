@@ -35,9 +35,9 @@ let down = [
 
 let (_, r, c) = [
     (block(r, c, bh, bw) - down[c + 1][r + 1], r, c) for r in 0..=h - bh, c in 0..=w - bw
-].max()!
+].max()!.val
 let (_, i, j) = [
     (chamber[i][j], i, j) for i in r + 1..r + bh - ch, j in c + 1..c + bw - cw
-].min()!
+].min()!.val
 print(c + 1, r + 1)
 print(j + 1, i + 1)

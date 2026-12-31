@@ -20,7 +20,7 @@ if at_g > 0: return print(n - at_g)
 let values = a.distinct()
 var fewest: [Val]?Int = None
 for x in values: fewest[x] = 1
-for d in (1..=a.max()!).rev:
+for d in (1..=a.max()!.val).rev:
     let k = fewest[d] ?? continue
     for x in values:
         fewest[gcd(d, x)] min= k + 1

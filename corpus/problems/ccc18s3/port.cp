@@ -31,6 +31,6 @@ fn moves(p: (Row, Col)) -> List<(to: (Row, Col), w: Int)>:
     let next = if let d = belt(p): [(p.step(d)!, 0)] else: [(q, 1) for q in p.adj4]
     [(to: q, w:) for (q, w) in next if g[q] != 'W' and not seen[q]]
 
-let start = cells.find(p => g[p] == 'S')!
+let start = cells.find(p => g[p] == 'S')!.val
 let dist = bfs01(moves, from: if seen[start]: [] else: [start])
 for p in cells if g[p] == '.': print(dist[p] ?? -1)

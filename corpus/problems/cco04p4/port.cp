@@ -35,5 +35,5 @@ fn dist2(p: Pt, q: Pt) -> Int = (p.x - q.x) * (p.x - q.x) + (p.y - q.y) * (p.y -
 
 let a = read_orbit()
 let b = read_orbit()
-let closest = min(dist2(a[t % a.len], b[t % b.len]) for t in 0..lcm(a.len, b.len))!
+let closest = min(dist2(a[t % a.len], b[t % b.len]) for t in 0..lcm(a.len, b.len))!.val
 print(sqrt(F64(closest)), precision: 2)

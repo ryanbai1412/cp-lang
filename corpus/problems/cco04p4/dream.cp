@@ -23,4 +23,4 @@ fn orbit() -> List<Pt>:
 
 let (a, b) = (orbit(), orbit())
 fn gap(p: Pt, q: Pt) -> Int = (p.x - q.x) ** 2 + (p.y - q.y) ** 2
-print(sqrt(F64(min(gap(a[t % a.len], b[t % b.len]) for t in 0..lcm(a.len, b.len))!)), precision: 2)
+print(sqrt(F64(min(gap(a[t % a.len], b[t % b.len]) for t in 0..lcm(a.len, b.len))!.val)), precision: 2)
