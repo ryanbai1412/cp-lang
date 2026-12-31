@@ -49,6 +49,10 @@ exhaustive form, and `plan/STATUS.md` lists what is still open.
 
 ### Breaking changes
 
+- `find` has one meaning, the first element a test holds for (`s.find(p)`): the DSU
+  representative is `root` (`Dsu`, `DsuOf`, `ParityDsu`, `PotentialDsu`, `PersistentDsu`:
+  `d.root(v)`), a suffix automaton's state of a word is `SuffixAutomaton.state(w)`, and a
+  trie's node of a word is `Trie.node(w)`.
 - `--json` keys follow one naming rule (`spec/tools/cli.md`): elapsed
   time is `time_ms` (`time_ns` in `cpl profile`), peak memory `peak_kb`,
   limits `time_limit_ms` and `memory_limit_kb` (`cpl judges` and `cpl bench`),

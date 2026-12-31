@@ -1811,6 +1811,7 @@ core-02/tuple-literal-keeps-a-local-two-items-read.cp	run	engine	pass
 core-02/tuple-literal-keeps-a-local-two-items-read.cp	run	interp	pass	
 core-02/tuple-pattern-opens-a-readable-struct.cp	check	next	pass	
 core-02/tuple-pattern-opens-a-readable-struct.cp	run	canonical	pass	
+core-02/tuple-pattern-opens-a-readable-struct.cp	run	cpp	pass	
 core-02/tuple-pattern-opens-a-readable-struct.cp	run	engine	pass	
 core-02/tuple-pattern-opens-a-readable-struct.cp	run	interp	pass	
 core-02/tuple-pattern-opens-no-other-struct.cp	check	next	pass	E0302: a tuple pattern of 2 cannot match a `List<Int>`
@@ -5142,6 +5143,7 @@ core-05/written-local-lends-fn-type-may-lend.cp	run	interp	pass
 core-05/yields-param-is-rejected.cp	check	next	pass	E0503: a parameter can't be `yields`; it is lent, `mut` or `var`, and only a fn's result yields
 core-06/a-coerce-applies-at-a-missing-operator.cp	check	next	pass	
 core-06/a-coerce-applies-at-a-missing-operator.cp	run	canonical	pass	
+core-06/a-coerce-applies-at-a-missing-operator.cp	run	cpp	pass	
 core-06/a-coerce-applies-at-a-missing-operator.cp	run	engine	pass	
 core-06/a-coerce-applies-at-a-missing-operator.cp	run	interp	pass	
 core-06/a-coerce-from-a-built-in-type-stays-a-mismatch.cp	check	next	pass	E0302: expected `Meters`, found `Int`
@@ -6898,6 +6900,7 @@ core-08/assoc-default-bound-met-through-its-default.cp	run	engine	pass
 core-08/assoc-default-bound-met-through-its-default.cp	run	interp	pass	
 core-08/assoc-default-keeps-a-lambda-param.cp	check	next	pass	
 core-08/assoc-default-keeps-a-lambda-param.cp	run	canonical	pass	
+core-08/assoc-default-keeps-a-lambda-param.cp	run	cpp	pass	
 core-08/assoc-default-keeps-a-lambda-param.cp	run	engine	pass	
 core-08/assoc-default-keeps-a-lambda-param.cp	run	interp	pass	
 core-08/assoc-default-names-trait-param.cp	check	next	pass	
@@ -6907,6 +6910,7 @@ core-08/assoc-default-names-trait-param.cp	run	engine	pass
 core-08/assoc-default-names-trait-param.cp	run	interp	pass	
 core-08/assoc-default-reaches-a-yields-body.cp	check	next	pass	
 core-08/assoc-default-reaches-a-yields-body.cp	run	canonical	pass	
+core-08/assoc-default-reaches-a-yields-body.cp	run	cpp	pass	
 core-08/assoc-default-reaches-a-yields-body.cp	run	engine	pass	
 core-08/assoc-default-reaches-a-yields-body.cp	run	interp	pass	
 core-08/assoc-names-an-impl-param-from-the-trait-arg.cp	check	next	pass	
