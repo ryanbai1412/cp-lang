@@ -24,7 +24,7 @@ pub struct Completion {
     /// The edit that inserts it, replacing the typed prefix: `(Span, String)` like
     /// `format_edits`'s until `TextEdit` lands in cpl-diag (core.md §8).
     pub insert: (Span, String),
-    /// Edits besides `insert`, such as a `use` line; none yet.
+    /// Edits besides `insert`: the `use` line that brings in a name from outside the view.
     pub edits: Vec<(Span, String)>,
     pub docs: Option<String>,
     /// Its rank, from 0: the items come in this order.
@@ -155,6 +155,13 @@ fn bare(root: &crate::Tree, text: &str, index: &host::Index, range: Span) -> Com
         ..Candidate::of(o)
     });
     candidates.extend(module.filter(|o| !local.contains(o.name)));
+    let import =
+        (index.importable.iter()).filter(|(o, _)| takes(o.kind) && !local.contains(&*o.name));
+    candidates.extend(import.map(|(o, module)| Candidate {
+        later: later(o.kind),
+        import: Some(module),
+        ..Candidate::of(o)
+    }));
     ranked(text, range, candidates)
 }
 
@@ -194,6 +201,9 @@ pub(crate) struct Candidate<'a> {
     /// A type's name where only the `(` or `.` still to come makes it a value: it ranks after
     /// every value that matches as well.
     pub(crate) later: bool,
+    /// The std module a name outside the view comes from: it ranks after every name in the
+    /// view that matches as well, and brings its `use` line.
+    pub(crate) import: Option<&'a str>,
 }
 
 impl<'a> Candidate<'a> {
@@ -208,6 +218,7 @@ impl<'a> Candidate<'a> {
             named: false,
             fit: host::TypeFit::Open,
             later: false,
+            import: None,
         }
     }
 
@@ -223,6 +234,7 @@ impl<'a> Candidate<'a> {
             named: false,
             fit: o.fit,
             later: false,
+            import: None,
         }
     }
 }
@@ -289,7 +301,16 @@ pub(crate) fn ranked(text: &str, range: Span, candidates: Vec<Candidate<'_>>) ->
         let common = c.standing == host::Standing::Common;
         let fits = c.fit == host::TypeFit::Fits;
         (
-            *fit, c.later, common, !fits, !c.own, !c.named, c.standing, c.kind, c.name,
+            *fit,
+            c.import.is_some(),
+            c.later,
+            common,
+            !fits,
+            !c.own,
+            !c.named,
+            c.standing,
+            c.kind,
+            c.name,
         )
     });
     let truncated = fits.len() > MAX_ITEMS;
@@ -297,9 +318,14 @@ pub(crate) fn ranked(text: &str, range: Span, candidates: Vec<Candidate<'_>>) ->
         .map(|((_, c), sort)| Completion {
             label: c.name.to_string(),
             kind: c.kind,
-            detail: c.shown.map_or_else(String::new, |s| s.title.clone()),
+            detail: match c.import {
+                Some(m) => format!("use {m}.{{{}}}", c.name),
+                None => c.shown.map_or_else(String::new, |s| s.title.clone()),
+            },
             insert: (range, c.name.to_string()),
-            edits: Vec::new(),
+            edits: (c.import.iter())
+                .map(|m| cpl_diag::use_edit(text, m, c.name))
+                .collect(),
             docs: c.shown.and_then(|s| s.docs.clone()),
             sort,
         })
@@ -335,6 +361,7 @@ mod tests {
             named: false,
             fit: cpl_driver::host::TypeFit::Open,
             later: false,
+            import: None,
         });
         let got = ranked("m", Span::new(0, 1), offered.collect());
         assert!(got.truncated);

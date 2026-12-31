@@ -114,3 +114,33 @@ pub(super) fn const_path(d: &Decls, c: &decls::LibConst) -> ItemPath {
     };
     ItemPath::new(&c.item.module, &path, None)
 }
+
+/// `out` sorted by place, one name per declaration at each: a program `const`'s is twice, its
+/// item's name and the binder the checker records.
+pub(super) fn merge(out: &mut Vec<Indexed>) {
+    out.sort_by_key(|n| (n.at.start, n.at.end, !n.declares));
+    out.dedup_by(|later, kept| {
+        let same = (later.at, &later.decl, later.declares) == (kept.at, &kept.decl, kept.declares);
+        if same {
+            kept.binding = kept.binding.or(later.binding);
+            kept.shown = kept.shown.take().or_else(|| later.shown.take());
+        }
+        same
+    });
+}
+
+/// Core type `c`, by its name in the docs' `builtin` module.
+pub(super) fn core_path(c: decls::CoreType) -> ItemPath {
+    ItemPath::new(crate::docs::BUILTIN_MODULE, core_name(c), None)
+}
+
+pub(crate) fn core_name(c: decls::CoreType) -> &'static str {
+    match c {
+        decls::CoreType::Prim(p) => p.name(),
+        decls::CoreType::Raw => cpl_ty::prim::RAW,
+    }
+}
+
+pub(super) fn item_path(id: &ItemId) -> ItemPath {
+    ItemPath::new(&id.module, &id.name, None)
+}

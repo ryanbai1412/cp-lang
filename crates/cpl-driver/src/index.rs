@@ -21,11 +21,12 @@ use std::sync::Arc;
 mod agree;
 mod domains;
 mod items;
-use items::{const_path, in_program, named_by_item};
+pub(crate) use items::core_name;
+use items::{const_path, core_path, in_program, item_path, merge, named_by_item};
 mod kinds;
 mod overloads;
 mod places;
-use places::Places;
+use places::{seen_from, shifted, Places};
 mod shows;
 mod top;
 mod types;
@@ -85,6 +86,9 @@ pub struct Index {
     /// fns, consts, structs, enums, bare variants and top-level domains a bare name may name,
     /// and the traits, aliases and core types a written type may.
     pub module: Vec<Offer>,
+    /// The std names outside that view, each with the first std module that exports it, by
+    /// name: completion offers one with the `use` that brings it in, as the unknown-name fix does.
+    pub importable: Vec<(Offer, String)>,
     /// Each contextual word the program's file reads as a keyword (`repeat` of `repeat n:`), in
     /// order: the syntax's `Word` tokens.
     pub keywords: Vec<Span>,
@@ -246,7 +250,7 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
     let top_keys = Keys::new((&d, &shows), None, top.typed, read);
     signature_types(db, &d, program, &top_keys, &mut out)?;
     body(db, &top_keys, &mut out, &mut scopes)?;
-    let module = module_offers(&d, program, &top_keys);
+    let (module, importable) = module_offers(&d, program, &top_keys);
     merge(&mut out);
     kinds::facts(db, (&d, &loaded), root, (&written, &memos), &mut out)?;
     merge(&mut out);
@@ -256,23 +260,10 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
         names: out,
         scopes,
         module,
+        importable,
         keywords: keywords(db, root)?,
         disagrees: agree::disagrees(db, all, &places)?,
     })
-}
-
-/// `out` sorted by place, one name per declaration at each: a program `const`'s is twice, its
-/// item's name and the binder the checker records.
-fn merge(out: &mut Vec<Indexed>) {
-    out.sort_by_key(|n| (n.at.start, n.at.end, !n.declares));
-    out.dedup_by(|later, kept| {
-        let same = (later.at, &later.decl, later.declares) == (kept.at, &kept.decl, kept.declares);
-        if same {
-            kept.binding = kept.binding.or(later.binding);
-            kept.shown = kept.shown.take().or_else(|| later.shown.take());
-        }
-        same
-    });
 }
 
 /// Each name token of the checked body `keys` reads, in the program's file.
@@ -696,53 +687,42 @@ fn top_domain(d: &Decls, i: &ty::DomId) -> Option<DeclKey> {
     top.then(|| DeclKey::Item(item_path(&i.item)))
 }
 
-/// Core type `c`, by its name in the docs' `builtin` module.
-fn core_path(c: decls::CoreType) -> ItemPath {
-    ItemPath::new(crate::docs::BUILTIN_MODULE, core_name(c), None)
-}
-
-pub(crate) fn core_name(c: decls::CoreType) -> &'static str {
-    match c {
-        decls::CoreType::Prim(p) => p.name(),
-        decls::CoreType::Raw => cpl_ty::prim::RAW,
-    }
-}
-
-fn item_path(id: &ItemId) -> ItemPath {
-    ItemPath::new(&id.module, &id.name, None)
-}
-
-/// The names a bare name may name in module `program`'s view, as `Index::module` holds them.
-fn module_offers(d: &Decls, program: Option<decls::ModId>, keys: &Keys) -> Vec<Offer> {
+/// The names a bare name may name in module `program`'s view, as `Index::module` holds them;
+/// and the public std names outside it, as `Index::importable` does.
+fn module_offers(
+    d: &Decls,
+    program: Option<decls::ModId>,
+    keys: &Keys,
+) -> (Vec<Offer>, Vec<(Offer, String)>) {
     use cpl_items::views::{bare_variants, Names};
     let Some(m) = program else {
-        return Vec::new();
+        return (Vec::new(), Vec::new());
     };
     let in_program = |item: &ItemId| &*item_path(item).module == PROGRAM;
-    let item = |to: Resolution, kind| {
+    let item = |to: Resolution| {
         let own = matches!(keys.of(&to), Some(DeclKey::Item(p)) if &*p.module == PROGRAM);
-        Some((kind, keys.shown(&to), own))
+        Some((keys.shown(&to), own))
+    };
+    let kind_of = |named: decls::Named| match named {
+        decls::Named::Fn(_) => Some(OfferKind::Fn),
+        decls::Named::Const(_) => Some(OfferKind::Const),
+        decls::Named::Struct(s) if d.s(s).variants.is_empty() => Some(OfferKind::Struct),
+        decls::Named::Struct(_) => Some(OfferKind::Enum),
+        decls::Named::Trait(_) => Some(OfferKind::Trait),
+        decls::Named::Alias(a) => Some(kinds::alias(d, &d.aliases[a])),
+        decls::Named::Refused(_) | decls::Named::Context(_) | decls::Named::Module(_) => None,
     };
     let named = (d.names(m).into_iter()).filter_map(|(sym, named)| {
-        let (kind, shown, own) = match named {
-            decls::Named::Fn(fn_) => item(
-                Resolution::Fn {
-                    fn_,
-                    targs: Vec::new(),
-                },
-                OfferKind::Fn,
-            )?,
-            decls::Named::Const(c) => item(Resolution::Const(c), OfferKind::Const)?,
-            decls::Named::Struct(s) => {
-                let st = d.s(s);
-                let kind = match st.variants.is_empty() {
-                    true => OfferKind::Struct,
-                    false => OfferKind::Enum,
-                };
-                (kind, keys.shows.struct_(s), in_program(&st.item))
-            }
-            decls::Named::Trait(t) => (OfferKind::Trait, None, d.traits[t].module == m),
-            decls::Named::Alias(a) => (kinds::alias(d, &d.aliases[a]), None, d.aliases[a].program),
+        let kind = kind_of(named)?;
+        let (shown, own) = match named {
+            decls::Named::Fn(fn_) => item(Resolution::Fn {
+                fn_,
+                targs: Vec::new(),
+            })?,
+            decls::Named::Const(c) => item(Resolution::Const(c))?,
+            decls::Named::Struct(s) => (keys.shows.struct_(s), in_program(&d.s(s).item)),
+            decls::Named::Trait(t) => (None, d.traits[t].module == m),
+            decls::Named::Alias(a) => (None, d.aliases[a].program),
             decls::Named::Refused(_) | decls::Named::Context(_) | decls::Named::Module(_) => {
                 return None
             }
@@ -767,27 +747,20 @@ fn module_offers(d: &Decls, program: Option<decls::ModId>, keys: &Keys) -> Vec<O
         .filter(ident)
         .collect();
     offers.sort_by(|a, b| a.name.cmp(&b.name));
-    offers
-}
-
-/// Where binder `token` at `at` is first seen: after its `let` statement, so `let x = x` reads
-/// an outer `x`, else after the binder.
-/// Where the name bound at `at` is first seen: after the whole `let` or the whole `for` clause
-/// whose own binder it is, else right after it (a lambda's or an arm's binder inside a value).
-fn seen_from(token: Option<&SyntaxToken>, at: Span) -> u32 {
-    let holds = |p: Option<ast::Pattern>| {
-        p.is_some_and(|p| p.syntax().span().start <= at.start && at.end <= p.syntax().span().end)
-    };
-    let ancestors = || token.into_iter().flat_map(|t| t.parent().ancestors());
-    let stmt = ancestors().find_map(ast::LetStmt::cast);
-    let lets = stmt.filter(|s| s.patterns().any(|p| holds(Some(p))));
-    let clause = ancestors()
-        .find_map(ast::ForClause::cast)
-        .filter(|c| holds(c.pattern()));
-    let lets = lets.map(|s| s.syntax().span().end);
-    (lets.or(clause.map(|c| c.syntax().span().end))).unwrap_or(at.end)
-}
-
-fn shifted(at: Span, start: u32) -> Span {
-    Span::new(start + at.start, start + at.end)
+    // Each public std name the view lacks, from the first std module that exports it.
+    let seen: BTreeSet<_> = offers.iter().map(|o| o.name.clone()).collect();
+    let std = (0..d.module_names.len()).filter(|&i| d.of_std[i] && Some(decls::ModId(i)) != d.core);
+    let mut importable: BTreeMap<String, (Offer, String)> = BTreeMap::new();
+    for i in std {
+        for (sym, (named, public)) in d.exports[i].iter() {
+            let (name, Some(kind)) = (d.text(*sym).to_string(), kind_of(*named)) else {
+                continue;
+            };
+            let offer = Offer::top(name.clone(), kind, None, false);
+            if *public && ident(&offer) && !name.starts_with('_') && !seen.contains(&name) {
+                (importable.entry(name)).or_insert_with(|| (offer, d.module_names[i].clone()));
+            }
+        }
+    }
+    (offers, importable.into_values().collect())
 }

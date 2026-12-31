@@ -511,6 +511,15 @@ fn completion(c: &Completion, at: &Doc, enc: Encoding) -> Value {
         let docs = obj([("kind", "markdown".into()), ("value", docs.as_str().into())]);
         fields.insert("documentation".into(), docs);
     }
+    if let (false, Some(fields)) = (c.edits.is_empty(), item.as_object_mut()) {
+        let edits = (c.edits.iter()).map(|(span, text)| {
+            obj([
+                ("range", at.range(span.start, span.end, enc)),
+                ("newText", text.as_str().into()),
+            ])
+        });
+        fields.insert("additionalTextEdits".into(), Value::Array(edits.collect()));
+    }
     item
 }
 

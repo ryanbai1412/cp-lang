@@ -1817,3 +1817,23 @@ fn a_context_fields_type_is_named_by_its_declaration_alone() {
     // The facts assert each token resolves once; before, both reads named the `Int` (20..23).
     api.highlights().unwrap();
 }
+
+#[test]
+fn completion_offers_a_std_name_outside_the_view_with_its_use_line() {
+    let src = "domain V = 0..3\nlet g: [V]List<V> = [[1], [0, 2], [1]]\nprint(odd_cy\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let at = (src.find("odd_cy").unwrap() + "odd_cy".len()) as u32;
+    let got = snapshot.file(&file).unwrap().complete(at).unwrap();
+    let item = (got.items.iter()).find(|c| c.label == "odd_cycle");
+    let item = item.unwrap_or_else(|| panic!("no odd_cycle in {:?}", got.items.first()));
+    assert_eq!(item.detail, "use std.graph.{odd_cycle}");
+    let [(span, text)] = &item.edits[..] else {
+        panic!("{:?}", item.edits)
+    };
+    assert_eq!(
+        (span.start, text.as_str()),
+        (0, "use std.graph.{odd_cycle}\n")
+    );
+}

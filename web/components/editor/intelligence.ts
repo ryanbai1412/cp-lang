@@ -42,6 +42,8 @@ type Item = {
   insertText?: string;
   insertTextFormat?: number;
   textEdit?: { newText: string };
+  /** The `use` line a name from outside the module's view brings with it. */
+  additionalTextEdits?: { range: Range; newText: string }[];
   /** An item from a std module not given yet: its docs come from resolve. */
   data?: { module?: string };
 };
@@ -345,7 +347,17 @@ export function intelligence(
           apply:
             insert && it.insertTextFormat === 2
               ? snippet(insert.replace(/\$(\d+)/g, "${$1}"))
-              : insert,
+              : it.additionalTextEdits?.length
+                ? (view: EditorView, _: Completion, from: number, to: number) => {
+                    const extra = it.additionalTextEdits!.flatMap((e) => {
+                      const at = fromLsp(view, e.range.start);
+                      const end = fromLsp(view, e.range.end);
+                      return at === null || end === null ? [] : [{ from: at, to: end, insert: e.newText }];
+                    });
+                    const changes = view.state.changes([{ from, to, insert: insert ?? it.label }, ...extra]);
+                    view.dispatch({ changes, selection: { anchor: changes.mapPos(to, 1) }, userEvent: "input.complete" });
+                  }
+                : insert,
           info: doc
             ? () => markdown(doc)
             : it.data?.module
