@@ -19,10 +19,10 @@ fn dp(u: V, used: Bool) -> Int:
 print(dp(V(19), true))
 ```
 
-Bare `@memo` chooses its storage layout automatically (`@memo(into: table)` exposes a dense table when you want explicit control):
+`@memo` names its table: `@memo(array)` for a dense table over the parameters, `@memo(map)` for a hash table when the states are sparse. A bare `@memo` is error E0311.
 
-- When every parameter is an algebraic `Index` or range and the total state count is at most `2^24`, `@memo` allocates a flat contiguous dense table with zero hashing overhead.
-- Larger state spaces fall back automatically to a per-process salted open-addressed hash table.
+- `@memo(array)` allocates one flat table over the parameters' domains, with no hashing. Give a parameter whose size is read at run time a `domain` (`domain S = 0..n`), as the [memoized DP recipe](/docs/guides/recipes#memoized-dp-write-the-recurrence-memo-caches-it) does.
+- `@memo(map)` keeps a hash table, for sparse or unbounded states.
 - A `@memo fn` declared inside a function, inside a loop, or below `@!multitest` resets its cache automatically on every call, iteration, or test case — eliminating stale-table Wrong Answers.
 - `@memo` can also wrap `ask(...)` or an extern `@grader fn` so repeated queries with the same arguments cost only one judge query.
 - If you want manual hash storage instead, declare `var dp = HashMap<Key, Val>()`.

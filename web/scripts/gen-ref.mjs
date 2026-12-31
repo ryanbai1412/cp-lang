@@ -298,11 +298,13 @@ function renderItem(item, level, prefix, parentDoc, index, module, ctx, shared =
   }
   // What spec/lib/inventory.md says it is called in C++, Python, Rust or ACL.
   const elsewhere = (item.aliases ?? []).map(cell).join(', ');
-  if (facts.length || elsewhere) {
+  const recipes = (!prefix && item.kind !== 'impl' && item.kind !== 'field' && ctx.recipes.get(item.name)) || [];
+  if (facts.length || elsewhere || recipes.length) {
     lines.push('| | |', '|---|---|');
     for (const [k, v] of facts)
       lines.push(`| **${k[0].toUpperCase()}${k.slice(1)}** | ${linked(ctx.math(v, name, k === 'cost'), item.links ?? []).replace(/\|/g, '\\|')} |`);
     if (elsewhere) lines.push(`| **Elsewhere** | ${elsewhere} |`);
+    if (recipes.length) lines.push(`| **Recipes** | ${recipes.map(([title, at]) => `[${title}](/docs/guides/recipes#${at})`).join(', ')} |`);
     lines.push('');
   }
   if (examples.length) {
@@ -438,8 +440,28 @@ for (const m of modules) {
   }
   for (const i of m.items) collect(i, m.name, '', []);
 }
+// Each name a recipe's program uses, with the recipes that use it: its entry links them. A
+// name most recipes use (`read`, `print`, `Int`) says nothing about any one of them.
+function recipeUses() {
+  const uses = new Map();
+  let recipes = 0;
+  const src = readFileSync(join(web, 'content/docs/guides/recipes.mdx'), 'utf8');
+  for (const section of src.split(/^## /m).slice(1)) {
+    recipes++;
+    const heading = section.slice(0, section.indexOf('\n'));
+    const title = heading.replace(/:.*$/, '').replaceAll('`', '');
+    const at = heading.toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/ /g, '-');
+    const code = [...section.matchAll(/```cp[^\n]*\n([\s\S]*?)```/g)].map((m) => m[1]).join('\n');
+    // The names the program declares itself (`domain Row`, `let (h, w)`) are not std's.
+    const own = new Set([...code.matchAll(/\b(?:domain|let|var|fn|for|if let)\s+\(?([\w\s,]+)/g)].flatMap((m) => m[1].split(/[\s,]+/)));
+    for (const name of new Set(code.match(/[A-Za-z_]\w*/g) ?? []))
+      if (!own.has(name)) uses.set(name, [...(uses.get(name) ?? []), [title, at]]);
+  }
+  return new Map([...uses].filter(([, rs]) => 2 * rs.length <= recipes));
+}
 const said = new Map();
 const ctx = {
+  recipes: recipeUses(),
   ran: await runInTurn(tries, said),
   said,
   failing: [],

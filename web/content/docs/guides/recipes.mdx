@@ -1,6 +1,6 @@
 ---
 title: "Recipes"
-description: "Whole programs for common contest tasks: grid BFS, topological sort with a cycle check, counting occurrences. Each one runs as shown."
+description: "Whole programs for common contest tasks: grid BFS, topological sort with a cycle check, counting occurrences, memoized DP. Each one runs as shown."
 ---
 
 Each recipe is a whole program for one contest task: read the input, solve, print. Paste one into the [playground](/play) and press Run; the input under it is already filled in.
@@ -60,3 +60,24 @@ for _ in 0..q:
 ```
 
 To list the counts in key order, use a [`SortedMap`](/docs/ref/std/bag#sortedmap); for the counts of a sorted array, [`runs`](/docs/ref/std/seq#runs) gives each value with its run length.
+
+## Memoized DP: write the recurrence, `@memo` caches it
+
+[`@memo(array)`](/docs/ref/std/memo) caches a recursive function in a table indexed by its parameters, so a top-down DP is the recurrence and nothing else. Over a domain the table is a flat array sized by it; `@memo(map)` hashes when the states are sparse. Here, a frog on stone `i` jumps from `i - 1` or `i - 2`, paying the height difference:
+
+```cp input="4\n10 30 40 20"
+let n: Int = read()
+domain S = 0..n
+let h: [S]Int = read()
+@memo(array)
+fn cost(i: S) -> Int:
+    if let p = i.prev:
+        var best = cost(p) + abs(h[i] - h[p])
+        if let q = p.prev:
+            best = min(best, cost(q) + abs(h[i] - h[q]))
+        return best
+    0
+print(cost(S(n - 1)))
+```
+
+`i.prev` is `None` on the first stone, which is the base case. A `@memo fn` declared inside a loop or a test case starts with an empty table each time.

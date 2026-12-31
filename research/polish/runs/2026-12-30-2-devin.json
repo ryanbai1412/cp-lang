@@ -192,6 +192,25 @@
    "evidence": "cpl lsp hover on topo(g); /play hover on topo",
    "status": "fixed",
    "fix": "cpl_ide::plain::hover lays every hover, completion and signature doc out as a reference entry: prose, the first example as code (expr  // value), then the facts in plain math; gen-ref writes /play's std hover in the same order; hover drops a bound's implicit parameters"
+  },
+  {
+   "id": "memo-bare-documented",
+   "surface": "learn",
+   "cause": "explain",
+   "kind": "workaround",
+   "summary": "guides/testing says a bare @memo picks its table; the compiler rejects it (E0311: write @memo(array) or @memo(map))",
+   "evidence": "cpl run on the guide's claim",
+   "status": "fixed",
+   "fix": "the guide names both tables; recipes gains a memoized DP that CI runs, linked from std/memo through its Recipes row"
+  },
+  {
+   "id": "memo-runtime-range-e9999",
+   "surface": "diagnostics",
+   "cause": "error",
+   "kind": "blocker",
+   "summary": "@memo(array) fn f(i: 0..n) with a read n fails with two E9999 'no impl provides get/set' errors pointed at line 1, column 1",
+   "evidence": "let n: Int = read(); @memo(array) fn f(i: 0..n) -> Int: ...; a constant 0..10 or a domain works; --log impls=trace: check takes impl MemoTable for MemoArray<range, Int> (the memo key keeps the runtime range type, where an ordinary 0..n parameter reads as Int and is refused with E0311 'Int does not implement Finite'), then link finds no get/set for it",
+   "status": "open"
   }
  ]
 }
