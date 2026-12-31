@@ -91,6 +91,7 @@ impl Infer<'_> {
             ArgValue::Written(x) if !matches!(x, next::Expr::Mut(_)) => {
                 let v = self.expr_for(x, Some(Want::new(want, why)));
                 let v = self.lift_item(v, want);
+                let v = self.read_at_open(v, want);
                 TArg::Value(self.coerce_read_why(v, want, why))
             }
             ArgValue::Written(_) | ArgValue::Checked(_) | ArgValue::Punned | ArgValue::Missing => {

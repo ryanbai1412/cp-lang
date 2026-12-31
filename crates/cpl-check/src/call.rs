@@ -1232,6 +1232,7 @@ impl Infer<'_> {
         } else {
             let v = self.expr_for(&inner, Some(Want::new(pty, why)));
             let v = self.lift_item(v, pty);
+            let v = self.read_at_open(v, pty);
             TArg::Value(self.coerce(v, pty, why))
         }
     }

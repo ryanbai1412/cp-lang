@@ -16,8 +16,16 @@ impl Infer<'_> {
     ) -> TExpr {
         let mk = |kind, ty| TExpr { kind, ty, span };
         let valued = otherwise.is_some();
+        // An open type wanted, a type parameter's to infer, takes the type the branches join to,
+        // so an entry branch reads as its sibling's value (decision 810); a lambda's result
+        // still takes its first branch's, so `n => if c: print(n) else: debug(n)` is `()`.
+        let open = want.is_some_and(|w| {
+            matches!(self.shallow_ref(w.ty), Ty::Var(v) if !self.b.solver.tys.foreign(*v)
+                && self.b.solver.tys[*v].origin.kind != super::nest::VarKind::Lambda)
+        });
         let was = self.b.mode;
         let joining = self.join_mode(want.is_none() && valued);
+        let want = want.filter(|_| !open);
         let (ty, mut from, arms, else_) = self.with_mode(joining, |cx| {
             cx.chain_type(&branches, &otherwise, want, was)
         });

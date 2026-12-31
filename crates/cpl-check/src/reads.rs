@@ -76,6 +76,15 @@ impl Infer<'_> {
             false => v,
         }
     }
+    /// What a value given where an open type is wanted, a type parameter's to infer, is: a
+    /// struct that reads as another type gives that type, so `h(a.max()!)` takes the value
+    /// (R06.4.12, decision 810).
+    pub(super) fn read_at_open(&mut self, v: TExpr, want: &Ty) -> TExpr {
+        match matches!(self.shallow_ref(want), Ty::Var(_)) && self.reads_by_coerce(&v.ty) {
+            true => self.read(v),
+            false => v,
+        }
+    }
     /// `l ?? r` whose fallback is what `l`'s payload reads as, not the payload: `l` read through
     /// its `@coerce` fn, so `xs.first ?? 0` over `Mod`s gives a `Mod` (R06.4.12).
     pub(super) fn read_for_fallback(&mut self, l: TExpr, payload: Ty, to: Ty) -> (TExpr, Ty, Ty) {

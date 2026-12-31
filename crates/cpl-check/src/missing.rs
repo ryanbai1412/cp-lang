@@ -316,6 +316,10 @@ impl<'a> Infer<'a> {
         let Some(want) = wanted.filter(|w| *w != rt && !self.impls().holds(&lt, &tr)) else {
             return self.operator_call(found, l, Some(r), span);
         };
+        if self.reads_by_coerce(&rt) {
+            let r = self.read(r);
+            return self.operator_call(found, l, Some(r), span);
+        }
         let (tn, ls, rs) = (
             self.items.t(found.0).name.clone(),
             self.show(&lt),

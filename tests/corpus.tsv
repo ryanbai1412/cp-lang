@@ -558,7 +558,7 @@ corpus/problems/cf2178b/dream.cp	check	next	pass
 corpus/problems/cf2178b/port.cp	check	next	pass		
 corpus/problems/cf2178c/dream.cp	check	next	pass		
 corpus/problems/cf2178c/port.cp	check	next	pass		
-corpus/problems/cf2178d/dream.cp	check	next	reject	E0606: `List<(Elf, Elf)>` does not implement `Add<List<(Elf, Entry<Int, Elf>)>>`	1 E0606
+corpus/problems/cf2178d/dream.cp	check	next	pass		
 corpus/problems/cf2178d/port.cp	check	next	pass		
 corpus/problems/cf2178e/dream.cp	check	next	pass		
 corpus/problems/cf2178e/port.cp	check	next	pass		

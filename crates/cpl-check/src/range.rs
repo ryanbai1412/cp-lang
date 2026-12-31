@@ -695,7 +695,7 @@ impl Infer<'_> {
             Some(d @ Ty::Dom(_)) if step.is_none() && self.shallow(&v.ty) == Ty::Int => {
                 self.coerce(v, &d, Why::Checked)
             }
-            _ => v,
+            _ => self.read_end(v, &Why::Checked),
         };
         let t = self.shallow(&v.ty);
         let int = |kind| TExpr {

@@ -94,12 +94,24 @@ impl Infer<'_> {
             _ => false,
         }
     }
+    /// Whether a value of type `t` reads as its value to be a key of type `k`.
+    fn reads_into(&self, k: &Ty, t: &Ty) -> bool {
+        let t = self.zonk(t);
+        !matches!(k, Ty::Var(_)) && *k != t && !self.reads_by_coerce(k) && self.reads_by_coerce(&t)
+    }
     pub(super) fn index_arg(&mut self, base: &Ty, i: TExpr) -> TExpr {
         let array =
             matches!(*self.shallow_ref(base), Ty::Struct(a, ..) if Some(a) == self.array_id());
         // A value's own domain counts from 0, so a literal is a position in it, as in an array:
         // `w.rebase[0]` (R04a.11.5, R04b.1.7).
         let own = matches!(*self.shallow_ref(base), Ty::Struct(a, ..) if !self.items.s(a).owned.is_empty());
+        // An entry indexes by its value, as everywhere it reads as one: `pts[lo.last!]`.
+        let k = self.key_of(base).map(|k| self.zonk(&k));
+        let i = if k.is_some_and(|k| self.reads_into(&k, &i.ty)) {
+            self.read(i)
+        } else {
+            i
+        };
         let i = match self.key_of(base) {
             Some(k) if self.range_keyed(&k).is_some() && self.is_range(&i.ty) => {
                 self.coerce(i, &k, Why::Position)

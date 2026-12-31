@@ -276,7 +276,13 @@ library or by this spec:
   `Mod`. A struct with no walk, index or conversion of its own reads
   through it at `for x in e`, `e[i]` and `Int(e)`, and a `var` with no
   written type holds what its value reads as: `var best = a.max()!` is an
-  `Int` that takes `best = x` later (decision 806). `@operator("op")` on a fn makes it the value of an
+  `Int` that takes `best = x` later (decision 806). So does one given where
+  a type is still to infer: a type parameter's argument (`h(a.max()!)` with
+  `fn h<T: Add>(x: T)`) and an `if`'s branch whose type the branches
+  decide (`sum((if c: x else: a.max()!) for x in a)`); and an open range's
+  end, `..a.max()!`, a key, `pts[lo.last!]` with `lo: List<D>`, and
+  a struct operator's right side its impls do not take, `x / y.last!` over
+  `Mod`s (decision 810). `@operator("op")` on a fn makes it the value of an
   operator no trait gives, today `and` and `or` (std's `logical_and`,
   `logical_or`): bare `and` is that fn, while written `a and b` short-circuits
   (R01.5.7). On a fn for an operator a trait gives, such as `"+"`, it is
