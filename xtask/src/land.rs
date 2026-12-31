@@ -123,22 +123,54 @@ fn clippy(root: &Path) -> bool {
 }
 
 /// Every suite the commits to push reach (`suites::reached`), each run once, the first
-/// failure stopping the rest: what CI would run on them, run before they reach it.
+/// failure stopping the rest: what CI would run on them, run before they reach it. The plain
+/// nextest suites run as one nextest invocation (`suites::nextest_filter`), so one scheduler
+/// packs all their tests over every core; the rest run after it, one at a time.
 fn suites(root: &Path) -> bool {
     let files = crate::check::changed(root);
     let reached = crate::suites::reached(root, &files);
     let ids: Vec<&str> = reached.iter().map(|(id, _)| id.as_str()).collect();
     eprintln!("land: suites {}", ids.join(" "));
-    let ran = reached.iter().all(|(id, cmd)| {
+    let (packed, alone): (Vec<_>, Vec<_>) = (reached.iter())
+        .map(|(id, cmd)| (id, cmd, crate::suites::nextest_filter(cmd)))
+        .partition(|(_, _, f)| f.is_some());
+    let timed = |id: &str, f: &mut dyn FnMut() -> bool| {
         let start = std::time::Instant::now();
-        let ok = crate::run(root, "sh", &["-c", cmd]);
+        let ok = f();
         let took = start.elapsed().as_secs_f64();
         eprintln!(
             "land: {id} {} in {took:.0}s",
             if ok { "ok" } else { "FAILED" }
         );
         ok
-    });
+    };
+    let ran = packed.is_empty() || {
+        let ids: Vec<&str> = packed.iter().map(|(id, _, _)| id.as_str()).collect();
+        let filter: Vec<String> = (packed.iter().filter_map(|(_, _, f)| f.as_ref()))
+            .map(|f| format!("({f})"))
+            .collect();
+        let filter = filter.join(" or ");
+        let args = [
+            "nextest",
+            "run",
+            "--profile",
+            "gate",
+            "--workspace",
+            "--no-tests",
+            "warn",
+            "-E",
+            &filter,
+        ];
+        let ok = timed(&ids.join("+"), &mut || crate::run(root, "cargo", &args));
+        let junit = root.join("target/nextest/gate/junit.xml");
+        if let Ok(doc) = std::fs::read_to_string(junit) {
+            eprint!("land: {}", crate::suites::slowest(&[&doc], 5));
+        }
+        ok
+    };
+    let ran = ran
+        && (alone.iter())
+            .all(|(id, cmd, _)| timed(id, &mut || crate::run(root, "sh", &["-c", cmd])));
     // A suite that records rows (cases into tests/status.tsv) found what the commits lack.
     let dirty = crate::output(
         root,

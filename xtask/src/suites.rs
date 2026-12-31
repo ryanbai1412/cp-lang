@@ -122,6 +122,76 @@ pub fn reached(root: &Path, files: &BTreeSet<String>) -> Vec<(String, String)> {
     out
 }
 
+/// The nextest filterset selecting what `cmd` runs, when `cmd` is one plain `cargo nextest run`
+/// over `-p` packages with optional `--test` binaries and one `-E`, or `cargo xtask test`'s crates
+/// (bar the warm-std one, which runs under `cargo test`): land runs every such suite in one
+/// nextest invocation, which packs their tests over every core instead of one suite at a time.
+pub fn nextest_filter(cmd: &str) -> Option<String> {
+    if cmd.contains("&&") || cmd.contains(';') || cmd.contains('|') {
+        return None;
+    }
+    let words = shell_words(cmd)?;
+    let words: Vec<&str> = words.iter().map(String::as_str).collect();
+    let or = |parts: Vec<String>| format!("({})", parts.join(" or "));
+    if let ["cargo", "xtask", "test", crates @ ..] = words.as_slice() {
+        if crates.is_empty()
+            || crates
+                .iter()
+                .any(|c| c.starts_with('-') || *c == "cpl-driver")
+        {
+            return None;
+        }
+        let pkgs = crates.iter().map(|c| format!("package({c})")).collect();
+        return Some(format!("{} and not test(/(^|::)slow_/)", or(pkgs)));
+    }
+    let ["cargo", "nextest", "run", rest @ ..] = words.as_slice() else {
+        return None;
+    };
+    let (mut pkgs, mut bins, mut expr) = (Vec::new(), Vec::new(), None);
+    let mut it = rest.iter();
+    while let Some(w) = it.next() {
+        match (*w, it.next()) {
+            ("-p", Some(p)) => pkgs.push(format!("package({p})")),
+            ("--test", Some(t)) => bins.push(format!("binary({t})")),
+            ("-E", Some(e)) if expr.is_none() => expr = Some(format!("({e})")),
+            _ => return None,
+        }
+    }
+    if pkgs.is_empty() {
+        return None;
+    }
+    let mut out = or(pkgs);
+    if !bins.is_empty() {
+        out = format!("{out} and {}", or(bins));
+    }
+    Some(expr.map_or(out.clone(), |e| format!("{out} and {e}")))
+}
+
+/// `cmd` split as sh splits plain words and single-quoted strings; `None` on anything else.
+fn shell_words(cmd: &str) -> Option<Vec<String>> {
+    let (mut out, mut cur, mut quoted, mut word) = (Vec::new(), String::new(), false, false);
+    for c in cmd.chars() {
+        match c {
+            '\'' => (quoted, word) = (!quoted, true),
+            '"' | '\\' | '$' | '`' | '*' | '?' if !quoted => return None,
+            c if c.is_whitespace() && !quoted => {
+                if word {
+                    out.push(std::mem::take(&mut cur));
+                }
+                word = false;
+            }
+            c => (cur, word) = (cur + &c.to_string(), true),
+        }
+    }
+    if quoted {
+        return None;
+    }
+    if word {
+        out.push(cur);
+    }
+    Some(out)
+}
+
 /// What is wrong with `text`, given the repository's files (relative paths), the files that must
 /// belong to a suite, and the components a suite may name.
 pub fn errors(
@@ -425,6 +495,40 @@ fn named_tests(config: &str) -> BTreeSet<&str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_plain_nextest_suite_folds_into_one_filter() {
+        let f = super::nextest_filter;
+        assert_eq!(f("cargo nextest run -p a").unwrap(), "(package(a))");
+        assert_eq!(
+            f("cargo nextest run -p a --test t").unwrap(),
+            "(package(a)) and (binary(t))"
+        );
+        assert_eq!(
+            f("cargo nextest run -p a -E 'not binary_id(a::x) and not binary_id(a::y)'").unwrap(),
+            "(package(a)) and (not binary_id(a::x) and not binary_id(a::y))"
+        );
+        assert_eq!(
+            f("cargo xtask test a b").unwrap(),
+            "(package(a) or package(b)) and not test(/(^|::)slow_/)"
+        );
+        for alone in [
+            "cargo nextest run -p a && cargo test -q --doc -p a",
+            "cargo xtask test cpl-driver",
+            "cargo xtask cases --changed",
+            "cargo nextest run --workspace",
+            "cargo nextest run -p a -E 'x",
+        ] {
+            assert_eq!(f(alone), None, "{alone}");
+        }
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let text = std::fs::read_to_string(root.join(super::SUITES)).unwrap();
+        let folded = (super::tables(&text).iter())
+            .filter_map(|t| t.iter().find(|(k, _)| k == "cmd"))
+            .filter(|(_, c)| super::nextest_filter(c.trim_matches('"')).is_some())
+            .count();
+        assert!(folded >= 5, "only {folded} suites fold into land's one run");
+    }
 
     #[test]
     fn land_runs_the_suites_a_change_reaches() {
