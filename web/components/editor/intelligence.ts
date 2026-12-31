@@ -6,7 +6,7 @@ import {
   type CompletionContext,
   type CompletionResult,
   completionStatus,
-  currentCompletions,
+  selectedCompletion,
   pickedCompletion,
   snippet,
   startCompletion,
@@ -697,12 +697,12 @@ export function intelligence(
       { key: "Enter", run(view) {
         // Let the normal Enter binding run when accepting would change nothing.
         // Imports, snippets and method calls have function-valued apply handlers.
-        const options = currentCompletions(view.state);
+        const selected = selectedCompletion(view.state);
         const { head, empty } = view.state.selection.main;
-        if (empty && options.length === 1 && typeof options[0].apply === "string") {
+        if (empty && typeof selected?.apply === "string") {
           const line = view.state.doc.lineAt(head);
           const word = line.text.slice(0, head - line.from).match(/\w+$/)?.[0];
-          if (word === options[0].apply) closeCompletion(view);
+          if (word === selected.apply) closeCompletion(view);
         }
         return false;
       } },

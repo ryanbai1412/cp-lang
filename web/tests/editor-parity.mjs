@@ -39,6 +39,13 @@ await row("Ctrl+/ toggles a comment", "let x = 1", () => page.keyboard.press("Co
 
 // Indent cases use real Enter presses and a following token to check the caret.
 const enter = () => page.keyboard.press("Enter");
+await row("Enter splits a call at the current nesting level", "if ok:\n    tree.reroot()", async () => {
+  await page.keyboard.press("ArrowLeft");
+  await enter();
+  await page.keyboard.insertText("op,");
+  await enter();
+  await page.keyboard.insertText("lift: f");
+}, "if ok:\n    tree.reroot(\n        op,\n        lift: f\n    )");
 for (const arrow of ["=>", "⇒"]) {
   await row(`${arrow} opens a block`, "match op:\n    Ask(i)", async () => {
     await page.keyboard.type(" " + arrow);
@@ -177,6 +184,12 @@ await row("Enter after a complete type starts the next field", "struct State:\n 
   await accept("Bool", "Enter", 0, false);
   await page.keyboard.type("add: Int");
 }, "struct State:\n    swaps: Bool\n    add: Int");
+await row("Enter after an exact name with longer alternatives", "let count = 1\nlet counter = 2\nlet x = ", async () => {
+  await page.keyboard.type("count");
+  await page.locator(".cm-completionLabel").filter({ hasText: /^counter$/ }).first().waitFor({ timeout: 5000 });
+  await accept("count", "Enter", 0, false);
+  await page.keyboard.type("print(x)");
+}, "let count = 1\nlet counter = 2\nlet x = count\nprint(x)");
 await row("Enter after a complete method still opens the call", xs + "xs.pus", async () => {
   await accept("push", "h");
   await accept("push", "Enter", 0, false);

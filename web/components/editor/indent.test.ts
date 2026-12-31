@@ -45,6 +45,27 @@ describe('typed indentation after Enter', () => {
 });
 
 describe('Enter after a block', () => {
+  it('splits a pair, indents one level and aligns the closer', () => {
+    for (const [left, right] of [['tree.reroot(', ')'], ['let xs = [', ']'], ['use std.tree.{', '}']]) {
+      const before = `    ${left}`;
+      const s = start(before + right).update({ selection: { anchor: before.length } }).state;
+      const split = run(s, insertNewlineAndIndent);
+      expect(split.doc.toString()).toBe(`${before}\n        \n    ${right}`);
+      expect(split.selection.main.head).toBe(before.length + 9);
+      const paste = type(split, '        a,\n        b', 'input.paste');
+      expect(paste.doc.toString()).toBe(`${before}\n        a,\n        b\n    ${right}`);
+    }
+  });
+
+  it('recognizes open delimiters only in code', () => {
+    for (const source of ['f("x", g(', 'f( // args']) {
+      expect(run(start(source), insertNewlineAndIndent).doc.toString()).toBe(`${source}\n    `);
+    }
+    for (const source of ['// f(', 'print("unfinished (', 'let x = f()']) {
+      expect(run(start(source), insertNewlineAndIndent).doc.toString()).toBe(`${source}\n`);
+    }
+  });
+
   it('indents after an arm arrow, ignoring trailing comments', () => {
     for (const arm of ['Ask(i) =>', 'Ask(i) ⇒', 'Ask(i) =>  // ask', '"//" =>']) {
       const s = run(start(`match op:\n    ${arm}`), insertNewlineAndIndent);

@@ -5,15 +5,15 @@ import { cpParser } from './cp-language';
 // Use the editor's lexer so a comment can follow an opener, but a marker
 // inside a comment or an unfinished string never opens a block.
 function opensBlock(text: string, cx: IndentContext) {
-  const opener = /(:|=>|⇒)$/;
-  if (!text.includes('//') && !text.includes('"')) return opener.test(text.trimEnd());
+  const opener = /(:|=>|⇒|[([{])$/;
+  if (!text.includes('//') && !text.includes('"') && !text.includes("'")) return opener.test(text.trimEnd());
   const stream = new StringStream(text, cx.state.tabSize, cx.unit);
   const state = cpParser.startState!(cx.unit);
   let opens = false;
   while (!stream.eol()) {
     const tag = cpParser.token(stream, state);
     if (tag === 'comment') break;
-    if (stream.current().trim()) opens = tag === 'operator' && opener.test(text.slice(0, stream.pos));
+    if (stream.current().trim()) opens = tag !== 'string' && tag !== 'escape' && opener.test(text.slice(0, stream.pos));
     stream.start = stream.pos;
   }
   return opens;
