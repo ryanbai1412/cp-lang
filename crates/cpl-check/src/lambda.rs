@@ -659,7 +659,8 @@ impl<'a> Infer<'a> {
     }
 
     /// The fields a lambda's parameters take apart when it is passed as a fn of one value of
-    /// this type: a tuple's positions or a record's fields, in order (R06.1.4).
+    /// this type: a tuple's positions, a record's fields, or the fields of a struct a tuple
+    /// pattern opens, in order (R06.1.4, R02.5.5).
     fn parts(&mut self, t: &Ty) -> Option<Vec<String>> {
         let Ty::Struct(d, ..) = self.shallow(t) else {
             return None;
@@ -667,7 +668,7 @@ impl<'a> Infer<'a> {
         let s = self.items.s(d);
         let names = self.field_names(d);
         let positional = (names.iter().enumerate()).all(|(k, n)| *n == format!("_{k}"));
-        (positional || s.record).then_some(names)
+        (positional || s.record || self.tuple_opens(d)).then_some(names)
     }
 }
 
