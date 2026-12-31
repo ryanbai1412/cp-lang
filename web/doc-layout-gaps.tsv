@@ -520,7 +520,6 @@ strings.RollingHash61	example
 strings.SuffixAutomaton	example
 strings.SuffixTreeEdge	example
 strings.Trie	example
-subset.Subset	example
 timetree.TimeStep	example
 timetree.TimeTree	example
 tree.Centroids	example

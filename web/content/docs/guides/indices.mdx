@@ -278,6 +278,24 @@ print(Node.count, g.max_flow(Node.Src, Node.Snk))
 
 For numeric offsets, use a structural range array such as `[0..n]Int`. The specified `a.raw[i]` escape for nominal arrays is not yet supported by the execution backend. `unchecked:` is available for a loop you have already proved safe; see the [C++ guide](/docs/guides/cpp-guide#performance-controls-and-escape-hatches).
 
+## `domain` vs `type`: subset intersection
+
+Use `domain` when equal numbers should mean different things, like row 2 and column 2.
+Use `type` when you just want a shorter name for an existing type.
+
+```cp status=runs input="5 6\n"
+domain K = 0..3
+type Mask = K.subsets
+let masks: [2]Mask = read()
+let common = masks[0] & masks[1]
+print(Int(common))
+```
+
+The masks `5` (`101`) and `6` (`110`) share one bit, so this prints `4` (`100`).
+`K.subsets` already means [`Subset<K>`](/docs/ref/std/subset#subset). The alias `Mask` keeps its operations.
+If you write `domain Mask = K.subsets` instead, each input becomes a position in a new domain.
+Positions don't support `&`, so the intersection fails with `E0309`.
+
 ## Why this design, compared with the alternatives
 
 **Plain integers (C++).** One `int` type for every index costs nothing to write, but the wrong-array bug (an edge index into a vertex array, a compressed key into a raw array) compiles and often passes the samples. A domain is one line where the statement defines the index space, and every array over it is protected from then on.

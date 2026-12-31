@@ -2,13 +2,13 @@
 
 # std.subset
 
-Subsets of a small domain as one machine word: the mask of mask DP with its domain kept.
+Subsets of a small domain as one machine word: the mask of mask DP with its domain kept. Use `a & b` for subset intersection, `a | b` for union, `a - b` for difference and `a ^ b` for symmetric difference.
 
 In prelude (no `use` needed): `Subset`.
 
 ## `struct Subset<B>(var bits: U64)`
 
-A subset of a domain `B` of at most 64 members, stored as one word (bit `k` for `B`'s `k`-th position).
+A subset of a domain `B` of at most 64 members, stored as one word.
 
 - `@get fn empty() -> Subset<B>` — \(O(1)\); The empty subset.
 - `@get fn full() -> Subset<B>` — \(O(1)\); Every member of `B`: the word with its low `\|B\|` bits set.

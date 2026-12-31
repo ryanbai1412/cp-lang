@@ -1,4 +1,6 @@
 //! Subsets of a small domain as one machine word: the mask of mask DP with its domain kept.
+//! Use `a & b` for subset intersection, `a | b` for union, `a - b` for difference and
+//! `a ^ b` for symmetric difference.
 //!
 //! start: `Subset`, `Subset.with`, `Subset.len`, `Subset.full`
 //! example: `domain B = 0..4; Subset<B>.empty.with(1).with(3).len == 2`
@@ -20,9 +22,20 @@ impl<B: Domain> Seq<B> for Subset<B>:
             yield B.nth(ctz(m))
             m &= m - U64(1)
 
-/// A subset of a domain `B` of at most 64 members, stored as one word (bit `k` for `B`'s `k`-th
-/// position). `B.subsets` is the domain of all `2^|B|` of them, so `[B.subsets]T` is a mask-DP
-/// table, and `Subset<B>.empty` is the empty subset (there is no `{}` literal). Every operation here is \(O(1)\) unless it says otherwise.
+/// A subset of a domain `B` of at most 64 members, stored as one word.
+/// For two subsets of the same domain, use `a & b` for intersection, `a | b` for union,
+/// `a - b` for difference and `a ^ b` for symmetric difference (members of exactly one).
+/// Each returns a new subset in \(O(1)\).
+///
+/// Bit `k` represents `B`'s `k`-th position. `B.subsets` is the domain of all `2^|B|`
+/// subsets, so `[B.subsets]T` is a mask-DP table. Start with `Subset<B>.empty`, not `{}`.
+///
+/// To read integer masks, use `type A = B.subsets` and `let masks: [n]A = read()`.
+/// The alias keeps the subset operations. `domain A = B.subsets` creates a new
+/// position type instead, so `masks[0] & masks[1]` would fail.
+///
+/// example: `domain B = 0..4; let a = Subset<B>.empty.with(1).with(3); let b = Subset<B>.empty.with(2).with(3); (a & b) == Subset<B>.single(B(3))`
+/// example: `domain B = 0..3; type A = B.subsets; let masks: [2]A = read(); Int(masks[0] & masks[1]) == 4` (stdin `5 6`)
 @member(subsets)
 pub struct Subset<B>(var bits: U64):
     /// The empty subset. There is no `{}` literal: `{}` is an empty block.

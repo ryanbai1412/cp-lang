@@ -58,6 +58,8 @@ task	min cost flow	/docs/ref/std/flow
 task	convex hull	/docs/ref/std/geometry
 task	matrix exponentiation	/docs/ref/std/matrix
 task	bitmask subsets	/docs/ref/std/subset /docs/ref/std/bitset
+task	subset intersection	/docs/guides/indices /docs/ref/std/subset
+task	domain vs type	/docs/guides/indices
 task	read an array	/docs/ref/std/read /docs/ref/std/io
 task	read a grid	/docs/guides/io-and-formatting
 task	print with spaces	/docs/ref/std/show /docs/ref/std/io
