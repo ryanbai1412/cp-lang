@@ -3,7 +3,7 @@
 use crate::{Bad, Decode, DecodeCx};
 #[cfg(any(not(target_arch = "wasm32"), cpl_export))]
 use crate::{Encode, EncodeCx};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 /// The heap an `Arc` allocation holds besides its value: the two reference counts.
@@ -148,6 +148,13 @@ crate::__if_encode! {
             cx.heap(bytes_of::<(K, V)>(self.len()));
         }
     }
+
+    impl<T: Encode> Encode for BTreeSet<T> {
+        fn encode(&self, cx: &mut EncodeCx) {
+            cx.sequence(self.len(), |cx| self.iter().for_each(|v| v.encode(cx)));
+            cx.heap(bytes_of::<T>(self.len()));
+        }
+    }
 }
 
 impl Decode for u8 {
@@ -259,6 +266,23 @@ impl<K: Decode + Ord, V: Decode> Decode for BTreeMap<K, V> {
             }
             cx.heap(bytes_of::<(K, V)>(n));
             Ok(map)
+        })
+    }
+}
+
+impl<T: Decode + Ord> Decode for BTreeSet<T> {
+    fn decode(cx: &mut DecodeCx<'_>) -> Result<Self, Bad> {
+        cx.sequence(|cx, n| {
+            let mut set = BTreeSet::new();
+            for _ in 0..n {
+                let v = T::decode(cx)?;
+                if set.last().is_some_and(|last| *last >= v) {
+                    return Err(cx.bad("set elements not strictly ascending"));
+                }
+                set.insert(v);
+            }
+            cx.heap(bytes_of::<T>(n));
+            Ok(set)
         })
     }
 }

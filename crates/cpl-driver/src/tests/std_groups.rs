@@ -346,8 +346,12 @@ fn std_loaded_from_its_artifact_reads_no_std_source() {
     let names = lib.get::<StdIndexed>(&()).unwrap().names;
     assert_eq!(
         preload_std(&db, 7, &bytes),
-        Ok(3 + answers.items.len() + answers.modules + 2 * names.len())
+        Ok(3 + answers.items.len() + 2 * answers.modules + 2 * names.len())
     );
+    for m in 0..answers.modules {
+        let own = |db: &cpl_db::db::Db| db.get::<crate::front::StdOwnNames>(&m).unwrap();
+        assert!(own(&db) == own(&lib), "module {m}'s own names load as made");
+    }
     assert!(db.get::<StdDecls>(&()).unwrap().0 == made.0);
     assert!(db.get::<StdIndexed>(&()).unwrap() == lib.get::<StdIndexed>(&()).unwrap());
     for n in names.iter() {

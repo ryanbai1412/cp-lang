@@ -3,6 +3,7 @@
 //! database that preloads them makes std without reading its source.
 use super::*;
 use cpl_items::decls::{ItemRows, LibAnswers, ModId, ModuleAnswer, Prepared, Signature};
+use cpl_items::scope::{Kind, OwnNames};
 
 /// `std_decls()`: std's declarations, made from its answers.
 pub struct StdDecls;
@@ -90,5 +91,23 @@ impl Query for StdModuleAnswer {
     fn compute(db: &Computing<Self>, m: &usize) -> Result<Shared<ModuleAnswer>, DbError> {
         let p = db.get::<StdCollected>(&())?.0;
         Ok(Shared(Arc::new(ModuleAnswer::of(&p.d, ModId(*m)))))
+    }
+}
+
+/// `std_own_names(m)`: the names std's module `m` declares, read from its forms alone
+/// (items.md 7a (l)), from which every scope that sees the module is made.
+pub struct StdOwnNames;
+impl Query for StdOwnNames {
+    type Key = usize;
+    type Value = Shared<OwnNames>;
+    const NAME: &'static str = "std_own_names";
+    const STAGE: Topic = Topic::Decls;
+    fn compute(db: &Computing<Self>, m: &usize) -> Result<Shared<OwnNames>, DbError> {
+        let names = db.get::<StdIndexed>(&())?.names;
+        let StdForms(read) = db.get::<crate::front::StdRead>(&names[*m])?;
+        let salt = db.input::<crate::front::StdKeysSalt>(&())?.unwrap_or(0);
+        let none = std::collections::BTreeSet::new();
+        let own = cpl_items::scope::own_names(&read, &[], Kind::Library, salt, &none);
+        Ok(Shared(Arc::new(own)))
     }
 }

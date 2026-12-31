@@ -6,6 +6,7 @@ use super::*;
 use cpl_base::ids::StableHasher;
 use cpl_db::db::Reads;
 use cpl_items::decls::{LibAnswers, ModuleAnswer, Prepared, Signature};
+use cpl_items::scope::OwnNames;
 use cpl_persist::{self as file, Want};
 use std::hash::Hasher;
 
@@ -140,10 +141,12 @@ pub fn std_artifact(db: &Db, build: u64) -> Result<Vec<u8>, Unwritten> {
     }
     for m in 0..lib.modules {
         db.get::<StdModuleAnswer>(&m)?;
+        db.get::<StdOwnNames>(&m)?;
     }
     let libs = db.export::<StdLibAnswers>([()])?;
     let sigs = db.export::<StdSignature>(lib.items.iter().cloned())?;
     let mods = db.export::<StdModuleAnswer>(0..lib.modules)?;
+    let owns = db.export::<StdOwnNames>(0..lib.modules)?;
     let index = db.export::<StdIndexed>([()])?;
     let names = db.get::<StdIndexed>(&())?.names;
     db.each(&names[..], |db, n| db.get::<StdImports>(n));
@@ -151,7 +154,9 @@ pub fn std_artifact(db: &Db, build: u64) -> Result<Vec<u8>, Unwritten> {
     db.each(&names[..], |db, n| db.get::<StdTexted>(n));
     let texts = db.export::<StdTexted>(names.iter().cloned())?;
     let mut reads = Vec::new();
-    let all_reads = [&libs.1, &sigs.1, &mods.1, &index.1, &imports.1, &texts.1];
+    let all_reads = [
+        &libs.1, &sigs.1, &mods.1, &owns.1, &index.1, &imports.1, &texts.1,
+    ];
     for (name, key) in all_reads.iter().flat_map(|r| r.inputs()) {
         let key: &dyn Any = key;
         let read = if name == Source::NAME {
@@ -174,6 +179,7 @@ pub fn std_artifact(db: &Db, build: u64) -> Result<Vec<u8>, Unwritten> {
     w.section(StdLibAnswers::NAME, unshared(libs.0));
     w.section(StdSignature::NAME, unshared(sigs.0));
     w.section(StdModuleAnswer::NAME, unshared(mods.0));
+    w.section(StdOwnNames::NAME, unshared(owns.0));
     w.section(StdIndexed::NAME, index.0);
     w.section(StdImports::NAME, imports.0);
     // A text is its file's `Source`, which the reads hold; only where items start is written.
@@ -216,13 +222,10 @@ pub fn preload_std(db: &Db, build: u64, bytes: &[u8]) -> Result<usize, Unloaded>
     let lib = one::<Arc<LibAnswers>>(&art, StdLibAnswers::NAME)?;
     let mut sigs: BTreeMap<ItemId, Arc<Signature>> =
         all(&art, StdSignature::NAME)?.into_iter().collect();
-    let mut mods: Vec<(usize, Arc<ModuleAnswer>)> = all(&art, StdModuleAnswer::NAME)?;
-    mods.sort_by_key(|(m, _)| *m);
-    if !(mods.iter().map(|(m, _)| *m)).eq(0..lib.modules) {
-        return Err(Unloaded::Answers(
-            "its modules' answers are not one each".into(),
-        ));
-    }
+    let mods: Vec<(usize, Arc<ModuleAnswer>)> =
+        per_module(&art, StdModuleAnswer::NAME, lib.modules, "answers")?;
+    let owns: Vec<(usize, Arc<OwnNames>)> =
+        per_module(&art, StdOwnNames::NAME, lib.modules, "own names")?;
     let items = (lib.items.iter())
         .map(|i| Some((i.clone(), sigs.remove(i)?)))
         .collect::<Option<Vec<_>>>()
@@ -257,6 +260,11 @@ pub fn preload_std(db: &Db, build: u64, bytes: &[u8]) -> Result<usize, Unloaded>
                     mods.into_iter().map(|(m, a)| (m, Shared(a))).collect(),
                     &set,
                 )?
+                + db.preload::<StdOwnNames>(
+                    at,
+                    owns.into_iter().map(|(m, o)| (m, Shared(o))).collect(),
+                    &set,
+                )?
                 + db.preload::<StdDecls>(at, vec![((), Shared(Arc::new(made)))], &set)?
                 + db.preload::<StdIndexed>(at, vec![((), index)], &set)?
                 + db.preload::<StdImports>(at, imports, &set)?
@@ -264,6 +272,25 @@ pub fn preload_std(db: &Db, build: u64, bytes: &[u8]) -> Result<usize, Unloaded>
         )
     })?;
     Ok(held)
+}
+
+/// Section `name` of `art`: one answer for each of `n` modules, in module order.
+fn per_module<V>(
+    art: &file::Artifact<'_>,
+    name: &str,
+    n: usize,
+    what: &str,
+) -> Result<Vec<(usize, Arc<V>)>, Unloaded>
+where
+    Arc<V>: file::Decode,
+{
+    let mut got: Vec<(usize, Arc<V>)> = all(art, name)?;
+    got.sort_by_key(|(m, _)| *m);
+    if !(got.iter().map(|(m, _)| *m)).eq(0..n) {
+        let why = format!("its modules' {what} are not one each");
+        return Err(Unloaded::Answers(why));
+    }
+    Ok(got)
 }
 
 /// Each std module's `std_text` in `art`, in `names`' order: its text is its file's `Source`,

@@ -543,3 +543,20 @@ fn free_names(ms: &Modules, mi: usize, v: &mut View, ambiguous: &mut BTreeSet<u6
         }
     }
 }
+
+cpl_persist::persist!(OwnNames {
+    own,
+    public,
+    uses,
+    free_forms,
+    words,
+    memo_tables,
+});
+
+impl cpl_base::show::Show for OwnNames {
+    fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
+        out.count("own", self.own.len());
+        out.count("public", self.public.len());
+        out.count("uses", self.uses.len());
+    }
+}

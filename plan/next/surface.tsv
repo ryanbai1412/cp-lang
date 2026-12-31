@@ -223,6 +223,7 @@ crates/cpl-driver/src/front/std_answers.rs	struct StdDecls
 crates/cpl-driver/src/front/std_answers.rs	struct StdItemRows
 crates/cpl-driver/src/front/std_answers.rs	struct StdLibAnswers
 crates/cpl-driver/src/front/std_answers.rs	struct StdModuleAnswer
+crates/cpl-driver/src/front/std_answers.rs	struct StdOwnNames
 crates/cpl-driver/src/front/std_answers.rs	struct StdSignature
 crates/cpl-driver/src/front/std_artifact.rs	enum Unloaded
 crates/cpl-driver/src/front/std_artifact.rs	enum Unwritten
