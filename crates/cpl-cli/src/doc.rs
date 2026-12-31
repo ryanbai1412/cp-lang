@@ -76,6 +76,26 @@ fn item(i: &DocItem) -> Value {
                 ("order", fact(&i.facts.order)),
             ]),
         ),
+        ("short", fact(&i.short)),
+        (
+            "params",
+            (i.params.iter())
+                .map(|(name, text)| {
+                    obj([
+                        ("name", name.as_str().into()),
+                        ("text", text.as_str().into()),
+                    ])
+                })
+                .collect::<Vec<_>>()
+                .into(),
+        ),
+        (
+            "see",
+            (i.see.iter())
+                .map(|s| obj([("name", s.name.as_str().into()), ("why", fact(&s.why))]))
+                .collect::<Vec<_>>()
+                .into(),
+        ),
         ("line", i.line.into()),
         ("examples", examples(&i.examples)),
         (

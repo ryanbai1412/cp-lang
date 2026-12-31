@@ -867,7 +867,7 @@ pub fn chunks<S: Indexed>(self: S, k: 1..) -> yields lends Slice<S>:
 /// order: by the first element's position, then the second's
 /// traps: never
 /// example: `[1, 2, 3].pairs().count() == 3`
-/// see: `adjacent` for neighbours, `Pair<V>` for a table keyed by unordered pairs
+/// see: `adjacent` (neighbours only), `Pair` (a table keyed by unordered pairs)
 @lint(
     manual_pair_loop,
     from: "for i in 0..n:\n    for j in i + 1..n:\n        if self[i] + self[j] == t:\n            c += 1",

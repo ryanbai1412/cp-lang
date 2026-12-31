@@ -117,7 +117,7 @@ pub struct TimeTree<E: Clone>:
     /// traps: never
     /// example: `TimeTree<Int>(2).steps() == [TimeStep.Query(0), TimeStep.Query(1)]`
     /// example: `var tt = TimeTree<Str>(2); tt.add_interval(0, 2, "e"); tt.steps() == [TimeStep.Apply(0), TimeStep.Query(0), TimeStep.Query(1), TimeStep.Undo]`
-    /// see: `run`, which walks the same order without building the list
+    /// see: `run` (walks the same order without building the list)
     pub fn steps(self) -> List<TimeStep>:
         var out: List<TimeStep> = []
         if q == 0: return out

@@ -45,6 +45,15 @@ every public fn; `empty:`, `ties:` and `order:` wherever they apply. A
 reader learns where to look once, and tools can check that the answer is
 there.
 
+**Say what to pass, and what else to reach for.** `param name:` gives each
+parameter one line: what it means and a value to copy (`param from: the
+sources, each with its starting distance: `[(s, 0)]``). `short:` is the
+five-word gloss a completion row and a search result show. `see:` lists the
+neighbours with the case each is for (`see: `bfs` (unweighted)`). The prose
+is then free to say only what the labels can't. Hover, completion, the
+reference page and search all read these same lines
+(handbook/design/ux/docs-reference.md).
+
 **Say the bounds.** The signature's trait bounds (`T: Ord`,
 `M: Monoid<T>`) are part of what the fn needs, so the rendered doc shows
 them, not just the names.
@@ -75,3 +84,4 @@ don't yet show trait bounds.
 ## Changes
 
 - 2026-11-23: first version.
+- 2026-12-31: `short:`, `param name:` and `see:` lines, read by every surface.

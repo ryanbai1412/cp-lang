@@ -32,6 +32,22 @@ pub fn hover(doc: &str) -> String {
     if !facts.is_empty() {
         parts.extend(facts);
     }
+    if !d.params.is_empty() {
+        let rows: Vec<String> = (d.params.iter())
+            .map(|(name, what)| format!("- `{name}`: {}", text(what)))
+            .collect();
+        // Parameters answer "how do I call it", so they sit right under the summary.
+        parts.insert(usize::from(!d.prose.is_empty()), rows.join("\n"));
+    }
+    if !d.see.is_empty() {
+        let rows: Vec<String> = (d.see.iter())
+            .map(|s| match &s.why {
+                Some(why) => format!("`{}` ({})", s.name, text(why)),
+                None => format!("`{}`", s.name),
+            })
+            .collect();
+        parts.push(format!("related: {}", rows.join(" · ")));
+    }
     parts.join("\n\n")
 }
 
@@ -183,6 +199,15 @@ mod tests {
         assert_eq!(
             super::hover(doc),
             "Sorts.\n\n```cpl\nvar a = [2, 1]\na.sort()\na  // [1, 2]\n```\n\ncost: O(n log n)\n\ntraps: never"
+        );
+    }
+
+    #[test]
+    fn hover_lists_what_to_pass_and_what_is_related() {
+        let doc = "Shortest paths.\n\nshort: weights at least 0\nparam g: any weighted graph\nparam from: the sources: `[(s, 0)]`\nsee: `bfs` (unweighted), `dial`\ncost: \\(O(m \\log m)\\)";
+        assert_eq!(
+            super::hover(doc),
+            "Shortest paths.\n\n- `g`: any weighted graph\n- `from`: the sources: `[(s, 0)]`\n\ncost: O(m log m)\n\nrelated: `bfs` (unweighted) · `dial`"
         );
     }
 

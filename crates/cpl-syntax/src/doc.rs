@@ -189,6 +189,53 @@ pub struct DocText {
     pub prose: String,
     pub facts: Facts,
     pub examples: Vec<Example>,
+    /// `short: the first position >= x`: what tells the item from its neighbours, for a
+    /// completion or search row.
+    pub short: Option<String>,
+    /// `param g: any graph whose arcs carry a weight`: what to pass, per parameter, in the
+    /// order written.
+    pub params: Vec<(String, String)>,
+    /// `` see: `bfs` (unweighted), `bellman_ford` (negative weights) ``: the neighbours, each
+    /// with the case it is for.
+    pub see: Vec<See>,
+}
+
+/// One entry of a `see:` line: the item's name as written, and when to reach for it.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct See {
+    pub name: String,
+    pub why: Option<String>,
+}
+
+/// A `see:` line's entries: `` `name` (why) `` separated by commas outside brackets.
+fn see(text: &str) -> Vec<See> {
+    // Split at commas outside brackets; a reason may hold an apostrophe, so no quotes here.
+    let mut depth = 0usize;
+    text.split(|c| {
+        if matches!(c, '(' | '[') {
+            depth += 1;
+        } else if matches!(c, ')' | ']') {
+            depth = depth.saturating_sub(1);
+        }
+        c == ',' && depth == 0
+    })
+    .filter_map(|part| {
+        let part = part.trim();
+        let (name, rest) = match part.strip_prefix('`') {
+            Some(body) => body.split_once('`')?,
+            None => part.split_once(' ').unwrap_or((part, "")),
+        };
+        let why = rest.trim();
+        let why = why
+            .strip_prefix('(')
+            .and_then(|w| w.strip_suffix(')'))
+            .unwrap_or(why);
+        (!name.is_empty()).then(|| See {
+            name: name.to_string(),
+            why: (!why.is_empty()).then(|| why.to_string()),
+        })
+    })
+    .collect()
 }
 
 impl DocText {
@@ -197,9 +244,44 @@ impl DocText {
         let mut prose = Vec::new();
         // (code start, indent, lines) of an open CP fence
         let mut fence: Option<(u32, usize, Vec<&str>)> = None;
+        let mut see_text = String::new();
+        // The entry a continuation line extends.
+        let mut last = Line::Prose;
         read(doc, &mut out.facts, &mut |at, line, kind| {
-            if kind == Line::Example {
-                return out.examples.push(one_line(line, at));
+            match kind {
+                Line::Example => return out.examples.push(one_line(line, at)),
+                Line::Short => out.short = Some(line.to_string()),
+                Line::See => {
+                    if !see_text.is_empty() {
+                        see_text.push_str(", ");
+                    }
+                    see_text.push_str(line);
+                }
+                Line::Param => {
+                    let (name, text) = line.split_once(": ").unwrap_or((line, ""));
+                    out.params
+                        .push((name.trim().to_string(), text.trim().to_string()));
+                }
+                Line::More => {
+                    let text = match last {
+                        Line::Short => out.short.as_mut(),
+                        Line::See => Some(&mut see_text),
+                        Line::Param | Line::Prose | Line::Example | Line::More => {
+                            out.params.last_mut().map(|(_, text)| text)
+                        }
+                        Line::Open | Line::Code | Line::Close => None,
+                    };
+                    if let Some(text) = text {
+                        text.push(' ');
+                        text.push_str(line);
+                    }
+                    return;
+                }
+                Line::Prose | Line::Open | Line::Code | Line::Close => {}
+            }
+            if matches!(kind, Line::Short | Line::See | Line::Param) {
+                last = kind;
+                return;
             }
             prose.push(line);
             match (kind, &mut fence) {
@@ -227,6 +309,7 @@ impl DocText {
             }
         });
         out.prose = prose.join("\n").trim().to_string();
+        out.see = see(&see_text);
         out
     }
 }
@@ -246,6 +329,12 @@ enum Line {
     Prose,
     /// The text after `example:`.
     Example,
+    /// The text after `short:`, `see:` and `param ` (`name: what to pass`), and a line that
+    /// continues one of them.
+    Short,
+    See,
+    Param,
+    More,
     /// The fence opening a CP code block, its code lines, its closing fence;
     /// all three are prose too.
     Open,
@@ -261,6 +350,8 @@ fn read<'a>(doc: &'a str, facts: &mut Facts, each: &mut dyn FnMut(u32, &'a str, 
     let (mut block_open, mut fact): (bool, Option<&str>) = (true, None);
     // Whether a fence is open, and whether it holds CP code.
     let mut fence: Option<bool> = None;
+    // Whether the line above is a `short:`, `see:` or `param` entry a line can continue.
+    let mut entry = false;
     for (at, line) in doc.lines().enumerate() {
         let at = at as u32;
         let marker = line.trim();
@@ -278,7 +369,7 @@ fn read<'a>(doc: &'a str, facts: &mut Facts, each: &mut dyn FnMut(u32, &'a str, 
                 (false, false) => Line::Prose,
             }
         } else if let Some(language) = marker.strip_prefix("```") {
-            (fact, block_open) = (None, false);
+            (fact, block_open, entry) = (None, false, false);
             let cp = matches!(language.trim(), "" | "cp");
             fence = Some(cp);
             if cp {
@@ -288,9 +379,18 @@ fn read<'a>(doc: &'a str, facts: &mut Facts, each: &mut dyn FnMut(u32, &'a str, 
             }
         } else if let Some(rest) = marker.strip_prefix("example:") {
             (fact, block_open) = (None, true);
+            entry = false;
             each(at, rest.trim(), Line::Example);
             continue;
+        } else if let Some((kind, rest)) = entry_line(marker).filter(|_| block_open) {
+            (fact, entry) = (None, true);
+            each(at, rest, kind);
+            continue;
+        } else if entry && !marker.is_empty() && fact_line(line).is_none() {
+            each(at, marker, Line::More);
+            continue;
         } else {
+            entry = false;
             if block_open {
                 if let Some((label, text)) = fact_line(line) {
                     if let Some(slot) = facts.slot(label).filter(|slot| slot.is_none()) {
@@ -318,6 +418,17 @@ fn read<'a>(doc: &'a str, facts: &mut Facts, each: &mut dyn FnMut(u32, &'a str, 
         };
         each(at, line, kind);
     }
+}
+
+/// `short: text`, `see: text` or `param name: text` as its kind and text.
+fn entry_line(marker: &str) -> Option<(Line, &str)> {
+    let entry = |label: &str, kind| {
+        let rest = marker.strip_prefix(label)?.trim();
+        (!rest.is_empty()).then_some((kind, rest))
+    };
+    entry("short: ", Line::Short)
+        .or_else(|| entry("see: ", Line::See))
+        .or_else(|| entry("param ", Line::Param).filter(|(_, rest)| rest.contains(": ")))
 }
 
 /// `cost: O(n)` as `("cost", "O(n)")`: a word at the start of the line,
@@ -454,6 +565,42 @@ mod tests {
         assert!(block.block);
         assert_eq!(block.line, 10);
         assert_eq!(block.statements(), ["let a = 1\n    + 2", "assert(a == 3)"]);
+    }
+
+    #[test]
+    fn short_params_and_see_are_read_apart_from_the_prose() {
+        let doc = "Shortest distances.\n\nshort: weights >= 0\nparam g: any graph whose arcs\n  carry a weight\nparam from: sources: `[(s, 0)]`\ncost: O(m log m)\nsee: `bfs` (unweighted), `floyd_warshall` (all pairs,\n  small n), `topo`\nexample: `1 == 1`\n\nA param is passed by name.";
+        let d = DocText::parse(doc);
+        assert_eq!(
+            d.prose,
+            "Shortest distances.\n\n\nA param is passed by name."
+        );
+        assert_eq!(d.short.as_deref(), Some("weights >= 0"));
+        assert_eq!(
+            d.params,
+            [
+                (
+                    "g".to_string(),
+                    "any graph whose arcs carry a weight".to_string()
+                ),
+                ("from".to_string(), "sources: `[(s, 0)]`".to_string())
+            ]
+        );
+        assert_eq!(d.facts.cost.as_deref(), Some("O(m log m)"));
+        let see: Vec<_> = d
+            .see
+            .iter()
+            .map(|s| (s.name.as_str(), s.why.as_deref()))
+            .collect();
+        assert_eq!(
+            see,
+            [
+                ("bfs", Some("unweighted")),
+                ("floyd_warshall", Some("all pairs, small n")),
+                ("topo", None)
+            ]
+        );
+        assert_eq!(d.examples.len(), 1);
     }
 
     #[test]

@@ -1331,6 +1331,13 @@ impl<V, W, A> IndexGet<V, ?W> for Paths<V, W, A>:
 /// reached by then read `None`. `hashed: true` keeps the
 /// tables in hash maps for unbounded `V`.
 ///
+/// short: unweighted shortest paths
+/// param g: any graph: `[V]List<V>`, `Graph.directed(es)`, or a function `u => neighbours`
+/// param from: the sources, each at distance 0: `[s]`
+/// param until: stop once a vertex `v` with `until(v)` is reached: `v => v == t`
+/// param enter: whether to step onto `v` at distance `d`: `(v, d) => d <= k`
+/// param hashed: hash maps, for a vertex type too large to index: `true`
+/// see: `bfs01` (weights 0 or 1), `dial` (small integer weights), `dijkstra` (weights at least 0), `topo` (an order over a DAG)
 /// cost: \(O(n + m)\) dense; \(O(\mathit{reached} + \text{arcs scanned})\) expected `hashed`; one `until` call per reached vertex
 /// empty: `domain V = 0..2; let g: [V]List<V> = [[1], []]; let p = bfs(g, from: List<V>()); p[0] == None and p[1] == None`
 /// ties: `domain V = 0..4; let g: [V]List<V> = [[2, 1], [3], [3], []]; let p = bfs(g, from: [V(0)]); p.iter().collect() == [(v: 0, d: 0), (v: 2, d: 1), (v: 1, d: 1), (v: 3, d: 2)] and p.path(3) == Some([0, 2, 3])`
@@ -1393,6 +1400,12 @@ pub fn bfs<V, G: Next<V>>(
 /// 0: a deque, with 0-arcs pushed to the front. `until: f` stops once a vertex `v` with `f(v)`
 /// is settled (popped with its final distance), one `until` call per settled vertex.
 ///
+/// short: shortest paths, weights 0 or 1
+/// param g: any graph whose arcs carry a weight `w` of 0 or 1
+/// param from: the sources, each at distance 0: `[s]`
+/// param until: stop once a vertex `v` with `until(v)` is settled: `v => v == t`
+/// param hashed: hash maps, for a vertex type too large to index: `true`
+/// see: `bfs` (unweighted), `dial` (small integer weights), `dijkstra` (any weights at least 0)
 /// cost: \(O(n + m)\)
 /// empty: `domain V = 0..2; domain E = 0..1; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 0)]; let p = bfs01(Graph.directed(es), from: List<V>()); p[0] == None and p[1] == None`
 /// ties: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 0), (u: 0, v: 2, w: 1), (u: 1, v: 2, w: 1)]; bfs01(Graph.directed(es), from: [V(0)]).path(2) == Some([0, 2])`
@@ -1432,15 +1445,22 @@ pub fn bfs01<V, G: WeightedNext<V, Int>>(
                 else: dq.push(v)
     Paths(dist:, back:, order:)
 
-/// Shortest distances from `(vertex, starting distance)` pairs (a vertex given twice keeps the
-/// smaller start). `g` is any graph whose arcs carry a weight `w` (`WeightedNext`), such as
-/// `Graph.directed(es)` over edges `(u:, v:, w:)`: the edge's own `w` field is the weight. `step` is how a path's cost grows by one arc, anything `Monoid.of` accepts:
-/// `+` (the sum of weights) by default, `max` for the bottleneck path. Distances are held in
-/// `step`'s accumulator (`Folds`): `Int` for `+` over range weights such as `w: 1..=1e9`, so a path
-/// past 1e9 does not overflow its weights' range, and the weight type for `max`. A binary heap with lazy
-/// deletion; `until: f` stops once a vertex `v` with `f(v)` is settled, one `until` call per
-/// settled vertex.
+/// Shortest distances from `(vertex, starting distance)` pairs; a vertex given twice keeps the
+/// smaller start. The weight of an arc is its own `w` field (`WeightedNext`), which is why plain
+/// `(u:, v:, w:)` edges work.
 ///
+/// Distances are held in `step`'s accumulator (`Folds`): `Int` for `+` over range weights such as
+/// `w: 1..=1e9`, so a path past 1e9 does not overflow its weights' range, and the weight type for
+/// `max`. `step` is anything `Monoid.of` accepts. A binary heap with lazy deletion; one `until`
+/// call per settled vertex.
+///
+/// short: shortest paths, weights at least 0
+/// param g: any graph whose arcs carry a weight `w`: `Graph.directed(es)` over edges `(u:, v:, w:)`
+/// param from: the sources, each with its starting distance: `[(s, 0)]`
+/// param step: how a path's cost grows by one arc: `+` for the sum, `max` for the bottleneck
+/// param until: stop once a vertex `v` with `until(v)` is settled: `v => v == t`
+/// param hashed: hash maps, for a vertex type too large to index: `true`
+/// see: `bfs` (unweighted), `bfs01` (weights 0 or 1), `dial` (small integer weights), `bellman_ford` (negative weights), `floyd_warshall` (all pairs)
 /// cost: \(O((n + m) \log m)\)
 /// empty: `domain V = 0..2; domain E = 0..1; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 4)]; let p = dijkstra(Graph.directed(es), from: List<(V, Int)>()); p[0] == None and p[1] == None`
 /// ties: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 1), (u: 0, v: 2, w: 2), (u: 1, v: 2, w: 1)]; dijkstra(Graph.directed(es), from: [(V(0), 0)]).path(2) == Some([0, 2])`
@@ -1591,6 +1611,10 @@ pub fn fixed_cost_paths<S, M, W: Summand>(
 /// arc order, until a round changes nothing; a change in round `n` means a negative cycle.
 /// `order` lists each reached vertex after its parent.
 ///
+/// short: shortest paths, negative weights allowed
+/// param g: any graph whose arcs carry a weight `w`, which may be negative
+/// param from: the sources, each with its starting distance: `[(s, 0)]`
+/// see: `dijkstra` (weights at least 0, faster), `floyd_warshall` (all pairs)
 /// cost: \(O(n m)\)
 /// empty: `domain V = 0..2; domain E = 0..1; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 4)]; let p = bellman_ford(Graph.directed(es), from: List<(V, Int)>())!; p[0] == None and p[1] == None`
 /// ties: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 2, w: 2), (u: 0, v: 1, w: 1), (u: 1, v: 2, w: 1)]; bellman_ford(Graph.directed(es), from: [(V(0), 0)])!.path(2) == Some([0, 2])`
@@ -1645,6 +1669,10 @@ pub fn bellman_ford<V, W: Summand, G: WeightedNext<V, W>>(
 /// gives widest (bottleneck) paths, `Semiring(min, max)` minimax paths, `Semiring(|, &)`
 /// transitive closure; `None` is the semiring's zero (no path).
 ///
+/// short: all-pairs shortest paths, in place
+/// param d: the distance matrix, `None` where there is no arc; overwritten with the answer
+/// param over: the two operations: `Semiring(min, +)` for shortest paths, `Semiring(max, min)` for widest
+/// see: `dijkstra` (one source, weights at least 0), `bellman_ford` (one source, negative weights)
 /// cost: \(O(n^3)\) time, no extra memory
 /// traps: never
 /// example: `domain V = 0..3; var d: [V, V]?Int = None; d[0, 1] = Some(4); d[1, 2] = Some(1); d[0, 2] = Some(7); floyd_warshall(mut d) and d[0, 2] == Some(5) and d[2, 0] == None and d[1, 1] == Some(0)`
@@ -2362,6 +2390,12 @@ impl<V: Clone, A: Clone> Clone for Visit<V, A>:
 /// `max_w + 1` buckets are reused cyclically, so memory is \(O(n + \mathit{max\_w})\) and the scan over
 /// distances is \(O(\mathit{d\_max})\), the largest distance reached (at most `(n - 1) * max_w`).
 ///
+/// short: shortest paths, small integer weights
+/// param g: any graph whose arcs carry an integer weight `w` in `0..=max_w`
+/// param from: the sources, each at distance 0: `[s]`
+/// param max_w: the largest weight on any arc
+/// param until: stop once a vertex `v` with `until(v)` is settled: `v => v == t`
+/// see: `bfs01` (weights 0 or 1), `dijkstra` (any weights at least 0)
 /// cost: \(O(n + m + \mathit{max\_w} + \mathit{d\_max})\)
 /// empty: `domain V = 0..2; domain E = 0..1; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 4)]; let p = dial(Graph.directed(es), from: List<V>(), max_w: 4); p[0] == None and p[1] == None`
 /// ties: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 1), (u: 0, v: 2, w: 2), (u: 1, v: 2, w: 1)]; dial(Graph.directed(es), from: [V(0)], max_w: 2).path(2) == Some([0, 2])`

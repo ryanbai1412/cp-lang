@@ -290,9 +290,12 @@ fn doc_std_lists_every_module_with_the_spec_keys_rcli_doc() {
         "links",
         "members",
         "name",
+        "params",
         "prelude",
         "prose",
         "public",
+        "see",
+        "short",
         "signature",
         "summary",
     ];

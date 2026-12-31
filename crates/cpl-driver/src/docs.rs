@@ -6,7 +6,7 @@ use cpl_base::log::Topic;
 use cpl_db::db::{Computing, DbError, Query};
 use cpl_diag::Span;
 use cpl_syntax::ast::{self, AstNode};
-use cpl_syntax::doc::{doc_above, doc_line, DocText};
+use cpl_syntax::doc::{doc_above, doc_line, DocText, See};
 pub use cpl_syntax::doc::{Example, Facts};
 use std::sync::Arc;
 
@@ -41,6 +41,12 @@ pub struct DocItem {
     pub summary: String,
     pub prose: String,
     pub facts: Facts,
+    /// Its `short:` line: what tells it from its neighbours.
+    pub short: Option<String>,
+    /// Its `param name: what to pass` lines, in the order written.
+    pub params: Vec<(String, String)>,
+    /// Its `see:` entries: each neighbour and the case it is for.
+    pub see: Vec<See>,
     /// 1-based.
     pub line: u32,
     pub examples: Vec<Example>,
@@ -355,6 +361,9 @@ fn entry(text: &str, kind: &'static str, name: String, signature: String, at: us
         summary,
         prose: parsed.prose,
         facts: parsed.facts,
+        short: parsed.short,
+        params: parsed.params,
+        see: parsed.see,
         line: first + 1,
         examples,
         members: Vec::new(),

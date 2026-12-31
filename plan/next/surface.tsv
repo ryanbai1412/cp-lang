@@ -1048,6 +1048,7 @@ crates/cpl-syntax/src/doc.rs	fn statements
 crates/cpl-syntax/src/doc.rs	struct DocText
 crates/cpl-syntax/src/doc.rs	struct Example
 crates/cpl-syntax/src/doc.rs	struct Facts
+crates/cpl-syntax/src/doc.rs	struct See
 crates/cpl-syntax/src/fall_through.rs	fn help
 crates/cpl-syntax/src/fall_through.rs	fn written_span
 crates/cpl-syntax/src/fall_through.rs	type End

@@ -314,7 +314,14 @@ function renderItem(item, level, prefix, parentDoc, index, module, ctx, shared =
   const first = examples.find((e) => e.code !== null);
   const shown = first && ['```cpl', ...first.setup, first.value ? `${first.expr}  // ${first.value}` : first.expr, '```'].join('\n');
   const hoverFacts = [...facts].sort(([a], [b]) => hoverOrder.indexOf(a) - hoverOrder.indexOf(b));
-  const hover = [prose && plain(prose), shown, ...hoverFacts.map(([k, v]) => `${k}: ${plain(v, k === 'cost')}`)].filter(Boolean).join('\n\n');
+  // `param name: what to pass` lines and `see:` entries (handbook/design/ux/docs-reference.md).
+  const told = new Map((item.params ?? []).map((p) => [p.name, p.text]));
+  const see = (item.see ?? []).map((x) => `\`${x.name}\`${x.why ? ` (${x.why})` : ''}`).join(' · ');
+  for (const x of item.see ?? [])
+    if (!stdNames.get(x.name) && !ctx.members.has(x.name)) ctx.unstructured.push(`${module}.${name}: \`see:\` names \`${x.name}\`, which is no std item`);
+  const passed = (item.params ?? []).map((p) => `- \`${p.name}\`: ${plain(p.text)}`).join('\n');
+  const hoverParts = [shown, ...hoverFacts.map(([k, v]) => `${k}: ${plain(v, k === 'cost')}`), see && `related: ${plain(see)}`];
+  const hover = [prose && plain(prose), passed, ...hoverParts].filter(Boolean).join('\n\n');
   ctx.anchors.push([module, item.line, slug(name), hover]);
   // site/R4 (handbook/guidelines/site-checklist.md): an entry is a highlighted
   // signature, a parameter table, prose, then labelled rows; never one blob.
@@ -337,12 +344,15 @@ function renderItem(item, level, prefix, parentDoc, index, module, ctx, shared =
     ctx.unstructured.push(`${where}: its parameters don't parse into a table: ${item.signature}`);
   const returns = item.kind === 'fn' ? returnType(item.signature ?? '') : '';
   if (params.length || returns) {
-    lines.push('| Parameter | Type | Default |', '|---|---|---|');
+    const say = (n) => (told.size ? ` ${told.has(n.replace(/^mut /, '')) ? linked(ctx.math(told.get(n.replace(/^mut /, '')), name), item.links ?? [], own).replace(/\|/g, '\\|') : ''} |` : '');
+    lines.push(`| Parameter | Type | Default |${told.size ? ' What to pass |' : ''}`, `|---|---|---|${told.size ? '---|' : ''}`);
     // A parameter typed by a bounded type parameter shows the bound: what `g: G` accepts.
     const bounds = typeBounds(item.signature ?? '');
     const shown = (t) => (bounds.has(t.trim()) ? `${t.trim()}: ${bounds.get(t.trim())}` : t);
-    for (const [n, t, d] of params) lines.push(`| ${cell(n)} | ${linkedType(shown(t))} | ${d ? cell(d) : 'required'} |`);
-    if (returns) lines.push(`| *returns* | ${linkedType(returns)} | |`);
+    for (const [n, t, d] of params) lines.push(`| ${cell(n)} | ${linkedType(shown(t))} | ${d ? cell(d) : 'required'} |${say(n)}`);
+    if (returns) lines.push(`| *returns* | ${linkedType(returns)} | |${told.size ? ' |' : ''}`);
+    for (const n of told.keys())
+      if (!params.some(([p]) => p.replace(/^mut /, '') === n)) ctx.unstructured.push(`${where}: \`param ${n}:\` names no parameter of ${item.signature}`);
     lines.push('');
   }
   // What spec/lib/inventory.md says it is called in C++, Python, Rust or ACL.
@@ -353,10 +363,11 @@ function renderItem(item, level, prefix, parentDoc, index, module, ctx, shared =
   const label = (k) => `**${k[0].toUpperCase()}${k.slice(1)}**`;
   const program = (v) => /^`[^`]+;\s[^`]+`$/.test(v.trim());
   const rows = facts.filter(([k, v]) => k === 'cost' || !program(v));
-  if (rows.length || elsewhere || recipes.length) {
+  if (rows.length || elsewhere || recipes.length || see) {
     lines.push('| | |', '|---|---|');
     for (const [k, v] of rows)
       lines.push(`| ${label(k)} | ${linked(ctx.math(v, name, k === 'cost'), item.links ?? [], own).replace(/\|/g, '\\|')} |`);
+    if (see) lines.push(`| **Related** | ${linked(see, item.links ?? [], own).replace(/\|/g, '\\|')} |`);
     if (elsewhere) lines.push(`| **Elsewhere** | ${elsewhere} |`);
     if (recipes.length) lines.push(`| **Recipes** | ${recipes.map(([title, at]) => `[${title}](/docs/guides/recipes#${at})`).join(', ')} |`);
     lines.push('');
@@ -557,6 +568,8 @@ const ctx = {
   said,
   failing: [],
   unstructured: [],
+  // Every member's name: a `see:` may name a sibling (`peek` beside `top`).
+  members: new Set(std.modules.flatMap((m) => m.items.flatMap((i) => (i.members ?? []).map((x) => x.name)))),
   anchors: [],
   paths: Object.fromEntries(std.modules.map((m) => [m.name, m.path])),
   math(text, where, cost = false) {
