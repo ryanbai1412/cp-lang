@@ -49,4 +49,4 @@ Fields: `lo: T`, `hi: T`, `through: Bool`, `by: Int`.
 
 ## Functions
 
-- `fn range_of<D: Domain>(lo: Int, hi: Int, step: Int) -> Range<D>` — `lo..hi by step`; empty when `lo` is past `hi` (R04.4.29).
+- `fn range_of<D: Domain>(lo: Int, hi: Int, step: Int, through: Bool = false) -> Range<D>` — `lo..hi by step`; empty when `lo` is past `hi` (R04.4.29).

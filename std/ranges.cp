@@ -88,10 +88,11 @@ pub struct Range<D: Domain>:
 
 /// `lo..hi by step`; empty when `lo` is past `hi` (R04.4.29).
 @role(range_literal)
-pub fn range_of<D: Domain>(lo: Int, hi: Int, step: Int) -> Range<D>:
+pub fn range_of<D: Domain>(lo: Int, hi: Int, step: Int, through: Bool = false) -> Range<D>:
     assert step > 0, "a range's step is positive"
-    if hi <= lo: Range(lo, lo, 0)
-    else: Range(lo, Int(I128(hi - 1) - (I128(hi - 1) - I128(lo)) % I128(step)), step)
+    let last = if through: I128(hi) else: I128(hi) - I128(1)
+    if last < I128(lo): Range(lo, lo, 0)
+    else: Range(lo, Int(last - (last - I128(lo)) % I128(step)), step)
 
 /// The type of a range's ends picks what `lo..hi` is (decision 456): `Range<D>` over a domain's
 /// positions, `RealRange` over reals.

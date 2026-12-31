@@ -748,15 +748,15 @@ impl Infer<'_> {
             return Err(Box::new(Self::error_said(span, said)));
         }
         let v = self.coerce(v, &Ty::Int, Why::Checked);
-        let (l, h) = match from {
-            true => (v, int(TK::Int(i64::MAX))),
-            false => (int(TK::Int(0)), if inclusive { past(v) } else { v }),
+        let (l, h, last) = match from {
+            true => (v, int(TK::Int(i64::MAX)), false),
+            false => (int(TK::Int(0)), v, inclusive),
         };
         let step = match step {
             Some(k) => self.expr_to(k, &Ty::Int, Why::Step),
             None => int(TK::Int(1)),
         };
-        Ok((vec![l, h, step], Ty::Int))
+        Ok((vec![l, h, step, through(last, span)], Ty::Int))
     }
     /// How a range's ends give their positions, when they are values of a domain: a declared
     /// domain's value is its ordinal, and any other type's comes from its `Domain` impl or bound.
@@ -798,19 +798,7 @@ impl Infer<'_> {
     ) -> Vec<TExpr> {
         let lo = self.int_end(first, Why::Checked);
         let hi = self.expr(hi, Some(&Ty::Int));
-        let mut hi = self.int_end(hi, Why::Start(lo.span));
-        if inclusive {
-            let one = TExpr {
-                kind: TK::Int(1),
-                ty: Ty::Int,
-                span,
-            };
-            hi = TExpr {
-                kind: TK::Bin(BinOp::Add, Box::new(hi), Box::new(one)),
-                ty: Ty::Int,
-                span,
-            };
-        }
+        let hi = self.int_end(hi, Why::Start(lo.span));
         let step = match step {
             Some(k) => {
                 let k = self.expr(k, Some(&Ty::Int));
@@ -822,7 +810,7 @@ impl Infer<'_> {
                 span,
             },
         };
-        vec![lo, hi, step]
+        vec![lo, hi, step, through(inclusive, span)]
     }
     /// An `Int` range's end, step or bound. A step is only ever an `Int`, so one of another type
     /// is a plain mismatch, not ends with no `Endpoint` impl.
@@ -844,8 +832,11 @@ impl Infer<'_> {
         }
         self.coerce(v, &Ty::Int, why)
     }
-    /// Std's `@role(range_literal)` fn `(lo, hi, step)` over positions of `d`.
-    fn range_of(&mut self, args: Vec<TExpr>, d: Ty, span: Span) -> TExpr {
+    /// Std's `@role(range_literal)` fn `(lo, hi, step, through = false)` over positions of `d`.
+    fn range_of(&mut self, mut args: Vec<TExpr>, d: Ty, span: Span) -> TExpr {
+        if args.len() == 3 {
+            args.push(through(false, span));
+        }
         let r = self.marked_call(
             self.rows.role_fn(Role::RangeLiteral),
             "range_literal",
@@ -1072,4 +1063,13 @@ pub(super) enum Ends {
 pub(super) fn table_keys(t: &next::TableExpr) -> Vec<next::Pattern> {
     let params = t.params().map(|p| p.lambda_params()).unwrap_or_default();
     params.into_iter().map(|p| p.pattern).collect()
+}
+
+/// Whether a range's `hi` is its last position (`..=`) or the one past it (`..`).
+fn through(last: bool, span: Span) -> TExpr {
+    TExpr {
+        kind: TK::Bool(last),
+        ty: Ty::Bool,
+        span,
+    }
 }
