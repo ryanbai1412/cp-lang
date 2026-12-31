@@ -170,14 +170,46 @@ jobs:
           --no-tests pass -E 'test(/(^|::)slow_/)'
       # counter.check-work: the reference files' query keys and C++ bytes only fall.
       - run: cargo xtask work
+      - name: wall time and slowest tests
+        if: ${{ !cancelled() }}
+        run: cargo xtask slowest target/nextest/gate/junit.xml >> "$GITHUB_STEP_SUMMARY" || true
+
+  # The corpus-walking integration tests, beside `test`: in it they would double its time.
+  # Two parts of about equal work; `ports` names its binaries and `rest` is every other.
+  corpus:
+    name: corpus (${{ matrix.part }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [ports, rest]
+    env:
+      PORTS: >-
+        package(cpl-driver) or binary_id(cpl-cases-bin::corpus_ports)
+        or binary_id(cpl-cases-bin::catalogue) or binary_id(cpl-cases-bin::editor_sweep)
+    steps:
+      - uses: actions/checkout@v4
+      # The recovery mutants read their corpus at tests/mutations.toml's pinned commit.
+      - uses: ./.github/actions/fetch-mutations-pin
+      - uses: ./.github/actions/setup-rust
+        with:
+          shared-key: ci-test
+          save-if: false
+      - uses: ./.github/actions/install-tools
+        with:
+          tools: cargo-nextest@0.9.152
       # corpus_ports among them: every port.cp and dream.cp checks as tests/corpus.tsv says.
-      - name: corpus-walking integration tests
+      - name: corpus-walking integration tests (${{ matrix.part }})
+        env:
+          PICK: ${{ matrix.part == 'ports' && '' || 'not' }}
         run: >-
           cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin
-          -E '(kind(test) or kind(bin)) and not binary_id(cpl-cases-bin::programs)
+          -E "(kind(test) or kind(bin)) and not binary_id(cpl-cases-bin::programs)
           and not binary_id(cpl-cases-bin::diag_spans)
           and not binary_id(cpl-cases-bin::parallel_agree)
-          and not binary_id(cpl-cases-bin::hostile_growth)'
+          and not binary_id(cpl-cases-bin::hostile_growth)
+          and $PICK ($PORTS)"
       - name: wall time and slowest tests
         if: ${{ !cancelled() }}
         run: cargo xtask slowest target/nextest/gate/junit.xml >> "$GITHUB_STEP_SUMMARY" || true
