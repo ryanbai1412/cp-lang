@@ -208,6 +208,8 @@ pub fn divmod(self: Int, d: Int) -> (Int, Int) = (self / d, self % d)
 /// The primes up to `n` by a sieve of Eratosthenes over the odd numbers, kept as a primality
 /// bitset of \(n / 16\) bytes, the list `primes` and the smallest prime factor table `spf` of
 /// \(4n\) bytes, which `factor`, `phi`, `mobius`, `divisors` and the four table methods read.
+///
+/// example: `let s = Sieve(10); s.is_prime(7) and not s.is_prime(9)`
 pub struct Sieve:
     /// The primes in `2..=n`, ascending.
     pub primes: List<SieveVal>

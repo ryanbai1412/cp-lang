@@ -62,7 +62,7 @@ milestone = "M2"
 [[metric]]
 name = "pub_types_with_example"
 command = "python3 plan/domains/stdlib/measure.py doc-coverage"
-value = "19 of 384"
+value = "36 of 384"
 target = "384 of 384"
 milestone = "M2"
 

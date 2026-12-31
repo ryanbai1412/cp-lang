@@ -43,6 +43,8 @@ impl LineAt<Int> for Line:
 /// (`on: lo..=hi`), `at` and `line_at` \(O(\log n)\), for n = `xs.len`; memory is
 /// \(O(\mathit{lines})\) cells, allocated as lines arrive. \(O(\log n)\) per `at`, \(O(\log n)\)
 /// per whole-line `add`, \(O(\log^2 n)\) on a range.
+///
+/// example: `var t = LiChao(min, over: 0..=10); t.add(Line(1, 0)); t.at(3) == Some(3)`
 pub struct LiChao<L: LineAt<K> = Line, K = Int>(pick: (K, K) -> K, lo: Int, hi: Int):
     var lines: List<?L>
     // a cell's children; 0 means no cell, since the root is no cell's child

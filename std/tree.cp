@@ -70,6 +70,8 @@ pub fn dfs_tree<V, A, E>(self: Graph<V, A>, root: V) -> (
 /// A tree rooted at `root`, owning its own fresh heavy-first preorder domain `t.Pre`.
 /// Built in \(O(n)\) without recursion; memory is seven `[V]` arrays, one `[Pre]` array and child
 /// lists.
+///
+/// example: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); t.children(1).collect() == [3, 4] and t.depth(4) == 2`
 pub struct Rooted<V, Pre: Ordered, A>:
     pub root: V
     /// The parent; `None` at the root.
@@ -1984,6 +1986,8 @@ pub struct JumpTree<V>:
 /// Binary lifting over a fixed forest given by parent links, each carrying a value on the edge
 /// up: \(O(n \log n)\) build and memory, \(O(\log n)\) queries. A forest that grows leaf by leaf is a
 /// `JumpTree`; one that changes is a `LinkCut`.
+///
+/// example: `domain I = 0..4; let l = Lift<I, ()>.of(i => if i < 3: Some(I(i + 1)) else: None); l.ancestor(0, 3) == Some(3) and l.depth(0) == 3`
 pub struct Lift<V, T: Clone>(op: (T, T) -> T, identity: T):
     pub up: [V]?V
     dep: [V]0..=V.count
@@ -3359,6 +3363,8 @@ pub struct LongPaths<V, L: Ordered>:
 
 /// Lowest common ancestors in \(O(1)\) after \(O(n \log n)\) preprocessing, by a sparse table over the
 /// Euler tour: for many queries on a fixed tree when `Rooted.lca` is the bottleneck.
+///
+/// example: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let lt = LcaTable(Rooted(adj, root: 0)); lt.lca(3, 4) == 1 and lt.lca(3, 2) == 0`
 pub struct LcaTable<V>:
     pub n: Int
     pub pos: [V]Int

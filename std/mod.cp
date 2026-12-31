@@ -203,6 +203,8 @@ impl Read for Mod<P>:
 /// Its tables are `@cache` fields that grow on demand, so an immutable
 /// `let c = Comb<Z>()` (or `Comb<Z>(limit)` to pre-size) answers queries in \(O(1)\)
 /// with amortized \(O(1)\) growth per new factorial.
+///
+/// example: `type Z = Mod<1_000_000_007>; Comb<Z>().fact(5) == Z(120)`
 pub struct Comb<M: Residue + Add + Sub + Mul + Copy + Clone>:
     @cache f: List<M>
     @cache g: List<M>

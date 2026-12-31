@@ -125,7 +125,7 @@ component = "ci"
 tier = "H"
 budget_s = 5
 reqs = []
-cmd = "python3 scripts/std-docs-lint.py --max 468"
+cmd = "python3 scripts/std-docs-lint.py --max 451"
 files = ["std/*.cp", "scripts/std-docs-lint.py"]
 
 [[suite]]

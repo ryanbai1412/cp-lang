@@ -173,6 +173,8 @@ pub type Digraph<V, E> = [E](u: V, v: V)
 /// A fixed graph in compressed sparse row form: n + 1 offsets and one arcs list, the arcs of each
 /// vertex contiguous and in input order. Immutable; a graph that grows is a `[V]List` of arcs,
 /// which is already a `Next`. \(O(n + m)\) memory and build.
+///
+/// example: `domain V = 0..3; domain E = 0..2; let es: [E](u: V, v: V) = [(u: 0, v: 2), (u: 0, v: 1)]; Graph.directed(es).out(0).collect() == [(to: 2, e: 0), (to: 1, e: 1)]`
 pub struct Graph<V: Domain, A: Target<V> = V>:
     pub start: [V.cuts]Len
     pub arcs: List<A>
@@ -1884,6 +1886,8 @@ pub struct Lit<X: Domain>(pub x: X, pub value: Bool):
 
 /// A conjunction of two-literal clauses over the variables `X`. Every clause is \(O(1)\)
 /// to add; `solve` is \(O(\lvert X \rvert + \mathit{clauses})\).
+///
+/// example: `domain X = 0..2; var s = TwoSat<X>(); s.add_or(Lit(X(0), true), Lit(X(1), true)); s.must(Lit(X(0), false)); s.solve() == Some([false, true])`
 pub struct TwoSat<X: Domain>:
     /// Implications between literal nodes: node `2 * i` is "variable i is false",
     /// `2 * i + 1` "is true"; variables past `X.count` are helpers of `at_most_one`.

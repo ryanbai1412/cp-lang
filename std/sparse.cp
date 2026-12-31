@@ -10,6 +10,8 @@ use std.seq.{sum}
 /// The operation must be associative and idempotent (`op(a, a) == a`): `min`, `max`, `gcd`,
 /// `&`, `|`, or any custom `(T, T) -> T` — no identity is required because `fold` asserts
 /// the range is non-empty and returns `T` directly. Sums are not idempotent; use `Fenwick` or `prefix` for those.
+///
+/// example: `SparseTable(min, [3, 1, 4]).fold(0..3) == 1`
 pub struct SparseTable<D, T>(op: (T, T) -> T):
     n: Len
     table: List<T>

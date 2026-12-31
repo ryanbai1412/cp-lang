@@ -37,6 +37,8 @@ pub fn window_fold<S: Indexed<D, T>, D: Domain, T: Eq + Clone, M: Op<T>>(
 /// `all` is `None` when empty for every op today. `SegTree` already folds an empty bounded
 /// `max`/`min` to `T.MIN`/`T.MAX` (decision 602); `Window` takes the same rule when `all` becomes
 /// `M.Fold`, and `Window(max.opt())` is the fold that stays `None` when empty.
+///
+/// example: `var w = Window(max); w.push(3); w.push(5); w.all == Some(5)`
 pub struct Window<T: Clone, M: Op<T>>(op: M):
     var q: List<T>
     front: List<T>

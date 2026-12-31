@@ -1177,6 +1177,8 @@ impl<T: Ord> Seq<Int> for SuffixArray<T>:
 
 /// Suffix array, inverse rank, adjacent LCP, and \(O(1)\) LCP/comparison queries. \(O(n)\) SA-IS +
 /// Kasai LCP + block RMQ.
+///
+/// example: `SuffixArray("banana").sa == [5, 3, 1, 0, 4, 2]`
 pub struct SuffixArray<T: Ord + Clone>:
     pub sa: List<Int>
     rank: List<Int>
@@ -1537,6 +1539,8 @@ impl Hashable for HashVal:
 /// explicitly, so 2D row and column hashes never collide on transposes.
 ///
 /// not a container: `len` is the hashed string's length; it holds hashes, not elements.
+///
+/// example: `let h = RollingHash("abab"); h.get(0..2) == h.get(2..4)`
 pub struct RollingHash:
     pub bases: (Int, Int)
     pre: List<(Int, Int)>

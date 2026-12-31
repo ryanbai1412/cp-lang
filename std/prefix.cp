@@ -708,6 +708,8 @@ fn falls<A>(prev: A, next: A) -> Bool:
 
 /// Offline difference array: `Diff<D, T>()` for 1-D ranges or `Diff<R, C, T>()` for 2-D grids.
 /// \(O(1)\) range/rectangle `add`, \(O(\lvert D \rvert)\) or \(O(\lvert R \rvert \cdot \lvert C \rvert)\) `finish`.
+///
+/// example: `domain D = 0..4; var d = Diff<D, Int>(); d.add(1..3, 5); d.add(2..=3, 1); [d.finish()[v] for v in D] == [0, 5, 6, 1]`
 @was(Diff1, Diff2)
 pub struct Diff<D: Ordered, T: Add + Sub + Zero>:
     d: [D.cuts]T

@@ -244,6 +244,8 @@ impl<D: Ordered> Seq<Range<D>> for IntervalSet<D>:
 
 /// Dynamic union of disjoint maximal half-open intervals over domain `D` (KACTL
 /// `IntervalContainer`). Maintains total `covered` length in \(O(1)\). \(O(\mathit{runs})\) space.
+///
+/// example: `var s = IntervalSet<0..10>(); s.add(1..3); s.add(3..5); s.runs == 1 and s.covered == 4`
 pub struct IntervalSet<D: Ordered>:
     segs: Map<Int, Int>
     var total: Int

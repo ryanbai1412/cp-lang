@@ -28,6 +28,8 @@ pub struct Arc(pub id: Len):
 /// A flow network over the vertices `V`, solved with Dinic's algorithm (`max_flow`) or push-relabel (`push_relabel`).
 /// `add` is \(O(1)\). `max_flow` is \(O(V^2 E)\) in general, \(O(E \sqrt{V})\) on unit
 /// networks (bipartite matching). Memory is two arcs per `add`.
+///
+/// example: `var g = FlowGraph<0..2>(); let a = g.add(0, 1, Some(5)); g.cap(a) == 5 and g.cap(a.rev) == 0`
 pub struct FlowGraph<V>:
     head: [V]List<Arc>
     to: List<V>

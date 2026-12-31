@@ -21,6 +21,8 @@ const RAND_HI = 2_000_000_000
 const WIEDEMANN_TRIES = 32
 
 /// A dense `rows x cols` matrix stored flat in row-major order.
+///
+/// example: `domain R = 0..2; domain C = 0..3; Mat([R, C] (r, c) => 10 * Int(r) + Int(c)).get(1, 2) == 12`
 pub struct Mat<T: Clone>:
     pub rows: Len
     pub cols: Len
@@ -997,6 +999,8 @@ impl TropicalProduct for Int:
 
 /// Linear basis over GF(2) for non-negative 63-bit integers (`0 <= x < 2^63`).
 /// Every operation is \(O(W)\) where W <= 63 (`merge` is \(O(W \cdot \mathit{rank})\)).
+///
+/// example: `var b = XorBasis(); b.add(6); b.add(5); b.add(3); b.rank == 2`
 pub struct XorBasis:
     basis: List<Int>
     var size: Len

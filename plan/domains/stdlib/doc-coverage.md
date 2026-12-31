@@ -9,7 +9,7 @@ on their trait or type. The gaps are a polish pass's work list (research/polish/
 | Kind | Items | summary | example | cost | traps | empty | C++/Python name |
 |---|---|---|---|---|---|---|---|
 | fns | 2467 | 96% | 90% | 90% | 90% | 38% | 6% |
-| types | 384 | 96% | 4% | - | - | - | 11% |
+| types | 384 | 96% | 9% | - | - | - | 11% |
 
 ## By module
 
@@ -35,17 +35,17 @@ on their trait or type. The gaps are a polish pass's work list (research/polish/
 | `domains` fns | 25 | 72% | 0% | 0% | 0% | 0% | 0% |
 | `domains` types | 7 | 100% | 0% | - | - | - | 0% |
 | `dp` fns | 39 | 97% | 97% | 97% | 97% | 41% | 7% |
-| `dp` types | 7 | 100% | 0% | - | - | - | 28% |
+| `dp` types | 7 | 100% | 14% | - | - | - | 28% |
 | `dsu` fns | 60 | 100% | 100% | 100% | 100% | 10% | 1% |
 | `dsu` types | 9 | 100% | 11% | - | - | - | 11% |
 | `fenwick` fns | 37 | 100% | 100% | 100% | 100% | 35% | 16% |
 | `fenwick` types | 6 | 83% | 16% | - | - | - | 16% |
 | `flow` fns | 63 | 95% | 95% | 95% | 95% | 17% | 9% |
-| `flow` types | 7 | 100% | 0% | - | - | - | 28% |
+| `flow` types | 7 | 100% | 14% | - | - | - | 28% |
 | `geometry` fns | 150 | 100% | 100% | 100% | 100% | 35% | 0% |
 | `geometry` types | 13 | 100% | 0% | - | - | - | 0% |
 | `graph` fns | 105 | 99% | 99% | 99% | 99% | 30% | 12% |
-| `graph` types | 24 | 100% | 0% | - | - | - | 4% |
+| `graph` types | 24 | 100% | 8% | - | - | - | 4% |
 | `grid` fns | 28 | 100% | 96% | 96% | 96% | 28% | 0% |
 | `grid` types | 5 | 100% | 0% | - | - | - | 0% |
 | `hash` fns | 4 | 75% | 75% | 75% | 75% | 0% | 0% |
@@ -55,7 +55,7 @@ on their trait or type. The gaps are a polish pass's work list (research/polish/
 | `heap` fns | 91 | 100% | 100% | 100% | 100% | 36% | 0% |
 | `heap` types | 10 | 100% | 10% | - | - | - | 10% |
 | `interval` fns | 34 | 100% | 100% | 100% | 100% | 41% | 11% |
-| `interval` types | 4 | 100% | 0% | - | - | - | 0% |
+| `interval` types | 4 | 100% | 25% | - | - | - | 0% |
 | `io` fns | 5 | 100% | 100% | 100% | 100% | 0% | 0% |
 | `io` types | 2 | 100% | 0% | - | - | - | 0% |
 | `laws` fns | 4 | 100% | 0% | 0% | 0% | 0% | 0% |
@@ -71,15 +71,15 @@ on their trait or type. The gaps are a polish pass's work list (research/polish/
 | `marks` fns | 39 | 100% | 100% | 100% | 100% | 12% | 7% |
 | `marks` types | 6 | 100% | 0% | - | - | - | 0% |
 | `math` fns | 99 | 98% | 98% | 98% | 84% | 9% | 8% |
-| `math` types | 9 | 100% | 0% | - | - | - | 11% |
+| `math` types | 9 | 100% | 11% | - | - | - | 11% |
 | `matrix` fns | 64 | 100% | 93% | 93% | 93% | 45% | 4% |
-| `matrix` types | 7 | 100% | 0% | - | - | - | 42% |
+| `matrix` types | 7 | 100% | 28% | - | - | - | 42% |
 | `mem` fns | 1 | 100% | 0% | 0% | 0% | 0% | 0% |
 | `memo` fns | 2 | 100% | 0% | 0% | 0% | 0% | 0% |
 | `memo` types | 1 | 100% | 0% | - | - | - | 0% |
 | `mo` fns | 6 | 100% | 100% | 100% | 100% | 100% | 0% |
 | `mod` fns | 26 | 100% | 88% | 88% | 88% | 7% | 19% |
-| `mod` types | 6 | 100% | 16% | - | - | - | 33% |
+| `mod` types | 6 | 100% | 33% | - | - | - | 33% |
 | `ntt` fns | 16 | 87% | 75% | 75% | 75% | 56% | 25% |
 | `ntt` types | 8 | 100% | 0% | - | - | - | 0% |
 | `ops` fns | 27 | 18% | 0% | 0% | 0% | 0% | 7% |
@@ -96,7 +96,7 @@ on their trait or type. The gaps are a polish pass's work list (research/polish/
 | `poly` fns | 57 | 100% | 100% | 100% | 100% | 66% | 5% |
 | `poly` types | 2 | 100% | 0% | - | - | - | 0% |
 | `prefix` fns | 51 | 100% | 100% | 100% | 100% | 50% | 19% |
-| `prefix` types | 11 | 100% | 9% | - | - | - | 45% |
+| `prefix` types | 11 | 100% | 18% | - | - | - | 45% |
 | `rand` fns | 13 | 92% | 76% | 76% | 76% | 38% | 15% |
 | `rand` types | 4 | 100% | 0% | - | - | - | 0% |
 | `range` fns | 21 | 100% | 100% | 100% | 100% | 57% | 4% |
@@ -116,21 +116,21 @@ on their trait or type. The gaps are a polish pass's work list (research/polish/
 | `slope` fns | 37 | 100% | 100% | 100% | 100% | 5% | 5% |
 | `slope` types | 2 | 100% | 0% | - | - | - | 0% |
 | `sparse` fns | 19 | 100% | 100% | 100% | 100% | 84% | 15% |
-| `sparse` types | 4 | 100% | 0% | - | - | - | 25% |
+| `sparse` types | 4 | 100% | 25% | - | - | - | 25% |
 | `spec` fns | 16 | 100% | 100% | 100% | 100% | 100% | 0% |
 | `stream` fns | 1 | 100% | 0% | 0% | 0% | 0% | 0% |
 | `strings` fns | 183 | 99% | 99% | 99% | 99% | 45% | 9% |
-| `strings` types | 17 | 100% | 0% | - | - | - | 35% |
+| `strings` types | 17 | 100% | 11% | - | - | - | 35% |
 | `subset` fns | 15 | 100% | 100% | 100% | 100% | 33% | 6% |
 | `subset` types | 1 | 100% | 0% | - | - | - | 0% |
 | `timetree` fns | 9 | 100% | 100% | 100% | 100% | 55% | 0% |
 | `timetree` types | 2 | 100% | 0% | - | - | - | 0% |
 | `tree` fns | 160 | 100% | 100% | 100% | 100% | 32% | 1% |
-| `tree` types | 19 | 100% | 0% | - | - | - | 31% |
+| `tree` types | 19 | 100% | 15% | - | - | - | 31% |
 | `tuple` types | 12 | 100% | 0% | - | - | - | 0% |
 | `window` fns | 22 | 90% | 90% | 90% | 90% | 27% | 9% |
-| `window` types | 5 | 100% | 0% | - | - | - | 40% |
+| `window` types | 5 | 100% | 20% | - | - | - | 40% |
 
-## Types with no example (365)
+## Types with no example (348)
 
-`algebra.Monoid`, `algebra.Comm`, `algebra.Ones`, `algebra.FromOp`, `algebra.GroupOp`, `algebra.Action`, `algebra.Acts`, `algebra.Desc`, `algebra.RangeFold`, `algebra.RangeApply`, `algebra.Reversible`, `algebra.MaxSub`, `algebra.MaxSubAt`, `algebra.Semigroup`, `algebra.Group`, `algebra.MinCount`, `algebra.MaxCount`, `algebra.Affine`, `algebra.Ordering`, `algebra.Semiring`, `algebra.Op`, `algebra.HasId`, `algebra.HasInv`, `algebra.Commutative`, `algebra.Idempotent`, `algebra.Selective`, `algebra.Each`, `algebra.AddAction`, `algebra.AssignAction`, `algebra.AffineAction`, `algebra.FlipAction`, `algebra.AssignAddAction`, `bag.BagCursor`, `bag.AugSortedBag`, `bag.AugSortedSet`, `bag.BucketCount`, `bag.SortedRange`, `beats.BeatsSegTree`, `beats.HistoricBeatsSegTree`, `bitset.Bitset`, `bitset.DynBitset`, `bitset.XorTrie`, `bitset.BitTrieArena`, `bitset.BitTrie`, `clone.Clone`, `convert.Into`, `default.Default`, `deque.LinkedList`, `domains.Domain`, `domains.Ordered`, `domains.Index`, `domains.Finite`, `domains.MemoArray`, `domains.Cut`, `domains.RangeEnds`, `dp.Line`, `dp.LineAt`, `dp.LiChao`, `dp.MongePath`, `dp.MonotoneHull`, `dp.LineContainer`, `dp.Step`, `dsu.Mark`, `dsu.DsuOf`, `dsu.ParityDsu`, `dsu.PotentialDsu`, `dsu.RollbackArray`, `dsu.DsuNode`, `dsu.PersistentDsu`, `dsu.PersistentDsuWithin`, `fenwick.Fenwick2D`, `fenwick.DualFenwick`, `fenwick.RangeFenwick`, `fenwick.XorFenwick`, `fenwick.SparseFenwick2D`, `flow.Arc`, `flow.FlowGraph`, `flow.CostFlow`, `flow.Matching`, `flow.Matroid`, `flow.GraphicMatroid`, `flow.ColorMatroid`, `geometry.Pt`, `geometry.ByAngle`, `geometry.ByAngleFrom`, `geometry.OnlineHull`, `geometry.Location`, `geometry.Vec`, `geometry.Circle`, `geometry.HalfPlane`, `geometry.PointSet`, `geometry.Rect`, `geometry.Pt3`, `geometry.Vec3`, `geometry.Plane3`, `graph.Next`, `graph.Target`, `graph.Weighted`, `graph.Edged`, `graph.WeightedNext`, `graph.EdgedNext`, `graph.EdgeArc`, `graph.Reweighted`, `graph.Tree`, `graph.SimpleGraph`, `graph.ConnectedGraph`, `graph.Dag`, `graph.Digraph`, `graph.Graph`, `graph.Paths`, `graph.Walk`, `graph.Lit`, `graph.TwoSat`, `graph.Visit`, `graph.Complement`, `graph.Functional`, `graph.IncrementalBridges`, `graph.Edge`, `graph.Only`, `grid.Dir4`, `grid.Dir8`, `grid.Dir`, `grid.GridRows`, `grid.GridCols`, `hash.Hash`, `hash.HashMap`, `hashmap.FlatMap`, `heap.ErasableHeap`, `heap.IndexedHeap`, `heap.MinMaxHeap`, `heap.MeldHeap`, `heap.Meld`, `heap.MeldHeaps`, `heap.MinHeap`, `heap.MaxHeap`, `heap.Settle`, `interval.IntervalMap`, `interval.IntervalSet`, `interval.SparseIntervalSet`, `interval.SparseIntervalMap`, `io.Wire`, `io.io`, `laws.Sample`, `laws.Lawful`, `lazy.Flip`, `lazy.LazyTreap`, `lazy.ForestSeq`, `lazy.LazyForest`, `lazy.Rope`, `lazy.SeqFold`, `list.List`, `list.Array`, `list.Str`, `literal.ListLiteral`, `literal.Filled`, `map.Set`, `map.Map`, `marks.Marks`, `marks.MarkMap`, `marks.Interner`, `marks.SparseSet`, `marks.Id`, `marks.Arena`, `math.Sieve`, `math.Word`, `math.Signed`, `math.Real`, `math.Sign`, `math.Exp`, `math.DirichletSum`, `math.Ratio`, `math.BigInt`, `matrix.Mat`, `matrix.Lifted`, `matrix.TropicalProduct`, `matrix.XorBasis`, `matrix.MatPow`, `matrix.BitMat`, `matrix.PrefixXorBasis`, `memo.MemoTable`, `mod.Residue`, `mod.Comb`, `mod.Barrett`, `mod.PrimePowerComb`, `mod.ModComb`, `ntt.Curved`, `ntt.Transform`, `ntt.IndexOp`, `ntt.Disjoint`, `ntt.FastProduct`, `ntt.SosOver`, `ntt.RelaxedConvolve`, `ntt.SemiRelaxedConvolve`, `ops.Eq`, `ops.Ord`, `ops.Add`, `ops.Sub`, `ops.Mul`, `ops.Div`, `ops.Rem`, `ops.Pow`, `ops.Neg`, `ops.BitXor`, `ops.BitOr`, `ops.BitAnd`, `ops.Contains`, `ops.By`, `ops.Unwrap`, `ops.Zero`, `ops.One`, `ops.FromInt`, `ops.Bounded`, `ops.Alike`, `optional.Optional`, `pair.Pair`, `persistent.PArena`, `persistent.Version`, `persistent.Versioned`, `persistent.VersionWithin`, `persistent.PersistentSegTree`, `persistent.RangeKth`, `persistent.PersistentLazySegTree`, `persistent.PersistentArray`, `persistent.PMultiset`, `persistent.PMultisetWithin`, `pieces.Piece`, `poly.Poly`, `poly.SubproductTree`, `prefix.FillOrder`, `prefix.FillPrefix`, `prefix.FillPrefix`, `prefix.Prefix`, `prefix.FillPrefix`, `prefix.Prefix`, `prefix.Diff`, `prefix.Diff`, `prefix.SweepAdd`, `prefix.ArithDiff`, `rand.Random`, `rand.Uniform`, `rand.Gen`, `rand.Rng`, `range.RingRange`, `ranges.Range`, `ranges.Endpoint`, `ranges.Wide`, `read.Read`, `read.Input`, `segtree.Positions`, `segtree.MergeSortTree`, `segtree.SegTree2D`, `segtree.WaveletMatrix`, `segtree.DynamicOrderTree`, `segtree.MergeSeg`, `segtree.MergeSegs`, `segtree.MergeTree`, `segtree.MergeTrees`, `seq.Perm`, `seq.Ties`, `seq.Compressed`, `seq.Seq`, `seq.Gen`, `seq.Keyed`, `seq.Sized`, `seq.Bidir`, `seq.Positional`, `seq.IndexGet`, `seq.IndexMut`, `seq.IndexedMut`, `seq.IndexSet`, `seq.Indexed`, `seq.Filtered`, `seq.Mapped`, `seq.Zipped`, `seq.Rev`, `seq.Items`, `seq.Slice`, `seq.Window`, `seq.Row`, `seq.Col`, `seq.Rect`, `seq.Rebased`, `seq.Stepped`, `seq.StepKeys`, `seq.Keys`, `seq.KeyedBy`, `seq.Seqs`, `seq.SubseqStep`, `seq.OnlineLis`, `seq.MonoStack`, `seq.Sep`, `seq.Anchor`, `seq.Track`, `seq.Ring`, `seq.RingWindows`, `seq.RingSlice`, `show.Show`, `show.Fmt`, `show.Pack`, `show.Bare`, `show.WithNone`, `show.ShowPart`, `show.Interactor`, `slope.Concave`, `slope.Convex`, `sparse.SparseTable`, `sparse.DisjointSparseTable`, `sparse.SparseTable2D`, `sparse.LinearRmq`, `strings.Needle`, `strings.KmpAutomaton`, `strings.Palindromes`, `strings.SuffixArray`, `strings.SuffixTreeEdge`, `strings.HashVal`, `strings.Hashable`, `strings.RollingHash`, `strings.Hash2D`, `strings.Hash61`, `strings.RollingHash61`, `strings.DynamicHash`, `strings.SuffixAutomaton`, `strings.PalindromicTree`, `strings.Trie`, `strings.AhoCorasick`, `strings.DynamicAhoCorasick`, `subset.Subset`, `timetree.TimeStep`, `timetree.TimeTree`, `tree.Rooted`, `tree.VirtualTree`, `tree.Centroids`, `tree.JumpTree`, `tree.Lift`, `tree.LinkCut`, `tree.PreferredPaths`, `tree.LazyLinkCut`, `tree.PermKind`, `tree.PermNode`, `tree.PermTree`, `tree.Layers`, `tree.Events`, `tree.LongPaths`, `tree.LcaTable`, `tree.EulerTourTree`, `tree.LazyEulerTourTree`, `tree.KruskalTree`, `tree.TreeShape`, `tuple.Tuple1`, `tuple.Tuple2`, `tuple.Tuple3`, `tuple.Tuple4`, `tuple.Tuple5`, `tuple.Tuple6`, `tuple.Tuple7`, `tuple.Tuple8`, `tuple.Tuple9`, `tuple.Tuple10`, `tuple.Tuple11`, `tuple.Tuple12`, `window.Window`, `window.Tracked`, `window.Undo`, `window.Undoing`, `window.Sweep`
+`algebra.Monoid`, `algebra.Comm`, `algebra.Ones`, `algebra.FromOp`, `algebra.GroupOp`, `algebra.Action`, `algebra.Acts`, `algebra.Desc`, `algebra.RangeFold`, `algebra.RangeApply`, `algebra.Reversible`, `algebra.MaxSub`, `algebra.MaxSubAt`, `algebra.Semigroup`, `algebra.Group`, `algebra.MinCount`, `algebra.MaxCount`, `algebra.Affine`, `algebra.Ordering`, `algebra.Semiring`, `algebra.Op`, `algebra.HasId`, `algebra.HasInv`, `algebra.Commutative`, `algebra.Idempotent`, `algebra.Selective`, `algebra.Each`, `algebra.AddAction`, `algebra.AssignAction`, `algebra.AffineAction`, `algebra.FlipAction`, `algebra.AssignAddAction`, `bag.BagCursor`, `bag.AugSortedBag`, `bag.AugSortedSet`, `bag.BucketCount`, `bag.SortedRange`, `beats.BeatsSegTree`, `beats.HistoricBeatsSegTree`, `bitset.Bitset`, `bitset.DynBitset`, `bitset.XorTrie`, `bitset.BitTrieArena`, `bitset.BitTrie`, `clone.Clone`, `convert.Into`, `default.Default`, `deque.LinkedList`, `domains.Domain`, `domains.Ordered`, `domains.Index`, `domains.Finite`, `domains.MemoArray`, `domains.Cut`, `domains.RangeEnds`, `dp.Line`, `dp.LineAt`, `dp.MongePath`, `dp.MonotoneHull`, `dp.LineContainer`, `dp.Step`, `dsu.Mark`, `dsu.DsuOf`, `dsu.ParityDsu`, `dsu.PotentialDsu`, `dsu.RollbackArray`, `dsu.DsuNode`, `dsu.PersistentDsu`, `dsu.PersistentDsuWithin`, `fenwick.Fenwick2D`, `fenwick.DualFenwick`, `fenwick.RangeFenwick`, `fenwick.XorFenwick`, `fenwick.SparseFenwick2D`, `flow.Arc`, `flow.CostFlow`, `flow.Matching`, `flow.Matroid`, `flow.GraphicMatroid`, `flow.ColorMatroid`, `geometry.Pt`, `geometry.ByAngle`, `geometry.ByAngleFrom`, `geometry.OnlineHull`, `geometry.Location`, `geometry.Vec`, `geometry.Circle`, `geometry.HalfPlane`, `geometry.PointSet`, `geometry.Rect`, `geometry.Pt3`, `geometry.Vec3`, `geometry.Plane3`, `graph.Next`, `graph.Target`, `graph.Weighted`, `graph.Edged`, `graph.WeightedNext`, `graph.EdgedNext`, `graph.EdgeArc`, `graph.Reweighted`, `graph.Tree`, `graph.SimpleGraph`, `graph.ConnectedGraph`, `graph.Dag`, `graph.Digraph`, `graph.Paths`, `graph.Walk`, `graph.Lit`, `graph.Visit`, `graph.Complement`, `graph.Functional`, `graph.IncrementalBridges`, `graph.Edge`, `graph.Only`, `grid.Dir4`, `grid.Dir8`, `grid.Dir`, `grid.GridRows`, `grid.GridCols`, `hash.Hash`, `hash.HashMap`, `hashmap.FlatMap`, `heap.ErasableHeap`, `heap.IndexedHeap`, `heap.MinMaxHeap`, `heap.MeldHeap`, `heap.Meld`, `heap.MeldHeaps`, `heap.MinHeap`, `heap.MaxHeap`, `heap.Settle`, `interval.IntervalMap`, `interval.SparseIntervalSet`, `interval.SparseIntervalMap`, `io.Wire`, `io.io`, `laws.Sample`, `laws.Lawful`, `lazy.Flip`, `lazy.LazyTreap`, `lazy.ForestSeq`, `lazy.LazyForest`, `lazy.Rope`, `lazy.SeqFold`, `list.List`, `list.Array`, `list.Str`, `literal.ListLiteral`, `literal.Filled`, `map.Set`, `map.Map`, `marks.Marks`, `marks.MarkMap`, `marks.Interner`, `marks.SparseSet`, `marks.Id`, `marks.Arena`, `math.Word`, `math.Signed`, `math.Real`, `math.Sign`, `math.Exp`, `math.DirichletSum`, `math.Ratio`, `math.BigInt`, `matrix.Lifted`, `matrix.TropicalProduct`, `matrix.MatPow`, `matrix.BitMat`, `matrix.PrefixXorBasis`, `memo.MemoTable`, `mod.Residue`, `mod.Barrett`, `mod.PrimePowerComb`, `mod.ModComb`, `ntt.Curved`, `ntt.Transform`, `ntt.IndexOp`, `ntt.Disjoint`, `ntt.FastProduct`, `ntt.SosOver`, `ntt.RelaxedConvolve`, `ntt.SemiRelaxedConvolve`, `ops.Eq`, `ops.Ord`, `ops.Add`, `ops.Sub`, `ops.Mul`, `ops.Div`, `ops.Rem`, `ops.Pow`, `ops.Neg`, `ops.BitXor`, `ops.BitOr`, `ops.BitAnd`, `ops.Contains`, `ops.By`, `ops.Unwrap`, `ops.Zero`, `ops.One`, `ops.FromInt`, `ops.Bounded`, `ops.Alike`, `optional.Optional`, `pair.Pair`, `persistent.PArena`, `persistent.Version`, `persistent.Versioned`, `persistent.VersionWithin`, `persistent.PersistentSegTree`, `persistent.RangeKth`, `persistent.PersistentLazySegTree`, `persistent.PersistentArray`, `persistent.PMultiset`, `persistent.PMultisetWithin`, `pieces.Piece`, `poly.Poly`, `poly.SubproductTree`, `prefix.FillOrder`, `prefix.FillPrefix`, `prefix.FillPrefix`, `prefix.Prefix`, `prefix.FillPrefix`, `prefix.Prefix`, `prefix.Diff`, `prefix.SweepAdd`, `prefix.ArithDiff`, `rand.Random`, `rand.Uniform`, `rand.Gen`, `rand.Rng`, `range.RingRange`, `ranges.Range`, `ranges.Endpoint`, `ranges.Wide`, `read.Read`, `read.Input`, `segtree.Positions`, `segtree.MergeSortTree`, `segtree.SegTree2D`, `segtree.WaveletMatrix`, `segtree.DynamicOrderTree`, `segtree.MergeSeg`, `segtree.MergeSegs`, `segtree.MergeTree`, `segtree.MergeTrees`, `seq.Perm`, `seq.Ties`, `seq.Compressed`, `seq.Seq`, `seq.Gen`, `seq.Keyed`, `seq.Sized`, `seq.Bidir`, `seq.Positional`, `seq.IndexGet`, `seq.IndexMut`, `seq.IndexedMut`, `seq.IndexSet`, `seq.Indexed`, `seq.Filtered`, `seq.Mapped`, `seq.Zipped`, `seq.Rev`, `seq.Items`, `seq.Slice`, `seq.Window`, `seq.Row`, `seq.Col`, `seq.Rect`, `seq.Rebased`, `seq.Stepped`, `seq.StepKeys`, `seq.Keys`, `seq.KeyedBy`, `seq.Seqs`, `seq.SubseqStep`, `seq.OnlineLis`, `seq.MonoStack`, `seq.Sep`, `seq.Anchor`, `seq.Track`, `seq.Ring`, `seq.RingWindows`, `seq.RingSlice`, `show.Show`, `show.Fmt`, `show.Pack`, `show.Bare`, `show.WithNone`, `show.ShowPart`, `show.Interactor`, `slope.Concave`, `slope.Convex`, `sparse.DisjointSparseTable`, `sparse.SparseTable2D`, `sparse.LinearRmq`, `strings.Needle`, `strings.KmpAutomaton`, `strings.Palindromes`, `strings.SuffixTreeEdge`, `strings.HashVal`, `strings.Hashable`, `strings.Hash2D`, `strings.Hash61`, `strings.RollingHash61`, `strings.DynamicHash`, `strings.SuffixAutomaton`, `strings.PalindromicTree`, `strings.Trie`, `strings.AhoCorasick`, `strings.DynamicAhoCorasick`, `subset.Subset`, `timetree.TimeStep`, `timetree.TimeTree`, `tree.VirtualTree`, `tree.Centroids`, `tree.JumpTree`, `tree.LinkCut`, `tree.PreferredPaths`, `tree.LazyLinkCut`, `tree.PermKind`, `tree.PermNode`, `tree.PermTree`, `tree.Layers`, `tree.Events`, `tree.LongPaths`, `tree.EulerTourTree`, `tree.LazyEulerTourTree`, `tree.KruskalTree`, `tree.TreeShape`, `tuple.Tuple1`, `tuple.Tuple2`, `tuple.Tuple3`, `tuple.Tuple4`, `tuple.Tuple5`, `tuple.Tuple6`, `tuple.Tuple7`, `tuple.Tuple8`, `tuple.Tuple9`, `tuple.Tuple10`, `tuple.Tuple11`, `tuple.Tuple12`, `window.Tracked`, `window.Undo`, `window.Undoing`, `window.Sweep`
