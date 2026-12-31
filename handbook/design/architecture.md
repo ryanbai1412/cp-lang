@@ -1,5 +1,8 @@
 # Architecture: the target
 
+For a guided tour of the current implementation, start with
+[How CP Lang works](overview.md).
+
 > **Superseded (2026-11-30)** for cpl-driver by [`handbook/design/v2/`](v2/README.md). Where they disagree, v2 wins; this page stays as history until step 0 of v2's plan moves it to `research/design-history/`.
 
 This is the architecture we would build if no code existed. It decides

@@ -34,6 +34,8 @@ quality register) that tests and lints cite. See `guidelines/writing-docs.md`.
 
 ## Where to begin
 
+- **Learning the compiler:** [How CP Lang works](design/overview.md) follows
+  one program from a keystroke to a judge file.
 - **New to the project:** `product/vision.md`, then `principles.md`.
 - **Starting work in a domain:** `domains/README.md`, then your domain's
   charter, then `process/factory.md` and `process/change.md`.
@@ -182,6 +184,7 @@ records each call and how to reverse it.
 | File | What it answers | Owner | Absorbs |
 |---|---|---|---|
 | `design/overview.md` | Text to C++: the pipeline, the crates, which layer may depend on which | tech-debt | `plan/ARCHITECTURE.md` Part A |
+| [`design/tour/`](design/overview.md#read-in-order) | Worked examples, public interfaces and source map for the current toolchain | tech-debt | |
 | `design/architecture.md` | The target architecture in full: what shapes it, each layer, the crate map the gate checks, testing, the repository | tech-debt | `plan/ARCHITECTURE.md` Part A |
 | `design/sources-of-truth.md` | One owner per fact and one entry point per job in the code: what's generated from what, what must never be written twice, and the detector for each | tech-debt | `plan/next/migration.md` |
 | `design/architecture-invariants.md` | One mechanism per surface: each surface's mechanism, owner and the gate that rejects a second one, plus what's designed later | Content (coordinator's rules) | New |
