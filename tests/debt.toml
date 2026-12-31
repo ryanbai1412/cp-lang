@@ -133,8 +133,8 @@ step = "p2.2"
 renewals = 0
 
 [[debt]]
-item = "registry: E0312, E0904, W0201"
-reason = "their triggers need release-2 surfaces: `debug` (E0312), a judge's memory limit (E0904) and the C++ build (W0201), plan/next/design/cli.md 10.5"
+item = "registry: E0904, W0201"
+reason = "their triggers need release-2 surfaces: a judge's memory limit (E0904) and the C++ build (W0201), plan/next/design/cli.md 10.5"
 opened = "2026-12-03"
 step = "p2.6"
 renewals = 0
