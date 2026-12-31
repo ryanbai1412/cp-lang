@@ -3281,6 +3281,7 @@ core-04/literal-to-mod.cp	run	canonical	pass
 core-04/literal-to-mod.cp	run	cpp	pass	
 core-04/literal-to-mod.cp	run	engine	pass	
 core-04/literal-to-mod.cp	run	interp	pass	
+core-04/local-subset-alias-shadows-outer.cp	check	next	wrong-reject	check: program:10:8: E0301: a `Subset<K>` indexes a `[Subset<Outer>]` array: index it with a `Subset<Outer>`
 core-04/lyndon-starts-are-keys.cp	check	next	pass	
 core-04/lyndon-starts-are-keys.cp	run	canonical	pass	
 core-04/lyndon-starts-are-keys.cp	run	cpp	pass	
@@ -3798,6 +3799,7 @@ core-04/struct-keyed-array-binds-the-struct-args.cp	run	canonical	pass
 core-04/struct-keyed-array-binds-the-struct-args.cp	run	cpp	pass	
 core-04/struct-keyed-array-binds-the-struct-args.cp	run	engine	pass	
 core-04/struct-keyed-array-binds-the-struct-args.cp	run	interp	pass	
+core-04/subset-member-static-single.cp	check	next	wrong-reject	check: program:5:26: E0203: `Range<Subset<K>>` has no member `single`
 core-04/subset-type-walk-binds-subsets.cp	check	next	pass	
 core-04/subset-type-walk-binds-subsets.cp	run	canonical	pass	
 core-04/subset-type-walk-binds-subsets.cp	run	cpp	pass	
