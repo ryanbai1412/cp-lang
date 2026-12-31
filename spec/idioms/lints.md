@@ -891,7 +891,7 @@ One sub-family per module. Each says: you rebuilt something the library has.
 
 ---
 
-| count_bool_seq | `count(p(x) for x in xs)` or `.count()` with no predicate on a `Bool` sequence: counts every element, not the trues | `xs.count(x => p(x))` | fix | #13 | ty | new (found porting a differential test) |
+| count_bool_seq | `xs.count()` or `count(xs)` when the element type is known here to be `Bool` counts every element, including `false` | `xs.count(x => x)` for true values, `xs.count(_ => true)` for all | warn | #13 | ty | proposed (decision 815) |
 
 ## M. Mutation and aliasing
 

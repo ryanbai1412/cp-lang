@@ -109,8 +109,7 @@ pub struct BodyAnswer {
     typed: TypedBody,                 // the tree below
     lambdas: Vec<LambdaInfo>,         // sorted by LambdaId = (owner ItemId, LocalIx)
     domains: Vec<DomMade>,            // domains/structs the body declares locally
-    calls: Vec<CallSite>,             // (SourceId, callee ItemId, Targs, ImplRef?) - the body's edges
-    requires: Vec<Requirement>,       // what a generic body leaves to each call (R06.4.17)
+    calls: Vec<CallSite>,             // (SourceId, callee) for reachability and result cycles
     msgs: Vec<Msg>,                   // typing diagnostics, every one with a SourceId
     unbuilt: Vec<Unbuilt>,            // features the checker refuses, with SourceId
 }

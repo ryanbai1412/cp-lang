@@ -82,17 +82,8 @@ impl Show for crate::ConstAnswer {
 impl Show for crate::Uses {
     fn show(&self, _: &dyn Names, out: &mut Shown) {
         out.field("name", Val::Text(self.name.clone()));
-        out.count("requires", self.requires.len());
-        out.count("calls", self.calls.len());
         out.count("holes", self.holes.len());
         out.count("grows", self.grows.len());
-    }
-}
-
-impl Show for crate::Inherited {
-    fn show(&self, names: &dyn Names, out: &mut Shown) {
-        out.count("requires", self.requires.len());
-        out.seq("decided", &self.decided, names);
     }
 }
 

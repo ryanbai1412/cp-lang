@@ -7,8 +7,8 @@ use super::{
 };
 use super::{
     AliasDecl, AliasId, Body, ConstId, ContextDecl, ContextId, CoreType, CtxField, FieldBound,
-    FnDecl, ImplDecl, LibConst, ModId, Named, Owner, Param, Reject, SelfMode, Shape, Signature,
-    StructDecl, TopRange, TopValue, TraitDecl, TraitRef, TypeName, Unimplemented,
+    FnDecl, ImplDecl, LibConst, ModId, Named, Owner, Param, SelfMode, Shape, Signature, StructDecl,
+    TopRange, TopValue, TraitDecl, TraitRef, TypeName, Unimplemented,
 };
 use crate::synth::SynthBody;
 use cpl_persist::persist;
@@ -82,7 +82,6 @@ persist!(
 );
 persist!(TraitRef { tr, args });
 persist!(Unimplemented { code, help, fix });
-persist!(Reject { when, code, text });
 persist!(Shape { of, twins });
 persist!(FieldBound {
     param,
@@ -99,7 +98,6 @@ persist!(Param {
     named_only,
     variadic,
     default,
-    reject,
     written,
     indexed,
     opt_mut,

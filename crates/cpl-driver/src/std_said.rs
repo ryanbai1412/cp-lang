@@ -125,7 +125,7 @@ fn std_group_said(
         Ok(said) => said,
         Err(e) => return (Vec::new(), vec![Diag::internal(&e)]),
     };
-    let mut t = checker(
+    let t = checker(
         crate::CheckCx {
             d: &d,
             bodies: &bodies,
@@ -136,7 +136,6 @@ fn std_group_said(
         Some(crate::Seed { top: &[] }),
     )
     .finish();
-    t.msgs.extend(check::top_decided(&keyed, &t.typed.calls));
     // A std item's own errors wait for a program to reach it; checked alone, they are said.
     let mine = |m: decls::ModId| at.contains(&m);
     let kept: Vec<_> = ((d.fns.ids().filter(|&i| mine(d.f(i).module)))
@@ -191,7 +190,7 @@ fn std_unchecked_in(
         Ok(said) => said,
         Err(e) => return vec![Diag::internal(&e)],
     };
-    let mut t = checker(
+    let t = checker(
         crate::CheckCx {
             d: &d,
             bodies: &bodies,
@@ -202,7 +201,6 @@ fn std_unchecked_in(
         Some(crate::Seed { top: &d.statements }),
     )
     .finish();
-    t.msgs.extend(check::top_decided(&keyed, &t.typed.calls));
     let ds = (said::staged(Stage::Decls, &d.errors, &loaded, &[]).into_iter())
         .chain(said::staged(Stage::Check, &t.msgs, &loaded, &[]))
         .chain(said::staged(Stage::Check, &said, &loaded, &[]));

@@ -1054,7 +1054,6 @@ core-06/program-fn-shadows-each-std-form-of-its-name.cp	30	1	30
 core-06/rb1-q06-closure-mutates-capture.cp	30	1	30
 core-06/rb1-q41-generator-sum.cp	36	1	36
 core-06/recursion-grows-a-fn-params-closure-set.cp	35	2	35
-core-06/reject-inherited-decided-per-call.cp	65	5	65
 core-06/returned-closure-cannot-capture-a-list-parameter.cp	34	2	34
 core-06/returned-closure-copies-a-local-closure.cp	38	3	38
 core-06/returned-closure-copies-an-int-parameter.cp	35	2	35
@@ -1114,7 +1113,10 @@ core-07/computed-negative-key-traps.cp	36	2	36
 core-07/copying-twins-stable.cp	92	5	92
 core-07/costs-show-getters-vs-calls.cp	68	3	68
 core-07/count-any-all.cp	50	3	50
+core-07/count-of-bools-free-form.cp	41	2	41
 core-07/count-of-bools-with-predicate.cp	40	2	40
+core-07/count-of-bools.cp	72	6	72
+core-07/count-with-a-predicate-counts-bools.cp	58	5	58
 core-07/cut-after-a-key-not-in-the-view-traps.cp	73	2	73
 core-07/cut-after-and-before-follow-walk-order.cp	67	2	67
 core-07/cut-keyed-table-keys-are-cuts.cp	123	3	123

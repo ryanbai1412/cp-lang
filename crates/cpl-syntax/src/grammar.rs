@@ -255,7 +255,6 @@ decorators! {
     Coerce = "coerce", "R06.4.12", "on a fn: an implicit conversion where its result type is wanted";
     View = "view", "R07.4.17", "on a fn from `Slice<S>`: the `S` a lent view reads as, where a lent `S` is read";
     Pattern = "pattern", "R06.4.12", "on a fn: what a pattern over its type calls";
-    Reject = "reject", "R06.4.17", "`@reject(when: T = Bool, \"..\", code: C)` on a defaulted parameter: a call taking the default where `when` holds is that error";
     Input = "input", "R06.4.12", "on a fn: a value it gives is input, so a range it fills is a contract";
     FreeForm = "free_form", "R01.10.1", "on a trait's method with `self`: `f(x, ..)` is `x.f(..)` where the trait is in scope";
     ]
@@ -463,23 +462,19 @@ impl BuiltinContext {
     }
 }
 
-/// A labelled argument of a library's diagnostic decorator, `@on_unimplemented`'s,
-/// `@reject`'s or `@on_destructure`'s; the message is the one without a label.
+/// Labelled arguments of `@on_unimplemented` and `@on_destructure`. The message is unlabelled.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SaidArg {
     /// The diagnostic code it reports.
     Code,
-    /// `@reject`'s condition on the call's types.
-    When,
     /// `@on_destructure`'s text written after the call.
     Fix,
 }
 
 impl SaidArg {
     /// Each row: the variant, its spelling and the spec rule that defines it.
-    pub const ROWS: [(SaidArg, &'static str, &'static str); 3] = [
+    pub const ROWS: [(SaidArg, &'static str, &'static str); 2] = [
         (SaidArg::Code, "code", "R08.1.8"),
-        (SaidArg::When, "when", "R06.4.17"),
         (SaidArg::Fix, "fix", "R02.5.5"),
     ];
 

@@ -575,7 +575,6 @@ pub(super) fn add_fn(
             named_only: p.named_only,
             variadic: p.variadic,
             default: refs(&item, p.default.clone()),
-            reject: reject(&mut cx, &item, p, &mut errors),
             written: refs(&item, jagged.map(|j| j.1).or_else(|| spelled(&p.ty))),
             indexed: None,
             opt_mut: shapes::opt_mut(&p.ty),

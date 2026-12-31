@@ -245,7 +245,7 @@ impl<'a> Infer<'a> {
     fn zonk_called(&mut self, f: &mut FnRef, span: Span) {
         let at = self.b.item.at(span);
         *f = self.written(|cx, z| cx.zonk_fnref_in(f, z));
-        self.b.close.calls.push((at, f.decl, f.targs.clone()));
+        self.b.close.calls.push((at, f.decl));
     }
     pub(super) fn zonk_expr(&mut self, e: &mut TExpr) {
         e.ty = self.zonk_out(&e.ty);

@@ -25,10 +25,10 @@
 "crates/cpl-driver/src/lib.rs" = 12
 
 [file-lines]
-"crates/cpl-check/src/call.rs" = 1425
+"crates/cpl-check/src/call.rs" = 1375
 "crates/cpl-check/src/domain.rs" = 850
 "crates/cpl-check/src/expr.rs" = 1775
-"crates/cpl-check/src/lib.rs" = 1725
+"crates/cpl-check/src/lib.rs" = 1700
 "crates/cpl-check/src/member.rs" = 1425
 "crates/cpl-check/src/pattern.rs" = 1100
 "crates/cpl-check/src/range.rs" = 1075
@@ -41,7 +41,7 @@
 "crates/cpl-engine/src/exec.rs" = 1000
 "crates/cpl-engine/src/peep.rs" = 1175
 "crates/cpl-ir/src/ops.rs" = 925
-"crates/cpl-items/src/decls.rs" = 1450
+"crates/cpl-items/src/decls.rs" = 1375
 "crates/cpl-items/src/decls/collect.rs" = 1625
 "crates/cpl-items/src/decls/forms.rs" = 925
 "crates/cpl-items/src/decls/impls.rs" = 1350
@@ -144,7 +144,6 @@
 "crates/cpl-check/src/memo.rs" = 1
 "crates/cpl-check/src/question.rs" = 1
 "crates/cpl-check/src/recipe.rs" = 2
-"crates/cpl-check/src/requires.rs" = 3
 "crates/cpl-check/src/stmt.rs" = 7
 "crates/cpl-check/src/top.rs" = 1
 "crates/cpl-check/src/unify.rs" = 3
@@ -188,7 +187,7 @@
 
 [wildcard-arms]
 "crates/cpl-check/src/assign.rs" = 6
-"crates/cpl-check/src/call.rs" = 19
+"crates/cpl-check/src/call.rs" = 18
 "crates/cpl-check/src/cell.rs" = 6
 "crates/cpl-check/src/domain.rs" = 15
 "crates/cpl-check/src/entry.rs" = 1
@@ -234,7 +233,7 @@
 "crates/cpl-ir/src/order.rs" = 2
 "crates/cpl-ir/src/run.rs" = 1
 "crates/cpl-ir/src/verify.rs" = 4
-"crates/cpl-items/src/decls.rs" = 7
+"crates/cpl-items/src/decls.rs" = 5
 "crates/cpl-items/src/decls/attr_rules.rs" = 11
 "crates/cpl-items/src/decls/collect.rs" = 23
 "crates/cpl-items/src/decls/collect/merge.rs" = 1

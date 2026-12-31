@@ -195,7 +195,6 @@ impl Infer<'_> {
                 variadic: false,
                 default: (e.as_ref().and_then(|e| ast_at(self.bodies, e)))
                     .map(|e| (e, s.module, s.item.clone(), named.clone(), Some(d))),
-                reject: None,
             })
             .collect();
         // A constructor's parameters are not `mut`, so it lends no index.

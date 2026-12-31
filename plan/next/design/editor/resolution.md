@@ -151,9 +151,9 @@ copies (`copy != 0`) and `at_impl` copies of trait default methods record nothin
 own generic check (with `Self` a parameter) records for its default methods, and copy 0 is
 always checked for `uses` fns. Debug builds assert each context copy would have recorded the
 same list. A member of a type parameter resolved per instance records `ParamMember`.
-`TypedFn::calls` is unchanged: type arguments live in the entries (every zonk entry point
-zonks them: fns, top-level runs through `zonk_stmt`, default bodies, and each
-`Wanted::Member { recv }`), so link and `requires.rs` read what they read today.
+`TypedFn::calls` holds source and target pairs for reachability and result cycles.
+Resolved entries and typed calls retain the inferred type arguments. Every zonk entry
+point settles them, including top-level runs, default bodies and `Wanted::Member { recv }`.
 
 ## 5. Driver index and API
 

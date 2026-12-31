@@ -188,9 +188,7 @@ impl Parser<'_> {
         }
         let args = self.pos;
         if self.at(T::LParen) {
-            let reject = named == Some(crate::grammar::Decorator::Reject);
-            let arg = if reject { Self::reject_arg } else { Self::arg };
-            self.list(NodeKind::ArgList, T::RParen, "the argument list", arg);
+            self.list(NodeKind::ArgList, T::RParen, "the argument list", Self::arg);
         }
         self.removed_decorator(named, at, args);
         self.eat(T::Newline);
@@ -238,27 +236,6 @@ impl Parser<'_> {
             _ => return,
         };
         self.diagnostics.push(diag.with_help(help));
-    }
-
-    /// `when: T = Bool and U = Int`, a `@reject` condition: pairs of types, not an expression
-    /// (R06.4.17). Any other argument is a call's.
-    fn reject_arg(&mut self) {
-        if !(self.at(T::Ident) && self.text() == "when" && self.nth(1) == T::Colon) {
-            return self.arg();
-        }
-        self.start(NodeKind::Arg);
-        self.bump();
-        self.bump();
-        loop {
-            self.ty();
-            if self.want(T::Eq, "`=` and the type") {
-                self.ty();
-            }
-            if !self.eat(T::And) {
-                break;
-            }
-        }
-        self.finish();
     }
 
     /// `:` then an indented run of members, one per line; a broken member

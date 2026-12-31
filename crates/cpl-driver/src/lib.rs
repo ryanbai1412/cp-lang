@@ -607,16 +607,15 @@ impl<'a> Reached<'a> {
     pub(crate) fn said(&self, r: &ir::FuncKey) -> (Vec<diag::Msg>, Vec<diag::Msg>) {
         let (keyed, build) = (self.keyed, &self.build);
         let errors = |l: Option<Arc<lower::Lowered>>| l.map_or_else(Vec::new, |l| l.errors.clone());
-        let of_fn = |g: ty::FnId, msgs: &[diag::Msg], tf: &check::TypedFn| {
+        let of_fn = |g: ty::FnId, msgs: &[diag::Msg]| {
             let mut out = msgs.to_vec();
             out.extend(said::fn_said(keyed, self.facts, g));
-            out.extend(said::decided(keyed, g, tf));
             out
         };
         match r {
             ir::FuncKey::Decl(g) => match keyed.body_answer(build, *g) {
                 Some(a) => (
-                    of_fn(*g, &a.said(self.judge.as_ref()), &a.typed),
+                    of_fn(*g, &a.said(self.judge.as_ref())),
                     errors(keyed.lowered_answer(build, *g)),
                 ),
                 None => Default::default(),
@@ -627,7 +626,7 @@ impl<'a> Reached<'a> {
                 };
                 match keyed.copy_answer(build, &ask) {
                     Some(a) => (
-                        of_fn(*g, &a.said(self.judge.as_ref()), &a.typed),
+                        of_fn(*g, &a.said(self.judge.as_ref())),
                         errors(keyed.lowered_copy(build, &ask)),
                     ),
                     None => Default::default(),

@@ -97,9 +97,6 @@ pub trait Keyed {
     /// global's type or value may name (`top_read`): `None` for a check that works the
     /// top-level values out itself (`global`).
     fn top(&self) -> Option<std::sync::Arc<crate::TopRead>>;
-    /// What fn `f`'s callers decide of the `@reject`ed defaults it takes, and what its own calls
-    /// decide (R06.4.17, `requires`): `None` for a check that has no answer to read.
-    fn inherited(&self, f: FnId) -> Option<std::sync::Arc<Inherited>>;
     /// The error of the cycle of `_`-result fns `f` is the first fn of (R02.9.7, `ret_cycle`).
     fn ret_cycle(&self, f: FnId) -> Option<Msg>;
     /// The E0319 errors of `f`'s calls that are a growing cycle's first (R08.2.10, `expansive`).

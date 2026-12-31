@@ -10903,3 +10903,14 @@ Python `accumulate` writes `.drop(1)`. Reverse: walk `D` with `through(v)` again
 - **Decision.** A list literal's, comprehension's or generator's element that reads as another type (an entry, a `Remade` hit) reads as it when the list's element type is still open, as an inferred `var` holds the value (decision 806). A lambda's result still to infer reads the same, unless a `return` in its body gives a value: then every result keeps its type, so `return` and the body's end agree. A list of entries is written by its type: `let es: List<Entry<Int, Int>> = [a.max()!, a.min()!]`.
 - **Why.** Once ranges and `map` answer hits (decision 813), `sum(xs.map(f).min()! for t in ts)`, `[V.find(p)!]` passed as a `Seq<V>` and `[(i..i + w).map(g).max()! for i in r] == want` were E0606/E0302. A list of found values is far more common than a list of found keys, and `.key` inside the element still gives the keys.
 - **Reverse.** Drop `read_at_open` from `push_value` and `read_result`; ports write `.val` in such lists and lambdas.
+
+## 815. Count every element by default, including false (check, 2026-12-31)
+
+This supersedes the boolean-count restriction in 378 and the default guard in 677.
+`xs.count()` and `count(xs)` count all elements for every element type. To count true
+values, use `xs.count(x => x)` or `count(x for x in xs)`.
+
+The only std use of `@reject` made a generic length helper fail on booleans through
+any number of callers. Remove the decorator and inherited restrictions. A future
+lint can advise at a call where the element type is already known to be `Bool`
+and the predicate was omitted. A generic helper over `Seq<T>` has no such evidence.

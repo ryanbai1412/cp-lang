@@ -1685,7 +1685,8 @@ pub trait Seq<T>:
             n += 1
         if n == 0: return None
         Some(total / F64(n))
-    /// How many elements satisfy `p` (every element without `p`).
+    /// Count every element, including `false`, or only those satisfying `p`.
+    /// To count true values, write `xs.count(x => x)`.
     ///
     /// cost: \(O(n)\)
     /// empty: `let a: List<Int> = []; a.count() == 0`
@@ -1694,15 +1695,7 @@ pub trait Seq<T>:
     /// example: `[1, 2, 3].pairs().count() == 3`
     @aka(len)
     @free_form
-    fn count(
-        self,
-        @reject(
-            when: T = Bool,
-            "`count()` counts every element, the falses too: the trues are `count(x => x)`, every element is `len`",
-            code: E0303,
-        )
-        p: T -> Bool = _ => true,
-    ) -> Int:
+    fn count(self, p: T -> Bool = _ => true) -> Int:
         var n = 0
         for x in self:
             if p(x): n += 1

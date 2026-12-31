@@ -71,37 +71,6 @@ impl Infer<'_> {
         };
         self.call_of(callee, named, written, args, span, want)
     }
-    /// Each call zonked that took a `@reject`ed default where each `when` type is the one named:
-    /// that error, at the call (R06.4.17).
-    /// One the enclosing fn's type parameters leave open is that fn's requirement, answered.
-    pub(super) fn rejected_defaults(&mut self) -> Vec<Requirement> {
-        let mut out = Vec::new();
-        let mut taken = std::mem::take(&mut self.b.close.rejects);
-        taken.dedup_by(|a, b| a.0 == b.0);
-        for (at, r) in taken {
-            let when: Vec<(Ty, Ty)> = (r.when.iter())
-                .map(|(t, is)| (self.zonk(t), is.clone()))
-                .collect();
-            match rejects(&when) {
-                Some(true) => self.sink.say(Msg::at(at, Msg::verdict(r.code, r.text))),
-                Some(false) => {}
-                None => {
-                    if self.b.decl.is_some() {
-                        let r = Requirement::Rejected {
-                            when,
-                            code: r.code,
-                            text: r.text,
-                            origin: at,
-                        };
-                        if !out.contains(&r) {
-                            out.push(r);
-                        }
-                    }
-                }
-            }
-        }
-        out
-    }
     /// A bare name of overloaded fns as a value (R06.1.6): the one form whose count of
     /// positional parameters the wanted fn type takes, else an error naming the forms. `None`
     /// for a name of one form.
@@ -1340,28 +1309,6 @@ impl Infer<'_> {
         })
     }
 }
-
-/// Whether a rejection holds: each `when` type is the one named; it cannot, one is not and no
-/// type parameter of the fn it sits in could make it so; `None` when those leave it open.
-pub(super) fn rejects(when: &[(Ty, Ty)]) -> Option<bool> {
-    fn could_be(t: &Ty, is: &Ty) -> bool {
-        match (t, is) {
-            (Ty::Param(_), _) => true,
-            (Ty::Struct(a, ts, _), Ty::Struct(b, us, _)) => {
-                a == b && ts.len() == us.len() && ts.iter().zip(us).all(|(t, u)| could_be(t, u))
-            }
-            _ => t == is,
-        }
-    }
-    if when.iter().all(|(t, is)| t == is) {
-        Some(true)
-    } else if when.iter().all(|(t, is)| could_be(t, is)) {
-        None
-    } else {
-        Some(false)
-    }
-}
-
 /// The arguments of a built call, where a lent index's cell is given.
 fn call_args(call: &mut TExpr) -> Option<&mut Vec<TArg>> {
     match &mut call.kind {

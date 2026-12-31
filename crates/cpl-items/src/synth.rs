@@ -357,7 +357,6 @@ pub(crate) fn made_param(
         named_only: false,
         variadic: false,
         default: None,
-        decorators: Vec::new(),
         span,
         name_span: span,
     }

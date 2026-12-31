@@ -142,8 +142,7 @@ impl RunKey {
     }
 }
 
-/// `run_top(run)`: a run's top level, checked as one answer, with the `@reject` requirements
-/// of the generic calls it makes as the program's build decides them.
+/// The top level of a constant evaluation run, checked as one body.
 pub(crate) fn run_top(db: &Db, k: &RunKey) -> Result<check::BodyAnswer, DbError> {
     let d = linked::declared(db, &k.scope)?;
     let bodies = crate::check_cx::DbBodies::new(db, &k.scope);
@@ -162,9 +161,7 @@ pub(crate) fn run_top(db: &Db, k: &RunKey) -> Result<check::BodyAnswer, DbError>
     for at in &k.values {
         c.value(at.clone());
     }
-    let mut t = c.finish();
-    t.msgs.extend(check::top_decided(&keyed, &t.typed.calls));
-    Ok(t)
+    Ok(c.finish())
 }
 
 /// `marked_run_top(run)`: a run's top level lowered and marked lent where it lends
