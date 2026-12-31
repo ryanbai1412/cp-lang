@@ -39,6 +39,9 @@ fn unlowered_key_is_reported_once() {
         ) -> Option<(u64, Arc<inst::Reached>)> {
             self.0.lent_copy(g, shapes)
         }
+        fn threaded(&self, key: &inst::InstKey) -> Result<Arc<inst::Threaded>, cpl_base::msg::Msg> {
+            self.0.threaded(key)
+        }
         fn grown(&self, at: &inst::Pend) -> inst::Grown {
             self.0.grown(at)
         }
@@ -287,6 +290,8 @@ fn a_session_build_makes_no_instance_a_run_build_made() {
     let n = |q: &str| after.get(q).copied().unwrap_or(0) - before.get(q).copied().unwrap_or(0);
     assert!(before.get("instance").copied().unwrap_or(0) >= ran);
     assert_eq!(n("instance"), p.insts.len() - ran);
+    assert!(before.get("threaded").copied().unwrap_or(0) >= ran);
+    assert_eq!(n("threaded"), p.insts.len() - ran);
 }
 
 /// Threading a domain's size reads another instance only through its key's needs, so needs
@@ -335,7 +340,7 @@ fn an_instances_sizes_are_threaded_alone_from_its_callees_needs() {
             let f = cpl_link::thread_one(&made[k], &p.global_rows, &needs[k], &get);
             let f = f.expect("made").expect("every size has a source");
             assert_eq!(
-                f.params.len(),
+                f.func.params.len(),
                 p.insts[i].params.len(),
                 "{case}: instance {i}"
             );

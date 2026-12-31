@@ -91,3 +91,17 @@ impl Linker<'_> {
         }
     }
 }
+
+impl Made {
+    /// The refusal when a size read names a type with no domain.
+    pub fn no_domain(&self) -> Msg {
+        match &self.inst {
+            Some(i) => cpl_base::unbuilt::Unbuilt::DomainTypeArg {
+                func: i.func.shown.clone(),
+                domain: None,
+            }
+            .into(),
+            None => Msg::internal("missing instance while threading sizes"),
+        }
+    }
+}

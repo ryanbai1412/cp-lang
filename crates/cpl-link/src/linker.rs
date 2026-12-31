@@ -249,16 +249,25 @@ impl<'a> Linker<'a> {
             errors: self.errors,
             growth: self.growth,
         };
-        crate::number_origins(&mut p);
         let clean = |p: &Program| p.errors.is_empty() && p.growth.is_empty();
         if clean(&p) {
             let mine = events.then(|| crate::events::program_fns(self.v.decls, &p.insts));
             let shown = mine.map(|mine| crate::events::shown_by(&p, &mine));
-            values::thread_values(&mut p, shown);
+            if events {
+                values::thread_values(&mut p, shown);
+            } else {
+                values::by_key(
+                    &mut p,
+                    &self.table.keys,
+                    &self.globals.by_const,
+                    self.v.bodies,
+                );
+            }
         }
         if clean(&p) {
             finite::check_finite(&mut p);
         }
+        crate::number_origins(&mut p);
         (p, reached)
     }
     /// Contract 8: for the type of each value an event can show, a parameter or result of a fn

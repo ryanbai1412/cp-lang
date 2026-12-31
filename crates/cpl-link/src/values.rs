@@ -1,7 +1,7 @@
 //! Run-time values that types carry (the size of a domain) are passed here. A function that
 //! needs the size of a domain it did not declare gets a hidden leading parameter for it; a
-//! closure captures it when it is made. Which functions need which is a whole-program
-//! question, so the link step answers it, over the linked `Program`.
+//! closure captures it when it is made. Needs settle by key, except for event points,
+//! whose extra edges are selected by the trace job.
 use crate::Made;
 use cpl_base::msg::Msg;
 use cpl_base::unbuilt::Unbuilt;
@@ -10,6 +10,69 @@ use cpl_ir::prog::{CTy, InstKey, Program};
 use cpl_ir::whole::{Dom, DomValue};
 use cpl_ty::ty::*;
 use std::collections::{BTreeMap, BTreeSet};
+
+/// A body with its hidden size parameters, its callees still in local order.
+#[derive(PartialEq)]
+pub struct Threaded {
+    pub func: Func<CTy>,
+    pub callees: Vec<InstKey>,
+    pub hidden: Vec<(DomValue, usize)>,
+    consts: Vec<cpl_base::ids::ItemNo>,
+    top: usize,
+}
+
+impl Threaded {
+    /// Gives a later stage's body the job's numbers, including any new member calls.
+    pub fn number(
+        &self,
+        f: &mut Func<CTy>,
+        callees: &[InstKey],
+        index: &BTreeMap<InstKey, usize>,
+        globals: &BTreeMap<cpl_base::ids::ItemNo, usize>,
+    ) {
+        let calls: Vec<_> = callees.iter().map(|k| index[k]).collect();
+        let slots: Vec<_> = self.consts.iter().map(|c| globals[c]).collect();
+        crate::linker::renumber(f, &calls, &slots, self.top);
+    }
+}
+
+impl cpl_base::show::Show for Threaded {
+    fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
+        out.count("hidden", self.hidden.len());
+        out.count("callees", self.callees.len());
+    }
+}
+
+/// Read only after reach has ruled out unbounded instantiation. Main includes the job's
+/// constant initializers, so its calls are handed their arguments in the job's numbering.
+pub(crate) fn by_key(
+    p: &mut Program,
+    keys: &[InstKey],
+    globals: &BTreeMap<cpl_base::ids::ItemNo, usize>,
+    bodies: &dyn crate::Reachable,
+) {
+    p.hidden.resize_with(keys.len(), Vec::new);
+    for (i, k) in keys.iter().enumerate() {
+        let t = match bodies.threaded(k) {
+            Ok(t) => t,
+            Err(e) => {
+                p.errors.push(e);
+                return;
+            }
+        };
+        p.hidden[i] = t.hidden.clone();
+        if i != p.main {
+            let mut f = t.func.clone();
+            t.number(&mut f, &t.callees, &p.index, globals);
+            p.insts[i] = f;
+        }
+    }
+    if !p.hidden[p.main].is_empty() || rewrite(p, p.main, |rw, body| rw.block(body)) {
+        p.errors.push(Msg::internal(
+            "a domain's size is needed where the domain is not in scope",
+        ));
+    }
+}
 
 /// Hands every instance the domain sizes it and what it calls need. `shown` adds, per
 /// instance, the instances its event points show (`events::shown_by`).
@@ -140,7 +203,7 @@ fn rewrite(p: &mut Program, i: usize, go: impl FnOnce(&mut Rw, &mut [Stmt<CTy>])
 pub fn needs_one(
     m: &Made,
     rows: &[GlobalRow],
-    callee: &dyn Fn(&InstKey) -> BTreeSet<DomValue>,
+    mut callee: impl FnMut(&InstKey) -> BTreeSet<DomValue>,
 ) -> Option<BTreeSet<DomValue>> {
     let Some(i) = &m.inst else {
         return Some(BTreeSet::new());
@@ -164,7 +227,7 @@ pub fn thread_one(
     rows: &[GlobalRow],
     mine: &BTreeSet<DomValue>,
     needs: &dyn Fn(&InstKey) -> BTreeSet<DomValue>,
-) -> Option<Result<Func<CTy>, Msg>> {
+) -> Option<Result<Threaded, Msg>> {
     let i = m.inst.as_ref()?;
     let mut f = i.func.clone();
     let hs = hide(&mut f, mine);
@@ -184,7 +247,13 @@ pub fn thread_one(
         true => Err(Msg::internal(
             "a domain's size is used in a fn that neither declares it nor is handed it",
         )),
-        false => Ok(f),
+        false => Ok(Threaded {
+            func: f,
+            hidden: sz.mine,
+            callees: i.callees.clone(),
+            consts: i.consts.clone(),
+            top: i.top,
+        }),
     })
 }
 

@@ -1,0 +1,137 @@
+//! Instance answers in local numbers. Reach alone supplies final program numbers.
+use super::*;
+use cpl_base::msg::Msg;
+use cpl_base::show::{Names, Show, Shown};
+use cpl_ir::ir::{FuncKey, GlobalRow};
+use cpl_ir::whole::DomValue;
+use cpl_link::{InstKey, Made, Threaded};
+use std::collections::BTreeSet;
+
+type Key = (LinkCtx, InstKey);
+
+pub(crate) fn made(db: &Db, ctx: &LinkCtx, key: &InstKey) -> Arc<Made> {
+    if !matches!(key.func, FuncKey::Main | FuncKey::Const(_)) {
+        let home = ctx.shared();
+        let m = instance(db, &home, key);
+        if !m.reads_job || &home == ctx {
+            return m;
+        }
+    }
+    instance(db, ctx, key)
+}
+
+#[derive(Clone, Default, PartialEq, Eq)]
+struct Sizes {
+    values: BTreeSet<DomValue>,
+    reads_job: bool,
+}
+impl Show for Sizes {
+    fn show(&self, _: &dyn Names, out: &mut Shown) {
+        out.count("sizes", self.values.len());
+    }
+}
+
+struct Rows;
+#[derive(PartialEq)]
+struct Globals(Vec<GlobalRow>);
+impl Show for Globals {
+    fn show(&self, _: &dyn Names, out: &mut Shown) {
+        out.count("globals", self.0.len());
+    }
+}
+impl Query for Rows {
+    type Key = LinkCtx;
+    type Value = Shared<Globals>;
+    const NAME: &'static str = "domain_rows";
+    const STAGE: Topic = Topic::Link;
+    fn compute(db: &Computing<Self>, ctx: &LinkCtx) -> Result<Self::Value, DbError> {
+        let top = link_top(db, ctx)?;
+        Ok(Shared(Arc::new(Globals(
+            top.top.globals.iter().map(|g| g.row.clone()).collect(),
+        ))))
+    }
+}
+
+/// The least set of sizes read here or by a callee and not supplied here.
+struct Needs;
+impl Query for Needs {
+    type Key = Key;
+    type Value = Option<Sizes>;
+    const NAME: &'static str = "needs";
+    const STAGE: Topic = Topic::Link;
+    fn bottom(_: &Key) -> Option<Self::Value> {
+        Some(Some(Sizes::default()))
+    }
+    fn compute(db: &Computing<Self>, (ctx, k): &Key) -> Result<Self::Value, DbError> {
+        let m = made(db, ctx, k);
+        if m.reads_job && matches!(ctx, LinkCtx::Shared(..)) {
+            return Ok(Some(Sizes {
+                reads_job: true,
+                ..Sizes::default()
+            }));
+        }
+        let rows = db.get::<Rows>(ctx)?.0;
+        let mut reads_job = false;
+        let values = cpl_link::needs_one(&m, &rows.0, |j| {
+            let n = needs(db, ctx, j);
+            if n.reads_job {
+                reads_job = true;
+            }
+            n.values
+        });
+        Ok(values.map(|values| Sizes { values, reads_job }))
+    }
+}
+fn needs(db: &Db, ctx: &LinkCtx, k: &InstKey) -> Sizes {
+    let n = answered(db, db.get::<Needs>(&(ctx.clone(), k.clone())));
+    n.unwrap_or_default()
+}
+
+/// The shared home can thread a body only if its entire call graph resolves there.
+pub(super) fn home(db: &Db, ctx: &LinkCtx, k: &InstKey) -> LinkCtx {
+    if matches!(k.func, FuncKey::Main | FuncKey::Case | FuncKey::Const(_)) {
+        return ctx.clone();
+    }
+    let shared = ctx.shared();
+    if needs(db, &shared, k).reads_job {
+        ctx.clone()
+    } else {
+        shared
+    }
+}
+
+#[derive(PartialEq)]
+struct Body(Result<Arc<Threaded>, Msg>);
+impl Show for Body {
+    fn show(&self, names: &dyn Names, out: &mut Shown) {
+        if let Ok(t) = &self.0 {
+            t.show(names, out);
+        }
+    }
+}
+struct Thread;
+impl Query for Thread {
+    type Key = Key;
+    type Value = Shared<Body>;
+    const NAME: &'static str = "threaded";
+    const STAGE: Topic = Topic::Link;
+    fn compute(db: &Computing<Self>, at: &Key) -> Result<Self::Value, DbError> {
+        let (ctx, k) = at;
+        let m = made(db, ctx, k);
+        let rows = db.get::<Rows>(ctx)?.0;
+        let f = db
+            .get::<Needs>(at)?
+            .and_then(|n| {
+                cpl_link::thread_one(&m, &rows.0, &n.values, &|j| needs(db, ctx, j).values)
+            })
+            .unwrap_or_else(|| Err(m.no_domain()));
+        Ok(Shared(Arc::new(Body(f.map(Arc::new)))))
+    }
+}
+
+pub(crate) fn threaded(db: &Db, ctx: &LinkCtx, k: &InstKey) -> Result<Arc<Threaded>, Msg> {
+    let body = db
+        .get::<Thread>(&(home(db, ctx, k), k.clone()))
+        .map_err(|e| Msg::internal(e.to_string()))?;
+    body.0 .0.clone()
+}

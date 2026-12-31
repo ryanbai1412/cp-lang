@@ -45,7 +45,7 @@ mod values;
 mod walks;
 pub use canon::{canonical_one, canonicalize, Members};
 pub use events::add_events;
-pub use values::{needs_one, thread_one};
+pub use values::{needs_one, thread_one, Threaded};
 
 impl<'a> Linker<'a> {
     fn body(&mut self, k: &FuncKey) -> Option<Body<'a>> {

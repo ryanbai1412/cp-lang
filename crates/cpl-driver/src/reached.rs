@@ -115,14 +115,10 @@ impl LinkTop {
 impl inst::Reachable for Reached<'_> {
     /// Made in the shared home where making it reads no top level, else in the job's context.
     fn instance(&self, key: &inst::InstKey) -> Arc<inst::Made> {
-        let (db, home) = (self.keyed.db(), self.ctx.shared());
-        if !matches!(key.func, ir::FuncKey::Main | ir::FuncKey::Const(_)) {
-            let m = linked::instance(db, &home, key);
-            if !m.reads_job || home == self.ctx {
-                return m;
-            }
-        }
-        linked::instance(db, &self.ctx, key)
+        linked::per::made(self.keyed.db(), &self.ctx, key)
+    }
+    fn threaded(&self, key: &inst::InstKey) -> Result<Arc<inst::Threaded>, cpl_base::msg::Msg> {
+        linked::per::threaded(self.keyed.db(), &self.ctx, key)
     }
     /// Grown in the shared home where growing reads no top level, else in the job's context;
     /// a global's sets are what the job's bodies put there.

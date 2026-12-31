@@ -14,6 +14,7 @@ use cpl_db::db::{Computing, Db, DbError, Query};
 mod const_queries;
 mod lowered;
 mod own_check;
+pub(crate) mod per;
 mod reach;
 #[cfg(test)]
 pub(crate) use reach::InstanceOf;

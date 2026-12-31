@@ -58,6 +58,11 @@ pub trait Reachable {
     fn lent_copy(&self, g: FnId, shapes: &[Option<Ty>]) -> Option<(u64, Arc<Reached>)>;
     /// Instance `key` as its key alone makes it, its `instance` answer (`instance::instance`).
     fn instance(&self, key: &cpl_ir::prog::InstKey) -> Arc<crate::Made>;
+    /// The body with its hidden size parameters, still in its own numbering.
+    fn threaded(
+        &self,
+        key: &cpl_ir::prog::InstKey,
+    ) -> Result<Arc<crate::Threaded>, cpl_base::msg::Msg>;
     /// `at`'s closure sets as its `grown` answer settles them (`sets::grow`).
     fn grown(&self, at: &crate::Pend) -> crate::Grown;
 }
