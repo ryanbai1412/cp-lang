@@ -114,3 +114,68 @@ pub(crate) fn doms_of(t: &CTy, out: &mut Vec<cpl_ty::ty::DomId>) {
         | CTy::Error => {}
     }
 }
+
+/// What a body reads of a domain: its size, its first position, the end a value holds, or
+/// whether it is counted.
+#[derive(Clone, Copy)]
+pub(crate) enum DomRead {
+    Len,
+    Lo,
+    Held,
+    Counted,
+}
+
+impl Linker<'_> {
+    /// A domain's size, end or rows as linked at `t`: a constant where its ends are, else a
+    /// read for which the instance takes `t`'s domain, so it tells alone which sizes it reads
+    /// (`values::needs_one`).
+    pub(crate) fn dom_read(&mut self, r: DomRead, t: &Ty, env: &Env) -> EK<CTy> {
+        let t = self.targ(t, env);
+        self.take_doms([&t]);
+        match (r, t) {
+            (DomRead::Len, t) => self.dom_len(t),
+            (DomRead::Lo | DomRead::Held, CTy::Range(lo, _) | CTy::RangeTo(_, _, lo, _)) => {
+                EK::Int(lo)
+            }
+            // `Int`'s positions are its integers, each its own place: `Int.nth(k) == k`.
+            (DomRead::Lo, CTy::Int) => EK::Int(0),
+            (DomRead::Lo, t) => EK::DomLo(t),
+            (DomRead::Counted, CTy::Dom(d)) => {
+                EK::Bool(self.cache.taken.domains.get(&d).is_some_and(|d| d.counted))
+            }
+            (DomRead::Held, _) => EK::Int(0),
+            // Only a domain has rows saying it is counted.
+            (DomRead::Counted, _) => EK::Bool(false),
+        }
+    }
+    /// A range with constant ends is the domain of its integers (R04.2.18).
+    fn dom_len(&mut self, t: CTy) -> EK<CTy> {
+        match t {
+            CTy::Range(lo, hi) => EK::Int((hi - lo + 1).max(0)),
+            CTy::RangeTo(d, m, lo, k) => {
+                // Its count is `D.count`'s: `Domain` has no other getter a range may end at.
+                if !matches!(
+                    self.v.decls.intrinsic(m),
+                    Some(Intrinsic::Domain(DomainOp::Count))
+                ) {
+                    let name = self.v.decls.fn_name(m).to_string();
+                    self.errors.push(Msg::internal(format!(
+                        "a range type ends at `{name}`, which link has no count for"
+                    )));
+                }
+                let int = |kind| Expr {
+                    kind,
+                    ty: CTy::Int,
+                    site: 0,
+                };
+                let of = match *d {
+                    CTy::Range(a, b) => EK::Int((b - a + 1).max(0)),
+                    d => EK::DomLen(d),
+                };
+                let more = int(EK::Int(k - lo + 1));
+                EK::Intr(Intr::Add, vec![Arg::Value(int(of)), Arg::Value(more)], 0)
+            }
+            t => EK::DomLen(t),
+        }
+    }
+}

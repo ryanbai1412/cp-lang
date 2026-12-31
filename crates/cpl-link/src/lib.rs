@@ -45,6 +45,7 @@ mod values;
 mod walks;
 pub use canon::{canonical_one, canonicalize, Members};
 pub use events::add_events;
+pub use values::{needs_one, thread_one};
 
 impl<'a> Linker<'a> {
     fn body(&mut self, k: &FuncKey) -> Option<Body<'a>> {
@@ -818,35 +819,6 @@ impl Linker<'_> {
         }
     }
     /// A domain's length: a constant where its linked type gives one.
-    fn dom_len(&mut self, t: &Ty, env: &Env) -> EK<CTy> {
-        match self.targ(t, env) {
-            CTy::Range(lo, hi) => EK::Int((hi - lo + 1).max(0)),
-            CTy::RangeTo(d, m, lo, k) => {
-                // Its count is `D.count`'s: `Domain` has no other getter a range may end at.
-                if !matches!(
-                    self.v.decls.intrinsic(m),
-                    Some(Intrinsic::Domain(DomainOp::Count))
-                ) {
-                    let name = self.v.decls.fn_name(m).to_string();
-                    self.errors.push(Msg::internal(format!(
-                        "a range type ends at `{name}`, which link has no count for"
-                    )));
-                }
-                let int = |kind| Expr {
-                    kind,
-                    ty: CTy::Int,
-                    site: 0,
-                };
-                let of = match *d {
-                    CTy::Range(a, b) => EK::Int((b - a + 1).max(0)),
-                    d => EK::DomLen(d),
-                };
-                let more = int(EK::Int(k - lo + 1));
-                EK::Intr(Intr::Add, vec![Arg::Value(int(of)), Arg::Value(more)], 0)
-            }
-            t => EK::DomLen(t),
-        }
-    }
     fn expr(&mut self, e: &Expr<Ty>, env: &Env) -> Expr<CTy> {
         let site = e.site;
         let ty = self.ty(&e.ty, env);
@@ -858,7 +830,11 @@ impl Linker<'_> {
             EK::TypeValue(t) => match self.targ(t, env) {
                 CTy::Const(k) => EK::Int(k),
                 // `type Z = Mod(p)`'s fresh singleton domain: its value is its `$lo` slot.
-                CTy::Dom(d) => EK::DomLo(CTy::Dom(d)),
+                CTy::Dom(d) => {
+                    let t = CTy::Dom(d);
+                    self.take_doms([&t]);
+                    EK::DomLo(t)
+                }
                 t => EK::TypeValue(t),
             },
             EK::F64(b) => EK::F64(*b),
@@ -874,25 +850,10 @@ impl Linker<'_> {
             EK::Lent(p) => EK::Copy(self.place(p)),
             EK::AddrOf(p) => EK::AddrOf(self.numbered(p)),
             EK::Tag(p) => EK::Tag(self.place(p)),
-            // A range with constant ends is the domain of its integers (R04.2.18).
-            EK::DomLen(t) => self.dom_len(t, env),
-            EK::DomLo(t) => match self.targ(t, env) {
-                CTy::Range(lo, _) | CTy::RangeTo(_, _, lo, _) => EK::Int(lo),
-                // `Int`'s positions are its integers, each its own place: `Int.nth(k) == k`.
-                CTy::Int => EK::Int(0),
-                t => EK::DomLo(t),
-            },
-            EK::DomHeld(t) => match self.targ(t, env) {
-                CTy::Range(lo, _) | CTy::RangeTo(_, _, lo, _) => EK::Int(lo),
-                _ => EK::Int(0),
-            },
-            EK::DomCounted(t) => EK::Bool(match self.targ(t, env) {
-                CTy::Dom(d) => {
-                    self.take_doms([&CTy::Dom(d.clone())]);
-                    self.cache.taken.domains.get(&d).is_some_and(|d| d.counted)
-                }
-                _ => false,
-            }),
+            EK::DomLen(t) => self.dom_read(doms::DomRead::Len, t, env),
+            EK::DomLo(t) => self.dom_read(doms::DomRead::Lo, t, env),
+            EK::DomHeld(t) => self.dom_read(doms::DomRead::Held, t, env),
+            EK::DomCounted(t) => self.dom_read(doms::DomRead::Counted, t, env),
             EK::HasBound(t, tr, args) => EK::Bool(self.has_bound(t, *tr, args, env)),
             EK::MakeStruct(xs) => EK::MakeStruct(xs.iter().map(|x| self.expr(x, env)).collect()),
             EK::MakeClosure(xs) => EK::MakeClosure(xs.iter().map(|x| self.expr(x, env)).collect()),

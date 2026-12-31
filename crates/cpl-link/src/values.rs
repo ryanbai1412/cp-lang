@@ -2,6 +2,7 @@
 //! needs the size of a domain it did not declare gets a hidden leading parameter for it; a
 //! closure captures it when it is made. Which functions need which is a whole-program
 //! question, so the link step answers it, over the linked `Program`.
+use crate::Made;
 use cpl_base::msg::Msg;
 use cpl_base::unbuilt::Unbuilt;
 use cpl_ir::ir::*;
@@ -13,11 +14,19 @@ use std::collections::{BTreeMap, BTreeSet};
 /// Hands every instance the domain sizes it and what it calls need. `shown` adds, per
 /// instance, the instances its event points show (`events::shown_by`).
 pub(crate) fn thread_values(p: &mut Program, shown: Option<Vec<BTreeSet<usize>>>) {
-    let uses: Vec<Uses> = (p.insts.iter())
-        .map(|f| Uses::of(&|k| p.index[k], &f.body))
-        .collect();
+    let uses: Vec<Uses> = (p.insts.iter()).map(|f| Uses::of(&f.body)).collect();
     let bad = uses.iter().position(|u| u.bad);
-    let (direct, mut calls): (Vec<_>, Vec<_>) = uses.into_iter().map(|u| (u.doms, u.calls)).unzip();
+    let (direct, mut calls): (Vec<_>, Vec<BTreeSet<usize>>) = (uses.into_iter())
+        .map(|u| {
+            (
+                u.doms,
+                u.calls
+                    .into_iter()
+                    .chain(u.clos.iter().map(|k| p.index[k]))
+                    .collect(),
+            )
+        })
+        .unzip();
     if let Some(shown) = shown {
         calls
             .iter_mut()
@@ -92,17 +101,23 @@ fn needs(
 fn hidden(p: &mut Program, needs: &[BTreeSet<DomValue>]) -> Vec<Vec<(DomValue, usize)>> {
     let mut hidden = Vec::new();
     for (f, need) in p.insts.iter_mut().zip(needs) {
-        let mut hs = Vec::new();
-        for (at, d) in need.iter().enumerate() {
-            f.locals.push(CTy::Int);
-            let l = f.locals.len() - 1;
-            f.params.insert(at, (l, Mode::Read));
-            hs.push((d.clone(), l));
-        }
-        f.n_captures += hs.len();
-        hidden.push(hs);
+        hidden.push(hide(f, need));
     }
     hidden
+}
+
+/// Gives `f` a leading param for each value of `need`, counted as a capture since a closure
+/// holds it; each value with the local it arrives in.
+fn hide(f: &mut Func<CTy>, need: &BTreeSet<DomValue>) -> Vec<(DomValue, usize)> {
+    let mut hs = Vec::new();
+    for (at, d) in need.iter().enumerate() {
+        f.locals.push(CTy::Int);
+        let l = f.locals.len() - 1;
+        f.params.insert(at, (l, Mode::Read));
+        hs.push((d.clone(), l));
+    }
+    f.n_captures += hs.len();
+    hs
 }
 
 /// Runs `go` over instance `i`'s body; whether it asked a size it has no source for.
@@ -119,6 +134,84 @@ fn rewrite(p: &mut Program, i: usize, go: impl FnOnce(&mut Rw, &mut [Stmt<CTy>])
     no_source
 }
 
+/// One step of instance `m`'s needs, the per-key `thread_values`: what its body uses and
+/// what the instances it calls or makes a closure of need, less what it reads itself. `None`
+/// where it asks the size of a type that is not a domain.
+pub fn needs_one(
+    m: &Made,
+    rows: &[GlobalRow],
+    callee: &dyn Fn(&InstKey) -> BTreeSet<DomValue>,
+) -> Option<BTreeSet<DomValue>> {
+    let Some(i) = &m.inst else {
+        return Some(BTreeSet::new());
+    };
+    let u = Uses::of(&i.func.body);
+    if u.bad {
+        return None;
+    }
+    let mut want = u.doms;
+    (u.calls.iter()).for_each(|j| want.extend(callee(&i.callees[*j])));
+    u.clos.iter().for_each(|k| want.extend(callee(k)));
+    want.retain(|d| own_place(&m.domains, rows, &i.func.key, d.clone()).is_none());
+    Some(want)
+}
+
+/// Instance `m`'s body, in its own numbers, handed the sizes `mine` (its `needs_one`) as
+/// leading params, with each call and closure it makes handed what `needs` says its callee
+/// takes; an error where it reads a size it has no source for.
+pub fn thread_one(
+    m: &Made,
+    rows: &[GlobalRow],
+    mine: &BTreeSet<DomValue>,
+    needs: &dyn Fn(&InstKey) -> BTreeSet<DomValue>,
+) -> Option<Result<Func<CTy>, Msg>> {
+    let i = m.inst.as_ref()?;
+    let mut f = i.func.clone();
+    let hs = hide(&mut f, mine);
+    let sz = ByKey {
+        m,
+        rows,
+        mine: hs,
+        callees: &i.callees,
+        needs,
+    };
+    let mut rw = Rw {
+        sz: &sz,
+        no_source: false,
+    };
+    rw.block(&mut f.body);
+    Some(match rw.no_source {
+        true => Err(Msg::internal(
+            "a domain's size is used in a fn that neither declares it nor is handed it",
+        )),
+        false => Ok(f),
+    })
+}
+
+/// One instance made by its key: its callees by key and the needs each one has.
+struct ByKey<'a> {
+    m: &'a Made,
+    rows: &'a [GlobalRow],
+    mine: Vec<(DomValue, usize)>,
+    callees: &'a [InstKey],
+    needs: &'a dyn Fn(&InstKey) -> BTreeSet<DomValue>,
+}
+impl Sizes for ByKey<'_> {
+    fn mine(&self) -> &[(DomValue, usize)] {
+        &self.mine
+    }
+    fn own_place(&self, d: DomValue) -> Option<Place> {
+        let key = &self.m.inst.as_ref()?.func.key;
+        own_place(&self.m.domains, self.rows, key, d)
+    }
+    fn handed(&self, j: usize) -> Vec<DomValue> {
+        self.closure(&self.callees[j])
+    }
+    fn closure(&self, k: &InstKey) -> Vec<DomValue> {
+        (self.needs)(k).into_iter().collect()
+    }
+}
+
 /// Where instance `key` can read a domain's value without being handed it.
 fn own_place(
     doms: &BTreeMap<DomId, Dom>,
@@ -128,7 +221,7 @@ fn own_place(
 ) -> Option<Place> {
     use cpl_ir::whole::VarRef;
     let (DomValue::Len(d) | DomValue::Lo(d)) = &v;
-    let dom = &doms[d];
+    let dom = doms.get(d)?;
     let var = match v {
         DomValue::Len(_) => dom.len,
         DomValue::Lo(_) => dom.lo,
@@ -159,25 +252,26 @@ fn own_place(
 struct Uses {
     doms: BTreeSet<DomValue>,
     calls: BTreeSet<usize>,
+    clos: BTreeSet<InstKey>,
     bad: bool,
 }
 
 impl Uses {
-    fn of(p: &dyn Fn(&InstKey) -> usize, body: &[Stmt<CTy>]) -> Uses {
+    fn of(body: &[Stmt<CTy>]) -> Uses {
         let mut u = Uses::default();
-        u.block(p, body);
+        u.block(body);
         u
     }
 
-    fn args(&mut self, p: &dyn Fn(&InstKey) -> usize, args: &[Arg<CTy>]) {
+    fn args(&mut self, args: &[Arg<CTy>]) {
         for a in args {
             if let Arg::Value(v) = a {
-                self.ex(p, v);
+                self.ex(v);
             }
         }
     }
 
-    fn ex(&mut self, p: &dyn Fn(&InstKey) -> usize, e: &Expr<CTy>) {
+    fn ex(&mut self, e: &Expr<CTy>) {
         match &e.kind {
             EK::WalkBuild { gen, .. } => match *gen {},
             EK::Kept(gen, ..) => match *gen {},
@@ -188,24 +282,24 @@ impl Uses {
                 self.doms.insert(DomValue::Lo(d.clone()));
             }
             EK::DomLen(_) => self.bad = true,
-            EK::MakeStruct(xs) => xs.iter().for_each(|x| self.ex(p, x)),
+            EK::MakeStruct(xs) => xs.iter().for_each(|x| self.ex(x)),
             EK::MakeClosure(xs) => {
                 if let CTy::Clo(k) = &e.ty {
-                    self.calls.insert(p(k));
+                    self.clos.insert((**k).clone());
                 }
-                xs.iter().for_each(|x| self.ex(p, x));
+                xs.iter().for_each(|x| self.ex(x));
             }
-            EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => self.ex(p, x),
-            EK::Intr(_, args, _) => self.args(p, args),
+            EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => self.ex(x),
+            EK::Intr(_, args, _) => self.args(args),
             EK::Call(t, args, _) => {
                 if let Target::Inst(j) = t {
                     self.calls.insert(*j);
                 }
-                self.args(p, args);
+                self.args(args);
             }
             EK::CallValue(c, args, _) => {
-                self.ex(p, c);
-                self.args(p, args);
+                self.ex(c);
+                self.args(args);
             }
             EK::Int(..)
             | EK::TypeValue(..)
@@ -226,36 +320,36 @@ impl Uses {
         }
     }
 
-    fn block(&mut self, p: &dyn Fn(&InstKey) -> usize, b: &[Stmt<CTy>]) {
+    fn block(&mut self, b: &[Stmt<CTy>]) {
         for s in b {
             match s {
                 Stmt::Walk { gen, .. } => match *gen {},
                 Stmt::Let(_, e) | Stmt::Assign(_, e) | Stmt::Expr(e) | Stmt::Return(Some(e)) => {
-                    self.ex(p, e)
+                    self.ex(e)
                 }
-                Stmt::Check { cond, .. } => self.ex(p, cond),
+                Stmt::Check { cond, .. } => self.ex(cond),
                 Stmt::If(c, a, b2) => {
-                    self.ex(p, c);
-                    self.block(p, a);
-                    self.block(p, b2);
+                    self.ex(c);
+                    self.block(a);
+                    self.block(b2);
                 }
                 Stmt::Loop(a, b2, _) => {
-                    self.block(p, a);
-                    self.block(p, b2);
+                    self.block(a);
+                    self.block(b2);
                 }
                 Stmt::Switch(c, arms) => {
-                    self.ex(p, c);
-                    arms.iter().for_each(|a| self.block(p, a));
+                    self.ex(c);
+                    arms.iter().for_each(|a| self.block(a));
                 }
-                Stmt::Yield(e) => self.ex(p, e),
+                Stmt::Yield(e) => self.ex(e),
                 Stmt::Region {
                     target, args, body, ..
                 } => {
                     if let Target::Inst(j) = target {
                         self.calls.insert(*j);
                     }
-                    self.args(p, args);
-                    self.block(p, body);
+                    self.args(args);
+                    self.block(body);
                 }
                 Stmt::Break
                 | Stmt::Continue
@@ -278,7 +372,7 @@ pub(crate) trait Sizes {
     fn mine(&self) -> &[(DomValue, usize)];
     fn own_place(&self, d: DomValue) -> Option<Place>;
     fn handed(&self, j: usize) -> Vec<DomValue>;
-    fn closure(&self, k: &InstKey) -> usize;
+    fn closure(&self, k: &InstKey) -> Vec<DomValue>;
 }
 
 /// Instance `me` of a program whose hidden params are threaded, by the program's numbers.
@@ -297,8 +391,8 @@ impl Sizes for InProgram<'_> {
     fn handed(&self, j: usize) -> Vec<DomValue> {
         self.p.hidden[j].iter().map(|(d, _)| d.clone()).collect()
     }
-    fn closure(&self, k: &InstKey) -> usize {
-        self.p.index[k]
+    fn closure(&self, k: &InstKey) -> Vec<DomValue> {
+        self.handed(self.p.index[k])
     }
 }
 
@@ -327,7 +421,11 @@ impl Rw<'_> {
 
     fn handed(&mut self, j: usize) -> Vec<Expr<CTy>> {
         let sz = self.sz;
-        (sz.handed(j).into_iter()).map(|d| self.size(d)).collect()
+        self.sizes(sz.handed(j))
+    }
+
+    fn sizes(&mut self, ds: Vec<DomValue>) -> Vec<Expr<CTy>> {
+        ds.into_iter().map(|d| self.size(d)).collect()
     }
 
     fn args(&mut self, args: &mut [Arg<CTy>]) {
@@ -358,7 +456,8 @@ impl Rw<'_> {
             EK::MakeClosure(xs) => {
                 xs.iter_mut().for_each(|x| self.ex(x));
                 if let CTy::Clo(k) = &ty {
-                    let mut all = self.handed(self.sz.closure(k));
+                    let sz = self.sz;
+                    let mut all = self.sizes(sz.closure(k));
                     all.append(xs);
                     *xs = all;
                 }

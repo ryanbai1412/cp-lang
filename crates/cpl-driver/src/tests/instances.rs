@@ -288,3 +288,57 @@ fn a_session_build_makes_no_instance_a_run_build_made() {
     assert!(before.get("instance").copied().unwrap_or(0) >= ran);
     assert_eq!(n("instance"), p.insts.len() - ran);
 }
+
+/// Threading a domain's size reads another instance only through its key's needs, so needs
+/// settled one key at a time from each instance's own answer are the hidden params the whole
+/// program hands it, and each body is threaded alone with a source for every size it reads.
+#[test]
+fn an_instances_sizes_are_threaded_alone_from_its_callees_needs() {
+    use cpl_ir::whole::DomValue;
+    use std::collections::{BTreeMap, BTreeSet};
+    let cases = [
+        "core-02/fresh-slot-recursion",
+        "core-02/existential-return",
+        "core-04/value-domain-has-domain-members",
+        "core-03/domain-width-roundtrip",
+        "std-grid/step-on-a-cell-tuple",
+        "core-04/char-domain-named-in-a-fn-body",
+    ];
+    for case in cases {
+        let path = format!("../../spec/conformance/{case}.cp");
+        let (db, root) = alone(&std::fs::read_to_string(path).unwrap(), &Roots::std());
+        let build = Build::program(None, Checks::CHECKED);
+        let found = crate::found::found(&db, &root, &build, Some(false)).unwrap();
+        let p = (found.linked).unwrap_or_else(|| panic!("{case} links"));
+        let ctx = crate::linked::LinkCtx::Program(root.clone(), build.checking());
+        let made: BTreeMap<_, _> = (p.index.keys())
+            .map(|k| (k.clone(), crate::linked::instance(&db, &ctx, k)))
+            .collect();
+        let mut needs: BTreeMap<inst::InstKey, BTreeSet<DomValue>> = BTreeMap::new();
+        loop {
+            let get = |k: &inst::InstKey| needs.get(k).cloned().unwrap_or_default();
+            let next: BTreeMap<_, _> = (made.iter())
+                .map(|(k, m)| {
+                    let n = cpl_link::needs_one(m, &p.global_rows, &get).expect("domains");
+                    (k.clone(), n)
+                })
+                .collect();
+            if next == needs {
+                break;
+            }
+            needs = next;
+        }
+        let get = |k: &inst::InstKey| needs.get(k).cloned().unwrap_or_default();
+        for (k, &i) in &p.index {
+            let want: BTreeSet<DomValue> = p.hidden[i].iter().map(|(d, _)| d.clone()).collect();
+            assert_eq!(needs[k], want, "{case}: instance {i}");
+            let f = cpl_link::thread_one(&made[k], &p.global_rows, &needs[k], &get);
+            let f = f.expect("made").expect("every size has a source");
+            assert_eq!(
+                f.params.len(),
+                p.insts[i].params.len(),
+                "{case}: instance {i}"
+            );
+        }
+    }
+}

@@ -934,6 +934,7 @@ crates/cpl-link/src/lib.rs	use inputs::{Chosen, Generics, ImplHead, LinkInputs, 
 crates/cpl-link/src/lib.rs	use instance::{instance, Made}
 crates/cpl-link/src/lib.rs	use reach::{join_adds, Reachable, Reached}
 crates/cpl-link/src/lib.rs	use sets::{grow, Grown, Of, Pend}
+crates/cpl-link/src/lib.rs	use values::{needs_one, thread_one}
 crates/cpl-link/src/linker.rs	fn renumber
 crates/cpl-link/src/reach.rs	fn join_adds
 crates/cpl-link/src/reach.rs	struct Reached
@@ -942,6 +943,8 @@ crates/cpl-link/src/sets.rs	enum Of
 crates/cpl-link/src/sets.rs	enum Pend
 crates/cpl-link/src/sets.rs	fn grow
 crates/cpl-link/src/sets.rs	struct Grown
+crates/cpl-link/src/values.rs	fn needs_one
+crates/cpl-link/src/values.rs	fn thread_one
 crates/cpl-lower/src/doms.rs	fn lowered_dom
 crates/cpl-lower/src/doms.rs	fn lowered_doms
 crates/cpl-lower/src/konst.rs	fn lower_const
