@@ -18,7 +18,9 @@ export const stages = [
   { name: 'gen-ref', cpl: true, inputs: [...compiler, 'spec', 'web/content/learn/language', 'web/content/docs/guides/recipes.mdx', 'web/doc-examples-failing.tsv', 'web/doc-layout-gaps.tsv'], outputs: ['web/content/docs/ref', 'web/public/std-docs', 'web/generated/search-entries.json'], env: ['GEN_REF_WRITE'] },
   { name: 'gen-tools', cpl: true, inputs: compiler, outputs: ['web/content/generated/cli.json'] },
   { name: 'facts', inputs: ['Cargo.toml', 'CHANGELOG.md', 'spec', 'web/content', 'web/app', 'web/components', 'web/lib', '!web/lib/facts.json'], outputs: ['web/lib/facts.json'] },
-  { name: 'gate', cpl: true, inputs: [...compiler, 'web/content', 'examples', 'corpus/problems', 'scripts/corpus.py', 'scripts/build-wasm.sh', 'dist/wasm', 'web/public/wasm', 'tests/debt.toml', 'web/fences-failing.tsv'], outputs: ['web/.gate'], env: ['GATE_WRITE'] },
+  // gen-ref checks its own Markdown examples. The gate reads .mdx and .cp,
+  // so its result can be reused after adding generated Markdown and indexes.
+  { name: 'gate', cpl: true, inputs: [...compiler, 'web/content', '!web/content/docs/ref/**/*.md', '!web/content/docs/ref/**/*meta.json', 'examples', 'corpus/problems', 'scripts/corpus.py', 'scripts/build-wasm.sh', 'dist/wasm', 'web/public/wasm', 'tests/debt.toml', 'web/fences-failing.tsv'], outputs: ['web/.gate'], env: ['GATE_WRITE'] },
 ];
 
 // Stages that run after every other stage, one at a time (a stage that times

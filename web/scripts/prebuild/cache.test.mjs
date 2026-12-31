@@ -58,6 +58,15 @@ describe('prebuild cache', () => {
     expect(seen).toContain(join(dir, 'sub/b.cp'));
   });
 
+  it('reuses the snippet gate across generated reference pages but still checks runnable inputs', () => {
+    const { inputs } = stages.find((s) => s.name === 'gate');
+    const reads = (name) => covers(inputs, join(web, 'content/docs/ref', name));
+    expect(reads('std/seq.md')).toBe(false);
+    expect(reads('meta.json')).toBe(false);
+    expect(reads('std/meta.json')).toBe(false);
+    for (const file of ['sample.mdx', 'std/sample.cp', 'tests.json', 'example.in', 'example.out']) expect(reads(file)).toBe(true);
+  });
+
   it('runs a stage after every stage whose outputs it reads', () => {
     const deps = dependencies(stages);
     const after = (name) => deps.get(name).map((s) => s.name);

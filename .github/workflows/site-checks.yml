@@ -17,29 +17,113 @@ env:
   CPL_COMMIT: ${{ github.sha }}
 
 jobs:
-  # The site and its playground (plan/next/design/editor/web.md 6): site.yml deploys
-  # the newest commit where both of these passed (scripts/site-deployable.sh).
-  site-build:
-    name: site build
+  compilers:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        include:
+          - compiler: native
+            path: target/release/cpl
+            cache: ci-site
+          - compiler: wasm
+            path: dist/wasm
+            cache: ci-site-wasm
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-rust
         with:
-          shared-key: ci-site
+          shared-key: ${{ matrix.cache }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      - if: matrix.compiler == 'native'
+        run: cargo build --locked --release -p cpl-cli
+      - if: matrix.compiler == 'wasm'
+        run: scripts/build-wasm.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site-${{ matrix.compiler }}
+          path: ${{ matrix.path }}
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+
+  # Reference examples and snippets each occupy all cores. Run them on
+  # separate machines, sharing the exact compiler binaries for this push.
+  prebuild:
+    needs: compilers
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        stage: [gen-ref, gate]
+    env:
+      CPL: ${{ github.workspace }}/target/release/cpl
+    steps:
+      - uses: actions/checkout@v4
+      - &native
+        uses: actions/download-artifact@v4
+        with:
+          name: site-native
+          path: target/release
+      - run: chmod +x "$CPL"
+      - &wasm
+        uses: actions/download-artifact@v4
+        with:
+          name: site-wasm
+          path: dist/wasm
       - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - &node
+        uses: actions/setup-node@v4
         with:
           node-version: "24"
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
-      # The gate and the highlight test list corpus files with scripts/corpus.py.
       - uses: astral-sh/setup-uv@v6
-      # Built first: the install generates the editor's name tables from `cpl doc`.
-      - run: cargo build --release -p cpl-cli
       - run: pnpm install --frozen-lockfile
+      - if: matrix.stage == 'gen-ref'
+        run: |
+          node web/scripts/prebuild.mjs gen-ref
+          tar -cf gen-ref.tar web/content/docs/ref web/public/std-docs web/generated/search-entries.json web/node_modules/.cache/prebuild/gen-ref.json
+      - if: matrix.stage == 'gate'
+        run: |
+          node web/scripts/prebuild.mjs wasm releases practice gen-tools gate
+          tar -cf gate.tar web/.gate web/node_modules/.cache/prebuild/gate.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prebuild-${{ matrix.stage }}
+          path: ${{ matrix.stage }}.tar
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+
+  site-build:
+    name: site build
+    needs: prebuild
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CPL: ${{ github.workspace }}/target/release/cpl
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          shared-key: ci-site-docs
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - *native
+      - run: chmod +x "$CPL"
+      - *wasm
+      - uses: pnpm/action-setup@v4
+      - *node
+      - uses: astral-sh/setup-uv@v6
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: prebuild-*
+          merge-multiple: true
+      # The normal prebuild rechecks both input and output hashes, rerunning
+      # any mismatched stage before Next sees its results.
+      - run: tar -xf gen-ref.tar && tar -xf gate.tar
       - run: pnpm --filter cp-lang-web build
       # After gen-ref: every `cp` block of the generated reference is `cpl fmt`'s layout.
       - run: cargo test --release -p cpl-fmt --lib docs_tests
