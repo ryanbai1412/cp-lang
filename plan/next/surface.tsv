@@ -610,6 +610,7 @@ crates/cpl-items/src/decls.rs	use context::{ContextDecl, CtxField}
 crates/cpl-items/src/decls.rs	use cpl_ty::roles::Role
 crates/cpl-items/src/decls.rs	use cpl_ty::ty::ImplId
 crates/cpl-items/src/decls.rs	use crate::cycles::{alias_cycle, field_holding_itself}
+crates/cpl-items/src/decls.rs	use decl_tables::DeclTables
 crates/cpl-items/src/decls.rs	use decorated::{DecoratorNames, DecoratorWord}
 crates/cpl-items/src/decls.rs	use forms::TyForm
 crates/cpl-items/src/decls.rs	use impl_index::{ImplHome, ImplIndex}
@@ -659,6 +660,7 @@ crates/cpl-items/src/decls/collect/merge.rs	fn under
 crates/cpl-items/src/decls/collect/merge.rs	trait Cx
 crates/cpl-items/src/decls/context.rs	struct ContextDecl
 crates/cpl-items/src/decls/context.rs	struct CtxField
+crates/cpl-items/src/decls/decl_tables.rs	struct DeclTables
 crates/cpl-items/src/decls/decorated.rs	enum DecoratorWord
 crates/cpl-items/src/decls/decorated.rs	type DecoratorNames
 crates/cpl-items/src/decls/forms.rs	enum BodyForm

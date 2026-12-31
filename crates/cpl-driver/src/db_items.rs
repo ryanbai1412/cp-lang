@@ -11,6 +11,9 @@ pub(crate) use seed::{seeded, DeclSeed};
 mod doms;
 pub(crate) use doms::alone_checker;
 use doms::{DomKeys, DomKeysOf};
+mod tables;
+pub(crate) use tables::DeclTablesOf;
+use tables::TableAsk;
 mod tops;
 use tops::{TopValues, TopValuesOf};
 
@@ -60,12 +63,14 @@ pub(crate) struct DbItems<'a> {
     methods: OnceLock<Arc<cpl_items::decls::MethodIndex>>,
     impl_index: OnceLock<Arc<cpl_items::decls::ImplIndex>>,
     top_values: OnceLock<Arc<TopValuesOf>>,
-    /// The names whose [`Read::SymsHas`] is recorded, by id.
-    syms_read: Mutex<BTreeSet<u64>>,
+    /// The scope's tables, each lookup first recorded in `tables_read`.
+    tables: OnceLock<Arc<cpl_items::decls::DeclTables>>,
+    /// The [`TableAsk`]s recorded, by their hash.
+    tables_read: Mutex<BTreeMap<u64, Vec<TableAsk>>>,
 }
 
 /// What every check reads before its body: the program's module and its domains, equal across
-/// an edit that adds no domain. Names are read one by one ([`Read::SymsHas`]) and top-level
+/// an edit that adds no domain. Names are read one by one (`TableAsk::Name`) and top-level
 /// values on their own ([`TopValues`]), so a new name or `let` reruns no check by these.
 #[derive(Clone, Default, PartialEq)]
 pub(crate) struct BasicsOf {
@@ -107,7 +112,8 @@ impl<'a> DbItems<'a> {
             methods: OnceLock::new(),
             impl_index: OnceLock::new(),
             top_values: OnceLock::new(),
-            syms_read: Mutex::default(),
+            tables: OnceLock::new(),
+            tables_read: Mutex::default(),
         }
     }
     /// Today's `decls(root)`, which `decls` answers without fail: it reads no query that may
@@ -288,42 +294,6 @@ impl crate::check_cx::ItemViews for DbItems<'_> {
             syms: self,
             program: b.program,
         }
-    }
-}
-
-impl cpl_items::sym::SymLookup for DbItems<'_> {
-    fn get(&self, text: &str) -> Option<Sym> {
-        self.has(Sym::of(text));
-        self.whole().syms.get(text)
-    }
-    fn text(&self, s: Sym) -> &str {
-        self.has(s);
-        self.whole().syms.text(s)
-    }
-    fn find(&self, s: Sym) -> Option<&str> {
-        self.has(s);
-        self.whole().syms.find(s)
-    }
-}
-
-impl DbItems<'_> {
-    /// Records whether name `s` is declared, once per check: an id is its text's hash, so that
-    /// is all a name read can see change.
-    fn has(&self, s: Sym) {
-        if (self.syms_read.lock()).is_ok_and(|r| r.contains(&s.0)) {
-            return;
-        }
-        self.read(Read::SymsHas(s));
-        if let Ok(mut r) = self.syms_read.lock() {
-            r.insert(s.0);
-        }
-    }
-}
-
-impl views::Texts for DbItems<'_> {
-    fn text(&self, s: Sym) -> &str {
-        self.read(Read::TextsText(s));
-        <Decls as views::Texts>::text(self.whole(), s)
     }
 }
 
@@ -695,28 +665,6 @@ impl views::Methods for DbItems<'_> {
     }
 }
 
-impl views::DomFacts for DbItems<'_> {
-    fn top_dom(&self, name: Sym) -> Option<&Ty> {
-        self.read(Read::DomFactsTopDom(name));
-        <Decls as views::DomFacts>::top_dom(self.whole(), name)
-    }
-    fn top_dom_name(&self, c: &cpl_ty::ty::DomId) -> Option<Sym> {
-        self.answer(Read::DomFactsTopDomName(c.clone()), |w| {
-            <Decls as views::DomFacts>::top_dom_name(w, c)
-        })
-    }
-    fn fresh_name(&self, c: &cpl_ty::ty::DomId) -> Option<String> {
-        self.answer(Read::DomFactsFreshName(c.clone()), |w| {
-            <Decls as views::DomFacts>::fresh_name(w, c)
-        })
-    }
-    fn seen(&self, m: ModId) -> bool {
-        self.answer(Read::DomFactsSeen(m), |w| {
-            <Decls as views::DomFacts>::seen(w, m)
-        })
-    }
-}
-
 impl views::TypeTables for DbItems<'_> {
     fn alias(&self, id: AliasId) -> Arc<AliasDecl> {
         let RowPart::Alias(a) = self.row_part(RowAsk::Alias(id)) else {
@@ -753,8 +701,7 @@ impl views::TypeTables for DbItems<'_> {
         views::Items::f(self, f).getter.then_some(f)
     }
     fn top_type(&self, name: cpl_items::sym::Sym) -> Option<(cpl_base::ids::ItemId, Ty)> {
-        self.read(Read::TypeTablesTopType(name));
-        <Decls as views::TypeTables>::top_type(self.whole(), name)
+        self.table(TableAsk::TopType(name)).top_type(name)
     }
 }
 

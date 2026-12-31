@@ -11,6 +11,26 @@ pub struct Syms {
     texts: Arc<HashMap<Sym, Arc<str>>>,
 }
 
+cpl_persist::__if_encode! {
+    impl cpl_persist::Encode for Syms {
+        fn encode(&self, cx: &mut cpl_persist::EncodeCx) {
+            let texts: Vec<String> = self.texts().into_iter().map(String::from).collect();
+            cpl_persist::Encode::encode(&texts, cx);
+        }
+    }
+}
+
+/// Each name is interned under its text's hash, so the texts alone rebuild the table.
+impl cpl_persist::Decode for Syms {
+    fn decode(cx: &mut cpl_persist::DecodeCx<'_>) -> Result<Self, cpl_persist::Bad> {
+        let mut out = Syms::default();
+        for t in <Vec<String> as cpl_persist::Decode>::decode(cx)? {
+            out.intern(&t);
+        }
+        Ok(out)
+    }
+}
+
 impl Syms {
     pub fn intern(&mut self, text: &str) -> Sym {
         self.intern_as(text, Sym::of(text))

@@ -1,13 +1,13 @@
-//! The views a check reads by name, module or top-level value, each answered from its own
+//! The views a check reads by name, module, domain or top-level value, each answered from its own
 //! answers, equal the views `decls` collected in one pass.
 
 use crate::db_items::DbItems;
 use cpl_items::decls::{Decls, ModId};
 use cpl_items::paths::Paths;
-use cpl_items::views::{Names, TypeTables};
+use cpl_items::views::{DomFacts, Names, Texts, TypeTables};
 
 /// The first read where `x`'s view and `d`'s differ, named with both answers.
-fn differs(d: &Decls, x: &DbItems, std: Option<&Decls>) -> Option<String> {
+fn differs(d: &Decls, x: &DbItems) -> Option<String> {
     macro_rules! same {
         ($read:literal, $view:ident :: $f:ident ($($a:expr),*)) => {
             let (want, got) = (<Decls as $view>::$f(d, $($a),*), $view::$f(x, $($a),*));
@@ -41,13 +41,7 @@ fn differs(d: &Decls, x: &DbItems, std: Option<&Decls>) -> Option<String> {
         .chain(d.consts.ids().map(|c| c.0))
         .chain(d.contexts.ids().map(|c| c.0))
         .chain([cpl_base::ids::ItemNo(u64::MAX - 1)]);
-    // A row a program makes under a std item is no signature's: synthesized items by key
-    // (items.md, direct route 5) answer its path.
-    let made_under_std = |no| {
-        std.is_some_and(|s| s.fns.key_of(no).is_none())
-            && <Decls as Paths>::path(d, no).is_some_and(|p| p.starts_with("std."))
-    };
-    for no in rows.filter(|no| !made_under_std(*no)) {
+    for no in rows {
         same!("path", Paths::path(no));
     }
     for a in d.aliases.ids() {
@@ -64,6 +58,17 @@ fn differs(d: &Decls, x: &DbItems, std: Option<&Decls>) -> Option<String> {
         same!("operator", TypeTables::operator(n));
         same!("getter", TypeTables::getter(n));
         same!("tables.top_value", TypeTables::top_value(n));
+        same!("top_type", TypeTables::top_type(n));
+        same!("top_dom", DomFacts::top_dom(n));
+        same!("text", Texts::text(n));
+    }
+    let doms = (d.top_dom_names.keys()).chain(d.fresh_doms.iter().map(|f| &f.0));
+    for c in doms {
+        same!("top_dom_name", DomFacts::top_dom_name(c));
+        same!("fresh_name", DomFacts::fresh_name(c));
+    }
+    for m in (0..=d.module_names.len()).map(ModId) {
+        same!("seen", DomFacts::seen(m));
     }
     None
 }
@@ -76,7 +81,7 @@ fn slow_scope_views_are_the_collected_views() {
     use crate::linked::Declared;
     let db = crate::tests::warm();
     let std = db.get::<crate::front::StdDecls>(&()).unwrap();
-    if let Some(e) = differs(&std.0.d, &DbItems::new(&db, &Scope::Std), None) {
+    if let Some(e) = differs(&std.0.d, &DbItems::new(&db, &Scope::Std)) {
         panic!("std: {e}");
     }
     let root = cpl_base::ids::FileId::new(cpl_items::modules::PROGRAM);
@@ -88,11 +93,7 @@ fn slow_scope_views_are_the_collected_views() {
             continue;
         };
         n += 1;
-        if let Some(e) = differs(
-            &d.0,
-            &DbItems::new(&db, &Scope::Program(root.clone())),
-            Some(&std.0.d),
-        ) {
+        if let Some(e) = differs(&d.0, &DbItems::new(&db, &Scope::Program(root.clone()))) {
             wrong.push(format!("{}: {e}", p.display()));
         }
     }

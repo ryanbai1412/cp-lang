@@ -8,6 +8,7 @@ use super::answers::{
 use super::queries::Scope;
 use super::std_decls::StdShapeWriters;
 use super::*;
+use crate::db_items::DeclTablesOf;
 use cpl_base::ids::StableHasher;
 use cpl_db::db::Reads;
 use cpl_items::decls::{LibAnswers, ModuleAnswer, Prepared, Signature};
@@ -176,13 +177,7 @@ pub fn std_artifact(db: &Db, build: u64) -> Result<Vec<u8>, Unwritten> {
     let mods = db.export::<StdModuleAnswer>(0..lib.modules)?;
     let owns = db.export::<StdOwnNames>(0..lib.modules)?;
     let records = db.export::<MadeRecords>([Scope::Std])?;
-    let owners = db.export::<RowOwnersOf>([Scope::Std])?;
-    let claims = db.export::<StructClaimsOf>([Scope::Std])?;
-    let roles = db.export::<RolesOf>([Scope::Std])?;
-    let record_ids = db.export::<RecordIdsOf>([Scope::Std])?;
-    let marks = db.export::<MarksOf>([Scope::Std])?;
-    let methods = db.export::<MethodsOf>([Scope::Std])?;
-    let impls = db.export::<ImplsOf>([Scope::Std])?;
+    let (scoped, scoped_reads) = StdScoped::export(db)?;
     let index = db.export::<StdIndexed>([()])?;
     let shape_writers = db.export::<StdShapeWriters>([()])?;
     let names = db.get::<StdIndexed>(&())?.names;
@@ -190,32 +185,22 @@ pub fn std_artifact(db: &Db, build: u64) -> Result<Vec<u8>, Unwritten> {
     let imports = db.export::<StdImports>(names.iter().cloned())?;
     db.each(&names[..], |db, n| db.get::<StdTexted>(n));
     let texts = db.export::<StdTexted>(names.iter().cloned())?;
-    let mut reads = Vec::new();
-    let all_reads = [
-        &libs.1,
-        &sigs.1,
-        &mods.1,
-        &owns.1,
-        &records.1,
-        &index.1,
-        &imports.1,
-        &texts.1,
-        &owners.1,
-        &claims.1,
-        &roles.1,
-        &record_ids.1,
-        &marks.1,
-        &methods.1,
-        &impls.1,
-        &shape_writers.1,
-    ];
-    for (name, key) in all_reads.iter().flat_map(|r| r.inputs()) {
-        let read = input_read(name, key);
-        let read = read.ok_or(Unwritten::Input(name))?;
-        reads.push(now(db, &read)?.ok_or(Unwritten::Input(name))?);
-    }
-    reads.sort();
-    reads.dedup();
+    let reads = reads_now(
+        db,
+        [
+            &libs.1,
+            &sigs.1,
+            &mods.1,
+            &owns.1,
+            &records.1,
+            &index.1,
+            &imports.1,
+            &texts.1,
+            &shape_writers.1,
+        ]
+        .into_iter()
+        .chain(&scoped_reads),
+    )?;
     let mut w = file::Writer::new();
     w.section(READS, vec![((), reads)]);
     w.section(StdLibAnswers::NAME, unshared(libs.0));
@@ -224,13 +209,7 @@ pub fn std_artifact(db: &Db, build: u64) -> Result<Vec<u8>, Unwritten> {
     w.section(StdOwnNames::NAME, unshared(owns.0));
     let records = records.0.into_iter().map(|(_, r)| ((), r.0)).collect();
     w.section(MadeRecords::NAME, records);
-    StdScoped::write(
-        &mut w,
-        owners.0,
-        claims.0,
-        roles.0,
-        (record_ids.0, marks.0, methods.0, impls.0),
-    );
+    scoped.write(&mut w);
     w.section(StdIndexed::NAME, index.0);
     let shape_writers = (shape_writers.0.into_iter())
         .map(|(_, w)| ((), w.0))
@@ -247,10 +226,33 @@ pub fn std_artifact(db: &Db, build: u64) -> Result<Vec<u8>, Unwritten> {
     Ok(w.finish(head, hash).map_err(Unwritten::Refused)?.bytes)
 }
 
-/// A std-scoped answer, written keyed by nothing.
+/// Each input `all` read, as it reads in `db` now, sorted.
 #[cfg(not(target_arch = "wasm32"))]
-fn scoped<V>(answers: Vec<(Scope, Shared<V>)>) -> Vec<((), Arc<V>)> {
-    answers.into_iter().map(|(_, v)| ((), v.0)).collect()
+fn reads_now<'r>(
+    db: &Db,
+    all: impl IntoIterator<Item = &'r Reads>,
+) -> Result<Vec<Read>, Unwritten> {
+    let mut reads = Vec::new();
+    for (name, key) in all.into_iter().flat_map(|r| r.inputs()) {
+        let read = input_read(name, key);
+        let read = read.ok_or(Unwritten::Input(name))?;
+        reads.push(now(db, &read)?.ok_or(Unwritten::Input(name))?);
+    }
+    reads.sort();
+    reads.dedup();
+    Ok(reads)
+}
+
+/// `Q`'s answer for std, which `StdScoped::hold` made, recording the inputs it read.
+#[cfg(not(target_arch = "wasm32"))]
+fn std_one<Q, V>(db: &Db, reads: &mut Vec<Reads>) -> Result<Arc<V>, DbError>
+where
+    Q: Query<Key = Scope, Value = Shared<V>>,
+    V: Default,
+{
+    let (mut got, read) = db.export::<Q>([Scope::Std])?;
+    reads.push(read);
+    Ok(got.pop().map(|(_, v)| v.0).unwrap_or_default())
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -350,10 +352,8 @@ struct StdScoped {
     marks: Arc<cpl_items::decls::MarkIndex>,
     methods: Arc<cpl_items::decls::MethodIndex>,
     impls: Arc<cpl_items::decls::ImplIndex>,
+    tables: Arc<cpl_items::decls::DeclTables>,
 }
-
-#[cfg(not(target_arch = "wasm32"))]
-type Answers<V> = Vec<(Scope, Shared<V>)>;
 
 impl StdScoped {
     #[cfg(not(target_arch = "wasm32"))]
@@ -365,28 +365,35 @@ impl StdScoped {
         db.get::<MarksOf>(&Scope::Std)?;
         db.get::<MethodsOf>(&Scope::Std)?;
         db.get::<ImplsOf>(&Scope::Std)?;
+        db.get::<DeclTablesOf>(&Scope::Std)?;
         Ok(())
     }
+    /// Std's scoped answers, held by `hold`, and the inputs they read.
     #[cfg(not(target_arch = "wasm32"))]
-    fn write(
-        w: &mut file::Writer,
-        owners: Answers<cpl_items::decls::RowOwners>,
-        claims: Answers<cpl_items::sig::StructClaims>,
-        roles: Answers<cpl_items::sig::RoleTable>,
-        (record_ids, marks, methods, impls): (
-            Answers<cpl_items::records::RecordIds>,
-            Answers<cpl_items::decls::MarkIndex>,
-            Answers<cpl_items::decls::MethodIndex>,
-            Answers<cpl_items::decls::ImplIndex>,
-        ),
-    ) {
-        w.section(RowOwnersOf::NAME, scoped(owners));
-        w.section(StructClaimsOf::NAME, scoped(claims));
-        w.section(RolesOf::NAME, scoped(roles));
-        w.section(RecordIdsOf::NAME, scoped(record_ids));
-        w.section(MarksOf::NAME, scoped(marks));
-        w.section(MethodsOf::NAME, scoped(methods));
-        w.section(ImplsOf::NAME, scoped(impls));
+    fn export(db: &Db) -> Result<(StdScoped, Vec<Reads>), DbError> {
+        let mut reads = Vec::new();
+        let scoped = StdScoped {
+            owners: std_one::<RowOwnersOf, _>(db, &mut reads)?,
+            claims: std_one::<StructClaimsOf, _>(db, &mut reads)?,
+            roles: std_one::<RolesOf, _>(db, &mut reads)?,
+            record_ids: std_one::<RecordIdsOf, _>(db, &mut reads)?,
+            marks: std_one::<MarksOf, _>(db, &mut reads)?,
+            methods: std_one::<MethodsOf, _>(db, &mut reads)?,
+            impls: std_one::<ImplsOf, _>(db, &mut reads)?,
+            tables: std_one::<DeclTablesOf, _>(db, &mut reads)?,
+        };
+        Ok((scoped, reads))
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    fn write(self, w: &mut file::Writer) {
+        w.section(RowOwnersOf::NAME, vec![((), self.owners)]);
+        w.section(StructClaimsOf::NAME, vec![((), self.claims)]);
+        w.section(RolesOf::NAME, vec![((), self.roles)]);
+        w.section(RecordIdsOf::NAME, vec![((), self.record_ids)]);
+        w.section(MarksOf::NAME, vec![((), self.marks)]);
+        w.section(MethodsOf::NAME, vec![((), self.methods)]);
+        w.section(ImplsOf::NAME, vec![((), self.impls)]);
+        w.section(DeclTablesOf::NAME, vec![((), self.tables)]);
     }
     fn read(art: &file::Artifact<'_>) -> Result<StdScoped, Unloaded> {
         Ok(StdScoped {
@@ -397,6 +404,7 @@ impl StdScoped {
             marks: one(art, MarksOf::NAME)?,
             methods: one(art, MethodsOf::NAME)?,
             impls: one(art, ImplsOf::NAME)?,
+            tables: one(art, DeclTablesOf::NAME)?,
         })
     }
     fn preload(self, db: &Db, at: u64, set: &Reads) -> Result<usize, DbError> {
@@ -406,7 +414,8 @@ impl StdScoped {
             + db.preload::<RecordIdsOf>(at, std_scoped(self.record_ids), set)?
             + db.preload::<MarksOf>(at, std_scoped(self.marks), set)?
             + db.preload::<MethodsOf>(at, std_scoped(self.methods), set)?
-            + db.preload::<ImplsOf>(at, std_scoped(self.impls), set)?)
+            + db.preload::<ImplsOf>(at, std_scoped(self.impls), set)?
+            + db.preload::<DeclTablesOf>(at, std_scoped(self.tables), set)?)
     }
 }
 

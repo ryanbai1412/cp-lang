@@ -25,6 +25,8 @@ pub mod attr_rules;
 pub(crate) use attr_rules::form_role;
 mod bounds;
 mod collect;
+mod decl_tables;
+pub use decl_tables::DeclTables;
 mod decorated;
 mod domains;
 mod fn_ty;

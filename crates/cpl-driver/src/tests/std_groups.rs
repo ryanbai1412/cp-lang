@@ -346,7 +346,7 @@ fn std_loaded_from_its_artifact_reads_no_std_source() {
     let names = lib.get::<StdIndexed>(&()).unwrap().names;
     assert_eq!(
         preload_std(&db, 7, &bytes),
-        Ok(12 + answers.items.len() + 2 * answers.modules + 2 * names.len())
+        Ok(13 + answers.items.len() + 2 * answers.modules + 2 * names.len())
     );
     {
         use crate::front::answers::{
@@ -372,6 +372,11 @@ fn std_loaded_from_its_artifact_reads_no_std_source() {
         same(
             db.get::<RecordIdsOf>(&std) == lib.get::<RecordIdsOf>(&std),
             "record ids",
+        );
+        same(
+            db.get::<crate::db_items::DeclTablesOf>(&std)
+                == lib.get::<crate::db_items::DeclTablesOf>(&std),
+            "decl tables",
         );
     }
     for m in 0..answers.modules {
