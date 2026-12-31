@@ -83,14 +83,14 @@ milestone = "M3"
 name = "largest emitted C++, v0.3 dry runs (codeforces profile)"
 command = "python3 bench/sizes.py --cpl-dev target/release/cpl-dev --report /tmp/sizes.tsv --check -j 4"
 target = "< 32768 bytes"
-today = "53239 bytes (research/dryrun/v03/p12_rangeupd.cp); 35/36 build (2026-12-30 judge build, checks off, on d8d52d4e09)"
+today = "39992 bytes (research/dryrun/v03/p12_rangeupd.cp), 30/36 build (2026-12-31, checks off, on ea38b6d042)"
 milestone = "M1"
 
 [[metric]]
 name = "programs over 32 KB, every v0.3 program bench/sizes.py builds"
 command = "python3 bench/sizes.py --cpl-dev target/release/cpl-dev --report /tmp/sizes.tsv --check -j 4"
 target = "0 (32 KB hard limit, decision 762)"
-today = "1038 over 32 KB and 529 more over 16 KB (bench/sizes.counts); median 38929 bytes, largest corpus/problems/ucup5s05f/port.cp 145043 bytes; 1569 of 1926 programs build (2026-12-30 judge build, checks off, on d8d52d4e09; whole-program pruning not yet in, cpp-size.md)"
+today = "641 over 32 KB and 917 more over 16 KB (bench/sizes.counts). Median 29992.5 bytes, largest corpus/problems/ucup5s05f/port.cp 114603 bytes. 1582 of 1926 programs build (2026-12-31, checks off, C++ excluding the source header, on ea38b6d042)"
 milestone = "M1"
 
 [[metric]]
