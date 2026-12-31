@@ -1,0 +1,75 @@
+name: edge
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: edge-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  targets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: plan
+        run: echo "matrix=$(python3 scripts/edge.py matrix)" >> "$GITHUB_OUTPUT"
+
+  package:
+    needs: targets
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.targets.outputs.matrix) }}
+    env:
+      CPL_CHANNEL: edge
+      CPL_COMMIT: ${{ github.sha }}
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          shared-key: edge-${{ matrix.target }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build the native compiler
+        shell: bash
+        run: |
+          rustc -vV | grep -Fx "host: $TARGET"
+          cargo build --locked --release -p cpl-cli
+      - name: Install from the archive and run sample programs
+        run: python scripts/edge.py package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compiler-${{ matrix.target }}
+          path: packages/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+  verify:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: compiler-*
+          merge-multiple: true
+          path: packages
+      - run: python3 scripts/edge.py verify
+      - uses: actions/upload-artifact@v4
+        with:
+          name: edge-${{ github.sha }}
+          path: packages/
+          overwrite: true
+          retention-days: 7

@@ -1,0 +1,44 @@
+name: publish
+on:
+  workflow_run:
+    workflows: [edge, conformance]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: publish-edge
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion != 'cancelled'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/edge.py select
+      - if: steps.pick.outputs.sha
+        uses: actions/download-artifact@v4
+        with:
+          name: edge-${{ steps.pick.outputs.sha }}
+          run-id: ${{ steps.pick.outputs.run }}
+          github-token: ${{ github.token }}
+          path: packages
+      - if: steps.pick.outputs.sha
+        name: Publish verified archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CPL_COMMIT: ${{ steps.pick.outputs.sha }}
+        run: python3 scripts/edge.py publish

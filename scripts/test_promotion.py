@@ -6,8 +6,11 @@ import sys
 import tempfile
 import tomllib
 import unittest
+from unittest.mock import patch
+from contextlib import chdir
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import edge
 from conformance import aggregate
 from promotion import decision, latest
 from test_map import matrix, selectors
@@ -22,6 +25,46 @@ class Coverage(unittest.TestCase):
         for group, count in registry["partitions"].items():
             parts = [j["part"] for j in jobs if j["group"] == group]
             self.assertEqual(parts, [f"{i}/{count}" for i in range(1, count + 1)])
+
+
+class Edge(unittest.TestCase):
+    def test_all_tested_bytes_must_arrive_unchanged(self):
+        sha = "a" * 40
+        manifest = Path("Cargo.toml").read_bytes()
+        with tempfile.TemporaryDirectory() as d, chdir(d):
+            Path("Cargo.toml").write_bytes(manifest)
+            binary = Path("cpl")
+            binary.write_bytes(b"sample compiler")
+            with patch.object(edge, "smoke") as smoke:
+                for target in edge.TARGETS:
+                    edge.package(target, sha, binary)
+                    smoke.assert_called_with(edge.archive(target), edge.version(sha))
+            paths = edge.manifest(sha)
+            metadata = json.loads(Path("packages/latest.json").read_text())
+            self.assertEqual(set(metadata["assets"]), edge.TARGETS.keys())
+            self.assertEqual(metadata["commit"], sha)
+            with self.assertRaises(ValueError):
+                edge.manifest("b" * 40)
+            paths[0].write_bytes(b"other bytes")
+            with self.assertRaises(ValueError):
+                edge.manifest(sha)
+            paths[0].unlink()
+            with self.assertRaises(FileNotFoundError):
+                edge.manifest(sha)
+
+    def test_older_build_and_newly_red_result_cannot_publish(self):
+        old, new = "a" * 40, "b" * 40
+        published = dict(draft=False, tag_name=f"edge-{new}", published_at="2026-12-31")
+        with patch.object(edge, "api", side_effect=[[published], {"status": "behind"}]), \
+                patch.object(edge, "gh") as gh:
+            edge.promote(old, [])
+            gh.assert_not_called()
+        with patch.object(edge, "api", return_value=[]), patch.object(edge, "gh") as gh, \
+                patch.object(edge, "check", return_value="101 distinct regressions"):
+            with self.assertRaisesRegex(SystemExit, "101 distinct"):
+                edge.promote(new, [])
+            self.assertEqual(gh.call_count, 1)
+            self.assertIn("--draft", gh.call_args.args)
 
 
 class Promotion(unittest.TestCase):
