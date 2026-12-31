@@ -53,25 +53,11 @@ jobs:
         if: runner.os != 'Linux'
         shell: bash
         run: |
-          if [[ "$TARGET" != x86_64-apple-darwin ]]; then
-            rustc -vV | grep -Fx "host: $TARGET"
-          fi
+          rustc -vV | grep -Fx "host: $TARGET"
           cargo build --locked --release --target "$TARGET" -p cpl-cli
-      # The Intel runner spent six minutes just linking. Use the same
-      # release profile on Apple silicon and run the result on real Intel.
-      - uses: actions/upload-artifact@v4
-        if: matrix.target == 'x86_64-apple-darwin'
-        with:
-          name: intel-binary
-          path: target/x86_64-apple-darwin/release/cpl
-          if-no-files-found: error
-          overwrite: true
-          retention-days: 1
       - name: Install from the archive and run sample programs
-        if: matrix.target != 'x86_64-apple-darwin'
         run: python scripts/edge.py package
       - uses: actions/upload-artifact@v4
-        if: matrix.target != 'x86_64-apple-darwin'
         with:
           name: compiler-${{ matrix.target }}
           path: packages/
@@ -79,8 +65,33 @@ jobs:
           overwrite: true
           retention-days: 7
 
+  # Start native Intel validation as soon as this binary is ready. Waiting
+  # for the entire matrix used to put the Intel queue after the Windows build.
+  build-intel:
+    runs-on: macos-15
+    timeout-minutes: 15
+    env:
+      CPL_CHANNEL: edge
+      CPL_COMMIT: ${{ github.sha }}
+      TARGET: x86_64-apple-darwin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          shared-key: edge-${{ env.TARGET }}
+          just: false
+          add: target add ${{ env.TARGET }}
+      - run: cargo build --locked --release --target "$TARGET" -p cpl-cli
+      - uses: actions/upload-artifact@v4
+        with:
+          name: intel-binary
+          path: target/x86_64-apple-darwin/release/cpl
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+
   intel:
-    needs: package
+    needs: build-intel
     runs-on: macos-15-intel
     timeout-minutes: 5
     env:
@@ -108,7 +119,7 @@ jobs:
           retention-days: 7
 
   verify:
-    needs: intel
+    needs: [package, intel]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

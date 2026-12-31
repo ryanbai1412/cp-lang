@@ -12,11 +12,12 @@ import tomllib
 
 from promotion import api, check, gh
 
+INTEL_MAC = "x86_64-apple-darwin"
 TARGETS = {
     "x86_64-unknown-linux-musl": "ubuntu-latest",
     "aarch64-unknown-linux-musl": "ubuntu-24.04-arm",
     "aarch64-apple-darwin": "macos-15",
-    "x86_64-apple-darwin": "macos-15",
+    INTEL_MAC: "macos-15-intel",
     "x86_64-pc-windows-msvc": "windows-latest",
 }
 
@@ -147,7 +148,8 @@ def promote(sha, paths):
 
 def main(args):
     if args == ["matrix"]:
-        print(json.dumps({"include": [dict(target=t, runner=r) for t, r in TARGETS.items()]}))
+        native = [dict(target=t, runner=r) for t, r in TARGETS.items() if t != INTEL_MAC]
+        print(json.dumps({"include": native}))
         return
     sha = os.environ["GITHUB_SHA"]
     if args == ["package"]:
