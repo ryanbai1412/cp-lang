@@ -8,6 +8,9 @@ use cpl_items::decls::{ItemRows, ModId, ModuleAnswer, RowOwners, Signature};
 use cpl_items::scope::{self, Kind, OwnNames};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod impls;
+pub(crate) use impls::ImplsOf;
+
 /// `item_rows(scope)`: which rows of `decls(scope)` each item declares.
 pub(crate) struct ItemRowsOf;
 impl Query for ItemRowsOf {
@@ -220,22 +223,43 @@ impl Query for MadeRecords {
             return Ok(Shared(Arc::new(made)));
         };
         let base = db.get::<MadeRecords>(&Scope::Std)?.0;
-        let l = crate::front::load(db, root);
-        let own: Vec<_> = l
-            .modules
-            .iter()
-            .filter(|m| !std.contains(&m.name))
-            .cloned()
-            .collect();
+        let written = db.get::<OwnWritten>(root)?.0;
+        let mut made = Records::past(&base, &[&*written]);
+        made.variadics = cpl_items::records::variadics(&own_modules(db, root, &std));
+        Ok(Shared(Arc::new(made)))
+    }
+}
+
+/// The program's own modules: every module it loads that std does not have.
+fn own_modules<Q: Query>(
+    db: &Computing<Q>,
+    root: &FileId,
+    std: &[String],
+) -> Vec<cpl_items::modules::Module> {
+    let l = crate::front::load(db, root);
+    (l.modules.iter())
+        .filter(|m| !std.contains(&m.name))
+        .cloned()
+        .collect()
+}
+
+/// `own_written(root)`: the record shapes, row bounds and `without` forms the program's own
+/// modules write, bodies too, whether or not std writes them.
+pub(crate) struct OwnWritten;
+impl Query for OwnWritten {
+    type Key = FileId;
+    type Value = Shared<cpl_items::records::Written>;
+    const NAME: &'static str = "own_written";
+    const STAGE: Topic = Topic::Decls;
+    fn compute(db: &Computing<Self>, root: &FileId) -> Result<Self::Value, DbError> {
+        let std = db.get::<StdIndexed>(&())?.names;
+        let base = db.get::<MadeRecords>(&Scope::Std)?.0;
+        let own = own_modules(db, root, &std);
         let declared = cpl_items::records::variadics(&own);
         let variadics: Vec<_> = base.variadics.iter().chain(&declared).cloned().collect();
-        let per: Vec<_> = (own.iter())
-            .map(|m| cpl_items::records::written(std::slice::from_ref(m), &variadics))
-            .collect();
-        let per: Vec<_> = per.iter().collect();
-        let mut made = Records::past(&base, &per);
-        made.variadics = declared;
-        Ok(Shared(Arc::new(made)))
+        Ok(Shared(Arc::new(cpl_items::records::written(
+            &own, &variadics,
+        ))))
     }
 }
 

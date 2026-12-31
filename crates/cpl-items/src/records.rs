@@ -704,6 +704,21 @@ impl cpl_base::show::Show for Records {
     }
 }
 
+/// Each record shape std writes, with the std modules writing it: a program has a core record's
+/// impls only when it loads one of them or writes the shape itself (R02.5.2).
+#[derive(Clone, PartialEq, Eq, Debug, Default)]
+pub struct ShapeWriters {
+    pub by_shape: std::collections::BTreeMap<Vec<String>, Vec<String>>,
+}
+
+cpl_persist::persist!(ShapeWriters { by_shape });
+
+impl cpl_base::show::Show for ShapeWriters {
+    fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
+        out.count("shapes", self.by_shape.len());
+    }
+}
+
 /// Each record a scope sees, the core's struct named by its fields, both ways.
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
 pub struct RecordIds {

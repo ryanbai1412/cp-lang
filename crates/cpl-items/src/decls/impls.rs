@@ -19,8 +19,12 @@ pub fn impl_rank(items: &dyn Items, im: &ImplDecl) -> u8 {
 }
 /// `impl_rank` of an impl for `for_` with `bounds`.
 pub fn rank_of(items: &dyn Items, for_: &Ty, bounds: &[(usize, TraitRef)]) -> u8 {
+    rank_by(for_, bounds, |tr| items.t(tr).row)
+}
+/// `rank_of`, with `row` saying whether a trait is a row trait.
+pub fn rank_by(for_: &Ty, bounds: &[(usize, TraitRef)], row: impl Fn(TraitId) -> bool) -> u8 {
     let Ty::Param(i) = *for_ else { return 0 };
-    match (bounds.iter()).any(|(k, b)| *k == i && items.t(b.tr).row) {
+    match (bounds.iter()).any(|(k, b)| *k == i && row(b.tr)) {
         true => 1,
         false => 2,
     }

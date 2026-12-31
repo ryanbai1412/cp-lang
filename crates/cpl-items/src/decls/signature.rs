@@ -97,9 +97,13 @@ pub struct TraitFacts {
     pub literals: Vec<Sym>,
 }
 
-/// Which rows each item declares, in the order they were built.
+/// Which rows each item declares, in the order they were built, and the scope's impl rows in row
+/// order: the order its impl lookups list them in.
 #[derive(Clone, PartialEq, Eq, Default)]
-pub struct ItemRows(BTreeMap<ItemId, Rows>);
+pub struct ItemRows {
+    by_item: BTreeMap<ItemId, Rows>,
+    impls: Vec<ImplId>,
+}
 
 #[derive(Clone, PartialEq, Eq, Default)]
 struct Rows {
@@ -151,7 +155,10 @@ impl ItemRows {
                 .decorator_names
                 .push(i);
         }
-        ItemRows(rows)
+        ItemRows {
+            by_item: rows,
+            impls: d.impls.ids().collect(),
+        }
     }
 
     /// Whether `item` declares here exactly the rows of `sig`, its signature elsewhere.
@@ -159,7 +166,7 @@ impl ItemRows {
         fn ids<I: Copy, T>(v: &[(I, T)]) -> Vec<I> {
             v.iter().map(|x| x.0).collect()
         }
-        let r = self.0.get(item).cloned().unwrap_or_default();
+        let r = self.by_item.get(item).cloned().unwrap_or_default();
         r.fns == sig.fns.iter().map(|x| x.0).collect::<Vec<_>>()
             && r.structs == sig.structs.iter().map(|x| x.0).collect::<Vec<_>>()
             && r.traits == sig.traits.iter().map(|x| x.0).collect::<Vec<_>>()
@@ -171,12 +178,17 @@ impl ItemRows {
 
     /// Every item that declares a row, in item order.
     pub fn items(&self) -> impl Iterator<Item = &ItemId> {
-        self.0.keys()
+        self.by_item.keys()
+    }
+
+    /// The scope's impl rows, in row order.
+    pub fn impls(&self) -> &[ImplId] {
+        &self.impls
     }
 
     /// `item`'s rows in `d`, which these were read from; none if it declares none.
     pub fn signature(&self, d: &Decls, item: &ItemId) -> Signature {
-        let Some(r) = self.0.get(item) else {
+        let Some(r) = self.by_item.get(item) else {
             return Signature::default();
         };
         let fns = r.fns.iter().map(|&f| (f, d.fns[f].clone(), fn_facts(d, f)));
@@ -281,7 +293,7 @@ impl Show for Signature {
 
 impl Show for ItemRows {
     fn show(&self, _: &dyn Names, out: &mut Shown) {
-        out.count("items", self.0.len());
+        out.count("items", self.by_item.len());
     }
 }
 

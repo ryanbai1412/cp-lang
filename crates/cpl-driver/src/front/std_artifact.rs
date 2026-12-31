@@ -3,9 +3,10 @@
 //! std's declarations from the answers and preloading them all in one `Db::write`. They are std's
 //! answers until A3a keys them by library; the file and the load are any library's.
 use super::answers::{
-    MadeRecords, MarksOf, MethodsOf, RecordIdsOf, RolesOf, RowOwnersOf, StructClaimsOf,
+    ImplsOf, MadeRecords, MarksOf, MethodsOf, RecordIdsOf, RolesOf, RowOwnersOf, StructClaimsOf,
 };
 use super::queries::Scope;
+use super::std_decls::StdShapeWriters;
 use super::*;
 use cpl_base::ids::StableHasher;
 use cpl_db::db::Reads;
@@ -181,7 +182,9 @@ pub fn std_artifact(db: &Db, build: u64) -> Result<Vec<u8>, Unwritten> {
     let record_ids = db.export::<RecordIdsOf>([Scope::Std])?;
     let marks = db.export::<MarksOf>([Scope::Std])?;
     let methods = db.export::<MethodsOf>([Scope::Std])?;
+    let impls = db.export::<ImplsOf>([Scope::Std])?;
     let index = db.export::<StdIndexed>([()])?;
+    let shape_writers = db.export::<StdShapeWriters>([()])?;
     let names = db.get::<StdIndexed>(&())?.names;
     db.each(&names[..], |db, n| db.get::<StdImports>(n));
     let imports = db.export::<StdImports>(names.iter().cloned())?;
@@ -203,6 +206,8 @@ pub fn std_artifact(db: &Db, build: u64) -> Result<Vec<u8>, Unwritten> {
         &record_ids.1,
         &marks.1,
         &methods.1,
+        &impls.1,
+        &shape_writers.1,
     ];
     for (name, key) in all_reads.iter().flat_map(|r| r.inputs()) {
         let read = input_read(name, key);
@@ -224,9 +229,13 @@ pub fn std_artifact(db: &Db, build: u64) -> Result<Vec<u8>, Unwritten> {
         owners.0,
         claims.0,
         roles.0,
-        (record_ids.0, marks.0, methods.0),
+        (record_ids.0, marks.0, methods.0, impls.0),
     );
     w.section(StdIndexed::NAME, index.0);
+    let shape_writers = (shape_writers.0.into_iter())
+        .map(|(_, w)| ((), w.0))
+        .collect();
+    w.section(StdShapeWriters::NAME, shape_writers);
     w.section(StdImports::NAME, imports.0);
     // A text is its file's `Source`, which the reads hold; only where items start is written.
     let texts = (texts.0.into_iter()).map(|(n, t)| (n, (t.text.starts(), t.unread)));
@@ -291,6 +300,7 @@ pub fn preload_std(db: &Db, build: u64, bytes: &[u8]) -> Result<usize, Unloaded>
     let records = one::<Arc<Records>>(&art, MadeRecords::NAME)?;
     let scoped = StdScoped::read(&art)?;
     let index = one::<StdIndex>(&art, StdIndexed::NAME)?;
+    let shape_writers = one(&art, StdShapeWriters::NAME)?;
     let mut imports: BTreeMap<String, StdUses> = all(&art, StdImports::NAME)?.into_iter().collect();
     let imports = (index.names.iter())
         .map(|n| Some((n.clone(), imports.remove(n)?)))
@@ -323,6 +333,7 @@ pub fn preload_std(db: &Db, build: u64, bytes: &[u8]) -> Result<usize, Unloaded>
                 + scoped.preload(db, at, &set)?
                 + db.preload::<StdDecls>(at, vec![((), Shared(Arc::new(made)))], &set)?
                 + db.preload::<StdIndexed>(at, vec![((), index)], &set)?
+                + db.preload::<StdShapeWriters>(at, vec![((), Shared(shape_writers))], &set)?
                 + db.preload::<StdImports>(at, imports, &set)?
                 + db.preload::<StdTexted>(at, texts, &set)?,
         )
@@ -338,6 +349,7 @@ struct StdScoped {
     record_ids: Arc<cpl_items::records::RecordIds>,
     marks: Arc<cpl_items::decls::MarkIndex>,
     methods: Arc<cpl_items::decls::MethodIndex>,
+    impls: Arc<cpl_items::decls::ImplIndex>,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -352,6 +364,7 @@ impl StdScoped {
         db.get::<RecordIdsOf>(&Scope::Std)?;
         db.get::<MarksOf>(&Scope::Std)?;
         db.get::<MethodsOf>(&Scope::Std)?;
+        db.get::<ImplsOf>(&Scope::Std)?;
         Ok(())
     }
     #[cfg(not(target_arch = "wasm32"))]
@@ -360,10 +373,11 @@ impl StdScoped {
         owners: Answers<cpl_items::decls::RowOwners>,
         claims: Answers<cpl_items::sig::StructClaims>,
         roles: Answers<cpl_items::sig::RoleTable>,
-        (record_ids, marks, methods): (
+        (record_ids, marks, methods, impls): (
             Answers<cpl_items::records::RecordIds>,
             Answers<cpl_items::decls::MarkIndex>,
             Answers<cpl_items::decls::MethodIndex>,
+            Answers<cpl_items::decls::ImplIndex>,
         ),
     ) {
         w.section(RowOwnersOf::NAME, scoped(owners));
@@ -372,6 +386,7 @@ impl StdScoped {
         w.section(RecordIdsOf::NAME, scoped(record_ids));
         w.section(MarksOf::NAME, scoped(marks));
         w.section(MethodsOf::NAME, scoped(methods));
+        w.section(ImplsOf::NAME, scoped(impls));
     }
     fn read(art: &file::Artifact<'_>) -> Result<StdScoped, Unloaded> {
         Ok(StdScoped {
@@ -381,6 +396,7 @@ impl StdScoped {
             record_ids: one(art, RecordIdsOf::NAME)?,
             marks: one(art, MarksOf::NAME)?,
             methods: one(art, MethodsOf::NAME)?,
+            impls: one(art, ImplsOf::NAME)?,
         })
     }
     fn preload(self, db: &Db, at: u64, set: &Reads) -> Result<usize, DbError> {
@@ -389,7 +405,8 @@ impl StdScoped {
             + db.preload::<RolesOf>(at, std_scoped(self.roles), set)?
             + db.preload::<RecordIdsOf>(at, std_scoped(self.record_ids), set)?
             + db.preload::<MarksOf>(at, std_scoped(self.marks), set)?
-            + db.preload::<MethodsOf>(at, std_scoped(self.methods), set)?)
+            + db.preload::<MethodsOf>(at, std_scoped(self.methods), set)?
+            + db.preload::<ImplsOf>(at, std_scoped(self.impls), set)?)
     }
 }
 

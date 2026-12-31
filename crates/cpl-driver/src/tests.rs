@@ -74,6 +74,7 @@ mod logged;
 mod opened;
 pub(crate) use opened::Opened;
 mod fn_facts;
+mod impls;
 mod marks;
 mod methods;
 mod one_error;

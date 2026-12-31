@@ -610,6 +610,8 @@ crates/cpl-items/src/decls.rs	use cpl_ty::ty::ImplId
 crates/cpl-items/src/decls.rs	use crate::cycles::{alias_cycle, field_holding_itself}
 crates/cpl-items/src/decls.rs	use decorated::{DecoratorNames, DecoratorWord}
 crates/cpl-items/src/decls.rs	use forms::TyForm
+crates/cpl-items/src/decls.rs	use impl_index::{ImplHome, ImplIndex}
+crates/cpl-items/src/decls.rs	use impls::rank_by
 crates/cpl-items/src/decls.rs	use impls::{
 crates/cpl-items/src/decls.rs	use imports::{UseNames, UseWord}
 crates/cpl-items/src/decls.rs	use layer::{Keyed, Layer}
@@ -676,11 +678,14 @@ crates/cpl-items/src/decls/forms.rs	struct StructForm
 crates/cpl-items/src/decls/forms.rs	struct TraitForm
 crates/cpl-items/src/decls/forms.rs	struct UseForm
 crates/cpl-items/src/decls/forms.rs	struct VariantForm
+crates/cpl-items/src/decls/impl_index.rs	struct ImplHome
+crates/cpl-items/src/decls/impl_index.rs	struct ImplIndex
 crates/cpl-items/src/decls/impls.rs	fn borrowed_default
 crates/cpl-items/src/decls/impls.rs	fn domain_rows
 crates/cpl-items/src/decls/impls.rs	fn hidden_member
 crates/cpl-items/src/decls/impls.rs	fn impl_rank
 crates/cpl-items/src/decls/impls.rs	fn random_rows
+crates/cpl-items/src/decls/impls.rs	fn rank_by
 crates/cpl-items/src/decls/impls.rs	fn rank_of
 crates/cpl-items/src/decls/impls.rs	struct Choice
 crates/cpl-items/src/decls/impls.rs	struct ImplMemo
@@ -825,6 +830,7 @@ crates/cpl-items/src/records.rs	fn written
 crates/cpl-items/src/records.rs	struct Positions
 crates/cpl-items/src/records.rs	struct RecordIds
 crates/cpl-items/src/records.rs	struct Records
+crates/cpl-items/src/records.rs	struct ShapeWriters
 crates/cpl-items/src/records.rs	struct Written
 crates/cpl-items/src/records.rs	type Form
 crates/cpl-items/src/records.rs	type Made

@@ -54,6 +54,7 @@ pub(crate) struct DbItems<'a> {
     basics: OnceLock<Arc<BasicsOf>>,
     marks: OnceLock<Arc<cpl_items::decls::MarkIndex>>,
     methods: OnceLock<Arc<cpl_items::decls::MethodIndex>>,
+    impl_index: OnceLock<Arc<cpl_items::decls::ImplIndex>>,
     top_values: OnceLock<Arc<TopValuesOf>>,
     /// The names whose [`Read::SymsHas`] is recorded, by id.
     syms_read: Mutex<BTreeSet<u64>>,
@@ -99,6 +100,7 @@ impl<'a> DbItems<'a> {
             basics: OnceLock::new(),
             marks: OnceLock::new(),
             methods: OnceLock::new(),
+            impl_index: OnceLock::new(),
             top_values: OnceLock::new(),
             syms_read: Mutex::default(),
         }
@@ -232,6 +234,13 @@ impl<'a> DbItems<'a> {
             crate::answered::answered_or(self.db, got.map(|m| m.0), Arc::default())
         })
     }
+    /// The scope's impl lookups, recording none: each lookup records its own `Read`.
+    fn impl_index(&self) -> &cpl_items::decls::ImplIndex {
+        self.impl_index.get_or_init(|| {
+            let got = (self.db).get_covered::<crate::front::answers::ImplsOf>(&self.scope);
+            crate::answered::answered_or(self.db, got.map(|m| m.0), Arc::default())
+        })
+    }
     fn basics(&self) -> &BasicsOf {
         self.basics.get_or_init(|| {
             let got = self.db.get::<Basics>(&self.scope).map(|s| s.0);
@@ -353,7 +362,7 @@ impl views::Items for DbItems<'_> {
     }
     fn impls_by_trait(&self, tr: TraitId) -> &[cpl_items::decls::ImplId] {
         self.read(Read::ItemsImplsByTrait(tr));
-        <Decls as views::Items>::impls_by_trait(self.whole(), tr)
+        self.impl_index().by_trait(tr)
     }
     fn impls_by_trait_head(
         &self,
@@ -361,7 +370,7 @@ impl views::Items for DbItems<'_> {
         head: Option<StructId>,
     ) -> &[cpl_items::decls::ImplId] {
         self.read(Read::ItemsImplsByTraitHead(tr, head));
-        <Decls as views::Items>::impls_by_trait_head(self.whole(), tr, head)
+        self.impl_index().by_trait_head(tr, head)
     }
     fn dom_rows(&self, k: &cpl_ty::ty::DomId) -> Vec<ImplDecl> {
         self.answer(Read::ItemsDomRows(k.clone()), |w| {
@@ -370,11 +379,11 @@ impl views::Items for DbItems<'_> {
     }
     fn ranked(&self, tr: TraitId) -> Option<&[cpl_items::decls::ImplId]> {
         self.read(Read::ItemsRanked(tr));
-        <Decls as views::Items>::ranked(self.whole(), tr)
+        Some(self.impl_index().ranked(tr))
     }
     fn impls_named(&self, name: Sym) -> &[cpl_items::decls::ImplId] {
         self.read(Read::ItemsImplsNamed(name));
-        <Decls as views::Items>::impls_named(self.whole(), name)
+        self.impl_index().named(name)
     }
     fn impls_named_for(&self, name: Sym, head: views::RecvHead) -> Vec<ImplDecl> {
         self.answer(Read::ItemsImplsNamedFor(name, head), |w| {
@@ -383,16 +392,18 @@ impl views::Items for DbItems<'_> {
     }
     fn live(&self, i: cpl_items::decls::ImplId) -> bool {
         self.impl_group(i);
-        <Decls as views::Items>::live(self.whole(), i)
+        self.impl_index().live(i)
     }
     fn fns_of(&self, item: &cpl_base::ids::ItemId) -> &[FnId] {
         self.read(Read::ItemsFnsOf(item.clone()));
         <Decls as views::Items>::fns_of(self.whole(), item)
     }
     fn impl_traits(&self, t: &Ty) -> Vec<TraitId> {
-        self.answer(Read::ItemsImplTraits(t.clone()), |w| {
-            <Decls as views::Items>::impl_traits(w, t)
-        })
+        self.read(Read::ItemsImplTraits(t.clone()));
+        let mut out = self.impl_index().traits_at(t);
+        out.sort_by_key(|&tr| views::Items::trait_place(self, tr));
+        out.dedup();
+        out
     }
     fn fn_place(&self, f: FnId) -> usize {
         self.answer(Read::ItemsFnPlace(f), |w| {

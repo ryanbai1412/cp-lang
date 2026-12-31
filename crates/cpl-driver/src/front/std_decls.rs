@@ -90,6 +90,25 @@ impl Query for StdRecords {
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
 pub struct StdWritten(pub Arc<cpl_items::records::Written>);
 
+/// `std_shape_writers()`: each record shape std writes and the std modules writing it, so a
+/// program finds which core records it sees without reading std's source.
+pub(crate) struct StdShapeWriters;
+impl Query for StdShapeWriters {
+    type Key = ();
+    type Value = Shared<cpl_items::records::ShapeWriters>;
+    const NAME: &'static str = "std_shape_writers";
+    const STAGE: Topic = Topic::Decls;
+    fn compute(db: &Computing<Self>, _: &()) -> Result<Self::Value, DbError> {
+        let mut out = cpl_items::records::ShapeWriters::default();
+        for n in db.get::<StdIndexed>(&())?.names.iter() {
+            for s in db.get::<StdRecords>(n)?.0.shapes.iter() {
+                out.by_shape.entry(s.clone()).or_default().push(n.clone());
+            }
+        }
+        Ok(Shared(Arc::new(out)))
+    }
+}
+
 /// `db` as what making std's declarations reads.
 #[cfg(test)]
 pub(crate) struct DbStd<'a>(pub &'a Db);

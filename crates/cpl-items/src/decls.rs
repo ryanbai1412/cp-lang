@@ -11,6 +11,7 @@ use cpl_base::unbuilt::Unbuilt;
 use cpl_diag::{codes, Span};
 pub use cpl_ty::roles::Role;
 pub use decorated::{DecoratorNames, DecoratorWord};
+pub use impl_index::{ImplHome, ImplIndex};
 pub use imports::{UseNames, UseWord};
 pub use marks::MarkIndex;
 pub use method_index::MethodIndex;
@@ -30,6 +31,7 @@ mod fn_ty;
 pub(crate) mod forms;
 mod hidden;
 mod impl_heads;
+mod impl_index;
 mod impl_trace;
 mod impls;
 mod probe;
@@ -74,6 +76,7 @@ pub use collect::{LayerFacts, LibAnswers};
 use domains::{domain_params, fresh_results};
 pub use forms::TyForm;
 use hidden::{hidden_params, Hidden};
+pub use impls::rank_by;
 pub use impls::{
     borrowed_default, const_int, domain_rows, hidden_member, impl_rank, Choice, ConstInts, ImplIdx,
     ImplMemo, Impls, Rows,
