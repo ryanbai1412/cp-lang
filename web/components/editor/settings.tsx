@@ -10,6 +10,7 @@ import { choices, decodeSettings, defaults, encodeSettings, type Settings, updat
 const labels = {
   keymap: 'Keymap', fontSize: 'Font size', tabWidth: 'Tab width',
   wrap: 'Word wrap', numbers: 'Line numbers', inlayHints: 'Inlay type hints',
+  parameterHints: 'Automatic parameter hints',
   methodParentheses: 'Insert method parentheses', formatOnSave: 'Format on Ctrl/⌘ + S',
 } satisfies Record<keyof Settings, string>;
 
@@ -127,7 +128,12 @@ export function EditorSettings() {
                 {keys.map((k) => (
                   <div key={k} className="flex min-h-14 items-center gap-2 py-2">
                     <label className="flex flex-1 items-center justify-between gap-2 text-sm">
-                      {labels[k]}
+                      <span>
+                        {labels[k]}
+                        {k === 'parameterHints' && (
+                          <small className="block text-muted-foreground">Ctrl+Shift+Space to show on demand</small>
+                        )}
+                      </span>
                       {typeof values[k] === 'boolean'
                         ? <input type="checkbox" checked={Boolean(values[k])} className="size-4" onChange={(e) => change({ [k]: e.target.checked })} />
                         : <select className={select} value={String(values[k])}

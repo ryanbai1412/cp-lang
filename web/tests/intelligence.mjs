@@ -62,6 +62,15 @@ console.log("hover:", JSON.stringify((await hover.innerText()).split("\n")[0]));
 
 const fold = await coords("fold(");
 await page.mouse.move(0, 0);
+await hover.waitFor({ state: "hidden" });
+// Moving the pointer across an identifier just before typing shouldn't
+// bring up its docs under a stationary mouse after the hover delay.
+await page.mouse.move(fold.x, fold.y);
+await page.keyboard.type(" ");
+await page.waitForTimeout(1500);
+if (await hover.isVisible()) fail("a pending mouse hover opened after typing");
+await page.keyboard.press("Backspace");
+await page.mouse.move(0, 0);
 await page.mouse.move(fold.x, fold.y);
 await page
   .locator(".cm-tooltip-hover .cm-lsp-doc", {
@@ -220,14 +229,44 @@ const sig = page.locator(".cm-signature-help");
 await sig.waitFor({ timeout: 30000 }).catch(() => fail("no parameter hints after typing `twice(`"));
 if ((await sig.locator("b").innerText()) !== "x: Int") fail(`parameter hints for \`twice(\` don't bold \`x: Int\`: ${await sig.innerHTML()}`);
 console.log("parameter hints:", await sig.innerText());
+const quiet = async (why) => {
+  await page.waitForTimeout(400); // Past the signature debounce.
+  if (await sig.isVisible()) fail(`${why}: ${await sig.innerText()}`);
+};
 await page.keyboard.press("Escape");
 await sig.waitFor({ state: "hidden", timeout: 1000 });
 await page.keyboard.type("1");
+await quiet("typing the argument reopened a dismissed signature");
+await page.keyboard.press("Control+Shift+Space");
 await sig.filter({ hasText: "twice" }).waitFor({ timeout: 5000 });
 await page.keyboard.press("Backspace");
 await page.keyboard.press("Escape");
-await page.waitForTimeout(400); // Past the signature debounce, still in the same call.
-if (await sig.isVisible()) fail("a pending signature reopened after Escape");
+await quiet("a pending signature reopened after Escape");
+
+// A block struct's signature only says `struct State`, not what to pass.
+await page.keyboard.press("ControlOrMeta+A");
+await page.keyboard.insertText("struct State:\n    swaps: Bool\n    add: Int\nlet s = State(");
+await quiet("a bare struct label opened at the call");
+await page.keyboard.insertText("\n    false,\n    \n)");
+await page.keyboard.press("ArrowUp");
+await page.keyboard.press("End");
+await quiet("a bare struct label covers the previous argument");
+
+// Preserve parameter help at commas, not over a previous argument.
+await page.keyboard.press("ControlOrMeta+A");
+await page.keyboard.insertText("fn add(x: Int, y: Int) -> Int = x + y\nprint(add(1, ");
+await sig.locator("b").filter({ hasText: "y: Int" }).waitFor({ timeout: 5000 });
+await page.keyboard.insertText("\n    ");
+await quiet("parameter help covers the first argument on a new line");
+await page.keyboard.press("Control+Shift+Space");
+await sig.locator("b").filter({ hasText: "y: Int" }).waitFor({ timeout: 5000 });
+await page.keyboard.type("2");
+await quiet("parameter help stayed open over an expression");
+await page.keyboard.press("Control+Shift+Space");
+await sig.waitFor({ timeout: 5000 });
+await editor.blur();
+await quiet("parameter help stayed open after focus left the editor");
+await editor.focus();
 // A std function's hints list its named options, as the language server's do.
 await page.keyboard.press("ControlOrMeta+A");
 await page.keyboard.insertText("let a = [3, 1, 2]\nprint(a.sorted(");

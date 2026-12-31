@@ -39,6 +39,7 @@ import { beside, columns, row, withRow } from "./completion-row";
 import { type Card, fit, hoverCard } from "./hover-card";
 import { navigableCard } from "./card-navigation";
 import { completeMethod } from "./method-completion";
+import { parameterHints } from "./preferences";
 import { lspActions } from "./lsp-actions";
 
 type Position = { line: number; character: number };
@@ -252,7 +253,8 @@ const signatureField = StateField.define<Tooltip | null>({
   create: () => null,
   update(tip, tr) {
     for (const e of tr.effects) if (e.is(setSignature)) return e.value;
-    return tip && tr.docChanged ? { ...tip, pos: tr.changes.mapPos(tip.pos) } : tip;
+    if (tr.docChanged || tr.selection || tr.startState.facet(parameterHints) !== tr.state.facet(parameterHints)) return null;
+    return tip;
   },
   provide: (f) => showTooltip.from(f),
 });
@@ -526,7 +528,8 @@ export function intelligence(
     go,
   });
 
-  // Parameter hints while typing a call, from `textDocument/signatureHelp`.
+  // Request automatic help only at the start of an argument on this line.
+  // The server decides whether this is a call and which parameter applies.
   const signature = ViewPlugin.fromClass(
     class {
       timer = 0;
@@ -537,24 +540,26 @@ export function intelligence(
         ++this.asked;
       }
       update(u: ViewUpdate) {
-        if (!(u.docChanged || u.selectionSet) || !u.view.hasFocus) return;
+        const enabled = u.state.facet(parameterHints);
+        if (!(u.docChanged || u.selectionSet || u.focusChanged || enabled !== u.startState.facet(parameterHints))) return;
         this.cancel();
+        if (!enabled || !u.view.hasFocus || !(u.docChanged || u.selectionSet)) return;
+        const { doc, selection } = u.state;
+        const { head, empty } = selection.main;
+        if (!empty || selection.ranges.length !== 1) return;
+        const line = doc.lineAt(head);
+        if (!/[(,][ \t]*$/.test(line.text.slice(0, head - line.from))) return;
         this.timer = window.setTimeout(() => void this.refresh(), 150);
       }
       async refresh() {
         const view = this.view;
-        const ask = ++this.asked;
+        this.cancel();
+        const request = this.asked;
         const pos = view.state.selection.main.head;
-        const help = await view
-          .plugin(server)!
-          .doc.request<SignatureHelp>("textDocument/signatureHelp", {
-            position: toLsp(view, pos),
-          })
-          .catch(() => null);
-        if (ask !== this.asked || pos !== view.state.selection.main.head) return;
-        const tip: Tooltip | null = help?.signatures?.length
-          ? { pos, above: true, create: () => ({ dom: signatureDom(help) }) }
-          : null;
+        const help = await ask<SignatureHelp>(view, "textDocument/signatureHelp", pos);
+        if (request !== this.asked || !view.hasFocus) return;
+        if (!help?.signatures[help.activeSignature ?? 0]?.parameters?.length) return;
+        const tip = { pos, above: true, create: () => ({ dom: signatureDom(help) }) };
         view.dispatch({ effects: setSignature.of(tip) });
       }
       destroy() {
@@ -586,6 +591,8 @@ export function intelligence(
       }
     };
     update(u: ViewUpdate) {
+      // hideOnChange closes visible cards, but not a pending hover timer.
+      if (u.docChanged || u.selectionSet) hoverDismissed = true;
       if (hasHoverTooltips(u.startState) === hasHoverTooltips(u.state)) return;
       if (hasHoverTooltips(u.state)) this.view.dom.ownerDocument.addEventListener("keydown", this.key);
       else this.detach();
@@ -604,7 +611,18 @@ export function intelligence(
     EditorView.domEventObservers({ mousemove() { hoverDismissed = false; } }),
     editable ? autocompletion({ override: [complete], addToOptions: columns(inline), positionInfo: (_view, list, option, info, space) => beside(list, option, info, space) }) : [],
     editable ? Prec.highest(keymap.of([{ key: "Tab", run: acceptCompletion }])) : [],
-    editable ? [signatureField, signature] : [],
+    editable ? [
+      signatureField,
+      signature,
+      EditorView.focusChangeEffect.of((_, focused) => focused ? null : setSignature.of(null)),
+      Prec.highest(keymap.of([{
+        key: "Ctrl-Shift-Space",
+        run: (view) => {
+          void view.plugin(signature)?.refresh();
+          return true;
+        },
+      }])),
+    ] : [],
     actions.extension,
     keymap.of([
       {

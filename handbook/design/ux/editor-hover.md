@@ -388,7 +388,8 @@ program:
 | Move away | closes after 200 ms unless the pointer enters the card |
 | Ctrl+K Ctrl+I (VS Code's key) | opens the card for the name at the caret; focus moves into it |
 | Arrow keys / Tab inside the card | scroll, move between links; Esc returns to the editor |
-| Esc inside a call | dismiss signature help, hover and suggestions without moving the caret; a pending reply stays dismissed until the next edit or cursor move |
+| Esc inside a call | dismiss signature help, hover and suggestions without moving the caret; pending replies cannot reopen them |
+| Edit or move the caret | dismiss an unpinned hover, even during the opening delay; wait for fresh pointer movement before showing another |
 | Click a name in the card (a type, a Related chip) | the card *navigates* to that item, with a ← back arrow; the editor is untouched |
 | Click Docs ↗ | opens the entry in the docs side panel beside the editor (new tab with Ctrl/Cmd+click); the program is never navigated away from |
 | Click Source ↗ / F12 | go to definition (std opens read-only) |

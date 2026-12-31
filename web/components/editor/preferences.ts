@@ -1,6 +1,6 @@
 import { emacsStyleKeymap } from '@codemirror/commands';
 import { indentUnit } from '@codemirror/language';
-import { Compartment, EditorState, type Extension, Prec } from '@codemirror/state';
+import { Compartment, EditorState, type Extension, Facet, Prec } from '@codemirror/state';
 import { EditorView, keymap, lineNumbers } from '@codemirror/view';
 import { type Settings } from '@/lib/editor-settings';
 import { formatDocument, inlayHints } from './lsp-actions';
@@ -8,6 +8,7 @@ import { methodParentheses } from './method-completion';
 
 export const presentation = new Compartment();
 export const bindings = new Compartment();
+export const parameterHints = Facet.define<boolean, boolean>({ combine: (values) => values[0] ?? true });
 
 export function display(settings: Settings): Extension {
   return [
@@ -17,6 +18,7 @@ export function display(settings: Settings): Extension {
     settings.wrap ? EditorView.lineWrapping : [],
     settings.numbers ? lineNumbers() : [],
     inlayHints.of(settings.inlayHints),
+    parameterHints.of(settings.parameterHints),
     methodParentheses.of(settings.methodParentheses),
     settings.formatOnSave ? Prec.highest(keymap.of([{
       key: 'Mod-s',

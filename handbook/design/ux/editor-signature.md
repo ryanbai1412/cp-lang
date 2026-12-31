@@ -58,9 +58,9 @@ default, and that `until:` is the one for a single target. They never opened the
 2. **A named argument out of order**: `dijkstra(g, [(s, 0)], until: │`: `until` is bold though
    it is fourth; "stop once a vertex with until(v) is settled; e.g. `v => v == t`".
 3. **A lambda**: `xs.sort_by(│`: `key: T -> K` active, "what to sort by; e.g. `x => -x` for
-   descending, `p => (p.y, p.x)` for two keys", `here T = Int`. Inside the lambda
-   (`x => │`) the strip stays and says "return the key".
-4. **Nested calls**: `max(f(│), 3)` shows `f`'s strip; moving the caret after `)` shows
+   descending, `p => (p.y, p.x)` for two keys", `here T = Int`. The strip disappears
+   as soon as the contestant starts writing the lambda.
+4. **Nested calls**: `max(f(│), 3)` shows `f`'s strip; `max(f(x), │)` shows
    `max`'s. Always the innermost call containing the caret.
 5. **A constructor**: `Graph.directed(│`: "edges as `(u:, v:)` or `(u:, v:, w:)` records, or a
    table of them; e.g. `[(u: 0, v: 1, w: 5)]`".
@@ -79,10 +79,10 @@ default, and that `until:` is the one for a single target. They never opened the
 
 | Action | Result |
 |---|---|
-| Type `(` after a callable, or `,` inside a call | strip opens |
-| Ctrl+Shift+Space | opens it for the call around the caret |
-| Move the caret between arguments | the active parameter follows |
-| Type `name:` | the named parameter becomes active |
+| Start an argument after `(` or `,` on the same line | show the strip if there are parameters to show and Automatic parameter hints is on |
+| Ctrl+Shift+Space | request help inside the call, even with automatic hints off |
+| Start writing the expression, continue on a new line or leave the editor | clear the strip immediately, without waiting for a reply |
+| Ctrl+Shift+Space after `name:` | the named parameter becomes active |
 | `)` or Esc, or caret leaves the call | closes |
 | Completion opens | both show: completion below the line, the strip above |
 | Alt+↑/↓ | cycle signatures |
@@ -93,7 +93,8 @@ default, and that `until:` is the one for a single target. They never opened the
 | State | What shows |
 |---|---|
 | The callee didn't resolve | no strip (the diagnostic explains) |
-| Analysis running | the strip stays as it was; the active parameter follows the caret from syntax alone |
+| Analysis running | no stale strip from a previous argument |
+| The label has no parameters, e.g. `struct State` | no strip; the declaration is still available on hover |
 | A very long signature | parameters before the active one collapse to `…` |
 | Narrow window | meaning line wraps; the example moves to its own line |
 
@@ -128,7 +129,7 @@ default, and that `until:` is the one for a single target. They never opened the
 | **Indexing** | `dist[` | the same strip for an index: "expects `Node`; you have `Int` → `Node(i)`", which prevents the wrong-index-space error before it is written |
 | **Type arguments** | `read<`, `Mat<`, `Graph<` | the strip lists the type parameters with what each means and an example |
 | **Record and struct literals** | `Edge(` or `(u: …` | fields as parameters, with which remain |
-| **A long lambda argument** | the argument spans ten lines | the strip stays pinned at the top edge of the editor while the caret is inside the argument, and gets out of the way of completion |
+| **A long lambda argument** | the argument spans ten lines | no outer strip inside the body; a nested call gets its own strip |
 | **Wrong count or order** | too many arguments, or two swapped | the extra or mismatched argument is marked in the strip with the reason, live, before the error squiggle appears |
 | **Operators as arguments** | `step: ` | shows the accepted forms: `(+)`, `max`, a lambda |
 
