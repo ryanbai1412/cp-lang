@@ -1,0 +1,87 @@
+# Hand-written search queries for web/tests/search-quality.mjs: kind, query, and the pages
+# any of which is a right answer. task = how a contestant phrases the goal; typo = a slip or
+# spacing variant of a known name. Add a row for every query a polish walk saw miss.
+task	sort descending	/docs/ref/std/seq /docs/ref/std/list
+task	sort by second element	/docs/ref/std/seq /docs/ref/std/list
+task	reverse a list	/docs/ref/std/seq /docs/ref/std/list
+task	remove duplicates	/docs/ref/std/seq /docs/ref/std/list
+task	count occurrences	/docs/ref/std/hashmap /docs/guides/recipes
+task	frequency table	/docs/ref/std/hashmap
+task	priority queue	/docs/ref/std/heap
+task	min heap	/docs/ref/std/heap
+task	multiset	/docs/ref/std/bag
+task	ordered set	/docs/ref/std/bag
+task	first element not less than x	/docs/ref/std/search /docs/ref/std/bag
+task	binary search on the answer	/docs/ref/std/search
+task	prefix sum	/docs/ref/std/prefix
+task	2d prefix sum	/docs/ref/std/prefix
+task	difference array	/docs/ref/std/prefix
+task	range minimum query	/docs/ref/std/sparse /docs/ref/std/segtree
+task	range sum point update	/docs/ref/std/fenwick /docs/ref/std/segtree
+task	range add range sum	/docs/ref/std/lazy
+task	connected components	/docs/ref/std/dsu /docs/ref/std/graph
+task	shortest path	/docs/ref/std/graph
+task	shortest path with negative edges	/docs/ref/std/graph
+task	all pairs shortest path	/docs/ref/std/graph
+task	detect a cycle	/docs/ref/std/graph
+task	topological sort	/docs/ref/std/graph /docs/guides/recipes
+task	bipartite check	/docs/ref/std/graph
+task	grid bfs	/docs/ref/std/grid /docs/ref/std/graph /docs/guides/recipes
+task	grid neighbors	/docs/ref/std/grid
+task	tree depth	/docs/ref/std/tree
+task	subtree size	/docs/ref/std/tree
+task	lowest common ancestor	/docs/ref/std/tree
+task	kth ancestor	/docs/ref/std/tree
+task	tree diameter	/docs/ref/std/tree
+task	modular inverse	/docs/ref/std/mod
+task	modular exponentiation	/docs/ref/std/mod /docs/ref/std/math
+task	power mod	/docs/ref/std/mod /docs/ref/std/math
+task	n choose k mod p	/docs/ref/std/mod
+task	factorial mod	/docs/ref/std/mod
+task	gcd	/docs/ref/std/math
+task	lcm	/docs/ref/std/math
+task	is prime	/docs/ref/std/math
+task	prime sieve	/docs/ref/std/math
+task	divisors of n	/docs/ref/std/math
+task	integer square root	/docs/ref/std/math
+task	string matching	/docs/ref/std/strings
+task	longest palindrome substring	/docs/ref/std/strings
+task	suffix array	/docs/ref/std/strings
+task	string hashing	/docs/ref/std/strings
+task	longest increasing subsequence	/docs/ref/std/seq /docs/ref/std/dp
+task	sliding window maximum	/docs/ref/std/window
+task	next greater element	/docs/ref/std/seq /docs/ref/std/window
+task	coordinate compression	/docs/ref/std/seq
+task	maximum flow	/docs/ref/std/flow
+task	bipartite matching	/docs/ref/std/flow /docs/ref/std/graph
+task	min cost flow	/docs/ref/std/flow
+task	convex hull	/docs/ref/std/geometry
+task	matrix exponentiation	/docs/ref/std/matrix
+task	bitmask subsets	/docs/ref/std/subset /docs/ref/std/bitset
+task	read an array	/docs/ref/std/read /docs/ref/std/io
+task	read a grid	/docs/ref/std/read /docs/ref/std/io /docs/ref/std/grid
+task	print with spaces	/docs/ref/std/show /docs/ref/std/io
+task	random number	/docs/ref/std/rand
+task	deque	/docs/ref/std/deque
+task	hash map	/docs/ref/std/hashmap
+task	memoization	/docs/guides/testing /docs/ref/std/memo
+typo	dijkstar	/docs/ref/std/graph
+typo	djikstra	/docs/ref/std/graph
+typo	fenwik	/docs/ref/std/fenwick
+typo	segement tree	/docs/ref/std/segtree
+typo	priorty queue	/docs/ref/std/heap
+typo	topologcal sort	/docs/ref/std/graph
+typo	kruskall	/docs/ref/std/graph
+typo	binery search	/docs/ref/std/search
+typo	lower bound	/docs/ref/std/search /docs/ref/std/bag
+typo	lowerbound	/docs/ref/std/search /docs/ref/std/bag
+typo	unordered map	/docs/ref/std/hashmap
+typo	defaultdict	/docs/ref/std/hashmap
+typo	bisect left	/docs/ref/std/search /docs/ref/std/bag
+typo	counter	/docs/ref/std/hashmap
+typo	minheap	/docs/ref/std/heap
+typo	disjoint set union	/docs/ref/std/dsu
+typo	prefixsum	/docs/ref/std/prefix
+typo	sparsetable	/docs/ref/std/sparse
+typo	modinv	/docs/ref/std/mod
+typo	next permutation	/docs/ref/std/seq

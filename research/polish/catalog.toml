@@ -33,7 +33,7 @@ id = "find-any-std-name"
 surface = "search"
 goal = "Search any std item by its name, or by the C++/Python name spec/lib/inventory.md gives it, and land on its page"
 start = "/docs"
-done = "web/tests/search-quality.mjs holds its floors (top-1 and top-5, per kind)"
+done = "web/tests/search-quality.mjs holds its floors (top-1, top-3 and top-5, per kind: names, aliases, task phrasings and typos)"
 budget_min = 1
 check = "web/tests/search-quality.mjs"
 

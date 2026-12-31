@@ -26,6 +26,11 @@ for (const m of doc.modules) {
     if (item.public && /^[A-Za-z]\w*$/.test(item.name)) want(item.name, page, 'name');
   }
 }
+for (const line of readFileSync(new URL('search-golden.tsv', import.meta.url), 'utf8').split('\n')) {
+  if (!line.trim() || line.startsWith('#')) continue;
+  const [kind, query, pages] = line.split('\t');
+  for (const page of pages.split(' ')) want(query, page, kind);
+}
 
 const TOP = 5;
 const scores = {};
@@ -34,22 +39,29 @@ for (const { query, pages, kind } of queries.values()) {
   const got = await client.search(query);
   const ranked = [...new Set((got ?? []).map((r) => r.url.split('#')[0]))].slice(0, TOP);
   const rank = ranked.findIndex((p) => pages.has(p));
-  const s = (scores[kind] ??= { queries: 0, top1: 0, top5: 0 });
+  const s = (scores[kind] ??= { queries: 0, top1: 0, top3: 0, top5: 0 });
   s.queries++;
   if (rank === 0) s.top1++;
+  if (rank >= 0 && rank < 3) s.top3++;
   if (rank >= 0) s.top5++;
   else misses.push({ kind, query, want: [...pages], got: ranked });
 }
 for (const [kind, s] of Object.entries(scores)) {
   const pct = (n) => `${((100 * n) / s.queries).toFixed(1)}%`;
-  console.log(`search-quality: ${kind}: ${s.queries} queries, top-1 ${pct(s.top1)}, top-${TOP} ${pct(s.top5)}`);
+  console.log(`search-quality: ${kind}: ${s.queries} queries, top-1 ${pct(s.top1)}, top-3 ${pct(s.top3)}, top-${TOP} ${pct(s.top5)}`);
 }
 // The floor each score holds; raise it as ranking improves, never lower it.
-const FLOOR = { name: { top1: 96, top5: 100 }, alias: { top1: 99, top5: 100 } };
+const FLOOR = {
+  name: { top1: 96, top3: 99, top5: 100 },
+  alias: { top1: 99, top3: 100, top5: 100 },
+  task: { top1: 48, top3: 85, top5: 90 },
+  typo: { top1: 60, top3: 75, top5: 75 },
+};
 let low = 0;
 for (const [kind, f] of Object.entries(FLOOR)) {
   const s = scores[kind];
-  for (const [k, n] of [['top1', s.top1], [`top5`, s.top5]]) {
+  for (const k of ['top1', 'top3', 'top5'].filter((k) => k in f)) {
+    const n = s[k];
     if ((100 * n) / s.queries < f[k]) {
       console.error(`search-quality: ${kind} ${k} fell below its floor of ${f[k]}%`);
       low++;

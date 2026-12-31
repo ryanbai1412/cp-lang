@@ -142,10 +142,11 @@ mod tests {
                 .all(|r| !r.from.is_empty() && !r.spellings.is_empty()),
             "{rows:?}"
         );
-        assert_eq!(aliases("first_ge"), ["lower_bound", "bisect_left"]);
+        assert_eq!(aliases("first_ge")[..2], ["lower_bound", "bisect_left"]);
+        assert!(aliases("first_ge").contains(&"binary search".to_string()));
         assert!(aliases("bsearch").contains(&"partition_point".to_string()));
         assert!(aliases("Heap").contains(&"priority_queue".to_string()));
-        assert_eq!(aliases("first_gt"), ["upper_bound", "bisect_right"]);
+        assert_eq!(aliases("first_gt")[..2], ["upper_bound", "bisect_right"]);
         assert!(aliases("HashMap").is_empty() || !aliases("HashMap").contains(&"HashMap".into()));
     }
 

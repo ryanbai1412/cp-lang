@@ -212,7 +212,7 @@ budget_s = 600
 reqs = []
 cmd = "cargo build -q --release -p cpl-cli && pnpm --filter cp-lang-web build && node web/tests/search-quality.mjs"
 ci = "node web/tests/search-quality.mjs"
-files = ["web/tests/search-quality.mjs", "web/lib/search-client.ts", "web/app/api/search/route.ts"]
+files = ["web/tests/search-quality.mjs", "web/tests/search-golden.tsv", "spec/lib/inventory.md", "web/lib/search-client.ts", "web/app/api/search/route.ts"]
 
 [[suite]]
 id = "cpl-fmt.std-clean"

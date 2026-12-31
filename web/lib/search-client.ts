@@ -40,7 +40,11 @@ export function searchClient(fetchIndex: () => Promise<unknown> = async () => (a
     async search(query: string): Promise<Result[]> {
       if (!query.trim()) return [];
       const d = await open();
-      const found = await search(d, { term: query, properties: ['content'], limit: 2000 });
+      // A word the index has never seen is a typo (`dijkstar`, `fenwik`): search again letting
+      // each word be an edit or two away, more for a longer word.
+      const exact = { term: query, properties: ['content'] as ['content'], limit: 2000 };
+      const longest = Math.max(0, ...(await unseen(d, query)).map((w) => w.length));
+      const found = await search(d, longest ? { ...exact, tolerance: longest >= 7 ? 2 : 1 } : exact);
       const name = plain(query);
       // A page that defines the query (a heading spelling it, or an item's Elsewhere row listing
       // it) outranks one that only mentions it; a heading containing it comes next. The defining
@@ -67,6 +71,14 @@ export function searchClient(fetchIndex: () => Promise<unknown> = async () => (a
       });
     },
   };
+}
+
+/** The query's words of four letters or more that no indexed document contains. */
+const count = search as unknown as (d: unknown, params: object) => Promise<{ count: number }>;
+async function unseen(d: ReturnType<typeof create>, query: string): Promise<string[]> {
+  const words = tokenizer.tokenize(query).filter((w) => w.length >= 4);
+  const counts = await Promise.all(words.map(async (w) => (await count(d, { term: w, properties: ['content'], limit: 1, exact: true })).count));
+  return words.filter((_, i) => counts[i] === 0);
 }
 
 /** Lower case, no backticks, `_` and `-` as spaces: `z_function` reads as `z function`. */

@@ -38,6 +38,7 @@ spelling names something std doesn't document.
 | Python | `reversed` | `a.rev` |
 | Python | `sum`, `min`, `max`, `any`, `all` | `a.sum()`, `a.min()`, `a.max()`, `a.any(p)`, `a.all(p)` |
 | Python | `enumerate` | `a.items` |
+| Python | `defaultdict` | `HashMap` |
 | Python | `zip` | `zip(a, b)` |
 | Python | `pow(a, b, m)` | `pow(a, b)` over `Mod` |
 | Python | `math.comb` | `choose(n, k)` |
@@ -109,7 +110,9 @@ for any of these finds the std item on the right.
 | Algorithm | `hungarian`, `hungarian algorithm`, `assignment problem` | `min_weight_matching(w)` |
 | Algorithm | `union find`, `disjoint set union`, `disjoint set` | `Dsu` |
 | Algorithm | `segment tree`, `range query`, `point update` | `SegTree` |
-| Algorithm | `lazy segment tree`, `lazy propagation`, `range update` | `SegTree(op, a, act: f)` |
+| Algorithm | `lazy segment tree`, `lazy propagation`, `range update`, `range add`, `range assign` | `SegTree(op, a, act: f)` |
+| Algorithm | `remove duplicates`, `unique elements` | `a.dedup()`, `a.distinct()` |
+| Algorithm | `frequency table`, `count occurrences`, `histogram` | `Counter`, `xs.tally()` |
 | Algorithm | `binary indexed tree`, `bit`, `fenwick tree` | `Fenwick` |
 | Algorithm | `sparse table`, `rmq`, `range minimum query` | `SparseTable` |
 | Algorithm | `lca`, `lowest common ancestor` | `LcaTable` |

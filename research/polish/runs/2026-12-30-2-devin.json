@@ -143,6 +143,45 @@
    "evidence": "/docs search: mst -> guides/stdlib only; toposort, hld, ncr -> nothing; segment tree -> std/persistent",
    "status": "fixed",
    "fix": "spec/lib/inventory.md gains an algorithm-name table, so each name is an alias web/tests/search-quality.mjs scores; search splits snake_case and ranks the page defining the query (heading or Elsewhere row) first"
+  },
+  {
+   "id": "search-typos-find-nothing",
+   "surface": "search",
+   "cause": "find",
+   "kind": "workaround",
+   "summary": "a one-letter slip in a std or algorithm name (dijkstar, fenwik, kruskall) finds nothing",
+   "evidence": "web/tests/search-golden.tsv typo rows: 3 of 15 first, 7 of 15 in the top 5",
+   "status": "fixed",
+   "fix": "search retries with an edit or two of tolerance when a query word appears in no document; typo rows now 9 of 15 first, scored by web/tests/search-quality.mjs"
+  },
+  {
+   "id": "search-task-phrasing",
+   "surface": "search",
+   "cause": "find",
+   "kind": "hesitation",
+   "summary": "a goal phrased as a task (remove duplicates, frequency table, range add range sum) ranks prose or a neighbouring module first",
+   "evidence": "web/tests/search-golden.tsv task rows: 17 of 37 first",
+   "status": "open",
+   "fix": "task phrasings join spec/lib/inventory.md's algorithm table as aliases; first element not less than x still misses"
+  },
+  {
+   "id": "memo-documented-under-testing",
+   "surface": "learn",
+   "cause": "find",
+   "kind": "hesitation",
+   "summary": "@memo is explained in the Testing guide, where nobody looking for memoized DP would look",
+   "evidence": "web/content/docs/guides/testing.mdx: ## Memoization with @memo",
+   "status": "open"
+  },
+  {
+   "id": "no-recipes",
+   "surface": "learn",
+   "cause": "missing",
+   "kind": "workaround",
+   "summary": "no page answers how to build a grid graph or report a topological-sort cycle; reference pages describe one item each",
+   "evidence": "search 'grid bfs' lands on std/grid's module intro",
+   "status": "fixed",
+   "fix": "guides/recipes: whole programs the gate runs on their input; search-tasks rows for grid bfs and topo with a cycle check"
   }
  ]
 }

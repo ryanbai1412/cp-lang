@@ -17,7 +17,7 @@ const tasks = [
   ['grid bfs', ['/docs/guides/recipes', '/docs/ref/std/grid', '/docs/ref/std/graph']],
   ['topological sort with cycle check', ['/docs/guides/recipes', '/docs/ref/std/graph']],
   ['lowest common ancestor', ['/docs/ref/std/tree', '/docs/ref/lib/graphs-trees']],
-  ['modular inverse', ['/docs/ref/std/mod', '/docs/ref/lib/math']],
+  ['modular inverse', ['/docs/ref/std/mod', '/docs/ref/std/math', '/docs/ref/lib/math']],
   ['polynomial multiplication', ['/docs/ref/std/ntt', '/docs/ref/std/poly', '/docs/ref/lib/math']],
   ['priority queue', ['/docs/ref/std/heap', '/docs/ref/lib/containers']],
   ['sliding window maximum', ['/docs/ref/std/window', '/docs/ref/std/deque', '/docs/ref/lib/sequence-patterns', '/docs/ref/lib/ops-ranges']],
