@@ -1,14 +1,8 @@
 name: setup-rust
-description: >
-  The one Rust setup every workflow uses (ci/R38): the pinned toolchain,
-  just, the cargo registry cache, and, with `target`, main's target/ restored and
-  re-stamped by scripts/ci-mtime.sh so cargo rebuilds only what changed.
+description: Install the pinned toolchain and just, sharing Cargo downloads and dependency builds.
 inputs:
-  target:
-    description: "Restore main's target/ for this profile (dev, clippy, release); empty caches target/ with rust-cache instead"
-    default: ""
   shared-key:
-    description: rust-cache shared-key, for jobs without `target`
+    description: rust-cache shared-key for jobs that reuse the same dependencies
     default: ""
   key:
     description: rust-cache key
@@ -39,20 +33,6 @@ runs:
     - uses: Swatinem/rust-cache@v2
       if: inputs.cache == 'true'
       with:
-        cache-targets: ${{ inputs.target == '' }}
         shared-key: ${{ inputs.shared-key }}
         key: ${{ inputs.key }}
         save-if: ${{ inputs.save-if }}
-    - name: Restore target/ (${{ inputs.target }})
-      if: inputs.target != ''
-      uses: actions/cache/restore@v4
-      with:
-        path: target
-        key: ${{ env.TARGET_KEY }}-${{ inputs.target }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ github.run_id }}
-        restore-keys: |
-          ${{ env.TARGET_KEY }}-${{ inputs.target }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-
-          ${{ env.TARGET_KEY }}-${{ inputs.target }}-
-    - name: Reuse unchanged build outputs
-      if: inputs.target != ''
-      shell: bash
-      run: scripts/ci-mtime.sh

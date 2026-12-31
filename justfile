@@ -25,10 +25,6 @@ workflow-lint:
 test *args:
     cargo nextest run --workspace {{args}}
 
-# Before a job stamps target/.ci-sha: drop the fingerprints of changed crates it didn't rebuild (CI: ci.yml).
-ci-prune-target:
-    bash scripts/ci-prune-target.sh
-
 # Install local git pre-commit and commit-msg hooks.
 hooks:
     scripts/install-hooks.sh
@@ -81,4 +77,3 @@ land:
 # Run the scripts' own tests.
 script-tests:
     uv run python -m unittest scripts/test_*.py
-

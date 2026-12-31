@@ -3,6 +3,7 @@
 import importlib.util
 import os
 import stat
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -27,6 +28,30 @@ class CasesTest(unittest.TestCase):
         self.addCleanup(__import__("shutil").rmtree, self.tmp, True)
         self.binary = MOD.binary
         self.addCleanup(setattr, MOD, "binary", self.binary)
+
+    def test_base_comparison_only_credits_reproduced_findings(self):
+        self.addCleanup(setattr, MOD, "ROOT", MOD.ROOT)
+        MOD.ROOT = str(self.tmp)
+        env = {key: val for key, val in os.environ.items() if not key.startswith("GIT_")}
+        env.update(GIT_AUTHOR_NAME="fixture", GIT_AUTHOR_EMAIL="test@example.org",
+                   GIT_COMMITTER_NAME="fixture", GIT_COMMITTER_EMAIL="test@example.org")
+        subprocess.run(["git", "init", "-q", self.tmp], check=True, env=env)
+        subprocess.run(["git", "commit", "-qm", "base", "--allow-empty"], cwd=self.tmp, check=True, env=env)
+        found = ["check old rejected", "check new rejected"]
+
+        def rerun(cmd, cwd, env, **kwargs):
+            self.assertEqual(Path(env["CPL_STD_DIR"]), cwd / "std")
+            self.assertTrue((cwd / ".git").exists())
+            if cmd[0] == "cargo":
+                return subprocess.CompletedProcess(cmd, 0)
+            self.assertEqual(cmd[3:5], ["new", "old"])
+            return subprocess.CompletedProcess(cmd, 1, "check old rejected\ncheck unrelated rejected\n")
+
+        self.assertEqual(MOD.base_findings(found, ["check"], "HEAD", "cpl", rerun), {found[0]})
+        failure = subprocess.CompletedProcess([], 2, "", "build failed")
+        self.assertFalse(MOD.base_findings(found, ["check"], "HEAD", "cpl", lambda *a, **kw: failure))
+        trees = subprocess.check_output(["git", "worktree", "list", "--porcelain"], cwd=self.tmp, env=env)
+        self.assertEqual(trees.count(b"worktree "), 1)
 
     def package(self, tests, gen=None, interactor=None):
         d = self.tmp / "p1"

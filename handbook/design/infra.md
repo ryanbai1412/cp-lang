@@ -23,8 +23,7 @@ be good at is its charter, `handbook/domains/infra.md`; the rules are in
    `cargo xtask arch --base origin/main` and pushes. It runs no test, so it
    takes seconds, and refuses a dirty tree.
 3. **CI.** Each push to main runs `ci.yml` (blocking, at most 10 min: arch,
-   fmt and clippy, fast tests, conformance), restoring a `target/` cache
-   that `scripts/ci-mtime.sh` makes reusable by backdating unchanged files.
+   fmt and clippy, fast tests, conformance). Jobs share Cargo dependency caches.
    `nightly.yml` runs the slow suites of `tests/suites.toml`.
 4. **After CI.** Per-commit status, culprit naming and the stall alert are
    **missing**: their workflows went with the old pipeline. A red is bisected

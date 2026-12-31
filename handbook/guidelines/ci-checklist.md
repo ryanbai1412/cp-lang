@@ -270,16 +270,9 @@ cargo nextest run -p cpl-check"` passes.
 
 ### ci/R32
 
-A cached `target/` records the commit it was built at (`target/.ci-sha`) only
-when the job that built it passed; a red job saves it with the base it
-restored.
-*Why:* `scripts/ci-mtime.sh` back-dates every file unchanged since that
-commit, so cargo trusts the artifacts. A job that failed before compiling a
-changed crate, saved as built at HEAD, made every later run reuse a stale
-`cpl-lint` build script and fail on a `lint.toml` key main already accepted.
-*Example:* the clippy gate fails at check; its cache is saved with the old
-`.ci-sha`, and the next run rebuilds what changed since then.
-*Enforced by:* `scripts/test_workflows.py` (suite `workflows`, nightly).
+Use Cargo's dependency cache. Let Cargo check source freshness against the
+checkout. Backdating source files can cause a failed build to leave stale artifacts
+for a later job.
 
 ### ci/R33
 
@@ -361,16 +354,9 @@ job fails `test_the_workspace_tests_compile_once`.
 
 ### ci/R38
 
-Every workflow sets Rust up through `.github/actions/setup-rust`: the pinned
-toolchain, the cargo caches and, with `target:`, the target/ that ci.yml
-saves under `TARGET_KEY: target-ci-v2`, re-stamped by `scripts/ci-mtime.sh`.
-*Why:* 20 hand-copied setups had drifted: ci-slow and culprit still
-restored `target-ci-v1`, which nothing has saved since the key moved to v2,
-so both rebuilt the workspace from scratch.
-*Example:* a job that runs `rustup toolchain install` itself, or a
-`TARGET_KEY: target-ci-v1`, fails
-`test_every_workflow_sets_rust_up_through_one_action`.
-*Enforced by:* `scripts/test_workflows.py` (suite `workflows`, nightly).
+Use `.github/actions/setup-rust` for the pinned toolchain and Cargo caches.
+Nightly readers share the main dependency cache for the relevant profile.
+`scripts/test_workflows.py` checks for duplicate setup or obsolete cache keys.
 
 ### ci/R39
 
@@ -387,19 +373,9 @@ slices.
 
 ### ci/R40
 
-The commit tier refuses only the reds a change brings: when its nextest
-fails, `scripts/new_reds.py` reruns each failing test at the base (cached
-per base tree) and refuses only a test that passes there. A test red at the
-base too prints `pre-existing red, owner <lane>` and goes to main's culprit
-job.
-*Why:* Perf C's fix for 12 of 16 differential shards, and the compiler and
-wasm lanes' cuts, were refused for 4 tests already red on clean main; a red
-main then blocked the very fixes that would turn it green. Nothing is
-skipped: every test still runs, and a new red still refuses.
-*Example:* with `cpl-codegen tests::only_the_runtime_a_program_uses_is_written`
-red on main, an interp-only cut lands and names it as pre-existing.
-*Enforced by:* `scripts/new_reds.py`, which `cargo xtask cases` and
-`scripts/corpus.py` run; its test is **missing**.
+Corpus verification with `--base` discounts only identical findings reproduced
+on that revision in an isolated worktree. A build or infrastructure failure
+leaves all findings actionable. See `scripts/test_corpus_cases.py`.
 
 ### ci/R41
 
