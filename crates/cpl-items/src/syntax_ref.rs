@@ -54,9 +54,10 @@ pub fn ast_of<N: AstNode>(bodies: &dyn Bodies, at: Option<&NodeRef>) -> Option<N
 }
 
 /// The trees of the items whose consts and aliases `Decls` reads while it builds: a bridge to
-/// the `item` query, never persisted, deleted with `Decls` (items.md I7).
+/// the `item` query, deleted with `Decls` (items.md I7). Written as each item's text and read
+/// back with `parse_item` (std-artifact.md d2), so a library's artifact holds no tree.
 #[derive(Clone, Default)]
-pub(crate) struct Syntax(Arc<BTreeMap<ItemId, SyntaxNode>>);
+pub struct Syntax(Arc<BTreeMap<ItemId, SyntaxNode>>);
 
 /// Equal when each item's tree has the same text and shape: a tree parsed again is the same.
 impl PartialEq for Syntax {
@@ -89,5 +90,41 @@ impl Syntax {
             Arc::make_mut(&mut s.0).extend(p.0.iter().map(|(i, n)| (i.clone(), n.clone())));
         }
         s
+    }
+}
+
+cpl_persist::__if_encode! {
+    impl cpl_persist::Encode for Syntax {
+        fn encode(&self, cx: &mut cpl_persist::EncodeCx) {
+            cx.sequence(self.0.len(), |cx| {
+                for (item, root) in self.0.iter() {
+                    cpl_persist::Encode::encode(item, cx);
+                    let text = root.text();
+                    cx.str(&text);
+                    cx.heap(text.len() as u64);
+                }
+            });
+        }
+    }
+}
+
+impl cpl_persist::Decode for Syntax {
+    fn decode(cx: &mut cpl_persist::DecodeCx<'_>) -> Result<Self, cpl_persist::Bad> {
+        cx.sequence(|cx, n| {
+            let mut items = BTreeMap::new();
+            for _ in 0..n {
+                let item = <ItemId as cpl_persist::Decode>::decode(cx)?;
+                if items.last_key_value().is_some_and(|(l, _)| *l >= item) {
+                    return Err(cx.bad("items not strictly ascending"));
+                }
+                let text = cx.str()?;
+                cx.heap(text.len() as u64);
+                let Some(green) = cpl_syntax::parse_item(text) else {
+                    return Err(cx.bad("an item's text does not parse alone"));
+                };
+                items.insert(item, SyntaxNode::new_root(green));
+            }
+            Ok(Syntax(Arc::new(items)))
+        })
     }
 }

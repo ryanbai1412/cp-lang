@@ -175,4 +175,5 @@ fn every_std_row_reads_back_as_written() {
     trip(d.aliases.iter().cloned());
     trip(d.top_ranges.iter().cloned());
     trip(d.top_values.iter().cloned());
+    assert_eq!(trip(std::iter::once(d.syntax.clone())), 1);
 }

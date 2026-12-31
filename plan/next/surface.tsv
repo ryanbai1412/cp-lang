@@ -775,6 +775,7 @@ crates/cpl-items/src/syntax_ref.rs	fn ast_at
 crates/cpl-items/src/syntax_ref.rs	fn ast_of
 crates/cpl-items/src/syntax_ref.rs	fn cast
 crates/cpl-items/src/syntax_ref.rs	fn node_in
+crates/cpl-items/src/syntax_ref.rs	struct Syntax
 crates/cpl-items/src/synth.rs	fn jagged
 crates/cpl-items/src/synth.rs	use body::SynthBody
 crates/cpl-items/src/synth.rs	use memo::{memo_clear_name, memo_key}

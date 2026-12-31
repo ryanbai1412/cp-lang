@@ -598,7 +598,7 @@ pub struct Absent {
 
 #[derive(Default, Clone, PartialEq)]
 pub struct Decls {
-    pub(crate) syntax: Syntax,
+    pub syntax: Syntax,
     pub fns: Keyed<FnId, FnDecl>,
     /// The fns each item writes, so a per-item query finds them: a struct's item holds its
     /// methods, and `FnDecl::item` is the way back.
