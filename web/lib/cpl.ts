@@ -55,14 +55,19 @@ let running: { cancel(): void } | null = null;
  * rejects it with kind "cancelled".
  */
 export async function run(source: string, stdin = '', limits?: Limits): Promise<RunResult> {
-  const r = (await loadShim()).run(source, stdin, limits);
+  return settle((await loadShim()).run(source, stdin, limits), RUN_MS);
+}
+
+/** `r`'s result, cancelled after `ms` if given; `r` is the job `stop()` cancels until then. */
+async function settle<T>(r: { result: Promise<T>; cancel(): void }, ms?: number): Promise<T> {
   running = r;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
+    if (ms === undefined) return;
     timer = setTimeout(() => {
       r.cancel();
-      reject(Object.assign(new Error(`cpl: the program ran for over ${RUN_MS / 1000} s in the browser and was stopped`), { kind: 'timeout' }));
-    }, RUN_MS);
+      reject(Object.assign(new Error(`cpl: the program ran for over ${ms / 1000} s in the browser and was stopped`), { kind: 'timeout' }));
+    }, ms);
   });
   try {
     const result = await Promise.race([r.result, timeout]);
@@ -81,34 +86,11 @@ export async function run(source: string, stdin = '', limits?: Limits): Promise<
 }
 
 /**
- * The C++ a judge takes for `source` (lsp.md 9 `cpl/build`), built on the run worker.
- * `stop()` cancels it like a run.
+ * The C++ a judge takes for `source` (lsp.md 9 `cpl/build`), built on the run worker, with its
+ * size against the source limit. `stop()` cancels it like a run.
  */
 export async function build(source: string): Promise<BuildResult> {
-  const r = (await loadShim()).build(source);
-  running = r;
-  try {
-    const result = await r.result;
-    state = 'ready';
-    return result;
-  } catch (e) {
-    if ((e as { kind?: string }).kind === 'load') {
-      state = 'failed';
-      throw loadError((e as Error).message);
-    }
-    throw e;
-  } finally {
-    if (running === r) running = null;
-  }
-}
-
-/** The source limit every judge takes (decision 762): a build over it fails, one over `SOURCE_WARN` warns. */
-export const SOURCE_LIMIT = 32 * 1024;
-export const SOURCE_WARN = SOURCE_LIMIT / 2;
-
-/** Where C++ of `bytes` stands against the source limit. */
-export function fit(bytes: number): 'fits' | 'warn' | 'over' {
-  return bytes > SOURCE_LIMIT ? 'over' : bytes > SOURCE_WARN ? 'warn' : 'fits';
+  return settle((await loadShim()).build(source));
 }
 
 /** Cancels the run in progress, if any, terminating its worker. */

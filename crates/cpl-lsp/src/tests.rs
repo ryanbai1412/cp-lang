@@ -295,6 +295,28 @@ fn a_build_answers_the_cpp_and_its_size() {
     let cpp = r.at(&["result", "cpp"]).as_str().unwrap();
     assert!(cpp.contains("int main("));
     assert_eq!(r.at(&["result", "bytes"]).as_i64(), Some(cpp.len() as i64));
+    assert_eq!(r.at(&["result", "limit"]).as_i64(), Some(32 * 1024));
+    let fit = match cpp.len() {
+        n if n > 32 * 1024 => "over",
+        n if n > 16 * 1024 => "warn",
+        _ => "fits",
+    };
+    assert_eq!(r.at(&["result", "fit"]).as_str(), Some(fit));
+}
+
+#[test]
+fn a_build_for_a_judge_cpl_does_not_know_is_refused() {
+    let mut s = runner();
+    open(&mut s, "// judge: nowhere\nprint(1)\n");
+    drain(&mut s);
+    let m = r#"{"jsonrpc":"2.0","id":9,"method":"cpl/build","params":{"textDocument":{"uri":"untitled:a"}}}"#;
+    s.handle(&msg(m));
+    let out = drain(&mut s);
+    let r = out
+        .iter()
+        .find(|m| m.at(&["id"]).as_i64() == Some(9))
+        .unwrap();
+    assert_eq!(r.at(&["error", "code"]).as_i64(), Some(-32602));
 }
 
 #[test]

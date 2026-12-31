@@ -120,7 +120,9 @@ Root causes:
 - Assembly is the one global step: which glue to print, the renaming to short names
   (by use count, avoiding keywords and include names) over the token streams, and the style.
   `Readable` and `Compact` come from the same tokens, so choosing costs one flag.
-- Compact only above the warn line (16 KB), the source header dropped last (decision 271).
+- Judge C++ is always compact; `Readable` is for debugging (`cpl-dev --cpp`). The CP Lang
+  source heads every judge file and is never dropped: judges forbid obfuscated code, and the
+  source is what shows it is not (decision 804, replacing 271).
 - Test: a differential — readable and compact C++ of every `--cxx` case give the same output.
 
 ## 4. Order, with expected effect
@@ -166,5 +168,5 @@ before committing to S6/S7.
 
 ## 7. Review answers (2026-12-30)
 
-- Q1: compact only above 16 KB (decision 271). Q2: merging in `size(job)`, last.
-- Q3: keep the source header while it fits. Q4: inlining rule is "never grows the IR".
+- Q1: always compact; the source header always stays (decision 804). Q2: merging in `size(job)`, last.
+- Q3: the source header always stays and counts toward the limit. Q4: inlining rule is "never grows the IR".

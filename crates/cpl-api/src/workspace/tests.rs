@@ -1837,3 +1837,29 @@ fn completion_offers_a_std_name_outside_the_view_with_its_use_line() {
         (0, "use std.graph.{odd_cycle}\n")
     );
 }
+
+#[test]
+fn a_judge_build_keeps_no_check_and_prints_the_same_bytes_each_time() {
+    let mut ws = Workspace::closed();
+    let f = set(&mut ws, "let n: Int = read()\nprint(10 / n)\n");
+    let s = ws.snapshot();
+    let generic = crate::judge_of("print(1)\n").unwrap();
+    let judge = s.emit_cpp(&f, &generic).unwrap().unwrap();
+    let checked = s.program(&f).unwrap().unwrap().program.cpp();
+    assert!(
+        judge.text.len() < checked.len(),
+        "checks off, the C++ is smaller: {} vs {}",
+        judge.text.len(),
+        checked.len()
+    );
+    let again = ws.snapshot().emit_cpp(&f, &generic).unwrap().unwrap();
+    assert_eq!(
+        judge.text, again.text,
+        "the same program prints the same C++"
+    );
+    assert_eq!(judge.limit, 32 * 1024);
+    assert_eq!(
+        crate::judge_of("// judge: nowhere\n").err().unwrap(),
+        "no judge is called `nowhere`"
+    );
+}

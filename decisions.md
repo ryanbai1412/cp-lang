@@ -6481,6 +6481,8 @@ constants and the `exit(3)` in the C++ runtime, and the sentence in
 
 ## 271. Fitting 32 KB minifies the C++ before it drops the source header (perf-3) (2026-11-22)
 
+Superseded by 804: the header is never dropped.
+
 - **Decision.** When a build is over its judge's aim, comments,
   indentation, needless spaces and numbered names go first and the CP Lang
   source in the header goes last (`crates/cpl-codegen/src/compact.rs`).
@@ -10823,3 +10825,14 @@ Python `accumulate` writes `.drop(1)`. Reverse: walk `D` with `through(v)` again
 - **Decision.** A struct with a `@coerce` fn to a type no struct heads, and no walk, index or conversion of its own, reads through that fn at `for x in e`, `e[i]` and `T(e)`; a `??` whose fallback is what the payload reads as reads the left side through it; and a `var` with no written type holds what its value reads as. R06.4.12; cases `core-07/entry-walks-and-indexes-as-its-value.cp`, `core-07/entry-var-holds-its-value.cp`.
 - **Why.** Making `first` answer an entry broke ports at `for x in g.first!`, `Int(s.first!)`, `dp.first ?? 0` over `Mod`s and `var root = s.first!` later assigned a plain value. Each is a place an entry should read as its value (750); a `var`'s key goes stale once it is reassigned, so it never holds one unless written.
 - **Reverse.** Code writes `.val` at each such place.
+
+## 804. Judge C++ is always compact and always opens with its CP Lang source (codegen, 2026-12-30)
+
+- **Decision.** The C++ a judge gets is printed compact (short names, aliases and macros, no
+  indentation or comments) whatever its size, and opens with the program's CP Lang source as a
+  comment that counts toward the judge's limit and is never dropped to fit. Readable C++ stays
+  for debugging (`cpl-dev --cpp`). Replaces 271.
+- **Why.** Ryan: "for emitted c++ it doesn't actually have to be that readable ... we should
+  just make sure we include the original .cp code on top because judges require no obfuscation".
+  The source is the readable form a judge or reviewer checks against.
+- **Reverse.** The style choice and the header are one step in `cpl-cpp`'s assembly.

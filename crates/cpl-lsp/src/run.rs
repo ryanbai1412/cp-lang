@@ -3,7 +3,8 @@
 use crate::doc::{Doc, Encoding};
 use crate::publish;
 use cpl_api::{
-    Answer, Cancel, LimitKind, Limits, ProgramApi, RunEnd, RunInput, RunResult, Snapshot,
+    Answer, Cancel, Diagnostic, JudgeProfile, LimitKind, Limits, ProgramApi, RunEnd, RunInput,
+    RunResult, Snapshot,
 };
 use cpl_json::{obj, Value};
 
@@ -56,10 +57,34 @@ pub(crate) fn build(
     doc: &Doc,
     enc: Encoding,
 ) -> Answer<Result<ProgramApi, Value>> {
-    Ok(snapshot.program(&doc.file)?.map_err(|ds| {
-        let diagnostics = publish::diagnostics(&ds, uri, doc, enc);
-        obj([("kind", "diagnostics".into()), ("diagnostics", diagnostics)])
-    }))
+    Ok((snapshot.program(&doc.file)?).map_err(|ds| stopped(&ds, uri, doc, enc)))
+}
+
+/// The reply's result for a `cpl/build` for `profile`: the C++ to submit, its size in bytes, the
+/// judge's source limit and where the size stands against it; or the diagnostics that stop it.
+pub(crate) fn emit(
+    snapshot: &Snapshot,
+    profile: &JudgeProfile,
+    uri: &str,
+    doc: &Doc,
+    enc: Encoding,
+) -> Answer<Value> {
+    Ok(match snapshot.emit_cpp(&doc.file, profile)? {
+        Ok(cpp) => obj([
+            ("kind", "built".into()),
+            ("bytes", Value::Int(cpp.text.len() as i64)),
+            ("limit", Value::Int(cpp.limit as i64)),
+            ("fit", cpp.fit().name().into()),
+            ("cpp", cpp.text.into()),
+        ]),
+        Err(ds) => stopped(&ds, uri, doc, enc),
+    })
+}
+
+/// The reply's result for a build that `ds` stop.
+fn stopped(ds: &[Diagnostic], uri: &str, doc: &Doc, enc: Encoding) -> Value {
+    let diagnostics = publish::diagnostics(ds, uri, doc, enc);
+    obj([("kind", "diagnostics".into()), ("diagnostics", diagnostics)])
 }
 
 /// A `cpl/run` or `cpl/build` taken off the queue (`Server::step`): built on the server's
@@ -67,14 +92,14 @@ pub(crate) fn build(
 pub(crate) struct Running {
     id: Value,
     uri: String,
-    work: Result<(ProgramApi, Want, Doc, Encoding), Value>,
+    work: Result<(ProgramApi, RunInput, Doc, Encoding), Value>,
 }
 
 impl Running {
     pub(crate) fn new(
         id: Value,
         uri: String,
-        work: Result<(ProgramApi, Want, Doc, Encoding), Value>,
+        work: Result<(ProgramApi, RunInput, Doc, Encoding), Value>,
     ) -> Running {
         Running { id, uri, work }
     }
@@ -83,23 +108,12 @@ impl Running {
     pub(crate) fn run(self, cancel: &Cancel) -> Value {
         match self.work {
             Err(reply) => reply,
-            Ok((program, Want::Run(input), doc, enc)) => {
+            Ok((program, input, doc, enc)) => {
                 let ran = program.run(input, cancel);
                 crate::reply(self.id, Ok(result(ran, &self.uri, &doc, enc)))
             }
-            Ok((program, Want::Build, _, _)) => crate::reply(self.id, Ok(built(&program))),
         }
     }
-}
-
-/// The reply's result for a built program: its C++ and the C++'s size in bytes.
-fn built(program: &ProgramApi) -> Value {
-    let cpp = program.cpp();
-    obj([
-        ("kind", "built".into()),
-        ("bytes", Value::Int(cpp.len() as i64)),
-        ("cpp", cpp.into()),
-    ])
 }
 
 /// The reply's result for a finished run.

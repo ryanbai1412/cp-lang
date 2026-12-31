@@ -53,4 +53,5 @@ assert.deepEqual([looped.status, looped.limit], ['limit', 'steps']);
 const built = await buildHere('let n: Int = read()\nprint(n * 2)\n', bytes);
 assert.deepEqual([built.kind, built.bytes], ['built', new TextEncoder().encode(built.cpp).length]);
 assert.ok(built.cpp.includes('int main('), 'the build answers C++');
+assert.deepEqual([built.limit, built.fit], [32 * 1024, built.bytes > 32 * 1024 ? 'over' : built.bytes > 16 * 1024 ? 'warn' : 'fits'], 'the build answers the source limit and where it stands');
 console.log(`cpl.wasm smoke: ok (cold ${Math.round(cold)} ms, edit ${Math.round(edit)} ms)`);

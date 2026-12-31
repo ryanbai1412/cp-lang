@@ -374,7 +374,7 @@ impl Snapshot {
     }
 
     /// `diags` with the workspace's fault, if any, sorted by `(span.start, code)`, each once.
-    fn sorted(&self, mut diags: Vec<Diagnostic>) -> Vec<Diagnostic> {
+    pub(crate) fn sorted(&self, mut diags: Vec<Diagnostic>) -> Vec<Diagnostic> {
         diags.extend(self.0.fault.clone());
         diags.sort_by_key(|d| (d.span.start, d.code.0));
         diags.dedup();

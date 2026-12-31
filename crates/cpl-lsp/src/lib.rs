@@ -564,10 +564,20 @@ impl Server {
                 "the compiler stopped on this version of the document",
             ))
         } else {
-            match run::build(&self.ws.snapshot(), &uri, &doc, self.enc) {
-                Ok(Ok(program)) => Ok((program, want, doc, self.enc)),
-                Ok(Err(result)) => Err(reply(id.clone(), Ok(result))),
-                Err(Cancelled) => stop(STALE),
+            let snapshot = self.ws.snapshot();
+            match want {
+                run::Want::Run(input) => match run::build(&snapshot, &uri, &doc, self.enc) {
+                    Ok(Ok(program)) => Ok((program, input, doc, self.enc)),
+                    Ok(Err(result)) => Err(reply(id.clone(), Ok(result))),
+                    Err(Cancelled) => stop(STALE),
+                },
+                run::Want::Build => match cpl_api::judge_of(&doc.text) {
+                    Err(e) => Err(reply(id.clone(), Err((INVALID_PARAMS, &e)))),
+                    Ok(judge) => match run::emit(&snapshot, &judge, &uri, &doc, self.enc) {
+                        Ok(result) => Err(reply(id.clone(), Ok(result))),
+                        Err(Cancelled) => stop(STALE),
+                    },
+                },
             }
         };
         Running::new(id, uri, work)

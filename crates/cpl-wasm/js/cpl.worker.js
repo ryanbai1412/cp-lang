@@ -77,9 +77,12 @@ async function serve({ run, build, wasm }) {
   const job = run ?? build;
   try {
     runs ??= runner(wasm);
-    const method = build ? "cpl/build" : "cpl/run";
-    const out = await (await runs)(job?.source ?? "", run?.stdin ?? "", run?.limits ?? {}, method);
-    if (job) self.postMessage(build ? { built: out } : { ran: out });
+    const server = await runs;
+    if (build) self.postMessage({ built: await server.build(build.source) });
+    else {
+      const ran = await server.run(run?.source ?? "", run?.stdin ?? "", run?.limits ?? {});
+      if (run) self.postMessage({ ran });
+    }
   } catch (e) {
     runs = null;
     if (job) self.postMessage({ error: e.message, kind: e.kind ?? "panic" });
