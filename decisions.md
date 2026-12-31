@@ -10872,3 +10872,9 @@ Python `accumulate` writes `.drop(1)`. Reverse: walk `D` with `through(v)` again
 - **Why.** core-plan W6. Link instanced every written closed fn so that ownership checked each once; ownership now checks every generic body before link (decision 808), so the only reader left is a session calling a fn main never calls. Reach is per job and a job's roots are part of its key. 120 conformance cases link 257 fewer instances, none more; no status row changes.
 - **Reverse.** Drop `RootSet` and give `Roots.called` every program fn in every build.
 
+
+## 811. A value `print` writes nothing for takes no separator (stdlib, 2026-12-31)
+
+- **Decision.** Among `print`'s and `write`'s values, and a struct's fields printed through `Show`, a value that writes nothing (an empty sequence, `""`, `()`) adds no `sep` before or after it: `print(6, [], 0)` prints `6 0`, `print([], 5)` prints `5` (R10.3.9). A lone value still ends the line, and an empty element inside a sequence (an empty inner row) still prints its empty line, as output mirrors input (R10.3.6).
+- **Why.** Ryan, 2026-12-31: printing `print(k, xs)` or a row of child lists where one is empty gave `6  0` or a trailing space, which a strict judge rejects; the case `std-dp/dp-bodies` and `std-tree/arcs-keep-edge-fields` wanted the empty value skipped. `Pack.write_all` takes back the separator it wrote when the value after it wrote nothing, so no value is printed twice or into a scratch string.
+- **Reverse.** Drop `start` from `ShowAll.write_all` and the take-back in `Pack.write_all`; an empty value then gets its separator as any other.

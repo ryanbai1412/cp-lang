@@ -8456,6 +8456,11 @@ core-10/print-empty-seq.cp	run	canonical	pass
 core-10/print-empty-seq.cp	run	cpp	pass	
 core-10/print-empty-seq.cp	run	engine	pass	
 core-10/print-empty-seq.cp	run	interp	pass	
+core-10/print-empty-value-takes-no-separator.cp	check	next	pass	
+core-10/print-empty-value-takes-no-separator.cp	run	canonical	pass	
+core-10/print-empty-value-takes-no-separator.cp	run	cpp	pass	
+core-10/print-empty-value-takes-no-separator.cp	run	engine	pass	
+core-10/print-empty-value-takes-no-separator.cp	run	interp	pass	
 core-10/print-f64-default-ten-decimals.cp	check	next	pass	
 core-10/print-f64-default-ten-decimals.cp	run	canonical	pass	
 core-10/print-f64-default-ten-decimals.cp	run	cpp	pass	
@@ -14409,7 +14414,7 @@ std-dp/dp-bodies.cp	check	next	pass
 std-dp/dp-bodies.cp	run	canonical	pass	
 std-dp/dp-bodies.cp	run	cpp	pass	
 std-dp/dp-bodies.cp	run	engine	pass	
-std-dp/dp-bodies.cp	run	interp	wrong-output	wanted "1 3\n3 5 6 0\n0 1 2 3 4 5 6 7\n0 0\n0 1\n1 1 2 1 3\n1 2 3\n1 2 2\nYES", got "1 3\n3 5 6  0\n0 1 2 3 4 5 6 7\n0 0\n0 1\n1 1 2 1 3\n1 2 3\n1 2 2\nYES\n"
+std-dp/dp-bodies.cp	run	interp	pass	
 std-dp/interval-ranges-deque-game.cp	check	next	pass	
 std-dp/interval-ranges-deque-game.cp	run	canonical	pass	
 std-dp/interval-ranges-deque-game.cp	run	cpp	pass	
@@ -20886,7 +20891,7 @@ std-tree/arcs-keep-edge-fields.cp	check	next	pass
 std-tree/arcs-keep-edge-fields.cp	run	canonical	pass	
 std-tree/arcs-keep-edge-fields.cp	run	cpp	pass	
 std-tree/arcs-keep-edge-fields.cp	run	engine	pass	
-std-tree/arcs-keep-edge-fields.cp	run	interp	wrong-output	wanted "YES 5 7 1 5 2 7", got "YES 5 7 1 5 2 7 \n"
+std-tree/arcs-keep-edge-fields.cp	run	interp	pass	
 std-tree/centroids-doc-tree.cp	check	next	pass	
 std-tree/centroids-doc-tree.cp	run	canonical	pass	
 std-tree/centroids-doc-tree.cp	run	cpp	pass	

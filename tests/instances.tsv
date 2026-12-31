@@ -1555,6 +1555,7 @@ core-10/print-a-view.cp	56	2	56
 core-10/print-count-prefixed-row.cp	38	2	38
 core-10/print-counted-domain-in-base.cp	82	9	82
 core-10/print-empty-seq.cp	40	2	40
+core-10/print-empty-value-takes-no-separator.cp	88	12	88
 core-10/print-f64-default-ten-decimals.cp	53	2	53
 core-10/print-f64-precision-arg.cp	51	2	51
 core-10/print-forms-parity.cp	127	11	127

@@ -193,7 +193,7 @@ print(top.key, top)
 
 `print(x, y)` joins by `io.sep` and ends the line; a sequence prints on
 one line, except a sequence of tuples, records or structs, which prints
-one element per line (`print(edges)` writes `u v` lines). `Bool` and `?T` are not printable on their own: `yes(b)` prints
+one element per line (`print(edges)` writes `u v` lines). A value that prints nothing, such as an empty list, takes no separator: `print(6, [], 0)` prints `6 0`. `Bool` and `?T` are not printable on their own: `yes(b)` prints
 the profile's answer words (`YES`/`NO` by default, or
 `with io(answers: ("Alice", "Bob"))`), and an optional is printed with
 `x ?? d` or `print(xs, none: d)`. Floats print with 10 decimals unless

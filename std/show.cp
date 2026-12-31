@@ -114,69 +114,74 @@ impl<T: Show, M> ShowPart<M> for T:
 
 /// The values `print` takes, each a `ShowPart<M>`.
 trait ShowAll<M>:
-    /// Appends them joined by `sep`; one value alone is joined inside by `sep` (`print(xs,
-    /// sep: ",")`).
-    fn write_all(self, mut out: Str, sep: ?Str, first: Bool, fmt: Fmt)
+    /// Appends them, the ones after `out`'s first `start` characters joined by `sep`; one value
+    /// alone is joined inside by `sep` (`print(xs, sep: ",")`).
+    fn write_all(self, mut out: Str, sep: ?Str, first: Bool, start: Int, fmt: Fmt)
     fn ends(self) -> Bool = false
 
 impl<M> ShowAll<M> for ():
-    fn write_all(self, mut out: Str, sep: ?Str, first: Bool, fmt: Fmt) = ()
+    fn write_all(self, mut out: Str, sep: ?Str, first: Bool, start: Int, fmt: Fmt) = ()
     fn ends(self) -> Bool = true
 
 impl<H: ShowPart<M>, T: ShowAll<M>, M> ShowAll<M> for Pack<H, T>:
-    fn write_all(self, mut out: Str, sep: ?Str, first: Bool, fmt: Fmt):
+    fn write_all(self, mut out: Str, sep: ?Str, first: Bool, start: Int, fmt: Fmt):
         if first and self.tail.ends():
             self.head.write_part(mut out, sep, fmt)
         else:
-            if not first: put_sep(mut out, sep)
+            let at = out.len
+            if at > start: put_sep(mut out, sep)
+            let mark = out.len
             self.head.write_part(mut out, None, fmt)
-        self.tail.write_all(mut out, sep, false, fmt)
+            // A value that writes nothing, such as an empty sequence, takes no separator
+            // (R10.3.9).
+            if out.len == mark: out.chars.truncate(at)
+        self.tail.write_all(mut out, sep, false, start, fmt)
 
 impl<A: ShowPart<M>, M> ShowAll<M> for Tuple1<A>:
-    fn write_all(self, mut out: Str, sep: ?Str, first: Bool, fmt: Fmt) =
-        Pack(self._0, ()).write_all(mut out, sep, first, fmt)
+    fn write_all(self, mut out: Str, sep: ?Str, first: Bool, start: Int, fmt: Fmt) =
+        Pack(self._0, ()).write_all(mut out, sep, first, start, fmt)
 
 impl<A: ShowPart<M>, B: ShowPart<M>, M> ShowAll<M> for Tuple2<A, B>:
-    fn write_all(self, mut out: Str, sep: ?Str, first: Bool, fmt: Fmt) =
-        Pack(self._0, Pack(self._1, ())).write_all(mut out, sep, first, fmt)
+    fn write_all(self, mut out: Str, sep: ?Str, first: Bool, start: Int, fmt: Fmt) =
+        Pack(self._0, Pack(self._1, ())).write_all(mut out, sep, first, start, fmt)
 
 impl<A: ShowPart<M>, B: ShowPart<M>, C: ShowPart<M>, M> ShowAll<M> for Tuple3<A, B, C>:
-    fn write_all(self, mut out: Str, sep: ?Str, first: Bool, fmt: Fmt) =
-        Pack(self._0, Pack(self._1, Pack(self._2, ()))).write_all(mut out, sep, first, fmt)
+    fn write_all(self, mut out: Str, sep: ?Str, first: Bool, start: Int, fmt: Fmt) =
+        Pack(self._0, Pack(self._1, Pack(self._2, ()))).write_all(mut out, sep, first, start, fmt)
 
 impl<A: ShowPart<M>, B: ShowPart<M>, C: ShowPart<M>, E: ShowPart<M>, M> ShowAll<M> for Tuple4<A, B, C, E>:
-    fn write_all(self, mut out: Str, sep: ?Str, first: Bool, fmt: Fmt) =
+    fn write_all(self, mut out: Str, sep: ?Str, first: Bool, start: Int, fmt: Fmt) =
         Pack(
             self._0,
             Pack(self._1, Pack(self._2, Pack(self._3, ()))),
-        ).write_all(mut out, sep, first, fmt)
+        ).write_all(mut out, sep, first, start, fmt)
 
 impl<A: ShowPart<M>, B: ShowPart<M>, C: ShowPart<M>, E: ShowPart<M>, F: ShowPart<M>, M> ShowAll<M> for Tuple5<A, B, C, E, F>:
-    fn write_all(self, mut out: Str, sep: ?Str, first: Bool, fmt: Fmt) =
+    fn write_all(self, mut out: Str, sep: ?Str, first: Bool, start: Int, fmt: Fmt) =
         Pack(
             self._0,
             Pack(self._1, Pack(self._2, Pack(self._3, Pack(self._4, ())))),
-        ).write_all(mut out, sep, first, fmt)
+        ).write_all(mut out, sep, first, start, fmt)
 
 impl<A: ShowPart<M>, B: ShowPart<M>, C: ShowPart<M>, E: ShowPart<M>, F: ShowPart<M>, G: ShowPart<M>, M> ShowAll<M> for Tuple6<A, B, C, E, F, G>:
-    fn write_all(self, mut out: Str, sep: ?Str, first: Bool, fmt: Fmt) =
+    fn write_all(self, mut out: Str, sep: ?Str, first: Bool, start: Int, fmt: Fmt) =
         Pack(
             self._0,
             Pack(self._1, Pack(self._2, Pack(self._3, Pack(self._4, Pack(self._5, ()))))),
-        ).write_all(mut out, sep, first, fmt)
+        ).write_all(mut out, sep, first, start, fmt)
 
 impl<A: ShowPart<M>, B: ShowPart<M>, C: ShowPart<M>, E: ShowPart<M>, F: ShowPart<M>, G: ShowPart<M>, H: ShowPart<M>, M> ShowAll<M> for Tuple7<A, B, C, E, F, G, H>:
-    fn write_all(self, mut out: Str, sep: ?Str, first: Bool, fmt: Fmt) =
+    fn write_all(self, mut out: Str, sep: ?Str, first: Bool, start: Int, fmt: Fmt) =
         Pack(
             self._0,
             Pack(
                 self._1,
                 Pack(self._2, Pack(self._3, Pack(self._4, Pack(self._5, Pack(self._6, ()))))),
             ),
-        ).write_all(mut out, sep, first, fmt)
+        ).write_all(mut out, sep, first, start, fmt)
 
 impl<A: ShowPart<M>, B: ShowPart<M>, C: ShowPart<M>, E: ShowPart<M>, F: ShowPart<M>, G: ShowPart<M>, H: ShowPart<M>, J: ShowPart<M>, M> ShowAll<M> for Tuple8<A, B, C, E, F, G, H, J>:
-    fn write_all(self, mut out: Str, sep: ?Str, first: Bool, fmt: Fmt) =
+    fn write_all(self, mut out: Str, sep: ?Str, first: Bool, start: Int, fmt: Fmt) =
         Pack(
             self._0,
             Pack(
@@ -186,10 +191,10 @@ impl<A: ShowPart<M>, B: ShowPart<M>, C: ShowPart<M>, E: ShowPart<M>, F: ShowPart
                     Pack(self._3, Pack(self._4, Pack(self._5, Pack(self._6, Pack(self._7, ()))))),
                 ),
             ),
-        ).write_all(mut out, sep, first, fmt)
+        ).write_all(mut out, sep, first, start, fmt)
 
 impl<A: ShowPart<M>, B: ShowPart<M>, C: ShowPart<M>, E: ShowPart<M>, F: ShowPart<M>, G: ShowPart<M>, H: ShowPart<M>, J: ShowPart<M>, K: ShowPart<M>, M> ShowAll<M> for Tuple9<A, B, C, E, F, G, H, J, K>:
-    fn write_all(self, mut out: Str, sep: ?Str, first: Bool, fmt: Fmt) =
+    fn write_all(self, mut out: Str, sep: ?Str, first: Bool, start: Int, fmt: Fmt) =
         Pack(
             self._0,
             Pack(
@@ -205,10 +210,10 @@ impl<A: ShowPart<M>, B: ShowPart<M>, C: ShowPart<M>, E: ShowPart<M>, F: ShowPart
                     ),
                 ),
             ),
-        ).write_all(mut out, sep, first, fmt)
+        ).write_all(mut out, sep, first, start, fmt)
 
 impl<A: ShowPart<M>, B: ShowPart<M>, C: ShowPart<M>, E: ShowPart<M>, F: ShowPart<M>, G: ShowPart<M>, H: ShowPart<M>, J: ShowPart<M>, K: ShowPart<M>, L: ShowPart<M>, M> ShowAll<M> for Tuple10<A, B, C, E, F, G, H, J, K, L>:
-    fn write_all(self, mut out: Str, sep: ?Str, first: Bool, fmt: Fmt) =
+    fn write_all(self, mut out: Str, sep: ?Str, first: Bool, start: Int, fmt: Fmt) =
         Pack(
             self._0,
             Pack(
@@ -227,10 +232,10 @@ impl<A: ShowPart<M>, B: ShowPart<M>, C: ShowPart<M>, E: ShowPart<M>, F: ShowPart
                     ),
                 ),
             ),
-        ).write_all(mut out, sep, first, fmt)
+        ).write_all(mut out, sep, first, start, fmt)
 
 impl<A: ShowPart<Q>, B: ShowPart<Q>, C: ShowPart<Q>, E: ShowPart<Q>, F: ShowPart<Q>, G: ShowPart<Q>, H: ShowPart<Q>, J: ShowPart<Q>, K: ShowPart<Q>, L: ShowPart<Q>, M: ShowPart<Q>, Q> ShowAll<Q> for Tuple11<A, B, C, E, F, G, H, J, K, L, M>:
-    fn write_all(self, mut out: Str, sep: ?Str, first: Bool, fmt: Fmt) =
+    fn write_all(self, mut out: Str, sep: ?Str, first: Bool, start: Int, fmt: Fmt) =
         Pack(
             self._0,
             Pack(
@@ -252,10 +257,10 @@ impl<A: ShowPart<Q>, B: ShowPart<Q>, C: ShowPart<Q>, E: ShowPart<Q>, F: ShowPart
                     ),
                 ),
             ),
-        ).write_all(mut out, sep, first, fmt)
+        ).write_all(mut out, sep, first, start, fmt)
 
 impl<A: ShowPart<Q>, B: ShowPart<Q>, C: ShowPart<Q>, E: ShowPart<Q>, F: ShowPart<Q>, G: ShowPart<Q>, H: ShowPart<Q>, J: ShowPart<Q>, K: ShowPart<Q>, L: ShowPart<Q>, M: ShowPart<Q>, N: ShowPart<Q>, Q> ShowAll<Q> for Tuple12<A, B, C, E, F, G, H, J, K, L, M, N>:
-    fn write_all(self, mut out: Str, sep: ?Str, first: Bool, fmt: Fmt) =
+    fn write_all(self, mut out: Str, sep: ?Str, first: Bool, start: Int, fmt: Fmt) =
         Pack(
             self._0,
             Pack(
@@ -283,15 +288,15 @@ impl<A: ShowPart<Q>, B: ShowPart<Q>, C: ShowPart<Q>, E: ShowPart<Q>, F: ShowPart
                     ),
                 ),
             ),
-        ).write_all(mut out, sep, first, fmt)
+        ).write_all(mut out, sep, first, start, fmt)
 
 /// The fields of a record or struct, joined by spaces; a sequence of them prints one per line
 /// (R10.3.5).
 impl<H: Show, T: ShowAll<Bare>> Show for Pack<H, T>:
     fn write_to(self, mut out: Str, sep: ?Str):
-        self.write_all(mut out, None, true, Fmt(None, 0, None))
+        self.write_all(mut out, None, true, out.len, Fmt(None, 0, None))
     fn write_fmt(self, mut out: Str, sep: ?Str, fmt: Fmt):
-        self.write_all(mut out, None, true, fmt)
+        self.write_all(mut out, None, true, out.len, fmt)
     fn gap(self, mut out: Str):
         out.push('\n')
 
@@ -422,7 +427,7 @@ fn put_opt<T: Show>(mut out: Str, x: ?T, sep: ?Str, first: Bool, fmt: Fmt):
 /// The values joined by `sep`, then `end`, written to standard output.
 fn put_line<Ts: ShowAll<M>, M>(xs: Ts, sep: ?Str, end: Str, fmt: Fmt):
     var line = Str()
-    xs.write_all(mut line, sep, true, fmt)
+    xs.write_all(mut line, sep, true, 0, fmt)
     line.append(end)
     line.write_out()
 
