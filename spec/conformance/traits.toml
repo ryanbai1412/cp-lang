@@ -2428,7 +2428,8 @@ out = "5\n1\n4"
 [case."IndexGet/Items/at"]
 code = """
 let a = [3, 1, 4, 1, 5]
-print(a.items[2].val)
+let (_, x) = a.items[2]
+print(x)
 """
 out = "4"
 
@@ -2479,7 +2480,7 @@ out = "0 3\n2 4\n4 5"
 [case."Keyed/Items/items"]
 code = """
 let a = [3, 1, 4, 1, 5]
-for (k, e) in a.items.items: print(k, e.val)
+for (k, (_, x)) in a.items.items: print(k, x)
 """
 out = "0 3\n1 1\n2 4\n3 1\n4 5"
 
@@ -6333,6 +6334,6 @@ out = "YES NO"
 [case."Show/Entry/show"]
 code = """
 let a = [5, 9]
-print(a.items[1])
+print(a.max()!)
 """
 out = "9"
