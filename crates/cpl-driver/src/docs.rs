@@ -8,6 +8,7 @@ use cpl_diag::{LineIndex, Span};
 use cpl_syntax::ast::{self, AstNode};
 use cpl_syntax::doc::{doc_above, doc_line, DocText, See};
 pub use cpl_syntax::doc::{Example, Facts};
+use cpl_syntax::grammar::Decorator;
 use std::sync::Arc;
 
 /// A module's documentation.
@@ -46,6 +47,8 @@ pub struct DocItem {
     pub name: String,
     /// Its first line as written, less decorators and a trailing `:`.
     pub signature: String,
+    /// An `@get` function is read without call parentheses.
+    pub getter: bool,
     pub arguments: Vec<DocArgument>,
     /// Written function constraints, grouped by subject in declaration order.
     pub bounds: Vec<(String, Vec<String>)>,
@@ -88,6 +91,9 @@ impl DocItem {
     }
 
     fn describe_fn(&mut self, f: &ast::FnDecl) {
+        self.getter = f
+            .decorators()
+            .any(|d| d.name().is_some_and(|n| n.text() == Decorator::Get.name()));
         if let Some(generics) = f.generics() {
             for p in generics.params() {
                 if let (Some(name), Some(bound)) = (p.name(), p.bound()) {
@@ -461,6 +467,7 @@ fn entry(text: &str, kind: &'static str, name: String, signature: String, at: us
         kind,
         name,
         signature,
+        getter: false,
         arguments: Vec::new(),
         bounds: Vec::new(),
         gives: None,

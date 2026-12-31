@@ -76,11 +76,15 @@ it('keeps commas inside math and indicates omitted clauses', () => {
 
 it('distinguishes method receivers, mutable arguments, defaults, labels and variadic calls', () => {
   const param = { name: 'self', mode: 'mut', default: null, label: null, variadic: false };
-  const method = { kind: 'fn', name: 'drain', arguments: [
+  const method = { kind: 'fn', name: 'drain', getter: false, arguments: [
     param, { ...param, name: 'other' }, { ...param, name: 'limit', mode: '', default: '4' },
     { ...param, name: 'ok', mode: '', label: 'while' },
   ] };
   expect(callForm(method, 'Bag.drain')).toBe('self.drain(mut other, while: ok)');
+  const noArgs = { ...method, arguments: [param] };
+  expect(callForm(noArgs, 'Bag.drain')).toBe('self.drain()');
+  expect(callForm({ ...noArgs, getter: true, name: 'size' }, 'Bag.size')).toBe('self.size');
+  expect(callForm({ ...method, arguments: [], getter: true, name: 'zero' }, 'Mod.zero')).toBe('Mod.zero');
   expect(callForm({ ...method, arguments: [{ ...param, name: 'xs', variadic: true, mode: '' }] }, 'print'))
     .toBe('print(arg1, arg2, …)');
 });

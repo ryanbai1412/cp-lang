@@ -62,6 +62,7 @@ fn item(i: &DocItem) -> Value {
         ("kind", i.kind.into()),
         ("name", i.name.as_str().into()),
         ("signature", i.signature.as_str().into()),
+        ("getter", i.getter.into()),
         (
             "bounds",
             i.bounds

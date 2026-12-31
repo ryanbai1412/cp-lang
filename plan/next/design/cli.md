@@ -149,10 +149,11 @@ JSON (`--json` and `--format json` are the same on every command):
   object as `view.diagnostic`. `values` and `view.lines` arrive with trace (release 2).
 - `fmt`: `{"files": [{"path", "changed", "ok", "diagnostics", "error"}]}`.
 - `doc`: `{"modules": [{"name", "path", "doc", "prose", "start", "items", "examples",
-  "links"}]}`. An item is `{"kind", "name", "signature", "arguments", "bounds", "gives", "doc", "prose", "facts", "line",
+  "links"}]}`. An item is `{"kind", "name", "signature", "getter", "arguments", "bounds", "gives", "doc", "prose", "facts", "line",
   "definition", "examples", "members", "aliases", "links", "public", "prelude", "summary", "indexed"}`: `kind` is one of `builtin`,
   `domain`, `type`, `struct`, `enum`, `trait`, `impl`, `const`, `let`, `fn`, `field`,
-  `variant`; `arguments`, `bounds` and `gives` come from the syntax tree so consumers need not
+  `variant`; `getter` marks an `@get` function, read without parentheses.
+  `arguments`, `bounds` and `gives` come from the syntax tree so consumers need not
   parse the signature to recover labels, nested types, inline or `where` bounds, defaults
   or return types (spec/tools/cli.md §10.1);
   `definition` is the name token's zero-based UTF-16 LSP position or `null` without a

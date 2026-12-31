@@ -288,6 +288,7 @@ fn doc_std_lists_every_module_with_the_spec_keys_rcli_doc() {
         "doc",
         "examples",
         "facts",
+        "getter",
         "gives",
         "indexed",
         "kind",
@@ -341,6 +342,24 @@ fn doc_std_lists_every_module_with_the_spec_keys_rcli_doc() {
             }
         }
     }
+}
+
+#[test]
+fn doc_distinguishes_getters_from_zero_argument_methods() {
+    let d = dir("doc-getters");
+    let path = file(
+        &d,
+        "a.cp",
+        b"pub struct Bag:\n    @get pub fn size(self) -> Int = 0\n    pub fn count(self) -> Int = 0\n@get pub fn empty(self: Bag) -> Bool = self.size == 0\n",
+    );
+    let r = cpl(&["doc", "--format", "json", &path], "");
+    assert_eq!(r.exit(), Exit::Ok);
+    let items = list(&modules(&r)[0], "items");
+    let methods = list(&items[0], "members");
+    assert_eq!(items[0].get("getter"), Some(&Value::Bool(false)));
+    assert_eq!(methods[0].get("getter"), Some(&Value::Bool(true)));
+    assert_eq!(methods[1].get("getter"), Some(&Value::Bool(false)));
+    assert_eq!(items[1].get("getter"), Some(&Value::Bool(true)));
 }
 
 #[test]

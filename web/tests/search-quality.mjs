@@ -25,6 +25,11 @@ for (const hit of hits) {
   entries.set(key, hit.entry);
 }
 
+assert.equal(entries.get('/docs/ref/std/list:List.is_empty')?.call, 'self.is_empty');
+assert.equal(entries.get('/docs/ref/std/seq:adjacent')?.call, 'self.adjacent');
+assert.equal(entries.get('/docs/ref/std/mod:Mod.zero')?.call, 'Mod.zero');
+assert.equal(entries.get('/docs/ref/std/list:List.clear')?.call, 'self.clear()');
+
 // Some aliases are also canonical names; an exact declaration wins in that case.
 const aliasesInIndex = new Set([...entries.values()].flatMap((entry) => entry.aliases ?? []));
 for (const alias of aliasesInIndex) {

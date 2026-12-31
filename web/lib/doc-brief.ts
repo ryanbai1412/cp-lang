@@ -1,7 +1,7 @@
 type Argument = { name: string; label: string | null; default: string | null; variadic: boolean; mode: string };
 
 // Omit defaults; arguments following a skipped positional need their labels.
-export function callForm(item: { kind: string; name: string; arguments: Argument[] }, name: string) {
+export function callForm(item: { kind: string; name: string; getter: boolean; arguments: Argument[] }, name: string) {
   if (item.kind === 'field') return `self.${item.name}`;
   if (item.kind !== 'fn') return '';
   const args = [];
@@ -20,7 +20,7 @@ export function callForm(item: { kind: string; name: string; arguments: Argument
       args.push(label ? `${label}: ${value}` : value);
     }
   }
-  return `${name}(${args.join(', ')})`;
+  return item.getter ? name : `${name}(${args.join(', ')})`;
 }
 
 // The selected row's card always shows the full cost. Elsewhere mark a
