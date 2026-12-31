@@ -182,7 +182,10 @@ impl Parser<'_> {
                 T::LParen | T::LBracket | T::Lt => depth += 1,
                 T::RParen | T::RBracket | T::Gt | T::Shr | T::Comma if depth == 0 => return false,
                 T::RParen | T::RBracket | T::Gt => depth -= 1,
-                T::Shr => depth = depth.saturating_sub(2),
+                // The second `>` closes this argument's list. An operator
+                // after it belongs to the enclosing type, e.g. `+ Clone`.
+                T::Shr if depth == 1 => return false,
+                T::Shr => depth -= 2,
                 T::Newline | T::Eof | T::Colon | T::Eq => return false,
                 T::Plus
                 | T::Minus
@@ -307,5 +310,18 @@ impl Parser<'_> {
             p.eat(T::Mut);
             p.ty();
         });
+    }
+}
+
+#[test]
+fn value_lookahead_stops_at_a_shared_type_argument_closer() {
+    use crate::ast::{AstNode, Bound};
+    for space in ["", " "] {
+        let src = format!("fn f<G: Next<K, List<V>{space}> + Clone>(g: G) = g\n");
+        let file = crate::parse(&src);
+        assert!(file.diagnostics.is_empty(), "{src}: {:?}", file.diagnostics);
+        let bound = file.root.descendants().find_map(Bound::cast).unwrap();
+        assert_eq!(bound.types().count(), 2);
+        assert_eq!(file.root.text(), src);
     }
 }
