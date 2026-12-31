@@ -51,10 +51,11 @@ const USAGE: &str = "usage: cargo xtask <command>
   arch --near | --staged               what is within a tenth of its size cap | check the index
   check [--wall]                       the local fast gate: arch --fix, rustfmt, affected tests;
                                        --wall times its worst warm case against the 60 s budget
-  cases [--changed|--focused] [--cxx] [--check|--bless] [PART..]
+  cases [--changed|--focused|--unbuilt] [--cxx] [--check|--bless] [PART..]
                                        the conformance cases whose ids hold a PART, or the
                                        changed ones, into tests/status.tsv (C++ only with --cxx)
                                        --check compares without updating either tracked ledger
+                                       --unbuilt selects recorded unbuilt front-end cases
   cases --diff [--all] [--limit N]     the last run's worse rows grouped by cause (--causes lists them)
   health [--limit N]                   the last case run's cases near their time limit and cases
                                        whose verdict moved within one build, as JSON lines

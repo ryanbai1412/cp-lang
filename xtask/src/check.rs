@@ -90,7 +90,25 @@ fn policy(root: &Path) -> bool {
         && crate::run(root, "python3", &["scripts/skill-gen.py", "--drift"])
 }
 
+// The fast nextest profile excludes the corpus harness. Run its focused
+// front-end checks only where the test map recommends them.
+fn front_checks(root: &Path, files: &BTreeSet<String>) -> impl Iterator<Item = (String, String)> {
+    crate::suites::reached(root, files)
+        .into_iter()
+        .filter(|(id, _)| matches!(id.as_str(), "cases.markers" | "cases.unbuilt"))
+}
+
 fn cases(root: &Path, files: &BTreeSet<String>, crates: &BTreeSet<String>) -> bool {
+    for (id, cmd) in front_checks(root, files) {
+        let Some(args) = cmd.strip_prefix("cargo ") else {
+            eprintln!("{id}: expected a cargo command, got {cmd}");
+            return false;
+        };
+        let args: Vec<_> = args.split_whitespace().collect();
+        if !step(&id, || crate::run(root, "cargo", &args)) {
+            return false;
+        }
+    }
     if !crates.contains("cpl-fmt")
         && files
             .iter()
@@ -517,6 +535,28 @@ mod tests {
         assert!(crate::suites::reached(root, &std)
             .iter()
             .any(|(id, _)| id == "cpl-fmt.std-clean"));
+    }
+
+    #[test]
+    fn front_end_edits_reach_the_fast_harness_checks() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .unwrap();
+        let checks = |file: &str| {
+            super::front_checks(root, &BTreeSet::from([file.to_string()]))
+                .map(|(id, _)| id)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            checks("crates/cpl-check/src/call.rs"),
+            ["cases.markers", "cases.unbuilt"]
+        );
+        assert_eq!(checks("crates/cpl-syntax/src/parser.rs"), ["cases.markers"]);
+        assert_eq!(
+            checks("crates/cpl-cases-bin/tests/check/scenarios/s01-unclosed-push.cp"),
+            ["cases.markers"]
+        );
+        assert!(checks("crates/cpl-cpp/src/lib.rs").is_empty());
     }
 
     #[test]

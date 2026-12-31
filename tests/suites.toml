@@ -52,6 +52,25 @@ cmd = "cargo xtask check"
 files = ["xtask/src/check.rs", "scripts/test_map.py", "tests/cxx-smoke.txt"]
 
 [[suite]]
+id = "cases.markers"
+component = "cases"
+tier = "F"
+budget_s = 10
+reqs = []
+cmd = "cargo nextest run -p cpl-cases-bin --test check_harness every_case_meets_its_markers"
+files = ["crates/cpl-cases-bin/tests/check_harness.rs", "crates/cpl-cases-bin/tests/check/**"]
+reach = ["crates/cpl-syntax/src/**", "crates/cpl-items/src/**", "crates/cpl-check/src/**"]
+
+[[suite]]
+id = "cases.unbuilt"
+component = "cases"
+tier = "F"
+budget_s = 10
+reqs = []
+cmd = "cargo xtask cases --unbuilt --check"
+files = ["crates/cpl-check/src/**"]
+
+[[suite]]
 id = "cases.conformance"
 component = "cases"
 tier = "C"

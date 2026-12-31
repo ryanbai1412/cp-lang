@@ -1,6 +1,6 @@
 //! `cpl-cases`: the case runner from the command line, as `cargo xtask cases` calls it.
 //!
-//! cpl-cases --bin BIN [--cxx] [--check|--bless] [--changed|--focused] [--fresh] [PART,...]
+//! cpl-cases --bin BIN [--cxx] [--check|--bless] [--changed|--focused|--unbuilt] [--fresh] [PART,...]
 //! cpl-cases merge [--bless] FILE...
 //! cpl-cases worse BASE
 //! cpl-cases diff [--all] [--limit N]
@@ -16,6 +16,7 @@
 //! case files changed since origin/main, and records their rows in `tests/status.tsv`. A changed
 //! case with no C++ row yet builds the changed cases' C++ too: CI's full run needs every row.
 //! `--check` compares against both ledgers and writes results only under target/.
+//! `--unbuilt` selects cases whose recorded front-end verdict is unbuilt.
 //! `--focused` runs the pinned corpus of `tests/focused.txt` and fails over its budget
 //! (check bench.focused-front).
 //! `merge` records rows another run wrote instead, such as CI's shards' `status.tsv`
@@ -104,6 +105,7 @@ fn main() -> ExitCode {
     let mut args = std::env::args().skip(1);
     let (mut bin, mut parts) = (None, Vec::new());
     let mut check = false;
+    let mut unbuilt = false;
     let (mut cxx, mut bless, mut changed, mut fresh, mut focused) =
         (false, false, false, false, false);
     while let Some(a) = args.next() {
@@ -115,6 +117,7 @@ fn main() -> ExitCode {
             "--changed" => changed = true,
             "--fresh" => fresh = true,
             "--focused" => focused = true,
+            "--unbuilt" => unbuilt = true,
             _ if a.starts_with("--") => return usage(&format!("unknown flag {a}")),
             _ => parts.push(a),
         }
@@ -132,19 +135,33 @@ fn main() -> ExitCode {
     if focused && (cxx || changed) {
         return usage("--focused is a front-end run of its own corpus: no --cxx or --changed");
     }
-    let listed = match focused {
-        true => match run::focused(&root) {
+    if unbuilt && (changed || focused) {
+        return usage("--unbuilt cannot be combined with --changed or --focused");
+    }
+    let listed = if unbuilt {
+        let rows = cpl_cases::status::read(&root.join(run::STATUS));
+        if rows.is_empty() {
+            return usage("--unbuilt needs a populated tests/status.tsv");
+        }
+        Some(cpl_cases::status::unbuilt_checks(&rows))
+    } else if focused {
+        match run::focused(&root) {
             Ok(ids) => Some(ids),
             Err(e) => return usage(&e),
-        },
-        false => changed.then(|| run::changed(&root)),
+        }
+    } else {
+        changed.then(|| run::changed(&root))
     };
     if listed.as_ref().is_some_and(|ids| ids.is_empty()) {
-        println!("cpl-cases: no case file changed since origin/main");
+        if unbuilt {
+            println!("cpl-cases: no unbuilt checks in tests/status.tsv");
+        } else {
+            println!("cpl-cases: no case file changed since origin/main");
+        }
         return ExitCode::SUCCESS;
     }
-    let unbuilt = listed.as_ref().filter(|_| changed && !cxx);
-    if let Some(case) = unbuilt.and_then(|ids| run::without_cxx(&root, ids)) {
+    let need_cxx = listed.as_ref().filter(|_| changed && !cxx);
+    if let Some(case) = need_cxx.and_then(|ids| run::without_cxx(&root, ids)) {
         println!("cpl-cases: {case} has no C++ row yet; building the changed cases' C++ too");
         cxx = true;
     }
@@ -702,7 +719,7 @@ fn worse(base: &str) -> ExitCode {
 }
 
 fn usage(why: &str) -> ExitCode {
-    eprintln!("cpl-cases: {why}\nusage: cpl-cases --bin BIN [--cxx] [--check|--bless] [--changed|--focused] [--fresh] [PART,...]\n       cpl-cases merge [--bless] FILE...\n       cpl-cases worse BASE\n       cpl-cases diff [--all] [--limit N]\n       cpl-cases causes\n       cpl-cases why CASE --bin BIN\n       cpl-cases health [--limit N]\n       cpl-cases diags [--limit N]");
+    eprintln!("cpl-cases: {why}\nusage: cpl-cases --bin BIN [--cxx] [--check|--bless] [--changed|--focused|--unbuilt] [--fresh] [PART,...]\n       cpl-cases merge [--bless] FILE...\n       cpl-cases worse BASE\n       cpl-cases diff [--all] [--limit N]\n       cpl-cases causes\n       cpl-cases why CASE --bin BIN\n       cpl-cases health [--limit N]\n       cpl-cases diags [--limit N]");
     ExitCode::from(2)
 }
 

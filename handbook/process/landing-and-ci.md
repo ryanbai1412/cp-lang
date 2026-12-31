@@ -26,7 +26,10 @@ A missing time means there is no local JUnit or case timing for that test.
 2. Stage the intended change and commit. The hook checks an isolated copy
    of the index. It refreshes generated status, scans for private data,
    checks architecture and formatting, runs Clippy on touched crates and
-   tests affected crates and smoke cases. `cargo xtask check` previews the
+   tests affected crates and smoke cases. Parser, item and checker edits
+   also run the diagnostic marker tests. Checker edits run
+   `cargo xtask cases --unbuilt --check` to catch unsupported programs
+   turning into incorrect rejections. `cargo xtask check` previews the
    fast checks on the working copy.
 3. Run `cargo xtask land`. It rebases the committed tip on `origin/main`
    in the hook's isolated worktree, checks policy and pushes. It reuses successful

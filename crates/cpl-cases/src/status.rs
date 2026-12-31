@@ -112,6 +112,17 @@ impl Row {
 
 pub type Rows = BTreeMap<Key, Row>;
 
+/// A front-end change can turn an unsupported program into a wrong rejection.
+/// Unbuilt runtime rows have already passed the checker and can be expensive to run.
+pub fn unbuilt_checks(rows: &Rows) -> BTreeSet<String> {
+    rows.iter()
+        .filter(|(key, row)| {
+            key.stage == "check" && key.config == "next" && row.verdict == "unbuilt"
+        })
+        .map(|(key, _)| key.case.clone())
+        .collect()
+}
+
 /// Lower is better; verdicts of one rank differ in kind, not in how bad they are.
 pub fn rank(verdict: &str) -> u8 {
     match verdict {
@@ -351,6 +362,14 @@ mod tests {
 
     fn key(case: &str, config: &str) -> Key {
         Key::new(case, "run", config)
+    }
+
+    #[test]
+    fn unbuilt_checks_skip_runtime_only_failures() {
+        let rows =
+            parse("a\tcheck\tnext\tunbuilt\nb\tcheck\tnext\tpass\nb\trun\tinterp\tunbuilt\n")
+                .unwrap();
+        assert_eq!(unbuilt_checks(&rows), BTreeSet::from(["a".into()]));
     }
 
     #[test]
