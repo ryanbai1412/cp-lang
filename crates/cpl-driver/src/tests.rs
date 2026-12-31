@@ -1059,7 +1059,10 @@ fn slow_ids_numbered_in_reverse_change_no_output() {
             &db,
             &root,
             true,
-            &Build::program(None, Checks::CHECKED),
+            &Build {
+                roots: cpl_base::build::RootSet::Callable,
+                ..Build::program(None, Checks::CHECKED)
+            },
             None,
         ))
     };
