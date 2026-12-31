@@ -30,7 +30,7 @@ than a hesitation.
 
 ## Findings
 
-One JSON file per walk, `runs/<YYYY-MM-DD>-<who>.json`:
+One JSON file per walk, `runs/<YYYY-MM-DD>-<n>-<who>.json`, `n` counting the day's runs so later runs sort last:
 
 ```json
 {"date": "2026-12-30", "who": "ryan", "site_commit": "c0f964a1",

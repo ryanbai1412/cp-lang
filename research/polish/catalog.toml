@@ -101,6 +101,7 @@ goal = "Use the editing keys of VS Code: wrap selection in ( [ \" , indent/deden
 start = "/play"
 done = "each behaves as in VS Code; the cursor is visible in both themes"
 budget_min = 3
+check = "web/tests/editor-parity.mjs"
 
 [[task]]
 id = "run-speed"

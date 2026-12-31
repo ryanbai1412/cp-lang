@@ -1,0 +1,78 @@
+{
+ "date": "2026-12-30",
+ "who": "devin",
+ "site_commit": "local",
+ "source": "pass 1 fixes, checked against a local build",
+ "findings": [
+  {
+   "id": "counter-not-found-from-bag",
+   "surface": "search",
+   "cause": "find",
+   "kind": "hesitation",
+   "summary": "looked for bag and wanted the hash version of it and couldn't find Counter",
+   "evidence": "search 'bag', 'hash bag'",
+   "status": "fixed",
+   "fix": "Counter lists unordered_multiset/collections.Counter as Elsewhere names and calls itself the hash bag; search-tasks checks 'hash bag', 'unordered_multiset', 'count occurrences'"
+  },
+  {
+   "id": "return-type-not-link",
+   "surface": "reference",
+   "cause": "link",
+   "kind": "hesitation",
+   "summary": "it should be easy to click into the return type",
+   "evidence": "/docs/ref/std/graph signatures",
+   "status": "fixed",
+   "fix": "gen-ref adds a returns row; std types in parameter and return types link to their entries (site/R24)"
+  },
+  {
+   "id": "two-color-not-link",
+   "surface": "reference",
+   "cause": "link",
+   "kind": "hesitation",
+   "summary": "two_color should be a link I can click on",
+   "evidence": "/docs/ref/std/graph prose",
+   "status": "fixed",
+   "fix": "gen-ref links every code span that is exactly an std item's name (site/R24)"
+  },
+  {
+   "id": "call-field-error-unhelpful",
+   "surface": "diagnostics",
+   "cause": "error",
+   "kind": "hesitation",
+   "summary": "calling .dist: tell me .dist is of type [V]?Int and cannot be called",
+   "evidence": "r.dist(v) on a search result",
+   "status": "fixed",
+   "fix": "a field called with arguments names its type and, when indexed, offers `r.dist[v]` (case field-called-with-args-says-its-type)"
+  },
+  {
+   "id": "dark-cursor-invisible",
+   "surface": "editor",
+   "cause": "editor",
+   "kind": "hesitation",
+   "summary": "really hard to see the cursor in dark mode",
+   "evidence": "/play, dark theme",
+   "status": "fixed",
+   "fix": "caret drawn in the foreground colour; editor-parity checks its contrast in dark mode (site/R23)"
+  },
+  {
+   "id": "playground-format",
+   "surface": "editor",
+   "cause": "missing",
+   "kind": "workaround",
+   "summary": "in the playground I want a way to format",
+   "evidence": "/play",
+   "status": "fixed",
+   "fix": "Format button in the runner toolbar, same action as Shift+Alt+F; checked by editor-parity"
+  },
+  {
+   "id": "select-then-paren-wraps",
+   "surface": "editor",
+   "cause": "editor",
+   "kind": "hesitation",
+   "summary": "select within a row and then hitting ( should wrap",
+   "evidence": "/play: select `a + b`, type (",
+   "status": "fixed",
+   "fix": "closeBrackets in the shared editor: ( [ \" wrap a selection and close themselves; checked by editor-parity"
+  }
+ ]
+}
