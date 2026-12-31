@@ -107,7 +107,8 @@ known pattern (off by one, 1-based input, overflow, empty `max`) the likely caus
 
 ## Worked examples
 
-The patterns below cover the common errors. Each is a rule a new error code can follow, and
+The patterns below cover the common errors. The codes shown are placeholders for layout; the
+registry's real code goes there. Each is a rule a new error code can follow, and
 each has goldens.
 
 ### 1. A value in the wrong shape (optional, the largest class)
