@@ -12,7 +12,7 @@ under a wrong argument within half a second of your last keystroke, with
 the same message `cpl check` would print, and a link to its error page. You
 paste the sample into the input pane, press Run (Cmd+Enter) and see the
 output and the time. You Cmd+click `first_true` and its reference entry
-opens beside you. Satisfied, you open the C++ tab, copy one file and submit.
+opens beside you. Satisfied, you press Copy C++ and submit the one file.
 
 **Off the happy path.** The program traps: the error names the line and
 the local values in source terms, and Trace shows the state that went

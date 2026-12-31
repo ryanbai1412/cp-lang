@@ -157,10 +157,13 @@ queued run answers `RequestCancelled`, a started one stops at its next slice and
 `status: "cancelled"`. Only a host that calls `Server::allow_runs` serves `cpl/run` (native
 and the run worker); the browser's language worker answers it `MethodNotFound`.
 
-`cpl/build` takes `{ textDocument }` and builds the program the same way, on the same hosts.
-Its result is `{ kind: "diagnostics", diagnostics }` or `{ kind: "built", cpp, bytes }`: the
-`ProgramApi::cpp` C++ the judge takes and its size in UTF-8 bytes. The playground shows it with
-a copy button and its size against the judge limit (decision 762).
+`cpl/build` takes `{ textDocument }` and builds the program on the same hosts for the judge the
+file names with `// judge:` (else `generic`; a name cpl does not know answers `InvalidParams`),
+with every check off (`Snapshot::emit_cpp`). Its result is `{ kind: "diagnostics", diagnostics }`
+or `{ kind: "built", cpp, bytes, limit, fit, judge: { name, title } }`: the C++ the judge takes,
+headed by the CP Lang source; its size in UTF-8 bytes; the judge's source limit; `fits`, `warn`
+or `over` against it (decision 762); and the judge. The playground's Copy C++ builds and copies
+it in one click, and copies nothing over the limit.
 
 ## 10. Not in the first release
 

@@ -78,12 +78,20 @@ export type Runner = {
 export declare function runner(wasm?: URL | ArrayBuffer | ArrayBufferView | WebAssembly.Module): Promise<Runner>;
 
 /**
- * The `cpl/build` result (lsp.md 9): the C++ a judge takes, its size in bytes, the source limit
- * and where the size stands against it (decision 762: over half warns, over the limit fails).
+ * The `cpl/build` result (lsp.md 9): the C++ a judge takes, its size in bytes, the source limit,
+ * where the size stands against it (decision 762: over half warns, over the limit fails) and the
+ * judge it is for (the file's `// judge:`, else `generic`).
  */
 export type BuildResult =
   | { kind: 'diagnostics'; diagnostics: LspDiagnostic[] }
-  | { kind: 'built'; cpp: string; bytes: number; limit: number; fit: 'fits' | 'warn' | 'over' };
+  | {
+      kind: 'built';
+      cpp: string;
+      bytes: number;
+      limit: number;
+      fit: 'fits' | 'warn' | 'over';
+      judge: { name: string; title: string };
+    };
 
 export declare function build(source: string): { result: Promise<BuildResult>; cancel(): void };
 
