@@ -8,7 +8,10 @@ use cpl_base::ids::{ItemId, SourceId};
 use cpl_base::unbuilt::Unbuilt;
 use cpl_ty::ty::DomId;
 
-use super::{Decls, ModId, Roles, StructId, Sugar, TopRange, TopValue, TraitId};
+use super::{
+    AliasId, ConstId, ContextId, Decls, FnId, ImplId, ModId, Roles, StructId, Sugar, TopRange,
+    TopValue, TraitId,
+};
 use crate::diag::Msg;
 use crate::sym::{Sym, SymMap};
 use crate::ty::Ty;
@@ -44,6 +47,22 @@ pub struct LibFacts {
     pub errors: Vec<Msg>,
     /// Every name the library interns, by text: a name's number is its text's hash.
     pub names: Vec<String>,
+    pub order: RowOrder,
+}
+
+/// A library's `program`: it has none.
+pub const NO_PROGRAM: ModId = ModId(usize::MAX);
+
+/// Each table's ids in row order: the order a reader walks its rows in.
+#[derive(Clone, PartialEq, Default)]
+pub struct RowOrder {
+    pub fns: Vec<FnId>,
+    pub structs: Vec<StructId>,
+    pub traits: Vec<TraitId>,
+    pub impls: Vec<ImplId>,
+    pub consts: Vec<ConstId>,
+    pub contexts: Vec<ContextId>,
+    pub aliases: Vec<AliasId>,
 }
 
 impl LibFacts {
@@ -83,6 +102,15 @@ impl LibFacts {
             dom_made: d.dom_made.iter().map(|(i, n)| (i.clone(), *n)).collect(),
             errors: d.errors.clone(),
             names: d.syms.texts().into_iter().map(str::to_string).collect(),
+            order: RowOrder {
+                fns: d.fns.ids().collect(),
+                structs: d.structs.ids().collect(),
+                traits: d.traits.ids().collect(),
+                impls: d.impls.ids().collect(),
+                consts: d.consts.ids().collect(),
+                contexts: d.contexts.ids().collect(),
+                aliases: d.aliases.ids().collect(),
+            },
         }
     }
 }

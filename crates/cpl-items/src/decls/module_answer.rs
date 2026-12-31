@@ -2,7 +2,7 @@
 //! exports and the errors it says beside its items'.
 use std::sync::Arc;
 
-use super::{Decls, ModId, Named, View};
+use super::{Decls, FnId, ModId, Named, View};
 use crate::diag::Msg;
 use crate::sym::{Sym, SymMap};
 
@@ -16,6 +16,10 @@ pub struct ModuleAnswer {
     pub ambiguous: Vec<Sym>,
     pub exports: Arc<SymMap<(Named, bool)>>,
     pub errors: Vec<Msg>,
+    /// Each fn of the module that stands for a name, with the overloads it stands for.
+    pub overloads: Vec<(FnId, Vec<FnId>)>,
+    /// Each fn of the module with the other form of its place pair (both ways).
+    pub place_pairs: Vec<(FnId, FnId)>,
 }
 
 impl ModuleAnswer {
@@ -29,6 +33,14 @@ impl ModuleAnswer {
             ambiguous,
             exports: d.exports[m.0].clone(),
             errors: d.module_errors[m.0].clone(),
+            overloads: (d.fns.ids())
+                .filter(|f| d.fns[*f].module == m)
+                .filter_map(|f| d.overloads.get(&f).map(|o| (f, o.clone())))
+                .collect(),
+            place_pairs: (d.place_pairs.iter())
+                .filter(|(f, _)| d.fns[**f].module == m)
+                .map(|(f, g)| (*f, *g))
+                .collect(),
         }
     }
 }

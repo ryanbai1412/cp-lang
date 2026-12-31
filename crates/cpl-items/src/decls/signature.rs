@@ -53,6 +53,8 @@ pub struct FnFacts {
     pub memo_clear: Option<FnId>,
     pub free_form: Option<(TraitId, Sym)>,
     pub errors: Vec<Msg>,
+    /// The name a call `x.name(..)` finds it by, when it is a `pub` fn with a `self`.
+    pub method: Option<Sym>,
 }
 
 #[derive(Clone, PartialEq, Default)]
@@ -201,6 +203,9 @@ fn fn_facts(d: &Decls, f: FnId) -> FnFacts {
         ret_hole: d.ret_holes.contains(&f),
         memo_clear: d.memo_clears.get(&f).copied(),
         free_form: d.free_forms.get(&f).copied(),
+        method: (d.methods.iter())
+            .find(|(_, fs)| fs.contains(&f))
+            .map(|(s, _)| *s),
         errors: d.item_errors.fns.get(&f).cloned().unwrap_or_default(),
     }
 }

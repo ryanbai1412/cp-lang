@@ -239,3 +239,138 @@ fn std_facts_read_back_as_written() {
     let bytes = cpl_persist::single(facts.clone()).expect("encodes");
     assert!(cpl_persist::read_single(&bytes).expect("decodes") == Some(facts));
 }
+
+/// Std's declarations made again from its items' signatures, its modules' answers and its
+/// facts equal the ones built from its source (items.md A3 (d)).
+#[test]
+fn std_rebuilt_from_its_answers_is_std() {
+    use cpl_items::decls::{Answers, Decls, ItemRows};
+    let db = crate::tests::warm();
+    let (mods, reads, records) = crate::front::std_reads(&db).unwrap();
+    let whole = cpl_items::decls::read::prepare_read(&mods, &reads, &records, 0);
+    let d = &whole.d;
+    let rows = ItemRows::of(d);
+    let items: Vec<_> = (rows.items())
+        .map(|i| (i.clone(), std::sync::Arc::new(rows.signature(d, i))))
+        .collect();
+    let modules: Vec<_> = (0..d.module_names.len())
+        .map(|m| ModuleAnswer::of(d, ModId(m)))
+        .collect();
+    let facts = LibFacts::of(d);
+    let r = Decls::rebuilt(Answers {
+        syntax: d.syntax.clone(),
+        items: &items,
+        modules: &modules,
+        facts: &facts,
+    })
+    .expect("rebuilds");
+    let mut differ = Vec::new();
+    macro_rules! same {
+        ($($f:ident),*) => {$(
+            if r.$f != d.$f {
+                differ.push(stringify!($f));
+            }
+        )*};
+    }
+    same!(
+        syntax,
+        fns,
+        item_fns,
+        structs,
+        traits,
+        impls,
+        item_type_names,
+        use_names,
+        decorator_names,
+        views,
+        ambiguous,
+        module_names,
+        of_std,
+        within,
+        exports,
+        program,
+        core,
+        statements,
+        module_errors,
+        item_errors,
+        refused,
+        consts,
+        contexts,
+        struct_sets,
+        struct_defaults,
+        struct_arity,
+        tuples,
+        member_types,
+        sugar,
+        roles,
+        records,
+        aliases,
+        errors,
+        misdeclared,
+        absent,
+        rejected_bodies,
+        refused_fns,
+        methods,
+        overloads,
+        place_pairs,
+        top_doms,
+        top_types,
+        fresh_doms,
+        dom_keys,
+        dom_rows_made,
+        dom_random,
+        top_ranges,
+        ranges_after,
+        enum_rows,
+        fresh_slots,
+        ret_holes,
+        top_values,
+        operators,
+        operator_methods,
+        literals,
+        domain_params,
+        ordered_params,
+        coercions,
+        view_fns,
+        memo_homes,
+        role_members,
+        memo_clears,
+        from_op,
+        op_fns,
+        pattern_fns,
+        input_fns,
+        test_fns,
+        interactor_fns,
+        index_fns,
+        marks_by,
+        top_dom_names,
+        free_forms,
+        seen,
+        unseen_records,
+        impls_by_trait,
+        impls_by_member,
+        impls_by_head,
+        impls_unheaded,
+        impls_by_trait_head,
+        syms,
+        core_types,
+        impls_ranked
+    );
+    assert!(differ.is_empty(), "{differ:?}");
+    assert!(r == *d);
+    // A row no item declares, or one two items declare, is refused, never guessed at.
+    let at = (items.iter().position(|(_, s)| !s.fns.is_empty())).expect("std has fns");
+    let mut short = items.clone();
+    short.remove(at);
+    let mut twice = items.clone();
+    twice.push(items[at].clone());
+    for bad in [short, twice] {
+        let a = Answers {
+            syntax: d.syntax.clone(),
+            items: &bad,
+            modules: &modules,
+            facts: &facts,
+        };
+        assert!(Decls::rebuilt(a).is_err());
+    }
+}

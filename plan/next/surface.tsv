@@ -578,12 +578,13 @@ crates/cpl-items/src/decls.rs	use forms::TyForm
 crates/cpl-items/src/decls.rs	use impls::{
 crates/cpl-items/src/decls.rs	use imports::{UseNames, UseWord}
 crates/cpl-items/src/decls.rs	use layer::{Keyed, Layer}
-crates/cpl-items/src/decls.rs	use lib_facts::LibFacts
+crates/cpl-items/src/decls.rs	use lib_facts::{LibFacts, RowOrder, NO_PROGRAM}
 crates/cpl-items/src/decls.rs	use marks::MarkIndex
 crates/cpl-items/src/decls.rs	use members::{method_for, self_fits, shaped_member, with_defaults}
 crates/cpl-items/src/decls.rs	use module_answer::ModuleAnswer
 crates/cpl-items/src/decls.rs	use overload::{
 crates/cpl-items/src/decls.rs	use probe::Probe
+crates/cpl-items/src/decls.rs	use rebuilt::{Answers, BadAnswers}
 crates/cpl-items/src/decls.rs	use shapes::Shape
 crates/cpl-items/src/decls.rs	use signature::{FnFacts, ItemRows, Signature, StructFacts, TraitFacts}
 crates/cpl-items/src/decls.rs	use tyconv::{
@@ -654,7 +655,9 @@ crates/cpl-items/src/decls/inputs.rs	fn decl_inputs
 crates/cpl-items/src/decls/inputs.rs	struct DeclInputs
 crates/cpl-items/src/decls/layer.rs	struct Keyed
 crates/cpl-items/src/decls/layer.rs	struct Layer
+crates/cpl-items/src/decls/lib_facts.rs	const NO_PROGRAM
 crates/cpl-items/src/decls/lib_facts.rs	struct LibFacts
+crates/cpl-items/src/decls/lib_facts.rs	struct RowOrder
 crates/cpl-items/src/decls/marks.rs	struct MarkIndex
 crates/cpl-items/src/decls/members.rs	fn method_for
 crates/cpl-items/src/decls/members.rs	fn self_fits
@@ -671,6 +674,8 @@ crates/cpl-items/src/decls/probe.rs	enum Probe
 crates/cpl-items/src/decls/read.rs	fn read_module
 crates/cpl-items/src/decls/read.rs	struct ModuleRead
 crates/cpl-items/src/decls/read.rs	use super::collect::prepare_read
+crates/cpl-items/src/decls/rebuilt.rs	struct Answers
+crates/cpl-items/src/decls/rebuilt.rs	struct BadAnswers
 crates/cpl-items/src/decls/shapes.rs	struct Shape
 crates/cpl-items/src/decls/signature.rs	struct FnFacts
 crates/cpl-items/src/decls/signature.rs	struct ItemRows

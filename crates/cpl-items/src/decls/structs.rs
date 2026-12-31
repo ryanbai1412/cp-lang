@@ -96,7 +96,7 @@ pub(super) fn struct_defaults(
         .map(|t| t.as_ref().map(|t| conv_form(&mut cx, t, &mut errors)))
         .collect();
     Arc::make_mut(&mut d.struct_defaults).insert(id, tys);
-    d.item_errors.structs.entry(id).or_default().extend(errors);
+    struct_errors(d, id, errors);
 }
 
 /// Struct `id`'s fields, bounds and methods.
@@ -159,7 +159,7 @@ pub(super) fn struct_body(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId
     drop(tables);
     d.structs[id].bounds = bounds;
     d.structs[id].type_names = seen.take();
-    d.item_errors.structs.entry(id).or_default().extend(errors);
+    struct_errors(d, id, errors);
     if let Some(domain) = d.roles.domain {
         let owned: Vec<usize> = d.structs[id].owned.iter().map(|o| o.0).collect();
         d.structs[id].bounds.extend(owned.into_iter().map(|k| {
@@ -347,4 +347,11 @@ pub(crate) fn owned_params(s: &StructDecl) -> Vec<(usize, &str, Ty)> {
     (s.owned.iter())
         .map(|(k, c, _)| (*k, s.generics[*k].as_str(), c.clone()))
         .collect()
+}
+
+/// `errors` as `id`'s; a struct with none has no entry.
+fn struct_errors(d: &mut Decls, id: StructId, errors: Vec<Msg>) {
+    if !errors.is_empty() {
+        d.item_errors.structs.entry(id).or_default().extend(errors);
+    }
 }

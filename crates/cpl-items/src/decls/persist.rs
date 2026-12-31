@@ -1,8 +1,8 @@
 //! How a declaration row is written to a library artifact (items.md A3; std-artifact.md
 //! section 7): every row type and what it holds, field by field, beside one another.
 use super::{
-    Absent, DecoratorWord, FnFacts, LibFacts, ModuleAnswer, Roles, StructFacts, Sugar, TraitFacts,
-    UseWord,
+    Absent, DecoratorWord, FnFacts, LibFacts, ModuleAnswer, Roles, RowOrder, StructFacts, Sugar,
+    TraitFacts, UseWord,
 };
 use super::{
     AliasDecl, AliasId, Body, ConstId, ContextDecl, ContextId, CoreType, CtxField, FieldBound,
@@ -280,6 +280,7 @@ persist!(FnFacts {
     ret_hole,
     memo_clear,
     free_form,
+    method,
     errors,
 });
 persist!(StructFacts {
@@ -297,6 +298,8 @@ persist!(ModuleAnswer {
     ambiguous,
     exports,
     errors,
+    overloads,
+    place_pairs,
 });
 persist!(
     enum UseWord {
@@ -370,6 +373,17 @@ persist!(LibFacts {
     dom_made,
     errors,
     names,
+    order,
+});
+
+persist!(RowOrder {
+    fns,
+    structs,
+    traits,
+    impls,
+    consts,
+    contexts,
+    aliases,
 });
 persist!(Roles {
     option,

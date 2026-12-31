@@ -203,9 +203,10 @@ fn merged<I: Cx>(i: &I, groups: &[StdComponent], which: &[usize]) -> Result<Prep
 }
 
 impl Decls {
-    /// Its tables in place order, frozen: std's declarations as programs read them.
+    /// Its tables in place order, frozen, and its lookups indexed in that order: std's
+    /// declarations as programs read them, and as its answers rebuild them.
     pub(super) fn by_place_frozen(self) -> Decls {
-        Decls {
+        let mut d = Decls {
             fns: self.fns.by_place().frozen(),
             structs: self.structs.by_place().frozen(),
             traits: self.traits.by_place().frozen(),
@@ -215,7 +216,16 @@ impl Decls {
             contexts: self.contexts.by_place().frozen(),
             aliases: self.aliases.by_place().frozen(),
             ..self
-        }
+        };
+        d.item_type_names.sort_by(|a, b| a.1.cmp(&b.1));
+        d.use_names.sort_by(|a, b| a.1.cmp(&b.1));
+        d.decorator_names.sort_by(|a, b| a.1.cmp(&b.1));
+        (d.impls_by_trait, d.impls_by_member, d.impls_by_head) = Default::default();
+        (d.impls_unheaded, d.impls_by_trait_head) = Default::default();
+        d.index_impls();
+        d.rank_impls();
+        d.marks_by = MarkIndex::of(&d);
+        d
     }
 
     fn plain<T: PartialEq + Clone>(ds: &[&Decls], get: impl Fn(&Decls) -> &Vec<T>) -> Vec<T> {
@@ -440,7 +450,7 @@ impl Decls {
             exports: (0..n)
                 .map(|m| module(m).exports.get(m).cloned().unwrap_or_default())
                 .collect(),
-            program: ModId(usize::MAX),
+            program: NO_PROGRAM,
             core: first(&ds.iter().map(|d| d.core).collect::<Vec<_>>()),
             statements: Vec::new(),
             module_errors: (0..n)
@@ -542,7 +552,7 @@ impl Decls {
     }
 
     /// The impl lookups, from the impls in their order.
-    fn index_impls(&mut self) {
+    pub(in crate::decls) fn index_impls(&mut self) {
         for (k, im) in self.impls.ids().zip(self.impls.iter()) {
             self.impls_by_trait.entry(im.trait_.tr).or_default().push(k);
             let head = match im.for_ {

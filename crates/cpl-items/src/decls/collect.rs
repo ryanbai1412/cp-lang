@@ -10,7 +10,6 @@ use crate::synth::enum_structs;
 use cpl_base::ids::{ItemId, SourceId};
 use cpl_base::unbuilt::Unbuilt;
 use cpl_syntax::ast::AstNode as _;
-use cpl_syntax::grammar::RoleMember;
 
 mod merge;
 mod rules;
@@ -247,10 +246,10 @@ fn layer(
     d.impls_ranked = None;
     let (fns_from, impls_from, aliases_from) = (d.fns.len(), d.impls.len(), d.aliases.len());
     let n = mods.len();
-    d.program = ModId(match is_program {
-        true => n - 1,
-        false => usize::MAX,
-    });
+    d.program = match is_program {
+        true => ModId(n - 1),
+        false => NO_PROGRAM,
+    };
     d.module_names = mods.iter().map(|m| m.name.clone()).collect();
     // Each module's keys are numbered under its place, so its ids are the same whatever the
     // modules before it declare (contracts/02-declarations.md, "Ids").
@@ -1049,17 +1048,7 @@ fn layer(
             ));
         }
     }
-    // Each role trait's members, which check reaches by `RoleMember`, not by their text.
-    for m in RoleMember::ALL {
-        let (role, name) = m.spelling();
-        let role = Role::ALL.into_iter().find(|r| r.name() == role);
-        let tr = role.and_then(|r| crate::views::RoleRows::role_trait(&d, r));
-        let found = (tr.zip(d.syms.get(name)))
-            .and_then(|(tr, s)| d.traits[tr].methods.get(&s).map(|f| (s, *f)));
-        if let Some(found) = found {
-            d.role_members.insert(m, found);
-        }
-    }
+    d.find_role_members();
     // The program's own declaration errors are said at once; every other module's stay with
     // their item or module until the program reaches it. A fn whose refusal is said is the error.
     let ours: Vec<bool> = (0..d.module_errors.len())
@@ -1092,14 +1081,7 @@ fn layer(
     }
     d.rank_impls();
     d.marks_by = super::MarkIndex::of(&d);
-    for (&n, t) in &d.top_doms {
-        if let Ty::Dom(i) = t {
-            let at = d.top_dom_names.entry(i.clone()).or_insert(n);
-            if d.syms.text(n) < d.syms.text(*at) {
-                *at = n;
-            }
-        }
-    }
+    d.name_top_doms();
     let layer = Prepared {
         rules: rules::rules_of(&forms_of),
         read: Arc::new(read),

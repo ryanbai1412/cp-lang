@@ -556,11 +556,16 @@ A3's steps toward loading std from its answers (settled 12-31, before the code):
   `Prepared` beside `d`: `rules` as its items' text (as d2), `own`, `public`, `shapes`, `rows`,
   `forms`, the record forms, `writers`, `variadics`. Each table's keys in row order, which the
   load checks already need (above), give each table's row order.
-- (d) `Prepared::rebuilt` makes std's `Prepared` from (a)-(c) and derives every rebuilt-on-load
-  field with the indexers `merged` uses (`index_impls`, `rank_impls`, `MarkIndex::of`, the
-  method, overload and item-fn lists by row). Its test: the rebuilt std equals the one-pass std
-  (`Decls: PartialEq`). It is the consumer that makes `signature` a query; A3's export then
-  writes (a)-(c) and `Db::preload` reads them back.
+- (d) `Decls::rebuilt`, done: std's `Decls` from (a)-(c) (`Answers`), each table pushed in
+  `LibFacts::order` with every id checked against its key (`BadAnswers` otherwise), and every
+  lookup derived as collecting derives it (`index_impls`, `rank_impls`, `MarkIndex::of`, role
+  members, domain names, each item's fns). A fn's `method` name is in its `FnFacts`; a module's
+  overloads and place pairs are in its answer, their I7 home. One-pass std indexes its impls
+  and orders its name tables in place order too (`by_place_frozen`), the order the rows already
+  had, so the two are equal: `std_rebuilt_from_its_answers_is_std`.
+- (e) `Prepared::rebuilt` adds what a program's layer reads beside `d` (the rest of (c)). It is
+  the consumer that makes `signature` a query; A3's export then writes (a)-(c) and
+  `Db::preload` reads them back.
 
 The checker's K8 (check.md section 8) is I3–I6. The library artifact is specified in
 `std-artifact.md` (migration steps p1.11 and p1.12, after I6); library items carry a `LibId`.
