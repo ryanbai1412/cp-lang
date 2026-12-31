@@ -1,6 +1,17 @@
 # How ownership becomes executable
 
-Reading `xs[1]` asks the compiler to find an element. If the element
+In CP Lang, an owner is responsible for keeping storage alive and
+eventually releasing it. A borrower uses that storage for a limited
+time. Start with an example where the distinction is easy to miss.
+
+```text
+fn twice(x: Int) -> Int = x + x
+
+let xs = [2, 5, 8]
+print(twice(xs[1]))
+```
+
+Reading `xs[1]` asks for the second element, 5. If the element
 itself contains a list, the compiler must also decide whether the caller
 can read it where it lives, must copy it, or can take ownership. A wrong
 choice can change a result or turn a constant-time operation into a walk
@@ -10,7 +21,7 @@ over the entire list.
 
 *Lowering* translates the typed source into a smaller language for the
 compiler. This is the intermediate representation, or **IR**. Here is a
-conceptual expansion of the last line of the tour.
+conceptual expansion of the line that prints 10.
 
 ```text
 element = read the element of xs at key 1
@@ -34,6 +45,12 @@ The real IR has local slots, statements, calls, checks and source sites.
 A *place* describes where a value lives, such as a local or a field.
 An expression describes a computation. Pulling operations with observable
 effects into statements gives each executor the same order to follow.
+For example, a check that stops the program must happen before any
+output that depends on a successful read.
+
+This Rust definition lists the three ways a call can pass an argument.
+`T` identifies the stage's type information. Exactly one alternative
+applies to each argument.
 
 ```rust
 pub enum Arg<T: IrStage> {
@@ -48,7 +65,26 @@ A lend here gives it access to write a place. In source code the word
 `lends` on a return type has a related use. It says the returned value
 may still depend on the caller's storage.
 
-## First decision · Is this legal?
+## Can two arguments refer to the same storage?
+
+```text
+struct S(left: Int, right: Int)
+fn both(mut a: Int, mut b: Int): a += b
+var s = S(1, 2)
+both(mut s.left, mut s.right)
+print(s.left)
+```
+
+`S` groups two integers. `var` lets the program change `s`. Each `mut`
+gives the function permission to write the named field for the duration
+of the call. Here the fields are distinct, so the addition changes
+`left` from 1 to 3 and the program prints `3`.
+
+Change the call to `both(mut s.left, mut s.left)`. Both arguments still
+have the expected integer type. Ownership checking rejects the call
+with `E0601` because it would give out two writable references to the
+same field at once. Even though this body only reads `b`, the declared
+permission covers writes too.
 
 Picture a function that takes a view of a list and then grows the list
 before reading the view again. Growing it could replace the buffer that
@@ -56,8 +92,10 @@ the view needs. The checker must follow the view from its creation to
 its last use. Moving that last use before the mutation can make the
 program legal.
 
-Ownership checking runs on generic IR. It gathers facts for an item,
-including the closures written inside it. It consults facts about other
+Ownership checking runs on *generic* IR, where a type like `List<T>`
+can still stand for lists of many element types. It gathers facts for
+one definition, including closures (functions that capture surrounding
+variables). It consults facts about other
 functions when their effects matter. A callback that writes a captured
 variable matters just as much as an explicit assignment. This stage can
 report conflicts while the programmer is editing, before generating a
@@ -67,60 +105,36 @@ The implementation also marks borrowed shapes. Look for `Ty::Lent`,
 the function's lending summary and the `lent` information on locals.
 A container can own its outer storage while an element in it still
 refers to another value. This is a particularly important boundary for
-generators that yield views.
+generators, functions that supply one value at a time to a loop.
 
-## Link the functions the program needs
+## Who releases the storage?
 
-A generic definition describes many possible functions. An *instance*
-is one concrete version. `List<Int>.get` and a list access returning a
-different element type may need different layouts. CP Lang's linker
-starts from an entry point, finds the reachable code and resolves the
-concrete versions needed by that build.
+Linking selects concrete versions of the functions the program uses.
+Once the compiler knows the actual types, *ownership lowering* makes
+the storage decisions explicit. A move transfers responsibility for
+the value to a new owner. A copy lets both values be used independently.
+A drop releases a value when its owner is finished with it.
 
-```rust
-pub struct InstKey {
-    pub func: FuncKey,
-    pub targs: Vec<CTy>,
-    pub sets: Vec<CSet>,
-    pub checks: cpl_base::build::Checks,
-}
-```
-
-Read this key as four questions. Which function? With which concrete
-types? Which functions can its function-valued arguments hold? Which
-checks run here?
-
-A closure set describes the possible functions a value can call. If a
-conditional chooses between two callbacks, the concrete program must be
-able to call either. Recursive calls can expose more reachable instances.
-Link resolves those dependencies, assigns program slots to functions and
-globals, and records which source sites a trap can name.
-
-The same IR vocabulary appears twice. `Func<Ty>` can still refer to
-type parameters and trait methods. `Func<CTy>` has concrete types.
-Several operations, such as a generic walk over the fields of a type,
-must be resolved by then.
-
-## Second decision · How should this run?
-
-With concrete types available, ownership lowering chooses how parameters
-are passed and what a frame must release on exit. It can borrow a
-read-only buffer, move a value at its last use, or make a copy when the
-program needs independent storage. Inspect `views`, `lent` and `drops`
-on the concrete function.
+In the first example, `at` can borrow the list during the call. The
+integer result can outlive the list. Reading a nested list by reference
+would instead keep the original storage relevant. A function's `views`,
+`lent` and `drops` fields record how its inputs and local values behave
+and what the function needs to release before it returns.
 
 A generator adds another path across a call boundary. A normal function
 returns once. A generator can hand an item to its caller's loop body many
-times. The IR calls that exchange a *region*. A yielded slice, the
-loop variable and the callback must agree on the item and who keeps its
-storage alive. Verifying only the ordinary return value misses this edge.
+times. The IR calls that exchange a *region*. A slice is a view of a
+range of elements. When a generator yields a slice, its producer and
+the callback (the code that handles each item) must agree about the
+storage it borrows. A check of the ordinary return value misses this
+path. This is one reason to test a loop all the way through generated C++.
 
 # Reference
 
 - [Lowering queries](../../../crates/cpl-driver/src/linked/lowered.rs) call [generic lowering](../../../crates/cpl-lower/src/lib.rs).
 - [Places, calls and functions](../../../crates/cpl-ir/src/ir.rs) define the vocabulary. [Instance keys and programs](../../../crates/cpl-ir/src/prog.rs) define the concrete result.
 - [Ownership queries](../../../crates/cpl-driver/src/linked/own_check.rs), [lending](../../../crates/cpl-own/src/lend.rs) and [conflict checks](../../../crates/cpl-own/src/check/conflicts.rs) explain legality.
-- [Reachability](../../../crates/cpl-link/src/reach.rs) and [instance lowering](../../../crates/cpl-driver/src/linked/lower.rs) connect the two decisions.
+- [Repeated field test](../../../spec/conformance/core-05/same-field-lent-twice.cp) specifies the rejected call. [Instance lowering](../../../crates/cpl-driver/src/linked/lower.rs) applies concrete storage decisions.
 - [Ownership rules](../../../spec/core/05-ownership.md) describe the language. [Ownership design](../../../plan/next/design/ownership.md) explains the planned changes to borrowed representations.
 
-[Next · How a program runs or becomes C++](execution.md)
+[All chapters](../overview.md) · [Next · Which functions go into a program](linking.md)

@@ -1,16 +1,31 @@
 # How tools share the compiler
 
-Point at `twice` in the editor, run the file from a terminal, then run
-it in the playground. The three hosts have different ways to load files,
-wait for work and show results. The workspace API gives them a common
-understanding of the source.
+An editor can tell you what a CP Lang function takes before you run
+the program. A terminal and the browser playground can show you what
+it prints. All three ask the same compiler through a shared programming
+interface, `cpl-api`.
+
+```text
+fn twice(x: Int) -> Int = x + x
+
+let xs = [2, 5, 8]
+print(twice(xs[1]))
+```
+
+Point at `twice` on the last line. The editor can find its declaration
+and show that it takes and returns an integer. Run the file and you get
+`10`, because key 1 selects 5 and the function adds it to itself.
+Change the body to `x + x + 1`. The type stays the same while a fresh
+run prints `11`. Any displayed result of 10 belongs to the earlier text.
 
 ## Follow a hover
 
 An editor sends a document location over the Language Server Protocol
 (LSP). The language server tracks the document text and version,
 converts the position to a UTF-8 byte offset and queues the request.
-It takes a snapshot to answer it.
+The server keeps the open files and cached compiler answers in a
+*workspace*. It takes a *snapshot*, a view of that workspace at one
+revision, to answer the request.
 
 ```rust
 // FileApi
@@ -19,8 +34,16 @@ pub fn complete(&self, at: u32) -> Answer<crate::Completions>
 pub fn diagnostics(&self, depth: Depth) -> Answer<Vec<Diagnostic>>
 ```
 
-The driver builds a name index from declarations, top-level statements
-and checked bodies. It ties a token to the declaration it denotes. The
+These Rust methods read one file. `at` counts bytes from the start.
+An `Answer` can be cancelled. A completed hover can also return
+`None`, for example when the pointer is over empty space. Completion
+returns suggestions. Diagnostics returns a list of messages, with
+`Depth::Syntax` for parsing alone and `Depth::Full` for checking all
+the way through ownership, including conflicting writes.
+
+The driver coordinates the compiler stages. It builds a name index
+from declarations, top-level statements and checked bodies. It connects
+each use of a name to the declaration it denotes. The
 index can also say what the resolved function returns and which public
 fields that value exposes. `cpl-ide` turns these facts into suggestions
 and documentation cards. The API assembles the hover and the server
@@ -37,10 +60,11 @@ user explicitly started belongs to the program they asked to run.
 
 ## Follow a command
 
-The native CLI reads arguments, source, configuration and any input.
-It supplies changes to a workspace, asks for a report and writes the
+The command-line interface (CLI) reads arguments, source, configuration
+and any input. It supplies changes to a workspace and writes the
 result. To see the commands a particular binary supports, use
-`cpl --help`.
+`cpl --help`. With `cpl` installed, save the example as `tour.cp` and
+run `cpl check tour.cp` followed by `cpl run tour.cp`.
 
 - `cpl check` requests full diagnostics, including ownership.
 - `cpl run` builds a program and supplies input to its engine.
@@ -50,24 +74,31 @@ result. To see the commands a particular binary supports, use
 
 A CLI invocation usually lives for one command. It benefits from a
 standard-library cache on disk. A language server lives through many
-edits and primarily benefits from the query answers in its workspace.
+edits and primarily benefits from the answers kept in its workspace.
 
 ## Follow a browser run
 
-The web build packages the Rust language server as WebAssembly (WASM).
-JavaScript puts a JSON message into the module's memory and asks the
-server to handle it. A tick advances queued work. Outgoing messages
-come back as a JSON array.
+The web build packages the Rust language server as WebAssembly (WASM),
+a format browsers can execute. JavaScript copies a structured text
+message (JSON) into the module's memory. It asks the server to handle
+it and periodically gives queued work time to advance. Outgoing messages
+come back as a list.
 
-The browser uses separate workers for language assistance and execution.
+The browser uses separate workers, background tasks with their own
+state, for language assistance and execution.
 A long-running solution can be stopped while the editor keeps answering.
 The run worker handles `cpl/run` and `cpl/build`. Those are protocol
-methods. The list of terminal commands comes from the CLI parser.
+methods available when the host enables them. `cpl/run` executes a
+solution and `cpl/build` requests C++ for submission. The terminal has
+its own list of commands. Check the server's advertised operations
+before wiring an editor action to a method.
 
-The playground keeps a source and input with each sample result so it
+The playground keeps the source text and input with each sample result so it
 can label it stale after an edit. It compares expected and actual
-output in the browser. To investigate a disputed verdict, first check
-the program's raw output, then inspect the comparison policy.
+output in the browser. It splits both into whitespace-separated pieces
+and compares decimal values after removing redundant zeros. For example,
+`10` and `10.0` compare equal. A screenshot of a passing sample can
+therefore hide a difference in the exact bytes the program printed.
 
 ## Where a bug belongs
 
@@ -85,4 +116,4 @@ look similar to a user and involve different code.
 - [Name index](../../../crates/cpl-driver/src/index.rs), [display facts](../../../crates/cpl-driver/src/index/shows.rs) and [completion ranking](../../../crates/cpl-ide/src/complete.rs) turn compiler answers into editor information.
 - [WASM exports](../../../crates/cpl-wasm/src/lib.rs), [browser workers](../../../web/lib/cpl.ts), [sample runs](../../../web/components/use-samples.ts) and [output comparison](../../../web/lib/cases.ts) implement the playground.
 
-[Next · How to investigate a change](investigation.md)
+[All chapters](../overview.md) · [Next · How to investigate a change](investigation.md)
