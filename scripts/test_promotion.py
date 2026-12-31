@@ -39,6 +39,18 @@ class Edge(unittest.TestCase):
             self.assertIn(".github/workflows", diff.call_args.args[0])
             policy.assert_not_called()
 
+    def test_workflow_change_during_download_or_upload_holds_publication(self):
+        sha, tip = "a" * 40, "b" * 40
+        for before, after, calls in [(tip, tip, 0), (sha, tip, 1), (sha, sha, 2)]:
+            with self.subTest(before=before, after=after), \
+                    patch.object(edge, "api", side_effect=[[], {"sha": before}, {"sha": after}]), \
+                    patch("subprocess.run"), patch("subprocess.check_output", return_value=b".github/workflows/ci.yml") as diff, \
+                    patch.object(edge, "check", return_value=""), patch.object(edge, "gh") as gh:
+                edge.promote(sha, [])
+                self.assertEqual(gh.call_count, calls)
+                if calls < 2:
+                    self.assertIn(tip, diff.call_args.args[0])
+
     def test_all_tested_bytes_must_arrive_unchanged(self):
         sha = "a" * 40
         manifest = Path("Cargo.toml").read_bytes()
@@ -75,7 +87,7 @@ class Edge(unittest.TestCase):
                 patch.object(edge, "gh") as gh:
             edge.promote(old, [])
             gh.assert_not_called()
-        with patch.object(edge, "api", return_value=[]), patch.object(edge, "gh") as gh, \
+        with patch.object(edge, "api", side_effect=[[], {"sha": new}]), patch.object(edge, "gh") as gh, \
                 patch.object(edge, "check", return_value="101 distinct regressions"):
             with self.assertRaisesRegex(SystemExit, "101 distinct"):
                 edge.promote(new, [])

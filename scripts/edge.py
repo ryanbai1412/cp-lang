@@ -88,6 +88,19 @@ def manifest(sha):
     return [*paths, index, sums]
 
 
+def compatible(sha, tip):
+    """GITHUB_TOKEN cannot tag a commit that restores older workflows."""
+    if sha == tip:
+        return True
+    subprocess.run(["git", "fetch", "--quiet", "--depth=1", "--no-tags", "origin", sha, tip], check=True)
+    changed = subprocess.check_output(["git", "diff", "--name-only", sha, tip, "--",
+                                       "scripts/edge.py", ".github/workflows", "Cargo.toml"])
+    if changed:
+        print("Waiting for a compiler built with the current workflows and packaging rules")
+        return False
+    return True
+
+
 def select():
     builds = api("actions/workflows/edge.yml/runs?event=push&branch=main&status=success&per_page=10")
     runs = builds["workflow_runs"]
@@ -96,16 +109,8 @@ def select():
         return
     candidate = max(runs, key=lambda r: r["run_number"])
     sha = candidate["head_sha"]
-    # GITHUB_TOKEN cannot create a tag that restores older workflow files.
-    # A conformance result can also wake a new publisher before a matching
-    # build exists. Wait for the next build in either case.
-    if sha != os.environ["GITHUB_SHA"]:
-        subprocess.run(["git", "fetch", "--quiet", "--depth=1", "--no-tags", "origin", sha], check=True)
-        changed = subprocess.check_output(["git", "diff", "--name-only", sha, "HEAD", "--",
-                                           "scripts/edge.py", ".github/workflows", "Cargo.toml"])
-        if changed:
-            print("Waiting for a compiler built with the current workflows and packaging rules")
-            return
+    if not compatible(sha, os.environ["GITHUB_SHA"]):
+        return
     if api(f"compare/{sha}...main")["status"] not in ("ahead", "identical"):
         sys.exit("Compiler build is outside main history")
     reason = check()
@@ -129,6 +134,9 @@ def promote(sha, paths):
         if live == sha or api(f"compare/{live}...{sha}")["status"] != "ahead":
             print(f"Already published or superseded by {live}")
             return
+    # Main may have advanced while the checked archives were downloading.
+    if not compatible(sha, api("commits/main")["sha"]):
+        return
     draft = next((r for r in releases if r["tag_name"] == tag and r["draft"]), None)
     if draft:
         if draft["target_commitish"] != sha:
@@ -143,7 +151,8 @@ def promote(sha, paths):
     reason = check()
     if reason:
         sys.exit(f"Promotion held: {reason}")
-    print(gh("release", "edit", tag, "--draft=false", "--prerelease"))
+    if compatible(sha, api("commits/main")["sha"]):
+        print(gh("release", "edit", tag, "--draft=false", "--prerelease"))
 
 
 def main(args):
