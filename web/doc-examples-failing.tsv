@@ -37,7 +37,6 @@ seq.perm_sign: `perm_sign([1, 0, 2]) == -1`	C	error[E0501]: `Domain.count` uses 
 seq.pieces: `let (domain P, piece) = (0..10).pieces(cuts: [3, 7]); [piece[p].len for p in P] == [3, 4, 3]`	C	error[E0606]: `List<Int>` does not implement `Seq`
 seq.Ring.minimal: `[2, 0, 1].ring.minimal(state: track(0, (mut s, x) => s += x, (mut s, x) => s -= x), ok: w => w.state >= 3).map(w => w.map(.len)) == [Some(2), Some(3), Some(3)]`	C	error[E0302]: expected `Mapped<[0..3]?RingSlice<0..3, Int>, ?RingSlice<0..3, Int>, ?Int>`, found `List<?Int>`
 seq.Seq.each: `Heap([3, 1, 2]).each().collect() == [1, 2, 3]`	C	error[E0302]: expected `?(_) -> _`, found `List<Int>`
-seq.sort: `var a = [2, 1]; a.sort(cmp: (x, y) => x <= y); a == [1, 2]` (traps R0001)	C	exit 0
 seq.subsequences: `[1, 2].subsequences().map(s => s.items).collect() == [[], [1], [1, 2], [2]]`	C	error[E0603]: this fn returns a value that borrows what it uses, but its fn type promises an owned result; return a `.clone()`, or write the type's result as `lends`
 seq.swap: `(u: 1, v: 2).swap == (u: 2, v: 1)`	C	error[E0203]: `(u: Int, v: Int)` has no member `swap`
 sparse.SparseTable2D.fold: `SparseTable2D(min, [2, 2] (r, c) => r * 2 + c).fold(1..2, 0..2) == 2`	A	error[E0701]: `()` has 2 impls of `Alike` that fit here: write the trait's arguments
