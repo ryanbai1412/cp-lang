@@ -8255,7 +8255,7 @@ core-10/graph-from-edge-records.cp	check	next	pass
 core-10/graph-from-edge-records.cp	run	canonical	pass	
 core-10/graph-from-edge-records.cp	run	cpp	pass	
 core-10/graph-from-edge-records.cp	run	engine	pass	
-core-10/graph-from-edge-records.cp	run	interp	wrong-trap	trap: R0501: line 3: expected an integer in the input
+core-10/graph-from-edge-records.cp	run	interp	pass	
 core-10/grid-first-factor-is-row.cp	check	next	pass	
 core-10/grid-first-factor-is-row.cp	run	canonical	pass	
 core-10/grid-first-factor-is-row.cp	run	cpp	pass	
