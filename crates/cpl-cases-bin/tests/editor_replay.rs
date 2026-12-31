@@ -9,6 +9,10 @@ use cpl_api::{Change, DeclKey, FileId, Workspace};
 use cpl_syntax::{NodeKind, TokenKind};
 use std::path::{Path, PathBuf};
 
+// The allocator cpl-driver ships with: the in-process checks run on it as the binaries do.
+#[global_allocator]
+static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 /// Solutions in the sample, spread over the corpus by path.
 const SOLUTIONS: usize = 12;
 /// Sites per solution, spread over it.

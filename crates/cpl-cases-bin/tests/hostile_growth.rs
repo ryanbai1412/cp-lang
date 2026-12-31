@@ -8,6 +8,10 @@ use cpl_api::{Change, Depth, FileApi, FileId, Workspace};
 use std::hint::black_box;
 use std::time::{Duration, Instant};
 
+// The allocator cpl-driver ships with: the in-process checks run on it as the binaries do.
+#[global_allocator]
+static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 const SIZES: [usize; 3] = [1000, 2000, 4000];
 /// The most a request's time may grow when the text doubles.
 const GROWTH: f64 = 2.5;

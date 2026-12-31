@@ -7,6 +7,10 @@ use cpl_diag::registry::{CodeInfo, REGISTRY};
 use std::collections::BTreeSet;
 use std::path::Path;
 
+// The allocator cpl-driver ships with: the in-process checks run on it as the binaries do.
+#[global_allocator]
+static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 /// Codes no single file can raise: E0611 names a module file the trigger would need beside it.
 const MULTI_FILE: [&str; 1] = ["E0611"];
 

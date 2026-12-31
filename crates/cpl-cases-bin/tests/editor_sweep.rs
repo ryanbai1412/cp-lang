@@ -7,6 +7,10 @@ use cpl_api::{Change, Depth, FileId, Severity, Workspace};
 use cpl_syntax::{LiteralWord, NodeKind, SyntaxToken, TokenKind};
 use std::path::{Path, PathBuf};
 
+// The allocator cpl-driver ships with: the in-process checks run on it as the binaries do.
+#[global_allocator]
+static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 /// Solutions in the sample, spread over the corpus by path.
 const SOLUTIONS: usize = 96;
 /// The least share of names with a highlight, and with a hover; they only go up.

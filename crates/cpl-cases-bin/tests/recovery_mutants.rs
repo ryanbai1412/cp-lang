@@ -33,6 +33,10 @@ use std::ops::Range;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 
+// The allocator cpl-driver ships with: the in-process checks run on it as the binaries do.
+#[global_allocator]
+static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 /// The generator's description, frozen with the corpus it damages.
 const FROZEN: &str = "tests/mutations.toml";
 /// Bumped by any change to what the generator makes from a file and a seed, the prefix family's

@@ -8,6 +8,10 @@ use cpl_api::{Change, Depth, FileId, Workspace};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+// The allocator cpl-driver ships with: the in-process checks run on it as the binaries do.
+#[global_allocator]
+static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 /// The features with golden cases; each needs at least one.
 const FEATURES: &[&str] = &["complete", "hover", "signature", "type"];
 const CURSOR: char = '‸';

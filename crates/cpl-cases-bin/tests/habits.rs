@@ -10,6 +10,10 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+// The allocator cpl-driver ships with: the in-process checks run on it as the binaries do.
+#[global_allocator]
+static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 /// Rows the pipeline fails since the old pipeline went (e0ff40be7), each with the work that owes
 /// it: each is emitted again or deleted with its reason, and leaves this list.
 const LINT: &str = "p2.6 (lint rebuild)";

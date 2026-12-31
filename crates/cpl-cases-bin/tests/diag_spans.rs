@@ -26,6 +26,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 mod session;
 
+// The allocator cpl-driver ships with: the in-process checks run on it as the binaries do.
+#[global_allocator]
+static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 /// The tests the corpus is dealt to.
 const PARTS: u64 = 4;
 

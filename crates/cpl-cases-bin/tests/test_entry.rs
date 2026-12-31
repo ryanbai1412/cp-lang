@@ -9,6 +9,10 @@ use cpl_cases::{discover, parse_header, Expect};
 use cpl_driver::Form;
 use std::path::Path;
 
+// The allocator cpl-driver ships with: the in-process checks run on it as the binaries do.
+#[global_allocator]
+static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 /// Whether a test ran to its end, and what it printed.
 type Ran = (bool, String);
 

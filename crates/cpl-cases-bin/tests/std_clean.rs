@@ -4,6 +4,10 @@ use cpl_api::{Config, StdSource, Workspace};
 use cpl_base::tool::World;
 use std::path::Path;
 
+// The allocator cpl-driver ships with: the in-process checks run on it as the binaries do.
+#[global_allocator]
+static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 #[test]
 fn std_checks_with_no_diagnostics() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../std");

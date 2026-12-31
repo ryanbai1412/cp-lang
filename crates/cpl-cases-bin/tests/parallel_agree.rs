@@ -10,6 +10,10 @@ use cpl_cases::shard::{picker, shard_spec};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+// The allocator cpl-driver ships with: the in-process checks run on it as the binaries do.
+#[global_allocator]
+static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 /// The cases a pair of databases builds before both start afresh, as `diag_spans` warms.
 const WARM_FOR: usize = 64;
 
