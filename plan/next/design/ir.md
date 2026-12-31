@@ -14,19 +14,19 @@ Serves (owned elsewhere): every backend.
 ## 2. Stages
 
 ```text
-typed body ─lower─> generic(item)        one per item; generic over type params
+typed body ─lower─> generic(item)        one per item; generic over type params, checks tagged
 generic ─own::check─> (diagnostics, OwnFacts: call-site modes)   never changes the IR
-generic ─instantiate─> instance(item, args)   concrete types and layouts
-instances* ─link(job)─> program          reachable instances only, roots and strip set from Job
-program ─canonical─> canonical           views, iteration, compound assignment, checks explicit
-canonical ─own::lower─> owned            explicit copies, drops, pointer slots
-owned ─opt─> optimized                   inline, check elimination, scalar replace, dedupe
+generic ─instance─> instance(InstKey)     concrete types and layouts, calls by key, no job
+instance ─own::lower─> owned(InstKey)     explicit copies, drops, pointer slots
+owned ─canonical─> canonical(InstKey)     views, iteration, compound assignment, checks explicit
+canonical ─opt─> optimized(InstKey)       inline, check elimination, scalar replace, dedupe
+instances* ─reach(job)─> program          reachable keys numbered from the job's roots
 ```
 
 - Interpreter runs `owned` (reference semantics, no optimization); engine and C++ run
   `optimized`. Interpreter vs engine agreement therefore tests the optimizer (O2).
-- `generic` and `instance` are per-item queries (db design); link and later are per job, cached
-  per instance.
+- `generic` is per item; `instance` and every stage after it are per instance key, with no job
+  (2b); `reach(job)` is the only program-wide stage.
 
 ## 2a. Per-pass contracts
 
@@ -45,6 +45,62 @@ after it in debug builds and tests. A pass may only read what its row lists.
 
 The interpreter runs `Owned` (no optimization); engine and C++ run `Optimized`. Ownership's
 algorithm uses a CFG derived on the fly from the structured IR; the IR itself stays structured.
+
+## 2b. Per-instance stages (W7, core-plan P3)
+
+Everything after `lower` is keyed by an instance key that holds no job; program-wide work
+is `reach(job)` and the job-level answers after it. A constant's slice, a test's entry and
+the program share every instance they have in common.
+
+**`InstKey { func, targs, sets, checks, traced }`.** `func` is the generic item (or lambda,
+context copy, const, `Main` of a root file); `targs` concrete types; `sets` closure sets by
+contents (below); `checks` the absolute set of checks this instance keeps (the build's, with
+the body's `Keeps` applied; generic IR keeps every check tagged with its name, W3c);
+`traced` whether events instrument it. No build, root, entry, judge or `opt_limit`.
+
+**Closure sets by contents (`CSet`).** A set is the closures it holds, by key, sorted by
+`order::sort_in`. Equal contents are one set, so two callers that pass the same closures share
+the instance. A set's contents come from its key with no job:
+
+| Set | Contents |
+|---|---|
+| a closure a body writes | its key |
+| a set parameter | the key's set |
+| what call `c` adds (`AddedAt`) | `grown(callee key without its result sets)[slot]` |
+| an uncalled fn's set (`Own`) | `grown(fn)[slot]`, from what its own body puts there |
+| a global's set | `grown(global, k)`: what the top level and any body put there |
+
+`grown` is a least fixpoint, from empty: of what a key's body adds to each of its sets and its
+result's, or of what is put in a global. A call whose arguments hold what it adds (a search's
+callback set) reads its own guess the same way. Fixpoints nest only where keys reach each
+other back; an answer that read an outer guess is kept for that round only (`Linker::fix`).
+A set that holds itself is an error, as before. A fn value's representation is the union of
+its members' captures (`Layouts`), all known from the key, so no boxing.
+
+Tried against names (core-plan 5's first rule: a name `Added(callee key, slot)`, with `Back`
+for recursion): a name holds its caller's names, so keys nest down the call chain and grow
+exponentially on closure-heavy programs (26 of 427 snapshots timed out, cco18p5 24 s against
+2.1 s), and a name holds the call's index in its body, so inserting a call renames every key
+below it. Contents, grown per key, give the old linker's instances on every snapshot.
+
+**Queries** (each through `Db::get`; reads are exhaustive):
+
+| Query | Key | Answer | Reads |
+|---|---|---|---|
+| `instance` | `InstKey` | the instance's body, calls by `InstKey` (`Target::Key`), the keys and sets it names | `lowered(item)`, item signatures and struct layouts, `grown` of its callees and globals, `instance` of nothing else |
+| `grown` | `InstKey` or global | what the key's body adds to each of its sets and its result's; what is put in a global | `lowered(func)` (for a global, of every body that stores it: `fed`, W6's one fact), `grown` of the keys it calls |
+| `owned` | `InstKey` | ownership lowered: copies, moves, drops, pointer slots | `instance(key)`, `own_facts(item)`, callees' lend signatures by key |
+| `canonical` | `InstKey` | calls through fn values expanded to their members, views and iteration explicit | `owned(key)`, its sets' members' captures |
+| `optimized` | `InstKey` | optimized body and its proofs | `canonical(key)`, callees' facts by key (purity, size); inlining decided per callee, never by a whole-program call count |
+| `engine_code` | `InstKey` | the engine's code for one instance, calls by key | `optimized(key)` |
+| `reach` | job | reachable keys in number order from the job's roots, global slots and types, shares, origins | `instance` of each reached key |
+| `program` | job | the numbered `Program` (calls by number) for the interpreter and C++ | `reach(job)`, `owned`/`optimized` of each reached key |
+| `engine` | job | the engine's loaded program | `reach(job)`, `engine_code` of each reached key |
+| `cpp` | job | C++ text | `reach(job)`, `optimized` of each reached key |
+
+Numbering exists only in `reach`; nothing keyed by `InstKey` names an instance by number. A
+body edit reruns `instance` of the keys whose item changed; every other per-instance answer is
+reused, and `cpp` re-emits only those instances.
 
 ## 3. Shape
 

@@ -64,7 +64,7 @@ Where each build input belongs:
 
 Rules the shape fixes:
 - **Kept checks.** Lowered generic IR keeps every check, tagged with its name; the first instance pass drops what the key does not keep. A checked and a release build share typing and lowering, no instances.
-- **Closure sets in instance keys** hold the set's *name* (the call site, global or fn that owns it), not its contents; `reach(job)` fills each set as a switch (`ir.md` 2a). Open: a closure stored inline makes a slot's size depend on the set's contents, so B needs boxed captures or a per-set maximum from `reach`. Designed and tried on one closure-heavy program before W7 is sized. [code: `InstKey { func, targs, sets }`]
+- **Closure sets in instance keys** hold the set's contents: its closure keys, sorted. Contents come from the key with no job: a call's added set is `grown(callee key)`, a per-key least fixpoint, and a global's is `grown` of what the program puts there. Names (the call site, global or fn that owns the set) were tried first and failed: keys nested down the call chain and an inserted call renamed every key below it (`ir.md` 2b). A fn value's layout is the union of its members' captures, so no boxing. [code: `InstKey { func, targs, sets }`]
 - **Positions.** IR holds site ids relative to an item; only the driver turns a site into a line. C++ source maps and stack traces read the same table (`prog.origins`).
 - **Ids** are a function of (library, module path, item), not interning order (`Keyed::counted(salt)`, `collect.rs:225`, today), so an artifact loads without renumbering. Fixed in W2, the last cheap moment.
 - **Std artifact** is memo persistence: every query whose key is under one `vis`, with build id and library hash in the header. User libraries get the same path. Contents: item trees, items answers, typed bodies, lowered IR, `own_facts`, constant values.
@@ -227,4 +227,4 @@ Sizes are agent time: S under 2 h, M about half a day, L a day or more. **Every 
 - **Checker read in part.** Read in full: member lookup, `unify_now`, `coerce`, the impl search entry points. The other ~28k lines are sampled.
 - **Ownership, link, engine:** the driver loops and state were read, not every rule.
 - **Items marked [review]** are not re-checked: the one-fact claim for `growing`/`fed`/`Grown::Global`, the wrong-reject triage, the split of `program`'s time.
-- **Closure-set layout under named sets** is unresolved until the W7 trial.
+- **Closure-set layout:** settled by the W7 trial (`ir.md` 2b): sets by contents, layout the union of members' captures.
