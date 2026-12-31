@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 /// One body group as link reaches it: its fns, each marked lent where it lends (the body
 /// and the lambdas it makes), the domains it declares, lowered, and what it gives sets.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Reached {
     pub funcs: Vec<Func<Ty>>,
     pub domains: Vec<(DomId, Dom)>,
@@ -17,6 +17,13 @@ pub struct Reached {
     /// The top level's globals, by `GlobalId`: each one's type and its binding's facts. Empty
     /// for any other body, whose locals are its fn's.
     pub globals: Vec<GlobalDecl<Ty>>,
+}
+
+impl cpl_base::show::Show for Reached {
+    fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
+        out.count("funcs", self.funcs.len());
+        out.count("domains", self.domains.len());
+    }
 }
 
 /// The bodies link reaches beyond the program's own lowering, each one answer by its key

@@ -225,3 +225,20 @@ fn a_context_copys_sets_are_its_own_bodys() {
         2
     );
 }
+
+/// Each body link reaches is lowered and marked once per build and top level: a second link of
+/// the same program, with events, reads every `link_body` answer the first one made.
+#[test]
+fn a_second_link_of_a_build_marks_no_body_again() {
+    let src = "fn twice(f: Int -> Int, x: Int) -> Int:\n    f(f(x))\n\nprint(twice((y: Int) => y + 1, 1))\n";
+    let (db, root) = alone(src, &Roots::std());
+    let build = Build::program(None, Checks::CHECKED);
+    let _ = crate::found::found(&db, &root, &build, Some(false)).unwrap();
+    let before = db.computed();
+    let f = crate::found::found(&db, &root, &build, Some(true)).unwrap();
+    assert!(f.linked.is_some_and(|p| p.errors.is_empty()));
+    let after = db.computed();
+    let n = |q: &str| after.get(q).copied().unwrap_or(0) - before.get(q).copied().unwrap_or(0);
+    assert!(before.get("link_body").copied().unwrap_or(0) > 0);
+    assert_eq!(n("link_body"), 0);
+}

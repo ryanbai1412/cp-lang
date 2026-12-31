@@ -72,3 +72,52 @@ impl Reached<'_> {
         }
     }
 }
+
+/// What a build's link reaches bodies from: a program's top level under a build, or a
+/// constant's run.
+#[derive(Clone, PartialEq, Eq, Hash)]
+pub(crate) enum LinkCtx {
+    Program(FileId, Build),
+    Run(crate::consts::RunKey),
+}
+impl cpl_base::show::Show for LinkCtx {
+    fn show(&self, names: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
+        match self {
+            LinkCtx::Program(root, build) => {
+                root.show(names, out);
+                build.show(names, out);
+            }
+            LinkCtx::Run(run) => run.show(names, out),
+        }
+    }
+}
+
+/// `link_body(ctx, k)`: body `k` as link reaches it from `ctx`, lowered and marked lent where
+/// it lends: one answer every link of the build reads, never marked again.
+pub(crate) struct LinkBody;
+impl Query for LinkBody {
+    type Key = (LinkCtx, ir::FuncKey);
+    type Value = Option<Shared<cpl_link::Reached>>;
+    const NAME: &'static str = "link_body";
+    const STAGE: Topic = Topic::Link;
+    fn compute(db: &Computing<Self>, (ctx, k): &Self::Key) -> Result<Self::Value, DbError> {
+        let got = match ctx {
+            LinkCtx::Program(root, build) => {
+                let d = db.get::<Declared>(root)?.0;
+                let keyed = DbKeyed::program(db, root, build);
+                Reached::program(&keyed, build, &*d, root)?.reach_body(k)
+            }
+            LinkCtx::Run(run) => {
+                let d = crate::db_items::DbItems::new(db, &run.scope);
+                let keyed = DbKeyed::scoped(db, run.scope.clone(), &run.build, run.tops);
+                Reached::run(&keyed, &run.build, &d, run)?.reach_body(k)
+            }
+        };
+        Ok(got.map(Shared))
+    }
+}
+
+/// Body `k` as link reaches it from `ctx` (`link_body`).
+pub(crate) fn link_body(db: &Db, ctx: &LinkCtx, k: &ir::FuncKey) -> Option<Arc<cpl_link::Reached>> {
+    answered(db, db.get::<LinkBody>(&(ctx.clone(), k.clone()))).map(|s| s.0)
+}

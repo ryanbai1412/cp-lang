@@ -15,6 +15,7 @@ mod const_queries;
 mod lowered;
 mod own_check;
 mod reach;
+pub(crate) use reach::{link_body, LinkCtx};
 mod staged;
 pub use const_queries::{ConstAt, ConstBatch, ConstReads, ConstValue};
 pub(crate) use const_queries::{MarkedRunTop, RunTop};

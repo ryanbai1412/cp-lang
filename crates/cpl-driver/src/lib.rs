@@ -19,6 +19,7 @@ mod inputs;
 pub mod interact;
 mod linked;
 mod program;
+mod reached;
 mod runs;
 mod said;
 mod show;
@@ -400,6 +401,8 @@ use std::sync::Arc;
 /// the key link reached it under ([`Reached::said`]).
 pub(crate) struct Reached<'a> {
     keyed: &'a linked::DbKeyed<'a>,
+    /// The build and top level these bodies are reached from, which keys each body's answer.
+    ctx: linked::LinkCtx,
     build: Build,
     /// The judge what is said of the bodies is measured against (E0904).
     judge: Option<Judge>,
@@ -427,7 +430,16 @@ impl<'a> Reached<'a> {
         root: &FileId,
     ) -> Result<Self, DbError> {
         let (top, low) = keyed.top_of(root)?;
-        Ok(Self::of(keyed, build, d, &top, &low, keyed.global_puts()))
+        let ctx = linked::LinkCtx::Program(root.clone(), build.checking());
+        Ok(Self::of(
+            keyed,
+            build,
+            d,
+            &top,
+            &low,
+            keyed.global_puts(),
+            ctx,
+        ))
     }
     /// The bodies a constant's run reaches.
     pub(crate) fn run<D: Views + 'a>(
@@ -438,7 +450,15 @@ impl<'a> Reached<'a> {
     ) -> Result<Self, DbError> {
         let (top, low) = keyed.run_of(run)?;
         let puts = linked::DbKeyed::run_puts(&top.adds);
-        Ok(Self::of(keyed, build, d, &top, &low, puts))
+        Ok(Self::of(
+            keyed,
+            build,
+            d,
+            &top,
+            &low,
+            puts,
+            linked::LinkCtx::Run(run.clone()),
+        ))
     }
     fn of<D: Views + 'a>(
         keyed: &'a linked::DbKeyed<'a>,
@@ -447,6 +467,7 @@ impl<'a> Reached<'a> {
         top: &check::BodyAnswer,
         low: &lower::Lowered,
         puts: std::collections::BTreeMap<(usize, usize), ty::SetTy>,
+        ctx: linked::LinkCtx,
     ) -> Self {
         let lends = keyed.lends();
         let mutable: Vec<bool> = low.globals.iter().map(|g| g.row.mutable).collect();
@@ -456,6 +477,7 @@ impl<'a> Reached<'a> {
             .collect();
         let r = Reached {
             keyed,
+            ctx,
             build: build.checking(),
             judge: build.judge.clone(),
             items: d,
@@ -622,40 +644,14 @@ impl inst::Reachable for Reached<'_> {
         check::Keyed::log(self.keyed)
     }
     fn body(&self, k: &ir::FuncKey) -> Option<Arc<inst::Reached>> {
-        let (keyed, build) = (self.keyed, &self.build);
         match k {
             ir::FuncKey::Main => Some(self.top.clone()),
-            ir::FuncKey::Decl(g) => {
-                let a = keyed.body_answer(build, *g)?;
-                self.ask(&a.copies);
-                let l = keyed.lowered_answer(build, *g);
-                Some(self.reached(l.as_deref(), &a.domains, &a.adds))
-            }
-            ir::FuncKey::Ctx(g, c) => {
-                let ask = self.copy_ask(*g, *c)?;
-                let a = keyed.copy_answer(build, &ask)?;
-                self.ask(&a.copies);
-                let l = keyed.lowered_copy(build, &ask);
-                Some(self.reached(l.as_deref(), &a.domains, &a.adds))
-            }
-            ir::FuncKey::Lent(g, c) => {
-                let (_, shapes) = self.keyed.db().interned::<LentAsk>(*c)?;
-                let a = keyed.body_answer(build, *g)?;
-                self.ask(&a.copies);
-                let mut l = (*keyed.lowered_answer(build, *g)?).clone();
-                l.funcs = vec![own::lent_copy(&l.funcs, k, &shapes)?];
-                Some(self.reached(Some(&l), &a.domains, &a.adds))
-            }
-            ir::FuncKey::Const(c) => {
-                let (a, l) = (keyed.const_answer(*c)?, keyed.lowered_const(*c)?);
-                Some(Arc::new(inst::Reached {
-                    funcs: l.funcs.clone(),
-                    domains: Vec::new(),
-                    adds: a.adds.clone(),
-                    globals: Vec::new(),
-                }))
-            }
-            _ => None,
+            ir::FuncKey::Decl(_)
+            | ir::FuncKey::Ctx(..)
+            | ir::FuncKey::Const(_)
+            | ir::FuncKey::Case
+            | ir::FuncKey::Lent(..)
+            | ir::FuncKey::Lambda(_) => linked::link_body(self.keyed.db(), &self.ctx, k),
         }
     }
     fn lent_copy(
