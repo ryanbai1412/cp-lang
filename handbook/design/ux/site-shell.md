@@ -128,6 +128,45 @@ at the foot of docs pages and on search misses. It feeds the polish ledger.
 - **Linear, GitHub**: skeleton loading, `g`-prefixed shortcuts, command palette.
 - **VS Code's side-by-side preview**: docs beside code.
 
+## Second pass: journeys we missed, and further improvements
+
+### Journeys the first pass missed
+
+| Journey | Who and when | What the shell must do |
+|---|---|---|
+| **Arriving at someone's program** | a shared link in a chat | opens read-only with the author's cases and results; "Run" works; "Make a copy" starts editing without touching the original |
+| **Arriving from an error** | the CLI or the extension printed a link | lands on the error's page with "open this code in Play" when the link carries it |
+| **The daily user** | tenth visit | home recognises a returning visitor: "Continue", recent programs and the daily problem come first; the pitch moves down |
+| **Contest day** | reliability matters more than anything | an explicit "ready offline ✓" indicator once everything needed is cached; installable as an app; a status line if a service (share) is down; nothing essential depends on the network |
+| **Two tabs** | the same program open twice | edits don't silently overwrite each other: the second tab says so and offers to take over or copy |
+| **A new version** | std changed since last visit | a quiet "what's new" dot; never a forced reload mid-edit; old shared links still run on the version they were made with |
+| **Needing a human** | stuck or found a bug | "Get help" and "Report a problem" in the header menu, with the page, version and (if chosen) the program attached |
+| **Deciding whether to trust it** | "will this work on Codeforces?" | a plain page on judges (what to submit, which judges accept it, limits), and benchmarks with methods |
+| **Sharing** | posting a link | link previews show the page's title, a line of description and, for programs, the first lines of code |
+| **Getting the tools** | wants the CLI or the extension | "Install" is one click from the header, with the three commands |
+| **First minute in the playground** | never used it | three one-time hints, each dismissed by doing the thing: Ctrl+Enter to run, hover a name, Ctrl+K to search |
+
+### Further improvements
+
+1. **One palette** for search and commands (`docs-search.md`).
+2. **Privacy in one sentence** where storage is first used: what is kept in this browser and
+   that nothing is sent, with the link to the Data tab.
+3. **Speed that is felt**: prefetch on hover, keep the compiler warm across pages, restore
+   the playground instantly from the last session before anything loads.
+4. **Announcements** (a contest, a breaking change) as a dismissible line, never a modal.
+5. **Every page has one obvious next step** at its end: the next section, a related recipe,
+   or "try it in Play".
+
+### New rules
+
+| # | Rule | Check |
+|---|---|---|
+| N12 | A shared link opens read-only, runs, and copying it leaves the original unchanged | browser test |
+| N13 | With the network off after one visit, home, docs, search and Play all work | browser test |
+| N14 | Two tabs on one program never lose an edit silently | browser test |
+| N15 | A deploy never reloads or breaks an open editor | browser test swapping asset versions |
+| N16 | Shared programs keep running on their recorded version | test over stored shares after a std change |
+
 ## Open questions for Ryan
 
 1. **The home comparison**: which problem? I propose a Dijkstra or a DP that is ~12 lines in
@@ -144,4 +183,5 @@ live site lagged main), feedback widget, redirects table, the home comparison as
 
 ## Changes
 
-- 2026-12-31: first written; rewritten in depth the same day after Ryan's review.
+- 2026-12-31: first written; rewritten in depth the same day after Ryan's review; a second
+  pass added missed journeys and further improvements.

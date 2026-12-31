@@ -118,6 +118,41 @@ default, and that `until:` is the one for a single target. They never opened the
 - **Excel's formula bar**: the best-known "what goes here" strip; the reason each parameter
   gets a plain meaning and an example, not just a type.
 
+## Second pass: journeys we missed, and further improvements
+
+### Journeys the first pass missed
+
+| Journey | Who and when | What the strip must do |
+|---|---|---|
+| **Editing an old call** | cursor moved back into `dijkstra(g, from: …)` to add `until:` | opens on Ctrl+Shift+Space or on typing `,`; shows which optional arguments are *not yet passed*, each one Tab away |
+| **Indexing** | `dist[` | the same strip for an index: "expects `Node`; you have `Int` → `Node(i)`", which prevents the wrong-index-space error before it is written |
+| **Type arguments** | `read<`, `Mat<`, `Graph<` | the strip lists the type parameters with what each means and an example |
+| **Record and struct literals** | `Edge(` or `(u: …` | fields as parameters, with which remain |
+| **A long lambda argument** | the argument spans ten lines | the strip stays pinned at the top edge of the editor while the caret is inside the argument, and gets out of the way of completion |
+| **Wrong count or order** | too many arguments, or two swapped | the extra or mismatched argument is marked in the strip with the reason, live, before the error squiggle appears |
+| **Operators as arguments** | `step: ` | shows the accepted forms: `(+)`, `max`, a lambda |
+
+### Further improvements
+
+1. **Candidates from scope.** Under the active parameter, list the names in scope whose type
+   fits ("fits: `g`, `rev`"), each insertable. It is the bridge between signature help and
+   completion, and usually the answer.
+2. **The return, on closing.** When `)` is typed the strip shows "→ `Paths<Node, Int>`" for a
+   moment before closing, so the user knows what they now hold.
+3. **Remembers its size.** Expanded or one-line is a setting, and the last choice persists.
+4. **Never covers the line being typed or the completion menu**; it sits above the call and
+   flips below only when there is no room.
+5. **Named-argument conversion.** A quick action on a call: "name the arguments", for
+   readability after the fact.
+
+### New rules
+
+| # | Rule | Check |
+|---|---|---|
+| S9 | The strip opens for indexing, type arguments and record literals as well as calls | API test per form |
+| S10 | In an existing call, unpassed optional parameters are listed and insertable | browser test |
+| S11 | The strip never overlaps the caret line or the completion menu | browser layout test at three window sizes |
+
 ## Gap from today (2026-12-31)
 
 A plain-text label with the active parameter marked. No colours, meanings, examples, solved
@@ -126,4 +161,5 @@ lines (the same gap as hover).
 
 ## Changes
 
-- 2026-12-31: first written; rewritten in depth the same day after Ryan's review.
+- 2026-12-31: first written; rewritten in depth the same day after Ryan's review; a second
+  pass added missed journeys and further improvements.

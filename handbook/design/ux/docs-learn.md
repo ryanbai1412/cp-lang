@@ -197,6 +197,48 @@ After solving: model solution(s) with notes · "what you could have used" (std i
 - **Advent of Code / Codeforces virtual contests**: the clock. Taken for timed sets.
 - **Left out**: video, badges and streaks, accounts.
 
+## Second pass: journeys we missed, and further improvements
+
+### Journeys the first pass missed
+
+| Journey | Who and when | What Learn must offer |
+|---|---|---|
+| **The expert who wants to skip** | a 2200 who won't read chapters | "Test out": each chapter's problems are reachable directly; solving them ticks the chapter. A placement set of five problems suggests where to start |
+| **Bringing a template** | years of personal C++ library | a guide "Bring your template": paste it, and each piece is matched to what std has (via the idiom table), ending in a short list of what truly needs porting |
+| **Fluency, not knowledge** | knows the idioms, still slow | timed drills: "write a lower bound", "read a grid", 30-60 seconds each, auto-checked, with your times improving; speed is the product |
+| **Learning from your own mistakes** | week one | a personal "errors you met" list (from this browser) with a two-minute drill for each concept that recurred |
+| **Upsolving a real contest** | after Codeforces round | import a problem with Competitive Companion into practice: your own cases, the clock, the same tools |
+| **Reading good solutions** | learning by example | a browsable library of real contest problems solved in CP Lang (the corpus), each beside its C++, searchable by technique and std item |
+| **Five minutes a day** | staying warm | a daily problem at the user's level, one click from home |
+| **Back after a month** | forgot the details | a one-page refresher (the cheat sheet of *our* forms) and "what changed since you were last here" |
+| **A coach or a team** | training others | a shareable problem set link; progress exportable as a file; no accounts |
+| **Learning the tools** | never found hover or Ctrl+K | a five-minute "use the editor" walk: hover, completion, fixes, tests, search |
+
+### Further improvements
+
+1. **Measure the funnel.** Time to first run, to first solved problem, and drop-off per
+   section, from cold walks (and from usage if logging is approved); the slowest step is the
+   next thing to fix.
+2. **Every section asks one question back**: "Was this clear? yes / no (what was unclear?)".
+3. **Predict, then run**: some "try it" steps ask what the program will print before running
+   it; a wrong prediction is the moment a concept is learned.
+4. **Mistakes as lessons**: sections on the errors a newcomer will meet (optional printing,
+   index spaces) show the error on purpose and fix it with the quick fix, so the first real
+   one is familiar.
+5. **Paths**: "from C++" and "from Python" are different orders through the same sections,
+   plus a 30-minute "contest-ready" path for people in a hurry.
+6. **Model solutions show the revision**: for some problems, the solution is shown as two or
+   three steps (first idea, then the change), because revising is part of the mission.
+
+### New rules
+
+| # | Rule | Check |
+|---|---|---|
+| L11 | Every chapter's problems are reachable and solvable without visiting its sections | browser test |
+| L12 | Each drill's reference answer passes its check within the stated time budget when typed by the test | browser test |
+| L13 | Every corpus solution shown on the site compiles and passes its tests | existing corpus suites, linked |
+| L14 | The cold-walk times for the tour and first problem are recorded each pass and do not rise | polish catalog |
+
 ## Open questions for Ryan
 
 1. **Chapter list and order**: I propose Reading input · Loops, arrays, index spaces ·
@@ -217,4 +259,5 @@ link targets, ~55 more recipes, timed sets. `@memo` was only explained in the Te
 
 ## Changes
 
-- 2026-12-31: first written; rewritten in depth the same day after Ryan's review.
+- 2026-12-31: first written; rewritten in depth the same day after Ryan's review; a second
+  pass added missed journeys and further improvements.

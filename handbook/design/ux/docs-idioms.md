@@ -123,6 +123,38 @@ only holds names the compiler accepts (checked, rule I2).
   the model for habit rows feeding diagnostics.
 - **TypeScript's "did you mean" for JS habits.**
 
+## Second pass: journeys we missed, and further improvements
+
+### Journeys the first pass missed
+
+| Journey | Who and when | What the table must offer |
+|---|---|---|
+| **Template macros** | everyone's C++ starts with `rep`, `all(x)`, `pb`, `mp`, `fi`/`se`, `ll`, `vi`, `sz(x)` | rows for the common macros, since that is what people actually type and search |
+| **False friends** | a name that exists in both with different meaning | a dedicated section: integer division and `%` on negatives, `map`/`set` ordering, `find` returning what, sort stability, `count`, 0- vs 1-based, what `==` means on floats. These cause wrong answers, not errors, so they matter most |
+| **Rethink, don't translate** | a pattern with no line-by-line equivalent | rows marked "rethink": a visited-array BFS loop → `bfs`; manual `dp` table with sentinel → `@memo`; `INF` checks → optionals. Each links to the recipe |
+| **A whole file** | "here is my solution in C++" | paste it: each line is annotated with the rows it hits and a checklist is produced; no automatic translation, by principle |
+| **The other direction** | reading the generated C++, or explaining CP Lang to a teammate | the page can be read right to left: filter by our name to see what it corresponds to |
+| **A missing row** | a search or completion miss on a foreign name | "suggest this" in one click; misses from the log are the queue |
+| **Other languages** | Java, Kotlin, Rust contestants | the row format allows more columns; add them when the audience shows up, starting with the 50 most used |
+| **Output habits** | `endl`, `setprecision`, `printf("%.9f")`, `sep`/`end` | an I/O section, because formatting is where first submissions fail |
+
+### Further improvements
+
+1. **Rows are ranked by how often contestants write them**, so the top of each category is
+   what matters.
+2. **Each row shows what you no longer need** when that is the point ("no `INF`", "no manual
+   visited array").
+3. **A personal checklist**: after pasting a template, the page keeps "your 23 idioms", ticked
+   as you use each in the playground.
+
+### New rules
+
+| # | Rule | Check |
+|---|---|---|
+| I8 | Every false-friend row has a runnable pair that shows the differing result | gate |
+| I9 | The 30 most common template macros have rows | list in the table, benchmarked like aliases |
+| I10 | Pasting each corpus C++ solution annotates at least its library calls | test over a sample of corpus sources |
+
 ## Open questions for Ryan
 
 1. **Frequency source**: count idioms in the corpus's original C++ solutions to rank which
@@ -138,4 +170,5 @@ cheat-sheet pages, the "your template" section, absences, the frequency-ranked t
 
 ## Changes
 
-- 2026-12-31: first written; rewritten in depth the same day after Ryan's review.
+- 2026-12-31: first written; rewritten in depth the same day after Ryan's review; a second
+  pass added missed journeys and further improvements.

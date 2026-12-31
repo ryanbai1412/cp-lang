@@ -68,6 +68,26 @@ is the same content cut to fit. An hour later they submit a real problem.
    the site failing a spec (fix the site) or a spec failing a user (change the spec).
 5. **The gap lists are the work list.** Ordered by journey, they become the next passes.
 
+## Journeys that cross surfaces
+
+The second pass over every surface found the same missing journeys from several sides. The
+first pass followed one path: learn, write a call, run the samples. These are the others;
+each is designed in the specs' "Second pass" sections.
+
+| Journey | What the user is doing | Surfaces that carry it |
+|---|---|---|
+| **Debugging a wrong answer** | samples pass or fail; find out why | run (stress, compare modes, pinned failing case), hover (last-run values), editing (print lens, history) |
+| **Too slow** | find the hot line, judge the growth | run (scale run, per-line counts), diagnostics (cost lints), reference (practical times) |
+| **Revising** | the first idea was wrong; the DP needs a dimension | editing (refactors, history with results), hover (usages), learn (solutions shown as revisions) |
+| **Porting what I have** | a template or an old C++ solution | idioms (paste a file, macros, false friends), diagnostics (grouped fixes), learn ("bring your template") |
+| **Reading others' code** | shared programs, model solutions, the corpus | hover everywhere code is shown, shell (read-only shares, copy), learn (solution library) |
+| **Several problems in a contest** | A, B, C against the clock | editing (tabs, templates), run (limits, per-problem cases, save solved), settings (Contest preset) |
+| **Contest-day reliability** | nothing may break or need the network | shell (offline-ready, no forced reloads), reference (offline, printable notebook) |
+| **From learner to expert** | the same person needs less over time | settings (Learner / Contest presets), hover (adaptive depth), completion (quiet mode), reference (density) |
+| **An assistant writes it** | the user asks an LLM for CP Lang | reference (text form, `llms.txt`), idioms (table as text) |
+| **Getting help, giving feedback** | stuck, or the docs were unclear | shell (help, report), hover and reference (report this), diagnostics (copy as text, internal-error report) |
+| **Building speed** | knows it, still slow | learn (timed drills, daily problem), editing (snippets, shortcuts sheet) |
+
 ---
 
 # Reference
@@ -136,4 +156,5 @@ Each spec ends with its own open questions. The ones that change scope most:
 ## Changes
 
 - 2026-12-31: written after the polish-pass-2 hover findings; rewritten the same day in
-  depth after Ryan's review ("we can think way deeper about the user experiences").
+  depth after Ryan's review ("we can think way deeper about the user experiences"); a second
+  pass over each surface added the journeys that cross surfaces.

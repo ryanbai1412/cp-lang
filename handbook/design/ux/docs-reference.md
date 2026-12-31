@@ -240,6 +240,44 @@ Elsewhere C++: hand-written with priority_queue · Python: heapq loop · differs
 - **Kotlin / Swift docs**: grouping members by topic ("Accessing elements", "Adding").
   The model for member groups.
 
+## Second pass: journeys we missed, and further improvements
+
+### Journeys the first pass missed
+
+| Journey | Who and when | What the reference must offer |
+|---|---|---|
+| **The returning expert** | knows the item, wants one fact | a density switch (Full / Compact): compact shows signature, cost, traps and the first example only; remembered |
+| **Sizing for the limits** | "is O(n log² n) fine for 2·10⁵?" | beside each cost, a practical line from benchmarks: "≈ 0.2 s at n = 2·10⁵" with the measured machine and a link to the benchmark |
+| **The team notebook** | ICPC teams print their library | a printable, compact PDF of std by topic (signatures, costs, one-line examples), generated from the same entries |
+| **No network** | onsite contests, trains | the docs work offline once visited (and as a download), including search |
+| **An LLM writes the code** | the user asks an assistant for CP Lang | `llms.txt` and a plain-markdown form of every entry and of the idiom table, so assistants produce names that exist; checked by generating programs from it |
+| **Seeing it used for real** | "show me in a full solution" | "In solutions": links to corpus problems that use the item, with the line highlighted |
+| **Something is wrong or unclear** | a confusing entry | "Report" and "Was this enough?" on every entry, pre-filled with the item; feeds the polish ledger |
+| **What changed** | a returning user after a month | a "What's new in std" page generated from `since:`/`changed:` facts, and a marker on entries changed since the last visit |
+| **Choosing among several** | "which range structure?" | decision tables on module pages ("need updates? need range updates? → …") ending in an entry |
+| **Understanding by picture** | what `back` or a segment tree node holds | a small diagram on the types where structure is the point (trees, `Paths.back`, intervals) |
+
+### Further improvements
+
+1. **Pitfalls from real mistakes.** A "Common mistakes" part on entries, each with the wrong
+   line, the error it gives and the fix, sourced from the polish ledger and the error corpus.
+2. **Copy that works**: copying an example includes its `use` lines; "copy as a function"
+   wraps it for pasting into a solution.
+3. **Variables you can set.** On an entry's cost line, type your n and m to see the estimate.
+4. **Every example states its input style** (literal data vs reading stdin), and each
+   commonly used item has one example that reads real input.
+5. **Verified badges that mean something**: "example runs", "cost measured", "tested against
+   brute force", each linking to the evidence.
+
+### New rules
+
+| # | Rule | Check |
+|---|---|---|
+| F13 | The printable notebook and the markdown form are generated from the same entries and cover every public item | generator test |
+| F14 | A program an LLM-style reader would write from `llms.txt` examples compiles (every example in it runs) | snippet gate over the text form |
+| F15 | Docs and search work offline after a first visit | browser test with the network off |
+| F16 | Every practical-time line comes from a benchmark that exists | lint linking to `bench/` results |
+
 ## Open questions for Ryan
 
 1. **Example placement on wide screens**: above the tables (proposed) or pinned in a right
@@ -260,4 +298,5 @@ example or cost; summaries often start with cost or storage.
 
 ## Changes
 
-- 2026-12-31: first written; rewritten in depth the same day after Ryan's review.
+- 2026-12-31: first written; rewritten in depth the same day after Ryan's review; a second
+  pass added missed journeys and further improvements.

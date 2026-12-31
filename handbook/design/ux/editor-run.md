@@ -154,6 +154,54 @@ Run on every change is a setting (off by default: long-running programs).
 - **LeetCode**: cases as tabs with expected/got. Taken; left: hiding the input format.
 - **Left out for now**: a step debugger; multiple files.
 
+## Second pass: journeys we missed, and further improvements
+
+The first pass made Run a sample checker. The second pass follows what happens *after* a
+sample fails or the judge says no, which is where contest time actually goes.
+
+### Journeys the first pass missed
+
+| Journey | Who and when | What Run must offer |
+|---|---|---|
+| **The very first run** | hello world, no input | no test panel in the way: with no cases and no reads, Run just shows output |
+| **Multitest problems** | `t` cases in one input | the output is split per inner test where the program's loop allows, so the diff says "test 3 of 5 differs", not "line 3" |
+| **Answers that aren't unique** | floats, any valid order, "print any" | per case: a compare mode (exact tokens, float tolerance, any order of lines, or "can't check: any answer"), chosen once per problem |
+| **Wrong answer on the judge, samples pass** | the classic | **Stress**: a second tab for a brute force and one for a generator; runs until outputs differ, then saves the smallest failing input as a case |
+| **Runtime error** | a trap on case 2 | the editor jumps to the line; the card shows the values; hover shows last values (`editor-hover.md`); the case is pinned first |
+| **Too slow** | TLE on the judge | a "scale" run: the same generator at n, 2n, 4n with the measured growth ("≈ n²"), and per-line hot counts; plus an honest note on how browser time relates to judge time |
+| **Debugging by print** | the fastest debugger there is | `dbg(x)` output appears beside its line in the editor (a "print lens") for the selected case, and is stripped from the C++ |
+| **Big input** | n = 2·10⁵ | upload or generate; the case shows its size, not its text; output is truncated with "show all / download" |
+| **Interactive problems** | judge and program talk | say clearly it isn't supported yet in the browser, and offer the local workflow; later, an interactor tab |
+| **Submitting** | sample passes | Copy C++ shows the judge-facing facts: C++ standard needed, source size against the judge's limit, and a reminder if `dbg` output remains |
+| **After accepted** | done | "Save to my solutions" keeps code and cases under the problem's name; the list is searchable and exportable |
+| **Asking why** | stuck | Share includes the failing case and the diff |
+
+### Further improvements
+
+1. **Limits per problem**: time and memory limits (from Competitive Companion or typed) turn
+   times into verdicts: a case over the limit is marked, and peak memory is shown.
+2. **Run what matters first**: after a failure, the next Run starts with the failing case and
+   stops at the first failure by default (a setting).
+3. **Watch mode**: optionally re-run the cases a moment after typing stops, when the program
+   compiles; results fade while stale.
+4. **Check only** (Ctrl+B): compile without running, for the "does it type-check" moment.
+5. **A diff worth reading**: aligned by token, first difference scrolled into view,
+   whitespace-only differences labelled as such, and a character-level view for strings.
+6. **Reading past the input** is explained in input terms: "your program asked for another
+   `Int` after the input ended (case 2, after line 4)".
+7. **Keyboard**: Ctrl+Enter runs all, Alt+1..9 selects a case, Ctrl+Shift+Enter runs the
+   selected case, Alt+N adds a case from the clipboard.
+
+### New rules
+
+| # | Rule | Check |
+|---|---|---|
+| P12 | A program with no reads and no cases runs without showing the test panel | browser test |
+| P13 | Each compare mode judges a fixed set of outputs as expected | unit tests |
+| P14 | Stress finds a planted bug and saves a minimal failing case | browser test on a seeded pair |
+| P15 | Copy C++ reports source size and warns above the configured judge limit | unit test |
+| P16 | Output over 1 MB is truncated without freezing the page | perf test |
+
 ## Open questions for Ryan
 
 1. **Cases as the default right-hand panel** instead of one stdin box: yes?
@@ -170,4 +218,5 @@ programs or share-with-cases. First compiler load has no progress. Slow Run is i
 
 ## Changes
 
-- 2026-12-31: first written; rewritten in depth the same day after Ryan's review.
+- 2026-12-31: first written; rewritten in depth the same day after Ryan's review; a second
+  pass added missed journeys and further improvements.

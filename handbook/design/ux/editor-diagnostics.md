@@ -301,6 +301,55 @@ It is generated from the same registry and goldens as the message.
 - **Python 3.11+**: carets on the exact sub-expression in a traceback. Taken for traps.
 - **Left out**: auto-applying fixes while typing; AI-generated explanations.
 
+## Second pass: journeys we missed, and further improvements
+
+### Journeys the first pass missed
+
+| Journey | Who and when | What the surface must do |
+|---|---|---|
+| **A wall of errors after a paste** | the user pastes a C++ or half-ported solution: 40 errors | group by cause ("12 × `a.size()` → `a.len`"), one **Fix all** per group, and a first line "start here"; never 40 equal squiggles |
+| **The first error ever** | minute three of the tour | the card is self-explanatory with no jargon; a one-time hint shows that Ctrl+. applies the fix |
+| **The same mistake again** | third optional error in ten minutes | the card adds "you've met this 3 times: the 30-second guide ↗"; repeated errors are the signal that a concept didn't land |
+| **An error far from its cause** | the user changed a function's parameter; six callers break | the callers' errors say "since your change on line 12" and group under it, with "update all callers" when mechanical |
+| **The compiler's own failure** | an internal error (E9999) | say plainly it is our bug, not theirs; show the smallest known workaround if any; one click files a report with the program attached; never a meaningless location at line 1 |
+| **Under time pressure** | minute 80 of a contest | compact cards: message, fix, nothing else (the Contest preset); F8 jumps to the next, Ctrl+. fixes |
+| **Asking for help** | posting to a friend or Discord | "Copy as text" gives the error, the code frame and the version; Share includes the diagnostics |
+| **Input that ends early or doesn't parse** | `read<Int>()` meets "abc" or end of input | a runtime card that shows the input position, what was expected and what was there |
+| **Wrong answer, no error** | compiles, sample differs | the failing case's diff links to tools, not messages: stress against a brute, print lens, last-run values in hover (`editor-run.md`, `editor-hover.md`) |
+| **Too slow** | time limit on the big case | a per-line hot count from the run ("this line ran 4·10⁹ times") and the cost lint that predicted it |
+| **Screen reader or keyboard only** | | errors are announced, reachable by F8, and the fix menu is fully operable |
+
+### Further improvements
+
+1. **One error is "first".** The list orders by cause, not position; the earliest cause is
+   labelled "fix this first", and errors likely to vanish with it are dimmed.
+2. **Type differences are shown as a diff**: in a long type, only the differing part is
+   highlighted, side by side.
+3. **Stale marks, not flicker.** While the user types, existing squiggles stay, greyed, until
+   the next analysis; a new error appears only after a pause on a line the caret has left.
+4. **Inline message option** ("error lens"): the first line of the message at the end of the
+   offending line, a setting, on by default for learners.
+5. **Preview before applying**: every fix shows the edit as a diff on hover; Fix all shows the
+   count and can be undone in one step.
+6. **Lints that matter in contests**, as warnings with fixes: unused variable from a typo,
+   shadowed name, an `Int` product that can exceed its range, a linear call inside a loop,
+   reading a value never used.
+7. **Each error knows its concept**: every code maps to one concept guide (optionals, index
+   spaces, ownership, …), so help converges on a small set of pages a learner reads once.
+8. **A learner-error corpus**: every confusing error found in a polish walk or reported by a
+   user joins a test corpus with the fix a human expected; the suite asserts the offered fix
+   matches.
+
+### New rules
+
+| # | Rule | Check |
+|---|---|---|
+| D15 | More than five errors of one cause are shown as one group with Fix all | test over pasted C++ solutions from the corpus |
+| D16 | An internal error names itself as our bug, points at a real span, and offers a report | test over the known internal-error repros |
+| D17 | Callers broken by an edited signature group under the edit | API test |
+| D18 | A read that fails shows the input line, the expected type and the token found | runtime test over malformed inputs |
+| D19 | Every code maps to exactly one concept guide that exists | registry lint |
+
 ## Open questions for Ryan
 
 1. **Tone**: "may be None, and print needs a value" (plain, proposed) vs Elm's fuller prose.
@@ -319,4 +368,5 @@ It is generated from the same registry and goldens as the message.
 
 ## Changes
 
-- 2026-12-31: first written; rewritten in depth the same day after Ryan's review.
+- 2026-12-31: first written; rewritten in depth the same day after Ryan's review; a second
+  pass added missed journeys and further improvements.

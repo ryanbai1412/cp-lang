@@ -195,6 +195,50 @@ the same. Design points:
 - **Zed, Helix**: multi-cursor as a first-class habit.
 - **Replit, CodeSandbox, LeetCode**: keymap choice in settings; a phone key row.
 
+## Second pass: journeys we missed, and further improvements
+
+The first pass covered keystrokes. A contest is more than keystrokes: several problems, a
+template, wrong turns, and code that gets revised.
+
+### Journeys the first pass missed
+
+| Journey | Who and when | What editing must offer |
+|---|---|---|
+| **Starting a problem** | new problem, blank page | "New from template": the user's own template (kept in settings) or built-ins (single test, multitest, interactive stub); Competitive Companion fills the name and samples |
+| **Several problems at once** | A, B and C open in a contest | named tabs, each with its own code, cases and undo history, all persisted; Ctrl+1..9 switches |
+| **A wrong turn** | "the version before I added the second dimension worked" | local history: a snapshot at every Run, labelled with its result ("passed 2/3"); view, diff and restore |
+| **Revising** | the DP needs another dimension; the function needs a parameter | refactors that match contest edits: rename, extract variable/function, add a parameter (updating callers), `let` → `var`, wrap the body in a multitest loop, change a key of a `@memo` |
+| **Pasting foreign code** | a C++ snippet from an old solution | pasted as is, then the habit diagnostics offer grouped fixes (`editor-diagnostics.md`); nothing is silently rewritten |
+| **Taking code out** | submit, or save | Download `.cp`, Copy C++, copy with colours for a blog post |
+| **Bringing code in** | a file from disk | drag and drop or Open; opens in a new tab |
+| **Keyboard-only and screen readers** | | Esc then Tab leaves the editor; every command is in the palette; announcements for errors and run results |
+| **A long solution** | 300 lines with helper functions | sticky function header while scrolling, folding, go to symbol, bracket-pair colours, matching-bracket and same-name highlights |
+
+### Further improvements
+
+1. **Personal snippets**, kept in settings and offered by completion; the contest snippets we
+   ship are just the default set.
+2. **Inline hints, on a key.** Types of `let`s and parameter names at call sites appear while
+   a modifier is held (or always, by setting): the information without the clutter.
+3. **Focus mode**: hide the site header and side panels; editor and tests only.
+4. **Undo survives reload**, per tab.
+5. **Large pastes and long lines** stay responsive (a 100 000-character input pasted by
+   mistake into the editor must not freeze the page; offer "move to a test case").
+6. **Vim users' expectations**: `:w` runs or formats (by setting), `jk` escape is mappable,
+   the status line shows the mode, and Esc never closes a panel while in insert mode.
+7. **A keyboard-shortcuts sheet** on `?`, generated from the active keymap, and a five-minute
+   "learn the editor" walk in Learn.
+
+### New rules
+
+| # | Rule | Check |
+|---|---|---|
+| E9 | Tabs keep separate code, cases and undo, and survive reload | browser test |
+| E10 | Every Run records a restorable snapshot with its result | browser test |
+| E11 | Each listed refactor produces code that still compiles on a suite of programs | API tests |
+| E12 | Esc then Tab leaves the editor; the palette lists every command | browser test + axe |
+| E13 | Pasting 1 MB does not block input for more than 100 ms | perf test |
+
 ## Open questions for Ryan
 
 1. **Ctrl+Enter** is Run here but "insert line below" in VS Code. Keep Run (every playground
@@ -212,4 +256,5 @@ highlights, indent guides, semantic colours, keymaps, the phone key row.
 
 ## Changes
 
-- 2026-12-31: first written; rewritten in depth the same day after Ryan's review.
+- 2026-12-31: first written; rewritten in depth the same day after Ryan's review; a second
+  pass added missed journeys and further improvements.

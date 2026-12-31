@@ -486,6 +486,53 @@ So the largest part of building this hover is writing those facts for std, under
 - **Left out on purpose**: inline type hints for every local (noise in contest code;
   a setting, off by default), and AI-written summaries (docs must be the checked std text).
 
+## Second pass: journeys we missed, and further improvements
+
+The first pass designed hover for someone writing a call. A second look at when people point
+at code finds five more journeys and a set of improvements.
+
+### Journeys the first pass missed
+
+| Journey | Who and when | What the card must add |
+|---|---|---|
+| **Debugging after a run** | sample 2 failed; the user points at `dist` to see what it held | a **Last run** section: the value (or first/last few items and the length) of this name when the selected test case finished or trapped; "not reached" if the line never ran |
+| **Reading code you didn't write** | a shared solution, a recipe, a model solution, an editorial | hover works wherever code is shown (docs blocks, error cards, shared programs, Learn), not only in the editor; one component, same card |
+| **Part of an expression** | "what is `xs.sorted().dedup()` at this point?" | hovering a `.` or a selected sub-expression shows the type (and last-run value) of the chain up to there |
+| **Revising** | the DP needs a dimension; "who else uses this?" | for the user's own names: "used 4 times" with a list to jump to, and Rename in the footer |
+| **Sizing** | "will this overflow / fit the limit?" | for an `Int` value: its declared or inferred range and width; for a call: the cost with the problem's n substituted when limits are known ("≈ 3·10⁶ steps at n = 2·10⁵") |
+| **Coming back** | "what was that function I looked at?" | a "recently viewed" list in the card's back menu, kept for the session |
+
+### Further improvements
+
+1. **Insert from the card.** The Example has "Insert call": it writes the call skeleton at the
+   caret with tab stops and the import. Exploring should end in code, not retyping.
+2. **Depth that adapts.** The first time an item is hovered the card opens full; after the
+   user has seen it (or by setting), it opens compact with the sections folded. A learner
+   needs the lesson once; a contestant needs the reminder fast. Shift while hovering flips it.
+3. **A loop variable says what the loop does**: `for (v, d) in r` shows the element type, the
+   order ("nearest first") and the count if known.
+4. **A constant shows its value**; a `domain` shows its size once known at run time.
+5. **Moving to the card never loses it.** The pointer may cross other tokens on the way; the
+   card stays while the pointer heads toward it (a "safe triangle"), and a 300 ms rest opens,
+   so sweeping the mouse across code opens nothing.
+6. **Never hides what you're reading.** The card opens above when the code below is the
+   call's arguments, and never covers the hovered line or the active signature strip.
+7. **Compare.** From Related, "compare with `bfs01`" shows the two cards' facts side by side
+   (weights allowed, cost, returns).
+8. **Report a doc problem** from the card's footer menu, pre-filled with the item; a card
+   someone found confusing is the cheapest polish finding there is.
+9. **Usage in the wild.** "Used in 37 corpus solutions ↗" links to real ported problems that
+   call the item, as examples beyond the docs.
+
+### New rules
+
+| # | Rule | Check |
+|---|---|---|
+| H16 | The same card component serves the editor, docs code blocks, error cards and shared programs | browser test hovering a name on each |
+| H17 | After a run, hovering a local shows its last value for the selected case, or "not reached" | browser test on a fixed program and input |
+| H18 | Hovering a `.` or a selection shows the type of the expression up to there | API test over chains |
+| H19 | Sweeping the pointer across a line opens no card; heading into an open card keeps it | browser test with pointer paths |
+
 ## Open questions for Ryan
 
 1. **Docs link target**: side panel beside the editor (proposed) or a new tab?

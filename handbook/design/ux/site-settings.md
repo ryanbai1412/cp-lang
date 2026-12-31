@@ -126,6 +126,42 @@ Each row shows its default; a changed row gets a dot and a reset arrow.
 - **Left out**: per-project settings, arbitrary key rebinding (a keymap choice covers nearly
   everyone; rebinding can come later behind "Show all keys").
 
+## Second pass: journeys we missed, and further improvements
+
+### Journeys the first pass missed
+
+| Journey | Who and when | What settings must offer |
+|---|---|---|
+| **Never opening settings** | most users | good defaults, and choices offered *in place* the first time they matter: the first Vim-like `Esc`+`:` offers Vim keys; the first C++/Python toggle is remembered |
+| **Learning vs competing** | the same person on Sunday and in a contest | two **presets**: *Learner* (full hover cards, inline error text, side cards, hints) and *Contest* (compact cards, quiet completion, focus layout); one switch in the header, each preset editable |
+| **A new device** | laptop to desktop | a settings link or code that carries everything, including personal template and snippets; no account needed |
+| **A shared or lab computer** | school, onsite contest | "don't keep anything on this computer" (session-only), and "erase everything here" |
+| **Finding a setting** | "how do I turn off the popup" | search in the panel; every popup's own menu has "settings for this" that opens the right row |
+| **Regretting a change** | something looks wrong | each changed setting is marked, with reset-one and reset-all; changes preview live before the panel closes |
+| **Own keys** | one shortcut clashes with the browser or habit | a keybinding editor on top of the keymap, with conflict detection |
+| **Accessibility needs** | low vision, dyslexia, motion sensitivity | presets: high contrast, larger text everywhere (not only the editor), a dyslexia-friendly font, reduced motion; honouring the system's settings by default |
+
+### Further improvements
+
+1. **Settings hold the user's own material**: personal template, snippets, preferred "coming
+   from" language, judge limits (source size), default compare mode.
+2. **Your data, visibly yours**: a "Data" tab listing what is stored in this browser (programs,
+   cases, progress, history) with export-all and delete-all.
+3. **Settings as text**: a JSON view for people who prefer it, with the same names as the
+   VS Code extension so one file serves both.
+4. **Layouts are remembered**: panel sizes and which panels are open, per surface.
+5. **No setting changes meaning**: listed again because presets make it tempting; a preset
+   changes how much is shown, never what the program does or how it is checked.
+
+### New rules
+
+| # | Rule | Check |
+|---|---|---|
+| T8 | Switching preset changes only presentation settings, and switching back restores them | browser test |
+| T9 | Session-only mode writes nothing to storage | browser test inspecting storage |
+| T10 | Every popup kind links to its own setting | browser test |
+| T11 | Export then import on a clean profile reproduces all settings, template and snippets | browser test |
+
 ## Open questions for Ryan
 
 1. **Which keymaps at first**: VS Code + Vim (proposed), with Emacs and Sublime after?
@@ -138,4 +174,5 @@ No settings exist. Theme follows the site toggle; everything else is fixed.
 
 ## Changes
 
-- 2026-12-31: first written; rewritten in depth the same day after Ryan's review.
+- 2026-12-31: first written; rewritten in depth the same day after Ryan's review; a second
+  pass added missed journeys and further improvements.

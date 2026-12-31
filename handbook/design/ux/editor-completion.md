@@ -264,6 +264,53 @@ below prefix matches. Aliases rank as if the alias were the name, below an exact
 - **Left out**: AI multi-line suggestions (contest rules and trust), and completing in
   comments.
 
+## Second pass: journeys we missed, and further improvements
+
+### Journeys the first pass missed
+
+| Journey | Who and when | What completion must do |
+|---|---|---|
+| **After accepting** | the user took `dijkstra`; now what? | the call is inserted with tab stops for required arguments, signature help opens at once, Tab moves to the next argument, and the cursor ends after `)` |
+| **Building a chain** | `xs.sorted().` `.dedup().` | accepting with `.` commits and continues; the next menu is already about the new type, with no flicker between |
+| **Writing a lambda** | `until: ` or `.map(` | offers the lambda's shape from the expected type, with named parameters taken from the docs: `(v, d) => ` |
+| **Record and tuple fields** | `(u: 0, v: 1, ` / `e.` on `(u, v, w)` | offers the remaining field names in a literal, and the fields of a record value |
+| **Misspelling** | `dijsktra`, `frist_ge` | typo-tolerant matching, ranked below exact and prefix matches |
+| **Initials** | `fge`, `bf` | subsequence and word-initial matching (`f`irst_`g`e), as in VS Code |
+| **Repeating yourself** | the fifth `read<Int>()` in this file | names accepted recently in this file rank up within their group |
+| **Naming things** | `let ` + nothing typed, right side known | no menu; but after `let d` with `= r.dist[t]` already there, nothing is offered: names are the user's |
+| **Reading input** | `let a: [n]Int = ` | offers `read()` forms that produce the annotated type first |
+| **Filling a `match`** | `match x:` | "all arms" inserts every case of the enum or optional |
+| **Wanting more than the menu** | "what else is in this module?" | a last row "Browse std.graph…" opens the module's pick-by-problem table in the side panel |
+
+### Further improvements
+
+1. **Ghost text for the obvious.** When one candidate is far ahead (a unique prefix of a local,
+   the only field of the expected type), show it inline in grey; Tab takes it. The menu is
+   for choosing, and often there is nothing to choose.
+2. **The side card is the hover card.** The selected row's detail panel is the same component
+   as hover, in its compact form, so the example and the cost are one glance away.
+3. **Deprecated and renamed names** appear struck through at the bottom with "renamed to
+   `root`"; accepting one inserts the new name.
+4. **Postfix forms on any value**: `.print`, `.for`, `.if`, `.let` rewrite `expr.for` into
+   `for x in expr:`, as in IntelliJ; listed last, under a "rewrite" label.
+5. **Commit characters are predictable**: `.` `(` `,` `:` accept the selected row and type
+   themselves only when the row was chosen by typing at least one letter; Enter on an
+   untouched menu inserts a newline, never a surprise completion.
+6. **Annotations and attributes**: after `@`, the list of annotations with what each does.
+7. **Cost-aware warning in the row.** A row whose cost is linear or worse inside a loop the
+   checker can see is marked "O(n) in a loop", the moment the choice is made.
+8. **Quiet mode** (a setting, on in the Contest preset): no menu until two characters or `.`,
+   no side card unless asked.
+
+### New rules
+
+| # | Rule | Check |
+|---|---|---|
+| C13 | Accepting a function inserts tab stops and opens signature help; Tab walks the arguments | browser test |
+| C14 | Typo and initials queries find the intended name within the top 3 | replay over generated one-edit typos and initials of std names |
+| C15 | Enter on a menu the user hasn't typed into or moved in inserts a newline | browser test |
+| C16 | A lambda-typed argument offers a lambda with the documented parameter names | API test over std functions taking lambdas |
+
 ## Open questions for Ryan
 
 1. **Enter accepts** (VS Code default, proposed) or Tab only? A setting either way.
@@ -280,4 +327,5 @@ panel, snippets beyond a few, the error-receiver row, the loading state.
 
 ## Changes
 
-- 2026-12-31: first written; rewritten in depth the same day after Ryan's review.
+- 2026-12-31: first written; rewritten in depth the same day after Ryan's review; a second
+  pass added missed journeys and further improvements.

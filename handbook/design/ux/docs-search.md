@@ -180,6 +180,46 @@ Enter opens the entry in the docs side panel, not a navigation away.
 - **VS Code command palette**: prefixes to narrow (`>`, `@`). Taken as `std:` etc.
 - **Left out**: AI answers; searching the web.
 
+## Second pass: journeys we missed, and further improvements
+
+### Journeys the first pass missed
+
+| Journey | Who and when | What search must do |
+|---|---|---|
+| **From the code under the cursor** | "what is this thing?" in the editor or a docs block | Ctrl+K with a selection (or the word at the caret) opens pre-filled |
+| **A pasted line of C++ or Python** | `sort(a.begin(), a.end(), greater<int>())` | recognise the idiom and answer with its row: ours, and the difference |
+| **A problem, not a tool** | "count inversions", "longest increasing subsequence", "number of islands" | the recipe first, then the std items it uses; these are the queries contestants actually have |
+| **Choosing** | "fenwick vs segment tree", "bfs or dijkstra" | a compare answer: the two rows side by side with the deciding facts |
+| **A second try** | first query missed | "related searches" and the nearest aliases under the results; the miss, with what was eventually clicked, is the best alias candidate |
+| **Finding it again** | "the thing I looked at before" | recents and starred items when the box is empty; `↑` recalls previous queries |
+| **By what it costs or returns** | "O(1) range minimum", "returns an optional" | cost and return type are searchable facets (`cost:`, `->`) |
+| **While practising** | searching mid-problem in Learn | results never show a practice problem's model solution before it is solved |
+| **From outside** | a search engine query like "cp lang lower_bound" | every entry and idiom row is a real page with a title and description that match the query; the site is the first result for its own names |
+
+### Further improvements
+
+1. **Direct answers.** For the top ~50 tasks ("read a grid", "sort descending", "fast
+   output"), the first result is a small card with the three-line snippet and a copy key.
+   These are hand-kept, run by the snippet gate, and chosen from the miss log.
+2. **Copy without opening**: Ctrl+C on a selected row copies its call form; Tab inserts it.
+3. **Context decides ties**: opened from the playground, std and recipes lead; opened from
+   Learn, guides lead.
+4. **Land on the sentence.** Opening a guide result scrolls to the matching passage and
+   highlights the words.
+5. **Plural, tense and spelling variants** ("neighbours"/"neighbors", "sorted"/"sort") match
+   without aliases.
+6. **One palette.** The same box runs commands (`>` prefix: Format, Settings, New tab), so
+   there is one thing to learn.
+
+### New rules
+
+| # | Rule | Check |
+|---|---|---|
+| Q13 | Problem-type queries (a list of ~100 classic problems) find a recipe or the right item in the top 3 | new benchmark category |
+| Q14 | A pasted idiom line from the idiom table's "their form" column finds its row | generated benchmark |
+| Q15 | Each direct-answer snippet runs and its query returns it first | gate + benchmark |
+| Q16 | Search never returns an unsolved problem's solution | browser test |
+
 ## Open questions for Ryan
 
 1. **Logging misses** (anonymous query text when nothing was clicked): yes or no? It is the
@@ -198,4 +238,5 @@ the playground.
 
 ## Changes
 
-- 2026-12-31: first written; rewritten in depth the same day after Ryan's review.
+- 2026-12-31: first written; rewritten in depth the same day after Ryan's review; a second
+  pass added missed journeys and further improvements.
