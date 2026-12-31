@@ -77,7 +77,7 @@ pub(crate) struct CallCode {
     /// The words of the inlined calls it is made from inside (`Stack::enter_past`).
     pub inlined: u64,
 }
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub(crate) struct FnCode {
     pub block: u32,
     pub frame: u32,
@@ -90,6 +90,7 @@ pub(crate) struct FnCode {
     /// What the frame releases when the fn ends (`Func::drops`).
     pub drops: Vec<(Reg, Lay)>,
 }
+#[derive(Clone)]
 pub(crate) struct EventCode {
     pub kind: cpl_ir::ir::EventKind,
     pub func: u32,
@@ -133,107 +134,12 @@ pub(crate) struct Code {
     pub prepared: Prepared,
 }
 
+mod assemble;
 mod op;
 pub(crate) use op::Op;
 
-pub(crate) fn compile(p: &Program, funcs: &[Func<CTy>]) -> Code {
-    let mut c = Code {
-        chains: vec![Vec::new()],
-        saved: vec![Vec::new()],
-        main: p.main as u32,
-        ..Code::default()
-    };
-    c.char_lay = c.lays.of(p, &CTy::Char);
-    let mut global_at = Vec::with_capacity(p.globals.len());
-    for g in &p.globals {
-        global_at.push(c.globals);
-        let l = c.lays.of(p, g);
-        c.globals += c.lays.size[l as usize];
-        c.global_lays.push(l);
-    }
-    c.global_at = global_at.clone();
-    c.stack = Stack::new(p, Limits::default());
-    // Every fn's frame shape first: a call needs its callee's.
-    let mut offs = Vec::with_capacity(funcs.len());
-    for f in funcs {
-        let ret = c.lays.of(p, &f.ret);
-        let mut at = c.lays.size[ret as usize];
-        let mut off = Vec::with_capacity(f.locals.len());
-        for t in &f.locals {
-            off.push(at);
-            let l = c.lays.of(p, t);
-            at += c.lays.size[l as usize];
-        }
-        let mut drops = Vec::with_capacity(f.drops.len());
-        for &l in &f.drops {
-            drops.push((off[l], c.lays.of(p, &f.locals[l])));
-        }
-        c.funcs.push(FnCode {
-            block: 0,
-            frame: at,
-            ret: c.lays.size[ret as usize],
-            params: f
-                .params
-                .iter()
-                .map(|(l, _)| {
-                    let lay = c.lays.of(p, &f.locals[*l]);
-                    (off[*l], c.lays.size[lay as usize])
-                })
-                .collect(),
-            lent: f.params.iter().map(|(_, m)| m.lent()).collect(),
-            locals: at,
-            drops,
-        });
-        offs.push(off);
-    }
-    for (i, f) in funcs.iter().enumerate() {
-        let frame = c.funcs[i].frame;
-        let k = if loops(&f.body) { CONSTS } else { 0 };
-        let mut fc = Fc {
-            c: &mut c,
-            p,
-            f,
-            funcs,
-            offs: &offs,
-            off: offs[i].clone(),
-            global_at: &global_at,
-            top: frame + k,
-            max: frame + k,
-            ops: (0..k).map(|j| Op::Imm { d: frame + j, v: 0 }).collect(),
-            loops: Vec::new(),
-            ret: 0,
-            exits: None,
-            inlining: vec![i],
-            inlined: 0,
-            chain: 0,
-            marks: vec![(0, 0)],
-            lending: None,
-            looping: 0,
-            consts: Vec::new(),
-            kregs: (frame, k),
-        };
-        fc.block(&f.body);
-        // Each constant a loop asked for set at entry; the rest of the first ops become jumps
-        // to the next op, which `tidy` drops.
-        for j in 0..k as usize {
-            fc.ops[j] = match fc.consts.get(j) {
-                Some(&v) => Op::Imm {
-                    d: frame + j as u32,
-                    v,
-                },
-                None => Op::Jump { t: j as u32 + 1 },
-            };
-        }
-        let (ops, max) = (std::mem::take(&mut fc.ops), fc.max);
-        let marks = std::mem::take(&mut fc.marks);
-        c.funcs[i].frame = max;
-        c.funcs[i].block = c.blocks.len() as u32;
-        c.blocks.push(ops);
-        c.marks.push(marks);
-    }
-    crate::peep::tidy(&mut c);
-    c
-}
+pub(crate) use assemble::compile;
+use assemble::{frame, Piece};
 
 enum Ctx {
     /// Jumps to patch: `break` to the end, `continue` to the step.
@@ -243,11 +149,11 @@ enum Ctx {
 }
 
 struct Fc<'a> {
-    c: &'a mut Code,
+    c: &'a mut Piece,
     p: &'a Program,
     f: &'a Func<CTy>,
     funcs: &'a [Func<CTy>],
-    offs: &'a [Vec<Reg>],
+    stack: &'a Stack,
     off: Vec<Reg>,
     global_at: &'a [u32],
     top: Reg,
@@ -1248,7 +1154,7 @@ impl<'a> Fc<'a> {
     fn inlinable(&self, f: usize) -> bool {
         let g = &self.funcs[f];
         g.region.is_none()
-            && f != self.c.main as usize
+            && f != self.p.main
             && !self.inlining.contains(&f)
             && self.inlining.len() < 4
             && cost(&g.body) < INLINE_COST
@@ -1258,7 +1164,7 @@ impl<'a> Fc<'a> {
     fn inlinable_with_body(&self, f: usize, body: &[Stmt<CTy>]) -> bool {
         let g = &self.funcs[f];
         matches!(g.region, Some((Hands::Cell, _)))
-            && f != self.c.main as usize
+            && f != self.p.main
             && !self.inlining.contains(&f)
             && self.inlining.len() < 4
             && cost(&g.body) < INLINE_COST
@@ -1333,24 +1239,21 @@ impl<'a> Fc<'a> {
         };
         let save = self.temp(1);
         self.ops.push(Op::Enter { origin, save });
-        let words = self.c.stack.words(f);
+        let words = self.stack.words(f);
         self.inlined += words;
         // A call that cannot recur takes no check (`Stack::enter`): the checked call it runs
         // under took its words.
-        if self.c.stack.checked(f) {
+        if self.stack.checked(f) {
             self.ops.push(Op::Fits {
-                words: self.inlined + self.c.stack.chain(f),
+                words: self.inlined + self.stack.chain(f),
             });
         }
         let funcs: &'a [Func<CTy>] = self.funcs;
         let g = &funcs[f];
-        let base = self.temp(self.c.funcs[f].locals);
-        let mut off: Vec<Reg> = self.offs[f].iter().map(|o| base + o).collect();
-        let drops: Vec<(Reg, Lay)> = self.c.funcs[f]
-            .drops
-            .iter()
-            .map(|&(at, l)| (base + at, l))
-            .collect();
+        let (callee, offsets) = frame(&mut self.c.lays, self.p, g);
+        let base = self.temp(callee.locals);
+        let mut off: Vec<Reg> = offsets.iter().map(|o| base + o).collect();
+        let drops: Vec<(Reg, Lay)> = callee.drops.iter().map(|&(at, l)| (base + at, l)).collect();
         for &(at, lay) in &drops {
             let n = self.c.lays.size[lay as usize];
             self.ops.push(Op::Zero { d: at, n });

@@ -373,6 +373,7 @@ crates/cpl-driver/src/trace.rs	struct Call
 crates/cpl-driver/src/trace.rs	struct Recording
 crates/cpl-driver/src/trace.rs	struct Step
 crates/cpl-driver/src/view.rs	struct Unit
+crates/cpl-engine/src/compile/assemble.rs	struct Piece
 crates/cpl-engine/src/lib.rs	enum Stop
 crates/cpl-engine/src/lib.rs	fn eval
 crates/cpl-engine/src/lib.rs	fn run

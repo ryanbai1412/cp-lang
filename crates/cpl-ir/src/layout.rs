@@ -20,7 +20,7 @@ pub enum Shape {
     Union(Vec<Lay>),
 }
 
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub struct Layouts {
     pub shape: Vec<Shape>,
     pub size: Vec<u32>,
@@ -33,6 +33,18 @@ pub struct Layouts {
 }
 
 impl Layouts {
+    /// Give another layout table's types local numbers, including aliases that sessions
+    /// look up by the declared type rather than its representation.
+    pub fn include(&mut self, p: &Program, other: &Self) -> Vec<Lay> {
+        let map: Vec<_> = other.ty.iter().map(|t| self.of(p, t)).collect();
+        for (t, &l) in &other.of {
+            if t != &other.ty[l as usize] {
+                self.of.insert(t.clone(), map[l as usize]);
+            }
+        }
+        map
+    }
+
     /// The words the globals take on the stack, below every frame.
     pub fn globals_words(&mut self, p: &Program) -> u64 {
         (p.globals.iter())
