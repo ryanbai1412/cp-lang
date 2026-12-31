@@ -52,6 +52,24 @@ def fake_curl(body):
             f"if [ -n \"$out\" ]; then printf '%s\\n' '{body}' >\"$out\"; printf 200; else printf '%s\\n' '{body}'; fi")
 
 class WorkflowTest(unittest.TestCase):
+    def test_skipped_promotions_cannot_replace_a_waiting_run(self):
+        for workflow, job, group in (
+            ("publish", "publish", "publish-edge"),
+            ("site", "select", "site-deploy"),
+        ):
+            with self.subTest(workflow=workflow):
+                path = os.path.join(ROOT, ".github", "workflows", workflow + ".yml")
+                with open(path, encoding="utf-8") as f:
+                    text = f.read()
+                condition = re.search(r"^    if: (.+)$", job_block(text, job), re.M)[1]
+                self.assertIn("github.event.workflow_run.conclusion != 'cancelled'", condition)
+                concurrency = text.split("\nconcurrency:\n", 1)[1].split("\njobs:", 1)[0]
+                expression = " ".join(concurrency.split("group: >-", 1)[1].split())
+                self.assertEqual(
+                    expression,
+                    "${{ " + condition + f" && '{group}' || github.run_id " + "}} cancel-in-progress: false",
+                )
+
     def test_shared_test_cache_uses_the_same_cargo_environment(self):
         # Both rust-cache and sccache include CARGO_* in the key, even color.
         def cargo_env(name):

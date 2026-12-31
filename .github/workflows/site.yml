@@ -17,7 +17,13 @@ permissions:
 # A started deploy always finishes; a newer trigger replaces the waiting one,
 # and it selects the newest passing commit itself.
 concurrency:
-  group: site-deploy
+  # GitHub reserves the group before evaluating the select job's condition.
+  # A skipped run must never replace a pending promotion.
+  group: >-
+    ${{ github.ref == 'refs/heads/main' &&
+        (github.event_name != 'workflow_run' ||
+         (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion != 'cancelled'))
+        && 'site-deploy' || github.run_id }}
   cancel-in-progress: false
 
 jobs:
