@@ -202,8 +202,9 @@ impl<'a> Linker<'a> {
                 *i = insts[*i];
             }
         });
+        // A const read through a field is numbered at its root: `one.v` reads `one`.
         cpl_ir::ir::visit_places(&mut func.body, &mut |p| {
-            if let Place::Global(g) = p {
+            if let Place::Global(g) = p.root_mut() {
                 if let Some(c) = g.checked_sub(top) {
                     *g = globals.get(c).copied().unwrap_or(usize::MAX);
                 }
