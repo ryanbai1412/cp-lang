@@ -23,6 +23,23 @@ fn a_clean_program_has_no_diagnostics() {
     );
 }
 
+/// A warm workspace answers as a cold one, and each is its own: a file set in one is in no other.
+#[test]
+fn a_warm_workspace_answers_as_a_cold_one_and_alone() {
+    let text = "let x: Int = \"a\"\nprint(x)\n";
+    let diags = |ws: &mut Workspace| {
+        let f = set(ws, text);
+        let s = ws.snapshot();
+        let d = s.file(&f).unwrap().diagnostics(Depth::Full).unwrap();
+        d
+    };
+    let mut warm = Workspace::closed_warm();
+    assert_eq!(diags(&mut warm), diags(&mut Workspace::closed()));
+    assert!(!diags(&mut warm).is_empty());
+    let other = Workspace::closed_warm();
+    assert!(other.snapshot().file(&FileId::new("program.cp")).is_none());
+}
+
 #[test]
 fn a_type_error_is_full_but_not_syntax() {
     let mut ws = Workspace::closed();

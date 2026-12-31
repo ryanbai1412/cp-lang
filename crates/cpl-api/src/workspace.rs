@@ -176,6 +176,21 @@ impl Workspace {
         self.revision
     }
 
+    /// An independent copy: the same files on a fork of this one's database, every answer it
+    /// already holds kept (`Db::fork`).
+    pub(crate) fn fork(&self) -> Workspace {
+        Workspace {
+            db: Arc::new(self.db.fork()),
+            config: self.config.clone(),
+            files: self.files.clone(),
+            styles: self.styles.clone(),
+            read: self.read.clone(),
+            revision: self.revision,
+            committed: Arc::new(AtomicU64::new(self.committed.load(SeqCst))),
+            fault: self.fault.clone(),
+        }
+    }
+
     /// The workspace as it is now; later changes do not reach it.
     pub fn snapshot(&self) -> Snapshot {
         let per = |f: &FileId| (f.clone(), PerFile::default());

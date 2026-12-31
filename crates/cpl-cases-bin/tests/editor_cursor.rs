@@ -66,7 +66,7 @@ struct Got {
 
 fn answers(feature: &str, src: &str, want: &BTreeMap<String, String>) -> Got {
     let (text, cursors) = cursors(&code(src));
-    let mut ws = Workspace::closed();
+    let mut ws = Workspace::closed_warm();
     let file = FileId::new("golden.cp");
     ws.apply(vec![Change::SetText {
         file: file.clone(),

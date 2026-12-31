@@ -70,6 +70,30 @@ impl Default for DbSetup {
 }
 
 impl Workspace {
+    /// [`Workspace::closed`] on a fork of one database per process whose std answers a small
+    /// program already asked for, so a test making a workspace per case derives std once, not
+    /// per case (the warm std cpl-driver's own tests share).
+    pub fn closed_warm() -> Workspace {
+        static WARM: std::sync::OnceLock<Workspace> = std::sync::OnceLock::new();
+        let warm = WARM.get_or_init(|| {
+            let mut ws = Workspace::closed();
+            let file = FileId::new("warm.cp");
+            let text: Arc<str> = "let xs = [3, 1, 2]\nprint(xs.len())\n".into();
+            ws.apply(vec![crate::Change::SetText {
+                file: file.clone(),
+                text,
+            }]);
+            let snap = ws.snapshot();
+            if let Some(f) = snap.file(&file) {
+                let _ = f.diagnostics(crate::Depth::Full);
+            }
+            drop(snap);
+            ws.apply(vec![crate::Change::Remove { file }]);
+            ws
+        });
+        warm.fork()
+    }
+
     /// [`Workspace::new`] on a database set up as `setup` asks.
     pub fn with_db(config: Config, std: StdSource, setup: DbSetup) -> Workspace {
         Workspace::on(host::db_with(setup.threads, setup.log), config, std)
