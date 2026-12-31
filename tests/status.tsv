@@ -5785,6 +5785,10 @@ core-06/yields-fn-loop-list-and-break.cp	run	canonical	pass
 core-06/yields-fn-loop-list-and-break.cp	run	cpp	pass	
 core-06/yields-fn-loop-list-and-break.cp	run	engine	pass	
 core-06/yields-fn-loop-list-and-break.cp	run	interp	pass	
+core-07/a-hit-indexes-a-generic-domain-as-its-value.cp	check	next	pass	
+core-07/a-hit-indexes-a-generic-domain-as-its-value.cp	run	canonical	pass	
+core-07/a-hit-indexes-a-generic-domain-as-its-value.cp	run	engine	pass	
+core-07/a-hit-indexes-a-generic-domain-as-its-value.cp	run	interp	pass	
 core-07/a-list-joins-a-struct-view-of-its-element.cp	check	next	pass	
 core-07/a-list-joins-a-struct-view-of-its-element.cp	run	canonical	pass	
 core-07/a-list-joins-a-struct-view-of-its-element.cp	run	cpp	pass	
@@ -6135,7 +6139,7 @@ core-07/generator-expression-body.cp	run	canonical	pass
 core-07/generator-expression-body.cp	run	cpp	pass	
 core-07/generator-expression-body.cp	run	engine	pass	
 core-07/generator-expression-body.cp	run	interp	pass	
-core-07/generator-has-no-next.cp	check	next	pass	E0203: `Gen<Int>` has no member `next` = help: its methods are `adjacent`, `adjacent_diff`, `all`, `all_some`, `any`, `clone`, `collect`, `compress`, `contains`
+core-07/generator-has-no-next.cp	check	next	pass	E0203: `Gen<Int>` has no member `next` = help: its methods are `with_next`, `adjacent`, `adjacent_diff`, `all`, `all_some`, `any`, `clone`, `collect`, `compress
 core-07/generator-is-not-indexed.cp	check	next	wrong-error	wanted E0606 on line 5, got: check: program:5:7: E0305: `Gen<Int>` is not indexed: it has no `Indexed` impl
 core-07/generator-method-has-no-len.cp	check	next	wrong-error	wanted E0606 on line 5, got: check: program:5:7: E0203: `Gen<Int>` has no member `len`
 core-07/generator-with-helper-closures-stops-early.cp	check	next	pass	
@@ -9647,7 +9651,7 @@ lints/pow-method.cp	check	next	pass	E0203: `pow` is what `**` calls: write the o
 lints/push-loop.cp	check	next	unbuilt	a lint
 lints/redundant-arg-name.cp	check	next	unbuilt	a lint
 lints/redundant-prelude-import.cp	check	next	unbuilt	a lint
-lints/removed-bound-query.cp	check	next	pass	E0203: `SortedBag<Int>` has no member `count_range` = help: its methods are `absorb`, `add`, `add_many`, `adjacent`, `adjacent_diff`, `all`, `all_some`, `any`, 
+lints/removed-bound-query.cp	check	next	pass	E0203: `SortedBag<Int>` has no member `count_range` = help: its methods are `count`, `count_of`, `drain_range`, `max_count`, `min_count`, `range`, `absorb`, `ad
 lints/repeated-literal.cp	check	next	unbuilt	a lint
 lints/search-loop.cp	check	next	unbuilt	a lint
 lints/shadows-top-level.cp	check	next	unbuilt	a lint

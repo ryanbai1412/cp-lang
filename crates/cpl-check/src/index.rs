@@ -163,7 +163,12 @@ impl Infer<'_> {
                 }
             }
         }
-        if self.shallow(&i.ty) != Ty::Int
+        // An entry or hit reads as its value where a key is wanted, generic `D` too (R06.4.12).
+        let have = self.shallow(&i.ty);
+        if have != dty && self.reads_by_coerce(&have) && self.reads_over(&have, &dty) {
+            return self.coerce(i, k, Why::Checked);
+        }
+        if have != Ty::Int
             || !matches!(
                 dty,
                 Ty::Dom(_) | Ty::Param(_) | Ty::Range(..) | Ty::RangeTo(..)
