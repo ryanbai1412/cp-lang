@@ -36,11 +36,15 @@ impl Infer<'_> {
         (mut help, stated): (Option<String>, Option<String>),
     ) -> Cause {
         let mut at = span.clone();
+        // A string's hole is the reader's; the std fn that fills it is not theirs to read.
+        let mut stated = match self.hole(why) {
+            true => Some("a string's hole takes a value that prints, one with `Show`".into()),
+            false => stated,
+        };
         if let Some((there, how)) = self.maybe_none(unmet.0, unmet.1, &span, why, &mut msg) {
             (at, help) = (there, how);
+            stated = stated.filter(|_| !self.hole(why));
         }
-        // A string's hole is the reader's; the std fn that fills it is not theirs to read.
-        let stated = stated.filter(|_| !self.hole(why));
         self.say_stated(at, msg, help, stated)
     }
 
