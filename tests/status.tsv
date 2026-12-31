@@ -4556,10 +4556,12 @@ core-05/lends-mut-place.cp	run	engine	pass
 core-05/lends-mut-place.cp	run	interp	pass	
 core-05/lends-mut-result-bound-with-mut-writes-the-place.cp	check	next	pass	
 core-05/lends-mut-result-bound-with-mut-writes-the-place.cp	run	canonical	pass	
+core-05/lends-mut-result-bound-with-mut-writes-the-place.cp	run	cpp	pass	
 core-05/lends-mut-result-bound-with-mut-writes-the-place.cp	run	engine	pass	
 core-05/lends-mut-result-bound-with-mut-writes-the-place.cp	run	interp	pass	
 core-05/lends-mut-result-read-into-a-var-is-a-copy.cp	check	next	pass	
 core-05/lends-mut-result-read-into-a-var-is-a-copy.cp	run	canonical	pass	
+core-05/lends-mut-result-read-into-a-var-is-a-copy.cp	run	cpp	pass	
 core-05/lends-mut-result-read-into-a-var-is-a-copy.cp	run	engine	pass	
 core-05/lends-mut-result-read-into-a-var-is-a-copy.cp	run	interp	pass	
 core-05/lends-mut-result-read-without-mut.cp	check	next	pass	E0401: `x` is bound by `let` and cannot be assigned; declare it with `var`
@@ -4655,10 +4657,12 @@ core-05/let-of-a-lends-mut-place-cannot-write-it.cp	check	next	pass	E0403: `n` r
 core-05/let-of-a-lends-mut-place-freezes-its-source.cp	check	next	pass	E0602: `c` is written here, but `n` borrows it and is used after; use `n` first or write a `.clone()` = help: to give `n` what `c` holds and leave `c` empty, ma
 core-05/let-of-a-lends-mut-place-in-a-fn-reads-it.cp	check	next	pass	
 core-05/let-of-a-lends-mut-place-in-a-fn-reads-it.cp	run	canonical	pass	
+core-05/let-of-a-lends-mut-place-in-a-fn-reads-it.cp	run	cpp	pass	
 core-05/let-of-a-lends-mut-place-in-a-fn-reads-it.cp	run	engine	pass	
 core-05/let-of-a-lends-mut-place-in-a-fn-reads-it.cp	run	interp	pass	
 core-05/let-of-a-lends-mut-place-reads-it-in-place.cp	check	next	pass	
 core-05/let-of-a-lends-mut-place-reads-it-in-place.cp	run	canonical	pass	
+core-05/let-of-a-lends-mut-place-reads-it-in-place.cp	run	cpp	pass	
 core-05/let-of-a-lends-mut-place-reads-it-in-place.cp	run	engine	pass	
 core-05/let-of-a-lends-mut-place-reads-it-in-place.cp	run	interp	pass	
 core-05/let-receiver-builtin-mutator-rejects.cp	check	next	pass	E0403: `a` is bound by `let`, so it cannot be lent `mut`; declare it with `var`
@@ -4828,12 +4832,14 @@ core-05/mut-place-of-a-map-entry-at-top-level.cp	run	interp	pass
 core-05/mut-place-source-not-read-while-lent.cp	check	next	pass	E0602: `a` is lent for writing to the cell this is in; it can't be read until that ends
 core-05/mut-relend-ends-at-last-use.cp	check	next	pass	
 core-05/mut-relend-ends-at-last-use.cp	run	canonical	pass	
+core-05/mut-relend-ends-at-last-use.cp	run	cpp	pass	
 core-05/mut-relend-ends-at-last-use.cp	run	engine	pass	
 core-05/mut-relend-ends-at-last-use.cp	run	interp	pass	
 core-05/mut-relend-freezes-the-original.cp	check	next	pass	E0602: `p` is used here, but `q` re-lends it `mut` and is used after; use `q` first
 core-05/mut-relend-in-a-fn-freezes-the-original.cp	check	next	pass	E0602: `p` is used here, but `q` re-lends it `mut` and is used after; use `q` first
 core-05/mut-relend-in-a-fn-writes-the-place.cp	check	next	pass	
 core-05/mut-relend-in-a-fn-writes-the-place.cp	run	canonical	pass	
+core-05/mut-relend-in-a-fn-writes-the-place.cp	run	cpp	pass	
 core-05/mut-relend-in-a-fn-writes-the-place.cp	run	engine	pass	
 core-05/mut-relend-in-a-fn-writes-the-place.cp	run	interp	pass	
 core-05/mut-self-method-of-an-element.cp	check	next	pass	
@@ -13599,6 +13605,7 @@ ownership/fn-named-push-after.cp	run	engine	pass
 ownership/fn-named-push-after.cp	run	interp	pass	
 ownership/fn-named-push-before.cp	check	next	pass	
 ownership/fn-named-push-before.cp	run	canonical	pass	
+ownership/fn-named-push-before.cp	run	cpp	pass	
 ownership/fn-named-push-before.cp	run	engine	pass	
 ownership/fn-named-push-before.cp	run	interp	pass	
 ownership/fn-named-var.cp	check	next	pass	
@@ -13653,6 +13660,7 @@ ownership/top-named-push-after.cp	run	engine	pass
 ownership/top-named-push-after.cp	run	interp	pass	
 ownership/top-named-push-before.cp	check	next	pass	
 ownership/top-named-push-before.cp	run	canonical	pass	
+ownership/top-named-push-before.cp	run	cpp	pass	
 ownership/top-named-push-before.cp	run	engine	pass	
 ownership/top-named-push-before.cp	run	interp	pass	
 ownership/top-named-var.cp	check	next	pass	
