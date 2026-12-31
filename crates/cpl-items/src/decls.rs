@@ -904,11 +904,18 @@ impl Decls {
         (self.walk_of(self.roles.iteration?, false)).map(|(n, f)| (self.text(n), f))
     }
     /// Trait `tr`'s yielding method every impl writes, or with `own` the one with a default
-    /// body that an impl may write its own of.
+    /// body yielding the same that an impl may write its own of (not `hits`, yielding pairs).
     pub(crate) fn walk_of(&self, tr: TraitId, own: bool) -> Option<(Sym, FnId)> {
-        (self.traits[tr].methods.iter())
-            .find(|(_, f)| self.f(**f).region.is_some() && self.f(**f).bodiless() != own)
-            .map(|(&n, &f)| (n, f))
+        let yields = |f: FnId| self.f(f).region.as_ref().map(|r| r.1.clone());
+        let mut ms: Vec<(Sym, FnId)> = (self.traits[tr].methods.iter())
+            .filter_map(|(&n, &f)| yields(f).map(|_| (n, f)))
+            .collect();
+        ms.sort_by(|a, b| self.text(a.0).cmp(self.text(b.0)));
+        let walk = ms.iter().find(|p| self.f(p.1).bodiless());
+        let want = walk.and_then(|p| yields(p.1));
+        let fits = |f| !own || want.is_none() || yields(f) == want;
+        ms.into_iter()
+            .find(|&(_, f)| self.f(f).bodiless() != own && fits(f))
     }
 
     /// The iteration role's yielding method with a default body (`each`), which a type may
