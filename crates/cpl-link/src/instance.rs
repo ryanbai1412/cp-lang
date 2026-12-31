@@ -19,6 +19,8 @@ pub struct Made {
     pub(crate) errors: Vec<Msg>,
     pub(crate) domains: BTreeMap<DomId, Dom>,
     pub(crate) reached: Vec<FuncKey>,
+    /// Whether making it read a body its home lacks: then it is the job's to make.
+    pub reads_job: bool,
 }
 
 impl cpl_base::show::Show for Made {
@@ -27,6 +29,7 @@ impl cpl_base::show::Show for Made {
         out.field("made", cpl_base::log::Val::Bool(self.inst.is_some()));
         out.count("callees", callees);
         out.count("errors", self.errors.len());
+        out.field("reads_job", cpl_base::log::Val::Bool(self.reads_job));
     }
 }
 
@@ -34,11 +37,7 @@ impl cpl_base::show::Show for Made {
 /// it reads by key: callees and consts by its own numbers, for a job's reach to number.
 pub fn instance(v: Inputs, key: &InstKey) -> Made {
     let mut l = Linker::new(v);
-    let top = l.top.clone();
-    if l.cache.taken.ask(&FuncKey::Main) {
-        l.cache.taken.take(&v, &FuncKey::Main, &top);
-    }
-    l.type_globals(0..top.globals.len());
+    l.type_globals(0..l.top.globals.len());
     let inst = match l.body(&key.func) {
         Some(body) => l.instance(key, &body),
         None => {
@@ -49,6 +48,7 @@ pub fn instance(v: Inputs, key: &InstKey) -> Made {
     Made {
         inst,
         errors: l.errors,
+        reads_job: l.cache.taken.reads_job,
         domains: l.cache.taken.domains,
         reached: l.cache.taken.reached,
     }

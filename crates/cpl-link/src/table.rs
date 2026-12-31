@@ -20,6 +20,8 @@ pub(crate) struct Instance {
     pub(crate) func: Func<CTy>,
     pub(crate) callees: Vec<InstKey>,
     pub(crate) consts: Vec<cpl_base::ids::ItemNo>,
+    /// The top level's globals it was made with, numbered before its consts.
+    pub(crate) top: usize,
 }
 
 impl Making {

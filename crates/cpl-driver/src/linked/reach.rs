@@ -79,6 +79,21 @@ impl Reached<'_> {
 pub(crate) enum LinkCtx {
     Program(FileId, Build),
     Run(crate::consts::RunKey),
+    /// No job's top level: the home of every answer whose making reads none (core-plan P3),
+    /// so a program, its constants' runs and its tests share it.
+    Shared(Scope, Build),
+}
+impl LinkCtx {
+    /// The home of what making reads no top level here.
+    pub(crate) fn shared(&self) -> LinkCtx {
+        match self {
+            LinkCtx::Program(root, build) => {
+                LinkCtx::Shared(Scope::Program(root.clone()), build.checking())
+            }
+            LinkCtx::Run(run) => LinkCtx::Shared(run.scope.clone(), run.build.checking()),
+            LinkCtx::Shared(..) => self.clone(),
+        }
+    }
 }
 impl cpl_base::show::Show for LinkCtx {
     fn show(&self, names: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
@@ -88,6 +103,10 @@ impl cpl_base::show::Show for LinkCtx {
                 build.show(names, out);
             }
             LinkCtx::Run(run) => run.show(names, out),
+            LinkCtx::Shared(scope, build) => {
+                scope.show(names, out);
+                build.show(names, out);
+            }
         }
     }
 }
@@ -130,6 +149,12 @@ fn in_link<T>(
             let keyed = DbKeyed::scoped(db, run.scope.clone(), &run.build, run.tops);
             let r = Reached::run(&keyed, &run.build, &*d, run)?;
             Ok(f(&r, &run.values(db), Marks::role_fns(&*d, Role::Trace)))
+        }
+        LinkCtx::Shared(scope, build) => {
+            let d = declared(db, scope)?;
+            let keyed = DbKeyed::scoped(db, scope.clone(), build, false);
+            let r = Reached::shared(&keyed, build, &*d, ctx.clone());
+            Ok(f(&r, &keyed.values(), Marks::role_fns(&*d, Role::Trace)))
         }
     }
 }
@@ -203,6 +228,7 @@ impl Query for LinkTopOf {
                 let (top, low) = keyed.run_of(run)?;
                 LinkTop::of(db, &*d, &top, &low, DbKeyed::run_puts(&top.adds))
             }
+            LinkCtx::Shared(..) => LinkTop::none(),
         };
         Ok(Shared(Arc::new(t)))
     }

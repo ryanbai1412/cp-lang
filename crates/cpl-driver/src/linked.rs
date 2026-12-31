@@ -15,6 +15,8 @@ mod const_queries;
 mod lowered;
 mod own_check;
 mod reach;
+#[cfg(test)]
+pub(crate) use reach::InstanceOf;
 pub(crate) use reach::{grown, instance, link_body, link_top, LinkCtx};
 mod staged;
 pub use const_queries::{ConstAt, ConstBatch, ConstReads, ConstValue};
@@ -326,6 +328,12 @@ impl Query for RetCycle {
             |g| answered(db, db.get::<Uses>(&fn_key(db, scope, build, *tops, g))).map(|s| s.0);
         Ok(crate::check::ret_cycle(*f, &uses))
     }
+}
+
+/// Whether fn `g`'s body reads a value `scope`'s top level binds: as its key says
+/// (`fn_key`), so never for a std fn.
+pub(crate) fn reads_top(db: &Db, scope: &Scope, build: &Build, g: cpl_ty::ty::FnId) -> bool {
+    fn_key(db, scope, build, true, g).2
 }
 
 /// Fn `g`'s key as `scope`'s queries ask for it: a std fn's is std's own, which reads nothing

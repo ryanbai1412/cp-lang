@@ -43,12 +43,15 @@ impl cpl_base::show::Show for Pend {
 pub struct Grown {
     pub sets: Vec<CSet>,
     pub holds_itself: bool,
+    /// Whether growing them read a body its home lacks (`Made::reads_job`).
+    pub reads_job: bool,
 }
 
 impl cpl_base::show::Show for Grown {
     fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
         out.count("sets", self.sets.len());
         out.field("holds_itself", cpl_base::log::Val::Bool(self.holds_itself));
+        out.field("reads_job", cpl_base::log::Val::Bool(self.reads_job));
     }
 }
 
@@ -69,7 +72,9 @@ pub fn grow(v: Inputs, at: &Pend) -> Grown {
         cpl_base::ev!(log, Link, Trace, "sets.step", of = of);
     }
     l.take_doms(&at.tys());
-    let was = l.v.bodies.grown(at).sets;
+    let was = l.v.bodies.grown(at);
+    l.cache.taken.reads_job |= was.reads_job;
+    let was = was.sets;
     let now = match at {
         Pend::Grow(k, of) => l.grow_once(k, *of, &was),
         Pend::Call(c, targs, sets, own) => {
@@ -85,7 +90,12 @@ pub fn grow(v: Inputs, at: &Pend) -> Grown {
     };
     let holds_itself = depth(&now) > DEEPEST || (l.making.held && holds(&now, &was));
     let sets = if holds_itself { was } else { now };
-    Grown { sets, holds_itself }
+    let reads_job = l.cache.taken.reads_job;
+    Grown {
+        sets,
+        holds_itself,
+        reads_job,
+    }
 }
 
 const SELF_HOLDING: &str =
@@ -254,6 +264,7 @@ impl Linker<'_> {
             self.making.held = true;
         }
         let g = self.v.bodies.grown(&at);
+        self.cache.taken.reads_job |= g.reads_job;
         if g.holds_itself && !self.making.self_holding {
             self.making.self_holding = true;
             self.errors.push(Msg::internal(SELF_HOLDING.to_string()));

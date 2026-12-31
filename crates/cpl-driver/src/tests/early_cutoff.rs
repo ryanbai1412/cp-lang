@@ -640,4 +640,19 @@ print(A + sq(4) + plus(1))
     };
     assert_eq!(tops("sq"), [false]);
     assert_eq!(tops("plus"), [true]);
+    let homes = |name: &str| -> Vec<bool> {
+        let mut h: Vec<bool> = (db.answers::<crate::linked::InstanceOf>().into_iter())
+            .filter(|(k, _, _)| match &k.1.func {
+                cpl_ir::ir::FuncKey::Decl(g) => cpl_items::views::Items::f(&names, *g).name == name,
+                _ => false,
+            })
+            .map(|(k, _, _)| matches!(k.0, crate::linked::LinkCtx::Shared(..)))
+            .collect();
+        h.sort();
+        h
+    };
+    // `sq` is made once, in the home its program and its constants' run share; `plus` reads
+    // `n`, so the shared home only finds that out and the program makes it.
+    assert_eq!(homes("sq"), [true]);
+    assert_eq!(homes("plus"), [false, true]);
 }

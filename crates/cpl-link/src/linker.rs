@@ -1,8 +1,8 @@
 //! The linker over the whole program: its phases, in order `new`, `seed`, `closed`,
 //! `make_all` and `finish`, each instance made by `make_one` and numbered by `intern`.
 use crate::{
-    closed_fn, doms_of, finite, fit_cty, item_value, selfless, unlowered, value_only, values,
-    Caches, Env, Globals, Inputs, Instance, Instances, Linker, Making, Roots, LIMIT,
+    closed_fn, finite, fit_cty, item_value, selfless, unlowered, value_only, values, Caches, Env,
+    Globals, Inputs, Instance, Instances, Linker, Making, Roots, LIMIT,
 };
 use cpl_base::unbuilt::Unbuilt;
 use cpl_ir::ir::{Func, FuncKey, GlobalRow, Place, Target};
@@ -19,7 +19,7 @@ enum Step {
 
 impl<'a> Linker<'a> {
     pub(crate) fn new(v: Inputs<'a>) -> Self {
-        let top = v.bodies.body(&FuncKey::Main).unwrap_or_default();
+        let top = v.bodies.top();
         Linker {
             v,
             cache: Caches::default(),
@@ -155,7 +155,9 @@ impl<'a> Linker<'a> {
             k => k.decl(),
         };
         let mut doms = Vec::new();
-        key.targs.iter().for_each(|t| doms_of(t, &mut doms));
+        key.targs
+            .iter()
+            .for_each(|t| crate::doms::doms_of(t, &mut doms));
         let domains = &self.cache.taken.domains;
         let own = |d: &&cpl_ty::ty::DomId| {
             owner.is_some() && domains.get(*d).is_some_and(|x| x.owner == owner)
@@ -194,6 +196,7 @@ impl<'a> Linker<'a> {
             func,
             callees,
             consts,
+            top: self.top.globals.len(),
         })
     }
     /// Instance `i` in the program's numbers: each const it reads gets its global, then each
@@ -203,6 +206,7 @@ impl<'a> Linker<'a> {
             mut func,
             callees,
             consts,
+            top,
         } = i;
         let globals: Vec<usize> = consts.iter().map(|c| self.konst(*c)).collect();
         // What reading the consts' types named is numbered with the instance's own.
@@ -210,7 +214,6 @@ impl<'a> Linker<'a> {
         let insts: Vec<usize> = (callees.into_iter().chain(named))
             .map(|k| self.intern(k))
             .collect();
-        let top = self.top.globals.len();
         cpl_ir::ir::visit_targets(&mut func.body, &mut |t| {
             if let Target::Inst(i) = t {
                 *i = insts[*i];

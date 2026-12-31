@@ -450,6 +450,44 @@ impl<'a> Reached<'a> {
         let t = linked::link_top(keyed.db(), &ctx)?;
         Ok(Self::of(keyed, build, d, &low, &t, ctx))
     }
+    /// The bodies a shared home reaches: those reading no top level (`LinkCtx::Shared`).
+    pub(crate) fn shared<D: Views + 'a>(
+        keyed: &'a linked::DbKeyed<'a>,
+        build: &Build,
+        d: &'a D,
+        ctx: linked::LinkCtx,
+    ) -> Self {
+        let t = reached::LinkTop::none();
+        Reached {
+            keyed,
+            ctx,
+            build: build.checking(),
+            judge: build.judge.clone(),
+            items: d,
+            names: d,
+            facts: d,
+            lends: keyed.lends(),
+            puts: t.puts,
+            given: t.given,
+            marked: Vec::new(),
+            mutable: Vec::new(),
+            top: t.top,
+        }
+    }
+    /// Whether `k`'s body is one only the job's context has: the top level, a const, an
+    /// entry, or a fn reading a top-level value. Every other body is the shared home's.
+    pub(crate) fn job_only(&self, k: &ir::FuncKey) -> bool {
+        let linked::LinkCtx::Shared(scope, build) = &self.ctx.shared() else {
+            return true;
+        };
+        match k {
+            ir::FuncKey::Main | ir::FuncKey::Const(_) | ir::FuncKey::Case => true,
+            ir::FuncKey::Decl(g) | ir::FuncKey::Ctx(g, _) | ir::FuncKey::Lent(g, _) => {
+                linked::reads_top(self.keyed.db(), scope, build, *g)
+            }
+            ir::FuncKey::Lambda(_) => false,
+        }
+    }
     fn of<D: Views + 'a>(
         keyed: &'a linked::DbKeyed<'a>,
         build: &Build,
@@ -604,55 +642,6 @@ impl<'a> Reached<'a> {
             | ir::FuncKey::Lent(..)
             | ir::FuncKey::Lambda(_) => Default::default(),
         }
-    }
-}
-
-impl inst::Reachable for Reached<'_> {
-    fn instance(&self, key: &inst::InstKey) -> Arc<inst::Made> {
-        linked::instance(self.keyed.db(), &self.ctx, key)
-    }
-    fn grown(&self, at: &inst::Pend) -> inst::Grown {
-        linked::grown(self.keyed.db(), &self.ctx, at)
-    }
-    fn log(&self) -> cpl_base::log::Log<'_> {
-        check::Keyed::log(self.keyed)
-    }
-    fn body(&self, k: &ir::FuncKey) -> Option<Arc<inst::Reached>> {
-        match k {
-            ir::FuncKey::Main => Some(self.top.clone()),
-            ir::FuncKey::Decl(_)
-            | ir::FuncKey::Ctx(..)
-            | ir::FuncKey::Const(_)
-            | ir::FuncKey::Case
-            | ir::FuncKey::Lent(..)
-            | ir::FuncKey::Lambda(_) => linked::link_body(self.keyed.db(), &self.ctx, k),
-        }
-    }
-    fn lent_copy(
-        &self,
-        g: ty::FnId,
-        shapes: &[Option<ty::Ty>],
-    ) -> Option<(u64, Arc<inst::Reached>)> {
-        let ask: LentAsk = (g, shapes.to_vec());
-        let mut h = cpl_base::ids::StableHasher::new(0);
-        std::hash::Hash::hash(&ask, &mut h);
-        let c = std::hash::Hasher::finish(&h);
-        self.keyed.db().intern(c, ask);
-        let r = inst::Reachable::body(self, &ir::FuncKey::Lent(g, c))?;
-        Some((c, r))
-    }
-    fn masked(&self, k: &ir::FuncKey) -> ir::FuncKey {
-        self.mask(k)
-    }
-    fn impl_copy(&self, copy: &ir::FuncKey, g: ty::FnId) -> Option<ir::FuncKey> {
-        let ir::FuncKey::Ctx(t, c) = copy else {
-            return None;
-        };
-        let ask = self.copy_ask(*t, *c)?;
-        let a = check::impl_ask(self.items, self.names, &ask, g)?;
-        self.ask(std::slice::from_ref(&a));
-        let (g, c) = a.copy();
-        Some(ir::FuncKey::Ctx(g, c))
     }
 }
 

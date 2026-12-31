@@ -3,7 +3,7 @@
 use crate::inputs::Summaries;
 use crate::reach::Reached;
 use crate::Inputs;
-use cpl_ir::ir::{Func, FuncKey};
+use cpl_ir::ir::{Func, FuncKey, Place};
 use cpl_ir::prog::Program;
 use cpl_ir::whole::Dom;
 use cpl_ty::ty::{AddedId, BodyOf, DomId, FnId, FnRef, SetTy, Ty};
@@ -35,6 +35,8 @@ pub(crate) struct Taken {
     groups: BTreeMap<FuncKey, Arc<Reached>>,
     asked: BTreeSet<FuncKey>,
     pub(crate) reached: Vec<FuncKey>,
+    /// Whether a body asked for is one the home lacks (`Reachable::lacks`).
+    pub(crate) reads_job: bool,
 }
 
 const fn send_and_sync<T: Send + Sync>() {}
@@ -53,22 +55,35 @@ impl Taken {
         if let FuncKey::Lambda(l) = k {
             let g = group(l.owner, l.copy);
             if given.is_none() && self.ask(&g) {
-                if let Some(r) = v.bodies.body(&g) {
+                if let Some(r) = self.read(v, &g) {
                     self.take(v, &g, &r);
                 }
             }
         }
         if self.ask(k) {
-            if let Some(r) = v.bodies.body(k) {
+            if let Some(r) = self.read(v, k) {
                 self.take(v, k, &r);
             }
         }
         if let Some(f) = given {
             return Some(Body::Given(f));
         }
-        self.made.get(k).map(|(r, i)| Body::Made(r.clone(), *i))
+        let made = self.made.get(k).map(|(r, i)| Body::Made(r.clone(), *i));
+        self.reads_job |= made.is_none();
+        made
     }
 
+    /// Body `k` from the home, none where the home lacks it: a home without a top level lacks
+    /// a body naming one of its values, as a copy checked by its key can.
+    fn read(&mut self, v: &Inputs, k: &FuncKey) -> Option<Arc<Reached>> {
+        let r = (!v.bodies.lacks(k)).then(|| v.bodies.body(k));
+        let lacked = match &r {
+            None | Some(None) => true,
+            Some(Some(r)) => v.bodies.lacks(&FuncKey::Main) && names_top(r),
+        };
+        self.reads_job |= lacked;
+        r.flatten().filter(|_| !lacked)
+    }
     /// Whether `k` is asked for the first time.
     pub(crate) fn ask(&mut self, k: &FuncKey) -> bool {
         self.asked.insert(k.clone())
@@ -126,4 +141,18 @@ pub(crate) fn group(owner: BodyOf, copy: u64) -> FuncKey {
         BodyOf::Top(_) => FuncKey::Main,
         BodyOf::Const(c) => FuncKey::Const(c),
     }
+}
+
+/// Whether `r`'s bodies read a value of the top level.
+fn names_top(r: &Reached) -> bool {
+    let mut named = false;
+    for f in &r.funcs {
+        cpl_ir::ir::visit_places(&mut f.body.clone(), &mut |p| {
+            named |= matches!(
+                p,
+                Place::Global(_) | Place::Named(cpl_ir::whole::Named::Top(_))
+            );
+        });
+    }
+    named
 }

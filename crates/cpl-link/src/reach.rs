@@ -36,6 +36,15 @@ pub trait Reachable {
     }
     /// The body `k` names: a declared fn, a context copy or a library const.
     fn body(&self, k: &FuncKey) -> Option<Arc<Reached>>;
+    /// Whether this home lacks `k`'s body, which only a job's top level gives: what is made
+    /// reading it is then the job's to make (`Made::reads_job`).
+    fn lacks(&self, _k: &FuncKey) -> bool {
+        false
+    }
+    /// The top level the globals are numbered in: none where the instances made need none.
+    fn top(&self) -> Arc<Reached> {
+        self.body(&FuncKey::Main).unwrap_or_default()
+    }
     /// The copy of impl fn `g` that a trait fn's context `copy` runs (R09.1.3), or `None`
     /// where `g` runs as declared.
     fn impl_copy(&self, copy: &FuncKey, g: FnId) -> Option<FuncKey>;

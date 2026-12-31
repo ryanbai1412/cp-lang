@@ -214,24 +214,6 @@ fn value_only(f: &Func<Ty>) -> Func<CTy> {
         declared: Vec::new(),
     }
 }
-fn doms_of(t: &CTy, out: &mut Vec<cpl_ty::ty::DomId>) {
-    match t {
-        CTy::Dom(d) => out.push(d.clone()),
-        CTy::Raw(e) | CTy::Ref(e) => doms_of(e, out),
-        CTy::Struct(_, ts, sets) => {
-            ts.iter().for_each(|t| doms_of(t, out));
-            sets.iter()
-                .flatten()
-                .for_each(|k| k.targs.iter().for_each(|t| doms_of(t, out)));
-        }
-        CTy::Fn(_, _, set) => set
-            .iter()
-            .for_each(|k| k.targs.iter().for_each(|t| doms_of(t, out))),
-        CTy::Clo(k) => k.targs.iter().for_each(|t| doms_of(t, out)),
-        _ => {}
-    }
-}
-
 /// A key link reached that lowering gave no fn: lowering and link disagree on the program.
 fn unlowered(k: &FuncKey) -> Msg {
     Msg::internal(format!("link reached {k:?}, which has no lowered fn"))
@@ -727,42 +709,6 @@ impl Linker<'_> {
         }
     }
 
-    /// The impl `t` takes for `tr` at `args`, by decls' choice (R08.1.2), with its parameters as
-    /// linked types.
-    fn chosen(
-        &mut self,
-        tr: TraitId,
-        args: &[Ty],
-        t: &CTy,
-        env: &Env,
-    ) -> Option<(ImplIdx, Vec<CTy>)> {
-        let want: Vec<CTy> = args.iter().map(|a| self.targ(a, env)).collect();
-        let tys: Vec<Ty> = want.iter().map(CTy::to_lookup_ty).collect();
-        let d = self.v.decls;
-        let c = d.impl_for(tr, &tys, &t.to_lookup_ty())?;
-        // The head's and the trait arguments' parameters as `t` and `args` have them, a lent
-        // part kept; a parameter only a bound names is decls'.
-        let im = d.impl_head(c.imp);
-        let mut head = vec![None; im.n_generics];
-        fit_cty(im.for_, t, &mut head);
-        for (p, w) in im.trait_args.iter().zip(&want) {
-            fit_cty(p, w, &mut head);
-        }
-        let none = Env {
-            checks: env.checks,
-            targs: &[],
-            sets: &[],
-            own: None,
-        };
-        let binds = (c.binds.iter().zip(head))
-            .map(|(b, h)| h.unwrap_or_else(|| self.targ(b, &none)))
-            .collect();
-        Some((c.imp, binds))
-    }
-    /// Whether `t` is a domain meeting `tr` with no impl: its rows travel with it in `Whole` (S11).
-    fn dom_row(&self, t: &CTy, tr: TraitId) -> bool {
-        matches!(t, CTy::Dom(i) if self.cache.taken.domains[i].impls.contains(&tr))
-    }
     /// Whether `t` meets trait `tr` at `args` in this instance: an impl applies, or the type
     /// meets the trait without one (a domain, for `Domain`).
     fn has_bound(&mut self, t: &Ty, tr: TraitId, args: &[Ty], env: &Env) -> bool {
@@ -941,7 +887,10 @@ impl Linker<'_> {
                 _ => EK::Int(0),
             },
             EK::DomCounted(t) => EK::Bool(match self.targ(t, env) {
-                CTy::Dom(d) => self.cache.taken.domains[&d].counted,
+                CTy::Dom(d) => {
+                    self.take_doms([&CTy::Dom(d.clone())]);
+                    self.cache.taken.domains.get(&d).is_some_and(|d| d.counted)
+                }
                 _ => false,
             }),
             EK::HasBound(t, tr, args) => EK::Bool(self.has_bound(t, *tr, args, env)),
