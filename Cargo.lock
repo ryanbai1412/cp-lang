@@ -255,6 +255,7 @@ name = "cpl-ops"
 version = "0.3.0"
 dependencies = [
  "cpl-diag",
+ "cpl-persist",
  "cpl-ty",
 ]
 

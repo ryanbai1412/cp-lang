@@ -300,3 +300,29 @@ impl<'a> Artifact<'a> {
         Ok(Some(Decoded { entries, heap }))
     }
 }
+
+/// The head [`single`] writes and [`read_single`] wants.
+const SINGLE: Head = Head {
+    key: 1,
+    lib_text_hash: 2,
+};
+
+/// `v` written alone, as section `"v"` of an artifact with a zero checksum: the round trip a
+/// persisted type's own tests run through the real file.
+#[cfg(any(not(target_arch = "wasm32"), cpl_export))]
+pub fn single<V: Encode + 'static>(v: V) -> Result<Vec<u8>, Refused> {
+    let mut w = Writer::new();
+    w.section("v", vec![((), v)]);
+    Ok(w.finish(SINGLE, |_| 0)?.bytes)
+}
+
+/// The value [`single`] wrote; `None` when the bytes are an artifact without one.
+pub fn read_single<V: Decode>(bytes: &[u8]) -> Result<Option<V>, Bad> {
+    let want = Want {
+        key: Some(SINGLE.key),
+        lib_text_hash: SINGLE.lib_text_hash,
+        budget: 1 << 20,
+    };
+    let got = open(bytes, &want, |_| 0)?.section::<(), V>("v")?;
+    Ok(got.and_then(|d| d.entries.into_iter().next().map(|(_, v)| v)))
+}

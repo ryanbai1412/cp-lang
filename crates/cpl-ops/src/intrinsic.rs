@@ -41,6 +41,23 @@ impl Intrinsic {
     }
 }
 
+cpl_persist::__if_encode! {
+    impl cpl_persist::Encode for Intrinsic {
+        fn encode(&self, cx: &mut cpl_persist::EncodeCx) {
+            cx.str(self.id());
+        }
+    }
+}
+
+/// An intrinsic reads back by its `@intrinsic` id, so an artifact cannot name one this build
+/// lacks.
+impl cpl_persist::Decode for Intrinsic {
+    fn decode(cx: &mut cpl_persist::DecodeCx<'_>) -> Result<Self, cpl_persist::Bad> {
+        let id = cx.str()?;
+        Intrinsic::named(id).ok_or_else(|| cx.bad("an intrinsic this build lacks"))
+    }
+}
+
 /// The parameter and result types an `@intrinsic(id)` fn must have, `|` between the types one
 /// accepts, when `id` is one of the table's primitives (R12.14.2).
 pub fn entry_sig(id: &str) -> Option<(&'static [&'static str], &'static str)> {
@@ -140,3 +157,18 @@ pub const INTRINSICS: &[(&str, Intrinsic)] = &[
     ("dom_counted", Intrinsic::Domain(DomainOp::Counted)),
     ("dom_ord", Intrinsic::Domain(DomainOp::Ord)),
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_intrinsic_persists_as_its_id_and_reads_back_only_if_known() {
+        for (id, i) in INTRINSICS {
+            let bytes = cpl_persist::single(*i).expect("encodes");
+            assert_eq!(cpl_persist::read_single(&bytes), Ok(Some(*i)), "{id}");
+        }
+        let bytes = cpl_persist::single(String::from("no_such_intrinsic")).expect("encodes");
+        assert!(cpl_persist::read_single::<Intrinsic>(&bytes).is_err());
+    }
+}

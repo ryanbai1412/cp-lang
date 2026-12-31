@@ -895,6 +895,8 @@ crates/cpl-persist/src/file.rs	const HEADER_LEN
 crates/cpl-persist/src/file.rs	const MAGIC
 crates/cpl-persist/src/file.rs	fn head
 crates/cpl-persist/src/file.rs	fn open
+crates/cpl-persist/src/file.rs	fn read_single
+crates/cpl-persist/src/file.rs	fn single
 crates/cpl-persist/src/file.rs	struct Artifact
 crates/cpl-persist/src/file.rs	struct Decoded
 crates/cpl-persist/src/file.rs	struct Head
@@ -905,8 +907,8 @@ crates/cpl-persist/src/lib.rs	trait Decode
 crates/cpl-persist/src/lib.rs	trait Encode
 crates/cpl-persist/src/lib.rs	use cx::{Bad, DecodeCx, MAX_DEPTH}
 crates/cpl-persist/src/lib.rs	use cx::{EncodeCx, Refused}
-crates/cpl-persist/src/lib.rs	use file::{Writer, Written}
-crates/cpl-persist/src/lib.rs	use file::{head, open, Artifact, Decoded, Head, Want, HEADER_LEN, MAGIC}
+crates/cpl-persist/src/lib.rs	use file::{head, open, read_single, Artifact, Decoded, Head, Want, HEADER_LEN, MAGIC}
+crates/cpl-persist/src/lib.rs	use file::{single, Writer, Written}
 crates/cpl-syntax/src/ast.rs	enum ArmBody
 crates/cpl-syntax/src/ast.rs	enum AssignOp
 crates/cpl-syntax/src/ast.rs	enum BlockEntry

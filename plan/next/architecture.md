@@ -84,7 +84,7 @@ brackets where it differs.
 | `persist` | the library-artifact codec: `Encode`/`Decode`, `persist!`, the artifact file | values <-> bytes | - |
 | `base` | ids, spans, build profiles | - | diag, persist |
 | `ty` | the type vocabulary | - | base, persist |
-| `ops` | the intrinsic table: every primitive's id, signature, cost, engine and C++ form [cpl-rt] | - | base, ty |
+| `ops` | the intrinsic table: every primitive's id, signature, cost, engine and C++ form [cpl-rt] | - | base, ty, persist |
 | `db` | memoised queries, revisions, early cutoff, cancellation | - | base |
 | `syntax` | lossless tree, trivia, error recovery, item boundaries | text -> tree | base |
 | `items` | names, modules, `use`, signatures, impls, roles, library declarations [cpl-items] | trees -> declarations | base, ty, ops, syntax |

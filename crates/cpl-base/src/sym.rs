@@ -135,28 +135,14 @@ impl<V: cpl_persist::Decode> cpl_persist::Decode for SymMap<V> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cpl_persist::{open, Bad, Decode, Encode, Head, Want, Writer};
-
-    const HEAD: Head = Head {
-        key: 1,
-        lib_text_hash: 2,
-    };
-    const WANT: Want = Want {
-        key: Some(1),
-        lib_text_hash: 2,
-        budget: 1 << 20,
-    };
+    use cpl_persist::{Bad, Decode, Encode};
 
     fn written<V: Encode + 'static>(v: V) -> Vec<u8> {
-        let mut w = Writer::new();
-        w.section("s", vec![(0u8, v)]);
-        w.finish(HEAD, hash).expect("encodes").bytes
+        cpl_persist::single(v).expect("encodes")
     }
 
     fn read<V: Decode>(bytes: &[u8]) -> Result<V, Bad> {
-        let artifact = open(bytes, &WANT, hash)?;
-        let mut got = artifact.section::<u8, V>("s")?.expect("has s");
-        Ok(got.entries.remove(0).1)
+        Ok(cpl_persist::read_single(bytes)?.expect("holds a value"))
     }
 
     /// Ascending by `Sym` number: the order a `SymMap` is written in, derived without it.

@@ -31,7 +31,7 @@ deps = ["cpl-base", "cpl-diag", "cpl-persist"]
 
 [cpl-ops]
 rank = 4
-deps = ["cpl-ty", "cpl-diag"]
+deps = ["cpl-ty", "cpl-diag", "cpl-persist"]
 
 [cpl-items]
 rank = 5

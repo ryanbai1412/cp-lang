@@ -21,9 +21,9 @@ mod macros;
 pub use cx::{Bad, DecodeCx, MAX_DEPTH};
 #[cfg(any(not(target_arch = "wasm32"), cpl_export))]
 pub use cx::{EncodeCx, Refused};
-pub use file::{head, open, Artifact, Decoded, Head, Want, HEADER_LEN, MAGIC};
+pub use file::{head, open, read_single, Artifact, Decoded, Head, Want, HEADER_LEN, MAGIC};
 #[cfg(any(not(target_arch = "wasm32"), cpl_export))]
-pub use file::{Writer, Written};
+pub use file::{single, Writer, Written};
 
 /// A value that writes itself to an artifact. Natively and in `cpl_export` wasm builds only.
 #[cfg(any(not(target_arch = "wasm32"), cpl_export))]

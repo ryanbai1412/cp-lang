@@ -47,6 +47,27 @@ pub fn lookup(code: &str) -> Option<&'static CodeInfo> {
         .find(|info| info.code.0.eq_ignore_ascii_case(code))
 }
 
+cpl_persist::__if_encode! {
+    impl cpl_persist::Encode for Code {
+        fn encode(&self, cx: &mut cpl_persist::EncodeCx) {
+            cx.str(self.0);
+        }
+    }
+}
+
+/// A code reads back only as one this build registers, so an artifact cannot name a code the
+/// build lacks.
+impl cpl_persist::Decode for Code {
+    fn decode(cx: &mut cpl_persist::DecodeCx<'_>) -> Result<Self, cpl_persist::Bad> {
+        let text = cx.str()?;
+        REGISTRY
+            .iter()
+            .map(|info| info.code)
+            .find(|c| c.0 == text)
+            .ok_or_else(|| cx.bad("a diagnostic code this build lacks"))
+    }
+}
+
 /// Every diagnostic code defined in [`crate::codes`], in code order.
 pub const REGISTRY: &[CodeInfo] = &[
     CodeInfo {
@@ -1308,6 +1329,21 @@ pub fn page(code: &str) -> Option<String> {
 mod tests {
     use super::*;
     use std::collections::HashSet;
+
+    #[test]
+    fn a_code_persists_as_its_text_and_reads_back_only_if_registered() {
+        for info in REGISTRY {
+            let bytes = cpl_persist::single(info.code).expect("encodes");
+            assert_eq!(cpl_persist::read_single(&bytes), Ok(Some(info.code)));
+        }
+        for unknown in ["X0000", "e0301"] {
+            let bytes = cpl_persist::single(Code(unknown)).expect("encodes");
+            assert!(
+                cpl_persist::read_single::<Code>(&bytes).is_err(),
+                "{unknown}"
+            );
+        }
+    }
 
     #[test]
     fn registry_codes_are_unique_and_documented() {

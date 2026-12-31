@@ -7,4 +7,5 @@ publish.workspace = true
 
 [dependencies]
 cpl-diag.workspace = true
+cpl-persist.workspace = true
 cpl-ty.workspace = true
