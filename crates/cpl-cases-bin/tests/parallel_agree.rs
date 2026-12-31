@@ -10,7 +10,7 @@ use cpl_cases::shard::{picker, shard_spec};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-/// The cases a pair of databases builds before both start afresh, as `session_agree` warms.
+/// The cases a pair of databases builds before both start afresh, as `diag_spans` warms.
 const WARM_FOR: usize = 64;
 
 /// What building `path` answered: built, or its diagnostics; then the keys each query answered

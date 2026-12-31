@@ -10,6 +10,9 @@
 //!
 //! On every case the editor accepts, each read names the binder scope alone says it meets.
 //!
+//! On every case the compiler builds, a session ends as the one-shot run does (check
+//! case.session-agree, `session/mod.rs`): checked here so each case is compiled once for both.
+//!
 //! CI deals the cases to the conformance run's shards (`CPL_NEXT_SHARD`); `CPL_NEXT_ONLY`
 //! narrows them for a quick local loop.
 
@@ -18,6 +21,11 @@ use cpl_cases::run::all_cases;
 use cpl_cases::shard::{picker, shard_spec};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
+
+mod session;
+
+/// How many cases built and ran as sessions.
+static BUILT: AtomicUsize = AtomicUsize::new(0);
 
 /// Every span of `d`, its own, its labels' and its fix edits', that is not in `text` on char
 /// boundaries.
@@ -78,6 +86,7 @@ fn every_case_holds_in_the_editor() {
         };
         ([full.len(), usize::from(rejected), reads], failures)
     });
+    assert!(BUILT.load(Ordering::Relaxed) > 0, "no case builds");
     assert!(said > 0, "no case has a diagnostic");
     assert!(rejected > 0, "no case is rejected");
     assert!(reads > 0, "no case reads a name");
@@ -226,9 +235,14 @@ fn check<const N: usize>(
             text: text.as_str().into(),
         };
         ws.apply(vec![set]);
-        let (n_said, bad) = judge(&ws.snapshot(), &file);
+        let snap = ws.snapshot();
+        let (n_said, bad) = judge(&snap, &file);
         (0..N).for_each(|k| said[k] += n_said[k]);
         failures.extend(bad.into_iter().map(|b| format!("{id}: {b}")));
+        if let Some(found) = session::agree(id, &text, &snap, &file) {
+            BUILT.fetch_add(1, Ordering::Relaxed);
+            failures.extend(found);
+        }
     }
     (said, failures)
 }

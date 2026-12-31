@@ -72,7 +72,7 @@ tier = "C"
 budget_s = 600
 reqs = []
 cmd = "cargo nextest run -p cpl-cases-bin -E 'not binary_id(cpl-cases-bin::programs) and not binary_id(cpl-cases-bin::hostile_growth) and not binary_id(cpl-cases-bin::parallel_agree) and not binary_id(cpl-cases-bin::corpus_ports)'"
-files = ["crates/cpl-cases-bin/tests/*.rs", "crates/cpl-cases-bin/tests/habits/*.cp"]
+files = ["crates/cpl-cases-bin/tests/*.rs", "crates/cpl-cases-bin/tests/session/*.rs", "crates/cpl-cases-bin/tests/habits/*.cp"]
 
 [[suite]]
 id = "corpus.ports"

@@ -28,25 +28,17 @@ slow-timeout = { period = "60s", terminate-after = 12 }
 
 # Every case's diagnostics checked through the editor, one session per case: 345-496 s on a
 # dev VM across 12 land runs on 12-30, past the 5-min cap once land ran it in the gate profile. Its time comes from cold debug checks of std (dev-loop frictions 1b).
-# diag_spans and session_agree each spread the corpus over every core. Run beside 8 other tests
-# they took 323 s and 356 s of a 617 s land against 55 s and 87 s alone (12-31), so each runs
-# alone, first, and the rest share the cores after.
+# diag_spans spreads the corpus over every core, checking each case in the editor and running
+# it as sessions (once session_agree, merged so each case compiles once: 164 s alone against
+# 133 s + 97 s, 12-31). Beside 8 other tests the two took 323 s and 356 s of a 617 s land, so
+# it runs alone, first, and the rest share the cores after.
 [[profile.gate.overrides]]
 filter = 'binary_id(cpl-cases-bin::diag_spans)'
 slow-timeout = { period = "60s", terminate-after = 10 }
 threads-required = "num-test-threads"
 priority = 100
 
-# Every case run as sessions on both backends: CI runs it in 20 shards, land whole. Whole it
-# takes about 180 s on an idle dev VM (10 shards of 17-21 s each, 12-31), and past 300 s beside
-# the rest of land's packed run, twice on 12-31 (dev-loop frictions 1b).
-[[profile.gate.overrides]]
-filter = 'binary_id(cpl-cases-bin::session_agree)'
-slow-timeout = { period = "60s", terminate-after = 10 }
-threads-required = "num-test-threads"
-priority = 100
-
-# The longest tests after those two (40-90 s each in land 0515d1b531, 12-31) start as soon as
+# The longest tests after it (40-90 s each in land 0515d1b531, 12-31) start as soon as
 # they finish: started last, two std-body tests ran alone 74 s past the rest of the run.
 [[profile.gate.overrides]]
 filter = 'binary_id(cpl-cases-bin::corpus_ports) | binary_id(cpl-cases-bin::catalogue) | (package(cpl-driver) & test(/std_bodies::slow_/))'
