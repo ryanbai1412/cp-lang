@@ -6,7 +6,9 @@ import assert from 'node:assert/strict';
 import { buildHere, load, runHere } from '../js/cpl.js';
 
 const bytes = readFileSync(process.argv[2]);
-const lang = await load(bytes);
+const wasm = await WebAssembly.compile(bytes);
+assert.equal(WebAssembly.Module.customSections(wasm, 'name').length, 0, 'the site build should omit function names');
+const lang = await load(wasm);
 const drain = () => {
   const all = [];
   while (!lang.idle()) all.push(...lang.tick());

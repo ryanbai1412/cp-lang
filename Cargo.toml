@@ -134,6 +134,8 @@ inherits = "release"
 opt-level = "z"
 lto = "fat"
 panic = "abort"
+# Keep the name section only in scripts/build-wasm.sh --names builds.
+strip = "symbols"
 
 # `cargo xtask prof`: release speed with symbols and frame pointers, so `perf record -g`
 # names every frame of an optimized compile.
