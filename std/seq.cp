@@ -2009,6 +2009,8 @@ impl<K, T> ReadsAs<T> for Entry<K, T>:
 
 /// A search's hit through a view that remakes each element, as `map` and `zip` do: the source's
 /// hit, which keeps its key, and the element the view made (R07.9.10).
+///
+/// example: `[5, 9].map(x => x * 2).max()!.src.key == 1`
 pub struct Remade<H, U>:
     /// The hit in the source the view was made from.
     pub src: H
@@ -2036,8 +2038,13 @@ impl Show for Remade<H, U: Show>:
     fn show(a) = "{a.val}"
 
 /// A search's hit in a keyed sequence: where it was found (R07.9.10).
+///
+/// example: `[5, 9].max()!.key == 1`
 pub trait HasKey<K>:
     /// Where the hit is in the source the chain started from.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `[5, 9].map(x => x * 2).max()!.key == 1`
     @get fn key(self) -> lends K
 
 /// An entry's key is where its element was found (R07.9.10).
