@@ -2,7 +2,7 @@
 //! without looking inside a body.
 pub use crate::cycles::{alias_cycle, field_holding_itself};
 use crate::diag::Msg;
-use crate::sym::{Sym, SymMap, Syms};
+use crate::sym::{Sym, SymLookup, SymMap, Syms};
 pub(crate) use crate::syntax_ref::{node_ref, refs, Syntax};
 use crate::ty::*;
 use bounds::bound_ref;
@@ -1314,7 +1314,7 @@ fn trait_typed(
     f: &forms::FnForm,
     outer: &[Sym],
     names: &dyn Fn(Sym) -> Option<Named>,
-    syms: &mut Syms,
+    syms: &mut crate::sym::Added,
 ) -> Option<forms::FnForm> {
     use cpl_syntax::ast::Type;
     let mut out: Option<forms::FnForm> = None;
@@ -1322,14 +1322,15 @@ fn trait_typed(
         let Some(t @ forms::TyForm::Written(Type::Path(_))) = &f.params[k].ty else {
             continue;
         };
-        let Some((n, _)) = bound_trait(syms, t) else {
+        let Some((n, _)) = bound_trait(&*syms, t) else {
             continue;
         };
         let shadowed = outer.contains(&n) || f.generics.contains(&n);
         if shadowed || !matches!(names(n), Some(Named::Trait(_))) {
             continue;
         }
-        let g = syms.intern(&format!("{}.impl", syms.text(f.params[k].name)));
+        let name = format!("{}.impl", syms.text(f.params[k].name));
+        let g = syms.intern(&name);
         let o = out.get_or_insert_with(|| f.clone());
         o.generics.push(g);
         o.bounds.push(forms::BoundForm::of(g, t.clone()));
@@ -1352,7 +1353,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     let names = d.views[m.0].clone();
     let doms: HashMap<Sym, Ty> = d.doms_in(m);
     let named = |n: Sym| names.get(&n).copied().filter(|_| !doms.contains_key(&n)); // R11.2.3
-    let desugared = trait_typed(f, outer, &named, &mut d.syms);
+    let desugared = d.with_added(|_, s| trait_typed(f, outer, &named, s));
     let f = desugared.as_ref().unwrap_or(f);
     let fname = d.syms.text(f.name).to_string();
     let mut generics = [outer, &f.generics[..]].concat();
@@ -1374,7 +1375,9 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
         })
         .collect();
     let jag = crate::synth::jagged(&jag_in);
-    let self_name = outer_self.is_some().then(|| d.syms.intern("Self"));
+    let self_name = outer_self
+        .is_some()
+        .then(|| d.with_added(|_, s| s.intern("Self")));
     let tables = d.tables();
     let (rows, top_ranges, seen) = Default::default();
     let mut cx = TyCx {
@@ -1401,7 +1404,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     let mut errors = Vec::new();
     let mut self_mode = SelfMode::None;
     let mut self_owned = false;
-    let mut self_name = d.syms.intern("self");
+    let mut self_name = d.with_added(|_, s| s.intern("self"));
     let mut self_ty = None;
     let mut params = Vec::new();
     let mut param_syms = Vec::new();
