@@ -317,3 +317,35 @@ fn the_interpreter_reports_each_call_nested() {
     assert_eq!(o.output, "2\n");
     assert_eq!(calls.nested(), 3);
 }
+
+/// A binding made inside a lend and handed out past it (`let s = p + 1` read after `p`'s lend)
+/// shows once, where it is bound: the binding declared before the lend holds nothing to show,
+/// and the hand-off moves on a value already shown, alike on the interpreter and the engine.
+#[test]
+fn a_binding_handed_out_of_a_lend_shows_once() {
+    use cpl_ir::ir::EventKind;
+    let src = "fn f(mut a: List<Int>) -> Int:\n    let p = mut a[0]\n    let s = p + 1\n    \
+p = 9\n    a.push(s)\n    s\nvar a = [1, 2]\nprint(f(mut a), a)\n";
+    let c = compile(src, &Roots::std(), true, None, Checks::CHECKED).expect("compiles");
+    let shown = |o: &Outcome| -> Vec<String> {
+        (o.events.iter())
+            .map(|e| match &e.kind {
+                EventKind::Enter => format!("enter {:?}", e.vals),
+                EventKind::Exit => format!("exit {:?}", e.vals),
+                EventKind::Write { shown, .. } => format!("set {shown} {:?}", e.vals),
+                EventKind::Bind { shown, .. } => format!("let {shown} {:?}", e.vals),
+            })
+            .collect()
+    };
+    let want = [
+        r#"set a ["1 2"]"#,
+        r#"enter ["1 2"]"#,
+        r#"let a ["1 2"]"#,
+        r#"let s ["2"]"#,
+        r#"exit ["2"]"#,
+    ];
+    for o in [raw(&c), c.run("")] {
+        assert_eq!(o.output, "2 9 2 2\n");
+        assert_eq!(shown(&o), want);
+    }
+}

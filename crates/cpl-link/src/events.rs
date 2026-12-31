@@ -263,9 +263,22 @@ impl Placer<'_> {
 }
 
 impl Placer<'_> {
-    /// `s`, which binds local `l`, then the event showing it.
+    /// `s`, which binds local `l`, then the event showing it. A binding declared before the
+    /// lend that hands it out holds nothing yet, and the hand-off moves on a value its binding
+    /// inside the lend already showed: neither shows.
     fn with_bound(&self, s: Stmt<CTy>, l: usize) -> impl Iterator<Item = Stmt<CTy>> {
-        [s].into_iter().chain(self.bound(l))
+        let quiet = matches!(&s, Stmt::Let(_, e) if holds_nothing(e))
+            || matches!(&s, Stmt::Assign(_, e) if self.handed(l, e));
+        let shown = (!quiet).then(|| self.bound(l)).flatten();
+        [s].into_iter().chain(shown)
+    }
+    /// Whether `l = e` hands a binding on out of a lend's region (`hand_on`): `e` reads another
+    /// local of `l`'s name, which only the hand-off writes, as the inner one shadows `l`.
+    fn handed(&self, l: usize, e: &Expr<CTy>) -> bool {
+        let (EK::Copy(Place::Local(m)) | EK::Move(Place::Local(m))) = &e.kind else {
+            return false;
+        };
+        *m != l && named(self.f, l) && named(self.f, *m) && self.f.names[l] == self.f.names[*m]
     }
     /// The event showing what named local `l` of a fn of the user's file holds once bound.
     fn bound(&self, l: usize) -> Option<Stmt<CTy>> {
@@ -280,6 +293,11 @@ impl Placer<'_> {
         };
         Some(point(kind, self.func, 0, vec![v]))
     }
+}
+
+/// Whether `e` makes a value of its type holding nothing (`Unset`), which no trace shows.
+fn holds_nothing(e: &Expr<CTy>) -> bool {
+    matches!(&e.kind, EK::Intr(i, _, _) if i.untyped())
 }
 
 /// Whether `f`'s local `l` is a binding the program names, not one the compiler made.
