@@ -5651,6 +5651,7 @@ core-06/rb1-q41-generator-sum.cp	run	engine	pass
 core-06/rb1-q41-generator-sum.cp	run	interp	pass	
 core-06/recursion-grows-a-fn-params-closure-set.cp	check	next	pass	
 core-06/recursion-grows-a-fn-params-closure-set.cp	run	canonical	pass	
+core-06/recursion-grows-a-fn-params-closure-set.cp	run	cpp	pass	
 core-06/recursion-grows-a-fn-params-closure-set.cp	run	engine	pass	
 core-06/recursion-grows-a-fn-params-closure-set.cp	run	interp	pass	
 core-06/reject-guards-a-library-default.cp	check	next	pass	E0303: a `Str`'s width is its own question: pass `by:`

@@ -17,6 +17,10 @@ pub(super) struct Pending {
     at: Pend,
     guess: Vec<CSet>,
     from: u64,
+    /// How many closure keys deep it began, and whether a key that deep or deeper read it:
+    /// the set holds itself.
+    nest: usize,
+    held: bool,
 }
 /// An answer that read the guess of a fixpoint still growing, the outermost one it read,
 /// and when it was made.
@@ -53,7 +57,13 @@ impl Linker<'_> {
                 let mut parts = Vec::new();
                 for m in ms {
                     match m {
-                        Member::Clo(c) => parts.extend(self.clo(c, env).map(|k| vec![k])),
+                        Member::Clo(c) => {
+                            // A closure's key is inside the set: a set it reads is held.
+                            self.making.nest += 1;
+                            let k = self.clo(c, env);
+                            self.making.nest -= 1;
+                            parts.extend(k.map(|k| vec![k]));
+                        }
                         Member::Sub(s) => parts.push(self.set(s, env)),
                     }
                 }
@@ -109,10 +119,19 @@ impl Linker<'_> {
             true => self.v.decls.n_sets(decl) + slot - base,
             false => slot,
         };
-        self.grown(&k, Of::Callee)
-            .get(slot)
-            .cloned()
-            .unwrap_or_default()
+        let mut held = vec![(self.grown(&k, Of::Callee).get(slot).cloned()).unwrap_or_default()];
+        // A set that holds the callee's result holds too what the caller passes for it.
+        let own = self.v.decls.n_sets(decl);
+        let mut rets = Vec::new();
+        if let Some(s) = self.adds(decl, slot) {
+            ret_params(&s, own, &mut rets);
+        }
+        for j in rets {
+            if let Some(s) = f.sets.get(base + j - own) {
+                held.push(self.set(s, env));
+            }
+        }
+        self.union(held)
     }
     /// The instance a call of `f` runs, without the sets its caller passes for its result:
     /// those are what it adds there (for a trait's fn, the impl's fn the type picks).
@@ -133,7 +152,7 @@ impl Linker<'_> {
         self.in_copy(&mut k, Some(f.decl), f.ctx);
         let base = self.v.decls.n_sets(f.decl).min(f.sets.len());
         // The picked fn's own sets are its impl's, then the trait fn's own as the call passes
-        // them.
+        // them, then the caller's for its result.
         let own = k.func.decl().map_or(0, |g| self.v.decls.n_sets(g));
         k.sets.resize(own.saturating_sub(base), CSet::default());
         let params: Vec<CSet> = f.sets[..base].iter().map(|s| self.set(s, env)).collect();
@@ -190,18 +209,23 @@ impl Linker<'_> {
             return v.clone();
         }
         if let Some(d) = self.making.pending.iter().position(|p| p.at == at) {
+            self.read_inside(d);
             self.making.low = self.making.low.min(d);
             return self.making.pending[d].guess.clone();
         }
         if let Some(t) = self.making.tentative.get(&at) {
-            self.making.low = self.making.low.min(t.low);
-            return t.sets.clone();
+            let (low, sets) = (t.low, t.sets.clone());
+            self.read_inside(low);
+            self.making.low = self.making.low.min(low);
+            return sets;
         }
         let me = self.making.pending.len();
         self.making.pending.push(Pending {
             at: at.clone(),
             guess: vec![CSet::default(); n],
             from: self.making.made,
+            nest: self.making.nest,
+            held: false,
         });
         let outer = std::mem::replace(&mut self.making.low, usize::MAX);
         let mut low = usize::MAX;
@@ -213,7 +237,7 @@ impl Linker<'_> {
             if now == was {
                 break now;
             }
-            if holds_itself(&now, &was) {
+            if self.making.pending[me].held {
                 self.errors.push(Msg::internal(SELF_HOLDING.to_string()));
                 break now;
             }
@@ -252,6 +276,12 @@ impl Linker<'_> {
         }
         sets
     }
+    /// Fixpoint `d`'s guess is read here: inside a closure key it holds, it holds itself.
+    fn read_inside(&mut self, d: usize) {
+        if let Some(p) = self.making.pending.get_mut(d) {
+            p.held |= self.making.nest > p.nest;
+        }
+    }
     /// A closed fn's sets: what its own body puts in each.
     pub(super) fn own_sets(&mut self, f: FnId) -> Vec<CSet> {
         self.grown(&own_key(f), Of::Own)
@@ -288,17 +318,6 @@ fn own_key(f: FnId) -> InstKey {
     }
 }
 
-/// Whether a closure in `now` holds, inside its key, a set as it was a round ago: the set
-/// would hold itself, a key without end.
-fn holds_itself(now: &[CSet], was: &[CSet]) -> bool {
-    let was: BTreeSet<&CSet> = was.iter().filter(|s| !s.is_empty()).collect();
-    let mut inner = BTreeSet::new();
-    now.iter()
-        .flatten()
-        .for_each(|k| sets_in_key(k, &mut inner));
-    inner.iter().any(|s| was.contains(s))
-}
-
 /// Every set in `t`, and in the keys inside it.
 fn sets_in(t: &CTy, out: &mut BTreeSet<CSet>) {
     match t {
@@ -322,5 +341,22 @@ fn sets_in_key(k: &InstKey, out: &mut BTreeSet<CSet>) {
 fn set_in(s: &CSet, out: &mut BTreeSet<CSet>) {
     if out.insert(s.clone()) {
         s.iter().for_each(|k| sets_in_key(k, out));
+    }
+}
+
+/// The set parameters numbered `n` or more that `s` holds: its fn's result's.
+fn ret_params(s: &SetTy, n: usize, out: &mut Vec<usize>) {
+    match s {
+        SetTy::Param(i) if *i >= n => out.push(*i),
+        SetTy::Closed(ms) => ms.iter().for_each(|m| match m {
+            Member::Sub(s) => ret_params(s, n, out),
+            Member::Clo(_) => {}
+        }),
+        SetTy::Param(_)
+        | SetTy::Var(_)
+        | SetTy::Open
+        | SetTy::AddedAt(_)
+        | SetTy::RetSlot(_)
+        | SetTy::Global(..) => {}
     }
 }

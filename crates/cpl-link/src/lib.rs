@@ -94,6 +94,8 @@ struct Making {
     /// outermost of them a guess was read from (`Linker::fix`).
     pending: Vec<sets::Pending>,
     low: usize,
+    /// How many closure keys deep the set being read is.
+    nest: usize,
     /// Answers made on a guess, and how many answers were made so far.
     tentative: BTreeMap<sets::Pend, sets::Tentative>,
     made: u64,
@@ -124,6 +126,7 @@ impl Making {
             tentative: BTreeMap::new(),
             made: 0,
             low: usize::MAX,
+            nest: 0,
             named_busy: BTreeSet::new(),
             captures_busy: BTreeSet::new(),
             walks: Vec::new(),
