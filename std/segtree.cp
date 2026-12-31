@@ -41,6 +41,8 @@ impl Positions for Int:
 /// non-commutative operations work. `SegTree<Int, T>(op, over: lo..hi)` covers a huge range
 /// instead, making nodes on first touch: every call is \(O(\log(hi - lo))\) and makes at most
 /// \(2 \log_2(hi - lo)\) nodes, so memory grows with the positions touched, not with `hi - lo`.
+///
+/// example: `SegTree(max, [3, 1, 4]).fold(0..2) == 3`
 pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
     var t: List<T>
     var lz: List<F>

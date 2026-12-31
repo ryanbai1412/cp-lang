@@ -48,6 +48,8 @@ impl<K: Ord + Clone> Seq<K> for SortedBag<K>:
 ///
 /// Elements are ordered by `K`'s `<`; copies of one key are equal and indistinguishable, so
 /// no method here has a tie to break between them. `n` in every cost is `len`.
+///
+/// example: `let b = SortedBag.of([3, 1, 3]); b.to_list() == [1, 3, 3] and b.count(3) == 2`
 pub struct SortedBag<K: Ord + Clone>:
     var keys: List<K>
     var ws: List<Int>
@@ -1158,6 +1160,8 @@ impl<K: Ord + Clone> Seq<K> for SortedSet<K>:
 /// All single-key and range-summary operations are \(O(\log n)\) expected;
 /// `range(r)` is \(O(1)\); range iteration is \(O(\log n + k)\);
 /// `len`, `is_empty`, `clear`, `take` are \(O(1)\); `each`, `each_rev`, and `to_list` are \(O(n)\).
+///
+/// example: `let s = SortedSet.of([3, 1, 3]); s.to_list() == [1, 3] and s.contains(3)`
 pub struct SortedSet<K: Ord + Clone>:
     var bag: SortedBag<K>
 
@@ -1437,6 +1441,8 @@ impl<K: Ord + Clone> Contains<K> for SortedSet<K>:
 ///
 /// Entries are ordered by key; keys are distinct, so no lookup has a tie to break. Every
 /// entry-returning method gives `(key, val)`.
+///
+/// example: `var m: SortedMap<Int, Str> = SortedMap(); m.set(2, "b"); m.set(1, "a"); m.get(1) == Some("a")`
 pub struct SortedMap<K: Ord + Clone, V>:
     var ks: SortedBag<K>
     // A freed slot (in `vfree`) is `None`: `remove` moved its value out.

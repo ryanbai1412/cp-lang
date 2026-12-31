@@ -11,6 +11,8 @@ use std.seq.{Bidir, IndexGet, IndexSet, Indexed, Keyed, Positional, Seq, Entry}
 /// A queue with both ends open: `var q = Deque<Int>()`. `push` / `pop` work at the back,
 /// `push_front` / `pop_front` at the front, all amortized \(O(1)\); `q[i]` is the `i`-th element
 /// from the front in \(O(1)\). Memory is a ring of at most twice the largest length.
+///
+/// example: `var q = Deque.of([2]); q.push_front(1); q.push(3); q.to_list() == [1, 2, 3]`
 pub struct Deque<T>:
     /// The ring: cell `(head + i) & mask` holds element `i`, the other cells are unset.
     var buf: Raw<T>

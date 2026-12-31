@@ -166,6 +166,8 @@ pub struct FillPrefix<D: Ordered, T: Add + Sub + Zero>:
 /// in fill order; `.fold(...)` and `.prefix(...)` are \(O(1)\) over the already-filled prefix or suffix.
 /// On `a: [R, C]T`, `Prefix(a)` is the 2-D `Prefix<R, C, T>`, folding rectangles with
 /// `fold(rows, cols)`; it is never a 1-D table over the cells.
+///
+/// example: `let p = Prefix([3, 1, 4, 1]); p.fold(1..3) == 5`
 @was(Prefix1, Prefix2, PrefixN)
 @word(prefix)
 pub struct Prefix<D: Ordered, T>:

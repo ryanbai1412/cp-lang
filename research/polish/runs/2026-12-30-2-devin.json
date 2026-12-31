@@ -133,6 +133,16 @@
    "evidence": "/play: type odd_cy",
    "status": "fixed",
    "fix": "completion offers every public std name outside the view, after the names in it, and picking one adds its `use` line (cpl-api completion test; web/tests/editor-parity.mjs)"
+  },
+  {
+   "id": "algorithm-names-not-found",
+   "surface": "search",
+   "cause": "find",
+   "kind": "workaround",
+   "summary": "searching a technique's name (mst, toposort, hld, ncr, 2-sat, z function) misses the std item; about half of 76 such queries ranked the right page first",
+   "evidence": "/docs search: mst -> guides/stdlib only; toposort, hld, ncr -> nothing; segment tree -> std/persistent",
+   "status": "fixed",
+   "fix": "spec/lib/inventory.md gains an algorithm-name table, so each name is an alias web/tests/search-quality.mjs scores; search splits snake_case and ranks the page defining the query (heading or Elsewhere row) first"
   }
  ]
 }

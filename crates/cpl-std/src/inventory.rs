@@ -6,7 +6,7 @@ use std::sync::OnceLock;
 /// The table, compiled in so `cpl doc` needs no checkout.
 pub const INVENTORY: &str = include_str!("../../../spec/lib/inventory.md");
 
-const LIBS: [&str; 4] = ["C++", "Python", "Rust", "ACL"];
+const LIBS: [&str; 5] = ["C++", "Python", "Rust", "ACL", "Algorithm"];
 
 /// One operation of the table.
 #[derive(Clone, PartialEq, Eq, Debug)]

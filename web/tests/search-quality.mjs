@@ -45,7 +45,7 @@ for (const [kind, s] of Object.entries(scores)) {
   console.log(`search-quality: ${kind}: ${s.queries} queries, top-1 ${pct(s.top1)}, top-${TOP} ${pct(s.top5)}`);
 }
 // The floor each score holds; raise it as ranking improves, never lower it.
-const FLOOR = { name: { top1: 96, top5: 100 }, alias: { top1: 88, top5: 98 } };
+const FLOOR = { name: { top1: 96, top5: 100 }, alias: { top1: 99, top5: 100 } };
 let low = 0;
 for (const [kind, f] of Object.entries(FLOOR)) {
   const s = scores[kind];

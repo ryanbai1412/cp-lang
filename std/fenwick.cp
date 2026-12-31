@@ -11,6 +11,8 @@ use std.seq.{deduped, sum}
 /// `Fenwick<D, Int>()` starts at zero and `Fenwick<D, Int>(a)` from an array, in \(O(n)\).
 /// `add`, `prefix` and `sum` are \(O(\log n)\); memory is n + 1 values.
 /// A range is one prefix minus another, so there is no "Fenwick on max": that is a `SegTree`.
+///
+/// example: `var f = Fenwick([1, 2, 3]); f.add(0, 10); f.all == 16`
 pub struct Fenwick<D: Ordered, T: Add + Sub>:
     t: List<T>
 

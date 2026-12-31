@@ -41,17 +41,24 @@ export function searchClient(fetchIndex: () => Promise<unknown> = async () => (a
       if (!query.trim()) return [];
       const d = await open();
       const found = await search(d, { term: query, properties: ['content'], limit: 2000 });
-      const name = query.trim().toLowerCase();
-      const exact = new Set<string>();
+      const name = plain(query);
+      // A page that defines the query (a heading spelling it, or an item's Elsewhere row listing
+      // it) outranks one that only mentions it; a heading containing it comes next. The defining
+      // hit leads its page's hits, so the result opens on the item.
+      const score = new Map<string, number>();
       const pages = new Map<string, Hit[]>();
       for (const { document } of found.hits) {
         const hit = document as unknown as Hit;
-        if (hit.type === 'heading' && hit.content.replaceAll('`', '').toLowerCase() === name) exact.add(hit.page_id);
+        const s = defines(hit, name);
+        if (s > (score.get(hit.page_id) ?? 0)) score.set(hit.page_id, s);
         const hits = pages.get(hit.page_id) ?? [];
         pages.set(hit.page_id, hits);
-        if (hits.length < PER_PAGE && hit.type !== 'page') hits.push(hit);
+        if (hit.type === 'page') continue;
+        if (s === 2) hits.unshift(hit);
+        else if (hits.length < PER_PAGE) hits.push(hit);
+        if (hits.length > PER_PAGE) hits.pop();
       }
-      const ranked = [...pages].sort(([a], [b]) => Number(exact.has(b)) - Number(exact.has(a))).slice(0, PAGES);
+      const ranked = [...pages].sort(([a], [b]) => (score.get(b) ?? 0) - (score.get(a) ?? 0)).slice(0, PAGES);
       return ranked.flatMap(([id, hits]) => {
         const page = getByID(d, id) as unknown as Hit | undefined;
         if (!page) return [];
@@ -61,3 +68,21 @@ export function searchClient(fetchIndex: () => Promise<unknown> = async () => (a
     },
   };
 }
+
+/** Lower case, no backticks, `_` and `-` as spaces: `z_function` reads as `z function`. */
+const plain = (s: string) => s.replaceAll('`', '').toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+
+/** Equal but for spaces: `rolling hash` is `RollingHash`. */
+const same = (a: string, b: string) => a.replaceAll(' ', '') === b.replaceAll(' ', '');
+
+/** 2 when `hit` defines `name` (a heading spelling it, or an Elsewhere row listing it), 1 when a
+ * heading contains it, else 0. */
+function defines(hit: Hit, name: string): number {
+  if (hit.type === 'heading') {
+    const h = plain(hit.content);
+    return same(h, name) ? 2 : name.length > 2 && h.includes(name) ? 1 : 0;
+  }
+  if (!/^\W*\**Elsewhere\b/.test(hit.content.replace(/^\|\s*/, ''))) return 0;
+  return [...hit.content.matchAll(/`([^`]+)`/g)].some((m) => same(plain(m[1]), name)) ? 2 : 0;
+}
+

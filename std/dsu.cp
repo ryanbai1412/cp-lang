@@ -17,6 +17,8 @@ pub struct Mark(at: 0..=2_000_000_000)
 /// `d.undo_to(snap)` returns to it. From the first
 /// `mark` on, paths are no longer shortened (a shortened path cannot be restored), so every
 /// operation is \(O(\log n)\) and each `unite` costs one entry of memory until it is undone.
+///
+/// example: `var d = Dsu<0..4>(); d.unite(0, 1); d.unite(2, 3); d.components == 2`
 pub struct Dsu<V>:
     @cache p: List<-2_147_483_648..=2_147_483_647>
     pub var parts: Int

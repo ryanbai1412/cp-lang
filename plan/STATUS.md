@@ -239,8 +239,8 @@ Authority: handbook leads design; spec/ is its downstream exhaustive form.
 | std_conformance_pass | 801/832 | 832/832 |
 | std_diff_interp_vs_cpp | 735/757 (22 skip, 0 fail) | 757/757, 0 skip |
 | pub_fns_missing_doc_label | 0 of 2035 | 0 |
-| pub_types_with_example | 7 of 384 | 384 of 384 |
-| pub_items_with_cpp_python_name | 131 of 2467 fns, 14 of 384 types | every item spec/lib/inventory.md has a C++/Python row for |
+| pub_types_with_example | 19 of 384 | 384 of 384 |
+| pub_items_with_cpp_python_name | 167 of 2467 fns, 45 of 384 types | every item spec/lib/inventory.md has a C++/Python row for |
 | spec_stub_problems | 13 | 0 |
 | prelude_names_used_5pct | 5 | informational (decision 281); 77 names used by no port or hill-climb solution |
 | prelude_names | 192 | the lib/ chapter tables (decisions 150, 281) |

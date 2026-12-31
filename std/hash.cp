@@ -298,6 +298,8 @@ impl<K: Hash + Eq + Clone, V: Clone> Into<HashMap<K, V>> for List<(K, V)>:
 
 /// A hash set of `T` whatever the program observes: C++ `unordered_set`, Python `set`, Rust
 /// `HashSet`. It is a `HashMap<T, ()>`.
+///
+/// example: `var s: HashSet<Int> = HashSet(); s.insert(3); s.contains(3) and not s.contains(4)`
 pub struct HashSet<T>:
     var m: HashMap<T, ()> = HashMap()
 

@@ -82,3 +82,66 @@ spelling names something std doesn't document.
 | ACL | `floor_sum` | `floor_sum(n, m, a, b)` |
 | ACL | `crt` | `crt(r, m)` |
 | ACL | `inv_mod` | `x.inv` on `Mod` |
+
+## By algorithm name
+
+What a contestant calls the technique, not a library's name for it: a search
+for any of these finds the std item on the right.
+
+| From | Algorithm | CP Lang |
+|---|---|---|
+| Algorithm | `mst`, `minimum spanning tree`, `spanning tree` | `kruskal(g)`, `prim(g)` |
+| Algorithm | `toposort`, `topological sort`, `topological order` | `topo(g)` |
+| Algorithm | `breadth first search`, `flood fill` | `bfs(g, from)` |
+| Algorithm | `depth first search` | `dfs(g, from)` |
+| Algorithm | `0-1 bfs`, `01 bfs`, `zero one bfs` | `bfs01(g, from)` |
+| Algorithm | `shortest path`, `sssp`, `dijkstra's algorithm` | `dijkstra(g, from)` |
+| Algorithm | `all pairs shortest path`, `apsp`, `floyd warshall` | `floyd_warshall(d)` |
+| Algorithm | `strongly connected components`, `tarjan`, `kosaraju` | `scc(g)` |
+| Algorithm | `bipartite check`, `bipartite`, `two coloring` | `two_color(g)` |
+| Algorithm | `cycle detection`, `find a cycle` | `find_cycle(g)` |
+| Algorithm | `articulation points`, `cut vertices`, `biconnected components` | `cut_vertices(g)` |
+| Algorithm | `eulerian path`, `euler path`, `hierholzer` | `euler_walk(g)` |
+| Algorithm | `2-sat`, `2sat`, `two satisfiability` | `TwoSat` |
+| Algorithm | `max flow`, `maximum flow`, `dinic` | `FlowGraph` |
+| Algorithm | `min cost flow`, `mcmf`, `min cost max flow` | `CostFlow` |
+| Algorithm | `bipartite matching`, `maximum matching`, `hopcroft karp` | `max_matching(adj)` |
+| Algorithm | `hungarian`, `hungarian algorithm`, `assignment problem` | `min_weight_matching(w)` |
+| Algorithm | `union find`, `disjoint set union`, `disjoint set` | `Dsu` |
+| Algorithm | `segment tree`, `range query`, `point update` | `SegTree` |
+| Algorithm | `lazy segment tree`, `lazy propagation`, `range update` | `SegTree(op, a, act: f)` |
+| Algorithm | `binary indexed tree`, `bit`, `fenwick tree` | `Fenwick` |
+| Algorithm | `sparse table`, `rmq`, `range minimum query` | `SparseTable` |
+| Algorithm | `lca`, `lowest common ancestor` | `LcaTable` |
+| Algorithm | `binary lifting`, `jump pointers`, `kth ancestor` | `Lift`, `JumpTree` |
+| Algorithm | `hld`, `heavy light decomposition`, `heavy path decomposition` | `Rooted` |
+| Algorithm | `centroid decomposition`, `centroid` | `Centroids` |
+| Algorithm | `euler tour tree`, `ett`, `dynamic forest` | `EulerTourTree` |
+| Algorithm | `tree diameter` | `t.diameter()` on `Rooted` |
+| Algorithm | `ncr`, `binomial coefficient`, `n choose k`, `combinations count` | `choose(n, k)`, `Comb` |
+| Algorithm | `factorize`, `prime factorization`, `pollard rho` | `factor(x)` |
+| Algorithm | `sieve of eratosthenes`, `prime sieve`, `primes` | `Sieve` |
+| Algorithm | `modular inverse`, `modinv` | `inv_mod(a, m)` |
+| Algorithm | `binary exponentiation`, `fast power`, `modpow` | `pow_mod(a, e, m)` |
+| Algorithm | `matrix exponentiation`, `matrix power`, `matrix fast power` | `Mat`, `MatPow` |
+| Algorithm | `fft`, `fast fourier transform`, `polynomial multiplication` | `ntt(a, b)`, `convolve(a, b)` |
+| Algorithm | `sum over subsets`, `sos dp`, `subset dp`, `bitmask dp` | `sos(a)`, `subset_sums(a)` |
+| Algorithm | `xor basis`, `linear basis`, `gaussian elimination mod 2` | `XorBasis` |
+| Algorithm | `binary search`, `binary search on the answer`, `bisect` | `bsearch(ok)`, `first_ge(x)` |
+| Algorithm | `prefix sum`, `prefix sums`, `cumulative sum` | `Prefix(a)`, `scan(a)` |
+| Algorithm | `difference array`, `imos`, `range add offline` | `Diff` |
+| Algorithm | `coordinate compression`, `compress coordinates`, `discretization` | `compress(xs)` |
+| Algorithm | `longest increasing subsequence` | `lis(a)` |
+| Algorithm | `longest common subsequence` | `lcs(a, b)` |
+| Algorithm | `monotonic stack`, `next greater element`, `previous smaller element`, `nearest smaller` | `next_smaller(a)`, `prev_smaller(a)`, `MonoStack` |
+| Algorithm | `sliding window minimum`, `sliding window maximum`, `monotonic queue`, `monotonic deque` | `Window(op)`, `window_fold(op, k)` |
+| Algorithm | `mo's algorithm`, `mo` | `Sweep` |
+| Algorithm | `kmp`, `knuth morris pratt`, `failure function` | `prefix_function(s)`, `KmpAutomaton` |
+| Algorithm | `z algorithm`, `z array` | `z_function(s)` |
+| Algorithm | `string hashing`, `polynomial hash` | `RollingHash` |
+| Algorithm | `longest palindrome`, `palindromic substrings`, `manacher's algorithm` | `manacher(s)`, `Palindromes` |
+| Algorithm | `aho-corasick`, `multiple pattern matching`, `dictionary matching` | `AhoCorasick` |
+| Algorithm | `prefix tree` | `Trie` |
+| Algorithm | `sam` | `SuffixAutomaton` |
+| Algorithm | `convex hull trick`, `cht`, `li chao tree` | `LiChao`, `LineContainer` |
+| Algorithm | `convex hull`, `graham scan`, `monotone chain` | `convex_hull(pts)` |

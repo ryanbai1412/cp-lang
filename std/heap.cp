@@ -23,6 +23,8 @@ impl<T: Ord + Clone> Seq<T> for Heap<T>:
 /// A priority queue on `<`. `push` and `pop` are \(O(\log n)\), `peek` is \(O(1)\); memory is one list.
 /// For a mixed order put `desc(x)` in the entry: `Heap<(Int, Desc<V>)>()` pops the
 /// smallest distance first and, among equals, the largest vertex.
+///
+/// example: `var h: Heap<Int> = Heap(); h.push(3); h.push(1); h.pop() == Some(1)`
 pub struct Heap<T: Ord>:
     var xs: List<T>
     lt: ?((T, T) -> Bool)
