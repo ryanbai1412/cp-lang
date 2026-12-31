@@ -232,6 +232,21 @@ fn an_inlined_call_takes_its_words_of_the_stack() {
     }
 }
 
+/// An inlined call that cannot recur makes no stack check of its own, as `Stack::enter` makes
+/// none for it: its checked caller's check took its words. One that can recur keeps its check.
+#[test]
+fn only_an_inlined_call_that_can_recur_checks_the_stack() {
+    let checks = |fns: &str, t: &str| {
+        let src = format!("{fns}var t = 0\nfor i in 0..10: t += {t}\nprint(t)\n");
+        let c = compile(&src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
+        c.engine().inlined_checks()
+    };
+    let bare = checks("", "i");
+    assert_eq!(checks("fn sq(x: Int) -> Int = x * x\n", "sq(i)"), bare);
+    let rec = "fn tri(k: Int) -> Int = if k == 0: 0 else: k + tri(k - 1)\n";
+    assert!(checks(rec, "tri(i)") > bare);
+}
+
 /// Only a call that can recur checks the stack: a leaf accessor such as `List.at` and `get`
 /// enters with no guard, its words taken by its checked caller's check, while a recursive fn
 /// keeps its own; and a cell is read in place, with no closure around its storage.

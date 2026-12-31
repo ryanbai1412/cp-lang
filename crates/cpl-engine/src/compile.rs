@@ -1335,9 +1335,13 @@ impl<'a> Fc<'a> {
         self.ops.push(Op::Enter { origin, save });
         let words = self.c.stack.words(f);
         self.inlined += words;
-        self.ops.push(Op::Fits {
-            words: self.inlined + self.c.stack.chain(f),
-        });
+        // A call that cannot recur takes no check (`Stack::enter`): the checked call it runs
+        // under took its words.
+        if self.c.stack.checked(f) {
+            self.ops.push(Op::Fits {
+                words: self.inlined + self.c.stack.chain(f),
+            });
+        }
         let funcs: &'a [Func<CTy>] = self.funcs;
         let g = &funcs[f];
         let base = self.temp(self.c.funcs[f].locals);

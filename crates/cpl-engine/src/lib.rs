@@ -30,6 +30,12 @@ impl<'p> Engine<'p> {
             funcs,
         }
     }
+    /// The stack checks its code makes inside a frame, for the inlined calls that can recur.
+    pub fn inlined_checks(&self) -> usize {
+        (self.code.blocks.iter().flatten())
+            .filter(|op| matches!(op, compile::Op::Fits { .. }))
+            .count()
+    }
     fn run_of(&self, mut input: RunInput) -> exec::Run<'_> {
         let calls = Calls::new(input.log.take(), self.funcs);
         exec::Run::new(&self.code, self.funcs, Some(input), calls)
