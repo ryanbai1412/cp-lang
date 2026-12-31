@@ -84,45 +84,61 @@ jobs:
           w=dist/wasm/cpl.wasm
           echo "cpl.wasm: $(stat -c %s $w) bytes, $(gzip -9c $w | wc -c) gzip" >> "$GITHUB_STEP_SUMMARY"
 
-  # Link disjoint packages in parallel. Both discovery and the package
-  # partitions below consume these exact binaries.
-  binaries:
+  # Each archive releases its own test jobs as soon as it is ready.
+  # Only the ownership audit needs all three archives together.
+  build-harness:
+    env:
+      ARCHIVE: harness
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        archive: [harness, driver, rest]
-    outputs:
+    outputs: &archive-outputs
       tests: ${{ steps.matrix.outputs.tests }}
-    steps:
+    steps: &build-archive
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-rust
         with:
           shared-key: ci-test
-          save-if: ${{ matrix.archive == 'rest' && github.ref == 'refs/heads/main' }}
+          save-if: ${{ env.ARCHIVE == 'rest' && github.ref == 'refs/heads/main' }}
           just: false
       - uses: ./.github/actions/install-tools
         with:
           tools: cargo-nextest@0.9.152
-      - run: python3 scripts/test_map.py --build-archive ${{ matrix.archive }}
+      - run: python3 scripts/test_map.py --build-archive "$ARCHIVE"
       - uses: actions/upload-artifact@v4
         with:
-          name: binaries-${{ matrix.archive }}
-          path: ${{ matrix.archive }}.tar.zst
+          name: binaries-${{ env.ARCHIVE }}
+          path: ${{ env.ARCHIVE }}.tar.zst
           compression-level: 0
           if-no-files-found: error
           overwrite: true
           retention-days: 1
       - id: matrix
-        run: echo "tests=$(python3 scripts/test_map.py --matrix)" >> "$GITHUB_OUTPUT"
-      - if: matrix.archive == 'harness'
+        run: |
+          tests=$(python3 scripts/test_map.py --matrix "$ARCHIVE")
+          echo "tests=$tests" >> "$GITHUB_OUTPUT"
+      - if: env.ARCHIVE == 'harness'
         run: cargo xtask work
-      - if: matrix.archive == 'rest'
+      - if: env.ARCHIVE == 'rest'
         run: cargo test -q --doc -p cpl-persist
 
+  build-driver:
+    env:
+      ARCHIVE: driver
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs: *archive-outputs
+    steps: *build-archive
+
+  build-rest:
+    env:
+      ARCHIVE: rest
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs: *archive-outputs
+    steps: *build-archive
+
   audit:
-    needs: binaries
+    needs: [build-harness, build-driver, build-rest]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -141,16 +157,16 @@ jobs:
       - run: python3 scripts/gen.py --check
       - run: python3 -m unittest scripts/test_promotion.py
 
-  test:
-    needs: binaries
-    if: ${{ !cancelled() && needs.binaries.outputs.tests != '' }}
+  test-harness:
+    needs: build-harness
+    if: ${{ !cancelled() && needs.build-harness.outputs.tests != '' }}
     name: ${{ matrix.group }} (${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(needs.binaries.outputs.tests) }}
-    steps:
+      matrix: ${{ fromJSON(needs.build-harness.outputs.tests) }}
+    steps: &run-archive
       - uses: actions/checkout@v4
       - if: matrix.group == 'recovery'
         uses: ./.github/actions/fetch-mutations-pin
@@ -172,12 +188,34 @@ jobs:
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: tests-${{ strategy.job-index }}
+          name: tests-${{ matrix.archive }}-${{ strategy.job-index }}
           path: target/results
           overwrite: true
           retention-days: 7
       - if: ${{ !cancelled() }}
         run: cargo xtask slowest target/nextest/gate/junit.xml >> "$GITHUB_STEP_SUMMARY"
+
+  test-driver:
+    needs: build-driver
+    if: ${{ !cancelled() && needs.build-driver.outputs.tests != '' }}
+    name: ${{ matrix.group }} (${{ matrix.part }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.build-driver.outputs.tests) }}
+    steps: *run-archive
+
+  test-rest:
+    needs: build-rest
+    if: ${{ !cancelled() && needs.build-rest.outputs.tests != '' }}
+    name: ${{ matrix.group }} (${{ matrix.part }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.build-rest.outputs.tests) }}
+    steps: *run-archive
 
   broad:
     runs-on: ubuntu-latest

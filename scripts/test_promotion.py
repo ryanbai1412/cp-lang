@@ -53,6 +53,9 @@ class Coverage(unittest.TestCase):
         jobs = matrix(groups, registry["partitions"])["include"]
         self.assertEqual({j["group"] for j in jobs}, groups.keys() - {"cases", "editor", "nightly", "ignored"})
         self.assertEqual({job["archive"] for job in jobs}, ARCHIVES.keys())
+        for archive in ARCHIVES:
+            selected = matrix(groups, registry["partitions"], archive)["include"]
+            self.assertEqual(selected, [job for job in jobs if job["archive"] == archive])
         for job in jobs:
             group = job["group"]
             if group in ("ports", "recovery", "catalogue", "harness"):

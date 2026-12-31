@@ -379,16 +379,19 @@ def run_group(groups, group, part, archive=None):
     return code
 
 
-def matrix(groups, parts):
+def matrix(groups, parts, archive="all"):
     jobs = []
     for group in groups:
         if group in ("nightly", "ignored", "cases", "editor"):
+            continue
+        owner = archive_for(groups[group])
+        if archive != "all" and owner != archive:
             continue
         count = parts.get(group, 1)
         if count < 1:
             raise ValueError(f"no partitions for {group}")
         for index in range(1, count + 1):
-            jobs.append({"group": group, "part": f"{index}/{count}", "archive": archive_for(groups[group])})
+            jobs.append({"group": group, "part": f"{index}/{count}", "archive": owner})
     return {"include": jobs}
 
 
@@ -400,7 +403,7 @@ def main():
     mode.add_argument("--check-models", action="store_true")
     mode.add_argument("--audit", action="store_true")
     mode.add_argument("--ci")
-    mode.add_argument("--matrix", action="store_true")
+    mode.add_argument("--matrix", nargs="?", const="all", choices=["all", *ARCHIVES])
     mode.add_argument("--build-archive", choices=ARCHIVES)
     parser.add_argument("--archive-dir", type=Path, help="audit the archives produced by CI")
     parser.add_argument("--part")
@@ -429,7 +432,7 @@ def main():
     registry = tomllib.loads(Path("tests/suites.toml").read_text())
     groups = selectors(registry)
     if args.matrix:
-        print(json.dumps(matrix(groups, registry["partitions"])))
+        print(json.dumps(matrix(groups, registry["partitions"], args.matrix)))
         return
     if args.audit:
         with tempfile.TemporaryDirectory() as tmp:
