@@ -1433,7 +1433,8 @@ pub fn bfs01<V, G: WeightedNext<V, Int>>(
     Paths(dist:, back:, order:)
 
 /// Shortest distances from `(vertex, starting distance)` pairs (a vertex given twice keeps the
-/// smaller start). `step` is how a path's cost grows by one arc, anything `Monoid.of` accepts:
+/// smaller start). `g` is any graph whose arcs carry a weight `w` (`WeightedNext`), such as
+/// `Graph.directed(es)` over edges `(u:, v:, w:)`: the edge's own `w` field is the weight. `step` is how a path's cost grows by one arc, anything `Monoid.of` accepts:
 /// `+` (the sum of weights) by default, `max` for the bottleneck path. Distances are held in
 /// `step`'s accumulator (`Folds`): `Int` for `+` over range weights such as `w: 1..=1e9`, so a path
 /// past 1e9 does not overflow its weights' range, and the weight type for `max`. A binary heap with lazy
