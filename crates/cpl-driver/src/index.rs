@@ -453,6 +453,7 @@ impl<'a> Keys<'a> {
             shown: self.shown(&o.to),
             own: false,
             standing: self.standing(&o.to),
+            call_empty: self.call_empty(&o.to),
             fit: o.fit,
             foreign: (self.of(&o.to).as_ref())
                 .and_then(|key| {

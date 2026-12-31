@@ -17,7 +17,7 @@ shortest-path result has `path(t)` or that `lower_bound` is called `first_ge`.
 A contestant types `r.` after `let r = dijkstra(...)`. Before they type another letter they can
 see what a `Paths` gives them: two fields marked free to read, then the methods, each with what
 it returns and what it costs, most useful first. They arrow to `path`, and the panel beside the
-list shows its card with an example. Enter writes `r.path(` and signature help takes over.
+list shows its card with an example. Enter writes `r.path()` with the cursor inside, and signature help takes over.
 
 Later they type `lower_b` out of habit. The list shows `first_ge` with "C++ lower_bound" beside
 it. Enter writes `first_ge(` and adds the import. They did not search, did not open docs, and
@@ -201,10 +201,15 @@ the status bar. On a receiver whose type is an error: "can't complete: `r` has a
 | Enter or Tab | accept (Tab-only is a setting, for people who want Enter to be newline) |
 | `(` `.` `,` while a row is selected and fully typed | accepts and types the character |
 | Esc | closes; typing continues to work as if no list existed |
-| Accept a function | inserts `name(` and opens signature help; a zero-argument call inserts `name()` |
-| Accept a field | inserts the name only |
+| Accept a method | insert `xs.push(│)` with signature help, or `xs.sort()│` if an overload takes no required arguments; `│` is the cursor |
+| Type `)` at the inserted closing parenthesis | step over it; an outer call's closing parenthesis stays put |
+| Complete a method before an argument list | reuse the list without overwriting its arguments |
+| Accept a field, getter or bare name | insert the name only; `xs.len` stays `xs.len` and a function can be passed as a value |
 | Accept a snippet | tab stops; Tab moves, Esc leaves them |
 | Typing a full name that is the top row | nothing special: Enter makes a newline only if the list was closed |
+
+**Insert method parentheses** is on by default. Turn it off in editor settings for
+name-only completion. Undo reverts the entire completion in one step.
 
 **Ranking as the user sees it** (complete.md §3 is the rule): exact prefix, then what fits the
 expected type, then what this file already uses, then fields and getters, own methods, shared

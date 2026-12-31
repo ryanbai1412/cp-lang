@@ -549,6 +549,9 @@ fn completion(c: &Completion, at: &Doc, enc: Encoding) -> Value {
         let docs = obj([("kind", "markdown".into()), ("value", docs.as_str().into())]);
         fields.insert("documentation".into(), docs);
     }
+    if let (Some(empty), Some(fields)) = (c.call_empty, item.as_object_mut()) {
+        fields.insert("callEmpty".into(), Value::Bool(empty));
+    }
     if let (Some(gives), Some(fields)) = (&c.gives, item.as_object_mut()) {
         fields.insert("gives".into(), gives.as_str().into());
     }

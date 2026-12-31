@@ -4,6 +4,7 @@ import { Compartment, EditorState, type Extension, Prec } from '@codemirror/stat
 import { EditorView, keymap, lineNumbers } from '@codemirror/view';
 import { type Settings } from '@/lib/editor-settings';
 import { formatDocument, inlayHints } from './lsp-actions';
+import { methodParentheses } from './method-completion';
 
 export const presentation = new Compartment();
 export const bindings = new Compartment();
@@ -16,6 +17,7 @@ export function display(settings: Settings): Extension {
     settings.wrap ? EditorView.lineWrapping : [],
     settings.numbers ? lineNumbers() : [],
     inlayHints.of(settings.inlayHints),
+    methodParentheses.of(settings.methodParentheses),
     settings.formatOnSave ? Prec.highest(keymap.of([{
       key: 'Mod-s',
       run: (view) => !view.state.readOnly && formatDocument(view),

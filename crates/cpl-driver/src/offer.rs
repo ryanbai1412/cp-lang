@@ -15,6 +15,8 @@ pub struct Offer {
     pub own: bool,
     /// How a member is written, which ranks members; every other name is `Called`.
     pub standing: Standing,
+    /// Only for calls after a dot: can the argument list be empty?
+    pub call_empty: Option<bool>,
     /// How a member's type meets the type its place wants; every other name is `Open`.
     pub fit: TypeFit,
     /// What other libraries call it, for a std item `spec/lib/inventory.md` lists: typing
@@ -38,6 +40,7 @@ impl Offer {
             shown,
             own,
             standing,
+            call_empty: None,
             fit,
         }
     }

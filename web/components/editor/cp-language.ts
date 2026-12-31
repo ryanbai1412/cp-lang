@@ -192,7 +192,10 @@ export const cpParser: StreamParser<State> = {
   blankLine(state: State) {
     state.stack = state.stack.filter(open);
   },
-  languageData: { commentTokens: { line: '//' }, indentOnInput: /^\s*(elif|else)\b/ },
+  languageData: {
+    commentTokens: { line: '//' }, indentOnInput: /^\s*(elif|else)\b/,
+    closeBrackets: { before: ')]}:;>,.' },
+  },
 };
 
 export const cpLanguage = StreamLanguage.define(cpParser);

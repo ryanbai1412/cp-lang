@@ -43,7 +43,11 @@ added `use` line for an unimported std item, `Safety::Safe`), `docs` the first d
 `head` the declaration head on one line, `gives` the type it gives there (a fn's result, a
 field's or local's type), `card` the doc in parts (`features/hover.md`), `alias` the other library's name the typed text
 matched (`lower_b` offers `first_ge` with `C++ lower_bound`; names from `spec/lib/inventory.md`,
-from the second letter, ranked as a caseless prefix after names that match themselves), `sort` the rank. No snippets in the first release (`lsp.md` §6).
+from the second letter, ranked as a caseless prefix after names that match themselves), `sort` the rank.
+`call_empty` (LSP `callEmpty`) is present only for a callable member after a dot, never
+for a getter, field or bare name. It says whether any overload accepts zero arguments
+besides the receiver. The plain text edit remains the name; a client can add parentheses
+without parsing signatures. No snippets in the first release (`lsp.md` §6).
 
 ## 3. Ranking
 

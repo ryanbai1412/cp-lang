@@ -111,8 +111,54 @@ await page.waitForTimeout(200);
 if (!(await page.locator(".cm-search").first().isVisible())) fails.push("find: Mod-f opens no editor search panel");
 await page.keyboard.press("Escape");
 
-// Completion offers an std name outside the module's view, and picking it brings its `use`:
-// as an argument (a plain name) and as a call that opens its own parentheses (a snippet).
+const xs = "var xs = [2, 1]\n";
+const accept = async (name, key = "Enter", left = 0, explicit = true) => {
+  for (let i = 0; i < left; i++) await page.keyboard.press("ArrowLeft");
+  if (explicit) await page.keyboard.press("Control+Space");
+  const selected = page.locator('.cm-tooltip-autocomplete [aria-selected="true"] .cm-completionLabel');
+  await selected.filter({ hasText: new RegExp(`^${name}$`) }).waitFor({ timeout: 5000 }).catch(async () => {
+    throw new Error(`expected ${name} at ${await text()}, selected ${await selected.allTextContents()}`);
+  });
+  await page.waitForTimeout(100); // CodeMirror ignores acceptance in the first 75 ms.
+  await page.keyboard.press(key);
+  if (!(await text()).includes(name)) throw new Error(`${key} did not accept ${name}: ${await text()}; ${errors}`);
+};
+await row("Enter opens a method call", xs + "xs", async () => {
+  await page.keyboard.type(".pus");
+  await accept("push", "Enter", 0, false);
+  await page.locator(".cm-signature-help").filter({ hasText: "push" }).waitFor({ timeout: 5000 }).catch(async () => {
+    throw new Error(`no push signature at ${await text()}: ${await page.locator(".cm-signature-help").allTextContents()}`);
+  });
+  await page.keyboard.type("42).");
+}, xs + "xs.push(42).");
+await row("Tab skips an optional argument list", xs + "xs.sor", async () => {
+  await accept("sort", "Tab");
+  await page.keyboard.type(".");
+}, xs + "xs.sort().");
+await row("zero arguments", xs + "xs.po", async () => {
+  await accept("pop");
+  await page.keyboard.type("!");
+}, xs + "xs.pop()!");
+await row("getter alias", xs + "xs.siz", () => accept("len"), xs + "xs.len");
+const fn = "fn twice(x: Int) -> Int = 2 * x\nlet f = ";
+await row("a function as a value", fn + "twic", () => accept("twice"), fn + "twice");
+const point = "struct Point(coord: Int)\nlet p = Point(1)\np.";
+await row("plain field", point + "coor", () => accept("coord"), point + "coord");
+await row("nested method alias", xs + "print(xs.push_b)", async () => {
+  await accept("push", "Enter", 1);
+  await page.keyboard.type("1), 2");
+}, xs + "print(xs.push(1), 2)");
+await row("existing pair", xs + "xs.pus()", async () => {
+  await accept("push", "Enter", 2);
+  await page.keyboard.type("5).");
+}, xs + "xs.push(5).");
+await row("existing arguments", xs + "xs.pus(42)", () => accept("push", "Enter", 4), xs + "xs.push(42)");
+await row("undo just the completion", xs + "xs.pus", async () => {
+  await accept("push");
+  await page.keyboard.press("ControlOrMeta+z");
+}, xs + "xs.pus");
+
+// A bare function can be passed as a value. Import it without forcing a call.
 const program = "domain V = 0..3\nlet g: [V]List<V> = [[1], [0, 2], [1]]\n";
 for (const [after, typed, name] of [["print(", "odd_cy", "odd_cycle"], ["let c = ", "odd_cy", "odd_cycle"]]) {
   await reset(program + after);
@@ -124,8 +170,10 @@ for (const [after, typed, name] of [["print(", "odd_cy", "odd_cycle"], ["let c =
     await offer.click();
     await page.waitForTimeout(300);
     const got = await text();
-    const fits = got.startsWith(`use std.graph.{${name}}\n`) && got.includes(after + name);
+    const fits = got.startsWith(`use std.graph.{${name}}\n`) && got.trimEnd().endsWith(after + name);
     if (!fits) fails.push(`auto-import completion of ${name}: got ${JSON.stringify(got)}`);
+    await page.keyboard.press("ControlOrMeta+z");
+    if ((await text()).trimEnd() !== program + after + typed) fails.push(`undo import of ${name}: ${await text()}`);
   } else fails.push(`auto-import completion: \`${typed}\` offers no \`${name}\``);
 }
 

@@ -27,7 +27,7 @@ use std::sync::Arc;
 
 /// The schema's version, `[major, minor]` on the wire: a change that only adds optional fields
 /// raises the minor, any other the major (core.md §8).
-pub const SCHEMA: (u32, u32) = (1, 4);
+pub const SCHEMA: (u32, u32) = (1, 5);
 
 /// Named types by name: what `$ref`s in a schema point at.
 pub type Defs = BTreeMap<String, Value>;
@@ -521,7 +521,7 @@ wire!(
     }
 );
 wire!(struct Foreign { lib, name });
-wire!(struct Completion { label, kind, detail, insert, edits, head, gives, docs, card, alias, sort });
+wire!(struct Completion { label, kind, detail, insert, call_empty, edits, head, gives, docs, card, alias, sort });
 wire!(struct Completions { items, truncated });
 wire!(struct Signature { label, params, docs, active_param });
 wire!(struct SignatureHelp { signatures, active_signature });

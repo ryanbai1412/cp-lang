@@ -775,6 +775,7 @@ fn completion_lists_a_holes_members_before_a_valid_line() {
         .collect();
     assert_eq!(labels[..2], ["x", "y"], "{labels:?}");
     let x = &items[0];
+    assert!(x.at(&["callEmpty"]).is_null());
     assert_eq!(x.at(&["kind"]).as_i64(), Some(5));
     assert_eq!(x.at(&["sortText"]).as_str(), Some("000000"));
     assert_eq!(x.at(&["detail"]).as_str(), Some("P.x: Int"));
@@ -790,6 +791,35 @@ fn completion_lists_a_holes_members_before_a_valid_line() {
         .find(|m| m.at(&["id"]).as_i64() == Some(6))
         .unwrap();
     assert!(reply.at(&["result"]).is_null(), "off a hole: {reply:?}");
+}
+
+#[test]
+fn completion_distinguishes_calls_with_and_without_required_arguments_from_getters() {
+    let mut s = started();
+    open(&mut s, "var xs = [3, 1, 2]\nxs.\n");
+    let m = request(
+        7,
+        "textDocument/completion",
+        r#","position":{"line":1,"character":3}"#,
+    );
+    assert!(s.handle(&m).is_empty());
+    let out = drain(&mut s);
+    let items = reply_to(&out, 7)[0]
+        .at(&["result", "items"])
+        .as_array()
+        .unwrap();
+    let call = |name| {
+        let item = items
+            .iter()
+            .find(|i| i.at(&["label"]).as_str() == Some(name))
+            .unwrap();
+        assert_eq!(item.at(&["textEdit", "newText"]).as_str(), Some(name));
+        item.at(&["callEmpty"]).as_bool()
+    };
+    assert_eq!(call("push"), Some(false));
+    assert_eq!(call("pop"), Some(true));
+    assert_eq!(call("sort"), Some(true));
+    assert_eq!(call("len"), None);
 }
 
 #[test]

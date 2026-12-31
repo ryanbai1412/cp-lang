@@ -5,9 +5,11 @@ import {
   type CompletionContext,
   type CompletionResult,
   completionStatus,
+  pickedCompletion,
   snippet,
   startCompletion,
 } from "@codemirror/autocomplete";
+import { isolateHistory } from "@codemirror/commands";
 import {
   type Extension,
   Prec,
@@ -33,6 +35,7 @@ import { cpHighlight, cpLanguage } from "./cp-language";
 import { beside, columns, row, withRow } from "./completion-row";
 import { type Card, fit, hoverCard } from "./hover-card";
 import { navigableCard } from "./card-navigation";
+import { completeMethod } from "./method-completion";
 import { lspActions } from "./lsp-actions";
 
 type Position = { line: number; character: number };
@@ -47,6 +50,7 @@ type Item = {
   sortText?: string;
   insertText?: string;
   insertTextFormat?: number;
+  callEmpty?: boolean;
   textEdit?: { newText: string };
   /** The `use` line a name from outside the module's view brings with it. */
   additionalTextEdits?: { range: Range; newText: string }[];
@@ -383,6 +387,38 @@ export function intelligence(
     options: [{ label, type: "text", apply: () => {} }],
   });
 
+  function insertion(item: Item): Completion["apply"] {
+    const name = item.textEdit?.newText ?? item.insertText ?? item.label;
+    const { additionalTextEdits, callEmpty } = item;
+    const expand = item.insertTextFormat === 2 ? snippet(name.replace(/\$(\d+)/g, "${$1}")) : null;
+    if (additionalTextEdits?.length) {
+      return (view, option, from, to) => {
+        const extra = view.state.changes(additionalTextEdits.flatMap((e) => {
+          const start = fromLsp(view, e.range.start);
+          const end = fromLsp(view, e.range.end);
+          return start === null || end === null ? [] : [{ from: start, to: end, insert: e.newText }];
+        }));
+        const a = extra.mapPos(from, 1), b = extra.mapPos(to, 1);
+        if (expand) {
+          view.dispatch({ changes: extra, userEvent: "input.complete" });
+          return expand(view, option, a, b);
+        }
+        view.dispatch({ changes: extra }, {
+          sequential: true,
+          changes: { from: a, to: b, insert: name },
+          selection: { anchor: a + name.length },
+          annotations: [pickedCompletion.of(option), isolateHistory.of("full")],
+          userEvent: "input.complete",
+          scrollIntoView: true,
+        });
+      };
+    }
+    if (expand) return expand;
+    if (callEmpty === undefined) return name;
+    return (view, option, from, to) =>
+      view.dispatch(completeMethod(view.state, option, from, to, name, callEmpty));
+  }
+
   async function complete(
     ctx: CompletionContext,
   ): Promise<CompletionResult | null> {
@@ -425,12 +461,10 @@ export function intelligence(
       });
       return note(word.from, "Loading the compiler for suggestions…");
     }
-    const snippetOf = (insert: string) => snippet(insert.replace(/\$(\d+)/g, "${$1}"));
     const res = await pending;
     if (!res || ctx.aborted) return null;
     const options = (Array.isArray(res) ? res : res.items).map(
       (it): Completion => {
-        const insert = it.textEdit?.newText ?? it.insertText;
         const doc = text(it.documentation);
         return withRow({
           label: it.label,
@@ -439,29 +473,7 @@ export function intelligence(
           boost: /^\d+$/.test(it.sortText ?? "")
             ? -Math.min(Number(it.sortText), 99)
             : 0,
-          // A snippet (`two_color($1)`) keeps its edits too: the `use` line an
-          // auto-import adds goes in first, then the call where the word was.
-          apply: it.additionalTextEdits?.length
-            ? (view: EditorView, c: Completion, from: number, to: number) => {
-                const extra = view.state.changes(
-                  it.additionalTextEdits!.flatMap((e) => {
-                    const at = fromLsp(view, e.range.start);
-                    const end = fromLsp(view, e.range.end);
-                    return at === null || end === null ? [] : [{ from: at, to: end, insert: e.newText }];
-                  }),
-                );
-                view.dispatch({ changes: extra, userEvent: "input.complete" });
-                const [a, b] = [extra.mapPos(from, 1), extra.mapPos(to, 1)];
-                if (insert && it.insertTextFormat === 2) return snippetOf(insert)(view, c, a, b);
-                view.dispatch({
-                  changes: { from: a, to: b, insert: insert ?? it.label },
-                  selection: { anchor: a + (insert ?? it.label).length },
-                  userEvent: "input.complete",
-                });
-              }
-            : insert && it.insertTextFormat === 2
-              ? snippetOf(insert)
-              : insert,
+          apply: insertion(it),
           info: it.card
             ? () => rowCard(it)
             : doc

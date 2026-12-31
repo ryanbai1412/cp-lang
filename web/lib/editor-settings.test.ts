@@ -7,11 +7,12 @@ afterEach(() => {
 });
 
 it('only imports known settings, restoring defaults for absent keys', () => {
-  const values = { ...defaults, keymap: 'Vim', wrap: true, inlayHints: true } as const;
+  const values = { ...defaults, keymap: 'Vim', wrap: true, inlayHints: true, methodParentheses: false } as const;
   expect(decodeSettings(encodeSettings(values))).toEqual(values);
   expect(decodeSettings('{"version":1,"wrap":true,"other":4}')).toEqual({ ...defaults, wrap: true });
   for (const raw of ['{', 'null', '{"version":2}', '{"version":1,"wrap":"false"}',
-    '{"version":1,"keymap":"x"}', '{"version":1,"inlayHints":1}', '{"version":1,"fontSize":1000}']) {
+    '{"version":1,"keymap":"x"}', '{"version":1,"inlayHints":1}', '{"version":1,"methodParentheses":"off"}',
+    '{"version":1,"fontSize":1000}']) {
     expect(decodeSettings(raw)).toBeUndefined();
   }
 });

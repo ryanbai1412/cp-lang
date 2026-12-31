@@ -171,7 +171,9 @@ Each row shows its default; a changed row gets a dot and a reset arrow.
 
 The gear or Ctrl/Cmd+, opens shared settings: VS Code, Vim and Emacs-style keys,
 font size, tab width, wrapping, line numbers, inlay type hints, formatting on save and
-the site theme. Inlay type hints are off by default. Turn them on to see the compiler's
+the site theme. **Insert method parentheses** is on by default: accepting a method
+completes the call, placing the cursor inside if arguments are required. Turn it off
+to insert just the name. Inlay type hints are off by default. Turn them on to see the compiler's
 type after an inferred name (`let n = 1` displays as `let n: Int = 1`); the label is
 not source text. It clears on edit until the new answer arrives. No cost hints yet.
 

@@ -24,6 +24,8 @@ pub struct Completion {
     /// The edit that inserts it, replacing the typed prefix: `(Span, String)` like
     /// `format_edits`'s until `TextEdit` lands in cpl-diag (core.md §8).
     pub insert: (Span, String),
+    /// Only for a callable member: whether it accepts an empty argument list.
+    pub call_empty: Option<bool>,
     /// Edits besides `insert`: the `use` line that brings in a name from outside the view.
     pub edits: Vec<(Span, String)>,
     /// Its declaration head on one line, which `detail` is unless a `use` line is.
@@ -250,6 +252,7 @@ pub(crate) struct Candidate<'a> {
     pub(crate) own: bool,
     /// How a member is written: it ranks members.
     pub(crate) standing: host::Standing,
+    pub(crate) call_empty: Option<bool>,
     /// A member the file names elsewhere: it ranks before one it never names.
     pub(crate) named: bool,
     /// How a member's type meets the type its place wants: one that fits ranks first among
@@ -274,6 +277,7 @@ impl<'a> Candidate<'a> {
             shown,
             own: true,
             standing: host::Standing::Called,
+            call_empty: None,
             named: false,
             fit: host::TypeFit::Open,
             later: false,
@@ -291,6 +295,7 @@ impl<'a> Candidate<'a> {
             shown,
             own: o.own,
             standing: o.standing,
+            call_empty: o.call_empty,
             named: false,
             fit: o.fit,
             later: false,
@@ -390,6 +395,7 @@ pub(crate) fn ranked<'a>(text: &str, range: Span, candidates: Vec<Candidate<'a>>
                 None => c.shown.map_or_else(String::new, |s| s.title.clone()),
             },
             insert: (range, c.name.to_string()),
+            call_empty: c.call_empty,
             edits: (c.import.iter())
                 .map(|m| cpl_diag::use_edit(text, m, c.name))
                 .collect(),
@@ -519,6 +525,7 @@ mod tests {
             shown: None,
             own: true,
             standing: cpl_driver::host::Standing::Called,
+            call_empty: None,
             named: false,
             fit: cpl_driver::host::TypeFit::Open,
             later: false,

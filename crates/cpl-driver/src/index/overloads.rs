@@ -2,6 +2,21 @@
 use super::*;
 
 impl Keys<'_> {
+    /// A hole offers the group's first declaration, not necessarily the one
+    /// chosen by `xs.sort()` (the first form requires `cmp:`).
+    pub(super) fn call_empty(&self, to: &Resolution) -> Option<bool> {
+        use cpl_items::views::FnFacts;
+        let &(Resolution::Fn { fn_, .. } | Resolution::Method { fn_, .. }) = to else {
+            return None;
+        };
+        if self.d.f(fn_).getter {
+            return None;
+        }
+        let accepts =
+            |f| decls::takes_positional(self.d.f(f), 0) && self.d.required_labels(f).is_empty();
+        Some(accepts(fn_) || self.d.overloads(fn_).iter().copied().any(accepts))
+    }
+
     /// What signature help shows besides `to`'s own: the other overloads of the fn it resolves
     /// to, or the candidates after the first; a struct's other ways to build one, its `new`s
     /// beside its conversion, and an alias's, the struct it names with its `new`s; `None` off
