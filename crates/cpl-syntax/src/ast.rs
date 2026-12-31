@@ -13,6 +13,7 @@ use crate::tree::{SyntaxElement, SyntaxNode, SyntaxToken};
 use cpl_diag::Span;
 use read::{after, before, child, children, has, is_word, name_of, own_token, own_tokens};
 
+mod generics;
 mod read;
 
 pub trait AstNode: Sized {
@@ -754,58 +755,6 @@ impl LendSrc {
 impl UsesClause {
     pub fn contexts(&self) -> impl Iterator<Item = SyntaxToken> + '_ {
         own_tokens(&self.0).filter(|t| t.kind() == TokenKind::Ident)
-    }
-}
-
-impl GenericParams {
-    pub fn params(&self) -> impl Iterator<Item = GenericParam> + '_ {
-        children(&self.0)
-    }
-}
-
-impl GenericParam {
-    pub fn is_const(&self) -> bool {
-        has(&self.0, TokenKind::Const)
-    }
-
-    pub fn is_domain(&self) -> bool {
-        has(&self.0, TokenKind::Domain)
-    }
-
-    pub fn bound(&self) -> Option<Bound> {
-        child(&self.0)
-    }
-
-    /// `Int` in `const N: Int`.
-    pub fn ty(&self) -> Option<Type> {
-        before(&self.0, TokenKind::Eq)
-    }
-
-    /// `Int` in `U = Int`.
-    pub fn default(&self) -> Option<Type> {
-        after(&self.0, TokenKind::Eq)
-    }
-}
-
-impl Bound {
-    pub fn types(&self) -> impl Iterator<Item = Type> + '_ {
-        children(&self.0)
-    }
-}
-
-impl WhereClause {
-    pub fn preds(&self) -> impl Iterator<Item = WherePred> + '_ {
-        children(&self.0)
-    }
-}
-
-impl WherePred {
-    pub fn ty(&self) -> Option<Type> {
-        child(&self.0)
-    }
-
-    pub fn bound(&self) -> Option<Bound> {
-        child(&self.0)
     }
 }
 

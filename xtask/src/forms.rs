@@ -139,7 +139,11 @@ fn variants(text: &str, name: &str) -> Vec<String> {
 /// Each form's id with the strings whose mention, as a whole path, says a file handles it.
 fn forms(root: &Path) -> Vec<(String, Vec<String>)> {
     let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap_or_default();
-    let ast = read(&format!("{SYNTAX}/ast.rs"));
+    let ast = sources(root, &[format!("{SYNTAX}/ast.rs"), format!("{SYNTAX}/ast")])
+        .into_iter()
+        .map(|(_, text)| text)
+        .collect::<Vec<_>>()
+        .join("\n");
     // `next::Expr::Bin` names a `BinExpr`: each category's variant and the node it holds; and
     // an accessor whose result holds a node reads it.
     let mut cats: BTreeMap<String, Vec<String>> = BTreeMap::new();
@@ -375,6 +379,17 @@ pub fn check(root: &Path, fix: bool) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn accessors_in_ast_submodules_count_as_reading_their_result() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let forms = forms(root);
+        let (_, names) = forms
+            .iter()
+            .find(|(id, _)| id == "syntax:WherePred")
+            .unwrap();
+        assert!(mentions("clause.preds()", names));
+    }
 
     #[test]
     fn a_mention_is_a_whole_path() {

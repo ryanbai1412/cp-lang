@@ -48,7 +48,7 @@
 "crates/cpl-items/src/decls/tyconv.rs" = 1225
 "crates/cpl-items/src/synth.rs" = 950
 "crates/cpl-link/src/lib.rs" = 1000
-"crates/cpl-syntax/src/ast.rs" = 2300
+"crates/cpl-syntax/src/ast.rs" = 2250
 "crates/cpl-syntax/src/lexer.rs" = 1275
 "crates/cpl-syntax/src/parser/expr.rs" = 975
 "crates/cpl-syntax/src/parser/tests.rs" = 1375
