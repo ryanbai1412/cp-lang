@@ -364,9 +364,7 @@ const KEYWORDS: &[&str] = &[
 
 /// The C++ text of `c`, its names spelled as `spelling` says.
 pub(crate) fn print(c: &C, style: Style, spelling: &Spelling, column: &mut usize) -> String {
-    let names = &spelling.names;
-    let spell = |n| names.get(&n).cloned().unwrap_or_else(|| symbol(n));
-    write(&c.0, style, &spell, &spelling.words, column)
+    write(&c.0, style, spelling, column, false)
 }
 
 /// How a token stream is written out.
@@ -382,22 +380,38 @@ pub enum Style {
 /// tokens only, carrying the compact column across parts (even short fns add up).
 const COMPACT_WIDTH: usize = 2048;
 
-/// `toks` as C++ text, each `Name` spelled by `spell`.
+/// Leave room for the separator and, in a macro body, a continuation.
+/// Line splicing removes the backslash and newline, so start the next
+/// line with a space to keep the two tokens separate.
+fn wrap(out: &mut String, column: &mut usize, len: usize, directive: bool) {
+    if *column == 0 || *column + len + 1 + usize::from(directive) <= COMPACT_WIDTH {
+        return;
+    }
+    if directive {
+        out.push_str("\\\n ");
+        *column = 1;
+    } else {
+        out.push('\n');
+        *column = 0;
+    }
+}
+
+/// Write the tokens as ordinary C++ or as a macro replacement list.
 fn write(
     toks: &[Tok],
     style: Style,
-    spell: &dyn Fn(Name) -> String,
-    words: &BTreeMap<String, String>,
+    spelling: &Spelling,
     column: &mut usize,
+    directive: bool,
 ) -> String {
     let mut out = String::new();
     let mut depth = 0usize;
     let (mut last, mut before) = (String::new(), String::new());
     for t in toks {
         let text = match t {
-            Tok::Word(w) => words.get(w).unwrap_or(w).clone(),
+            Tok::Word(w) => spelling.words.get(w).unwrap_or(w).clone(),
             Tok::Punct(w) | Tok::Lit(w) => w.clone(),
-            Tok::Name(n) => spell(*n),
+            Tok::Name(n) => spelling.names.get(n).cloned().unwrap_or_else(|| symbol(*n)),
             Tok::Nl if style == Style::Readable => {
                 out.push('\n');
                 out += &"    ".repeat(depth);
@@ -429,9 +443,8 @@ fn write(
                 out.truncate(out.len() - 4);
             }
         }
-        if style == Style::Compact && *column > 0 && *column + text.len() + 1 > COMPACT_WIDTH {
-            out.push('\n');
-            *column = 0;
+        if style == Style::Compact {
+            wrap(&mut out, column, text.len(), directive);
         }
         if !out.is_empty() && !out.ends_with('\n') && !out.ends_with(' ') {
             let spaced = matches!(
@@ -493,13 +506,7 @@ mod tests {
     use super::*;
 
     fn compact(s: &str) -> String {
-        write(
-            &lex(s),
-            Style::Compact,
-            &|n| format!("{n:?}"),
-            &BTreeMap::new(),
-            &mut 0,
-        )
+        print(&C::from(s), Style::Compact, &Spelling::default(), &mut 0)
     }
 
     #[test]
@@ -564,10 +571,9 @@ mod tests {
     fn a_template_is_filled_with_tokens_not_text() {
         let body = c!("return {} + 1;", Name::Local(3));
         let f = c!("int {}() {{ S x{{}}; {} }}", Name::Fn(0), &body);
-        let spell = |n: Name| format!("{n:?}").to_lowercase().replace(['(', ')'], "");
         assert_eq!(
-            write(&f.0, Style::Compact, &spell, &BTreeMap::new(), &mut 0),
-            "int fn0(){S x{};return local3+1;}"
+            print(&f, Style::Compact, &Spelling::default(), &mut 0),
+            "int f0(){S x{};return l3+1;}"
         );
     }
 
@@ -603,13 +609,8 @@ mod tests {
             s.words
         );
         assert!(!s.words.contains_key("memcpy") && !s.words.contains_key("return"));
-        let text = write(
-            &s.defines().0,
-            Style::Compact,
-            &|_| String::new(),
-            &BTreeMap::new(),
-            &mut 0,
-        ) + &print(&c, Style::Compact, &s, &mut 0);
+        let text = print(&s.defines(), Style::Compact, &s, &mut 0)
+            + &print(&c, Style::Compact, &s, &mut 0);
         assert_eq!(text.matches("int64_t").count(), 1, "{text}");
         assert!(
             text.starts_with("#define ") && !text.contains("int64_t a"),
@@ -624,12 +625,16 @@ mod tests {
         for at in [21, 12, 5] {
             toks.insert(at, Tok::Nl);
         }
-        let spell = |n: Name| format!("{n:?}");
         for style in [Style::Readable, Style::Compact] {
             let strip =
                 |ts: Vec<Tok>| -> Vec<Tok> { ts.into_iter().filter(|t| *t != Tok::Nl).collect() };
             assert_eq!(
-                strip(lex(&write(&toks, style, &spell, &BTreeMap::new(), &mut 0))),
+                strip(lex(&print(
+                    &C(toks.clone()),
+                    style,
+                    &Spelling::default(),
+                    &mut 0
+                ))),
                 strip(toks.clone()),
                 "{style:?}"
             );

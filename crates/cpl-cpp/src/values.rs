@@ -70,7 +70,7 @@ pub(crate) fn tagged(n: &C, ms: &[C]) -> C {
 
 /// The C++ type of each named struct, closure and fn value, its fields and members in the order,
 /// and with the tag where, the IR's layout table puts them.
-pub(crate) fn type_defs(e: &mut Emit, s: &mut C) {
+pub(crate) fn type_defs(e: &mut Emit, types: &mut Vec<C>) {
     let p = e.p;
     let mut lays = std::mem::take(&mut e.lays);
     for t in e.order.clone() {
@@ -80,6 +80,7 @@ pub(crate) fn type_defs(e: &mut Emit, s: &mut C) {
         let n = &e.names[&t];
         let l = lays.of(p, &t) as usize;
         let part = |m: u32| &e.names[&lays.ty[m as usize]];
+        let mut s = C::default();
         match &lays.shape[l] {
             Shape::Union(ms) => {
                 let ms: Vec<C> = ms.iter().map(|m| part(*m).clone()).collect();
@@ -95,24 +96,27 @@ pub(crate) fn type_defs(e: &mut Emit, s: &mut C) {
             // A struct, closure or fn value laid out as a word or nothing has no parts.
             Shape::Zero | Shape::Word | Shape::Handle => stmt!(s, "struct {} {{ }};", n),
         }
+        types.push(s);
     }
     e.lays = lays;
 }
 
 /// Copy and release of each type holding storage, all declared first: types reach each other
 /// through storage.
-pub(crate) fn glue(e: &mut Emit, s: &mut C) {
+pub(crate) fn glue(e: &mut Emit, types: &mut Vec<C>) {
     let glued: Vec<CTy> = (e.order.iter())
         .filter(|t| matches!(t, CTy::Struct(..) | CTy::Clo(_) | CTy::Fn(..)) && e.stores(t))
         .cloned()
         .collect();
     for t in &glued {
         let n = &e.names[t];
+        let mut s = C::default();
         stmt!(
             s,
             "template <> struct cpl_plain<{}> : std::false_type {{}}; static {} cpl_clone(const {}& x); static void cpl_drop({}& x);",
             n, n, n, n
         );
+        types.push(s);
     }
     for t in &glued {
         let n = &e.names[t];
@@ -139,6 +143,7 @@ pub(crate) fn glue(e: &mut Emit, s: &mut C) {
             ),
             Shape::Zero | Shape::Word | Shape::Handle => (C::default(), C::default()),
         };
+        let mut s = C::default();
         stmt!(
             s,
             "static {} cpl_clone(const {}& x) {{ {} c = x; {} return c; }}",
@@ -148,6 +153,7 @@ pub(crate) fn glue(e: &mut Emit, s: &mut C) {
             clone
         );
         stmt!(s, "static void cpl_drop({}& x) {{ {} }}", n, drop);
+        types.push(s);
     }
 }
 

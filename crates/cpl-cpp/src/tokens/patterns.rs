@@ -15,15 +15,13 @@ fn fixed(t: &Tok) -> Option<&Tok> {
     }
 }
 
-/// Each fn is a separate part starting with its readable name as a
-/// comment. Leave all other parts alone, including the runtime headers.
+/// Each type, helper and function is a separate part. Directives must
+/// remain at the beginning of their own lines outside any replacement list.
 fn groups(parts: &[&mut C]) -> Vec<Vec<usize>> {
     let mut groups = BTreeMap::new();
     for (i, part) in parts.iter().enumerate() {
-        let [Tok::Comment(_), body @ ..] = &part.0[..] else {
-            continue;
-        };
-        if body.len() > COMPACT_WIDTH || body.iter().any(|t| matches!(t, Tok::Pre(_))) {
+        let body = &part.0;
+        if body.is_empty() || body.iter().any(|t| matches!(t, Tok::Pre(_))) {
             continue;
         }
         let key: Vec<_> = body.iter().map(fixed).collect();
@@ -38,6 +36,9 @@ pub(super) fn share(
     mut free: impl Iterator<Item = String>,
 ) {
     let mut params = Vec::new();
+    for part in parts.iter_mut() {
+        part.0.retain(|t| !matches!(t, Tok::Comment(_) | Tok::Nl));
+    }
     for group in groups(parts) {
         let name = free.next().expect("unbounded names");
         let mut body = parts[group[0]].0.clone();
@@ -45,7 +46,7 @@ pub(super) fn share(
         let mut columns = BTreeMap::new();
         // Equal columns share a parameter. The two occurrences of a type
         // name, for example, must agree in every member of this group.
-        for (i, token) in body.iter_mut().enumerate().skip(1) {
+        for (i, token) in body.iter_mut().enumerate() {
             if fixed(token).is_some() || group.iter().all(|&j| parts[j].0[i] == *token) {
                 continue;
             }
@@ -64,8 +65,13 @@ pub(super) fn share(
         }
         let signature = params[..columns.len()].join(",");
         let compact = |c: &C| print(c, Style::Compact, spelling, &mut 0);
-        let def = format!("#define {name}({signature}) {}", compact(&C(body)));
-        if def.len() > COMPACT_WIDTH || def.contains('\n') {
+        let mut def = format!("#define {name}({signature}) ");
+        if def.len() >= COMPACT_WIDTH {
+            continue;
+        }
+        let mut column = def.len();
+        def += &super::write(&body, Style::Compact, spelling, &mut column, true);
+        if def.lines().any(|line| line.len() > COMPACT_WIDTH) {
             continue;
         }
         let mut calls: Vec<_> = args
@@ -97,11 +103,11 @@ mod tests {
             let mut part = C(vec![Tok::Comment(format!("function {i}"))]);
             let f = Name::Fn(i);
             let v = Name::Local(i);
+            part.push(c!("constexpr int {}(int {}) {{", f, v));
+            part.push("static_assert(1 == 1);".repeat(360).as_str());
             // The two numbers agree in the first definition alone.
             part.push(c!(
-                "constexpr int {}(int {}) {{ return {} * {} + {} + sizeof(\"x,y\"); }}",
-                f,
-                v,
+                "return {} * {} + {} + sizeof(\"x,y\"); }}",
                 v,
                 text(i + 1),
                 text(2 * i + 1)
@@ -128,16 +134,41 @@ mod tests {
             code.push(part);
         }
         let source = print(&code, Style::Compact, &s, &mut 0);
+        assert!(source.contains("\\\n "));
+        assert!(source.lines().all(|line| line.len() <= COMPACT_WIDTH));
         crate::cxx::build(source.as_bytes(), &["-std=c++17", "-x", "c++"]).unwrap();
     }
 
     #[test]
-    fn a_directive_or_oversize_definition_stays_out_of_macros() {
-        for fragment in ["#define x 1\n".to_string(), "x();".repeat(COMPACT_WIDTH)] {
-            let mut part = C(vec![Tok::Comment("f".to_string())]);
-            part.push(fragment.as_str());
-            let mut other = part.clone();
-            assert!(groups(&[&mut part, &mut other]).is_empty());
+    fn repeated_type_helpers_keep_their_own_type_arguments() {
+        let mut parts: Vec<_> = (0..4)
+            .map(|i| {
+                let ty = Name::Struct(i);
+                c!(
+                    "static {} cpl_clone(const {}& x); static void cpl_drop({}& x);",
+                    ty,
+                    ty,
+                    ty
+                )
+            })
+            .collect();
+        prepare(&mut parts.iter_mut().collect::<Vec<_>>(), Style::Compact);
+        assert!(matches!(parts[0].0.first(), Some(Tok::Pre(_))));
+        for (i, part) in parts.iter().enumerate() {
+            let args: Vec<_> = part
+                .0
+                .iter()
+                .filter(|t| matches!(t, Tok::Name(_)))
+                .collect();
+            assert_eq!(args, [&Tok::Name(Name::Struct(i))]);
         }
+    }
+
+    #[test]
+    fn a_directive_stays_out_of_macros() {
+        let mut part = C(vec![Tok::Comment("f".to_string())]);
+        part.push("#define x 1\n");
+        let mut other = part.clone();
+        assert!(groups(&[&mut part, &mut other]).is_empty());
     }
 }

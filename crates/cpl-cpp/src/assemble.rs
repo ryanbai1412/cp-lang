@@ -66,18 +66,24 @@ pub fn parts_with_stack(
     style: Style,
     stack: &cpl_ir::run::Stack,
 ) -> Vec<(String, String)> {
-    let mut out = sections(p, funcs, lines, stack);
-    let program: Vec<&C> = out.iter().map(|(_, c)| c).collect();
-    let runtime = glue::used(&runtime::pieces(limits), &program);
-    out.insert(0, ("runtime".to_string(), runtime));
-    let mut parts: Vec<_> = out.iter_mut().map(|(_, c)| c).collect();
+    // Keep each type and its helpers separate until repeated definitions
+    // have been factored. The size report still counts them all as types.
+    let (mut types, mut out) = sections(p, funcs, lines, stack);
+    let program: Vec<_> = types.iter().chain(out.iter().map(|(_, c)| c)).collect();
+    let mut runtime = glue::used(&runtime::pieces(limits), &program);
+    let mut parts: Vec<_> = std::iter::once(&mut runtime)
+        .chain(types.iter_mut())
+        .chain(out.iter_mut().map(|(_, c)| c))
+        .collect();
     let spelling = tokens::prepare(&mut parts, style);
     // The macros go after the headers, which must not see them, and before any use.
-    let runtime = &mut out[0].1 .0;
-    let heads = (runtime.iter())
+    let heads = (runtime.0.iter())
         .take_while(|t| matches!(t, Tok::Pre(_) | Tok::Nl))
         .count();
-    runtime.splice(heads..heads, spelling.defines().0);
+    runtime.0.splice(heads..heads, spelling.defines().0);
+    let types = C(types.into_iter().flat_map(|c| c.0).collect());
+    out.insert(0, ("types".to_string(), types));
+    out.insert(0, ("runtime".to_string(), runtime));
     let mut column = 0;
     (out.iter())
         .map(|(n, c)| (n.clone(), tokens::print(c, style, &spelling, &mut column)))
@@ -90,15 +96,16 @@ fn sections(
     funcs: &[Func<CTy>],
     lines: &[u32],
     stack: &cpl_ir::run::Stack,
-) -> Vec<(String, C)> {
+) -> (Vec<C>, Vec<(String, C)>) {
     let mut e = Emit::new(p, funcs, lines);
-    let mut types = C::default();
+    let mut decls = C::default();
     for t in &e.order {
-        stmt!(types, "struct {};", &e.names[t]);
+        stmt!(decls, "struct {};", &e.names[t]);
     }
+    let mut types = vec![decls];
     values::type_defs(&mut e, &mut types);
     values::glue(&mut e, &mut types);
-    let mut out = vec![("types".to_string(), types)];
+    let mut out = Vec::new();
     let mut s = C::default();
     for (i, t) in p.globals.iter().enumerate() {
         stmt!(s, "static {} {}{{}};", &e.names[t], Name::Global(i));
@@ -126,7 +133,7 @@ fn sections(
     );
     s.push(ENTRY);
     out.push(("main".to_string(), s));
-    out
+    (types, out)
 }
 
 const ENTRY: &str = r#"
