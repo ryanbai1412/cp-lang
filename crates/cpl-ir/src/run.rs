@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 mod calls;
+pub use calls::CallOrder;
 use calls::{chain, recursion};
 
 #[derive(Clone, Debug)]

@@ -34,7 +34,6 @@
 "crates/cpl-check/src/range.rs" = 1075
 "crates/cpl-check/src/stmt.rs" = 1750
 "crates/cpl-check/src/unify.rs" = 1350
-"crates/cpl-cpp/src/lib.rs" = 850
 "crates/cpl-driver/src/lib.rs" = 925
 "crates/cpl-driver/src/tests.rs" = 1050
 "crates/cpl-engine/src/compile.rs" = 1400
@@ -214,7 +213,7 @@
 "crates/cpl-check/src/top.rs" = 3
 "crates/cpl-check/src/unify.rs" = 22
 "crates/cpl-check/src/variants.rs" = 4
-"crates/cpl-cpp/src/lib.rs" = 18
+"crates/cpl-cpp/src/lib.rs" = 17
 "crates/cpl-db/src/db.rs" = 2
 "crates/cpl-driver/src/consts.rs" = 6
 "crates/cpl-driver/src/front/items.rs" = 2

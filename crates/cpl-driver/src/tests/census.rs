@@ -2,6 +2,21 @@
 
 use super::*;
 
+#[test]
+fn compact_cpp_only_declares_the_back_edge_of_mutual_recursion() {
+    let prototypes = |src: &str| {
+        let program = compile(src, &Roots::std(), false, None, Checks::NONE).expect("compiles");
+        let parts = program.cpp_parts();
+        let (_, text) = parts.iter().find(|(name, _)| name == "prototypes").unwrap();
+        text.matches(';').count()
+    };
+    let direct = "fn f(n: Int) -> Int = if n == 0: 0 else: f(n - 1)\nprint(f(2))\n";
+    let mutual = "fn f(n: Int) -> Int = if n == 0: 0 else: g(n - 1)\n\
+                  fn g(n: Int) -> Int = if n == 0: 1 else: f(n - 1)\nprint(f(2))\n";
+    assert_eq!(prototypes(direct), 0);
+    assert_eq!(prototypes(mutual), 1);
+}
+
 /// `cpl-dev code`'s counts name what each fn's optimized code costs. An explicit `.clone()`
 /// adds a heap copy to the fn that calls it; the same program without it has one fewer. An
 /// index is a bounds check in the fn that reads the cell, and a list's storage is made where

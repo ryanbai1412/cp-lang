@@ -78,13 +78,15 @@ fn sections(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
         stmt!(s, "static {} {}{{}};", &e.names[t], Name::Global(i));
     }
     let stack = cpl_ir::run::Stack::new(p, *limits);
-    e.tail = regions::tail_lenders(funcs, &stack, &e.recursive);
+    e.tail = regions::tail_lenders(funcs, &stack, &e.calls.recursive);
     out.push(("globals".to_string(), std::mem::take(&mut s)));
-    for (i, f) in funcs.iter().enumerate() {
-        stmt!(s, "{};", e.sig(i, f, !stack.checked(i)));
+    // A definition doubles as its declaration. Only calls back up a cycle need a prototype.
+    for &i in &e.calls.forward {
+        stmt!(s, "{};", e.sig(i, &funcs[i], !stack.checked(i)));
     }
     out.push(("prototypes".to_string(), std::mem::take(&mut s)));
-    for (i, f) in funcs.iter().enumerate() {
+    for &i in &e.calls.postorder {
+        let f = &funcs[i];
         out.push((format!("fn {}", f.name), e.func(i, f, &stack)));
     }
     // Spec 9.6: the run's `Limits::stack` runs out as `run::Stack` counts it. `main` runs on a

@@ -46,8 +46,8 @@ enum Inner {
 struct Emit<'a> {
     p: &'a Program,
     funcs: &'a [Func<CTy>],
-    /// Generators and lenders that can reach themselves.
-    recursive: Vec<bool>,
+    /// The order of function definitions and which generators can reach themselves.
+    calls: cpl_ir::run::CallOrder,
     /// Lenders that return the cell they lend (`tail_lenders`).
     tail: Vec<bool>,
     names: BTreeMap<CTy, C>,
@@ -77,7 +77,7 @@ impl<'a> Emit<'a> {
         let mut e = Emit {
             p,
             funcs,
-            recursive: recursive_regions(funcs),
+            calls: cpl_ir::run::CallOrder::new(p, funcs),
             tail: Vec::new(),
             names: BTreeMap::new(),
             order: Vec::new(),
@@ -329,7 +329,8 @@ impl Emit<'_> {
         if self.tail[i] {
             return c!("{} {}& {}({})", head, t, name, joined(&ps, ","));
         }
-        if self.recursive[i] {
+        // Recursing with a templated callback would instantiate a new type at each level.
+        if self.calls.recursive[i] {
             let by = if matches!(hands, Hands::Cell | Hands::Steered) {
                 "&"
             } else {
@@ -733,61 +734,6 @@ impl Emit<'_> {
             }
         }
     }
-}
-
-/// A generator or lender that can call itself cannot take the caller's code as a template
-/// parameter: each level would be a new type. Those take it as two words.
-fn recursive_regions(funcs: &[Func<CTy>]) -> Vec<bool> {
-    fn edges(b: &[Stmt<CTy>], out: &mut Vec<usize>) {
-        fn ex(e: &Expr<CTy>, out: &mut Vec<usize>) {
-            if let EK::Call(Target::Inst(j), _, _) = &e.kind {
-                out.push(*j);
-            }
-        }
-        for s in b {
-            match s {
-                Stmt::Let(_, e) | Stmt::Assign(_, e) | Stmt::Expr(e) => ex(e, out),
-                Stmt::If(_, a, b2) | Stmt::Loop(a, b2, _) => {
-                    edges(a, out);
-                    edges(b2, out);
-                }
-                Stmt::Switch(_, arms) => arms.iter().for_each(|a| edges(a, out)),
-                Stmt::Region { target, body, .. } => {
-                    if let Target::Inst(j) = target {
-                        out.push(*j);
-                    }
-                    edges(body, out);
-                }
-                _ => {}
-            }
-        }
-    }
-    let graph: Vec<Vec<usize>> = funcs
-        .iter()
-        .map(|f| {
-            let mut out = Vec::new();
-            edges(&f.body, &mut out);
-            out
-        })
-        .collect();
-    (0..funcs.len())
-        .map(|i| {
-            if funcs[i].region.is_none() {
-                return false;
-            }
-            let mut seen = vec![false; funcs.len()];
-            let mut stack = graph[i].clone();
-            while let Some(j) = stack.pop() {
-                if j == i {
-                    return true;
-                }
-                if !std::mem::replace(&mut seen[j], true) {
-                    stack.extend(graph[j].iter().copied());
-                }
-            }
-            false
-        })
-        .collect()
 }
 
 /// The runtime's host glue: what a run needs of its host and the engine has no meaning for (the
