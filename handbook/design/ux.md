@@ -7,35 +7,66 @@
 | Status | Target design, draft for Ryan's review (2026-12-31): the best UX we can find, from first principles and prior art; each spec ends with its gap from today |
 | Describes | every surface a learner or contestant touches in the browser and editors: `web/`, `crates/cpl-lsp` presentation, `editors/` |
 
-The journeys (`handbook/product/journeys.md`) say which moments matter; they don't say what a
-good hover, search result or reference entry looks like. Without that, each surface drifts on
-its own: one hover in polish pass 2 showed `Paths.dist: [T0]?T1`, the whole `Paths` doc for one
-field, `back` linked to an unrelated page, and code with no colour. This document maps every
-surface, and `ux/` holds one short spec per surface that says what it is for and how it looks.
+The journeys (`handbook/product/journeys.md`) say which moments matter. They do not say what a
+good hover, search result or reference entry looks like, and without that each surface drifts
+on its own. This document maps every surface, states the ideas they all share, and points to
+one spec per surface in `ux/`. The specs describe the target, not today's site.
 
 ## What good looks like
 
-A contestant meets one item, say `dijkstra`, in five places: search, its reference entry,
-hover, completion and an error. Each answers the question they brought there, in the same
-words and order: what it is, how to call it, what it costs, what can go wrong. Code is coloured
-as the editor colours it, every std name is a link, math reads as math, and nothing shows the
-compiler's internals (`T0`, `g.impl`, module paths). A learner who knows C++ or Python never
-needs to know our name for a thing to find it.
+A Codeforces 1700 who writes C++ tries CP Lang on a Sunday. They never read a manual. The home
+page shows a real solution beside its C++; the tour has them running code in a minute. When
+they type `lower_bound`, completion offers `first_ge` and tells them why. When they point at
+`dijkstra`, a card shows how to call it, what comes back and how to read it, what it costs,
+and which neighbour handles negative weights. When they print an optional, the error says
+what is true of their value and fixes it with one key. When they run, their samples pass or
+show a diff. Everything they see about one item (search row, completion row, hover card,
+signature strip, reference entry, error) says the same thing in the same words, because it
+is the same content cut to fit. An hour later they submit a real problem.
+
+## The ideas every surface shares
+
+1. **One content model, many cuts.** What we know about an item is a fixed list of parts
+   (`ux/docs-reference.md`: summary, short, signature, parameters, returns, examples, cost,
+   empty/ties, traps, related, elsewhere). A surface shows a cut of it; nothing is authored
+   per surface. So most UX work here is *writing those parts for std* under a lint.
+2. **Layered: glance, scan, study.** Each surface answers in its first line or row, organises
+   the rest under fixed labels, and puts the full depth one click away. Verbose is fine;
+   unorganised is not.
+3. **About this use.** Wherever the checker knows more (solved types, arguments passed, where
+   a value came from, whether a trap can apply), the surface shows the item as used here.
+4. **Their words in, our words out.** C++, Python, algorithm and task vocabulary is accepted
+   everywhere from one table (`ux/docs-idioms.md`), and every answer teaches our name.
+5. **Costs are visible at the point of choice.** Every member shows what reading or calling
+   it costs: "field · O(1)", a method's cost, a named copy. A computed property never passes
+   for a field.
+6. **Every dead end has a way out.** An error offers a fix; a search miss offers the nearest
+   thing; a hover links to related tools; a failed test shows the diff.
+7. **Docs come to the code.** Help appears beside the program (cards, side panel), and the
+   program is never navigated away from or lost.
+8. **Familiar hands.** Keys and editor behaviour match VS Code by default, and the user's own
+   setup (keymap, font, how much the editor talks) is honoured everywhere.
+9. **Same look everywhere.** Code is coloured by the one grammar; types are written as the
+   program writes them (never `T0`, module paths or internals); std names are links (an
+   item's own member never links elsewhere); math is rendered; fixed section labels.
+10. **Checked, not hoped.** Every rule in a spec names its check. Whole-surface sweeps
+    (every std name hovered, every alias searched and completed) beat single cases.
 
 ## How it works
 
-1. **Journeys rank surfaces.** A surface on a contest-time path (hover, completion, errors,
-   search) is polished before one a learner meets once.
-2. **One spec per surface** (`ux/*.md`): the questions a user brings, content order, formatting,
-   states (loading, empty, error, phone), one good and one bad example, and its rules.
-3. **Shared presentation.** An item's content order is defined once, by the reference entry
-   (site/R4); hover, completion and search results are cuts of it, never a second layout.
-4. **Rules become checklist rows with checks.** Each spec's rules join
-   `handbook/guidelines/site-checklist.md` (or `editor-checklist`, rows `ed/R*`, when the editor
-   rules outgrow it) with a browser test, a lint or a golden. A rule with no check is marked
-   `review`.
-5. **Polish passes test the specs** (`research/polish/PROTOCOL.md`). A finding either fixes the
-   code or changes the spec; a new kind of finding adds a rule.
+1. **Journeys rank surfaces.** Contest-time surfaces (completion, hover, errors, run, search)
+   come before ones a learner meets once.
+2. **One spec per surface** in `ux/`, all in the same shape: what good looks like (a story),
+   who arrives and what they are asking, principles, anatomy (layout, colour, line breaks),
+   worked examples for every kind of case, behaviour (keys and clicks), states (loading,
+   broken, narrow), where each part comes from, rules with checks, prior art, open questions,
+   and the gap from today.
+3. **Rules become checklist rows.** Each spec's rules join
+   `handbook/guidelines/site-checklist.md` (docs and site) or a new editor checklist as they
+   are built, each with its test. The spec keeps the reasoning; the checklist is the gate.
+4. **Polish passes test the specs** (`research/polish/PROTOCOL.md`): a cold walk either finds
+   the site failing a spec (fix the site) or a spec failing a user (change the spec).
+5. **The gap lists are the work list.** Ordered by journey, they become the next passes.
 
 ---
 
@@ -43,41 +74,66 @@ needs to know our name for a thing to find it.
 
 ## Surface map
 
-| Surface | Spec | Journey | Main checks today |
+| Surface | Spec | Question it answers | Journeys |
 |---|---|---|---|
-| Hover | `ux/editor-hover.md` | J2, J5 | `web/tests/intelligence.mjs`, `crates/cpl-api` hover tests |
-| Completion and auto-import | `ux/editor-completion.md` | J5 | `web/tests/intelligence.mjs`, `cpl-lsp` transcripts |
-| Signature help | `ux/editor-signature.md` | J5 | `crates/cpl-api` signature tests |
-| Diagnostics and quick fixes | `ux/editor-diagnostics.md` | J5, J7 | conformance cases, `handbook/guidelines/errors-checklist.md` |
-| Editing keys, Find, Format | `ux/editor-editing.md` | J5 | `web/tests/editor-parity.mjs` (site/R23) |
-| Run, input, output, C++, Share | `ux/editor-run.md` | J6, J9 | `web/tests/*` browser suites |
-| Search | `ux/docs-search.md` | J2, J5 | `web/tests/search-quality.mjs`, `search-tasks.mjs` (site/R18) |
-| Reference entry and module page | `ux/docs-reference.md` | J2, J5 | `web/scripts/gen-ref.mjs` (site/R4, R22, R24-R26) |
-| Guides, Learn, recipes, practice | `ux/docs-learn.md` | J2 | `web/scripts/gate.mjs` (site/R1, R19) |
-| C++/Python idiom table | `ux/docs-idioms.md` | J2 | `search-quality.mjs` alias queries |
-| Settings: keymap, theme, font, editor options, everywhere | `ux/site-settings.md` | all | none yet |
-| Site shell: navigation, loading, theme, phone | `ux/site-shell.md` | all | site/R7, R11, R14, R17 |
+| Hover | `ux/editor-hover.md` | what is this, how do I use it, what do I get back | J2, J5 |
+| Completion and auto-import | `ux/editor-completion.md` | what can I write here; what is our name for it | J5 |
+| Signature help | `ux/editor-signature.md` | what goes in this argument | J5 |
+| Diagnostics and quick fixes | `ux/editor-diagnostics.md` | what's wrong, in my terms, and what do I write | J5, J7 |
+| Editing: keys, Find, Format, navigation | `ux/editor-editing.md` | do my hands still work | J5 |
+| Run, tests, output, C++, Share | `ux/editor-run.md` | is it right on the samples; what do I submit | J6, J9 |
+| Settings | `ux/site-settings.md` | can I make this mine | all |
+| Search | `ux/docs-search.md` | where is the thing I need, in my words | J2, J5 |
+| Reference: entry, type, trait, module | `ux/docs-reference.md` | exactly how does this work | J2, J5 |
+| Learn: tour, chapters, guides, recipes, practice | `ux/docs-learn.md` | how do I become productive | J1-J3 |
+| Idiom table | `ux/docs-idioms.md` | what is CP Lang's word for what I know | J2 |
+| Site shell: home, navigation, loading, themes, phone | `ux/site-shell.md` | where am I, where next | all |
 
-## Shared rules
+The VS Code extension shows the same hover, completion, signature and diagnostics content;
+where it cannot lay out a card, it shows the same parts in the same order as markdown.
 
-- **One item, one shape.** Summary, example, signature, facts (cost, empty, traps), See also, in
-  that order everywhere; a surface shows a prefix of it.
-- **Types as written.** `?Int`, `[n]T`, `(A, B)`, a generic's declared name (`V`); never `T0`,
-  `_3`, `std.optional.Optional`, `g.impl`.
-- **Code is coloured** by the editor's grammar (`cpHighlight`) wherever it appears.
-- **Std names link** to their entry (site/R24); a name that is the item's own field or method
-  stays code or links within the item, never to another module's same-named item.
-- **Access cost is visible.** Wherever a member appears (completion row, hover, reference
-  entry, search result), it says what reading it costs: "field · O(1)" for a stored field,
-  the method's `cost:` for a call ("`path(t)` · O(path length)", "`tight(g)` · O(n + m)"),
-  and a copy or allocation is named ("copies: O(n)"). A member read without parentheses that
-  does work (a computed property) is marked as one, so it never passes for a field. Costs come
-  from the std `cost:` fact; a member without one is a site/R26 gap.
-- **Math reads as math** (KaTeX where HTML renders; plain `O(n log n)` in plain text); raw TeX
-  never shows.
-- **No dead ends.** Every surface links on: hover to its entry, an error to its explanation, a
-  search miss to the idiom table.
+## What the specs ask of std docs
+
+The largest shared gap is content. These parts do not exist yet in std's doc format and are
+needed by several surfaces at once:
+
+| New part | Used by |
+|---|---|
+| a line per parameter (meaning + example value) | hover, signature help, reference |
+| `short:` (≤ 6 words) | completion rows, search rows, module indexes |
+| `see:` with reasons | hover Related, reference Related, search |
+| field docs | hover, completion, reference |
+| multi-line examples with why-comments | hover, reference, Learn |
+| variables named beside a cost | hover, reference |
+| a plain-words phrase per trait used as a bound | errors, signature help, reference |
+| "main members" order on a type | hover Returns, completion groups, reference |
+| syntax cards (operators, keywords, annotations) | hover, search, reference |
+| "when to pick it" on each fix | diagnostics |
+
+## Decisions these specs need from Ryan
+
+Each spec ends with its own open questions. The ones that change scope most:
+
+1. Playground: test cases with expected output as the default panel (`editor-run.md`).
+2. Docs open in a side panel beside the editor (`site-shell.md`, `editor-hover.md`).
+3. Anonymous usage logging for search misses and error-to-fix rate (`docs-search.md`,
+   `editor-diagnostics.md`).
+4. In-browser graded practice with saved progress (`docs-learn.md`).
+5. Type search (`docs-search.md`).
+6. Should `print` of an optional just work (`editor-diagnostics.md`; a language decision).
+
+## Suggested build order
+
+1. Std doc format: parameter lines, `short:`, `see:`, field docs; lint and gaps list.
+2. Hover card and completion rows (they share the card and the new parts).
+3. Diagnostics: situation-first wording for the top codes, fixes with "when", the error card.
+4. Playground test cases and diff.
+5. Search result rows and remaining categories.
+6. Reference layout changes (parameters, returns, related, module "pick by problem").
+7. Settings and the parity table's remaining rows.
+8. Learn: tour, side-by-sides, grading, progress.
 
 ## Changes
 
-- 2026-12-31: written after the polish-pass-2 hover findings; Ryan asked for surface specs.
+- 2026-12-31: written after the polish-pass-2 hover findings; rewritten the same day in
+  depth after Ryan's review ("we can think way deeper about the user experiences").
