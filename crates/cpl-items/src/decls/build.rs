@@ -31,7 +31,8 @@ pub(super) struct SigCx<'a> {
 impl Decls {
     /// Collect's fold of fn `id`'s item-local results into the scope's tables: its row, its marks, its
     /// shapes, its place among the tests, its errors and the top-level ranges its types name.
-    pub(super) fn absorb_fn(&mut self, id: FnId, mut out: FnOut) {
+    pub(super) fn absorb_fn(&mut self, mut out: FnOut) {
+        let id = out.id;
         if out.rejected {
             self.rejected_bodies.insert(id);
         }
@@ -170,6 +171,70 @@ impl Decls {
     }
 }
 
+/// One item's builder state, read-only over the scope: the names it interns, the next fn row
+/// and domain slot it takes, and the fresh domains it made with how each is shown
+/// (items.md 7(n)). Until an item is built whole, its counts start where the scope's tables
+/// stand.
+pub(super) struct ItemOut<'a> {
+    pub item: ItemId,
+    pub syms: Added<'a>,
+    pub fns: u32,
+    pub doms: u32,
+    pub made: Vec<(u32, String)>,
+}
+
+/// What an [`ItemOut`] leaves for the scope's tables.
+pub(super) struct ItemMade {
+    syms: crate::sym::Syms,
+    doms: u32,
+    made: Vec<(u32, String)>,
+}
+
+impl ItemOut<'_> {
+    /// A fresh domain of the item in its next slot, shown as `shown`.
+    pub fn fresh_dom(&mut self, shown: String) -> cpl_ty::ty::Ty {
+        let nth = self.reserve_doms(1);
+        self.made.push((nth, shown));
+        cpl_ty::ty::Ty::Dom(cpl_ty::ty::DomId {
+            item: self.item.clone(),
+            body: None,
+            nth,
+        })
+    }
+    /// The next `n` domain slots, by the first.
+    pub fn reserve_doms(&mut self, n: u32) -> u32 {
+        self.doms += n;
+        self.doms - n
+    }
+    pub fn into_made(self) -> ItemMade {
+        ItemMade {
+            syms: self.syms.into_added(),
+            doms: self.doms,
+            made: self.made,
+        }
+    }
+}
+
+impl Decls {
+    pub(super) fn item_out(&self, item: &ItemId) -> ItemOut<'_> {
+        ItemOut {
+            item: item.clone(),
+            syms: Added::over(&self.syms),
+            fns: self.item_fns.get(item).map_or(0, |fns| fns.len() as u32),
+            doms: self.dom_made.get(item).copied().unwrap_or(0),
+            made: Vec::new(),
+        }
+    }
+    /// Collect's fold of an item's [`ItemMade`] into the scope's tables.
+    pub(super) fn absorb_item(&mut self, item: &ItemId, m: ItemMade) {
+        self.syms.join(&m.syms);
+        self.dom_made.insert(item.clone(), m.doms);
+        for (nth, shown) in m.made {
+            self.fresh_dom_at(item, nth, shown);
+        }
+    }
+}
+
 /// A fn's bound heads with the traits its `..rest` parameters' records take (R06.1.5), its
 /// read-only `[K]T` templates (R07.5.11) and the hidden parameters (R08.4.1) they add.
 pub(super) struct FnHeads {
@@ -182,7 +247,7 @@ pub(super) struct FnHeads {
 /// name means in its module `names`.
 pub(super) fn fn_heads(
     cx: SigCx,
-    syms: &mut Added,
+    io: &mut ItemOut,
     (names, named): (&View, &dyn Fn(Sym) -> Option<Named>),
     f: &FnForm,
     from_sig: bool,
@@ -207,6 +272,7 @@ pub(super) fn fn_heads(
             rest_traits.push(((r, form), (tr, j)));
         }
     }
+    let syms = &mut io.syms;
     let tpls = super::indexed::params(cx, syms, f, from_sig, generics, &mut heads);
     let hidden = super::hidden::hidden_params(cx, syms, &heads, generics);
     FnHeads {
@@ -371,6 +437,7 @@ pub(super) fn intrinsic(
 /// What building a fn leaves beside its row for the scope to fold: the item-local part of
 /// its signature (items.md 7(n)).
 pub(super) struct FnOut {
+    pub id: FnId,
     pub decl: super::FnDecl,
     /// Its body is not checked: an intrinsic's that is declared wrong.
     pub rejected: bool,

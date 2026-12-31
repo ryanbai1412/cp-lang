@@ -938,7 +938,7 @@ fn layer(
                     }
                 },
                 (Form::Fn(f), _) => {
-                    let fid = add_fn(&mut d, mid, item.clone(), f, FREE);
+                    let fid = push_fn(&mut d, mid, item.clone(), f, FREE);
                     let name = d.text(f.name).to_string();
                     let before = own[mi].insert(name.clone(), Named::Fn(fid));
                     Arc::make_mut(&mut d.views[mi]).insert(f.name, Named::Fn(fid));

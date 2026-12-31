@@ -25,6 +25,7 @@ pub mod attr_rules;
 pub(crate) use attr_rules::form_role;
 mod bounds;
 mod build;
+use build::{FnOut, ItemOut};
 mod collect;
 mod decl_tables;
 pub use decl_tables::DeclTables;
@@ -1322,53 +1323,63 @@ fn trait_typed(
     out
 }
 
-fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: Within) -> FnId {
+/// Fn form `f` of `item` built, then folded into the scope's tables.
+fn push_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: Within) -> FnId {
+    let mut io = d.item_out(&item);
+    let out = add_fn(d, &mut io, m, f, within);
+    let made = io.into_made();
+    d.absorb_item(&item, made);
+    let fid = out.id;
+    d.absorb_fn(out);
+    fid
+}
+
+/// Fn form `f` of `item`, built reading the scope only: its id and what it adds (items.md 7(n)).
+fn add_fn(d: &Decls, io: &mut ItemOut, m: ModId, f: &forms::FnForm, w: Within) -> FnOut {
     use crate::attrs::{DeclKind, Decorator};
     use forms::{BodyForm, TyForm};
-    let fid: FnId = d.fns.next_id(&item);
+    let item = io.item.clone();
+    let fid: FnId = d.fns.key_id(&item, io.fns);
     let Within {
         owner,
         generics: outer,
         sets: outer_sets,
         self_ty: outer_self,
         sig,
-    } = within;
+    } = w;
     let names = d.views[m.0].clone();
     let doms: HashMap<Sym, Ty> = d.doms_in(m);
     let named = |n: Sym| names.get(&n).copied().filter(|_| !doms.contains_key(&n)); // R11.2.3
-    let desugared = d.with_added(|_, s| trait_typed(f, outer, &named, s));
+    let desugared = trait_typed(f, outer, &named, &mut io.syms);
     let f = desugared.as_ref().unwrap_or(f);
-    let fname = d.syms.text(f.name).to_string();
+    let fname = io.syms.text(f.name).to_string();
     let mut generics = [outer, &f.generics[..]].concat();
     let declared = generics.len();
+    let from_sig = sig.is_some();
     let build::FnHeads {
         rest_traits,
         tpls,
         hidden,
-    } = d.with_added(|cx, s| {
-        build::fn_heads(cx, s, (&names, &named), f, sig.is_some(), &mut generics)
-    });
+    } = build::fn_heads(d.cx(), io, (&names, &named), f, from_sig, &mut generics);
     let jag_in: Vec<(String, Option<cpl_syntax::ast::Type>)> = (f.params.iter())
         .map(|p| {
             let t = match &p.ty {
                 Some(TyForm::Written(t)) => Some(t.clone()),
                 _ => None,
             };
-            (d.syms.text(p.name).to_string(), t)
+            (io.syms.text(p.name).to_string(), t)
         })
         .collect();
     let jag = crate::synth::jagged(&jag_in);
-    let self_name = outer_self
-        .is_some()
-        .then(|| d.with_added(|_, s| s.intern("Self")));
-    let self_word = d.with_added(|_, s| s.intern("self"));
-    let (binders, fresh) = result::fresh_doms(d, &item, f, &fname);
+    let self_name = outer_self.is_some().then(|| io.syms.intern("Self"));
+    let self_word = io.syms.intern("self");
+    let (binders, fresh) = result::fresh_doms(io, f, &fname);
     let (rows, top_ranges, seen) = Default::default();
     let mut cx = TyCx {
         axes: None,
         names: &tyconv::Offering(&named, || tyconv::Scope::every(&*names)),
-        env: &*d,
-        syms: &d.syms,
+        env: d,
+        syms: &io.syms,
         item: item.clone(),
         generics: &generics,
         outer: &generics,
@@ -1422,7 +1433,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             (_, _, Some(((lo, hi), _))) => Ty::Range(*lo, *hi),
             (Some(t), tr, None) => {
                 let w = shapes::param_ty(&mut cx, t, &mut errors);
-                let what = || format!("`{fname}`'s parameter `{}`", d.syms.text(p.name));
+                let what = || format!("`{fname}`'s parameter `{}`", io.syms.text(p.name));
                 restate::ty(
                     w,
                     tr.as_ref(),
@@ -1433,18 +1444,18 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
                 )
             }
             (None, Some(t), None) => {
-                let what = format!("`{fname}`'s parameter `{}`", d.syms.text(p.name));
+                let what = format!("`{fname}`'s parameter `{}`", io.syms.text(p.name));
                 trait_impl::left_to_trait(t, declared, item.at(p.name_span), &what, &mut errors)
             }
             (None, None, None) => {
-                let m = trait_impl::untyped(item.at(p.name_span), d.syms.text(p.name));
+                let m = trait_impl::untyped(item.at(p.name_span), io.syms.text(p.name));
                 tyconv::said_ty(&item, &mut errors, m)
             }
         };
         param_syms.push(p.name);
         params.push(Param {
-            name: d.syms.text(p.name).to_string(),
-            label: d.syms.text(p.label).to_string(),
+            name: io.syms.text(p.name).to_string(),
+            label: io.syms.text(p.label).to_string(),
             ty,
             mutable: p.mutable,
             owned: p.owned || shapes::opt_mut(&p.ty),
@@ -1535,7 +1546,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             };
             let receiver = (self_mode != SelfMode::None).then_some(self_name);
             let lint_params = (receiver.into_iter().chain(param_syms.iter().copied()))
-                .map(|p| d.syms.text(p).to_string())
+                .map(|p| io.syms.text(p).to_string())
                 .collect();
             let lf = attr_rules::LintedFn {
                 name: &fname,
@@ -1556,33 +1567,30 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     let same_keys = has(Decorator::SameKeys);
     let words = |a: Decorator| decorated::words(&f.attrs, a);
     let missing_defaults = getter && params.iter().any(|p| p.default.is_none());
-    let marks = d.with_added(|_, s| {
-        let fn_at = (f, &item);
-        build::fn_marks(
-            s,
-            fn_at,
-            (owner, self_mode),
-            missing_defaults,
-            &binders,
-            &mut errors,
-        )
-    });
+    let marks = build::fn_marks(
+        &mut io.syms,
+        (f, &item),
+        (owner, self_mode),
+        missing_defaults,
+        &binders,
+        &mut errors,
+    );
     let receiver = self_ty.as_ref().filter(|_| self_mode != SelfMode::None);
     let built = build::intrinsic(f, &item, &fname, receiver, &params, &ret);
     let intrinsic = built.known;
     let on_destructure = result::on_destructure(&item, f, &ret, &region, &mut errors);
-    let at = d.item_fns.get(&item).map_or(0, |fns| fns.len() as u32);
+    let at = io.fns;
     let body = f.body.kind();
     let decl = FnDecl {
         type_names: seen.take(),
         made: (0, 0),
-        holes_from: d.reserve_doms(&item, domains::hole_slots(&ret)),
+        holes_from: io.reserve_doms(domains::hole_slots(&ret)),
         at,
         name: fname.clone(),
         owner,
         self_mode,
         self_owned,
-        self_name: d.syms.text(self_name).to_string(),
+        self_name: io.syms.text(self_name).to_string(),
         self_ty,
         value_params: value_params::positions(&f.value_params, &generics),
         generics,
@@ -1593,14 +1601,18 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
         params,
         labels: (f.params.iter())
             .filter(|p| p.named_only)
-            .map(|p| d.syms.text(p.label).to_string())
+            .map(|p| io.syms.text(p.label).to_string())
             .collect(),
         ret,
         n_sets,
         n_ret_sets,
         region,
         lends,
-        uses: f.uses.iter().map(|n| d.syms.text(*n).to_string()).collect(),
+        uses: f
+            .uses
+            .iter()
+            .map(|n| io.syms.text(*n).to_string())
+            .collect(),
         body,
         intrinsic,
         fast: words(Decorator::Fast).into_iter().next(),
@@ -1617,7 +1629,8 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
         shape: Default::default(),
     };
     // A method marked `@test` is no test: `cpl test` runs free fns only.
-    let out = build::FnOut {
+    let out = FnOut {
+        id: fid,
         decl,
         rejected: built.rejected,
         misdeclared: built.misdeclared,
@@ -1627,8 +1640,8 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
         interactor: owner.is_none() && has(Decorator::Interactor),
         top_ranges: top_ranges.into_inner(),
     };
-    d.absorb_fn(fid, out);
-    fid
+    io.fns += 1;
+    out
 }
 
 /// Whose left-out trait arguments a run of hidden parameters stands for.

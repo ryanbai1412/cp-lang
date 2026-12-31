@@ -114,17 +114,12 @@ pub(super) fn receiver_lent(f: &FnForm) -> Option<Vec<usize>> {
 /// `-> (domain C, [C]T)`: each `domain C` is a domain of its own, which the result names. The
 /// binders, and each one's name with its domain.
 pub(super) type FreshDoms = (Vec<(usize, String)>, Vec<(Sym, Ty)>);
-pub(super) fn fresh_doms(
-    d: &mut super::Decls,
-    item: &ItemId,
-    f: &FnForm,
-    fname: &str,
-) -> FreshDoms {
+pub(super) fn fresh_doms(io: &mut super::build::ItemOut, f: &FnForm, fname: &str) -> FreshDoms {
     let binders = super::forms::fresh_binders(f.ret.as_ref());
     let mut named = Vec::new();
     for (_, c) in &binders {
-        let t = d.fresh_dom(item, format!("{fname}.{c}"));
-        named.push((d.syms.intern(c), t));
+        let t = io.fresh_dom(format!("{fname}.{c}"));
+        named.push((io.syms.intern(c), t));
     }
     (binders, named)
 }

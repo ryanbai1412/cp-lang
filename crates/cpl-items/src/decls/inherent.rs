@@ -1,6 +1,6 @@
 //! Inherent impls: `impl T:` blocks, whose fns are methods of `T` (R08.1.3).
 use super::forms::{ImplForm, TyForm};
-use super::{add_fn, unnamed, Decls, ModId, Owner, StructId, Within};
+use super::{push_fn, unnamed, Decls, ModId, Owner, StructId, Within};
 use crate::decls::TypeName;
 use crate::sym::Sym;
 use crate::ty::*;
@@ -76,7 +76,7 @@ pub(super) fn inherent_impl(d: &mut Decls, mid: ModId, item: ItemId, t: StructId
             self_ty: Some(self_ty.clone()),
             sig: None,
         };
-        let fid = add_fn(d, mid, item.clone(), &f, within);
+        let fid = push_fn(d, mid, item.clone(), &f, within);
         if d.structs[t].methods.insert(f.name, fid).is_some() {
             let msg = format!(
                 "`{}` is already a method of `{}`",
@@ -114,7 +114,7 @@ fn shaped_impl(d: &mut Decls, mid: ModId, item: ItemId, t: StructId, form: &Impl
             self_ty: None,
             sig: None,
         };
-        let fid = add_fn(d, mid, item.clone(), &f, within);
+        let fid = push_fn(d, mid, item.clone(), &f, within);
         d.structs[t].shaped.entry(f.name).or_default().push(fid);
     }
 }

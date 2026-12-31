@@ -209,7 +209,7 @@ pub(super) fn struct_body(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId
             self_ty: Some(self_ty.clone()),
             sig: None,
         };
-        let fid = add_fn(d, mid, item.clone(), &f, within);
+        let fid = push_fn(d, mid, item.clone(), &f, within);
         match methods.get(&f.name) {
             Some(&first) => _ = d.join_overloads(first, fid, item, f.span),
             None => _ = methods.insert(f.name, fid),
@@ -223,7 +223,7 @@ pub(super) fn struct_body(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId
             self_ty: Some(self_ty.clone()),
             sig: None,
         };
-        let fid = add_fn(d, mid, item.clone(), l, within);
+        let fid = push_fn(d, mid, item.clone(), l, within);
         d.structs[id].laws.push((l.name, fid));
     }
     let ctor = d.member(&methods, cpl_syntax::grammar::CONSTRUCTOR);
@@ -346,7 +346,7 @@ pub(super) fn trait_body(d: &mut Decls, mid: ModId, item: &ItemId, id: TraitId, 
             self_ty: Some(Ty::Param(0)),
             sig: None,
         };
-        let fid = add_fn(d, mid, item.clone(), m, within);
+        let fid = push_fn(d, mid, item.clone(), m, within);
         // `= self` types only where `Self` is the member's type, so it is each such impl's own
         // body, not one the trait checks for every `Self` (decision 714).
         if !laws && crate::synth::is_self_value(&m.body) {

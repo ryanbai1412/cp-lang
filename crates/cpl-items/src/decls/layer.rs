@@ -273,6 +273,18 @@ impl<I: Numbered, T> Keyed<I, T> {
             at: self.ats.get(item).copied().unwrap_or(0),
         }
     }
+    /// The id row `at` of `item` has, pushed or not: its key's number.
+    pub fn key_id(&self, item: &ItemId, at: u32) -> I {
+        let k = ItemKey {
+            item: item.clone(),
+            at,
+        };
+        I::of(
+            self.ids
+                .get(&k)
+                .unwrap_or_else(|| ItemNo::of_key(self.ids.salt(), &k)),
+        )
+    }
     /// The id the next row `item` writes will have once pushed.
     pub fn next_id(&mut self, item: &ItemId) -> I {
         let k = self.next_key(item);

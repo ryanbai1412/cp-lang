@@ -482,7 +482,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
             self_ty: Some(for_.clone()),
             sig,
         };
-        let fid = add_fn(d, mid, item.clone(), m, within);
+        let fid = push_fn(d, mid, item.clone(), m, within);
         // The impl's parameters come first in each method's, with its bounds.
         d.fns[fid].bounds.extend(fn_bounds.iter().cloned());
         d.fns[fid].implied.extend(implied.iter().cloned());
