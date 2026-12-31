@@ -26,6 +26,12 @@ junit = { path = "junit.xml" }
 filter = 'binary_id(cpl-cases-bin::programs) & test(=every_case_has_its_recorded_status)'
 slow-timeout = { period = "60s", terminate-after = 12 }
 
+# Every case's diagnostics checked through the editor, one session per case: 345-496 s on a
+# dev VM across 12 land runs on 12-30, past the 5-min cap once land ran it in the gate profile. Its time comes from cold debug checks of std (dev-loop frictions 1b).
+[[profile.gate.overrides]]
+filter = 'binary_id(cpl-cases-bin::diag_spans)'
+slow-timeout = { period = "60s", terminate-after = 10 }
+
 # scripts/test-times.py --write: every test's time, for the tools lane's
 # tests-over-30-s record (research/perf/tools-test-times.json).
 [profile.times]
