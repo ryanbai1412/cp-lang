@@ -21,7 +21,7 @@
 > {"jsonrpc":"2.0","id":4,"method":"cpl/run","params":{"textDocument":{"uri":"untitled:a"},"stdin":""}}
 < []
 < []
-< [{"id":4,"jsonrpc":"2.0","result":{"kind":"ran","status":"trap","stderr":"trap: R0101: line 2: key outside the sequence\n","stdout":"","stdoutLossy":false,"steps":2,"trap":{"code":"R0101","location":{"range":{"end":{"character":10,"line":1},"start":{"character":6,"line":1}},"uri":"untitled:a"},"message":"key outside the sequence"},"truncated":false}}]
+< [{"id":4,"jsonrpc":"2.0","result":{"kind":"ran","status":"trap","stderr":"trap: R0101: line 2: key outside the sequence\nnote: locals: a = 1 2\n","stdout":"","stdoutLossy":false,"steps":2,"trap":{"code":"R0101","location":{"range":{"end":{"character":10,"line":1},"start":{"character":6,"line":1}},"uri":"untitled:a"},"message":"key outside the sequence"},"truncated":false}}]
 < [{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"diagnostics":[],"uri":"untitled:a","version":3}}]
 > {"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"untitled:a","version":4},"contentChanges":[{"text":"var i = 0\nwhile true:\n    i += 1\n"}]}}
 < []
