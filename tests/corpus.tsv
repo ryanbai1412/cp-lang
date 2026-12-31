@@ -778,7 +778,7 @@ corpus/problems/cf2262a1/dream.cp	check	next	pass
 corpus/problems/cf2262a1/port.cp	check	next	pass		
 corpus/problems/cf2262a2/dream.cp	check	next	pass		
 corpus/problems/cf2262a2/port.cp	check	next	pass		
-corpus/problems/cf2262b/dream.cp	check	next	reject	E0302: expected `I`, found `?I`	2 E0302
+corpus/problems/cf2262b/dream.cp	check	next	reject	E0302: `q` may be None: it is a `?I`, and here the `I` inside is needed	2 E0302
 corpus/problems/cf2262b/port.cp	check	next	pass		
 corpus/problems/cf2262c/dream.cp	check	next	pass		
 corpus/problems/cf2262c/port.cp	check	next	pass		

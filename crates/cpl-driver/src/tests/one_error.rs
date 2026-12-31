@@ -189,21 +189,21 @@ fn an_unsaid_associated_type_is_one_error() {
 
 #[test]
 fn a_missing_impl_names_the_part_that_lacks_it() {
-    for (src, at) in [
-        ("let xs: List<?Int> = [None]\nprint(xs)\n", "2:1"),
-        ("let x: ?Int = None\nprint(1, x, sep: \",\")\n", "2:1"),
+    let part = "`?Int` may be None, and `Show` needs the `Int` inside";
+    let one = "`x` may be None: it is a `?Int`, and `print` needs the `Int` inside";
+    for (src, at, said) in [
+        ("let xs: List<?Int> = [None]\nprint(xs)\n", "2:1", part),
+        ("let x: ?Int = None\nprint(1, x, sep: \",\")\n", "2:10", one),
         (
             "let xs: List<List<?Int>> = [[None]]\nprint(\"{xs}\")\n",
             "2:7",
+            part,
         ),
     ] {
         let ds: Vec<String> = diags(src).iter().map(|d| d.to_string()).collect();
-        assert_eq!(
-            ds,
-            [format!(
-                "check: program:{at}: E0606: `?Int` does not implement `Show`"
-            )]
-        );
+        let head = format!("check: program:{at}: E0606: {said}");
+        assert_eq!(ds.len(), 1, "{ds:?}");
+        assert!(ds[0].starts_with(&head), "{ds:?}");
     }
 }
 
