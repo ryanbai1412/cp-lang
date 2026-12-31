@@ -466,3 +466,60 @@ impl<S: Seq<T>, T> Into<List<T>> for S:
         var xs = List<T>()
         for x in self: xs.push(x)
         xs
+
+/// \(O(n)\). The same cells keyed by `keys`, which must have the same length (traps otherwise):
+/// a table computed on offsets handed back in the caller's keys, `z.rekey(s.keys)`.
+///
+/// cost: \(O(n)\), allocates
+/// empty: `let a: List<Int> = []; a.rekey(5..5).len == 0`
+/// order: same cells, keyed by `keys`
+/// traps: when `keys.len != self.len`
+/// example: `[4, 5].rekey(10..12)[11] == 5`
+@lint(
+    query_index_shift,
+    from: "let i: 1..=n = read()",
+    advice: "domain I = 1..=n",
+    holes: "n",
+    also: "self[i - 1]",
+)
+@lint(
+    query_index_shift,
+    from: "let (i, j): (1..=n, T) = read()",
+    advice: "domain I = 1..=n",
+    holes: "n, T",
+    also: "self[i - 1]",
+)
+@lint(
+    query_index_shift,
+    from: "let (j, i): (T, 1..=n) = read()",
+    advice: "domain I = 1..=n",
+    holes: "n, T",
+    also: "self[i - 1]",
+)
+@lint(
+    query_index_shift,
+    from: "let (i, j, k): (1..=n, T, U) = read()",
+    advice: "domain I = 1..=n",
+    holes: "n, T, U",
+    also: "self[i - 1]",
+)
+@lint(
+    query_index_shift,
+    from: "let (j, i, k): (T, 1..=n, U) = read()",
+    advice: "domain I = 1..=n",
+    holes: "n, T, U",
+    also: "self[i - 1]",
+)
+@lint(
+    query_index_shift,
+    from: "let (j, k, i): (T, U, 1..=n) = read()",
+    advice: "domain I = 1..=n",
+    holes: "n, T, U",
+    also: "self[i - 1]",
+)
+pub fn rekey<D: Domain, K: Domain, T: Clone>(self: [D]T, keys: Range<K>) -> [K]T:
+    assert self.len == keys.len, "`rekey` needs one key per element"
+    let at = keys.start.ord
+    var out: Raw<T> = raw_cap(at + self.len)
+    for i in 0..self.len: raw_set(mut out, at + i, self.nth(i).clone())
+    Array(out, at, at + self.len)

@@ -10797,3 +10797,13 @@ Cost: a program that reaches an assert with holes links the formatting its holes
 more fns in about 250 cases (`tests/instances.tsv`). Reverse: drop `Role::Fail`, `Intr::Fail`
 and `TStmt::Assert`'s built call (`crates/cpl-check/src/stmt/assert.rs`), and the message
 again loses its holes.
+
+## 804. A `Prefix` walks its n + 1 folds, keyed by cut (stdlib, 2026-12-31)
+
+`a.scan(+)` read by cut gave n + 1 folds but walked only the n running totals, so
+`Counter(a.scan(+))` missed the empty prefix's 0, the classic zero-sum-subarray bug. Rule: a
+`Prefix` is one table; walking it yields the fold at each cut in key order, from `cut(0)`, and
+it is `Keyed<Cut<D>, T>` and `Indexed<Cut<D>, T>`, so `p.min()!.key` is a cut. `p.drop(1)`
+walks the n running totals. Reading by cut or by position is unchanged. Cost: code that wanted
+Python `accumulate` writes `.drop(1)`. Reverse: walk `D` with `through(v)` again in
+`std/seq.cp`'s `Prefix` impls.

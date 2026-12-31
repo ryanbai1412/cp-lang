@@ -2096,24 +2096,36 @@ impl Sized for [D]T:
 impl<D: Domain> Sized for D:
     @get fn len(self) -> Int = D.count
 
-/// A `Prefix` walks its running folds: the fold through each position (from the right for a
-/// suffix table), in key order, so
-/// `a.scan(+).min()` is the least running total and `inversions(a.scan(+))` counts its
-/// inversions.
+/// A `Prefix` walks its table: the fold at each of its n + 1 cuts, keyed by the cut, in key
+/// order, from the empty prefix (the whole suffix on a suffix table). So `Counter(a.scan(+))`
+/// counts equal prefix sums with the empty one, `a.scan(+).min()!.key` is a cut, and
+/// `.drop(1)` walks the n running totals through each position.
 impl<D: Ordered, T> Seq<T> for Prefix<D, T>:
+    type Hit = Entry<Cut<D>, T>
+    fn hits(self) -> yields lends(self) (T, Entry<Cut<D>, T>):
+        for c in D.cuts: yield (self.at(c), Entry(key: c, val: self.at(c)))
     fn iter(self) -> yields lends T:
-        for v in D:
-            yield self.through(v)
+        for c in D.cuts:
+            yield self.at(c)
 
-impl<D: Ordered, T> Keyed<D, T> for Prefix<D, T>:
-    fn items(self) -> yields lends(self) Entry<D, T>:
-        for v in D:
-            yield Entry(key: v, val: self.through(v))
+impl<D: Ordered, T> Keyed<Cut<D>, T> for Prefix<D, T>:
+    fn items(self) -> yields lends(self) Entry<Cut<D>, T>:
+        for c in D.cuts:
+            yield Entry(key: c, val: self.at(c))
 
 impl<D: Ordered, T> Bidir<T> for Prefix<D, T>:
     fn iter_rev(self) -> yields lends T:
-        for v in D.rev:
-            yield self.through(v)
+        for c in D.cuts.rev:
+            yield self.at(c)
+
+impl<D: Ordered, T> Sized for Prefix<D, T>:
+    @get fn len(self) -> Int = D.count + 1
+
+impl<D: Ordered, T> Positional<T> for Prefix<D, T>:
+    fn nth(self, k: Int) -> lends T = self.cut(k)
+
+impl<D: Ordered, T> Indexed<Cut<D>, T> for Prefix<D, T>:
+    @get fn keys(self) -> Range<Cut<D>> = D.cuts
 
 /// A `Prefix` reads by cut, the fold left of it, and by position, the fold through it
 /// (R07.1.6).
@@ -2907,59 +2919,6 @@ impl<K: Domain> Contains<K> for StepKeys:
         let o = i.ord - first - from
         0 <= o < n - from and o % k == 0
 
-/// \(O(n)\). The same cells keyed by `keys`, which must have the same length (traps otherwise):
-/// a table computed on offsets handed back in the caller's keys, `z.rekey(s.keys)`.
-///
-/// cost: \(O(n)\), allocates
-/// empty: `let a: List<Int> = []; a.rekey(5..5).len == 0`
-/// order: same cells, keyed by `keys`
-/// traps: when `keys.len != self.len`
-/// example: `[4, 5].rekey(10..12)[11] == 5`
-@lint(
-    query_index_shift,
-    from: "let i: 1..=n = read()",
-    advice: "domain I = 1..=n",
-    holes: "n",
-    also: "self[i - 1]",
-)
-@lint(
-    query_index_shift,
-    from: "let (i, j): (1..=n, T) = read()",
-    advice: "domain I = 1..=n",
-    holes: "n, T",
-    also: "self[i - 1]",
-)
-@lint(
-    query_index_shift,
-    from: "let (j, i): (T, 1..=n) = read()",
-    advice: "domain I = 1..=n",
-    holes: "n, T",
-    also: "self[i - 1]",
-)
-@lint(
-    query_index_shift,
-    from: "let (i, j, k): (1..=n, T, U) = read()",
-    advice: "domain I = 1..=n",
-    holes: "n, T, U",
-    also: "self[i - 1]",
-)
-@lint(
-    query_index_shift,
-    from: "let (j, i, k): (T, 1..=n, U) = read()",
-    advice: "domain I = 1..=n",
-    holes: "n, T, U",
-    also: "self[i - 1]",
-)
-@lint(
-    query_index_shift,
-    from: "let (j, k, i): (T, U, 1..=n) = read()",
-    advice: "domain I = 1..=n",
-    holes: "n, T, U",
-    also: "self[i - 1]",
-)
-pub fn rekey<D, K, T: Clone>(self: [D]T, keys: Range<K>) -> [K]T:
-    assert self.len == keys.len, "`rekey` needs one key per element"
-    keys.map(k => self.nth(k.ord - keys.start.ord).clone()).collect()
 
 /// The end of a lazy chain, materialized into the type the context expects, else a `List`.
 /// \(O(n)\), allocates.

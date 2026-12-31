@@ -56,3 +56,7 @@ A word: a flat sequence of `Char`s, `"ab"` (R02.3).
 - `fn write_out(self)` — Writes the text to standard output as it is.
 - `fn append(mut self, s: Str)`
 - `fn take(mut self) -> Str` — \(O(1)\); The string, moved out, with `""` left in its place (R05.2).
+
+## Functions
+
+- `fn rekey<D: Domain, K: Domain, T: Clone>(self: [D]T, keys: Range<K>) -> [K]T`

@@ -1,4 +1,4 @@
-// expect: ok, output "0 3\n1 4\n2 6"
+// expect: ok, output "0 0\n1 3\n2 4\n3 6"
 // engines: next
 domain V = 0..3
 let a: [V]Int = [3, 1, 2]
