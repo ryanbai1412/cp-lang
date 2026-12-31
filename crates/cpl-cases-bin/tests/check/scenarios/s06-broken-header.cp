@@ -7,7 +7,7 @@ fn add(a: Int, b: List<
 
 fn main(n: Int):
     var xs: List<Int> = []
-//                      ^^ std.list.List<Int>
+//                      ^^ List<Int>
     for i in 0..n:
         xs.push(i * 2)
 //      ^^ resolves local xs

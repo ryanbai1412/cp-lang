@@ -6,7 +6,7 @@ fn add(a: Int, b: Int) -> Int:
 
 fn main(n: Int):
     var xs: List<Int> = []
-//                      ^^ std.list.List<Int>
+//                      ^^ List<Int>
     for i in 0..n:
         xs.push(i *
 //             ^ E0101

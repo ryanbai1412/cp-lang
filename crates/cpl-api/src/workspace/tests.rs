@@ -1626,7 +1626,7 @@ fn a_top_level_domain_hovers_by_its_ends_not_its_key() {
     let hover = s.file(&f).unwrap().hover(at).unwrap().expect("a hover");
     let shown = format!("{hover:?}");
     assert!(!shown.contains('@') && !shown.contains('#'), "{shown}");
-    assert!(shown.contains("Array<0..m, Int>"), "{shown}");
+    assert!(shown.contains("[0..m]Int"), "{shown}");
 }
 
 /// A fn passed by name where a fn value is wanted hovers and highlights as that fn, as its call

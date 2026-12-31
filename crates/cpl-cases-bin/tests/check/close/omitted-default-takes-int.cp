@@ -4,6 +4,6 @@ fn keyed<K: Ord>(n: Int, by: ?(Int -> K) = None) -> List<K>:
     []
 fn main():
     let k = keyed(3)
-//          ^^^^^^^^ std.list.List<Int>
+//          ^^^^^^^^ List<Int>
     print(len(k))
 main()

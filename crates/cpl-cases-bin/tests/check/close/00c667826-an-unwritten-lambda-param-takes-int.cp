@@ -11,7 +11,7 @@ fn pick<E>(v: Int, ok: E -> Bool) -> Int = if ok(E.nth(v)): 1 else: 0
 fn main():
     let a = count([], keep: e => true)
 //                          ^^^^^^^^^ (Int) -> Bool
-//                ^^ std.list.List<Int>
+//                ^^ List<Int>
     let b = pick(0, f => true)
 //                  ^^^^^^^^^ (Int) -> Bool
     print(a, b)

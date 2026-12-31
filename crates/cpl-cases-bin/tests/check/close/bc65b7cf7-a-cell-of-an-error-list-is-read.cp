@@ -12,7 +12,7 @@ impl<U: Domain> Next<U> for Chain:
 fn far(c: Chain) -> Int:
     let d = dijkstra(c, from: [(V(0), 0)])
     let x = d[V(2)]
-//          ^^^^^^^ std.optional.Optional<Int>
+//          ^^^^^^^ ?Int
     x!
 fn first_plus_one() -> Int:
     let x = [nope][0]

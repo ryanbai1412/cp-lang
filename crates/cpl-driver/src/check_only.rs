@@ -81,6 +81,7 @@ pub(crate) fn check_only(db: &Db, root: &FileId, build: &Build) -> Result<CheckO
             d: &d,
             written: crate::show::AsWritten {
                 loaded: &loaded,
+                items: &*d,
                 domains: &domains,
             },
             top: &top.typed,
@@ -96,6 +97,7 @@ pub(crate) fn check_only(db: &Db, root: &FileId, build: &Build) -> Result<CheckO
         d: &d,
         written: crate::show::AsWritten {
             loaded: &loaded,
+            items: &*d,
             domains: &domains,
         },
         top: &top.typed,

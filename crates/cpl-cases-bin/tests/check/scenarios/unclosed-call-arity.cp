@@ -8,7 +8,7 @@ fn main():
     xs.push(foo(
 //         ^ E0101
     xs.push(3)
-//  ^^ std.list.List<Int>
+//  ^^ List<Int>
     print(xs)
 
 main()

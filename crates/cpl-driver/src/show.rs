@@ -140,6 +140,8 @@ impl Show for crate::linked::OwnErrors {
 /// types this way, so no place key reaches either (check.md S21).
 pub(crate) struct AsWritten<'a> {
     pub loaded: &'a cpl_items::modules::Loaded,
+    /// The structs a type names, for their sugar and bare names.
+    pub items: &'a dyn cpl_items::views::Signatures,
     /// What a user calls each domain the program declares: its name or its ends.
     pub domains: &'a std::collections::BTreeMap<cpl_ty::ty::DomId, String>,
 }
@@ -158,5 +160,43 @@ impl cpl_ty::show::Written for AsWritten<'_> {
         let span = text.span(at);
         let written = text.text.get(span.start as usize..span.end as usize);
         written.map_or_else(|| "a constant".into(), |w| w.trim().to_string())
+    }
+
+    /// As a diagnostic writes it: the option, array and tuple structs by their sugar, any other
+    /// by its bare name.
+    fn structure(
+        &self,
+        d: cpl_ty::ty::StructId,
+        ts: &[cpl_ty::ty::Ty],
+        show: &dyn Fn(&cpl_ty::ty::Ty) -> String,
+    ) -> Option<String> {
+        use cpl_items::decls::Role;
+        let list = |ts: &[cpl_ty::ty::Ty]| ts.iter().map(show).collect::<Vec<_>>().join(", ");
+        let tuple = |s| self.items.tuple(self.items.s(s).fields.len()) == Some(s);
+        let s = self.items.s(d);
+        match ts {
+            [t] if Some(d) == self.items.role_struct(Role::Option) => {
+                return Some(format!("?{}", show(t)));
+            }
+            [k, t] if Some(d) == self.items.role_struct(Role::Array) => {
+                let at = match k {
+                    cpl_ty::ty::Ty::Range(0, hi) if *hi < i64::MAX => (hi + 1).to_string(),
+                    cpl_ty::ty::Ty::Struct(k, ks, _) if tuple(*k) => list(ks),
+                    k => show(k),
+                };
+                return Some(format!("[{at}]{}", show(t)));
+            }
+            [..] => {}
+        }
+        if ts.len() > 1 && tuple(d) {
+            return Some(format!("({})", list(ts)));
+        }
+        if s.record || s.name.is_empty() {
+            return None;
+        }
+        Some(match ts.is_empty() {
+            true => s.name.clone(),
+            false => format!("{}<{}>", s.name, list(ts)),
+        })
     }
 }

@@ -11,7 +11,7 @@ impl<U: Domain> Next<U> for Chain:
         if Int(u) + 1 < U.count: yield (to: U(Int(u) + 1), w: self.w)
 let c = Chain(4)
 let d = dijkstra(c, from: [(V(0), 0)])
-//      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ std.graph.Paths<V, Int, std.core<V, Int>>
+//      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Paths<V, Int, std.core<V, Int>>
 let r = d[V(2)]!
 //      ^^^^^^^^ Int
 print(r)

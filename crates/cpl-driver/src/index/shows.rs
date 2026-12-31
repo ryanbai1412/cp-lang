@@ -305,6 +305,7 @@ impl<'a> Shows<'a> {
     pub(super) fn text(&self, t: &Ty) -> String {
         let written = crate::show::AsWritten {
             loaded: self.loaded,
+            items: self.d,
             domains: &self.domains,
         };
         cpl_ty::show::ty_text_with(t, &crate::show::ItemPaths(self.d), &written)

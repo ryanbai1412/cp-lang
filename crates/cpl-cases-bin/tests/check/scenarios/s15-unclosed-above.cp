@@ -6,7 +6,7 @@ fn add(a: Int, b: Int) -> Int:
 
 fn main(n: Int):
     var xs: List<Int> = []
-//                      ^^ std.list.List<Int>
+//                      ^^ List<Int>
     for i in 0..n:
         xs.push(i * 2)
 //      ^^ resolves local xs
@@ -15,7 +15,7 @@ fn main(n: Int):
     xs.push(foo(
 //         ^ E0101
     xs.push(3)
-//  ^^ std.list.List<Int>
+//  ^^ List<Int>
     var total = 0
     for x in xs:
         total += x

@@ -23,5 +23,10 @@
    "summary": "task phrasings (`sort descending`, `power mod`, `n choose k mod p`, `hash map`) put the spec's inventory, containers or graphs page first: the inventory lists every alias, so it matches every one",
    "evidence": "web/tests/search-quality.mjs task top-1 52.9% (18 of 34 first)",
    "fix": "at equal score a std reference page outranks a spec or guide page; task top-1 70.6%, top-5 100%, name top-1 99.8%, floors raised",
+   "status": "fixed"},
+  {"id": "hover-type-std-paths", "task": "hover-generic", "surface": "editor", "cause": "explain", "kind": "hesitation",
+   "summary": "hover writes types by their std path, `std.optional.Optional<Int>` and `std.list.Array<0..m, Int>`, where the program and every error write `?Int` and `[0..m]Int`",
+   "evidence": "/play: hover `m` in `let m = xs.argmax()` showed `std.optional.Optional<Int>`",
+   "fix": "hover's type printer writes structs as a diagnostic does: `?T`, `[n]T`, `(A, B)`, a bare name; tests/editor/type/sugar.cp",
    "status": "fixed"}
  ]}

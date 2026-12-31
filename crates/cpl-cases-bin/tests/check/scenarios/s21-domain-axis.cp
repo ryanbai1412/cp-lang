@@ -5,7 +5,7 @@ var a: [m]Int = 0
 fn f(k: Int):
     var b: [k]Int = 0
     print(b[0])
-//        ^ std.list.Array<0..k, Int>
+//        ^ [0..k]Int
 f(m)
 print(a[0])
-//    ^ std.list.Array<0..m, Int>
+//    ^ [0..m]Int

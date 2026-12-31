@@ -6,19 +6,19 @@ fn add(a: Int, b: Int) -> Int:
 
 fn main(n: Int):
     var xs = []
-//           ^^ std.list.List<Int>
+//           ^^ List<Int>
     for i in 0..n:
         xs.push(i * 2)
 //      ^^ resolves local xs
 //         ^^^^ resolves method impl ListLiteral<T> for List<T>.push
 //              ^^^^^ Int
     xs.push(3)
-//  ^^ std.list.List<Int>
+//  ^^ List<Int>
     xs.push(foo(1))
 //          ^^^ E0201
     var total = 0
     for x in xs:
-//           ^^ std.list.List<Int>
+//           ^^ List<Int>
         total += x
 //      ^^^^^ Int
     let m = add(total, 1)

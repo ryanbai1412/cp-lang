@@ -6,9 +6,9 @@ fn f(k: Int):
 f(m)
 print(‸5a[0])
 // A domain written `[m]` shows as its range, never as a sentinel id (check.md S21).
-// expect 1: std.list.Array<0..m, Int>
+// expect 1: [0..m]Int
 // expect 2: Int
-// expect 3: std.list.Array<0..k, Int>
-// expect 4: std.list.Array<0..k, Int>
-// expect 5: std.list.Array<0..m, Int>
+// expect 3: [0..k]Int
+// expect 4: [0..k]Int
+// expect 5: [0..m]Int
 // expect-diags: none

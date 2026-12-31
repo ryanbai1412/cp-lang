@@ -17,6 +17,11 @@ pub fn ty_text(t: &Ty, names: &dyn Names) -> String {
 pub trait Written {
     fn domain(&self, d: &DomId) -> String;
     fn constant(&self, at: &SourceId) -> String;
+    /// Struct `d` at `ts` as the program writes it (`?T`, `[D]T`, `(A, B)`, a bare name), or
+    /// `None` for its path.
+    fn structure(&self, _d: StructId, _ts: &[Ty], _show: &dyn Fn(&Ty) -> String) -> Option<String> {
+        None
+    }
 }
 
 /// Each by its place: `program.f@0.0#1`, `const@program.P span=3..4`.
@@ -66,8 +71,14 @@ pub fn ty_text_with(t: &Ty, names: &dyn Names, written: &dyn Written) -> String 
         Ty::Lent(e) => format!("lends {}", show(e)),
         Ty::Mut(e) => format!("mut {}", show(e)),
         Ty::Lends(e) => format!("lends {}", show(e)),
-        Ty::Struct(d, ts, _) if ts.is_empty() => item_path(d.0, names),
-        Ty::Struct(d, ts, _) => format!("{}<{}>", item_path(d.0, names), list(ts)),
+        Ty::Struct(d, ts, _) => {
+            written
+                .structure(*d, ts, &show)
+                .unwrap_or_else(|| match ts.is_empty() {
+                    true => item_path(d.0, names),
+                    false => format!("{}<{}>", item_path(d.0, names), list(ts)),
+                })
+        }
         Ty::Fn(ps, r, _) => format!("({}) -> {}", list(ps), show(r)),
         Ty::Clo(c) => match &**c {
             CloRef::Item(f) => format!("closure {}", item_path(f.decl.0, names)),
