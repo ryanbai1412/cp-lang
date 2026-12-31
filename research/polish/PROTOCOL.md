@@ -19,9 +19,12 @@ Kick one off with the Devin playbook "CP Lang polish pass" or by pointing an age
 4. **Fix by cause.** Take the largest open cause and make the fix that removes the class,
    not the instance. Name the rule in the guideline checklist it belongs to
    (`handbook/guidelines/*-checklist.md`), with reason and example.
-5. **Lock it in.** The fix lands with the check that would have caught it. Mark the finding
-   `"status": "fixed"` with the commit in a later run. A task that a check now covers
-   gets `check = "<path>"` in the catalog.
+5. **Lock it in.** The fix lands with the check that would have caught it, over the whole
+   surface where it can be: a missing example on one std page becomes a lint over every
+   page, a missed query a row in a query set with a score; a single regression case only
+   when no whole-surface check fits. A walk samples; the check covers what no task visits.
+   Mark the finding `"status": "fixed"` with the commit in a later run. A task that a check
+   now covers gets `check = "<path>"` in the catalog.
 6. **Grow the catalog.** Every finding that no task covered becomes a task.
 
 A pass ends when every open finding is fixed or logged as a decision (`decisions.md`,
