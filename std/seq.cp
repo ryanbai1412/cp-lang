@@ -2041,9 +2041,15 @@ impl<K, T> HasKey<K> for Entry<K, T>:
     @get fn key(self) -> lends K = self.key
 
 /// A value that reads as a `T`: a search's hit read as its element (R07.9.9).
+///
+/// example: `[5, 9].max()!.read_as() == 9`
 @role(reads_as)
 pub trait ReadsAs<T>:
     /// `self` as a `T`.
+    ///
+    /// cost: \(O(1)\)
+    /// traps: never
+    /// example: `7.read_as() == 7`
     fn read_as(self) -> lends T
 
 impl<T> ReadsAs<T> for T:
