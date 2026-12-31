@@ -29,11 +29,17 @@ class Test:
 def selectors(groups):
     # Ignored tests are orthogonal to every ordinary nextest filter.
     explicit = [f"({v})" for k, v in groups.items() if k != "ignored"]
-    return {**groups, "workspace": "not (" + " or ".join(explicit) + ")"}
+    remaining = "not (" + " or ".join(explicit) + ")"
+    # Keep the harness's many integration binaries off the general workspace
+    # runners. A new binary in either scope still has exactly one owner.
+    return {**groups, "harness": f"package(=cpl-cases-bin) and {remaining}",
+            "workspace": f"not package(=cpl-cases-bin) and {remaining}"}
 
 
 def selection(group, expr):
     scope = {
+        "harness": ["-p", "cpl-cases-bin"],
+        "workspace": ["--workspace", "--exclude", "cpl-cases-bin"],
         "cases": ["-p", "cpl-cases-bin", "--test", "programs"],
         "editor": ["-p", "cpl-cases-bin", "--test", "diag_spans"],
         "driver": ["-p", "cpl-driver", "--lib"],

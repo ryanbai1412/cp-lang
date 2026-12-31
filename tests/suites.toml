@@ -9,9 +9,10 @@
 # Helper scripts aren't suites; arch.no-dead holds those to being run by something.
 
 # Disjoint nextest selectors. Any new test outside the specialized groups
-# belongs to workspace. Use exact binary IDs so similar names cannot steal it.
+# belongs to harness (cpl-cases-bin) or workspace (other crates).
 [partitions]
 workspace = 3
+harness = 3
 driver = 3
 recovery = 2
 
