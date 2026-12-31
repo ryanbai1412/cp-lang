@@ -52,6 +52,9 @@ super::msgs! {
     /// `s.chars()`: a field whose value is no fn, called with nothing.
     FIELD_CALLED = NOT_CALLABLE, "`{}` is a field, read without `()`";
     READ_GETTER_BARE = NOT_CALLABLE, "write `{}`";
+    /// `r.dist(v)`: a field whose value is no fn, called with arguments.
+    FIELD_CALLED_WITH = NOT_CALLABLE, "`{}` is a field of type `{}`, not a method, so it can't be called";
+    INDEX_FIELD = NOT_CALLABLE, "index it: `{}`";
     PARENS_MEAN_WORK = PARENS_MEAN_WORK, "`{}` does work, but without `()` it reads like an O(1) field";
     SAME_PLACE = SAME_PLACE_READ_WRITE, "`{}` is changed on the right side of an assignment to `{}`, and {}";
     /// The `{}` reason of `SAME_PLACE` when one place holds the other.

@@ -52,10 +52,40 @@ impl Infer<'_> {
             self.shallow_ref(&f.ty),
             Ty::Fn(..) | Ty::Clo(_) | Ty::Error(_)
         );
-        if !args.is_empty() || called {
+        if called {
             return self.call_value(f, args, span);
         }
+        if !args.is_empty() {
+            return self.field_called_with(f, name, span);
+        }
         self.called_bare(name, cpl_diag::msgs::check::FIELD_CALLED, span)
+    }
+    /// `r.dist(v)`: say the field's type, and when it is indexed, that `r.dist[v]` reads it.
+    fn field_called_with(&mut self, f: TExpr, name: Called<'_>, span: Span) -> TExpr {
+        let shown = self.show(&f.ty);
+        let mut msg = Msg::verdict(
+            cpl_diag::codes::NOT_CALLABLE,
+            cpl_diag::msgs::check::FIELD_CALLED_WITH.say(&[&name.text, &shown]),
+        );
+        let parens = self.text(Span::new(name.span.end, span.end));
+        let inner = parens
+            .trim()
+            .strip_prefix('(')
+            .and_then(|p| p.strip_suffix(')'));
+        if let (Some(inner), Some(_)) = (inner, self.cell_of(&f.ty)) {
+            let field = self.text(Span::new(span.start, name.span.end));
+            let read = format!("{field}[{inner}]");
+            msg.help = Some(cpl_diag::msgs::check::INDEX_FIELD.say(&[&read]));
+            msg.fixes.push(cpl_base::msg::Fix {
+                title: format!("write `{read}`"),
+                edits: vec![(
+                    self.b.item.at(Span::new(name.span.end, span.end)),
+                    format!("[{inner}]"),
+                )],
+            });
+        }
+        let said = self.fail(span, msg);
+        Self::error_said(span, said)
     }
     /// `x.len()`: a getter or a field is read without `()` (R06.4.2), so the fix drops them.
     fn called_bare(&mut self, name: Called<'_>, said: cpl_diag::msgs::Msg, span: Span) -> TExpr {
