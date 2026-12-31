@@ -671,6 +671,37 @@ print(A + sq(4) + plus(1))
     assert_eq!(homes("plus"), [false, true]);
 }
 
+/// Force separate runs, not just two calls in a batch. Each gets a fresh main, but
+/// changing where the expression was written does not change the instance it calls.
+#[test]
+fn equal_constant_slices_share_their_instances() {
+    // Both expressions name a later constant, so neither is admitted to the batch.
+    let src = "fn sq(x: Int) -> Int = x * x\n\nconst A = sq(N)\nconst B = sq(N)\nconst N = 3\nprint(A, B)\n";
+    let (db, root) = alone(src, &Roots::std());
+    let scope = crate::linked::Scope::Program(root.clone());
+    let build = Build::program(None, Checks::CHECKED);
+    let c = crate::compile(&db, &root, false, &build, None).unwrap();
+    assert_eq!(c.run("").output, "9 9\n");
+    let runs = db
+        .answers::<crate::linked::RunTop>()
+        .into_iter()
+        .filter(|(k, _, _)| {
+            k.scope == scope && !k.within.batch && k.values.len() == 1 && !k.main.is_empty()
+        })
+        .count();
+    assert_eq!(runs, 2);
+    let names = crate::db_items::DbItems::new(&db, &scope);
+    let count = db
+        .answers::<crate::linked::InstanceOf>()
+        .into_iter()
+        .filter(|(k, _, _)| {
+            matches!(k.1.func, cpl_ir::ir::FuncKey::Decl(g)
+            if cpl_items::views::Items::f(&names,g).name == "sq")
+        })
+        .count();
+    assert_eq!(count, 1);
+}
+
 /// The changed instance still lends and views the same parameters. No caller lowers again.
 #[test]
 fn one_body_edit_rethreads_and_owns_only_one_instance() {
