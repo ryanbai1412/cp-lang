@@ -33,8 +33,11 @@ separate channel assets under the historical `edge` tag.
 
 ## What ships
 
-Each push to main requests an edge build. Five targets build in
-parallel. Apple silicon runners build both macOS targets. An Intel Mac
+Each push to main requests an edge build. Odd and even workflow runs use
+separate slots. Each slot finishes its active build and keeps the newest
+waiting revision. One publisher handles both slots.
+
+Five targets build in parallel. Apple silicon runners build both macOS targets. An Intel Mac
 tests the Intel executable. Each target installs its archive outside
 the checkout, checks
 the version, type checks two sample programs and runs them against

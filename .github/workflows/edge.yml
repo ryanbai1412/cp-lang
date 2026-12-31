@@ -7,7 +7,13 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: edge-${{ github.ref }}
+  # Alternate pushes between two build slots. Each finishes its active
+  # build and keeps only its newest waiter. Publication is still serial.
+  group: >-
+    edge-${{ github.ref }}-${{
+      endsWith(github.run_number, '0') || endsWith(github.run_number, '2') ||
+      endsWith(github.run_number, '4') || endsWith(github.run_number, '6') ||
+      endsWith(github.run_number, '8') }}
   cancel-in-progress: false
 
 jobs:

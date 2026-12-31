@@ -28,6 +28,19 @@ class Coverage(unittest.TestCase):
 
 
 class Edge(unittest.TestCase):
+    def test_late_build_never_displaces_a_newer_success(self):
+        sha = "a" * 40
+        late = dict(head_sha="b" * 40, run_number=20, id=123)
+        newest = dict(head_sha=sha, run_number=21, id=124)
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "output"
+            with patch.dict(edge.os.environ, GITHUB_SHA=sha, GITHUB_OUTPUT=str(output)), \
+                    patch.object(edge, "api", side_effect=[
+                        {"workflow_runs": [late, newest]}, {"status": "identical"}
+                    ]), patch.object(edge, "check", return_value=""):
+                edge.select()
+            self.assertEqual(output.read_text(), f"sha={sha}\nrun=124\n")
+
     def test_wait_for_compatible_workflows_before_creating_an_older_tag(self):
         candidate = dict(head_sha="a" * 40, run_number=12, id=123)
         with patch.dict(edge.os.environ, GITHUB_SHA="b" * 40), \

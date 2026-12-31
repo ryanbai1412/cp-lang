@@ -53,11 +53,11 @@ Every stage runs all the time, against the latest `main`.
    the design and spec when the language changes, land code with its test.
 3. **Land it.** The commit hook checks the staged tree. Run
    `cargo xtask land` to verify and push the rebased commit.
-4. **CI and recovery.** Each workflow finishes the active run, then checks
+4. **CI and recovery.** Main CI finishes the active run, then checks
    the newest waiting main tip. Coordinate red jobs with one recovery
    owner. See [Landing and CI](landing-and-ci.md).
-5. **Release.** The newest commit that passes the gate is published to the
-   `edge` channel at most once an hour (`release.md`).
+5. **Release.** Publish the newest verified compiler as soon as the
+   [release policy](release.md) permits. The website ships independently.
 6. **Report.** Each lane appends to its worklog what landed, the evidence,
    what's next and what's blocked. `plan/STATUS.md` is generated from every
    domain's `metrics.toml`; the commit hook rewrites and stages it when

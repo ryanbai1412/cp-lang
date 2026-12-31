@@ -36,6 +36,7 @@ actual nextest partitions with discovery and checks the case inventories.
 ## After a push
 
 Each workflow finishes its active run and takes the newest waiting tip.
+Compiler builds have two slots, each with its own waiting tip.
 Read the tested SHA on each result. A superseded pending run has no verdict.
 
 | Workflow | Evidence |
