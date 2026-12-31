@@ -730,7 +730,7 @@ impl<'a> Infer<'a> {
         self.method_bounds(tr.tr, m, &tys, span);
         let own: Box<[SetTy]> = sets[..fd.n_sets].into();
         let ret = self.trait_ret_in(m, tys.clone(), sets);
-        let (mut pre, args, lends, _) = self.flat_args(call.unwrap_or(&[]), &formals, span);
+        let (mut pre, args, lends, _) = self.flat_args(None, call.unwrap_or(&[]), &formals, span);
         let call = TExpr {
             kind: TK::CallTrait {
                 ctx: self.trait_ctx(tr.tr, name.text),
@@ -843,12 +843,13 @@ impl<'a> Infer<'a> {
         self.method_bounds(tr.tr, m, &tys, span);
         let own: Box<[SetTy]> = sets[..fd.n_sets].into();
         let ret = self.trait_ret_in(m, tys.clone(), sets);
-        let (mut pre, args, lends, _) = self.flat_args(call.unwrap_or(&[]), &formals, span);
         let recv = if fd.self_mode == SelfMode::Mut {
             self.mut_recv(recv, span)
         } else {
             TArg::Value(recv)
         };
+        let (mut pre, args, lends, _) =
+            self.flat_args(Some(&recv), call.unwrap_or(&[]), &formals, span);
         let call = TExpr {
             kind: TK::CallTrait {
                 ctx: self.trait_ctx(tr.tr, name.text),

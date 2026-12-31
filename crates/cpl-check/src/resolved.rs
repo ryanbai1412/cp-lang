@@ -675,7 +675,7 @@ impl Infer<'_> {
         let path: Vec<String> = parts.map(str::to_string).collect();
         self.owned_at(head, &path)
     }
-    fn owned_at(&self, binding: &str, path: &[String]) -> Option<Ty> {
+    pub(super) fn owned_at(&self, binding: &str, path: &[String]) -> Option<Ty> {
         if path.is_empty() {
             return None;
         }

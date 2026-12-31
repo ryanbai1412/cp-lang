@@ -612,20 +612,6 @@ impl Infer<'_> {
             _ => {}
         }
     }
-    pub(super) fn static_axis(&self, re: &next::RangeExpr) -> bool {
-        let at = decls::BodyScope {
-            tables: self.tables,
-            names: self.names,
-            syms: &self.b.env.syms.over(self.syms),
-            m: self.b.module,
-            generics: &self.b.generics,
-            doms: self.b_doms(),
-            scoped: &|_| None,
-            item: self.b.item.clone(),
-            seen: false,
-        };
-        decls::static_axis(&at, re)
-    }
     /// An array axis over a range with a value end, or over a count `n`: a domain of its own.
     pub(super) fn array_axis(&mut self, ix: &next::Type, out: &mut Vec<TStmt>) -> Option<Ty> {
         let span = self.at(ix);
@@ -638,6 +624,12 @@ impl Infer<'_> {
                 let segs: Vec<SyntaxToken> = p.segments().collect();
                 let (n, path) = segs.split_first()?;
                 let n = n.text();
+                // An owned domain like tree.Pre is a type. Leave it for body_ty
+                // to resolve, before recording any reads of a dynamic count.
+                let members: Vec<_> = path.iter().map(|s| s.text().to_owned()).collect();
+                if self.owned_at(n, &members).is_some() {
+                    return None;
+                }
                 if p.generic_args().is_some()
                     || self.lookup(n).is_none()
                     || self.domain_named(n).is_some()

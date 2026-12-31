@@ -9,7 +9,7 @@ let n = read<1..=1_000_000>()
 domain Col = 0..n
 let rows = read<[Col](l: 0..=1_000_000, r: 0..=1_000_000)>()
 
-fn comb(depth: [Col]Int) -> Int:
+fn comb(depth: Indexed<Col, Int>) -> Int:
     domain H = 0..=depth.max()! + 1
     let other = (s: Side) => if s == Low: High else: Low
 
@@ -28,4 +28,4 @@ fn comb(depth: [Col]Int) -> Int:
     H.all.map(h => best(Col.first!, h, Low, false)).min()!
 
 let reach = rows.map(.l).max()!
-print(comb(rows.map(x => reach - x.l)) + comb(rows.map(.r)))
+print(comb(rows.map(x => reach - x.l)) + comb(rows.map(x => Int(x.r))))

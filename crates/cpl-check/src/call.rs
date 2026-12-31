@@ -367,35 +367,6 @@ impl Infer<'_> {
             mk(TK::Block(pre, Some(Box::new(v))), ty)
         }
     }
-    /// The receiver of a method that changes it, lent `mut`: never a `let` binding (R05.4.2).
-    pub(super) fn mut_recv(&mut self, recv: TExpr, span: Span) -> TArg {
-        let cannot = ", so it cannot be lent `mut`";
-        let source = self.view_source(&recv).unwrap_or(&recv);
-        if let Some(msg) = self.fixed_root(source, cpl_diag::codes::MUT_OF_IMMUTABLE, cannot) {
-            self.err(span, msg);
-        }
-        TArg::Mut(recv)
-    }
-    /// How a method takes its receiver: a `mut self` (or a cache it fills) needs a place.
-    pub(super) fn recv_arg(&mut self, m: FnId, recv: TExpr, span: Span) -> TArg {
-        let place = super::cell::named_place(&recv);
-        if self.items.f(m).self_mode == SelfMode::Mut {
-            if !place && self.view_source(&recv).is_none() && !self.is_error(&recv.ty) {
-                self.err(
-                    span,
-                    Msg::verdict(
-                        cpl_diag::codes::MUT_OF_IMMUTABLE,
-                        "a `mut self` method needs a place",
-                    ),
-                );
-            }
-            self.mut_recv(recv, span)
-        } else if self.facts.writes_cache(m) && place {
-            TArg::Mut(recv)
-        } else {
-            TArg::Value(recv)
-        }
-    }
     /// `@same_keys`: arrays over two different domains are not paired by position (R04b.1.3).
     fn same_keys(&mut self, args: &[TArg], span: Span) {
         let mut first: Option<crate::DomId> = None;
@@ -506,7 +477,8 @@ impl Infer<'_> {
         }
         self.oblige(&f, span);
         self.solve();
-        let (doms, mut pre, args, lends, said) = self.args_of(fd, args, &formals, span);
+        let (doms, mut pre, args, lends, said) =
+            self.args_of(fd, recv.as_ref(), args, &formals, span);
         // A call its arguments do not fit was diagnosed there, and one not built is refused:
         // its value is the error, and the bounds its type arguments would have met are not asked.
         let said = said.or_else(|| self.unmet_within(span));
@@ -663,7 +635,7 @@ impl Infer<'_> {
                 })
                 .collect(),
         };
-        let (mut pre, args, lends, said) = self.flat_args(args, &formals, span);
+        let (mut pre, args, lends, said) = self.flat_args(None, args, &formals, span);
         if let Some(said) = said.or_else(|| self.unmet_within(span)) {
             return Self::error_said(span, said);
         }
@@ -818,6 +790,7 @@ impl Infer<'_> {
     /// left-to-right order (R05.11).
     pub(super) fn args(
         &mut self,
+        recv: Option<&TArg>,
         args: &[CallArg],
         formals: &[Formal<'_>],
         span: Span,
@@ -959,7 +932,7 @@ impl Infer<'_> {
                 };
             }
         }
-        self.check_view_args(args, &typed, span);
+        self.check_view_args(recv, args, &typed, span);
         let mut lent_roots = BTreeSet::new();
         for (_, l) in lent.iter().flatten() {
             super::free::free_vars(&l.root, false, &mut lent_roots, &mut BTreeSet::new());

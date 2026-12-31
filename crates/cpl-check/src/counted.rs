@@ -12,6 +12,21 @@ use cpl_ops::intrinsic::{DomainOp, Intrinsic};
 pub(super) type BoundArgs = (Vec<TStmt>, Vec<TStmt>, Vec<TArg>, Vec<Lend>, Option<Cause>);
 
 impl Infer<'_> {
+    pub(super) fn static_axis(&self, re: &next::RangeExpr) -> bool {
+        let at = decls::BodyScope {
+            tables: self.tables,
+            names: self.names,
+            syms: &self.b.env.syms.over(self.syms),
+            m: self.b.module,
+            generics: &self.b.generics,
+            doms: self.b_doms(),
+            scoped: &|_| None,
+            item: self.b.item.clone(),
+            seen: false,
+        };
+        decls::static_axis(&at, re)
+    }
+
     /// The axis `[e]` keys an array by: a domain, a constant range, or a domain of its own.
     pub(super) fn axis_of(
         &mut self,
@@ -233,11 +248,12 @@ impl Infer<'_> {
     /// list literals settled.
     pub(super) fn flat_args(
         &mut self,
+        recv: Option<&TArg>,
         args: &[CallArg],
         formals: &[Formal<'_>],
         span: Span,
     ) -> (Vec<TStmt>, Vec<TArg>, Vec<Lend>, Option<Cause>) {
-        let (mut doms, pre, args, lends, fault) = self.args(args, formals, span);
+        let (mut doms, pre, args, lends, fault) = self.args(recv, args, formals, span);
         doms.extend(pre);
         (doms, args, lends, fault)
     }

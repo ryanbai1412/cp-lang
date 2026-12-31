@@ -22,8 +22,8 @@ corpus/problems/abc481f/port.cp	check	next	pass
 corpus/problems/abc481g/dream.cp	check	next	pass		
 corpus/problems/abc481g/port.cp	check	next	pass		
 corpus/problems/acc7p3/port.cp	check	next	pass		
-corpus/problems/agc077a/dream.cp	check	next	reject	E0313: a value of fresh domain `a range with run-time ends` cannot escape its declaring block (in `$fill`, made before it)	5 E0302 E0313 E0606
-corpus/problems/agc077a/port.cp	check	next	reject	E0313: a value of fresh domain `a range with run-time ends` cannot escape its declaring block (in `$fill`, made before it)	5 E0302 E0313 E0606
+corpus/problems/agc077a/dream.cp	check	next	pass		
+corpus/problems/agc077a/port.cp	check	next	pass		
 corpus/problems/agc077c/dream.cp	check	next	pass		
 corpus/problems/agc077c/port.cp	check	next	pass		
 corpus/problems/agc079a/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`	1 E0503
@@ -34,8 +34,8 @@ corpus/problems/apio07p1/port.cp	check	next	pass
 corpus/problems/apio07p2/port.cp	check	next	pass		
 corpus/problems/apio07p3/port.cp	check	next	reject	E0201: `Bool` is a type, not a value	1 E0201
 corpus/problems/apio09p1/port.cp	check	next	reject	E0303: this call takes 1 argument by position (r), not 2	2 E0302 E0303
-corpus/problems/apio09p2/dream.cp	check	next	reject	E0203: `Rev<Mapped<List<I>, I, ?(Cut<X>, I)>>` has no member `scan`	1 E0203
-corpus/problems/apio09p2/port.cp	check	next	reject	E0203: `Rev<Mapped<List<I>, I, ?(Cut<X>, I)>>` has no member `scan`	1 E0203
+corpus/problems/apio09p2/dream.cp	check	next	pass		
+corpus/problems/apio09p2/port.cp	check	next	pass		
 corpus/problems/apio09p3/dream.cp	check	next	pass		
 corpus/problems/apio09p3/port.cp	check	next	pass		
 corpus/problems/apio23p1/dream.cp	check	next	pass		
@@ -606,7 +606,7 @@ corpus/problems/cf2183f/dream.cp	check	next	pass
 corpus/problems/cf2183f/port.cp	check	next	pass		
 corpus/problems/cf2183g/dream.cp	check	next	pass		
 corpus/problems/cf2183g/port.cp	check	next	pass		
-corpus/problems/cf2183h/dream.cp	check	next	reject	E0302: expected `Cut<a range with run-time ends>`, found `Int`	1 E0302
+corpus/problems/cf2183h/dream.cp	check	next	pass		
 corpus/problems/cf2183h/port.cp	check	next	pass		
 corpus/problems/cf2187a/dream.cp	check	next	pass		
 corpus/problems/cf2187a/port.cp	check	next	pass		
@@ -654,9 +654,9 @@ corpus/problems/cf2207e2/dream.cp	check	next	pass
 corpus/problems/cf2207e2/port.cp	check	next	pass		
 corpus/problems/cf2207f/dream.cp	check	next	pass		
 corpus/problems/cf2207f/port.cp	check	next	pass		
-corpus/problems/cf2207h1/dream.cp	check	next	reject	E0203: `List<Node>` has no member `push_id`	23 E0203 E0302 E0403 E0503 E0606
+corpus/problems/cf2207h1/dream.cp	check	next	reject	E0203: `List<Node>` has no member `push_id`	12 E0203 E0302 E0503
 corpus/problems/cf2207h1/port.cp	check	next	reject	E0606: `Int` does not implement `IndexedMut`	13 E0302 E0606
-corpus/problems/cf2207h3/dream.cp	check	next	reject	E0203: `List<Gate>` has no member `push_id`	23 E0203 E0302 E0403 E0503 E0606
+corpus/problems/cf2207h3/dream.cp	check	next	reject	E0203: `List<Gate>` has no member `push_id`	12 E0203 E0302 E0503
 corpus/problems/cf2207h3/port.cp	check	next	reject	E0606: `Int` does not implement `IndexedMut`	13 E0302 E0606
 corpus/problems/cf2211a/dream.cp	check	next	pass		
 corpus/problems/cf2211a/port.cp	check	next	pass		
@@ -1024,7 +1024,7 @@ corpus/problems/ioi22p4/port.cp	check	next	pass
 corpus/problems/ioi22p5/dream.cp	check	next	pass		
 corpus/problems/ioi22p5/port.cp	check	next	pass		
 corpus/problems/ioi25_festival/dream.cp	check	next	reject	E0501: decorator `@grader`	4 E0501 E0503
-corpus/problems/ioi25_festival/port.cp	check	next	reject	E0302: expected `[a range with run-time ends][K]?Int`, found `?Int`	2 E0302 E0311
+corpus/problems/ioi25_festival/port.cp	check	next	reject	E0302: expected `[a range with run-time ends][K]?Int`, found `?Int`	1 E0302
 corpus/problems/ioi25_migrations/dream.cp	check	next	reject	E0309: `-` can't combine an `Int` and a `Cut<Int>`	15 E0201 E0302 E0309 E0501 E0503
 corpus/problems/ioi25_obstacles/dream.cp	check	next	pass		
 corpus/problems/ioi25_obstacles/port.cp	check	next	pass		
@@ -1087,7 +1087,7 @@ corpus/problems/noi05p2/port.cp	check	next	reject	E0302: this function does not 
 corpus/problems/noi05p4/dream.cp	check	next	pass		
 corpus/problems/noi05p4/port.cp	check	next	pass		
 corpus/problems/noi06p1/port.cp	check	next	pass		
-corpus/problems/noi06p3/dream.cp	check	next	reject	E0311: `Bool` does not implement `Finite`	3 E0311 E0606
+corpus/problems/noi06p3/dream.cp	check	next	reject	E0311: `Bool` does not implement `Finite`	2 E0311 E0606
 corpus/problems/noi06p3/port.cp	check	next	pass		
 corpus/problems/noi06p4/port.cp	check	next	pass		
 corpus/problems/noi07p1/dream.cp	check	next	pass		
@@ -1309,7 +1309,7 @@ corpus/problems/yac6p3/dream.cp	check	next	reject	E0201: no `ask` in scope, and 
 corpus/problems/yac6p3/port.cp	check	next	pass		
 corpus/problems/yac6p4/dream.cp	check	next	pass		
 corpus/problems/yac6p4/port.cp	check	next	pass		
-corpus/problems/yac6p5/port.cp	check	next	reject	E0311: `Int` does not implement `Finite`	1 E0311
+corpus/problems/yac6p5/port.cp	check	next	pass		
 corpus/problems/yac6p6/dream.cp	check	next	reject	E0302: expected `[Row, Col][KDom]?Int`, found `[KDom][KDom]?Int`	23 E0301 E0302 E0503 E0606 E0806
 corpus/problems/yac6p6/port.cp	check	next	pass		
 corpus/problems/yac7p2/port.cp	check	next	pass		

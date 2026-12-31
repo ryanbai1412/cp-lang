@@ -1548,7 +1548,7 @@ std/prefix.cp: Prefix.fold(self, rows: Range<R>, cols: Range<C>) -> T
 std/prefix.cp: Prefix.len(self) -> Int
 std/prefix.cp: Prefix.new(a: List<T>) -> Prefix<T>
 std/prefix.cp: Prefix.new(a: [R, C]T) -> Prefix<R, C, T>
-std/prefix.cp: Prefix.new<S: Summand>(a: [D]S) -> Prefix<D, S.Sum> where S.Sum: Add
+std/prefix.cp: Prefix.new<S: Summand>(a: Indexed<D, S>) -> Prefix<D, S.Sum> where S.Sum: Add
 std/prefix.cp: Prefix.of_rev_scan<S, M: Folds<S>>(a: Indexed<D, S>, f: M, from: ?M.Acc) -> Prefix<D, M.Acc> where M.Acc: Clone
 std/prefix.cp: Prefix.of_scan<S, M: Folds<S>>(a: Indexed<D, S>, f: M, from: ?M.Acc) -> Prefix<D, M.Acc> where M.Acc: Clone
 std/prefix.cp: Prefix.prefix(self, b: Cut<D>) -> lends T

@@ -43,7 +43,8 @@ struct Run(at: Int, end: Int, d: Int):
 // the big reversal (`real`).
 struct Block(seen: [Side]Run, real: [Side]Run):
     @get fn len(self) -> Int = seen[X].len
-    fn each(self, f: Run -> Run) -> Block = Block(seen.map(f), real.map(f))
+    fn each(self, f: Run -> Run) -> Block:
+        Block([Side] s => f(seen[s]), [Side] s => f(real[s]))
     fn head(self, s: Side) -> Char = text[s][seen[s].at]
     fn bs(self, s: Side, k: Int) -> Int = count_b[s].fold(seen[s].take(k).span)
 
@@ -69,4 +70,4 @@ reconcile(Block(seen: [middle, middle.rev], real: [middle, middle.rev]))
 let plan = ops[X] + [Run(l, r, 1)] + ops[Y].rev
 print("Yes")
 print(plan.len)
-for op in plan: print(op.span.start + 1, op.span.end)
+for op in plan: print(op.span.start.ord + 1, op.span.end.ord)

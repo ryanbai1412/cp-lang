@@ -190,14 +190,15 @@ pub struct Prefix<D: Ordered, T>:
     /// The actual cuts covered by this scan, including its initial fold.
     @get pub fn cuts(self) -> Range<Cut<D>> =
         range_of(first_cut.ord, first_cut.ord + p.len, 1)
-    /// Build 1-D prefix sums over `a: [D]T`; `Prefix(a)` calls it.
+    /// Build 1-D prefix sums over the contiguous keys of `a`; `Prefix(a)` calls it.
     ///
-    /// cost: \(O(\lvert D \rvert)\) time and space
+    /// cost: \(O(n)\) time and space for \(n\) cells
     /// empty: `domain D = 0..0; let p = Prefix<D, Int>([D] v => 1); p.all == 0 and p.fold(..) == 0`
-    /// traps: never
+    /// traps: for noncontiguous keys
     /// example: `domain D = 0..3; let p = Prefix<D, Int>([D] v => 1 + Int(v)); p.all == 6`
-    pub fn new<S: Summand>(a: [D]S) -> Prefix<D, S.Sum> where S.Sum: Add:
+    pub fn new<S: Summand>(a: Indexed<D, S>) -> Prefix<D, S.Sum> where S.Sum: Add:
         let keys = a.keys
+        check_range(keys.contiguous)
         let start = keys.start
         var p = List.filled(a.len + 1, S.none)
         var rises = true

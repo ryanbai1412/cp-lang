@@ -350,11 +350,12 @@ impl<'a> Infer<'a> {
     pub(super) fn args_of(
         &mut self,
         fd: &decls::FnDecl,
+        recv: Option<&TArg>,
         args: &[CallArg],
         formals: &[Formal<'_>],
         span: Span,
     ) -> super::counted::BoundArgs {
-        let (out, mut said) = self.said_in(|cx| cx.args(args, formals, span));
+        let (out, mut said) = self.said_in(|cx| cx.args(recv, args, formals, span));
         let counted = (said.first()).is_some_and(|m| m.code == cpl_diag::codes::WRONG_ARG_COUNT)
             && args.iter().all(|a| a.label.is_none());
         let one = counted && said.len() == 1 && args.len() == formals.len() + 1;

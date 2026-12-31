@@ -3819,6 +3819,11 @@ core-04/table-over-named-product-unpacks.cp	run	canonical	pass
 core-04/table-over-named-product-unpacks.cp	run	cpp	pass	
 core-04/table-over-named-product-unpacks.cp	run	engine	pass	
 core-04/table-over-named-product-unpacks.cp	run	interp	pass	
+core-04/table-over-owned-domain.cp	check	next	pass	
+core-04/table-over-owned-domain.cp	run	canonical	pass	
+core-04/table-over-owned-domain.cp	run	cpp	pass	
+core-04/table-over-owned-domain.cp	run	engine	pass	
+core-04/table-over-owned-domain.cp	run	interp	pass	
 core-04/table-over-view-keys-keeps-keys.cp	check	next	pass	
 core-04/table-over-view-keys-keeps-keys.cp	run	canonical	pass	
 core-04/table-over-view-keys-keeps-keys.cp	run	cpp	pass	
@@ -5050,6 +5055,13 @@ core-05/sibling-fns-capture-a-domain-position-read.cp	run	canonical	pass
 core-05/sibling-fns-capture-a-domain-position-read.cp	run	cpp	pass	
 core-05/sibling-fns-capture-a-domain-position-read.cp	run	engine	pass	
 core-05/sibling-fns-capture-a-domain-position-read.cp	run	interp	pass	
+core-05/slice-conflicts-with-owner.cp	check	next	pass	E0601: a mutable slice overlaps another argument or their ranges cannot be proved apart
+core-05/slice-conflicts-with-receiver.cp	check	next	pass	E0601: a mutable slice overlaps another argument or their ranges cannot be proved apart
+core-05/slice-disjoint-from-sibling.cp	check	next	pass	
+core-05/slice-disjoint-from-sibling.cp	run	canonical	pass	
+core-05/slice-disjoint-from-sibling.cp	run	cpp	pass	
+core-05/slice-disjoint-from-sibling.cp	run	engine	pass	
+core-05/slice-disjoint-from-sibling.cp	run	interp	pass	
 core-05/slice-is-a-lent-view-of-its-source.cp	check	next	pass	E0602: `a` is written here, but `w` borrows it and is used after; use `w` first or write a `.clone()`
 core-05/slice-var-cannot-upgrade-read-lend.cp	check	next	pass	E0403: `w` holds a lent value and owns nothing, so it can't be written through; bind a `.clone()` to own a copy
 core-05/slices-proved-apart.cp	check	next	pass	
@@ -18534,7 +18546,7 @@ std-prefix/built-prefix-at-position-folds-through.cp	run	canonical	pass
 std-prefix/built-prefix-at-position-folds-through.cp	run	cpp	pass	
 std-prefix/built-prefix-at-position-folds-through.cp	run	engine	pass	
 std-prefix/built-prefix-at-position-folds-through.cp	run	interp	pass	
-std-prefix/ctor-on-list-takes-the-list-shape.cp	check	next	wrong-reject	check: program:4:22: E0302: expected `Prefix<Int>`, found `Prefix<a range with run-time ends, Int>`
+std-prefix/ctor-on-list-takes-the-list-shape.cp	check	next	wrong-reject	check: program:4:22: E0302: expected `Prefix<Int>`, found `Prefix<Int, Int>`
 std-prefix/ctor-shape-read-from-new.cp	check	next	wrong-reject	check: program:9:21: E0302: expected `Tally<Int>`, found `Tally<0..3, Int>`
 std-prefix/cut-table-by-signature-int-index-is-an-error.cp	check	next	wrong-error	wanted E0320 on line 10, got: check: program:10:7: E0305: `Counts` is not indexed: it has no `Indexed` impl
 std-prefix/filling-read-past-the-written-cells-traps.cp	check	next	pass	
@@ -18575,6 +18587,11 @@ std-prefix/prefix-bodies.cp	run	canonical	pass
 std-prefix/prefix-bodies.cp	run	cpp	pass	
 std-prefix/prefix-bodies.cp	run	engine	pass	
 std-prefix/prefix-bodies.cp	run	interp	pass	
+std-prefix/prefix-of-mapped-window.cp	check	next	pass	
+std-prefix/prefix-of-mapped-window.cp	run	canonical	pass	
+std-prefix/prefix-of-mapped-window.cp	run	cpp	pass	
+std-prefix/prefix-of-mapped-window.cp	run	engine	pass	
+std-prefix/prefix-of-mapped-window.cp	run	interp	pass	
 std-prefix/prefix-on-grid-is-2d.cp	check	next	wrong-reject	check: program:6:7: E0303: this call takes 1 argument by position (r), not 2
 std-prefix/prefix-over-list.cp	check	next	pass	
 std-prefix/prefix-over-list.cp	run	canonical	pass	

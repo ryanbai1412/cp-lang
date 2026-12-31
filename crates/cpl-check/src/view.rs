@@ -5,15 +5,28 @@ use super::formal::Formal;
 use super::index::unparen;
 use super::*;
 
-fn same_place(a: &TExpr, b: &TExpr) -> bool {
-    let pair = (&a.kind, &b.kind);
-    if let (TK::Field(a, i), TK::Field(b, j)) = pair {
-        return i == j && same_place(a, b);
+/// Compare fields from the root, stopping at the first cell or variant as
+/// ownership does. A path overlaps its ancestors, but never its siblings.
+fn place_path(mut place: &TExpr) -> Option<(&VarRef, Vec<usize>)> {
+    let mut fields = Vec::new();
+    loop {
+        if let TK::Var(root) = &place.kind {
+            fields.reverse();
+            return Some((root, fields));
+        }
+        if let TK::Field(parent, field) = &place.kind {
+            fields.push(*field);
+            place = parent;
+        } else if let TK::Unwrapped(parent) = &place.kind {
+            fields.push(1);
+            place = parent;
+        } else if let TK::Slot(parent, _) | TK::Payload(parent, _) = &place.kind {
+            fields.clear();
+            place = parent;
+        } else {
+            return None;
+        }
     }
-    if let (TK::Unwrapped(a), TK::Unwrapped(b)) = pair {
-        return same_place(a, b);
-    }
-    matches!(pair, (TK::Var(x), TK::Var(y)) if x == y)
 }
 
 /// Only literal bounds and a shared cut prove separation. Calls and
@@ -51,6 +64,36 @@ fn apart(cx: &Infer<'_>, a: &CallArg, b: &CallArg) -> bool {
         .is_some_and(|(a, b)| before(cx, &a, &b) || before(cx, &b, &a))
 }
 impl Infer<'_> {
+    /// The receiver of a method that changes it, lent `mut`: never a `let` binding (R05.4.2).
+    pub(super) fn mut_recv(&mut self, recv: TExpr, span: Span) -> TArg {
+        let cannot = ", so it cannot be lent `mut`";
+        let source = self.view_source(&recv).unwrap_or(&recv);
+        if let Some(msg) = self.fixed_root(source, cpl_diag::codes::MUT_OF_IMMUTABLE, cannot) {
+            self.err(span, msg);
+        }
+        TArg::Mut(recv)
+    }
+    /// How a method takes its receiver: a `mut self` (or a cache it fills) needs a place.
+    pub(super) fn recv_arg(&mut self, m: FnId, recv: TExpr, span: Span) -> TArg {
+        let place = super::cell::named_place(&recv);
+        if self.items.f(m).self_mode == SelfMode::Mut {
+            if !place && self.view_source(&recv).is_none() && !self.is_error(&recv.ty) {
+                self.err(
+                    span,
+                    Msg::verdict(
+                        cpl_diag::codes::MUT_OF_IMMUTABLE,
+                        "a `mut self` method needs a place",
+                    ),
+                );
+            }
+            self.mut_recv(recv, span)
+        } else if self.facts.writes_cache(m) && place {
+            TArg::Mut(recv)
+        } else {
+            TArg::Value(recv)
+        }
+    }
+
     /// A freshly cut view lends its source for the duration of a mutable call.
     /// The slice descriptor itself is temporary, so check the source's binding.
     pub(super) fn view_source<'a>(&self, view: &'a TExpr) -> Option<&'a TExpr> {
@@ -80,24 +123,40 @@ impl Infer<'_> {
 
     /// R05.8.2. Before argument reordering, the source place and the written
     /// bounds are both available. Lowering will give each slice its own local.
-    pub(super) fn check_view_args(&mut self, args: &[CallArg], typed: &[Option<TArg>], span: Span) {
-        for (i, arg) in typed.iter().enumerate() {
-            let Some(arg) = arg else { continue };
+    pub(super) fn check_view_args(
+        &mut self,
+        recv: Option<&TArg>,
+        args: &[CallArg],
+        typed: &[Option<TArg>],
+        span: Span,
+    ) {
+        let arguments = typed
+            .iter()
+            .zip(args)
+            .filter_map(|(value, syntax)| Some((value.as_ref()?, Some(syntax))))
+            .chain(recv.map(|value| (value, None)))
+            .enumerate();
+        for (i, (arg, syntax)) in arguments.clone() {
             let (TArg::Mut(expr) | TArg::Value(expr)) = arg;
-            let Some(source) = self.view_source(expr) else {
+            let Some((root, path)) = self.view_source(expr).and_then(place_path) else {
                 continue;
             };
-            for (j, other) in typed.iter().enumerate() {
-                let Some(other) = other else { continue };
+            for (j, (other, written)) in arguments.clone() {
                 if i == j || matches!((arg, other), (TArg::Value(_), TArg::Value(_))) {
                     continue;
                 }
                 let (TArg::Mut(other) | TArg::Value(other)) = other;
                 let second = self.view_source(other);
-                if !same_place(source, second.unwrap_or(other)) {
+                let Some((base, fields)) = place_path(second.unwrap_or(other)) else {
+                    continue;
+                };
+                if root != base || !path.iter().zip(&fields).all(|(a, b)| a == b) {
                     continue;
                 }
-                if second.is_some() && apart(self, &args[i], &args[j]) {
+                if second.is_some()
+                    && path == fields
+                    && syntax.zip(written).is_some_and(|(a, b)| apart(self, a, b))
+                {
                     continue;
                 }
                 self.err(span, Msg::verdict(cpl_diag::codes::LENT_TWICE,
