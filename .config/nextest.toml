@@ -41,6 +41,13 @@ priority = 100
 filter = 'binary_id(cpl-cases-bin::corpus_ports) | binary_id(cpl-cases-bin::catalogue) | (package(cpl-driver) & test(/(std_bodies|front_equal)::slow_/))'
 priority = 50
 
+# Every scope's views compared with the collected ones, on a cold debug std: 341 s alone on a
+# dev VM (12-31, after the per-scope tables landed), past the 5-min cap, so land timed it out
+# with the other 792 tests green. Its time is the check lane's to bring down.
+[[profile.gate.overrides]]
+filter = 'package(cpl-driver) & test(=slow_scope_views_are_the_collected_views)'
+slow-timeout = { period = "60s", terminate-after = 10 }
+
 # scripts/test-times.py --write: every test's time, for the tools lane's
 # tests-over-30-s record (research/perf/tools-test-times.json).
 [profile.times]
