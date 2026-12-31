@@ -55,6 +55,13 @@ pub(super) fn apply(
         };
         p.indexed = Some(std::mem::replace(&mut p.ty, Ty::Param(i)));
         let r = TraitRef { tr, args };
-        bound_ref(d, r, i, (name, 0), hidden, (&mut *bounds, &mut *implied));
+        bound_ref(
+            d.cx(),
+            r,
+            i,
+            (name, 0),
+            hidden,
+            (&mut *bounds, &mut *implied),
+        );
     }
 }

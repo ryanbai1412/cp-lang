@@ -1,6 +1,7 @@
 //! A parameter's bounds as checking sees them: a bound through a trait alias is its
 //! supertraits and its `where`s (R08.2.6), so checking never sees the alias.
 
+use super::build::SigCx;
 use super::*;
 use cpl_syntax::ast::{AstNode, GenericArg, Type};
 use std::collections::BTreeMap;
@@ -8,16 +9,16 @@ use std::collections::BTreeMap;
 /// Bound `tr` of `param`, written with `k` arguments, as the heads [`hidden_params`] reads: an
 /// alias's are its supertraits', so `G: WeightedNext<V, W>` names `G.Arc` as `G: Next<V>` does.
 pub(super) fn push_heads(
-    traits: &Keyed<TraitId, TraitDecl>,
+    cx: SigCx,
     heads: &mut Vec<(Sym, usize, TraitId, usize)>,
     param: Sym,
     tr: TraitId,
     k: usize,
 ) {
-    let t = &traits[tr];
+    let t = cx.items.t(tr);
     if t.alias {
         for s in &t.supers {
-            push_heads(traits, heads, param, s.tr, s.args.len());
+            push_heads(cx, heads, param, s.tr, s.args.len());
         }
         return;
     }
@@ -34,18 +35,18 @@ pub(super) type Bounds = Vec<(usize, TraitRef)>;
 /// supertraits and its `where`s (R08.2.6), so checking never sees it. Gives how many of the
 /// parameter's heads it took.
 pub(super) fn bound_ref(
-    d: &Decls,
+    cx: SigCx,
     mut r: TraitRef,
     i: usize,
     key: (Sym, usize),
     hidden: &Hidden,
     (out, implied): (&mut Bounds, &mut Bounds),
 ) -> usize {
-    if d.traits[r.tr].alias {
+    if cx.items.t(r.tr).alias {
         // An alias is its supertraits, then each `where` as a bound on the associated type it
         // names.
-        let r = d.with_defaults(r, &Ty::Param(i));
-        let t = &d.traits[r.tr];
+        let r = super::members::with_defaults(cx.items, r, &Ty::Param(i));
+        let t = cx.items.t(r.tr);
         let mut tys = vec![Ty::Param(i)];
         tys.extend(r.args.iter().cloned());
         let sub = Subst {
@@ -60,7 +61,7 @@ pub(super) fn bound_ref(
                 args: s.args.iter().map(|a| sub.ty(a)).collect(),
             };
             took += bound_ref(
-                d,
+                cx,
                 s,
                 i,
                 (key.0, key.1 + took),
@@ -70,8 +71,8 @@ pub(super) fn bound_ref(
         }
         for (a, w) in &t.wheres {
             let arc = (out[start..].iter().filter(|(p, _)| *p == i)).find_map(|(_, s)| {
-                let st = &d.traits[s.tr];
-                let a = d.syms.text(*a);
+                let st = cx.items.t(s.tr);
+                let a = cx.syms.text(*a);
                 let k = st.assoc.iter().position(|n| n == a)?;
                 s.args.get(st.defaults.len() - st.assoc.len() + k).cloned()
             });
@@ -82,7 +83,7 @@ pub(super) fn bound_ref(
                 };
                 // `G.Arc` is no head of its own, so its bound leaves nothing out.
                 bound_ref(
-                    d,
+                    cx,
                     w,
                     ai,
                     (key.0, usize::MAX),
@@ -99,14 +100,14 @@ pub(super) fn bound_ref(
     {
         r.args.extend(ks.clone().map(Ty::Param));
     }
-    let r = d.with_defaults(r, &Ty::Param(i));
+    let r = super::members::with_defaults(cx.items, r, &Ty::Param(i));
     let mut tys = vec![Ty::Param(i)];
     tys.extend(r.args.iter().cloned());
     let sub = Subst {
         tys: &tys,
         sets: &[],
     };
-    for (a, ab) in &d.traits[r.tr].assoc_bounds {
+    for (a, ab) in &cx.items.t(r.tr).assoc_bounds {
         if let Ty::Param(ai) = tys[*a] {
             let mut ab = TraitRef {
                 tr: ab.tr,
@@ -118,12 +119,12 @@ pub(super) fn bound_ref(
             if let Some((_, ks)) = hidden.iter().find(|(h, _)| *h == of) {
                 ab.args.extend(ks.clone().map(Ty::Param));
             }
-            if ab.args.len() == d.traits[ab.tr].defaults.len() {
+            if ab.args.len() == cx.items.t(ab.tr).defaults.len() {
                 implied.push((ai, ab));
             }
         }
     }
-    let supers = super::hidden::open_bounds(d, hidden, key, &r, i);
+    let supers = super::hidden::open_bounds(cx, hidden, key, &r, i);
     out.push((i, r));
     implied.extend(supers.into_iter().map(|s| (i, s)));
     1
@@ -154,7 +155,7 @@ pub(super) fn row_bounds(
         }
         seen.push(key);
         bound_ref(
-            d,
+            d.cx(),
             TraitRef { tr: *tr, args },
             i,
             key,
@@ -188,7 +189,14 @@ pub(super) fn stated(
             continue;
         };
         *j += match trait_ref(cx, &b.tr, errors) {
-            Some(r) => bound_ref(d, r, i, (b.param, *j), hidden, (&mut bounds, &mut implied)),
+            Some(r) => bound_ref(
+                d.cx(),
+                r,
+                i,
+                (b.param, *j),
+                hidden,
+                (&mut bounds, &mut implied),
+            ),
             None => 1,
         };
     }
@@ -232,7 +240,14 @@ pub(super) fn impl_bounds(
         };
         if let Some(r) = trait_ref(cx, &b.tr, errors) {
             let j = nth.entry(b.param.0).or_insert(0);
-            *j += bound_ref(d, r, i, (b.param, *j), hidden, (&mut ibounds, &mut implied));
+            *j += bound_ref(
+                d.cx(),
+                r,
+                i,
+                (b.param, *j),
+                hidden,
+                (&mut ibounds, &mut implied),
+            );
         }
     }
     let fields = field_bounds(cx, &form.field_bounds, generics, form.span, errors);

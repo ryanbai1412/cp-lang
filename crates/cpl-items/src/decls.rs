@@ -1366,7 +1366,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     for b in &f.bounds {
         if let Some((n, k)) = bound_trait(&d.syms, &b.tr) {
             if let Some(Named::Trait(tr)) = named(n) {
-                bounds::push_heads(&d.traits, &mut heads, b.param, tr, k);
+                bounds::push_heads(d.cx(), &mut heads, b.param, tr, k);
             }
         }
     }

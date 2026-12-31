@@ -106,7 +106,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
     for b in &form.bounds {
         if let Some((n, k)) = bound_trait(&d.syms, &b.tr) {
             if let Some(Named::Trait(t)) = names(n) {
-                super::bounds::push_heads(&d.traits, &mut heads, b.param, t, k);
+                super::bounds::push_heads(d.cx(), &mut heads, b.param, t, k);
             }
         }
     }
