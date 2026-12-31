@@ -65,7 +65,6 @@ spelling names something std doesn't document.
 | Java | `ArrayDeque` | `Deque` |
 | Java | `PriorityQueue` | `Heap` |
 | Java | `BitSet` | `Bitset` |
-| Java | `Math.floorMod` | `a % b` |
 | Java | `BigInteger.modPow` | `pow(a, b)` over `Mod` |
 | Rust | `windows` | `a.windows(k)` |
 | Rust | `chunks` | `a.chunks(k)` |

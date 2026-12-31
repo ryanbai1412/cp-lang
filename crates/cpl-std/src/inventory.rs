@@ -1,4 +1,4 @@
-//! What a contestant arriving from C++, Python, Rust or the AtCoder Library searches for. The
+//! What a contestant arriving from C++, Python, Java, Rust or the AtCoder Library searches for. The
 //! left-hand names of `spec/lib/inventory.md` are the one alias table: `lower_bound` finds
 //! `first_ge` (handbook/domains/stdlib.md, "Findable without knowing the name").
 use std::sync::OnceLock;
@@ -6,7 +6,7 @@ use std::sync::OnceLock;
 /// The table, compiled in so `cpl doc` needs no checkout.
 pub const INVENTORY: &str = include_str!("../../../spec/lib/inventory.md");
 
-const LIBS: [&str; 5] = ["C++", "Python", "Rust", "ACL", "Algorithm"];
+const LIBS: [&str; 6] = ["C++", "Python", "Java", "Rust", "ACL", "Algorithm"];
 
 /// One operation of the table.
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -173,6 +173,9 @@ mod tests {
         assert!(aliases("bsearch").contains(&"partition_point".to_string()));
         assert!(aliases("Heap").contains(&"priority_queue".to_string()));
         assert_eq!(aliases("first_gt")[..2], ["upper_bound", "bisect_right"]);
+        assert!(aliases("List").contains(&"ArrayList".to_string()));
+        assert!(aliases("SortedSet").contains(&"TreeSet".to_string()));
+        assert!(!aliases("SortedSet").contains(&"TreeMap".to_string()));
         assert!(aliases("HashMap").is_empty() || !aliases("HashMap").contains(&"HashMap".into()));
     }
 
