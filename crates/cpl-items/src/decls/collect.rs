@@ -47,6 +47,10 @@ pub struct Prepared {
     writers: HashMap<Vec<String>, Vec<ModId>>,
     /// Each variadic fn of the modules so far, with its labels (`records::variadics`).
     pub(super) variadics: Vec<(String, Vec<String>)>,
+    /// The core's first item, where its record forms are read, and its `use` lines: a
+    /// program's layer makes the core's view again over its records from these.
+    core_first: Option<ItemId>,
+    core_uses: Vec<UseForm>,
 }
 
 /// Std's declarations: `mods` are the core and std's modules.
@@ -345,18 +349,15 @@ fn layer(
     let mut main = Vec::new();
     // Pass 1: names, so signatures can mention later declarations.
     let mut pending: Vec<(ModId, ItemId, &Form, Option<Named>)> = Vec::new();
+    let (core_first, core_uses) = match (core, base) {
+        (Some(c), Some(b)) if !building[c.0] => (b.core_first.clone(), b.core_uses.clone()),
+        (Some(c), _) => loaded::core_facts(&mods[c.0]),
+        (None, _) => (None, Vec::new()),
+    };
     // The core's `use` lines, for its view made again over a program's records.
-    let mut imports: Vec<(ModId, UseForm)> = match core.is_some_and(|c| !building[c.0]) {
-        false => Vec::new(),
-        true => (core.iter())
-            .flat_map(|&c| mods[c.0].items.iter().map(move |it| (c, it)))
-            .filter_map(|(c, it)| match it.item.decl() {
-                Some(cpl_syntax::ast::Decl::Use(u)) => {
-                    Some((c, UseForm::read(it.item.is_pub(), &u)))
-                }
-                _ => None,
-            })
-            .collect(),
+    let mut imports: Vec<(ModId, UseForm)> = match core {
+        Some(c) if !building[c.0] => core_uses.iter().map(|u| (c, u.clone())).collect(),
+        Some(_) | None => Vec::new(),
     };
     let mut aliases: Vec<(ModId, SourceId, String, Vec<Sym>, cpl_base::ids::NodeRef)> = Vec::new();
     let mut enums: Vec<(usize, String, Vec<String>, Vec<i64>)> = Vec::new();
@@ -425,7 +426,7 @@ fn layer(
     rows.extend(new_rows.iter().cloned());
     rows.sort();
     let records = loaded::record_forms(
-        core.and_then(|c| mods[c.0].items.first()).map(|it| &it.id),
+        core_first.as_ref(),
         (&new_shapes, &new_rows, &new_forms),
         &mut d.syms,
     );
@@ -1086,6 +1087,8 @@ fn layer(
             .chain(records.iter())
             .cloned()
             .collect(),
+        core_first,
+        core_uses,
     };
     (layer, main)
 }

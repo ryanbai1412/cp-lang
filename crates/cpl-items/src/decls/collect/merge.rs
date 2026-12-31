@@ -195,6 +195,11 @@ fn merged<I: Cx>(i: &I, groups: &[StdComponent], which: &[usize]) -> Result<Prep
             .max_by_key(|v| v.len())
             .cloned()
             .unwrap_or_default(),
+        core_first: ps.iter().find_map(|p| p.core_first.clone()),
+        core_uses: (ps.iter().map(|p| &p.core_uses))
+            .max_by_key(|u| u.len())
+            .cloned()
+            .unwrap_or_default(),
         records: (ps.iter().map(|p| &p.records))
             .max_by_key(|r| r.len())
             .cloned()

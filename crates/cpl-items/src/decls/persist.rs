@@ -1,5 +1,6 @@
 //! How a declaration row is written to a library artifact (items.md A3; std-artifact.md
 //! section 7): every row type and what it holds, field by field, beside one another.
+use super::forms::UseForm;
 use super::{
     Absent, DecoratorWord, FnFacts, LayerFacts, LibAnswers, LibFacts, ModuleAnswer, Roles,
     RowOrder, StructFacts, Sugar, TraitFacts, UseWord,
@@ -11,6 +12,15 @@ use super::{
 };
 use crate::synth::SynthBody;
 use cpl_persist::persist;
+
+persist!(UseForm {
+    public,
+    path,
+    names,
+    glob,
+    alias,
+    cut,
+});
 
 persist!(ModId(n));
 persist!(ConstId(n));
@@ -393,7 +403,8 @@ persist!(LayerFacts {
     forms,
     writers,
     variadics,
-    records_at,
+    core_first,
+    core_uses,
     rule_items,
     rule_syntax,
 });

@@ -36,7 +36,7 @@
 "crates/cpl-check/src/unify.rs" = 1350
 "crates/cpl-cpp/src/lib.rs" = 1050
 "crates/cpl-driver/src/lib.rs" = 975
-"crates/cpl-driver/src/tests.rs" = 1250
+"crates/cpl-driver/src/tests.rs" = 1225
 "crates/cpl-engine/src/compile.rs" = 1475
 "crates/cpl-engine/src/exec.rs" = 1100
 "crates/cpl-engine/src/peep.rs" = 1425
@@ -247,7 +247,7 @@
 "crates/cpl-ir/src/verify.rs" = 4
 "crates/cpl-items/src/decls.rs" = 11
 "crates/cpl-items/src/decls/attr_rules.rs" = 11
-"crates/cpl-items/src/decls/collect.rs" = 24
+"crates/cpl-items/src/decls/collect.rs" = 23
 "crates/cpl-items/src/decls/collect/merge.rs" = 1
 "crates/cpl-items/src/decls/domains.rs" = 4
 "crates/cpl-items/src/decls/forms.rs" = 4

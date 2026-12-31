@@ -25,8 +25,9 @@ pub struct LayerFacts {
     /// Each record shape the library writes, with the modules that write it, by shape.
     pub writers: Vec<(Vec<String>, Vec<ModId>)>,
     pub variadics: Vec<(String, Vec<String>)>,
-    /// The item the core's record forms are read at, when there are any: the core's first.
-    pub records_at: Option<ItemId>,
+    /// The core's first item, where its record forms are read, and its `use` lines.
+    pub core_first: Option<ItemId>,
+    pub core_uses: Vec<crate::decls::forms::UseForm>,
     /// Each module's rule items (`rules::rule_form`), in order.
     pub rule_items: Vec<Vec<ItemId>>,
     /// Their trees, written as their text.
@@ -65,7 +66,8 @@ impl LayerFacts {
             forms: p.forms.clone(),
             writers,
             variadics: p.variadics.clone(),
-            records_at: p.records.first().map(|(i, _)| i.clone()),
+            core_first: p.core_first.clone(),
+            core_uses: p.core_uses.clone(),
             rule_syntax: Syntax::of_items(trees),
             rule_items,
         }
@@ -79,7 +81,7 @@ impl Prepared {
         let mut d = Decls::rebuilt(a)?;
         let f = facts;
         let written = (&f.shapes[..], &f.rows[..], &f.forms[..]);
-        let records = record_forms(f.records_at.as_ref(), written, &mut d.syms);
+        let records = record_forms(f.core_first.as_ref(), written, &mut d.syms);
         let mut rules = Vec::new();
         for items in &f.rule_items {
             let mut fs = Vec::new();
@@ -109,6 +111,8 @@ impl Prepared {
             records,
             writers: f.writers.iter().cloned().collect(),
             variadics: f.variadics.clone(),
+            core_first: f.core_first.clone(),
+            core_uses: f.core_uses.clone(),
         })
     }
 }
@@ -202,4 +206,19 @@ impl cpl_base::show::Show for LibAnswers {
             self.layer.rule_items.iter().map(Vec::len).sum(),
         );
     }
+}
+
+/// The core module's first item and `use` lines.
+pub(super) fn core_facts(
+    core: &crate::modules::Module,
+) -> (Option<ItemId>, Vec<crate::decls::forms::UseForm>) {
+    let uses = (core.items.iter())
+        .filter_map(|it| {
+            let Some(cpl_syntax::ast::Decl::Use(u)) = it.item.decl() else {
+                return None;
+            };
+            Some(crate::decls::forms::UseForm::read(it.item.is_pub(), &u))
+        })
+        .collect();
+    (core.items.first().map(|it| it.id.clone()), uses)
 }
