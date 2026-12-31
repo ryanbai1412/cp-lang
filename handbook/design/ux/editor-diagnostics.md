@@ -15,7 +15,7 @@ message alone, usually with one click.
 `print(r.dist[1])`, where `r.dist[1]` is `?Int`:
 
 ```text
-error[E0606]: `r.dist[1]` may be None, and `print` can't show a missing value
+error: `r.dist[1]` may be None, and `print` can't show a missing value
   4 | print(r.dist[1])
     |       ^^^^^^^^^ ?Int: Some(distance) or None if 1 is unreachable
 fix: print(r.dist[1] ?? -1)      ← quick fix, the default the learner picks
@@ -25,6 +25,31 @@ explain: E0606 ↗
 
 Today it says "`?Int` does not implement `Show`": true, but names a trait instead of the
 learner's situation.
+
+## Worked examples
+
+**1. A situation error (the optional): above.**
+
+**2. A foreign habit: `for (int i = 0; i < n; i++)`**
+
+```text
+error: CP Lang loops over a range: `for i in 0..n:`
+fix: for i in 0..n:
+explain: loops in CP Lang (guide) ↗
+```
+
+**3. A trait the user can't see: `dijkstra(g, ...)` where `g: [V]List<V>` has no weights**
+
+```text
+error: `dijkstra` needs weighted arcs, but `g` is `[V]List<V>` (arcs without a weight)
+  `dijkstra`'s parameter `g` is `G`, where `G: WeightedNext<V, W>`
+fix: bfs(g, from: [s])                     for unweighted shortest paths
+fix: Graph.directed(es) with (u:, v:, w:) edges
+```
+
+**Is three enough?** No: the top ~50 codes by playground frequency each need a golden with
+its fix; these three are the patterns (situation, habit, bound). Each pattern is also a
+rule above, so a new code fits one.
 
 ## Rules
 

@@ -19,6 +19,26 @@ signature, coloured, every type a link; a parameter table where `g: G` reads
 (`bfs`, `zero_one_bfs`, `Paths`, the shortest-path recipe). A module page opens with an
 outline (site/R22): purpose, 3-5 start-here items, one example.
 
+## Worked examples
+
+**1. A function page: `dijkstra`.** As above; the example block holds 2-3 programs (simple
+shortest path, single target with `until`, bottleneck with `step: max`), each with output and a
+one-line "why". Parameters are a table with an example value per row. Related: `bfs`,
+`bfs01`, `dial`, `bellman_ford`, `floyd_warshall`, each with the case it covers.
+
+**2. A type page: `Paths`.** Summary ("what a shortest-path search found"), one example
+reading every field, then a Fields table (name, type, one line, how to read it), then
+methods grouped by question (distance, route, order), then "Produced by": every search that
+returns it.
+
+**3. A module page: `std/graph`.** "Pick an algorithm" first: a table from the problem
+(unweighted, 0/1, non-negative, negative, all pairs, MST, SCC, topo) to the function, then
+building a graph (`Graph.directed`, grids with `adj4`), then the full index.
+
+**Is three enough?** Also needed: a trait page (`WeightedNext`: what implements it, how to
+make your type one), an operator or syntax page (`??`), and a constant or domain page. A
+trait page is where today's docs leave a learner most lost.
+
 ## Rules
 
 1. **Order**: summary, example, signature, parameters, returns, facts, See also (site/R4).

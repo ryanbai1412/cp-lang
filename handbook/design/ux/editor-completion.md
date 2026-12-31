@@ -17,6 +17,40 @@ from `std.graph`, and accepting it adds `use std.graph.{two_color}` (or extends 
 `use std.graph.{...}`). Typing `lower_bound` offers `first_ge` labelled "C++ lower_bound".
 `use std.` offers modules; `use std.graph.` offers that module's public names.
 
+## Worked examples
+
+**1. A member, with docs beside the list: `r.` after `let r = dijkstra(...)`**
+
+```text
+ [field] dist      [V]?W        distance to each vertex, None if unreachable  │ Paths.dist: [V]?W
+ [field] back      [V]?(from, via) previous step on a shortest path           │ The distance to each
+ [fn]    path(t)   ?List<V>     the vertices of one shortest path to t        │ vertex: ...
+ [fn]    iter()    (v, d)…      reached vertices in settling order            │ Example ...
+ [fn]    tight(g)  [V]List<Arc> the arcs on some shortest path                │
+```
+
+The side panel is hover's card for the selected row (`ux/editor-hover.md`).
+
+**2. Auto-import from a foreign name: typing `lower_b`**
+
+```text
+ first_ge      std.seq   C++ lower_bound · first position whose value is ≥ x
+ partition_point std.seq C++ partition_point · first cut where a predicate turns false
+```
+
+Accepting `first_ge` writes `xs.first_ge(` when the cursor follows a sequence, else
+`first_ge(`, and adds `use std.seq.{first_ge}` if needed.
+
+**3. Nothing sensible to offer: inside `// comment` or after `1.`**
+
+No popup. Ctrl+Space there says "no completions in a comment" in the status line, rather than
+offering all of std.
+
+**Is three enough?** No. Golden cases are also needed for: top-level statement start
+(keywords, snippets like `for i in 0..n:`), `use std.` / `use std.graph.{`, a named argument
+(`dijkstra(g, un` → `until:`), a pattern (`match x:` offers the variants), a type position
+(`let a: [` offers domains in scope), and a postfix form (`xs.max!`).
+
 ## Rules
 
 1. **Only what the checker accepts** at the cursor; never a member that doesn't resolve.

@@ -16,6 +16,17 @@ A row: C++ `lower_bound(a.begin(), a.end(), x)`, Python `bisect_left(a, x)`, CP 
 `a.first_ge(x)` linked to its entry, with a note when the semantics differ (returns a cut, not an
 iterator). Searching or completing any of the three spellings finds the CP Lang item.
 
+## Worked examples
+
+| C++ | Python | CP Lang | Note |
+|---|---|---|---|
+| `lower_bound(a.begin(), a.end(), x)` | `bisect_left(a, x)` | `a.first_ge(x)` | returns `?D`, the position or `None`, not an end iterator |
+| `map<int,int> cnt; cnt[x]++` | `Counter(a)` | `Counter.of(a)`, `c[x]` | missing keys read 0 |
+| `priority_queue<pair<ll,int>, ..., greater<>>` | `heapq` | `Heap<(Int, V)>()` | min-first by default; `MaxHeap` for max, no comparator |
+
+**Is three enough?** The table needs the ~200 rows; these three show the columns. Every row
+needs the note column when behaviour differs.
+
 ## Rules
 
 1. **One source** (site/R2); everything else is generated.

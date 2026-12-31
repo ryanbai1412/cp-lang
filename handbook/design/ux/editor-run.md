@@ -16,6 +16,18 @@ is never below the fold on a laptop. A trap shows the line, the values that brok
 to the line. Several test cases run at once, each with expected output and a pass/fail mark.
 "Copy C++" copies the judge-ready file; Share makes a link that never changes (site/R10).
 
+## Worked examples
+
+1. **Wrong answer on sample 2**: cases run on Ctrl+Enter; case 2 shows red with expected
+   `3` vs got `4`, a diff, and its stdin; the other cases stay green.
+2. **A trap**: "index 5 out of range 0..5 at line 12" with line 12 a link, and the values of
+   the line's locals at that moment.
+3. **First visit**: the Run button reads "Loading compiler (1.3 MB)…" with progress, then
+   runs the program the reader already pressed Run on.
+
+**Is three enough?** Also: TLE (time shown, a hint to check complexity), paste a whole
+Codeforces sample block, and "Copy C++" with the judge's flags.
+
 ## Rules
 
 1. **Instant feedback**: compile errors as you type; Run latency budget in CI.

@@ -15,6 +15,16 @@ selects the next match. Ctrl+F opens the editor's Find, not the browser's. Shift
 Enter after `:` indents; Backspace in leading space removes one level. The caret is visible in
 both themes.
 
+## Worked examples
+
+1. Select `a[i] + b`, type `(` → `(a[i] + b)`; type `"` on a selection → quoted.
+2. Double-click `n`, Ctrl+D twice, type `m`: three occurrences renamed at once (and F2 renames
+   every use semantically).
+3. Paste badly indented code, Shift+Alt+F: formatted; one Ctrl+Z restores it.
+
+**Is three enough?** The editor-parity list is the exhaustive form; these are its three
+categories (insertion, multi-cursor, whole-file).
+
 ## Rules
 
 1. **VS Code default keymap** for every editing key; a key we don't support does nothing, never

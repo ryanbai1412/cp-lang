@@ -16,6 +16,32 @@ Ctrl+K, type `lower bound`: the first result is `first_ge` on `std/seq`, labelle
 new tab. `[Int] -> Int` lists functions with that shape (sum, max, len). A query with no match
 says so and offers the idiom table and the closest names, never an empty box.
 
+## Worked examples
+
+**1. A foreign name: `lower bound`**
+
+```text
+first_ge          std/seq · fn       C++ lower_bound
+  The first position whose value is ≥ x, in a sorted sequence.   xs.first_ge(x) -> ?D
+partition_point   std/seq · fn       C++ partition_point
+Binary search (guide)                Where binary search lives in CP Lang
+```
+
+**2. A task with a twist: `shortest path negative weights`**
+
+`bellman_ford` first ("matched: negative weights"), `dijkstra` second with its trap line
+"traps on a negative weight", then the shortest-paths recipe. The trap line is what tells the
+reader why the obvious answer is wrong.
+
+**3. A type: `[Int] -> Int`**
+
+`sum`, `max`, `min`, `len`, `count` with their signatures as written; then
+`Prefix.of` (`[Int] -> Prefix`) under "close". Results group by module.
+
+**Is three enough?** Also: a typo (`dijkstar`), an operator (`??`, `..=`), an error code
+(→ its page), a guide topic ("fast input"), and a miss (shows the idiom table and the
+closest names). Each is a benchmark category already or should become one.
+
 ## Rules
 
 1. **Items before pages**: an std item that defines the query beats a guide that mentions it.

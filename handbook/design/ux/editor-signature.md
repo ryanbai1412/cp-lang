@@ -14,6 +14,18 @@ In `dijkstra(g, |` the popup shows `dijkstra(g: G, from: Seq<(V, W)>, step: M = 
 `from` bold, and below it `from`'s one-line description: "(vertex, starting distance) pairs". A
 labelled argument (`until: |`) bolds its parameter wherever it sits.
 
+## Worked examples
+
+1. `dijkstra(g, |`: `from` bold; under it "sources with their start distance; a vertex given
+   twice keeps the smaller" and `from: Seq<(V, W)>` with `here W = Int`.
+2. `dijkstra(g, [(s, 0)], until: |`: `until` bold even though it is the fifth parameter;
+   "stop once a vertex with until(v) is settled".
+3. `xs.sort_by(|`: shows `key: T -> K` with "e.g. `x => -x` for descending", because the
+   question here is the lambda's shape.
+
+**Is three enough?** Also needed: a nested call (`max(f(|), 3)` shows `f`'s help), a
+constructor (`Graph.directed(|`), and a user function with a `///` doc.
+
 ## Rules
 
 1. Opens on `(` and `,`, closes on `)` or Esc; never covers the line being typed.
