@@ -229,7 +229,7 @@ the call is on.
 - **Authoritative feature types** (their documents give the semantics):
 
 ```rust
-pub struct Hover { pub range: Range, pub kind: HoverKind, pub title: String, pub ty: Option<String>, pub docs: Option<String>, pub notes: Vec<String>, pub decl: Option<DeclRef> }
+pub struct Hover { pub range: Range, pub kind: HoverKind, pub title: String, pub ty: Option<String>, pub docs: Option<String>, pub card: Option<Card>, pub notes: Vec<String>, pub decl: Option<DeclRef> }
 pub struct Completions { pub items: Vec<Completion>, pub truncated: bool }   // filtered by prefix, at most 200
 pub struct Completion { pub label: String, pub kind: CompletionKind, pub detail: String, pub insert: TextEdit, pub edits: Vec<TextEdit>, pub docs: Option<String>, pub sort: u32 }
 pub struct SignatureHelp { pub signatures: Vec<Signature>, pub active_signature: u32, pub active_param: Option<u32> }

@@ -11,5 +11,5 @@
 > {"jsonrpc":"2.0","id":2,"method":"textDocument/hover","params":{"textDocument":{"uri":"untitled:a"},"position":{"line":1,"character":6}}}
 < []
 < []
-< [{"id":2,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```cpl\nlet x\n```\n\n`Int`"},"range":{"end":{"character":7,"line":1},"start":{"character":6,"line":1}}}}]
+< [{"id":2,"jsonrpc":"2.0","result":{"card":{"title":"let x","type":"Int"},"contents":{"kind":"markdown","value":"```cpl\nlet x\n```\n\n`Int`"},"range":{"end":{"character":7,"line":1},"start":{"character":6,"line":1}}}}]
 < [{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"diagnostics":[],"uri":"untitled:a","version":2}}]

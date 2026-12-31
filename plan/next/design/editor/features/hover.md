@@ -18,6 +18,11 @@ of an identifier belongs to it). It returns `Hover` (`core.md` §8):
 | literal | none, unless it has an inferred non-default type (`5` as `Mod`) | the type | none |
 | keyword, operator | operator: the trait method it calls (`Add.add` of `Mod`) | instantiated | that method's doc |
 
+`card` is the doc in parts (summary, the rest of the prose, each parameter with the type and
+default its head writes and its `param` line, up to three examples, the stated facts, the
+`see:` entries): what a client lays out as labelled sections. It is absent for a name with
+no doc and no parameters.
+
 `notes` will carry the costs and checks of the cursor's expression; it is empty in the first
 release. `decl` is the hovered name's declaration when it resolved.
 

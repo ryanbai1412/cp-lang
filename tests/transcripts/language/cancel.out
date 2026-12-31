@@ -20,9 +20,9 @@
 < []
 > {"jsonrpc":"2.0","method":"$/cancelRequest","params":{"id":99}}
 < []
-< [{"id":3,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```cpl\nfn twice(n: Int) -> Int\n```"},"range":{"end":{"character":11,"line":2},"start":{"character":6,"line":2}}}}]
+< [{"id":3,"jsonrpc":"2.0","result":{"card":{"examples":[],"facts":[],"params":[{"name":"n","ty":"Int"}],"related":[],"title":"fn twice(n: Int) -> Int"},"contents":{"kind":"markdown","value":"```cpl\nfn twice(n: Int) -> Int\n```"},"range":{"end":{"character":11,"line":2},"start":{"character":6,"line":2}}}}]
 < []
-< [{"id":5,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```cpl\nfn twice(n: Int) -> Int\n```"},"range":{"end":{"character":11,"line":2},"start":{"character":6,"line":2}}}}]
+< [{"id":5,"jsonrpc":"2.0","result":{"card":{"examples":[],"facts":[],"params":[{"name":"n","ty":"Int"}],"related":[],"title":"fn twice(n: Int) -> Int"},"contents":{"kind":"markdown","value":"```cpl\nfn twice(n: Int) -> Int\n```"},"range":{"end":{"character":11,"line":2},"start":{"character":6,"line":2}}}}]
 < []
 > {"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"untitled:a","version":3},"contentChanges":[{"range":{"start":{"line":9,"character":0},"end":{"line":9,"character":1}},"text":"x"}]}}
 < [{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"diagnostics":[],"uri":"untitled:a"}},{"jsonrpc":"2.0","method":"window/logMessage","params":{"message":"untitled:a: a change's range lies outside the document; reopen the document","type":1}}]

@@ -96,6 +96,11 @@ fn item(i: &DocItem) -> Value {
                 .collect::<Vec<_>>()
                 .into(),
         ),
+        // What a hover card shows of the item (`Card` of crates/cpl-api/schema.json).
+        (
+            "card",
+            cpl_api::Wire::to_json(&cpl_api::card(&i.signature, Some(&i.doc))),
+        ),
         ("line", i.line.into()),
         ("examples", examples(&i.examples)),
         (

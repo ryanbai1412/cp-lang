@@ -72,7 +72,8 @@ pub fn text(doc: &str) -> String {
     out
 }
 
-fn links(text: &str) -> String {
+/// `text` with each intra-doc link as the code it shows.
+pub(crate) fn links(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     while let Some(at) = rest.find("[`") {

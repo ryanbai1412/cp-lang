@@ -257,6 +257,8 @@ pub struct Hover {
     pub title: String,
     pub ty: Option<String>,
     pub docs: Option<String>,
+    /// The doc in parts, for a client that lays a card out (handbook/design/ux/editor-hover.md).
+    pub card: Option<cpl_ide::Card>,
     /// The costs and checks of the cursor's expression; none yet (hover.md §1).
     pub notes: Vec<String>,
     pub decl: Option<DeclRef>,
@@ -491,6 +493,7 @@ impl<'a> FileApi<'a> {
             title: shown.title.clone(),
             ty: shown.ty.clone(),
             docs: shown.docs.as_deref().map(cpl_ide::plain::hover),
+            card: cpl_ide::card(&shown.title, shown.docs.as_deref()),
             notes: Vec::new(),
             decl: self.declaration_at(at)?,
         }))

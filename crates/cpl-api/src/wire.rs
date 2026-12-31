@@ -14,9 +14,10 @@
 //! `Diagnostic` is not on the wire yet: its api shape waits on the `Diagnostic.file` decision
 //! (core.md §8); `cpl check --json` keeps its own shape (`cpl_diag::json`).
 use crate::{
-    Change, Completion, CompletionKind, Completions, DeclKey, DeclRef, Depth, Edit, Fold, FoldKind,
-    Highlight, Hover, ItemPath, LimitKind, Limits, OutlineItem, RenameError, RunEnd, RunInput,
-    RunResult, Signature, SignatureHelp, SymbolKind, TokenKind, TokenMods, Use, UseKind,
+    Card, CardParam, Change, Completion, CompletionKind, Completions, DeclKey, DeclRef, Depth,
+    Edit, Fact, Fold, FoldKind, Highlight, Hover, ItemPath, LimitKind, Limits, OutlineItem,
+    Related, RenameError, RunEnd, RunInput, RunResult, Signature, SignatureHelp, SymbolKind,
+    TokenKind, TokenMods, Use, UseKind,
 };
 use cpl_diag::{FileId, Span};
 use cpl_json::Value;
@@ -26,7 +27,7 @@ use std::sync::Arc;
 
 /// The schema's version, `[major, minor]` on the wire: a change that only adds optional fields
 /// raises the minor, any other the major (core.md §8).
-pub const SCHEMA: (u32, u32) = (1, 0);
+pub const SCHEMA: (u32, u32) = (1, 1);
 
 /// Named types by name: what `$ref`s in a schema point at.
 pub type Defs = BTreeMap<String, Value>;
@@ -476,7 +477,11 @@ wire!(tagged DeclKey {
     Owned { owner, path },
 });
 wire!(struct DeclRef { key, revision, at, std });
-wire!(struct Hover { range, title, ty, docs, notes, decl });
+wire!(struct CardParam { name, ty, default, text });
+wire!(struct Fact { label, text });
+wire!(struct Related { name, why });
+wire!(struct Card { summary, more, params, examples, facts, related });
+wire!(struct Hover { range, title, ty, docs, card, notes, decl });
 wire!(
     enum UseKind {
         Decl,

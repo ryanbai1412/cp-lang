@@ -3,6 +3,7 @@
 //! highlighting. The driver answers queries; this reads them for an editor. Tools reach it only
 //! through `cpl-api`.
 mod call;
+mod card;
 mod complete;
 mod cursor;
 mod highlight;
@@ -11,6 +12,7 @@ pub mod plain;
 mod signature;
 
 pub use call::{call_at, call_signature, CallAt, CallHead, ParamAt};
+pub use card::{card, Card, CardParam, Fact, Related};
 pub use complete::{complete, Completion, CompletionKind, Completions, MAX_ITEMS};
 pub use cursor::{
     after_name, bare_name_at, size_generics, type_args_at, type_at, value_may_start, Follows, Tree,

@@ -244,6 +244,7 @@ impl Ask {
                         obj([("kind", "markdown".into()), ("value", markdown(&h).into())]),
                     ),
                     ("range", at.range(h.range.start, h.range.end, enc)),
+                    ("card", card(&h)),
                 ]),
                 None => Value::Null,
             },
@@ -463,6 +464,20 @@ fn object(fields: Vec<(&str, Value)>) -> Value {
             .map(|(k, v)| (k.to_string(), v))
             .collect(),
     )
+}
+
+/// Beyond LSP, for a client that lays out a card: the head (`title`, `type`) and the doc in
+/// parts, a part the doc lacks left out.
+fn card(h: &Hover) -> Value {
+    let mut o = match cpl_api::Wire::to_json(&h.card) {
+        Value::Object(o) => o,
+        _ => Default::default(),
+    };
+    o.insert("title".into(), h.title.as_str().into());
+    if let Some(ty) = &h.ty {
+        o.insert("type".into(), ty.as_str().into());
+    }
+    Value::Object(o)
 }
 
 fn markdown(h: &Hover) -> String {
