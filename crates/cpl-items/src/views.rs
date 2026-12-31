@@ -393,8 +393,7 @@ pub trait Bodies {
     fn file_items(&self, id: &cpl_base::ids::ItemId) -> Vec<(cpl_base::ids::ItemId, bool)>;
     /// The source text `at` covers, read from its item alone.
     fn text(&self, at: &cpl_base::ids::SourceId) -> String {
-        let item = self.item(&at.item);
-        item.map_or_else(String::new, |i| crate::modules::span_text(&i, at.span))
+        (self.item(&at.item)).map_or_else(String::new, |i| crate::modules::span_text(&i, at.span))
     }
     /// What scope alone decides of item `id`'s names (check.md §6.5).
     fn names(&self, id: &cpl_base::ids::ItemId) -> std::sync::Arc<cpl_syntax::scope::NameFacts> {
@@ -586,6 +585,7 @@ impl RoleRows for Decls {
             Role::Print => self.roles.print,
             Role::Write => self.roles.write,
             Role::Todo => self.roles.todo,
+            Role::Debug => self.roles.debug,
             Role::Alphabet => self.roles.alphabet,
             Role::Fail => self.roles.fail,
             Role::Fields => self.roles.fields,

@@ -21359,8 +21359,16 @@ tools-stress/stress-agreeing-alt-passes.cp	check	next	unbuilt	`cpl stress --seed
 tools-stress/stress-reports-a-saved-case-that-still-fails.cp	check	next	unbuilt	`cpl stress --seed 1 --cases 5`: Unbuilt facade query, row 6 of migration.md's stage 5 table
 tools-stress/stress-reports-and-saves-failure.cp	check	next	unbuilt	`cpl stress --seed 1`: Unbuilt facade query, row 6 of migration.md's stage 5 table
 tools-stress/stress-reruns-a-saved-case-first.cp	check	next	unbuilt	`cpl stress --seed 1 --cases 5`: Unbuilt facade query, row 6 of migration.md's stage 5 table
-tools-trace/debug-as-a-value-prints-with-its-line.cp	check	next	wrong-reject	check: program:9:24: E0201: no `debug` in scope
-tools-trace/debug-prints-value-with-its-line.cp	check	next	wrong-reject	check: program:8:1: E0201: no `debug` in scope
+tools-trace/debug-as-a-value-prints-with-its-line.cp	check	next	pass	
+tools-trace/debug-as-a-value-prints-with-its-line.cp	run	canonical	pass	
+tools-trace/debug-as-a-value-prints-with-its-line.cp	run	cpp	pass	
+tools-trace/debug-as-a-value-prints-with-its-line.cp	run	engine	pass	
+tools-trace/debug-as-a-value-prints-with-its-line.cp	run	interp	pass	
+tools-trace/debug-prints-value-with-its-line.cp	check	next	pass	
+tools-trace/debug-prints-value-with-its-line.cp	run	canonical	pass	
+tools-trace/debug-prints-value-with-its-line.cp	run	cpp	pass	
+tools-trace/debug-prints-value-with-its-line.cp	run	engine	pass	
+tools-trace/debug-prints-value-with-its-line.cp	run	interp	pass	
 tools-trace/debugger-steps-back-to-an-earlier-value.cp	check	next	unbuilt	`cpl dap break:3 eval:acc reverseContinue eval:acc`: Unbuilt facade query, row 4 of migration.md's stage 5 table
 tools-trace/release-agrees-with-checked-run.cp	check	next	pass	
 tools-trace/release-agrees-with-checked-run.cp	run	canonical	pass	

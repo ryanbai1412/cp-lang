@@ -285,6 +285,7 @@ impl Decls {
             variant_check: f(&|r| r.variant_check),
             variant_tag: f(&|r| r.variant_tag),
             todo: f(&|r| r.todo),
+            debug: f(&|r| r.debug),
             alphabet: f(&|r| r.alphabet),
             fail: f(&|r| r.fail),
             fields: f(&|r| r.fields),

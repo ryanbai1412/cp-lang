@@ -467,7 +467,7 @@ pub fn cell(i: i64, len: usize, write: bool) -> Result<usize, Fault> {
 /// guard model, not semantics. These are the only `Intr` arms a back end has; every fault,
 /// bound, input rule and guard result inside them comes from this module, and every other
 /// operation is computed from it (`on_scalars`, `scalar`, `cpp_text`).
-pub const MACHINE: [Intr; 22] = [
+pub const MACHINE: [Intr; 23] = [
     Intr::RawEmpty,
     Intr::RawNew,
     Intr::RawGet,
@@ -475,6 +475,7 @@ pub const MACHINE: [Intr; 22] = [
     Intr::RawTake,
     Intr::RawCap,
     Intr::Out,
+    Intr::ErrOut,
     Intr::Fail,
     Intr::ParseF64,
     Intr::Flush,
@@ -577,6 +578,7 @@ pub fn machine(
         | Intr::RawTake
         | Intr::RawCap
         | Intr::Out
+        | Intr::ErrOut
         | Intr::Fail
         | Intr::ParseF64 => return None,
         op if !MACHINE.contains(&op) => return None,
@@ -702,11 +704,7 @@ impl Operand {
     }
     /// The register words a value of this kind takes.
     pub fn words(self) -> usize {
-        if self == Operand::I128 {
-            2
-        } else {
-            1
-        }
+        1 + usize::from(self == Operand::I128)
     }
 }
 
@@ -805,6 +803,8 @@ pub fn cpp_text(op: Intr, first: Operand) -> String {
         I::CheckToken => "cpl_check_token($0)".into(),
         I::CheckInput => "cpl_check_input($0)".into(),
         I::RandWord => "cpl_rand_word()".into(),
+        I::ErrOut => String::from("[](const cpl_raw<uint8_t>& r, int64_t n) { \
+            fwrite(r.data(), 1, cpl_out_len(n, r.size()), stderr); return cpl_unit{}; }($0, $1)"),
         I::Out => String::from("[](const cpl_raw<uint8_t>& r, int64_t n) { size_t k = cpl_out_len(n, r.size()); \
             if (cpl_capture) cpl_capture->append((const char*)r.data(), k); \
             else fwrite(r.data(), 1, k, stdout); return cpl_unit{}; }($0, $1)"),

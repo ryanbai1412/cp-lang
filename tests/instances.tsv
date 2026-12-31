@@ -4038,6 +4038,8 @@ std-window/window-push-all.cp	55	3	55
 std-window/window-push-at-decreasing-traps.cp	25	2	25
 tools-cli/exit-3-trap.cp	33	2	33
 tools-fmt-lint/lint-never-blocks-run.cp	27	1	27
+tools-trace/debug-as-a-value-prints-with-its-line.cp	48	2	48
+tools-trace/debug-prints-value-with-its-line.cp	36	2	36
 tools-trace/release-agrees-with-checked-run.cp	60	2	60
 tools-trace/release-trap-flushes-output-first.cp	60	2	60
 tools-trace/trace-never-calls-a-held-fn.cp	56	3	56

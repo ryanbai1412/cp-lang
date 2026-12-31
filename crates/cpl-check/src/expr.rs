@@ -1013,7 +1013,7 @@ impl<'a> Infer<'a> {
                 self.member(&seq, name, Some(&args[1..]), span, want, &[])
             }
             (_, Some(n)) if unbound(self, n) && self.names_io(n) => {
-                let args = self.io_args(&args);
+                let args = self.io_args(n, &args, span);
                 self.call_named(CalleeName::written(n, at_id), &[], &args, span, want)
             }
             // `Z(10)` of `type Z = Mod(p)`: the type that statement made (R03.5.1).

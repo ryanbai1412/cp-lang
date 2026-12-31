@@ -138,6 +138,7 @@ or `print` a program declares shadows that name and leaves the role alone.
 | `iteration` | `Seq`, with `iter` and `each` | `for x in s`, `s.each(f)` and `s.iter()` |
 | `trace` | `traced`, `traced_bool` and `traced_option` | what a trace event (contract 8) shows of a value: the text the fn whose parameter takes the value writes, kept in the event instead of the output (Rtrace.7) |
 | `todo` | `todo` | the expression `todo`, of any type, that traps when run (R01.6.7) |
+| `debug_line` | `debug` | `debug(x)`: the checker passes its line and source text; writes them and the value apart from the output (Rtrace.4) |
 | `recipe` | `Gen<T>` | the value of a `-> yields T` call made outside a `for` head, which a `for` over it runs (R07.6.2) |
 | `positions` | `Domain` | the trait every domain's positions implement, and nothing else does |
 | `order` | `Ordered` | stepping and order, which every core domain also implements (R04.2.31) |

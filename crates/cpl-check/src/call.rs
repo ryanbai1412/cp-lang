@@ -1284,12 +1284,15 @@ impl Infer<'_> {
     }
     /// Whether `n` names the fn filling the `print` or `write` role here (R11.6.1).
     pub(super) fn names_io(&self, n: &str) -> bool {
-        let io = [Role::Print, Role::Write].map(|r| self.rows.role_fn(r));
+        let io = [Role::Print, Role::Write, Role::Debug].map(|r| self.rows.role_fn(r));
         matches!(self.named(self.b.module, n), Some(Named::Fn(f)) if io.contains(&Some(f)))
     }
     /// `print`'s `sep:` and `precision:` from the innermost `with io` where it is written, unless
     /// the call names them (R09.1.2, R10.3.4).
-    pub(super) fn io_args(&self, args: &[CallArg]) -> Vec<CallArg> {
+    pub(super) fn io_args(&mut self, n: &str, args: &[CallArg], span: Span) -> Vec<CallArg> {
+        if self.names_debug(n) {
+            return self.debug_args(args, span);
+        }
         let mut out = args.to_vec();
         let Some(Named::Context(io)) = self.named(self.b.module, "io") else {
             return out;

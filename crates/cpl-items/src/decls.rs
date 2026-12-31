@@ -8,7 +8,7 @@ use crate::ty::*;
 use bounds::bound_ref;
 use cpl_base::ids::{ItemId, SourceId};
 use cpl_base::unbuilt::Unbuilt;
-use cpl_diag::Span;
+use cpl_diag::{codes, Span};
 pub use cpl_ty::roles::Role;
 pub use decorated::{DecoratorNames, DecoratorWord};
 pub use imports::{UseNames, UseWord};
@@ -549,12 +549,13 @@ pub struct Roles {
     pub variant_tag: Option<FnId>,
     /// The `@role(todo)` fn: the expression `todo`, of any type, is a trap through it (R01.6.7).
     pub todo: Option<FnId>,
+    /// The `@role(debug_line)` fn: `debug(x)` calls it with its source text and line (Rtrace.4).
+    pub debug: Option<FnId>,
     /// The `@role(alphabet)` fn: the check of a `Str of ".."` value (R02.3.2).
     pub alphabet: Option<FnId>,
     /// The `@role(fail)` fn: the trap of an `assert` whose message has holes (R09.3.7).
     pub fail: Option<FnId>,
-    /// The `@role(fields)` fn: a `for` over a call of it, or a struct built by a generator over
-    /// one, walks a value's fields, unrolled (R08.2.12).
+    /// The `@role(fields)` fn: a `for` over a call of it, or a struct built by a generator over one, walks a value's fields, unrolled (R08.2.12).
     pub fields: Option<FnId>,
     /// The `@role(memo_table)` trait: a `@memo_table(word)` struct's impl of it is the table a
     /// `@memo(word)` fn reads with `get` and keeps results in with `set` (R06.4.1).
@@ -1657,6 +1658,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             Some(Role::VariantCheck) => &mut d.roles.variant_check,
             Some(Role::VariantTag) => &mut d.roles.variant_tag,
             Some(Role::Todo) => &mut d.roles.todo,
+            Some(Role::Debug) => &mut d.roles.debug,
             Some(Role::Alphabet) => &mut d.roles.alphabet,
             Some(Role::Fail) => &mut d.roles.fail,
             Some(Role::Fields) => &mut d.roles.fields,
@@ -1671,12 +1673,10 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
                 continue;
             }
         };
+        let why = "a second declaration filling one `@role`";
         let dup = Msg::at(
             item.at(f.span),
-            Msg::verdict(
-                cpl_diag::codes::DUPLICATE_DEFINITION,
-                "a second declaration filling one `@role`",
-            ),
+            Msg::verdict(codes::DUPLICATE_DEFINITION, why),
         );
         collect::once(slot, fid, dup, &mut d.errors);
     }

@@ -4,7 +4,7 @@
 
 Printing, as ordinary CP: a type is printed by its `Show` impl, and `print` and `write` take any number of values through the `ShowAll` tuple they pack into (R10.3). Core re-exports `Show`, `print` and `write`, so no module imports them.
 
-In prelude (no `use` needed): `Interactor`, `read_output`.
+In prelude (no `use` needed): `Interactor`, `debug`, `read_output`.
 
 ## `trait Show`
 
@@ -43,4 +43,5 @@ The solution an `@interactor` talks to: `send` writes it a line, `recv` reads wh
 - `fn print<Ts: ShowAll<WithNone>, N: Show>(..xs: Ts, sep: ?Str = None, end: Str = "\n", none: N, precision: ?Int = None) uses io` — `print(xs, none: d)`: a `None`, alone or as an element of a `?T` sequence, printed as `d` (R10.3.1).
 - `fn write<Ts: ShowAll<Bare>>(..xs: Ts, sep: ?Str = None, precision: ?Int = None) uses io` — `print` without the line's end.
 - `fn read_output<T: Read>() -> T uses io` — the read of one `T`; `read_output<T>()`: in a `@check` fn, the next value of the output being checked, read as `read<T>()` reads input; what runs the checker gives it that output as `Interactor.recv` reads the solution's (R06.4.3, lib/random-stress Checkers).; traps: when no output is being checked, the output ends first, or it is not a valid `T`
+- `fn debug<T: Show>(x: T, src: Str) -> lends(x) T uses io` — `debug(x)`: writes `[line N] x = <value>` apart from the output and gives `x` back; the checker passes `src`, the line and the text of `x` (Rtrace.4).
 - `fn write<Ts: ShowAll<WithNone>, N: Show>(..xs: Ts, sep: ?Str = None, none: N, precision: ?Int = None) uses io` — `write(xs, none: d)`, as `print(xs, none: d)` without the line's end.

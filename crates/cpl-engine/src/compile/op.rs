@@ -114,6 +114,8 @@ pub(crate) enum Op {
         r: Reg,
         n: Reg,
         owned: bool,
+        /// 1 for the output, 2 apart from it (`Intr::ErrOut`).
+        fd: u8,
     },
     /// Traps R0401 with the first `n` characters of storage `r` (`Intr::Fail`).
     AssertFail {

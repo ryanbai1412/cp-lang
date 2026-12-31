@@ -54,6 +54,8 @@ pub enum Intr {
     CheckInput,
     /// Writes the first `n` characters of storage to the output.
     Out,
+    /// Writes the first `n` characters of storage apart from the output: `debug` (Rtrace.4).
+    ErrOut,
     /// Traps R0401 with the first `n` characters of storage as its message: an `assert`
     /// whose message has holes (R09.3.7).
     Fail,
@@ -223,6 +225,7 @@ impl Intr {
                 | Intr::ReadByte
                 | Intr::PeekByte
                 | Intr::Out
+                | Intr::ErrOut
                 | Intr::Flush
                 | Intr::SwapInput
                 | Intr::RandWord

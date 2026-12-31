@@ -1096,6 +1096,7 @@ std/list.cp: Str.len(self) -> Int
 std/list.cp: Str.new() -> Str
 std/list.cp: Str.push(mut self, c: Char)
 std/list.cp: Str.take(mut self) -> Str
+std/list.cp: Str.write_err(self)
 std/list.cp: Str.write_out(self)
 std/list.cp: rekey<D: Domain, K: Domain, T: Clone>(self: [D]T, keys: Range<K>) -> [K]T
 std/map.cp: Map.clear(mut self)
@@ -1907,6 +1908,7 @@ std/seq.cp: zip<A: Seq<T>, B: Positional<U>, T, U>(a: A, b: B) -> lends Zipped<A
 std/seq.cp: zip_exact<A: Indexed<K, T>, B: Positional<U>, K, T, U>(a: A, b: B) -> yields (T, U)
 std/show.cp: Interactor.recv<T: Read>(self) -> T uses io
 std/show.cp: Interactor.send<Ts: ShowAll<Bare>>(self, ..xs: Ts)
+std/show.cp: debug<T: Show>(x: T, src: Str) -> lends(x) T uses io
 std/show.cp: print<Ts: ShowAll<Bare>>(..xs: Ts, sep: ?Str = None, end: Str = "\n", precision: ?Int = None)
 std/show.cp: print<Ts: ShowAll<WithNone>, N: Show>(..xs: Ts, sep: ?Str = None, end: Str = "\n", none: N, precision: ?Int = None)
 std/show.cp: read_output<T: Read>() -> T uses io

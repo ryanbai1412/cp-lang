@@ -827,9 +827,9 @@ impl M<'_> {
                     }
                 }
                 Op::AssertFail { r, n } => return Err(Trap::failed(self.text(fp, r, n)?)),
-                Op::Out { r: s, n, owned } => {
+                Op::Out { r: s, n, owned, fd } => {
                     let text = self.text(fp, s, n)?;
-                    self.out.text.push_str(&text);
+                    [&mut self.out.text, &mut self.out.err][(fd == 2) as usize].push_str(&text);
                     if owned {
                         self.dec(vec![self.stack[r(s)] as u32]);
                     }

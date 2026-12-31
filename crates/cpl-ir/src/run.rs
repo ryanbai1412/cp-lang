@@ -411,6 +411,8 @@ pub struct Fired {
 #[derive(Default)]
 pub struct Written {
     pub text: String,
+    /// What `debug` writes apart from the output (Rtrace.4).
+    pub err: String,
     pub events: Vec<Fired>,
     /// Where the text was at each value the next event has not yet taken.
     marks: Vec<usize>,
@@ -479,6 +481,7 @@ impl Written {
         Outcome {
             events: self.events,
             output: self.text,
+            err: self.err,
             trap,
         }
     }
@@ -574,6 +577,8 @@ pub fn at<T: IrStage>(events: &[Fired], funcs: &[Func<T>]) -> Vec<At> {
 pub struct Outcome {
     pub events: Vec<Fired>,
     pub output: String,
+    /// What `debug` wrote apart from the output (Rtrace.4).
+    pub err: String,
     pub trap: Option<Trap>,
 }
 

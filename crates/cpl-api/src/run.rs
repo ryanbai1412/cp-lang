@@ -103,8 +103,9 @@ impl ProgramApi {
                 limit.saturating_sub(steps)
             }
         };
-        let ran = (self.program).sliced(input.stdin, Box::new(out.clone()), SLICE, &mut go_on);
+        let mut ran = (self.program).sliced(input.stdin, Box::new(out.clone()), SLICE, &mut go_on);
         let (stdout, truncated) = out.take();
+        let debug = std::mem::take(&mut ran.outcome.err).into_bytes();
         let (end, stderr) = match (ran.stop, ran.outcome.trap) {
             (Stop::Ended, None) => (RunEnd::Exit(0), Vec::new()),
             (Stop::Ended, Some(t)) => {
@@ -123,6 +124,7 @@ impl ProgramApi {
             (Stop::Asked, _) => (RunEnd::Limit(LimitKind::Steps), Vec::new()),
             (Stop::TooDeep, _) => (RunEnd::Limit(LimitKind::Depth), Vec::new()),
         };
+        let stderr = [debug, stderr].concat();
         RunResult {
             stdout,
             stderr,

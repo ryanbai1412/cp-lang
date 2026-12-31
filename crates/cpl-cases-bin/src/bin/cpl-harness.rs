@@ -422,7 +422,10 @@ fn every_form(
     let write = |name: &str, text: &str| write(dir, name, text);
     for (name, form) in FORMS {
         let (out, said, code) = match run_form((c, interactor), form, input) {
-            Ok((o, said)) => (o.output, said, if o.trap.is_some() { "3" } else { "0" }),
+            Ok((o, said)) => {
+                let code = if o.trap.is_some() { "3" } else { "0" };
+                (o.output, o.err + &said, code)
+            }
             Err(cpl_interp::TooDeep) => (String::new(), format!("{TOO_DEEP}\n"), "5"),
         };
         write(&format!("{name}.out"), &out);
@@ -511,6 +514,7 @@ fn against(
                 cpl_driver::Outcome {
                     events: Vec::new(),
                     output: String::new(),
+                    err: String::new(),
                     trap: None,
                 }
             })
@@ -534,6 +538,7 @@ fn against(
         trap,
         events: solution.events,
         output: solution.output,
+        err: solution.err,
     };
     Ok((o, said))
 }

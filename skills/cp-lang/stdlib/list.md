@@ -54,6 +54,7 @@ A word: a flat sequence of `Char`s, `"ab"` (R02.3).
 - `fn each(self) -> yields lends Char`
 - `fn push(mut self, c: Char)`
 - `fn write_out(self)` — Writes the text to standard output as it is.
+- `fn write_err(self)` — Writes the string apart from the program's output, as `debug` does (Rtrace.4).
 - `fn append(mut self, s: Str)`
 - `fn take(mut self) -> Str` — \(O(1)\); The string, moved out, with `""` left in its place (R05.2).
 

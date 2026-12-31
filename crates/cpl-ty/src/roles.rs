@@ -9,6 +9,7 @@ pub enum Role {
     Write,
     Iteration,
     Todo,
+    Debug,
     Prelude,
     Recipe,
     Trace,
@@ -58,13 +59,14 @@ pub enum Role {
 }
 
 impl Role {
-    pub const ALL: [Role; 44] = [
+    pub const ALL: [Role; 45] = [
         Role::Option,
         Role::Show,
         Role::Print,
         Role::Write,
         Role::Iteration,
         Role::Todo,
+        Role::Debug,
         Role::Prelude,
         Role::Recipe,
         Role::Trace,
@@ -113,6 +115,7 @@ impl Role {
             Role::Write => "write",
             Role::Iteration => "iteration",
             Role::Todo => "todo",
+            Role::Debug => "debug_line",
             Role::Prelude => "prelude",
             Role::Recipe => "recipe",
             Role::Trace => "trace",

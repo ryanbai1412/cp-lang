@@ -367,6 +367,15 @@ fn traced<T: Show>(x: T) uses io:
     x.write_fmt(mut line, None, Fmt(io.precision, io.base, None, ends: true))
     line.write_out()
 
+/// `debug(x)`: writes `[line N] x = <value>` apart from the output and gives `x` back; the
+/// checker passes `src`, the line and the text of `x` (Rtrace.4).
+@role(debug_line)
+pub fn debug<T: Show>(x: T, src: Str) -> lends(x) T uses io:
+    var line = "{src} = "
+    x.write_fmt(mut line, None, Fmt(io.precision, io.base, None, ends: true))
+    "{line}\n".write_err()
+    x
+
 /// What a trace shows of a `Bool`, which is not `Show` (R10.3): `true` or `false`.
 @role(trace)
 fn traced_bool(x: Bool) uses io = write(if x: "true" else: "false")

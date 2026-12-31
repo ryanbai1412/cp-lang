@@ -695,9 +695,10 @@ impl<'a> Machine<'a> {
                 let text = self.text(args, fp)?;
                 return Err(check_failed(CheckKind::Assert, &text));
             }
-            Intr::Out => {
+            Intr::Out | Intr::ErrOut => {
                 let text = self.text(args, fp)?;
-                self.out.text.push_str(&text);
+                let err = op == Intr::ErrOut;
+                [&mut self.out.text, &mut self.out.err][err as usize].push_str(&text);
                 V::Unit
             }
             Intr::ParseF64 => V::F64(ops::f64_token(&self.text(args, fp)?)?),

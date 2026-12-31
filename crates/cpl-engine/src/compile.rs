@@ -719,7 +719,12 @@ impl Fc<'_> {
         let fail = op == Intr::Fail;
         self.ops.push(match fail {
             true => Op::AssertFail { r, n },
-            false => Op::Out { r, n, owned },
+            false => Op::Out {
+                r,
+                n,
+                owned,
+                fd: if op == Intr::ErrOut { 2 } else { 1 },
+            },
         });
     }
     /// The register holding `e`'s value: a local's own when reading it copies nothing.
@@ -962,7 +967,7 @@ impl Fc<'_> {
                 d: None,
                 a: None,
             }),
-            Intr::Out | Intr::Fail => self.out(op, args),
+            Intr::Out | Intr::ErrOut | Intr::Fail => self.out(op, args),
             Intr::RawGet => {
                 let (Some(r), Some(Arg::Value(i)), Some(elem)) =
                     (args.first(), args.get(1), elem(self, &first_ty))

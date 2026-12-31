@@ -10,6 +10,7 @@ use std.raw.{raw_empty, raw_new, raw_get, raw_set, raw_take, raw_cap, check_key}
 use std.seq.{Seq, IndexGet, IndexMut, IndexedMut, Keyed, Positional, Indexed, Slice, Window, Entry}
 
 fn out(text: Raw<Char>, n: Int) = @intrinsic("out")
+fn err_out(text: Raw<Char>, n: Int) = @intrinsic("err_out")
 fn fail_with(text: Raw<Char>, n: Int) = @intrinsic("fail")
 
 /// A growable run of `T`s, `[a, b]`: \(O(1)\) at a position and amortized \(O(1)\) to `push` (R07.1).
@@ -264,6 +265,11 @@ pub struct Str:
     pub fn write_out(self):
         if chars.lo == 0: out(chars.buf, chars.hi)
         else: Str(chars.clone()).write_out()
+
+    /// Writes the string apart from the program's output, as `debug` does (Rtrace.4).
+    pub fn write_err(self):
+        if chars.lo == 0: err_out(chars.buf, chars.hi)
+        else: Str(chars.clone()).write_err()
 
     pub fn append(mut self, s: Str):
         for c in s.chars: chars.push(c)
