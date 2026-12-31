@@ -65,11 +65,10 @@ const ALIAS: u8 = 3;
 const CONST: u8 = 4;
 const CONTEXT: u8 = 5;
 
-/// The names module `m` declares, read from `read`, its items read as forms. `made` are the
+/// The names a module declares, read from `read`, its items read as forms. `made` are the
 /// forms the library makes in it (the core's records); `memo_words` are the words of the
 /// `@memo_table` structs the program sees, whose `@memo(word)` fns name nothing.
 pub fn own_names(
-    m: &crate::modules::Module,
     read: &ModuleRead,
     made: &[(ItemId, Form)],
     kind: Kind,
@@ -79,9 +78,7 @@ pub fn own_names(
     let mut syms = Syms::default();
     let (forms, _) = read.joined(&mut syms);
     let mut out = OwnNames::default();
-    for h in crate::items::items(m) {
-        out.public.extend(h.exports().map(str::to_string));
-    }
+    out.public.extend(read.public().iter().cloned());
     let memo: BTreeSet<&ItemId> = (forms.iter())
         .filter(|(_, f)| {
             kind == Kind::Program

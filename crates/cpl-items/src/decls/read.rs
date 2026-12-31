@@ -14,6 +14,8 @@ pub struct ModuleRead {
     forms: Vec<(ItemId, Form)>,
     unknown: Vec<(ItemId, ast::Decorator)>,
     names: Syms,
+    /// The names its `pub` declarations give, of every kind.
+    public: Vec<String>,
     /// Each item's text the forms are read from, with where it sits in its item; the bodies
     /// they leave out are not in it.
     hash: u64,
@@ -56,10 +58,16 @@ pub fn read_module(m: &crate::modules::Module) -> ModuleRead {
         f.name().map(|n| reader.syms.text(n)).hash(&mut h);
     }
     forms.extend(unions);
+    let mut public: Vec<String> = (crate::items::items(m).iter())
+        .flat_map(|h| h.exports().map(str::to_string).collect::<Vec<_>>())
+        .collect();
+    public.sort();
+    public.dedup();
     ModuleRead {
         forms,
         unknown,
         names: syms,
+        public,
         hash: h.finish(),
     }
 }
@@ -81,6 +89,10 @@ impl ModuleRead {
     /// This read's names interned into `syms`.
     pub(crate) fn join_names(&self, syms: &mut Syms) {
         syms.join(&self.names);
+    }
+    /// The names its `pub` declarations give, sorted.
+    pub fn public(&self) -> &[String] {
+        &self.public
     }
     /// This read's forms and unnamed decorators, its names interned into `syms`.
     pub(crate) fn joined(&self, syms: &mut Syms) -> super::collect::ReadForms {

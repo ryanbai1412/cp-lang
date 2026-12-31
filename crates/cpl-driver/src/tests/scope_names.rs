@@ -90,8 +90,8 @@ fn std_scopes_are_its_views() {
     let (mods, reads, records) = crate::front::std_reads(&db).unwrap();
     let whole = cpl_items::decls::read::prepare_read(&mods, &reads, &records, 0);
     let none = BTreeSet::new();
-    let own: Vec<Arc<OwnNames>> = (mods.iter().zip(&reads))
-        .map(|(m, r)| Arc::new(scope::own_names(m, r, &[], Kind::Library, 0, &none)))
+    let own: Vec<Arc<OwnNames>> = (reads.iter())
+        .map(|r| Arc::new(scope::own_names(r, &[], Kind::Library, 0, &none)))
         .collect();
     let (wrong, compared) = differences(&whole.d, &own, &BTreeMap::new());
     assert!(compared > 10_000, "{compared}");
@@ -146,7 +146,7 @@ fn slow_program_scopes_are_their_views() {
         .map(|(m, r)| {
             (
                 m.name.as_str(),
-                Arc::new(scope::own_names(m, r, &[], Kind::Library, 0, &none)),
+                Arc::new(scope::own_names(r, &[], Kind::Library, 0, &none)),
             )
         })
         .collect();
@@ -175,7 +175,7 @@ fn slow_program_scopes_are_their_views() {
                         } else {
                             Kind::Library
                         };
-                        Arc::new(scope::own_names(m, r, &[], kind, 0, words))
+                        Arc::new(scope::own_names(r, &[], kind, 0, words))
                     }
                 })
                 .collect()
