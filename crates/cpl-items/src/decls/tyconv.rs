@@ -42,9 +42,7 @@ pub(crate) fn by_arity(
     s: StructId,
     n: usize,
 ) -> StructId {
-    (arity.get(&s).into_iter().flatten())
-        .find(|(_, k)| *k == n)
-        .map_or(s, |(o, _)| *o)
+    super::signature::of_arity(arity.get(&s).map_or(&[], Vec::as_slice), s, n)
 }
 
 /// The record struct whose fields are named `fields`, in that order.

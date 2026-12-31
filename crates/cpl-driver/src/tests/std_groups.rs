@@ -388,10 +388,14 @@ fn std_reads_from_its_artifact_collect_nothing() {
     assert!(preload_std(&db, 7, &std_artifact(&lib, 7).unwrap()).is_ok());
     let f = made.0.d.fns.ids().next().unwrap();
     let m = cpl_items::decls::ModId(0);
+    let named = <cpl_items::decls::Decls as cpl_items::views::Names>::names(&made.0.d, m)[0].0;
     for r in [
         Read::ItemsF(f),
         Read::FnFactsRefused(f),
         Read::NamesNames(m),
+        Read::NamesNamed(m, crate::db_items::read::Name(named)),
+        Read::NamesExport(m, crate::db_items::read::Name(named)),
+        Read::NamesIsAmbiguous(m, crate::db_items::read::Name(named)),
     ] {
         let got = db.get::<DeclRead>(&(Scope::Std, r.clone())).unwrap();
         let want = lib.get::<DeclRead>(&(Scope::Std, r.clone())).unwrap();

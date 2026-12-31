@@ -60,7 +60,7 @@ mod rests;
 mod result;
 mod shapes;
 mod structs;
-pub(crate) use structs::owned_params;
+pub use structs::owned_params;
 mod trait_impl;
 mod tyconv;
 mod value_params;
@@ -1006,13 +1006,6 @@ impl Decls {
             Some(Named::Struct(s)) => Some(s),
             _ => None,
         }
-    }
-    /// A read-only method that may still write its receiver's `@cache` fields, so a call
-    /// lends the receiver for writing (R05.10.10).
-    pub fn writes_cache(&self, f: FnId) -> bool {
-        let fd = self.f(f);
-        fd.self_mode == SelfMode::Value
-            && matches!(fd.owner, Some(Owner::Struct(s)) if self.s(s).cached.contains(&true))
     }
     /// Whether `m` is the program or an inline module inside it.
     pub fn of_program(&self, mut m: ModId) -> bool {

@@ -618,14 +618,16 @@ A3's steps toward loading std from its answers (settled 12-31, before the code):
   unseen impls leave the indexes through one method (`Decls::drop_unseen_impls`). (2) Started:
   `signature((scope, item))` with `row_owners(scope)` answers `decl_read`'s fn, struct and trait
   rows, fn facts and item errors, and `module_answer((scope, module))` its module-keyed reads,
-  each held equal to the projection from `decls`; reads by name wait on the scope's names as an
-  answer of their own, and the rest follow, as queries for every scope. Std's delegate to
+  a name's meaning, export and ambiguity in a module among them, and struct shapes and the
+  `@cache` fact from signatures, each held equal to the projection from `decls`. A name read
+  answers for any name (not named, rather than `Gone` for one the scope never declares), so it
+  stands on its module's answer alone; the rest follow, as queries for every scope. Std's delegate to
   `std_signature`/`std_module_answer`, so loaded from the artifact they collect nothing
   (`std_reads_from_its_artifact_collect_nothing`); `row_owners` reads its items' signatures. A
   program's std rows differ from std's alone (the core gains impls for the program's record
   shapes), so a std item is keyed by scope too. Std alone is still collected with an empty
-  program module, whose answer comes from `decls` until that collect goes (I7). (3) `decl_read` projects from them, and the views borrow from tables built from them, so
-  `whole` goes. Splitting the program's collect by group follows; the per-program cost stays
+  program module, whose answer comes from `decls` until that collect goes (I7). (3) `decl_read`
+  projects from them, and the views borrow from tables built from them, so `whole` goes. Splitting the program's collect by group follows; the per-program cost stays
   until then.
 
 The checker's K8 (check.md section 8) is I3–I6. The library artifact is specified in

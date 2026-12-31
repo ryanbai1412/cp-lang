@@ -616,6 +616,7 @@ crates/cpl-items/src/decls.rs	use probe::Probe
 crates/cpl-items/src/decls.rs	use rebuilt::{Answers, BadAnswers}
 crates/cpl-items/src/decls.rs	use shapes::Shape
 crates/cpl-items/src/decls.rs	use signature::{FnFacts, ItemRows, RowOwners, Signature, StructFacts, TraitFacts}
+crates/cpl-items/src/decls.rs	use structs::owned_params
 crates/cpl-items/src/decls.rs	use tyconv::{
 crates/cpl-items/src/decls/alias_where.rs	struct AliasWhere
 crates/cpl-items/src/decls/attr_rules.rs	fn built
@@ -715,6 +716,7 @@ crates/cpl-items/src/decls/signature.rs	struct RowOwners
 crates/cpl-items/src/decls/signature.rs	struct Signature
 crates/cpl-items/src/decls/signature.rs	struct StructFacts
 crates/cpl-items/src/decls/signature.rs	struct TraitFacts
+crates/cpl-items/src/decls/structs.rs	fn owned_params
 crates/cpl-items/src/decls/tyconv.rs	fn alias_type
 crates/cpl-items/src/decls/tyconv.rs	fn body_type
 crates/cpl-items/src/decls/tyconv.rs	fn prim_type

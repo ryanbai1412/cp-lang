@@ -343,7 +343,7 @@ pub(super) fn trait_body(d: &mut Decls, mid: ModId, item: &ItemId, id: TraitId, 
 }
 
 /// Struct `s`'s parameters that are each value's own domain, with their names.
-pub(crate) fn owned_params(s: &StructDecl) -> Vec<(usize, &str, Ty)> {
+pub fn owned_params(s: &StructDecl) -> Vec<(usize, &str, Ty)> {
     (s.owned.iter())
         .map(|(k, c, _)| (*k, s.generics[*k].as_str(), c.clone()))
         .collect()
@@ -353,5 +353,24 @@ pub(crate) fn owned_params(s: &StructDecl) -> Vec<(usize, &str, Ty)> {
 fn struct_errors(d: &mut Decls, id: StructId, errors: Vec<Msg>) {
     if !errors.is_empty() {
         d.item_errors.structs.entry(id).or_default().extend(errors);
+    }
+}
+
+impl FnDecl {
+    /// The struct whose `@cache` fields this read-only method may write: a by-value method's
+    /// owner (R05.10.10).
+    pub fn cache_owner(&self) -> Option<StructId> {
+        let Some(Owner::Struct(s)) = &self.owner else {
+            return None;
+        };
+        (self.self_mode == SelfMode::Value).then_some(*s)
+    }
+}
+
+impl Decls {
+    /// A read-only method that may still write its receiver's `@cache` fields, so a call
+    /// lends the receiver for writing (R05.10.10).
+    pub fn writes_cache(&self, f: FnId) -> bool {
+        (self.f(f).cache_owner()).is_some_and(|s| self.s(s).cached.contains(&true))
     }
 }

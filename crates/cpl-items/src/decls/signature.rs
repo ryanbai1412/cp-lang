@@ -65,6 +65,18 @@ pub struct StructFacts {
     pub errors: Vec<Msg>,
 }
 
+impl StructFacts {
+    /// The struct among `s`'s same-named structs with `n` type parameters, else `s` (R02.11.4).
+    pub fn by_arity(&self, s: StructId, n: usize) -> StructId {
+        of_arity(self.arity.as_deref().unwrap_or(&[]), s, n)
+    }
+}
+
+/// The struct among the same-named `arity` with `n` type parameters, else `s`.
+pub(super) fn of_arity(arity: &[(StructId, usize)], s: StructId, n: usize) -> StructId {
+    arity.iter().find(|(_, k)| *k == n).map_or(s, |(o, _)| *o)
+}
+
 #[derive(Clone, PartialEq, Default)]
 pub struct TraitFacts {
     pub absent: Vec<Absent>,

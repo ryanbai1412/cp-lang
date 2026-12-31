@@ -2,12 +2,16 @@
 //! and cut off by value (items.md 7a, I3a): a check depends on what it read, not on all of
 //! `decls`.
 
+use crate::front::answers::{RowOwnersOf, SignatureOf};
 use crate::linked::Scope;
 use cpl_base::ids::ItemNo;
 use cpl_base::log::{Topic, Val};
 use cpl_base::show::{Names, Show, Shown};
 use cpl_db::db::{Computing, DbError, Query};
-use cpl_items::decls::{AliasId, ConstId, Decls, ModId, Role};
+use cpl_items::decls::{
+    owned_params, AliasId, ConstId, Decls, FnDecl, FnFacts, ModId, Role, RowOwners, Signature,
+    StructDecl, StructFacts, TraitDecl, TraitFacts,
+};
 use cpl_items::sym::Sym;
 use cpl_items::views;
 use cpl_syntax::grammar::{Decorator, RoleMember};
@@ -74,9 +78,9 @@ reads! { d;
     ItemsStructPlace(a0: StructId) => <Decls as views::Items>::struct_place(d, *a0);
     ItemsTraitPlace(a0: TraitId) => <Decls as views::Items>::trait_place(d, *a0);
     ItemsContextPlace(a0: cpl_items::decls::ContextId) => <Decls as views::Items>::context_place(d, *a0);
-    NamesNamed(a0: ModId, a1: Sym) => <Decls as views::Names>::named(d, *a0, *a1);
-    NamesExport(a0: ModId, a1: Sym) => <Decls as views::Names>::export(d, *a0, *a1);
-    NamesIsAmbiguous(a0: ModId, a1: Sym) => <Decls as views::Names>::is_ambiguous(d, *a0, *a1);
+    NamesNamed(a0: ModId, a1: Name) => <Decls as views::Names>::named(d, *a0, a1.0);
+    NamesExport(a0: ModId, a1: Name) => <Decls as views::Names>::export(d, *a0, a1.0);
+    NamesIsAmbiguous(a0: ModId, a1: Name) => <Decls as views::Names>::is_ambiguous(d, *a0, a1.0);
     NamesFreeForm(a0: ModId, a1: Sym) => <Decls as views::Names>::free_form(d, *a0, *a1);
     NamesTopValue(a0: ModId, a1: Sym) => <Decls as views::Names>::top_value(d, *a0, *a1);
     NamesNames(a0: ModId) => <Decls as views::Names>::names(d, *a0);
@@ -234,6 +238,11 @@ impl Present for Sym {
     }
 }
 
+/// A name module `m` is asked about. Any name answers, not named being an answer of its own, so
+/// the read stands on `m`'s answer alone, not on every name its scope declares.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) struct Name(pub Sym);
+
 impl Present for views::RecvHead {
     fn present(&self, d: &Decls) -> bool {
         match self {
@@ -272,6 +281,7 @@ macro_rules! always_present {
     };
 }
 always_present!(
+    Name,
     bool,
     usize,
     String,
@@ -324,90 +334,173 @@ fn from_signature(
     scope: &Scope,
     r: &Read,
 ) -> Result<Option<Got>, DbError> {
-    use crate::front::answers::{RowOwnersOf, SignatureOf};
-    let owners = || db.get::<RowOwnersOf>(scope).map(|o| o.0);
-    let sig = |item: Option<&cpl_base::ids::ItemId>| match item {
-        Some(i) => (db.get::<SignatureOf>(&(scope.clone(), i.clone()))).map(|s| Some(s.0)),
-        None => Ok(None),
-    };
-    fn pick<I: PartialEq, D, F>(
-        rows: Option<&[(I, D, F)]>,
-        id: I,
-        pick: impl Fn(&D, &F) -> Got,
-    ) -> Option<Got> {
-        let (_, d, f) = rows?.iter().find(|(k, ..)| *k == id)?;
-        Some(pick(d, f))
-    }
-    let of_fn = |f: FnId, p: fn(&_, &cpl_items::decls::FnFacts) -> Got| {
-        Ok::<_, DbError>(pick(
-            sig(owners()?.of_fn(f))?.as_deref().map(|s| &s.fns[..]),
-            f,
-            p,
-        ))
-    };
-    let of_struct = |s: StructId, p: fn(&_, &cpl_items::decls::StructFacts) -> Got| {
-        let rows = sig(owners()?.of_struct(s))?;
-        Ok::<_, DbError>(pick(rows.as_deref().map(|x| &x.structs[..]), s, p))
-    };
-    let of_trait = |t: TraitId, p: fn(&_, &cpl_items::decls::TraitFacts) -> Got| {
-        let rows = sig(owners()?.of_trait(t))?;
-        Ok::<_, DbError>(pick(rows.as_deref().map(|x| &x.traits[..]), t, p))
-    };
+    let rows = SigRows { db, scope };
     // Every other read, and one of a row no item declares, projects from `decls`, which answers
     // each one; a read moves here as its item's answer holds it.
     Ok(if let Read::ItemsF(f) = r {
-        Some(of_fn(*f, |d, _| got(d.clone()))?.unwrap_or_else(|| got(Gone)))
+        Some(
+            rows.of_fn(*f, &|d, _| got(d.clone()))?
+                .unwrap_or_else(|| got(Gone)),
+        )
     } else if let Read::ItemsS(s) = r {
-        Some(of_struct(*s, |d, _| got(d.clone()))?.unwrap_or_else(|| got(Gone)))
+        Some(
+            rows.of_struct(*s, &|d, _| got(d.clone()))?
+                .unwrap_or_else(|| got(Gone)),
+        )
     } else if let Read::ItemsT(t) = r {
-        Some(of_trait(*t, |d, _| got(d.clone()))?.unwrap_or_else(|| got(Gone)))
-    } else if let Read::FnFactsValueParams(f) = r {
-        of_fn(*f, |d, _| got(d.value_params.clone()))?
-    } else if let Read::FnFactsDomainParams(f) = r {
-        of_fn(*f, |_, x| got(x.domain_params.clone().unwrap_or_default()))?
-    } else if let Read::FnFactsOrderedParams(f) = r {
-        of_fn(*f, |_, x| got(x.ordered_params.clone().unwrap_or_default()))?
-    } else if let Read::FnFactsMemoClear(f) = r {
-        of_fn(*f, |_, x| got(x.memo_clear))?
-    } else if let Read::FnFactsRetHole(f) = r {
-        of_fn(*f, |_, x| got(x.ret_hole))?
-    } else if let Read::FnFactsRefused(f) = r {
-        of_fn(*f, |_, x| got(x.refused))?
-    } else if let Read::FnFactsBodyRejected(f) = r {
-        of_fn(*f, |_, x| got(x.rejected_body))?
-    } else if let Read::ItemErrorsFnErrors(f) = r {
-        of_fn(*f, |_, x| got(x.errors.clone()))?
-    } else if let Read::ItemErrorsStructErrors(s) = r {
-        of_struct(*s, |_, x| got(x.errors.clone()))?
+        Some(
+            rows.of_trait(*t, &|d, _| got(d.clone()))?
+                .unwrap_or_else(|| got(Gone)),
+        )
     } else if let Read::ItemErrorsTraitErrors(t) = r {
-        of_trait(*t, |_, x| got(x.errors.clone()))?
+        rows.of_trait(*t, &|_, x| got(x.errors.clone()))?
+    } else if let Some(a) = fn_read(&rows, r)? {
+        Some(a)
+    } else if let Some(a) = struct_read(&rows, r)? {
+        Some(a)
     } else {
         from_module_answer(db, scope, r)?
     })
 }
 
-/// A read of one module's names, errors or statements, answered from its `module_answer`. A
-/// read by name stays on `decls` until the names a scope knows are an answer of their own.
+/// A fn's read its signature answers, if it is one.
+fn fn_read(rows: &SigRows, r: &Read) -> Result<Option<Got>, DbError> {
+    Ok(if let Read::FnFactsValueParams(f) = r {
+        rows.of_fn(*f, &|d, _| got(d.value_params.clone()))?
+    } else if let Read::FnFactsDomainParams(f) = r {
+        rows.of_fn(*f, &|_, x| got(x.domain_params.clone().unwrap_or_default()))?
+    } else if let Read::FnFactsOrderedParams(f) = r {
+        rows.of_fn(*f, &|_, x| {
+            got(x.ordered_params.clone().unwrap_or_default())
+        })?
+    } else if let Read::FnFactsMemoClear(f) = r {
+        rows.of_fn(*f, &|_, x| got(x.memo_clear))?
+    } else if let Read::FnFactsRetHole(f) = r {
+        rows.of_fn(*f, &|_, x| got(x.ret_hole))?
+    } else if let Read::FnFactsRefused(f) = r {
+        rows.of_fn(*f, &|_, x| got(x.refused))?
+    } else if let Read::FnFactsBodyRejected(f) = r {
+        rows.of_fn(*f, &|_, x| got(x.rejected_body))?
+    } else if let Read::FnFactsWritesCache(f) = r {
+        match rows.of_fn(*f, &|d, _| got(d.cache_owner()))? {
+            Some(o) => match o.get::<Option<StructId>>().copied().flatten() {
+                Some(s) => rows.of_struct(s, &|x, _| got(x.cached.contains(&true)))?,
+                None => Some(got(false)),
+            },
+            None => None,
+        }
+    } else if let Read::ItemErrorsFnErrors(f) = r {
+        rows.of_fn(*f, &|_, x| got(x.errors.clone()))?
+    } else {
+        None
+    })
+}
+
+/// A struct's read its signature answers, if it is one.
+fn struct_read(rows: &SigRows, r: &Read) -> Result<Option<Got>, DbError> {
+    Ok(if let Read::ShapesNSets(s) = r {
+        rows.of_struct(*s, &|_, x| got(x.sets.unwrap_or(0)))?
+    } else if let Read::ShapesValueParams(s) = r {
+        rows.of_struct(*s, &|d, _| got(d.value_params.clone()))?
+    } else if let Read::ShapesNParams(s) = r {
+        rows.of_struct(*s, &|d, _| got(d.generics.len()))?
+    } else if let Read::ShapesStructDefaults(s) = r {
+        rows.of_struct(*s, &|_, x| got(x.defaults.clone()))?
+    } else if let Read::ShapesOwnedParams(s) = r {
+        rows.of_struct(*s, &|d, _| {
+            let owned = owned_params(d)
+                .into_iter()
+                .map(|(i, n, t)| (i, n.to_string(), t));
+            got(owned.collect::<Vec<_>>())
+        })?
+    } else if let Read::ShapesByArity(s, n) = r {
+        rows.of_struct(*s, &|_, x| got(x.by_arity(*s, *n)))?
+    } else if let Read::ItemErrorsStructErrors(s) = r {
+        rows.of_struct(*s, &|_, x| got(x.errors.clone()))?
+    } else {
+        None
+    })
+}
+
+/// A scope's rows, each read from the signature of the item that declares it.
+struct SigRows<'a, 'b> {
+    db: &'a Computing<'b, DeclRead>,
+    scope: &'a Scope,
+}
+
+impl SigRows<'_, '_> {
+    fn sig(&self, item: Option<&cpl_base::ids::ItemId>) -> Result<Option<Arc<Signature>>, DbError> {
+        let Some(i) = item else {
+            return Ok(None);
+        };
+        Ok(Some(
+            self.db
+                .get::<SignatureOf>(&(self.scope.clone(), i.clone()))?
+                .0,
+        ))
+    }
+    fn owners(&self) -> Result<Arc<RowOwners>, DbError> {
+        Ok(self.db.get::<RowOwnersOf>(self.scope)?.0)
+    }
+    fn of_fn(&self, f: FnId, p: &dyn Fn(&FnDecl, &FnFacts) -> Got) -> Result<Option<Got>, DbError> {
+        let sig = self.sig(self.owners()?.of_fn(f))?;
+        Ok(pick(sig.as_deref().map(|s| &s.fns[..]), f, p))
+    }
+    fn of_struct(
+        &self,
+        s: StructId,
+        p: &dyn Fn(&StructDecl, &StructFacts) -> Got,
+    ) -> Result<Option<Got>, DbError> {
+        let sig = self.sig(self.owners()?.of_struct(s))?;
+        Ok(pick(sig.as_deref().map(|x| &x.structs[..]), s, p))
+    }
+    fn of_trait(
+        &self,
+        t: TraitId,
+        p: &dyn Fn(&TraitDecl, &TraitFacts) -> Got,
+    ) -> Result<Option<Got>, DbError> {
+        let sig = self.sig(self.owners()?.of_trait(t))?;
+        Ok(pick(sig.as_deref().map(|x| &x.traits[..]), t, p))
+    }
+}
+
+/// Row `id`'s answer by `pick`, when `rows` holds it.
+fn pick<I: PartialEq, D, F>(
+    rows: Option<&[(I, D, F)]>,
+    id: I,
+    pick: impl Fn(&D, &F) -> Got,
+) -> Option<Got> {
+    let (_, d, f) = rows?.iter().find(|(k, ..)| *k == id)?;
+    Some(pick(d, f))
+}
+
+/// A read of one module's names, errors or statements, answered from its `module_answer`.
 fn from_module_answer(
     db: &Computing<DeclRead>,
     scope: &Scope,
     r: &Read,
 ) -> Result<Option<Got>, DbError> {
-    use crate::front::answers::ModuleAnswerOf;
-    let of = |m: &ModId, p: fn(&cpl_items::decls::ModuleAnswer) -> Got| {
-        let a = db.get::<ModuleAnswerOf>(&(scope.clone(), m.0))?;
+    use cpl_items::decls::ModuleAnswer;
+    let of = |m: &ModId, p: &dyn Fn(&ModuleAnswer) -> Got| {
+        let a = db.get::<crate::front::answers::ModuleAnswerOf>(&(scope.clone(), m.0))?;
         Ok(Some(a.0.as_ref().as_ref().map_or_else(|| got(Gone), p)))
     };
     if let Read::NamesNames(m) = r {
-        of(m, |a| {
+        of(m, &|a| {
             got(Vec::from_iter(a.view.in_name_order().map(|(n, x)| (n, *x))))
         })
+    } else if let Read::NamesNamed(m, n) = r {
+        of(m, &|a| got(a.view.get(&n.0).copied()))
+    } else if let Read::NamesExport(m, n) = r {
+        of(m, &|a| got(a.exports.get(&n.0).copied()))
+    } else if let Read::NamesIsAmbiguous(m, n) = r {
+        of(m, &|a| got(a.ambiguous.contains(&n.0)))
     } else if let Read::NamesModuleName(m) = r {
-        of(m, |a| got(a.name.clone()))
+        of(m, &|a| got(a.name.clone()))
     } else if let Read::NamesStatements(m) = r {
-        of(m, |a| got(a.statements.clone()))
+        of(m, &|a| got(a.statements.clone()))
     } else if let Read::ItemErrorsModuleErrors(m) = r {
-        of(m, |a| got(a.errors.clone()))
+        of(m, &|a| got(a.errors.clone()))
     } else {
         Ok(None)
     }
@@ -432,7 +525,7 @@ mod tests {
     fn a_row_read_from_its_signature_is_the_row_decls_has() {
         let db = crate::tests::warm();
         let d = crate::front::queries::declared(&db, &Scope::Std).unwrap();
-        let fn_reads: [fn(FnId) -> Read; 9] = [
+        let fn_reads: [fn(FnId) -> Read; 10] = [
             Read::ItemsF,
             Read::FnFactsValueParams,
             Read::FnFactsDomainParams,
@@ -442,13 +535,22 @@ mod tests {
             Read::FnFactsRefused,
             Read::FnFactsBodyRejected,
             Read::ItemErrorsFnErrors,
+            Read::FnFactsWritesCache,
         ];
         let reads = (d.fns.ids().flat_map(|f| fn_reads.map(|r| r(f))))
-            .chain(
-                d.structs
-                    .ids()
-                    .flat_map(|s| [Read::ItemsS(s), Read::ItemErrorsStructErrors(s)]),
-            )
+            .chain(d.structs.ids().flat_map(|s| {
+                [
+                    Read::ItemsS(s),
+                    Read::ItemErrorsStructErrors(s),
+                    Read::ShapesNSets(s),
+                    Read::ShapesValueParams(s),
+                    Read::ShapesNParams(s),
+                    Read::ShapesStructDefaults(s),
+                    Read::ShapesOwnedParams(s),
+                ]
+                .into_iter()
+                .chain((0..4).map(move |n| Read::ShapesByArity(s, n)))
+            }))
             .chain(
                 d.traits
                     .ids()
@@ -465,9 +567,9 @@ mod tests {
             let names: Vec<Sym> = names.chain([Sym(u64::MAX - 1)]).collect();
             let each = names.into_iter().flat_map(move |n| {
                 [
-                    Read::NamesNamed(m, n),
-                    Read::NamesExport(m, n),
-                    Read::NamesIsAmbiguous(m, n),
+                    Read::NamesNamed(m, Name(n)),
+                    Read::NamesExport(m, Name(n)),
+                    Read::NamesIsAmbiguous(m, Name(n)),
                 ]
             });
             [

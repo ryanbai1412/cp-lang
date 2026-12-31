@@ -358,17 +358,17 @@ impl views::Items for DbItems<'_> {
 
 impl views::Names for DbItems<'_> {
     fn named(&self, m: ModId, name: Sym) -> Option<Named> {
-        self.answer(Read::NamesNamed(m, name), |w| {
+        self.answer(Read::NamesNamed(m, read::Name(name)), |w| {
             <Decls as views::Names>::named(w, m, name)
         })
     }
     fn export(&self, m: ModId, name: Sym) -> Option<(Named, bool)> {
-        self.answer(Read::NamesExport(m, name), |w| {
+        self.answer(Read::NamesExport(m, read::Name(name)), |w| {
             <Decls as views::Names>::export(w, m, name)
         })
     }
     fn is_ambiguous(&self, m: ModId, name: Sym) -> bool {
-        self.answer(Read::NamesIsAmbiguous(m, name), |w| {
+        self.answer(Read::NamesIsAmbiguous(m, read::Name(name)), |w| {
             <Decls as views::Names>::is_ambiguous(w, m, name)
         })
     }
