@@ -83,7 +83,7 @@
 "crates/cpl-check/src/stmt.rs::let_else" = 90
 "crates/cpl-check/src/stmt.rs::let_parts" = 100
 "crates/cpl-check/src/stmt.rs::stmt_kind" = 120
-"crates/cpl-check/src/synth.rs::synth_body" = 130
+"crates/cpl-check/src/synth.rs::synth_body" = 120
 "crates/cpl-check/src/variants.rs::construct" = 90
 "crates/cpl-check/src/variants.rs::match_" = 110
 "crates/cpl-check/src/zonk.rs::zonk_expr" = 100

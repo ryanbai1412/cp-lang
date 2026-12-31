@@ -462,6 +462,7 @@ impl<'a> Machine<'a> {
                         Flow::Normal | Flow::Continue => {}
                         other => return Ok(Flow::Exit(Box::new(other))),
                     }
+                    self.handed_back(fp, r, e);
                 }
                 Stmt::LendOut(p) => {
                     let Some(r) = self.frames[fp].region else {

@@ -76,6 +76,9 @@ pub(crate) enum Op {
         s: Reg,
         lay: Lay,
         owned: bool,
+        /// `s` is the local a lent item was read from: it takes back what the body left in
+        /// the loop variable before the generator goes on (R06.3.4).
+        back: bool,
     },
     LendOut {
         p: u32,
@@ -214,4 +217,33 @@ pub(crate) enum Op {
         s: Reg,
         n: u32,
     },
+}
+
+impl Fc<'_> {
+    /// `yield e`: a lent item read whole from a local is handed from that local's register,
+    /// which takes back what the body left in the loop variable (`Op::Yield`'s `back`); any
+    /// other item is worked out into a temporary first.
+    pub(super) fn yield_op(&mut self, e: &Expr<CTy>) {
+        let lay = self.lay(&e.ty);
+        let owned = !matches!(self.f.region, Some((Hands::Lent, _)));
+        let mut held = None;
+        if let (EK::Copy(Place::Local(l)), false) = (&e.kind, owned) {
+            held = self.direct(&Place::Local(*l));
+        }
+        let (s, back) = match held {
+            Some(s) => (s, true),
+            None => {
+                let n = self.size(&e.ty);
+                let s = self.temp(n);
+                self.expr(e, s);
+                (s, false)
+            }
+        };
+        self.ops.push(Op::Yield {
+            s,
+            lay,
+            owned,
+            back,
+        });
+    }
 }
