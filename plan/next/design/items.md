@@ -611,6 +611,18 @@ A3's steps toward loading std from its answers (settled 12-31, before the code):
   hashes each std text once (`source_hash(f)`); with mimalloc back in `cpl` (decision 249) it
   takes 0.12 s median (release, cache loaded, 2026-12-31). Most of what is left is
   `Decls::rebuilt` and decoding the answers, which I7's per-item tables remove.
+- (j) Next, the program side (draft, 2026-12-31; each phase's writers to be read before code).
+  Today every `DbItems` view records a `Read` and `decl_read((scope, read))` projects it from
+  the whole `decls(root)`, so the value cutoff is per read but the work is per program: one
+  signature edit re-runs `collect` over every program module. The route: (1) `signature(item)`
+  and `module_answer(module)` for program items, the types std's artifact already holds, first
+  projected from `decls(root)` and checked equal to it as std's are; (2) `decl_read` projects
+  from them and std's loaded layer, never from `decls(root)`, so `whole` goes; (3) the layer's
+  phases split by what they read: an item's rows and own-attribute facts from its syntax and its
+  module's names (`signature` computed alone), and the cross-item facts (derives and lawful
+  impls, records, `domain_params` over generic bodies, roles, `rank_impls`, `MarkIndex`) as
+  `module_answer` or a program-wide facts query over the signatures; (4) `decls(root)`,
+  `StdCollected` and the one-pass `collect` are deleted (I7).
 
 The checker's K8 (check.md section 8) is I3–I6. The library artifact is specified in
 `std-artifact.md` (migration steps p1.11 and p1.12, after I6); library items carry a `LibId`.
