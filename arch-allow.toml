@@ -9,7 +9,7 @@
 "crates/cpl-driver/src/check_cx.rs" = 2
 "crates/cpl-driver/src/check_only.rs" = 2
 "crates/cpl-driver/src/consts.rs" = 4
-"crates/cpl-driver/src/db_items.rs" = 49
+"crates/cpl-driver/src/db_items.rs" = 43
 "crates/cpl-driver/src/db_items/read.rs" = 56
 "crates/cpl-driver/src/dump.rs" = 3
 "crates/cpl-driver/src/front/queries.rs" = 6
@@ -36,7 +36,7 @@
 "crates/cpl-check/src/unify.rs" = 1350
 "crates/cpl-cpp/src/lib.rs" = 850
 "crates/cpl-driver/src/lib.rs" = 975
-"crates/cpl-driver/src/tests.rs" = 1200
+"crates/cpl-driver/src/tests.rs" = 1050
 "crates/cpl-engine/src/compile.rs" = 1475
 "crates/cpl-engine/src/exec.rs" = 1100
 "crates/cpl-engine/src/peep.rs" = 1425
