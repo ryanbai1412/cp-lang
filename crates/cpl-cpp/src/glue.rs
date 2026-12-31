@@ -77,7 +77,7 @@ pub(crate) fn used(pieces: &[Piece], program: &[&C]) -> C {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tokens::{print, Style};
+    use crate::tokens::{print, Spelling, Style};
     use cpl_ir::run::Limits;
 
     /// Each piece defines what it says, so a name the program says finds the piece it needs.
@@ -97,7 +97,7 @@ mod tests {
         let pieces = crate::runtime::pieces(&Limits::default());
         let run = |program: &str| {
             let c = used(&pieces, &[&C::from(program)]);
-            print(&c, Style::Readable, &BTreeMap::new())
+            print(&c, Style::Readable, &Spelling::default())
         };
         let none = run("int main() { return 0; }");
         let fail = run("int main() { cpl_fail(CPL_OVERFLOW); }");

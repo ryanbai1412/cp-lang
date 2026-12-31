@@ -205,16 +205,41 @@ pub(crate) fn joined(xs: &[C], sep: &str) -> C {
     out
 }
 
+/// How a file's names are spelled: each `Name`, and in `Compact` the words worth a `#define`.
+#[derive(Default)]
+pub(crate) struct Spelling {
+    pub names: BTreeMap<Name, String>,
+    /// Each abbreviated word, and the macro that stands for it.
+    pub words: BTreeMap<String, String>,
+}
+
+impl Spelling {
+    /// The `#define` lines that make each macro mean the word it stands for.
+    pub(crate) fn defines(&self) -> C {
+        let mut by_macro: Vec<(&String, &String)> =
+            self.words.iter().map(|(w, m)| (m, w)).collect();
+        by_macro.sort();
+        let lines = by_macro
+            .into_iter()
+            .map(|(m, w)| Tok::Pre(format!("#define {m} {w}")));
+        C(lines.collect())
+    }
+}
+
 /// Each `Name` in `parts` spelled for `style`: `Readable` as the printer's symbols (`l3`, `f12`,
-/// `S4`), `Compact` as the shortest identifiers free in the file, the most used first.
-pub(crate) fn spelling(parts: &[&C], style: Style) -> BTreeMap<Name, String> {
+/// `S4`), `Compact` as the shortest identifiers free in the file, the most used first. In
+/// `Compact` a word (a keyword, a type, a runtime name) the file says often enough gets a
+/// macro too: only where its uses save more than its `#define` line costs.
+pub(crate) fn spelling(parts: &[&C], style: Style) -> Spelling {
     let mut uses: BTreeMap<Name, usize> = BTreeMap::new();
+    let mut words: BTreeMap<&str, usize> = BTreeMap::new();
     let mut taken: BTreeSet<String> = KEYWORDS.iter().map(|k| k.to_string()).collect();
     for t in parts.iter().flat_map(|c| &c.0) {
         match t {
             Tok::Name(n) => *uses.entry(*n).or_default() += 1,
             Tok::Word(w) => {
                 taken.insert(w.clone());
+                *words.entry(w).or_default() += 1;
             }
             // A macro's name and body are names too.
             Tok::Pre(p) => {
@@ -228,15 +253,49 @@ pub(crate) fn spelling(parts: &[&C], style: Style) -> BTreeMap<Name, String> {
         }
     }
     if style == Style::Readable {
-        return uses.into_keys().map(|n| (n, symbol(n))).collect();
+        let names = uses.into_keys().map(|n| (n, symbol(n))).collect();
+        return Spelling {
+            names,
+            ..Spelling::default()
+        };
     }
-    let mut by_use: Vec<(usize, Name)> = uses.into_iter().map(|(n, k)| (k, n)).collect();
-    by_use.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
-    let mut free = (0..).map(short).filter(|s| !taken.contains(s.as_str()));
-    by_use
-        .into_iter()
-        .map(|(_, n)| (n, free.next().unwrap_or_default()))
-        .collect()
+    // The most used first; a name always gets the next free spelling, a word only if it pays.
+    let ident = |w: &&str| {
+        w.bytes()
+            .next()
+            .is_some_and(|c| c.is_ascii_alphabetic() || c == b'_')
+    };
+    let names = uses.iter().map(|(n, k)| (*k, Some(*n), ""));
+    let words = (words.into_iter().filter(|(w, _)| ident(w))).map(|(w, k)| (k, None, w));
+    let mut by_use: Vec<(usize, Option<Name>, &str)> = names.chain(words).collect();
+    by_use.sort_by(|a, b| {
+        (b.0, b.1.is_some())
+            .cmp(&(a.0, a.1.is_some()))
+            .then(a.cmp(b))
+    });
+    let mut free = (0..)
+        .map(short)
+        .filter(|s| !taken.contains(s.as_str()))
+        .peekable();
+    let mut out = Spelling::default();
+    for (k, n, w) in by_use {
+        let Some(s) = free.peek().cloned() else {
+            break;
+        };
+        match n {
+            Some(n) => {
+                out.names.insert(n, s);
+            }
+            None if k * w.len().saturating_sub(s.len())
+                > "#define  \n".len() + s.len() + w.len() =>
+            {
+                out.words.insert(w.to_string(), s);
+            }
+            None => continue,
+        }
+        free.next();
+    }
+    out
 }
 
 /// `n`'s symbol: what `Readable` prints.
@@ -281,11 +340,11 @@ const KEYWORDS: &[&str] = &[
     "std", "puts", "read", "free", "time", "main", "exit", "NULL", "EOF",
 ];
 
-/// The C++ text of `c`, its names spelled by `names`.
-pub(crate) fn print(c: &C, style: Style, names: &BTreeMap<Name, String>) -> String {
-    write(&c.0, style, &|n| {
-        names.get(&n).cloned().unwrap_or_else(|| symbol(n))
-    })
+/// The C++ text of `c`, its names spelled as `spelling` says.
+pub(crate) fn print(c: &C, style: Style, spelling: &Spelling) -> String {
+    let names = &spelling.names;
+    let spell = |n| names.get(&n).cloned().unwrap_or_else(|| symbol(n));
+    write(&c.0, style, &spell, &spelling.words)
 }
 
 /// How a token stream is written out.
@@ -298,13 +357,19 @@ pub enum Style {
 }
 
 /// `toks` as C++ text, each `Name` spelled by `spell`.
-pub(crate) fn write(toks: &[Tok], style: Style, spell: &dyn Fn(Name) -> String) -> String {
+pub(crate) fn write(
+    toks: &[Tok],
+    style: Style,
+    spell: &dyn Fn(Name) -> String,
+    words: &BTreeMap<String, String>,
+) -> String {
     let mut out = String::new();
     let mut depth = 0usize;
     let (mut last, mut before) = (String::new(), String::new());
     for t in toks {
         let text = match t {
-            Tok::Word(w) | Tok::Punct(w) | Tok::Lit(w) => w.clone(),
+            Tok::Word(w) => words.get(w).unwrap_or(w).clone(),
+            Tok::Punct(w) | Tok::Lit(w) => w.clone(),
             Tok::Name(n) => spell(*n),
             Tok::Nl if style == Style::Readable => {
                 out.push('\n');
@@ -394,7 +459,12 @@ mod tests {
     use super::*;
 
     fn compact(s: &str) -> String {
-        write(&lex(s), Style::Compact, &|n| format!("{n:?}"))
+        write(
+            &lex(s),
+            Style::Compact,
+            &|n| format!("{n:?}"),
+            &BTreeMap::new(),
+        )
     }
 
     #[test]
@@ -434,8 +504,32 @@ mod tests {
         let f = c!("int {}() {{ S x{{}}; {} }}", Name::Fn(0), &body);
         let spell = |n: Name| format!("{n:?}").to_lowercase().replace(['(', ')'], "");
         assert_eq!(
-            write(&f.0, Style::Compact, &spell),
+            write(&f.0, Style::Compact, &spell, &BTreeMap::new()),
             "int fn0(){S x{};return local3+1;}"
+        );
+    }
+
+    #[test]
+    fn a_word_said_often_enough_gets_a_macro_and_one_said_once_does_not() {
+        let c = C::from("int64_t f(int64_t a, int64_t b, int64_t c, int64_t d) { return memcpy; }");
+        let s = spelling(&[&c], Style::Compact);
+        assert_eq!(
+            s.words.get("int64_t").map(String::len),
+            Some(1),
+            "{:?}",
+            s.words
+        );
+        assert!(!s.words.contains_key("memcpy") && !s.words.contains_key("return"));
+        let text = write(
+            &s.defines().0,
+            Style::Compact,
+            &|_| String::new(),
+            &BTreeMap::new(),
+        ) + &print(&c, Style::Compact, &s);
+        assert_eq!(text.matches("int64_t").count(), 1, "{text}");
+        assert!(
+            text.starts_with("#define ") && !text.contains("int64_t a"),
+            "{text}"
         );
     }
 
@@ -451,7 +545,7 @@ mod tests {
             let strip =
                 |ts: Vec<Tok>| -> Vec<Tok> { ts.into_iter().filter(|t| *t != Tok::Nl).collect() };
             assert_eq!(
-                strip(lex(&write(&toks, style, &spell))),
+                strip(lex(&write(&toks, style, &spell, &BTreeMap::new()))),
                 strip(toks.clone()),
                 "{style:?}"
             );

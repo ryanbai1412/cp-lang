@@ -1,0 +1,91 @@
+//! The file: the program's parts as tokens, the runtime pieces they reach, one spelling for
+//! all of it, then the text in the style asked for.
+use super::*;
+
+/// The file a judge takes: the CP Lang `source` it was built from, as a comment, then `cpp`.
+/// Judges refuse code that hides where it came from, so the source is never dropped; a `*/`
+/// in it is broken up so the comment ends where it should.
+pub fn headed(source: &str, cpp: &str) -> String {
+    let body = source.replace("*/", "* /");
+    let nl = if body.ends_with('\n') || body.is_empty() {
+        ""
+    } else {
+        "\n"
+    };
+    format!("/*\n{body}{nl}*/\n{cpp}")
+}
+
+pub fn emit(
+    p: &Program,
+    funcs: &[Func<CTy>],
+    lines: &[u32],
+    limits: &Limits,
+    style: Style,
+) -> String {
+    parts(p, funcs, lines, limits, style)
+        .into_iter()
+        .map(|(_, text)| text)
+        .collect()
+}
+
+/// The C++ `emit` prints, in its order, cut into named parts: `runtime`, `types`, `globals`,
+/// `prototypes`, one `fn NAME` per fn, and `main`.
+pub fn parts(
+    p: &Program,
+    funcs: &[Func<CTy>],
+    lines: &[u32],
+    limits: &Limits,
+    style: Style,
+) -> Vec<(String, String)> {
+    let mut out = sections(p, funcs, lines, limits);
+    let program: Vec<&C> = out.iter().map(|(_, c)| c).collect();
+    let runtime = glue::used(&runtime::pieces(limits), &program);
+    out.insert(0, ("runtime".to_string(), runtime));
+    let spelling = tokens::spelling(&out.iter().map(|(_, c)| c).collect::<Vec<_>>(), style);
+    // The macros go after the headers, which must not see them, and before any use.
+    let runtime = &mut out[0].1 .0;
+    let heads = (runtime.iter())
+        .take_while(|t| matches!(t, Tok::Pre(_) | Tok::Nl))
+        .count();
+    runtime.splice(heads..heads, spelling.defines().0);
+    (out.iter())
+        .map(|(n, c)| (n.clone(), tokens::print(c, style, &spelling)))
+        .collect()
+}
+
+/// The program's own C++, by part, as tokens: everything but the runtime.
+fn sections(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) -> Vec<(String, C)> {
+    let mut e = Emit::new(p, funcs, lines);
+    let mut types = C::default();
+    for t in &e.order {
+        stmt!(types, "struct {};", &e.names[t]);
+    }
+    values::type_defs(&mut e, &mut types);
+    values::glue(&mut e, &mut types);
+    let mut out = vec![("types".to_string(), types)];
+    let mut s = C::default();
+    for (i, t) in p.globals.iter().enumerate() {
+        stmt!(s, "static {} {}{{}};", &e.names[t], Name::Global(i));
+    }
+    let stack = cpl_ir::run::Stack::new(p, *limits);
+    e.tail = regions::tail_lenders(funcs, &stack, &e.recursive);
+    out.push(("globals".to_string(), std::mem::take(&mut s)));
+    for (i, f) in funcs.iter().enumerate() {
+        stmt!(s, "{};", e.sig(i, f, !stack.checked(i)));
+    }
+    out.push(("prototypes".to_string(), std::mem::take(&mut s)));
+    for (i, f) in funcs.iter().enumerate() {
+        out.push((format!("fn {}", f.name), e.func(i, f, &stack)));
+    }
+    // Spec 9.6: the run's `Limits::stack` runs out as `run::Stack` counts it. `main` runs on a
+    // thread with `Limits::host_stack` of host stack, so the count, not the host, says when; a
+    // machine that will not give it, or a run that outgrows it anyway, is a `HostFailure`.
+    let base = tokens::text(format!("{}ULL", stack.base()));
+    stmt!(s, "static void* cpl_main(void*) {{ cpl_guard_stack(); cpl_sp = {}; {}(); fflush(stdout); cpl_tflush(); return nullptr; }}", base, Name::Fn(p.main));
+    stmt!(
+        s,
+        "int main(int argc, char** argv) {{ pthread_attr_t a; pthread_t t; pthread_attr_init(&a); cpl_args(argc, argv); for (; cpl_host_got < CPL_HOST_TRIED; cpl_host_got++) {{ pthread_attr_setstacksize(&a, (size_t)CPL_HOST_TRIES[cpl_host_got]); if (!pthread_create(&t, &a, cpl_main, nullptr)) {{ pthread_join(t, nullptr); return 0; }} }} fputs(CPL_HOST_REFUSED, stderr); return CPL_HOST_REFUSED_EXIT; }}"
+    );
+    out.push(("main".to_string(), s));
+    out
+}
