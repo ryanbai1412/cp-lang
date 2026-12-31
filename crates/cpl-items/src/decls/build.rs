@@ -16,6 +16,7 @@ use cpl_base::unbuilt::Unbuilt;
 use cpl_diag::{codes, Span};
 use cpl_ty::roles::Role;
 use cpl_ty::ty::Ty;
+use std::sync::Arc;
 
 /// What a builder reads of the scope: the other items' rows, aliases and roles by key and the
 /// names interned so far. Collect gives its tables; the driver, each read a query.
@@ -28,6 +29,36 @@ pub(super) struct SigCx<'a> {
 }
 
 impl Decls {
+    /// Collect's fold of fn `id`'s item-local results into the scope's tables: its shapes, its
+    /// place among the tests, its errors and the top-level ranges its types name.
+    pub(super) fn absorb_fn(&mut self, id: FnId, out: FnOut) {
+        super::shapes::add_shapes(self, id);
+        let span = || self.fns[id].span.clone();
+        if out.test {
+            self.test_fns.push((id, span()));
+        }
+        if out.interactor {
+            self.interactor_fns.push((id, span()));
+        }
+        if !out.errors.is_empty() {
+            self.item_errors.fns.insert(id, out.errors);
+        }
+        for r in out.top_ranges {
+            if self.top_ranges.iter().any(|t| t.at == r.at) {
+                continue;
+            }
+            let last = (r.reads.iter())
+                .filter_map(|&s| self.top_values.iter().rposition(|v| v.name == s))
+                .max();
+            if let Some(g) = last {
+                let item = self.top_values[g].item.clone();
+                let after = Arc::make_mut(&mut self.ranges_after);
+                after.entry(item).or_default().push(r.at.clone());
+            }
+            Arc::make_mut(&mut self.top_ranges).push(r);
+        }
+    }
+
     /// Collect's fold of fn `fid`'s marks into the scope's tables, an `@operator` met with the
     /// operators before it into `errors`; the driver's fold is per scope, over the signatures.
     pub(super) fn absorb_marks(
@@ -325,4 +356,13 @@ pub(super) fn intrinsic(
         }
     }
     built
+}
+
+/// What building a fn leaves beside its row for the scope to fold: the item-local part of
+/// its signature (items.md 7(n)).
+pub(super) struct FnOut {
+    pub errors: Vec<Msg>,
+    pub test: bool,
+    pub interactor: bool,
+    pub top_ranges: Vec<super::TopRange>,
 }

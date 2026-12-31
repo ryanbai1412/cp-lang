@@ -1639,32 +1639,15 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             shape: Default::default(),
         },
     );
-    let id = fid;
-    shapes::add_shapes(d, id);
     // A method marked `@test` is no test: `cpl test` runs free fns only.
-    if owner.is_none() && has(Decorator::Test) {
-        d.test_fns.push((id, d.fns[id].span.clone()));
-    }
-    if owner.is_none() && has(Decorator::Interactor) {
-        d.interactor_fns.push((id, d.fns[id].span.clone()));
-    }
-    if !errors.is_empty() {
-        d.item_errors.fns.insert(id, errors);
-    }
-    for r in top_ranges.into_inner() {
-        if d.top_ranges.iter().any(|t| t.at == r.at) {
-            continue;
-        }
-        let last = (r.reads.iter())
-            .filter_map(|&s| d.top_values.iter().rposition(|v| v.name == s))
-            .max();
-        if let Some(g) = last {
-            let item = d.top_values[g].item.clone();
-            (Arc::make_mut(&mut d.ranges_after).entry(item).or_default()).push(r.at.clone());
-        }
-        Arc::make_mut(&mut d.top_ranges).push(r);
-    }
-    id
+    let out = build::FnOut {
+        errors,
+        test: owner.is_none() && has(Decorator::Test),
+        interactor: owner.is_none() && has(Decorator::Interactor),
+        top_ranges: top_ranges.into_inner(),
+    };
+    d.absorb_fn(fid, out);
+    fid
 }
 
 /// Whose left-out trait arguments a run of hidden parameters stands for.
