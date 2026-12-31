@@ -528,6 +528,13 @@ written sorted by `Sym`, since a `Sym` has no `Ord` (contracts/02, "Names"); a `
 holding the rows writes the interner's keys beside them, so load re-interns each key and rejects
 a number its key no longer hashes to.
 
+A row's `ModId` persists as is (checked 12-30). It is the module's place in its library's load
+order: std is declared whole under every program (`seen` marks the modules a program loads),
+and a program's layer is built on std's, so std's numbers, and its `Named::Refused` indexes into
+`refused`, are the same in every program. A user library's would sit after std's; A3a numbers
+them from the library's first module and rebases them on load. Test: std's rows are equal
+under two programs that load different std modules.
+
 The checker's K8 (check.md section 8) is I3–I6. The library artifact is specified in
 `std-artifact.md` (migration steps p1.11 and p1.12, after I6); library items carry a `LibId`.
 

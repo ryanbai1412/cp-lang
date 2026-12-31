@@ -87,7 +87,7 @@ brackets where it differs.
 | `ops` | the intrinsic table: every primitive's id, signature, cost, engine and C++ form [cpl-rt] | - | base, ty, persist |
 | `db` | memoised queries, revisions, early cutoff, cancellation | - | base |
 | `syntax` | lossless tree, trivia, error recovery, item boundaries | text -> tree | base |
-| `items` | names, modules, `use`, signatures, impls, roles, library declarations [cpl-items] | trees -> declarations | base, ty, ops, syntax |
+| `items` | names, modules, `use`, signatures, impls, roles, library declarations [cpl-items] | trees -> declarations | base, ty, ops, syntax, persist |
 | `check` | types, traits, domains, ranges, facts with provenance, the input model, one error per cause | declarations, body -> typed body | items and below |
 | `own` | ownership: legality per generic item, explicit copies/drops per instance | generic IR + signatures -> errors, facts; instance IR -> owned IR | items, ir |
 | `ir` | the IR and its per-stage verifier | - | base, ty, ops |

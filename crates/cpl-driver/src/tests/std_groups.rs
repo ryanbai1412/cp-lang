@@ -146,3 +146,33 @@ fn every_std_item_parses_alone_as_in_its_file() {
     }
     assert!(n > 1000, "{n} std items");
 }
+
+/// Every row std declares reads back equal from its artifact encoding (items.md A3).
+#[test]
+fn every_std_row_reads_back_as_written() {
+    fn trip<T>(rows: impl Iterator<Item = T>) -> usize
+    where
+        T: cpl_persist::Encode + cpl_persist::Decode + Clone + PartialEq + 'static,
+    {
+        let mut n = 0;
+        for row in rows {
+            let bytes = cpl_persist::single(row.clone()).expect("encodes");
+            assert!(cpl_persist::read_single::<T>(&bytes).expect("decodes") == Some(row));
+            n += 1;
+        }
+        n
+    }
+    let db = crate::tests::warm();
+    let (mods, reads, records) = crate::front::std_reads(&db).unwrap();
+    let whole = cpl_items::decls::read::prepare_read(&mods, &reads, &records, 0);
+    let d = &whole.d;
+    assert!(trip(d.fns.iter().cloned()) > 1000);
+    assert!(trip(d.structs.iter().cloned()) > 100);
+    assert!(trip(d.traits.iter().cloned()) > 10);
+    assert!(trip(d.impls.iter().cloned()) > 100);
+    trip(d.consts.iter().cloned());
+    trip(d.contexts.iter().cloned());
+    trip(d.aliases.iter().cloned());
+    trip(d.top_ranges.iter().cloned());
+    trip(d.top_values.iter().cloned());
+}

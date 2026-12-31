@@ -143,6 +143,7 @@ dependencies = [
  "cpl-lower",
  "cpl-opt",
  "cpl-own",
+ "cpl-persist",
  "cpl-std",
  "cpl-syntax",
  "cpl-ty",
@@ -205,6 +206,7 @@ dependencies = [
  "cpl-base",
  "cpl-diag",
  "cpl-ops",
+ "cpl-persist",
  "cpl-syntax",
  "cpl-ty",
 ]

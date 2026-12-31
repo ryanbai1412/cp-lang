@@ -44,6 +44,7 @@ mod marks;
 mod members;
 mod names;
 mod overload;
+mod persist;
 mod range_impl;
 pub mod read;
 mod restate;
@@ -400,23 +401,6 @@ impl ImplDecl {
         matches!(self.for_, Ty::Param(_))
     }
 }
-impl Decls {
-    /// The next domain `item` declares: the same id each time `item` is collected.
-    pub(crate) fn new_dom(&mut self, item: &ItemId) -> Ty {
-        let nth = self.dom_made.entry(item.clone()).or_default();
-        let key = cpl_ty::ty::DomId {
-            item: item.clone(),
-            body: None,
-            nth: *nth,
-        };
-        *nth += 1;
-        if self.dom_seen.insert(key.clone()) {
-            self.dom_keys.push(key.clone());
-        }
-        Ty::Dom(key)
-    }
-}
-
 impl Decls {
     /// Which impl a type takes when several fit: one for its written type (0) before one for
     /// every record with some fields (1), before any other blanket one (2) (R08.1.2, R08.4.5).

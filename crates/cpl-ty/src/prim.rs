@@ -15,6 +15,16 @@ pub enum Prim {
     I128,
     F64,
 }
+cpl_persist::persist!(
+    enum Prim {
+        Int,
+        Bool,
+        Char,
+        U64,
+        I128,
+        F64,
+    }
+);
 
 impl Prim {
     pub const ALL: [Prim; 6] = [

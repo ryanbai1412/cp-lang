@@ -24,5 +24,6 @@ cpl-cpp.workspace = true
 cpl-engine.workspace = true
 
 [dev-dependencies]
+cpl-persist.workspace = true
 cpl-interp.workspace = true
 cpl-cases.workspace = true
