@@ -149,6 +149,35 @@ pub(crate) struct AsWritten<'a> {
     pub domains: &'a std::collections::BTreeMap<cpl_ty::ty::DomId, String>,
 }
 
+/// [`AsWritten`] inside a declaration, its type parameters by their names.
+pub(crate) struct InDecl<'a> {
+    pub written: AsWritten<'a>,
+    pub generics: &'a [String],
+}
+
+impl cpl_ty::show::Written for InDecl<'_> {
+    fn domain(&self, d: &cpl_ty::ty::DomId) -> String {
+        self.written.domain(d)
+    }
+    fn constant(&self, at: &cpl_base::ids::SourceId) -> String {
+        self.written.constant(at)
+    }
+    fn structure(
+        &self,
+        d: cpl_ty::ty::StructId,
+        ts: &[cpl_ty::ty::Ty],
+        show: &dyn Fn(&cpl_ty::ty::Ty) -> String,
+    ) -> Option<String> {
+        self.written.structure(d, ts, show)
+    }
+    fn param(&self, i: usize) -> String {
+        self.generics
+            .get(i)
+            .cloned()
+            .unwrap_or_else(|| format!("T{i}"))
+    }
+}
+
 impl cpl_ty::show::Written for AsWritten<'_> {
     fn domain(&self, d: &cpl_ty::ty::DomId) -> String {
         match self.domains.get(d) {

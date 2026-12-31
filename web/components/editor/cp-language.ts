@@ -1,4 +1,5 @@
-import { StreamLanguage, type StreamParser, type StringStream } from '@codemirror/language';
+import { HighlightStyle, StreamLanguage, type StreamParser, type StringStream } from '@codemirror/language';
+import { tags as t } from '@lezer/highlight';
 import grammar from '../../../editors/vscode/syntaxes/cp.tmLanguage.json';
 
 // The editor runs the one TextMate grammar (editors/vscode/syntaxes/
@@ -195,3 +196,16 @@ export const cpParser: StreamParser<State> = {
 };
 
 export const cpLanguage = StreamLanguage.define(cpParser);
+
+// The editor's colours, which hover and completion docs reuse for their code.
+export const cpHighlight = HighlightStyle.define([
+  { tag: t.keyword, color: 'var(--cp-keyword)' },
+  { tag: [t.atom, t.bool], color: 'var(--cp-atom)' },
+  { tag: t.number, color: 'var(--cp-number)' },
+  { tag: t.string, color: 'var(--cp-string)' },
+  { tag: t.comment, color: 'var(--muted-foreground)', fontStyle: 'italic' },
+  { tag: t.meta, color: 'var(--cp-meta)' },
+  { tag: t.typeName, color: 'var(--cp-type)' },
+  { tag: t.function(t.variableName), color: 'var(--cp-function)' },
+  { tag: t.operator, color: 'var(--cp-operator)' },
+]);

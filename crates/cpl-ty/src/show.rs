@@ -22,6 +22,10 @@ pub trait Written {
     fn structure(&self, _d: StructId, _ts: &[Ty], _show: &dyn Fn(&Ty) -> String) -> Option<String> {
         None
     }
+    /// Type parameter `i` of the declaration a type is read in: `V` where its name is known.
+    fn param(&self, i: usize) -> String {
+        format!("T{i}")
+    }
 }
 
 /// Each by its place: `program.f@0.0#1`, `const@program.P span=3..4`.
@@ -84,7 +88,7 @@ pub fn ty_text_with(t: &Ty, names: &dyn Names, written: &dyn Written) -> String 
             CloRef::Item(f) => format!("closure {}", item_path(f.decl.0, names)),
             CloRef::Lambda(..) => "lambda".into(),
         },
-        Ty::Param(i) => format!("T{i}"),
+        Ty::Param(i) => written.param(*i),
         Ty::Walked(e, _) => format!("a field of {}", show(e)),
         Ty::Dom(d) => written.domain(d),
         Ty::Var(i) => format!("_{i}"),

@@ -27,6 +27,8 @@ import {
 } from "@codemirror/view";
 import { compilerState, started } from "@/lib/cpl";
 import { LspDoc, type Placed } from "@/lib/lsp";
+import { highlightCode } from "@lezer/highlight";
+import { cpHighlight, cpLanguage } from "./cp-language";
 import { lspActions } from "./lsp-actions";
 
 type Position = { line: number; character: number };
@@ -86,6 +88,24 @@ function math(tex: string): HTMLElement {
   return span;
 }
 
+// Code as the editor colours it, in the editor's classes.
+function highlighted(code: string): HTMLElement {
+  const pre = document.createElement("pre");
+  highlightCode(
+    code,
+    cpLanguage.parser.parse(code),
+    cpHighlight,
+    (text, classes) => {
+      if (!classes) return void pre.append(text);
+      const span = pre.appendChild(document.createElement("span"));
+      span.className = classes;
+      span.textContent = text;
+    },
+    () => pre.append("\n"),
+  );
+  return pre;
+}
+
 function markdown(source: string): HTMLElement {
   const root = document.createElement("div");
   root.className = "cm-lsp-doc";
@@ -109,7 +129,7 @@ function markdown(source: string): HTMLElement {
   source.split(/(```\w*\n[\s\S]*?```)/).forEach((block) => {
     const code = /^```\w*\n([\s\S]*?)\n?```$/.exec(block);
     if (code) {
-      root.appendChild(document.createElement("pre")).textContent = code[1];
+      root.appendChild(highlighted(code[1]));
       return;
     }
     for (const para of block.split(/\n\s*\n/))
@@ -290,16 +310,18 @@ export function intelligence(
         ? await stdPage(std)
         : { page: undefined, item: undefined };
       // The server's hover already carries the item's doc; the docs build's copy is added only
-      // where it doesn't, so a std name's doc shows once.
+      // where it doesn't, so a std name's doc shows once. It is the hovered name's own: a field
+      // (`r.dist`) is no item, and the item declared before it, `Paths`, says nothing of it.
       const said = text(h?.contents) ?? "";
-      const doc = item?.[2];
+      const from = (h?.range && fromLsp(view, h.range.start)) ?? pos;
+      const to = (h?.range && fromLsp(view, h.range.end)) ?? pos;
+      const word = view.state.sliceDoc(from, to).toLowerCase();
+      const doc = word && item?.[1].endsWith(word) ? item[2] : undefined;
       const shown = doc && plain(said).includes(plain(doc).slice(0, 60)) ? undefined : doc;
       const body = [said, shown, page && `[Docs](${page})`]
         .filter(Boolean)
         .join("\n\n");
       if (!h || !body.trim()) return null;
-      const from = (h.range && fromLsp(view, h.range.start)) ?? pos;
-      const to = (h.range && fromLsp(view, h.range.end)) ?? pos;
       return { pos: from, end: to, create: () => ({ dom: markdown(body) }) };
     },
     { hideOnChange: true },

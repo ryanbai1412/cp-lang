@@ -1037,6 +1037,21 @@ fn hover_shows_a_call_with_written_type_arguments() {
     }
 }
 
+/// A generic struct's field reads as declared, `Box.v: ?T`, never the checker's `?T0`.
+#[test]
+fn hover_shows_a_fields_type_by_its_structs_parameter_names() {
+    let src = "struct Box<K, T>:\n    pub v: [K]?T\nlet b = Box<0..2, Int>([None, Some(1)])\nprint(b.v[1] ?? 0)\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let h = api
+        .hover(src.rfind(".v").unwrap() as u32 + 1)
+        .unwrap()
+        .unwrap();
+    assert_eq!(h.title, "Box.v: [K]?T");
+}
+
 #[test]
 fn hover_shows_a_getter_whose_decorator_shares_its_line() {
     let src = "let xs = [3, 1, 2]\nfor (a, b) in xs.adjacent:\n    print(abs(a - b))\n";

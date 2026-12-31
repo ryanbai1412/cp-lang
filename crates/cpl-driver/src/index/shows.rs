@@ -228,7 +228,7 @@ impl<'a> Shows<'a> {
         let st = self.d.s(s);
         let (sym, t) = st.fields.get(i)?;
         let name = self.d.text(*sym).to_string();
-        let title = format!("{}.{name}: {}", st.name, self.text(t));
+        let title = format!("{}.{name}: {}", st.name, self.text_in(t, &st.generics));
         let key = DeclKey::Field {
             owner: item_path(&st.item),
             name,
@@ -309,6 +309,17 @@ impl<'a> Shows<'a> {
             domains: &self.domains,
         };
         cpl_ty::show::ty_text_with(t, &crate::show::ItemPaths(self.d), &written)
+    }
+
+    /// `t` as a declaration with type parameters `generics` writes it: `[V]?W`, not `[T0]?T1`.
+    fn text_in(&self, t: &Ty, generics: &[String]) -> String {
+        let written = crate::show::AsWritten {
+            loaded: self.loaded,
+            items: self.d,
+            domains: &self.domains,
+        };
+        let within = crate::show::InDecl { written, generics };
+        cpl_ty::show::ty_text_with(t, &crate::show::ItemPaths(self.d), &within)
     }
 }
 

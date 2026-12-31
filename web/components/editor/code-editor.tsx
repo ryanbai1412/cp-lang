@@ -2,7 +2,7 @@
 
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
-import { bracketMatching, HighlightStyle, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language';
+import { bracketMatching, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language';
 import { blockIndent, typedIndent } from './indent';
 import { type Diagnostic as CmDiagnostic, lintGutter, setDiagnostics } from '@codemirror/lint';
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search';
@@ -15,26 +15,14 @@ import {
   keymap,
   lineNumbers,
 } from '@codemirror/view';
-import { tags as t } from '@lezer/highlight';
 import { type MutableRefObject, useEffect, useRef } from 'react';
 import { severity } from '@/lib/cpl';
 import type { Placed } from '@/lib/lsp';
 import { cn } from '@/lib/utils';
-import { cpLanguage } from './cp-language';
+import { cpHighlight, cpLanguage } from './cp-language';
 import { intelligence } from './intelligence';
 import { formatDocument } from './lsp-actions';
 
-const highlight = HighlightStyle.define([
-  { tag: t.keyword, color: 'var(--cp-keyword)' },
-  { tag: [t.atom, t.bool], color: 'var(--cp-atom)' },
-  { tag: t.number, color: 'var(--cp-number)' },
-  { tag: t.string, color: 'var(--cp-string)' },
-  { tag: t.comment, color: 'var(--muted-foreground)', fontStyle: 'italic' },
-  { tag: t.meta, color: 'var(--cp-meta)' },
-  { tag: t.typeName, color: 'var(--cp-type)' },
-  { tag: t.function(t.variableName), color: 'var(--cp-function)' },
-  { tag: t.operator, color: 'var(--cp-operator)' },
-]);
 
 const theme = EditorView.theme({
   '&': { fontSize: '13px', backgroundColor: 'transparent', height: '100%' },
@@ -128,7 +116,7 @@ export function CodeEditor({ value, onChange, onRun, readOnly, live = true, clas
         indentOnInput(),
         closeBrackets(),
         cpLanguage,
-        syntaxHighlighting(highlight),
+        syntaxHighlighting(cpHighlight),
         theme,
         EditorState.readOnly.of(!!readOnly),
         EditorView.contentAttributes.of({ tabindex: '0', 'aria-label': label ?? (readOnly ? 'CP Lang example' : 'CP Lang source') }),
