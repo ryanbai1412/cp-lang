@@ -74,7 +74,7 @@ impl Snapshot {
         let source = self.source(root)?.unwrap_or_default();
         Ok(match self.ask(|db| host::program(db, &key))? {
             Ok(program) => Ok(CppFile {
-                text: program.judge_file(&source),
+                text: program.judge_file(&source, cpl_build_id::VERSION),
                 limit: profile.limit(),
                 warn_at: profile.warn_at(),
             }),

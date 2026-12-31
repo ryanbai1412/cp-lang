@@ -93,8 +93,8 @@ impl Program {
     }
 
     /// The file a judge takes: `source`, the CP Lang this was built from, heading `cpp()`.
-    pub fn judge_file(&self, source: &str) -> String {
-        cpl_cpp::headed(source, &self.cpp())
+    pub fn judge_file(&self, source: &str, version: &str) -> String {
+        cpl_cpp::headed(source, &self.cpp(), version)
     }
 
     /// `cpp()` laid out to read.

@@ -46,11 +46,36 @@ fn main() {
     }
     labelled(&mut h, "rustc -vV", &rustc_version());
     let out = PathBuf::from(std::env::var_os("OUT_DIR").expect("set by cargo"));
+    let build = h.finish();
+    let version = public_version(build);
     let id = format!(
-        "/// The compiler build's identity: see the crate's docs.\npub const BUILD_ID: u64 = {:#018x};\n",
-        h.finish()
+        "/// The compiler build's identity: see the crate's docs.\npub const BUILD_ID: u64 = {build:#018x};\n\
+         /// Public compiler version shared by the CLI, editor and submission header.\npub const VERSION: &str = {version:?};\n"
     );
     std::fs::write(out.join("build_id.rs"), id).expect("OUT_DIR is writable");
+}
+
+/// Only publishers choose a release channel. Local builds use the compiler fingerprint
+/// even outside a Git checkout or with uncommitted edits.
+fn public_version(build: u64) -> String {
+    use cpl_env::{CHANNEL, COMMIT};
+    for var in [CHANNEL, COMMIT] {
+        println!("cargo:rerun-if-env-changed={}", var.name());
+    }
+    let package = env!("CARGO_PKG_VERSION");
+    match CHANNEL.text().as_deref() {
+        None | Some("dev") => format!("{package}-dev+{build:016x}"),
+        Some("stable") => package.to_owned(),
+        Some("edge") => {
+            let sha = COMMIT.text().unwrap_or_default();
+            assert!(
+                sha.len() == 40 && sha.bytes().all(|b| b.is_ascii_hexdigit()),
+                "edge builds require the full Git SHA in CPL_COMMIT"
+            );
+            format!("{package}-edge+{}", &sha[..12])
+        }
+        Some(other) => panic!("unknown CPL_CHANNEL {other}, expected dev, stable or edge"),
+    }
 }
 
 fn labelled(h: &mut StableHasher, label: &str, value: &str) {

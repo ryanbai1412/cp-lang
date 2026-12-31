@@ -33,7 +33,7 @@ Evidence: integration `web/tests/intelligence.mjs`
 ### play/U6: get the C++ to submit
 Need: submit to a judge that only takes C++.
 Design: Copy C++ builds the program for its judge (`// judge:`) with every check off and copies
-the one file, headed by a generated-by-CP-Lang note and the CP Lang source; one line gives its
+the one file, headed by the compiler version and the CP Lang source; one line gives its
 size against the judge's source limit, and over the limit it still copies and the line warns. Show the C++ opens the file.
 Milestone: M1-critical. Status: partial (the build is tested; the button is not, and library-heavy programs are still over the limit)
 Evidence: integration `crates/cpl-wasm/tests/smoke.mjs` (a build's C++, its source header, size and judge)

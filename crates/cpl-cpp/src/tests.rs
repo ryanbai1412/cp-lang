@@ -577,11 +577,16 @@ fn storage_releases_cells_only_when_they_are_not_plain() {
 
 #[test]
 fn a_judge_file_starts_with_its_source_and_the_comment_ends_where_it_should() {
-    let f = headed("print(1) // a */ b\n", "int main() {}\n");
+    let version = "0.3.0-edge+0123456789ab";
+    let title = format!("Compiled by CP Lang v{version} (https://cp-lang.org)");
+    let f = headed("print(1) // a */ b\n", "int main() {}\n", version);
     assert_eq!(
         f,
-        format!("/*\n{NOTE}\nprint(1) // a * / b\n*/\nint main() {{}}\n")
+        format!("/*\n{title}\n\n{NOTE}\nprint(1) // a * / b\n*/\nint main() {{}}\n")
     );
-    assert_eq!(headed("x", "y"), format!("/*\n{NOTE}\nx\n*/\ny"));
+    assert_eq!(
+        headed("x", "y", version),
+        format!("/*\n{title}\n\n{NOTE}\nx\n*/\ny")
+    );
     assert!(NOTE.lines().all(|l| l.len() <= 90), "{NOTE}");
 }

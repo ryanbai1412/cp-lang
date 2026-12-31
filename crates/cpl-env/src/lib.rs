@@ -77,7 +77,7 @@ macro_rules! vars {
 vars! {
     /// The `std/` directory to load in place of the built-in one; set empty for none.
     STD_DIR = "CPL_STD_DIR";
-    /// At build time: the commit stamped into `cpl --version` (default: git's HEAD).
+    /// At build time: full Git SHA required for edge builds.
     COMMIT = "CPL_COMMIT";
     /// At build time: the release channel stamped into `cpl --version` (default `dev`).
     CHANNEL = "CPL_CHANNEL";

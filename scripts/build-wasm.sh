@@ -16,7 +16,8 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # <out>/source.txt (web/scripts/browser-build.mjs) can tell a stale build from a current one.
 source_key() {
     local paths=(crates std Cargo.toml Cargo.lock)
-    { git -C "$root" rev-parse "${paths[@]/#/HEAD:}"
+    { printf '%s\n' "${CPL_CHANNEL-dev}" "${CPL_COMMIT-}"
+      git -C "$root" rev-parse "${paths[@]/#/HEAD:}"
       git -C "$root" diff HEAD -- "${paths[@]}"
       git -C "$root" ls-files -o --exclude-standard -- "${paths[@]}"; } | sha256sum | cut -c1-16
 }

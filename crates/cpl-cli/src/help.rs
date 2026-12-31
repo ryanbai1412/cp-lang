@@ -1,5 +1,6 @@
 //! `cpl --help` and `cpl --version`: the table of the commands that exist (cli.md 10.1).
 use crate::{Args, Exit, Report};
+use cpl_build_id::VERSION;
 use cpl_json::{obj, Value};
 
 /// One command's entry, which `--help`, `--help --json` and the site's CLI pages read.
@@ -58,8 +59,6 @@ pub(crate) const COMMANDS: &[Info] = &[
 pub(crate) fn info(name: &str) -> Option<&'static Info> {
     COMMANDS.iter().find(|c| c.name == name)
 }
-
-const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 pub(crate) fn report(args: &Args) -> Report {
     let commands = args

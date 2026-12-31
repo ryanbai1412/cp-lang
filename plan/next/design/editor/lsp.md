@@ -40,7 +40,7 @@ struct Doc { file: FileId, version: i32, text: Arc<str>, index: LineIndex }
 - `renameProvider: { prepareProvider: true }`;
 - `codeActionProvider: { codeActionKinds: ["quickfix"] }`;
 - `semanticTokensProvider: { legend: §8, full: true, range: false }`;
-- `serverInfo: { name: "cpl", version: "<package version>+<build id>" }` (signals.md).
+- `serverInfo: { name: "cpl", version: "<public compiler version>" }` (signals.md).
 
 Before `initialize`: `ServerNotInitialized` (-32002). After `shutdown`: `InvalidRequest`.
 `exit` exits 0 after `shutdown`, else 1. An unknown request: `MethodNotFound`; an unknown
@@ -161,7 +161,7 @@ and the run worker); the browser's language worker answers it `MethodNotFound`.
 file names with `// judge:` (else `generic`; a name cpl does not know answers `InvalidParams`),
 with every check off (`Snapshot::emit_cpp`). Its result is `{ kind: "diagnostics", diagnostics }`
 or `{ kind: "built", cpp, bytes, limit, fit, judge: { name, title } }`: the C++ the judge takes,
-headed by a generated-by-CP-Lang note and the CP Lang source; its size in UTF-8 bytes; the judge's source limit; `fits`, `warn`
+headed by the compiler version and the CP Lang source; its size in UTF-8 bytes; the judge's source limit; `fits`, `warn`
 or `over` against it (decision 762); and the judge. The playground's Copy C++ builds and copies
 it in one click, over the limit too, with a warning.
 

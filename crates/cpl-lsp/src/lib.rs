@@ -26,11 +26,6 @@ const INTERNAL_ERROR: i64 = -32603;
 const REQUEST_CANCELLED: i64 = -32800;
 const CONTENT_MODIFIED: i64 = -32801;
 const REQUEST_FAILED: i64 = -32803;
-/// `serverInfo.version`: the package version and the compiler build's identity
-/// (`cpl_build_id::BUILD_ID`), so a client can tell a stale server (signals.md).
-fn version() -> String {
-    format!("{}+{}", env!("CARGO_PKG_VERSION"), cpl_build_id::hex())
-}
 /// What a request answers when a newer edit took its worth away.
 const STALE: (i64, &str) = (CONTENT_MODIFIED, "a newer edit cancelled this request");
 
@@ -309,7 +304,10 @@ impl Server {
             ("capabilities", capabilities),
             (
                 "serverInfo",
-                obj([("name", "cpl".into()), ("version", version().into())]),
+                obj([
+                    ("name", "cpl".into()),
+                    ("version", cpl_build_id::VERSION.into()),
+                ]),
             ),
         ])
     }
