@@ -1,7 +1,6 @@
 //! `cargo xtask land`: in its own worktree (`target/land`), rebase the committed tip on
-//! origin/main, check the allowlist didn't grow, run the suites the change reaches, push, and
-//! move this checkout onto what was pushed. `--list` prints those suites and runs nothing;
-//! `--no-suites` pushes without them, leaving them to CI.
+//! origin/main, verify the rebased candidate, push, and follow it here.
+//! --list prints the broader suites a change reaches for optional local replay.
 //! A push that loses a race rebases and tries again (handbook/design/v2/09). A rebase that
 //! conflicts only in files a cheap gen.toml generator writes reruns it and goes on. What the
 //! commit hook checks runs again here, so a clone without hooks pushes nothing it would stop.
@@ -31,8 +30,12 @@ pub fn main(root: &Path, args: &[String]) -> bool {
         eprintln!("land: can't check {start} out in target/land");
         return false;
     };
-    let suites_too = !args.iter().any(|a| a == "--no-suites");
-    match push(&tree, suites_too) {
+    // During rollout older checkouts still pass this spelling. It skips nothing.
+    if !args.is_empty() && args != ["--no-suites"] {
+        eprintln!("usage: cargo xtask land [--list]");
+        return false;
+    }
+    match push(&tree) {
         Some(pushed) => follow(root, start, &pushed),
         None => false,
     }
@@ -57,9 +60,7 @@ fn tree(root: &Path, sha: &str) -> Option<std::path::PathBuf> {
     Some(wt)
 }
 
-/// Rebase `tree` on origin/main, check it, test it unless `suites_too` is off, push it; the sha
-/// pushed.
-fn push(tree: &Path, suites_too: bool) -> Option<String> {
+fn push(tree: &Path) -> Option<String> {
     for attempt in 1..=3 {
         if !crate::run(tree, "git", &["fetch", "-q", "origin", "main"]) {
             eprintln!("land: fetch failed");
@@ -70,20 +71,16 @@ fn push(tree: &Path, suites_too: bool) -> Option<String> {
             eprintln!("land: the rebase on origin/main conflicts; resolve it and land again");
             return None;
         }
-        if !fresh_generated(tree) || !hook_checks(tree) || !subjects_ok(tree) {
-            eprintln!("land: nothing pushed");
-            return None;
-        }
-        if !crate::arch::check(tree, Some("origin/main"), false, false) {
-            eprintln!("land: arch failed; nothing pushed");
-            return None;
-        }
-        if attempt == 1 && !clippy(tree) {
-            eprintln!("land: clippy failed; nothing pushed");
-            return None;
-        }
-        if attempt == 1 && suites_too && !suites(tree) {
-            eprintln!("land: a suite failed; nothing pushed");
+        // Use the candidate's tooling and its own build directory on every attempt.
+        if !fresh_generated(tree)
+            || !std::process::Command::new("cargo")
+                .current_dir(tree)
+                .env_remove("CARGO_TARGET_DIR")
+                .args(["xtask", "check", "--candidate", "--land"])
+                .status()
+                .is_ok_and(|s| s.success())
+        {
+            eprintln!("land: candidate failed; nothing pushed");
             return None;
         }
         if crate::run(tree, "git", &["push", "-q", "origin", "HEAD:main"]) {
@@ -108,87 +105,6 @@ fn follow(root: &Path, start: &str, pushed: &str) -> bool {
         );
     }
     true
-}
-
-/// Clippy over every target of the crates the commits to push touch, as CI's lint job runs
-/// it: a lint in a test target fails CI though every suite passes.
-fn clippy(root: &Path) -> bool {
-    let touched = crate::check::touched(root, &crate::check::changed(root));
-    if touched.is_empty() {
-        return true;
-    }
-    let mut args = vec!["clippy", "-q", "--all-targets"];
-    for c in &touched {
-        args.extend(["-p", c.as_str()]);
-    }
-    args.extend(["--", "-D", "warnings"]);
-    crate::run(root, "cargo", &args)
-}
-
-/// Every suite the commits to push reach (`suites::reached`), each run once, the first
-/// failure stopping the rest: what CI would run on them, run before they reach it. The plain
-/// nextest suites run as one nextest invocation (`suites::nextest_filter`), so one scheduler
-/// packs all their tests over every core; the rest run after it, one at a time.
-fn suites(root: &Path) -> bool {
-    let files = crate::check::changed(root);
-    let reached = crate::suites::reached(root, &files);
-    let ids: Vec<&str> = reached.iter().map(|(id, _)| id.as_str()).collect();
-    eprintln!("land: suites {}", ids.join(" "));
-    let (packed, alone): (Vec<_>, Vec<_>) = (reached.iter())
-        .map(|(id, cmd)| (id, cmd, crate::suites::nextest_filter(cmd)))
-        .partition(|(_, _, f)| f.is_some());
-    let timed = |id: &str, f: &mut dyn FnMut() -> bool| {
-        let start = std::time::Instant::now();
-        let ok = f();
-        let took = start.elapsed().as_secs_f64();
-        eprintln!(
-            "land: {id} {} in {took:.0}s",
-            if ok { "ok" } else { "FAILED" }
-        );
-        ok
-    };
-    let ran = packed.is_empty() || {
-        let ids: Vec<&str> = packed.iter().map(|(id, _, _)| id.as_str()).collect();
-        let filter: Vec<String> = (packed.iter().filter_map(|(_, _, f)| f.as_ref()))
-            .map(|f| format!("({f})"))
-            .collect();
-        let filter = filter.join(" or ");
-        let args = [
-            "nextest",
-            "run",
-            "--profile",
-            "gate",
-            "--workspace",
-            "--no-tests",
-            "warn",
-            "-E",
-            &filter,
-        ];
-        let ok = timed(&ids.join("+"), &mut || crate::run(root, "cargo", &args));
-        let junit = root.join("target/nextest/gate/junit.xml");
-        if let Ok(doc) = std::fs::read_to_string(junit) {
-            eprint!("land: {}", crate::suites::slowest(&[&doc], 5));
-        }
-        ok
-    };
-    let ran = ran
-        && (alone.iter())
-            .all(|(id, cmd, _)| timed(id, &mut || crate::run(root, "sh", &["-c", cmd])));
-    // A suite that records rows (cases into tests/status.tsv) found what the commits lack.
-    let dirty = crate::output(
-        root,
-        "git",
-        &["status", "--porcelain", "--untracked-files=no"],
-    );
-    if let Some(d) = dirty.as_deref().filter(|d| !d.trim().is_empty()) {
-        let r = root.display();
-        eprintln!(
-            "land: the suites changed tracked files in {r}; bring them here with \
-             `git -C {r} diff | git apply`, commit, then land:\n{d}"
-        );
-        return false;
-    }
-    ran
 }
 
 /// Carry a stopped rebase through conflicts in generated files: while every conflicted file is
@@ -253,66 +169,29 @@ fn fresh_generated(root: &Path) -> bool {
         )
 }
 
-/// The commit hook's checks (.githooks/pre-commit) that don't read the index, over the commits
-/// land pushes. `fresh_generated` stands for its `status.py --staged`, arch runs after.
-const HOOK: &[&[&str]] = &[
-    &["python3", "scripts/guard.py"],
-    &[
-        "python3",
-        "-m",
-        "unittest",
-        "-q",
-        "scripts/test_check_handbook.py",
-        "scripts/test_justfile.py",
-        "scripts/test_status.py",
-    ],
-    &["python3", "scripts/skill-gen.py", "--drift"],
-];
-
-fn hook_checks(root: &Path) -> bool {
-    let range = [
-        "diff",
-        "--name-only",
-        "--diff-filter=ACMR",
-        "origin/main...HEAD",
-    ];
-    let Some(changed) = crate::output(root, "git", &range) else {
+pub fn subjects_ok(root: &Path) -> bool {
+    let Some(log) = crate::output(
+        root,
+        "git",
+        &[
+            "log",
+            "--no-merges",
+            "-z",
+            "--format=%B",
+            "origin/main..HEAD",
+        ],
+    ) else {
         return false;
     };
-    let rs: Vec<&str> = (changed.lines()).filter(|f| f.ends_with(".rs")).collect();
-    let mut ok = true;
-    if !rs.is_empty() {
-        let mut args = vec!["--check", "--edition", "2021"];
-        args.extend(&rs);
-        if !crate::run(root, "rustfmt", &args) {
-            eprintln!("land: not formatted; run: cargo fmt --all, and commit");
-            ok = false;
-        }
-    }
-    for cmd in HOOK {
-        if !crate::run(root, cmd[0], &cmd[1..]) {
-            eprintln!(
-                "land: `{}` failed, as the commit hook would have",
-                cmd.join(" ")
-            );
-            ok = false;
-        }
-    }
-    ok
+    log.split_terminator('\0')
+        .all(|msg| crate::evidence::message_ok(root, msg))
 }
 
-/// Whether every commit to push has a subject of AGENTS.md's `area: summary` form; each one
-/// that doesn't is named. A message that is only a trailer has no such subject.
-fn subjects_ok(root: &Path) -> bool {
+pub fn subject_ok(root: &Path, subject: &str) -> bool {
     let agents = std::fs::read_to_string(root.join("AGENTS.md")).unwrap_or_default();
-    let log = ["log", "--no-merges", "--format=%h %s", "origin/main..HEAD"];
-    let Some(log) = crate::output(root, "git", &log) else {
-        eprintln!("land: git log failed");
-        return false;
-    };
-    let bad = bad_subjects(&areas(&agents), &log);
+    let bad = bad_subjects(&areas(&agents), &format!("commit {subject}"));
     for b in &bad {
-        eprintln!("land: {b}");
+        eprintln!("{b}");
     }
     bad.is_empty()
 }
@@ -335,16 +214,22 @@ fn areas(agents: &str) -> Vec<String> {
 fn bad_subjects(areas: &[String], log: &str) -> Vec<String> {
     let why = |subject: &str| {
         let (head, summary) = subject.split_once(": ")?;
-        let area = head
-            .split_once('(')
-            .map_or(head, |(a, scope)| match scope.ends_with(')') {
+        let area = head.split_once('(').map_or(head, |(a, scope)| {
+            match scope.ends_with(')')
+                && scope.len() > 1
+                && !scope[..scope.len() - 1].contains(['(', ')'])
+            {
                 true => a,
                 false => "",
-            });
+            }
+        });
         if !areas.iter().any(|a| a == area) {
             return Some(format!("`{area}` is not an area AGENTS.md lists"));
         }
-        if summary.starts_with(char::is_uppercase) || summary.trim().is_empty() {
+        if summary.starts_with(char::is_uppercase)
+            || summary.trim().is_empty()
+            || summary.starts_with(char::is_whitespace)
+        {
             return Some("the summary is not a lowercase imperative".to_string());
         }
         (subject.chars().count() > 72).then(|| "it is over 72 characters".to_string())
@@ -484,13 +369,9 @@ mod tests {
     #[test]
     fn the_hook_runs_every_check_land_repeats() {
         let hook = include_str!("../../.githooks/pre-commit");
-        for cmd in super::HOOK {
-            assert!(
-                hook.contains(&cmd.join(" ")),
-                "the hook no longer runs {cmd:?}"
-            );
-        }
-        assert!(hook.contains("scripts/status.py --staged") && hook.contains("rustfmt --check"));
+        assert!(hook.contains("cargo xtask check --candidate"));
+        assert!(hook.contains("scripts/status.py --staged"));
+        assert!(hook.contains("git read-tree --reset -u"));
     }
 
     /// A commit that changed a generator's input but not its output (no hook ran) gets the

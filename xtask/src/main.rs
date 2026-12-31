@@ -64,6 +64,8 @@ const USAGE: &str = "usage: cargo xtask <command>
                                        first, as JSON lines
   why CASE                             one case: its rows, causes and a rerun alone, as JSON
   test [CRATE..]                       nextest (fast profile) on the given or affected crates
+  tests --list | --suggest [QUERY]     find tests or explain what the current change reaches
+  tests --audit | --ci GROUP           verify the test map or run one of its CI groups
   bench-loop                           the warm loop: rebuild, crate tests, hook, into
                                        plan/next/loop.tsv (budgets 20/60/10 s)
   slowest JUNIT..                      a suite's wall time and 10 slowest tests (Markdown)
@@ -152,6 +154,7 @@ fn main() -> ExitCode {
         Some("warm-check") => warmcheck::main(&root, rest),
         Some("slowest") => suites::slowest_main(rest),
         Some("test") => check::test_main(&root, rest),
+        Some("tests") => suites::inventory(&root, rest),
         Some("full") => full::main(&root, rest),
         Some("gap") => gap::main(&root, rest),
         Some("front") => front::main(&root, rest),

@@ -8,6 +8,18 @@
 # own files) whose change makes land run it.
 # Helper scripts aren't suites; arch.no-dead holds those to being run by something.
 
+# Disjoint nextest selectors. Any new test outside the specialized groups
+# belongs to workspace. Use exact binary IDs so similar names cannot steal it.
+[rust]
+driver = 'binary_id(=cpl-driver)'
+recovery = 'binary_id(=cpl-cases-bin::recovery_mutants)'
+catalogue = 'binary_id(=cpl-cases-bin::catalogue) or binary_id(=cpl-cases-bin::editor_sweep)'
+ports = 'binary_id(=cpl-cases-bin::corpus_ports)'
+editor = 'binary_id(=cpl-cases-bin::diag_spans)'
+cases = 'binary_id(=cpl-cases-bin::programs) and test(=every_case_has_its_recorded_status)'
+nightly = 'binary_id(=cpl-cases-bin::parallel_agree) or binary_id(=cpl-cases-bin::hostile_growth)'
+ignored = 'binary_id(=cpl-persist::fuzz)'
+
 [[suite]]
 id = "hook"
 component = "xtask"
@@ -24,7 +36,7 @@ tier = "F"
 budget_s = 60
 reqs = []
 cmd = "cargo xtask check"
-files = ["xtask/src/check.rs"]
+files = ["xtask/src/check.rs", "scripts/test_map.py", "tests/cxx-smoke.txt"]
 
 [[suite]]
 id = "cases.conformance"
@@ -44,6 +56,7 @@ component = "diag"
 tier = "N"
 budget_s = 60
 reqs = []
+packages = ["cpl-diag"]
 cmd = "cargo nextest run -p cpl-diag"
 files = ["crates/cpl-diag/tests/*.rs"]
 
@@ -53,6 +66,7 @@ component = "driver"
 tier = "C"
 budget_s = 600
 reqs = []
+packages = ["cpl-driver"]
 cmd = "cargo nextest run -p cpl-driver"
 files = ["crates/cpl-driver/tests/*.rs"]
 
@@ -62,6 +76,7 @@ component = "lsp"
 tier = "C"
 budget_s = 60
 reqs = []
+packages = ["cpl-lsp"]
 cmd = "cargo nextest run -p cpl-lsp --test transcripts"
 files = ["crates/cpl-lsp/tests/*.rs"]
 
@@ -71,6 +86,7 @@ component = "cases"
 tier = "C"
 budget_s = 600
 reqs = []
+packages = ["cpl-cases-bin"]
 cmd = "cargo nextest run -p cpl-cases-bin -E 'not binary_id(cpl-cases-bin::programs) and not binary_id(cpl-cases-bin::hostile_growth) and not binary_id(cpl-cases-bin::parallel_agree) and not binary_id(cpl-cases-bin::corpus_ports)'"
 files = ["crates/cpl-cases-bin/tests/*.rs", "crates/cpl-cases-bin/tests/session/*.rs", "crates/cpl-cases-bin/tests/habits/*.cp"]
 
@@ -80,6 +96,7 @@ component = "cases"
 tier = "C"
 budget_s = 120
 reqs = []
+packages = ["cpl-cases-bin"]
 cmd = "cargo nextest run -p cpl-cases-bin --test corpus_ports"
 files = ["crates/cpl-cases-bin/tests/corpus_ports.rs"]
 
@@ -89,6 +106,7 @@ component = "interp"
 tier = "C"
 budget_s = 60
 reqs = []
+packages = ["cpl-interp"]
 cmd = "cargo nextest run -p cpl-interp"
 files = ["crates/cpl-interp/tests/*.rs"]
 
@@ -98,6 +116,7 @@ component = "syntax"
 tier = "C"
 budget_s = 60
 reqs = []
+packages = ["cpl-syntax"]
 cmd = "cargo nextest run -p cpl-syntax"
 files = ["crates/cpl-syntax/tests/*.rs"]
 
@@ -109,6 +128,7 @@ budget_s = 120
 reqs = []
 cmd = "python3 -m unittest discover -s scripts -p test_*.py"
 files = ["scripts/test_*.py"]
+reach = ["scripts/*.py"]
 
 [[suite]]
 id = "scripts.docs"
@@ -153,6 +173,7 @@ component = "driver"
 tier = "C"
 budget_s = 60
 reqs = []
+packages = ["cpl-persist"]
 cmd = "cargo nextest run -p cpl-persist && cargo test -q --doc -p cpl-persist"
 ci = "cargo test -q --doc -p cpl-persist"
 files = ["crates/cpl-persist/tests/*.rs", "crates/cpl-persist/tests/toy/*.rs"]
@@ -163,6 +184,7 @@ component = "driver"
 tier = "N"
 budget_s = 60
 reqs = []
+packages = ["cpl-persist"]
 cmd = "cargo nextest run -p cpl-persist --test fuzz --run-ignored only"
 files = ["crates/cpl-persist/tests/fuzz.rs"]
 
@@ -220,6 +242,7 @@ component = "fmt"
 tier = "C"
 budget_s = 30
 reqs = []
+packages = ["cpl-fmt"]
 cmd = "cargo nextest run -p cpl-fmt --test std_clean"
 ci = "cargo xtask test --all"
 files = ["crates/cpl-fmt/tests/std_clean.rs"]
@@ -230,6 +253,7 @@ component = "cli"
 tier = "C"
 budget_s = 120
 reqs = []
+packages = ["cpl-cli"]
 cmd = "cargo nextest run -p cpl-cli"
 files = ["crates/cpl-cli/src/tests.rs", "crates/cpl-cli/tests/process.rs"]
 

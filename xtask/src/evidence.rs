@@ -84,8 +84,19 @@ pub fn commit_msg_main(root: &Path, args: &[String]) -> bool {
         std::process::exit(2);
     };
     let msg = std::fs::read_to_string(file).unwrap_or_default();
+    message_ok(root, &msg)
+}
+
+pub fn message_ok(root: &Path, msg: &str) -> bool {
+    let subject = msg
+        .lines()
+        .find(|l| !l.starts_with('#'))
+        .unwrap_or_default();
+    if !crate::land::subject_ok(root, subject) {
+        return false;
+    }
     let design = std::fs::read_to_string(root.join(DESIGN)).unwrap_or_default();
-    match refusal(&msg, &classes(&design)) {
+    match refusal(msg, &classes(&design)) {
         Some(why) => {
             eprintln!("commit-msg: {why}");
             false

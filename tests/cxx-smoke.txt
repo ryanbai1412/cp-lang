@@ -1,0 +1,12 @@
+next/a_clos_03_list_of_closures_sharing_var.cp
+next/a_clos_07_generator_yields_closures.cp
+next/a_enum_03_heap_payload_moves.cp
+next/a_gen_10_tuple_assignment_swap.cp
+next/a_keep_02_kept_plain_and_moved_once.cp
+next/a_range_rt_06_store_through_closure.cp
+next/a_trap_03_overflow_inside_closure_line.cp
+next/a_trap_16_compound_index_assign.cp
+next/n_bits_02_shift_by_64_traps.cp
+next/n_slice_05_nested_view_keeps_source_keys.cp
+next/n_slice_09_lent_field_walks_its_source.cp
+next/n_u64_04_shift_by_64_traps.cp

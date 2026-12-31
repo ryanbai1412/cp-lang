@@ -1,0 +1,238 @@
+"""Discovery, coverage and replay for cargo xtask tests. Run at the workspace root."""
+import argparse
+import csv
+import json
+import os
+import time
+from pathlib import Path
+import re
+import shlex
+import subprocess
+import sys
+import tomllib
+import xml.etree.ElementTree as ET
+from collections import defaultdict
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Test:
+    name: str
+    path: str
+    schedule: str
+    command: str
+    ms: int | None = None
+    package: str = ""
+    suite: str = ""
+
+
+def selectors(groups):
+    # Ignored tests are orthogonal to every ordinary nextest filter.
+    explicit = [f"({v})" for k, v in groups.items() if k != "ignored"]
+    return {**groups, "workspace": "not (" + " or ".join(explicit) + ")"}
+
+
+def discover(*args):
+    cmd = ["cargo", "nextest", "list", "--workspace", "--message-format", "json", *args]
+    data = json.loads(subprocess.check_output(cmd))["rust-suites"]
+    return {(binary, name): suite for binary, suite in data.items()
+            for name, info in suite["testcases"].items()
+            if info["filter-match"]["status"] == "matches"}
+
+
+def partition(groups):
+    """Check the exact selectors used for execution against independent workspace discovery."""
+    all_tests = discover()
+    assigned = {}
+    for group, expr in groups.items():
+        selected = discover("-E", expr, "--run-ignored", "only" if group == "ignored" else "default")
+        if not selected:
+            sys.exit(f"empty Rust selection: {group}")
+        for key in selected:
+            if key in assigned:
+                sys.exit(f"{key} selected twice by {group} and {assigned[key]}")
+            assigned[key] = group
+    expected = all_tests | discover("--run-ignored", "only")
+    if expected.keys() != assigned.keys():
+        sys.exit(f"test map disagrees with discovery: {expected.keys() ^ assigned.keys()}")
+    return expected, assigned
+
+
+def rerun(binary, name, ignored=False):
+    expr = f"binary_id(={binary}) and test(={name})"
+    cmd = ["cargo", "nextest", "run", "-p", binary.split("::")[0], "-E", expr]
+    if ignored:
+        cmd += ["--run-ignored", "only"]
+    return shlex.join(cmd)
+
+
+def rust_tests(groups):
+    times = {}
+    for report in Path("target/nextest").glob("*/junit.xml"):
+        for test in ET.parse(report).iter("testcase"):
+            if test.get("time"):
+                times[test.get("classname"), test.get("name")] = round(float(test.get("time")) * 1000)
+    found, owners = partition(groups)
+    # A function name alone can be ambiguous. Fall back to the test target
+    # when macros or duplicate names prevent an unambiguous source location.
+    sources = defaultdict(set)
+    for cwd in {s["cwd"] for s in found.values()}:
+        for subdir in ("src", "tests"):
+            for path in (Path(cwd) / subdir).rglob("*.rs"):
+                for name in re.findall(r"(?m)^\s*fn\s+(\w+)\s*\(", path.read_text()):
+                    sources[cwd, name].add(path.relative_to(Path.cwd()).as_posix())
+    for (binary, name), suite in sorted(found.items()):
+        paths = sources[suite["cwd"], name.split("::")[-1]]
+        path = next(iter(paths)) if len(paths) == 1 else str(Path(suite["cwd"]).relative_to(Path.cwd()))
+        group = owners[binary, name]
+        schedule = "nightly" if group in ("nightly", "ignored") else "main"
+        yield Test(f"{binary}::{name}", path, schedule, rerun(binary, name, group == "ignored"),
+                   ms=times.get((binary, name)), package=suite["package-name"], suite=group)
+
+
+def case_paths():
+    spec = Path("spec/conformance")
+    for path in sorted(spec.rglob("*.cp")):
+        yield path.relative_to(spec).as_posix(), path
+    for path in sorted(Path("crates/cpl-driver/tests/programs").glob("*.cp")):
+        yield "next/" + path.name, path
+
+
+def cases():
+    with open("tests/case-ms.tsv") as f:
+        times = {r["case"]: int(r["ms"]) for r in csv.DictReader(f, delimiter="\t")}
+    for ident, path in case_paths():
+        yield Test(ident, str(path), "main,conformance", "cargo xtask cases --cxx " + shlex.quote(ident),
+                   times.get(ident), suite="cases.conformance")
+    with open("tests/corpus.tsv") as f:
+        paths = {r["case"] for r in csv.DictReader(f, delimiter="\t")}
+    for path in sorted(paths):
+        yield Test(path, path, "main", "cargo nextest run -p cpl-cases-bin --test corpus_ports",
+                   suite="corpus.ports")
+
+
+def inventory(registry):
+    yield from rust_tests(selectors(registry["rust"]))
+    yield from cases()
+    for suite in registry["suite"]:
+        when = {"H": "hook", "F": "fast", "C": "main", "N": "nightly"}[suite["tier"]]
+        yield Test(suite["id"], ", ".join(suite["files"]), when, suite.get("land", suite["cmd"]),
+                   suite=suite["id"])
+
+
+def suggest(tests, changed, affected, reached):
+    ranked = []
+    packages = set()
+    for test in tests:
+        if test.path in changed:
+            ranked.append((0, test.name, "edited " + test.path, test.command, test.ms))
+        elif test.name in reached:
+            ranked.append((1, test.name, "suite inputs changed", test.command, test.ms))
+        elif test.package in affected and test.package not in packages:
+            packages.add(test.package)
+            cmd = "cargo xtask test " + test.package
+            if test.package == "cpl-cases-bin":
+                cmd = "cargo xtask tests --list cpl-cases-bin"
+            ranked.append((2, test.package, "affected package", cmd, None))
+    return sorted(ranked)
+
+
+def audit(groups):
+    tests, owners = partition(groups)
+    for name in groups:
+        print(name, list(owners.values()).count(name))
+    print(len(tests), "Rust tests assigned exactly once")
+    main = {name.split("::")[-1] for (_, name), group in owners.items()
+            if group not in ("nightly", "ignored")}
+    checks = tomllib.loads(Path("plan/next/checks.toml").read_text())["check"]
+    for check in checks:
+        if check.get("built") and check["tier"] == "blocking" and "tests" in check:
+            absent = {name.strip() for name in check["tests"].split(",")} - main
+            if absent:
+                sys.exit(f"{check['id']} missing from main: {absent}")
+    cases = dict(case_paths())
+    for sample in ("tests/focused.txt", "tests/cxx-smoke.txt"):
+        ids = [s for s in Path(sample).read_text().splitlines() if s and not s.startswith("#")]
+        if not ids or len(set(ids)) != len(ids) or set(ids) - cases.keys():
+            sys.exit(f"empty, duplicated or missing cases in {sample}: {set(ids) - cases.keys()}")
+
+
+def run_group(groups, group, part):
+    cmd = ["cargo", "nextest", "run", "--workspace", "--profile", "gate",
+           "--no-fail-fast", "-E", groups[group]]
+    if group == "ignored":
+        cmd += ["--run-ignored", "only"]
+    if part:
+        cmd += ["--partition", "hash:" + part]
+    report = Path("target/nextest/gate/junit.xml")
+    report.unlink(missing_ok=True)
+    start = time.monotonic()
+    code = subprocess.call(cmd)
+    path = Path("target/results")
+    path.mkdir(parents=True, exist_ok=True)
+    failures = []
+    if report.exists():
+        for test in ET.parse(report).iter("testcase"):
+            failed = test.find("failure")
+            if failed is None:
+                failed = test.find("error")
+            if failed is None:
+                continue
+            binary, name = test.get("classname"), test.get("name")
+            command = rerun(binary, name, group == "ignored")
+            print(f"{binary}::{name} failed. Rerun with {command}", file=sys.stderr)
+            failures.append(dict(test=f"{binary}::{name}", expected="pass",
+                                 actual=failed.get("message") or failed.text or "failed",
+                                 seconds=float(test.get("time", "0")), rerun=command))
+    if code and not failures:
+        failures.append(dict(test=group, expected="test results", actual=f"runner exit {code}",
+                             kind="infrastructure", rerun=shlex.join(cmd)))
+    sha = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    result = dict(sha=sha, suite=group, failures=failures, seconds=time.monotonic()-start,
+                  run=os.getenv("GITHUB_RUN_ID"), job=os.getenv("GITHUB_JOB"))
+    (path / f"{group}.json").write_text(json.dumps(result, indent=2) + "\n")
+    return code
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--list", action="store_true")
+    mode.add_argument("--suggest", action="store_true")
+    mode.add_argument("--audit", action="store_true")
+    mode.add_argument("--ci")
+    parser.add_argument("--part")
+    parser.add_argument("--reached", action="append", default=[], help=argparse.SUPPRESS)
+    parser.add_argument("--changed", action="append", default=[], help=argparse.SUPPRESS)
+    parser.add_argument("--affected", action="append", default=[], help=argparse.SUPPRESS)
+    parser.add_argument("query", nargs="?", default="")
+    args = parser.parse_args()
+    registry = tomllib.loads(Path("tests/suites.toml").read_text())
+    groups = selectors(registry["rust"])
+    if args.audit:
+        audit(groups)
+        return
+    if args.ci:
+        if args.ci == "main":
+            selected = [g for g in groups if g not in ("nightly", "ignored")]
+        elif args.ci in groups:
+            selected = [args.ci]
+        else:
+            parser.error("unknown CI group")
+        codes = [run_group(groups, g, args.part) for g in selected]
+        sys.exit(int(any(codes)))
+    tests = (test for test in inventory(registry)
+             if args.query.lower() in f"{test.name} {test.path} {test.schedule} {test.suite}".lower())
+    if args.suggest:
+        rows = suggest(tests, set(args.changed), set(args.affected), set(args.reached))
+        if not rows:
+            print("No matching tests. Check repository rules with cargo xtask check.")
+    else:
+        rows = ((0, t.name, f"{t.schedule}\t{t.suite}\t{t.path}", t.command, t.ms) for t in tests)
+    for _, name, reason, cmd, ms in rows:
+        duration = "unknown" if ms is None else f"{ms / 1000:.1f}s"
+        print(name, reason, duration, cmd, sep="\t")
+
+
+if __name__ == "__main__":
+    main()

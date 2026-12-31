@@ -1,14 +1,11 @@
 #!/usr/bin/env bash
-# The subject is `area: summary` or `area(scope): summary`, at most 72 characters (AGENTS.md).
-subject=$(grep -v '^#' "$1" | head -1)
-case "$subject" in Merge*|fixup!*|squash!*|amend!*|Revert*) exit 0 ;; esac
-if ! printf '%s' "$subject" | grep -qE '^[a-z][a-z0-9-]*(\([^)]+\))?: [^ ]'; then
-    echo "commit-msg: subject must be 'area: summary' (AGENTS.md); got: $subject" >&2
-    exit 1
+set -euo pipefail
+message=$1
+if [[ "$message" != /* ]]; then message="$PWD/$message"; fi
+# Use the staged validator when the working copy of xtask is mid-edit.
+if [[ -d target/commit && "$(git write-tree)" == "$(cat target/checked-index 2>/dev/null)" ]]; then
+    while read -r var; do unset "$var"; done < <(git rev-parse --local-env-vars)
+    unset CARGO_TARGET_DIR
+    cd target/commit
 fi
-if [ "${#subject}" -gt 72 ]; then
-    echo "commit-msg: subject is ${#subject} characters; at most 72" >&2
-    exit 1
-fi
-# A `fix` commit names its failure class (check signals.class-trailer).
-exec cargo xtask commit-msg "$1"
+exec cargo xtask commit-msg "$message"

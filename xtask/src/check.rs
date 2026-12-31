@@ -9,14 +9,120 @@ pub fn main(root: &Path, args: &[String]) -> bool {
     if args == ["--wall"] {
         return wall(root);
     }
-    gate(root, &with_includers(root, changed(root)))
+    if args == ["--candidate"] || args == ["--candidate", "--land"] {
+        return candidate(root, args.len() == 2).unwrap_or_else(|| {
+            eprintln!("check: could not verify the candidate tree");
+            false
+        });
+    }
+    gate(root, &with_includers(root, changed(root)), None)
+}
+
+// The hook and land run the candidate's own xtask. Reuse compiler work only
+// for the same tree on the same parent. Always recheck history and policy.
+fn candidate(root: &Path, land: bool) -> Option<bool> {
+    let git = |args: &[&str]| crate::output(root, "git", args).map(|s| s.trim().to_owned());
+    let base = git(&["merge-base", "origin/main", "HEAD"])?;
+    let tree = git(&["write-tree"])?;
+    let parent = git(&["rev-parse", if land { "HEAD^" } else { "HEAD" }])?;
+    if !git(&["ls-files", "--others", "--exclude-standard"])?.is_empty() {
+        eprintln!("check: unexpected untracked files in {}", root.display());
+        return Some(false);
+    }
+    if land && (tree != git(&["rev-parse", "HEAD^{tree}"])? || !crate::land::subjects_ok(root)) {
+        return Some(false);
+    }
+    let signature = format!(
+        "{tree} {parent} {base} {}{}",
+        crate::output(root, "rustc", &["-vV"])?,
+        crate::output(root, "cargo", &["nextest", "--version"])?
+    );
+    let receipt = root.parent()?.join("commit/target/fast-check");
+    let reuse = land && std::fs::read_to_string(&receipt).is_ok_and(|s| s == signature);
+    let changed = crate::output(
+        root,
+        "git",
+        &[
+            "diff",
+            "--cached",
+            "--no-renames",
+            "--name-only",
+            "-z",
+            &base,
+        ],
+    )?;
+    let files = changed.split_terminator('\0').map(String::from).collect();
+    let files = with_includers(root, files);
+    let ok = if reuse {
+        eprintln!("check: reusing staged tests for {tree}");
+        policy(root) && crate::arch::check(root, Some(&base), false, false)
+    } else {
+        gate(root, &files, Some(&base))
+    };
+    if !ok
+        || tree != git(&["write-tree"])?
+        || !crate::run(root, "git", &["diff", "--exit-code", "--stat"])
+    {
+        return Some(false);
+    }
+    if !land {
+        crate::artifact::write(receipt, signature).ok()?;
+    }
+    Some(true)
+}
+
+fn policy(root: &Path) -> bool {
+    crate::run(root, "python3", &["scripts/guard.py"])
+        && crate::run(
+            root,
+            "python3",
+            &[
+                "-m",
+                "unittest",
+                "-q",
+                "scripts/test_check_handbook.py",
+                "scripts/test_justfile.py",
+                "scripts/test_status.py",
+            ],
+        )
+        && crate::run(root, "python3", &["scripts/skill-gen.py", "--drift"])
+}
+
+fn cases(root: &Path, files: &BTreeSet<String>, crates: &BTreeSet<String>) -> bool {
+    let edited = files.iter().any(|f| {
+        f.ends_with(".cp")
+            && (f.starts_with("spec/conformance/")
+                || f.starts_with("crates/cpl-driver/tests/programs/"))
+    });
+    if edited
+        && !step("changed cases", || {
+            crate::cases::main(root, &["--changed".into(), "--cxx".into()])
+        })
+    {
+        return false;
+    }
+    if !crates.contains(WARM) && !crates.contains("cpl-cases-bin") && !crates.contains("cpl-cases")
+    {
+        return true;
+    }
+    let text = std::fs::read_to_string(root.join("tests/cxx-smoke.txt")).unwrap_or_default();
+    let mut ids: Vec<String> = text.lines().map(String::from).collect();
+    if ids.is_empty() {
+        return false;
+    }
+    if files.iter().any(|f| f.starts_with("crates/cpl-cpp/")) {
+        ids.push("--cxx".into());
+    }
+    step("smoke cases", || crate::cases::main(root, &ids))
 }
 
 /// The gate over `files`; arch runs on its own thread beside the build, which it doesn't read.
-fn gate(root: &Path, files: &BTreeSet<String>) -> bool {
+fn gate(root: &Path, files: &BTreeSet<String>, base: Option<&str>) -> bool {
     let start = Instant::now();
     let ok = std::thread::scope(|s| {
-        let arch = s.spawn(|| timed(|| crate::arch::check(root, None, true, false)));
+        let arch = s.spawn(|| {
+            timed(|| policy(root) && crate::arch::check(root, base, base.is_none(), false))
+        });
         let mut ok = true;
         let rs: Vec<&str> = (files.iter())
             .filter(|f| f.ends_with(".rs") && root.join(f).is_file())
@@ -40,7 +146,7 @@ fn gate(root: &Path, files: &BTreeSet<String>) -> bool {
         if crates.is_empty() {
             eprintln!("check: no crate touched; tests skipped");
         } else {
-            ok &= nextest(root, &crates);
+            ok &= nextest(root, &crates) && cases(root, files, &crates);
         }
         let (arch_ok, took) = arch.join().unwrap_or((false, 0.0));
         report("arch (beside the rest)", arch_ok, took);
@@ -64,7 +170,7 @@ fn gate(root: &Path, files: &BTreeSet<String>) -> bool {
 /// per phase against the budget, scaled from the 8 cores it is set for to this machine's.
 fn wall(root: &Path) -> bool {
     let files: BTreeSet<String> = ["crates/cpl-base/src/lib.rs".to_string()].into();
-    if !step("warm-up", || gate(root, &files)) {
+    if !step("warm-up", || gate(root, &files, None)) {
         return false;
     }
     let mut args = vec!["clean", "-q"];
@@ -76,7 +182,7 @@ fn wall(root: &Path) -> bool {
     }
     PHASES.lock().unwrap_or_else(|e| e.into_inner()).clear();
     let start = Instant::now();
-    let ok = gate(root, &files);
+    let ok = gate(root, &files, None);
     let took = start.elapsed().as_secs_f64();
     let cores = std::thread::available_parallelism().map_or(8, |n| n.get()) as u64;
     let budget = (BUDGET_S * 8 / cores.min(8)) as f64;
@@ -155,13 +261,25 @@ fn nextest(root: &Path, crates: &BTreeSet<String>) -> bool {
     if !step("test build", || crate::run(root, "cargo", &build)) {
         return false;
     }
-    let mut ok = true;
-    if crates.contains(WARM) {
-        let warm = ["test", "-q", "-p", WARM, "--lib", "--", "--skip", "slow_"];
-        ok &= step("cpl-driver unit tests", || crate::run(root, "cargo", &warm));
-    }
     args.extend(["--no-tests", "pass"]);
-    ok & step("nextest", || crate::run(root, "cargo", &args))
+    if !crates.contains(WARM) {
+        return step("nextest", || crate::run(root, "cargo", &args));
+    }
+    // Split the cores between the two schedulers after the common build.
+    let cores = std::thread::available_parallelism().map_or(1, usize::from);
+    let driver = (cores / 2).max(1);
+    let jobs = (cores - driver).max(1).to_string();
+    args.extend(["-j", &jobs]);
+    std::thread::scope(|s| {
+        let units = s.spawn(|| {
+            let threads = format!("--test-threads={driver}");
+            let warm = [
+                "test", "-q", "-p", WARM, "--lib", "--", &threads, "--skip", "slow_",
+            ];
+            step("cpl-driver unit tests", || crate::run(root, "cargo", &warm))
+        });
+        step("nextest", || crate::run(root, "cargo", &args)) & units.join().unwrap_or(false)
+    })
 }
 
 /// Files changed in the worktree, staged, untracked, or committed but not on origin/main.
@@ -221,7 +339,7 @@ pub fn compiler(name: &str) -> bool {
 
 /// `files` plus each crate file that pulls one of them in with `#[path = ...]`, so a change to
 /// a shared source also lints and tests the crates that compile it.
-fn with_includers(root: &Path, mut files: BTreeSet<String>) -> BTreeSet<String> {
+pub fn with_includers(root: &Path, mut files: BTreeSet<String>) -> BTreeSet<String> {
     let mut more = Vec::new();
     for c in ws::crates(root).values() {
         for f in ws::tree(&c.dir, "rs", &[]) {
@@ -323,7 +441,6 @@ pub fn affected(root: &Path, files: &BTreeSet<String>) -> BTreeSet<String> {
             hit.insert(name.clone());
         }
     }
-    hit.remove("xtask");
     loop {
         let more: Vec<String> = (crates.values())
             .filter(|c| !hit.contains(&c.name) && compiler(&c.name))
