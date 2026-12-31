@@ -172,15 +172,42 @@ fn place_pair(a: &FnDecl, b: &FnDecl) -> bool {
         && positional_range(read) == positional_range(write)
 }
 
-/// Whether `first` already has a form of a place pair.
-fn clash_pair(d: &super::Decls, first: FnId) -> bool {
-    d.place_pairs.contains_key(&first)
+/// How fn `fid` meets `first`, a fn of its name declared before it in one scope, whose other
+/// overloads are `rest` and which is `paired` already: the first stands for the name (R06.1.6).
+pub(super) enum Join {
+    /// Their required labels differ or their counts of positional arguments never meet.
+    Overload,
+    /// One reads its receiver and the other lends a writable place (R05.6.5).
+    PlacePair,
+    /// Two methods with one set of required labels.
+    MethodsOfOneName,
+    /// One name and one set of required labels: nothing is chosen by argument type.
+    ByType,
 }
 
-/// Adds `fid` to the overloads of `first`, a fn of its name declared before it in one scope,
-/// when their required labels differ or their counts of positional arguments never meet, free
-/// fns or methods alike: the first stands for the name (R06.1.6). Otherwise says why the two
-/// can't both be, and `false`.
+pub(super) fn join_as(
+    items: &dyn crate::views::Items,
+    (first, rest, paired): (FnId, &[FnId], bool),
+    fid: FnId,
+) -> Join {
+    let (f, g) = (items.f(first), items.f(fid));
+    let free = f.self_ty.is_some() == g.self_ty.is_some();
+    let clash = (std::iter::once(&first).chain(rest)).any(|o| {
+        required_labels(items, *o) == required_labels(items, fid)
+            && positional_overlap(items.f(*o), g)
+    });
+    if free && !clash {
+        Join::Overload
+    } else if place_pair(f, g) && !paired {
+        Join::PlacePair
+    } else if f.self_ty.is_some() && g.self_ty.is_some() {
+        Join::MethodsOfOneName
+    } else {
+        Join::ByType
+    }
+}
+
+/// Joins `fid` to `first` as [`join_as`] says, or says why the two can't both be, and `false`.
 impl super::Decls {
     pub(super) fn join_overloads(
         &mut self,
@@ -190,35 +217,30 @@ impl super::Decls {
         span: cpl_diag::Span,
     ) -> bool {
         let d = self;
-        let free = d.f(first).self_ty.is_some() == d.f(fid).self_ty.is_some();
         let rest = d.overloads.get(&first).map_or(&[][..], Vec::as_slice);
-        let clash = (std::iter::once(&first).chain(rest)).any(|o| {
-            d.required_labels(*o) == d.required_labels(fid) && positional_overlap(d.f(*o), d.f(fid))
-        });
-        if free && !clash {
-            d.overloads.entry(first).or_default().push(fid);
-            return true;
-        }
-        if place_pair(d.f(first), d.f(fid)) && !clash_pair(d, first) {
-            d.place_pairs.insert(first, fid);
-            d.place_pairs.insert(fid, first);
-            return true;
-        }
+        let paired = d.place_pairs.contains_key(&first);
         let name = d.f(fid).name.clone();
-        // Two with a `self` and the same required labels are one method's overloads unless one
-        // call could take both (R08.1.4); that test isn't built.
-        if d.f(first).self_ty.is_some() && d.f(fid).self_ty.is_some() {
-            d.errors
-                .push(super::Unbuilt::MethodsOfOneName { name }.into());
-            return false;
+        match join_as(d, (first, rest, paired), fid) {
+            Join::Overload => d.overloads.entry(first).or_default().push(fid),
+            Join::PlacePair => {
+                d.place_pairs.insert(first, fid);
+                d.place_pairs.insert(fid, first);
+            }
+            // Telling two methods of one name and labels apart by the call isn't built (R08.1.4).
+            Join::MethodsOfOneName => {
+                d.errors
+                    .push(super::Unbuilt::MethodsOfOneName { name }.into());
+                return false;
+            }
+            Join::ByType => {
+                d.misdeclared.push((
+                    item.at(cpl_diag::Span::new(span.start, span.start)),
+                    cpl_diag::codes::OVERLOAD_BY_TYPE,
+                    format!("`{name}` is already a fn; one name is one fn"),
+                ));
+                return false;
+            }
         }
-        // One name and one set of required labels is one fn: nothing is chosen by argument type
-        // (R02.11.3, R06.1.6).
-        d.misdeclared.push((
-            item.at(cpl_diag::Span::new(span.start, span.start)),
-            cpl_diag::codes::OVERLOAD_BY_TYPE,
-            format!("`{name}` is already a fn; one name is one fn"),
-        ));
-        false
+        true
     }
 }
