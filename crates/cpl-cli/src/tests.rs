@@ -447,18 +447,25 @@ fn doc_arguments_keep_nested_types_and_required_labels() {
 fn every_inventory_name_finds_its_std_spelling() {
     let r = cpl(&["doc", "--format", "json"], "");
     let mut named = std::collections::BTreeSet::new();
-    fn walk<'a>(i: &'a Value, out: &mut std::collections::BTreeSet<&'a str>) {
-        out.insert(text(i, "name"));
-        list(i, "members").iter().for_each(|m| walk(m, out));
-    }
     for m in modules(&r) {
-        list(m, "items").iter().for_each(|i| walk(i, &mut named));
+        let module = text(m, "name");
+        for i in list(m, "items") {
+            let owner = text(i, "name");
+            if text(i, "kind") != "impl" {
+                named.insert(owner.to_string());
+                named.insert(format!("std.{module}.{owner}"));
+            }
+            for member in list(i, "members") {
+                named.insert(format!("{owner}.{}", text(member, "name")));
+            }
+        }
     }
     for row in cpl_api::inventory_rows() {
         for name in row.spellings.iter().flatten() {
+            let target = row.target(name);
             assert!(
-                named.contains(name.as_str()),
-                "inventory.md:{} names `{name}`, which std doesn't document",
+                named.contains(&target),
+                "inventory.md:{} names missing `{target}`",
                 row.line
             );
         }

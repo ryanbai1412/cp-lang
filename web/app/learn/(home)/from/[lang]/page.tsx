@@ -41,6 +41,9 @@ export default async function Page({ params }: Props) {
             <Link href={`/learn/from/${k}`} aria-current={k === l ? 'page' : undefined}>{v.name}</Link>
           </Button>
         ))}
+        <Button size="sm" variant="link" asChild>
+          <Link href={`/docs/ref/lib/inventory#${languages[l].inventory}`}>Look up {languages[l].name} equivalents</Link>
+        </Button>
       </div>
       <QuickstartProgress />
       <ol className="mt-12 space-y-16">

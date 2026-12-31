@@ -473,30 +473,39 @@ const modules = std.modules.filter((m) => m.items.some(isPublic)).sort((a, b) =>
 {
   const seen = new Map();
   const add = (name, module) => seen.set(name, seen.has(name) && seen.get(name) !== module ? null : module);
-  for (const m of modules)
+  const targets = new Map();
+  for (const m of modules) {
+    const path = `/docs/ref/std/${m.name}`;
+    targets.set(`std.${m.name}`, path);
     for (const i of m.items) {
-      if (i.kind !== 'impl' && i.kind !== 'field' && isPublic(i)) add(i.name, m.name);
+      if (i.kind !== 'impl' && i.kind !== 'field' && isPublic(i)) {
+        add(i.name, m.name);
+        targets.set(`std.${m.name}.${i.name}`, `${path}#${slug(i.name)}`);
+      }
       if (i.kind === 'impl' || isPublic(i))
         for (const x of i.members ?? [])
           if (x.kind !== 'impl' && (x.kind !== 'field' || x.public)) add(`${i.name}.${x.name}`, m.name);
     }
+  }
   for (const [name, module] of seen) if (module) stdNames.set(name, `/docs/ref/std/${module}#${slug(name)}`);
-}
 
-// site/R24 on the inventory: in a table row's CP Lang cell, a code span whose first name
-// (past a one-letter receiver: `a.first_ge(x)`) is an std item links to its entry, so the
-// C++/Python/algorithm table is a page of ways in.
-{
+  // site/R24: a type or module prefix selects one declaration among namesakes.
   const file = join(out, 'lib/inventory.md');
-  const linkSpan = (all, code) => {
-    const name = code.match(/[A-Za-z_]\w*/g)?.find((w) => w.length > 1);
-    const url = name && stdNames.get(name);
-    return url ? `[\`${code}\`](${url})` : all;
+  const link = (code, name) => {
+    const url = targets.get(name) ?? stdNames.get(name);
+    if (!url) throw new Error(`inventory: unresolved ${name} for ${code}`);
+    return `[\`${code}\`](${url})`;
   };
   const row = (line) => {
     if (!/^\|.*\|.*\|.*\|\s*$/.test(line) || /^\|[\s|:-]+\|\s*$/.test(line)) return line;
     const cells = line.split('|');
-    cells[cells.length - 2] = cells[cells.length - 2].replace(/(?<!\[)`([^`]+)`/g, linkSpan);
+    const cell = cells.at(-2);
+    const owner = /^\s*`([^`]+)`: /.exec(cell)?.[1];
+    cells[cells.length - 2] = cell.replace(/`([^`]+)`/g, (_, code) => {
+      if (code === owner) return link(code, owner);
+      const spelling = /^(?:\w+\.)?(\w+)/.exec(code)?.[1];
+      return link(code, owner ? `${owner}.${spelling}` : spelling);
+    });
     return cells.join('|');
   };
   if (existsSync(file)) writeFileSync(file, readFileSync(file, 'utf8').split('\n').map(row).join('\n'));

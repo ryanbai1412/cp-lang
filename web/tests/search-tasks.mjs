@@ -7,7 +7,7 @@ import { base, done, open, until } from './browser.mjs';
 // Task phrasing -> the pages that answer it (any one counts): the std module
 // or the topic page in /docs/ref/lib.
 const tasks = [
-  ['binary search on the answer', ['/docs/ref/std/search', '/docs/ref/lib/search-dp']],
+  ['binary search on the answer', ['/docs/ref/std/range']],
   ['prefix sums', ['/docs/ref/std/prefix', '/docs/ref/lib/ops-ranges', '/docs/ref/lib/sequence-patterns']],
   ['range sum with point updates', ['/docs/ref/std/fenwick', '/docs/ref/std/segtree', '/docs/ref/lib/ops-ranges']],
   ['range update and range query', ['/docs/ref/std/lazy', '/docs/ref/std/segtree', '/docs/ref/lib/ops-ranges']],
@@ -99,6 +99,8 @@ await checkEntry('lower_bound', '/seq#first_ge', 'lower_bound', 'self.first_ge(t
 if (process.env.SEARCH_SHOTS) await page.screenshot({ path: `${process.env.SEARCH_SHOTS}/search-alias.png` });
 await checkEntry('bisect_left', '/seq#first_ge', 'bisect_left', 'first element at least the target');
 await checkEntry('ArrayList', '/list#list', 'ArrayList', 'List', 'growable');
+await checkEntry('push_back', '/list#listpush', 'push_back', 'self.push(');
+await checkEntry('appendleft', '/deque#dequepush_front', 'appendleft', 'self.push_front(');
 await checkEntry('Paths.dist', '/graph#pathsdist', 'field · O(1)', 'self.dist', '[V]?W');
 await checkEntry('Paths.path', '/graph#pathspath', 'self.path(t)', '?List<V>', 'O(path length)');
 await page.setViewportSize({ width: 390, height: 844 });

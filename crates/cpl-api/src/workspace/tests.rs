@@ -2052,6 +2052,8 @@ fn completion_offers_ours_for_the_name_another_library_uses() {
     assert_eq!(said(&len), Some(("C++", "size".into())));
     let app = found("var xs = [1]\nxs.appe\n", "appe", "push");
     assert_eq!(said(&app), Some(("Python", "append".into())));
+    let min = found("let xs = [1]\nprint(xs.min_el)\n", "min_el", "min");
+    assert_eq!(said(&min), Some(("C++", "min_element".into())));
     // Its own name says nothing of another library's.
     assert_eq!(said(&found("print(first_g\n", "first_g", "first_ge")), None);
     // `it` starts `itertools.chain` and means no `chain`; `Po` is not `Mod` for `pow` over it.
@@ -2061,6 +2063,9 @@ fn completion_offers_ours_for_the_name_another_library_uses() {
     };
     none("print(it\n", "it");
     none("let m: Po\n", "Po");
+    none("print(push_b\n", "push_b");
+    none("var h = Heap<Int>()\nh.push_b\n", "push_b");
+    none("print(min_el\n", "min_el");
 }
 
 /// Rtrace.4: a judge build has asserts off, so `debug(x)` there is `x` and writes nothing.

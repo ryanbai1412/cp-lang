@@ -30,12 +30,30 @@ assert.equal(entries.get('/docs/ref/std/seq:adjacent')?.call, 'self.adjacent');
 assert.equal(entries.get('/docs/ref/std/mod:Mod.zero')?.call, 'Mod.zero');
 assert.equal(entries.get('/docs/ref/std/list:List.clear')?.call, 'self.clear()');
 
+for (const [query, destination] of [
+  ['append', 'list#listpush'], ['push_back', 'list#listpush'], ['pop_back', 'list#listpop'],
+  ['appendleft', 'deque#dequepush_front'], ['pollFirst', 'deque#dequepop_front'],
+  ['isEmpty', 'list#listis_empty'], ['size', 'seq#sizedlen'], ['addAll', 'list#listextend'],
+  ['lcp_array', 'strings#suffixarraylcp'], ['min_element', 'seq#min'], ['binary_search', 'seq#bsearch'],
+  ['max_element', 'seq#max'], ['partition_point', 'seq#bsearch'], ['binary search on the answer', 'range#first_true'],
+]) {
+  const [hit] = await client.search(query);
+  const url = `/docs/ref/std/${destination}`;
+  assert.equal(hit?.url, url, `wrong destination for ${query}`);
+  const targets = hits.filter((h) => h.entry?.aliases?.includes(query));
+  assert.deepEqual(targets.map((h) => h.url), [url], `ambiguous alias ${query}`);
+}
+
 // Some aliases are also canonical names; an exact declaration wins in that case.
 const aliasesInIndex = new Set([...entries.values()].flatMap((entry) => entry.aliases ?? []));
 for (const alias of aliasesInIndex) {
   const [first] = await client.search(alias);
   assert.ok(first?.entry?.aliases?.includes(alias) || first?.entry?.name.toLowerCase() === alias.toLowerCase(),
     `${alias} should open a matching entry, got ${first?.url}`);
+}
+for (const query of ['binary search', 'binery search']) {
+  const [hit] = await client.search(query);
+  assert.equal(hit?.url, '/docs/ref/std/seq#bsearch', `wrong binary search entry for ${query}`);
 }
 
 const doc = JSON.parse(execFileSync(cplBin(), ['doc', '--format', 'json', 'std'], { maxBuffer: 1 << 28 }));

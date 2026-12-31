@@ -12,7 +12,7 @@ task	min heap	/docs/ref/std/heap
 task	multiset	/docs/ref/std/bag
 task	ordered set	/docs/ref/std/bag
 task	first element not less than x	/docs/ref/std/seq /docs/ref/std/search /docs/ref/std/bag
-task	binary search on the answer	/docs/ref/std/search
+task	binary search on the answer	/docs/ref/std/range
 task	prefix sum	/docs/ref/std/prefix
 task	2d prefix sum	/docs/ref/std/prefix
 task	difference array	/docs/ref/std/prefix
@@ -72,7 +72,7 @@ typo	segement tree	/docs/ref/std/segtree
 typo	priorty queue	/docs/ref/std/heap
 typo	topologcal sort	/docs/ref/std/graph
 typo	kruskall	/docs/ref/std/graph
-typo	binery search	/docs/ref/std/search
+typo	binery search	/docs/ref/std/seq
 typo	lower bound	/docs/ref/std/search /docs/ref/std/bag /docs/ref/std/seq
 typo	lowerbound	/docs/ref/std/search /docs/ref/std/bag /docs/ref/std/seq
 typo	unordered map	/docs/ref/std/hashmap /docs/ref/std/hash

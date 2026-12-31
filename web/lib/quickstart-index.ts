@@ -1,8 +1,8 @@
 export const languages = {
-  cpp: { name: 'C++', shiki: 'cpp' },
-  python: { name: 'Python', shiki: 'python' },
-  java: { name: 'Java', shiki: 'java' },
-  rust: { name: 'Rust', shiki: 'rust' },
+  cpp: { name: 'C++', shiki: 'cpp', inventory: 'c-stl' },
+  python: { name: 'Python', shiki: 'python', inventory: 'python' },
+  java: { name: 'Java', shiki: 'java', inventory: 'java' },
+  rust: { name: 'Rust', shiki: 'rust', inventory: 'rust' },
 } as const;
 export type Lang = keyof typeof languages;
 

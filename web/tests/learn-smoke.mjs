@@ -89,8 +89,27 @@ await page.unroute('**/*.wasm');
 await page.getByRole('button', { name: 'Submit' }).click();
 await page.getByText(/Wrong answer on test|Compile or runtime error/).waitFor();
 await page.goto(`${base}/learn/start/`);
-for (const [name, id] of [['Java', 'java'], ['Python', 'python'], ['C++', 'cpp'], ['Rust', 'rust']]) {
+for (const [name, id, alias, destination] of [
+  ['Java', 'java', 'addAll', 'list#listextend'],
+  ['Python', 'python', 'append', 'list#listpush'],
+  ['C++', 'cpp', 'min_element', 'seq#min'],
+  ['Rust', 'rust', 'binary_search', 'seq#bsearch'],
+]) {
   assert.match(await page.getByRole('link', { name, exact: true }).getAttribute('href'), new RegExp(`/learn/from/${id}/?$`));
+  await page.getByRole('link', { name, exact: true }).click();
+  await page.getByRole('link', { name: `Look up ${name} equivalents` }).click();
+  const anchor = id === 'cpp' ? 'c-stl' : id;
+  await page.waitForURL(`**/docs/ref/lib/inventory/#${anchor}`);
+  await page.locator(`h2#${anchor}`).filter({ hasText: name }).waitFor();
+  await page.waitForFunction(id => {
+    const top = document.getElementById(id)?.getBoundingClientRect().top;
+    return top >= 0 && top < innerHeight;
+  }, anchor);
+  const row = page.getByRole('row').filter({ has: page.getByText(alias, { exact: true }) });
+  const link = row.getByRole('link').filter({ hasText: /\(/ }).first();
+  const url = new URL(await link.getAttribute('href'), base);
+  assert.equal(`${url.pathname.replace(/\/$/, '')}${url.hash}`, `/docs/ref/std/${destination}`);
+  await page.goto(`${base}/learn/start/`);
 }
 await page.getByRole('link', { name: 'Java', exact: true }).click();
 const quick = page.getByRole('region', { name: 'Quickstart progress' });

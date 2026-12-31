@@ -455,15 +455,7 @@ impl<'a> Keys<'a> {
             standing: self.standing(&o.to),
             call_empty: self.call_empty(&o.to),
             fit: o.fit,
-            foreign: (self.of(&o.to).as_ref())
-                .and_then(|key| {
-                    if let DeclKey::Item(path) = key {
-                        Some(path)
-                    } else {
-                        None
-                    }
-                })
-                .map_or(&[], crate::foreign::of_item),
+            foreign: crate::foreign::of_member(self.d, &o.to),
         };
         Some(hole.offered.iter().map(offer).collect())
     }

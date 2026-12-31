@@ -173,7 +173,9 @@ impl Query for StdDocs {
         let short = name.strip_prefix("std.").unwrap_or(name);
         let path = format!("std/{short}.cp");
         let mut docs = module(&text.text, short, &path, items, prelude);
-        docs.items.iter_mut().for_each(inventory);
+        for item in &mut docs.items {
+            inventory(name, item);
+        }
         Ok(Arc::new(docs))
     }
 }
@@ -186,22 +188,21 @@ pub fn inventory_rows() -> Vec<InventoryRow> {
 }
 
 /// Adds the names `spec/lib/inventory.md` gives a std item, and each of its members, elsewhere.
-/// An impl or a trait only shares its name with the item the table spells (`impl Show for Dsu`,
-/// `std.seq`'s trait `Window`), and a member one a module declares (`Monoid.rev`, `seq.rev`),
-/// so none of those takes the aliases.
-fn inventory(item: &mut DocItem) {
-    let spelled = !matches!(item.kind, "impl" | "trait");
-    aliased(item, spelled);
+/// A member is always qualified: `Monoid.rev` doesn't mean `seq.rev`.
+fn inventory(module: &str, item: &mut DocItem) {
+    if !matches!(item.kind, "impl" | "trait") {
+        aliased(&mut item.aliases, &item.name);
+        aliased(&mut item.aliases, &format!("{module}.{}", item.name));
+    }
     for m in &mut item.members {
-        aliased(m, !cpl_std::inventory::module_level(&m.name));
-        m.members.iter_mut().for_each(|n| aliased(n, false));
+        aliased(&mut m.aliases, &format!("{}.{}", item.name, m.name));
     }
 }
 
-fn aliased(item: &mut DocItem, spelled: bool) {
-    for a in cpl_std::inventory::aliases(&item.name).filter(|_| spelled) {
-        if item.aliases.iter().all(|had| had != a) {
-            item.aliases.push(a.to_string());
+fn aliased(aliases: &mut Vec<String>, name: &str) {
+    for a in cpl_std::inventory::aliases(name) {
+        if aliases.iter().all(|had| had != a) {
+            aliases.push(a.to_string());
         }
     }
 }
