@@ -107,7 +107,18 @@ impl Query for StdOwnNames {
         let StdForms(read) = db.get::<crate::front::StdRead>(&names[*m])?;
         let salt = db.input::<crate::front::StdKeysSalt>(&())?.unwrap_or(0);
         let none = std::collections::BTreeSet::new();
-        let own = cpl_items::scope::own_names(&read, &[], Kind::Library, salt, &none);
+        // The core makes a struct or trait of each record shape, row and form std writes.
+        let lib = db.get::<StdLibAnswers>(&())?.0;
+        let mut syms = cpl_items::sym::Syms::default();
+        let mut made = Vec::new();
+        if let (Some(c), Some(at)) = (lib.facts.core, &lib.layer.core_first) {
+            if c.0 == *m {
+                let std = crate::front::queries::Scope::Std;
+                let records = db.get::<crate::front::answers::MadeRecords>(&std)?.0;
+                made = records.made(at, &mut syms);
+            }
+        }
+        let own = cpl_items::scope::own_names(&read, (&made, &syms), Kind::Library, salt, &none);
         Ok(Shared(Arc::new(own)))
     }
 }

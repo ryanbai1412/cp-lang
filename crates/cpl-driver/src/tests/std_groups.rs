@@ -346,7 +346,7 @@ fn std_loaded_from_its_artifact_reads_no_std_source() {
     let names = lib.get::<StdIndexed>(&()).unwrap().names;
     assert_eq!(
         preload_std(&db, 7, &bytes),
-        Ok(3 + answers.items.len() + 2 * answers.modules + 2 * names.len())
+        Ok(4 + answers.items.len() + 2 * answers.modules + 2 * names.len())
     );
     for m in 0..answers.modules {
         let own = |db: &cpl_db::db::Db| db.get::<crate::front::StdOwnNames>(&m).unwrap();

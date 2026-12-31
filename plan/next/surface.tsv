@@ -817,8 +817,10 @@ crates/cpl-items/src/records.rs	fn without_shape
 crates/cpl-items/src/records.rs	fn without_traits
 crates/cpl-items/src/records.rs	fn written
 crates/cpl-items/src/records.rs	struct Positions
+crates/cpl-items/src/records.rs	struct Records
 crates/cpl-items/src/records.rs	struct Written
 crates/cpl-items/src/records.rs	type Form
+crates/cpl-items/src/records.rs	type Made
 crates/cpl-items/src/scope.rs	enum Kind
 crates/cpl-items/src/scope.rs	fn own_names
 crates/cpl-items/src/scope.rs	fn scope

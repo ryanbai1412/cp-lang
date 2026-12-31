@@ -66,17 +66,21 @@ const CONST: u8 = 4;
 const CONTEXT: u8 = 5;
 
 /// The names a module declares, read from `read`, its items read as forms. `made` are the
-/// forms the library makes in it (the core's records); `memo_words` are the words of the
-/// `@memo_table` structs the program sees, whose `@memo(word)` fns name nothing.
+/// forms the library makes in it (the core's records), their names in `made_syms`;
+/// `memo_words` are the words of the `@memo_table` structs the program sees, whose
+/// `@memo(word)` fns name nothing.
 pub fn own_names(
     read: &ModuleRead,
-    made: &[(ItemId, Form)],
+    (made, made_syms): (&[(ItemId, Form)], &Syms),
     kind: Kind,
     salt: u64,
     memo_words: &BTreeSet<String>,
 ) -> OwnNames {
     let mut syms = Syms::default();
     let (forms, _) = read.joined(&mut syms);
+    for n in made.iter().filter_map(|(_, f)| f.name()) {
+        syms.intern(made_syms.text(n));
+    }
     let mut out = OwnNames::default();
     out.public.extend(read.public().iter().cloned());
     let memo: BTreeSet<&ItemId> = (forms.iter())

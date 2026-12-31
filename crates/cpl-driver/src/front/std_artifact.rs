@@ -2,10 +2,13 @@
 //! written through `cpl-persist`, and loaded by checking those inputs still read the same, making
 //! std's declarations from the answers and preloading them all in one `Db::write`. They are std's
 //! answers until A3a keys them by library; the file and the load are any library's.
+use super::answers::MadeRecords;
+use super::queries::Scope;
 use super::*;
 use cpl_base::ids::StableHasher;
 use cpl_db::db::Reads;
 use cpl_items::decls::{LibAnswers, ModuleAnswer, Prepared, Signature};
+use cpl_items::records::Records;
 use cpl_items::scope::OwnNames;
 use cpl_persist::{self as file, Want};
 use std::hash::Hasher;
@@ -147,6 +150,7 @@ pub fn std_artifact(db: &Db, build: u64) -> Result<Vec<u8>, Unwritten> {
     let sigs = db.export::<StdSignature>(lib.items.iter().cloned())?;
     let mods = db.export::<StdModuleAnswer>(0..lib.modules)?;
     let owns = db.export::<StdOwnNames>(0..lib.modules)?;
+    let records = db.export::<MadeRecords>([Scope::Std])?;
     let index = db.export::<StdIndexed>([()])?;
     let names = db.get::<StdIndexed>(&())?.names;
     db.each(&names[..], |db, n| db.get::<StdImports>(n));
@@ -155,7 +159,7 @@ pub fn std_artifact(db: &Db, build: u64) -> Result<Vec<u8>, Unwritten> {
     let texts = db.export::<StdTexted>(names.iter().cloned())?;
     let mut reads = Vec::new();
     let all_reads = [
-        &libs.1, &sigs.1, &mods.1, &owns.1, &index.1, &imports.1, &texts.1,
+        &libs.1, &sigs.1, &mods.1, &owns.1, &records.1, &index.1, &imports.1, &texts.1,
     ];
     for (name, key) in all_reads.iter().flat_map(|r| r.inputs()) {
         let key: &dyn Any = key;
@@ -180,6 +184,8 @@ pub fn std_artifact(db: &Db, build: u64) -> Result<Vec<u8>, Unwritten> {
     w.section(StdSignature::NAME, unshared(sigs.0));
     w.section(StdModuleAnswer::NAME, unshared(mods.0));
     w.section(StdOwnNames::NAME, unshared(owns.0));
+    let records = records.0.into_iter().map(|(_, r)| ((), r.0)).collect();
+    w.section(MadeRecords::NAME, records);
     w.section(StdIndexed::NAME, index.0);
     w.section(StdImports::NAME, imports.0);
     // A text is its file's `Source`, which the reads hold; only where items start is written.
@@ -236,6 +242,7 @@ pub fn preload_std(db: &Db, build: u64, bytes: &[u8]) -> Result<usize, Unloaded>
             sigs.len()
         )));
     }
+    let records = one::<Arc<Records>>(&art, MadeRecords::NAME)?;
     let index = one::<StdIndex>(&art, StdIndexed::NAME)?;
     let mut imports: BTreeMap<String, StdUses> = all(&art, StdImports::NAME)?.into_iter().collect();
     let imports = (index.names.iter())
@@ -265,6 +272,7 @@ pub fn preload_std(db: &Db, build: u64, bytes: &[u8]) -> Result<usize, Unloaded>
                     owns.into_iter().map(|(m, o)| (m, Shared(o))).collect(),
                     &set,
                 )?
+                + db.preload::<MadeRecords>(at, vec![(Scope::Std, Shared(records))], &set)?
                 + db.preload::<StdDecls>(at, vec![((), Shared(Arc::new(made)))], &set)?
                 + db.preload::<StdIndexed>(at, vec![((), index)], &set)?
                 + db.preload::<StdImports>(at, imports, &set)?

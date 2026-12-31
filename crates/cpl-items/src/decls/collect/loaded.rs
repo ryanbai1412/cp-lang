@@ -6,7 +6,6 @@ use super::{ItemRows, LibFacts, ModuleAnswer, Signature};
 use crate::sym::Syms;
 use crate::syntax_ref::Syntax;
 use cpl_base::ids::ItemId;
-use cpl_diag::Span;
 use cpl_syntax::ast::AstNode as _;
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -135,18 +134,13 @@ pub(super) fn record_forms(
     let Some(at) = at else {
         return Vec::new();
     };
-    let span = Span::new(0, 0);
-    let structs = crate::records::structs(shapes, syms, span).into_iter();
-    let mut fs: Vec<(crate::sym::Sym, Form)> = structs.map(|s| (s.name, Form::Struct(s))).collect();
-    let traits = (crate::records::row_traits(rows, syms, span).into_iter())
-        .chain(crate::records::without_traits(forms, syms, span));
-    fs.extend(traits.map(|t| (t.name, Form::Trait(t))));
-    let item = |name: crate::sym::Sym| ItemId {
-        name: syms.text(name).into(),
-        nth: 0,
-        ..at.clone()
+    let records = crate::records::Records {
+        shapes: shapes.to_vec(),
+        rows: rows.to_vec(),
+        forms: forms.to_vec(),
+        variadics: Vec::new(),
     };
-    fs.into_iter().map(|(n, f)| (item(n), f)).collect()
+    records.made(at, syms)
 }
 
 /// What loading a library reads once, beside its items' signatures and its modules' answers.

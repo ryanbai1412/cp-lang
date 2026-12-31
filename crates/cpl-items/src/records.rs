@@ -595,3 +595,111 @@ pub fn domain_impls(
     }
     out
 }
+
+/// The record shapes, row bounds and `without` forms a scope writes, each sorted, and the
+/// variadic fns it declares, whose calls write shapes.
+#[derive(Clone, PartialEq, Eq, Debug, Default)]
+pub struct Records {
+    pub shapes: Vec<Vec<String>>,
+    pub rows: Vec<Vec<String>>,
+    pub forms: Vec<Form>,
+    pub variadics: Vec<(String, Vec<String>)>,
+}
+
+cpl_persist::persist!(Records {
+    shapes,
+    rows,
+    forms,
+    variadics,
+});
+
+impl Records {
+    /// What `per`, each module's writing, adds to `base`: the shapes, rows and forms `base` has
+    /// not, the shapes a `without` makes of a record included (R02.5.2, R08.4.1).
+    pub fn past(base: &Records, per: &[&Written]) -> Records {
+        let forms: Vec<Form> = (per.iter().flat_map(|w| w.forms.iter().cloned()))
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .filter(|f| base.forms.binary_search(f).is_err())
+            .collect();
+        let mut all_forms = base.forms.clone();
+        all_forms.extend(forms.iter().cloned());
+        all_forms.sort();
+        let written: BTreeSet<Vec<String>> =
+            per.iter().flat_map(|w| w.shapes.iter().cloned()).collect();
+        let known: Vec<Vec<String>> = base.shapes.iter().chain(&written).cloned().collect();
+        let made = derived(&all_forms, &known);
+        let shapes = (written.into_iter().chain(made))
+            .filter(|s| base.shapes.binary_search(s).is_err())
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        let rows = (per.iter().flat_map(|w| w.rows.iter().cloned()))
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .filter(|r| base.rows.binary_search(r).is_err())
+            .collect();
+        Records {
+            shapes,
+            rows,
+            forms,
+            variadics: Vec::new(),
+        }
+    }
+
+    /// `self` and `more`, each sorted.
+    pub fn and(&self, more: &Records) -> Records {
+        let join = |a: &[Vec<String>], b: &[Vec<String>]| {
+            let mut v: Vec<Vec<String>> = a.iter().chain(b).cloned().collect();
+            v.sort();
+            v
+        };
+        let mut forms: Vec<Form> = self.forms.iter().chain(&more.forms).cloned().collect();
+        forms.sort();
+        Records {
+            shapes: join(&self.shapes, &more.shapes),
+            rows: join(&self.rows, &more.rows),
+            forms,
+            variadics: self
+                .variadics
+                .iter()
+                .chain(&more.variadics)
+                .cloned()
+                .collect(),
+        }
+    }
+
+    /// The core's declarations these are: each shape's struct, each row bound's trait and each
+    /// `without` form's trait, each its own item of the core (`at`'s module and file) named by
+    /// its content (`(lo:, hi:)`), so its id is the same whatever else is written (items.md 2c).
+    pub fn made(&self, at: &cpl_base::ids::ItemId, syms: &mut Syms) -> Vec<Made> {
+        use crate::decls::forms::Form as Decl;
+        let span = Span::new(0, 0);
+        let structs = structs(&self.shapes, syms, span).into_iter();
+        let mut fs: Vec<(Sym, Decl)> = structs.map(|s| (s.name, Decl::Struct(s))).collect();
+        let traits = (row_traits(&self.rows, syms, span).into_iter()).chain(without_traits(
+            &self.forms,
+            syms,
+            span,
+        ));
+        fs.extend(traits.map(|t| (t.name, Decl::Trait(t))));
+        let item = |name: Sym| cpl_base::ids::ItemId {
+            name: syms.text(name).into(),
+            nth: 0,
+            ..at.clone()
+        };
+        fs.into_iter().map(|(n, f)| (item(n), f)).collect()
+    }
+}
+
+/// A declaration the core makes, and the item it is.
+pub type Made = (cpl_base::ids::ItemId, crate::decls::forms::Form);
+
+impl cpl_base::show::Show for Records {
+    fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
+        out.count("shapes", self.shapes.len());
+        out.count("row bounds", self.rows.len());
+        out.count("forms", self.forms.len());
+        out.count("variadics", self.variadics.len());
+    }
+}

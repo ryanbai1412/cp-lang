@@ -9,7 +9,7 @@ use std::hash::{Hash, Hasher};
 
 /// A module's forms, the decorators on them no attribute names, and the names they intern. A
 /// name's id is its text's, so the forms join any declarations' names as they are.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct ModuleRead {
     forms: Vec<(ItemId, Form)>,
     unknown: Vec<(ItemId, ast::Decorator)>,

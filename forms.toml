@@ -741,7 +741,7 @@ cases = "core-08/law-calls-trait-method.cp"
 [[form]]
 id = "syntax:StructDecl"
 spec = "R02.6.1"
-check = "crates/cpl-check/src/stmt.rs crates/cpl-items/src/decls/collect.rs crates/cpl-items/src/decls/forms.rs crates/cpl-items/src/items.rs crates/cpl-items/src/names.rs"
+check = "crates/cpl-check/src/stmt.rs crates/cpl-items/src/decls/collect.rs crates/cpl-items/src/decls/forms.rs crates/cpl-items/src/items.rs crates/cpl-items/src/names.rs crates/cpl-items/src/records.rs"
 cases = "core-03/no-user-niche-trait.cp"
 
 [[form]]
@@ -765,7 +765,7 @@ cases = "matrix/index/enum--print.cp"
 [[form]]
 id = "syntax:TraitDecl"
 spec = "R08.1.1"
-check = "crates/cpl-check/src/stmt.rs crates/cpl-items/src/decls/collect.rs crates/cpl-items/src/decls/forms.rs crates/cpl-items/src/items.rs crates/cpl-items/src/names.rs"
+check = "crates/cpl-check/src/stmt.rs crates/cpl-items/src/decls/collect.rs crates/cpl-items/src/decls/forms.rs crates/cpl-items/src/items.rs crates/cpl-items/src/names.rs crates/cpl-items/src/records.rs"
 cases = "core-12/field-trait-get.cp"
 
 [[form]]

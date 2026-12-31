@@ -4,16 +4,10 @@ use crate::front::items::Source;
 use crate::front::queries::Scope;
 use crate::linked::Declared;
 use cpl_items::decls::{Decls, ModId, Named};
-use cpl_items::scope::{self, Kind, Modules, OwnNames};
+use cpl_items::scope::{self, Modules, OwnNames};
 use cpl_items::sym::Sym;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::sync::Arc;
-
-/// A name both sides give, apart from the core's records (synthesized by content, items.md 2c)
-/// and which refusal a refused name points at.
-fn comparable(n: &str) -> bool {
-    !n.starts_with('(')
-}
 
 fn same(a: Option<&Named>, b: Option<&Named>) -> bool {
     match (a, b) {
@@ -31,7 +25,7 @@ fn differences(d: &Decls, scopes: &[scope::Scope]) -> (Vec<String>, usize) {
         let old = &d.views[m];
         for k in old.keys().chain(s.view.keys()) {
             compared += 1;
-            if comparable(&text(k)) && !same(old.get(k), s.view.get(k)) {
+            if !same(old.get(k), s.view.get(k)) {
                 wrong.push(format!(
                     "{}: `{}` was {:?}, is {:?}",
                     d.module_names[m],
@@ -52,7 +46,7 @@ fn differences(d: &Decls, scopes: &[scope::Scope]) -> (Vec<String>, usize) {
                 (Some((x, p)), Some((y, q))) => p == q && same(Some(x), Some(y)),
                 _ => a == b,
             };
-            if comparable(&text(k)) && !eq {
+            if !eq {
                 wrong.push(format!(
                     "{}: export `{}` was {a:?}, is {b:?}",
                     d.module_names[m],
@@ -71,9 +65,8 @@ fn std_scopes_are_its_views() {
     let db = crate::tests::warm();
     let (mods, reads, records) = crate::front::std_reads(&db).unwrap();
     let whole = cpl_items::decls::read::prepare_read(&mods, &reads, &records, 0);
-    let none = BTreeSet::new();
-    let own: Vec<Arc<OwnNames>> = (reads.iter())
-        .map(|r| Arc::new(scope::own_names(r, &[], Kind::Library, 0, &none)))
+    let own: Vec<Arc<OwnNames>> = (0..reads.len())
+        .map(|k| db.get::<crate::front::StdOwnNames>(&k).unwrap().0)
         .collect();
     let d = &whole.d;
     let ms = Modules {
