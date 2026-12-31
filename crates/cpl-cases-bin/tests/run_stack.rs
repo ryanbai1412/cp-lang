@@ -154,10 +154,11 @@ fn a_stack_the_machine_will_not_give_is_an_error_not_a_crash() {
     );
 }
 
-/// The stack's lines past `trap:`'s call stack, which only the engines keep.
+/// The stack's lines past `trap:`'s call stack and notes, which only the engines keep.
 fn traced(o: &Output) -> (Option<i32>, Vec<String>) {
     let err = String::from_utf8_lossy(&o.stderr);
-    let lines = err.lines().filter(|l| !l.starts_with("call stack: "));
+    let engines_only = |l: &&str| l.starts_with("call stack: ") || l.starts_with("note: ");
+    let lines = err.lines().filter(|l| !engines_only(l));
     (o.status.code(), lines.map(str::to_string).collect())
 }
 
