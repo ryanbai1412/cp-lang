@@ -120,6 +120,15 @@ cmd = "python3 -m unittest -q scripts/test_check_handbook.py scripts/test_justfi
 files = ["scripts/test_check_handbook.py", "scripts/test_justfile.py", "scripts/check-handbook.py", "scripts/test_status.py", "scripts/status.py"]
 
 [[suite]]
+id = "stdlib.docs-lint"
+component = "ci"
+tier = "H"
+budget_s = 5
+reqs = []
+cmd = "python3 scripts/std-docs-lint.py --max 468"
+files = ["std/*.cp", "scripts/std-docs-lint.py"]
+
+[[suite]]
 id = "workflows"
 component = "ci"
 tier = "N"

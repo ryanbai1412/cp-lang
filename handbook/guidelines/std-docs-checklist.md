@@ -105,6 +105,19 @@ A `//!` line names the module's job and its main types.
 - **Example:** ``//! Ordered multiset and set with order statistics, range views, and cursors: `SortedBag<K>`, `SortedSet<K>`. ``
 - **Enforced by:** `scripts/std-docs-lint.py` fails a std module whose first line is not `//!`.
 
+### R11. Every public type shows an example
+
+A public struct, enum, trait or type alias has an `example:` line that builds
+one and uses it for its main job.
+
+- **Why:** a type's page is where a learner asks "what is this for"; prose
+  alone leaves them guessing (`Prefix`, `SegTree`). The function examples
+  further down assume the reader already knows.
+- **Example:** ``/// example: `let p = Prefix([3, 1, 4, 1]); p.fold(1..3) == 5` ``
+- **Enforced by:** `scripts/std-docs-lint.py`, shrink-only through
+  `--max` in the `stdlib.docs-lint` suite (`tests/suites.toml`);
+  `plan/domains/stdlib/doc-coverage.md` lists the types still owed.
+
 ## Changes
 
 - 2026-11-23: first version.

@@ -9,8 +9,10 @@
   example passes a defaulted option while a later example passes none.
 - R10 (#r10-each-module-opens-with-what-it-is-for): a std module whose
   first line is not a `//!` line.
+- R11 (#r11-every-public-type-shows-an-example): a public struct, enum,
+  trait or type alias whose doc has no `example:` line.
 
-Shrink-only: `--max` in scripts/ci.py is today's count.
+Shrink-only: `--max` in the `stdlib.docs-lint` suite (tests/suites.toml) is today's count.
 
     uv run python scripts/std-docs-lint.py [--max N]
 """
@@ -36,6 +38,19 @@ def findings():
                 yield f"{rel}:{line}: std-docs/R8: `{m.group(1)}` has no summary line"
             elif len(" ".join(summary)) > LIMIT:
                 yield f"{rel}:{line}: std-docs/R8: `{m.group(1)}`'s summary is over {LIMIT} characters"
+
+
+PUB_TYPE = re.compile(r"^pub\s+(?:struct|enum|trait|type)\s+(\w+)", re.M)
+
+
+def type_findings(texts):
+    """std-docs R11 over (rel, text) pairs."""
+    for rel, text in texts:
+        lines = text.splitlines()
+        for m in PUB_TYPE.finditer(text):
+            line = text.count("\n", 0, m.start()) + 1
+            if not any(d.startswith("example:") for d in doc_above(lines, line - 1)):
+                yield f"{rel}:{line}: std-docs/R11: `{m.group(1)}` has no `example:` showing what it is for"
 
 
 PUB_FN = re.compile(r"^[ \t]*(?:@\w+(?:\([^)]*\))?\s+)*pub\s+fn\s+(\w+)\s*(?:<[^>]*>)?\(", re.M)
@@ -99,7 +114,7 @@ def main():
     a = ap.parse_args()
     paths = sorted(glob.glob(os.path.join(ROOT, "std", "*.cp")))
     texts = [(os.path.relpath(p, ROOT), open(p).read()) for p in paths]
-    found = sorted(set(findings()) | set(label_findings(texts)))
+    found = sorted(set(findings()) | set(label_findings(texts)) | set(type_findings(texts)))
     for f in found:
         print(f)
     print(f"std-docs lint: {len(found)} finding(s)")
