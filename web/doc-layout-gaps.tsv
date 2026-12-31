@@ -1,0 +1,564 @@
+# std item	what its entry lacks (site/R26)
+algebra.Action	example
+algebra.Acts	example
+algebra.Acts.action	example, cost
+algebra.AddAction	example
+algebra.Affine	example
+algebra.AffineAction	example
+algebra.AssignAction	example
+algebra.AssignAddAction	example
+algebra.Comm	example
+algebra.Commutative	example
+algebra.Desc	example
+algebra.Each	example
+algebra.FlipAction	example
+algebra.Folds.folds_sum	example, cost
+algebra.FromOp	example
+algebra.FromOp.extreme	example, cost
+algebra.FromOp.multiplies	example, cost
+algebra.FromOp.sums	example, cost
+algebra.Group	example
+algebra.GroupOp	example
+algebra.HasId	example
+algebra.HasId.id	summary, example, cost
+algebra.HasInv	example
+algebra.HasInv.inv	summary, example, cost
+algebra.Idempotent	example
+algebra.MaxCount	example
+algebra.MaxSub	example
+algebra.MaxSubAt	example
+algebra.MinCount	example
+algebra.Monoid	example
+algebra.Ones	example
+algebra.Ones.ones	summary, example, cost
+algebra.Op	example
+algebra.Op.folds	example, cost
+algebra.Op.lift	example, cost
+algebra.Op.op	summary, example, cost
+algebra.Ordering	example
+algebra.RangeApply	example
+algebra.RangeApply.apply	example, cost
+algebra.RangeFold	example
+algebra.RangeFold.fold	example, cost
+algebra.RangeFold.monoid	example, cost
+algebra.Reversible	summary, example
+algebra.Reversible.rev	summary, example, cost
+algebra.Selective	example
+algebra.Semigroup	example
+algebra.Semiring	example
+bag.AugSortedBag	example
+bag.AugSortedSet	summary, example
+bag.BagCursor	example
+bag.BucketCount	example
+bag.SortedRange	example
+beats.BeatsSegTree	example
+beats.HistoricBeatsSegTree	example
+bitset.Bitset	example
+bitset.BitTrie	example
+bitset.BitTrieArena	example
+bitset.DynBitset	example
+bitset.XorTrie	example
+clone.Clone	example
+clone.Clone.clone	example, cost
+convert.Into	example
+convert.Into.into	example, cost
+default.Default	example
+default.Default.default	example, cost
+deque.LinkedList	example
+domains.check_value	summary, example, cost
+domains.Cut	example
+domains.Cut.l	example, cost
+domains.Cut.r	example, cost
+domains.Domain	example
+domains.Domain.all	example, cost
+domains.Domain.count	example, cost
+domains.Domain.counted	example, cost
+domains.Domain.fills	example, cost
+domains.Domain.mask	example, cost
+domains.Domain.nth	example, cost
+domains.Domain.ord	example, cost
+domains.Domain.range	example, cost
+domains.Domain.try_nth	example, cost
+domains.Finite	example
+domains.Index	example
+domains.Index.count	summary, example, cost
+domains.Index.nth	summary, example, cost
+domains.Index.ord	summary, example, cost
+domains.MemoArray	example
+domains.Ordered	example
+domains.Ordered.after	example, cost
+domains.Ordered.at	example, cost
+domains.Ordered.before	summary, example, cost
+domains.Ordered.l	example, cost
+domains.Ordered.next	example, cost
+domains.Ordered.prev	example, cost
+domains.Ordered.r	example, cost
+domains.Ordered.wrap	example, cost
+domains.RangeEnds	example
+domains.RangeEnds.end	summary, example, cost
+domains.RangeEnds.start	summary, example, cost
+dp.Line	example
+dp.LineAt	example
+dp.LineAt.at	summary, example, cost
+dp.LineContainer	example
+dp.MongePath	example
+dp.MonotoneHull	example
+dp.Step	example
+dsu.DsuNode	example
+dsu.DsuOf	example
+dsu.Mark	example
+dsu.ParityDsu	example
+dsu.PersistentDsu	example
+dsu.PersistentDsuWithin	example
+dsu.PotentialDsu	example
+dsu.RollbackArray	example
+fenwick.DualFenwick	example
+fenwick.Fenwick2D	example
+fenwick.RangeFenwick	example
+fenwick.SparseFenwick2D	summary, example
+fenwick.XorFenwick	example
+flow.Arc	example
+flow.ColorMatroid	example
+flow.CostFlow	example
+flow.GraphicMatroid	example
+flow.Matching	example
+flow.Matroid	example
+flow.Matroid.can_add	summary, example, cost
+flow.Matroid.can_swap	summary, example, cost
+flow.Matroid.rebuild	summary, example, cost
+geometry.ByAngle	example
+geometry.ByAngleFrom	example
+geometry.Circle	example
+geometry.HalfPlane	example
+geometry.Location	example
+geometry.OnlineHull	example
+geometry.Plane3	example
+geometry.PointSet	example
+geometry.Pt	example
+geometry.Pt3	example
+geometry.Rect	example
+geometry.Vec	example
+geometry.Vec3	example
+graph.Complement	example
+graph.Edge	example
+graph.Edged	example
+graph.EdgedNext	example
+graph.Functional	example
+graph.IncrementalBridges	example
+graph.Lit	example
+graph.Next	example
+graph.Only	example
+graph.Paths	example
+graph.ReachesUnvisited.reach_unvisited	summary, example, cost
+graph.Reweighted	example
+graph.Target	example
+graph.Visit	example
+graph.Walk	example
+graph.Weighted	example
+graph.WeightedNext	example
+grid.Dir	example
+grid.Dir.delta	example, cost
+grid.Dir4	example
+grid.Dir8	example
+grid.GridCols	example
+grid.GridRows	example
+hash.Hash	example
+hash.Hash.hash	summary, example, cost
+hash.HashMap	example
+hashmap.FlatMap	example
+heap.ErasableHeap	example
+heap.IndexedHeap	example
+heap.MaxHeap	example
+heap.Meld	example
+heap.MeldHeap	example
+heap.MeldHeaps	example
+heap.MinMaxHeap	example
+heap.Settle	example
+interval.IntervalMap	example
+interval.SparseIntervalMap	example
+interval.SparseIntervalSet	example
+io.io	example
+io.Wire	example
+laws.Lawful	example
+laws.Lawful.laws	example, cost
+laws.laws_hold	example, cost
+laws.Sample	example
+laws.Sample.samples	example, cost
+laws.samples_of	example, cost
+lazy.Flip	example
+lazy.ForestSeq	example
+lazy.LazyForest	example
+lazy.LazyTreap	example
+lazy.Rope	example
+lazy.SeqFold	example
+list.Array	example
+list.Array.each	summary, example, cost
+list.Array.filled	summary, example, cost
+list.Array.get	summary, example, cost
+list.Array.is_empty	summary, example, cost
+list.Array.len	summary, example, cost
+list.Array.swap	example, cost
+list.List	example
+list.List.clear	summary, example, cost
+list.List.each	summary, example, cost
+list.List.extend	summary, example, cost
+list.List.fill	example, cost
+list.List.filled	summary, example, cost
+list.List.get	summary, example, cost
+list.List.insert	example, cost
+list.List.is_empty	summary, example, cost
+list.List.len	summary, example, cost
+list.List.new	summary, example, cost
+list.List.pop	summary, example, cost
+list.List.remove	example, cost
+list.List.reserve	example, cost
+list.List.resize	example, cost
+list.List.swap	summary, example, cost
+list.List.truncate	summary, example, cost
+list.Str	example
+list.Str.append	summary, example, cost
+list.Str.each	summary, example, cost
+list.Str.get	summary, example, cost
+list.Str.is_empty	summary, example, cost
+list.Str.len	summary, example, cost
+list.Str.new	example, cost
+list.Str.push	summary, example, cost
+list.Str.write_err	example, cost
+list.Str.write_out	example, cost
+literal.Filled	example
+literal.Filled.filled	summary, example, cost
+literal.ListLiteral	example
+literal.ListLiteral.push	summary, example, cost
+literal.ListLiteral.with_room	example, cost
+map.Map	example
+map.Set	example
+map.Set.new	cost
+marks.Arena	example
+marks.Id	example
+marks.Interner	example
+marks.MarkMap	example
+marks.Marks	example
+marks.SparseSet	example
+math.BigInt	example
+math.DirichletSum	example
+math.Exp	example
+math.Ratio	example
+math.Real	example
+math.Sign	example
+math.Signed	example
+math.Word	example
+math.Word.word	summary, example, cost
+matrix.BitMat	example
+matrix.Lifted	example
+matrix.Mat.data	example, cost
+matrix.MatPow	example
+matrix.PrefixXorBasis	example
+matrix.TropicalProduct	example
+matrix.TropicalProduct.form	example, cost
+matrix.TropicalProduct.peek	example, cost
+matrix.TropicalProduct.tropical	example, cost
+mem.swap	example, cost
+memo.MemoTable	example
+memo.MemoTable.get	example, cost
+memo.MemoTable.set	example, cost
+mod.Barrett	example
+mod.ModComb	example
+mod.PrimePowerComb	example
+mod.Residue	example
+mod.Residue.modulus	example, cost
+mod.Residue.reduce	example, cost
+mod.Residue.residue	example, cost
+ntt.Curved	example
+ntt.Disjoint	example
+ntt.FastProduct	example
+ntt.FastProduct.product	example, cost
+ntt.IndexOp	example
+ntt.IndexOp.at	summary, example, cost
+ntt.IndexOp.len	summary, example, cost
+ntt.IndexOp.transform	example, cost
+ntt.RelaxedConvolve	example
+ntt.SemiRelaxedConvolve	example
+ntt.SosOver	example
+ntt.Transform	example
+ops.Add	example
+ops.Add.add	summary, example, cost
+ops.Alike	example
+ops.Alike.max_with	example, cost
+ops.Alike.min_with	example, cost
+ops.BitAnd	summary, example
+ops.BitAnd.bitand	summary, example, cost
+ops.BitOr	summary, example
+ops.BitOr.bitor	summary, example, cost
+ops.BitXor	summary, example
+ops.BitXor.bitxor	summary, example, cost
+ops.Bounded	example
+ops.Bounded.MAX	summary, example, cost
+ops.Bounded.MIN	summary, example, cost
+ops.By	example
+ops.By.by	summary, example, cost
+ops.Contains	example
+ops.Contains.contains	summary, example, cost
+ops.Div	summary, example
+ops.Div.div	summary, example, cost
+ops.Eq	example
+ops.Eq.eq	summary, example, cost
+ops.FromInt	example
+ops.FromInt.from_int	summary, example, cost
+ops.logical_and	example, cost
+ops.logical_or	summary, example, cost
+ops.max	example, cost
+ops.min	example, cost
+ops.Mul	summary, example
+ops.Mul.mul	summary, example, cost
+ops.Neg	summary, example
+ops.Neg.neg	summary, example, cost
+ops.One	example
+ops.One.one	summary, example, cost
+ops.Ord	example
+ops.Ord.cmp	summary, example, cost
+ops.Ord.lt	summary, example, cost
+ops.Pow	example
+ops.Pow.pow	summary, example, cost
+ops.Rem	summary, example
+ops.Rem.rem	summary, example, cost
+ops.Sub	summary, example
+ops.Sub.sub	summary, example, cost
+ops.Unwrap	example
+ops.Unwrap.unwrap	summary, example, cost
+ops.Zero	example
+ops.Zero.zero	summary, example, cost
+optional.Optional	example
+optional.Some	example, cost
+pair.Pair	example
+persistent.PArena	example
+persistent.PersistentArray	example
+persistent.PersistentLazySegTree	example
+persistent.PersistentSegTree	example
+persistent.PMultiset	example
+persistent.PMultisetWithin	example
+persistent.RangeKth	example
+persistent.Version	example
+persistent.Versioned	example
+persistent.Versioned.get	example, cost
+persistent.VersionWithin	example
+pieces.Piece	example
+pieces.Piece.drop	example, cost
+pieces.Piece.drop_last	example, cost
+pieces.Piece.first	example, cost
+pieces.Piece.l	example, cost
+pieces.Piece.last	example, cost
+pieces.Piece.len	example, cost
+pieces.Piece.r	example, cost
+pieces.Piece.range	example, cost
+pieces.Piece.splits	example, cost
+poly.Poly	example
+poly.SubproductTree	example
+prefix.ArithDiff	example
+prefix.Diff	example
+prefix.FillOrder	example
+prefix.FillPrefix	example
+prefix.Prefix	example
+prefix.SweepAdd	example
+rand.Gen	example
+rand.Gen.gen	example, cost
+rand.Random	example
+rand.Random.gen	example, cost
+rand.Rng	example
+rand.Uniform	example
+rand.Uniform.gen	summary, example, cost
+range.RingRange	example
+ranges.Endpoint	summary, example
+ranges.Endpoint.ends_of	example, cost
+ranges.Range	example
+ranges.range_of	example, cost
+ranges.Range.drop	example, cost
+ranges.Range.drop_last	example, cost
+ranges.Range.each	summary, example, cost
+ranges.Range.end	example, cost
+ranges.Range.first	summary, example, cost
+ranges.Range.is_empty	example, cost
+ranges.Range.last	summary, example, cost
+ranges.Range.len	summary, example, cost
+ranges.Range.rev	example, cost
+ranges.Range.sort	cost
+ranges.Range.start	example, cost
+ranges.Range.step	example, cost
+ranges.Range.take	example, cost
+ranges.Range.take_last	example, cost
+ranges.slice	example, cost
+ranges.slice_ends	example, cost
+ranges.sub_range	example, cost
+ranges.sub_range_ends	example, cost
+ranges.Wide	example
+ranges.Wide.narrow	summary, example, cost
+ranges.Wide.wide	summary, example, cost
+ranges.WideRange.each	summary, example, cost
+ranges.WideRange.first	summary, example, cost
+ranges.WideRange.first_true	cost
+ranges.WideRange.is_empty	summary, example, cost
+ranges.WideRange.last	summary, example, cost
+ranges.WideRange.len	summary, example, cost
+ranges.WideRange.rev	example, cost
+raw.check_key	example, cost
+raw.check_range	example, cost
+raw.fields	example, cost
+raw.raw_cap	example, cost
+raw.raw_empty	example, cost
+raw.raw_get	example, cost
+raw.raw_new	example, cost
+raw.raw_set	example, cost
+raw.raw_take	example, cost
+raw.todo	example, cost
+read.Input	example
+read.read	example, cost
+read.Read	example
+read.read_line	example, cost
+read.Read.read	summary, example, cost
+segtree.DynamicOrderTree	example
+segtree.MergeSeg	example
+segtree.MergeSegs	example
+segtree.MergeSortTree	example
+segtree.MergeTree	example
+segtree.MergeTrees	example
+segtree.Positions	example
+segtree.Positions.at	summary, example, cost
+segtree.Positions.count	summary, example, cost
+segtree.Positions.cut	summary, example, cost
+segtree.SegTree2D	example
+segtree.WaveletMatrix	example
+seq.Anchor	example
+seq.Bidir	example
+seq.Bidir.iter_rev	example, cost
+seq.Col	example
+seq.Compressed	example
+seq.Entry	example
+seq.Filtered	example
+seq.Gen	example
+seq.Gen.drop	example, cost
+seq.Gen.take	example, cost
+seq.Indexed	example
+seq.Indexed.keys	example, cost
+seq.IndexedMut	example
+seq.IndexGet	example
+seq.IndexGet.at	example, cost
+seq.IndexMut	example
+seq.IndexMut.at	summary, example, cost
+seq.IndexSet	example
+seq.IndexSet.set	summary, example, cost
+seq.Items	example
+seq.Keyed	example
+seq.Keyed.items	example, cost
+seq.KeyedBy	example
+seq.Keys	example
+seq.Mapped	example
+seq.MonoStack	example
+seq.OnlineLis	example
+seq.Perm	example
+seq.Positional	example
+seq.Positional.nth	example, cost
+seq.Rebased	example
+seq.Rect	example
+seq.Rev	example
+seq.Ring	example
+seq.RingSlice	summary, example
+seq.RingWindows	example
+seq.Row	example
+seq.Sep	example
+seq.Sep.is_sep	summary, example, cost
+seq.Seq	example
+seq.Seq.iter	example, cost
+seq.Seqs	example
+seq.Sized	example
+seq.Sized.is_empty	example, cost
+seq.Sized.len	example, cost
+seq.Slice	example
+seq.StepKeys	example
+seq.Stepped	example
+seq.SubseqStep	example
+seq.Ties	example
+seq.Track	example
+seq.Track.pop	summary, example, cost
+seq.Track.push	summary, example, cost
+seq.Window	example
+seq.Window.end	example, cost
+seq.Window.window	example, cost
+seq.Zipped	example
+show.Bare	example
+show.debug	example, cost
+show.Fmt	example
+show.Interactor	example
+show.Interactor.recv	example
+show.Interactor.send	example
+show.Pack	example
+show.print	example, cost
+show.read_output	example
+show.Show	example
+show.Show.gap	example, cost
+show.Show.show	summary, example, cost
+show.Show.write_fmt	example, cost
+show.Show.write_to	example, cost
+show.ShowAll.ends	summary, example, cost
+show.ShowAll.write_all	example, cost
+show.ShowPart	example
+show.ShowPart.write_part	summary, example, cost
+show.WithNone	example
+show.write	example, cost
+slope.Concave	example
+slope.Convex	example
+sparse.DisjointSparseTable	example
+sparse.LinearRmq	example
+sparse.SparseTable2D	example
+stream.rand	example, cost
+strings.AhoCorasick	example
+strings.DynamicAhoCorasick	example
+strings.DynamicHash	example
+strings.Hash2D	example
+strings.Hash61	example
+strings.Hashable	example
+strings.Hashable.hash_token	summary, example, cost
+strings.HashVal	example
+strings.KmpAutomaton	example
+strings.Needle	example
+strings.Palindromes	example
+strings.PalindromicTree	example
+strings.RollingHash61	example
+strings.SuffixAutomaton	example
+strings.SuffixTreeEdge	example
+strings.Trie	example
+subset.Subset	example
+timetree.TimeStep	example
+timetree.TimeTree	example
+tree.Centroids	example
+tree.EulerTourTree	example
+tree.Events	example
+tree.JumpTree	example
+tree.KruskalTree	example
+tree.Layers	example
+tree.LazyEulerTourTree	example
+tree.LazyLinkCut	example
+tree.LinkCut	example
+tree.LongPaths	example
+tree.PermKind	example
+tree.PermNode	example
+tree.PermTree	example
+tree.PreferredPaths	example
+tree.TreeShape	example
+tree.VirtualTree	example
+tuple.Tuple1	example
+tuple.Tuple10	example
+tuple.Tuple11	example
+tuple.Tuple12	example
+tuple.Tuple2	example
+tuple.Tuple3	example
+tuple.Tuple4	example
+tuple.Tuple5	example
+tuple.Tuple6	example
+tuple.Tuple7	example
+tuple.Tuple8	example
+tuple.Tuple9	example
+window.Sweep	example
+window.Tracked	example
+window.Undo	example
+window.Undo.mark	summary, example, cost
+window.Undo.undo_to	summary, example, cost
+window.Undoing	example

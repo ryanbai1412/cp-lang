@@ -53,5 +53,15 @@
    "summary": "`sliding window maximum` ranks std/seq first, `reverse a list` std/algebra: inventory aliases attach to every item named `Window`, so std.seq's trait `Window` and every `impl ... for Dsu` page carry the Elsewhere row too",
    "evidence": "/docs search dialog, `sliding window maximum`: seq (trait Window) above window (struct Window); 31 types' impls repeat their aliases",
    "fix": "cpl doc gives inventory aliases only to the item the table spells: never an impl, a trait, or a member sharing a module-level name (`rev` was on 15 types' members, `items` on 47)",
+   "status": "fixed"},
+  {"id": "layout-unenforced", "task": "read-prefix", "surface": "docs", "cause": "reference", "kind": "hesitation",
+   "summary": "Nothing stops a std entry shipping without a summary, an example or a cost: 563 public items lack one (888 parts), mostly types with no example",
+   "evidence": "cpl doc --format json std: 329 entries lack only an example, 124 an example and a cost, 94 all three",
+   "fix": "site/R26: gen-ref fails the build on an entry missing a part that web/doc-layout-gaps.tsv doesn't list, or a listed gap now filled; the list only shrinks",
+   "status": "fixed"},
+  {"id": "inventory-not-links", "task": "find-cpp-names", "surface": "docs", "cause": "link", "kind": "hesitation",
+   "summary": "The comparative inventory (C++/Python/algorithm name to CP Lang) shows `a.first_ge(x)` as plain code; the reader must search again to reach the entry, and the C++ guide doesn't point to the table",
+   "evidence": "/docs/ref/lib/inventory: 0 of 137 CP Lang cells were links",
+   "fix": "gen-ref links each CP Lang cell's first std name to its entry (128 of 137 rows; names several modules define stay code); the C++ guide links the inventory",
    "status": "fixed"}
 ]}

@@ -110,6 +110,7 @@ A reader's edit to any editor on the site, in the playground, an example or a pr
 - 2026-11-23: site/R9 to R11 from the invariants in the former `plan/domains/site/ARCHITECTURE.md`.
 - 2026-11-24: site/R22, module pages open with an outline.
 - 2026-12-30: site/R23 editor parity with VS Code and site/R24 std names link, from the first polish pass.
+- 2026-12-30: site/R26 every std entry has a summary, an example and a cost, from the second polish pass.
 
 ## site/R13: A shared link previews its page
 
@@ -214,3 +215,12 @@ Each heading on a reference page, and so each row of "On this page", names its e
 - **Why:** the page outline is how a reader scans a module; `V`, `Int` and an empty row read as entries that don't exist. Found in polish pass 2 on `std/graph`, whose outline listed `V`, `R`, `Int` and an empty row for `impl Next<V> for [V]S`.
 - **Example:** `std/graph` lists `impl Target<V> for V` and `impl Next<V> for [V]S`, then `V.to` and `out` under them.
 - **Enforced by:** `web/scripts/gen-ref.mjs` (`implTitle`; an empty heading fails the build).
+
+## site/R26: Every std entry has a summary, an example and a cost
+
+Each public std item's reference entry opens with a one-line summary and shows an example; a function's also states its cost. An impl's methods count once, on their trait or type.
+
+- **Why:** a learner reads an entry to learn what an item is, how to call it and what it costs; one that lacks a part sends them to the source. Ryan, 2026-12-30, approving the polish plan: "Every std page has a one-line 'what it is', a runnable example, signature, traits and returns, edge cases and complexity".
+- **Example:** `graph.topo` opens "A topological order (every arc goes forward in it), or `None` if there is a directed cycle", shows `topo(g)` with its value, and states its cost \(O(n + m)\).
+- **Enforced by:** `web/scripts/gen-ref.mjs`; the entries that still lack a part are listed in `web/doc-layout-gaps.tsv`, which may only shrink: the build fails on a gap it lacks or a row whose entry is now whole.
+

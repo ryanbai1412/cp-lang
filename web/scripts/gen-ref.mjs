@@ -464,6 +464,25 @@ const modules = std.modules.filter((m) => m.items.some(isPublic)).sort((a, b) =>
     }
   for (const [name, module] of seen) if (module) stdNames.set(name, `/docs/ref/std/${module}#${slug(name)}`);
 }
+
+// site/R24 on the inventory: in a table row's CP Lang cell, a code span whose first name
+// (past a one-letter receiver: `a.first_ge(x)`) is an std item links to its entry, so the
+// C++/Python/algorithm table is a page of ways in.
+{
+  const file = join(out, 'lib/inventory.md');
+  const linkSpan = (all, code) => {
+    const name = code.match(/[A-Za-z_]\w*/g)?.find((w) => w.length > 1);
+    const url = name && stdNames.get(name);
+    return url ? `[\`${code}\`](${url})` : all;
+  };
+  const row = (line) => {
+    if (!/^\|.*\|.*\|.*\|\s*$/.test(line) || /^\|[\s|:-]+\|\s*$/.test(line)) return line;
+    const cells = line.split('|');
+    cells[cells.length - 2] = cells[cells.length - 2].replace(/(?<!\[)`([^`]+)`/g, linkSpan);
+    return cells.join('|');
+  };
+  if (existsSync(file)) writeFileSync(file, readFileSync(file, 'utf8').split('\n').map(row).join('\n'));
+}
 // Each example's programs, in the order renderExample tries them.
 const tries = [];
 const collect = (item, module, parentDoc, shared) => {
@@ -648,6 +667,54 @@ if (!process.env.GEN_REF_WRITE && fixed.length)
   console.error(`gen-ref: ${fixed.length} listed std doc examples now run on cpl; delete their rows (GEN_REF_WRITE=1):\n${fixed.join('\n')}`);
 if (ctx.unstructured.length) console.error(`gen-ref: ${ctx.unstructured.length} std entries don't render as structure (site/R4):\n${ctx.unstructured.slice(0, 20).join('\n')}`);
 if ((!process.env.GEN_REF_WRITE && (unlisted.length || fixed.length)) || ctx.unstructured.length) process.exit(1);
+
+// site/R26: every public std item's entry has the parts a reader needs: a summary, an
+// example, and for a function its cost. An impl's methods count once, on their trait or
+// type. An entry that lacks one is a gap, listed in doc-layout-gaps.tsv; the build fails on
+// a gap the list lacks or a row whose entry is now whole; GEN_REF_WRITE=1 rewrites the list.
+const gapsList = join(web, 'doc-layout-gaps.tsv');
+const required = {
+  summary: () => true,
+  example: (i) => i.kind !== 'type',
+  cost: (i) => i.kind === 'fn',
+};
+const has = {
+  summary: (i) => Boolean(i.summary),
+  example: (i) => Boolean(i.examples?.length),
+  cost: (i) => Boolean(i.facts?.cost),
+};
+const gaps = new Map();
+const kinds = new Set(['fn', 'struct', 'enum', 'trait', 'type']);
+const walk = (i, path, inImpl) => {
+  const id = i.kind === 'impl' ? path : `${path}.${i.name}`;
+  if (i.public && !inImpl && kinds.has(i.kind)) {
+    const lacks = Object.keys(required).filter((p) => required[p](i) && !has[p](i));
+    if (lacks.length) gaps.set(id, [...new Set([...(gaps.get(id) ?? []), ...lacks])]);
+  }
+  for (const m of i.members ?? []) walk(m, id, inImpl || i.kind === 'impl');
+};
+for (const m of std.modules) for (const i of m.items) walk(i, m.name, false);
+const gapsHeader = '# std item\twhat its entry lacks (site/R26)';
+const gapsListed = new Map(
+  (existsSync(gapsList) ? readFileSync(gapsList, 'utf8').split('\n') : [])
+    .filter((l) => l.trim() && !l.startsWith('#'))
+    .map((l) => l.split('\t'))
+    .map(([id, lacks]) => [id, new Set(lacks.split(', '))]),
+);
+const newGaps = [...gaps].flatMap(([id, lacks]) => lacks.filter((p) => !gapsListed.get(id)?.has(p)).map((p) => `${id}: ${p}`));
+const filled = [...gapsListed].flatMap(([id, lacks]) => [...lacks].filter((p) => !gaps.get(id)?.includes(p)).map((p) => `${id}: ${p}`));
+if (process.env.GEN_REF_WRITE) {
+  const rows = [...gaps].sort(([a], [b]) => a.localeCompare(b)).map(([id, lacks]) => `${id}\t${lacks.join(', ')}`);
+  writeFileSync(gapsList, [gapsHeader, ...rows].join('\n') + '\n');
+  console.log(`gen-ref: wrote ${rows.length} rows to ${gapsList.slice(repo.length + 1)}`);
+}
+const gapCount = [...gaps.values()].reduce((n, l) => n + l.length, 0);
+console.log(`ref: layout: ${gapCount} missing parts across ${gaps.size} std items (listed in ${gapsList.slice(repo.length + 1)})`);
+if (!process.env.GEN_REF_WRITE && newGaps.length)
+  console.error(`gen-ref: ${newGaps.length} std entries lack a part ${gapsList.slice(repo.length + 1)} doesn't list (site/R26: give each a summary, an example and, for a function, a cost):\n${newGaps.slice(0, 40).join('\n')}`);
+if (!process.env.GEN_REF_WRITE && filled.length)
+  console.error(`gen-ref: ${filled.length} listed std doc gaps are filled; delete them (GEN_REF_WRITE=1):\n${filled.slice(0, 40).join('\n')}`);
+if (!process.env.GEN_REF_WRITE && (newGaps.length || filled.length)) process.exit(1);
 if (mathErrors.length) {
   console.error(`gen-ref: ${mathErrors.length} math spans KaTeX can't render:\n${mathErrors.slice(0, 20).join('\n')}`);
   process.exit(1);

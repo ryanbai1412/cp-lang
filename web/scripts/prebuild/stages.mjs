@@ -15,7 +15,7 @@ export const stages = [
   { name: 'releases', inputs: ['CHANGELOG.md'], outputs: ['web/content/docs/releases.mdx'] },
   { name: 'practice', inputs: ['web/content/practice', 'web/content/learn/practice', '!web/content/learn/practice/index.mdx', '!web/content/learn/practice/meta.json'], outputs: ['web/content/learn/practice/index.mdx', 'web/content/learn/practice/meta.json'] },
   { name: 'downloads', always: true, inputs: [], outputs: ['web/generated/downloads.json'] },
-  { name: 'gen-ref', cpl: true, inputs: [...compiler, 'spec', 'web/content/learn/language', 'web/content/docs/guides/recipes.mdx', 'web/doc-examples-failing.tsv'], outputs: ['web/content/docs/ref'], env: ['GEN_REF_WRITE'] },
+  { name: 'gen-ref', cpl: true, inputs: [...compiler, 'spec', 'web/content/learn/language', 'web/content/docs/guides/recipes.mdx', 'web/doc-examples-failing.tsv', 'web/doc-layout-gaps.tsv'], outputs: ['web/content/docs/ref'], env: ['GEN_REF_WRITE'] },
   { name: 'gen-tools', cpl: true, inputs: compiler, outputs: ['web/content/generated/cli.json'] },
   { name: 'facts', inputs: ['Cargo.toml', 'CHANGELOG.md', 'spec', 'web/content', 'web/app', 'web/components', 'web/lib', '!web/lib/facts.json'], outputs: ['web/lib/facts.json'] },
   { name: 'gate', cpl: true, inputs: [...compiler, 'web/content', 'examples', 'corpus/problems', 'scripts/corpus.py', 'scripts/build-wasm.sh', 'dist/wasm', 'web/public/wasm', 'tests/debt.toml', 'web/fences-failing.tsv'], outputs: ['web/.gate'], env: ['GATE_WRITE'] },
