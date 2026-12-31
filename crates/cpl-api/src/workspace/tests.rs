@@ -1142,6 +1142,25 @@ fn hover_shows_a_record_field_where_its_type_or_value_names_it() {
 }
 
 #[test]
+fn hover_shows_a_record_field_an_alias_writes() {
+    let src =
+        "type At = (col: Int, row: Int)\nlet a: At = (col: 1, row: 2)\nprint(a.col + a.row)\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let field = |at: usize| api.hover(at as u32).unwrap().map(|h| h.title);
+    let (written, read) = (src.find("col:").unwrap(), src.find("a.col").unwrap() + 2);
+    assert!(field(read).is_some());
+    assert_eq!(field(written), field(read));
+    let lights = api.highlights().unwrap();
+    assert!(
+        lights.iter().any(|h| h.range.start == written as u32),
+        "{lights:?}"
+    );
+}
+
+#[test]
 fn hover_shows_the_types_an_alias_writes() {
     let src = "struct P(x: Int)\ntype Z = Mod<998244353>\ntype Q = (P, Z)\nlet q: Q = (P(1), Z(2))\nprint(q.0.x)\n";
     let mut ws = Workspace::closed();

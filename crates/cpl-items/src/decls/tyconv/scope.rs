@@ -100,18 +100,16 @@ pub(super) fn see_value(cx: &TyCx, name: &SyntaxToken, v: TypeName) {
     }
 }
 
-/// Records each label of record type `fields` as the field of record struct `d` it names.
+/// Records each label of record type `fields` as the field of record struct `d` it names: `d`
+/// is keyed by its field names in order, so a label's place is its field's, known before `d`'s
+/// row is filled.
 pub(super) fn see_fields(cx: &TyCx, d: StructId, fields: &[next::RecordTypeField]) {
     let Some(seen) = cx.seen else {
         return;
     };
-    let order = cx.env.record_fields(d).unwrap_or_default();
-    for n in fields.iter().filter_map(|f| f.name()) {
-        let i = (cx.syms.get(n.text())).and_then(|s| order.iter().position(|o| *o == s));
-        if let Some(i) = i {
-            seen.borrow_mut()
-                .extend(n.id().map(|id| (id, TypeName::Field(d, i))));
-        }
+    for (i, n) in (fields.iter().enumerate()).filter_map(|(i, f)| Some((i, f.name()?))) {
+        seen.borrow_mut()
+            .extend(n.id().map(|id| (id, TypeName::Field(d, i))));
     }
 }
 
