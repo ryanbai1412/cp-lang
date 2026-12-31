@@ -1398,7 +1398,7 @@ impl<'a> Infer<'a> {
         said.extend(errors.module_errors(f.module).iter().cloned());
         // An item's errors are said once among the errors still said: a body whose errors are
         // put aside (a quiet body, an instance's copy) takes them only if no one said them.
-        for e in said.into_iter().map(|e| e.in_module(module)) {
+        for e in said.into_iter().map(|e| e.in_module(&module)) {
             self.sink.say_once(e);
         }
     }

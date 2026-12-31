@@ -78,16 +78,7 @@ reads! { d;
     ItemsStructPlace(a0: StructId) => <Decls as views::Items>::struct_place(d, *a0);
     ItemsTraitPlace(a0: TraitId) => <Decls as views::Items>::trait_place(d, *a0);
     ItemsContextPlace(a0: cpl_items::decls::ContextId) => <Decls as views::Items>::context_place(d, *a0);
-    NamesNamed(a0: ModId, a1: Name) => <Decls as views::Names>::named(d, *a0, a1.0);
-    NamesExport(a0: ModId, a1: Name) => <Decls as views::Names>::export(d, *a0, a1.0);
-    NamesIsAmbiguous(a0: ModId, a1: Name) => <Decls as views::Names>::is_ambiguous(d, *a0, a1.0);
-    NamesFreeForm(a0: ModId, a1: Sym) => <Decls as views::Names>::free_form(d, *a0, *a1);
-    NamesTopValue(a0: ModId, a1: Sym) => <Decls as views::Names>::top_value(d, *a0, *a1);
-    NamesNames(a0: ModId) => <Decls as views::Names>::names(d, *a0);
     NamesExporters(a0: Sym) => <Decls as views::Names>::exporters(d, *a0);
-    NamesModuleName(a0: ModId) => <Decls as views::Names>::module_name(d, *a0).to_string();
-    NamesOfProgram(a0: ModId) => <Decls as views::Names>::of_program(d, *a0);
-    NamesStatements(a0: ModId) => <Decls as views::Names>::statements(d, *a0).to_vec();
     ItemErrorsFnErrors(a0: FnId) => <Decls as views::ItemErrors>::fn_errors(d, *a0).to_vec();
     ItemErrorsStructErrors(a0: StructId) => <Decls as views::ItemErrors>::struct_errors(d, *a0).to_vec();
     ItemErrorsTraitErrors(a0: TraitId) => <Decls as views::ItemErrors>::trait_errors(d, *a0).to_vec();
@@ -109,10 +100,6 @@ reads! { d;
     DomFactsSeen(a0: ModId) => <Decls as views::DomFacts>::seen(d, *a0);
     TypeTablesAlias(a0: AliasId) => <Decls as views::TypeTables>::alias(d, *a0).clone();
     TypeTablesKonst(a0: ConstId) => <Decls as views::TypeTables>::konst(d, *a0).clone();
-    TypeTablesCoreType(a0: cpl_items::sym::Sym) => <Decls as views::TypeTables>::core_type(d, *a0);
-    TypeTablesTopValue(a0: cpl_items::sym::Sym) => <Decls as views::TypeTables>::top_value(d, *a0);
-    TypeTablesOperator(a0: cpl_items::sym::Sym) => <Decls as views::TypeTables>::operator(d, *a0);
-    TypeTablesGetter(a0: cpl_items::sym::Sym) => <Decls as views::TypeTables>::getter(d, *a0);
     TypeTablesTopType(a0: cpl_items::sym::Sym) => <Decls as views::TypeTables>::top_type(d, *a0).map(|(a, b)| (a.clone(), b.clone()));
 }
 
@@ -196,11 +183,6 @@ impl Present for Sym {
     }
 }
 
-/// A name module `m` is asked about. Any name answers, not named being an answer of its own, so
-/// the read stands on `m`'s answer alone, not on every name its scope declares.
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
-pub(crate) struct Name(pub Sym);
-
 impl Present for views::RecvHead {
     fn present(&self, d: &Decls) -> bool {
         match self {
@@ -239,7 +221,6 @@ macro_rules! always_present {
     };
 }
 always_present!(
-    Name,
     bool,
     usize,
     String,
@@ -424,36 +405,19 @@ fn pick<I: PartialEq, D, F>(
     Some(pick(d, f))
 }
 
-/// A read of one module's names, errors or statements, answered from its `module_answer`.
+/// A read of one module's errors, answered from its `module_answer`.
 fn from_module_answer(
     db: &Computing<DeclRead>,
     scope: &Scope,
     r: &Read,
 ) -> Result<Option<Got>, DbError> {
-    use cpl_items::decls::ModuleAnswer;
-    let of = |m: &ModId, p: &dyn Fn(&ModuleAnswer) -> Got| {
-        let a = db.get::<crate::front::answers::ModuleAnswerOf>(&(scope.clone(), m.0))?;
-        Ok(Some(a.0.as_ref().as_ref().map_or_else(|| got(Gone), p)))
+    let Read::ItemErrorsModuleErrors(m) = r else {
+        return Ok(None);
     };
-    if let Read::NamesNames(m) = r {
-        of(m, &|a| {
-            got(Vec::from_iter(a.view.in_name_order().map(|(n, x)| (n, *x))))
-        })
-    } else if let Read::NamesNamed(m, n) = r {
-        of(m, &|a| got(a.view.get(&n.0).copied()))
-    } else if let Read::NamesExport(m, n) = r {
-        of(m, &|a| got(a.exports.get(&n.0).copied()))
-    } else if let Read::NamesIsAmbiguous(m, n) = r {
-        of(m, &|a| got(a.ambiguous.contains(&n.0)))
-    } else if let Read::NamesModuleName(m) = r {
-        of(m, &|a| got(a.name.clone()))
-    } else if let Read::NamesStatements(m) = r {
-        of(m, &|a| got(a.statements.clone()))
-    } else if let Read::ItemErrorsModuleErrors(m) = r {
-        of(m, &|a| got(a.errors.clone()))
-    } else {
-        Ok(None)
-    }
+    let a = db.get::<crate::front::answers::ModuleAnswerOf>(&(scope.clone(), m.0))?;
+    Ok(Some(
+        (a.0.as_ref().as_ref()).map_or_else(|| got(Gone), |a| got(a.errors.clone())),
+    ))
 }
 
 impl super::DbItems<'_> {
@@ -500,29 +464,7 @@ mod tests {
             )
             .chain([Read::ItemsF(FnId(ItemNo(7)))]);
         let modules = (0..d.module_names.len() + 1).map(ModId);
-        let mod_reads = modules.flat_map(|m| {
-            let named = match m.0 < d.module_names.len() {
-                true => <Decls as views::Names>::names(&d, m),
-                false => Vec::new(),
-            };
-            let names = named.into_iter().map(|(n, _)| n);
-            let names: Vec<Sym> = names.chain([Sym(u64::MAX - 1)]).collect();
-            let each = names.into_iter().flat_map(move |n| {
-                [
-                    Read::NamesNamed(m, Name(n)),
-                    Read::NamesExport(m, Name(n)),
-                    Read::NamesIsAmbiguous(m, Name(n)),
-                ]
-            });
-            [
-                Read::NamesNames(m),
-                Read::NamesModuleName(m),
-                Read::NamesStatements(m),
-                Read::ItemErrorsModuleErrors(m),
-            ]
-            .into_iter()
-            .chain(each)
-        });
+        let mod_reads = modules.map(Read::ItemErrorsModuleErrors);
         for r in reads.chain(mod_reads) {
             let got = db.get::<DeclRead>(&(Scope::Std, r.clone())).unwrap();
             assert!(got == r.project(&d), "{}", r.name());

@@ -319,7 +319,7 @@ impl Infer<'_> {
         let at = *self.names.exporters(self.syms.get(n)?).first()?;
         let module = self.names.module_name(at);
         let text = self.bodies.source(&self.b.item.at(span));
-        let (point, edit) = cpl_diag::use_edit(&text.text, module, n);
+        let (point, edit) = cpl_diag::use_edit(&text.text, &module, n);
         Some(cpl_base::msg::Fix {
             title: format!("add `use {module}.{{{n}}}`"),
             edits: vec![(text.at_offset(point.start)?, edit)],

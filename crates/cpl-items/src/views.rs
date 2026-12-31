@@ -282,11 +282,11 @@ pub trait Names {
     /// The std modules that export `name` as `pub`, in module order: where a `use` fix finds it.
     fn exporters(&self, name: Sym) -> Vec<ModId>;
     /// Module `m`'s dotted name (`std.seq`).
-    fn module_name(&self, m: ModId) -> &str;
+    fn module_name(&self, m: ModId) -> String;
     /// Whether `m` is the program or an inline module inside it.
     fn of_program(&self, m: ModId) -> bool;
     /// Module `m`'s top-level items in order, when it is the program: what its run runs.
-    fn statements(&self, m: ModId) -> &[cpl_base::ids::ItemId];
+    fn statements(&self, m: ModId) -> Vec<cpl_base::ids::ItemId>;
 }
 
 /// What a fn's signature says beyond its decl, keyed by the fn.
@@ -714,16 +714,16 @@ impl Names for Decls {
             .map(ModId)
             .collect()
     }
-    fn module_name(&self, m: ModId) -> &str {
-        &self.module_names[m.0]
+    fn module_name(&self, m: ModId) -> String {
+        self.module_names[m.0].clone()
     }
     fn of_program(&self, m: ModId) -> bool {
         Decls::of_program(self, m)
     }
-    fn statements(&self, m: ModId) -> &[cpl_base::ids::ItemId] {
+    fn statements(&self, m: ModId) -> Vec<cpl_base::ids::ItemId> {
         match m == self.program {
-            true => &self.statements,
-            false => &[],
+            true => self.statements.clone(),
+            false => Vec::new(),
         }
     }
 }

@@ -408,6 +408,7 @@ fn std_loaded_from_its_artifact_reads_no_std_source() {
 #[test]
 fn std_reads_from_its_artifact_collect_nothing() {
     use crate::db_items::read::{DeclRead, Read};
+    use crate::db_items::DbItems;
     use crate::front::queries::{Scope, StdDeclared};
     use crate::front::{preload_std, std_artifact, StdCollected, StdDecls};
     use cpl_db::db::Query as _;
@@ -421,14 +422,25 @@ fn std_reads_from_its_artifact_collect_nothing() {
     for r in [
         Read::ItemsF(f),
         Read::FnFactsRefused(f),
-        Read::NamesNames(m),
-        Read::NamesNamed(m, crate::db_items::read::Name(named)),
-        Read::NamesExport(m, crate::db_items::read::Name(named)),
-        Read::NamesIsAmbiguous(m, crate::db_items::read::Name(named)),
+        Read::ItemErrorsModuleErrors(m),
     ] {
         let got = db.get::<DeclRead>(&(Scope::Std, r.clone())).unwrap();
         let want = lib.get::<DeclRead>(&(Scope::Std, r.clone())).unwrap();
         assert!(got == want, "{}", r.name());
+    }
+    {
+        use cpl_items::views::Names;
+        let (x, w) = (
+            DbItems::new(&db, &Scope::Std),
+            DbItems::new(&lib, &Scope::Std),
+        );
+        assert!(x.names(m) == w.names(m), "names");
+        assert!(x.named(m, named) == w.named(m, named), "named");
+        assert!(x.export(m, named) == w.export(m, named), "export");
+        assert!(
+            x.is_ambiguous(m, named) == w.is_ambiguous(m, named),
+            "is_ambiguous"
+        );
     }
     let computed = db.computed();
     for q in [StdDeclared::NAME, StdCollected::NAME] {

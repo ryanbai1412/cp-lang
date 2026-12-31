@@ -382,6 +382,18 @@ pub enum CoreType {
     Raw,
 }
 
+impl CoreType {
+    /// The core type named `n`, if one is.
+    pub fn named(n: Sym) -> Option<CoreType> {
+        if n == Sym::of(cpl_ty::prim::RAW) {
+            return Some(CoreType::Raw);
+        }
+        (cpl_ty::prim::Prim::ALL.into_iter())
+            .find(|p| Sym::of(p.name()) == n)
+            .map(CoreType::Prim)
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub struct ContextId(pub cpl_base::ids::ItemNo);
 

@@ -82,6 +82,7 @@ mod own_grid;
 mod reach;
 mod run_io;
 mod scope_names;
+mod scope_views;
 mod session;
 mod sites;
 mod stack;

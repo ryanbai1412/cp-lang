@@ -200,6 +200,28 @@ impl<'a> DbItems<'a> {
     pub(crate) fn program(&self) -> ModId {
         self.basics().program
     }
+    /// `p` of module `m`'s answer: its name, view, exports and statements.
+    fn module<T: Default>(
+        &self,
+        m: ModId,
+        p: impl FnOnce(&cpl_items::decls::ModuleAnswer) -> T,
+    ) -> T {
+        let got =
+            (self.db).get::<crate::front::answers::ModuleAnswerOf>(&(self.scope.clone(), m.0));
+        let a = crate::answered::answered_or(self.db, got.map(|a| a.0), Arc::default());
+        Option::as_ref(&a).map_or_else(T::default, p)
+    }
+    /// The trait and method a plain call of fn `f` is, as `f`'s item's signature says.
+    fn free_form_of(&self, f: FnId) -> Option<(TraitId, Sym)> {
+        let owners = (self.db).get::<crate::front::answers::RowOwnersOf>(&self.scope);
+        let owners = crate::answered::answered_or(self.db, owners.map(|o| o.0), Arc::default());
+        let item = owners.of_fn(f)?.clone();
+        let sig = (self.db).get::<crate::front::answers::SignatureOf>(&(self.scope.clone(), item));
+        let sig = crate::answered::answered_or(self.db, sig.map(|s| Some(s.0)), None)?;
+        (sig.fns.iter())
+            .find(|r| r.0 == f)
+            .and_then(|r| r.2.free_form)
+    }
     /// The searches the scope's fns' marks serve.
     fn marks(&self) -> &cpl_items::decls::MarkIndex {
         self.marks.get_or_init(|| {
@@ -399,33 +421,27 @@ impl views::Items for DbItems<'_> {
 
 impl views::Names for DbItems<'_> {
     fn named(&self, m: ModId, name: Sym) -> Option<Named> {
-        self.answer(Read::NamesNamed(m, read::Name(name)), |w| {
-            <Decls as views::Names>::named(w, m, name)
-        })
+        self.module(m, |a| a.view.get(&name).copied())
     }
     fn export(&self, m: ModId, name: Sym) -> Option<(Named, bool)> {
-        self.answer(Read::NamesExport(m, read::Name(name)), |w| {
-            <Decls as views::Names>::export(w, m, name)
-        })
+        self.module(m, |a| a.exports.get(&name).copied())
     }
     fn is_ambiguous(&self, m: ModId, name: Sym) -> bool {
-        self.answer(Read::NamesIsAmbiguous(m, read::Name(name)), |w| {
-            <Decls as views::Names>::is_ambiguous(w, m, name)
-        })
+        self.module(m, |a| a.ambiguous.contains(&name))
     }
     fn free_form(&self, m: ModId, name: Sym) -> Option<(TraitId, Sym)> {
-        self.answer(Read::NamesFreeForm(m, name), |w| {
-            <Decls as views::Names>::free_form(w, m, name)
-        })
+        let Named::Fn(f) = self.named(m, name)? else {
+            return None;
+        };
+        self.free_form_of(f)
     }
     fn top_value(&self, m: ModId, name: Sym) -> Option<cpl_ty::ty::TopValueId> {
-        self.answer(Read::NamesTopValue(m, name), |w| {
-            <Decls as views::Names>::top_value(w, m, name)
-        })
+        let values = views::TopLevel::top_values(self, m);
+        cpl_items::decls::top_value(values, name).map(|v| v.id)
     }
     fn names(&self, m: ModId) -> Vec<(Sym, Named)> {
-        self.answer(Read::NamesNames(m), |w| {
-            <Decls as views::Names>::names(w, m)
+        self.module(m, |a| {
+            Vec::from_iter(a.view.in_name_order().map(|(n, x)| (n, *x)))
         })
     }
     fn exporters(&self, name: Sym) -> Vec<ModId> {
@@ -433,18 +449,20 @@ impl views::Names for DbItems<'_> {
             <Decls as views::Names>::exporters(w, name)
         })
     }
-    fn module_name(&self, m: ModId) -> &str {
-        self.read(Read::NamesModuleName(m));
-        <Decls as views::Names>::module_name(self.whole(), m)
+    fn module_name(&self, m: ModId) -> String {
+        self.module(m, |a| a.name.clone())
     }
-    fn of_program(&self, m: ModId) -> bool {
-        self.answer(Read::NamesOfProgram(m), |w| {
-            <Decls as views::Names>::of_program(w, m)
-        })
+    fn of_program(&self, mut m: ModId) -> bool {
+        loop {
+            match self.module(m, |a| Some((a.program, a.within))) {
+                Some((true, _)) => return true,
+                Some((false, Some(w))) => m = w,
+                Some((false, None)) | None => return false,
+            }
+        }
     }
-    fn statements(&self, m: ModId) -> &[cpl_base::ids::ItemId] {
-        self.read(Read::NamesStatements(m));
-        <Decls as views::Names>::statements(self.whole(), m)
+    fn statements(&self, m: ModId) -> Vec<cpl_base::ids::ItemId> {
+        self.module(m, |a| a.statements.clone())
     }
 }
 
@@ -735,27 +753,23 @@ impl views::TypeTables for DbItems<'_> {
         cpl_items::syntax_ref::node_in(&cpl_syntax::SyntaxNode::new_root(item.green), at.node)
     }
     fn core_type(&self, n: cpl_items::sym::Sym) -> Option<cpl_items::decls::CoreType> {
-        self.answer(Read::TypeTablesCoreType(n), |w| {
-            <Decls as views::TypeTables>::core_type(w, n)
-        })
+        cpl_items::decls::CoreType::named(n)
     }
     fn top_value(
         &self,
         name: cpl_items::sym::Sym,
     ) -> Option<(cpl_ty::ty::TopValueId, cpl_items::decls::TopValue)> {
-        self.answer(Read::TypeTablesTopValue(name), |w| {
-            <Decls as views::TypeTables>::top_value(w, name)
-        })
+        let values = views::TopLevel::top_values(self, self.program());
+        let v = cpl_items::decls::top_value(values, name)?;
+        Some((v.id, v.clone()))
     }
     fn operator(&self, op: cpl_items::sym::Sym) -> Option<FnId> {
-        self.answer(Read::TypeTablesOperator(op), |w| {
-            <Decls as views::TypeTables>::operator(w, op)
-        })
+        views::RoleRows::binary_operator(self, op)
     }
     fn getter(&self, m: cpl_items::sym::Sym) -> Option<FnId> {
-        self.answer(Read::TypeTablesGetter(m), |w| {
-            <Decls as views::TypeTables>::getter(w, m)
-        })
+        let tr = self.roles().roles.domain?;
+        let f = *views::Items::t(self, tr).methods.get(&m)?;
+        views::Items::f(self, f).getter.then_some(f)
     }
     fn top_type(&self, name: cpl_items::sym::Sym) -> Option<(cpl_base::ids::ItemId, Ty)> {
         self.read(Read::TypeTablesTopType(name));
