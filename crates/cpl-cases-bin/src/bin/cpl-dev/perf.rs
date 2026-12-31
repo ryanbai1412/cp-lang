@@ -11,6 +11,9 @@
 //! ran (rows add up to the build's rise), at the cost of reading `/proc` at each scope's edges.
 //! With `--edit F`, FILE is built once untimed and then F's text, put in FILE's place, is built
 //! timed on the same database: the work one edit costs (check bench.keystroke).
+//! The end record separates workspace setup (including std), applying the measured text,
+//! building it and emitting C++. Only build and emission are inside `wall_us`.
+//! `decls_self_us` is the declaration queries' share, even when the row limit hides them.
 //! The clock is read here, in the driver: stages read none.
 use crate::cli::{self, judged, std_in_use};
 use crate::log::{exit, quote, val};
@@ -271,7 +274,9 @@ pub fn main(args: &[String]) {
                 threads: false,
                 log: Some(timed.clone()),
             };
+            let start = Instant::now();
             let mut ws = Workspace::with_db(config(), std_in_use(args), setup);
+            let setup_us = start.elapsed().as_micros();
             let file = FileId::new(path);
             let mut set = |text: &str| {
                 let text = text.into();
@@ -279,18 +284,30 @@ pub fn main(args: &[String]) {
                 ws.apply(vec![Change::SetText { file, text }]);
                 ws.snapshot()
             };
-            let mut snapshot = set(&src);
-            if let Some(edited) = edited(args) {
+            let edit = edited(args);
+            if edit.is_some() {
+                let snapshot = set(&src);
                 let _ = cli::now(snapshot.build(&file, &Build::default()));
                 timed.forget();
-                snapshot = set(&edited);
             }
+            let apply = Instant::now();
+            let snapshot = set(edit.as_deref().unwrap_or(&src));
+            let apply_us = apply.elapsed().as_micros();
             let start = Instant::now();
             let program = cli::now(snapshot.build(&file, &Build::default())).ok();
+            let build_us = start.elapsed().as_micros();
             if let Some(program) = &program {
                 size = emitted(&timed, program, mem);
             }
-            (timed, program.is_some(), start.elapsed().as_micros(), false)
+            let wall = start.elapsed().as_micros();
+            size.extend([
+                ("setup_us", setup_us.to_string()),
+                ("apply_us", apply_us.to_string()),
+                ("build_us", build_us.to_string()),
+                ("decls_self_us", timed.stage_us("decls").to_string()),
+                ("emit_us", timed.stage_us("emit").to_string()),
+            ]);
+            (timed, program.is_some(), wall, false)
         }
     };
     let stages = timed

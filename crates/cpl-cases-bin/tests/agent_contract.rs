@@ -61,6 +61,25 @@ fn every_tool_prints_identity_first_records_then_its_end() {
 }
 
 #[test]
+fn perf_reports_build_phases_even_when_rows_are_truncated() {
+    let source = file("phases.cp", "print(1)\n");
+    let (code, rows) = lines(&[
+        "perf",
+        source.to_str().unwrap(),
+        "--by",
+        "stage",
+        "--limit",
+        "1",
+    ]);
+    assert_eq!(code, Some(0), "{rows:?}");
+    let end = cpl_json::parse(rows.last().unwrap()).unwrap();
+    let time = |key| end.get(key).unwrap().as_u64().unwrap();
+    assert!(time("build_us") + time("emit_us") <= time("wall_us"));
+    assert!(time("decls_self_us") <= time("setup_us") + time("apply_us") + time("build_us"));
+    assert!(time("decls_self_us") > 0);
+}
+
+#[test]
 fn text_output_keeps_the_identity_and_end_lines() {
     let ok = file("text.cp", "print(1)\n");
     let (code, lines) = lines(&["code", ok.to_str().unwrap(), "--text"]);
