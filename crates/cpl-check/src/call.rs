@@ -522,9 +522,9 @@ impl Infer<'_> {
         // A `for` walks this call, never one in its arguments: `zip(g(), w)` holds `g()`.
         let walked = std::mem::take(&mut self.b.mode.allow_region);
         let held = fd.region.is_some() && !walked;
-        let unbuilt = held
-            && (fd.region.as_ref().is_some_and(|r| r.0)
-                || self.role_structs.role_struct(Role::Recipe).is_none());
+        // A lender's place used as a value is read (decision 757); a generator needs recipes.
+        let read = held && fd.region.as_ref().is_some_and(|r| r.0);
+        let unbuilt = held && !read && self.role_structs.role_struct(Role::Recipe).is_none();
         let refused = unbuilt.then(|| {
             let name = fd.name.clone();
             self.fail(span, Unbuilt::GeneratorAsValue { name })
@@ -576,6 +576,9 @@ impl Infer<'_> {
             span,
         };
         let call = self.lend_args(&mut pre, lends, call);
+        if read {
+            return self.read_lent(pre, call);
+        }
         if held && self.role_structs.role_struct(Role::Recipe).is_some() {
             return self.recipe(pre, call);
         }

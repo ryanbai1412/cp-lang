@@ -7,7 +7,7 @@ mod ctx_frames;
 mod reads_two_ways;
 mod value_case;
 
-use super::place::{place_binding, place_last, InPlace};
+use super::place::{held_items, place_binding, place_last, InPlace};
 use super::*;
 use cpl_base::unbuilt::Unbuilt;
 use cpl_syntax::grammar::{BuiltinContext, Decorator};
@@ -471,7 +471,7 @@ impl<'a> Infer<'a> {
                 this.items_placed(&inner, body);
                 this.b.env.top_depth = depth;
             });
-            self.place_rest(named, at, inside, out);
+            self.place_rest(named, at, held_items(&items[k..k + held]), inside, out);
             k += held;
         }
     }

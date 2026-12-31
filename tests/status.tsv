@@ -4554,8 +4554,15 @@ core-05/lends-mut-place.cp	run	canonical	pass
 core-05/lends-mut-place.cp	run	cpp	pass	
 core-05/lends-mut-place.cp	run	engine	pass	
 core-05/lends-mut-place.cp	run	interp	pass	
-core-05/lends-mut-result-bound-with-mut-writes-the-place.cp	check	next	unbuilt	check: program:9:9: slice: a `mut` place
-core-05/lends-mut-result-read-without-mut.cp	check	next	unbuilt	check: program:9:9: slice: `at` yields or lends, and is used other than in a `for` or as the target of an assignment
+core-05/lends-mut-result-bound-with-mut-writes-the-place.cp	check	next	pass	
+core-05/lends-mut-result-bound-with-mut-writes-the-place.cp	run	canonical	pass	
+core-05/lends-mut-result-bound-with-mut-writes-the-place.cp	run	engine	pass	
+core-05/lends-mut-result-bound-with-mut-writes-the-place.cp	run	interp	pass	
+core-05/lends-mut-result-read-into-a-var-is-a-copy.cp	check	next	pass	
+core-05/lends-mut-result-read-into-a-var-is-a-copy.cp	run	canonical	pass	
+core-05/lends-mut-result-read-into-a-var-is-a-copy.cp	run	engine	pass	
+core-05/lends-mut-result-read-into-a-var-is-a-copy.cp	run	interp	pass	
+core-05/lends-mut-result-read-without-mut.cp	check	next	pass	E0401: `x` is bound by `let` and cannot be assigned; declare it with `var`
 core-05/lends-mut-slice-is-a-mut-place.cp	check	next	unbuilt	check: program:19:1: slice: `window` yields or lends, and is used other than in a `for` or as the target of an assignment
 core-05/lends-named-source-only.cp	check	next	pass	E0603: `pick` would return `b`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
 core-05/lends-optional-projection.cp	check	next	pass	
@@ -4809,8 +4816,16 @@ core-05/mut-place-of-a-map-entry-at-top-level.cp	run	cpp	pass
 core-05/mut-place-of-a-map-entry-at-top-level.cp	run	engine	pass	
 core-05/mut-place-of-a-map-entry-at-top-level.cp	run	interp	pass	
 core-05/mut-place-source-not-read-while-lent.cp	check	next	pass	E0602: `a` is lent for writing to the cell this is in; it can't be read until that ends
-core-05/mut-relend-ends-at-last-use.cp	check	next	unbuilt	check: program:7:9: slice: a `mut` place
-core-05/mut-relend-freezes-the-original.cp	check	next	unbuilt	check: program:7:9: slice: a `mut` place
+core-05/mut-relend-ends-at-last-use.cp	check	next	pass	
+core-05/mut-relend-ends-at-last-use.cp	run	canonical	pass	
+core-05/mut-relend-ends-at-last-use.cp	run	engine	pass	
+core-05/mut-relend-ends-at-last-use.cp	run	interp	pass	
+core-05/mut-relend-freezes-the-original.cp	check	next	pass	E0602: `p` is used here, but `q` re-lends it `mut` and is used after; use `q` first
+core-05/mut-relend-in-a-fn-freezes-the-original.cp	check	next	pass	E0602: `p` is used here, but `q` re-lends it `mut` and is used after; use `q` first
+core-05/mut-relend-in-a-fn-writes-the-place.cp	check	next	pass	
+core-05/mut-relend-in-a-fn-writes-the-place.cp	run	canonical	pass	
+core-05/mut-relend-in-a-fn-writes-the-place.cp	run	engine	pass	
+core-05/mut-relend-in-a-fn-writes-the-place.cp	run	interp	pass	
 core-05/mut-self-method-of-an-element.cp	check	next	pass	
 core-05/mut-self-method-of-an-element.cp	run	canonical	pass	
 core-05/mut-self-method-of-an-element.cp	run	cpp	pass	

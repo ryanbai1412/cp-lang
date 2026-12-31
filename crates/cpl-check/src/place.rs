@@ -1,6 +1,7 @@
 //! Places: storage an expression names, and `let p = mut a[i]` bindings.
 
 use super::*;
+use cpl_syntax::tree::SyntaxNode;
 use cpl_syntax::visit;
 
 impl Infer<'_> {
@@ -160,7 +161,18 @@ pub(super) fn place_binding(s: &next::Stmt) -> Option<(String, next::Expr)> {
         return None;
     };
     let place = super::index::unparen(m.inner()?);
-    matches!(&place, next::Expr::Index(i) if i.indices().count() == 1).then(|| (name, place))
+    // `let p = mut c.at(i)`, the place a `lends mut` call lends, and `let q = mut p`, a `mut`
+    // re-lend of what `p` names, as well as a cell (decision 757).
+    let named = matches!(&place, next::Expr::Index(i) if i.indices().count() == 1)
+        || matches!(&place, next::Expr::Call(_) | next::Expr::Name(_));
+    named.then_some((name, place))
+}
+
+/// Top-level items a place binding holds, each with the item its spans count from.
+pub(super) fn held_items(items: &[(ItemId, next::Item)]) -> Vec<(Option<ItemId>, SyntaxNode)> {
+    (items.iter())
+        .map(|(i, s)| (Some(i.clone()), s.syntax().clone()))
+        .collect()
 }
 
 /// How many of `rest` a `let p = mut a[i]` lends its cell through: to the last that mentions `p`.
@@ -216,11 +228,13 @@ pub(super) struct Placing {
 
 impl Infer<'_> {
     /// `inside`, the statements after `let p = mut a[i]` through `p`'s last use, run while
-    /// `a`'s `IndexedMut` lends cell `i`, with `p` naming that cell (R05.3.4).
+    /// `a`'s `IndexedMut` lends cell `i`, with `p` naming that cell (R05.3.4); after
+    /// `let p = mut c.at(i)`, while the `lends mut` call lends its place (R05.3.7).
     pub(super) fn place_rest(
         &mut self,
         (n, place): (String, next::Expr),
         at: Span,
+        lent: Vec<(Option<ItemId>, SyntaxNode)>,
         inside: InPlace<'_>,
         out: &mut Vec<TStmt>,
     ) {
@@ -233,44 +247,94 @@ impl Infer<'_> {
                 let name = p.segments().next();
                 name
             });
-        let next::Expr::Index(ix) = super::index::unparen(place) else {
-            return;
-        };
-        let Ok((root, keys)) = self.hoist_indices(&ix, out) else {
-            return;
-        };
         let sym = self.b.env.syms.of(self.syms, &n);
         let item = self.b.item.clone();
         let top = (self.tops.top_keys.iter()).position(|(i, s, ..)| *i == item && Some(*s) == sym);
-        self.b.env.place.bound = true;
-        self.through_cell(
-            root,
-            keys,
-            at,
-            out,
-            Box::new(move |this, cell, body| {
-                this.b.env.place.bound = false;
-                let TK::Var(v) = cell.kind else {
+        if let next::Expr::Name(_) = super::index::unparen(place.clone()) {
+            return self.relend((n, place), binder, top, &lent, inside, out);
+        }
+        let named: super::cell::InCell<'_, Self> = Box::new(move |this, cell, body| {
+            this.b.env.place.bound = false;
+            let TK::Var(v) = cell.kind else {
+                return;
+            };
+            // At top level `p` is a top value (R02.10.3): its global is the cell's.
+            if let (Some(i), VarRef::Global(g)) = (top, v) {
+                this.tops.top_slots[i] = g;
+            }
+            // Diagnostics about the cell name `p`, not the lowering's temporary.
+            if let Some(row) = this.row_mut(v) {
+                row.name = n.clone();
+            }
+            if let Some(t) = &binder {
+                this.binds(v, t);
+            }
+            if let Some(id) = Self::bound_slot(v) {
+                this.scope().insert(n, id);
+            }
+            inside(this, body);
+        });
+        match super::index::unparen(place) {
+            next::Expr::Index(ix) => {
+                let Ok((root, keys)) = self.hoist_indices(&ix, out) else {
                     return;
                 };
-                // At top level `p` is a top value (R02.10.3): its global is the cell's.
-                if let (Some(i), VarRef::Global(g)) = (top, v) {
-                    this.tops.top_slots[i] = g;
-                }
-                // Diagnostics about the cell name `p`, not the lowering's temporary.
-                if let Some(row) = this.row_mut(v) {
-                    row.name = n.clone();
-                }
-                if let Some(t) = &binder {
-                    this.binds(v, t);
-                }
-                if let Some(id) = Self::bound_slot(v) {
-                    this.scope().insert(n, id);
-                }
-                inside(this, body);
-            }),
-        );
+                self.b.env.place.bound = true;
+                self.through_cell(root, keys, at, out, named);
+            }
+            call => {
+                let Ok(root) = self.lender_root(&call) else {
+                    return;
+                };
+                self.b.env.place.bound = true;
+                self.through_lender(root, at, out, named);
+            }
+        }
         self.b.env.place.bound = false;
+    }
+    /// `let q = mut p`: `q` names what `p` names, and `p` is lent to `q` until `q`'s last use
+    /// (R05.3.7): a statement before then that uses `p` is E0602.
+    fn relend(
+        &mut self,
+        (q, place): (String, next::Expr),
+        binder: Option<cpl_syntax::tree::SyntaxToken>,
+        top: Option<usize>,
+        later: &[(Option<ItemId>, SyntaxNode)],
+        inside: InPlace<'_>,
+        out: &mut Vec<TStmt>,
+    ) {
+        let p = place.syntax().text().to_string();
+        let found = self
+            .lookup(&p)
+            .and_then(|(v, _)| Some((v, Self::bound_slot(v)?)));
+        let Some((v, id)) = found else {
+            self.expr(&place, None);
+            return inside(self, out);
+        };
+        if let (Some(i), VarRef::Global(g)) = (top, v) {
+            self.tops.top_slots[i] = g;
+        }
+        if let Some(t) = &binder {
+            self.binds(v, t);
+        }
+        self.scope().insert(q.clone(), id);
+        let held = (later.iter())
+            .rposition(|(_, s)| visit::mentions_any(s, &[&q]))
+            .map_or(0, |k| k + 1);
+        let used = (later[..held].iter()).find(|(_, s)| visit::mentions_any(s, &[&p]));
+        if let Some((item, s)) = used {
+            let text = format!(
+                "`{p}` is used here, but `{q}` re-lends it `mut` and is used after; use `{q}` first"
+            );
+            let code = cpl_diag::codes::USED_WHILE_LENT;
+            // A top-level statement is its own item, which its span counts from.
+            let was = item.clone().map(|i| std::mem::replace(&mut self.b.item, i));
+            self.err(s.span(), Msg::verdict(code, text));
+            if let Some(was) = was {
+                self.b.item = was;
+            }
+        }
+        inside(self, out);
     }
     /// `s`, a `let p = mut a[i]` naming `named`, then the entries `lent` its lend holds;
     /// `later` the rest of the block.
@@ -303,7 +367,8 @@ impl Infer<'_> {
             this.b.env.place.after = was;
             body.push(TStmt::Expr(v));
         });
-        self.place_rest(named, span, inside, out);
+        let lent = lent.iter().map(|e| (None, e.syntax().clone())).collect();
+        self.place_rest(named, span, lent, inside, out);
         let outer = std::mem::replace(&mut self.b.env.place.handing, held);
         self.declare_handed(outer, decl_at, span, out);
     }

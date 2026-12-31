@@ -299,7 +299,10 @@ lent-shape copies of 3b.1 (`FuncKey::Lent`, `lent_copy`), `lent_slot`, and the l
 (section 3c); 7 rows misplace E0602 at the loop header (fixed by step 6 reporting at the access);
 2 rule ids lack cases (`05.2.4`, `05.11.2`); 2 WIP branches of one commit each.
 
-Today vs this design, per step: kinds by right side (757) unbuilt for `mut` lend bindings;
+Today vs this design, per step: kinds by right side (757) built in the checker's place
+bindings (`let p = mut a[i]`, `let p = mut c.at(i)`, a `mut` re-lend `let q = mut p` that
+freezes `p` through `q`'s last use, E0602) and a scalar read of a `lends mut` result, except a
+storage-holding `let x = c.at(i)`, still refused as unbuilt (a read lend held to `x`'s last use);
 last-use capture moves (759) reversed by 768 (closures use variables in place, so a capture's
 sources include the variable); order-free storage (760) built in `keep`, where storage dies with
 its block; library top-level `var` (761) built as E0611; legality on

@@ -146,6 +146,56 @@ impl Infer<'_> {
         let text = "this call does not lend a place, so it cannot be assigned or lent `mut`";
         Err(self.fail(span, Msg::verdict(code, text)))
     }
+    /// Lender call `call` used as a value, after `pre`: the place it lends, read while it is
+    /// lent into a temporary (decision 757: without `mut`, `c.at(i)` is read).
+    pub(super) fn read_lent(&mut self, mut pre: Vec<TStmt>, call: TExpr) -> TExpr {
+        let span = call.span;
+        let lender = |f: &FnRef| {
+            let sub = Subst {
+                tys: &f.targs,
+                sets: &f.sets,
+            };
+            (self.items.f(f.decl).region.as_ref()).map(|(_, elem)| sub.ty(elem))
+        };
+        let elem = if let TK::Call { f, .. } = &call.kind {
+            lender(f)
+        } else {
+            None
+        };
+        let Some(elem) = elem else {
+            return Self::error_said(span, self.unsaid(span));
+        };
+        // A place that holds storage is read as a lend held through the binding's last use,
+        // which is not built: only a scalar is read into a temporary, so nothing is copied.
+        if !scalar(&elem) {
+            let TK::Call { f, .. } = &call.kind else {
+                return Self::error_said(span, self.unsaid(span));
+            };
+            let name = self.items.f(f.decl).name.clone();
+            return Self::error_said(span, self.fail(span, Unbuilt::GeneratorAsValue { name }));
+        }
+        let tmp = self.temp("$read", elem.clone());
+        let read = TExpr {
+            kind: TK::Var(tmp),
+            ty: elem.clone(),
+            span,
+        };
+        let unset = TExpr {
+            kind: TK::Unset,
+            ty: elem,
+            span,
+        };
+        pre.push(TStmt::Let(tmp, unset));
+        let into = read.clone();
+        let assign: InCell<'_, Self> =
+            Box::new(move |_, lent, out| out.push(TStmt::Assign(into, lent)));
+        self.through_lender(call, span, &mut pre, assign);
+        TExpr {
+            kind: TK::Block(pre, Some(Box::new(read.clone()))),
+            ty: read.ty.clone(),
+            span,
+        }
+    }
     /// Runs `inner` on the place lender call `call` lends, inside the region it opens.
     pub(super) fn through_lender(
         &mut self,
@@ -210,4 +260,22 @@ pub(super) fn lent_index(a: &super::call::CallArg) -> Option<(next::Expr, bool, 
     let place = matches!(inner, next::Expr::Index(_) | next::Expr::Call(_))
         || super::cell::cell_path(&inner).is_some_and(|(ix, _)| ix.indices().next().is_some());
     place.then_some((inner, marked, unwraps))
+}
+
+/// Whether `t` is a scalar: a number, `Bool`, `Char` or `()`, which holds no storage.
+fn scalar(t: &Ty) -> bool {
+    matches!(
+        t,
+        Ty::Int
+            | Ty::Range(..)
+            | Ty::RangeOf(_)
+            | Ty::AnyRange(_)
+            | Ty::RangeTo(..)
+            | Ty::Bool
+            | Ty::Char
+            | Ty::U64
+            | Ty::I128
+            | Ty::F64
+            | Ty::Unit
+    )
 }
