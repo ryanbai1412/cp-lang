@@ -44,7 +44,7 @@ for (const { query, pages, kind } of queries.values()) {
   if (rank === 0) s.top1++;
   if (rank >= 0 && rank < 3) s.top3++;
   if (rank >= 0) s.top5++;
-  else misses.push({ kind, query, want: [...pages], got: ranked });
+  if (rank !== 0) misses.push({ kind, query, rank, want: [...pages], got: ranked });
 }
 for (const [kind, s] of Object.entries(scores)) {
   const pct = (n) => `${((100 * n) / s.queries).toFixed(1)}%`;
@@ -71,6 +71,6 @@ for (const [kind, f] of Object.entries(FLOOR)) {
 const report = process.env.SEARCH_MISSES;
 if (report) writeFileSync(report, JSON.stringify(misses, null, 1));
 if (low) {
-  for (const m of misses.slice(0, 20)) console.error(`  ${m.kind} ${JSON.stringify(m.query)}: want ${m.want[0]}, got ${m.got.join(' ') || 'nothing'}`);
+  for (const m of misses.toSorted((a, b) => (b.rank < 0) - (a.rank < 0)).slice(0, 20)) console.error(`  ${m.kind} ${JSON.stringify(m.query)} (rank ${m.rank}): want ${m.want[0]}, got ${m.got.join(' ') || 'nothing'}`);
   process.exit(1);
 }
