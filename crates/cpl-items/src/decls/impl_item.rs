@@ -127,26 +127,29 @@ pub(super) struct HeadSaid {
 /// Trait ref `r` with the associated types an impl writes, or the trait's defaults, as its last
 /// arguments: `type Arc = A` (R08.1.9).
 pub(super) fn assoc_args(
-    d: &Decls,
+    sc: SigCx,
     cx: &mut TyCx,
-    form: &ImplForm,
+    (form, prior): (&ImplForm, usize),
     for_: &Ty,
     mut r: TraitRef,
     said: &mut HeadSaid,
 ) -> TraitRef {
     let item = &cx.item.clone();
     let start = item.at(Span::new(form.span.start, form.span.start));
-    let assoc = d.traits[r.tr].assoc.clone();
-    let n = d.traits[r.tr].defaults.len() - assoc.len();
+    let t = sc.items.t(r.tr);
+    let (assoc, n) = (&t.assoc, t.defaults.len() - t.assoc.len());
     if r.args.len() >= n {
         r.args.truncate(n);
         for (k, a) in assoc.iter().enumerate() {
-            let written = form.assoc.iter().find(|(name, ..)| d.text(*name) == a);
+            let written = form
+                .assoc
+                .iter()
+                .find(|(name, ..)| sc.syms.text(*name) == a);
             said.assoc_at
                 .push(written.map_or(start.clone(), |(_, sp, _)| {
                     item.at(Span::new(sp.start, sp.start))
                 }));
-            let default = d.traits[r.tr].defaults[n + k].clone();
+            let default = t.defaults[n + k].clone();
             match (written, default) {
                 (Some((.., t)), default) => {
                     if let (Some((_, sp, _)), Some(_)) = (written, default) {
@@ -167,9 +170,8 @@ pub(super) fn assoc_args(
                     );
                 }
                 (None, None) => {
-                    let tname = &d.traits[r.tr].name;
-                    let k = (d.misdeclared.iter().filter(|m| m.0.item == *item).count())
-                        + said.missing.len();
+                    let tname = &t.name;
+                    let k = prior + said.missing.len();
                     said.missing.push(format!(
                         "`impl {tname}` does not say its associated type `{a}` (R08.1.9)"
                     ));
@@ -183,7 +185,7 @@ pub(super) fn assoc_args(
 
 /// The bounds an impl's fns assume: the impl's own, and more.
 pub(super) fn impl_fn_bounds(
-    d: &Decls,
+    sc: SigCx,
     ibounds: &[(usize, TraitRef)],
     ranges: [Option<usize>; 2],
     for_: &Ty,
@@ -192,7 +194,8 @@ pub(super) fn impl_fn_bounds(
     // meets `Domain` and `Ordered`; the impl itself is not bound by them.
     let mut fn_bounds = ibounds.to_vec();
     for i in ranges.into_iter().flatten() {
-        for tr in [d.roles.domain, d.roles.order].into_iter().flatten() {
+        let roles = [Role::Positions, Role::Order].map(|r| sc.roles.role_trait(r));
+        for tr in roles.into_iter().flatten() {
             let r = TraitRef {
                 tr,
                 args: Vec::new(),
@@ -205,7 +208,7 @@ pub(super) fn impl_fn_bounds(
     // bounds that parameter by the trait itself (R08.1.13).
     if let Ty::Struct(s, args, sets) = &for_ {
         let sub = Subst { tys: args, sets };
-        for (j, r) in &d.structs[*s].bounds {
+        for (j, r) in &sc.items.s(*s).bounds {
             if let Some(Ty::Param(i)) = args.get(*j) {
                 let args = r.args.iter().map(|t| sub.ty(t)).collect();
                 if !fn_bounds.iter().any(|(p, t)| p == i && t.tr == r.tr) {
@@ -219,7 +222,7 @@ pub(super) fn impl_fn_bounds(
 
 /// Each trait an impl's bounds name, with the parameter it bounds, for its hidden parameters.
 pub(super) fn bound_heads(
-    d: &Decls,
+    sc: SigCx,
     syms: &dyn crate::sym::SymLookup,
     names: &dyn Fn(Sym) -> Option<Named>,
     form: &ImplForm,
@@ -228,7 +231,7 @@ pub(super) fn bound_heads(
     for b in &form.bounds {
         if let Some((n, k)) = bound_trait(syms, &b.tr) {
             if let Some(Named::Trait(t)) = names(n) {
-                super::bounds::push_heads(d.cx(), &mut heads, b.param, t, k);
+                super::bounds::push_heads(sc, &mut heads, b.param, t, k);
             }
         }
     }

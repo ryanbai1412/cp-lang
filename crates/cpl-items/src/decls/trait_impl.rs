@@ -96,7 +96,8 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
     let view = d.views[mid.0].clone();
     let names = |n: Sym| view.get(&n).copied();
     let mut io = d.item_out(item);
-    let built = impl_head(d, &mut io, mid, item, form, tr);
+    let prior = d.misdeclared.iter().filter(|m| m.0.item == *item).count();
+    let built = impl_head(d.cx(), &mut io, (mid, item, prior), form, tr);
     let made = io.into_made();
     d.absorb_item(item, made);
     let ImplHead {
@@ -393,30 +394,31 @@ fn keep_broken(d: &mut Decls, mid: ModId, item: &ItemId, for_: &Ty, form: &ImplF
 /// An impl's head, read from the scope only: its parameters, type and trait, the associated
 /// types it says, and its own and its fns' bounds (items.md 7(n)). `Err` is the E0501 of a
 /// misplaced `_..=_`.
+/// An impl's head, read from its form and other items' rows only: `prior` counts the item's
+/// misdeclarations said before it, so its own number after them.
 fn impl_head(
-    d: &Decls,
+    sc: SigCx,
     io: &mut ItemOut,
-    mid: ModId,
-    item: &ItemId,
+    (mid, item, prior): (ModId, &ItemId, usize),
     form: &ImplForm,
     tr: &TyForm,
 ) -> Result<ImplHead, (SourceId, String)> {
-    let view = d.views[mid.0].clone();
+    let view = sc.scope.view(mid);
     let names = |n: Sym| view.get(&n).copied();
-    let home = form.trait_home.map(|m| d.views[m.0].clone());
+    let home = form.trait_home.map(|m| sc.scope.view(m));
     let home_names = |n: Sym| home.as_ref().and_then(|v| v.get(&n).copied());
-    let named = d.type_names(mid);
-    let mut generics = impl_generics(d.cx(), &mut io.syms, &view, &named, form, tr);
-    let heads = bound_heads(d, &io.syms, &names, form);
-    let hidden = hidden_params(d.cx(), &mut io.syms, &heads, &mut generics);
+    let named = sc.type_names(mid);
+    let mut generics = impl_generics(sc, &mut io.syms, &view, &named, form, tr);
+    let heads = bound_heads(sc, &io.syms, &names, form);
+    let hidden = hidden_params(sc, &mut io.syms, &heads, &mut generics);
     let (range_param, arg_range) = range_params(&mut io.syms, form, tr, item, &mut generics)?;
-    let doms = d.cx().scope.doms(mid);
+    let doms = sc.scope.doms(mid);
     let mut said = HeadSaid::default();
     let seen = std::cell::RefCell::new(Vec::new());
     let mut cx = TyCx {
         axes: None,
         names: &*view,
-        env: d,
+        env: sc.tables,
         syms: &io.syms,
         item: item.clone(),
         generics: &generics,
@@ -446,12 +448,12 @@ fn impl_head(
         false => trait_ref(&mut cx, tr, &mut said.errors),
     };
     cx.any_range = None;
-    let tref = tref.map(|r| d.with_defaults(r, &for_));
+    let tref = tref.map(|r| super::members::with_defaults(sc.items, r, &for_));
     let start = item.at(Span::new(form.span.start, form.span.start));
-    let tref = tref.map(|r| assoc_args(d, &mut cx, form, &for_, r, &mut said));
+    let tref = tref.map(|r| assoc_args(sc, &mut cx, (form, prior), &for_, r, &mut said));
     let (ibounds, implied, ifields) =
-        super::bounds::impl_bounds(d, &mut cx, form, &generics, &hidden, &mut said.errors);
-    let fn_bounds = impl_fn_bounds(d, &ibounds, [range_param, arg_range], &for_);
+        super::bounds::impl_bounds(sc, &mut cx, form, &generics, &hidden, &mut said.errors);
+    let fn_bounds = impl_fn_bounds(sc, &ibounds, [range_param, arg_range], &for_);
     let n_sets = cx.next_set.unwrap_or(0);
     Ok(ImplHead {
         generics,

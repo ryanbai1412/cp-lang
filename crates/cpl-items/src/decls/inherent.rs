@@ -60,7 +60,7 @@ fn inherent_impl(
         .generic_args()
         .map(|a| a.args().collect())
         .unwrap_or_default();
-    let named = d.type_names(mid);
+    let named = d.cx().type_names(mid);
     let mut generics = Vec::new();
     for a in &args {
         match a {
@@ -131,7 +131,7 @@ fn shaped_impl(
     mut out: InherentOut,
 ) -> InherentOut {
     out.shaped = true;
-    let named = d.type_names(mid);
+    let named = d.cx().type_names(mid);
     let mut generics = Vec::new();
     if let TyForm::Written(target) = &form.self_ty {
         unnamed(target, &named, &mut io.syms, &mut generics);

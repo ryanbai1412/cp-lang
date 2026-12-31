@@ -218,7 +218,7 @@ fn unparam(cx: &mut TyCx, b: &forms::BoundForm, errors: &mut Vec<Msg>) {
 /// An impl's written bounds: each it states, what each says of associated types, and its
 /// `where fields(T): Tr` bounds, which each of its methods takes on.
 pub(super) fn impl_bounds(
-    d: &Decls,
+    sc: SigCx,
     cx: &mut TyCx,
     form: &forms::ImplForm,
     generics: &[Sym],
@@ -241,7 +241,7 @@ pub(super) fn impl_bounds(
         if let Some(r) = trait_ref(cx, &b.tr, errors) {
             let j = nth.entry(b.param.0).or_insert(0);
             *j += bound_ref(
-                d.cx(),
+                sc,
                 r,
                 i,
                 (b.param, *j),

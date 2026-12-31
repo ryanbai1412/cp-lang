@@ -234,12 +234,12 @@ pub(super) fn input_bound(t: &Type, values: &[TopValue], syms: &Syms) -> Option<
     }
 }
 
-impl Decls {
+impl super::build::SigCx<'_> {
     /// Whether a single capital an impl header writes in module `m` names a type there, an
     /// item or a top-level domain, rather than declaring a parameter (R02.10.4): under
     /// `domain V`, `impl Next<V> for Chain` is for that domain.
     pub(super) fn type_names(&self, m: ModId) -> impl Fn(Sym) -> bool + 'static {
-        let (view, doms) = (self.views[m.0].clone(), self.cx().scope.doms(m));
+        let (view, doms) = (self.scope.view(m), self.scope.doms(m));
         move |n| view.get(&n).is_some() || doms.contains_key(&n)
     }
 }
