@@ -38,7 +38,8 @@ impl Infer<'_> {
     /// Meets each bound whose type is known by now; `last` drops those never known.
     /// A trait's default fn's body takes each defaulted associated type as its default
     /// (R08.1.9): `fn cut(self) -> Self.Cut = Wrap(self)` under `type Cut = Wrap<Self, T>`.
-    pub(super) fn assumed_defaults(&self, f: &decls::FnDecl) -> Option<Vec<Ty>> {
+    /// Each fn type keeps its set parameter as it is.
+    pub(super) fn assumed_defaults(&self, f: &decls::FnDecl) -> Option<(Vec<Ty>, Vec<SetTy>)> {
         let Some(Owner::Trait(t)) = f.owner else {
             return None;
         };
@@ -57,7 +58,7 @@ impl Infer<'_> {
                 any = true;
             }
         }
-        any.then_some(tys)
+        any.then(|| (tys, (0..f.n_sets).map(SetTy::Param).collect()))
     }
     pub(super) fn solve(&mut self) {
         // A bound met again in one solve holds only as decls' search of impls finds it, which

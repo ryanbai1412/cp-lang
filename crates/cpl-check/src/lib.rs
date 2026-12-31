@@ -1477,7 +1477,7 @@ impl<'a> Infer<'a> {
         }
         let assumed = self.assumed_defaults(f);
         let assume = |t: &Ty| match &assumed {
-            Some(tys) => Subst { tys, sets: &[] }.ty(t),
+            Some((tys, sets)) => Subst { tys, sets }.ty(t),
             None => t.clone(),
         };
         for p in &f.params {

@@ -1274,6 +1274,7 @@ core-08/an-omitted-default-takes-int-for-its-open-param.cp	50	3	50
 core-08/assoc-bound-met-by-a-type-with-its-own-assoc-type.cp	30	1	30
 core-08/assoc-bound-met-through-a-supertrait-bound.cp	31	1	31
 core-08/assoc-default-bound-met-through-its-default.cp	30	1	30
+core-08/assoc-default-keeps-a-lambda-param.cp	35	2	35
 core-08/assoc-default-names-trait-param.cp	35	3	35
 core-08/assoc-default-reaches-a-yields-body.cp	41	2	41
 core-08/assoc-names-an-impl-param-from-the-trait-arg.cp	39	2	39
