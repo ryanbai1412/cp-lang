@@ -274,10 +274,29 @@ fn callees(f: &cpl_ir::ir::Func<Ty>, out: &mut BTreeSet<FnId>) {
         }
         held(Part::Ty(&e.ty), out);
     });
+    walks(&f.body, out);
     let (mut tys, mut sets) = (Vec::new(), Vec::new());
     cpl_ir::ir::visit_types(f, &mut |t| tys.push(t), &mut |s| sets.push(s));
     tys.into_iter().for_each(|t| held(Part::Ty(t), out));
     sets.into_iter().for_each(|s| held(Part::Set(s), out));
+}
+
+/// The declared fns a `for` in `ss` walks: a generator's body is reached, not called.
+fn walks(ss: &[cpl_ir::ir::Stmt<Ty>], out: &mut BTreeSet<FnId>) {
+    use cpl_ir::ir::Stmt;
+    for s in ss {
+        if let Stmt::Region { target, body, .. } = s {
+            if let Target::Fn(r) = target {
+                out.insert(r.decl);
+            }
+            walks(body, out);
+        } else if let Stmt::If(_, x, y) | Stmt::Loop(x, y, _) = s {
+            walks(x, out);
+            walks(y, out);
+        } else if let Stmt::Switch(_, arms) = s {
+            arms.iter().for_each(|a| walks(a, out));
+        }
+    }
 }
 
 /// The declared fns a type or set holds as values, its closed sets' members too.
