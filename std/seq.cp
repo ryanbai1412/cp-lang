@@ -382,7 +382,7 @@ fn sort_cmp<S: IndexedMut<D, T>, D: Domain, T>(mut self: S, before: (T, T) -> Bo
     // Sorts positions, then moves each element along its permutation cycle: no element is copied.
     let n = self.len
     let ks = self.keys
-    var to = stable_order(n, (i, j) => before(self[ks.nth(i)], self[ks.nth(j)]))
+    var to = stable_order(n, (i, j) => weak_before(before, self[ks.nth(i)], self[ks.nth(j)]))
     for s in 0..n:
         var cur = s
         while to[cur] >= 0:
@@ -420,6 +420,13 @@ pub fn sort<S: IndexedMut<D, T>, D: Domain, T, K: Ord>(mut self: S; by: T -> len
             if next == s: break
             self.swap_idx(cur, next)
             cur = next
+
+/// `before(x, y)`, checked to be a strict weak order at this pair (decision 87): neither `x`
+/// before itself nor `x` and `y` each before the other.
+fn weak_before<T>(before: (T, T) -> Bool, x: T, y: T) -> Bool:
+    let b = before(x, y)
+    check_range(not before(x, x) and not (b and before(y, x)))
+    b
 
 /// The positions of `key` in stable order of their keys: one order for each key type, not
 /// for each call of `sort`.
