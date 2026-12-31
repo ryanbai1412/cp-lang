@@ -62,6 +62,38 @@ const until = async (done: () => boolean) => {
 };
 
 describe('LSP client', () => {
+  it('warms the run worker once, after diagnostics catch up to the first edit', async () => {
+    const warm = vi.fn();
+    vi.stubGlobal('fakeWarm', warm);
+    const { LspDoc } = await import('./lsp');
+    let text = 'print(1)';
+    const doc = new LspDoc(() => text);
+    await doc.request('textDocument/hover', {});
+    text = 'prnt(1)';
+    doc.sync();
+    await until(() => workers[0].log().includes('textDocument/didChange'));
+    const publish = (version: number) =>
+      workers[0].push({ method: 'textDocument/publishDiagnostics', params: { uri: doc.uri, version, diagnostics: [] } });
+    publish(1);
+    await settle();
+    expect(warm).not.toHaveBeenCalled();
+    publish(2);
+    publish(2);
+    await settle();
+    expect(warm).toHaveBeenCalledTimes(1);
+  });
+
+  it('runs on demand even when the language worker has not published diagnostics', async () => {
+    const { LspDoc } = await import('./lsp');
+    const { run } = await import('./cpl');
+    const source = 'print(1)';
+    const doc = new LspDoc(() => source);
+    await doc.request('textDocument/hover', {});
+    const result = { kind: 'ran', status: 'exit', exitCode: 0, stdout: '1\n' };
+    vi.stubGlobal('fakeRun', () => ({ result: Promise.resolve(result), cancel: vi.fn() }));
+    expect(await run(source)).toEqual(result);
+  });
+
   it('initializes the server once, then opens a document before its first request', async () => {
     const { LspDoc } = await import('./lsp');
     const doc = new LspDoc(() => 'let x = 1');

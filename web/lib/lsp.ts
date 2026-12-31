@@ -1,6 +1,6 @@
 'use client';
 
-import { compilerIs, spawnLanguage, type Failed, type LanguageWorker, type LspDiagnostic } from './cpl';
+import { compilerIs, spawnLanguage, warmRunner, type Failed, type LanguageWorker, type LspDiagnostic } from './cpl';
 
 // The page's client of the language server in the language worker (editor web.md 3-5): every
 // editor is one document on it. Messages go out in order over the worker's queue; replies and
@@ -124,6 +124,8 @@ function panicked(w: LanguageWorker, message: string, failed: Failed | null, kin
   syncAll(w);
 }
 
+let warmed = false;
+
 function receive(m: Message) {
   if (m.id !== undefined && m.method === undefined) {
     waiting.get(m.id)?.(m);
@@ -132,6 +134,11 @@ function receive(m: Message) {
     const p = m.params as { uri: string; version?: number; diagnostics: LspDiagnostic[] };
     const d = docs.get(p.uri);
     if (d?.show) place(d, p.version, p.diagnostics);
+    // Don't have two workers check std while the first edit is waiting for diagnostics.
+    if (!warmed && d && (p.version === undefined || p.version === d.version)) {
+      warmed = true;
+      warmRunner();
+    }
   }
 }
 

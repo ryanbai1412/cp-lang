@@ -72,7 +72,8 @@ Budgets: requirements `editor.keystroke-latency`, `editor.hover-latency`,
   between ticks.
 - **Run worker**: a second worker with its own instance, kept between runs and serving them
   one at a time, each as the next version of one document: a fresh instance checks std again
-  (about 2 s), a kept one runs in milliseconds. It starts warming beside the language worker.
+  (about 2 s), a kept one runs in milliseconds. Background warming starts after the first
+  current diagnostics so the two workers don't compete to check std. An explicit Run starts immediately.
   The language worker never runs programs; diagnostics stay live during a run.
   Cancel: `terminate()` the run worker; a fresh one starts warming at once.
   The page sends it `didOpen` with the source and then `cpl/run` with the input; it has its

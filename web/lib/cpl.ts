@@ -38,11 +38,15 @@ function loadShim(): Promise<Shim> {
   return shim;
 }
 
-/** A language worker; lsp.ts owns the one the page talks to. The run worker warms beside it. */
+/** A language worker; lsp.ts owns the one the page talks to. */
 export async function spawnLanguage(): Promise<LanguageWorker> {
   const s = await loadShim();
-  s.warm?.();
   return s.spawnLanguage();
+}
+
+/** Speculative only: Run itself never waits for diagnostics. */
+export function warmRunner() {
+  void shim?.then((s) => s.warm?.());
 }
 
 /** How long a run may take in the browser before it is stopped as a timeout (web.md 4). */
