@@ -330,3 +330,42 @@ impl Query for StructDefaultsOf {
         Ok(Shared(Arc::new(got.map(|(tys, _)| tys))))
     }
 }
+
+/// `struct_head((scope, s))`: what struct `s`'s uses read before its fields are converted:
+/// its parameters, owned domains, variants and field names (items.md 7a (l) 2a). A program
+/// module's struct's is read from its item's syntax; std's, and a record's, from its row.
+pub(crate) struct StructHeadOf;
+impl Query for StructHeadOf {
+    type Key = (Scope, cpl_ty::ty::StructId);
+    type Value = Shared<Option<cpl_items::sig::StructHead>>;
+    const NAME: &'static str = "struct_head";
+    const STAGE: Topic = Topic::Decls;
+    fn compute(db: &Computing<Self>, (scope, s): &Self::Key) -> Result<Self::Value, DbError> {
+        let row = |scope: &Scope, item: &ItemId| -> Result<_, DbError> {
+            let sig = db.get::<SignatureOf>(&(scope.clone(), item.clone()))?.0;
+            let row = sig.structs.iter().find(|(x, _, _)| x == s);
+            Ok(Shared(Arc::new(
+                row.map(|(_, r, _)| cpl_items::sig::StructHead::of_row(r)),
+            )))
+        };
+        if let Some(item) = db.get::<RowOwnersOf>(&Scope::Std)?.0.of_struct(*s) {
+            return row(&Scope::Std, item);
+        }
+        if let Scope::Program(root) = scope {
+            let l = crate::front::load(db, root);
+            let std = db.get::<StdIndexed>(&())?.names;
+            let salt = db.input::<crate::front::StdKeysSalt>(&())?.unwrap_or(0);
+            for module in l.modules.iter().filter(|m| !std.contains(&m.name)) {
+                let read = cpl_items::decls::read::read_module(module);
+                let heads = cpl_items::sig::struct_heads(&read, salt);
+                if let Some((_, h)) = heads.into_iter().find(|(x, _)| x == s) {
+                    return Ok(Shared(Arc::new(Some(h))));
+                }
+            }
+        }
+        match db.get::<RowOwnersOf>(scope)?.0.of_struct(*s) {
+            Some(item) => row(scope, item),
+            None => Ok(Shared(Arc::new(None))),
+        }
+    }
+}

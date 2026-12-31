@@ -1,21 +1,6 @@
 //! `struct_head(s)` made from its item's syntax equals the struct collection made.
 use cpl_items::sig::{struct_heads, StructHead};
 
-/// What `d`'s row for `s` says of its head.
-fn row_head(d: &cpl_items::decls::Decls, s: cpl_ty::ty::StructId) -> StructHead {
-    let r = &d.structs[s];
-    StructHead {
-        name: r.name.clone(),
-        generics: r.generics.clone(),
-        value_params: r.value_params.clone(),
-        record: r.record,
-        word: r.word.clone(),
-        owned: r.owned.clone(),
-        variants: r.variants.clone(),
-        values: r.values.clone(),
-    }
-}
-
 #[test]
 fn std_struct_heads_are_its_rows() {
     let db = crate::tests::warm();
@@ -28,7 +13,7 @@ fn std_struct_heads_are_its_rows() {
     for r in &reads {
         for (s, h) in struct_heads(r, 0) {
             n += 1;
-            let row = ids.contains(&s).then(|| row_head(d, s));
+            let row = ids.contains(&s).then(|| StructHead::of_row(&d.structs[s]));
             if row.as_ref() != Some(&h) {
                 wrong.push(format!("{}: {:?} vs {:?}", h.name, row, h));
             }

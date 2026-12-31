@@ -9,8 +9,8 @@ use cpl_base::log::{Topic, Val};
 use cpl_base::show::{Names, Show, Shown};
 use cpl_db::db::{Computing, DbError, Query};
 use cpl_items::decls::{
-    owned_params, AliasId, ConstId, Decls, FnDecl, FnFacts, ModId, Role, RowOwners, Signature,
-    StructDecl, StructFacts, TraitDecl, TraitFacts,
+    AliasId, ConstId, Decls, FnDecl, FnFacts, ModId, Role, RowOwners, Signature, StructDecl,
+    StructFacts, TraitDecl, TraitFacts,
 };
 use cpl_items::sym::Sym;
 use cpl_items::views;
@@ -125,17 +125,11 @@ reads! { d;
     MarkSearchesMarkedFromOp(a0: StructId) => <Decls as views::MarkSearches>::marked_from_op(d, *a0).to_vec();
     MarkSearchesTraces(a0: FnId) => <Decls as views::MarkSearches>::traces(d, *a0);
     MarkSearchesPatternOf(a0: StructId) => <Decls as views::MarkSearches>::pattern_of(d, *a0);
-    ShapesValueParams(a0: StructId) => <Decls as views::Shapes>::value_params(d, *a0);
-    ShapesNParams(a0: StructId) => <Decls as views::Shapes>::n_params(d, *a0);
-    ShapesOwnedParams(a0: StructId) => <Decls as views::Shapes>::owned_params(d, *a0);
     ShapesByArity(a0: StructId, a1: usize) => <Decls as views::Shapes>::by_arity(d, *a0, *a1);
     ShapesTuple(a0: usize) => <Decls as views::Shapes>::tuple(d, *a0);
     ShapesRecord(a0: Vec<Sym>) => <Decls as views::Shapes>::record(d, a0);
     ShapesRecordFields(a0: StructId) => <Decls as views::Shapes>::record_fields(d, *a0);
-    ShapesFieldNames(a0: StructId) => <Decls as views::Shapes>::field_names(d, *a0);
     ShapesMember(a0: Sym) => <Decls as views::Shapes>::member(d, *a0);
-    ShapesVariant(a0: StructId, a1: Sym) => <Decls as views::Shapes>::variant(d, *a0, *a1);
-    ShapesVariants(a0: StructId) => <Decls as views::Shapes>::variants(d, *a0);
     MethodsMethodsNamed(a0: Sym) => <Decls as views::Methods>::methods_named(d, *a0).to_vec();
     MethodsMethodNames() => <Decls as views::Methods>::method_names(d);
     MethodsShaped(a0: StructId, a1: Sym) => <Decls as views::Methods>::shaped(d, *a0, *a1).to_vec();
@@ -396,18 +390,7 @@ fn fn_read(rows: &SigRows, r: &Read) -> Result<Option<Got>, DbError> {
 
 /// A struct's read its signature answers, if it is one.
 fn struct_read(rows: &SigRows, r: &Read) -> Result<Option<Got>, DbError> {
-    Ok(if let Read::ShapesValueParams(s) = r {
-        rows.of_struct(*s, &|d, _| got(d.value_params.clone()))?
-    } else if let Read::ShapesNParams(s) = r {
-        rows.of_struct(*s, &|d, _| got(d.generics.len()))?
-    } else if let Read::ShapesOwnedParams(s) = r {
-        rows.of_struct(*s, &|d, _| {
-            let owned = owned_params(d)
-                .into_iter()
-                .map(|(i, n, t)| (i, n.to_string(), t));
-            got(owned.collect::<Vec<_>>())
-        })?
-    } else if let Read::ShapesByArity(s, n) = r {
+    Ok(if let Read::ShapesByArity(s, n) = r {
         rows.of_struct(*s, &|_, x| got(x.by_arity(*s, *n)))?
     } else if let Read::ItemErrorsStructErrors(s) = r {
         rows.of_struct(*s, &|_, x| got(x.errors.clone()))?
@@ -533,15 +516,9 @@ mod tests {
         ];
         let reads = (d.fns.ids().flat_map(|f| fn_reads.map(|r| r(f))))
             .chain(d.structs.ids().flat_map(|s| {
-                [
-                    Read::ItemsS(s),
-                    Read::ItemErrorsStructErrors(s),
-                    Read::ShapesValueParams(s),
-                    Read::ShapesNParams(s),
-                    Read::ShapesOwnedParams(s),
-                ]
-                .into_iter()
-                .chain((0..4).map(move |n| Read::ShapesByArity(s, n)))
+                [Read::ItemsS(s), Read::ItemErrorsStructErrors(s)]
+                    .into_iter()
+                    .chain((0..4).map(move |n| Read::ShapesByArity(s, n)))
             }))
             .chain(
                 d.traits

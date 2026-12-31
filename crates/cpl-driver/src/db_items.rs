@@ -164,6 +164,14 @@ impl<'a> DbItems<'a> {
             None => whole(self.whole()),
         }
     }
+    /// Struct `s`'s head, read alone.
+    fn head(&self, s: StructId) -> Option<Arc<cpl_items::sig::StructHead>> {
+        let got = self
+            .db
+            .get::<crate::front::answers::StructHeadOf>(&(self.scope.clone(), s));
+        let got = got.map(|h| Option::clone(&h.0).map(Arc::new));
+        crate::answered::answered(self.db, got)
+    }
     /// The domains decls declares, and the `domain C`s fns' results bind, with their names.
     pub fn domains(&self) -> Arc<DomKeysOf> {
         let got = self.db.get::<DomKeys>(&self.scope).map(|s| s.0);
@@ -605,13 +613,11 @@ impl views::Shapes for DbItems<'_> {
         crate::answered::answered(self.db, got)
     }
     fn value_params(&self, s: StructId) -> Vec<usize> {
-        self.read(Read::ShapesValueParams(s));
-        <Decls as views::Shapes>::value_params(self.whole(), s)
+        self.head(s)
+            .map_or_else(Vec::new, |h| h.value_params.clone())
     }
     fn n_params(&self, s: StructId) -> usize {
-        self.answer(Read::ShapesNParams(s), |w| {
-            <Decls as views::Shapes>::n_params(w, s)
-        })
+        self.head(s).map_or(0, |h| h.generics.len())
     }
     fn struct_defaults(&self, s: StructId) -> Option<Vec<Option<Ty>>> {
         let key = (self.scope.clone(), s);
@@ -619,8 +625,12 @@ impl views::Shapes for DbItems<'_> {
         crate::answered::answered(self.db, got.map(|d| Option::clone(&d.0)))
     }
     fn owned_params(&self, s: StructId) -> Vec<(usize, String, Ty)> {
-        self.read(Read::ShapesOwnedParams(s));
-        <Decls as views::Shapes>::owned_params(self.whole(), s)
+        let Some(h) = self.head(s) else {
+            return Vec::new();
+        };
+        (h.owned.iter())
+            .map(|(k, c, _)| (*k, h.generics[*k].clone(), c.clone()))
+            .collect()
     }
     fn by_arity(&self, s: StructId, n: usize) -> StructId {
         self.answer(Read::ShapesByArity(s, n), |w| {
@@ -643,9 +653,7 @@ impl views::Shapes for DbItems<'_> {
         })
     }
     fn field_names(&self, s: StructId) -> Vec<Sym> {
-        self.answer(Read::ShapesFieldNames(s), |w| {
-            <Decls as views::Shapes>::field_names(w, s)
-        })
+        self.head(s).map_or_else(Vec::new, |h| h.fields.clone())
     }
     fn member(&self, m: Sym) -> Option<StructId> {
         self.answer(Read::ShapesMember(m), |w| {
@@ -653,14 +661,11 @@ impl views::Shapes for DbItems<'_> {
         })
     }
     fn variant(&self, e: StructId, name: Sym) -> Option<usize> {
-        self.answer(Read::ShapesVariant(e, name), |w| {
-            <Decls as views::Shapes>::variant(w, e, name)
-        })
+        self.head(e)?.variants.iter().position(|(v, _)| *v == name)
     }
     fn variants(&self, e: StructId) -> Vec<Sym> {
-        self.answer(Read::ShapesVariants(e), |w| {
-            <Decls as views::Shapes>::variants(w, e)
-        })
+        self.head(e)
+            .map_or_else(Vec::new, |h| h.variants.iter().map(|(v, _)| *v).collect())
     }
 }
 

@@ -27,6 +27,26 @@ pub struct StructHead {
     pub variants: Vec<(Sym, StructId)>,
     /// An enum's variants' values, in order.
     pub values: Vec<i64>,
+    /// Its fields' names, in order.
+    pub fields: Vec<Sym>,
+}
+
+impl StructHead {
+    /// What row `r` says of its struct's head: a struct no item writes (a record) has only a
+    /// row until records are made by content (items.md 2c).
+    pub fn of_row(r: &crate::decls::StructDecl) -> StructHead {
+        StructHead {
+            name: r.name.clone(),
+            generics: r.generics.clone(),
+            value_params: r.value_params.clone(),
+            record: r.record,
+            word: r.word.clone(),
+            owned: r.owned.clone(),
+            variants: r.variants.clone(),
+            values: r.values.clone(),
+            fields: r.fields.iter().map(|(f, _)| *f).collect(),
+        }
+    }
 }
 
 /// Each struct module `read` declares, an enum's own before its variants', with its head.
@@ -107,6 +127,7 @@ fn head(syms: &Syms, item: &ItemId, sd: &StructForm) -> StructHead {
         owned,
         variants: Vec::new(),
         values: Vec::new(),
+        fields: sd.fields.iter().map(|f| f.name).collect(),
     }
 }
 
@@ -136,4 +157,11 @@ pub fn struct_forms(read: &ModuleRead, salt: u64) -> (Syms, Vec<(StructId, ItemI
         }
     }
     (syms, out)
+}
+
+impl cpl_base::show::Show for StructHead {
+    fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
+        out.field("name", cpl_base::log::Val::Text(self.name.clone()));
+        out.count("parameters", self.generics.len());
+    }
 }
