@@ -125,7 +125,8 @@ type Written<'a> = (
 );
 
 /// The core's generated declarations: each record shape's struct, each row bound's trait and
-/// each `without` form's trait (R02.5.2, R08.4.1), as forms of the core's first item `at`.
+/// each `without` form's trait (R02.5.2, R08.4.1), each its own item of the core named by its
+/// content (`(lo:, hi:)`), so its id is the same whatever else the program writes (items.md 2c).
 pub(super) fn record_forms(
     at: Option<&ItemId>,
     (shapes, rows, forms): Written<'_>,
@@ -135,12 +136,17 @@ pub(super) fn record_forms(
         return Vec::new();
     };
     let span = Span::new(0, 0);
-    let mut fs: Vec<Form> = (crate::records::structs(shapes, syms, span).into_iter())
-        .map(Form::Struct)
-        .collect();
-    fs.extend((crate::records::row_traits(rows, syms, span).into_iter()).map(Form::Trait));
-    fs.extend((crate::records::without_traits(forms, syms, span).into_iter()).map(Form::Trait));
-    fs.into_iter().map(|f| (at.clone(), f)).collect()
+    let structs = crate::records::structs(shapes, syms, span).into_iter();
+    let mut fs: Vec<(crate::sym::Sym, Form)> = structs.map(|s| (s.name, Form::Struct(s))).collect();
+    let traits = (crate::records::row_traits(rows, syms, span).into_iter())
+        .chain(crate::records::without_traits(forms, syms, span));
+    fs.extend(traits.map(|t| (t.name, Form::Trait(t))));
+    let item = |name: crate::sym::Sym| ItemId {
+        name: syms.text(name).into(),
+        nth: 0,
+        ..at.clone()
+    };
+    fs.into_iter().map(|(n, f)| (item(n), f)).collect()
 }
 
 /// What loading a library reads once, beside its items' signatures and its modules' answers.
