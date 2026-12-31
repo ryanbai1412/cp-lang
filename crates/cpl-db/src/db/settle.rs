@@ -26,6 +26,13 @@ pub(super) trait Member: cycle::Settled {
 }
 
 impl Db {
+    /// Derives the durability of a cycle's keys. They read each other, so it is a fixpoint:
+    /// from all durable, a key that read a non-durable answer or input outside the cycle
+    /// makes every reader of it not.
+    pub(super) fn derive_durable(&self, members: &[Box<dyn Member>]) {
+        while (members.iter()).fold(false, |changed, m| m.derive_durable(self) | changed) {}
+    }
+
     /// Answers a finished cycle's keys the same whichever was asked first: a key of a query
     /// with a `bottom` answer is recomputed from the others until none changes, and any other
     /// key is the cycle error. A cycle that reads a key under it meanwhile is not settled
@@ -74,9 +81,7 @@ impl Db {
         self.lock().stack().settles.pop();
         // A key another thread answered meanwhile is that thread's, settled or settling.
         members.retain(|m| m.seal(self));
-        // The keys read each other, so their durability is a fixpoint: from all durable, a key
-        // that read a non-durable answer or input outside the cycle makes every reader of it not.
-        while (members.iter()).fold(false, |changed, m| m.derive_durable(self) | changed) {}
+        self.derive_durable(&members);
         let cycle = Arc::new(cycle::Cycle(members));
         cycle.0.iter().for_each(|m| m.join(self, &cycle));
         let mut st = self.lock();

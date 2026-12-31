@@ -118,6 +118,14 @@ struct Memo<V> {
     cycle: Option<Arc<cycle::Cycle>>,
 }
 
+impl<V> Memo<V> {
+    /// Whether it is fresh with no walk of its reads: settled, durable, and verified since
+    /// `since`, the last durable change. Then it read no ordinary input.
+    fn durably_fresh(&self, since: u64) -> bool {
+        self.durable && self.provisional.is_none() && self.verified >= since
+    }
+}
+
 /// An answer to hold: its value, what it read, when verified and changed, and its cycle.
 type Stored<Q> = (Answer<Q>, Vec<Dep>, u64, u64, Option<(ThreadId, usize)>);
 
@@ -155,8 +163,9 @@ trait Table: Any + Send {
     fn as_any_mut(&mut self) -> &mut dyn Any;
     fn len(&self) -> usize;
     /// Drops the answers that read a key of `dead`, adding their keys to it under `me`;
-    /// whether it dropped any.
-    fn sweep(&mut self, me: TypeId, dead: &mut dep::Dead) -> bool;
+    /// whether it dropped any. `dead` holds only ordinary inputs and the answers above them,
+    /// so an answer durably fresh since `since` is kept with no look at its reads.
+    fn sweep(&mut self, me: TypeId, dead: &mut dep::Dead, since: u64) -> bool;
 }
 
 impl<K: Clone + Eq + Hash + Send + 'static, V: Clone + Send + 'static> Table
@@ -174,9 +183,9 @@ impl<K: Clone + Eq + Hash + Send + 'static, V: Clone + Send + 'static> Table
     fn len(&self) -> usize {
         HashMap::len(self)
     }
-    fn sweep(&mut self, me: TypeId, dead: &mut dep::Dead) -> bool {
+    fn sweep(&mut self, me: TypeId, dead: &mut dep::Dead, since: u64) -> bool {
         let gone: Vec<K> = (self.iter())
-            .filter(|(_, m)| m.deps.iter().any(|d| d.dead(dead)))
+            .filter(|(_, m)| !m.durably_fresh(since) && m.deps.iter().any(|d| d.dead(dead)))
             .map(|(k, _)| k.clone())
             .collect();
         for k in &gone {
@@ -540,7 +549,7 @@ impl Db {
             let durable_since = st.durable_changed;
             let held = match Self::table::<Q::Key, Answer<Q>>(&mut st, t) {
                 Ok(table) => (table.get_mut(key)).map(|m| {
-                    if m.durable && m.provisional.is_none() && m.verified >= durable_since {
+                    if m.durably_fresh(durable_since) {
                         m.verified = rev;
                     }
                     (
@@ -686,10 +695,13 @@ impl Db {
             }
         }
         if fresh {
+            // What it read may have stopped being durable with no change of value.
+            let durable = st.all_durable(deps);
             if let Ok(Some(m)) =
                 Self::table::<Q::Key, Answer<Q>>(&mut st, t).map(|t| t.get_mut(key))
             {
                 m.verified = rev;
+                m.durable = durable;
             }
         }
         fresh

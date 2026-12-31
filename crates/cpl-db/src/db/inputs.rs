@@ -72,7 +72,10 @@ impl Db {
             Self::table::<I::Key, ()>(&mut st, gone)?.insert(key.clone(), memo);
             let mut dead = dep::Dead::new();
             dep::bury(&mut dead, t, vec![key.clone()]);
-            while (st.memos.iter_mut()).fold(false, |any, (t, m)| m.sweep(*t, &mut dead) | any) {}
+            let since = st.durable_changed;
+            while (st.memos.iter_mut())
+                .fold(false, |any, (t, m)| m.sweep(*t, &mut dead, since) | any)
+            {}
         }
         Ok(())
     }

@@ -30,7 +30,8 @@ pub(super) trait Settled: Send + Sync {
     fn held(&self, db: &Db, cycle: &Arc<Cycle>) -> Option<(Arc<[Dep]>, u64)>;
     /// Adds its key to `keys`.
     fn bury(&self, keys: &mut dep::Dead);
-    /// Verifies its answer at `rev`, while held as `cycle`'s.
+    /// Verifies its answer at `rev`, while held as `cycle`'s, durable until
+    /// [`Member::derive_durable`] finds otherwise.
     fn verify(&self, db: &Db, cycle: &Arc<Cycle>, rev: u64);
     /// It, for `is` to compare with another key.
     fn as_any(&self) -> &dyn Any;
@@ -57,6 +58,7 @@ impl<Q: Query> Settled for MemberOf<Q> {
         if let Some(m) = held::<Q>(&mut db.lock(), &self.0) {
             if m.cycle.as_ref().is_some_and(|c| c.is(cycle)) {
                 m.verified = rev;
+                m.durable = true;
             }
         }
     }
@@ -126,6 +128,8 @@ impl Db {
         self.lock().pop();
         if fresh {
             cycle.0.iter().for_each(|m| m.verify(self, cycle, rev));
+            // What the keys read outside it may have stopped being durable with no change of value.
+            self.derive_durable(&cycle.0);
         }
         fresh
     }
