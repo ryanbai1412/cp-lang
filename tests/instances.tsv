@@ -4285,6 +4285,7 @@ traits/Indexed/List--cut_before.cp	48	2	48
 traits/Indexed/List--keys.cp	39	2	39
 traits/Indexed/Mapped--keys.cp	38	2	38
 traits/Indexed/Perm--keys.cp	62	2	62
+traits/Indexed/Prefix--keys.cp	77	3	77
 traits/Indexed/Range--keys.cp	35	2	35
 traits/Indexed/Rebased--keys.cp	48	2	48
 traits/Indexed/Row--keys.cp	47	2	47
@@ -4379,6 +4380,7 @@ traits/Ord/BigInt--lt.cp	61	2	61
 traits/Ord/ByAngle--lt.cp	35	2	35
 traits/Ord/ByAngleFrom--lt.cp	36	2	36
 traits/Ord/Desc--lt.cp	33	2	33
+traits/Ord/Entry--lt.cp	41	2	41
 traits/Ord/List--lt.cp	35	2	35
 traits/Ord/Ratio--lt.cp	33	2	33
 traits/Ord/Str--lt.cp	31	1	31
@@ -4409,6 +4411,7 @@ traits/Positional/Items--nth.cp	43	2	43
 traits/Positional/List--nth.cp	33	2	33
 traits/Positional/Mapped--nth.cp	36	2	36
 traits/Positional/Perm--nth.cp	52	2	52
+traits/Positional/Prefix--nth.cp	70	2	70
 traits/Positional/Range--nth.cp	31	1	31
 traits/Positional/Rebased--nth.cp	47	2	47
 traits/Positional/Rev--nth.cp	40	2	40
@@ -4447,7 +4450,6 @@ traits/Seq/Array--all.cp	41	2	41
 traits/Seq/Array--any.cp	41	2	41
 traits/Seq/Array--count.cp	42	2	42
 traits/Seq/Array--deduped.cp	48	2	48
-traits/Seq/Array--find.cp	50	2	50
 traits/Seq/Array--inversions.cp	46	2	46
 traits/Seq/Array--iter.cp	38	2	38
 traits/Seq/Array--majority.cp	47	2	47
@@ -4464,6 +4466,7 @@ traits/Seq/Deque--iter.cp	42	2	42
 traits/Seq/Domain--iter.cp	27	1	27
 traits/Seq/DynBitset--iter.cp	42	2	42
 traits/Seq/ErasableHeap--iter.cp	59	2	59
+traits/Seq/Filtered--hits.cp	40	2	40
 traits/Seq/Filtered--iter.cp	37	2	37
 traits/Seq/Gen--iter.cp	31	1	31
 traits/Seq/GridRows--iter.cp	58	3	58
@@ -4475,10 +4478,13 @@ traits/Seq/Interner--iter.cp	70	4	70
 traits/Seq/IntervalMap--iter.cp	97	3	97
 traits/Seq/IntervalSet--iter.cp	85	3	85
 traits/Seq/Items--iter.cp	37	2	37
+traits/Seq/KeyedBy--hits.cp	38	2	38
 traits/Seq/KeyedBy--iter.cp	37	2	37
+traits/Seq/Keys--hits.cp	41	2	41
 traits/Seq/Keys--iter.cp	37	2	37
 traits/Seq/LineContainer--iter.cp	59	3	59
 traits/Seq/LinkedList--iter.cp	46	2	46
+traits/Seq/List--hits.cp	37	2	37
 traits/Seq/List--iter.cp	32	2	32
 traits/Seq/Map--iter.cp	60	3	60
 traits/Seq/Mapped--iter.cp	37	2	37
@@ -4489,7 +4495,9 @@ traits/Seq/MinMaxHeap--iter.cp	53	2	53
 traits/Seq/PMultisetWithin--iter.cp	56	3	56
 traits/Seq/Perm--iter.cp	49	2	49
 traits/Seq/PointSet--iter.cp	86	5	86
+traits/Seq/Prefix--hits.cp	78	3	78
 traits/Seq/Prefix--iter.cp	73	2	73
+traits/Seq/Range--hits.cp	34	2	34
 traits/Seq/Range--iter.cp	30	1	30
 traits/Seq/Rebased--iter.cp	45	2	45
 traits/Seq/Rect--iter.cp	53	3	53
@@ -4498,6 +4506,7 @@ traits/Seq/RingSlice--iter.cp	50	2	50
 traits/Seq/RingWindows--iter.cp	59	3	59
 traits/Seq/Row--iter.cp	51	2	51
 traits/Seq/Set--iter.cp	58	3	58
+traits/Seq/Slice--hits.cp	45	2	45
 traits/Seq/Slice--iter.cp	42	2	42
 traits/Seq/SortedBag--iter.cp	87	2	87
 traits/Seq/SortedRange--iter.cp	91	3	91
@@ -4506,6 +4515,7 @@ traits/Seq/SparseIntervalMap--iter.cp	94	3	94
 traits/Seq/SparseIntervalSet--iter.cp	82	3	82
 traits/Seq/SparseSet--iter.cp	55	3	55
 traits/Seq/Stepped--iter.cp	39	2	39
+traits/Seq/Str--hits.cp	40	2	40
 traits/Seq/Str--iter.cp	27	1	27
 traits/Seq/Subset--iter.cp	36	1	36
 traits/Seq/SuffixArray--iter.cp	112	4	112
@@ -4550,6 +4560,7 @@ traits/Show/DualFenwick--show.cp	72	2	72
 traits/Show/DynBitset--show.cp	54	2	54
 traits/Show/DynamicOrderTree--show.cp	131	3	131
 traits/Show/Each--show.cp	41	3	41
+traits/Show/Entry--show.cp	43	2	43
 traits/Show/ErasableHeap--show.cp	78	3	78
 traits/Show/EulerTourTree--show.cp	109	4	109
 traits/Show/Fenwick--show.cp	69	2	69
@@ -4695,6 +4706,7 @@ traits/Sized/Map--len.cp	53	3	53
 traits/Sized/Mapped--len.cp	36	2	36
 traits/Sized/Perm--is_empty.cp	73	4	73
 traits/Sized/Perm--len.cp	48	2	48
+traits/Sized/Prefix--len.cp	66	2	66
 traits/Sized/Range--len.cp	30	1	30
 traits/Sized/Rebased--len.cp	41	2	41
 traits/Sized/Rect--len.cp	49	3	49

@@ -22603,6 +22603,7 @@ traits/Indexed/Perm--keys.cp	run	engine	pass
 traits/Indexed/Perm--keys.cp	run	interp	pass	
 traits/Indexed/Prefix--keys.cp	check	next	pass	
 traits/Indexed/Prefix--keys.cp	run	canonical	pass	
+traits/Indexed/Prefix--keys.cp	run	cpp	pass	
 traits/Indexed/Prefix--keys.cp	run	engine	pass	
 traits/Indexed/Prefix--keys.cp	run	interp	pass	
 traits/Indexed/Range--keys.cp	check	next	pass	
@@ -23232,6 +23233,7 @@ traits/Positional/Perm--nth.cp	run	engine	pass
 traits/Positional/Perm--nth.cp	run	interp	pass	
 traits/Positional/Prefix--nth.cp	check	next	pass	
 traits/Positional/Prefix--nth.cp	run	canonical	pass	
+traits/Positional/Prefix--nth.cp	run	cpp	pass	
 traits/Positional/Prefix--nth.cp	run	engine	pass	
 traits/Positional/Prefix--nth.cp	run	interp	pass	
 traits/Positional/Range--nth.cp	check	next	pass	
@@ -23658,6 +23660,7 @@ traits/Seq/PointSet--iter.cp	run	engine	pass
 traits/Seq/PointSet--iter.cp	run	interp	pass	
 traits/Seq/Prefix--hits.cp	check	next	pass	
 traits/Seq/Prefix--hits.cp	run	canonical	pass	
+traits/Seq/Prefix--hits.cp	run	cpp	pass	
 traits/Seq/Prefix--hits.cp	run	engine	pass	
 traits/Seq/Prefix--hits.cp	run	interp	pass	
 traits/Seq/Prefix--iter.cp	check	next	pass	
@@ -24714,6 +24717,7 @@ traits/Sized/Perm--len.cp	run	engine	pass
 traits/Sized/Perm--len.cp	run	interp	pass	
 traits/Sized/Prefix--len.cp	check	next	pass	
 traits/Sized/Prefix--len.cp	run	canonical	pass	
+traits/Sized/Prefix--len.cp	run	cpp	pass	
 traits/Sized/Prefix--len.cp	run	engine	pass	
 traits/Sized/Prefix--len.cp	run	interp	pass	
 traits/Sized/Range--len.cp	check	next	pass	
