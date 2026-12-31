@@ -2,9 +2,11 @@
 //! program at a root, or under std alone, each cut off by value so a read of one item's rows
 //! stands through an edit to another's.
 use super::queries::{declared, Scope};
-use super::std_answers::{StdItemRows, StdLibAnswers, StdModuleAnswer, StdSignature};
+use super::std_answers::{StdItemRows, StdLibAnswers, StdModuleAnswer, StdOwnNames, StdSignature};
 use super::*;
 use cpl_items::decls::{ItemRows, ModId, ModuleAnswer, RowOwners, Signature};
+use cpl_items::scope::{self, Kind, OwnNames};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// `item_rows(scope)`: which rows of `decls(scope)` each item declares.
 pub(crate) struct ItemRowsOf;
@@ -83,7 +85,123 @@ impl Query for ModuleAnswerOf {
             }
         }
         let d = declared(db, scope)?;
-        let a = (*m < d.views.len()).then(|| ModuleAnswer::of(&d, ModId(*m)));
-        Ok(Shared(Arc::new(a)))
+        if *m >= d.views.len() {
+            return Ok(Shared(Arc::new(None)));
+        }
+        let mut a = ModuleAnswer::of(&d, ModId(*m));
+        // Std's own program module, collected with std alone, is none of std's (I7).
+        if let Scope::Std = scope {
+            return Ok(Shared(Arc::new(Some(a))));
+        }
+        let s = db.get::<ScopeOf>(&(scope.clone(), *m))?.0;
+        // A record is named by its fields' names, made by content (items.md 2c); until 2c
+        // lands, the core's record names still come from the declarations.
+        let record = |k: &cpl_items::sym::Sym| d.syms.find(*k).is_some_and(|t| t.starts_with('('));
+        let mut view = cpl_items::decls::View::clone(&s.view);
+        view.extend(
+            a.view
+                .iter()
+                .filter(|(k, _)| record(k))
+                .map(|(k, x)| (*k, *x)),
+        );
+        let mut exports = cpl_items::sym::SymMap::clone(&s.exports);
+        exports.extend(
+            a.exports
+                .iter()
+                .filter(|(k, _)| record(k))
+                .map(|(k, x)| (*k, *x)),
+        );
+        a.view = Arc::new(view);
+        a.exports = Arc::new(exports);
+        a.ambiguous = s.ambiguous.clone();
+        Ok(Shared(Arc::new(Some(a))))
+    }
+}
+
+/// `own_names((scope, m))`: the names module `m` declares under `scope`. A std module's are
+/// std's own, read once; a program's module's are read from its forms.
+pub(crate) struct OwnNamesOf;
+impl Query for OwnNamesOf {
+    type Key = (Scope, usize);
+    type Value = Shared<OwnNames>;
+    const NAME: &'static str = "own_names";
+    const STAGE: Topic = Topic::Decls;
+    fn compute(db: &Computing<Self>, (scope, m): &Self::Key) -> Result<Self::Value, DbError> {
+        let root = match scope {
+            Scope::Std => return db.get::<StdOwnNames>(m),
+            Scope::Program(root) => root,
+        };
+        let l = crate::front::load(db, root);
+        let module = &l.modules[*m];
+        let std = db.get::<StdIndexed>(&())?.names;
+        if let Some(k) = std.iter().position(|n| *n == module.name) {
+            return db.get::<StdOwnNames>(&k);
+        }
+        let read = cpl_items::decls::read::read_module(module);
+        let salt = db.input::<crate::front::StdKeysSalt>(&())?.unwrap_or(0);
+        let none = BTreeSet::new();
+        let own = scope::own_names(&read, &[], Kind::Library, salt, &none);
+        if *m + 1 < l.modules.len() {
+            return Ok(Shared(Arc::new(own)));
+        }
+        // The program's `@memo(word)` fns are statements when a module it loads has the table.
+        let mut words: BTreeSet<String> = own.memo_tables.iter().map(|(w, _)| w.clone()).collect();
+        for k in 0..*m {
+            let o = db.get::<OwnNamesOf>(&(scope.clone(), k))?.0;
+            words.extend(o.memo_tables.iter().map(|(w, _)| w.clone()));
+        }
+        let own = scope::own_names(&read, &[], Kind::Program, salt, &words);
+        Ok(Shared(Arc::new(own)))
+    }
+}
+
+/// `scope((scope, m))`: what each name means in module `m`, what it exports and what its `use`
+/// lines get wrong, from the own names of the modules it sees (items.md 2a).
+pub(crate) struct ScopeOf;
+impl Query for ScopeOf {
+    type Key = (Scope, usize);
+    type Value = Shared<scope::Scope>;
+    const NAME: &'static str = "scope";
+    const STAGE: Topic = Topic::Decls;
+    fn compute(db: &Computing<Self>, (sc, m): &Self::Key) -> Result<Self::Value, DbError> {
+        let lib = db.get::<StdLibAnswers>(&())?.0;
+        let std = db.get::<StdIndexed>(&())?.names;
+        let (names, within, prelude, core, program) = match sc {
+            Scope::Std => {
+                let within = (0..lib.modules)
+                    .map(|k| Ok(db.get::<StdModuleAnswer>(&k)?.0.within))
+                    .collect::<Result<Vec<_>, DbError>>()?;
+                (std.to_vec(), within, BTreeMap::new(), lib.facts.core, false)
+            }
+            Scope::Program(root) => {
+                let l = crate::front::load(db, root);
+                let index = |m: &str| l.modules.iter().position(|x| x.name == m).map(ModId);
+                let names = (l.modules.iter().zip(&l.seen))
+                    .map(|(x, seen)| if *seen { x.name.clone() } else { String::new() })
+                    .collect();
+                let within: Vec<Option<ModId>> = (l.modules.iter())
+                    .map(|x| x.within.as_deref().and_then(index))
+                    .collect();
+                let core = (lib.facts.core).and_then(|c| index(&std[c.0]));
+                let last = ModId(l.modules.len() - 1);
+                let mut at = Some(ModId(*m));
+                while at.is_some_and(|a| a != last) {
+                    at = at.and_then(|a| within[a.0]);
+                }
+                let prelude = l.prelude.clone().into_iter().collect();
+                (names, within, prelude, core, at == Some(last))
+            }
+        };
+        let own = (0..names.len())
+            .map(|k| Ok(db.get::<OwnNamesOf>(&(sc.clone(), k))?.0))
+            .collect::<Result<Vec<_>, DbError>>()?;
+        let ms = scope::Modules {
+            names: &names,
+            own: &own,
+            within: &within,
+            prelude: &prelude,
+            core,
+        };
+        Ok(Shared(Arc::new(scope::scope(&ms, *m, program))))
     }
 }

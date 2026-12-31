@@ -1,10 +1,12 @@
 //! `scope(module)` made from each module's own names equals the view collection made.
+use crate::front::answers::ScopeOf;
 use crate::front::items::Source;
+use crate::front::queries::Scope;
 use crate::linked::Declared;
 use cpl_items::decls::{Decls, ModId, Named};
 use cpl_items::scope::{self, Kind, Modules, OwnNames};
 use cpl_items::sym::Sym;
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 /// A name both sides give, apart from the core's records (synthesized by content, items.md 2c)
@@ -20,32 +22,12 @@ fn same(a: Option<&Named>, b: Option<&Named>) -> bool {
     }
 }
 
-/// Every difference between `d`'s views and exports and the scopes made from `own`.
-fn differences(
-    d: &Decls,
-    own: &[Arc<OwnNames>],
-    prelude: &BTreeMap<String, String>,
-) -> (Vec<String>, usize) {
-    let names: Vec<String> = (d.module_names.iter().enumerate())
-        .map(|(i, m)| {
-            if d.seen(ModId(i)) {
-                m.clone()
-            } else {
-                String::new()
-            }
-        })
-        .collect();
-    let ms = Modules {
-        names: &names,
-        own,
-        within: &d.within,
-        prelude,
-        core: d.core,
-    };
+/// Every difference between `d`'s views and exports and `scopes`, one per module.
+fn differences(d: &Decls, scopes: &[scope::Scope]) -> (Vec<String>, usize) {
     let (mut wrong, mut compared) = (Vec::new(), 0);
     let text = |k: &Sym| d.syms.find(*k).unwrap_or("?").to_string();
-    for m in (0..own.len()).filter(|m| d.seen(ModId(*m))) {
-        let s = scope::scope(&ms, m, d.of_program(ModId(m)));
+    for m in (0..scopes.len()).filter(|m| d.seen(ModId(*m))) {
+        let s = &scopes[m];
         let old = &d.views[m];
         for k in old.keys().chain(s.view.keys()) {
             compared += 1;
@@ -93,7 +75,18 @@ fn std_scopes_are_its_views() {
     let own: Vec<Arc<OwnNames>> = (reads.iter())
         .map(|r| Arc::new(scope::own_names(r, &[], Kind::Library, 0, &none)))
         .collect();
-    let (wrong, compared) = differences(&whole.d, &own, &BTreeMap::new());
+    let d = &whole.d;
+    let ms = Modules {
+        names: &d.module_names,
+        own: &own,
+        within: &d.within,
+        prelude: &BTreeMap::new(),
+        core: d.core,
+    };
+    let scopes: Vec<_> = (0..own.len())
+        .map(|m| scope::scope(&ms, m, false))
+        .collect();
+    let (wrong, compared) = differences(d, &scopes);
     assert!(compared > 10_000, "{compared}");
     assert!(
         wrong.is_empty(),
@@ -140,16 +133,6 @@ fn programs() -> Vec<std::path::PathBuf> {
 #[test]
 fn slow_program_scopes_are_their_views() {
     let db = crate::tests::warm();
-    let (std_mods, std_reads, _) = crate::front::std_reads(&db).unwrap();
-    let none = BTreeSet::new();
-    let std_own: HashMap<&str, Arc<OwnNames>> = (std_mods.iter().zip(&std_reads))
-        .map(|(m, r)| {
-            (
-                m.name.as_str(),
-                Arc::new(scope::own_names(r, &[], Kind::Library, 0, &none)),
-            )
-        })
-        .collect();
     let root = cpl_base::ids::FileId::new(cpl_items::modules::PROGRAM);
     let (mut wrong, mut checked) = (Vec::new(), 0);
     for p in programs() {
@@ -158,34 +141,11 @@ fn slow_program_scopes_are_their_views() {
         let Ok(d) = db.get::<Declared>(&root) else {
             continue;
         };
-        let l = crate::front::load(&db, &root);
-        let n = l.modules.len();
-        let reads: Vec<_> = l
-            .modules
-            .iter()
-            .map(cpl_items::decls::read::read_module)
+        let sc = Scope::Program(root.clone());
+        let scopes: Vec<_> = (0..d.0.module_names.len())
+            .map(|m| scope::Scope::clone(&db.get::<ScopeOf>(&(sc.clone(), m)).unwrap().0))
             .collect();
-        let own_of = |words: &BTreeSet<String>| -> Vec<Arc<OwnNames>> {
-            (l.modules.iter().zip(&reads).enumerate())
-                .map(|(i, (m, r))| match std_own.get(m.name.as_str()) {
-                    Some(o) if i + 1 < n => o.clone(),
-                    _ => {
-                        let kind = if i + 1 == n {
-                            Kind::Program
-                        } else {
-                            Kind::Library
-                        };
-                        Arc::new(scope::own_names(r, &[], kind, 0, words))
-                    }
-                })
-                .collect()
-        };
-        let first = own_of(&none);
-        let words: BTreeSet<String> = (first.iter())
-            .flat_map(|o| o.memo_tables.iter().map(|(w, _)| w.clone()))
-            .collect();
-        let own = own_of(&words);
-        let (w, _) = differences(&d.0, &own, &l.prelude.clone().into_iter().collect());
+        let (w, _) = differences(&d.0, &scopes);
         checked += 1;
         wrong.extend(w.into_iter().map(|x| format!("{}: {x}", p.display())));
     }

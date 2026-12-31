@@ -660,6 +660,12 @@ The checker's K8 (check.md section 8) is I3–I6. The library artifact is specif
   `scope`, so trait, fn, struct and impl headers convert with no `Decls`; (2e) derived impls
   keyed by origin (2c), their "wait for the fields' impls" rounds an `impls_for` fixpoint.
   Fill-order stamps (`FnDecl.made`, `dom_rows_made`, `dom_made`) are deleted, not ported.
+- (m) A program's module answers take their view, exports and ambiguity from `scope((scope, m))`
+  (12-31), over `own_names((scope, m))`: a std module's from `std_own_names(m)`, which std's
+  artifact holds, a program module's read from its forms. One temporary step, on this route: the
+  core's record names (`(a:, b:)`) still come from `decls` and are added to the core's view and
+  exports in `module_answer`; 2c (records by content) removes them, and `scope_names` keeps every
+  other name equal.
 
 ## 8. Alternatives
 

@@ -560,3 +560,11 @@ impl cpl_base::show::Show for OwnNames {
         out.count("uses", self.uses.len());
     }
 }
+
+impl cpl_base::show::Show for Scope {
+    fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
+        out.count("view", self.view.len());
+        out.count("exports", self.exports.len());
+        out.count("errors", self.errors.len());
+    }
+}
