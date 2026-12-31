@@ -250,6 +250,9 @@ fn closed_fn(d: &dyn LinkInputs, f: FnId) -> bool {
 pub struct Inputs<'a> {
     /// The declarations, and which fns are the user's program (contract 8).
     pub decls: &'a dyn LinkInputs,
+    /// What the program's bodies put in each global's fn-value sets, by (global, set): every
+    /// body, reached or not, so a global's set is the same in each job.
+    pub globals: &'a BTreeMap<(usize, usize), SetTy>,
     /// The `trace` role's fns, every one of which an events build instances.
     /// The fns filling `@role(trace)`.
     pub trace: &'a [FnId],

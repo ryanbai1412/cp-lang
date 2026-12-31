@@ -80,7 +80,7 @@ impl Linker<'_> {
                 sets: &[],
                 own: None,
             };
-            let put = l.cache.taken.adds.global_set(GlobalId(g), k);
+            let put = l.v.globals.get(&(g, k)).cloned();
             vec![put.map_or_else(CSet::new, |t| l.set(&t, &top))]
         });
         v.pop().unwrap_or_default()

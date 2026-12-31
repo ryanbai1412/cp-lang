@@ -54,6 +54,7 @@ use diag::kind_of;
 pub use diag::Kind;
 pub use diag::Unbuilt;
 pub use modules::Roots;
+use said::Said;
 use std::path::PathBuf;
 use view::Unit;
 
@@ -408,6 +409,8 @@ pub(crate) struct Reached<'a> {
     asks: std::cell::RefCell<std::collections::BTreeMap<(ty::FnId, u64), check::CopyAsk>>,
     /// The lent shapes each `Lent` copy so far takes, by its number (ownership.md 3b.1).
     lent: std::cell::RefCell<Vec<(ty::FnId, Vec<Option<ty::Ty>>)>>,
+    /// What every body puts in each global's fn-value sets (link's `Inputs::globals`).
+    puts: std::collections::BTreeMap<(usize, usize), ty::SetTy>,
     /// The globals' types as the top level's marks left them; which are `var`s.
     marked: Vec<ty::Ty>,
     mutable: Vec<bool>,
@@ -426,7 +429,7 @@ impl<'a> Reached<'a> {
         root: &FileId,
     ) -> Result<Self, DbError> {
         let (top, low) = keyed.top_of(root)?;
-        Ok(Self::of(keyed, build, d, &top, &low))
+        Ok(Self::of(keyed, build, d, &top, &low, keyed.global_puts()))
     }
     /// The bodies a constant's run reaches.
     pub(crate) fn run<D: Views + 'a>(
@@ -436,7 +439,8 @@ impl<'a> Reached<'a> {
         run: &consts::RunKey,
     ) -> Result<Self, DbError> {
         let (top, low) = keyed.run_of(run)?;
-        Ok(Self::of(keyed, build, d, &top, &low))
+        let puts = keyed.run_puts(&top.adds);
+        Ok(Self::of(keyed, build, d, &top, &low, puts))
     }
     fn of<D: Views + 'a>(
         keyed: &'a linked::DbKeyed<'a>,
@@ -444,6 +448,7 @@ impl<'a> Reached<'a> {
         d: &'a D,
         top: &check::BodyAnswer,
         low: &lower::Lowered,
+        puts: std::collections::BTreeMap<(usize, usize), ty::SetTy>,
     ) -> Self {
         let lends = keyed.lends();
         let mutable: Vec<bool> = low.globals.iter().map(|g| g.row.mutable).collect();
@@ -461,6 +466,7 @@ impl<'a> Reached<'a> {
             lends,
             asks: Default::default(),
             lent: Default::default(),
+            puts,
             marked,
             mutable,
             top: Arc::new(inst::Reached {
@@ -507,6 +513,7 @@ impl<'a> Reached<'a> {
         let rows = Default::default();
         let v = inst::Inputs {
             decls: &inputs::LinkView::new(self.items, self.names, &rows, Some(values)),
+            globals: &self.puts,
             trace,
             fns: &inputs::Given::of(&self.top.funcs),
             bodies: self,
@@ -682,23 +689,6 @@ pub(crate) fn linked_bodies<'r>(
     (reach.iter().flat_map(move |k| reached.body(k)))
         .flat_map(|r| r.funcs.clone())
         .map(|f| (f.key.clone(), f))
-}
-
-/// What reached bodies say, each checked error once.
-#[derive(Default)]
-struct Said {
-    checked: Vec<diag::Msg>,
-    lowered: Vec<diag::Msg>,
-}
-impl Said {
-    fn take(&mut self, (checked, lowered): (Vec<diag::Msg>, Vec<diag::Msg>)) {
-        for m in checked {
-            if !self.checked.contains(&m) {
-                self.checked.push(m);
-            }
-        }
-        self.lowered.extend(lowered);
-    }
 }
 
 /// What of the program a whole check seeds: the library modules whose every fn it checks, and

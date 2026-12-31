@@ -52,8 +52,9 @@ fn unlowered_key_is_reported_once() {
     let gone = ir::FuncKey::Decl(g);
     let mut given = crate::inputs::Given::of(&reached.top.funcs);
     given.0.remove(&gone);
-    let rows = Default::default();
+    let (rows, puts) = Default::default();
     let v = inst::Inputs {
+        globals: &puts,
         decls: &crate::inputs::LinkView::new(reached.items, reached.names, &rows, Some(&values)),
         trace: &[],
         fns: &given,
@@ -167,4 +168,27 @@ fn a_regular_build_links_no_uncalled_closed_fn() {
     };
     assert!(!linked(RootSet::Main), "a run links no uncalled fn");
     assert!(linked(RootSet::Callable), "a session links every closed fn");
+}
+
+/// A global's fn-value set is what every body of the program puts there, reached or not, so it
+/// is the same in each job: a run that never calls `swap` still holds `swap`'s closure, as a
+/// session that may call it does, and both key the global's members alike.
+#[test]
+fn a_globals_set_is_what_every_body_puts_there_in_each_job() {
+    let src = "var h: Int -> Int = x => x + 1\n\nfn swap():\n    h = x => x * 2\n\nprint(h(3))\n";
+    let (db, root) = alone(src, &Roots::std());
+    let lambdas = |roots| {
+        let build = Build {
+            roots,
+            ..Build::program(None, Checks::CHECKED)
+        };
+        let f = crate::found::found(&db, &root, &build, Some(false)).unwrap();
+        let p = f.linked.expect("linked");
+        let keys = p.index.into_keys();
+        let lambdas = keys.filter(|k| matches!(k.func, ir::FuncKey::Lambda(_)));
+        lambdas.collect::<Vec<_>>()
+    };
+    let run = lambdas(cpl_base::build::RootSet::Main);
+    assert_eq!(run.len(), 2, "{run:?}");
+    assert_eq!(run, lambdas(cpl_base::build::RootSet::Callable));
 }

@@ -158,35 +158,54 @@ impl Query for GlobalSets {
         db: &Computing<Self>,
         (scope, build, tops): &Self::Key,
     ) -> Result<Self::Value, DbError> {
-        let typing = build.typing();
-        let mut all = cpl_ty::ty::SetAdds::default();
-        let mut join = |adds: &cpl_ty::ty::SetAdds| {
-            let globals = cpl_ty::ty::SetAdds {
-                globals: adds.globals.clone(),
-                ..Default::default()
-            };
-            cpl_link::join_adds(&mut all, &globals);
+        let all = puts(db, scope, build, *tops, true)?;
+        Ok(Shared(Arc::new(Sets(all.globals))))
+    }
+}
+
+/// What `scope`'s items put in each global's fn-value sets, the top level's only `with_top`:
+/// a constant's run, linked while the top level is checked, joins its own slice's instead.
+pub(crate) fn puts(
+    db: &Db,
+    scope: &Scope,
+    build: &Build,
+    tops: bool,
+    with_top: bool,
+) -> Result<cpl_ty::ty::SetAdds, DbError> {
+    let typing = build.typing();
+    let mut all = cpl_ty::ty::SetAdds::default();
+    let mut join = |adds: &cpl_ty::ty::SetAdds| {
+        let globals = cpl_ty::ty::SetAdds {
+            globals: adds.globals.clone(),
+            ..Default::default()
         };
-        for g in db.get::<OwnItems>(scope)?.0.iter() {
-            match (g, scope) {
-                (None, Scope::Program(root)) => {
-                    join(&db.get::<Top>(&(root.clone(), typing.clone()))?.0.adds);
-                }
-                (None, Scope::Std) => {}
-                (Some(f), _) => {
-                    if let Some(a) = db.get::<Body>(&fn_key(db, scope, &typing, *tops, *f))? {
-                        join(&a.0.adds);
-                    }
+        cpl_link::join_adds(&mut all, &globals);
+    };
+    for g in db.get::<OwnItems>(scope)?.0.iter() {
+        match (g, scope) {
+            (None, Scope::Program(root)) if with_top => {
+                join(&db.get::<Top>(&(root.clone(), typing.clone()))?.0.adds);
+            }
+            (None, _) => {}
+            (Some(f), _) => {
+                if let Some(a) = db.get::<Body>(&fn_key(db, scope, &typing, tops, *f))? {
+                    join(&a.0.adds);
                 }
             }
         }
-        Ok(Shared(Arc::new(Sets(all.globals))))
     }
+    Ok(all)
 }
 
 /// Each global's fn-value sets, as [`GlobalSets`] answers them.
 #[derive(PartialEq, Eq)]
 pub struct Sets(BTreeMap<(usize, usize), cpl_ty::ty::SetTy>);
+impl Sets {
+    /// What is put in each global's fn-value sets, by (global, set).
+    pub(crate) fn puts(&self) -> &BTreeMap<(usize, usize), cpl_ty::ty::SetTy> {
+        &self.0
+    }
+}
 impl cpl_base::show::Show for Sets {
     fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
         out.count("sets", self.0.len());

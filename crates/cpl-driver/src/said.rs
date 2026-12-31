@@ -101,3 +101,20 @@ pub(crate) fn staged(
     }
     out
 }
+
+/// What reached bodies say, each checked error once.
+#[derive(Default)]
+pub(crate) struct Said {
+    pub(crate) checked: Vec<diag::Msg>,
+    pub(crate) lowered: Vec<diag::Msg>,
+}
+impl Said {
+    pub(crate) fn take(&mut self, (checked, lowered): (Vec<diag::Msg>, Vec<diag::Msg>)) {
+        for m in checked {
+            if !self.checked.contains(&m) {
+                self.checked.push(m);
+            }
+        }
+        self.lowered.extend(lowered);
+    }
+}

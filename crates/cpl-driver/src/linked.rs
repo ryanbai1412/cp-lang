@@ -620,6 +620,30 @@ impl<'a> DbKeyed<'a> {
         let key = (self.scope.clone(), build.typing(), self.tops, ask.clone());
         answered(self.db, self.db.get::<CopyBody>(&key).map(Some)).map(|s| s.0)
     }
+    /// What the scope's bodies put in each global's fn-value sets (`global_sets`), whether a
+    /// job reaches them or not.
+    pub(crate) fn global_puts(
+        &self,
+    ) -> std::collections::BTreeMap<(usize, usize), cpl_ty::ty::SetTy> {
+        let key = (self.scope.clone(), self.build.clone(), self.tops);
+        let got = self.db.get::<own_check::GlobalSets>(&key).map(Some);
+        answered(self.db, got).map_or_else(Default::default, |s| s.0.puts().clone())
+    }
+    /// What the scope's fns put in each global's fn-value sets, and what `top` (a constant
+    /// run's slice of the top level, checked while the top level is) puts there.
+    pub(crate) fn run_puts(
+        &self,
+        top: &cpl_ty::ty::SetAdds,
+    ) -> std::collections::BTreeMap<(usize, usize), cpl_ty::ty::SetTy> {
+        let fns = own_check::puts(self.db, &self.scope, &self.build, self.tops, false);
+        let mut all = fns.unwrap_or_default();
+        let top = cpl_ty::ty::SetAdds {
+            globals: top.globals.clone(),
+            ..Default::default()
+        };
+        cpl_link::join_adds(&mut all, &top);
+        all.globals
+    }
     /// The context copy `ask` under `build`, lowered alone (`lowered_copy`).
     pub(crate) fn lowered_copy(
         &self,
