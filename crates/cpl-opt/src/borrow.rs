@@ -52,7 +52,7 @@ fn next(
 fn written(b: &[Stmt<CTy>], root: usize, p: &Place<CTy>) -> bool {
     let hit = |q: &Place<CTy>| q.local() == Some(root) && !apart(q, p);
     let lends = |xs: &[Arg<CTy>]| xs.iter().any(|a| matches!(a, Arg::Lend(q) if hit(q)));
-    any_stmt(b, &|s| {
+    any_stmt(b, &mut |s| {
         matches!(s, Stmt::Let(x, _) if *x == root)
             || matches!(s, Stmt::Assign(q, _) | Stmt::LendOut(q) | Stmt::Drop(q) if hit(q))
             || matches!(s, Stmt::Region { args, .. } if lends(args))
@@ -85,7 +85,7 @@ fn path(p: &Place<CTy>) -> Vec<Option<(bool, usize)>> {
 }
 
 /// Whether `is` holds of a statement of `b`, at any depth.
-fn any_stmt(b: &[Stmt<CTy>], is: &dyn Fn(&Stmt<CTy>) -> bool) -> bool {
+pub(crate) fn any_stmt(b: &[Stmt<CTy>], is: &mut impl FnMut(&Stmt<CTy>) -> bool) -> bool {
     b.iter().any(|s| {
         is(s)
             || match s {

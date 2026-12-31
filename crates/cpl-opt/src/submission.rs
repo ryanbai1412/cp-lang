@@ -113,52 +113,77 @@ struct Conditions<'a> {
     origins: &'a [u32],
 }
 
-/// Checks on impossible paths have a proof of unreachability. A literal
-/// trap or empty switch also marks subsequent reads as unreachable in the
-/// initialization verifier, so keep those markers.
-#[derive(Default)]
-struct Arm {
-    checks: Vec<Proved>,
-    marker: bool,
-    assigns: BTreeSet<usize>,
+/// The bindings the initialization verifier sees, even along paths that return early.
+fn binding(stmt: &Stmt<CTy>) -> Option<usize> {
+    let (Stmt::Let(l, _) | Stmt::Assign(Place::Local(l), _) | Stmt::Region { var: l, .. }) = stmt
+    else {
+        return None;
+    };
+    Some(*l)
 }
 
-impl Arm {
-    fn include(&mut self, other: Self) {
-        self.checks.extend(other.checks);
-        self.marker |= other.marker;
-        self.assigns.extend(other.assigns);
-    }
-
-    /// An if-expression may only assign its result in the discarded arm
-    /// (the other returns). Keep any such store needed by a later read.
-    fn can_replace(
-        &self,
-        discarded: &Self,
-        body: &mut [Stmt<CTy>],
-        before: &Scalars,
-        uses: &[usize],
-    ) -> bool {
-        if discarded.marker {
-            return false;
-        }
-        let mut local = None;
-        discarded.assigns.difference(&self.assigns).all(|&l| {
-            before.defined(l)
-                || local.get_or_insert_with(|| local_uses(uses.len(), &[], body))[l] == uses[l]
-        })
-    }
+struct Unreachable {
+    checks: Vec<Proved>,
+    bindings: BTreeSet<usize>,
 }
 
 impl Conditions<'_> {
-    /// Simplify the function before computing which callees are reachable.
+    /// Collect what a rewrite would remove, unless it would also remove
+    /// a marker the verifier uses to allow subsequent uninitialized reads.
+    fn unreachable(&self, dead: &[Stmt<CTy>]) -> Option<Unreachable> {
+        let mut checks = Vec::new();
+        let mut bindings = BTreeSet::new();
+        let marker = borrow::any_stmt(dead, &mut |s| {
+            if let Some(l) = binding(s) {
+                bindings.insert(l);
+            }
+            if let Stmt::Check {
+                kind, site, cond, ..
+            } = s
+            {
+                checks.push(Proved {
+                    func: self.func,
+                    kind: *kind,
+                    site: *site,
+                });
+                return matches!(cond.kind, EK::Bool(false));
+            }
+            matches!(s, Stmt::Switch(_, arms) if arms.is_empty())
+        });
+        (!marker).then_some(Unreachable { checks, bindings })
+    }
+
+    /// An if-expression may only store its result in the discarded arm
+    /// because the chosen arm returns. Later code can still name it.
+    fn discard_proofs(
+        &self,
+        dead: &mut [Stmt<CTy>],
+        kept: &[Stmt<CTy>],
+        before: &Scalars,
+    ) -> Option<Vec<Proved>> {
+        let Unreachable {
+            checks,
+            mut bindings,
+        } = self.unreachable(dead)?;
+        if !bindings.is_empty() {
+            let local = local_uses(self.uses.len(), &[], dead);
+            bindings.retain(|&l| !before.defined(l) && local[l] != self.uses[l]);
+        }
+        bindings.retain(|&l| !borrow::any_stmt(kept, &mut |s| binding(s) == Some(l)));
+        bindings.is_empty().then_some(checks)
+    }
+
     fn function(&mut self, body: &mut Vec<Stmt<CTy>>, region: bool) {
-        let summary = self.simplify(body);
-        // A now unconditional return can make a whole fallback unreachable.
-        // Only prune at function scope, where no later block depends on
-        // stores here, and keep the proof ledger.
-        if summary.checks.is_empty() && !region {
-            if let Some(last) = body.iter().position(|s| matches!(s, Stmt::Return(_))) {
+        self.simplify(body);
+        // Only at function scope: no enclosing block can depend on stores
+        // beyond this return. A region has a distinct callback convention.
+        if region {
+            return;
+        }
+        if let Some(last) = body.iter().position(|s| matches!(s, Stmt::Return(_))) {
+            let tail = &body[last + 1..];
+            if let Some(removed) = self.unreachable(tail) {
+                self.proved.extend(removed.checks);
                 body.truncate(last + 1);
             }
         }
@@ -190,65 +215,40 @@ impl Conditions<'_> {
         Some(value)
     }
 
-    fn simplify(&mut self, b: &mut Vec<Stmt<CTy>>) -> Arm {
-        let mut arm = Arm::default();
+    fn simplify(&mut self, b: &mut Vec<Stmt<CTy>>) {
         let mut scalars = Scalars::default();
         let mut out = Vec::with_capacity(b.len());
         for mut stmt in b.drain(..) {
             match &mut stmt {
                 Stmt::If(c, yes, no) => {
-                    let mut a = self.simplify(yes);
-                    let mut b = self.simplify(no);
+                    self.simplify(yes);
+                    self.simplify(no);
                     if let Some(taken) = self.known(c, &scalars) {
-                        let (keep, discard, selected, dead) = if taken {
-                            (&a, &mut b, yes, no)
-                        } else {
-                            (&b, &mut a, no, yes)
-                        };
-                        if keep.can_replace(discard, dead, &scalars, &self.uses) {
-                            self.proved.append(&mut discard.checks);
+                        let (kept, dead) = if taken { (yes, no) } else { (no, yes) };
+                        if let Some(checks) = self.discard_proofs(dead, kept, &scalars) {
+                            self.proved.extend(checks);
                             if self.removable(c, out.last()) {
                                 out.pop();
                             }
-                            for stmt in selected.iter() {
+                            for stmt in kept.iter() {
                                 scalars.observe(stmt, self);
                             }
-                            out.append(selected);
-                            arm.include(if taken { a } else { b });
+                            out.append(kept);
                             continue;
                         }
                     }
-                    arm.include(a);
-                    arm.include(b);
                 }
                 Stmt::Loop(body, step, _) => {
-                    arm.include(self.simplify(body));
-                    arm.include(self.simplify(step));
+                    self.simplify(body);
+                    self.simplify(step);
                 }
-                Stmt::Region { body, .. } => arm.include(self.simplify(body)),
-                Stmt::Switch(_, arms) => {
-                    arm.marker |= arms.is_empty();
-                    for case in arms {
-                        arm.include(self.simplify(case));
-                    }
-                }
-                Stmt::Check {
-                    kind, site, cond, ..
-                } => {
-                    arm.marker |= matches!(cond.kind, EK::Bool(false));
-                    arm.checks.push(Proved {
-                        func: self.func,
-                        kind: *kind,
-                        site: *site,
-                    });
-                }
-                Stmt::Assign(Place::Local(l), _) => {
-                    arm.assigns.insert(*l);
-                }
+                Stmt::Region { body, .. } => self.simplify(body),
+                Stmt::Switch(_, arms) => arms.iter_mut().for_each(|case| self.simplify(case)),
                 Stmt::Walk { gen, .. } => match *gen {},
                 Stmt::Let(..)
                 | Stmt::Expr(_)
                 | Stmt::Assign(..)
+                | Stmt::Check { .. }
                 | Stmt::Break
                 | Stmt::Continue
                 | Stmt::Return(_)
@@ -262,7 +262,6 @@ impl Conditions<'_> {
             out.push(stmt);
         }
         *b = out;
-        arm
     }
 }
 
@@ -500,6 +499,64 @@ mod tests {
             }]
         );
         assert!(cpl_ir::verify::accounted(1, &original, &f, &proved).is_empty());
+    }
+
+    #[test]
+    fn checks_after_a_function_return_are_accounted_for() {
+        let check = Stmt::Check {
+            kind: cpl_ty::intr::CheckKind::Assert,
+            cond: e(EK::Bool(true)),
+            msg: String::new(),
+            site: 0,
+        };
+        let mut f = func(vec![check.clone(), Stmt::Return(None), check.clone()]);
+        f.ret = CTy::Unit;
+        let original = f.clone();
+        let mut proved = Vec::new();
+        Conditions {
+            func: 0,
+            proved: &mut proved,
+            params: BTreeMap::new(),
+            uses: vec![0],
+            constants: &[],
+            origins: &[0],
+        }
+        .function(&mut f.body, false);
+        assert_eq!(f.body, [check, Stmt::Return(None)]);
+        assert_eq!(proved.len(), 1);
+        assert!(cpl_ir::verify::accounted(0, &original, &f, &proved).is_empty());
+    }
+
+    #[test]
+    fn rejected_early_return_keeps_the_result_binding_and_its_checks() {
+        let check = Stmt::Check {
+            kind: cpl_ty::intr::CheckKind::Assert,
+            cond: e(EK::Copy(Place::Local(0))),
+            msg: String::new(),
+            site: 0,
+        };
+        let store = Stmt::Assign(Place::Local(0), e(EK::Bool(true)));
+        let mut body = vec![
+            Stmt::If(
+                e(EK::Bool(false)),
+                vec![store, check],
+                vec![Stmt::Return(Some(e(EK::Bool(false))))],
+            ),
+            Stmt::Return(Some(e(EK::Copy(Place::Local(0))))),
+        ];
+        let original = body.clone();
+        let mut proved = Vec::new();
+        Conditions {
+            func: 0,
+            proved: &mut proved,
+            params: BTreeMap::new(),
+            uses: local_uses(1, &[], &mut body),
+            constants: &[],
+            origins: &[0],
+        }
+        .function(&mut body, false);
+        assert_eq!(body, original);
+        assert!(proved.is_empty());
     }
 
     #[test]
