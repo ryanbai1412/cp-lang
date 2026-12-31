@@ -19,9 +19,6 @@ use cpl_cases::shard::{picker, shard_spec};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-/// The cases a thread's database checks before it starts afresh: about 8 MB each.
-const WARM_FOR: usize = 64;
-
 /// Every span of `d`, its own, its labels' and its fix edits', that is not in `text` on char
 /// boundaries.
 fn outside(text: &str, d: &Diagnostic) -> Vec<String> {
@@ -217,15 +214,12 @@ fn check<const N: usize>(
     judge: &(impl Fn(&Snapshot, &FileId) -> ([usize; N], Vec<String>) + Sync),
 ) -> ([usize; N], Vec<String>) {
     let (mut said, mut failures) = ([0; N], Vec::new());
-    let mut warm: Option<(Workspace, usize)> = None;
     while let Some((id, path)) = cases.get(next.fetch_add(1, Ordering::Relaxed)) {
         let Ok(text) = std::fs::read_to_string(path) else {
             continue;
         };
-        let (mut ws, n) = match warm.take() {
-            Some((w, n)) if n < WARM_FOR => (w, n),
-            Some(_) | None => (Workspace::disk_warm(), 0),
-        };
+        // Each case forks the process's warm std, so no case pays to drop another's answers.
+        let mut ws = Workspace::disk_warm();
         let file = FileId::new(path.to_string_lossy().as_ref());
         let set = Change::SetText {
             file: file.clone(),
@@ -235,8 +229,6 @@ fn check<const N: usize>(
         let (n_said, bad) = judge(&ws.snapshot(), &file);
         (0..N).for_each(|k| said[k] += n_said[k]);
         failures.extend(bad.into_iter().map(|b| format!("{id}: {b}")));
-        ws.apply(vec![Change::Remove { file }]);
-        warm = Some((ws, n + 1));
     }
     (said, failures)
 }

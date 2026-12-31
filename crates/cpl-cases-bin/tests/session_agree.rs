@@ -102,9 +102,6 @@ fn disagree(
     out
 }
 
-/// The cases a thread's database builds before it starts afresh: about 8 MB each.
-const WARM_FOR: usize = 64;
-
 #[test]
 fn every_session_ends_as_the_one_shot_run() {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -138,7 +135,6 @@ fn every_session_ends_as_the_one_shot_run() {
 /// and where a session disagrees on one.
 fn agree_on(cases: &[(String, PathBuf)], next: &AtomicUsize) -> (usize, Vec<String>) {
     let (mut seen, mut failures) = (0, Vec::new());
-    let mut warm: Option<(Workspace, usize)> = None;
     while let Some((id, file)) = cases.get(next.fetch_add(1, Ordering::Relaxed)) {
         let Ok(text) = std::fs::read_to_string(file) else {
             continue;
@@ -147,12 +143,8 @@ fn agree_on(cases: &[(String, PathBuf)], next: &AtomicUsize) -> (usize, Vec<Stri
             continue;
         }
         let path = file.to_string_lossy().into_owned();
-        // A database per thread checks std once for `WARM_FOR` cases, not once a case; it
-        // keeps a file's answers after the file goes, so it starts afresh after them.
-        let (mut ws, n) = match warm.take() {
-            Some((w, n)) if n < WARM_FOR => (w, n),
-            Some(_) | None => (Workspace::disk_warm(), 0),
-        };
+        // Each case forks the process's warm std, so no case pays to drop another's answers.
+        let mut ws = Workspace::disk_warm();
         let file = FileId::new(&path);
         let set = Change::SetText {
             file: file.clone(),
@@ -160,8 +152,6 @@ fn agree_on(cases: &[(String, PathBuf)], next: &AtomicUsize) -> (usize, Vec<Stri
         };
         ws.apply(vec![set]);
         let built = ws.snapshot().build(&file, &Build::default()).unwrap();
-        ws.apply(vec![Change::Remove { file }]);
-        warm = Some((ws, n + 1));
         let Ok(p) = built else {
             continue;
         };
