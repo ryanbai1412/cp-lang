@@ -1,6 +1,7 @@
 //! Which type parameters are domain parameters, and the fresh domains a result names.
 use super::forms::Form;
 use super::*;
+use crate::views::Items;
 
 /// A result's `domain C` slot holds the fresh domain's positions, a `Range<C>` (R02.9.3); the
 /// fns from the `from`-th on have their field-wise bounds' walks checked first.
@@ -9,9 +10,12 @@ pub(super) fn fresh_results(d: &mut Decls, from: usize) {
     // `-> Rooted<V, _, _>`: a `_` in a domain's place is a domain of its own, as a `domain C` is.
     if let Some(domain) = d.roles.domain {
         for f in d.ret_holes.clone() {
-            let mut ret = std::mem::replace(&mut d.fns[f].ret, Ty::Unit);
-            let mut next = d.fns[f].holes_from;
-            fill_holes(d, f, &mut ret, domain, &mut next);
+            let mut ret = d.fns[f].ret.clone();
+            let made = fill_holes(&*d, &d.fns[f], &mut ret, domain);
+            let item = d.fns[f].item.clone();
+            for (nth, shown) in made {
+                d.fresh_dom_at(&item, nth, shown);
+            }
             d.fns[f].ret = ret;
         }
     }
@@ -35,20 +39,20 @@ pub(super) fn fresh_results(d: &mut Decls, from: usize) {
 
 /// `t` keys by parameter `i`, also through a struct whose own parameter in that place is a
 /// domain: `self: Dsu<V>`.
-fn keys(d: &Decls, t: &Ty, domain: TraitId, i: usize, depth: usize) -> bool {
+fn keys(d: &dyn Items, t: &Ty, domain: TraitId, i: usize, depth: usize) -> bool {
     let go = |t: &Ty| depth < 8 && keys(d, t, domain, i, depth + 1);
     match t {
         Ty::Struct(s, ts, _) => {
             ts.iter().any(go)
                 || (ts.iter().enumerate()).any(|(k, a)| {
-                    (d.structs[s]
+                    (d.s(*s)
                         .bounds
                         .iter()
                         .any(|(i, r)| *i == k && r.tr == domain)
                         && domain_at(d, a, domain, i, depth))
                         || (*a == Ty::Param(i)
                             && depth < 8
-                            && (d.structs[s].fields.iter())
+                            && (d.s(*s).fields.iter())
                                 .any(|(_, f)| keys(d, f, domain, k, depth + 1)))
                 })
         }
@@ -59,12 +63,13 @@ fn keys(d: &Decls, t: &Ty, domain: TraitId, i: usize, depth: usize) -> bool {
 }
 /// `P` in a domain's place is one, and so is a part of it that `P`'s `Domain` impl bounds by
 /// `Domain`: `V` in `[(V, V)]T` (R04.2.11).
-fn domain_at(d: &Decls, t: &Ty, domain: TraitId, i: usize, depth: usize) -> bool {
+fn domain_at(d: &dyn Items, t: &Ty, domain: TraitId, i: usize, depth: usize) -> bool {
     let Ty::Struct(s, ts, _) = t else {
         return *t == Ty::Param(i);
     };
     depth < 8
-        && (d.impls.iter()).any(|m| {
+        && (d.impls_by_trait(domain).iter()).any(|&m| {
+            let m = d.imp(m);
             let Ty::Struct(f, ps, _) = &m.for_ else {
                 return false;
             };
@@ -76,37 +81,60 @@ fn domain_at(d: &Decls, t: &Ty, domain: TraitId, i: usize, depth: usize) -> bool
 }
 
 /// `s`'s parameter `k` is a domain: a field keys by it, as `at: [Pre]V` does, or it is bounded so.
-fn domain_param_of(d: &Decls, s: StructId, k: usize, domain: TraitId) -> bool {
-    d.structs[s]
+fn domain_param_of(d: &dyn Items, s: StructId, k: usize, domain: TraitId) -> bool {
+    d.s(s)
         .bounds
         .iter()
         .any(|(i, r)| *i == k && is_domain(d, r.tr, domain, 0))
-        || (d.structs[s].fields.iter()).any(|(_, f)| keys(d, f, domain, k, 0))
+        || (d.s(s).fields.iter()).any(|(_, f)| keys(d, f, domain, k, 0))
 }
 
 /// Trait `t` is `Domain` or refines it, as `Ordered(Domain)` does.
-fn is_domain(d: &Decls, t: TraitId, domain: TraitId, depth: usize) -> bool {
+fn is_domain(d: &dyn Items, t: TraitId, domain: TraitId, depth: usize) -> bool {
     t == domain
-        || (depth < 8 && (d.traits[t].supers.iter()).any(|r| is_domain(d, r.tr, domain, depth + 1)))
+        || (depth < 8 && (d.t(t).supers.iter()).any(|r| is_domain(d, r.tr, domain, depth + 1)))
 }
 
-/// The `_`s of `t`, a result, in its structs' domain parameters, each made a fresh domain: the
-/// `_` met `n`-th in pre-order takes slot `next + n`, whether or not its place is a domain's.
-fn fill_holes(d: &mut Decls, f: FnId, t: &mut Ty, domain: TraitId, next: &mut u32) {
+/// `f`'s result `t` with each `_` in a struct's domain place made a fresh domain of `f`'s item:
+/// the `_` met `n`-th in pre-order takes slot `f.holes_from + n`, whether or not its place is a
+/// domain's. Reads only struct and trait rows and `Domain` impls; gives each made domain's slot
+/// and how it is shown.
+pub(crate) fn fill_holes(
+    d: &dyn Items,
+    f: &FnDecl,
+    t: &mut Ty,
+    domain: TraitId,
+) -> Vec<(u32, String)> {
+    let mut made = Vec::new();
+    fill(d, f, t, domain, &mut f.holes_from.clone(), &mut made);
+    made
+}
+
+fn fill(
+    d: &dyn Items,
+    f: &FnDecl,
+    t: &mut Ty,
+    domain: TraitId,
+    next: &mut u32,
+    made: &mut Vec<(u32, String)>,
+) {
     let Ty::Struct(s, ts, _) = t else {
         return;
     };
     for (k, a) in ts.iter_mut().enumerate() {
         if *a != Ty::Hole {
-            fill_holes(d, f, a, domain, next);
+            fill(d, f, a, domain, next, made);
             continue;
         }
         let nth = *next;
         *next += 1;
         if domain_param_of(d, *s, k, domain) {
-            let item = d.fns[f].item.clone();
-            let name = format!("{}.{}", d.fns[f].name, d.structs[*s].generics[k]);
-            *a = d.fresh_dom_at(&item, nth, name);
+            made.push((nth, format!("{}.{}", f.name, d.s(*s).generics[k])));
+            *a = Ty::Dom(cpl_ty::ty::DomId {
+                item: f.item.clone(),
+                body: None,
+                nth,
+            });
         }
     }
 }
