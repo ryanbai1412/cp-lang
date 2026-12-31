@@ -310,6 +310,8 @@ persist!(ModuleAnswer {
     errors,
     overloads,
     place_pairs,
+    program,
+    statements,
 });
 persist!(
     enum UseWord {

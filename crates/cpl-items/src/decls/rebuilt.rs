@@ -63,10 +63,14 @@ impl Decls {
         let mut d = Decls::of_answers(&a);
         d.take_tables(&a)?;
         d.take_signatures(a.items);
+        d.sort_names();
         d.index_item_fns();
         d.find_role_members();
         d.name_top_doms();
         d.index_impls();
+        if d.program != NO_PROGRAM {
+            d.drop_unseen_impls();
+        }
         d.rank_impls();
         d.marks_by = MarkIndex::of(&d);
         Ok(d)
@@ -90,7 +94,9 @@ impl Decls {
             of_std: f.of_std.clone(),
             within: a.modules.iter().map(|m| m.within).collect(),
             exports: a.modules.iter().map(|m| m.exports.clone()).collect(),
-            program: NO_PROGRAM,
+            program: (a.modules.iter().position(|m| m.program)).map_or(NO_PROGRAM, super::ModId),
+            statements: (a.modules.iter().find(|m| m.program))
+                .map_or_else(Vec::new, |m| m.statements.clone()),
             core: f.core,
             module_errors: a.modules.iter().map(|m| m.errors.clone()).collect(),
             refused: f.refused.clone(),

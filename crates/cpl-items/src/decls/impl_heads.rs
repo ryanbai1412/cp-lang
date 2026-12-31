@@ -3,6 +3,19 @@
 use super::*;
 
 impl Decls {
+    /// A program's lookups go through only the impls it sees: the others leave its indexes.
+    pub(crate) fn drop_unseen_impls(&mut self) {
+        let dead: std::collections::BTreeSet<ImplId> = (self.impls.ids().zip(self.impls.iter()))
+            .filter(|(_, im)| !self.live(im))
+            .map(|(k, _)| k)
+            .collect();
+        for ks in (self.impls_by_trait.values_mut())
+            .chain(self.impls_by_member.values_mut())
+            .chain(self.impls_by_trait_head.values_mut())
+        {
+            ks.retain(|k| !dead.contains(k));
+        }
+    }
     /// Files impl `k` under its trait, under its head, and under the two together.
     pub(super) fn index_head(&mut self, k: ImplId, im: &ImplDecl) {
         let tr = im.trait_.tr;

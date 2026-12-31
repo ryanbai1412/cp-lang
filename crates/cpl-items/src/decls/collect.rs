@@ -152,6 +152,7 @@ pub fn collect(
     );
     let mut d = layer.d;
     d.statements = main;
+    d.sort_names();
     d
 }
 
@@ -1003,18 +1004,8 @@ fn layer(
             (d.misdeclared).push((at, cpl_diag::codes::DUPLICATE_DEFINITION, msg));
         }
     }
-    // A program's lookups go through only the impls it sees.
-    let dead: HashSet<ImplId> = (d.impls.ids().zip(d.impls.iter()))
-        .filter(|(_, im)| !d.live(im))
-        .map(|(k, _)| k)
-        .collect();
     if is_program {
-        for ks in (d.impls_by_trait.values_mut())
-            .chain(d.impls_by_member.values_mut())
-            .chain(d.impls_by_trait_head.values_mut())
-        {
-            ks.retain(|k| !dead.contains(k));
-        }
+        d.drop_unseen_impls();
     }
     // A `@memo_table` struct is the table through its impl of `MemoTable` (R06.4.1).
     for ((home, name), at) in tables_at

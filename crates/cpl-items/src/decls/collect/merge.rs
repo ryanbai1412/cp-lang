@@ -222,9 +222,7 @@ impl Decls {
             aliases: self.aliases.by_place().frozen(),
             ..self
         };
-        d.item_type_names.sort_by(|a, b| a.1.cmp(&b.1));
-        d.use_names.sort_by(|a, b| a.1.cmp(&b.1));
-        d.decorator_names.sort_by(|a, b| a.1.cmp(&b.1));
+        d.sort_names();
         (d.impls_by_trait, d.impls_by_member, d.impls_by_head) = Default::default();
         (d.impls_unheaded, d.impls_by_trait_head) = Default::default();
         d.index_impls();

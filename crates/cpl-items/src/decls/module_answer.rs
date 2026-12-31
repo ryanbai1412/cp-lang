@@ -5,6 +5,7 @@ use std::sync::Arc;
 use super::{Decls, FnId, ModId, Named, View};
 use crate::diag::Msg;
 use crate::sym::{Sym, SymMap};
+use cpl_base::ids::ItemId;
 
 #[derive(Clone, PartialEq, Default)]
 pub struct ModuleAnswer {
@@ -20,6 +21,10 @@ pub struct ModuleAnswer {
     pub overloads: Vec<(FnId, Vec<FnId>)>,
     /// Each fn of the module with the other form of its place pair (both ways).
     pub place_pairs: Vec<(FnId, FnId)>,
+    /// Whether it is the program's module, the one whose top-level statements run.
+    pub program: bool,
+    /// Its top-level statements, in order: none but the program's has any.
+    pub statements: Vec<ItemId>,
 }
 
 impl ModuleAnswer {
@@ -41,6 +46,11 @@ impl ModuleAnswer {
                 .filter(|(f, _)| d.fns[**f].module == m)
                 .map(|(f, g)| (*f, *g))
                 .collect(),
+            program: d.program == m,
+            statements: match d.program == m {
+                true => d.statements.clone(),
+                false => Vec::new(),
+            },
         }
     }
 }

@@ -224,3 +224,12 @@ impl Show for ItemRows {
         out.count("items", self.0.len());
     }
 }
+
+impl Decls {
+    /// Each item's type, `use` and decorator names in item order, whatever order collected them.
+    pub(crate) fn sort_names(&mut self) {
+        self.item_type_names.sort_by(|a, b| a.1.cmp(&b.1));
+        self.use_names.sort_by(|a, b| a.1.cmp(&b.1));
+        self.decorator_names.sort_by(|a, b| a.1.cmp(&b.1));
+    }
+}
