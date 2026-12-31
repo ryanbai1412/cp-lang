@@ -115,6 +115,10 @@ article.resolve();
 await page.waitForURL(/\/std\/graph\/?#dijkstra$/);
 await page.locator('#dijkstra + .reference-entry > p').filter({ hasText: 'dijkstra(g, from)' }).waitFor();
 await placeholder.waitFor({ state: 'detached' });
+const graphType = page.locator('#dijkstra + .reference-entry tr')
+  .filter({ has: page.locator('td:first-child', { hasText: /^g$/ }) }).locator('td').nth(1);
+assert.equal(await graphType.textContent(), 'G: WeightedNext<V, W>');
+assert.match(await graphType.getByRole('link', { name: 'WeightedNext' }).getAttribute('href'), /^\/docs\/ref\/std\/graph\/?#weightednext$/);
 const signature = page.locator('#dijkstra + .reference-entry > p + figure').first();
 assert.equal(await signature.getByRole('region').evaluate((el) => el.scrollWidth > el.clientWidth), false, 'phone signature scrolls sideways');
 assert.ok(await signature.evaluate((block) => {

@@ -47,6 +47,8 @@ pub struct DocItem {
     /// Its first line as written, less decorators and a trailing `:`.
     pub signature: String,
     pub arguments: Vec<DocArgument>,
+    /// Written function constraints, grouped by subject in declaration order.
+    pub bounds: Vec<(String, Vec<String>)>,
     /// Written return (including `lends` or `yields`) or field type.
     pub gives: Option<String>,
     /// Its `///` comment.
@@ -74,7 +76,30 @@ pub struct DocItem {
 }
 
 impl DocItem {
+    fn add_bound(&mut self, subject: String, bound: ast::Bound) {
+        let traits = bound.written_types().map(|text| flat(&text));
+        if let Some((_, existing)) = self.bounds.iter_mut().find(|(ty, _)| *ty == subject) {
+            existing.extend(traits);
+        } else {
+            self.bounds.push((subject, traits.collect()));
+        }
+    }
+
     fn describe_fn(&mut self, f: &ast::FnDecl) {
+        if let Some(generics) = f.generics() {
+            for p in generics.params() {
+                if let (Some(name), Some(bound)) = (p.name(), p.bound()) {
+                    self.add_bound(name.text().to_owned(), bound);
+                }
+            }
+        }
+        if let Some(clause) = f.where_clause() {
+            for p in clause.preds() {
+                if let (Some(ty), Some(bound)) = (p.ty(), p.bound()) {
+                    self.add_bound(flat(&ty.syntax().text()), bound);
+                }
+            }
+        }
         self.gives = f.ret().map(|r| {
             let ret = flat(&r.syntax().text());
             ret.trim_start_matches("->").trim().to_owned()
@@ -416,6 +441,7 @@ fn entry(text: &str, kind: &'static str, name: String, signature: String, at: us
         name,
         signature,
         arguments: Vec::new(),
+        bounds: Vec::new(),
         gives: None,
         summary,
         prose: parsed.prose,

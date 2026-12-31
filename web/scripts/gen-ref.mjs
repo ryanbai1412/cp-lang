@@ -217,29 +217,6 @@ function linkedType(type) {
   return out + (code ? cell(code) : '');
 }
 
-// A fn's type parameters with their bounds, `<V, G: WeightedNext<V, W>>` as `G` → `WeightedNext<V, W>`.
-function typeBounds(sig) {
-  const m = /^(?:pub )?fn\s+\w+\s*</.exec(sig);
-  const bounds = new Map();
-  if (!m) return bounds;
-  let depth = 1;
-  let part = '';
-  const parts = [];
-  for (let i = m[0].length; i < sig.length && depth > 0; i++) {
-    const c = sig[i];
-    const arrow = sig[i - 1] === '-' || sig[i - 1] === '=';
-    if ('([{'.includes(c) || (c === '<' && !arrow)) depth++;
-    else if (')]}'.includes(c) || (c === '>' && !arrow)) depth--;
-    if (depth === 0 || (depth === 1 && c === ',')) parts.push(part), (part = '');
-    else part += c;
-  }
-  for (const p of parts) {
-    const b = /^\s*(\w+)\s*:\s*(.+?)\s*$/.exec(p);
-    if (b) bounds.set(b[1], b[2]);
-  }
-  return bounds;
-}
-
 const cell = (code) => (code ? `\`${code.replace(/\|/g, '\\|')}\`` : '');
 
 const resultText = (s) => s ? plainMathSpans(s).replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replaceAll('`', '') : undefined;
@@ -306,8 +283,8 @@ function renderItem(item, level, prefix, parentDoc, index, module, ctx, shared =
     const say = (n) => (told.size ? ` ${told.has(n) ? linked(ctx.math(told.get(n), name), item.links ?? [], own).replace(/\|/g, '\\|') : ''} |` : '');
     lines.push(`| Parameter | Type | Default |${told.size ? ' What to pass |' : ''}`, `|---|---|---|${told.size ? '---|' : ''}`);
     // A parameter typed by a bounded type parameter shows the bound: what `g: G` accepts.
-    const bounds = typeBounds(item.signature ?? '');
-    const shown = (t) => (bounds.has(t.trim()) ? `${t.trim()}: ${bounds.get(t.trim())}` : t);
+    const bounds = new Map(item.bounds.map(({ subject, traits }) => [subject, traits.join(' + ')]));
+    const shown = (t) => (bounds.has(t) ? `${t}: ${bounds.get(t)}` : t);
     for (const p of params) {
       const binding = `${p.variadic ? '..' : ''}${p.name}`;
       const n = [p.label && `${p.label}:`, p.mode, binding].filter(Boolean).join(' ');

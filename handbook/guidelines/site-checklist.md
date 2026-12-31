@@ -38,7 +38,8 @@ Every std entry is rendered from the structured fields of `cpl doc --format json
 
 - **Why:** a contestant scanning for one fact (what `by:` takes, what the cost is) should find it without reading a paragraph.
 - **Example:** `runs` shows its signature as highlighted code, one parameter per line when it is long, then its summary, then examples that run, then a table of its parameters with types and defaults (`by: T -> K = x => x`), then labelled rows for cost (as math), empty, order and traps. The examples come before the tables so a learner sees the call on the first screen (polish pass 2: `bfs`'s examples sat below its edge cases). A fact that is a whole program (`empty: `domain V = 0..2; ...; p[0] == None``) is a code block below the rows, one statement a line, not a table cell wrapped mid-statement.
-- **Enforced by:** `crates/cpl-doc/src/tests.rs` (`every_std_doc_states_each_fact_once_outside_its_prose`: every std entry has a signature and no `cost:`/`empty:`/`order:`/`ties:`/`traps:` line in its prose), in the commit tier of any `std/` change; `web/scripts/gen-ref.mjs` again in the site build. What std docs must contain is in `guidelines/std-docs.md`.
+- **Parameter tables:** use `arguments`, `bounds` and `gives`, never reparse the printed signature. A type parameter shows its constraints whether written inline or in a `where` clause.
+- **Enforced by:** `crates/cpl-cli/src/tests.rs` checks nested types, constraints, labels and defaults. `web/scripts/gen-ref.mjs` checks every std entry has a signature and no `cost:`/`empty:`/`order:`/`ties:`/`traps:` line in its prose. What std docs must contain is in `guidelines/std-docs.md`.
 
 ## site/R5: Every link is a real link
 

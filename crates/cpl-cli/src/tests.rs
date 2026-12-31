@@ -282,6 +282,7 @@ fn doc_std_lists_every_module_with_the_spec_keys_rcli_doc() {
     let want = [
         "aliases",
         "arguments",
+        "bounds",
         "card",
         "doc",
         "examples",
@@ -338,6 +339,37 @@ fn doc_std_lists_every_module_with_the_spec_keys_rcli_doc() {
                 );
             }
         }
+    }
+}
+
+#[test]
+fn doc_bounds_combine_inline_and_where_without_defaults_or_const_types() {
+    let d = dir("doc-bounds");
+    let path = file(
+        &d,
+        "a.cp",
+        b"pub fn visit<K, V, G: Next<K, List<V>> + Clone, const N: Int, T = Int, M: Folds<V>>(g: G, k: K) where G: Eq, K: Ord + Hash = k\n",
+    );
+    let r = cpl(&["doc", "--format", "json", &path], "");
+    assert_eq!(
+        r.exit(),
+        Exit::Ok,
+        "{}",
+        String::from_utf8_lossy(r.stderr())
+    );
+    let bounds = list(&list(&modules(&r)[0], "items")[0], "bounds");
+    assert_eq!(bounds.len(), 3);
+    for (row, subject, traits) in [
+        (&bounds[0], "G", &["Next<K, List<V>>", "Clone", "Eq"][..]),
+        (&bounds[1], "M", &["Folds<V>"][..]),
+        (&bounds[2], "K", &["Ord", "Hash"][..]),
+    ] {
+        assert_eq!(text(row, "subject"), subject);
+        let got: Vec<_> = list(row, "traits")
+            .iter()
+            .filter_map(Value::as_str)
+            .collect();
+        assert_eq!(got, traits);
     }
 }
 

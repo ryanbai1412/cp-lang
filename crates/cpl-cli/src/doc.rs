@@ -62,6 +62,19 @@ fn item(i: &DocItem) -> Value {
         ("kind", i.kind.into()),
         ("name", i.name.as_str().into()),
         ("signature", i.signature.as_str().into()),
+        (
+            "bounds",
+            i.bounds
+                .iter()
+                .map(|(subject, traits)| {
+                    obj([
+                        ("subject", subject.as_str().into()),
+                        ("traits", strings(traits)),
+                    ])
+                })
+                .collect::<Vec<_>>()
+                .into(),
+        ),
         ("gives", fact(&i.gives)),
         (
             "arguments",
