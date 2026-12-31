@@ -471,6 +471,7 @@ core-04/bsearch-returns-cut.cp	47	1	47
 core-04/c1-source-key-into-view.cp	48	2	48
 core-04/c2-nested-slice.cp	55	2	55
 core-04/c3-halves-index-source.cp	65	2	65
+core-04/char-domain-named-in-a-fn-body.cp	35	2	35
 core-04/char-domain-position-to-char.cp	44	4	44
 core-04/char-domain-word-read-outside-traps.cp	55	2	55
 core-04/char-domain-word-read.cp	63	3	63

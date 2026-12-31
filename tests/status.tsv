@@ -2582,6 +2582,11 @@ core-04/c3-halves-index-source.cp	run	canonical	pass
 core-04/c3-halves-index-source.cp	run	cpp	pass	
 core-04/c3-halves-index-source.cp	run	engine	pass	
 core-04/c3-halves-index-source.cp	run	interp	pass	
+core-04/char-domain-named-in-a-fn-body.cp	check	next	pass	
+core-04/char-domain-named-in-a-fn-body.cp	run	canonical	pass	
+core-04/char-domain-named-in-a-fn-body.cp	run	cpp	pass	
+core-04/char-domain-named-in-a-fn-body.cp	run	engine	pass	
+core-04/char-domain-named-in-a-fn-body.cp	run	interp	pass	
 core-04/char-domain-position-to-char.cp	check	next	pass	
 core-04/char-domain-position-to-char.cp	run	canonical	pass	
 core-04/char-domain-position-to-char.cp	run	cpp	pass	

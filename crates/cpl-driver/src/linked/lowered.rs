@@ -51,7 +51,8 @@ impl Query for ReadsTop {
             .filter(|t| t.kind() == cpl_syntax::TokenKind::Ident)
             .any(|t| {
                 let sym = cpl_items::sym::SymLookup::get(&d, t.text());
-                sym.is_some_and(|s| d.top_value(s).is_some())
+                // A top-level `domain` line's facts (its chars, ends) are the top level's too.
+                sym.is_some_and(|s| d.top_value(s).is_some() || d.top_dom(s).is_some())
             });
         if names {
             return Ok(true);
