@@ -298,6 +298,14 @@ pub(super) fn writes_nothing<T: IrStage>(s: &Stmt<T>) -> bool {
     match s {
         Stmt::Let(_, e) => quiet(e),
         Stmt::Check { .. } => true,
+        // A check each instance keeps or drops writes what its arms write.
+        Stmt::If(
+            Expr {
+                kind: EK::Kept(..), ..
+            },
+            on,
+            off,
+        ) => on.iter().chain(off).all(writes_nothing),
         _ => false,
     }
 }

@@ -176,3 +176,17 @@ fn a_release_build_negates_with_no_overflow_check() {
     assert_eq!(calls(Checks::NONE), 0);
     assert!(calls(Checks::CHECKED) > 0);
 }
+
+/// An operand read before an arithmetic operand stays a read of its place: the overflow check
+/// each instance keeps or drops writes nothing, so `Slice.window` hands on its lent source
+/// with no copy, which nothing would release.
+#[test]
+fn a_check_an_instance_keeps_saves_no_earlier_operand() {
+    let src = "let xs = [10, 20, 30, 40, 50]\nlet sl = xs[1..4]\nprint(sl.window(0, 2).end)\n";
+    let Ok(owned) = Opened::new(src).built().dump(crate::IrStage::Owned) else {
+        panic!("builds")
+    };
+    let w = (owned.iter().find(|f| f.item == "window<lent List<Int>>"))
+        .unwrap_or_else(|| panic!("no window"));
+    assert!(!w.text.contains("drop"), "{}", w.text);
+}
