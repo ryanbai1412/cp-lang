@@ -46,8 +46,9 @@ Read the tested SHA on each result. A superseded pending run has no verdict.
 | `site-checks` and `site` | Build once, test the artifact in browsers, smoke-test its preview, promote the worker version and check live pages. |
 | `nightly` | Determinism, mutations, fuzzing, coverage, performance budgets and tooling checks. |
 
-The compiler and site can ship independently. Both need a complete
-conformance report. Up to 100 distinct cases worse than their recorded
+The [compiler](release.md) and site ship independently using the latest
+complete main conformance report, even when it covers an earlier commit.
+Up to 100 distinct cases worse than their recorded
 baseline can ship. At 101, hold both until a newer complete result clears
 the threshold. Known debt and missing expectations are reported separately.
 If main advances, a result more than an hour old holds publication.

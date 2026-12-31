@@ -136,7 +136,7 @@ How far along each milestone is, and what blocks it, stays in `plan/`.
 | `process/factory.md` | How the factory runs: lanes, the coordinator, hourly status, unblocking yourself | coordinator | `plan/OPERATING.md`, parts of `plan/agent-context.md` |
 | `process/quality.md` | How we ensure quality: the toolkit, quality registers, which test to write for which change, how suites are measured, accountability | tech-debt | New, plus test rules in `AGENTS.md` and `handbook/design/architecture.md` A6 |
 | `process/landing-and-ci.md` | How commits land, what runs where, time budgets, who keeps main green | infra | `plan/domains/infra/design/gate-tiers.md` |
-| `process/release.md` | Channels (edge, stable), versioning, what makes a commit shippable, installers, promoting a release | infra | `plan/domains/infra/RELEASE.md` |
+| `process/release.md` | Install, verify and roll back an edge compiler, package checks and publication | infra | `plan/domains/infra/RELEASE.md` |
 | `process/porting.md` | Porting accepted solutions into the corpus: the bar and the review | idioms | `plan/PORTING.md` |
 
 ### Guidelines: how to do one kind of work well
