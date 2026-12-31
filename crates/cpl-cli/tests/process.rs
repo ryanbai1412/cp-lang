@@ -53,7 +53,26 @@ fn lsp_serves_diagnostics_over_stdio_and_exits() {
         stdin.write_all(frame(m).as_bytes()).unwrap();
     }
     stdin.flush().unwrap();
-    std::thread::sleep(std::time::Duration::from_secs(3));
+    let mut stdout = child.stdout.take().unwrap();
+    let seen = std::sync::Arc::new(std::sync::Mutex::new(String::new()));
+    let reader = std::thread::spawn({
+        let seen = seen.clone();
+        move || {
+            let mut buf = [0; 4096];
+            while let Ok(n @ 1..) = stdout.read(&mut buf) {
+                let mut seen = seen.lock().unwrap();
+                seen.push_str(&String::from_utf8_lossy(&buf[..n]));
+            }
+        }
+    });
+    // Shut down once the run answered and diagnostics were published, however loaded the
+    // machine is, not after a fixed wait.
+    let answered = |s: &str| s.contains("publishDiagnostics") && s.contains(r#""id":2"#);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(120);
+    while !answered(&seen.lock().unwrap()) && std::time::Instant::now() < deadline {
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    let stdin = child.stdin.as_mut().unwrap();
     for m in [
         r#"{"jsonrpc":"2.0","id":3,"method":"shutdown"}"#,
         r#"{"jsonrpc":"2.0","method":"exit"}"#,
@@ -61,13 +80,8 @@ fn lsp_serves_diagnostics_over_stdio_and_exits() {
         stdin.write_all(frame(m).as_bytes()).unwrap();
     }
     drop(child.stdin.take());
-    let mut out = String::new();
-    child
-        .stdout
-        .take()
-        .unwrap()
-        .read_to_string(&mut out)
-        .unwrap();
+    reader.join().unwrap();
+    let out = seen.lock().unwrap().clone();
     assert_eq!(child.wait().unwrap().code(), Some(0), "{out}");
     assert!(out.contains(r#""id":1"#), "{out}");
     assert!(out.contains("publishDiagnostics"), "{out}");
