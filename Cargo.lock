@@ -88,6 +88,7 @@ name = "cpl-cli"
 version = "0.3.0"
 dependencies = [
  "cpl-api",
+ "cpl-build-id",
  "cpl-json",
  "cpl-lsp",
 ]

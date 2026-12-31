@@ -1,8 +1,19 @@
 //! Process tests of release 1 (cli.md 10.4): argv, exit codes, bytes, closed pipe, `cpl lsp`.
 use std::io::{Read, Write};
+use std::path::Path;
 use std::process::{Command, Stdio};
 
 const CPL: &str = env!("CARGO_BIN_EXE_cpl");
+
+/// `cpl`, caching std under the test's target directory, never the user's.
+fn cpl() -> Command {
+    let mut c = Command::new(CPL);
+    c.env(
+        "XDG_CACHE_HOME",
+        Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache"),
+    );
+    c
+}
 
 fn frame(v: &str) -> String {
     format!("Content-Length: {}\r\n\r\n{v}", v.len())
@@ -10,24 +21,18 @@ fn frame(v: &str) -> String {
 
 #[test]
 fn exit_codes_and_stdout_bytes() {
-    let out = Command::new(CPL).arg("--version").output().unwrap();
+    let out = cpl().arg("--version").output().unwrap();
     assert_eq!(out.status.code(), Some(0));
     assert!(out.stdout.starts_with(b"cpl "));
-    let out = Command::new(CPL)
-        .args(["check", "--loud", "x.cp"])
-        .output()
-        .unwrap();
+    let out = cpl().args(["check", "--loud", "x.cp"]).output().unwrap();
     assert_eq!(out.status.code(), Some(2));
-    let out = Command::new(CPL)
-        .args(["check", "/nonexistent/x.cp"])
-        .output()
-        .unwrap();
+    let out = cpl().args(["check", "/nonexistent/x.cp"]).output().unwrap();
     assert_eq!(out.status.code(), Some(1));
 }
 
 #[test]
 fn lsp_serves_diagnostics_over_stdio_and_exits() {
-    let mut child = Command::new(CPL)
+    let mut child = cpl()
         .args(["lsp", "--stdio"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -95,7 +100,7 @@ fn lsp_serves_diagnostics_over_stdio_and_exits() {
 
 #[test]
 fn lsp_input_ending_before_exit_exits_1() {
-    let mut child = Command::new(CPL)
+    let mut child = cpl()
         .arg("lsp")
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
@@ -137,7 +142,7 @@ fn resident_kb(pid: u32) -> u64 {
 #[cfg(target_os = "linux")]
 #[test]
 fn lsp_memory_stays_bounded_across_closed_documents() {
-    let mut child = Command::new(CPL)
+    let mut child = cpl()
         .arg("lsp")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -193,7 +198,7 @@ fn lsp_memory_stays_bounded_across_closed_documents() {
 /// an edit superseded `ContentModified`, the cancelled one `RequestCancelled`.
 #[test]
 fn lsp_answers_every_request_once_across_edits() {
-    let mut child = Command::new(CPL)
+    let mut child = cpl()
         .arg("lsp")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -298,7 +303,7 @@ fn read_frame(input: &mut impl std::io::BufRead) -> String {
 /// skipped unread, and the server keeps serving; a length past all memory allocates nothing.
 #[test]
 fn lsp_skips_an_oversized_frame_and_keeps_serving() {
-    let mut child = Command::new(CPL)
+    let mut child = cpl()
         .arg("lsp")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -337,7 +342,7 @@ fn lsp_skips_an_oversized_frame_and_keeps_serving() {
 /// input ends there.
 #[test]
 fn lsp_answers_a_header_without_a_length() {
-    let mut child = Command::new(CPL)
+    let mut child = cpl()
         .arg("lsp")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -361,7 +366,7 @@ fn started_run(
     std::process::ChildStdin,
     std::io::BufReader<std::process::ChildStdout>,
 ) {
-    let mut child = Command::new(CPL)
+    let mut child = cpl()
         .arg("lsp")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -455,4 +460,47 @@ fn lsp_an_edit_does_not_stop_a_started_run() {
         "the text it started from: {reply}"
     );
     finish(child, stdin);
+}
+
+#[test]
+fn check_caches_std_and_loads_it_the_next_time() {
+    let root = Path::new(env!("CARGO_TARGET_TMPDIR")).join("std-cache");
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).unwrap();
+    let file = root.join("a.cp");
+    std::fs::write(&file, "let x: int = \"a\"\nprint(1)\n").unwrap();
+    let check = || {
+        let out = Command::new(CPL)
+            .env("XDG_CACHE_HOME", &root)
+            .arg("check")
+            .arg(&file)
+            .output()
+            .unwrap();
+        (out.status.code(), out.stdout, out.stderr)
+    };
+    let first = check();
+    assert_eq!(first.0, Some(1), "{first:?}");
+    let stds: Vec<_> = (std::fs::read_dir(root.join("cpl")).unwrap())
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.extension().is_some_and(|e| e == "bin"))
+        .collect();
+    assert_eq!(stds.len(), 1, "{stds:?}");
+    let std = &stds[0];
+    let (written, bytes) = (
+        std::fs::metadata(std).unwrap().modified().unwrap(),
+        std::fs::read(std).unwrap(),
+    );
+    assert_eq!(check(), first);
+    assert_eq!(
+        std::fs::metadata(std).unwrap().modified().unwrap(),
+        written,
+        "loaded, not rewritten"
+    );
+    std::fs::write(std, b"CPLA damaged").unwrap();
+    assert_eq!(check(), first);
+    assert_eq!(
+        std::fs::read(std).unwrap(),
+        bytes,
+        "a damaged cache is written again"
+    );
 }

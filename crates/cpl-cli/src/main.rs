@@ -25,7 +25,7 @@ fn run(argv: &[String]) -> Exit {
             return Exit::Usage;
         }
     };
-    let ws = cpl_cli::read(&mut args, &mut std::io::stdin().lock());
+    let (ws, cache) = cpl_cli::read(&mut args, &mut std::io::stdin().lock());
     let report = cpl_cli::report(&args, &ws.snapshot());
     for (path, text) in report.writes() {
         if let Err(e) = std::fs::write(path, text) {
@@ -48,5 +48,6 @@ fn run(argv: &[String]) -> Exit {
         };
     }
     let _ = std::io::stderr().write_all(err);
+    cache.store(&ws);
     report.exit()
 }

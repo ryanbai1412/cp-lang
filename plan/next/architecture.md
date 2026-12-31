@@ -108,7 +108,7 @@ brackets where it differs.
 | `json` | JSON values and deterministic writing | - | - |
 | `env` | every `CPL_*` environment variable a host reads, and the home folder | - | - |
 | `wait` | every blocking wait of a host: a child's exit, a file change, a rate limit | - | - |
-| `cli` | the `cpl` binary: command line, file layout, exit codes | args -> api calls | api, tools |
+| `cli` | the `cpl` binary: command line, file layout, exit codes | args -> api calls | api, tools, build-id |
 | `lsp` | the language server for every editor and the browser | LSP -> api calls | api, json, build-id |
 | `contest` | `d.cp` + `d.tests/` layout, test, watch, bench, fetch, Competitive Companion | files -> api calls | api, judge |
 | `stress` | generation, comparison, shrinking, saved cases | api program, input model -> cases | api |

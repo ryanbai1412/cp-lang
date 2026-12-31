@@ -2,6 +2,7 @@
 //! parsed [`Args`] and an api [`Snapshot`] into a [`Report`]; [`read`] does the IO before it and
 //! `main.rs` writes the report.
 mod args;
+pub mod cache;
 mod check;
 mod doc;
 mod fmt;

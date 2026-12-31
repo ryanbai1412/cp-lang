@@ -12,5 +12,6 @@ path = "src/main.rs"
 
 [dependencies]
 cpl-api.workspace = true
+cpl-build-id.workspace = true
 cpl-json.workspace = true
 cpl-lsp.workspace = true

@@ -586,7 +586,16 @@ A3's steps toward loading std from its answers (settled 12-31, before the code):
   preloads them with `std_decls` in one `Db::write`, or holds nothing and says why (`Unloaded`).
   `std_loaded_from_its_artifact_reads_no_std_source` loads std parsing and reading none of it;
   `std_artifact_refused_holds_nothing` refuses another build, flipped and cut bytes and a changed
-  salt, and std made after a refusal is std. Next the CLI cache (A5) and the test harness load it.
+  salt, and std made after a refusal is std.
+- (h) The CLI cache (A5), done for `check` and `run`: `cpl-cli`'s `cache` loads
+  `$XDG_CACHE_HOME/cpl/std-<BUILD_ID>-<std text hash>.bin` before the files are read and, when it
+  did not load, writes it after the report (a per-process temp file renamed into place, the newest
+  four kept, temp files over an hour old swept; every IO error ignored).
+  `check_caches_std_and_loads_it_the_next_time` loads it the second time and writes a damaged one
+  again. Measured on `print(1)` in release: 0.81 s cold before, 1.09 s the first time (it writes),
+  0.35–0.47 s after. Half of what is left is std parsed again: the program's `load` holds std's
+  parsed modules (`std_index`, `std_imports`, `Loaded.modules`), which (i) makes from answers.
+  The test harness loads it with (i).
 
 The checker's K8 (check.md section 8) is I3–I6. The library artifact is specified in
 `std-artifact.md` (migration steps p1.11 and p1.12, after I6); library items carry a `LibId`.

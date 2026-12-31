@@ -6,8 +6,9 @@ use std::io::Read;
 use std::path::Path;
 use std::sync::Arc;
 
-/// A workspace on disk holding every file `args` names, `args.files` saying which were read.
-pub fn read(args: &mut Args, stdin: &mut dyn Read) -> Workspace {
+/// A workspace on disk holding every file `args` names, `args.files` saying which were read,
+/// and std's answers loaded from the cache if it holds them.
+pub fn read(args: &mut Args, stdin: &mut dyn Read) -> (Workspace, crate::cache::Cache) {
     let mut paths = Vec::new();
     for p in &args.paths {
         match args.command {
@@ -36,8 +37,14 @@ pub fn read(args: &mut Args, stdin: &mut dyn Read) -> Workspace {
         }
     }
     let mut ws = Workspace::disk();
+    let cache = match args.command {
+        Command::Check | Command::Run => crate::cache::Cache::load(&ws),
+        Command::Fmt | Command::Doc | Command::Help | Command::Version => {
+            crate::cache::Cache::none()
+        }
+    };
     ws.apply(changes);
-    ws
+    (ws, cache)
 }
 
 fn text(path: &str, stdin: &mut dyn Read) -> Result<String, String> {

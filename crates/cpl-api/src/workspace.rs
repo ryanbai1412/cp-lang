@@ -191,6 +191,22 @@ impl Workspace {
         }
     }
 
+    /// The hash of std's texts: with the build, what names std's artifact.
+    pub fn std_text_hash(&self) -> u64 {
+        host::std_text_hash(&self.db).unwrap_or(0)
+    }
+
+    /// Std's answers loaded from `bytes`, an artifact build `build` wrote, counting the answers
+    /// held; why not, holding nothing, when it is another build's, another std's or damaged.
+    pub fn preload_std(&self, build: u64, bytes: &[u8]) -> Result<usize, String> {
+        host::preload_std(&self.db, build, bytes).map_err(|e| format!("{e:?}"))
+    }
+
+    /// Std's answers written as an artifact for build `build`, made on a fork if not held.
+    pub fn std_artifact(&self, build: u64) -> Option<Vec<u8>> {
+        host::std_artifact(&self.db.fork(), build).ok()
+    }
+
     /// The workspace as it is now; later changes do not reach it.
     pub fn snapshot(&self) -> Snapshot {
         let per = |f: &FileId| (f.clone(), PerFile::default());

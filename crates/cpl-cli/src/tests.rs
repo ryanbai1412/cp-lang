@@ -20,7 +20,7 @@ fn args(argv: &[&str]) -> Args {
 
 fn cpl(argv: &[&str], stdin: &str) -> Report {
     let mut a = args(argv);
-    let ws = read(&mut a, &mut stdin.as_bytes());
+    let (ws, _) = read(&mut a, &mut stdin.as_bytes());
     report(&a, &ws.snapshot())
 }
 

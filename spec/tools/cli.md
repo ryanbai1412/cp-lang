@@ -36,6 +36,10 @@ platform and `\` on Windows too; `d.tests/` sits beside `d.cp`.
 | `cpl setup neovim` | installs the editor support built into `cpl` (`neovim`, `vim`, `emacs`) where the editor loads it at startup, with the absolute path of the `cpl` it ran as in the editor's settings; `vscode` installs the release extension through `code --install-extension`; `jetbrains` unpacks the release plugin into each installed IDE |
 | `cpl self <command>` | updates, switches or rolls back the installed toolchain; `cpl +<toolchain> <command>` runs one command with another |
 
+`cpl check` and `cpl run` keep std's declarations between runs in `$XDG_CACHE_HOME/cpl`
+(`~/.cache/cpl` when it is unset), one file per compiler build and std, the newest four kept. A
+cache never changes an answer: a missing, stale or damaged file is ignored and written again.
+
 Output is plain text for people and `--json` (the same as `--format json`, on every command that has
 JSON output) for tools; exit codes are
 0 success; 1 the files have errors or a check failed (compile errors, a
