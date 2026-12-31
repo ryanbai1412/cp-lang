@@ -39,7 +39,7 @@ export function row(item: {
   const use = item.additionalTextEdits?.map((e) => /^use ([\w.]+)\.\{/.exec(e.newText)?.[1]).find(Boolean);
   return {
     gives: item.gives ?? (item.card || use ? undefined : item.detail),
-    cost: (stated && briefCost(stated)) ?? (field ? "\\( O(1) \\)" : undefined),
+    cost: (stated && briefCost(stated, "completion")) ?? (field ? "\\( O(1) \\)" : undefined),
     field,
     gloss: item.card?.short ?? (item.card?.summary && sentence(item.card.summary)),
     from: use,

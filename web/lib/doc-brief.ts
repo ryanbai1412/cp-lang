@@ -23,11 +23,11 @@ export function callForm(item: { kind: string; name: string; arguments: Argument
   return `${name}(${args.join(', ')})`;
 }
 
-// Keep the first cost clause intact, including commas in math. An ellipsis
-// signals further conditions or bounds in the full reference.
-export function briefCost(cost: string) {
+// The selected row's card always shows the full cost. Elsewhere mark a
+// shortened clause so the reader knows to look for conditions in the entry.
+export function briefCost(cost: string, surface: 'completion' | 'reference' = 'reference') {
   const clause = /^(?:\\\([\s\S]*?\\\)|[^;,\\]|\\(?!\())+/.exec(cost)?.[0].trim() ?? cost;
   const math = /^\\\([\s\S]*?\\\)/.exec(clause)?.[0];
   const kept = math && clause.slice(math.length).trim().split(/\s+/).length > 2 ? math : clause;
-  return kept.length < cost.trim().length ? `${kept} …` : kept;
+  return surface === 'reference' && kept.length < cost.trim().length ? `${kept} …` : kept;
 }

@@ -59,6 +59,7 @@ it('keeps commas inside math and indicates omitted clauses', () => {
   expect(briefCost('\\(O(\\min(n,m))\\) amortized; worst case linear')).toBe('\\(O(\\min(n,m))\\) amortized …');
   expect(briefCost('\\(O(n)\\) expected')).toBe('\\(O(n)\\) expected');
   expect(briefCost('constant time, excluding copies')).toBe('constant time …');
+  expect(briefCost('\\(O(\\min(n,m))\\) amortized; worst case linear', 'completion')).toBe('\\(O(\\min(n,m))\\) amortized');
 });
 
 it('distinguishes method receivers, mutable arguments, defaults, labels and variadic calls', () => {

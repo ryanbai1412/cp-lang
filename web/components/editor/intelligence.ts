@@ -27,6 +27,7 @@ import {
 } from "@codemirror/view";
 import { compilerState, started } from "@/lib/cpl";
 import { LspDoc, type Placed } from "@/lib/lsp";
+import { plainMath } from "@/lib/plain-math";
 import { highlightCode, tags } from "@lezer/highlight";
 import { cpHighlight, cpLanguage } from "./cp-language";
 import { beside, columns, row, withRow } from "./completion-row";
@@ -80,14 +81,14 @@ const text = (m: Markup | Markup[] | undefined) =>
 
 // The server's Markdown, as DOM nodes and never as HTML: fenced code, inline
 // code, links and paragraphs are all hover and completion docs use.
-// Math written `\( O(n \log n) \)`, as the reference renders it: KaTeX's MathML, which needs no
-// stylesheet, loaded with the first hover that has any. Until then, and if it fails, the TeX.
+// Use the reference's fonts and operator spacing. Until KaTeX loads (or offline),
+// show the same readable notation as search, not the TeX source.
 function math(tex: string): HTMLElement {
   const span = document.createElement("span");
-  span.textContent = tex;
+  span.textContent = plainMath(tex);
   void import("katex")
     .then(({ default: katex }) => {
-      span.innerHTML = katex.renderToString(tex, { output: "mathml", throwOnError: false });
+      span.innerHTML = katex.renderToString(tex);
     })
     .catch(() => null);
   return span;
@@ -680,9 +681,10 @@ export function intelligence(
         display: "grid",
         gridTemplateColumns: "subgrid",
         gridColumn: "1 / -1",
-        alignItems: "baseline",
+        alignItems: "center",
         columnGap: "14px",
-        padding: "2px 8px 2px 4px",
+        padding: "3px 10px 3px 6px",
+        lineHeight: "1.5",
       },
       ".cm-tooltip-autocomplete > ul > li > .cm-completionIcon": { padding: "0", width: "1em" },
       ".cm-row-alias, .cm-row-gives, .cm-row-cost, .cm-row-gloss": {
@@ -692,7 +694,8 @@ export function intelligence(
         color: "var(--muted-foreground)",
       },
       ".cm-row-gives": { maxWidth: "16rem" },
-      ".cm-row-cost": { maxWidth: "14rem" },
+      ".cm-row-cost": { fontFamily: "var(--font-sans)", maxWidth: "16rem" },
+      ".cm-row-cost .katex": { fontSize: "1.18em" },
       ".cm-row-gloss": { fontFamily: "var(--font-sans)" },
       ".cm-row-gloss code": { fontFamily: "var(--font-mono)" },
       ".cm-row-gloss a": { color: "inherit", textDecoration: "none", pointerEvents: "none" },
@@ -711,7 +714,13 @@ export function intelligence(
         color: "inherit",
       },
       // A narrow editor drops the gloss first; the type and the cost stay.
-      "@media (max-width: 640px)": { ".cm-row-gloss": { display: "none" } },
+      "@media (max-width: 640px)": {
+        ".cm-row-gloss, .cm-tooltip-autocomplete > ul > li > .cm-completionIcon": { display: "none" },
+        ".cm-tooltip-autocomplete > ul": {
+          gridTemplateColumns: "auto minmax(0, auto) minmax(0, 1fr) auto",
+        },
+        ".cm-tooltip-autocomplete > ul > li": { columnGap: "6px" },
+      },
       ".cm-tooltip.cm-completionInfo": { padding: "0", maxWidth: "none" },
       ".cm-completionInfo.cm-completionInfo-under": { margin: "2px 0" },
       ".cm-completionInfo > .cm-hover-card": { maxHeight: "min(60vh, 26rem)", minWidth: "min(18rem, 90vw)", maxWidth: "min(30rem, 90vw)" },

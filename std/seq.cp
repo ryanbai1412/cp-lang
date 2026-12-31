@@ -377,6 +377,7 @@ pub fn find<S: Seq<T>, T>(self: S, p: T -> Bool) -> lends(self) ?S.Hit:
 /// Sorts `self` in place by the comparator `cmp`, a strict weak order; `by:` and `cmp:`
 /// don't combine (E0310).
 ///
+/// short: stable sort in place
 /// cost: \(O(n \log n)\) calls of `cmp`
 /// traps: in `cpl run` and `--checked`, when `cmp` is not a strict weak order
 /// example: `var a = [(3, 1), (1, 2), (2, 2)]; a.sort(cmp: (p, q) => p.0 * q.1 < q.0 * p.1); a == [(1, 2), (2, 2), (3, 1)]`
@@ -403,6 +404,7 @@ fn sort_cmp<S: IndexedMut<D, T>, D: Domain, T>(mut self: S, before: (T, T) -> Bo
 /// whether `a` goes before `b`; give `by:` or `cmp:`, not both (decision 87).
 /// Works on any `IndexedMut`, including slices: `a[l..=r].sort()`.
 ///
+/// short: stable sort in place
 /// cost: \(O(n \log n)\) comparisons, \(O(n)\) extra space
 /// empty: `var a: List<Int> = []; a.sort(); a == []`
 /// ties: `var a = [(1, 'b'), (0, 'z'), (1, 'a')]; a.sort(by: p => p.0); a == [(0, 'z'), (1, 'b'), (1, 'a')]`
@@ -492,6 +494,7 @@ fn stable_order(n: Int, before: (Int, Int) -> Bool) -> List<Int>:
 /// from 0; to keep keys, sort the keys instead (`a.keys.sorted(by: i => a[i])`).
 /// Stable: equal keys keep their relative order.
 ///
+/// short: return a sorted copy
 /// cost: \(O(n \log n)\) comparisons, \(O(n)\) space
 /// empty: `let a: List<Int> = []; a.sorted() == []`
 /// ties: `[(1, 'b'), (0, 'z'), (1, 'a')].sorted(by: p => p.0) == [(0, 'z'), (1, 'b'), (1, 'a')]`
@@ -520,6 +523,7 @@ pub fn sorted<S: Seq<T>, T: Clone, K: Ord>(self: S; by: T -> lends K = x => x) -
 /// A new list of the elements ordered by the comparator `cmp`, a strict weak order; `by:` and
 /// `cmp:` don't combine (E0310).
 ///
+/// short: return a sorted copy
 /// cost: \(O(n \log n)\) calls of `cmp`
 /// traps: in `cpl run` and `--checked`, when `cmp` is not a strict weak order
 /// example: `[(3, 1), (1, 2), (2, 2)].sorted(cmp: (p, q) => p.0 * q.1 < q.0 * p.1) == [(1, 2), (2, 2), (3, 1)]`
@@ -708,14 +712,15 @@ fn sift_down<S: IndexedMut<D, T>, D: Domain, T>(
         self.swap_idx(lo + i, lo + c)
         i = c
 
-/// \(O(1)\) per step, \(O(1)\) memory. Stable merge of two sorted sequences (keyed by `by:`),
+/// Stable merge of two sorted sequences (keyed by `by:`),
 /// yielded lazily, taking from `self` before `b` on ties. Works on any `Positional` inputs
 /// (lists, slices, ranges, `.rev` and `.map` views); a generator input is `List(g)` first,
 /// since two generators can't be walked in step (R07.6.4).
 ///
 /// Within each input, input order is kept (stable).
 ///
-/// cost: \(O(1)\) per step and \(O(1)\) memory, so a whole walk is \(O(\lvert a \rvert + \lvert b \rvert)\); `.collect()` keeps it as a `List`
+/// short: merge two sorted sequences lazily
+/// cost: \(O(1)\) per step, \(O(1)\) memory, so a whole walk is \(O(\lvert a \rvert + \lvert b \rvert)\); `.collect()` keeps it as a `List`
 /// empty: `let e: List<Int> = []; merge_sorted([1, 2], e) == [1, 2] and merge_sorted(e, [3]) == [3]`
 /// ties: `merge_sorted([(1, 'a')], [(1, 'b')], by: .0) == [(1, 'a'), (1, 'b')]`
 /// order: non-decreasing by `by`; a generator, rerun on every walk
@@ -3261,8 +3266,9 @@ pub fn present<S: Seq<?U>, U>(self: S) -> yields U:
     for x in self:
         if let y = x: yield y
 
-/// \(O(n)\), \(O(n)\) memory. Unwrap every `?T` into a `List<T>`, or return `None` if any element is `None`.
+/// Unwrap every `?T` into a `List<T>`, or return `None` if any element is `None`.
 ///
+/// short: unwrap all or return `None`
 /// cost: \(O(n)\), \(O(n)\) memory
 /// empty: `let a: List<?Int> = []; a.all_some() == Some([])`
 /// order: input order
@@ -3563,8 +3569,9 @@ pub fn count_in<D, T, K: Ord>(self: [D]T, r: Bounds<K>, by: T -> lends K = x => 
         hi = (lo..D.count).first_true(m => past(by(self[D.nth(m)]))) ?? D.count
     hi - lo
 
-/// \(O(\lvert \mathit{self} \rvert + \lvert b \rvert)\), \(O(\lvert \mathit{self} \rvert + \lvert b \rvert)\) memory. Sorted deduplicated union of two sorted sequences.
+/// Sorted deduplicated union of two sorted sequences.
 ///
+/// short: merge and remove duplicates
 /// cost: \(O(\lvert \mathit{self} \rvert + \lvert b \rvert)\), \(O(\lvert \mathit{self} \rvert + \lvert b \rvert)\) memory
 /// empty: `let e: List<Int> = []; e.sorted_union([2, 2, 3]) == [2, 3]`
 /// ties: `[1, 1, 3].sorted_union([1, 3, 3]) == [1, 3]`
@@ -3588,6 +3595,7 @@ pub fn sorted_union<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord + Clone
 /// The values in both of two sorted sequences, merged in one pass.
 /// Each value is kept min(count in `self`, count in `b`) times.
 ///
+/// short: keep occurrences common to both
 /// cost: \(O(\lvert \mathit{self} \rvert + \lvert b \rvert)\), \(O(\lvert \mathit{self} \rvert + \lvert b \rvert)\) memory
 /// empty: `let e: List<Int> = []; e.sorted_intersect([2, 2]) == []`
 /// ties: `[2, 2, 2].sorted_intersect([2, 2]) == [2, 2]`
@@ -3609,9 +3617,10 @@ pub fn sorted_intersect<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord + C
             j += 1
     out
 
-/// \(O(\lvert \mathit{self} \rvert + \lvert b \rvert)\), \(O(\lvert \mathit{self} \rvert + \lvert b \rvert)\) memory. Sorted elements in `self` not in `b`.
+/// Sorted elements in `self` not in `b`.
 /// Each value is kept (count in `self` − count in `b`) times, at least 0.
 ///
+/// short: subtract matching occurrences
 /// cost: \(O(\lvert \mathit{self} \rvert + \lvert b \rvert)\), \(O(\lvert \mathit{self} \rvert + \lvert b \rvert)\) memory
 /// empty: `let e: List<Int> = []; [1, 1, 2].sorted_diff(e) == [1, 1, 2]`
 /// ties: `[2, 2, 3].sorted_diff([2, 2, 2]) == [3]`
@@ -3653,8 +3662,9 @@ pub fn kway_merge<S: Indexed<D, T>, D: Domain, T: Ord + Clone>(lists: List<S>) -
         parts = next
     parts[0].clone()
 
-/// \(O(n)\), \(O(n)\) memory. Stable LSD radix sort in place by integer key `by:` (signed `Int` supported).
+/// Stable LSD radix sort in place by integer key `by:` (signed `Int` supported).
 ///
+/// short: sort in place by integer key
 /// cost: \(O(n)\) passes over 8-bit digits of the key, \(O(n)\) memory
 /// empty: `var a: List<Int> = []; a.radix_sort(); a == []`
 /// ties: `var a = [(1, 'b'), (0, 'z'), (1, 'a')]; a.radix_sort(by: p => p.0); a == [(0, 'z'), (1, 'b'), (1, 'a')]`
@@ -3695,6 +3705,7 @@ pub fn radix_sort<S: IndexedMut<D, T>, D: Domain, T: Clone>(mut self: S, by: T -
 /// [p.s for p in a] == ["a", "b", "c"]
 /// ```
 ///
+/// short: sort in place by domain position
 /// cost: \(O(n + \lvert K \rvert)\), \(O(n + \lvert K \rvert)\) memory
 /// empty: `domain K = 0..2; var a: List<(k: K, s: Str)> = []; a.counting_sort(by: p => p.k); a == []`
 /// ties: `domain K = 0..2; var a = [(k: K(1), s: "b"), (k: K(1), s: "a")]; a.counting_sort(by: p => p.k); [p.s for p in a] == ["b", "a"]`

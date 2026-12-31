@@ -115,12 +115,13 @@ await menu
 console.log("completion after `t.` offers fold");
 // site/R6: a row says what the name gives, what it costs and what it does, and the
 // selected row's card is the hover card (handbook/design/ux/editor-completion.md).
+await menu.locator(".cm-row-cost .katex-html").first().waitFor();
 const rows = await menu.locator("li").evaluateAll((lis) =>
   lis.map((li) => ({
     name: li.querySelector(".cm-completionLabel")?.textContent,
     cells: li.querySelectorAll(".cm-row-alias, .cm-row-gives, .cm-row-cost, .cm-row-gloss").length,
     gives: li.querySelector(".cm-row-gives")?.textContent ?? "",
-    cost: li.querySelector(".cm-row-cost")?.textContent ?? "",
+    cost: li.querySelector(".cm-row-cost")?.innerText ?? "",
     clipped: ((c) => !!c && c.scrollWidth > c.clientWidth + 1)(li.querySelector(".cm-row-cost")),
     math: !!li.querySelector(".cm-row-cost math, .cm-row-cost .katex"),
     gloss: li.querySelector(".cm-row-gloss")?.textContent ?? "",
@@ -214,6 +215,38 @@ await page.waitForFunction(() => /by/.test(document.querySelector(".cm-signature
   .catch(async () => fail(`parameter hints for \`sorted(\` don't list \`by:\`: ${await sig.innerText().catch(() => "none")}`));
 console.log("std parameter hints:", await sig.innerText());
 await page.keyboard.press("Escape");
+
+// A narrow sorting menu used to render cramped native MathML, then truncate
+// the same cost twice (once under cost and again instead of a description).
+for (const [width, colorScheme] of [[1280, "dark"], [390, "light"]]) {
+  await page.setViewportSize({ width, height: 844 });
+  await page.emulateMedia({ colorScheme });
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.insertText("var xs = [2, 3, 5, 8, 4]\nxs.so");
+  await page.keyboard.press("Control+Space");
+  const list = menu.locator(":scope > ul");
+  await list.locator(".cm-completionLabel", { hasText: /^sorted_diff$/ }).waitFor();
+  await list.locator(".cm-row-cost .katex-html").first().waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  if (process.env.CARD_SHOTS) await page.screenshot({ path: `${process.env.CARD_SHOTS}/sort-${width}.png` });
+  const bad = await list.evaluate((ul) => {
+    const errors = [];
+    if (ul.scrollWidth > ul.clientWidth + 1) errors.push("horizontal overflow");
+    for (const li of ul.children) {
+      const name = li.querySelector(".cm-completionLabel").textContent;
+      const cost = li.querySelector(".cm-row-cost");
+      const gloss = li.querySelector(".cm-row-gloss");
+      if (cost.scrollWidth > cost.clientWidth + 1) errors.push(`${name}: clipped cost`);
+      if (gloss.querySelector("math")) errors.push(`${name}: formula instead of description`);
+      if (name === "sort" && !cost.querySelector(".katex-html .mop")) errors.push("log has no typeset operator");
+    }
+    return errors;
+  });
+  if (bad.length) fail(`${width}px: ${bad.join(", ")}`);
+  await page.keyboard.press("Escape");
+}
+await page.setViewportSize({ width: 1280, height: 844 });
 
 // A solved return type has the public fields, links and costs of its own declaration.
 await page.keyboard.press("ControlOrMeta+A");
