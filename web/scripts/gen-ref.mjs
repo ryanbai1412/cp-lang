@@ -168,20 +168,21 @@ const slug = (anchor) => anchor.toLowerCase().replace(/[^\p{L}\p{N}_\- ]/gu, '')
 
 // [`up`] and [`text`](Rooted.up) become links to the item `cpl doc` resolved
 // them to; plain `up` stays code, and a link to a URL is left alone.
-function linked(text, links) {
+function linked(text, links, own = new Set()) {
   const to = new Map(links.map((l) => [`${l.text}\0${l.path}`, `/docs/ref/std/${l.module}#${slug(l.anchor)}`]));
   const explicit = text.replace(/\[`([^`\]]+)`\](?:\(([\w.]+)\))?/g, (all, name, path) => {
     const url = to.get(`${name}\0${path ?? name}`);
     return url ? `[\`${name}\`](${url})` : all;
   });
-  return autolinked(explicit);
+  return autolinked(explicit, own);
 }
 
 // site/R5: a code span that is exactly an std item's name (`two_color`,
 // `Prefix`, `Graph.directed`) links to its entry, as [`two_color`] would. A
-// name more than one module defines stays code; so does code in a fence.
+// name more than one module defines stays code; so does code in a fence, and an entry's own
+// member (`back` in `Paths`'s doc is its field, not `std/range`'s `back`).
 const stdNames = new Map();
-function autolinked(text) {
+function autolinked(text, own = new Set()) {
   return text
     .split(/(^\s*```[^]*?^\s*```)/m)
     .map((part, i) =>
@@ -190,7 +191,7 @@ function autolinked(text) {
         : part.replace(/(\[?)`([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?)`(?!\]|\()/g, (all, open, name, at, whole) => {
             // "Rust `HashMap`" names another language's item, not ours.
             const foreign = /\b(?:C\+\+|Python|Rust|ACL|Java)\s+$/.test(whole.slice(Math.max(0, at - 12), at));
-            const url = !open && !foreign && stdNames.get(name);
+            const url = !open && !foreign && !own.has(name) && stdNames.get(name);
             return url ? `[\`${name}\`](${url})` : all;
           }),
     )
@@ -307,7 +308,8 @@ function implTitle(sig) {
 function renderItem(item, level, prefix, parentDoc, index, module, ctx, shared = []) {
   const name = prefix ? `${prefix}.${item.name}` : item.name;
   const { facts, examples, prose } = ownDoc(item, parentDoc);
-  const plain = (text, cost = false) => linked(plainSpans(texSpans(text, { legacyCost: cost })), item.links ?? []);
+  const own = new Set((item.members ?? []).map((x) => x.name));
+  const plain = (text, cost = false) => linked(plainSpans(texSpans(text, { legacyCost: cost })), item.links ?? [], own);
   // The order of cpl_ide::plain::hover: prose, the first example as code, then the facts.
   const first = examples.find((e) => e.code !== null);
   const shown = first && ['```cpl', ...first.setup, first.value ? `${first.expr}  // ${first.value}` : first.expr, '```'].join('\n');
@@ -324,7 +326,7 @@ function renderItem(item, level, prefix, parentDoc, index, module, ctx, shared =
   const title = item.kind === 'impl' ? implTitle(item.signature ?? '') : name;
   if (!title.trim()) ctx.unstructured.push(`${module}: an entry with no heading (site/R25): ${item.signature}`);
   const lines = [`${'#'.repeat(level)} \`${title}\``, '', '```cp', item.signature, '```', ''];
-  if (prose) lines.push(linked(ctx.math(prose, name), item.links ?? []), '');
+  if (prose) lines.push(linked(ctx.math(prose, name), item.links ?? [], own), '');
   // site/R4: what it is, then how it's called, before the tables of what it takes and costs.
   if (examples.length) {
     lines.push(examples.length > 1 ? 'Examples:' : 'Example:', '');
@@ -354,7 +356,7 @@ function renderItem(item, level, prefix, parentDoc, index, module, ctx, shared =
   if (rows.length || elsewhere || recipes.length) {
     lines.push('| | |', '|---|---|');
     for (const [k, v] of rows)
-      lines.push(`| ${label(k)} | ${linked(ctx.math(v, name, k === 'cost'), item.links ?? []).replace(/\|/g, '\\|')} |`);
+      lines.push(`| ${label(k)} | ${linked(ctx.math(v, name, k === 'cost'), item.links ?? [], own).replace(/\|/g, '\\|')} |`);
     if (elsewhere) lines.push(`| **Elsewhere** | ${elsewhere} |`);
     if (recipes.length) lines.push(`| **Recipes** | ${recipes.map(([title, at]) => `[${title}](/docs/guides/recipes#${at})`).join(', ')} |`);
     lines.push('');

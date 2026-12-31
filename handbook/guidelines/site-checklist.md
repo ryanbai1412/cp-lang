@@ -202,7 +202,7 @@ Every editing key a learner brings from VS Code does the same thing in a site ed
 
 ## site/R24: Every std name in the docs is a link
 
-A code span in reference prose, a hover or a parameter table that is exactly an std item's name (`two_color`, `Prefix`, `Graph.directed`) links to its entry, without the author writing [`two_color`]; each std type in a parameter's or return type does too.
+A code span in reference prose, a hover or a parameter table that is exactly an std item's name (`two_color`, `Prefix`, `Graph.directed`) links to its entry, without the author writing [`two_color`]; each std type in a parameter's or return type does too. A name that is the entry's own field or method stays code: `back` in `Paths`'s doc is its field, not `std/range`'s `back` (polish pass 2, hover).
 
 - **Why:** a reader who meets a name wants its entry one click away; links an author must remember to write are the ones missing. Ryan, 2026-12-30: "two_color should be a link", "easy to click into the return type".
 - **Example:** in `bfs`'s entry, `Next<V>` in the parameter table links `Next`, and the *returns* row links its result type.
