@@ -1089,7 +1089,7 @@ core-07/adjacent-of-any-seq.cp	89	4	89
 core-07/adjacent.cp	46	2	46
 core-07/an-entry-is-a-key-and-an-operand-by-its-value.cp	80	3	80
 core-07/an-entry-is-its-value-first-at-a-member.cp	73	4	73
-core-07/an-entry-reads-as-its-value-where-its-type-is-inferred.cp	119	3	119
+core-07/an-entry-reads-as-its-value-where-its-type-is-inferred.cp	120	3	120
 core-07/and-or-operator-values-over-bools.cp	61	3	61
 core-07/array-equals-list.cp	45	2	45
 core-07/array-param-clones-as-the-array.cp	62	3	62
@@ -3108,7 +3108,7 @@ std-journeys/dsu.cp	93	4	93
 std-journeys/fenwick.cp	76	2	76
 std-journeys/hash-map.cp	121	4	121
 std-journeys/seg-tree.cp	175	3	175
-std-journeys/sorted-bag.cp	171	6	171
+std-journeys/sorted-bag.cp	172	6	172
 std-journeys/sorted-set.cp	149	6	149
 std-journeys/subset.cp	71	4	71
 std-journeys/window.cp	63	2	63
@@ -4571,8 +4571,8 @@ traits/Seq/Set--iter.cp	60	3	60
 traits/Seq/Slice--hits.cp	47	2	47
 traits/Seq/Slice--iter.cp	44	2	44
 traits/Seq/SortedBag--iter.cp	89	2	89
-traits/Seq/SortedMapRange--iter.cp	98	3	98
-traits/Seq/SortedRange--iter.cp	87	3	87
+traits/Seq/SortedMapRange--iter.cp	99	3	99
+traits/Seq/SortedRange--iter.cp	88	3	88
 traits/Seq/SortedSet--iter.cp	77	2	77
 traits/Seq/SparseIntervalMap--iter.cp	96	3	96
 traits/Seq/SparseIntervalSet--iter.cp	84	3	84
