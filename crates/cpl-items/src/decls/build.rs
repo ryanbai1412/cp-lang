@@ -29,9 +29,17 @@ pub(super) struct SigCx<'a> {
 }
 
 impl Decls {
-    /// Collect's fold of fn `id`'s item-local results into the scope's tables: its marks, its
+    /// Collect's fold of fn `id`'s item-local results into the scope's tables: its row, its marks, its
     /// shapes, its place among the tests, its errors and the top-level ranges its types name.
     pub(super) fn absorb_fn(&mut self, id: FnId, mut out: FnOut) {
+        if out.rejected {
+            self.rejected_bodies.insert(id);
+        }
+        self.misdeclared.append(&mut out.misdeclared);
+        let item = out.decl.item.clone();
+        self.item_fns.entry(item.clone()).or_default().push(id);
+        let pushed = self.fns.push(&item, out.decl);
+        debug_assert_eq!(pushed, id, "a fn's row is the id building it took");
         let at = self.fns[id].span.clone();
         self.absorb_marks(id, at, out.marks, &mut out.errors);
         super::shapes::add_shapes(self, id);
@@ -363,6 +371,10 @@ pub(super) fn intrinsic(
 /// What building a fn leaves beside its row for the scope to fold: the item-local part of
 /// its signature (items.md 7(n)).
 pub(super) struct FnOut {
+    pub decl: super::FnDecl,
+    /// Its body is not checked: an intrinsic's that is declared wrong.
+    pub rejected: bool,
+    pub misdeclared: Vec<(SourceId, cpl_diag::Code, String)>,
     pub errors: Vec<Msg>,
     pub marks: FnMarks,
     pub test: bool,

@@ -1566,63 +1566,57 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     });
     let receiver = self_ty.as_ref().filter(|_| self_mode != SelfMode::None);
     let built = build::intrinsic(f, &item, &fname, receiver, &params, &ret);
-    if built.rejected {
-        d.rejected_bodies.insert(fid);
-    }
-    d.misdeclared.extend(built.misdeclared);
     let intrinsic = built.known;
     let on_destructure = result::on_destructure(&item, f, &ret, &region, &mut errors);
-    let fns = d.item_fns.entry(item.clone()).or_default();
-    let at = fns.len() as u32;
-    fns.push(fid);
+    let at = d.item_fns.get(&item).map_or(0, |fns| fns.len() as u32);
     let body = f.body.kind();
-    d.fns.push(
-        &item.clone(),
-        FnDecl {
-            type_names: seen.take(),
-            made: (0, 0),
-            at,
-            name: fname.clone(),
-            owner,
-            self_mode,
-            self_owned,
-            self_name: d.syms.text(self_name).to_string(),
-            self_ty,
-            value_params: value_params::positions(&f.value_params, &generics),
-            generics,
-            owner_generics: outer.len(),
-            bounds,
-            field_bounds,
-            implied,
-            params,
-            labels: (f.params.iter())
-                .filter(|p| p.named_only)
-                .map(|p| d.syms.text(p.label).to_string())
-                .collect(),
-            ret,
-            n_sets,
-            n_ret_sets,
-            region,
-            lends,
-            uses: f.uses.iter().map(|n| d.syms.text(*n).to_string()).collect(),
-            body,
-            intrinsic,
-            fast: words(Decorator::Fast).into_iter().next(),
-            getter,
-            public: f.public,
-            same_keys,
-            aka: words(Decorator::Aka),
-            aka_args: decorated::aka_args(&f.attrs),
-            was: words(Decorator::Was),
-            on_destructure,
-            span: item.at(f.span),
-            item,
-            module: m,
-            shape: Default::default(),
-        },
-    );
+    let decl = FnDecl {
+        type_names: seen.take(),
+        made: (0, 0),
+        at,
+        name: fname.clone(),
+        owner,
+        self_mode,
+        self_owned,
+        self_name: d.syms.text(self_name).to_string(),
+        self_ty,
+        value_params: value_params::positions(&f.value_params, &generics),
+        generics,
+        owner_generics: outer.len(),
+        bounds,
+        field_bounds,
+        implied,
+        params,
+        labels: (f.params.iter())
+            .filter(|p| p.named_only)
+            .map(|p| d.syms.text(p.label).to_string())
+            .collect(),
+        ret,
+        n_sets,
+        n_ret_sets,
+        region,
+        lends,
+        uses: f.uses.iter().map(|n| d.syms.text(*n).to_string()).collect(),
+        body,
+        intrinsic,
+        fast: words(Decorator::Fast).into_iter().next(),
+        getter,
+        public: f.public,
+        same_keys,
+        aka: words(Decorator::Aka),
+        aka_args: decorated::aka_args(&f.attrs),
+        was: words(Decorator::Was),
+        on_destructure,
+        span: item.at(f.span),
+        item,
+        module: m,
+        shape: Default::default(),
+    };
     // A method marked `@test` is no test: `cpl test` runs free fns only.
     let out = build::FnOut {
+        decl,
+        rejected: built.rejected,
+        misdeclared: built.misdeclared,
         errors,
         marks,
         test: owner.is_none() && has(Decorator::Test),
