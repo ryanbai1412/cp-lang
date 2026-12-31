@@ -400,7 +400,7 @@ fn from_module_answer(
     };
     if let Read::NamesNames(m) = r {
         of(m, |a| {
-            got(a.view.iter().map(|(n, x)| (*n, *x)).collect::<Vec<_>>())
+            got(Vec::from_iter(a.view.in_name_order().map(|(n, x)| (n, *x))))
         })
     } else if let Read::NamesModuleName(m) = r {
         of(m, |a| got(a.name.clone()))

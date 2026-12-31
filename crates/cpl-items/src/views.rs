@@ -734,7 +734,7 @@ impl Names for Decls {
             .flatten()
     }
     fn names(&self, m: ModId) -> Vec<(Sym, Named)> {
-        self.views[m.0].iter().map(|(n, x)| (*n, *x)).collect()
+        Vec::from_iter(self.views[m.0].in_name_order().map(|(n, x)| (n, *x)))
     }
     fn exporters(&self, name: Sym) -> Vec<ModId> {
         (0..self.module_names.len())

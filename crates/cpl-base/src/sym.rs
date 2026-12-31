@@ -59,8 +59,8 @@ fn siphash24(k0: u64, k1: u64, m: &[u8]) -> u64 {
 }
 
 /// A map keyed by names: a hash map in memory (a `Sym` is its own hash), written sorted by `Sym`
-/// so one value has one encoding (std-artifact.md section 2). Sorting by a hash orders nothing a
-/// reader sees: nothing iterates it into output.
+/// so one value has one encoding (std-artifact.md section 2). Anything that lists its entries
+/// reads them `in_name_order`: the map's own order depends on how it was built.
 #[derive(Clone, PartialEq, Debug)]
 pub struct SymMap<V>(crate::ids::NoMap<Sym, V>);
 
@@ -89,6 +89,15 @@ impl<V> FromIterator<(Sym, V)> for SymMap<V> {
     }
 }
 
+impl<V> SymMap<V> {
+    /// Every entry, sorted by `Sym`: one order for one map however it was built or loaded.
+    pub fn in_name_order(&self) -> std::vec::IntoIter<(Sym, &V)> {
+        let mut entries: Vec<_> = self.0.iter().map(|(k, v)| (*k, v)).collect();
+        entries.sort_unstable_by_key(|(k, _)| k.0);
+        entries.into_iter()
+    }
+}
+
 impl<'a, V> IntoIterator for &'a SymMap<V> {
     type Item = (&'a Sym, &'a V);
     type IntoIter = std::collections::hash_map::Iter<'a, Sym, V>;
@@ -100,8 +109,7 @@ impl<'a, V> IntoIterator for &'a SymMap<V> {
 cpl_persist::__if_encode! {
     impl<V: cpl_persist::Encode> cpl_persist::Encode for SymMap<V> {
         fn encode(&self, cx: &mut cpl_persist::EncodeCx) {
-            let mut entries: Vec<_> = self.0.iter().collect();
-            entries.sort_unstable_by_key(|(k, _)| k.0);
+            let entries = self.in_name_order();
             cx.sequence(entries.len(), |cx| {
                 for (k, v) in entries {
                     k.encode(cx);
@@ -136,6 +144,17 @@ impl<V: cpl_persist::Decode> cpl_persist::Decode for SymMap<V> {
 mod tests {
     use super::*;
     use cpl_persist::{Bad, Decode, Encode};
+
+    #[test]
+    fn a_maps_entries_come_in_name_order_however_it_was_built() {
+        let up: SymMap<u64> = (0..200).map(|i| (Sym(i * 7919), i)).collect();
+        let mut down = SymMap::default();
+        down.reserve(4096);
+        down.extend((0..200).rev().map(|i| (Sym(i * 7919), i)));
+        assert!(up.iter().ne(down.iter()), "the maps' own orders differ");
+        assert!(up.in_name_order().eq(down.in_name_order()));
+        assert!(up.in_name_order().map(|(k, _)| k.0).is_sorted());
+    }
 
     fn written<V: Encode + 'static>(v: V) -> Vec<u8> {
         cpl_persist::single(v).expect("encodes")
