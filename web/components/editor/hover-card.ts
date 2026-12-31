@@ -113,10 +113,8 @@ export function hoverCard(card: Card, page: string | undefined, tools: CardTools
   const root = el("div", "cm-lsp-doc cm-hover-card");
   const head = el("header", "cm-card-head", root);
   head.appendChild(tools.code(brokenHead(card.title))).classList.add("cm-card-title");
-  if (card.type) {
-    const here = el("div", "cm-card-here", head);
-    here.appendChild(document.createElement("code")).textContent = card.type;
-  }
+  // Its type, or what this call made of each type parameter (`V = Node, W = Int`).
+  if (card.type) head.appendChild(tools.code(card.type)).classList.add("cm-card-here");
   if (card.summary) tools.inline(el("p", "cm-card-summary", head), card.summary);
 
   const body = el("div", "cm-card-body", root);

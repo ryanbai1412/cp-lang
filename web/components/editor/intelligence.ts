@@ -593,7 +593,7 @@ export function intelligence(
       ".cm-card-head": { padding: "8px 12px", borderBottom: "1px solid var(--border)" },
       ".cm-card-head:last-child": { borderBottom: "none" },
       ".cm-card-title": { whiteSpace: "pre", overflowX: "auto", margin: "0" },
-      ".cm-card-here": { color: "var(--muted-foreground)", marginTop: "2px" },
+      ".cm-card-here": { whiteSpace: "pre", overflowX: "auto", margin: "2px 0 0", opacity: "0.85" },
       ".cm-card-summary": { margin: "6px 0 0" },
       ".cm-card-body": { overflowY: "auto", padding: "2px 12px 8px" },
       ".cm-card-section": { marginTop: "10px" },

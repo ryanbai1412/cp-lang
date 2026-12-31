@@ -79,6 +79,7 @@ const card = await page.evaluate(() => {
   const box = c.getBoundingClientRect();
   return {
     head: c.querySelector(".cm-card-head .cm-card-title")?.textContent ?? "",
+    here: c.querySelector(".cm-card-here")?.textContent ?? "",
     summary: c.querySelector(".cm-card-summary")?.textContent ?? "",
     labels: [...c.querySelectorAll(".cm-card-label")].map((l) => l.textContent),
     coloured: c.querySelectorAll(".cm-card-example span[class]").length,
@@ -90,6 +91,8 @@ const card = await page.evaluate(() => {
 });
 if (!card) fail("the hover on a std method is no card");
 if (!/fn fold/.test(card.head)) fail(`the card's head is ${JSON.stringify(card.head)}`);
+// What the call solved reads as the program writes types, with nothing only the checker names.
+if (/:=|<error>|closure |\bT\d\b|\b_\d/.test(card.here)) fail(`the card's solved types read ${JSON.stringify(card.here)}`);
 if (!card.summary) fail("the card has no summary under its head");
 for (const label of ["Example", "Cost"])
   if (!card.labels.includes(label)) fail(`the card has no ${label} section: ${card.labels}`);
