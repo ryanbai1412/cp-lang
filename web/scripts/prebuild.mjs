@@ -17,7 +17,7 @@ import { alone, stages } from './prebuild/stages.mjs';
 
 // A stage that hangs fails by name instead of running into CI's job timeout
 // with no log; each stage's time is printed so slow ones show.
-const limit = Number(process.env.PREBUILD_STAGE_SECONDS ?? 240);
+const limit = Number(process.env.PREBUILD_STAGE_SECONDS ?? 420);
 const useCache = process.env.PREBUILD_CACHE !== '0';
 const tracer = pathToFileURL(join(web, 'scripts/prebuild/trace-reads.mjs')).href;
 const only = process.argv.slice(2);
