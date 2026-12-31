@@ -48,4 +48,6 @@ pub trait Cx: cpl_ir::order::Keys {
     fn text(&self, s: Sym) -> &str;
     /// The struct filling role `r`.
     fn role_struct(&self, r: Role) -> Option<StructId>;
+    /// The fn filling role `r`.
+    fn role_fn(&self, r: Role) -> Option<FnId>;
 }

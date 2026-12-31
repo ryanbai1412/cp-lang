@@ -9467,7 +9467,7 @@ diagnostics/anonymous-domain-with-run-time-ends.cp	check	next	pass	E0302: expect
 diagnostics/array-shown-as-written.cp	check	next	pass	E0302: expected `[3]Int`, found `Str`
 diagnostics/char-in-double-quotes.cp	check	next	pass	E0302: expected `Char`, found `Str` = help: a character is written in single quotes: `'a'`
 diagnostics/core-type-converts-one-value.cp	check	next	pass	E0303: `Int(x)` converts one value, found 0
-diagnostics/debug-side-effect.cp	check	next	wrong-error	wanted E0312 on line 6, got: check: program:6:1: E0201: no `debug` in scope
+diagnostics/debug-side-effect.cp	check	next	pass	E0312: `debug(..)` is left out of the C++ that `cpl build` writes, and its argument changes a variable: the program would do it in `cpl run` and not on the judg
 diagnostics/default-argument-is-coalesce.cp	check	next	pass	E0303: this call takes 1 argument by position (k), not 2 = help: a default for a missing key is given with `??`: `m.get(1) ?? 0`
 diagnostics/definition-cycle.cp	check	next	pass	
 diagnostics/definition-cycle.cp	run	canonical	pass	

@@ -12,6 +12,7 @@ use cpl_ty::ty::Ty;
 use std::collections::{BTreeMap, BTreeSet};
 
 mod cells;
+mod debug;
 
 /// A variable, or a path into it: `s.a` and `s.b` are apart (R05.10.3), and so are `a[0]` and
 /// `a[2]` (R05.8.2).
@@ -150,6 +151,8 @@ pub(super) struct Conflicts<'a> {
     cells: Vec<cells::Cell>,
     /// Pairs of variables a condition proved unequal here (`if i != j`).
     ne: Vec<(Var, Var)>,
+    /// Each temp a call's value was put in, so `debug` sees the call it was hoisted from.
+    hoisted: BTreeMap<usize, Expr<Ty>>,
     pub(super) errors: Vec<Msg>,
 }
 
@@ -164,6 +167,7 @@ impl<'a> Conflicts<'a> {
             vals: BTreeMap::new(),
             cells: Vec::new(),
             ne: Vec::new(),
+            hoisted: BTreeMap::new(),
             errors: Vec::new(),
         }
     }
@@ -179,6 +183,7 @@ impl<'a> Conflicts<'a> {
             // A walk reads as a loop over its fields (check.md 5.3a).
             Stmt::Walk { body, .. } => self.stmt(&Stmt::Loop(body.clone(), Vec::new(), 0)),
             Stmt::Let(l, e) => {
+                self.hoist(*l, e);
                 self.bind(Some(Var::Local(*l)), e);
                 self.forget(Var::Local(*l));
             }
@@ -251,6 +256,7 @@ impl<'a> Conflicts<'a> {
             EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => self.expr(x),
             EK::Call(t, args, site) => {
                 self.args(args);
+                self.debug_changes(*site, t, args);
                 self.call(*site, Some(t), None, args);
                 self.in_lender(*site, args);
             }

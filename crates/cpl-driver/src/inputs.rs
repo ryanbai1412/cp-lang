@@ -191,6 +191,9 @@ impl cpl_own::Cx for OwnView<'_> {
     fn role_struct(&self, r: Role) -> Option<StructId> {
         self.0.role_struct(r)
     }
+    fn role_fn(&self, r: Role) -> Option<FnId> {
+        self.0.role_fn(r)
+    }
 }
 
 /// The program's lowered fns, which link reads by key.
