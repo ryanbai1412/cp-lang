@@ -520,6 +520,14 @@ against its writers before A3's commit lists it as std-artifact.md section 3 ask
   `dom_random`, `dom_made`, `enum_rows`), which a program layer extends; `syms`, which persists
   as the artifact's string table; `syntax`, which is step d2's item texts.
 
+How A3's rows encode (std-artifact.md sections 2 and 7), settled 12-30 by reading the row types:
+a name-keyed map in a row (`methods`, `consts`, `shaped`, `View`) is a `SymMap`, a hash map
+written sorted by `Sym`, since a `Sym` has no `Ord` (contracts/02, "Names"); a `Code` and an
+`Intrinsic` write their text and decode through `cpl_diag::registry::lookup` and
+`Intrinsic::named`, a miss being a decode error; an id writes its `ItemNo`, and the section
+holding the rows writes the interner's keys beside them, so load re-interns each key and rejects
+a number its key no longer hashes to.
+
 The checker's K8 (check.md section 8) is I3–I6. The library artifact is specified in
 `std-artifact.md` (migration steps p1.11 and p1.12, after I6); library items carry a `LibId`.
 

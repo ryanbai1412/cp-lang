@@ -37,7 +37,8 @@ and only along the edges listed in the table below.
 | 13 | tools | `cpl-cli`, `cpl-lsp`, `cpl-lint`, `cpl-fmt`, `cpl-doc`, `cpl-stress`, `cpl-contest`, `cpl-judge`, `cpl-wasm`, `cpl-conform` | any `cpl-next-*` crate other than `cpl-syntax` |
 
 Plain-data shared crates usable by tools (rank 0, no compiler deps):
-`cpl-contract`, `cpl-json`, `cpl-config`, `cpl-env`, `cpl-corpus`, `cpl-wait`.
+`cpl-contract`, `cpl-json`, `cpl-config`, `cpl-env`, `cpl-corpus`, `cpl-wait`, and `cpl-persist`
+(the codec, so `cpl-diag` can persist `Span` and `FileId`).
 
 ## Allowed edges (the whole table)
 
@@ -45,10 +46,10 @@ Normal (non-dev) dependencies. Anything not listed is forbidden.
 
 ```text
 cpl-persist -> (none)
-cpl-base    -> cpl-diag
+cpl-base    -> cpl-diag, cpl-persist
 cpl-syntax  -> cpl-base, cpl-diag
 cpl-db      -> (none)
-cpl-ty      -> cpl-base, cpl-prim, cpl-diag
+cpl-ty      -> cpl-base, cpl-prim, cpl-diag, cpl-persist
 cpl-items   -> cpl-base, cpl-syntax, cpl-ty, cpl-diag
 cpl-check   -> cpl-base, cpl-syntax, cpl-ty, cpl-items, cpl-diag
 cpl-ir      -> cpl-base, cpl-ty, cpl-prim

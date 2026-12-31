@@ -2,7 +2,7 @@
 //! without looking inside a body.
 pub use crate::cycles::{alias_cycle, field_holding_itself};
 use crate::diag::Msg;
-use crate::sym::{Sym, Syms};
+use crate::sym::{Sym, SymMap, Syms};
 pub(crate) use crate::syntax_ref::{node_ref, refs, Syntax};
 use crate::ty::*;
 use bounds::bound_ref;
@@ -246,11 +246,11 @@ pub struct StructDecl {
     pub n_sets: usize,
     /// Its `law`s by name, each a `Bool` fn of `self` and the law's parameters (R08.3.1).
     pub laws: Vec<(Sym, FnId)>,
-    pub methods: HashMap<Sym, FnId>,
+    pub methods: SymMap<FnId>,
     /// Its `const NAME = init`s, read as `Dir4.up`: each a const of its module, set once.
-    pub consts: HashMap<Sym, ConstId>,
+    pub consts: SymMap<ConstId>,
     /// The fns of its impls over a shape of it (`impl Rev<[D]T>:`), each `self` that shape.
-    pub shaped: HashMap<Sym, Vec<FnId>>,
+    pub shaped: SymMap<Vec<FnId>>,
     /// Its static `new`, which `T(args)` calls outside its own body (R02.6.3).
     pub ctor: Option<FnId>,
     /// An enum's variants, each with the struct of its payload, named `Enum.Variant` (R02.7).
@@ -278,7 +278,7 @@ pub struct TraitDecl {
     pub wheres: Vec<(Sym, TraitRef)>,
     /// Its `law`s by name, each a `Bool` fn of `self` and the law's parameters (R08.3.1).
     pub laws: Vec<(Sym, FnId)>,
-    pub methods: HashMap<Sym, FnId>,
+    pub methods: SymMap<FnId>,
     /// `trait Add<Rhs = Self>`: each parameter's default, in `Self` and the parameters before it.
     pub defaults: Vec<Option<Ty>>,
     /// `type Arc: Target<V>`: its associated types, its last parameters, which an impl writes
@@ -446,7 +446,7 @@ pub struct ImplDecl {
     /// Its `where fields(T): Tr` bounds: choosing it asks them of the concrete fields.
     pub field_bounds: Vec<FieldBound>,
     pub for_: Ty,
-    pub methods: HashMap<Sym, FnId>,
+    pub methods: SymMap<FnId>,
     /// Where it is written.
     pub at: SourceId,
     /// Where it says each of its trait's associated types, or `at` for a default.
@@ -951,7 +951,7 @@ impl Decls {
     pub fn variant(&self, e: StructId, name: &str) -> Option<usize> {
         Shapes::variant(self, e, self.sym(name)?)
     }
-    pub fn member(&self, members: &HashMap<Sym, FnId>, name: &str) -> Option<FnId> {
+    pub fn member(&self, members: &SymMap<FnId>, name: &str) -> Option<FnId> {
         members.get(&self.sym(name)?).copied()
     }
     /// The fns item `item` writes, in the order they were declared.
@@ -1082,7 +1082,7 @@ impl Decls {
 }
 
 /// What each name means in one module, by the name's id.
-pub type View = HashMap<Sym, Named>;
+pub type View = SymMap<Named>;
 
 /// What `name` means in view `v`.
 pub(crate) fn look(syms: &Syms, v: &View, name: &str) -> Option<Named> {

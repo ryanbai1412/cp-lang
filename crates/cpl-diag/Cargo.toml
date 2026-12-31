@@ -8,3 +8,4 @@ license.workspace = true
 
 [dependencies]
 cpl-json.workspace = true
+cpl-persist.workspace = true

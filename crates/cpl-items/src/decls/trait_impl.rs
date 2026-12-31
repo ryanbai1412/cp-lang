@@ -448,7 +448,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
             (&mut missing, &mut placed),
         );
     }
-    let mut methods = HashMap::new();
+    let mut methods = crate::sym::SymMap::default();
     for m in form.methods.iter().chain(&filled) {
         let sig = d.traits[tref.tr].methods.get(&m.name).map(|&tm| {
             let td = d.f(tm);

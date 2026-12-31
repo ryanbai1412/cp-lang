@@ -82,8 +82,8 @@ brackets where it differs.
 | Contract | Owns | Reads -> returns | May use |
 |---|---|---|---|
 | `persist` | the library-artifact codec: `Encode`/`Decode`, `persist!`, the artifact file | values <-> bytes | - |
-| `base` | ids, spans, build profiles | - | diag |
-| `ty` | the type vocabulary | - | base |
+| `base` | ids, spans, build profiles | - | diag, persist |
+| `ty` | the type vocabulary | - | base, persist |
 | `ops` | the intrinsic table: every primitive's id, signature, cost, engine and C++ form [cpl-rt] | - | base, ty |
 | `db` | memoised queries, revisions, early cutoff, cancellation | - | base |
 | `syntax` | lossless tree, trivia, error recovery, item boundaries | text -> tree | base |
@@ -100,7 +100,7 @@ brackets where it differs.
 | `driver` | every query definition and snapshot input (std, libraries, config) [cpl-driver] | snapshot -> answers | compiler contracts, db, std, config |
 | `ide` | editor analysis: cursor syntax, outline, folds, completion, signature help, highlighting [cpl-ide] | trees, answers -> editor facts | driver, diag |
 | `api` | sessions, edits, result types, JSON shapes, the edit engine, run-many/compare and recording (in-process, shared by CLI, LSP, wasm) [cpl-facade, cpl-contract] | requests -> answers | driver, ide, diag, json, fmt |
-| `diag` | the diagnostic vocabulary every stage names: codes, messages, habits, spans, fixes and the JSON record; rendering is `api`'s, doc text `ide`'s | - | json |
+| `diag` | the diagnostic vocabulary every stage names: codes, messages, habits, spans, fixes and the JSON record; rendering is `api`'s, doc text `ide`'s | - | json, persist |
 | `std` | std module texts as data | - | - |
 | `build-id` | the compiler build's identity, BUILD_ID, which hosts pass to the driver as data (design/std-artifact.md 8) [cpl-build-id] | checkout, toolchain, profile -> id | - |
 | `config` | `cp.toml` schema and reading | - | - |

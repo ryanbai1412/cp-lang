@@ -5,6 +5,7 @@ use std::sync::Arc;
 /// the life of a session.
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 pub struct FileId(Arc<str>);
+cpl_persist::persist!(FileId(path));
 
 impl FileId {
     pub fn new(path: &str) -> FileId {

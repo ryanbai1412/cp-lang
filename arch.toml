@@ -10,7 +10,7 @@ deps = []
 
 [cpl-base]
 rank = 1
-deps = ["cpl-diag"]
+deps = ["cpl-diag", "cpl-persist"]
 
 [cpl-syntax]
 rank = 2
@@ -27,7 +27,7 @@ deps = []
 
 [cpl-ty]
 rank = 3
-deps = ["cpl-base", "cpl-diag"]
+deps = ["cpl-base", "cpl-diag", "cpl-persist"]
 
 [cpl-ops]
 rank = 4
@@ -134,7 +134,7 @@ compiler_deps = ["cpl-syntax"]
 members = ["cpl-fmt"]
 
 [group.shared]
-members = ["cpl-cases", "cpl-config", "cpl-corpus", "cpl-diag", "cpl-env", "cpl-json", "cpl-judge", "cpl-wait"]
+members = ["cpl-cases", "cpl-config", "cpl-corpus", "cpl-diag", "cpl-env", "cpl-json", "cpl-judge", "cpl-persist", "cpl-wait"]
 
 [group.infra]
 members = ["xtask"]

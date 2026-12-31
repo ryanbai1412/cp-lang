@@ -1,12 +1,11 @@
 //! A layer fn written against a view runs on a map as well as on the program's declarations.
 use super::*;
-use std::collections::HashMap;
 
 #[test]
 fn the_declarations_are_the_signatures_view() {
     let mut d = Decls::default();
     let f = d.syms.intern("f");
-    let names = HashMap::from([(f, Named::Fn(FnId(cpl_base::ids::ItemNo(0))))]);
+    let names = crate::sym::SymMap::from_iter([(f, Named::Fn(FnId(cpl_base::ids::ItemNo(0))))]);
     d.views.push(std::sync::Arc::new(names));
     let sigs: &dyn Signatures = &d;
     assert!(sigs.traits_with(f).is_empty());

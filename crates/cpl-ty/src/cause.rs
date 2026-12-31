@@ -21,6 +21,13 @@ pub enum Cause {
     /// head leaves open: silent.
     Unobserved(SourceId),
 }
+cpl_persist::persist!(
+    enum Cause {
+        Said(a),
+        Parse(a),
+        Unobserved(a),
+    }
+);
 
 /// The `k`-th diagnostic of `item`'s `layer`. It may go stale when the item is rechecked, as
 /// a cause is for navigation and ordering, never for correctness.
@@ -30,6 +37,7 @@ pub struct DiagRef {
     pub layer: Layer,
     pub k: u32,
 }
+cpl_persist::persist!(DiagRef { item, layer, k });
 
 /// Which check of an item said a [`DiagRef`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -43,6 +51,14 @@ pub enum Layer {
     /// What collecting declarations found misdeclared about the item, in the order it found.
     Decls,
 }
+cpl_persist::persist!(
+    enum Layer {
+        Items,
+        Body,
+        Lower,
+        Decls,
+    }
+);
 
 impl PartialEq for Cause {
     fn eq(&self, _: &Cause) -> bool {

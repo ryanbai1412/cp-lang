@@ -27,6 +27,7 @@ pub struct Span {
     pub start: u32,
     pub end: u32,
 }
+cpl_persist::persist!(Span { start, end });
 
 impl Span {
     pub const fn new(start: u32, end: u32) -> Span {

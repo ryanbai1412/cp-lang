@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-pub use cpl_base::sym::{hash, Sym};
+pub use cpl_base::sym::{hash, Sym, SymMap};
 
 /// Every name the declarations intern, by id.
 #[derive(Default, Clone, PartialEq, Debug)]

@@ -14,7 +14,7 @@ use cpl_items::decls::Role;
 pub(super) use super::resolved::Called;
 
 /// The fn of `members` that `name` names.
-pub(super) fn member_of(members: &HashMap<Sym, FnId>, name: Called<'_>) -> Option<FnId> {
+pub(super) fn member_of(members: &cpl_items::sym::SymMap<FnId>, name: Called<'_>) -> Option<FnId> {
     members.get(&name.sym?).copied()
 }
 

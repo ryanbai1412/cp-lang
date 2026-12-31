@@ -7,6 +7,7 @@ publish.workspace = true
 
 [dependencies]
 cpl-diag.workspace = true
+cpl-persist.workspace = true
 
 # The pinned stable hashes built for wasm32 (tests/pinned.mjs).
 [[example]]

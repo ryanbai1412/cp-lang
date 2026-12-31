@@ -1284,13 +1284,13 @@ pub fn random_rows(
 }
 /// A row of trait `tr` for `for_` that writes no members, so each is the trait's default.
 fn bare_row(tr: TraitId, for_: Ty, at: &SourceId, module: ModId) -> ImplDecl {
-    role_row(tr, for_, HashMap::new(), at, module)
+    role_row(tr, for_, crate::sym::SymMap::default(), at, module)
 }
 
 fn role_row(
     tr: TraitId,
     for_: Ty,
-    methods: HashMap<Sym, FnId>,
+    methods: crate::sym::SymMap<FnId>,
     at: &SourceId,
     module: ModId,
 ) -> ImplDecl {

@@ -50,6 +50,7 @@ crates/cpl-base/src/show.rs	trait Names
 crates/cpl-base/src/show.rs	trait Show
 crates/cpl-base/src/sym.rs	fn hash
 crates/cpl-base/src/sym.rs	struct Sym
+crates/cpl-base/src/sym.rs	struct SymMap
 crates/cpl-base/src/tool.rs	const ANALYSIS_STACK
 crates/cpl-base/src/tool.rs	enum FoldKind
 crates/cpl-base/src/tool.rs	enum Layer
@@ -769,7 +770,7 @@ crates/cpl-items/src/solve.rs	fn with_supers
 crates/cpl-items/src/sym.rs	fn collided
 crates/cpl-items/src/sym.rs	struct Syms
 crates/cpl-items/src/sym.rs	trait SymLookup
-crates/cpl-items/src/sym.rs	use cpl_base::sym::{hash, Sym}
+crates/cpl-items/src/sym.rs	use cpl_base::sym::{hash, Sym, SymMap}
 crates/cpl-items/src/syntax_ref.rs	fn ast_at
 crates/cpl-items/src/syntax_ref.rs	fn ast_of
 crates/cpl-items/src/syntax_ref.rs	fn cast

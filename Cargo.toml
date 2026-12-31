@@ -18,6 +18,7 @@ cpl-cases = { path = "crates/cpl-cases" }
 cpl-driver = { path = "crates/cpl-driver" }
 cpl-ide = { path = "crates/cpl-ide" }
 cpl-diag = { path = "crates/cpl-diag" }
+cpl-persist = { path = "crates/cpl-persist" }
 cpl-env = { path = "crates/cpl-env" }
 cpl-json = { path = "crates/cpl-json" }
 cpl-corpus = { path = "crates/cpl-corpus" }

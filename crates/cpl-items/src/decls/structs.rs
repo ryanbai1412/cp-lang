@@ -175,7 +175,7 @@ pub(super) fn struct_body(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId
         (0..sd.generics.len()).map(Ty::Param).collect(),
         (0..n_sets).map(SetTy::Param).collect(),
     );
-    let mut methods = HashMap::new();
+    let mut methods = crate::sym::SymMap::default();
     for m in &sd.methods {
         // The struct's bounds hold in each of its methods (`struct Range<D: Domain>`).
         let mut f = m.clone();
@@ -310,7 +310,7 @@ pub(super) fn trait_body(d: &mut Decls, mid: ModId, item: &ItemId, id: TraitId, 
     d.traits[id].assoc = t.assoc.iter().map(|a| d.text(a.name).to_string()).collect();
     d.traits[id].assoc_bounds = assoc_bounds;
     d.module_or_program_errors(mid, errors);
-    let mut methods = HashMap::new();
+    let mut methods = crate::sym::SymMap::default();
     let laws = t.laws.iter().map(|l| (l, true));
     for (m, laws) in t.methods.iter().map(|m| (m, false)).chain(laws) {
         let within = Within {

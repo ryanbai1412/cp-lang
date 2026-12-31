@@ -19,6 +19,12 @@ pub struct ItemId {
     pub nth: u32,
     pub file: FileId,
 }
+cpl_persist::persist!(ItemId {
+    module,
+    name,
+    nth,
+    file
+});
 
 impl ItemId {
     /// `span` of this item, counted from its start.
@@ -44,6 +50,7 @@ impl ItemId {
 /// left out, so a comment or a blank line moves no id (check.md 3).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct NodeId(pub u32);
+cpl_persist::persist!(NodeId(n));
 
 /// A node of an item's text, where a fact about that text is keyed: the item, and the node's
 /// id under its root. A line added above the item moves no `NodeRef` (check.md 3).
@@ -52,6 +59,7 @@ pub struct NodeRef {
     pub item: ItemId,
     pub node: NodeId,
 }
+cpl_persist::persist!(NodeRef { item, node });
 
 /// A place inside an item: a span counted from the item's start. Where the item itself is
 /// in its file is the `spans` table's answer, the only thing a line added above it changes.
@@ -60,6 +68,7 @@ pub struct SourceId {
     pub item: ItemId,
     pub span: Span,
 }
+cpl_persist::persist!(SourceId { item, span });
 
 /// A declaration by where it is written: its item and its place among that item's
 /// declarations of its kind (a struct's item holds its methods; `at` is the k-th of them).
@@ -173,6 +182,7 @@ pub enum DeclKey {
 /// (contracts/02-declarations.md, "Ids").
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub struct ItemNo(pub u64);
+cpl_persist::persist!(ItemNo(hash));
 
 impl ItemNo {
     /// `k`'s number under `salt`, unchecked: a caller that numbers without an [`Interner`]

@@ -5,7 +5,7 @@ use super::lambda::{LamBody, LamParam};
 use super::member::Called;
 use super::*;
 use cpl_base::unbuilt::Unbuilt;
-use cpl_items::decls::Role;
+use cpl_items::{decls::Role, sym::SymMap};
 use cpl_syntax::grammar::Contextual;
 use cpl_syntax::literal::{self, FmtKind};
 use cpl_syntax::ops::Kind;
@@ -1208,7 +1208,7 @@ impl Infer<'_> {
         fields.map(|f| self.shapes.text(f).to_string()).collect()
     }
 
-    pub(super) fn method_in(&self, members: &HashMap<Sym, FnId>, n: &str) -> Option<FnId> {
+    pub(super) fn method_in(&self, members: &SymMap<FnId>, n: &str) -> Option<FnId> {
         members.get(&self.syms.get(n)?).copied()
     }
     /// `42`, `1e9`, `2.5`, `true`, `'a'`, or a string and its holes.

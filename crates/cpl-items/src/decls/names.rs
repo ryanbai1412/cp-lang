@@ -130,7 +130,7 @@ pub(super) fn name_struct(
         let m = d.syms.intern(&m);
         Arc::make_mut(&mut d.member_types).insert(m, id);
     }
-    let mut consts = HashMap::new();
+    let mut consts = crate::sym::SymMap::default();
     for (c, ty, init) in &sd.consts {
         consts.insert(*c, d.consts.next_id(item));
         let ty = ty.as_ref().map(|t| d.syntax.refer(item, t));
@@ -164,10 +164,10 @@ pub(super) fn name_struct(
             module: mid,
             item: item.clone(),
             n_sets: 0,
-            methods: HashMap::new(),
+            methods: crate::sym::SymMap::default(),
             laws: Vec::new(),
             consts,
-            shaped: HashMap::new(),
+            shaped: crate::sym::SymMap::default(),
             ctor: None,
             variants: Vec::new(),
             values: Vec::new(),
@@ -278,7 +278,7 @@ pub(super) fn name_trait(
             alias: t.alias,
             supers: Vec::new(),
             wheres: Vec::new(),
-            methods: HashMap::new(),
+            methods: crate::sym::SymMap::default(),
             laws: Vec::new(),
             defaults: Vec::new(),
             assoc: Vec::new(),

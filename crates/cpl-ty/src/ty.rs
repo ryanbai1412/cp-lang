@@ -5,17 +5,21 @@ pub use crate::cause::{Cause, DiagRef, Layer};
 /// A fn declaration: an index into `Decls::fns`.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub struct FnId(pub crate::ids::ItemNo);
+cpl_persist::persist!(FnId(n));
 /// A value the program's top level binds under one name, numbered by its item (`ItemNo`), so
 /// not by its place in `Decls::top_values`.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub struct TopValueId(pub crate::ids::ItemNo);
+cpl_persist::persist!(TopValueId(n));
 /// A struct declaration: an index into `Decls::structs`.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub struct StructId(pub crate::ids::ItemNo);
+cpl_persist::persist!(StructId(n));
 /// An impl, written or derived, keyed by the item it is written at and its place among that
 /// item's impls.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub struct ImplId(pub crate::ids::ItemNo);
+cpl_persist::persist!(ImplId(n));
 /// An impl's place in one lookup: decls' impl `i`, or row `i` of the layer checking a body. It
 /// keys one answer, never a stored table.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -26,6 +30,7 @@ pub enum ImplIdx {
 /// A trait declaration: an index into `Decls::traits`.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub struct TraitId(pub crate::ids::ItemNo);
+cpl_persist::persist!(TraitId(n));
 pub type LocalId = usize;
 /// The body what a check makes sits in: a top-level item's statements, by the item's number, a
 /// fn, or a library const's initializer. A top-level item numbers what it makes on its own, so
@@ -36,6 +41,13 @@ pub enum BodyOf {
     Fn(FnId),
     Const(crate::ids::ItemNo),
 }
+cpl_persist::persist!(
+    enum BodyOf {
+        Top(a),
+        Fn(a),
+        Const(a),
+    }
+);
 
 /// A lambda is named by the body it sits in, the context copy of that body, and which of its
 /// lambdas it is: what checks it, not the order bodies are checked. Printed
@@ -47,6 +59,7 @@ pub struct LambdaId {
     pub copy: u64,
     pub n: u32,
 }
+cpl_persist::persist!(LambdaId { owner, copy, n });
 
 impl std::fmt::Debug for LambdaId {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -89,6 +102,7 @@ pub struct AddedId {
     pub copy: u64,
     pub n: u32,
 }
+cpl_persist::persist!(AddedId { owner, copy, n });
 
 /// A domain's identity: the item that declares it, the body of that item's that declares it
 /// (`None` for its signatures), and its place among those. Declaring a domain elsewhere
@@ -99,6 +113,7 @@ pub struct DomId {
     pub body: Option<DomBody>,
     pub nth: u32,
 }
+cpl_persist::persist!(DomId { item, body, nth });
 
 /// `program.V#0`, `program.f@0.0#1` for a fn body's, or `program@top.0#0` for the top level's:
 /// what a key or a log names a domain by. A user reads a domain by its name or its ends.
@@ -129,6 +144,7 @@ pub struct DomBody {
     pub fn_at: FnAt,
     pub copy: u64,
 }
+cpl_persist::persist!(DomBody { fn_at, copy });
 
 /// Which body of its item: a fn's, by its place among the item's fns, or the item's own
 /// statements. Ordered fns first.
@@ -137,6 +153,12 @@ pub enum FnAt {
     Fn(u32),
     Statements,
 }
+cpl_persist::persist!(
+    enum FnAt {
+        Fn(a),
+        Statements,
+    }
+);
 
 impl FnAt {
     /// A fn's body by its place among its item's fns, `None` the item's statements.
@@ -161,6 +183,12 @@ pub enum RangeRef {
     Top(crate::ids::SourceId),
     Body(BodyRange),
 }
+cpl_persist::persist!(
+    enum RangeRef {
+        Top(a),
+        Body(a),
+    }
+);
 
 /// A range a body writes, named as a lambda is: by the fn it sits in (`None` for the top
 /// level), the context copy, and which of that body's ranges it is.
@@ -170,6 +198,7 @@ pub struct BodyRange {
     pub copy: u64,
     pub n: u32,
 }
+cpl_persist::persist!(BodyRange { owner, copy, n });
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub enum Ty {
@@ -237,6 +266,7 @@ pub enum Ty {
     /// The checker reads it as a fresh `Var`; no other stage sees one.
     Hole,
 }
+cpl_persist::persist!(enum Ty { Int, Range(a, b), RangeOf(a), AnyRange(a), RangeTo(a, b, c, d), RangeEnds { lo, hi, inclusive }, Const(a), Bool, Char, U64, I128, F64, Unit, Raw(a), Ref(a), Lent(a), Struct(a, b, c), Fn(a, b, c), Mut(a), Lends(a), Clo(a), Param(a), Walked(a, b), Dom(a), Var(a), Error(a), Hole });
 /// An end of a [`Ty::RangeEnds`]: a constant, or a type that names one value (a parameter whose
 /// argument is a singleton range, `Mod<7>`'s `7..=7`).
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
@@ -250,6 +280,7 @@ pub enum End {
         within: (i64, i64),
     },
 }
+cpl_persist::persist!(enum End { Lit(a), Of(a), Global { id, within } });
 
 impl End {
     fn value(&self) -> Option<i64> {
@@ -369,6 +400,17 @@ pub enum SetTy {
     Global(usize, usize),
     Closed(Vec<Member>),
 }
+cpl_persist::persist!(
+    enum SetTy {
+        Var(a),
+        Open,
+        Param(a),
+        AddedAt(a),
+        RetSlot(a),
+        Global(a, b),
+        Closed(a),
+    }
+);
 
 /// The closures each fn's body adds to its set parameters, and each call (`AddedAt`) that
 /// takes what its callee adds: lowering hands them from the checker to link.
@@ -404,6 +446,12 @@ pub enum Member {
     Clo(CloRef),
     Sub(SetTy),
 }
+cpl_persist::persist!(
+    enum Member {
+        Clo(a),
+        Sub(a),
+    }
+);
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub struct FnRef {
@@ -417,6 +465,13 @@ pub struct FnRef {
     /// `None` where the written type stands; empty when every one does.
     pub lent: Vec<Option<Ty>>,
 }
+cpl_persist::persist!(FnRef {
+    decl,
+    targs,
+    sets,
+    ctx,
+    lent
+});
 
 impl FnRef {
     /// A call of `decl` at its written param types.
@@ -448,6 +503,12 @@ pub enum CloRef {
     /// A lambda, with the type and set arguments of the fn it sits in.
     Lambda(LambdaId, Vec<Ty>, Vec<SetTy>),
 }
+cpl_persist::persist!(
+    enum CloRef {
+        Item(a),
+        Lambda(a, b, c),
+    }
+);
 
 /// A value parameter's argument: its value, or before check resolves it, the constant
 /// expression written for it (`1e9 + 7`), evaluated once through `Consts::value`.
@@ -456,6 +517,12 @@ pub enum ConstArg {
     Int(i64),
     At(crate::ids::SourceId),
 }
+cpl_persist::persist!(
+    enum ConstArg {
+        Int(a),
+        At(a),
+    }
+);
 
 /// Substitution of type and set parameters.
 pub struct Subst<'a> {

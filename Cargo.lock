@@ -31,6 +31,7 @@ name = "cpl-base"
 version = "0.3.0"
 dependencies = [
  "cpl-diag",
+ "cpl-persist",
 ]
 
 [[package]]
@@ -120,6 +121,7 @@ name = "cpl-diag"
 version = "0.3.0"
 dependencies = [
  "cpl-json",
+ "cpl-persist",
 ]
 
 [[package]]
@@ -297,6 +299,7 @@ version = "0.3.0"
 dependencies = [
  "cpl-base",
  "cpl-diag",
+ "cpl-persist",
 ]
 
 [[package]]
