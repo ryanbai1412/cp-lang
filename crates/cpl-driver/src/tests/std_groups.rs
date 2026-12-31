@@ -346,8 +346,26 @@ fn std_loaded_from_its_artifact_reads_no_std_source() {
     let names = lib.get::<StdIndexed>(&()).unwrap().names;
     assert_eq!(
         preload_std(&db, 7, &bytes),
-        Ok(4 + answers.items.len() + 2 * answers.modules + 2 * names.len())
+        Ok(8 + answers.items.len() + 2 * answers.modules + 2 * names.len())
     );
+    {
+        use crate::front::answers::{RecordIdsOf, RolesOf, RowOwnersOf, StructClaimsOf};
+        let std = crate::front::queries::Scope::Std;
+        let same = |a: bool, what: &str| assert!(a, "std's {what} load as made");
+        same(
+            db.get::<RowOwnersOf>(&std) == lib.get::<RowOwnersOf>(&std),
+            "row owners",
+        );
+        same(
+            db.get::<StructClaimsOf>(&std) == lib.get::<StructClaimsOf>(&std),
+            "claims",
+        );
+        same(db.get::<RolesOf>(&std) == lib.get::<RolesOf>(&std), "roles");
+        same(
+            db.get::<RecordIdsOf>(&std) == lib.get::<RecordIdsOf>(&std),
+            "record ids",
+        );
+    }
     for m in 0..answers.modules {
         let own = |db: &cpl_db::db::Db| db.get::<crate::front::StdOwnNames>(&m).unwrap();
         assert!(own(&db) == own(&lib), "module {m}'s own names load as made");

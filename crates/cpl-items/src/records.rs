@@ -711,6 +711,8 @@ pub struct RecordIds {
     pub fields: std::collections::BTreeMap<cpl_ty::ty::StructId, Vec<String>>,
 }
 
+cpl_persist::persist!(RecordIds { by_fields, fields });
+
 impl cpl_base::show::Show for RecordIds {
     fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
         out.count("records", self.by_fields.len());

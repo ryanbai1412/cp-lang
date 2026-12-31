@@ -146,7 +146,7 @@ pub(super) fn record_forms(
 /// What loading a library reads once, beside its items' signatures and its modules' answers.
 #[derive(Clone, PartialEq, Default)]
 pub struct LibAnswers {
-    /// The items whose signatures make it, in item order.
+    /// The items whose signatures make it, in item order (sorted, so searched by halves).
     pub items: Vec<ItemId>,
     /// How many modules it has: its module answers are `0..modules`.
     pub modules: usize,

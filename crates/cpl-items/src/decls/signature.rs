@@ -281,19 +281,26 @@ pub struct RowOwners {
     traits: BTreeMap<u64, ItemId>,
 }
 
+cpl_persist::persist!(RowOwners {
+    fns,
+    structs,
+    traits,
+});
+
 impl RowOwners {
     /// Read from each item's signature.
     pub fn of<'a>(sigs: impl IntoIterator<Item = (&'a ItemId, &'a Signature)>) -> RowOwners {
         let mut o = RowOwners::default();
         for (item, s) in sigs {
-            o.fns
-                .extend(s.fns.iter().map(|(f, ..)| (f.no().0, item.clone())));
-            o.structs
-                .extend(s.structs.iter().map(|(x, ..)| (x.no().0, item.clone())));
-            o.traits
-                .extend(s.traits.iter().map(|(t, ..)| (t.no().0, item.clone())));
+            o.add(item, s);
         }
         o
+    }
+    /// Adds the rows `item`'s signature `s` declares.
+    pub fn add(&mut self, item: &ItemId, s: &Signature) {
+        (self.fns).extend(s.fns.iter().map(|(f, ..)| (f.no().0, item.clone())));
+        (self.structs).extend(s.structs.iter().map(|(x, ..)| (x.no().0, item.clone())));
+        (self.traits).extend(s.traits.iter().map(|(t, ..)| (t.no().0, item.clone())));
     }
     pub fn of_fn(&self, f: FnId) -> Option<&ItemId> {
         self.fns.get(&f.no().0)

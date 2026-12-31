@@ -249,6 +249,12 @@ pub struct StructClaims {
     pub members: Vec<(Sym, StructId)>,
 }
 
+cpl_persist::persist!(StructClaims {
+    roles,
+    tuples,
+    members,
+});
+
 impl StructClaims {
     /// A library's claims, from its facts.
     pub fn of_facts(f: &crate::decls::LibFacts) -> StructClaims {
@@ -313,6 +319,15 @@ pub struct RoleTable {
 }
 
 impl Eq for RoleTable {}
+
+cpl_persist::persist!(RoleTable {
+    roles,
+    sugar,
+    operators,
+    operator_methods,
+    literals,
+    op_fns,
+});
 
 impl RoleTable {
     pub fn of_facts(f: &crate::decls::LibFacts) -> RoleTable {

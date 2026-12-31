@@ -2,7 +2,7 @@
 //! written through `cpl-persist`, and loaded by checking those inputs still read the same, making
 //! std's declarations from the answers and preloading them all in one `Db::write`. They are std's
 //! answers until A3a keys them by library; the file and the load are any library's.
-use super::answers::MadeRecords;
+use super::answers::{MadeRecords, RecordIdsOf, RolesOf, RowOwnersOf, StructClaimsOf};
 use super::queries::Scope;
 use super::*;
 use cpl_base::ids::StableHasher;
@@ -146,11 +146,16 @@ pub fn std_artifact(db: &Db, build: u64) -> Result<Vec<u8>, Unwritten> {
         db.get::<StdModuleAnswer>(&m)?;
         db.get::<StdOwnNames>(&m)?;
     }
+    StdScoped::hold(db)?;
     let libs = db.export::<StdLibAnswers>([()])?;
     let sigs = db.export::<StdSignature>(lib.items.iter().cloned())?;
     let mods = db.export::<StdModuleAnswer>(0..lib.modules)?;
     let owns = db.export::<StdOwnNames>(0..lib.modules)?;
     let records = db.export::<MadeRecords>([Scope::Std])?;
+    let owners = db.export::<RowOwnersOf>([Scope::Std])?;
+    let claims = db.export::<StructClaimsOf>([Scope::Std])?;
+    let roles = db.export::<RolesOf>([Scope::Std])?;
+    let record_ids = db.export::<RecordIdsOf>([Scope::Std])?;
     let index = db.export::<StdIndexed>([()])?;
     let names = db.get::<StdIndexed>(&())?.names;
     db.each(&names[..], |db, n| db.get::<StdImports>(n));
@@ -159,7 +164,18 @@ pub fn std_artifact(db: &Db, build: u64) -> Result<Vec<u8>, Unwritten> {
     let texts = db.export::<StdTexted>(names.iter().cloned())?;
     let mut reads = Vec::new();
     let all_reads = [
-        &libs.1, &sigs.1, &mods.1, &owns.1, &records.1, &index.1, &imports.1, &texts.1,
+        &libs.1,
+        &sigs.1,
+        &mods.1,
+        &owns.1,
+        &records.1,
+        &index.1,
+        &imports.1,
+        &texts.1,
+        &owners.1,
+        &claims.1,
+        &roles.1,
+        &record_ids.1,
     ];
     for (name, key) in all_reads.iter().flat_map(|r| r.inputs()) {
         let key: &dyn Any = key;
@@ -186,6 +202,7 @@ pub fn std_artifact(db: &Db, build: u64) -> Result<Vec<u8>, Unwritten> {
     w.section(StdOwnNames::NAME, unshared(owns.0));
     let records = records.0.into_iter().map(|(_, r)| ((), r.0)).collect();
     w.section(MadeRecords::NAME, records);
+    StdScoped::write(&mut w, owners.0, claims.0, roles.0, record_ids.0);
     w.section(StdIndexed::NAME, index.0);
     w.section(StdImports::NAME, imports.0);
     // A text is its file's `Source`, which the reads hold; only where items start is written.
@@ -196,6 +213,12 @@ pub fn std_artifact(db: &Db, build: u64) -> Result<Vec<u8>, Unwritten> {
         lib_text_hash: std_text_hash(db)?,
     };
     Ok(w.finish(head, hash).map_err(Unwritten::Refused)?.bytes)
+}
+
+/// A std-scoped answer, written keyed by nothing.
+#[cfg(not(target_arch = "wasm32"))]
+fn scoped<V>(answers: Vec<(Scope, Shared<V>)>) -> Vec<((), Arc<V>)> {
+    answers.into_iter().map(|(_, v)| ((), v.0)).collect()
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -243,6 +266,7 @@ pub fn preload_std(db: &Db, build: u64, bytes: &[u8]) -> Result<usize, Unloaded>
         )));
     }
     let records = one::<Arc<Records>>(&art, MadeRecords::NAME)?;
+    let scoped = StdScoped::read(&art)?;
     let index = one::<StdIndex>(&art, StdIndexed::NAME)?;
     let mut imports: BTreeMap<String, StdUses> = all(&art, StdImports::NAME)?.into_iter().collect();
     let imports = (index.names.iter())
@@ -273,6 +297,7 @@ pub fn preload_std(db: &Db, build: u64, bytes: &[u8]) -> Result<usize, Unloaded>
                     &set,
                 )?
                 + db.preload::<MadeRecords>(at, vec![(Scope::Std, Shared(records))], &set)?
+                + scoped.preload(db, at, &set)?
                 + db.preload::<StdDecls>(at, vec![((), Shared(Arc::new(made)))], &set)?
                 + db.preload::<StdIndexed>(at, vec![((), index)], &set)?
                 + db.preload::<StdImports>(at, imports, &set)?
@@ -280,6 +305,59 @@ pub fn preload_std(db: &Db, build: u64, bytes: &[u8]) -> Result<usize, Unloaded>
         )
     })?;
     Ok(held)
+}
+
+/// Std's answers that are whole-scope folds of its signatures, held so a check need not refold.
+struct StdScoped {
+    owners: Arc<cpl_items::decls::RowOwners>,
+    claims: Arc<cpl_items::sig::StructClaims>,
+    roles: Arc<cpl_items::sig::RoleTable>,
+    record_ids: Arc<cpl_items::records::RecordIds>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+type Answers<V> = Vec<(Scope, Shared<V>)>;
+
+impl StdScoped {
+    #[cfg(not(target_arch = "wasm32"))]
+    fn hold(db: &Db) -> Result<(), DbError> {
+        db.get::<RowOwnersOf>(&Scope::Std)?;
+        db.get::<StructClaimsOf>(&Scope::Std)?;
+        db.get::<RolesOf>(&Scope::Std)?;
+        db.get::<RecordIdsOf>(&Scope::Std)?;
+        Ok(())
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    fn write(
+        w: &mut file::Writer,
+        owners: Answers<cpl_items::decls::RowOwners>,
+        claims: Answers<cpl_items::sig::StructClaims>,
+        roles: Answers<cpl_items::sig::RoleTable>,
+        record_ids: Answers<cpl_items::records::RecordIds>,
+    ) {
+        w.section(RowOwnersOf::NAME, scoped(owners));
+        w.section(StructClaimsOf::NAME, scoped(claims));
+        w.section(RolesOf::NAME, scoped(roles));
+        w.section(RecordIdsOf::NAME, scoped(record_ids));
+    }
+    fn read(art: &file::Artifact<'_>) -> Result<StdScoped, Unloaded> {
+        Ok(StdScoped {
+            owners: one(art, RowOwnersOf::NAME)?,
+            claims: one(art, StructClaimsOf::NAME)?,
+            roles: one(art, RolesOf::NAME)?,
+            record_ids: one(art, RecordIdsOf::NAME)?,
+        })
+    }
+    fn preload(self, db: &Db, at: u64, set: &Reads) -> Result<usize, DbError> {
+        Ok(db.preload::<RowOwnersOf>(at, std_scoped(self.owners), set)?
+            + db.preload::<StructClaimsOf>(at, std_scoped(self.claims), set)?
+            + db.preload::<RolesOf>(at, std_scoped(self.roles), set)?
+            + db.preload::<RecordIdsOf>(at, std_scoped(self.record_ids), set)?)
+    }
+}
+
+fn std_scoped<V>(v: Arc<V>) -> Vec<(Scope, Shared<V>)> {
+    vec![(Scope::Std, Shared(v))]
 }
 
 /// Section `name` of `art`: one answer for each of `n` modules, in module order.

@@ -35,11 +35,37 @@ impl Query for SignatureOf {
         if let Scope::Std = scope {
             return db.get::<StdSignature>(item);
         }
+        if !own_item(db, item)? {
+            return db.get::<StdSignature>(item);
+        }
         let rows = db.get::<ItemRowsOf>(scope)?.0;
         Ok(Shared(Arc::new(
             rows.signature(&*declared(db, scope)?, item),
         )))
     }
+}
+
+/// Whether `item`'s signature under a program is its own and not std's: a program item, or an
+/// item of the core, which gains impls for the program's record shapes.
+fn own_item<Q: Query>(db: &Computing<Q>, item: &ItemId) -> Result<bool, DbError> {
+    let lib = db.get::<StdLibAnswers>(&())?.0;
+    if lib.items.binary_search(item).is_err() {
+        return Ok(true);
+    }
+    let std = db.get::<StdIndexed>(&())?.names;
+    Ok(lib.facts.core.is_some_and(|c| *std[c.0] == *item.module))
+}
+
+/// The items of program `scope` whose signatures are their own (`own_item`).
+fn own_items<Q: Query>(db: &Computing<Q>, scope: &Scope) -> Result<Vec<ItemId>, DbError> {
+    let rows = db.get::<ItemRowsOf>(scope)?.0;
+    let mut own = Vec::new();
+    for item in rows.items() {
+        if own_item(db, item)? {
+            own.push(item.clone());
+        }
+    }
+    Ok(own)
 }
 
 /// `row_owners(scope)`: the item that declares each fn, struct and trait row under `scope`, read
@@ -51,18 +77,23 @@ impl Query for RowOwnersOf {
     const NAME: &'static str = "row_owners";
     const STAGE: Topic = Topic::Decls;
     fn compute(db: &Computing<Self>, scope: &Scope) -> Result<Self::Value, DbError> {
-        let items: Vec<ItemId> = match scope {
-            Scope::Std => db.get::<StdLibAnswers>(&())?.0.items.clone(),
-            Scope::Program(_) => db.get::<ItemRowsOf>(scope)?.0.items().cloned().collect(),
+        let (mut owners, items) = match scope {
+            Scope::Std => {
+                let items = db.get::<StdLibAnswers>(&())?.0.items.clone();
+                (RowOwners::default(), items)
+            }
+            Scope::Program(_) => {
+                let std = db.get::<RowOwnersOf>(&Scope::Std)?.0;
+                (RowOwners::clone(&std), own_items(db, scope)?)
+            }
         };
-        let sig = |i: &ItemId| {
-            db.get::<SignatureOf>(&(scope.clone(), i.clone()))
-                .map(|s| s.0)
-        };
-        let sigs = items.iter().map(sig).collect::<Result<Vec<_>, DbError>>()?;
-        Ok(Shared(Arc::new(RowOwners::of(
-            items.iter().zip(sigs.iter().map(|s| &**s)),
-        ))))
+        for item in &items {
+            owners.add(
+                item,
+                &db.get::<SignatureOf>(&(scope.clone(), item.clone()))?.0,
+            );
+        }
+        Ok(Shared(Arc::new(owners)))
     }
 }
 
@@ -267,12 +298,7 @@ impl Query for RolesOf {
             return Ok(Shared(Arc::new(table)));
         }
         let mut table = Arc::unwrap_or_clone(db.get::<RolesOf>(&Scope::Std)?.0);
-        let std = db.get::<StdIndexed>(&())?.names;
-        let rows = db.get::<ItemRowsOf>(scope)?.0;
-        let own = rows
-            .items()
-            .filter(|i| !std.iter().any(|n| **n == *i.module));
-        for item in own {
+        for item in &own_items(db, scope)? {
             let sig = db.get::<SignatureOf>(&(scope.clone(), item.clone()))?.0;
             for (f, _, facts) in &sig.fns {
                 table.add_fn(*f, facts);
