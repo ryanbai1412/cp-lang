@@ -4,172 +4,20 @@ use cpl_ir::ir::*;
 use cpl_ir::layout::{Layouts, Shape};
 use cpl_ir::ops;
 use cpl_ir::prog::{CTy, Program};
-use cpl_ir::run::{HostFailure, Limits};
+use cpl_ir::run::Limits;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// Appends formatted text to a `String`.
-macro_rules! put {
-    ($s:expr, $($arg:tt)*) => {
-        $s.push_str(&format!($($arg)*))
-    };
-}
 /// `put!`, then a newline.
-macro_rules! put_line {
-    ($s:expr, $($arg:tt)*) => {{
-        put!($s, $($arg)*);
-        $s.push('\n');
+/// One statement's tokens, its line ended (`tokens::Tok::Nl`).
+macro_rules! stmt {
+    ($s:expr, $($t:tt)*) => {{
+        $s.push($crate::tokens::c!($($t)*));
+        $s.0.push($crate::tokens::Tok::Nl);
     }};
-}
-
-/// GLUE: the host headers the runtime and the emitted program use.
-const GLUE_INCLUDES: &str = r#"#include <cstdint>
-#include <cstdio>
-#include <cstdlib>
-#include <cerrno>
-#include <pthread.h>
-#include <csignal>
-#include <cstring>
-#include <unistd.h>
-#include <new>
-#include <vector>
-#include <string>
-#include <utility>
-"#;
-
-/// GLUE: the trace buffer, where an event showing a value captures what is written instead of
-/// stdout (`cpl_capture`), and the trap. Under ASan a trap is an ordinary call (`CPL_NORETURN`): ASan
-/// clears the whole stack before a noreturn call and warns on stderr past 64 MB of it, as the
-/// run's host stack is. `CPL_L` heads a fn no call comes back to (`run::Stack::checked`), so
-/// g++ inlines it where it fits, as it does `at` and `get` into a loop.
-const GLUE_TRAP: &str = r#"// The innermost line of the user's file that is running (`ir::Site`).
-static int cpl_at = 0; static std::string* cpl_capture = nullptr;
-static char cpl_tb[1 << 16]; static size_t cpl_tn = 0;
-static void cpl_tflush() { if (cpl_tn && write(2, cpl_tb, cpl_tn)) {} cpl_tn = 0; }
-static void cpl_tput(const char* p, size_t n) { if (cpl_tn + n > sizeof cpl_tb) cpl_tflush(); if (n > sizeof cpl_tb) { if (write(2, p, n)) {} } else { memcpy(cpl_tb + cpl_tn, p, n); cpl_tn += n; } }
-#ifdef __SANITIZE_ADDRESS__
-#define CPL_NORETURN __attribute__((noipa, no_sanitize_address))
-#else
-#define CPL_NORETURN [[noreturn]]
-#endif
-#define CPL_L static inline
-CPL_NORETURN static void cpl_trap(const char* code, const char* msg) {
-    fflush(stdout); cpl_tflush();
-    fprintf(stderr, "trap: %s: line %d: %s\n", code, cpl_at, msg);
-    exit(3);
-}
-"#;
-
-/// GLUE: a fault's trap, the stack's count and its guard, after the trap table
-/// `ops::cpp_trap_table` writes.
-/// `cpl_segv` runs uninstrumented: ASan would warn that its `_exit` leaves from the signal stack.
-/// `cpl_sp` is the stack words the calls running take (`run::Stack`); a `cpl_frame` gives its
-/// call's words back as it leaves.
-const GLUE_STACK: &str = r#"CPL_NORETURN static void cpl_fail(int f) { cpl_trap(cpl_faults[f][0], cpl_faults[f][1]); }
-static uint64_t cpl_sp = 0;
-static int cpl_host_got = 0;
-struct cpl_frame { uint64_t was; ~cpl_frame() { cpl_sp = was; } };
-static char cpl_altstack[1 << 16];
-__attribute__((no_sanitize_address)) static void cpl_segv(int) {
-    // Only `write` is safe here: the line goes after the trace through its buffer (`cpl_tput`).
-    cpl_tput(CPL_HOST_OVERFLOW[cpl_host_got], strlen(CPL_HOST_OVERFLOW[cpl_host_got]));
-    cpl_tflush();
-    _exit(CPL_HOST_OVERFLOW_EXIT);
-}
-#ifdef __SANITIZE_ADDRESS__
-extern "C" const char* __asan_default_options() { return "handle_segv=0:handle_sigbus=0:use_sigaltstack=0"; }
-#endif
-static void cpl_guard_stack() {
-    stack_t ss; ss.ss_sp = cpl_altstack; ss.ss_size = sizeof cpl_altstack; ss.ss_flags = 0;
-    sigaltstack(&ss, nullptr);
-    struct sigaction sa; memset(&sa, 0, sizeof sa); sa.sa_handler = cpl_segv; sa.sa_flags = SA_ONSTACK;
-    sigaction(SIGSEGV, &sa, nullptr); sigaction(SIGBUS, &sa, nullptr);
-}
-"#;
-
-/// The runtime's storage and input, after the rows `ops::cpp_runtime` writes.
-fn runtime(limits: &Limits) -> String {
-    let (table, rows, rand) = (ops::cpp_trap_table(), ops::cpp_runtime(), ops::cpp_rand());
-    let refused = HostFailure::Refused;
-    let host = |asan: bool| {
-        let (tries, wanted) = (limits.host_tries(asan), limits.host_stack(asan));
-        let lines: Vec<String> = (tries.iter())
-            .map(|&got| format!("{:?}", HostFailure::overflow_line(got, wanted) + "\n"))
-            .collect();
-        let sizes: Vec<String> = tries.iter().map(|n| format!("{n}ULL")).collect();
-        format!(
-            "static const int CPL_HOST_TRIED = {};\nstatic const uint64_t CPL_HOST_TRIES[] = {{{}}};\n\
-             static const char* const CPL_HOST_OVERFLOW[] = {{{}}};\n",
-            tries.len(),
-            sizes.join(", "),
-            lines.join(", ")
-        )
-    };
-    let memory = format!(
-        "static const int64_t CPL_MEMORY = {}LL;\nstatic const uint64_t CPL_STACK_ROOM = {}ULL;\n\
-         #ifdef __SANITIZE_ADDRESS__\n{}#else\n{}#endif\n\
-         static const char* const CPL_HOST_REFUSED = {:?}; static const int CPL_HOST_REFUSED_EXIT = {};\n\
-         static const int CPL_HOST_OVERFLOW_EXIT = {};\n",
-        limits.memory,
-        limits.stack_words(),
-        host(true),
-        host(false),
-        format!("{}: {} MB\n", refused.line(), limits.stack >> 20),
-        refused.exit(),
-        HostFailure::Overflow.exit()
-    );
-    // `Unit` is laid out as nothing (`Shape::Zero`), as a struct with no parts is.
-    let input = cpl_ir::ops::CPP_INPUT;
-    let unit = no_parts("cpl_unit");
-    // A Bool cell is a struct of its one Bool, as `std::vector<bool>` packs bits so its cells
-    // could not be lent as `bool&`.
-    let cell = with_parts(BOOL_CELL, &["bool f0;".to_string()]);
-    format!(
-        "{GLUE_INCLUDES}{}{unit}\n{cell}\n{GLUE_TRAP}{memory}{table}{rand}{GLUE_STACK}{rows}\
-         {input}{GLUE_INPUT}{GLUE_THUNK}",
-        values::GLUE_RAW
-    )
-}
-
-/// A struct with no parts: one laid out as a word or nothing (`Shape::Zero`).
-fn no_parts(n: &str) -> String {
-    format!("struct {n} {{ }};")
-}
-
-/// A struct of `fs`, its parts in the layout table's order.
-fn with_parts(n: &str, fs: &[String]) -> String {
-    format!("struct {n} {{ {} }};", fs.join(" "))
 }
 
 /// The C++ type of a cell of Bool storage, and the part of it that is the Bool.
 const BOOL_CELL: &str = "cpl_bool_cell";
-
-/// GLUE: stdin, filled as the program asks for it.
-const GLUE_INPUT: &str = r#"// Whether byte `j` past the read position of the input reads take (`ops::CPP_INPUT`) is in,
-// reading its descriptor until it is; waiting for it hands over the output (R10.4).
-static __attribute__((noinline)) bool cpl_fill(size_t j) {
-    static char b[1 << 16];
-    for (ssize_t n; !cpl_in->ended && cpl_in->at + j >= cpl_in->bytes.size();) {
-        fflush(stdout);
-        cpl_in->bytes.erase(0, cpl_in->at); cpl_in->at = 0;
-        do n = read(cpl_in->fd, b, sizeof b); while (n < 0 && errno == EINTR);
-        if (n > 0) cpl_in->bytes.append(b, (size_t)n); else cpl_in->ended = true;
-    }
-    return cpl_in->at + j < cpl_in->bytes.size();
-}
-// Given a file, a run reads the hidden test from it and its peer, the solution, on stdin (R06.4.3).
-static void cpl_args(int argc, char** argv) { if (argc > 1) { FILE* f = fopen(argv[1], "rb"); cpl_inputs[0].fd = f ? fileno(f) : -1; cpl_inputs[0].peer = &cpl_inputs[1]; cpl_inputs[1].peer = cpl_inputs; } }
-"#;
-
-/// GLUE: a generator's thunk.
-const GLUE_THUNK: &str = r#"// The caller's code handed to a generator or lender that calls itself: two words, not owning.
-// Used only there; elsewhere the callee is a template and the code is inlined.
-template <class T> struct cpl_body {
-    void* env;
-    int (*fn)(void*, T);
-    template <class L> cpl_body(L& l) : env(&l), fn([](void* e, T x) -> int { return (*static_cast<L*>(e))(static_cast<T>(x)); }) {}
-    int operator()(T x) const { return fn(env, static_cast<T>(x)); }
-};
-"#;
 
 /// What `break`, `continue` and `return` mean at a point in the output.
 #[derive(Clone, Copy)]
@@ -202,7 +50,7 @@ struct Emit<'a> {
     recursive: Vec<bool>,
     /// Lenders that return the cell they lend (`tail_lenders`).
     tail: Vec<bool>,
-    names: BTreeMap<CTy, String>,
+    names: BTreeMap<CTy, C>,
     order: Vec<CTy>,
     /// The IR's layout table: field order, members and where the tag is.
     lays: Layouts,
@@ -223,8 +71,27 @@ struct Emit<'a> {
 }
 
 /// The program as C++. A trap prints the line of `lines` its origin is on.
-pub fn emit(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) -> String {
-    parts(p, funcs, lines, limits)
+/// The file a judge takes: the CP Lang `source` it was built from, as a comment, then `cpp`.
+/// Judges refuse code that hides where it came from, so the source is never dropped; a `*/`
+/// in it is broken up so the comment ends where it should.
+pub fn headed(source: &str, cpp: &str) -> String {
+    let body = source.replace("*/", "* /");
+    let nl = if body.ends_with('\n') || body.is_empty() {
+        ""
+    } else {
+        "\n"
+    };
+    format!("/*\n{body}{nl}*/\n{cpp}")
+}
+
+pub fn emit(
+    p: &Program,
+    funcs: &[Func<CTy>],
+    lines: &[u32],
+    limits: &Limits,
+    style: Style,
+) -> String {
+    parts(p, funcs, lines, limits, style)
         .into_iter()
         .map(|(_, text)| text)
         .collect()
@@ -237,23 +104,42 @@ pub fn parts(
     funcs: &[Func<CTy>],
     lines: &[u32],
     limits: &Limits,
+    style: Style,
 ) -> Vec<(String, String)> {
+    let mut out = sections(p, funcs, lines, limits);
+    let all: Vec<&C> = out.iter().map(|(_, c)| c).collect();
+    let symbols = tokens::spelling(&all, Style::Readable);
+    let program: String = all
+        .iter()
+        .map(|c| tokens::print(c, Style::Readable, &symbols))
+        .collect();
+    let runtime = C::from(glue::used(&runtime(limits), &program).as_str());
+    out.insert(0, ("runtime".to_string(), runtime));
+    let names = tokens::spelling(&out.iter().map(|(_, c)| c).collect::<Vec<_>>(), style);
+    (out.iter())
+        .map(|(n, c)| (n.clone(), tokens::print(c, style, &names)))
+        .collect()
+}
+
+/// The program's own C++, by part, as tokens: everything but the runtime.
+fn sections(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) -> Vec<(String, C)> {
     let mut e = Emit::new(p, funcs, lines);
-    let mut s = String::new();
+    let mut types = C::default();
     for t in &e.order {
-        put_line!(s, "struct {};", e.names[t]);
+        stmt!(types, "struct {};", &e.names[t]);
     }
-    values::type_defs(&mut e, &mut s);
-    values::glue(&mut e, &mut s);
-    let mut out = vec![("types".to_string(), std::mem::take(&mut s))];
+    values::type_defs(&mut e, &mut types);
+    values::glue(&mut e, &mut types);
+    let mut out = vec![("types".to_string(), types)];
+    let mut s = C::default();
     for (i, t) in p.globals.iter().enumerate() {
-        put_line!(s, "static {} g{i}{{}};", e.names[t]);
+        stmt!(s, "static {} {}{{}};", &e.names[t], Name::Global(i));
     }
     let stack = cpl_ir::run::Stack::new(p, *limits);
     e.tail = regions::tail_lenders(funcs, &stack, &e.recursive);
     out.push(("globals".to_string(), std::mem::take(&mut s)));
     for (i, f) in funcs.iter().enumerate() {
-        put_line!(s, "{};", e.sig(i, f, !stack.checked(i)));
+        stmt!(s, "{};", e.sig(i, f, !stack.checked(i)));
     }
     out.push(("prototypes".to_string(), std::mem::take(&mut s)));
     for (i, f) in funcs.iter().enumerate() {
@@ -262,21 +148,13 @@ pub fn parts(
     // Spec 9.6: the run's `Limits::stack` runs out as `run::Stack` counts it. `main` runs on a
     // thread with `Limits::host_stack` of host stack, so the count, not the host, says when; a
     // machine that will not give it, or a run that outgrows it anyway, is a `HostFailure`.
-    let base = stack.base();
-    put_line!(s, "static void* cpl_main(void*) {{ cpl_guard_stack(); cpl_sp = {base}ULL; f{}(); fflush(stdout); cpl_tflush(); return nullptr; }}", p.main);
-    put_line!(
+    let base = tokens::text(format!("{}ULL", stack.base()));
+    stmt!(s, "static void* cpl_main(void*) {{ cpl_guard_stack(); cpl_sp = {}; {}(); fflush(stdout); cpl_tflush(); return nullptr; }}", base, Name::Fn(p.main));
+    stmt!(
         s,
-        "int main(int argc, char** argv) {{ pthread_attr_t a; pthread_t t; pthread_attr_init(&a);\n    cpl_args(argc, argv);\n    for (; cpl_host_got < CPL_HOST_TRIED; cpl_host_got++) {{\n        pthread_attr_setstacksize(&a, (size_t)CPL_HOST_TRIES[cpl_host_got]);\n        if (!pthread_create(&t, &a, cpl_main, nullptr)) {{ pthread_join(t, nullptr); return 0; }}\n    }}\n    fputs(CPL_HOST_REFUSED, stderr); return CPL_HOST_REFUSED_EXIT; }}"
+        "int main(int argc, char** argv) {{ pthread_attr_t a; pthread_t t; pthread_attr_init(&a); cpl_args(argc, argv); for (; cpl_host_got < CPL_HOST_TRIED; cpl_host_got++) {{ pthread_attr_setstacksize(&a, (size_t)CPL_HOST_TRIES[cpl_host_got]); if (!pthread_create(&t, &a, cpl_main, nullptr)) {{ pthread_join(t, nullptr); return 0; }} }} fputs(CPL_HOST_REFUSED, stderr); return CPL_HOST_REFUSED_EXIT; }}"
     );
     out.push(("main".to_string(), s));
-    let program: String = out.iter().map(|(_, text)| text.as_str()).collect();
-    out.insert(
-        0,
-        (
-            "runtime".to_string(),
-            glue::used(&runtime(limits), &program),
-        ),
-    );
     out
 }
 
@@ -454,7 +332,7 @@ impl Emit<'_> {
             }
         }
     }
-    fn name(&mut self, t: &CTy) -> String {
+    fn name(&mut self, t: &CTy) -> C {
         if let Some(n) = self.names.get(t) {
             return n.clone();
         }
@@ -464,23 +342,23 @@ impl Emit<'_> {
             self.names.insert(t.clone(), n.clone());
             return n;
         }
-        let n = match t {
+        let n: C = match t {
             CTy::Int | CTy::Range(..) | CTy::RangeTo(..) | CTy::Dom(_) | CTy::Error => {
-                "int64_t".to_string()
+                "int64_t".into()
             }
-            CTy::Bool => "bool".to_string(),
-            CTy::Char => "uint8_t".to_string(),
-            CTy::U64 => "uint64_t".to_string(),
-            CTy::I128 => "__int128".to_string(),
-            CTy::F64 => "double".to_string(),
+            CTy::Bool => "bool".into(),
+            CTy::Char => "uint8_t".into(),
+            CTy::U64 => "uint64_t".into(),
+            CTy::I128 => "__int128".into(),
+            CTy::F64 => "double".into(),
             // A constant argument only names an instance: no value has it as its type.
-            CTy::Unit | CTy::Const(_) => "cpl_unit".to_string(),
-            CTy::Raw(e) if **e == CTy::Bool => format!("cpl_raw<{BOOL_CELL}>"),
-            CTy::Raw(e) => format!("cpl_raw<{}>", self.name(e)),
-            CTy::Ref(e) => format!("{}*", self.name(e)),
-            CTy::Lent(e) => format!("cpl_lent<{}>", self.name(e)),
+            CTy::Unit | CTy::Const(_) => "cpl_unit".into(),
+            CTy::Raw(e) if **e == CTy::Bool => c!("cpl_raw<{}>", BOOL_CELL),
+            CTy::Raw(e) => c!("cpl_raw<{}>", self.name(e)),
+            CTy::Ref(e) => c!("{}*", self.name(e)),
+            CTy::Lent(e) => c!("cpl_lent<{}>", self.name(e)),
             CTy::Struct(..) => {
-                let n = format!("S{}", self.names.len());
+                let n = C::from(Name::Struct(self.names.len()));
                 self.names.insert(t.clone(), n.clone());
                 for f in self.p.parts(t) {
                     self.name(&f);
@@ -489,7 +367,7 @@ impl Emit<'_> {
                 n
             }
             CTy::Clo(k) => {
-                let n = format!("C{}", self.names.len());
+                let n = C::from(Name::Closure(self.names.len()));
                 self.names.insert(t.clone(), n.clone());
                 for f in self.p.captures(k) {
                     self.name(&f);
@@ -498,7 +376,7 @@ impl Emit<'_> {
                 n
             }
             CTy::Fn(_, _, ms) => {
-                let n = format!("U{}", self.names.len());
+                let n = C::from(Name::Union(self.names.len()));
                 self.names.insert(t.clone(), n.clone());
                 for k in ms {
                     self.name(&CTy::Clo(Box::new(k.clone())));
@@ -510,41 +388,45 @@ impl Emit<'_> {
         self.names.insert(t.clone(), n.clone());
         n
     }
-    fn sig(&self, i: usize, f: &Func<CTy>, leaf: bool) -> String {
-        let ps: Vec<String> = f
-            .params
-            .iter()
-            .enumerate()
+    fn sig(&self, i: usize, f: &Func<CTy>, leaf: bool) -> C {
+        let mut ps: Vec<C> = (f.params.iter().enumerate())
             .map(|(k, (l, lent))| {
-                let t = &self.names[&f.locals[*l]];
+                let (t, l) = (&self.names[&f.locals[*l]], Name::Local(*l));
                 if lent.lent() {
-                    format!("{t}& l{l}")
+                    c!("{}& {}", t, l)
                 } else if f.views.get(k).copied().unwrap_or(false) {
-                    format!("{t} const& l{l}")
+                    c!("{} const& {}", t, l)
                 } else {
-                    format!("{t} l{l}")
+                    c!("{} {}", t, l)
                 }
             })
             .collect();
-        if let Some((hands, t)) = &f.region {
-            if self.tail[i] {
-                let head = if leaf { "CPL_L" } else { "static" };
-                return format!("{head} {}& f{i}({})", self.names[t], ps.join(", "));
-            }
-            let mut ps = ps;
-            if self.recursive[i] {
-                ps.push(format!(
-                    "cpl_body<{}{}> body",
-                    self.names[t],
-                    if *hands == Hands::Cell { "&" } else { "" }
-                ));
-                return format!("static int f{i}({})", ps.join(", "));
-            }
-            ps.push("B&& body".to_string());
-            return format!("template <class B> static int f{i}({})", ps.join(", "));
-        }
         let head = if leaf { "CPL_L" } else { "static" };
-        format!("{head} {} f{i}({})", self.names[&f.ret], ps.join(", "))
+        let name = Name::Fn(i);
+        let Some((hands, t)) = &f.region else {
+            return c!(
+                "{} {} {}({})",
+                head,
+                &self.names[&f.ret],
+                name,
+                joined(&ps, ",")
+            );
+        };
+        let t = &self.names[t];
+        if self.tail[i] {
+            return c!("{} {}& {}({})", head, t, name, joined(&ps, ","));
+        }
+        if self.recursive[i] {
+            let by = if *hands == Hands::Cell { "&" } else { "" };
+            ps.push(c!("cpl_body<{}{}> body", t, by));
+            return c!("static int {}({})", name, joined(&ps, ","));
+        }
+        ps.push("B&& body".into());
+        c!(
+            "template <class B> static int {}({})",
+            name,
+            joined(&ps, ",")
+        )
     }
     /// The type a generator or lender hands to the caller's code.
     fn locals_of(&self, f: usize, _lend: bool) -> CTy {
@@ -554,17 +436,22 @@ impl Emit<'_> {
             .map(|(_, t)| t.clone())
             .unwrap_or(CTy::Unit)
     }
-    fn place(&self, p: &Place) -> String {
+    fn place(&self, p: &Place) -> C {
         match p {
             Place::Walked(gen, ..) => match *gen {},
-            Place::Local(l) => format!("l{l}"),
-            Place::Global(g) => format!("g{g}"),
+            Place::Local(l) => Name::Local(*l).into(),
+            Place::Global(g) => Name::Global(*g).into(),
             Place::Named(c) => match *c {},
-            Place::Field(b, i) => format!("{}.f{i}", self.place(b)),
-            Place::Variant(b, i) => format!("{}.v{i}", self.place(b)),
-            Place::Deref(b) => format!("(*{})", self.place(b)),
-            Place::Through(b) => format!("{}.v", self.place(b)),
-            Place::Slot(b, l) => format!("{}[l{l}]{}", self.place(b), self.cell_part(p)),
+            Place::Field(b, i) => c!("{}.{}", self.place(b), format!("f{i}").as_str()),
+            Place::Variant(b, i) => c!("{}.{}", self.place(b), format!("v{i}").as_str()),
+            Place::Deref(b) => c!("(*{})", self.place(b)),
+            Place::Through(b) => c!("{}.v", self.place(b)),
+            Place::Slot(b, l) => c!(
+                "{}[{}]{}",
+                self.place(b),
+                Name::Local(*l),
+                self.cell_part(p)
+            ),
         }
     }
     /// The type of the value at `p`, as the layout table gives its parts.
@@ -612,9 +499,9 @@ impl Emit<'_> {
         }
     }
     /// Intrinsic `op` on `args`, its C++ text filled in.
-    fn intr(&self, e: &Expr<CTy>) -> String {
+    fn intr(&self, e: &Expr<CTy>) -> C {
         let EK::Intr(op, args, _) = &e.kind else {
-            return "/* not an intrinsic */".to_string();
+            return "/* not an intrinsic */".into();
         };
         let first = match args.first() {
             Some(Arg::Value(x)) => ops::Operand::of(&x.ty),
@@ -634,82 +521,91 @@ impl Emit<'_> {
             _ => None,
         };
         let bool_cell = raw == Some(CTy::Bool);
-        let mut text = (self.cell_value(ops::cpp_text(*op, first), &e.ty))
-            .replace("$>", if bool_cell { ".f0" } else { "" });
+        let text = ops::cpp_text(*op, first);
         let a = self.intr_args(args, &text);
-        for (k, x) in a.iter().enumerate() {
-            let cell = if bool_cell {
-                format!("{BOOL_CELL}{{{x}}}")
-            } else {
-                x.clone()
-            };
-            text = text.replace(&format!("$<{k}"), &cell);
-        }
-        text = text.replace("$*", &a.join(", "));
-        for (k, x) in a.iter().enumerate().rev() {
-            text = text.replace(&format!("${k}"), x);
-        }
-        if let Some(cell) = self.cells.get(&e.ty) {
-            text = text.replace("$W", &format!("INT64_C({cell})"));
-        }
-        match self.names.get(self.p.rep(&e.ty)) {
-            Some(t) => text.replace("$T", t),
-            None => text,
-        }
+        let lent = matches!(e.ty, CTy::Lent(_));
+        let arg = |k: &str| k.parse::<usize>().ok().and_then(|k| a.get(k)).cloned();
+        tokens::fill_holes(&text, &|h| match h {
+            ">" if bool_cell => ".f0".into(),
+            ">" => C::default(),
+            "C" if lent => c!("{}{{", &self.names[&e.ty]),
+            "C" => "cpl_clone(".into(),
+            "D" if lent => "}".into(),
+            "D" => ")".into(),
+            "*" => tokens::joined(&a, ","),
+            "W" if let Some(cell) = self.cells.get(&e.ty) => {
+                format!("INT64_C({cell})").as_str().into()
+            }
+            "T" if let Some(t) = self.names.get(self.p.rep(&e.ty)) => t.into(),
+            h if let (Some(k), true) = (h.strip_prefix('<'), bool_cell) => match arg(k) {
+                Some(x) => c!("{}{{{}}}", BOOL_CELL, x),
+                None => format!("${h}").as_str().into(),
+            },
+            h => arg(h.trim_start_matches('<')).unwrap_or_else(|| format!("${h}").as_str().into()),
+        })
     }
-    fn expr(&self, e: &Expr<CTy>) -> String {
+    fn expr(&self, e: &Expr<CTy>) -> C {
         let list = |xs: &[Expr<CTy>]| {
-            xs.iter()
-                .map(|x| self.expr(x))
-                .collect::<Vec<_>>()
-                .join(", ")
+            let mut out = C::default();
+            for (k, x) in xs.iter().enumerate() {
+                if k > 0 {
+                    out.push(",");
+                }
+                out.push(self.expr(x));
+            }
+            out
         };
+        // Only a value of a named type is built by name.
+        let ty = || &self.names[&e.ty];
         match &e.kind {
             EK::WalkBuild { gen, .. } => match *gen {},
-            EK::Int(i) if *i == i64::MIN => "INT64_MIN".to_string(),
-            EK::Int(i) => format!("INT64_C({i})"),
+            EK::Int(i) if *i == i64::MIN => "INT64_MIN".into(),
+            EK::Int(i) => format!("INT64_C({i})").as_str().into(),
             // The shortest decimal that reads back as these bits.
-            EK::F64(b) => format!("{:?}", f64::from_bits(*b)),
-            EK::Bool(b) => b.to_string(),
+            EK::F64(b) => format!("{:?}", f64::from_bits(*b)).as_str().into(),
+            EK::Bool(b) => b.to_string().as_str().into(),
             EK::Text(t) => {
                 let lit: String = t
                     .bytes()
                     .map(|b| format!("\\x{b:02x}"))
                     .collect::<Vec<_>>()
                     .join("\"\"");
-                format!("{}::of(\"{lit}\", {})", self.names[&e.ty], t.len())
+                let lit = format!("\"{lit}\", {}", t.len());
+                c!("{}::of({})", ty(), lit.as_str())
             }
-            EK::Unit => "cpl_unit{}".to_string(),
+            EK::Unit => "cpl_unit{}".into(),
             EK::DomLen(_) | EK::DomLo(_) | EK::DomHeld(_) | EK::DomCounted(_) => {
-                "/* unresolved domain value */".to_string()
+                "/* unresolved domain value */".into()
             }
-            EK::HasBound(..) => "/* undecided bound test */".to_string(),
-            EK::TypeValue(_) => "/* ungiven value parameter */".to_string(),
+            EK::HasBound(..) => "/* undecided bound test */".into(),
+            EK::TypeValue(_) => "/* ungiven value parameter */".into(),
             // A copy of a value holding storage is a new value: its own storage, cell by cell.
-            EK::Copy(_) | EK::Move(_) if e.ty == CTy::Unit => "cpl_unit{}".to_string(),
-            EK::Copy(p) if self.stores(&e.ty) => format!("cpl_clone({})", self.place(p)),
+            EK::Copy(_) | EK::Move(_) if e.ty == CTy::Unit => "cpl_unit{}".into(),
+            EK::Copy(p) if self.stores(&e.ty) => c!("cpl_clone({})", self.place(p)),
             EK::Copy(p) => self.place(p),
             // A move leaves its place empty, so a release of the place later releases nothing.
-            EK::Move(p) if self.stores(&e.ty) => format!("std::exchange({}, {{}})", self.place(p)),
+            EK::Move(p) if self.stores(&e.ty) => c!("std::exchange({}, {{}})", self.place(p)),
             EK::Move(p) => self.place(p),
-            EK::Lent(p) => format!("{}{{{}}}", self.names[&e.ty], self.place(p)),
-            EK::AddrOf(p) => format!("(&{})", self.place(p)),
-            EK::Tag(p) => format!("{}.tag", self.place(p)),
+            EK::Lent(p) => c!("{}{{{}}}", ty(), self.place(p)),
+            EK::AddrOf(p) => c!("(&{})", self.place(p)),
+            EK::Tag(p) => c!("{}.tag", self.place(p)),
             EK::MakeStruct(xs) if self.fields(&e.ty).is_some() => {
                 // A lent slot holds the value's bits, read where it is: nothing in it is copied.
                 let fs = self.fields(&e.ty).unwrap_or_default();
-                let xs: Vec<String> = (xs.iter().zip(&fs))
-                    .map(|(x, f)| match f {
-                        CTy::Lent(_) => format!("{}{{{}}}", self.names[f], self.borrowed(x)),
+                let mut parts = C::default();
+                for (k, (x, f)) in xs.iter().zip(&fs).enumerate() {
+                    if k > 0 {
+                        parts.push(",");
+                    }
+                    parts.push(match f {
+                        CTy::Lent(_) => c!("{}{{{}}}", &self.names[f], self.borrowed(x)),
                         _ => self.expr(x),
-                    })
-                    .collect();
-                format!("{}{{{}}}", self.names[&e.ty], xs.join(", "))
+                    });
+                }
+                c!("{}{{{}}}", ty(), parts)
             }
-            EK::MakeStruct(xs) | EK::MakeClosure(xs) => {
-                format!("{}{{{}}}", self.names[&e.ty], list(xs))
-            }
-            EK::MakeUnion(i, x) => format!("{}::m{i}({})", self.names[&e.ty], self.expr(x)),
+            EK::MakeStruct(xs) | EK::MakeClosure(xs) => c!("{}{{{}}}", ty(), list(xs)),
+            EK::MakeUnion(i, x) => c!("{}::{}({})", ty(), format!("m{i}").as_str(), self.expr(x)),
             EK::Inject(x) | EK::Widen(x) => self.expr(x),
             EK::Call(Target::Inst(f), args, site) if let Some(op) = self.funcs[*f].fast => self
                 .expr(&Expr {
@@ -717,23 +613,25 @@ impl Emit<'_> {
                     ty: e.ty.clone(),
                     site: e.site,
                 }),
-            EK::Call(Target::Inst(f), args, _) => format!("f{f}({})", self.call_args(*f, args)),
-            EK::Call(..) | EK::CallValue(..) | EK::Pass(..) => "/* not canonical */".to_string(),
+            EK::Call(Target::Inst(f), args, _) => {
+                c!("{}({})", Name::Fn(*f), self.call_args(*f, args))
+            }
+            EK::Call(..) | EK::CallValue(..) | EK::Pass(..) => "/* not canonical */".into(),
             EK::Intr(..) => self.intr(e),
         }
     }
-    fn leave(&self, what: Leave, ctx: Ctx) -> String {
+    fn leave(&self, what: Leave, ctx: Ctx) -> C {
         match (what, ctx.inner) {
-            (Leave::Break, Inner::Loop(_)) => "break;".to_string(),
-            (Leave::Break, Inner::Region(_)) => "return 1;".to_string(),
-            (Leave::Continue, Inner::Loop(l)) => format!("goto next{l};"),
-            (Leave::Continue, Inner::Region(false)) => "return 0;".to_string(),
-            (Leave::Continue, Inner::Region(true)) => "return 3;".to_string(),
+            (Leave::Break, Inner::Loop(_)) => "break;".into(),
+            (Leave::Break, Inner::Region(_)) => "return 1;".into(),
+            (Leave::Continue, Inner::Loop(l)) => tokens::text(format!("goto next{l};")),
+            (Leave::Continue, Inner::Region(false)) => "return 0;".into(),
+            (Leave::Continue, Inner::Region(true)) => "return 3;".into(),
             // A `return` that was carried out of a region body.
-            (Leave::Return, _) if ctx.in_lambda => "return 2;".to_string(),
-            (Leave::Return, _) if ctx.fn_region => "return cpl_code;".to_string(),
-            (Leave::Return, _) => "return cpl_ret;".to_string(),
-            (Leave::Break | Leave::Continue, Inner::None) => "/* nothing to leave */;".to_string(),
+            (Leave::Return, _) if ctx.in_lambda => "return 2;".into(),
+            (Leave::Return, _) if ctx.fn_region => "return cpl_code;".into(),
+            (Leave::Return, _) => "return cpl_ret;".into(),
+            (Leave::Break | Leave::Continue, Inner::None) => "/* nothing to leave */;".into(),
         }
     }
     /// The line `cpl_at` is set to around `st`, where the interpreter sets `Machine::at`: at an
@@ -750,8 +648,7 @@ impl Emit<'_> {
         }
     }
 
-    fn block(&self, b: &[Stmt<CTy>], depth: usize, s: &mut String, label: &mut usize, ctx: Ctx) {
-        let pad = "    ".repeat(depth);
+    fn block(&self, b: &[Stmt<CTy>], s: &mut C, label: &mut usize, ctx: Ctx) {
         for st in b {
             let around = self.around(st);
             let read = match st {
@@ -768,85 +665,65 @@ impl Emit<'_> {
                 }
             }
             if line != 0 && around.is_none() {
-                put_line!(s, "{pad}cpl_at = {line};");
+                stmt!(s, "cpl_at = {};", tokens::text(line));
             }
             match around {
-                Some(0) => put_line!(s, "{pad}{{ int cpl_was = cpl_at;"),
-                Some(line) => put_line!(s, "{pad}{{ const int cpl_was = cpl_at = {line};"),
+                Some(0) => stmt!(s, "{{ int cpl_was = cpl_at;"),
+                Some(line) => stmt!(s, "{{ const int cpl_was = cpl_at = {};", tokens::text(line)),
                 None => {}
             }
             match st {
                 Stmt::Walk { gen, .. } => match *gen {},
                 Stmt::Let(_, e) | Stmt::Assign(Place::Local(_), e) if e.ty == CTy::Unit => {
-                    s.push_str(&self.effect(e, &pad))
+                    s.push(self.effect(e))
                 }
-                Stmt::Let(l, e) => put_line!(s, "{pad}l{l} = {};", self.bound(*l, e)),
-                Stmt::Assign(p, e) => put_line!(s, "{pad}{} = {};", self.place(p), self.assigned(p, e)),
-                Stmt::Expr(e) => put_line!(s, "{pad}(void)({});", self.expr(e)),
+                Stmt::Let(l, e) => stmt!(s, "{} = {};", Name::Local(*l), self.bound(*l, e)),
+                Stmt::Assign(p, e) => stmt!(s, "{} = {};", self.place(p), self.assigned(p, e)),
+                Stmt::Expr(e) => stmt!(s, "(void)({});", self.expr(e)),
                 Stmt::Fact(_) => {}
                 Stmt::If(c, a, b2) => {
-                    put_line!(s, "{pad}if ({}) {{", self.expr(c));
-                    self.block(a, depth + 1, s, label, ctx);
+                    stmt!(s, "if ({}) {{", self.expr(c));
+                    self.block(a, s, label, ctx);
                     if !b2.is_empty() {
-                        put_line!(s, "{pad}}} else {{");
-                        self.block(b2, depth + 1, s, label, ctx);
+                        stmt!(s, "}} else {{");
+                        self.block(b2, s, label, ctx);
                     }
-                    put_line!(s, "{pad}}}");
+                    stmt!(s, "}}");
                 }
                 Stmt::Loop(body, step, _) => {
                     *label += 1;
                     let me = *label;
-                    put_line!(s, "{pad}for (;;) {{");
-                    self.block(
-                        body,
-                        depth + 1,
-                        s,
-                        label,
-                        Ctx {
-                            inner: Inner::Loop(me),
-                            ..ctx
-                        },
-                    );
-                    put_line!(s, "{pad}    next{me}:;");
-                    self.block(
-                        step,
-                        depth + 1,
-                        s,
-                        label,
-                        Ctx {
-                            inner: Inner::None,
-                            ..ctx
-                        },
-                    );
-                    put_line!(s, "{pad}}}");
+                    stmt!(s, "for (;;) {{");
+                    let inner = Inner::Loop(me);
+                    self.block(body, s, label, Ctx { inner, ..ctx });
+                    stmt!(s, "{}:;", tokens::text(format!("next{me}")));
+                    let inner = Inner::None;
+                    self.block(step, s, label, Ctx { inner, ..ctx });
+                    stmt!(s, "}}");
                 }
                 // Printed as a chain of tests, so a `break` inside an arm still leaves the loop around it.
                 Stmt::Switch(c, arms) => {
                     for (i, a) in arms.iter().enumerate() {
-                        let head = if i == 0 {
-                            format!("{pad}if")
-                        } else {
-                            format!("{pad}}} else if")
-                        };
-                        put_line!(s, "{head} ({} == {i}) {{", self.expr(c));
-                        self.block(a, depth + 1, s, label, ctx);
+                        let head = if i == 0 { "if" } else { "} else if" };
+                        stmt!(s, "{} ({} == {}) {{", head, self.expr(c), tokens::text(i));
+                        self.block(a, s, label, ctx);
                     }
                     if !arms.is_empty() {
-                        put_line!(s, "{pad}}}");
+                        stmt!(s, "}}");
                     }
                 }
-                Stmt::Break => put_line!(s, "{pad}{}", self.leave(Leave::Break, ctx)),
-                Stmt::Continue => put_line!(s, "{pad}{}", self.leave(Leave::Continue, ctx)),
+                Stmt::Break => stmt!(s, "{}", self.leave(Leave::Break, ctx)),
+                Stmt::Continue => stmt!(s, "{}", self.leave(Leave::Continue, ctx)),
                 Stmt::Return(e) => {
                     if ctx.in_lambda || ctx.fn_region {
                         if let (Some(e), false) = (e, ctx.fn_region) {
-                            put_line!(s, "{pad}cpl_ret = {};", self.expr(e));
+                            stmt!(s, "cpl_ret = {};", self.expr(e));
                         }
-                        put_line!(s, "{pad}{}", self.leave(Leave::Return, ctx));
+                        stmt!(s, "{}", self.leave(Leave::Return, ctx));
                     } else {
                         match e {
-                            Some(e) => put_line!(s, "{pad}return {};", self.expr(e)),
-                            None => put_line!(s, "{pad}return cpl_unit{{}};"),
+                            Some(e) => stmt!(s, "return {};", self.expr(e)),
+                            None => stmt!(s, "return cpl_unit{{}};"),
                         }
                     }
                 }
@@ -855,7 +732,7 @@ impl Emit<'_> {
                 Stmt::Region { target: Target::Inst(f), body, .. }
                     if self.tail[*f] && !regions::leaves(body, false) =>
                 {
-                    self.cell_region(st, depth, s, label, ctx)
+                    self.cell_region(st, s, label, ctx)
                 }
                 Stmt::Region {
                     target,
@@ -866,41 +743,37 @@ impl Emit<'_> {
                     ..
                 } => {
                     let Target::Inst(f) = target else { continue };
-                    let a: Vec<String> = args.iter().map(|a| self.arg(a)).collect();
+                    let a: Vec<C> = args.iter().map(|a| self.arg(a)).collect();
                     let vt = &self.names[&self.locals_of(*f, *lend)];
-                    let mut lam = String::new();
-                    self.block(
-                        body,
-                        depth + 2,
-                        &mut lam,
-                        label,
-                        Ctx {
-                            inner: Inner::Region(*lend),
-                            in_lambda: true,
-                            fn_region: ctx.fn_region,
-                        },
-                    );
-                    let head = self.item_release(*var, *lend, &pad);
-                    put_line!(s, "{pad}{{");
-                    put_line!(s, "{pad}    auto code = [&]({vt}{} l{var}) -> int {{\n{head}{lam}{pad}        return 0;\n{pad}    }};", if *lend { "&" } else { "" });
-                    put_line!(s, "{pad}    int c = {};", self.region_call(*f, a));
-                    put_line!(s, "{pad}    cpl_at = cpl_was;");
-                    put_line!(s, "{pad}    if (c == 2) {}", self.leave(Leave::Return, ctx));
+                    let mut lam = C::default();
+                    let (inner, fn_region) = (Inner::Region(*lend), ctx.fn_region);
+                    let in_lambda = true;
+                    self.block(body, &mut lam, label, Ctx { inner, in_lambda, fn_region });
+                    let by = if *lend { "&" } else { "" };
+                    stmt!(s, "{{");
+                    stmt!(s, "auto code = [&]({}{} {}) -> int {{", vt, by, Name::Local(*var));
+                    s.push(self.item_release(*var, *lend));
+                    s.push(lam);
+                    stmt!(s, "return 0;");
+                    stmt!(s, "}};");
+                    stmt!(s, "int c = {};", self.region_call(*f, a));
+                    stmt!(s, "cpl_at = cpl_was;");
+                    stmt!(s, "if (c == 2) {}", self.leave(Leave::Return, ctx));
                     if *lend && !matches!(ctx.inner, Inner::None) {
-                        put_line!(s, "{pad}    if (c == 1) {}", self.leave(Leave::Break, ctx));
-                        put_line!(s, "{pad}    if (c == 3) {}", self.leave(Leave::Continue, ctx));
+                        stmt!(s, "if (c == 1) {}", self.leave(Leave::Break, ctx));
+                        stmt!(s, "if (c == 3) {}", self.leave(Leave::Continue, ctx));
                     }
-                    put_line!(s, "{pad}}}");
+                    stmt!(s, "}}");
                 }
                 // A generator stops as soon as the caller's code leaves.
-                Stmt::Yield(e) if ctx.in_lambda => put_line!(
+                Stmt::Yield(e) if ctx.in_lambda => stmt!(
                     s,
-                    "{pad}{{ int c = body({}); cpl_at = cpl_was; if (c) {{ cpl_code = c; return 2; }} }}",
+                    "{{ int c = body({}); cpl_at = cpl_was; if (c) {{ cpl_code = c; return 2; }} }}",
                     self.item(e)
                 ),
-                Stmt::Yield(e) => put_line!(
+                Stmt::Yield(e) => stmt!(
                     s,
-                    "{pad}{{ int c = body({}); cpl_at = cpl_was; if (c) return c; }}",
+                    "{{ int c = body({}); cpl_at = cpl_was; if (c) return c; }}",
                     self.item(e)
                 ),
                 // Events go to the trace stream in order (`cpl_tput`).
@@ -909,36 +782,35 @@ impl Emit<'_> {
                     // values are shown before the event is written, so one that traps leaves
                     // no event, as on the engine.
                     let label = format!("ev {}", ev.label(self.funcs));
-                    put_line!(s, "{pad}if (!cpl_capture) {{ std::string cpl_e; cpl_capture = &cpl_e;");
+                    stmt!(s, "if (!cpl_capture) {{ std::string cpl_e; cpl_capture = &cpl_e;");
                     for v in &ev.vals {
-                        put_line!(s, "{pad}cpl_e += ' '; {};", self.expr(v));
+                        stmt!(s, "cpl_e += ' '; {};", self.expr(v));
                     }
-                    put_line!(s, "{pad}cpl_capture = nullptr; cpl_tput({label:?}, {}); cpl_tput(cpl_e.data(), cpl_e.size()); cpl_tput(\"\\n\", 1); }}", label.len());
+                    let (text, len) = (tokens::text(format!("{label:?}")), tokens::text(label.len()));
+                    stmt!(s, "cpl_capture = nullptr; cpl_tput({}, {}); cpl_tput(cpl_e.data(), cpl_e.size()); cpl_tput(\"\\n\", 1); }}", text, len);
                 }
                 // A lender finishes its own code first; the caller leaves after it.
-                Stmt::LendOut(p) => put_line!(s, "{pad}cpl_code = body({});", self.place(p)),
+                Stmt::LendOut(p) => stmt!(s, "cpl_code = body({});", self.place(p)),
                 // Ownership's release runs here; a local in `Func::drops` is released when the
                 // fn leaves (`cpl_exit`), and a value moved out of it was left empty.
-                Stmt::Drop(p) => put_line!(s, "{pad}cpl_drop({});", self.place(p)),
+                Stmt::Drop(p) => stmt!(s, "cpl_drop({});", self.place(p)),
                 Stmt::Check {
                     kind,
                     cond,
                     msg,
                     site,
-                } => put_line!(
-                    s,
-                    "{pad}if (!{}) {{ {}cpl_trap({:?}, {msg:?}); }}",
-                    self.expr(cond),
-                    if self.line(*site) != 0 {
-                        format!("cpl_at = {}; ", self.line(*site))
-                    } else {
-                        String::new()
-                    },
-                    kind.code().0
-                ),
+                } => {
+                    let at = match self.line(*site) {
+                        0 => C::default(),
+                        n => c!("cpl_at = {};", tokens::text(n)),
+                    };
+                    let code = tokens::text(format!("{:?}", kind.code().0));
+                    let msg = tokens::text(format!("{msg:?}"));
+                    stmt!(s, "if (!{}) {{ {}cpl_trap({}, {}); }}", self.expr(cond), at, code, msg)
+                }
             }
             if around.is_some() {
-                put_line!(s, "{pad}cpl_at = cpl_was; }}");
+                stmt!(s, "cpl_at = cpl_was; }}");
             }
         }
     }
@@ -1025,12 +897,18 @@ pub const GLUE: &[&str] = &[
 ];
 
 /// The runtime's GLUE, which `next_cpp_glue_lines` counts apart from its value runtime.
-#[cfg(test)]
-const GLUE_TEXT: [&str; 5] = [GLUE_INCLUDES, GLUE_TRAP, GLUE_STACK, GLUE_INPUT, GLUE_THUNK];
-
 mod func;
 mod glue;
 mod regions;
+mod runtime;
+use runtime::runtime;
+#[cfg(test)]
+use runtime::GLUE_TEXT;
+#[cfg(test)]
+use runtime::{no_parts, with_parts};
+mod tokens;
+pub use tokens::Style;
+use tokens::{c, joined, Name, C};
 mod values;
 
 // The case runner's g++ wrapper: a test that builds the C++ it emits does IO (arch.purity).

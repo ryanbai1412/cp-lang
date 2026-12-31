@@ -510,9 +510,8 @@ fn runtime_agrees_with_ops() {
     let mut cpp = runtime(&Limits::default());
     cpp.push_str("#include <sys/wait.h>\nint main() {\n");
     for c in &cases {
-        put_line!(
-            cpp,
-            "    fflush(stdout); if (fork() == 0) {{ dup2(1, 2); {{ {c} }} fflush(stdout); _exit(0); }} wait(nullptr);"
+        cpp += &format!(
+            "    fflush(stdout); if (fork() == 0) {{ dup2(1, 2); {{ {c} }} fflush(stdout); _exit(0); }} wait(nullptr);\n"
         );
     }
     cpp.push_str("}\n");
@@ -553,4 +552,11 @@ fn storage_releases_cells_only_when_they_are_not_plain() {
     let (bin, _) = cxx::build(cpp.as_bytes(), &flags).unwrap();
     let out = std::process::Command::new(bin).output().unwrap();
     assert_eq!(String::from_utf8_lossy(&out.stdout), "3 1\n");
+}
+
+#[test]
+fn a_judge_file_starts_with_its_source_and_the_comment_ends_where_it_should() {
+    let f = headed("print(1) // a */ b\n", "int main() {}\n");
+    assert_eq!(f, "/*\nprint(1) // a * / b\n*/\nint main() {}\n");
+    assert_eq!(headed("x", "y"), "/*\nx\n*/\ny");
 }

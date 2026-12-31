@@ -71,9 +71,10 @@ impl Snapshot {
             checks: Checks::NONE,
             ..self.key(root, &build)
         };
+        let source = self.source(root)?.unwrap_or_default();
         Ok(match self.ask(|db| host::program(db, &key))? {
             Ok(program) => Ok(CppFile {
-                text: program.cpp(),
+                text: program.judge_file(&source),
                 limit: profile.limit(),
                 warn_at: profile.warn_at(),
             }),

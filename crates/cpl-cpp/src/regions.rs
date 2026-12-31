@@ -1,6 +1,7 @@
 //! Lender calls (`Stmt::Region`) whose callee returns the cell it lends, so the caller's code
 //! runs after the call, in place.
 
+use crate::tokens::{c, joined, Name, C};
 use crate::{Ctx, Emit};
 use cpl_ir::ir::*;
 use cpl_ir::prog::CTy;
@@ -9,14 +10,7 @@ impl Emit<'_> {
     /// A call of a lender in `tail_lenders`: the lender has nothing left to run after its lend,
     /// so the caller's code runs after it returns the cell, in place: no closure, nothing whose
     /// address is taken.
-    pub(crate) fn cell_region(
-        &self,
-        st: &Stmt<CTy>,
-        depth: usize,
-        s: &mut String,
-        label: &mut usize,
-        ctx: Ctx,
-    ) {
+    pub(crate) fn cell_region(&self, st: &Stmt<CTy>, s: &mut C, label: &mut usize, ctx: Ctx) {
         let Stmt::Region {
             target: Target::Inst(f),
             args,
@@ -28,23 +22,29 @@ impl Emit<'_> {
         else {
             unreachable!("a lender's call")
         };
-        let pad = "    ".repeat(depth);
         let vt = &self.names[&self.locals_of(*f, *lend)];
-        let a: Vec<String> = args.iter().map(|a| self.arg(a)).collect();
-        put_line!(s, "{pad}{{");
-        put_line!(s, "{pad}    {vt}& l{var} = f{f}({});", a.join(", "));
-        self.block(body, depth + 1, s, label, ctx);
-        put_line!(s, "{pad}}}");
+        let a: Vec<C> = args.iter().map(|a| self.arg(a)).collect();
+        stmt!(s, "{{");
+        stmt!(
+            s,
+            "{}& {} = {}({});",
+            vt,
+            Name::Local(*var),
+            Name::Fn(*f),
+            joined(&a, ",")
+        );
+        self.block(body, s, label, ctx);
+        stmt!(s, "}}");
     }
 
     /// The call of generator or lender `f` on `a` with the caller's code as `code`. A lender in
     /// `tail_lenders` returns its cell for `code` to take: there, the code can leave the call.
-    pub(crate) fn region_call(&self, f: usize, mut a: Vec<String>) -> String {
+    pub(crate) fn region_call(&self, f: usize, mut a: Vec<C>) -> C {
         if self.tail[f] {
-            return format!("code(f{f}({}))", a.join(", "));
+            return c!("code({}({}))", Name::Fn(f), joined(&a, ","));
         }
-        a.push("code".to_string());
-        format!("f{f}({})", a.join(", "))
+        a.push("code".into());
+        c!("{}({})", Name::Fn(f), joined(&a, ","))
     }
 }
 

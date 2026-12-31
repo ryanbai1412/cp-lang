@@ -1,0 +1,460 @@
+//! C++ as tokens (cpp-size.md L3): the printer writes tokens, never finished text, so one
+//! stream prints as `Readable` or `Compact` and generated names get short spellings at
+//! assembly. Templates the printer writes (its own string literals and the runtime's) are
+//! lexed here; the program's C++ is never re-read.
+use std::collections::{BTreeMap, BTreeSet};
+
+/// A name the printer makes up, spelled only at assembly.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum Name {
+    Local(usize),
+    Global(usize),
+    Fn(usize),
+    Struct(usize),
+    Closure(usize),
+    Union(usize),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Tok {
+    /// A keyword, a runtime or library name, or a number.
+    Word(String),
+    Name(Name),
+    /// An operator or punctuator.
+    Punct(String),
+    /// A string or character literal, as written.
+    Lit(String),
+    /// A whole preprocessor line, without its newline.
+    Pre(String),
+    /// Where a statement's line ends: a newline in `Readable`, nothing in `Compact`.
+    Nl,
+    /// A line comment, printed only `Readable`.
+    Comment(String),
+}
+
+/// `text` as tokens: comments and spaces dropped, literals and `#` lines kept whole.
+pub(crate) fn lex(text: &str) -> Vec<Tok> {
+    let b = text.as_bytes();
+    let (mut out, mut i, mut line_start) = (Vec::new(), 0, true);
+    while i < b.len() {
+        let c = b[i];
+        let start = i;
+        if c == b'\n' {
+            if !line_start {
+                out.push(Tok::Nl);
+            }
+            line_start = true;
+            i += 1;
+            continue;
+        }
+        if c.is_ascii_whitespace() {
+            i += 1;
+            continue;
+        }
+        if c == b'#' && line_start {
+            while i < b.len() && b[i] != b'\n' {
+                i += 1;
+            }
+            out.push(Tok::Pre(text[start..i].trim_end().to_string()));
+            continue;
+        }
+        if text[i..].starts_with("//") {
+            while i < b.len() && b[i] != b'\n' {
+                i += 1;
+            }
+            continue;
+        }
+        if text[i..].starts_with("/*") {
+            i += text[i + 2..].find("*/").map_or(b.len() - i, |n| n + 4);
+            continue;
+        }
+        line_start = false;
+        if c == b'"' || c == b'\'' {
+            i += 1;
+            while i < b.len() && b[i] != c {
+                i += if b[i] == b'\\' { 2 } else { 1 };
+            }
+            i = (i + 1).min(b.len());
+            out.push(Tok::Lit(text[start..i].to_string()));
+        } else if word(c) {
+            let number = c.is_ascii_digit();
+            while i < b.len() && (word(b[i]) || (number && b[i] == b'.')) {
+                let exp = number && matches!(b[i], b'e' | b'E' | b'p' | b'P');
+                i += if exp && matches!(b.get(i + 1), Some(b'+' | b'-')) {
+                    2
+                } else {
+                    1
+                };
+            }
+            out.push(Tok::Word(text[start..i].to_string()));
+        } else {
+            let n = PUNCTS
+                .iter()
+                .find(|p| text[i..].starts_with(**p))
+                .map_or(1, |p| p.len());
+            i += n;
+            out.push(Tok::Punct(text[start..i].to_string()));
+        }
+    }
+    out
+}
+
+fn word(c: u8) -> bool {
+    c.is_ascii_alphanumeric() || c == b'_'
+}
+
+/// Multi-byte punctuators, longest first.
+const PUNCTS: [&str; 22] = [
+    "<<=", ">>=", "...", "->", "::", "++", "--", "<<", ">>", "<=", ">=", "==", "!=", "&&", "||",
+    "+=", "-=", "*=", "/=", "%=", "&=", "|=",
+];
+
+/// C++ the printer is building: tokens, never text.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct C(pub Vec<Tok>);
+
+impl C {
+    pub(crate) fn push(&mut self, c: impl Into<C>) {
+        self.0.extend(c.into().0);
+    }
+}
+
+impl From<Name> for C {
+    fn from(n: Name) -> C {
+        C(vec![Tok::Name(n)])
+    }
+}
+
+/// A template the printer wrote: lexed, not quoted.
+impl From<&str> for C {
+    fn from(t: &str) -> C {
+        C(lex(t))
+    }
+}
+
+impl From<&C> for C {
+    fn from(c: &C) -> C {
+        c.clone()
+    }
+}
+
+/// `template` lexed, each `{}` in it replaced by the next argument's tokens; `{{` and `}}`
+/// are braces, as in `format!`.
+pub(crate) fn fill(template: &str, args: Vec<C>) -> C {
+    let (mut out, mut text) = (C::default(), String::new());
+    let mut args = args.into_iter();
+    let mut rest = template;
+    while let Some(c) = rest.chars().next() {
+        let two = rest.get(..2);
+        if two == Some("{}") {
+            out.push(text.as_str());
+            text.clear();
+            out.push(args.next().expect("a `{}` with no argument"));
+        } else if matches!(two, Some("{{" | "}}")) {
+            text.push(c);
+        } else {
+            text.push(c);
+            rest = &rest[c.len_utf8()..];
+            continue;
+        }
+        rest = &rest[2..];
+    }
+    out.push(text.as_str());
+    assert!(args.next().is_none(), "more arguments than `{{}}`s");
+    out
+}
+
+/// `c!("template {} ..", a, b)`: C++ tokens from a template and the tokens filling it.
+macro_rules! c {
+    ($t:literal $(, $a:expr)* $(,)?) => {
+        $crate::tokens::fill($t, vec![$($crate::tokens::C::from($a)),*])
+    };
+}
+pub(crate) use c;
+
+/// An op's C++ template (`cpl_ir::ops::cpp_text`) lexed, each hole (`$0`, `$*`, `$T`, `$<0`,
+/// ...) replaced by `hole`'s tokens for its name.
+pub(crate) fn fill_holes(template: &str, hole: &dyn Fn(&str) -> C) -> C {
+    let mut out = C::default();
+    let mut rest = template;
+    while let Some(at) = rest.find('$') {
+        out.push(&rest[..at]);
+        let after = &rest[at + 1..];
+        let n = if after.starts_with('<') { 2 } else { 1 };
+        out.push(hole(&after[..n.min(after.len())]));
+        rest = &after[n.min(after.len())..];
+    }
+    out.push(rest);
+    out
+}
+
+/// `x` printed, then lexed: a number, a generated label or a quoted literal.
+pub(crate) fn text(x: impl std::fmt::Display) -> C {
+    C(lex(&x.to_string()))
+}
+
+/// `xs` with `sep` between each two.
+pub(crate) fn joined(xs: &[C], sep: &str) -> C {
+    let mut out = C::default();
+    for (k, x) in xs.iter().enumerate() {
+        if k > 0 {
+            out.push(sep);
+        }
+        out.push(x);
+    }
+    out
+}
+
+/// Each `Name` in `parts` spelled for `style`: `Readable` as the printer's symbols (`l3`, `f12`,
+/// `S4`), `Compact` as the shortest identifiers free in the file, the most used first.
+pub(crate) fn spelling(parts: &[&C], style: Style) -> BTreeMap<Name, String> {
+    let mut uses: BTreeMap<Name, usize> = BTreeMap::new();
+    let mut taken: BTreeSet<String> = KEYWORDS.iter().map(|k| k.to_string()).collect();
+    for t in parts.iter().flat_map(|c| &c.0) {
+        match t {
+            Tok::Name(n) => *uses.entry(*n).or_default() += 1,
+            Tok::Word(w) => {
+                taken.insert(w.clone());
+            }
+            // A macro's name and body are names too.
+            Tok::Pre(p) => {
+                for t in lex(&p[1..]) {
+                    if let Tok::Word(w) = t {
+                        taken.insert(w);
+                    }
+                }
+            }
+            Tok::Punct(_) | Tok::Lit(_) | Tok::Nl | Tok::Comment(_) => {}
+        }
+    }
+    if style == Style::Readable {
+        return uses.into_keys().map(|n| (n, symbol(n))).collect();
+    }
+    let mut by_use: Vec<(usize, Name)> = uses.into_iter().map(|(n, k)| (k, n)).collect();
+    by_use.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+    let mut free = (0..).map(short).filter(|s| !taken.contains(s.as_str()));
+    by_use
+        .into_iter()
+        .map(|(_, n)| (n, free.next().unwrap_or_default()))
+        .collect()
+}
+
+/// `n`'s symbol: what `Readable` prints.
+fn symbol(n: Name) -> String {
+    match n {
+        Name::Local(i) => format!("l{i}"),
+        Name::Global(i) => format!("g{i}"),
+        Name::Fn(i) => format!("f{i}"),
+        Name::Struct(i) => format!("S{i}"),
+        Name::Closure(i) => format!("C{i}"),
+        Name::Union(i) => format!("U{i}"),
+    }
+}
+
+/// The `k`th identifier by length, then order: `a`..`Z`, then `aa`, `ab`, ...
+fn short(mut k: usize) -> String {
+    const FIRST: &[u8] = b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const REST: &[u8] = b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    let (mut len, mut count) = (1, FIRST.len());
+    while k >= count {
+        k -= count;
+        len += 1;
+        count *= REST.len();
+    }
+    let mut s = Vec::with_capacity(len);
+    for i in (0..len).rev() {
+        let base = if i == 0 { FIRST.len() } else { REST.len() };
+        s.push(if i == 0 { FIRST } else { REST }[k % base]);
+        k /= base;
+    }
+    s.reverse();
+    String::from_utf8(s).unwrap_or_default()
+}
+
+/// Words a generated name may not take: C++ keywords, and names the C and C++ headers the
+/// runtime includes declare at global scope. A name passes four characters only after
+/// 52 * 62^3 shorter ones, more than any file a judge takes, so longer words are never at risk.
+const KEYWORDS: &[&str] = &[
+    "do", "if", "or", "and", "asm", "for", "int", "new", "not", "try", "xor", "auto", "bool",
+    "case", "char", "else", "enum", "goto", "long", "this", "true", "void", "j0", "j1", "jn", "y0",
+    "y1", "yn", "abs", "div", "exp", "log", "pow", "sin", "cos", "tan", "erf", "fma", "max", "min",
+    "std", "puts", "read", "free", "time", "main", "exit", "NULL", "EOF",
+];
+
+/// The C++ text of `c`, its names spelled by `names`.
+pub(crate) fn print(c: &C, style: Style, names: &BTreeMap<Name, String>) -> String {
+    write(&c.0, style, &|n| {
+        names.get(&n).cloned().unwrap_or_else(|| symbol(n))
+    })
+}
+
+/// How a token stream is written out.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Style {
+    /// One space between tokens, a line per statement, indented: for debugging.
+    Readable,
+    /// Only the spaces C++ needs: for judges.
+    Compact,
+}
+
+/// `toks` as C++ text, each `Name` spelled by `spell`.
+pub(crate) fn write(toks: &[Tok], style: Style, spell: &dyn Fn(Name) -> String) -> String {
+    let mut out = String::new();
+    let mut depth = 0usize;
+    let (mut last, mut before) = (String::new(), String::new());
+    for t in toks {
+        let text = match t {
+            Tok::Word(w) | Tok::Punct(w) | Tok::Lit(w) => w.clone(),
+            Tok::Name(n) => spell(*n),
+            Tok::Nl if style == Style::Readable => {
+                out.push('\n');
+                out += &"    ".repeat(depth);
+                last.clear();
+                continue;
+            }
+            Tok::Nl | Tok::Comment(_) if style == Style::Compact => continue,
+            Tok::Comment(c) => {
+                out += &format!("// {c}\n");
+                out += &"    ".repeat(depth);
+                last.clear();
+                continue;
+            }
+            Tok::Nl => continue,
+            Tok::Pre(p) => {
+                if !out.is_empty() && !out.ends_with('\n') {
+                    out.push('\n');
+                }
+                out += p;
+                out.push('\n');
+                last.clear();
+                continue;
+            }
+        };
+        if text == "}" {
+            depth = depth.saturating_sub(1);
+            if style == Style::Readable && out.ends_with("    ") && last.is_empty() {
+                out.truncate(out.len() - 4);
+            }
+        }
+        if !out.is_empty() && !out.ends_with('\n') && !out.ends_with(' ') {
+            let spaced = matches!(
+                last.as_str(),
+                "," | ";" | "{" | "=" | "==" | "!=" | "&&" | "||"
+            ) || matches!(text.as_str(), "{" | "}" | "=" | "==" | "!=" | "&&" | "||")
+                // `T& x`, `T* x`: a declarator after a type.
+                || (matches!(last.as_str(), "&" | "*" | "&&")
+                    && (before.bytes().last().is_some_and(word) || before == ">")
+                    && text.bytes().next().is_some_and(word));
+            if (style == Style::Readable && spaced) || joins(&last, &text) {
+                out.push(' ');
+            }
+        }
+        out += &text;
+        depth += usize::from(text == "{");
+        before = std::mem::replace(&mut last, text);
+    }
+    if style == Style::Readable {
+        out = out
+            .lines()
+            .map(str::trim_end)
+            .collect::<Vec<_>>()
+            .join("\n")
+            + "\n";
+    }
+    out
+}
+
+/// Whether `a` then `b` with nothing between would lex as something else.
+fn joins(a: &str, b: &str) -> bool {
+    let (Some(x), Some(y)) = (a.bytes().last(), b.bytes().next()) else {
+        return false;
+    };
+    // A literal then a word is a literal with a suffix; a word then a literal may be its prefix.
+    let quote = |c: u8| c == b'"' || c == b'\'';
+    if (quote(x) && word(y))
+        || (quote(y) && matches!(a, "L" | "u" | "U" | "u8" | "R" | "LR" | "uR" | "UR" | "u8R"))
+    {
+        return true;
+    }
+    if word(x) && word(y) {
+        return true;
+    }
+    if word(x) || word(y) {
+        // A number takes a following `.`, and `+`/`-` after its `e` or `p`.
+        let exp = matches!(x, b'e' | b'E' | b'p' | b'P') && matches!(y, b'+' | b'-');
+        return a.as_bytes()[0].is_ascii_digit() && (y == b'.' || exp);
+    }
+    let two = [x, y];
+    let two = std::str::from_utf8(&two).unwrap_or("");
+    PUNCTS.iter().any(|p| p.starts_with(two)) || two == "//" || two == "/*" || two == "*/"
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn compact(s: &str) -> String {
+        write(&lex(s), Style::Compact, &|n| format!("{n:?}"))
+    }
+
+    #[test]
+    fn compact_keeps_only_the_spaces_cpp_needs() {
+        let s = "static int64_t f(int64_t a) {\n    return a + +1 - -2 < 3 > 4; // x\n}\n";
+        assert_eq!(
+            compact(s),
+            "static int64_t f(int64_t a){return a+ +1- -2<3>4;}"
+        );
+    }
+
+    #[test]
+    fn literals_and_preprocessor_lines_are_kept_whole() {
+        let s = "#include <cstdio>\nputs(\"a  // b \\\" c\"); char c = '\\'';\n#define X 1\nX;";
+        assert_eq!(
+            compact(s),
+            "#include <cstdio>\nputs(\"a  // b \\\" c\");char c='\\'';\n#define X 1\nX;"
+        );
+    }
+
+    #[test]
+    fn numbers_stay_numbers() {
+        assert_eq!(
+            compact("x = 1.5e+3 + y; z = 0x1e - 1;"),
+            "x=1.5e+3+y;z=0x1e -1;"
+        );
+        assert_eq!(compact("a - - b; a & & b;"), "a- -b;a& &b;");
+        assert_eq!(
+            compact("extern \"C\" const char* u = L \"x\";"),
+            "extern\"C\" const char*u=L \"x\";"
+        );
+    }
+
+    #[test]
+    fn a_template_is_filled_with_tokens_not_text() {
+        let body = c!("return {} + 1;", Name::Local(3));
+        let f = c!("int {}() {{ S x{{}}; {} }}", Name::Fn(0), &body);
+        let spell = |n: Name| format!("{n:?}").to_lowercase().replace(['(', ')'], "");
+        assert_eq!(
+            write(&f.0, Style::Compact, &spell),
+            "int fn0(){S x{};return local3+1;}"
+        );
+    }
+
+    #[test]
+    fn readable_and_compact_lex_back_to_the_same_tokens() {
+        let s = "struct S { int a; }; int f() { if (a) { return S{1}; } return 2; }";
+        let mut toks = lex(s);
+        for at in [21, 12, 5] {
+            toks.insert(at, Tok::Nl);
+        }
+        let spell = |n: Name| format!("{n:?}");
+        for style in [Style::Readable, Style::Compact] {
+            let strip =
+                |ts: Vec<Tok>| -> Vec<Tok> { ts.into_iter().filter(|t| *t != Tok::Nl).collect() };
+            assert_eq!(
+                strip(lex(&write(&toks, style, &spell))),
+                strip(toks.clone()),
+                "{style:?}"
+            );
+        }
+    }
+}

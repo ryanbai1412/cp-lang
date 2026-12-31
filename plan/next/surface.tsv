@@ -137,7 +137,10 @@ crates/cpl-check/src/shown.rs	struct Sugar
 crates/cpl-check/src/unify.rs	fn settled
 crates/cpl-cpp/src/lib.rs	const GLUE
 crates/cpl-cpp/src/lib.rs	fn emit
+crates/cpl-cpp/src/lib.rs	fn headed
 crates/cpl-cpp/src/lib.rs	fn parts
+crates/cpl-cpp/src/lib.rs	use tokens::Style
+crates/cpl-cpp/src/tokens.rs	enum Style
 crates/cpl-db/src/db.rs	enum DbError
 crates/cpl-db/src/db.rs	struct Computing
 crates/cpl-db/src/db.rs	struct Db

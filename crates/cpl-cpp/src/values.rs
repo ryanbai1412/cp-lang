@@ -2,6 +2,7 @@
 //! says which value releases it, so a copy or release of a value holding storage is code the
 //! emitter writes, never a C++ constructor or destructor.
 
+use crate::tokens::{c, text, Name, C};
 use crate::Emit;
 use cpl_ir::ir::{Arg, Expr, Func, Hands, Place, Stmt, EK};
 use cpl_ir::layout::Shape;
@@ -11,19 +12,22 @@ use std::collections::BTreeSet;
 
 /// Fn `f`'s stack guard, for a checked call (`Stack::checked`): its check takes its own words
 /// and its unchecked calls' deepest chain, and it keeps only its own while it runs.
-pub(crate) fn frame_guard(stack: &Stack, f: usize) -> Option<String> {
+pub(crate) fn frame_guard(stack: &Stack, f: usize) -> Option<C> {
     let (words, chain) = (stack.words(f), stack.chain(f));
     let kept = if chain == 0 {
-        String::new()
+        C::default()
     } else {
-        format!(" - {chain}ULL")
+        c!("- {}", crate::tokens::text(format!("{chain}ULL")))
     };
-    (stack.checked(f)).then(|| {
-        format!(
-            "    cpl_frame cpl_fr{{cpl_sp}}; cpl_sp = cpl_stack_enter(cpl_sp, {}ULL, CPL_STACK_ROOM){kept};",
-            words + chain
-        )
-    })
+    let room = crate::tokens::text(format!("{}ULL", words + chain));
+    let mut s = C::default();
+    stmt!(
+        s,
+        "cpl_frame cpl_fr{{cpl_sp}}; cpl_sp = cpl_stack_enter(cpl_sp, {}, CPL_STACK_ROOM){};",
+        room,
+        kept
+    );
+    stack.checked(f).then_some(s)
 }
 
 /// GLUE: storage and the copy and release of a value (R1). A plain value copies its bits and
@@ -66,51 +70,67 @@ template <class F> cpl_exit(F) -> cpl_exit<F>;
 /// A union's C++ body: the tag, then one member's payload in storage shared by all of them, as
 /// the layout table lays it out. It copies as bits: `cpl_clone` and `cpl_drop` reach the member
 /// its tag names.
-pub(crate) fn tagged(n: &str, ms: &[String]) -> String {
+pub(crate) fn tagged(n: &C, ms: &[C]) -> C {
     if ms.is_empty() {
-        return "int64_t tag;".to_string();
+        return "int64_t tag;".into();
     }
-    let mut b = String::new();
-    for (i, m) in ms.iter().enumerate() {
-        put!(b, "using M{i} = {m}; ");
-    }
-    let vs: Vec<String> = (0..ms.len()).map(|i| format!("M{i} v{i};")).collect();
-    put!(
-        b,
-        "int64_t tag; union {{ {} }}; {n}() : tag(0), v0() {{}}",
-        vs.join(" ")
+    let mut b = C::default();
+    let (m, v) = (
+        |i: usize| text(format!("M{i}")),
+        |i: usize| text(format!("v{i}")),
     );
+    let mut vs = C::default();
+    for (i, t) in ms.iter().enumerate() {
+        b.push(c!("using {} = {};", m(i), t));
+        vs.push(c!("{} {};", m(i), v(i)));
+    }
+    b.push(c!(
+        "int64_t tag; union {{ {} }}; {}() : tag(0), v0() {{}}",
+        vs,
+        n
+    ));
     for i in 0..ms.len() {
-        put!(b, " static {n} m{i}(const M{i}& x) {{ {n} u; u.tag = {i}; new (&u.v{i}) M{i}(x); return u; }}");
+        let make = text(format!("m{i}"));
+        b.push(c!(
+            "static {} {}(const {}& x) {{ {} u; u.tag = {}; new (&u.{}) {}(x); return u; }}",
+            n,
+            make,
+            m(i),
+            n,
+            text(i),
+            v(i),
+            m(i)
+        ));
     }
     b
 }
 
 /// The C++ type of each named struct, closure and fn value, its fields and members in the order,
 /// and with the tag where, the IR's layout table puts them.
-pub(crate) fn type_defs(e: &mut Emit, s: &mut String) {
+pub(crate) fn type_defs(e: &mut Emit, s: &mut C) {
     let p = e.p;
     let mut lays = std::mem::take(&mut e.lays);
     for t in e.order.clone() {
         if !matches!(t, CTy::Struct(..) | CTy::Clo(_) | CTy::Fn(..)) {
             continue;
         }
-        let n = e.names[&t].clone();
+        let n = &e.names[&t];
         let l = lays.of(p, &t) as usize;
-        let part = |m: u32| e.names[&lays.ty[m as usize]].clone();
+        let part = |m: u32| &e.names[&lays.ty[m as usize]];
         match &lays.shape[l] {
             Shape::Union(ms) => {
-                let ms: Vec<String> = ms.iter().map(|m| part(*m)).collect();
-                put_line!(s, "struct {n} {{ {} }};", tagged(&n, &ms));
+                let ms: Vec<C> = ms.iter().map(|m| part(*m).clone()).collect();
+                stmt!(s, "struct {} {{ {} }};", n, tagged(n, &ms));
             }
             Shape::Struct(fs) => {
-                let fs: Vec<String> = (fs.iter().enumerate())
-                    .map(|(i, (_, f))| format!("{} f{i};", part(*f)))
-                    .collect();
-                put_line!(s, "{}", crate::with_parts(&n, &fs));
+                let mut b = C::default();
+                for (i, (_, f)) in fs.iter().enumerate() {
+                    b.push(c!("{} {};", part(*f), text(format!("f{i}"))));
+                }
+                stmt!(s, "struct {} {{ {} }};", n, b);
             }
             // A struct, closure or fn value laid out as a word or nothing has no parts.
-            Shape::Zero | Shape::Word | Shape::Handle => put_line!(s, "{}", crate::no_parts(&n)),
+            Shape::Zero | Shape::Word | Shape::Handle => stmt!(s, "struct {} {{ }};", n),
         }
     }
     e.lays = lays;
@@ -118,64 +138,70 @@ pub(crate) fn type_defs(e: &mut Emit, s: &mut String) {
 
 /// Copy and release of each type holding storage, all declared first: types reach each other
 /// through storage.
-pub(crate) fn glue(e: &mut Emit, s: &mut String) {
+pub(crate) fn glue(e: &mut Emit, s: &mut C) {
     let glued: Vec<CTy> = (e.order.iter())
         .filter(|t| matches!(t, CTy::Struct(..) | CTy::Clo(_) | CTy::Fn(..)) && e.stores(t))
         .cloned()
         .collect();
     for t in &glued {
         let n = &e.names[t];
-        put_line!(
+        stmt!(
             s,
-            "template <> struct cpl_plain<{n}> : std::false_type {{}}; static {n} cpl_clone(const {n}& x); static void cpl_drop({n}& x);"
+            "template <> struct cpl_plain<{}> : std::false_type {{}}; static {} cpl_clone(const {}& x); static void cpl_drop({}& x);",
+            n, n, n, n
         );
     }
     for t in &glued {
-        let n = e.names[t].clone();
+        let n = &e.names[t];
         let l = e.lays.of(e.p, t) as usize;
-        let each =
-            |k: usize, f: &dyn Fn(usize) -> String| (0..k).map(f).collect::<Vec<_>>().join(" ");
+        let each = |k: usize, f: &dyn Fn(usize) -> C| {
+            let mut c = C::default();
+            (0..k).for_each(|i| c.push(f(i)));
+            c
+        };
         let (clone, drop) = match &e.lays.shape[l] {
             Shape::Union(ms) => {
-                let arm = |f: &dyn Fn(usize) -> String| {
-                    each(ms.len(), &|i| format!("case {i}: {} break;", f(i)))
+                let arm = |f: &dyn Fn(usize) -> C| {
+                    let arms = each(ms.len(), &|i| c!("case {}: {} break;", text(i), f(i)));
+                    c!("switch (x.tag) {{ {} }}", arms)
                 };
                 (
-                    format!(
-                        "switch (x.tag) {{ {} }}",
-                        arm(&|i| format!("c.v{i} = cpl_clone(x.v{i});"))
-                    ),
-                    format!(
-                        "switch (x.tag) {{ {} }}",
-                        arm(&|i| format!("cpl_drop(x.v{i});"))
-                    ),
+                    arm(&|i| text(format!("c.v{i} = cpl_clone(x.v{i});"))),
+                    arm(&|i| text(format!("cpl_drop(x.v{i});"))),
                 )
             }
             Shape::Struct(fs) => (
-                each(fs.len(), &|i| format!("c.f{i} = cpl_clone(x.f{i});")),
-                each(fs.len(), &|i| format!("cpl_drop(x.f{i});")),
+                each(fs.len(), &|i| text(format!("c.f{i} = cpl_clone(x.f{i});"))),
+                each(fs.len(), &|i| text(format!("cpl_drop(x.f{i});"))),
             ),
-            Shape::Zero | Shape::Word | Shape::Handle => (String::new(), String::new()),
+            Shape::Zero | Shape::Word | Shape::Handle => (C::default(), C::default()),
         };
-        put_line!(
+        stmt!(
             s,
-            "static {n} cpl_clone(const {n}& x) {{ {n} c = x; {clone} return c; }}"
+            "static {} cpl_clone(const {}& x) {{ {} c = x; {} return c; }}",
+            n,
+            n,
+            n,
+            clone
         );
-        put_line!(s, "static void cpl_drop({n}& x) {{ {drop} }}");
+        stmt!(s, "static void cpl_drop({}& x) {{ {} }}", n, drop);
     }
 }
 
 /// The release of the locals `f` owns when it leaves, on every way out (`Func::drops`). A local
 /// that is no param and that the body never `named` holds its empty value, so releases nothing.
-pub(crate) fn releases(f: &Func<CTy>, used: &BTreeSet<usize>) -> String {
-    let ls: Vec<String> = (f.drops.iter())
-        .filter(|l| used.contains(l) || f.params.iter().any(|(p, _)| p == *l))
-        .map(|l| format!("cpl_drop(l{l});"))
-        .collect();
-    if ls.is_empty() {
-        return String::new();
+pub(crate) fn releases(f: &Func<CTy>, used: &BTreeSet<usize>) -> C {
+    let mut drops = C::default();
+    for l in f.drops.iter() {
+        if used.contains(l) || f.params.iter().any(|(p, _)| p == l) {
+            drops.push(c!("cpl_drop({});", Name::Local(*l)));
+        }
     }
-    format!("    cpl_exit cpl_rel{{[&] {{ {} }}}};\n", ls.join(" "))
+    let mut s = C::default();
+    if !drops.0.is_empty() {
+        stmt!(s, "cpl_exit cpl_rel{{[&] {{ {} }}}};", drops);
+    }
+    s
 }
 
 impl<'a> Emit<'a> {
@@ -185,13 +211,13 @@ impl<'a> Emit<'a> {
     }
     /// A call's arguments: a param the callee takes by reference (lent or viewed) is given the
     /// caller's value where it is, and the caller still releases it.
-    pub(crate) fn call_args(&self, f: usize, args: &[Arg<CTy>]) -> String {
+    pub(crate) fn call_args(&self, f: usize, args: &[Arg<CTy>]) -> C {
         let g = &self.funcs[f];
         let by_ref = |k: usize| {
             g.views.get(k).copied().unwrap_or(false)
                 || g.params.get(k).is_some_and(|(_, m)| m.lent())
         };
-        let args: Vec<String> = (args.iter().enumerate())
+        let args: Vec<C> = (args.iter().enumerate())
             .map(|(k, a)| match (a, by_ref(k)) {
                 (
                     Arg::Value(Expr {
@@ -203,11 +229,11 @@ impl<'a> Emit<'a> {
                 (Arg::Value(_) | Arg::View(_) | Arg::Lend(_), _) => self.arg(a),
             })
             .collect();
-        args.join(", ")
+        crate::tokens::joined(&args, ",")
     }
     /// A yielded item: a lent one (`yields lends`) is the generator's value itself, which the
     /// caller never releases.
-    pub(crate) fn item(&self, e: &Expr<CTy>) -> String {
+    pub(crate) fn item(&self, e: &Expr<CTy>) -> C {
         match self.hands.get() {
             Some(Hands::Lent) => self.borrowed(e),
             Some(Hands::Owned | Hands::Cell) | None => self.expr(e),
@@ -215,15 +241,19 @@ impl<'a> Emit<'a> {
     }
     /// `e` read where its parts are: a copy is the place copied, and a struct of copies holds
     /// the places, so nothing in it is the reader's to release.
-    pub(crate) fn borrowed(&self, e: &Expr<CTy>) -> String {
+    pub(crate) fn borrowed(&self, e: &Expr<CTy>) -> C {
         if let EK::Copy(p) = &e.kind {
             return self.place(p);
         }
         let plain_fields =
             (self.fields(&e.ty)).is_some_and(|fs| !fs.iter().any(|f| matches!(f, CTy::Lent(_))));
         if let (EK::MakeStruct(xs), true) = (&e.kind, plain_fields) {
-            let xs: Vec<String> = xs.iter().map(|x| self.borrowed(x)).collect();
-            return format!("{}{{{}}}", self.names[&e.ty], xs.join(", "));
+            let xs: Vec<C> = xs.iter().map(|x| self.borrowed(x)).collect();
+            return c!(
+                "{}{{{}}}",
+                &self.names[&e.ty],
+                crate::tokens::joined(&xs, ",")
+            );
         }
         self.expr(e)
     }
@@ -237,7 +267,7 @@ impl<'a> Emit<'a> {
     }
     /// An op's operands. One its text reads twice is given where it is when it is a copy of a
     /// place: the op only reads it, so a copy of a whole storage would be all waste.
-    pub(crate) fn intr_args(&self, args: &[Arg<CTy>], text: &str) -> Vec<String> {
+    pub(crate) fn intr_args(&self, args: &[Arg<CTy>], text: &str) -> Vec<C> {
         let twice = text.matches("$0").count() > 1;
         (args.iter().enumerate())
             .map(|(k, a)| match a {
@@ -248,38 +278,26 @@ impl<'a> Emit<'a> {
             })
             .collect()
     }
-    /// `text` with a cell read's result made (`$C...$D`): a copy, or for a lent result (a
-    /// `lends T` read) the cell's bits in the lent type.
-    pub(crate) fn cell_value(&self, text: String, t: &CTy) -> String {
-        let (open, close) = if let CTy::Lent(_) = t {
-            (format!("{}{{", self.names[t]), "}")
-        } else {
-            ("cpl_clone(".to_string(), ")")
-        };
-        text.replace("$C", &open).replace("$D", close)
-    }
     /// A value assigned to place `p`: a lent local holds the value's bits.
-    pub(crate) fn assigned(&self, p: &Place, e: &Expr<CTy>) -> String {
+    pub(crate) fn assigned(&self, p: &Place, e: &Expr<CTy>) -> C {
         if let Place::Local(l) = p {
             return self.bound(*l, e);
         }
         self.expr(e)
     }
     /// A value bound to local `l`: a lent local holds the value's bits (`Func::lent`).
-    pub(crate) fn bound(&self, l: usize, e: &Expr<CTy>) -> String {
+    pub(crate) fn bound(&self, l: usize, e: &Expr<CTy>) -> C {
         match self.lent.get().get(l) {
             Some(true) => self.borrowed(e),
             Some(false) | None => self.expr(e),
         }
     }
     /// The head of a loop body given an owned item: each turn releases its own when it leaves.
-    pub(crate) fn item_release(&self, var: usize, lend: bool, pad: &str) -> String {
-        let mut head = String::new();
+    pub(crate) fn item_release(&self, var: usize, lend: bool) -> C {
+        let mut head = C::default();
         if !lend && self.drops.get().contains(&var) {
-            put_line!(
-                head,
-                "{pad}        cpl_exit cpl_item{{[&] {{ cpl_drop(l{var}); }}}};"
-            );
+            let l = crate::tokens::Name::Local(var);
+            stmt!(head, "cpl_exit cpl_item{{[&] {{ cpl_drop({}); }}}};", l);
         }
         head
     }
@@ -289,13 +307,13 @@ impl<'a> Emit<'a> {
 /// local gets none unless a place names it other than as a whole value read or written
 /// (`named_units`): a reference or an address needs one. A local the body's C++ never `named`
 /// gets none either.
-pub(crate) fn local_decls(e: &Emit, f: &Func<CTy>, used: &BTreeSet<usize>) -> String {
+pub(crate) fn local_decls(e: &Emit, f: &Func<CTy>, used: &BTreeSet<usize>) -> C {
     let units = named_units(f);
-    let mut s = String::new();
+    let mut s = C::default();
     for (l, t) in f.locals.iter().enumerate() {
         let bits = *t != CTy::Unit || units.contains(&l);
         if bits && used.contains(&l) && !f.params.iter().any(|(p, _)| *p == l) {
-            s += &format!("    {} l{l}{{}};\n", e.names[t]);
+            stmt!(s, "{} {}{{}};", &e.names[t], Name::Local(l));
         }
     }
     s
@@ -303,11 +321,12 @@ pub(crate) fn local_decls(e: &Emit, f: &Func<CTy>, used: &BTreeSet<usize>) -> St
 
 impl Emit<'_> {
     /// A Unit value bound or assigned: it has no bits, so only what makes it runs.
-    pub(crate) fn effect(&self, e: &Expr<CTy>, pad: &str) -> String {
-        if matches!(e.kind, EK::Unit | EK::Copy(_) | EK::Move(_)) {
-            return String::new();
+    pub(crate) fn effect(&self, e: &Expr<CTy>) -> C {
+        let mut s = C::default();
+        if !matches!(e.kind, EK::Unit | EK::Copy(_) | EK::Move(_)) {
+            stmt!(s, "{};", self.expr(e));
         }
-        format!("{pad}{};\n", self.expr(e))
+        s
     }
 }
 
@@ -408,7 +427,7 @@ fn named_ex(e: &Expr<CTy>, out: &mut BTreeSet<usize>) {
 
 impl Emit<'_> {
     /// An argument as C++: a value, or the place a view or lend passes.
-    pub(crate) fn arg(&self, a: &Arg<CTy>) -> String {
+    pub(crate) fn arg(&self, a: &Arg<CTy>) -> C {
         match a {
             Arg::Value(v) => self.expr(v),
             Arg::View(p) | Arg::Lend(p) => self.place(p),

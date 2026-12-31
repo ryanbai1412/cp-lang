@@ -915,12 +915,22 @@ impl Compiled {
     }
 
     pub fn cpp(&self) -> String {
-        cpp::emit(&self.prog, &self.opt, &self.lines, &self.limits)
+        self.cpp_in(cpp::Style::Compact)
+    }
+
+    /// `cpp()` laid out to read: one statement a line, the printer's own names.
+    pub fn cpp_readable(&self) -> String {
+        self.cpp_in(cpp::Style::Readable)
+    }
+
+    fn cpp_in(&self, style: cpp::Style) -> String {
+        cpp::emit(&self.prog, &self.opt, &self.lines, &self.limits, style)
     }
 
     /// `cpp()` cut into its named parts (`cpl_cpp::parts`).
     pub fn cpp_parts(&self) -> Vec<(String, String)> {
-        cpp::parts(&self.prog, &self.opt, &self.lines, &self.limits)
+        let style = cpp::Style::Compact;
+        cpp::parts(&self.prog, &self.opt, &self.lines, &self.limits, style)
     }
 
     /// Each form's code, the program's tables, what a run may use and the C++, in one fixed
