@@ -26,7 +26,7 @@ pub(super) fn inherent_impl(d: &mut Decls, mid: ModId, item: ItemId, t: StructId
     let mut generics = Vec::new();
     for a in &args {
         match a {
-            GenericArg::Type(a) => unnamed(a, &named, &mut d.syms, &mut generics),
+            GenericArg::Type(a) => d.with_added(|_, s| unnamed(a, &named, s, &mut generics)),
             GenericArg::Param(q) if !q.is_const() => {
                 let n = q.name().map(|n| d.syms.intern(n.text()));
                 generics.extend(n.filter(|n| !generics.contains(n)));
@@ -51,7 +51,7 @@ pub(super) fn inherent_impl(d: &mut Decls, mid: ModId, item: ItemId, t: StructId
     for b in &form.bounds {
         let mut written = vec![b.param];
         if let TyForm::Written(bt) = &b.tr {
-            unnamed(bt, &named, &mut d.syms, &mut written);
+            d.with_added(|_, s| unnamed(bt, &named, s, &mut written));
         }
         for n in written {
             if !generics.contains(&n) && !only_bounds.contains(&n) && !named(n) {
@@ -98,7 +98,7 @@ fn shaped_impl(d: &mut Decls, mid: ModId, item: ItemId, t: StructId, form: &Impl
     let named = d.type_names(mid);
     let mut generics = Vec::new();
     if let TyForm::Written(target) = &form.self_ty {
-        unnamed(target, &named, &mut d.syms, &mut generics);
+        d.with_added(|_, s| unnamed(target, &named, s, &mut generics));
     }
     for m in &form.methods {
         let mut f = m.clone();

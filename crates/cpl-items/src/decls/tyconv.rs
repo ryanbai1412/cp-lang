@@ -4,6 +4,7 @@
 use super::forms::TyForm;
 use super::*;
 use crate::ops::{bin_intr, fold, un_intr};
+use crate::sym::Added;
 use crate::views::{Names, RoleStructs, Shapes, Texts, TypeTables};
 use cpl_base::ids::{ItemId, SourceId};
 use cpl_base::unbuilt::Unbuilt;
@@ -264,7 +265,7 @@ impl Decls {
 
 /// The single capitals a type writes that name nothing: an impl header's undeclared type
 /// parameters (R02.10.4), where `named` (`Decls::type_names`) says what names a type.
-pub(crate) fn unnamed(t: &Type, named: &dyn Fn(Sym) -> bool, syms: &mut Syms, out: &mut Vec<Sym>) {
+pub(crate) fn unnamed(t: &Type, named: &dyn Fn(Sym) -> bool, syms: &mut Added, out: &mut Vec<Sym>) {
     let mut all = Vec::new();
     names_in(t, &mut all);
     for n in all {

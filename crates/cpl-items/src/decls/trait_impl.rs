@@ -1,10 +1,12 @@
 //! Pass two for a trait impl, read from its form: its parameters, header, associated types,
 //! bounds and methods, checked against the impls already made (R08.1).
+use super::build::SigCx;
 use super::forms::{FnForm, Form, ImplForm, TyForm};
 use super::range_impl::{at_every_range, range_params};
 use super::tyconv::{self, conv_form, trait_ref, TyCx};
 use super::Impls;
 use super::*;
+use crate::sym::Added;
 use cpl_base::ids::ItemId;
 
 /// The trait's signature for an impl's fn, in the impl's terms: what an untyped parameter or a
@@ -57,27 +59,33 @@ pub(super) struct Of<'a> {
 /// The impl's own type parameters: those it declares, then what its header and bounds write
 /// that names nothing (`K` of `impl<S: Indexed<K, T>, K, T>`), then the domain each value of
 /// its type owns (`impl Indexed<Idx, T> for Rebased<S>`).
-fn impl_generics(d: &mut Decls, mid: ModId, form: &ImplForm, tr: &TyForm) -> Vec<Sym> {
+fn impl_generics(
+    cx: SigCx,
+    s: &mut Added,
+    view: &View,
+    named: &dyn Fn(Sym) -> bool,
+    form: &ImplForm,
+    tr: &TyForm,
+) -> Vec<Sym> {
     let mut generics: Vec<Sym> = form.generics.clone();
-    let named = d.type_names(mid);
     let written = [tr, &form.self_ty]
         .into_iter()
         .chain(form.bounds.iter().map(|b| &b.tr));
     for t in written {
         if let TyForm::Written(t) = t {
-            unnamed(t, &named, &mut d.syms, &mut generics);
+            unnamed(t, named, s, &mut generics);
         }
     }
     let TyForm::Written(cpl_syntax::ast::Type::Path(p)) = &form.self_ty else {
         return generics;
     };
-    let head = d.syms.intern(&tyconv::path_text(p));
-    if let Some(Named::Struct(s)) = d.views[mid.0].get(&head).copied() {
-        let owned: Vec<String> = (super::owned_params(&d.structs[s]).into_iter())
+    let head = s.intern(&tyconv::path_text(p));
+    if let Some(Named::Struct(st)) = view.get(&head).copied() {
+        let owned: Vec<String> = (super::owned_params(cx.items.s(st)).into_iter())
             .map(|(_, n, _)| n.to_string())
             .collect();
         for n in owned {
-            let n = d.syms.intern(&n);
+            let n = s.intern(&n);
             if !generics.contains(&n) {
                 generics.push(n);
             }
@@ -101,7 +109,8 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
     let names = |n: Sym| view.get(&n).copied();
     let home = form.trait_home.map(|m| d.views[m.0].clone());
     let home_names = |n: Sym| home.as_ref().and_then(|v| v.get(&n).copied());
-    let mut generics = impl_generics(d, mid, form, tr);
+    let named = d.type_names(mid);
+    let mut generics = d.with_added(|cx, s| impl_generics(cx, s, &view, &named, form, tr));
     let mut heads: Vec<(Sym, usize, TraitId, usize)> = Vec::new();
     for b in &form.bounds {
         if let Some((n, k)) = bound_trait(&d.syms, &b.tr) {
