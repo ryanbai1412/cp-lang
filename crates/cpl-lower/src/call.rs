@@ -24,6 +24,13 @@ impl Lw<'_> {
         args: &[TArg],
         out: &mut Vec<Stmt<Ty>>,
     ) -> Expr<Ty> {
+        // `debug(x)` is `x` where asserts are off, so a submission writes nothing (Rtrace.4).
+        let debug = self.items.role_fn(cpl_ty::roles::Role::Debug);
+        if debug == Some(f.decl) && !self.kept(cpl_base::build::CheckName::Asserts) {
+            if let Some(TArg::Value(x)) = args.first() {
+                return self.expr(x, out);
+            }
+        }
         let ty = e.ty.clone();
         let mk = |kind| at(e, site, kind);
         let fd = self.items.f(f.decl);

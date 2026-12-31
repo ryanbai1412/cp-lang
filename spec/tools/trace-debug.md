@@ -37,7 +37,8 @@ Status: draft for 0.3.0. Sources: `plan/50-debugging.md`, decisions 41,
   what it returns and writes before and after the edit; a step with no
   call open is an error (decision 273) (Rtrace.3).
 - **`debug(x)`** prints with a source location in checked builds and is
-  removed from submissions (Rtrace.4).
+  removed from submissions: where asserts are off (`cpl build`'s default
+  `--checks none`, `--release`), `debug(x)` lowers to `x` (Rtrace.4).
 - **The debugger** (the editors' debugger over `cpl dap`) runs on the
   interpreter: breakpoints, conditional breakpoints, step into
   generators and closures, watch expressions in the language, and

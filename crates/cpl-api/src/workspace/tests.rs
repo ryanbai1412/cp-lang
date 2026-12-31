@@ -1838,6 +1838,27 @@ fn completion_offers_a_std_name_outside_the_view_with_its_use_line() {
     );
 }
 
+/// Rtrace.4: a judge build has asserts off, so `debug(x)` there is `x` and writes nothing.
+#[test]
+fn a_judge_build_drops_debug_lines() {
+    let mut ws = Workspace::closed();
+    let f = set(&mut ws, "let x = 3\nprint(debug(x) + 1)\n");
+    let s = ws.snapshot();
+    let generic = crate::judge_of("print(1)\n").unwrap();
+    let judge = s.emit_cpp(&f, &generic).unwrap().unwrap().text;
+    let checked = s.program(&f).unwrap().unwrap().program.cpp();
+    // `[` begins the `[line 1] x` the debug line writes, and nothing else here.
+    let bracket = "\"\\x5b\"";
+    assert!(
+        checked.contains(bracket),
+        "a checked build writes the debug line"
+    );
+    assert!(
+        !judge.contains(bracket),
+        "a judge build writes no debug line"
+    );
+}
+
 #[test]
 fn a_judge_build_is_not_the_checked_build_and_prints_the_same_bytes_each_time() {
     let mut ws = Workspace::closed();
