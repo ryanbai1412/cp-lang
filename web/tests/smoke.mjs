@@ -21,10 +21,21 @@ if (await page.evaluate(() => self.crossOriginIsolated)) fail('the page is cross
 const editor = page.locator('.cm-content').first();
 await editor.click();
 await page.keyboard.press('Control+End');
-const typed = Date.now();
-await page.keyboard.type('\nprnt(1)');
-await page.locator('.cm-lint-marker-error').first().waitFor({ timeout: 2000 });
-step(`an error shows ${Date.now() - typed} ms after typing it`);
+// Measure the frame that shows the error, not the automation driver's next poll.
+async function typeError() {
+  await page.evaluate(() => performance.mark('typing'));
+  await page.keyboard.type('\nprnt(1)');
+  await page.waitForFunction(() => {
+    if (!document.querySelector('.cm-lint-marker-error')?.checkVisibility()) return false;
+    performance.mark('diagnostic');
+    return true;
+  }, null, { timeout: 30000 });
+  return page.evaluate(() => performance.measure('typing to error', 'typing', 'diagnostic').duration);
+}
+const latency = await typeError();
+step(`an error shows ${Math.round(latency)} ms after typing it`);
+if (latency > 2000) fail('first playground diagnostic exceeds 2000 ms');
+if (wasm !== 1) fail(`expected one shared compiler download, saw ${wasm}`);
 
 // Its fix is a quick fix (Ctrl+.: `textDocument/codeAction` on the selection).
 await page.keyboard.press('Home');
@@ -76,6 +87,18 @@ step('a share link restores its program and input, and runs');
 const input = page.getByLabel('Input', { exact: true });
 const expected = page.getByLabel('Expected output', { exact: true });
 const button = (name) => page.getByRole('button', { name, exact: true });
+// A different answer each time means the previous result can't stop the clock.
+const times = [];
+for (const n of [4, 5, 6]) {
+  await input.fill(`${n}\n`);
+  await editor.focus();
+  const start = performance.now();
+  await page.keyboard.press('ControlOrMeta+Enter');
+  await page.getByRole('status').filter({ hasText: new RegExp(`^\\s*${n * 7}\\s*$`) }).waitFor({ timeout: 30000 });
+  times.push(Math.round(performance.now() - start));
+}
+step(`warm Run, shortcut to output: ${times.join(', ')} ms`);
+if (times.sort((a, b) => a - b)[1] > 500) fail('median warm Run exceeds 500 ms');
 await expected.fill('42');
 await button('Case 1: Pass').waitFor();
 await button('Add case').click();
@@ -151,10 +174,7 @@ const fetched = page.waitForRequest((r) => r.url().endsWith('.wasm'), { timeout:
 await practice.focus();
 await fetched.catch(() => fail('focusing a practice editor did not start loading cpl.wasm'));
 await page.keyboard.press('Control+End');
-const focusedTyped = Date.now();
-await page.keyboard.type('\nprnt(1)');
-await page.locator('.cm-lint-marker-error').first().waitFor({ timeout: 30000 }).catch(() => fail('a focused practice editor shows no error'));
-step(`a focused practice editor shows an error ${Date.now() - focusedTyped} ms after typing it`);
+step(`a focused practice editor shows an error ${Math.round(await typeError())} ms after typing it`);
 
 await page.close();
 if (errors.length) fail(`page errors: ${errors.join('; ')}`);

@@ -21,6 +21,33 @@ function savedWidth() {
   return 60;
 }
 
+const workspaceHeight = 'h-[max(40rem,calc(100dvh-14rem))] lg:h-[max(26rem,calc(100dvh-15rem))]';
+
+export function PlaygroundPlaceholder() {
+  return (
+    <div role="status" className="rounded-xl border bg-card shadow-sm">
+      <span className="sr-only">Loading editor…</span>
+      <div aria-hidden="true" className="motion-safe:animate-pulse">
+        <div className="flex gap-2 border-b p-2 sm:px-3">
+          <div className="h-8 w-16 rounded-md bg-muted" />
+          <div className="h-8 w-24 rounded-md bg-muted" />
+        </div>
+        <div className={cn(workspaceHeight, 'grid grid-rows-[36%_1fr] lg:grid-cols-[60%_1fr] lg:grid-rows-1')}>
+          <div className="space-y-3 p-4">
+            <div className="h-3 w-2/3 rounded bg-muted" />
+            <div className="h-3 w-1/2 rounded bg-muted" />
+            <div className="h-3 w-1/3 rounded bg-muted" />
+          </div>
+          <div className="space-y-4 border-t p-4 lg:border-s lg:border-t-0">
+            <div className="h-4 w-16 rounded bg-muted" />
+            <div className="h-16 rounded-md bg-muted" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function PlaygroundSplit({ editor, children }: { editor: ReactNode; children: ReactNode }) {
   const [wide, setWide] = useState(() => matchMedia('(min-width: 64rem)').matches);
   const [width] = useState(savedWidth);
@@ -31,7 +58,7 @@ export function PlaygroundSplit({ editor, children }: { editor: ReactNode; child
     return () => query.removeEventListener('change', update);
   }, []);
   return (
-    <div className="h-[max(40rem,calc(100dvh-14rem))] lg:h-[max(26rem,calc(100dvh-15rem))]">
+    <div className={workspaceHeight}>
       <ResizablePanelGroup orientation={wide ? 'horizontal' : 'vertical'}
         onLayoutChanged={(layout, meta) => {
           if (!wide || !meta.isUserInteraction) return;

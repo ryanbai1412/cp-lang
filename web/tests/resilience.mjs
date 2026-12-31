@@ -25,9 +25,30 @@ if (await page.getByLabel('Share link').inputValue() !== copied) fail('manual co
 
 // A short link's API is down: the playground says so and still runs. The
 // worker serves /p/<id> as the playground page; the static server here doesn't.
-await page.route('**/api/p/*', (r) => r.abort());
-await page.route('**/p/abcdefghij', async (r) => r.fulfill({ response: await r.fetch({ url: base + '/play' }) }));
+const share = Promise.withResolvers();
+await page.route('**/api/p/*', async (r) => {
+  await share.promise;
+  await r.abort();
+});
+await page.route(base + '/p/abcdefghij', async (r) => r.fulfill({ response: await r.fetch({ url: base + '/play' }) }));
 await page.goto(base + '/p/abcdefghij');
+const loading = page.getByRole('status').filter({ hasText: 'Loading editor' });
+await loading.waitFor({ timeout: 2000 });
+if (await page.getByRole('button', { name: 'Load an example' }).isEnabled())
+  fail('a pending share could overwrite a newly selected example');
+if (process.env.LOAD_SHOTS) {
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const colorScheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme });
+      await page.screenshot({ path: `${process.env.LOAD_SHOTS}/loading-${width}-${colorScheme}.png` });
+    }
+  }
+}
+share.resolve();
+await loading.waitFor({ state: 'detached' });
+if (await page.getByRole('button', { name: 'Load an example' }).isDisabled())
+  fail('examples stay disabled after a failed share');
 await page.getByText('This share link could not be loaded.').waitFor({ timeout: 10000 }).catch(() => fail('an unreadable short link shows no notice'));
 await page.getByRole('button', { name: 'Run' }).click();
 await page.getByRole('status').filter({ hasText: '115' }).waitFor({ timeout: 30000 }).catch(() => fail('the playground does not run after an unreadable short link'));

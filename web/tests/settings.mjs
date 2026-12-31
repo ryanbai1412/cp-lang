@@ -101,6 +101,15 @@ await page.keyboard.type('abc');
 await page.keyboard.press('Control+b');
 await page.keyboard.type('!');
 assert.match(await text(), /ab!c$/);
+const longLine = 'identifier'.repeat(20);
+await page.keyboard.insertText(longLine);
+assert.ok(await until(() => editor.evaluate((e) => {
+  const line = e.querySelector('.cm-line:last-child');
+  const scroller = e.closest('.cm-scroller');
+  return line.clientHeight > 2 * parseFloat(getComputedStyle(line).lineHeight)
+    && scroller.scrollWidth <= scroller.clientWidth + 1;
+})), 'an unbroken identifier should wrap without horizontal scrolling on a phone');
+assert.ok((await text()).endsWith(`ab!${longLine}c`), 'wrapping must not insert line breaks');
 await page.evaluate(() => localStorage.setItem('cp-editor-settings', '{"version":42}'));
 await page.reload();
 await gear.click();

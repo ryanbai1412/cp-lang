@@ -2,7 +2,9 @@
 
 import { ChevronDown } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { preload, preloadModule } from 'react-dom';
 import { decodeShare, Runner } from '@/components/runner';
+import { PlaygroundPlaceholder } from '@/components/sample-panel';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -12,6 +14,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { tools } from '@/lib/tools';
 import type { Sample } from '@/lib/cases';
+import { parseSnapshot } from '@/worker/share';
 
 const compilerVersion = tools.version.replace(/^cpl /, '');
 
@@ -23,22 +26,31 @@ export interface Example {
 }
 
 export function Playground({ examples }: { examples: Example[] }) {
+  // This route always checks on mount. Start the same fetch before hydration.
+  preloadModule('/wasm/cpl.js');
+  preload('/wasm/cpl.wasm', { as: 'fetch', crossOrigin: 'anonymous', type: 'application/wasm' });
   const [initial, setInitial] = useState<{ src: string; in: string; cases?: Sample[] } | null>(null);
   const [notice, setNotice] = useState('');
   useEffect(() => {
     const fallback = { src: examples[0].source, in: examples[0].stdin };
     const id = /^\/p\/([0-9A-Za-z]{10})\/?$/.exec(location.pathname)?.[1];
     if (!id) return setInitial(decodeShare(location.hash) ?? fallback);
-    fetch(`/api/p/${id}`)
+    const pending = new AbortController();
+    fetch(`/api/p/${id}`, { signal: AbortSignal.any([pending.signal, AbortSignal.timeout(10_000)]) })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((s: { src: string; in: string; cases?: Sample[]; version: string }) => {
+      .then((raw) => {
+        if (pending.signal.aborted) return;
+        const s = parseSnapshot(raw);
+        if (!s) throw new Error('Invalid shared program');
         if (s.version !== compilerVersion) setNotice(`Made with cpl ${s.version}; running on cpl ${compilerVersion}.`);
         setInitial({ src: s.src, in: s.in, cases: s.cases });
       })
       .catch(() => {
+        if (pending.signal.aborted) return;
         setNotice('This share link could not be loaded.');
         setInitial(fallback);
       });
+    return () => pending.abort();
   }, [examples]);
   return (
     <main className="container mx-auto max-w-6xl px-4 py-6">
@@ -50,7 +62,7 @@ export function Playground({ examples }: { examples: Example[] }) {
           </p>
         </div>
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
+          <DropdownMenuTrigger asChild disabled={!initial}>
             <Button variant="outline" size="sm">
               Load an example <ChevronDown />
             </Button>
@@ -71,10 +83,10 @@ export function Playground({ examples }: { examples: Example[] }) {
         </DropdownMenu>
       </div>
       {notice && <p className="mb-3 text-sm text-muted-foreground">{notice}</p>}
-      {initial && (
+      {initial ? (
         <Runner key={JSON.stringify(initial)} source={initial.src} cases={initial.cases ?? [{ input: initial.in }]}
           playgroundLink={false} shareMenu checkOnLoad build />
-      )}
+      ) : <PlaygroundPlaceholder />}
     </main>
   );
 }

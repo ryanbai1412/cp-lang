@@ -30,6 +30,11 @@ for (const id of ['halving-game', 'leaderboard', 'late-bus', 'scoreboard', 'echo
   assert.equal(await page.getByText('All tests pass').count(), 0);
   console.log(`${id}: starter rejected, reference accepted`);
 }
+const exercise = Promise.withResolvers();
+await page.route('**/practice/odd-one-out/**', async (route) => {
+  await exercise.promise;
+  await route.continue();
+});
 await page.goto(`${base}/learn/`);
 const progress = page.getByRole('region', { name: 'Practice progress' });
 await progress.getByText(/^5 of \d+ problems solved/).waitFor();
@@ -39,6 +44,15 @@ const download = page.waitForEvent('download');
 await progress.getByRole('link', { name: 'Export', exact: true }).click();
 const backup = await buffer(await (await download).createReadStream());
 assert.deepEqual(JSON.parse(backup.toString()).solved.sort(), ['echo-prefix', 'halving-game', 'late-bus', 'leaderboard', 'scoreboard']);
+await resume.click();
+const loading = page.getByRole('status').filter({ hasText: 'Loading page' });
+await loading.waitFor({ timeout: 2000 });
+if (process.env.LEARN_SHOTS) await page.screenshot({ path: `${process.env.LEARN_SHOTS}/loading-learn.png` });
+exercise.resolve();
+await page.getByRole('button', { name: 'Submit' }).waitFor();
+await loading.waitFor({ state: 'detached' });
+await page.unroute('**/practice/odd-one-out/**');
+await page.goto(`${base}/learn/`);
 await page.evaluate(() => {
   localStorage.clear();
   localStorage.setItem('cp-solved:second-place', '1');

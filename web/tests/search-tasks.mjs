@@ -101,9 +101,20 @@ await page.setViewportSize({ width: 390, height: 844 });
 await page.emulateMedia({ colorScheme: 'dark' });
 await checkEntry('dijkstra', '/graph#dijkstra', 'dijkstra(g, from)', 'O((n + m) log m)', 'Paths<V, M.Acc, G.Arc>');
 if (process.env.SEARCH_SHOTS) await page.screenshot({ path: `${process.env.SEARCH_SHOTS}/search-phone.png` });
+const article = Promise.withResolvers();
+await page.route('**/std/graph/**', async (route) => {
+  await article.promise;
+  await route.continue();
+});
 await box.press('Enter');
+const placeholder = page.getByRole('status').filter({ hasText: 'Loading page' });
+await placeholder.waitFor({ timeout: 2000 });
+await box.waitFor({ state: 'hidden' });
+if (process.env.SEARCH_SHOTS) await page.screenshot({ path: `${process.env.SEARCH_SHOTS}/loading-docs.png` });
+article.resolve();
 await page.waitForURL(/\/std\/graph\/?#dijkstra$/);
 await page.locator('#dijkstra + p').filter({ hasText: 'dijkstra(g, from)' }).waitFor();
+await placeholder.waitFor({ state: 'detached' });
 const signature = page.locator('#dijkstra + p + figure');
 assert.equal(await signature.getByRole('region').evaluate((el) => el.scrollWidth > el.clientWidth), false, 'phone signature scrolls sideways');
 assert.ok(await signature.evaluate((block) => {
