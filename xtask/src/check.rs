@@ -115,6 +115,7 @@ fn cases(root: &Path, files: &BTreeSet<String>, crates: &BTreeSet<String>) -> bo
         ids.push("--cxx".into());
     }
     step("smoke cases", || crate::cases::main(root, &ids))
+        && (!crates.contains(WARM) || step("work counters", || crate::work::main(root, &[])))
 }
 
 /// The gate over `files`; arch runs on its own thread beside the build, which it doesn't read.

@@ -9,7 +9,8 @@
 
 ## From an edit to main
 
-Run `scripts/install-hooks.sh` once per clone. During an edit, use
+Run `scripts/install-hooks.sh --warm` once per clone to install the hooks
+and prebuild the isolated test binaries. During an edit, use
 `cargo xtask tests --suggest` for focused commands and the reasons to run
 them. Search by name or path with `cargo xtask tests --list completion`.
 The first lookup may build test binaries. A missing time means there is
@@ -41,7 +42,7 @@ Read the tested SHA on each result. A superseded pending run has no verdict.
 |---|---|
 | `ci` | Main health. Architecture, formatting, Clippy, generated files, test coverage audit, Rust tests, corpus, diagnostics, editor sessions, WASM, broad cases and representative C++. Target under four minutes. |
 | `conformance` | Every case with sanitized C++ and event comparisons (20 shards of the case lists). Rerun all jobs together if a shard is missing. |
-| `edge` and `publish` | Static Linux and macOS archives for x64 and arm64, plus Windows x64. Each runner installs and smoke-tests its archive outside the checkout. Publish those bytes together as a prerelease. Target ten minutes from push to availability. |
+| `edge` and `publish` | Linux (static musl) and macOS for x64 and arm64, plus Windows x64. Each runner installs and smoke-tests its archive outside the checkout. Publish those bytes together as a prerelease. Target ten minutes from push to availability. |
 | `site-checks` and `site` | Build once, test the artifact in browsers, smoke-test its preview, promote the worker version and check live pages. |
 | `nightly` | Determinism, mutations, fuzzing, coverage, performance budgets and tooling checks. |
 

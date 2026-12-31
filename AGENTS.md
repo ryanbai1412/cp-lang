@@ -109,7 +109,7 @@ Process never costs more than 10% of your time: if it does, skip it and add
   tip in `target/land`, so keep editing. Start any command that may take over 10 s in the
   background (on a copied binary if it runs one) and keep working on
   something else meanwhile; never sit waiting on it.
-- `scripts/install-hooks.sh` turns on the hooks once per clone.
+- `scripts/install-hooks.sh --warm` installs and prebuilds the hooks once per clone.
 
 ## Rules
 
