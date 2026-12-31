@@ -530,16 +530,37 @@ fn runtime_agrees_with_ops() {
         );
     }
     let mut cpp = runtime(&Limits::default());
-    cpp.push_str("#include <sys/wait.h>\nint main() {\n");
-    for c in &cases {
-        cpp += &format!(
-            "    fflush(stdout); if (fork() == 0) {{ dup2(1, 2); {{ {c} }} fflush(stdout); _exit(0); }} wait(nullptr);\n"
-        );
+    // Traps exit the process. Keep each operation in its own child, but
+    // compile the fork/wait loop just once for the whole table.
+    cpp.push_str("#include <sys/wait.h>\nstatic void run_case(int i) {\n    switch (i) {\n");
+    for (i, c) in cases.iter().enumerate() {
+        cpp += &format!("    case {i}: {{ {c} }} break;\n");
     }
-    cpp.push_str("}\n");
+    cpp.push_str("    }\n}\n");
+    cpp += &format!(
+        "int main() {{\n    for (int i = 0; i < {}; ++i) {{\n",
+        cases.len()
+    );
+    cpp.push_str(
+        r#"        pid_t child = fork();
+        if (child < 0) return 1;
+        if (child == 0) {
+            if (dup2(1, 2) < 0) _exit(1);
+            run_case(i);
+            fflush(stdout);
+            _exit(0);
+        }
+        int status;
+        if (waitpid(child, &status, 0) < 0 || !WIFEXITED(status)) return 1;
+        if (WEXITSTATUS(status) != 0 && WEXITSTATUS(status) != 3) return 1;
+    }
+}
+"#,
+    );
     let flags = ["-std=c++17", "-O1", "-w", "-x", "c++"];
     let (bin, _) = cxx::build(cpp.as_bytes(), &flags).unwrap();
     let out = std::process::Command::new(bin).output().unwrap();
+    assert!(out.status.success(), "runtime comparison: {}", out.status);
     let got = String::from_utf8_lossy(&out.stdout);
     for ((c, g), w) in cases
         .iter()
