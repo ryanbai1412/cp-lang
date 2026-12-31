@@ -13,7 +13,6 @@ algebra.Desc	example
 algebra.Each	example
 algebra.FlipAction	example
 algebra.Folds.folds_sum	example, cost
-algebra.FromOp	example
 algebra.FromOp.extreme	example, cost
 algebra.FromOp.multiplies	example, cost
 algebra.FromOp.sums	example, cost

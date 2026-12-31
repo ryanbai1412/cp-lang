@@ -482,6 +482,30 @@ if (await dist.locator(".cm-card-foot a").getAttribute("href") !== "/docs/ref/st
 console.log("Dijkstra and its result have typed, linked fields");
 await page.mouse.move(0, 0);
 
+// A bound in a generic signature opens the trait, not a new tab. The fenced
+// example belongs in the code section, not repeated as raw Markdown in prose.
+await editor.click();
+await page.keyboard.press("ControlOrMeta+A");
+await page.keyboard.insertText(`domain V = 0..2
+let adj: [V]List<V> = [[1], [0]]
+let t = Rooted(adj, root: 0)
+let sizes = t.reroot(+, finish: (s, _) => s + 1)
+`);
+await page.keyboard.press("Escape");
+const fromOp = '.cm-card-title a[href$="/algebra#fromop"]';
+const reroot = await show("reroot(", fromOp);
+const contents = await reroot.textContent();
+if (contents.includes("```") || contents.split("each(+, +)").length !== 2 ||
+    !(await reroot.locator(".cm-card-example").first().innerText()).includes("each(+, +)"))
+  fail("reroot example missing, repeated or rendered as prose");
+await reroot.locator(fromOp).click();
+await panel.locator(".cm-card-title").filter({ hasText: "trait FromOp" }).waitFor({ timeout: 5000 });
+await back.click();
+await reroot.waitFor({ timeout: 5000 });
+if (page.context().pages().length !== tabs) fail("the FromOp bound opened a new tab");
+await page.keyboard.press("Escape");
+await page.mouse.move(0, 0);
+
 await editor.click();
 await page.keyboard.press("ControlOrMeta+A");
 await page.keyboard.insertText("use std.graph.*\ndijks");

@@ -475,30 +475,32 @@ pub struct Rooted<V, Pre: Ordered, A>:
             dn[v] = Some(finish(acc, v))
         [V] v => dn[v]!.clone()
 
-    /// [`up`] for every root at once: `out[v] = finish(fold with op of lift(out[c], c, v) over
-    /// neighbours c, v)`, where `out[c]` is `c`'s answer with the tree rooted at `v`.
+    /// Run the same tree DP as [`Rooted.up`] for every choice of root at once.
+    /// `out[v]` is the answer for the whole tree rooted at `v`.
     ///
-    /// For a tree DP asked at every vertex, like the sum of distances from each vertex. A
-    /// vertex's answer is built from its neighbours' answers, each seen from the far side of the
-    /// edge: `lift(x, c, p)` turns neighbour `c`'s answer `x` into what it contributes to `p`
-    /// (default: `x` itself), `op` (a [`Monoid`], or an operator such as `+`) combines the
-    /// contributions, and `finish(s, v)` turns the combined value into `v`'s answer.
+    /// To sum distances, keep a count and a distance sum. Crossing an edge adds one
+    /// to the distance of each vertex on the far side, so `lift` adds `x.size` to
+    /// `x.dist`. [`each`] adds the two fields separately. `finish` counts the root
+    /// itself, at distance zero.
     ///
     /// ```cp
     /// domain V = 1..=5
     /// let adj: [V]List<V> = [[2, 3], [1, 4, 5], [1], [2], [2]]
     /// let t = Rooted(adj, root: 1)
     /// let sums = t.reroot(
-    ///     Monoid<(size: Int, dist: Int)>.of(each(size: +, dist: +)),
-    ///     lift: (x, _, _) => (size: x.size, dist: x.dist + x.size),
+    ///     Monoid<(size: Int, dist: Int)>.of(each(+, +)),
+    ///     lift: (x: (size: Int, dist: Int), _, _) => (size: x.size, dist: x.dist + x.size),
     ///     finish: (s, _) => (size: s.size + 1, dist: s.dist),
     /// )
-    /// sums.map(s => s.dist) == [6, 5, 9, 8, 8]
+    /// assert List(sums.map(s => s.dist)) == [6, 5, 9, 8, 8]
     /// ```
     ///
     /// Each vertex folds its parent's side first, then its children in child order; the sibling
     /// folds use prefixes and suffixes, so `op` needs no inverse.
     ///
+    /// param op: combines contributions. [`FromOp`] accepts an operator like `+` or a [`Monoid`] with its own identity.
+    /// param lift: `lift(x, c, p)` turns the answer `x` on `c`'s side of the edge into a contribution to `p`. Defaults to `x`.
+    /// param finish: `finish(s, v)` turns the combined contributions `s` into the answer at `v`.
     /// cost: \(O(n)\) calls of `lift` and `finish`, \(O(n)\) calls of `op`; memory one `[V]?T` row
     /// reused for the down folds, the up folds and the answers, plus the returned `[V]T`
     /// empty: `domain V = 0..1; let adj: [V]List<V> = [[]]; let t = Rooted(adj, root: 0); t.reroot(+, finish: (s, v) => s + 1) == [1]`

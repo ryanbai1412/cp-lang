@@ -32,7 +32,7 @@ A monoid whose `op(a, b) == op(b, a)` is stated; [`Monoid.commutative`] makes on
 
 ## `trait FromOp<T>`
 
-What a structure handed an operation folds with: the operation's monoid.
+`M: FromOp<T>` means you can pass `M` wherever a fold needs both an operation on `T` and an identity for empty input.
 
 ## `enum Extreme`
 
@@ -194,7 +194,7 @@ Marker type for the stock `assign_add` action.
 - `fn point_action<T, F, M: FromOp<T>>(var id: F, var compose: (F, F) -> F, var apply: (F, T) -> T, over: M) -> Action<T, F>` — \(O(1)\); An `Action` whose `apply` ignores the span: `apply(f, val, span) == apply(f, val)`.
 - `fn cmp<T: Ord>(self: T, other: T) -> Ordering` — \(O(1)\) plus one or two comparisons of `T`; The three-way comparison of `self` and `other` under `Ord`: `cmp(a, b)` or `a.cmp(b)`.
 - `fn minmax<T: Ord>(var a: T, var b: T) -> (T, T)` — \(O(1)\) plus one comparison of `T`; The pair `(min(a, b), max(a, b))` in the operands' own type: two `Cut`s give two `Cut`s.
-- `fn each<Ms>(var ..ms: Ms) -> Each<Ms>` — \(O(1)\) to build; each call costs the sum of its components; One operation per component of a tuple (positional) or record (named): `op((a0, a1), (b0, b1)) == (m0(a0, b0), m1(a1, b1))`.
+- `fn each<Ms>(var ..ms: Ms) -> Each<Ms>` — \(O(1)\) to build; each call costs the sum of its components; Pass one operation per field, in field order, even for named fields.
 - `fn opt<T: Clone>(var self: (T, T) -> T) -> Monoid<?T>` — \(O(1)\) to make; each call is one `op` call or none; \(O(1)\).
 
 ## Example

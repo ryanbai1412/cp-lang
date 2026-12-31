@@ -75,9 +75,16 @@ impl Ones for Int:
 impl Ones for U64:
     @get fn ones() -> U64 = U64(0) - U64(1)
 
-/// What a structure handed an operation folds with: the operation's monoid. `+`, `*`, `^`,
-/// `|`, `&` and `gcd` bring theirs, a `Monoid` is its own, and a type of your own joins with an
-/// impl, so `SegTree(op, a)` takes any of them.
+/// `M: FromOp<T>` means you can pass `M` wherever a fold needs both an operation on `T`
+/// and an identity for empty input. For example, `SegTree(+, a)` gets addition and zero.
+///
+/// Pass a built-in operation like `+`, `*`, `min` or `max`, or supply the identity yourself
+/// with `Monoid(id, op)`. [`Monoid.of`] converts either form to a [`Monoid`].
+/// For a custom operation type, implement `monoid`. Leave `sums` and `multiplies` false:
+/// they identify the built-in `+` and `*`, not arbitrary ways to combine two values.
+///
+/// example: `Monoid<Int>.of(+).op(2, 3) == 5`
+/// example: `Monoid<Int>.of(*).id == 1`
 pub trait FromOp<T>:
     /// The monoid this operation folds with.
     ///
@@ -1133,14 +1140,15 @@ pub trait Idempotent<T>: Op<T>:
 pub trait Selective<T>: Idempotent<T>:
     law select(a: T, b: T) where T: Eq = self.op(a, b) == a or self.op(a, b) == b
 
-/// One operation per component of a tuple (positional) or record (named): `op((a0, a1),
-/// (b0, b1)) == (m0(a0, b0), m1(a1, b1))`. The identity is the tuple of identities, and the
-/// result keeps only the laws every component has.
+/// Pass one operation per field, in field order, even for named fields.
+/// For `(n: Int, hi: Int)`, `each(+, max)` sums `n` and takes the maximum `hi`.
+///
+/// The identity is the tuple of identities. The result keeps only the laws every component has.
 ///
 /// cost: \(O(1)\) to build; each call costs the sum of its components
 /// traps: never
 /// example: `[(1, 5), (2, 3)].fold(each(+, max)) == (3, 5)`
-/// example: `[(n: 1, hi: 5), (n: 2, hi: 3)].fold(each(n: +, hi: max)).hi == 5`
+/// example: `[(n: 1, hi: 5), (n: 2, hi: 3)].fold(each(+, max)).hi == 5`
 pub fn each<Ms>(var ..ms: Ms) -> Each<Ms> = Each(ms)
 
 /// The ops of [`each`], one per component; a structure takes it through [`Monoid.of`].
