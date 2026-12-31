@@ -40,7 +40,7 @@ std/bag.cp: AugSortedBag.add(mut self, x: K)
 std/bag.cp: AugSortedBag.all(self) -> lends T
 std/bag.cp: AugSortedBag.count(self, x: K) -> Int
 std/bag.cp: AugSortedBag.first(self) -> lends ?K
-std/bag.cp: AugSortedBag.fold(self, keys: Range<K>) -> lends T
+std/bag.cp: AugSortedBag.fold(self, keys: Bounds<K>) -> lends T
 std/bag.cp: AugSortedBag.fold_between(self, lo: K, hi: K) -> lends T
 std/bag.cp: AugSortedBag.fold_ge(self, lo: K) -> lends T
 std/bag.cp: AugSortedBag.fold_gt(self, lo: K) -> lends T
@@ -57,7 +57,7 @@ std/bag.cp: AugSortedBag.reserve(mut self, cap: Int)
 std/bag.cp: AugSortedSet.add(mut self, x: K) -> Bool
 std/bag.cp: AugSortedSet.all(self) -> lends T
 std/bag.cp: AugSortedSet.first(self) -> lends ?K
-std/bag.cp: AugSortedSet.fold(self, keys: Range<K>) -> lends T
+std/bag.cp: AugSortedSet.fold(self, keys: Bounds<K>) -> lends T
 std/bag.cp: AugSortedSet.fold_between(self, lo: K, hi: K) -> lends T
 std/bag.cp: AugSortedSet.fold_ge(self, lo: K) -> lends T
 std/bag.cp: AugSortedSet.fold_gt(self, lo: K) -> lends T
@@ -95,7 +95,7 @@ std/bag.cp: SortedBag.cursor_le(self, k: K) -> ?BagCursor
 std/bag.cp: SortedBag.cursor_lt(self, k: K) -> ?BagCursor
 std/bag.cp: SortedBag.distinct(self) -> Int
 std/bag.cp: SortedBag.drain(mut self; after: ?K = None, before: ?K = None, while ok: K -> Bool ) -> List<K> where K: Clone
-std/bag.cp: SortedBag.drain_range(mut self, r: Range<K>) -> yields K
+std/bag.cp: SortedBag.drain_range(mut self, r: Bounds<K>) -> yields K
 std/bag.cp: SortedBag.each_rev(self) -> yields lends K
 std/bag.cp: SortedBag.entries(self) -> yields lends(self) (key: K, count: Int)
 std/bag.cp: SortedBag.entries_rev(self) -> yields lends(self) (key: K, count: Int)
@@ -114,7 +114,7 @@ std/bag.cp: SortedBag.of(xs: List<K>) -> SortedBag<K>
 std/bag.cp: SortedBag.pop_first(mut self) -> ?K
 std/bag.cp: SortedBag.pop_last(mut self) -> ?K
 std/bag.cp: SortedBag.prev_cursor(self, c: BagCursor) -> ?BagCursor
-std/bag.cp: SortedBag.range(self, r: Range<K>) -> lends SortedRange<K>
+std/bag.cp: SortedBag.range(self, r: Bounds<K>) -> lends SortedRange<K>
 std/bag.cp: SortedBag.rank(self, k: K) -> Int
 std/bag.cp: SortedBag.remove(mut self, x: K) -> Bool
 std/bag.cp: SortedBag.remove_all(mut self, x: K) -> Int
@@ -147,6 +147,7 @@ std/bag.cp: SortedMap.new() -> SortedMap<K, V>
 std/bag.cp: SortedMap.nth(self, i: Int) -> lends ?(K, V)
 std/bag.cp: SortedMap.pop_first(mut self) -> ?(K, V) where K: Clone
 std/bag.cp: SortedMap.pop_last(mut self) -> ?(K, V) where K: Clone
+std/bag.cp: SortedMap.range(self, r: Bounds<K>) -> lends SortedMapRange<K, V>
 std/bag.cp: SortedMap.rank(self, k: K) -> Int
 std/bag.cp: SortedMap.remove(mut self, k: K) -> ?V
 std/bag.cp: SortedMap.reserve(mut self, cap: Int)
@@ -154,6 +155,12 @@ std/bag.cp: SortedMap.set(mut self, k: K, var v: V)
 std/bag.cp: SortedMap.split_at(mut self, k: K) -> SortedMap<K, V> where K: Clone
 std/bag.cp: SortedMap.take(mut self) -> SortedMap<K, V>
 std/bag.cp: SortedMap.values(self) -> yields lends V
+std/bag.cp: SortedMapRange.each(self) -> yields lends(self) (K, V)
+std/bag.cp: SortedMapRange.first(self) -> lends ?(K, V)
+std/bag.cp: SortedMapRange.is_empty(self) -> Bool
+std/bag.cp: SortedMapRange.last(self) -> lends ?(K, V)
+std/bag.cp: SortedMapRange.len(self) -> Int
+std/bag.cp: SortedMapRange.rev(self) -> yields lends(self) (K, V)
 std/bag.cp: SortedRange.each(self) -> yields lends K
 std/bag.cp: SortedRange.first(self) -> lends ?K
 std/bag.cp: SortedRange.is_empty(self) -> Bool
@@ -177,7 +184,7 @@ std/bag.cp: SortedSet.nth(self, i: Int) -> lends ?K
 std/bag.cp: SortedSet.of(xs: List<K>) -> SortedSet<K>
 std/bag.cp: SortedSet.pop_first(mut self) -> ?K
 std/bag.cp: SortedSet.pop_last(mut self) -> ?K
-std/bag.cp: SortedSet.range(self, r: Range<K>) -> lends SortedRange<K>
+std/bag.cp: SortedSet.range(self, r: Bounds<K>) -> lends SortedRange<K>
 std/bag.cp: SortedSet.rank(self, k: K) -> Int
 std/bag.cp: SortedSet.remove(mut self, x: K) -> Bool
 std/bag.cp: SortedSet.reserve(mut self, cap: Int)
@@ -993,7 +1000,7 @@ std/interval.cp: SparseIntervalMap.assign(mut self, r: Range<Int>, var val: T, o
 std/interval.cp: SparseIntervalMap.each_rev(self) -> yields lends(self) (range: Range<Int>, val: T)
 std/interval.cp: SparseIntervalMap.get(self, i: Int) -> lends T
 std/interval.cp: SparseIntervalMap.new(lo: Int, hi: Int, var init: T) -> SparseIntervalMap<T>
-std/interval.cp: SparseIntervalMap.range(self, r: Range<Int>) -> yields (range: Range<Int>, val: T)
+std/interval.cp: SparseIntervalMap.range(self, r: Bounds<Int>) -> yields (range: Range<Int>, val: T)
 std/interval.cp: SparseIntervalMap.run_at(self, i: Int) -> lends(self) (range: Range<Int>, val: T)
 std/interval.cp: SparseIntervalMap.runs(self) -> Int
 std/interval.cp: SparseIntervalMap.update(mut self, r: Range<Int>, f: T -> T)
@@ -1581,6 +1588,7 @@ std/range.cp: r<D>(self: Range<D>) -> Cut<D>
 std/range.cp: shift<D: Domain>(self: D, r: Range<Int>) -> Range<D>
 std/range.cp: shift_saturating<D: Domain>(self: D, k: Int) -> D
 std/range.cp: splits<D>(self: Range<D>) -> yields (Range<D>, Range<D>)
+std/ranges.cp: Bounds.holds(self, k: K) -> Bool
 std/ranges.cp: Range.drop(self, k: Int = 1) -> Range<D>
 std/ranges.cp: Range.drop_last(self, k: Int = 1) -> Range<D>
 std/ranges.cp: Range.each(self) -> yields lends D
@@ -1602,7 +1610,8 @@ std/ranges.cp: WideRange.is_empty(self) -> Bool
 std/ranges.cp: WideRange.last(self) -> ?T
 std/ranges.cp: WideRange.len(self) -> Int
 std/ranges.cp: WideRange.rev(self) -> lends WideRange<T>
-std/ranges.cp: range_of<D: Domain>(lo: Int, hi: Int, step: Int) -> Range<D>
+std/ranges.cp: bounds_of<K: Ord>(lo: ?K, hi: ?K, through: Bool) -> lends Bounds<K>
+std/ranges.cp: range_of<D: Domain>(lo: Int, hi: Int, step: Int, through: Bool = false) -> Range<D>
 std/ranges.cp: slice<S: Indexed<D, T>, D: Domain, T>(self: S, r: Range<D>) -> lends Slice<S> uses checks
 std/ranges.cp: slice_ends<S: Indexed<D, T>, D: Domain, T>(self: S, lo: ?D, hi: ?D, through: Bool) -> lends Slice<S> uses checks
 std/ranges.cp: sub_range<D: Domain>(self: Range<D>, r: Range<D>) -> Range<D>
@@ -1785,7 +1794,7 @@ std/seq.cp: combinations<S: Indexed<D, T>, D: Domain, T>(self: S, k: Len) -> yie
 std/seq.cp: compose<A, B, C>(f: [A]B, g: [B]C) -> lends [A]C
 std/seq.cp: compress<S: Seq<T>, T: Ord>(self: S) -> (domain C, Compressed<C, T>) where T: Clone
 std/seq.cp: contains<S: Seq<T>, T: Eq>(self: S, x: T) -> Bool
-std/seq.cp: count_in<D, T, K: Ordered>(self: [D]T, r: Range<K>, by: T -> lends K = x => x) -> Int
+std/seq.cp: count_in<D, T, K: Ord>(self: [D]T, r: Bounds<K>, by: T -> lends K = x => x) -> Int
 std/seq.cp: counting_sort<S: IndexedMut<D, T>, D: Domain, T, K>(mut self: S, by: T -> K)
 std/seq.cp: covering<P, D>(self: [P]Range<D>, r: Range<D>) -> Range<P>
 std/seq.cp: cycle<D>(self: [D]D, from: D) -> yields D
@@ -1820,7 +1829,7 @@ std/seq.cp: keyed<S: Seq<T>, T, K, I: Positional<K>>(self: S, keys: I = 0..) -> 
 std/seq.cp: keyed<S: Seq<T>, T, K>(self: S; by: T -> K ) -> lends(self, by) KeyedBy<S, T, K>
 std/seq.cp: keys<T>(self: List<T>) -> Range<Int>
 std/seq.cp: kway_merge<S: Indexed<D, T>, D: Domain, T: Ord + Clone>(lists: List<S>) -> List<T>
-std/seq.cp: last<S: Bidir<T>, T>(self: S) -> lends(self) ?T
+std/seq.cp: last<S: Bidir<T>, T>(self: S) -> lends(self) ?S.Hit
 std/seq.cp: last_le<S: Indexed<K, T>, K, T, J: Ord>(self: S, target: J, by: T -> lends J = x => x) -> ?K
 std/seq.cp: last_lt<S: Indexed<K, T>, K, T, J: Ord>(self: S, target: J, by: T -> lends J = x => x) -> ?K
 std/seq.cp: lcs<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Eq>(a: A, b: B) -> List<(Int, Int)>
