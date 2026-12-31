@@ -13,6 +13,7 @@ use cpl_syntax::ast::AstNode as _;
 use cpl_syntax::grammar::RoleMember;
 
 mod merge;
+mod rules;
 mod top_values;
 mod top_vars;
 pub use merge::{prepare_by_groups, prepare_group, under, Cx};
@@ -27,6 +28,8 @@ type PublicNames = Layer<HashSet<String>>;
 pub struct Prepared {
     /// Each std module's forms, which a program's layer reads its derives and roles from too.
     pub read: Arc<Vec<Vec<(ItemId, Form)>>>,
+    /// Each module's forms a program's layer reads of it (`rules::rule_form`).
+    rules: Arc<Vec<Vec<(ItemId, Form)>>>,
     pub d: Decls,
     own: OwnNames,
     public: PublicNames,
@@ -439,13 +442,7 @@ fn layer(
         }
         None => Vec::new(),
     };
-    let std_read: &[Vec<(ItemId, Form)>] = base.map_or(&[], |b| &b.read[..]);
-    let forms_of: Vec<&[(ItemId, Form)]> = (0..mods.len())
-        .map(|mi| match !building[mi] && read[mi].is_empty() {
-            true => std_read.get(mi).map_or(&[][..], |v| &v[..]),
-            false => &read[mi][..],
-        })
-        .collect();
+    let forms_of = rules::forms_of(base, is_program, building, &read);
     let all: Vec<&Form> = (forms_of.iter())
         .flat_map(|fs| fs.iter().map(|(_, f)| f))
         .chain(records.iter().map(|(_, f)| f))
@@ -1104,6 +1101,7 @@ fn layer(
         }
     }
     let layer = Prepared {
+        rules: rules::rules_of(&forms_of),
         read: Arc::new(read),
         d,
         own,

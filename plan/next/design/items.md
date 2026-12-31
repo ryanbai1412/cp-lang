@@ -479,6 +479,18 @@ it), and 10-20 ms in its own layer; the group over 35 others spends 110-140 ms m
 only, and looks through its imported groups' tables (an `Arc` per group) instead of merging
 them; a program's layer looks through the std groups it loads. That is (c)'s first work.
 
+Revised route (2026-12-30, measured): sharing lower groups' rows (`Layer` segments) took std by
+groups from 3.75 s to 2.12 s (debug) against 0.76 s in one pass; of the rest, `Decls::merged` is
+about 1 s and the 39 layers' fixed costs the remainder, so std by groups cannot beat the one pass
+even with merging free. Std therefore stays one pass, and W4 does not wait on groups: rebuilding
+std's whole `Decls` from its rows (every map and index made again, rows shared) takes 20 ms
+(debug), so (d) is: the program's layer takes std as persisted rows (`signature`, `module_index`)
+plus the few forms it reads beside its own, never std's read forms. Step (d1): a program's layer
+reads `Prepared::rules` (every trait, role- or memo-table-marked structs and fns, top-level
+`let`s), which is all its derives, laws, comparisons, conversions, positions and memo tables read
+of std. Groups stay the route for a multi-module program's own modules (I6 (1)-(4)), off W4's
+critical path.
+
 The checker's K8 (check.md section 8) is I3–I6. The library artifact is specified in
 `std-artifact.md` (migration steps p1.11 and p1.12, after I6); library items carry a `LibId`.
 

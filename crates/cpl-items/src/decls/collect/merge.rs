@@ -178,8 +178,12 @@ fn merged<I: Cx>(i: &I, groups: &[StdComponent], which: &[usize]) -> Result<Prep
     let read = (0..n)
         .map(|m| per_module(m).read.get(m).cloned().unwrap_or_default())
         .collect();
+    let rules = (0..n)
+        .map(|m| per_module(m).rules.get(m).cloned().unwrap_or_default())
+        .collect();
     Ok(Prepared {
         read: Arc::new(read),
+        rules: Arc::new(rules),
         d,
         own: (0..n).map(|m| per_module(m).own[m].clone()).collect(),
         public: (0..n).map(|m| per_module(m).public[m].clone()).collect(),
