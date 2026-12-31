@@ -11,6 +11,18 @@ await page.addInitScript(() => {
   const observer = new PerformanceObserver((list) => tasks.push(...list.getEntries()));
   observer.observe({ type: 'longtask', buffered: true });
   window.blocking = () => [...tasks, ...observer.takeRecords()];
+  // Replacing the server-rendered article during hydration loses the
+  // browser's fragment target and rebuilds tens of thousands of nodes.
+  if (location.hash) {
+    const id = decodeURIComponent(location.hash.slice(1));
+    const watch = new MutationObserver(() => {
+      const target = document.getElementById(id);
+      if (!target) return;
+      window.initialTarget = target;
+      watch.disconnect();
+    });
+    watch.observe(document, { childList: true, subtree: true });
+  }
 });
 async function measure(path, start = 0) {
   const label = `${page.viewportSize().width}px ${start ? 'search → ' : ''}${path}`;
@@ -38,6 +50,10 @@ async function measure(path, start = 0) {
     };
   }, { since: start, anchor });
   console.log(`responsiveness: ${label}: longest ${longest} ms, blocking ${blocking} ms, ${editors} editors`);
+  if (anchor && !start) {
+    assert.ok(await page.evaluate((id) => window.initialTarget === document.getElementById(id), anchor),
+      `${label} replaced the fragment target during hydration`);
+  }
   assert.ok(visible, `${label} heading hidden after layout`);
   assert.ok(editors <= 8, `${label} started too many editors`);
   assert.ok(longest <= 400, `${label} blocked for ${longest} ms in one task`);
@@ -53,6 +69,17 @@ for (const width of [1280, 390]) {
     await measure(path);
   }
   await page.goto(base + '/docs/', { waitUntil: 'networkidle' });
+  const collapsed = page.locator('#nd-sidebar[data-collapsed="true"]');
+  if (width === 1280) {
+    await page.keyboard.press('ControlOrMeta+b');
+    await collapsed.waitFor({ state: 'attached', timeout: 3000 });
+  } else {
+    const drawer = page.locator('#nd-sidebar-mobile');
+    await page.getByRole('button', { name: 'Open the menu' }).click();
+    await drawer.getByRole('link').first().waitFor({ timeout: 3000 });
+    await page.keyboard.press('Escape');
+    await drawer.waitFor({ state: 'hidden', timeout: 3000 });
+  }
   await page.keyboard.press('ControlOrMeta+k');
   const box = page.getByRole('combobox', { name: 'Search' });
   await box.fill('lower_bound');
@@ -60,6 +87,12 @@ for (const width of [1280, 390]) {
   const start = await page.evaluate(() => performance.now());
   await box.press('Enter');
   await measure(seq, start);
+  if (width === 1280) {
+    assert.equal(await collapsed.count(), 1, 'search reset the collapsed sidebar');
+    assert.equal(await page.locator('#nd-notebook-layout').getAttribute('data-sidebar-collapsed'), 'true');
+    await page.keyboard.press('ControlOrMeta+b');
+    await page.locator('#nd-notebook-layout[data-sidebar-collapsed="false"]').waitFor({ timeout: 3000 });
+  }
   if (process.env.SEARCH_SHOTS) await page.screenshot({ path: `${process.env.SEARCH_SHOTS}/sequence-${width}.png` });
   assert.equal(await page.locator('.reference-entry :is(h2, h3, h4)').count(), 0, 'headings inside deferred bodies');
   // Keyboard users can reach a preview before the intersection observer fires.
