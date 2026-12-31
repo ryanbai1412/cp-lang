@@ -66,6 +66,7 @@ pub struct Fix {
     pub title: String,
     pub edits: Vec<(SourceId, String)>,
 }
+cpl_persist::persist!(Fix { title, edits });
 
 impl Msg {
     /// `m` placed at `at`. A message made through `Into` (a refusal) takes its origin from
@@ -89,12 +90,6 @@ impl Msg {
                 module: Some(module.to_string()),
                 ..self
             },
-        }
-    }
-    pub fn from_layer(self, layer: &'static str) -> Msg {
-        Msg {
-            layer: Some(layer),
-            ..self
         }
     }
 }
@@ -190,5 +185,88 @@ mod tests {
         assert_eq!(a.origin.0.line(), line);
         assert_ne!(b.origin.0.line(), line);
         assert_eq!(a, b);
+    }
+}
+
+/// The layers a message can name: a written one reads back as its name here.
+const LAYERS: [&str; 1] = ["db"];
+
+// A message is written without its origin, which tells no two apart: one read back has the
+// reader's.
+cpl_persist::__if_encode! {
+    impl cpl_persist::Encode for Msg {
+        fn encode(&self, cx: &mut cpl_persist::EncodeCx) {
+            cpl_persist::Encode::encode(&self.at, cx);
+            cpl_persist::Encode::encode(&self.module, cx);
+            cpl_persist::Encode::encode(&self.layer.map(str::to_string), cx);
+            cpl_persist::Encode::encode(&self.refusal, cx);
+            cpl_persist::Encode::encode(&self.code, cx);
+            cpl_persist::Encode::encode(&self.text, cx);
+            cpl_persist::Encode::encode(&self.help, cx);
+            cpl_persist::Encode::encode(&self.notes, cx);
+            cpl_persist::Encode::encode(&self.labels, cx);
+            cpl_persist::Encode::encode(&self.fixes, cx);
+        }
+    }
+}
+
+impl cpl_persist::Decode for Msg {
+    fn decode(cx: &mut cpl_persist::DecodeCx<'_>) -> Result<Self, cpl_persist::Bad> {
+        use cpl_persist::Decode;
+        let at = Decode::decode(cx)?;
+        let module = Decode::decode(cx)?;
+        let layer = match Option::<String>::decode(cx)? {
+            None => None,
+            Some(l) => match LAYERS.iter().find(|k| **k == l) {
+                Some(k) => Some(*k),
+                None => return Err(cx.bad("a message's layer is not one this build has")),
+            },
+        };
+        Ok(Msg {
+            at,
+            module,
+            layer,
+            refusal: Decode::decode(cx)?,
+            code: Decode::decode(cx)?,
+            text: Decode::decode(cx)?,
+            help: Decode::decode(cx)?,
+            notes: Decode::decode(cx)?,
+            labels: Decode::decode(cx)?,
+            fixes: Decode::decode(cx)?,
+            origin: Origin::here(),
+        })
+    }
+}
+
+#[cfg(test)]
+mod persisted {
+    use super::*;
+
+    fn msg(layer: Option<&'static str>) -> Msg {
+        Msg {
+            at: None,
+            module: Some("std.x".into()),
+            layer,
+            refusal: Some(Unbuilt::Decorator { name: "d".into() }),
+            code: cpl_diag::codes::INTERNAL,
+            text: "t".into(),
+            help: Some("h".into()),
+            notes: vec!["n".into()],
+            labels: vec![],
+            fixes: vec![Fix {
+                title: "f".into(),
+                edits: vec![],
+            }],
+            origin: Origin::here(),
+        }
+    }
+
+    #[test]
+    fn a_message_reads_back_and_a_layer_this_build_lacks_is_refused() {
+        let m = msg(Some("db"));
+        let bytes = cpl_persist::single(m.clone()).unwrap();
+        assert_eq!(cpl_persist::read_single::<Msg>(&bytes).unwrap(), Some(m));
+        let bytes = cpl_persist::single(msg(Some("gone"))).unwrap();
+        assert!(cpl_persist::read_single::<Msg>(&bytes).is_err());
     }
 }
