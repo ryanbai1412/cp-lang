@@ -25,7 +25,7 @@ impl Infer<'_> {
             tys: &f.targs,
             sets: &f.sets,
         };
-        let stated = fd.bounds.iter().map(|b| (b, Origin::Bound));
+        let stated = (fd.bounds.iter()).map(|b| (b, Origin::Stated(f.decl, b.0)));
         for ((i, r), why) in stated.chain(fd.implied.iter().map(|b| (b, Origin::Implied))) {
             let r = TraitRef {
                 tr: r.tr,
@@ -429,7 +429,8 @@ impl Infer<'_> {
             ));
         }
         let msg = Msg::verdict(code, format!("`{shown}` does not implement `{tr}`"));
-        let said = self.say(span.clone(), msg, help);
+        let stated = (rr.tr == r.tr).then(|| self.stated_on(why, r)).flatten();
+        let said = self.say_stated(span.clone(), msg, help, stated);
         self.b.once.unmet_said.insert(key, said.clone());
         said
     }

@@ -131,6 +131,8 @@ mod zonk;
 enum Origin {
     /// A bound a fn or impl states.
     Bound,
+    /// The bound fn `.0` states on its type parameter `.1`, asked at a call of it.
+    Stated(FnId, usize),
     /// What a bound's trait says of an associated type it hides: met by a parameter as stated,
     /// asked of any other type only to fix its hidden arguments (`FnDecl::implied`).
     Implied,

@@ -749,7 +749,7 @@ fn an_operator_is_its_operator_trait_not_a_trait_of_its_name() {
     assert_eq!(
         ds,
         [
-            "check: program:5:16: E0606: `Int` does not implement `Ord`",
+            "check: program:5:16: E0606: `Int` does not implement `Ord`\n  = help: `less`'s parameter `a` is `T`, where `T: Ord`",
             "check: program:4:39: E0606: `T` has no `impl Ord`, which `<` needs (R08.1.5)",
         ]
     );

@@ -72,6 +72,6 @@
   {"id": "graph-directed-n-first", "task": "read-bfs", "surface": "diagnostics", "cause": "error", "kind": "hesitation",
    "summary": "`Graph.directed(3, [(0, 1), (1, 2)])`, the C++ habit of passing n, gets \"`Int` does not implement `Indexed`\" and a second error about a `keep` closure; nothing says the vertex count comes from the vertex domain",
    "evidence": "/play and cpl check: E0606 at the call, E0302 `expected (_) -> _` on the edge list, then E0606 `Int` does not implement `Seq` on `bfs(g, 0)`; an adjacency list, `Graph.directed([[1], [2], []])`, gets \"`List<Int>` does not implement `(to:, e:, ..without u, v)`\" and E0704",
-   "fix": "",
-   "status": "open"}
+   "fix": "a bound a fn states, missed at a call, names the parameter that takes the type and the bound as written: `directed`'s parameter `edges` is `S`, where `S: Indexed<E, R>`; regression case diagnostics/unmet-bound-names-its-parameter.cp",
+   "status": "fixed"}
 ]}

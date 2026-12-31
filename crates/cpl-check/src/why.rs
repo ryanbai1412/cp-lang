@@ -205,6 +205,74 @@ impl Infer<'_> {
         };
         (shown(&fd.name) && shown(p)).then(|| format!("`{}`'s {what} `{p}` is `{w}`", fd.name))
     }
+    /// `t` as a declaration writes it, its type parameters named by `generics`.
+    pub(super) fn show_declared(&self, generics: &[Sym], t: &Ty) -> String {
+        let sugar = Sugar {
+            option: self.role_structs.role_struct(Role::Option),
+            array: self.role_structs.role_struct(Role::Array),
+            tuple: &|s| self.is_tuple(s),
+        };
+        show_ty(
+            self.items,
+            sugar,
+            &self.sticky.domains,
+            generics,
+            &|t| t.clone(),
+            t,
+        )
+    }
+    /// For a bound fn `f` states on its type parameter `i`, the parameter that takes that type
+    /// and the bound as `f` writes it: `Graph.directed(3, ..)` lacking `Indexed` is told
+    /// `es` is an `S: Indexed<E, R>`, not only that `Int` lacks it.
+    pub(super) fn stated_on(&self, why: Origin, r: &TraitRef) -> Option<String> {
+        let Origin::Stated(f, i) = why else {
+            return None;
+        };
+        let fd = self.items.f(f);
+        let exactly = (fd.params.iter()).find(|p| p.ty == Ty::Param(i));
+        let p = exactly.or_else(|| (fd.params.iter()).find(|p| unify::mentions(&p.ty, i)))?;
+        let shown = |n: &str| !n.is_empty() && !n.starts_with('$');
+        let declared = |t: &Ty| self.show_declared(&fd.generics, t);
+        let written = (fd.bounds.iter()).find(|(j, b)| *j == i && b.tr == r.tr)?;
+        // Its associated types, its last arguments, are the impl's to say, not the bound's.
+        let td = self.items.t(r.tr);
+        let said = written.1.args.len().saturating_sub(td.assoc.len());
+        let args: Vec<String> = written.1.args[..said].iter().map(declared).collect();
+        let tr = &td.name;
+        let bound = if args.is_empty() {
+            tr.clone()
+        } else {
+            format!("{tr}<{}>", args.join(", "))
+        };
+        (shown(&fd.name) && shown(&p.name)).then(|| {
+            format!(
+                "`{}`'s parameter `{}` is `{}`, where `{}: {bound}`",
+                fd.name,
+                p.name,
+                declared(&p.ty),
+                declared(&Ty::Param(i)),
+            )
+        })
+    }
+    /// Says `msg` at `at` with its help, and what `stated_on` found: the help when there is no
+    /// other, else a note.
+    pub(super) fn say_stated(
+        &mut self,
+        at: SourceId,
+        msg: Msg,
+        help: Option<String>,
+        stated: Option<String>,
+    ) -> Cause {
+        let mut msg = Msg::at(at, msg);
+        match help {
+            None => msg.help = stated,
+            help => {
+                msg.help = help;
+                msg.notes.extend(stated);
+            }
+        }
+        self.push_said(msg)
+    }
 }
 
 impl super::Ret {

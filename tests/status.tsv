@@ -9693,6 +9693,7 @@ diagnostics/type-used-as-a-value.cp	check	next	pass	E0201: `SparseTable` is a ty
 diagnostics/unary-plus-on-a-string.cp	check	next	pass	E0302: unary `+` needs a number, but `s` is `Str`
 diagnostics/unknown-member-lists-related-first.cp	check	next	pass	E0203: `List<Int>` has no member `max_by` = help: its methods are `argmax`, `max`, `max_count`, `max_k`, `minmax`, `add`, `adjacent`, `adjacent_diff`, `all`, `a
 diagnostics/unknown-type.cp	check	next	pass	E0204: unknown type `DoesNotExist`
+diagnostics/unmet-bound-names-its-parameter.cp	check	next	pass	E0606: `Int` does not implement `Indexed` = help: `directed`'s parameter `edges` is `S`, where `S: Indexed<E, R>`
 diagnostics/upper-case-value-becomes-const.cp	check	next	pass	E0208: a value's name starts lowercase, not `N` = help: make it a `const`
 lib-ops-ranges/an-operator-value-over-range-cells-is-over-ints.cp	check	next	unbuilt	check: program:6:25: slice: `!` on a `Int`
 lib-ops-ranges/bare-op-tuple.cp	check	next	wrong-error	wanted E0703 on line 3, got: check: program:3:10: E0606: `(a function, a function)` does not implement `FromOp`
