@@ -22,6 +22,9 @@ pub struct Range<D: Domain>:
         Int(count_of(self))
 
     /// Whether the walk is a dense, ascending run of keys.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `(2..8).contiguous and not (2..8 by 3).contiguous`
     @get pub fn contiguous(self) -> Bool = by == 1 or by == 0 or lo == hi
 
     /// The cut before its first value, of a range walked forwards by one (R04.3.1).

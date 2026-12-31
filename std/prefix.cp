@@ -188,6 +188,9 @@ pub struct Prefix<D: Ordered, T>:
     @get pub fn len(self) -> Int = p.len
 
     /// The actual cuts covered by this scan, including its initial fold.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `[3, 1, 4].scan(+).cuts.len == 4`
     @get pub fn cuts(self) -> Range<Cut<D>> =
         range_of(first_cut.ord, first_cut.ord + p.len, 1)
     /// Build 1-D prefix sums over the contiguous keys of `a`; `Prefix(a)` calls it.

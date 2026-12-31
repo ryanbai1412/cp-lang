@@ -28,7 +28,7 @@ Fields: `rev: Bool`.
 Prefix sums over a domain `D`, a 2-D grid `(R, C)`, or a `List<T>`, of `Int`s, `F64`s, `Mod`s, or anything else with `+`, `-` and a zero.
 
 - `@get fn len(self) -> Int` — \(O(1)\); The number of cuts, including the initial fold.
-- `@get fn cuts(self) -> Range<Cut<D>>` — The actual cuts covered by this scan, including its initial fold.
+- `@get fn cuts(self) -> Range<Cut<D>>` — \(O(1)\); The actual cuts covered by this scan, including its initial fold.
 - `fn new<S: Summand>(a: Indexed<D, S>) -> Prefix<D, S.Sum> where S.Sum: Add` — \(O(n)\) time and space for \(n\) cells; Build 1-D prefix sums over the contiguous keys of `a`; `Prefix(a)` calls it.; traps: for noncontiguous keys
 - `fn filling(order: FillOrder = FillOrder.Forward) -> FillPrefix<D, T> where T: Add + Sub + Zero` — \(O(\lvert D \rvert)\) time and space; Create an append-only 1-D prefix/suffix sum table filled via `.set(i, x)` in `order`.
 - `fn prefix(self, b: Cut<D>) -> lends T`

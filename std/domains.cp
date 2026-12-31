@@ -36,8 +36,14 @@ pub trait Domain:
     /// must (R02.8.2).
     fn fills(n: Int) -> Bool = n == Self.count
     /// Whether ordinal `k` names a cut, including the end cut.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `domain D = 0..3; D.has_cut(3) and not D.has_cut(4)`
     fn has_cut(k: Int) -> Bool = 0 <= k and k <= Self.count
     /// Whether the dense run starting at ordinal `lo` is a legal stored table.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `domain D = 0..3; D.covers(0, 3) and not D.covers(1, 2)`
     fn covers(lo: Int, n: Int) -> Bool = lo == 0 and n == Self.count
     /// `D.row_starts(k)`: whether the position `k` steps into the walk starts a printed row, as
     /// each row of `[R, C]T` does: such an array prints one row per line (R10.3.6).
