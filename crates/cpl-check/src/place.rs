@@ -63,6 +63,14 @@ impl Infer<'_> {
         if let Some(msg) = self.owned_capture_written(place) {
             return Some(msg);
         }
+        if self.reads_lent(place) {
+            let name = self.root_name(place)?;
+            let text = format!(
+                "`{name}` reads the place a `lends mut` call lends{cannot}; bind it with \
+                 `let {name} = mut ...` to write the place"
+            );
+            return Some(Msg::verdict(code, text));
+        }
         let name = self.let_root(place)?;
         let text = match self.let_root_at(place) {
             Some(_) => format!("`{name}` is bound by `let`{cannot}; declare it with `var`"),
@@ -86,6 +94,16 @@ impl Infer<'_> {
             root = b;
         }
         found
+    }
+
+    /// The name of the binding at the root of `place`.
+    fn root_name(&self, place: &TExpr) -> Option<String> {
+        let mut root = place;
+        while let TK::Field(b, _) | TK::Unwrapped(b) | TK::Slot(b, _) = &root.kind {
+            root = b;
+        }
+        let TK::Var(v) = &root.kind else { return None };
+        Some(self.row(*v).name.clone())
     }
 
     pub(super) fn let_root(&self, place: &TExpr) -> Option<String> {
@@ -168,6 +186,25 @@ pub(super) fn place_binding(s: &next::Stmt) -> Option<(String, next::Expr)> {
     named.then_some((name, place))
 }
 
+/// `let x = f(..)`: the name and the value, a call, which binds a read lend of a place when `f`
+/// lends one `mut` (decision 757).
+fn read_binding(s: &next::Stmt) -> Option<(String, next::Expr)> {
+    let next::Stmt::Let(l) = s else {
+        return None;
+    };
+    if l.ty().is_some() || l.is_var() || l.else_clause().is_some() {
+        return None;
+    }
+    let mut pats = l.patterns();
+    let (Some(p), None) = (pats.next(), pats.next()) else {
+        return None;
+    };
+    let name = super::plain_name(&p)?;
+    let value = l.value()?;
+    let call = matches!(super::index::unparen(value.clone()), next::Expr::Call(_));
+    call.then_some((name, value))
+}
+
 /// Top-level items a place binding holds, each with the item its spans count from.
 pub(super) fn held_items(items: &[(ItemId, next::Item)]) -> Vec<(Option<ItemId>, SyntaxNode)> {
     (items.iter())
@@ -220,13 +257,94 @@ pub(super) fn handed_on<N: AstNode>(held: &[N], later: &[N]) -> Vec<String> {
 pub(super) struct Placing {
     /// Lending the path: its cells are bound (R05.7.7).
     pub(super) bound: bool,
+    /// The bindings that read a place a `lends mut` call lends (`let x = c.at(i)`).
+    reads: Vec<VarRef>,
     /// The bindings the innermost lend hands on to its block (`hand_on`).
     handing: Vec<(String, VarRef, Ty)>,
     /// What follows the enclosing lends: a nested lend hands on a name used only after them.
     after: Vec<next::BlockEntry>,
+    /// The right side of a `let x = f(..)` `place_of` checked, by its span: the `let` that binds
+    /// it, or the lend that holds it, takes it, so it is checked once.
+    pub(super) typed: Option<(Span, TExpr)>,
 }
 
 impl Infer<'_> {
+    /// The top-level items from a place binding naming `p` through `p`'s last use, placed:
+    /// how many follow the binding.
+    pub(super) fn items_through(
+        &mut self,
+        p: &str,
+        items: &[(ItemId, next::Item)],
+        out: &mut Vec<TStmt>,
+    ) -> usize {
+        let rest: Vec<next::Item> = items[1..].iter().map(|(_, s)| s.clone()).collect();
+        let held = place_last(p, &rest);
+        self.items_placed(&items[..=held], out);
+        held
+    }
+    /// Top-level items, each from its own item, with what a `let p = mut a[i]` among them
+    /// holds run inside its lend.
+    pub(super) fn items_placed(&mut self, items: &[(ItemId, next::Item)], out: &mut Vec<TStmt>) {
+        let mut k = 0;
+        while let Some((off, s)) = items.get(k) {
+            self.b.item = off.clone();
+            out.push(TStmt::Item(off.clone()));
+            k += 1;
+            let Some((named, read)) = s.stmt().and_then(|s| self.place_of(&s)) else {
+                self.top_item(s, None, out);
+                continue;
+            };
+            let rest: Vec<next::Item> = items[k..].iter().map(|(_, s)| s.clone()).collect();
+            let held = place_last(&named.0, &rest);
+            let inner = items[k..k + held].to_vec();
+            let at = self.at(s);
+            // The held items stay top-level items: their `let`s fill their own top values.
+            let inside: InPlace<'_> = Box::new(move |this, body| {
+                let depth = std::mem::replace(&mut this.b.env.top_depth, this.b.env.scopes.len());
+                this.items_placed(&inner, body);
+                this.b.env.top_depth = depth;
+            });
+            let lent = held_items(&items[k..k + held]);
+            self.place_rest(named, at, lent, read, inside, out);
+            k += held;
+        }
+    }
+    /// The place binding `s` is, if it is one, and whether it reads the place: `let p = mut a[i]`,
+    /// or `let x = c.at(i)` where `at` lends `mut` a place that holds storage, read as a lend
+    /// held through `x`'s last use (decision 757); a scalar one is read into a copy instead.
+    pub(super) fn place_of(&mut self, s: &next::Stmt) -> Option<((String, next::Expr), bool)> {
+        if let Some(named) = place_binding(s) {
+            return Some((named, false));
+        }
+        let (n, value) = read_binding(s)?;
+        let at = self.at(&value);
+        let v = match self.b.env.place.typed.take_if(|(t, _)| *t == at) {
+            Some((_, v)) => v,
+            None => {
+                let call = super::index::unparen(value.clone());
+                let mode = super::Mode {
+                    held_read: Some(self.at(&call)),
+                    ..self.b.mode
+                };
+                self.with_mode(mode, |cx| cx.expr_for(&value, None))
+            }
+        };
+        let held = self.is_lender(&v) && !self.is_error(&v.ty);
+        self.b.env.place.typed = Some((at, v));
+        held.then_some(((n, value), true))
+    }
+    /// The right side `place_of` checked at `at`, if it did.
+    pub(super) fn typed_at(&mut self, at: Span) -> Option<TExpr> {
+        (self.b.env.place.typed.take_if(|(t, _)| *t == at)).map(|(_, v)| v)
+    }
+    /// Whether the root of `place` reads a place a `lends mut` call lends (`let x = c.at(i)`).
+    pub(super) fn reads_lent(&self, place: &TExpr) -> bool {
+        let mut root = place;
+        while let TK::Field(b, _) | TK::Unwrapped(b) | TK::Slot(b, _) = &root.kind {
+            root = b;
+        }
+        matches!(&root.kind, TK::Var(v) if self.b.env.place.reads.contains(v))
+    }
     /// `inside`, the statements after `let p = mut a[i]` through `p`'s last use, run while
     /// `a`'s `IndexedMut` lends cell `i`, with `p` naming that cell (R05.3.4); after
     /// `let p = mut c.at(i)`, while the `lends mut` call lends its place (R05.3.7).
@@ -235,6 +353,7 @@ impl Infer<'_> {
         (n, place): (String, next::Expr),
         at: Span,
         lent: Vec<(Option<ItemId>, SyntaxNode)>,
+        read: bool,
         inside: InPlace<'_>,
         out: &mut Vec<TStmt>,
     ) {
@@ -265,6 +384,10 @@ impl Infer<'_> {
             // Diagnostics about the cell name `p`, not the lowering's temporary.
             if let Some(row) = this.row_mut(v) {
                 row.name = n.clone();
+                row.fixed |= read;
+            }
+            if read {
+                this.b.env.place.reads.push(v);
             }
             if let Some(t) = &binder {
                 this.binds(v, t);
@@ -274,6 +397,7 @@ impl Infer<'_> {
             }
             inside(this, body);
         });
+        let key = self.at(&place);
         match super::index::unparen(place) {
             next::Expr::Index(ix) => {
                 let Ok((root, keys)) = self.hoist_indices(&ix, out) else {
@@ -283,7 +407,8 @@ impl Infer<'_> {
                 self.through_cell(root, keys, at, out, named);
             }
             call => {
-                let Ok(root) = self.lender_root(&call) else {
+                let typed = self.typed_at(key);
+                let Some(root) = typed.or_else(|| self.lender_root(&call).ok()) else {
                     return;
                 };
                 self.b.env.place.bound = true;
@@ -364,7 +489,7 @@ impl Infer<'_> {
         s: &next::Stmt,
         lent: &[next::BlockEntry],
         later: &[next::BlockEntry],
-        named: (String, next::Expr),
+        (named, read): ((String, next::Expr), bool),
         out: &mut Vec<TStmt>,
     ) {
         let rest = lent.to_vec();
@@ -389,7 +514,7 @@ impl Infer<'_> {
             body.push(TStmt::Expr(v));
         });
         let lent = lent.iter().map(|e| (None, e.syntax().clone())).collect();
-        self.place_rest(named, span, lent, inside, out);
+        self.place_rest(named, span, lent, read, inside, out);
         let outer = std::mem::replace(&mut self.b.env.place.handing, held);
         self.declare_handed(outer, decl_at, span, out);
     }

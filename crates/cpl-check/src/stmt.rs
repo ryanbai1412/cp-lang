@@ -7,7 +7,7 @@ mod ctx_frames;
 mod reads_two_ways;
 mod value_case;
 
-use super::place::{held_items, place_binding, place_last, InPlace};
+use super::place::place_last;
 use super::*;
 use cpl_base::unbuilt::Unbuilt;
 use cpl_syntax::grammar::{BuiltinContext, Decorator};
@@ -364,8 +364,8 @@ impl<'a> Infer<'a> {
             // `a`'s `IndexedMut` lends it, `p` that cell (R05.3.4). A block value the lend would
             // hold is refused below with the bare `mut`.
             let unit = want.is_none_or(|w| self.shallow(w.ty) == Ty::Unit);
-            let named = place_binding(s)
-                .map(|n| (place_last(&n.0, &entries[i + 1..]), n))
+            let named = (self.place_of(s))
+                .map(|n| (place_last(&n.0 .0, &entries[i + 1..]), n))
                 .filter(|(held, _)| unit || i + 1 + held < entries.len());
             if let Some((held, named)) = named {
                 let (lent, later) = entries[i + 1..].split_at(held);
@@ -448,32 +448,6 @@ impl<'a> Infer<'a> {
         let clash = self.clash_in(t);
         let ty = self.show(t);
         self.report(at, Unbuilt::LetElse { ty }, clash)
-    }
-    /// Top-level items, each from its own item, with what a `let p = mut a[i]` among them
-    /// holds run inside its lend.
-    pub(super) fn items_placed(&mut self, items: &[(ItemId, next::Item)], out: &mut Vec<TStmt>) {
-        let mut k = 0;
-        while let Some((off, s)) = items.get(k) {
-            self.b.item = off.clone();
-            out.push(TStmt::Item(off.clone()));
-            k += 1;
-            let Some(named) = s.stmt().as_ref().and_then(place_binding) else {
-                self.top_item(s, None, out);
-                continue;
-            };
-            let rest: Vec<next::Item> = items[k..].iter().map(|(_, s)| s.clone()).collect();
-            let held = place_last(&named.0, &rest);
-            let inner = items[k..k + held].to_vec();
-            let at = self.at(s);
-            // The held items stay top-level items: their `let`s fill their own top values.
-            let inside: InPlace<'_> = Box::new(move |this, body| {
-                let depth = std::mem::replace(&mut this.b.env.top_depth, this.b.env.scopes.len());
-                this.items_placed(&inner, body);
-                this.b.env.top_depth = depth;
-            });
-            self.place_rest(named, at, held_items(&items[k..k + held]), inside, out);
-            k += held;
-        }
     }
     /// A condition, in a scope of its own that holds the names its `let`s bind: the caller
     /// checks what the condition guards, then pops the scope.
@@ -905,6 +879,7 @@ impl<'a> Infer<'a> {
             let own = |at: &cpl_base::ids::NodeRef| at.item == item && (lo..=hi).contains(&at.node);
             self.commit_where(run, |at| i == 0 || own(at));
         }
+        self.b.env.place.typed = None;
     }
     /// One name or pattern of `let_stmt`'s, bound to its own run of the value.
     fn let_one(
@@ -1003,7 +978,8 @@ impl<'a> Infer<'a> {
             self.b.nest.recur = Some(n.to_string());
         }
         let cell = (cell.as_ref().zip(want)).map(|(c, w)| Want::new(c, w.why));
-        let v = self.expr_for(init, cell.or(want));
+        let typed = self.typed_at(self.at(init));
+        let v = typed.unwrap_or_else(|| self.expr_for(init, cell.or(want)));
         self.mark_owned(&v, declared);
         self.b.nest.recur = None;
         // `var a: [V]Int = 0` fills every slot: it is `Array.filled(0)`.

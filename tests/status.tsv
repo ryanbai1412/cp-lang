@@ -4647,6 +4647,16 @@ core-05/let-field-then-conditional-reassign.cp	run	engine	pass
 core-05/let-field-then-conditional-reassign.cp	run	interp	unbuilt	a `// copies:` count: ownership reports none
 core-05/let-heap-element-lends-no-copy.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 core-05/let-of-a-lend-keeps-its-value-when-the-source-changes.cp	check	next	unbuilt	check: program:15:1: slice: `at` yields or lends, and is used other than in a `for` or as the target of an assignment
+core-05/let-of-a-lends-mut-place-cannot-write-it.cp	check	next	pass	E0403: `n` reads the place a `lends mut` call lends, so it cannot be lent `mut`; bind it with `let n = mut ...` to write the place
+core-05/let-of-a-lends-mut-place-freezes-its-source.cp	check	next	pass	E0602: `c` is written here, but `n` borrows it and is used after; use `n` first or write a `.clone()` = help: to give `n` what `c` holds and leave `c` empty, ma
+core-05/let-of-a-lends-mut-place-in-a-fn-reads-it.cp	check	next	pass	
+core-05/let-of-a-lends-mut-place-in-a-fn-reads-it.cp	run	canonical	pass	
+core-05/let-of-a-lends-mut-place-in-a-fn-reads-it.cp	run	engine	pass	
+core-05/let-of-a-lends-mut-place-in-a-fn-reads-it.cp	run	interp	pass	
+core-05/let-of-a-lends-mut-place-reads-it-in-place.cp	check	next	pass	
+core-05/let-of-a-lends-mut-place-reads-it-in-place.cp	run	canonical	pass	
+core-05/let-of-a-lends-mut-place-reads-it-in-place.cp	run	engine	pass	
+core-05/let-of-a-lends-mut-place-reads-it-in-place.cp	run	interp	pass	
 core-05/let-receiver-builtin-mutator-rejects.cp	check	next	pass	E0403: `a` is bound by `let`, so it cannot be lent `mut`; declare it with `var`
 core-05/list-read-as-a-read-only-array-param-lends.cp	check	next	pass	
 core-05/list-read-as-a-read-only-array-param-lends.cp	run	canonical	pass	

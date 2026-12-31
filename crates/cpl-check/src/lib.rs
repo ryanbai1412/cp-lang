@@ -510,6 +510,8 @@ struct Mode {
     kept: Option<VarRef>,
     /// A statement's right side that is a bare `?` try, by its span: it is checked as an extent.
     rhs_extent: Option<Span>,
+    /// `let x = c.at(i)`'s right side, by span: a storage place its lender lends is held, not read.
+    held_read: Option<Span>,
     /// Set while checking `a[i]` of `a[i][j]`: the whole index's span and `j`'s (R01.8.5).
     indexed_again: Option<(Span, Span)>,
     /// Where a bare name is being set by `x = v`, while its target is checked.
@@ -1106,16 +1108,13 @@ impl<'a> Checker<'a> {
                 cx.leaves_from_parts(st.syntax());
             }
             into.push(TStmt::Item(off.clone()));
-            if let Some((p, _)) = s.stmt().as_ref().and_then(place::place_binding) {
+            if let Some(((p, _), _)) = s.stmt().and_then(|s| cx.place_of(&s)) {
                 let items: Vec<(ItemId, next::Item)> = (main[k..].iter().zip(&lifted[k..]))
                     .filter(|(_, l)| l.is_none())
                     .map(|(x, _)| x.clone())
                     .collect();
-                let rest: Vec<next::Item> = items[1..].iter().map(|(_, s)| s.clone()).collect();
-                let held = place::place_last(&p, &rest);
-                placed = held;
                 into.pop();
-                cx.items_placed(&items[..=held], into);
+                placed = cx.items_through(&p, &items, into);
                 continue;
             }
             cx.top_item(s, None, into);

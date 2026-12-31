@@ -165,8 +165,11 @@ impl Infer<'_> {
         let Some(elem) = elem else {
             return Self::error_said(span, self.unsaid(span));
         };
-        // A place that holds storage is read as a lend held through the binding's last use,
-        // which is not built: only a scalar is read into a temporary, so nothing is copied.
+        // A place that holds storage is read as a lend held through the binding's last use
+        // (`place_of`): only a scalar is read into a temporary, so nothing is copied.
+        if !scalar(&elem) && self.b.mode.held_read == Some(span) {
+            return super::expr::block(pre, call);
+        }
         if !scalar(&elem) {
             let TK::Call { f, .. } = &call.kind else {
                 return Self::error_said(span, self.unsaid(span));
@@ -263,7 +266,7 @@ pub(super) fn lent_index(a: &super::call::CallArg) -> Option<(next::Expr, bool, 
 }
 
 /// Whether `t` is a scalar: a number, `Bool`, `Char` or `()`, which holds no storage.
-fn scalar(t: &Ty) -> bool {
+pub(super) fn scalar(t: &Ty) -> bool {
     matches!(
         t,
         Ty::Int
