@@ -157,7 +157,7 @@ jobs:
           node-version: "24"
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile && pnpm --dir web exec playwright install --with-deps chromium
+      - run: pnpm install --frozen-lockfile && pnpm --dir web exec playwright install --with-deps --only-shell chromium
       - uses: actions/download-artifact@v4
         with:
           name: site

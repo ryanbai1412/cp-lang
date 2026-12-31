@@ -43,11 +43,11 @@ runs:
     # rust-cache retains dependencies. Reuse unchanged local libraries too,
     # keyed by rustc's inputs, across the partitioned Linux test builds.
     - uses: mozilla-actions/sccache-action@v0.0.9
-      if: inputs.shared-key == 'ci-test' && github.workflow == 'ci'
+      if: inputs.shared-key == 'ci-test'
       with:
         version: v0.12.0
     - name: Reuse compiled libraries
-      if: inputs.shared-key == 'ci-test' && github.workflow == 'ci'
+      if: inputs.shared-key == 'ci-test'
       shell: bash
       run: |
         echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
