@@ -8,6 +8,7 @@ export type * from '../../crates/cpl-wasm/js/cpl';
 type Shim = {
   spawnLanguage(): LanguageWorker;
   run(source: string, stdin?: string, limits?: Limits): { result: Promise<RunResult>; cancel(): void };
+  warm?(): void;
 };
 
 type State = 'idle' | 'loading' | 'ready' | 'failed';
@@ -36,9 +37,11 @@ function loadShim(): Promise<Shim> {
   return shim;
 }
 
-/** A language worker; lsp.ts owns the one the page talks to. */
+/** A language worker; lsp.ts owns the one the page talks to. The run worker warms beside it. */
 export async function spawnLanguage(): Promise<LanguageWorker> {
-  return (await loadShim()).spawnLanguage();
+  const s = await loadShim();
+  s.warm?.();
+  return s.spawnLanguage();
 }
 
 /** How long a run may take in the browser before it is stopped as a timeout (web.md 4). */

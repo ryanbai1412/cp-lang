@@ -68,4 +68,6 @@ export type RunResult =
 
 export declare function run(source: string, stdin?: string, limits?: Limits): { result: Promise<RunResult>; cancel(): void };
 
+export declare function warm(): void;
+export declare function runner(wasm?: URL | ArrayBuffer | ArrayBufferView | WebAssembly.Module): Promise<(source: string, stdin?: string, limits?: Limits) => Promise<RunResult>>;
 export declare function runHere(source: string, stdin?: string, limits?: Limits, wasm?: URL | ArrayBuffer | ArrayBufferView | WebAssembly.Module): Promise<RunResult>;

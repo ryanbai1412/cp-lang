@@ -70,9 +70,11 @@ Budgets: requirements `editor.keystroke-latency`, `editor.hover-latency`,
   merges queued `Apply` jobs; the worker does not coalesce, having no `LineIndex`), then
   `tick` while the inbox is empty and `idle()` is false. So cancellation and supersession act
   between ticks.
-- **Run worker**: a second worker with its own instance, created per `cpl/run` (or reused
-  when idle). The language worker never runs programs; diagnostics stay live during a run.
-  Cancel: `terminate()` the run worker (always correct, a fresh one is created on demand).
+- **Run worker**: a second worker with its own instance, kept between runs and serving them
+  one at a time, each as the next version of one document: a fresh instance checks std again
+  (about 2 s), a kept one runs in milliseconds. It starts warming beside the language worker.
+  The language worker never runs programs; diagnostics stay live during a run.
+  Cancel: `terminate()` the run worker; a fresh one starts warming at once.
   The page sends it `didOpen` with the source and then `cpl/run` with the input; it has its
   own `Server` and builds itself (59 ms for 183 lines); `features/run.md` §2's wasm row is
   this worker.

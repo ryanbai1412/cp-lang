@@ -67,12 +67,22 @@ for (const stdin of ['21\n', '4\n']) {
   const ran = await cpl.run(doubled, stdin).result;
   assert.equal(ran.stdout, String(2 * parseInt(stdin)) + '\n');
 }
-assert.deepEqual([page.compiles, page.workers, page.workerCompiles], [1, 2, 0], 'two runs, one compile on the page');
+assert.deepEqual([page.compiles, page.workers, page.workerCompiles], [1, 1, 0], 'two runs, one compile on the page, one worker kept');
 
 const cancelled = cpl.run(doubled, '1\n');
 cancelled.cancel();
 await assert.rejects(cancelled.result, { kind: 'cancelled' });
-assert.equal(page.workers, 2, 'a run cancelled before it started starts no worker');
+assert.equal(page.workers, 1, 'a run cancelled before it started starts no worker');
+
+// Runs queue on the kept worker; cancelling the one running ends its worker, and the next run
+// is served by a fresh one that warmed meanwhile.
+const forever = cpl.run('var i = 0\nwhile true:\n    i += 1\n');
+const after = cpl.run(doubled, '5\n');
+await new Promise((r) => setTimeout(r, 200));
+forever.cancel();
+await assert.rejects(forever.result, { kind: 'cancelled' });
+assert.equal((await after.result).stdout, '10\n');
+assert.equal(page.workers, 2, 'a cancelled run gets a fresh worker');
 
 /** A language worker from `lib`'s cpl.js, with a way to wait for what it sends. */
 function language(lib) {
@@ -127,3 +137,5 @@ try {
   rmSync(dir, { recursive: true, force: true });
 }
 console.log(`workers: ok (${page.workers} workers, cpl.wasm compiled once per page)`);
+// The kept run worker would hold the process open.
+process.exit(0);

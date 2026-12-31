@@ -156,54 +156,113 @@ export function spawnLanguage() {
   };
 }
 
+// The run worker, kept between runs so its server has std checked already (web.md 3): a run
+// on a fresh instance checks std again, seconds where a warm one takes milliseconds.
+let kept = null;
+let queue = Promise.resolve();
+
+function runWorker() {
+  if (kept) return kept;
+  const r = { worker: new Worker(WORKER, { type: "module" }), settle: null };
+  r.worker.onmessage = ({ data }) => r.settle?.(data);
+  r.worker.onerror = (e) => r.settle?.({ error: e.message, kind: "load" });
+  return (kept = r);
+}
+
+function drop(r) {
+  r.worker.terminate();
+  if (kept === r) kept = null;
+}
+
+/** Starts the run worker and has it check std, so the first run is as quick as the next. */
+export function warm() {
+  compiledWasm().then(
+    (wasm) => kept ?? runWorker().worker.postMessage({ warm: true, wasm }),
+    () => {},
+  );
+}
+
 /**
- * Builds and runs `source` on `stdin` in a worker of its own (web.md 3): the `cpl/run`
- * result (lsp.md 9). The worker instantiates the page's compiled cpl.wasm, so only the first
- * run pays for compiling it. `cancel()` terminates the worker and rejects with kind "cancelled".
+ * Builds and runs `source` on `stdin` on the run worker (web.md 3), one run at a time: the
+ * `cpl/run` result (lsp.md 9). The worker instantiates the page's compiled cpl.wasm and keeps
+ * its server, so only the first run pays for compiling cpl.wasm and checking std. `cancel()`
+ * terminates the worker, starts a fresh one warming, and rejects with kind "cancelled".
  */
 export function run(source, stdin = "", limits = {}) {
-  let worker = null;
-  let cancelled = false;
   let cancel;
   const result = new Promise((resolve, reject) => {
-    const stop = (e) => {
-      worker?.terminate();
-      reject(e);
-    };
+    let state = "queued";
+    let r = null;
+    let done = () => {};
     cancel = () => {
-      cancelled = true;
-      stop(new CplError("cancelled", "cpl: the run was cancelled"));
+      if (state === "over") return;
+      if (state === "running") {
+        drop(r);
+        warm();
+        done();
+      }
+      state = "over";
+      reject(new CplError("cancelled", "cpl: the run was cancelled"));
     };
-    compiledWasm().then((wasm) => {
-      if (cancelled) return;
-      worker = new Worker(WORKER, { type: "module" });
-      worker.onmessage = ({ data }) => {
-        worker.terminate();
-        if (data.ran) resolve(data.ran);
-        else reject(new CplError(data.kind ?? "panic", data.error));
-      };
-      worker.onerror = (e) => stop(new CplError("load", e.message));
-      worker.postMessage({ run: { source, stdin, limits }, wasm });
-    }, stop);
+    const turn = async () => {
+      if (state !== "queued") return;
+      let wasm;
+      try {
+        wasm = await compiledWasm();
+      } catch (e) {
+        state = "over";
+        return reject(e);
+      }
+      if (state !== "queued") return;
+      state = "running";
+      r = runWorker();
+      await new Promise((settled) => {
+        done = settled;
+        r.settle = (data) => {
+          r.settle = null;
+          settled();
+          if (state !== "running") return;
+          state = "over";
+          if (data.ran) return resolve(data.ran);
+          drop(r);
+          reject(new CplError(data.kind ?? "panic", data.error));
+        };
+        r.worker.postMessage({ run: { source, stdin, limits }, wasm });
+      });
+    };
+    queue = queue.then(turn);
   });
   return { result, cancel };
 }
 
-/** The `cpl/run` of `source` on a server of its own, on the calling thread. */
-export async function runHere(source, stdin = "", limits = {}, wasm = WASM) {
+/**
+ * A server on the calling thread kept for runs: each call builds and runs `source` on `stdin`
+ * as the next version of one document, and answers the `cpl/run` result.
+ */
+export async function runner(wasm = WASM) {
   const lang = await load(wasm);
   const uri = "untitled:run.cp";
+  let version = 0;
   lang.allowRuns();
   lang.handle({ jsonrpc: "2.0", id: 0, method: "initialize", params: {} });
   lang.handle({ jsonrpc: "2.0", method: "initialized", params: {} });
-  lang.handle({
-    jsonrpc: "2.0",
-    method: "textDocument/didOpen",
-    params: { textDocument: { uri, languageId: "cpl", version: 1, text: source } },
-  });
-  lang.handle({ jsonrpc: "2.0", id: 1, method: "cpl/run", params: { textDocument: { uri }, stdin, limits } });
-  for (;;) {
-    for (const m of lang.tick()) if (m.id === 1) return m.result ?? Promise.reject(new CplError("panic", m.error.message));
-    if (lang.idle()) throw new CplError("panic", "cpl: the run was never answered");
-  }
+  return async (source, stdin = "", limits = {}) => {
+    const id = ++version;
+    const textDocument = { uri, languageId: "cpl", version, text: source };
+    lang.handle(
+      id === 1
+        ? { jsonrpc: "2.0", method: "textDocument/didOpen", params: { textDocument } }
+        : { jsonrpc: "2.0", method: "textDocument/didChange", params: { textDocument: { uri, version }, contentChanges: [{ text: source }] } },
+    );
+    lang.handle({ jsonrpc: "2.0", id, method: "cpl/run", params: { textDocument: { uri }, stdin, limits } });
+    for (;;) {
+      for (const m of lang.tick()) if (m.id === id) return m.result ?? Promise.reject(new CplError("panic", m.error.message));
+      if (lang.idle()) throw new CplError("panic", "cpl: the run was never answered");
+    }
+  };
+}
+
+/** The `cpl/run` of `source` on a server of its own, on the calling thread. */
+export async function runHere(source, stdin = "", limits = {}, wasm = WASM) {
+  return (await runner(wasm))(source, stdin, limits);
 }

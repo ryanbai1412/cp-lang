@@ -19,7 +19,7 @@ vi.mock('../../crates/cpl-wasm/js/cpl.js', () => ({
         });
     });
   },
-  runHere: vi.fn(),
+  runner: vi.fn(),
 }));
 
 const turn = () => new Promise((r) => setTimeout(r, 0));
