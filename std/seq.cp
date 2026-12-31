@@ -1995,7 +1995,7 @@ impl Show for Entry<K, T: Show>:
 
 /// A `Seq` whose elements carry keys: `s.items` walks `(key, x)`, and keys survive `filter`
 /// (R07.3.2).
-pub trait Keyed<D, T>: Seq<T>:
+pub trait Keyed<D, T>: Seq<T, Entry<D, T>>:
     /// Walks `(key, x)` in walk order.
     fn items(self) -> yields lends(self) (D, T)
 

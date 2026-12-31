@@ -517,6 +517,7 @@ impl Infer<'_> {
             let mut have = self.bound_traits(*i).into_iter().filter(|h| h.tr == r.tr);
             let mut fitting = self.stated(*i, r);
             fitting.dedup();
+            self.one_bound(r.tr, &mut fitting);
             if fitting.len() > 1 {
                 // Two stated bounds fit: wait while the bound's own arguments are open, then
                 // it is ambiguous, never the first one written.

@@ -6210,6 +6210,11 @@ core-07/indexed-param-keeps-view-keys.cp	run	cpp	pass
 core-07/indexed-param-keeps-view-keys.cp	run	engine	pass	
 core-07/indexed-param-keeps-view-keys.cp	run	interp	pass	
 core-07/indexed-param-read-as-array.cp	check	next	pass	E0302: expected `[V]Int`, found `Mapped<[V]Int, Int, Int>`
+core-07/indexed-param-search-answers-entry.cp	check	next	pass	
+core-07/indexed-param-search-answers-entry.cp	run	canonical	pass	
+core-07/indexed-param-search-answers-entry.cp	run	cpp	pass	
+core-07/indexed-param-search-answers-entry.cp	run	engine	pass	
+core-07/indexed-param-search-answers-entry.cp	run	interp	pass	
 core-07/indexed-param-takes-views.cp	check	next	pass	
 core-07/indexed-param-takes-views.cp	run	canonical	pass	
 core-07/indexed-param-takes-views.cp	run	cpp	pass	

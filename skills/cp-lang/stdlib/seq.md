@@ -43,7 +43,7 @@ A sequence: `for x in s` walks it in order, and each `for` runs it from the star
 
 An element a search found in a keyed sequence, with its key there (R07.9.7).
 
-## `trait Keyed<D, T>: Seq<T>`
+## `trait Keyed<D, T>: Seq<T, Entry<D, T>>`
 
 A `Seq` whose elements carry keys: `s.items` walks `(key, x)`, and keys survive `filter` (R07.3.2).
 

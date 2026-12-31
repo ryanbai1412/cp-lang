@@ -1149,6 +1149,7 @@ core-07/in-place-verbs.cp	79	4	79
 core-07/indexed-builtins.cp	46	3	46
 core-07/indexed-param-fn-value.cp	51	2	51
 core-07/indexed-param-keeps-view-keys.cp	105	4	105
+core-07/indexed-param-search-answers-entry.cp	78	3	78
 core-07/indexed-param-takes-views.cp	62	3	62
 core-07/indexed-views.cp	47	3	47
 core-07/items-keep-keys.cp	44	2	44
@@ -3360,7 +3361,7 @@ std-models/seq-mutate.cp	198	6	198
 std-models/seq-perm.cp	253	9	253
 std-models/seq-reduce.cp	359	10	359
 std-models/seq-sorted-lookup.cp	149	8	149
-std-models/seq-sorted.cp	564	16	564
+std-models/seq-sorted.cp	563	16	563
 std-models/seq-stack.cp	683	21	683
 std-models/seq-unzip.cp	96	3	96
 std-models/seq-views.cp	222	14	222
@@ -3659,7 +3660,7 @@ std-seq/perm-pow-zero-is-identity.cp	84	4	84
 std-seq/perm-rank-partition-and-inverse.cp	223	12	223
 std-seq/perm-read-repeat-traps.cp	85	2	85
 std-seq/permutations-lcs-radix-outermost.cp	195	8	195
-std-seq/pop-merge-partition-majority-bodies.cp	183	6	183
+std-seq/pop-merge-partition-majority-bodies.cp	182	6	182
 std-seq/pop-while-all.cp	41	2	41
 std-seq/positional-rev-and-domain-zip.cp	87	4	87
 std-seq/prelude-find-resolves-to-seq.cp	71	2	71
@@ -4414,7 +4415,7 @@ traits/Positional/Array--nth.cp	38	2	38
 traits/Positional/Col--nth.cp	63	3	63
 traits/Positional/Deque--nth.cp	42	2	42
 traits/Positional/GridRows--nth.cp	65	3	65
-traits/Positional/Items--nth.cp	42	2	42
+traits/Positional/Items--nth.cp	43	2	43
 traits/Positional/List--nth.cp	33	2	33
 traits/Positional/Mapped--nth.cp	36	2	36
 traits/Positional/Perm--nth.cp	52	2	52
