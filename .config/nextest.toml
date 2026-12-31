@@ -26,15 +26,12 @@ junit = { path = "junit.xml" }
 filter = 'binary_id(cpl-cases-bin::programs) & test(=every_case_has_its_recorded_status)'
 slow-timeout = { period = "60s", terminate-after = 12 }
 
-# Every case's diagnostics checked through the editor, one session per case: 345-496 s on a
-# dev VM across 12 land runs on 12-30, past the 5-min cap once land ran it in the gate profile. Its time comes from cold debug checks of std (dev-loop frictions 1b).
-# diag_spans spreads the corpus over every core, checking each case in the editor and running
-# it as sessions (once session_agree, merged so each case compiles once: 164 s alone against
-# 133 s + 97 s, 12-31). Beside 8 other tests the two took 323 s and 356 s of a 617 s land, so
-# it runs alone, first, and the rest share the cores after.
+# Every case's diagnostics checked through the editor and run as sessions (once session_agree,
+# merged so each case compiles once). Whole, it took 204 s of land alone and 345-496 s beside
+# other tests, past the 5-min cap. It is dealt to 4 tests, each on every core and run alone
+# first: dealt to 4 tests of 2 cores beside the rest of land, they took 283-300 s (12-31).
 [[profile.gate.overrides]]
-filter = 'binary_id(cpl-cases-bin::diag_spans)'
-slow-timeout = { period = "60s", terminate-after = 10 }
+filter = 'binary_id(cpl-cases-bin::diag_spans) & test(/^every_case_holds_in_the_editor_/)'
 threads-required = "num-test-threads"
 priority = 100
 

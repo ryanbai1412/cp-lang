@@ -13,16 +13,21 @@
 //! On every case the compiler builds, a session ends as the one-shot run does (check
 //! case.session-agree, `session/mod.rs`): checked here so each case is compiled once for both.
 //!
-//! CI deals the cases to the conformance run's shards (`CPL_NEXT_SHARD`); `CPL_NEXT_ONLY`
-//! narrows them for a quick local loop.
+//! The corpus is dealt to `PARTS` tests, each on every core, so none needs more than the
+//! gate's 5 min. CI first deals the cases to the
+//! conformance run's shards (`CPL_NEXT_SHARD`); `CPL_NEXT_ONLY` narrows them for a quick
+//! local loop.
 
 use cpl_api::{Change, Depth, Diagnostic, FileId, Snapshot, Workspace};
 use cpl_cases::run::all_cases;
-use cpl_cases::shard::{picker, shard_spec};
+use cpl_cases::shard::{hashed, picker, shard_spec};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 mod session;
+
+/// The tests the corpus is dealt to.
+const PARTS: u64 = 4;
 
 /// How many cases built and ran as sessions.
 static BUILT: AtomicUsize = AtomicUsize::new(0);
@@ -57,10 +62,29 @@ fn answers(snapshot: &Snapshot, file: &FileId) -> (Vec<Diagnostic>, Vec<String>)
 
 /// The properties every case holds in the editor, judged in one pass over the corpus: each
 /// case is checked once for all of them, not once per property (a pass is about 6 min of
-/// checking locally). A failure names its property.
+/// checking locally). A failure names its property. Each test judges one of `PARTS` parts.
 #[test]
-fn every_case_holds_in_the_editor() {
-    let ([said, rejected, reads], failures) = over_cases(|snapshot, file| {
+fn every_case_holds_in_the_editor_1() {
+    holds_in_the_editor(1);
+}
+
+#[test]
+fn every_case_holds_in_the_editor_2() {
+    holds_in_the_editor(2);
+}
+
+#[test]
+fn every_case_holds_in_the_editor_3() {
+    holds_in_the_editor(3);
+}
+
+#[test]
+fn every_case_holds_in_the_editor_4() {
+    holds_in_the_editor(4);
+}
+
+fn holds_in_the_editor(part: u64) {
+    let ([said, rejected, reads], failures) = over_cases(part, |snapshot, file| {
         let f = snapshot.file(file).expect("the file is in the workspace");
         let mut failures = Vec::new();
         let (full, bad) = answers(snapshot, file);
@@ -178,22 +202,26 @@ fn scope_reads(f: &cpl_api::FileApi<'_>) -> (usize, Vec<String>) {
     (meets.len(), differ)
 }
 
-/// `judge` of each case in this shard (`CPL_NEXT_ONLY` narrows them), on as many threads as
-/// the machine has: the sum of its counts, and its failures by case.
+/// `judge` of each case in `part` of this shard (`CPL_NEXT_ONLY` narrows them), on as many
+/// threads as the machine has: the sum of its counts, and its failures by case. Without a
+/// shard the parts are dealt by recorded cost; within one, by a hash of the case.
 fn over_cases<const N: usize>(
+    part: u64,
     judge: impl Fn(&Snapshot, &FileId) -> ([usize; N], Vec<String>) + Sync,
 ) -> ([usize; N], Vec<String>) {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
     let root = here.parent().and_then(Path::parent).unwrap();
     let only = cpl_env::NEXT_ONLY.text();
-    let mine = picker(root, cpl_env::NEXT_SHARD.text().map(|s| shard_spec(&s))).unwrap();
+    let shard = cpl_env::NEXT_SHARD.text().map(|s| shard_spec(&s));
+    let mine = picker(root, shard.or(Some((part, PARTS)))).unwrap();
+    let ours = |id: &str| shard.is_none() || hashed(id, PARTS) == part;
     let cases: Vec<(String, PathBuf)> = all_cases(root)
         .into_iter()
         .filter(|(id, _)| {
             only.as_ref()
                 .is_none_or(|o| o.split(',').any(|p| id.contains(p)))
         })
-        .filter(|(id, _)| mine(id))
+        .filter(|(id, _)| mine(id) && ours(id))
         .collect();
     if cases.is_empty() {
         return ([1; N], Vec::new());

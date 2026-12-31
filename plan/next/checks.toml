@@ -655,7 +655,7 @@ oracle = "Session::run equals the one-shot run on every case, for interp and eng
 # is compared over its first 2^18 steps, where 96% of the cases' runs end.
 built = true
 run = "cargo nextest run --profile gate -p cpl-cases-bin --test diag_spans"
-tests = "every_case_holds_in_the_editor"
+tests = "every_case_holds_in_the_editor_1, every_case_holds_in_the_editor_2, every_case_holds_in_the_editor_3, every_case_holds_in_the_editor_4"
 step = "p1.7a"
 
 [[check]]
@@ -1375,7 +1375,7 @@ oracle = "for every check case, Full diagnostics of the root equal the front-hal
 # Every case the editor rejects, dealt to the conformance shards.
 built = true
 run = "cargo nextest run --profile gate -p cpl-cases-bin --test diag_spans"
-tests = "every_case_holds_in_the_editor"
+tests = "every_case_holds_in_the_editor_1, every_case_holds_in_the_editor_2, every_case_holds_in_the_editor_3, every_case_holds_in_the_editor_4"
 
 [[check]]
 id = "api.diag-spans-in-file"
@@ -1386,7 +1386,7 @@ oracle = "every diagnostic span lies in its file, on char boundaries, over all c
 # program whose library has a syntax error; tests/recovery_mutants.rs keeps mutants' in theirs.
 built = true
 run = "cargo nextest run --profile gate -p cpl-cases-bin --test diag_spans"
-tests = "every_case_holds_in_the_editor, a_librarys_errors_lie_in_the_file_they_are_about"
+tests = "every_case_holds_in_the_editor_1, every_case_holds_in_the_editor_2, every_case_holds_in_the_editor_3, every_case_holds_in_the_editor_4, a_librarys_errors_lie_in_the_file_they_are_about"
 
 [[check]]
 id = "api.fmt-same-as-cli"
@@ -1790,7 +1790,7 @@ oracle = "no inference variable is open after a body's close on any case"
 # cpl-cases-bin diag_spans fails on that error in any case.
 built = true
 run = "cargo nextest run --profile gate -p cpl-cases-bin"
-tests = "every_case_holds_in_the_editor"
+tests = "every_case_holds_in_the_editor_1, every_case_holds_in_the_editor_2, every_case_holds_in_the_editor_3, every_case_holds_in_the_editor_4"
 
 [[check]]
 id = "check.error-pending"
