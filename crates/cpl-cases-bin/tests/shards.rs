@@ -110,10 +110,8 @@ fn ci_runs_the_shards_the_deal_is_for() {
         .expect("conformance.yml's conform matrix");
     let want: Vec<String> = (1..=n).map(|i| format!("\"{i}/{n}\"")).collect();
     assert_eq!(format!("[\"{matrix}"), format!("[{}]", want.join(", ")));
-    assert!(
-        ci.contains(&format!("matrix.shard == '1/{n}'")),
-        "conformance.yml saves the cache from another shard than 1/{n}"
-    );
+    assert!(ci.contains("cargo nextest archive -p cpl-cases-bin --test programs"));
+    assert!(ci.contains("cargo xtask tests --ci cases --archive-file programs.tar.zst"));
     let doc = read(&root, "handbook/process/landing-and-ci.md");
     for said in [
         format!("CPL_NEXT_SHARD=3/{n} "),

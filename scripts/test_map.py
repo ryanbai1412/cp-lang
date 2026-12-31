@@ -187,9 +187,15 @@ def audit(groups, parts):
             sys.exit(f"empty, duplicated or missing cases in {sample}: {set(ids) - cases.keys()}")
 
 
-def run_group(groups, group, part):
-    cmd = ["cargo", "nextest", "run", "--profile", "gate", "--no-fail-fast",
-           *selection(group, groups[group])]
+def run_group(groups, group, part, archive=None):
+    cmd = ["cargo", "nextest", "run", "--profile", "gate", "--no-fail-fast"]
+    if archive:
+        # The case runner locates cpl-harness at Cargo's compile-time path.
+        # Restore the archive at the same path on this fresh runner.
+        cmd += ["--archive-file", archive, "--extract-to", ".", "--extract-overwrite",
+                "-E", groups[group]]
+    else:
+        cmd += selection(group, groups[group])
     if part:
         cmd += ["--partition", "hash:" + part]
     report = Path("target/nextest/gate/junit.xml")
@@ -257,12 +263,15 @@ def main():
     mode.add_argument("--ci")
     mode.add_argument("--matrix", action="store_true")
     parser.add_argument("--part")
+    parser.add_argument("--archive-file", help="reuse the programs build on a fresh conformance runner")
     parser.add_argument("--group", help="restrict --ci main to one matrix group")
     parser.add_argument("--reached", action="append", default=[], help=argparse.SUPPRESS)
     parser.add_argument("--changed", action="append", default=[], help=argparse.SUPPRESS)
     parser.add_argument("--affected", action="append", default=[], help=argparse.SUPPRESS)
     parser.add_argument("query", nargs="?", default="")
     args = parser.parse_args()
+    if args.archive_file and args.ci != "cases":
+        parser.error("--archive-file requires --ci cases")
     registry = tomllib.loads(Path("tests/suites.toml").read_text())
     groups = selectors(registry["rust"])
     if args.matrix:
@@ -282,7 +291,7 @@ def main():
             if args.ci != "main" or args.group not in selected:
                 parser.error("--group requires a main CI group")
             selected = [args.group]
-        codes = [run_group(groups, g, args.part) for g in selected]
+        codes = [run_group(groups, g, args.part, args.archive_file) for g in selected]
         sys.exit(int(any(codes)))
     tests = (test for test in inventory(registry)
              if args.query.lower() in f"{test.name} {test.path} {test.schedule} {test.suite}".lower())

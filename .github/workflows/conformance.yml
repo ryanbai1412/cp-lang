@@ -14,8 +14,32 @@ env:
   CARGO_INCREMENTAL: "0"
 
 jobs:
+  # Build once before requesting twenty runners. This gives main checks
+  # first use of the runner pool and all shards the same harness bytes.
+  programs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          shared-key: ci-conform
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: ./.github/actions/install-tools
+        with:
+          tools: cargo-nextest@0.9.152
+      - run: cargo nextest archive -p cpl-cases-bin --test programs --archive-file programs.tar.zst --zstd-level 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: programs
+          path: programs.tar.zst
+          compression-level: 0
+          overwrite: true
+          retention-days: 1
+
   # Every conformance case is what tests/status.tsv says (R-T2), in shards.
   conform:
+    needs: programs
     name: conform (${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -29,15 +53,18 @@ jobs:
       - uses: ./.github/actions/setup-rust
         with:
           shared-key: ci-conform
-          save-if: ${{ github.ref == 'refs/heads/main' && matrix.shard == '1/20' }}
+          save-if: false
       - uses: ./.github/actions/install-tools
         with:
           tools: cargo-nextest@0.9.152
+      - uses: actions/download-artifact@v4
+        with:
+          name: programs
       - name: cases in shard ${{ matrix.shard }}
         env:
           CPL_NEXT_SHARD: ${{ matrix.shard }}
           CPL_NEXT_CXX: "1"
-        run: cargo xtask tests --ci cases
+        run: cargo xtask tests --ci cases --archive-file programs.tar.zst
       - name: Bind the report to the shard
         if: ${{ !cancelled() }}
         run: |

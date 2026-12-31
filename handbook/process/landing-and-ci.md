@@ -40,8 +40,8 @@ Read the tested SHA on each result. A superseded pending run has no verdict.
 | Workflow | Evidence |
 |---|---|
 | `ci` | Main health. Architecture, formatting, Clippy, generated files, test coverage audit, Rust tests, corpus, diagnostics, editor sessions, WASM, broad cases and representative C++. Target under four minutes. |
-| `conformance` | Every case with sanitized C++ and event comparisons across 20 shards. Rerun all jobs together if a shard is missing. |
-| `edge` and `publish` | Linux x64, macOS arm64 and Windows x64 archives installed and smoke-tested outside the checkout. Publish those bytes together as a prerelease. Target ten minutes from push to availability. |
+| `conformance` | Every case with sanitized C++ and event comparisons (20 shards of the case lists). Rerun all jobs together if a shard is missing. |
+| `edge` and `publish` | Static Linux and macOS archives for x64 and arm64, plus Windows x64. Each runner installs and smoke-tests its archive outside the checkout. Publish those bytes together as a prerelease. Target ten minutes from push to availability. |
 | `site-checks` and `site` | Build once, test the artifact in browsers, smoke-test its preview, promote the worker version and check live pages. |
 | `nightly` | Determinism, mutations, fuzzing, coverage, performance budgets and tooling checks. |
 
@@ -57,6 +57,8 @@ For rollback, use the previous tested compiler prerelease or worker version.
 Share the job link, tested SHA and failing case with the recovery owner.
 Check the result artifact for a rerun command. For example, use
 `cargo xtask cases --cxx std-models/matrix-xor.cp` for a C++ case.
+Replay a whole shard with
+`CPL_NEXT_SHARD=3/20 CPL_NEXT_CXX=1 cargo xtask tests --ci cases`.
 Group repeats across shards and check current main before making a repair.
 The recovery owner coordinates one tested fix or targeted revert with the
 author and verifies a passing run containing it. Retry infrastructure
