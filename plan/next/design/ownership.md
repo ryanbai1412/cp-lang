@@ -55,6 +55,14 @@ stay two, by design: link's set is the closures the bodies it takes put there, i
 so it depends on reach and runs per program; ownership's must not depend on reach (P3), and
 asks only whether any member lends.
 
+**A foreign lambda's type arguments (12-31).** `holds` and `lent_result` read a lambda written
+in another fn in that fn's own type parameters, not the `CloRef::Lambda` type arguments the
+reader has. No program can tell, so they stay generic: a lambda reaches another item's code
+only as a default argument, which captures nothing (a default cannot name an earlier
+parameter, E0201), or as a set member, which answers to the written fn type it was stored
+under (R05.10.18; an `AddedAt` member is not read at all). Substituting would matter once a
+lambda can reach a reader as a value of its own `Clo` type with captures.
+
 A body edit that keeps its facts reruns 1 `own_facts` and 1 `own_group`.
 
 ## 2a. Interface
