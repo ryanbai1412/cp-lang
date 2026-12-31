@@ -887,7 +887,7 @@ crates/cpl-ops/src/lib.rs	const FAULTS
 crates/cpl-ops/src/lib.rs	const INTERNAL
 crates/cpl-ops/src/lib.rs	enum Fault
 crates/cpl-ops/src/lib.rs	fn cpp_name
-crates/cpl-ops/src/lib.rs	fn cpp_trap_table
+crates/cpl-ops/src/lib.rs	fn cpp_trap_pieces
 crates/cpl-ops/src/lib.rs	fn int
 crates/cpl-ops/src/lib.rs	fn value
 crates/cpl-ops/src/lib.rs	fn wide
@@ -905,6 +905,7 @@ crates/cpl-ops/src/rules.rs	const INT_SPAN
 crates/cpl-ops/src/rules.rs	const WIDE_INT_LAST
 crates/cpl-ops/src/rules.rs	const WIDE_U64_LAST
 crates/cpl-ops/src/rules.rs	fn cpp
+crates/cpl-ops/src/rules.rs	fn cpp_pieces
 crates/cpl-opt/src/facts.rs	fn prove
 crates/cpl-opt/src/facts.rs	struct Globals
 crates/cpl-opt/src/lib.rs	const PASSES

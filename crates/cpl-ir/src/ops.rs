@@ -11,8 +11,8 @@ use crate::run::Written;
 
 use cpl_ops::rules;
 pub use cpl_ops::{
-    abs, after_token, char_of, cpp_runtime, cpp_trap_table, f64_bits, i128_of, i128_of_u64, int,
-    int_of_i128, int_of_u64, int_token, neg, out_len, skip_blank, skip_space, skip_word,
+    abs, after_token, char_of, cpp_runtime_pieces, cpp_trap_pieces, f64_bits, i128_of, i128_of_u64,
+    int, int_of_i128, int_of_u64, int_token, neg, out_len, skip_blank, skip_space, skip_word,
     stack_enter, storage_size, u64_of_i128, value, wabs, wide, wneg, word, Fault, FAULTS, INTERNAL,
 };
 

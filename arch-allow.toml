@@ -34,7 +34,7 @@
 "crates/cpl-check/src/range.rs" = 1075
 "crates/cpl-check/src/stmt.rs" = 1775
 "crates/cpl-check/src/unify.rs" = 1350
-"crates/cpl-cpp/src/lib.rs" = 950
+"crates/cpl-cpp/src/lib.rs" = 925
 "crates/cpl-driver/src/lib.rs" = 975
 "crates/cpl-driver/src/tests.rs" = 1225
 "crates/cpl-engine/src/compile.rs" = 1475

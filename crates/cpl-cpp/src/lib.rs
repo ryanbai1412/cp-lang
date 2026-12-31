@@ -107,13 +107,8 @@ pub fn parts(
     style: Style,
 ) -> Vec<(String, String)> {
     let mut out = sections(p, funcs, lines, limits);
-    let all: Vec<&C> = out.iter().map(|(_, c)| c).collect();
-    let symbols = tokens::spelling(&all, Style::Readable);
-    let program: String = all
-        .iter()
-        .map(|c| tokens::print(c, Style::Readable, &symbols))
-        .collect();
-    let runtime = C::from(glue::used(&runtime(limits), &program).as_str());
+    let program: Vec<&C> = out.iter().map(|(_, c)| c).collect();
+    let runtime = glue::used(&runtime::pieces(limits), &program);
     out.insert(0, ("runtime".to_string(), runtime));
     let names = tokens::spelling(&out.iter().map(|(_, c)| c).collect::<Vec<_>>(), style);
     (out.iter())
@@ -901,11 +896,8 @@ mod func;
 mod glue;
 mod regions;
 mod runtime;
-use runtime::runtime;
 #[cfg(test)]
-use runtime::GLUE_TEXT;
-#[cfg(test)]
-use runtime::{no_parts, with_parts};
+use runtime::{glue_text, no_parts, runtime, with_parts};
 mod tokens;
 pub use tokens::Style;
 use tokens::{c, joined, Name, C};

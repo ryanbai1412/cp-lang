@@ -26,7 +26,7 @@ macro_rules! kernels {
             use super::*;
             $( #[inline(always)] pub(super) fn $name($($p: $t),*) -> Result<$r, Fault> $body )*
         }
-        fn kernels_cpp(s: &mut String) {
+        fn kernels_cpp(s: &mut Vec<(String, String)>) {
             $( cpp_fn(s, concat!("k_", stringify!($name)), &[$((stringify!($p), stringify!($t))),*],
                 stringify!($r), $cpp); )*
         }
@@ -44,7 +44,7 @@ macro_rules! rows {
                 kernel::$k($($p),*)
             }
         )*
-        fn rows_cpp(s: &mut String) {
+        fn rows_cpp(s: &mut Vec<(String, String)>) {
             $( {
                 let mut body = String::new();
                 $( let _ = write!(body, "if ({}) cpl_fail(CPL_{}); ", stringify!($c), cpp_name(Fault::$f)); )*
@@ -336,17 +336,24 @@ rows! {
     out_len(n: i64, len: usize) -> usize [] out_len;
 }
 
-fn cpp_fn(s: &mut String, name: &str, params: &[(&str, &str)], ret: &str, body: &str) {
+/// A C++ helper `cpl_NAME`, as the piece of the runtime that defines it.
+fn cpp_fn(
+    s: &mut Vec<(String, String)>,
+    name: &str,
+    params: &[(&str, &str)],
+    ret: &str,
+    body: &str,
+) {
     let ps: Vec<String> = params
         .iter()
         .map(|(p, t)| format!("{} {p}", cty(t)))
         .collect();
-    let _ = writeln!(
-        s,
-        "static inline {} cpl_{name}({}) {{ {body} }}",
+    let text = format!(
+        "static inline {} cpl_{name}({}) {{ {body} }}\n",
         cty(ret),
         ps.join(", ")
     );
+    s.push((format!("cpl_{name}"), text));
 }
 
 /// Each Rust type a row is written in, with its C++ type.
@@ -372,15 +379,45 @@ fn cty(t: &str) -> &'static str {
 
 /// Every row as a C++ helper (`cpl_div`), after its kernel (`cpl_k_div`).
 pub fn cpp() -> String {
-    let mut s = format!(
-        "static const uint64_t INT_LAST = {INT_LAST}ULL;\n\
-         static const int64_t BIT_CEIL_LAST = {BIT_CEIL_LAST}LL;\n\
-         static const double INT_SPAN = {INT_SPAN:?};\n\
-         static const __int128 WIDE_INT_LAST = (__int128)INT64_MAX;\n\
-         static const __int128 WIDE_U64_LAST = (__int128)UINT64_MAX;\n\
-         static const __int128 I128_MAX = (__int128)(((unsigned __int128)1 << 127) - 1);\n\
-         static const __int128 I128_MIN = -I128_MAX - 1;\n"
-    );
+    cpp_pieces().into_iter().map(|(_, text)| text).collect()
+}
+
+/// `cpp()` by piece: each constant and helper with the name it defines.
+pub fn cpp_pieces() -> Vec<(String, String)> {
+    let consts = [
+        (
+            "INT_LAST",
+            format!("static const uint64_t INT_LAST = {INT_LAST}ULL;"),
+        ),
+        (
+            "BIT_CEIL_LAST",
+            format!("static const int64_t BIT_CEIL_LAST = {BIT_CEIL_LAST}LL;"),
+        ),
+        (
+            "INT_SPAN",
+            format!("static const double INT_SPAN = {INT_SPAN:?};"),
+        ),
+        (
+            "WIDE_INT_LAST",
+            "static const __int128 WIDE_INT_LAST = (__int128)INT64_MAX;".into(),
+        ),
+        (
+            "WIDE_U64_LAST",
+            "static const __int128 WIDE_U64_LAST = (__int128)UINT64_MAX;".into(),
+        ),
+        (
+            "I128_MAX",
+            "static const __int128 I128_MAX = (__int128)(((unsigned __int128)1 << 127) - 1);"
+                .into(),
+        ),
+        (
+            "I128_MIN",
+            "static const __int128 I128_MIN = -I128_MAX - 1;".into(),
+        ),
+    ];
+    let mut s: Vec<(String, String)> = (consts.into_iter())
+        .map(|(n, t)| (n.to_string(), t + "\n"))
+        .collect();
     kernels_cpp(&mut s);
     rows_cpp(&mut s);
     s
