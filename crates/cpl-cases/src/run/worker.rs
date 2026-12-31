@@ -29,10 +29,10 @@ pub fn next(path: &Path, flags: &[&str], input: &[u8], limit: Duration) -> Ran {
 }
 
 /// A case's runs from a `cpl-harness --all` worker, which reads std once and compiles each case
-/// it is given against it, then runs every form in turn, each within what [`LIMIT`] leaves
+/// it is given against it, then runs every form in turn, each within what its limit leaves
 /// after the compile, as a process of its own would. A run it did not finish (a crash, the
 /// limit) ends the worker and is run again alone, so sharing never changes what a run gives.
-/// A case given a longer limit than the worker's runs alone.
+/// The tool tests use a separate worker with [`TOOL_LIMIT`]. Other custom limits run alone.
 pub struct Forms<'a> {
     pub dir: PathBuf,
     pub path: &'a Path,
@@ -51,15 +51,6 @@ pub struct Worker {
 }
 
 impl Worker {
-    fn new() -> Worker {
-        Worker::within(LIMIT)
-    }
-
-    /// A worker whose runs stop at `limit`: [`TOOL_LIMIT`] where no case's time is judged.
-    pub fn within(limit: Duration) -> Worker {
-        Worker::keeping(limit, KEEP.as_deref())
-    }
-
     /// A worker that reuses kept runs under `key` (`CPL_NEXT_KEEP`), or runs every case if none.
     pub fn keeping(limit: Duration, key: Option<&str>) -> Worker {
         let root = cfg().root.join("target/cpl-driver/kept");
@@ -240,6 +231,7 @@ pub static COUNTS: std::sync::Mutex<BTreeMap<PathBuf, crate::counts::Counts>> =
 
 thread_local! {
     static WORKER: std::cell::RefCell<Option<Worker>> = const { std::cell::RefCell::new(None) };
+    static TOOL_WORKER: std::cell::RefCell<Option<Worker>> = const { std::cell::RefCell::new(None) };
 }
 
 impl<'a> Forms<'a> {
@@ -252,9 +244,17 @@ impl<'a> Forms<'a> {
             .join(format!("{}-{n}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("the forms directory is made");
         crate::artifact::write(dir.join("in"), input).expect("the input is written");
-        if limit == LIMIT {
-            WORKER.with_borrow_mut(|w| {
-                match w.get_or_insert_with(Worker::new).finished(path, &dir) {
+        if limit == LIMIT || limit == TOOL_LIMIT {
+            // Serial and parallel verdicts must each execute every form, even
+            // when a conformance run has enabled reuse of kept results.
+            let (worker, key) = if limit == LIMIT {
+                (&WORKER, KEEP.as_deref())
+            } else {
+                (&TOOL_WORKER, None)
+            };
+            worker.with_borrow_mut(|w| {
+                let current = w.get_or_insert_with(|| Worker::keeping(limit, key));
+                match current.finished(path, &dir) {
                     Ended::Done => {}
                     Ended::Died => {
                         *w = None;
