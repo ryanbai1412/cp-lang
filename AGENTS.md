@@ -96,6 +96,8 @@ Process never costs more than 10% of your time: if it does, skip it and add
   say-so.
 - Land once per finished step, a batch of commits each green on its own,
   not after every commit; never hold finished work back past the end of a step.
+  `cargo xtask land --no-suites` pushes after arch and clippy and leaves
+  the suites to CI; fix what CI then finds first.
 - Test cheaply, then ship: before landing run the touched crates' tests
   and the conformance cases for what you changed (`cargo xtask cases <prefix..>` or
   `--changed`; C++ only with `--cxx`, which a change to the C++ emitter or runtime needs);

@@ -1,6 +1,7 @@
 //! `cargo xtask land`: in its own worktree (`target/land`), rebase the committed tip on
 //! origin/main, check the allowlist didn't grow, run the suites the change reaches, push, and
-//! move this checkout onto what was pushed. `--list` prints those suites and runs nothing.
+//! move this checkout onto what was pushed. `--list` prints those suites and runs nothing;
+//! `--no-suites` pushes without them, leaving them to CI.
 //! A push that loses a race rebases and tries again (handbook/design/v2/09). A rebase that
 //! conflicts only in files a cheap gen.toml generator writes reruns it and goes on. What the
 //! commit hook checks runs again here, so a clone without hooks pushes nothing it would stop.
@@ -30,7 +31,8 @@ pub fn main(root: &Path, args: &[String]) -> bool {
         eprintln!("land: can't check {start} out in target/land");
         return false;
     };
-    match push(&tree) {
+    let suites_too = !args.iter().any(|a| a == "--no-suites");
+    match push(&tree, suites_too) {
         Some(pushed) => follow(root, start, &pushed),
         None => false,
     }
@@ -55,8 +57,9 @@ fn tree(root: &Path, sha: &str) -> Option<std::path::PathBuf> {
     Some(wt)
 }
 
-/// Rebase `tree` on origin/main, check and test it, push it; the sha pushed.
-fn push(tree: &Path) -> Option<String> {
+/// Rebase `tree` on origin/main, check it, test it unless `suites_too` is off, push it; the sha
+/// pushed.
+fn push(tree: &Path, suites_too: bool) -> Option<String> {
     for attempt in 1..=3 {
         if !crate::run(tree, "git", &["fetch", "-q", "origin", "main"]) {
             eprintln!("land: fetch failed");
@@ -79,7 +82,7 @@ fn push(tree: &Path) -> Option<String> {
             eprintln!("land: clippy failed; nothing pushed");
             return None;
         }
-        if attempt == 1 && !suites(tree) {
+        if attempt == 1 && suites_too && !suites(tree) {
             eprintln!("land: a suite failed; nothing pushed");
             return None;
         }
