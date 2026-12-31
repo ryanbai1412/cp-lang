@@ -158,6 +158,15 @@ impl Infer<'_> {
     /// A range payload is read as an `Int` (R03.1.7): a fallback that may lie outside the range
     /// makes the `??` an `Int`, and one known inside keeps the range.
     pub(super) fn fallback(&mut self, rhs: &next::Expr, inner: Ty) -> (TExpr, Ty) {
+        // A payload that reads as another type meets a fallback of that type through it:
+        // `a.max() ?? 0` (R06.4.12).
+        if self.reads_by_coerce(&inner) {
+            let r = self.expr(rhs, None);
+            let rt = self.zonk(&r.ty);
+            let to = self.optional_of(&rt).is_none()
+                && super::reads::reads_across(&self.shallow(&inner), &rt);
+            return (r, if to { rt } else { inner });
+        }
         if !self.shallow(&inner).is_int_range() {
             return (self.expr(rhs, Some(&inner)), inner);
         }

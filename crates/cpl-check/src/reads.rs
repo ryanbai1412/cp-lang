@@ -61,15 +61,54 @@ impl Infer<'_> {
         }
     }
     /// Compared operands: one that reads as another type meets one of that type through it.
+    /// The right side of a comparison, checked beside `prev`. Beside an optional that reads as
+    /// `?T`, it keeps its own type: `a.min() == Some(1)`.
+    pub(super) fn compared_side(&mut self, prev: &TExpr, rhs: &next::Expr) -> TExpr {
+        let pt = self.zonk(&prev.ty);
+        let want = if self
+            .optional_of(&pt)
+            .is_some_and(|i| self.reads_by_coerce(&i))
+        {
+            let any = self.new_ty(VarKind::Element, prev.span);
+            self.optional_ty(any, prev.span)
+        } else {
+            prev.ty.clone()
+        };
+        self.expr_for(rhs, Some(Want::new(&want, Why::Beside(prev.span))))
+    }
+    /// Under `?` too: `a.max() == Some(3)` reads the optional entry as an optional value.
     pub(super) fn read_compared(&mut self, l: TExpr, r: TExpr) -> (TExpr, TExpr) {
         let (lt, rt) = (self.zonk(&l.ty), self.zonk(&r.ty));
-        if reads_across(&lt, &rt) && self.reads_by_coerce(&lt) {
-            (self.read(l), r)
-        } else if reads_across(&rt, &lt) && self.reads_by_coerce(&rt) {
-            (l, self.read(r))
+        let (lo, ro) = (self.optional_of(&lt), self.optional_of(&rt));
+        let lb = lo.clone().unwrap_or(lt);
+        let rb = ro.clone().unwrap_or(rt);
+        if reads_across(&lb, &rb) && self.reads_by_coerce(&lb) {
+            (self.read_maybe(l, lo), r)
+        } else if reads_across(&rb, &lb) && self.reads_by_coerce(&rb) {
+            (l, self.read_maybe(r, ro))
         } else {
             (l, r)
         }
+    }
+    /// `e` read through its `@coerce` fn, under its `?` when `inner` is its payload.
+    fn read_maybe(&mut self, e: TExpr, inner: Option<Ty>) -> TExpr {
+        let Some(inner) = inner else {
+            return self.read(e);
+        };
+        let span = e.span;
+        let mk = |kind, ty| TExpr { kind, ty, span };
+        let (hold, flag, val) = self.opened(e, inner);
+        let v = self.read(val);
+        let vt = v.ty.clone();
+        let ty = self.optional_ty(vt.clone(), span);
+        let yes = self.some(v, ty.clone());
+        let none = vec![mk(TK::Bool(false), Ty::Bool), mk(TK::Unset, vt)];
+        let no = mk(TK::Struct(none), ty.clone());
+        let pick = mk(
+            TK::If(Box::new(flag), Box::new(yes), Box::new(no)),
+            ty.clone(),
+        );
+        mk(TK::Block(hold, Some(Box::new(pick))), ty)
     }
     /// The conversion row of a struct that reads as another type: through its `@coerce` fn
     /// when the value read fits `want`.
@@ -126,7 +165,7 @@ impl Infer<'_> {
 
 /// Whether a `have` struct may read as `want` through its `@coerce` fn: `want` is another,
 /// known type.
-fn reads_across(have: &Ty, want: &Ty) -> bool {
+pub(super) fn reads_across(have: &Ty, want: &Ty) -> bool {
     matches!(have, Ty::Struct(..))
         && !matches!(want, Ty::Var(_) | Ty::Error(_))
         && !matches!((have, want), (Ty::Struct(h, ..), Ty::Struct(w, ..)) if h == w)

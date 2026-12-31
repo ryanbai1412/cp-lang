@@ -266,7 +266,9 @@ library or by this spec:
   also applies at a member or an operator its struct lacks: `e.to` and
   `e + 1` read through it when the struct has no member `to` and no `+`.
   It goes one step only, and the struct's own members come first
-  (decision 750). `@operator("op")` on a fn makes it the value of an
+  (decision 750). Beneath a `?` it applies at `??` and at a
+  comparison: `a.max() ?? 0` and `a.max() == Some(3)` read the optional
+  entry as an optional value. `@operator("op")` on a fn makes it the value of an
   operator no trait gives, today `and` and `or` (std's `logical_and`,
   `logical_or`): bare `and` is that fn, while written `a and b` short-circuits
   (R01.5.7). On a fn for an operator a trait gives, such as `"+"`, it is

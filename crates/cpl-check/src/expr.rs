@@ -1539,7 +1539,7 @@ impl Infer<'_> {
     /// (R04.4.23), and an anonymous range's position meets an `Int` as one (R04.4.30).
     fn link_operands(&mut self, prev: TExpr, rhs: &next::Expr) -> (TExpr, TExpr) {
         let prev = self.compared_view(prev);
-        let r = self.expr_for(rhs, Some(Want::new(&prev.ty, Why::Beside(prev.span))));
+        let r = self.compared_side(&prev, rhs);
         let (prev, r) = self.compared_ints(prev, r);
         let (prev, r) = self.read_compared(prev, r);
         if self.optional_of(&prev.ty).is_none() && self.optional_of(&r.ty).is_some() {
