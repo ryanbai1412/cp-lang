@@ -9,9 +9,9 @@
 //! \(O(r \cdot c)\) `finish()`.
 use std.algebra.{Monoid, FromOp, Folds, Summand}
 use std.range.{Len, RingRange, ends, first_true}
-use std.seq.Indexed
 use std.ranges.range_of
 use std.raw.{check_key, check_range}
+use std.seq.Indexed
 
 /// The n + 1 exclusive prefix folds, indexed by `D`'s cuts: `pre[c]` folds everything left of cut
 /// `c` (`from`, or `f`'s identity, at the first cut), and `pre[v]` for a position folds through

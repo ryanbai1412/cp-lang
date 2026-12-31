@@ -2844,11 +2844,7 @@ pub trait Window:
 fn view_of<S: Window>(w: Slice<S>) -> lends S = w.src.window(w.lo, w.hi)
 
 impl<S: Indexed<K, T>, K: Domain, T> Window for Slice<S>:
-    fn window(
-        self,
-        lo: Int,
-        hi: Int,
-    ) -> lends Slice<S> uses checks:
+    fn window(self, lo: Int, hi: Int) -> lends Slice<S> uses checks:
         check_key(0 <= lo and lo <= hi and hi <= self.hi - self.lo)
         Slice(self.src, self.lo + lo, self.lo + hi)
     @get fn end(self) -> Int = self.src.keys.start.ord + self.hi
