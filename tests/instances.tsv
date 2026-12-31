@@ -1346,7 +1346,7 @@ core-08/conditional-on-bound.cp	32	2	32
 core-08/const-param-arithmetic.cp	33	2	33
 core-08/const-param.cp	42	2	42
 core-08/default-arg-binds-generic-before-bounds.cp	32	1	32
-core-08/default-method-override-once.cp	36	2	36
+core-08/default-method-override-once.cp	35	2	35
 core-08/derived-bounds-follow-field-impls.cp	55	3	55
 core-08/derived-impl-meets-its-supertrait-bounds.cp	61	3	61
 core-08/derived-structural.cp	74	3	74
@@ -1405,7 +1405,7 @@ core-08/law-calls-trait-method.cp	29	1	29
 core-08/law-declared.cp	30	1	30
 core-08/laws-are-a-derived-member.cp	131	7	131
 core-08/laws-hold.cp	72	4	72
-core-08/laws-not-assumed.cp	42	2	42
+core-08/laws-not-assumed.cp	41	2	41
 core-08/lazy-method-sig.cp	30	1	30
 core-08/list-built-struct-keeps-its-domain-through-a-bound.cp	62	3	62
 core-08/match-stored-shape-only.cp	32	2	32
@@ -1413,7 +1413,7 @@ core-08/method-bound-binds-the-struct-param.cp	60	4	60
 core-08/method-bound-met.cp	36	3	36
 core-08/monomorphized.cp	36	2	36
 core-08/none-into-a-fields-cell-takes-the-cell-type.cp	57	3	57
-core-08/one-generic-fn-at-four-types.cp	74	6	74
+core-08/one-generic-fn-at-four-types.cp	73	6	73
 core-08/operator-impl-on-a-struct-with-a-fn-field-holds-in-a-fn-body.cp	38	3	38
 core-08/overloaded-fn-value-defaults-to-int.cp	55	6	55
 core-08/partial-struct-args-infer-the-rest.cp	60	4	60

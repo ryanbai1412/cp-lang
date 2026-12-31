@@ -7011,7 +7011,7 @@ core-08/a-supertrait-left-without-its-associated-types-leaves-them-to-the-impl.c
 core-08/a-supertrait-left-without-its-associated-types-leaves-them-to-the-impl.cp	run	cpp	pass	
 core-08/a-supertrait-left-without-its-associated-types-leaves-them-to-the-impl.cp	run	engine	pass	
 core-08/a-supertrait-left-without-its-associated-types-leaves-them-to-the-impl.cp	run	interp	pass	
-core-08/a-tuple-meets-no-constant-trait.cp	check	next	pass	E0606: `(Int, Int)` does not implement `Zero`
+core-08/a-tuple-meets-no-constant-trait.cp	check	next	pass	E0606: `(Int, Int)` does not implement `Zero` = help: `z`'s parameter `x` is `T`, where `T: Zero`
 core-08/a-type-is-not-a-value-argument.cp	check	next	pass	E0302: `Buf`'s parameter 1 is a value, so its argument is a constant, as in `Buf<5>`, not a type
 core-08/a-type-name-answers-its-static-trait-fns.cp	check	next	pass	
 core-08/a-type-name-answers-its-static-trait-fns.cp	run	canonical	pass	
@@ -7176,7 +7176,7 @@ core-08/bare-operator-meets-a-fn-type-impl.cp	run	cpp	pass
 core-08/bare-operator-meets-a-fn-type-impl.cp	run	engine	pass	
 core-08/bare-operator-meets-a-fn-type-impl.cp	run	interp	pass	
 core-08/blanket-impl-bound-unmet-by-its-argument.cp	check	next	pass	E0606: `Int` does not implement `Tr`
-core-08/blanket-impl-cycle-with-no-base-impl.cp	check	next	pass	E0606: `Int` does not implement `Tr`
+core-08/blanket-impl-cycle-with-no-base-impl.cp	check	next	pass	E0606: `Int` does not implement `Tr` = help: `need`'s parameter `t` is `T`, where `T: Tr`
 core-08/blanket-impl.cp	check	next	pass	
 core-08/blanket-impl.cp	run	canonical	pass	
 core-08/blanket-impl.cp	run	cpp	pass	
@@ -7218,7 +7218,7 @@ core-08/bound-trait-method-yields-the-impl-types.cp	run	canonical	pass
 core-08/bound-trait-method-yields-the-impl-types.cp	run	cpp	pass	
 core-08/bound-trait-method-yields-the-impl-types.cp	run	engine	pass	
 core-08/bound-trait-method-yields-the-impl-types.cp	run	interp	pass	
-core-08/bound-unmet.cp	check	next	pass	E0606: `F` does not implement `Ord`
+core-08/bound-unmet.cp	check	next	pass	E0606: `F` does not implement `Ord` = help: `big`'s parameter `a` is `T`, where `T: Ord`
 core-08/bounds-three-ways.cp	check	next	pass	
 core-08/bounds-three-ways.cp	run	canonical	pass	
 core-08/bounds-three-ways.cp	run	cpp	pass	
@@ -7311,7 +7311,7 @@ core-08/field-bound-not-stated-by-a-generic-caller-is-e0606.cp	check	next	pass	E
 core-08/field-bound-of-another-fn-is-e0204.cp	check	next	pass	E0204: `nope(..)` in a where bound is not the `fields` walk
 core-08/field-bound-on-an-unknown-name-is-e0204.cp	check	next	pass	E0204: `fields(U)` walks `U`, which is no type parameter here
 core-08/field-bound-unmet-at-a-call-is-e0606.cp	check	next	pass	E0606: field `f` of `P` is a `(Int) -> Int`, which does not implement `Eq` = help: `fields(..): Eq` asks it of every field
-core-08/field-trait-struct-opt-in.cp	check	next	pass	E0606: `Road` does not implement `HasW`
+core-08/field-trait-struct-opt-in.cp	check	next	pass	E0606: `Road` does not implement `HasW` = help: `weight`'s parameter `x` is `T`, where `T: HasW`
 core-08/field-trait.cp	check	next	pass	
 core-08/field-trait.cp	run	canonical	pass	
 core-08/field-trait.cp	run	cpp	pass	
@@ -7641,11 +7641,11 @@ core-08/method-bound-met.cp	run	canonical	pass
 core-08/method-bound-met.cp	run	cpp	pass	
 core-08/method-bound-met.cp	run	engine	pass	
 core-08/method-bound-met.cp	run	interp	pass	
-core-08/method-generic-bound-unmet.cp	check	next	pass	E0606: `NoTags` does not implement `Tag`
-core-08/method-impl-bound-unmet.cp	check	next	pass	E0606: `NoTags` does not implement `Tag`
+core-08/method-generic-bound-unmet.cp	check	next	pass	E0606: `NoTags` does not implement `Tag` = help: `apply`'s parameter `g` is `G`, where `G: Tag`
+core-08/method-impl-bound-unmet.cp	check	next	pass	E0606: `NoTags` does not implement `Tag` = help: `apply`'s parameter `f` is `F`, where `F: Tag`
 core-08/method-on-a-cell-of-an-unknown-says-only-the-name.cp	check	next	pass	E0201: no `missing_name` in scope, and not in the stdlib (yet) = help: declare it first: `let missing_name = todo`
 core-08/method-returning-a-deeper-instance.cp	check	next	wrong-reject	check: program:7:27: E0606: `S` does not implement `Domain`
-core-08/method-where-bound-unmet.cp	check	next	pass	E0606: `NoTags` does not implement `Tag`
+core-08/method-where-bound-unmet.cp	check	next	pass	E0606: `NoTags` does not implement `Tag` = help: `apply`'s parameter `f` is `F`, where `F: Tag`
 core-08/monomorphized.cp	check	next	pass	
 core-08/monomorphized.cp	run	canonical	pass	
 core-08/monomorphized.cp	run	cpp	pass	
@@ -7769,7 +7769,7 @@ core-08/self-default-getter-met-by-its-type.cp	run	canonical	pass
 core-08/self-default-getter-met-by-its-type.cp	run	cpp	pass	
 core-08/self-default-getter-met-by-its-type.cp	run	engine	pass	
 core-08/self-default-getter-met-by-its-type.cp	run	interp	pass	
-core-08/self-default-getter-needs-an-impl.cp	check	next	pass	E0606: `Int` does not implement `Tagged`
+core-08/self-default-getter-needs-an-impl.cp	check	next	pass	E0606: `Int` does not implement `Tagged` = help: `tag_of`'s parameter `a` is `A`, where `A: Tagged<Int>`
 core-08/self-default-getter-rejects-another-type.cp	check	next	pass	E0606: `Str` does not implement `Tagged`
 core-08/seq-supertraits-come-from-std.cp	check	next	pass	
 core-08/seq-supertraits-come-from-std.cp	run	canonical	pass	
@@ -7904,7 +7904,7 @@ core-08/trait-qualified-call.cp	run	cpp	pass
 core-08/trait-qualified-call.cp	run	engine	pass	
 core-08/trait-qualified-call.cp	run	interp	pass	
 core-08/trait-typed-method-param-checks-its-bound.cp	check	next	wrong-error	wanted E0302 on line 12, got: check: program:12:7: E0606: `Int` does not implement `Big`
-core-08/trait-typed-param-checks-its-bound.cp	check	next	pass	E0606: `Int` does not implement `Big`
+core-08/trait-typed-param-checks-its-bound.cp	check	next	pass	E0606: `Int` does not implement `Big` = help: `show`'s parameter `b` is `b.impl`, where `b.impl: Big<Int>`
 core-08/trait-typed-param-in-method.cp	check	next	pass	
 core-08/trait-typed-param-in-method.cp	run	canonical	pass	
 core-08/trait-typed-param-in-method.cp	run	cpp	pass	
