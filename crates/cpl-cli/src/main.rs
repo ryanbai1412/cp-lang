@@ -3,6 +3,11 @@ use cpl_cli::{Args, Exit, Invocation};
 use std::io::{ErrorKind, Write};
 use std::process::ExitCode;
 
+/// The checker allocates many small, short-lived values (decisions.md 249).
+#[cfg(not(target_arch = "wasm32"))]
+#[global_allocator]
+static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 fn main() -> ExitCode {
     let argv: Vec<String> = std::env::args().skip(1).collect();
     let analysis = std::thread::Builder::new().stack_size(cpl_api::ANALYSIS_STACK);

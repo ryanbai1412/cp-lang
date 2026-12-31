@@ -15,3 +15,7 @@ cpl-api.workspace = true
 cpl-build-id.workspace = true
 cpl-json.workspace = true
 cpl-lsp.workspace = true
+
+# The allocator the `cpl` binary ships with (decisions.md: mimalloc).
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+mimalloc = { workspace = true }

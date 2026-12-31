@@ -91,6 +91,7 @@ dependencies = [
  "cpl-build-id",
  "cpl-json",
  "cpl-lsp",
+ "mimalloc",
 ]
 
 [[package]]
