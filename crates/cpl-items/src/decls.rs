@@ -1295,7 +1295,7 @@ const FREE: Within = Within {
 };
 
 /// The trait a bound names, with how many arguments it writes.
-fn bound_trait(syms: &Syms, t: &forms::TyForm) -> Option<(Sym, usize)> {
+fn bound_trait(syms: &dyn crate::sym::SymLookup, t: &forms::TyForm) -> Option<(Sym, usize)> {
     use cpl_syntax::ast::Type;
     match t {
         forms::TyForm::Named(n, args) => Some((*n, args.len())),
@@ -1357,34 +1357,13 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     let fname = d.syms.text(f.name).to_string();
     let mut generics = [outer, &f.generics[..]].concat();
     let declared = generics.len();
-    // The bounds' traits, each the `j`th of its parameter's, then each `without` a row-bound
-    // parameter's record takes, whose trait's associated type is a parameter too (R08.4.1).
-    let mut heads: Vec<(Sym, usize, TraitId, usize)> = Vec::new();
-    let nth = |p: Sym, heads: &Vec<(Sym, usize, TraitId, usize)>| {
-        heads.iter().filter(|h| h.0 == p).count()
-    };
-    for b in &f.bounds {
-        if let Some((n, k)) = bound_trait(&d.syms, &b.tr) {
-            if let Some(Named::Trait(tr)) = named(n) {
-                bounds::push_heads(d.cx(), &mut heads, b.param, tr, k);
-            }
-        }
-    }
-    let rests = rests::rest_forms(d, &names, f);
-    let mut rest_traits = Vec::new();
-    for (r, form) in &rests {
-        let tr = d
-            .syms
-            .get(&crate::records::without_name(form))
-            .and_then(named);
-        if let Some(Named::Trait(tr)) = tr {
-            let j = nth(*r, &heads);
-            heads.push((*r, j, tr, form.0.len()));
-            rest_traits.push(((*r, form.clone()), (tr, j)));
-        }
-    }
-    let tpls = indexed::params(d, f, sig.is_some(), &mut generics, &mut heads);
-    let hidden = d.with_added(|d, s| hidden_params(d, s, &heads, &mut generics));
+    let build::FnHeads {
+        rest_traits,
+        tpls,
+        hidden,
+    } = d.with_added(|cx, s| {
+        build::fn_heads(cx, s, (&names, &named), f, sig.is_some(), &mut generics)
+    });
     let jag_in: Vec<(String, Option<cpl_syntax::ast::Type>)> = (f.params.iter())
         .map(|p| {
             let t = match &p.ty {
@@ -1527,7 +1506,13 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
         bounds::stated(&mut cx, d, f, &generics, &hidden, &mut errors);
     let out = (&mut bounds, &mut implied);
     bounds::row_bounds(d, rows.take(), &rest_traits, &generics, &hidden, out);
-    indexed::apply(d, &tpls, &mut params, &hidden, (&mut bounds, &mut implied));
+    indexed::apply(
+        d.cx(),
+        &tpls,
+        &mut params,
+        &hidden,
+        (&mut bounds, &mut implied),
+    );
     // A decorator changes meaning, so one the slice does not implement refuses the program; it is
     // never skipped.
     let kind = DeclKind::Fn {

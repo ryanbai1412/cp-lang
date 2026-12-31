@@ -1,10 +1,11 @@
 //! The record forms a fn's `..rest` parameters name through aliases (R06.1.5).
 
+use super::build::SigCx;
 use super::*;
 use cpl_syntax::ast::{GenericArg, Type};
 
 pub(super) fn rest_forms(
-    d: &Decls,
+    cx: SigCx,
     names: &View,
     f: &forms::FnForm,
 ) -> Vec<(Sym, crate::records::Form)> {
@@ -16,7 +17,7 @@ pub(super) fn rest_forms(
     let sig = (f.params.iter().filter_map(|p| p.ty.as_ref())).chain(f.ret.as_ref());
     for t in sig {
         if let forms::TyForm::Written(t) = t {
-            walk(d, f, &env, t, &mut out);
+            walk(cx, f, &env, t, &mut out);
         }
     }
     out
@@ -28,38 +29,41 @@ struct AliasScope<'e> {
     names: &'e View,
     sub: Vec<(Sym, (Type, &'e AliasScope<'e>))>,
 }
-fn bare(d: &Decls, t: &Type) -> Option<Sym> {
+fn bare(cx: SigCx, t: &Type) -> Option<Sym> {
     let Type::Path(p) = t else { return None };
     if p.generic_args().is_some_and(|a| a.args().next().is_some()) {
         return None;
     }
     let text: Vec<_> = p.segments().map(|s| s.text().to_string()).collect();
-    d.syms.get(&text.join("."))
+    cx.syms.get(&text.join("."))
 }
 fn walk(
-    d: &Decls,
+    cx: SigCx,
     f: &forms::FnForm,
     env: &AliasScope,
     t: &Type,
     out: &mut Vec<(Sym, crate::records::Form)>,
 ) {
     match t {
-        Type::Path(p) => walk_path(d, f, env, p, out),
-        Type::Record(r) => walk_record(d, f, env, r, out),
+        Type::Path(p) => walk_path(cx, f, env, p, out),
+        Type::Record(r) => walk_record(cx, f, env, r, out),
         Type::Array(a) => {
             let dims = types(a.dims().map(|x| x.args().collect()).unwrap_or_default());
             dims.iter()
                 .chain(a.elem().iter())
-                .for_each(|t| walk(d, f, env, t, out));
+                .for_each(|t| walk(cx, f, env, t, out));
         }
-        Type::Optional(o) => o.inner().iter().for_each(|t| walk(d, f, env, t, out)),
-        Type::Tuple(ts) => ts.elems().iter().for_each(|(_, t)| walk(d, f, env, t, out)),
+        Type::Optional(o) => o.inner().iter().for_each(|t| walk(cx, f, env, t, out)),
+        Type::Tuple(ts) => ts
+            .elems()
+            .iter()
+            .for_each(|(_, t)| walk(cx, f, env, t, out)),
         Type::Fn(ft) => {
-            ft.param().iter().for_each(|t| walk(d, f, env, t, out));
+            ft.param().iter().for_each(|t| walk(cx, f, env, t, out));
             ft.ret()
                 .and_then(|r| r.ty())
                 .iter()
-                .for_each(|t| walk(d, f, env, t, out));
+                .for_each(|t| walk(cx, f, env, t, out));
         }
         Type::Alphabet(_)
         | Type::DomainBinder(_)
@@ -80,7 +84,7 @@ fn types(args: Vec<GenericArg>) -> Vec<Type> {
 }
 
 fn walk_path(
-    d: &Decls,
+    cx: SigCx,
     f: &forms::FnForm,
     env: &AliasScope,
     p: &cpl_syntax::ast::PathType,
@@ -91,18 +95,18 @@ fn walk_path(
             .map(|a| a.args().collect())
             .unwrap_or_default(),
     );
-    args.iter().for_each(|a| walk(d, f, env, a, out));
+    args.iter().for_each(|a| walk(cx, f, env, a, out));
     let text: Vec<_> = p.segments().map(|s| s.text().to_string()).collect();
-    let Some(n) = d.syms.get(&text.join(".")) else {
+    let Some(n) = cx.syms.get(&text.join(".")) else {
         return;
     };
     if env.sub.iter().any(|(k, _)| *k == n) || f.generics.contains(&n) {
         return;
     }
     if let Some(Named::Alias(id)) = env.names.get(&n).copied() {
-        let a = &d.aliases[id];
-        let Some(ty) = d
-            .syntax
+        let a = cx.tables.alias(id);
+        let Some(ty) = cx
+            .tables
             .node(&a.ty)
             .and_then(<cpl_syntax::ast::Type as cpl_syntax::ast::AstNode>::cast)
         else {
@@ -113,7 +117,7 @@ fn walk_path(
                 .zip(args.iter().map(|t| (t.clone(), env)))
                 .collect();
             walk(
-                d,
+                cx,
                 f,
                 &AliasScope {
                     names: &a.names,
@@ -127,7 +131,7 @@ fn walk_path(
 }
 
 fn walk_record(
-    d: &Decls,
+    cx: SigCx,
     f: &forms::FnForm,
     env: &AliasScope,
     r: &cpl_syntax::ast::RecordType,
@@ -137,7 +141,7 @@ fn walk_record(
     fields
         .iter()
         .filter_map(|x| x.ty())
-        .for_each(|t| walk(d, f, env, &t, out));
+        .for_each(|t| walk(cx, f, env, &t, out));
     let Some(rest) = fields.iter().find(|x| x.is_rest()) else {
         return;
     };
@@ -145,7 +149,7 @@ fn walk_record(
     // `R`, through the aliases that pass it on.
     let mut at = env;
     let r = loop {
-        let Some(n) = bare(d, &base) else { return };
+        let Some(n) = bare(cx, &base) else { return };
         match at.sub.iter().find(|(k, _)| *k == n).map(|(_, v)| v) {
             Some((t, outer)) => {
                 base = t.clone();

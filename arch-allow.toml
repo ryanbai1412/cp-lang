@@ -104,7 +104,7 @@
 "crates/cpl-ir/src/ir.rs::visit_places" = 110
 "crates/cpl-ir/src/ops.rs::cpp_text" = 100
 "crates/cpl-ir/src/verify.rs::stmt" = 100
-"crates/cpl-items/src/decls.rs::add_fn" = 470
+"crates/cpl-items/src/decls.rs::add_fn" = 460
 "crates/cpl-items/src/decls.rs::outer_view" = 110
 "crates/cpl-items/src/decls/attr_rules.rs::lint_error" = 120
 "crates/cpl-items/src/decls/bounds.rs::bound_ref" = 90
