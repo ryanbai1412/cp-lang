@@ -58,6 +58,12 @@ const FLOOR = {
   typo: { top1: 90, top3: 100, top5: 100 },
 };
 let low = 0;
+// A result's line is shown as plain text, so the index holds no raw TeX (`\(O(n \log n)\)`, `$$O(n \log n)$$`).
+const tex = readFileSync(`${out}/api/search`, 'utf8').match(/.{0,40}(\\\\\(|\$\$).{0,40}/);
+if (tex) {
+  console.error(`search-quality: the index holds raw TeX, shown as is in a result: ${tex[0]}`);
+  low++;
+}
 for (const [kind, f] of Object.entries(FLOOR)) {
   const s = scores[kind];
   for (const k of ['top1', 'top3', 'top5'].filter((k) => k in f)) {

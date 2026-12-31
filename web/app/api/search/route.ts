@@ -1,6 +1,7 @@
 import type { StructuredData } from 'fumadocs-core/mdx-plugins';
 import { createFromSource } from 'fumadocs-core/search/server';
 import { source } from '@/lib/source';
+import { plainMathSpans } from '@/lib/plain-math';
 import { tokenizer } from '@/lib/search-client';
 
 type Page = ReturnType<typeof source.getPages>[number];
@@ -15,9 +16,11 @@ async function structured(page: Page): Promise<StructuredData> {
 
 // A table cell's content repeats its table's padded header; the row alone,
 // spaces squeezed, says the same in a fraction of the index.
+// A result's line is plain text, so its math is too: `O(n log n)`, not `\(O(n \log n)\)`.
 function row(c: StructuredData['contents'][number]): StructuredData['contents'][number] {
-  if (!(c as { table?: string }).table) return c;
-  return { ...c, content: c.content.split('\n').at(-1)!.replace(/\s+/g, ' ') };
+  const content = plainMathSpans(c.content);
+  if (!(c as { table?: string }).table) return content === c.content ? c : { ...c, content };
+  return { ...c, content: content.split('\n').at(-1)!.replace(/\s+/g, ' ') };
 }
 
 function rows(data: StructuredData): StructuredData {
@@ -38,7 +41,7 @@ function brief(data: StructuredData, tables: boolean): StructuredData {
     contents: data.contents.flatMap((c) => {
       const r = row(c);
       if (!c.heading || c.heading === 'start-here') return [r];
-      if (r !== c && (tables || /^\W*Elsewhere\b/.test(r.content))) return [r];
+      if ((c as { table?: string }).table && (tables || /^\W*Elsewhere\b/.test(r.content))) return [r];
       return [];
     }),
   };
