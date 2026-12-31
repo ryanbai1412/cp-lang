@@ -3091,12 +3091,13 @@ std-heap/meld-heap-each-keeps-offsets.cp	112	5	112
 std-heap/meld-heap-meld-either-way.cp	162	7	162
 std-heap/meld-heap-meld-empty.cp	112	5	112
 std-heap/meld-heap-of-a-non-add-type.cp	101	5	101
+std-heap/meld-heap-skew-spine-stays-iterative.cp	109	5	109
 std-heap/meld-heaps-fresh-per-test-case.cp	127	4	127
 std-heap/meld-heaps-reserve-keeps-heaps.cp	100	4	100
 std-heap/meld-heaps-reuse-fresh-per-test-case.cp	102	4	102
 std-heap/meld-heaps-reuse-popped-nodes.cp	118	6	118
 std-heap/meld-heaps-share-a-pool.cp	109	4	109
-std-heap/meld-heaps-skew-spine-stays-iterative.cp	124	5	124
+std-heap/meld-heaps-skew-spine-stays-iterative.cp	72	4	72
 std-heap/meld-stale-copy-after-reuse-traps.cp	89	4	89
 std-heap/meld-stale-copy-traps.cp	88	4	88
 std-heap/min-heap-empty-pop.cp	50	3	50

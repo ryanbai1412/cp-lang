@@ -1,23 +1,20 @@
-// expect: ok, output "YES YES 0"
+// expect: ok, output "YES"
 // rule: std.heap.MeldHeaps.meld
-// Ascending and descending runs build long skew-heap spines; melding walks them without recursion,
-// and every heap still drains in sorted order.
-use std.heap.{Meld, MeldHeap, MeldHeaps}
+// Each new minimum puts the old heap on the left. Pushing its successor swings
+// that heap to the right. The two right spines interleave for 19,999 merge steps.
+use std.heap.{Meld, MeldHeaps}
 let n = 20_000
 var p = MeldHeaps<Int>()
 var a = Meld<Int>()
 var b = Meld<Int>()
-for i in 0..n:
-    p.push(mut a, i)
-    p.push(mut b, n - i)
+for i in 0..(n / 2):
+    let x = n - 2 * (i + 1)
+    p.push(mut a, x)
+    p.push(mut a, x + 1)
+    p.push(mut b, x + 1)
+    p.push(mut b, x + 2)
 var both = p.meld(a, b)
 let got = p.drain(mut both)
-var want = List(0..n) + List(1..=n)
-want.sort()
-var h: MeldHeap<Int> = MeldHeap()
-for i in 0..n: h.push(if i % 2 == 0: i else: n - i)
-var g = MeldHeap<Int>()
-for i in 0..n: g.push(-i)
-h.meld(g.take())
-let hs = h.drain()
-print(yes(got == want), yes(hs.is_sorted()), g.len)
+// Zero and n occur once each, with two copies of every value in between.
+let want = [(i + 1) / 2 for i in 0..(2 * n)]
+print(yes(got == want))

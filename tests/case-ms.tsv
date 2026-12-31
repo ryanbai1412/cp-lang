@@ -4219,12 +4219,13 @@ std-heap/meld-heap-meld-either-way.cp	6200
 std-heap/meld-heap-meld-empty.cp	3400
 std-heap/meld-heap-of-a-list-is-rejected.cp	100
 std-heap/meld-heap-of-a-non-add-type.cp	2200
+std-heap/meld-heap-skew-spine-stays-iterative.cp	29500
 std-heap/meld-heaps-fresh-per-test-case.cp	4000
 std-heap/meld-heaps-reserve-keeps-heaps.cp	3100
 std-heap/meld-heaps-reuse-fresh-per-test-case.cp	2700
 std-heap/meld-heaps-reuse-popped-nodes.cp	4900
 std-heap/meld-heaps-share-a-pool.cp	2700
-std-heap/meld-heaps-skew-spine-stays-iterative.cp	31800
+std-heap/meld-heaps-skew-spine-stays-iterative.cp	18900
 std-heap/meld-stale-copy-after-reuse-traps.cp	2500
 std-heap/meld-stale-copy-traps.cp	2000
 std-heap/min-heap-empty-pop.cp	1700

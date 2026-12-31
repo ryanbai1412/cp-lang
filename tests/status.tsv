@@ -16477,6 +16477,11 @@ std-heap/meld-heap-of-a-non-add-type.cp	run	canonical	pass
 std-heap/meld-heap-of-a-non-add-type.cp	run	cpp	pass	
 std-heap/meld-heap-of-a-non-add-type.cp	run	engine	pass	
 std-heap/meld-heap-of-a-non-add-type.cp	run	interp	pass	
+std-heap/meld-heap-skew-spine-stays-iterative.cp	check	next	pass	
+std-heap/meld-heap-skew-spine-stays-iterative.cp	run	canonical	pass	
+std-heap/meld-heap-skew-spine-stays-iterative.cp	run	cpp	pass	
+std-heap/meld-heap-skew-spine-stays-iterative.cp	run	engine	pass	
+std-heap/meld-heap-skew-spine-stays-iterative.cp	run	interp	pass	
 std-heap/meld-heaps-fresh-per-test-case.cp	check	next	pass	
 std-heap/meld-heaps-fresh-per-test-case.cp	run	canonical	pass	
 std-heap/meld-heaps-fresh-per-test-case.cp	run	cpp	pass	
