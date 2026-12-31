@@ -16974,7 +16974,7 @@ std-matrix/f64-identity-from-zero-and-one.cp	check	next	pass
 std-matrix/f64-identity-from-zero-and-one.cp	run	canonical	pass	
 std-matrix/f64-identity-from-zero-and-one.cp	run	cpp	pass	
 std-matrix/f64-identity-from-zero-and-one.cp	run	engine	pass	
-std-matrix/f64-identity-from-zero-and-one.cp	run	interp	wrong-output	wanted "1.0 0.0 0.0 1.0 2.5", got "1.0000000000 0.0000000000 0.0000000000 1.0000000000 2.5000000000\n"
+std-matrix/f64-identity-from-zero-and-one.cp	run	interp	pass	
 std-matrix/get-outside-columns-traps.cp	check	next	pass	
 std-matrix/get-outside-columns-traps.cp	run	canonical	pass	
 std-matrix/get-outside-columns-traps.cp	run	cpp	pass	

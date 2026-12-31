@@ -1,4 +1,4 @@
-// expect: ok, output "1.0 0.0 0.0 1.0 2.5"
+// expect: ok, output "1.0000000000 0.0000000000 0.0000000000 1.0000000000 2.5000000000"
 // rule: std.matrix.Mat.identity R08.1.5
 // `F64` has ordinary `Zero` and `One` impls, so `Mat<F64>.identity` builds from `T.zero` and `T.one`.
 let m = Mat<F64>.identity(2)
