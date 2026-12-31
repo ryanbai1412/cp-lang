@@ -389,8 +389,14 @@ match dir: L => -1, R => 1, U => 0, D => 0  // one-line match
   its `len`, `first` and `last` are \(O(1)\). An open range's end is an
   `Int` or a domain value: `lo..` runs to `Int.MAX`, excluded as in
   `lo..hi`, or the end of `lo`'s domain, and its `len` traps only when it
-  passes `Int.MAX`; `..hi` starts at 0 or the domain's first value, so `1.0..`
-  or `..'z'` is E0302. A range of `I128` or of `U64` values has both ends
+  passes `Int.MAX`; `..hi` starts at the domain's first value, or at the
+  receiver's first position where positions are wanted (`xs[..k]`), so `1.0..`
+  or `..'z'` is E0302, and so is `for i in ..n` over plain `Int`, which has
+  no first value: write `0..n`. Where a value query wants `Bounds<K>`
+  (`SortedBag`, `SortedSet` and `SortedMap` `.range`, `count_in`), a literal
+  builds that instead: its ends are `K`s of any `Ord` type, each one left out
+  stays open with nothing filled in, so `b.range(..5)` is every key below 5,
+  negatives included, and the ends are lent, not copied (decision 812). A range of `I128` or of `U64` values has both ends
   written; its end is held wider than its values, so `U64(0)..=U64(-1)`
   ends one past `U64`'s greatest value and its `len` traps only when it
   passes `Int.MAX`. (R01.8.4)

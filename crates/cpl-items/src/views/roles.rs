@@ -32,6 +32,7 @@ pub(crate) fn role_struct_of(roles: &Roles, sugar: &Sugar, r: Role) -> Option<St
         | Role::Tuple
         | Role::StrLiteral
         | Role::RangeLiteral
+        | Role::BoundsLiteral
         | Role::Interpolation
         | Role::DeriveFields
         | Role::DeriveParts
@@ -135,6 +136,7 @@ pub(crate) fn fn_slot<'a>(
         Role::VariantTag => &mut roles.variant_tag,
         Role::StrLiteral => &mut sugar.str_literal,
         Role::RangeLiteral => &mut sugar.range_literal,
+        Role::BoundsLiteral => &mut sugar.bounds_literal,
         Role::Option
         | Role::Show
         | Role::Iteration

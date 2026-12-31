@@ -65,7 +65,7 @@ Fields: `lo: Int`, `segs: Map<Int, (hi: Int, val: T)>`.
 - `fn run_at(self, i: Int) -> lends(self) (range: Range<Int>, val: T)` — \(O(\log \mathit{runs})\); The maximal run containing coordinate `i` and its value.; traps: when `i` is outside `lo..hi`
 - `fn assign(mut self, r: Range<Int>, var val: T, on_old: (Range<Int>, T) -> () = (_, _) => ()) where T: Eq` — \(O((1 + \mathit{removed}) \log \mathit{runs})\) amortized; Give every coordinate of `r` the value `val`, then merge with equal neighbouring runs.; traps: when a non-empty `r` reaches outside `lo..hi`
 - `fn update(mut self, r: Range<Int>, f: T -> T) where T: Eq` — \(O((1 + \mathit{touched}) \log \mathit{runs})\); Replace the value `v` of every run overlapping `r`, clipped to `r`, with `f(v)`, then merge equal neighbours.; traps: when a non-empty `r` reaches outside `lo..hi`
-- `fn range(self, r: Range<Int>) -> yields (range: Range<Int>, val: T)` — \(O(\log \mathit{runs} + k)\) for `k` pieces; Every run overlapping `r`, clipped to `r`, with its value.; traps: when a non-empty `r` reaches outside `lo..hi`
+- `fn range(self, r: Bounds<Int>) -> yields (range: Range<Int>, val: T)` — \(O(\log \mathit{runs} + k)\) for `k` pieces; Every run overlapping `r`, clipped to `r`, with its value.; traps: when a non-empty `r` reaches outside `lo..hi`
 - `fn each_rev(self) -> yields lends(self) (range: Range<Int>, val: T)` — \(O(1)\) per run; Every maximal run with its value, last first.
 
 ## Example

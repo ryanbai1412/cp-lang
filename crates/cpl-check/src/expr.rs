@@ -1746,16 +1746,12 @@ impl Infer<'_> {
             return self.step_walk(&walk, &step, span);
         }
         let (lo, hi, step) = (r.lo(), r.hi(), r.step());
+        let (ends, inclusive) = ((lo.as_ref(), hi.as_ref()), r.is_inclusive());
+        if let Some(k) = self.bounds_wanted(want).filter(|_| step.is_none()) {
+            return self.bounds_value(ends, inclusive, k, span);
+        }
         if lo.is_some() || hi.is_some() {
-            let inclusive = r.is_inclusive();
-            return self.range_value(
-                lo.as_ref(),
-                hi.as_ref(),
-                inclusive,
-                step.as_ref(),
-                want,
-                span,
-            );
+            return self.range_value(ends.0, ends.1, inclusive, step.as_ref(), want, span);
         }
         match self.whole_of(want) {
             Some(d) if step.is_none() => self.full_range(d, span),

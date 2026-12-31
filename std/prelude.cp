@@ -33,7 +33,7 @@ use std.algebra.{
     minmax,
     pow,
 }
-use std.bag.{SortedBag, SortedMap, SortedRange, SortedSet}
+use std.bag.{SortedBag, SortedMap, SortedMapRange, SortedRange, SortedSet}
 use std.beats.{BeatsSegTree}
 use std.bitset.{Bitset}
 use std.deque.{Deque}

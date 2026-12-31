@@ -502,6 +502,8 @@ pub struct Sugar {
     pub array: Option<StructId>,
     pub str_literal: Option<FnId>,
     pub range_literal: Option<FnId>,
+    /// `lo..hi` where a `Bounds<K>` is wanted: the `@role(bounds_literal)` fn (decision 812).
+    pub bounds_literal: Option<FnId>,
 }
 
 /// The declarations filling the language roles, each found by its `@role(name)` (R11.6.1).
@@ -1642,6 +1644,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             Some(Role::Write) => &mut d.roles.write,
             Some(Role::StrLiteral) => &mut d.sugar.str_literal,
             Some(Role::RangeLiteral) => &mut d.sugar.range_literal,
+            Some(Role::BoundsLiteral) => &mut d.sugar.bounds_literal,
             Some(Role::Interpolation) => &mut d.roles.interpolate,
             Some(Role::VariantCheck) => &mut d.roles.variant_check,
             Some(Role::VariantTag) => &mut d.roles.variant_tag,

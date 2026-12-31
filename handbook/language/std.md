@@ -111,7 +111,11 @@ when nothing observes its order, the C++ is a salted hash table, so
 `HashMap` is only for a program that wants hashing regardless
 (decision 231). `s.range(2..)` on a `SortedSet` or `SortedBag` is an O(1)
 view that walks, counts and folds in O(log n + k), replacing five
-bound-query methods with one (decision 103).
+bound-query methods with one (decision 103). Its argument is a `Bounds<K>`,
+not a `Range`: an end left out stays open, so `b.range(..5)` is every key
+below 5, negatives included, keys of any `Ord` type (`Str` too) work, and
+`SortedMap.range`, `count_in` and `SparseIntervalMap.range` read the same
+literal (decision 812).
 
 **Types carry what the algorithm produces.** A fn can return a fresh domain,
 `-> (domain P, [P]Int)`, so `components` hands back its parts already

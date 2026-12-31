@@ -2626,6 +2626,15 @@ print(xs.len, xs[0], xs[2])
 """
 out = "3 4 8"
 
+[case."Seq/SortedMapRange/iter"]
+code = """
+use std.bag.{SortedMap}
+var m: SortedMap<Int, Int> = SortedMap()
+for k in [-3, 1, 4, 6]: m[k] = k * 10
+for (k, v) in m.range(..5): print(k, v)
+"""
+out = "-3 -30\n1 10\n4 40"
+
 [case."Seq/Deque/iter"]
 code = """
 use std.deque.{Deque}

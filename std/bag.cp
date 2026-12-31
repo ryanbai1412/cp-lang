@@ -306,17 +306,16 @@ pub struct SortedBag<K: Ord + Clone>:
     /// full \(O(\log n)\) `remove`.
     ///
     /// Each copy is yielded once, so a key with count `c` is yielded `c` times. A loop that
-    /// stops early leaves the elements not yet yielded in the bag. `r` may be any ordered range
-    /// (`a..b`, `a..=b`, `..b`, `a..`, `..`).
+    /// stops early leaves the elements not yet yielded in the bag. `r` is any `Bounds`
+    /// (`a..b`, `a..=b`, `..b`, `a..`, `..`); an end left out is open (decision 812).
     ///
     /// cost: \(O(k \log n)\) expected for `k` removed elements
     /// empty: `var b = SortedBag.of([1, 2]); var e = SortedBag<Int>(); b.drain_range(2..2).collect() == [] and e.drain_range(0..9).collect() == [] and b.len == 2`
     /// order: ascending
     /// traps: never
     /// example: `var b = SortedBag.of([1, 3, 3, 5, 7]); b.drain_range(3..6).collect() == [3, 3, 5] and b.to_list() == [1, 7]`
-    pub fn drain_range(mut self, r: Range<K>) -> yields K:
-        if r.is_empty: return
-        while let x = self.range_first(r.start.r, r.end.l, true):
+    pub fn drain_range(mut self, r: Bounds<K>) -> yields K:
+        while let x = self.range_first(r.lo, r.hi, r.hi_in):
             let _ = self.remove(x)
             yield x
 
@@ -358,15 +357,15 @@ pub struct SortedBag<K: Ord + Clone>:
     /// The keys of `self` inside `r`, as an \(O(1)\) view; replaces `first_ge`, `first_gt`,
     /// `last_le`, `last_lt` and `count_range` (decision 103).
     ///
-    /// `r` is any ordered range: `a..b`, `a..=b`, `..b`, `..=b`, `a..` or `..`. The view lends
-    /// `self`, so `self` cannot change while it is in use.
+    /// `r` is any `Bounds`: `a..b`, `a..=b`, `..b`, `..=b`, `a..` or `..`, an end left out open,
+    /// so `..` is every key (decision 812). The view lends `self`, so `self` cannot change while
+    /// it is in use.
     ///
     /// cost: \(O(1)\) to make; see `SortedRange` for each query
     /// empty: `let b = SortedBag.of([1, 5]); b.range(2..5).len == 0`
     /// traps: never
     /// example: `SortedBag.of([1, 3, 3, 7]).range(2..=7).len == 3`
-    pub fn range(self, r: Range<K>) -> lends SortedRange<K> =
-        SortedRange(self, r.start.r, r.end.l, true)
+    pub fn range(self, r: Bounds<K>) -> lends SortedRange<K> = SortedRange(self, r.lo, r.hi, r.hi_in)
 
     fn range_first(self, lo: ?K, hi: ?K, hi_inc: Bool) -> lends ?K:
         let s = if let a = lo: self.ge(a, true) else: self.edge(false)
@@ -1353,7 +1352,7 @@ pub struct SortedSet<K: Ord + Clone>:
     /// empty: `let s = SortedSet.of([1, 5]); s.range(2..5).len == 0`
     /// traps: never
     /// example: `SortedSet.of([1, 3, 7]).range(..7).last == Some(3)`
-    pub fn range(self, r: Range<K>) -> lends SortedRange<K> = bag.range(r)
+    pub fn range(self, r: Bounds<K>) -> lends SortedRange<K> = bag.range(r)
 
     fn range_first(self, lo: ?K, hi: ?K, hi_inc: Bool) -> lends ?K = bag.range_first(lo, hi, hi_inc)
 
@@ -1805,6 +1804,17 @@ pub struct SortedMap<K: Ord + Clone, V>:
                 yield (ks.keys[s], self.val(s))
                 s = ks.step(s, false)
 
+    /// The entries whose key is inside `r`, as an \(O(1)\) view, as `SortedBag.range` is; an end
+    /// of `r` left out is open, so `m.range(..)` is every entry (decision 812). The view lends
+    /// `self`, so `self` cannot change while it is in use.
+    ///
+    /// cost: \(O(1)\) to make; see `SortedMapRange` for each query
+    /// empty: `var m: SortedMap<Int, Str> = SortedMap(); m.set(1, "a"); m.range(2..9).len == 0`
+    /// traps: never
+    /// example: `var m: SortedMap<Str, Int> = SortedMap(); m.set("ant", 1); m.set("bee", 2); m.set("cat", 3); m.range("b"..).each().collect() == [("bee", 2), ("cat", 3)]`
+    pub fn range(self, r: Bounds<K>) -> lends SortedMapRange<K, V> =
+        SortedMapRange(self, r.lo, r.hi, r.hi_in)
+
     /// Yield `(key, val)` pairs in descending key order.
     ///
     /// cost: \(O(1)\) amortized per step
@@ -1870,7 +1880,7 @@ impl<K: Ord + Clone, V> Contains<K> for SortedMap<K, V>:
     fn contains(self, k: K) -> Bool:
         ks.find(k) >= 0
 
-impl<K: Ord, T> Seq<K> for AugSortedBag<K, T>:
+impl<K: Ord + Clone, T> Seq<K> for AugSortedBag<K, T>:
     /// Yield all elements in ascending order.
     ///
     /// cost: \(O(1)\) amortized per step
@@ -1887,7 +1897,7 @@ impl<K: Ord, T> Seq<K> for AugSortedBag<K, T>:
 ///
 /// Every fold combines `leaf(k)` over the chosen elements in ascending key order, one `leaf(k)`
 /// per copy, starting from `id`; `op` need not be commutative. An empty selection folds to `id`.
-pub struct AugSortedBag<K: Ord, T>:
+pub struct AugSortedBag<K: Ord + Clone, T>:
     bag: SortedBag<K>
     op: (T, T) -> T
     id: T
@@ -2111,24 +2121,21 @@ pub struct AugSortedBag<K: Ord, T>:
         else: self.suffix(bag.root, bag.height, lo, true)
 
     /// Fold the elements with key in `keys`, in ascending key order, one `leaf(k)` per copy;
-    /// the one fold for any ordered range (`a..b`, `a..=b`, `..b`, `a..`), as `range(r)` is on
-    /// `SortedBag` (decision 103).
+    /// the one fold for any `Bounds` (`a..b`, `a..=b`, `..b`, `a..`, `..`), as `range(r)` is on
+    /// `SortedBag` (decisions 103, 812).
     ///
     /// cost: \(O(\log n)\) expected
     /// empty: `var b: AugSortedBag<Int, Int> = AugSortedBag((x, y) => x + y, 0, k => k); let e = b.fold(0..9); b.add(3); e == 0 and b.fold(3..3) == 0`
     /// traps: never
     /// example: `var b: AugSortedBag<Int, Int> = AugSortedBag((x, y) => x + y, 0, k => k); b.add(3); b.add(1); b.add(3); b.fold(..3) == 1 and b.fold(2..=3) == 6`
-    pub fn fold(self, keys: Range<K>) -> lends T:
-        if keys.is_empty: return id
-        self.fold_in(keys.start.r, keys.end.l)
-
-    // The fold of the keys from `lo` to `hi`, both included; an absent end is unbounded.
-    fn fold_in(self, lo: ?K, hi: ?K) -> lends T:
+    pub fn fold(self, keys: Bounds<K>) -> lends T:
         if bag.root < 0: return id
-        if let a = lo:
-            if let b = hi: return if b < a: id else: self.span(a, b, true)
+        let le = keys.hi_in
+        if let a = keys.lo:
+            if let b = keys.hi:
+                return if b < a or not (le or a < b): id else: self.span(a, b, le)
             return self.suffix(bag.root, bag.height, a, false)
-        if let b = hi: return self.prefix(bag.root, bag.height, b, true)
+        if let b = keys.hi: return self.prefix(bag.root, bag.height, b, le)
         self.all
 
     /// Fold elements with key in `[lo, hi)`.
@@ -2159,7 +2166,7 @@ pub struct AugSortedBag<K: Ord, T>:
                 h -= 1
             return self.fold_of(n, 0, bag.at(n, 0, lo, false), bag.at(n, 0, hi, le))
 
-impl<K: Ord, T> Seq<K> for AugSortedSet<K, T>:
+impl<K: Ord + Clone, T> Seq<K> for AugSortedSet<K, T>:
     /// Yield all keys in ascending order.
     ///
     /// cost: \(O(1)\) amortized per step
@@ -2170,7 +2177,7 @@ impl<K: Ord, T> Seq<K> for AugSortedSet<K, T>:
     fn iter(self) -> yields lends K:
         for x in bag.each(): yield x
 
-pub struct AugSortedSet<K: Ord, T>:
+pub struct AugSortedSet<K: Ord + Clone, T>:
     _len: Int
     bag: AugSortedBag<K, T>
 
@@ -2299,14 +2306,14 @@ pub struct AugSortedSet<K: Ord, T>:
     /// example: `var s: AugSortedSet<Int, Int> = AugSortedSet((x, y) => x + y, 0, k => k); s.add(1); s.add(3); s.add(5); s.fold_gt(3) == 5`
     pub fn fold_gt(self, lo: K) -> lends T = bag.fold_gt(lo)
 
-    /// Fold the keys in `keys`, in ascending order; the one fold for any ordered range (`a..b`,
-    /// `a..=b`, `..b`, `a..`), so `s.fold(..b)` is a prefix sum when `op` is `+`.
+    /// Fold the keys in `keys`, in ascending order; the one fold for any `Bounds` (`a..b`,
+    /// `a..=b`, `..b`, `a..`, `..`), so `s.fold(..b)` is a prefix sum when `op` is `+`.
     ///
     /// cost: \(O(\log n)\) expected
     /// empty: `var s: AugSortedSet<Int, Int> = AugSortedSet((x, y) => x + y, 0, k => k); let e = s.fold(0..9); s.add(3); e == 0 and s.fold(3..3) == 0`
     /// traps: never
     /// example: `var s: AugSortedSet<Int, Int> = AugSortedSet((x, y) => x + y, 0, k => k); s.add(1); s.add(3); s.add(5); s.fold(..5) == 4 and s.fold(3..) == 8`
-    pub fn fold(self, keys: Range<K>) -> lends T = bag.fold(keys)
+    pub fn fold(self, keys: Bounds<K>) -> lends T = bag.fold(keys)
 
     /// Fold keys in `[lo, hi)`.
     ///
@@ -2318,7 +2325,7 @@ pub struct AugSortedSet<K: Ord, T>:
     /// example: `var s: AugSortedSet<Int, Int> = AugSortedSet((x, y) => x + y, 0, k => k); s.add(1); s.add(3); s.add(5); s.fold_between(1, 5) == 4 and s.fold_between(4, 2) == 0`
     pub fn fold_between(self, lo: K, hi: K) -> lends T = bag.fold_between(lo, hi)
 
-impl<K: Ord, T> Contains<K> for AugSortedSet<K, T>:
+impl<K: Ord + Clone, T> Contains<K> for AugSortedSet<K, T>:
     /// Whether `x` is present.
     ///
     /// cost: \(O(\log n)\) expected
@@ -2917,6 +2924,91 @@ pub struct SortedRange<K: Ord + Clone>:
     /// example: `let b = SortedBag.of([1, 3, 3, 7]); [x for x in b.range(2..).rev] == [7, 3, 3]`
     @get pub fn rev(self) -> yields K = bag.range_each_rev(lo, hi, hi_inc)
 
+/// The entries of a `SortedMap` whose key is inside a range, made by `range(r)`. A view: it
+/// stores the bounds and lends the map, and allocates nothing. `for (k, v) in m.range(r)` walks
+/// `each()`. `n` is the map's `len`, `k` the number of entries visited.
+pub struct SortedMapRange<K: Ord + Clone, V>:
+    map: SortedMap<K, V>
+    lo: ?K
+    hi: ?K
+    hi_inc: Bool
+
+    fn from(self, last: Bool) -> Int:
+        if last: return if let b = hi: map.ks.le(b, hi_inc) else: map.ks.edge(true)
+        if let a = lo: map.ks.ge(a, true) else: map.ks.edge(false)
+
+    fn holds(self, s: Int) -> Bool:
+        if s < 0: return false
+        unchecked:
+            let k = map.ks.keys[s]
+            return map.ks.lo_ok(k, lo) and map.ks.hi_ok(k, hi, hi_inc)
+
+    /// The entry with the smallest key in the range.
+    ///
+    /// cost: \(O(\log n)\) expected
+    /// empty: `var m: SortedMap<Int, Str> = SortedMap(); m.set(1, "a"); m.range(2..).first == None`
+    /// traps: never
+    /// example: `var m: SortedMap<Int, Str> = SortedMap(); m.set(1, "a"); m.set(4, "d"); m.range(2..).first == Some((4, "d"))`
+    @get pub fn first(self) -> lends ?(K, V):
+        let s = self.from(false)
+        return if self.holds(s): map.entry(s) else: None
+
+    /// The entry with the largest key in the range.
+    ///
+    /// cost: \(O(\log n)\) expected
+    /// empty: `var m: SortedMap<Int, Str> = SortedMap(); m.set(4, "d"); m.range(..4).last == None`
+    /// traps: never
+    /// example: `var m: SortedMap<Int, Str> = SortedMap(); m.set(1, "a"); m.set(4, "d"); m.range(..=4).last == Some((4, "d"))`
+    @get pub fn last(self) -> lends ?(K, V):
+        let s = self.from(true)
+        return if self.holds(s): map.entry(s) else: None
+
+    /// How many entries the range holds.
+    ///
+    /// cost: \(O(\log n)\) expected
+    /// empty: `var m: SortedMap<Int, Str> = SortedMap(); m.range(..).len == 0`
+    /// traps: never
+    /// example: `var m: SortedMap<Int, Str> = SortedMap(); m.set(-1, "z"); m.set(4, "d"); m.range(..).len == 2`
+    @get pub fn len(self) -> Int = map.ks.range_len(lo, hi, hi_inc)
+
+    /// Whether the range holds no entry.
+    ///
+    /// cost: \(O(\log n)\) expected
+    /// empty: `var m: SortedMap<Int, Str> = SortedMap(); m.range(..).is_empty`
+    /// traps: never
+    /// example: `var m: SortedMap<Int, Str> = SortedMap(); m.set(4, "d"); not m.range(3..5).is_empty`
+    @get pub fn is_empty(self) -> Bool = not self.holds(self.from(false))
+
+    /// The entries in ascending key order.
+    ///
+    /// cost: \(O(\log n + k)\) expected for `k` entries visited
+    /// empty: `var m: SortedMap<Int, Str> = SortedMap(); m.set(1, "a"); m.range(2..5).each().collect() == []`
+    /// order: ascending key
+    /// traps: never
+    /// example: `var m: SortedMap<Int, Str> = SortedMap(); m.set(1, "a"); m.set(4, "d"); m.range(..).each().collect() == [(1, "a"), (4, "d")]`
+    pub fn each(self) -> yields lends(self) (K, V):
+        var s = self.from(false)
+        while self.holds(s):
+            unchecked: yield (map.ks.keys[s], map.val(s))
+            s = map.ks.step(s, false)
+
+    /// The entries in descending key order.
+    ///
+    /// cost: \(O(\log n + k)\) expected for `k` entries visited
+    /// empty: `var m: SortedMap<Int, Str> = SortedMap(); m.set(1, "a"); m.range(2..5).rev.collect() == []`
+    /// order: descending key
+    /// traps: never
+    /// example: `var m: SortedMap<Int, Str> = SortedMap(); m.set(1, "a"); m.set(4, "d"); m.range(..).rev.collect() == [(4, "d"), (1, "a")]`
+    @get pub fn rev(self) -> yields lends(self) (K, V):
+        var s = self.from(true)
+        while self.holds(s):
+            unchecked: yield (map.ks.keys[s], map.val(s))
+            s = map.ks.step(s, true)
+
+impl Seq<(K, V)> for SortedMapRange<K: Ord + Clone, V>:
+    fn iter(self) -> yields lends(self) (K, V):
+        for x in self.each(): yield x
+
 /// `push(x)` adds one copy of `x` and `pop(x)` removes one.
 impl Track<K> for SortedBag<K: Ord + Clone>:
     fn push(mut self, x: K):
@@ -2967,7 +3059,7 @@ impl Show for SortedMap<K: Ord + Clone + Show, V: Show>:
             out += "{k}={x}"
         out
 
-impl Show for AugSortedBag<K: Ord + Show, T>:
+impl Show for AugSortedBag<K: Ord + Clone + Show, T>:
     fn show(v):
         var out = ""
         for x in v.each():
@@ -2975,7 +3067,7 @@ impl Show for AugSortedBag<K: Ord + Show, T>:
             out += "{x}"
         out
 
-impl Show for AugSortedSet<K: Ord + Show, T>:
+impl Show for AugSortedSet<K: Ord + Clone + Show, T>:
     fn show(v):
         var out = ""
         for x in v.each():

@@ -94,6 +94,30 @@ pub fn range_of<D: Domain>(lo: Int, hi: Int, step: Int, through: Bool = false) -
     if last < I128(lo): Range(lo, lo, 0)
     else: Range(lo, Int(last - (last - I128(lo)) % I128(step)), step)
 
+/// The bounds a value query reads (decision 812): each end left out is open, so nothing fills
+/// it, the low end is always in and the high one in when `hi_in`. A range literal is one where it
+/// is wanted, as by `SortedBag.range`: `b.range(..5)` is every key below 5, negatives included,
+/// and `b.range(..)` every key. It holds its ends as given, so a `Str` end is lent, not copied.
+///
+/// example: `let b: Bounds<Int> = ..=5; b.lo == None and b.hi == Some(5) and b.hi_in`
+pub struct Bounds<K: Ord>(pub lo: ?K, pub hi: ?K, pub hi_in: Bool):
+    /// Whether `k` is inside.
+    ///
+    /// cost: \(O(1)\) comparisons
+    /// empty: `let b: Bounds<Int> = 5..2; not b.holds(3)`
+    /// traps: never
+    /// example: `let b: Bounds<Str> = "b".."d"; b.holds("c") and not b.holds("d")`
+    pub fn holds(self, k: K) -> Bool:
+        if let a = lo:
+            if k < a: return false
+        if let b = hi:
+            return if hi_in: not (b < k) else: k < b
+        true
+
+/// `lo..hi` where a `Bounds<K>` is wanted: the ends as written, `None` for one left out.
+@role(bounds_literal)
+pub fn bounds_of<K: Ord>(lo: ?K, hi: ?K, through: Bool) -> lends Bounds<K> = Bounds(lo, hi, through)
+
 /// The type of a range's ends picks what `lo..hi` is (decision 456): `Range<D>` over a domain's
 /// positions, `RealRange` over reals.
 /// How many positions `r` holds, wide enough that an open range's count is held (R01.8.4).

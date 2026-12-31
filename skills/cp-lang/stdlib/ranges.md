@@ -27,6 +27,12 @@ Fields: `lo: Int`, `hi: Int`, `by: Int`.
 - `fn step(self, k: 1..) -> Range<D>` — Every `k`-th value, from the first: a range again, so `(3..m).step(2).sum()` is O(1).
 - `fn take(self, k: Int) -> Range<D>` — Its first `k` values: a range again (R07.4.11).
 
+## `struct Bounds<K: Ord>(pub lo: ?K, pub hi: ?K, pub hi_in: Bool)`
+
+The bounds a value query reads (decision 812): each end left out is open, so nothing fills it, the low end is always in and the high one in when `hi_in`.
+
+- `fn holds(self, k: K) -> Bool` — \(O(1)\) comparisons; Whether `k` is inside.
+
 ## `trait Endpoint`
 
 ## `trait Wide`
@@ -50,3 +56,4 @@ Fields: `lo: T`, `hi: T`, `through: Bool`, `by: Int`.
 ## Functions
 
 - `fn range_of<D: Domain>(lo: Int, hi: Int, step: Int, through: Bool = false) -> Range<D>` — `lo..hi by step`; empty when `lo` is past `hi` (R04.4.29).
+- `fn bounds_of<K: Ord>(lo: ?K, hi: ?K, through: Bool) -> lends Bounds<K>` — `lo..hi` where a `Bounds<K>` is wanted: the ends as written, `None` for one left out.

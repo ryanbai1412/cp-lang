@@ -28,6 +28,9 @@ pub enum Role {
     Cuts,
     StrLiteral,
     RangeLiteral,
+    /// The fn a range literal calls where a value query wants `Bounds<K>`: each end is open,
+    /// in or out, never filled (decision 812).
+    BoundsLiteral,
     Interpolation,
     Pack,
     DeriveFields,
@@ -85,6 +88,7 @@ cpl_persist::persist!(
         Cuts,
         StrLiteral,
         RangeLiteral,
+        BoundsLiteral,
         Interpolation,
         Pack,
         DeriveFields,
@@ -110,7 +114,7 @@ cpl_persist::persist!(
 );
 
 impl Role {
-    pub const ALL: [Role; 46] = [
+    pub const ALL: [Role; 47] = [
         Role::Option,
         Role::Show,
         Role::Print,
@@ -136,6 +140,7 @@ impl Role {
         Role::Cuts,
         Role::StrLiteral,
         Role::RangeLiteral,
+        Role::BoundsLiteral,
         Role::Interpolation,
         Role::Pack,
         Role::DeriveFields,
@@ -186,6 +191,7 @@ impl Role {
             Role::Cuts => "cuts",
             Role::StrLiteral => "str_literal",
             Role::RangeLiteral => "range_literal",
+            Role::BoundsLiteral => "bounds_literal",
             Role::Interpolation => "interpolation",
             Role::Pack => "pack",
             Role::DeriveFields => "derive_fields",

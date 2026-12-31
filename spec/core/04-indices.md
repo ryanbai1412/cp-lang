@@ -230,6 +230,15 @@ never has to be named and never has to be non-empty:
 | `i..` | `i..=D.last` | `i` and everything after it (R04.4.10) |
 | `..` | all of the indexed dimension | only inside `[...]`: `grid[r, ..]` (R04.4.11) |
 
+These are positions: an end left out is the receiver's or the domain's
+edge. Where a value query wants `Bounds<K>` instead (`SortedBag`,
+`SortedSet` and `SortedMap` `.range`, `count_in`, `AugSortedBag.fold`), the
+same literals leave an end open, with nothing filled in: `b.range(..5)` is
+every key below 5, negatives included, `b.range(..)` every key, and the
+keys may be any `Ord` type, `Str` too, whose ends are lent (decision 812).
+Over plain `Int`, where neither is wanted, `..n` has no first value and is
+E0302 asking for `0..n`.
+
 A literal end is a **position** of the indexed domain unless the other end
 is a cut (then it is a cut, as in the piece rule above). On `domain V =
 1..=n`, `a[..5]` is positions 1..=4 and `a[..=5]` is 1..=5; `a[..V.cuts(5)]`

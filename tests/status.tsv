@@ -2897,11 +2897,7 @@ core-04/first-last-true.cp	run	canonical	pass
 core-04/first-last-true.cp	run	cpp	pass	
 core-04/first-last-true.cp	run	engine	pass	
 core-04/first-last-true.cp	run	interp	pass	
-core-04/for-from-zero-to-int.cp	check	next	pass	
-core-04/for-from-zero-to-int.cp	run	canonical	pass	
-core-04/for-from-zero-to-int.cp	run	cpp	pass	
-core-04/for-from-zero-to-int.cp	run	engine	pass	
-core-04/for-from-zero-to-int.cp	run	interp	pass	
+core-04/for-open-to-int-asks-for-zero.cp	check	next	pass	E0302: `..n` over `Int` has no first value: write `0..n`
 core-04/for-over-grid-rows-keeps-the-grid-lent.cp	check	next	pass	E0602: `g` is lent to the loop this is in; it can't change while the loop walks it
 core-04/from-ord-after-a-checked-one-still-traps.cp	check	next	pass	
 core-04/from-ord-after-a-checked-one-still-traps.cp	run	canonical	pass	
@@ -13879,7 +13875,11 @@ std-bag/fresh-cursor-after-mutation-is-valid.cp	run	canonical	pass
 std-bag/fresh-cursor-after-mutation-is-valid.cp	run	cpp	pass	
 std-bag/fresh-cursor-after-mutation-is-valid.cp	run	engine	pass	
 std-bag/fresh-cursor-after-mutation-is-valid.cp	run	interp	pass	
-std-bag/range-key-is-the-declared-range-key.cp	check	next	wrong-reject	check: program:7:18: E0302: a range's ends cannot be `Str`: it has no `Endpoint` impl
+std-bag/range-key-is-the-declared-range-key.cp	check	next	pass	
+std-bag/range-key-is-the-declared-range-key.cp	run	canonical	pass	
+std-bag/range-key-is-the-declared-range-key.cp	run	cpp	pass	
+std-bag/range-key-is-the-declared-range-key.cp	run	engine	pass	
+std-bag/range-key-is-the-declared-range-key.cp	run	interp	pass	
 std-bag/range-takes-open-bounds.cp	check	next	pass	
 std-bag/range-takes-open-bounds.cp	run	canonical	pass	
 std-bag/range-takes-open-bounds.cp	run	cpp	pass	
@@ -13894,7 +13894,7 @@ std-bag/range-view-at-the-edges.cp	check	next	pass
 std-bag/range-view-at-the-edges.cp	run	canonical	pass	
 std-bag/range-view-at-the-edges.cp	run	cpp	pass	
 std-bag/range-view-at-the-edges.cp	run	engine	pass	
-std-bag/range-view-at-the-edges.cp	run	interp	wrong-trap	trap: R0202: line 5: the value does not fit in an Int
+std-bag/range-view-at-the-edges.cp	run	interp	pass	
 std-bag/range-view-keeps-the-bag-lent.cp	check	next	pass	E0602: `b` is written here, but `v` borrows it and is used after; use `v` first or write a `.clone()`
 std-bag/range-views-in-sequence.cp	check	next	pass	
 std-bag/range-views-in-sequence.cp	run	canonical	pass	
@@ -13955,6 +13955,11 @@ std-bag/sorted-map-pop-drain.cp	run	canonical	pass
 std-bag/sorted-map-pop-drain.cp	run	cpp	pass	
 std-bag/sorted-map-pop-drain.cp	run	engine	pass	
 std-bag/sorted-map-pop-drain.cp	run	interp	pass	
+std-bag/sorted-map-range-lends-str-keys.cp	check	next	pass	
+std-bag/sorted-map-range-lends-str-keys.cp	run	canonical	pass	
+std-bag/sorted-map-range-lends-str-keys.cp	run	cpp	pass	
+std-bag/sorted-map-range-lends-str-keys.cp	run	engine	pass	
+std-bag/sorted-map-range-lends-str-keys.cp	run	interp	pass	
 std-bag/sorted-set-of-a-list-is-rejected.cp	check	next	pass	E0303: this call takes 0 arguments, not 1 = help: `SortedSet`'s `new` takes nothing, and `List<Int>` has no `impl Into<SortedSet>` to convert it
 std-bag/sorted-set-pop-empty.cp	check	next	pass	
 std-bag/sorted-set-pop-empty.cp	run	canonical	pass	
@@ -16422,6 +16427,11 @@ std-interval/sparse-interval-map-matches-array.cp	run	canonical	pass
 std-interval/sparse-interval-map-matches-array.cp	run	cpp	pass	
 std-interval/sparse-interval-map-matches-array.cp	run	engine	pass	
 std-interval/sparse-interval-map-matches-array.cp	run	interp	pass	
+std-interval/sparse-interval-map-range-open-ends.cp	check	next	pass	
+std-interval/sparse-interval-map-range-open-ends.cp	run	canonical	pass	
+std-interval/sparse-interval-map-range-open-ends.cp	run	cpp	pass	
+std-interval/sparse-interval-map-range-open-ends.cp	run	engine	pass	
+std-interval/sparse-interval-map-range-open-ends.cp	run	interp	pass	
 std-interval/sparseintervalset-add-1.cp	check	next	pass	
 std-interval/sparseintervalset-add-1.cp	run	canonical	pass	
 std-interval/sparseintervalset-add-1.cp	run	cpp	pass	
@@ -23963,6 +23973,11 @@ traits/Seq/SortedBag--iter.cp	run	canonical	pass
 traits/Seq/SortedBag--iter.cp	run	cpp	pass	
 traits/Seq/SortedBag--iter.cp	run	engine	pass	
 traits/Seq/SortedBag--iter.cp	run	interp	pass	
+traits/Seq/SortedMapRange--iter.cp	check	next	pass	
+traits/Seq/SortedMapRange--iter.cp	run	canonical	pass	
+traits/Seq/SortedMapRange--iter.cp	run	cpp	pass	
+traits/Seq/SortedMapRange--iter.cp	run	engine	pass	
+traits/Seq/SortedMapRange--iter.cp	run	interp	pass	
 traits/Seq/SortedRange--iter.cp	check	next	pass	
 traits/Seq/SortedRange--iter.cp	run	canonical	pass	
 traits/Seq/SortedRange--iter.cp	run	cpp	pass	

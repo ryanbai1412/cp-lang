@@ -260,6 +260,7 @@ impl Decls {
             array: f(&|s| s.array),
             str_literal: h(&|s| s.str_literal),
             range_literal: h(&|s| s.range_literal),
+            bounds_literal: h(&|s| s.bounds_literal),
         }
     }
 

@@ -473,4 +473,5 @@ persist!(Sugar {
     array,
     str_literal,
     range_literal,
+    bounds_literal,
 });

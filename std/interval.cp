@@ -692,8 +692,19 @@ pub struct SparseIntervalMap<T: Clone>:
     /// order: ascending coordinates
     /// traps: when a non-empty `r` reaches outside `lo..hi`
     /// example: `var m = SparseIntervalMap(0, 10, 0); m.assign(3..5, 1); m.range(4..6).map(p => p.range).collect() == [4..5, 5..6]`
-    pub fn range(self, r: Range<Int>) -> yields (range: Range<Int>, val: T):
-        let (a, b) = (Int(r.start), Int(r.start) + r.len)
+    /// example: `var m = SparseIntervalMap(-5, 5, 0); m.assign(-2..1, 1); m.range(..).map(p => p.range).collect() == [-5..-2, -2..1, 1..5]`
+    ///
+    /// An end of `r` left out is the map's own end, so `m.range(..=2)` is every run from `lo`
+    /// through 2 (decision 812).
+    pub fn range(self, r: Bounds<Int>) -> yields (range: Range<Int>, val: T):
+        let a = r.lo ?? lo
+        var b = hi
+        if let x = r.hi:
+            if not r.hi_in: b = x
+            elif x < a: return
+            else:
+                assert x < hi, "`range` outside the map"
+                b = x + 1
         if a >= b: return
         assert lo <= a and b <= hi, "`range` outside the map"
         var pos = a

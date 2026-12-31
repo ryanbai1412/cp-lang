@@ -4,7 +4,7 @@
 
 Ordered multiset and set with order statistics, range views, and cursors: `SortedBag<K>`, `SortedSet<K>`.
 
-In prelude (no `use` needed): `SortedBag`, `SortedMap`, `SortedRange`, `SortedSet`.
+In prelude (no `use` needed): `SortedBag`, `SortedMap`, `SortedMapRange`, `SortedRange`, `SortedSet`.
 
 ## `struct BagCursor(id: Int, stamp: Int)`
 
@@ -31,10 +31,10 @@ An ordered multiset (bag) of `K` ([`Counter`] is the unordered, hash one) backed
 - `@get fn last(self) -> lends ?K` — \(O(1)\); The largest element, or `None` when empty.
 - `fn pop_first(mut self) -> ?K`
 - `fn take_first(mut self, ok: K -> Bool) -> ?K where K: Clone` — \(O(\log n)\) expected; \(O(\log n)\).; traps: never; an `ok` that is not false-then-true gives an unspecified answer
-- `fn drain_range(mut self, r: Range<K>) -> yields K` — \(O(k \log n)\) expected for `k` removed elements; Removes the elements whose value lies in `r`, yielding them in order; each removal is a full \(O(\log n)\) `remove`.
+- `fn drain_range(mut self, r: Bounds<K>) -> yields K` — \(O(k \log n)\) expected for `k` removed elements; Removes the elements whose value lies in `r`, yielding them in order; each removal is a full \(O(\log n)\) `remove`.
 - `fn pop_last(mut self) -> ?K` — \(O(\log n)\) expected; Remove and return one copy of the largest element, or `None` when empty.
 - `fn rank(self, k: K) -> Int` — \(O(\log n)\) expected; Number of elements strictly less than `k` (counting duplicates).
-- `fn range(self, r: Range<K>) -> lends SortedRange<K>` — \(O(1)\) to make; see `SortedRange` for each query; The keys of `self` inside `r`, as an \(O(1)\) view; replaces `first_ge`, `first_gt`, `last_le`, `last_lt` and `count_range` (decision 103).
+- `fn range(self, r: Bounds<K>) -> lends SortedRange<K>` — \(O(1)\) to make; see `SortedRange` for each query; The keys of `self` inside `r`, as an \(O(1)\) view; replaces `first_ge`, `first_gt`, `last_le`, `last_lt` and `count_range` (decision 103).
 - `fn nth(self, i: Int) -> lends ?K` — \(O(\log n)\) expected; 0-indexed `i`-th smallest element (counting duplicates), or `None` if out of bounds.
 - `fn first_true(self, ok: K -> Bool) -> lends ?K` — \(O(\log n)\) expected calls of `ok`; Smallest key where monotone `ok(k)` holds (`false..false, true..true`), or `None`.; traps: never; an `ok` that is not false-then-true gives an unspecified answer
 - `fn last_true(self, ok: K -> Bool) -> lends ?K` — \(O(\log n)\) expected calls of `ok`; Largest key where monotone `ok(k)` holds (`true..true, false..false`), or `None`.; traps: never; an `ok` that is not true-then-false gives an unspecified answer
@@ -82,7 +82,7 @@ An ordered set of unique keys `K` with order statistics (`rank`, `nth`), \(O(1)\
 - `fn first_true(self, ok: K -> Bool) -> lends ?K` — \(O(\log n)\) expected calls of `ok`; Smallest key `k` where monotone `ok(k)` holds (`false..false, true..true`), or `None`.; traps: never; an `ok` that is not false-then-true gives an unspecified answer
 - `fn last_true(self, ok: K -> Bool) -> lends ?K` — \(O(\log n)\) expected calls of `ok`; Largest key `k` where monotone `ok(k)` holds (`true..true, false..false`), or `None`.; traps: never; an `ok` that is not true-then-false gives an unspecified answer
 - `fn drain(mut self; after: ?K = None, before: ?K = None, while ok: K -> Bool) -> List<K>` — \(O(k \log n)\) expected for `k` removed keys; Remove and return the maximal run of keys strictly after `after` (ascending), strictly before `before` (descending), or from the smallest key (ascending) while `ok(k)` holds.; traps: when both `after` and `before` are given
-- `fn range(self, r: Range<K>) -> lends SortedRange<K>` — \(O(1)\) to make; see `SortedRange` for each query; The keys of `self` inside `r`, as an \(O(1)\) view; replaces `first_ge`, `first_gt`, `last_le`, `last_lt` and `count_range` (decision 103).
+- `fn range(self, r: Bounds<K>) -> lends SortedRange<K>` — \(O(1)\) to make; see `SortedRange` for each query; The keys of `self` inside `r`, as an \(O(1)\) view; replaces `first_ge`, `first_gt`, `last_le`, `last_lt` and `count_range` (decision 103).
 - `fn each_rev(self) -> yields lends K` — \(O(1)\) amortized per step; Visit every key in descending order.
 - `fn to_list(self) -> List<K>` — \(O(n)\); Return all keys in ascending order as a `List<K>`.
 - `fn reserve(mut self, cap: Int)` — \(O(n)\) when the storage grows (it moves the keys), \(O(1)\) otherwise; Preallocate leaf storage for at least `cap` keys.
@@ -120,11 +120,12 @@ Order-statistic ordered map from `K` to `V`, each value beside its key in the `S
 - `fn join(mut self, var other: SortedMap<K, V>)` — as `SortedBag.join` for the keys, plus \(O(m)\) expected to move the `m` values of `other`; Concatenate `other` onto `self` when every key in `self` is `<` every key in `other`.; traps: when both are non-empty and the last key of `self` is `>=` the first key of `other`
 - `fn absorb(mut self, mut other: SortedMap<K, V>, join: ?((V, V) -> V) = None)` — \(O(\min(n, m) \log(n + m))\) expected; Merge all entries of `other` into `self` (emptying `other`), combining collisions with `join` or overwriting.
 - `@get fn items(self) -> yields lends(self) (K, V)` — \(O(1)\) to make, \(O(1)\) amortized per step; \(O(1)\) to make.
+- `fn range(self, r: Bounds<K>) -> lends SortedMapRange<K, V>` — \(O(1)\) to make; see `SortedMapRange` for each query; The entries whose key is inside `r`, as an \(O(1)\) view, as `SortedBag.range` is; an end of `r` left out is open, so `m.range(..)` is every entry (decision 812).
 - `fn each_rev(self) -> yields lends(self) (K, V)` — \(O(1)\) amortized per step; Yield `(key, val)` pairs in descending key order.
 - `@get fn keys(self) -> yields lends K` — \(O(1)\) to make, \(O(1)\) amortized per step; The map's keys, in ascending order.
 - `@get fn values(self) -> yields lends V` — \(O(1)\) to make, \(O(1)\) amortized per step; The map's values, in ascending order of their keys.
 
-## `struct AugSortedBag<K: Ord, T>`
+## `struct AugSortedBag<K: Ord + Clone, T>`
 
 Monoid-augmented ordered multiset maintaining `op` over `leaf(k)` on every subtree (W10 operation values).
 
@@ -146,10 +147,10 @@ Fields: `bag: SortedBag<K>`, `op: (T, T) -> T`, `id: T`, `leaf: K -> T`.
 - `fn fold_le(self, hi: K) -> lends T` — \(O(\log n)\) expected; Fold elements with key `<= hi`.
 - `fn fold_ge(self, lo: K) -> lends T` — \(O(\log n)\) expected; Fold elements with key `>= lo`.
 - `fn fold_gt(self, lo: K) -> lends T` — \(O(\log n)\) expected; Fold elements with key `> lo`.
-- `fn fold(self, keys: Range<K>) -> lends T` — \(O(\log n)\) expected; Fold the elements with key in `keys`, in ascending key order, one `leaf(k)` per copy; the one fold for any ordered range (`a..b`, `a..=b`, `..b`, `a..`), as `range(r)` is on `SortedBag` (decision 103).
+- `fn fold(self, keys: Bounds<K>) -> lends T` — \(O(\log n)\) expected; Fold the elements with key in `keys`, in ascending key order, one `leaf(k)` per copy; the one fold for any `Bounds` (`a..b`, `a..=b`, `..b`, `a..`, `..`), as `range(r)` is on `SortedBag` (decisions 103, 812).
 - `fn fold_between(self, lo: K, hi: K) -> lends T` — \(O(\log n)\) expected; Fold elements with key in `[lo, hi)`.
 
-## `struct AugSortedSet<K: Ord, T>`
+## `struct AugSortedSet<K: Ord + Clone, T>`
 
 Fields: `bag: AugSortedBag<K, T>`.
 
@@ -168,7 +169,7 @@ Fields: `bag: AugSortedBag<K, T>`.
 - `fn fold_le(self, hi: K) -> lends T` — \(O(\log n)\) expected; Fold keys `<= hi`.
 - `fn fold_ge(self, lo: K) -> lends T` — \(O(\log n)\) expected; Fold keys `>= lo`.
 - `fn fold_gt(self, lo: K) -> lends T` — \(O(\log n)\) expected; Fold keys `> lo`.
-- `fn fold(self, keys: Range<K>) -> lends T` — \(O(\log n)\) expected; Fold the keys in `keys`, in ascending order; the one fold for any ordered range (`a..b`, `a..=b`, `..b`, `a..`), so `s.fold(..b)` is a prefix sum when `op` is `+`.
+- `fn fold(self, keys: Bounds<K>) -> lends T` — \(O(\log n)\) expected; Fold the keys in `keys`, in ascending order; the one fold for any `Bounds` (`a..b`, `a..=b`, `..b`, `a..`, `..`), so `s.fold(..b)` is a prefix sum when `op` is `+`.
 - `fn fold_between(self, lo: K, hi: K) -> lends T` — \(O(\log n)\) expected; Fold keys in `[lo, hi)`.
 
 ## `struct BucketCount`
@@ -199,6 +200,19 @@ Fields: `bag: SortedBag<K>`, `lo: ?K`, `hi: ?K`, `hi_inc: Bool`.
 - `@get fn is_empty(self) -> Bool` — \(O(\log n)\) expected; True when the range holds no key.
 - `fn each(self) -> yields lends K` — \(O(\log n + k)\) expected for `k` keys visited; The keys in ascending order, copies included.
 - `@get fn rev(self) -> yields K` — \(O(\log n + k)\) expected for `k` keys visited; The keys in descending order, copies included.
+
+## `struct SortedMapRange<K: Ord + Clone, V>`
+
+The entries of a `SortedMap` whose key is inside a range, made by `range(r)`.
+
+Fields: `map: SortedMap<K, V>`, `lo: ?K`, `hi: ?K`, `hi_inc: Bool`.
+
+- `@get fn first(self) -> lends ?(K, V)` — \(O(\log n)\) expected; The entry with the smallest key in the range.
+- `@get fn last(self) -> lends ?(K, V)` — \(O(\log n)\) expected; The entry with the largest key in the range.
+- `@get fn len(self) -> Int` — \(O(\log n)\) expected; How many entries the range holds.
+- `@get fn is_empty(self) -> Bool` — \(O(\log n)\) expected; Whether the range holds no entry.
+- `fn each(self) -> yields lends(self) (K, V)` — \(O(\log n + k)\) expected for `k` entries visited; The entries in ascending key order.
+- `@get fn rev(self) -> yields lends(self) (K, V)` — \(O(\log n + k)\) expected for `k` entries visited; The entries in descending key order.
 
 ## Example
 

@@ -90,6 +90,7 @@ mod nest;
 mod nested;
 mod operands;
 use nest::{Generic, TyVar, VarKind, VarOrigin};
+mod bounds;
 mod multitest;
 mod oblige;
 mod ordinal;

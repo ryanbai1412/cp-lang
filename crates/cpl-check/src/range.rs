@@ -680,13 +680,14 @@ impl Infer<'_> {
         // An `Int` end where positions are wanted is a position, as `lo..hi`'s start is; an
         // exclusive literal end is a cut, so it may be the domain's end (R04.4.25).
         let whole = self.whole_of(want);
+        let positions = whole.is_some();
+        let int = |kind| TExpr {
+            kind,
+            ty: Ty::Int,
+            span,
+        };
         if let Some(d @ Ty::Dom(_)) = &whole {
             if !from && !inclusive && step.is_none() && matches!(v.kind, TK::Int(_)) {
-                let int = |kind| TExpr {
-                    kind,
-                    ty: Ty::Int,
-                    span,
-                };
                 let hi = self.cut_ordinal(d.clone(), v);
                 return Ok((vec![int(TK::Int(0)), hi, int(TK::Int(1))], d.clone()));
             }
@@ -698,11 +699,6 @@ impl Infer<'_> {
             _ => self.read_end(v, &Why::Checked),
         };
         let t = self.shallow(&v.ty);
-        let int = |kind| TExpr {
-            kind,
-            ty: Ty::Int,
-            span,
-        };
         let past = |e: TExpr| {
             let one = Box::new(int(TK::Int(1)));
             int(TK::Bin(BinOp::Add, Box::new(e), one))
@@ -746,6 +742,9 @@ impl Infer<'_> {
             let at = self.at(given);
             let said = self.fail(at, Msg::verdict(code, msg));
             return Err(Box::new(Self::error_said(span, said)));
+        }
+        if !from && !positions {
+            return Err(Box::new(self.no_first_value(span)));
         }
         let v = self.coerce(v, &Ty::Int, Why::Checked);
         let (l, h, last) = match from {
@@ -1066,7 +1065,7 @@ pub(super) fn table_keys(t: &next::TableExpr) -> Vec<next::Pattern> {
 }
 
 /// Whether a range's `hi` is its last position (`..=`) or the one past it (`..`).
-fn through(last: bool, span: Span) -> TExpr {
+pub(super) fn through(last: bool, span: Span) -> TExpr {
     TExpr {
         kind: TK::Bool(last),
         ty: Ty::Bool,

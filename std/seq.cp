@@ -3446,7 +3446,8 @@ pub fn equal_range<D, T, K: Ord>(self: [D]T, target: K, by: T -> lends K = x => 
     let a = (lo..D.count).first_true(m => by(self[D.nth(m)]) > target) ?? D.count
     D.cuts.nth(lo)..D.cuts.nth(a)
 
-/// \(O(\log n)\). How many elements of sorted `self` have `by(x)` in the half-open `r`.
+/// \(O(\log n)\). How many elements of sorted `self` have `by(x)` inside `r`; an end of `r` left
+/// out is open, so `a.count_in(..0)` counts the negatives (decision 812).
 ///
 /// cost: \(O(\log n)\)
 /// empty: `let a: List<Int> = []; a.count_in(3..6) == 0 and [1, 3].count_in(3..3) == 0`
@@ -3454,10 +3455,14 @@ pub fn equal_range<D, T, K: Ord>(self: [D]T, target: K, by: T -> lends K = x => 
 /// otherwise unsorted input gives an unspecified count
 /// example: `[1, 3, 3, 5, 8].count_in(3..6) == 3`
 /// example: `[1, 3, 3, 5, 8].count_in(4..5) == 0`
-pub fn count_in<D, T, K: Ordered>(self: [D]T, r: Range<K>, by: T -> lends K = x => x) -> Int:
-    if r.r <= r.l: return 0
-    let lo = (0..D.count).first_true(m => by(self[D.nth(m)]).l >= r.l) ?? D.count
-    let hi = (lo..D.count).first_true(m => by(self[D.nth(m)]).l >= r.r) ?? D.count
+/// example: `[-2, -1, 3, 3].count_in(..0) == 2 and [-2, 3, 3].count_in(3..) == 2 and [1, 3].count_in(..=3) == 2`
+pub fn count_in<D, T, K: Ord>(self: [D]T, r: Bounds<K>, by: T -> lends K = x => x) -> Int:
+    var lo = 0
+    if let a = r.lo: lo = (0..D.count).first_true(m => not (by(self[D.nth(m)]) < a)) ?? D.count
+    var hi = D.count
+    if let b = r.hi:
+        let past = (x: K) => if r.hi_in: b < x else: not (x < b)
+        hi = (lo..D.count).first_true(m => past(by(self[D.nth(m)]))) ?? D.count
     hi - lo
 
 /// \(O(\lvert \mathit{self} \rvert + \lvert b \rvert)\), \(O(\lvert \mathit{self} \rvert + \lvert b \rvert)\) memory. Sorted deduplicated union of two sorted sequences.

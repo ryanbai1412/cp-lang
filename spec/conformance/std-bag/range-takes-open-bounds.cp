@@ -1,6 +1,6 @@
 // expect: ok, output "1 5\n5 9 12\n1 5 9\n5 5 9\n1"
 // rule: std.bag.SortedSet.range
-// `SortedSet.range` and `SortedBag.range` read a generic `Range<K>` with one open end
+// `SortedSet.range` and `SortedBag.range` read a generic `Bounds<K>` with one open end
 // (`..b`, `a..`, `..=b`).
 use std.bag.{SortedSet, SortedBag}
 
