@@ -2003,13 +2003,15 @@ fn completion_offers_a_std_name_outside_the_view_with_its_use_line() {
 
 #[test]
 fn completion_offers_ours_for_the_name_another_library_uses() {
-    let found = |src: &str, typed: &str, label: &str| {
-        let mut ws = Workspace::closed();
+    let mut ws = Workspace::closed();
+    let mut complete = |src: &str, typed: &str| {
         let file = set(&mut ws, src);
         let snapshot = ws.snapshot();
         let at = (src.find(typed).unwrap() + typed.len()) as u32;
-        let got = snapshot.file(&file).unwrap().complete(at).unwrap();
-        let item = got.items.into_iter().find(|c| c.label == label);
+        snapshot.file(&file).unwrap().complete(at).unwrap().items
+    };
+    let mut found = |src: &str, typed: &str, label: &str| {
+        let item = complete(src, typed).into_iter().find(|c| c.label == label);
         item.unwrap_or_else(|| panic!("`{typed}` offers no `{label}`"))
     };
     let said = |c: &crate::Completion| c.alias.as_ref().map(|f| (f.lib, f.name.clone()));
@@ -2040,19 +2042,15 @@ fn completion_offers_ours_for_the_name_another_library_uses() {
     assert_eq!(said(&len), Some(("C++", "size".into())));
     let app = found("var xs = [1]\nxs.appe\n", "appe", "push");
     assert_eq!(said(&app), Some(("Python", "append".into())));
+    // Its own name says nothing of another library's.
+    assert_eq!(said(&found("print(first_g\n", "first_g", "first_ge")), None);
     // `it` starts `itertools.chain` and means no `chain`; `Po` is not `Mod` for `pow` over it.
-    let none = |src: &str, typed: &str| {
-        let mut ws = Workspace::closed();
-        let file = set(&mut ws, src);
-        let at = (src.find(typed).unwrap() + typed.len()) as u32;
-        let got = ws.snapshot().file(&file).unwrap().complete(at).unwrap();
-        let aliased = got.items.into_iter().find(|c| c.alias.is_some());
+    let mut none = |src: &str, typed: &str| {
+        let aliased = complete(src, typed).into_iter().find(|c| c.alias.is_some());
         assert_eq!(aliased.map(|c| c.label), None, "{typed}");
     };
     none("print(it\n", "it");
     none("let m: Po\n", "Po");
-    // Its own name says nothing of another library's.
-    assert_eq!(said(&found("print(first_g\n", "first_g", "first_ge")), None);
 }
 
 /// Rtrace.4: a judge build has asserts off, so `debug(x)` there is `x` and writes nothing.
