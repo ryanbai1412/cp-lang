@@ -183,21 +183,8 @@ impl Infer<'_> {
             Some(self.two_imports(n, span))
         } else if let Some(said) = self.old_optional_spelling(n, span) {
             Some(said)
-        } else if self.b.mode.assigning.take_if(|a| *a == span).is_some() {
-            let text = cpl_diag::msgs::check::ASSIGNED_BEFORE_DECLARED.say(&[&n]);
-            let mut msg = Msg::verdict(cpl_diag::codes::UNRESOLVED_NAME, text);
-            msg.help = Some(cpl_diag::msgs::check::DECLARED_AT_FIRST_VALUE.say(&[&n]));
-            msg.fixes.push(cpl_base::msg::Fix {
-                title: format!("declare `{n}` with `let`"),
-                edits: vec![(
-                    self.b.item.at(Span::new(span.start, span.start)),
-                    "let ".into(),
-                )],
-            });
-            let said = self.fail(span, msg);
-            // Old's first assignment declares it, so a later use says nothing more.
-            self.refuse_name(n, said.clone());
-            Some(said)
+        } else if let Some(a) = self.b.mode.assigning.take_if(|a| a.at == span) {
+            Some(self.assigned_before_declared(n, a))
         } else if let Some(said) = self.refused_cause(n) {
             self.also_used(&said, span);
             Some(said)
@@ -234,6 +221,25 @@ impl Infer<'_> {
             .then(|| cpl_diag::habits::BY_TWIN.say(&[&base]))
     }
     /// Says `n` names nothing in scope, with the fix the likeliest meaning makes.
+    /// `x = v` with no `x` in scope: E0201, with `let ` as its fix where that would parse.
+    fn assigned_before_declared(&mut self, n: &str, a: super::Assigning) -> Cause {
+        let text = cpl_diag::msgs::check::ASSIGNED_BEFORE_DECLARED.say(&[&n]);
+        let mut msg = Msg::verdict(cpl_diag::codes::UNRESOLVED_NAME, text);
+        msg.help = Some(cpl_diag::msgs::check::DECLARED_AT_FIRST_VALUE.say(&[&n]));
+        if a.declarable {
+            msg.fixes.push(cpl_base::msg::Fix {
+                title: format!("declare `{n}` with `let`"),
+                edits: vec![(
+                    self.b.item.at(Span::new(a.at.start, a.at.start)),
+                    "let ".into(),
+                )],
+            });
+        }
+        let said = self.fail(a.at, msg);
+        // Old's first assignment declares it, so a later use says nothing more.
+        self.refuse_name(n, said.clone());
+        said
+    }
     fn unscoped(&mut self, n: &str, span: Span) -> Cause {
         let mut msg = Msg::verdict(
             cpl_diag::codes::UNRESOLVED_NAME,

@@ -71,7 +71,7 @@
 "crates/cpl-check/src/member.rs::member" = 230
 "crates/cpl-check/src/member.rs::member_on" = 210
 "crates/cpl-check/src/memo.rs::memo_fn" = 190
-"crates/cpl-check/src/name.rs::name" = 100
+"crates/cpl-check/src/name.rs::name" = 90
 "crates/cpl-check/src/oblige.rs::meet" = 100
 "crates/cpl-check/src/pattern.rs::alternatives" = 90
 "crates/cpl-check/src/pattern.rs::refute" = 120

@@ -19,6 +19,43 @@ fn assigning_a_let_offers_var() {
     assert_eq!(d.labels.len(), 1);
 }
 
+/// `let ` before a name first set in a block declares it there; before an arm's body it would
+/// not parse, so that assignment is told it is undeclared with no fix.
+#[test]
+fn a_name_assigned_before_it_is_declared_offers_let_only_where_let_parses() {
+    let let_fixes = |src: &str| -> Vec<(String, Vec<(String, String)>)> {
+        let s = Opened::new(src);
+        let diags = s.program().err().expect("refused");
+        (diags.iter())
+            .filter(|d| matches!(d.kind, crate::Kind::Verdict(c) if c == cpl_diag::codes::UNRESOLVED_NAME))
+            .flat_map(|d| &d.fixes)
+            .map(|f| {
+                let edits = (f.edits.iter())
+                    .map(|(span, new)| (src[..span.start as usize].lines().count().to_string(), new.clone()))
+                    .collect();
+                (f.title.clone(), edits)
+            })
+            .collect()
+    };
+    let in_block = "fn f() -> Int:\n    total = 2\n    total\nprint(f())\n";
+    let want = vec![(
+        "declare `total` with `let`".to_string(),
+        vec![("2".to_string(), "let ".to_string())],
+    )];
+    assert_eq!(let_fixes(in_block), want);
+    let in_arm =
+        "fn f(k: Int):\n    match k:\n        0 => total = 1\n        _ => print(k)\nf(0)\n";
+    assert_eq!(let_fixes(in_arm), []);
+    let s = Opened::new(in_arm);
+    let diags = s.program().err().expect("refused");
+    assert!(
+        diags.iter().any(|d| d
+            .to_string()
+            .contains("`total` is assigned before it is declared")),
+        "{diags:?}"
+    );
+}
+
 #[test]
 fn a_getter_called_with_parens_offers_it_bare() {
     let src = "let xs = [1, 2]\nprint(xs.len( ))\n";

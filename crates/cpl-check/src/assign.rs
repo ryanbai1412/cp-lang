@@ -4,6 +4,7 @@
 use super::call::CallArg;
 use super::cell::{InCell, Then};
 use super::*;
+use cpl_syntax::NodeKind;
 
 impl<'a> Infer<'a> {
     /// A write to the place `target` is, `step` the statement on the place: through the cell
@@ -117,8 +118,14 @@ impl<'a> Infer<'a> {
         });
         let bare = matches!(op, next::AssignOp::Set)
             && matches!(super::index::unparen(target.clone()), next::Expr::Name(_));
+        let declarable = (target.syntax().parent().and_then(|stmt| stmt.parent()))
+            .is_some_and(|at| matches!(at.kind(), NodeKind::Block | NodeKind::Item));
+        let assigning = super::Assigning {
+            at: target_at,
+            declarable,
+        };
         let mode = Mode {
-            assigning: bare.then_some(target_at),
+            assigning: bare.then_some(assigning),
             ..self.b.mode
         };
         self.with_mode(mode, |cx| {

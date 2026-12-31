@@ -499,7 +499,15 @@ struct Mode {
     /// Set while checking `a[i]` of `a[i][j]`: the whole index's span and `j`'s (R01.8.5).
     indexed_again: Option<(Span, Span)>,
     /// Where a bare name is being set by `x = v`, while its target is checked.
-    assigning: Option<Span>,
+    assigning: Option<Assigning>,
+}
+
+/// A bare name set by `x = v`: where, and whether `let ` written before it would declare the
+/// name there, as it would in a block but not as an arm's body.
+#[derive(Clone, Copy, Debug)]
+struct Assigning {
+    at: Span,
+    declarable: bool,
 }
 
 /// The blocks and loops around the code being checked: `Env` (5.1a), with the locals.
