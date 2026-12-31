@@ -81,6 +81,7 @@ fn policy(root: &Path) -> bool {
                 "-m",
                 "unittest",
                 "-q",
+                "--buffer",
                 "scripts/test_check_handbook.py",
                 "scripts/test_justfile.py",
                 "scripts/test_status.py",
@@ -148,7 +149,7 @@ fn gate(root: &Path, files: &BTreeSet<String>, base: Option<&str>) -> bool {
         if crates.is_empty() {
             eprintln!("check: no crate touched; tests skipped");
         } else {
-            ok &= nextest(root, &crates) && cases(root, files, &crates);
+            ok &= nextest(root, &crates, || cases(root, files, &crates));
         }
         let (arch_ok, took) = arch.join().unwrap_or((false, 0.0));
         report("arch (beside the rest)", arch_ok, took);
@@ -215,7 +216,7 @@ pub fn test_main(root: &Path, args: &[String]) -> bool {
         eprintln!("test: no crate touched");
         return true;
     }
-    nextest(root, &crates)
+    nextest(root, &crates, || true)
 }
 
 /// Each phase's name and seconds, in the order they ended, for `--wall`.
@@ -248,7 +249,7 @@ const WARM: &str = "cpl-driver";
 
 /// One cargo build of every test binary, so the compile spreads over all cores at once (two
 /// builds, one for `cargo test` and one for nextest, ran their tails serially), then the runs.
-fn nextest(root: &Path, crates: &BTreeSet<String>) -> bool {
+fn nextest(root: &Path, crates: &BTreeSet<String>, after_tests: impl FnOnce() -> bool) -> bool {
     eprintln!(
         "tests: {}",
         crates.iter().cloned().collect::<Vec<_>>().join(" ")
@@ -265,12 +266,13 @@ fn nextest(root: &Path, crates: &BTreeSet<String>) -> bool {
     }
     args.extend(["--no-tests", "pass"]);
     if !crates.contains(WARM) {
-        return step("nextest", || crate::run(root, "cargo", &args));
+        return step("nextest", || crate::run(root, "cargo", &args)) && after_tests();
     }
-    // Split the cores between the two schedulers after the common build.
+    // Most compiler edits have only a handful of short nextest tests. Keep
+    // the driver busy while nextest finishes and the smoke cases run.
     let cores = std::thread::available_parallelism().map_or(1, usize::from);
-    let driver = (cores / 2).max(1);
-    let jobs = (cores - driver).max(1).to_string();
+    let driver = cores.saturating_sub(1).max(1);
+    let jobs = (cores / 2).max(1).to_string();
     args.extend(["-j", &jobs]);
     std::thread::scope(|s| {
         let units = s.spawn(|| {
@@ -280,7 +282,8 @@ fn nextest(root: &Path, crates: &BTreeSet<String>) -> bool {
             ];
             step("cpl-driver unit tests", || crate::run(root, "cargo", &warm))
         });
-        step("nextest", || crate::run(root, "cargo", &args)) & units.join().unwrap_or(false)
+        let ok = step("nextest", || crate::run(root, "cargo", &args)) && after_tests();
+        units.join().unwrap_or(false) && ok
     })
 }
 
