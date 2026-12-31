@@ -15,7 +15,16 @@ fn drain(s: &mut Server) -> Vec<Value> {
 }
 
 fn started() -> Server {
-    let mut s = Server::default();
+    // A shared-process test run can reuse std. Keep nextest's isolated
+    // sessions on the same cold start as a new browser worker.
+    let mut s = if std::env::var_os("NEXTEST").is_some() {
+        Server::default()
+    } else {
+        Server {
+            std_root: Some("file:///".into()),
+            ..Server::new(cpl_api::Workspace::closed_warm())
+        }
+    };
     s.handle(&msg(
         r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}"#,
     ));

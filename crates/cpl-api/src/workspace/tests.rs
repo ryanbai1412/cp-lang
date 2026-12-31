@@ -2,6 +2,16 @@
 use super::{Change, Depth, Workspace};
 use cpl_diag::{FileId, Span};
 
+// The local gate runs these tests together. In nextest each process
+// answers only one test, so keep exercising a cold workspace there.
+fn workspace() -> Workspace {
+    if std::env::var_os("NEXTEST").is_some() {
+        Workspace::closed()
+    } else {
+        Workspace::closed_warm()
+    }
+}
+
 fn set(ws: &mut Workspace, text: &str) -> FileId {
     let file = FileId::new("program.cp");
     let text = text.into();
@@ -364,7 +374,7 @@ fn slow_a_std_modules_own_file_answers_the_same_after_programs_that_use_it() {
 #[test]
 fn definition_reaches_binders_params_fields_and_fns() {
     let src = "struct P(x: Int, y: Int)\n\nfn twice(v: Int) -> Int:\n    v * 2\n\nfn use_it(p: P, k: Int) -> Int:\n    let a = p.x + k\n    twice(a) +\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -385,7 +395,7 @@ fn definition_reaches_binders_params_fields_and_fns() {
 #[test]
 fn definition_reaches_names_in_a_generic_field_walk() {
     let src = "fn count<T>(x: T, k: Int) -> Int:\n    var n = 0\n    for f in fields(x):\n        let g = f\n        n += k\n    n\nprint(count((1, 2), 1))\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -405,7 +415,7 @@ fn definition_reaches_names_in_a_generic_field_walk() {
 fn definition_reaches_top_level_values() {
     let src =
         "let n = 3\n\nfn add(k: Int) -> Int:\n    k + n\n\nfor i in 0..n:\n    print(add(i))\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -437,7 +447,7 @@ fn definition_reaches_top_level_values() {
 #[test]
 fn hover_shows_signatures_types_and_docs() {
     let src = "struct P(x: Int, y: Int)\n\n/// Doubles `v`.\nfn twice(v: Int) -> Int:\n    v * 2\n\nfn use_it(p: P, k: Int) -> Int:\n    var a = p.x + k\n    twice(a) +\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -477,7 +487,7 @@ fn pass<T, U>(a: T, b: U) -> T = pick(a, b)
 fn bad() -> Int:
     pick(1, nope)
 ";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -506,7 +516,7 @@ fn bad() -> Int:
 fn uses_tell_the_declaration_writes_and_reads() {
     use super::UseKind::{Decl, Read, Write};
     let src = "fn f(k: Int) -> Int:\n    var s = k\n    s += 1\n    s = s * 2\n    s\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -528,7 +538,7 @@ fn uses_tell_the_declaration_writes_and_reads() {
 #[test]
 fn completion_offers_a_holes_members_best_first() {
     let src = "struct P(x: Int, yx: Int, Xs: Int)\nimpl P:\n    fn norm(self) -> Int:\n        self.x\nfn use_it(p: P) -> Int:\n    let a = p.\n    p.X\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -568,7 +578,7 @@ fn completion_offers_a_holes_members_best_first() {
 #[test]
 fn completion_gives_a_member_its_doc_in_parts() {
     let src = "struct P(x: Int)\nimpl P:\n    /// The length, squared.\n    ///\n    /// short: squared length\n    /// cost: \\( O(1) \\)\n    fn norm(self) -> Int:\n        self.x * self.x\nfn use_it(p: P, xs: List<Int>) -> Int:\n    let a = p.\n    xs.\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -604,7 +614,7 @@ fn completion_offers_the_locals_and_params_a_name_sees() {
     };
     let body = "    let total = 1\n    for i in 0..count:\n        let tiny = i\n";
     // One workspace, each source an edit of its program: std is checked once.
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     for (tail, want) in [
         ("    t\n    total\n", &["total", "count"][..]),
         ("        t\n    total\n", &["tiny", "total", "count"][..]),
@@ -641,7 +651,7 @@ fn completion_offers_names_where_none_is_typed_yet() {
     let head = "fn tzz(n: Int) -> Int:\n    n\nfn f(count: Int) -> Int:\n    let total = 1\n";
     let mut failed = Vec::new();
     // One workspace, each source an edit of its program: std is checked once.
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     for (tail, cursor) in [
         ("    let a = tzz(", "tzz("),
         ("    let a = tzz()\n    total\n", "tzz("),
@@ -683,7 +693,7 @@ fn completion_survives_unfinished_calls_and_brackets() {
         "struct P(x: Int, y: Int)\nfn g(a: Int, b: Int) -> Int:\n    a + b\nfn f(p: P) -> Int:\n";
     let mut failed = Vec::new();
     // One workspace, each source an edit of its program: std is checked once.
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     for (body, cursor) in [
         ("    let a = g(p.\n    1\n", "g(p."),
         ("    let a = g(1, p.\n    1\n", ", p."),
@@ -762,7 +772,7 @@ fn applied(text: &str, edits: &[super::Edit]) -> String {
 fn rename_writes_every_name_and_refuses_a_conflict() {
     use super::RenameError::{Conflict, InvalidName, NotInWorkspace, Unchanged};
     let src = "fn area(w: Int, h: Int) -> Int = w * h\nfn f(k: Int) -> Int:\n    let s = area(k, h: 2)\n    let t = s + 1\n    max(t, s)\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -801,7 +811,7 @@ fn rename_writes_every_name_and_refuses_a_conflict() {
 #[test]
 fn rename_of_an_older_answer_finds_the_declaration_again() {
     let src = "fn f(k: Int) -> Int:\n    let s = k\n    s\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let old = ws.snapshot();
     let decl = (old.file(&file).unwrap().declaration_at(30).unwrap()).unwrap();
@@ -820,7 +830,7 @@ fn rename_of_an_older_answer_finds_the_declaration_again() {
 #[test]
 fn rename_of_a_struct_writes_its_type_names() {
     let src = "struct P:\n    x: Int\nfn f(p: P) -> P:\n    let q: P = P(x: p.x)\n    q\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -834,7 +844,7 @@ fn rename_of_a_struct_writes_its_type_names() {
 #[test]
 fn rename_of_a_domain_writes_its_uses() {
     let src = "domain V = 1..=3\nlet a: [V]Int = [V] _ => 0\nfor v in V:\n    print(a[v])\nprint(V.count)\nvar d = Dsu<V>()\nprint(d.count)\nprint(V(2))\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -847,7 +857,7 @@ fn rename_of_a_domain_writes_its_uses() {
 #[test]
 fn rename_of_an_alias_writes_its_uses() {
     let src = "struct P:\n    x: Int\ntype Q = P\nfn f(q: Q) -> Q:\n    let r: List<Q> = [q, Q(x: 1)]\n    r[0]\nprint(f(P(x: 2)).x)\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -863,7 +873,7 @@ fn rename_of_an_alias_writes_its_uses() {
 #[test]
 fn rename_that_changes_how_a_use_parses_is_refused() {
     let src = "domain V = 1..=4\nvar joined = Dsu<V>()\njoined.unite(V.first!, V.first!)\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -878,7 +888,7 @@ fn rename_that_changes_how_a_use_parses_is_refused() {
 #[test]
 fn rename_of_a_struct_writes_its_field_type_uses() {
     let src = "struct P:\n    x: Int\nstruct Q:\n    p: P\n    ps: List<P>\nprint(Q(p: P(x: 1), ps: []).p.x)\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -891,7 +901,7 @@ fn rename_of_a_struct_writes_its_field_type_uses() {
 #[test]
 fn rename_of_a_struct_writes_its_impl_headers() {
     let src = "struct P:\n    x: Int\nimpl Show for P:\n    fn show(self) -> Str = \"p{self.x}\"\nimpl P:\n    fn twice(self) -> Int = self.x * 2\nprint(P(x: 1).twice(), P(x: 2))\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -905,7 +915,7 @@ fn rename_of_a_struct_writes_its_impl_headers() {
 fn highlights_say_what_each_name_names() {
     use crate::TokenKind as K;
     let src = "struct P:\n    x: Int\nfn f(p: P) -> Int:\n    let y = p.x\n    y\nprint(f(P(x: 1)), max(1, 2))\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -942,7 +952,7 @@ fn highlights_say_what_each_name_names() {
 #[test]
 fn highlights_say_how_a_variable_was_bound() {
     let src = "var t = 0\nlet c = 1\nt = t + c\nprint(t)\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -963,7 +973,7 @@ fn highlights_say_how_a_variable_was_bound() {
 fn contextual_keywords_are_highlighted_as_keywords() {
     use crate::TokenKind as K;
     let src = "var best = 0\nlet by = 2\nrepeat 3:\n    best max= by\nfor i in 0..9 by by:\n    print(i)\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -996,7 +1006,7 @@ fn contextual_keywords_are_highlighted_as_keywords() {
 #[test]
 fn hover_on_a_one_line_fn_shows_no_body() {
     let src = "fn twice(v: Int) -> Int = v * 2\nprint(twice(1))\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1009,7 +1019,7 @@ fn hover_on_a_one_line_fn_shows_no_body() {
 #[test]
 fn a_std_names_declaration_is_in_its_module_text() {
     let src = "let g = gcd(4, 6)\nprint(g)\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1032,7 +1042,7 @@ fn a_std_names_declaration_is_in_its_module_text() {
 #[test]
 fn hover_shows_a_core_type_by_its_builtin_doc() {
     let src = "fn f(c: Int) -> Int = c\nlet b: Bool = f(1) > 0\nprint(b, Int(b))\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1052,7 +1062,7 @@ fn hover_shows_a_core_type_by_its_builtin_doc() {
 #[test]
 fn hover_shows_an_alias_and_a_domain_by_their_lines() {
     let src = "let n: 1..=9 = read()\n/// The cities.\ndomain City = 1..=n\ntype Cost = (City, Int)\nfn f(c: City) -> Cost = (c, 1)\nprint(f(City.first!).1)\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1075,7 +1085,7 @@ fn hover_shows_an_alias_and_a_domain_by_their_lines() {
 #[test]
 fn hover_shows_a_call_read_part_by_part() {
     let src = "let (a, b): (Int, Int) = read()\nprint(a + b)\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1090,7 +1100,7 @@ fn hover_shows_a_call_read_part_by_part() {
 #[test]
 fn hover_shows_a_call_with_written_type_arguments() {
     let src = "struct Box<T>:\n    v: ?T\nvar b = Box<Int>(None)\nvar xs = List<Int>()\nxs.push(1)\nprint(xs.len, b.v)\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1105,7 +1115,7 @@ fn hover_shows_a_call_with_written_type_arguments() {
 #[test]
 fn multiline_decorators_do_not_hide_the_functions_doc() {
     let src = "use std.graph.*\ndomain V = 0..2\ndomain E = 0..1\nlet es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 4)]\nlet p = dijkstra(Graph.directed(es), from: [(V(0), 0)])\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1121,7 +1131,7 @@ fn multiline_decorators_do_not_hide_the_functions_doc() {
 #[test]
 fn hover_and_completion_share_the_public_fields_of_the_resolved_result() {
     let src = "use std.graph.*\ndomain V = 0..2\nlet g: [V]List<V> = [[1], []]\nlet p = bfs(g, from: [V(0)])\nprint(p.dist[1] ?? -1)\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1170,7 +1180,7 @@ fn hover_and_completion_share_the_public_fields_of_the_resolved_result() {
 #[test]
 fn hover_shows_a_fields_type_by_its_structs_parameter_names() {
     let src = "struct Box<K, T>:\n    pub v: [K]?T\nlet b = Box<0..2, Int>([None, Some(1)])\nprint(b.v[1] ?? 0)\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1184,7 +1194,7 @@ fn hover_shows_a_fields_type_by_its_structs_parameter_names() {
 #[test]
 fn hover_shows_a_getter_whose_decorator_shares_its_line() {
     let src = "let xs = [3, 1, 2]\nfor (a, b) in xs.adjacent:\n    print(abs(a - b))\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1201,7 +1211,7 @@ fn hover_shows_a_getter_whose_decorator_shares_its_line() {
 #[test]
 fn hover_shows_the_parameter_a_label_names() {
     let src = "fn f(h: Int) -> Int = h\nlet xs = [3, 1]\nprint(f(h: 2), xs.max(by: x => -x)!)\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1217,7 +1227,7 @@ fn hover_shows_the_parameter_a_label_names() {
 #[test]
 fn hover_shows_a_method_that_writes_a_cell() {
     let src = "var by: [3]List<Int> = []\nby[0].push(1)\nprint(by[0].len)\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1231,7 +1241,7 @@ fn hover_shows_a_method_that_writes_a_cell() {
 #[test]
 fn hover_shows_a_fn_called_on_a_type_without_self() {
     let src = "domain I = 1..=4\nfn flip<D>(i: D) -> D = D.nth(D.count - 1 - i.ord)\nprint(flip(I.nth(1)).ord)\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1245,7 +1255,7 @@ fn hover_shows_a_fn_called_on_a_type_without_self() {
 #[test]
 fn hover_shows_a_type_before_its_fn_and_a_test_fold() {
     let src = "struct P(x: Int)\nimpl P:\n    fn origin() -> P = P(0)\nlet xs = [3, 1]\nprint(P.origin().x, List<Int>.new().len, any(x > 1 for x in xs))\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1267,7 +1277,7 @@ fn hover_shows_a_type_before_its_fn_and_a_test_fold() {
 #[test]
 fn hover_shows_a_record_field_where_its_type_or_value_names_it() {
     let src = "let e: (u: Int, v: Int) = (u: 1, v: 2)\nprint(e.u + e.v)\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1289,7 +1299,7 @@ fn hover_shows_a_record_field_where_its_type_or_value_names_it() {
 fn hover_shows_a_record_field_an_alias_writes() {
     let src =
         "type At = (col: Int, row: Int)\nlet a: At = (col: 1, row: 2)\nprint(a.col + a.row)\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1307,7 +1317,7 @@ fn hover_shows_a_record_field_an_alias_writes() {
 #[test]
 fn hover_shows_the_types_an_alias_writes() {
     let src = "struct P(x: Int)\ntype Z = Mod<998244353>\ntype Q = (P, Z)\nlet q: Q = (P(1), Z(2))\nprint(q.0.x)\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1330,7 +1340,7 @@ fn hover_shows_the_types_an_alias_writes() {
 #[test]
 fn a_const_is_a_name_with_a_declaration() {
     let src = "const NEG = -5\nfn f() -> Int = NEG\nprint(f(), NEG)\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1346,7 +1356,7 @@ fn a_const_is_a_name_with_a_declaration() {
 #[test]
 fn rename_of_a_const_writes_its_uses_in_types_too() {
     let src = "const MOD = 7\ntype Z = Mod<MOD>\nfn f() -> Int = MOD\nprint(Z(3), f(), MOD)\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1358,7 +1368,7 @@ fn rename_of_a_const_writes_its_uses_in_types_too() {
 #[test]
 fn a_value_ending_a_range_type_is_a_use_of_it() {
     let src = "const CAP = 9\nlet n: Int = read()\nlet a: [n](need: 0..=n, p: 0..CAP) = read()\nprint(n, CAP, a[0].need)\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1379,7 +1389,7 @@ fn a_value_ending_a_range_type_is_a_use_of_it() {
 #[test]
 fn a_type_parameter_is_a_name_with_a_declaration() {
     let src = "fn flip<D: Index>(i: D) -> D = D.nth(D.count - 1 - i.ord)\ndomain V = 0..4\nprint(flip(V(1)).ord)\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1397,7 +1407,7 @@ fn a_type_parameter_is_a_name_with_a_declaration() {
 #[test]
 fn a_use_line_names_what_it_imports() {
     let src = "use std.marks.{Interner}\nfn ids(t: Interner<Str>) -> Int = t.len()\nprint(ids(Interner<Str>()))\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1414,7 +1424,7 @@ fn a_use_line_names_what_it_imports() {
 #[test]
 fn a_variant_pattern_names_its_enum_and_variant() {
     let src = "enum Side: Left | Right\nfn flip(s: Side) -> Side = match s:\n    Side.Left => Side.Right\n    Side.Right => Side.Left\nprint(flip(Side.Left) == Side.Right)\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1428,7 +1438,7 @@ fn a_variant_pattern_names_its_enum_and_variant() {
 #[test]
 fn each_local_of_a_memo_fn_is_its_own_declaration() {
     let src = "@memo(array)\nfn ways(total: 0..=20, parts: 0..=6) -> Int:\n    if parts == 0: return Int(total == 0)\n    let left = total - parts\n    ways(total - 1, parts - 1) + left\nprint(ways(5, 2))\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1443,7 +1453,7 @@ fn each_local_of_a_memo_fn_is_its_own_declaration() {
 #[test]
 fn a_member_type_names_its_struct_and_domain() {
     let src = "domain Town = 0..5\nvar later: [Town.cuts]Int = 0\nprint(later[Town.cuts.first!])\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1465,7 +1475,7 @@ fn a_member_type_names_its_struct_and_domain() {
 #[test]
 fn a_variant_hovers_where_its_enum_declares_it() {
     let src = "enum Side = Left | Right | Off\nfn f(s: Side) -> Int = match s:\n    Side.Left => 1\n    _ => 0\nprint(f(Side.Off))\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1483,7 +1493,7 @@ fn a_variant_hovers_where_its_enum_declares_it() {
 #[test]
 fn a_bound_method_on_a_type_parameter_resolves() {
     let src = "fn flip<D: Index>(i: D) -> D = D.nth(D.count - 1 - i.ord)\ndomain V = 0..5\nprint(flip(V(1)))\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1498,7 +1508,7 @@ fn a_bound_method_on_a_type_parameter_resolves() {
 #[test]
 fn a_struct_const_resolves_where_it_is_read() {
     let src = "use std.grid.{Dir4}\nlet d = Dir4.up\nprint(d.delta)\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1510,7 +1520,7 @@ fn a_struct_const_resolves_where_it_is_read() {
 #[test]
 fn a_struct_const_is_its_own_declaration() {
     let src = "struct P(x: Int):\n    const zero: P = P(0)\nlet p = P.zero\nprint(p.x)\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1531,7 +1541,7 @@ fn a_struct_const_is_its_own_declaration() {
 fn an_optional_pattern_names_the_fn_it_matches_through() {
     let src =
         "fn f(o: ?Int) -> Int = match o:\n    Some(v) => v\n    None => 0\nprint(f(Some(3)))\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1545,7 +1555,7 @@ fn an_optional_pattern_names_the_fn_it_matches_through() {
 #[test]
 fn a_use_line_names_its_modules() {
     let src = "use std.marks.{Interner}\nfn ids(t: Interner<Str>) -> Int = t.len()\nprint(ids(Interner<Str>()))\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1575,7 +1585,7 @@ fn a_use_line_names_its_modules() {
 #[test]
 fn a_blocks_domain_is_a_declaration_with_uses() {
     let src = "let n = 3\nfor _ in 0..2:\n    domain Node = 0..n\n    fn up(v: Node) -> Node = v\n    let xs: [Node]Int = 0\n    print(xs[up(Node.first!)])\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1610,7 +1620,7 @@ fn a_blocks_domain_is_a_declaration_with_uses() {
 #[test]
 fn a_use_line_names_its_library_root() {
     let src = "use std.marks.{Interner}\nfn ids(t: Interner<Str>) -> Int = t.len()\nprint(ids(Interner<Str>()))\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1634,7 +1644,7 @@ fn a_use_line_names_its_library_root() {
 #[test]
 fn a_fn_names_itself_where_it_recurs() {
     let src = "let n = 5\n@memo(array)\nfn win(k: 0..=n) -> Int =\n    if k == 0: 1\n    else: win(k - 1) * 2\nprint(win(n))\nfor _ in 0..1:\n    fn walk(k: Int) -> Int = if k == 0: 0 else: walk(k - 1)\n    print(walk(2))\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1664,7 +1674,7 @@ fn a_fn_names_itself_where_it_recurs() {
 #[test]
 fn a_memo_decorator_names_itself_and_its_table() {
     let src = "@memo(array)\nfn ways(i: 0..=5) -> Int = if i < 2: 1 else: ways(i - 1) + ways(i - 2)\nprint(ways(5))\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1701,7 +1711,7 @@ fn a_memo_decorator_names_itself_and_its_table() {
 #[test]
 fn an_owned_domain_path_names_its_owner_and_domain() {
     let src = "domain V = 0..3\nlet tree = Rooted(Graph.undirected([(u: V.nth(0), v: V.nth(1)), (u: V.nth(1), v: V.nth(2))]), V.first!)\nlet p: tree.Pre = tree.pos(V.first!)\nprint(p.ord)\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1731,7 +1741,7 @@ fn an_owned_domain_path_names_its_owner_and_domain() {
 #[test]
 fn a_payload_field_and_an_expected_variant_resolve() {
     let src = "enum Exit:\n    Origin\n    Trigger(i: Int)\nvar xs: [0..2]Exit = Trigger(i: 0)\nfor k in 0..2:\n    xs[k] = if k < 1: Trigger(k) else: Origin\nprint(0)\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1750,7 +1760,7 @@ fn a_payload_field_and_an_expected_variant_resolve() {
 #[test]
 fn an_alias_head_and_a_with_context_resolve() {
     let src = "type Z = Mod<1_000_000_007>\nwith io(answers: (\"Yes\", \"No\"))\nprint(Z.zero)\nprint(yes(true))\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1781,7 +1791,7 @@ fn an_alias_head_and_a_with_context_resolve() {
 
 #[test]
 fn a_top_level_domain_hovers_by_its_ends_not_its_key() {
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let text = "let m = 3\nlet wires: [m]Int = [1, 2, 3]\nprint(wires[0])\n";
     let f = set(&mut ws, text);
     let s = ws.snapshot();
@@ -1796,7 +1806,7 @@ fn a_top_level_domain_hovers_by_its_ends_not_its_key() {
 /// would: the lambda forwarding to a fn with a rest parameter is not written.
 #[test]
 fn a_fn_passed_as_a_value_hovers_as_that_fn() {
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let text = "let m = Monoid<?Int>(None, min)\nprint(m.id)\n";
     let f = set(&mut ws, text);
     let s = ws.snapshot();
@@ -1818,7 +1828,7 @@ fn a_use_line_cut_short_resolves_its_root() {
         "use std.\nprint(1)\n",
         "use std.mar\nprint(1)\n",
     ] {
-        let mut ws = Workspace::closed();
+        let mut ws = workspace();
         let file = set(&mut ws, src);
         let snapshot = ws.snapshot();
         let api = snapshot.file(&file).unwrap();
@@ -1837,7 +1847,7 @@ fn a_use_line_cut_short_resolves_its_root() {
 #[test]
 fn a_value_assigned_to_no_place_still_resolves() {
     let src = "fn f(a: Int):\n    =a\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1858,7 +1868,7 @@ fn a_member_hole_before_damage_in_a_header_is_one_fact() {
     // `..=` with a `.` deleted: the header ends at `a.`, and `=a:` is damage on its line, so
     // the zero-width spot after the `.` is the member hole alone; the body still resolves.
     let src = "fn f(a: Int) -> Int:\n    var s = 0\n    for i in a.=a:\n        s += i\n    s\nprint(f(1))\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1894,7 +1904,7 @@ fn a_fn_passed_as_a_shorter_fn_names_its_item() {
             "bump",
         ),
     ] {
-        let mut ws = Workspace::closed();
+        let mut ws = workspace();
         let file = set(&mut ws, src);
         let snapshot = ws.snapshot();
         let api = snapshot.file(&file).unwrap();
@@ -1917,7 +1927,7 @@ fn a_fn_passed_as_a_shorter_fn_names_its_item() {
 fn a_member_hole_before_damage_is_right_after_its_dot() {
     let src =
         "fn f(b: List<Int>) -> Bool:\n    if b.() == []: return true\n    false\nprint(f([]))\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1935,7 +1945,7 @@ fn a_member_hole_before_damage_is_right_after_its_dot() {
 #[test]
 fn what_a_one_line_body_leaves_on_its_line_is_no_statement() {
     let src = "fn f(xs: List<Int>):\n    if true: xs.,push(1)\nf([])\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1952,7 +1962,7 @@ fn what_a_one_line_body_leaves_on_its_line_is_no_statement() {
 #[test]
 fn an_assignment_with_no_place_resolves_its_value() {
     let src = "fn f(a: Int):\n    =a\nf(1)\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1973,7 +1983,7 @@ fn an_assignment_with_no_place_resolves_its_value() {
 #[test]
 fn a_context_fields_type_is_named_by_its_declaration_alone() {
     let src = "context opt:\n    k: Int = 2\nfn both() uses opt = print(opt.k, opt.k)\nwith opt(k: 7):\n    both()\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
@@ -1984,7 +1994,7 @@ fn a_context_fields_type_is_named_by_its_declaration_alone() {
 #[test]
 fn completion_offers_a_std_name_outside_the_view_with_its_use_line() {
     let src = "domain V = 0..3\nlet g: [V]List<V> = [[1], [0, 2], [1]]\nprint(odd_cy\n";
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let at = (src.find("odd_cy").unwrap() + "odd_cy".len()) as u32;
@@ -2003,7 +2013,7 @@ fn completion_offers_a_std_name_outside_the_view_with_its_use_line() {
 
 #[test]
 fn completion_offers_ours_for_the_name_another_library_uses() {
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let mut complete = |src: &str, typed: &str| {
         let file = set(&mut ws, src);
         let snapshot = ws.snapshot();
@@ -2056,7 +2066,7 @@ fn completion_offers_ours_for_the_name_another_library_uses() {
 /// Rtrace.4: a judge build has asserts off, so `debug(x)` there is `x` and writes nothing.
 #[test]
 fn a_judge_build_drops_debug_lines() {
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let f = set(&mut ws, "let x = 3\nprint(debug(x) + 1)\n");
     let s = ws.snapshot();
     let generic = crate::judge_of("print(1)\n").unwrap();
@@ -2076,7 +2086,7 @@ fn a_judge_build_drops_debug_lines() {
 
 #[test]
 fn a_judge_build_is_not_the_checked_build_and_prints_the_same_bytes_each_time() {
-    let mut ws = Workspace::closed();
+    let mut ws = workspace();
     let f = set(&mut ws, "let n: Int = read()\nprint(10 / n)\n");
     let s = ws.snapshot();
     let generic = crate::judge_of("print(1)\n").unwrap();

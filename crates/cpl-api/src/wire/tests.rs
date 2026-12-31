@@ -124,7 +124,7 @@ fn slow_every_answer_on_the_corpus_reads_back_and_fits_the_schema() {
     for name in SOLUTIONS {
         let text = std::fs::read_to_string(corpus.join(name).join("port.cp")).unwrap();
         let file = FileId::new("port.cp");
-        let mut ws = Workspace::closed();
+        let mut ws = Workspace::closed_warm();
         let change = Change::SetText {
             file: file.clone(),
             text: text.as_str().into(),
@@ -174,7 +174,7 @@ fn every_end_of_a_run_reads_back_and_fits_the_schema() {
     let all = schema();
     let run = |src: &str, stdin: &str, limits: Limits, cancel: bool| {
         let file = FileId::new("run.cp");
-        let mut ws = Workspace::closed();
+        let mut ws = Workspace::closed_warm();
         ws.apply(vec![Change::SetText {
             file: file.clone(),
             text: src.into(),

@@ -117,7 +117,9 @@ fn cases(root: &Path, files: &BTreeSet<String>, crates: &BTreeSet<String>) -> bo
     {
         return false;
     }
-    if !crates.contains(WARM) && !crates.contains("cpl-cases-bin") && !crates.contains("cpl-cases")
+    if !crates.contains("cpl-driver")
+        && !crates.contains("cpl-cases-bin")
+        && !crates.contains("cpl-cases")
     {
         return true;
     }
@@ -130,7 +132,8 @@ fn cases(root: &Path, files: &BTreeSet<String>, crates: &BTreeSet<String>) -> bo
         ids.push("--cxx".into());
     }
     step("smoke cases", || crate::cases::main(root, &ids))
-        && (!crates.contains(WARM) || step("work counters", || crate::work::main(root, &[])))
+        && (!crates.contains("cpl-driver")
+            || step("work counters", || crate::work::main(root, &[])))
 }
 
 /// The gate over `files`; arch runs on its own thread beside the build, which it doesn't read.
@@ -257,9 +260,9 @@ fn step(name: &str, f: impl FnOnce() -> bool) -> bool {
     ok
 }
 
-/// `cpl-dev`'s unit tests share one warm std per process (`tests::warm`), so they run under
-/// `cargo test`, one process; nextest's process per test would check std once per test.
-const WARM: &str = "cpl-driver";
+// Run each of these libraries in one process so its tests can fork a
+// shared std. Integration tests, including LSP transcripts, stay in nextest.
+const WARM_LIBS: [&str; 3] = ["cpl-driver", "cpl-api", "cpl-lsp"];
 
 /// One cargo build of every test binary, so the compile spreads over all cores at once (two
 /// builds, one for `cargo test` and one for nextest, ran their tails serially), then the runs.
@@ -279,22 +282,28 @@ fn nextest(root: &Path, crates: &BTreeSet<String>, after_tests: impl FnOnce() ->
         return false;
     }
     args.extend(["--no-tests", "pass"]);
-    if !crates.contains(WARM) {
+    let mut units = vec!["test", "-q", "--lib"];
+    let mut shared = Vec::new();
+    for name in WARM_LIBS {
+        if crates.contains(name) {
+            units.extend(["-p", name]);
+            shared.push(format!("binary_id(={name})"));
+        }
+    }
+    if shared.is_empty() {
         return step("nextest", || crate::run(root, "cargo", &args)) && after_tests();
     }
-    // Most compiler edits have only a handful of short nextest tests. Keep
-    // the driver busy while nextest finishes and the smoke cases run.
+    let filter = format!("not ({})", shared.join(" or "));
     let cores = std::thread::available_parallelism().map_or(1, usize::from);
-    let driver = cores.saturating_sub(1).max(1);
     let jobs = (cores / 2).max(1).to_string();
-    args.extend(["-j", &jobs]);
+    args.extend(["-j", &jobs, "-E", &filter]);
+    let threads = format!("--test-threads={}", cores.saturating_sub(1).max(1));
+    units.extend(["--", &threads, "--skip", "slow_"]);
     std::thread::scope(|s| {
         let units = s.spawn(|| {
-            let threads = format!("--test-threads={driver}");
-            let warm = [
-                "test", "-q", "-p", WARM, "--lib", "--", &threads, "--skip", "slow_",
-            ];
-            step("cpl-driver unit tests", || crate::run(root, "cargo", &warm))
+            step("shared std unit tests", || {
+                crate::run(root, "cargo", &units)
+            })
         });
         let ok = step("nextest", || crate::run(root, "cargo", &args)) && after_tests();
         units.join().unwrap_or(false) && ok
