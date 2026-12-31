@@ -33,6 +33,8 @@ pub struct Module {
     pub items: Arc<Items>,
     /// The module an inline `mod name:` sits in (R11.1.3).
     pub within: Option<String>,
+    /// The file it is written in; `None` for an inline `mod` and a module read from no file.
+    pub file: Option<FileId>,
 }
 
 /// A module's text, and where each of its items starts in it.
@@ -56,6 +58,13 @@ impl Text {
             lines,
             starts: Arc::new(starts),
         }
+    }
+    /// Where each item starts in it, by item.
+    pub fn starts(&self) -> Vec<(ItemId, u32)> {
+        let mut starts: Vec<(ItemId, u32)> =
+            (self.starts.iter()).map(|(i, s)| (i.clone(), *s)).collect();
+        starts.sort();
+        starts
     }
     /// The same text under another module's name: an inline `mod`'s.
     pub fn named(&self, name: &str) -> Text {

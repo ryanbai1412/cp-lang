@@ -233,6 +233,8 @@ crates/cpl-driver/src/front/std_decls.rs	struct StdWritten
 crates/cpl-driver/src/front/std_index.rs	struct StdImports
 crates/cpl-driver/src/front/std_index.rs	struct StdIndex
 crates/cpl-driver/src/front/std_index.rs	struct StdIndexed
+crates/cpl-driver/src/front/std_index.rs	struct StdText
+crates/cpl-driver/src/front/std_index.rs	struct StdTexted
 crates/cpl-driver/src/front/std_index.rs	struct StdUses
 crates/cpl-driver/src/host.rs	fn check_only
 crates/cpl-driver/src/host.rs	fn checked

@@ -35,6 +35,7 @@ struct Parsed {
     unread: Unread,
     /// Each inline `mod`'s module and the module it sits in, inner ones first.
     inline: Vec<(String, String, Arc<Items>)>,
+    file: Option<FileId>,
 }
 
 /// A module's parse is made from its name and text alone, so two with both equal are equal.
@@ -113,6 +114,7 @@ impl Parsed {
             name: self.text.name.clone(),
             items: self.items.clone(),
             within: None,
+            file: self.file.clone(),
         }
     }
     /// Its inline modules, then itself: each with the file's text, under its own name.
@@ -123,6 +125,7 @@ impl Parsed {
                 name: name.clone(),
                 items: items.clone(),
                 within: Some(within.clone()),
+                file: None,
             };
             (text, m)
         });
@@ -138,12 +141,13 @@ impl Parsed {
             starts,
             unread,
             inline,
-        } = parse(db, file, name);
+        } = parse(db, file.clone(), name);
         Some(Parsed {
             text: Text::new(name, text, starts),
             items: Arc::new(items),
             unread,
             inline,
+            file: Some(file),
         })
     }
     /// Module `name` with no text: a program `db` lacks, or std's db refusing a file.
@@ -153,6 +157,7 @@ impl Parsed {
             items: Arc::new(Vec::new()),
             unread,
             inline: Vec::new(),
+            file: None,
         }
     }
 }
@@ -379,21 +384,37 @@ impl cpl_base::show::Show for LoadedOnce {
     }
 }
 
+/// Each std module's `std_text`, in `std`'s order.
+fn std_texts(db: &Db, std: &StdIndex) -> Vec<StdText> {
+    db.each(&std.names[..], |db, n| db.get::<StdTexted>(n));
+    (std.names.iter())
+        .map(|n| {
+            db.get::<StdTexted>(n).unwrap_or_else(|e| StdText {
+                text: Text::new(n, "".into(), Default::default()),
+                unread: (vec![Msg::internal(e.to_string())], vec![]),
+            })
+        })
+        .collect()
+}
+
+/// Std module `name` as a load holds it: named, with its items asked of the item queries when
+/// a check needs them.
+fn std_module(name: &str) -> Module {
+    Module {
+        name: name.to_string(),
+        items: Default::default(),
+        within: None,
+        file: Some(std_file(name)),
+    }
+}
+
 fn load_now(db: &Db, root: &FileId) -> Loaded {
     let mut errors = Vec::new();
     let std = db.get::<StdIndexed>(&()).unwrap_or_else(|e| {
         errors.push(Msg::internal(e.to_string()));
         StdIndex::default()
     });
-    let std_modules: Vec<Arc<Parsed>> = (std.names.iter())
-        .map(|n| match db.get::<StdParsed>(n) {
-            Ok(StdModule(p)) => p,
-            Err(e) => Arc::new(Parsed::empty(
-                n,
-                (vec![Msg::internal(e.to_string())], vec![]),
-            )),
-        })
-        .collect();
+    let std_texts = std_texts(db, &std);
     let mut missing_files: Vec<(String, PathBuf)> = Vec::new();
     let program = Parsed::read(db, root.clone(), PROGRAM).unwrap_or_else(|| {
         missing_files.push((PROGRAM.into(), PathBuf::from(root.path())));
@@ -407,7 +428,7 @@ fn load_now(db: &Db, root: &FileId) -> Loaded {
             None => text,
         });
     }
-    assemble(std, &std_modules, program, walk, (errors, missing_files))
+    assemble(std, &std_texts, program, walk, (errors, missing_files))
 }
 
 /// Walks the `use` lines from `program`, the prelude and the core to every module they reach,
@@ -494,37 +515,37 @@ fn walk(
 /// what each could not read and the modules no file answers.
 fn assemble(
     std: StdIndex,
-    std_modules: &[Arc<Parsed>],
+    std_texts: &[StdText],
     program: Parsed,
     walk: Walk,
     out: (Vec<Msg>, Vec<(String, PathBuf)>),
 ) -> Loaded {
     let (mut errors, missing_files) = out;
-    let mut texts: Vec<Text> = std_modules.iter().map(|p| p.text.clone()).collect();
-    let mut modules: Vec<Module> = std_modules.iter().map(|p| p.module()).collect();
+    let mut texts: Vec<Text> = std_texts.iter().map(|t| t.text.clone()).collect();
+    let mut modules: Vec<Module> = std.names.iter().map(|n| std_module(n)).collect();
     let mut seen = vec![false; modules.len()];
     if let Some(c) = std.core {
         seen[c] = true;
     }
     let mut poisoned = Vec::new();
-    let mut unread = |p: &Parsed, errors: &mut Vec<Msg>| {
-        errors.extend(p.unread.0.iter().cloned());
-        poisoned.extend(p.unread.1.iter().cloned());
+    let mut unread = |u: &Unread, errors: &mut Vec<Msg>| {
+        errors.extend(u.0.iter().cloned());
+        poisoned.extend(u.1.iter().cloned());
     };
     let mut libs = Vec::new();
     for g in walk.got {
         match g {
             Got::Std(i) => {
                 seen[i] = true;
-                unread(&std_modules[i], &mut errors);
+                unread(&std_texts[i].unread, &mut errors);
             }
             Got::Lib(p) => {
-                unread(&p, &mut errors);
+                unread(&p.unread, &mut errors);
                 libs.push(p);
             }
         }
     }
-    unread(&program, &mut errors);
+    unread(&program.unread, &mut errors);
     libs.push(program);
     for p in libs {
         for (t, m) in p.modules() {
@@ -565,24 +586,21 @@ pub fn load_std(db: &Db) -> Loaded {
         errors.push(Msg::internal(e.to_string()));
         StdIndex::default()
     });
-    let mut parsed: Vec<Arc<Parsed>> = (std.names.iter())
-        .map(|n| match db.get::<StdParsed>(n) {
-            Ok(StdModule(p)) => p,
-            Err(e) => Arc::new(Parsed::empty(
-                n,
-                (vec![Msg::internal(e.to_string())], vec![]),
-            )),
-        })
-        .collect();
-    parsed.push(Arc::new(Parsed::empty(PROGRAM, Default::default())));
+    let std_texts = std_texts(db, &std);
+    let program = Parsed::empty(PROGRAM, Default::default());
     let mut poisoned = Vec::new();
-    for p in &parsed {
-        errors.extend(p.unread.0.iter().cloned());
-        poisoned.extend(p.unread.1.iter().cloned());
+    for u in std_texts.iter().map(|t| &t.unread).chain([&program.unread]) {
+        errors.extend(u.0.iter().cloned());
+        poisoned.extend(u.1.iter().cloned());
     }
-    let texts: Vec<Text> = parsed.iter().map(|p| p.text.clone()).collect();
+    let modules = (std.names.iter())
+        .map(|n| std_module(n))
+        .chain([program.module()]);
+    let texts: Vec<Text> = (std_texts.into_iter().map(|t| t.text))
+        .chain([program.text])
+        .collect();
     Loaded {
-        modules: parsed.iter().map(|p| p.module()).collect(),
+        modules: modules.collect(),
         index: (texts.iter().enumerate())
             .map(|(i, t)| (t.name.clone(), i))
             .collect(),
@@ -693,6 +711,7 @@ mod tests {
                 name: PROGRAM.into(),
                 items: Arc::new(parse_text(t).items),
                 within: None,
+                file: None,
             };
             cpl_items::items::items(&m)
         };

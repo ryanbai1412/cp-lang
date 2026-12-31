@@ -422,7 +422,7 @@ fn fresh_std() -> cpl_db::db::Db {
 #[test]
 fn std_loaded_from_its_artifact_reads_no_std_source() {
     use crate::front::{preload_std, std_artifact, StdCollected, StdDecls, StdImports};
-    use crate::front::{StdIndexed, StdParsed, StdRead};
+    use crate::front::{StdIndexed, StdParsed, StdRead, StdTexted};
     use cpl_db::db::Query as _;
     let lib = crate::tests::warm();
     let made = lib.get::<StdDecls>(&()).unwrap();
@@ -437,13 +437,18 @@ fn std_loaded_from_its_artifact_reads_no_std_source() {
     let names = lib.get::<StdIndexed>(&()).unwrap().names;
     assert_eq!(
         preload_std(&db, 7, &bytes),
-        Ok(3 + answers.items.len() + answers.modules + names.len())
+        Ok(3 + answers.items.len() + answers.modules + 2 * names.len())
     );
     assert!(db.get::<StdDecls>(&()).unwrap().0 == made.0);
     assert!(db.get::<StdIndexed>(&()).unwrap() == lib.get::<StdIndexed>(&()).unwrap());
     for n in names.iter() {
         assert!(db.get::<StdImports>(n).unwrap() == lib.get::<StdImports>(n).unwrap());
+        assert!(db.get::<StdTexted>(n).unwrap() == lib.get::<StdTexted>(n).unwrap());
     }
+    // A program's check takes std's modules from its answers, parsing none whole.
+    let root = super::program(&db, "print(1)\n", &super::Roots::std());
+    let (_, diags) = crate::units(&db, &root, None, cpl_base::build::Checks::CHECKED);
+    assert!(diags.is_empty(), "{diags:?}");
     let computed = db.computed();
     for q in [
         StdCollected::NAME,
@@ -452,6 +457,7 @@ fn std_loaded_from_its_artifact_reads_no_std_source() {
         StdDecls::NAME,
         StdIndexed::NAME,
         StdImports::NAME,
+        StdTexted::NAME,
     ] {
         assert_eq!(computed.get(q), None, "{q}");
     }

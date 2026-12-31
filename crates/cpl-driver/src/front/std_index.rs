@@ -95,6 +95,47 @@ impl Query for StdImports {
     }
 }
 
+/// `std_text(module)`: std module `module`'s text, where each of its items starts, and what
+/// reading it said: what a program's load holds of a std module, so the load parses none.
+pub struct StdTexted;
+impl Query for StdTexted {
+    type Key = String;
+    type Value = StdText;
+    const NAME: &'static str = "std_text";
+    const STAGE: Topic = Topic::Parse;
+    fn compute(db: &Computing<Self>, name: &String) -> Result<StdText, DbError> {
+        let StdModule(p) = db.get::<StdParsed>(name)?;
+        Ok(StdText {
+            text: p.text.clone(),
+            unread: p.unread.clone(),
+        })
+    }
+}
+
+/// One std module as `std_text` reads it.
+#[derive(Clone)]
+pub struct StdText {
+    pub text: Text,
+    pub unread: Unread,
+}
+
+impl PartialEq for StdText {
+    fn eq(&self, o: &StdText) -> bool {
+        (self.text.name == o.text.name && self.text.text == o.text.text)
+            && (self.text.starts() == o.text.starts() && self.unread == o.unread)
+    }
+}
+impl Eq for StdText {}
+
+impl cpl_base::show::Show for StdText {
+    fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
+        use cpl_base::log::Val;
+        out.field("name", Val::Text(self.text.name.to_string()));
+        out.count("bytes", self.text.text.len());
+        out.count("unread", self.unread.0.len());
+    }
+}
+
 /// One std module's `use` lines, as `std_imports` reads them.
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
 pub struct StdUses(pub Arc<[(String, SourceId)]>);

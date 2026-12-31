@@ -178,11 +178,10 @@ enum Home<'a> {
 }
 
 /// Where module `name` starts: its file's first byte. `None` for an inline `mod name:`, whose
-/// file starts its outer module, and for a module not loaded or with no items.
+/// file starts its outer module, and for a module not loaded or read from no file.
 fn module_site(loaded: &Loaded, name: &str) -> Option<(FileId, Span)> {
     let m = loaded.modules.get(*loaded.index.get(name)?)?;
-    let item = m.items.iter().next().filter(|_| m.within.is_none())?;
-    Some((item.id.file.clone(), Span::new(0, 0)))
+    Some((m.file.clone()?, Span::new(0, 0)))
 }
 
 /// The item whose text declares what `key` names, or the module or root it names.

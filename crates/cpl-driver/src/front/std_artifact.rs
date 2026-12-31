@@ -116,8 +116,10 @@ pub fn std_artifact(db: &Db, build: u64) -> Result<Vec<u8>, Unwritten> {
     let names = db.get::<StdIndexed>(&())?.names;
     db.each(&names[..], |db, n| db.get::<StdImports>(n));
     let imports = db.export::<StdImports>(names.iter().cloned())?;
+    db.each(&names[..], |db, n| db.get::<StdTexted>(n));
+    let texts = db.export::<StdTexted>(names.iter().cloned())?;
     let mut reads = Vec::new();
-    let all_reads = [&libs.1, &sigs.1, &mods.1, &index.1, &imports.1];
+    let all_reads = [&libs.1, &sigs.1, &mods.1, &index.1, &imports.1, &texts.1];
     for (name, key) in all_reads.iter().flat_map(|r| r.inputs()) {
         let key: &dyn Any = key;
         let read = if name == Source::NAME {
@@ -142,6 +144,9 @@ pub fn std_artifact(db: &Db, build: u64) -> Result<Vec<u8>, Unwritten> {
     w.section(StdModuleAnswer::NAME, unshared(mods.0));
     w.section(StdIndexed::NAME, index.0);
     w.section(StdImports::NAME, imports.0);
+    // A text is its file's `Source`, which the reads hold; only where items start is written.
+    let texts = (texts.0.into_iter()).map(|(n, t)| (n, (t.text.starts(), t.unread)));
+    w.section(StdTexted::NAME, texts.collect());
     let head = file::Head {
         key: build,
         lib_text_hash: std_text_hash(db)?,
@@ -203,6 +208,7 @@ pub fn preload_std(db: &Db, build: u64, bytes: &[u8]) -> Result<usize, Unloaded>
         .collect::<Option<Vec<_>>>()
         .filter(|_| imports.is_empty())
         .ok_or_else(|| Unloaded::Answers("its modules' imports are not one each".into()))?;
+    let texts = std_texts(db, &art, &index.names)?;
     let modules: Vec<ModuleAnswer> = mods.iter().map(|(_, a)| ModuleAnswer::clone(a)).collect();
     let made = Prepared::loaded(&lib, &items, &modules).map_err(|e| Unloaded::Answers(e.0))?;
     let shared = |v| Shared(v);
@@ -221,10 +227,35 @@ pub fn preload_std(db: &Db, build: u64, bytes: &[u8]) -> Result<usize, Unloaded>
                 )?
                 + db.preload::<StdDecls>(at, vec![((), Shared(Arc::new(made)))], &set)?
                 + db.preload::<StdIndexed>(at, vec![((), index)], &set)?
-                + db.preload::<StdImports>(at, imports, &set)?,
+                + db.preload::<StdImports>(at, imports, &set)?
+                + db.preload::<StdTexted>(at, texts, &set)?,
         )
     })?;
     Ok(held)
+}
+
+/// Each std module's `std_text` in `art`, in `names`' order: its text is its file's `Source`,
+/// which the artifact's reads pin, and its item starts and unread are the artifact's.
+fn std_texts(
+    db: &Db,
+    art: &file::Artifact<'_>,
+    names: &[String],
+) -> Result<Vec<(String, StdText)>, Unloaded> {
+    let mut texts: BTreeMap<String, (Vec<(ItemId, u32)>, Unread)> =
+        all(art, StdTexted::NAME)?.into_iter().collect();
+    let texts = (names.iter())
+        .map(|n| Some((n.clone(), texts.remove(n)?)))
+        .collect::<Option<Vec<_>>>()
+        .filter(|_| texts.is_empty())
+        .ok_or_else(|| Unloaded::Answers("its modules' texts are not one each".into()))?;
+    let texts = (texts.into_iter())
+        .map(|(n, (starts, unread))| {
+            let text = db.input::<Source>(&std_file(&n))?.unwrap_or_default();
+            let text = Text::new(&n, text, starts.into_iter().collect());
+            Ok((n, StdText { text, unread }))
+        })
+        .collect::<Result<Vec<_>, DbError>>()?;
+    Ok(texts)
 }
 
 fn all<K: cpl_persist::Decode, V: cpl_persist::Decode>(

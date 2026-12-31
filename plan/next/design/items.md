@@ -601,8 +601,10 @@ A3's steps toward loading std from its answers (settled 12-31, before the code):
   `Loaded.modules`/`texts` (std's items and item starts). `std_index` and `std_imports` become
   answers the artifact holds (durable inputs only). A std entry of `Loaded` holds its name and no
   items: `collect` reads std only through `Prepared` (the core's `use` forms and its first item
-  join `LibFacts`), and a std text and its item starts are read through the item queries when a
-  span in std is shown, which a program check does only to show a std diagnostic. Measured
+  join `LibFacts`), its file is named so the editor can open it, and its text and item starts
+  are `std_text(m)`, whose artifact row holds only the item starts and what reading said (the
+  text is the file's `Source`, which the artifact's reads already pin). A body reads std items
+  through the item queries (`DbBodies`), never through `Loaded`. Measured
   (release, `print(1)`, cache loaded): parsing std is 53% of the check and freeing the database
   at exit 17% (`cli: leave the database to the exit`), so (i) is what reaches the 150 ms target.
 
