@@ -11,6 +11,19 @@ Every other spec in `handbook/design/ux/` says what a surface holds. This one sa
 looks like, so that the hover card, a search row, a reference entry and the test panel read as
 one product. It is the spec the quality bar (`site-quality.md`) measures against.
 
+## Starting point: the site's current look stays
+
+Ryan likes how the site looks today (2026-12-31). This spec therefore writes down the look
+the site already has and changes none of it: every token below takes the value in use now,
+and where a number here differs from the site, the site wins and this page is corrected. A
+visible change to an existing page is a bug (D3 catches it). What is new is only:
+
+- the surfaces that were never designed: the hover card and the completion menu, which today
+  look like a default editor popup; and
+- pieces that do not exist yet: cost badges, verdict colours, the test panel, the diff.
+
+Both are built from the existing tokens so they look like the rest of the site.
+
 ## What good looks like
 
 A contestant opens a reference page, then a hover in the playground, then an error card. They
@@ -174,4 +187,5 @@ surface styles its own today); every check D1 to D9 except part of D5.
 
 ## Changes
 
-- 2026-12-31: first written, after Ryan asked which surfaces still lacked a spec.
+- 2026-12-31: first written, after Ryan asked which surfaces still lacked a spec; the same day, the
+  current look fixed as the starting point after his review.

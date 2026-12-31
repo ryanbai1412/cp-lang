@@ -110,6 +110,13 @@ each is designed in the specs' "Second pass" sections.
 | Site shell: home, navigation, loading, themes, phone | `ux/site-shell.md` | where am I, where next | all |
 | Design system: type, colour, space, components | `ux/site-design-system.md` | does this look and feel like one product | all |
 | Quality bar: what done means, budgets, reviews | `ux/site-quality.md` | is this finished | all |
+| Error pages | `ux/docs-errors.md` | why is this an error, and every way out | J5, J7 |
+| Guides and live examples | `ux/docs-guides.md` | explain this one topic, and let me try it | J2 |
+| Coming from C++, Java, Python, Rust | `ux/docs-coming-from.md` | turn what I know into this, in one sitting | J1, J2 |
+| Corpus | `ux/docs-corpus.md` | does it hold up on real problems; show me a real use | J1, J2 |
+| Spec pages | `ux/docs-spec.md` | what exactly is the rule | J2 |
+| Setup | `ux/site-setup.md` | get this onto my machine for a contest | J3 |
+| Tools: the CLI reference | `ux/site-tools.md` | which command, which flag | J6, J7, J9 |
 
 The VS Code extension shows the same hover, completion, signature and diagnostics content;
 where it cannot lay out a card, it shows the same parts in the same order as markdown.
