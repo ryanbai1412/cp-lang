@@ -142,7 +142,10 @@ export function CodeEditor({ value, onChange, onRun, readOnly, live = true, clas
     });
     const v = new EditorView({ state, parent: host.current! });
     view.current = v;
-    if (formatRef) formatRef.current = () => formatDocument(v);
+    if (formatRef) formatRef.current = () => {
+      v.focus();
+      return formatDocument(v);
+    };
     return () => {
       if (formatRef?.current) formatRef.current = null;
       v.destroy();

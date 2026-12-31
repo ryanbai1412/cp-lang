@@ -3,6 +3,7 @@
 // references, rename, quick fixes, formatting, folding, outlines and semantic
 // tokens (plan/next/design/editor/lsp.md 7). Every one
 // asks the server; none of it is worked out here.
+import { isolateHistory } from "@codemirror/commands";
 import { foldGutter, foldKeymap, foldService } from "@codemirror/language";
 import {
   EditorSelection,
@@ -301,7 +302,7 @@ export function lspActions(lsp: Lsp): { extension: Extension; fixes: (view: Edit
     const doc = view.state.doc;
     const edits = await lsp.request<TextEdit[]>(view, "textDocument/formatting", { options: FORMAT });
     if (view.state.doc !== doc || !formatters.has(view)) return;
-    apply(lsp, view, edits ?? [], { userEvent: "format" });
+    apply(lsp, view, edits ?? [], { userEvent: "format", annotations: isolateHistory.of("full") });
   }
 
   // Folding where the server says a block is.

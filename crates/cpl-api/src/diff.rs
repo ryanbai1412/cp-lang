@@ -1,13 +1,43 @@
-//! The smallest line edits that turn one text into another, so formatting moves the editor's
-//! cursor and marks only where the text changed.
+//! Formatting edits leave unchanged tokens in place so editors can map cursors and marks.
 use cpl_diag::Span;
+
+/// Layout changes need only a linear scan. When the formatter changes more than layout
+/// (e.g. adds punctuation), keep the line diff for the affected blocks.
+pub(crate) fn format_edits(old: &str, new: &str) -> Vec<(Span, String)> {
+    let mut edits = Vec::new();
+    let (mut i, mut j) = (0, 0);
+    while i < old.len() || j < new.len() {
+        if old.as_bytes().get(i) == Some(&b'\n') && new.as_bytes().get(j) == Some(&b'\n') {
+            i += 1;
+            j += 1;
+            continue;
+        }
+        let (from, start) = (i, j);
+        while old.as_bytes().get(i).is_some_and(u8::is_ascii_whitespace) {
+            i += 1;
+        }
+        while new.as_bytes().get(j).is_some_and(u8::is_ascii_whitespace) {
+            j += 1;
+        }
+        // A non-empty whitespace run always begins and ends at UTF-8 boundaries.
+        if (from != i || start != j) && old[from..i] != new[start..j] {
+            edits.push((Span::new(from as u32, i as u32), new[start..j].to_owned()));
+        }
+        if old.as_bytes().get(i) != new.as_bytes().get(j) {
+            return line_edits(old, new);
+        }
+        i += 1;
+        j += 1;
+    }
+    edits
+}
 
 /// Above this many line pairs the changed middle is replaced in one edit.
 const MAX_PAIRS: usize = 1 << 22;
 
 /// Edits on `old`, sorted and disjoint, whose application gives `new`; each replaces whole
 /// lines.
-pub(crate) fn line_edits(old: &str, new: &str) -> Vec<(Span, String)> {
+fn line_edits(old: &str, new: &str) -> Vec<(Span, String)> {
     let a: Vec<&str> = old.split_inclusive('\n').collect();
     let b: Vec<&str> = new.split_inclusive('\n').collect();
     let pre = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
@@ -62,7 +92,7 @@ pub(crate) fn line_edits(old: &str, new: &str) -> Vec<(Span, String)> {
 
 #[cfg(test)]
 mod tests {
-    use super::line_edits;
+    use super::{format_edits, line_edits};
 
     fn apply(old: &str, edits: &[(cpl_diag::Span, String)]) -> String {
         let mut out = old.to_string();
@@ -70,6 +100,24 @@ mod tests {
             out.replace_range(span.start as usize..span.end as usize, text);
         }
         out
+    }
+
+    #[test]
+    fn layout_edits_leave_every_non_space_byte_in_place() {
+        let gaps = ["", " ", "  ", "\t", "\r\n", "\n    "];
+        for left in gaps {
+            for right in gaps {
+                let old = format!("let{left}π{right}={left}\"🌳\"{right}");
+                let new = "let π = \"🌳\"\n";
+                let edits = format_edits(&old, new);
+                assert_eq!(apply(&old, &edits), new);
+                for (span, text) in edits {
+                    let replaced = &old[span.start as usize..span.end as usize];
+                    assert_ne!(replaced, text);
+                    assert!(replaced.trim().is_empty() && text.trim().is_empty());
+                }
+            }
+        }
     }
 
     #[test]
@@ -87,6 +135,7 @@ mod tests {
         ];
         for (old, new) in cases {
             let edits = line_edits(old, new);
+            assert_eq!(apply(old, &format_edits(old, new)), new);
             assert_eq!(apply(old, &edits), new, "{old:?} -> {new:?}");
             assert!(
                 edits.windows(2).all(|w| w[0].0.end < w[1].0.start),

@@ -1,6 +1,6 @@
 // Enforces site/R23 (handbook/guidelines/site-checklist.md): a site editor
 // edits as VS Code does by default. One row per behaviour a learner reaches for.
-import { base, done, open } from "./browser.mjs";
+import { base, done, open, until } from "./browser.mjs";
 
 const { page, errors } = await open();
 const fails = [];
@@ -52,16 +52,21 @@ const lum = (c) => {
 if (!caret) fails.push("caret: no .cm-cursor drawn");
 else if (Math.abs(lum(caret.rgb[0]) - lum(caret.rgb[1])) < 100) fails.push(`caret: ${caret.color} on ${caret.bg} is hard to see`);
 
-// Format sits in the toolbar, as Shift+Alt+F does.
-await reset("let  x=1\nprint(x)");
+// A single click formats, keeps the cursor inside the identifier, and undoes in one step.
+const messy = "let  value=1\nprint( value )";
+await reset(messy);
+await page.keyboard.press("ControlOrMeta+Home");
+for (let i = 0; i < 7; i++) await page.keyboard.press("ArrowRight");
 const format = page.getByRole("button", { name: "Format" }).first();
-let formatted = "";
-for (let i = 0; i < 30 && !formatted.startsWith("let x = 1"); i++) {
-  await format.click();
-  await page.waitForTimeout(500);
-  formatted = await text();
-}
-if (!formatted.startsWith("let x = 1")) fails.push(`Format: got ${JSON.stringify(formatted)}`);
+await format.click();
+if (!(await until(async () => (await text()).trimEnd() === "let value = 1\nprint(value)")))
+  fails.push(`Format: got ${JSON.stringify(await text())}`);
+await page.keyboard.insertText("X");
+if (!(await text()).startsWith("let vaXlue = 1")) fails.push(`Format moved caret: ${JSON.stringify(await text())}`);
+await page.keyboard.press("ControlOrMeta+z");
+if (!(await text()).startsWith("let value = 1")) fails.push("Undo after Format also undid formatting");
+await page.keyboard.press("ControlOrMeta+z");
+if ((await text()).trimEnd() !== messy) fails.push("Format did not undo in a single step");
 
 // A diagnostic's quick fix is a button on it: an std name used without its `use` gets one.
 await reset("domain V = 0..3\nlet g: [V]List<V> = [[1], [0, 2], [1]]\nprint(odd_cycle(g) == None)");

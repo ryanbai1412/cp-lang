@@ -241,7 +241,7 @@ pub struct OutlineItem { pub name: String, pub kind: SymbolKind, pub range: Rang
 pub struct Fold { pub start_line: u32, pub end_line: u32, pub kind: FoldKind }
 // Built: OutlineItem, SymbolKind, Fold and FoldKind live in cpl-base::tool (the driver, which
 // parses, makes them; cpl-api re-exports them). `format` is built as `FileApi::format_edits`
-// returning `(Span, String)` line edits until `TextEdit` lands in cpl-diag.
+// returning `(Span, String)` edits to whitespace runs (line edits if tokens change).
 ```
 
 `Hover::notes` is empty in the first release (costs come later). Run's types are

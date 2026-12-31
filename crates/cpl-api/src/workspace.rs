@@ -422,14 +422,14 @@ impl<'a> FileApi<'a> {
         cpl_fmt::format_with(self.text, &self.style())
     }
 
-    /// The edits that format the file, smallest first-to-last line replacements; `None` on a
+    /// The edits that format the file, in source order; `None` on a
     /// file with syntax errors, which formatting would have to guess at (structure.md 3).
     pub fn format_edits(&self) -> Answer<Option<Vec<(Span, String)>>> {
         if !self.diagnostics(Depth::Syntax)?.is_empty() {
             return Ok(None);
         }
         let new = self.format().ok();
-        Ok(new.map(|new| crate::diff::line_edits(self.text, &new)))
+        Ok(new.map(|new| crate::diff::format_edits(self.text, &new)))
     }
 
     /// The file's items and their members, read from its syntax, so a file whose bodies do

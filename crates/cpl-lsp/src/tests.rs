@@ -455,10 +455,15 @@ fn formatting_returns_edits_or_null_on_a_broken_file() {
     let mut s = started();
     open(&mut s, "let x=1\nprint(x)\n");
     let edits = ask(&mut s, 5, "textDocument/formatting");
-    assert_eq!(
-        edits.as_array().unwrap()[0].at(&["newText"]).as_str(),
-        Some("let x = 1\n")
-    );
+    let edits = edits.as_array().unwrap();
+    assert_eq!(edits.len(), 2);
+    for (edit, column) in edits.iter().zip([5, 6]) {
+        assert_eq!(edit.at(&["newText"]).as_str(), Some(" "));
+        for end in ["start", "end"] {
+            assert_eq!(edit.at(&["range", end, "line"]).as_i64(), Some(0));
+            assert_eq!(edit.at(&["range", end, "character"]).as_i64(), Some(column));
+        }
+    }
     change(
         &mut s,
         2,
@@ -1186,14 +1191,15 @@ fn formatting_uses_the_style_of_the_nearest_cp_toml() {
         .find(|m| m.at(&["id"]).as_i64() == Some(2))
         .expect("a reply");
     let edits = reply.at(&["result"]).as_array().expect("edits");
-    let new: String = edits
-        .iter()
-        .filter_map(|e| e.at(&["newText"]).as_str())
-        .collect();
-    assert!(
-        new.contains("\n  print(1)") || new.starts_with("  print(1)"),
-        "{reply:?}"
-    );
+    assert_eq!(edits.len(), 1, "{reply:?}");
+    assert_eq!(edits[0].at(&["newText"]).as_str(), Some("  "));
+    for (end, column) in [("start", 0), ("end", 4)] {
+        assert_eq!(edits[0].at(&["range", end, "line"]).as_i64(), Some(1));
+        assert_eq!(
+            edits[0].at(&["range", end, "character"]).as_i64(),
+            Some(column)
+        );
+    }
     let mut cli = cpl_api::Workspace::disk();
     let file = cpl_api::FileId::new(&path.display().to_string());
     cli.apply(vec![cpl_api::Change::SetText {
