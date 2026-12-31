@@ -12,6 +12,7 @@ use cpl_base::log::Topic;
 use cpl_db::db::{Computing, Db, DbError, Query};
 
 mod const_queries;
+pub(crate) mod lower;
 mod lowered;
 mod own_check;
 pub(crate) mod per;

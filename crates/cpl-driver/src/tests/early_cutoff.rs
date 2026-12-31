@@ -656,3 +656,12 @@ print(A + sq(4) + plus(1))
     assert_eq!(homes("sq"), [true]);
     assert_eq!(homes("plus"), [false, true]);
 }
+
+/// The changed instance still lends and views the same parameters. No caller lowers again.
+#[test]
+fn one_body_edit_rethreads_and_owns_only_one_instance() {
+    let changes = reran(BASE, &BASE.replace("f(y) * 2", "f(y) * 20 + 1"));
+    for q in ["threaded", "instance_lends", "owned"] {
+        assert_eq!(changes.get(q), Some(&1), "{q}: {changes:?}");
+    }
+}

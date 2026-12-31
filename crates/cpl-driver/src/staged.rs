@@ -8,6 +8,8 @@ use std::sync::Arc;
 /// A program linked and verified, with the front end the stages after it read: the `link`
 /// query's answer.
 pub(crate) struct Linkage {
+    ctx: crate::linked::LinkCtx,
+    events: bool,
     prog: inst::Program,
     found: crate::Found,
     root: FileId,
@@ -51,6 +53,8 @@ pub(crate) fn link(
     let items: &dyn cpl_items::views::Items = &*f.d;
     cpl_ir::order::sort_in(&mut f.reach, items);
     Ok(Linkage {
+        ctx: crate::linked::LinkCtx::Program(root.clone(), build.checking()),
+        events,
         prog,
         found: f,
         root: root.clone(),
@@ -60,9 +64,19 @@ pub(crate) fn link(
 /// `prog` lowered by `own::lower` and verified, unless link already rejected it: a program
 /// link rejected can be partial (it stops at an instantiation that does not end), so there is
 /// nothing sound to lower (ownership was decided before link).
-pub(crate) fn own_lowered(prog: &mut inst::Program) {
-    if prog.errors.is_empty() {
-        cpl_own::lower(prog);
+pub(crate) fn own_lowered(
+    db: &Db,
+    ctx: &crate::linked::LinkCtx,
+    prog: &mut inst::Program,
+    events: bool,
+) {
+    if prog.errors.is_empty() && prog.growth.is_empty() {
+        if events {
+            cpl_own::lower(prog);
+        } else if let Err(e) = crate::linked::lower::lower(db, ctx, prog) {
+            prog.errors.push(diag::Msg::internal(e.to_string()));
+            return;
+        }
         (prog.errors).extend(cpl_ir::verify::instances(
             &prog.insts,
             cpl_ir::verify::Stage::Raw,
@@ -72,9 +86,9 @@ pub(crate) fn own_lowered(prog: &mut inst::Program) {
 }
 
 /// `link`'s program lowered by ownership.
-pub(crate) fn owned(link: Arc<Linkage>) -> Owned {
+pub(crate) fn owned(db: &Db, link: Arc<Linkage>) -> Owned {
     let mut prog = link.prog.clone();
-    own_lowered(&mut prog);
+    own_lowered(db, &link.ctx, &mut prog, link.events);
     Owned { link, prog }
 }
 
@@ -175,7 +189,7 @@ pub(crate) fn compile(
     opt_limit: Option<usize>,
 ) -> Result<Compiled, Vec<Diag>> {
     let l = link(db, root, events, build)?;
-    let c = canonicalized(db, &owned(Arc::new(l)), events)?;
+    let c = canonicalized(db, &owned(db, Arc::new(l)), events)?;
     let mut o = optimized(db, &c, build, opt_limit)?;
     placed_lines(db, root, &mut o);
     Ok(o)

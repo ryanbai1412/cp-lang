@@ -117,7 +117,10 @@ impl inst::Reachable for Reached<'_> {
     fn instance(&self, key: &inst::InstKey) -> Arc<inst::Made> {
         linked::per::made(self.keyed.db(), &self.ctx, key)
     }
-    fn threaded(&self, key: &inst::InstKey) -> Result<Arc<inst::Threaded>, cpl_base::msg::Msg> {
+    fn threaded(
+        &self,
+        key: &inst::InstKey,
+    ) -> Result<Arc<inst::Threaded>, Box<cpl_base::msg::Msg>> {
         linked::per::threaded(self.keyed.db(), &self.ctx, key)
     }
     /// Grown in the shared home where growing reads no top level, else in the job's context;

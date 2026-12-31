@@ -79,6 +79,9 @@ impl Query for Needs {
             }
             n.values
         });
+        if matches!(ctx, LinkCtx::Shared(..)) && !reads_job {
+            reads_job = m.members(k).iter().any(|j| needs(db, ctx, j).reads_job);
+        }
         Ok(values.map(|values| Sizes { values, reads_job }))
     }
 }
@@ -101,7 +104,7 @@ pub(super) fn home(db: &Db, ctx: &LinkCtx, k: &InstKey) -> LinkCtx {
 }
 
 #[derive(PartialEq)]
-struct Body(Result<Arc<Threaded>, Msg>);
+struct Body(Result<Arc<Threaded>, Box<Msg>>);
 impl Show for Body {
     fn show(&self, names: &dyn Names, out: &mut Shown) {
         if let Ok(t) = &self.0 {
@@ -124,12 +127,12 @@ impl Query for Thread {
             .and_then(|n| {
                 cpl_link::thread_one(&m, &rows.0, &n.values, &|j| needs(db, ctx, j).values)
             })
-            .unwrap_or_else(|| Err(m.no_domain()));
-        Ok(Shared(Arc::new(Body(f.map(Arc::new)))))
+            .unwrap_or(Err(m.no_domain()));
+        Ok(Shared(Arc::new(Body(f.map(Arc::new).map_err(Box::new)))))
     }
 }
 
-pub(crate) fn threaded(db: &Db, ctx: &LinkCtx, k: &InstKey) -> Result<Arc<Threaded>, Msg> {
+pub(crate) fn threaded(db: &Db, ctx: &LinkCtx, k: &InstKey) -> Result<Arc<Threaded>, Box<Msg>> {
     let body = db
         .get::<Thread>(&(home(db, ctx, k), k.clone()))
         .map_err(|e| Msg::internal(e.to_string()))?;

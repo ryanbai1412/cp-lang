@@ -80,7 +80,7 @@ impl Query for OwnLower {
     const STAGE: Topic = Topic::Own;
     fn compute(db: &Computing<Self>, job: &BuildKey) -> Result<Self::Value, DbError> {
         Ok(Staged(
-            (db.get::<Link>(job)?.0).map(|l| Arc::new(crate::staged::owned(l))),
+            (db.get::<Link>(job)?.0).map(|l| Arc::new(crate::staged::owned(db, l))),
         ))
     }
 }

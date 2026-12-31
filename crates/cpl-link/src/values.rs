@@ -56,7 +56,7 @@ pub(crate) fn by_key(
         let t = match bodies.threaded(k) {
             Ok(t) => t,
             Err(e) => {
-                p.errors.push(e);
+                p.errors.push(*e);
                 return;
             }
         };

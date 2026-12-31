@@ -37,6 +37,7 @@ mod globals;
 mod origins;
 mod sets;
 mod shapes;
+pub use shapes::shape_parts;
 mod share;
 mod stmts;
 mod table;

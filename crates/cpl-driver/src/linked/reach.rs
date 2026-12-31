@@ -131,7 +131,7 @@ pub(crate) fn link_body(db: &Db, ctx: &LinkCtx, k: &ir::FuncKey) -> Option<Arc<c
 
 /// What `f` makes of the link `ctx` names: the bodies it reaches, the consts it reads and the
 /// fns filling `@role(trace)`.
-fn in_link<T>(
+pub(super) fn in_link<T>(
     db: &Db,
     ctx: &LinkCtx,
     f: impl FnOnce(&Reached, &dyn crate::check::Consts, &[cpl_ty::ty::FnId]) -> T,

@@ -102,3 +102,11 @@ impl Linker<'_> {
         held.iter().for_each(|h| self.shape_all(h, checks));
     }
 }
+
+/// Fields and payloads of a single linked struct, including any substitutions in its key.
+pub fn shape_parts(v: crate::Inputs, t: &CTy) -> Vec<CTy> {
+    let mut l = Linker::new(v);
+    l.take_doms([t]);
+    l.shape(t, v.checks);
+    l.cache.shapes.parts(t)
+}

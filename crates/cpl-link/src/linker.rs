@@ -239,6 +239,7 @@ impl<'a> Linker<'a> {
             shown: self.table.shown,
             main,
             globals,
+            consts: self.globals.by_const.clone(),
             global_rows,
             domains: std::mem::take(&mut self.cache.taken.domains),
             structs: self.cache.shapes.structs,

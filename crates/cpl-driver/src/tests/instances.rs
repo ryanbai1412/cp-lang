@@ -39,7 +39,10 @@ fn unlowered_key_is_reported_once() {
         ) -> Option<(u64, Arc<inst::Reached>)> {
             self.0.lent_copy(g, shapes)
         }
-        fn threaded(&self, key: &inst::InstKey) -> Result<Arc<inst::Threaded>, cpl_base::msg::Msg> {
+        fn threaded(
+            &self,
+            key: &inst::InstKey,
+        ) -> Result<Arc<inst::Threaded>, Box<cpl_base::msg::Msg>> {
             self.0.threaded(key)
         }
         fn grown(&self, at: &inst::Pend) -> inst::Grown {

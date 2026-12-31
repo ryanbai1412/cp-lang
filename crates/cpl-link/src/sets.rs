@@ -372,3 +372,17 @@ fn ret_params(s: &SetTy, n: usize, out: &mut Vec<usize>) {
         | SetTy::Global(..) => {}
     }
 }
+
+impl crate::Made {
+    /// The closures whose captures the ownership stage can read, even if it never calls them.
+    pub fn members(&self, key: &InstKey) -> BTreeSet<InstKey> {
+        let mut sets = BTreeSet::new();
+        sets_in_key(key, &mut sets);
+        if let Some(i) = &self.inst {
+            for t in i.func.locals.iter().chain([&i.func.ret]) {
+                sets_in(t, &mut sets);
+            }
+        }
+        sets.into_iter().flatten().collect()
+    }
+}

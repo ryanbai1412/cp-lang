@@ -62,7 +62,7 @@ pub trait Reachable {
     fn threaded(
         &self,
         key: &cpl_ir::prog::InstKey,
-    ) -> Result<Arc<crate::Threaded>, cpl_base::msg::Msg>;
+    ) -> Result<Arc<crate::Threaded>, Box<cpl_base::msg::Msg>>;
     /// `at`'s closure sets as its `grown` answer settles them (`sets::grow`).
     fn grown(&self, at: &crate::Pend) -> crate::Grown;
 }

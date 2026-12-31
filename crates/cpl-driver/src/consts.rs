@@ -559,7 +559,7 @@ impl<'a> Run<'a> {
         if reach.iter().any(|r| reached.said(r) != Default::default()) {
             return Ok(None);
         }
-        crate::staged::own_lowered(&mut prog);
+        crate::staged::own_lowered(self.db, &reached.ctx, &mut prog, false);
         let Ok(canon) = crate::canonical(d, d, &mut prog, false) else {
             return Ok(None);
         };

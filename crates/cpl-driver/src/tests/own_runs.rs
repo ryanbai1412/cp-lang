@@ -193,6 +193,12 @@ fn an_instance_lowers_alone_from_its_callees_linked_bodies() {
         let linked = found.linked.expect("linked");
         let mut whole = linked.clone();
         cpl_own::lower(&mut whole);
+        let mut by_key = linked.clone();
+        let ctx = crate::linked::LinkCtx::Program(root.clone(), build.checking());
+        crate::linked::lower::lower(&db, &ctx, &mut by_key).unwrap();
+        for (i, (one, all)) in by_key.insts.iter().zip(&whole.insts).enumerate() {
+            assert_eq!(one, all, "{case}: keyed instance {i}");
+        }
         let t = T(&linked);
         let n = linked.insts.len();
         let mut lends = vec![false; n];

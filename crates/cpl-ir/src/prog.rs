@@ -135,6 +135,8 @@ pub struct Program {
     /// The trace role's instance that shows a value of each type an event can show (contract 8).
     pub shown: BTreeMap<CTy, InstKey>,
     pub main: usize,
+    /// Global slots assigned to library constants at reach.
+    pub consts: BTreeMap<cpl_base::ids::ItemNo, usize>,
     pub globals: Vec<CTy>,
     /// Each global's name and whether it is a top-level binding of the file, as lowered.
     pub global_rows: Vec<crate::ir::GlobalRow>,
