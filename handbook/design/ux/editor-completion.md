@@ -22,11 +22,11 @@ from `std.graph`, and accepting it adds `use std.graph.{two_color}` (or extends 
 **1. A member, with docs beside the list: `r.` after `let r = dijkstra(...)`**
 
 ```text
- [field] dist      [V]?W        distance to each vertex, None if unreachable  │ Paths.dist: [V]?W
- [field] back      [V]?(from, via) previous step on a shortest path           │ The distance to each
- [fn]    path(t)   ?List<V>     the vertices of one shortest path to t        │ vertex: ...
- [fn]    iter()    (v, d)…      reached vertices in settling order            │ Example ...
- [fn]    tight(g)  [V]List<Arc> the arcs on some shortest path                │
+ [field] dist      [V]?W          field · O(1)    distance to each vertex      │ Paths.dist: [V]?W
+ [field] back      [V]?(from, via) field · O(1)   previous step on a path      │ The distance to each
+ [fn]    path(t)   ?List<V>       O(path length)  one shortest path to t       │ vertex: ...
+ [fn]    iter()    (v, d)…        O(1) per item   reached, in settling order   │ Example ...
+ [fn]    tight(g)  [V]List<Arc>   O(n + m)        arcs on some shortest path   │
 ```
 
 The side panel is hover's card for the selected row (`ux/editor-hover.md`).
@@ -60,7 +60,8 @@ offering all of std.
    existing `use` line.
 4. **Foreign names find ours**: an idiom alias (`lower_bound`, `Counter`) offers the CP Lang
    item, labelled with the alias.
-5. **Detail = type + summary**; the docs panel is hover's content (`ux/editor-hover.md`).
+5. **Detail = kind, type, access cost, summary** (`ux.md` "Access cost is visible"): a field
+   reads "field · O(1)", a call its `cost:`, so the cheap choice is visible while choosing; the docs panel is hover's content (`ux/editor-hover.md`).
 6. **Snippets** for calls with required arguments; tab moves through them; an accepted
    snippet keeps its import edit.
 7. **Keys as VS Code**: Ctrl+Space opens, Tab/Enter accept, Esc closes; no popup while typing a

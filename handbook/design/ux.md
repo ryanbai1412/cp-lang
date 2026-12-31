@@ -66,6 +66,12 @@ needs to know our name for a thing to find it.
 - **Code is coloured** by the editor's grammar (`cpHighlight`) wherever it appears.
 - **Std names link** to their entry (site/R24); a name that is the item's own field or method
   stays code or links within the item, never to another module's same-named item.
+- **Access cost is visible.** Wherever a member appears (completion row, hover, reference
+  entry, search result), it says what reading it costs: "field · O(1)" for a stored field,
+  the method's `cost:` for a call ("`path(t)` · O(path length)", "`tight(g)` · O(n + m)"),
+  and a copy or allocation is named ("copies: O(n)"). A member read without parentheses that
+  does work (a computed property) is marked as one, so it never passes for a field. Costs come
+  from the std `cost:` fact; a member without one is a site/R26 gap.
 - **Math reads as math** (KaTeX where HTML renders; plain `O(n log n)` in plain text); raw TeX
   never shows.
 - **No dead ends.** Every surface links on: hover to its entry, an error to its explanation, a

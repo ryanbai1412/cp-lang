@@ -27,8 +27,8 @@ one-line "why". Parameters are a table with an example value per row. Related: `
 `bfs01`, `dial`, `bellman_ford`, `floyd_warshall`, each with the case it covers.
 
 **2. A type page: `Paths`.** Summary ("what a shortest-path search found"), one example
-reading every field, then a Fields table (name, type, one line, how to read it), then
-methods grouped by question (distance, route, order), then "Produced by": every search that
+reading every field, then a Fields table (name, type, "field · O(1)", one line, how to read it), then
+methods grouped by question (distance, route, order), each row with its cost, then "Produced by": every search that
 returns it.
 
 **3. A module page: `std/graph`.** "Pick an algorithm" first: a table from the problem
@@ -48,7 +48,9 @@ trait page is where today's docs leave a learner most lost.
 5. **Prose never restates a field**; costs are math; edge cases are code, not sentences.
 6. **Members are under their type**; a field has its own line; the outline names entries the
    way code does (site/R25).
-7. **C++/Python equivalents** shown on the entry ("C++: `lower_bound`").
+7. **Access cost on every member row**: fields say "field · O(1)", methods their `cost:`,
+   copies and allocations named (`ux.md` "Access cost is visible").
+8. **C++/Python equivalents** shown on the entry ("C++: `lower_bound`").
 
 ## Prior art
 

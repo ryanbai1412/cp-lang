@@ -53,8 +53,9 @@ Paths.dist: [V]?W                                              here [Node]?Int
 The distance to each vertex: Some(d), or None if no source reaches it (or the search stopped
 at until first).
 Read it as r[v] (same thing) or r.dist[v] ?? -1 to print unreachable as -1.
+field · O(1) to read (a stored table, filled by the search)
 Other fields of Paths: back (previous step on a shortest path) · order (settling order, via iter)
-cost O(1) · Paths ↗
+Paths ↗
 ```
 
 **3. A local whose type is the surprise: `best` in `let best = r[t]`**
