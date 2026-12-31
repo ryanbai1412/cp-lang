@@ -4,6 +4,7 @@ import { AlignLeft, Check, Copy, Loader2, Play, RotateCcw, Share2, Square } from
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CodeEditor } from '@/components/editor/code-editor';
 import { SettingsButton } from '@/components/editor/settings';
+import { ReportButton } from '@/components/editor/report-dialog';
 import { PlaygroundSplit, SamplePanel } from '@/components/sample-panel';
 import { useSamples } from '@/components/use-samples';
 import { type Status, StatusBadge } from '@/components/status-badge';
@@ -124,7 +125,13 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
   const run = () => { if (runnable && built.kind !== 'building') void samples.execute(); };
   const share = !playgroundLink || typeof window === 'undefined' ? '' : encodeShare(program, stdin);
   const format = useRef<(() => boolean) | null>(null);
+  const report = useRef<(() => void) | null>(null);
   const editor = <CodeEditor value={source} onChange={setSource} onRun={run} minHeight={editorHeight}
+    reportRef={report} reportContext={{
+      sample: samples.cases[samples.active],
+      status: result.kind === 'running' ? 'Running' : samples.current.status,
+      output: result.kind === 'output' ? result.stdout + result.stderr : result.kind === 'error' ? result.message : undefined,
+    }}
     className={cases ? 'h-full' : 'border-b'} checkOnLoad={checkOnLoad} prefix={setup} formatRef={format} />;
 
   return (
@@ -168,6 +175,7 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
           <RotateCcw />
         </Button>
         <SettingsButton />
+        <ReportButton command={report} />
         <div className="ml-auto flex items-center gap-2">
           {status && <StatusBadge status={status} />}
           {shareMenu && <ShareMenu source={program} stdin={stdin} cases={cases && samples.cases} />}

@@ -377,6 +377,19 @@ adapter, not full desktop emulation. Verify Vim insert/normal/visual, registers,
 Verify Emacs movement, mark, kill/yank and undo. Show mode and a recovery route
 if a keymap fails to load. Switching keymaps cannot drop a typed character.
 
+### Report the state you are looking at
+
+`Shift+Alt+R` (`Shift+Option+R` on Mac) snapshots the editor before focus
+moves. Avoid Ctrl and Cmd: either key alone dismisses a hover to preview
+definitions. Prefer the open hover, even over a different focused editor.
+Provide a toolbar button too. Never bind this chord in unrelated text fields.
+
+Show an editable, local report with source, hidden setup, active sample,
+selections, open help and its position, completion selection, errors, settings,
+browser and loaded build. Add an optional sentence and press Enter to copy,
+or download it. Escape cancels without changing the document. No automatic
+upload, key log, other drafts, URL parameters, or clipboard reads.
+
 ## Reading, touch and failure states
 
 - **Long solutions.** Quiet current line and line number, visible caret over

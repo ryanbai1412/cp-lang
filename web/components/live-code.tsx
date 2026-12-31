@@ -1,7 +1,8 @@
 "use client";
 
 import { Loader2, Pencil, Play } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
+import { ReportButton } from "@/components/editor/report-dialog";
 import { CodeEditor } from "@/components/editor/code-editor";
 import { SettingsButton } from "@/components/editor/settings";
 import { encodeShare, formatDiagnostics } from "@/components/runner";
@@ -28,6 +29,7 @@ export function LiveCode({
   const [out, setOut] = useState<
     { text: string; ok: boolean } | "running" | null
   >(null);
+  const report = useRef<(() => void) | null>(null);
   const run = async () => {
     setOut("running");
     try {
@@ -47,7 +49,8 @@ export function LiveCode({
     <div className="live-code my-4 [&>figure]:my-0">
       {editing ? (
         <div className="not-prose rounded-md border">
-          <CodeEditor value={source} onChange={setSource} onRun={run} />
+          <CodeEditor value={source} onChange={setSource} onRun={run} reportRef={report}
+            reportContext={{ sample: { input: stdin }, output: out && out !== "running" ? out.text : undefined }} />
         </div>
       ) : (
         children
@@ -70,6 +73,7 @@ export function LiveCode({
           </Button>
         )}
         {editing && <SettingsButton />}
+        {editing && <ReportButton command={report} />}
         {!editing && (
           <Button
             size="sm"

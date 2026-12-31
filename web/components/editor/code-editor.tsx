@@ -24,6 +24,8 @@ import { cn } from '@/lib/utils';
 import { cpHighlight, cpLanguage } from './cp-language';
 import { intelligence } from './intelligence';
 import { formatDocument } from './lsp-actions';
+import { captureReport, registerReport, type ReportContext } from './report';
+import { ReportDialog } from './report-dialog';
 
 
 const theme = EditorView.theme({
@@ -89,16 +91,19 @@ export interface CodeEditorProps {
   label?: string;
   /** Set to this editor's Format command (Shift-Alt-F) while it is mounted. */
   formatRef?: MutableRefObject<(() => boolean) | null>;
+  reportRef?: MutableRefObject<(() => void) | null>;
+  reportContext?: ReportContext;
 }
 
-export function CodeEditor({ value, onChange, onRun, readOnly, live = true, className, minHeight, checkOnLoad = false, prefix = '', label, formatRef }: CodeEditorProps) {
+export function CodeEditor({ value, onChange, onRun, readOnly, live = true, className, minHeight, checkOnLoad = false, prefix = '', label, formatRef, reportRef, reportContext }: CodeEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const { values } = useEditorSettings();
   const [keyError, setKeyError] = useState(false);
   const [retry, setRetry] = useState(0);
-  const callbacks = useRef({ onChange, onRun });
-  callbacks.current = { onChange, onRun };
+  const [report, setReport] = useState<string>();
+  const callbacks = useRef({ onChange, onRun, values, reportContext });
+  callbacks.current = { onChange, onRun, values, reportContext };
 
   useEffect(() => {
     const state = EditorState.create({
@@ -142,12 +147,21 @@ export function CodeEditor({ value, onChange, onRun, readOnly, live = true, clas
     });
     const v = new EditorView({ state, parent: host.current! });
     view.current = v;
+    const capture = () => {
+      const { values, reportContext } = callbacks.current;
+      setReport(captureReport(v, values, prefix, reportContext));
+    };
+    const detach = registerReport(v, capture);
+    if (reportRef) reportRef.current = capture;
     if (formatRef) formatRef.current = () => {
       v.focus();
       return formatDocument(v);
     };
     return () => {
       if (formatRef?.current) formatRef.current = null;
+      if (reportRef) reportRef.current = null;
+      detach();
+      view.current = null;
       v.destroy();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -184,5 +198,6 @@ export function CodeEditor({ value, onChange, onRun, readOnly, live = true, clas
       <button type="button" className="underline" onClick={() => setRetry((n) => n + 1)}>Retry</button>
     </p>}
     <div ref={host} className={cn('overflow-auto', className)} />
+    {report && <ReportDialog snapshot={report} close={() => setReport(undefined)} restore={() => view.current?.focus()} />}
   </>;
 }

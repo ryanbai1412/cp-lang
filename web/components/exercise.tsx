@@ -1,7 +1,8 @@
 "use client";
 
 import { CheckCircle2, Loader2, Play, RotateCcw, XCircle } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
+import { ReportButton } from "@/components/editor/report-dialog";
 import { AfterSolve } from "@/components/learn-progress";
 import { recordSolved, useProgress } from "@/lib/progress";
 import { CodeEditor } from "@/components/editor/code-editor";
@@ -108,6 +109,7 @@ function CodeTask({
     setFailure('');
     setSource(text);
   };
+  const report = useRef<(() => void) | null>(null);
   const submit = () => {
     const rows: Verdict[] = [];
     return execute({
@@ -142,6 +144,7 @@ function CodeTask({
         value={source}
         onChange={edit}
         onRun={submit}
+        reportRef={report}
         minHeight="200px"
         className="border-b"
       />
@@ -154,6 +157,7 @@ function CodeTask({
           <RotateCcw />
         </Button>
         <SettingsButton />
+        <ReportButton command={report} />
         <span className="text-sm text-muted-foreground">
           {tests.length} tests · Ctrl+Enter
         </span>

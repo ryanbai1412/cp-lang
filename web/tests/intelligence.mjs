@@ -60,6 +60,24 @@ if (!/SegTree</.test(await hover.innerText()))
   fail(`hover on \`t\` says ${JSON.stringify(await hover.innerText())}`);
 console.log("hover:", JSON.stringify((await hover.innerText()).split("\n")[0]));
 
+const report = page.getByRole("dialog", { name: "Report editor issue" });
+const details = report.getByLabel("Report details");
+const capture = async () => {
+  await page.keyboard.press("Alt+Shift+KeyR");
+  await report.waitFor({ timeout: 3000 });
+  return details.inputValue();
+};
+await page.evaluate(() => history.replaceState(null, "", "?private=query#private-share"));
+const snapshot = await capture();
+if (!snapshot.includes(`Source:\n${source}`) || !snapshot.includes("Hover at 4:13") ||
+    !snapshot.includes("SegTree<") || !snapshot.includes("Selection (line:column, UTF-16): *6:1") ||
+    snapshot.includes("private") || !snapshot.includes("Settings:"))
+  fail(`incomplete or unsafe hover report: ${snapshot}`);
+await page.evaluate(() => history.replaceState(null, "", location.pathname));
+await page.keyboard.press("Escape");
+await report.waitFor({ state: "hidden" });
+await page.locator(".cm-content:focus").waitFor({ timeout: 2000 }).catch(() => fail("closing the report lost editor focus"));
+
 const fold = await coords("fold(");
 await page.mouse.move(0, 0);
 await hover.waitFor({ state: "hidden" });
@@ -172,6 +190,27 @@ const covers = await page.evaluate(() => {
 if (covers) fail("the selected row's card covers the completion list");
 if (rows.some((r) => r.clipped)) fail(`a row's cost is cut off: ${rows.find((r) => r.clipped).name}`);
 console.log(`completion row: fold  ${foldRow.gives}  ${foldRow.cost}  ${foldRow.gloss}`);
+const chosen = await menu.locator('[aria-selected="true"] .cm-completionLabel').innerText();
+const completion = await capture();
+if (!completion.includes(`Selected: ${chosen} ·`) || !completion.includes("Completion at") || !completion.includes("fold"))
+  fail(`report lost the selected completion: ${completion}`);
+await page.evaluate(() => Object.defineProperty(navigator, "clipboard", {
+  configurable: true, value: { writeText: async text => { window.copiedReport = text; } },
+}));
+await details.fill("redacted");
+await report.getByLabel("What happened?").fill("wrong row");
+await page.keyboard.press("Enter");
+await report.getByText(/Copied\. Paste/).waitFor({ timeout: 3000 });
+if ((await page.evaluate(() => window.copiedReport)) !== "wrong row\n\nredacted")
+  fail("copy did not respect edits to the report");
+const download = page.waitForEvent("download", { timeout: 5000 });
+await report.getByRole("button", { name: "Download" }).click();
+const chunks = [];
+for await (const chunk of await (await download).createReadStream()) chunks.push(chunk);
+if (Buffer.concat(chunks).toString() !== "wrong row\n\nredacted") fail("download ignored redactions");
+await page.evaluate(() => delete navigator.clipboard);
+await page.keyboard.press("Escape");
+await report.waitFor({ state: "hidden" });
 await page.keyboard.press("Escape");
 
 // Over CDP a click's own modifiers don't reach the page; hold the key instead.
@@ -297,6 +336,11 @@ await page.keyboard.insertText("let a = [3, 1, 2]\nprint(a.sorted(");
 await page.waitForFunction(() => /by/.test(document.querySelector(".cm-signature-help")?.textContent ?? ""), null, { timeout: 30000 })
   .catch(async () => fail(`parameter hints for \`sorted(\` don't list \`by:\`: ${await sig.innerText().catch(() => "none")}`));
 console.log("std parameter hints:", await sig.innerText());
+const signature = await capture();
+if (!signature.includes("Signature at") || !signature.includes("by:")) fail(`missing parameter help: ${signature}`);
+await page.keyboard.press("Escape");
+await report.waitFor({ state: "hidden" });
+await page.locator(".cm-content:focus").waitFor({ timeout: 2000 });
 await page.keyboard.press("Escape");
 
 // In a block lambda the outer signature belongs to its parameters, not to
@@ -525,6 +569,38 @@ const written = await page.evaluate(() => document.activeElement.closest(".cm-ed
 if (!/print\(first_ge/.test(written) || /lower_b/.test(written))
   fail(`accepting it wrote ${JSON.stringify(written.slice(-80))}`);
 console.log("typing `lower_b` offers first_ge, marked C++ lower_bound");
+
+// Reports use the current document and input, not the initial shared program.
+await page.goto(base + "/play", { waitUntil: "networkidle" });
+await editor.click();
+await page.keyboard.press("ControlOrMeta+A");
+await page.keyboard.insertText("prnt(42)");
+await page.keyboard.press("Escape");
+await page.locator(".cm-lint-marker-error").first().waitFor({ timeout: 10000 });
+await editor.locator(".cm-lintRange-error").first().hover();
+await page.locator(".cm-diag-card").first().waitFor({ timeout: 5000 });
+const diagnostic = await capture();
+if (!diagnostic.includes("Diagnostic at") || !diagnostic.includes("prnt")) fail(`missing diagnostic: ${diagnostic}`);
+await page.keyboard.press("Escape");
+await report.waitFor({ state: "hidden" });
+await page.getByLabel("Input", { exact: true }).fill("sample123");
+await page.keyboard.press("Alt+Shift+KeyR");
+if (await report.isVisible()) fail("editor shortcut stole a key from the input field");
+await page.getByRole("button", { name: "Report editor issue" }).click();
+const fromButton = await details.inputValue();
+if (!fromButton.includes("error 1:1") || !fromButton.includes("Input:\nsample123") || !fromButton.includes("Source:\nprnt(42)"))
+  fail(`toolbar report: ${fromButton}`);
+await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined }));
+await page.keyboard.type("typo");
+await page.keyboard.press("Enter");
+await report.getByText(/Clipboard unavailable/).waitFor({ timeout: 3000 });
+await page.waitForFunction(() => {
+  const el = document.activeElement;
+  return el instanceof HTMLTextAreaElement && el.selectionStart === 0 && el.selectionEnd === el.value.length;
+}, null, { timeout: 2000 });
+if ((await details.inputValue()) !== `typo\n\n${fromButton}`) fail("clipboard fallback lost the note");
+await page.keyboard.press("Escape");
+await report.waitFor({ state: "hidden" });
 
 // A std reference example is an editor where it stands, with the language server's hover (site/R21).
 await page.goto(base + "/docs/ref/std/sparse", { waitUntil: "networkidle" });
