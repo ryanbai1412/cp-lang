@@ -485,19 +485,23 @@ const tests: [string, () => Promise<void>, Provider?][] = [
         'cpl.exec',
     ],
     [
-        'the legacy server answers every request of lsp-matrix.json through the extension',
+        'the server answers the shared editor request matrix through the extension',
         async () => {
-            const matrix = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../../../lsp-matrix.json'), 'utf8')) as {
+            type Matrix = {
                 files: Record<string, string>;
                 requests: { method: string; params: Record<string, unknown>; expect: string[] }[];
             };
+            const api = await extension().activate();
+            const data: Matrix & { legacy: Matrix } = JSON.parse(
+                fs.readFileSync(path.resolve(__dirname, '../../../../lsp-matrix.json'), 'utf8'),
+            );
+            const matrix = api.capabilities.executeCommandProvider?.commands.includes('cpl.exec') ? data.legacy : data;
             const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cpl-matrix-'));
             for (const [name, body] of Object.entries(matrix.files)) {
                 fs.writeFileSync(path.join(dir, name), body);
             }
             const main = vscode.Uri.file(path.join(dir, 'main.cp'));
             await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(main));
-            const api = await extension().activate();
             const results: Record<string, unknown> = {};
             const earlier = (value: unknown): unknown => {
                 if (typeof value === 'string' && value.startsWith('$result:')) {
@@ -523,7 +527,6 @@ const tests: [string, () => Promise<void>, Provider?][] = [
             }
             await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
         },
-        'callHierarchyProvider',
     ],
 ];
 
