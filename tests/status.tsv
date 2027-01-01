@@ -20355,6 +20355,11 @@ std-seq/search-at-the-ends-stays-total.cp	run	canonical	pass
 std-seq/search-at-the-ends-stays-total.cp	run	cpp	pass	
 std-seq/search-at-the-ends-stays-total.cp	run	engine	pass	
 std-seq/search-at-the-ends-stays-total.cp	run	interp	pass	
+std-seq/search-replaces-row.cp	check	next	pass	
+std-seq/search-replaces-row.cp	run	canonical	pass	
+std-seq/search-replaces-row.cp	run	cpp	pass	
+std-seq/search-replaces-row.cp	run	engine	pass	
+std-seq/search-replaces-row.cp	run	interp	pass	
 std-seq/select-clip-cuts-nth-reverse.cp	check	next	pass	
 std-seq/select-clip-cuts-nth-reverse.cp	run	canonical	pass	
 std-seq/select-clip-cuts-nth-reverse.cp	run	cpp	pass	

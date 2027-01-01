@@ -1,6 +1,7 @@
 //! Deterministic work budgets for generated release C++. Instrument just the
 //! test translation unit, leaving the submission runtime and timed builds alone.
 use cpl_cases::run::{cxx, run_within};
+use std::fmt::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
@@ -64,6 +65,23 @@ fn work(bin: &Path, input: &str, expected: &str) -> (usize, usize) {
     assert_eq!(out.stdout.trim(), expected);
     let (allocated, copied) = out.stderr.trim().split_once(' ').unwrap();
     (allocated.parse().unwrap(), copied.parse().unwrap())
+}
+
+#[test]
+fn searching_the_hub_of_a_star_copies_at_most_linear_storage() {
+    let bin = build("corpus/problems/btoi17p1/port.cp");
+    // Each leaf searches the same high-degree row. Copying it once per
+    // search costs n² words even though the whole graph has 2(n-1) arcs.
+    for n in [256, 512, 1024] {
+        let mut input = format!("{n} 2\n{}", n - 1);
+        for v in 1..n {
+            write!(input, " {v}").unwrap();
+        }
+        input.push('\n');
+        input.push_str(&"1 0\n".repeat(n - 1));
+        let (_, copied) = work(&bin, &input, "2");
+        assert!(copied <= 64 * n, "n={n}: copied {copied}");
+    }
 }
 
 #[test]

@@ -3853,6 +3853,7 @@ std-seq/runs-lengths-and-by.cp	54	2	54
 std-seq/runs-link-and-by.cp	56	5	56
 std-seq/runs-linked-empty-and-single.cp	49	2	49
 std-seq/search-at-the-ends-stays-total.cp	89	7	89
+std-seq/search-replaces-row.cp	63	3	63
 std-seq/select-clip-cuts-nth-reverse.cp	144	5	144
 std-seq/select-empty-traps.cp	53	2	53
 std-seq/select-k-past-len-traps.cp	54	2	54
@@ -3862,7 +3863,7 @@ std-seq/seq-u02-first-match-position.cp	53	2	53
 std-seq/seq-u03-extreme-position.cp	62	3	62
 std-seq/seq-u04-extreme-value.cp	55	4	55
 std-seq/seq-u05-monotone-transition.cp	54	3	54
-std-seq/seq-u06-sorted-bounds.cp	90	5	90
+std-seq/seq-u06-sorted-bounds.cp	87	5	87
 std-seq/seq-u07-range-fold-table.cp	80	3	80
 std-seq/seq-u08-scan-over-slice.cp	81	2	81
 std-seq/seq-u10-runs.cp	90	5	90
