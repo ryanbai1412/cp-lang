@@ -759,6 +759,13 @@ mod tests {
             checks("crates/cpl-items/src/decls/impls/agree.rs"),
             ["cases.trait-bounds", "cases.markers", "cases.registry-debt"]
         );
+        for path in [
+            "crates/cpl-check/src/from_op.rs",
+            "std/algebra.cp",
+            "std/segtree.cp",
+        ] {
+            assert!(checks(path).iter().any(|id| id == "cases.trait-bounds"));
+        }
         assert_eq!(checks("tests/debt.toml"), ["cases.registry-debt"]);
         assert_eq!(checks("crates/cpl-ide/src/complete.rs"), ["cases.cursor"]);
         assert_eq!(
