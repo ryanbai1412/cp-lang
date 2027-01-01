@@ -2,6 +2,7 @@
 //! extension fn (R08.1.4).
 use cpl_ty::ty::Cause;
 mod context;
+mod static_calls;
 
 use super::call::CallArg;
 use super::expr::block;
@@ -426,40 +427,6 @@ impl<'a> Infer<'a> {
             Some(help),
         );
         Self::error_said(span, said)
-    }
-    /// `Int.zero`, or `F.zero` in a default where `F` names the call's type: a self-less fn of a
-    /// trait the named type implements. None for a name that is a value, a struct or no type.
-    fn named_type_static(
-        &mut self,
-        base: &next::Expr,
-        name: Called<'_>,
-        call: Option<&[CallArg]>,
-        span: Span,
-    ) -> Option<TExpr> {
-        let (t, id) = self.static_target(&bare_name(base)?)?;
-        let alias = id.map(|id| (Self::first_tok(base), id));
-        // `type P = Pair<Int>` then `P.new(..)`, or `P.empty` of a self-less `@get` fn: the
-        // struct's own fn before a trait's.
-        if let Ty::Struct(d, given, _) = &t {
-            let own = member_of(&self.items.s(*d).methods, name);
-            let get = own.is_some_and(|m| {
-                let f = self.items.f(m);
-                f.getter && f.self_mode == SelfMode::None
-            });
-            if let (Some(m), Some(args)) = (own, call.or(get.then_some(&[][..]))) {
-                let m = match self.overload_for(m, args, None, false, span, name.id) {
-                    Ok(m) => m,
-                    Err(said) => return Some(Self::error_said(span, said)),
-                };
-                let f = self.fnref(m, given.clone(), Vec::new(), span);
-                let targs = f.targs.clone();
-                self.resolve_member(name, Resolution::Method { fn_: m, targs });
-                let v = self.call_fn(f, None, args, span, None);
-                return self.through_alias(alias, Some(v));
-            }
-        }
-        let out = self.type_static(t, name, call, span);
-        self.through_alias(alias, out)
     }
     /// `Pair<V>.count(p)`: a member a generic domain type lacks is its walk's, as `Two.count(p)`
     /// is for one with no type parameters (R04.2.27).
@@ -999,14 +966,7 @@ impl<'a> Infer<'a> {
                     .map(|(k, t)| self.written_argument(Some(d), k, t, &mut pre))
                     .collect();
                 let given = self.shapes.with_defaults_of(d, &given);
-                let m = match self.overload_for(m, args, None, false, span, name.id) {
-                    Ok(m) => m,
-                    Err(said) => return Self::error_said(span, said),
-                };
-                let f = self.fnref(m, given, Vec::new(), span);
-                let targs = f.targs.clone();
-                self.resolve_member(name, Resolution::Method { fn_: m, targs });
-                let call = self.call_fn(f, None, args, span, want);
+                let call = self.call_static_method(m, given, name, args, span, want);
                 return block(pre, call);
             }
         }

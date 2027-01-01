@@ -157,6 +157,39 @@ pub struct Tuple12<A, B, C, E, F, G, H, J, K, L, M, N>:
 /// Tuples compare field by field, lexicographically for `Ord` (R08.1.6).
 // A product domain walks row-major, the last factor fastest (R04.2.9); `P((x, y))` converts each part,
 // and `Int(p)` is `p`'s ordinal (R04.2.15).
+impl Tuple2<A: Ordered, B: Ordered>:
+    /// The position at these coordinates, or `None` if any factor is out of range.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `domain D = 1..3; domain P = (D, D); P.at((1, 1)) == Some(P((1, 1)))`
+    pub fn at(p: (Int, Int)) -> ?(A, B):
+        let a = A.at(p.0) ?? return None
+        let b = B.at(p.1) ?? return None
+        Some((a, b))
+
+impl Tuple3<A: Ordered, B: Ordered, C: Ordered>:
+    /// The position at these coordinates, or `None` if any factor is out of range.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `domain D = 1..3; domain P = (D, D, D); P.at((1, 1, 1)) == Some(P((1, 1, 1)))`
+    pub fn at(p: (Int, Int, Int)) -> ?(A, B, C):
+        let a = A.at(p.0) ?? return None
+        let b = B.at(p.1) ?? return None
+        let c = C.at(p.2) ?? return None
+        Some((a, b, c))
+
+impl Tuple4<A: Ordered, B: Ordered, C: Ordered, E: Ordered>:
+    /// The position at these coordinates, or `None` if any factor is out of range.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `domain D = 1..3; domain P = (D, D, D, D); P.at((1, 1, 1, 1)) == Some(P((1, 1, 1, 1)))`
+    pub fn at(p: (Int, Int, Int, Int)) -> ?(A, B, C, E):
+        let a = A.at(p.0) ?? return None
+        let b = B.at(p.1) ?? return None
+        let c = C.at(p.2) ?? return None
+        let e = E.at(p.3) ?? return None
+        Some((a, b, c, e))
+
 impl<A: Domain, B: Domain> Domain for Tuple2<A, B>:
     @get fn count() -> Int = A.count * B.count
     fn nth(k: Int) -> Tuple2<A, B> = (A.nth(k / B.count), B.nth(k % B.count))

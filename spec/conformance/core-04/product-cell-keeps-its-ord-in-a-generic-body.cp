@@ -7,5 +7,5 @@ domain C = 0..2
 domain P = (R, C)
 let ok: [P]Bool = true
 let t: [P]Int = [P] p => p.ord
-print(t[P(R(1), C(1))])
-print(max_closure(before: (p: P) => [p].filter(q => ok[q]), profit: p => 1).value)
+print(t[P((1, 1))])
+print(max_closure(before: (p: P) => [p].filter(q => ok[q]).collect(), profit: p => 1).value)

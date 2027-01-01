@@ -2376,6 +2376,9 @@ std/tree.cp: from_prufer<V: Domain>(code: List<V>) -> Tree<V>
 std/tree.cp: kruskal_tree<V, E, W: Ord + Clone, R: (u: V, v: V, ..)
 std/tree.cp: prufer<V: Domain, E, R: (u: V, v: V, ..)
 std/tree.cp: spanning_tree<V, G: Next<V>>(self: G) -> Rooted<V, _, _>
+std/tuple.cp: Tuple2.at(p: (Int, Int)) -> ?(A, B)
+std/tuple.cp: Tuple3.at(p: (Int, Int, Int)) -> ?(A, B, C)
+std/tuple.cp: Tuple4.at(p: (Int, Int, Int, Int)) -> ?(A, B, C, E)
 std/window.cp: Sweep.move(mut self, to: Range<D>)
 std/window.cp: Sweep.new(var state: S, start: ?Range<D> = None) -> Sweep<D, S>
 std/window.cp: Sweep.range(self) -> Range<D>

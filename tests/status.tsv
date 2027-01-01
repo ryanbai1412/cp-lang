@@ -3743,7 +3743,11 @@ core-04/prefix-function-keyed.cp	run	canonical	pass
 core-04/prefix-function-keyed.cp	run	cpp	pass	
 core-04/prefix-function-keyed.cp	run	engine	pass	
 core-04/prefix-function-keyed.cp	run	interp	pass	
-core-04/prod-at-neighbour.cp	check	next	wrong-reject	check: program:8:21: E0302: expected `Int`, found `(Int, Int)`
+core-04/prod-at-neighbour.cp	check	next	pass
+core-04/prod-at-neighbour.cp	run	canonical	pass
+core-04/prod-at-neighbour.cp	run	cpp	pass
+core-04/prod-at-neighbour.cp	run	engine	pass
+core-04/prod-at-neighbour.cp	run	interp	pass
 core-04/prod-call-traps.cp	check	next	pass	
 core-04/prod-call-traps.cp	run	canonical	pass	
 core-04/prod-call-traps.cp	run	cpp	pass	
@@ -3779,7 +3783,16 @@ core-04/product-alias-walks.cp	run	canonical	pass
 core-04/product-alias-walks.cp	run	cpp	pass	
 core-04/product-alias-walks.cp	run	engine	pass	
 core-04/product-alias-walks.cp	run	interp	pass	
-core-04/product-cell-keeps-its-ord-in-a-generic-body.cp	check	next	wrong-reject	check: program:10:9: E0304: `Range<(R, C)>` cannot be called
+core-04/product-at-factor-bounds.cp	check	next	pass
+core-04/product-at-factor-bounds.cp	run	canonical	pass
+core-04/product-at-factor-bounds.cp	run	cpp	pass
+core-04/product-at-factor-bounds.cp	run	engine	pass
+core-04/product-at-factor-bounds.cp	run	interp	pass
+core-04/product-cell-keeps-its-ord-in-a-generic-body.cp	check	next	pass
+core-04/product-cell-keeps-its-ord-in-a-generic-body.cp	run	canonical	pass
+core-04/product-cell-keeps-its-ord-in-a-generic-body.cp	run	cpp	pass
+core-04/product-cell-keeps-its-ord-in-a-generic-body.cp	run	engine	pass
+core-04/product-cell-keeps-its-ord-in-a-generic-body.cp	run	interp	pass
 core-04/product-domain-array-is-the-parts-array.cp	check	next	pass	
 core-04/product-domain-array-is-the-parts-array.cp	run	canonical	pass	
 core-04/product-domain-array-is-the-parts-array.cp	run	cpp	pass	
@@ -4132,7 +4145,11 @@ core-04/struct-keyed-array-binds-the-struct-args.cp	run	canonical	pass
 core-04/struct-keyed-array-binds-the-struct-args.cp	run	cpp	pass	
 core-04/struct-keyed-array-binds-the-struct-args.cp	run	engine	pass	
 core-04/struct-keyed-array-binds-the-struct-args.cp	run	interp	pass	
-core-04/subset-member-static-single.cp	check	next	wrong-reject	check: program:5:26: E0203: `Range<Subset<K>>` has no member `single`
+core-04/subset-member-static-single.cp	check	next	pass
+core-04/subset-member-static-single.cp	run	canonical	pass
+core-04/subset-member-static-single.cp	run	cpp	pass
+core-04/subset-member-static-single.cp	run	engine	pass
+core-04/subset-member-static-single.cp	run	interp	pass
 core-04/subset-type-walk-binds-subsets.cp	check	next	pass	
 core-04/subset-type-walk-binds-subsets.cp	run	canonical	pass	
 core-04/subset-type-walk-binds-subsets.cp	run	cpp	pass	

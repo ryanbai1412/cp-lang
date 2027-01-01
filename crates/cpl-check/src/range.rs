@@ -37,6 +37,11 @@ impl Infer<'_> {
                     Some(Self::error_said(span, cause.clone()))
                 }
                 Ty::Dom(_) => self.domain_fn(dty.clone(), name, call, span),
+                // Written generic constructors already have their own inference
+                // and expected-result handling in member().
+                Ty::Struct(..) if !matches!(base, next::Expr::Generic(_)) => {
+                    self.struct_static(dty.clone(), name, call, span)
+                }
                 Ty::Struct(..) => self.type_static(dty.clone(), name, call, span),
                 _ => None,
             };
