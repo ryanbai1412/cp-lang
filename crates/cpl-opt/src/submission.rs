@@ -10,6 +10,7 @@ mod fields;
 mod headers;
 mod leaves;
 mod operands;
+mod results;
 mod snapshots;
 mod storage;
 mod values;
@@ -366,6 +367,9 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
                 headers::borrow(f, &headers, &|t| p.plain(t));
                 storage::simplify(f);
                 snapshots::borrow(f, &|t| p.plain(t));
+            });
+            runner.pass(true, "results", f, |f, _| {
+                results::forward(f, fs, &|t| p.plain(t))
             });
             assert!(runner.faults.is_empty(), "{:?}", runner.faults);
         }

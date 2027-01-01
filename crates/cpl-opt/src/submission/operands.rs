@@ -5,19 +5,28 @@ use super::*;
 use cpl_ty::intr::Intr;
 
 // Keep generated expressions shallow even for long chains of bindings.
-const MAX_DEPTH: usize = 8;
+pub(super) const MAX_DEPTH: usize = 8;
+
+/// Positions evaluated once on entry to the statement. Exclude stores
+/// through projections and tests that a switch may evaluate repeatedly.
+pub(super) fn consumer(stmt: &mut Stmt<CTy>) -> Option<&mut Expr<CTy>> {
+    let (Stmt::Let(_, expr)
+    | Stmt::Assign(Place::Local(_), expr)
+    | Stmt::Expr(expr)
+    | Stmt::If(expr, ..)
+    | Stmt::Return(Some(expr))) = stmt
+    else {
+        return None;
+    };
+    Some(expr)
+}
 
 pub(super) fn simplify(f: &mut Func<CTy>, fs: &[Func<CTy>]) {
     let uses = local_uses(f.locals.len(), &f.params, &mut f.body);
     borrow::rewrite_blocks(&mut f.body, &mut |block| {
         let mut out = Vec::with_capacity(block.len());
         for mut stmt in block.drain(..) {
-            let (Stmt::Let(_, expr)
-            | Stmt::Assign(Place::Local(_), expr)
-            | Stmt::Expr(expr)
-            | Stmt::If(expr, ..)
-            | Stmt::Return(Some(expr))) = &mut stmt
-            else {
+            let Some(expr) = consumer(&mut stmt) else {
                 out.push(stmt);
                 continue;
             };
@@ -258,6 +267,24 @@ fn substitute(e: &mut Expr<CTy>, fs: &[Func<CTy>], l: usize, value: &mut Expr<CT
         }
         return false;
     }
+    argument(
+        e,
+        fs,
+        l,
+        value,
+        |a| !matches!(a, Arg::Value(x) if !read(x, MAX_DEPTH)),
+    )
+}
+
+/// Each sibling argument must be safe to evaluate on either side of
+/// the substituted value, which is always passed by value.
+pub(super) fn argument(
+    e: &mut Expr<CTy>,
+    fs: &[Func<CTy>],
+    l: usize,
+    value: &mut Expr<CTy>,
+    stable: impl Fn(&Arg<CTy>) -> bool,
+) -> bool {
     let (args, callee) = if let EK::Call(Target::Inst(i), args, _) = &mut e.kind {
         (args, Some(&fs[*i]))
     } else if let EK::Intr(op, args, _) = &mut e.kind {
@@ -268,15 +295,12 @@ fn substitute(e: &mut Expr<CTy>, fs: &[Func<CTy>], l: usize, value: &mut Expr<CT
     } else {
         return false;
     };
-    if args
-        .iter()
-        .any(|a| matches!(a, Arg::Value(x) if !read(x, MAX_DEPTH)))
-    {
+    if !args.iter().all(stable) {
         return false;
     }
     for (k, arg) in args.iter_mut().enumerate() {
         let Arg::Value(x) = arg else { continue };
-        if !reads_slot(x) {
+        if x.kind != EK::Copy(Place::Local(l)) || x.ty != value.ty {
             continue;
         }
         // A reference could observe writes by the callee instead of the

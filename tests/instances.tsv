@@ -1723,7 +1723,7 @@ core-10/token-read-skips-blank-lines.cp	48	1	48
 core-10/top-level-return.cp	30	1	30
 core-10/tree-edges-over-edge-domain.cp	66	2	66
 core-10/tuple-dependent-bound-in-block.cp	54	2	54
-core-10/tuple-reads-in-order.cp	48	1	48
+core-10/tuple-reads-in-order.cp	47	1	47
 core-10/with-io-covers-multitest.cp	50	1	50
 core-10/yes-answers.cp	35	1	35
 core-11/a-domain-named-like-a-prelude-trait-shadows-it.cp	43	2	43
