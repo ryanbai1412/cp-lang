@@ -32,12 +32,61 @@ pub(super) fn simplify(f: &mut Func<CTy>, fs: &[Func<CTy>]) {
                 }
             }
             reduce_division(expr);
-            let store = select_extreme(&mut stmt, out.last(), &uses);
+            let store = select_extreme(&mut stmt, out.last(), &uses)
+                .or_else(|| select_count(&mut stmt, &mut f.locals, &f.params));
             out.push(stmt);
             out.extend(store);
         }
         *block = out;
     });
+}
+
+/// Turn `if p: n += 1` into `n += (if p: 1 else: 0)` so C++ can add
+/// the comparison result without branching. The extra read and write on
+/// false are safe for an initialized integer local, never an indirect
+/// destination. Keep the condition in place and only move wrapping adds.
+fn select_count(
+    stmt: &mut Stmt<CTy>,
+    locals: &mut Vec<CTy>,
+    params: &[(usize, Mode)],
+) -> Option<Stmt<CTy>> {
+    let Stmt::If(_, yes, no) = stmt else {
+        return None;
+    };
+    let ([set], []) = (yes.as_mut_slice(), no.as_slice()) else {
+        return None;
+    };
+    let Stmt::Assign(Place::Local(dst), sum) = set else {
+        return None;
+    };
+    let EK::Intr(Intr::AddWrap, args, _) = &mut sum.kind else {
+        return None;
+    };
+    let [Arg::Value(old), Arg::Value(step)] = args.as_mut_slice() else {
+        return None;
+    };
+    if locals[*dst] != CTy::Int
+        || old.kind != EK::Copy(Place::Local(*dst))
+        || step.kind != EK::Int(1)
+        || params.iter().any(|(l, _)| l == dst)
+    {
+        return None;
+    }
+    let delta = Place::Local(locals.len());
+    locals.push(CTy::Int);
+    let assign = |n| {
+        Stmt::Assign(
+            delta.clone(),
+            Expr {
+                kind: EK::Int(n),
+                ..step.clone()
+            },
+        )
+    };
+    no.push(assign(0));
+    let one = assign(1);
+    step.kind = EK::Copy(delta);
+    Some(std::mem::replace(set, one))
 }
 
 /// Turn a conditional integer store into a selection followed by one
@@ -298,6 +347,43 @@ mod tests {
         let before = f.body.clone();
         discard_unused(&mut f);
         assert_eq!(f.body, before);
+    }
+
+    #[test]
+    fn a_conditional_count_selects_the_increment_only_for_a_local_counter() {
+        let counter = Place::Local(0);
+        let old = int(EK::Copy(counter.clone()));
+        let test = e(EK::Intr(Intr::Gt, pair(old.clone(), int(EK::Int(3))), 0));
+        let add = |op, x| {
+            let sum = int(EK::Intr(op, pair(old.clone(), int(x)), 0));
+            Stmt::Assign(counter.clone(), sum)
+        };
+        let count = |op| {
+            func(vec![Stmt::If(
+                test.clone(),
+                vec![add(op, EK::Int(1))],
+                vec![],
+            )])
+        };
+        let mut f = count(Intr::AddWrap);
+        let mut by_ref = f.clone();
+        by_ref.params.push((0, Mode::Mut));
+        for mut unchanged in [by_ref, count(Intr::Add)] {
+            let before = unchanged.clone();
+            simplify(&mut unchanged, &[]);
+            assert_eq!(unchanged, before);
+        }
+
+        simplify(&mut f, &[]);
+        let delta = |n| Stmt::Assign(Place::Local(1), int(EK::Int(n)));
+        assert_eq!(f.locals, [CTy::Int, CTy::Int]);
+        assert_eq!(
+            f.body,
+            [
+                Stmt::If(test, vec![delta(1)], vec![delta(0)]),
+                add(Intr::AddWrap, EK::Copy(Place::Local(1))),
+            ]
+        );
     }
 
     #[test]
