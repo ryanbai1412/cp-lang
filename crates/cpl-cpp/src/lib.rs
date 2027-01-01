@@ -569,123 +569,166 @@ impl Emit<'_> {
     }
 
     fn block(&self, b: &[Stmt<CTy>], s: &mut C, label: &mut usize, ctx: Ctx) {
+        self.print_block(b, s, label, ctx, None);
+    }
+
+    fn print_block(
+        &self,
+        b: &[Stmt<CTy>],
+        s: &mut C,
+        label: &mut usize,
+        ctx: Ctx,
+        mut locals: Option<&mut func::Locals>,
+    ) {
+        let mut active = 0;
         for st in b {
-            let line = match st {
-                Stmt::Let(_, e) | Stmt::Assign(_, e) | Stmt::Expr(e) | Stmt::Return(Some(e)) => {
-                    match &e.kind {
-                        EK::Call(_, _, site) => self.line(*site),
-                        _ => self.trap_line(e),
-                    }
-                }
-                Stmt::Yield(e) | Stmt::If(e, ..) | Stmt::Switch(e, _) => self.trap_line(e),
-                Stmt::Region { site, .. } => self.line(*site),
-                _ => 0,
-            };
-            if line != 0 {
+            let start = s.0.len();
+            let line = self.statement_line(st);
+            if line != 0 && line != active {
                 stmt!(s, "cpl_at = {};", tokens::text(line));
+                active = line;
             }
-            match st {
-                Stmt::Walk { gen, .. } => match *gen {},
-                Stmt::Let(_, e) | Stmt::Assign(Place::Local(_), e) if e.ty == CTy::Unit => {
-                    s.push(self.effect(e))
-                }
-                Stmt::Let(l, e) => stmt!(s, "{} = {};", Name::Local(*l), self.bound(*l, e)),
-                Stmt::Assign(p, e) => stmt!(s, "{} = {};", self.place(p), self.assigned(p, e)),
-                Stmt::Expr(e) => stmt!(s, "(void)({});", self.expr(e)),
-                Stmt::Fact(_) => {}
-                Stmt::If(c, a, b2) => {
-                    stmt!(s, "if ({}) {{", self.expr(c));
-                    self.block(a, s, label, ctx);
-                    if !b2.is_empty() {
-                        stmt!(s, "}} else {{");
-                        self.block(b2, s, label, ctx);
-                    }
-                    stmt!(s, "}}");
-                }
-                Stmt::Loop(body, step, _) => self.loop_body(body, step, s, label, ctx),
-                // Printed as a chain of tests, so a `break` inside an arm still leaves the loop around it.
-                Stmt::Switch(c, arms) => {
-                    for (i, a) in arms.iter().enumerate() {
-                        let head = if i == 0 { "if" } else { "} else if" };
-                        stmt!(s, "{} ({} == {}) {{", head, self.expr(c), tokens::text(i));
-                        self.block(a, s, label, ctx);
-                    }
-                    if !arms.is_empty() {
-                        stmt!(s, "}}");
-                    }
-                }
-                Stmt::Break => stmt!(s, "{}", self.leave(Leave::Break, ctx)),
-                Stmt::Continue => stmt!(s, "{}", self.leave(Leave::Continue, ctx)),
-                Stmt::Return(e) => {
-                    if ctx.in_lambda || ctx.fn_region {
-                        if let (Some(e), false) = (e, ctx.fn_region) {
-                            stmt!(s, "cpl_ret = {};", self.expr(e));
-                        }
-                        stmt!(s, "{}", self.leave(Leave::Return, ctx));
-                    } else {
-                        match e {
-                            Some(e) => stmt!(s, "return {};", self.expr(e)),
-                            None => stmt!(s, "return cpl_unit{{}};"),
-                        }
-                    }
-                }
-                Stmt::Region { .. } => self.region(st, s, label, ctx),
-                // A generator stops as soon as the caller's code leaves.
-                Stmt::Yield(e) if ctx.in_lambda => stmt!(
-                    s,
-                    "{{ int c = body({}); if (c) {{ cpl_code = c; return 2; }} }}",
-                    self.item(e)
-                ),
-                Stmt::Yield(e) => {
-                    stmt!(s, "{{ int c = body({}); if (c) return c; }}", self.item(e))
-                }
-                // Events go to the trace stream in order (`cpl_tput`).
-                Stmt::Event(ev) => {
-                    // The code that shows an event's value places no events of its own. The
-                    // values are shown before the event is written, so one that traps leaves
-                    // no event, as on the engine.
-                    let label = format!("ev {}", ev.label(self.funcs));
-                    stmt!(
-                        s,
-                        "if (!cpl_capture) {{ std::string cpl_e; cpl_capture = &cpl_e;"
-                    );
-                    for v in &ev.vals {
-                        stmt!(s, "cpl_e += ' '; {};", self.expr(v));
-                    }
-                    let (text, len) = (
-                        tokens::text(format!("{label:?}")),
-                        tokens::text(label.len()),
-                    );
-                    stmt!(s, "cpl_capture = nullptr; cpl_tput({}, {}); cpl_tput(cpl_e.data(), cpl_e.size()); cpl_tput(\"\\n\", 1); }}", text, len);
-                }
-                // A lender finishes its own code first; the caller leaves after it.
-                Stmt::LendOut(p) => s.push(self.lend_out(p, ctx)),
-                // Ownership's release runs here; a local in `Func::drops` is released when the
-                // fn leaves (`cpl_exit`), and a value moved out of it was left empty.
-                Stmt::Drop(p) => stmt!(s, "cpl_drop({});", self.place(p)),
-                Stmt::Check {
-                    kind,
-                    cond,
-                    msg,
-                    site,
-                } => {
-                    let at = match self.line(*site) {
-                        0 => C::default(),
-                        n => c!("cpl_at = {};", tokens::text(n)),
-                    };
-                    let code = tokens::text(format!("{:?}", kind.code().0));
-                    let msg = tokens::text(format!("{msg:?}"));
-                    stmt!(
-                        s,
-                        "if (!{}) {{ {}cpl_trap({}, {}); }}",
-                        self.expr(cond),
-                        at,
-                        code,
-                        msg
-                    )
-                }
+            // Calls restore the caller's line. A nested block can leave a
+            // different line active on each path back to this one.
+            if matches!(
+                st,
+                Stmt::If(..) | Stmt::Loop(..) | Stmt::Switch(..) | Stmt::Region { .. }
+            ) {
+                active = 0;
+            }
+            self.statement(st, s, label, ctx, locals.as_deref_mut());
+            if let Some(ls) = &mut locals {
+                ls.observe(&s.0[start..]);
             }
         }
+    }
+    fn statement_line(&self, st: &Stmt<CTy>) -> u32 {
+        match st {
+            Stmt::Let(_, e) | Stmt::Assign(_, e) | Stmt::Expr(e) | Stmt::Return(Some(e)) => {
+                match &e.kind {
+                    EK::Call(_, _, site) => self.line(*site),
+                    _ => self.trap_line(e),
+                }
+            }
+            Stmt::Yield(e) | Stmt::If(e, ..) | Stmt::Switch(e, _) => self.trap_line(e),
+            Stmt::Region { site, .. } => self.line(*site),
+            _ => 0,
+        }
+    }
+
+    fn statement(
+        &self,
+        st: &Stmt<CTy>,
+        s: &mut C,
+        label: &mut usize,
+        ctx: Ctx,
+        locals: Option<&mut func::Locals>,
+    ) {
+        match st {
+            Stmt::Walk { gen, .. } => match *gen {},
+            Stmt::Let(_, e) | Stmt::Assign(Place::Local(_), e) if e.ty == CTy::Unit => {
+                s.push(self.effect(e))
+            }
+            Stmt::Let(l, e) => self.binding(*l, e, s, locals),
+            Stmt::Assign(p, e) => stmt!(s, "{} = {};", self.place(p), self.assigned(p, e)),
+            Stmt::Expr(e) => stmt!(s, "(void)({});", self.expr(e)),
+            Stmt::Fact(_) => {}
+            Stmt::If(c, a, b2) => {
+                stmt!(s, "if ({}) {{", self.expr(c));
+                self.block(a, s, label, ctx);
+                if !b2.is_empty() {
+                    stmt!(s, "}} else {{");
+                    self.block(b2, s, label, ctx);
+                }
+                stmt!(s, "}}");
+            }
+            Stmt::Loop(body, step, _) => self.loop_body(body, step, s, label, ctx),
+            // Printed as a chain of tests, so a `break` inside an arm still leaves the loop around it.
+            Stmt::Switch(c, arms) => {
+                for (i, a) in arms.iter().enumerate() {
+                    let head = if i == 0 { "if" } else { "} else if" };
+                    stmt!(s, "{} ({} == {}) {{", head, self.expr(c), tokens::text(i));
+                    self.block(a, s, label, ctx);
+                }
+                if !arms.is_empty() {
+                    stmt!(s, "}}");
+                }
+            }
+            Stmt::Break => stmt!(s, "{}", self.leave(Leave::Break, ctx)),
+            Stmt::Continue => stmt!(s, "{}", self.leave(Leave::Continue, ctx)),
+            Stmt::Return(e) => self.return_value(e.as_ref(), s, ctx),
+            Stmt::Region { .. } => self.region(st, s, label, ctx),
+            // A generator stops as soon as the caller's code leaves.
+            Stmt::Yield(e) if ctx.in_lambda => stmt!(
+                s,
+                "{{ int c = body({}); if (c) {{ cpl_code = c; return 2; }} }}",
+                self.item(e)
+            ),
+            Stmt::Yield(e) => {
+                stmt!(s, "{{ int c = body({}); if (c) return c; }}", self.item(e))
+            }
+            // Events go to the trace stream in order (`cpl_tput`).
+            Stmt::Event(ev) => self.event(ev, s),
+            // A lender finishes its own code first; the caller leaves after it.
+            Stmt::LendOut(p) => s.push(self.lend_out(p, ctx)),
+            // Ownership's release runs here; a local in `Func::drops` is released when the
+            // fn leaves (`cpl_exit`), and a value moved out of it was left empty.
+            Stmt::Drop(p) => stmt!(s, "cpl_drop({});", self.place(p)),
+            Stmt::Check {
+                kind,
+                cond,
+                msg,
+                site,
+            } => {
+                let at = match self.line(*site) {
+                    0 => C::default(),
+                    n => c!("cpl_at = {};", tokens::text(n)),
+                };
+                let code = tokens::text(format!("{:?}", kind.code().0));
+                let msg = tokens::text(format!("{msg:?}"));
+                stmt!(
+                    s,
+                    "if (!{}) {{ {}cpl_trap({}, {}); }}",
+                    self.expr(cond),
+                    at,
+                    code,
+                    msg
+                )
+            }
+        }
+    }
+
+    fn return_value(&self, e: Option<&Expr<CTy>>, s: &mut C, ctx: Ctx) {
+        if ctx.in_lambda || ctx.fn_region {
+            if let (Some(e), false) = (e, ctx.fn_region) {
+                stmt!(s, "cpl_ret = {};", self.expr(e));
+            }
+            stmt!(s, "{}", self.leave(Leave::Return, ctx));
+        } else {
+            match e {
+                Some(e) => stmt!(s, "return {};", self.expr(e)),
+                None => stmt!(s, "return cpl_unit{{}};"),
+            }
+        }
+    }
+
+    fn event(&self, ev: &EventPoint<CTy>, s: &mut C) {
+        // The code that shows an event's value places no events of its own. The
+        // values are shown before the event is written, so one that traps leaves
+        // no event, as on the engine.
+        let label = format!("ev {}", ev.label(self.funcs));
+        stmt!(
+            s,
+            "if (!cpl_capture) {{ std::string cpl_e; cpl_capture = &cpl_e;"
+        );
+        for v in &ev.vals {
+            stmt!(s, "cpl_e += ' '; {};", self.expr(v));
+        }
+        let (text, len) = (
+            tokens::text(format!("{label:?}")),
+            tokens::text(label.len()),
+        );
+        stmt!(s, "cpl_capture = nullptr; cpl_tput({}, {}); cpl_tput(cpl_e.data(), cpl_e.size()); cpl_tput(\"\\n\", 1); }}", text, len);
     }
 }
 
