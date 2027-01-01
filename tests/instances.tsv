@@ -1509,7 +1509,7 @@ core-09/assert-of-only-a-key-test-traps-as-an-index.cp	42	2	42
 core-09/assert-passes.cp	30	1	30
 core-09/assert-trap.cp	30	1	30
 core-09/assert-with-more-than-a-key-test-stays-an-assert.cp	42	2	42
-core-09/asserts-on-block-traps-in-release.cp	44	2	44
+core-09/asserts-on-block-traps-in-release.cp	42	2	42
 core-09/bounds-off-reaches-a-list-index.cp	57	2	57
 core-09/checked-build-calls-user-fn-once.cp	38	2	38
 core-09/checked-index-trap.cp	36	2	36

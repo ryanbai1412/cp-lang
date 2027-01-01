@@ -107,6 +107,43 @@ fn reduce_division(e: &mut Expr<CTy>) {
     }
 }
 
+/// A short-circuit test may use its own partial result to decide whether
+/// to finish computing it. That read disappears with the result.
+fn guarded(s: &Stmt<CTy>) -> Option<usize> {
+    let Stmt::If(test, yes, no) = s else {
+        return None;
+    };
+    let EK::Copy(Place::Local(l)) = test.kind else {
+        return None;
+    };
+    let (([set], []) | ([], [set])) = (yes.as_slice(), no.as_slice()) else {
+        return None;
+    };
+    matches!(set, Stmt::Assign(Place::Local(to), e) if *to == l && read(e, MAX_DEPTH)).then_some(l)
+}
+
+/// Checks can leave the computation of their bounds behind. Count every
+/// mention except direct stores and their own short-circuit guard as a
+/// read, including lends, callback captures and slot indices. Parameters
+/// remain live even if the function only writes them.
+pub(super) fn discard_unused(f: &mut Func<CTy>) {
+    let mut reads = local_uses(f.locals.len(), &f.params, &mut f.body);
+    borrow::any_stmt(&f.body, &mut |s| {
+        if let Stmt::Let(l, _) | Stmt::Assign(Place::Local(l), _) = s {
+            reads[*l] -= 1;
+        } else if let Some(l) = guarded(s) {
+            reads[l] -= 1;
+        }
+        false
+    });
+    borrow::retain(&mut f.body, &|s| {
+        if let Stmt::Let(l, e) | Stmt::Assign(Place::Local(l), e) = s {
+            return reads[*l] != 0 || !scalar(&f.locals[*l]) || !read(e, MAX_DEPTH);
+        }
+        guarded(s).is_none_or(|l| reads[l] != 0)
+    });
+}
+
 fn read(e: &Expr<CTy>, depth: usize) -> bool {
     if depth == 0 || !scalar(&e.ty) || e.ty == CTy::F64 {
         return false;
@@ -172,6 +209,49 @@ mod tests {
 
     fn pair(x: Expr<CTy>, y: Expr<CTy>) -> Vec<Arg<CTy>> {
         vec![Arg::Value(x), Arg::Value(y)]
+    }
+
+    #[test]
+    fn a_discarded_check_can_leave_a_short_circuit_computation() {
+        let flag = Place::Local(0);
+        let test = e(EK::Copy(flag.clone()));
+        let set = Stmt::Assign(flag.clone(), e(EK::Bool(false)));
+        for (yes, no) in [(vec![set.clone()], vec![]), (vec![], vec![set.clone()])] {
+            let body = vec![
+                Stmt::Let(0, e(EK::Bool(true))),
+                Stmt::If(test.clone(), yes, no),
+            ];
+            let mut f = func(body.clone());
+            f.locals[0] = CTy::Bool;
+            discard_unused(&mut f);
+            assert!(f.body.is_empty());
+
+            f.body = body;
+            f.body.push(Stmt::Return(Some(test.clone())));
+            let before = f.body.clone();
+            discard_unused(&mut f);
+            assert_eq!(f.body, before);
+        }
+    }
+
+    #[test]
+    fn keep_writes_through_parameters_calls_and_potential_faults() {
+        let div = int(EK::Intr(
+            Intr::Div,
+            pair(int(EK::Int(1)), int(EK::Int(0))),
+            0,
+        ));
+        let call = int(EK::Call(Target::Inst(0), vec![], 0));
+        let mut f = func(vec![
+            Stmt::Assign(Place::Local(0), int(EK::Int(1))),
+            Stmt::Let(1, div),
+            Stmt::Let(2, call),
+        ]);
+        f.locals = vec![CTy::Int; 3];
+        f.params = vec![(0, Mode::Mut)];
+        let before = f.body.clone();
+        discard_unused(&mut f);
+        assert_eq!(f.body, before);
     }
 
     #[test]

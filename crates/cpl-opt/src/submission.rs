@@ -331,6 +331,7 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
                 storage::simplify(f)
             });
             runner.pass(true, "operands", f, |f, _| operands::simplify(f, fs));
+            runner.pass(true, "unused", f, |f, _| operands::discard_unused(f));
             assert!(runner.faults.is_empty(), "{:?}", runner.faults);
         }
     });
