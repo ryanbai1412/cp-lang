@@ -1,6 +1,7 @@
 //! The runtime every program's C++ starts from, as a table of pieces, each with the names it
 //! defines (`glue::Piece`): headers, storage, the trap, the stack's guard, input and the
 //! generated rows. `glue::used` prints the pieces a program reaches.
+use crate::assemble::HostStack;
 use crate::glue::Piece;
 use crate::BOOL_CELL;
 use cpl_ir::ops;
@@ -312,7 +313,7 @@ template <class T> struct cpl_body {
 )];
 
 /// The runtime's pieces in the order C++ needs them: each before the first that uses it.
-pub(crate) fn pieces(limits: &Limits, trace: bool) -> Vec<Piece> {
+pub(crate) fn pieces(limits: &Limits, trace: bool, stack: HostStack) -> Vec<Piece> {
     let rows = |t: Rows| {
         t.iter()
             .map(|(d, text)| Piece::new(d, *text))
@@ -329,7 +330,7 @@ pub(crate) fn pieces(limits: &Limits, trace: bool) -> Vec<Piece> {
     out.push(Piece::new(&[BOOL_CELL], cell + "\n"));
     out.extend(rows(if trace { TRACE } else { NO_TRACE }));
     out.extend(rows(TRAP));
-    out.extend(memory(limits));
+    out.extend(memory(limits, stack));
     out.push(Piece::new(
         &["cpl_rand_state", "cpl_rand_word"],
         ops::cpp_rand(),
@@ -345,7 +346,7 @@ pub(crate) fn pieces(limits: &Limits, trace: bool) -> Vec<Piece> {
 }
 
 /// The run's limits as the C++ reads them: memory, stack words, and the host stacks it tries.
-fn memory(limits: &Limits) -> Vec<Piece> {
+fn memory(limits: &Limits, stack: HostStack) -> Vec<Piece> {
     let refused = HostFailure::Refused;
     let host = |asan: bool| {
         let tries = limits.host_tries(asan);
@@ -355,11 +356,16 @@ fn memory(limits: &Limits) -> Vec<Piece> {
             sizes.join(", ")
         )
     };
-    let hosts = format!(
-        "#ifdef __SANITIZE_ADDRESS__\n{}#else\n{}#endif\n",
-        host(true),
-        host(false)
-    );
+    let hosts = match stack {
+        HostStack::Thread(bytes) => {
+            format!("static const uint64_t CPL_HOST_TRIES[] = {{{bytes:#x}}};\n")
+        }
+        HostStack::Main | HostStack::Automatic => format!(
+            "#ifdef __SANITIZE_ADDRESS__\n{}#else\n{}#endif\n",
+            host(true),
+            host(false)
+        ),
+    };
     let refused_line = format!("{}: {} MB\n", refused.line(), limits.stack >> 20);
     vec![
         Piece::new(
@@ -395,7 +401,10 @@ fn memory(limits: &Limits) -> Vec<Piece> {
 /// The whole runtime, every piece: what the runtime's own tests compile.
 #[cfg(test)]
 pub(crate) fn runtime(limits: &Limits) -> String {
-    pieces(limits, true).into_iter().map(|p| p.text).collect()
+    pieces(limits, true, HostStack::Automatic)
+        .into_iter()
+        .map(|p| p.text)
+        .collect()
 }
 
 /// The hand-written pieces' text, but the value runtime's.

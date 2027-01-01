@@ -39,11 +39,16 @@ impl Compiled {
     }
 
     pub fn cpp_parts(&self) -> Vec<(String, String)> {
-        self.cpp_parts_in(cpp::Style::Compact, Log::OFF, usize::MAX, String::new())
+        self.cpp_parts_in(
+            cpp::Style::Compact,
+            Log::OFF,
+            usize::MAX,
+            cpp::Output::default(),
+        )
     }
 
     fn cpp_in(&self, style: cpp::Style, log: Log, budget: usize) -> String {
-        self.cpp_parts_in(style, log, budget, String::new())
+        self.cpp_parts_in(style, log, budget, cpp::Output::default())
             .into_iter()
             .map(|(_, text)| text)
             .collect()
@@ -56,11 +61,11 @@ impl Compiled {
         style: cpp::Style,
         log: Log,
         budget: usize,
-        pragmas: String,
+        mut output: cpp::Output,
     ) -> Vec<(String, String)> {
         let stack = cpl_ir::run::Stack::new(&self.prog, self.limits);
         let mut funcs = cpl_opt::submission(&self.opt, &self.prog, &stack, log);
-        let release = (self.checks == crate::Checks::NONE).then(|| cpp::Release {
+        output.release = (self.checks == crate::Checks::NONE).then(|| cpp::Release {
             budget,
             write_only: cpl_opt::write_only(&mut funcs, &self.prog),
         });
@@ -71,7 +76,7 @@ impl Compiled {
             &self.limits,
             style,
             &stack,
-            cpp::Output { pragmas, release },
+            output,
         )
     }
 }
@@ -149,7 +154,7 @@ impl Program {
 
     /// Count the mandatory source header against the judge's byte limit.
     pub fn judge_file_logged(&self, source: &str, version: &str, limit: usize, log: Log) -> String {
-        self.judge_parts(source, version, limit, log, String::new())
+        self.fitted_parts(source, version, limit, log, cpp::Output::default())
             .into_iter()
             .map(|(_, text)| text)
             .collect()
@@ -163,12 +168,30 @@ impl Program {
         limit: usize,
         log: Log,
         pragmas: String,
+        thread_stack: Option<u64>,
+    ) -> Vec<(String, String)> {
+        self.fitted_parts(
+            source,
+            version,
+            limit,
+            log,
+            cpp::Output::judge(pragmas, thread_stack),
+        )
+    }
+
+    fn fitted_parts(
+        &self,
+        source: &str,
+        version: &str,
+        limit: usize,
+        log: Log,
+        output: cpp::Output,
     ) -> Vec<(String, String)> {
         let header = cpp::headed(source, "", version);
         let budget = limit.saturating_sub(header.len());
         let mut parts = self
             .0
-            .cpp_parts_in(cpp::Style::Compact, log, budget, pragmas);
+            .cpp_parts_in(cpp::Style::Compact, log, budget, output);
         parts.insert(0, ("source".into(), header));
         parts
     }

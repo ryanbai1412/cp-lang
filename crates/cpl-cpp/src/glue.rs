@@ -39,12 +39,16 @@ pub(crate) fn names(toks: &[Tok]) -> BTreeSet<String> {
 
 /// Only an emitted event needs buffered tracing. A trap or a normal
 /// exit can call the empty flush even when the program emits no events.
-pub(crate) fn runtime(limits: &cpl_ir::run::Limits, program: &[&C]) -> C {
+pub(crate) fn runtime(
+    limits: &cpl_ir::run::Limits,
+    program: &[&C],
+    stack: crate::assemble::HostStack,
+) -> C {
     let trace = program
         .iter()
         .flat_map(|part| &part.0)
         .any(|t| matches!(t, Tok::Word(w) if w == "cpl_tput"));
-    used(&crate::runtime::pieces(limits, trace), program)
+    used(&crate::runtime::pieces(limits, trace, stack), program)
 }
 
 /// The pieces `program` reaches, in the table's order, as tokens.
@@ -93,7 +97,7 @@ mod tests {
     /// Each piece defines what it says, so a name the program says finds the piece it needs.
     #[test]
     fn every_piece_defines_the_names_it_claims() {
-        for p in crate::runtime::pieces(&Limits::default(), true) {
+        for p in crate::runtime::pieces(&Limits::default(), true, Default::default()) {
             let said = names(&lex(&p.text));
             for d in &p.defines {
                 assert!(said.contains(d), "{d} is not in: {}", p.text);
@@ -105,7 +109,8 @@ mod tests {
     fn only_event_writers_need_a_trace_buffer() {
         let flush = C::from("puts(\"cpl_tput\"); cpl_tflush(); cpl_guard_stack(0);");
         let event = C::from("cpl_tput(\"x\", 1);");
-        let emitted = |parts: &[&C]| names(&runtime(&Limits::default(), parts).0);
+        let emitted =
+            |parts: &[&C]| names(&runtime(&Limits::default(), parts, Default::default()).0);
         let plain = emitted(&[&flush]);
         assert!(plain.contains("cpl_tflush") && plain.contains("write"));
         assert!(!plain.contains("cpl_tb"));
@@ -115,7 +120,7 @@ mod tests {
     /// A helper the program names comes with what it names; one it does not is left out.
     #[test]
     fn only_what_the_program_names_is_printed() {
-        let pieces = crate::runtime::pieces(&Limits::default(), true);
+        let pieces = crate::runtime::pieces(&Limits::default(), true, Default::default());
         let run = |program: &str| {
             let c = used(&pieces, &[&C::from(program)]);
             print(&c, Style::Readable, &Spelling::default(), &mut 0)
@@ -129,7 +134,12 @@ mod tests {
                 && power.contains("cpl_mul")
         );
         assert!(!power.contains("cpl_k_"));
-        for n in ["cpl_trap", "integer overflow", "cpl_tflush", "cpl_overflow"] {
+        for n in [
+            "cpl_trap",
+            "integer overflow",
+            "cpl_tflush",
+            "cpl_int_overflow",
+        ] {
             assert!(fail.contains(n), "{n}");
         }
         assert!(!fail.contains("cpl_pow"));

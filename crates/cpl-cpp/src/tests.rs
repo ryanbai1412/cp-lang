@@ -268,10 +268,14 @@ fn runtime_agrees_with_ops() {
                     &format!("INT64_C({a})"),
                     &format!("INT64_C({b})"),
                 );
-                case(
-                    format!("printf(\"%lld\\n\", (long long){c});"),
-                    expect(ops::int(op, a, b)),
-                );
+                let expected = match ops::int(op, a, b) {
+                    Ok(n) => format!("{n}\n"),
+                    Err(f) => {
+                        let trap = cpl_ir::run::Trap::at_int(f, op, a, b);
+                        format!("trap: {}: line 0: {}\n", f.code(), trap.msg)
+                    }
+                };
+                case(format!("printf(\"%lld\\n\", (long long){c});"), expected);
             }
         }
         let shift = matches!(op, Intr::Shl | Intr::Shr);

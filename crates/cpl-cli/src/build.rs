@@ -4,9 +4,23 @@ use cpl_api::{render_diagnostics, resolve_judge, CppFile, FileId, Fit, JudgeProf
 use cpl_json::{obj, Value};
 
 pub(crate) fn report(args: &Args, snapshot: &Snapshot) -> Report {
+    let checks = args.checks.unwrap_or_default();
+    let (cpp, judge) = match emit(args, snapshot, checks) {
+        Ok(pair) => pair,
+        Err(report) => return report,
+    };
+    let output = args.output.clone().expect("build has an output path");
+    generated(output, cpp, judge, checks)
+}
+
+pub(crate) fn emit(
+    args: &Args,
+    snapshot: &Snapshot,
+    checks: cpl_api::JudgeChecks,
+) -> Result<(CppFile, JudgeProfile), Report> {
     let (path, read) = &args.files[0];
     if let Err(why) = read {
-        return failed(crate::report::unread(path, why));
+        return Err(failed(crate::report::unread(path, why)));
     }
     let id = FileId::new(path);
     let file = snapshot.file(&id).expect("read applied this file");
@@ -15,20 +29,18 @@ pub(crate) fn report(args: &Args, snapshot: &Snapshot) -> Report {
         Err(why) => {
             let mut report = failed(format!("cpl: {why}\n"));
             report.exit = Exit::Usage;
-            return report;
+            return Err(report);
         }
     };
-    let checks = args.checks.unwrap_or_default();
     let cpp = match now(snapshot.emit_cpp_with_checks(&id, &judge, checks)) {
         Ok(cpp) => cpp,
         Err(diags) => {
             let mut report = failed(render_diagnostics(&diags, path, file.text()));
             report.exit = crate::report::compile_exit(&diags);
-            return report;
+            return Err(report);
         }
     };
-    let output = args.output.clone().expect("build has an output path");
-    generated(output, cpp, judge, checks)
+    Ok((cpp, judge))
 }
 
 fn failed(message: String) -> Report {

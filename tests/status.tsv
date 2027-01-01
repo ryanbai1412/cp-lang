@@ -9305,10 +9305,10 @@ core-09/range-store-trap.cp	run	cpp	pass
 core-09/range-store-trap.cp	run	engine	pass	
 core-09/range-store-trap.cp	run	interp	pass	
 core-09/rb1-q40-with-must-come-first.cp	check	next	pass	E0802: a bare `with` line comes first in its block
-core-09/release-division-by-zero-fallback.cp	check	next	unbuilt	`cpl run --release --checks none`: Unbuilt facade query, row 2 of migration.md's stage 5 table
+core-09/release-division-by-zero-fallback.cp	check	next	pass
 core-09/release-list-index-unchecked.cp	check	next	pass
-core-09/release-overflow-wraps.cp	check	next	unbuilt	`cpl run --release --checks none`: Unbuilt facade query, row 2 of migration.md's stage 5 table
-core-09/release-skips-assert.cp	check	next	unbuilt	`cpl run --release --checks none`: Unbuilt facade query, row 2 of migration.md's stage 5 table
+core-09/release-overflow-wraps.cp	check	next	pass
+core-09/release-skips-assert.cp	check	next	pass
 core-09/sqrt-negative-trap.cp	check	next	pass	
 core-09/sqrt-negative-trap.cp	run	canonical	pass	
 core-09/sqrt-negative-trap.cp	run	cpp	pass	
@@ -23135,7 +23135,7 @@ tools-judge/avx2-max-plus-row-agrees-with-the-loop.cp	run	canonical	pass
 tools-judge/avx2-max-plus-row-agrees-with-the-loop.cp	run	cpp	pass	
 tools-judge/avx2-max-plus-row-agrees-with-the-loop.cp	run	engine	pass	
 tools-judge/avx2-max-plus-row-agrees-with-the-loop.cp	run	interp	pass	
-tools-judge/avx2-max-plus-row-overflow-traps.cp	check	next	unbuilt	`cpl run --release --checks all {case}`: Unbuilt facade query, row 2 of migration.md's stage 5 table
+tools-judge/avx2-max-plus-row-overflow-traps.cp	check	next	pass
 tools-judge/check-memory-exact-narrow-limit.cp	check	next	pass	
 tools-judge/check-memory-narrow-cells.cp	check	next	pass	
 tools-judge/check-memory-over-the-judges-limit.cp	check	next	pass	
@@ -23148,8 +23148,8 @@ tools-judge/judge-line-picks-codeforces.cp	check	next	pass
 tools-judge/no-judge-is-generic.cp	check	next	pass
 tools-judge/profile-time-fits-a-fast-program.cp	check	next	unbuilt	`cpl test {case}`: Unbuilt facade query, row 2 of migration.md's stage 5 table
 tools-judge/profile-time-is-the-default-time-limit.cp	check	next	unbuilt	`cpl test {case}`: Unbuilt facade query, row 2 of migration.md's stage 5 table
-tools-judge/release-run-gets-a-large-judge-stack.cp	check	next	unbuilt	`cpl run --release` on a judge with no threads: Unbuilt facade query, row 3 of migration.md's stage 5 table
-tools-judge/release-run-gets-the-judges-stack-and-crashes-like-it.cp	check	next	unbuilt	`cpl run --release` on a judge with no threads: Unbuilt facade query, row 3 of migration.md's stage 5 table
+tools-judge/release-run-gets-a-large-judge-stack.cp	check	next	pass
+tools-judge/release-run-gets-the-judges-stack-and-crashes-like-it.cp	check	next	pass
 tools-judge/size-over-the-source-limit-is-an-error.cp	check	next	pass
 tools-judge/size-warns-above-half-a-small-source-limit.cp	check	next	pass
 tools-judge/unknown-isa-judge-has-no-target-pragma.cp	check	next	pass

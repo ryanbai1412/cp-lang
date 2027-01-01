@@ -1,7 +1,7 @@
 //! What a command answers (cli.md 10): text for a person, JSON for a tool, and the exit code.
 use cpl_json::Value;
 
-/// How `cpl` exits (spec/tools/cli.md Rcli.1, cli.md 10.2). Release 1 never exits 6 or 7.
+/// How `cpl` exits (spec/tools/cli.md Rcli.1, cli.md 10.2). Release 1 never exits 7.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Exit {
     Ok = 0,

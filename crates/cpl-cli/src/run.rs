@@ -1,4 +1,5 @@
-//! `cpl run` (cli.md 10.1): builds a file as a program and runs it on the engine.
+//! `cpl run` (cli.md 10.1): builds a file as a program and runs it on the engine or as judge C++.
+mod release;
 use crate::report::unread;
 use crate::{Args, Exit, Report};
 use cpl_api::{
@@ -17,6 +18,9 @@ pub(crate) fn report(args: &Args, snapshot: &Snapshot) -> Report {
             }
         }
         return stopped(panel, Value::Null, Vec::new(), Exit::Errors);
+    }
+    if args.release {
+        return release::report(args, snapshot);
     }
     let path = &args.files[0].0;
     let Some(file) = snapshot.file(&FileId::new(path)) else {
@@ -65,37 +69,56 @@ pub(crate) fn report(args: &Args, snapshot: &Snapshot) -> Report {
         }
         RunEnd::Cancelled => unreachable!("nothing cancels a `cpl run`"),
     };
-    let mut stderr = ran.stderr.clone();
-    let mut view = vec![];
+    let mut stderr = ran.stderr;
     let mut error = None;
     if let Some((code, message, span)) = stop {
         let (text, diagnostic) = trap(&file, path, code, &message, span);
         stderr.extend_from_slice(text.as_bytes());
-        view.push(("diagnostic", diagnostic.clone()));
         error = Some(diagnostic);
     }
-    let mut panel = String::from_utf8_lossy(&ran.stdout).into_owned();
+    finished(
+        ran.stdout,
+        stderr,
+        time_ms,
+        ran.steps,
+        ran.truncated,
+        exit,
+        error,
+    )
+}
+
+fn finished(
+    stdout: Vec<u8>,
+    stderr: Vec<u8>,
+    time_ms: i64,
+    steps: u64,
+    truncated: bool,
+    exit: Exit,
+    error: Option<Value>,
+) -> Report {
+    let mut panel = String::from_utf8_lossy(&stdout).into_owned();
     panel.push_str(&String::from_utf8_lossy(&stderr));
-    view.insert(0, ("panel", panel.into()));
+    let mut view = vec![("panel", panel.into())];
     let mut fields = vec![
         (
             "stdout",
-            String::from_utf8_lossy(&ran.stdout).into_owned().into(),
+            String::from_utf8_lossy(&stdout).into_owned().into(),
         ),
         (
             "stderr",
             String::from_utf8_lossy(&stderr).into_owned().into(),
         ),
         ("time_ms", Value::Int(time_ms)),
-        ("step_count", Value::Int(ran.steps as i64)),
-        ("truncated", ran.truncated.into()),
+        ("step_count", Value::Int(steps as i64)),
+        ("truncated", truncated.into()),
     ];
     if let Some(e) = error {
+        view.push(("diagnostic", e.clone()));
         fields.push(("error", e));
     }
     fields.push(("view", object(view)));
     let mut r = Report::new(object(fields), exit);
-    r.stdout = ran.stdout;
+    r.stdout = stdout;
     r.stderr = stderr;
     r
 }

@@ -31,6 +31,7 @@ pub fn ask(tool: Option<&str>) -> Result<Ask<'_>, String> {
     match words.as_slice() {
         // A release run is the C++ build, which every run is compared with.
         ["run"] | ["run", "--release"] => Ok(Ask::Run),
+        ["run", "--release", "--checks", "all" | "none" | "traps"] => Ok(Ask::Cli(args)),
         // Every form runs as `run`'s do, then the engine again within N steps (`held_to`).
         ["run", "--steps", n] if n.parse::<u64>().is_ok() => Ok(Ask::Run),
         ["check"] => Ok(Ask::Check),
@@ -174,7 +175,12 @@ pub fn rows_within(path: &Path, limit: Option<Duration>) -> Vec<Said> {
         Err(row) => return vec![row],
     };
     let limit = limit.unwrap_or_else(|| limit_of(&text));
-    let result = with_files(path, &text, tool, |run_at| {
+    let result = with_files(path, &text, |run_at| {
+        let ask = if needs_judge_stack(run_at, &text, tool) {
+            Ask::Cli("run --release")
+        } else {
+            ask
+        };
         let (mut rows, printed, stdout) = judged(run_at, &text, expect, ask, limit);
         if let Some(steps) = steps_budget(tool) {
             held_to(&mut rows, run_at, &header_input(&text), steps, limit);
@@ -240,7 +246,12 @@ pub(super) fn request(text: &str) -> Result<(Expect, Ask<'_>, Option<&str>), Sai
             return Ok((expect, Ask::Cli("lint"), tool));
         }
     }
-    if matches!(ask, Ask::Cli(..)) {
+    if let Ask::Cli(args) = ask {
+        if args.starts_with("run --release")
+            && matches!(expect, Expect::Exit(3) | Expect::OkOutput(_))
+        {
+            return Ok((expect, ask, tool));
+        }
         if !matches!(expect, Expect::Ok | Expect::Exit(0..=2)) {
             return Err(check(
                 "bad-header",
@@ -259,29 +270,25 @@ pub(super) fn request(text: &str) -> Result<(Expect, Ask<'_>, Option<&str>), Sai
 pub(super) fn with_files<T>(
     path: &Path,
     text: &str,
-    tool: Option<&str>,
     f: impl FnOnce(&Path) -> T,
 ) -> Result<T, Said> {
     let scratch = beside_its_files(path, text).map_err(|e| check("bad-header", e))?;
     let run_at = scratch
         .as_ref()
         .map_or(path.to_path_buf(), |d| d.join(path.file_name().unwrap()));
-    // On a judge that bans threads, a release run gets only the judge's stack (judge.8); the
-    // bare C++ `--cpp` prints always runs on a big thread, so no row can stand in for it.
-    let release = tool.is_some_and(|t| t.split_whitespace().any(|w| w == "--release"));
-    let no_threads = !header_values(text, "judge:").is_empty()
-        && cpl_judge::resolve(&run_at, text, None).is_ok_and(|j| j.thread_stack.is_none());
-    let result = if release && no_threads {
-        let e = "`cpl run --release` on a judge with no threads: Unbuilt facade query, row 3 of \
-                 migration.md's stage 5 table";
-        Err(check("refused", e.into()))
-    } else {
-        Ok(f(&run_at))
-    };
+    let result = f(&run_at);
     if let Some(d) = scratch {
         let _ = std::fs::remove_dir_all(d);
     }
-    result
+    Ok(result)
+}
+
+/// The bare C++ comparison uses a large thread stack. A judge that
+/// forbids threads needs the actual release runner and its process stack.
+pub(super) fn needs_judge_stack(path: &Path, text: &str, tool: Option<&str>) -> bool {
+    matches!(tool, Some("run --release" | "run --release {case}"))
+        && !header_values(text, "judge:").is_empty()
+        && cpl_judge::resolve(path, text, None).is_ok_and(|j| j.thread_stack.is_none())
 }
 
 /// What the deciding run printed against the header's `// has:`, `// lacks:`, `// output:` and
@@ -565,6 +572,12 @@ pub fn judged(
         };
         let row = match raw.status {
             None => check("timeout", format!("the CLI passed {} s", limit.as_secs())),
+            Some(0) if matches!(&expect, Expect::OkOutput(want) if raw.stdout.trim_end_matches('\n') != want) => {
+                check(
+                    "wrong-output",
+                    format!("wanted {expect:?}, got {:?}", raw.stdout),
+                )
+            }
             Some(n) if n == wanted => check_rewrites(path, text),
             Some(4) => check("refused", raw.stderr.lines().next().unwrap_or("").into()),
             Some(1) if has_refusal(&raw.stderr) => {

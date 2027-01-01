@@ -650,6 +650,27 @@ impl Trap {
             ..Fault::Check(cpl_ty::intr::CheckKind::Assert).into()
         }
     }
+    /// Preserve the original operands even when a power overflows in a multiply.
+    #[cold]
+    pub fn at_int(fault: Fault, op: crate::ir::Intr, a: i64, b: i64) -> Trap {
+        use crate::ir::Intr;
+        let symbols = [
+            (Intr::Add, "+"),
+            (Intr::Sub, "-"),
+            (Intr::Mul, "*"),
+            (Intr::Pow, "**"),
+        ];
+        let (Fault::Overflow, Some((_, symbol))) =
+            (fault, symbols.into_iter().find(|(kind, _)| *kind == op))
+        else {
+            return fault.into();
+        };
+        Trap {
+            msg: format!("integer overflow: `{a} {symbol} {b}` does not fit in an `Int` (64 bits)"),
+            ..fault.into()
+        }
+    }
+
     /// A fault reading input token `t`, which a message past its type names.
     pub fn at_token(fault: Fault, t: Option<&str>) -> Trap {
         match (fault, t) {

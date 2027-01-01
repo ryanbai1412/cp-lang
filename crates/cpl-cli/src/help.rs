@@ -38,7 +38,7 @@ pub(crate) const COMMANDS: &[Info] = &[
     },
     Info {
         name: "run",
-        usage: "cpl run [--json] [--steps N] FILE [INPUT]",
+        usage: "cpl run [--json] [--steps N | --release [--checks none|traps|all]] FILE [INPUT]",
         summary: "build a file and run it on INPUT, or on stdin",
         json: Some("--json"),
         help: "Runs the program on the engine. Exits 1 if it does not build, 3 if it traps, exits \

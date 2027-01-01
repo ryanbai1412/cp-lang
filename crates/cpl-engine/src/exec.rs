@@ -134,6 +134,11 @@ struct M<'a> {
 const CANCEL_EVERY: u64 = 1 << 10;
 type R<T> = Result<T, Trap>;
 
+#[inline]
+fn int_op(op: cpl_ty::intr::Intr, a: i64, b: i64) -> R<i64> {
+    ops::int(op, a, b).map_err(|fault| Trap::at_int(fault, op, a, b))
+}
+
 fn broken<T>(rule: &'static str) -> R<T> {
     Err(Fault::Internal(rule).into())
 }
@@ -639,7 +644,7 @@ impl M<'_> {
                     let (d, a, b, s) = (r(d), r(a), r(b), &mut self.stack);
                     let f = f64::from_bits;
                     match k {
-                        ops::Kernel::Int => s[d] = ops::int(op, s[a] as i64, s[b] as i64)? as u64,
+                        ops::Kernel::Int => s[d] = int_op(op, s[a] as i64, s[b] as i64)? as u64,
                         ops::Kernel::Word => s[d] = ops::word(op, s[a], s[b])?,
                         ops::Kernel::Float => s[d] = ops::float(op, f(s[a]), f(s[b]))?.to_bits(),
                         ops::Kernel::Wide { narrow } => {

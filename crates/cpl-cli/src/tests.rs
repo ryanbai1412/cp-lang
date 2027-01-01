@@ -46,6 +46,8 @@ fn usage_errors_name_the_command_rcli_1() {
     assert!(parse(&[]).is_err());
     assert!(parse(&["frobnicate"]).is_err());
     assert!(parse(&["run"]).is_err());
+    assert!(parse(&["run", "--checks", "all", "a.cp"]).is_err());
+    assert!(parse(&["run", "--steps", "10", "--release", "a.cp"]).is_err());
     assert!(parse(&["build", "-o"]).is_err());
     assert!(parse(&["build", "a.cp", "--checks"]).is_err());
     assert!(parse(&["build", "a.cp", "--checks", "some"]).is_err());
@@ -1033,4 +1035,23 @@ fn example():
         ds[0].get("start").unwrap().get("line").unwrap().as_usize(),
         Some(6)
     );
+}
+
+#[test]
+fn release_uses_the_profile_stack_and_checks_overflow_by_default() {
+    let d = dir("release-stack");
+    file(
+        &d,
+        "cp.toml",
+        b"[judge.small]\nextends = \"generic\"\nthread_stack_mb = 16\n",
+    );
+    let path = file(&d, "a.cp", b"// judge: small\nprint(read<Int>() + 1)\n");
+    let build = cpl(&["build", &path], "");
+    assert!(build.writes()[0].1.contains("0x1000000"));
+    let run = cpl(
+        &["run", "--release", "--json", &path],
+        "9223372036854775807",
+    );
+    assert_eq!(run.exit(), Exit::ProgramFailed);
+    assert!(text(run.json(), "stderr").contains("9223372036854775807 + 1"));
 }

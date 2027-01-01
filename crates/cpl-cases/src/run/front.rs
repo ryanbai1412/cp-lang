@@ -22,11 +22,11 @@ pub fn measure(cases: &[(String, PathBuf)]) -> Vec<Row> {
         if ask != Ask::Run || judge::limit_of(&text) != LIMIT {
             return None;
         }
-        let time = match judge::with_files(path, &text, tool, |at| {
-            compile(at, &crate::header_input(&text))
+        let time = match judge::with_files(path, &text, |at| {
+            (!judge::needs_judge_stack(at, &text, tool))
+                .then(|| compile(at, &crate::header_input(&text)))
         }) {
-            Ok(ms) => ms,
-            Err(row) if row.verdict == "refused" => return None,
+            Ok(ms) => ms?,
             Err(row) => {
                 eprintln!("{id}: {}", row.detail);
                 None

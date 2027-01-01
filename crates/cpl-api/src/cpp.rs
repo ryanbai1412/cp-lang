@@ -122,6 +122,7 @@ impl Snapshot {
                     profile.aim(),
                     db.log(),
                     target_pragmas(profile),
+                    profile.thread_stack,
                 )
             })
         })?;

@@ -49,6 +49,7 @@ pub struct Args {
     pub json: bool,
     /// `fmt --check`: report changes, write nothing.
     pub check: bool,
+    pub release: bool,
     /// `run --steps N`: the engine stops after N steps.
     pub steps: Option<u64>,
     /// The paths as given: files, folders (`fmt`), `-` for stdin (`fmt`).
@@ -75,6 +76,7 @@ impl Args {
             json: false,
             check: false,
             steps: None,
+            release: false,
             paths: Vec::new(),
             input: None,
             output: None,
@@ -143,7 +145,8 @@ impl Args {
                     }
                     None => return Err(usage("`--format` needs `json`", Some(name))),
                 },
-                (Build, "--checks") => {
+                (Run, "--release") => args.release = true,
+                (Run | Build, "--checks") => {
                     use cpl_api::JudgeChecks::{All, None as Off, Traps};
                     if args.checks.is_some() {
                         return Err(usage("pass `--checks` once", Some(name)));
@@ -219,6 +222,15 @@ impl Args {
                 ))
             }
             _ => {}
+        }
+        if args.command == Command::Run && args.checks.is_some() && !args.release {
+            return Err(usage("run --checks requires --release", Some(name)));
+        }
+        if args.release && args.steps.is_some() {
+            return Err(usage(
+                "--steps requires the engine, omit --release",
+                Some(name),
+            ));
         }
         Ok(Invocation::Report(args))
     }

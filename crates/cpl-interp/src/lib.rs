@@ -641,14 +641,23 @@ impl<'a> Machine<'a> {
         for (x, a) in held.iter_mut().zip(args) {
             *x = self.arg(a, fp)?;
         }
-        let v = model::scalar(op, &xs[..args.len()]);
+        let v = model::scalar(op, held).map(|result| {
+            result.map_err(|t| {
+                let fault = model::fault(t);
+                if let [V::Int(a), V::Int(b)] = &*held {
+                    Trap::at_int(fault, op, *a, *b).into()
+                } else {
+                    Stop::from(fault)
+                }
+            })
+        });
         for x in xs {
             forget_scalar(x);
         }
         let Some(v) = v else {
             return broken("operands of kinds the operation does not take");
         };
-        v.map_err(|t| model::fault(t).into())
+        v
     }
     /// A machine row on scalar operands (at most three, held without an allocation); `None`
     /// when the row takes stores instead.

@@ -75,11 +75,11 @@ macro_rules! rows {
 
 kernels! {
     add(a: i64, b: i64) -> i64 { value(a.checked_add(b)) }
-        "int64_t r; if (__builtin_add_overflow(a, b, &r) || r == INT64_MIN) cpl_overflow(); return r;"
+        "int64_t r; if (__builtin_add_overflow(a, b, &r) || r == INT64_MIN) cpl_int_overflow(a, \"+\", b); return r;"
     sub(a: i64, b: i64) -> i64 { value(a.checked_sub(b)) }
-        "int64_t r; if (__builtin_sub_overflow(a, b, &r) || r == INT64_MIN) cpl_overflow(); return r;"
+        "int64_t r; if (__builtin_sub_overflow(a, b, &r) || r == INT64_MIN) cpl_int_overflow(a, \"-\", b); return r;"
     mul(a: i64, b: i64) -> i64 { value(a.checked_mul(b)) }
-        "int64_t r; if (__builtin_mul_overflow(a, b, &r) || r == INT64_MIN) cpl_overflow(); return r;"
+        "return cpl_mul_checked(a, b, a, \"*\", b);"
     neg(a: i64) -> i64 { value(a.checked_neg()) }
         "if (a == INT64_MIN) cpl_overflow(); return -a;"
     abs(a: i64) -> i64 { value(a.checked_abs()) }
@@ -99,7 +99,12 @@ kernels! {
             },
         })
     }
-        "int64_t r = 1; for (; b > 0; b >>= 1) { if (b & 1) r = cpl_mul(r, a); if (b > 1) a = cpl_mul(a, a); } return r;"
+        r#"int64_t r = 1, base = a;
+        for (int64_t n = b; n > 0; n >>= 1) {
+            if (n & 1) r = cpl_mul_checked(r, base, a, "**", b);
+            if (n > 1) base = cpl_mul_checked(base, base, a, "**", b);
+        }
+        return r;"#
     // `a << b` is `a * 2^b` (R01.5.2): it overflows when shifting back loses a bit.
     shl(a: i64, b: i64) -> i64 { let r = ((a as u64) << b) as i64; value(Some(r).filter(|r| r >> b == a)) }
         "int64_t r = (int64_t)((uint64_t)a << b); if ((r >> b) != a || r == INT64_MIN) cpl_overflow(); return r;"
@@ -492,6 +497,20 @@ pub fn cpp_pieces() -> Vec<(String, String)> {
         let trap = cpp_trap(fault);
         s.push((name.into(), format!("static void {name}() {{ {trap}; }}\n")));
     }
+    s.push(("cpl_int_overflow".into(), format!(
+        r#"static void cpl_int_overflow(int64_t a, const char* op, int64_t b) {{
+    char message[128];
+    snprintf(message, sizeof message, "integer overflow: `%lld %s %lld` does not fit in an `Int` (64 bits)", (long long)a, op, (long long)b);
+    cpl_trap({:?}, message);
+}}
+"#, Fault::Overflow.code())));
+    // A power reports the source operands even when an intermediate square overflows.
+    s.push(("cpl_mul_checked".into(), r#"static int64_t cpl_mul_checked(int64_t x, int64_t y, int64_t a, const char* op, int64_t b) {
+    int64_t r;
+    if (__builtin_mul_overflow(x, y, &r) || r == INT64_MIN) cpl_int_overflow(a, op, b);
+    return r;
+}
+"#.into()));
     rows_cpp(&mut s);
     s
 }

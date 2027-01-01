@@ -58,8 +58,27 @@ pub fn parts(
 /// Judge directives apply independently of release-only optimizations.
 #[derive(Default)]
 pub struct Output {
-    pub pragmas: String,
+    pragmas: String,
+    stack: HostStack,
     pub release: Option<Release>,
+}
+
+#[derive(Default, Clone, Copy)]
+pub(crate) enum HostStack {
+    #[default]
+    Automatic,
+    Main,
+    Thread(u64),
+}
+
+impl Output {
+    pub fn judge(pragmas: String, thread_stack: Option<u64>) -> Self {
+        Self {
+            pragmas,
+            stack: thread_stack.map_or(HostStack::Main, HostStack::Thread),
+            release: None,
+        }
+    }
 }
 
 pub struct Release {
@@ -81,8 +100,14 @@ pub fn parts_with_stack(
     output: Output,
 ) -> Vec<(String, String)> {
     let render = |hints, settings, fold| {
-        let (types, out) = sections(p, funcs, lines, stack, hints, settings, fold);
-        print_parts(types, out, limits, style, &output.pragmas)
+        let (types, mut out) = sections(p, funcs, lines, stack, hints, settings, fold);
+        let entry = if matches!(output.stack, HostStack::Main) {
+            MAIN_ENTRY
+        } else {
+            ENTRY
+        };
+        out.last_mut().unwrap().1.push(entry);
+        print_parts(types, out, limits, style, &output)
     };
     let Some(settings) = output.release.as_ref() else {
         return render(false, None, false);
@@ -158,12 +183,12 @@ fn print_parts(
     mut out: Vec<(String, C)>,
     limits: &Limits,
     style: Style,
-    pragmas: &str,
+    output: &Output,
 ) -> Vec<(String, String)> {
     // Keep each type and its helpers separate until repeated definitions
     // have been factored. The size report still counts them all as types.
     let program: Vec<_> = types.iter().chain(out.iter().map(|(_, c)| c)).collect();
-    let mut runtime = glue::runtime(limits, &program);
+    let mut runtime = glue::runtime(limits, &program, output.stack);
     let mut parts: Vec<_> = std::iter::once(&mut runtime)
         .chain(types.iter_mut())
         .chain(out.iter_mut().map(|(_, c)| c))
@@ -173,7 +198,7 @@ fn print_parts(
     let heads = (runtime.0.iter())
         .take_while(|t| matches!(t, Tok::Pre(_) | Tok::Nl))
         .count();
-    let mut directives = C::from(pragmas);
+    let mut directives = C::from(output.pragmas.as_str());
     directives.0.extend(spelling.defines().0);
     runtime.0.splice(heads..heads, directives.0);
     let types = C(types.into_iter().flat_map(|c| c.0).collect());
@@ -234,10 +259,18 @@ fn sections(
         Name::Fn(p.main)
     );
     stmt!(s, "}}");
-    s.push(ENTRY);
+
     out.push(("main".to_string(), s));
     (types, out)
 }
+
+const MAIN_ENTRY: &str = r#"
+int main(int argc, char** argv) {
+    if (argc > 1) cpl_args(argv[1]);
+    cpl_main();
+    return 0;
+}
+"#;
 
 const ENTRY: &str = r#"
 int main(int argc, char** argv) {
