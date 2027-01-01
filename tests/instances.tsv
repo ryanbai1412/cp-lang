@@ -33,6 +33,7 @@ core-01/comment-mentioning-else-is-a-comment.cp	29	1	29
 core-01/compare-chain-stops-at-a-false-link.cp	44	2	44
 core-01/compound-assign-key-evaluated-once.cp	73	3	73
 core-01/compound-heterogeneous-operand.cp	44	3	44
+core-01/compound-list-keeps-range.cp	46	3	46
 core-01/comprehension-filter-commas-and-clauses.cp	50	4	50
 core-01/comprehension-filter-if-let.cp	37	3	37
 core-01/comprehension-if-let-binds-later-clauses.cp	37	3	37

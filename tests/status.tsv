@@ -195,6 +195,11 @@ core-01/compound-heterogeneous-operand.cp	run	canonical	pass
 core-01/compound-heterogeneous-operand.cp	run	cpp	pass
 core-01/compound-heterogeneous-operand.cp	run	engine	pass
 core-01/compound-heterogeneous-operand.cp	run	interp	pass
+core-01/compound-list-keeps-range.cp	check	next	pass
+core-01/compound-list-keeps-range.cp	run	canonical	pass
+core-01/compound-list-keeps-range.cp	run	cpp	pass
+core-01/compound-list-keeps-range.cp	run	engine	pass
+core-01/compound-list-keeps-range.cp	run	interp	pass
 core-01/comprehension-filter-commas-and-clauses.cp	check	next	pass	
 core-01/comprehension-filter-commas-and-clauses.cp	run	canonical	pass	
 core-01/comprehension-filter-commas-and-clauses.cp	run	cpp	pass	

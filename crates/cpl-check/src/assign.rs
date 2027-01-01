@@ -102,10 +102,22 @@ impl<'a> Infer<'a> {
     }
     /// A compound assignment checks the operand as in `p op rhs` (R01.6.4).
     /// A struct may declare several right operand types, unlike a plain store.
-    fn assignment_hint<'t>(&self, op: &next::AssignOp, place: &'t Ty) -> Option<&'t Ty> {
+    fn assignment_hint<'t>(
+        &self,
+        op: &next::AssignOp,
+        place: &'t Ty,
+        value: &next::Expr,
+    ) -> Option<&'t Ty> {
         match op {
             next::AssignOp::Fn(_) => None,
-            next::AssignOp::Op(_) if self.declares_operators(place) => None,
+            next::AssignOp::Op(op) if self.declares_operators(place) => {
+                // A list accepts any sequence of its element type. A literal needs
+                // that type before its elements default to Int (e.g. List<0..n>).
+                let ty = self.shallow_ref(place);
+                let list = matches!(value, next::Expr::List(_) | next::Expr::Comp(_))
+                    && matches!(ty, Ty::Struct(id, ..) if Some(*id) == self.role_structs.role_struct(Role::List));
+                (list || self.op_rhs(*op, ty).as_ref() == Some(ty)).then_some(place)
+            }
             next::AssignOp::Set | next::AssignOp::Op(_) => Some(place),
         }
     }
@@ -121,7 +133,7 @@ impl<'a> Infer<'a> {
         // `s[i].f = v`: the value runs before the index lends the cell (R11).
         let v = super::cell::cell_path(target).map(|_| {
             let probe = self.probe_ty(target);
-            let want = self.assignment_hint(&op, &probe);
+            let want = self.assignment_hint(&op, &probe, value);
             self.hoist(value, (want, true), "$rhs", out)
         });
         let bare = matches!(op, next::AssignOp::Set)
@@ -139,7 +151,7 @@ impl<'a> Infer<'a> {
         self.with_mode(mode, |cx| {
             cx.write(target, span, out, |cx, p| {
                 cx.b.mode.assigning = None;
-                let v = v.unwrap_or_else(|| cx.expr(value, cx.assignment_hint(&op, &p.ty)));
+                let v = v.unwrap_or_else(|| cx.expr(value, cx.assignment_hint(&op, &p.ty, value)));
                 let v = match &op {
                     next::AssignOp::Set => v,
                     how => cx.combine(how, p.clone(), v, target_at),
@@ -195,7 +207,9 @@ impl<'a> Infer<'a> {
             cell = cell.and_then(|t| self.cell_of(&t));
         }
         // The value is read whole before the cell is written (R01.6.4).
-        let want = cell.as_ref().and_then(|t| self.assignment_hint(&op, t));
+        let want = cell
+            .as_ref()
+            .and_then(|t| self.assignment_hint(&op, t, &value));
         let v = self.hoist(&value, (want, true), "$rhs", out);
         self.cell_set(root, keys, (op, v, self.at(&target)), span, out)
     }
