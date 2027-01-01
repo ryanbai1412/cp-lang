@@ -3450,7 +3450,8 @@ out = "5 YES"
 [case."Random/Rooted/gen"]
 code = """
 domain V = 0..5
-let t = gen<Rooted<V>>(shape: Star)
+domain Pre = 0..5
+let t = gen<Rooted<V, Pre, V>>(shape: Star)
 print(V.count, yes(V.all(v => t.depth(v) <= 1)))
 """
 out = "5 YES"

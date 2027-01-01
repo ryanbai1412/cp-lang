@@ -1,4 +1,4 @@
-//! Calling inherent methods without a receiver through a written type or an alias.
+//! Calling inherent and trait methods without a receiver through a written type or an alias.
 use super::*;
 
 impl Infer<'_> {
@@ -15,6 +15,49 @@ impl Infer<'_> {
         let alias = id.map(|id| (Self::first_tok(base), id));
         let out = self.struct_static(t, name, call, span);
         self.through_alias(alias, out)
+    }
+
+    pub(super) fn static_candidate(
+        &self,
+        ty: &Ty,
+        tr: TraitId,
+        name: Called<'_>,
+        call: Option<&[CallArg]>,
+    ) -> Option<(decls::TraitRef, FnId)> {
+        let m = member_of(&self.items.t(tr).methods, name)?;
+        let fd = self.items.f(m);
+        (fd.self_mode == SelfMode::None).then_some(())?;
+        let args = self.impls().trait_args(ty, tr)?;
+        let bound = decls::TraitRef { tr, args };
+        if !takes(fd, call) {
+            let (concrete, _) = self.constructor_with_defaults(ty, &bound, m, name)?;
+            takes(self.items.f(concrete), call).then_some(())?;
+        }
+        Some((bound, m))
+    }
+
+    /// A concrete implementation can extend a nullary constructor with
+    /// optional arguments. Its defaults belong to the implementation, even
+    /// when the caller omits every argument (R06.4.3).
+    pub(super) fn constructor_with_defaults(
+        &self,
+        ty: &Ty,
+        tr: &decls::TraitRef,
+        method: FnId,
+        name: Called<'_>,
+    ) -> Option<(FnId, Vec<Ty>)> {
+        let base = self.items.f(method);
+        if !base.params.is_empty() || base.ret != Ty::Param(0) || matches!(ty, Ty::Param(_)) {
+            return None;
+        }
+        let impls = self.impls();
+        let chosen = impls.choose(ty, tr)?;
+        let m = member_of(&impls.imp(chosen.imp).methods, name)?;
+        let decls::Body::Synth(cpl_items::SynthBody::WithDefaults(written)) = self.items.f(m).body
+        else {
+            return None;
+        };
+        Some((written, chosen.binds))
     }
 
     /// A struct's static method precedes trait methods, whether the name

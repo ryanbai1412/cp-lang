@@ -1149,6 +1149,7 @@ core-06/closure-captures-a-generic-operator-param.cp	58	3	58
 core-06/closure-reads-capture-at-call.cp	30	1	30
 core-06/closures-share-captures-across-calls-and-nesting.cp	48	3	48
 core-06/code-after-a-sometimes-leaving-statement-runs.cp	53	7	53
+core-06/concrete-static-defaults.cp	34	4	34
 core-06/dijkstra-from-unpacks-tuple-vertex.cp	115	6	115
 core-06/droppable-unused-silent.cp	26	1	26
 core-06/fed-loop-closure-writes-the-caller-var.cp	42	2	42
@@ -4889,7 +4890,9 @@ traits/Positional/Zipped--nth.cp	38	2	38
 traits/Pow/Mat--pow.cp	90	4	90
 traits/Pow/Mod--pow.cp	48	3	48
 traits/Random/Bool--gen.cp	32	1	32
+traits/Random/Graph--gen.cp	121	5	121
 traits/Random/Perm--gen.cp	102	3	102
+traits/Random/Rooted--gen.cp	139	8	139
 traits/Random/Subset--gen.cp	37	1	37
 traits/RangeApply/SegTree--apply.cp	135	3	135
 traits/RangeEnds/Range--end.cp	35	1	35

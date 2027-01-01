@@ -6085,6 +6085,12 @@ core-06/code-after-a-sometimes-leaving-statement-runs.cp	run	canonical	pass
 core-06/code-after-a-sometimes-leaving-statement-runs.cp	run	cpp	pass	
 core-06/code-after-a-sometimes-leaving-statement-runs.cp	run	engine	pass	
 core-06/code-after-a-sometimes-leaving-statement-runs.cp	run	interp	pass	
+core-06/concrete-static-defaults.cp	check	next	pass
+core-06/concrete-static-defaults.cp	run	canonical	pass
+core-06/concrete-static-defaults.cp	run	cpp	pass
+core-06/concrete-static-defaults.cp	run	engine	pass
+core-06/concrete-static-defaults.cp	run	interp	pass
+core-06/concrete-static-label-hidden.cp	check	next	pass	E0310: no parameter named `x`
 core-06/dijkstra-from-unpacks-tuple-vertex.cp	check	next	pass
 core-06/dijkstra-from-unpacks-tuple-vertex.cp	run	canonical	pass
 core-06/dijkstra-from-unpacks-tuple-vertex.cp	run	cpp	pass
@@ -25483,13 +25489,21 @@ traits/Random/Bool--gen.cp	run	canonical	pass
 traits/Random/Bool--gen.cp	run	cpp	pass	
 traits/Random/Bool--gen.cp	run	engine	pass	
 traits/Random/Bool--gen.cp	run	interp	pass	
-traits/Random/Graph--gen.cp	check	next	wrong-reject	check: program:4:50: E0310: no parameter named `simple`
+traits/Random/Graph--gen.cp	check	next	pass
+traits/Random/Graph--gen.cp	run	canonical	pass
+traits/Random/Graph--gen.cp	run	cpp	pass
+traits/Random/Graph--gen.cp	run	engine	pass
+traits/Random/Graph--gen.cp	run	interp	pass
 traits/Random/Perm--gen.cp	check	next	pass	
 traits/Random/Perm--gen.cp	run	canonical	pass	
 traits/Random/Perm--gen.cp	run	cpp	pass	
 traits/Random/Perm--gen.cp	run	engine	pass	
 traits/Random/Perm--gen.cp	run	interp	pass	
-traits/Random/Rooted--gen.cp	check	next	wrong-reject	check: program:4:13: E0303: `Rooted` takes 3 type arguments, found 1
+traits/Random/Rooted--gen.cp	check	next	pass
+traits/Random/Rooted--gen.cp	run	canonical	pass
+traits/Random/Rooted--gen.cp	run	cpp	pass
+traits/Random/Rooted--gen.cp	run	engine	pass
+traits/Random/Rooted--gen.cp	run	interp	pass
 traits/Random/Subset--gen.cp	check	next	pass	
 traits/Random/Subset--gen.cp	run	canonical	pass	
 traits/Random/Subset--gen.cp	run	cpp	pass	

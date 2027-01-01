@@ -78,12 +78,14 @@ impl Decls {
     /// Folds an impl's fns in: the impl's parameters come first in each fn's, with its bounds.
     pub(super) fn absorb_impl_fns(
         &mut self,
+        tr: TraitId,
         fns: Vec<(Sym, FnOut)>,
         bounds: &[(usize, TraitRef)],
         implied: &[(usize, TraitRef)],
         fields: &[FieldBound],
     ) -> crate::sym::SymMap<FnId> {
         let mut methods = crate::sym::SymMap::default();
+        let mut adapters = Vec::new();
         for (name, out) in fns {
             let fid = out.id;
             self.absorb_fn(out);
@@ -92,8 +94,40 @@ impl Decls {
             f.implied.extend(implied.iter().cloned());
             f.field_bounds.extend(fields.iter().cloned());
             methods.insert(name, fid);
+            if !f.params.is_empty() && f.params.iter().all(|p| p.default.is_some()) {
+                if let Some(&base) = self.traits[tr].methods.get(&name) {
+                    let required = &self.fns[base];
+                    if required.self_mode == SelfMode::None
+                        && required.params.is_empty()
+                        && required.ret == Ty::Param(0)
+                    {
+                        adapters.push((name, fid));
+                    }
+                }
+            }
+        }
+        // Allocate adapters after the written methods, whose ids were
+        // reserved together. Generic dispatch always uses the trait arity.
+        for (name, method) in adapters {
+            methods.insert(name, self.default_adapter(method));
         }
         methods
+    }
+
+    fn default_adapter(&mut self, method: FnId) -> FnId {
+        let written = &self.fns[method];
+        let mut adapter = written.clone();
+        adapter.params.clear();
+        adapter.body = Body::Synth(crate::SynthBody::WithDefaults(method));
+        adapter.shape = Shape::default();
+        adapter.fast = None;
+        adapter.intrinsic = None;
+        let item = adapter.item.clone();
+        let fns = self.item_fns.entry(item.clone()).or_default();
+        adapter.at = fns.len() as u32;
+        let id = self.fns.push(&item, adapter);
+        fns.push(id);
+        id
     }
 }
 

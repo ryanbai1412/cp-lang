@@ -489,13 +489,7 @@ impl<'a> Infer<'a> {
             .sym
             .map_or_else(Vec::new, |s| self.methods.traits_declaring(s))
             .into_iter())
-        .filter_map(|tr| {
-            let m = member_of(&self.items.t(tr).methods, name)?;
-            let fd = self.items.f(m);
-            (fd.self_mode == SelfMode::None && takes(fd, call)).then_some(())?;
-            let args = self.impls().trait_args(&t, tr)?;
-            Some((decls::TraitRef { tr, args }, m))
-        })
+        .filter_map(|tr| self.static_candidate(&t, tr, name, call))
         .collect();
         // An impl for a written type beats a blanket one of another trait, by impl rank
         // (R08.1.4's static-member tie-breaks, R08.1.9): `Cut<D>`'s `Domain.count` over
@@ -622,6 +616,12 @@ impl<'a> Infer<'a> {
         call: Option<&[CallArg]>,
         span: Span,
     ) -> TExpr {
+        if let Some(args) = call.filter(|args| !args.is_empty()) {
+            if let Some((concrete, given)) = self.constructor_with_defaults(&self_ty, &tr, m, name)
+            {
+                return self.call_static_method(concrete, given, name, args, span, Some(&self_ty));
+            }
+        }
         self.reach(m);
         let fd = self.items.f(m);
         if call.is_none() && !fd.getter {

@@ -256,6 +256,7 @@ persist!(
         IntToEnum { check, variants },
         EnumCount(a),
         Laws { laws, keys, of },
+        WithDefaults(a),
     }
 );
 persist!(Signature {

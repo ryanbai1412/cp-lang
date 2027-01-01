@@ -364,7 +364,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
     let fns = impl_fns(d.cx(), &mut io, mid, at_impl, forms);
     let made = io.into_made();
     d.absorb_item(item, made);
-    let methods = d.absorb_impl_fns(fns, &fn_bounds, &implied, &ifields);
+    let methods = d.absorb_impl_fns(tref.tr, fns, &fn_bounds, &implied, &ifields);
     let code = cpl_diag::codes::MISSING_IMPL;
     (d.misdeclared).extend(missing.into_iter().map(|m| (at.clone(), code, m)));
     (d.misdeclared).extend(placed.into_iter().map(|(at, m)| (at, code, m)));

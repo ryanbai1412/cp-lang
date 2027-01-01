@@ -129,6 +129,7 @@ impl<'a> Infer<'a> {
                 self.laws_list(&first, laws, keys, *of, ret, span)
             }
             SynthBody::ProductCount { .. }
+            | SynthBody::WithDefaults(_)
             | SynthBody::EnumCount(_)
             | SynthBody::MadeStatic { .. } => self.synth_static(f, b, ret, span),
         }
@@ -355,6 +356,11 @@ impl<'a> Infer<'a> {
                     (cx.type_static(t.clone(), at, Some(&[]), span))
                         .unwrap_or_else(|| cx.unsaid_node(span))
                 })
+            }
+            SynthBody::WithDefaults(method) => {
+                let given = (0..f.generics.len()).map(Ty::Param).collect();
+                let target = self.fnref(*method, given, Vec::new(), span);
+                self.call_fn(target, None, &[], span, Some(ret))
             }
             SynthBody::EnumCount(n) => lit(TK::Int(*n as i64), Ty::Int, span),
             SynthBody::ProductCount { count, .. } => {

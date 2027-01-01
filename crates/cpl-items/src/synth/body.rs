@@ -55,6 +55,8 @@ pub enum SynthBody {
     /// `fn name(self) = self`: a trait's `= self` default, in an impl whose `Self` is the
     /// member's type (decision 714).
     SelfValue,
+    /// Call an implementation with every optional parameter omitted.
+    WithDefaults(crate::ty::FnId),
     /// A `without` form's member on a record it fits: `fn R(self, to: P0) = (to: to, w: self.w)`,
     /// its added fields from its parameters, then the kept ones from `self` (R08.4.1).
     Without { added: Vec<Sym>, kept: Vec<Sym> },
