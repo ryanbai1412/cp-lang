@@ -72,6 +72,18 @@ files = ["crates/cpl-cases-bin/tests/storage_cost.rs", "bench/zero-cost/computed
 reach = ["std/**", "crates/cpl-check/src/list.rs", "crates/cpl-check/src/range/**", "crates/cpl-lower/src/**", "crates/cpl-ir/src/**", "crates/cpl-own/src/**", "crates/cpl-link/src/**", "crates/cpl-opt/src/**", "crates/cpl-cpp/src/**", "crates/cpl-driver/src/**", "crates/cpl-cases-bin/src/bin/cpl-dev/**"]
 
 [[suite]]
+id = "cases.lending"
+component = "cases"
+tier = "F"
+budget_s = 10
+reqs = []
+# A stored maximum keeps a live list lent. A comprehension's temporary
+# must not escape through the result, and the last use ends a loan.
+cmd = "cargo xtask cases --check core-07/entry-keeps-its-source-lent.cp core-07/entry-after-last-use.cp std-models/segtree.cp"
+files = ["spec/conformance/core-07/entry-keeps-its-source-lent.cp", "spec/conformance/core-07/entry-after-last-use.cp", "spec/conformance/std-models/segtree.cp"]
+reach = ["crates/cpl-own/src/**"]
+
+[[suite]]
 id = "cases.cursor"
 component = "cases"
 tier = "F"
