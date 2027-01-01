@@ -2555,6 +2555,11 @@ core-03/runtime-mod-per-case.cp	run	canonical	pass
 core-03/runtime-mod-per-case.cp	run	cpp	pass	
 core-03/runtime-mod-per-case.cp	run	engine	pass	
 core-03/runtime-mod-per-case.cp	run	interp	pass	
+core-03/runtime-mod-shadows-alias.cp	check	next	pass
+core-03/runtime-mod-shadows-alias.cp	run	canonical	pass
+core-03/runtime-mod-shadows-alias.cp	run	cpp	pass
+core-03/runtime-mod-shadows-alias.cp	run	engine	pass
+core-03/runtime-mod-shadows-alias.cp	run	interp	pass
 core-03/runtime-modulus-read.cp	check	next	pass	
 core-03/runtime-modulus-read.cp	run	canonical	pass	
 core-03/runtime-modulus-read.cp	run	cpp	pass	

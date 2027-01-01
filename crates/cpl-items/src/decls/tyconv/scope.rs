@@ -129,14 +129,14 @@ pub(super) fn see(cx: &TyCx, segs: &[SyntaxToken], n: Sym) {
         return;
     }
     let named = cx.names.named(n);
-    let found = if let Some(Named::Alias(a)) = named {
-        TypeName::Alias(a)
-    } else if let Some(Ty::Dom(i)) = cx.doms.get(&n) {
+    let found = if let Some(Ty::Dom(i)) = cx.doms.get(&n) {
         TypeName::Domain(i.clone())
     } else if let Some(item) = made(cx, n) {
         TypeName::Made(item)
     } else if let Some(t) = body_made(cx, n) {
         TypeName::Body(t)
+    } else if let Some(Named::Alias(a)) = named {
+        TypeName::Alias(a)
     } else if let Some(c) = cx.env.core_type(n) {
         TypeName::Core(c)
     } else if let Some(Named::Struct(s)) = named {

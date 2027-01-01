@@ -640,13 +640,17 @@ pub(super) fn named(cx: &mut TyCx, n: Sym, mut a: Vec<Ty>, errors: &mut Vec<Msg>
     if let Some(t) = cx.doms.get(&n).cloned() {
         return t;
     }
+    // A body declaration shadows a module alias in annotations and type arguments,
+    // just as it does in constructors. Alias bodies resolve at their declaration.
+    if cx.expanding.is_empty() {
+        if let Some(t) = (cx.scoped)(cx.syms.text(n)) {
+            return t;
+        }
+    }
     let found = cx.names.named(n);
     if let Some(Named::Alias(id)) = found {
         let syms = cx.syms;
         return alias(cx, id, syms.text(n), a, errors);
-    }
-    if let Some(t) = (cx.scoped)(cx.syms.text(n)) {
-        return t;
     }
     match cx.env.core_type(n) {
         Some(CoreType::Prim(_)) if !a.is_empty() => {
