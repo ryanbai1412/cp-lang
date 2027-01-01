@@ -560,6 +560,31 @@ impl Keep<'_> {
             }
         }
     }
+    /// A named read lend is immutable (R05.3.8). Lowering spills an inline
+    /// range view before lending it to a mut parameter. That call writes
+    /// the view's backing places (R07.1.5).
+    fn through(&mut self, v: Var, site: u32) {
+        if self.temp_var(v) {
+            let Var::Local(l) = v else { return };
+            let Ty::Struct(id, ..) = self.f.locals[l] else {
+                return;
+            };
+            let Some(loan) = self.loans.get(&v) else {
+                return;
+            };
+            if self.b.d.index_view(id) {
+                for place in loan.places.clone() {
+                    self.wrote(place, site);
+                }
+            }
+        } else if self.relent.contains(&v) {
+            let m = format!(
+                "{} holds a lent value and owns nothing, so it can't be written through; bind a `.clone()` to own a copy",
+                self.name(v)
+            );
+            self.err_as(codes::MUT_OF_IMMUTABLE, site, m);
+        }
+    }
     /// A write to `at`: wrong inside a walk of it or a place binding's cell, and pending for
     /// every value borrowing it.
     fn wrote(&mut self, at: Pl, site: u32) {

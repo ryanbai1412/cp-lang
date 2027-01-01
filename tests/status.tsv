@@ -7124,6 +7124,12 @@ core-07/range-indexed-not-view.cp	run	cpp	pass
 core-07/range-indexed-not-view.cp	run	engine	pass	
 core-07/range-indexed-not-view.cp	run	interp	pass	
 core-07/range-min-max-compile-without-walk.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+core-07/range-mut-view-argument-lent.cp	check	next	pass	E0602: `a` is written here, but `v` borrows it and is used after; use `v` first or write a `.clone()`
+core-07/range-mut-view-last-use.cp	check	next	pass	
+core-07/range-mut-view-last-use.cp	run	canonical	pass	
+core-07/range-mut-view-last-use.cp	run	cpp	pass	
+core-07/range-mut-view-last-use.cp	run	engine	pass	
+core-07/range-mut-view-last-use.cp	run	interp	pass	
 core-07/range-slice-is-a-sub-range.cp	check	next	pass	
 core-07/range-slice-is-a-sub-range.cp	run	canonical	pass	
 core-07/range-slice-is-a-sub-range.cp	run	cpp	pass	

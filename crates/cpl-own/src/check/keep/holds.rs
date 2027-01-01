@@ -1,6 +1,5 @@
 //! What a binding holds: a lent value, which owns nothing to write through, or its own (R05.3).
 use super::{root, Keep, Src, Srcs, Var};
-use cpl_diag::codes;
 use cpl_ir::ir::{Expr, Mode, Place, Target, EK};
 use cpl_ty::ty::Ty;
 use std::collections::BTreeSet;
@@ -136,18 +135,6 @@ impl Keep<'_> {
             | Place::Slot(..)
             | Place::Deref(_)
             | Place::Through(_) => !temp,
-        }
-    }
-    /// A write through `v`: wrong while it holds a lent value, as it owns nothing (R05.3.8). A
-    /// temporary the compiler binds to a cell is that cell, so a write through it writes there.
-    pub(super) fn through(&mut self, v: Var, site: u32) {
-        let temp = self.temp_var(v);
-        if !temp && self.relent.contains(&v) {
-            let m = format!(
-                "{} holds a lent value and owns nothing, so it can't be written through; bind a `.clone()` to own a copy",
-                self.name(v)
-            );
-            self.err_as(codes::MUT_OF_IMMUTABLE, site, m);
         }
     }
 }
