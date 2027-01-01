@@ -37,9 +37,6 @@ pub(super) struct Sticky {
     pub(super) top_lets: BTreeMap<cpl_ty::ty::TopValueId, LetFact>,
     /// The lambdas and set-passing calls this body made, written out as it closes.
     pub(super) records: (Vec<LambdaId>, Vec<AddedId>),
-    /// The members this body gave fns' and globals' sets, which `adds` takes written out as
-    /// it closes (`settle_records`).
-    pub(super) body_adds: Adds,
 }
 
 impl Sticky {
@@ -61,7 +58,6 @@ impl Sticky {
             consts: Default::default(),
             top_lets: Default::default(),
             records: Default::default(),
-            body_adds: Default::default(),
         }
     }
 }

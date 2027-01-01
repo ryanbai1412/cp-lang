@@ -4,7 +4,6 @@
 
 use super::*;
 use cpl_base::log::{Level, Topic};
-use std::collections::BTreeMap;
 
 /// The outermost expression being checked, and the one that solved each type variable: a
 /// statement's whole expression says more than the literal inside it that met the type.
@@ -12,14 +11,6 @@ use std::collections::BTreeMap;
 pub(super) struct Decided {
     depth: usize,
     at: Option<String>,
-    by: BTreeMap<usize, String>,
-}
-
-impl Decided {
-    /// Forgets the use that decided `v`, noted by a discarded trial.
-    pub(super) fn forget(&mut self, v: usize) {
-        self.by.remove(&v);
-    }
 }
 
 /// How much of a deciding expression an event shows.
@@ -66,12 +57,7 @@ impl Infer<'_> {
     /// Notes that the expression being checked solved variable `v`.
     pub(super) fn solved(&mut self, v: usize) {
         if let Some(at) = &self.b.once.decided.at {
-            if let std::collections::btree_map::Entry::Vacant(e) = self.b.once.decided.by.entry(v) {
-                e.insert(at.clone());
-                if self.b.solver.trials > 0 {
-                    self.b.solver.undo.push(super::solver::Undo::Decided(v));
-                }
-            }
+            self.b.solver.note_decision(v, at);
         }
     }
     /// A `check.local` event for each named local whose type, as bound, was left open for a
@@ -168,7 +154,7 @@ impl Infer<'_> {
             };
             v = *w;
         }
-        self.b.once.decided.by.get(&v).cloned().unwrap_or_default()
+        self.b.solver.decision(v).unwrap_or_default().to_owned()
     }
 }
 

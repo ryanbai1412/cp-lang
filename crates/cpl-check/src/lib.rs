@@ -580,8 +580,6 @@ struct Once {
     /// The names of items the checker refused, or that name nothing: a use of one is downstream
     /// of that refusal.
     refused_names: Vec<(String, Cause)>,
-    /// How many of other bodies' variables this body's check solved: a checker bug (L2).
-    foreign: u32,
     decided: decided::Decided,
 }
 
@@ -675,8 +673,8 @@ struct Body {
 
 /// The fns' sets and the globals' sets a body gave members, each with the member it gave.
 type Adds = (
-    HashMap<(FnId, usize), Vec<Member>>,
-    HashMap<(usize, usize), Vec<Member>>,
+    std::collections::BTreeMap<(FnId, usize), Vec<Member>>,
+    std::collections::BTreeMap<(usize, usize), Vec<Member>>,
 );
 
 impl Body {
@@ -1404,7 +1402,7 @@ impl<'a> Infer<'a> {
     }
     /// What a body's check that solved other bodies' variables reports, once it is over.
     fn foreign_text(&mut self, whose: &str) -> Vec<String> {
-        let n = std::mem::take(&mut self.b.once.foreign);
+        let n = std::mem::take(&mut self.b.solver.foreign);
         let o = self.open_own();
         let solved = format!("{whose}'s check solved {n} variables of another body's check");
         let open = format!("{whose}'s check left {o} of its variables open after its close");

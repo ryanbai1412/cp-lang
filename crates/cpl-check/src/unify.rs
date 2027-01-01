@@ -57,31 +57,14 @@ impl<'a> Infer<'a> {
     pub(super) fn new_set(&mut self) -> SetTy {
         SetTy::Var(self.b.solver.sets.push(SetVar::Root(Vec::new())))
     }
-    /// `v`'s root; another body's variable is its own, never read through its store.
-    pub(super) fn root(&self, mut v: usize) -> usize {
-        if self.b.solver.sets.foreign(v) {
-            return v;
-        }
-        while let SetVar::Link(n) = &self.b.solver.sets[v] {
-            v = *n;
-        }
-        v
+    pub(super) fn root(&self, v: usize) -> usize {
+        self.b.solver.root(v)
     }
     pub(super) fn shallow(&self, t: &Ty) -> Ty {
         self.shallow_ref(t).clone()
     }
-    /// Read through solved variables.
-    pub(super) fn shallow_ref<'t>(&'t self, mut t: &'t Ty) -> &'t Ty {
-        loop {
-            t = match t {
-                Ty::Var(v) if self.b.solver.tys.foreign(*v) => return t,
-                Ty::Var(v) => match &self.b.solver.tys[*v].solved {
-                    Some(n) => n,
-                    None => return t,
-                },
-                _ => return t,
-            };
-        }
+    pub(super) fn shallow_ref<'t>(&'t self, t: &'t Ty) -> &'t Ty {
+        self.b.solver.shallow_ref(t)
     }
     /// `t` with every variable and type parameter read through: an instance's key.
     pub(super) fn concrete(&self, t: &Ty) -> Ty {
@@ -106,16 +89,7 @@ impl<'a> Infer<'a> {
         }
     }
     pub(super) fn shallow_set(&self, s: &SetTy) -> SetTy {
-        match s {
-            SetTy::Var(v) => {
-                let r = self.root(*v);
-                match &self.b.solver.sets[r] {
-                    SetVar::Bound(b) => b.clone(),
-                    _ => SetTy::Var(r),
-                }
-            }
-            other => other.clone(),
-        }
+        self.b.solver.shallow_set(s)
     }
     /// Replaces the placeholder set of a fn type written in a body by a fresh variable.
     pub(super) fn fresh_sets(&mut self, t: &Ty) -> Ty {
@@ -155,102 +129,15 @@ impl<'a> Infer<'a> {
             other => other.clone(),
         }
     }
-    /// Notes a binding of type variable `x`. One made before the body at hand began, or by a
-    /// body checked to its end inside it, is another body's, which this body's check must not
-    /// solve: each body is its own store (L2).
-    pub(super) fn own_var(&mut self, x: usize) {
-        if self.b.solver.tys.foreign(x) {
-            self.b.once.foreign += 1;
+    fn bind_var(&mut self, x: usize, t: Ty) -> bool {
+        if !self.b.solver.bind(x, t) {
+            return false;
         }
-    }
-    /// Solves open variable `x` to `t`. A failure `x` remembered passes to the variable it is
-    /// solved to; one solved to a type is answered.
-    fn bind_var(&mut self, x: usize, t: Ty) {
-        self.own_var(x);
-        self.log_var(x);
-        if let Some(cause) = self.b.solver.tys[x].failed.clone() {
-            if let Ty::Var(y) = self.shallow(&t) {
-                self.log_var(y);
-                self.b.solver.tys[y].failed.get_or_insert(cause);
-            }
-        }
-        self.b.solver.tys[x].solved = Some(t);
         self.solved(x);
-    }
-    /// `own_var` for set variable `x`.
-    pub(super) fn own_set(&mut self, x: usize) {
-        if self.b.solver.sets.foreign(x) {
-            self.b.once.foreign += 1;
-        }
+        true
     }
     pub(super) fn unify_set(&mut self, a: &SetTy, b: &SetTy) -> bool {
-        let (a, b) = (self.shallow_set(a), self.shallow_set(b));
-        match (a, b) {
-            (SetTy::Var(x), SetTy::Var(y)) => {
-                if x != y {
-                    self.own_set(x);
-                    self.own_set(y);
-                    // Both are roots: `shallow_set` followed the links.
-                    self.log_set(x);
-                    self.log_set(y);
-                    let was = std::mem::replace(&mut self.b.solver.sets[x], SetVar::Link(y));
-                    if let (SetVar::Root(ms), SetVar::Root(into)) =
-                        (was, &mut self.b.solver.sets[y])
-                    {
-                        into.extend(ms);
-                    }
-                }
-                true
-            }
-            (SetTy::Var(x), other) | (other, SetTy::Var(x)) => {
-                // A variable with members cannot become someone else's set: the members would be lost.
-                let empty = matches!(&self.b.solver.sets[x], SetVar::Root(ms) if ms.is_empty());
-                self.log_set(x);
-                if empty {
-                    self.own_set(x);
-                    self.b.solver.sets[x] = SetVar::Bound(other);
-                } else if let (SetTy::Param(j), Some(g)) = (&other, self.b.decl) {
-                    // The fn's own set parameter, which each call passes: the variable's members
-                    // are what the fn adds to it.
-                    let j = *j;
-                    let was = std::mem::replace(&mut self.b.solver.sets[x], SetVar::Bound(other));
-                    if let SetVar::Root(ms) = was {
-                        self.param_add((g, j), ms);
-                    }
-                } else if let SetTy::Global(g, k) = other {
-                    // A global's own set: the variable's members are what the program puts in it.
-                    let was = std::mem::replace(&mut self.b.solver.sets[x], SetVar::Bound(other));
-                    if let SetVar::Root(ms) = was {
-                        self.global_add((g, k), ms);
-                    }
-                } else if let SetVar::Root(ms) = &mut self.b.solver.sets[x] {
-                    ms.push(Member::Sub(other));
-                }
-                true
-            }
-            (SetTy::Global(g, k), SetTy::Global(h, j)) if (g, k) != (h, j) => {
-                self.global_add((g, k), [Member::Sub(SetTy::Global(h, j))]);
-                self.global_add((h, j), [Member::Sub(SetTy::Global(g, k))]);
-                true
-            }
-            // Two of the fn's own set parameters made one: each holds what its caller passes
-            // for the other.
-            (SetTy::Param(i), SetTy::Param(j)) if i != j => match self.b.decl {
-                Some(g) => {
-                    self.param_add((g, i), [Member::Sub(SetTy::Param(j))]);
-                    self.param_add((g, j), [Member::Sub(SetTy::Param(i))]);
-                    true
-                }
-                None => false,
-            },
-            (a, b) => a == b,
-        }
-    }
-    fn occurs(&self, v: usize, t: &Ty) -> bool {
-        match self.shallow(t) {
-            Ty::Var(x) => x == v,
-            t => any_ty(&t, &mut |t| self.occurs(v, t)),
-        }
+        self.b.solver.unify_set(a, b, self.b.decl)
     }
     /// Unifies `have` with `want`; on failure, what the comparison met.
     pub(super) fn unify_or_clash(&mut self, have: &Ty, want: &Ty) -> Result<(), Clash> {
@@ -286,21 +173,8 @@ impl<'a> Infer<'a> {
                 }
                 true
             }
-            // A variable is never solved to a type holding itself: no type is infinite.
-            (Ty::Var(x), _) => {
-                let ok = !self.occurs(*x, &b);
-                if ok {
-                    self.bind_var(*x, b);
-                }
-                ok
-            }
-            (_, Ty::Var(y)) => {
-                let ok = !self.occurs(*y, &a);
-                if ok {
-                    self.bind_var(*y, a);
-                }
-                ok
-            }
+            (Ty::Var(x), _) => self.bind_var(*x, b),
+            (_, Ty::Var(y)) => self.bind_var(*y, a),
             (Ty::Dom(x), Ty::Dom(y))
                 if self
                     .sticky
@@ -1183,20 +1057,17 @@ impl Infer<'_> {
         }
         match self.shallow_set(set) {
             SetTy::Var(v) => {
-                self.log_set(v);
-                if let SetVar::Root(ms) = &mut self.b.solver.sets[v] {
-                    ms.push(Member::Clo(c.clone()));
-                }
+                self.b.solver.add_member(v, Member::Clo(c.clone()));
             }
             SetTy::Param(i) => {
                 if let Some(f) = self.b.decl {
                     let m = Member::Clo(c.clone());
-                    self.param_add((f, i), [m]);
+                    self.b.solver.param_add((f, i), [m]);
                 }
             }
             SetTy::Global(g, k) => {
                 let m = Member::Clo(c.clone());
-                self.global_add((g, k), [m]);
+                self.b.solver.global_add((g, k), [m]);
             }
             _ => self.err(
                 span,
@@ -1243,10 +1114,7 @@ impl Infer<'_> {
                 e
             }
             (_, SetTy::Var(v)) => {
-                self.log_set(*v);
-                if let SetVar::Root(ms) = &mut self.b.solver.sets[*v] {
-                    ms.push(Member::Sub(a.clone()));
-                }
+                self.b.solver.add_member(*v, Member::Sub(a.clone()));
                 TExpr {
                     kind: TK::Widen(Box::new(e)),
                     ty: want_s.clone(),
@@ -1260,7 +1128,7 @@ impl Infer<'_> {
             // Into a global's own set: the program puts `a` in it.
             (_, SetTy::Global(g, k)) => {
                 let m = Member::Sub(a.clone());
-                self.global_add((*g, *k), [m]);
+                self.b.solver.global_add((*g, *k), [m]);
                 TExpr {
                     kind: TK::Widen(Box::new(e)),
                     ty: want_s.clone(),
@@ -1270,7 +1138,7 @@ impl Infer<'_> {
             // Into the fn's own set parameter, which each call passes: the fn adds `a`.
             (_, SetTy::Param(j)) if let Some(g) = self.b.decl => {
                 let m = Member::Sub(a.clone());
-                self.param_add((g, *j), [m]);
+                self.b.solver.param_add((g, *j), [m]);
                 TExpr {
                     kind: TK::Widen(Box::new(e)),
                     ty: want_s.clone(),

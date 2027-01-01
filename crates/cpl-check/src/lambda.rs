@@ -89,19 +89,13 @@ impl<'a> Infer<'a> {
             self.sticky.records.1.push(at);
             let m = Member::Sub(SetTy::AddedAt(at));
             match self.shallow_set(s) {
-                SetTy::Var(v) => {
-                    self.own_set(v);
-                    self.log_set(v);
-                    if let super::SetVar::Root(ms) = &mut self.b.solver.sets[v] {
-                        ms.push(m);
-                    }
-                }
+                SetTy::Var(v) => self.b.solver.add_member(v, m),
                 SetTy::Param(j) => {
                     if let Some(g) = self.b.decl {
-                        self.param_add((g, j), [m]);
+                        self.b.solver.param_add((g, j), [m]);
                     }
                 }
-                SetTy::Global(g, k) => self.global_add((g, k), [m]),
+                SetTy::Global(g, k) => self.b.solver.global_add((g, k), [m]),
                 _ => {}
             }
         }
@@ -115,13 +109,7 @@ impl<'a> Infer<'a> {
             self.sets_in(&self.tops.globals[g].ty.clone(), &mut sets);
             for (k, s) in sets.into_iter().enumerate() {
                 if let SetTy::Var(r) = self.shallow_set(&s) {
-                    let was = std::mem::replace(
-                        &mut self.b.solver.sets[r],
-                        super::SetVar::Bound(SetTy::Global(g, k)),
-                    );
-                    if let super::SetVar::Root(ms) = was {
-                        self.global_add((g, k), ms);
-                    }
+                    self.b.solver.bind_global(r, g, k);
                 }
             }
         }
@@ -134,30 +122,6 @@ impl<'a> Infer<'a> {
             if super::unify::ground(&self.followed(&t)) {
                 self.tops.globals[g].ty = self.zonk(&t);
             }
-        }
-    }
-    /// `ms` join what fn `k.0`'s set parameter `k.1` holds, as this body gives them.
-    pub(super) fn param_add(&mut self, k: (FnId, usize), ms: impl IntoIterator<Item = Member>) {
-        let at = self.sticky.body_adds.0.entry(k).or_default();
-        let had = at.len();
-        at.extend(ms);
-        if self.b.solver.trials > 0 {
-            self.b
-                .solver
-                .undo
-                .push(super::solver::Undo::ParamAdd(k, had));
-        }
-    }
-    /// `ms` join what global `k.0`'s fn-value set `k.1` holds, as this body gives them.
-    pub(super) fn global_add(&mut self, k: (usize, usize), ms: impl IntoIterator<Item = Member>) {
-        let at = self.sticky.body_adds.1.entry(k).or_default();
-        let had = at.len();
-        at.extend(ms);
-        if self.b.solver.trials > 0 {
-            self.b
-                .solver
-                .undo
-                .push(super::solver::Undo::GlobalAdd(k, had));
         }
     }
     /// What the body at hand recorded for the whole program, written out as it closes: its
@@ -182,15 +146,13 @@ impl<'a> Infer<'a> {
         }
         // The body's own members written out first: that is its answer, and the program's sets
         // take it as one more body's, never by a write into another's.
-        let (fns, globals) = std::mem::take(&mut self.sticky.body_adds);
+        let (fns, globals) = std::mem::take(&mut self.b.solver.adds);
         let mut fns: Vec<_> = fns.into_iter().collect();
         fns.sort_unstable_by_key(|((f, j), _)| (self.items.fn_place(*f), *j));
         for (k, ms) in fns {
             let ms = SetTy::Closed(self.written_members(ms));
             self.sticky.adds.params.insert(k, ms);
         }
-        let mut globals: Vec<_> = globals.into_iter().collect();
-        globals.sort_unstable_by_key(|(k, _)| *k);
         for (k, ms) in globals {
             let ms = SetTy::Closed(self.written_members(ms));
             self.sticky.adds.globals.insert(k, ms);

@@ -91,8 +91,7 @@ impl Infer<'_> {
                 None => failed.unwrap_or_else(|| self.unobserved(origin)),
             };
             if let Ty::Var(r) = root {
-                self.log_var(r);
-                self.b.solver.tys[r].solved = Some(Ty::Error(cause));
+                self.b.solver.bind(r, Ty::Error(cause));
             }
         }
     }

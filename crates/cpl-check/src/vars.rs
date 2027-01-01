@@ -37,12 +37,9 @@ impl Infer<'_> {
 
     /// Remembers on open variable `x` that a type it was compared with had failed.
     pub(super) fn fail_var(&mut self, x: usize, cause: Cause) {
-        self.own_var(x);
-        self.log_var(x);
-        if self.b.solver.tys[x].failed.is_none() {
+        if self.b.solver.fail(x, cause) {
             self.sink.failed(x);
         }
-        self.b.solver.tys[x].failed.get_or_insert(cause);
         self.trace_var("var.failed", x);
     }
     /// Each variable still open in `t` remembers a failure.
