@@ -465,6 +465,16 @@ fn forwarded_predicates_borrow_the_captured_list() {
 }
 
 #[test]
+fn a_second_read_does_not_clone_the_borrowed_row() {
+    let bin = build("spec/conformance/core-05/repeated-row-reads.cp");
+    for n in [1, 128, 1024] {
+        let expected = (n + n * (n + 1) / 2).to_string();
+        let (_, copied) = work(&bin, &format!("{n}\n"), &expected);
+        assert_eq!(copied, 0, "n={n}");
+    }
+}
+
+#[test]
 fn searches_between_row_replacements_borrow_the_row() {
     let bin = build("spec/conformance/core-05/indexed-row-between-writes.cp");
     for n in [256, 512, 1024] {

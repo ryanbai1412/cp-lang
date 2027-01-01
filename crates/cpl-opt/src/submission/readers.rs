@@ -1,4 +1,4 @@
-//! Prove that an immediately consumed view stays valid across a call.
+//! Prove that a view stays valid through its final read.
 use super::*;
 
 /// A reader can neither replace its caller's storage nor return a loan.
@@ -91,10 +91,63 @@ pub(super) fn consumes(e: &Expr<CTy>, slot: usize, readers: &[bool]) -> bool {
     false
 }
 
+/// Account for every use of a binding within consecutive read-only expressions.
+/// Only cross fresh bindings: even assigning an unrelated name can invalidate
+/// an aliased owner. Each caller chooses which projections it can substitute.
+pub(super) fn last_read(
+    rest: &[Stmt<CTy>],
+    uses: usize,
+    readers: &[bool],
+    accepts: impl Fn(&Place) -> bool,
+) -> Option<usize> {
+    let mut seen = 1; // the binding itself
+    for (i, stmt) in rest.iter().enumerate() {
+        let Stmt::Let(_, e) = stmt else { return None };
+        let before = seen;
+        if operands::read(e, operands::MAX_DEPTH) {
+            borrow::any_in(e, &mut |v| {
+                if matches!(&v.kind, EK::Copy(p) if accepts(p)) {
+                    seen += 1;
+                }
+                false
+            });
+        } else if let EK::Call(Target::Inst(j), args, _) = &e.kind {
+            if !readers[*j] || !args.iter().all(read_arg) {
+                return None;
+            }
+            seen += args
+                .iter()
+                .filter(|a| matches!(a, Arg::View(p) if accepts(p)))
+                .count();
+        } else {
+            return None;
+        }
+        if seen == before {
+            return None;
+        }
+        if seen == uses {
+            return Some(i);
+        }
+    }
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::tests::{e, func};
+
+    #[test]
+    fn a_second_read_may_take_a_key_but_cannot_move_the_owner() {
+        let row = Place::Local(0);
+        let read = |key| {
+            let args = vec![Arg::View(row.clone()), Arg::Value(e(key))];
+            Stmt::Let(1, e(EK::Call(Target::Inst(0), args, 0)))
+        };
+        let both = |key| last_read(&[read(EK::Int(0)), read(key)], 3, &[true], |p| *p == row);
+        assert_eq!(both(EK::Copy(Place::Local(2))), Some(1));
+        assert_eq!(both(EK::Move(Place::Local(2))), None);
+    }
 
     #[test]
     fn a_caller_needs_proof_for_every_callee() {

@@ -84,42 +84,10 @@ fn returned_access(f: &Func<CTy>, known: &BTreeMap<usize, Access>) -> Option<Acc
     known.get(j)?.at(args)
 }
 
-// Every mention must be a field read. Stop at the first potential write,
-// control transfer or escaping view, even if it doesn't name the record.
 fn last_read(rest: &[Stmt<CTy>], slot: usize, uses: usize, readers: &[bool]) -> Option<usize> {
-    let mut seen = 1;
-    for (i, stmt) in rest.iter().enumerate() {
-        let Stmt::Let(_, e) = stmt else { return None };
-        let field = |p: &Place| {
-            matches!(p, Place::Field(..)) && storage::field_base(p) == &Place::Local(slot)
-        };
-        let before = seen;
-        if operands::read(e, operands::MAX_DEPTH) {
-            borrow::any_in(e, &mut |v| {
-                if matches!(&v.kind, EK::Copy(p) if field(p)) {
-                    seen += 1;
-                }
-                false
-            });
-        } else if let EK::Call(Target::Inst(j), args, _) = &e.kind {
-            if !readers[*j] || !args.iter().all(|a| matches!(a, Arg::View(_))) {
-                return None;
-            }
-            seen += args
-                .iter()
-                .filter(|a| matches!(a, Arg::View(p) if field(p)))
-                .count();
-        } else {
-            return None;
-        }
-        if seen == before {
-            return None;
-        }
-        if seen == uses {
-            return Some(i);
-        }
-    }
-    None
+    readers::last_read(rest, uses, readers, |p| {
+        matches!(p, Place::Field(..)) && storage::field_base(p) == &Place::Local(slot)
+    })
 }
 
 pub(super) fn project(f: &mut Func<CTy>, known: &BTreeMap<usize, Access>, readers: &[bool]) {

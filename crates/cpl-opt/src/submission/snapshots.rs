@@ -149,12 +149,17 @@ fn borrow(f: &mut Func<CTy>, readers: &[bool], globals: &[GlobalRow], types: &Ty
         while let Some((stmt, rest)) = tail.split_first_mut() {
             tail = rest;
             if let Some((slot, EK::Copy(Place::Through(_)))) = binding(stmt) {
-                if !(types.plain)(&f.locals[slot])
-                    && uses[slot] == 2
-                    && tail
-                        .first_mut()
+                if (types.plain)(&f.locals[slot]) {
+                    continue;
+                }
+                let safe = if uses[slot] == 2 {
+                    tail.first_mut()
                         .is_some_and(|s| immediate_read(s, slot, readers))
-                {
+                } else {
+                    readers::last_read(tail, uses[slot], readers, |p| p.local() == Some(slot))
+                        .is_some()
+                };
+                if safe {
                     lent.insert(slot);
                 }
                 continue;
