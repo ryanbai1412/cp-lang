@@ -1748,6 +1748,7 @@ core-08/type-of-local-fn-takes-a-std-trait-impl.cp	36	2	36
 core-08/type-of-user-fn-item-is-selective-at-a-bound-test.cp	42	4	42
 core-08/type-param-default.cp	34	2	34
 core-08/unwritten-lambda-param-nothing-fixes-takes-int.cp	40	2	40
+core-08/window-default-plus-empty.cp	22	2	22
 core-09/acos-outside-domain-trap.cp	70	2	70
 core-09/asin-outside-domain-trap.cp	70	2	70
 core-09/assert-after-64k-of-output-prints-it-first.cp	61	2	61

@@ -9323,6 +9323,11 @@ core-08/unwritten-lambda-param-nothing-fixes-takes-int.cp	run	interp	pass
 core-08/walk-of-a-field-that-grows-is-e0319.cp	check	next	pass	E0319: `a` reaches itself through a trait's fn or a field walk with a type or closure that grows on every call: it needs a new copy at every level, without end
 core-08/where-bound-on-an-unknown-name-is-e0204.cp	check	next	pass	E0204: unknown type `nope`
 core-08/while-const.cp	check	next	pass	E0107: a `while` test runs every round, so it can't be `const`
+core-08/window-default-plus-empty.cp	check	next	pass
+core-08/window-default-plus-empty.cp	run	canonical	pass
+core-08/window-default-plus-empty.cp	run	cpp	pass
+core-08/window-default-plus-empty.cp	run	engine	pass
+core-08/window-default-plus-empty.cp	run	interp	pass
 core-09/acos-outside-domain-trap.cp	check	next	pass	
 core-09/acos-outside-domain-trap.cp	run	canonical	pass	
 core-09/acos-outside-domain-trap.cp	run	cpp	pass	
