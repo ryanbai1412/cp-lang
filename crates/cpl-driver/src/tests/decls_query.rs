@@ -34,6 +34,27 @@ fn a_body_edit_leaves_decls_equal() {
 }
 
 #[test]
+fn program_indexes_share_one_item_scan_and_follow_added_rows() {
+    use crate::front::answers::{MethodsOf, ProgramSignatureItems, RowOwnersOf};
+    use crate::front::queries::Scope;
+
+    let (db, root) = held(BASE);
+    let scope = Scope::Program(root.clone());
+    let indexes = || {
+        db.get::<MethodsOf>(&scope).unwrap();
+        db.get::<RowOwnersOf>(&scope).unwrap()
+    };
+    let before = indexes();
+    assert_eq!(db.computed()[ProgramSignatureItems::NAME], 1);
+    db.set::<Source>(root.clone(), format!("{BASE}fn h() -> Int = 1\n").into())
+        .unwrap();
+    assert!(indexes() != before);
+    assert_eq!(db.computed()[ProgramSignatureItems::NAME], 2);
+    db.set::<Source>(root, BASE.into()).unwrap();
+    assert!(indexes() == before);
+}
+
+#[test]
 fn slow_a_signature_edit_changes_decls() {
     for edit in [
         BASE.replace("fn f(x: Int) -> Int", "fn f(x: Int, z: Int) -> Int"),

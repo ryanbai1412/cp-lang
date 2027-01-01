@@ -28,7 +28,7 @@ impl Query for ImplsOf {
             return Ok(Shared(Arc::new(index)));
         };
         let mut index = Arc::unwrap_or_clone(db.get::<ImplsOf>(&Scope::Std)?.0);
-        let sigs = signatures(db, scope, own_items(db, scope)?)?;
+        let sigs = signatures(db, scope, db.get::<ProgramSignatureItems>(scope)?)?;
         let own: BTreeMap<_, _> = (sigs.iter().flat_map(|s| &s.impls))
             .filter(|(k, _)| !index.homes.contains_key(k))
             .map(|(k, im)| (*k, im))

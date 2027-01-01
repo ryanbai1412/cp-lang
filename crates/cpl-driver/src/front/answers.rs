@@ -60,16 +60,24 @@ fn own_item<Q: Query>(db: &Computing<Q>, scope: &Scope, item: &ItemId) -> Result
     Ok(!db.get::<ItemRowsOf>(scope)?.0.holds_rows_of(item, &std))
 }
 
-/// The items of program `scope` whose signatures are their own (`own_item`).
-fn own_items<Q: Query>(db: &Computing<Q>, scope: &Scope) -> Result<Vec<ItemId>, DbError> {
-    let rows = db.get::<ItemRowsOf>(scope)?.0;
-    let mut own = Vec::new();
-    for item in rows.items() {
-        if own_item(db, scope, item)? {
-            own.push(item.clone());
+/// The items whose signatures the program adds to or changes in std. All the
+/// scope's indexes share this scan, then read the signatures they need.
+pub(crate) struct ProgramSignatureItems;
+impl Query for ProgramSignatureItems {
+    type Key = Scope;
+    type Value = Vec<ItemId>;
+    const NAME: &'static str = "program_signature_items";
+    const STAGE: Topic = Topic::Decls;
+    fn compute(db: &Computing<Self>, scope: &Scope) -> Result<Self::Value, DbError> {
+        let rows = db.get::<ItemRowsOf>(scope)?.0;
+        let mut own = Vec::new();
+        for item in rows.items() {
+            if own_item(db, scope, item)? {
+                own.push(item.clone());
+            }
         }
+        Ok(own)
     }
-    Ok(own)
 }
 
 /// `row_owners(scope)`: the item that declares each fn, struct and trait row under `scope`, read
@@ -88,7 +96,10 @@ impl Query for RowOwnersOf {
             }
             Scope::Program(_) => {
                 let std = db.get::<RowOwnersOf>(&Scope::Std)?.0;
-                (RowOwners::clone(&std), own_items(db, scope)?)
+                (
+                    RowOwners::clone(&std),
+                    db.get::<ProgramSignatureItems>(scope)?,
+                )
             }
         };
         for item in &items {
@@ -284,7 +295,7 @@ impl Query for RolesOf {
             return Ok(Shared(Arc::new(table)));
         }
         let mut table = Arc::unwrap_or_clone(db.get::<RolesOf>(&Scope::Std)?.0);
-        for item in &own_items(db, scope)? {
+        for item in &db.get::<ProgramSignatureItems>(scope)? {
             let sig = db.get::<SignatureOf>(&(scope.clone(), item.clone()))?.0;
             for (f, _, facts) in &sig.fns {
                 table.add_fn(*f, facts);
@@ -311,7 +322,10 @@ impl Query for MarksOf {
             Scope::Std => (Default::default(), lib.items.clone()),
             Scope::Program(_) => {
                 let std = db.get::<MarksOf>(&Scope::Std)?.0;
-                (Arc::unwrap_or_clone(std), own_items(db, scope)?)
+                (
+                    Arc::unwrap_or_clone(std),
+                    db.get::<ProgramSignatureItems>(scope)?,
+                )
             }
         };
         let sigs = signatures(db, scope, items)?;
@@ -369,7 +383,10 @@ impl Query for MethodsOf {
             Scope::Std => (Default::default(), lib.items.clone()),
             Scope::Program(_) => {
                 let std = db.get::<MethodsOf>(&Scope::Std)?.0;
-                (Arc::unwrap_or_clone(std), own_items(db, scope)?)
+                (
+                    Arc::unwrap_or_clone(std),
+                    db.get::<ProgramSignatureItems>(scope)?,
+                )
             }
         };
         let sigs = signatures(db, scope, items)?;
