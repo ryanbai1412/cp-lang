@@ -13,8 +13,8 @@ fn the_glue_is_the_runtimes() {
     }
 }
 
-/// No GLUE line computes a value: the `cpl_` names it uses are GLUE's own (and the
-/// trap table `cpl_fail` reads), never a value helper's, an op row's or a CP value type's, so its
+/// No GLUE line computes a value: the `cpl_` names it uses are GLUE's own,
+/// never a value helper's, an op row's or a CP value type's, so its
 /// arithmetic and container calls are on its own state; and each name it defines is on the
 /// frozen `GLUE` list (decision 715's GLUE ruling).
 #[test]
@@ -65,15 +65,13 @@ fn no_glue_line_computes_a_value() {
             "{g} is on the GLUE list but the value runtime defines it"
         );
     }
-    let table: String = ops::cpp_trap_pieces().into_iter().map(|(_, t)| t).collect();
-    let table = names(&table);
     // The input state (`ops::CPP_INPUT`), which GLUE's fill and argument line set up.
     let state = names(ops::CPP_INPUT);
     for text in glue_text() {
         for (k, line) in text.lines().enumerate() {
             for n in names(line) {
                 assert!(
-                    GLUE.contains(&n.as_str()) || table.contains(&n) || state.contains(&n),
+                    GLUE.contains(&n.as_str()) || state.contains(&n),
                     "GLUE line {k} names {n}, not GLUE's: {line}"
                 );
             }

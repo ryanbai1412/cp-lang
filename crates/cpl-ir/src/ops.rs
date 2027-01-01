@@ -11,7 +11,7 @@ use crate::run::Written;
 
 use cpl_ops::rules;
 pub use cpl_ops::{
-    abs, after_token, char_of, cpp_runtime_pieces, cpp_trap_pieces, f64_bits, i128_of, i128_of_u64,
+    abs, after_token, char_of, cpp_runtime_pieces, cpp_trap, f64_bits, i128_of, i128_of_u64,
     i128_token, int, int_of_i128, int_of_u64, int_token, neg, out_len, skip_blank, skip_space,
     skip_word, stack_enter, storage_size, u64_of_i128, u64_token, value, wabs, wide, wneg, word,
     Fault, FAULTS, INTERNAL,
@@ -786,11 +786,10 @@ pub fn cpp_text(op: Intr, first: Operand) -> String {
             "strtod(std::string((const char*)($0).data(), (size_t)($1)).c_str(), nullptr)".into()
         }
         I::Flush => "(cpl_capture || fflush(stdout), cpl_unit{})".into(),
-        I::SwapInput => concat!(
-            "[] { if (!cpl_in->peer) cpl_fail(CPL_NO_PEER); ",
-            "cpl_in = cpl_in->peer; return cpl_unit{}; }()"
-        )
-        .into(),
+        I::SwapInput => format!(
+            "[] {{ if (!cpl_in->peer) {}; cpl_in = cpl_in->peer; return cpl_unit{{}}; }}()",
+            cpp_trap(Fault::NoPeer)
+        ),
         // `cpp` and `cpp_wide` spell the rest, for operands of every kind they take.
         _ => "/* not an operation */".into(),
     }

@@ -121,20 +121,18 @@ mod tests {
             print(&c, Style::Readable, &Spelling::default(), &mut 0)
         };
         let none = run("int main() { return 0; }");
-        let fail = run("int main() { cpl_fail(CPL_OVERFLOW); }");
+        let fail = run("int main() { cpl_add(1, 2); }");
         assert!(!none.contains("cpl_add") && !none.contains("cpl_trap"));
         let power = run("int main() { return cpl_pow(2, 3); }");
-        assert!(power.contains("CPL_NEGATIVE_POWER") && power.contains("cpl_mul"));
+        assert!(
+            power.contains(cpl_ir::ops::Fault::NegativePower.message())
+                && power.contains("cpl_mul")
+        );
         assert!(!power.contains("cpl_k_"));
-        for n in [
-            "cpl_trap",
-            "integer overflow",
-            "cpl_tflush",
-            "CPL_OVERFLOW[]",
-        ] {
+        for n in ["cpl_trap", "integer overflow", "cpl_tflush", "cpl_overflow"] {
             assert!(fail.contains(n), "{n}");
         }
-        assert!(!fail.contains("CPL_NEGATIVE_POWER") && !fail.contains("cpl_add"));
+        assert!(!fail.contains("cpl_pow"));
         assert!(!fail.contains(cpl_ir::ops::Fault::NegativePower.message()));
         let quoted = run("int main() { puts(\"cpl_trap\"); }");
         assert!(

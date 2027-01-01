@@ -199,18 +199,11 @@ static int cpl_at = 0; static std::string* cpl_capture = nullptr;
     ),
 ];
 
-/// GLUE: a fault's trap, the stack's count and its guard, after the trap table
-/// `ops::cpp_trap_pieces` writes.
 /// `cpl_segv` runs uninstrumented: ASan would warn that its `_exit` leaves from the signal stack.
 /// `cpl_sp` is the stack words the calls running take (`run::Stack`); a `cpl_frame` gives its
 /// call's words back as it leaves. The alternate signal stack and ASan hook belong to
 /// the POSIX stack guard. MinGW has neither sigaltstack nor sigaction.
 const STACK: Rows = &[
-    (
-        &["cpl_fail"],
-        r##"CPL_NORETURN static void cpl_fail(const char* const* fault) { cpl_trap(fault[0], fault[1]); }
-"##,
-    ),
     (
         &["cpl_sp"],
         r##"static uint64_t cpl_sp = 0;
@@ -315,7 +308,6 @@ pub(crate) fn pieces(limits: &Limits, trace: bool) -> Vec<Piece> {
     out.extend(rows(if trace { TRACE } else { NO_TRACE }));
     out.extend(rows(TRAP));
     out.extend(memory(limits));
-    out.extend(named(ops::cpp_trap_pieces()));
     out.push(Piece::new(
         &["cpl_rand_state", "cpl_rand_word"],
         ops::cpp_rand(),

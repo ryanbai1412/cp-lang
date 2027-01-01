@@ -666,7 +666,6 @@ pub const GLUE: &[&str] = &[
     "cpl_tflush",
     "CPL_NORETURN",
     "cpl_trap",
-    "cpl_fail",
     "cpl_segv",
     "cpl_altstack",
     "__asan_default_options",

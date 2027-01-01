@@ -214,30 +214,8 @@ pub fn wide(op: Intr, a: i128, b: i128) -> Result<i128, Fault> {
     }
 }
 
-/// Each helper names its own faults, so only those code/message pairs travel with it.
-pub fn cpp_trap_pieces() -> Vec<(String, String)> {
-    FAULTS
-        .into_iter()
-        .map(|f| {
-            let name = format!("CPL_{}", cpp_name(f));
-            let row = format!(
-                "static const char* const {name}[] = {{{:?}, {:?}}};\n",
-                f.code(),
-                f.message()
-            );
-            (name, row)
-        })
-        .collect()
-}
-
-/// `Fault::DivisionByZero` is `DIVISION_BY_ZERO` in the C++.
-pub fn cpp_name(f: Fault) -> String {
-    let mut out = String::new();
-    for (i, c) in format!("{f:?}").chars().enumerate() {
-        if c.is_ascii_uppercase() && i > 0 {
-            out.push('_');
-        }
-        out.push(c.to_ascii_uppercase());
-    }
-    out
+/// Inline a guard's diagnostic at its failure site. The code and message
+/// come from the same fault as in the interpreter.
+pub fn cpp_trap(fault: Fault) -> String {
+    format!("cpl_trap({:?}, {:?})", fault.code(), fault.message())
 }

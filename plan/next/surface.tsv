@@ -987,8 +987,7 @@ crates/cpl-ops/src/intrinsic.rs	fn entry_sig
 crates/cpl-ops/src/lib.rs	const FAULTS
 crates/cpl-ops/src/lib.rs	const INTERNAL
 crates/cpl-ops/src/lib.rs	enum Fault
-crates/cpl-ops/src/lib.rs	fn cpp_name
-crates/cpl-ops/src/lib.rs	fn cpp_trap_pieces
+crates/cpl-ops/src/lib.rs	fn cpp_trap
 crates/cpl-ops/src/lib.rs	fn int
 crates/cpl-ops/src/lib.rs	fn value
 crates/cpl-ops/src/lib.rs	fn wide

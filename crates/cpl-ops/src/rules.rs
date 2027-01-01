@@ -2,7 +2,7 @@
 //! condition and the fault or value it returns) are written once, in Rust that the C++ emitter prints
 //! as C++. Its kernel, what it computes once the guards pass, is written once per language,
 //! side by side, and `cpp::tests::runtime_agrees_with_ops` runs the two against each other.
-use super::{cpp_name, value, Fault};
+use super::{cpp_trap, value, Fault};
 use std::fmt::Write;
 
 /// `Int`'s largest value, as a `U64`.
@@ -21,7 +21,7 @@ type Tok<'a> = &'a str;
 type Bytes<'a> = &'a [u8];
 
 macro_rules! kernels {
-    ($( $name:ident($($p:ident: $t:ident),*) -> $r:ident $body:block $cpp:literal )*) => {
+    ($( $name:ident($($p:ident: $t:ident),*) -> $r:ident $body:block $cpp:expr )*) => {
         mod kernel {
             use super::*;
             $( #[inline(always)] pub(super) fn $name($($p: $t),*) -> Result<$r, Fault> $body )*
@@ -47,7 +47,7 @@ macro_rules! guard {
         "return 0"
     };
     (cpp, $fault:ident) => {
-        format!("cpl_fail(CPL_{})", cpp_name(Fault::$fault))
+        cpp_trap(Fault::$fault)
     };
 }
 
@@ -66,7 +66,7 @@ macro_rules! rows {
             $( {
                 let mut body = String::new();
                 $( let _ = write!(body, "if ({}) {}; ", stringify!($c), guard!(cpp, $f)); )*
-                body.push_str(cpp_kernel!($k($($p: $t),*) -> $r));
+                let _ = body.write_str(cpp_kernel!($k($($p: $t),*) -> $r).as_ref());
                 cpp_fn(s, stringify!($name), &[$((stringify!($p), stringify!($t))),*], stringify!($r), &body);
             } )*
         }
@@ -75,19 +75,19 @@ macro_rules! rows {
 
 kernels! {
     add(a: i64, b: i64) -> i64 { value(a.checked_add(b)) }
-        "int64_t r; if (__builtin_add_overflow(a, b, &r) || r == INT64_MIN) cpl_fail(CPL_OVERFLOW); return r;"
+        "int64_t r; if (__builtin_add_overflow(a, b, &r) || r == INT64_MIN) cpl_overflow(); return r;"
     sub(a: i64, b: i64) -> i64 { value(a.checked_sub(b)) }
-        "int64_t r; if (__builtin_sub_overflow(a, b, &r) || r == INT64_MIN) cpl_fail(CPL_OVERFLOW); return r;"
+        "int64_t r; if (__builtin_sub_overflow(a, b, &r) || r == INT64_MIN) cpl_overflow(); return r;"
     mul(a: i64, b: i64) -> i64 { value(a.checked_mul(b)) }
-        "int64_t r; if (__builtin_mul_overflow(a, b, &r) || r == INT64_MIN) cpl_fail(CPL_OVERFLOW); return r;"
+        "int64_t r; if (__builtin_mul_overflow(a, b, &r) || r == INT64_MIN) cpl_overflow(); return r;"
     neg(a: i64) -> i64 { value(a.checked_neg()) }
-        "if (a == INT64_MIN) cpl_fail(CPL_OVERFLOW); return -a;"
+        "if (a == INT64_MIN) cpl_overflow(); return -a;"
     abs(a: i64) -> i64 { value(a.checked_abs()) }
-        "if (a == INT64_MIN) cpl_fail(CPL_OVERFLOW); return a < 0 ? -a : a;"
+        "if (a == INT64_MIN) cpl_overflow(); return a < 0 ? -a : a;"
     div(a: i64, b: i64) -> i64 { value(a.checked_div_euclid(b)) }
-        "if (a == INT64_MIN && b == -1) cpl_fail(CPL_OVERFLOW); int64_t q = a / b, r = a % b; if (r < 0) q += b > 0 ? -1 : 1; return q;"
+        "if (a == INT64_MIN && b == -1) cpl_overflow(); int64_t q = a / b, r = a % b; if (r < 0) q += b > 0 ? -1 : 1; return q;"
     rem(a: i64, b: i64) -> i64 { value(a.checked_rem_euclid(b)) }
-        "if (a == INT64_MIN && b == -1) cpl_fail(CPL_OVERFLOW); int64_t r = a % b; if (r < 0) r += b > 0 ? b : -b; return r;"
+        "if (a == INT64_MIN && b == -1) cpl_overflow(); int64_t r = a % b; if (r < 0) r += b > 0 ? b : -b; return r;"
     pow(a: i64, b: i64) -> i64 {
         // Past `u32` only 0, 1 and -1 have a power that is a value.
         value(match u32::try_from(b) {
@@ -102,12 +102,12 @@ kernels! {
         "int64_t r = 1; for (; b > 0; b >>= 1) { if (b & 1) r = cpl_mul(r, a); if (b > 1) a = cpl_mul(a, a); } return r;"
     // `a << b` is `a * 2^b` (R01.5.2): it overflows when shifting back loses a bit.
     shl(a: i64, b: i64) -> i64 { let r = ((a as u64) << b) as i64; value(Some(r).filter(|r| r >> b == a)) }
-        "int64_t r = (int64_t)((uint64_t)a << b); if ((r >> b) != a || r == INT64_MIN) cpl_fail(CPL_OVERFLOW); return r;"
+        "int64_t r = (int64_t)((uint64_t)a << b); if ((r >> b) != a || r == INT64_MIN) cpl_overflow(); return r;"
     shr(a: i64, b: i64) -> i64 { Ok(a >> b) } "return a >> b;"
     band(a: i64, b: i64) -> i64 { value(Some(a & b)) }
-        "int64_t r = a & b; if (r == INT64_MIN) cpl_fail(CPL_OVERFLOW); return r;"
+        "int64_t r = a & b; if (r == INT64_MIN) cpl_overflow(); return r;"
     bxor(a: i64, b: i64) -> i64 { value(Some(a ^ b)) }
-        "int64_t r = a ^ b; if (r == INT64_MIN) cpl_fail(CPL_OVERFLOW); return r;"
+        "int64_t r = a ^ b; if (r == INT64_MIN) cpl_overflow(); return r;"
     udiv(a: u64, b: u64) -> u64 { Ok(a / b) } "return a / b;"
     urem(a: u64, b: u64) -> u64 { Ok(a % b) } "return a % b;"
     upow(a: u64, b: i64) -> u64 {
@@ -158,11 +158,11 @@ kernels! {
     trunc(a: f64) -> f64 { Ok(a.trunc()) } "return __builtin_trunc(a);"
     whole(y: f64) -> i64 { Ok(y as i64) } "return (int64_t)y;"
     wadd(a: i128, b: i128) -> i128 { a.checked_add(b).ok_or(Fault::Overflow) }
-        "__int128 r; if (__builtin_add_overflow(a, b, &r)) cpl_fail(CPL_OVERFLOW); return r;"
+        "__int128 r; if (__builtin_add_overflow(a, b, &r)) cpl_overflow(); return r;"
     wsub(a: i128, b: i128) -> i128 { a.checked_sub(b).ok_or(Fault::Overflow) }
-        "__int128 r; if (__builtin_sub_overflow(a, b, &r)) cpl_fail(CPL_OVERFLOW); return r;"
+        "__int128 r; if (__builtin_sub_overflow(a, b, &r)) cpl_overflow(); return r;"
     wmul(a: i128, b: i128) -> i128 { a.checked_mul(b).ok_or(Fault::Overflow) }
-        "__int128 r; if (__builtin_mul_overflow(a, b, &r)) cpl_fail(CPL_OVERFLOW); return r;"
+        "__int128 r; if (__builtin_mul_overflow(a, b, &r)) cpl_overflow(); return r;"
     wpow(a: i128, b: i128) -> i128 {
         // Past `u32` only 0, 1 and -1 have a power that is a value.
         match u32::try_from(b) {
@@ -177,18 +177,18 @@ kernels! {
     }
         "__int128 r = 1; for (; b > 0; b >>= 1) { if (b & 1) r = cpl_wmul(r, a); if (b > 1) a = cpl_wmul(a, a); } return r;"
     wneg(a: i128) -> i128 { a.checked_neg().ok_or(Fault::Overflow) }
-        "if (a == I128_MIN) cpl_fail(CPL_OVERFLOW); return -a;"
+        "if (a == I128_MIN) cpl_overflow(); return -a;"
     wabs(a: i128) -> i128 { a.checked_abs().ok_or(Fault::Overflow) }
-        "if (a == I128_MIN) cpl_fail(CPL_OVERFLOW); return a < 0 ? -a : a;"
+        "if (a == I128_MIN) cpl_overflow(); return a < 0 ? -a : a;"
     wdiv(a: i128, b: i128) -> i128 { a.checked_div_euclid(b).ok_or(Fault::Overflow) }
-        "if (a == I128_MIN && b == -1) cpl_fail(CPL_OVERFLOW); __int128 q = a / b, r = a % b; if (r < 0) q += b > 0 ? -1 : 1; return q;"
+        "if (a == I128_MIN && b == -1) cpl_overflow(); __int128 q = a / b, r = a % b; if (r < 0) q += b > 0 ? -1 : 1; return q;"
     // `MIN % -1` is 0 (R01.5.2), though C++'s `%` of it is undefined.
     // For a negative remainder, subtract a negative divisor directly:
     // the corrected remainder fits even when negating the divisor would overflow.
     wrem(a: i128, b: i128) -> i128 { Ok(if b == -1 { 0 } else { a.rem_euclid(b) }) }
         "if (b == -1) return 0; __int128 r = a % b; if (r < 0) return b > 0 ? r + b : r - b; return r;"
     wshl(a: i128, b: i64) -> i128 { let r = ((a as u128) << b) as i128; Some(r).filter(|r| r >> b == a).ok_or(Fault::Overflow) }
-        "__int128 r = (__int128)((unsigned __int128)a << b); if ((r >> b) != a) cpl_fail(CPL_OVERFLOW); return r;"
+        "__int128 r = (__int128)((unsigned __int128)a << b); if ((r >> b) != a) cpl_overflow(); return r;"
     wshr(a: i128, b: i64) -> i128 { Ok(a >> b) } "return a >> b;"
     wband(a: i128, b: i128) -> i128 { Ok(a & b) } "return a & b;"
     wbor(a: i128, b: i128) -> i128 { Ok(a | b) } "return a | b;"
@@ -205,16 +205,16 @@ kernels! {
             None => Err(Fault::BadIntToken),
         }
     }
-        "size_t i = !t.empty() && (t[0] == '-' || t[0] == '+'); \
-         if (i == t.size()) cpl_fail(CPL_BAD_INT_TOKEN); \
+        format!("size_t i = !t.empty() && (t[0] == '-' || t[0] == '+'); \
+         if (i == t.size()) cpl_bad_integer(); \
          uint64_t v = 0; bool past = false; \
-         for (; i < t.size(); i++) { \
-         if (t[i] < '0' || t[i] > '9') cpl_fail(CPL_BAD_INT_TOKEN); \
+         for (; i < t.size(); i++) {{ \
+         if (t[i] < '0' || t[i] > '9') cpl_bad_integer(); \
          uint64_t d = (uint64_t)(t[i] - '0'); \
          if (past) continue; \
-         if (v > (INT_LAST - d) / 10) past = true; else v = v * 10 + d; } \
-         if (past) cpl_trap(CPL_INT_PAST_INT[0], (\"`\" + t + \"` does not fit in an `Int`\").c_str()); \
-         return t[0] == '-' ? -(int64_t)v : (int64_t)v;"
+         if (v > (INT_LAST - d) / 10) past = true; else v = v * 10 + d; }} \
+         if (past) cpl_trap({:?}, (\"`\" + t + \"` does not fit in an `Int`\").c_str()); \
+         return t[0] == '-' ? -(int64_t)v : (int64_t)v;", Fault::IntPastInt.code())
     u64_token(t: Tok) -> u64 {
         let digits = t.strip_prefix('+').unwrap_or(t);
         if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
@@ -222,16 +222,16 @@ kernels! {
         }
         digits.parse::<u64>().map_err(|_| Fault::IntPastU64)
     }
-        "size_t i = !t.empty() && t[0] == '+'; \
-         if (i == t.size()) cpl_fail(CPL_BAD_INT_TOKEN); \
+        format!("size_t i = !t.empty() && t[0] == '+'; \
+         if (i == t.size()) cpl_bad_integer(); \
          uint64_t v = 0; bool past = false; \
-         for (; i < t.size(); i++) { \
-         if (t[i] < '0' || t[i] > '9') cpl_fail(CPL_BAD_INT_TOKEN); \
+         for (; i < t.size(); i++) {{ \
+         if (t[i] < '0' || t[i] > '9') cpl_bad_integer(); \
          uint64_t d = (uint64_t)(t[i] - '0'); \
          if (past) continue; \
-         if (v > (UINT64_MAX - d) / 10) past = true; else v = v * 10 + d; } \
-         if (past) cpl_trap(CPL_INT_PAST_U64[0], (\"`\" + t + \"` does not fit in a `U64`\").c_str()); \
-         return v;"
+         if (v > (UINT64_MAX - d) / 10) past = true; else v = v * 10 + d; }} \
+         if (past) cpl_trap({:?}, (\"`\" + t + \"` does not fit in a `U64`\").c_str()); \
+         return v;", Fault::IntPastU64.code())
     i128_token(t: Tok) -> i128 {
         let digits = t.strip_prefix(['+', '-']).unwrap_or(t);
         if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
@@ -239,19 +239,19 @@ kernels! {
         }
         t.parse::<i128>().map_err(|_| Fault::IntPastI128)
     }
-        "size_t i = !t.empty() && (t[0] == '-' || t[0] == '+'); \
+        format!("size_t i = !t.empty() && (t[0] == '-' || t[0] == '+'); \
          bool neg = !t.empty() && t[0] == '-'; \
-         if (i == t.size()) cpl_fail(CPL_BAD_INT_TOKEN); \
+         if (i == t.size()) cpl_bad_integer(); \
          const __int128 least = ((__int128)1 << 126) * -2; \
          __int128 v = 0; bool past = false; \
-         for (; i < t.size(); i++) { \
-         if (t[i] < '0' || t[i] > '9') cpl_fail(CPL_BAD_INT_TOKEN); \
+         for (; i < t.size(); i++) {{ \
+         if (t[i] < '0' || t[i] > '9') cpl_bad_integer(); \
          int d = t[i] - '0'; \
          if (past) continue; \
-         if (v < (least + d) / 10) past = true; else v = v * 10 - d; } \
+         if (v < (least + d) / 10) past = true; else v = v * 10 - d; }} \
          if (!neg && v == least) past = true; \
-         if (past) cpl_trap(CPL_INT_PAST_I128[0], (\"`\" + t + \"` does not fit in an `I128`\").c_str()); \
-         return neg ? v : -v;"
+         if (past) cpl_trap({:?}, (\"`\" + t + \"` does not fit in an `I128`\").c_str()); \
+         return neg ? v : -v;", Fault::IntPastI128.code())
     stack_words(at: u64, cost: u64, room: u64) -> u64 { let _ = room; Ok(at + cost) }
         "(void)room; return at + cost;"
     f64_bits(x: f64) -> u64 { Ok(x.to_bits()) }
@@ -484,6 +484,14 @@ pub fn cpp_pieces() -> Vec<(String, String)> {
     let mut s: Vec<(String, String)> = (consts.into_iter())
         .map(|(n, t)| (n.to_string(), t + "\n"))
         .collect();
+    // Several kernels report these faults, sometimes twice in one loop.
+    for (name, fault) in [
+        ("cpl_overflow", Fault::Overflow),
+        ("cpl_bad_integer", Fault::BadIntToken),
+    ] {
+        let trap = cpp_trap(fault);
+        s.push((name.into(), format!("static void {name}() {{ {trap}; }}\n")));
+    }
     rows_cpp(&mut s);
     s
 }
