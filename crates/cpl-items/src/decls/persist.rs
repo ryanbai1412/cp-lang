@@ -292,6 +292,7 @@ persist!(FnFacts {
     input,
     test,
     interactor,
+    checker,
     index,
     fresh_slots,
     ret_hole,

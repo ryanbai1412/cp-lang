@@ -48,6 +48,7 @@ pub struct FnFacts {
     pub input: bool,
     pub test: Option<SourceId>,
     pub interactor: Option<SourceId>,
+    pub checker: Option<SourceId>,
     pub index: bool,
     pub fresh_slots: Option<Vec<usize>>,
     pub ret_hole: bool,
@@ -260,6 +261,7 @@ fn fn_facts(d: &Decls, f: FnId) -> FnFacts {
         input: d.input_fns.contains(&f),
         test: at(&d.test_fns),
         interactor: at(&d.interactor_fns),
+        checker: at(&d.checker_fns),
         index: d.index_fns.contains(&f),
         fresh_slots: (d.fresh_slots.iter())
             .find(|(g, _)| *g == f)
@@ -298,6 +300,25 @@ impl Show for ItemRows {
 }
 
 impl Decls {
+    /// Index each tool entry by its declaration site, both on collection and cache reload.
+    pub(super) fn register_tools(
+        &mut self,
+        id: FnId,
+        test: Option<&SourceId>,
+        interactor: Option<&SourceId>,
+        checker: Option<&SourceId>,
+    ) {
+        for (site, entries) in [
+            (test, &mut self.test_fns),
+            (interactor, &mut self.interactor_fns),
+            (checker, &mut self.checker_fns),
+        ] {
+            if let Some(at) = site {
+                entries.push((id, at.clone()));
+            }
+        }
+    }
+
     /// Each item's type, `use` and decorator names in item order, whatever order collected them.
     pub(crate) fn sort_names(&mut self) {
         self.item_type_names.sort_by(|a, b| a.1.cmp(&b.1));

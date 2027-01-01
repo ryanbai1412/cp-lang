@@ -35,6 +35,7 @@ pub fn report(args: &Args, snapshot: &Snapshot) -> Report {
         }
         Command::Build => build::report(args, snapshot),
         Command::Run => run::report(args, snapshot),
+        Command::Judge => run::judge(args, snapshot),
         Command::Fmt => fmt::report(args, snapshot),
         Command::Doc => doc::report(args, snapshot),
         Command::Help => help::report(args),

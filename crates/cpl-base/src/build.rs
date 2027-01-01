@@ -174,4 +174,6 @@ pub enum Entry {
     /// The `@interactor` fn of this name, after the file's `const` and `impl` lines, handed the
     /// solution it talks to (R06.4.3).
     Interactor(String),
+    /// The checker, reading the test and a separate stream of candidate output.
+    Checker(String),
 }

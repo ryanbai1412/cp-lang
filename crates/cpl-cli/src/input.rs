@@ -10,7 +10,12 @@ use std::sync::Arc;
 /// and std's answers loaded from the cache if it holds them.
 pub fn read(args: &mut Args, stdin: &mut dyn Read) -> (Workspace, crate::cache::Cache) {
     let mut paths = Vec::new();
-    for p in &args.paths {
+    let sources_to_read = if args.command == Command::Judge {
+        &args.paths[..1]
+    } else {
+        &args.paths
+    };
+    for p in sources_to_read {
         match args.command {
             Command::Fmt | Command::Migrate if Path::new(p).is_dir() => {
                 sources(Path::new(p), &mut paths)
@@ -33,7 +38,14 @@ pub fn read(args: &mut Args, stdin: &mut dyn Read) -> (Workspace, crate::cache::
             *read = Err("output would overwrite the source".into());
         }
     }
-    if args.command == Command::Run {
+    if args.command == Command::Judge {
+        let path = &args.paths[2];
+        match bytes(path, stdin) {
+            Ok(data) => args.candidate = data.into_boxed_slice(),
+            Err(why) => args.files.push((path.clone(), Err(why))),
+        }
+    }
+    if matches!(args.command, Command::Run | Command::Judge) {
         let input = match &args.input {
             Some(p) => bytes(p, stdin).map_err(|why| (p.clone(), why)),
             None => bytes("-", stdin).map_err(|why| ("stdin".to_string(), why)),
@@ -50,6 +62,7 @@ pub fn read(args: &mut Args, stdin: &mut dyn Read) -> (Workspace, crate::cache::
         | Command::Fix
         | Command::Migrate
         | Command::Build
+        | Command::Judge
         | Command::Run => crate::cache::Cache::load(&ws),
         Command::Fmt | Command::Doc | Command::Help | Command::Version => {
             crate::cache::Cache::none()

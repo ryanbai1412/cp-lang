@@ -223,12 +223,12 @@ impl Decls {
             self.op_fns.extend(x.ops.iter().map(|o| (*o, k)));
             set(x.pattern, &mut self.pattern_fns);
             set(x.input, &mut self.input_fns);
-            if let Some(at) = &x.test {
-                self.test_fns.push((k, at.clone()));
-            }
-            if let Some(at) = &x.interactor {
-                self.interactor_fns.push((k, at.clone()));
-            }
+            self.register_tools(
+                k,
+                x.test.as_ref(),
+                x.interactor.as_ref(),
+                x.checker.as_ref(),
+            );
             set(x.index, &mut self.index_fns);
             if let Some(s) = &x.fresh_slots {
                 self.fresh_slots.push((k, s.clone()));

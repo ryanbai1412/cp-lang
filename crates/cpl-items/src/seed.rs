@@ -13,6 +13,7 @@ pub struct Seed {
     pub clashes: Vec<(SourceId, String)>,
     pub test_fns: Vec<(FnId, SourceId)>,
     pub interactor_fns: Vec<(FnId, SourceId)>,
+    pub checker_fns: Vec<(FnId, SourceId)>,
     pub statements: Vec<ItemId>,
     pub structs: Vec<(StructId, bool)>,
 }
@@ -25,6 +26,7 @@ impl Decls {
             clashes: self.const_clashes(consts),
             test_fns: self.test_fns.clone(),
             interactor_fns: self.interactor_fns.clone(),
+            checker_fns: self.checker_fns.clone(),
             statements: self.statements.clone(),
             structs: (self.structs.ids())
                 .map(|s| (s, self.seen(self.structs[s].module)))

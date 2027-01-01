@@ -9,6 +9,48 @@ use cpl_api::{
 use cpl_json::{obj, Value};
 use std::time::Instant;
 
+pub(crate) fn judge(args: &Args, snapshot: &Snapshot) -> Report {
+    let path = &args.files[0].0;
+    let (exit, reason, diagnostic) =
+        if let Some((p, Err(why))) = args.files.iter().find(|(_, r)| r.is_err()) {
+            (Exit::Errors, unread(p, why), Value::Null)
+        } else {
+            let id = FileId::new(path);
+            let file = snapshot.file(&id).expect("read source");
+            match crate::now(file.judge(args.stdin.clone(), args.candidate.to_vec())) {
+                Ok(None) => (Exit::Ok, String::new(), Value::Null),
+                Ok(Some(d)) => (
+                    Exit::ProgramFailed,
+                    render_diagnostics(std::slice::from_ref(&d), path, file.text()),
+                    place(&file, &d),
+                ),
+                Err(ds) => (
+                    crate::report::compile_exit(&ds),
+                    render_diagnostics(&ds, path, file.text()),
+                    ds.first().map_or(Value::Null, |d| place(&file, d)),
+                ),
+            }
+        };
+    let accepted = exit == Exit::Ok;
+    let json = obj([
+        ("accepted", accepted.into()),
+        (
+            "reason",
+            if accepted {
+                Value::Null
+            } else {
+                reason.clone().into()
+            },
+        ),
+        ("diagnostic", diagnostic),
+    ]);
+    let mut report = Report::new(json, exit);
+    if !accepted {
+        report.stderr = format!("{}\n", reason.trim_end()).into_bytes();
+    }
+    report
+}
+
 pub(crate) fn report(args: &Args, snapshot: &Snapshot) -> Report {
     if args.files.iter().any(|(_, read)| read.is_err()) {
         let mut panel = String::new();

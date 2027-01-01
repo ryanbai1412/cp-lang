@@ -53,6 +53,13 @@ pub(crate) const COMMANDS: &[Info] = &[
                not build yet.",
     },
     Info {
+        name: "judge",
+        usage: "cpl judge [--json] FILE INPUT OUTPUT",
+        summary: "run a file's @check on candidate output",
+        json: Some("--json"),
+        help: "The checker reads INPUT with read and OUTPUT with read_output. Exits 0 for acceptance, 3 for rejection.",
+    },
+    Info {
         name: "build",
         usage: "cpl build [--judge NAME] [--checks none|traps|all] [--json] [-o PATH|-] FILE",
         summary: "write the judge's C++ file",

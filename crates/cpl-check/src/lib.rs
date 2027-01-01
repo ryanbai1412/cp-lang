@@ -909,6 +909,11 @@ impl<'a> Checker<'a> {
         self.tool_fn(Decorator::Interactor, id, at);
     }
 
+    /// A checker build calls this fn once per test (R06.4.3).
+    pub fn checker_fn(&mut self, id: FnId, at: SourceId) {
+        self.tool_fn(Decorator::Check, id, at);
+    }
+
     fn tool_fn(&mut self, tool: Decorator, id: FnId, at: SourceId) {
         let cx = &mut self.cx;
         let items = cx.items;
@@ -1020,14 +1025,16 @@ impl<'a> Checker<'a> {
             cx.b.item = off.clone();
             let span = cx.at(s);
             // A test ignores the divider: what is below it runs once, with the rest (R06.4.17).
-            // The judge's side runs once per case in cpl (R06.4.3); cpl-driver does not build that.
+            // A checker runs inside the case loop. An interactor still needs a per-case peer.
             if let (Some(Decorator::Interactor), Some(_)) =
                 (root.as_ref().map(|r| r.tool), &counted)
             {
                 let name = Decorator::Multitest.name().to_string();
                 cx.err(span, Unbuilt::Decorator { name });
             }
-            if let (None, Some(m), None) = (&cases, &counted, &root) {
+            if let (None, Some(m), None | Some(Decorator::Check)) =
+                (&cases, &counted, root.as_ref().map(|r| r.tool))
+            {
                 case_doms = cx.b.env.block_doms.len();
                 main_out.push(TStmt::Item(off.clone()));
                 let reads = case_count(m).unwrap_or_else(|| {
@@ -1057,10 +1064,10 @@ impl<'a> Checker<'a> {
             if hoisted.is_some() {
                 continue;
             }
-            // A test runs the file's declarations, an interactor its `const` and `impl` lines, and
+            // A test runs the file's declarations, a judge its `const` and `impl` lines, and
             // neither any other line (R06.4.17, R06.4.3).
             let runs = |r: &entry::Rooted| match r.tool {
-                Decorator::Interactor => s.judge_runs(),
+                Decorator::Interactor | Decorator::Check => s.judge_runs(),
                 _ => s.declares(),
             };
             if root.as_ref().is_some_and(|r| !runs(r)) {
@@ -1131,7 +1138,8 @@ impl<'a> Checker<'a> {
             }
         }
         if let Some(r) = &root {
-            entry::call_root(&mut cx, r, &mut main_out);
+            let into = cases.as_mut().map_or(&mut main_out, |(_, body)| body);
+            entry::call_root(&mut cx, r, into);
         }
         cx.close_body();
         if let Some((count, body)) = cases {

@@ -77,7 +77,7 @@ fn help_lists_every_command_with_the_spec_keys_rcli_2() {
         .collect();
     assert_eq!(
         names,
-        ["check", "lint", "fix", "migrate", "run", "build", "fmt", "doc", "lsp"]
+        ["check", "lint", "fix", "migrate", "run", "judge", "build", "fmt", "doc", "lsp"]
     );
     for c in cs {
         assert_eq!(keys(c), ["help", "json", "name", "summary", "usage"]);
@@ -138,6 +138,29 @@ fn a_fn_reads_a_global_typed_by_a_top_level_range() {
     assert_eq!(r.exit(), Exit::ProgramFailed);
     let stderr = String::from_utf8_lossy(r.stderr()).into_owned();
     assert!(stderr.contains("R0201"), "{stderr}");
+}
+
+#[test]
+fn judge_checks_each_case_against_its_own_output() {
+    let d = dir("judge");
+    let src = file(
+        &d,
+        "main.cp",
+        b"@check\nfn ok() -> Bool = read<Int>() == read_output<Int>()\n@!multitest\nprint(0)\n",
+    );
+    let test = file(&d, "test", b"2 4 9");
+    let run = |output: &str| {
+        let candidate = file(&d, "output", output.as_bytes());
+        cpl(&["judge", "--json", &src, &test, &candidate], "")
+    };
+    let accepted = run("4 9");
+    assert_eq!(accepted.exit(), Exit::Ok, "{accepted:?}");
+    assert!(accepted.json().get("reason").unwrap().is_null());
+    for candidate in ["4 8", "4"] {
+        let rejected = run(candidate);
+        assert_eq!(rejected.exit(), Exit::ProgramFailed, "{rejected:?}");
+        assert!(!rejected.json().get("diagnostic").unwrap().is_null());
+    }
 }
 
 #[test]

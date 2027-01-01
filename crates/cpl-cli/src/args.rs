@@ -9,6 +9,7 @@ pub enum Command {
     Fix,
     Migrate,
     Run,
+    Judge,
     Build,
     Fmt,
     Doc,
@@ -67,6 +68,8 @@ pub struct Args {
     pub files: Vec<(String, Result<(), String>)>,
     /// `run`'s input, read to the end.
     pub stdin: Vec<u8>,
+    /// Candidate output read by `judge`.
+    pub candidate: Box<[u8]>,
 }
 
 impl Args {
@@ -86,6 +89,7 @@ impl Args {
             std: false,
             files: Vec::new(),
             stdin: Vec::new(),
+            candidate: Box::default(),
         }
     }
 
@@ -101,6 +105,7 @@ impl Args {
             "fix" => Command::Fix,
             "migrate" => Command::Migrate,
             "run" => Command::Run,
+            "judge" => Command::Judge,
             "build" | "b" => Command::Build,
             "fmt" => Command::Fmt,
             "doc" => Command::Doc,
@@ -124,6 +129,7 @@ impl Args {
             Command::Fix => "fix",
             Command::Migrate => "migrate",
             Command::Run => "run",
+            Command::Judge => "judge",
             Command::Build => "build",
             Command::Fmt => "fmt",
             Command::Doc => "doc",
@@ -217,6 +223,13 @@ impl Args {
                 }
             }
             (Command::Build, _) => return Err(usage("`build` takes one file", Some(name))),
+            (Command::Judge, 3) => args.input = Some(args.paths[1].clone()),
+            (Command::Judge, _) => {
+                return Err(usage(
+                    "`judge` takes a source, input and output file",
+                    Some(name),
+                ))
+            }
             (Command::Run, 1) => {}
             (Command::Run, 2) => args.input = args.paths.pop(),
             (Command::Run, _) => {

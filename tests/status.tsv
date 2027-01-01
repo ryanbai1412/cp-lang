@@ -6304,13 +6304,13 @@ core-06/captured-moved-after-last-use.cp	run	canonical	pass
 core-06/captured-moved-after-last-use.cp	run	cpp	pass	
 core-06/captured-moved-after-last-use.cp	run	engine	pass	
 core-06/captured-moved-after-last-use.cp	run	interp	pass	
-core-06/check-accepts-valid-output.cp	check	next	unbuilt	`cpl judge {case} {dir}/in {dir}/out`: Unbuilt facade query, row 3 of migration.md's stage 5 table
-core-06/check-assert-rejects-wrong-output.cp	check	next	unbuilt	`cpl judge {case} {dir}/in {dir}/out`: Unbuilt facade query, row 3 of migration.md's stage 5 table
-core-06/check-bool-false-rejects.cp	check	next	unbuilt	`cpl judge {case} {dir}/in {dir}/out`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+core-06/check-accepts-valid-output.cp	check	next	pass
+core-06/check-assert-rejects-wrong-output.cp	check	next	pass
+core-06/check-bool-false-rejects.cp	check	next	pass
 core-06/check-fn-moves-checked.cp	check	next	pass	E0608: `a` is used here after it was moved = help: write `a.clone()` where it moved to keep both
 core-06/check-fn-takes-no-parameters.cp	check	next	pass	E0303: a `@check` fn takes no parameters: it reads the input and the output itself = help: read what it needs with `read()`, as the solution does
-core-06/check-multitest-reads-own-shape.cp	check	next	unbuilt	`cpl judge {case} {dir}/in {dir}/out`: Unbuilt facade query, row 3 of migration.md's stage 5 table
-core-06/check-read-output-type-argument.cp	check	next	unbuilt	`cpl judge {case} {dir}/in {dir}/out`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+core-06/check-multitest-reads-own-shape.cp	check	next	pass
+core-06/check-read-output-type-argument.cp	check	next	pass
 core-06/check-reads-the-output-with-read-output.cp	check	next	pass	
 core-06/check-reads-the-output-with-read-output.cp	run	canonical	pass	
 core-06/check-reads-the-output-with-read-output.cp	run	cpp	pass	

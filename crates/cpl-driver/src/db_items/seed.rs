@@ -43,6 +43,9 @@ pub(crate) fn seeded<'a>(
     for (id, at) in &s.interactor_fns {
         c.interactor_fn(*id, at.clone());
     }
+    for (id, at) in &s.checker_fns {
+        c.checker_fn(*id, at.clone());
+    }
     for id in top {
         c.top(id.clone());
     }

@@ -457,10 +457,11 @@ impl Decls {
         let from_op = fn_lists(&|d| &d.from_op);
         let pattern_fns = fn_lists(&|d| &d.pattern_fns);
         let input_fns = fn_lists(&|d| &d.input_fns);
-        let test_fns = pair_lists(&|d| &d.test_fns);
-        let interactor_fns = pair_lists(&|d| &d.interactor_fns);
         let index_fns = fn_lists(&|d| &d.index_fns);
         let mut d = Decls {
+            test_fns: pair_lists(&|d| &d.test_fns),
+            interactor_fns: pair_lists(&|d| &d.interactor_fns),
+            checker_fns: pair_lists(&|d| &d.checker_fns),
             syntax: crate::decls::Syntax::merged(ds.iter().map(|d| &d.syntax)),
             fns,
             item_fns,
@@ -555,8 +556,6 @@ impl Decls {
             op_fns,
             pattern_fns,
             input_fns,
-            test_fns,
-            interactor_fns,
             index_fns,
             marks_by: MarkIndex::default(),
             top_dom_names: joined(&ds.iter().map(|d| &d.top_dom_names).collect::<Vec<_>>()),

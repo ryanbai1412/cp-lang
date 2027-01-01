@@ -813,6 +813,8 @@ pub struct Decls {
     /// The free `@interactor` fns, each the judge's side of an interactive run, and where each
     /// one's name is (R06.4.3).
     pub interactor_fns: Vec<(FnId, SourceId)>,
+    /// Each free `@check` fn and its name's site (R06.4.3).
+    pub checker_fns: Vec<(FnId, SourceId)>,
     /// The `@index` fns, in declaration order.
     pub index_fns: Vec<FnId>,
     /// The searches the marks serve, each keyed by more than the mark (decisions.md 686).

@@ -495,6 +495,45 @@ pub struct FileApi<'a> {
 }
 
 impl<'a> FileApi<'a> {
+    /// Run the file's checker once per test. A trap rejects the candidate.
+    pub fn judge(
+        &self,
+        test: Vec<u8>,
+        candidate: Vec<u8>,
+    ) -> Answer<Result<Option<Diagnostic>, Vec<Diagnostic>>> {
+        use crate::dev::{file_roots, Build, Entry, Root};
+        let mut names = file_roots(self.text)
+            .into_iter()
+            .filter_map(|root| match root {
+                Root::Checker(name) => Some(name),
+                _ => None,
+            });
+        let (Some(name), None) = (names.next(), names.next()) else {
+            return Ok(Err(vec![Diagnostic::error(
+                cpl_diag::codes::BAD_TOOL_FN,
+                Span::new(0, 0),
+                "expected exactly one `@check` function in this file",
+            )]));
+        };
+        let build = Build::of(Entry::Checker(name));
+        let program = match self.snapshot.build(self.id, &build)? {
+            Ok(p) => p,
+            Err(ds) => {
+                return Ok(Err(self
+                    .snapshot
+                    .sorted(ds.iter().map(|d| d.diagnostic()).collect())))
+            }
+        };
+        let outcome = program.judge(test, candidate);
+        Ok(Ok(outcome.trap.map(|trap| {
+            Diagnostic::error(
+                cpl_diag::Code(trap.code()),
+                program.site(&trap).unwrap_or(Span::new(0, 0)),
+                trap.msg,
+            )
+        })))
+    }
+
     pub fn text(&self) -> &Arc<str> {
         self.text
     }

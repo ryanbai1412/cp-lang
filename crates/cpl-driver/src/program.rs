@@ -112,6 +112,13 @@ impl Program {
         self.0.engine()
     }
 
+    /// Runs a checker with independent test and candidate streams (R06.4.3).
+    pub fn judge(&self, test: Vec<u8>, candidate: Vec<u8>) -> Outcome {
+        let mut input = self.input("");
+        input.io = cpl_ir::run::Io::Judged(test, Box::new(std::io::Cursor::new(candidate)));
+        self.run_on(input)
+    }
+
     /// Runs `input` on the engine, on the calling thread.
     pub fn run_on(&self, input: cpl_ir::run::RunInput) -> Outcome {
         self.0.run_on(input)

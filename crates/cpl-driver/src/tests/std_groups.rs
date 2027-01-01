@@ -570,6 +570,7 @@ pub(super) fn decls_differ(
         input_fns,
         test_fns,
         interactor_fns,
+        checker_fns,
         index_fns,
         marks_by,
         top_dom_names,

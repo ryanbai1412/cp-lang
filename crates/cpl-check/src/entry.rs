@@ -11,6 +11,12 @@ pub(super) fn no_tool_fn(tool: Decorator, name: &str) -> Msg {
         UNRESOLVED_NAME_NO_INTERACTOR_FN_NAMED, UNRESOLVED_NAME_NO_TEST_FN_NAMED,
     };
     let said = match tool {
+        Decorator::Check => {
+            return Msg::verdict(
+                cpl_diag::codes::UNRESOLVED_NAME,
+                format!("no `@check` fn named `{name}`"),
+            )
+        }
         Decorator::Interactor => UNRESOLVED_NAME_NO_INTERACTOR_FN_NAMED,
         _ => UNRESOLVED_NAME_NO_TEST_FN_NAMED,
     };
@@ -43,6 +49,21 @@ pub(super) fn misshapen(
         BAD_INTERACTOR_HELP, BAD_INTERACTOR_RETURNS, BAD_INTERACTOR_TAKES, BAD_TOOL_FN_HELP,
         BAD_TOOL_FN_RETURNS, BAD_TOOL_FN_TAKES,
     };
+    if tool == Decorator::Check {
+        // Parameters are diagnosed by declarations (E0303).
+        return (!matches!(f.ret, Ty::Unit | Ty::Bool)).then(|| {
+            Msg::at(
+                at.clone(),
+                Msg::verdict(
+                    cpl_diag::codes::BAD_TOOL_FN,
+                    format!(
+                        "a `@check` fn returns `Bool` or nothing, found `{}`",
+                        show(&f.ret)
+                    ),
+                ),
+            )
+        });
+    }
     let judge = tool == Decorator::Interactor;
     // A free fn's `self` is a parameter too, kept apart because it names the type extended.
     let param = f
@@ -94,6 +115,7 @@ impl Rooted {
     pub fn of(entry: Entry) -> Option<Rooted> {
         match entry {
             Entry::Program => None,
+            Entry::Checker(name) => Some(Rooted::new(Decorator::Check, name)),
             Entry::Test(name) => Some(Rooted::new(Decorator::Test, name)),
             Entry::Interactor(name) => Some(Rooted::new(Decorator::Interactor, name)),
         }
@@ -128,6 +150,16 @@ pub(super) fn call_root(cx: &mut Infer<'_>, root: &Rooted, out: &mut Vec<TStmt>)
     }
     let fr = cx.fnref(*id, Vec::new(), Vec::new(), at.span);
     let call = cx.call_fn(fr, None, &args, at.span, None);
-    out.push(TStmt::Expr(call));
+    if root.tool == Decorator::Check && call.ty == Ty::Bool {
+        out.push(TStmt::Assert(
+            call,
+            "checker returned false".into(),
+            at.span,
+            CheckKind::Assert,
+            None,
+        ));
+    } else {
+        out.push(TStmt::Expr(call));
+    }
     cx.b.item = outer;
 }

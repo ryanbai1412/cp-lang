@@ -357,7 +357,7 @@ pub fn std_hash() -> String {
     cpl_std::hash()
 }
 
-/// The roots `text`, one file, declares: each free `@test` fn and its `@interactor`, by name.
+/// The roots `text`, one file, declares: each free `@test`, `@check` and `@interactor`, by name.
 /// A per-file fact, read from the file's own tree (R06.4.3, R06.4.17).
 pub fn file_roots(text: &str) -> Vec<Root> {
     use cpl_syntax::{ast, ast::AstNode, grammar::Decorator};
@@ -368,10 +368,15 @@ pub fn file_roots(text: &str) -> Vec<Root> {
         .flat_map(|(name, ds)| {
             ds.into_iter().filter_map(move |d| {
                 let d = d.name().and_then(|n| Decorator::of(n.text()))?;
-                let at = [Decorator::Test, Decorator::Interactor]
+                let roots = [
+                    (Decorator::Test, Root::Test as fn(String) -> Root),
+                    (Decorator::Interactor, Root::Interactor),
+                    (Decorator::Check, Root::Checker),
+                ];
+                roots
                     .into_iter()
-                    .position(|r| r == d)?;
-                Some([Root::Test, Root::Interactor][at](name.clone()))
+                    .find(|(mark, _)| *mark == d)
+                    .map(|(_, root)| root(name.clone()))
             })
         })
         .collect()

@@ -45,15 +45,14 @@ impl Decls {
         let pushed = self.fns.push(&item, out.decl);
         debug_assert_eq!(pushed, id, "a fn's row is the id building it took");
         let at = self.fns[id].span.clone();
+        self.register_tools(
+            id,
+            out.test.then_some(&at),
+            out.interactor.then_some(&at),
+            out.checker.then_some(&at),
+        );
         self.absorb_marks(id, at, out.marks, &mut out.errors);
         super::shapes::add_shapes(self, id);
-        let span = || self.fns[id].span.clone();
-        if out.test {
-            self.test_fns.push((id, span()));
-        }
-        if out.interactor {
-            self.interactor_fns.push((id, span()));
-        }
         if !out.errors.is_empty() {
             self.item_errors.fns.insert(id, out.errors);
         }
@@ -457,6 +456,7 @@ pub(super) struct FnOut {
     pub marks: FnMarks,
     pub test: bool,
     pub interactor: bool,
+    pub checker: bool,
     pub top_ranges: Vec<super::TopRange>,
 }
 
@@ -753,6 +753,7 @@ pub(super) fn add_fn(
         marks,
         test: owner.is_none() && has(Decorator::Test),
         interactor: owner.is_none() && has(Decorator::Interactor),
+        checker: owner.is_none() && has(Decorator::Check),
         top_ranges,
     };
     io.fns += 1;

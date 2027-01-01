@@ -35,6 +35,7 @@ pub fn ask(tool: Option<&str>) -> Result<Ask<'_>, String> {
         // Every form runs as `run`'s do, then the engine again within N steps (`held_to`).
         ["run", "--steps", n] if n.parse::<u64>().is_ok() => Ok(Ask::Run),
         ["check"] => Ok(Ask::Check),
+        ["judge", _, _] => Ok(Ask::Cli(args)),
         ["lint"] => Ok(Ask::Cli("lint")),
         ["lsp", "diagnostics" | "formatting" | "inlay" | "completion" | "definition" | "hover", ..] => {
             Ok(Ask::Cli(args))
@@ -263,6 +264,9 @@ pub(super) fn request(text: &str) -> Result<(Expect, Ask<'_>, Option<&str>), Sai
         }
     }
     if let Ask::Cli(args) = ask {
+        if args.starts_with("judge ") && matches!(expect, Expect::Exit(3)) {
+            return Ok((expect, ask, tool));
+        }
         if args.starts_with("run --release")
             && matches!(expect, Expect::Exit(3) | Expect::OkOutput(_))
         {
@@ -580,9 +584,19 @@ pub fn judged(
             return diagnostic_result(args, path, &input, limit, code, module, *line);
         }
         let mut cmd = std::process::Command::new(&cfg().bin);
-        cmd.arg("--cli")
-            .args(args.split_whitespace().filter(|w| *w != "{case}"))
-            .arg(path);
+        cmd.arg("--cli");
+        for word in args.split_whitespace() {
+            if word == "{case}" {
+                cmd.arg(path);
+            } else if let Some(file) = word.strip_prefix("{dir}/") {
+                cmd.arg(path.with_file_name(file));
+            } else {
+                cmd.arg(word);
+            }
+        }
+        if !args.split_whitespace().any(|w| w == "{case}") {
+            cmd.arg(path);
+        }
         let raw = run_within(cmd, &input, limit);
         let wanted = match expect {
             Expect::Exit(n) => n,
