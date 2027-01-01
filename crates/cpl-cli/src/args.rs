@@ -5,6 +5,7 @@ use std::fmt;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Command {
     Check,
+    Fix,
     Run,
     Build,
     Fmt,
@@ -92,6 +93,7 @@ impl Args {
             "--help" | "-h" | "help" => return help(rest).map(Invocation::Report),
             "--version" | "-V" => Command::Version,
             "check" => Command::Check,
+            "fix" => Command::Fix,
             "run" => Command::Run,
             "build" | "b" => Command::Build,
             "fmt" => Command::Fmt,
@@ -112,6 +114,7 @@ impl Args {
         };
         let name = match command {
             Command::Check => "check",
+            Command::Fix => "fix",
             Command::Run => "run",
             Command::Build => "build",
             Command::Fmt => "fmt",
@@ -181,7 +184,7 @@ impl Args {
             }
         }
         match (command, args.paths.len()) {
-            (Command::Check | Command::Fmt, 0) => {
+            (Command::Check | Command::Fix | Command::Fmt, 0) => {
                 return Err(usage(format!("`{name}` needs a file"), Some(name)))
             }
             (Command::Doc, _) if !args.json => {

@@ -23,6 +23,13 @@ pub(crate) const COMMANDS: &[Info] = &[
                has an error or cannot be read.",
     },
     Info {
+        name: "fix",
+        usage: "cpl fix [--json] FILE...",
+        summary: "apply suggested fixes and report remaining errors",
+        json: Some("--json"),
+        help: "Applies each diagnostic's first suggested fix and checks the resulting files. Overlapping fixes wait for the next run.",
+    },
+    Info {
         name: "run",
         usage: "cpl run [--json] [--steps N] FILE [INPUT]",
         summary: "build a file and run it on INPUT, or on stdin",

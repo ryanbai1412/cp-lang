@@ -210,8 +210,7 @@ impl Workspace {
 
     /// The workspace as it is now; later changes do not reach it.
     pub fn snapshot(&self) -> Snapshot {
-        let per = |f: &FileId| (f.clone(), PerFile::default());
-        Snapshot(Arc::new(Held {
+        Snapshot::new(Held {
             db: self.db.clone(),
             config: self.config.clone(),
             files: self.files.clone(),
@@ -219,8 +218,8 @@ impl Workspace {
             revision: self.revision,
             committed: self.committed.clone(),
             fault: self.fault.clone(),
-            per: self.files.keys().map(per).collect(),
-        }))
+            per: BTreeMap::new(),
+        })
     }
 }
 
@@ -294,6 +293,62 @@ pub struct DeclRef {
 }
 
 impl Snapshot {
+    fn new(mut held: Held) -> Self {
+        held.per = held
+            .files
+            .keys()
+            .map(|id| (id.clone(), PerFile::default()))
+            .collect();
+        Self(Arc::new(held))
+    }
+
+    /// Preview the first non-overlapping fixes on all requested files together.
+    /// Recheck against a private database so imports see the other edited files.
+    pub fn fixed(&self, roots: &[FileId]) -> Answer<(Snapshot, BTreeMap<FileId, usize>)> {
+        let mut edits = BTreeMap::new();
+        for id in roots {
+            if let Some(file) = self.file(id) {
+                let diagnostics = file.diagnostics(Depth::Full)?;
+                let (text, count) = cpl_diag::splice_fixes(file.text(), &diagnostics);
+                if count != 0 && text != **file.text() {
+                    edits.insert(id.clone(), (Arc::<str>::from(text), count));
+                }
+            }
+        }
+        if edits.is_empty() {
+            return Ok((self.clone(), BTreeMap::new()));
+        }
+        let db = self.ask(|db| db.fork())?;
+        let mut files = self.0.files.clone();
+        let mut applied = BTreeMap::new();
+        let mut fault = self.0.fault.clone();
+        for (id, (text, count)) in edits {
+            if let Err(e) = host::retext(&db, &id, text.clone()) {
+                fault = Some(host::internal(&e));
+                applied.clear();
+                files = self.0.files.clone();
+                break;
+            }
+            applied.insert(id.clone(), count);
+            files.insert(id, text);
+        }
+        let preview = Snapshot::new(Held {
+            db: if applied.is_empty() {
+                self.0.db.clone()
+            } else {
+                Arc::new(db)
+            },
+            config: self.0.config.clone(),
+            files,
+            styles: self.0.styles.clone(),
+            revision: self.revision(),
+            committed: self.0.committed.clone(),
+            fault,
+            per: BTreeMap::new(),
+        });
+        Ok((preview, applied))
+    }
+
     pub fn revision(&self) -> Revision {
         self.0.revision
     }

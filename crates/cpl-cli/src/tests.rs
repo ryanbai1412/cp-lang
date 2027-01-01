@@ -73,7 +73,7 @@ fn help_lists_every_command_with_the_spec_keys_rcli_2() {
         .iter()
         .map(|c| c.get("name").unwrap().as_str().unwrap())
         .collect();
-    assert_eq!(names, ["check", "run", "build", "fmt", "doc", "lsp"]);
+    assert_eq!(names, ["check", "fix", "run", "build", "fmt", "doc", "lsp"]);
     for c in cs {
         assert_eq!(keys(c), ["help", "json", "name", "summary", "usage"]);
         let name = c.get("name").unwrap().as_str().unwrap();
@@ -834,4 +834,25 @@ fn build_levels_select_runtime_checks_and_keep_judge_directives() {
             assert_eq!(report.writes(), default.writes());
         }
     }
+}
+
+#[test]
+fn fix_reports_only_remaining_diagnostics_and_writes_only_changes() {
+    let d = dir("fix");
+    let path = file(&d, "list.cp", b"let xs = [1, 2]\nprint(yes(1 in xs))\n");
+    let bad = file(&d, "bad.cp", b"print(unknown_name)\n");
+    let report = cpl(&["fix", "--json", &path, &bad], "");
+    assert_eq!(report.exit(), Exit::Errors);
+    let files = report.json().at(&["files"]).as_array().unwrap();
+    assert_eq!(files[0].at(&["applied"]).as_usize(), Some(1));
+    assert_eq!(files[0].at(&["ok"]).as_bool(), Some(true));
+    assert!(files[0].at(&["diagnostics"]).as_array().unwrap().is_empty());
+    assert_eq!(files[1].at(&["applied"]).as_usize(), Some(0));
+    assert_eq!(files[1].at(&["ok"]).as_bool(), Some(false));
+    let expected = "let xs = [1, 2]\nprint(yes(xs.contains(1)))\n";
+    assert_eq!(report.writes(), &[(path.clone(), expected.to_owned())]);
+    std::fs::write(&path, expected).unwrap();
+    let again = cpl(&["fix", &path], "");
+    assert_eq!(again.exit(), Exit::Ok);
+    assert!(again.writes().is_empty());
 }
