@@ -342,8 +342,8 @@ impl Keep<'_> {
                         self.wrote(at, site);
                     }
                 }
-                Use::Call(t) => self.call_writes(Some(t), None, site),
-                Use::CallValue(g) => self.call_writes(None, Some(g), site),
+                Use::Call(t) => self.call_effects(Some(t), None, site),
+                Use::CallValue(g) => self.call_effects(None, Some(g), site),
                 Use::Read(p) => {
                     if let Some(at) = pl(self.b, p) {
                         self.read(at, site);
@@ -361,11 +361,17 @@ impl Keep<'_> {
             self.fn_vals.insert(v, t);
         }
     }
-    fn call_writes(&mut self, t: Option<&cpl_ir::ir::Target<Ty>>, g: Option<&Expr<Ty>>, site: u32) {
-        for v in crate::check::conflicts::call_reads(self.b, self.at, &self.fn_vals, t, g) {
-            self.used(v);
+    fn call_effects(
+        &mut self,
+        t: Option<&cpl_ir::ir::Target<Ty>>,
+        g: Option<&Expr<Ty>>,
+        site: u32,
+    ) {
+        let touch = crate::check::conflicts::call_touch(self.b, self.at, &self.fn_vals, t, g);
+        for place in touch.reads.iter().chain(&touch.writes) {
+            self.used(place.var);
         }
-        for v in crate::check::conflicts::call_writes(self.b, self.at, &self.fn_vals, t, g) {
+        for place in touch.writes {
             let log = self.b.log.at(&self.f.name);
             let callee = t
                 .and_then(|t| self.b.direct(t))
@@ -376,11 +382,11 @@ impl Keep<'_> {
                 Own,
                 Debug,
                 "call.wrote",
-                var = self.name(v),
+                var = self.name(place.var),
                 callee = callee.unwrap_or_default()
             );
             self.via_fn = true;
-            self.wrote(Pl::whole(v), site);
+            self.wrote(place, site);
             self.via_fn = false;
         }
     }

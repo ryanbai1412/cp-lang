@@ -100,8 +100,8 @@ pub(super) fn pl(b: &Bodies, p: &Place<Ty>) -> Option<Pl> {
 /// The places a use reads and writes.
 #[derive(Clone, Default, Debug, PartialEq, Eq)]
 pub(crate) struct Touch {
-    reads: BTreeSet<Pl>,
-    writes: BTreeSet<Pl>,
+    pub(super) reads: BTreeSet<Pl>,
+    pub(super) writes: BTreeSet<Pl>,
 }
 
 impl Touch {
@@ -707,37 +707,6 @@ pub(super) fn uses_of<'e>(e: &'e Expr<Ty>, out: &mut Vec<Use<'e>>) {
     }
 }
 
-/// The variables of body `i` a call writes through what the called fn, or the fn value `g`,
-/// reaches: its captures and top-level state, through any depth of calls (R10).
-pub(super) fn call_writes(
-    b: &Bodies,
-    i: usize,
-    vals: &BTreeMap<Var, Touch>,
-    t: Option<&Target<Ty>>,
-    g: Option<&Expr<Ty>>,
-) -> Vec<Var> {
-    call_touch(b, i, vals, t, g)
-        .writes
-        .iter()
-        .map(|p| p.var)
-        .collect()
-}
-
-/// The variables of body `i` a call reads through what the called fn, or the fn value `g`,
-/// reaches: a closure uses its captures in place at each call (R06.2).
-pub(super) fn call_reads(
-    b: &Bodies,
-    i: usize,
-    vals: &BTreeMap<Var, Touch>,
-    t: Option<&Target<Ty>>,
-    g: Option<&Expr<Ty>>,
-) -> Vec<Var> {
-    let touch = call_touch(b, i, vals, t, g);
-    (touch.reads.iter().chain(&touch.writes))
-        .map(|p| p.var)
-        .collect()
-}
-
 /// What using the value of `e` in body `i` touches through the closures it holds, where `vals`
 /// says what each variable's closures touch: what a binding of it records.
 pub(super) fn bound_touch(
@@ -753,7 +722,7 @@ pub(super) fn bound_touch(
 
 /// What a call to `t`, or through the fn value `g`, from body `i` reads and writes; `vals` as
 /// in `bound_touch`.
-fn call_touch(
+pub(super) fn call_touch(
     b: &Bodies,
     i: usize,
     vals: &BTreeMap<Var, Touch>,

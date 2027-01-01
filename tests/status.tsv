@@ -4430,6 +4430,12 @@ core-05/closure-returned-by-move.cp	run	canonical	pass
 core-05/closure-returned-by-move.cp	run	cpp	pass	
 core-05/closure-returned-by-move.cp	run	engine	pass	
 core-05/closure-returned-by-move.cp	run	interp	pass	
+core-05/closure-writes-a-sibling-field.cp	check	next	pass	
+core-05/closure-writes-a-sibling-field.cp	run	canonical	pass	
+core-05/closure-writes-a-sibling-field.cp	run	cpp	pass	
+core-05/closure-writes-a-sibling-field.cp	run	engine	pass	
+core-05/closure-writes-a-sibling-field.cp	run	interp	pass	
+core-05/closure-writes-the-borrowed-field.cp	check	next	pass	E0602: `q.pair.left` is written here, but `slice` borrows it and is used after; use `slice` first or write a `.clone()` = help: to give `slice` what `q.pair.lef
 core-05/coalesce-a-fresh-optional-into-a-binding.cp	check	next	pass	
 core-05/coalesce-a-fresh-optional-into-a-binding.cp	run	canonical	pass	
 core-05/coalesce-a-fresh-optional-into-a-binding.cp	run	cpp	pass	
