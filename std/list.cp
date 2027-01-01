@@ -83,8 +83,12 @@ pub struct List<T>:
         old
 
     pub fn extend(mut self, var xs: List<T>):
-        self.reserve(hi + xs.len)
-        for x in xs.drain(): self.push(x)
+        // Reserve once per batch, doubling for small increments as push does.
+        let end = hi + xs.len
+        if end > cap: self.reserve(if end > 2 * cap: end else: 2 * cap)
+        for i in xs.lo..xs.hi:
+            raw_set(mut buf, hi, raw_take(mut xs.buf, i))
+            hi += 1
 
     @get pub fn is_empty(self) -> Bool:
         hi == lo
@@ -125,8 +129,10 @@ pub struct List<T>:
     /// `k` elements: the first ones kept, any new ones `x` (seq/U58).
     pub fn resize(mut self, k: Int, x: T) uses checks where T: Clone:
         check_key(0 <= k)
-        self.reserve(k)
-        while hi < k: self.push(x.clone())
+        if k > cap: self.reserve(if k > 2 * cap: k else: 2 * cap)
+        while hi < k:
+            raw_set(mut buf, hi, x.clone())
+            hi += 1
         self.truncate(k)
 
     /// Every element `x` (seq/U58).

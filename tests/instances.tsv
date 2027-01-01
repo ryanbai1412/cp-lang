@@ -3412,7 +3412,7 @@ std-models/dp-step.cp	80	3	80
 std-models/dsu-parity-potential.cp	207	8	207
 std-models/dsu-rollback-persistent.cp	174	8	174
 std-models/dsu.cp	207	7	207
-std-models/dyn-bitset.cp	169	4	169
+std-models/dyn-bitset.cp	163	4	163
 std-models/dynamic-order-tree.cp	194	3	194
 std-models/euler-tour-tree.cp	221	5	221
 std-models/fenwick-variants.cp	203	4	203
@@ -3449,7 +3449,7 @@ std-models/laws.cp	173	9	173
 std-models/lines.cp	246	13	246
 std-models/link-cut.cp	207	6	207
 std-models/linked-list.cp	123	3	123
-std-models/list-str-array-cut.cp	109	3	109
+std-models/list-str-array-cut.cp	104	3	104
 std-models/logical.cp	79	2	79
 std-models/map.cp	186	5	186
 std-models/marks.cp	243	10	243
@@ -3789,6 +3789,7 @@ std-seq/last-true-false-then-true-traps.cp	41	1	41
 std-seq/last-true-never.cp	47	2	47
 std-seq/last_true-1.cp	44	1	44
 std-seq/lis-and-cartesian-tree-match-brute.cp	169	8	169
+std-seq/list-incremental-growth.cp	78	3	78
 std-seq/list-methods-that-build-lists-lend-nothing.cp	60	3	60
 std-seq/list-search-snapshot.cp	96	4	96
 std-seq/majority-eq-call-bound.cp	57	4	57
@@ -4087,7 +4088,7 @@ std-strings/suffix-tree-edges-aa-and-distinct.cp	102	4	102
 std-strings/suffix-tree-edges-empty.cp	81	4	81
 std-strings/trie-count-prefix-empty.cp	55	3	55
 std-strings/trie-ends-at-duplicate-word.cp	55	3	55
-std-strings/trie-nodes-size-a-per-node-table.cp	73	5	73
+std-strings/trie-nodes-size-a-per-node-table.cp	72	5	72
 std-strings/z-and-prefix-function-keep-generic-keys.cp	112	5	112
 std-strings/z-function-single-and-uniform.cp	67	2	67
 std-strings/z-prefix-matches-max-rotation.cp	116	5	116

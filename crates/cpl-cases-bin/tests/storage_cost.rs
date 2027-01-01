@@ -534,3 +534,15 @@ fn repeated_walks_build_once_per_stable_argument() {
         assert!(allocated <= 40 * n + 512, "n={n}: allocated {allocated}");
     }
 }
+
+#[test]
+fn extending_and_resizing_by_one_grow_geometrically() {
+    let bin = build("spec/conformance/std-seq/list-incremental-growth.cp");
+    for n in [257, 513, 1025] {
+        let sum = n * (n - 1) / 2;
+        let (allocated, copied) = work(&bin, &format!("{n}\n"), &format!("{sum} {sum} {n}"));
+        assert_eq!(copied, 0, "extend must transfer the owned row");
+        // Each doubling series allocates fewer than 4n cells, plus n singletons.
+        assert!(allocated <= 72 * n + 256, "n={n}: allocated {allocated}");
+    }
+}

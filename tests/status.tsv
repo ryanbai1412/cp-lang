@@ -20027,6 +20027,11 @@ std-seq/lis-and-cartesian-tree-match-brute.cp	run	canonical	pass
 std-seq/lis-and-cartesian-tree-match-brute.cp	run	cpp	pass	
 std-seq/lis-and-cartesian-tree-match-brute.cp	run	engine	pass	
 std-seq/lis-and-cartesian-tree-match-brute.cp	run	interp	pass	
+std-seq/list-incremental-growth.cp	check	next	pass	
+std-seq/list-incremental-growth.cp	run	canonical	pass	
+std-seq/list-incremental-growth.cp	run	cpp	pass	
+std-seq/list-incremental-growth.cp	run	engine	pass	
+std-seq/list-incremental-growth.cp	run	interp	pass	
 std-seq/list-methods-that-build-lists-lend-nothing.cp	check	next	pass	
 std-seq/list-methods-that-build-lists-lend-nothing.cp	run	canonical	pass	
 std-seq/list-methods-that-build-lists-lend-nothing.cp	run	cpp	pass	
