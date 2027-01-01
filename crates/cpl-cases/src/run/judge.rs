@@ -231,7 +231,10 @@ pub(super) fn request(text: &str) -> Result<(Expect, Ask<'_>, Option<&str>), Sai
     }
     if let Expect::Diag { code, .. } = &expect {
         if is_lint(code) && matches!(tool, None | Some("lint")) {
-            if !cpl_diag::lint::BUILT.iter().any(|built| built.0 == code) {
+            if !cpl_diag::lint::BUILT
+                .iter()
+                .any(|built| built.code.0 == code)
+            {
                 return Err(check("refused", "a lint".into()));
             }
             return Ok((expect, Ask::Cli("lint"), tool));

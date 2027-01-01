@@ -913,3 +913,27 @@ fn repeated_labels_warn_and_fix_only_explicit_matching_names() {
         src.replace("a: a,", "a:,").replace("b: b)", "b:)")
     );
 }
+
+#[test]
+fn lint_levels_in_scope_override_the_project_for_reports_and_edits() {
+    let d = dir("lint-levels");
+    file(
+        &d,
+        "cp.toml",
+        b"[lints]\nstyle = \"allow\"\nvar_never_reassigned = \"deny\"\n",
+    );
+    let src = "with lint(var_never_reassigned: allow):\n    var inside = 1\n    print(inside)\nvar outside = 2\nprint(outside)\n";
+    let path = file(&d, "levels.cp", src.as_bytes());
+    let report = cpl(&["lint", "--json", &path], "");
+    assert_eq!(report.exit(), Exit::Errors);
+    let ds = list(&list(report.json(), "files")[0], "diagnostics");
+    assert_eq!(ds.len(), 1, "{ds:?}");
+    assert_eq!(text(&ds[0], "code"), "L0201");
+    assert_eq!(text(&ds[0], "severity"), "error");
+    assert_eq!(cpl(&["check", &path], "").exit(), Exit::Ok);
+    let fixed = cpl(&["fix", &path], "");
+    assert_eq!(
+        fixed.writes()[0].1,
+        src.replace("var outside", "let outside")
+    );
+}

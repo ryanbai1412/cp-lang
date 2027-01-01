@@ -101,3 +101,40 @@ fn may_write(node: &cpl_syntax::SyntaxNode) -> bool {
     }
     false
 }
+
+/// Settings in source order. An inner setting overrides the surrounding
+/// one only over its own body. A bare setting ends with its enclosing block.
+pub fn lint_settings(tree: &crate::Tree) -> Vec<(Span, String, cpl_diag::lint::Level)> {
+    use cpl_syntax::grammar::{lint_setting, BuiltinContext};
+    let mut settings = Vec::new();
+    for stmt in tree.0.descendants().filter_map(ast::WithStmt::cast) {
+        let scope = match stmt.body() {
+            Some(body) => body.syntax().span(),
+            None => {
+                let block = stmt.syntax().ancestors().find_map(ast::Block::cast);
+                let end = block.map_or(tree.0.span().end, |b| b.syntax().span().end);
+                Span::new(stmt.syntax().span().end, end)
+            }
+        };
+        for expr in stmt.contexts() {
+            let ast::Expr::Call(call) = expr else {
+                continue;
+            };
+            let Some(ast::Expr::Name(head)) = call.callee() else {
+                continue;
+            };
+            if head.ident().and_then(|t| BuiltinContext::of(t.text())) != Some(BuiltinContext::Lint)
+            {
+                continue;
+            }
+            if let Some(args) = call.args() {
+                settings.extend(
+                    args.args()
+                        .filter_map(|a| lint_setting(&a))
+                        .map(|(name, level)| (scope, name, level)),
+                );
+            }
+        }
+    }
+    settings
+}

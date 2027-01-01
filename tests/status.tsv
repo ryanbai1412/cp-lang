@@ -9237,7 +9237,11 @@ core-09/library-assert-holds-in-limit.cp	run	canonical	pass
 core-09/library-assert-holds-in-limit.cp	run	cpp	pass	
 core-09/library-assert-holds-in-limit.cp	run	engine	pass	
 core-09/library-assert-holds-in-limit.cp	run	interp	pass	
-core-09/lint-allowed.cp	check	next	unbuilt	check: program:3:1: slice: a `with` block
+core-09/lint-allowed.cp	check	next	pass
+core-09/lint-allowed.cp	run	canonical	pass
+core-09/lint-allowed.cp	run	cpp	pass
+core-09/lint-allowed.cp	run	engine	pass
+core-09/lint-allowed.cp	run	interp	pass
 core-09/lint-fires.cp	check	next	unbuilt	a lint
 core-09/ln-of-a-negative-traps.cp	check	next	pass	
 core-09/ln-of-a-negative-traps.cp	run	canonical	pass	
@@ -9289,7 +9293,11 @@ core-09/sqrt-negative-trap.cp	run	canonical	pass
 core-09/sqrt-negative-trap.cp	run	cpp	pass	
 core-09/sqrt-negative-trap.cp	run	engine	pass	
 core-09/sqrt-negative-trap.cp	run	interp	pass	
-core-09/standard-and-user-contexts.cp	check	next	unbuilt	check: program:8:1: slice: a `with` block
+core-09/standard-and-user-contexts.cp	check	next	pass
+core-09/standard-and-user-contexts.cp	run	canonical	pass
+core-09/standard-and-user-contexts.cp	run	cpp	pass
+core-09/standard-and-user-contexts.cp	run	engine	pass
+core-09/standard-and-user-contexts.cp	run	interp	pass
 core-09/std-precondition-checks-are-asserts.cp	check	next	pass	
 core-09/std-precondition-checks-are-asserts.cp	run	canonical	pass	
 core-09/std-precondition-checks-are-asserts.cp	run	cpp	pass	
@@ -23092,7 +23100,7 @@ tools-cli/exit-3-trap.cp	run	engine	pass
 tools-cli/exit-3-trap.cp	run	interp	pass	
 tools-fmt-lint/fmt-check-formatted.cp	check	next	pass	
 tools-fmt-lint/fmt-check-reformats.cp	check	next	pass	
-tools-fmt-lint/lint-allow-in-code.cp	check	next	unbuilt	error[E0501]: a `with` block
+tools-fmt-lint/lint-allow-in-code.cp	check	next	pass
 tools-fmt-lint/lint-never-blocks-run.cp	check	next	pass	
 tools-fmt-lint/lint-never-blocks-run.cp	run	canonical	pass	
 tools-fmt-lint/lint-never-blocks-run.cp	run	cpp	pass	

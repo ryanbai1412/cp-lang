@@ -1349,6 +1349,9 @@ impl<'a> Infer<'a> {
     /// the program's, for the rest of the file (R09.1.1).
     fn with_stmt(&mut self, w: &next::WithStmt, out: &mut Vec<TStmt>) {
         let span = self.at(w);
+        let unavailable = || Unbuilt::Statement {
+            kind: crate::kind_name(w),
+        };
         let (mut kept, mut frames) = (None, Vec::new());
         for c in w.contexts() {
             let (head, args) = match &c {
@@ -1360,13 +1363,16 @@ impl<'a> Infer<'a> {
             };
             let name = head.as_ref().and_then(super::member::bare_name);
             let Some(name) = name else {
-                return self.err(
-                    span,
-                    Unbuilt::Statement {
-                        kind: crate::kind_name(w),
-                    },
-                );
+                return self.err(span, unavailable());
             };
+            if BuiltinContext::of(&name) == Some(BuiltinContext::Lint)
+                && !args.is_empty()
+                && args
+                    .iter()
+                    .all(|a| cpl_syntax::grammar::lint_setting(a).is_some())
+            {
+                continue;
+            }
             if is_checks(&name) {
                 match self.checks(&args, span, kept.unwrap_or(self.sticky.checks_kept)) {
                     Some(k) => kept = Some(k),
@@ -1376,14 +1382,7 @@ impl<'a> Infer<'a> {
             }
             match self.ctx_frames(&name, head.as_ref(), &args) {
                 Some(fs) => frames.extend(fs),
-                None => {
-                    return self.err(
-                        span,
-                        Unbuilt::Statement {
-                            kind: crate::kind_name(w),
-                        },
-                    )
-                }
+                None => return self.err(span, unavailable()),
             }
         }
         let Some(body) = w.body() else {

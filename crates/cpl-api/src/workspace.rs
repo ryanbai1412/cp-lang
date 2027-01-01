@@ -6,6 +6,7 @@ use crate::{Answer, LineIndex, ProgramApi};
 use cpl_base::build::{Checks, Judge};
 use cpl_base::tool::{Fold, OutlineItem, World};
 use cpl_db::db::{Cancelled, Db, DbError};
+use cpl_diag::lint::Level;
 use cpl_diag::{Diagnostic, FileId, Span};
 use cpl_driver::host;
 use cpl_driver::Stage;
@@ -16,6 +17,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering::SeqCst};
 use std::sync::{Arc, OnceLock};
 
+mod lint;
 mod rename;
 pub use rename::{Edit, RenameError};
 
@@ -86,9 +88,9 @@ pub struct Workspace {
     db: Arc<Db>,
     config: Config,
     files: BTreeMap<FileId, Arc<str>>,
-    /// Each file's layout: the `[fmt]` of the `cp.toml` nearest it on disk, read when its text
+    /// Each file's layout and lints: the `[fmt]` and `[lints]` of the `cp.toml` nearest it on disk, read when its text
     /// is set, as its libraries are; the defaults in a closed world.
-    styles: BTreeMap<FileId, Style>,
+    settings: BTreeMap<FileId, ProjectSettings>,
     /// The library files read from disk for the files' `use`s, read again on each `apply`.
     read: Vec<FileId>,
     revision: Revision,
@@ -116,7 +118,7 @@ impl Workspace {
             db,
             config,
             files: BTreeMap::new(),
-            styles: BTreeMap::new(),
+            settings: BTreeMap::new(),
             read: Vec::new(),
             revision: 0,
             committed: Arc::default(),
@@ -142,13 +144,13 @@ impl Workspace {
             match c {
                 Change::SetText { file, text } => {
                     if self.config.world == World::Disk {
-                        let style = style_of(std::path::Path::new(file.path()));
-                        self.styles.insert(file.clone(), style);
+                        let settings = settings_of(std::path::Path::new(file.path()));
+                        self.settings.insert(file.clone(), settings);
                     }
                     self.files.insert(file.clone(), text.clone());
                 }
                 Change::Remove { file } => {
-                    self.styles.remove(file);
+                    self.settings.remove(file);
                     self.files.remove(file);
                 }
             }
@@ -183,7 +185,7 @@ impl Workspace {
             db: Arc::new(self.db.fork()),
             config: self.config.clone(),
             files: self.files.clone(),
-            styles: self.styles.clone(),
+            settings: self.settings.clone(),
             read: self.read.clone(),
             revision: self.revision,
             committed: Arc::new(AtomicU64::new(self.committed.load(SeqCst))),
@@ -214,7 +216,7 @@ impl Workspace {
             db: self.db.clone(),
             config: self.config.clone(),
             files: self.files.clone(),
-            styles: self.styles.clone(),
+            settings: self.settings.clone(),
             revision: self.revision,
             committed: self.committed.clone(),
             fault: self.fault.clone(),
@@ -231,7 +233,7 @@ struct Held {
     db: Arc<Db>,
     config: Config,
     files: BTreeMap<FileId, Arc<str>>,
-    styles: BTreeMap<FileId, Style>,
+    settings: BTreeMap<FileId, ProjectSettings>,
     revision: Revision,
     committed: Arc<AtomicU64>,
     fault: Option<Diagnostic>,
@@ -340,7 +342,7 @@ impl Snapshot {
             },
             config: self.0.config.clone(),
             files,
-            styles: self.0.styles.clone(),
+            settings: self.0.settings.clone(),
             revision: self.revision(),
             committed: self.0.committed.clone(),
             fault,
@@ -491,9 +493,9 @@ impl<'a> FileApi<'a> {
     pub fn style(&self) -> Style {
         self.snapshot
             .0
-            .styles
+            .settings
             .get(self.id)
-            .copied()
+            .map(|s| s.style)
             .unwrap_or_default()
     }
 
@@ -522,53 +524,6 @@ impl<'a> FileApi<'a> {
         let found = (self.snapshot.ask(|db| host::tree(db, self.id))?)
             .map_or_else(Vec::new, |r| cpl_ide::outline(&r));
         Ok(self.per.outline.get_or_init(|| found))
-    }
-
-    /// Full diagnostics plus lint findings for a well-typed file.
-    pub fn lint(&self) -> Answer<Vec<Diagnostic>> {
-        let mut diagnostics = self.diagnostics(Depth::Full)?;
-        if diagnostics
-            .iter()
-            .any(|d| d.severity == cpl_diag::Severity::Error)
-        {
-            return Ok(diagnostics);
-        }
-        if let Some(root) = self.snapshot.ask(|db| host::tree(db, self.id))? {
-            let tree = cpl_ide::Tree::new(root);
-            let names = self.names()?;
-            for span in cpl_ide::shadows(names) {
-                diagnostics.push(
-                    Diagnostic::warning(
-                        cpl_diag::lint::SHADOWS_TOP_LEVEL,
-                        span,
-                        "this binding hides a top-level let",
-                    )
-                    .with_help("choose a different local name"),
-                );
-            }
-            for (span, fixable) in cpl_ide::unchanged_vars(&tree, names) {
-                let mut warning = Diagnostic::warning(
-                    cpl_diag::lint::VAR_NEVER_REASSIGNED,
-                    span,
-                    "this variable never changes",
-                )
-                .with_help("use let for an immutable binding");
-                if fixable {
-                    warning.fix("use let", span, "let");
-                }
-                diagnostics.push(warning);
-            }
-            for (name, delete) in cpl_ide::repeated_labels(&tree, self.text) {
-                let warning = Diagnostic::warning(
-                    cpl_diag::lint::REDUNDANT_ARG_NAME,
-                    name,
-                    "the label already names this value",
-                )
-                .with_fix("use shorthand", delete, "");
-                diagnostics.push(warning);
-            }
-        }
-        Ok(self.snapshot.sorted(diagnostics))
     }
 
     /// The file's indented blocks, multi-line brackets and comment runs, by the lines of
@@ -754,15 +709,32 @@ mod tests;
 /// Format a disk file without loading a workspace or compiling the standard library.
 /// The project style is discovered as for a file opened in a disk workspace.
 pub fn format_file(path: &std::path::Path, text: &str) -> Result<String, FormatError> {
-    cpl_fmt::format_with(text, &style_of(path))
+    cpl_fmt::format_with(text, &settings_of(path).style)
 }
 
-/// The style for a source file: the `[fmt]` table of the nearest `cp.toml` at or above its
-/// directory, or the defaults; bad lines are skipped.
-fn style_of(source: &std::path::Path) -> Style {
-    // The browser build has no files to find a `cp.toml` in.
+#[derive(Clone, Default)]
+struct ProjectSettings {
+    style: Style,
+    lints: BTreeMap<String, Level>,
+}
+
+fn settings_of(source: &std::path::Path) -> ProjectSettings {
     if cfg!(target_family = "wasm") {
-        return Style::default();
+        return ProjectSettings::default();
     }
-    cpl_config::discover(source).map_or_else(Style::default, |(_, text)| Style::from_toml(&text).0)
+    let Some((_, text)) = cpl_config::discover(source) else {
+        return ProjectSettings::default();
+    };
+    let lints = cpl_config::table(&text, "lints")
+        .into_iter()
+        .filter_map(|line| {
+            let (name, value) = line.pair?;
+            let level = Level::parse(value.trim_matches('"'))?;
+            Some((name.to_owned(), level))
+        })
+        .collect();
+    ProjectSettings {
+        style: Style::from_toml(&text).0,
+        lints,
+    }
 }

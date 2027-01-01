@@ -449,12 +449,16 @@ impl MultitestArg {
 pub enum BuiltinContext {
     /// `checks`: whether checked operations check.
     Checks,
+    /// Lint levels scoped to the source block.
+    Lint,
 }
 
 impl BuiltinContext {
     /// Each row: the variant, its spelling and the spec rule that defines it.
-    pub const ROWS: [(BuiltinContext, &'static str, &'static str); 1] =
-        [(BuiltinContext::Checks, "checks", "R09.1.3")];
+    pub const ROWS: [(BuiltinContext, &'static str, &'static str); 2] = [
+        (BuiltinContext::Checks, "checks", "R09.1.3"),
+        (BuiltinContext::Lint, "lint", "R09.4.4"),
+    ];
 
     /// The built-in context `name` is, if any.
     pub fn of(name: &str) -> Option<BuiltinContext> {
@@ -522,4 +526,16 @@ impl crate::ast::Item {
         };
         self.directive().filter(multitest)
     }
+}
+
+/// A lint setting has no runtime value and evaluates no user expression.
+pub fn lint_setting(arg: &crate::ast::Arg) -> Option<(String, cpl_diag::lint::Level)> {
+    if arg.is_mut() {
+        return None;
+    }
+    let crate::ast::Expr::Name(name) = arg.value()? else {
+        return None;
+    };
+    let level = cpl_diag::lint::Level::parse(name.ident()?.text())?;
+    Some((arg.label()?.text().to_owned(), level))
 }
