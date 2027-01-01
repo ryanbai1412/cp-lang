@@ -29,7 +29,7 @@ impl Infer<'_> {
                 // `Pair<V>` named as a value, as `for p in Pair<V>`: the domain of its
                 // positions, as a domain's name alone is (R04.2.27).
                 let mut pre = Vec::new();
-                if let Some(t) = self.struct_at(&base, g.args(), span, &mut pre) {
+                if let Some(t) = self.struct_at(&base, g.args(), None, span, &mut pre) {
                     if matches!(t, Ty::Error(_)) || self.is_domain(&t) {
                         let v = self.domain_value(t, span);
                         return block(pre, v);

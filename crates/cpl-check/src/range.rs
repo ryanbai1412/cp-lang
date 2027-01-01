@@ -23,9 +23,12 @@ impl Infer<'_> {
         // `base` names a type only where a fn of that type answers; otherwise it is read as a
         // value, so what naming it checked and recorded is discarded.
         let mut pre = Vec::new();
-        let (dty, named) = self.trial(|cx| match cx.written_struct(base, span, &mut pre) {
-            Some(t) => Some(t),
-            None => (cx.type_path(base)).inspect(|t| cx.resolve_domain_path(base, t)),
+        let (dty, named) = self.trial(|cx| {
+            if let next::Expr::Generic(g) = base {
+                return cx.struct_at(&g.base()?, g.args(), call.map(|_| name), span, &mut pre);
+            }
+            cx.type_path(base)
+                .inspect(|t| cx.resolve_domain_path(base, t))
         });
         let found = dty.and_then(|dty| {
             let found = match &dty {
@@ -202,23 +205,12 @@ impl Infer<'_> {
             _ => None,
         }
     }
-    /// `Subset<V>` written as a value: the struct type at the written arguments.
-    pub(super) fn written_struct(
-        &mut self,
-        e: &next::Expr,
-        span: Span,
-        pre: &mut Vec<TStmt>,
-    ) -> Option<Ty> {
-        let next::Expr::Generic(g) = e else {
-            return None;
-        };
-        self.struct_at(&g.base()?, g.args(), span, pre)
-    }
     /// The struct `base` names at the type arguments `args`, as decls gives it when written.
     pub(super) fn struct_at(
         &mut self,
         base: &next::Expr,
         args: Option<next::GenericArgs>,
+        called: Option<Called>,
         span: Span,
         pre: &mut Vec<TStmt>,
     ) -> Option<Ty> {
@@ -243,7 +235,14 @@ impl Infer<'_> {
         // a written type. A getter can otherwise succeed even with a bad key.
         let takes = self.shapes.n_params(d);
         let mut error = a.iter().find_map(|t| self.error_cause(t));
-        if a.len() != takes {
+        // A declared static call or variant can infer the trailing parameters
+        // from its arguments (R08.2.5). Leave that call to member resolution.
+        let infer = a.len() < takes
+            && called.is_some_and(|name| {
+                super::member::member_of(&self.items.s(d).methods, name).is_some()
+                    || self.variant_named(d, name.text).is_some()
+            });
+        if a.len() != takes && !infer {
             let msg = decls::wrong_type_arg_count(n.text(), takes, a.len());
             error = Some(self.fail(span, msg));
         } else {
@@ -253,6 +252,9 @@ impl Infer<'_> {
         }
         if let Some(cause) = error {
             return Some(Ty::Error(cause));
+        }
+        if infer {
+            return None;
         }
         let sets = (0..self.shapes.n_sets(d)).map(|_| self.new_set()).collect();
         Some(Ty::Struct(d, a, sets))

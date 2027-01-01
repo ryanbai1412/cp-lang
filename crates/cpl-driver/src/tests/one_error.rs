@@ -613,3 +613,14 @@ fn a_name_that_names_nothing_labels_its_later_uses() {
     let also: Vec<&str> = ds[0].labels.iter().map(|l| l.message.as_str()).collect();
     assert_eq!(also, ["also used here", "also used here"], "{ds:#?}");
 }
+
+#[test]
+fn a_partial_type_in_a_call_checks_the_prefix_and_infers_the_rest() {
+    let decl = "enum Either<A, B> = Left(x: A) | Right(y: B)\n";
+    let valid = format!("{decl}let v = Either<Int>.Right(\"ok\")\nprint(match v:\n    Left(x) => \"bad\"\n    Right(y) => y)\n");
+    let program = compile(&valid, &Roots::std(), true, None, Checks::CHECKED).expect("compiles");
+    assert_eq!(program.run("").output, "ok\n");
+    let ds = diags(&format!("{decl}let v = Either<4>.Right(\"ok\")\n"));
+    assert_eq!(ds.len(), 1, "{ds:?}");
+    assert!(ds[0].to_string().contains("E0302"), "{ds:?}");
+}
