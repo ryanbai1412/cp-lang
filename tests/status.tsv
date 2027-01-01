@@ -247,11 +247,17 @@ core-01/const-within-the-step-budget.cp	run	canonical	pass
 core-01/const-within-the-step-budget.cp	run	cpp	pass	
 core-01/const-within-the-step-budget.cp	run	engine	pass	
 core-01/const-within-the-step-budget.cp	run	interp	pass	
+core-01/constant-cycle-through-function.cp	check	next	pass	E0209: this constant reads itself while it is worked out, so it has no value
 core-01/constant-result-keeps-argument-evaluation.cp	check	next	pass	
 core-01/constant-result-keeps-argument-evaluation.cp	run	canonical	pass	
 core-01/constant-result-keeps-argument-evaluation.cp	run	cpp	pass	
 core-01/constant-result-keeps-argument-evaluation.cp	run	engine	pass	
 core-01/constant-result-keeps-argument-evaluation.cp	run	interp	pass	
+core-01/constant-shares-type-parameter-name.cp	check	next	pass
+core-01/constant-shares-type-parameter-name.cp	run	canonical	pass
+core-01/constant-shares-type-parameter-name.cp	run	cpp	pass
+core-01/constant-shares-type-parameter-name.cp	run	engine	pass
+core-01/constant-shares-type-parameter-name.cp	run	interp	pass
 core-01/continuation-leading-or.cp	check	next	pass	
 core-01/continuation-leading-or.cp	run	canonical	pass	
 core-01/continuation-leading-or.cp	run	cpp	pass	
@@ -12996,7 +13002,7 @@ next/n_const_01_value_worked_out_once.cp	run	canonical	pass
 next/n_const_01_value_worked_out_once.cp	run	cpp	pass	
 next/n_const_01_value_worked_out_once.cp	run	engine	pass	
 next/n_const_01_value_worked_out_once.cp	run	interp	pass	
-next/n_const_02_cycle_is_an_error.cp	check	next	pass	E0209: this constant reads itself while it is worked out, so it has no value
+next/n_const_02_cycle_is_an_error.cp	check	next	pass	E0209: const `A` is read by its own initializer
 next/n_const_03_trap_is_a_compile_error.cp	check	next	pass	
 next/n_const_04_step_budget.cp	check	next	pass	E0211: working out this constant took more than 10000000 steps; compute it at run time with `let`
 next/n_const_05_std_const_read_by_an_instance.cp	check	next	pass	
@@ -18631,6 +18637,11 @@ std-mod/impls-for-two-moduli-of-other-values-are-apart.cp	run	canonical	pass
 std-mod/impls-for-two-moduli-of-other-values-are-apart.cp	run	cpp	pass	
 std-mod/impls-for-two-moduli-of-other-values-are-apart.cp	run	engine	pass	
 std-mod/impls-for-two-moduli-of-other-values-are-apart.cp	run	interp	pass	
+std-mod/imported-modulus-name-is-local.cp	check	next	pass
+std-mod/imported-modulus-name-is-local.cp	run	canonical	pass
+std-mod/imported-modulus-name-is-local.cp	run	cpp	pass
+std-mod/imported-modulus-name-is-local.cp	run	engine	pass
+std-mod/imported-modulus-name-is-local.cp	run	interp	pass
 std-mod/int-operand-converts.cp	check	next	pass	
 std-mod/int-operand-converts.cp	run	canonical	pass	
 std-mod/int-operand-converts.cp	run	cpp	pass	

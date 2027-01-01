@@ -43,7 +43,8 @@ core-01/comprehension-several-for-clauses.cp	41	2	41
 core-01/concat-with-plus.cp	31	1	31
 core-01/const-capitalized.cp	29	1	29
 core-01/const-within-the-step-budget.cp	29	1	29
-core-01/constant-result-keeps-argument-evaluation.cp	37	2	37
+core-01/constant-result-keeps-argument-evaluation.cp	33	2	33
+core-01/constant-shares-type-parameter-name.cp	25	1	25
 core-01/continuation-leading-or.cp	33	2	33
 core-01/continuation-skips-blank-and-comment-lines.cp	45	2	45
 core-01/continuation-skips-comment-line.cp	43	2	43
@@ -307,7 +308,7 @@ core-02/range-alias-ends-are-its-min-and-max.cp	52	5	52
 core-02/range-alias-has-its-ranges-ends.cp	36	3	36
 core-02/range-argument-fixed-expression.cp	60	2	60
 core-02/range-argument-repeat.cp	61	2	61
-core-02/range-end-constant-names-a-constant.cp	31	2	31
+core-02/range-end-constant-names-a-constant.cp	27	2	27
 core-02/range-storage-type.cp	29	1	29
 core-02/range-type-argument-is-anonymous-domain.cp	48	3	48
 core-02/range-type-arguments-index-a-2d-segtree.cp	57	2	57
@@ -420,7 +421,7 @@ core-03/locals-wide.cp	29	1	29
 core-03/memory-within-profile.cp	57	2	57
 core-03/mod-array-fills-from-int-literal.cp	47	2	47
 core-03/mod-closed.cp	39	2	39
-core-03/mod-of-a-named-constant-meets-its-ops-again.cp	51	3	51
+core-03/mod-of-a-named-constant-meets-its-ops-again.cp	41	3	41
 core-03/multi-payload-enum.cp	41	3	41
 core-03/named-width-fits.cp	30	1	30
 core-03/named-width-traps.cp	2	1	2
@@ -2425,13 +2426,13 @@ next/n_clone_01_clone_is_an_ordinary_trait.cp	70	6	70
 next/n_coerce_01_list_literal_is_its_positions.cp	54	3	54
 next/n_comp_01_comprehension_is_its_loop.cp	59	4	59
 next/n_compare_lifts_optional.cp	45	3	45
-next/n_const_01_value_worked_out_once.cp	33	3	33
-next/n_const_05_std_const_read_by_an_instance.cp	87	4	87
-next/n_const_axis_range_type.cp	80	4	80
-next/n_const_hoists.cp	36	3	36
-next/n_const_range_decl.cp	62	5	62
-next/n_const_range_end.cp	34	2	34
-next/n_const_range_end_traps.cp	29	1	29
+next/n_const_01_value_worked_out_once.cp	29	3	29
+next/n_const_05_std_const_read_by_an_instance.cp	83	4	83
+next/n_const_axis_range_type.cp	74	4	74
+next/n_const_hoists.cp	32	3	32
+next/n_const_range_decl.cp	56	5	56
+next/n_const_range_end.cp	30	2	30
+next/n_const_range_end_traps.cp	25	1	25
 next/n_convert_01_core_types_convert_by_impl.cp	47	7	47
 next/n_convert_02_char_outside_ascii_traps.cp	47	1	47
 next/n_convert_03_enum_of_its_value.cp	41	5	41
@@ -3526,6 +3527,7 @@ std-mod/comb-multinomial-empty.cp	88	3	88
 std-mod/comb-takes-any-residue-type.cp	83	4	83
 std-mod/div-and-a-negative-power-take-the-inverse.cp	51	3	51
 std-mod/impls-for-two-moduli-of-other-values-are-apart.cp	35	2	35
+std-mod/imported-modulus-name-is-local.cp	25	1	25
 std-mod/int-operand-converts.cp	51	3	51
 std-mod/literal-fills-mod-array.cp	49	2	49
 std-mod/log-inv-all.cp	110	4	110

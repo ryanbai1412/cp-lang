@@ -213,6 +213,17 @@ pub(crate) fn const_at(
         if cycle.iter().min_by_key(|k| (k.1, &k.0)) != Some(&key) {
             return Ok(Err(ConstError::Pending));
         }
+        // For a direct self-reference the body checker reports the cycle
+        // at the name itself. Leave the initializer pending, as for the
+        // other members of a cycle, so it is still checked in full.
+        let bodies = crate::check_cx::DbBodies::new(db, scope);
+        if let Some(next::Decl::Const(c)) = bodies.item(&at.item).and_then(|i| i.decl()) {
+            if let (Some(name), Some(init)) = (c.name(), c.value()) {
+                if names(&init).contains(name.text()) {
+                    return Ok(Err(ConstError::Pending));
+                }
+            }
+        }
         let msg = Msg::verdict(
             codes::DEFINITION_CYCLE,
             "this constant reads itself while it is worked out, so it has no value",
@@ -260,14 +271,14 @@ pub(crate) fn const_reads(db: &Db, scope: &Scope, key: &Key) -> Result<BTreeSet<
         return Ok(BTreeSet::new());
     };
     let named = names(&e);
-    let typed = typed_through(&d, &bodies, &named);
+    let indirect = reads_through(&d, &bodies, &named);
     let mut out = BTreeSet::new();
     for (k, s) in &statements(&d.statements, &bodies) {
         let Some(next::Decl::Const(c)) = s.decl() else {
             continue;
         };
         if let (Some(name), Some(init)) = (c.name(), c.value()) {
-            if named.contains(name.text()) || typed.contains(name.text()) {
+            if named.contains(name.text()) || indirect.contains(name.text()) {
                 let read = (k.clone(), init.syntax().span());
                 out.extend(
                     db.get::<linked::ConstReads>(&(scope.clone(), read.clone()))?
@@ -281,20 +292,32 @@ pub(crate) fn const_reads(db: &Db, scope: &Scope, key: &Key) -> Result<BTreeSet<
     Ok(out)
 }
 
-/// The names written in types of the program's fns and structs that `named` reaches, name by
+/// The constants read by the program functions and structs that `named` reaches, name by
 /// name: a constant a type there names is read when those items are checked, before any run
 /// (`fn f() -> Int: S(Mod(3)).m.v` with `struct S: m: Mod<P>` reads `P`).
-fn typed_through(d: &Decls, items: &dyn Bodies, named: &BTreeSet<String>) -> BTreeSet<String> {
+fn reads_through(d: &Decls, items: &dyn Bodies, named: &BTreeSet<String>) -> BTreeSet<String> {
     let mut seen = BTreeSet::new();
     let mut todo: Vec<String> = named.iter().cloned().collect();
-    let mut typed = BTreeSet::new();
+    let mut reads = BTreeSet::new();
     while let Some(name) = todo.pop() {
         use cpl_items::decls::Named;
-        let item = match d.named(d.program, &name) {
-            Some(Named::Fn(f)) => &d.fns[f].item,
-            Some(Named::Struct(s)) => &d.structs[s].item,
+        let (item, locals): (_, BTreeSet<&str>) = match d.named(d.program, &name) {
+            // Imported bodies resolve their names in their own module. A
+            // generic there (such as Mod's P) cannot read a program constant.
+            Some(Named::Fn(f)) if d.fns[f].module == d.program => {
+                let f = &d.fns[f];
+                let generics = f.generics.iter().map(|g| d.text(*g));
+                let params = f.params.iter().map(|p| p.name.as_str());
+                (&f.item, generics.chain(params).collect())
+            }
+            Some(Named::Struct(s)) if d.structs[s].module == d.program => {
+                let s = &d.structs[s];
+                (&s.item, s.generics.iter().map(String::as_str).collect())
+            }
             Some(
-                Named::Trait(_)
+                Named::Fn(_)
+                | Named::Struct(_)
+                | Named::Trait(_)
                 | Named::Alias(_)
                 | Named::Refused(_)
                 | Named::Const(_)
@@ -308,14 +331,27 @@ fn typed_through(d: &Decls, items: &dyn Bodies, named: &BTreeSet<String>) -> BTr
         };
         for n in syntax.syntax().descendants() {
             if let Some(t) = next::PathType::cast(n.clone()) {
-                typed.extend(t.segments().map(|s| s.text().to_string()));
+                reads.extend(
+                    t.segments()
+                        .filter(|s| !locals.contains(s.text()))
+                        .map(|s| s.text().to_string()),
+                );
             }
-            todo.extend(
-                (next::NameRef::cast(n).and_then(|r| r.ident())).map(|t| t.text().to_string()),
-            );
+            if let Some(token) = next::NameRef::cast(n).and_then(|r| r.ident()) {
+                let name = token.text();
+                if locals.contains(name) {
+                    continue;
+                }
+                if matches!(d.named(d.program, name), Some(Named::Const(c)) if d.consts[c].module == d.program)
+                {
+                    reads.insert(name.to_string());
+                } else {
+                    todo.push(name.to_string());
+                }
+            }
         }
     }
-    typed
+    reads
 }
 
 /// The expression at `at`, in any module's item.
@@ -394,7 +430,7 @@ impl<'a> Run<'a> {
                 let named = names(e);
                 (named.iter())
                     .all(|n| admitted.contains(n) || !(bound.contains(n) || consts.contains(n)))
-                    && typed_through(self.d, self.items, &named).is_disjoint(&consts)
+                    && reads_through(self.d, self.items, &named).is_disjoint(&consts)
             };
             match s.decl() {
                 Some(next::Decl::Const(c)) => {

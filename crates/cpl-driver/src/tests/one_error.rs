@@ -309,6 +309,12 @@ fn in_beside_an_error_says_nothing_more() {
     assert_eq!(ds, ["check: program:1:9: E0201: no `nope` in scope, and not in the stdlib (yet)\n  = help: declare it first: `let nope = todo`"]);
 }
 
+#[test]
+fn a_direct_constant_cycle_is_reported_once() {
+    let ds = Opened::new("const A = A + 1\nprint(A)\n").typed();
+    assert_eq!(ds.iter().map(|d| d.code.0).collect::<Vec<_>>(), ["E0209"]);
+}
+
 /// A cycle of constants is one error at each constant, in either order.
 #[test]
 fn slow_a_constant_cycle_is_said_once_whatever_its_order() {
