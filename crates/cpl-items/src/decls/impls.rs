@@ -1318,31 +1318,3 @@ fn role_row(
         replaced: false,
     }
 }
-
-/// E0207 and its fix, when member `m` (named `name`) of a struct is private to a module
-/// other than `at` (R11.1.4).
-pub fn hidden_member(
-    items: &dyn Items,
-    names: &dyn crate::views::Names,
-    m: &Member,
-    rt: &Ty,
-    name: &str,
-    at: ModId,
-) -> Option<(Msg, String)> {
-    let s = match (m, rt) {
-        (Member::Field(i, _), Ty::Struct(s, ..)) if !items.s(*s).pub_fields[*i] => *s,
-        (Member::Method(f, ..), _) => match items.f(*f).owner {
-            Some(Owner::Struct(s)) if !items.f(*f).public => s,
-            _ => return None,
-        },
-        _ => return None,
-    };
-    let home = items.s(s).module;
-    if at == home {
-        return None;
-    }
-    let m = names.module_name(home);
-    let text = format!("`{name}` is private to module `{m}`");
-    let msg = Msg::verdict(cpl_diag::codes::PRIVATE_NAME, text);
-    Some((msg, format!("mark `{name}` `pub` in `mod {m}`")))
-}

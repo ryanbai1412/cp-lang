@@ -300,6 +300,7 @@ pub(super) fn name_trait(
     d.traits.push(
         item,
         TraitDecl {
+            public: t.public,
             derived: t.attrs.iter().any(|x| x.attr == Decorator::Derive),
             plain: roles(&t.attrs).any(|(_, r)| r == Some(Role::Plain)),
             copies_fns: roles(&t.attrs).any(|(_, r)| r == Some(Role::Clone)),

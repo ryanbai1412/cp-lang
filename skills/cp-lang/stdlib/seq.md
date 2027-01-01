@@ -105,6 +105,10 @@ A keyed, sized, two-way sequence read in \(O(1)\) at any key; `take`/`drop` give
 
 Fields: `src: S`.
 
+## `trait WalkCuts<T>: Seq<T>`
+
+Lazy prefixes and suffixes of walk-only views (R07.7.3).
+
 ## `struct Mapped<S, T, U>(`
 
 \(O(1)\) to make.

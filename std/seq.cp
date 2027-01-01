@@ -2521,12 +2521,21 @@ impl<S: Seq<T>, T> Filtered<S, T>:
             if left > 0: left -= 1
             else: yield x
 
-// These adapters preserve indexing only for indexed sources. Give their
-// walk-only forms the generator cuts without hiding the O(1) slice methods
-// on indexed maps and items (R07.7.3).
-trait WalkCuts<T>: Seq<T>:
+/// Lazy prefixes and suffixes of walk-only views (R07.7.3).
+/// Indexed views use constant-time slices.
+///
+/// example: `[1, 2, 3].rev.items.take(2).count() == 2`
+pub trait WalkCuts<T>: Seq<T>:
+    /// Yield at most the first `k` elements.
+    ///
+    /// cost: O(1) to create, one source step per yielded element
+    /// example: `[1, 2, 3].rev.items.take(1).count() == 1`
     fn take(self, k: Len) -> yields lends T:
         for x in self.iter().take(k): yield x
+    /// Skip the first `k` elements and yield the rest.
+    ///
+    /// cost: O(1) to create, up to k source steps before the first yield
+    /// example: `[1, 2, 3].rev.items.drop(1).count() == 2`
     fn drop(self, k: Len) -> yields lends T:
         for x in self.iter().drop(k): yield x
 

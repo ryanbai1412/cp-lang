@@ -10482,6 +10482,8 @@ core-11/local-shadows-prelude.cp	run	engine	pass
 core-11/local-shadows-prelude.cp	run	interp	pass	
 core-11/member-private-field-outside-module.cp	check	next	pass	E0207: `y` is private to module `m` = help: mark `y` `pub` in `mod m`
 core-11/member-private-method-outside-module.cp	check	next	pass	E0207: `secret` is private to module `m` = help: mark `secret` `pub` in `mod m`
+core-11/member-private-trait-outside-module.cp	check	next	pass	E0207: `secret` is private to module `m` = help: mark `Hidden` `pub` in `mod m`
+core-11/member-private-trait-static.cp	check	next	pass	E0207: `secret` is private to module `m` = help: mark `Hidden` `pub` in `mod m`
 core-11/member-private-visible-inside-module.cp	check	next	pass	
 core-11/member-private-visible-inside-module.cp	run	canonical	pass	
 core-11/member-private-visible-inside-module.cp	run	cpp	pass	

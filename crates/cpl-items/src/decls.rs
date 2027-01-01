@@ -40,6 +40,7 @@ mod impl_trace;
 mod impls;
 mod probe;
 mod trait_args;
+mod visibility;
 pub use probe::Probe;
 mod context;
 mod imports;
@@ -81,8 +82,8 @@ pub use forms::TyForm;
 use hidden::{hidden_params, Hidden};
 pub use impls::rank_by;
 pub use impls::{
-    borrowed_default, const_int, domain_rows, hidden_member, impl_rank, Choice, ConstInts, ImplIdx,
-    ImplMemo, Impls, Rows,
+    borrowed_default, const_int, domain_rows, impl_rank, Choice, ConstInts, ImplIdx, ImplMemo,
+    Impls, Rows,
 };
 pub use layer::{Keyed, Layer};
 pub use members::{method_for, self_fits, shaped_member, with_defaults};
@@ -98,6 +99,7 @@ pub use tyconv::{
 pub(crate) use tyconv::{
     by_arity, fields_of_record, fill_defaults, generic_args, path_text, record_of, unnamed,
 };
+pub use visibility::{hidden_member, hidden_method};
 
 /// A module: the core, a library file or the program.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord, Default)]
@@ -287,6 +289,8 @@ pub struct StructDecl {
 }
 #[derive(Clone, PartialEq)]
 pub struct TraitDecl {
+    /// Trait methods inherit the trait’s visibility (R11.1.4).
+    pub public: bool,
     pub name: String,
     pub module: ModId,
     /// `trait Both = Sh + Nm`: met by meeting its supertraits, never implemented (R08.2.6).
@@ -984,17 +988,6 @@ impl Decls {
     }
     pub fn s(&self, d: StructId) -> &StructDecl {
         &self.structs[d]
-    }
-    /// E0207 and its fix, when member `m` (named `name`) of a struct is private to a module
-    /// other than `at` (R11.1.4).
-    pub fn hidden_member(
-        &self,
-        m: &Member,
-        rt: &Ty,
-        name: &str,
-        at: ModId,
-    ) -> Option<(Msg, String)> {
-        hidden_member(self, self, m, rt, name, at)
     }
     pub fn named(&self, m: ModId, name: &str) -> Option<Named> {
         look(&self.syms, &self.views[m.0], name)

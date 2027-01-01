@@ -616,6 +616,9 @@ impl<'a> Infer<'a> {
         call: Option<&[CallArg]>,
         span: Span,
     ) -> TExpr {
+        if let Some(error) = self.hidden_static(m, name, span) {
+            return error;
+        }
         if let Some(args) = call.filter(|args| !args.is_empty()) {
             if let Some((concrete, given)) = self.constructor_with_defaults(&self_ty, &tr, m, name)
             {

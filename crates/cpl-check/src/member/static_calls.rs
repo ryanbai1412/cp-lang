@@ -80,6 +80,13 @@ impl Infer<'_> {
         self.type_static(t, name, call, span)
     }
 
+    pub(super) fn hidden_static(&mut self, m: FnId, name: Called<'_>, span: Span) -> Option<TExpr> {
+        let (msg, help) =
+            decls::hidden_method(self.items, self.names, m, name.text, self.b.module)?;
+        let said = self.fail_help(span, msg, Some(help));
+        Some(Self::error_said(span, said))
+    }
+
     pub(super) fn call_static_method(
         &mut self,
         m: FnId,
@@ -93,6 +100,9 @@ impl Infer<'_> {
             Ok(m) => m,
             Err(said) => return Self::error_said(span, said),
         };
+        if let Some(error) = self.hidden_static(m, name, span) {
+            return error;
+        }
         let f = self.fnref(m, given, Vec::new(), span);
         let targs = f.targs.clone();
         self.resolve_member(name, Resolution::Method { fn_: m, targs });

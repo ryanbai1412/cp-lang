@@ -171,6 +171,7 @@ persist!(StructDecl {
     broken,
 });
 persist!(TraitDecl {
+    public,
     name,
     module,
     alias,

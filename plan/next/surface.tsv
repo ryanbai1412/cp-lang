@@ -663,6 +663,7 @@ crates/cpl-items/src/decls.rs	use signature::{FnFacts, ItemRows, RowOwners, Sign
 crates/cpl-items/src/decls.rs	use structs::owned_params
 crates/cpl-items/src/decls.rs	use structs::{defaults_of, sets_of}
 crates/cpl-items/src/decls.rs	use tyconv::{
+crates/cpl-items/src/decls.rs	use visibility::{hidden_member, hidden_method}
 crates/cpl-items/src/decls/alias_where.rs	struct AliasWhere
 crates/cpl-items/src/decls/attr_rules.rs	fn built
 crates/cpl-items/src/decls/attr_rules.rs	fn check
@@ -718,7 +719,6 @@ crates/cpl-items/src/decls/impl_index.rs	struct ImplHome
 crates/cpl-items/src/decls/impl_index.rs	struct ImplIndex
 crates/cpl-items/src/decls/impls.rs	fn borrowed_default
 crates/cpl-items/src/decls/impls.rs	fn domain_rows
-crates/cpl-items/src/decls/impls.rs	fn hidden_member
 crates/cpl-items/src/decls/impls.rs	fn impl_rank
 crates/cpl-items/src/decls/impls.rs	fn random_rows
 crates/cpl-items/src/decls/impls.rs	fn rank_by
@@ -790,6 +790,8 @@ crates/cpl-items/src/decls/tyconv/scope.rs	enum TypeName
 crates/cpl-items/src/decls/tyconv/scope.rs	struct BodyScope
 crates/cpl-items/src/decls/tyconv/scope.rs	type TypeNames
 crates/cpl-items/src/decls/tyconv/tables.rs	fn top_type
+crates/cpl-items/src/decls/visibility.rs	fn hidden_member
+crates/cpl-items/src/decls/visibility.rs	fn hidden_method
 crates/cpl-items/src/diag.rs	enum Kind
 crates/cpl-items/src/diag.rs	fn kind_of
 crates/cpl-items/src/diag.rs	use cpl_base::msg::Msg
