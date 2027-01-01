@@ -381,19 +381,19 @@ cases = "matrix/optional/int--match_top.cp"
 [[form]]
 id = "syntax:TuplePat"
 spec = "R01.7.3"
-check = "crates/cpl-check/src/lambda.rs crates/cpl-check/src/loops.rs crates/cpl-check/src/pattern.rs crates/cpl-check/src/reads.rs crates/cpl-check/src/stmt.rs crates/cpl-items/src/decls/collect/top_values.rs"
+check = "crates/cpl-check/src/lambda.rs crates/cpl-check/src/loops.rs crates/cpl-check/src/pattern.rs crates/cpl-check/src/reads.rs crates/cpl-check/src/resolve.rs crates/cpl-check/src/stmt.rs crates/cpl-items/src/decls/collect/top_values.rs"
 cases = "std-seq/ends-of-empty-range.cp"
 
 [[form]]
 id = "syntax:ParenPat"
 spec = "R01.7.3"
-check = "crates/cpl-check/src/lambda.rs crates/cpl-check/src/pattern.rs crates/cpl-check/src/stmt.rs crates/cpl-items/src/decls/collect/top_values.rs"
+check = "crates/cpl-check/src/lambda.rs crates/cpl-check/src/pattern.rs crates/cpl-check/src/resolve.rs crates/cpl-check/src/stmt.rs crates/cpl-items/src/decls/collect/top_values.rs"
 cases = "core-01/a-parenthesized-pattern-is-its-pattern.cp"
 
 [[form]]
 id = "syntax:RecordPat"
 spec = "R01.7.3"
-check = "crates/cpl-check/src/lambda.rs crates/cpl-check/src/pattern.rs crates/cpl-check/src/pattern/destructure.rs crates/cpl-check/src/stmt.rs crates/cpl-items/src/decls/collect/top_values.rs"
+check = "crates/cpl-check/src/lambda.rs crates/cpl-check/src/pattern.rs crates/cpl-check/src/pattern/destructure.rs crates/cpl-check/src/resolve.rs crates/cpl-check/src/stmt.rs crates/cpl-items/src/decls/collect/top_values.rs"
 cases = "core-02/record-pattern-let.cp"
 
 [[form]]

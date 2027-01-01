@@ -1479,7 +1479,7 @@ impl<'a> Infer<'a> {
             }
             decls::Body::Synth(_) | decls::Body::None => None,
         };
-        self.bind_header(id, &params, syntax.as_ref());
+        let pre = self.bind_header(id, &params, syntax.as_ref());
         match &syntax {
             Some(next::FnBody::Block(b)) => self.leaves_from_parts(b.syntax()),
             Some(next::FnBody::Expr(e)) => self.leaves_from_parts(e.syntax()),
@@ -1594,7 +1594,7 @@ impl<'a> Infer<'a> {
             self_local: self.b.env.self_local,
             params,
             locals: std::mem::take(&mut self.b.env.locals),
-            body,
+            body: expr::block(pre, body),
             ret,
             region: self.b.env.region.take(),
             calls: Vec::new(),

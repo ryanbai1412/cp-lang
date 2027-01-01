@@ -6241,6 +6241,11 @@ core-06/nested-fn-takes-named-arguments.cp	run	canonical	pass
 core-06/nested-fn-takes-named-arguments.cp	run	cpp	pass	
 core-06/nested-fn-takes-named-arguments.cp	run	engine	pass	
 core-06/nested-fn-takes-named-arguments.cp	run	interp	pass	
+core-06/nested-function-parameter-pattern.cp	check	next	pass
+core-06/nested-function-parameter-pattern.cp	run	canonical	pass
+core-06/nested-function-parameter-pattern.cp	run	cpp	pass
+core-06/nested-function-parameter-pattern.cp	run	engine	pass
+core-06/nested-function-parameter-pattern.cp	run	interp	pass
 core-06/nested-generator-walks-restart.cp	check	next	pass	
 core-06/nested-generator-walks-restart.cp	run	canonical	pass	
 core-06/nested-generator-walks-restart.cp	run	cpp	pass	
@@ -6282,7 +6287,12 @@ core-06/overloads-by-positional-count-that-meet-clash.cp	check	next	pass	E0702: 
 core-06/overloads-of-a-name-in-one-program-clash-by-count.cp	check	next	pass	E0702: `gen` is already a fn; one name is one fn
 core-06/overloads-of-a-struct-new-that-meet-clash.cp	check	next	pass	E0702: `new` is already a fn; one name is one fn
 core-06/parameter-decorator.cp	check	next	pass	E0103: expected a parameter without a decorator, found `@`
-core-06/pattern-params.cp	check	next	wrong-reject	check: program:3:35: E0201: no `a` in scope
+core-06/pattern-param-lent-field.cp	check	next	pass	E0603: `second` would return `(_, x)`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
+core-06/pattern-params.cp	check	next	pass
+core-06/pattern-params.cp	run	canonical	pass
+core-06/pattern-params.cp	run	cpp	pass
+core-06/pattern-params.cp	run	engine	pass
+core-06/pattern-params.cp	run	interp	pass
 core-06/program-fn-shadows-each-std-form-of-its-name.cp	check	next	pass	
 core-06/program-fn-shadows-each-std-form-of-its-name.cp	run	canonical	pass	
 core-06/program-fn-shadows-each-std-form-of-its-name.cp	run	cpp	pass	
@@ -6315,6 +6325,11 @@ core-06/recipe-pack-owned-walk.cp	run	canonical	pass
 core-06/recipe-pack-owned-walk.cp	run	cpp	pass	
 core-06/recipe-pack-owned-walk.cp	run	engine	pass	
 core-06/recipe-pack-owned-walk.cp	run	interp	pass	
+core-06/record-parameter-pattern.cp	check	next	pass
+core-06/record-parameter-pattern.cp	run	canonical	pass
+core-06/record-parameter-pattern.cp	run	cpp	pass
+core-06/record-parameter-pattern.cp	run	engine	pass
+core-06/record-parameter-pattern.cp	run	interp	pass
 core-06/recursion-grows-a-fn-params-closure-set.cp	check	next	pass	
 core-06/recursion-grows-a-fn-params-closure-set.cp	run	canonical	pass	
 core-06/recursion-grows-a-fn-params-closure-set.cp	run	cpp	pass	

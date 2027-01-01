@@ -73,14 +73,14 @@ impl crate::Infer<'_> {
     pub(super) fn bind_header(
         &mut self,
         id: crate::FnId,
-        params: &[LocalId],
+        slots: &[LocalId],
         body: Option<&next::FnBody>,
-    ) {
+    ) -> Vec<crate::TStmt> {
         self.load_fresh_in(&self.b.env.ret.0.clone());
         let f = self.items.f(id);
         let (item, decl) = (&f.item, decl_of(body).unwrap_or(f.span.span));
         let env = &self.b.env;
-        let params: Vec<(String, LocalId)> = (params.iter().chain(&env.self_local))
+        let params: Vec<(String, LocalId)> = (slots.iter().chain(&env.self_local))
             .map(|&l| (env.locals[l].name.clone(), l))
             .collect();
         let fd = self.bodies.item(item).and_then(|it| {
@@ -89,7 +89,7 @@ impl crate::Infer<'_> {
                 .find(|f| f.syntax().span() == decl || f.signature_span() == decl)
         });
         let Some(list) = fd.and_then(|f| f.params()) else {
-            return;
+            return Vec::new();
         };
         // A read of one is named from this fact, though the body may check none (a getter
         // default the fn does not check, as `= self`).
@@ -103,6 +103,30 @@ impl crate::Infer<'_> {
                 self.resolve(t.id(), Resolution::Binds(VarRef::Local(*l)));
             }
         }
+        if body.is_none() || params.iter().all(|(name, _)| !name.is_empty()) {
+            return Vec::new();
+        }
+        // R06.1.3: a destructured argument occupies one parameter slot. Open
+        // that slot at body entry just as a lambda opens its pattern parameters.
+        let mut pre = Vec::new();
+        for (p, &slot) in list.params().filter(|p| !p.is_self()).zip(slots) {
+            let Some(
+                pattern @ (next::Pattern::Tuple(_)
+                | next::Pattern::Record(_)
+                | next::Pattern::Paren(_)),
+            ) = p.pattern()
+            else {
+                continue;
+            };
+            self.b.env.locals[slot].name = pattern.syntax().text().trim().to_owned();
+            let read = crate::TExpr {
+                kind: crate::TK::Var(VarRef::Local(slot)),
+                ty: self.b.env.locals[slot].ty.clone(),
+                span: self.at(&pattern),
+            };
+            self.let_pattern(&pattern, false, read, &mut pre);
+        }
+        pre
     }
 }
 
