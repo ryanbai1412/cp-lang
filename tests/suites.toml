@@ -85,6 +85,16 @@ files = ["spec/conformance/std-tree/rooted-single-vertex-sizes.cp", "spec/confor
 reach = ["std/tree.cp"]
 
 [[suite]]
+id = "cases.rejections"
+component = "cases"
+tier = "F"
+budget_s = 10
+reqs = []
+cmd = "cargo test -p cpl-cases-bin --test programs guarded_rejections_stay_rejected -- --exact"
+files = ["crates/cpl-cases-bin/tests/programs.rs"]
+reach = ["crates/cpl-own/src/**", "crates/cpl-check/src/**"]
+
+[[suite]]
 id = "cases.lending"
 component = "cases"
 tier = "F"

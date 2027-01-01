@@ -106,6 +106,7 @@ fn focused_checks(root: &Path, files: &BTreeSet<String>) -> impl Iterator<Item =
                 "api.judge"
                     | "cases.cursor"
                     | "cases.storage-cost"
+                    | "cases.rejections"
                     | "cases.lending"
                     | "cases.rooted"
                     | "cases.editor"
@@ -715,7 +716,12 @@ mod tests {
         };
         assert_eq!(
             checks("crates/cpl-check/src/call.rs"),
-            ["cases.markers", "cases.unbuilt", "cases.registry-debt"]
+            [
+                "cases.rejections",
+                "cases.markers",
+                "cases.unbuilt",
+                "cases.registry-debt"
+            ]
         );
         assert_eq!(
             checks("crates/cpl-syntax/src/parser.rs"),
@@ -723,7 +729,12 @@ mod tests {
         );
         assert_eq!(
             checks("crates/cpl-own/src/check/conflicts/debug.rs"),
-            ["cases.storage-cost", "cases.lending", "cases.registry-debt"]
+            [
+                "cases.storage-cost",
+                "cases.rejections",
+                "cases.lending",
+                "cases.registry-debt"
+            ]
         );
         assert_eq!(checks("tests/debt.toml"), ["cases.registry-debt"]);
         assert_eq!(checks("crates/cpl-ide/src/complete.rs"), ["cases.cursor"]);
