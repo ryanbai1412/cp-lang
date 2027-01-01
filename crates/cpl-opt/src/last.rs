@@ -30,7 +30,7 @@ fn transfer_block(b: &mut [Stmt<CTy>], callees: &[Callee], uses: &[usize], owned
     }
     let mut remaining = BTreeMap::new();
     for s in b {
-        if let Stmt::Let(_, e) = s {
+        if let Some(e) = owned_value(s) {
             for_each_owned(e, callees, |x| {
                 let EK::Copy(Place::Local(l)) = x.kind else {
                     return;
@@ -58,8 +58,31 @@ fn transfer_block(b: &mut [Stmt<CTy>], callees: &[Callee], uses: &[usize], owned
     }
 }
 
-/// A binding takes its value. A normal call takes by-value arguments
-/// except those it views. Mutable loans are separate arguments (`Lend`)
+/// A binding takes its value. A mutable lender also runs its body
+/// exactly once (R05.6.3). Check the remaining count *before* entering
+/// the region, so a use in its arguments or anywhere else in the body
+/// rules out the transfer. A generator can run its body many times.
+fn owned_value(stmt: &mut Stmt<CTy>) -> Option<&mut Expr<CTy>> {
+    if let Stmt::Let(_, value) = stmt {
+        return Some(value);
+    }
+    let Stmt::Region {
+        lend: true,
+        var,
+        body,
+        ..
+    } = stmt
+    else {
+        return None;
+    };
+    let Stmt::Assign(Place::Local(dest), value) = body.last_mut()? else {
+        return None;
+    };
+    (*dest == *var).then_some(value)
+}
+
+/// A normal call takes by-value arguments except those it views.
+/// Mutable loans are separate arguments (`Lend`)
 /// and fast calls have their own lowering.
 fn for_each_owned(e: &mut Expr<CTy>, callees: &[Callee], transfer: impl Fn(&mut Expr<CTy>)) {
     let EK::Call(Target::Inst(i), args, _) = &mut e.kind else {
@@ -85,5 +108,47 @@ pub(crate) fn root(p: &Place<CTy>) -> &Place<CTy> {
         | Place::Slot(b, _)
         | Place::Through(b) => root(b),
         Place::Local(_) | Place::Global(_) | Place::Named(_) => p,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tests::e;
+
+    #[test]
+    fn only_a_single_exclusive_store_transfers_the_source() {
+        let src = Place::Local(0);
+        let store = |kind| Stmt::Assign(Place::Local(1), e(kind));
+        let copy = store(EK::Copy(src.clone()));
+        let moved = store(EK::Move(src.clone()));
+        let region = |lend, args, value| Stmt::Region {
+            target: Target::Inst(0),
+            args,
+            var: 1,
+            lend,
+            bound: false,
+            body: vec![Stmt::Drop(Place::Local(1)), value],
+            site: 0,
+            body_site: 0,
+        };
+        let init = Stmt::Let(0, e(EK::Bool(true)));
+        let read = Stmt::Expr(e(EK::Copy(src.clone())));
+        let write = region(true, vec![], copy.clone());
+        let mut body = vec![init.clone(), write.clone()];
+        let uses = crate::local_uses(2, &[], &mut body);
+        transfer_block(&mut body, &[], &uses, &[true, false]);
+        assert_eq!(body[1], region(true, vec![], moved));
+
+        for mut body in [
+            vec![init.clone(), write, read],
+            vec![init.clone(), region(false, vec![], copy.clone())],
+            vec![init, region(true, vec![Arg::View(src)], copy)],
+        ] {
+            let original = body.clone();
+            let uses = crate::local_uses(2, &[], &mut body);
+            transfer_block(&mut body, &[], &uses, &[true, false]);
+            assert_eq!(body, original);
+        }
     }
 }

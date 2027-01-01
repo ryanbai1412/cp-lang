@@ -192,11 +192,10 @@ fn searches_between_row_replacements_borrow_the_row() {
     for n in [256, 512, 1024] {
         let expected = format!("{} 1\n12 2", n * (n - 1));
         let (allocated, copied) = work(&bin, &format!("2\n{n}\n4\n"), &expected);
-        // Each case builds two rows. Allow one copy per replacement,
-        // regardless of the number of searches between writes.
+        // Each case builds two growing rows and transfers both into place.
         let rows = 2 * (n + 4) * 8;
-        assert!(copied <= rows, "n={n}: copied {copied}");
-        assert!(allocated <= 3 * rows + 512, "n={n}: allocated {allocated}");
+        assert_eq!(copied, 0, "n={n}");
+        assert!(allocated <= 2 * rows + 512, "n={n}: allocated {allocated}");
     }
 }
 
