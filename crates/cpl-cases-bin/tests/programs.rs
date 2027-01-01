@@ -9,7 +9,8 @@
 //!
 //! Each case's verdict is a row of `tests/status.tsv` at the repository root
 //! (`cpl_cases::status`): a run prints only the rows that changed, writes better ones back,
-//! and fails on a worse one. What it found is written to `target/cpl-driver/`.
+//! and fails on a worse one. Shards only write their results under `target/cpl-driver/`
+//! unless explicitly blessed.
 //!
 //! The runner itself is `cpl_cases::run`; these tests drive it and pin its behaviour.
 
@@ -17,7 +18,7 @@ use cpl_api::dev::{Build, Verdict};
 use cpl_api::{Change, FileId, Workspace};
 use cpl_cases::run::{self, cfg, cxx, parallel, *};
 use cpl_cases::shard::shard_spec;
-use cpl_cases::{header_values, parse_header, status, Expect};
+use cpl_cases::{header_values, parse_header, status, Expect, Ledger};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -48,14 +49,31 @@ fn all_cases() -> Vec<(String, PathBuf)> {
     run::all_cases(&cfg().root)
 }
 
+fn ledger(sharded: bool, bless: bool) -> Ledger {
+    if sharded && !bless {
+        Ledger::Check
+    } else {
+        Ledger::recording(bless)
+    }
+}
+
+#[test]
+fn replaying_a_shard_checks_the_baseline_without_updating_it() {
+    assert_eq!(ledger(true, false), Ledger::Check);
+    assert_eq!(ledger(true, true), Ledger::Bless);
+    assert_eq!(ledger(false, false), Ledger::Record);
+    assert_eq!(ledger(false, true), Ledger::Bless);
+}
+
 #[test]
 fn every_case_has_its_recorded_status() {
     setup();
+    let shard = cpl_env::NEXT_SHARD.text().map(|s| shard_spec(&s));
     let r = run::Record {
         only: cpl_env::NEXT_ONLY.text(),
         listed: run::listed_cases(),
-        shard: cpl_env::NEXT_SHARD.text().map(|s| shard_spec(&s)),
-        ledger: cpl_cases::Ledger::recording(cpl_env::BLESS.is_set()),
+        shard,
+        ledger: ledger(shard.is_some(), cpl_env::BLESS.is_set()),
         focused: false,
     };
     if let Err(e) = run::record(&r) {

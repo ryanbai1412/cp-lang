@@ -83,6 +83,8 @@ Check the result artifact for a rerun command. For example, use
 `cargo xtask cases --cxx std-models/matrix-xor.cp` for a C++ case.
 Replay a whole shard with
 `CPL_NEXT_SHARD=3/20 CPL_NEXT_CXX=1 cargo xtask tests --ci cases`.
+The shard writes results under `target/cpl-driver/shard-3-of-20/`.
+Only an explicit `CPL_BLESS=1` lets a shard update the tracked ledgers.
 Group repeats across shards and check current main before making a repair.
 The recovery owner coordinates one tested fix or targeted revert with the
 author and verifies a passing run containing it. Retry infrastructure
