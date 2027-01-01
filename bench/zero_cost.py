@@ -75,7 +75,7 @@ def build(directory, compiler, cxx, package):
     for name, path in files.items():
         subprocess.run([cxx, "-std=c++17", "-O2", path, "-o", directory / name],
                        check=True, timeout=90)
-    return list(files)
+    return list(files), sources["cpl"]
 
 
 def measure(directory, names, reps):
@@ -175,7 +175,7 @@ def main():
     parser.add_argument("-j", type=int, default=4, help="parallel builds, timings always serial")
     parser.add_argument("--keep", type=Path, help="new directory for generated C++, inputs and runs")
     parser.add_argument("--storage", type=Path, metavar="PROFILER",
-                        help="check matched programs' copies and allocations after timing using the storage example")
+                        help="check every timed CPL program's copies and allocations using the storage example")
     parser.add_argument("--check", action="store_true", help="fail on any runtime or abstraction miss")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--baseline", type=Path, help="fail on dropped cases or confirmed regressions")
@@ -200,6 +200,7 @@ def main():
     print(f"{version} -std=c++17 -O2, median CPU ms of {args.reps} runs, peak RSS in KiB\n")
     failures = misses = slower = 0
     recorded = {}
+    ports = {}
     with contextlib.ExitStack() as stack:
         if args.keep:
             directory = args.keep
@@ -213,17 +214,17 @@ def main():
         print("|---|---:|---:|---:|---:|---:|---:|---:|---|")
         for name in names:
             try:
-                variants = builds[name].result()
+                variants, source = builds[name].result()
                 previous = baseline[name] if baseline is not None else None
                 times, peak, worse = compare(directory / name, variants, args.reps, previous)
                 slower += bool(worse)
                 misses += report(name, times, peak, worse)
                 recorded[name] = ratios(times)
+                ports[name] = source
             except (OSError, ValueError, subprocess.SubprocessError) as error:
                 print(f"| {name} | | | | | | | | ERROR {error} |", flush=True)
                 failures += 1
         if args.storage:
-            ports = {name: packages[name].port for name in recorded if name in MATCHED}
             failures += contest_storage.check(directory, ports, args.cpl_dev, args.storage, args.j)
     if MATCHED.intersection(recorded):
         contest_summary({name: row["hand"] for name, row in recorded.items()})

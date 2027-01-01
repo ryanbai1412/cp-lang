@@ -13,9 +13,20 @@ import contest_storage
 
 
 class Storage(unittest.TestCase):
-    def test_limits_only_cover_matched_programs_and_nonzero_costs(self):
+    def test_storage_profiles_the_timed_source_even_outside_contest_families(self):
+        source = suite.SUITE / "top_two_fold" / "abstract.cp"
+        times = {"hand": 1, "direct": 1, "cpl": 1}
+        with patch.object(sys, "argv", ["bench", "top_two_fold", "--storage", "profiler"]), \
+                patch.object(suite, "build", return_value=(list(times), source)), \
+                patch.object(suite, "measure", return_value=(times, times)), \
+                patch.object(contest_storage, "check", return_value=1) as check, \
+                patch.object(subprocess, "check_output", return_value="g++"), patch("builtins.print"):
+            self.assertEqual(suite.main(), 1)
+            self.assertEqual(check.call_args.args[1], {"top_two_fold": source})
+
+    def test_every_timed_program_has_storage_limits(self):
         limits = json.loads(contest_storage.LIMITS.read_text())
-        self.assertLessEqual(limits.keys(), suite.MATCHED)
+        self.assertEqual(limits.keys(), suite.inventory())
         for costs in limits.values():
             self.assertTrue(costs)
             self.assertLessEqual(costs.keys(), set(contest_storage.METRICS))
@@ -55,6 +66,16 @@ class Storage(unittest.TestCase):
 
 
 class Comparison(unittest.TestCase):
+    def test_runtime_and_peak_come_from_the_child_report(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            wrapper = directory / "measure"
+            wrapper.write_text('#!/bin/sh\necho "32768 12345" > "$1"\n')
+            wrapper.chmod(0o700)
+            with patch.object(suite.bench, "launcher", return_value=wrapper):
+                result = suite.bench.run_once("program", wrapper, directory / "out", 5)
+            self.assertEqual(result, (0.012345, "ok", 32 if sys.platform == "darwin" else 32768))
+
     def test_contest_inventory_counts_distinct_workloads(self):
         names = [name for family in suite.FAMILIES.values() for name in family]
         self.assertEqual(len(names), len(set(names)))

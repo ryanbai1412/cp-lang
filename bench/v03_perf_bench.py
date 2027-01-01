@@ -55,7 +55,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "bench"))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
-from corpus import accepted_cpps, cpl_stale, problems  # noqa: E402
+from corpus import accepted_cpps, cpl_stale, launcher, problems  # noqa: E402
 
 CPL = os.path.join(ROOT, "target", "release", "cpl")
 CLEAN_ENV = {
@@ -125,39 +125,31 @@ def outputs_agree(cp, inp, out, ans):
     return r.returncode == 0
 
 
-# A child forked from this process starts with its resident set, so its own
-# `ru_maxrss` never reads below this interpreter's; `time` forks the program
-# from a small process and reports the program's peak alone.
-TIME = shutil.which("time", path="/usr/bin:/bin")
-
-
 def run_once(binary, inp, outp, timeout):
-    rss_file = outp + ".rss"
-    cmd = [TIME, "-f", "%M", "-o", rss_file, binary] if TIME else [binary]
+    """Use the corpus launcher's child-only CPU time and peak resident set."""
+    usage = Path(str(outp) + ".rss")
+    usage.unlink(missing_ok=True)
     with open(inp, "rb") as fi, open(outp, "wb") as fo:
         pr = subprocess.Popen(
-            cmd,
+            [launcher(), usage, os.path.abspath(binary)],
             stdin=fi,
             stdout=fo,
             stderr=subprocess.DEVNULL,
             preexec_fn=lambda: limit_child(timeout),
             start_new_session=True,
         )
-        killer = threading.Timer(timeout, lambda: os.killpg(pr.pid, signal.SIGKILL))
-        killer.start()
-        _, status, usage = os.wait4(pr.pid, 0)
-        pr.returncode = os.waitstatus_to_exitcode(status)
-        timed_out = not killer.is_alive()
-        killer.cancel()
-    if timed_out:
-        return timeout, "timeout", 0
-    # Parallel jobs and other load inflate wall time, not CPU time.
-    cpu = usage.ru_utime + usage.ru_stime
-    rss = usage.ru_maxrss
-    if TIME:
-        with open(rss_file) as f:
-            rss = int(f.read().split()[-1])
-    return cpu, "ok" if pr.returncode == 0 else f"exit {pr.returncode}", rss
+        try:
+            code = pr.wait(timeout)
+        except subprocess.TimeoutExpired:
+            os.killpg(pr.pid, signal.SIGKILL)
+            pr.wait()
+            return timeout, "timeout", 0
+    if code:
+        return 0, f"exit {code}", 0
+    rss, micros = map(int, usage.read_text().split())
+    if sys.platform == "darwin":
+        rss //= 1024
+    return micros / 1e6, "ok", rss
 
 
 def spawns(interactor):

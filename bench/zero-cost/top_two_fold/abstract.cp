@@ -1,6 +1,6 @@
 // utso15p5's shape: per query, map a short run to (hi, lo) and fold it with a merge that
-// keeps the two largest distinct values via a 4-element list. Neither the mapped run nor the
-// 4-element list is built: the fold is sunk into the producer and the list is a fixed array.
+// keeps the two largest distinct values via a 4-element list. Measure whether the fold
+// consumes its producer directly and whether the temporary lists allocate per merge.
 type Top = (hi: Int, lo: Int)
 fn both(a: Top, b: Top) -> Top:
     let hi = max(a.hi, b.hi)

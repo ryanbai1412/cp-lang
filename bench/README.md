@@ -27,15 +27,17 @@ reviewing their timings. Keep the existing ceilings for unrelated cases.
 
 ### Tracing storage costs
 
-Nightly runs a second build of each matched program after timing and compares
-its output to the same C++ answer. To reproduce it, build the profiler with
+Nightly rebuilds the CPL entry of every timed case after timing and compares
+its output to the same C++ answer. For abstraction pairs the entry is
+`abstract.cp`. To reproduce it, build the profiler with
 `cargo build --release -p cpl-cases --example storage` and add
 `--storage target/release/examples/storage` to the timing command.
 Each entry in `storage_limits.json` bounds cumulative raw-buffer bytes allocated,
 bytes copied and allocation count on that program's maximum input. Missing
 counters default to zero. A temporary list can exceed the allocation limits
 even when every element moves. Inspect the reported line before changing a
-limit and remove counters that reach zero.
+limit and remove counters that reach zero. These are regression ceilings.
+The fixed-array and top-two fold benchmarks still allocate in their inner loops.
 
 Run the storage tests’ profiler on a readable release build with the same input
 as the timing run. For example, after building `cpl-dev` above, run
