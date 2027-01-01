@@ -136,16 +136,22 @@ impl Infer<'_> {
     /// A free extension with a sequence receiver keeps normal function
     /// resolution, including getters and explicit type arguments.
     pub(super) fn sequence_arg(&mut self, fd: &decls::FnDecl, arg: &CallArg, want: &Ty) -> TExpr {
-        if let (Some(seq @ next::Expr::Generator(_)), Some(Ty::Param(i)), Some(tr)) = (
-            arg.written(),
-            &fd.self_ty,
-            self.rows.role_trait(Role::Iteration),
-        ) {
-            if fd.bounds.iter().any(|(j, b)| i == j && b.tr == tr) {
+        if let Some(seq @ next::Expr::Generator(_)) = arg.written() {
+            if self.sequence_receiver(fd) {
                 return self.fold_source(seq);
             }
         }
         self.arg_expr(arg, Some(want))
+    }
+
+    /// A sequence bound admits a lazy walk. A concrete receiver such as
+    /// a list can require indexing and still needs the collection.
+    pub(super) fn sequence_receiver(&self, fd: &decls::FnDecl) -> bool {
+        let (Some(Ty::Param(i)), Some(tr)) = (&fd.self_ty, self.rows.role_trait(Role::Iteration))
+        else {
+            return false;
+        };
+        fd.bounds.iter().any(|(j, b)| i == j && b.tr == tr)
     }
 
     /// R01.10.1: stream (bindings, expression) pairs. Both the comparison

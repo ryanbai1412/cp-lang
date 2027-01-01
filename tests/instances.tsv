@@ -82,7 +82,8 @@ core-01/generator-global-row-key.cp	68	4	68
 core-01/generator-loop-control.cp	33	2	33
 core-01/generator-row-key.cp	69	4	69
 core-01/generator-test-counts-trues.cp	50	3	50
-core-01/generator-tests-of-several-clauses.cp	70	7	70
+core-01/generator-test-laziness.cp	118	5	118
+core-01/generator-tests-of-several-clauses.cp	76	7	76
 core-01/getter-no-parens.cp	42	2	42
 core-01/grammar-spellings-derive.cp	52	2	52
 core-01/grid-index-comma.cp	48	2	48
@@ -2003,7 +2004,7 @@ core-10/read-record-fields.cp	50	1	50
 core-10/read-record-str-fields.cp	75	3	75
 core-10/read-str-token.cp	51	2	51
 core-10/read-struct-by-its-fields.cp	90	6	90
-core-10/read-tag-and-product-parts-in-tuples-and-arrays.cp	165	8	165
+core-10/read-tag-and-product-parts-in-tuples-and-arrays.cp	135	8	135
 core-10/read-tuple-bound-by-earlier-part-traps.cp	56	2	56
 core-10/read-tuple-bound-by-earlier-part.cp	56	2	56
 core-10/read-u64-reads-past-int.cp	48	2	48
@@ -3780,12 +3781,12 @@ std-models/math-mod.cp	202	6	202
 std-models/math-prime.cp	231	6	231
 std-models/math-ratio.cp	162	5	162
 std-models/math-round.cp	80	3	80
-std-models/math-sums.cp	218	5	218
+std-models/math-sums.cp	211	5	211
 std-models/math-tower.cp	116	3	116
 std-models/math-trig.cp	91	3	91
 std-models/matrix-mat.cp	328	11	328
 std-models/matrix-sparse.cp	297	11	297
-std-models/matrix-xor.cp	228	6	228
+std-models/matrix-xor.cp	235	6	235
 std-models/meld-heap.cp	201	8	201
 std-models/memo-array.cp	48	2	48
 std-models/merge-segs.cp	133	5	133

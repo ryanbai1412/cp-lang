@@ -92,6 +92,19 @@ fn walking_owned_variadic_arguments_reuses_their_buffers() {
 }
 
 #[test]
+fn predicate_folds_stream_filtered_and_nested_tests() {
+    let bin = build("spec/conformance/core-01/generator-test-laziness.cp");
+    for n in [7usize, 256, 4096] {
+        let tests = 2 * n.div_ceil(2);
+        let expected = format!("YES 2 1\nNO 2\n{} {tests}\nYES\n1 2\n{n}", tests / 2);
+        let (allocated, copied) = work(&bin, &format!("{n}\n"), &expected);
+        // One integer row, its list header and the formatted output.
+        assert!(allocated <= 8 * n + 256, "n={n}: allocated {allocated}");
+        assert!(copied <= 64, "n={n}: copied {copied}");
+    }
+}
+
+#[test]
 fn a_generator_fold_only_saves_the_winning_key() {
     for case in [
         "spec/conformance/core-01/generator-row-key.cp",

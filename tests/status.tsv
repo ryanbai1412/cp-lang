@@ -453,6 +453,11 @@ core-01/generator-test-counts-trues.cp	run	canonical	pass
 core-01/generator-test-counts-trues.cp	run	cpp	pass	
 core-01/generator-test-counts-trues.cp	run	engine	pass	
 core-01/generator-test-counts-trues.cp	run	interp	pass	
+core-01/generator-test-laziness.cp	check	next	pass
+core-01/generator-test-laziness.cp	run	canonical	pass
+core-01/generator-test-laziness.cp	run	cpp	pass
+core-01/generator-test-laziness.cp	run	engine	pass
+core-01/generator-test-laziness.cp	run	interp	pass
 core-01/generator-tests-of-several-clauses.cp	check	next	pass	
 core-01/generator-tests-of-several-clauses.cp	run	canonical	pass	
 core-01/generator-tests-of-several-clauses.cp	run	cpp	pass	
