@@ -94,8 +94,11 @@ assert.deepEqual(conversions.map(({ definition: { line, character } }) => defini
 
 const queries = new Map();
 const want = (q, page, kind) => {
-  // Adding a library alias must not remove the query from the task sample.
-  const key = kind + ':' + q.toLowerCase();
+  // Names and aliases share a namespace: "map" names a sequence operation
+  // and is a C++ alias for an ordered map. Keep the hand-written samples
+  // independent so adding an alias never removes a task from the score.
+  const group = kind === 'name' || kind === 'alias' ? 'library' : kind;
+  const key = group + ':' + q.toLowerCase();
   const had = queries.get(key);
   if (had) had.pages.add(page);
   else queries.set(key, { query: q, pages: new Set([page]), kind });
