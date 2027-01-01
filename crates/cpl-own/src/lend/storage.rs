@@ -1,6 +1,6 @@
 //! Give mutable bindings and their initializers the layout their writes
 //! require. A new mark requests another forward walk of this body only.
-use super::{mark_lent, rebind, strip_lent, Fr, Lw};
+use super::{mark_lent, Fr, Lw};
 use cpl_ir::ir::{Arg, Expr, Place, Target, EK};
 use cpl_ty::ty::{FnRef, Subst, TraitId, Ty};
 
@@ -15,14 +15,17 @@ impl Lw<'_> {
         head: &mut [Ty],
     ) {
         let [receiver, args @ ..] = head else { return };
-        let written: Vec<_> = args.iter().map(strip_lent).collect();
-        let Some(mut im) = self.d.impl_shape(tr, &strip_lent(receiver), &written) else {
+        let written: Vec<_> = args.iter().map(|t| self.d.strip_lent(t)).collect();
+        let Some(mut im) = self
+            .d
+            .impl_shape(tr, &self.d.strip_lent(receiver), &written)
+        else {
             return;
         };
-        let from_receiver = rebind(im.receiver, receiver, &mut im.binds);
+        let from_receiver = self.d.rebind(im.receiver, receiver, &mut im.binds);
         let mut stored = false;
         for (decl, arg) in im.args.iter().zip(args.iter()) {
-            stored |= rebind(decl, arg, &mut im.binds);
+            stored |= self.d.rebind(decl, arg, &mut im.binds);
         }
         let sub = Subst {
             tys: &im.binds,
@@ -86,10 +89,8 @@ impl Lw<'_> {
                 let Some(Ty::Struct(s, mut args, sets)) = self.place_ty(fr, base) else {
                     return;
                 };
-                if let Some((_, field)) = self.d.fields(s).get(*i) {
-                    if rebind(field, expected, &mut args) {
-                        self.stored_at(fr, base, &Ty::Struct(s, args, sets));
-                    }
+                if self.d.bind_field(s, &mut args, &sets, *i, expected) {
+                    self.stored_at(fr, base, &Ty::Struct(s, args, sets));
                 }
                 return;
             }
@@ -102,7 +103,7 @@ impl Lw<'_> {
             | Place::Variant(..) => None,
         };
         if let Some(slot) = slot {
-            fr.storage_changed |= super::merge_marks(slot, expected.unlent());
+            fr.storage_changed |= self.d.merge_marks(slot, expected.unlent());
         }
     }
 
@@ -118,7 +119,7 @@ impl Lw<'_> {
     /// destination's layout. A named source has its own lifetime and layout.
     fn value(&mut self, fr: &mut Fr, v: &mut Expr<Ty>, slot: &Ty, field: bool) {
         let t = mark_lent(&v.ty, slot);
-        if t == v.ty || strip_lent(&v.ty) != strip_lent(slot) {
+        if t == v.ty || self.d.strip_lent(&v.ty) != self.d.strip_lent(slot) {
             return;
         }
         let whole = matches!(t, Ty::Lent(_)) && !matches!(v.ty, Ty::Lent(_));
@@ -135,9 +136,10 @@ impl Lw<'_> {
                 let Ty::Struct(s, ts, ss) = &t else {
                     return;
                 };
-                let sub = Subst { tys: ts, sets: ss };
-                for (x, (_, f)) in xs.iter_mut().zip(self.d.fields(*s)) {
-                    self.value(fr, x, &sub.ty(f), true);
+                for (i, x) in xs.iter_mut().enumerate() {
+                    if let Some(field) = self.d.field_ty(*s, ts, ss, i) {
+                        self.value(fr, x, &field, true);
+                    }
                 }
             }
             EK::Call(target, args, _) if !whole => {
@@ -187,14 +189,14 @@ impl Lw<'_> {
     ) -> bool {
         match target {
             Target::Fn(f) => {
-                let Some(sig) = self.sigs.sig(f.decl) else {
+                let Some(sig) = self.sigs.sig(f.decl, &[]) else {
                     return false;
                 };
                 if args.is_empty() {
-                    return rebind(&sig.ret, marked, &mut f.targs);
+                    return self.d.rebind(&sig.ret, marked, &mut f.targs);
                 }
                 let mut required = f.targs.clone();
-                if !rebind(&sig.ret, marked, &mut required) {
+                if !self.d.rebind(&sig.ret, marked, &mut required) {
                     return false;
                 }
                 // A slice made on the source's last use would normally

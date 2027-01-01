@@ -58,6 +58,8 @@ pub trait Cx: cpl_ir::order::Keys {
     fn impl_shape(&self, tr: TraitId, ty: &Ty, args: &[Ty]) -> Option<ImplShape<'_>>;
     /// Struct `s`'s fields, in order.
     fn fields(&self, s: StructId) -> &[(Sym, Ty)];
+    /// Number of declared arguments, before any field layouts added by ownership.
+    fn struct_arity(&self, s: StructId) -> usize;
     /// The payload structs of enum `s`'s variants, each over `s`'s type parameters.
     fn payloads(&self, s: StructId) -> Vec<StructId>;
     /// Which of struct `s`'s fields are `@cache` fields (R05.10.9).

@@ -55,6 +55,8 @@ pub trait LinkInputs: cpl_ir::order::Keys {
     fn ret(&self, f: FnId) -> &Ty;
     /// Whether fn `f` is in the user's program, not a library (entry rule, Rtrace.2).
     fn of_program(&self, f: FnId) -> bool;
+    /// Number of declared arguments, before any field layouts added by ownership.
+    fn struct_arity(&self, s: StructId) -> usize;
     /// The payload structs of sum `s`'s variants, in order.
     fn payloads(&self, s: StructId) -> Vec<StructId>;
     /// The field of record `s` named `name`; none when `s` is no record.

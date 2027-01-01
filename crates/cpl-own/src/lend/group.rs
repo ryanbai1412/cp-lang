@@ -24,14 +24,29 @@ pub fn mark_group(
     keys.iter().filter_map(|k| by_key.remove(k)).collect()
 }
 
-/// Marks below the result or yielded item travel in struct type arguments.
+/// Marks below the result or yielded item travel in struct arguments and field layouts.
 /// A scalar result cannot carry them. Reading the body's callees or globals
 /// in that case would put unrelated calls into the same query cycle.
-pub fn signature(d: &dyn Cx, funcs: &[Func<Ty>], id: FnId, sigs: &dyn LendSigs) -> Option<LendSig> {
+pub fn signature(
+    d: &dyn Cx,
+    funcs: &[Func<Ty>],
+    id: FnId,
+    shapes: &[Option<Ty>],
+    sigs: &dyn LendSigs,
+) -> Option<LendSig> {
     let f = funcs.iter().find(|f| f.key == FuncKey::Decl(id))?;
-    let slots = |t: &Ty| matches!(t.unlent(), Ty::Struct(_, args, _) if !args.is_empty());
+    let slots = |t: &Ty| matches!(t.unlent(), Ty::Struct(..));
     if !slots(&f.ret) && !f.region.as_ref().is_some_and(|(_, y)| slots(y)) {
         return Some(super::sig_of(f, f));
+    }
+    // Use the same parameter layouts as the body link reaches. A read
+    // parameter can carry a borrow through a concrete return field.
+    if !shapes.is_empty() {
+        let key = FuncKey::Lent(id, FuncKey::lent_id(id, shapes));
+        if let Some(copy) = lent_copy(funcs, &key, shapes) {
+            let group = mark_group(d, [copy], &[], sigs);
+            return Some(super::sig_of(f, group.first()?));
+        }
     }
     let group = mark_group(d, funcs.iter().cloned(), &[], sigs);
     let marked = group.iter().find(|m| m.key == f.key)?;

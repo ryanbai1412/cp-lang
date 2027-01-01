@@ -242,9 +242,13 @@ impl crate::own::LendSigs for DbLends<'_> {
         answered(self.db, self.db.get::<MarkedValue>(&key))
     }
 
-    fn sig(&self, f: cpl_ty::ty::FnId) -> Option<crate::own::LendSig> {
+    fn sig(
+        &self,
+        f: cpl_ty::ty::FnId,
+        shapes: &[Option<cpl_ty::ty::Ty>],
+    ) -> Option<crate::own::LendSig> {
         let key = super::fn_key(self.db, &self.scope, &self.build, self.tops, f);
-        answered(self.db, self.db.get::<Lends>(&key))
+        answered(self.db, self.db.get::<Lends>(&(key, shapes.to_vec())))
     }
 }
 

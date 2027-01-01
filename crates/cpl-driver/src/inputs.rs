@@ -237,6 +237,9 @@ impl cpl_own::Cx for OwnView<'_> {
     fn fields(&self, s: StructId) -> &[(Sym, Ty)] {
         &self.0.s(s).fields
     }
+    fn struct_arity(&self, s: StructId) -> usize {
+        self.0.s(s).generics.len()
+    }
     fn payloads(&self, s: StructId) -> Vec<StructId> {
         self.0.s(s).variants.iter().map(|(_, p)| *p).collect()
     }
@@ -373,6 +376,9 @@ impl cpl_link::LinkInputs for LinkView<'_> {
     }
     fn of_program(&self, f: FnId) -> bool {
         self.names.of_program(self.d.f(f).module)
+    }
+    fn struct_arity(&self, s: StructId) -> usize {
+        self.d.s(s).generics.len()
     }
     fn payloads(&self, s: StructId) -> Vec<StructId> {
         self.d.s(s).variants.iter().map(|(_, p)| *p).collect()

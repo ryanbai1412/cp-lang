@@ -19,7 +19,7 @@ pub enum CTy {
     /// A slot that points at a heap value it does not own (`Ty::Lent`).
     Lent(Box<CTy>),
     /// Instance keys and shapes clone the same nested arguments at every field walk.
-    Struct(StructId, Arc<[CTy]>, Vec<CSet>),
+    Struct(StructId, StructArgs, Vec<CSet>),
     /// A function value: its parameter and result types as the checker gave them, and one of
     /// these closures. The order is the tag.
     Fn(Vec<CTy>, Box<CTy>, CSet),
@@ -91,6 +91,45 @@ impl CTy {
         }
     }
 }
+
+/// Declared type arguments identify the source type. A record with
+/// additional borrows in concrete fields also keys its instances by the
+/// specialized field types. Only declared arguments participate in lookup.
+#[derive(Clone, Default, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
+pub struct StructArgs {
+    all: Arc<[CTy]>,
+    arity: usize,
+}
+
+impl StructArgs {
+    pub fn new(all: Arc<[CTy]>, arity: usize) -> Self {
+        Self {
+            arity: arity.min(all.len()),
+            all,
+        }
+    }
+
+    pub fn fields(&self) -> &[CTy] {
+        &self.all[self.arity..]
+    }
+
+    /// Every nested type, including specialized fields, for structural walks.
+    pub fn all(&self) -> &[CTy] {
+        &self.all
+    }
+
+    pub fn map(&self, f: impl Fn(&CTy) -> CTy) -> Self {
+        Self::new(self.all.iter().map(f).collect(), self.arity)
+    }
+}
+
+impl std::ops::Deref for StructArgs {
+    type Target = [CTy];
+    fn deref(&self) -> &[CTy] {
+        &self.all[..self.arity]
+    }
+}
+
 pub type CSet = Vec<InstKey>;
 /// A linked closure set as the checker's closed set of those closures (`CTy::to_ty`).
 fn set_ty(s: &CSet, open: Option<&Ty>) -> Option<SetTy> {
@@ -345,6 +384,17 @@ mod tests {
         }
     }
 
+    #[test]
+    fn field_layouts_distinguish_instances_but_share_an_impl_head() {
+        let s = StructId(crate::ids::ItemNo(0));
+        let args = StructArgs::new(Arc::from([CTy::Int]), 1);
+        let declared = CTy::Struct(s, args, vec![]);
+        let fields = StructArgs::new(Arc::from([CTy::Int, CTy::Lent(Box::new(CTy::Bool))]), 1);
+        let specialized = CTy::Struct(s, fields, vec![]);
+        assert_ne!(declared, specialized);
+        assert_eq!(declared.to_ty(), specialized.to_ty());
+    }
+
     /// Impl choice reads a linked type through `to_ty`, so it keeps each part a head can
     /// fit: the struct and its arguments, a range's ends, and the getter a `RangeTo` names.
     #[test]
@@ -355,8 +405,8 @@ mod tests {
             CTy::U64,
             CTy::Raw(Box::new(CTy::Int)),
             CTy::Ref(Box::new(CTy::Bool)),
-            CTy::Struct(s, Arc::from([CTy::Int]), vec![]),
-            CTy::Struct(s, Arc::from([CTy::Bool]), vec![]),
+            CTy::Struct(s, StructArgs::new(Arc::from([CTy::Int]), 1), vec![]),
+            CTy::Struct(s, StructArgs::new(Arc::from([CTy::Bool]), 1), vec![]),
             CTy::Fn(vec![CTy::Int], Box::new(CTy::Bool), vec![]),
             CTy::Dom(dom(2)),
             CTy::Range(0, 5),
@@ -393,7 +443,7 @@ mod tests {
         assert_eq!(CTy::Lent(Box::new(CTy::Int)).to_ty(), Some(Ty::Int));
         // A type in error has no checker type: an impl lookup over it finds nothing.
         assert_eq!(
-            CTy::Struct(s, Arc::from([CTy::Error]), vec![]).to_ty(),
+            CTy::Struct(s, StructArgs::new(Arc::from([CTy::Error]), 1), vec![]).to_ty(),
             None
         );
     }
@@ -425,7 +475,11 @@ mod tests {
     #[test]
     fn a_view_is_copied_but_lends() {
         let caps = |_: &InstKey| None;
-        let view = CTy::Struct(StructId(crate::ids::ItemNo(0)), Arc::from([]), vec![]);
+        let view = CTy::Struct(
+            StructId(crate::ids::ItemNo(0)),
+            StructArgs::default(),
+            vec![],
+        );
         let parts = |t: &CTy| match t {
             CTy::Struct(..) => vec![CTy::Ref(Box::new(CTy::Raw(Box::new(CTy::Int)))), CTy::Int],
             _ => Vec::new(),

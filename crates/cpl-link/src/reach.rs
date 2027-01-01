@@ -173,7 +173,11 @@ fn take_marks(
 fn unmarked(t: &CTy) -> CTy {
     match t {
         CTy::Lent(e) => unmarked(e),
-        CTy::Struct(d, ts, ss) => CTy::Struct(*d, ts.iter().map(unmarked).collect(), ss.clone()),
+        CTy::Struct(d, ts, ss) => CTy::Struct(
+            *d,
+            cpl_ir::prog::StructArgs::new(ts.iter().map(unmarked).collect(), ts.len()),
+            ss.clone(),
+        ),
         t => t.clone(),
     }
 }

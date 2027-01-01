@@ -371,19 +371,23 @@ impl Query for Expansive {
     }
 }
 
-/// `lends(scope, build, tops, f)`: what fn `f` lends its callers ([`own::LendSig`]),
+/// `lends((scope, build, tops, f), shapes)`: what fn `f` lends its callers ([`own::LendSig`]),
 /// from its own body lowered and marked against what each fn it calls lends. A recursive cycle
 /// settles as the least fixpoint from no marks. `tops` says whether the body read the program's
 /// top-level values (`global`); the globals are then as the top level's marks left them.
 pub struct Lends;
 impl Query for Lends {
-    type Key = (Scope, Build, bool, cpl_ty::ty::FnId);
+    type Key = (
+        (Scope, Build, bool, cpl_ty::ty::FnId),
+        Vec<Option<cpl_ty::ty::Ty>>,
+    );
     type Value = Option<crate::own::LendSig>;
     const NAME: &'static str = "lends";
     const STAGE: Topic = Topic::Own;
     fn compute(db: &Computing<Self>, key: &Self::Key) -> Result<Self::Value, DbError> {
-        with_lowered(db, key, |view, funcs, lends| {
-            crate::own::signature(view, funcs, key.3, lends)
+        let (body, shapes) = key;
+        with_lowered(db, body, |view, funcs, lends| {
+            crate::own::signature(view, funcs, body.3, shapes, lends)
         })
         .map(Option::flatten)
     }

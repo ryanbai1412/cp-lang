@@ -172,9 +172,7 @@ impl inst::Reachable for Reached<'_> {
         shapes: &[Option<ty::Ty>],
     ) -> Option<(u64, Arc<inst::Reached>)> {
         let ask: LentAsk = (g, shapes.to_vec());
-        let mut h = cpl_base::ids::StableHasher::new(0);
-        std::hash::Hash::hash(&ask, &mut h);
-        let c = std::hash::Hasher::finish(&h);
+        let c = ir::FuncKey::lent_id(g, shapes);
         self.keyed.db().intern(c, ask);
         let r = inst::Reachable::body(self, &ir::FuncKey::Lent(g, c))?;
         Some((c, r))

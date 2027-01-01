@@ -31,6 +31,11 @@ pub enum FuncKey {
     Const(crate::ids::ItemNo),
 }
 impl FuncKey {
+    /// The signature query and the linked body name the same parameter layouts.
+    pub fn lent_id(id: FnId, shapes: &[Option<Ty>]) -> u64 {
+        crate::ids::ItemNo::of_key(0, &(id, shapes)).0
+    }
+
     /// The declared fn it is a copy of.
     pub fn decl(&self) -> Option<FnId> {
         match self {

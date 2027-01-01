@@ -51,7 +51,11 @@ impl Linker<'_> {
                     own: None,
                 };
                 let fields = (self.v.structs)(*d);
-                let fs = fields.iter().map(|f| self.ty(f, &inner)).collect();
+                let fs = if ts.fields().is_empty() {
+                    fields.iter().map(|f| self.ty(f, &inner)).collect()
+                } else {
+                    ts.fields().to_vec()
+                };
                 self.cache.shapes.structs.insert(t.clone(), fs);
                 let own: Vec<Ty> = (0..ts.len()).map(Ty::Param).collect();
                 let payloads: Vec<CTy> = (self.v.decls.payloads(*d).iter())

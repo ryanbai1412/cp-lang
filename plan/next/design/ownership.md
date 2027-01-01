@@ -179,8 +179,13 @@ lent shape of each such param, as it keys a generic by its type arguments:
   param local its marks; the driver asks for it per `(f, shapes)` and marks the body group again
   (`cpl_own::mark_group`), so the marks follow the
   values (fields read, calls made, lambdas' captures) exactly as they follow a type argument.
-  Link keys the copy `FuncKey::Lent(f, n)`, `n` the copy's number in the run, as it keys context
-  copies.
+  The signature query reads that same copy for result and yield marks. Both it and link
+  use `FuncKey::Lent(f, n)`, with `n` computed from the function and parameter shapes.
+- **Concrete fields.** A field written as `Slice<List<Int>>` can hold a window even when
+  the record has no type parameters. When substitution alone misses a mark, ownership
+  appends the field layouts in declaration order after the declared arguments. A shaped
+  parameter rebuilds these fields in the callee's parameter space. Link keeps both parts
+  in the instance key and exposes only the declared arguments to impl lookup.
 - **Why not a copy or a type change.** Copying the view breaks `std.views-never-copy`; making the
   written type generic in the checker would retype every expression of the body; one marked
   layout for every caller (always a pointer) would change owned callers' layout.

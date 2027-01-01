@@ -94,7 +94,7 @@ pub(crate) fn doms_of(t: &CTy, out: &mut Vec<cpl_ty::ty::DomId>) {
         CTy::Dom(d) => out.push(d.clone()),
         CTy::Raw(e) | CTy::Ref(e) | CTy::Lent(e) | CTy::RangeTo(e, ..) => doms_of(e, out),
         CTy::Struct(_, ts, sets) => {
-            ts.iter().for_each(|t| doms_of(t, out));
+            ts.all().iter().for_each(|t| doms_of(t, out));
             sets.iter().for_each(|s| keys(s, out));
         }
         CTy::Fn(args, ret, set) => {

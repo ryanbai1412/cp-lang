@@ -23,7 +23,7 @@ mod storage;
 mod yields;
 pub use group::{lent_copy, mark_group, mark_top, signature};
 pub(crate) use shape::has_marks;
-use shape::{lent_shape, mark_lent, strip_lent};
+use shape::mark_lent;
 
 /// What a declared fn lends its callers: its parameter types as lowered, receiver first, its
 /// result type and what it hands the caller's code, each with the lent marks its body gives.
@@ -39,7 +39,7 @@ pub struct LendSig {
 /// Each declared fn's [`LendSig`], answered from its own body marked; `None` for a fn with no
 /// body, and while a cycle it is in settles from nothing.
 pub trait LendSigs {
-    fn sig(&self, f: FnId) -> Option<LendSig>;
+    fn sig(&self, f: FnId, shapes: &[Option<Ty>]) -> Option<LendSig>;
     /// The type as the top level holds it, including lent fields.
     fn global(&self, id: TopValueId) -> Option<Ty>;
 }
@@ -203,7 +203,7 @@ impl Lw<'_> {
         // The result takes the marks of each value returned: a view of a held param is lent.
         let mut ret = f.ret.clone();
         returns(&f.body, &mut |t| {
-            if strip_lent(t) == strip_lent(&ret) {
+            if self.d.strip_lent(t) == self.d.strip_lent(&ret) {
                 ret = mark_lent(&ret, t).unlent().clone();
             }
         });
@@ -229,7 +229,7 @@ impl Lw<'_> {
                 // domains: `let t = s.rebase` owns `t.Idx` (R04b.1.7).
                 if let Some(t) = fr.locals.get_mut(*l) {
                     let marked = mark_lent(t, &v.ty);
-                    if marked != *t && strip_lent(&marked) == *t {
+                    if marked != *t && self.d.strip_lent(&marked) == *t {
                         *t = marked;
                     }
                 }
@@ -249,7 +249,7 @@ impl Lw<'_> {
                 };
                 if let Some(t) = slot {
                     let marked = mark_lent(t, &v.ty);
-                    if marked != *t && strip_lent(&marked) == *t {
+                    if marked != *t && self.d.strip_lent(&marked) == *t {
                         // An earlier initializer (including None) must have
                         // the same representation as a later assignment.
                         fr.storage_changed = true;
@@ -309,11 +309,11 @@ impl Lw<'_> {
             params,
             yields: Some(y),
             ..
-        }) = self.sigs.sig(f.decl)
+        }) = self.sigs.sig(f.decl, &f.lent)
         else {
             return;
         };
-        if lend && fr.revisit && rebind(&y, &fr.locals[var], &mut f.targs) {
+        if lend && fr.revisit && self.d.rebind(&y, &fr.locals[var], &mut f.targs) {
             self.mutated(fr, &params, f, args);
         }
         let y = Subst {
@@ -373,7 +373,7 @@ impl Lw<'_> {
                 let mut stored = false;
                 for (i, ty) in marked {
                     if let Some(param) = params.get(i) {
-                        stored |= rebind(param, &ty, &mut slots);
+                        stored |= self.d.rebind(param, &ty, &mut slots);
                     }
                 }
                 if stored {
@@ -407,16 +407,16 @@ impl Lw<'_> {
             modes,
             ret,
             yields,
-        }) = self.sigs.sig(f.decl)
+        }) = self.sigs.sig(f.decl, &[])
         else {
             return;
         };
         let mut stored = false;
         for (i, (decl, a)) in ps.iter().zip(args.iter()).enumerate() {
             if let Some(t) = self.arg_ty(fr, a) {
-                stored |= rebind(decl, &t, &mut f.targs);
+                stored |= self.d.rebind(decl, &t, &mut f.targs);
                 if f.ctx == 0 && modes.get(i) == Some(&Mode::Read) {
-                    if let Some(s) = lent_shape(decl, &t) {
+                    if let Some(s) = self.d.lent_shape(decl, &t) {
                         f.lent.resize(ps.len(), None);
                         f.lent[i] = Some(s);
                     }
@@ -479,7 +479,7 @@ impl Lw<'_> {
                 self.args(fr, target, args);
                 self.target(fr, target, args);
                 if let Target::Fn(f) = target {
-                    if let Some(LendSig { ret, .. }) = self.sigs.sig(f.decl) {
+                    if let Some(LendSig { ret, .. }) = self.sigs.sig(f.decl, &f.lent) {
                         let ret = Subst {
                             tys: &f.targs,
                             sets: &f.sets,
@@ -604,7 +604,7 @@ impl Lw<'_> {
             return;
         };
         let mut ts = ts.clone();
-        for (x, (_, f)) in xs.iter_mut().zip(self.d.fields(*d)) {
+        for (i, x) in xs.iter_mut().enumerate() {
             let t = match &x.kind {
                 EK::Copy(p) => self.place_ty(fr, p),
                 _ => None,
@@ -614,7 +614,8 @@ impl Lw<'_> {
                 x.kind = EK::Lent(p.clone());
                 x.ty = lent.clone();
             }
-            rebind(f, t.as_ref().unwrap_or(&x.ty), &mut ts);
+            self.d
+                .bind_field(*d, &mut ts, ss, i, t.as_ref().unwrap_or(&x.ty));
         }
         e.ty = Ty::Struct(*d, ts, ss.clone());
     }
@@ -640,14 +641,7 @@ impl Lw<'_> {
                 let Ty::Struct(d, ts, ss) = self.place_ty(fr, b)?.unlent().clone() else {
                     return None;
                 };
-                let fields = self.d.fields(d);
-                Some(
-                    Subst {
-                        tys: &ts,
-                        sets: &ss,
-                    }
-                    .ty(&fields.get(*i)?.1),
-                )
+                self.d.field_ty(d, &ts, &ss, *i)
             }
             // A lent capture read where it points, or a reference followed, is its pointee.
             Place::Through(b) | Place::Deref(b) => match self.place_ty(fr, b)? {
@@ -701,41 +695,6 @@ fn placed<T: IrStage>(a: &Arg<T>) -> bool {
         Arg::View(_) | Arg::Lend(_) => true,
         Arg::Value(v) => matches!(v.kind, EK::Pass(_, true, _)),
     }
-}
-
-/// Different writes can mark different parts of a single type argument.
-/// Keep every mark already required by an earlier write.
-fn merge_marks(slot: &mut Ty, value: &Ty) -> bool {
-    if slot == value || !has_marks(value) || strip_lent(slot) != strip_lent(value) {
-        return false;
-    }
-    let marked = mark_lent(slot, value);
-    if marked == *slot {
-        return false;
-    }
-    *slot = marked;
-    true
-}
-
-/// Bind type parameter `k` of `decl` to `arg`'s lent form where `arg` is `targs[k]` lent.
-/// Report any added mark, including a whole parameter: in a field like
-/// `List<Slice<B>>` that parameter is a nested part of the owner.
-fn rebind(decl: &Ty, arg: &Ty, targs: &mut [Ty]) -> bool {
-    match (decl, arg) {
-        (Ty::Param(k), a) => {
-            return targs.get_mut(*k).is_some_and(|t| merge_marks(t, a));
-        }
-        (Ty::Struct(d, ts, _), Ty::Struct(e, us, _)) if d == e => {
-            let mut changed = false;
-            for (t, u) in ts.iter().zip(us) {
-                changed |= rebind(t, u, targs);
-            }
-            return changed;
-        }
-        (Ty::Lent(t), Ty::Lent(u)) => return rebind(t, u, targs),
-        _ => {}
-    }
-    false
 }
 
 /// Calls `f` with the type of each value `b` returns.

@@ -466,7 +466,8 @@ impl Linker<'_> {
                     })
                     .collect();
                 let ss: Vec<CSet> = ss.iter().map(|s| self.set(s, env)).collect();
-                let out = CTy::Struct(*d, ts, ss);
+                let args = cpl_ir::prog::StructArgs::new(ts, self.v.decls.struct_arity(*d));
+                let out = CTy::Struct(*d, args, ss);
                 self.shape(&out, env.checks);
                 out
             }

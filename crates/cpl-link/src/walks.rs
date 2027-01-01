@@ -17,6 +17,9 @@ impl Linker<'_> {
         let CTy::Struct(d, ts, ss) = self.targ(e, env).unlent().clone() else {
             return self.field_ty(e, k, env);
         };
+        if let Some(field) = ts.fields().get(k) {
+            return field.clone();
+        }
         let Some(t) = (self.v.structs)(d).get(k).cloned() else {
             return CTy::Error;
         };

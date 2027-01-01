@@ -53,6 +53,7 @@ impl Ordered for CTy {
             (Raw(a), Raw(b)) | (Ref(a), Ref(b)) | (Lent(a), Lent(b)) => a.cmp_in(b, k),
             (Struct(s, a, x), Struct(t, b, y)) => (s.cmp_in(t, k))
                 .then_with(|| a.cmp_in(b, k))
+                .then_with(|| a.fields().cmp_in(b.fields(), k))
                 .then_with(|| x.cmp_in(y, k)),
             (Fn(a, r, x), Fn(b, q, y)) => (a.cmp_in(b, k))
                 .then_with(|| r.cmp_in(q, k))

@@ -373,7 +373,7 @@ fn sets_in(t: &CTy, out: &mut BTreeSet<CSet>) {
     match t {
         CTy::Raw(e) | CTy::Ref(e) | CTy::Lent(e) | CTy::RangeTo(e, ..) => sets_in(e, out),
         CTy::Struct(_, ts, ss) => {
-            ts.iter().for_each(|t| sets_in(t, out));
+            ts.all().iter().for_each(|t| sets_in(t, out));
             ss.iter().for_each(|s| set_in(s, out));
         }
         CTy::Fn(ps, r, s) => {

@@ -982,8 +982,11 @@ core-05/saved-window-cell-generic-last-use.cp	65	3	65
 core-05/saved-window-cell-sibling.cp	63	3	63
 core-05/saved-window-cells.cp	80	5	80
 core-05/saved-window-comprehension.cp	63	3	63
+core-05/saved-window-concrete-field.cp	57	2	57
+core-05/saved-window-concrete-result.cp	51	2	51
 core-05/saved-window-field-assign.cp	56	2	56
 core-05/saved-window-fields.cp	70	4	70
+core-05/saved-window-mixed-fields.cp	57	2	57
 core-05/saved-window-records.cp	84	3	84
 core-05/sequential-lends.cp	63	2	63
 core-05/sibling-fns-capture-a-domain-position-read.cp	32	1	32

@@ -526,6 +526,7 @@ crates/cpl-ir/src/prog.rs	fn plain
 crates/cpl-ir/src/prog.rs	fn stores
 crates/cpl-ir/src/prog.rs	struct InstKey
 crates/cpl-ir/src/prog.rs	struct Program
+crates/cpl-ir/src/prog.rs	struct StructArgs
 crates/cpl-ir/src/prog.rs	type CSet
 crates/cpl-ir/src/prog.rs	type ClosureMember
 crates/cpl-ir/src/run.rs	const EXIT_BROKEN_PIPE
