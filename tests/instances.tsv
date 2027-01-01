@@ -1658,6 +1658,8 @@ core-08/if-bound-field-trait-record.cp	30	2	30
 core-08/if-bound-record-by-shape.cp	30	2	30
 core-08/if-bound-seq-trait-in-generic.cp	44	3	44
 core-08/if-bound-struct-needs-impl.cp	30	2	30
+core-08/if-const-picks-by-a-derived-const.cp	38	4	38
+core-08/if-const.cp	24	1	24
 core-08/impl-chooses-an-associated-type-per-kind.cp	48	4	48
 core-08/impl-domain-d-beside-f64.cp	35	2	35
 core-08/impl-field-bound-checks-the-impls-fields.cp	48	2	48

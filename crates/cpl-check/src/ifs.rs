@@ -1,7 +1,6 @@
 //! `if` chains, as expressions and as statements: the type their branches meet in.
 
 use super::*;
-use cpl_base::unbuilt::Unbuilt;
 
 impl Infer<'_> {
     /// `if c: a elif d: b else: e`: with no expected type, the branches meet in a type of their
@@ -204,6 +203,19 @@ impl Infer<'_> {
         self.close_scope(Span::new(c.span.start, b2.span.end));
         (c, b2, b.leaves(&|n| self.traps(n)))
     }
+    /// The error an `if const` test gives when it is not a `Bool` known at compile time
+    /// (R08.2.9). A known test checks as an ordinary `if`'s, both branches included.
+    fn unconst_test(&mut self, c: Option<next::Condition>, span: Span) -> Option<Cause> {
+        let parts: Vec<next::CondPart> = c.iter().flat_map(|c| c.parts()).collect();
+        let at = c.as_ref().map_or(span, |c| self.at(c));
+        if let [next::CondPart::Expr(e)] = parts.as_slice() {
+            if let Some(Some(Scalar::Bool(_))) = self.const_value(e) {
+                return None;
+            }
+        }
+        let text = cpl_diag::msgs::ir::BAD_NUMBER_THE_TEST_OF_AN.say(&[]);
+        Some(self.fail(at, Msg::verdict(cpl_diag::codes::BAD_NUMBER, text)))
+    }
     /// A condition whose body is missing still checks, so its names resolve (editor/recovery.md).
     fn bodiless(&mut self, c: &next::Condition) {
         let c = self.cond(c);
@@ -215,13 +227,11 @@ impl Infer<'_> {
         want: Option<Want<'_>>,
         span: Span,
     ) -> TExpr {
-        if i.is_const() {
-            let said = self.fail(
-                span,
-                Unbuilt::Statement {
-                    kind: "`if const`".to_string(),
-                },
-            );
+        if let Some(said) = i
+            .is_const()
+            .then(|| self.unconst_test(i.cond(), span))
+            .flatten()
+        {
             return Self::error_said(span, said);
         }
         let mut branches: Vec<(next::Condition, next::ArmBody)> = Vec::new();
@@ -244,13 +254,11 @@ impl Infer<'_> {
     /// line of a block with an `else`.
     pub(super) fn if_stmt(&mut self, i: &next::IfStmt, want: Option<Want<'_>>) -> TExpr {
         let span = self.at(i);
-        if i.is_const() {
-            let said = self.fail(
-                span,
-                Unbuilt::Statement {
-                    kind: "`if const`".to_string(),
-                },
-            );
+        if let Some(said) = i
+            .is_const()
+            .then(|| self.unconst_test(i.cond(), span))
+            .flatten()
+        {
             return Self::error_said(span, said);
         }
         let mut branches: Vec<(next::Condition, next::ArmBody)> = Vec::new();

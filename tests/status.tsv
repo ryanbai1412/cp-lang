@@ -8791,7 +8791,17 @@ core-08/if-bound-struct-needs-impl.cp	run	canonical	pass
 core-08/if-bound-struct-needs-impl.cp	run	cpp	pass	
 core-08/if-bound-struct-needs-impl.cp	run	engine	pass	
 core-08/if-bound-struct-needs-impl.cp	run	interp	pass	
-core-08/if-const.cp	check	next	unbuilt	check: program:4:1: slice: `if const`
+core-08/if-const-picks-by-a-derived-const.cp	check	next	pass
+core-08/if-const-picks-by-a-derived-const.cp	run	canonical	pass
+core-08/if-const-picks-by-a-derived-const.cp	run	cpp	pass
+core-08/if-const-picks-by-a-derived-const.cp	run	engine	pass
+core-08/if-const-picks-by-a-derived-const.cp	run	interp	pass
+core-08/if-const-test-is-known-at-compile-time.cp	check	next	pass	E0005: the test of an `if const` must be a compile-time constant
+core-08/if-const.cp	check	next	pass
+core-08/if-const.cp	run	canonical	pass
+core-08/if-const.cp	run	cpp	pass
+core-08/if-const.cp	run	engine	pass
+core-08/if-const.cp	run	interp	pass
 core-08/impl-blanket-extra-member.cp	check	next	pass	E0203: `Scaled` has no fn `twice` = help: a helper of the type's own goes in the type's own `impl`
 core-08/impl-choice-must-meet-the-associated-type-bound.cp	check	next	pass	E0606: `impl Keyed` chooses a type for `K` with no `impl Ord` (R08.1.1)
 core-08/impl-chooses-an-associated-type-per-kind.cp	check	next	pass	
