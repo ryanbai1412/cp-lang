@@ -40,7 +40,9 @@ A missing time means there is no local JUnit or case timing for that test.
    ownership or diagnostics replay the diagnostic examples listed as
    debt, so a newly working example prompts removal of its entry. Checker edits run
    `cargo xtask cases --unbuilt --check` to catch unsupported programs
-   turning into incorrect rejections. For standard library edits,
+   turning into incorrect rejections. For standard library edits, the hook
+   checks the same summaries, examples and cost labels as the site build
+   using `node web/scripts/doc-layout.mjs`. The site runs the examples.
    `cargo xtask tests --check-models` runs up to six additional models
    named for an edited module or importing it. It compares results
    and counters without updating either ledger. `cargo xtask check` previews the

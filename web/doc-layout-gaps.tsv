@@ -148,7 +148,6 @@ graph.Lit	example
 graph.Next	example
 graph.Only	example
 graph.Paths	example
-graph.ReachesUnvisited.reach_unvisited	summary, example, cost
 graph.Reweighted	example
 graph.Target	example
 graph.Visit	example
@@ -492,8 +491,6 @@ show.Show.gap	example, cost
 show.Show.show	summary, example, cost
 show.Show.write_fmt	example, cost
 show.Show.write_to	example, cost
-show.ShowAll.ends	summary, example, cost
-show.ShowAll.write_all	example, cost
 show.ShowPart	example
 show.ShowPart.write_part	summary, example, cost
 show.WithNone	example

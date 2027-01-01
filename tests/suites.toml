@@ -120,6 +120,16 @@ files = ["crates/cpl-cases-bin/tests/catalogue.rs", "tests/debt.toml"]
 reach = ["crates/cpl-diag/src/**", "crates/cpl-own/src/**", "crates/cpl-check/src/**", "crates/cpl-items/src/**", "crates/cpl-syntax/src/**"]
 
 [[suite]]
+id = "site.doc-layout"
+component = "site"
+tier = "F"
+budget_s = 10
+reqs = []
+cmd = "node web/scripts/doc-layout.mjs"
+files = ["web/scripts/doc-layout.mjs", "web/doc-layout-gaps.tsv"]
+reach = ["std/*.cp", "crates/cpl-driver/src/builtin.doc", "crates/cpl-driver/src/docs.rs", "crates/cpl-cli/src/doc.rs", "crates/cpl-syntax/src/doc.rs"]
+
+[[suite]]
 id = "cases.models"
 component = "cases"
 tier = "F"

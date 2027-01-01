@@ -110,6 +110,7 @@ fn focused_checks(root: &Path, files: &BTreeSet<String>) -> impl Iterator<Item =
                     | "cases.markers"
                     | "cases.unbuilt"
                     | "cases.registry-debt"
+                    | "site.doc-layout"
                     | "cases.models"
             )
         })
@@ -125,12 +126,12 @@ fn cases(
         if id == "api.judge" && crates.contains("cpl-api") {
             continue; // Already covered by the shared API unit tests.
         }
-        let Some(args) = cmd.strip_prefix("cargo ") else {
-            eprintln!("{id}: expected a cargo command, got {cmd}");
+        let Some((program @ ("cargo" | "node"), args)) = cmd.split_once(' ') else {
+            eprintln!("{id}: unsupported focused check: {cmd}");
             return false;
         };
         let args: Vec<_> = args.split_whitespace().collect();
-        if !phases.step(&id, || crate::run(root, "cargo", &args)) {
+        if !phases.step(&id, || crate::run(root, program, &args)) {
             return false;
         }
     }
@@ -723,8 +724,9 @@ mod tests {
         assert_eq!(checks("crates/cpl-ide/src/complete.rs"), ["cases.cursor"]);
         assert_eq!(
             checks("std/math.cp"),
-            ["cases.storage-cost", "cases.models"]
+            ["cases.storage-cost", "site.doc-layout", "cases.models"]
         );
+        assert_eq!(checks("web/doc-layout-gaps.tsv"), ["site.doc-layout"]);
         assert_eq!(checks("tests/editor/complete/types.cp"), ["cases.cursor"]);
         assert_eq!(checks("spec/conformance/core-06/a.cp"), ["cases.editor"]);
         assert_eq!(

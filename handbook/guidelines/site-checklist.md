@@ -227,4 +227,4 @@ Each public std item's reference entry opens with a one-line summary and shows a
 
 - **Why:** a learner reads an entry to learn what an item is, how to call it and what it costs; one that lacks a part sends them to the source. Ryan, 2026-12-30, approving the polish plan: "Every std page has a one-line 'what it is', a runnable example, signature, traits and returns, edge cases and complexity".
 - **Example:** `graph.topo` opens "A topological order (every arc goes forward in it), or `None` if there is a directed cycle", shows `topo(g)` with its value, and states its cost \(O(n + m)\).
-- **Enforced by:** `web/scripts/gen-ref.mjs`; the entries that still lack a part are listed in `web/doc-layout-gaps.tsv`, which may only shrink: the build fails on a gap it lacks or a row whose entry is now whole.
+- **Enforced by:** The commit hook and `web/scripts/gen-ref.mjs` both run `web/scripts/doc-layout.mjs`. It checks public entries and their public members. The list of missing parts in `web/doc-layout-gaps.tsv` may only shrink. Both checks fail on a new gap or a row whose entry is now whole.
