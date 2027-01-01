@@ -70,9 +70,9 @@ jobs:
           name: site-native
           path: target/release
       - run: chmod +x "$CPL"
-      - &wasm
+      - if: matrix.stage == 'gate'
         uses: actions/download-artifact@v4
-        with:
+        with: &wasm
           name: site-wasm
           path: dist/wasm
       - uses: pnpm/action-setup@v4
@@ -82,7 +82,8 @@ jobs:
           node-version: "24"
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
-      - uses: astral-sh/setup-uv@v6
+      - if: matrix.stage == 'gate'
+        uses: astral-sh/setup-uv@v6
       - run: pnpm install --frozen-lockfile
       - if: matrix.stage == 'gen-ref'
         run: |
@@ -124,7 +125,8 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - *native
       - run: chmod +x "$CPL"
-      - *wasm
+      - uses: actions/download-artifact@v4
+        with: *wasm
       - uses: pnpm/action-setup@v4
       - *node
       - uses: astral-sh/setup-uv@v6
@@ -169,18 +171,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
+      - *node
       - run: pnpm install --frozen-lockfile && pnpm --dir web exec playwright install --with-deps --only-shell chromium
       - uses: actions/download-artifact@v4
         with:
           name: site
           path: web/out
       # The runner deals suites round-robin. Keep phone and learn-smoke
-      # on separate runners, with the short page-weight check on smoke's.
-      - run: node web/tests/run.mjs smoke intelligence editor-parity search-tasks drafts settings learn-smoke resilience phone page-weight responsiveness completion-surfaces completion-parity
+      # on separate runners and pair learn-smoke with shorter suites.
+      - run: node web/tests/run.mjs settings intelligence editor-parity search-tasks completion-parity smoke learn-smoke resilience phone page-weight responsiveness completion-surfaces drafts
         env:
           BROWSER_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
