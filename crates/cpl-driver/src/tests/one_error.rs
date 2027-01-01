@@ -741,3 +741,16 @@ fn a_range_distinguishes_its_keys_from_the_whole_domain() {
         .expect("suggestion compiles");
     }
 }
+
+#[test]
+fn exporting_a_domain_does_not_retag_an_unrelated_array() {
+    let src = "fn make(n: Int) -> (domain K, List<K>):
+    domain K = 0..n
+    domain J = 0..n
+    let xs = [n] i => J(i)
+    (K, xs.collect())
+";
+    let ds = diags(src);
+    assert_eq!(ds.len(), 1, "{ds:#?}");
+    assert!(ds[0].to_string().contains('J'), "{}", ds[0]);
+}

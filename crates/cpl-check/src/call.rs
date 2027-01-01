@@ -878,6 +878,7 @@ impl Infer<'_> {
                 position || open_lambda(x)
             })
             .collect();
+        let fresh_at = self.sticky.fresh_eq.len();
         let mut typed: Vec<Option<TArg>> = (0..args.len()).map(|_| None).collect();
         let mut lent: Vec<Option<(Vec<TStmt>, Lend)>> = (0..args.len()).map(|_| None).collect();
         for pass in [false, true] {
@@ -916,7 +917,7 @@ impl Infer<'_> {
                         }
                         _ => {
                             let mode = self.view_mode(formals[i].grows);
-                            Some(self.with_mode(mode, |cx| cx.formal_arg(a, &formals[i])))
+                            Some(self.with_mode(mode, |cx| cx.formal_arg(a, &formals[i], fresh_at)))
                         }
                     },
                     // An argument no parameter takes is checked as the call's error.

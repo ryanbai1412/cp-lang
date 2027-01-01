@@ -289,11 +289,26 @@ impl Infer<'_> {
             .any(|r| self.role_structs.role_struct(*r) == Some(*s))
     }
 
-    pub(super) fn formal_arg(&mut self, a: &CallArg, formal: &Formal<'_>) -> TArg {
-        if formal.mutable || formal.owned {
-            self.arg(a, &formal.ty, formal.mutable, formal.why)
+    pub(super) fn formal_arg(&mut self, a: &CallArg, formal: &Formal<'_>, fresh_at: usize) -> TArg {
+        // In (K, xs.collect()), the first field exports K. Infer the remaining
+        // fields against the local K, which is the one the trait impls see.
+        let local;
+        let want = if matches!(formal.why, super::why::Why::Field(..))
+            && self.sticky.fresh_eq.len() > fresh_at
+        {
+            local = self.sticky.fresh_eq[fresh_at..]
+                .iter()
+                .fold(self.zonk(&formal.ty), |ty, (local, exported)| {
+                    super::pattern::retag(&ty, exported, local)
+                });
+            &local
         } else {
-            self.read_arg(a, &formal.ty, formal.why)
+            &formal.ty
+        };
+        if formal.mutable || formal.owned {
+            self.arg(a, want, formal.mutable, formal.why)
+        } else {
+            self.read_arg(a, want, formal.why)
         }
     }
 

@@ -1302,7 +1302,11 @@ core-02/fresh-domain-in-a-fn-names-a-type.cp	run	cpp	pass
 core-02/fresh-domain-in-a-fn-names-a-type.cp	run	engine	pass	
 core-02/fresh-domain-in-a-fn-names-a-type.cp	run	interp	pass	
 core-02/fresh-domain-result-calls-itself.cp	check	next	pass	E0204: `mk` calls itself, so the `_` in its result has nothing to fix it = help: a fn whose result leaves a `_` cannot reach itself (R02.9.7): recurse in a help
-core-02/fresh-domain-result-list-conversion.cp	check	next	wrong-reject	check: program:7:9: E0302: expected `List<make.K>`, found `[0..n]K`
+core-02/fresh-domain-result-list-conversion.cp	check	next	pass	
+core-02/fresh-domain-result-list-conversion.cp	run	canonical	pass	
+core-02/fresh-domain-result-list-conversion.cp	run	cpp	pass	
+core-02/fresh-domain-result-list-conversion.cp	run	engine	pass	
+core-02/fresh-domain-result-list-conversion.cp	run	interp	pass	
 core-02/fresh-domain-result-only-from-recursion.cp	check	next	pass	E0204: `a` and `b` call each other, so the `_` in their results has nothing to fix it = help: a fn whose result leaves a `_` cannot reach itself (R02.9.7): recu
 core-02/fresh-domain-result-recurses-through-a-written-helper.cp	check	next	pass	
 core-02/fresh-domain-result-recurses-through-a-written-helper.cp	run	canonical	pass	
