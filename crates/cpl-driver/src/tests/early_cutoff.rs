@@ -235,6 +235,8 @@ fn a_dropped_fn_has_no_body() {
     let b = d.fns.ids().find(|&g| d.fns[g].name == "b").unwrap();
     let edited = base.replace("fn b(n: Int) -> Int:\n    a(n)\n\n", "");
     program(&db, &edited.replace("b(3)", "a(3)"), &Roots::std());
+    let reads = db.get::<crate::linked::ReadsTop>(&(scope.clone(), build.typing(), b));
+    assert_eq!(reads, Ok(false));
     let body = db.get::<crate::linked::Body>(&(scope, build, true, b));
     assert!(matches!(body, Ok(None)));
 }

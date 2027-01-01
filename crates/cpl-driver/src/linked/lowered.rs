@@ -44,6 +44,10 @@ impl Query for ReadsTop {
         use cpl_items::views::{Bodies, DomFacts, Items, TypeTables};
         use cpl_syntax::ast::AstNode;
         let d = crate::db_items::DbItems::new(db, scope);
+        // Rechecking a lending cycle can revisit a function removed by an edit.
+        if !d.declares(*f) {
+            return Ok(false);
+        }
         let bodies = crate::check_cx::DbBodies::new(db, scope);
         // What the check loads by key where it reads the top level (`load_tops`).
         let names = (bodies.item(&d.f(*f).item).into_iter())
