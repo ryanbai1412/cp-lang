@@ -205,7 +205,8 @@ impl Input:
 
     /// `n` values read in order.
     fn items<T: Read>(mut self, n: Int) -> List<T>:
-        var xs = List.new()
+        var xs: List<T> = List.new()
+        xs.reserve(n)
         for i in 0..n: xs.push(self.read<T>())
         xs
 

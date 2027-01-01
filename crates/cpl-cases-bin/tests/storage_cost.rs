@@ -99,6 +99,19 @@ fn table_fills_allocate_once_per_buffer() {
 }
 
 #[test]
+fn reading_counted_rows_reserves_each_buffer() {
+    let bin = build("spec/conformance/core-10/read-counted-rows-of-ranges.cp");
+    for n in [0, 65, 257, 1025] {
+        let row = format!("{n} {}\n", "1 ".repeat(n));
+        let expected = format!("{n}\n{n}");
+        let (allocated, copied) = work(&bin, &row.repeat(2), &expected);
+        assert_eq!(copied, 0, "n={n}");
+        // Two rows of Ints plus the outer pair of list headers and decimal I/O.
+        assert!(allocated <= 2 * n * 8 + 256, "n={n}: allocated {allocated}");
+    }
+}
+
+#[test]
 fn superset_sos_storage_grows_with_the_table() {
     let bin = build("bench/dp/per_bit_sos.cp");
     for k in [8, 9, 10] {
