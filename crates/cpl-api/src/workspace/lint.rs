@@ -130,6 +130,18 @@ impl FileApi<'_> {
                     Diagnostic::warning(rule.code, span, message).with_help(help),
                 );
             }
+            for span in cpl_ide::guarded_unwraps(&tree, names) {
+                let rule = &cpl_diag::lint::NONE_CHECK_UNWRAP;
+                report(
+                    rule,
+                    Diagnostic::warning(
+                        rule.code,
+                        span,
+                        "this optional is checked and then unwrapped",
+                    )
+                    .with_help("bind the value with if let or compare the optional directly"),
+                );
+            }
             for span in cpl_ide::overlapping_assignments(&tree, names, &mutations) {
                 let rule = &cpl_diag::lint::SAME_PLACE_READ_WRITE;
                 report(
@@ -153,6 +165,14 @@ impl FileApi<'_> {
                     warning.fix("use let and comma-separated guards", span, edit);
                 }
                 report(rule, warning);
+            }
+            for span in cpl_ide::unread_fields(&tree, names) {
+                let rule = &cpl_diag::lint::UNREAD_FIELD;
+                report(
+                    rule,
+                    Diagnostic::warning(rule.code, span, "this field is never read")
+                        .with_help("remove the field if the struct does not need it"),
+                );
             }
             for span in cpl_ide::shadows(names) {
                 report(

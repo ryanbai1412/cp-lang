@@ -11128,7 +11128,7 @@ lints/loop-invariant-mod-div.cp	check	next	unbuilt	a lint
 lints/loop-reduction.cp	check	next	unbuilt	a lint
 lints/map-recomputed.cp	check	next	pass
 lints/memo-key-space.cp	check	next	unbuilt	a lint
-lints/none-check-unwrap.cp	check	next	unbuilt	a lint
+lints/none-check-unwrap.cp	check	next	pass
 lints/padding.cp	check	next	unbuilt	a lint
 lints/pedantic/unproven-list-index.cp	check	next	unbuilt	a lint
 lints/position-step-by-hand.cp	check	next	unbuilt	a lint
@@ -11145,7 +11145,7 @@ lints/symmetric-write.cp	check	next	unbuilt	a lint
 lints/tree-order.cp	check	next	unbuilt	a lint
 lints/uncalled-method-reads-as-field.cp	check	next	unbuilt	a lint
 lints/unknown-lint.cp	check	next	pass
-lints/unread-field.cp	check	next	unbuilt	a lint
+lints/unread-field.cp	check	next	pass
 lints/var-never-reassigned.cp	check	next	pass
 lints/view-walked-in-lambda.cp	check	next	pass
 lints/view-walked-in-loop.cp	check	next	pass

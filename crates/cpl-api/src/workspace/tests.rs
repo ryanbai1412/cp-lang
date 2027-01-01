@@ -2907,3 +2907,82 @@ fn prelude_imports_only_remove_redundant_names_in_programs() {
         assert!(lint.is_empty(), "{src}: {lint:?}");
     }
 }
+
+#[test]
+fn optional_guard_matches_the_unwrapped_binding() {
+    for (src, count) in [
+        (
+            include_str!("../../../../spec/lints/none_check_unwrap/before.cp"),
+            1,
+        ),
+        (
+            include_str!("../../../../spec/lints/none_check_unwrap/after.cp"),
+            0,
+        ),
+        (
+            include_str!("../../../../spec/lints/none_check_unwrap/near_miss.cp"),
+            0,
+        ),
+        (
+            "fn f(a: ?Int, b: ?Int) -> Bool = a != None and b! == 1\n",
+            0,
+        ),
+        ("fn f(a: ?Int) -> Bool = None != a and a! == 1\n", 1),
+    ] {
+        let mut ws = workspace();
+        let f = set(&mut ws, src);
+        let snapshot = ws.snapshot();
+        let lint = snapshot.file(&f).unwrap().lint().unwrap();
+        assert_eq!(lint.len(), count, "{src}: {lint:?}");
+        assert!(
+            lint.iter()
+                .all(|d| d.code == cpl_diag::lint::NONE_CHECK_UNWRAP.code),
+            "{lint:?}"
+        );
+    }
+}
+
+#[test]
+fn unread_fields_ignore_constructor_labels() {
+    for (src, expected) in [
+        (
+            include_str!("../../../../spec/lints/unread_field/before.cp"),
+            vec!["y"],
+        ),
+        (
+            include_str!("../../../../spec/lints/unread_field/after.cp"),
+            vec![],
+        ),
+        (
+            include_str!("../../../../spec/lints/unread_field/near_miss.cp"),
+            vec![],
+        ),
+        (
+            "struct A(x: Int)\nstruct B(x: Int)\nprint(A(1).x)\n",
+            vec!["x"],
+        ),
+        (
+            "struct A:\n    var x: Int\nvar a = A(1)\na.x = 3\n",
+            vec!["x"],
+        ),
+        (
+            "struct A:\n    x: Int\n    fn get(self) -> Int = x\nprint(A(1).get())\n",
+            vec![],
+        ),
+    ] {
+        let mut ws = workspace();
+        let f = set(&mut ws, src);
+        let snapshot = ws.snapshot();
+        let lint = snapshot.file(&f).unwrap().lint().unwrap();
+        assert!(
+            lint.iter()
+                .all(|d| d.code == cpl_diag::lint::UNREAD_FIELD.code),
+            "{src}: {lint:?}"
+        );
+        let fields: Vec<_> = lint
+            .iter()
+            .map(|d| &src[d.span.start as usize..d.span.end as usize])
+            .collect();
+        assert_eq!(fields, expected, "{src}");
+    }
+}

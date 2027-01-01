@@ -95,7 +95,19 @@ pub const REDUNDANT_PRELUDE_IMPORT: Rule = Rule {
     name: "redundant_prelude_import",
     group: "style",
 };
+pub const NONE_CHECK_UNWRAP: Rule = Rule {
+    code: Code("L0508"),
+    name: "none_check_unwrap",
+    group: "idiom",
+};
+pub const UNREAD_FIELD: Rule = Rule {
+    code: Code("L0202"),
+    name: "unread_field",
+    group: "style",
+};
 pub const BUILT: &[Rule] = &[
+    UNREAD_FIELD,
+    NONE_CHECK_UNWRAP,
     REDUNDANT_PRELUDE_IMPORT,
     FREE_FOLD,
     SAME_PLACE_READ_WRITE,

@@ -6,7 +6,7 @@ mod bindings;
 mod imports;
 pub use imports::redundant_imports;
 mod overlap;
-pub use overlap::overlapping_assignments;
+pub use overlap::{guarded_unwraps, overlapping_assignments};
 mod call;
 mod card;
 mod complete;
@@ -18,7 +18,7 @@ mod signature;
 
 pub use bindings::{
     declared_lints, header_tests, lint_settings, repeated_literals, shadows, unchanged_vars,
-    LintSetting,
+    unread_fields, LintSetting,
 };
 pub use call::{call_at, call_signature, free_folds, repeated_labels, CallAt, CallHead, ParamAt};
 pub use card::{

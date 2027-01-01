@@ -286,3 +286,45 @@ fn input_or_test(token: &cpl_syntax::SyntaxToken) -> bool {
 fn is_read(expr: Option<ast::Expr>) -> bool {
     matches!(expr, Some(ast::Expr::Name(name)) if name.ident().is_some_and(|n| n.text() == "read"))
 }
+
+/// Field labels in constructors and direct stores do not read the field.
+/// A bare field inside an impl does, even without a receiver.
+pub fn unread_fields(tree: &crate::Tree, index: &Index) -> Vec<Span> {
+    let mut candidates = BTreeSet::new();
+    let mut stores = BTreeSet::new();
+    for node in tree.0.descendants() {
+        if let Some(record) = ast::StructDecl::cast(node.clone()) {
+            for field in record.fields() {
+                if !(record.is_pub() && field.is_pub()) {
+                    candidates.extend(field.name().map(|n| n.span()));
+                }
+            }
+        } else if let Some(arg) = ast::Arg::cast(node.clone()) {
+            stores.extend(arg.label().map(|n| n.span()));
+        } else if let Some(stmt) = ast::AssignStmt::cast(node) {
+            if matches!(stmt.op(), Some(ast::AssignOp::Set)) {
+                match stmt.target() {
+                    Some(ast::Expr::Field(f)) => stores.extend(f.name().map(|n| n.span())),
+                    Some(ast::Expr::Name(n)) => stores.extend(n.ident().map(|n| n.span())),
+                    _ => {}
+                }
+            }
+        }
+    }
+    let mut reads = BTreeSet::new();
+    let mut declared = Vec::new();
+    for entry in &index.names {
+        let Some(field @ DeclKey::Field { .. }) = &entry.decl else {
+            continue;
+        };
+        if entry.declares && candidates.contains(&entry.at) {
+            declared.push((entry.at, field));
+        } else if !entry.declares && !stores.contains(&entry.at) {
+            reads.insert(field);
+        }
+    }
+    declared
+        .into_iter()
+        .filter_map(|(span, field)| (!reads.contains(field)).then_some(span))
+        .collect()
+}

@@ -164,3 +164,44 @@ fn apart(names: &Index, i: Expr, j: Expr) -> bool {
     }
     false
 }
+
+/// Match a guard and its unwrap by declaration, so a shadowing parameter
+/// with the same spelling cannot trigger the warning.
+pub fn guarded_unwraps(tree: &crate::Tree, names: &Index) -> Vec<Span> {
+    tree.0
+        .descendants()
+        .filter_map(ast::BinExpr::cast)
+        .filter_map(|bin| guarded_unwrap(bin, names))
+        .collect()
+}
+
+fn guarded_unwrap(bin: ast::BinExpr, names: &Index) -> Option<Span> {
+    if bin.op()?.kind() != cpl_syntax::TokenKind::And {
+        return None;
+    }
+    let Expr::Compare(test) = bin.lhs()? else {
+        return None;
+    };
+    if test.ops() != [CmpOp::Ne] {
+        return None;
+    }
+    let mut operands = test.operands();
+    let (Expr::Name(a), Expr::Name(b)) = (operands.next()?, operands.next()?) else {
+        return None;
+    };
+    let subject = match (a.is_none(), b.is_none()) {
+        (true, false) => b,
+        (false, true) => a,
+        _ => return None,
+    };
+    let guarded = binding(names, subject.syntax().span())?;
+    let rhs = bin.rhs()?;
+    let mut unwraps = rhs.syntax().descendants().filter_map(ast::UnwrapExpr::cast);
+    let same_binding = unwraps.any(|unwrap| {
+        let Some(Expr::Name(name)) = unwrap.inner() else {
+            return false;
+        };
+        binding(names, name.syntax().span()) == Some(guarded)
+    });
+    same_binding.then(|| test.syntax().span())
+}
