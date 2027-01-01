@@ -8707,7 +8707,17 @@ core-08/impl-op-trait-beside-variant.cp	run	canonical	pass
 core-08/impl-op-trait-beside-variant.cp	run	cpp	pass	
 core-08/impl-op-trait-beside-variant.cp	run	engine	pass	
 core-08/impl-op-trait-beside-variant.cp	run	interp	pass	
-core-08/impl-plus-shorthand.cp	check	next	wrong-reject	check: program:10:15: E0203: `S` has no member `b`
+core-08/impl-plus-duplicate-second.cp	check	next	pass	E0202: a second impl of `B` for one type (R08.1.2)
+core-08/impl-plus-generic.cp	check	next	pass
+core-08/impl-plus-generic.cp	run	canonical	pass
+core-08/impl-plus-generic.cp	run	cpp	pass
+core-08/impl-plus-generic.cp	run	engine	pass
+core-08/impl-plus-generic.cp	run	interp	pass
+core-08/impl-plus-shorthand.cp	check	next	pass
+core-08/impl-plus-shorthand.cp	run	canonical	pass
+core-08/impl-plus-shorthand.cp	run	cpp	pass
+core-08/impl-plus-shorthand.cp	run	engine	pass
+core-08/impl-plus-shorthand.cp	run	interp	pass
 core-08/impl-shapes-for-a-graph.cp	check	next	pass	
 core-08/impl-shapes-for-a-graph.cp	run	canonical	pass	
 core-08/impl-shapes-for-a-graph.cp	run	cpp	pass	

@@ -42,7 +42,7 @@ pub fn read_module(m: &crate::modules::Module) -> ModuleRead {
     let mut h = cpl_base::ids::StableHasher::new(0);
     for it in m.items.iter() {
         reader.unread.clear();
-        let (form, other) = reader.item(&it.item);
+        let (written, other) = reader.item(&it.item);
         it.id.hash(&mut h);
         it.item.syntax().each_token(|start, text| {
             let end = start + text.len() as u32;
@@ -51,7 +51,7 @@ pub fn read_module(m: &crate::modules::Module) -> ModuleRead {
             }
         });
         unknown.extend(other.into_iter().map(|x| (it.id.clone(), x)));
-        forms.push((it.id.clone(), form));
+        forms.extend(written.map(|form| (it.id.clone(), form)));
     }
     let unions = union_forms(m, reader.syms);
     for (_, f) in &unions {

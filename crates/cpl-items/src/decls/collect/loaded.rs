@@ -110,7 +110,7 @@ impl Prepared {
                     syms: &mut d.syms,
                     unread: Vec::new(),
                 };
-                fs.push((i.clone(), reader.item(&it).0));
+                fs.extend(reader.item(&it).0.map(|form| (i.clone(), form)));
             }
             rules.push(fs);
         }

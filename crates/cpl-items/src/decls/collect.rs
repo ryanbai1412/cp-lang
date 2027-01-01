@@ -1584,9 +1584,9 @@ fn read_forms(
     };
     let (mut forms, mut unknown) = (Vec::new(), Vec::new());
     for it in m.items.iter() {
-        let (form, other) = reader.item_with_base(&it.item, base.map(|b| &b.d));
+        let (written, other) = reader.item_with_base(&it.item, base.map(|b| &b.d));
         unknown.extend(other.into_iter().map(|x| (it.id.clone(), x)));
-        forms.push((it.id.clone(), form));
+        forms.extend(written.map(|form| (it.id.clone(), form)));
     }
     forms.extend(super::read::union_forms(m, reader.syms));
     (forms, unknown)

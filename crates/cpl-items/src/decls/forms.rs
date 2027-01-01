@@ -4,6 +4,7 @@
 //! syntax and parsed back.
 pub(super) mod bounds;
 mod function;
+mod implementation;
 
 use crate::attrs::Decorator;
 use crate::sym::Sym;
@@ -624,67 +625,6 @@ impl Reader<'_> {
         (form, unknown)
     }
 
-    pub fn impl_(
-        &mut self,
-        im: &ast::ImplDecl,
-        attrs: Vec<AttrForm>,
-    ) -> Option<(ImplForm, Vec<ast::Decorator>)> {
-        let (mut generics, _, mut bounds) = self.generics(im.generics());
-        // `impl Show for Bitset<D: Show>`: a parameter the head writes with its bounds (decision 460).
-        if let Some(ast::Type::Path(p)) = im.self_ty() {
-            for a in p
-                .generic_args()
-                .iter()
-                .flat_map(|g| g.args().collect::<Vec<_>>())
-            {
-                if let ast::GenericArg::Param(q) = a {
-                    let n = self.bounded(&q, &mut bounds);
-                    if !generics.contains(&n) {
-                        generics.push(n);
-                    }
-                }
-            }
-        }
-        let mut field_bounds = Vec::new();
-        self.where_bounds(im.where_clause(), &mut bounds, Some(&mut field_bounds));
-        let trait_ = self.bound_types(im.trait_ref()).into_iter().next();
-        let members = im.members();
-        let assoc = (members
-            .iter()
-            .flat_map(|m| m.assoc_types().collect::<Vec<_>>()))
-        .filter_map(|a| {
-            Some((
-                self.sym(a.name()),
-                a.syntax().span(),
-                TyForm::Written(a.ty()?),
-            ))
-        })
-        .collect();
-        let mut unknown = Vec::new();
-        let methods = (members.iter().flat_map(|m| m.fns().collect::<Vec<_>>()))
-            .map(|f| {
-                let (attrs, other) = self.attrs(f.decorators());
-                unknown.extend(other);
-                self.func(&f, attrs)
-            })
-            .collect();
-        let form = ImplForm {
-            attrs,
-            generics,
-            bounds,
-            field_bounds,
-            trait_,
-            self_ty: TyForm::Written(im.self_ty()?),
-            assoc,
-            methods,
-            lets: self.lets(&members),
-            derived: false,
-            trait_home: None,
-            span: im.syntax().span(),
-        };
-        Some((form, unknown))
-    }
-
     pub fn enum_(
         &mut self,
         e: &ast::EnumDecl,
@@ -737,8 +677,8 @@ impl Reader<'_> {
         (form, unknown)
     }
 
-    /// The item's form, and its decorators no attribute names, for the item to report.
-    pub fn item(&mut self, it: &ast::Item) -> (Form, Vec<ast::Decorator>) {
+    /// The item's forms, and its decorators no attribute names, for the item to report.
+    pub fn item(&mut self, it: &ast::Item) -> (impl Iterator<Item = Form>, Vec<ast::Decorator>) {
         self.item_with_base(it, None)
     }
 
@@ -746,8 +686,9 @@ impl Reader<'_> {
         &mut self,
         it: &ast::Item,
         base: Option<&super::Decls>,
-    ) -> (Form, Vec<ast::Decorator>) {
+    ) -> (impl Iterator<Item = Form>, Vec<ast::Decorator>) {
         use ast::Decl as D;
+        let mut more = Vec::new();
         let (attrs, mut unknown) = self.attrs(it.decorators().into_iter());
         let form = match it.decl() {
             Some(D::Fn(f)) => {
@@ -766,7 +707,7 @@ impl Reader<'_> {
                 Form::Enum(f)
             }
             Some(D::Trait(t)) => Form::Trait(self.trait_(&t, attrs)),
-            Some(D::Impl(im)) => match self.impl_(&im, attrs) {
+            Some(D::Impl(im)) => match self.impl_(&im, attrs, &mut more) {
                 Some((f, u)) => {
                     unknown.extend(u);
                     Form::Impl(f)
@@ -797,7 +738,7 @@ impl Reader<'_> {
                 None => Form::Other(it.clone()),
             },
         };
-        (form, unknown)
+        (std::iter::once(form).chain(more), unknown)
     }
 }
 

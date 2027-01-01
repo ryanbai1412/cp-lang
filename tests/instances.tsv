@@ -1637,6 +1637,8 @@ core-08/impl-for-a-row-record.cp	35	2	35
 core-08/impl-for-every-domain-beside-int.cp	35	2	35
 core-08/impl-helper-moved-to-the-type-passes.cp	33	2	33
 core-08/impl-op-trait-beside-variant.cp	36	2	36
+core-08/impl-plus-generic.cp	33	3	33
+core-08/impl-plus-shorthand.cp	27	1	27
 core-08/impl-shapes-for-a-graph.cp	80	5	80
 core-08/impls-apart-where-a-bound-never-holds-are-two.cp	38	3	38
 core-08/impls-whose-trait-args-never-meet-are-two.cp	35	2	35
