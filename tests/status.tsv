@@ -11179,7 +11179,7 @@ lints/hand-rolled-range-tree.cp	check	next	unbuilt	a lint
 lints/hand-rolled-sieve.cp	check	next	unbuilt	a lint
 lints/hand-rolled-string-algo.cp	check	next	unbuilt	a lint
 lints/idiom-lint-lives-beside-its-fn.cp	check	next	unbuilt	a lint
-lints/index-only-loop.cp	check	next	unbuilt	a lint
+lints/index-only-loop.cp	check	next	pass
 lints/is-in-cond-header.cp	check	next	pass
 lints/library-lint.cp	check	next	unbuilt	a lint
 lints/loop-invariant-mod-div.cp	check	next	unbuilt	a lint

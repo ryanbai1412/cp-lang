@@ -240,6 +240,7 @@ pub enum LintFact {
     Finding(&'static cpl_diag::lint::Rule),
     Mutation,
     SliceIndex,
+    ListIndex,
 }
 
 /// Lint findings that require resolved calls and inferred types.

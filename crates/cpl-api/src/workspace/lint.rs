@@ -114,12 +114,17 @@ impl FileApi<'_> {
                 diagnostics.push(warning);
             };
             let mut mutations = std::collections::BTreeSet::new();
+            let mut list_reads = std::collections::BTreeSet::new();
             let mut slice_reads = std::collections::BTreeSet::new();
             for (span, fact) in findings {
                 let rule = match fact {
                     host::LintFact::Finding(rule) => rule,
                     host::LintFact::Mutation => {
                         mutations.insert(span);
+                        continue;
+                    }
+                    host::LintFact::ListIndex => {
+                        list_reads.insert(span);
                         continue;
                     }
                     host::LintFact::SliceIndex => {
@@ -136,6 +141,18 @@ impl FileApi<'_> {
                 report(
                     rule,
                     Diagnostic::warning(rule.code, span, message).with_help(help),
+                );
+            }
+            for span in cpl_ide::index_only_loops(&tree, names, &list_reads) {
+                let rule = &cpl_diag::lint::INDEX_ONLY_LOOP;
+                report(
+                    rule,
+                    Diagnostic::warning(
+                        rule.code,
+                        span,
+                        "this loop uses its index only to read the list",
+                    )
+                    .with_help("iterate over the list elements directly"),
                 );
             }
             for span in cpl_ide::positional_slice_reads(&tree, names, &slice_reads) {

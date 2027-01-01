@@ -3034,3 +3034,39 @@ fn literal_keys_warn_only_on_source_keyed_slices() {
             .all(|d| d.code == cpl_diag::codes::LITERAL_SLICE_INDEX));
     }
 }
+
+#[test]
+fn index_only_loop_requires_every_counter_use_to_read_the_same_list() {
+    for (src, count) in [
+        (
+            include_str!("../../../../spec/lints/index_only_loop/before.cp"),
+            1,
+        ),
+        (
+            include_str!("../../../../spec/lints/index_only_loop/after.cp"),
+            0,
+        ),
+        (
+            include_str!("../../../../spec/lints/index_only_loop/near_miss.cp"),
+            0,
+        ),
+        (
+            "let xs = [1, 2]\nfor i in 0..xs.len: print(xs[i], xs[i])\n",
+            1,
+        ),
+        (
+            "let xs = [1, 2]\nlet ys = [2, 3]\nfor i in 0..xs.len: print(xs[i], ys[i])\n",
+            0,
+        ),
+        ("let xs = [1, 2]\nfor i in 0..=xs.len: print(xs[i])\n", 0),
+    ] {
+        let mut ws = workspace();
+        let file = set(&mut ws, src);
+        let snap = ws.snapshot();
+        let lint = snap.file(&file).unwrap().lint().unwrap();
+        assert_eq!(lint.len(), count, "{src}: {lint:?}");
+        assert!(lint
+            .iter()
+            .all(|d| d.code == cpl_diag::lint::INDEX_ONLY_LOOP.code));
+    }
+}

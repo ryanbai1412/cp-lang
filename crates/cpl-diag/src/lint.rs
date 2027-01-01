@@ -110,7 +110,13 @@ pub const LITERAL_SLICE_INDEX: Rule = Rule {
     name: "literal_slice_index",
     group: "correctness",
 };
+pub const INDEX_ONLY_LOOP: Rule = Rule {
+    code: Code("L0505"),
+    name: "index_only_loop",
+    group: "idiom",
+};
 pub const BUILT: &[Rule] = &[
+    INDEX_ONLY_LOOP,
     LITERAL_SLICE_INDEX,
     UNREAD_FIELD,
     NONE_CHECK_UNWRAP,

@@ -233,29 +233,68 @@ pub fn positional_slice_reads(
             let mut loops = index.syntax().ancestors().filter_map(ast::ForStmt::cast);
             loops
                 .any(|stmt| {
-                    stmt.clauses()
-                        .any(|clause| counts_positions(names, clause, counter, view))
+                    stmt.clauses().any(|clause| {
+                        positions(names, clause)
+                            .is_some_and(|(i, source, _)| i == counter && source == view)
+                    })
                 })
                 .then_some(span)
         })
         .collect()
 }
 
-fn counts_positions(
-    names: &Index,
-    clause: ast::ForClause,
-    counter: &DeclKey,
-    view: &DeclKey,
-) -> bool {
-    let (Some(ast::Pattern::Path(p)), Some(Expr::Range(range))) = (clause.pattern(), clause.iter())
-    else {
-        return false;
+fn positions(names: &Index, clause: ast::ForClause) -> Option<(&DeclKey, &DeclKey, bool)> {
+    let (ast::Pattern::Path(p), Expr::Range(range)) = (clause.pattern()?, clause.iter()?) else {
+        return None;
     };
-    let (Some(Expr::Literal(start)), Some(Expr::Field(end))) = (range.lo(), range.hi()) else {
-        return false;
+    let (Expr::Literal(start), Expr::Field(end)) = (range.lo()?, range.hi()?) else {
+        return None;
     };
-    p.binding().and_then(|t| binding(names, t.span())) == Some(counter)
-        && start.token().is_some_and(|t| t.text() == "0")
-        && end.name().is_some_and(|t| t.text() == "len")
-        && end.base().and_then(|base| key(names, &base)) == Some(view)
+    if start.token()?.text() != "0" || end.name()?.text() != "len" {
+        return None;
+    }
+    Some((
+        binding(names, p.binding()?.span())?,
+        key(names, &end.base()?)?,
+        range.is_inclusive(),
+    ))
+}
+
+/// Match an exclusive position loop only when every use of its counter
+/// is a checked read from the same immutable list.
+pub fn index_only_loops(tree: &crate::Tree, names: &Index, reads: &BTreeSet<Span>) -> Vec<Span> {
+    if reads.is_empty() {
+        return Vec::new();
+    }
+    tree.0
+        .descendants()
+        .filter_map(ast::ForStmt::cast)
+        .filter_map(|stmt| {
+            let mut clauses = stmt.clauses();
+            let clause = clauses.next()?;
+            if clauses.next().is_some() || clause.filters().next().is_some() {
+                return None;
+            }
+            let (counter, list, inclusive) = positions(names, clause)?;
+            if inclusive {
+                return None;
+            }
+            let body = stmt.body()?;
+            let mut seen = false;
+            for name in body.syntax().descendants().filter_map(ast::NameRef::cast) {
+                if binding(names, name.syntax().span()) != Some(counter) {
+                    continue;
+                }
+                let indices = ast::IndexList::cast(name.syntax().parent()?)?;
+                let index = ast::IndexExpr::cast(indices.syntax().parent()?)?;
+                if !reads.contains(&index.syntax().span())
+                    || key(names, &index.base()?) != Some(list)
+                {
+                    return None;
+                }
+                seen = true;
+            }
+            seen.then(|| stmt.syntax().span())
+        })
+        .collect()
 }

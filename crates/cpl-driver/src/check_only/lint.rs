@@ -218,8 +218,12 @@ fn indexed_read<'a>(
     let Some(TArg::Value(base)) = recv.as_deref() else {
         return;
     };
-    if args.len() == 1 && keeps_source_keys(d, &base.ty) {
-        hits.push((call, LintFact::SliceIndex));
+    if args.len() == 1 {
+        if keeps_source_keys(d, &base.ty) {
+            hits.push((call, LintFact::SliceIndex));
+        } else if matches!(base.ty, Ty::Struct(id, ..) if Some(id) == d.role_struct(Role::List)) {
+            hits.push((call, LintFact::ListIndex));
+        }
     }
     let TK::Var(var) = base.kind else { return };
     let Some(walk) = walks.get_mut(&var) else {
