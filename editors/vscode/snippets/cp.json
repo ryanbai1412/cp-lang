@@ -2,11 +2,11 @@
   "Memoized DP (@memo)": {
     "prefix": ["memo", "@memo", "dp"],
     "body": [
-      "@memo",
-      "fn ${1:dp}(${2:i}: ${3:V}) -> ${4:Int}:",
+      "@memo(${4|array,map|})",
+      "fn ${1:dp}(${2:i}: ${3:V}) -> ${5:Int}:",
       "    ${0}"
     ],
-    "description": "@memo DP function (auto-dispatches flat vs salted hash table)"
+    "description": "Memoize by domain index (array) or by key (map)"
   },
   "Binary search first true": {
     "prefix": ["first_true", "bsfirst"],
@@ -66,7 +66,7 @@
       "    (f, val, span) => ${4:apply(f, val, span)},",
       "    over: ${5|+,min,max|},",
       ")",
-      "var ${6:st} = SegTree<${7:V}, ${8:Int}>(a: ${9:a}, act: ${1:act})",
+      "var ${6:st} = SegTree<${7:V}, ${8:Int}>(${1:act}.over, ${9:a}, act: ${1:act})",
       "${0}"
     ],
     "description": "SegTree with a custom Action(id, compose(new_f, old_f), apply(f, val, span), over: op)"
@@ -162,7 +162,7 @@
       "fn ${2:slow}():",
       "    ${0}"
     ],
-    "description": "Co-located @alt(program) oracle for cpl stress (stripped from judge build)"
+    "description": "Write an alternative implementation for the whole program"
   },
   "Constructive @check": {
     "prefix": ["checker", "@check"],
@@ -179,9 +179,9 @@
     "prefix": ["interactor", "@interactor"],
     "body": [
       "@interactor",
-      "fn judge(sol: Interactor):",
-      "    let ${1:secret}: ${2:1..=1000} = read()",
-      "    sol.send(${3:n})",
+      "fn judge(mut sol: Interactor):",
+      "    let ${1:secret}: 1..=${2:1000} = read()",
+      "    sol.send(${2:1000})",
       "    var queries = 0",
       "    while true:",
       "        let kind: Str = sol.recv()",
@@ -190,19 +190,19 @@
       "            assert guess == ${1:secret}",
       "            return",
       "        queries += 1",
-      "        assert queries <= ${4:20}",
+      "        assert queries <= ${3:20}",
       "        let x: Int = sol.recv()",
-      "        sol.send(${0:x})",
+      "        sol.send(${0:if x < secret: 1 else: if x > secret: -1 else: 0})",
       ""
     ],
-    "description": "Co-located @interactor using explicit sol: Interactor (sol.recv / sol.send)"
+    "description": "Interactive guessing judge with a query limit and higher/lower replies"
   },
   "Stress test with gen: and @alt(program)": {
     "prefix": ["stress", "gen"],
     "body": [
       "let ${1:n}: ${2:1..=20} = read()",
       "domain ${3:V} = 1..=${1:n}",
-      "let ${4:a}: [${3:V}]Int = read(gen: () => [${3:V}] _ => rand(1..=10))",
+      "let ${4:a}: [${3:V}]Int = read(gen: () => [${3:V}] _ => rand(1, 10))",
       "",
       "@alt(program)",
       "fn slow():",
@@ -210,28 +210,18 @@
     ],
     "description": "Typed read(gen: ...) + @alt(program) stress-test setup"
   },
-  "Whole-input @gen": {
-    "prefix": ["atgen", "@gen"],
+  "Seeded input generator": {
+    "prefix": ["generator", "atgen"],
     "body": [
-      "@gen",
-      "fn make_case(size: Int):",
-      "    let n = rand(1..=size)",
-      "    print(n)",
-      "    ${0}"
-    ],
-    "description": "Whole-input @gen generator with choice-stream shrinking"
-  },
-  "IOI @grader declaration": {
-    "prefix": ["grader", "@grader"],
-    "body": [
-      "var ${1:state}: ?${2:State} = None",
+      "use std.rand.Rng",
       "",
-      "@grader",
-      "fn ${3:init}(${4:n}: Int, ${5:a}: [0..${4:n}]Int):",
-      "    ${1:state} = ${2:State}(${5:a})",
-      "    ${0}"
+      "var rng = Rng(${1:1412})",
+      "let n = rng.int(1, ${2:8})",
+      "print(n)",
+      "print([n] _ => rng.int(${3:1}, ${4:9}))",
+      "${0}"
     ],
-    "description": "Stateful IOI @grader entry point"
+    "description": "Print a reproducible case with a length and a row of integers"
   },
   "Guarded while let (pop until a condition fails)": {
     "prefix": ["whilelet", "while let"],
@@ -249,21 +239,21 @@
     ],
     "description": "Bind an optional's value and test a guard in one condition"
   },
-  "Compile-time branch (if const)": {
-    "prefix": ["ifconst", "if const"],
+  "Branch on a constant": {
+    "prefix": ["ifconst"],
     "body": [
       "const ${1:FAST} = ${2:true}",
-      "if const ${1:FAST}:",
+      "if ${1:FAST}:",
       "    ${0}"
     ],
-    "description": "Branch on a const at compile time; the other branch is not emitted"
+    "description": "Toggle a block with a named Boolean constant"
   },
   "Unchecked block": {
     "prefix": ["unchecked"],
     "body": [
       "unchecked:",
-      "    ${0:total += a.raw[i]}"
+      "    ${0:total += a[i]}"
     ],
-    "description": "Escape hatch: skip overflow and bounds checks inside the block (pairs with a.raw[i])"
+    "description": "Escape hatch: skip overflow and bounds checks inside the block"
   }
 }

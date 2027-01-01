@@ -44,14 +44,16 @@ VS Code, the Playground and the docs share `syntaxes/cp.tmLanguage.json`. In `pr
 
 Type a prefix in a `.cp` file to insert a contest snippet.
 
-- `memo` / `@memo` — bare `@memo` DP template (auto-dispatches flat vs salted hash table)
+- `memo` / `@memo` — choose `@memo(array)` for a domain index or `@memo(map)` for a sparse key
 - `tropical` / `dist` / `dijkstra` — niche-packed `[V]?Int = None` table with `min=` and `?? -1`
 - `first_true` / `last_true` — binary search over ranges
 - `compress` — iterate over the rank domain `C`, read `xs[r]` and look up a rank with `xs.index_of(v)`
 - `segtree` / `segtree-monoid` (`Monoid`) / `lazysegtree` / `lazysegtree-action` (`Action`) / `sparsetable` — domain-indexed range structures with built-in operators/actions and `Action(id, (new_f, old_f) => ..., (f, val, span) => ..., over: op)`
 - `rooted` / `hld` — build a segment tree from `t.reorder(a)` for path and subtree queries
 - `dsu` / `touched` / `small-to-large` / `mod` — explicit `dsu.mark()` / `dsu.undo_to(snap)`, 1-byte `[V]Bool` + touched-list reset, `swap` + `.take()` small-to-large merge, and `Mod<MOD>` + immutable `let comb = Comb<Z>()`
-- `multitest` / `@!multitest` / `@alt` / `grader` / `@check` / `interactor` / `stress` / `atgen` — file-level `@!multitest` divider, standalone `@alt(program)` oracle, stateful IOI `@grader`, `@check`, explicit `sol: Interactor` `@interactor`, and `read(gen: ...)` + `@alt(program)` stress setups
+- `multitest` — run the body once per input case with `@!multitest`
+- `generator` — print a length and a row of random integers using a reproducible seed
+- `stress`, `@alt`, `@check`, `interactor` — scaffold a typed input generator, an alternative solution, an output check or an interactive judge. The current CLI can type-check these declarations. Use the Playground for running Stress.
 
 ## Language server (`cpl lsp`) and inlay hints
 

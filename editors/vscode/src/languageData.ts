@@ -58,13 +58,13 @@ export const FILE_DIRECTIVES: readonly DecoratorInfo[] = [
 
 /** Item attributes (`@...`) for contestants and library authors. */
 export const DECORATORS: readonly DecoratorInfo[] = [
-    { name: 'memo', insert: 'memo', detail: 'memoize a function (auto-dispatches flat vs salted hash table)' },
+    { name: 'memo', insert: 'memo(${1|array,map|})', detail: 'memoize by domain index (array) or by key (map)' },
     { name: 'multitest', insert: 'multitest', detail: 'legacy item-attribute spelling of `@!multitest`' },
     { name: 'alt', insert: 'alt(${1:program})', detail: 'a second implementation of a fn, or of the whole `program`, that `cpl stress` and `cpl locate` compare against' },
     { name: 'tags', insert: "tags('${1:.}', '${2:#}')", detail: 'compact character-set tag for grid cells' },
     { name: 'gen', insert: 'gen', detail: 'custom whole-input generator for `cpl stress`' },
     { name: 'check', insert: 'check', detail: 'constructive or multi-answer validator for `cpl stress` and `cpl test`' },
-    { name: 'interactor', insert: 'interactor', detail: 'local interactive judge taking `sol: Interactor`' },
+    { name: 'interactor', insert: 'interactor', detail: 'local interactive judge taking `mut sol: Interactor`' },
     { name: 'grader', insert: 'grader', detail: 'IOI grader-provided function or struct' },
     { name: 'get', insert: 'get', detail: 'library getter called without parentheses' },
     { name: 'test', insert: 'test', detail: 'unit test function run by `cpl test`' },
