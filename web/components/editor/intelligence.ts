@@ -1001,8 +1001,9 @@ export function intelligence(
         color: "var(--muted-foreground)",
       },
       ".cm-row-gives": { maxWidth: "16rem" },
-      ".cm-row-cost": { fontFamily: "var(--font-sans)", maxWidth: "16rem" },
-      ".cm-row-cost .katex": { fontSize: "1.18em" },
+      // A prose cost can span lines, but keep each formula together.
+      ".cm-row-cost": { fontFamily: "var(--font-sans)", maxWidth: "16rem", whiteSpace: "normal" },
+      ".cm-row-cost .katex": { fontSize: "1.18em", whiteSpace: "nowrap" },
       ".cm-row-gloss": { fontFamily: "var(--font-sans)" },
       ".cm-row-gloss code": { fontFamily: "var(--font-mono)" },
       ".cm-row-gloss a": { color: "inherit", textDecoration: "none", pointerEvents: "none" },
