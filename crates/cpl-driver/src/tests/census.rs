@@ -18,6 +18,22 @@ fn standard_input_alone_needs_no_string_tokenizer() {
 }
 
 #[test]
+fn modular_products_keep_the_generator_search_only_when_needed() {
+    let searches = |modulus: &str| {
+        let src =
+            format!("type Z = Mod<{modulus}>\nlet a = read<List<Z>>()\nprint(convolve(a, a))\n");
+        compile(&src, &Roots::std(), false, None, Checks::NONE)
+            .expect("compiles")
+            .cpp_parts()
+            .iter()
+            .any(|(name, _)| name == "fn primitive_root")
+    };
+    assert!(!searches("998_244_353"));
+    assert!(!searches("1_000_000_007"));
+    assert!(searches("257"));
+}
+
+#[test]
 fn compact_cpp_only_declares_globals_still_used_after_localization() {
     let globals = |src: &str| {
         let program = compile(src, &Roots::std(), false, None, Checks::NONE).expect("compiles");

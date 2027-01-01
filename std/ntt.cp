@@ -64,9 +64,13 @@ pub fn ntt<P>(mut a: List<Mod<P>>, inverse: Bool = false, bit_reversed: Bool = f
     assert n.is_pow2, "ntt requires a power-of-two length"
     if n <= 1: return
     assert (P - 1) % n == 0, "modulus p - 1 must be divisible by n"
-    var g = Mod<P>(3)
-    if P == 754_974_721: g = Mod<P>(11)
-    elif P != NTT_P1 and P != NTT_P3 and P != NTT_P2: g = Mod<P>(primitive_root(P))
+    var generator = 0
+    if P == NTT_P1: generator = 3
+    if P == NTT_P2: generator = 3
+    if P == NTT_P3: generator = 3
+    if P == 754_974_721: generator = 11
+    if generator == 0: generator = primitive_root(P)
+    let g = Mod<P>(generator)
     // tw[s] is block s's twiddle in every layer: `z^bitrev(s)` over `log2(n) - 1` bits, `z` the
     // primitive n-th root (conjugated for the inverse). One table, filled by independent products,
     // keeps a serial twiddle chain off the short-block layers.
@@ -274,7 +278,10 @@ impl FastProduct for Mod<P>:
                     if ai.v == 0: continue
                     for j in 0..nb: out[i + j] += ai * b[j]
             return Some(out)
-        if let got = ntt_product(a, b): return Some(got)
+        // Both lengths exceed 60, so a direct transform needs at least
+        // 128 points. Rule out incompatible moduli before computing its size.
+        if (P - 1) % 128 == 0:
+            if let got = ntt_product(a, b): return Some(got)
         // A `P - 1` with 2^20 in it is an NTT prime's: a product past its power of two is two of
         // half the length, and the branch folds on `P`, so its C++ has no FFT or CRT.
         if (P - 1) % (1 << 20) == 0: return Some(halves_product(a, b))

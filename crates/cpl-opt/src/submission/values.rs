@@ -36,6 +36,48 @@ pub(super) fn constant(f: &Func<CTy>) -> Option<Known> {
     literal(e)
 }
 
+/// Link puts immutable library constants first in main. Only use the
+/// literal prefix: a later initializer could call code that reads a
+/// global before its initialization. A localized slot needs no entry.
+pub(super) fn globals(
+    fs: &[Func<CTy>],
+    entry: &[Stmt<CTy>],
+    slots: &BTreeMap<cpl_base::ids::ItemNo, usize>,
+    constants: &[Option<Known>],
+) -> BTreeMap<usize, Scalar> {
+    let mut values = BTreeMap::new();
+    for stmt in entry {
+        let Stmt::Assign(
+            dest,
+            Expr {
+                kind: EK::Call(Target::Inst(i), args, _),
+                ..
+            },
+        ) = stmt
+        else {
+            break;
+        };
+        let FuncKey::Const(item) = fs[*i].key else {
+            break;
+        };
+        if !args.is_empty() {
+            break;
+        }
+        let Some(Known::Scalar(value)) = constants[*i] else {
+            break;
+        };
+        if let Place::Local(_) = dest {
+            continue;
+        }
+        let Place::Global(g) = dest else { break };
+        if slots.get(&item) != Some(g) {
+            break;
+        }
+        values.insert(*g, value);
+    }
+    values
+}
+
 /// Facts for a straight-line run of scalar bindings. Stop at any unknown
 /// operation (including calls, lends and control flow), so no fact crosses a
 /// possible mutation. Only track locals defined here, never reference params.
@@ -53,6 +95,9 @@ impl Scalars {
         }
         if let Some(Known::Scalar(v)) = literal(e) {
             return Some(v);
+        }
+        if let EK::Copy(Place::Global(g)) = e.kind {
+            return facts.globals.get(&g).copied();
         }
         if let EK::Tag(Place::Local(l)) = e.kind {
             let Known::Tag(tag) = *self.0.get(&l)? else {
@@ -109,5 +154,32 @@ impl Scalars {
             }
         }
         self.0.clear();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tests::{e, func};
+    use cpl_base::ids::ItemNo;
+
+    #[test]
+    fn global_facts_require_the_linked_slot_and_an_uninterrupted_literal_prefix() {
+        let mut literal = func(vec![Stmt::Return(Some(e(EK::Bool(true))))]);
+        literal.key = FuncKey::Const(ItemNo(1));
+        let mut computed = func(vec![Stmt::Return(Some(e(EK::Copy(Place::Global(4)))))]);
+        computed.key = FuncKey::Const(ItemNo(2));
+        let fs = [literal, computed];
+        let slots = BTreeMap::from([(ItemNo(1), 4), (ItemNo(2), 5)]);
+        let constants = fs.each_ref().map(constant);
+        let init = |g, i| Stmt::Assign(Place::Global(g), e(EK::Call(Target::Inst(i), vec![], 0)));
+        let facts = |entry: &[_]| globals(&fs, entry, &slots, &constants);
+        assert_eq!(
+            facts(&[init(4, 0), init(5, 1)]),
+            BTreeMap::from([(4, Scalar::Bool(true))])
+        );
+        assert!(facts(&[init(5, 1), init(4, 0)]).is_empty());
+        assert!(facts(&[init(0, 0)]).is_empty());
+        assert!(globals(&fs, &[init(4, 0)], &slots, &[None, None]).is_empty());
     }
 }

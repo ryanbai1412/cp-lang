@@ -111,6 +111,7 @@ struct Conditions<'a> {
     fixed: Vec<(Place, bool)>,
     uses: Vec<usize>,
     constants: &'a [Option<Known>],
+    globals: &'a BTreeMap<usize, Scalar>,
     origins: &'a [u32],
 }
 
@@ -270,6 +271,7 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
         .enumerate()
         .map(|(i, f)| if stack.checked(i) { None } else { constant(f) })
         .collect();
+    let globals = values::globals(fs, &fs[p.main].body, &p.consts, &constants);
     let mut flags: Vec<_> = fs
         .iter()
         .map(|f| vec![Flag::Unseen; f.params.len()])
@@ -316,6 +318,7 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
                     fixed,
                     uses: local_uses(f.locals.len(), &f.params, &mut f.body),
                     constants: &constants,
+                    globals: &globals,
                     origins: &f.origins,
                 }
                 .function(&mut f.body, f.region.is_some());
@@ -406,6 +409,7 @@ mod tests {
                 fixed: vec![],
                 uses: vec![2],
                 constants: &[],
+                globals: &BTreeMap::new(),
                 origins: &[origin],
             }
             .function(&mut f.body, false);
@@ -483,6 +487,7 @@ mod tests {
             fixed: vec![],
             uses: local_uses(f.locals.len(), &f.params, &mut f.body),
             constants: &[constant(&choose)],
+            globals: &BTreeMap::new(),
             origins: &[0],
         }
         .function(&mut f.body, false);
@@ -516,6 +521,7 @@ mod tests {
             fixed: vec![],
             uses: vec![0],
             constants: &[],
+            globals: &BTreeMap::new(),
             origins: &[0],
         }
         .function(&mut f.body, false);
@@ -549,6 +555,7 @@ mod tests {
             fixed: vec![],
             uses: local_uses(1, &[], &mut body),
             constants: &[],
+            globals: &BTreeMap::new(),
             origins: &[0],
         }
         .function(&mut body, false);
@@ -582,6 +589,7 @@ mod tests {
                 fixed: vec![],
                 uses: vec![2],
                 constants: &constants,
+                globals: &BTreeMap::new(),
                 origins: &[origin],
             }
             .simplify(&mut body);
