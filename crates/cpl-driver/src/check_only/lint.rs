@@ -7,12 +7,39 @@ use cpl_ty::ty::{Ty, VarRef};
 use std::collections::BTreeMap;
 
 type Rule = &'static cpl_diag::lint::Rule;
-pub(super) type Walks = BTreeMap<VarRef, (Rule, bool)>;
+pub(super) type Walks<'a> = BTreeMap<VarRef, Walk<'a>>;
+
+#[derive(Clone)]
+pub(super) struct Walk<'a> {
+    rule: Rule,
+    seen: bool,
+    view: Option<&'a TExpr>,
+    repeated: bool,
+    indices: std::collections::BTreeSet<i64>,
+}
+
+fn repeated<'a>(walks: &Walks<'a>) -> Walks<'a> {
+    let mut inner = walks.clone();
+    for walk in inner.values_mut() {
+        walk.repeated = true;
+    }
+    inner
+}
+
+fn recomputed<'a>(walk: &mut Walk<'a>, hits: &mut Vec<(&'a TExpr, Rule)>) {
+    // Branches and loops have independent walk histories but share the
+    // same binding. Report the work once at its definition.
+    if let Some(view) = walk.view.take() {
+        if !hits.iter().any(|(expr, _)| std::ptr::eq(*expr, view)) {
+            hits.push((view, &cpl_diag::lint::MAP_RECOMPUTED));
+        }
+    }
+}
 
 pub(super) fn lint_expr<'a>(
     d: &dyn Signatures,
     expr: &'a TExpr,
-    walks: &mut Walks,
+    walks: &mut Walks<'a>,
     hits: &mut Vec<(&'a TExpr, Rule)>,
 ) {
     use cpl_base::ops::CmpOp;
@@ -32,18 +59,26 @@ pub(super) fn lint_expr<'a>(
         let mut other = walks.clone();
         lint_expr(d, yes, walks, hits);
         lint_expr(d, no, &mut other, hits);
-        walks.retain(|var, (_, seen)| {
-            let Some((_, also)) = other.get(var) else {
+        walks.retain(|var, walk| {
+            let Some(also) = other.get(var) else {
                 return false;
             };
-            *seen &= also;
+            walk.seen &= also.seen;
+            walk.indices.retain(|key| also.indices.contains(key));
             true
         });
     } else if let TK::Lambda { body, .. } = &expr.kind {
-        lint_expr(d, body, &mut walks.clone(), hits);
+        lint_expr(d, body, &mut repeated(walks), hits);
     } else {
+        if let TK::Elem(call) = &expr.kind {
+            indexed_read(call, walks, hits);
+        }
         if let Some(src) = consumer(d, expr) {
             record_walk(src, expr, walks, hits);
+        } else if let Some(var) = indexed_receiver(d, expr) {
+            if let Some(walk) = walks.get_mut(&var).filter(|w| w.repeated) {
+                recomputed(walk, hits);
+            }
         }
         expr.children(&mut |child| lint_expr(d, child, walks, hits));
     }
@@ -52,12 +87,24 @@ pub(super) fn lint_expr<'a>(
 fn lint_stmt<'a>(
     d: &dyn Signatures,
     stmt: &'a TStmt,
-    walks: &mut Walks,
+    walks: &mut Walks<'a>,
     hits: &mut Vec<(&'a TExpr, Rule)>,
 ) {
     if let TStmt::Let(var, value) = stmt {
         if let Some(rule) = lazy_walk(d, value) {
-            walks.insert(*var, (rule, false));
+            let view =
+                matches!(value.ty, Ty::Struct(id, ..) if Some(id) != d.role_struct(Role::Recipe))
+                    .then_some(value);
+            walks.insert(
+                *var,
+                Walk {
+                    rule,
+                    seen: false,
+                    view,
+                    repeated: false,
+                    indices: Default::default(),
+                },
+            );
         }
     }
     if let TStmt::Region {
@@ -83,7 +130,18 @@ fn lint_stmt<'a>(
         TStmt::For(..) | TStmt::While(..) | TStmt::Region { .. }
     ) {
         let mut inner = walks.clone();
-        stmt.children(&mut |child| lint_expr(d, child, &mut inner, hits));
+        stmt.children(&mut |child| {
+            // For bounds and generator arguments run once, before the body.
+            let repeats = matches!(stmt, TStmt::While(..))
+                || matches!(stmt, TStmt::For(_, _, _, body, _) if std::ptr::eq(child, body.as_ref()))
+                || matches!(stmt, TStmt::Region { body, lend: false, .. } if std::ptr::eq(child, body));
+            if repeats {
+                for walk in inner.values_mut() {
+                    walk.repeated = true;
+                }
+            }
+            lint_expr(d, child, &mut inner, hits);
+        });
         return;
     }
     stmt.children(&mut |child| lint_expr(d, child, walks, hits));
@@ -92,17 +150,68 @@ fn lint_stmt<'a>(
 fn record_walk<'a>(
     src: &TExpr,
     at: &'a TExpr,
-    walks: &mut Walks,
+    walks: &mut Walks<'a>,
     hits: &mut Vec<(&'a TExpr, Rule)>,
 ) {
     if let TK::Var(var) = src.kind {
-        if let Some((rule, seen)) = walks.get_mut(&var) {
-            if *seen {
-                hits.push((at, *rule));
+        if let Some(walk) = walks.get_mut(&var) {
+            if walk.repeated && walk.view.is_some() {
+                recomputed(walk, hits);
+            } else if walk.seen {
+                hits.push((at, walk.rule));
             }
-            *seen = true;
+            walk.seen = true;
         }
     }
+}
+
+/// An extension that takes an indexed receiver and produces an owned
+/// result can consume it inside a callback (e.g. polynomial evaluation).
+fn indexed_receiver(d: &dyn Signatures, expr: &TExpr) -> Option<VarRef> {
+    let TK::Call { f, recv, .. } = &expr.kind else {
+        return None;
+    };
+    let TArg::Value(src) = recv.as_deref()? else {
+        return None;
+    };
+    let TK::Var(var) = src.kind else { return None };
+    let decl = d.f(f.decl);
+    let Ty::Param(i) = decl.self_ty.as_ref()? else {
+        return None;
+    };
+    if decl.getter || decl.lends.is_some() || decl.region.is_some() {
+        return None;
+    }
+    let indexed = d.role_trait(Role::Indexed)?;
+    decl.bounds
+        .iter()
+        .any(|(j, r)| i == j && r.tr == indexed)
+        .then_some(var)
+}
+
+fn indexed_read<'a>(call: &TExpr, walks: &mut Walks<'a>, hits: &mut Vec<(&'a TExpr, Rule)>) {
+    let (TK::Call { recv, args, .. } | TK::CallTrait { recv, args, .. }) = &call.kind else {
+        return;
+    };
+    let Some(TArg::Value(base)) = recv.as_deref() else {
+        return;
+    };
+    let TK::Var(var) = base.kind else { return };
+    let Some(walk) = walks.get_mut(&var) else {
+        return;
+    };
+    // Distinct constant indices each compute one element. Outside a loop
+    // only a repeated constant proves the same work is performed twice.
+    if !walk.repeated {
+        let Some(TArg::Value(key)) = args.first() else {
+            return;
+        };
+        let TK::Int(index) = key.kind else { return };
+        if walk.indices.insert(index) {
+            return;
+        }
+    }
+    recomputed(walk, hits);
 }
 
 fn lazy_walk(d: &dyn Signatures, value: &TExpr) -> Option<Rule> {

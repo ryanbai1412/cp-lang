@@ -2751,3 +2751,41 @@ fn walk_lint_examples_only_warn_on_the_second_loop() {
         cpl_diag::codes::MUT_GENERATOR_REWALKED
     );
 }
+
+#[test]
+fn lazy_reads_warn_at_the_binding_only_when_work_repeats() {
+    let src = "let a = [1, 2, 3]
+let m = a.map(x => x + 1)
+print(m[0], m[1])
+for i in 0..3:
+    print(m.len)
+    let local = a.map(x => x + i)
+    print(local.sum())
+";
+    for (text, count) in [
+        (
+            include_str!("../../../../spec/checker-lints/map_recomputed/before.cp"),
+            1,
+        ),
+        (
+            include_str!("../../../../spec/checker-lints/map_recomputed/after.cp"),
+            0,
+        ),
+        (
+            include_str!("../../../../spec/checker-lints/map_recomputed/near_miss.cp"),
+            0,
+        ),
+        (src, 0),
+    ] {
+        let mut ws = workspace();
+        let f = set(&mut ws, text);
+        let snapshot = ws.snapshot();
+        let file = snapshot.file(&f).unwrap();
+        let lint = file.lint().unwrap();
+        assert_eq!(lint.len(), count, "{text}: {lint:?}");
+        if let Some(warning) = lint.first() {
+            assert_eq!(warning.code, cpl_diag::codes::MAP_RECOMPUTED);
+            assert_eq!(warning.span.start as usize, text.find("xs.map").unwrap());
+        }
+    }
+}

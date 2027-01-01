@@ -70,6 +70,11 @@ pub const CHAIN_WALKED_TWICE: Rule = Rule {
     name: "chain_walked_twice",
     group: "perf",
 };
+pub const MAP_RECOMPUTED: Rule = Rule {
+    code: Code("L0603"),
+    name: "map_recomputed",
+    group: "perf",
+};
 pub const MUT_GENERATOR_REWALKED: Rule = Rule {
     code: Code("L0604"),
     name: "mut_generator_rewalked",
@@ -77,6 +82,7 @@ pub const MUT_GENERATOR_REWALKED: Rule = Rule {
 };
 pub const BUILT: &[Rule] = &[
     CHAIN_WALKED_TWICE,
+    MAP_RECOMPUTED,
     MUT_GENERATOR_REWALKED,
     UNKNOWN_LINT,
     VAR_NEVER_REASSIGNED,

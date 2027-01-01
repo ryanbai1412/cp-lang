@@ -11084,7 +11084,7 @@ lints/is-in-cond-header.cp	check	next	pass
 lints/library-lint.cp	check	next	unbuilt	a lint
 lints/loop-invariant-mod-div.cp	check	next	unbuilt	a lint
 lints/loop-reduction.cp	check	next	unbuilt	a lint
-lints/map-recomputed.cp	check	next	unbuilt	a lint
+lints/map-recomputed.cp	check	next	pass
 lints/memo-key-space.cp	check	next	unbuilt	a lint
 lints/none-check-unwrap.cp	check	next	unbuilt	a lint
 lints/padding.cp	check	next	unbuilt	a lint
@@ -11105,8 +11105,8 @@ lints/uncalled-method-reads-as-field.cp	check	next	unbuilt	a lint
 lints/unknown-lint.cp	check	next	pass
 lints/unread-field.cp	check	next	unbuilt	a lint
 lints/var-never-reassigned.cp	check	next	pass
-lints/view-walked-in-lambda.cp	check	next	unbuilt	a lint
-lints/view-walked-in-loop.cp	check	next	unbuilt	a lint
+lints/view-walked-in-lambda.cp	check	next	pass
+lints/view-walked-in-loop.cp	check	next	pass
 matrix/generic/segtree--explicit_ctor.cp	check	next	pass	
 matrix/generic/segtree--explicit_ctor.cp	run	canonical	pass	
 matrix/generic/segtree--explicit_ctor.cp	run	cpp	pass	

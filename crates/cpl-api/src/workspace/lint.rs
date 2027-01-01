@@ -116,6 +116,7 @@ impl FileApi<'_> {
             for (span, rule) in findings {
                 let (message, help) = match rule.code {
                     cpl_diag::codes::CHAIN_WALKED_TWICE => ("this walk repeats the work of a lazy sequence", "collect the sequence once with List(...) and reuse the result"),
+                    cpl_diag::codes::MAP_RECOMPUTED => ("each read recomputes this lazy view", "collect the view once with List(...) before reading it repeatedly"),
                     cpl_diag::codes::MUT_GENERATOR_REWALKED => ("this generator already ran with a mutable argument", "keep the result of the first walk to avoid changing the argument again"),
                     _ => ("this comparison tests floats for exact equality", "compare the absolute difference with a tolerance appropriate for the problem"),
                 };
