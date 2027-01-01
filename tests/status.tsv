@@ -818,6 +818,11 @@ core-01/rev-by-steps-from-the-top-through-returns-and-nesting.cp	run	canonical	p
 core-01/rev-by-steps-from-the-top-through-returns-and-nesting.cp	run	cpp	pass	
 core-01/rev-by-steps-from-the-top-through-returns-and-nesting.cp	run	engine	pass	
 core-01/rev-by-steps-from-the-top-through-returns-and-nesting.cp	run	interp	pass	
+core-01/scalar-argument-snapshot.cp	check	next	pass	
+core-01/scalar-argument-snapshot.cp	run	canonical	pass	
+core-01/scalar-argument-snapshot.cp	run	cpp	pass	
+core-01/scalar-argument-snapshot.cp	run	engine	pass	
+core-01/scalar-argument-snapshot.cp	run	interp	pass	
 core-01/sci-literal.cp	check	next	pass	
 core-01/sci-literal.cp	run	canonical	pass	
 core-01/sci-literal.cp	run	cpp	pass	

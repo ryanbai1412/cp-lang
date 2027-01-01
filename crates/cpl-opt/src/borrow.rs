@@ -164,16 +164,21 @@ fn strip(b: &mut Vec<Stmt<CTy>>, l: usize) {
 
 /// `b` with only the statements `keep` keeps, at every depth.
 pub(crate) fn retain(b: &mut Vec<Stmt<CTy>>, keep: &dyn Fn(&Stmt<CTy>) -> bool) {
-    b.retain(keep);
+    rewrite_blocks(b, &|block| block.retain(keep));
+}
+
+/// Rewrite each block before visiting its remaining nested blocks.
+pub(crate) fn rewrite_blocks(b: &mut Vec<Stmt<CTy>>, rewrite: &dyn Fn(&mut Vec<Stmt<CTy>>)) {
+    rewrite(b);
     for s in b {
         match s {
             Stmt::Walk { gen, .. } => match *gen {},
             Stmt::If(_, x, y) | Stmt::Loop(x, y, _) => {
-                retain(x, keep);
-                retain(y, keep);
+                rewrite_blocks(x, rewrite);
+                rewrite_blocks(y, rewrite);
             }
-            Stmt::Switch(_, arms) => arms.iter_mut().for_each(|a| retain(a, keep)),
-            Stmt::Region { body, .. } => retain(body, keep),
+            Stmt::Switch(_, arms) => arms.iter_mut().for_each(|a| rewrite_blocks(a, rewrite)),
+            Stmt::Region { body, .. } => rewrite_blocks(body, rewrite),
             Stmt::Let(..)
             | Stmt::Assign(..)
             | Stmt::Expr(_)
