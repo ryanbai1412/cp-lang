@@ -719,7 +719,7 @@ core-01/match-is-an-expression.cp	run	cpp	pass
 core-01/match-is-an-expression.cp	run	engine	pass	
 core-01/match-is-an-expression.cp	run	interp	pass	
 core-01/match-nonexhaustive.cp	check	next	pass	E0314: `match` misses R
-core-01/method-without-parens-is-not-a-call.cp	check	next	wrong-error	wanted E0302 on line 10, got: check: program:10:12: E0203: `inv` is a method: call it with `()`
+core-01/method-without-parens-is-not-a-call.cp	check	next	pass	E0302: `inv` is a method: call it with `a.inv()`
 core-01/min-assign-cond.cp	check	next	pass	
 core-01/min-assign-cond.cp	run	canonical	pass	
 core-01/min-assign-cond.cp	run	cpp	pass	
@@ -5995,7 +5995,16 @@ core-06/alt-program-finds-difference.cp	check	next	unbuilt	`cpl stress --seed 1`
 core-06/an-unknown-decorator-is-rejected.cp	check	next	pass	E0107: unknown decorator `@akaa` = help: did you mean `@aka`?
 core-06/block-local-generator-keeps-its-captures.cp	check	next	unbuilt	check: program:6:5: slice: a nested fn with a `yields` or `lends` result
 core-06/block-local-generator-runs-as-far-as-pulled.cp	check	next	unbuilt	check: program:7:5: slice: a nested fn with a `yields` or `lends` result
-core-06/bound-method-as-sort-key.cp	check	next	wrong-reject	check: program:9:28: E0203: `key` is a method: call it with `()`
+core-06/bound-method-as-sort-key.cp	check	next	pass
+core-06/bound-method-as-sort-key.cp	run	canonical	pass
+core-06/bound-method-as-sort-key.cp	run	cpp	pass
+core-06/bound-method-as-sort-key.cp	run	engine	pass
+core-06/bound-method-as-sort-key.cp	run	interp	pass
+core-06/bound-method-receiver-once.cp	check	next	pass
+core-06/bound-method-receiver-once.cp	run	canonical	pass
+core-06/bound-method-receiver-once.cp	run	cpp	pass
+core-06/bound-method-receiver-once.cp	run	engine	pass
+core-06/bound-method-receiver-once.cp	run	interp	pass
 core-06/brute-fn-is-removed.cp	check	next	pass	E0503: `@brute` was removed in CP Lang 0.3; write `@alt(program)` or `@alt(f)` = help: `@alt(program)` marks a whole slow program for `cpl stress`, `@alt(f)` a 
 core-06/brute-main-is-removed.cp	check	next	pass	E0503: `@brute` was removed in CP Lang 0.3; write `@alt(program)` or `@alt(f)` = help: `@alt(program)` marks a whole slow program for `cpl stress`, `@alt(f)` a 
 core-06/callback-before-initialization.cp	check	next	pass	E0205: this call uses `k` before it is initialized

@@ -4,6 +4,50 @@ use super::member::Called;
 use super::*;
 
 impl Infer<'_> {
+    pub(super) fn resolved_method(
+        &mut self,
+        f: FnRef,
+        recv: TExpr,
+        (name, span): (Called, Span),
+        call: Option<&[CallArg]>,
+        want: Option<&Ty>,
+        walked: bool,
+    ) -> TExpr {
+        let method = f.decl;
+        self.resolve_member(
+            name,
+            Resolution::Method {
+                fn_: method,
+                targs: f.targs.clone(),
+            },
+        );
+        let fd = self.items.f(method);
+        let getter = fd.getter || walked;
+        if call.is_none() && !getter {
+            if let (SelfMode::Value, Some(Ty::Fn(params, ..))) =
+                (fd.self_mode, want.map(|ty| self.shallow_ref(ty)))
+            {
+                return self.bound_method(f, recv, want, params.len(), span);
+            }
+            let msg = if fd.params.is_empty() {
+                let expr = self.text(span);
+                Msg::verdict(
+                    cpl_diag::codes::TYPE_MISMATCH,
+                    format!("`{}` is a method: call it with `{expr}()`", name.text),
+                )
+            } else {
+                Msg::verdict(
+                    cpl_diag::codes::UNKNOWN_FIELD,
+                    format!("`{}` is a method: call it with `()`", name.text),
+                )
+            };
+            return Self::error_said(span, self.fail(span, msg));
+        }
+        let getter = (getter && fd.params.is_empty()).then_some(name);
+        let recv = self.recv_arg(method, recv, span);
+        self.call_method(f, recv, getter, call, span, want)
+    }
+
     /// A method call; a getter with nothing to pass is read like a field, so `()` after it calls
     /// what it reads (R01.8.7, R02.6.6).
     pub(super) fn call_method(

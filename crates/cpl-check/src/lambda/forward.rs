@@ -67,6 +67,35 @@ impl<'a> Infer<'a> {
         }))
     }
 
+    /// Bind the receiver once, outside the callback. Leave existing places
+    /// available to ordinary capture analysis instead of copying their storage.
+    pub(crate) fn bound_method(
+        &mut self,
+        f: FnRef,
+        recv: TExpr,
+        want: Option<&Ty>,
+        arity: usize,
+        span: Span,
+    ) -> TExpr {
+        let mut setup = Vec::new();
+        let saved = if matches!(recv.kind, TK::Var(_)) {
+            recv
+        } else {
+            self.hold(recv, "$receiver", &mut setup)
+        };
+        let body = self.forward(arity, want, span, |cx, args, ret| {
+            cx.call_method(f, TArg::Value(saved), None, Some(args), span, Some(ret))
+        });
+        if setup.is_empty() {
+            return body;
+        }
+        TExpr {
+            ty: body.ty.clone(),
+            kind: TK::Block(setup, Some(Box::new(body))),
+            span,
+        }
+    }
+
     fn forward(
         &mut self,
         k: usize,

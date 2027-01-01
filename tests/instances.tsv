@@ -1133,6 +1133,8 @@ core-06/a-new-passing-on-fn-fields-through-a-bound-links-in-time.cp	47	2	47
 core-06/a-program-marks-its-own-derive.cp	33	2	33
 core-06/a-walk-in-a-test-case-binds-the-cases-own-local.cp	54	2	54
 core-06/alt-and-check-fns-leave-the-program-unchanged.cp	53	1	53
+core-06/bound-method-as-sort-key.cp	65	3	65
+core-06/bound-method-receiver-once.cp	36	2	36
 core-06/captured-fn-param-holds-each-callers-closure.cp	37	2	37
 core-06/captured-moved-after-last-use.cp	37	2	37
 core-06/check-reads-the-output-with-read-output.cp	64	2	64

@@ -1100,11 +1100,6 @@ impl<'a> Infer<'a> {
     }
 
     /// `x.m` of a method `m` that is no getter: it is called with `()`.
-    fn method_read_bare(&mut self, name: Called, span: Span) {
-        let msg = format!("`{}` is a method: call it with `()`", name.text);
-        self.err(span, Msg::verdict(cpl_diag::codes::UNKNOWN_FIELD, msg));
-    }
-
     /// `name` read or called on `recv`, which is checked already: a field-fn value `.name`
     /// reads it on its parameter this way.
     pub(super) fn member_on(
@@ -1250,15 +1245,7 @@ impl<'a> Infer<'a> {
                 let st = self.fresh_sets(&st);
                 if let Some(direct) = self.fits_self(&recv, &st) {
                     let recv = self.coerce_recv(fid, recv, &st, direct);
-                    let fd = self.items.f(fid);
-                    if call.is_none() && !fd.getter {
-                        self.method_read_bare(name, span);
-                    }
-                    let getter = fd.getter && fd.params.is_empty();
-                    let targs = f.targs.clone();
-                    self.resolve_member(name, Resolution::Method { fn_: fid, targs });
-                    let recv = self.recv_arg(fid, recv, span);
-                    let v = self.call_method(f, recv, getter.then_some(name), call, span, want);
+                    let v = self.resolved_method(f, recv, (name, span), call, want, false);
                     return self.held_to(v, ranged);
                 }
             }
@@ -1301,17 +1288,10 @@ impl<'a> Infer<'a> {
             Some(decls::Member::Method(m, ts, ss)) => {
                 let fd = self.items.f(m);
                 let walked = walked && fd.region.is_some();
-                if call.is_none() && !fd.getter && !walked {
-                    self.method_read_bare(name, span);
-                }
-                let getter = (fd.getter || walked) && fd.params.is_empty();
                 let mut ts = self.written_targs(m, ts, written_targs, span);
                 let ranged = self.ranged_targ(m, &mut ts);
                 let f = self.fnref(m, ts, ss, span);
-                let targs = f.targs.clone();
-                self.resolve_member(name, Resolution::Method { fn_: m, targs });
-                let recv = self.recv_arg(m, recv, span);
-                let v = self.call_method(f, recv, getter.then_some(name), call, span, want);
+                let v = self.resolved_method(f, recv, (name, span), call, want, walked);
                 self.held_to(v, ranged)
             }
             None => self.member_read_as(recv, name, call, span, want, written_targs),
