@@ -7,10 +7,11 @@ use std::path::PathBuf;
 pub fn build(cpp: &str) -> Result<PathBuf, String> {
     let allocation = "new T[k]";
     let clone = "cpl_clone(const cpl_raw<T>& r) {";
-    if cpp.matches(allocation).count() != 2 || cpp.matches(clone).count() != 1 {
+    // Two alternatives for fresh cells (plain or cleared), one for fully overwritten cells.
+    if cpp.matches(allocation).count() != 3 || cpp.matches(clone).count() != 1 {
         return Err("expected the raw storage runtime from --release --cpp".into());
     }
-    let line = if cpp.lines().any(|s| s.starts_with("static int cpl_at = ")) {
+    let line = if cpp.lines().any(|s| s.trim() == "static int cpl_at;") {
         "cpl_at"
     } else {
         "0"

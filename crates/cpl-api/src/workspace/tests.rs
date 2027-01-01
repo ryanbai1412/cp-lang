@@ -2491,6 +2491,31 @@ fn a_context_copy_keeps_the_setting_site_of_this_program() {
 }
 
 #[test]
+fn array_input_keeps_declarations_on_their_side_of_a_branch() {
+    // Range input binds a temporary in one arm, then another of the same
+    // type after the branch. Joining those declarations hides the latter.
+    let mut ws = workspace();
+    let source = "let a = read<[2]1..=3>()\nprint(a[0], a[1])\n";
+    let f = set(&mut ws, source);
+    let s = ws.snapshot();
+    let judge = s
+        .emit_cpp(&f, &crate::judge_of(source).unwrap())
+        .unwrap()
+        .unwrap();
+    for cpp in [s.program(&f).unwrap().unwrap().program.cpp(), judge.text] {
+        let flags = ["-std=c++17", "-w", "-pthread"];
+        let (bin, _) = cpl_cases::run::cxx::build(cpp.as_bytes(), &flags).expect("g++ builds it");
+        let ran = cpl_cases::run::run_within(
+            std::process::Command::new(bin),
+            b"1 3\n",
+            std::time::Duration::from_secs(5),
+        );
+        assert_eq!(ran.status, Some(0), "{}", ran.stderr);
+        assert_eq!(ran.stdout, "1 3\n");
+    }
+}
+
+#[test]
 fn a_tight_judge_limit_drops_inline_hints_before_refusing_the_file() {
     let mut ws = workspace();
     let source = "fn twice(x: Int) -> Int = x + x\nprint(twice(read<Int>()))\n";
@@ -2511,6 +2536,26 @@ fn a_tight_judge_limit_drops_inline_hints_before_refusing_the_file() {
     let over = build(&profile);
     assert_eq!(over.text, small.text);
     assert_eq!(over.fit(), crate::Fit::Over);
+}
+
+#[test]
+fn inline_hints_yield_to_headroom_without_lowering_the_submission_limit() {
+    let mut ws = workspace();
+    let program = "fn twice(x: Int) -> Int = x + x\nprint(twice(read<Int>()))\n";
+    let profile = crate::judge_of(program).unwrap();
+    let mut build = |source: &str| {
+        let file = set(&mut ws, source);
+        ws.snapshot().emit_cpp(&file, &profile).unwrap().unwrap()
+    };
+    let fast = build(program);
+    // One byte over the hint budget, still well within the judge's limit.
+    let padding = profile.aim() + 1 - fast.text.len();
+    let source = format!("{program}//{}\n", "x".repeat(padding - 3));
+    let small = build(&source);
+    assert!(small.text.contains(&source));
+    assert!(small.text.len() <= profile.aim());
+    assert_eq!(small.limit, profile.limit());
+    assert_eq!(small.fit(), crate::Fit::Warn);
 }
 
 #[test]

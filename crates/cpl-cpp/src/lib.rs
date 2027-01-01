@@ -7,7 +7,6 @@ use cpl_ir::prog::{CTy, Program};
 use cpl_ir::run::Limits;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// `put!`, then a newline.
 /// One statement's tokens, its line ended (`tokens::Tok::Nl`).
 macro_rules! stmt {
     ($s:expr, $($t:tt)*) => {{
@@ -18,6 +17,14 @@ macro_rules! stmt {
 
 /// The C++ type of a cell of Bool storage, and the part of it that is the Bool.
 const BOOL_CELL: &str = "cpl_bool_cell";
+
+/// Only a single statement that cannot absorb an else or declare a local
+/// can stand alone as a branch. Other output keeps its block scope.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum BranchForm {
+    Standalone,
+    Braced,
+}
 
 /// What `break`, `continue` and `return` mean at a point in the output.
 #[derive(Clone, Copy)]
@@ -509,8 +516,9 @@ impl Emit<'_> {
         }
     }
 
-    fn block(&self, b: &[Stmt<CTy>], s: &mut C, locals: &mut func::Locals, ctx: Ctx) {
+    fn block(&self, b: &[Stmt<CTy>], s: &mut C, locals: &mut func::Locals, ctx: Ctx) -> BranchForm {
         let base = locals.pending.len();
+        let mut shape = BranchForm::Braced;
         let mut active = 0;
         for st in b {
             let line = self.statement_line(st);
@@ -526,9 +534,13 @@ impl Emit<'_> {
             ) {
                 active = 0;
             }
-            self.statement(st, s, locals, ctx);
+            let emitted = self.statement(st, s, locals, ctx);
+            if b.len() == 1 && line == 0 {
+                shape = emitted;
+            }
         }
         locals.end_block(base, s.0.len());
+        shape
     }
     fn statement_line(&self, st: &Stmt<CTy>) -> u32 {
         match st {
@@ -544,71 +556,68 @@ impl Emit<'_> {
         }
     }
 
-    // Only omit braces for a single non-conditional C++ statement. Line markers,
-    // unit effects and returns across a callback can each add statements.
     fn arm(&self, arm: &[Stmt<CTy>], s: &mut C, locals: &mut func::Locals, ctx: Ctx) {
-        let single = if let [st] = arm {
-            self.statement_line(st) == 0
-                && match st {
-                    Stmt::Break | Stmt::Continue | Stmt::Drop(_) | Stmt::Expr(_) => true,
-                    Stmt::Let(..) => false, // Adjacent declarations can be joined after emission.
-                    Stmt::Assign(_, e) => e.ty != CTy::Unit,
-                    Stmt::Return(_) => !ctx.in_lambda,
-                    Stmt::If(..)
-                    | Stmt::Switch(..)
-                    | Stmt::Loop(..)
-                    | Stmt::Region { .. }
-                    | Stmt::Yield(_)
-                    | Stmt::Walk { .. }
-                    | Stmt::Check { .. }
-                    | Stmt::Event(_)
-                    | Stmt::Fact(_)
-                    | Stmt::LendOut(_) => false,
-                }
+        let start = s.0.len();
+        stmt!(s, "{{");
+        let body = s.0.len();
+        if self.block(arm, s, locals, ctx) == BranchForm::Standalone {
+            // A standalone statement has no binding or region offsets to relocate.
+            s.0.drain(start..body);
         } else {
-            false
-        };
-        if !single {
-            stmt!(s, "{{");
-        }
-        self.block(arm, s, locals, ctx);
-        if !single {
             stmt!(s, "}}");
         }
     }
 
-    fn statement(&self, st: &Stmt<CTy>, s: &mut C, locals: &mut func::Locals, ctx: Ctx) {
+    fn branch(
+        &self,
+        test: &Expr<CTy>,
+        yes: &[Stmt<CTy>],
+        no: &[Stmt<CTy>],
+        s: &mut C,
+        locals: &mut func::Locals,
+        ctx: Ctx,
+    ) {
+        if let Some((local, rhs)) = self.selection(test, yes, no) {
+            locals.bind(local, rhs, s);
+        } else if yes.is_empty() && !no.is_empty() {
+            stmt!(s, "if (!({}))", self.expr(test).delimited());
+            self.arm(no, s, locals, ctx);
+        } else {
+            stmt!(s, "if ({})", self.expr(test).delimited());
+            self.arm(yes, s, locals, ctx);
+            if !no.is_empty() {
+                stmt!(s, "else");
+                self.arm(no, s, locals, ctx);
+            }
+        }
+    }
+
+    fn statement(
+        &self,
+        st: &Stmt<CTy>,
+        s: &mut C,
+        locals: &mut func::Locals,
+        ctx: Ctx,
+    ) -> BranchForm {
+        // Mark a statement standalone only where its complete spelling is known.
+        macro_rules! standalone {
+            ($($t:tt)*) => {{
+                stmt!(s, $($t)*);
+                return BranchForm::Standalone;
+            }};
+        }
         match st {
             Stmt::Walk { gen, .. } => match *gen {},
             Stmt::Let(_, e) | Stmt::Assign(Place::Local(_), e) if e.ty == CTy::Unit => {
                 s.push(self.effect(e))
             }
             Stmt::Let(l, e) => locals.bind(*l, self.bound(*l, e).delimited(), s),
-            Stmt::Assign(p, e) => stmt!(
-                s,
-                "{} = {};",
-                self.place(p),
-                self.assigned(p, e).delimited()
-            ),
-            Stmt::Expr(e) => stmt!(s, "(void)({});", self.expr(e)),
-            Stmt::Fact(_) => {}
-            Stmt::If(c, a, b2) => {
-                if let Some((l, rhs)) = self.selection(c, a, b2) {
-                    locals.bind(l, rhs, s);
-                    return;
-                }
-                if a.is_empty() && !b2.is_empty() {
-                    stmt!(s, "if (!({}))", self.expr(c).delimited());
-                    self.arm(b2, s, locals, ctx);
-                    return;
-                }
-                stmt!(s, "if ({})", self.expr(c).delimited());
-                self.arm(a, s, locals, ctx);
-                if !b2.is_empty() {
-                    stmt!(s, "else");
-                    self.arm(b2, s, locals, ctx);
-                }
+            Stmt::Assign(p, e) => {
+                standalone!("{} = {};", self.place(p), self.assigned(p, e).delimited())
             }
+            Stmt::Expr(e) => standalone!("(void)({});", self.expr(e)),
+            Stmt::Fact(_) => {}
+            Stmt::If(test, yes, no) => self.branch(test, yes, no, s, locals, ctx),
             Stmt::Loop(body, step, _) => self.loop_body(body, step, s, locals, ctx),
             // Printed as a chain of tests, so a `break` inside an arm still leaves the loop around it.
             Stmt::Switch(c, arms) => {
@@ -618,9 +627,16 @@ impl Emit<'_> {
                     self.arm(a, s, locals, ctx);
                 }
             }
-            Stmt::Break => stmt!(s, "{}", self.leave(Leave::Break, ctx)),
-            Stmt::Continue => stmt!(s, "{}", self.leave(Leave::Continue, ctx)),
-            Stmt::Return(e) => self.return_value(e.as_ref(), s, ctx),
+            Stmt::Break => standalone!("{}", self.leave(Leave::Break, ctx)),
+            Stmt::Continue => standalone!("{}", self.leave(Leave::Continue, ctx)),
+            Stmt::Return(e) if ctx.in_lambda || ctx.fn_region => {
+                if let (Some(e), false) = (e, ctx.fn_region) {
+                    stmt!(s, "cpl_ret = {};", self.expr(e));
+                }
+                stmt!(s, "{}", self.leave(Leave::Return, ctx));
+            }
+            Stmt::Return(Some(e)) => standalone!("return {};", self.expr(e).delimited()),
+            Stmt::Return(None) => standalone!("return {{}};"),
             Stmt::Region { .. } => self.region(st, s, locals, ctx),
             // A generator stops as soon as the caller's code leaves.
             Stmt::Yield(e) if ctx.in_lambda => stmt!(
@@ -637,43 +653,32 @@ impl Emit<'_> {
             Stmt::LendOut(p) => s.push(self.lend_out(p, ctx)),
             // Ownership's release runs here; a local in `Func::drops` is released when the
             // fn leaves (`cpl_exit`), and a value moved out of it was left empty.
-            Stmt::Drop(p) => stmt!(s, "cpl_drop({});", self.place(p)),
+            Stmt::Drop(p) => standalone!("cpl_drop({});", self.place(p)),
             Stmt::Check {
                 kind,
                 cond,
                 msg,
                 site,
-            } => {
-                let at = match self.line(*site) {
-                    0 => C::default(),
-                    n => c!("cpl_at = {};", tokens::text(n)),
-                };
-                let code = tokens::text(format!("{:?}", kind.code().0));
-                let msg = tokens::text(format!("{msg:?}"));
-                stmt!(
-                    s,
-                    "if (!{}) {{ {}cpl_trap({}, {}); }}",
-                    self.expr(cond),
-                    at,
-                    code,
-                    msg
-                )
-            }
+            } => self.check(kind.code().0, cond, msg, *site, s),
         }
+        BranchForm::Braced
     }
 
-    fn return_value(&self, e: Option<&Expr<CTy>>, s: &mut C, ctx: Ctx) {
-        if ctx.in_lambda || ctx.fn_region {
-            if let (Some(e), false) = (e, ctx.fn_region) {
-                stmt!(s, "cpl_ret = {};", self.expr(e));
-            }
-            stmt!(s, "{}", self.leave(Leave::Return, ctx));
-        } else {
-            match e {
-                Some(e) => stmt!(s, "return {};", self.expr(e).delimited()),
-                None => stmt!(s, "return {{}};"),
-            }
-        }
+    fn check(&self, code: &str, cond: &Expr<CTy>, msg: &str, site: Site, s: &mut C) {
+        let at = match self.line(site) {
+            0 => C::default(),
+            n => c!("cpl_at = {};", tokens::text(n)),
+        };
+        let code = tokens::text(format!("{:?}", code));
+        let msg = tokens::text(format!("{msg:?}"));
+        stmt!(
+            s,
+            "if (!{}) {{ {}cpl_trap({}, {}); }}",
+            self.expr(cond),
+            at,
+            code,
+            msg
+        )
     }
 
     fn event(&self, ev: &EventPoint<CTy>, s: &mut C) {

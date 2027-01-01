@@ -18,6 +18,7 @@ use std.algebra.{add}
 use std.dp.{Step}
 use std.dsu.{Dsu}
 use std.graph.{Next, Target, Graph, Visit, Edged, dfs, Tree, arc_len}
+use std.heap.{Heap}
 use std.math.{bit, bit_width}
 use std.rand.{Random, Rng, shuffle}
 use std.range.{Len, first_true, offset}
@@ -564,8 +565,12 @@ pub struct Rooted<V, Pre: Ordered, A>:
         var of: [V]Int = 0
         for p in Pre.rev:
             let v = at[p]
-            var key = [of[bfs[i]] for i in k0[v]..k1[v]]
-            key.sort()
+            // Child order is immaterial. Pop shape IDs in canonical order
+            // without allocating a stable permutation and merge buffer.
+            var children = Heap<Int>.of([of[bfs[i]] for i in k0[v]..k1[v]])
+            var key: List<Int> = []
+            key.reserve(children.len)
+            while let child = children.pop(): key.push(child)
             of[v] = known.get_or_insert(key, known.len)
         domain Shape = 0..known.len
         (Shape:, of: [V] v => Shape(of[v]))

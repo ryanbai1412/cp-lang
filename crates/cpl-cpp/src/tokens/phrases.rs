@@ -64,6 +64,17 @@ impl Index {
         end < self.keys.len() && self.boundary[end] && self.locations[at].0 == self.locations[end].0
     }
 
+    /// A macro name beside another replacement always needs a space.
+    /// Beside an unchanged identifier, charge only a newly introduced gap.
+    /// `fits` and `boundary` guarantee both neighbors are in the same part.
+    fn separators(&self, parts: &[&mut C], used: &[bool], at: usize, width: usize) -> usize {
+        let (part, i) = self.locations[at];
+        let word = |j: usize| matches!(parts[part].0[j], Tok::Word(_) | Tok::Name(_));
+        let left = used[at - 1] || (word(i - 1) && !word(i));
+        let right = used[at + width] || (word(i + width) && !word(i + width - 1));
+        usize::from(left) + usize::from(right)
+    }
+
     fn candidates(&self, parts: &[&mut C], spelling: &Spelling) -> Vec<Candidate> {
         let mut order: Vec<_> = (0..self.keys.len()).filter(|&i| self.boundary[i]).collect();
         let key = |i: usize| &self.keys[i..self.keys.len().min(i + WIDTHS[0])];
@@ -102,7 +113,11 @@ impl Index {
             }
         }
         // Try the largest potential savings first. Ties keep token order.
-        runs.sort_by_key(|r| std::cmp::Reverse(r.body.len() * (r.positions.len() - 1)));
+        // Estimate a two-letter name and one separator. Charge the actual
+        // name and the boundaries of surviving matches before accepting.
+        runs.sort_by_key(|r| {
+            std::cmp::Reverse(r.body.len().saturating_sub(3) * (r.positions.len() - 1))
+        });
         runs
     }
 }
@@ -126,7 +141,7 @@ pub(super) fn share(
         let name = free.peek().expect("unbounded names");
         let cost = "#define  \n".len() + name.len() + body.len();
         // A new identifier can need a space on either side.
-        let saving = body.len().saturating_sub(name.len() + 2);
+        let saving = body.len().saturating_sub(name.len());
         if cost > COMPACT_WIDTH || saving * positions.len() <= cost {
             continue;
         }
@@ -138,7 +153,11 @@ pub(super) fn share(
             span.fill(true);
             true
         });
-        if saving * positions.len() <= cost {
+        let spaces: usize = positions
+            .iter()
+            .map(|&at| index.separators(parts, &used, at, width))
+            .sum();
+        if saving * positions.len() <= cost + spaces {
             for at in positions {
                 used[at..at + width].fill(false);
             }

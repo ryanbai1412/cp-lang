@@ -17,9 +17,9 @@ pub(crate) fn frame_guard(stack: &Stack, f: usize) -> Option<C> {
     let kept = if chain == 0 {
         C::default()
     } else {
-        c!("- {}", crate::tokens::text(format!("{chain}ULL")))
+        c!("- {}", text(chain))
     };
-    let room = crate::tokens::text(format!("{}ULL", words + chain));
+    let room = text(words + chain);
     let mut s = C::default();
     stmt!(
         s,

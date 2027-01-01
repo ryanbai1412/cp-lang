@@ -4,10 +4,7 @@ use super::*;
 
 /// What a judge file says about itself, above the source it was built from.
 pub(crate) const NOTE: &str = "\
-CP Lang is a language purpose-built for competitive programming.
-
-The original source is below. The C++ that follows has been minified
-to fit within submission size limits.
+Original CP Lang source below. The generated C++ is compact for judge limits.
 ";
 
 /// The file a judge takes: `NOTE` and the CP Lang `source` it was built from, as a comment,
@@ -186,7 +183,7 @@ fn sections(
 
 const ENTRY: &str = r#"
 int main(int argc, char** argv) {
-    cpl_args(argc, argv);
+    if (argc > 1) cpl_args(argv[1]);
 #ifdef _WIN32
     cpl_main();
     return 0;
@@ -194,7 +191,7 @@ int main(int argc, char** argv) {
     pthread_attr_t a;
     pthread_t t;
     pthread_attr_init(&a);
-    for (uint64_t size : CPL_HOST_TRIES) {
+    for (auto size : CPL_HOST_TRIES) {
         if (pthread_attr_setstacksize(&a, (size_t)size)) continue;
         if (!pthread_create(&t, &a, [](void* arg) -> void* {
             cpl_guard_stack(*static_cast<uint64_t*>(arg));

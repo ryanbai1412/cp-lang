@@ -45,7 +45,7 @@ fn every_builtin_warns_past_16_kb_and_stops_past_32_kb() {
     for p in builtins() {
         assert_eq!(
             (p.warn_at(), p.aim(), p.limit()),
-            (16 * 1024, 32 * 1024, 32 * 1024),
+            (16 * 1024, 30 * 1024, 32 * 1024),
             "{}",
             p.name
         );

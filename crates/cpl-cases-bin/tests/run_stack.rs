@@ -312,7 +312,7 @@ fn cyclic_fns(cpp: &str) -> Vec<(String, u64)> {
         else {
             continue;
         };
-        let words: u64 = rest.split("ULL").next().unwrap().parse().unwrap();
+        let words: u64 = rest.split(',').next().unwrap().parse().unwrap();
         let name = calls(lines[i - 1]).first().cloned().unwrap_or_default();
         let end = (i..lines.len())
             .find(|&j| lines[j] == "}")

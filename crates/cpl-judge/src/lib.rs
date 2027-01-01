@@ -85,9 +85,10 @@ impl Profile {
         self.source_limit.min(HARD_BYTES)
     }
 
-    /// The size a build shrinks the C++ to fit: the limit itself.
+    /// Above 30 KiB, try the smaller rendering without optional inline hints.
+    /// The actual submission limit still decides whether the result fits.
     pub fn aim(&self) -> usize {
-        self.limit()
+        self.limit().min(HARD_BYTES - 2 * 1024)
     }
 
     /// The source size worth a warning: half the limit (decision 762).

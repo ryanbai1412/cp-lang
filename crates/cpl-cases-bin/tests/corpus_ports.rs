@@ -6,8 +6,9 @@
 //! the rows that changed, writes better ones back, and fails on a worse one, or a new file that
 //! doesn't check, unless a `tests/debt.toml` row owes it (`status: PATH check next`) or
 //! `CPL_BLESS=1` records it. `CPL_NEXT_SHARD=i/n` checks one shard, as CI's conform job does.
+//! Every passing port also emits its complete judge file under the strict 32 KiB cap.
 
-use cpl_api::{Change, Depth, FileId, Severity, Workspace};
+use cpl_api::{judge_of, Change, Depth, FileId, Severity, Workspace};
 use cpl_cases::shard::{read_costs, shard_spec, Shards};
 use cpl_cases::status::{self, Change as Moved, Diags, Key, Row, Rows};
 use std::path::{Path, PathBuf};
@@ -22,6 +23,9 @@ const LEDGER: &str = "tests/corpus.tsv";
 /// The files one workspace checks before a fresh one replaces it: a workspace keeps every
 /// file's answers, so one per thread for the whole corpus would hold them all.
 const PER_WORKSPACE: usize = 64;
+/// Preserve the smallest measured margin across passing ports. Tighten this
+/// budget as the emitter shrinks, independently of the public judge limit.
+const SUBMISSION_BUDGET: usize = 32 * 1024 - 128;
 
 fn root() -> PathBuf {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -43,13 +47,21 @@ fn key(path: &str) -> Key {
 
 /// `path`'s row: `pass`, or `reject` with the first error as `CODE: message` and every error
 /// counted. Warnings (lints) are not counted: a new lint is not a regression of the checker.
-fn verdict(ws: &mut Workspace, root: &Path, path: &str) -> Row {
+fn verdict(
+    ws: &mut Workspace,
+    root: &Path,
+    path: &str,
+    sizes: &Mutex<Vec<(usize, String)>>,
+) -> Row {
     let full = root.join(path).to_string_lossy().into_owned();
     let text = match std::fs::read_to_string(&full) {
         Ok(text) => text,
         Err(e) => return Row::new("crash", &format!("unread: {e}")),
     };
     let file = FileId::new(&full);
+    let profile = Path::new(path)
+        .ends_with("port.cp")
+        .then(|| judge_of(&text));
     ws.apply(vec![Change::SetText {
         file: file.clone(),
         text: Arc::from(text),
@@ -62,7 +74,22 @@ fn verdict(ws: &mut Workspace, root: &Path, path: &str) -> Row {
                 .filter(|d| d.severity == Severity::Error)
                 .collect();
             match errors.first() {
-                None => Row::new("pass", ""),
+                None => {
+                    // Count the actual submission, including the source comment and
+                    // the profile's choice of inline hints. Dreams are design sketches.
+                    if let Some(profile) = profile {
+                        let profile = profile.expect("a known judge");
+                        let file = snapshot
+                            .emit_cpp(&file, &profile)
+                            .expect("active snapshot")
+                            .expect("a checked port must emit judge C++");
+                        sizes
+                            .lock()
+                            .unwrap()
+                            .push((file.text.len(), path.to_owned()));
+                    }
+                    Row::new("pass", "")
+                }
                 Some(d) => {
                     Row::new("reject", &format!("{}: {}", d.code.0, d.message)).with_diags(Diags {
                         count: errors.len(),
@@ -81,6 +108,7 @@ fn verdict(ws: &mut Workspace, root: &Path, path: &str) -> Row {
 fn check_all(root: &Path, paths: &[String]) -> Rows {
     let next = AtomicUsize::new(0);
     let got = Mutex::new(Rows::new());
+    let sizes = Mutex::new(Vec::new());
     let threads = std::thread::available_parallelism().map_or(2, |n| n.get());
     std::thread::scope(|s| {
         for _ in 0..threads {
@@ -96,7 +124,7 @@ fn check_all(root: &Path, paths: &[String]) -> Rows {
                     }
                     used += 1;
                     let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                        verdict(&mut ws, root, path)
+                        verdict(&mut ws, root, path, &sizes)
                     }));
                     let row = ran.unwrap_or_else(|p| {
                         ws = Workspace::disk();
@@ -110,6 +138,23 @@ fn check_all(root: &Path, paths: &[String]) -> Rows {
             thread.spawn_scoped(s, job).expect("a checking thread");
         }
     });
+    // Keep the submission budget independent of blessing checker verdicts.
+    let mut sizes = sizes.into_inner().unwrap();
+    sizes.sort_unstable();
+    if let Some((bytes, path)) = sizes.last() {
+        println!(
+            "{} submissions, largest {path} ({bytes} bytes)",
+            sizes.len()
+        );
+    }
+    let oversized: Vec<_> = sizes
+        .iter()
+        .filter(|(bytes, _)| *bytes > SUBMISSION_BUDGET)
+        .collect();
+    assert!(
+        oversized.is_empty(),
+        "judge files must leave 128 bytes under 32 KiB: {oversized:?}"
+    );
     got.into_inner().unwrap()
 }
 
