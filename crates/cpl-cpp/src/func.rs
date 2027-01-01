@@ -30,7 +30,16 @@ impl<'a> Emit<'a> {
         } else {
             stmt!(body, "__builtin_unreachable();");
         }
-        let used = used_locals(f);
+        let mut used = BTreeSet::new();
+        let mut needs_return_slot = false;
+        for token in &body.0 {
+            if let Tok::Name(Name::Local(l)) = token {
+                used.insert(*l);
+            }
+            if matches!(token, Tok::Word(w) if w == "cpl_ret") {
+                needs_return_slot = true;
+            }
+        }
         let mut s = C(vec![Tok::Comment(f.name.clone())]);
         stmt!(s, "{} {{", self.sig(i, f, !stack.checked(i)));
         if let Some(guard) = values::frame_guard(stack, i) {
@@ -40,52 +49,12 @@ impl<'a> Emit<'a> {
         s.push(values::local_decls(self, f, &used));
         if region {
             stmt!(s, "int cpl_code = 0;");
-        } else if !tail && self.names_ret(&f.body) {
+        } else if needs_return_slot {
             stmt!(s, "{} cpl_ret{{}};", &self.names[&f.ret]);
         }
         s.push(values::releases(f, &used));
         s.push(body);
         stmt!(s, "}}");
         s
-    }
-}
-
-/// The locals `f`'s body names: the rest are never declared or released.
-fn used_locals(f: &Func<CTy>) -> BTreeSet<usize> {
-    let mut used = BTreeSet::new();
-    cpl_ir::ir::visit_places(&mut f.body.clone(), &mut |p| {
-        if let Place::Local(l) = p {
-            used.insert(*l);
-        }
-    });
-    used
-}
-
-impl Emit<'_> {
-    /// Whether printing `b` names `cpl_ret`: a region it calls hands a `return` back through it.
-    fn names_ret(&self, b: &[Stmt<CTy>]) -> bool {
-        b.iter().any(|s| match s {
-            Stmt::Region {
-                target: Target::Inst(f),
-                body,
-                ..
-            } => !(self.tail[*f] && !regions::leaves(body, false)),
-            Stmt::If(_, x, y) | Stmt::Loop(x, y, _) => self.names_ret(x) || self.names_ret(y),
-            Stmt::Switch(_, arms) => arms.iter().any(|a| self.names_ret(a)),
-            Stmt::Walk { gen, .. } => match *gen {},
-            Stmt::Region { .. }
-            | Stmt::Let(..)
-            | Stmt::Assign(..)
-            | Stmt::Expr(_)
-            | Stmt::Break
-            | Stmt::Continue
-            | Stmt::Return(_)
-            | Stmt::Check { .. }
-            | Stmt::Yield(_)
-            | Stmt::LendOut(_)
-            | Stmt::Drop(_)
-            | Stmt::Event(_)
-            | Stmt::Fact(_) => false,
-        })
     }
 }

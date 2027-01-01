@@ -103,7 +103,8 @@ impl Emit<'_> {
         let vt = &self.names[&self.locals_of(*f, *lend)];
         let a: Vec<C> = args.iter().map(|a| self.arg(a)).collect();
         stmt!(s, "{{");
-        if self.tail[*f] && !leaves(body, false) {
+        let jumps = leaves(body, false);
+        if self.tail[*f] && !jumps {
             self.save_line(s);
             stmt!(
                 s,
@@ -138,11 +139,16 @@ impl Emit<'_> {
             );
             stmt!(s, "return 0;");
             stmt!(s, "}};");
-            stmt!(s, "int c = {};", self.region_call(*f, a));
-            stmt!(s, "if (c == 2) {}", self.leave(Leave::Return, ctx));
-            if *lend && !matches!(ctx.inner, Inner::None) {
-                stmt!(s, "if (c == 1) {}", self.leave(Leave::Break, ctx));
-                stmt!(s, "if (c == 3) {}", self.leave(Leave::Continue, ctx));
+            let call = self.region_call(*f, a);
+            if jumps {
+                stmt!(s, "int c = {};", call);
+                stmt!(s, "if (c == 2) {}", self.leave(Leave::Return, ctx));
+                if *lend && !matches!(ctx.inner, Inner::None) {
+                    stmt!(s, "if (c == 1) {}", self.leave(Leave::Break, ctx));
+                    stmt!(s, "if (c == 3) {}", self.leave(Leave::Continue, ctx));
+                }
+            } else {
+                stmt!(s, "{};", call);
             }
         }
         stmt!(s, "}}");
@@ -212,7 +218,7 @@ pub(crate) fn tail_lenders(
 }
 
 /// Whether running `b` can leave it other than at its end: a jump out of it, a return, a yield.
-pub(crate) fn leaves(b: &[Stmt<CTy>], in_loop: bool) -> bool {
+fn leaves(b: &[Stmt<CTy>], in_loop: bool) -> bool {
     b.iter().any(|s| match s {
         Stmt::Walk { gen, .. } => match *gen {},
         Stmt::Return(_) | Stmt::Yield(_) | Stmt::LendOut(_) => true,

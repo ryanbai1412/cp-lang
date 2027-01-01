@@ -377,6 +377,11 @@ core-01/generator-argument.cp	run	canonical	pass
 core-01/generator-argument.cp	run	cpp	pass	
 core-01/generator-argument.cp	run	engine	pass	
 core-01/generator-argument.cp	run	interp	pass	
+core-01/generator-break.cp	check	next	pass	
+core-01/generator-break.cp	run	canonical	pass	
+core-01/generator-break.cp	run	cpp	pass	
+core-01/generator-break.cp	run	engine	pass	
+core-01/generator-break.cp	run	interp	pass	
 core-01/generator-loop-control.cp	check	next	pass	
 core-01/generator-loop-control.cp	run	canonical	pass	
 core-01/generator-loop-control.cp	run	cpp	pass	
@@ -5055,6 +5060,11 @@ core-05/return-built-list-moves-out.cp	run	engine	pass
 core-05/return-built-list-moves-out.cp	run	interp	pass	
 core-05/return-lent-param-rejects.cp	check	next	pass	E0603: `same` would return `xs`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
 core-05/return-lent-param.cp	check	next	pass	E0603: `same` would return `xs`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
+core-05/return-slot.cp	check	next	pass	
+core-05/return-slot.cp	run	canonical	pass	
+core-05/return-slot.cp	run	cpp	pass	
+core-05/return-slot.cp	run	engine	pass	
+core-05/return-slot.cp	run	interp	pass	
 core-05/return-through-recursive-generator.cp	check	next	pass	
 core-05/return-through-recursive-generator.cp	run	canonical	pass	
 core-05/return-through-recursive-generator.cp	run	cpp	pass	

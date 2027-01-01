@@ -730,7 +730,9 @@ fn breaks<T: IrStage>(stmts: &[Stmt<T>]) -> bool {
         Stmt::Break => true,
         Stmt::If(_, a, b) => breaks(a) || breaks(b),
         Stmt::Switch(_, arms) => arms.iter().any(|a| breaks(a)),
-        Stmt::Region { body, .. } => breaks(body),
+        // A generator consumes its own break. A lender passes it back
+        // to the enclosing loop after finishing the lend.
+        Stmt::Region { lend, body, .. } => *lend && breaks(body),
         _ => false,
     })
 }
