@@ -595,7 +595,7 @@ impl<'a> DbKeyed<'a> {
     pub(crate) fn global_puts(
         &self,
     ) -> std::collections::BTreeMap<(usize, usize), cpl_ty::ty::SetTy> {
-        let key = (self.scope.clone(), self.build.clone(), self.tops);
+        let key = (self.scope.clone(), self.build.typing(), self.tops);
         let got = self.db.get::<own_check::GlobalSets>(&key).map(Some);
         answered(self.db, got).map_or_else(Default::default, |s| s.0.puts().clone())
     }

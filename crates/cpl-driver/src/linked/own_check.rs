@@ -156,19 +156,11 @@ impl Query for SetSummary {
         db: &Computing<Self>,
         (scope, build, tops, g): &Self::Key,
     ) -> Result<Self::Value, DbError> {
-        let typing = build.typing();
-        let from = |adds: &cpl_ty::ty::SetAdds| Contributions {
-            calls: adds.calls.clone(),
-            params: adds.params.clone(),
-        };
-        let summary = match (g, scope) {
-            (None, Scope::Program(root)) => from(&db.get::<Top>(&(root.clone(), typing))?.0.adds),
-            (Some(f), _) => db
-                .get::<Body>(&fn_key(db, scope, &typing, *tops, *f))?
-                .map(|a| from(&a.0.adds))
-                .unwrap_or_default(),
-            (None, Scope::Std) => Contributions::default(),
-        };
+        let mut summary = Contributions::default();
+        contributions(db, scope, build, *tops, *g, |adds| {
+            summary.calls.clone_from(&adds.calls);
+            summary.params.clone_from(&adds.params);
+        })?;
         Ok(Shared(Arc::new(summary)))
     }
 }
@@ -186,57 +178,114 @@ impl cpl_base::show::Show for Contributions {
     }
 }
 
-/// `global_sets(scope, build, tops)`: what the scope's bodies put in each global's fn-value
-/// sets, by (global, set) (R05.10.17): every item's checker summary (`adds.globals`) joined,
-/// as link joins those of the bodies it takes. Ownership reads it whole; link's sets are
-/// what the bodies it reaches put there, instantiated (ownership.md §2).
-pub struct GlobalSets;
-impl Query for GlobalSets {
-    type Key = (Scope, Build, bool);
-    type Value = Shared<Sets>;
-    const NAME: &'static str = "global_sets";
+type SlotKey = (usize, usize);
+type ScopeKey = (Scope, Build, bool);
+
+/// Index only the writers, in declaration order. Changing what one writes
+/// leaves this answer equal and invalidates only the slots it feeds.
+struct GlobalWriters;
+impl Query for GlobalWriters {
+    type Key = ScopeKey;
+    type Value = Shared<Writers>;
+    const NAME: &'static str = "global_writers";
     const STAGE: Topic = Topic::Own;
-    fn compute(
-        db: &Computing<Self>,
-        (scope, build, tops): &Self::Key,
-    ) -> Result<Self::Value, DbError> {
-        let all = puts(db, scope, build, *tops, true)?;
-        Ok(Shared(Arc::new(Sets(all.globals))))
+    fn compute(db: &Computing<Self>, key: &Self::Key) -> Result<Self::Value, DbError> {
+        let mut writers = Writers::default();
+        for &g in db.get::<OwnItems>(&key.0)?.0.iter() {
+            contributions(db, &key.0, &key.1, key.2, g, |adds| {
+                for &slot in adds.globals.keys() {
+                    writers.by_slot.entry(slot).or_default().push(g);
+                }
+            })?;
+        }
+        Ok(Shared(Arc::new(writers)))
     }
 }
 
-/// What `scope`'s items put in each global's fn-value sets, the top level's only `with_top`:
-/// a constant's run, linked while the top level is checked, joins its own slice's instead.
-pub(crate) fn puts(
+#[derive(Default, PartialEq, Eq)]
+struct Writers {
+    by_slot: BTreeMap<SlotKey, Vec<Option<FnId>>>,
+}
+impl cpl_base::show::Show for Writers {
+    fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
+        out.count("slots", self.by_slot.len());
+    }
+}
+
+/// Link takes every global slot, including writes from bodies it may not reach.
+pub struct GlobalSets;
+impl Query for GlobalSets {
+    type Key = ScopeKey;
+    type Value = Shared<Sets>;
+    const NAME: &'static str = "global_sets";
+    const STAGE: Topic = Topic::Own;
+    fn compute(db: &Computing<Self>, key: &Self::Key) -> Result<Self::Value, DbError> {
+        let writers = db.get::<GlobalWriters>(key)?;
+        let mut sets = BTreeMap::new();
+        for &slot in writers.0.by_slot.keys() {
+            if let Some(value) = db.get::<GlobalSet>(&(key.clone(), slot))? {
+                sets.insert(slot, value.0);
+            }
+        }
+        Ok(Shared(Arc::new(Sets(sets))))
+    }
+}
+
+/// Ownership needs only the set of callbacks reaching this slot (R05.10.17).
+struct GlobalSet;
+impl Query for GlobalSet {
+    type Key = (ScopeKey, SlotKey);
+    type Value = Option<Slot>;
+    const NAME: &'static str = "global_set";
+    const STAGE: Topic = Topic::Own;
+    fn compute(db: &Computing<Self>, (key, slot): &Self::Key) -> Result<Self::Value, DbError> {
+        let writers = db.get::<GlobalWriters>(key)?;
+        let Some(items) = writers.0.by_slot.get(slot) else {
+            return Ok(None);
+        };
+        let mut set: Option<SetTy> = None;
+        for &g in items {
+            contributions(db, &key.0, &key.1, key.2, g, |adds| {
+                let value = &adds.globals[slot];
+                match &mut set {
+                    Some(current) => current.join(value),
+                    None => set = Some(value.clone()),
+                }
+            })?;
+        }
+        Ok(set.map(Slot))
+    }
+}
+
+#[derive(Clone, PartialEq, Eq)]
+struct Slot(SetTy);
+impl cpl_base::show::Show for Slot {
+    fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
+        if let SetTy::Closed(members) = &self.0 {
+            out.count("members", members.len());
+        }
+    }
+}
+
+fn contributions(
     db: &Db,
     scope: &Scope,
     build: &Build,
     tops: bool,
-    with_top: bool,
-) -> Result<cpl_ty::ty::SetAdds, DbError> {
+    g: Option<FnId>,
+    visit: impl FnOnce(&cpl_ty::ty::SetAdds),
+) -> Result<(), DbError> {
     let typing = build.typing();
-    let mut all = cpl_ty::ty::SetAdds::default();
-    let mut join = |adds: &cpl_ty::ty::SetAdds| {
-        let globals = cpl_ty::ty::SetAdds {
-            globals: adds.globals.clone(),
-            ..Default::default()
-        };
-        cpl_link::join_adds(&mut all, &globals);
-    };
-    for g in db.get::<OwnItems>(scope)?.0.iter() {
-        match (g, scope) {
-            (None, Scope::Program(root)) if with_top => {
-                join(&db.get::<Top>(&(root.clone(), typing.clone()))?.0.adds);
-            }
-            (None, _) => {}
-            (Some(f), _) => {
-                if let Some(a) = db.get::<Body>(&fn_key(db, scope, &typing, tops, *f))? {
-                    join(&a.0.adds);
-                }
+    match (g, scope) {
+        (None, Scope::Program(root)) => visit(&db.get::<Top>(&(root.clone(), typing))?.0.adds),
+        (Some(f), _) => {
+            if let Some(a) = db.get::<Body>(&fn_key(db, scope, &typing, tops, f))? {
+                visit(&a.0.adds);
             }
         }
+        (None, Scope::Std) => {}
     }
-    Ok(all)
+    Ok(())
 }
 
 /// Each global's fn-value sets, as [`GlobalSets`] answers them.
@@ -293,7 +342,7 @@ impl cpl_base::show::Show for Items {
     }
 }
 
-/// Every body's facts, as the `own_facts`, `lent_result` and `fed` answers of one scope and
+/// Every body's facts, as the ownership and set answers of one scope and
 /// build say.
 struct DbFacts<'a> {
     db: &'a Db,
@@ -355,9 +404,9 @@ impl cpl_own::Facts for DbFacts<'_> {
         Some((call.clone(), added.clone()))
     }
     fn global_set(&self, g: usize, k: usize) -> Option<cpl_ty::ty::SetTy> {
-        let key = (self.scope.clone(), self.build.clone(), self.tops);
-        let got = self.db.get::<GlobalSets>(&key).map(Some);
-        answered_or(self.db, got, None)?.0 .0.get(&(g, k)).cloned()
+        let key = (self.scope.clone(), self.build.typing(), self.tops);
+        let got = self.db.get::<GlobalSet>(&(key, (g, k)));
+        answered(self.db, got).map(|slot| slot.0)
     }
 }
 

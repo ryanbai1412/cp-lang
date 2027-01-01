@@ -70,13 +70,9 @@ pub trait Reachable {
 /// `a`'s adds joined into `all`: a closed set takes the members of each that reaches it.
 pub fn join_adds(all: &mut SetAdds, a: &SetAdds) {
     fn join<K: Ord + Clone>(all: &mut BTreeMap<K, SetTy>, k: &K, s: &SetTy) {
-        match (all.get_mut(k), s) {
-            (Some(SetTy::Closed(ms)), SetTy::Closed(more)) => ms.extend(more.iter().cloned()),
-            (Some(_), _) => {}
-            (None, _) => {
-                all.insert(k.clone(), s.clone());
-            }
-        }
+        all.entry(k.clone())
+            .and_modify(|set| set.join(s))
+            .or_insert_with(|| s.clone());
     }
     a.params
         .iter()

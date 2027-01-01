@@ -39,8 +39,10 @@ never invalidate its readers:
   settle as the least fixpoint from none lending (`bottom`).
 - `own_group(item)`: the item's errors, every other body read only through the above;
   `own_check(scope)` puts all items' errors in one order.
-- `global_sets(scope)`: what the scope's bodies put in each global's fn-value sets
-  (R05.10.17): every item's checker summary (`SetAdds.globals`) joined as link joins them.
+- `global_writers(scope)` indexes the items writing each global slot, in declaration order.
+- `global_set(scope, g, k)` joins the contributions of just those writers for slot `k` of
+  global `g` (R05.10.17). Ownership depends on the slots it reads.
+- `global_sets(scope)` collects all those answers for link, including all potential writers.
 
 **Global sets: one input, two answers (12-31).** Link's `Grown::Global` and ownership's old
 `fed` (a scan of the items' IR for closures injected or widened into a global's set) were
@@ -50,7 +52,7 @@ the closures a callee puts in a set it is passed (`add(mut fs, 6)` in
 `n_set_01_closure_added_through_mut_param`); 5 also by a default argument's lambda
 (`merge_sorted`'s `by`). Neither changes ownership's answer: such a closure is checked
 against the callee's written fn type, which says `lends` when it lends (R05.10.18). So the
-input is one fact and ownership now reads it (`global_sets`); the scan is gone. The answers
+input is one fact and ownership now reads it per slot (`global_set`); the scan is gone. The answers
 stay two, by design: link's set is the closures the bodies it takes put there, instantiated,
 so it depends on reach and runs per program; ownership's must not depend on reach (P3), and
 asks only whether any member lends.

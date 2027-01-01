@@ -403,6 +403,39 @@ fn a_new_top_level_let_above_a_fn_valued_global_checks_only_its_readers() {
     );
 }
 
+/// The writer, its reader and the top level may rerun. The two
+/// readers of the other global still see their original set.
+#[test]
+fn global_callback_readers_depend_on_their_own_slot() {
+    let base = "var left = (x: Int) => x + 1
+var right = (x: Int) => x + 2
+fn a(x: Int) -> Int = left(x)
+fn b(x: Int) -> Int = right(x)
+fn c(x: Int) -> Int = right(x + 1)
+fn change():
+    left = (x: Int) => x + 3
+change()
+print(a(2), b(2), c(2))
+";
+    let edited = base.replace("x + 3", "x + 3\n    left = (x: Int) => x + 4");
+    let (db, root) = alone(base, &Roots::std());
+    let build = Build::program(None, Checks::CHECKED);
+    let run = || {
+        crate::compile(&db, &root, false, &build, None)
+            .unwrap()
+            .run("")
+            .output
+    };
+    assert_eq!(run(), "5 4 5\n");
+    let before = db.computed();
+    program(&db, &edited, &Roots::std());
+    assert_eq!(run(), "6 4 5\n");
+    let after = db.computed();
+    assert_eq!(after["global_set"] - before["global_set"], 1);
+    let groups = after["own_group"] - before["own_group"];
+    assert!(groups <= 3, "{groups} ownership checks");
+}
+
 /// std.firewall: editing a program reruns no std query, and a fn's `uses` and `lends` only when
 /// its body was checked or lowered again: they read items one by one, never the whole table.
 #[test]

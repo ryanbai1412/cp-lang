@@ -412,6 +412,16 @@ cpl_persist::persist!(
     }
 );
 
+impl SetTy {
+    /// Join another writer's contribution into a closure set (R05.10.17).
+    /// Only closed sets have members to combine. Keep a symbolic slot intact.
+    pub fn join(&mut self, other: &Self) {
+        if let (Self::Closed(members), Self::Closed(more)) = (self, other) {
+            members.extend(more.iter().cloned());
+        }
+    }
+}
+
 /// The closures each fn's body adds to its set parameters, and each call (`AddedAt`) that
 /// takes what its callee adds: lowering hands them from the checker to link.
 #[derive(Clone, Debug, Default, PartialEq)]
