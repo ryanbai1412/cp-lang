@@ -51,6 +51,10 @@ impl Infer<'_> {
             && (self.fn_named(self.b.module, n))
                 .is_some_and(|d| self.rows.role_fn(Role::Todo) == Some(d))
     }
+    pub(super) fn bare_none(&self, e: &next::Expr) -> bool {
+        matches!(super::index::unparen(e.clone()), next::Expr::Name(n) if self.names_none(&n))
+    }
+
     /// Whether bare name `n` is the empty optional: the word `None`, unless a binding or a const
     /// of that name is nearer, in [`Infer::name`]'s order.
     pub(super) fn names_none(&self, n: &next::NameRef) -> bool {

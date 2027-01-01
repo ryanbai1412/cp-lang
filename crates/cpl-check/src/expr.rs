@@ -1508,7 +1508,12 @@ impl Infer<'_> {
         let payload = inner.clone();
         // New sets: a fallback lambda joins the value read, not the set of its place.
         let inner = self.join_ty(&inner);
-        let (r, inner) = self.fallback(rhs, inner);
+        // A literal None needs the whole optional as context (R02.4.5).
+        let (r, inner) = if self.bare_none(rhs) {
+            (self.expr(rhs, Some(&l.ty)), inner)
+        } else {
+            self.fallback(rhs, inner)
+        };
         let (l, payload, inner) = self.read_for_fallback(l, payload, inner);
         let opt = l.ty.clone();
         let (r, out) = match self.optional_of(&r.ty) {
@@ -1561,8 +1566,7 @@ impl Infer<'_> {
         }
         // `None == x`: the `None` takes its type from the other side.
         if let [(op @ (CmpOp::Eq | CmpOp::Ne), rhs)] = rest.as_slice() {
-            if matches!(super::index::unparen(first.clone()), next::Expr::Name(n) if self.names_none(&n))
-            {
+            if self.bare_none(&first) {
                 let r = self.expr(rhs, None);
                 let l = self.none_value(Some(&r.ty), span);
                 if let Some(cause) = self.top_error(&l.ty).or_else(|| self.top_error(&r.ty)) {

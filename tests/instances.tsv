@@ -216,6 +216,8 @@ core-02/char-is-ordered.cp	37	2	37
 core-02/char-literal-pattern-matches.cp	48	1	48
 core-02/char-of-non-ascii-traps-every-build.cp	52	2	52
 core-02/char-of-non-ascii-traps.cp	47	1	47
+core-02/coalesce-optional-default-keeps-some.cp	57	5	57
+core-02/coalesce-parenthesized-none.cp	27	2	27
 core-02/condition-is-bool.cp	29	1	29
 core-02/const-named-in-a-fn-that-puts-in-a-global.cp	69	2	69
 core-02/constrained-str.cp	29	1	29

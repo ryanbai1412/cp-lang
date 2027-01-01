@@ -1194,7 +1194,16 @@ core-02/char-of-non-ascii-traps.cp	run	canonical	pass
 core-02/char-of-non-ascii-traps.cp	run	cpp	pass	
 core-02/char-of-non-ascii-traps.cp	run	engine	pass	
 core-02/char-of-non-ascii-traps.cp	run	interp	pass	
-core-02/coalesce-optional-default-keeps-some.cp	check	next	wrong-reject	check: program:7:62: E0806: nothing here says what `None` is an optional of; write the type
+core-02/coalesce-optional-default-keeps-some.cp	check	next	pass	
+core-02/coalesce-optional-default-keeps-some.cp	run	canonical	pass	
+core-02/coalesce-optional-default-keeps-some.cp	run	cpp	pass	
+core-02/coalesce-optional-default-keeps-some.cp	run	engine	pass	
+core-02/coalesce-optional-default-keeps-some.cp	run	interp	pass	
+core-02/coalesce-parenthesized-none.cp	check	next	pass	
+core-02/coalesce-parenthesized-none.cp	run	canonical	pass	
+core-02/coalesce-parenthesized-none.cp	run	cpp	pass	
+core-02/coalesce-parenthesized-none.cp	run	engine	pass	
+core-02/coalesce-parenthesized-none.cp	run	interp	pass	
 core-02/condition-is-bool.cp	check	next	pass	
 core-02/condition-is-bool.cp	run	canonical	pass	
 core-02/condition-is-bool.cp	run	cpp	pass	
