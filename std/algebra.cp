@@ -17,6 +17,8 @@ use std.raw.{fields}
 /// `Monoid<T>(id, op)` or, naming both, `Monoid<T>(id: e, op: (a, b) => ...)`.
 /// `op(a, b)` folds `a` on the left of `b`, which matters when it does not commute.
 /// The laws are checked by `laws_hold(m, samples)`.
+///
+/// example: `let m = Monoid<Int>.of(*); m.op(m.id, 7) == 7`
 pub struct Monoid<T>(pub id: T, pub op: (T, T) -> T, pub rev: T -> lends T = unreversed):
     law assoc(a: T, b: T, c: T) where T: Eq = op(op(a, b), c) == op(a, op(b, c))
     law ident(a: T) where T: Eq = op(id, a) == a and op(a, id) == a
@@ -53,6 +55,8 @@ pub struct Monoid<T>(pub id: T, pub op: (T, T) -> T, pub rev: T -> lends T = unr
     pub fn commutative(self) -> lends Comm<T> = Comm(self)
 
 /// A monoid whose `op(a, b) == op(b, a)` is stated; [`Monoid.commutative`] makes one.
+///
+/// example: `let m = Monoid<Int>.of(+).commutative(); m.op(1, 4) == m.op(4, 1)`
 pub struct Comm<T>(pub m: Monoid<T>):
     law comm(a: T, b: T) where T: Eq = m.op(a, b) == m.op(b, a)
 
@@ -68,7 +72,13 @@ impl<T> HasId<T> for Comm<T>:
 impl<T> Commutative<T> for Comm<T>
 
 /// `T.ones`: every bit set, the identity of `T`'s `&`.
+///
+/// example: `(9 & Int.ones) == 9`
 pub trait Ones:
+    /// The bit mask with every bit set.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `Int.ones == -1`
     @get fn ones() -> Self
 impl Ones for Int:
     @get fn ones() -> Int = -1
@@ -94,10 +104,19 @@ pub trait FromOp<T>:
     /// example: `Monoid<Int>(0, (a, b) => a + b).commutative().monoid().id == 0`
     fn monoid(self) -> Monoid<T>
     /// Whether the operation is `+`, so an addition action scales a tag by the span it covers.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `fn sum_op<M: FromOp<Int>>(m: M) -> Bool = m.sums(); sum_op(+)`
     fn sums(self) -> Bool = false
     /// Whether the operation is `*`, so a semiring of `+` and it is a number type's own.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `fn product<M: FromOp<Int>>(m: M) -> Bool = m.multiplies(); product(*)`
     fn multiplies(self) -> Bool = false
     /// Which extreme the operation keeps, when it is `min` or `max`: a tropical semiring's add.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `fn kind<M: FromOp<Int>>(m: M) -> ?Extreme = m.extreme(); kind(min) == Some(Extreme.Min)`
     fn extreme(self) -> ?Extreme = None
 
 /// The extreme `min` (`Min`) or `max` (`Max`) keeps, as `FromOp.extreme` reports it.
@@ -230,6 +249,9 @@ pub trait Folds<T>:
     /// example: `let a: List<1..=9> = []; a.fold(Monoid<Int>.of(*)) == 1`
     fn acc_monoid(self) -> Monoid<Self.Acc>
     /// Whether the operation is `+`, so a prefix table of it answers a range by subtracting.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `fn sums<M: Folds<Int>>(m: M) -> Bool = m.folds_sum(); sums(+)`
     fn folds_sum(self) -> Bool = false
 
 impl<T> Folds<T> for Monoid<T>:
@@ -294,6 +316,8 @@ fn present<T: Clone>(a: ?T, b: ?T, f: (T, T) -> T) -> ?T:
 
 /// What a structure handed an invertible operation folds with: its group. `+` brings zero and
 /// negation, `^` zero and itself as inverse, and a `Group` is its own.
+///
+/// example: `Group<Int>.of(^).op(7, 7) == 0`
 pub trait GroupOp<T>:
     /// The group this operation folds with.
     ///
@@ -341,6 +365,8 @@ fn unreversed<T>(x: T) -> lends T:
 /// The positional form `Action(id, compose, apply, over: op)` is the same call. A flipped
 /// `compose` still type-checks, so check a hand-written action once with
 /// `laws_hold(act, (T: [...], F: [...]))`.
+///
+/// example: `let a = Action<Int, Int>.of(add, +); a.apply(3, 4, 2) == 10`
 pub struct Action<T, F>(
     pub id: F,
     pub compose: (F, F) -> F,
@@ -414,9 +440,14 @@ pub struct Action<T, F>(
 
 /// What an `act:` argument is: a stock action or an `Action`, acting with tags `F` on values `T`.
 /// The impl fixes `F` from `T`, so `SegTree(+, a, act: assign)` has `?T` tags without naming them.
+///
+/// example: `Action<Int, Int>.of(add, max).apply(3, 4, 2) == 7`
 pub trait Acts<T, F>:
     /// The `Action` this stands for over the fold `over`; `sums` says `over` is `+`, so a tag
     /// on a span of `n` leaves counts `n` times.
+    ///
+    /// cost: \(O(1)\) for a stock action
+    /// example: `add.action(Monoid<Int>.of(+), true).apply(2, 3, 4) == 11`
     fn action(self, over: Monoid<T>, sums: Bool) -> Action<T, F>
 
 impl<T, F> Acts<T, F> for Action<T, F>:
@@ -496,6 +527,8 @@ impl<T: Add> Acts<T, (set: ?T, add: T)> for AssignAddAction:
         )
 
 /// `x` with its order reversed. Build it with `desc(x)`.
+///
+/// example: `desc(7) < desc(2)`
 pub struct Desc<T>(pub x: T)
 
 impl<T: Ord> Ord for Desc<T>:
@@ -525,25 +558,44 @@ impl Show for Desc<T: Show>:
 )
 pub fn desc<T>(var x: T) -> Desc<T> = Desc(x)
 
-/// A folded value that can be read from the other end. A fold along a tree path walks some
-/// stretches upwards; `Rooted.fold_path` reverses those with its monoid's `rev`, which a
-/// `Reversible` value's `monoid()` passes as `x => x.rev()`. Reversal belongs to the op: a
-/// commutative one (`.commutative()`, every stock op) reverses as the identity.
 /// A structure that folds any range of its positions `D` with one monoid: `SegTree`, `Fenwick`.
 /// `Rooted.fold_path` reads one over `t.Pre`.
+///
+/// example: `SegTree(+, [2, 4, 6]).fold(1..3) == 10`
 pub trait RangeFold<D, T>:
     /// The monoid its folds are in.
+    ///
+    /// cost: \(O(1)\) for a segment tree
+    /// example: `SegTree(+, [2, 4]).monoid.id == 0`
     @get fn monoid(self) -> Monoid<T>
     /// The fold of the values at the positions of `r`, in their order.
+    ///
+    /// cost: \(O(\log n)\) constant-time merges for a segment tree
+    /// example: `SegTree(max, [2, 4, 3]).fold(0..2) == 4`
     fn fold(self, r: Range<D>) -> T
 
 /// A structure that applies an update `F` to every position of a range of `D`: `SegTree` built
 /// with `act:`. `Rooted.apply_path` updates one over `t.Pre`.
+///
+/// example: `var s = SegTree(+, [1, 3, 5], act: add); s.apply(1..3, 2); s.all == 13`
 pub trait RangeApply<D, F>:
     /// Applies `f` to every position of `r`.
+    ///
+    /// cost: \(O(\log n)\) for a segment tree with constant-time actions and merges
+    /// example: `var s = SegTree(+, [2, 4], act: add); s.apply(0..1, 5); s.get(0) == 7`
     fn apply(mut self, r: Range<D>, f: F)
 
+/// A folded value that can be read from the other end. A fold along a tree path walks some
+/// stretches upwards; `Rooted.fold_path` reverses those with its monoid's `rev`, which a
+/// `Reversible` value's `monoid()` passes as `x => x.rev()`. Reversal belongs to the op: a
+/// commutative one (`.commutative()`, every stock op) reverses as the identity.
+///
+/// example: `let s = MaxSub.join(MaxSub.of(4), MaxSub.of(-2)); s.rev().pre == s.suf`
 pub trait Reversible:
+    /// Read the summary as if the elements had come in reverse order.
+    ///
+    /// cost: \(O(1)\) for `MaxSub`
+    /// example: `let s = MaxSub.join(MaxSub.of(4), MaxSub.of(-2)); s.rev().suf == 4`
     fn rev(self) -> Self
 
 /// `x` folded with itself `k` times by squaring: `op(x, op(x, ...))`; a plain power is `x ** k`.
@@ -574,6 +626,8 @@ pub fn pow<T, M: FromOp<T>>(x: T, k: 0..; op: M) -> T:
 /// Concatenation (`+` or `MaxSub.join`) is associative with identity `MaxSub.zero` in \(O(1)\);
 /// `s.scale(k)` scales every element by non-negative `k` in \(O(1)\).
 /// Implements `Reversible` (swapping `pre` and `suf`) for tree-path folds.
+///
+/// example: `let s = MaxSub.join(MaxSub.of(4), MaxSub.of(-2)); s.best == 4 and s.total == 2`
 pub struct MaxSub(has: Bool, pub best: Int, pub total: Int, pub pre: Int, pub suf: Int):
     /// The summary of the single element `v`: best, total, best prefix and best suffix are all `v`.
     ///
@@ -683,6 +737,8 @@ impl Reversible for MaxSub:
 /// `join` resolves ties itself, so every grouping of the same elements gives the same `at`.
 ///
 /// ties: `domain D = 0..5; let s = MaxSubAt.of(D(0), 0) + MaxSubAt.of(D(1), 1) + MaxSubAt.of(D(2), -5) + MaxSubAt.of(D(3), 1) + MaxSubAt.of(D(4), 0); s.at == D(0).l..D(1).r`
+///
+/// example: `domain D = 0..2; MaxSubAt.of(D(1), 7).try_best == Some(7)`
 pub struct MaxSubAt<D: Ordered>(
     has: Bool,
     pub best: Int,
@@ -767,6 +823,8 @@ fn wider_best<D>(s: Int, r: Range<D>, t: Int, q: Range<D>) -> Bool =
 
 /// \(O(1)\) construction. Associative operation without an identity, for non-empty folds
 /// (`SparseTable`, `DisjointSparseTable`, `SegTree.try_fold`).
+///
+/// example: `let m = Semigroup<Int>((x, y) => x + y); m.opt().op(None, Some(3)) == Some(3)`
 pub struct Semigroup<T>(pub op: (T, T) -> T):
     law assoc(a: T, b: T, c: T) where T: Eq = op(op(a, b), c) == op(a, op(b, c))
 
@@ -779,6 +837,8 @@ pub struct Semigroup<T>(pub op: (T, T) -> T):
 
 /// \(O(1)\) construction. Associative operation with identity and inverse (`inv`),
 /// for generalized Fenwick trees and difference structures.
+///
+/// example: `let g = Group<Int>.of(+); g.op(5, g.inv(5)) == g.id`
 pub struct Group<T>(pub id: T, pub op: (T, T) -> T, pub inv: T -> lends T):
     law assoc(a: T, b: T, c: T) where T: Eq = op(op(a, b), c) == op(a, op(b, c))
     law ident(a: T) where T: Eq = op(id, a) == a and op(a, id) == a
@@ -810,6 +870,8 @@ pub fn point_action<T, F, M: FromOp<T>>(
 
 /// \(O(1)\) per merge. Minimum value together with its multiplicity, for counting zeros or
 /// minimum-covered cells under range add (`AddMinCount`).
+///
+/// example: `MinCount.join(MinCount.of(2), MinCount.of(2)).count == 2`
 pub struct MinCount<T>(pub val: T, pub count: Int):
     /// The summary of the single element `v`: value `v`, count 1.
     ///
@@ -852,6 +914,8 @@ impl<T: Ord + Clone> Add for MinCount<T>:
     fn add(a, b) = MinCount.join(a, b)
 
 /// \(O(1)\) per merge. Maximum value together with its multiplicity (range add: `SegTree(MaxCount.monoid, a, act: add)`).
+///
+/// example: `MaxCount.join(MaxCount.of(7), MaxCount.of(3)).val == 7`
 pub struct MaxCount<T>(pub val: T, pub count: Int):
     /// The summary of the single element `v`: value `v`, count 1.
     ///
@@ -893,6 +957,8 @@ impl<T: Ord + Clone> Add for MaxCount<T>:
     fn add(a, b) = MaxCount.join(a, b)
 
 /// \(O(1)\) per composition/eval. Affine map `x -> a * x + b` over any ring `T` (`Int`, `Mod<P>`).
+///
+/// example: `Affine(3, 1).eval(4) == 13`
 pub struct Affine<T: Mul>(pub a: T, pub b: T):
     /// The identity map `x -> 1 * x + 0`.
     ///
@@ -1078,6 +1144,8 @@ pub fn minmax<T: Ord>(var a: T, var b: T) -> (T, T) = if b < a: (b, a) else: (a,
 /// `add` is a commutative monoid, `mul` a monoid that distributes over it; zero and one are
 /// their identities. Matrix products (`Mat(over:)`), path algebras and `convolve(over:)` take
 /// it. `Semiring(+, *)` is the default wherever one is accepted.
+///
+/// example: `let s = Semiring(Monoid<Int>.of(+), Monoid<Int>.of(*)); s.add.op(1, s.mul.op(2, 3)) == 7`
 pub struct Semiring<A, M>(pub add: A, pub mul: M)
 
 /// An associative operation, possibly without an identity (round 5). A `Monoid`, a `Group`, a
@@ -1085,10 +1153,19 @@ pub struct Semiring<A, M>(pub add: A, pub mul: M)
 /// and or`) passed as an `Op` is its `Monoid`. `Fold` is what a fold over the op returns: `T`
 /// when it has an identity, `?T`, `None` for an empty range, when it has none (decision 456).
 /// Law (promised, sampled by stress): `op(op(a, b), c) == op(a, op(b, c))`.
+///
+/// example: `Semigroup<Int>((x, y) => x + y).op(3, 4) == 7`
 pub trait Op<T>:
     type Fold = ?T
+    /// Combine two operands in order.
+    ///
+    /// cost: one call to the operation
+    /// example: `Monoid<Int>.of(*).op(3, 5) == 15`
     fn op(self, a: T, b: T) -> T
     /// The op on folds, with the fold of nothing as its identity.
+    ///
+    /// cost: \(O(1)\) for a semigroup
+    /// example: `Semigroup<Int>((x, y) => x + y).folds().id == None`
     fn folds(self) -> lends Monoid<Self.Fold> where T: Clone =
         Monoid(
             None,
@@ -1096,6 +1173,9 @@ pub trait Op<T>:
                 else: b.clone(),
         )
     /// The fold of the single value `x`.
+    ///
+    /// cost: \(O(1)\) for a semigroup
+    /// example: `Semigroup<Int>((x, y) => x + y).lift(3) == Some(3)`
     fn lift(self, var x: T) -> Self.Fold = Some(x)
 
 impl<T> Op<T> for Monoid<T>:
@@ -1123,22 +1203,40 @@ impl<T: Clone> Op<T> for (T, T) -> T:
     fn lift(self, var x: T) -> ?T = Some(x)
 
 /// The identity of an operation. Law: `op(id, a) == a == op(a, id)`.
+///
+/// example: `Monoid<Int>.of(*).commutative().id == 1`
 pub trait HasId<T>:
+    /// The value that leaves either operand unchanged.
+    ///
+    /// cost: \(O(1)\) for a stored identity
+    /// example: `Monoid<Int>.of(+).commutative().id == 0`
     @get fn id(self) -> lends T
 
 /// The inverse of an operation. Law: `op(a, inv(a)) == id`.
+///
+/// example: `struct Sum; impl HasInv<Int> for Sum: fn inv(self, a: Int) -> Int = -a; Sum().inv(8) == -8`
 pub trait HasInv<T>:
+    /// The value that combines with `a` to give the identity.
+    ///
+    /// cost: one inverse operation
+    /// example: `struct Sum; impl HasInv<Int> for Sum: fn inv(self, a: Int) -> Int = -a; Sum().inv(-3) == 3`
     fn inv(self, a: T) -> T
 
 /// Law: `op(a, b) == op(b, a)`. Lets folds reorder and tags skip push-down.
+///
+/// example: `fn combine<M: Commutative<Int>>(m: M) -> Int = m.op(3, 4); combine(Monoid<Int>.of(+).commutative()) == 7`
 pub trait Commutative<T>: Op<T>:
     law comm(a: T, b: T) where T: Eq = self.op(a, b) == self.op(b, a)
 
 /// Law: `op(a, a) == a`. Lets `SparseTable` overlap halves.
+///
+/// example: `struct Larger; impl Op<Int> for Larger: fn op(self, a: Int, b: Int) -> Int = max(a, b); impl Idempotent<Int> for Larger; Larger().op(5, 5) == 5`
 pub trait Idempotent<T>: Op<T>:
     law idem(a: T) where T: Eq = self.op(a, a) == a
 
 /// Law: `op(a, b)` is `a` or `b`. Lets sliding folds use a monotone deque.
+///
+/// example: `struct Larger; impl Op<Int> for Larger: fn op(self, a: Int, b: Int) -> Int = max(a, b); impl Idempotent<Int> for Larger; impl Selective<Int> for Larger; Larger().op(2, 5) == 5`
 pub trait Selective<T>: Idempotent<T>:
     law select(a: T, b: T) where T: Eq = self.op(a, b) == a or self.op(a, b) == b
 
@@ -1154,6 +1252,8 @@ pub trait Selective<T>: Idempotent<T>:
 pub fn each<Ms>(var ..ms: Ms) -> Each<Ms> = Each(ms)
 
 /// The ops of [`each`], one per component; a structure takes it through [`Monoid.of`].
+///
+/// example: `[(1, 5), (3, 2)].fold(each(+, min)) == (4, 2)`
 pub struct Each<Ms>(ms: Ms):
     /// The monoid on `T` that applies the i-th op to the i-th components, with the tuple of
     /// their identities as its identity.
@@ -1175,18 +1275,28 @@ fn identity_of<M: FromOp<F>, F>(m: M) -> F = Monoid<F>.of(m).id
 fn op_of<M: FromOp<F>, F>(m: M, x: F, y: F) -> F = Monoid<F>.of(m).op(x, y)
 
 /// Marker type for the stock `add` action.
+///
+/// example: `var s = SegTree(+, [1, 4], act: add); s.apply_all(3); s.all == 11`
 pub struct AddAction
 
 /// Marker type for the stock `assign` action.
+///
+/// example: `var s = SegTree(max, [2, 4], act: assign); s.apply_all(Some(3)); s.all == 3`
 pub struct AssignAction
 
 /// Marker type for the stock `affine` action.
+///
+/// example: `var s = SegTree(+, [2, 4], act: affine); s.apply_all((3, 1)); s.all == 20`
 pub struct AffineAction
 
 /// Marker type for the stock `flip` action.
+///
+/// example: `let a = Action<Flip<Int>, Bool>.of(flip, Flip<Int>.op(+)); a.apply(true, Flip(2, 5), 1).now == 5`
 pub struct FlipAction
 
 /// Marker type for the stock `assign_add` action.
+///
+/// example: `var s = SegTree(+, [2, 4], act: assign_add); s.apply_all((set: Some(5), add: 2)); s.all == 14`
 pub struct AssignAddAction
 
 /// Stock action: add a tag to every element; the tag is a `T`. On `+` a span of `n` changes by `f * n`; on

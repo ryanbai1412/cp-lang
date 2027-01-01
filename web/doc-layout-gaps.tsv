@@ -1,49 +1,4 @@
 # std item	what its entry lacks (site/R26)
-algebra.Action	example
-algebra.Acts	example
-algebra.Acts.action	example, cost
-algebra.AddAction	example
-algebra.Affine	example
-algebra.AffineAction	example
-algebra.AssignAction	example
-algebra.AssignAddAction	example
-algebra.Comm	example
-algebra.Commutative	example
-algebra.Desc	example
-algebra.Each	example
-algebra.FlipAction	example
-algebra.Folds.folds_sum	example, cost
-algebra.FromOp.extreme	example, cost
-algebra.FromOp.multiplies	example, cost
-algebra.FromOp.sums	example, cost
-algebra.Group	example
-algebra.GroupOp	example
-algebra.HasId	example
-algebra.HasId.id	summary, example, cost
-algebra.HasInv	example
-algebra.HasInv.inv	summary, example, cost
-algebra.Idempotent	example
-algebra.MaxCount	example
-algebra.MaxSub	example
-algebra.MaxSubAt	example
-algebra.MinCount	example
-algebra.Monoid	example
-algebra.Ones	example
-algebra.Ones.ones	summary, example, cost
-algebra.Op	example
-algebra.Op.folds	example, cost
-algebra.Op.lift	example, cost
-algebra.Op.op	summary, example, cost
-algebra.RangeApply	example
-algebra.RangeApply.apply	example, cost
-algebra.RangeFold	example
-algebra.RangeFold.fold	example, cost
-algebra.RangeFold.monoid	example, cost
-algebra.Reversible	summary, example
-algebra.Reversible.rev	summary, example, cost
-algebra.Selective	example
-algebra.Semigroup	example
-algebra.Semiring	example
 bag.AugSortedBag	example
 bag.AugSortedSet	summary, example
 bag.BagCursor	example
