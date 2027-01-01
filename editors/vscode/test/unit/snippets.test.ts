@@ -3,10 +3,12 @@
 // cleanly with the TextMate grammar.
 
 import * as assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import { test } from 'node:test';
-import { tokenize } from './grammar';
+import { EXTENSION_ROOT, tokenize } from './grammar';
 
 interface SnippetEntry {
     prefix: string | string[];
@@ -69,8 +71,8 @@ test('snippets/cp.json includes all required edition 0.3 contest snippets', () =
         'Monoid(',
         'act: ',
         'Action(',
-        'Rooted<',
-        '?Int = none',
+        'Rooted(',
+        '?Int = None',
         'min=',
         '@check',
         '@interactor',
@@ -83,6 +85,29 @@ test('snippets/cp.json includes all required edition 0.3 contest snippets', () =
         'unchecked:',
     ]) {
         assert.ok(allExpanded.includes(requiredToken), `snippets do not cover \`${requiredToken}\``);
+    }
+});
+
+test('contest snippets run with their default choices and the surrounding problem data', async () => {
+    const { compiler } = require(path.join(EXTENSION_ROOT, 'scripts', 'language-data.js'));
+    const cpl = await compiler();
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cp-snippets-'));
+    function run(prefix: string, setup: string, cursor: string, expected: string) {
+        const entry = Object.values(snippets).find(s => [s.prefix].flat().includes(prefix));
+        assert.ok(entry, prefix);
+        const body = expandSnippet(entry.body.map(line => line.replace('${0}', cursor)));
+        const file = path.join(dir, prefix + '.cp');
+        fs.writeFileSync(file, setup + '\n' + body + '\n');
+        const output = execFileSync(cpl, ['run', file], { encoding: 'utf8' });
+        assert.equal(output.trim().replace(/\r\n/g, '\n'), expected, prefix);
+    }
+    try {
+        run('dijkstra', 'domain V = 0..2\nlet u = V(0)\nlet v = V(1)\nlet w = 7', '', '7');
+        run('compress', 'let vals = [8, 3, 8]', 'print(v)', '3\n8');
+        run('hld', 'domain V = 0..3\nlet g: [V]List<V> = [[2], [2], [0, 1]]\nlet a: [V]Int = [2, 3, 7]',
+            'print(t.fold_path(0, 1, st))\nprint(st.fold(t.sub(2)))', '12\n10');
+    } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
     }
 });
 

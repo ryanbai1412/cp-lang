@@ -25,12 +25,12 @@
   "Coordinate compression": {
     "prefix": ["compress", "coord"],
     "body": [
-      "let ${1:xs} = compress(${2:vals})",
-      "for r in ${1:xs}.D:",
-      "    let v = ${1:xs}[r]",
+      "let (domain ${1:C}, ${2:xs}) = compress(${3:vals})",
+      "for r in ${1:C}:",
+      "    let v = ${2:xs}[r]",
       "    ${0}"
     ],
-    "description": "Coordinate compression returning Compressed<T> with domain xs.D and xs.at(v)"
+    "description": "Compress values into a sorted table xs with rank domain C and lookup xs.index_of(v)"
   },
   "Segment tree": {
     "prefix": ["segtree", "SegTree"],
@@ -82,13 +82,13 @@
   "Rooted tree with HLD": {
     "prefix": ["rooted", "hld", "Rooted"],
     "body": [
-      "let ${1:t} = Rooted<${2:V}>(${3:g}, ${4:V.first})",
-      "var ${5:st} = SegTree<${1:t}.Pre, ${6:Int}>(${7|+,min,max|}, [${1:t}.Pre] p => ${8:a}[${1:t}.at[p]], act: ${9|add,assign,affine|})",
-      "// Path query: ${1:t}.fold_path(u, v, ${5:st})",
-      "// Subtree query: ${5:st}.fold(${1:t}.sub(u))",
+      "let ${1:t} = Rooted(${2:g}, root: ${3:V.first!})",
+      "var ${4:st} = SegTree(${5|+,min,max|}, ${1:t}.reorder(${6:a}), act: ${7|add,assign,affine|})",
+      "// Path query: ${1:t}.fold_path(u, v, ${4:st})",
+      "// Subtree query: ${4:st}.fold(${1:t}.sub(u))",
       "${0}"
     ],
-    "description": "Rooted<V> tree with HLD preorder domain t.Pre and a SegTree with range updates"
+    "description": "Root a tree and put the vertex values in heavy-light order for path and subtree queries"
   },
   "DSU with rollback": {
     "prefix": ["dsu", "Dsu"],
@@ -147,10 +147,10 @@
   "Tropical optional DP / Dijkstra": {
     "prefix": ["tropical", "dist", "dijkstra"],
     "body": [
-      "var ${1:dist}: [${2:V}]?Int = none",
-      "${1:dist}[${3:V.first}] = 0",
+      "var ${1:dist}: [${2:V}]?Int = None",
+      "${1:dist}[${3:V.first!}] = 0",
       "${1:dist}[${4:v}] min= ${1:dist}[${5:u}] + ${6:w}",
-      "print(${1:dist}[${7:V.last}] ?? -1)",
+      "print(${1:dist}[${7:V.last!}] ?? -1)",
       "${0}"
     ],
     "description": "Niche-packed ?Int table with tropical min= updates and ?? fallback"
@@ -224,7 +224,7 @@
   "IOI @grader declaration": {
     "prefix": ["grader", "@grader"],
     "body": [
-      "var ${1:state}: ?${2:State} = none",
+      "var ${1:state}: ?${2:State} = None",
       "",
       "@grader",
       "fn ${3:init}(${4:n}: Int, ${5:a}: [0..${4:n}]Int):",
