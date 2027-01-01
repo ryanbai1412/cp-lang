@@ -375,8 +375,18 @@ fn traced<T: Show>(x: T) uses io:
     x.write_fmt(mut line, None, Fmt(io.precision, io.base, None, ends: true))
     line.write_out()
 
+/// Local inspection uses the trace spelling of a Boolean, independent of judge answers.
+///
+/// example: `debug(1 < 2) == true`
+pub struct DebugLine
+
+fn bool_text(x: Bool) -> Str = if x: "true" else: "false"
+
+impl ShowPart<DebugLine> for Bool:
+    fn write_part(self, mut out: Str, sep: ?Str, fmt: Fmt) = out.append(bool_text(self))
+
 /// `debug(x)` returns `x` and logs `[line N] x = <value>` to stderr in local runs.
-/// The judge gets just `x` (Rtrace.4).
+/// The judge gets just `x` (Rtrace.4). A Boolean logs as `true` or `false`.
 ///
 /// short: log one value and return it
 /// param x: the value to inspect. Use `debug((lo, hi))` for a pair.
@@ -386,15 +396,15 @@ fn traced<T: Show>(x: T) uses io:
 /// example: `let x = 3; debug(x + 1) == 4`
 /// see: `print` (write the answer to stdout)
 @role(debug_line)
-pub fn debug<T: Show>(x: T, src: Str) -> lends(x) T uses io:
+pub fn debug<T: ShowPart<DebugLine>>(x: T, src: Str) -> lends(x) T uses io:
     var line = "{src} = "
-    x.write_fmt(mut line, None, Fmt(io.precision, io.base, None, ends: true))
+    x.write_part(mut line, None, Fmt(io.precision, io.base, None, ends: true))
     "{line}\n".write_err()
     x
 
 /// What a trace shows of a `Bool`, which is not `Show` (R10.3): `true` or `false`.
 @role(trace)
-fn traced_bool(x: Bool) uses io = write(if x: "true" else: "false")
+fn traced_bool(x: Bool) uses io = write(bool_text(x))
 
 /// What a trace shows of a `?T`, which is not `Show`: `none`, or the value it holds.
 @role(trace)

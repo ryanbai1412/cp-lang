@@ -4247,8 +4247,8 @@ std-window/window-push-all.cp	59	3	59
 std-window/window-push-at-decreasing-traps.cp	27	2	27
 tools-cli/exit-3-trap.cp	35	2	35
 tools-fmt-lint/lint-never-blocks-run.cp	29	1	29
-tools-trace/debug-as-a-value-prints-with-its-line.cp	49	2	49
-tools-trace/debug-prints-value-with-its-line.cp	37	2	37
+tools-trace/debug-as-a-value-prints-with-its-line.cp	50	3	50
+tools-trace/debug-prints-value-with-its-line.cp	41	2	41
 tools-trace/release-agrees-with-checked-run.cp	61	2	61
 tools-trace/release-trap-flushes-output-first.cp	61	2	61
 tools-trace/trace-never-calls-a-held-fn.cp	58	3	58

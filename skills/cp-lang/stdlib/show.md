@@ -41,11 +41,15 @@ The solution an `@interactor` talks to: `send` writes it a line, `recv` reads wh
 - `fn send<Ts: ShowAll<Bare>>(self, ..xs: Ts) uses io` — as `print`'s; Write the values to the solution as `print(..xs)` writes a line.
 - `fn recv<T: Read>(self) -> T uses io` — the read of one `T`; The next value the solution printed, read as `read<T>()` reads input.; traps: when the solution's output ends first, or what it printed is not a valid `T`
 
+## `struct DebugLine`
+
+Local inspection uses the trace spelling of a Boolean, independent of judge answers.
+
 ## Functions
 
 - `fn print<Ts: ShowAll<Bare>>(..xs: Ts, sep: ?Str = None, end: Str = "\n", precision: ?Int = None) uses io` — `print(x, y)`: the values joined by `sep`, then `end`; `precision: k` gives each `F64` `k` decimals (R10.3.1, R10.3.4).
 - `fn print<Ts: ShowAll<WithNone>, N: Show>(..xs: Ts, sep: ?Str = None, end: Str = "\n", none: N, precision: ?Int = None) uses io` — `print(xs, none: d)`: a `None`, alone or as an element of a `?T` sequence, printed as `d` (R10.3.1).
 - `fn write<Ts: ShowAll<Bare>>(..xs: Ts, sep: ?Str = None, precision: ?Int = None) uses io` — `print` without the line's end.
 - `fn read_output<T: Read>() -> T uses io` — the read of one `T`; `read_output<T>()`: in a `@check` fn, the next value of the output being checked, read as `read<T>()` reads input; what runs the checker gives it that output as `Interactor.recv` reads the solution's (R06.4.3, lib/random-stress Checkers).; traps: when no output is being checked, the output ends first, or it is not a valid `T`
-- `fn debug<T: Show>(x: T, src: Str) -> lends(x) T uses io` — formatting and writing the line locally, no logging on the judge; `debug(x)` returns `x` and logs `[line N] x = <value>` to stderr in local runs.; traps: only if formatting the value traps
+- `fn debug<T: ShowPart<DebugLine>>(x: T, src: Str) -> lends(x) T uses io` — formatting and writing the line locally, no logging on the judge; `debug(x)` returns `x` and logs `[line N] x = <value>` to stderr in local runs.; traps: only if formatting the value traps
 - `fn write<Ts: ShowAll<WithNone>, N: Show>(..xs: Ts, sep: ?Str = None, none: N, precision: ?Int = None) uses io` — `write(xs, none: d)`, as `print(xs, none: d)` without the line's end.
