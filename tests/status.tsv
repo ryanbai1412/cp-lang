@@ -6283,6 +6283,11 @@ core-07/entry-clone-before-write.cp	run	canonical	pass
 core-07/entry-clone-before-write.cp	run	cpp	pass	
 core-07/entry-clone-before-write.cp	run	engine	pass	
 core-07/entry-clone-before-write.cp	run	interp	pass	
+core-07/entry-comprehension-temp.cp	check	next	pass	
+core-07/entry-comprehension-temp.cp	run	canonical	pass	
+core-07/entry-comprehension-temp.cp	run	cpp	pass	
+core-07/entry-comprehension-temp.cp	run	engine	pass	
+core-07/entry-comprehension-temp.cp	run	interp	pass	
 core-07/entry-find-and-rfind-give-keys.cp	check	next	pass	
 core-07/entry-find-and-rfind-give-keys.cp	run	canonical	pass	
 core-07/entry-find-and-rfind-give-keys.cp	run	cpp	pass	

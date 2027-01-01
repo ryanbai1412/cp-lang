@@ -33,9 +33,14 @@ impl Keep<'_> {
         let mut from = self.b.d.lends(call.decl);
         from.retain(|&i| params.get(i).is_some_and(|p| self.b.d.indexed(&sub.ty(p))));
         let mut srcs = self.lent_by(&from, args);
-        // An unnamed temporary cannot be mutated again. This hit stores
-        // the plain element itself, so has no storage to keep alive.
-        srcs.remove(&Src::Temp);
+        // The hit stores its plain element, so only a source that can
+        // be mutated again matters. File-body temporaries (including a
+        // comprehension's list) have global slots, unlike local temps.
+        srcs.retain(|s| match s {
+            Src::Temp => false,
+            Src::Global(g) => !self.temp_var(Var::Global(*g)),
+            Src::Local(_) | Src::Caller(_) | Src::Caps(_) | Src::Static => true,
+        });
         srcs
     }
     fn entry(&self, mut ty: &Ty) -> bool {
