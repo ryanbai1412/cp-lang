@@ -1,5 +1,30 @@
 # `std.dp` against matched C++
 
+## Per-bit superset SOS
+
+Run this pair separately. Both programs build one count row and run one
+superset SOS per bit, then run the subset DP. Keep the lazy map, subset
+indexing and `sos(mut narr, Sup)` in the CP Lang version so compiler
+changes can be measured against the same direct C++.
+
+```sh
+python3 bench/dp/per_bit_sos.py          # k = 12, quick feedback
+python3 bench/dp/per_bit_sos.py --k 20   # full case
+```
+
+The runner builds the checkout's readable release C++ with `cargo xtask run`.
+To measure a Playground export instead, add `--cpp submission.cpp`.
+Both sides use `g++ -std=c++17 -O2`. The runner alternates execution order,
+checks every answer and reports median wall time including input. A run
+exceeding 20 seconds stops the comparison with a nonzero exit.
+
+Both inputs use 200,000 pairs from seed 1412. The quick input keeps the
+low 12 bits of each 20-bit mask. The expected answers are 2064077 and
+3662993 respectively. At k = 20 the 209,715,200 SOS updates should each
+read a single cell. Watch for an entire 8 MiB row copied on each read.
+
+## DP entry points
+
 Each `NAME.cp` calls one DP entry point; `NAME_matched.cpp` is the
 same algorithm written the way a contestant writes it in C++ (same tree
 layout, same loop order, the cost inlined). `gen.py` writes the inputs.
