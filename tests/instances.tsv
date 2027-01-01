@@ -1483,8 +1483,9 @@ core-07/suspended-global-walk.cp	46	2	46
 core-07/swap-with-one-index-past-the-end-traps.cp	39	2	39
 core-07/table-over-keys.cp	56	2	56
 core-07/take-drop-clamped.cp	70	4	70
-core-07/take-on-a-draining-generator-leaves-the-rest.cp	91	4	91
-core-07/take-on-generator.cp	38	1	38
+core-07/take-on-a-draining-generator-leaves-the-rest.cp	90	4	90
+core-07/take-on-generator.cp	34	1	34
+core-07/take-on-infinite-generator-is-lazy.cp	85	5	85
 core-07/tally-is-counter.cp	74	3	74
 core-07/tally-missing-key-is-zero.cp	74	3	74
 core-07/tally.cp	72	3	72

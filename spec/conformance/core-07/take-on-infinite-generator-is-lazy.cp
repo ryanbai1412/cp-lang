@@ -18,4 +18,5 @@ for x in nat().take(2): print(x)
 print(cycle(["a", "b"]).take(3).collect())
 let first = (n: Int) => nat().take(n).sum()
 print(first(5))
-print(nat().take(0).sum() + nat().take(-1).sum())
+let before = pulled
+print(nat().take(0).sum() + (pulled - before))

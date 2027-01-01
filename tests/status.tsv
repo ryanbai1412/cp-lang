@@ -7873,6 +7873,7 @@ core-07/take-drop-clamped.cp	run	canonical	pass
 core-07/take-drop-clamped.cp	run	cpp	pass	
 core-07/take-drop-clamped.cp	run	engine	pass	
 core-07/take-drop-clamped.cp	run	interp	pass	
+core-07/take-negative-generator-count.cp	check	next	pass	E0902: -1 is out of range for `0..=2147483647`
 core-07/take-on-a-draining-generator-leaves-the-rest.cp	check	next	pass	
 core-07/take-on-a-draining-generator-leaves-the-rest.cp	run	canonical	pass	
 core-07/take-on-a-draining-generator-leaves-the-rest.cp	run	cpp	pass	
@@ -7883,7 +7884,11 @@ core-07/take-on-generator.cp	run	canonical	pass
 core-07/take-on-generator.cp	run	cpp	pass	
 core-07/take-on-generator.cp	run	engine	pass	
 core-07/take-on-generator.cp	run	interp	pass	
-core-07/take-on-infinite-generator-is-lazy.cp	check	next	wrong-reject	check: program:21:40: E0902: -1 is out of range for `0..=2147483647`
+core-07/take-on-infinite-generator-is-lazy.cp	check	next	pass
+core-07/take-on-infinite-generator-is-lazy.cp	run	canonical	pass
+core-07/take-on-infinite-generator-is-lazy.cp	run	cpp	pass
+core-07/take-on-infinite-generator-is-lazy.cp	run	engine	pass
+core-07/take-on-infinite-generator-is-lazy.cp	run	interp	pass
 core-07/take-through-map-and-filter-is-lazy.cp	check	next	wrong-reject	check: program:12:7: E0606: `Gen<Int>` does not implement `Indexed`
 core-07/tally-is-counter.cp	check	next	pass	
 core-07/tally-is-counter.cp	run	canonical	pass	
