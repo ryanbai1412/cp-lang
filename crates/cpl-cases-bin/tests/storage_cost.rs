@@ -48,6 +48,17 @@ fn work(bin: &Path, input: &str, expected: &str) -> (usize, usize) {
 }
 
 #[test]
+fn rejected_candidates_do_not_copy_the_winning_row() {
+    let bin = build("spec/conformance/core-07/extreme-rows.cp");
+    for n in [64, 128, 256] {
+        let expected = format!("0 0 {0} {0}", n - 1);
+        let (_, copied) = work(&bin, &format!("{n}\n"), &expected);
+        // Each fold can save the winning value and its keyed entry once.
+        assert!(copied <= 4 * n * 8, "n={n}, copied={copied}");
+    }
+}
+
+#[test]
 fn missed_rebased_searches_borrow_every_row() {
     let bin = build("spec/conformance/core-07/rebased-search.cp");
     for n in [32, 64, 128] {

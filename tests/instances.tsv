@@ -1216,7 +1216,7 @@ core-07/entry-max-key-is-the-source-key.cp	52	3	52
 core-07/entry-never-reads-as-its-key.cp	43	2	43
 core-07/entry-of-run-time-range-compares-as-int.cp	76	3	76
 core-07/entry-optional-key-chains.cp	46	2	46
-core-07/entry-orders-by-value-then-key.cp	83	4	83
+core-07/entry-orders-by-value-then-key.cp	79	4	79
 core-07/entry-path-ends.cp	42	2	42
 core-07/entry-place-answers-stay-keys.cp	59	2	59
 core-07/entry-read-before-write.cp	46	2	46
@@ -1228,6 +1228,7 @@ core-07/entry-walks-and-indexes-as-its-value.cp	57	3	57
 core-07/entry-write-empty.cp	15	2	15
 core-07/entry-write-field.cp	46	2	46
 core-07/entry-write-once.cp	49	4	49
+core-07/extreme-rows.cp	72	4	72
 core-07/filter-walks.cp	42	2	42
 core-07/find-first-match.cp	41	2	41
 core-07/first-last-pred.cp	49	3	49
@@ -1236,8 +1237,8 @@ core-07/fold-a-generator.cp	51	3	51
 core-07/fold-from-folds-into-another-type.cp	62	3	62
 core-07/fold-identity-or-optional.cp	49	2	49
 core-07/fold-method-and-free-forms.cp	89	6	89
-core-07/fold-of-and-or-over-a-nonempty-list.cp	52	2	52
-core-07/fold-of-and-or-over-empty-uses-identity.cp	81	4	81
+core-07/fold-of-and-or-over-a-nonempty-list.cp	51	2	51
+core-07/fold-of-and-or-over-empty-uses-identity.cp	80	4	80
 core-07/fold-with-init.cp	42	2	42
 core-07/for-over-views-of-temporary.cp	64	2	64
 core-07/for-walks-every-sequence.cp	63	3	63
@@ -1295,7 +1296,7 @@ core-07/mapped-view-hits.cp	105	5	105
 core-07/materialize.cp	54	3	54
 core-07/max-key-is-the-argmax-spelling.cp	52	2	52
 core-07/min-k-max-k.cp	91	3	91
-core-07/min-max-optional-first-tie.cp	67	4	67
+core-07/min-max-optional-first-tie.cp	63	4	63
 core-07/mut-alias-of-map-key-finds-it-once.cp	89	4	89
 core-07/next-permutation.cp	52	2	52
 core-07/optional-entry-arithmetic.cp	86	7	86
@@ -1356,7 +1357,7 @@ core-07/slice-past-source-traps.cp	56	2	56
 core-07/slice-read-through-first-and-items.cp	54	2	54
 core-07/slice-reads-as-its-source.cp	73	2	73
 core-07/slice-view-then-write.cp	54	2	54
-core-07/sort-ties-keep-input-order-every-way.cp	143	5	143
+core-07/sort-ties-keep-input-order-every-way.cp	139	5	139
 core-07/sorted-checks.cp	48	2	48
 core-07/sorted-of-slice-keyed-from-zero.cp	62	2	62
 core-07/sorted-on-a-generator.cp	61	2	61
@@ -3764,7 +3765,7 @@ std-seq/drop_while-1.cp	45	2	45
 std-seq/ends-of-empty-range.cp	39	2	39
 std-seq/every-view-keeps-the-traits-it-wraps.cp	147	9	147
 std-seq/extremes-ties-default-and-all-equal.cp	76	4	76
-std-seq/extremes-ties-last.cp	96	5	96
+std-seq/extremes-ties-last.cp	92	5	92
 std-seq/filter-and-map-views-show.cp	99	7	99
 std-seq/filter-take-walks-the-first-k-kept.cp	61	3	61
 std-seq/filter_map-1.cp	45	2	45

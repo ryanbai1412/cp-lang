@@ -267,11 +267,11 @@ pub fn min<S: Seq<T>, T, K: Ord>(
     let last = ties == Ties.Last
     var best: ?S.Hit = None
     var bx: ?T = None
-    for (x, h) in self.hits():
-        if let b = bx:
-            if not (by(x) < by(b) or (last and by(x) == by(b))): continue
-        bx = Some(x)
-        best = Some(h)
+    for pair in self.hits():
+        if bx != None:
+            if not (by(pair._0) < by(bx!) or (last and by(pair._0) == by(bx!))): continue
+        bx = Some(pair._0)
+        best = Some(pair._1)
     best
 
 /// The greatest element by `by`, the first on ties (`ties: Ties.Last` for the last); `None`
@@ -325,11 +325,11 @@ pub fn max<S: Seq<T>, T, K: Ord>(
     let last = ties == Ties.Last
     var best: ?S.Hit = None
     var bx: ?T = None
-    for (x, h) in self.hits():
-        if let b = bx:
-            if not (by(x) > by(b) or (last and by(x) == by(b))): continue
-        bx = Some(x)
-        best = Some(h)
+    for pair in self.hits():
+        if bx != None:
+            if not (by(pair._0) > by(bx!) or (last and by(pair._0) == by(bx!))): continue
+        bx = Some(pair._0)
+        best = Some(pair._1)
     best
 
 /// The first element satisfying `p`, `None` if None does; stops there. `(1..=m).find(ok)` is the
@@ -2130,7 +2130,9 @@ pub trait Bidir<T>: Seq<T, Self.Hit>:
 impl Seq<T> for List<T>:
     type Hit = Entry<Int, T>
     fn hits(self) -> yields lends(self) (T, Entry<Int, T>):
-        for i in 0..self.len: yield (self[i], Entry(key: i, val: self[i]))
+        for i in 0..self.len:
+            let value = self[i]
+            yield (value, Entry(key: i, val: value))
     fn iter(self) -> yields lends T:
         for x in self: yield x
 
@@ -2144,7 +2146,8 @@ impl Bidir<T> for List<T>:
     fn hits_rev(self) -> yields lends(self) (T, Entry<Int, T>):
         var i = self.len - 1
         while i >= 0:
-            yield (self[i], Entry(key: i, val: self[i]))
+            let value = self[i]
+            yield (value, Entry(key: i, val: value))
             i -= 1
 
 impl Sized for List<T>:
