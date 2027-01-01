@@ -1,4 +1,4 @@
-//! Transfer a whole buffer at its last read (ownership-v2, p1.7.6 rule 2).
+//! Transfer owned storage at its last read (ownership-v2, p1.7.6 rule 2).
 //! Localization can expose new moves after ownership has run: a private
 //! top-level slot is now owned by the entry frame.
 use crate::borrow::{rewrite_blocks, unaddressed};
@@ -13,7 +13,7 @@ pub(crate) fn last(f: &mut Func<CTy>, callees: &[Callee], uses: &[usize]) {
     }
     let owned = unaddressed(f, f.drops.iter().copied());
     rewrite_blocks(&mut f.body, &mut |b| {
-        transfer_block(b, callees, uses, &owned)
+        transfer_block(b, callees, uses, &owned, &f.lent)
     });
 }
 
@@ -21,22 +21,36 @@ pub(crate) fn last(f: &mut Func<CTy>, callees: &[Callee], uses: &[usize]) {
 /// iteration sets the slot before consuming it. A single remaining mention
 /// rules out reads on other paths and other arguments of this same call.
 /// Whole-slot cleanup after a move is harmless. Field drops still count.
-fn transfer_block(b: &mut [Stmt<CTy>], callees: &[Callee], uses: &[usize], owned: &[bool]) {
+fn transfer_block(
+    b: &mut [Stmt<CTy>],
+    callees: &[Callee],
+    uses: &[usize],
+    owned: &[bool],
+    lent: &[bool],
+) {
     let mut drops = BTreeMap::new();
     for s in b.iter() {
         if let Stmt::Drop(Place::Local(l)) = s {
             *drops.entry(*l).or_insert(0) += 1;
         }
     }
+    let mentions = |l: usize| uses[l] - drops.get(&l).copied().unwrap_or(0);
     let mut remaining = BTreeMap::new();
     for s in b {
-        if let Some(e) = owned_value(s) {
+        if let Some(e) = owned_value(s, lent) {
             for_each_owned(e, callees, |x| {
-                let EK::Copy(Place::Local(l)) = x.kind else {
+                let EK::Copy(place) = &x.kind else {
                     return;
                 };
-                if remaining.get(&l) == Some(&1) {
-                    x.kind = EK::Move(Place::Local(l));
+                let Some(l) = place.local().filter(|l| remaining.get(l) == Some(&1)) else {
+                    return;
+                };
+                // For a field, require just the definition and this read.
+                // An earlier read could have lent part of the record.
+                let unpack = matches!(place, Place::Field(base, _) if **base == Place::Local(l))
+                    && mentions(l) == 2;
+                if unpack || *place == Place::Local(l) {
+                    x.kind = EK::Move(place.clone());
                 }
             });
         }
@@ -45,7 +59,7 @@ fn transfer_block(b: &mut [Stmt<CTy>], callees: &[Callee], uses: &[usize], owned
         }
         if let Stmt::Let(l, _) | Stmt::Assign(Place::Local(l), _) = s {
             if owned[*l] {
-                remaining.insert(*l, uses[*l] - drops.get(l).copied().unwrap_or(0));
+                remaining.insert(*l, mentions(*l));
             }
         }
         if !remaining.is_empty() {
@@ -58,12 +72,15 @@ fn transfer_block(b: &mut [Stmt<CTy>], callees: &[Callee], uses: &[usize], owned
     }
 }
 
-/// A binding takes its value. A mutable lender also runs its body
+/// An owning binding takes its value. A mutable lender also runs its body
 /// exactly once (R05.6.3). Check the remaining count *before* entering
 /// the region, so a use in its arguments or anywhere else in the body
 /// rules out the transfer. A generator can run its body many times.
-fn owned_value(stmt: &mut Stmt<CTy>) -> Option<&mut Expr<CTy>> {
-    if let Stmt::Let(_, value) = stmt {
+fn owned_value<'a>(stmt: &'a mut Stmt<CTy>, lent: &[bool]) -> Option<&'a mut Expr<CTy>> {
+    if let Stmt::Let(l, value) = stmt {
+        if lent.get(*l) == Some(&true) && matches!(value.kind, EK::Copy(_)) {
+            return None;
+        }
         return Some(value);
     }
     let Stmt::Region {
@@ -117,6 +134,35 @@ mod tests {
     use crate::tests::e;
 
     #[test]
+    fn only_an_exclusive_unpack_can_take_a_field() {
+        let owner = Place::Local(0);
+        let field = Place::Field(Box::new(owner.clone()), 1);
+        let init = Stmt::Assign(owner.clone(), e(EK::MakeStruct(vec![])));
+        let unpack = Stmt::Let(1, e(EK::Copy(field.clone())));
+        let drop = Stmt::Drop(owner.clone());
+        let run = |mut body: Vec<_>, lent| {
+            let uses = crate::local_uses(2, &[], &mut body);
+            transfer_block(&mut body, &[], &uses, &[true, false], &[false, lent]);
+            body
+        };
+        let body = vec![init.clone(), unpack.clone(), drop];
+        assert_eq!(
+            run(body.clone(), false)[1],
+            Stmt::Let(1, e(EK::Move(field)))
+        );
+        assert_eq!(run(body.clone(), true), body);
+
+        let read = Stmt::Expr(e(EK::Copy(owner)));
+        for body in [
+            vec![init.clone(), read.clone(), unpack.clone()],
+            vec![init.clone(), unpack.clone(), read],
+            vec![init, Stmt::Loop(vec![unpack], vec![], 0)],
+        ] {
+            assert_eq!(run(body.clone(), false), body);
+        }
+    }
+
+    #[test]
     fn only_a_single_exclusive_store_transfers_the_source() {
         let src = Place::Local(0);
         let store = |kind| Stmt::Assign(Place::Local(1), e(kind));
@@ -137,7 +183,7 @@ mod tests {
         let write = region(true, vec![], copy.clone());
         let mut body = vec![init.clone(), write.clone()];
         let uses = crate::local_uses(2, &[], &mut body);
-        transfer_block(&mut body, &[], &uses, &[true, false]);
+        transfer_block(&mut body, &[], &uses, &[true, false], &[]);
         assert_eq!(body[1], region(true, vec![], moved));
 
         for mut body in [
@@ -147,7 +193,7 @@ mod tests {
         ] {
             let original = body.clone();
             let uses = crate::local_uses(2, &[], &mut body);
-            transfer_block(&mut body, &[], &uses, &[true, false]);
+            transfer_block(&mut body, &[], &uses, &[true, false], &[]);
             assert_eq!(body, original);
         }
     }

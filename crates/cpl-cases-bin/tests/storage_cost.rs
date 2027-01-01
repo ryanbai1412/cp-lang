@@ -187,8 +187,8 @@ fn graph_callbacks_walk_the_original_storage() {
         input.push_str(&"1\n".repeat(n));
         input.push_str(&format!("1 1\n{n}\n"));
         let (_, copied) = work(&bin, &input, &n.to_string());
-        // Only the component array. Walk each row of the DAG in place.
-        assert!(copied <= 8 * n, "n={n}: copied {copied} bytes");
+        // Transfer the component array and walk each row of the DAG in place.
+        assert_eq!(copied, 0, "n={n}");
     }
 }
 
