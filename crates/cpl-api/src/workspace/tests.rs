@@ -2243,16 +2243,13 @@ fn a_judge_build_drops_debug_lines() {
     let generic = crate::judge_of("print(1)\n").unwrap();
     let judge = s.emit_cpp(&f, &generic).unwrap().unwrap().text;
     let checked = s.program(&f).unwrap().unwrap().program.cpp();
-    // `[` begins the `[line 1] x` the debug line writes, and nothing else here.
-    let bracket = "\"\\x5b\"";
+    // The compiler supplies this label, so it cannot match the source header.
+    let label = "[line ";
     assert!(
-        checked.contains(bracket),
+        checked.contains(label),
         "a checked build writes the debug line"
     );
-    assert!(
-        !judge.contains(bracket),
-        "a judge build writes no debug line"
-    );
+    assert!(!judge.contains(label), "a judge build writes no debug line");
 }
 
 #[test]
