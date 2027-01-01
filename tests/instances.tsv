@@ -122,6 +122,8 @@ core-01/let-else.cp	30	1	30
 core-01/line-comment-runs-to-eol.cp	29	1	29
 core-01/list-repeat-copies-each.cp	68	8	68
 core-01/list-repeat-times-n.cp	38	2	38
+core-01/local-items-generic.cp	32	3	32
+core-01/local-items.cp	26	1	26
 core-01/loop-else.cp	33	2	33
 core-01/loop-jumps-in-value-arms.cp	25	1	25
 core-01/lowercase-binds.cp	29	1	29

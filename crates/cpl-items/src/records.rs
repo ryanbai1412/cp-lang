@@ -459,6 +459,7 @@ pub fn structs(shapes: &[Vec<String>], syms: &mut Syms, span: Span) -> Vec<Struc
                 })
                 .collect();
             StructForm {
+                local_name: None,
                 value_params: Vec::new(),
                 name: syms.intern(&name(fs)),
                 public: true,

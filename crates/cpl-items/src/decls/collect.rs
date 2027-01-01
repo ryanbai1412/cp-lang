@@ -1583,6 +1583,7 @@ fn read_forms(
         forms.extend(written.map(|form| (it.id.clone(), form)));
     }
     forms.extend(super::read::union_forms(m, reader.syms));
+    forms.extend(super::read::local_structs(m, reader.syms));
     (forms, unknown)
 }
 

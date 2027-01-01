@@ -99,6 +99,9 @@ fn show_struct(
         return format!("({})", list(ts));
     }
     let n = &items.s(d).name;
+    if let Some(name) = items.s(d).local_name {
+        return items.text(name).to_string();
+    }
     if items.s(d).record {
         let fields = items.s(d).fields.iter().zip(ts);
         let fs: Vec<String> =

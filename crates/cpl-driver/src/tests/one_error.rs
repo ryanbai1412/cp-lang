@@ -240,7 +240,7 @@ fn a_missing_impl_names_the_part_that_lacks_it() {
 /// A refused local item shadows the name outside (std.geometry's `Pt`): its uses are the error.
 #[test]
 fn a_refused_local_item_shadows_and_says_nothing_more() {
-    let src = "use std.geometry.{Pt}\nfn f() -> Int:\n    struct Pt: v: Int, w: Int\n    let p = Pt(1, 4)\n    p.w\nprint(f())\n";
+    let src = "use std.geometry.{Pt}\nfn f() -> Int:\n    struct Pt<T>: v: T, w: Int\n    let p = Pt(1, 4)\n    p.w\nprint(f())\n";
     let ds = diags(src);
     assert!(
         ds.len() == 1 && ds[0].is_refusal(),

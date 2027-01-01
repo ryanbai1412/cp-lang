@@ -143,6 +143,7 @@ persist!(FnDecl {
     shape,
 });
 persist!(StructDecl {
+    local_name,
     name,
     word,
     record,

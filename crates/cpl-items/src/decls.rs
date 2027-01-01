@@ -241,6 +241,8 @@ pub struct Param {
 }
 #[derive(Clone, PartialEq)]
 pub struct StructDecl {
+    /// A block-local struct's source name, distinct from its declaration key.
+    pub local_name: Option<Sym>,
     pub name: String,
     pub word: Option<String>,
     /// A record's struct, `(lo:, hi:)` (R02.5.2), shown and matched by its fields.

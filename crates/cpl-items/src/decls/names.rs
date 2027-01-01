@@ -199,6 +199,7 @@ pub(super) fn name_struct(
     d.structs.push(
         item,
         StructDecl {
+            local_name: sd.local_name,
             name,
             word: word_of(&sd.attrs),
             record: sd.record,

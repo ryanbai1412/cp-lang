@@ -58,6 +58,21 @@ pub fn read_module(m: &crate::modules::Module) -> ModuleRead {
         f.name().map(|n| reader.syms.text(n)).hash(&mut h);
     }
     forms.extend(unions);
+    for (id, form) in local_structs(m, reader.syms) {
+        if let Form::Struct(sd) = &form {
+            for field in &sd.fields {
+                (
+                    field.name,
+                    field.public,
+                    field.var,
+                    field.span.start,
+                    field.span.end,
+                )
+                    .hash(&mut h);
+            }
+        }
+        forms.push((id, form));
+    }
     let mut public: Vec<String> = (crate::items::items(m).iter())
         .flat_map(|h| h.exports().map(str::to_string).collect::<Vec<_>>())
         .collect();
@@ -106,4 +121,75 @@ impl cpl_base::show::Show for ModuleRead {
         out.count("forms", self.forms.len());
         out.count("unknown", self.unknown.len());
     }
+}
+
+/// The source name is visible only inside the block. The declaration key
+/// distinguishes two blocks defining the same name with the same fields.
+pub fn local_name(item: &ItemId, sd: &ast::StructDecl) -> Option<String> {
+    let name = sd.name()?;
+    Some(format!(
+        "#local:{}#{}@{}::{}",
+        item.name,
+        item.nth,
+        sd.syntax().id().0,
+        name.text()
+    ))
+}
+
+/// R01.9.1. Give each field a type parameter. The checker fills them at
+/// the declaration, where local domains and the enclosing generics exist.
+pub(super) fn local_structs(m: &crate::modules::Module, syms: &mut Syms) -> Vec<(ItemId, Form)> {
+    let mut reader = Reader {
+        syms,
+        unread: Vec::new(),
+    };
+    let mut forms = Vec::new();
+    for it in m.items.iter() {
+        for sd in it
+            .item
+            .syntax()
+            .descendants()
+            .filter_map(ast::StructDecl::cast)
+        {
+            let Some(parent) = sd.syntax().parent() else {
+                continue;
+            };
+            if ast::Block::cast(parent.clone()).is_none() && ast::BlockExpr::cast(parent).is_none()
+            {
+                continue;
+            }
+            let Some(name) = local_name(&it.id, &sd) else {
+                continue;
+            };
+            let fields = sd.fields();
+            if sd.decorators().next().is_some()
+                || sd.is_pub()
+                || sd.generics().is_some()
+                || sd.members().is_some()
+                || fields.iter().any(|f| {
+                    f.name().is_none()
+                        || f.default().is_some()
+                        || f.ty().is_none()
+                        || f.decorators().next().is_some()
+                })
+            {
+                continue;
+            }
+            let (mut form, _) = reader.struct_(&sd, Vec::new());
+            form.local_name = Some(form.name);
+            form.name = reader.syms.intern(&name);
+            form.public = false;
+            for (i, field) in form.fields.iter_mut().enumerate() {
+                form.generics.push(reader.syms.intern(&format!("Field{i}")));
+                form.generic_defaults.push(None);
+                field.ty = super::forms::TyForm::Param(i);
+            }
+            let id = ItemId {
+                name: name.into(),
+                ..it.id.clone()
+            };
+            forms.push((id, Form::Struct(form)));
+        }
+    }
+    forms
 }

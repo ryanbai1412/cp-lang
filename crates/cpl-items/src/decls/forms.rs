@@ -179,6 +179,8 @@ pub struct FieldForm {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct StructForm {
+    /// A block-local struct's source name, distinct from its declaration key.
+    pub local_name: Option<Sym>,
     pub name: Sym,
     pub public: bool,
     pub attrs: Vec<AttrForm>,
@@ -608,6 +610,7 @@ impl Reader<'_> {
             .filter_map(|c| Some((self.sym(c.name()), c.ty(), c.value()?)))
             .collect();
         let form = StructForm {
+            local_name: None,
             name: self.sym(sd.name()),
             public: sd.is_pub(),
             attrs,

@@ -93,6 +93,7 @@ pub(crate) fn enum_structs(
 ) -> Vec<crate::decls::forms::StructForm> {
     use crate::decls::forms::{FieldForm, StructForm};
     let one = |name: Sym, attrs: Vec<AttrForm>, fields: Vec<FieldForm>, methods| StructForm {
+        local_name: None,
         value_params: Vec::new(),
         name,
         attrs,

@@ -423,11 +423,34 @@ impl<'a> Infer<'a> {
             _ => v,
         })
     }
+    fn local_struct(&mut self, sd: &next::StructDecl, out: &mut Vec<TStmt>) -> Option<()> {
+        let key = cpl_items::decls::read::local_name(&self.b.item, sd)?;
+        let id = self.struct_named(self.b.module, &key)?;
+        let name = sd.name()?;
+        let sym = self.b.env.syms.intern(self.syms, name.text());
+        let fields = sd
+            .fields()
+            .iter()
+            .map(|f| Some(self.body_ty(&f.ty()?, out)))
+            .collect::<Option<Vec<_>>>()?;
+        self.b
+            .env
+            .types
+            .push((sym, Ty::Struct(id, fields, Vec::new())));
+        self.binds_type(&name);
+        Some(())
+    }
+
     /// A declaration written in a block that a block does not hold: what its name meant outside
     /// is shadowed, so its uses are the error, not another declaration's.
     fn local_decl(&mut self, d: &next::Decl, out: &mut Vec<TStmt>) {
         let span = self.at(d);
         let name = decl_name(d);
+        if let next::Decl::Struct(sd) = d {
+            if self.local_struct(sd, out).is_some() {
+                return;
+            }
+        }
         // `type Z = Mod<7>` in a body names its type for the rest of the body.
         if let (next::Decl::TypeAlias(a), Some(n)) = (d, &name) {
             if let (Some(t), None) = (a.ty(), a.generics()) {

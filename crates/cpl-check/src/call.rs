@@ -59,9 +59,9 @@ impl Infer<'_> {
         let n = callee.name;
         // `Z(10)` of `type Z = Mod(p)`: a call of the struct that statement made (R03.5.1).
         let made = self.made_type(n);
-        let Some(named) = (self.named(self.b.module, n)).or(match made {
+        let Some(named) = (match made {
             Some(Ty::Struct(d, ..)) => Some(Named::Struct(d)),
-            _ => None,
+            _ => self.named(self.b.module, n),
         }) else {
             let said = self.fail(
                 span,

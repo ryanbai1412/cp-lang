@@ -757,6 +757,7 @@ crates/cpl-items/src/decls/overload.rs	fn required_labels
 crates/cpl-items/src/decls/overload.rs	fn takes_call
 crates/cpl-items/src/decls/overload.rs	fn takes_positional
 crates/cpl-items/src/decls/probe.rs	enum Probe
+crates/cpl-items/src/decls/read.rs	fn local_name
 crates/cpl-items/src/decls/read.rs	fn read_module
 crates/cpl-items/src/decls/read.rs	struct ModuleRead
 crates/cpl-items/src/decls/read.rs	use super::collect::prepare_read
