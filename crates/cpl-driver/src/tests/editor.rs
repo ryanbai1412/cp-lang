@@ -381,6 +381,7 @@ fn a_lends_without_its_arrow_offers_to_insert_it() {
 #[test]
 fn fold_edits_require_a_function_and_preserve_argument_order() {
     for source in [
+        "struct X(n: Int)\nprint([X(1)].fold(min))\n",
         "let n = 2\nprint([1, 2].fold(n))\n",
         "print([1, 2].fold((s, x) => s + x, read<Int>()))\n",
         "fn join(a: Int, b: Int) -> Int = a + b\nfn op() -> (Int, Int) -> Int = join\nprint(fold(op(), [1, 2]))\n",

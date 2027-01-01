@@ -86,7 +86,10 @@ impl Infer<'_> {
             let name = self.text(op.value_at());
             let function = match self.lookup(&name) {
                 Some((_, ty)) => matches!(self.shallow_ref(&ty), Ty::Fn(..) | Ty::Clo(_)),
-                None => matches!(self.named(self.b.module, &name), Some(Named::Fn(_))),
+                None => self.fn_named(self.b.module, &name).is_some_and(|id| {
+                    let f = self.items.f(id);
+                    seed.is_some() || !habits::fold_operator(&f.item.module, &f.name)
+                }),
             };
             if !function {
                 return;

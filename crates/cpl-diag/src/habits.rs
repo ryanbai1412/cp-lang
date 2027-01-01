@@ -1154,6 +1154,15 @@ pub fn sequence_fold(module: &str, method: &str) -> bool {
     (module, method) == ("std.seq", "fold")
 }
 
+/// These function items have their own FromOp implementations. Missing bounds
+/// on the element (e.g. Bounded for max) must keep the trait diagnostic.
+pub fn fold_operator(module: &str, name: &str) -> bool {
+    matches!(
+        (module, name),
+        ("std.ops", "min" | "max") | ("std.math", "gcd")
+    )
+}
+
 pub fn fold_call(receiver: &str, op: &str, seed: Option<&str>) -> String {
     match seed {
         Some(init) => format!("{receiver}.fold_from({init}, {op})"),
