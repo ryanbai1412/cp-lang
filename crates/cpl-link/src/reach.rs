@@ -3,7 +3,7 @@
 use cpl_ir::ir::{Arg, Func, FuncKey, GlobalDecl};
 use cpl_ir::prog::CTy;
 use cpl_ir::whole::Dom;
-use cpl_ty::ty::{DomId, FnId, SetAdds, SetTy, StructId, Ty};
+use cpl_ty::ty::{DomId, FnId, FnRef, SetAdds, SetTy, StructId, Ty};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -104,10 +104,12 @@ impl crate::Linker<'_> {
     /// solves a call's type arguments lent-free, while a value read off a generic body's
     /// parameters keeps the marks its instance has: `Mapped<lent List>` given where the body
     /// solved `Mapped<List>` makes the callee's `S` a `lent List`.
-    pub(crate) fn take_arg_marks(&self, g: FnId, args: &[Arg<CTy>], targs: &mut [CTy]) {
+    pub(crate) fn take_arg_marks(&self, f: &FnRef, args: &[Arg<CTy>], targs: &mut [CTy]) {
+        let g = f.decl;
         let was = targs.to_vec();
         let held = |d| crate::held_params(self.v.decls, self.v.structs, d);
-        for (decl, a) in self.v.decls.param_tys(g).iter().zip(args) {
+        for (i, (decl, a)) in self.v.decls.param_tys(g).iter().zip(args).enumerate() {
+            let decl = FnRef::param_layout(&f.lent, i, decl);
             let given = match a {
                 Arg::Value(e) => Some(e.ty.clone()),
                 Arg::View(p) | Arg::Lend(p) => self.place_ty(p),
@@ -154,11 +156,13 @@ fn take_marks(
             }
         }
     } else if let Ty::Lent(d) = decl {
-        take_marks(d, arg, targs, held, top);
+        take_marks(d, arg.unlent(), targs, held, top);
     } else if let (true, CTy::Lent(a)) = (top, arg) {
         take_marks(decl, a, targs, held, false);
     } else if let (Ty::Struct(d, ts, _), CTy::Struct(e, us, _)) = (decl, arg) {
-        if d == e && ts.len() == us.len() {
+        // The shaped parameter can also carry concrete field layouts.
+        // Only the declared prefix binds type arguments.
+        if d == e && ts.len() >= us.len() {
             let kept = held(*d);
             for (i, (t, u)) in ts.iter().zip(us.iter()).enumerate() {
                 if kept.contains(&i) {

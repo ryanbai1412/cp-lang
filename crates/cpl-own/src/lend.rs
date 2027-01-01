@@ -411,13 +411,18 @@ impl Lw<'_> {
         let mut stored = false;
         for (i, (decl, a)) in ps.iter().zip(args.iter()).enumerate() {
             if let Some(t) = self.arg_ty(fr, a) {
-                stored |= self.d.rebind(decl, &t, &mut f.targs);
                 if f.ctx == 0 && modes.get(i) == Some(&Mode::Read) {
-                    if let Some(s) = self.d.lent_shape(decl, &t) {
+                    // A read that produces an owned value of the same type
+                    // needs the borrow on its input alone. Binding that mark
+                    // to a type argument would also lend the fresh result.
+                    let owned = decl == &ret && !holds.contains(&i);
+                    if let Some(s) = self.d.lent_shape(decl, &t, owned) {
                         f.lent.resize(ps.len(), None);
                         f.lent[i] = Some(s);
                     }
                 }
+                let input = FnRef::param_layout(&f.lent, i, decl);
+                stored |= self.d.rebind(input, &t, &mut f.targs);
             }
             // A held argument that lives in a place is lent; a fresh one, or one a `var`
             // parameter takes, is moved in.

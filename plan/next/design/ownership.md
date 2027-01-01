@@ -181,6 +181,11 @@ lent shape of each such param, as it keys a generic by its type arguments:
   values (fields read, calls made, lambdas' captures) exactly as they follow a type argument.
   The signature query reads that same copy for result and yield marks. Both it and link
   use `FuncKey::Lent(f, n)`, with `n` computed from the function and parameter shapes.
+- **Owned results.** When a function reads a record and produces an owned record
+  of the same type, borrowing a field on the input must leave the fresh field in
+  the result owned. Ownership and link both bind type arguments against the
+  parameter layout of the shaped copy. A borrow already on that parameter stays
+  there, so a cloned field is released with its new owner.
 - **Concrete fields.** A field written as `Slice<List<Int>>` can hold a window even when
   the record has no type parameters. When substitution alone misses a mark, ownership
   appends the field layouts in declaration order after the declared arguments. A shaped

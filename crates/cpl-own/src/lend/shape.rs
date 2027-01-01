@@ -30,24 +30,25 @@ fn combine(a: &[Ty], b: &[Ty]) -> Vec<Ty> {
 impl dyn Cx + '_ {
     /// The lent marks a read param's written type `decl` takes from argument type `t` beyond its
     /// own (ownership.md 3b.1): `decl` with them, or `None` where `t` adds none below the whole. A
-    /// type parameter's position takes none: its type argument carries them.
-    pub(super) fn lent_shape(&self, decl: &Ty, t: &Ty) -> Option<Ty> {
+    /// type argument carries marks shared by input and result. An owned result
+    /// keeps its argument unmarked where only the input borrows.
+    pub(super) fn lent_shape(&self, decl: &Ty, t: &Ty, owned: bool) -> Option<Ty> {
         let decl = decl.unlent();
         let t = t.unlent();
         if !has_marks(t) || decl == t {
             return None;
         }
-        let shape = self.lent_marks(decl, t);
+        let shape = self.lent_marks(decl, t, owned);
         (shape != *decl).then_some(shape)
     }
 
     /// `decl` with the lent marks `t` holds where `decl` writes a type of its own.
-    fn lent_marks(&self, decl: &Ty, t: &Ty) -> Ty {
-        if matches!(decl, Ty::Param(_) | Ty::Lent(_)) {
+    fn lent_marks(&self, decl: &Ty, t: &Ty, owned: bool) -> Ty {
+        if matches!(decl, Ty::Lent(_)) || !owned && matches!(decl, Ty::Param(_)) {
             return decl.clone();
         }
         match (decl, t) {
-            (d, Ty::Lent(s)) => Ty::Lent(Box::new(self.lent_marks(d, s))),
+            (d, Ty::Lent(s)) => Ty::Lent(Box::new(self.lent_marks(d, s, owned))),
             (Ty::Struct(d, ts, ss), Ty::Struct(e, us, _)) if d == e => {
                 // Rebuild the fields in the callee's parameter space. Copying the
                 // caller's fields would also copy its generic parameter numbers.
@@ -56,7 +57,7 @@ impl dyn Cx + '_ {
                     .iter()
                     .zip(us)
                     .take(n)
-                    .map(|(a, b)| self.lent_marks(a, b))
+                    .map(|(a, b)| self.lent_marks(a, b, owned))
                     .collect();
                 if us.len() > n {
                     let sub = Subst {
@@ -67,7 +68,7 @@ impl dyn Cx + '_ {
                         .fields(*d)
                         .iter()
                         .zip(&us[n..])
-                        .map(|((_, f), shape)| self.lent_marks(&sub.ty(f), shape))
+                        .map(|((_, f), shape)| self.lent_marks(&sub.ty(f), shape, owned))
                         .collect();
                     args.extend(fields);
                 }

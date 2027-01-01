@@ -495,6 +495,12 @@ impl FnRef {
             lent,
         }
     }
+    /// Which parameter layout binds type arguments at this call. A borrow
+    /// already present in the parameter belongs only to that input.
+    pub fn param_layout<'a>(shapes: &'a [Option<Ty>], i: usize, declared: &'a Ty) -> &'a Ty {
+        shapes.get(i).and_then(Option::as_ref).unwrap_or(declared)
+    }
+
     /// The same fn, its type and set arguments each mapped.
     pub fn map(&self, ty: impl Fn(&Ty) -> Ty, set: impl Fn(&SetTy) -> SetTy) -> FnRef {
         FnRef {

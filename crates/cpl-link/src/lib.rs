@@ -493,7 +493,7 @@ impl Linker<'_> {
     /// The instance `f` names, called with `args` as linked (none for a fn as a value).
     fn fnref(&mut self, f: &FnRef, args: &[Arg<CTy>], env: &Env) -> InstKey {
         let mut targs: Vec<CTy> = f.targs.iter().map(|t| self.targ(t, env)).collect();
-        self.take_arg_marks(f.decl, args, &mut targs);
+        self.take_arg_marks(f, args, &mut targs);
         InstKey {
             checks: env.checks,
             func: match f.ctx {
