@@ -570,6 +570,13 @@ impl Emit<'_> {
             ) {
                 active = 0;
             }
+            // An assignment alone in its block has no later use to scope.
+            if let (Stmt::Assign(Place::Local(l), e), true) = (st, b.len() > 1) {
+                if e.ty != CTy::Unit {
+                    locals.bind(*l, self.bound(*l, e).delimited(), s);
+                    continue;
+                }
+            }
             let emitted = self.statement(st, s, locals, ctx);
             if b.len() == 1 && line == 0 {
                 shape = emitted;

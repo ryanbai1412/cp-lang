@@ -48,7 +48,8 @@ fn delimited_operands_keep_subexpressions_and_commas_grouped() {
 }
 
 /// As we print each block, record the token interval where a binding
-/// could declare its local. Check it against all uses once the body is
+/// or a whole assignment could declare its local. Everything after that
+/// statement in its block runs after it, so the block can own the local. Check it against all uses once the body is
 /// complete, including other arms and code after the block.
 #[derive(Default)]
 pub(super) struct Locals {
@@ -59,9 +60,15 @@ pub(super) struct Locals {
 }
 
 impl Locals {
+    /// The first assignment in a block may declare the local. A later
+    /// one in the same block only stores to it. An enclosing block ends
+    /// after its children, so its candidate replaces theirs.
     pub(super) fn end_block(&mut self, base: usize, end: usize) {
+        let mut first = BTreeSet::new();
         for (l, init) in self.pending.drain(base..) {
-            self.bindings.insert(l, (init.start..end, init.end));
+            if first.insert(l) {
+                self.bindings.insert(l, (init.start..end, init.end));
+            }
         }
     }
 
@@ -366,5 +373,45 @@ fn only_declare_locals_whose_whole_lifetime_fits_the_block() {
     stmt!(expected, "{} = 0;", param);
     stmt!(expected, "{} = {};", prior, prior);
     stmt!(expected, "}} return {};", shared);
+    assert_eq!(body, expected);
+}
+
+#[test]
+fn the_first_assignment_in_the_outermost_fitting_block_declares_the_local() {
+    let mut locals = Locals::default();
+    let mut body = C::default();
+    let [twice, nested, carried] = [0, 1, 2].map(Name::Local);
+    stmt!(body, "for (;;) {{");
+    let base = locals.pending.len();
+    stmt!(body, "use({});", carried);
+    locals.bind(2, "next()".into(), &mut body);
+    locals.bind(0, "1".into(), &mut body);
+    locals.bind(1, "0".into(), &mut body);
+    stmt!(body, "if ({}) {{", twice);
+    let arm = locals.pending.len();
+    locals.bind(1, "1".into(), &mut body);
+    locals.bind(0, nested.into(), &mut body);
+    locals.end_block(arm, body.0.len());
+    stmt!(body, "}}");
+    locals.bind(0, nested.into(), &mut body);
+    locals.end_block(base, body.0.len());
+    stmt!(body, "}}");
+    locals.end_block(0, body.0.len());
+    let int = C::from("int");
+    let upfront = locals.declarations(&mut body, &[], BTreeSet::new(), |_| &int);
+    // The next turn reads the carried value before this turn's assignment.
+    assert_eq!(upfront, BTreeSet::from([2]));
+    let mut expected = C::default();
+    stmt!(expected, "for (;;) {{");
+    stmt!(expected, "use({});", carried);
+    stmt!(expected, "{} = next();", carried);
+    stmt!(expected, "int {} = 1,", twice);
+    stmt!(expected, "{} = 0;", nested);
+    stmt!(expected, "if ({}) {{", twice);
+    stmt!(expected, "{} = 1;", nested);
+    stmt!(expected, "{} = {};", twice, nested);
+    stmt!(expected, "}}");
+    stmt!(expected, "{} = {};", twice, nested);
+    stmt!(expected, "}}");
     assert_eq!(body, expected);
 }
