@@ -73,25 +73,34 @@ pub fn parts_with_stack(
     stack: &cpl_ir::run::Stack,
     release: Option<Release>,
 ) -> Vec<(String, String)> {
-    let render = |hints, settings| {
-        let (types, out) = sections(p, funcs, lines, stack, hints, settings);
+    let render = |hints, settings, fold| {
+        let (types, out) = sections(p, funcs, lines, stack, hints, settings, fold);
         print_parts(types, out, limits, style)
     };
     let Some(settings) = release.as_ref() else {
-        return render(false, None);
+        return render(false, None, false);
     };
     let bytes =
         |parts: &[(String, String)]| parts.iter().map(|(_, text)| text.len()).sum::<usize>();
-    let mut best = render(true, Some(settings));
+    let mut best = render(true, Some(settings), false);
     if bytes(&best) <= settings.budget {
         return best;
     }
-    let mut alternatives = vec![(false, Some(settings))];
+    let mut alternatives = vec![
+        (true, Some(settings), true),
+        (false, Some(settings), false),
+        (false, Some(settings), true),
+    ];
     if !settings.write_only.is_empty() {
-        alternatives.extend([(true, None), (false, None)]);
+        alternatives.extend([
+            (true, None, false),
+            (false, None, false),
+            (true, None, true),
+            (false, None, true),
+        ]);
     }
-    for (hints, storage) in alternatives {
-        let candidate = render(hints, storage);
+    for (hints, storage, fold) in alternatives {
+        let candidate = render(hints, storage, fold);
         if bytes(&candidate) <= settings.budget {
             return candidate;
         }
@@ -100,6 +109,41 @@ pub fn parts_with_stack(
         }
     }
     best
+}
+
+/// Once a judge file exceeds its budget, share identical generated functions.
+/// Definitions are in call postorder, so rewriting calls to earlier definitions
+/// also exposes identical callers. Keep prototypes and cycles intact.
+fn share_definitions(parts: &mut [(String, C)], calls: &cpl_ir::run::CallOrder, main: usize) {
+    let mut aliases = BTreeMap::new();
+    let mut definitions = BTreeMap::new();
+    for (&id, (_, part)) in calls.postorder.iter().zip(parts.iter_mut()) {
+        for token in &mut part.0 {
+            if let Tok::Name(Name::Fn(callee)) = token {
+                if let Some(&other) = aliases.get(callee) {
+                    *callee = other;
+                }
+            }
+        }
+        if id == main || calls.recursive[id] {
+            continue;
+        }
+        // Ignore only the source comment and the declared name. The key
+        // includes the full signature, frame guard and any source sites.
+        let Some(at) = part.0.iter().position(|t| *t == Tok::Name(Name::Fn(id))) else {
+            continue;
+        };
+        let key = (&part.0[1..at], &part.0[at + 1..]);
+        let first = *definitions.entry(key).or_insert(id);
+        if first != id {
+            aliases.insert(id, first);
+        }
+    }
+    for (&id, (_, part)) in calls.postorder.iter().zip(parts) {
+        if aliases.contains_key(&id) {
+            part.0.clear();
+        }
+    }
 }
 
 fn print_parts(
@@ -139,6 +183,7 @@ fn sections(
     stack: &cpl_ir::run::Stack,
     hints: bool,
     release: Option<&Release>,
+    fold: bool,
 ) -> (Vec<C>, Vec<(String, C)>) {
     let mut e = Emit::new(p, funcs, lines);
     if let Some(r) = release {
@@ -160,6 +205,9 @@ fn sections(
     for &i in &e.calls.postorder {
         let f = &funcs[i];
         out.push((format!("fn {}", f.name), e.func(i, f, stack, hints)));
+    }
+    if fold {
+        share_definitions(&mut out[1..], &e.calls, p.main);
     }
     // Localization and unreachable functions can leave unused slots in
     // Program::globals. Only the printed bodies can reference a global.
@@ -207,3 +255,33 @@ int main(int argc, char** argv) {
 #endif
 }
 "#;
+
+#[test]
+fn identical_helpers_share_callers_but_distinct_signatures_survive() {
+    let calls = cpl_ir::run::CallOrder {
+        postorder: (0..6).collect(),
+        forward: BTreeSet::new(),
+        recursive: vec![false; 6],
+    };
+    let helper = |id, body: C| {
+        let mut part = C(vec![Tok::Comment(format!("helper {id}"))]);
+        part.push(c!("int {}() {{ return {}; }}", Name::Fn(id), body));
+        (String::new(), part)
+    };
+    let mut parts = [
+        helper(0, c!("1")),
+        helper(1, c!("1")),
+        helper(2, c!("{}()", Name::Fn(0))),
+        helper(3, c!("{}()", Name::Fn(1))),
+        helper(4, c!("1")),
+        helper(5, c!("{}()", Name::Fn(3))),
+    ];
+    parts[4].1 .0[1] = Tok::Word("long".into());
+    share_definitions(&mut parts, &calls, 5);
+    let bodies = parts.map(|(_, body)| body.0);
+    assert_eq!(
+        bodies.each_ref().map(Vec::is_empty),
+        [false, true, false, true, false, false]
+    );
+    assert!(bodies[5].contains(&Tok::Name(Name::Fn(2))));
+}
