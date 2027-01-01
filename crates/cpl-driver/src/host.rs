@@ -129,6 +129,15 @@ pub fn lint_sources(db: &Db, root: &FileId) -> Vec<FileId> {
         .collect()
 }
 
+/// The modules supplying each name available to programs without an import.
+pub fn prelude(db: &Db) -> Arc<BTreeMap<String, String>> {
+    crate::answered::answered(
+        db,
+        db.get::<crate::front::StdIndexed>(&())
+            .map(|std| std.prelude.clone()),
+    )
+}
+
 /// Sets `texts` as the database's std.
 pub fn set_std(db: &Db, texts: &StdTexts) -> Result<(), DbError> {
     crate::front::set_std(db, texts)

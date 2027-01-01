@@ -2874,3 +2874,36 @@ fn free_fold_uses_the_standard_declaration() {
         assert!(lint.is_empty(), "{lint:?}");
     }
 }
+
+#[test]
+fn prelude_imports_only_remove_redundant_names_in_programs() {
+    for (src, expected) in [
+        (
+            include_str!("../../../../spec/lints/redundant_prelude_import/before.cp"),
+            include_str!("../../../../spec/lints/redundant_prelude_import/after.cp"),
+        ),
+        (
+            "use std.graph.{Graph, arc_len, Tree}\nprint(1)\n",
+            "use std.graph.{arc_len}\nprint(1)\n",
+        ),
+        ("use std.graph.Graph\r\nprint(1)\r\n", "print(1)\r\n"),
+    ] {
+        let mut ws = workspace();
+        let f = set(&mut ws, src);
+        let snapshot = ws.snapshot();
+        let (fixed, _) = snapshot.fixed(std::slice::from_ref(&f)).unwrap();
+        assert_eq!(fixed.file(&f).unwrap().text().as_ref(), expected);
+    }
+    for src in [
+        include_str!("../../../../spec/lints/redundant_prelude_import/near_miss.cp"),
+        "use std.graph.{Graph}\npub fn f() -> Int = 1\n",
+        "use std.graph.*\nprint(1)\n",
+        "use std.graph as gr\nprint(1)\n",
+    ] {
+        let mut ws = workspace();
+        let f = set(&mut ws, src);
+        let snapshot = ws.snapshot();
+        let lint = snapshot.file(&f).unwrap().lint().unwrap();
+        assert!(lint.is_empty(), "{src}: {lint:?}");
+    }
+}

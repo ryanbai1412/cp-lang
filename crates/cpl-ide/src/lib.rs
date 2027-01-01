@@ -3,6 +3,8 @@
 //! highlighting. The driver answers queries; this reads them for an editor. Tools reach it only
 //! through `cpl-api`.
 mod bindings;
+mod imports;
+pub use imports::redundant_imports;
 mod overlap;
 pub use overlap::overlapping_assignments;
 mod call;

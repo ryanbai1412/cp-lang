@@ -90,7 +90,13 @@ pub const FREE_FOLD: Rule = Rule {
     name: "free_fold",
     group: "idiom",
 };
+pub const REDUNDANT_PRELUDE_IMPORT: Rule = Rule {
+    code: Code("L0208"),
+    name: "redundant_prelude_import",
+    group: "style",
+};
 pub const BUILT: &[Rule] = &[
+    REDUNDANT_PRELUDE_IMPORT,
     FREE_FOLD,
     SAME_PLACE_READ_WRITE,
     CHAIN_WALKED_TWICE,

@@ -259,6 +259,7 @@ crates/cpl-driver/src/host.rs	fn lint_sources
 crates/cpl-driver/src/host.rs	fn lowered
 crates/cpl-driver/src/host.rs	fn lowered_std
 crates/cpl-driver/src/host.rs	fn names
+crates/cpl-driver/src/host.rs	fn prelude
 crates/cpl-driver/src/host.rs	fn program
 crates/cpl-driver/src/host.rs	fn read_libraries
 crates/cpl-driver/src/host.rs	fn remove_file

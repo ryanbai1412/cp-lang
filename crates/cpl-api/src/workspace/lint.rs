@@ -189,6 +189,17 @@ impl FileApi<'_> {
                     .with_help("give the value a name with a constant, domain or type alias"),
                 );
             }
+            let prelude = self.snapshot.ask(host::prelude)?;
+            for (span, replacement) in cpl_ide::redundant_imports(&tree, self.text, &prelude) {
+                let rule = &cpl_diag::lint::REDUNDANT_PRELUDE_IMPORT;
+                let warning = Diagnostic::warning(
+                    rule.code,
+                    span,
+                    "the prelude already provides this import",
+                )
+                .with_fix("remove redundant imports", span, replacement);
+                report(rule, warning);
+            }
             for (span, replacement) in cpl_ide::free_folds(&tree, names, self.text) {
                 let rule = &cpl_diag::lint::FREE_FOLD;
                 let warning = Diagnostic::warning(
