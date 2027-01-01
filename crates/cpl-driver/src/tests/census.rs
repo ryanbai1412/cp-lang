@@ -161,6 +161,35 @@ fn a_copy_at_the_last_read_of_a_slot_only_the_entry_names_becomes_a_move() {
     assert_eq!((main(true).copies, main(false).copies), (1, 0));
 }
 
+/// The same slot can be the source of both an owned argument and a view.
+/// They must stay independent even when the call is the slot's last use.
+#[test]
+fn only_an_exclusive_last_argument_transfers_its_buffer() {
+    let head = "fn take(b: List<Int>, var a: List<Int>) -> Int:
+    a.push(1)
+    a.len + b.len
+
+let xs = [1, 2]
+let ys = [3]
+";
+    for (tail, copies) in [
+        ("print(take(xs, ys))", 0),
+        ("print(take(xs, xs))", 1),
+        (
+            "for i in 1..5:\n    let row = [i]\n    print(take(xs, row))",
+            0,
+        ),
+    ] {
+        let s = Opened::new(&format!("{head}{tail}\n"));
+        let rows = s
+            .built()
+            .census(false)
+            .unwrap_or_else(|ds| panic!("{ds:?}"));
+        let (_, main) = rows.iter().find(|(l, _)| l == "main").unwrap();
+        assert_eq!(main.copies, copies, "{tail}");
+    }
+}
+
 /// `g[p][j]` reads the row `g[p]` lends where it is (R05.3.6): the row is bound lent, so the
 /// optimized code neither copies nor releases it, and `get` hands back the cell itself.
 #[test]

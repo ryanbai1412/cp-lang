@@ -1,122 +1,92 @@
-//! `last`: a copy of a variable's whole storage at its last read becomes a move, where each
-//! run of the block that copies sets the variable first and nothing outside that stretch names
-//! it but a drop (ownership-v2 design, p1.7.6 rule 2). In the entry, a top-level slot no other
-//! fn names is one of its variables.
-use crate::borrow::{any_expr, retain};
+//! Transfer a whole buffer at its last read (ownership-v2, p1.7.6 rule 2).
+//! Localization can expose new moves after ownership has run: a private
+//! top-level slot is now owned by the entry frame.
+use crate::borrow::{any_expr, retain, rewrite_blocks};
 use cpl_ir::ir::*;
 use cpl_ir::prog::CTy;
-use std::collections::{BTreeMap, BTreeSet};
+use cpl_ir::verify::Callee;
 
-/// What makes a place a variable `last` may move: its type holds storage, and it is a local
-/// that is not a param, or (in the entry) a top-level slot no other fn names.
-pub(crate) struct Vars<'a> {
-    pub plain: &'a dyn Fn(&CTy) -> bool,
-    pub globals: Option<(&'a [CTy], &'a BTreeSet<usize>)>,
-}
-
-/// A variable: a local (`false`) or a top-level slot (`true`).
-type Key = (bool, usize);
-
-pub(crate) fn last(f: &mut Func<CTy>, v: &Vars) {
-    let params: Vec<usize> = f.params.iter().map(|(l, _)| *l).collect();
-    let locals = f.locals.clone();
-    let var = |p: &Place<CTy>| {
-        matches!(p, Place::Local(l) if !params.contains(l) && !(v.plain)(&locals[*l]))
-            || matches!(p, Place::Global(g) if v.globals.is_some_and(|(ts, named)| {
-                !named.contains(g) && !(v.plain)(&ts[*g])
-            }))
-    };
-    let total = mentions(&f.body);
-    block(&mut f.body, &total, &var);
-}
-
-fn block(b: &mut [Stmt<CTy>], total: &BTreeMap<Key, usize>, var: &dyn Fn(&Place<CTy>) -> bool) {
-    for k in 0..b.len() {
-        let Some(v) = copied(&b[k], var) else {
-            continue;
-        };
-        let Some(j) = (0..k).rev().find(|&j| sets(&b[j], &v)) else {
-            continue;
-        };
-        let Some(at) = key(&v) else { continue };
-        let mut held = |e: &Expr<CTy>| matches!(&e.kind, EK::AddrOf(p) | EK::Lent(p) if key(root(p)) == Some(at));
-        if mentions(&b[j..=k]).get(&at) != total.get(&at) || any_expr(&b[j..=k], &mut held) {
-            continue;
-        }
-        if let Stmt::Let(_, e) = &mut b[k] {
-            e.kind = EK::Move(v);
-        }
+pub(crate) fn last(f: &mut Func<CTy>, callees: &[Callee]) {
+    if f.drops.is_empty() {
+        return;
     }
-    for s in b {
-        match s {
-            Stmt::Walk { gen, .. } => match *gen {},
-            Stmt::If(_, x, y) | Stmt::Loop(x, y, _) => {
-                block(x, total, var);
-                block(y, total, var);
-            }
-            Stmt::Switch(_, arms) => arms.iter_mut().for_each(|a| block(a, total, var)),
-            Stmt::Region { body, .. } => block(body, total, var),
-            Stmt::Let(..)
-            | Stmt::Assign(..)
-            | Stmt::Expr(_)
-            | Stmt::Break
-            | Stmt::Continue
-            | Stmt::Return(_)
-            | Stmt::Check { .. }
-            | Stmt::Yield(_)
-            | Stmt::LendOut(_)
-            | Stmt::Drop(_)
-            | Stmt::Event(_)
-            | Stmt::Fact(_) => {}
-        }
+    let mut owned = vec![false; f.locals.len()];
+    for &l in &f.drops {
+        owned[l] = true;
     }
-}
-
-/// The variable `s` binds a copy of, whole.
-fn copied(s: &Stmt<CTy>, var: &dyn Fn(&Place<CTy>) -> bool) -> Option<Place<CTy>> {
-    let Stmt::Let(
-        _,
-        Expr {
-            kind: EK::Copy(p), ..
-        },
-    ) = s
-    else {
-        return None;
-    };
-    var(p).then(|| p.clone())
-}
-
-/// Whether `s` sets all of `v`.
-fn sets(s: &Stmt<CTy>, v: &Place<CTy>) -> bool {
-    matches!(s, Stmt::Let(x, _) if Place::Local(*x) == *v)
-        || matches!(s, Stmt::Assign(p, _) if p == v)
-}
-
-/// How many places of `b` each variable roots, drops aside.
-fn mentions(b: &[Stmt<CTy>]) -> BTreeMap<Key, usize> {
-    let mut b = b.to_vec();
-    retain(&mut b, &|s| !matches!(s, Stmt::Drop(_)));
-    let mut n = BTreeMap::new();
-    visit_places(&mut b, &mut |p| {
-        if let Some(k) = key(root(p)) {
-            *n.entry(k).or_default() += 1;
+    for &(l, _) in &f.params {
+        owned[l] = false;
+    }
+    let mut total = vec![0; owned.len()];
+    references(&f.body, |l| total[l] += 1);
+    rewrite_blocks(&mut f.body, &|b| {
+        for k in 0..b.len() {
+            let (before, tail) = b.split_at_mut(k);
+            let Stmt::Let(_, e) = &mut tail[0] else {
+                continue;
+            };
+            for_each_owned(e, callees, |x| {
+                let EK::Copy(Place::Local(l)) = x.kind else {
+                    return;
+                };
+                if owned[l] && last_read(before, l, total[l]) {
+                    x.kind = EK::Move(Place::Local(l));
+                }
+            });
         }
     });
-    n
 }
 
-fn key(p: &Place<CTy>) -> Option<Key> {
-    match p {
-        Place::Walked(gen, ..) => match *gen {},
-        Place::Local(l) => Some((false, *l)),
-        Place::Global(g) => Some((true, *g)),
-        Place::Named(_)
-        | Place::Field(..)
-        | Place::Variant(..)
-        | Place::Deref(_)
-        | Place::Slot(..)
-        | Place::Through(_) => None,
+/// A binding takes its value. A normal call takes by-value arguments
+/// except those it views. Mutable loans are separate arguments (`Lend`)
+/// and fast calls have their own lowering.
+fn for_each_owned(e: &mut Expr<CTy>, callees: &[Callee], transfer: impl Fn(&mut Expr<CTy>)) {
+    let EK::Call(Target::Inst(i), args, _) = &mut e.kind else {
+        return transfer(e);
+    };
+    let callee = &callees[*i];
+    if callee.fast {
+        return;
     }
+    for (arg, &view) in args.iter_mut().zip(&callee.views) {
+        if let (Arg::Value(x), false) = (arg, view) {
+            transfer(x);
+        }
+    }
+}
+
+/// Every path through this block sets the slot before consuming it, even
+/// on a loop back edge. All but one mention must fall in that stretch:
+/// this rules out another argument reading or writing the same slot as
+/// well as any later use. An outstanding address could outlive the read.
+fn last_read(before: &[Stmt<CTy>], l: usize, total: usize) -> bool {
+    let Some(start) = before
+        .iter()
+        .rposition(|s| matches!(s, Stmt::Let(x, _) | Stmt::Assign(Place::Local(x), _) if *x == l))
+    else {
+        return false;
+    };
+    let span = &before[start..];
+    let mut held =
+        |e: &Expr<CTy>| matches!(&e.kind, EK::AddrOf(p) | EK::Lent(p) if p.local() == Some(l));
+    if any_expr(span, &mut held) {
+        return false;
+    }
+    let mut uses = 0;
+    references(span, |x| uses += usize::from(l == x));
+    uses + 1 == total
+}
+
+/// Count references to slots, ignoring cleanup of a whole, possibly
+/// moved-out slot. A drop of a field still needs the containing value.
+fn references(b: &[Stmt<CTy>], mut visit: impl FnMut(usize)) {
+    let mut b = b.to_vec();
+    retain(&mut b, &|s| !matches!(s, Stmt::Drop(Place::Local(_))));
+    visit_places(&mut b, &mut |p| {
+        if let Some(l) = p.local() {
+            visit(l);
+        }
+    });
 }
 
 pub(crate) fn root(p: &Place<CTy>) -> &Place<CTy> {
