@@ -393,6 +393,10 @@ impl<'a> Infer<'a> {
                 Some(n) => self.bind_named(n, ty.clone()),
                 None => self.temp("$param", ty.clone()),
             };
+            // Only a `mut` parameter is a place the body may write, as a fn's (R05.4.3).
+            if let Some(row) = self.row_mut(var).filter(|_| !p.mutable) {
+                row.fixed = true;
+            }
             ids.extend(Self::bound_slot(var));
             let read = TExpr {
                 kind: TK::Var(var),

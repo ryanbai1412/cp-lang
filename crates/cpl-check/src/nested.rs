@@ -124,7 +124,7 @@ impl Infer<'_> {
             .map(|(p, ty)| LamParam {
                 pat: p.pattern(),
                 ty: Some(ty),
-                mutable: false,
+                mutable: p.is_mut(),
             })
             .collect();
         self.b.nest.nested = Some(id);
@@ -329,8 +329,8 @@ fn nested_gap(fd: &next::FnDecl) -> Option<&'static str> {
         "a `lends` result"
     } else if fd.uses().is_some() {
         "`uses`"
-    } else if ps.iter().any(|p| p.is_mut()) {
-        "a `mut` parameter"
+    } else if ps.iter().any(|p| p.is_var()) {
+        "a `var` parameter"
     } else if ps
         .iter()
         .any(|p| odd(p) || p.ty().is_none() || p.default().is_some())

@@ -4602,7 +4602,7 @@ core-05/closure-arg-called.cp	run	canonical	pass
 core-05/closure-arg-called.cp	run	cpp	pass	
 core-05/closure-arg-called.cp	run	engine	pass	
 core-05/closure-arg-called.cp	run	interp	pass	
-core-05/closure-arg-capture-conflicts.cp	check	next	unbuilt	check: program:5:5: slice: a nested fn with a `mut` parameter
+core-05/closure-arg-capture-conflicts.cp	check	next	pass	E0601: `a` is lent while this call runs, and a closure it runs uses it; one of the two writes it
 core-05/closure-arg-not-kept.cp	check	next	pass	E0603: a value that borrows what `f` captures would be stored in `out`, which outlives it; store a `.clone()`
 core-05/closure-arg-reads-the-lent-place.cp	check	next	pass
 core-05/closure-arg-reads-the-lent-place.cp	run	canonical	pass
@@ -5102,6 +5102,7 @@ core-05/int-of-a-list-of-lists-is-not-lent.cp	run	engine	pass
 core-05/int-of-a-list-of-lists-is-not-lent.cp	run	interp	pass	
 core-05/lambda-break-cannot-leave-the-loop.cp	check	next	pass	E0501: no loop around this `break` in its fn; a lambda can't leave the loop around it, so `return` from the lambda (R05.10.7)
 core-05/lambda-name-not-hoisted.cp	check	next	pass	E0201: no `h` in scope = help: declare it first: `let h = todo`
+core-05/lambda-plain-param-is-read-only.cp	check	next	pass	E0401: `x` is a parameter and cannot be assigned; declare it `mut x` or `var x`
 core-05/lambda-return-is-local.cp	check	next	pass	
 core-05/lambda-return-is-local.cp	run	canonical	pass	
 core-05/lambda-return-is-local.cp	run	cpp	pass	
@@ -5473,12 +5474,18 @@ core-05/nested-field-let-then-parent-read.cp	run	canonical	pass
 core-05/nested-field-let-then-parent-read.cp	run	cpp	pass	
 core-05/nested-field-let-then-parent-read.cp	run	engine	pass	
 core-05/nested-field-let-then-parent-read.cp	run	interp	pass	
+core-05/nested-fn-mut-param-writes-the-callers-place.cp	check	next	pass
+core-05/nested-fn-mut-param-writes-the-callers-place.cp	run	canonical	pass
+core-05/nested-fn-mut-param-writes-the-callers-place.cp	run	cpp	pass
+core-05/nested-fn-mut-param-writes-the-callers-place.cp	run	engine	pass
+core-05/nested-fn-mut-param-writes-the-callers-place.cp	run	interp	pass
 core-05/nested-fn-mutual-and-generic.cp	check	next	unbuilt	check: program:6:5: slice: a nested fn with type parameters
 core-05/nested-fn-passes-on-a-closure-over-a-captured-var.cp	check	next	pass	
 core-05/nested-fn-passes-on-a-closure-over-a-captured-var.cp	run	canonical	pass	
 core-05/nested-fn-passes-on-a-closure-over-a-captured-var.cp	run	cpp	pass	
 core-05/nested-fn-passes-on-a-closure-over-a-captured-var.cp	run	engine	pass	
 core-05/nested-fn-passes-on-a-closure-over-a-captured-var.cp	run	interp	pass	
+core-05/nested-fn-plain-param-is-read-only.cp	check	next	pass	E0401: `x` is a parameter and cannot be assigned; declare it `mut x` or `var x`
 core-05/nested-lend-hands-on-a-let-used-after-both.cp	check	next	pass	
 core-05/nested-lend-hands-on-a-let-used-after-both.cp	run	canonical	pass	
 core-05/nested-lend-hands-on-a-let-used-after-both.cp	run	cpp	pass	
