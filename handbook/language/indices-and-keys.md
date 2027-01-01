@@ -160,6 +160,10 @@ for t in Two: seen[t] = t.a * 10 + t.b
 print(Two.count, [seen[Two.nth(k)] for k in 0..Two.count])
 ```
 
+One subset of `B` fits in a word for up to 64 members. Drawing one
+with `gen<Subset<B>>()` takes one random word. Sizing a table indexed
+by all subsets needs `2^B.count` cells and allows up to 25 members.
+
 **Lost:** compiler-known library domains (`Subset<B>` needs to be a
 domain, and "no stdlib privilege" means a user type must be able to do
 the same); the older member names `K`, `to_idx` and `from_idx`, now

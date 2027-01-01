@@ -3598,6 +3598,7 @@ std-prefix/scan-window-keys.cp	120	11	120
 std-rand/chance-pick.cp	44	2	44
 std-rand/derive-draws-a-5-tuple.cp	40	5	40
 std-rand/derive-draws-a-user-struct-field-by-field.cp	39	4	39
+std-rand/draw-subset.cp	93	4	93
 std-rand/float-in-unit-interval.cp	33	1	33
 std-rand/free-shuffle-is-a-std-body.cp	74	5	74
 std-rand/perm-into-declared-domain.cp	92	4	92

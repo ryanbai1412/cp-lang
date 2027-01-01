@@ -6,6 +6,7 @@
 //! example: `domain B = 0..4; let a = Subset<B>.single(B(1)); let b = a.with(B(3)); B(3) in b and (a & b) == a`
 
 use std.math.{popcount, ctz}
+use std.rand.Random
 use std.seq.{Seq}
 
 impl<B: Domain> Seq<B> for Subset<B>:
@@ -36,6 +37,7 @@ impl<B: Domain> Seq<B> for Subset<B>:
 /// To read integer masks, use `type A = B.subsets` and `let masks: [n]A = read()`.
 /// The alias keeps the subset operations. `domain A = B.subsets` creates a new
 /// position type instead, so `masks[0] & masks[1]` would fail.
+/// For one random mask use `gen<A>()`. For a fresh draw per cell use `gen<[n]A>()`.
 ///
 /// example: `domain B = 0..4; let a = Subset<B>.empty.with(1).with(3); let b = Subset<B>.empty.with(2).with(3); (a & b) == Subset<B>.single(B(3))`
 /// example: `domain B = 0..3; type A = B.subsets; let masks: [2]A = read(); Int(masks[0] & masks[1]) == 4` (stdin `5 6`)
@@ -190,6 +192,10 @@ pub struct Subset<B>(var bits: U64):
             yield Subset(g)
             if g == all: break
             g = (g + U64(1)) | bits
+
+/// Draw a uniform subset in one word, even when the subsets are too many to enumerate.
+impl<B: Domain> Random for Subset<B>:
+    fn gen() -> Subset<B> = Subset(U64(rand(Int.MIN, Int.MAX)) & Subset<B>.full.bits)
 
 impl<B: Domain> Contains<B> for Subset<B>:
     /// `b in s` tests membership. `b not in s` negates it.

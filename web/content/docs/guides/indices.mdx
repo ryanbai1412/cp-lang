@@ -292,6 +292,8 @@ The masks `5` (`101`) and `6` (`110`) share one bit, so this prints `4` (`100`).
 Writing `domain Mask = Subset<K>` creates a fresh type of positions. This is useful when two index spaces of the same size need to stay distinct.
 Positions don't support `&`, so the intersection fails with `E0309`.
 
+For a random mask use `gen<Mask>()`. For a row of independent masks use `gen<[n]Mask>()`. Drawing a mask works for up to 64 bits. Indexing a table by every mask is limited to 25 bits. In [Stress](/docs/guides/stress#write-a-custom-generator), use `draw` so the shrinker can simplify the masks.
+
 ## Why this design, compared with the alternatives
 
 **Plain integers (C++).** One `int` type for every index costs nothing to write, but the wrong-array bug (an edge index into a vertex array, a compressed key into a raw array) compiles and often passes the samples. A domain is one line where the statement defines the index space, and every array over it is protected from then on.

@@ -19057,6 +19057,11 @@ std-rand/derive-draws-a-user-struct-field-by-field.cp	run	cpp	pass
 std-rand/derive-draws-a-user-struct-field-by-field.cp	run	engine	pass	
 std-rand/derive-draws-a-user-struct-field-by-field.cp	run	interp	pass	
 std-rand/derive-field-without-random-is-e0606.cp	check	next	pass	E0606: `S` does not implement `Random` = help: `Random` is derived field by field, and field `name: Str` does not implement it
+std-rand/draw-subset.cp	check	next	pass	
+std-rand/draw-subset.cp	run	canonical	pass	
+std-rand/draw-subset.cp	run	cpp	pass	
+std-rand/draw-subset.cp	run	engine	pass	
+std-rand/draw-subset.cp	run	interp	pass	
 std-rand/float-in-unit-interval.cp	check	next	pass	
 std-rand/float-in-unit-interval.cp	run	canonical	pass	
 std-rand/float-in-unit-interval.cp	run	cpp	pass	

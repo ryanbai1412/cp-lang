@@ -33,6 +33,9 @@ are the input spec:
     print(n)
 ```
 
+- `gen<Subset<B>>()` draws a uniform subset of up to 64 positions in constant time.
+  Each draw, including one over an empty domain, consumes one `rand(Int.MIN, Int.MAX)`
+  and keeps its low `B.count` bits. Drawing a mask never enumerates the subsets.
 - `gen<Perm<V>>()` draws a uniformly random permutation through `Perm`'s own `Random` impl:
   `Perm<V>` is a struct over a `[V]V` (decision 702), so `gen<[V]V>()` still draws each element. `gen<Rooted<V>>(shape:)` takes a `TreeShape`, `Random`
   by default; its variants read bare there, as an expected enum's do (R02.7.1).
