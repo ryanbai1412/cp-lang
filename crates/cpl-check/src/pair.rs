@@ -118,7 +118,7 @@ impl Infer<'_> {
         }
         let base = unparen(base.clone());
         if let next::Expr::Index(ix) = base {
-            return Some(Lend::Index(ix));
+            return self.view_source(recv).is_none().then_some(Lend::Index(ix));
         }
         // `s[i].key.take()`: a field of the cell `s`'s `IndexedMut` lends.
         let cell = super::cell::cell_path(&base).filter(|(ix, _)| ix.indices().next().is_some());

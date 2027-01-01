@@ -40,6 +40,7 @@ impl Infer<'_> {
     /// (R05.6.3).
     fn lent_to_write(&mut self, b: &TExpr, span: Span) {
         let cannot = " and cannot be assigned";
+        let b = self.view_source(b).unwrap_or(b);
         if let Some(msg) = self.fixed_root(b, cpl_diag::codes::ASSIGN_TO_LET, cannot) {
             self.err(span, msg);
         }
@@ -165,6 +166,14 @@ impl Infer<'_> {
         let Ok(key) = self.level_key(&root.ty, first.keys, span) else {
             return;
         };
+        // A range over a lent row cuts a view inside the row's region.
+        // A container keyed by ranges still lends an ordinary cell.
+        if self.is_range(&key.ty) {
+            if let Some(f) = self.index_fn(&root.ty, &key.ty) {
+                let view = self.index_call(f, root, vec![Some(key)], span);
+                return self.through_cell(view, rest, span, out, inner);
+            }
+        }
         self.lend_cell(
             root,
             key,
@@ -293,6 +302,19 @@ impl Infer<'_> {
             false => Ok(key),
         })
     }
+    fn not_writable(&mut self, base: &TExpr, span: Span) {
+        let why = if self.is_range(&base.ty) {
+            let msg = cpl_diag::msgs::check::ASSIGN_INTO_RANGE_IS_A_RANGE_WHICH;
+            Msg::verdict(msg.code(), msg.say(&[&self.text(base.span)]))
+        } else {
+            let shown = self.show(&base.ty);
+            Msg::verdict(
+                cpl_diag::codes::NOT_INDEXABLE,
+                format!("`{shown}` has no `IndexedMut` impl, so `[]` on it is not a place"),
+            )
+        };
+        self.err(span, why);
+    }
     /// Runs `inner` while cell `key` of `b` is lent, through the `at` of `b`'s `IndexedMut`
     /// (R12.4.6).
     pub(super) fn lend_cell(
@@ -332,14 +354,7 @@ impl Infer<'_> {
                 .get(read)
                 .and_then(|sym| self.impls().impl_member_by(&rt, sym, lends))
             else {
-                if !matches!(rt, Ty::Error(_)) {
-                    let shown = self.show(&rt);
-                    let why = Msg::verdict(
-                        cpl_diag::codes::NOT_INDEXABLE,
-                        format!("`{shown}` has no `IndexedMut` impl, so `[]` on it is not a place"),
-                    );
-                    self.err(span, why);
-                }
+                self.not_writable(&b, span);
                 return;
             };
             let f = self.fnref(m, ts, ss, span);
@@ -540,6 +555,7 @@ impl Infer<'_> {
         let idx: Vec<next::Expr> = target.indices().collect();
         let mut fields = Vec::new();
         let (root, mut keys) = match &base {
+            next::Expr::Index(_) if self.cuts_view(&base) => (self.place(&base), Vec::new()),
             next::Expr::Index(inner) => {
                 let i2: Vec<next::Expr> = inner.indices().collect();
                 if let (Some(t), [i2], [j]) = (inner.base(), &i2[..], &idx[..]) {

@@ -228,19 +228,13 @@ impl Infer<'_> {
     /// Whether `x` cuts a view, `a[l..r]` over an `a` not keyed by ranges (R07.4.17), rather
     /// than naming a cell: a `mut` argument written so passes the view and lends no cell.
     pub(super) fn cuts_view(&mut self, x: &next::Expr) -> bool {
-        let next::Expr::Index(ix) = x else {
-            return false;
-        };
-        let keys: Vec<next::Expr> = ix.indices().collect();
-        let ([k], Some(b)) = (&keys[..], ix.base()) else {
-            return false;
-        };
-        if !matches!(unparen(k.clone()), next::Expr::Range(_)) {
+        if !matches!(x, next::Expr::Index(_)) {
             return false;
         }
-        let base = self.probe(|cx| cx.expr_as_typed(&b, None));
-        !(self.key_of(&base.ty))
-            .is_some_and(|k| self.is_range(&k) || self.range_keyed(&k).is_some())
+        self.probe(|cx| {
+            let view = cx.expr_as_typed(x, None);
+            cx.view_source(&view).is_some()
+        })
     }
     /// The range that converts into the key `k`, one over the domain `k`'s pieces cut, as a
     /// range goes where a `V.ranges` piece is wanted: `t[l..r]` reads that cell rather than

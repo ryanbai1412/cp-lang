@@ -35,7 +35,7 @@ for step in 0..steps:
         let j = (x / 13) % ids.len
         if j != i:
             f.append(ids[i], ids[j])
-            want[i].extend(want[j])
+            want[i].extend(want[j].clone())
             want[j] = []
     elif op == 3:
         let (lo, hi) = (x / 17 % n, x / 19 % n)

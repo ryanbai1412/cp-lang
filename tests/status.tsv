@@ -2488,7 +2488,11 @@ core-04/a4-zip-offsets.cp	run	cpp	pass
 core-04/a4-zip-offsets.cp	run	engine	pass	
 core-04/a4-zip-offsets.cp	run	interp	pass	
 core-04/a5-assign-into-range.cp	check	next	unbuilt	check: program:4:3: slice: an assignment into a range of cells
-core-04/a6-in-place-verbs.cp	check	next	wrong-reject	check: program:4:3: E0302: expected `Int`, found `Range<Int>`
+core-04/a6-in-place-verbs.cp	check	next	pass	
+core-04/a6-in-place-verbs.cp	run	canonical	pass	
+core-04/a6-in-place-verbs.cp	run	cpp	pass	
+core-04/a6-in-place-verbs.cp	run	engine	pass	
+core-04/a6-in-place-verbs.cp	run	interp	pass	
 core-04/a7-consume-front.cp	check	next	pass	
 core-04/a7-consume-front.cp	run	canonical	pass	
 core-04/a7-consume-front.cp	run	cpp	pass	
@@ -6375,8 +6379,8 @@ core-07/array-window-keys.cp	run	cpp	pass
 core-07/array-window-keys.cp	run	engine	pass	
 core-07/array-window-keys.cp	run	interp	pass	
 core-07/array-wrapper-rejects-map.cp	check	next	pass	E0302: expected `[V]Int`, found `Mapped<[V]Int, Int, Int>` = help: use `Indexed<V, Int>` to read a view, or build a stored table with a value for every key
-core-07/assign-into-range-rejects.cp	check	next	wrong-error	wanted E0408 on line 4, got: check: program:4:1: E0305: `Range<Int>` has no `IndexedMut` impl, so `[]` on it is not a place
-core-07/assign-into-range.cp	check	next	wrong-error	wanted E0408 on line 5, got: check: program:5:1: E0305: `Range<Int>` has no `IndexedMut` impl, so `[]` on it is not a place
+core-07/assign-into-range-rejects.cp	check	next	pass	E0408: `r` is a `Range`, which has no storage to write
+core-07/assign-into-range.cp	check	next	pass	E0408: `r` is a `Range`, which has no storage to write
 core-07/bidir.cp	check	next	pass	
 core-07/bidir.cp	run	canonical	pass	
 core-07/bidir.cp	run	cpp	pass	
@@ -7019,8 +7023,19 @@ core-07/mut-alias-of-map-key-finds-it-once.cp	run	canonical	pass
 core-07/mut-alias-of-map-key-finds-it-once.cp	run	cpp	pass	
 core-07/mut-alias-of-map-key-finds-it-once.cp	run	engine	pass	
 core-07/mut-alias-of-map-key-finds-it-once.cp	run	interp	pass	
+core-07/named-range-mut-view-immutable.cp	check	next	pass	E0401: `a` is bound by `let` and cannot be assigned; declare it with `var`
+core-07/named-range-mut-view.cp	check	next	pass	
+core-07/named-range-mut-view.cp	run	canonical	pass	
+core-07/named-range-mut-view.cp	run	cpp	pass	
+core-07/named-range-mut-view.cp	run	engine	pass	
+core-07/named-range-mut-view.cp	run	interp	pass	
 core-07/negative-literal-index-is-an-error.cp	check	next	pass	E0321: `-1` is never a key: keys do not wrap; count from `.len`
 core-07/negative-literal-str-index-is-an-error.cp	check	next	pass	E0321: `-2` is never a key: keys do not wrap; count from `.len`
+core-07/nested-range-mut-view.cp	check	next	pass	
+core-07/nested-range-mut-view.cp	run	canonical	pass	
+core-07/nested-range-mut-view.cp	run	cpp	pass	
+core-07/nested-range-mut-view.cp	run	engine	pass	
+core-07/nested-range-mut-view.cp	run	interp	pass	
 core-07/next-permutation.cp	check	next	pass	
 core-07/next-permutation.cp	run	canonical	pass	
 core-07/next-permutation.cp	run	cpp	pass	
@@ -7303,7 +7318,11 @@ core-07/slice-of-a-slice-past-its-keys-traps.cp	run	canonical	pass
 core-07/slice-of-a-slice-past-its-keys-traps.cp	run	cpp	pass	
 core-07/slice-of-a-slice-past-its-keys-traps.cp	run	engine	pass	
 core-07/slice-of-a-slice-past-its-keys-traps.cp	run	interp	pass	
-core-07/slice-open-end-keys-from-declared-bounds.cp	check	next	wrong-reject	check: program:5:3: E0302: expected `1..=4`, found `Range<Int>`
+core-07/slice-open-end-keys-from-declared-bounds.cp	check	next	pass	
+core-07/slice-open-end-keys-from-declared-bounds.cp	run	canonical	pass	
+core-07/slice-open-end-keys-from-declared-bounds.cp	run	cpp	pass	
+core-07/slice-open-end-keys-from-declared-bounds.cp	run	engine	pass	
+core-07/slice-open-end-keys-from-declared-bounds.cp	run	interp	pass	
 core-07/slice-open-inherits-keys.cp	check	next	pass	E0305: `[4]` reads key 4, which is not one of the view's keys: write `.nth(4)` for its element 4, or index the source for its key 4
 core-07/slice-out-of-keys-traps.cp	check	next	pass	
 core-07/slice-out-of-keys-traps.cp	run	canonical	pass	
@@ -7340,7 +7359,11 @@ core-07/slice-view-then-write.cp	run	canonical	pass
 core-07/slice-view-then-write.cp	run	cpp	pass	
 core-07/slice-view-then-write.cp	run	engine	pass	
 core-07/slice-view-then-write.cp	run	interp	pass	
-core-07/sort-a-mut-slice.cp	check	next	wrong-reject	check: program:4:3: E0302: expected `Int`, found `Range<Int>`
+core-07/sort-a-mut-slice.cp	check	next	pass	
+core-07/sort-a-mut-slice.cp	run	canonical	pass	
+core-07/sort-a-mut-slice.cp	run	cpp	pass	
+core-07/sort-a-mut-slice.cp	run	engine	pass	
+core-07/sort-a-mut-slice.cp	run	interp	pass	
 core-07/sort-ties-keep-input-order-every-way.cp	check	next	pass	
 core-07/sort-ties-keep-input-order-every-way.cp	run	canonical	pass	
 core-07/sort-ties-keep-input-order-every-way.cp	run	cpp	pass	
@@ -18370,7 +18393,11 @@ std-models/folds.cp	run	canonical	pass
 std-models/folds.cp	run	cpp	pass	
 std-models/folds.cp	run	engine	pass	
 std-models/folds.cp	run	interp	pass	
-std-models/forest.cp	check	next	wrong-reject	check: program:48:17: E0302: expected `Int`, found `Range<Int>`
+std-models/forest.cp	check	next	pass	
+std-models/forest.cp	run	canonical	pass	
+std-models/forest.cp	run	cpp	pass	
+std-models/forest.cp	run	engine	pass	
+std-models/forest.cp	run	interp	pass	
 std-models/from-op.cp	check	next	pass	
 std-models/from-op.cp	run	canonical	pass	
 std-models/from-op.cp	run	cpp	pass	
@@ -18816,7 +18843,11 @@ std-models/seq-reduce.cp	run	canonical	pass
 std-models/seq-reduce.cp	run	cpp	pass	
 std-models/seq-reduce.cp	run	engine	pass	
 std-models/seq-reduce.cp	run	interp	pass	
-std-models/seq-reverse.cp	check	next	wrong-reject	check: program:31:11: E0302: expected `Int`, found `Range<Int>`
+std-models/seq-reverse.cp	check	next	pass	
+std-models/seq-reverse.cp	run	canonical	pass	
+std-models/seq-reverse.cp	run	cpp	pass	
+std-models/seq-reverse.cp	run	engine	pass	
+std-models/seq-reverse.cp	run	interp	pass	
 std-models/seq-sorted-lookup.cp	check	next	pass	
 std-models/seq-sorted-lookup.cp	run	canonical	pass	
 std-models/seq-sorted-lookup.cp	run	cpp	pass	
@@ -20532,7 +20563,11 @@ std-seq/rev-view-shows-in-walk-order.cp	run	canonical	pass
 std-seq/rev-view-shows-in-walk-order.cp	run	cpp	pass	
 std-seq/rev-view-shows-in-walk-order.cp	run	engine	pass	
 std-seq/rev-view-shows-in-walk-order.cp	run	interp	pass	
-std-seq/reverse-and-join-are-std-bodies.cp	check	next	wrong-reject	check: program:11:3: E0302: expected `Int`, found `Range<Int>`
+std-seq/reverse-and-join-are-std-bodies.cp	check	next	pass	
+std-seq/reverse-and-join-are-std-bodies.cp	run	canonical	pass	
+std-seq/reverse-and-join-are-std-bodies.cp	run	cpp	pass	
+std-seq/reverse-and-join-are-std-bodies.cp	run	engine	pass	
+std-seq/reverse-and-join-are-std-bodies.cp	run	interp	pass	
 std-seq/rfind-no-match.cp	check	next	pass	
 std-seq/rfind-no-match.cp	run	canonical	pass	
 std-seq/rfind-no-match.cp	run	cpp	pass	
@@ -20851,7 +20886,11 @@ std-seq/seq-u46-user-ord.cp	run	canonical	pass
 std-seq/seq-u46-user-ord.cp	run	cpp	pass	
 std-seq/seq-u46-user-ord.cp	run	engine	pass	
 std-seq/seq-u46-user-ord.cp	run	interp	pass	
-std-seq/seq-u47-sort-slice.cp	check	next	wrong-reject	check: program:4:3: E0302: expected `Int`, found `Range<Int>`
+std-seq/seq-u47-sort-slice.cp	check	next	pass	
+std-seq/seq-u47-sort-slice.cp	run	canonical	pass	
+std-seq/seq-u47-sort-slice.cp	run	cpp	pass	
+std-seq/seq-u47-sort-slice.cp	run	engine	pass	
+std-seq/seq-u47-sort-slice.cp	run	interp	pass	
 std-seq/seq-u49-permutation-tools.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 std-seq/seq-u50-combinations-subsets.cp	check	next	pass	
 std-seq/seq-u50-combinations-subsets.cp	run	canonical	pass	
