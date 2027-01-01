@@ -375,7 +375,7 @@ One sub-family per module. Each says: you rebuilt something the library has.
 | transpose_loop | `t[j][i] = g[i][j]` | `g.transposed()` | fix | #1 | loop |
 | ray_walk_loop | step while in bounds | `p.ray(d)` | fix? | #1 | loop |
 | shuffle_by_hand | Fisher–Yates loop | `rng.shuffle(mut xs)` | fix | #1 | loop |
-| random_perm_by_hand | shuffle of `0..n` | `rng.perm(D)` | fix | #1 | loop |
+| random_perm_by_hand | shuffle of `0..n` | `rng.perm<D>()` | fix | #1 | loop |
 
 ---
 
