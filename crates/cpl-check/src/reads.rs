@@ -41,7 +41,22 @@ impl Infer<'_> {
     /// What a tuple pattern `p` opens `v` as: a struct that reads as another type opens as that
     /// type, never by its fields (R02.5.5, decision 805).
     pub(super) fn opened_as(&mut self, p: &next::Pattern, v: TExpr) -> TExpr {
-        match matches!(p, next::Pattern::Tuple(_)) && self.reads_by_coerce(&v.ty) {
+        let next::Pattern::Tuple(tuple) = p else {
+            return v;
+        };
+        // An open parameter gets its shape from the pattern. Leave the
+        // elements open for the body and later arguments (R08.1.2).
+        if matches!(self.shallow_ref(&v.ty), Ty::Var(_)) {
+            let n = tuple.patterns().count();
+            if let Some(d) = self.shapes.tuple(n) {
+                let fields = (0..n)
+                    .map(|_| self.new_ty(VarKind::Lambda, v.span))
+                    .collect();
+                self.guide(&v.ty, &Ty::Struct(d, fields, Vec::new()));
+            }
+            return v;
+        }
+        match self.reads_by_coerce(&v.ty) {
             true => self.read(v),
             false => v,
         }

@@ -9269,6 +9269,11 @@ core-08/trait-typed-param-reads-its-assoc-type-bound.cp	run	cpp	pass
 core-08/trait-typed-param-reads-its-assoc-type-bound.cp	run	engine	pass	
 core-08/trait-typed-param-reads-its-assoc-type-bound.cp	run	interp	pass	
 core-08/tuple-and-record-take-a-shape-met-traits-defaults.cp	check	next	wrong-reject	check: program:13:9: E0203: `(Int, Int)` has no member `twice`
+core-08/tuple-pattern-infers-nested-fields.cp	check	next	pass
+core-08/tuple-pattern-infers-nested-fields.cp	run	canonical	pass
+core-08/tuple-pattern-infers-nested-fields.cp	run	cpp	pass
+core-08/tuple-pattern-infers-nested-fields.cp	run	engine	pass
+core-08/tuple-pattern-infers-nested-fields.cp	run	interp	pass
 core-08/two-impls-of-a-trait-for-one-fn-item-are-rejected.cp	check	next	pass	E0202: a second impl of `Op` for one type (R08.1.2)
 core-08/type-arguments-on-a-core-type-are-an-error.cp	check	next	pass	E0303: `Str` takes 0 type arguments, found 1
 core-08/type-arguments-on-a-plain-struct-are-an-error.cp	check	next	pass	E0303: `Pt` takes 0 type arguments, found 1
@@ -23351,13 +23356,21 @@ std-window/undoing-infers-from-annotated-lambda.cp	run	canonical	pass
 std-window/undoing-infers-from-annotated-lambda.cp	run	cpp	pass	
 std-window/undoing-infers-from-annotated-lambda.cp	run	engine	pass	
 std-window/undoing-infers-from-annotated-lambda.cp	run	interp	pass	
-std-window/undoing-infers-from-later-push.cp	check	next	unbuilt	check: program:6:49: slice: unsupported pattern
+std-window/undoing-infers-from-later-push.cp	check	next	pass
+std-window/undoing-infers-from-later-push.cp	run	canonical	pass
+std-window/undoing-infers-from-later-push.cp	run	cpp	pass
+std-window/undoing-infers-from-later-push.cp	run	engine	pass
+std-window/undoing-infers-from-later-push.cp	run	interp	pass
 std-window/undoing-no-push-keeps-state.cp	check	next	pass	
 std-window/undoing-no-push-keeps-state.cp	run	canonical	pass	
 std-window/undoing-no-push-keeps-state.cp	run	cpp	pass	
 std-window/undoing-no-push-keeps-state.cp	run	engine	pass	
 std-window/undoing-no-push-keeps-state.cp	run	interp	pass	
-std-window/undoing-passed-straight-to-minimal.cp	check	next	unbuilt	check: program:7:64: slice: unsupported pattern
+std-window/undoing-passed-straight-to-minimal.cp	check	next	pass
+std-window/undoing-passed-straight-to-minimal.cp	run	canonical	pass
+std-window/undoing-passed-straight-to-minimal.cp	run	cpp	pass
+std-window/undoing-passed-straight-to-minimal.cp	run	engine	pass
+std-window/undoing-passed-straight-to-minimal.cp	run	interp	pass
 std-window/undoing-push-pop-dsu.cp	check	next	pass	
 std-window/undoing-push-pop-dsu.cp	run	canonical	pass	
 std-window/undoing-push-pop-dsu.cp	run	cpp	pass	

@@ -6,5 +6,5 @@ domain V = 0..4
 let es = [(V(0), V(1)), (V(1), V(2)), (V(2), V(3)), (V(3), V(0))]
 let short = es.minimal(undoing(Dsu<V>(rollback: true), (mut d, (u, v)) => d.unite(u, v)), ok: w => w.state.components == 1)
 let typed = es.minimal(undoing(Dsu<V>(rollback: true), (mut d, (u, v): (V, V)) => d.unite(u, v)), ok: w => w.state.components == 1)
-print(" ".join(short.map(s => if let w = s: w.len.to_str else: "NO")))
-print(yes(short.map(s => s.map(w => w.len)) == typed.map(s => s.map(w => w.len))))
+print(" ".join(short.map(s => if let w = s: w.len.to_str() else: "NO")))
+print(yes(short.map(s => s.map(w => w.len)).collect() == typed.map(s => s.map(w => w.len)).collect()))
