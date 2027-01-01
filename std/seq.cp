@@ -4215,7 +4215,7 @@ pub struct SubseqStep<T>(pub items: List<T>, var pruned: Bool = false):
     ///
     /// cost: \(O(1)\)
     /// traps: never
-    /// example: `[1, 2].subsequences().filter(s => s.items.len <= 1 or { s.prune(); false }).count() == 3`
+    /// example: `var seen = 0; for s in [1, 2].subsequences(): { seen += 1; if s.items.len == 1: s.prune() }; seen == 3`
     pub fn prune(mut self):
         pruned = true
 
