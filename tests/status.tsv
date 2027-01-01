@@ -2310,7 +2310,7 @@ core-03/one-payload-enum.cp	run	canonical	pass
 core-03/one-payload-enum.cp	run	cpp	pass	
 core-03/one-payload-enum.cp	run	engine	pass	
 core-03/one-payload-enum.cp	run	interp	pass	
-core-03/optional-array-no-side-bitset.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+core-03/optional-array-no-side-bitset.cp	check	next	pass
 core-03/optional-array-no-spare.cp	check	next	pass	
 core-03/optional-array-no-spare.cp	run	canonical	pass	
 core-03/optional-array-no-spare.cp	run	cpp	pass	
@@ -4363,7 +4363,7 @@ core-05/call-mut-element-and-read-proven-apart.cp	run	canonical	pass
 core-05/call-mut-element-and-read-proven-apart.cp	run	cpp	pass	
 core-05/call-mut-element-and-read-proven-apart.cp	run	engine	pass	
 core-05/call-mut-element-and-read-proven-apart.cp	run	interp	pass	
-core-05/call-through-a-lends-mut-call-copies-no-node.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+core-05/call-through-a-lends-mut-call-copies-no-node.cp	check	next	pass
 core-05/call-through-a-lends-mut-call.cp	check	next	unbuilt	check: program:24:1: slice: `at` yields or lends, and is used other than in a `for` or as the target of an assignment
 core-05/call-through-a-user-lends-mut-index.cp	check	next	unbuilt	check: program:17:1: E0305: `Pool` is not indexed: it has no `Indexed` impl
 core-05/captured-let-moved-out.cp	check	next	pass	E0607: `xs` is moved here while `f`, which uses it, is still used
@@ -5694,7 +5694,7 @@ core-05/write-only-cells.cp	run	canonical	pass
 core-05/write-only-cells.cp	run	cpp	pass	
 core-05/write-only-cells.cp	run	engine	pass	
 core-05/write-only-cells.cp	run	interp	pass	
-core-05/write-through-a-lends-mut-call-copies-no-node.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+core-05/write-through-a-lends-mut-call-copies-no-node.cp	check	next	pass
 core-05/write-through-a-lends-mut-call.cp	check	next	unbuilt	check: program:12:1: slice: `at` yields or lends, and is used other than in a `for` or as the target of an assignment
 core-05/write-through-a-lent-var-rejects.cp	check	next	pass	E0403: `ys` holds a lent value and owns nothing, so it can't be written through; bind a `.clone()` to own a copy
 core-05/write-through-a-user-lends-mut-index.cp	check	next	unbuilt	check: program:14:1: slice: `at` yields or lends, and is used other than in a `for` or as the target of an assignment
@@ -5970,7 +5970,7 @@ core-06/generator-closure-writes-its-local-across-yields.cp	run	canonical	pass
 core-06/generator-closure-writes-its-local-across-yields.cp	run	cpp	pass	
 core-06/generator-closure-writes-its-local-across-yields.cp	run	engine	pass	
 core-06/generator-closure-writes-its-local-across-yields.cp	run	interp	pass	
-core-06/generator-in-nested-for-streams.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+core-06/generator-in-nested-for-streams.cp	check	next	pass
 core-06/generator-lend-ends-at-last-use.cp	check	next	pass	
 core-06/generator-lend-ends-at-last-use.cp	run	canonical	pass	
 core-06/generator-lend-ends-at-last-use.cp	run	cpp	pass	
@@ -7220,7 +7220,7 @@ core-07/range-indexed-not-view.cp	run	canonical	pass
 core-07/range-indexed-not-view.cp	run	cpp	pass	
 core-07/range-indexed-not-view.cp	run	engine	pass	
 core-07/range-indexed-not-view.cp	run	interp	pass	
-core-07/range-min-max-compile-without-walk.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+core-07/range-min-max-compile-without-walk.cp	check	next	pass
 core-07/range-mut-view-argument-lent.cp	check	next	pass	E0602: `a` is written here, but `v` borrows it and is used after; use `v` first or write a `.clone()`
 core-07/range-mut-view-last-use.cp	check	next	pass	
 core-07/range-mut-view-last-use.cp	run	canonical	pass	
@@ -7400,7 +7400,7 @@ core-07/slice-clamped-keys.cp	run	canonical	pass
 core-07/slice-clamped-keys.cp	run	cpp	pass	
 core-07/slice-clamped-keys.cp	run	engine	pass	
 core-07/slice-clamped-keys.cp	run	interp	pass	
-core-07/slice-emits-native-views.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+core-07/slice-emits-native-views.cp	check	next	pass
 core-07/slice-index-outside-range.cp	check	next	pass	
 core-07/slice-index-outside-range.cp	run	canonical	pass	
 core-07/slice-index-outside-range.cp	run	cpp	pass	
@@ -8987,7 +8987,7 @@ core-09/range-store-trap.cp	run	engine	pass
 core-09/range-store-trap.cp	run	interp	pass	
 core-09/rb1-q40-with-must-come-first.cp	check	next	pass	E0802: a bare `with` line comes first in its block
 core-09/release-division-by-zero-fallback.cp	check	next	unbuilt	`cpl run --release --checks none`: Unbuilt facade query, row 2 of migration.md's stage 5 table
-core-09/release-list-index-unchecked.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+core-09/release-list-index-unchecked.cp	check	next	pass
 core-09/release-overflow-wraps.cp	check	next	unbuilt	`cpl run --release --checks none`: Unbuilt facade query, row 2 of migration.md's stage 5 table
 core-09/release-skips-assert.cp	check	next	unbuilt	`cpl run --release --checks none`: Unbuilt facade query, row 2 of migration.md's stage 5 table
 core-09/sqrt-negative-trap.cp	check	next	pass	
@@ -9843,7 +9843,7 @@ core-11/bit-builtins.cp	run	canonical	pass
 core-11/bit-builtins.cp	run	cpp	pass	
 core-11/bit-builtins.cp	run	engine	pass	
 core-11/bit-builtins.cp	run	interp	pass	
-core-11/build-shakes-unused-std-fn.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+core-11/build-shakes-unused-std-fn.cp	check	next	pass
 core-11/build-with-pinned-compiler.cp	check	next	unbuilt	`cpl build -o - --compiler 0.3.0`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 core-11/common-local-name-not-prelude.cp	check	next	pass	E0201: no `ans` in scope = help: did you mean `abs`?
 core-11/compiler-stamp.cp	check	next	pass	
@@ -10174,8 +10174,8 @@ core-12/intrinsic-bits-match-on-both-engines.cp	run	canonical	pass
 core-12/intrinsic-bits-match-on-both-engines.cp	run	cpp	pass	
 core-12/intrinsic-bits-match-on-both-engines.cp	run	engine	pass	
 core-12/intrinsic-bits-match-on-both-engines.cp	run	interp	pass	
-core-12/intrinsic-emits-its-snippet-inline.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
-core-12/intrinsic-in-a-user-library.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+core-12/intrinsic-emits-its-snippet-inline.cp	check	next	pass
+core-12/intrinsic-in-a-user-library.cp	check	next	pass
 core-12/intrinsic-in-user-module.cp	check	next	pass	
 core-12/intrinsic-in-user-module.cp	run	canonical	pass	
 core-12/intrinsic-in-user-module.cp	run	cpp	pass	
@@ -10339,7 +10339,7 @@ core-13/fresh-slot-reentry.cp	run	canonical	pass
 core-13/fresh-slot-reentry.cp	run	cpp	pass	
 core-13/fresh-slot-reentry.cp	run	engine	pass	
 core-13/fresh-slot-reentry.cp	run	interp	pass	
-core-13/generics-monomorphized.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+core-13/generics-monomorphized.cp	check	next	pass
 core-13/growable-buffers.cp	check	next	pass	
 core-13/growable-buffers.cp	run	canonical	pass	
 core-13/growable-buffers.cp	run	cpp	pass	
@@ -10395,7 +10395,7 @@ core-13/recursive-generator-break.cp	run	cpp	pass
 core-13/recursive-generator-break.cp	run	engine	pass	
 core-13/recursive-generator-break.cp	run	interp	pass	
 core-13/recursive-generator-no-std-function.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
-core-13/runtime-array-not-on-stack.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+core-13/runtime-array-not-on-stack.cp	check	next	pass
 core-13/struct-declaration-order.cp	check	next	pass	
 core-13/struct-declaration-order.cp	run	canonical	pass	
 core-13/struct-declaration-order.cp	run	cpp	pass	

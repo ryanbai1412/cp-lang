@@ -37,6 +37,11 @@ A case for std the frozen `cpl` lacks says `// engines: next`: the runner
 checks and runs it with the `cpl-dev` built beside it, on its interpreter
 (`--raw`) and its engine (`--engine`), which must print the same.
 
+A code generation case can use `// cpp: readable` with `// expect: ok`.
+Its `// has:` and `// lacks:` lines inspect the release emitter's readable
+C++ before judge minification. This lets the case inspect calls and storage
+without matching its own assertions in the judge file's source comment.
+
 A case for a rule only a tool can show names the tool in a header line
 `// tool: build -o -`: the runner copies the case to a scratch directory
 and runs `cpl build <copy> -o -` there, twice, and fails the case when

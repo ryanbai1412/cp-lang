@@ -1,7 +1,10 @@
 // expect: ok
 // rule: 06.3.5 13.3.3
-// tool: build -o -
-// lacks: "= ::prog::evens(xs)"
+// cpp: readable
+// has: "// evens"
+// has: "cpl_callback(l1)"
+// has: "(l0, [&](int64_t"
+// lacks: "// to_list"
 // A non-recursive generator in a `for` inlines; inside a loop it must not build a list per round (R13.3.3).
 fn evens(xs: List<Int>) -> yields Int:
     for x in xs:

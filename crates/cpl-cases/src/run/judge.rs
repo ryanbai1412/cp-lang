@@ -18,6 +18,7 @@ pub enum Ask {
     Run,
     Check,
     FormatCheck,
+    ReadableCpp,
 }
 
 /// `run`, `check` and `fmt --check` have harness queries. Every other
@@ -205,7 +206,16 @@ pub(super) fn request(text: &str) -> Result<(Expect, Ask, Option<&str>), Said> {
         return Err(check("refused", format!("before: {e}")));
     }
     let tool = header_values(text, "tool:").first().copied();
-    let ask = ask(tool).map_err(|e| check("refused", e))?;
+    let ask = match header_values(text, "cpp:").as_slice() {
+        [] => ask(tool).map_err(|e| check("refused", e))?,
+        ["readable"] if tool.is_none() && expect == Expect::Ok => Ask::ReadableCpp,
+        _ => {
+            return Err(check(
+                "bad-header",
+                "use `// cpp: readable` with `ok` and no tool".into(),
+            ))
+        }
+    };
     // Any rejection exits 1, so an `exit 1` case says which one it wants.
     let mut keys = text
         .lines()
@@ -428,11 +438,12 @@ pub fn judged(
     let forms = (ask == Ask::Run).then(|| Forms::new(path, &input, limit));
     let raw = match &forms {
         Some(forms) => forms.raw(),
+        None if ask == Ask::ReadableCpp => next(path, &["--release", "--cpp"], &input, limit),
         None if ask == Ask::FormatCheck => next(path, &["--fmt-check"], &input, limit),
         None => next(path, &["--check", "--json"], &input, limit),
     };
     let (raw, diags) = match ask {
-        Ask::FormatCheck => (raw, Vec::new()),
+        Ask::FormatCheck | Ask::ReadableCpp => (raw, Vec::new()),
         Ask::Run | Ask::Check => diagnosed(raw),
     };
     // Past the reference interpreter's depth cap (exit 5) no oracle run exists: the engine stands

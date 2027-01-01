@@ -1,10 +1,13 @@
 // expect: ok
 // rule: 03.2.7
-// tool: build -o -
-// has: "std::vector<cpl::OptInt> a"
+// cpp: readable
+// has: "bool f0; int64_t f1;"
+// has: "cpl_raw<S1>(cpl_storage_size(l1, INT64_C(16)"
 // lacks: "std::bitset"
 // lacks: "Bits<"
-domain V = read(1..=100)
+// lacks: "cpl_raw<bool>"
+let n = read<Int>()
+domain V = 0..n
 var a: [V]?Int = None
 let i = read<V>()
 a[i] = Some(3)

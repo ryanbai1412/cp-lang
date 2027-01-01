@@ -1,12 +1,10 @@
 // expect: ok
 // rule: 07.4.17
-// tool: build -o -
-// has: "cpl::ListView<ll> w;"
-// has: "cpl::ListView<ll> d;"
-// has: "cpl::StrView t;"
-// has: "w = cpl::list_slice(xs, 1, 4);"
-// has: "t = cpl::str_slice(s, 2, 5);"
-// lacks: "to_list(xs"
+// cpp: readable
+// has: "cpl_lent<S0>f0; int64_t f1; int64_t f2;"
+// has: "cpl_lent<S5>f0; int64_t f1; int64_t f2;"
+// has: "cpl_lent<S9>f0; int64_t f1; int64_t f2;"
+// lacks: "// to_list"
 // A slice of a List, a [D]T and a Str is a pointer view in C++: no copy of the source.
 domain V = 0..5
 let xs = [1, 2, 3, 4, 5]
