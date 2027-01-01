@@ -3634,10 +3634,10 @@ std-segtree/assign-add-overwrites-then-adds.cp	245	7	245
 std-segtree/closure-param-reads-all.cp	95	3	95
 std-segtree/commuting-action-skips-push-down.cp	202	4	202
 std-segtree/dual-add-point-read.cp	124	3	124
-std-segtree/dynamic-order-tree-kth-matches-brute.cp	155	3	155
-std-segtree/dynamic-order-tree-matches-brute.cp	187	4	187
-std-segtree/dynamic-order-tree-with-values-matches-brute.cp	162	3	162
-std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	132	3	132
+std-segtree/dynamic-order-tree-kth-matches-brute.cp	152	3	152
+std-segtree/dynamic-order-tree-matches-brute.cp	184	4	184
+std-segtree/dynamic-order-tree-with-values-matches-brute.cp	159	3	159
+std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	129	3	129
 std-segtree/lazy-add-replaces-range-fenwick.cp	133	3	133
 std-segtree/lazy-affine-and-add.cp	222	7	222
 std-segtree/lazy-reads-do-not-push.cp	212	6	212

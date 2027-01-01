@@ -179,7 +179,7 @@ impl Conditions<'_> {
         &self,
         dead: &mut [Stmt<CTy>],
         kept: &[Stmt<CTy>],
-        before: &Scalars,
+        before: &[Stmt<CTy>],
     ) -> Option<Vec<Proved>> {
         let Unreachable {
             checks,
@@ -187,7 +187,14 @@ impl Conditions<'_> {
         } = self.unreachable(dead)?;
         if !bindings.is_empty() {
             let local = local_uses(self.uses.len(), &[], dead);
-            bindings.retain(|&l| !before.defined(l) && local[l] != self.uses[l]);
+            bindings.retain(|&l| local[l] != self.uses[l]);
+            // A call can invalidate the value of a scalar without undoing
+            // its binding. Check the retained prefix, including folded arms.
+            bindings.retain(|&l| {
+                !before
+                    .iter()
+                    .any(|s| matches!(s, Stmt::Let(i, e) if *i == l && matches!(e.ty, CTy::Int | CTy::Bool)))
+            });
         }
         bindings.retain(|&l| !borrow::any_stmt(kept, &mut |s| binding(s) == Some(l)));
         bindings.is_empty().then_some(checks)
@@ -240,7 +247,7 @@ impl Conditions<'_> {
                     self.simplify(no);
                     if let Some(taken) = self.known(c, &scalars) {
                         let (kept, dead) = if taken { (yes, no) } else { (no, yes) };
-                        if let Some(checks) = self.discard_proofs(dead, kept, &scalars) {
+                        if let Some(checks) = self.discard_proofs(dead, kept, &out) {
                             self.proved.extend(checks);
                             if self.removable(c, out.last()) {
                                 out.pop();
@@ -299,15 +306,37 @@ fn parameters(fs: &mut [Func<CTy>], to: &[usize]) -> Vec<Vec<Parameter>> {
     parameters
 }
 
+fn fixed_inputs(
+    f: &Func<CTy>,
+    fields: &fields::Fields,
+    parameters: &[Parameter],
+) -> Vec<(Place, Scalar)> {
+    let mut fixed = fields.of(f);
+    for (&(l, mode), parameter) in f.params.iter().zip(parameters) {
+        if let Parameter::Fixed(value) = parameter {
+            if mode == Mode::Read
+                && matches!(f.locals[l], CTy::Bool | CTy::Int)
+                && !writes(&f.body, l)
+            {
+                fixed.push((Place::Local(l), *value));
+            }
+        }
+    }
+    fixed
+}
+
+fn constants(fs: &[Func<CTy>], stack: &Stack) -> Vec<Option<Known>> {
+    fs.iter()
+        .enumerate()
+        .map(|(i, f)| if stack.checked(i) { None } else { constant(f) })
+        .collect()
+}
+
 /// Simplify scalar code first so storage decisions see all callees in
 /// the same state, regardless of instance order.
 pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec<Func<CTy>> {
     let to = targets(fs, &|t| p.plain(t), |i| stack.checked(i));
-    let constants: Vec<_> = fs
-        .iter()
-        .enumerate()
-        .map(|(i, f)| if stack.checked(i) { None } else { constant(f) })
-        .collect();
+    let constants = constants(fs, stack);
     let globals = values::globals(fs, &fs[p.main].body, &p.consts, &constants);
     let mut out = fs.to_vec();
     let fields = fields::Fields::new(fs, &p.globals);
@@ -322,19 +351,21 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
             proved,
             faults: Vec::new(),
         };
+        let simplify = |i, f: &mut Func<CTy>, proved: &mut Vec<Proved>, fixed| {
+            Conditions {
+                func: i,
+                proved,
+                fixed,
+                uses: local_uses(f.locals.len(), &f.params, &mut f.body),
+                constants: &constants,
+                globals: &globals,
+                origins: &f.origins,
+            }
+            .function(&mut f.body, f.region.is_some());
+        };
         let mut proofs = Vec::with_capacity(fs.len());
         for (i, f) in out.iter_mut().enumerate() {
-            let mut fixed = fields.of(f);
-            for (&(l, mode), parameter) in f.params.iter().zip(&parameters[i]) {
-                if let Parameter::Fixed(value) = parameter {
-                    if mode == Mode::Read
-                        && matches!(f.locals[l], CTy::Bool | CTy::Int)
-                        && !writes(&f.body, l)
-                    {
-                        fixed.push((Place::Local(l), *value));
-                    }
-                }
-            }
+            let fixed = fixed_inputs(f, &fields, &parameters[i]);
             let mut runner = runner(i, Vec::new());
             runner.pass(true, "submission", f, |f, proved| {
                 visit_targets(&mut f.body, &mut |t| {
@@ -342,16 +373,22 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
                         *j = to[*j];
                     }
                 });
-                Conditions {
-                    func: i,
-                    proved,
-                    fixed,
-                    uses: local_uses(f.locals.len(), &f.params, &mut f.body),
-                    constants: &constants,
-                    globals: &globals,
-                    origins: &f.origins,
-                }
-                .function(&mut f.body, f.region.is_some());
+                simplify(i, f, proved, fixed);
+            });
+            assert!(runner.faults.is_empty(), "{:?}", runner.faults);
+            proofs.push(runner.proved);
+        }
+        // Removing a branch can remove the only constructor with a
+        // different flag. Recheck once, before inlining, and revisit
+        // only functions whose parameters acquired a new fact.
+        let refined = fields::Fields::new(&out, &p.globals);
+        for (i, (f, proof)) in out.iter_mut().zip(&mut proofs).enumerate() {
+            let mut fixed = refined.of(f);
+            let previous = fields.of(f);
+            fixed.retain(|fact| !previous.contains(fact));
+            let mut runner = runner(i, std::mem::take(proof));
+            runner.pass(!fixed.is_empty(), "refine_flags", f, |f, proved| {
+                simplify(i, f, proved, fixed);
             });
             runner.pass(true, "leaves", f, |f, _| leaves::inline(f, fs, stack, p));
             runner.pass(true, "copies", f, |f, _| {
@@ -360,7 +397,7 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
             runner.pass(true, "operands", f, |f, _| operands::simplify(f, fs));
             runner.pass(true, "unused", f, |f, _| operands::discard_unused(f));
             assert!(runner.faults.is_empty(), "{:?}", runner.faults);
-            proofs.push(runner.proved);
+            *proof = runner.proved;
         }
         // A removed check can leave scalar computations in a constructor.
         // Discover headers only after eliminating those dead computations.

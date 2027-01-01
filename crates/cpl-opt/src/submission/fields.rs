@@ -131,7 +131,9 @@ impl<'a> Fields<'a> {
             false
         });
         borrow::any_expr(&f.body, &mut |e| {
-            if let EK::AddrOf(p) | EK::Lent(p) = &e.kind {
+            // Lent copies the record header, sharing its buffers. Only a
+            // reference can write back to an inline flag in the original.
+            if let EK::AddrOf(p) = &e.kind {
                 self.escape(f, p);
             }
             if let EK::Call(target, args, _) = &e.kind {
@@ -248,6 +250,59 @@ mod tests {
         f.locals[0] = record(false).ty;
         f.params.push((0, Mode::Mut));
         f
+    }
+
+    #[test]
+    fn removing_a_constructor_can_fix_a_flag_even_in_a_lent_record() {
+        let mut caller = local(record(false));
+        caller.body.push(Stmt::Expr(Expr {
+            ty: CTy::Lent(Box::new(caller.locals[0].clone())),
+            ..e(EK::Lent(Place::Local(0)))
+        }));
+        caller.body.push(Stmt::If(
+            e(EK::Bool(false)),
+            vec![Stmt::Assign(Place::Local(0), record(true))],
+            vec![],
+        ));
+        let mut fs = [caller, reader()];
+        assert!(Fields::new(&fs, &[]).of(&fs[1]).is_empty());
+        fs[0].body.pop();
+        assert_eq!(
+            Fields::new(&fs, &[]).of(&fs[1]),
+            [(field(0), Scalar::Bool(false))]
+        );
+    }
+
+    #[test]
+    fn a_call_can_change_an_accumulator_without_undoing_its_binding() {
+        let acc = Place::Local(1);
+        let mut body = vec![
+            Stmt::Let(1, e(EK::Bool(false))),
+            Stmt::Expr(e(EK::Call(
+                Target::Inst(0),
+                vec![Arg::Lend(acc.clone())],
+                0,
+            ))),
+            Stmt::If(
+                e(EK::Copy(field(0))),
+                vec![Stmt::Assign(acc.clone(), e(EK::Bool(true)))],
+                vec![],
+            ),
+            Stmt::If(e(EK::Copy(acc)), vec![Stmt::Return(None)], vec![]),
+        ];
+        let mut expected = body.clone();
+        expected.remove(2);
+        Conditions {
+            func: 0,
+            proved: &mut vec![],
+            fixed: vec![(field(0), Scalar::Bool(false))],
+            uses: local_uses(2, &[(0, Mode::Read)], &mut body),
+            constants: &[None],
+            globals: &BTreeMap::new(),
+            origins: &[0],
+        }
+        .function(&mut body, false);
+        assert_eq!(body, expected);
     }
 
     #[test]

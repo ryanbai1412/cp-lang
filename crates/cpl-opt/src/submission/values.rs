@@ -85,10 +85,6 @@ pub(super) fn globals(
 pub(super) struct Scalars(BTreeMap<usize, Known>);
 
 impl Scalars {
-    pub(super) fn defined(&self, local: usize) -> bool {
-        self.0.contains_key(&local)
-    }
-
     pub(super) fn eval(&self, e: &Expr<CTy>, facts: &Conditions) -> Option<Scalar> {
         if !matches!(e.ty, CTy::Int | CTy::Bool) {
             return None;
