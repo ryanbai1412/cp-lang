@@ -138,8 +138,11 @@ impl<H: ShowPart<M>, T: ShowAll<M>, M> ShowAll<M> for Pack<H, T>:
         self.tail.write_all(mut out, sep, false, start, fmt)
 
 impl<A: ShowPart<M>, M> ShowAll<M> for Tuple1<A>:
-    fn write_all(self, mut out: Str, sep: ?Str, first: Bool, start: Int, fmt: Fmt) =
-        Pack(self._0, ()).write_all(mut out, sep, first, start, fmt)
+    fn write_all(self, mut out: Str, sep: ?Str, first: Bool, start: Int, fmt: Fmt):
+        // A lone argument uses sep inside the value. Only a pack's tail
+        // needs to handle a separator between arguments.
+        if first: self._0.write_part(mut out, sep, fmt)
+        else: Pack(self._0, ()).write_all(mut out, sep, false, start, fmt)
 
 impl<A: ShowPart<M>, B: ShowPart<M>, M> ShowAll<M> for Tuple2<A, B>:
     fn write_all(self, mut out: Str, sep: ?Str, first: Bool, start: Int, fmt: Fmt) =
