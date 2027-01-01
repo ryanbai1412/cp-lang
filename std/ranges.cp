@@ -7,7 +7,7 @@
 use std.ops.{By}
 use std.range.{RealRange}
 use std.raw.{check_key, check_range}
-use std.seq.{IndexGet, Keyed, Positional, Indexed, Seq, Sized, Slice}
+use std.seq.{Entry, IndexGet, Keyed, Positional, Indexed, Seq, Sized, Slice}
 use std.show.{Fmt}
 
 /// `lo..hi by step` as a value: `n` values from `lo`, `step` apart. It walks both ways, and its
@@ -20,6 +20,21 @@ pub struct Range<D: Domain>:
 
     @get pub fn len(self) -> Int:
         Int(count_of(self))
+
+    /// The number of values, in O(1). A predicate still needs a walk.
+    pub fn count(self) -> Int = self.len
+
+    /// The least value and its key, in O(1) in either direction.
+    pub fn min(self) -> ?Entry<D, D>:
+        if by == 0: return None
+        let x = D.nth(if by > 0: lo else: hi)
+        Some(Entry(key: x, val: x))
+
+    /// The greatest value and its key, in O(1) in either direction.
+    pub fn max(self) -> ?Entry<D, D>:
+        if by == 0: return None
+        let x = D.nth(if by > 0: hi else: lo)
+        Some(Entry(key: x, val: x))
 
     /// Whether the walk is a dense, ascending run of keys.
     ///
@@ -91,6 +106,12 @@ pub struct Range<D: Domain>:
         if k == 0: Range(lo, lo, 0)
         else:
             if I128(k) < count_of(self): Range(lo, lo + (k - 1) * by, by) else: Range(lo, hi, by)
+
+impl Range<Int>:
+    /// The sum in O(1), pairing opposite ends. The doubled sum fits I128:
+    /// even taking every positive Int gives at most Int.max * (Int.max + 1).
+    pub fn sum(self) -> Int:
+        Int(count_of(self) * (I128(self.lo) + I128(self.hi)) / I128(2))
 
 /// `lo..hi by step`; empty when `lo` is past `hi` (R04.4.29).
 @role(range_literal)

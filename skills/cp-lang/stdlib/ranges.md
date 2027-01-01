@@ -11,6 +11,9 @@ Import: `use std.ranges.{...}`.
 `lo..hi by step` as a value: `n` values from `lo`, `step` apart.
 
 - `@get fn len(self) -> Int`
+- `fn count(self) -> Int` — The number of values, in O(1).
+- `fn min(self) -> ?Entry<D, D>` — The least value and its key, in O(1) in either direction.
+- `fn max(self) -> ?Entry<D, D>` — The greatest value and its key, in O(1) in either direction.
 - `@get fn contiguous(self) -> Bool` — \(O(1)\); Whether the walk is a dense, ascending run of keys.
 - `@get fn start(self) -> Cut<D>` — The cut before its first value, of a range walked forwards by one (R04.3.1).
 - `@get fn end(self) -> Cut<D>` — The cut after its last value, of a range walked forwards by one (R04.3.1).

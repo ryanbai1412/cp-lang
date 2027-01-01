@@ -47,6 +47,16 @@ for k in 0..n:
         v += st
     let r = lo..hi by st
     if List(r) != want or r.len != want.len: bad = "range"
+    for q in [r, r.rev]:
+        if q.count() != want.len or q.sum() != want.sum(): bad = "fold"
+        if q.is_empty:
+            if q.min() != None or q.max() != None: bad = "empty"
+        else:
+            if q.min()!.key != want[0] or q.max()!.key != want[want.len - 1]: bad = "extrema"
+        if q.count(x => x < 0) != want.count(x => x < 0): bad = "predicate"
+        if count(x < 0 for x in q) != want.count(x => x < 0): bad = "free predicate"
+        if q.sum(of: x => x * x) != want.sum(of: x => x * x): bad = "projection"
+        if not q.is_empty and q.min(by: x => -x)!.val != q.max()!.val: bad = "by"
     let a = rng.int(0, 20)
     let b = rng.int(a, 20)
     if List(xs[a..b]) != run(a, b, i => xs[i]): bad = "slice"
