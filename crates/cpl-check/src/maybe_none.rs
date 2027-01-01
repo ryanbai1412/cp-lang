@@ -69,10 +69,33 @@ impl Infer<'_> {
         if let Some((there, how)) = self.maybe_none(unmet.0, unmet.1, &span, why, &mut msg) {
             (at, help) = (there, how);
             stated = stated.filter(|_| !self.hole(why));
+        } else if unmet.0 == &Ty::Bool
+            && self.rows.role_trait(Role::DeriveFields) == Some(unmet.1.tr)
+        {
+            help = self.bool_output_help(why).or(help);
         } else if help.is_none() {
             help = self.range_add_help(unmet.0, unmet.1, stated.is_some());
         }
         self.say_stated(at, msg, help, stated)
+    }
+
+    /// The output call chooses how to show the answer (R10.3.3).
+    fn bool_output_help(&self, why: Origin) -> Option<String> {
+        let Origin::Stated(f, _) = why else {
+            return None;
+        };
+        let example = if self.hole(why) {
+            "{yes(b)}"
+        } else if self.rows.role_fn(Role::Print) == Some(f) {
+            "print(yes(b))"
+        } else if self.rows.role_fn(Role::Write) == Some(f) {
+            "write(yes(b))"
+        } else {
+            return None;
+        };
+        Some(format!(
+            "for a Boolean `b`, use `{example}` to output the answer word"
+        ))
     }
 
     /// Whether `why` is a string's hole, filled through the `@role(interpolation)` fn.

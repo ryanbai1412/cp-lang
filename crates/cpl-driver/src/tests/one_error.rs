@@ -754,3 +754,19 @@ fn exporting_a_domain_does_not_retag_an_unrelated_array() {
     assert_eq!(ds.len(), 1, "{ds:#?}");
     assert!(ds[0].to_string().contains('J'), "{}", ds[0]);
 }
+
+#[test]
+fn boolean_output_names_the_answer_words_for_the_call() {
+    for (call, expected) in [
+        ("print(b)", "print(yes(b))"),
+        ("write(b)", "write(yes(b))"),
+        (r#"print("{b}")"#, "{yes(b)}"),
+    ] {
+        let src = format!("let b = 1 < 2\n{call}\n");
+        let ds = diags(&src);
+        assert_eq!(ds.len(), 1);
+        assert!(ds[0].to_string().contains(expected), "{}", ds[0]);
+        let fixed = format!("let b = 1 < 2\n{}\n", call.replace('b', "yes(b)"));
+        compile(&fixed, &Roots::std(), false, None, Checks::CHECKED).expect("suggestion compiles");
+    }
+}
