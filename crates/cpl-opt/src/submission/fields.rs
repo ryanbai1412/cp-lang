@@ -73,6 +73,19 @@ impl<'a> Fields<'a> {
                 return;
             }
         }
+        // A constructor can rebuild a record field by field. Copying each
+        // field from the same position in this type preserves every fact
+        // common to its slots, even when the fields come from different slots.
+        if let EK::MakeStruct(parts) = &e.kind {
+            if &e.ty == ty
+                && parts.iter().enumerate().all(|(i, part)| {
+                    matches!(&part.kind, EK::Copy(Place::Field(base, j))
+                    if i == *j && self.slot(f, base) == Some(ty))
+                })
+            {
+                return;
+            }
+        }
         // Every return from an ordinary function participates above.
         if let EK::Call(Target::Inst(i), ..) = e.kind {
             let g = &fs[i];
@@ -235,6 +248,26 @@ mod tests {
         f.locals[0] = record(false).ty;
         f.params.push((0, Mode::Mut));
         f
+    }
+
+    #[test]
+    fn rebuilding_a_record_preserves_only_in_order_copies_from_the_same_type() {
+        let repack = |first, second| {
+            let mut f = local(record(false));
+            f.body.push(Stmt::Return(Some(Expr {
+                kind: EK::MakeStruct(vec![e(EK::Copy(first)), e(EK::Copy(second))]),
+                ..record(false)
+            })));
+            f.ret = f.locals[0].clone();
+            Fields::new(&[f, reader()], &[]).of(&reader())
+        };
+        assert_eq!(
+            repack(field(0), field(1)),
+            [(field(0), Scalar::Bool(false))]
+        );
+        assert!(repack(field(1), field(0)).is_empty());
+        let nested = Place::Field(Box::new(field(0)), 0);
+        assert!(repack(nested, field(1)).is_empty());
     }
 
     #[test]

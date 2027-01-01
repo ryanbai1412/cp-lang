@@ -144,7 +144,7 @@ pub(super) fn discard_unused(f: &mut Func<CTy>) {
     });
 }
 
-fn read(e: &Expr<CTy>, depth: usize) -> bool {
+pub(super) fn read(e: &Expr<CTy>, depth: usize) -> bool {
     if depth == 0 || !scalar(&e.ty) || e.ty == CTy::F64 {
         return false;
     }

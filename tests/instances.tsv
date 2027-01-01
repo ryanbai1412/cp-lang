@@ -886,7 +886,7 @@ core-05/lent-optional-unwrap-ends-at-last-use.cp	40	2	40
 core-05/lent-storage-declared-before-its-source.cp	73	2	73
 core-05/lent-through-a-recursive-pair-other-order.cp	54	2	54
 core-05/lent-through-a-recursive-pair.cp	54	2	54
-core-05/lent-var-reassigned-from-itself.cp	60	2	60
+core-05/lent-var-reassigned-from-itself.cp	59	2	59
 core-05/lent-walk-item-of-a-bound-moves-nothing.cp	52	4	52
 core-05/lent-walk-item-used-twice-moves-nothing.cp	51	4	51
 core-05/let-binds-once.cp	31	2	31
@@ -1257,7 +1257,7 @@ core-07/range-sum-closed-form-exact-near-limit.cp	34	2	34
 core-07/range-sum-closed-form-traps-on-overflow.cp	53	1	53
 core-07/range-sum-is-ranges-own.cp	35	2	35
 core-07/record-literal-compared-takes-other-side-type.cp	42	2	42
-core-07/reducer-over-yields-getter-with-capture.cp	50	3	50
+core-07/reducer-over-yields-getter-with-capture.cp	49	3	49
 core-07/rev-and-filter-keys-walk.cp	66	4	66
 core-07/rev-drop-in-walk-order.cp	76	2	76
 core-07/rev-drop-last-in-walk-order.cp	76	2	76
@@ -3139,7 +3139,7 @@ std-heap/minmaxheap-stress.cp	80	2	80
 std-heap/minmaxheap-take-1.cp	54	2	54
 std-heap/push-all-takes-any-seq.cp	149	6	149
 std-heap/settle-matches-brute.cp	167	6	167
-std-interval/assign-point-returns-old.cp	102	3	102
+std-interval/assign-point-returns-old.cp	100	3	100
 std-interval/interval-bodies.cp	228	14	228
 std-interval/interval-map-new-single-run.cp	61	3	61
 std-interval/sparse-interval-map-matches-array.cp	201	12	201
@@ -3276,7 +3276,7 @@ std-matrix/max-plus-past-the-bound-traps-as-the-loop.cp	128	7	128
 std-matrix/max-plus-product-entries-change-after-a-product.cp	141	7	141
 std-matrix/max-plus-products-match-the-loop.cp	164	7	164
 std-matrix/min-plus-at-the-entry-bound.cp	133	7	133
-std-matrix/min-plus-gaps-fold-in-a-segtree.cp	222	7	222
+std-matrix/min-plus-gaps-fold-in-a-segtree.cp	215	7	215
 std-matrix/min-plus-over-reaches-pow-and-filled.cp	145	7	145
 std-matrix/min-plus-products-match-the-loop.cp	141	7	141
 std-matrix/mul-vec-wrong-length-traps.cp	57	3	57
@@ -4115,7 +4115,7 @@ std-tree/rooted-orient-gives-back-edges-ancestor-first.cp	205	11	205
 std-tree/rooted-orient-unrelated-traps.cp	119	9	119
 std-tree/rooted-over-a-local-domain.cp	109	8	109
 std-tree/rooted-path-diameter-and-centroid.cp	123	9	123
-std-tree/rooted-reorder-single.cp	128	9	128
+std-tree/rooted-reorder-single.cp	122	9	122
 std-tree/rooted-single-above-is-none.cp	143	10	143
 std-tree/rooted-single-below-is-empty.cp	118	9	118
 std-tree/rooted-single-chain-is-root.cp	119	9	119

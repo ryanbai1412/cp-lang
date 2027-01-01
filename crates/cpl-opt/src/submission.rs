@@ -7,6 +7,7 @@ use cpl_ir::run::Stack;
 use std::collections::BTreeMap;
 
 mod fields;
+mod leaves;
 mod operands;
 mod storage;
 mod values;
@@ -330,6 +331,7 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
             runner.pass(!f.drops.is_empty(), "storage", f, |f, _| {
                 storage::simplify(f)
             });
+            runner.pass(true, "leaves", f, |f, _| leaves::inline(f, fs, stack, p));
             runner.pass(true, "operands", f, |f, _| operands::simplify(f, fs));
             runner.pass(true, "unused", f, |f, _| operands::discard_unused(f));
             assert!(runner.faults.is_empty(), "{:?}", runner.faults);
