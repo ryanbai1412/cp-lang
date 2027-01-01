@@ -19000,6 +19000,11 @@ std-search/dinkelbach-2.cp	run	canonical	pass
 std-search/dinkelbach-2.cp	run	cpp	pass	
 std-search/dinkelbach-2.cp	run	engine	pass	
 std-search/dinkelbach-2.cp	run	interp	pass	
+std-search/endpoint-calls.cp	check	next	pass	
+std-search/endpoint-calls.cp	run	canonical	pass	
+std-search/endpoint-calls.cp	run	cpp	pass	
+std-search/endpoint-calls.cp	run	engine	pass	
+std-search/endpoint-calls.cp	run	interp	pass	
 std-search/first-last-true-monotone-shapes.cp	check	next	pass	
 std-search/first-last-true-monotone-shapes.cp	run	canonical	pass	
 std-search/first-last-true-monotone-shapes.cp	run	cpp	pass	

@@ -3588,8 +3588,9 @@ std-range/u64-range-runs-to-its-greatest-value.cp	88	8	88
 std-search/bsearch-found-follows-the-range-type.cp	117	6	117
 std-search/dinkelbach-1.cp	32	1	32
 std-search/dinkelbach-2.cp	32	1	32
+std-search/endpoint-calls.cp	71	4	71
 std-search/first-last-true-monotone-shapes.cp	53	3	53
-std-search/first-true-call-count.cp	46	2	46
+std-search/first-true-call-count.cp	43	2	43
 std-search/parallel_bsearch-1.cp	54	3	54
 std-search/parallel_bsearch-2.cp	53	3	53
 std-search/real-bsearch-1.cp	35	2	35
@@ -3668,11 +3669,11 @@ std-seq/argmax-ties-and-empty.cp	50	3	50
 std-seq/argmin-over-a-domain.cp	58	3	58
 std-seq/array-inverse-missing-image-traps.cp	77	4	77
 std-seq/array-inverse-of-offset-and-enum-domains.cp	179	9	179
-std-seq/bsearch-cut-and-int-range-ends.cp	71	3	71
-std-seq/bsearch-last-wrong-way-traps.cp	47	1	47
-std-seq/bsearch-never-and-always.cp	73	4	73
-std-seq/bsearch-true-then-false-traps.cp	60	2	60
-std-seq/bsearch-wrong-way-on-a-domain-traps.cp	64	2	64
+std-seq/bsearch-cut-and-int-range-ends.cp	67	3	67
+std-seq/bsearch-last-wrong-way-traps.cp	43	1	43
+std-seq/bsearch-never-and-always.cp	69	4	69
+std-seq/bsearch-true-then-false-traps.cp	56	2	56
+std-seq/bsearch-wrong-way-on-a-domain-traps.cp	60	2	60
 std-seq/buckets-of-a-mapped-view.cp	84	6	84
 std-seq/chain-1.cp	44	2	44
 std-seq/chain-head-runs-once.cp	82	2	82
@@ -3919,7 +3920,7 @@ std-seq/windows-k-at-and-past-len.cp	64	3	64
 std-seq/windows-longer-than-list.cp	57	2	57
 std-seq/windows-of-empty.cp	58	3	58
 std-seq/windows-view-lends-its-source.cp	47	2	47
-std-seq/wrong-way-check-allows-constant-predicates.cp	106	7	106
+std-seq/wrong-way-check-allows-constant-predicates.cp	100	7	100
 std-seq/yields-method-and-argmin-take-their-types.cp	74	3	74
 std-seq/zip-exact-mixed-element-types.cp	47	2	47
 std-seq/zip-map-temporaries-with-lent-parts-are-released.cp	48	2	48

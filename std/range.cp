@@ -100,11 +100,8 @@ pub fn clip<D>(self: Range<D>, other: Range<D>) -> Range<D>:
 /// ties: `(0..5).first_true(x => x >= 2) == Some(2)`
 @was(bsearch_first)
 pub fn first_true<D>(self: Range<D>, ok: D -> Bool) -> ?D:
-    let lo = flip_at(
-        self.len,
-        m => ok(self.nth(m)),
-        "`ok` is true at the start and false at the end, but this search wants false then true; for true then false use `last_true`",
-    )
+    let (lo, valid) = flip_at(self.len, m => ok(self.nth(m)))
+    assert valid, "`ok` is true at the start and false at the end, but this search wants false then true; for true then false use `last_true`"
     if lo < self.len: Some(self.nth(lo)) else: None
 
 /// The last element where `ok`, true then false along `r`, holds; `None` when it never does. A
@@ -121,17 +118,15 @@ pub fn first_true<D>(self: Range<D>, ok: D -> Bool) -> ?D:
 /// ties: `(0..5).last_true(x => x <= 2) == Some(2)`
 @was(bsearch_last)
 pub fn last_true<D>(self: Range<D>, ok: D -> Bool) -> ?D:
-    let lo = flip_at(
-        self.len,
-        m => not (ok(self.nth(m))),
-        "`ok` is false at the start and true at the end, but `last_true` wants true then false; for false then true use `first_true`",
-    )
+    let (lo, valid) = flip_at(self.len, m => not (ok(self.nth(m))))
+    assert valid, "`ok` is false at the start and true at the end, but `last_true` wants true then false; for false then true use `first_true`"
     if lo > 0: Some(self.nth(lo - 1)) else: None
 
 // The first offset in `0..n` where `ok` holds, for `ok` false then true. A wrong-way `ok` (true
 // at offset 0, false at `n - 1`) always lands on 0 or `n`, so checking the other end there
 // catches every one; the check's call of `ok` happens in every build (R09.2.3).
-fn flip_at(n: Int, ok: Int -> Bool, wrong_way: Str) -> Int:
+// Return the direction check with the cut so only a failed assertion needs its message.
+fn flip_at(n: Int, ok: Int -> Bool) -> (Int, Bool):
     var lo = 0
     var hi = n
     // The one loop behind `first_true` and its kin; `0 <= lo <= m < hi <= n` keeps it in range.
@@ -140,13 +135,9 @@ fn flip_at(n: Int, ok: Int -> Bool, wrong_way: Str) -> Int:
             let m = lo + (hi - lo) / 2
             if ok(m): hi = m
             else: lo = m + 1
-    if n > 1 and lo == 0:
-        let at_end = ok(n - 1)
-        assert at_end, wrong_way
-    elif n > 1 and lo == n:
-        let at_start = ok(0)
-        assert not at_start, wrong_way
-    lo
+    if n > 1 and lo == 0: return (lo, ok(n - 1))
+    if n > 1 and lo == n: return (lo, not ok(0))
+    (lo, true)
 
 /// Where `ok` flips along `self`: false then true by default, true then false with `last: true`.
 /// A monotone `ok` has one flip, and the result is its cut: `r.l` when `ok` always holds and
@@ -163,9 +154,11 @@ fn flip_at(n: Int, ok: Int -> Bool, wrong_way: Str) -> Int:
 /// example: `domain V = 0..10; (V.first!..=V.last!).bsearch(v => v.ord >= 4).r!.ord == 4`
 pub fn bsearch<D>(self: Range<D>, ok: D -> Bool, last: Bool = false) -> Cut<D>:
     let n = self.len
-    let wrong_way = if last: "`ok` is false at the start and true at the end, but `last: true` wants true then false; drop `last: true` for false then true"
-        else: "`ok` is true at the start and false at the end, but `bsearch` wants false then true; pass `last: true` for true then false"
-    let lo = flip_at(n, m => ok(self.nth(m)) != last, wrong_way)
+    let (lo, valid) = flip_at(n, m => ok(self.nth(m)) != last)
+    if last:
+        assert valid, "`ok` is false at the start and true at the end, but `last: true` wants true then false; drop `last: true` for false then true"
+    else:
+        assert valid, "`ok` is true at the start and false at the end, but `bsearch` wants false then true; pass `last: true` for true then false"
     if lo < n: (self.nth(lo)..self.nth(lo)).l else: self.r
 
 /// The elements at distances `r` after `self`, clipped to its domain and possibly empty. One

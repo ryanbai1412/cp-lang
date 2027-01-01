@@ -165,6 +165,17 @@ fn superset_sos_storage_grows_with_the_table() {
 }
 
 #[test]
+fn successful_searches_only_allocate_for_io() {
+    let bin = build("spec/conformance/std-search/endpoint-calls.cp");
+    for n in [256, 512, 1024] {
+        let expected = format!("{} {}", 10 * n, 3 * n);
+        let (allocated, copied) = work(&bin, &format!("{n}\n"), &expected);
+        assert_eq!(copied, 0, "n={n}");
+        assert!(allocated <= 128, "n={n}: allocated {allocated}");
+    }
+}
+
+#[test]
 fn forwarded_predicates_borrow_the_captured_list() {
     let bin = build("spec/conformance/core-05/closure-lends-captured-list.cp");
     for n in [256, 512, 1024] {
