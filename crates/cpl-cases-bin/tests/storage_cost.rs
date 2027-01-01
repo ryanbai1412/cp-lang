@@ -91,6 +91,16 @@ fn matrix_membership_only_copies_the_initial_bitset() {
 }
 
 #[test]
+fn indexed_intersections_copy_only_the_initializer() {
+    let bin = build("spec/conformance/std-bitset/indexed-intersection.cp");
+    for n in [63usize, 64, 65, 256, 512, 1024] {
+        let expected = n * (n + 1) / 2;
+        let (_, copied) = work(&bin, &format!("{n}\n"), &expected.to_string());
+        assert!(copied <= n.div_ceil(64) * 8, "n={n}: copied {copied}");
+    }
+}
+
+#[test]
 fn computed_keys_never_copy_the_row() {
     let bin = build("bench/zero-cost/computed_index/abstract.cp");
     for n in [256, 512, 1024] {

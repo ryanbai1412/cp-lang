@@ -3,6 +3,43 @@
 //! including any intermediate slots used to stage the receiver.
 use super::*;
 
+struct Types<'a> {
+    plain: &'a dyn Fn(&CTy) -> bool,
+    parts: &'a dyn Fn(&CTy) -> Vec<CTy>,
+}
+
+impl Types<'_> {
+    // A direct call returns owned buffers by value. A result containing
+    // an address could instead keep a view of the argument alive. Stop
+    // at raw storage so recursive types cannot cause an unbounded walk.
+    fn independent(&self, ty: &CTy) -> bool {
+        if !matches!(ty, CTy::Struct(..)) {
+            return self.independent_leaf(ty);
+        }
+        cpl_ty::walk::fold(
+            ty,
+            false,
+            |_| (0, 0),
+            |_, _| false,
+            |t, visit| {
+                if matches!(t, CTy::Struct(..)) {
+                    (self.parts)(t).iter().all(visit)
+                } else {
+                    self.independent_leaf(t)
+                }
+            },
+        )
+    }
+
+    fn independent_leaf(&self, ty: &CTy) -> bool {
+        if let CTy::Raw(cell) = ty {
+            (self.plain)(cell)
+        } else {
+            (self.plain)(ty)
+        }
+    }
+}
+
 /// A lending call with one possible source. The owner may change on
 /// the next loop turn, but must have no outstanding address or loan.
 fn source<'a>(
@@ -76,12 +113,15 @@ fn immediate_read(stmt: &mut Stmt<CTy>, slot: usize, readers: &[bool]) -> bool {
         )
 }
 
-pub(super) fn borrow(
-    f: &mut Func<CTy>,
-    readers: &[bool],
-    globals: &[GlobalRow],
-    plain: &dyn Fn(&CTy) -> bool,
-) {
+pub(super) fn simplify(f: &mut Func<CTy>, readers: &[bool], p: &Program) {
+    let types = Types {
+        plain: &|t| p.plain(t),
+        parts: &|t| p.parts(t),
+    };
+    borrow(f, readers, &p.global_rows, &types);
+}
+
+fn borrow(f: &mut Func<CTy>, readers: &[bool], globals: &[GlobalRow], types: &Types<'_>) {
     if !f.locals.iter().any(|t| matches!(t, CTy::Lent(_))) {
         return;
     }
@@ -106,7 +146,7 @@ pub(super) fn borrow(
         while let Some((stmt, rest)) = tail.split_first_mut() {
             tail = rest;
             if let Some((slot, EK::Copy(Place::Through(_)))) = binding(stmt) {
-                if !plain(&f.locals[slot])
+                if !(types.plain)(&f.locals[slot])
                     && uses[slot] == 2
                     && tail
                         .first_mut()
@@ -119,11 +159,11 @@ pub(super) fn borrow(
             let Stmt::Let(pointer, call) = stmt else {
                 continue;
             };
-            let Some(owner) = source(call, &available, globals, plain) else {
+            let Some(owner) = source(call, &available, globals, types.plain) else {
                 continue;
             };
             if uses[*pointer] == 2 {
-                forward(*pointer, owner, tail, &uses, &f.locals, plain, &mut lent);
+                forward(*pointer, owner, tail, &uses, &f.locals, types, &mut lent);
             }
         }
     });
@@ -137,7 +177,7 @@ fn binding(s: &Stmt<CTy>) -> Option<(usize, &EK<CTy>)> {
     None
 }
 
-/// Accept a single dereference followed by immediate moves. Commit the
+/// Accept a single dereference followed by single-use moves. Commit the
 /// chain together: a move out of any borrowed slot would steal the buffer.
 fn forward(
     pointer: usize,
@@ -145,41 +185,65 @@ fn forward(
     tail: &mut [Stmt<CTy>],
     uses: &[usize],
     locals: &[CTy],
-    plain: &dyn Fn(&CTy) -> bool,
+    types: &Types<'_>,
     lent: &mut BTreeSet<usize>,
 ) {
     let mut slot = pointer;
-    let mut end = 0;
-    for stmt in tail.iter() {
-        if let Stmt::Drop(Place::Local(l)) = stmt {
-            if Some(*l) == owner.local() {
-                break;
+    let mut moves = Vec::new();
+    let mut seen = 1;
+    for (i, stmt) in tail.iter().enumerate() {
+        let one = std::slice::from_ref(stmt);
+        if owner
+            .local()
+            .is_some_and(|l| borrow::written(one, l, owner))
+        {
+            return;
+        }
+        if slot == pointer {
+            if matches!(stmt, Stmt::Drop(Place::Local(_))) {
+                continue;
             }
-        } else if let Some((next, value)) = binding(stmt) {
-            let handoff = if slot == pointer {
-                matches!(value, EK::Copy(Place::Through(p)) if **p == Place::Local(pointer))
-            } else {
-                uses[slot] == 2 && *value == EK::Move(Place::Local(slot))
+            let Some((next, EK::Copy(Place::Through(p)))) = binding(stmt) else {
+                return;
             };
-            if !handoff || Some(next) == owner.local() {
-                break;
+            if **p != Place::Local(pointer) {
+                return;
             }
             slot = next;
-        } else {
-            break;
+            continue;
         }
-        end += 1;
-    }
-    if slot == pointer || !reads_finish(&tail[end..], slot, owner, uses, locals, plain) {
-        return;
-    }
-    lent.insert(slot);
-    for stmt in &mut tail[..end] {
-        if let Stmt::Let(_, e) | Stmt::Assign(_, e) = stmt {
-            if let EK::Move(Place::Local(source)) = e.kind {
-                e.kind = EK::Copy(Place::Local(source));
-                lent.insert(source);
+        // Evaluation of another argument can separate two staging moves.
+        // Only the move that consumes this binding belongs to the loan.
+        if let Some((next, EK::Move(Place::Local(source)))) = binding(stmt) {
+            if *source == slot && uses[slot] == 2 {
+                moves.push((i, slot));
+                slot = next;
+                continue;
             }
+        }
+        seen += storage::walk_views(stmt, slot, locals, types.plain);
+        borrow::any_expr(one, &mut |e| {
+            if let EK::Call(Target::Inst(_), args, _) = &e.kind {
+                for arg in args {
+                    if matches!(arg, Arg::View(Place::Local(l)) if *l == slot)
+                        && types.independent(&e.ty)
+                    {
+                        seen += 1;
+                    }
+                }
+            }
+            false
+        });
+        seen += header_reads(stmt, &tail[i + 1..], slot, owner, uses, types.plain);
+        if seen == uses[slot] {
+            lent.insert(slot);
+            for (index, source) in moves {
+                if let Stmt::Let(_, e) | Stmt::Assign(_, e) = &mut tail[index] {
+                    e.kind = EK::Copy(Place::Local(source));
+                    lent.insert(source);
+                }
+            }
+            return;
         }
     }
 }
@@ -214,50 +278,15 @@ fn header_reads(
     0
 }
 
-/// Every mention except the definition must be accounted for before the
-/// first possible write. Count nested reads only when the whole statement
-/// preserves the owner, so branches and loop backedges are safe.
-fn reads_finish(
-    tail: &[Stmt<CTy>],
-    slot: usize,
-    owner: &Place,
-    uses: &[usize],
-    locals: &[CTy],
-    plain: &dyn Fn(&CTy) -> bool,
-) -> bool {
-    let mut seen = 1;
-    for (i, stmt) in tail.iter().enumerate() {
-        let one = std::slice::from_ref(stmt);
-        if owner
-            .local()
-            .is_some_and(|l| borrow::written(one, l, owner))
-        {
-            return false;
-        }
-        seen += storage::walk_views(stmt, slot, locals, plain);
-        borrow::any_expr(one, &mut |e| {
-            if let EK::Call(Target::Inst(_), args, _) = &e.kind {
-                for arg in args {
-                    if matches!(arg, Arg::View(Place::Local(l)) if *l == slot) && plain(&e.ty) {
-                        seen += 1;
-                    }
-                }
-            }
-            false
-        });
-        seen += header_reads(stmt, &tail[i + 1..], slot, owner, uses, plain);
-        if seen == uses[slot] {
-            return true;
-        }
-    }
-    false
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::tests::{e, func};
 
+    const TYPES: Types<'static> = Types {
+        plain: &scalar,
+        parts: &|_| unreachable!(),
+    };
     const NO_READERS: &[bool] = &[false; 4];
 
     fn staged_row() -> Func<CTy> {
@@ -353,22 +382,22 @@ mod tests {
                 &mut callback,
                 NO_READERS,
                 std::slice::from_ref(&global),
-                &scalar,
+                &TYPES,
             );
             assert_eq!(callback.is_lent(2), fixed);
         }
         let mut delayed = f.clone();
         delayed.body.insert(3, mutate(0));
-        borrow(&mut delayed, &readers, &[], &scalar);
+        borrow(&mut delayed, &readers, &[], &TYPES);
         assert!(!delayed.is_lent(2));
         let mut sibling = f.clone();
         sibling.body[3] = read(vec![
             row,
             Arg::Value(e(EK::Call(Target::Inst(3), vec![], 0))),
         ]);
-        borrow(&mut sibling, &readers, &[], &scalar);
+        borrow(&mut sibling, &readers, &[], &TYPES);
         assert!(!sibling.is_lent(2));
-        borrow(&mut f, &readers, &[], &scalar);
+        borrow(&mut f, &readers, &[], &TYPES);
         assert!(f.is_lent(2));
     }
 
@@ -381,9 +410,9 @@ mod tests {
         let mut interrupted = f.clone();
         interrupted.body.insert(4, mutate(0));
         f.body.push(mutate(0));
-        borrow(&mut f, NO_READERS, &[], &scalar);
+        borrow(&mut f, NO_READERS, &[], &TYPES);
         assert!(f.is_lent(2) && f.is_lent(3));
-        borrow(&mut interrupted, NO_READERS, &[], &scalar);
+        borrow(&mut interrupted, NO_READERS, &[], &TYPES);
         assert_eq!(interrupted.drops, [2, 3]);
     }
 
@@ -391,7 +420,7 @@ mod tests {
     fn a_snapshot_requires_a_stable_owner_and_read_only_destination() {
         let f = staged_row();
         let mut borrowed = f.clone();
-        borrow(&mut borrowed, NO_READERS, &[], &scalar);
+        borrow(&mut borrowed, NO_READERS, &[], &TYPES);
         assert_eq!(borrowed.drops, [0]);
         assert!(borrowed.is_lent(2) && borrowed.is_lent(3));
         assert_eq!(borrowed.body.len(), 5);
@@ -408,9 +437,60 @@ mod tests {
                 let mut candidate = f.clone();
                 candidate.body.insert(5, hazard);
                 let before = candidate.clone();
-                borrow(&mut candidate, NO_READERS, &[], &scalar);
+                borrow(&mut candidate, NO_READERS, &[], &TYPES);
                 assert_eq!(candidate, before);
             }
+        }
+    }
+
+    #[test]
+    fn sibling_evaluation_must_preserve_the_owner_and_its_own_moves() {
+        let mut f = staged_row();
+        let row = f.locals[3].clone();
+        f.locals.extend([row.clone(), row.clone()]);
+        f.drops.extend([4, 5]);
+        f.body.insert(
+            3,
+            Stmt::Let(
+                5,
+                Expr {
+                    ty: row,
+                    ..e(EK::Move(Place::Local(4)))
+                },
+            ),
+        );
+        let mut interrupted = f.clone();
+        interrupted.body.insert(4, mutate(0));
+        let original = interrupted.clone();
+        borrow(&mut interrupted, NO_READERS, &[], &TYPES);
+        assert_eq!(interrupted, original);
+
+        let sibling = f.body[3].clone();
+        borrow(&mut f, NO_READERS, &[], &TYPES);
+        assert_eq!(f.drops, [0, 4, 5]);
+        assert_eq!(f.body[3], sibling);
+    }
+
+    #[test]
+    fn a_record_with_storage_can_also_carry_a_loan() {
+        let record = CTy::Struct(
+            cpl_ty::ty::StructId(cpl_base::ids::ItemNo(1)),
+            Default::default(),
+            vec![],
+        );
+        let row = CTy::Raw(Box::new(CTy::Int));
+        for (field, independent) in [(CTy::Int, true), (CTy::Lent(Box::new(row.clone())), false)] {
+            let types = Types {
+                plain: &scalar,
+                parts: &|_| vec![row.clone(), field.clone()],
+            };
+            let mut f = staged_row();
+            let Some(Stmt::Expr(call)) = f.body.last_mut() else {
+                unreachable!()
+            };
+            call.ty = record.clone();
+            borrow(&mut f, NO_READERS, &[], &types);
+            assert_eq!(f.is_lent(3), independent);
         }
     }
 
@@ -423,9 +503,9 @@ mod tests {
         split
             .body
             .push(Stmt::If(e(EK::Bool(true)), vec![read], vec![]));
-        borrow(&mut split, NO_READERS, &[], &scalar);
+        borrow(&mut split, NO_READERS, &[], &TYPES);
         assert_eq!(split.drops, [0, 2, 3]);
-        borrow(&mut f, NO_READERS, &[], &scalar);
+        borrow(&mut f, NO_READERS, &[], &TYPES);
         assert_eq!(f.drops, [0]);
     }
 
@@ -445,7 +525,7 @@ mod tests {
                 body_site: 0,
             };
             f.body.push(mutate(0));
-            borrow(&mut f, NO_READERS, &[], &scalar);
+            borrow(&mut f, NO_READERS, &[], &TYPES);
             f.drops
         };
         assert_eq!(walk(vec![], false, CTy::Int), [0]);
@@ -472,9 +552,9 @@ mod tests {
         ));
         let mut split = f.clone();
         split.body.insert(split.body.len() - 1, mutate(0));
-        borrow(&mut split, NO_READERS, &[], &scalar);
+        borrow(&mut split, NO_READERS, &[], &TYPES);
         assert_eq!(split.drops, [0, 2, 3]);
-        borrow(&mut f, NO_READERS, &[], &scalar);
+        borrow(&mut f, NO_READERS, &[], &TYPES);
         assert_eq!(f.drops, [0]);
     }
 }
