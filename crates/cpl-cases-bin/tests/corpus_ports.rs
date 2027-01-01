@@ -82,7 +82,9 @@ fn verdict(
                         let file = snapshot
                             .emit_cpp(&file, &profile)
                             .expect("active snapshot")
-                            .expect("a checked port must emit judge C++");
+                            .unwrap_or_else(|errors| {
+                                panic!("{path}: a checked port must emit judge C++: {errors:?}")
+                            });
                         sizes
                             .lock()
                             .unwrap()
