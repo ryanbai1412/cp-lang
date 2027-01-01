@@ -477,7 +477,6 @@ crates/cpl-ir/src/ops.rs	fn cpp_rand
 crates/cpl-ir/src/ops.rs	fn cpp_text
 crates/cpl-ir/src/ops.rs	fn cpp_wide
 crates/cpl-ir/src/ops.rs	fn decided
-crates/cpl-ir/src/ops.rs	fn divides
 crates/cpl-ir/src/ops.rs	fn f64_of_i128
 crates/cpl-ir/src/ops.rs	fn f64_of_int
 crates/cpl-ir/src/ops.rs	fn f64_text

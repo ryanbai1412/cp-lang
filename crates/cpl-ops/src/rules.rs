@@ -1,5 +1,5 @@
 //! The operations an engine and the C++ runtime both run, row by row. A row's guards (a
-//! condition and the fault it raises) are written once, in Rust that the C++ emitter prints
+//! condition and the fault or value it returns) are written once, in Rust that the C++ emitter prints
 //! as C++. Its kernel, what it computes once the guards pass, is written once per language,
 //! side by side, and `cpp::tests::runtime_agrees_with_ops` runs the two against each other.
 use super::{cpp_name, value, Fault};
@@ -34,21 +34,38 @@ macro_rules! kernels {
     };
 }
 
+// Most guards report a fault. With div checks off, a zero divisor
+// returns a value instead, before either backend enters the same kernel.
+macro_rules! guard {
+    (rust, 0) => {
+        Ok(0)
+    };
+    (rust, $fault:ident) => {
+        Err(Fault::$fault)
+    };
+    (cpp, 0) => {
+        "return 0"
+    };
+    (cpp, $fault:ident) => {
+        format!("cpl_fail(CPL_{})", cpp_name(Fault::$fault))
+    };
+}
+
 macro_rules! rows {
     ($( $(#[$m:meta])* $name:ident($($p:ident: $t:ident),*) -> $r:ident
-        [$($c:expr => $f:ident),*] $k:ident; )*) => {
+        [$($c:expr => $f:tt),*] $k:ident; )*) => {
         $(
             $(#[$m])*
             #[inline(always)]
             pub fn $name($($p: $t),*) -> Result<$r, Fault> {
-                $( if $c { return Err(Fault::$f); } )*
+                $( if $c { return guard!(rust, $f); } )*
                 kernel::$k($($p),*)
             }
         )*
         fn rows_cpp(s: &mut Vec<(String, String)>) {
             $( {
                 let mut body = String::new();
-                $( let _ = write!(body, "if ({}) cpl_fail(CPL_{}); ", stringify!($c), cpp_name(Fault::$f)); )*
+                $( let _ = write!(body, "if ({}) {}; ", stringify!($c), guard!(cpp, $f)); )*
                 body.push_str(cpp_kernel!($k($($p: $t),*) -> $r));
                 cpp_fn(s, stringify!($name), &[$((stringify!($p), stringify!($t))),*], stringify!($r), &body);
             } )*
@@ -273,6 +290,8 @@ rows! {
     abs(a: i64) -> i64 [] abs;
     div(a: i64, b: i64) -> i64 [b == 0 => DivisionByZero] div;
     rem(a: i64, b: i64) -> i64 [b == 0 => DivisionByZero] rem;
+    div_or_zero(a: i64, b: i64) -> i64 [b == 0 => 0] div;
+    rem_or_zero(a: i64, b: i64) -> i64 [b == 0 => 0] rem;
     pow(a: i64, b: i64) -> i64 [b < 0 => NegativePower] pow;
     shl(a: i64, b: i64) -> i64 [(b >> 6) != 0 => ShiftOutside] shl;
     shr(a: i64, b: i64) -> i64 [(b >> 6) != 0 => ShiftOutside] shr;
@@ -280,6 +299,8 @@ rows! {
     bxor(a: i64, b: i64) -> i64 [] bxor;
     udiv(a: u64, b: u64) -> u64 [b == 0 => DivisionByZero] udiv;
     urem(a: u64, b: u64) -> u64 [b == 0 => DivisionByZero] urem;
+    udiv_or_zero(a: u64, b: u64) -> u64 [b == 0 => 0] udiv;
+    urem_or_zero(a: u64, b: u64) -> u64 [b == 0 => 0] urem;
     // A power's exponent is an `Int` on every type (std.ops `Pow`).
     upow(a: u64, b: i64) -> u64 [b < 0 => NegativePower] upow;
     // A shift's amount is an `Int`, in 0..64 exactly when its bits past the sixth are zero,
@@ -340,6 +361,8 @@ rows! {
     wabs(a: i128) -> i128 [] wabs;
     wdiv(a: i128, b: i128) -> i128 [b == 0 => DivisionByZero] wdiv;
     wrem(a: i128, b: i128) -> i128 [b == 0 => DivisionByZero] wrem;
+    wdiv_or_zero(a: i128, b: i128) -> i128 [b == 0 => 0] wdiv;
+    wrem_or_zero(a: i128, b: i128) -> i128 [b == 0 => 0] wrem;
     wshl(a: i128, b: i64) -> i128 [(b >> 7) != 0 => ShiftOutside] wshl;
     wshr(a: i128, b: i64) -> i128 [(b >> 7) != 0 => ShiftOutside] wshr;
     wband(a: i128, b: i128) -> i128 [] wband;

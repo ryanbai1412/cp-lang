@@ -127,6 +127,8 @@ fn model_agrees_with_ops() {
         I::Mul,
         I::Div,
         I::Rem,
+        I::DivOrZero,
+        I::RemOrZero,
         I::Pow,
         I::Shl,
         I::Shr,

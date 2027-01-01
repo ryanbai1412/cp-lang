@@ -9,6 +9,9 @@ pub enum Intr {
     Mul,
     Div,
     Rem,
+    /// Integer division and remainder with the R09.3.6 fallback when div checks are off.
+    DivOrZero,
+    RemOrZero,
     Neg,
     /// The absolute value of an `Int` or `F64`; traps on `Int.MIN`.
     Abs,
@@ -180,6 +183,14 @@ impl Intr {
             _ => None,
         }
     }
+    /// Integer operation when the `div` check is disabled (R09.3.6).
+    pub fn or_zero(self) -> Intr {
+        match self {
+            Intr::Div => Intr::DivOrZero,
+            Intr::Rem => Intr::RemOrZero,
+            other => other,
+        }
+    }
     pub fn wrapping(self) -> Intr {
         match self {
             Intr::Add => Intr::AddWrap,
@@ -246,6 +257,8 @@ impl Intr {
                 | Abs
                 | Div
                 | Rem
+                | DivOrZero
+                | RemOrZero
                 | Pow
                 | Shl
                 | Shr

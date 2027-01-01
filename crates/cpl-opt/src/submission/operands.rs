@@ -142,7 +142,9 @@ fn select_extreme(
 /// remainder even for a negative dividend (R01.5.2). Keep the dividend
 /// and its evaluation order. No new fault is possible: k is in 1..=62.
 fn reduce_division(e: &mut Expr<CTy>) {
-    let EK::Intr(op @ (Intr::Div | Intr::Rem), args, _) = &mut e.kind else {
+    let EK::Intr(op @ (Intr::Div | Intr::Rem | Intr::DivOrZero | Intr::RemOrZero), args, _) =
+        &mut e.kind
+    else {
         return;
     };
     let [Arg::Value(x), Arg::Value(y)] = args.as_mut_slice() else {
@@ -152,7 +154,7 @@ fn reduce_division(e: &mut Expr<CTy>) {
     if x.ty != CTy::Int || y.ty != CTy::Int || d <= 1 || d.count_ones() != 1 {
         return;
     }
-    if *op == Intr::Div {
+    if matches!(op, Intr::Div | Intr::DivOrZero) {
         *op = Intr::Shr;
         y.kind = EK::Int(i64::from(d.trailing_zeros()));
     } else {
@@ -439,12 +441,12 @@ mod tests {
     fn power_of_two_division_preserves_euclidean_results_and_faults() {
         let x = int(EK::Copy(Place::Local(0)));
         let binary = |op, d| int(EK::Intr(op, pair(x.clone(), int(EK::Int(d))), 0));
-        for op in [Intr::Div, Intr::Rem] {
+        for op in [Intr::Div, Intr::Rem, Intr::DivOrZero, Intr::RemOrZero] {
             for k in 1..=62 {
                 let d = 1_i64 << k;
                 let mut f = func(vec![Stmt::Return(Some(binary(op, d)))]);
                 simplify(&mut f, &[]);
-                let (reduced, rhs) = if op == Intr::Div {
+                let (reduced, rhs) = if matches!(op, Intr::Div | Intr::DivOrZero) {
                     (Intr::Shr, k)
                 } else {
                     (Intr::BitAnd, d - 1)

@@ -65,25 +65,20 @@ impl Lw<'_> {
         });
         // Where a check is off, the operation is the one defining its result (R09.3).
         let int = e.ty == Ty::Int;
-        let div = cpl_ir::ops::divides(i) && e.ty != Ty::F64;
+        let div = i.or_zero() != i && e.ty != Ty::F64;
         let names = [(int, CheckName::Overflow), (div, CheckName::Div)];
         let names: Vec<CheckName> = names.into_iter().filter(|n| n.0).map(|n| n.1).collect();
-        self.by_kept(&names, &e.ty, site, out, |lw, on, t, out| {
+        self.by_kept(&names, &e.ty, site, out, |_, on, t, out| {
             let i = match on.keeps(CheckName::Overflow) {
                 true => i,
                 false => i.wrapping(),
             };
-            match on.keeps(CheckName::Div) {
-                true => {
-                    let v = mk(EK::Intr(
-                        i,
-                        vec![Arg::Value(a.clone()), Arg::Value(b.clone())],
-                        site,
-                    ));
-                    out.push(Stmt::Let(t, v));
-                }
-                false => lw.divided_or_0(i, a.clone(), b.clone(), site, t, out),
-            }
+            let op = match on.keeps(CheckName::Div) {
+                true => i,
+                false => i.or_zero(),
+            };
+            let args = vec![Arg::Value(a.clone()), Arg::Value(b.clone())];
+            out.push(Stmt::Let(t, mk(EK::Intr(op, args, site))));
         })
     }
     pub(super) fn cmp(
@@ -196,7 +191,6 @@ impl Lw<'_> {
             out.push(Stmt::Let(t, v));
         })
     }
-    /// `a / b` or `a % b` where `div` checks are off: by zero it is 0 (R09.3.6), as IR every
     /// An integer widened to a wider one, read once.
     pub(super) fn widen(
         &mut self,
@@ -208,30 +202,6 @@ impl Lw<'_> {
         let v = self.expr(x, out);
         let v = self.spill(v, out);
         at(e, site, EK::Widen(Box::new(v)))
-    }
-    /// backend runs alike. `b ^ b` is the zero of `b`'s type, and `b` itself the result then.
-    pub(super) fn divided_or_0(
-        &mut self,
-        op: Intr,
-        a: Expr<Ty>,
-        b: Expr<Ty>,
-        site: Site,
-        r: usize,
-        out: &mut Vec<Stmt<Ty>>,
-    ) {
-        let ty = b.ty.clone();
-        let b = self.spill(b, out);
-        let ex = |kind, ty: Ty| Expr { site, kind, ty };
-        out.push(Stmt::Let(r, b.clone()));
-        let pair = |x: &Expr<Ty>, y: Expr<Ty>| vec![Arg::Value(x.clone()), Arg::Value(y)];
-        let zero = ex(EK::Intr(Intr::BitXor, pair(&b, b.clone()), 0), ty.clone());
-        let nonzero = ex(EK::Intr(Intr::Ne, pair(&b, zero), 0), Ty::Bool);
-        let q = ex(EK::Intr(op, pair(&a, b), site), ty.clone());
-        out.push(Stmt::If(
-            nonzero,
-            vec![Stmt::Assign(Place::Local(r), q)],
-            vec![],
-        ));
     }
 }
 

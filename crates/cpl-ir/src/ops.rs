@@ -26,6 +26,8 @@ pub fn cpp_wide(op: Intr) -> Option<Cpp> {
         Intr::Mul => Call("cpl_wmul"),
         Intr::Div => Call("cpl_wdiv"),
         Intr::Rem => Call("cpl_wrem"),
+        Intr::DivOrZero => Call("cpl_wdiv_or_zero"),
+        Intr::RemOrZero => Call("cpl_wrem_or_zero"),
         Intr::Pow => Call("cpl_wpow"),
         Intr::Shl => Call("cpl_wshl"),
         Intr::Shr => Call("cpl_wshr"),
@@ -174,6 +176,8 @@ pub fn on_scalars(op: Intr) -> bool {
             | I::Mul
             | I::Div
             | I::Rem
+            | I::DivOrZero
+            | I::RemOrZero
             | I::Pow
             | I::Shl
             | I::Shr
@@ -566,12 +570,6 @@ pub fn machine(
     })
 }
 
-/// Whether the operation divides: R09.3's `div` check guards it, and where that check is off
-/// its result for a zero divisor is 0.
-pub fn divides(op: Intr) -> bool {
-    matches!(op, Intr::Div | Intr::Rem)
-}
-
 /// The first `n` characters of `cs` (`out_len`) as text: what `Out` writes and `ParseF64`
 /// reads. A cell that is no character is a broken program.
 pub fn text(n: i64, cs: impl ExactSizeIterator<Item = Option<Scalar>>) -> Result<String, Fault> {
@@ -624,6 +622,8 @@ pub fn cpp(op: Intr, unsigned: bool) -> Option<Cpp> {
         (Intr::Mul, true) => Infix("*"),
         (Intr::Div, true) => Call("cpl_udiv"),
         (Intr::Rem, true) => Call("cpl_urem"),
+        (Intr::DivOrZero, true) => Call("cpl_udiv_or_zero"),
+        (Intr::RemOrZero, true) => Call("cpl_urem_or_zero"),
         (Intr::Pow, true) => Call("cpl_upow"),
         (Intr::Shl, true) => Call("cpl_ushl"),
         (Intr::Shr, true) => Call("cpl_ushr"),
@@ -634,6 +634,8 @@ pub fn cpp(op: Intr, unsigned: bool) -> Option<Cpp> {
         (Intr::Mul, false) => Call("cpl_mul"),
         (Intr::Div, false) => Call("cpl_div"),
         (Intr::Rem, false) => Call("cpl_rem"),
+        (Intr::DivOrZero, false) => Call("cpl_div_or_zero"),
+        (Intr::RemOrZero, false) => Call("cpl_rem_or_zero"),
         (Intr::Pow, false) => Call("cpl_pow"),
         (Intr::Shl, false) => Call("cpl_shl"),
         (Intr::Shr, false) => Call("cpl_shr"),
@@ -853,7 +855,7 @@ mod tests {
         xs.extend([f64::NAN, 1e300, -0.5].map(|x| Scalar::F64(x.to_bits())));
         let ops = INTRINSICS.iter().filter_map(|(_, i)| i.op());
         for op in ops
-            .flat_map(|op| [op, op.wrapping()])
+            .flat_map(|op| [op, op.wrapping(), op.or_zero()])
             .filter(|op| on_scalars(*op))
         {
             for a in &xs {
@@ -871,7 +873,7 @@ mod tests {
     #[test]
     fn a_machine_primitive_is_not_computed_here() {
         for op in MACHINE {
-            assert!(!on_scalars(op) && !divides(op), "{op:?}");
+            assert!(!on_scalars(op) && op.or_zero() == op, "{op:?}");
         }
         assert_eq!(
             (out_len(-1, 3), out_len(2, 3), out_len(9, 3)),

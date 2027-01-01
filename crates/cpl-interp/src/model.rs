@@ -124,11 +124,12 @@ fn exact(op: Intr, a: i128, b: i128, bits: i128) -> Option<Result<N, Trap>> {
         I::Mul => past(n(a).times(n(b))),
         // Euclidean: `0 <= a % b < |b|` and `a == (a / b) * b + a % b` (R01.5.2).
         I::Div | I::Rem if b == 0 => Err(Trap::DivisionByZero),
-        I::Div | I::Rem => {
+        I::DivOrZero | I::RemOrZero if b == 0 => Ok(n(0)),
+        I::Div | I::Rem | I::DivOrZero | I::RemOrZero => {
             let (m, d) = (a.unsigned_abs(), b.unsigned_abs());
             let up = a < 0 && m % d != 0;
             Ok(match op {
-                I::Div => signed((a < 0) != (b < 0), m / d + u128::from(up)),
+                I::Div | I::DivOrZero => signed((a < 0) != (b < 0), m / d + u128::from(up)),
                 _ => signed(false, if up { d - m % d } else { m % d }),
             })
         }
