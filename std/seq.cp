@@ -1505,7 +1505,7 @@ pub fn inverse<I, V>(self: [I]V) -> [V]I:
 /// example: `domain D = 0..2; let f: [D]D = [1, 0]; let g: [D]Int = [5, 6]; compose(f, g) == [6, 5]`
 pub fn compose<A, B, C>(f: [A]B, g: [B]C) -> lends [A]C = [A] a => g[f[a]]
 
-fn permutation_marks<V>(p: [V]V) -> [V]Bool = p.keys.map(_ => false).collect()
+fn permutation_marks<V>(p: [V]V) -> [V]Bool = [false for _ in p.keys]
 
 /// Disjoint cycle decomposition of permutation `p`, each cycle starting at its smallest element.
 ///
