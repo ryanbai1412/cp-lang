@@ -101,7 +101,10 @@ mod tests {
         };
         let none = run("int main() { return 0; }");
         let fail = run("int main() { cpl_fail(CPL_OVERFLOW); }");
-        assert!(!none.contains("cpl_k_add") && !none.contains("cpl_trap"));
+        assert!(!none.contains("cpl_add") && !none.contains("cpl_trap"));
+        let power = run("int main() { return cpl_pow(2, 3); }");
+        assert!(power.contains("CPL_NEGATIVE_POWER") && power.contains("cpl_mul"));
+        assert!(!power.contains("cpl_k_"));
         for n in [
             "cpl_trap",
             "integer overflow",
@@ -110,7 +113,7 @@ mod tests {
         ] {
             assert!(fail.contains(n), "{n}");
         }
-        assert!(!fail.contains("CPL_NEGATIVE_POWER") && !fail.contains("cpl_k_add"));
+        assert!(!fail.contains("CPL_NEGATIVE_POWER") && !fail.contains("cpl_add"));
         assert!(!fail.contains(cpl_ir::ops::Fault::NegativePower.message()));
         let quoted = run("int main() { puts(\"cpl_trap\"); }");
         assert!(

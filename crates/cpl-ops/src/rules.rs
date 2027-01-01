@@ -26,9 +26,10 @@ macro_rules! kernels {
             use super::*;
             $( #[inline(always)] pub(super) fn $name($($p: $t),*) -> Result<$r, Fault> $body )*
         }
-        fn kernels_cpp(s: &mut Vec<(String, String)>) {
-            $( cpp_fn(s, concat!("k_", stringify!($name)), &[$((stringify!($p), stringify!($t))),*],
-                stringify!($r), $cpp); )*
+        // The C++ body uses its parameter names directly. Match the entire
+        // signature so a row cannot rename or reorder them by accident.
+        macro_rules! cpp_kernel {
+            $( ($name($($p: $t),*) -> $r) => { $cpp }; )*
         }
     };
 }
@@ -48,7 +49,7 @@ macro_rules! rows {
             $( {
                 let mut body = String::new();
                 $( let _ = write!(body, "if ({}) cpl_fail(CPL_{}); ", stringify!($c), cpp_name(Fault::$f)); )*
-                let _ = write!(body, "return cpl_k_{}({});", stringify!($k), [$(stringify!($p)),*].join(", "));
+                body.push_str(cpp_kernel!($k($($p: $t),*) -> $r));
                 cpp_fn(s, stringify!($name), &[$((stringify!($p), stringify!($t))),*], stringify!($r), &body);
             } )*
         }
@@ -81,7 +82,7 @@ kernels! {
             },
         })
     }
-        "int64_t r = 1; for (; b > 0; b >>= 1) { if (b & 1) r = cpl_k_mul(r, a); if (b > 1) a = cpl_k_mul(a, a); } return r;"
+        "int64_t r = 1; for (; b > 0; b >>= 1) { if (b & 1) r = cpl_mul(r, a); if (b > 1) a = cpl_mul(a, a); } return r;"
     // `a << b` is `a * 2^b` (R01.5.2): it overflows when shifting back loses a bit.
     shl(a: i64, b: i64) -> i64 { let r = ((a as u64) << b) as i64; value(Some(r).filter(|r| r >> b == a)) }
         "int64_t r = (int64_t)((uint64_t)a << b); if ((r >> b) != a || r == INT64_MIN) cpl_fail(CPL_OVERFLOW); return r;"
@@ -110,12 +111,12 @@ kernels! {
     sub_wrap(a: i64, b: i64) -> i64 { Ok(a.wrapping_sub(b)) } "return (int64_t)((uint64_t)a - (uint64_t)b);"
     mul_wrap(a: i64, b: i64) -> i64 { Ok(a.wrapping_mul(b)) } "return (int64_t)((uint64_t)a * (uint64_t)b);"
     pow_wrap(a: i64, b: i64) -> i64 { upow(a as u64, b).map(|w| w as i64) }
-        "return (int64_t)cpl_k_upow((uint64_t)a, b);"
+        "return (int64_t)cpl_upow((uint64_t)a, b);"
     shl_wrap(a: i64, b: i64) -> i64 { Ok(((a as u64) << b) as i64) } "return (int64_t)((uint64_t)a << b);"
     popcount(u: u64) -> i64 { Ok(i64::from(u.count_ones())) } "return __builtin_popcountll(u);"
     ctz(u: u64) -> i64 { Ok(i64::from(u.trailing_zeros())) } "return u ? __builtin_ctzll(u) : 64;"
     clz(u: u64) -> i64 { Ok(i64::from(u.leading_zeros())) } "return u ? __builtin_clzll(u) : 64;"
-    bit_width(u: u64) -> i64 { clz(u).map(|z| 64 - z) } "return 64 - cpl_k_clz(u);"
+    bit_width(u: u64) -> i64 { clz(u).map(|z| 64 - z) } "return 64 - cpl_clz(u);"
     bit_ceil(a: i64) -> i64 { Ok(if a <= 1 { 1 } else { 1 << (64 - ((a - 1) as u64).leading_zeros()) }) }
         "return a <= 1 ? 1 : (int64_t)1 << (64 - __builtin_clzll((uint64_t)(a - 1)));"
     cell(i: i64, len: i64) -> usize { debug_assert!(i < len); Ok(i as usize) } "return (size_t)i;"
@@ -157,7 +158,7 @@ kernels! {
         }
         .ok_or(Fault::Overflow)
     }
-        "__int128 r = 1; for (; b > 0; b >>= 1) { if (b & 1) r = cpl_k_wmul(r, a); if (b > 1) a = cpl_k_wmul(a, a); } return r;"
+        "__int128 r = 1; for (; b > 0; b >>= 1) { if (b & 1) r = cpl_wmul(r, a); if (b > 1) a = cpl_wmul(a, a); } return r;"
     wneg(a: i128) -> i128 { a.checked_neg().ok_or(Fault::Overflow) }
         "if (a == I128_MIN) cpl_fail(CPL_OVERFLOW); return -a;"
     wabs(a: i128) -> i128 { a.checked_abs().ok_or(Fault::Overflow) }
@@ -241,11 +242,11 @@ kernels! {
     skip_space(b: Bytes, i: usize) -> usize {
         Ok(i + b[i..].iter().take_while(|c| space(i64::from(**c)) == Ok(true)).count())
     }
-        "while (i < b.size() && cpl_k_space((unsigned char)b[i])) i++; return i;"
+        "while (i < b.size() && cpl_space((unsigned char)b[i])) i++; return i;"
     skip_word(b: Bytes, i: usize) -> usize {
         Ok(i + b[i..].iter().take_while(|c| space(i64::from(**c)) == Ok(false)).count())
     }
-        "while (i < b.size() && !cpl_k_space((unsigned char)b[i])) i++; return i;"
+        "while (i < b.size() && !cpl_space((unsigned char)b[i])) i++; return i;"
     skip_blank(b: Bytes, i: usize) -> usize {
         Ok(i + b[i..].iter().take_while(|c| matches!(c, b' ' | b'\t' | b'\r')).count())
     }
@@ -417,7 +418,7 @@ fn cty(t: &str) -> &'static str {
         .map_or("void", |(_, c)| c)
 }
 
-/// Every row as a C++ helper (`cpl_div`), after its kernel (`cpl_k_div`).
+/// Each row as one C++ helper, with its guards before the kernel.
 pub fn cpp() -> String {
     cpp_pieces().into_iter().map(|(_, text)| text).collect()
 }
@@ -458,7 +459,6 @@ pub fn cpp_pieces() -> Vec<(String, String)> {
     let mut s: Vec<(String, String)> = (consts.into_iter())
         .map(|(n, t)| (n.to_string(), t + "\n"))
         .collect();
-    kernels_cpp(&mut s);
     rows_cpp(&mut s);
     s
 }
