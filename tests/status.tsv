@@ -984,7 +984,7 @@ core-01/table.cp	run	canonical	pass
 core-01/table.cp	run	cpp	pass	
 core-01/table.cp	run	engine	pass	
 core-01/table.cp	run	interp	pass	
-core-01/todo-in-valued-fn-checks.cp	check	next	wrong-output	missing ["no errors"]
+core-01/todo-in-valued-fn-checks.cp	check	next	pass
 core-01/todo-in-valued-fn-release-traps.cp	check	next	pass	
 core-01/todo-in-valued-fn-release-traps.cp	run	canonical	pass	
 core-01/todo-in-valued-fn-release-traps.cp	run	cpp	pass	
@@ -1595,7 +1595,7 @@ core-02/optional-eq-structural.cp	run	canonical	pass
 core-02/optional-eq-structural.cp	run	cpp	pass	
 core-02/optional-eq-structural.cp	run	engine	pass	
 core-02/optional-eq-structural.cp	run	interp	pass	
-core-02/optional-is-not-a-seq.cp	check	next	wrong-error	wanted E0302 on line 5, got: check: program:5:1: E0203: `?Int` has no `iter`
+core-02/optional-is-not-a-seq.cp	check	next	pass	E0302: `?Int` is an optional, so `for` cannot walk it = help: use `if let` to bind the value when present
 core-02/optional-min-assign-skips-none.cp	check	next	pass	
 core-02/optional-min-assign-skips-none.cp	run	canonical	pass	
 core-02/optional-min-assign-skips-none.cp	run	cpp	pass	

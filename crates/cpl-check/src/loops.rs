@@ -16,6 +16,26 @@ impl<'a> Infer<'a> {
         }
         call
     }
+    fn iteration_call(&mut self, call: TExpr, rt: &Ty, span: Span) -> TExpr {
+        // R02.4.9: an optional tests presence, even when its payload can walk.
+        if self.optional_of(rt).is_some() {
+            let text = format!(
+                "`{}` is an optional, so `for` cannot walk it",
+                self.show(rt)
+            );
+            let msg = Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, text);
+            let help = "use `if let` to bind the value when present";
+            let cause = self.fail_help(call.span, msg, Some(help.into()));
+            return Self::error_said(call.span, cause);
+        }
+        let iteration = self.rows.role_trait(Role::Iteration);
+        let own = (iteration.and_then(|tr| self.rows.own_walk(tr)))
+            .filter(|&(n, _)| self.impls().lookup_member(rt, n).is_some());
+        let walk = (own.or_else(|| iteration.and_then(|tr| self.rows.walk(tr))))
+            .map_or_else(String::new, |(n, _)| self.syms.text(n).to_string());
+        let mode = self.region_mode(true);
+        self.with_mode(mode, |cx| cx.method_call(call, &walk, vec![], span, false))
+    }
     /// `for pats in v`: a value walks by its `recipe`, a bound's walk, or its `each` (else
     /// `iter`); each item is bound by `pats` around `body`.
     fn walk_value(
@@ -56,13 +76,7 @@ impl<'a> Infer<'a> {
             if let Ty::Param(p) = rt {
                 return self.bound_walk(p, call, pats, body, span, out);
             }
-            let iteration = self.rows.role_trait(Role::Iteration);
-            let own = (iteration.and_then(|tr| self.rows.own_walk(tr)))
-                .filter(|&(n, _)| self.impls().lookup_member(&rt, n).is_some());
-            let walk = (own.or_else(|| iteration.and_then(|tr| self.rows.walk(tr))))
-                .map_or_else(String::new, |(n, _)| self.syms.text(n).to_string());
-            let mode = self.region_mode(true);
-            call = self.with_mode(mode, |cx| cx.method_call(call, &walk, vec![], span, false));
+            call = self.iteration_call(call, &rt, span);
         }
         let end = call.span.end;
         let TK::Call { f, recv, args } = call.kind else {
