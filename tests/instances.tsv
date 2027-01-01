@@ -3491,6 +3491,7 @@ std-models/geometry-3d.cp	333	12	333
 std-models/geometry-area.cp	331	10	331
 std-models/geometry-float.cp	225	7	225
 std-models/geometry-hull.cp	603	15	603
+std-models/geometry-lattice.cp	518	18	518
 std-models/geometry-planar.cp	573	23	573
 std-models/graph-cuts.cp	547	23	547
 std-models/graph-misc.cp	290	12	290

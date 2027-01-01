@@ -57,12 +57,16 @@ fn meet(a: Pt, b: Pt, c: Pt, d: Pt, strict: Bool) -> Bool:
         un = -un
     if strict: 0 < tn < den and 0 < un < den else: 0 <= tn <= den and 0 <= un <= den
 fn where(poly: List<Pt>, p: Pt) -> Location:
-    for i in 0..poly.len:
-        if onseg(p, poly[i], poly[(i + 1) % poly.len]): return Location.Boundary
     let q = Pt(p.x + 2000, p.y + 1)
     var hits = 0
     for i in 0..poly.len:
-        if meet(p, q, poly[i], poly[(i + 1) % poly.len], false): hits += 1
+        let (a, b) = (poly[i], poly[(i + 1) % poly.len])
+        // Skip edges whose bounding box misses the entire test segment.
+        if a.x < p.x and b.x < p.x: continue
+        if a.y < p.y and b.y < p.y: continue
+        if a.y > q.y and b.y > q.y: continue
+        if onseg(p, a, b): return Location.Boundary
+        if meet(p, q, a, b, false): hits += 1
     if hits % 2 == 1: Location.Inside else: Location.Outside
 fn md(a: Pt, b: Pt) -> Int = abs(a.x - b.x) + abs(a.y - b.y)
 var ps_pts = [rp(mut rng, 6) for _ in 0..30]

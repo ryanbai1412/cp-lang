@@ -1439,7 +1439,7 @@ pub fn farthest_pair<D>(pts: [D]Pt) -> (a: D, b: D, dist2: Int):
 /// example: `manhattan_mst([Pt(0, 0), Pt(1, 1), Pt(5, 5)]).any(e => e.u == 0 and e.v == 1 and e.w == 2)`
 /// example: `manhattan_mst([Pt(0, 0), Pt(2, 0)]) == [(0, 1, 2)]`
 pub fn manhattan_mst<D>(pts: [D]Pt) -> List<(u: D, v: D, w: Int)>:
-    let keys = D.collect()
+    let keys = pts.keys.collect()
     let n = keys.len
     var xs = [pts[k].x for k in keys]
     var ys = [pts[k].y for k in keys]
@@ -2737,9 +2737,9 @@ pub fn any_segments_meet(segs: List<(a: Pt, b: Pt)>, strict: Bool = false) -> ?(
 /// traps: never
 /// example: `any_segments_meet_idx([(Pt(0, 0), Pt(1, 1)), (Pt(1, 1), Pt(2, 0))]) == Some((0, 1))`
 pub fn any_segments_meet_idx<D>(segs: [D](a: Pt, b: Pt), strict: Bool = false) -> ?(D, D):
-    let keys = D.collect()
+    let keys = segs.keys
     if let (i, j) = any_segments_meet([segs[k] for k in keys], strict:):
-        return Some((keys[i], keys[j]))
+        return Some((keys.nth(i), keys.nth(j)))
     None
 
 // ---- points draining out of rectangles
