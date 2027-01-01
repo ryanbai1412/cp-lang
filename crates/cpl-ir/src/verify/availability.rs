@@ -1,68 +1,84 @@
-//! Owned IR's release rule: a local a `move` or `drop` released holds no value until it is set
-//! again, so no path reads it in between (contract 5's raw IR on). Flow-sensitive: an `if`
-//! joins its arms (released on either), a loop runs to a fixed point, and nothing runs after a
-//! `return`, `break`, `continue`, an always-failing check or a switch of no arm.
-use crate::ir::{Arg, EventPoint, Expr, Func, IrStage, Place, Stmt, Target, EK};
+//! A reachable read requires a local to have a value on every incoming path.
+//! Track both reasons it can be missing in the same traversal, even when
+//! different branches give different reasons. None means no path reaches here.
+use crate::ir::{Arg, EventPoint, Exits, Expr, Func, IrStage, Place, Stmt, Target, EK};
 use std::collections::BTreeSet;
 
-/// Per local, whether it is released here; `None` where nothing runs.
-type State = Option<Vec<bool>>;
+const AVAILABLE: u8 = 0;
+const UNSET: u8 = 1;
+const RELEASED: u8 = 2;
+type State = Option<Vec<u8>>;
 
-/// The locals of `f` some path reads after a release, each once.
-pub(super) fn faults<T: IrStage>(f: &Func<T>) -> BTreeSet<usize> {
-    let mut r = Released::default();
-    r.block(&f.body, Some(vec![false; f.locals.len()]));
-    r.out
+#[derive(Default)]
+pub(super) struct Faults {
+    pub unset: BTreeSet<usize>,
+    pub released: BTreeSet<usize>,
+}
+
+pub(super) fn faults<T: IrStage>(f: &Func<T>) -> Faults {
+    let mut initial = vec![UNSET; f.locals.len()];
+    for &(l, _) in &f.params {
+        mark(&mut initial, l, AVAILABLE);
+    }
+    let mut flow = Flow::default();
+    flow.block(&f.body, Some(initial));
+    flow.out
 }
 
 #[derive(Default)]
-struct Released {
-    out: BTreeSet<usize>,
-    exits: Vec<Exits>,
+struct Flow {
+    out: Faults,
+    exits: Vec<Exits<Vec<u8>>>,
 }
 
-/// What reaches the innermost loop's or region's exit (`break`) and its step (`continue`).
-#[derive(Default)]
-struct Exits {
-    brk: State,
-    cont: State,
+enum Iteration {
+    Loop,
+    Fields,
+    Yield(usize),
+}
+
+fn combine(mut left: Vec<u8>, right: Vec<u8>) -> Vec<u8> {
+    for (slot, other) in left.iter_mut().zip(right) {
+        *slot |= other;
+    }
+    left
 }
 
 fn join(a: State, b: State) -> State {
     match (a, b) {
         (None, s) | (s, None) => s,
-        (Some(a), Some(b)) => Some(a.iter().zip(&b).map(|(x, y)| *x || *y).collect()),
+        (Some(a), Some(b)) => Some(combine(a, b)),
     }
 }
 
-fn mark(s: &mut [bool], l: usize, released: bool) {
+fn mark(s: &mut [u8], l: usize, value: u8) {
     if let Some(x) = s.get_mut(l) {
-        *x = released;
+        *x = value;
     }
 }
 
-impl Released {
+impl Flow {
     fn block<T: IrStage>(&mut self, b: &[Stmt<T>], s: State) -> State {
         b.iter().try_fold(s?, |s, st| self.stmt(st, s))
     }
 
-    fn stmt<T: IrStage>(&mut self, st: &Stmt<T>, mut s: Vec<bool>) -> State {
+    fn stmt<T: IrStage>(&mut self, st: &Stmt<T>, mut s: Vec<u8>) -> State {
         match st {
             Stmt::Let(l, e) => {
                 self.expr(e, &mut s);
-                mark(&mut s, *l, false);
+                mark(&mut s, *l, AVAILABLE);
             }
             Stmt::Assign(p, e) => {
                 self.expr(e, &mut s);
                 match p {
-                    Place::Local(l) => mark(&mut s, *l, false),
+                    Place::Local(l) => mark(&mut s, *l, AVAILABLE),
                     p => self.read(p, &s),
                 }
             }
             Stmt::Expr(e) | Stmt::Yield(e) | Stmt::Fact(e) => self.expr(e, &mut s),
             Stmt::Event(EventPoint { vals, .. }) => vals.iter().for_each(|e| self.expr(e, &mut s)),
             Stmt::LendOut(p) => self.read(p, &s),
-            Stmt::Drop(Place::Local(l)) => mark(&mut s, *l, true),
+            Stmt::Drop(Place::Local(l)) => mark(&mut s, *l, RELEASED),
             Stmt::Drop(p) => self.read(p, &s),
             Stmt::Return(e) => {
                 e.iter().for_each(|e| self.expr(e, &mut s));
@@ -70,12 +86,7 @@ impl Released {
             }
             Stmt::Break | Stmt::Continue => {
                 if let Some(x) = self.exits.last_mut() {
-                    let to = if matches!(st, Stmt::Break) {
-                        &mut x.brk
-                    } else {
-                        &mut x.cont
-                    };
-                    *to = join(to.take(), Some(s));
+                    x.record(matches!(st, Stmt::Break), s, combine);
                 }
                 return None;
             }
@@ -87,6 +98,11 @@ impl Released {
             }
             Stmt::If(c, a, b) => {
                 self.expr(c, &mut s);
+                // Linking selects bound tests and unrolls field walks into
+                // literal branches. The other arm contains no code.
+                if let EK::Bool(taken) = c.kind {
+                    return self.block(if taken { a } else { b }, Some(s));
+                }
                 let then = self.block(a, Some(s.clone()));
                 return join(then, self.block(b, Some(s)));
             }
@@ -98,51 +114,67 @@ impl Released {
                 }
                 return out;
             }
-            Stmt::Loop(a, b, _) => return self.looped(a, b, s),
-            Stmt::Walk { body, .. } => return self.looped(body, &[], s),
+            Stmt::Loop(a, b, _) => return self.looped(a, b, s, Iteration::Loop),
+            Stmt::Walk { body, .. } => return self.looped(body, &[], s, Iteration::Fields),
             Stmt::Region {
                 target,
                 args,
                 var,
+                lend,
                 body,
                 ..
             } => {
                 self.target(target, &mut s);
                 self.args(args, &mut s);
-                mark(&mut s, *var, false);
-                self.exits.push(Exits::default());
-                let end = self.block(body, Some(s));
-                let x = self.exits.pop().unwrap_or_default();
-                return join(join(end, x.brk), x.cont);
+                if *lend {
+                    // A lender runs its caller exactly once (R05.6.3).
+                    // Break and continue still target the enclosing loop.
+                    mark(&mut s, *var, AVAILABLE);
+                    return self.block(body, Some(s));
+                }
+                return self.looped(body, &[], s, Iteration::Yield(*var));
             }
         }
         Some(s)
     }
 
-    /// A loop's exit: what its `break`s carry once its entry, the state before it joined with
-    /// each pass's end, stops growing.
-    fn looped<T: IrStage>(&mut self, a: &[Stmt<T>], b: &[Stmt<T>], s: Vec<bool>) -> State {
+    /// At a fixed point, a loop can only exit through a break. A fields
+    /// walk or a generator may also finish before any turn, including the first.
+    fn looped<T: IrStage>(
+        &mut self,
+        a: &[Stmt<T>],
+        b: &[Stmt<T>],
+        s: Vec<u8>,
+        kind: Iteration,
+    ) -> State {
         let mut entry = s.clone();
         loop {
             self.exits.push(Exits::default());
-            let body = self.block(a, Some(entry.clone()));
-            let cont = self.exits.last_mut().and_then(|x| x.cont.take());
+            let mut turn = entry.clone();
+            if let Iteration::Yield(var) = kind {
+                mark(&mut turn, var, AVAILABLE);
+            }
+            let body = self.block(a, Some(turn));
+            let cont = self.exits.last_mut().and_then(|x| x.conts.take());
             let step = self.block(b, join(body, cont));
-            let x = self.exits.pop().unwrap_or_default();
-            let next = join(Some(s.clone()), join(step, x.cont)).unwrap_or_default();
+            let exits = self.exits.pop().unwrap_or_default();
+            let next = join(Some(s.clone()), join(step, exits.conts)).unwrap_or_default();
             if next == entry {
-                return x.brk;
+                return match kind {
+                    Iteration::Loop => exits.breaks,
+                    Iteration::Fields | Iteration::Yield(_) => join(Some(entry), exits.breaks),
+                };
             }
             entry = next;
         }
     }
 
-    fn expr<T: IrStage>(&mut self, e: &Expr<T>, s: &mut Vec<bool>) {
+    fn expr<T: IrStage>(&mut self, e: &Expr<T>, s: &mut Vec<u8>) {
         match &e.kind {
             EK::Move(p) => {
                 self.read(p, s);
                 if let Place::Local(l) = p {
-                    mark(s, *l, true);
+                    mark(s, *l, RELEASED);
                 }
             }
             EK::Copy(p) | EK::AddrOf(p) | EK::Lent(p) | EK::Tag(p) | EK::Pass(p, ..) => {
@@ -175,7 +207,7 @@ impl Released {
         }
     }
 
-    fn args<T: IrStage>(&mut self, xs: &[Arg<T>], s: &mut Vec<bool>) {
+    fn args<T: IrStage>(&mut self, xs: &[Arg<T>], s: &mut Vec<u8>) {
         for a in xs {
             match a {
                 Arg::Value(e) => self.expr(e, s),
@@ -184,17 +216,22 @@ impl Released {
         }
     }
 
-    fn target<T: IrStage>(&mut self, t: &Target<T>, s: &mut Vec<bool>) {
+    fn target<T: IrStage>(&mut self, t: &Target<T>, s: &mut Vec<u8>) {
         if let Target::Value(e) = t {
             self.expr(e, s);
         }
     }
 
-    fn read<T: IrStage>(&mut self, p: &Place<T>, s: &[bool]) {
+    fn read<T: IrStage>(&mut self, p: &Place<T>, s: &[u8]) {
         match p {
             Place::Local(l) => {
-                if s.get(*l) == Some(&true) {
-                    self.out.insert(*l);
+                if let Some(&missing) = s.get(*l) {
+                    if missing & UNSET != 0 {
+                        self.out.unset.insert(*l);
+                    }
+                    if missing & RELEASED != 0 {
+                        self.out.released.insert(*l);
+                    }
                 }
             }
             Place::Global(_) | Place::Named(_) => {}

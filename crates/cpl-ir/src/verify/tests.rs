@@ -529,3 +529,118 @@ fn each_seeded_invalid_fixture_breaks_exactly_its_rule() {
     let ids: std::collections::BTreeSet<_> = Rule::ALL.iter().map(|r| r.id()).collect();
     assert_eq!(ids.len(), Rule::ALL.len(), "two rules share an id");
 }
+
+fn faults(body: Vec<Stmt<CTy>>) -> Vec<Rule> {
+    let mut f = func(vec![CTy::Int, CTy::Int, CTy::Bool], body, CTy::Unit);
+    f.params.push((2, Mode::Read));
+    broken(&f, Stage::Raw, &[Callee::default()], 0, &[])
+}
+
+fn read_local(l: usize) -> Stmt<CTy> {
+    Stmt::Expr(e(EK::Copy(Place::Local(l)), CTy::Int))
+}
+
+#[test]
+fn initialization_follows_only_the_arms_that_reach_the_read() {
+    let init = Stmt::Let(0, e(EK::Int(1), CTy::Int));
+    let branch = |other| {
+        Stmt::If(
+            e(EK::Copy(Place::Local(2)), CTy::Bool),
+            vec![init.clone()],
+            other,
+        )
+    };
+    assert_eq!(
+        faults(vec![branch(vec![read_local(0)])]),
+        [Rule::ReadBeforeSet]
+    );
+    assert_eq!(
+        faults(vec![branch(vec![]), read_local(0)]),
+        [Rule::ReadBeforeSet]
+    );
+    assert!(faults(vec![branch(vec![Stmt::Return(None)]), read_local(0)]).is_empty());
+    let trap = Stmt::Check {
+        kind: CheckKind::Todo,
+        cond: e(EK::Bool(false), CTy::Bool),
+        msg: String::new(),
+        site: 0,
+    };
+    assert!(faults(vec![branch(vec![trap]), read_local(0)]).is_empty());
+    let selected = Stmt::If(e(EK::Bool(false), CTy::Bool), vec![], vec![init.clone()]);
+    assert!(faults(vec![selected, read_local(0)]).is_empty());
+    let released = vec![init, Stmt::Drop(Place::Local(0))];
+    let switch = Stmt::Switch(e(EK::Int(0), CTy::Int), vec![released, vec![]]);
+    assert_eq!(
+        faults(vec![switch, read_local(0)]),
+        [Rule::ReadBeforeSet, Rule::ReadAfterRelease]
+    );
+}
+
+fn region(lend: bool, body: Vec<Stmt<CTy>>) -> Stmt<CTy> {
+    Stmt::Region {
+        target: Target::Inst(0),
+        args: vec![],
+        var: 1,
+        lend,
+        bound: false,
+        body,
+        site: 0,
+        body_site: 0,
+    }
+}
+
+#[test]
+fn a_lender_runs_once_and_a_generator_may_yield_zero_or_many_items() {
+    let init = Stmt::Let(0, e(EK::Int(1), CTy::Int));
+    let assign = |lend| region(lend, vec![read_local(1), init.clone()]);
+    assert!(faults(vec![assign(true), read_local(0)]).is_empty());
+    assert_eq!(
+        faults(vec![assign(false), read_local(0)]),
+        [Rule::ReadBeforeSet]
+    );
+    let body = vec![
+        read_local(0),
+        Stmt::Drop(Place::Local(0)),
+        Stmt::Drop(Place::Local(1)),
+        Stmt::Continue,
+    ];
+    assert_eq!(
+        faults(vec![init, region(false, body)]),
+        [Rule::ReadAfterRelease]
+    );
+}
+
+#[test]
+fn a_lenders_break_and_continue_reach_the_enclosing_loop() {
+    let init = Stmt::Let(0, e(EK::Int(1), CTy::Int));
+    let looping = |exit| {
+        Stmt::Loop(
+            vec![region(true, vec![exit]), init.clone()],
+            vec![read_local(0)],
+            0,
+        )
+    };
+    assert_eq!(
+        faults(vec![looping(Stmt::Break), read_local(0)]),
+        [Rule::ReadBeforeSet]
+    );
+    assert_eq!(faults(vec![looping(Stmt::Continue)]), [Rule::ReadBeforeSet]);
+}
+
+#[test]
+fn a_zero_field_walk_cannot_initialize_an_ordinary_local() {
+    let body = vec![
+        Stmt::Walk {
+            gen: Walks,
+            walk: 0,
+            of: Ty::Param(0),
+            body: vec![Stmt::Let(0, e(EK::Int(1), Ty::Int))],
+        },
+        Stmt::Return(Some(e(EK::Copy(Place::Local(0)), Ty::Int))),
+    ];
+    let f = func(vec![Ty::Int], body, Ty::Int);
+    assert_eq!(
+        broken(&f, Stage::Generic, &[], 0, &[]),
+        [Rule::ReadBeforeSet]
+    );
+}

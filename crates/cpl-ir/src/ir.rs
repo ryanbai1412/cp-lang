@@ -5,9 +5,11 @@ use crate::ty::*;
 pub(crate) use cpl_ty::intr::{CheckKind, FloatFn, Intr, Rounding};
 use std::sync::Arc;
 
+mod flow;
 mod mode;
 mod targets;
 mod walk;
+pub use flow::Exits;
 pub use targets::{visit_calls, visit_targets};
 pub use walk::{visit_exprs, visit_types};
 

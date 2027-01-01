@@ -21,6 +21,7 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
             body,
             site,
             body_site,
+            lend,
             ..
         } = stmt
         else {
@@ -36,11 +37,10 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
                 self.params(*i, args);
                 self.region_item(*i, *var);
             }
-            self.set[*var] = true;
         }
-        self.loops += 1;
+        self.loops += usize::from(!*lend);
         self.block(body);
-        self.loops -= 1;
+        self.loops -= usize::from(!*lend);
     }
     fn region_item(&mut self, i: usize, var: usize) {
         let Some(g) = self.insts.and_then(|s| s.get(i)) else {

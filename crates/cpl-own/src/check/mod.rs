@@ -3,7 +3,7 @@
 //! is a heap value unless bound `Copy` (R05.2.4), so a generic body's errors are its own.
 use crate::generic::Bodies;
 use cpl_base::msg::Msg;
-use cpl_ir::ir::{Arg, Expr, Func, Mode, Place, Stmt, Target, EK};
+use cpl_ir::ir::{Arg, Exits, Expr, Func, Mode, Place, Stmt, Target, EK};
 use cpl_ty::ty::Ty;
 
 mod conflicts;
@@ -224,25 +224,3 @@ fn whole(b: &Bodies, p: &Place<Ty>) -> Option<Var> {
 
 /// What a walk has moved, each with the expression that moved it.
 type Moved = std::collections::BTreeMap<Var, u32>;
-
-/// A loop's two destinations. Breaks reach the following statement, continues
-/// reach the step. Lenders introduce neither destination.
-#[derive(Default)]
-struct Exits<S> {
-    breaks: Option<S>,
-    conts: Option<S>,
-}
-
-impl<S> Exits<S> {
-    fn record(&mut self, brk: bool, state: S, join: impl FnOnce(S, S) -> S) {
-        let out = if brk {
-            &mut self.breaks
-        } else {
-            &mut self.conts
-        };
-        *out = Some(match out.take() {
-            Some(old) => join(old, state),
-            None => state,
-        });
-    }
-}

@@ -435,9 +435,11 @@ crates/cpl-ir/src/ir.rs	struct Walks
 crates/cpl-ir/src/ir.rs	trait IrStage
 crates/cpl-ir/src/ir.rs	type Guard
 crates/cpl-ir/src/ir.rs	type Site
+crates/cpl-ir/src/ir.rs	use flow::Exits
 crates/cpl-ir/src/ir.rs	use mode::Mode
 crates/cpl-ir/src/ir.rs	use targets::{visit_calls, visit_targets}
 crates/cpl-ir/src/ir.rs	use walk::{visit_exprs, visit_types}
+crates/cpl-ir/src/ir/flow.rs	struct Exits
 crates/cpl-ir/src/ir/mode.rs	enum Mode
 crates/cpl-ir/src/ir/targets.rs	fn visit_calls
 crates/cpl-ir/src/ir/targets.rs	fn visit_targets

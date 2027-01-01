@@ -367,7 +367,6 @@ fn walk_in<'a, T: StageTy + PartialEq + std::fmt::Debug>(
         globals,
         global_tys,
         insts,
-        set: vec![false; f.locals.len()],
         loops: 0,
         out: Vec::new(),
         checks: Vec::new(),
@@ -375,8 +374,15 @@ fn walk_in<'a, T: StageTy + PartialEq + std::fmt::Debug>(
     };
     v.head();
     v.block(&f.body);
+    let faults = availability::faults(f);
+    for l in faults.unset {
+        v.bad(
+            Rule::ReadBeforeSet,
+            format!("local {l} read before it is set"),
+        );
+    }
     if stage >= Stage::Raw {
-        for l in released::faults(f) {
+        for l in faults.released {
             let what = format!("local {l} read after a move or drop released it");
             v.bad(Rule::ReadAfterRelease, what);
         }
@@ -391,7 +397,6 @@ struct V<'a, T: IrStage> {
     globals: usize,
     global_tys: &'a [T],
     insts: Option<&'a [Signature<T>]>,
-    set: Vec<bool>,
     loops: usize,
     out: Vec<(Rule, String)>,
     checks: Vec<(CheckKind, Site)>,
@@ -440,9 +445,7 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
     fn head(&mut self) {
         let f = self.f;
         for &(p, _) in &f.params {
-            if self.local(p) {
-                self.set[p] = true;
-            }
+            self.local(p);
         }
         if f.n_captures > f.params.len() {
             self.bad(
@@ -492,17 +495,11 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
         match s {
             Stmt::Let(l, e) => {
                 self.expr(e, "");
-                if self.local(*l) {
-                    self.set[*l] = true;
-                }
+                self.local(*l);
             }
             Stmt::Assign(p, e) => {
                 self.expr(e, "");
-                match p {
-                    Place::Local(l) if self.local(*l) => self.set[*l] = true,
-                    Place::Local(_) => {}
-                    p => self.read(p),
-                }
+                self.read(p);
             }
             Stmt::Expr(e) => self.expr(e, ""),
             Stmt::Fact(e) => self.expr(e, "a fact"),
@@ -527,10 +524,6 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
             Stmt::Switch(c, arms) => {
                 self.expr(c, "a switch's value");
                 arms.iter().for_each(|a| self.block(a));
-                // A switch of no arm is a call of an empty set: nothing after it runs.
-                if arms.is_empty() {
-                    self.set.iter_mut().for_each(|s| *s = true);
-                }
             }
             Stmt::Break | Stmt::Continue if self.loops == 0 => self.bad(
                 Rule::StrayBreak,
@@ -543,10 +536,6 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
                 self.site(*site);
                 self.checks.push((*kind, *site));
                 self.expr(cond, "a check");
-                // A check that always fails, as an untyped part's trap: nothing after it runs.
-                if matches!(cond.kind, EK::Bool(false)) {
-                    self.set.iter_mut().for_each(|s| *s = true);
-                }
             }
             Stmt::Region { .. } => self.region(s),
             Stmt::LendOut(p) => self.read(p),
@@ -557,10 +546,7 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
                         "a drop before ownership placed it".into(),
                     );
                 }
-                match p {
-                    Place::Local(l) => drop(self.local(*l)),
-                    p => self.read(p),
-                }
+                self.read(p);
             }
             Stmt::Event(crate::ir::EventPoint { vals: es, .. }) => {
                 // Each value is a call run as a statement of its own, its writes kept.
@@ -744,12 +730,7 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
     fn read(&mut self, p: &Place<T>) {
         match p {
             Place::Local(l) => {
-                if self.local(*l) && !self.set[*l] {
-                    self.bad(
-                        Rule::ReadBeforeSet,
-                        format!("local {l} read before it is set"),
-                    );
-                }
+                self.local(*l);
             }
             Place::Global(g) => {
                 if *g >= self.globals {
@@ -780,7 +761,7 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
     }
 }
 
+mod availability;
 mod handoff;
-mod released;
 #[cfg(test)]
 mod tests;
