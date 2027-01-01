@@ -125,13 +125,27 @@ const dir = mkdtempSync(join(tmpdir(), 'cpl-workers-'));
 try {
   for (const f of ['cpl.js', 'cpl.worker.js']) copyFileSync(join(built, f), join(dir, f));
   writeFileSync(join(dir, 'cpl.wasm'), 'not wasm');
+  // Leave the worker idle until compilation fails. It can't ask for the module
+  // yet, and the first request must still see that failure, without a retry.
+  const before = page.compiles;
+  const compile = WebAssembly.compile;
+  const first = Promise.withResolvers();
+  WebAssembly.compile = (bytes) => {
+    WebAssembly.compile = compile;
+    const result = compile(bytes);
+    first.resolve(result);
+    return result;
+  };
   const broken = language(await import(pathToFileURL(join(dir, 'cpl.js'))));
+  await assert.rejects(first.promise, WebAssembly.CompileError);
+  copyFileSync(process.argv[2], join(dir, 'cpl.wasm'));
   open(broken.lang);
   const failed = await broken.next((m) => 'panic' in m);
   assert.equal(failed.kind, 'load', failed.panic);
-  copyFileSync(process.argv[2], join(dir, 'cpl.wasm'));
+  assert.equal(page.compiles, before + 1, 'the first load failure reaches the editor');
   open(broken.lang);
   assert.deepEqual((await broken.published(1)).map((d) => d.code), ['E0302']);
+  assert.equal(page.compiles, before + 2, 'the next request retries once');
   broken.lang.terminate();
 } finally {
   rmSync(dir, { recursive: true, force: true });

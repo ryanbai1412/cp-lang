@@ -138,13 +138,19 @@ const WORKER = new URL("./cpl.worker.js", import.meta.url);
  */
 export function spawnLanguage() {
   const worker = new Worker(WORKER, { type: "module" });
+  // Compile while the browser loads the worker and its imports. Keep even a
+  // fast failure until the worker asks, so only its next request retries.
+  const loadModule = () => compiledWasm().then(
+    (wasm) => ({ wasm }),
+    (e) => ({ wasmError: e.message }),
+  );
+  let initial = loadModule();
   const listeners = { messages: [], panic: [] };
   worker.onmessage = ({ data }) => {
-    if (data.wantWasm)
-      compiledWasm().then(
-        (wasm) => worker.postMessage({ wasm }),
-        (e) => worker.postMessage({ wasmError: e.message }),
-      );
+    if (data.wantWasm) {
+      (initial ?? loadModule()).then((reply) => worker.postMessage(reply));
+      initial = null;
+    }
     if (data.messages) for (const f of listeners.messages) f(data.messages);
     if (data.panic !== undefined) for (const f of listeners.panic) f(data.panic, data.failed ?? null, data.kind ?? "panic");
   };
