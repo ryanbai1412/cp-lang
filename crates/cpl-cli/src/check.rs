@@ -5,7 +5,9 @@ use cpl_api::{diagnostics_json, render_diagnostics, Depth, FileId, Severity, Sna
 use cpl_json::{obj, Value};
 
 pub(crate) fn report(args: &Args, snapshot: &Snapshot) -> Report {
-    let fix = args.command == crate::Command::Fix;
+    let migrate = args.command == crate::Command::Migrate;
+    let fix = migrate || args.command == crate::Command::Fix;
+    let original = snapshot;
     let (snapshot, applied) = if fix {
         let roots = args
             .files
@@ -13,7 +15,11 @@ pub(crate) fn report(args: &Args, snapshot: &Snapshot) -> Report {
             .filter(|(_, read)| read.is_ok())
             .map(|(path, _)| FileId::new(path))
             .collect::<Vec<_>>();
-        crate::now(snapshot.fixed(&roots))
+        crate::now(if migrate {
+            snapshot.migrated(&roots)
+        } else {
+            snapshot.fixed(&roots)
+        })
     } else {
         (snapshot.clone(), Default::default())
     };
@@ -28,8 +34,18 @@ pub(crate) fn report(args: &Args, snapshot: &Snapshot) -> Report {
         let (ok, diagnostics, error) = match (read, file) {
             (Ok(()), Some(file)) => {
                 if count > 0 {
-                    writes.push((path.clone(), file.text().to_string()));
-                    panel.push_str(&format!("{path}: applied {count} fixes\n"));
+                    if migrate {
+                        if let Some(before) = original.file(&id) {
+                            migration_diff(&mut panel, path, before.text(), file.text());
+                        }
+                    } else {
+                        panel.push_str(&format!("{path}: applied {count} fixes\n"));
+                    }
+                    if args.check {
+                        exit = Exit::Errors;
+                    } else {
+                        writes.push((path.clone(), file.text().to_string()));
+                    }
                 }
                 let diags = crate::now(if args.command == crate::Command::Lint {
                     file.lint()
@@ -51,15 +67,20 @@ pub(crate) fn report(args: &Args, snapshot: &Snapshot) -> Report {
         }
         let mut entry = obj([
             ("path", path.as_str().into()),
-            ("ok", ok.into()),
             ("diagnostics", Value::Array(diagnostics)),
-            ("error", error),
         ]);
+        let fields = entry.as_object_mut().unwrap();
+        if migrate {
+            fields.insert("changed".into(), (count > 0).into());
+        } else {
+            fields.insert("ok".into(), ok.into());
+        }
+        if !migrate || read.is_err() {
+            fields.insert("error".into(), error);
+        }
         if fix {
-            entry
-                .as_object_mut()
-                .unwrap()
-                .insert("applied".into(), count.into());
+            let applied = if args.check { 0 } else { count };
+            fields.insert("applied".into(), applied.into());
         }
         files.push(entry);
     }
@@ -86,4 +107,30 @@ pub(crate) fn report(args: &Args, snapshot: &Snapshot) -> Report {
     r.writes = writes;
     r.stderr = panel.into_bytes();
     r
+}
+
+/// Removed spellings normally change a single token. Keep the preview
+/// proportional to the changed lines even in large contest files.
+fn migration_diff(out: &mut String, path: &str, before: &str, after: &str) {
+    out.push_str(&format!("--- {path}\n+++ {path}\n"));
+    let mut old = before.lines();
+    let mut new = after.lines();
+    let mut line = 0;
+    loop {
+        let pair = (old.next(), new.next());
+        if pair == (None, None) {
+            break;
+        }
+        line += 1;
+        if pair.0 == pair.1 {
+            continue;
+        }
+        out.push_str(&format!("@@ -{line} +{line} @@\n"));
+        if let Some(text) = pair.0 {
+            out.push_str(&format!("-{text}\n"));
+        }
+        if let Some(text) = pair.1 {
+            out.push_str(&format!("+{text}\n"));
+        }
+    }
 }

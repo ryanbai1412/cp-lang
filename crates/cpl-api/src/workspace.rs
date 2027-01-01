@@ -308,10 +308,27 @@ impl Snapshot {
     /// Preview the first non-overlapping fixes on all requested files together.
     /// Recheck against a private database so imports see the other edited files.
     pub fn fixed(&self, roots: &[FileId]) -> Answer<(Snapshot, BTreeMap<FileId, usize>)> {
+        self.preview_fixes(roots, |file| file.lint())
+    }
+
+    /// Recheck only the rewrites for removed syntax, leaving lint suggestions alone.
+    pub fn migrated(&self, roots: &[FileId]) -> Answer<(Snapshot, BTreeMap<FileId, usize>)> {
+        self.preview_fixes(roots, |file| {
+            let mut diagnostics = file.diagnostics(Depth::Full)?;
+            diagnostics.retain(|d| d.code == cpl_diag::codes::REMOVED_SYNTAX);
+            Ok(diagnostics)
+        })
+    }
+
+    fn preview_fixes(
+        &self,
+        roots: &[FileId],
+        collect: impl Fn(&FileApi<'_>) -> Answer<Vec<Diagnostic>>,
+    ) -> Answer<(Snapshot, BTreeMap<FileId, usize>)> {
         let mut edits = BTreeMap::new();
         for id in roots {
             if let Some(file) = self.file(id) {
-                let diagnostics = file.lint()?;
+                let diagnostics = collect(&file)?;
                 let (text, count) = cpl_diag::splice_fixes(file.text(), &diagnostics);
                 if count != 0 && text != **file.text() {
                     edits.insert(id.clone(), (Arc::<str>::from(text), count));

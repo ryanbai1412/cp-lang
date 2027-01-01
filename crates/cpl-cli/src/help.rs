@@ -37,6 +37,13 @@ pub(crate) const COMMANDS: &[Info] = &[
         help: "Applies each diagnostic's first suggested fix and checks the resulting files. Overlapping fixes wait for the next run.",
     },
     Info {
+        name: "migrate",
+        usage: "cpl migrate [--check] [--json] [PATH...]",
+        summary: "update removed spellings in files and folders",
+        json: Some("--json"),
+        help: "Shows the changes and applies verified E0503 fixes to .cp files. Defaults to the current folder. With `--check` it writes nothing and exits 1 if a file would change.",
+    },
+    Info {
         name: "run",
         usage: "cpl run [--json] [--steps N | --release [--checks none|traps|all]] FILE [INPUT]",
         summary: "build a file and run it on INPUT, or on stdin",

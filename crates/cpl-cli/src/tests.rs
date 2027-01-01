@@ -77,7 +77,7 @@ fn help_lists_every_command_with_the_spec_keys_rcli_2() {
         .collect();
     assert_eq!(
         names,
-        ["check", "lint", "fix", "run", "build", "fmt", "doc", "lsp"]
+        ["check", "lint", "fix", "migrate", "run", "build", "fmt", "doc", "lsp"]
     );
     for c in cs {
         assert_eq!(keys(c), ["help", "json", "name", "summary", "usage"]);
@@ -860,6 +860,37 @@ fn fix_reports_only_remaining_diagnostics_and_writes_only_changes() {
     let again = cpl(&["fix", &path], "");
     assert_eq!(again.exit(), Exit::Ok);
     assert!(again.writes().is_empty());
+}
+
+#[test]
+fn migrate_previews_a_folder_and_only_applies_removed_spellings() {
+    let d = dir("migrate");
+    let nested = d.join("problems");
+    std::fs::create_dir(&nested).unwrap();
+    let path = file(&nested, "old.cp", b"domain V = 0..3\nprint(V.bounds)\n");
+    file(&d, "lint.cp", b"var n = read<Int>()\nprint(n)\n");
+    let folder = d.to_str().unwrap();
+    let preview = cpl(&["migrate", "--check", folder], "");
+    assert_eq!(preview.exit(), Exit::Errors);
+    assert!(preview.writes().is_empty());
+    let panel = preview.json().at(&["view", "panel"]).as_str().unwrap();
+    assert!(panel.contains("-print(V.bounds)\n+print(V.cuts)"));
+    let report = cpl(&["migrate", "--json", folder], "");
+    assert_eq!(report.exit(), Exit::Ok);
+    let files = report.json().at(&["files"]).as_array().unwrap();
+    assert_eq!(files[0].at(&["changed"]).as_bool(), Some(false));
+    assert_eq!(files[1].at(&["applied"]).as_usize(), Some(1));
+    let expected = "domain V = 0..3\nprint(V.cuts)\n";
+    assert_eq!(report.writes(), &[(path.clone(), expected.into())]);
+    std::fs::write(&path, expected).unwrap();
+    let again = cpl(&["migrate", "--check", folder], "");
+    assert_eq!(again.exit(), Exit::Ok);
+    assert!(again.writes().is_empty());
+    file(&d, "manual.cp", b"let xs = [1, 2]\nprint(yes(1 in xs))\n");
+    let manual = cpl(&["migrate", folder], "");
+    assert_eq!(manual.exit(), Exit::Errors);
+    assert!(manual.writes().is_empty());
+    assert!(String::from_utf8_lossy(manual.stderr()).contains("E0606"));
 }
 
 #[test]

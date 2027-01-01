@@ -10564,7 +10564,7 @@ core-11/method-of-non-prelude-fn.cp	run	canonical	pass
 core-11/method-of-non-prelude-fn.cp	run	cpp	pass	
 core-11/method-of-non-prelude-fn.cp	run	engine	pass	
 core-11/method-of-non-prelude-fn.cp	run	interp	pass	
-core-11/migrate-rewrites-a-removed-spelling.cp	check	next	unbuilt	`cpl migrate`: a subcommand with no row in migration.md's stage 5 table
+core-11/migrate-rewrites-a-removed-spelling.cp	check	next	pass
 core-11/min-is-the-binary-builtin.cp	check	next	pass	E0303: no argument for `b`
 core-11/min-max-beside-seq-min.cp	check	next	pass	
 core-11/min-max-beside-seq-min.cp	run	canonical	pass	

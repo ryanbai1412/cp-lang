@@ -30,7 +30,9 @@ pub(crate) fn now<T>(answer: cpl_api::Answer<T>) -> T {
 /// The report of `args`'s command on the files [`read`] put in `snapshot`.
 pub fn report(args: &Args, snapshot: &Snapshot) -> Report {
     match args.command {
-        Command::Check | Command::Lint | Command::Fix => check::report(args, snapshot),
+        Command::Check | Command::Lint | Command::Fix | Command::Migrate => {
+            check::report(args, snapshot)
+        }
         Command::Build => build::report(args, snapshot),
         Command::Run => run::report(args, snapshot),
         Command::Fmt => fmt::report(args, snapshot),

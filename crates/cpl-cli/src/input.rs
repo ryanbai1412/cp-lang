@@ -12,7 +12,9 @@ pub fn read(args: &mut Args, stdin: &mut dyn Read) -> (Workspace, crate::cache::
     let mut paths = Vec::new();
     for p in &args.paths {
         match args.command {
-            Command::Fmt if Path::new(p).is_dir() => sources(Path::new(p), &mut paths),
+            Command::Fmt | Command::Migrate if Path::new(p).is_dir() => {
+                sources(Path::new(p), &mut paths)
+            }
             _ => paths.push(p.clone()),
         }
     }
@@ -43,9 +45,12 @@ pub fn read(args: &mut Args, stdin: &mut dyn Read) -> (Workspace, crate::cache::
     }
     let mut ws = Workspace::disk();
     let cache = match args.command {
-        Command::Check | Command::Lint | Command::Fix | Command::Build | Command::Run => {
-            crate::cache::Cache::load(&ws)
-        }
+        Command::Check
+        | Command::Lint
+        | Command::Fix
+        | Command::Migrate
+        | Command::Build
+        | Command::Run => crate::cache::Cache::load(&ws),
         Command::Fmt | Command::Doc | Command::Help | Command::Version => {
             crate::cache::Cache::none()
         }
@@ -87,6 +92,9 @@ fn sources(dir: &Path, out: &mut Vec<String>) {
         let hidden = p
             .file_name()
             .is_some_and(|n| n.to_string_lossy().starts_with('.'));
+        if p.is_symlink() {
+            continue;
+        }
         if p.is_dir() && !hidden {
             sources(&p, out);
         } else if p.extension().is_some_and(|e| e == "cp") {

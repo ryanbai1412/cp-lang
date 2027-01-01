@@ -40,7 +40,7 @@ pub fn ask(tool: Option<&str>) -> Result<Ask<'_>, String> {
             Ok(Ask::Cli(args))
         }
         ["check", flag] if flag.starts_with("--") => Ok(Ask::Cli(args)),
-        ["fix"] | ["fmt", "--check"] | ["build", "-o", "-"] | ["build", "--json"] => {
+        ["fix" | "migrate"] | ["fmt", "--check"] | ["build", "-o", "-"] | ["build", "--json"] => {
             Ok(Ask::Cli(args))
         }
         ["build", "--judge", _, "-o", "-" | "/dev/null"] => Ok(Ask::Cli(args)),
@@ -355,9 +355,12 @@ pub fn beside_its_files(path: &Path, text: &str) -> Result<Option<PathBuf>, Stri
     let files = header_values(text, "file:");
     // A JSON build writes beside its input, and fix rewrites the input itself.
     if files.is_empty()
-        && !header_values(text, "tool:")
-            .iter()
-            .any(|tool| matches!(tool.split_whitespace().next(), Some("build" | "fix")))
+        && !header_values(text, "tool:").iter().any(|tool| {
+            matches!(
+                tool.split_whitespace().next(),
+                Some("build" | "fix" | "migrate")
+            )
+        })
     {
         return Ok(None);
     }

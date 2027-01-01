@@ -7,6 +7,7 @@ pub enum Command {
     Check,
     Lint,
     Fix,
+    Migrate,
     Run,
     Build,
     Fmt,
@@ -98,6 +99,7 @@ impl Args {
             "check" => Command::Check,
             "lint" => Command::Lint,
             "fix" => Command::Fix,
+            "migrate" => Command::Migrate,
             "run" => Command::Run,
             "build" | "b" => Command::Build,
             "fmt" => Command::Fmt,
@@ -120,6 +122,7 @@ impl Args {
             Command::Check => "check",
             Command::Lint => "lint",
             Command::Fix => "fix",
+            Command::Migrate => "migrate",
             Command::Run => "run",
             Command::Build => "build",
             Command::Fmt => "fmt",
@@ -179,7 +182,7 @@ impl Args {
                         .ok_or_else(|| usage("`-o` needs a path or `-`", Some(name)))?;
                     args.output = Some(output.clone());
                 }
-                (Fmt, "--check") => args.check = true,
+                (Fmt | Migrate, "--check") => args.check = true,
                 (Run, "--steps") => match it.next().map(|n| n.parse::<u64>()) {
                     Some(Ok(n)) => args.steps = Some(n),
                     _ => return Err(usage("`--steps` needs a whole number", Some(name))),
@@ -190,6 +193,7 @@ impl Args {
             }
         }
         match (command, args.paths.len()) {
+            (Command::Migrate, 0) => args.paths.push(".".into()),
             (Command::Check | Command::Lint | Command::Fix | Command::Fmt, 0) => {
                 return Err(usage(format!("`{name}` needs a file"), Some(name)))
             }
