@@ -79,7 +79,8 @@ pub fn ntt<P>(mut a: List<Mod<P>>, inverse: Bool = false, bit_reversed: Bool = f
     var roots = List.filled(h + 1, Mod<P>(1))
     roots[h] = g ** (if inverse: P - 1 - (P - 1) / n else: (P - 1) / n)
     var tw = List.filled(half, Mod<P>(1))
-    if inverse and not bit_reversed: bit_reverse(mut a)
+    if not bit_reversed:
+        if inverse: bit_reverse(mut a)
     unchecked:
         for k in (0..h).rev: roots[k] = roots[k + 1] * roots[k + 1]
         var b = 1
@@ -109,7 +110,8 @@ pub fn ntt<P>(mut a: List<Mod<P>>, inverse: Bool = false, bit_reversed: Bool = f
         if inverse:
             let inv_n = Mod<P>(n).inv()
             for i in 0..n: a[i] *= inv_n
-    if not inverse and not bit_reversed: bit_reverse(mut a)
+    if not bit_reversed:
+        if not inverse: bit_reverse(mut a)
 
 /// Which arguments of a convolution over a semiring other than `(+, *)` have the shape that makes
 /// it fast: convex for `min`, concave for `max`. `Neither` asks for the \(O(n m)\) loop by name.
@@ -363,7 +365,9 @@ fn halves_product<P>(a: List<Mod<P>>, b: List<Mod<P>>) -> List<Mod<P>>:
     if a.len < b.len: return halves_product(b, a)
     let h = a.len / 2
     var out = List.filled(a.len + b.len - 1, Mod<P>(0))
-    for (lo, hi) in [(0, h), (h, a.len)]:
+    for part in 0..2:
+        let lo = part * h
+        let hi = if part == 0: h else: a.len
         let got = Mod<P>.product([a[i] for i in lo..hi], b)!
         unchecked:
             for i in 0..got.len: out[lo + i] += got[i]
