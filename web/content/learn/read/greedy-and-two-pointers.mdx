@@ -56,9 +56,8 @@ for x in iv.sorted(by: x => x.r):
 print(kept)
 ```
 
-When you can't prove a greedy choice, check it: put an exhaustive
-`@alt(program)` in the same file and press Stress (see
-[Stress testing](/learn/read/stress-and-trace)).
+Before trying to prove a greedy choice, [stress test it](/learn/read/stress-and-trace)
+against an exhaustive search on small inputs. One disagreement disproves the choice.
 
 ## Two pointers
 

@@ -10,6 +10,21 @@ await page.getByRole('button', { name: 'Run' }).first().click();
 await page.getByRole('status').filter({ hasText: /^\s*4\s*$/ }).first().waitFor({ timeout: 30000 });
 console.log('chapter example runs');
 
+await page.goto(base + '/play');
+await page.getByRole('button', { name: 'Load an example' }).click();
+await page.getByRole('menuitem', { name: 'Stress test: fast vs brute' }).click();
+const starter = readFileSync(new URL('../content/landing/play/stress.cp', import.meta.url), 'utf8');
+const editor = page.locator('.cm-content').first();
+await editor.getByText('fn fast', { exact: false }).first().waitFor();
+await page.getByRole('button', { name: 'Run', exact: true }).click();
+await page.getByRole('status').filter({ hasText: /^\s*OK\s*$/ }).waitFor({ timeout: 30000 });
+await editor.click();
+await page.keyboard.press('ControlOrMeta+a');
+await page.keyboard.insertText(starter.replace('(n + 1)', '(n - 1)'));
+await page.getByRole('button', { name: 'Run', exact: true }).click();
+await page.getByRole('status').filter({ hasText: /^\s*1 6 15 21\s*$/ }).waitFor({ timeout: 30000 });
+console.log('Playground stress example runs and catches the documented mismatch');
+
 for (const id of ['halving-game', 'leaderboard', 'late-bus', 'scoreboard', 'echo-prefix']) {
   await page.goto(`${base}/learn/practice/${id}`);
   await page.evaluate((k) => localStorage.removeItem(k), `cp-solved:${id}`);

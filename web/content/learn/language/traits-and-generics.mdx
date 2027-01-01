@@ -83,8 +83,8 @@ and no `dyn`. `domain` is a kind of type parameter (`fn f<domain I>(a: [I]Int)`)
 
 A `law` is a Boolean property a trait promises, such as `Op`'s associativity. The type checker never
 assumes a law. Laws select documented specializations that keep the answer the same: a segment tree
-skips push-down when its tags commute, and `cpl explain` names each choice. `cpl stress` samples the
-laws on the values your program builds, so a false promise shows up as a counterexample. A false law
+skips push-down when its tags commute. Check a law on small values with
+[a random loop](/docs/guides/stress) before relying on it. A false law
 can give a wrong answer but never undefined behaviour
 (<Spec file="core/08-traits-generics" section="8.3 Laws">§8.3</Spec>).
 

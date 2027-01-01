@@ -13,7 +13,7 @@ with the overflow cases in <Spec file="core/03-numbers-layout" section="4. Overf
 
 | Build | Used by | An unproven check |
 |---|---|---|
-| checked | `cpl run`, `cpl stress`, `cpl test`, the playground, `cpl build --checked`, C++ with `-DLOCAL` | traps, naming the values |
+| checked | `cpl run`, the playground, C++ with `-DLOCAL` | traps, naming the values |
 | release | `cpl build` and the file you submit | is not checked |
 
 A valid program, one that never traps, behaves the same in both builds and in the interpreter.

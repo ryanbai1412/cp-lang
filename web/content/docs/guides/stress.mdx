@@ -1,166 +1,37 @@
 ---
 title: "Stress testing"
-description: "Find and shrink counterexamples with @alt, @gen, @check, and @interactor — on the CLI or in the browser."
+description: "Check a solution against a brute force on random inputs, replay a seed and save the first counterexample."
 ---
 
-When a fast solution disagrees with your intuition, `cpl stress file.cp` generates small valid inputs, runs your solution against an oracle or checker, shrinks the first failing case to a minimal counterexample, and prints it in input format. All verification functions (`@alt`, `@gen`, `@check`, `@interactor`) live in the same `.cp` file and are stripped automatically by `cpl build`.
+In the [Playground](/play), choose **Load an example → Stress test: fast vs brute** and press **Run**. No stdin is needed. The example compares a formula with a loop on 1,000 small inputs and prints `OK` if they agree.
 
-To inspect intermediate values while keeping the answer separate, see [`debug` vs `print`](/docs/guides/testing#debug-vs-print).
+This is an ordinary CP Lang program. Locally, save it as `stress.cp` and run `cpl run stress.cp`. There is no separate Stress button or `cpl stress` command in the current release.
 
-## 1. Brute oracle with `@alt` (typed input generation)
+## See a wrong answer
 
-When every `read()` has a range or length type, you do not need a generator at all. Add an `@alt(program)` oracle (or `@alt(fn_name)` for a single function) and run `cpl stress solution.cp`:
+Change `n + 1` to `n - 1` in `fast`. Run again. The loop stops at the first mismatch:
 
-```cp status=runs input="3\n2 9 4\n"
-let n: 1..=10 = read()
-let a: [0..n]1..=100 = read()
-var best = 0
-for x in a: best max= x
-print(best)
-
-@alt(program)
-fn slow():
-    var best = 0
-    for i in 0..n:
-        if a[i] > best: best = a[i]
-    print(best)
+```text
+1 6 15 21
 ```
 
-`cpl stress` derives a generator and constraint-respecting shrinker from `n: 1..=10` and `a: [0..n]1..=100`, runs cases deterministically from `--seed 1`, and shrinks any failing case before saving it to `<file>.tests/stress-<seed>.in`.
+| Seed | Input | Fast | Brute |
+| --- | --- | --- | --- |
+| 1 | 6 | 15 | 21 |
 
-## The loop: from a wrong answer to accepted
+The formula skipped the last term, `6`. Change the seed range to `1..=1` to run only that case. Fix the formula, run again, then restore the full range.
 
-When the judge says Wrong Answer and the samples pass:
+## Adapt it to your solution
 
-```bash
-cpl stress solution.cp   # finds a failing case, shrinks it, saves solution.tests/stress-<seed>.in and .out
-cpl test solution.cp     # reruns the samples and every saved case: the shrunk one fails
-# fix the solution, then
-cpl test solution.cp     # every saved case passes
-cpl stress solution.cp   # and no new case disagrees
-```
+1. Make `fast` and `brute` take the same input and return answers. Generate the input **once** per seed, outside both functions. If either solution changes the input, give it a separate copy.
+2. Start with tiny inputs that still exercise the algorithm. For a permutation search, even ten elements already give 3,628,800 orders.
+3. Construct `Rng(seed)` inside the loop. That lets you jump directly to a failing seed without generating all the cases before it.
+4. Print the input in the format your submission reads. Keep the actual input as well as the seed: changing the generator can change what a seed produces.
 
-The saved case stays in `solution.tests/`, so every later edit is checked against it. The same loop runs
-from the editors: the Stress lens or `:Cpl stress` and `:Cpl test` in Neovim, `:!cpl stress %` and
-`:!cpl test %` in Vim, the Stress lens and Run All Samples in VS Code, and the `stress` and `test`
-run configurations in JetBrains.
+If the submission uses `@!multitest`, run the random loop in a separate program without the divider. When replaying one failure through the submission, put `1` before the input for the test count.
 
-## 2. Custom generator with `@gen`
+## Keep a regression case
 
-When inputs have structure beyond independent ranges (sorted sequences, trees, graphs, or problem-specific invariants), write a `@gen fn` that prints one test case using `rand(...)` and `shuffle(...)`:
+Add the failing input and the brute's **Expected output** to your solution's test cases in Playground. Run that case after every fix. If the input is long, delete pieces and keep each deletion only if the input is still valid and the answers still disagree.
 
-```cp unbuilt="stress decorators" status=runs input="4\n0 1 1 2\n"
-fn solve(n: Int, a: List<Int>) -> Int:
-    var total = 0
-    for x in a: total += x
-    total
-
-@alt(solve)
-fn slow_solve(n: Int, a: List<Int>) -> Int:
-    var total = 0
-    for i in 0..n: total += a[i]
-    total
-
-@gen
-fn make_case(size: Int):
-    let n = rand(1, size)
-    print(n)
-    var a: List<Int> = []
-    for i in 0..n:
-        a.push(rand(0, i))
-    print(a)
-
-let n: 1..=12 = read()
-let a: [0..n]0..=12 = read()
-print(solve(n, a))
-```
-
-Under `@!multitest` a `@gen` prints the whole input, test count first (`print(1)` before the case for one test per input); stress hands its output to every implementation unchanged, so a generator that prints a single case leaves the brute reading a case as the count.
-
-Every `rand` and `shuffle` call inside `@gen` draws from a replayable choice stream, so `cpl stress` shrinks generated inputs automatically without a hand-written shrinker.
-
-## 3. Constructive validator with `@check`
-
-For problems with multiple valid answers, write a `@check fn` that reads the solution's output with `read_output()` and asserts validity:
-
-```cp status=runs input="4\n"
-let n: 1..=20 = read()
-if n % 2 == 1:
-    print(-1)
-else:
-    var out: List<Int> = []
-    for i in 0..n:
-        out.push(if i % 2 == 0: 1 else: -1)
-    print(out)
-
-@check
-fn judge():
-    let n: 1..=20 = read()
-    if n % 2 == 1:
-        let k: Int = read_output()
-        assert k == -1
-    else:
-        let a: [0..n]Int = read_output()
-        var s = 0
-        for x in a:
-            assert x == 1 or x == -1
-            s += x
-        assert s == 0
-```
-
-`@check` runs on every generated input; an assertion failure reports `WA` with the shrunk input and your solution's output.
-
-## 4. Interactive judge with `@interactor`
-
-For interactive problems, declare `@!interactive` and write an `@interactor fn` taking `mut sol: Interactor`. Hidden test data is read inside `@interactor` using typed `read()`, so `cpl stress` generates and shrinks hidden inputs too:
-
-```cp status=runs
-let wire = Wire()
-let n: 1..=20 = read()
-var lo = 1
-var hi = n
-while lo < hi:
-    let mid = (lo + hi) / 2
-    let ans: Int = wire.ask("? {mid}")
-    if ans == 1: hi = mid else: lo = mid + 1
-print("!", lo)
-
-@interactor
-fn judge(mut sol: Interactor):
-    let n: 1..=20 = read()
-    let secret: 1..=n = read()
-    sol.send(n)
-    var queries = 0
-    while true:
-        let kind: Str = sol.recv()
-        if kind == "?":
-            queries += 1
-            assert queries <= 6
-            let x: Int = sol.recv()
-            sol.send(if secret <= x: 1 else: 0)
-        else:
-            let guess: Int = sol.recv()
-            assert guess == secret
-            return
-```
-
-## Common CLI commands
-
-```bash
-# Stress with deterministic seed and size cap
-cpl stress solution.cp --cases 200 --seed 1 --size 8
-
-# Show the first variable assignment where fast and @alt diverge
-cpl stress solution.cp --explain
-
-# Machine-readable report (same JSON schema as browser stress)
-cpl stress solution.cp --format json
-
-# Run saved samples and stress counterexamples (supports .out and .ans)
-cpl test solution.cp
-cpl test solution.cp --tests target/corpus-tests/noi15p1
-
-# Write a paste-ready, privacy-redacted bug report (or `--last` after an ICE)
-cpl report solution.cp --input sample.in --shrink
-cpl report --last
-```
+For a worked array example, [find and shrink a failing case](/learn/read/stress-and-trace). For inspecting intermediate values without changing the answer, see [`debug` vs `print`](/docs/guides/testing#debug-vs-print).

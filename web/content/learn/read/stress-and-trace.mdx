@@ -1,83 +1,76 @@
 ---
-title: "Stress testing and the trace debugger"
-description: "@alt, Stress, shrinking and Trace."
+title: "Stress testing and replay"
+description: "Find a counterexample with a brute force, reduce it by hand and replay the fix."
 ---
 
-A wrong answer on test 7 says nothing about why. Two tools turn that
-doubt into a concrete input: Stress finds a small case where your
-solution and an obviously correct one disagree, and Trace shows every
-step of a run.
+Suppose you can buy once and sell later, or do nothing. What's the most you can earn? One tempting shortcut is to take the largest increase between **neighbouring** prices. Let's test it against every pair of days.
 
-## A brute force in the same file
+## Find a failing case
 
-Write the solution, then the slow, obviously correct version below it
-as `@alt(program)`. It reads the same input, already read for it, and
-prints its own answer. `cpl build` strips it from the C++ you submit.
+Press **Run**. The two functions receive the same list. The loop stops at the first disagreement and prints the seed, both answers and the input.
 
-Here the fast version claims the best profit is always between two
-neighbours. Press **Stress**:
+```cp run
+use std.rand.{Rng}
 
-```cp run input="3\n1 3 6\n"
-let n: 1..=8 = read()
-let a: [0..n]1..=20 = read()
-var best = 0
-for i in 0..n:
-    if i > 0 and a[i] > a[i - 1]: best max= a[i] - a[i - 1]
-print(best)
-@alt(program)
-fn slow():
+fn fast(a: List<Int>) -> Int:
     var best = 0
-    for i in 0..n:
-        for j in i + 1..n:
+    for i in 1..a.len:
+        best max= a[i] - a[i - 1]
+    best
+
+fn brute(a: List<Int>) -> Int:
+    var best = 0
+    for i in 0..a.len:
+        for j in i + 1..a.len:
             best max= a[j] - a[i]
-    print(best)
+    best
+
+for seed in 1..=100:
+    var rng = Rng(seed)
+    let n = rng.int(2, 8)
+    let a: List<Int> = [n] i => rng.int(1, 20)
+    let got = fast(a)
+    let want = brute(a)
+    if got != want:
+        print(seed, got, want)
+        print(n)
+        print(a)
+        break
+else:
+    print("OK")
 ```
 
-Stress makes random inputs from the types (`n: 1..=8`, values
-`1..=20`), so no generator is needed. On the first disagreement it
-shrinks the input to the smallest one that still fails, and shows both
-answers, here three numbers where the best pair is not adjacent. The
-sample passes; the idea is wrong.
-
-Small ranges in the types are what make the cases small. Check with
-`n: 1..=8`, then put the statement's limits back.
-
-## The fix, checked
-
-Keep the smallest value so far, and the best profit is the best
-`a[i] - low`:
-
-```cp run input="3\n1 3 6\n"
-let n: 1..=8 = read()
-let a: [0..n]1..=20 = read()
-var best = 0
-var low = a[0]
-for x in a:
-    best max= x - low
-    low min= x
-print(best)
-@alt(program)
-fn slow():
-    var best = 0
-    for i in 0..n:
-        for j in i + 1..n:
-            best max= a[j] - a[i]
-    print(best)
+```text
+2 10 13
+6
+7 12 17 10 20 3
 ```
 
-Stress now reports that every random case agrees.
+Seed `2` gives a largest single jump of `10` (from 10 to 20). Buying at 7 and selling at 20 earns `13`.
 
-## Trace
+## Make it small
 
-**Trace** runs the program and records every step. The viewer opens in
-a new tab, where you step backward and forward through the run and
-see arrays, grids and tables change. It is the quickest way to see
-where a loop first does something you did not expect.
+Replace the two lines generating `n` and `a` with `let a: List<Int> = [7, 12, 20]` and `let n = a.len`. The shortcut now returns `8`, but the correct answer is still `13`. Remove any one of those three prices and the algorithms agree. The bug needs only three increasing prices.
 
-On your machine the same tools are `cpl stress file.cp` and
-`cpl run file.cp --trace`; the [stress guide](/docs/guides/stress)
-covers custom generators (`@gen`) and checkers for problems with
-several right answers (`@check`).
+## Fix and replay
+
+Restore the random list. Change the seed range to `2..=2` and replace `fast` with this scan:
+
+```cp run
+fn fast(a: List<Int>) -> Int:
+    var low = a[0]
+    var best = 0
+    for x in a:
+        best max= x - low
+        low min= x
+    best
+
+print(fast([7, 12, 20]))
+```
+
+Copy just the function, not the `print` line. The fix remembers the cheapest price so far, even when it was several days ago. The loop should now print `OK`. Restore `1..=100` to check the other seeds too.
+
+For your own solution, start with the [Playground stress example](/docs/guides/stress).
 
 ## Problem: Best stretch
 
@@ -85,7 +78,7 @@ Print the largest sum of a non-empty run of consecutive elements of an array (va
 
 <Judge id="best-stretch">
 
-A linear scan keeps the best run ending here. To check it, add the O(n²) version as `@alt(program)`, shrink the ranges and press Stress.
+Check the linear scan against a brute force that tries each starting index and extends the sum one element at a time. Generate negative values too: an all-negative array catches an answer incorrectly initialized to zero.
 
 </Judge>
 

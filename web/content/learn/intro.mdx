@@ -6,7 +6,7 @@ description: "The whole language model for someone who already competes in C++: 
 You already know the algorithms. This page teaches how CP Lang writes them, in about
 30 minutes. Every example runs in the page on the real compiler: press **Run**, edit
 the code or the input, and run it again. **Open in playground** takes any example to the
-full editor, with its C++17 output, Stress and Trace.
+full editor, where you can add test cases and inspect the C++17 output.
 
 When you finish, solve a few [practice problems](/learn/practice) in the browser, then
 [install `cpl`](/setup) to work in your own editor and submit to Codeforces or AtCoder.
@@ -278,10 +278,11 @@ a factorial table goes. Inside a test case, `return` ends that case.
 
 ## 10. When you are not sure: stress it
 
-Write the slow, obviously correct version next to the fast one as `@alt(program)`. Here
-the fast solution is the largest `a[j] - a[i]` with `i < j`, keeping the minimum so far:
+Compare a fast solution with a slow one on the same input. Here we want the largest
+`a[j] - a[i]` with `i < j`, or zero if there is no profit. The fast scan remembers
+the minimum so far. The brute force tries every pair.
 
-```cp run input="3\n1 3 6\n"
+```cp run input="3\n4 1 6\n"
 let n: 1..=8 = read()
 let a: [0..n]1..=20 = read()
 var best = 0
@@ -289,21 +290,16 @@ var low = a[0]
 for x in a:
     best max= x - low
     low min= x
-print(best)
-@alt(program)
-fn slow():
-    var best = 0
-    for i in 0..n:
-        for j in i + 1..n:
-            best max= a[j] - a[i]
-    print(best)
+var brute = 0
+for i in 0..n:
+    for j in i + 1..n:
+        brute max= a[j] - a[i]
+print(best, brute)
 ```
 
-Open it in the playground and press **Stress**: it generates random inputs from the types
-you declared, runs both versions, and shrinks the first disagreement to the smallest
-failing input. Change `best max= x - low` to `best max= x - a[0]` and Stress finds the
-bug in a moment. **Trace** then replays the run step by step. Locally, `cpl stress a.cp`
-does the same. See [Stress testing and the trace debugger](/learn/read/stress-and-trace).
+Press **Run** to see `5 5`. Change `x - low` to `x - a[0]` and run again: `2 5`.
+The first price isn't always the cheapest. [Stress testing and replay](/learn/read/stress-and-trace)
+shows how to find cases like this with a random generator.
 
 ## 11. C++ habits to leave behind
 

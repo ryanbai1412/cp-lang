@@ -75,7 +75,7 @@ Other prelude sequence helpers:
 - Sequence methods (prefer method form over free calls on one sequence): `a.sort(by:)`, `a.sorted(by:)` (O(n log n), returns a 0-indexed `List<T>`; descending via `desc: true` or `by: desc`; custom strict-weak-order comparator via `cmp: (a, b) => Bool`, mutually exclusive with `by:`), `D.sort(by: key)` (for domains), `a.reverse()`, `a.deduped()` (adjacent duplicates only, O(n) without hashing; in-place `dedup(mut a)` in `std.seq`), `a.distinct()` (all duplicates in first-seen order across any `Seq`, O(n) expected time / O(n) space via hashing); in `std.seq`: `rotate_left(mut a, k)`, `rotate_right(mut a, k)`, `next_permutation(mut a)`, `prev_permutation(mut a)`, `p.inverse()`, `perm_cycles(p)`.
 - Method-form folds & searches: `xs.sum()`, `xs.prod()`, `xs.min(by:)`, `xs.max(by:)`, `xs.argmax(by:)`, `xs.argmin(by:)`, `xs.count(p)`, `xs.all(p)`, `xs.any(p)`, `xs.first(p) -> ?T`, `xs.find(x) -> ?I`, `xs.group(by: k)`. Use free `sum(f(x) for x in xs)` for generator expressions and `min(a, b)` / `max(a, b)` for two or more values.
 - `xs.windows(k)` yields every length-`k` window as a list; `zip(xs, ys)` pairs elements up to the shorter list.
-- `std.seq` also provides zero-allocation sequence views `pairs(xs)` (consecutive `(a, b)` pairs), `with_prev(xs)` (`(?T, T)` with `None` on the first element), `cyclic_pairs(xs)`, and the standard permutation alias `Perm<V> = [V]V` (paired with `std.graph.Tree<V>` for `cpl stress` generation and shrinking):
+- `std.seq` also provides zero-allocation sequence views `pairs(xs)` (consecutive `(a, b)` pairs), `with_prev(xs)` (`(?T, T)` with `None` on the first element), `cyclic_pairs(xs)`, and the standard permutation alias `Perm<V> = [V]V`:
 
 ```cp
 use std.graph.{Tree}

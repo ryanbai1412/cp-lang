@@ -68,11 +68,13 @@ In the submission from **Copy C++**, `debug(x)` becomes `x`. The calculation sti
 
 ## Assertions
 
-Use `assert cond` to check an invariant. Input constraints belong in typed `read()` bounds, `read(gen: f)`, `@gen`, and `@check`.
+Use `assert cond` to check an invariant. Put input bounds in the type of the value you read.
 
-## Co-located `@alt`, `@check`, `@interactor`, and `@gen`
+## Stress testing
 
-Write your slow reference, constructive validator, or interactive judge in the same file as your solution:
+For a [runnable stress test](/docs/guides/stress), generate one input per seed and pass it to both solutions. Stop and print the input when they disagree. For tasks with many valid answers, check the properties that make an answer valid instead of comparing the answers directly.
+
+The following `@gen`, `@alt` and `@check` syntax is a design example, **not** a workflow you can run in the current Playground or CLI:
 
 ```cp unbuilt="stress decorators"
 let n: 1..=1000 = read()
@@ -97,11 +99,9 @@ fn check():
     assert ans == a.sum()
 ```
 
-This complete sum program uses `print()` inside `@gen` to produce test input. For an interactive program, use the separate `@interactor` example in the [stress guide](/docs/guides/stress); do not combine its protocol with the sum program. Any program that calls `ask(...)` flushes every `print(...)` automatically. Every generator draws from a replayable choice stream, enabling automatic structure-aware shrinking of failing tests without writing a custom shrinker.
-
 ## Pattern and DP structure discovery (`std.spec`)
 
-When you have a slow `@alt` solution and want to check whether a sequence obeys a linear recurrence or whether a DP transition satisfies monotonicity, convexity (Aliens/WQS), or the quadrangle inequality (Knuth / divide-and-conquer DP), `std.spec` and local spec helpers let you test hypotheses empirically on small inputs before writing the fast algorithm:
+With a slow reference solution, test a suspected recurrence on small inputs before writing the fast algorithm:
 
 ```cp
 @memo(array)

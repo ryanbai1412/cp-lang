@@ -23,7 +23,7 @@ let grid: [Row, Col]Char = read()
 
 ### Dependent bounds and domain values
 
-Range bounds can reference earlier `let` bindings (`let k: 1..=n = read()`), and reading a domain value `let u: V = read()` automatically parses the input integer and checks that it belongs to `V`. In local runs (`cpl run`, `cpl stress`), out-of-range inputs trap immediately; in `cpl build` release C++17, fast buffered parsing eliminates `cin`/`sync_with_stdio` boilerplate.
+Range bounds can reference earlier `let` bindings (`let k: 1..=n = read()`), and reading a domain value `let u: V = read()` automatically parses the input integer and checks that it belongs to `V`. In `cpl run` and Playground, out-of-range inputs trap immediately.
 
 ### Sentinels and EOF loops
 

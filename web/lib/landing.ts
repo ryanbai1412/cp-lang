@@ -141,6 +141,8 @@ const runsFirst = async <T extends { status: Status }>(items: Promise<T[]>) => {
 };
 
 export const heroPrograms = () => live('hero', hero);
+export const playgroundPrograms = () =>
+  live('play', [{ id: 'stress', title: 'Stress test: fast vs brute', caption: 'Compare both answers on small random inputs.' }]);
 export const libraryPrograms = () => runsFirst(live('lib', lib));
 export const syntaxPrograms = () => runsFirst(live('syntax', syntax));
 export const solutionPrograms = () => runsFirst(live('library', library, true));

@@ -85,11 +85,11 @@ print(a.max()!)
 
 The same body, without the divider, is a single-test program where `return` ends the program.
 
-## What the tools see
+## Stress testing one case
 
-`@spec` and `@check` read the top-level input bindings by name, so below the divider they see the
-current case's inputs and run once per case. Stress testing, brute-force comparison and the trace
-treat each case as a unit. (<Decision n={20} />, 20.4)
+For a [random comparison](/docs/guides/stress), run the generator without `@!multitest`.
+Otherwise each test restarts the same seed loop. To replay a single failing input in your
+multitest solution, put `1` on the first line, followed by that case.
 
 ## Why it's designed this way
 
