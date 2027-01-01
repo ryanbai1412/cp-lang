@@ -34,6 +34,58 @@ fn a_body_edit_leaves_decls_equal() {
 }
 
 #[test]
+fn a_diagnostic_name_depends_only_on_its_top_value() {
+    use crate::db_items::{read::DeclRead, DbItems};
+    use crate::linked::Scope;
+    use cpl_items::views::Items;
+
+    let (db, root) = held("let limit = 1\n");
+    let scope = Scope::Program(root.clone());
+    let d = db.get::<Declared>(&root).unwrap().0;
+    let limit = &d.top_values[0];
+    let read = || DbItems::new(&db, &scope).top_name(limit.id);
+    assert_eq!(read(), Some(limit.name));
+    let before = db.computed()[DeclRead::NAME];
+    db.set::<Source>(root.clone(), "let limit = 1\nlet other = 2\n".into())
+        .unwrap();
+    assert_eq!(read(), Some(limit.name));
+    assert_eq!(db.computed()[DeclRead::NAME], before);
+    db.set::<Source>(root, "".into()).unwrap();
+    assert_eq!(read(), None);
+}
+
+#[test]
+fn a_domain_argument_follows_the_impl_but_ignores_unrelated_signatures() {
+    use crate::db_items::{read::DeclRead, DbItems};
+    use crate::linked::Scope;
+    use cpl_items::views::FnFacts;
+
+    let base = "trait Tg<V>:\n    fn tgt(self) -> V\n";
+    let with_impl = format!("{base}impl<V: Domain> Tg<V> for V:\n    fn tgt(self) -> V = self\n");
+    let (db, root) = held(base);
+    let scope = Scope::Program(root.clone());
+    let d = db.get::<Declared>(&root).unwrap().0;
+    let tr = d.traits.ids().find(|&t| d.traits[t].name == "Tg").unwrap();
+    let read = || DbItems::new(&db, &scope).arg_may_be_domain(tr, 0);
+    assert!(!read());
+    db.set::<Source>(root.clone(), with_impl.clone().into())
+        .unwrap();
+    assert!(read());
+    let before = db.computed()[DeclRead::NAME];
+    let unrelated = format!("{with_impl}fn extra() -> Int = 1\n");
+    db.set::<Source>(root.clone(), unrelated.into()).unwrap();
+    assert!(read());
+    assert_eq!(db.computed()[DeclRead::NAME], before);
+    db.set::<Source>(root.clone(), with_impl.replace(": Domain", "").into())
+        .unwrap();
+    assert!(!read());
+    db.set::<Source>(root.clone(), with_impl.into()).unwrap();
+    assert!(read());
+    db.set::<Source>(root, base.into()).unwrap();
+    assert!(!read());
+}
+
+#[test]
 fn program_indexes_share_one_item_scan_and_follow_added_rows() {
     use crate::front::answers::{MethodsOf, ProgramSignatureItems, RowOwnersOf};
     use crate::front::queries::Scope;

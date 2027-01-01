@@ -419,6 +419,12 @@ impl ImplDecl {
     pub fn blanket(&self) -> bool {
         matches!(self.for_, Ty::Param(_))
     }
+    /// Whether argument `j` is a parameter bounded by the domain trait,
+    /// as in `impl<V: Domain, ..> Next<V> for [V]S`.
+    pub fn takes_domain(&self, j: usize, domain: TraitId) -> bool {
+        matches!(self.trait_.args.get(j), Some(Ty::Param(i))
+            if self.bounds.iter().any(|(b, r)| b == i && r.tr == domain))
+    }
 }
 impl Decls {
     /// Which impl a type takes when several fit: one for its written type (0) before one for
@@ -1064,10 +1070,7 @@ impl Decls {
         let Some(dom) = self.roles.domain else {
             return false;
         };
-        self.trait_impls(tr).any(|(_, im)| {
-            matches!(im.trait_.args.get(j), Some(Ty::Param(i))
-                if im.bounds.iter().any(|(b, r)| b == i && r.tr == dom))
-        })
+        self.trait_impls(tr).any(|(_, im)| im.takes_domain(j, dom))
     }
     pub(crate) fn push_impl(&mut self, im: ImplDecl) {
         self.impls_ranked = None;

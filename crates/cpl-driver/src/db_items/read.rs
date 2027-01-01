@@ -2,7 +2,8 @@
 //! and cut off by value (items.md 7a, I3a): a check depends on what it read, not on all of
 //! `decls`.
 
-use crate::front::answers::{RowOwnersOf, SignatureOf};
+use super::tops::{TopAt, TopValueAt};
+use crate::front::answers::{ImplsOf, RolesOf, RowOwnersOf, SignatureOf};
 use crate::linked::Scope;
 use cpl_base::ids::ItemNo;
 use cpl_base::log::{Topic, Val};
@@ -224,6 +225,21 @@ impl Query for DeclRead {
     const NAME: &'static str = "decl_read";
     const STAGE: Topic = Topic::Decls;
     fn compute(db: &Computing<Self>, (scope, r): &Self::Key) -> Result<Self::Value, DbError> {
+        // Keep the cutoff at the name or boolean: a changed range or a
+        // different impl with the same bound need not invalidate a caller.
+        if let Read::ItemsTopName(id) = r {
+            let value = db.get::<TopValueAt>(&(scope.clone(), TopAt(*id)))?;
+            return Ok(got(value.0.map(|v| v.name)));
+        }
+        if let Read::FnFactsArgMayBeDomain(tr, j) = r {
+            let roles = db.get::<RolesOf>(scope)?.0;
+            let Some(domain) = roles.roles.domain else {
+                return Ok(got(false));
+            };
+            let index = db.get::<ImplsOf>(scope)?.0;
+            let mut live = index.ranked(*tr).iter().map(|&k| index.imp(k));
+            return Ok(got(live.any(|im| im.takes_domain(*j, domain))));
+        }
         if let Some(got) = from_signature(db, scope, r)? {
             return Ok(got);
         }
