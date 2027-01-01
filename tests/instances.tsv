@@ -2116,11 +2116,11 @@ next/a_arr_01_list_literal.cp	67	4	67
 next/a_arr_02_filled_and_eq.cp	56	3	56
 next/a_clos_01_list_captured_by_reference.cp	38	2	38
 next/a_clos_02_let_list_capture.cp	36	2	36
-next/a_clos_03_list_of_closures_sharing_var.cp	38	2	38
+next/a_clos_03_list_of_closures_sharing_var.cp	34	2	34
 next/a_clos_04_struct_field_closure_shares_var.cp	33	2	33
 next/a_clos_05_let_lambda_recursion.cp	31	1	31
 next/a_clos_06_closure_calls_closure.cp	32	1	32
-next/a_clos_07_generator_yields_closures.cp	37	2	37
+next/a_clos_07_generator_yields_closures.cp	33	2	33
 next/a_decl_01_default_param.cp	30	1	30
 next/a_decl_02_field_default.cp	29	1	29
 next/a_decl_03_inherent_impl.cp	30	1	30
@@ -2133,7 +2133,7 @@ next/a_dom_03_at.cp	35	3	35
 next/a_dom_04_positions_compare.cp	49	4	49
 next/a_enum_01_match_payloads.cp	30	1	30
 next/a_enum_02_default_arm.cp	30	1	30
-next/a_enum_03_heap_payload_moves.cp	35	2	35
+next/a_enum_03_heap_payload_moves.cp	31	2	31
 next/a_eq_01_list_and_optional.cp	42	3	42
 next/a_eq_02_tuples.cp	46	3	46
 next/a_eq_03_derived_structs.cp	49	5	49
@@ -2149,7 +2149,7 @@ next/a_gen_07_generic_with_callers_domain.cp	37	1	37
 next/a_gen_08_closure_keeps_its_domain_size.cp	33	2	33
 next/a_gen_09_tuples.cp	34	3	34
 next/a_gen_09_yield_from_a_range.cp	38	1	38
-next/a_gen_10_tuple_assignment_swap.cp	31	2	31
+next/a_gen_10_tuple_assignment_swap.cp	27	2	27
 next/a_gen_11_shadowing.cp	29	1	29
 next/a_gen_12_list_of_lists.cp	42	3	42
 next/a_gen_13_getter.cp	35	2	35
@@ -2165,7 +2165,7 @@ next/a_io_02_nbsp_is_not_whitespace.cp	50	2	50
 next/a_io_04_minus_zero.cp	54	2	54
 next/a_io_05_print_list.cp	36	2	36
 next/a_io_06_print_list_and_value.cp	40	2	40
-next/a_keep_02_kept_plain_and_moved_once.cp	48	3	48
+next/a_keep_02_kept_plain_and_moved_once.cp	45	3	45
 next/a_mod_01_method_needs_no_import.cp	45	1	45
 next/a_multi_01_chained_compare_once.cp	50	1	50
 next/a_multi_02_state_above_and_below.cp	49	1	49
@@ -2195,7 +2195,7 @@ next/a_range_rt_01_store_above_end.cp	48	1	48
 next/a_range_rt_03_tuple_read_bounded_by_earlier.cp	56	2	56
 next/a_range_rt_04_tuple_read_at_bound.cp	56	2	56
 next/a_range_rt_05_fn_return_range.cp	49	1	49
-next/a_range_rt_06_store_through_closure.cp	49	1	49
+next/a_range_rt_06_store_through_closure.cp	45	1	45
 next/a_range_rt_07_empty_loop_ranges.cp	48	1	48
 next/a_range_rt_10_anon_range_array_last_cell.cp	57	2	57
 next/a_range_rt_11_negative_domain_count.cp	51	1	51
@@ -2209,7 +2209,7 @@ next/a_trait_03_extension_fn_with_bound.cp	31	1	31
 next/a_trait_05_bound_fixes_trait_arg.cp	31	1	31
 next/a_trap_01_min_div_minus_one.cp	48	1	48
 next/a_trap_02_rem_by_zero.cp	48	1	48
-next/a_trap_03_overflow_inside_closure_line.cp	31	1	31
+next/a_trap_03_overflow_inside_closure_line.cp	27	1	27
 next/a_trap_04_overflow_on_continuation_line.cp	48	1	48
 next/a_trap_05_argument_order.cp	30	1	30
 next/a_trap_08_output_before_trap.cp	34	2	34
@@ -2219,7 +2219,7 @@ next/a_trap_12_in_generator_body.cp	49	1	49
 next/a_trap_13_in_generator_code.cp	30	1	30
 next/a_trap_14_assert_message_values.cp	57	2	57
 next/a_trap_15_or_evaluates_right.cp	31	2	31
-next/a_trap_16_compound_index_assign.cp	36	2	36
+next/a_trap_16_compound_index_assign.cp	32	2	32
 next/a_trap_17_bad_token.cp	48	1	48
 next/a_trap_19_domain_cast_in_generic.cp	55	2	55
 next/b_read_01_f64_inf_is_a_bad_token.cp	64	2	64
@@ -2287,7 +2287,7 @@ next/n_assign_01_a_tuple_writes_its_places_after_reading_all.cp	55	4	55
 next/n_assoc_02_bound_names_a_defaulted_assoc.cp	35	2	35
 next/n_assoc_type.cp	39	2	39
 next/n_bits_01_shifts_powers_and_not.cp	41	7	41
-next/n_bits_02_shift_by_64_traps.cp	29	1	29
+next/n_bits_02_shift_by_64_traps.cp	25	1	25
 next/n_bits_03_shl_past_int_traps.cp	29	1	29
 next/n_bits_04_and_to_the_lowest_pattern_traps.cp	29	1	29
 next/n_blanket_chain_01_domain_param_is_ord.cp	39	3	39
@@ -2548,11 +2548,11 @@ next/n_slice_01_range_gives_view.cp	66	3	66
 next/n_slice_02_range_outside_traps.cp	40	2	40
 next/n_slice_03_open_ends.cp	58	2	58
 next/n_slice_04_open_end_outside_traps.cp	41	2	41
-next/n_slice_05_nested_view_keeps_source_keys.cp	62	2	62
+next/n_slice_05_nested_view_keeps_source_keys.cp	58	2	58
 next/n_slice_06_slicing_in_a_loop_is_constant_time.cp	40	2	40
 next/n_slice_07_range_cut_is_a_sub_range.cp	51	6	51
 next/n_slice_08_range_cut_outside_traps.cp	35	1	35
-next/n_slice_09_lent_field_walks_its_source.cp	47	2	47
+next/n_slice_09_lent_field_walks_its_source.cp	43	2	43
 next/n_slice_10_dynamic_key_of_unknown_view_is_checked_at_run_time.cp	67	2	67
 next/n_static_01_generic_type_names_its_static_fns.cp	31	1	31
 next/n_str_is_empty_is_std_code.cp	41	3	41
@@ -2581,7 +2581,7 @@ next/n_typeof_02_bare_and_is_a_fn_item.cp	32	1	32
 next/n_u64_01_wraps_and_compares_unsigned.cp	50	8	50
 next/n_u64_02_int_of_a_large_u64_traps.cp	29	1	29
 next/n_u64_03_division_by_zero_traps.cp	28	1	28
-next/n_u64_04_shift_by_64_traps.cp	28	1	28
+next/n_u64_04_shift_by_64_traps.cp	24	1	24
 next/n_u64_literal.cp	36	3	36
 next/n_unchecked_wraps.cp	37	3	37
 next/n_use_01_a_module_named_without_names.cp	83	5	83
@@ -3540,7 +3540,7 @@ std-models/timetree.cp	172	6	172
 std-models/todo.cp	30	1	30
 std-models/wavelet-matrix.cp	134	3	134
 std-models/window.cp	317	11	317
-std-models/write.cp	144	13	144
+std-models/write.cp	143	13	143
 std-models/xor-trie.cp	164	5	164
 std-ntt/convolve-2d-matches-the-loop.cp	291	9	291
 std-ntt/convolve-any-modulus-matches-the-loop.cp	420	12	420
@@ -4058,7 +4058,7 @@ std-strings/prefix-matches-empty-self.cp	68	3	68
 std-strings/rank-range-empty-pattern.cp	120	4	120
 std-strings/rank-range-missing-pattern.cp	113	4	113
 std-strings/repeat-zero.cp	38	2	38
-std-strings/replace-keeps-its-output-buffer.cp	68	2	68
+std-strings/replace-keeps-its-output-buffer.cp	65	2	65
 std-strings/rolling-hash-combine-empty-right.cp	55	2	55
 std-strings/rolling-hash-combine-past-len.cp	68	3	68
 std-strings/rolling-hash-slice-empty.cp	52	2	52
@@ -4096,6 +4096,7 @@ std-strings/suffix-tree-edges-empty.cp	81	4	81
 std-strings/trie-count-prefix-empty.cp	55	3	55
 std-strings/trie-ends-at-duplicate-word.cp	55	3	55
 std-strings/trie-nodes-size-a-per-node-table.cp	72	5	72
+std-strings/write-window.cp	26	1	26
 std-strings/z-and-prefix-function-keep-generic-keys.cp	112	5	112
 std-strings/z-function-single-and-uniform.cp	67	2	67
 std-strings/z-prefix-matches-max-rotation.cp	116	5	116
@@ -4195,8 +4196,8 @@ std-tree/rooted-single-chain-is-root.cp	119	9	119
 std-tree/rooted-single-long-paths.cp	127	9	127
 std-tree/rooted-single-preorder.cp	137	10	137
 std-tree/rooted-single-sub-is-itself.cp	126	10	126
-std-tree/rooted-single-vertex-diameter.cp	119	9	119
-std-tree/rooted-single-vertex-sizes.cp	96	8	96
+std-tree/rooted-single-vertex-diameter.cp	109	8	109
+std-tree/rooted-single-vertex-sizes.cp	92	8	92
 std-tree/rooted-subtree-of-root-is-all.cp	123	10	123
 std-tree/rooted-takes-arc-weights.cp	185	11	185
 std-tree/rooted-tour-enters-and-exits.cp	137	10	137

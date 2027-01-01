@@ -17,8 +17,8 @@ work.bag.fns = { value = 323, direction = "down" }
 work.bag.insts = { value = 323, direction = "down" }
 work.bag.keys = { value = 7406, direction = "down" }
 work.bag.widest = { value = 13, direction = "down" }
-work.noip02p4.cpp-bytes = { value = 20624, direction = "down" }
-work.noip02p4.fns = { value = 168, direction = "down" }
-work.noip02p4.insts = { value = 168, direction = "down" }
+work.noip02p4.cpp-bytes = { value = 20454, direction = "down" }
+work.noip02p4.fns = { value = 165, direction = "down" }
+work.noip02p4.insts = { value = 165, direction = "down" }
 work.noip02p4.keys = { value = 6782, direction = "down" }
 work.noip02p4.widest = { value = 5, direction = "down" }

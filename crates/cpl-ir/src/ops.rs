@@ -776,9 +776,9 @@ pub fn cpp_text(op: Intr, first: Operand) -> String {
         I::CheckInput => "cpl_check_input($0)".into(),
         I::RandWord => "cpl_rand_word()".into(),
         I::ErrOut => String::from("[](const cpl_raw<uint8_t>& r, int64_t n) { \
-            fwrite(r.data(), 1, cpl_out_len(n, r.size()), stderr); return cpl_unit{}; }($0, $1)"),
+            size_t k = cpl_out_len(n, r.size()); if (k) fwrite(r.data(), 1, k, stderr); return cpl_unit{}; }($0, $1)"),
         I::Out => String::from("[](const cpl_raw<uint8_t>& r, int64_t n) { size_t k = cpl_out_len(n, r.size()); \
-            if (cpl_capture) cpl_capture->append((const char*)r.data(), k); \
+            if (!k) return cpl_unit{}; if (cpl_capture) cpl_capture->append((const char*)r.data(), k); \
             else fwrite(r.data(), 1, k, stdout); return cpl_unit{}; }($0, $1)"),
         I::Fail => String::from("[](const cpl_raw<uint8_t>& r, int64_t n) -> cpl_unit { \
             cpl_trap(\"R0401\", std::string((const char*)r.data(), (size_t)n).c_str()); }($0, $1)"),

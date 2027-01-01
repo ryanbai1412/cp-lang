@@ -282,7 +282,11 @@ pub struct Str:
     /// Writes the text to standard output as it is.
     pub fn write_out(self):
         if chars.lo == 0: out(chars.buf, chars.hi)
-        else: Str(chars.clone()).write_out()
+        else:
+            var copy = Str.new()
+            copy.chars.reserve(chars.len)
+            copy.append(self)
+            out(copy.chars.buf, copy.chars.hi)
 
     /// Writes the string apart from the program's output, as `debug` does (Rtrace.4).
     pub fn write_err(self):
@@ -290,7 +294,7 @@ pub struct Str:
         else: Str(chars.clone()).write_err()
 
     pub fn append(mut self, s: Str):
-        for c in s.chars: chars.push(c)
+        for i in s.chars.lo..s.chars.hi: chars.push(raw_get(s.chars.buf, i))
 
     /// The string, moved out, with `""` left in its place (R05.2).
     ///

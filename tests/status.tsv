@@ -21574,6 +21574,11 @@ std-strings/trie-nodes-size-a-per-node-table.cp	run	canonical	pass
 std-strings/trie-nodes-size-a-per-node-table.cp	run	cpp	pass	
 std-strings/trie-nodes-size-a-per-node-table.cp	run	engine	pass	
 std-strings/trie-nodes-size-a-per-node-table.cp	run	interp	pass	
+std-strings/write-window.cp	check	next	pass	
+std-strings/write-window.cp	run	canonical	pass	
+std-strings/write-window.cp	run	cpp	pass	
+std-strings/write-window.cp	run	engine	pass	
+std-strings/write-window.cp	run	interp	pass	
 std-strings/z-and-prefix-function-keep-generic-keys.cp	check	next	pass	
 std-strings/z-and-prefix-function-keep-generic-keys.cp	run	canonical	pass	
 std-strings/z-and-prefix-function-keep-generic-keys.cp	run	cpp	pass	
