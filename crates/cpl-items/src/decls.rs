@@ -329,12 +329,6 @@ pub struct Unimplemented {
     pub fix: Option<String>,
 }
 
-impl TraitDecl {
-    /// The arguments that choose an impl: all but the associated types, which the impl gives.
-    pub fn inputs<'a, T>(&self, args: &'a [T]) -> &'a [T] {
-        &args[..args.len().saturating_sub(self.assoc.len())]
-    }
-}
 /// A trait with its arguments: `Seq<T>`.
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub struct TraitRef {

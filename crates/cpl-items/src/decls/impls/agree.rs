@@ -19,7 +19,7 @@ pub(super) fn assoc_disagrees(impls: &Impls<'_>, im: &ImplDecl, sup: &TraitRef) 
     };
     let want: Vec<Ty> = sup.args.iter().map(|t| sub.ty(t)).collect();
     let st = items.t(sup.tr);
-    let first = st.defaults.len().saturating_sub(st.assoc.len());
+    let first = st.input_count();
     if want.len() <= first {
         return None;
     }

@@ -397,7 +397,7 @@ impl Infer<'_> {
         cpl_ty::ty::params_in(&fd.ret, &mut named);
         (fd.bounds.iter()).any(|(_, r)| {
             let td = self.items.t(r.tr);
-            let first = td.defaults.len() - td.assoc.len();
+            let first = td.input_count();
             (r.args.iter().skip(first)).any(|a| matches!(a, Ty::Param(p) if named.contains(p)))
         })
     }

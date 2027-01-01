@@ -254,8 +254,7 @@ impl Infer<'_> {
         let written = (fd.bounds.iter()).find(|(j, b)| *j == i && b.tr == r.tr)?;
         // Its associated types, its last arguments, are the impl's to say, not the bound's.
         let td = self.items.t(r.tr);
-        let said = written.1.args.len().saturating_sub(td.assoc.len());
-        let args: Vec<String> = written.1.args[..said].iter().map(declared).collect();
+        let args: Vec<String> = td.inputs(&written.1.args).iter().map(declared).collect();
         let tr = &td.name;
         let bound = if args.is_empty() {
             tr.clone()

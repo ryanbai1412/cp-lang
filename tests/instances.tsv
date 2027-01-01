@@ -1450,6 +1450,7 @@ core-08/bound-only-params-bind-from-the-impl.cp	49	2	49
 core-08/bound-test-branch-lambda-needs-no-impl.cp	63	5	63
 core-08/bound-test-narrows-operators.cp	42	4	42
 core-08/bound-test-takes-trait-args.cp	42	5	42
+core-08/bound-test-with-associated-output.cp	31	3	31
 core-08/bound-trait-method-yields-the-impl-types.cp	45	2	45
 core-08/bounds-three-ways.cp	63	4	63
 core-08/call-gen-alias.cp	29	1	29

@@ -8,7 +8,7 @@ impl Infer<'_> {
     /// (`Keyed`'s `Seq<T, Entry<K, T>>` beside `Bidir`'s `Seq<T>`).
     pub(super) fn one_bound(&self, tr: TraitId, fitting: &mut Vec<TraitRef>) {
         let td = self.items.t(tr);
-        let first = td.defaults.len() - td.assoc.len();
+        let first = td.input_count();
         let same = |a: &TraitRef, b: &TraitRef| a.args[..first] == b.args[..first];
         if fitting.len() < 2 || !fitting.windows(2).all(|w| same(&w[0], &w[1])) {
             return;

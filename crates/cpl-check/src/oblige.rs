@@ -47,7 +47,7 @@ impl Infer<'_> {
             return None;
         }
         let td = self.items.t(t);
-        let first = td.defaults.len() + 1 - td.assoc.len();
+        let first = td.input_count() + 1;
         let mut tys: Vec<Ty> = (0..f.generics.len().max(td.defaults.len() + 1))
             .map(Ty::Param)
             .collect();

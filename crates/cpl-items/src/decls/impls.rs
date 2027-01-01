@@ -1025,7 +1025,7 @@ pub(super) fn supertraits_unmet(
                 t => impls.has_impl(t, ab.tr),
             };
             if !met {
-                let k = a - (tr.defaults.len() + 1 - tr.assoc.len());
+                let k = a - (tr.input_count() + 1);
                 out.push((
                     im.assoc_at.get(k).cloned().unwrap_or(im.at.clone()),
                     cpl_diag::codes::MISSING_IMPL,

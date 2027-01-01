@@ -7784,6 +7784,11 @@ core-08/bound-test-takes-trait-args.cp	run	canonical	pass
 core-08/bound-test-takes-trait-args.cp	run	cpp	pass	
 core-08/bound-test-takes-trait-args.cp	run	engine	pass	
 core-08/bound-test-takes-trait-args.cp	run	interp	pass	
+core-08/bound-test-with-associated-output.cp	check	next	pass	
+core-08/bound-test-with-associated-output.cp	run	canonical	pass	
+core-08/bound-test-with-associated-output.cp	run	cpp	pass	
+core-08/bound-test-with-associated-output.cp	run	engine	pass	
+core-08/bound-test-with-associated-output.cp	run	interp	pass	
 core-08/bound-trait-method-yields-the-impl-types.cp	check	next	pass	
 core-08/bound-trait-method-yields-the-impl-types.cp	run	canonical	pass	
 core-08/bound-trait-method-yields-the-impl-types.cp	run	cpp	pass	

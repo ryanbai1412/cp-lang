@@ -137,7 +137,7 @@ pub(super) fn assoc_args(
     let item = &cx.item.clone();
     let start = item.at(Span::new(form.span.start, form.span.start));
     let t = sc.items.t(r.tr);
-    let (assoc, n) = (&t.assoc, t.defaults.len() - t.assoc.len());
+    let (assoc, n) = (&t.assoc, t.input_count());
     if r.args.len() >= n {
         r.args.truncate(n);
         for (k, a) in assoc.iter().enumerate() {

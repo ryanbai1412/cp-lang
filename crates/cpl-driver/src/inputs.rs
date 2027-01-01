@@ -409,7 +409,7 @@ impl cpl_link::LinkInputs for LinkView<'_> {
         Some((i, fields.len()))
     }
     fn n_inputs(&self, tr: TraitId, n: usize) -> usize {
-        n.saturating_sub(self.d.t(tr).assoc.len())
+        n.min(self.d.t(tr).input_count())
     }
     fn text(&self, s: Sym) -> &str {
         self.d.text(s)

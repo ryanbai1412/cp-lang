@@ -79,7 +79,7 @@ pub(super) fn hidden_params(
 /// them to the impl, as an associated type's bound does (decision 724), unless the trait is an
 /// alias, which is met by its supertraits whole.
 pub(super) fn super_of(st: &TraitDecl, r: TraitRef, alias: bool) -> TraitRef {
-    let n = r.args.len().max(st.defaults.len() - st.assoc.len());
+    let n = r.args.len().max(st.input_count());
     let mut r = super::members::with_defaults_from(&st.defaults, r, &Ty::Param(0));
     if !alias {
         r.args.truncate(n);

@@ -74,7 +74,7 @@ pub(super) fn bound_ref(
                 let st = cx.items.t(s.tr);
                 let a = cx.syms.text(*a);
                 let k = st.assoc.iter().position(|n| n == a)?;
-                s.args.get(st.defaults.len() - st.assoc.len() + k).cloned()
+                s.args.get(st.input_count() + k).cloned()
             });
             if let Some(Ty::Param(ai)) = arc {
                 let w = TraitRef {

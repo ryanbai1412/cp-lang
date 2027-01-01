@@ -404,7 +404,7 @@ fn trait_row(
         .map(|(p, r)| {
             // Defaults fill the bound's parameters; its associated types are the chosen type's.
             let t = row_of(r.tr);
-            let n = r.args.len().max(t.defaults.len() - t.assoc.len());
+            let n = r.args.len().max(t.input_count());
             let mut r = super::members::with_defaults_from(&t.defaults, r, &Ty::Param(p));
             r.args.truncate(n);
             (p, r)
