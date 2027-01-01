@@ -45,6 +45,7 @@ fn compact_cpp_only_declares_globals_still_used_after_localization() {
             .1
     };
     assert!(globals("let n = read<Int>()\nprint(n + 1)\n").is_empty());
+    assert!(globals("let n: ?Int = Some(read<Int>())\nprint(n ?? 0)\n").is_empty());
     let shared = "var n = 0\nfn inc():\n    n += 1\ninc()\nprint(n)\n";
     assert!(!globals(shared).is_empty());
 }

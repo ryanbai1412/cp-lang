@@ -1,7 +1,7 @@
 //! Canonical IR to optimized IR (contract 06), which the fast engine and the C++ run: the
-//! checks the facts prove left out (`facts`), each scalar global only the entry names made
-//! one of its locals, each local bound to a copy of a part nothing writes read in place
-//! (`borrow`), each copy of a variable at its last read a move (`last`), each flag a branch sets only for the next branch to test folded into the
+//! checks the facts prove left out (`facts`), each plain global only the entry names made
+//! one of its locals, each stable borrow read in place (`borrow`), each copy of a variable
+//! at its last read a move (`last`), each flag a branch sets only for the next branch to test folded into the
 //! first, then each plain temporary that only carries a value to the next statement forwarded
 //! into it. The reference interpreter runs canonical
 //! IR, so the suite compares the two on every case.
@@ -113,9 +113,7 @@ pub fn optimize_one(
         r.verify("facts", &f);
     }
     let main = i == v.main;
-    r.pass(main && runs(1), "localize", &mut f, |f, _| {
-        localize(f, v.globals, &v.shared.named)
-    });
+    r.pass(main && runs(1), "localize", &mut f, |f, _| localize(f, v));
     r.pass(runs(2), "borrow", &mut f, |f, _| borrow::borrow(f, v.plain));
     let globals = main.then_some((v.globals, &v.shared.named));
     let vars = last::Vars {
@@ -269,18 +267,19 @@ pub fn optimize(
     })
 }
 
-/// A scalar global no fn but the entry names is a local of the entry `m`: the entry runs once,
-/// so its frame holds it as long as the program, and it starts zero as a global does. A global
-/// with storage stays one, as ownership places no release for it in the entry's frame.
-fn localize(m: &mut Func<CTy>, globals: &[CTy], named: &BTreeSet<usize>) {
-    let mut local: Vec<Option<usize>> = globals.iter().map(|_| None).collect();
+/// The entry runs once and its zeroed locals live as long as the globals.
+/// A plain aggregate (e.g. an optional integer) can live there just like
+/// a scalar, letting C++ keep its fields in registers. Keep shared globals
+/// and anything with a lifetime or storage the entry does not release.
+fn localize(m: &mut Func<CTy>, v: &Inputs<'_>) {
+    let mut local = vec![None; v.globals.len()];
     visit_places(&mut m.body, &mut |p| {
         if let Place::Global(g) = *p.root_mut() {
-            if named.contains(&g) || !scalar(&globals[g]) {
+            if v.shared.named.contains(&g) || !(v.plain)(&v.globals[g]) {
                 return;
             }
             let l = *local[g].get_or_insert_with(|| {
-                m.locals.push(globals[g].clone());
+                m.locals.push(v.globals[g].clone());
                 m.locals.len() - 1
             });
             *p.root_mut() = Place::Local(l);
