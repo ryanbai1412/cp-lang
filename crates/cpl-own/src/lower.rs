@@ -194,7 +194,8 @@ fn mark_moves(f: &mut Func<CTy>, t: &dyn Types, kept: &dyn Fn(usize) -> Vec<bool
         })
         .collect();
     let mut last = Last::new(&f.body);
-    moves_in(&mut f.body, &mut last, &movable, kept);
+    let owns_items = matches!(f.region, Some((Hands::Owned, _)));
+    moves_in(&mut f.body, &mut last, &movable, kept, owns_items);
 }
 /// Marks the moves in `b`, its statements stepped through in `Last`'s order.
 fn moves_in(
@@ -202,6 +203,7 @@ fn moves_in(
     last: &mut Last,
     movable: &[bool],
     kept: &dyn Fn(usize) -> Vec<bool>,
+    owns_items: bool,
 ) {
     for s in b {
         last.stmt(s);
@@ -214,6 +216,8 @@ fn moves_in(
             Stmt::Let(_, e) | Stmt::Assign(_, e) | Stmt::Expr(e) | Stmt::Return(Some(e)) => {
                 moves_expr(e, &lasts, kept)
             }
+            // Only a by-value handoff transfers the item to the consumer.
+            Stmt::Yield(e) if owns_items => moves_expr(e, &lasts, kept),
             Stmt::If(..)
             | Stmt::Loop(..)
             | Stmt::Switch(..)
@@ -231,13 +235,13 @@ fn moves_in(
         match s {
             Stmt::Walk { gen, .. } => match *gen {},
             Stmt::If(_, x, y) | Stmt::Loop(x, y, _) => {
-                moves_in(x, last, movable, kept);
-                moves_in(y, last, movable, kept);
+                moves_in(x, last, movable, kept, owns_items);
+                moves_in(y, last, movable, kept, owns_items);
             }
             Stmt::Switch(_, arms) => arms
                 .iter_mut()
-                .for_each(|a| moves_in(a, last, movable, kept)),
-            Stmt::Region { body, .. } => moves_in(body, last, movable, kept),
+                .for_each(|a| moves_in(a, last, movable, kept, owns_items)),
+            Stmt::Region { body, .. } => moves_in(body, last, movable, kept, owns_items),
             Stmt::Let(..)
             | Stmt::Assign(..)
             | Stmt::Expr(_)

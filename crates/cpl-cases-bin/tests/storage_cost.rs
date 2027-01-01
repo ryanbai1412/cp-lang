@@ -366,6 +366,16 @@ fn unpacking_map_entries_borrows_each_list() {
 }
 
 #[test]
+fn last_owned_yield_transfers_the_buffer() {
+    let bin = build("spec/conformance/core-07/owned-row-transfer.cp");
+    for n in [256, 512, 1024] {
+        let (_, copied) = work(&bin, &format!("{n}\n"), &(2 * n).to_string());
+        // The first yield may need a snapshot. The second has no later reader.
+        assert!(copied <= 8 * n, "n={n}: copied {copied}");
+    }
+}
+
+#[test]
 fn rewalking_a_generator_borrows_each_row_for_one_turn() {
     let bin = build("spec/conformance/core-05/recipe-lends-row.cp");
     for n in [256, 512, 1024] {

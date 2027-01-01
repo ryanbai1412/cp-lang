@@ -1279,6 +1279,7 @@ core-07/mut-alias-of-map-key-finds-it-once.cp	89	4	89
 core-07/next-permutation.cp	52	2	52
 core-07/optional-entry-arithmetic.cp	86	7	86
 core-07/overlapping-mut-views.cp	31	2	31
+core-07/owned-row-transfer.cp	56	2	56
 core-07/pairs.cp	45	2	45
 core-07/prefix-reads-by-cut-and-position.cp	65	2	65
 core-07/prefix-scan-cuts.cp	89	4	89
