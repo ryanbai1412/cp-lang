@@ -460,7 +460,11 @@ mod tests {
             ids(&["web/lib/a.test.ts"]),
             ["site.unit: pnpm --dir web test"]
         );
-        assert!(ids(&["README.md"]).is_empty());
+        assert_eq!(
+            ids(&["README.md"]),
+            ["cpl-fmt.docs: cargo nextest run -p cpl-fmt --lib docs_tests"]
+        );
+        assert!(ids(&["plan/README.md"]).is_empty());
         assert_eq!(
             ids(&["xtask/src/land.rs"]),
             ["unit: cargo xtask test xtask"]

@@ -351,6 +351,16 @@ ci = "node web/tests/search-quality.mjs"
 files = ["web/tests/search-quality.mjs", "web/tests/search-golden.tsv", "spec/lib/inventory.md", "web/lib/search-client.ts", "web/app/api/search/route.ts"]
 
 [[suite]]
+id = "cpl-fmt.docs"
+component = "fmt"
+tier = "F"
+budget_s = 10
+reqs = []
+cmd = "cargo nextest run -p cpl-fmt --lib docs_tests"
+files = ["crates/cpl-fmt/src/docs_tests.rs"]
+reach = ["README.md", "handbook/**.md*", "spec/**.md*", "docs/**.md*", "std/**.md*", "web/content/**.md*"]
+
+[[suite]]
 id = "cpl-fmt.std-clean"
 component = "fmt"
 tier = "C"

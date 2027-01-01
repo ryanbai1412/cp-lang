@@ -37,7 +37,9 @@ A missing time means there is no local JUnit or case timing for that test.
    keep a list borrowed, including in the segment tree model.
    IDE, API and editor fixture edits run the
    golden cursor cases. IDE, API, LSP and transcript edits
-   replay the native protocol transcripts. Parser, item and checker edits
+   replay the native protocol transcripts. Markdown edits in the README,
+   handbook, spec, docs, standard library and site content run the formatter
+   check on CP code blocks. Parser, item and checker edits
    also run the diagnostic marker tests. Those edits and changes to
    ownership or diagnostics replay the diagnostic examples listed as
    debt, so a newly working example prompts removal of its entry. Checker edits run

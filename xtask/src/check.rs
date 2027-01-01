@@ -111,6 +111,7 @@ fn focused_checks(root: &Path, files: &BTreeSet<String>) -> impl Iterator<Item =
                     | "cases.markers"
                     | "cases.unbuilt"
                     | "cases.registry-debt"
+                    | "cpl-fmt.docs"
                     | "site.doc-layout"
                     | "cases.models"
             )
@@ -124,8 +125,10 @@ fn cases(
     crates: &BTreeSet<String>,
 ) -> bool {
     for (id, cmd) in focused_checks(root, files) {
-        if id == "api.judge" && crates.contains("cpl-api") {
-            continue; // Already covered by the shared API unit tests.
+        if (id == "api.judge" && crates.contains("cpl-api"))
+            || (id == "cpl-fmt.docs" && crates.contains("cpl-fmt"))
+        {
+            continue; // Already covered by the selected crate's unit tests.
         }
         let Some((program @ ("cargo" | "node"), args)) = cmd.split_once(' ') else {
             eprintln!("{id}: unsupported focused check: {cmd}");
@@ -728,6 +731,17 @@ mod tests {
             ["cases.storage-cost", "site.doc-layout", "cases.models"]
         );
         assert_eq!(checks("web/doc-layout-gaps.tsv"), ["site.doc-layout"]);
+        for doc in [
+            "README.md",
+            "handbook/README.md",
+            "spec/core/types.md",
+            "docs/example.md",
+            "std/README.md",
+            "web/content/docs/guides/stress.mdx",
+        ] {
+            assert!(checks(doc).iter().any(|id| id == "cpl-fmt.docs"), "{doc}");
+        }
+        assert!(checks("web/lib/search-client.ts").is_empty());
         assert_eq!(checks("tests/editor/complete/types.cp"), ["cases.cursor"]);
         assert_eq!(checks("spec/conformance/core-06/a.cp"), ["cases.editor"]);
         assert_eq!(
