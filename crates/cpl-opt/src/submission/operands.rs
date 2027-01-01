@@ -49,7 +49,7 @@ pub(super) fn simplify(f: &mut Func<CTy>, fs: &[Func<CTy>]) {
                 out.remove(i);
             }
             reduce_division(expr);
-            let store = select_extreme(&mut stmt, out.last(), &uses)
+            let store = select_extreme(&mut stmt, &mut f.locals)
                 .or_else(|| select_count(&mut stmt, &mut f.locals, &f.params));
             out.push(stmt);
             out.extend(store);
@@ -122,20 +122,10 @@ fn select_count(
 
 /// Turn a conditional integer store into a selection followed by one
 /// store, so C++ can use a conditional move for a dense min/max update.
-/// The candidate is a fresh local used only by the comparison and store.
-/// Reuse it on a loss. Both paths already read the destination and only
-/// set a boolean, so the store can follow the branch even for a lent cell.
-fn select_extreme(
-    stmt: &mut Stmt<CTy>,
-    prev: Option<&Stmt<CTy>>,
-    uses: &[usize],
-) -> Option<Stmt<CTy>> {
-    let Some(Stmt::Let(tmp, value)) = prev else {
-        return None;
-    };
-    if value.ty != CTy::Int || uses[*tmp] != 3 {
-        return None;
-    }
+/// Copy forwarding can leave the candidate live outside a lender. Select
+/// into a fresh local so neither operand is clobbered. Both paths already
+/// read the destination and only set a boolean before the final store.
+fn select_extreme(stmt: &mut Stmt<CTy>, locals: &mut Vec<CTy>) -> Option<Stmt<CTy>> {
     let Stmt::If(cond, yes, no) = stmt else {
         return None;
     };
@@ -153,14 +143,25 @@ fn select_extreme(
     };
     if no.len() != 1
         || flag_set(no) != Some((flag, false))
-        || new.kind != EK::Copy(Place::Local(*tmp))
+        || new.ty != CTy::Int
+        || !matches!(new.kind, EK::Copy(Place::Local(_)))
         || rhs.kind != new.kind
         || old.kind != EK::Copy(Place::Local(*dst))
     {
         return None;
     }
-    no.insert(0, Stmt::Assign(Place::Local(*tmp), old.clone()));
-    Some(yes.remove(0))
+    let selected = Place::Local(locals.len());
+    locals.push(CTy::Int);
+    let store = Stmt::Assign(
+        Place::Local(*dst),
+        Expr {
+            kind: EK::Copy(selected.clone()),
+            ..rhs.clone()
+        },
+    );
+    yes[0] = Stmt::Assign(selected.clone(), new.clone());
+    no.insert(0, Stmt::Assign(selected, old.clone()));
+    Some(store)
 }
 
 /// For positive 2^k the Euclidean quotient rounds down, exactly like
@@ -450,7 +451,7 @@ mod tests {
     }
 
     #[test]
-    fn an_extreme_update_reuses_only_a_dead_candidate() {
+    fn an_extreme_update_preserves_a_forwarded_candidate_and_the_result_flag() {
         let dst = Place::Local(0);
         let candidate = int(EK::Copy(Place::Local(1)));
         let old = int(EK::Copy(dst.clone()));
@@ -463,18 +464,16 @@ mod tests {
                 vec![set.clone(), flag(true)],
                 vec![flag(false)],
             );
-            let mut f = func(vec![Stmt::Let(1, int(EK::Int(7))), branch]);
+            let ret = Stmt::Return(Some(candidate.clone()));
+            let mut f = func(vec![branch, ret.clone()]);
             f.locals.extend([CTy::Int, CTy::Bool]);
-            let mut live = f.clone();
-            live.body.push(Stmt::Return(Some(candidate.clone())));
-            let before = live.body.clone();
-            simplify(&mut live, &[]);
-            assert_eq!(live.body, before);
-
+            f.params.push((1, Mode::Read));
             simplify(&mut f, &[]);
-            let keep = Stmt::Assign(Place::Local(1), old.clone());
-            let select = Stmt::If(cmp, vec![flag(true)], vec![keep, flag(false)]);
-            assert_eq!(f.body[1..], [select, set.clone()]);
+            let take = Stmt::Assign(Place::Local(3), candidate.clone());
+            let keep = Stmt::Assign(Place::Local(3), old.clone());
+            let select = Stmt::If(cmp, vec![take, flag(true)], vec![keep, flag(false)]);
+            let store = Stmt::Assign(Place::Local(0), int(EK::Copy(Place::Local(3))));
+            assert_eq!(f.body, [select, store, ret]);
         }
     }
 
