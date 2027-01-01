@@ -31,7 +31,20 @@ function server(bin) {
   };
   const ready = request('initialize', { capabilities: {} }).then(() => send({ method: 'initialized', params: {} }));
   p.stdin.on('error', () => {});
-  return { p, send, request, ready };
+  // Each server handles one example at a time. Replace the entire document
+  // so the compiler can reuse answers without retaining a file per example.
+  const uri = 'file:///cpl-lsp/example.cp';
+  let version = 0;
+  const run = (source, stdin, limits) => {
+    const textDocument = { uri, version: ++version };
+    if (version === 1) {
+      send({ method: 'textDocument/didOpen', params: { textDocument: { ...textDocument, languageId: 'cpl', text: source } } });
+    } else {
+      send({ method: 'textDocument/didChange', params: { textDocument, contentChanges: [{ text: source }] } });
+    }
+    return request('cpl/run', { textDocument: { uri }, stdin, limits });
+  };
+  return { p, run, ready };
 }
 
 /**
@@ -41,21 +54,20 @@ function server(bin) {
 export function lspPool(jobs = Math.min(16, availableParallelism()), bin = cplBin()) {
   const idle = Array.from({ length: jobs }, () => server(bin));
   const queue = [];
-  let docs = 0;
   const take = () => (idle.length ? Promise.resolve(idle.pop()) : new Promise((r) => queue.push(r)));
   const give = (s) => (queue.length ? queue.shift()(s) : idle.push(s));
   return {
     async run(source, stdin = '', ms = 10_000, limits = {}) {
       let s = await take();
       await s.ready;
-      const uri = `file:///cpl-lsp/${++docs}.cp`;
-      s.send({ method: 'textDocument/didOpen', params: { textDocument: { uri, languageId: 'cpl', version: 1, text: source } } });
       let timer;
       const late = new Promise((r) => (timer = setTimeout(() => r(null), ms)));
-      const answer = await Promise.race([s.request('cpl/run', { textDocument: { uri }, stdin, limits }), late]);
+      const answer = await Promise.race([s.run(source, stdin, limits), late]);
       clearTimeout(timer);
-      if (answer?.result) s.send({ method: 'textDocument/didClose', params: { textDocument: { uri } } });
-      else (s.p.kill(), (s = server(bin)));
+      if (!answer?.result) {
+        s.p.kill();
+        s = server(bin);
+      }
       give(s);
       if (!answer) return { kind: 'timeout' };
       return answer.result ?? { kind: 'error', message: answer.error.message };
