@@ -1,6 +1,6 @@
 //! `cargo xtask full`: the whole conformance suite's front end and engines in the background (the
 //! C++ builds are CI's: they are most of a run's time). It builds in the shared target (so the
-//! cache is reused), copies the test it built to `target/full/<rev>/` and freezes `cpl-harness` as `xtask cases` does, and runs those copies at
+//! cache is reused), copies the test to `target/full/<rev>/`, freezes its own `cpl-harness` and runs those copies at
 //! the lowest priority, so later edits and rebuilds never swap a binary under a running suite.
 //! The suite runs in a process group of its own, named in `target/full/pgid`: a new run stops the
 //! last one's whole group first, so no suite outlives the next (old runs left oracles running
@@ -32,7 +32,7 @@ pub fn main(root: &Path, _args: &[String]) -> bool {
         return false;
     };
     let test = PathBuf::from(test);
-    let Some(harness) = crate::cases::freeze(root, &json) else {
+    let Some(harness) = freeze(root, &json) else {
         return false;
     };
     let rev = crate::output(root, "git", &["rev-parse", "--short", "HEAD"]).unwrap_or_default();
@@ -91,6 +91,12 @@ pub fn main(root: &Path, _args: &[String]) -> bool {
     }
 }
 
+// A full run starts workers throughout its lifetime. Focused builds can
+// rotate through the entire cases cache before the last worker starts.
+fn freeze(root: &Path, json: &str) -> Option<PathBuf> {
+    crate::cases::freeze_in(root, json, &root.join("target/frozen-full"))
+}
+
 /// The `executable` of the compiler-artifact message for test target `name`.
 pub fn executable(json: &str, name: &str) -> Option<String> {
     let line = (json.lines())
@@ -98,4 +104,31 @@ pub fn executable(json: &str, name: &str) -> Option<String> {
     let at = line.find("\"executable\":\"")? + "\"executable\":\"".len();
     let end = line[at..].find('"')?;
     Some(line[at..at + end].to_string())
+}
+
+#[test]
+fn focused_builds_cannot_evict_a_running_suites_harness() {
+    use std::fs;
+    use std::os::unix::fs::PermissionsExt;
+
+    let root = std::env::temp_dir().join(format!("full-{}", std::process::id()));
+    fs::create_dir_all(&root).unwrap();
+    let built = root.join("harness");
+    let json = format!(
+        r#"{{"name":"cpl-harness","executable":"{}"}}"#,
+        built.display()
+    );
+    let build = |id: &str| {
+        crate::artifact::write(&built, format!("#!/bin/sh\necho {id}\n")).unwrap();
+        fs::set_permissions(&built, fs::Permissions::from_mode(0o755)).unwrap();
+    };
+    build("full");
+    let full = freeze(&root, &json).unwrap();
+    for id in 0..5 {
+        build(&id.to_string());
+        crate::cases::freeze(&root, &json).unwrap();
+    }
+    let answer = crate::output(&root, full.to_str().unwrap(), &["--build-id"]);
+    fs::remove_dir_all(root).unwrap();
+    assert_eq!(answer.as_deref(), Some("full\n"));
 }
