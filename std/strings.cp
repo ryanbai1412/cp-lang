@@ -1100,44 +1100,70 @@ fn lower_in<T: Ord>(a: List<T>, x: T) -> Int:
             if a[mid] < x: lo = mid + 1 else: hi = mid
     lo
 
+// An order-preserving code with a small, fixed upper bound. These alphabets
+// can go straight into the SA-IS buckets without coordinate compression.
+trait SmallAlphabet:
+    fn symbol_code(self) -> Int
+
+impl SmallAlphabet for Char:
+    fn symbol_code(self) -> Int = Int(self)
+
+impl SmallAlphabet for Bool:
+    fn symbol_code(self) -> Int = Int(self)
+
 fn sa_order<S: Indexed<K, T>, K, T: Ord>(s: S) -> List<Int>:
     let n = s.len
     if n == 0: return []
     var vec = List.filled(n + 1, 0)
     var alpha = 0
-    // up to 256 distinct values: keep them sorted with the id each got on first sight
-    var uniq = [s.nth(0)]
-    var ids = [0]
-    var small = true
-    unchecked:
-        for i in 1..n:
-            let x = s.nth(i)
-            let lo = lower_in(uniq, x)
-            if lo < uniq.len and uniq[lo] == x:
-                vec[i] = ids[lo]
-                continue
-            if uniq.len == 256:
-                small = false
-                break
-            vec[i] = uniq.len
-            uniq.insert(lo, x)
-            ids.insert(lo, vec[i])
-    if small:
-        alpha = uniq.len
-        var remap = List.filled(alpha, 0)
+    if T: SmallAlphabet:
+        // Keep buckets to the observed span, even for short strings.
+        // Shift the smallest code to 1 so only the sentinel has code 0.
         unchecked:
-            for r in 0..alpha: remap[ids[r]] = r + 1
-            for i in 0..n: vec[i] = remap[vec[i]]
+            var low = s.nth(0).symbol_code()
+            vec[0] = low
+            alpha = low
+            for i in 1..n:
+                let code = s.nth(i).symbol_code()
+                vec[i] = code
+                if code < low: low = code
+                if code > alpha: alpha = code
+            alpha = alpha - low + 1
+            for i in 0..n: vec[i] = vec[i] - low + 1
     else:
-        var order = (0..n).collect()
-        order.sort(by: i => s.nth(i))
-        alpha = 1
+        // up to 256 distinct values: keep them sorted with the id each got on first sight
+        var uniq = [s.nth(0)]
+        var ids = [0]
+        var small = true
         unchecked:
-            vec[order[0]] = 1
-            for j in 1..n:
-                if s.nth(order[j - 1]) < s.nth(order[j]): alpha += 1
-                vec[order[j]] = alpha
-        if alpha == n: return order
+            for i in 1..n:
+                let x = s.nth(i)
+                let lo = lower_in(uniq, x)
+                if lo < uniq.len and uniq[lo] == x:
+                    vec[i] = ids[lo]
+                    continue
+                if uniq.len == 256:
+                    small = false
+                    break
+                vec[i] = uniq.len
+                uniq.insert(lo, x)
+                ids.insert(lo, vec[i])
+        if small:
+            alpha = uniq.len
+            var remap = List.filled(alpha, 0)
+            unchecked:
+                for r in 0..alpha: remap[ids[r]] = r + 1
+                for i in 0..n: vec[i] = remap[vec[i]]
+        else:
+            var order = (0..n).collect()
+            order.sort(by: i => s.nth(i))
+            alpha = 1
+            unchecked:
+                vec[order[0]] = 1
+                for j in 1..n:
+                    if s.nth(order[j - 1]) < s.nth(order[j]): alpha += 1
+                    vec[order[j]] = alpha
+            if alpha == n: return order
     var sa = sa_is(vec, alpha + 1)
     unchecked:
         for i in 0..n: sa[i] = sa[i + 1]
@@ -3489,6 +3515,8 @@ fn find_all_matches_a_scan():
 
 @test
 fn suffix_array_and_lcp_match_sorting_the_suffixes():
+    assert SuffixArray([Char(127), Char(0), Char(127), Char(0)]).sa == [3, 1, 2, 0]
+    assert SuffixArray([false, true, false]).sa == [2, 0, 1]
     assert SuffixArray("banana").sa == [5, 3, 1, 0, 4, 2]
     assert SuffixArray("banana").lcp == [1, 3, 0, 0, 2]
     assert SuffixArray("").sa == [] and SuffixArray("x").sa == [0] and SuffixArray("x").lcp == []
