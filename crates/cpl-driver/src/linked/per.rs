@@ -63,6 +63,19 @@ fn rows(db: &Db, ctx: &LinkCtx) -> Result<Arc<Globals>, DbError> {
     }
 }
 
+/// A suspended generator depends only on the stability of the slots it
+/// walks. Editing another global must not invalidate its ownership IR.
+pub(super) struct FixedGlobal;
+impl Query for FixedGlobal {
+    type Key = (LinkCtx, usize);
+    type Value = bool;
+    const NAME: &'static str = "fixed_global";
+    const STAGE: Topic = Topic::Own;
+    fn compute(db: &Computing<Self>, (ctx, g): &Self::Key) -> Result<bool, DbError> {
+        Ok(rows(db, ctx)?.0.get(*g).is_some_and(GlobalRow::fixed))
+    }
+}
+
 /// The least set of sizes read here or by a callee and not supplied here.
 struct Needs;
 impl Query for Needs {

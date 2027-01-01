@@ -175,6 +175,25 @@ fn walking_a_weighted_view_borrows_the_graph() {
 }
 
 #[test]
+fn graph_callbacks_walk_the_original_storage() {
+    let bin = build("corpus/problems/apio09p3/port.cp");
+    // One component per vertex. Both SCC and condensation ask for
+    // successors at every vertex, through separate generator callbacks.
+    for n in [256, 512, 1024] {
+        let mut input = format!("{n} {}\n", n - 1);
+        for i in 1..n {
+            input.push_str(&format!("{i} {}\n", i + 1));
+        }
+        input.push_str(&"1\n".repeat(n));
+        input.push_str(&format!("1 1\n{n}\n"));
+        let (_, copied) = work(&bin, &input, &n.to_string());
+        // One component array and up to four arc slots per vertex in
+        // the rows of the DAG. No copy of the graph per callback.
+        assert!(copied <= 40 * n, "n={n}: copied {copied} bytes");
+    }
+}
+
+#[test]
 fn building_a_weighted_tree_and_swapping_subtree_maps_transfer_storage() {
     // On a path every parent takes a map one entry larger than the last.
     // A deep copy in the exchange makes this small-to-large merge quadratic.

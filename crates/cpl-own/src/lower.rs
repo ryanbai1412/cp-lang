@@ -76,7 +76,7 @@ pub fn lower(p: &mut Program) {
         .collect();
     let callee = |j: usize| callees.get(j).cloned().unwrap_or_default();
     for (f, &l) in insts.iter_mut().zip(&lending) {
-        lower_one(f, &t, l, &callee);
+        lower_one(f, &t, &|g| p.global_rows[g].fixed(), l, &callee);
     }
     p.insts = insts;
 }
@@ -103,16 +103,24 @@ impl Types for Shapes<'_> {
     }
 }
 
-/// Lowers one linked instance `f` (contract 4), reading other instances only through
+/// Lowers one linked instance `f` (contract 4), reading global stability
+/// (`GlobalRow::fixed`) in its own numbering and other instances only through
 /// `callee`, by the index its body's `Target::Inst` names: makes its pointer slots explicit
 /// (`lends` says whether it returns lent), settles each place passed to a call (`EK::Pass`) as
 /// a view from the call's start (R11) or a read (a call that also writes the place was
 /// rejected before link, decision 783), marks the params it reads in place (`Func::views`)
 /// and its lent locals, places every release (`Func::drops`, `Stmt::Drop`) and marks moves.
-pub fn lower_one(f: &mut Func<CTy>, t: &dyn Types, lends: bool, callee: &dyn Fn(usize) -> Callee) {
+pub fn lower_one(
+    f: &mut Func<CTy>,
+    t: &dyn Types,
+    fixed_global: &dyn Fn(usize) -> bool,
+    lends: bool,
+    callee: &dyn Fn(usize) -> Callee,
+) {
     crate::pointers::keep(f, t, lends, &|j| callee(j).lends);
     Settle {
         suspends: f.region.is_some(),
+        fixed_global,
         locals: &mut f.locals,
     }
     .block(&mut f.body);
@@ -306,9 +314,16 @@ pub fn views(f: &Func<CTy>, t: &dyn Types) -> Vec<bool> {
 /// in (R4, decision 783).
 struct Settle<'a> {
     suspends: bool,
+    fixed_global: &'a dyn Fn(usize) -> bool,
     locals: &'a mut Vec<CTy>,
 }
 impl Settle<'_> {
+    /// A caller can replace a global while the generator is suspended.
+    /// A projection can also depend on a changing index or dereference.
+    fn stable(&self, p: &Place<CTy>) -> bool {
+        p.local().is_some() || matches!(p, Place::Global(g) if (self.fixed_global)(*g))
+    }
+
     fn block(&mut self, b: &mut Vec<Stmt<CTy>>) {
         for mut st in std::mem::take(b) {
             if let Stmt::Let(_, e) = &mut st {
@@ -356,15 +371,14 @@ impl Settle<'_> {
             Stmt::Region {
                 args, body, lend, ..
             } => {
-                // Yielding to an arbitrary caller can re-enter and replace a global
-                // while this generator is suspended. Walk its entry value.
+                // Walk the entry value when yielding can invalidate a view.
                 if self.suspends && !*lend {
                     for arg in &mut *args {
                         let Arg::Value(v) = arg else { continue };
                         let EK::Pass(p, true, _) = &v.kind else {
                             continue;
                         };
-                        if p.local().is_none() {
+                        if !self.stable(p) {
                             let local = self.locals.len();
                             self.locals.push(v.ty.clone());
                             v.kind = EK::Copy(p.clone());

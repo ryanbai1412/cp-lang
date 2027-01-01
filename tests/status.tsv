@@ -7133,6 +7133,11 @@ core-07/sum-prod-identity.cp	run	canonical	pass
 core-07/sum-prod-identity.cp	run	cpp	pass	
 core-07/sum-prod-identity.cp	run	engine	pass	
 core-07/sum-prod-identity.cp	run	interp	pass	
+core-07/suspended-global-walk.cp	check	next	pass	
+core-07/suspended-global-walk.cp	run	canonical	pass	
+core-07/suspended-global-walk.cp	run	cpp	pass	
+core-07/suspended-global-walk.cp	run	engine	pass	
+core-07/suspended-global-walk.cp	run	interp	pass	
 core-07/swap-with-one-index-past-the-end-traps.cp	check	next	pass	
 core-07/swap-with-one-index-past-the-end-traps.cp	run	canonical	pass	
 core-07/swap-with-one-index-past-the-end-traps.cp	run	cpp	pass	

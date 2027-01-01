@@ -1,6 +1,6 @@
 //! Per-instance ownership: only lending is recursive. Callers read the signature, never
 //! their callees' lowered bodies.
-use super::per::{home, threaded};
+use super::per::{home, threaded, FixedGlobal};
 use super::*;
 use cpl_base::show::{Names, Show, Shown};
 use cpl_ir::ir::Func;
@@ -150,9 +150,13 @@ impl Query for Owned {
         };
         let mut f = t.func.clone();
         let read = Read(db, ctx);
-        cpl_own::lower_one(&mut f, &read, db.get::<Lends>(at)?, &|j| {
-            read.signature(&t.callees[j])
-        });
+        cpl_own::lower_one(
+            &mut f,
+            &read,
+            &|g| t.is_const(g) || answered(db, db.get::<FixedGlobal>(&(ctx.clone(), g))),
+            db.get::<Lends>(at)?,
+            &|j| read.signature(&t.callees[j]),
+        );
         Ok(Some(Shared(Arc::new(LoweredOne(f)))))
     }
 }
@@ -177,9 +181,13 @@ pub(crate) fn lower(db: &Db, ctx: &LinkCtx, p: &mut cpl_link::Program) -> Result
         let Some(k) = keys[i] else { continue };
         let at = (home(db, ctx, k), k.clone());
         if i == p.main {
-            cpl_own::lower_one(f, &read, db.get::<Lends>(&at)?, &|j| {
-                keys[j].map(|k| read.signature(k)).unwrap_or_default()
-            });
+            cpl_own::lower_one(
+                f,
+                &read,
+                &|g| p.global_rows[g].fixed(),
+                db.get::<Lends>(&at)?,
+                &|j| keys[j].map(|k| read.signature(k)).unwrap_or_default(),
+            );
         } else if let Some(one) = db.get::<Owned>(&at)? {
             let mut local = one.0 .0.clone();
             local.origins.clone_from(&f.origins);

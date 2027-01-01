@@ -22,12 +22,17 @@ pub struct Threaded {
 }
 
 impl Threaded {
+    /// Library constants follow the file's slots in instance-local order.
+    pub fn is_const(&self, g: usize) -> bool {
+        g >= self.top
+    }
+
     /// Map a global read by this body to the program slot carrying its facts.
     pub fn slot(&self, g: usize, globals: &BTreeMap<cpl_base::ids::ItemNo, usize>) -> usize {
-        if g < self.top {
-            g
-        } else {
+        if self.is_const(g) {
             globals[&self.consts[g - self.top]]
+        } else {
+            g
         }
     }
 

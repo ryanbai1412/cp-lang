@@ -338,6 +338,14 @@ pub struct GlobalRow {
     pub binds: Option<crate::ty::TopValueId>,
 }
 
+impl GlobalRow {
+    /// A file-level immutable binding keeps its value across calls and
+    /// yields. Temporaries and bindings inside loops can be filled again.
+    pub fn fixed(&self) -> bool {
+        self.top && !self.mutable && !self.temp
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Func<T: IrStage> {
     pub key: FuncKey,

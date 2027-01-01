@@ -1328,6 +1328,7 @@ core-07/str-count-takes-predicate.cp	33	1	33
 core-07/str-of-a-char-is-its-word.cp	49	5	49
 core-07/suffix-and-all-but-one-folds-are-scans.cp	102	4	102
 core-07/sum-prod-identity.cp	46	3	46
+core-07/suspended-global-walk.cp	46	2	46
 core-07/swap-with-one-index-past-the-end-traps.cp	39	2	39
 core-07/table-over-keys.cp	56	2	56
 core-07/take-drop-clamped.cp	70	4	70

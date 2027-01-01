@@ -174,6 +174,23 @@ fn the_engine_releases_no_lent_item_a_walk_hands_it() {
     assert_eq!((run.output.as_str(), held), ("1 0\n", 0));
 }
 
+#[test]
+fn making_a_walked_global_mutable_invalidates_the_generators_view() {
+    let base = "let xs = [2, 5, 8]\nfn values() -> yields Int:\n    for x in xs: yield x\nfor x in values():\n    print(x)\n";
+    let (db, root) = alone(base, &Roots::std());
+    let build = Build::program(None, Checks::CHECKED);
+    let run = || {
+        crate::compile(&db, &root, false, &build, None)
+            .unwrap()
+            .run("")
+    };
+    assert_eq!(run().output, "2\n5\n8\n");
+    // Only the caller changes. The generator now needs its entry snapshot.
+    let edited = base.replace("let xs", "var xs") + "    xs = [99]\nprint(xs[0])\n";
+    program(&db, &edited, &Roots::std());
+    assert_eq!(run().output, "2\n5\n8\n99\n");
+}
+
 /// Lowering reads another instance only through what its linked body says (`Callee`), so an
 /// instance lowered alone from its callees' linked bodies, its `lends` settled one key at a
 /// time, is the one `lower` makes of the whole program, and its params viewed are the ones
@@ -192,6 +209,7 @@ fn an_instance_lowers_alone_from_its_callees_linked_bodies() {
     let cases = [
         "core-05/generic-wrapper-of-a-plain-value-lends-nothing",
         "core-06/generator-steering-item-taken-whole",
+        "core-07/suspended-global-walk",
         "std-dp/backtrack-prune-list-state",
     ];
     for case in cases {
@@ -236,7 +254,13 @@ fn an_instance_lowers_alone_from_its_callees_linked_bodies() {
         let callee = |j: usize| cpl_own::Callee::of(&linked.insts[j], &t, lends[j]);
         for i in (0..n).rev() {
             let mut f = linked.insts[i].clone();
-            cpl_own::lower_one(&mut f, &t, lends[i], &callee);
+            cpl_own::lower_one(
+                &mut f,
+                &t,
+                &|g| linked.global_rows[g].fixed(),
+                lends[i],
+                &callee,
+            );
             assert_eq!(f, whole.insts[i], "{case}: instance {i}");
             assert_eq!(cpl_own::views(&linked.insts[i], &t), f.views, "{case}: {i}");
         }
