@@ -1,4 +1,4 @@
-with lint(hand_rolled_prefix_sum: allow)   // count the subarrays of `a` whose sum is at most `k`
+// Count the subarrays of a whose sum is at most k.
 let (n, k): (1..=2e5, 0..=1e14) = read()
 domain I = 1..=n
 let a: [I]Int = read()
@@ -16,7 +16,7 @@ fn count() -> Int:
     total
 
 fn count_brute() -> Int:
-    sum(1 for l in I for r in I if l <= r and pre[r.r] - pre[l.l] <= k)
+    sum(1 for l in I, r in I if l <= r and pre[r.r] - pre[l.l] <= k)
 
 let answer = count()
 print("{answer}")

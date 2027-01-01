@@ -64,6 +64,10 @@ async function main(): Promise<void> {
                 // The key Windows spells `Path`, so it is replaced, not doubled.
                 [Object.keys(process.env).find(key => key.toUpperCase() === 'PATH') ?? 'PATH']: system,
                 [windows ? 'USERPROFILE' : 'HOME']: home,
+                // Keep access to the display when HOME no longer contains the X11 cookie.
+                ...(process.platform === 'linux' && process.env.DISPLAY
+                    ? { XAUTHORITY: process.env.XAUTHORITY ?? path.join(os.homedir(), '.Xauthority') }
+                    : {}),
                 CPL_HOME: '',
                 CPL_INSTALLED: installed,
             },

@@ -4,12 +4,51 @@ import { CpClient, serverBinary } from './client';
 
 /** What the extension gives other extensions and its tests. */
 export interface CpApi {
+    readonly capabilities: CpClient['capabilities'];
     request(method: string, params: unknown): Promise<unknown>;
 }
 
-// Every command forwards to the server's `cpl.exec`, which runs `cpl` and shows
-// the report through the protocol: the panel in the output, the status as a
-// message, the marks as inlay hints and the problem as a diagnostic.
+// The CLI reads until EOF before compiling. Tell the user how to finish input
+// before focusing the terminal, and let VS Code rerun the same task and sample.
+async function runFile(uri = vscode.window.activeTextEditor?.document.uri, input?: vscode.Uri) {
+    if (!vscode.workspace.isTrusted || uri?.scheme !== 'file') return;
+    const document = await vscode.workspace.openTextDocument(uri);
+    if (document.languageId !== 'cp') return;
+    const windows = process.platform === 'win32';
+    let stdin = input?.fsPath;
+    if (!input) {
+        const choice = await vscode.window.showQuickPick([
+            { mode: 'paste', label: 'Paste in terminal', description: windows ? 'Finish with Ctrl+Z then Enter' : 'Finish with Ctrl+D on a new line' },
+            { mode: 'file', label: 'Choose input file…' },
+            { mode: 'empty', label: 'No input' },
+        ], { title: `Run ${path.basename(uri.fsPath)}`, placeHolder: 'Standard input' });
+        if (!choice) return;
+        if (choice.mode === 'file') {
+            const files = await vscode.window.showOpenDialog({
+                defaultUri: vscode.Uri.joinPath(uri, '..'),
+                openLabel: 'Run with Input',
+                canSelectMany: false,
+            });
+            if (!files?.length) return;
+            stdin = files[0].fsPath;
+        } else if (choice.mode === 'empty') {
+            stdin = windows ? 'NUL' : '/dev/null';
+        }
+    }
+    if (document.isDirty && !await document.save()) return;
+    const args = ['run', uri.fsPath];
+    if (stdin) args.push(stdin);
+    const task = new vscode.Task(
+        { type: 'cp', program: uri.fsPath, input: stdin },
+        vscode.workspace.getWorkspaceFolder(uri) ?? vscode.TaskScope.Global,
+        `Run ${path.basename(uri.fsPath)}`,
+        'CP',
+        new vscode.ProcessExecution(serverBinary(), args, { cwd: path.dirname(uri.fsPath) }),
+    );
+    task.presentationOptions = { focus: !stdin, panel: vscode.TaskPanelKind.Dedicated, clear: true };
+    return vscode.tasks.executeTask(task);
+}
+
 export async function activate(context: vscode.ExtensionContext): Promise<CpApi> {
     const output = vscode.window.createOutputChannel('CP Lang');
     const config = () => vscode.workspace.getConfiguration('cp');
@@ -41,6 +80,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<CpApi>
     context.subscriptions.push(
         output,
         client,
+        command('cp.runFile', runFile),
         vscode.debug.onDidStartDebugSession(session => client.debugging(session.type)),
         vscode.debug.onDidTerminateDebugSession(() => client.debugging(null)),
         command('cp.runSample', (uri = active(), name: unknown) => exec('run', uri?.fsPath, '--samples', { case: name })),
@@ -97,7 +137,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<CpApi>
         }),
     );
     await client.start();
-    return { request: (method, params) => client.request(method, params) };
+    return {
+        get capabilities() { return client.capabilities; },
+        request: (method, params) => client.request(method, params),
+    };
 }
 
 export function deactivate(): void {

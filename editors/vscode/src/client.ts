@@ -4,7 +4,7 @@
 // running them shows all come from the server.
 
 import * as vscode from 'vscode';
-import { LanguageClient, RevealOutputChannelOn } from 'vscode-languageclient/node';
+import { LanguageClient, RevealOutputChannelOn, State } from 'vscode-languageclient/node';
 
 export const SELECTOR = [
     { language: 'cp', scheme: 'file' },
@@ -63,11 +63,22 @@ export class CpClient implements vscode.Disposable {
             },
         });
         this.client = client;
+        // A server can provide editing without any execution commands. Update the
+        // palette on every connection, including automatic restarts after a crash.
+        client.onDidChangeState(({ newState }) => {
+            const commands = newState === State.Running
+                ? client.initializeResult?.capabilities.executeCommandProvider?.commands
+                : undefined;
+            for (const command of ['cpl.exec', 'cpl.import', 'cpl.clear', 'cpl.show']) {
+                void vscode.commands.executeCommand('setContext', `cp.supports.${command}`, commands?.includes(command) ?? false);
+            }
+        });
         client.onNotification('cpl/page', this.page);
         await client.start().then(
             () => {
                 const info = client.initializeResult?.serverInfo;
-                this.status.text = `${info?.name} ${info?.version}`;
+                this.status.text = [info?.name ?? 'cpl', info?.version].filter(Boolean).join(' ');
+                this.status.severity = vscode.LanguageStatusSeverity.Information;
             },
             error => {
                 this.status.text = 'cpl: failed to start';
@@ -76,6 +87,10 @@ export class CpClient implements vscode.Disposable {
                 void vscode.window.showErrorMessage(MISSING_CPL);
             },
         );
+    }
+
+    get capabilities() {
+        return this.client?.initializeResult?.capabilities ?? {};
     }
 
     /** Sends `method` to the running server as the editor would, for tests and other extensions. */

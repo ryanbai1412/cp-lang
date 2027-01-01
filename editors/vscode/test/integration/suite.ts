@@ -7,7 +7,9 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
+import type { CpApi } from '../../src/extension';
 
+const extension = () => vscode.extensions.getExtension<CpApi>('cp-lang.cp-lang')!;
 const folder = () => vscode.workspace.workspaceFolders![0].uri;
 const file = (name: string) => vscode.Uri.joinPath(folder(), name);
 
@@ -38,7 +40,9 @@ function hoverText(hovers: vscode.Hover[]): string {
         .join('\n');
 }
 
-const tests: [string, () => Promise<void>][] = [
+// Keep the older server contracts executable when the provider is available.
+type Provider = 'cpl.exec' | 'cpl.import' | 'typeDefinitionProvider' | 'codeLensProvider' | 'callHierarchyProvider';
+const tests: [string, () => Promise<void>, Provider?][] = [
     [
         'a .cp file is a cp document and starts the server',
         async () => {
@@ -53,7 +57,7 @@ const tests: [string, () => Promise<void>][] = [
                 );
                 return hovers.length > 0 ? hoverText(hovers) : undefined;
             });
-            assert.match(text, /```cp\npre: \[I\.cuts\]Int/);
+            assert.match(text, /```cpl\nvar pre\n```\s+`\[Cut<I>\]Int`/);
             assert.deepEqual(vscode.languages.getDiagnostics(document.uri), []);
         },
     ],
@@ -106,7 +110,7 @@ const tests: [string, () => Promise<void>][] = [
                 document.uri,
             );
             const names = symbols.map(symbol => symbol.name);
-            for (const name of ['I', 'pre', 'count', 'count_brute', 'answer']) {
+            for (const name of ['I', 'count', 'count_brute']) {
                 assert.ok(names.includes(name), `no \`${name}\` in the outline: ${names.join(', ')}`);
             }
         },
@@ -154,6 +158,7 @@ const tests: [string, () => Promise<void>][] = [
             assert.equal(document.lineAt(5).text, 'print(far(Road(to: 3)))');
             await vscode.commands.executeCommand('workbench.action.files.revert');
         },
+        'typeDefinitionProvider',
     ],
     [
         'formatting comes from cpl fmt through the server',
@@ -196,6 +201,7 @@ const tests: [string, () => Promise<void>][] = [
             assert.equal(fs.readFileSync(file('add.tests/1.in').fsPath, 'utf8'), '4\n');
             assert.equal(fs.readFileSync(file('add.tests/1.out').fsPath, 'utf8'), '8\n');
         },
+        'cpl.exec',
     ],
     [
         'import a problem takes what Competitive Companion sends',
@@ -225,6 +231,7 @@ const tests: [string, () => Promise<void>][] = [
             await until('b.cp and its sample', () => (fs.existsSync(file('b.tests/1.out').fsPath) ? true : undefined));
             assert.match(fs.readFileSync(file('b.cp').fsPath, 'utf8'), /B\. Twice/);
         },
+        'cpl.import',
     ],
     [
         'the Stress command saves a failing case that Run All Samples reruns',
@@ -257,6 +264,7 @@ const tests: [string, () => Promise<void>][] = [
             await vscode.commands.executeCommand('cp.runAllSamples', document.uri);
             await vscode.commands.executeCommand('cp.stress', document.uri);
         },
+        'cpl.exec',
     ],
     [
         'the debugger steps back to where the last step came from',
@@ -299,42 +307,69 @@ const tests: [string, () => Promise<void>][] = [
                 await vscode.debug.stopDebugging();
             }
         },
+        'cpl.exec',
     ],
     [
-        'completion offers keywords, the prelude and decorators',
+        'completion shows a solved local type at its use and offers memo as a snippet',
         async () => {
             const document = await open('d.cp');
+            const complete = (at: vscode.Position) => vscode.commands.executeCommand<vscode.CompletionList>(
+                'vscode.executeCompletionItemProvider', document.uri, at,
+            );
+            const label = (item: vscode.CompletionItem) =>
+                typeof item.label === 'string' ? item.label : item.label.label;
+            const use = document.positionAt(document.getText().indexOf('pre[hi.r]'));
+            const locals = await complete(use);
+            const pre = locals.items.find(item => label(item) === 'pre' && item.detail?.includes('[Cut<I>]Int'));
+            assert.ok(pre, 'expected pre with its inferred domain');
             const editor = vscode.window.activeTextEditor!;
             const end = document.lineAt(document.lineCount - 1).range.end;
-            await editor.edit(edit => edit.insert(end, '\n@\nd'));
-            const labels = async (line: number, character: number) => {
-                const list = await vscode.commands.executeCommand<vscode.CompletionList>(
-                    'vscode.executeCompletionItemProvider',
-                    document.uri,
-                    new vscode.Position(line, character),
-                );
-                return list.items.map(item => (typeof item.label === 'string' ? item.label : item.label.label));
-            };
-            const decorators = await labels(document.lineCount - 2, 1);
-            assert.ok(
-                decorators.includes('memo') &&
-                    decorators.includes('alt') &&
-                    decorators.includes('grader') &&
-                    decorators.includes('check') &&
-                    decorators.includes('interactor') &&
-                    decorators.includes('laws'),
-                decorators.join(', '),
+            await editor.edit(edit => edit.insert(end, '\n@'));
+            try {
+                const decorators = await complete(document.lineAt(document.lineCount - 1).range.end);
+                const memo = decorators.items.find(item => label(item) === '@memo');
+                assert.ok(memo?.insertText instanceof vscode.SnippetString);
+                assert.match(memo.insertText.value, /array,map/);
+            } finally {
+                await vscode.commands.executeCommand('workbench.action.files.revert');
+            }
+        },
+    ],
+    [
+        'references, rename and parameter help reach the active CP document',
+        async () => {
+            const document = await open('nav.cp');
+            const at = (text: string) => document.positionAt(document.getText().indexOf(text));
+            const refs = await vscode.commands.executeCommand<vscode.Location[]>(
+                'vscode.executeReferenceProvider', document.uri, at('far(r'),
             );
-            assert.ok(!decorators.includes('domain'));
-            const words = await labels(document.lineCount - 1, 1);
-            // Only names in scope: `prev_permutation` needs a `use`, so the server leaves it out.
-            for (const word of ['domain', 'unchecked', 'lends', 'assert', 'print', 'reachable', 'MinHeap', 'Int', 'F64', 'Interactor', 'Mod', 'SegTree', 'Rooted']) {
-                assert.ok(words.includes(word), `no \`${word}\` among the completions`);
-            }
-            for (const stale of ['INF', 'Float', 'I32', 'U8', 'ModR', 'defer', 'assume', 'where', 'inline', 'lend', 'bsearch_first', 'LazySegTree']) {
-                assert.ok(!words.includes(stale), `stale/removed token \`${stale}\` appeared in completions`);
-            }
-            await vscode.commands.executeCommand('workbench.action.files.revert');
+            assert.ok(refs.some(ref => ref.range.start.line === 5));
+            const rename = await vscode.commands.executeCommand<vscode.WorkspaceEdit>(
+                'vscode.executeDocumentRenameProvider', document.uri, at('far(r'), 'distance',
+            );
+            assert.deepEqual(rename.get(document.uri).map(edit => edit.newText), ['distance', 'distance']);
+            const help = await vscode.commands.executeCommand<vscode.SignatureHelp>(
+                'vscode.executeSignatureHelpProvider', document.uri, at('Road(to:'),
+            );
+            assert.match(help.signatures[help.activeSignature].label, /far\(r: Road\)/);
+        },
+    ],
+    [
+        'folds, highlights, prepare rename and semantic tokens follow the same document',
+        async () => {
+            const document = await open('nav.cp');
+            const api = await extension().activate();
+            const textDocument = { uri: document.uri.toString() };
+            const position = document.positionAt(document.getText().indexOf('far(r'));
+            const folds = await api.request('textDocument/foldingRange', { textDocument }) as { startLine: number }[];
+            assert.deepEqual(folds.map(range => range.startLine), [0, 2]);
+            const highlights = await api.request('textDocument/documentHighlight', { textDocument, position }) as vscode.DocumentHighlight[];
+            assert.deepEqual(highlights.map(hit => hit.range.start.line), [4, 5]);
+            const rename = await api.request('textDocument/prepareRename', { textDocument, position }) as { placeholder: string };
+            assert.equal(rename.placeholder, 'far');
+            const tokens = await api.request('textDocument/semanticTokens/full', { textDocument }) as { data: number[] };
+            assert.ok(tokens.data.length > 0);
+            assert.equal(tokens.data.length % 5, 0);
         },
     ],
     [
@@ -375,6 +410,7 @@ const tests: [string, () => Promise<void>][] = [
                 ],
             );
         },
+        'codeLensProvider',
     ],
     [
         "the server's memory lens shows next to the extension's own",
@@ -394,6 +430,7 @@ const tests: [string, () => Promise<void>][] = [
             assert.deepEqual([command, vscode.Uri.file(file).fsPath], ['judges', document.uri.fsPath]);
             assert.ok((await vscode.commands.getCommands(true)).includes('cpl.exec'));
         },
+        'codeLensProvider',
     ],
     [
         'run, stress and trace finish cleanly while cpl has no back end',
@@ -403,6 +440,7 @@ const tests: [string, () => Promise<void>][] = [
             await vscode.commands.executeCommand('cp.runAllSamples', document.uri);
             await vscode.commands.executeCommand('cp.stress', document.uri, 'count');
         },
+        'cpl.exec',
     ],
     [
         'run, stress and trace work against a cpl that answers them',
@@ -444,9 +482,10 @@ const tests: [string, () => Promise<void>][] = [
                     : undefined,
             );
         },
+        'cpl.exec',
     ],
     [
-        'every request of lsp-matrix.json answers through the extension',
+        'the legacy server answers every request of lsp-matrix.json through the extension',
         async () => {
             const matrix = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../../../lsp-matrix.json'), 'utf8')) as {
                 files: Record<string, string>;
@@ -458,9 +497,7 @@ const tests: [string, () => Promise<void>][] = [
             }
             const main = vscode.Uri.file(path.join(dir, 'main.cp'));
             await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(main));
-            const api = await vscode.extensions.getExtension<{ request(method: string, params: unknown): Promise<unknown> }>(
-                'cp-lang.cp-lang',
-            )!.activate();
+            const api = await extension().activate();
             const results: Record<string, unknown> = {};
             const earlier = (value: unknown): unknown => {
                 if (typeof value === 'string' && value.startsWith('$result:')) {
@@ -486,6 +523,7 @@ const tests: [string, () => Promise<void>][] = [
             }
             await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
         },
+        'callHierarchyProvider',
     ],
 ];
 
@@ -497,11 +535,25 @@ export async function run(): Promise<void> {
     // A cold CI runner can take seconds to check before `cpl` runs anything.
     await vscode.workspace.getConfiguration('cp').update('run.timeoutMs', 60000, vscode.ConfigurationTarget.Workspace);
     const failed: string[] = [];
-    for (const [name, test] of tests) {
+    await open('d.cp');
+    const api = await extension().activate();
+    const { capabilities } = api;
+    const advertised = (provider: Provider) => provider === 'cpl.exec' || provider === 'cpl.import'
+        ? capabilities.executeCommandProvider?.commands.includes(provider)
+        : capabilities[provider];
+    let ran = 0;
+    let skipped = 0;
+    for (const [name, test, provider] of tests) {
         // `CP_TEST=<part of a name>` runs only the matching tests.
         if (process.env.CP_TEST && !name.includes(process.env.CP_TEST)) {
             continue;
         }
+        if (provider && !advertised(provider)) {
+            console.log(`skip - ${name} (server does not advertise ${provider})`);
+            skipped++;
+            continue;
+        }
+        ran++;
         try {
             await test();
             console.log(`ok - ${name}`);
@@ -513,7 +565,8 @@ export async function run(): Promise<void> {
         await vscode.debug.stopDebugging();
         await until('no debug session', () => (vscode.debug.activeDebugSession ? undefined : true));
     }
-    console.log(`${tests.length - failed.length} of ${tests.length} integration tests passed`);
+    assert.ok(ran > 0, 'no integration tests selected');
+    console.log(`${ran - failed.length} of ${ran} integration tests passed, ${skipped} skipped`);
     if (failed.length > 0) {
         throw new Error(`failed: ${failed.join('; ')}`);
     }

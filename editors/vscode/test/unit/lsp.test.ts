@@ -12,6 +12,26 @@ import { EXTENSION_ROOT } from './grammar';
 
 const { compiler } = require(path.join(EXTENSION_ROOT, 'scripts', 'language-data.js'));
 const URI = 'file:///work/d.cp';
+const manifest = JSON.parse(fs.readFileSync(path.join(EXTENSION_ROOT, 'package.json'), 'utf8'));
+
+test('the palette keeps local Run available and gates optional commands on their provider', () => {
+    const palette: { command: string; when: string }[] = manifest.contributes.menus.commandPalette;
+    const when = (command: string) => palette.find(entry => entry.command === command)?.when ?? '';
+    assert.match(when('cp.runFile'), /isWorkspaceTrusted/);
+    assert.doesNotMatch(when('cp.runFile'), /cp\.supports/);
+    const providers = {
+        exec: ['runSample', 'runAllSamples', 'addTest', 'stress', 'trace', 'submit', 'debug', 'toggleLiveValues'],
+        import: ['importProblem'],
+        clear: ['clearOverlays'],
+        show: ['replayCall'],
+    };
+    for (const [provider, commands] of Object.entries(providers)) {
+        for (const command of commands) {
+            assert.ok(when(`cp.${command}`).includes(`cp.supports.cpl.${provider}`), command);
+        }
+    }
+    assert.match(manifest.contributes.debuggers[0].when, /cp\.supports\.cpl\.exec/);
+});
 
 // One unclosed `(` on line 4 (0-based 3), with a fix; `dist` on line 3 is hoverable.
 const SOURCE = ['let n: 1..=10 = read()', 'domain V = 1..=n', 'let dist: [V]Int = 0', 'let s = sum(dist[v] for v in V', 'print(s)', ''].join('\n');
@@ -86,7 +106,6 @@ test('cpl lsp serves diagnostics, hover, quick fixes, completion, references, re
         assert.equal(hover.contents.kind, 'markdown');
         const fence = /^```(\w+)\nlet dist\n```\n\n`\[V\]Int`/.exec(hover.contents.value);
         assert.ok(fence, hover.contents.value);
-        const manifest = JSON.parse(fs.readFileSync(path.join(EXTENSION_ROOT, 'package.json'), 'utf8'));
         assert.ok(manifest.contributes.languages[0].aliases.includes(fence[1]), 'hover code uses the CP grammar');
 
         const actions = await connection.sendRequest<

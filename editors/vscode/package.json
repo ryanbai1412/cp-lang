@@ -64,7 +64,7 @@
         "scopeName": "source.cp",
         "path": "./syntaxes/cp.tmLanguage.json",
         "embeddedLanguages": {
-          "meta.embedded.line.cp": "cp"
+          "meta.embedded.inline.cp": "cp"
         }
       }
     ],
@@ -75,6 +75,12 @@
       }
     ],
     "commands": [
+      {
+        "command": "cp.runFile",
+        "title": "Run File…",
+        "category": "CP",
+        "icon": "$(play)"
+      },
       {
         "command": "cp.runSample",
         "title": "Run on a Sample",
@@ -142,52 +148,67 @@
       }
     ],
     "menus": {
+      "editor/title": [
+        {
+          "command": "cp.runFile",
+          "when": "editorLangId == cp && resourceScheme == file && isWorkspaceTrusted",
+          "group": "navigation"
+        }
+      ],
       "commandPalette": [
         {
+          "command": "cp.runFile",
+          "when": "editorLangId == cp && resourceScheme == file && isWorkspaceTrusted"
+        },
+        {
           "command": "cp.runSample",
-          "when": "editorLangId == cp"
+          "when": "editorLangId == cp && isWorkspaceTrusted && cp.supports.cpl.exec"
         },
         {
           "command": "cp.runAllSamples",
-          "when": "editorLangId == cp"
+          "when": "editorLangId == cp && isWorkspaceTrusted && cp.supports.cpl.exec"
         },
         {
           "command": "cp.stress",
-          "when": "editorLangId == cp"
+          "when": "editorLangId == cp && isWorkspaceTrusted && cp.supports.cpl.exec"
         },
         {
           "command": "cp.submit",
-          "when": "editorLangId == cp"
+          "when": "editorLangId == cp && isWorkspaceTrusted && cp.supports.cpl.exec"
         },
         {
           "command": "cp.addTest",
-          "when": "editorLangId == cp"
+          "when": "editorLangId == cp && isWorkspaceTrusted && cp.supports.cpl.exec"
+        },
+        {
+          "command": "cp.importProblem",
+          "when": "isWorkspaceTrusted && cp.supports.cpl.import"
         },
         {
           "command": "cp.trace",
-          "when": "editorLangId == cp"
+          "when": "editorLangId == cp && isWorkspaceTrusted && cp.supports.cpl.exec"
         },
         {
           "command": "cp.debug",
-          "when": "editorLangId == cp"
+          "when": "editorLangId == cp && isWorkspaceTrusted && cp.supports.cpl.exec"
         },
         {
           "command": "cp.toggleLiveValues",
-          "when": "editorLangId == cp"
+          "when": "editorLangId == cp && isWorkspaceTrusted && cp.supports.cpl.exec"
         },
         {
           "command": "cp.clearOverlays",
-          "when": "editorLangId == cp"
+          "when": "editorLangId == cp && isWorkspaceTrusted && cp.supports.cpl.clear"
         },
         {
           "command": "cp.replayCall",
-          "when": "debugType == cp && inDebugMode"
+          "when": "cp.supports.cpl.show && debugType == cp && inDebugMode"
         }
       ],
       "debug/callstack/context": [
         {
           "command": "cp.replayCall",
-          "when": "debugType == cp && callStackItemType == 'stackFrame'",
+          "when": "cp.supports.cpl.show && debugType == cp && callStackItemType == 'stackFrame'",
           "group": "navigation"
         }
       ]
@@ -195,6 +216,7 @@
     "debuggers": [
       {
         "type": "cp",
+        "when": "isWorkspaceTrusted && cp.supports.cpl.exec",
         "label": "CP Lang",
         "languages": [
           "cp"

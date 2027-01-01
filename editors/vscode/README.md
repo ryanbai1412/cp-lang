@@ -65,7 +65,9 @@ The extension launches `cpl lsp` over stdio (`cp.server.path`, default `cpl` fro
 
 ## Run a solution
 
-Save your solution and run it in the integrated terminal. With `main.cp` and `sample.in` in the current directory, use
+Open a saved `.cp` file in a trusted workspace and click the play button or choose **CP: Run File…**. Pick an input file, paste into the terminal or choose **No input**. Finish pasted input with Ctrl+D on a new line (Windows uses Ctrl+Z then Enter). The command saves the active file before running. To repeat a sample after saving a fix, use **Tasks: Rerun Last Task**.
+
+From a terminal with `main.cp` and `sample.in` in the current directory, use
 
 ```sh
 cpl check main.cp
