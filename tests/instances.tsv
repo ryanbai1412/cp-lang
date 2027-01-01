@@ -169,7 +169,7 @@ core-01/static-argument-value-arithmetic.cp	30	1	30
 core-01/static-expression-type-argument.cp	39	2	39
 core-01/stepped-range-is-a-value.cp	48	4	48
 core-01/stepped-range-value-walks.cp	55	4	55
-core-01/str-literal-lengths.cp	43	3	43
+core-01/str-literal-lengths.cp	39	3	39
 core-01/table.cp	45	2	45
 core-01/todo-in-valued-fn-release-traps.cp	30	1	30
 core-01/todo-in-valued-fn-traps.cp	30	1	30
@@ -265,7 +265,7 @@ core-02/literal-union-compares-passes-and-reads-in-a-tuple.cp	80	3	80
 core-02/literal-union-match.cp	34	2	34
 core-02/literal-union-read.cp	75	2	75
 core-02/local-range-type-runtime-bound.cp	48	1	48
-core-02/long-str-literal-is-shared-and-copied-on-write.cp	53	7	53
+core-02/long-str-literal-is-shared-and-copied-on-write.cp	52	7	52
 core-02/lowercase-none-local-beside-none-named-arg.cp	39	2	39
 core-02/min-assign-none-identity.cp	31	1	31
 core-02/min-assign-none.cp	29	1	29
@@ -316,8 +316,8 @@ core-02/source-order-visible.cp	39	4	39
 core-02/spec-block-enums.cp	33	2	33
 core-02/static-fn-binds-struct-type-params.cp	48	4	48
 core-02/static-fn-is-a-fn-value.cp	49	3	49
-core-02/str-from-slice-copies.cp	45	2	45
-core-02/str-index-assign.cp	29	1	29
+core-02/str-from-slice-copies.cp	41	2	41
+core-02/str-index-assign.cp	25	1	25
 core-02/str-indexing.cp	52	3	52
 core-02/str-len-and-charset-compose.cp	48	1	48
 core-02/str-len-bound-holds-a-stored-string.cp	30	1	30
@@ -327,11 +327,11 @@ core-02/str-len-param-checks-its-argument.cp	32	1	32
 core-02/str-len-runtime-bound-rejects.cp	56	2	56
 core-02/str-len-runtime-bound.cp	51	2	51
 core-02/str-len-top-var-holds-a-fn-store.cp	32	1	32
-core-02/str-of-charset-escapes.cp	29	1	29
-core-02/str-of-field-holds-its-alphabet.cp	30	1	30
-core-02/str-of-param-checks-its-argument.cp	35	1	35
-core-02/str-of-read-outside-alphabet-traps.cp	48	1	48
-core-02/str-push.cp	28	1	28
+core-02/str-of-charset-escapes.cp	25	1	25
+core-02/str-of-field-holds-its-alphabet.cp	27	1	27
+core-02/str-of-param-checks-its-argument.cp	32	1	32
+core-02/str-of-read-outside-alphabet-traps.cp	44	1	44
+core-02/str-push.cp	24	1	24
 core-02/struct-literal-named-fields-any-order.cp	31	2	31
 core-02/struct-method-self-is-its-type.cp	43	3	43
 core-02/struct-overloaded-by-arity-has-impls.cp	51	4	51
@@ -4043,7 +4043,7 @@ std-strings/case-trim.cp	49	1	49
 std-strings/char-alphabet-domain.cp	74	4	74
 std-strings/char-tests-run-std-bodies.cp	56	5	56
 std-strings/chars.cp	60	7	60
-std-strings/clone-copies-a-word-once.cp	43	2	43
+std-strings/clone-copies-a-word-once.cp	41	2	41
 std-strings/common-prefix-len-of-rev.cp	39	1	39
 std-strings/common-prefix-suffix-empty.cp	45	3	45
 std-strings/domain-keyed-string-through-nth-users.cp	290	7	290

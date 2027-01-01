@@ -311,12 +311,13 @@ impl Window for Str:
         s
     @get fn end(self) -> Int = self.chars.hi
 
-// A string literal: its characters and how many there are. The literal's storage is lent,
-// so the string gets its own.
+// A literal supplies exactly n characters. Take its buffer as a full list.
 @role(str_literal)
-fn str_of(text: Raw<Char>, n: Int) -> Str:
+fn str_of(var text: Raw<Char>, n: Int) -> Str:
     var s = Str()
-    for i in 0..n: s.push(raw_get(text, i))
+    s.chars.buf = text
+    s.chars.hi = n
+    s.chars.cap = n
     s
 
 // `assert c, "..{x}.."` that fails: R0401 with the message its holes build (R09.3.7).

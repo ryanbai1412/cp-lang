@@ -48,6 +48,15 @@ fn work(bin: &Path, input: &str, expected: &str) -> (usize, usize) {
 }
 
 #[test]
+fn a_mutable_string_keeps_the_literal_buffer() {
+    let bin = build("spec/conformance/core-02/str-index-assign.cp");
+    let (allocated, copied) = work(&bin, "", "azc");
+    // Three literal bytes, one newline and four bytes for the output line.
+    assert_eq!(copied, 0);
+    assert!(allocated <= 8, "allocated {allocated}");
+}
+
+#[test]
 fn walking_owned_variadic_arguments_reuses_their_buffers() {
     let bin = build("spec/conformance/core-06/recipe-pack-owned-walk.cp");
     for n in [128, 256, 512] {
