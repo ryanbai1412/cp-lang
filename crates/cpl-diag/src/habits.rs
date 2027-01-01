@@ -1211,3 +1211,25 @@ pub fn ordered_help(module: &str, ty: &str, member: &str) -> Option<String> {
     };
     Some(format!("a {ty} has no order; use {ordered} for `{member}`"))
 }
+
+/// Decision 511 hoists both scans, so computing all the omissions takes linear time.
+pub const EXCLUDED_FOLD: &str = "prefix_excl";
+
+pub fn excluded_scans(receiver: &str, op: &str, domain: Option<&str>) -> Option<(String, String)> {
+    let (walk, left, right) = match domain {
+        Some(d) => (format!("[{d}] i => "), "pre[i.l]", "suf[i.r]"),
+        None => (
+            format!("{receiver}.keys.map(i => "),
+            "pre.cut(i)",
+            "suf.cut(i + 1)",
+        ),
+    };
+    let combine = match op {
+        "+" | "*" | "^" | "|" | "&" | "and" | "or" => format!("{left} {op} {right}"),
+        "min" | "max" | "gcd" => format!("{op}({left}, {right})"),
+        _ => return None,
+    };
+    let scans = format!("let pre = {receiver}.scan({op})\nlet suf = {receiver}.rev.scan({op})\n");
+    let end = if domain.is_some() { "" } else { ")" };
+    Some((scans, format!("{walk}{combine}{end}")))
+}

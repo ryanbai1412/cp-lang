@@ -69,6 +69,7 @@ impl<'a> Infer<'a> {
             .or_else(|| self.map_insert(rt, base, name, call, span))
             .or_else(|| self.str_test(rt, base, name, call, span))
             .or_else(|| self.iterator_index(rt, base, name, call, span))
+            .or_else(|| self.excluded_fold(rt, name, call, span))
             .or_else(|| self.partition_point(base, name, call, span))
             .unzip();
         let help = help

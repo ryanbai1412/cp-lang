@@ -108,4 +108,73 @@ impl Infer<'_> {
             &replacement,
         ));
     }
+
+    /// Only hoist a whole initializer. A nested call might be conditional,
+    /// and duplicating any receiver other than a name could run effects twice.
+    pub(super) fn excluded_fold(
+        &self,
+        rt: &Ty,
+        name: Called<'_>,
+        call: Option<&[CallArg]>,
+        span: Span,
+    ) -> Option<(String, cpl_base::msg::Fix)> {
+        use cpl_diag::habits;
+        if name.text != habits::EXCLUDED_FOLD || !self.at_top() {
+            return None;
+        }
+        let [arg] = call? else { return None };
+        if arg.mutable || arg.label.is_some() {
+            return None;
+        }
+        let op = arg.written()?;
+        let stmt = op.syntax().ancestors().find_map(next::LetStmt::cast)?;
+        let next::Expr::Call(init) = stmt.value()? else {
+            return None;
+        };
+        let next::Expr::Field(field) = init.callee()? else {
+            return None;
+        };
+        let receiver = super::member::bare_name(&field.base()?)?;
+        if self.at(&init) != span {
+            return None;
+        }
+        let Ty::Struct(d, ts, _) = self.shallow_ref(rt) else {
+            return None;
+        };
+        let domain = if Some(*d) == self.array_id() {
+            let key @ Ty::Dom(_) = ts.first()? else {
+                return None;
+            };
+            Some(self.show(key))
+        } else if Some(*d) == self.role_structs.role_struct(Role::List) {
+            None
+        } else {
+            return None;
+        };
+        let (scans, result) =
+            habits::excluded_scans(&receiver, &self.text(arg.value_at()), domain.as_deref())?;
+        // A later use or declaration could be captured by either inserted name.
+        for id in self
+            .tops
+            .order
+            .iter()
+            .filter(|id| id.file == self.b.item.file)
+        {
+            let item = self.bodies.item(id)?;
+            if item
+                .syntax()
+                .tokens()
+                .any(|t| matches!(t.text(), "pre" | "suf"))
+            {
+                return None;
+            }
+        }
+        let start = self.at(&stmt).start;
+        let title = "compute the folds on both sides with two scans".to_owned();
+        let edits = vec![
+            (self.b.item.at(Span::new(start, start)), scans),
+            (self.b.item.at(span), result),
+        ];
+        Some((title.clone(), cpl_base::msg::Fix::new(title, edits)))
+    }
 }

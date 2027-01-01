@@ -392,3 +392,16 @@ fn fold_edits_require_a_function_and_preserve_argument_order() {
         assert!(errors.iter().all(|d| !matches!(d.kind, crate::Kind::Verdict(c) if c == cpl_diag::codes::EMPTY_FOLD_NO_IDENTITY)));
     }
 }
+
+#[test]
+fn scan_edits_do_not_capture_names_or_duplicate_calls() {
+    for source in [
+        "let xs = [2, 3]\nlet out = xs.prefix_excl(*)\nlet pre = 4\nprint(pre)\n",
+        "fn values() -> List<Int> = [2, 3]\nlet out = values().prefix_excl(*)\n",
+        "let xs = [2, 3]\nlet out = if true: xs.prefix_excl(*) else: xs\n",
+    ] {
+        let s = Opened::new(source);
+        let errors = s.program().err().expect("refused");
+        assert!(errors.iter().all(|d| d.fixes.is_empty()), "{source}");
+    }
+}

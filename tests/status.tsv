@@ -7336,8 +7336,8 @@ core-07/pairs.cp	run	engine	pass
 core-07/pairs.cp	run	interp	pass	
 core-07/parens-mean-work.cp	check	next	unbuilt	a lint
 core-07/permutation-on-lent-view.cp	check	next	pass	E0602: `a` is written here, but `v` borrows it and is used after; use `v` first or write a `.clone()`
-core-07/prefix-excl-fixes-to-two-scans.cp	check	next	unbuilt	diagnostics offer no rewrite
-core-07/prefix-excl-on-a-list-fixes-to-keys-map.cp	check	next	unbuilt	diagnostics offer no rewrite
+core-07/prefix-excl-fixes-to-two-scans.cp	check	next	pass
+core-07/prefix-excl-on-a-list-fixes-to-keys-map.cp	check	next	pass
 core-07/prefix-reads-by-cut-and-position.cp	check	next	pass	
 core-07/prefix-reads-by-cut-and-position.cp	run	canonical	pass	
 core-07/prefix-reads-by-cut-and-position.cp	run	cpp	pass	
