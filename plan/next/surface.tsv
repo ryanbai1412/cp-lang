@@ -384,6 +384,7 @@ crates/cpl-engine/src/lib.rs	enum Stop
 crates/cpl-engine/src/lib.rs	fn eval
 crates/cpl-engine/src/lib.rs	fn run
 crates/cpl-engine/src/lib.rs	struct Engine
+crates/cpl-engine/src/lib.rs	struct Prepared
 crates/cpl-engine/src/lib.rs	use cpl_ir::run::{Io, Limits, Outcome, RunInput, Trap}
 crates/cpl-engine/src/lib.rs	use exec::Run
 crates/cpl-interp/src/lib.rs	enum V

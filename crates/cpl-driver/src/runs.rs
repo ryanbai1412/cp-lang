@@ -24,6 +24,19 @@ pub enum Stop {
 }
 
 impl Compiled {
+    /// The engine, which starts runs of the program as sessions (contract 7).
+    pub fn engine(&self) -> cpl_engine::Engine<'_> {
+        self.prepared
+            .get_or_init(|| cpl_engine::Prepared::new(&self.prog, self.opt.clone()))
+            .engine()
+    }
+
+    /// Runs `input` on the engine, on the calling thread.
+    pub fn run_on(&self, input: RunInput) -> Outcome {
+        let log = input.log.clone();
+        self.trapped(log, self.engine().run(input))
+    }
+
     /// The line of the user's file origin `o` is on; 0 for none.
     pub fn line(&self, o: u32) -> u32 {
         (o as usize).checked_sub(1).map_or(0, |i| self.lines[i])

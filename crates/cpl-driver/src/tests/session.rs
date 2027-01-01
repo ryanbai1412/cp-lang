@@ -129,3 +129,21 @@ fn a_call_refuses_what_is_not_data_or_does_not_fit() {
         );
     });
 }
+
+#[test]
+fn repeated_runs_share_code_and_start_with_fresh_globals() {
+    let mut c = compiled();
+    assert!(c.prepared.get().is_none());
+    assert_eq!(c.run("").output, "2\n");
+    let prepared = c.prepared.get().unwrap();
+    let result = c.sliced(Vec::new(), Box::new(std::io::sink()), 8, false, &mut |_| {
+        u64::MAX
+    });
+    assert_eq!(result.stop, crate::runs::Stop::Ended);
+    assert!(result.outcome.trap.is_none());
+    assert_eq!(c.run("").output, "2\n");
+    assert!(std::ptr::eq(prepared, c.prepared.get().unwrap()));
+    c.without_fast();
+    assert!(c.prepared.get().is_none());
+    assert_eq!(c.run("").output, "2\n");
+}

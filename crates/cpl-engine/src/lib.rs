@@ -16,18 +16,43 @@ use cpl_ir::run::Calls;
 pub use cpl_ir::run::{Io, Limits, Outcome, RunInput, Trap};
 use cpl_ir::session::{Backend, Session};
 pub use exec::Run;
+use std::sync::Arc;
+
+/// Immutable engine code and the exact functions it was assembled from.
+/// Each session still owns its globals, heap, stack, I/O and events.
+#[derive(Clone)]
+pub struct Prepared {
+    code: Arc<compile::Code>,
+    funcs: Arc<Vec<Func<CTy>>>,
+}
+
+impl Prepared {
+    pub fn new(p: &Program, funcs: Arc<Vec<Func<CTy>>>) -> Self {
+        Self {
+            code: Arc::new(compile::compile(p, &funcs)),
+            funcs,
+        }
+    }
+
+    pub fn engine(&self) -> Engine<'_> {
+        Engine {
+            code: self.code.clone(),
+            funcs: &self.funcs,
+        }
+    }
+}
 
 /// A program compiled for the engine, once: it starts any number of runs (contract 7's
 /// `Backend`).
 pub struct Engine<'p> {
-    code: compile::Code,
+    code: Arc<compile::Code>,
     funcs: &'p [Func<CTy>],
 }
 
 impl<'p> Engine<'p> {
     pub fn new(p: &Program, funcs: &'p [Func<CTy>]) -> Engine<'p> {
         Engine {
-            code: compile::compile(p, funcs),
+            code: Arc::new(compile::compile(p, funcs)),
             funcs,
         }
     }
@@ -45,6 +70,12 @@ impl<'p> Engine<'p> {
     pub fn session(&self, input: RunInput) -> Box<Run<'_>> {
         Box::new(self.run_of(input))
     }
+    /// A fresh run to completion.
+    pub fn run(&self, input: RunInput) -> Outcome {
+        let mut run = self.session(input);
+        run.run();
+        run.outcome()
+    }
     /// A run to its end, then its globals and kept text constants released: what it did, and
     /// how many storage objects are still held, which ownership makes 0.
     pub fn run_held(&self, input: RunInput) -> (Outcome, usize) {
@@ -60,10 +91,7 @@ impl Backend for Engine<'_> {
 
 /// One run to its end: `Engine::new(p, funcs).start(input)`, run.
 pub fn run(p: &Program, funcs: &[Func<CTy>], input: RunInput) -> Outcome {
-    let engine = Engine::new(p, funcs);
-    let mut run = engine.start(input);
-    run.run();
-    run.outcome()
+    Engine::new(p, funcs).run(input)
 }
 
 pub enum Stop {

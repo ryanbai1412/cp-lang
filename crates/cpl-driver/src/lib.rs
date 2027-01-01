@@ -341,6 +341,7 @@ pub(crate) struct Compiled {
     canon: Arc<Vec<ir::Func<inst::CTy>>>,
     /// What the fast engine and the C++ run: canonical IR less the checks the facts prove.
     opt: Arc<Vec<ir::Func<inst::CTy>>>,
+    prepared: std::sync::OnceLock<cpl_engine::Prepared>,
     proved: Vec<cpl_ir::ir::Proved>,
     /// What a run may use, from the snapshot's judge.
     limits: Limits,
@@ -816,17 +817,6 @@ impl Compiled {
         self.run_on(self.input(input))
     }
 
-    /// The engine, which starts runs of the program as sessions (contract 7).
-    pub fn engine(&self) -> cpl_engine::Engine<'_> {
-        cpl_engine::Engine::new(&self.prog, &self.opt)
-    }
-
-    /// Runs `input` on the engine, on the calling thread.
-    pub fn run_on(&self, input: RunInput) -> Outcome {
-        let log = input.log.clone();
-        self.trapped(log, cpl_engine::run(&self.prog, &self.opt, input))
-    }
-
     /// A run that reads `from` as the program reads and writes `to` as it flushes, under the
     /// limits of the judge the program was built for: a terminal, a pipe or an interactor.
     pub fn streamed(
@@ -879,6 +869,7 @@ impl Compiled {
     /// op is only a faster way to compute it, and `fast_ops_agree_with_their_bodies` holds
     /// the two together.
     pub fn without_fast(&mut self) {
+        self.prepared.take();
         for f in (Arc::make_mut(&mut self.prog).insts.iter_mut())
             .chain(Arc::make_mut(&mut self.canon))
             .chain(Arc::make_mut(&mut self.opt))

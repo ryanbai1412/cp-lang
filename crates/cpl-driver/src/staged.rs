@@ -153,6 +153,7 @@ pub(crate) fn optimized(
         libs: Vec::new(),
         canon: canon.clone(),
         opt: Arc::new(opt),
+        prepared: Default::default(),
         proved,
         limits: Limits::of(build.judge.as_ref()),
         transforms,
