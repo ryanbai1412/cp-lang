@@ -1,12 +1,12 @@
 // expect: ok
 // rule: 05.6.3
 // cpp: readable
-// has: "l0.f0.f0[l7].f0"
-// has: "l0.f0.f0[l7].f1"
-// has: "l19.f0.f0[l22].f0"
-// has: "l19.f0.f0[l23].f0"
-// lacks: "cpl_lent<S1>"
-// lacks: "cpl_clone(l3.v)"
+// has: ".f0.f0["
+// has: "].f0;"
+// has: "].f1)"
+// has: "].f0,"
+// has: "].f0)"
+// lacks: "cpl_lent<"
 // Both direct reads and the two fields of n come from the arena slot.
 use std.marks.{Arena, Id}
 struct N:

@@ -26,16 +26,34 @@ impl Analysis {
         }
     }
 
-    pub(super) fn apply(&self, f: &mut Func<CTy>, p: &Program, fs: &[Func<CTy>]) {
-        headers::simplify(f, &self.headers, &self.readers, &p.global_rows, &|t| {
-            p.plain(t)
+    pub(super) fn apply(
+        &self,
+        runner: &mut Runner<'_, '_, impl FnMut(&'static str, &Func<CTy>)>,
+        f: &mut Func<CTy>,
+        p: &Program,
+        fs: &[Func<CTy>],
+    ) {
+        runner.pass(true, "headers", f, |f, _| {
+            headers::simplify(f, &self.headers, &self.readers, &p.global_rows, &|t| {
+                p.plain(t)
+            });
         });
-        walks::borrow_source(f, &self.stable);
-        simplify(f);
-        snapshots::simplify(f, &self.readers, p);
-        payloads::simplify(f, fs, &self.payload_globals);
-        invariant::reuse(f, &self.builders, p);
-        indexed::project(f, &self.indexed, &self.readers);
+        runner.pass(true, "walks", f, |f, _| {
+            walks::borrow_source(f, &self.stable)
+        });
+        runner.pass(true, "moves", f, |f, _| simplify(f));
+        runner.pass(true, "snapshots", f, |f, _| {
+            snapshots::simplify(f, &self.readers, p)
+        });
+        runner.pass(true, "payloads", f, |f, _| {
+            payloads::simplify(f, fs, &self.payload_globals)
+        });
+        runner.pass(true, "invariant", f, |f, _| {
+            invariant::reuse(f, &self.builders, p)
+        });
+        runner.pass(true, "indexed", f, |f, _| {
+            indexed::project(f, &self.indexed, &self.readers)
+        });
     }
 }
 

@@ -3,7 +3,9 @@
 use crate::cli::{self, code, file, has, said};
 use cpl_api::dev::{Build, Built, Verdict};
 use cpl_api::{FileId, Snapshot};
+use cpl_base::log::Log;
 use cpl_base::tool::World;
+use cpl_driver::host::CppStyle;
 use cpl_driver::IrStage;
 use std::io::Write;
 
@@ -66,16 +68,24 @@ pub fn main(args: &[String]) {
     if has("--check") {
         return;
     }
-    if has("--cpp-compact") {
-        print!("{}", c.cpp());
-        return;
-    }
-    if has("--cpp") {
-        print!("{}", c.cpp_readable());
-        return;
-    }
-    if has("--cpp-sizes") {
-        print!("{}", cpp_sizes(&c.cpp_parts()));
+    let compact = has("--cpp-compact");
+    let readable = !compact && has("--cpp");
+    if compact || readable || has("--cpp-sizes") {
+        let sink = crate::log::sink(&args);
+        let log = sink.as_deref().map_or(Log::OFF, |s| Log::to(s));
+        let style = if readable {
+            CppStyle::Readable
+        } else {
+            CppStyle::Compact
+        };
+        let parts = c.cpp_parts_logged(style, log);
+        if compact || readable {
+            for (_, text) in parts {
+                print!("{text}");
+            }
+        } else {
+            print!("{}", cpp_sizes(&parts));
+        }
         return;
     }
     // A file with an `@interactor` runs against it, stdin its hidden test (R06.4.3).

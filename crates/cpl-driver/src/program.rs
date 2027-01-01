@@ -206,6 +206,12 @@ impl Program {
         self.0.cpp_parts()
     }
 
+    /// Trace the submission passes while emitting the same parts as the unlogged build.
+    pub fn cpp_parts_logged(&self, style: cpp::Style, log: Log) -> Vec<(String, String)> {
+        self.0
+            .cpp_parts_in(style, log, usize::MAX, cpp::Output::default())
+    }
+
     /// What the program grew into (check counter.instances).
     pub fn grown(&self) -> Grown {
         let insts = &self.0.prog.insts;

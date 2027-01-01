@@ -762,6 +762,23 @@ fn a_trap_names_its_line_without_trace() {
     }
 }
 
+#[test]
+fn the_cpp_log_names_the_pass_that_projects_a_lent_record() {
+    setup();
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../spec/conformance/core-05/read-through-a-lend-copies-no-node.cp");
+    let emit = |flags: &[&str]| whole(next(&path, flags, b"", TOOL_LIMIT));
+    let plain = emit(&["--release", "--cpp"]);
+    let logged = emit(&["--release", "--cpp", "--log", "opt", "--text"]);
+    assert_eq!(logged.status, Some(0), "{}", logged.stderr);
+    assert_eq!(logged.stdout, plain.stdout);
+    assert!(
+        logged.stderr.contains("pass=indexed changed=true"),
+        "{}",
+        logged.stderr
+    );
+}
+
 /// A traced C++ run writes its whole trace, past its buffer, before a trap's line and at exit.
 #[test]
 fn a_traced_cpp_run_writes_its_whole_trace() {

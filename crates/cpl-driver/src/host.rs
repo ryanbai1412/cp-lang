@@ -21,6 +21,7 @@ pub use crate::view::Unit;
 pub use crate::{Diag, IrStage};
 pub use cpl_base::build::{Checks, Entry, Judge};
 pub use cpl_base::ids::{DeclKey, ItemPath};
+pub use cpl_cpp::Style as CppStyle;
 pub use cpl_db::db::Row;
 pub use cpl_syntax::doc::{Example, Facts};
 
