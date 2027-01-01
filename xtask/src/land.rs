@@ -1,5 +1,5 @@
-//! `cargo xtask land`: in the hook's isolated worktree, rebase the committed tip on
-//! origin/main, verify the rebased candidate, push, and follow it here.
+//! `cargo xtask land`: rebase the committed tip on origin/main, verify the rebased
+//! candidate in the hook's isolated worktree, push, and follow it here.
 //! --list prints the broader suites a change reaches for optional local replay.
 //! A push that loses a race rebases and tries again (handbook/design/v2/09). A rebase that
 //! conflicts only in files a cheap gen.toml generator writes reruns it and goes on. What the
@@ -28,7 +28,7 @@ pub fn main(root: &Path, args: &[String]) -> bool {
         return false;
     };
     let start = start.trim();
-    let Some(tree) = tree(root, start) else {
+    let Some(tree) = checkout(root, "target/commit", start) else {
         eprintln!("land: can't check {start} out in target/commit");
         return false;
     };
@@ -37,17 +37,15 @@ pub fn main(root: &Path, args: &[String]) -> bool {
         eprintln!("usage: cargo xtask land [--list]");
         return false;
     }
-    match push(&tree) {
+    match push(root, &tree) {
         Some(pushed) => follow(root, start, &pushed),
         None => false,
     }
 }
 
-/// The worktree `target/commit`, made once, checked out at `sha`: land rebases, tests and pushes
-/// there, so this checkout stays free to edit and what is pushed is what was tested, the
-/// commits and not the edits beside them. It keeps its own `target/`, built incrementally.
-fn tree(root: &Path, sha: &str) -> Option<std::path::PathBuf> {
-    let wt = root.join("target/commit");
+/// Both detached worktrees are protected by the hook's lock.
+fn checkout(root: &Path, path: &str, sha: &str) -> Option<std::path::PathBuf> {
+    let wt = root.join(path);
     if !wt.join(".git").exists() {
         let _ = crate::output(root, "git", &["worktree", "prune"]);
         let path = wt.to_string_lossy();
@@ -77,7 +75,35 @@ fn fetch_main(tree: &Path, mut fetch: impl FnMut() -> bool) -> bool {
     fetch()
 }
 
-fn push(tree: &Path) -> Option<String> {
+/// Rebase checks out main before replaying our edits. Doing that in the build
+/// tree touches even byte-identical compiler sources, invalidating Cargo's
+/// incremental build. Only check out the final result there.
+fn rebase(root: &Path, tree: &Path) -> Option<()> {
+    if crate::output(
+        tree,
+        "git",
+        &["merge-base", "--is-ancestor", "origin/main", "HEAD"],
+    )
+    .is_some()
+    {
+        return Some(());
+    }
+    let head = crate::output(tree, "git", &["rev-parse", "HEAD"])?;
+    let scratch = checkout(root, "target/land-rebase", head.trim())?;
+    if !crate::run(&scratch, "git", &["rebase", "-q", "origin/main"]) && !regenerate(&scratch) {
+        let _ = crate::run(&scratch, "git", &["rebase", "--abort"]);
+        return None;
+    }
+    let candidate = crate::output(&scratch, "git", &["rev-parse", "HEAD"])?;
+    crate::output(
+        tree,
+        "git",
+        &["checkout", "-q", "--detach", candidate.trim()],
+    )?;
+    Some(())
+}
+
+fn push(root: &Path, tree: &Path) -> Option<String> {
     for attempt in 1..=3 {
         if !fetch_main(tree, || {
             crate::run(tree, "git", &["fetch", "-q", "origin", "main"])
@@ -85,9 +111,8 @@ fn push(tree: &Path) -> Option<String> {
             eprintln!("land: fetch failed");
             return None;
         }
-        if !crate::run(tree, "git", &["rebase", "-q", "origin/main"]) && !regenerate(tree) {
-            let _ = crate::run(tree, "git", &["rebase", "--abort"]);
-            eprintln!("land: the rebase on origin/main conflicts; resolve it and land again");
+        if rebase(root, tree).is_none() {
+            eprintln!("land: could not rebase the candidate on origin/main");
             return None;
         }
         // Use the candidate's tooling and its own build directory on every attempt.
@@ -352,6 +377,33 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_rebase_keeps_unchanged_build_inputs_fresh() {
+        let dir = stopped_rebase("incremental", false);
+        assert!(git(&dir, &["rebase", "--abort"]));
+        let wt = super::checkout(&dir, "target/commit", "HEAD").unwrap();
+        let input = wt.join("in/c");
+        // Make even a quick rewrite observable on a coarse filesystem clock.
+        std::fs::File::open(&input)
+            .unwrap()
+            .set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000))
+            .unwrap();
+        let modified = || input.metadata().unwrap().modified().unwrap();
+        let before = modified();
+        super::rebase(&dir, &wt).unwrap();
+        assert_eq!(modified(), before);
+        assert_eq!(
+            std::fs::read_to_string(wt.join("out.txt")).unwrap(),
+            "a\nb\nc\n"
+        );
+        assert!(git(
+            &wt,
+            &["merge-base", "--is-ancestor", "origin/main", "HEAD"]
+        ));
+        assert!(git(&wt, &["diff", "--quiet", "HEAD"]));
+        let _ = std::fs::remove_dir_all(dir.parent().unwrap());
+    }
+
+    #[test]
     fn a_conflict_in_generated_files_only_is_regenerated() {
         let dir = stopped_rebase("gen", false);
         assert!(super::regenerate(&dir));
@@ -495,7 +547,7 @@ pub(crate) mod tests {
         assert!(git(&dir, &["add", "-A"]) && git(&dir, &["commit", "-q", "-m", "base"]));
         let start = head(&dir);
         put(&dir, "a.txt", "edited\n");
-        let wt = super::tree(&dir, start.trim()).unwrap();
+        let wt = super::checkout(&dir, "target/commit", start.trim()).unwrap();
         assert_eq!(
             read(&wt, "a.txt"),
             "a\n",
@@ -513,7 +565,7 @@ pub(crate) mod tests {
         let parent = crate::output(&dir, "git", &["rev-parse", "HEAD~1"]).unwrap();
         assert_eq!(parent, pushed);
         put(&wt, "b.txt", "left over\n");
-        let again = super::tree(&dir, pushed.trim()).unwrap();
+        let again = super::checkout(&dir, "target/commit", pushed.trim()).unwrap();
         assert_eq!(
             read(&again, "b.txt"),
             "pushed\n",
