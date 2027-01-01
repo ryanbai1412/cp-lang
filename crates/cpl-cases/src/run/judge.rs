@@ -17,11 +17,11 @@ pub fn limit_of(text: &str) -> Duration {
 pub enum Ask<'a> {
     Run,
     Check,
-    Cli(&'a str, &'a str),
+    Cli(&'a str),
     ReadableCpp,
 }
 
-/// Plain checks and runs use the driver. Checks with flags and formatter checks
+/// Plain checks and runs use the driver. Builds, checks with flags and formatter checks
 /// need the public CLI streams and exit codes. Other tools need their own queries.
 pub fn ask(tool: Option<&str>) -> Result<Ask<'_>, String> {
     let Some(args) = tool else {
@@ -34,8 +34,8 @@ pub fn ask(tool: Option<&str>) -> Result<Ask<'_>, String> {
         // Every form runs as `run`'s do, then the engine again within N steps (`held_to`).
         ["run", "--steps", n] if n.parse::<u64>().is_ok() => Ok(Ask::Run),
         ["check"] => Ok(Ask::Check),
-        ["check", flag] if flag.starts_with("--") => Ok(Ask::Cli("check", flag)),
-        ["fmt", "--check"] => Ok(Ask::Cli("fmt", "--check")),
+        ["check", flag] if flag.starts_with("--") => Ok(Ask::Cli(args)),
+        ["fmt", "--check"] | ["build", "-o", "-"] | ["build", "--json"] => Ok(Ask::Cli(args)),
         _ => Err(match facade_row(&words) {
             Some(row) => format!(
                 "`cpl {args}`: Unbuilt facade query, row {row} of migration.md's stage 5 table"
@@ -329,7 +329,12 @@ pub fn is_lint(code: &str) -> bool {
 /// and those files, which its `cp.toml` and library modules are read from.
 pub fn beside_its_files(path: &Path, text: &str) -> Result<Option<PathBuf>, String> {
     let files = header_values(text, "file:");
-    if files.is_empty() {
+    // A JSON build writes the default .cpp beside its input.
+    if files.is_empty()
+        && !header_values(text, "tool:")
+            .iter()
+            .any(|tool| tool.split_whitespace().next() == Some("build"))
+    {
         return Ok(None);
     }
     let name: String = (path.components().rev().take(2))
@@ -444,9 +449,11 @@ pub fn judged(
     let input = header_input(text);
     // The CLI's JSON report is public output. Keep both streams intact for
     // text assertions and compare the process status, including usage errors.
-    if let Ask::Cli(command, flag) = ask {
+    if let Ask::Cli(args) = ask {
         let mut cmd = std::process::Command::new(&cfg().bin);
-        cmd.args(["--cli", command, flag]).arg(path);
+        cmd.arg("--cli")
+            .args(args.split_whitespace().filter(|w| *w != "{case}"))
+            .arg(path);
         let raw = run_within(cmd, &input, limit);
         let wanted = match expect {
             Expect::Exit(n) => n,
@@ -455,6 +462,10 @@ pub fn judged(
         let row = match raw.status {
             None => check("timeout", format!("the CLI passed {} s", limit.as_secs())),
             Some(n) if n == wanted => check("pass", String::new()),
+            Some(4) => check("refused", raw.stderr.lines().next().unwrap_or("").into()),
+            Some(1) if has_refusal(&raw.stderr) => {
+                check("masked", raw.stderr.lines().next().unwrap_or("").into())
+            }
             Some(n) => check(
                 "wrong-output",
                 format!(
@@ -463,11 +474,9 @@ pub fn judged(
                 ),
             ),
         };
-        return (
-            vec![row],
-            format!("{}{}", raw.stdout, raw.stderr),
-            raw.stdout,
-        );
+        // The submitted file embeds the input, including the assertions themselves.
+        let output = cli_output(args, &raw.stdout);
+        return (vec![row], format!("{output}{}", raw.stderr), raw.stdout);
     }
     let forms = (ask == Ask::Run).then(|| Forms::new(path, &input, limit));
     let raw = match &forms {
@@ -836,4 +845,31 @@ pub fn trap_line(stderr: &str) -> &str {
         .lines()
         .find(|l| l.starts_with("trap: "))
         .unwrap_or("")
+}
+
+// The CLI exits 1 when a refusal and ordinary errors occur together.
+fn has_refusal(stderr: &str) -> bool {
+    stderr.lines().any(|line| {
+        line.strip_prefix("error[")
+            .and_then(|s| s.split_once("]:"))
+            .and_then(|(code, _)| cpl_diag::lookup(code))
+            .is_some_and(|info| cpl_diag::registry::unbuilt(info.code))
+    })
+}
+
+fn cli_output<'a>(args: &str, stdout: &'a str) -> &'a str {
+    if args.split_whitespace().next() == Some("build") {
+        return stdout
+            .strip_prefix("/*\n")
+            .and_then(|body| body.split_once("*/\n"))
+            .map_or(stdout, |(_, cpp)| cpp);
+    }
+    stdout
+}
+
+#[test]
+fn build_assertions_cannot_match_their_own_source_header() {
+    let file = "/*\n// has: secret\n*/\nint main() {}";
+    assert_eq!(cli_output("build -o -", file), "int main() {}");
+    assert_eq!(cli_output("fmt --check", file), file);
 }

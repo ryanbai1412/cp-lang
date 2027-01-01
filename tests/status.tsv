@@ -3400,7 +3400,7 @@ core-04/library-domain-sized-where-first-used.cp	run	canonical	pass
 core-04/library-domain-sized-where-first-used.cp	run	cpp	pass	
 core-04/library-domain-sized-where-first-used.cp	run	engine	pass	
 core-04/library-domain-sized-where-first-used.cp	run	interp	pass	
-core-04/library-domain-walk-builds-no-list.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+core-04/library-domain-walk-builds-no-list.cp	check	next	pass
 core-04/library-domain-walk-queries.cp	check	next	pass	
 core-04/library-domain-walk-queries.cp	run	canonical	pass	
 core-04/library-domain-walk-queries.cp	run	cpp	pass	
@@ -8920,7 +8920,7 @@ core-09/assert-with-more-than-a-key-test-stays-an-assert.cp	run	canonical	pass
 core-09/assert-with-more-than-a-key-test-stays-an-assert.cp	run	cpp	pass	
 core-09/assert-with-more-than-a-key-test-stays-an-assert.cp	run	engine	pass	
 core-09/assert-with-more-than-a-key-test-stays-an-assert.cp	run	interp	pass	
-core-09/asserts-on-block-kept-in-judge-build.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+core-09/asserts-on-block-kept-in-judge-build.cp	check	next	pass
 core-09/asserts-on-block-traps-in-release.cp	check	next	pass	
 core-09/asserts-on-block-traps-in-release.cp	run	canonical	pass	
 core-09/asserts-on-block-traps-in-release.cp	run	cpp	pass	
@@ -9270,8 +9270,8 @@ core-10/fn-below-divider-captures-case-names.cp	run	canonical	pass
 core-10/fn-below-divider-captures-case-names.cp	run	cpp	pass	
 core-10/fn-below-divider-captures-case-names.cp	run	engine	pass	
 core-10/fn-below-divider-captures-case-names.cp	run	interp	pass	
-core-10/grader-crosses-a-sized-list-and-a-grid.cp	check	next	unbuilt	`cpl build {case} -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
-core-10/grader-crosses-in-declared-width.cp	check	next	unbuilt	`cpl build {case} -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+core-10/grader-crosses-a-sized-list-and-a-grid.cp	check	next	unbuilt	error[E0501]: decorator `@grader`
+core-10/grader-crosses-in-declared-width.cp	check	next	unbuilt	error[E0501]: decorator `@grader`
 core-10/grader-entry.cp	check	next	unbuilt	decls: program:4:1: slice: decorator `@grader`
 core-10/grader-open-range-is-an-error.cp	check	next	unbuilt	decls: program:4:1: slice: decorator `@grader`
 core-10/grader-run-without-grader.cp	check	next	unbuilt	exit 2: the command line's own status
@@ -10431,9 +10431,9 @@ core-13/big-runtime-array.cp	run	canonical	pass
 core-13/big-runtime-array.cp	run	cpp	pass	
 core-13/big-runtime-array.cp	run	engine	pass	
 core-13/big-runtime-array.cp	run	interp	pass	
-core-13/build-over-32kb-fails-on-every-judge.cp	check	next	unbuilt	`cpl build -o /dev/null`: Unbuilt facade query, row 3 of migration.md's stage 5 table
-core-13/build-warns-near-size-limit.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
-core-13/build-writes-one-cpp-file.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+core-13/build-over-32kb-fails-on-every-judge.cp	check	next	pass
+core-13/build-warns-near-size-limit.cp	check	next	pass
+core-13/build-writes-one-cpp-file.cp	check	next	pass
 core-13/closure-captures-by-reference.cp	check	next	pass	
 core-13/closure-captures-by-reference.cp	run	canonical	pass	
 core-13/closure-captures-by-reference.cp	run	cpp	pass	
@@ -10522,7 +10522,7 @@ core-13/recursive-generator-break.cp	run	canonical	pass
 core-13/recursive-generator-break.cp	run	cpp	pass	
 core-13/recursive-generator-break.cp	run	engine	pass	
 core-13/recursive-generator-break.cp	run	interp	pass	
-core-13/recursive-generator-no-std-function.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+core-13/recursive-generator-no-std-function.cp	check	next	pass
 core-13/runtime-array-not-on-stack.cp	check	next	pass
 core-13/struct-declaration-order.cp	check	next	pass	
 core-13/struct-declaration-order.cp	run	canonical	pass	
@@ -10534,7 +10534,7 @@ core-13/struct-fn-field-holds-its-one-closure.cp	run	canonical	pass
 core-13/struct-fn-field-holds-its-one-closure.cp	run	cpp	pass	
 core-13/struct-fn-field-holds-its-one-closure.cp	run	engine	pass	
 core-13/struct-fn-field-holds-its-one-closure.cp	run	interp	pass	
-core-13/struct-fn-field-one-closure-no-std-function.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+core-13/struct-fn-field-one-closure-no-std-function.cp	check	next	pass
 core-13/unused-let-still-reads-its-input.cp	check	next	pass	
 core-13/unused-let-still-reads-its-input.cp	run	canonical	pass	
 core-13/unused-let-still-reads-its-input.cp	run	cpp	pass	
@@ -19690,7 +19690,7 @@ std-prefix/scan-of-list-int-is-cut.cp	run	canonical	pass
 std-prefix/scan-of-list-int-is-cut.cp	run	cpp	pass	
 std-prefix/scan-of-list-int-is-cut.cp	run	engine	pass	
 std-prefix/scan-of-list-int-is-cut.cp	run	interp	pass	
-std-prefix/scan-of-strings-keeps-no-copy-of-the-fold.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+std-prefix/scan-of-strings-keeps-no-copy-of-the-fold.cp	check	next	pass
 std-prefix/scan-outside-window.cp	check	next	pass	
 std-prefix/scan-outside-window.cp	run	canonical	pass	
 std-prefix/scan-outside-window.cp	run	cpp	pass	
@@ -22831,10 +22831,10 @@ std-window/window-push-at-decreasing-traps.cp	run	canonical	pass
 std-window/window-push-at-decreasing-traps.cp	run	cpp	pass	
 std-window/window-push-at-decreasing-traps.cp	run	engine	pass	
 std-window/window-push-at-decreasing-traps.cp	run	interp	pass	
-tools-bundle/build-json-sizes.cp	check	next	unbuilt	`cpl build --json`: Unbuilt facade query, row 3 of migration.md's stage 5 table
-tools-bundle/build-one-cpp-file.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
-tools-bundle/build-strips-debug.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
-tools-bundle/cpp-body-emitted-verbatim.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+tools-bundle/build-json-sizes.cp	check	next	pass
+tools-bundle/build-one-cpp-file.cp	check	next	pass
+tools-bundle/build-strips-debug.cp	check	next	pass
+tools-bundle/cpp-body-emitted-verbatim.cp	check	next	unbuilt	error[E0501]: a C++ function body written with `@cpp`
 tools-bundle/cpp-body-names-params-that-shadow-a-global.cp	check	next	wrong-reject	check: program:3:34: E0501: a C++ function body written with `@cpp`
 tools-bundle/cpp-is-not-an-intrinsic.cp	check	next	pass	E0501: a C++ function body written with `@cpp`
 tools-bundle/cpp-only-as-a-whole-fn-body.cp	check	next	pass	E0501: `@cpp("...")` is a fn's whole body: `fn f(a: Int) -> Int = @cpp("return a;")`
@@ -22874,8 +22874,8 @@ tools-judge/i128-on-a-judge-with-int128-builds.cp	check	next	unbuilt	`cpl build 
 tools-judge/i128-on-a-judge-without-int128-is-an-error.cp	check	next	unbuilt	`cpl build --judge cses -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 tools-judge/judge-flag-beats-line.cp	check	next	unbuilt	`cpl build --judge atcoder -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 tools-judge/judge-line-names-one-profile.cp	check	next	unbuilt	`cpl build --judge atcoder -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
-tools-judge/judge-line-picks-codeforces.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
-tools-judge/no-judge-is-generic.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+tools-judge/judge-line-picks-codeforces.cp	check	next	pass
+tools-judge/no-judge-is-generic.cp	check	next	pass
 tools-judge/profile-time-fits-a-fast-program.cp	check	next	unbuilt	`cpl test {case}`: Unbuilt facade query, row 2 of migration.md's stage 5 table
 tools-judge/profile-time-is-the-default-time-limit.cp	check	next	unbuilt	`cpl test {case}`: Unbuilt facade query, row 2 of migration.md's stage 5 table
 tools-judge/release-run-gets-a-large-judge-stack.cp	check	next	unbuilt	`cpl run --release` on a judge with no threads: Unbuilt facade query, row 3 of migration.md's stage 5 table
