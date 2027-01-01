@@ -60,6 +60,14 @@ impl Infer<'_> {
         mut msg: Msg,
         (mut help, stated): (Option<String>, Option<String>),
     ) -> Cause {
+        if unmet.0 == &Ty::Bool
+            && matches!(why, Origin::Stated(f, _) if self.rows.role_fn(Role::TokenInput) == Some(f))
+        {
+            let text = cpl_diag::msgs::check::NOT_A_TOKEN_TYPE_READ_CAN_T_READ.say(&[]);
+            let msg = Msg::verdict(cpl_diag::codes::NOT_A_TOKEN_TYPE, text);
+            let help = "read the token as a string and compare it, e.g. `read<Str>() == \"YES\"`";
+            return self.say_stated(span, msg, Some(help.into()), None);
+        }
         let mut at = span.clone();
         // A string's hole is the reader's; the std fn that fills it is not theirs to read.
         let mut stated = match self.hole(why) {

@@ -9821,7 +9821,9 @@ core-10/read-base-param-beats-io.cp	run	canonical	pass
 core-10/read-base-param-beats-io.cp	run	cpp	pass	
 core-10/read-base-param-beats-io.cp	run	engine	pass	
 core-10/read-base-param-beats-io.cp	run	interp	pass	
-core-10/read-bool-is-not-a-token.cp	check	next	wrong-error	wanted E0315 on line 4, got: check: program:4:15: E0606: `Bool` does not implement `Read`
+core-10/read-bool-explicit.cp	check	next	pass	E0315: `read()` can't read a `Bool`: it is not a token type = help: read the token as a string and compare it, e.g. `read<Str>() == "YES"`
+core-10/read-bool-generic-bound.cp	check	next	pass	E0606: `Bool` does not implement `Read`
+core-10/read-bool-is-not-a-token.cp	check	next	pass	E0315: `read()` can't read a `Bool`: it is not a token type = help: read the token as a string and compare it, e.g. `read<Str>() == "YES"`
 core-10/read-capped-range-positions.cp	check	next	pass	
 core-10/read-capped-range-positions.cp	run	canonical	pass	
 core-10/read-capped-range-positions.cp	run	cpp	pass	
