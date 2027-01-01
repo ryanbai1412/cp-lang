@@ -5130,6 +5130,11 @@ core-05/position-of-a-table-of-lists-is-not-lent.cp	run	canonical	pass
 core-05/position-of-a-table-of-lists-is-not-lent.cp	run	cpp	pass	
 core-05/position-of-a-table-of-lists-is-not-lent.cp	run	engine	pass	
 core-05/position-of-a-table-of-lists-is-not-lent.cp	run	interp	pass	
+core-05/print-matrix-rows.cp	check	next	pass	
+core-05/print-matrix-rows.cp	run	canonical	pass	
+core-05/print-matrix-rows.cp	run	cpp	pass	
+core-05/print-matrix-rows.cp	run	engine	pass	
+core-05/print-matrix-rows.cp	run	interp	pass	
 core-05/projected-list-reads.cp	check	next	pass	
 core-05/projected-list-reads.cp	run	canonical	pass	
 core-05/projected-list-reads.cp	run	cpp	pass	

@@ -432,3 +432,21 @@ fn scalar_reads_of_an_indexed_record_do_not_clone_its_lists() {
         assert_eq!(copied, 0, "n={n}");
     }
 }
+
+#[test]
+fn printing_rows_does_not_copy_the_matrix() {
+    let bin = build("spec/conformance/core-05/print-matrix-rows.cp");
+    for n in [16, 32, 64] {
+        let expected = (0..n)
+            .map(|i| {
+                (1..=n)
+                    .map(|j| (i * n + j).to_string())
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        let (_, copied) = work(&bin, &format!("{n}\n"), &expected);
+        assert_eq!(copied, 0, "n={n}");
+    }
+}

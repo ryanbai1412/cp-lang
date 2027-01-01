@@ -153,54 +153,73 @@ fn take_source(result: &mut EK<CTy>, source: usize) -> bool {
     true
 }
 
-/// A later argument can make lowering save the first operand into
-/// another slot. Follow only an immediate handoff, optionally preceded
-/// by cleanup of the receiving slot. Both slots must be single-use.
-struct SavedOperand<'a> {
-    slot: usize,
-    value: &'a mut Expr<CTy>,
-    rest: &'a [Stmt<CTy>],
-}
-
-fn saved_operand(temp: usize, tail: &mut [Stmt<CTy>]) -> Option<SavedOperand<'_>> {
-    let (drop, rest) = if let [Stmt::Drop(Place::Local(l)), rest @ ..] = tail {
-        (Some(*l), rest)
-    } else {
-        (None, tail)
-    };
-    let [Stmt::Let(saved, value), rest @ ..] = rest else {
-        return None;
-    };
-    if drop.is_some_and(|l| l != *saved) || value.kind != EK::Move(Place::Local(temp)) {
-        return None;
+/// Lowering can wrap an argument in a one-field record, then save it
+/// again while evaluating later arguments. Both forms transfer exactly
+/// the same storage. A sibling field could own storage of its own.
+fn handoff(value: &mut Expr<CTy>, slot: usize) -> Option<&mut EK<CTy>> {
+    let mut kind = &mut value.kind;
+    if let EK::MakeStruct(fields) = kind {
+        let [field] = fields.as_mut_slice() else {
+            return None;
+        };
+        kind = &mut field.kind;
     }
-    Some(SavedOperand {
-        slot: *saved,
-        value,
-        rest,
-    })
+    (*kind == EK::Move(Place::Local(slot))).then_some(kind)
 }
 
-/// A walk is one call, but the caller's loop body runs inside it.
-/// Check the entire region for writes to the source of the borrowed fields.
-fn read_before_write(
-    rest: &[Stmt<CTy>],
-    slot: usize,
+/// Follow a single-use argument within one basic block. Defer changing
+/// moves to reads until the final consumer and all intervening statements
+/// have been checked, including any callback in a walk.
+fn borrow_argument(
+    mut slot: usize,
+    tail: &mut [Stmt<CTy>],
     source: &Place,
     locals: &[CTy],
+    single_use: &dyn Fn(usize) -> bool,
     plain: &dyn Fn(&CTy) -> bool,
+    lent: &mut BTreeSet<usize>,
 ) -> bool {
-    // Header::source admits only unaddressed locals and fixed globals.
-    let writes_source = |s: &[Stmt<CTy>]| {
-        source
+    let mut moves = Vec::new();
+    for stmt in tail {
+        let one = std::slice::from_ref(&*stmt);
+        if source
             .local()
-            .is_some_and(|l| borrow::written(s, l, source))
-    };
-    if let Some(stmt @ Stmt::Region { .. }) = rest.first() {
-        return storage::walk_views(stmt, slot, locals, plain) == 1
-            && !writes_source(std::slice::from_ref(stmt));
+            .is_some_and(|l| borrow::written(one, l, source))
+        {
+            return false;
+        }
+        if matches!(stmt, Stmt::Drop(Place::Local(_))) {
+            continue;
+        }
+        let consumed =
+            if let Stmt::Let(dest, value) | Stmt::Assign(Place::Local(dest), value) = stmt {
+                if !borrow::takes_view(value, slot) {
+                    if let Some(kind) = handoff(value, slot) {
+                        if !single_use(*dest) {
+                            return false;
+                        }
+                        moves.push((slot, kind));
+                        slot = *dest;
+                    }
+                    continue;
+                }
+                plain(&value.ty)
+            } else if let Stmt::Expr(value) | Stmt::Return(Some(value)) = stmt {
+                borrow::takes_view(value, slot) && plain(&value.ty)
+            } else {
+                storage::walk_views(stmt, slot, locals, plain) == 1
+            };
+        if !consumed {
+            return false;
+        }
+        for (from, kind) in moves {
+            *kind = EK::Copy(Place::Local(from));
+            lent.insert(from);
+        }
+        lent.insert(slot);
+        return true;
     }
-    borrow::read_before_write(rest, slot, writes_source, plain)
+    false
 }
 
 pub(super) fn simplify(
@@ -261,21 +280,9 @@ pub(super) fn simplify(
             if !single_use(*l) {
                 continue;
             }
-            let read =
-                |slot, rest: &[Stmt<CTy>]| read_before_write(rest, slot, source, &f.locals, plain);
-            if let Some(saved) = saved_operand(*l, tail) {
-                if !single_use(saved.slot) || !read(saved.slot, saved.rest) {
-                    continue;
-                }
-                // Both locals now borrow the same fields. Never move out
-                // of a borrowed slot, even when the old owner was dead.
-                saved.value.kind = EK::Copy(Place::Local(*l));
-                lent.insert(saved.slot);
-            } else if !read(*l, tail) {
-                continue;
+            if borrow_argument(*l, tail, source, &f.locals, &single_use, plain, &mut lent) {
+                value.kind = result;
             }
-            value.kind = result;
-            lent.insert(*l);
         }
     });
     storage::mark_lent(f, &lent);
@@ -471,12 +478,38 @@ mod tests {
             2..2,
             [
                 Stmt::Let(4, typed(EK::Move(temp.clone()))),
-                Stmt::Assign(Place::Local(0), write),
+                Stmt::Assign(Place::Local(0), write.clone()),
             ],
         );
         let mut candidate = saved.clone();
         simplify(&mut candidate, &headers, &[], &|t| *t == CTy::Bool);
         assert_eq!(candidate, saved);
+        // A packed argument can be staged again after evaluating a sibling.
+        // A write anywhere in that chain must leave all the moves intact.
+        let mut packed = caller(vec![Arg::View(Place::Local(5))], CTy::Bool);
+        packed.locals.extend([record.clone(), record.clone()]);
+        packed.drops.extend([4, 5]);
+        packed.body.splice(
+            2..2,
+            [
+                Stmt::Let(
+                    4,
+                    typed(EK::MakeStruct(vec![typed(EK::Move(temp.clone()))])),
+                ),
+                Stmt::Drop(Place::Local(5)),
+                Stmt::Assign(Place::Local(5), typed(EK::Move(Place::Local(4)))),
+            ],
+        );
+        let mut interrupted = packed.clone();
+        interrupted
+            .body
+            .insert(3, Stmt::Assign(Place::Local(0), write));
+        let before = interrupted.clone();
+        simplify(&mut interrupted, &headers, &[], &|t| *t == CTy::Bool);
+        assert_eq!(interrupted, before);
+        simplify(&mut packed, &headers, &[], &|t| *t == CTy::Bool);
+        assert_eq!(packed.drops, [1]);
+        assert!([2, 4, 5].into_iter().all(|l| packed.is_lent(l)));
         let again = Stmt::Return(Some(typed(EK::Move(temp.clone()))));
         let alias = Stmt::Expr(Expr {
             ty: CTy::Ref(Box::new(record.clone())),

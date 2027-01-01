@@ -51,6 +51,11 @@ pub(crate) fn unaddressed(f: &Func<CTy>, candidates: impl Iterator<Item = usize>
     available
 }
 
+pub(crate) fn takes_view(value: &Expr<CTy>, slot: usize) -> bool {
+    matches!(&value.kind, EK::Call(Target::Inst(_), args, _)
+        if args.iter().any(|a| matches!(a, Arg::View(Place::Local(l)) if *l == slot)))
+}
+
 /// Lowering saves an earlier operand across a call in a later operand,
 /// e.g. the container in `a[key(i)]`. A single view returning a plain
 /// result ends the borrow. Writes after that call (including a loop's
@@ -73,13 +78,8 @@ pub(crate) fn read_before_write(
         if writes_source(std::slice::from_ref(stmt)) {
             return false;
         }
-        if let EK::Call(Target::Inst(_), args, _) = &value.kind {
-            if args
-                .iter()
-                .any(|a| matches!(a, Arg::View(Place::Local(l)) if *l == temp))
-            {
-                return plain(&value.ty);
-            }
+        if takes_view(value, temp) {
+            return plain(&value.ty);
         }
         if matches!(stmt, Stmt::Return(_)) {
             return false;
