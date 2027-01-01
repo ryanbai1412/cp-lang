@@ -5709,7 +5709,7 @@ core-06/multitest-capture-before-shadow.cp	check	next	pass
 core-06/multitest-capture-before-shadow.cp	run	canonical	pass	
 core-06/multitest-capture-before-shadow.cp	run	cpp	pass	
 core-06/multitest-capture-before-shadow.cp	run	engine	pass	
-core-06/multitest-capture-before-shadow.cp	run	interp	wrong-output	wanted "2 3\n4 5", got "3 3\n5 5\n"
+core-06/multitest-capture-before-shadow.cp	run	interp	pass	
 core-06/multitest-fn-as-predicate.cp	check	next	pass	
 core-06/multitest-fn-as-predicate.cp	run	canonical	pass	
 core-06/multitest-fn-as-predicate.cp	run	cpp	pass	

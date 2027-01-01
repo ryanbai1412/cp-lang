@@ -203,10 +203,10 @@ impl views::Names for super::DbItems<'_> {
         };
         free
     }
-    fn top_value(&self, m: ModId, name: Sym) -> Option<cpl_ty::ty::TopValueId> {
-        (m == self.program())
-            .then(|| self.top_value_named(name))?
-            .map(|v| v.id)
+    fn top_bindings(&self, name: Sym) -> Vec<cpl_items::decls::TopValue> {
+        let key = (self.scope.clone(), super::tops::TopName(name));
+        let got = self.db.get::<super::tops::TopValueRead>(&key);
+        crate::answered::answered(self.db, got).0
     }
     fn names(&self, m: ModId) -> Vec<(Sym, Named)> {
         let ModulePart::Names(names) = self.module_part(ModuleAsk::Names(m)) else {

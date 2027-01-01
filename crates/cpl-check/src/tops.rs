@@ -78,6 +78,26 @@ impl Tops {
 }
 
 impl Infer<'_> {
+    /// Later shadowing cannot rebind an existing capture. Only a repeated name
+    /// needs file order; a forward reference keeps its ordinary top-level lookup.
+    pub(super) fn captured_top(&self, name: Sym) -> Option<cpl_items::decls::TopValue> {
+        let mut bindings = self.names.top_bindings(name);
+        if bindings.len() > 1 {
+            let items = self.bodies.file_items(&self.b.item);
+            let before = items.iter().take_while(|(id, _)| id != &self.b.item);
+            let mut visible = 0;
+            for (id, _) in before {
+                while bindings.get(visible).is_some_and(|v| v.item == *id) {
+                    visible += 1;
+                }
+            }
+            if visible > 0 {
+                bindings.truncate(visible);
+            }
+        }
+        bindings.pop()
+    }
+
     /// Loads each top-level value the current item's text names (an `Ident` anywhere in it, a
     /// `{x}` in a string too), for a body that reads them by key (`Keyed::by_key`).
     pub(super) fn load_tops(&mut self, module: ModId) {
@@ -93,8 +113,8 @@ impl Infer<'_> {
             .collect();
         for n in names {
             let sym = self.syms.get(&n);
-            if let Some((t, v)) = sym.and_then(|s| self.tables.top_value(s)) {
-                self.load_top(t, v.spelled.clone());
+            if let Some(v) = sym.and_then(|s| self.captured_top(s)) {
+                self.load_top(v.id, v.spelled);
             }
         }
     }

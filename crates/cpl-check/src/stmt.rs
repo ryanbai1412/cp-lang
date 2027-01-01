@@ -168,11 +168,12 @@ impl<'a> Infer<'a> {
             return None;
         }
         // A body names a top-level value by key; only link gives it its global (structure.md 1b).
-        let sym = self.b.env.syms.of(self.syms, name);
-        let top = sym.and_then(|s| self.names.top_value(self.program, s));
-        if let (false, Some(t)) = (self.top_code(), top) {
-            let ty = self.tops.globals[self.top_global(t)?].ty.clone();
-            return Some((VarRef::Named(cpl_ty::ty::Named::Top(t)), ty));
+        if !self.top_code() {
+            let sym = self.b.env.syms.of(self.syms, name);
+            if let Some(v) = sym.and_then(|s| self.captured_top(s)) {
+                let ty = self.tops.globals[self.top_global(v.id)?].ty.clone();
+                return Some((VarRef::Named(cpl_ty::ty::Named::Top(v.id)), ty));
+            }
         }
         self.tops
             .global_names

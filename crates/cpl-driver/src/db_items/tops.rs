@@ -7,7 +7,7 @@ use cpl_db::db::{Computing, DbError, Query, Shared};
 use std::sync::Arc;
 
 /// The program's top-level values, in `decls`' order.
-#[derive(Clone, Default, PartialEq)]
+#[derive(Clone, Default, PartialEq, Eq)]
 pub(crate) struct TopValuesOf(pub(super) Vec<cpl_items::decls::TopValue>);
 
 impl Show for TopValuesOf {
@@ -40,28 +40,32 @@ impl Show for TopName {
     }
 }
 
-/// The top-level value a name binds, the last one bound under it.
-#[derive(Clone, Default, PartialEq)]
+/// A single top-level value read by id.
+#[derive(Clone, Default, PartialEq, Eq)]
 pub(crate) struct TopValueNamed(pub(super) Option<cpl_items::decls::TopValue>);
-
-impl Eq for TopValueNamed {}
 
 impl Show for TopValueNamed {
     fn show(&self, _: &dyn Names, _: &mut Shown) {}
 }
 
-/// `top_value_read((scope, name))`: the value `name` binds at the program's top level, cut off
+/// `top_value_read((scope, name))`: the values `name` binds at the program's top level, cut off
 /// by value, so a body reads only the top-level values it names (items.md I4c).
 pub(crate) struct TopValueRead;
 impl Query for TopValueRead {
     type Key = (Scope, TopName);
-    type Value = TopValueNamed;
+    type Value = TopValuesOf;
     const NAME: &'static str = "top_value_read";
     const STAGE: Topic = Topic::Decls;
-    fn compute(db: &Computing<Self>, (scope, name): &Self::Key) -> Result<TopValueNamed, DbError> {
+    fn compute(db: &Computing<Self>, (scope, name): &Self::Key) -> Result<TopValuesOf, DbError> {
         let values = db.get::<TopValues>(scope)?.0;
-        let v = cpl_items::decls::top_value(&values.0, name.0);
-        Ok(TopValueNamed(v.cloned()))
+        Ok(TopValuesOf(
+            values
+                .0
+                .iter()
+                .filter(|v| v.name == name.0)
+                .cloned()
+                .collect(),
+        ))
     }
 }
 

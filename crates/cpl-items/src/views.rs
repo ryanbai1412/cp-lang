@@ -284,8 +284,8 @@ pub trait Names {
             _ => None,
         }
     }
-    /// The program's top-level value `name` binds, the last one bound under it.
-    fn top_value(&self, m: ModId, name: Sym) -> Option<cpl_ty::ty::TopValueId>;
+    /// The program's bindings of `name` in declaration order, including shadowed values.
+    fn top_bindings(&self, name: Sym) -> Vec<crate::decls::TopValue>;
     /// Module `m`'s names, for closest-name candidates: one module's answer.
     fn names(&self, m: ModId) -> Vec<(Sym, Named)>;
     /// The std modules that export `name` as `pub`, in module order: where a `use` fix finds it.
@@ -707,10 +707,12 @@ impl Names for Decls {
     fn free_form(&self, m: ModId, name: Sym) -> Option<(TraitId, Sym)> {
         Decls::free_form(self, m, name)
     }
-    fn top_value(&self, m: ModId, name: Sym) -> Option<cpl_ty::ty::TopValueId> {
-        (m == self.program)
-            .then(|| crate::decls::top_value(&self.top_values, name).map(|v| v.id))
-            .flatten()
+    fn top_bindings(&self, name: Sym) -> Vec<crate::decls::TopValue> {
+        self.top_values
+            .iter()
+            .filter(|v| v.name == name)
+            .cloned()
+            .collect()
     }
     fn names(&self, m: ModId) -> Vec<(Sym, Named)> {
         Vec::from_iter(self.views[m.0].in_name_order().map(|(n, x)| (n, *x)))

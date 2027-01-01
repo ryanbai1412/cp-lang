@@ -48,7 +48,6 @@ fn differs(d: &Decls, x: &DbItems, asked: &Asked) -> Option<String> {
             same!("export", Names::export(m, n));
             same!("is_ambiguous", Names::is_ambiguous(m, n));
             same!("free_form", Names::free_form(m, n));
-            same!("top_value", Names::top_value(m, n));
         }
     }
     let rows = (d
@@ -103,6 +102,7 @@ fn differs(d: &Decls, x: &DbItems, asked: &Asked) -> Option<String> {
         same!("core_type", TypeTables::core_type(n));
         same!("operator", TypeTables::operator(n));
         same!("getter", TypeTables::getter(n));
+        same!("top_bindings", Names::top_bindings(n));
         same!("tables.top_value", TypeTables::top_value(n));
         same!("top_type", TypeTables::top_type(n));
         same!("top_dom", DomFacts::top_dom(n));

@@ -241,12 +241,6 @@ impl<'a> DbItems<'a> {
         let got = self.db.get::<ModuleRead>(&(self.scope.clone(), ask));
         crate::answered::answered(self.db, got)
     }
-    /// The value `name` binds at the program's top level.
-    fn top_value_named(&self, name: Sym) -> Option<cpl_items::decls::TopValue> {
-        let key = (self.scope.clone(), tops::TopName(name));
-        let got = self.db.get::<tops::TopValueRead>(&key);
-        crate::answered::answered(self.db, got).0
-    }
     /// The top-level value `id` names.
     pub(crate) fn top_value_at(
         &self,
@@ -707,7 +701,9 @@ impl views::TypeTables for DbItems<'_> {
         &self,
         name: cpl_items::sym::Sym,
     ) -> Option<(cpl_ty::ty::TopValueId, cpl_items::decls::TopValue)> {
-        self.top_value_named(name).map(|v| (v.id, v))
+        views::Names::top_bindings(self, name)
+            .pop()
+            .map(|v| (v.id, v))
     }
     fn operator(&self, op: cpl_items::sym::Sym) -> Option<FnId> {
         views::RoleRows::binary_operator(self, op)

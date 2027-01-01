@@ -147,6 +147,16 @@ fn again_and_fresh(base: &str, edited: &str) -> (Option<Vec<Diag>>, Option<Vec<D
     (again, crate::compile(&db, &root, false, &build, None).err())
 }
 
+#[test]
+fn moving_a_body_across_a_shadow_changes_its_capture() {
+    let before = "let k = 1\nfn get() -> Int = k\nlet k = \"x\"\nprint(get(), k)\n";
+    let after = "let k = 1\nlet k = \"x\"\nfn get() -> Int = k\nprint(get(), k)\n";
+    let (again, fresh) = again_and_fresh(before, after);
+    assert!(fresh.as_ref().is_some_and(|d| !d.is_empty()));
+    assert_eq!(again, fresh);
+    assert_eq!(again_and_fresh(after, before), (None, None));
+}
+
 /// A decl names a default by its item and its id there, not by a tree: after a body edit that
 /// adds nodes, a call's left-off argument is read from the fn's new tree, as a fresh build reads it.
 #[test]
