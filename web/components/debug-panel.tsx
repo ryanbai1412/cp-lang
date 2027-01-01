@@ -18,6 +18,8 @@ export type Recording = {
   source: string;
   input: string;
   number?: number;
+  /** Tests selection when recording began, even for a Stress input. */
+  selectedCase: number;
   result: Execution;
   trace: NonNullable<Execution['recording']>;
 };

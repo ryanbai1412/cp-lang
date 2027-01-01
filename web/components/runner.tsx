@@ -61,8 +61,8 @@ type Built =
   | { kind: 'idle' }
   | { kind: 'building' }
   | (Extract<BuildResult, { kind: 'built' }> & { source: string; copied: boolean })
-  | { kind: 'diagnostics'; diagnostics: LspDiagnostic[] }
-  | { kind: 'error'; message: string };
+  | { kind: 'diagnostics'; diagnostics: LspDiagnostic[]; source: string }
+  | { kind: 'error'; message: string; source: string };
 
 export function formatDiagnostics(diagnostics: LspDiagnostic[]): string {
   return diagnostics
@@ -119,11 +119,17 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
     setBuilt({ kind: 'building' });
     try {
       const r = await buildCpp(program);
-      if (r.kind !== 'built') return setBuilt(r);
-      const copied = await navigator.clipboard.writeText(r.cpp).then(() => true, () => false);
+      if (r.kind !== 'built') return setBuilt({ ...r, source: program });
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(r.cpp);
+        copied = true;
+      } catch {
+        // Clipboard access can be missing entirely or denied by the browser.
+      }
       setBuilt({ ...r, source: program, copied });
     } catch (e) {
-      setBuilt({ kind: 'error', message: (e as Error).message });
+      setBuilt({ kind: 'error', message: (e as Error).message, source: program });
     }
   }, [program]);
 
@@ -145,7 +151,7 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
       if (!result.recording) return setDebugError('Reload the page to use a compiler with recording support.');
       setRecording({
         id: (recording?.id ?? 0) + 1,
-        source: program, input, number, result, trace: result.recording,
+        source: program, input, number, selectedCase: caseNumber, result, trace: result.recording,
         version: tools.version, limits, timeout: RUN_MS,
       });
     }, setDebugError);
@@ -225,7 +231,7 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
           )}
         </div>
       </div>
-      {buildable && <Cpp built={built} stale={built.kind === 'built' && built.source !== program} />}
+      {buildable && <Cpp built={built} source={program} />}
       {setup && (
         <details className="border-b px-3 py-2 text-xs">
           <summary className="cursor-pointer text-muted-foreground">Setup ({setup.split('\n').length} lines)</summary>
@@ -247,7 +253,9 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
                       // Stress recording with whichever test happens to be selected.
                       if (panel.panel === 'Stress' && stressInput !== undefined) return;
                       setStressInput(undefined);
-                      if (!recording || recording.number !== caseNumber) record(selectedInput, caseNumber);
+                      // Merely visiting Tests keeps the current event. Picking
+                      // another case starts a new recording when Debug opens.
+                      if (recording?.selectedCase !== caseNumber) record(selectedInput, caseNumber);
                     }
                   }}>{name}</Button>)}
             </div>
@@ -333,13 +341,15 @@ export function Output({ result, diff, empty }: { result: Result; diff?: Differe
 const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;
 
 /** The verdict of the last Copy C++, one line under the toolbar, with the C++ folded below it. */
-function Cpp({ built, stale }: { built: Built; stale: boolean }) {
+function Cpp({ built, source }: { built: Built; source: string }) {
   const line = 'border-b px-3 py-2 text-xs';
   if (built.kind === 'idle') return null;
   if (built.kind === 'building') return <p className={cn(line, 'text-muted-foreground')} role="status">Building the C++…</p>;
+  const stale = built.source !== source;
+  if (stale && built.kind !== 'built') return null;
   if (built.kind === 'error') return <p className={cn(line, 'text-destructive')} role="status">{built.message}</p>;
   if (built.kind === 'diagnostics')
-    return <pre tabIndex={0} className={cn(line, 'whitespace-pre-wrap font-mono text-destructive')} role="status">
+    return <pre tabIndex={0} className={cn(line, 'max-h-48 overflow-auto whitespace-pre-wrap break-words font-mono text-destructive')} role="status">
       {'Not built:\n'}<DiagnosticText text={formatDiagnostics(built.diagnostics)} />
     </pre>;
   const { fit, bytes, limit, judge, copied } = built;
@@ -355,7 +365,7 @@ function Cpp({ built, stale }: { built: Built; stale: boolean }) {
         {verdict}
         {stale && ' The code has changed since: copy again for the new C++.'}
       </p>
-      <details className="mt-1">
+      <details className="mt-1" open={!copied}>
         <summary className="cursor-pointer text-muted-foreground">Show the C++</summary>
         <pre tabIndex={0} className="mt-2 max-h-96 overflow-auto rounded-md bg-muted p-3 font-mono whitespace-pre-wrap break-all">{built.cpp}</pre>
       </details>

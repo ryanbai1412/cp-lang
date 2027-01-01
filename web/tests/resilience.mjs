@@ -22,6 +22,11 @@ await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value:
 await page.getByRole('button', { name: 'Share' }).click();
 await page.getByRole('menuitem', { name: /Copy link/ }).click();
 if (await page.getByLabel('Share link').inputValue() !== copied) fail('manual copy lost the share link');
+await page.keyboard.press('Escape');
+await page.getByRole('button', { name: 'Copy C++', exact: true }).click();
+await page.getByRole('status').filter({ hasText: 'copy it below' }).waitFor();
+await page.locator('details pre').filter({ hasText: 'main(' }).waitFor();
+console.log('clipboard unavailable: generated C++ is visible for manual copy');
 
 // A short link's API is down: the playground says so and still runs. The
 // worker serves /p/<id> as the playground page; the static server here doesn't.

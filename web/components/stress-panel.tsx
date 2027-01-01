@@ -34,13 +34,14 @@ const numeric = 'h-8 w-20 rounded-md border bg-background px-2 font-mono text-sm
 
 function Result({ result }: { result: Comparison }) {
   const { difference: diff, trap } = result;
+  const singleToken = diff && result.actual.trim() === diff.actual && result.expected.trim() === diff.expected;
   return <>
     <strong className="block break-words" role="status">
       {trap ? <>
         <DiagnosticLink code={trap.code} />{trap.line && ` at line ${trap.line}`} · {trap.message}
       </> : diff ? `Token ${diff.number} differs` : 'Outputs match'}
     </strong>
-    {diff && <p className="break-all font-mono">Expected {diff.expected ?? 'end of output'}, got {diff.actual ?? 'end of output'}</p>}
+    {diff && !singleToken && <p className="break-all font-mono">Expected {diff.expected ?? 'end of output'}, got {diff.actual ?? 'end of output'}</p>}
     <div className="grid grid-cols-2 gap-2">
       <div className="min-w-0">Solution<pre tabIndex={0} className={block}>{result.actual || 'Empty'}</pre></div>
       <div className="min-w-0">Brute<pre tabIndex={0} className={block}>{result.expected || 'Empty'}</pre></div>
