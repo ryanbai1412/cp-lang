@@ -21,32 +21,48 @@ use std.tuple.{
 
 use std.io.{io}
 use std.raw.{raw_get, check_range}
-/// Writes the first `n` characters of `text` to standard output.
 
 /// How a value prints, and how an interpolated string formats it (R10.3). `Bool` and `?T` are
 /// not `Show` (R10.3.3, R10.3.7). Records and structs whose fields all have it print their fields
 /// joined, unless they write their own (R10.3.5).
+///
+/// example: `fn text<T: Show>(x: T) -> Str = x.show(); text(42) == "42"`
 @role(derive_fields)
 pub trait Show:
     /// Appends the value to `out`; `sep`, when the caller gives one, joins a sequence's elements.
+    ///
+    /// cost: formatting the value and appending the resulting characters
+    /// example: `var s = "a="; [2, 4].write_to(mut s, Some(",")); s == "a=2,4"`
     fn write_to(self, mut out: Str, sep: ?Str):
         out.append(self.show())
+    /// Return the default text of this value.
+    ///
+    /// cost: formatting the value into a new string
+    /// example: `[2, 3].show() == "2 3"`
     fn show(self) -> Str:
         var s = Str()
         self.write_to(mut s, None)
         s
     /// What follows the value in a sequence printed without `sep:`: a space, or a line for a
     /// value with parts (R10.3.5, R10.3.6).
+    ///
+    /// cost: one character appended for the default separator
+    /// example: `var s = "x"; 1.gap(mut s); s == "x "`
     fn gap(self, mut out: Str):
         out.push(' ')
     /// Appends it as `fmt` says: each `F64` with its decimals and each counted position in its
     /// base (`precision:`, `"{x:.3}"`, `io.base`, R10.3.2, R10.3.4).
+    ///
+    /// cost: formatting the value and appending the resulting characters
+    /// example: `var s = Str(); 1.5.write_fmt(mut s, None, Fmt(Some(2), 0, None)); s == "1.50"`
     fn write_fmt(self, mut out: Str, sep: ?Str, fmt: Fmt):
         self.write_to(mut out, sep)
 
 /// How `print` and interpolation write a value: `digits` decimals for an `F64` when given,
 /// the `base` a counted domain's positions print in, and the text of `print`'s `none:` for an
 /// absent element (R10.2.2, R10.3.1, R10.3.2, R10.3.4).
+///
+/// example: `let f = Fmt(Some(2), 0, None); f.digits == Some(2)`
 pub struct Fmt:
     pub digits: ?Int
     pub base: Int
@@ -95,18 +111,30 @@ fn put_piece<T: Show>(mut out: Str, x: T, width: Int, zero: Bool, digits: ?Int) 
 
 /// Values walked one at a time: the first, and a pack of the rest or `()`; a struct's fields
 /// and a variadic tuple's parts show through it.
+///
+/// example: `let p = Pack(2, Pack(3, ())); p.head + p.tail.head == 5`
 @role(pack)
 pub struct Pack<H, T>:
     pub head: H
     pub tail: T
 
 /// `print` without `none:`: each value is `Show`, so a `?T` sequence is refused (R10.3.7).
+///
+/// example: `print(2, 5); true`
 pub struct Bare
 /// `print(xs, none: d)`: a `?T` or a sequence of `?T` is a value too (R10.3.1).
+///
+/// example: `let x: ?Int = None; print(x, none: "-"); true`
 pub struct WithNone
 
 /// One of the values `print` takes: any `Show`, and under `WithNone` a `?T` or a `?T` sequence.
+///
+/// example: `fn part<T: ShowPart<Bare>>(x: T, mut s: Str) = x.write_part(mut s, None, Fmt(None, 0, None)); var s = Str(); part(12, mut s); s == "12"`
 pub trait ShowPart<M>:
+    /// Append one argument to `out`, using the output mode for absent values.
+    ///
+    /// cost: one formatted value or its replacement text
+    /// example: `let x: ?Int = None; var s = Str(); x.write_part(mut s, None, Fmt(None, 0, Some("-"))); s == "-"`
     fn write_part(self, mut out: Str, sep: ?Str, fmt: Fmt)
 
 impl<T: Show, M> ShowPart<M> for T:
@@ -305,6 +333,9 @@ impl<H: Show, T: ShowAll<Bare>> Show for Pack<H, T>:
 
 /// `print(x, y)`: the values joined by `sep`, then `end`; `precision: k` gives each `F64` `k`
 /// decimals (R10.3.1, R10.3.4).
+///
+/// cost: formatting the values and writing the resulting line
+/// example: `print(2, 3, sep: ","); true`
 @role(print)
 pub fn print<Ts: ShowAll<Bare>>(
     ..xs: Ts,
@@ -316,6 +347,9 @@ pub fn print<Ts: ShowAll<Bare>>(
 
 /// `print(xs, none: d)`: a `None`, alone or as an element of a `?T` sequence, printed as `d`
 /// (R10.3.1).
+///
+/// cost: formatting and writing each value or its replacement
+/// example: `let xs: List<?Int> = [Some(3), None]; print(xs, none: "-"); true`
 pub fn print<Ts: ShowAll<WithNone>, N: Show>(
     ..xs: Ts,
     sep: ?Str = None,
@@ -326,12 +360,17 @@ pub fn print<Ts: ShowAll<WithNone>, N: Show>(
     put_line(xs, sep, end, fmt_none(precision, none))
 
 /// `print` without the line's end.
+///
+/// cost: formatting the values and writing the resulting characters
+/// example: `write(1, 2, sep: ","); true`
 @role(write)
 pub fn write<Ts: ShowAll<Bare>>(..xs: Ts, sep: ?Str = None, precision: ?Int = None) uses io:
     put_line(xs, sep, "", fmt_of(precision))
 
 /// The solution an `@interactor` talks to: `send` writes it a line, `recv` reads what it printed
 /// (R06.4.3). `cpl run` hands one to the file's `@interactor` fn, which runs against the solution.
+///
+/// example: `let judge = Interactor(); judge.send(3); true`
 @role(interactor)
 pub struct Interactor():
     /// Write the values to the solution as `print(..xs)` writes a line. It reaches the solution
@@ -339,12 +378,17 @@ pub struct Interactor():
     ///
     /// cost: as `print`'s
     /// traps: never
+    ///
+    /// example: `let judge = Interactor(); judge.send(1, 2); true`
     pub fn send<Ts: ShowAll<Bare>>(self, ..xs: Ts) uses io = put_line(xs, None, "\n", fmt_of(None))
 
     /// The next value the solution printed, read as `read<T>()` reads input.
+    /// Outside an interactor there is no solution to read from (R0001).
     ///
     /// cost: the read of one `T`
     /// traps: when the solution's output ends first, or what it printed is not a valid `T`
+    ///
+    /// example: `let j = Interactor(); j.recv<Int>() == 42` (traps R0001)
     pub fn recv<T: Read>(self) -> T uses io:
         swap_input()
         let v: T = read()
@@ -357,6 +401,8 @@ pub struct Interactor():
 ///
 /// cost: the read of one `T`
 /// traps: when no output is being checked, the output ends first, or it is not a valid `T`
+///
+/// example: `read_output<Int>() == 42` (traps R0001)
 pub fn read_output<T: Read>() -> T uses io:
     swap_input()
     let v: T = read()
@@ -412,6 +458,9 @@ fn traced_option<T: Show>(x: ?T) uses io:
     if let v = x: traced(v) else: write("none")
 
 /// `write(xs, none: d)`, as `print(xs, none: d)` without the line's end.
+///
+/// cost: formatting and writing each value or its replacement
+/// example: `let xs: List<?Int> = [Some(3), None]; write(xs, none: "-"); true`
 pub fn write<Ts: ShowAll<WithNone>, N: Show>(
     ..xs: Ts,
     sep: ?Str = None,

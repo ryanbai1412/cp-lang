@@ -115,21 +115,40 @@ pub fn ntt<P>(mut a: List<Mod<P>>, inverse: Bool = false, bit_reversed: Bool = f
 
 /// Which arguments of a convolution over a semiring other than `(+, *)` have the shape that makes
 /// it fast: convex for `min`, concave for `max`. `Neither` asks for the \(O(n m)\) loop by name.
+///
+/// example: `convolve([0, 1], [0, 2], over: Semiring(min, +), shape: Curved.Both) == [0, 1, 3]`
 pub enum Curved = Both | Right | Neither
 
 /// The path `convolve` takes for an index op: an \(O(n \log n)\) transform (`Linear` for `+`,
 /// `Xor`, `Or`, `And` for the bitwise ops), or `Loop`, the \(O(n m)\) loop through `at`.
+///
+/// example: `Disjoint().transform == Transform.Loop`
 pub enum Transform = Loop | Linear | Xor | Or | And
 
 /// A custom index op for `convolve(on:)`: `a[i] * b[j]` lands at `at(i, j)`, or nowhere when it
 /// is `None`; the output has `len(a.len, b.len)` entries. User libraries implement it the same way.
+///
+/// example: `subset.at(1, 2) == Some(3)`
 pub trait IndexOp:
+    /// Number of output entries for two input lengths.
+    ///
+    /// cost: constant time for built-in index operations
+    /// example: `subset.len(4, 4) == 4`
     fn len(self, na: Int, nb: Int) -> Int
+    /// The output index for a pair, or `None` to skip it.
+    ///
+    /// cost: constant time for built-in index operations
+    /// example: `subset.at(3, 2) == None`
     fn at(self, i: Int, j: Int) -> ?Int
     /// The transform this op's type has; an op without one is walked by `at`.
+    ///
+    /// cost: constant time for built-in index operations
+    /// example: `subset.transform == Transform.Loop`
     @get fn transform(self) -> Transform = Transform.Loop
 
 /// The index op of a subset convolution: `i | j` over disjoint pairs `i & j == 0`.
+///
+/// example: `Disjoint().at(3, 1) == None`
 pub struct Disjoint
 
 impl IndexOp for Disjoint:
@@ -263,9 +282,14 @@ pub fn convolve<T: Add + Sub + Mul + Zero, O: IndexOp, A: FromOp<T>, M: FromOp<T
 /// A number type with a fast linear product, which `convolve` uses for its default `on: +`,
 /// `over: Semiring(+, *)` form. `Mod<P>` has one for every `P` and `F64` has one (see the cost line); a user number type joins by implementing
 /// it the same way.
+///
+/// example: `Int.product([1, 2], [2, 3]) == None`
 pub trait FastProduct:
     /// `convolve(a, b)` for nonempty `a` and `b`, or `None` when this type has no fast product for
     /// these lengths (then `convolve` runs its \(O(n m)\) loop).
+    ///
+    /// cost: constant time for small integer inputs that fall back to the direct loop
+    /// example: `Int.product([3], [4]) == None`
     fn product(a: List<Self>, b: List<Self>) -> ?List<Self>
 
 impl FastProduct for Mod<P>:
@@ -587,6 +611,8 @@ fn curved_convolve<T: Add + Sub + Ord, A: FromOp<T>, M: FromOp<T>>(
     return out
 
 /// Direction of a sum-over-subsets (SOS) zeta/Mobius transform.
+///
+/// example: `var a = [2, 5]; sos(mut a, over: SosOver.Sup); a == [7, 5]`
 pub enum SosOver = Sub | Sup
 
 /// In-place sum-over-subsets (zeta) transform of `a`, length `2^k`, or its Mobius inverse.
@@ -680,6 +706,8 @@ pub fn fwht<S: IndexedMut<D, T>, D: Domain, T>(
 
 /// \(O(\log^2 n)\) amortized per step, \(O(n \log^2 n)\) total. Online (relaxed) NTT convolution:
 /// supply `(a[k], b[k])` one step at a time and immediately receive `c[k] = sum_{i=0..=k} a[i] * b[k - i]`.
+///
+/// example: `type Z = Mod<17>; var rc = RelaxedConvolve<17>(); rc.push(Z(2), Z(4)) == Z(8)`
 pub struct RelaxedConvolve<const P: Int>:
     a: List<Mod<P>>
     b: List<Mod<P>>
@@ -720,6 +748,8 @@ pub struct RelaxedConvolve<const P: Int>:
 
 /// \(O(\log^2 n)\) amortized per step. Semi-relaxed NTT convolution against a fixed `b`
 /// (supply `a[k]` online and immediately receive `c[k] = sum_{i=0..=k} a[i] * b[k - i]`).
+///
+/// example: `type Z = Mod<17>; var sc = SemiRelaxedConvolve<17>([Z(2), Z(3)]); sc.push(Z(4)) == Z(8)`
 pub struct SemiRelaxedConvolve<const P: Int>:
     b: List<Mod<P>>
     a: List<Mod<P>>

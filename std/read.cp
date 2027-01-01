@@ -9,13 +9,22 @@ use std.raw.{raw_new, raw_set}
 use std.tuple.{Tuple2, Tuple3, Tuple4}
 
 /// A type the input reads, token by token, in order, from the `Input` it is given (R10.2.1).
+///
+/// example: `fn parse<T: Read>(s: Str) -> ?T = read<T>(from: s); parse<Int>("17") == Some(17)`
 @derive
 pub trait Read:
+    /// Consume one value from `input`, advancing it past that value.
+    ///
+    /// cost: the reads of the parts of `Self`
+    /// example: `var i = Input.of("23"); Int.read(mut i) == 23`
     fn read(mut input: Input) -> Self
 
 /// `read<T>()`: a `T` from the input, by the type it is read at; one read where a range type is
 /// expected is held to the range as the input's contract (R10.2.1, R10.2.2). `base:` is what a
 /// counted domain's first position reads as, at every part of the read (R10.2.2).
+///
+/// cost: one read of `T`
+/// example: `let n: Int = read(); n == 42` (stdin `42`)
 @role(token_input)
 @input
 pub fn read<T: Read>(base: Int = io.base, none: ?Int = None) -> T uses io:
@@ -24,6 +33,9 @@ pub fn read<T: Read>(base: Int = io.base, none: ?Int = None) -> T uses io:
 
 /// `read<T>(gen: f)`: the same read as `read<T>()`; `cpl stress` draws this value by running `f`
 /// when the type holds less than `f` makes, a tree or a rising list (R10.2.11).
+///
+/// cost: one read of `T` on standard input
+/// example: `read<Int>(gen: () => 7) == 4` (stdin `4`)
 @input
 pub fn read<T: Read>(; gen: () -> T, base: Int = io.base, none: ?Int = None) -> T uses io =
     read(base: base, none: none)
@@ -31,6 +43,9 @@ pub fn read<T: Read>(; gen: () -> T, base: Int = io.base, none: ?Int = None) -> 
 /// `read<T>(from: s)`: a `T` read with `s` as the whole input, by the same `Read` impls as
 /// `read<T>()`; `None` on a bad, out-of-range, missing or leftover token. Standard input is
 /// untouched (R10.2.4).
+///
+/// cost: a copy of the input string and one parse
+/// example: `read<Int>(from: "42") == Some(42)`
 pub fn read<T: Read>(; from: Str, base: Int = io.base, none: ?Int = None) -> ?T uses io:
     var input = Input.of(from, base, none)
     let x = T.read(mut input)
@@ -38,6 +53,8 @@ pub fn read<T: Read>(; from: Str, base: Int = io.base, none: ?Int = None) -> ?T 
 
 /// Where reads take their bytes: standard input, or a `Str` read whole by `read(from:)`, with
 /// where its reads are and whether one failed, which a read from standard input traps on instead.
+///
+/// example: `var i = Input.of("2 5"); i.read<Int>() + i.read<Int>() == 7`
 pub struct Input:
     text: ?Str
     var at: Int
@@ -352,6 +369,9 @@ impl<A: Read, B: Read, C: Read, E: Read> Read for Tuple4<A, B, C, E>:
 
 /// `read_line()`: the rest of the line, without its `\n` or a trailing `\r`; after a line's last
 /// token it is the next line (R10.2.3, R10.2.8).
+///
+/// cost: linear in the line length
+/// example: `read_line() == "two words"` (stdin `two words`)
 pub fn read_line() -> Str:
     var s = Str()
     var cr = false

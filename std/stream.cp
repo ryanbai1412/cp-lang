@@ -9,6 +9,9 @@ fn rand_word() -> U64 = @intrinsic("rand_word")
 
 /// `rand(lo, hi)`: an `Int` in `lo..=hi` drawn from the program's one random stream, the same
 /// on every engine and build (R02.10.1).
+///
+/// cost: one draw for a singleton interval
+/// example: `rand(7, 7) == 7`
 pub fn rand(lo: Int, hi: Int) -> Int:
     check_range(lo <= hi)
     // `hi - lo + 1` in bits, which is `0` for the whole of `Int`.

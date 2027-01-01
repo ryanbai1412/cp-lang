@@ -165,14 +165,25 @@ impl Pow for Mod<P>:
 /// A number held as its residue in `0..modulus()`, so a sum of many residue products can stay
 /// unreduced and be reduced once: `Mat` products use it. `Mod` has one; a user modular type joins
 /// by implementing it the same way.
+///
+/// example: `type Z = Mod<7>; Z.reduce(-1).residue() == 6`
 pub trait Residue:
     /// The modulus: every residue is in `0..modulus()`.
+    ///
+    /// cost: constant time for `Mod`
+    /// example: `type Z = Mod<11>; Z.modulus() == 11`
     fn modulus() -> Int
 
     /// This value's residue, in `0..modulus()`.
+    ///
+    /// cost: constant time for `Mod`
+    /// example: `type Z = Mod<7>; Z(10).residue() == 3`
     fn residue(self) -> Int
 
     /// The value congruent to `x`, for `x >= 0`.
+    ///
+    /// cost: constant time for `Mod`
+    /// example: `type Z = Mod<7>; Z.reduce(17) == Z(3)`
     fn reduce(x: Int) -> Self
 
 impl Residue for Mod<P>:
@@ -399,6 +410,8 @@ pub struct Comb<M: Residue + Add + Sub + Mul + Copy + Clone>:
         acc
 
 /// Fast Barrett modular multiplier for a runtime modulus `1 <= m < 2^31`. \(O(1)\) reduction.
+///
+/// example: `Barrett(11).mul(5, 7) == 2`
 pub struct Barrett(pub m: Int, im: U64):
     /// A Barrett multiplier for the runtime modulus `m`, `1 <= m < 2^31`: precomputes
     /// `im = floor((2^64 - 1) / m) + 1` (wrapping, so 0 for `m == 1`).
@@ -434,6 +447,8 @@ pub struct Barrett(pub m: Int, im: U64):
         if r < 0: r + m else: r
 
 /// \(O(p^e)\) build, \(O(\mathit{log\_p} n)\) query. Binomial coefficients modulo a prime power `p^e` (Granville's theorem).
+///
+/// example: `PrimePowerComb(3, 2).choose(5, 2) == 1`
 pub struct PrimePowerComb(p: Int, e: Int, pe: Int):
     free: List<Int>
 
@@ -491,6 +506,8 @@ pub struct PrimePowerComb(p: Int, e: Int, pe: Int):
         r
 
 /// \(O(\text{sum p\_i}^\mathit{e\_i})\) build, \(O(\mathit{omega}(m) \log n)\) query. Binomial coefficients modulo any `m >= 1` via CRT.
+///
+/// example: `ModComb(6).choose(5, 2) == 4`
 pub struct ModComb(pub m: Int):
     parts: List<PrimePowerComb>
 

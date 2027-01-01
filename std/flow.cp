@@ -16,6 +16,8 @@ use std.range.{Len}
 use std.seq.{collect, next_permutation, all, any, sorted, sum}
 
 /// A handle to one arc of a `FlowGraph`. Handles from `add` stay valid as arcs are added.
+///
+/// example: `var g = CostFlow<0..2>(); let a = g.add(0, 1, 2, 5); a.rev.rev == a`
 pub struct Arc(pub id: Len):
     /// The paired arc in the opposite direction, what `e ^ 1` means in C++. Every `add` makes an
     /// arc and its reverse together, so `a.rev.rev == a`.
@@ -383,6 +385,8 @@ pub struct FlowGraph<V>:
 /// A flow network with a cost per unit on every arc, solved by successive shortest paths
 /// with Johnson potentials. Arc handles and accessors are those of `FlowGraph`.
 /// `add` is \(O(1)\); memory is two arcs per `add`.
+///
+/// example: `var g = CostFlow<0..2>(); g.add(0, 1, 2, 3); g.arcs.count() == 1`
 pub struct CostFlow<V>:
     head: [V]List<Arc>
     to: List<V>
@@ -1890,6 +1894,8 @@ fn global_min_cut_matches_brute_force():
 /// A bipartite matching that grows with the graph: edges arrive online and each
 /// `augment(l)` tries one augmenting path from `l` (Kuhn), so a contest that adds
 /// vertices or edges between queries keeps a maximum matching without re-solving.
+///
+/// example: `var m = Matching<0..2, 0..2>(); m.add(0, 1); m.augment(0) and m.len == 1`
 pub struct Matching<L, R>:
     adj: [L]List<R>
     mate_of: [L]?R
@@ -2383,12 +2389,28 @@ pub fn matroid_intersection<E, A: Matroid<E>, B: Matroid<E> > (
 /// independent set; `can_add(e)` asks whether `take + e` stays independent, and
 /// `can_swap(out, e)` whether `take - out + e` does. Graphic and colour (partition)
 /// matroids ship as `GraphicMatroid` and `ColorMatroid`.
+///
+/// example: `domain V = 0..2; let es: [0..1](u: V, v: V) = [(u: 0, v: 0)]; var m = GraphicMatroid(es); m.rebuild([false]); not m.can_add(0)`
 pub trait Matroid<E>:
+    /// Prepare membership and exchange queries for the independent set marked by `take`.
+    ///
+    /// cost: linear in the number of elements and colors for a color matroid
+    /// example: `domain V = 0..2; let es: [0..1](u: V, v: V) = [(u: 0, v: 1)]; var m = GraphicMatroid(es); m.rebuild([true]); not m.can_add(0)`
     fn rebuild(mut self, take: [E]Bool)
+    /// Whether adding `e` preserves independence.
+    ///
+    /// cost: constant time for color and graphic matroids
+    /// example: `domain E = 0..2; domain C = 0..1; let c: [E]C = [0, 0]; let cap: [C]Int = [2]; var m = ColorMatroid(c, cap); m.rebuild([true, false]); m.can_add(1)`
     fn can_add(self, e: E) -> Bool
+    /// Whether replacing `out` with `e` preserves independence.
+    ///
+    /// cost: constant time for color and graphic matroids
+    /// example: `domain E = 0..2; domain C = 0..1; let c: [E]C = [0, 0]; let cap: [C]Int = [1]; var m = ColorMatroid(c, cap); m.rebuild([true, false]); m.can_swap(0, 1)`
     fn can_swap(self, out: E, e: E) -> Bool
 
 /// \(O(V + E)\) per rebuild. Independent sets are forests of the edges' endpoints.
+///
+/// example: `domain V = 0..2; let es: [0..1](u: V, v: V) = [(u: 0, v: 1)]; var m = GraphicMatroid(es); m.rebuild([false]); m.can_add(0)`
 pub struct GraphicMatroid<V, E>:
     edges: [E](u: V, v: V)
     var take: [E]Bool
@@ -2454,6 +2476,8 @@ impl Matroid<E> for GraphicMatroid<V, E>:
         inside(u) != inside(v)
 
 /// \(O(E)\) per rebuild. Independent sets take at most `limit[c]` elements of each colour.
+///
+/// example: `domain E = 0..2; domain C = 0..1; let c: [E]C = [0, 0]; let cap: [C]Int = [1]; var m = ColorMatroid(c, cap); m.rebuild([true, false]); not m.can_add(1)`
 pub struct ColorMatroid<E, C>:
     color: [E]C
     limit: [C]Int

@@ -34,6 +34,9 @@ pub struct Mat<T: Clone>:
 
     /// The entries, row by row, as a new list: `get(r, c)` is `data[r * cols + c]`.
     /// \(O(\mathit{rows} \cdot \mathit{cols})\); `get` reads one entry in \(O(1)\).
+    ///
+    /// cost: linear in the number of entries
+    /// example: `Mat<Int>.from_rows([[1, 2], [3, 4]]).data == [1, 2, 3, 4]`
     @get pub fn data(self) -> List<T>:
         if self.sentinel: return [ring!.peek!(raw[i]) for i in 0..rows * cols]
         cells.collect()
@@ -862,6 +865,8 @@ struct Ring<T>:
 /// An entry type a `Mat(over: Semiring(add, mul))` multiplies under: `?W` for an `add` and a
 /// `mul` on `W`, `None` being the semiring's zero, absorbing under `mul`. A plain entry type
 /// multiplies under its own `+` and `*`, so a matrix of it leaves `over:` out.
+///
+/// example: `Mat<?Int>.filled(1, 2, Some(4), over: Semiring(min, +)).get(0, 1) == Some(4)`
 pub trait Lifted<W>:
     /// The semiring `g` on `?W` as one on this entry type, which is `?W`.
     ///
@@ -913,12 +918,17 @@ fn lifted<W: Clone>(var add: Monoid<W>, var mul: Monoid<W>) -> Ring<?W>:
 /// A number type whose `Mat` products under `Semiring(max, +)` and `Semiring(min, +)` (entries
 /// `?Self`, `None` the zero) run as one flat pass; `Int` has one. A user number type joins by
 /// implementing it the same way.
+///
+/// example: `Int.peek(1 << 62) == None`
 pub trait TropicalProduct:
     /// The `r x c` product of the `r x m` matrix `a` and the `m x c` matrix `b`, both row by row,
     /// under `max` (`most`) or `min`, and `+`, in its sentinel form (entries row by row, then the
     /// largest `|entry|`); or `None` when this type has no fast product for these entries (then
     /// `Mat` runs its loop, which traps on an overflow). `fa` and `fb` are `a`'s and `b`'s sentinel
     /// forms from an earlier product, or `[]` to read `a` and `b`.
+    ///
+    /// cost: for `Int`, linear in the input sizes plus up to `r * m * c` combinations
+    /// example: `Int.tropical([Some(2)], [], [Some(5)], [], 1, 1, 1, false) == Some([7, 7])`
     fn tropical(
         a: List<?Self>,
         fa: List<Int>,
@@ -931,10 +941,16 @@ pub trait TropicalProduct:
     ) -> ?List<Int>
 
     /// The entry a sentinel-form `v` holds.
+    ///
+    /// cost: constant time for `Int`
+    /// example: `Int.peek(-7) == Some(-7)`
     fn peek(v: Int) -> ?Self
 
     /// `a`, row by row, in the sentinel form `tropical` reads under `max` (`most`) or `min`;
     /// `None` when an entry is past what that form holds.
+    ///
+    /// cost: linear in the number of entries for `Int`
+    /// example: `Int.form([Some(3), Some(-5)], false) == Some([3, -5, 5])`
     fn form(a: List<?Self>, most: Bool) -> ?List<Int>
 
 /// `a` with `None` as `far`, then the largest `|entry|`.
@@ -1200,6 +1216,8 @@ fn merge_xor(a: XorBasis, b: XorBasis) -> XorBasis:
 
 /// Precomputed binary powers of a square matrix for fast multi-query `A^e * v`. \(O(n^3 \log
 /// \mathit{max\_exp})\) build, \(O(n^2 \log e)\) query.
+///
+/// example: `let p = MatPow(Mat<Int>.from_rows([[1, 1], [1, 0]]), 8); p.apply_pow(4, [1, 0]) == [5, 3]`
 pub struct MatPow<T>:
     pub n: Len
     _pw: List<Mat<T>>
@@ -1237,6 +1255,8 @@ pub struct MatPow<T>:
 
 /// Bit-packed dense matrix over GF(2) with word-parallel elimination. \(O(n \cdot m / 64)\)
 /// storage.
+///
+/// example: `BitMat(3, 4).rank() == 0`
 pub struct BitMat(pub rows: Int, pub cols: Int):
     bits: List<Int>
 
@@ -1422,6 +1442,8 @@ fn bit_rref(rows: Int, cols: Int, mut a: List<Int>) -> List<Int>:
     piv
 
 /// \(O(62)\) per push and query. Online prefix linear basis answering subarray XOR queries over any range `r`.
+///
+/// example: `var b = PrefixXorBasis(); b.push(3); b.rank(0..1) == 1`
 pub struct PrefixXorBasis:
     pub var len: Len
     vecs: List<Int>

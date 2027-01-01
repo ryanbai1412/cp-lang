@@ -16,7 +16,7 @@ Where reads take their bytes: standard input, or a `Str` read whole by `read(fro
 
 ## Functions
 
-- `fn read<T: Read>(base: Int = io.base, none: ?Int = None) -> T uses io` — `read<T>()`: a `T` from the input, by the type it is read at; one read where a range type is expected is held to the range as the input's contract (R10.2.1, R10.2.2).
-- `fn read<T: Read>(; gen: () -> T, base: Int = io.base, none: ?Int = None) -> T uses io` — `read<T>(gen: f)`: the same read as `read<T>()`; `cpl stress` draws this value by running `f` when the type holds less than `f` makes, a tree or a rising list (R10.2.11).
-- `fn read<T: Read>(; from: Str, base: Int = io.base, none: ?Int = None) -> ?T uses io` — `read<T>(from: s)`: a `T` read with `s` as the whole input, by the same `Read` impls as `read<T>()`; `None` on a bad, out-of-range, missing or leftover token.
-- `fn read_line() -> Str` — `read_line()`: the rest of the line, without its `\n` or a trailing `\r`; after a line's last token it is the next line (R10.2.3, R10.2.8).
+- `fn read<T: Read>(base: Int = io.base, none: ?Int = None) -> T uses io` — one read of `T`; `read<T>()`: a `T` from the input, by the type it is read at; one read where a range type is expected is held to the range as the input's contract (R10.2.1, R10.2.2).
+- `fn read<T: Read>(; gen: () -> T, base: Int = io.base, none: ?Int = None) -> T uses io` — one read of `T` on standard input; `read<T>(gen: f)`: the same read as `read<T>()`; `cpl stress` draws this value by running `f` when the type holds less than `f` makes, a tree or a rising list (R10.2.11).
+- `fn read<T: Read>(; from: Str, base: Int = io.base, none: ?Int = None) -> ?T uses io` — a copy of the input string and one parse; `read<T>(from: s)`: a `T` read with `s` as the whole input, by the same `Read` impls as `read<T>()`; `None` on a bad, out-of-range, missing or leftover token.
+- `fn read_line() -> Str` — linear in the line length; `read_line()`: the rest of the line, without its `\n` or a trailing `\r`; after a line's last token it is the next line (R10.2.3, R10.2.8).

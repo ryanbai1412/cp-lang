@@ -527,7 +527,13 @@ pub fn sieve_multiplicative<T>(
 
 /// A 64-bit machine word whose bits `popcount` counts: an `Int` as its two's complement, or a
 /// `U64` as it is.
+///
+/// example: `fn bits<T: Word>(x: T) -> U64 = x.word(); bits(7) == U64(7)`
 pub trait Word:
+    /// Read the bits as an unsigned 64-bit word.
+    ///
+    /// cost: constant time
+    /// example: `U64(12).word() == U64(12)`
     fn word(self) -> U64
 
 impl Word for Int:
@@ -598,6 +604,8 @@ pub fn bit_width<W: Word>(x: W) -> Int:
 pub fn bit_ceil(x: Int) -> Int = @intrinsic("bit_ceil")
 
 /// `Int`, `I128` or `F64`: has an `abs`.
+///
+/// example: `fn keep<T: Signed>(var x: T) -> T = x; keep(-4) == -4`
 pub trait Signed
 
 impl Signed for Int
@@ -605,6 +613,8 @@ impl Signed for I128
 impl Signed for F64
 
 /// `Int` or `F64`: has a `sqrt`, through its `F64`.
+///
+/// example: `fn real<T: Real>(x: T) -> F64 = F64(x); real(3) == 3.0`
 pub trait Real: Into<F64>
 
 impl Real for Int
@@ -791,6 +801,8 @@ pub fn to_str(self: Int, base: Int = 10) -> Str:
 
 /// Which side of zero a number is on, ordered `Neg < Zero < Pos`. `Int(s)` is -1, 0 or 1, so
 /// `x == Int(x.sign) * abs(x)`; `-s` flips it and `max(s, Sign.Zero)` clamps it.
+///
+/// example: `(-7).sign == Sign.Neg`
 pub enum Sign = Neg | Zero | Pos
 
 /// `Int(s)`: -1, 0 or 1.
@@ -1106,6 +1118,8 @@ pub fn phi(x: 1..) -> Int:
 /// `e % m + m`. With `m == phi(M)`, `pow_mod(a, x.v, M)` is `a ** e mod M` for every `a`, coprime
 /// to `M` or not (Euler's theorem in its extended form), so `pow_exp` can raise by it and a tower
 /// `a ** b ** c mod M` walks the totient chain `M`, `phi(M)`, ... (decision 563).
+///
+/// example: `Exp.of(7, 1).v == 1`
 pub struct Exp(pub v: Int, pub m: Int):
     /// `e` kept for the modulus `m`.
     ///
@@ -1479,6 +1493,8 @@ pub fn dirichlet_inv<T: Sub + Mul + Div + Zero + One + Clone>(
 
 /// \(O(n^{2/3})\) time and memory. Stateful Du's sieve cache for prefix sums of a multiplicative function `f`
 /// given prefix sums of `g` and `f * g`.
+///
+/// example: `var ds = DirichletSum<Int>(10, [0, 1, 1, 2, 2], m => m, m => m * (m + 1) / 2); ds.sum(3) == 4`
 pub struct DirichletSum<T: Add + Sub + Mul + Div + Clone>:
     pub n: Int
     pre: List<T>
@@ -1834,6 +1850,8 @@ pub fn best_rational(num: Int, den: Int, max_den: Int) -> Ratio:
     if lo < hi: lo else: hi
 
 /// \(O(1)\) storage. Exact reduced rational `p / q` (`q > 0`, `gcd(|p|, q) == 1`).
+///
+/// example: `Ratio(-5, 2).ceil == -2`
 pub struct Ratio(pub p: Int, q: Int):
     /// The fraction `p / q` in lowest terms, with a positive denominator.
     ///
@@ -1908,6 +1926,8 @@ impl Show for Ratio:
     fn show(a) = "{a.p}/{a.q}"
 
 /// \(O(n)\) storage in base-10^9 limbs. Arbitrary-precision signed integer.
+///
+/// example: `BigInt.from_int(-123).to_str() == "-123"`
 pub struct BigInt(neg: Bool, limbs: List<Int>):
 
     /// Parse a decimal integer: an optional leading `-`, then one or more digits.

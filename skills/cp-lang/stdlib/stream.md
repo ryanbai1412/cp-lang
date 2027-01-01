@@ -8,4 +8,4 @@ Import: `use std.stream.{...}`.
 
 ## Functions
 
-- `fn rand(lo: Int, hi: Int) -> Int` — `rand(lo, hi)`: an `Int` in `lo..=hi` drawn from the program's one random stream, the same on every engine and build (R02.10.1).
+- `fn rand(lo: Int, hi: Int) -> Int` — one draw for a singleton interval; `rand(lo, hi)`: an `Int` in `lo..=hi` drawn from the program's one random stream, the same on every engine and build (R02.10.1).

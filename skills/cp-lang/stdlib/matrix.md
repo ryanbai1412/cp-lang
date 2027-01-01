@@ -12,7 +12,7 @@ A dense `rows x cols` matrix stored flat in row-major order.
 
 Fields: `rows: Len`, `cols: Len`.
 
-- `@get fn data(self) -> List<T>` — The entries, row by row, as a new list: `get(r, c)` is `data[r * cols + c]`.
+- `@get fn data(self) -> List<T>` — linear in the number of entries; The entries, row by row, as a new list: `get(r, c)` is `data[r * cols + c]`.
 - `fn new<R, C>(var a: [R, C]T) -> Mat<T>` — \(O(\mathit{rows} \cdot \mathit{cols})\) time and space; A matrix from a 2-D table, multiplied under `T`'s own `+` and `*`.
 - `fn new<R, C, W: Clone, A: FromOp<W>, M: FromOp<W>>(a: [R, C]T, over: Semiring<A, M>) -> Mat<T> where T: Lifted<W> + Clone` — \(O(\mathit{rows} \cdot \mathit{cols})\) time and space; A matrix from a 2-D table, multiplied under the semiring `over`: `Mat(d, over: Semiring(min, +))`.
 - `fn of(var rows: List<List<T>>) -> Mat<T>` — \(O(\mathit{rows} \cdot \mathit{cols})\) time and space; A matrix from a list of equal-length rows: `Mat<Z>.of(adj)` for an adjacency table read as nested lists.; traps: when the rows differ in length

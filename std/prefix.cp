@@ -91,7 +91,7 @@ pub enum FillOrder = Forward | Reverse
 
 /// Append-only 1-D prefix/suffix sum table returned by `Prefix<D, T>.filling(...)`.
 ///
-/// example: `var f = Prefix<Int>.filling(2); f.set(0, 4); f.set(1, 6); f.fold(0..2) == 10`
+/// example: `domain V = 0..2; var f = Prefix<V, Int>.filling(); f.set(0, 4); f.set(1, 6); f.fold(0..2) == 10`
 pub struct FillPrefix<D: Ordered, T: Add + Sub + Zero>:
     p: [D.cuts]T
     pub rev: Bool
@@ -183,7 +183,7 @@ pub struct FillPrefix<D: Ordered, T: Add + Sub + Zero>:
 ///
 /// example: `let p = Prefix([3, 1, 4, 1]); p.fold(1..3) == 5`
 ///
-/// example: `Prefix<Int>([2, 4, 6]).fold(1..3) == 10`
+/// example: `domain V = 0..3; let a: [V]Int = [2, 4, 6]; Prefix(a).fold(1..3) == 10`
 @was(Prefix1, Prefix2, PrefixN)
 @word(prefix)
 pub struct Prefix<D: Ordered, T>:
@@ -497,6 +497,8 @@ pub struct Prefix<D: Ordered, T>:
         Some(self.cuts.nth(pos))
 
 /// The append-only 2-D prefix/suffix sum table returned by `Prefix<R, C, T>.filling(...)`.
+///
+/// example: `domain R = 0..2; domain C = 0..2; var f = Prefix<R, C, Int>.filling(); f.set(0, 0, 7); f.prefix(1, 1) == 7`
 pub struct FillPrefix<R: Ordered, C: Ordered, T: Add + Sub + Zero>:
     p: [R.cuts, C.cuts]T
     pub rev: Bool
@@ -560,6 +562,8 @@ pub struct FillPrefix<R: Ordered, C: Ordered, T: Add + Sub + Zero>:
             self.prefix(rows.l, cols.l)
 
 /// 2-D prefix sums `Prefix<R, C, T>`, built by `Prefix(a)` or `Prefix<R, C, T>.filling(...)`.
+///
+/// example: `domain R = 0..2; domain C = 0..2; let p = Prefix<R, C, Int>([R, C] (r, c) => 1 + 2 * r.ord + c.ord); p.fold(0..2, 0..2) == 10`
 pub struct Prefix<R: Ordered, C: Ordered, T: Add + Sub + Zero>:
     p: [R.cuts, C.cuts]T
 
@@ -622,6 +626,8 @@ pub struct Prefix<R: Ordered, C: Ordered, T: Add + Sub + Zero>:
             self.p[rows.l, cols.l]
 
 /// The append-only list prefix/suffix sum table returned by `Prefix<T>.filling(n, ...)`.
+///
+/// example: `var f = Prefix<Int>.filling(2); f.set(0, 7); f.cut(1) == 7`
 pub struct FillPrefix<T: Add + Sub + Zero>:
     p: List<T>
     pub rev: Bool
@@ -669,6 +675,8 @@ pub struct FillPrefix<T: Add + Sub + Zero>:
         self.cut(hi) - self.cut(lo)
 
 /// List prefix sums `Prefix<T>`, built by `Prefix(a)` or `Prefix<T>.filling(n, ...)`.
+///
+/// example: `Prefix<Int>([1, 2, 4]).cut(2) == 3`
 pub struct Prefix<T: Add + Sub + Zero>:
     p: List<T>
 
@@ -798,6 +806,8 @@ pub struct Diff<D: Ordered, T: Add + Sub + Zero>:
         out
 
 /// The 2-D difference array `Diff<R, C, T>`: \(O(1)\) rectangle `add`, \(O(\lvert R \rvert \cdot \lvert C \rvert)\) `finish`.
+///
+/// example: `domain R = 0..2; domain C = 0..2; var d = Diff<R, C, Int>(); d.add(0..2, 1..2, 3); d.finish()[R(1), C(1)] == 3`
 pub struct Diff<R: Ordered, C: Ordered, T: Add + Sub + Zero>:
     d: [R.cuts, C.cuts]T
 

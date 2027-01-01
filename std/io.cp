@@ -46,6 +46,8 @@ pub fn flush() = @intrinsic("flush")
 
 /// Interactive mode. Constructing one (`let wire = Wire()`) makes every read and the program's
 /// exit flush stdout first; a program that never builds one never flushes early. \(O(1)\).
+///
+/// example: `let wire = Wire(); wire.ask<Int>("? 2 3") == 5` (stdin `5`)
 pub struct Wire():
     /// The handle for an interactive judge: `ask` prints a query, flushes and reads the answer
     /// (spec/core/10-io.md §10.4).
@@ -141,6 +143,8 @@ pub fn read_all<T: Read>(until: ?(T -> Bool) = None) -> List<T> uses io:
     xs
 
 /// Compile-time I/O settings: 0/1-based counted domains, field separator, `yes` words, and float precision.
+///
+/// example: `io.base == 0 and io.answers == ("YES", "NO")`
 pub context io:
     base: 0..=1 = 0
     sep: Str = " "
