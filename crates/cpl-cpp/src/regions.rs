@@ -55,7 +55,12 @@ impl Emit<'_> {
                 (C::default(), Some(locals.label))
             }
         };
-        stmt!(s, "for (; {}; {}) {{", joined(&guards, "&&"), update);
+        stmt!(
+            s,
+            "for (; {}; {}) {{",
+            joined(&guards, "&&").delimited(),
+            update
+        );
         let inner = Inner::Loop(jump);
         // A continue may jump over declarations in the loop body.
         if jump.is_some() {

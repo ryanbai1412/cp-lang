@@ -4,6 +4,49 @@ use super::*;
 use cpl_ir::run::Stack;
 use std::ops::Range;
 
+impl C {
+    /// A condition, return value or assignment RHS needs no outer
+    /// parentheses unless they protect a comma or group only part of it.
+    pub(super) fn delimited(mut self) -> Self {
+        let [Tok::Punct(left), inner @ .., Tok::Punct(right)] = self.0.as_slice() else {
+            return self;
+        };
+        if left != "(" || right != ")" {
+            return self;
+        }
+        let mut depth = 0;
+        for token in inner {
+            if let Tok::Punct(p) = token {
+                if depth == 0 && (p == ")" || p == ",") {
+                    return self;
+                }
+                if p == "(" {
+                    depth += 1;
+                } else if p == ")" {
+                    depth -= 1;
+                }
+            }
+        }
+        self.0.pop();
+        self.0.remove(0);
+        self
+    }
+}
+
+#[test]
+fn delimited_operands_keep_subexpressions_and_commas_grouped() {
+    for (before, after) in [
+        ("(a < b)", "a < b"),
+        ("(!pred(a, b))", "!pred(a, b)"),
+        ("((a + b) * c)", "(a + b) * c"),
+        ("(a < b) && (c < d)", "(a < b) && (c < d)"),
+        ("(int)(x)", "(int)(x)"),
+        ("(a, b)", "(a, b)"),
+    ] {
+        assert_eq!(C::from(before).delimited(), C::from(after));
+    }
+}
+
 /// As we print each block, record the token interval where a binding
 /// could declare its local. Check it against all uses once the body is
 /// complete, including other arms and code after the block.

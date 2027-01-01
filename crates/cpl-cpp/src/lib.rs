@@ -552,8 +552,13 @@ impl Emit<'_> {
             Stmt::Let(_, e) | Stmt::Assign(Place::Local(_), e) if e.ty == CTy::Unit => {
                 s.push(self.effect(e))
             }
-            Stmt::Let(l, e) => locals.bind(*l, self.bound(*l, e), s),
-            Stmt::Assign(p, e) => stmt!(s, "{} = {};", self.place(p), self.assigned(p, e)),
+            Stmt::Let(l, e) => locals.bind(*l, self.bound(*l, e).delimited(), s),
+            Stmt::Assign(p, e) => stmt!(
+                s,
+                "{} = {};",
+                self.place(p),
+                self.assigned(p, e).delimited()
+            ),
             Stmt::Expr(e) => stmt!(s, "(void)({});", self.expr(e)),
             Stmt::Fact(_) => {}
             Stmt::If(c, a, b2) => {
@@ -561,7 +566,7 @@ impl Emit<'_> {
                     locals.bind(l, rhs, s);
                     return;
                 }
-                stmt!(s, "if ({}) {{", self.expr(c));
+                stmt!(s, "if ({}) {{", self.expr(c).delimited());
                 self.block(a, s, locals, ctx);
                 if !b2.is_empty() {
                     stmt!(s, "}} else {{");
@@ -633,7 +638,7 @@ impl Emit<'_> {
             stmt!(s, "{}", self.leave(Leave::Return, ctx));
         } else {
             match e {
-                Some(e) => stmt!(s, "return {};", self.expr(e)),
+                Some(e) => stmt!(s, "return {};", self.expr(e).delimited()),
                 None => stmt!(s, "return cpl_unit{{}};"),
             }
         }
