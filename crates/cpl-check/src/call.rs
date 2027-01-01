@@ -547,10 +547,10 @@ impl Infer<'_> {
             self.reach(m);
             let mut tys = vec![recv.ty.clone()];
             tys.extend(tr.args.iter().cloned());
-            let ret = self.trait_ret(m, tys);
+            let (ret, ctx) = self.trait_ret(m, tys);
             return TExpr {
                 kind: TK::CallTrait {
-                    ctx: self.trait_ctx(tr.tr, name),
+                    ctx,
                     tr: tr.clone(),
                     method: Sym::of(name),
                     self_ty: Box::new(recv.ty.clone()),

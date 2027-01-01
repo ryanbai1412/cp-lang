@@ -290,18 +290,22 @@ impl Infer<'_> {
         self.reach(m);
         let r = decls::TraitRef { tr, args: vec![] };
         self.owe(ty.clone(), r.clone(), span, Origin::Bound);
+        let (result, ctx) = self.trait_ret(m, vec![ty.clone()]);
         let kind = TK::CallTrait {
-            ctx: self.trait_ctx(r.tr, method),
+            ctx,
             tr: r,
             method: Sym::of(method),
             recv: Some(Box::new(TArg::Value(recv))),
-            self_ty: Box::new(ty.clone()),
+            self_ty: Box::new(ty),
             targs: Box::new([]),
             sets: Box::default(),
             args: vec![],
         };
-        let ty = self.trait_ret(m, vec![ty]);
-        Some(TExpr { kind, ty, span })
+        Some(TExpr {
+            kind,
+            ty: result,
+            span,
+        })
     }
     /// Where `t`'s `Domain` impl is a blanket one over a trait, `impl<T: Index> Domain for T`,
     /// a static member both give is the walk's, which checks a position before the impl's code

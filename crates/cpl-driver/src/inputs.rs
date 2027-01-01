@@ -341,11 +341,11 @@ impl cpl_link::LinkInputs for LinkView<'_> {
     fn trait_method(&self, tr: TraitId, name: Sym) -> Option<FnId> {
         self.d.t(tr).methods.get(&name).copied()
     }
-    fn method_name(&self, tr: TraitId, f: FnId) -> Option<Sym> {
-        let methods = self.d.t(tr).methods.iter();
-        methods
-            .map(|(&n, &m)| (n, m))
-            .find_map(|(n, m)| (m == f).then_some(n))
+    fn method_slot(&self, tr: TraitId, f: FnId) -> Option<(Sym, usize)> {
+        let td = self.d.t(tr);
+        td.methods
+            .iter()
+            .find_map(|(&name, &m)| (m == f).then_some((name, td.defaults.len())))
     }
     fn row_trait(&self, tr: TraitId) -> bool {
         self.d.t(tr).row

@@ -263,18 +263,21 @@ impl Linker<'_> {
                 checks: env.checks,
             });
         };
-        let (st, args) = f.targs.split_first()?;
-        let method = self.v.decls.method_name(tr, f.decl)?;
-        let mut k = self.trait_key(&tr, args, &method, st, env)?;
-        self.in_copy(&mut k, Some(f.decl), f.ctx);
-        let base = self.v.decls.n_sets(f.decl).min(f.sets.len());
-        // The picked fn's own sets are its impl's, then the trait fn's own as the call passes
-        // them, then the caller's for its result.
-        let own = k.func.decl().map_or(0, |g| self.v.decls.n_sets(g));
-        k.sets.resize(own.saturating_sub(base), CSet::default());
-        let params: Vec<CSet> = f.sets[..base].iter().map(|s| self.set(s, env)).collect();
-        k.sets.extend(params);
-        Some(k)
+        let (self_ty, rest) = f.targs.split_first()?;
+        let (method, arity) = self.v.decls.method_slot(tr, f.decl)?;
+        let (args, targs) = rest.split_at_checked(arity)?;
+        let own = self.v.decls.n_sets(f.decl).min(f.sets.len());
+        let call = TraitCall {
+            tr,
+            method,
+            decl: Some(f.decl),
+            self_ty,
+            args,
+            targs,
+            sets: &f.sets[..own],
+            ctx: f.ctx,
+        };
+        self.trait_key(call, env)
     }
     /// Every set of `k` as its body grows them: for a callee, what it adds to each of its sets
     /// and its result's; for a closed fn, what its own body puts in each.

@@ -61,8 +61,8 @@ pub trait LinkInputs: cpl_ir::order::Keys {
     fn record_field(&self, s: StructId, name: Sym) -> Option<usize>;
     /// Trait `tr`'s fn named `name`.
     fn trait_method(&self, tr: TraitId, name: Sym) -> Option<FnId>;
-    /// The name trait `tr` declares fn `f` under.
-    fn method_name(&self, tr: TraitId, f: FnId) -> Option<Sym>;
+    /// The method name and the number of trait arguments following `Self` in a call of `f`.
+    fn method_slot(&self, tr: TraitId, f: FnId) -> Option<(Sym, usize)>;
     /// Whether `tr` is a row trait, which a record meets by its fields (R08.4.1).
     fn row_trait(&self, tr: TraitId) -> bool;
     /// For row trait `tr`'s update `method`, `with(u)`: the field `u` is of record `s`, and how

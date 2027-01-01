@@ -535,9 +535,9 @@ impl Infer<'_> {
             cx.reach(m);
             let mut tys = vec![r_ty.clone()];
             tys.extend(args.iter().cloned());
-            let ty = cx.trait_ret(m, tys);
+            let (ty, ctx) = cx.trait_ret(m, tys);
             let call = TK::CallTrait {
-                ctx: cx.trait_ctx(tr, n),
+                ctx,
                 tr: decls::TraitRef {
                     tr,
                     args: args.clone(),

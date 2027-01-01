@@ -1441,6 +1441,7 @@ core-08/generic-impl-head-binds-field-method-and-assoc-type.cp	57	3	57
 core-08/generic-method-call.cp	33	2	33
 core-08/generic-operator-impl-result-binds-its-params.cp	35	3	35
 core-08/generic-over-seq-capability.cp	43	2	43
+core-08/generic-trait-method-returns-a-closure.cp	39	3	39
 core-08/getter-impl-on-builtin-type.cp	47	6	47
 core-08/getter-trait-param-from-record-field.cp	52	3	52
 core-08/getter-trait-param-through-seq-element.cp	64	3	64
@@ -1550,6 +1551,7 @@ core-09/context-constant-value.cp	31	2	31
 core-09/context-lexical-and-uses.cp	35	2	35
 core-09/context-nested-with.cp	40	2	40
 core-09/context-not-seen-by-callee.cp	39	2	39
+core-09/context-of-a-returned-trait-closure.cp	45	2	45
 core-09/context-precedence.cp	33	2	33
 core-09/context-uses-inferred-for-lambda.cp	32	2	32
 core-09/context-uses-two-values.cp	41	2	41

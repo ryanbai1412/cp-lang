@@ -7760,6 +7760,11 @@ core-08/generic-over-seq-capability.cp	run	canonical	pass
 core-08/generic-over-seq-capability.cp	run	cpp	pass	
 core-08/generic-over-seq-capability.cp	run	engine	pass	
 core-08/generic-over-seq-capability.cp	run	interp	pass	
+core-08/generic-trait-method-returns-a-closure.cp	check	next	pass	
+core-08/generic-trait-method-returns-a-closure.cp	run	canonical	pass	
+core-08/generic-trait-method-returns-a-closure.cp	run	cpp	pass	
+core-08/generic-trait-method-returns-a-closure.cp	run	engine	pass	
+core-08/generic-trait-method-returns-a-closure.cp	run	interp	pass	
 core-08/getter-impl-on-builtin-type.cp	check	next	pass	
 core-08/getter-impl-on-builtin-type.cp	run	canonical	pass	
 core-08/getter-impl-on-builtin-type.cp	run	cpp	pass	
@@ -8405,6 +8410,11 @@ core-09/context-not-seen-by-callee.cp	run	canonical	pass
 core-09/context-not-seen-by-callee.cp	run	cpp	pass	
 core-09/context-not-seen-by-callee.cp	run	engine	pass	
 core-09/context-not-seen-by-callee.cp	run	interp	pass	
+core-09/context-of-a-returned-trait-closure.cp	check	next	pass	
+core-09/context-of-a-returned-trait-closure.cp	run	canonical	pass	
+core-09/context-of-a-returned-trait-closure.cp	run	cpp	pass	
+core-09/context-of-a-returned-trait-closure.cp	run	engine	pass	
+core-09/context-of-a-returned-trait-closure.cp	run	interp	pass	
 core-09/context-precedence.cp	check	next	pass	
 core-09/context-precedence.cp	run	canonical	pass	
 core-09/context-precedence.cp	run	cpp	pass	

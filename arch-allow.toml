@@ -46,7 +46,7 @@
 "crates/cpl-items/src/decls/impls.rs" = 1350
 "crates/cpl-items/src/decls/tyconv.rs" = 1225
 "crates/cpl-items/src/synth.rs" = 950
-"crates/cpl-link/src/lib.rs" = 975
+"crates/cpl-link/src/lib.rs" = 875
 "crates/cpl-syntax/src/ast.rs" = 2250
 "crates/cpl-syntax/src/lexer.rs" = 1275
 "crates/cpl-syntax/src/parser/expr.rs" = 975
@@ -248,7 +248,7 @@
 "crates/cpl-items/src/views.rs" = 5
 "crates/cpl-link/src/canon.rs" = 4
 "crates/cpl-link/src/events.rs" = 6
-"crates/cpl-link/src/lib.rs" = 7
+"crates/cpl-link/src/lib.rs" = 6
 "crates/cpl-link/src/sets.rs" = 1
 "crates/cpl-link/src/shapes.rs" = 1
 "crates/cpl-link/src/share.rs" = 2

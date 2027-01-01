@@ -1,12 +1,12 @@
 //! Contract 5: generic IR -> instances. The link step: it decides which
 //! instances exist and what each function-value set holds, from the whole program.
 use cpl_base::msg::Msg;
-use cpl_base::sym::Sym;
 use cpl_ir::ir::*;
 use cpl_ir::ops::{DomainOp, Intrinsic};
 use cpl_ir::whole::GlobalId;
 use cpl_ty::intr::Intr;
 use cpl_ty::ty::*;
+use dispatch::TraitCall;
 pub use inputs::{Chosen, Generics, ImplHead, LinkInputs, Summaries};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -30,6 +30,7 @@ pub use sets::{grow, Grown, Of, Pend};
 mod canon;
 mod checks;
 mod consts;
+mod dispatch;
 mod doms;
 mod events;
 mod finite;
@@ -642,20 +643,17 @@ impl Linker<'_> {
                 ret,
                 ctx,
             } => {
-                let mut k = self.trait_key(tr, args, method, self_ty, env)?;
-                k.targs.extend(targs.iter().map(|t| self.targ(t, env)));
-                let tm = self.v.decls.trait_method(*tr, *method);
-                self.in_copy(&mut k, tm, *ctx);
-                if let (Some(g), Some(tm)) = (k.func.decl(), tm) {
-                    // The picked fn's own sets follow its impl's, as the trait fn's do its own.
-                    let impl_sets = self
-                        .v
-                        .decls
-                        .n_sets(g)
-                        .saturating_sub(self.v.decls.n_sets(tm));
-                    k.sets.resize(impl_sets, CSet::default());
-                    k.sets.extend(sets.iter().map(|s| self.set(s, env)));
-                }
+                let call = TraitCall {
+                    tr: *tr,
+                    method: *method,
+                    decl: self.v.decls.trait_method(*tr, *method),
+                    self_ty,
+                    args,
+                    targs,
+                    sets,
+                    ctx: *ctx,
+                };
+                let mut k = self.trait_key(call, env)?;
                 if let Some(g) = k.func.decl() {
                     let mut out = vec![None; self.v.decls.n_ret_sets(g)];
                     let c = self.ty(ret, env);
@@ -686,92 +684,6 @@ impl Linker<'_> {
             self.v.decls.row_holds(&st.to_lookup_ty(), tr, &args)
         };
         row || (bare && self.dom_row(&st, tr)) || self.chosen(tr, args, &st, env).is_some()
-    }
-    fn trait_key(
-        &mut self,
-        tr: &TraitId,
-        args: &[Ty],
-        method: &Sym,
-        self_ty: &Ty,
-        env: &Env,
-    ) -> Option<InstKey> {
-        self.trait_key_of(tr, args, method, self_ty, env)
-    }
-    fn trait_key_of(
-        &mut self,
-        tr: &TraitId,
-        args: &[Ty],
-        method: &Sym,
-        self_ty: &Ty,
-        env: &Env,
-    ) -> Option<InstKey> {
-        let st = self.targ(self_ty, env).unlent().clone();
-        // `Self` of a trait's fn as an item nothing calls (`+` as a value): nothing runs it.
-        if st == CTy::Error {
-            return None;
-        }
-        // The impl's sets are its target's: a struct's, or a fn type's own set.
-        let sets = match &st {
-            CTy::Struct(_, _, ss) => ss.clone(),
-            CTy::Fn(_, _, s) => vec![s.clone()],
-            _ => Vec::new(),
-        };
-        let d = self.v.decls;
-        // The trait's own fn, with `Self` and the trait's arguments for its parameters:
-        // what an impl leaves to the default, and what a type meeting the trait without
-        // an impl (a domain, for `Domain`) runs.
-        let default = |trait_args: Vec<CTy>| {
-            d.trait_method(*tr, *method)
-                .filter(|&tm| !d.bodiless(tm))
-                .map(|tm| InstKey {
-                    checks: env.checks,
-                    func: FuncKey::Decl(tm),
-                    targs: std::iter::once(st.clone()).chain(trait_args).collect(),
-                    sets: Vec::new(),
-                })
-        };
-        let found = match self.chosen(*tr, args, &st, env) {
-            Some((k, binds)) => match d.impl_method(k, *method) {
-                Some((m, true)) => Some(InstKey {
-                    checks: env.checks,
-                    func: FuncKey::Decl(m),
-                    targs: vec![st.clone()],
-                    sets: Vec::new(),
-                }),
-                Some((m, false)) => Some(InstKey {
-                    checks: env.checks,
-                    func: FuncKey::Decl(m),
-                    targs: binds,
-                    sets: sets.clone(),
-                }),
-                None => {
-                    let env = Env {
-                        checks: env.checks,
-                        targs: &binds,
-                        sets: &sets,
-                        own: None,
-                    };
-                    default(
-                        d.impl_head(k)
-                            .trait_args
-                            .iter()
-                            .map(|t| self.targ(t, &env))
-                            .collect(),
-                    )
-                }
-            },
-            None if self.dom_row(&st, *tr) => {
-                default(args.iter().map(|t| self.targ(t, env)).collect())
-            }
-            None => None,
-        };
-        if found.is_none() {
-            self.errors.push(Msg::internal(format!(
-                "no impl provides `{}` for this type",
-                d.text(*method)
-            )));
-        }
-        found
     }
     fn arg(&mut self, a: &Arg<Ty>, env: &Env) -> Arg<CTy> {
         match a {

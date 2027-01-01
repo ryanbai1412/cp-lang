@@ -695,11 +695,11 @@ impl<'a> Infer<'a> {
         let formals = self.formals(&sub, m, fd);
         self.method_bounds(tr.tr, m, &tys, span);
         let own: Box<[SetTy]> = sets[..fd.n_sets].into();
-        let ret = self.trait_ret_in(m, tys.clone(), sets);
+        let (ret, ctx) = self.trait_ret_in(m, tys.clone(), sets);
         let (mut pre, args, lends, _) = self.flat_args(None, call.unwrap_or(&[]), &formals, span);
         let call = TExpr {
             kind: TK::CallTrait {
-                ctx: self.trait_ctx(tr.tr, name.text),
+                ctx,
                 tr,
                 method: Sym::of(name.text),
                 recv: None,
@@ -808,7 +808,7 @@ impl<'a> Infer<'a> {
         let formals = self.formals(&sub, m, fd);
         self.method_bounds(tr.tr, m, &tys, span);
         let own: Box<[SetTy]> = sets[..fd.n_sets].into();
-        let ret = self.trait_ret_in(m, tys.clone(), sets);
+        let (ret, ctx) = self.trait_ret_in(m, tys.clone(), sets);
         let recv = if fd.self_mode == SelfMode::Mut {
             self.mut_recv(recv, span)
         } else {
@@ -818,7 +818,7 @@ impl<'a> Infer<'a> {
             self.flat_args(Some(&recv), call.unwrap_or(&[]), &formals, span);
         let call = TExpr {
             kind: TK::CallTrait {
-                ctx: self.trait_ctx(tr.tr, name.text),
+                ctx,
                 tr: tr.clone(),
                 method: Sym::of(name.text),
                 recv: Some(Box::new(recv)),
