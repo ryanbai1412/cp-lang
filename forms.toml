@@ -267,7 +267,7 @@ cases = "std-seq/ring-step-negative-wraps.cp"
 [[form]]
 id = "syntax:BinExpr"
 spec = "R01.5.1"
-check = "crates/cpl-check/src/domain.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/stmt.rs"
+check = "crates/cpl-check/src/domain.rs crates/cpl-check/src/domain/union.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/stmt.rs"
 cases = "traits/Add/Str--add.cp"
 
 [[form]]

@@ -1704,7 +1704,11 @@ core-02/plain-element-copies.cp	run	canonical	pass
 core-02/plain-element-copies.cp	run	cpp	pass	
 core-02/plain-element-copies.cp	run	engine	pass	
 core-02/plain-element-copies.cp	run	interp	pass	
-core-02/product-union-domains.cp	check	next	unbuilt	check: program:6:1: slice: a domain that is an operation `a + b`
+core-02/product-union-domains.cp	check	next	pass
+core-02/product-union-domains.cp	run	canonical	pass
+core-02/product-union-domains.cp	run	cpp	pass
+core-02/product-union-domains.cp	run	engine	pass
+core-02/product-union-domains.cp	run	interp	pass
 core-02/question-extent-let-stays-optional.cp	check	next	pass	
 core-02/question-extent-let-stays-optional.cp	run	canonical	pass	
 core-02/question-extent-let-stays-optional.cp	run	cpp	pass	
@@ -2073,6 +2077,12 @@ core-02/type-alias-walks-as-its-type.cp	run	canonical	pass
 core-02/type-alias-walks-as-its-type.cp	run	cpp	pass	
 core-02/type-alias-walks-as-its-type.cp	run	engine	pass	
 core-02/type-alias-walks-as-its-type.cp	run	interp	pass	
+core-02/union-distinct.cp	check	next	pass	E0301: expected `C`, found `A`
+core-02/union-runtime.cp	check	next	pass
+core-02/union-runtime.cp	run	canonical	pass
+core-02/union-runtime.cp	run	cpp	pass
+core-02/union-runtime.cp	run	engine	pass
+core-02/union-runtime.cp	run	interp	pass
 core-02/unit-field-given-to-a-fn-value.cp	check	next	pass	
 core-02/unit-field-given-to-a-fn-value.cp	run	canonical	pass	
 core-02/unit-field-given-to-a-fn-value.cp	run	cpp	pass	

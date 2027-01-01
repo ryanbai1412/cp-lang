@@ -8,6 +8,8 @@ use cpl_syntax::SyntaxToken;
 use cpl_ty::walk::Part;
 use std::collections::HashMap;
 
+mod union;
+
 impl Infer<'_> {
     /// The start of a domain `lo..hi` or `lo..=hi`, the integer after its last position, and
     /// what the types of the two ends say every position lies within.
@@ -38,6 +40,17 @@ impl Infer<'_> {
         let (lo, end, within) = self.typed_ends(lo, hi, inclusive);
         (lo, end, within, chars)
     }
+    fn declare_count(&mut self, name: &str, count: TExpr, span: Span, out: &mut Vec<TStmt>) {
+        let lo = TExpr {
+            kind: TK::Int(0),
+            ty: Ty::Int,
+            span: count.span,
+        };
+        let (lo, end, within) = self.typed_ends(lo, count, false);
+        let i = self.declare_domain(name, lo, end, within, span, out);
+        self.sticky.domains[&i].counted = true;
+    }
+
     /// `domain V = e` where `e` is not a range: an `Int` count is `0..e`, a value with an impl
     /// of the `@role(counted)` trait has its count's positions, and any other type is E0302
     /// (R04.2.29). False for a form that is not built yet.
@@ -51,7 +64,7 @@ impl Infer<'_> {
         let def_at = self.at(def);
         let ((v, unmet), trial) = self.domain_trial(def);
         let t = self.shallow(&v.ty);
-        // A form this checker cannot build yet (`read(1..=100)`, `V + K`) leaves no trace.
+        // A form this checker cannot build yet (`read(1..=100)`) leaves no trace.
         // An owed bound no impl meets (`Range<V>: Add`) is a form not built yet too.
         let mark = trial.mark;
         // A generic domain with bad arguments is understood. Keep the cause at
@@ -67,11 +80,6 @@ impl Infer<'_> {
             return false;
         }
         self.commit(trial);
-        let at = |kind, ty| TExpr {
-            kind,
-            ty,
-            span: def_at,
-        };
         let count = match (&t, self.rows.role_trait(Role::Counted)) {
             (t, _) if *t == Ty::Int || t.is_int_range() => Some(v),
             (_, Some(tr)) if self.has_impl(&t, tr) => self.count_of(tr, v, out),
@@ -92,9 +100,7 @@ impl Infer<'_> {
             self.b.env.doms.insert(sym, Ty::Error(said));
             return true;
         };
-        let (lo, end, within) = self.typed_ends(at(TK::Int(0), Ty::Int), count, false);
-        let i = self.declare_domain(name, lo, end, within, span, out);
-        self.sticky.domains[&i].counted = true;
+        self.declare_count(name, count, span, out);
         true
     }
     pub(super) fn typed_ends(
@@ -311,14 +317,7 @@ impl Infer<'_> {
             next::Expr::List(l) => match <[_; 1]>::try_from(l.elems().collect::<Vec<_>>()) {
                 Ok([count]) => {
                     let hi = self.expr_as_typed(&count, None);
-                    let lo = TExpr {
-                        kind: TK::Int(0),
-                        ty: Ty::Int,
-                        span: hi.span,
-                    };
-                    let (lo, end, within) = self.typed_ends(lo, hi, false);
-                    let i = self.declare_domain(name, lo, end, within, span, out);
-                    self.sticky.domains[&i].counted = true;
+                    self.declare_count(name, hi, span, out);
                 }
                 Err(_) => self.other_domain(name, &def, span, out),
             },
@@ -337,6 +336,9 @@ impl Infer<'_> {
     }
     /// `domain V = e` for an `e` that is not a range or a product.
     fn other_domain(&mut self, name: &str, def: &next::Expr, span: Span, out: &mut Vec<TStmt>) {
+        if let Some(count) = self.union_size(def) {
+            return self.declare_count(name, count, span, out);
+        }
         if !self.counted_domain(name, def, span, out) {
             self.refuse_domain(name, span, crate::kind_name(def));
         }

@@ -310,6 +310,7 @@ core-02/pascal-variant-pattern.cp	29	1	29
 core-02/payload-free-variant-tags-read-and-print.cp	68	2	68
 core-02/plain-copies.cp	29	1	29
 core-02/plain-element-copies.cp	46	3	46
+core-02/product-union-domains.cp	28	2	28
 core-02/question-extent-let-stays-optional.cp	31	2	31
 core-02/question-extent.cp	29	1	29
 core-02/range-alias-ends-are-its-min-and-max.cp	52	5	52
@@ -380,6 +381,7 @@ core-02/tuple-pattern-opens-a-readable-struct.cp	31	2	31
 core-02/tuple-pattern-reads-an-entry-as-its-value.cp	50	3	50
 core-02/two-conversions-of-one-list-infer.cp	39	2	39
 core-02/type-alias-walks-as-its-type.cp	45	2	45
+core-02/union-runtime.cp	75	5	75
 core-02/unit-field-given-to-a-fn-value.cp	40	2	40
 core-02/unit-field-of-a-nested-generic-is-stored-nowhere.cp	40	2	40
 core-02/unit-is-ordered.cp	49	3	49
