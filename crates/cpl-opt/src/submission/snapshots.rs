@@ -29,7 +29,13 @@ pub(super) fn borrow(f: &mut Func<CTy>, plain: &dyn Fn(&CTy) -> bool) {
     if !f.locals.iter().any(|t| matches!(t, CTy::Lent(_))) {
         return;
     }
-    let mut available = borrow::unaddressed(f, f.drops.iter().copied());
+    // A mutable parameter has exclusive access for the call. Like a local
+    // owner it can change between reads, so check each loan for writes.
+    let exclusive = f
+        .params
+        .iter()
+        .filter_map(|&(l, mode)| (mode == Mode::Mut).then_some(l));
+    let mut available = borrow::unaddressed(f, f.drops.iter().copied().chain(exclusive));
     // A lender's binding can name someone else's storage.
     borrow::any_stmt(&f.body, &mut |s| {
         if let Stmt::Region { var, .. } = s {
@@ -233,6 +239,21 @@ mod tests {
             vec![Arg::Lend(Place::Local(l))],
             0,
         )))
+    }
+
+    #[test]
+    fn an_exclusive_parameter_can_lend_a_row_until_the_next_write() {
+        let mut f = staged_row();
+        f.body.remove(0);
+        f.params = vec![(0, Mode::Mut)];
+        f.drops = vec![2, 3];
+        let mut interrupted = f.clone();
+        interrupted.body.insert(4, mutate(0));
+        f.body.push(mutate(0));
+        borrow(&mut f, &scalar);
+        assert!(f.is_lent(2) && f.is_lent(3));
+        borrow(&mut interrupted, &scalar);
+        assert_eq!(interrupted.drops, [2, 3]);
     }
 
     #[test]

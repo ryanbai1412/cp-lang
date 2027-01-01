@@ -401,6 +401,18 @@ fn saving_windows_allocates_records_without_copying_the_source() {
 }
 
 #[test]
+fn augmenting_paths_read_adjacency_rows_in_place() {
+    let bin = build("corpus/problems/noi06p4/port.cp");
+    // The source has one edge per group. Scanning it after the two
+    // stations fill must not copy the entire row at each cursor position.
+    for n in [256, 512, 1024] {
+        let input = format!("2 {n}\n1 1\n{}", "1 2 1\n".repeat(n));
+        let (_, copied) = work(&bin, &input, &(n - 2).to_string());
+        assert_eq!(copied, 0, "n={n}");
+    }
+}
+
+#[test]
 fn reading_each_piece_does_not_copy_the_source() {
     let bin = build("spec/conformance/core-07/read-pieces.cp");
     for n in [256, 512, 1024] {
