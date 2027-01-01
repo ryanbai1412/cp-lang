@@ -118,11 +118,7 @@ impl<'a> Infer<'a> {
     }
     /// The right side the impl of `op`'s binary trait for `t` takes, as its first trait argument.
     pub(super) fn op_rhs(&self, op: BinOp, t: &Ty) -> Option<Ty> {
-        let binary = |tr: &TraitId| {
-            (self.rows.operator_method(*tr)).is_some_and(|(_, m)| self.items.f(m).params.len() == 1)
-        };
-        let ops = self.rows.operator_traits(self.syms.get(&op.to_string())?);
-        let tr = *ops.iter().find(|tr| binary(tr))?;
+        let tr = self.op_trait_of(op.spelling(), true)?;
         let any = decls::TraitRef {
             tr,
             args: Vec::new(),
@@ -144,20 +140,14 @@ impl<'a> Infer<'a> {
     /// The `@operator(text)` trait, binary or prefix, and its fn, when `t`'s operator is that
     /// trait's: `t` is a struct, or a type parameter bound by the trait.
     fn operator_trait(&self, text: &str, binary: bool, t: &Ty) -> Option<(TraitId, String, FnId)> {
-        let traits = self.rows.operator_traits(self.syms.get(text)?);
-        let found = traits.into_iter().find_map(|tr| {
-            let (n, m) = self.rows.operator_method(tr)?;
-            let n = self.syms.text(n).to_string();
-            (self.items.f(m).params.len() == usize::from(binary)).then_some((tr, n, m))
-        })?;
+        let tr = self.op_trait_of(text, binary)?;
+        let (name, method) = self.rows.operator_method(tr)?;
         let applies = match self.shallow(t) {
             // An unbounded parameter's `+` is a missing bound, unless it is a position (R08.2.2).
-            Ty::Param(p) => {
-                self.bound_traits(p).iter().any(|b| b.tr == found.0) || !self.is_position(t)
-            }
+            Ty::Param(p) => self.bound_traits(p).iter().any(|b| b.tr == tr) || !self.is_position(t),
             t => self.declares_operators(&t),
         };
-        applies.then_some(found)
+        applies.then(|| (tr, self.syms.text(name).to_string(), method))
     }
     /// `w by k` on a walk that is not a range literal: `w`'s `@operator("by")` trait fn, whose
     /// result is a walk of `w`'s type (R01.8.4).
@@ -1564,16 +1554,9 @@ impl Infer<'_> {
             return self.unread(span);
         };
         let rest: Vec<(CmpOp, next::Expr)> = c.ops().into_iter().zip(operands).collect();
-        let up = |o: &CmpOp| matches!(o, CmpOp::Lt | CmpOp::Le);
-        let down = |o: &CmpOp| matches!(o, CmpOp::Gt | CmpOp::Ge);
-        if rest.iter().any(|(o, _)| up(o)) && rest.iter().any(|(o, _)| down(o)) {
-            self.err(
-                span,
-                Msg::verdict(
-                    cpl_diag::codes::MIXED_COMPARISON_CHAIN,
-                    "a chain that goes both up and down; write the two comparisons with `and`",
-                ),
-            );
+        if let Some(msg) = invalid_chain(&rest) {
+            let said = self.fail(span, Msg::verdict(msg.code(), msg.say(&[])));
+            return Self::error_said(span, said);
         }
         // `None == x`: the `None` takes its type from the other side.
         if let [(op @ (CmpOp::Eq | CmpOp::Ne), rhs)] = rest.as_slice() {
@@ -1607,14 +1590,6 @@ impl Infer<'_> {
                     _ => Ok(self.expr(rhs, None)),
                 };
                 self.b.env.scopes.pop();
-                if rest.len() > 1 {
-                    let text = cpl_diag::msgs::check::MIXED_COMPARISON_CHAIN_CHAINED_COMPARISONS_CANNOT_CONTAIN_IN.say(&[]);
-                    let said = self.fail(
-                        span,
-                        Msg::verdict(cpl_diag::codes::MIXED_COMPARISON_CHAIN, text),
-                    );
-                    return Self::error_said(span, said);
-                }
                 let found = match r {
                     Ok(r) if let Some(e) = self.scan_for_in(&prev, &r, op, span) => e,
                     Ok(r) => self.membership(prev, r, span),
@@ -1767,4 +1742,29 @@ impl Infer<'_> {
             }
         }
     }
+}
+
+/// R01.5.3 applies to the operators before any operand types are compared.
+fn invalid_chain(links: &[(CmpOp, next::Expr)]) -> Option<cpl_diag::msgs::Msg> {
+    use cpl_diag::msgs::check::*;
+    if links.len() < 2 {
+        return None;
+    }
+    let ascending = matches!(links[0].0, CmpOp::Lt | CmpOp::Le);
+    for (op, _) in links {
+        let up = match op {
+            CmpOp::Eq | CmpOp::Ne => {
+                return Some(MIXED_COMPARISON_CHAIN_CHAINED_COMPARISONS_CANNOT_CONTAIN);
+            }
+            CmpOp::In | CmpOp::NotIn => {
+                return Some(MIXED_COMPARISON_CHAIN_CHAINED_COMPARISONS_CANNOT_CONTAIN_IN);
+            }
+            CmpOp::Lt | CmpOp::Le => true,
+            CmpOp::Gt | CmpOp::Ge => false,
+        };
+        if up != ascending {
+            return Some(MIXED_COMPARISON_CHAIN_CHAINED_COMPARISONS_MUST_POINT);
+        }
+    }
+    None
 }

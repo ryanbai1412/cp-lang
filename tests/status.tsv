@@ -143,12 +143,13 @@ core-01/case-grammar.cp	run	canonical	pass
 core-01/case-grammar.cp	run	cpp	pass	
 core-01/case-grammar.cp	run	engine	pass	
 core-01/case-grammar.cp	run	interp	pass	
-core-01/chain-mixed.cp	check	next	pass	E0111: a chain that goes both up and down; write the two comparisons with `and`
+core-01/chain-mixed.cp	check	next	pass	E0111: chained comparisons must point in one direction
 core-01/chain-ok.cp	check	next	pass	
 core-01/chain-ok.cp	run	canonical	pass	
 core-01/chain-ok.cp	run	cpp	pass	
 core-01/chain-ok.cp	run	engine	pass	
 core-01/chain-ok.cp	run	interp	pass	
+core-01/chain-starts-with-ne.cp	check	next	pass	E0111: chained comparisons cannot contain `==` or `!=`
 core-01/chain-with-in.cp	check	next	pass	E0111: chained comparisons cannot contain `in` or `not in`
 core-01/char-escapes.cp	check	next	pass	
 core-01/char-escapes.cp	run	canonical	pass	
@@ -825,7 +826,7 @@ core-01/rb1-q33-power-assoc.cp	run	canonical	pass
 core-01/rb1-q33-power-assoc.cp	run	cpp	pass	
 core-01/rb1-q33-power-assoc.cp	run	engine	pass	
 core-01/rb1-q33-power-assoc.cp	run	interp	pass	
-core-01/rb1-q34-chain-with-eq.cp	check	next	wrong-error	wanted E0111 on line 3, got: check: program:3:18: E0302: expected `Int`, found `Bool`
+core-01/rb1-q34-chain-with-eq.cp	check	next	pass	E0111: chained comparisons cannot contain `==` or `!=`
 core-01/rb1-q36-no-comma-enum.cp	check	next	pass	E0103: expected `=` before variants on one line, found `:`
 core-01/rb1-q38-lowercase-binds.cp	check	next	pass	
 core-01/rb1-q38-lowercase-binds.cp	run	canonical	pass	
