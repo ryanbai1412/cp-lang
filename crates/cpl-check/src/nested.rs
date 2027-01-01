@@ -57,14 +57,8 @@ impl Infer<'_> {
                 .map(|((n, _), j)| (n, j.map(|(_, t)| t)))
                 .collect();
             let id = self.new_lambda(LambdaInfo {
-                params,
-                ret,
-                owner: self.b.decl,
-                group: Vec::new(),
-                yields: None,
                 written,
-                moving: false,
-                owned: false,
+                ..LambdaInfo::new(params, ret, self.b.decl)
             });
             let own = fd.name().map_or_else(String::new, |t| t.text().to_string());
             let at = self.at(fd).start;

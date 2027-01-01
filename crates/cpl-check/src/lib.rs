@@ -393,6 +393,9 @@ pub struct LambdaInfo {
     pub group: Vec<LambdaId>,
     /// What it yields: the closure a generator value walks (R07.6.2).
     pub yields: Option<Ty>,
+    /// Arguments evaluated into fresh slots for a generator value. The closure
+    /// takes these slots by value even when it shares other bindings.
+    pub takes: Vec<VarRef>,
     /// A nested `fn`'s parameters: each one's name, which labels it (R06.1.5), and its written
     /// range when jagged; empty for a lambda.
     pub written: Vec<(String, Option<next::Type>)>,

@@ -60,21 +60,15 @@ pub fn canonical_body(mut f: Func<CTy>, cx: &mut dyn Members, bad: &mut Vec<Stri
     f
 }
 
-/// What canonicalizing a body reads of the instances it walks closures of: each one's captured
-/// types and its number in the body's own numbering.
+/// A closure's instance number and capture modes in the body's numbering.
 pub trait Members {
-    fn captures(&self, k: &InstKey) -> Vec<CTy>;
-    fn index(&mut self, k: &InstKey) -> usize;
+    fn member(&mut self, k: &InstKey) -> cpl_ir::prog::ClosureMember;
 }
 
-/// A linked program's instances, by the program's numbers.
 struct ByIndex<'p>(&'p Program);
 impl Members for ByIndex<'_> {
-    fn captures(&self, k: &InstKey) -> Vec<CTy> {
-        self.0.captures(k)
-    }
-    fn index(&mut self, k: &InstKey) -> usize {
-        self.0.index[k]
+    fn member(&mut self, k: &InstKey) -> cpl_ir::prog::ClosureMember {
+        self.0.member(k)
     }
 }
 
@@ -140,18 +134,22 @@ fn canon_block(
                 site,
                 body_site,
             } => {
-                let cty = c.ty.clone();
-                locals.push(cty.clone());
-                let tmp = locals.len() - 1;
-                out.push(Stmt::Let(tmp, canon_expr(bad, *c)));
+                // Ownership has already given a fresh closure a slot with a
+                // release. Dispatch reads that place for the whole walk.
+                let EK::Copy(place) = c.kind else {
+                    bad.push("a walk through a fn value not read from a place".into());
+                    continue;
+                };
                 let body = canon_block(cx, locals, bad, body);
                 let mut walk = |k: &InstKey, env: Place| {
-                    let mut all: Vec<Arg<CTy>> = (cx.captures(k).into_iter().enumerate())
-                        .map(|(j, t)| Arg::Value(read(Place::Field(Box::new(env.clone()), j), t)))
-                        .collect();
+                    let Some((index, captures)) = cx.member(k) else {
+                        bad.push("a generator walk of a member the program lacks".into());
+                        return Vec::new();
+                    };
+                    let mut all = cpl_ir::prog::capture_args(&env, captures);
                     all.extend(args.iter().cloned());
-                    Stmt::Region {
-                        target: Target::Inst(cx.index(k)),
+                    vec![Stmt::Region {
+                        target: Target::Inst(index),
                         args: all,
                         var,
                         lend,
@@ -159,20 +157,18 @@ fn canon_block(
                         body: body.clone(),
                         site,
                         body_site,
-                    }
+                    }]
                 };
-                match &cty {
-                    CTy::Clo(k) => out.push(walk(k, Place::Local(tmp))),
+                match &c.ty {
+                    CTy::Clo(k) => out.extend(walk(k, place)),
                     CTy::Fn(_, _, ms) => {
                         let arms = (ms.iter().enumerate())
-                            .map(|(i, k)| {
-                                vec![walk(k, Place::Variant(Box::new(Place::Local(tmp)), i))]
-                            })
+                            .map(|(i, k)| walk(k, Place::Variant(Box::new(place.clone()), i)))
                             .collect();
                         out.push(Stmt::Switch(
                             Expr {
                                 site: 0,
-                                kind: EK::Tag(Place::Local(tmp)),
+                                kind: EK::Tag(place),
                                 ty: CTy::Int,
                             },
                             arms,

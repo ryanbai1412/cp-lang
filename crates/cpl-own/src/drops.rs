@@ -82,22 +82,12 @@ pub(crate) fn lent_vars(b: &[Stmt<CTy>], lent: &dyn Fn(usize) -> bool) -> Vec<us
     out
 }
 
-/// An instance's index and its captures: whether its body views one (`Func::views`), and its
-/// type.
-pub type Member = Option<(usize, Vec<(bool, CTy)>)>;
+pub use cpl_ir::prog::ClosureMember as Member;
 
 /// Expands each call through a fn value in a canonical body (`cpl_link::canonicalize`);
 /// returns how many name a member the program lacks.
 pub fn expand_calls(p: &Program, b: &mut Vec<Stmt<CTy>>) -> usize {
-    let mut member = |k: &InstKey| -> Member {
-        let &i = p.index.get(k)?;
-        let views = &p.insts.get(i)?.views;
-        let caps = (p.captures(k).into_iter().enumerate())
-            .map(|(j, t)| (views.get(j).copied().unwrap_or(false), t))
-            .collect();
-        Some((i, caps))
-    };
-    expand_calls_by(&mut member, b)
+    expand_calls_by(&mut |k| p.member(k), b)
 }
 
 /// Expands each call through a fn value in canonical body `b`, `member` giving each closure
@@ -175,19 +165,7 @@ fn member_call(
     let (EK::CallValue(_, args, at), Some((i, caps))) = (&e.kind, m(k)) else {
         return None;
     };
-    let mut all: Vec<Arg<CTy>> = (caps.iter().enumerate())
-        .map(|(j, (view, t))| {
-            let at = Place::Field(Box::new(env.clone()), j);
-            match view {
-                true => Arg::View(at),
-                false => Arg::Value(Expr {
-                    kind: EK::Copy(at),
-                    ty: t.clone(),
-                    site: 0,
-                }),
-            }
-        })
-        .collect();
+    let mut all = cpl_ir::prog::capture_args(env, caps);
     all.extend(args.iter().cloned());
     Some(Expr {
         kind: EK::Call(Target::Inst(i), all, *at),
@@ -297,6 +275,9 @@ impl Placer<'_> {
             | Stmt::Check { cond: e, .. } => self.expr(e, out),
             Stmt::Event(cpl_ir::ir::EventPoint { vals: es, .. }) => self.fields(es, out),
             Stmt::Region { target, args, .. } => {
+                if let Target::Value(g) = target {
+                    self.item(g, spills(g, args), false, out);
+                }
                 let views = self.callee(target);
                 self.args(&views, args, out)
             }

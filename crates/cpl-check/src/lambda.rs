@@ -6,6 +6,23 @@ use crate::DomId;
 use cpl_base::ids::NodeId;
 use cpl_base::unbuilt::Unbuilt;
 use cpl_ty::walk::Part;
+
+impl LambdaInfo {
+    pub(super) fn new(params: Vec<Ty>, ret: Ty, owner: Option<FnId>) -> Self {
+        Self {
+            params,
+            ret,
+            owner,
+            group: Vec::new(),
+            yields: None,
+            takes: Vec::new(),
+            written: Vec::new(),
+            moving: false,
+            owned: false,
+        }
+    }
+}
+
 impl<'a> Infer<'a> {
     /// The key of the next domain this body declares (R02.9.2).
     pub(super) fn dom_key(&mut self) -> DomId {
@@ -459,14 +476,10 @@ impl<'a> Infer<'a> {
         self.sticky.lambdas.insert(
             id,
             LambdaInfo {
-                params: ptys,
-                ret,
-                owner: self.b.decl,
                 group,
-                yields: None,
                 written,
                 moving,
-                owned: false,
+                ..LambdaInfo::new(ptys, ret, self.b.decl)
             },
         );
         let lambda = TK::Lambda {
@@ -759,16 +772,7 @@ impl<'a> Infer<'a> {
         if let Some(id) = pre {
             return (id, self.sticky.lambdas[&id].group.clone());
         }
-        let id = self.new_lambda(LambdaInfo {
-            params: ptys.to_vec(),
-            ret: ret.clone(),
-            owner: self.b.decl,
-            group: Vec::new(),
-            yields: None,
-            written: Vec::new(),
-            moving: false,
-            owned: false,
-        });
+        let id = self.new_lambda(LambdaInfo::new(ptys.to_vec(), ret.clone(), self.b.decl));
         (id, Vec::new())
     }
     /// A lambda a `let` puts where its written fn type is wanted promises an owned result

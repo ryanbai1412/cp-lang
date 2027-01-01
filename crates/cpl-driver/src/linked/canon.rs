@@ -12,15 +12,19 @@ struct Local<'a> {
     calls: Vec<InstKey>,
 }
 impl Members for Local<'_> {
-    fn captures(&self, k: &InstKey) -> Vec<CTy> {
-        self.read.captures(k).unwrap_or_default()
-    }
-    fn index(&mut self, k: &InstKey) -> usize {
-        if let Some(i) = self.calls.iter().position(|j| j == k) {
-            return i;
-        }
-        self.calls.push(k.clone());
-        self.calls.len() - 1
+    fn member(&mut self, k: &InstKey) -> cpl_own::Member {
+        let caps = self.read.captures(k)?;
+        let sig = self.read.signature(k);
+        let views = caps
+            .into_iter()
+            .zip(sig.params)
+            .map(|(t, (_, v, _))| (v, t))
+            .collect();
+        let index = self.calls.iter().position(|j| j == k).unwrap_or_else(|| {
+            self.calls.push(k.clone());
+            self.calls.len() - 1
+        });
+        Some((index, views))
     }
 }
 
@@ -59,17 +63,7 @@ impl Query for Canonical {
         };
         let mut bad = Vec::new();
         let mut func = cpl_link::canonical_body(f.0 .0.clone(), &mut cx, &mut bad);
-        let mut member = |k: &InstKey| {
-            let caps = cx.read.captures(k)?;
-            let sig = cx.read.signature(k);
-            let views = caps
-                .into_iter()
-                .zip(sig.params)
-                .map(|(t, (_, v, _))| (v, t))
-                .collect();
-            Some((cx.index(k), views))
-        };
-        if cpl_own::expand_calls_by(&mut member, &mut func.body) > 0 {
+        if cpl_own::expand_calls_by(&mut |k| cx.member(k), &mut func.body) > 0 {
             bad.push("a call through a fn value of a member the program lacks".into());
         }
         Ok(Some(Shared(Arc::new(Canon {

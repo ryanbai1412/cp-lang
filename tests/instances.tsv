@@ -427,7 +427,7 @@ core-03/spec-block-niche-layout.cp	37	2	37
 core-03/store-in-range-fits.cp	29	1	29
 core-03/struct-niche.cp	34	2	34
 core-03/tag-byte-enum.cp	31	2	31
-core-03/window-plus-over-ranged-is-int.cp	61	3	61
+core-03/window-plus-over-ranged-is-int.cp	60	3	60
 core-04/a-branching-key-writes-a-cell-of-its-domain.cp	61	2	61
 core-04/a-domain-counts-a-list-of-elements.cp	35	2	35
 core-04/a-list-literal-sets-its-domain-before-an-int-cut-arg.cp	41	2	41
@@ -846,7 +846,7 @@ core-05/exercise-17-closure-borrows-per-call.cp	30	1	30
 core-05/exercise-19-closure-of-plain-returned.cp	1	1	1
 core-05/exercise-20-segtree-lent-from-ws.cp	112	3	112
 core-05/exercise-22-call-writes-lent-source.cp	50	2	50
-core-05/exercise-25-owned-generators-in-list.cp	52	2	52
+core-05/exercise-25-owned-generators-in-list.cp	50	2	50
 core-05/exercise-30-nested-fn-writes-var.cp	103	5	103
 core-05/exercise-32-view-walked-twice-then-write.cp	28	2	28
 core-05/exercise-34-loop-writes-separate-clone.cp	19	1	19
@@ -954,6 +954,7 @@ core-05/rb1-q02-view-dies-before-write.cp	48	1	48
 core-05/read-only-call-reads-a-global-a-closure-writes.cp	129	3	129
 core-05/read-relend-of-mut-lend-blocks-writes.cp	37	3	37
 core-05/recipe-lends-row.cp	60	2	60
+core-05/recipe-takes-temporary.cp	84	3	84
 core-05/return-built-list-moves-out.cp	36	2	36
 core-05/return-slot.cp	65	3	65
 core-05/return-through-recursive-generator.cp	31	1	31
@@ -3737,7 +3738,7 @@ std-seq/map-scan-over-a-list-needs-finite-keys.cp	71	2	71
 std-seq/max-min-follow-a-reversed-ord-on-ties.cp	56	3	56
 std-seq/max-min-take-any-count.cp	40	2	40
 std-seq/maximal-empty.cp	91	3	91
-std-seq/maximal-window-sum.cp	87	2	87
+std-seq/maximal-window-sum.cp	86	2	86
 std-seq/mean-empty-none.cp	45	2	45
 std-seq/merge-sorted-by-ties-take-self-first.cp	69	4	69
 std-seq/merge-sorted-slices-from-view-start.cp	57	2	57

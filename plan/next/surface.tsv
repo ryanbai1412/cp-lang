@@ -515,6 +515,7 @@ crates/cpl-ir/src/ops/input.rs	struct InputMark
 crates/cpl-ir/src/order.rs	use cpl_ty::order::{sort_in, Keys, Ordered}
 crates/cpl-ir/src/prog.rs	enum CTy
 crates/cpl-ir/src/prog.rs	enum Growth
+crates/cpl-ir/src/prog.rs	fn capture_args
 crates/cpl-ir/src/prog.rs	fn holds
 crates/cpl-ir/src/prog.rs	fn lent_slot
 crates/cpl-ir/src/prog.rs	fn parts
@@ -523,6 +524,7 @@ crates/cpl-ir/src/prog.rs	fn stores
 crates/cpl-ir/src/prog.rs	struct InstKey
 crates/cpl-ir/src/prog.rs	struct Program
 crates/cpl-ir/src/prog.rs	type CSet
+crates/cpl-ir/src/prog.rs	type ClosureMember
 crates/cpl-ir/src/run.rs	const EXIT_BROKEN_PIPE
 crates/cpl-ir/src/run.rs	const EXIT_HOST_OVERFLOW
 crates/cpl-ir/src/run.rs	const EXIT_REFUSED
@@ -1016,7 +1018,7 @@ crates/cpl-opt/src/lib.rs	use submission::submission
 crates/cpl-opt/src/submission.rs	fn submission
 crates/cpl-own/src/drops.rs	fn expand_calls
 crates/cpl-own/src/drops.rs	fn expand_calls_by
-crates/cpl-own/src/drops.rs	type Member
+crates/cpl-own/src/drops.rs	use cpl_ir::prog::ClosureMember as Member
 crates/cpl-own/src/facts.rs	struct BodyFacts
 crates/cpl-own/src/facts.rs	struct ItemFacts
 crates/cpl-own/src/facts.rs	trait Facts

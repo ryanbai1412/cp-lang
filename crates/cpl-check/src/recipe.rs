@@ -51,6 +51,7 @@ impl Infer<'_> {
             }
             kind => return block(pre, TExpr { kind, ..call }),
         };
+        let mut takes = Vec::new();
         let mut hold = |c: &mut Self, a: TArg| match a {
             TArg::Value(v)
                 if !matches!(v.kind, TK::Var(_))
@@ -59,6 +60,7 @@ impl Infer<'_> {
                 let ty = v.ty.clone();
                 let t = c.temp("$arg", ty.clone());
                 pre.push(TStmt::Let(t, v));
+                takes.push(t);
                 TArg::Value(TExpr {
                     kind: TK::Var(t),
                     ty,
@@ -92,14 +94,9 @@ impl Infer<'_> {
             body: unit(TK::Block(vec![TStmt::Yield(item)], None)),
         };
         let id = self.new_lambda(LambdaInfo {
-            params: Vec::new(),
-            ret: Ty::Unit,
-            owner: self.b.decl,
-            group: Vec::new(),
             yields: Some(elem.clone()),
-            written: Vec::new(),
-            moving: false,
-            owned: false,
+            takes,
+            ..LambdaInfo::new(Vec::new(), Ty::Unit, self.b.decl)
         });
         let lambda = TExpr {
             kind: TK::Lambda {
@@ -173,16 +170,7 @@ impl Infer<'_> {
                 span,
             };
         }
-        let id = self.new_lambda(LambdaInfo {
-            params: ps.clone(),
-            ret: Ty::Unit,
-            owner: self.b.decl,
-            group: Vec::new(),
-            yields: None,
-            written: Vec::new(),
-            moving: false,
-            owned: false,
-        });
+        let id = self.new_lambda(LambdaInfo::new(ps.clone(), Ty::Unit, self.b.decl));
         self.b.env.scopes.push(HashMap::new());
         let mut ids = Vec::new();
         let mut args = Vec::new();

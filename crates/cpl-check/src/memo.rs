@@ -146,16 +146,7 @@ impl Infer<'_> {
             return;
         };
         let body_id = self.b.nest.group[k].2;
-        let wrap_id = self.new_lambda(LambdaInfo {
-            params: key.clone(),
-            ret: value.clone(),
-            owner: self.b.decl,
-            group: Vec::new(),
-            yields: None,
-            written: Vec::new(),
-            moving: false,
-            owned: false,
-        });
+        let wrap_id = self.new_lambda(LambdaInfo::new(key.clone(), value.clone(), self.b.decl));
         for id in [body_id, wrap_id] {
             if let Some(l) = self.sticky.lambdas.get_mut(&id) {
                 l.group = vec![body_id, wrap_id];

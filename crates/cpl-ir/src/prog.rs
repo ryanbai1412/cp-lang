@@ -203,6 +203,18 @@ impl Program {
     pub fn copied(&self, t: &CTy) -> bool {
         self.holds(t) != Holds::Storage
     }
+    /// The call signature of a closure in program numbering.
+    pub fn member(&self, k: &InstKey) -> ClosureMember {
+        let &i = self.index.get(k)?;
+        let views = &self.insts.get(i)?.views;
+        let caps = self
+            .captures(k)
+            .into_iter()
+            .enumerate()
+            .map(|(j, t)| (views.get(j).copied().unwrap_or(false), t))
+            .collect();
+        Some((i, caps))
+    }
     /// The types of what closure `k` captures.
     pub fn captures(&self, k: &InstKey) -> Vec<CTy> {
         let f = &self.insts[self.index[k]];
@@ -211,6 +223,29 @@ impl Program {
             .map(|(l, _)| f.locals[*l].clone())
             .collect()
     }
+}
+
+/// An instance's number and each capture's view flag and type, when linked.
+pub type ClosureMember = Option<(usize, Vec<(bool, CTy)>)>;
+
+/// Both calls and walks pass the closure's fields according to the member's
+/// parameter modes. A view reads the field in place and never takes a copy.
+pub fn capture_args(env: &Place, caps: Vec<(bool, CTy)>) -> Vec<Arg<CTy>> {
+    caps.into_iter()
+        .enumerate()
+        .map(|(j, (view, ty))| {
+            let at = Place::Field(Box::new(env.clone()), j);
+            if view {
+                Arg::View(at)
+            } else {
+                Arg::Value(Expr {
+                    kind: EK::Copy(at),
+                    ty,
+                    site: 0,
+                })
+            }
+        })
+        .collect()
 }
 
 /// A struct's fields, then a sum's payloads.

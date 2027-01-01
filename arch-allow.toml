@@ -76,7 +76,7 @@
 "crates/cpl-check/src/pattern.rs::refute" = 120
 "crates/cpl-check/src/pattern.rs::useful" = 90
 "crates/cpl-check/src/range.rs::open_ends" = 100
-"crates/cpl-check/src/recipe.rs::recipe" = 130
+"crates/cpl-check/src/recipe.rs::recipe" = 120
 "crates/cpl-check/src/stmt.rs::entries" = 90
 "crates/cpl-check/src/stmt.rs::let_else" = 90
 "crates/cpl-check/src/stmt.rs::let_parts" = 100

@@ -7,6 +7,7 @@ use super::*;
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Cap {
     Value,
+    Move,
     Addr,
     Ptr,
 }
@@ -25,8 +26,8 @@ impl Lw<'_> {
         // of it set by now (R06.1.7).
         if let Some(vars) = self.lift.group_free.get(id).cloned() {
             let moving = self.infos.get(id).is_some_and(|i| i.moving);
-            let caps = self.captured(vars.iter(), moving);
-            return mk(EK::MakeClosure(self.capture_args(caps, moving)));
+            let caps = self.captured(vars.iter(), |_| moving);
+            return mk(EK::MakeClosure(self.capture_args(caps)));
         }
         self.refuse_node(Unbuilt::LambdaNamesOuter, e);
         mk(EK::Intr(Intr::Unset, vec![], 0))
@@ -66,7 +67,7 @@ impl Lw<'_> {
         let caps = self.captured(
             used.iter()
                 .filter(|v| !bound.contains(v) && !param_refs.contains(v)),
-            moving,
+            |v| moving || info.takes.contains(v),
         );
         let (inner, fparams) = self.lambda_frame(info, &caps, &param_refs, &bound, node);
         let itself = (caps.iter())
@@ -113,7 +114,7 @@ impl Lw<'_> {
         };
         let lifted = done.into_func(&self.body, self.rows, head);
         self.out.lambdas.push(lifted);
-        self.capture_args(caps, moving)
+        self.capture_args(caps)
     }
     /// What a lambda's body reads from around it, and the locals it binds itself.
     fn reads(
@@ -157,7 +158,7 @@ impl Lw<'_> {
         let mut inner = Frame::new(info.ret.clone());
         let mut fparams = Vec::new();
         for (key, _, ty, cap) in caps {
-            let l = inner.capture(*key, ty.clone(), *cap != Cap::Value);
+            let l = inner.capture(*key, ty.clone(), matches!(cap, Cap::Addr | Cap::Ptr));
             fparams.push((l, Mode::Read));
         }
         for (p, pty) in param_refs.iter().zip(&info.params) {
