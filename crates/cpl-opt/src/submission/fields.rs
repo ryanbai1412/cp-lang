@@ -1,11 +1,13 @@
 //! A configuration flag can be fixed even on a mutable parameter. Prove
-//! this for a closed set of locals of one concrete type. They come from
-//! literal constructors, move or copy between locals, and pass directly
-//! from caller to callee. A write to a sibling field is harmless.
+//! this for a closed set of slots of one concrete type. They come from
+//! literal constructors, transfer between locals and globals, and pass
+//! directly across calls and returns. A write to a sibling field is harmless.
 use super::*;
 
-#[derive(Default)]
-pub(super) struct Fields(BTreeMap<CTy, Vec<Vec<usize>>>);
+pub(super) struct Fields<'a> {
+    globals: &'a [CTy],
+    paths: BTreeMap<CTy, Vec<Vec<usize>>>,
+}
 
 /// A constructor's literal false fields, including nested discriminants.
 /// False is also the value in empty storage after a move.
@@ -21,58 +23,70 @@ fn collect(e: &Expr<CTy>, path: &mut Vec<usize>, out: &mut Vec<Vec<usize>>) {
     }
 }
 
-fn constructor(f: &Func<CTy>) -> Option<&Expr<CTy>> {
-    let [Stmt::Return(Some(e))] = f.body.as_slice() else {
-        return None;
-    };
-    (f.fast.is_none() && f.region.is_none() && matches!(e.kind, EK::MakeStruct(_))).then_some(e)
-}
-
-impl Fields {
-    pub(super) fn new(fs: &[Func<CTy>]) -> Self {
-        let mut fields = Self::default();
+impl<'a> Fields<'a> {
+    pub(super) fn new(fs: &[Func<CTy>], globals: &'a [CTy]) -> Self {
+        let mut fields = Self {
+            globals,
+            paths: BTreeMap::new(),
+        };
         // Intersect all initializers first. Once mutation checks start,
         // paths can only disappear, regardless of function order.
         for f in fs {
             borrow::any_stmt(&f.body, &mut |s| {
-                if let Stmt::Let(l, e) = s {
-                    fields.initializer(fs, f, *l, e);
+                if let Stmt::Let(l, e) | Stmt::Assign(Place::Local(l), e) = s {
+                    fields.initializer(fs, f, &f.locals[*l], e);
+                } else if let Stmt::Assign(Place::Global(g), e) = s {
+                    fields.initializer(fs, f, &globals[*g], e);
+                } else if let Stmt::Return(Some(e)) = s {
+                    fields.initializer(fs, f, &f.ret, e);
                 }
                 false
             });
         }
-        fields.0.retain(|_, paths| !paths.is_empty());
+        fields.paths.retain(|_, paths| !paths.is_empty());
         for f in fs {
             fields.restrict(fs, f);
         }
         fields
     }
 
-    fn initializer(&mut self, fs: &[Func<CTy>], f: &Func<CTy>, l: usize, e: &Expr<CTy>) {
-        let ty = &f.locals[l];
+    fn slot<'b>(&self, f: &'b Func<CTy>, p: &Place) -> Option<&'b CTy>
+    where
+        'a: 'b,
+    {
+        if let Place::Local(i) = p {
+            return Some(&f.locals[*i]);
+        }
+        if let Place::Global(i) = p {
+            return self.globals.get(*i);
+        }
+        None
+    }
+
+    fn initializer(&mut self, fs: &[Func<CTy>], f: &Func<CTy>, ty: &CTy, e: &Expr<CTy>) {
         if !matches!(ty, CTy::Struct(..)) {
             return;
         }
         // A transfer within the set adds no new source of values.
-        if let EK::Copy(Place::Local(i)) | EK::Move(Place::Local(i)) = e.kind {
-            if f.locals[i] == *ty {
+        if let EK::Copy(p) | EK::Move(p) = &e.kind {
+            if self.slot(f, p) == Some(ty) {
                 return;
             }
         }
-        let value = if let EK::Call(Target::Inst(i), ..) = e.kind {
-            constructor(&fs[i])
-        } else {
-            Some(e)
-        };
+        // Every return from an ordinary function participates above.
+        if let EK::Call(Target::Inst(i), ..) = e.kind {
+            let g = &fs[i];
+            if &g.ret == ty && g.fast.is_none() && g.region.is_none() {
+                return;
+            }
+        }
         // An unknown source contributes an empty intersection, even if
         // encountered before the first literal of this type.
         let mut paths = Vec::new();
-        if let Some(v) = value {
-            if v.ty == *ty && matches!(v.kind, EK::MakeStruct(_)) {
-                collect(v, &mut Vec::new(), &mut paths);
-            }
+        if &e.ty == ty && matches!(e.kind, EK::MakeStruct(_)) {
+            collect(e, &mut Vec::new(), &mut paths);
         }
-        self.0
+        self.paths
             .entry(ty.clone())
             .and_modify(|common| common.retain(|path| paths.contains(path)))
             .or_insert(paths);
@@ -81,12 +95,14 @@ impl Fields {
     fn restrict(&mut self, fs: &[Func<CTy>], f: &Func<CTy>) {
         for (i, &(l, _)) in f.params.iter().enumerate() {
             if f.fast.is_some() || i < f.n_captures {
-                self.0.remove(&f.locals[l]);
+                self.paths.remove(&f.locals[l]);
             }
         }
         borrow::any_stmt(&f.body, &mut |s| {
             if let Stmt::Assign(p, _) = s {
-                self.write(f, p);
+                if self.slot(f, p).is_none() {
+                    self.escape(f, p);
+                }
             }
             if let Stmt::LendOut(p) = s {
                 self.escape(f, p);
@@ -95,7 +111,7 @@ impl Fields {
                 var, target, args, ..
             } = s
             {
-                self.0.remove(&f.locals[*var]);
+                self.paths.remove(&f.locals[*var]);
                 self.call(fs, f, target, args);
                 self.loans(f, args);
             }
@@ -115,23 +131,20 @@ impl Fields {
         });
     }
 
-    fn write(&mut self, f: &Func<CTy>, p: &Place) {
+    fn escape(&mut self, f: &Func<CTy>, p: &Place) {
+        let Some(ty) = self.slot(f, last::root(p)) else {
+            return;
+        };
         // Protect the whole top-level field, including nested flags.
         if let Place::Field(base, field) = p {
-            if let Place::Local(l) = **base {
-                if let Some(paths) = self.0.get_mut(&f.locals[l]) {
+            if self.slot(f, base).is_some() {
+                if let Some(paths) = self.paths.get_mut(ty) {
                     paths.retain(|path| path[0] != *field);
                 }
                 return;
             }
         }
-        self.escape(f, p);
-    }
-
-    fn escape(&mut self, f: &Func<CTy>, p: &Place) {
-        if let Some(l) = p.local() {
-            self.0.remove(&f.locals[l]);
-        }
+        self.paths.remove(ty);
     }
 
     fn loans(&mut self, f: &Func<CTy>, args: &[Arg<CTy>]) {
@@ -143,7 +156,7 @@ impl Fields {
     }
 
     /// Canonicalization expands callbacks into direct calls. A loan stays
-    /// in the proof only if the entire local passes to a parameter subject
+    /// in the proof only if the entire slot passes to a parameter subject
     /// to the same restrictions.
     fn call(
         &mut self,
@@ -153,32 +166,32 @@ impl Fields {
         args: &[Arg<CTy>],
     ) {
         let Target::Inst(i) = target else {
-            self.0.clear();
+            self.paths.clear();
             return;
         };
         let callee = &fs[*i];
         if args.len() != callee.params.len() {
-            self.0.clear();
+            self.paths.clear();
             return;
         }
         for (&(l, _), arg) in callee.params.iter().zip(args) {
             let ty = &callee.locals[l];
-            if let Arg::View(Place::Local(i)) | Arg::Lend(Place::Local(i)) = arg {
-                if caller.locals[*i] == *ty {
+            if let Arg::View(p) | Arg::Lend(p) = arg {
+                if self.slot(caller, p) == Some(ty) {
                     continue;
                 }
             }
             if let Arg::Lend(p) = arg {
                 self.escape(caller, p);
             }
-            self.0.remove(ty);
+            self.paths.remove(ty);
         }
     }
 
     pub(super) fn of(&self, f: &Func<CTy>) -> Vec<(Place, bool)> {
         let mut out = Vec::new();
         for &(l, _) in &f.params {
-            if let Some(paths) = self.0.get(&f.locals[l]) {
+            if let Some(paths) = self.paths.get(&f.locals[l]) {
                 for path in paths {
                     let place = path
                         .iter()
@@ -233,14 +246,41 @@ mod tests {
             ..record(false)
         });
         let mut fs = vec![ctor, via_call, reader()];
-        assert_eq!(Fields::new(&fs).of(&reader()), vec![(field(0), false)]);
+        assert_eq!(Fields::new(&fs, &[]).of(&reader()), vec![(field(0), false)]);
         fs.push(local(record(true)));
-        assert!(Fields::new(&fs).of(&reader()).is_empty());
+        assert!(Fields::new(&fs, &[]).of(&reader()).is_empty());
         fs[3] = local(Expr {
             kind: EK::Copy(Place::Global(0)),
             ..record(false)
         });
-        assert!(Fields::new(&fs).of(&reader()).is_empty());
+        assert!(Fields::new(&fs, &[]).of(&reader()).is_empty());
+    }
+
+    #[test]
+    fn globals_follow_the_same_initializer_and_escape_rules_as_locals() {
+        let slot = Place::Global(0);
+        let globals = [record(false).ty];
+        let mut f = local(Expr {
+            kind: EK::Copy(slot.clone()),
+            ..record(false)
+        });
+        f.body.insert(0, Stmt::Assign(slot.clone(), record(false)));
+        f.body.push(Stmt::Expr(e(EK::Call(
+            Target::Inst(1),
+            vec![Arg::Lend(slot.clone())],
+            0,
+        ))));
+        let facts = |f: &Func<CTy>| Fields::new(&[f.clone(), reader()], &globals).of(&reader());
+        assert_eq!(facts(&f), vec![(field(0), false)]);
+        for write in [
+            Stmt::Assign(slot.clone(), record(true)),
+            Stmt::Assign(Place::Field(Box::new(slot.clone()), 0), e(EK::Bool(true))),
+            Stmt::Expr(e(EK::AddrOf(slot))),
+        ] {
+            f.body.push(write);
+            assert!(facts(&f).is_empty());
+            f.body.pop();
+        }
     }
 
     #[test]
@@ -249,7 +289,7 @@ mod tests {
         let mut caller = local(record(false));
         caller.body.push(call(Place::Local(0)));
         let mut f = reader();
-        let facts = |f: &Func<CTy>| Fields::new(&[caller.clone(), f.clone()]).of(f);
+        let facts = |f: &Func<CTy>| Fields::new(&[caller.clone(), f.clone()], &[]).of(f);
         assert_eq!(facts(&f), vec![(field(0), false)]);
         for write in [
             Stmt::Assign(field(0), e(EK::Bool(true))),

@@ -119,7 +119,7 @@ fn key(p: &Place<CTy>) -> Option<Key> {
     }
 }
 
-fn root(p: &Place<CTy>) -> &Place<CTy> {
+pub(crate) fn root(p: &Place<CTy>) -> &Place<CTy> {
     match p {
         Place::Walked(gen, ..) => match *gen {},
         Place::Field(b, _)

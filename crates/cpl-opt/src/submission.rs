@@ -278,7 +278,7 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
         .map(|f| vec![Flag::Unseen; f.params.len()])
         .collect();
     let mut out = fs.to_vec();
-    let fields = fields::Fields::new(fs);
+    let fields = fields::Fields::new(fs, &p.globals);
     for f in &mut out {
         visit_calls(&mut f.body, &mut |t, args| {
             if let Target::Inst(i) = t {

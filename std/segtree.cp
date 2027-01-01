@@ -59,6 +59,7 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
     var rc: List<Int> = []
     var blank: List<T> = []
     var part: List<T> = []
+    sparse_layout: Bool = false
     base: Int = 0
     n: Len = 0
 
@@ -162,7 +163,7 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
             ctz(size),
             act,
             None,
-        ) with base: lo, n: hi - lo
+        ) with sparse_layout: true, base: lo, n: hi - lo
         st.seed(fill)
         st
 
@@ -200,7 +201,7 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
 
     // The positions of `D` under node `p`, which covers `nl..nr`.
     fn width(self, p: Int, nl: Int, nr: Int) -> Int:
-        if lc.len == 0: return self.dense_width(p)
+        if not sparse_layout: return self.dense_width(p)
         max(0, min(nr, n) - nl)
 
     // The positions of `D` under dense node `p`: its leaves less the padding past `n`.
@@ -215,10 +216,10 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
             return min(max(size + n - p * w, 0), w)
 
     fn kid(self, p: Int, right: Bool) -> Int:
-        if lc.len == 0: return if right: 2 * p + 1 else: 2 * p
+        if not sparse_layout: return if right: 2 * p + 1 else: 2 * p
         if right: rc[p] else: lc[p]
 
-    @get fn count(self) -> Int = if lc.len > 0: n else: D.count()
+    @get fn count(self) -> Int = if sparse_layout: n else: D.count()
 
     fn slot(self, x: Int) -> Int:
         let y = x - base
@@ -443,7 +444,7 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
         assert act != None, "apply requires `act:` on SegTree"
         let (lo, hi) = r.ends
         if lo >= hi: return
-        if lc.len > 0:
+        if sparse_layout:
             self.apply_at(1, 0, size, self.slot(lo), self.slot(hi - 1) + 1, f)
             return
         let (l0, h0) = (lo + size, hi + size)
@@ -489,7 +490,7 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
     /// example: `var s = SegTree(+, [1, 2, 3], act: add); s.apply(1..3, 1); s.fold(1..3) == 7`
     pub fn fold(self, r: Range<D>) -> T:
         let (lo, hi) = r.ends
-        if lc.len > 0 or act != None: return self.fold_tagged(lo, hi)
+        if sparse_layout or act != None: return self.fold_tagged(lo, hi)
         self.fold_leaves(lo + size, hi + size)
 
     // Without tags or a dynamic tree, a fold is this one loop, short enough for g++ to inline
@@ -510,7 +511,7 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
         m.op(a, b)
 
     fn fold_tagged(self, lo: Int, hi: Int) -> T:
-        if lc.len > 0: return if lo < hi: self.fold_at(
+        if sparse_layout: return if lo < hi: self.fold_at(
             1,
             0,
             size,
@@ -642,7 +643,7 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
     /// example: `SegTree(+, [4, 5, 6]).get(1) == 5`
     /// example: `var s = SegTree(act: assign, a: [1, 2, 3]); s.apply(0..2, Some(9)); s.get(1) == 9`
     pub fn get(self, i: D) -> lends T:
-        if lc.len > 0:
+        if sparse_layout:
             let x = self.slot(i.ord)
             var (p, nl, nr) = (1, 0, size)
             var pend: ?F = None
@@ -705,7 +706,7 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
 
     // The leaf for `i`, with every tag above it pushed down (and, with `over:`, its path made).
     fn place(mut self, i: D) -> Int:
-        if lc.len == 0:
+        if not sparse_layout:
             let p = size + i.ord
             if act != None:
                 var w = size
@@ -727,7 +728,7 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
         p
 
     fn pull(mut self, i: D):
-        if lc.len > 0:
+        if sparse_layout:
             self.pull_path(1, 0, size, self.slot(i.ord))
             return
         var p = i.ord + size
@@ -781,7 +782,7 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
     /// example: `var s = SegTree(+, [1, 2, 3]); s.clear(); s.all == 0`
     /// example: `var s = SegTree(+, [1, 2, 3]); s.clear(fill: 2); s.all == 6`
     pub fn clear(mut self, fill: ?T = None):
-        if lc.len > 0:
+        if sparse_layout:
             self.seed(fill)
             return
         let v = fill ?? m.id
@@ -803,9 +804,9 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
     /// example: `SegTree(+, [1, 2, 3, 4]).walk(1..4).collect() == [2, 7]`
     pub fn walk(self, r: Range<D>) -> yields T:
         let (lo, hi) = r.ends
-        if lc.len > 0 or act != None:
+        if sparse_layout or act != None:
             if lo >= hi: return
-            let (l, h) = if lc.len > 0: (self.slot(lo), self.slot(hi - 1) + 1) else: (lo, hi)
+            let (l, h) = if sparse_layout: (self.slot(lo), self.slot(hi - 1) + 1) else: (lo, hi)
             var stack: List<(Int, Int, Int, ?F)> = [(1, 0, size, None)]
             while let (p, nl, nr, pend) = stack.pop():
                 if h <= nl or nr <= l: continue
@@ -2055,7 +2056,7 @@ impl Show for SegTree<D, T: Show, F>:
     /// example: `var s = SegTree(+, [4, 5, 6]); s.set(1, 9); "{s}" == "4 9 6"`
     /// example: `var s = SegTree<Int, Int>(+, over: 0..1_000_000); s.set(7, 4); "{s}" == "1000000 positions, all 4"`
     fn show(s):
-        if s.lc.len > 0: return "{s.count} positions, all {s.all}"
+        if s.sparse_layout: return "{s.count} positions, all {s.all}"
         var out = ""
         for i in 0..D.count():
             if not out.is_empty: out += " "
