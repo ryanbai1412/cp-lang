@@ -74,6 +74,17 @@ files = ["crates/cpl-cases-bin/tests/storage_cost.rs", "crates/cpl-cases/src/run
 reach = ["std/**", "crates/cpl-check/src/list.rs", "crates/cpl-check/src/range/**", "crates/cpl-lower/src/**", "crates/cpl-ir/src/**", "crates/cpl-own/src/**", "crates/cpl-link/src/**", "crates/cpl-opt/src/**", "crates/cpl-cpp/src/**", "crates/cpl-driver/src/**", "crates/cpl-cases-bin/src/bin/cpl-dev/**"]
 
 [[suite]]
+id = "cases.rooted"
+component = "cases"
+tier = "F"
+budget_s = 10
+reqs = []
+# A minimal tree exposes specialization growth hidden by larger graph models.
+cmd = "cargo xtask cases --check std-tree/rooted-single-vertex-sizes.cp std-tree/rooted-forest-skips-a-reached-root.cp"
+files = ["spec/conformance/std-tree/rooted-single-vertex-sizes.cp", "spec/conformance/std-tree/rooted-forest-skips-a-reached-root.cp"]
+reach = ["std/tree.cp"]
+
+[[suite]]
 id = "cases.lending"
 component = "cases"
 tier = "F"

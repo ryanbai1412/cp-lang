@@ -200,21 +200,21 @@ pub struct Rooted<V, Pre: Ordered, A>:
     // preorder. Unless `span`, traps when a root is reached twice or some vertex is never
     // reached; with `span`, skips reached roots and roots each unreached vertex in `V` order.
     fn build<N: Next<V>>(next: N, roots: List<V>, span: Bool = false) -> Rooted<V, _, N.Arc>:
-        var seen: [V]Bool = false
         var par: [V]?V = None
         var in_arc: [V]?N.Arc = None
         var dep: [V]0..=V.count = 0
         var far: [V]Int = 0
         var bfs: List<V> = []
+        // Zero means unseen. A queued child stores its positive BFS position until
+        // expansion replaces it with the first child offset, also positive.
         var k0: [V]0..=V.count = 0
         var k1: [V]0..=V.count = 0
         var i = 0
         for j in 0..roots.len + (if span: V.count else: 0):
             let r = if j < roots.len: roots[j] else: V.nth(j - roots.len)
-            if seen[r]:
+            if k0[r] != 0:
                 assert span
                 continue
-            seen[r] = true
             bfs.push(r)
             while i < bfs.len:
                 let u = bfs[i]
@@ -222,8 +222,8 @@ pub struct Rooted<V, Pre: Ordered, A>:
                 k0[u] = bfs.len
                 for a in next.out(u):
                     let v = a.to
-                    if not seen[v]:
-                        seen[v] = true
+                    if k0[v] == 0:
+                        k0[v] = bfs.len
                         par[v] = Some(u)
                         dep[v] = dep[u] + 1
                         far[v] = far[u] + arc_len(a)

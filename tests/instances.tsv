@@ -4162,7 +4162,7 @@ std-tree/rooted-euler-tour-by-key.cp	216	9	216
 std-tree/rooted-euler-tour-single-vertex.cp	183	9	183
 std-tree/rooted-farthest-one-side-none.cp	120	8	120
 std-tree/rooted-forest-empty-from-spans-every-component.cp	116	9	116
-std-tree/rooted-forest-skips-a-reached-root.cp	117	9	117
+std-tree/rooted-forest-skips-a-reached-root.cp	112	8	112
 std-tree/rooted-forest-two-trees.cp	134	10	134
 std-tree/rooted-from-parents-forest-root.cp	136	9	136
 std-tree/rooted-is-anc-self-and-reverse.cp	123	9	123
@@ -4187,7 +4187,7 @@ std-tree/rooted-single-long-paths.cp	127	9	127
 std-tree/rooted-single-preorder.cp	137	10	137
 std-tree/rooted-single-sub-is-itself.cp	126	10	126
 std-tree/rooted-single-vertex-diameter.cp	119	9	119
-std-tree/rooted-single-vertex-sizes.cp	107	8	107
+std-tree/rooted-single-vertex-sizes.cp	96	8	96
 std-tree/rooted-subtree-of-root-is-all.cp	123	10	123
 std-tree/rooted-takes-arc-weights.cp	185	11	185
 std-tree/rooted-tour-enters-and-exits.cp	137	10	137
