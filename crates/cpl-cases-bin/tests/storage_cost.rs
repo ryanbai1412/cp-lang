@@ -48,6 +48,17 @@ fn work(bin: &Path, input: &str, expected: &str) -> (usize, usize) {
 }
 
 #[test]
+fn walking_owned_variadic_arguments_reuses_their_buffers() {
+    let bin = build("spec/conformance/core-06/recipe-pack-owned-walk.cp");
+    for n in [128, 256, 512] {
+        let expected = format!("2 1 2 {}", 3 * n * n);
+        let (allocated, copied) = work(&bin, &format!("{n}\n"), &expected);
+        assert_eq!(copied, 0);
+        assert!(allocated <= 16 * n + 256, "n={n}: allocated {allocated}");
+    }
+}
+
+#[test]
 fn rejected_candidates_do_not_copy_the_winning_row() {
     let bin = build("spec/conformance/core-07/extreme-rows.cp");
     for n in [64, 128, 256] {

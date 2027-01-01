@@ -119,9 +119,12 @@ impl Infer<'_> {
         pre: &mut Vec<TStmt>,
         takes: &mut Vec<VarRef>,
     ) -> TArg {
+        let items = self.items;
+        let borrowed = |v: &TExpr| {
+            matches!(v.kind, TK::Var(_)) && !v.ty.copied(&cpl_items::fields::fields(items))
+        };
         let mut capture = |v: TExpr| {
-            if matches!(v.kind, TK::Var(_)) && !v.ty.copied(&cpl_items::fields::fields(self.items))
-            {
+            if borrowed(&v) {
                 return v;
             }
             let ty = v.ty.clone();
@@ -135,13 +138,20 @@ impl Infer<'_> {
             }
         };
         let TArg::Value(mut v) = arg else { return arg };
-        // Capture each variadic argument just as if it were passed separately.
-        // Build the pack at the walk, so places stay borrowed through the last walk.
-        if let TK::Pack(pack) = &mut v.kind {
+        if let TK::Pack(mut pack) = v.kind {
             if let TK::Struct(fields) = &mut pack.kind {
+                // With no loans, evaluate the ordinary tuple once in argument
+                // order. Repacking its fields on each walk would turn owned
+                // buffers into borrowed fields that readers may need to clone.
+                if !fields.iter().any(borrowed) {
+                    return TArg::Value(capture(*pack));
+                }
+                // A mixed pack must keep borrowing places through the last walk.
                 *fields = std::mem::take(fields).into_iter().map(capture).collect();
+                v.kind = TK::Pack(pack);
                 return TArg::Value(v);
             }
+            v.kind = TK::Pack(pack);
         }
         TArg::Value(capture(v))
     }

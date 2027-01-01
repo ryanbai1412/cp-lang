@@ -6107,6 +6107,11 @@ core-06/recipe-pack-owned-return.cp	run	canonical	pass
 core-06/recipe-pack-owned-return.cp	run	cpp	pass	
 core-06/recipe-pack-owned-return.cp	run	engine	pass	
 core-06/recipe-pack-owned-return.cp	run	interp	pass	
+core-06/recipe-pack-owned-walk.cp	check	next	pass	
+core-06/recipe-pack-owned-walk.cp	run	canonical	pass	
+core-06/recipe-pack-owned-walk.cp	run	cpp	pass	
+core-06/recipe-pack-owned-walk.cp	run	engine	pass	
+core-06/recipe-pack-owned-walk.cp	run	interp	pass	
 core-06/recursion-grows-a-fn-params-closure-set.cp	check	next	pass	
 core-06/recursion-grows-a-fn-params-closure-set.cp	run	canonical	pass	
 core-06/recursion-grows-a-fn-params-closure-set.cp	run	cpp	pass	
