@@ -794,6 +794,7 @@ core-04/select-reorders.cp	54	2	54
 core-04/slice-drop-keeps-source-keys-traps.cp	58	2	58
 core-04/slice-key-outside-view-traps.cp	49	2	49
 core-04/slice-rev-keeps-keys-traps.cp	36	2	36
+core-04/slice-write-computed-key.cp	49	2	49
 core-04/slice-write-disjoint.cp	56	2	56
 core-04/slice-write-long.cp	55	2	55
 core-04/slice-write-named.cp	55	2	55
@@ -1244,7 +1245,7 @@ core-06/lambda-unpacks-record-and-product.cp	61	2	61
 core-06/lambda-unpacks-tuple-vertex.cp	94	4	94
 core-06/lambda-unpacks-tuple.cp	52	3	52
 core-06/laws-sample-leaves-a-run-unchanged.cp	29	1	29
-core-06/list-hashes-by-its-elements.cp	157	6	157
+core-06/list-hashes-by-its-elements.cp	155	6	155
 core-06/memo-array-jagged.cp	46	2	46
 core-06/memo-array-keys-a-domain-and-an-enum.cp	77	2	77
 core-06/memo-array-runtime-axes.cp	52	4	52

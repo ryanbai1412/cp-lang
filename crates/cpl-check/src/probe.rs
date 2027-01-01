@@ -260,7 +260,22 @@ impl Infer<'_> {
     }
     /// `f`'s answer, with nothing it output kept.
     pub(super) fn probe<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
+        let locals = self.b.env.locals.len();
+        let globals = self.tops.globals.len();
         let (answer, t) = self.trial(f);
+        // A probe can bind a default lambda while checking a computed key.
+        // No tree or name facts keep those bindings. Preserve slot numbers,
+        // but drop their types before rolling back the solutions they use.
+        for slot in self
+            .b
+            .env
+            .locals
+            .iter_mut()
+            .skip(locals)
+            .chain(self.tops.globals.iter_mut().skip(globals))
+        {
+            slot.ty = Ty::Unit;
+        }
         self.discard(t);
         answer
     }
