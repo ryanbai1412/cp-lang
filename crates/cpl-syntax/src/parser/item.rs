@@ -150,7 +150,12 @@ impl Parser<'_> {
     /// A declared name, in a `Name` node, so readers find it by kind.
     pub(super) fn name(&mut self, what: &str) {
         self.start(NodeKind::Name);
-        self.want(T::Ident, what);
+        if !self.eat(T::Ident) {
+            self.error_here(codes::EXPECTED_NAME, what);
+            if matches!(self.peek(), T::Int | T::Float) {
+                self.bump();
+            }
+        }
         self.finish();
     }
 

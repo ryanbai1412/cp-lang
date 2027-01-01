@@ -107,7 +107,7 @@ impl Parser<'_> {
                 }
                 self.finish();
             }
-            _ => self.recover(codes::EXPECTED_TOKEN, "a pattern"),
+            _ => self.recover(codes::EXPECTED_PATTERN, "a pattern"),
         }
     }
 }

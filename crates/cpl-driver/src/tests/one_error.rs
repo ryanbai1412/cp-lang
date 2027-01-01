@@ -511,7 +511,7 @@ fn a_top_let_with_a_half_written_type_is_said_once() {
         .map(|d| d.to_string())
         .collect();
     assert_eq!(ds.len(), 1, "{ds:?}");
-    assert!(ds[0].contains("E0103"), "{ds:?}");
+    assert!(ds[0].contains("E0105"), "{ds:?}");
 }
 
 /// A fn whose body was never written (its lines lost their indent) has no value to check:

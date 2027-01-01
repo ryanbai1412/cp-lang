@@ -275,6 +275,10 @@ impl Parser<'_> {
     /// A prefix operator and its operand, a range with no low end, or a
     /// postfix expression.
     fn operand(&mut self, min: Level) {
+        // The lexer already diagnosed an unreadable prefix such as the `$` in `$1`.
+        if self.at(T::Error) && self.glued(1) && begins_operand(self.nth(1)) {
+            self.leaf(NodeKind::Error);
+        }
         if self.op_value_ahead() {
             return self.postfix();
         }

@@ -28,6 +28,39 @@ impl Parser<'_> {
         }
     }
 
+    /// The former triangle spelling `[i in V][..i]` has one domain of pairs.
+    fn ragged_dims(&mut self) -> bool {
+        let shape = [
+            T::LBracket,
+            T::Ident,
+            T::In,
+            T::Ident,
+            T::RBracket,
+            T::LBracket,
+            T::DotDot,
+            T::Ident,
+            T::RBracket,
+        ];
+        if !shape.iter().enumerate().all(|(i, &k)| self.nth(i) == k)
+            || self.nth_text(1) != self.nth_text(7)
+        {
+            return false;
+        }
+        let span = Span::new(self.span().start, self.nth_span(8).end);
+        let help = format!(
+            "read the triangle in walk order with `[Pair<{}>]`",
+            self.nth_text(3)
+        );
+        self.diagnostics
+            .push(msgs::syntax::RAGGED_READ.error(span, &[]).with_help(help));
+        self.start(NodeKind::Error);
+        for _ in shape {
+            self.bump();
+        }
+        self.finish();
+        true
+    }
+
     fn ty_atom(&mut self) {
         match self.peek() {
             T::Question => {
@@ -39,7 +72,9 @@ impl Parser<'_> {
             }
             T::LBracket => {
                 self.start(NodeKind::ArrayType);
-                self.list(NodeKind::Dims, T::RBracket, "the dimensions", |p| p.targ());
+                if !self.ragged_dims() {
+                    self.list(NodeKind::Dims, T::RBracket, "the dimensions", |p| p.targ());
+                }
                 self.ty();
                 self.finish();
             }
@@ -85,7 +120,7 @@ impl Parser<'_> {
                 }
                 self.finish();
             }
-            _ => self.recover(codes::EXPECTED_TOKEN, "a type"),
+            _ => self.recover(codes::EXPECTED_TYPE, "a type"),
         }
     }
 
