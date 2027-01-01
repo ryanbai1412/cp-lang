@@ -8588,6 +8588,11 @@ core-08/pow-on-u64-takes-an-int-exponent.cp	run	cpp	pass
 core-08/pow-on-u64-takes-an-int-exponent.cp	run	engine	pass	
 core-08/pow-on-u64-takes-an-int-exponent.cp	run	interp	pass	
 core-08/pow-without-impl-is-an-error.cp	check	next	pass	E0606: `Q` does not implement `Pow`
+core-08/range-impl-waits-for-inline-array.cp	check	next	pass
+core-08/range-impl-waits-for-inline-array.cp	run	canonical	pass
+core-08/range-impl-waits-for-inline-array.cp	run	cpp	pass
+core-08/range-impl-waits-for-inline-array.cp	run	engine	pass
+core-08/range-impl-waits-for-inline-array.cp	run	interp	pass
 core-08/record-exact-fields.cp	check	next	pass	
 core-08/record-exact-fields.cp	run	canonical	pass	
 core-08/record-exact-fields.cp	run	cpp	pass	

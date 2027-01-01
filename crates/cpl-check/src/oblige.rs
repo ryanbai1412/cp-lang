@@ -585,6 +585,9 @@ impl Infer<'_> {
                 let Some((k, targs)) = found.into_iter().next() else {
                     return Some(false);
                 };
+                if self.waits_for_range(k, r) {
+                    return None;
+                }
                 Some(self.take_fitting(k, targs, open, r, span))
             }
         }

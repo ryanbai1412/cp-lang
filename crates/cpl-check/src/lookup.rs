@@ -16,6 +16,15 @@ impl<'a> Infer<'a> {
         };
         self.impls().best(t, &r)
     }
+    /// A range wildcard fits an open input during candidate search, but cannot
+    /// decide its type. Wait for the argument before taking this impl's
+    /// associated types over a blanket impl's (R08.4.5).
+    pub(super) fn waits_for_range(&self, k: ImplIdx, r: &TraitRef) -> bool {
+        let patterns = self.items.t(r.tr).inputs(&self.impls().imp(k).trait_.args);
+        patterns.iter().zip(&r.args).any(|(pattern, arg)| {
+            matches!(pattern, Ty::AnyRange(_)) && matches!(self.shallow_ref(arg), Ty::Var(_))
+        })
+    }
     /// `rt`'s member named `name`; none when nothing anywhere declares that name.
     pub(super) fn member_named(&self, rt: &Ty, name: Option<Sym>) -> Option<decls::Member> {
         self.impls().lookup_member(rt, name?)
