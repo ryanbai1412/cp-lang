@@ -26,9 +26,7 @@ impl Infer<'_> {
             let at = (x.span, x.ty.clone());
             let (v, mut said) =
                 self.said_in(|cx| cx.call_fn(f, Some(recv), call.unwrap_or(&[]), span, want));
-            for msg in &mut said {
-                self.fold_fix(decl, at.0, call.unwrap_or_default(), span, msg);
-            }
+            self.fold_diagnostics(decl, at.0, call.unwrap_or_default(), span, &mut said);
             self.keyed_count(decl, Some(at), call, span, &mut said);
             self.sink.say_all(said);
             return v;

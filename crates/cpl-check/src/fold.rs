@@ -42,14 +42,36 @@ impl Infer<'_> {
         ))
     }
 
-    pub(super) fn fold_fix(
+    pub(super) fn fold_diagnostics(
         &self,
         decl: FnId,
         recv: Span,
         args: &[CallArg],
         span: Span,
-        msg: &mut Msg,
+        said: &mut Vec<Msg>,
     ) {
+        use cpl_diag::codes;
+        if said.is_empty() {
+            return;
+        }
+        for msg in said.iter_mut() {
+            self.fold_fix(decl, recv, args, span, msg);
+        }
+        // A rejected fold provides no signature for the lambda. Only its own
+        // unwritten parameters are downstream. Keep errors inside its body.
+        let [op] = args else { return };
+        if said.iter().any(|m| {
+            m.code == codes::EMPTY_FOLD_NO_IDENTITY && m.at.as_ref() == Some(&self.b.item.at(span))
+        }) && matches!(op.written(), Some(next::Expr::Lambda(_)))
+        {
+            let at = self.b.item.at(op.value_at());
+            said.retain(|m| {
+                m.code != codes::INFERENCE_NEEDS_ANNOTATION || m.at.as_ref() != Some(&at)
+            });
+        }
+    }
+
+    fn fold_fix(&self, decl: FnId, recv: Span, args: &[CallArg], span: Span, msg: &mut Msg) {
         use cpl_diag::{codes, habits};
         let fd = self.items.f(decl);
         if recv.start != span.start

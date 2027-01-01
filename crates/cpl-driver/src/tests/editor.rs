@@ -405,3 +405,17 @@ fn scan_edits_do_not_capture_names_or_duplicate_calls() {
         assert!(errors.iter().all(|d| d.fixes.is_empty()), "{source}");
     }
 }
+
+#[test]
+fn rejected_fold_keeps_independent_lambda_errors() {
+    let s = Opened::new("print([1, 2].fold((x, y) => missing(x, y)))\n");
+    let errors = s.program().err().expect("refused");
+    let has = |code| {
+        errors
+            .iter()
+            .any(|d| matches!(d.kind, crate::Kind::Verdict(c) if c == code))
+    };
+    assert!(has(cpl_diag::codes::EMPTY_FOLD_NO_IDENTITY));
+    assert!(has(cpl_diag::codes::UNRESOLVED_NAME));
+    assert!(!has(cpl_diag::codes::INFERENCE_NEEDS_ANNOTATION));
+}
