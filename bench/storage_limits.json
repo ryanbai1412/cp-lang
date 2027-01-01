@@ -170,7 +170,7 @@
   "noi08p5": {"allocated_bytes": 75845640, "allocations": 366794},
   "noi09p4": {"allocated_bytes": 43641981, "allocations": 11132},
   "noi09p5": {"allocated_bytes": 2010017021, "allocations": 1006},
-  "noi10p2": {"allocated_bytes": 138331653, "allocations": 26},
+  "noi10p2": {"allocated_bytes": 135331653, "allocations": 26},
   "noi14p1": {"allocated_bytes": 832917, "allocations": 266448},
   "noi14p4": {"allocated_bytes": 174371925, "allocations": 230},
   "noi15p3": {"allocated_bytes": 72781, "allocations": 840},
