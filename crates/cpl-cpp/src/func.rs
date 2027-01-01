@@ -151,12 +151,21 @@ impl<'a> Emit<'a> {
         let n = f.body.len() - usize::from(tail);
         let mut locals = Locals::default();
         self.block(&f.body[..n], &mut body, &mut locals, ctx);
+        // Direct yields return the callback result immediately. Only a
+        // nested callback or lender needs a slot to carry it out.
+        let needs_code = region
+            && body
+                .0
+                .iter()
+                .any(|t| matches!(t, Tok::Word(w) if w == "cpl_code"));
         // A plain fn whose last statement returns has no end to fall off.
         let returned = !tail && !region && matches!(f.body.last(), Some(Stmt::Return(_)));
         if let (true, Some(Stmt::LendOut(p))) = (tail, f.body.last()) {
             stmt!(body, "return {};", self.place(p));
-        } else if region {
+        } else if needs_code {
             stmt!(body, "return cpl_code;");
+        } else if region {
+            stmt!(body, "return 0;");
         } else if returned {
         } else if f.ret == CTy::Unit {
             stmt!(body, "return cpl_unit{{}};");
@@ -180,7 +189,7 @@ impl<'a> Emit<'a> {
         }
         self.save_line(&mut s);
         s.push(values::local_decls(self, f, &upfront));
-        if region {
+        if needs_code {
             stmt!(s, "int cpl_code = 0;");
         } else if body
             .0

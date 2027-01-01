@@ -588,11 +588,11 @@ impl Emit<'_> {
             // A generator stops as soon as the caller's code leaves.
             Stmt::Yield(e) if ctx.in_lambda => stmt!(
                 s,
-                "{{ int c = body({}); if (c) {{ cpl_code = c; return 2; }} }}",
+                "if (int c = body({})) {{ cpl_code = c; return 2; }}",
                 self.item(e)
             ),
             Stmt::Yield(e) => {
-                stmt!(s, "{{ int c = body({}); if (c) return c; }}", self.item(e))
+                stmt!(s, "if (int c = body({})) return c;", self.item(e))
             }
             // Events go to the trace stream in order (`cpl_tput`).
             Stmt::Event(ev) => self.event(ev, s),

@@ -285,11 +285,12 @@ static void cpl_args(int argc, char** argv) { if (argc > 1) { FILE* f = fopen(ar
 const THUNK: Rows = &[(
     &["cpl_body"],
     r##"// The caller's code handed to a generator or lender that calls itself: two words, not owning.
-// Used only there; elsewhere the callee is a template and the code is inlined.
+// The callback temporary lives through the full call, including recursion.
+// It changes the caller's locals by reference and has a const call operator.
 template <class T> struct cpl_body {
-    void* env;
-    int (*fn)(void*, T);
-    template <class L> cpl_body(L& l) : env(&l), fn([](void* e, T x) -> int { return (*static_cast<L*>(e))(static_cast<T>(x)); }) {}
+    const void* env;
+    int (*fn)(const void*, T);
+    template <class L> cpl_body(const L& l) : env(&l), fn([](const void* e, T x) -> int { return (*static_cast<const L*>(e))(static_cast<T>(x)); }) {}
     int operator()(T x) const { return fn(env, static_cast<T>(x)); }
 };
 "##,

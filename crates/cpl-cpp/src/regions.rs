@@ -78,11 +78,11 @@ impl Emit<'_> {
         match (self.hands.get(), ctx.in_lambda) {
             (Some(Hands::Steered), true) => stmt!(
                 s,
-                "{{ int c = body({}); if (c) {{ cpl_code = c; return 2; }} }}",
+                "if (int c = body({})) {{ cpl_code = c; return 2; }}",
                 self.place(p)
             ),
             (Some(Hands::Steered), false) => {
-                stmt!(s, "{{ int c = body({}); if (c) return c; }}", self.place(p))
+                stmt!(s, "if (int c = body({})) return c;", self.place(p))
             }
             (Some(Hands::Owned | Hands::Lent | Hands::Cell) | None, _) => {
                 stmt!(s, "cpl_code = body({});", self.place(p))
@@ -158,13 +158,19 @@ impl Emit<'_> {
         } else {
             let steered = matches!(self.funcs[*f].region, Some((Hands::Steered, _)));
             let by = if *lend || steered { "&" } else { "" };
-            stmt!(
-                s,
-                "auto code = [&]({}{} {}) -> int {{",
-                vt,
-                by,
-                Name::Local(*var)
-            );
+            // A tail lender supplies the lambda's argument. Other
+            // generators take the lambda itself as their last argument.
+            if jumps {
+                s.push("int c = ");
+            }
+            if !self.tail[*f] {
+                s.push(c!("{}(", Name::Fn(*f)));
+                if !a.is_empty() {
+                    s.push(joined(&a, ","));
+                    s.push(",");
+                }
+            }
+            stmt!(s, "[&]({}{} {}) {{", vt, by, Name::Local(*var));
             self.save_line(s);
             s.push(self.item_release(*var, *lend));
             self.block(
@@ -179,30 +185,20 @@ impl Emit<'_> {
             );
             locals.region(*var, start..s.0.len());
             stmt!(s, "return 0;");
-            stmt!(s, "}};");
-            let call = self.region_call(*f, a);
+            if self.tail[*f] {
+                stmt!(s, "}}({}({}));", Name::Fn(*f), joined(&a, ","));
+            } else {
+                stmt!(s, "}});");
+            }
             if jumps {
-                stmt!(s, "int c = {};", call);
                 stmt!(s, "if (c == 2) {}", self.leave(Leave::Return, ctx));
                 if *lend && !matches!(ctx.inner, Inner::None) {
                     stmt!(s, "if (c == 1) {}", self.leave(Leave::Break, ctx));
                     stmt!(s, "if (c == 3) {}", self.leave(Leave::Continue, ctx));
                 }
-            } else {
-                stmt!(s, "{};", call);
             }
         }
         stmt!(s, "}}");
-    }
-
-    /// The call of generator or lender `f` on `a` with the caller's code as `code`. A lender in
-    /// `tail_lenders` returns its cell for `code` to take: there, the code can leave the call.
-    fn region_call(&self, f: usize, mut a: Vec<C>) -> C {
-        if self.tail[f] {
-            return c!("code({}({}))", Name::Fn(f), joined(&a, ","));
-        }
-        a.push("code".into());
-        c!("{}({})", Name::Fn(f), joined(&a, ","))
     }
 }
 

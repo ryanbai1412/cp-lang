@@ -336,6 +336,25 @@ fn a_closure_value_checks_the_stack_only_when_it_can_recur() {
     assert_eq!(said(&deep).1, Some("R0601"));
 }
 
+#[test]
+fn recursive_callbacks_carry_a_return_through_each_active_call() {
+    let src = r#"fn walk(n: Int) -> yields Int:
+    yield n
+    if n > 0:
+        for x in walk(n - 1): yield x
+fn first(n: Int) -> Int:
+    for x in walk(n):
+        if x == 2: return x
+    -1
+print(first(6), first(1))
+"#;
+    let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
+    let cpp = c.cpp_readable();
+    assert!(cpp.contains("cpl_body<"), "{cpp}");
+    assert!(!cpp.contains("auto code ="), "{cpp}");
+    assert_eq!(cpp_run(&cpp)("").0, "2 -1\n");
+}
+
 /// A lender whose last act lends a cell of what its caller holds (`List.at` for a write)
 /// returns the cell, and the caller's code stores into it in place: no closure, nothing whose
 /// address is taken, and the key is still checked.
@@ -347,7 +366,7 @@ fn a_cell_write_stores_in_place_with_no_closure() {
     let cpp = c.cpp_readable();
     let main = &cpp[cpp.find("\n// main\n").expect("a main")..];
     let main = &main[..main.find("\n}\n").expect("a body ends")];
-    assert!(!main.contains("auto code"), "{main}");
+    assert!(!main.contains("[&]("), "{main}");
     assert!(
         cpp.contains("\nCPL_L int64_t& f"),
         "a lender returning its cell: {cpp}"
