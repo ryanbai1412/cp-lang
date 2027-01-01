@@ -1329,7 +1329,7 @@ impl<'a> Infer<'a> {
             .collect();
         key.frames.sort();
         key.checks = checks;
-        let k = copy_of(&key, None);
+        let k = copy_of(&key, &frames);
         if self.copies.ctx_made.insert(k) {
             self.copies
                 .ctx_pending

@@ -2328,6 +2328,34 @@ fn a_judge_build_drops_debug_lines() {
 }
 
 #[test]
+fn a_context_copy_keeps_the_setting_site_of_this_program() {
+    fn emit(ws: &mut Workspace, path: &str, src: &str) -> String {
+        let file = FileId::new(path);
+        ws.apply(vec![Change::SetText {
+            file: file.clone(),
+            text: src.into(),
+        }]);
+        let profile = crate::judge_of(src).unwrap();
+        ws.snapshot()
+            .emit_cpp(&file, &profile)
+            .unwrap()
+            .unwrap()
+            .text
+    }
+
+    let src = "with io(answers: (\"yes\", \"no\"))\nprint(yes(read<Int>() == 0))\n";
+    let second = format!("// a different root\n\n{src}");
+    let cold = emit(&mut workspace(), "second.cp", &second);
+    let mut ws = workspace();
+    emit(&mut ws, "first.cp", src);
+    let warm = emit(&mut ws, "second.cp", &second);
+    assert!(
+        cold == warm,
+        "a previous root changed the emitted source lines"
+    );
+}
+
+#[test]
 fn a_judge_build_is_not_the_checked_build_and_prints_the_same_bytes_each_time() {
     let mut ws = workspace();
     let f = set(&mut ws, "let n: Int = read()\nprint(10 / n)\n");

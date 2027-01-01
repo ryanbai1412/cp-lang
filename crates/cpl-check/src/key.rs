@@ -41,12 +41,17 @@ pub fn body_key(d: &decls::FnDecl) -> BodyKey {
     }
 }
 
-/// The number of a context copy of a body: a hash of its key and type arguments
-/// alone, so a copy is named the same whichever body asked for it first and in any load
-/// (structure.md, "Keys and ids"). 0 is the generic body.
-pub(super) fn copy_of(key: &BodyKey, targs: Option<&[Ty]>) -> u64 {
+/// A copy is interned for the lifetime of the database. Its body key names
+/// the values, but checking a setting also reads its expression in the item
+/// that wrote it. Include that syntax and its relative sites so a new root
+/// or an edit cannot inherit another setting's locations. The caller and
+/// absolute line numbers play no part. Zero names the generic body.
+pub(super) fn copy_of(key: &BodyKey, frames: &[CtxFrame]) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut h = cpl_base::ids::StableHasher::new(0);
-    (key, targs).hash(&mut h);
+    key.hash(&mut h);
+    for frame in frames {
+        (&frame.item, &frame.value).hash(&mut h);
+    }
     h.finish().max(1)
 }

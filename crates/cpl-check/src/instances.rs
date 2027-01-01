@@ -210,7 +210,7 @@ impl CopyAsk {
         key.checks = checks;
         key.frames = self.key.clone();
         Some(CopyAsk {
-            k: copy_of(&key, None),
+            k: copy_of(&key, &self.frames),
             checks,
             ..self.clone()
         })
@@ -273,7 +273,7 @@ pub fn impl_ask(
     key.frames.sort();
     Some(CopyAsk {
         id: m,
-        k: copy_of(&key, None),
+        k: copy_of(&key, &frames),
         frames,
         key: key.frames,
         checks,
