@@ -4419,6 +4419,11 @@ core-05/destructured-top-level-tuple-owns-its-parts.cp	run	canonical	pass
 core-05/destructured-top-level-tuple-owns-its-parts.cp	run	cpp	pass	
 core-05/destructured-top-level-tuple-owns-its-parts.cp	run	engine	pass	
 core-05/destructured-top-level-tuple-owns-its-parts.cp	run	interp	pass	
+core-05/direct-result-trait-storage.cp	check	next	pass	
+core-05/direct-result-trait-storage.cp	run	canonical	pass	
+core-05/direct-result-trait-storage.cp	run	cpp	pass	
+core-05/direct-result-trait-storage.cp	run	engine	pass	
+core-05/direct-result-trait-storage.cp	run	interp	pass	
 core-05/disjoint-fields.cp	check	next	pass	
 core-05/disjoint-fields.cp	run	canonical	pass	
 core-05/disjoint-fields.cp	run	cpp	pass	

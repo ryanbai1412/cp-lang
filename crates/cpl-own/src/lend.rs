@@ -418,7 +418,10 @@ impl Lw<'_> {
     }
     fn lent_targs(&self, fr: &Fr, f: &mut FnRef, args: &[Arg<Ty>]) {
         let Some(LendSig {
-            params: ps, modes, ..
+            params: ps,
+            modes,
+            ret,
+            yields,
         }) = self.sigs.sig(f.decl)
         else {
             return;
@@ -437,6 +440,13 @@ impl Lw<'_> {
             // A held argument that lives in a place is lent; a fresh one, or one a `var`
             // parameter takes, is moved in.
             if let Ty::Param(k) = decl {
+                // A direct T result is a value, even when it borrows from
+                // the argument. Its type has no enclosing slot to mark.
+                // Marking T itself would lend unrelated T fields throughout
+                // the body, including the result of a trait method.
+                if ret.unlent() == decl && yields.is_none() {
+                    continue;
+                }
                 if holds.contains(&i) && placed(a) && modes.get(i) != Some(&Mode::Own) {
                     if let Some(t) = f.targs.get_mut(*k).filter(|t| !matches!(t, Ty::Lent(_))) {
                         *t = Ty::Lent(Box::new(t.clone()));
