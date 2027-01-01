@@ -1081,7 +1081,7 @@ std/list.cp: Array.window(self, lo: Int, hi: Int) -> lends Slice<Array<D, T>> us
 std/list.cp: List.clear(mut self)
 std/list.cp: List.drain(mut self) -> yields T
 std/list.cp: List.each(self) -> yields lends T
-std/list.cp: List.extend(mut self, var xs: List<T>)
+std/list.cp: List.extend<S: ListBatch<T>>(mut self, var xs: S)
 std/list.cp: List.fill(mut self, x: T)
 std/list.cp: List.filled(n: Int, x: T) -> List<T>
 std/list.cp: List.get(self, i: Int) -> lends T uses checks

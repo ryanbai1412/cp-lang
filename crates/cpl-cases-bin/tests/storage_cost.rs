@@ -686,3 +686,23 @@ fn extending_and_resizing_by_one_grow_geometrically() {
         assert!(allocated <= 72 * n + 256, "n={n}: allocated {allocated}");
     }
 }
+
+#[test]
+fn extending_from_a_tail_borrows_the_source_buffer() {
+    let bin = build("spec/conformance/std-seq/seq-u17-slices-are-views-cost.cp");
+    let (_, copied) = work(&bin, "", "1999998 3");
+    assert_eq!(
+        copied, 0,
+        "appending three integers must not clone the list"
+    );
+}
+
+#[test]
+fn cloning_uneven_rows_costs_their_total_size() {
+    let bin = build("spec/conformance/std-seq/list-clone-uneven.cp");
+    for n in [128, 512] {
+        let (allocated, _) = work(&bin, &format!("{n}\n"), "7 9 0 0");
+        // Two arrays of row headers and two rows of n integers, plus IO.
+        assert!(allocated <= 128 * n + 256, "n={n}: allocated {allocated}");
+    }
+}

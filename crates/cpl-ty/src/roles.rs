@@ -16,6 +16,7 @@ pub enum Role {
     Positions,
     Order,
     Convert,
+    BatchSource,
     ReadsAs,
     Counted,
     RangeBounds,
@@ -83,6 +84,7 @@ cpl_persist::persist!(
         Positions,
         Order,
         Convert,
+        BatchSource,
         ReadsAs,
         Counted,
         RangeBounds,
@@ -129,7 +131,7 @@ cpl_persist::persist!(
 );
 
 impl Role {
-    pub const ALL: [Role; 55] = [
+    pub const ALL: [Role; 56] = [
         Role::Option,
         Role::Show,
         Role::Print,
@@ -143,6 +145,7 @@ impl Role {
         Role::Positions,
         Role::Order,
         Role::Convert,
+        Role::BatchSource,
         Role::ReadsAs,
         Role::Counted,
         Role::RangeBounds,
@@ -202,6 +205,7 @@ impl Role {
             Role::Positions => "positions",
             Role::Order => "order",
             Role::Convert => "convert",
+            Role::BatchSource => "batch_source",
             Role::ReadsAs => "reads_as",
             Role::Counted => "counted",
             Role::RangeBounds => "range_bounds",

@@ -533,6 +533,7 @@ pub struct Roles {
     pub order: Option<TraitId>,
     /// The `@role(convert)` trait: `T(x)` for a core type `T` is `x`'s impl of it at `T`.
     pub convert: Option<TraitId>,
+    pub batch_source: Option<TraitId>,
     /// The `@role(reads_as)` trait: generic code reads a parameter bounded by it at `T` as a
     /// `T` (R07.9.9).
     pub reads_as: Option<TraitId>,

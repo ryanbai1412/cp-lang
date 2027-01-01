@@ -440,6 +440,7 @@ persist!(Roles {
     domain,
     order,
     convert,
+    batch_source,
     reads_as,
     from_int,
     counted,

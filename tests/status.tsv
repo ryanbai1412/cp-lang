@@ -21148,6 +21148,16 @@ std-seq/lis-and-cartesian-tree-match-brute.cp	run	canonical	pass
 std-seq/lis-and-cartesian-tree-match-brute.cp	run	cpp	pass	
 std-seq/lis-and-cartesian-tree-match-brute.cp	run	engine	pass	
 std-seq/lis-and-cartesian-tree-match-brute.cp	run	interp	pass	
+std-seq/list-clone-uneven.cp	check	next	pass
+std-seq/list-clone-uneven.cp	run	canonical	pass
+std-seq/list-clone-uneven.cp	run	cpp	pass
+std-seq/list-clone-uneven.cp	run	engine	pass
+std-seq/list-clone-uneven.cp	run	interp	pass
+std-seq/list-extend-slice.cp	check	next	pass
+std-seq/list-extend-slice.cp	run	canonical	pass
+std-seq/list-extend-slice.cp	run	cpp	pass
+std-seq/list-extend-slice.cp	run	engine	pass
+std-seq/list-extend-slice.cp	run	interp	pass
 std-seq/list-incremental-growth.cp	check	next	pass	
 std-seq/list-incremental-growth.cp	run	canonical	pass	
 std-seq/list-incremental-growth.cp	run	cpp	pass	
@@ -21683,8 +21693,12 @@ std-seq/seq-u16-rev-keeps-keys.cp	run	canonical	pass
 std-seq/seq-u16-rev-keeps-keys.cp	run	cpp	pass	
 std-seq/seq-u16-rev-keeps-keys.cp	run	engine	pass	
 std-seq/seq-u16-rev-keeps-keys.cp	run	interp	pass	
-std-seq/seq-u17-slices-are-views-cost.cp	check	next	wrong-reject	check: program:10:10: E0302: expected `List<Int>`, found `Slice<List<Int>>`
-std-seq/seq-u17-slices-are-views.cp	check	next	wrong-reject	check: program:4:10: E0302: expected `List<Int>`, found `Slice<List<Int>>`
+std-seq/seq-u17-slices-are-views-cost.cp	check	next	pass
+std-seq/seq-u17-slices-are-views.cp	check	next	pass
+std-seq/seq-u17-slices-are-views.cp	run	canonical	pass
+std-seq/seq-u17-slices-are-views.cp	run	cpp	pass
+std-seq/seq-u17-slices-are-views.cp	run	engine	pass
+std-seq/seq-u17-slices-are-views.cp	run	interp	pass
 std-seq/seq-u18-aggregates-every-shape.cp	check	next	pass	
 std-seq/seq-u18-aggregates-every-shape.cp	run	canonical	pass	
 std-seq/seq-u18-aggregates-every-shape.cp	run	cpp	pass	

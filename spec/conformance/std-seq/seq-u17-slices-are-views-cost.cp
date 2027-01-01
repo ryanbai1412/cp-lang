@@ -1,4 +1,6 @@
 // expect: ok, output "1999998 3"
+// tool: run --release --checks all
+// timeout: 60
 // Acceptance for seq/U17 (slices are views, at n = 10^6), handbook/product/std/sequences-usecases.md.
 let n = 1000000
 let t = "ab".repeat(n / 2)

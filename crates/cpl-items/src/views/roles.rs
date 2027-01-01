@@ -27,6 +27,7 @@ pub(crate) fn role_struct_of(roles: &Roles, sugar: &Sugar, r: Role) -> Option<St
         | Role::Positions
         | Role::Order
         | Role::Convert
+        | Role::BatchSource
         | Role::ReadsAs
         | Role::Counted
         | Role::RangeBounds
@@ -196,6 +197,7 @@ pub(crate) fn fn_slot<'a>(
         | Role::Positions
         | Role::Order
         | Role::Convert
+        | Role::BatchSource
         | Role::ReadsAs
         | Role::Counted
         | Role::RangeBounds

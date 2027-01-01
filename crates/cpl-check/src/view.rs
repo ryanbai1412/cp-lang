@@ -299,6 +299,42 @@ impl Infer<'_> {
             .any(|r| self.role_structs.role_struct(*r) == Some(*s))
     }
 
+    // A batch can also be a borrowed view. Guide literals and comprehensions
+    // with the owned destination type, preserving R04.4.24 for stored cells.
+    fn batch_target(&self, param: &Ty) -> Option<Ty> {
+        let var @ Ty::Var(_) = self.shallow_ref(param) else {
+            return None;
+        };
+        let tr = self.rows.role_trait(Role::BatchSource)?;
+        let (_, bound, ..) = self
+            .b
+            .close
+            .obligations
+            .iter()
+            .find(|(ty, b, ..)| b.tr == tr && self.shallow_ref(ty) == var)?;
+        let list = self.role_structs.role_struct(Role::List)?;
+        Some(Ty::Struct(
+            list,
+            vec![bound.args.first()?.clone()],
+            Vec::new(),
+        ))
+    }
+
+    pub(super) fn owned_arg(&mut self, x: &next::Expr, param: &Ty, why: super::why::Why) -> TExpr {
+        let Some(target) = self.batch_target(param) else {
+            return self.expr_for(x, Some(Want::new(param, why)));
+        };
+        let value = self.expr_for(x, Some(Want::new(&target, why)));
+        if let Ty::Struct(id, ..) = self.shallow_ref(&value.ty) {
+            if Some(*id) == self.role_structs.role_struct(Role::List)
+                || Some(*id) == self.array_id()
+            {
+                return self.coerce(value, &target, why);
+            }
+        }
+        value
+    }
+
     pub(super) fn formal_arg(&mut self, a: &CallArg, formal: &Formal<'_>, fresh_at: usize) -> TArg {
         // In (K, xs.collect()), the first field exports K. Infer the remaining
         // fields against the local K, which is the one the trait impls see.

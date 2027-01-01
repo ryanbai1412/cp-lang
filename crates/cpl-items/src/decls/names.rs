@@ -332,6 +332,7 @@ macro_rules! trait_slot {
             Role::Positions => { $($at)* $roles.domain }
             Role::Order => { $($at)* $roles.order }
             Role::Convert => { $($at)* $roles.convert }
+            Role::BatchSource => { $($at)* $roles.batch_source }
             Role::ReadsAs => { $($at)* $roles.reads_as }
             Role::FromInt => { $($at)* $roles.from_int }
             Role::Counted => { $($at)* $roles.counted }

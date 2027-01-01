@@ -1096,8 +1096,8 @@ core-05/spec-block-plain-copy.cp	29	1	29
 core-05/spec-block-segtree-of-ws.cp	134	4	134
 core-05/stable-walk-source.cp	69	2	69
 core-05/static-constructor-result-is-owned.cp	40	2	40
-core-05/store-clone-in-top-level-var.cp	38	2	38
-core-05/store-clone-into-mut-param.cp	36	2	36
+core-05/store-clone-in-top-level-var.cp	33	2	33
+core-05/store-clone-into-mut-param.cp	34	2	34
 core-05/struct-lent-field-unused-after.cp	35	2	35
 core-05/struct-with-lent-field.cp	31	2	31
 core-05/swap-literal-cells.cp	39	2	39
@@ -3681,7 +3681,7 @@ std-models/laws.cp	173	9	173
 std-models/lines.cp	246	13	246
 std-models/link-cut.cp	207	6	207
 std-models/linked-list.cp	123	3	123
-std-models/list-str-array-cut.cp	104	3	104
+std-models/list-str-array-cut.cp	103	3	103
 std-models/logical.cp	79	2	79
 std-models/map.cp	181	5	181
 std-models/marks.cp	243	10	243
@@ -4038,9 +4038,11 @@ std-seq/last-true-false-then-true-traps.cp	41	1	41
 std-seq/last-true-never.cp	47	2	47
 std-seq/last_true-1.cp	44	1	44
 std-seq/lis-and-cartesian-tree-match-brute.cp	169	8	169
-std-seq/list-incremental-growth.cp	78	3	78
-std-seq/list-methods-that-build-lists-lend-nothing.cp	60	3	60
-std-seq/list-search-snapshot.cp	96	4	96
+std-seq/list-clone-uneven.cp	65	4	65
+std-seq/list-extend-slice.cp	72	4	72
+std-seq/list-incremental-growth.cp	74	3	74
+std-seq/list-methods-that-build-lists-lend-nothing.cp	57	3	57
+std-seq/list-search-snapshot.cp	92	4	92
 std-seq/majority-eq-call-bound.cp	57	4	57
 std-seq/majority-none.cp	51	3	51
 std-seq/map-of-a-list-is-indexed-through-its-source.cp	39	2	39
@@ -4145,6 +4147,7 @@ std-seq/seq-u14-windows-and-pairs.cp	51	2	51
 std-seq/seq-u15-zip-and-items.cp	46	2	46
 std-seq/seq-u16-rev-keeps-keys-cost.cp	40	2	40
 std-seq/seq-u16-rev-keeps-keys.cp	52	2	52
+std-seq/seq-u17-slices-are-views.cp	45	2	45
 std-seq/seq-u18-aggregates-every-shape.cp	92	9	92
 std-seq/seq-u19-distinct-sorted.cp	94	5	94
 std-seq/seq-u20-first-some.cp	38	2	38

@@ -126,17 +126,12 @@ pub struct List<T>:
         raw_set(mut buf, i, x)
         old
 
-    /// Moves the elements of `xs` to the end in order.
+    /// Append an owned list by moving its elements, or copy the elements of a slice.
     ///
-    /// cost: amortized \(O(m)\) for \(m\) added elements
-    /// example: `var xs = [1]; xs.extend([2, 3]); xs == [1, 2, 3]`
-    pub fn extend(mut self, var xs: List<T>):
-        // Reserve once per batch, doubling for small increments as push does.
-        let end = hi + xs.len
-        if end > cap: self.reserve(if end > 2 * cap: end else: 2 * cap)
-        for i in xs.lo..xs.hi:
-            raw_set(mut buf, hi, raw_take(mut xs.buf, i))
-            hi += 1
+    /// cost: amortized \(O(m)\) for \(m\) added elements plus any slice element clones
+    /// example: `var xs = [1]; xs.extend([2, 3]); xs.extend([3, 4, 5][1..]); xs == [1, 2, 3, 4, 5]`
+    pub fn extend<S: ListBatch<T>>(mut self, var xs: S):
+        xs.append_to(mut self)
 
     /// Whether the list has no elements.
     ///
@@ -222,6 +217,23 @@ pub struct List<T>:
     /// Its positions `l..r`, lent: the same buffer and keys, and no room to grow (R07.4.17).
     fn window_of(self, l: Int, r: Int) -> lends List<T> =
         List(buf, lo + l, lo + r, 0)
+
+@role(batch_source)
+trait ListBatch<T>:
+    fn append_to(var self, mut dst: List<T>)
+
+impl<T> ListBatch<T> for List<T>:
+    fn append_to(var self, mut dst: List<T>):
+        // Reserve once for the transfer, doubling for small increments as push does.
+        let end = dst.hi + (hi - lo)
+        if end > dst.cap: dst.reserve(if end > 2 * dst.cap: end else: 2 * dst.cap)
+        for i in lo..hi:
+            raw_set(mut dst.buf, dst.hi, raw_take(mut buf, i))
+            dst.hi += 1
+
+impl<S: Indexed<D, T>, D: Domain, T: Clone> ListBatch<T> for Slice<S>:
+    fn append_to(var self, mut dst: List<T>):
+        for x in self: dst.push(x.clone())
 
 impl<T> Window for List<T>:
     fn window(self, lo: Int, hi: Int) -> lends List<T> = self.window_of(lo, hi)
@@ -552,9 +564,15 @@ impl<T: Ord> Ord for List<T>:
 /// A new buffer holding a clone of each element.
 impl<T: Clone> Clone for List<T>:
     fn clone(a):
-        if a.len == 0: return List.new()
-        var out = List.filled(a.len, raw_get(a.buf, a.lo).clone())
-        for i in 1..a.len: raw_set(mut out.buf, i, raw_get(a.buf, a.lo + i).clone())
+        // A fill would first duplicate the first element across the whole
+        // buffer, quadratic when just that element holds a long list.
+        let n = a.hi - a.lo
+        var buf = raw_cap(n)
+        for i in 0..n: raw_set(mut buf, i, raw_get(a.buf, a.lo + i).clone())
+        var out = List<T>()
+        out.buf = buf
+        out.hi = n
+        out.cap = n
         out
 impl Clone for Str:
     // Not `Str(a.chars)`: that is the conversion (R02.6.3, R07.8.1), a char-by-char rebuild.

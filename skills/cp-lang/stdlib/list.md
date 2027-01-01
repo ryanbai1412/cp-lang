@@ -21,7 +21,7 @@ A growable run of `T`s, `[a, b]`: \(O(1)\) at a position and amortized \(O(1)\) 
 - `fn insert(mut self, i: Int, var x: T)` — \(O(n)\); `x` at position `i`, the elements from `i` on one later.
 - `fn remove(mut self, i: Int) -> T uses checks` — \(O(n)\); The element at `i`, the ones after it one earlier.
 - `fn replace(mut self, i: Int, var x: T) -> T uses checks` — \(O(1)\); The element at `i`, moved out, with `x` left in its place.
-- `fn extend(mut self, var xs: List<T>)` — amortized \(O(m)\) for \(m\) added elements; Moves the elements of `xs` to the end in order.
+- `fn extend<S: ListBatch<T>>(mut self, var xs: S)` — amortized \(O(m)\) for \(m\) added elements plus any slice element clones; Append an owned list by moving its elements, or copy the elements of a slice.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether the list has no elements.
 - `fn pop(mut self) -> ?T` — \(O(1)\); Removes and returns the last element, or returns `None` for an empty list.
 - `fn take(mut self) -> List<T>` — \(O(1)\); The list, moved out, with `[]` left in its place (R05.2): `xs[i].take()` moves an element out of a place that stays alive.
