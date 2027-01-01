@@ -8,7 +8,7 @@ export type Comparison = {
   expected: string;
   actual: string;
   difference: Difference | null;
-  trap?: { site?: string; message: string };
+  trap?: { site?: string; code: string; line?: number; message: string };
 };
 
 class ProgramError extends Error {}
@@ -26,7 +26,7 @@ async function execute(source: string, input: string, signal: AbortSignal, role?
   }
   const output = ran(result);
   if (!output.ok && !(role === undefined && result.status === 'trap' && result.trap)) {
-    throw new ProgramError(`${label} · ${output.stderr || result.status}`);
+    throw new ProgramError(`${label}\n${output.stderr || result.status}`);
   }
   return result;
 }
@@ -43,8 +43,8 @@ export async function compare(programs: Programs, input: string, signal: AbortSi
   const { stdout: actual, trap } = await execute(programs.solution, input, signal);
   if (trap) {
     const site = trap.location && JSON.stringify([trap.code, trap.location.uri, trap.location.range]);
-    const where = trap.location ? ` at line ${trap.location.range.start.line + 1}` : '';
-    return { input, expected, actual, difference: null, trap: { site, message: `${trap.code}${where} · ${trap.message}` } };
+    const line = trap.location && trap.location.range.start.line + 1;
+    return { input, expected, actual, difference: null, trap: { site, code: trap.code, line, message: trap.message } };
   }
   return { input, expected, actual, difference: firstDifference(expected, actual) };
 }

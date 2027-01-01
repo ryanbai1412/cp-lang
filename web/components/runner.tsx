@@ -3,6 +3,7 @@
 import { AlignLeft, Check, Copy, Loader2, Play, RotateCcw, Share2, Square } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import type { Recording } from './debug-panel';
+import { DiagnosticText } from './diagnostic-text';
 import { usePlayTools } from './use-play-tools';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CodeEditor } from '@/components/editor/code-editor';
@@ -246,6 +247,9 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
                     if (name === 'Stress') setOpenedStress(true);
                     panel.select(name);
                     if (name === 'Debug' && panel.panel !== 'Debug') {
+                      // Comparing the brute and solution shouldn't replace a
+                      // Stress recording with whichever test happens to be selected.
+                      if (panel.panel === 'Stress' && stressInput !== undefined) return;
                       setStressInput(undefined);
                       if (!recording || recording.number !== caseNumber) record(selectedInput, caseNumber);
                     }
@@ -316,7 +320,9 @@ function Output({ result, diff }: { result: Result; diff?: Difference | null }) 
         <mark className="bg-destructive/15 font-semibold text-destructive">{diff.actual ?? '∅'}</mark>
         {result.stdout.slice(diff.offset + (diff.actual?.length ?? 0))}
       </> : result.stdout}
-      {errors && <span className={result.ok ? 'text-muted-foreground' : 'text-destructive'}>{(result.stdout ? '\n' : '') + errors}</span>}
+      {errors && <span className={result.ok ? 'text-muted-foreground' : 'text-destructive'}>
+        {result.stdout && '\n'}{result.ok ? errors : <DiagnosticText text={errors} />}
+      </span>}
     </pre>
   );
 }
@@ -330,7 +336,9 @@ function Cpp({ built, stale }: { built: Built; stale: boolean }) {
   if (built.kind === 'building') return <p className={cn(line, 'text-muted-foreground')} role="status">Building the C++…</p>;
   if (built.kind === 'error') return <p className={cn(line, 'text-destructive')} role="status">{built.message}</p>;
   if (built.kind === 'diagnostics')
-    return <pre tabIndex={0} className={cn(line, 'whitespace-pre-wrap font-mono text-destructive')} role="status">{`Not built:\n${formatDiagnostics(built.diagnostics)}`}</pre>;
+    return <pre tabIndex={0} className={cn(line, 'whitespace-pre-wrap font-mono text-destructive')} role="status">
+      {'Not built:\n'}<DiagnosticText text={formatDiagnostics(built.diagnostics)} />
+    </pre>;
   const { fit, bytes, limit, judge, copied } = built;
   const on = judge.name === 'generic' ? '' : ` on ${judge.title}`;
   const verdict =

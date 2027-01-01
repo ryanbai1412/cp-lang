@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { Play, Square } from 'lucide-react';
 import { CodeEditor } from './editor/code-editor';
 import { Button } from './ui/button';
+import { DiagnosticLink, DiagnosticText } from './diagnostic-text';
 import type { PlayTools } from './use-play-tools';
 import { useDraft } from '@/lib/draft';
 import { compare, generate, shrink, type Comparison, type Generator, type Programs } from '@/lib/stress';
@@ -32,10 +33,12 @@ const block = 'max-h-32 overflow-auto rounded-md bg-muted p-2 font-mono text-xs'
 const numeric = 'h-8 w-20 rounded-md border bg-background px-2 font-mono text-sm';
 
 function Result({ result }: { result: Comparison }) {
-  const diff = result.difference;
+  const { difference: diff, trap } = result;
   return <>
     <strong className="block break-words" role="status">
-      {result.trap?.message ?? (diff ? `Token ${diff.number} differs` : 'Outputs match')}
+      {trap ? <>
+        <DiagnosticLink code={trap.code} />{trap.line && ` at line ${trap.line}`} · {trap.message}
+      </> : diff ? `Token ${diff.number} differs` : 'Outputs match'}
     </strong>
     {diff && <p className="break-all font-mono">Expected {diff.expected ?? 'end of output'}, got {diff.actual ?? 'end of output'}</p>}
     <div className="grid grid-cols-2 gap-2">
@@ -127,7 +130,7 @@ export default function StressPanel({ starter, solution, scope, selection, tools
         {tools.busy && <span role="status" className="w-full tabular-nums">{progress}</span>}
       </div>
       <div tabIndex={0} ref={results} className="min-h-0 flex-1 space-y-4 overflow-auto p-3">
-        {error && <pre role="alert" className="whitespace-pre-wrap break-words text-destructive">{error}</pre>}
+        {error && <pre role="alert" className="whitespace-pre-wrap break-words text-destructive"><DiagnosticText text={error} /></pre>}
         {report && <div className="space-y-2 border-b pb-3">
           {changedGenerator && <p className="text-muted-foreground">Input from an earlier generator</p>}
           {stale && <p className="text-muted-foreground">Earlier solution or brute</p>}

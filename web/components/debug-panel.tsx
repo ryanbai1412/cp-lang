@@ -3,6 +3,7 @@
 import { ChevronDown, ChevronLeft, ChevronRight, RotateCcw, Square } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Button } from './ui/button';
+import { DiagnosticText } from './diagnostic-text';
 import type { PlayTools } from './use-play-tools';
 import { describeEvent, history } from '@/lib/history';
 import { ran, type RunResult } from '@/lib/cpl';
@@ -117,7 +118,9 @@ function Timeline({ recording, highlight, stale }: {
   const start = Math.max(0, Math.min(index - 3, rows.length - 7));
   const output = useMemo(() => ran(result), [result]);
   return <>
-    {output.stderr && <pre tabIndex={0} className="max-h-32 overflow-auto whitespace-pre-wrap break-words text-destructive">{output.stderr}</pre>}
+    {output.stderr && <pre tabIndex={0} className="max-h-32 overflow-auto whitespace-pre-wrap break-words text-destructive">
+      {result.trap ? <DiagnosticText text={output.stderr} /> : output.stderr}
+    </pre>}
     {trapLine !== undefined && !atTrap && <Button size="xs" variant="outline" onClick={() => {
       jump(visits.length - 1);
       setTrap(true);
@@ -189,7 +192,7 @@ export default function DebugPanel({ recording, error, source, input, number, to
       </Button>}
     </div>
     <div tabIndex={0} className="min-h-0 flex-1 space-y-3 overflow-auto p-3">
-      {error && <pre role="alert" className="whitespace-pre-wrap break-words text-destructive">{error}</pre>}
+      {error && <pre role="alert" className="whitespace-pre-wrap break-words text-destructive"><DiagnosticText text={error} /></pre>}
       {!recording && !tools.busy && !error && <p>Choose Record to inspect this input.</p>}
       {recording && <>
         {(stale || different) && <div className="flex flex-wrap items-center justify-between gap-1">
