@@ -90,7 +90,7 @@ per-test variables cannot leak between test cases. Bindings written above
 `@!multitest` run once and are shared by every test (precompute there):
 
 ```cp
-let sq = [100] i => i * i
+let sq = [0..100] i => i * i
 @!multitest
 let k = read<0..100>()
 print(sq[k])
