@@ -279,6 +279,7 @@ core-02/optional-compare-coalesced.cp	28	1	28
 core-02/optional-eq-structural.cp	31	2	31
 core-02/optional-min-assign-skips-none.cp	29	1	29
 core-02/optional-struct-fields-read-copy-and-refill.cp	47	3	47
+core-02/optional-walks-through-present.cp	59	4	59
 core-02/owned-lent-same-type.cp	44	3	44
 core-02/pascal-variant-pattern.cp	29	1	29
 core-02/payload-free-variant-tags-read-and-print.cp	68	2	68
@@ -1132,6 +1133,8 @@ core-06/overloads-by-positional-count-take-both-spellings.cp	67	3	67
 core-06/program-fn-shadows-each-std-form-of-its-name.cp	30	1	30
 core-06/rb1-q06-closure-mutates-capture.cp	30	1	30
 core-06/rb1-q41-generator-sum.cp	36	1	36
+core-06/recipe-pack-captures-once.cp	50	3	50
+core-06/recipe-pack-owned-return.cp	38	2	38
 core-06/recursion-grows-a-fn-params-closure-set.cp	35	2	35
 core-06/returned-closure-cannot-capture-a-list-parameter.cp	34	2	34
 core-06/returned-closure-copies-a-local-closure.cp	38	3	38
@@ -1181,9 +1184,9 @@ core-07/bidir.cp	49	2	49
 core-07/break-through-a-fused-filter-of-a-generator.cp	36	2	36
 core-07/bsearch-equal-range.cp	80	4	80
 core-07/bsearch-on-a-coalesced-map-value-is-the-list-one.cp	101	4	101
-core-07/chain-fn.cp	42	2	42
-core-07/chain-sorted-materializes.cp	62	2	62
-core-07/chain-takes-any-number.cp	41	2	41
+core-07/chain-fn.cp	38	2	38
+core-07/chain-sorted-materializes.cp	58	2	58
+core-07/chain-takes-any-number.cp	37	2	37
 core-07/collect-keeps-keys.cp	50	3	50
 core-07/collect-old-key-traps.cp	45	2	45
 core-07/combine-by-walk-order.cp	51	2	51
@@ -3521,7 +3524,7 @@ std-models/search.cp	281	9	281
 std-models/segtree.cp	245	4	245
 std-models/segtree2d.cp	112	3	112
 std-models/seq-fold.cp	158	6	158
-std-models/seq-gens.cp	259	21	259
+std-models/seq-gens.cp	256	21	256
 std-models/seq-len.cp	74	3	74
 std-models/seq-mutate.cp	203	6	203
 std-models/seq-perm.cp	261	9	261

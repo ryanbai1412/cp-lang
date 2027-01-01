@@ -1556,7 +1556,11 @@ core-02/optional-struct-fields-read-copy-and-refill.cp	run	cpp	pass
 core-02/optional-struct-fields-read-copy-and-refill.cp	run	engine	pass	
 core-02/optional-struct-fields-read-copy-and-refill.cp	run	interp	pass	
 core-02/optional-unknown-member.cp	check	next	pass	E0203: `?Int` has no member `zzz` = help: its fields are `some`
-core-02/optional-walks-through-present.cp	check	next	wrong-reject	own: program:8:13: E0608: `kids` is used here after it was moved
+core-02/optional-walks-through-present.cp	check	next	pass	
+core-02/optional-walks-through-present.cp	run	canonical	pass	
+core-02/optional-walks-through-present.cp	run	cpp	pass	
+core-02/optional-walks-through-present.cp	run	engine	pass	
+core-02/optional-walks-through-present.cp	run	interp	pass	
 core-02/owned-lent-same-type.cp	check	next	pass	
 core-02/owned-lent-same-type.cp	run	canonical	pass	
 core-02/owned-lent-same-type.cp	run	cpp	pass	
@@ -6087,6 +6091,18 @@ core-06/rb1-q41-generator-sum.cp	run	canonical	pass
 core-06/rb1-q41-generator-sum.cp	run	cpp	pass	
 core-06/rb1-q41-generator-sum.cp	run	engine	pass	
 core-06/rb1-q41-generator-sum.cp	run	interp	pass	
+core-06/recipe-pack-captures-once.cp	check	next	pass	
+core-06/recipe-pack-captures-once.cp	run	canonical	pass	
+core-06/recipe-pack-captures-once.cp	run	cpp	pass	
+core-06/recipe-pack-captures-once.cp	run	engine	pass	
+core-06/recipe-pack-captures-once.cp	run	interp	pass	
+core-06/recipe-pack-keeps-lend.cp	check	next	pass	E0602: `xs` is written here, but `g` borrows it and is used after; use `g` first or write a `.clone()`
+core-06/recipe-pack-local-escape.cp	check	next	pass	E0603: `example` would return a value that borrows `xs`, which is gone when it returns; return a `.clone()`
+core-06/recipe-pack-owned-return.cp	check	next	pass	
+core-06/recipe-pack-owned-return.cp	run	canonical	pass	
+core-06/recipe-pack-owned-return.cp	run	cpp	pass	
+core-06/recipe-pack-owned-return.cp	run	engine	pass	
+core-06/recipe-pack-owned-return.cp	run	interp	pass	
 core-06/recursion-grows-a-fn-params-closure-set.cp	check	next	pass	
 core-06/recursion-grows-a-fn-params-closure-set.cp	run	canonical	pass	
 core-06/recursion-grows-a-fn-params-closure-set.cp	run	cpp	pass	

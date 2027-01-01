@@ -52,23 +52,7 @@ impl Infer<'_> {
             kind => return block(pre, TExpr { kind, ..call }),
         };
         let mut takes = Vec::new();
-        let mut hold = |c: &mut Self, a: TArg| match a {
-            TArg::Value(v)
-                if !matches!(v.kind, TK::Var(_))
-                    || v.ty.copied(&cpl_items::fields::fields(c.items)) =>
-            {
-                let ty = v.ty.clone();
-                let t = c.temp("$arg", ty.clone());
-                pre.push(TStmt::Let(t, v));
-                takes.push(t);
-                TArg::Value(TExpr {
-                    kind: TK::Var(t),
-                    ty,
-                    span,
-                })
-            }
-            a => a,
-        };
+        let mut hold = |c: &mut Self, arg| c.recipe_arg(arg, span, &mut pre, &mut takes);
         let recv = recv.map(|r| Box::new(hold(self, *r)));
         let args = args.into_iter().map(|a| hold(self, a)).collect();
         self.b.env.scopes.push(HashMap::new());
@@ -126,6 +110,40 @@ impl Infer<'_> {
                 span,
             },
         )
+    }
+
+    fn recipe_arg(
+        &mut self,
+        arg: TArg,
+        span: Span,
+        pre: &mut Vec<TStmt>,
+        takes: &mut Vec<VarRef>,
+    ) -> TArg {
+        let mut capture = |v: TExpr| {
+            if matches!(v.kind, TK::Var(_)) && !v.ty.copied(&cpl_items::fields::fields(self.items))
+            {
+                return v;
+            }
+            let ty = v.ty.clone();
+            let t = self.temp("$arg", ty.clone());
+            pre.push(TStmt::Let(t, v));
+            takes.push(t);
+            TExpr {
+                kind: TK::Var(t),
+                ty,
+                span,
+            }
+        };
+        let TArg::Value(mut v) = arg else { return arg };
+        // Capture each variadic argument just as if it were passed separately.
+        // Build the pack at the walk, so places stay borrowed through the last walk.
+        if let TK::Pack(pack) = &mut v.kind {
+            if let TK::Struct(fields) = &mut pack.kind {
+                *fields = std::mem::take(fields).into_iter().map(capture).collect();
+                return TArg::Value(v);
+            }
+        }
+        TArg::Value(capture(v))
     }
 
     /// `MaxSub.of`: a self-less fn of struct `d` named without a call is a fn value (R02.1.3).
