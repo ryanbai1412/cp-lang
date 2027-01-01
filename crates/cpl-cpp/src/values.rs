@@ -230,9 +230,9 @@ pub(crate) fn glue(e: &mut Emit, types: &mut Vec<C>) {
                     arm(&|i| text(format!("cpl_drop(x.v{i});"))),
                 )
             }
-            Shape::Struct(fs) => (
-                each(fs.len(), &|i| text(format!("c.f{i} = cpl_clone(x.f{i});"))),
-                each(fs.len(), &|i| text(format!("cpl_drop(x.f{i});"))),
+            Shape::Struct(fs) => record_glue(
+                fs.iter()
+                    .map(|&(_, field)| e.stores(&e.lays.ty[field as usize])),
             ),
             Shape::Zero | Shape::Word | Shape::Handle => (C::default(), C::default()),
         };
@@ -248,6 +248,30 @@ pub(crate) fn glue(e: &mut Emit, types: &mut Vec<C>) {
         stmt!(s, "static void cpl_drop({}& x) {{ {} }}", n, drop);
         types.push(s);
     }
+}
+
+/// The shallow copy `c = x` already copied every field. Only owners
+/// need a deep copy and a corresponding release, in declaration order.
+fn record_glue(owners: impl Iterator<Item = bool>) -> (C, C) {
+    let mut clone = C::default();
+    let mut drop = C::default();
+    for (i, owns) in owners.enumerate() {
+        if owns {
+            clone.push(text(format!("c.f{i} = cpl_clone(x.f{i});")));
+            drop.push(text(format!("cpl_drop(x.f{i});")));
+        }
+    }
+    (clone, drop)
+}
+
+#[test]
+fn record_helpers_keep_the_original_indices_of_owned_fields() {
+    let (clone, drop) = record_glue([false, true, false, true].into_iter());
+    assert_eq!(
+        clone,
+        C::from("c.f1 = cpl_clone(x.f1); c.f3 = cpl_clone(x.f3);")
+    );
+    assert_eq!(drop, C::from("cpl_drop(x.f1); cpl_drop(x.f3);"));
 }
 
 /// The release of the locals `f` owns when it leaves, on every way out (`Func::drops`). A local

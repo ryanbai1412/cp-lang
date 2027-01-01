@@ -3,11 +3,20 @@
 use super::{c, joined, print, Spelling, Style, Tok, C, COMPACT_WIDTH};
 use std::collections::BTreeMap;
 
-/// Only names and numbers may vary. Typed integers stay whole and expand
-/// without commas. Never take an argument from inside a literal or directive.
+/// A single-token type can occupy the same position as an aggregate name.
+/// Typed integers stay whole and expand without commas. Never take an
+/// argument from inside a literal or directive.
 fn fixed(t: &Tok) -> Option<&Tok> {
     match t {
         Tok::Name(_) => None,
+        Tok::Word(w)
+            if matches!(
+                w.as_str(),
+                "int64_t" | "uint64_t" | "uint8_t" | "__int128" | "double" | "bool" | "cpl_unit"
+            ) =>
+        {
+            None
+        }
         Tok::Word(w) if w.starts_with(|c: char| c.is_ascii_digit()) => None,
         Tok::Word(_) | Tok::Punct(_) | Tok::Lit(_) | Tok::Pre(_) | Tok::Nl | Tok::Comment(_) => {
             Some(t)
@@ -144,11 +153,12 @@ mod tests {
     #[allow(clippy::disallowed_methods)]
     fn expansion_preserves_each_name_literal_and_repeated_argument() {
         let mut parts = Vec::new();
-        for i in 0..5 {
+        let types = ["int64_t", "uint64_t", "uint8_t", "__int128", "double"];
+        for (i, ty) in types.into_iter().enumerate() {
             let mut part = C(vec![Tok::Comment(format!("function {i}"))]);
             let f = Name::Fn(i);
             let v = Name::Local(i);
-            part.push(c!("constexpr int {}(int {}) {{", f, v));
+            part.push(c!("constexpr {} {}(int {}) {{", ty, f, v));
             part.push("static_assert(1 == 1);".repeat(360).as_str());
             // The two numbers agree in the first definition alone.
             part.push(c!(
@@ -160,7 +170,12 @@ mod tests {
             parts.push(part);
         }
         let mut check = C::default();
-        for i in 0..5 {
+        for (i, ty) in types.into_iter().enumerate() {
+            check.push(c!(
+                "static_assert(std::is_same_v<decltype({}(3)), {}>);",
+                Name::Fn(i),
+                ty
+            ));
             check.push(c!(
                 "static_assert({}(3) == {});",
                 Name::Fn(i),
@@ -174,7 +189,8 @@ mod tests {
         assert_eq!(parts, original);
         let s = prepare(&mut parts.iter_mut().collect::<Vec<_>>(), Style::Compact);
         assert!(matches!(parts[0].0.first(), Some(Tok::Pre(_))));
-        let mut code = s.defines();
+        let mut code = C::from("#include <cstdint>\n#include <type_traits>\n");
+        code.push(s.defines());
         for part in parts {
             code.push(part);
         }
