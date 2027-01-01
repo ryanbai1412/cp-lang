@@ -129,7 +129,14 @@ pub enum LimitKind {
 impl ProgramApi {
     /// A trap's note on its locals: the program built again with events and run on what the
     /// trapped run read (decision 219), or nothing when that run shows none.
-    fn locals_note(&self, read: Vec<u8>, limit: u64, cancel: &Cancel) -> String {
+    fn locals_note(
+        &self,
+        read: Vec<u8>,
+        limit: u64,
+        cancel: &Cancel,
+        stdout: &[u8],
+        trap: &cpl_driver::Trap,
+    ) -> String {
         let build = crate::dev::Build {
             events: true,
             ..Default::default()
@@ -142,12 +149,23 @@ impl ProgramApi {
             true => 0,
             false => limit.saturating_sub(steps),
         };
-        let ran = p.sliced(read, Box::new(std::io::sink()), SLICE, false, &mut go_on);
-        match (ran.stop, ran.outcome.trap) {
-            (Stop::Ended, Some(_)) => cpl_driver::trace::locals_note(&ran.outcome.events),
-            _ => None,
+        // Origin and instance numbers belong to a build. Compare their
+        // resolved sites and diagnostics across the two builds instead.
+        let out = Capped::new(stdout.len());
+        let ran = p.sliced(read, Box::new(out.clone()), SLICE, true, &mut go_on);
+        let (Stop::Ended, Some(t)) = (ran.stop, ran.outcome.trap) else {
+            return String::new();
+        };
+        let (bytes, cut) = out.take();
+        if ran.events_truncated
+            || cut
+            || bytes != stdout
+            || p.site(&t) != self.program.site(trap)
+            || p.said(&t) != self.program.said(trap)
+        {
+            return String::new();
         }
-        .unwrap_or_default()
+        cpl_driver::trace::locals_note(&ran.outcome.events).unwrap_or_default()
     }
 
     /// Runs the program on `input` to its end, a limit or `cancel`.
@@ -187,7 +205,9 @@ impl ProgramApi {
                 // locals from a sealed prefix as the state at the trap.
                 let mut said = self.program.said(&t);
                 if let Some(read) = read {
-                    said += &self.locals_note(read, limit, cancel);
+                    if !truncated {
+                        said += &self.locals_note(read, limit, cancel, &stdout, &t);
+                    }
                 } else if !ran.events_truncated {
                     if let Some(note) = cpl_driver::trace::locals_note(&ran.outcome.events) {
                         said += &note;

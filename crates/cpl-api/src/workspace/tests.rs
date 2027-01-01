@@ -67,12 +67,46 @@ fn a_recording_keeps_the_built_revision_and_distinguishes_shadowed_locals() {
 }
 
 #[test]
+fn events_agree_with_ordinary_execution_on_output_and_trap_sites() {
+    let mut ws = workspace();
+    for (src, expected, trapped) in [
+        ("fn apply(f: Int -> Int, x: Int) -> Int = f(x)\nlet i = apply(x => x + 1, 1)\nprint(i)\nlet xs = [5]\nprint(xs[i])\n", "2\n", true),
+        ("fn values() -> yields Int:\n    let xs = [7]\n    for i in 0..2: yield xs[i]\nfor x in values(): print(x)\n", "7\n", true),
+        ("let xs = [2, 3]\nfor x in xs.map(x => x + 1): print(x)\n", "3\n4\n", false),
+    ] {
+        let file = set(&mut ws, src);
+        let run = |record| {
+            ws.snapshot().prepare_run(&file, Default::default(), record)
+                .unwrap().unwrap().run(&Default::default()).0
+        };
+        let ordinary = run(false);
+        let recorded = run(true);
+        assert_eq!(ordinary.stdout, expected.as_bytes(), "{src}");
+        assert_eq!(ordinary.stdout, recorded.stdout, "{src}");
+        assert_eq!(ordinary.end, recorded.end, "{src}");
+        assert_eq!(ordinary.stderr, recorded.stderr, "{src}");
+        if trapped {
+            assert!(matches!(ordinary.end, crate::RunEnd::Trap { at: Some(_), .. }), "{src}");
+        } else {
+            assert_eq!(ordinary.end, crate::RunEnd::Exit(0));
+        }
+    }
+}
+
+#[test]
 fn a_full_recording_does_not_stop_the_program_or_report_stale_trap_locals() {
     let mut ws = workspace();
     let file = set(
         &mut ws,
         "var n = 0\nwhile n < 10001:\n    n += 1\nprint(n)\nlet a = [1]\nprint(a[5])\n",
     );
+    let ordinary = ws
+        .snapshot()
+        .prepare_run(&file, Default::default(), false)
+        .unwrap()
+        .unwrap()
+        .run(&Default::default())
+        .0;
     let run = ws
         .snapshot()
         .prepare_run(&file, Default::default(), true)
@@ -84,6 +118,8 @@ fn a_full_recording_does_not_stop_the_program_or_report_stale_trap_locals() {
     assert_eq!(recording.events.len(), 10_000);
     assert_eq!(recording.events.last().unwrap().values, ["9999"]);
     assert_eq!(result.stdout, b"10001\n");
+    assert_eq!(ordinary.end, result.end);
+    assert_eq!(ordinary.stderr, result.stderr);
     assert!(!result.truncated);
     assert!(matches!(
         result.end,
