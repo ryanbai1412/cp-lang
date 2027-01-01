@@ -111,7 +111,7 @@ fn ci_runs_the_shards_the_deal_is_for() {
     let want: Vec<String> = (1..=n).map(|i| format!("\"{i}/{n}\"")).collect();
     assert_eq!(format!("[\"{matrix}"), format!("[{}]", want.join(", ")));
     assert!(ci.contains("cargo nextest archive -p cpl-cases-bin --test programs"));
-    assert!(ci.contains("cargo xtask tests --ci cases --archive-file programs.tar.zst"));
+    assert!(ci.contains("python3 scripts/test_map.py --ci cases --archive-file programs.tar.zst"));
     let doc = read(&root, "handbook/process/landing-and-ci.md");
     for said in [
         format!("CPL_NEXT_SHARD=3/{n} "),
