@@ -181,7 +181,7 @@ pub(crate) fn typed_lints(
     db: &Db,
     root: &FileId,
     build: &Build,
-) -> Result<Vec<(Span, &'static cpl_diag::lint::Rule)>, DbError> {
+) -> Result<Vec<(Span, crate::host::LintFact)>, DbError> {
     expression_spans(db, root, build, |d, body, hits| {
         lint::lint_expr(d, body, &mut BTreeMap::new(), hits);
     })

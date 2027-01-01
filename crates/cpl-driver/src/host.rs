@@ -225,13 +225,20 @@ pub fn checked(
     diagnostics
 }
 
+/// Evidence from checking, before matching mutations to written assignments.
+#[derive(Clone, Copy)]
+pub enum LintFact {
+    Finding(&'static cpl_diag::lint::Rule),
+    Mutation,
+}
+
 /// Lint findings that require resolved calls and inferred types.
 pub fn typed_lints(
     db: &Db,
     root: &FileId,
     judge: Option<Judge>,
     checks: Checks,
-) -> Result<Vec<(Span, &'static cpl_diag::lint::Rule)>, DbError> {
+) -> Result<Vec<(Span, crate::host::LintFact)>, DbError> {
     crate::check_only::typed_lints(db, root, &Build::program(judge, checks))
 }
 

@@ -65,6 +65,11 @@ pub const REPEATED_LITERAL: Rule = Rule {
     name: "repeated_literal",
     group: "idiom",
 };
+pub const SAME_PLACE_READ_WRITE: Rule = Rule {
+    code: Code("L0601"),
+    name: "same_place_read_write",
+    group: "correctness",
+};
 pub const CHAIN_WALKED_TWICE: Rule = Rule {
     code: Code("L0602"),
     name: "chain_walked_twice",
@@ -81,6 +86,7 @@ pub const MUT_GENERATOR_REWALKED: Rule = Rule {
     group: "perf",
 };
 pub const BUILT: &[Rule] = &[
+    SAME_PLACE_READ_WRITE,
     CHAIN_WALKED_TWICE,
     MAP_RECOMPUTED,
     MUT_GENERATOR_REWALKED,

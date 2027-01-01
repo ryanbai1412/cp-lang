@@ -1100,8 +1100,8 @@ core-05/store-clone-into-mut-param.cp	36	2	36
 core-05/struct-lent-field-unused-after.cp	35	2	35
 core-05/struct-with-lent-field.cp	31	2	31
 core-05/swap-literal-cells.cp	39	2	39
-core-05/take-into-other-index-guard.cp	41	3	41
-core-05/take-into-other-index-loop.cp	41	3	41
+core-05/take-into-other-index-guard.cp	37	3	37
+core-05/take-into-other-index-loop.cp	37	3	37
 core-05/take-leaves-the-empty-value.cp	67	6	67
 core-05/top-axis-fn-index.cp	68	2	68
 core-05/top-axis-fn-out-of-range.cp	64	2	64

@@ -1,6 +1,7 @@
 //! Lints over checked expressions. Count consumers of a binding, not mentions
 //! of its spelling or the construction of another lazy view.
 use crate::check::{Callee, TArg, TExpr, TStmt, TK};
+use crate::host::LintFact;
 use cpl_items::decls::{self, Role};
 use cpl_items::views::Signatures;
 use cpl_ty::ty::{Ty, VarRef};
@@ -26,12 +27,12 @@ fn repeated<'a>(walks: &Walks<'a>) -> Walks<'a> {
     inner
 }
 
-fn recomputed<'a>(walk: &mut Walk<'a>, hits: &mut Vec<(&'a TExpr, Rule)>) {
+fn recomputed<'a>(walk: &mut Walk<'a>, hits: &mut Vec<(&'a TExpr, LintFact)>) {
     // Branches and loops have independent walk histories but share the
     // same binding. Report the work once at its definition.
     if let Some(view) = walk.view.take() {
         if !hits.iter().any(|(expr, _)| std::ptr::eq(*expr, view)) {
-            hits.push((view, &cpl_diag::lint::MAP_RECOMPUTED));
+            hits.push((view, LintFact::Finding(&cpl_diag::lint::MAP_RECOMPUTED)));
         }
     }
 }
@@ -40,11 +41,18 @@ pub(super) fn lint_expr<'a>(
     d: &dyn Signatures,
     expr: &'a TExpr,
     walks: &mut Walks<'a>,
-    hits: &mut Vec<(&'a TExpr, Rule)>,
+    hits: &mut Vec<(&'a TExpr, LintFact)>,
 ) {
     use cpl_base::ops::CmpOp;
+    if let TK::Call { recv, args, .. } | TK::CallTrait { recv, args, .. } = &expr.kind {
+        for arg in recv.as_deref().into_iter().chain(args) {
+            if let TArg::Mut(place) = arg {
+                hits.push((place, LintFact::Mutation));
+            }
+        }
+    }
     if matches!(&expr.kind, TK::Cmp(CmpOp::Eq | CmpOp::Ne, lhs, _) if lhs.ty == Ty::F64) {
-        hits.push((expr, &cpl_diag::lint::FLOAT_EQUALITY));
+        hits.push((expr, LintFact::Finding(&cpl_diag::lint::FLOAT_EQUALITY)));
     }
     if let TK::Block(stmts, tail) = &expr.kind {
         for stmt in stmts {
@@ -88,7 +96,7 @@ fn lint_stmt<'a>(
     d: &dyn Signatures,
     stmt: &'a TStmt,
     walks: &mut Walks<'a>,
-    hits: &mut Vec<(&'a TExpr, Rule)>,
+    hits: &mut Vec<(&'a TExpr, LintFact)>,
 ) {
     if let TStmt::Let(var, value) = stmt {
         if let Some(rule) = lazy_walk(d, value) {
@@ -151,14 +159,14 @@ fn record_walk<'a>(
     src: &TExpr,
     at: &'a TExpr,
     walks: &mut Walks<'a>,
-    hits: &mut Vec<(&'a TExpr, Rule)>,
+    hits: &mut Vec<(&'a TExpr, LintFact)>,
 ) {
     if let TK::Var(var) = src.kind {
         if let Some(walk) = walks.get_mut(&var) {
             if walk.repeated && walk.view.is_some() {
                 recomputed(walk, hits);
             } else if walk.seen {
-                hits.push((at, walk.rule));
+                hits.push((at, LintFact::Finding(walk.rule)));
             }
             walk.seen = true;
         }
@@ -189,7 +197,7 @@ fn indexed_receiver(d: &dyn Signatures, expr: &TExpr) -> Option<VarRef> {
         .then_some(var)
 }
 
-fn indexed_read<'a>(call: &TExpr, walks: &mut Walks<'a>, hits: &mut Vec<(&'a TExpr, Rule)>) {
+fn indexed_read<'a>(call: &TExpr, walks: &mut Walks<'a>, hits: &mut Vec<(&'a TExpr, LintFact)>) {
     let (TK::Call { recv, args, .. } | TK::CallTrait { recv, args, .. }) = &call.kind else {
         return;
     };

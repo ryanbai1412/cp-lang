@@ -2711,7 +2711,7 @@ walk([1, 2])
 }
 
 #[test]
-fn walk_lint_examples_only_warn_on_the_second_loop() {
+fn mutation_and_walk_lints_match_the_published_examples() {
     macro_rules! example {
         ($rule:literal, $name:literal) => {
             include_str!(concat!(
@@ -2740,11 +2740,20 @@ fn walk_lint_examples_only_warn_on_the_second_loop() {
                     "{src}"
                 );
                 if let Some(d) = lint.first() {
-                    assert!(d.span.start as usize >= src.rfind("for x in").unwrap());
+                    let site = if d.code == cpl_diag::codes::SAME_PLACE_READ_WRITE {
+                        "xs[0]"
+                    } else {
+                        "for x in"
+                    };
+                    assert!(d.span.start as usize >= src.rfind(site).unwrap());
                 }
             }
         };
     }
+    examples!(
+        "same_place_read_write",
+        cpl_diag::codes::SAME_PLACE_READ_WRITE
+    );
     examples!("chain_walked_twice", cpl_diag::codes::CHAIN_WALKED_TWICE);
     examples!(
         "mut_generator_rewalked",
@@ -2787,5 +2796,44 @@ for i in 0..3:
             assert_eq!(warning.code, cpl_diag::codes::MAP_RECOMPUTED);
             assert_eq!(warning.span.start as usize, text.find("xs.map").unwrap());
         }
+    }
+}
+
+#[test]
+fn assignment_lint_respects_disjoint_indices() {
+    for (case, expected) in [
+        (
+            include_str!("../../../../spec/conformance/core-05/take-into-other-index-loop.cp"),
+            0,
+        ),
+        (
+            include_str!("../../../../spec/conformance/core-05/take-into-other-index-guard.cp"),
+            0,
+        ),
+        (
+            include_str!("../../../../spec/conformance/core-05/take-into-other-index-may-alias.cp"),
+            1,
+        ),
+        (
+            include_str!(
+                "../../../../spec/conformance/core-05/exercise-16-same-place-read-write-lint.cp"
+            ),
+            1,
+        ),
+        ("var xs = [[1], [2]]\nxs[0] = xs[1].take()\n", 0),
+        ("var xs = [[1], [2]]\nxs[0] = xs[0].take()\n", 1),
+    ] {
+        let mut ws = workspace();
+        let f = set(&mut ws, case);
+        let snapshot = ws.snapshot();
+        let findings = snapshot.file(&f).unwrap().lint().unwrap();
+        assert_eq!(
+            findings
+                .iter()
+                .filter(|d| d.code == cpl_diag::codes::SAME_PLACE_READ_WRITE)
+                .count(),
+            expected,
+            "{case} {findings:?}"
+        );
     }
 }

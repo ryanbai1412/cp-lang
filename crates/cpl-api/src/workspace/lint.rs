@@ -113,7 +113,12 @@ impl FileApi<'_> {
                 }
                 diagnostics.push(warning);
             };
-            for (span, rule) in findings {
+            let mut mutations = std::collections::BTreeSet::new();
+            for (span, fact) in findings {
+                let host::LintFact::Finding(rule) = fact else {
+                    mutations.insert(span);
+                    continue;
+                };
                 let (message, help) = match rule.code {
                     cpl_diag::codes::CHAIN_WALKED_TWICE => ("this walk repeats the work of a lazy sequence", "collect the sequence once with List(...) and reuse the result"),
                     cpl_diag::codes::MAP_RECOMPUTED => ("each read recomputes this lazy view", "collect the view once with List(...) before reading it repeatedly"),
@@ -123,6 +128,18 @@ impl FileApi<'_> {
                 report(
                     rule,
                     Diagnostic::warning(rule.code, span, message).with_help(help),
+                );
+            }
+            for span in cpl_ide::overlapping_assignments(&tree, names, &mutations) {
+                let rule = &cpl_diag::lint::SAME_PLACE_READ_WRITE;
+                report(
+                    rule,
+                    Diagnostic::warning(
+                        rule.code,
+                        span,
+                        "the right side changes the place being written",
+                    )
+                    .with_help("compute the right side in a let before assigning"),
                 );
             }
             for (span, edit) in cpl_ide::header_tests(&tree, self.text) {
