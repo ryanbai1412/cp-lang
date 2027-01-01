@@ -526,6 +526,37 @@ await page.keyboard.press("Escape");
 await panel.waitFor({ state: "hidden", timeout: 1000 });
 if (!(await editor.evaluate((e) => e === document.activeElement))) fail("Escape in a hover link didn't return focus to the editor");
 console.log("hover: retry, field, related algorithm, type and Back stay inside the card");
+
+// Keyboard entry must work even with the pointer parked outside the editor.
+await page.mouse.move(0, 0);
+await page.keyboard.press("ControlOrMeta+Home");
+for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowDown");
+for (let i = 0; i < 10; i++) await page.keyboard.press("ArrowRight");
+const caret = () => page.evaluate(() => {
+  const s = document.getSelection();
+  const range = document.createRange();
+  range.selectNodeContents(document.querySelector(".cm-content"));
+  range.setEnd(s.anchorNode, s.anchorOffset);
+  return range.toString();
+});
+const original = await caret();
+const inspection = page.locator(".cm-inspection");
+await page.keyboard.press("Shift+F1");
+await page.keyboard.press("Escape");
+await inspection.waitFor({ state: "detached", timeout: 1000 });
+await page.keyboard.press("Shift+F1");
+await inspection.locator(".cm-card-title").filter({ hasText: "fn dijkstra" }).waitFor({ timeout: 5000 });
+await page.keyboard.press("Tab");
+if (!(await inspection.locator("a:focus").count())) fail("Tab didn't reach a type in the card");
+await page.keyboard.press("Enter");
+await inspection.getByRole("button", { name: "← Back" }).waitFor({ timeout: 5000 });
+await page.keyboard.press("Alt+ArrowLeft");
+await inspection.locator(".cm-card-title").filter({ hasText: "fn dijkstra" }).waitFor({ timeout: 1000 });
+await page.keyboard.press("Escape");
+await inspection.waitFor({ state: "detached", timeout: 1000 });
+if (!(await editor.evaluate((el) => el === document.activeElement)) || await caret() !== original)
+  fail("keyboard documentation lost the caret");
+
 const dist = await show("dist[", ".cm-card-head .cm-card-access");
 if (!/unreachable/.test(await dist.textContent())) fail("dist lacks its own explanation");
 if (await dist.locator(".cm-card-foot a").getAttribute("href") !== "/docs/ref/std/graph#pathsdist")

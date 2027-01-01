@@ -250,6 +250,16 @@ type SignatureHelp = {
   activeParameter?: number;
 };
 
+const setInspection = StateEffect.define<Tooltip | null>();
+const inspection = StateField.define<Tooltip | null>({
+  create: () => null,
+  update(tip, tr) {
+    for (const e of tr.effects) if (e.is(setInspection)) return e.value;
+    return tr.docChanged || tr.selection ? null : tip;
+  },
+  provide: (f) => showTooltip.from(f),
+});
+
 const setSignature = StateEffect.define<Tooltip | null>();
 const signatureField = StateField.define<Tooltip | null>({
   create: () => null,
@@ -363,37 +373,110 @@ export function intelligence(
     const def = await ask<Location | Location[]>(view, "textDocument/definition", pos);
     return Array.isArray(def) ? def[0] : def;
   }
+  async function documentation(view: EditorView, pos: number) {
+    const doc = view.state.doc;
+    const [h, def] = await Promise.all([
+      ask<{ range?: Range; card?: Card }>(
+        view,
+        "textDocument/hover",
+        pos,
+      ),
+      definitionAt(view, pos),
+    ]);
+    const std = stdTarget(def);
+    if (!h?.card) return null;
+    const [page, known] = await Promise.all([std && stdPage(std), stdNames()]);
+    if (view.state.doc !== doc) return null;
+    const from = (h.range && fromLsp(view, h.range.start)) ?? pos;
+    const to = (h.range && fromLsp(view, h.range.end)) ?? pos;
+    const card = h.card;
+    // A card never links its own name to itself.
+    const own = card.title.match(/^(?:pub\s+)?(?:fn|struct|enum|trait|type|domain)\s+(?:\w+\.)?(\w+)/)?.[1];
+    return {
+      pos: from,
+      end: to,
+      title: card.title,
+      dom: editorCard(card, page ?? undefined, known, own),
+    };
+  }
   const hover = hoverTooltip(
     async (view, pos) => {
-      if (hoverDismissed || !wanted(view)) return null;
-      const [h, def] = await Promise.all([
-        ask<{ range?: Range; card?: Card }>(
-          view,
-          "textDocument/hover",
-          pos,
-        ),
-        definitionAt(view, pos),
-      ]);
-      const std = stdTarget(def);
-      if (!h?.card) return null;
-      const [page, known] = await Promise.all([std && stdPage(std), stdNames()]);
-      if (hoverDismissed) return null;
-      const from = (h.range && fromLsp(view, h.range.start)) ?? pos;
-      const to = (h.range && fromLsp(view, h.range.end)) ?? pos;
-      const card = h.card;
-      // A card never links its own name to itself.
-      const own = card.title.match(/^(?:pub\s+)?(?:fn|struct|enum|trait|type|domain)\s+(?:\w+\.)?(\w+)/)?.[1];
+      if (hoverDismissed || !wanted(view) || view.state.field(inspection)) return null;
+      const result = await documentation(view, pos);
+      if (!result || hoverDismissed || view.state.field(inspection)) return null;
+      const { dom } = result;
       return {
-        pos: from,
-        end: to,
-        create: () => {
-          const dom = editorCard(card, page ?? undefined, known, own);
-          return { dom, positioned: (space) => fit(dom, space) };
-        },
+        pos: result.pos,
+        end: result.end,
+        create: () => ({ dom, positioned: (space) => fit(dom, space) }),
       };
     },
     { hideOnChange: true },
   );
+
+  // A keyboard lookup belongs to the caret, independent of pointer motion.
+  // Mount before asking so Escape and focus changes cancel even a cold lookup.
+  function inspect(view: EditorView) {
+    dismiss(view);
+    const pos = view.state.selection.main.head;
+    const tip: Tooltip = {
+      pos,
+      create() {
+        const dom = document.createElement("div");
+        dom.className = "cm-inspection";
+        dom.tabIndex = -1;
+        dom.setAttribute("role", "dialog");
+        dom.setAttribute("aria-label", "Documentation");
+        const status = dom.appendChild(document.createElement("div"));
+        status.className = "cm-lsp-doc";
+        status.setAttribute("role", "status");
+        status.textContent = "Loading documentation…";
+        dom.onkeydown = (e) => {
+          // The tooltip sits at the end of the document, outside the editor's tab order.
+          if (e.key === "Tab" && e.target === dom && !e.shiftKey) {
+            const first = dom.querySelector<HTMLElement>("a, summary, button");
+            if (first) {
+              e.preventDefault();
+              first.focus();
+            }
+            return;
+          }
+          if (e.key !== "Escape") return;
+          e.preventDefault();
+          view.focus();
+          dismiss(view);
+        };
+        dom.addEventListener("focusout", () => queueMicrotask(() => {
+          if (dom.isConnected && !dom.contains(dom.ownerDocument.activeElement))
+            view.dispatch({ effects: setInspection.of(null) });
+        }));
+        return {
+          dom,
+          mount() {
+            queueMicrotask(async () => {
+              if (!dom.isConnected) return;
+              dom.focus({ preventScroll: true });
+              const result = await documentation(view, pos);
+              if (!dom.isConnected) return;
+              if (!result) {
+                status.textContent = "No documentation here. Esc to return to code.";
+                return;
+              }
+              dom.replaceChildren(result.dom);
+              dom.setAttribute("aria-label", result.title);
+              view.requestMeasure();
+            });
+          },
+          positioned(space) {
+            const card = dom.querySelector<HTMLElement>(".cm-hover-card");
+            if (card) fit(card, space);
+          },
+        };
+      },
+    };
+    view.dispatch({ effects: setInspection.of(tip) });
+    return true;
+  }
 
   let reopened = false;
   const note = (from: number, label: string): CompletionResult => ({
@@ -665,8 +748,8 @@ export function intelligence(
   function dismiss(view: EditorView) {
     hoverDismissed = true;
     view.plugin(signature)?.cancel();
-    const open = hasHoverTooltips(view.state) || view.state.field(signatureField, false);
-    if (open) view.dispatch({ effects: [closeHoverTooltips, setSignature.of(null)] });
+    const open = hasHoverTooltips(view.state) || view.state.field(signatureField, false) || view.state.field(inspection);
+    if (open) view.dispatch({ effects: [closeHoverTooltips, setSignature.of(null), setInspection.of(null)] });
     return closeCompletion(view) || !!open;
   }
 
@@ -700,6 +783,8 @@ export function intelligence(
     tooltips({ parent: document.body }),
     server,
     hover,
+    inspection,
+    keymap.of([{ key: "Shift-F1", run: inspect }]),
     hoverKeys,
     Prec.highest(keymap.of([{ key: "Escape", run: dismiss }])),
     links,

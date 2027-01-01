@@ -76,7 +76,7 @@ shape (a table, a code block, a one-line strip) before it is read.
 │ COST · EMPTY · TRAPS                                                         │  one strip, icons + math
 │ RELATED                                                                      │  chips: name (when to use it)
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ FOOT (sticky)   Docs ↗    Source ↗    Pin (Ctrl+K Ctrl+I)                    │
+│ FOOT (sticky)   Docs ↗    Source ↗    Pin (Shift+F1)                    │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -386,7 +386,7 @@ program:
 |---|---|
 | Rest the pointer 300 ms on a name | card opens; moving within the name or into the card keeps it |
 | Move away | closes after 200 ms unless the pointer enters the card |
-| Ctrl+K Ctrl+I (VS Code's key) | opens the card for the name at the caret; focus moves into it |
+| Shift+F1 | opens the card for the name at the caret; focus moves into it |
 | Arrow keys / Tab inside the card | scroll, move between links; Esc returns to the editor |
 | Esc inside a call | dismiss signature help, hover and suggestions without moving the caret; pending replies cannot reopen them |
 | Edit or move the caret | dismiss an unpinned hover, even during the opening delay; wait for fresh pointer movement before showing another |
@@ -466,7 +466,7 @@ So the largest part of building this hover is writing those facts for std, under
 | H10 | A call's card shows solved generics and arguments in force | golden (example 1) |
 | H11 | Every public std function has parameter lines, a multi-line example and a `see:` | doc lint (site/R26 extended), gaps listed and only shrinking |
 | H12 | Hover and diagnostic on one name are one card | browser test (example 12) |
-| H13 | Keyboard: Ctrl+K Ctrl+I opens, Esc closes, links reachable by Tab | editor-parity browser test |
+| H13 | Keyboard: Shift+F1 opens, Esc closes, links reachable by Tab | editor-parity browser test |
 | H15 | In a card, every name that has a reference entry is a link to it (types, std names, members, traits, related items, error codes) | sweep: hover every std name; each code token that resolves to an entry is inside a link |
 | H14 | Hover answers within the latency budget and never flickers on half-typed code | `editor.hover-latency`; browser test typing through a call |
 

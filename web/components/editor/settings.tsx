@@ -130,6 +130,9 @@ export function EditorSettings() {
                     <label className="flex flex-1 items-center justify-between gap-2 text-sm">
                       <span>
                         {labels[k]}
+                        {k === 'keymap' && (
+                          <small className="block text-muted-foreground">Shift+F1 for documentation at the caret · Esc to return</small>
+                        )}
                         {k === 'parameterHints' && (
                           <small className="block text-muted-foreground">Ctrl+Shift+Space to show on demand</small>
                         )}
