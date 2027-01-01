@@ -139,5 +139,3 @@ export function ran(r: RunResult): Ran {
   const stderr = [r.stderr.replace(/\n$/, ''), ...notes].filter(Boolean).join('\n');
   return { stdout: r.stdout, stderr, ok: r.status === 'exit' && !r.exitCode && !r.truncated && !r.stdoutLossy, diagnostics: [] };
 }
-
-export const cpl = { run: async (source: string, stdin = '') => ran(await run(source, stdin)) };

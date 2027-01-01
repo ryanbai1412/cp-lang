@@ -196,18 +196,44 @@ assert.equal(await status.filter({ hasText: /^error\[/ }).getByRole('link').firs
 await button('Copy C++').click();
 assert.equal(await status.filter({ hasText: /^Not built/ }).getByRole('link').first().getAttribute('href'), href);
 
+await page.goto(base + '/docs/guides/tour');
+const example = page.locator('.live-code').filter({ has: button('Run') }).first();
+await example.getByRole('button', { name: 'Edit', exact: true }).click();
+await replace(example.locator('.cm-content'), 'let bad =');
+await example.getByRole('button', { name: 'Run', exact: true }).click();
+assert.equal(await example.getByRole('status').getByRole('link').first().getAttribute('href'), href);
+await replace(example.locator('.cm-content'), 'print("error[E0311]")');
+await example.getByRole('status').waitFor({ state: 'hidden' });
+await page.keyboard.press('ControlOrMeta+Enter');
+await example.getByRole('status').filter({ hasText: 'error[E0311]' }).waitFor();
+assert.equal(await example.getByRole('status').getByRole('link').count(), 0);
+
+const rejected = page.getByText(/Wrong answer on test|Compile error|Runtime error on test/);
 for (const id of ['halving-game', 'leaderboard', 'late-bus', 'scoreboard', 'echo-prefix']) {
   await page.goto(`${base}/learn/practice/${id}`);
   await page.evaluate((k) => localStorage.removeItem(k), `cp-solved:${id}`);
   await page.reload();
   const submit = page.getByRole('button', { name: 'Submit' });
   await submit.click();
-  await page.getByText(/Wrong answer on test|Compile or runtime error/).waitFor({ timeout: 30000 });
+  await rejected.waitFor({ timeout: 30000 });
+  if (id === 'halving-game') {
+    const solution = page.locator('.cm-content').first();
+    await replace(solution, 'let bad =');
+    await submit.click();
+    const failure = page.getByRole('alert').filter({ hasText: 'Compile error' });
+    assert.equal(await failure.getByRole('link').first().getAttribute('href'), href);
+    assert.equal(await page.getByText('All tests pass').count(), 0);
+    if (process.env.LEARN_SHOTS) await page.screenshot({ path: `${process.env.LEARN_SHOTS}/compile.png` });
+    await replace(solution, 'let n: Int = read()\nprint(1 / (n - n))');
+    await submit.click();
+    await page.getByText('Runtime error on test 1').waitFor();
+    assert.equal(await status.getByRole('link', { name: /Explain R0203/ }).getAttribute('href'), '/errors/R0203');
+  }
   assert.equal(await page.evaluate((id) => localStorage.getItem(`cp-solved:${id}`), id), null);
   await page.locator('.cm-content').first().click();
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.insertText(readFileSync(new URL(`../content/practice/${id}/ref.cp`, import.meta.url), 'utf8'));
-  await page.getByText(/Wrong answer on test|Compile or runtime error/).waitFor({ state: 'hidden' });
+  await rejected.waitFor({ state: 'hidden' });
   await submit.click();
   await page.getByText('All tests pass').waitFor({ timeout: 30000 });
   await page.getByText('Accepted', { exact: true }).waitFor();
@@ -273,7 +299,7 @@ await page.getByRole('button', { name: 'Submit' }).click();
 await page.getByRole('alert').filter({ hasText: /load the compiler/ }).waitFor();
 await page.unroute('**/*.wasm');
 await page.getByRole('button', { name: 'Submit' }).click();
-await page.getByText(/Wrong answer on test|Compile or runtime error/).waitFor();
+await rejected.waitFor();
 await page.goto(`${base}/learn/start/`);
 for (const [name, id, alias, destination] of [
   ['Java', 'java', 'addAll', 'list#listextend'],

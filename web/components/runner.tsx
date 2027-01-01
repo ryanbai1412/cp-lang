@@ -23,7 +23,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Textarea } from '@/components/ui/textarea';
 import type { Generator } from '@/lib/stress';
-import { MAX_CASES, parseCases, type Difference, type Sample } from '@/lib/cases';
+import { MAX_CASES, parseCases, type CaseResult, type Difference, type Sample } from '@/lib/cases';
 import { RUN_MS, run as runProgram, build as buildCpp, severity, type BuildResult, type LspDiagnostic } from '@/lib/cpl';
 import { tools } from '@/lib/tools';
 import { cn } from '@/lib/utils';
@@ -55,11 +55,7 @@ export interface RunnerProps {
   build?: boolean;
 }
 
-type Result =
-  | { kind: 'idle' }
-  | { kind: 'running' }
-  | { kind: 'output'; stdout: string; stderr: string; ok: boolean; diagnostics: LspDiagnostic[] }
-  | { kind: 'error'; message: string };
+type Result = { kind: 'idle' } | { kind: 'running' } | CaseResult;
 
 type Built =
   | { kind: 'idle' }
@@ -170,7 +166,7 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
     selectionRef={selection} reportRef={report} reportContext={{
       sample: samples.cases[samples.active],
       status: result.kind === 'running' ? 'Running' : samples.current.status,
-      output: result.kind === 'output' ? result.stdout + result.stderr : result.kind === 'error' ? result.message : undefined,
+      output: reportOutput(result),
     }}
     className={cases ? 'h-full' : 'border-b'} checkOnLoad={checkOnLoad} prefix={setup} formatRef={format} />;
 
@@ -307,10 +303,17 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
   );
 }
 
-function Output({ result, diff }: { result: Result; diff?: Difference | null }) {
+export function reportOutput(result: Result) {
+  if (result.kind === 'error') return result.message;
+  if (result.kind !== 'output') return;
+  if (result.diagnostics.length) return formatDiagnostics(result.diagnostics);
+  return [result.stdout, result.stderr].filter(Boolean).join('\n');
+}
+
+export function Output({ result, diff, empty }: { result: Result; diff?: Difference | null; empty?: string }) {
   const box = 'min-h-16 max-h-64 overflow-auto rounded-md bg-muted p-3 font-mono text-xs whitespace-pre-wrap break-all';
   if (result.kind === 'idle') return <pre className={cn(box, 'text-muted-foreground')}>Press Run (Ctrl+Enter).</pre>;
-  if (result.kind === 'running') return <pre className={cn(box, 'text-muted-foreground')}>Loading the compiler and running…</pre>;
+  if (result.kind === 'running') return <pre className={cn(box, 'text-muted-foreground')} role="status">Loading the compiler and running…</pre>;
   if (result.kind === 'error') return <pre className={cn(box, 'text-destructive')} role="status">{result.message}</pre>;
   const errors = result.diagnostics.length ? formatDiagnostics(result.diagnostics) : result.stderr;
   return (
@@ -319,7 +322,7 @@ function Output({ result, diff }: { result: Result; diff?: Difference | null }) 
         {result.stdout.slice(0, diff.offset)}
         <mark className="bg-destructive/15 font-semibold text-destructive">{diff.actual ?? '∅'}</mark>
         {result.stdout.slice(diff.offset + (diff.actual?.length ?? 0))}
-      </> : result.stdout}
+      </> : result.stdout || (!errors && empty)}
       {errors && <span className={result.ok ? 'text-muted-foreground' : 'text-destructive'}>
         {result.stdout && '\n'}{result.ok ? errors : <DiagnosticText text={errors} />}
       </span>}

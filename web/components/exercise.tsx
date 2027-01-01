@@ -8,6 +8,7 @@ import { recordSolved, useProgress } from "@/lib/progress";
 import { CodeEditor } from "@/components/editor/code-editor";
 import { SettingsButton } from "@/components/editor/settings";
 import { formatDiagnostics } from "@/components/runner";
+import { DiagnosticText } from "@/components/diagnostic-text";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useCaseRunner } from "@/components/use-case-runner";
@@ -100,7 +101,7 @@ function CodeTask({
   const [source, setSource] = useDraft(starter, 'judge');
   const { execute, stop, running } = useCaseRunner(source, tests);
   const busy = running !== null;
-  const [failure, setFailure] = useState('');
+  const [failure, setFailure] = useState<ReactNode>();
   const [verdicts, setVerdicts] = useState<Verdict[] | null>(null);
   const edit = (text: string) => {
     stop();
@@ -123,17 +124,26 @@ function CodeTask({
           setFailure(result.message);
           return;
         }
+        if (result.diagnostics.length) {
+          setFailure(<>
+            <p className="font-medium">Compile error</p>
+            <pre tabIndex={0} className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words font-mono text-xs">
+              <DiagnosticText text={formatDiagnostics(result.diagnostics)} />
+            </pre>
+          </>);
+          return;
+        }
         rows.push({
           test: i + 1,
           ok: verdict('exact-lines', tests[i], source, record).status === 'Pass',
           got: result.stdout,
           expected: tests[i].expected,
           input: record.input,
-          error: result.ok ? undefined : formatDiagnostics(result.diagnostics) || result.stderr || 'Run failed',
+          error: result.ok ? undefined : result.stderr || 'Run failed',
         });
       },
       complete() {
-        setVerdicts(rows);
+        if (rows.length) setVerdicts(rows);
         if (rows.length && rows.length === tests.length && rows.every((row) => row.ok)) onSolved();
       },
     });
@@ -162,8 +172,8 @@ function CodeTask({
           {tests.length} tests · Ctrl+Enter
         </span>
       </div>
-      {failure && <p className="border-t p-3 text-sm text-destructive" role="alert">{failure}</p>}
-      {verdicts && <Verdicts verdicts={verdicts} total={tests.length} />}
+      {failure ? <div className="border-t p-3 text-sm text-destructive" role="alert">{failure}</div>
+        : verdicts && <Verdicts verdicts={verdicts} total={tests.length} />}
     </div>
   );
 }
@@ -181,7 +191,7 @@ function Verdicts({ verdicts, total }: { verdicts: Verdict[]; total: number }) {
         )}
         {first
           ? first.error
-            ? "Compile or runtime error"
+            ? `Runtime error on test ${first.test}`
             : `Wrong answer on test ${first.test}`
           : "All tests pass"}{" "}
         · {passed}/{total}
@@ -192,7 +202,7 @@ function Verdicts({ verdicts, total }: { verdicts: Verdict[]; total: number }) {
           <Labeled label="Expected" text={first.expected} />
           <Labeled
             label={first.error ? "Error" : "Got"}
-            text={first.error ?? first.got}
+            text={first.error ? <DiagnosticText text={first.error} /> : first.got}
           />
         </div>
       )}
@@ -200,9 +210,9 @@ function Verdicts({ verdicts, total }: { verdicts: Verdict[]; total: number }) {
   );
 }
 
-function Labeled({ label, text }: { label: string; text: string }) {
+function Labeled({ label, text }: { label: string; text: ReactNode }) {
   return (
-    <div>
+    <div className="min-w-0">
       <p className="mb-1 text-xs text-muted-foreground">{label}</p>
       <pre tabIndex={0} className="max-h-48 overflow-auto rounded-md bg-muted p-2 font-mono text-xs whitespace-pre-wrap">
         {text}

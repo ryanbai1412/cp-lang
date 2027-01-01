@@ -5,10 +5,10 @@ import { type ReactNode, useRef, useState } from "react";
 import { ReportButton } from "@/components/editor/report-dialog";
 import { CodeEditor } from "@/components/editor/code-editor";
 import { SettingsButton } from "@/components/editor/settings";
-import { encodeShare, formatDiagnostics } from "@/components/runner";
+import { encodeShare, Output, reportOutput } from "@/components/runner";
+import { useCaseRunner } from "@/components/use-case-runner";
 import { Button } from "@/components/ui/button";
-import { cpl } from "@/lib/cpl";
-import { cn } from "@/lib/utils";
+import type { CaseResult } from "@/lib/cases";
 
 // A guide's highlighted block plus Run (when the gate ran it with its input) and a playground link.
 // The compiler loads on the first Run, so a page of these fetches no WASM until then.
@@ -26,31 +26,24 @@ export function LiveCode({
 }) {
   const [source, setSource] = useState(original);
   const [editing, setEditing] = useState(false);
-  const [out, setOut] = useState<
-    { text: string; ok: boolean } | "running" | null
-  >(null);
+  const [out, setOut] = useState<CaseResult>();
+  const { execute, running, stop } = useCaseRunner(source, [{ input: stdin }]);
   const report = useRef<(() => void) | null>(null);
-  const run = async () => {
-    setOut("running");
-    try {
-      const r = await cpl.run(source, stdin);
-      const errors = r.diagnostics.length
-        ? formatDiagnostics(r.diagnostics)
-        : r.stderr;
-      setOut({
-        text: r.stdout + (errors ? (r.stdout ? "\n" : "") + errors : ""),
-        ok: r.ok,
-      });
-    } catch (e) {
-      setOut({ text: (e as Error).message, ok: false });
-    }
+  const run = () => execute({
+    begin: () => setOut(undefined),
+    finished: (_, record) => setOut(record.result),
+  });
+  const edit = (text: string) => {
+    stop();
+    setOut(undefined);
+    setSource(text);
   };
   return (
     <div className="live-code my-4 [&>figure]:my-0">
       {editing ? (
         <div className="not-prose rounded-md border">
-          <CodeEditor value={source} onChange={setSource} onRun={run} reportRef={report}
-            reportContext={{ sample: { input: stdin }, output: out && out !== "running" ? out.text : undefined }} />
+          <CodeEditor value={source} onChange={edit} onRun={run} reportRef={report}
+            reportContext={{ sample: { input: stdin }, output: out && reportOutput(out) }} />
         </div>
       ) : (
         children
@@ -62,9 +55,9 @@ export function LiveCode({
             variant="outline"
             className="h-7"
             onClick={run}
-            disabled={out === "running"}
+            disabled={running !== null}
           >
-            {out === "running" ? (
+            {running !== null ? (
               <Loader2 className="animate-spin" />
             ) : (
               <Play />
@@ -104,18 +97,10 @@ export function LiveCode({
           </span>
         )}
       </div>
-      {out && (
-        <pre tabIndex={0}
-          role="status"
-          className={cn(
-            "not-prose mt-1.5 max-h-64 overflow-auto rounded-md bg-muted p-3 font-mono text-xs whitespace-pre-wrap",
-            out !== "running" && !out.ok && "text-destructive",
-          )}
-        >
-          {out === "running"
-            ? "Loading the compiler and running…"
-            : out.text || "(no output)"}
-        </pre>
+      {(running !== null || out) && (
+        <div className="not-prose mt-1.5">
+          <Output result={out ?? { kind: "running" }} empty="(no output)" />
+        </div>
       )}
     </div>
   );
