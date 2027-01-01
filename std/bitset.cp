@@ -212,6 +212,16 @@ pub struct Bitset<D>:
     /// example: `domain D = 0..10; Bitset<D>.of([D(1), D(3), D(8)]).count == 3`
     @get pub fn count(self) -> Int = self.len
 
+    /// The number of positions in both sets, as `(self & other).len` in one pass.
+    ///
+    /// cost: \(O(K / 64)\) time and \(O(1)\) extra space
+    /// traps: never
+    /// example: `domain D = 0..10; Bitset<D>.of([D(1), D(3)]).count_intersection(Bitset<D>.of([D(3), D(4)])) == 1`
+    pub fn count_intersection(self, other: Bitset<D>) -> Int:
+        var total = 0
+        for i in 0..w.len: total += popcount(w[i] & other.w[i])
+        total
+
     /// Whether the set has no members.
     ///
     /// cost: \(O(1)\) when `len` is, else \(O(K / 64)\) at worst, stopping at the first nonzero word

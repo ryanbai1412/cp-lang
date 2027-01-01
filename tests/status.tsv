@@ -17196,6 +17196,11 @@ std-graph/bridges-single-edge.cp	run	canonical	pass
 std-graph/bridges-single-edge.cp	run	cpp	pass	
 std-graph/bridges-single-edge.cp	run	engine	pass	
 std-graph/bridges-single-edge.cp	run	interp	pass	
+std-graph/clique-complete.cp	check	next	pass
+std-graph/clique-complete.cp	run	canonical	pass
+std-graph/clique-complete.cp	run	cpp	pass
+std-graph/clique-complete.cp	run	engine	pass
+std-graph/clique-complete.cp	run	interp	pass
 std-graph/clique.cp	check	next	pass	
 std-graph/clique.cp	run	canonical	pass	
 std-graph/clique.cp	run	cpp	pass	

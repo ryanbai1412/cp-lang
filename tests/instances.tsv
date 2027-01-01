@@ -3044,7 +3044,7 @@ std-bitset/bit-trie.cp	83	5	83
 std-bitset/bitor-bitand-bitxor-empty.cp	56	3	56
 std-bitset/bitxor-self-is-empty.cp	53	2	53
 std-bitset/count-storage.cp	74	2	74
-std-bitset/counts.cp	109	9	109
+std-bitset/counts.cp	107	9	107
 std-bitset/dyn-basic.cp	90	8	90
 std-bitset/dyn-nav.cp	79	6	79
 std-bitset/dyn-ops.cp	89	3	89
@@ -3264,7 +3264,8 @@ std-graph/boruvka-mst.cp	117	6	117
 std-graph/bounds-met-by-shape-glob-import.cp	150	7	150
 std-graph/bridges-parallel-edges.cp	142	7	142
 std-graph/bridges-single-edge.cp	138	7	138
-std-graph/clique.cp	291	10	291
+std-graph/clique-complete.cp	127	4	127
+std-graph/clique.cp	271	9	271
 std-graph/closure-graph-vertex-from-seeds.cp	56	2	56
 std-graph/closures-fixed-costs-and-until-match-dijkstra.cp	484	22	484
 std-graph/complement-of-complete-empty.cp	74	3	74
@@ -3346,8 +3347,8 @@ std-graph/reweighted-runs-std-next-impl.cp	86	3	86
 std-graph/scc-singletons.cp	91	5	91
 std-graph/scc-times.cp	140	8	140
 std-graph/scc-topo-over-domain.cp	129	6	129
-std-graph/small.cp	280	9	280
-std-graph/smallest-topo-cycle-none.cp	70	3	70
+std-graph/small.cp	273	8	273
+std-graph/smallest-topo-cycle-none.cp	68	3	68
 std-graph/spanning-forest-two-components.cp	107	5	107
 std-graph/spanning-tree-disconnected-traps.cp	149	10	149
 std-graph/target-and-next-answer-every-graph-form.cp	104	8	104
@@ -3747,7 +3748,7 @@ std-models/graph-misc.cp	290	12	290
 std-models/graph-paths.cp	471	17	471
 std-models/graph-structure.cp	562	23	562
 std-models/graph-trees.cp	292	13	292
-std-models/graph-undirected.cp	269	11	269
+std-models/graph-undirected.cp	266	10	266
 std-models/grid.cp	223	7	223
 std-models/hash.cp	190	5	190
 std-models/heaps.cp	277	16	277

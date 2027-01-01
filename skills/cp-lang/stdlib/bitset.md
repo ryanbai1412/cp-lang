@@ -28,6 +28,7 @@ One bit per position of `D`, in `ceil(K / 64)` words.
 - `fn any(self, pred: D -> Bool) -> Bool` — \(O(K / 64 + \mathit{visited})\) words scanned and calls of `pred`; True when some position in this set satisfies `pred`.; traps: never (beyond what `pred` traps on)
 - `@get fn len(self) -> Int` — \(O(1)\) after single-bit updates, \(O(K / 64)\) after a word-parallel op; The number of positions in the set.
 - `@get fn count(self) -> Int` — as `len`; The same number as `len`, under the name C++ gives it.
+- `fn count_intersection(self, other: Bitset<D>) -> Int` — \(O(K / 64)\) time and \(O(1)\) extra space; The number of positions in both sets, as `(self & other).len` in one pass.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\) when `len` is, else \(O(K / 64)\) at worst, stopping at the first nonzero word; Whether the set has no members.
 - `fn first(self) -> ?D` — \(O(K / 64)\); The smallest position in the set, or `None`.
 - `fn find(self, pred: D -> Bool) -> ?D` — \(O(K / 64 + \mathit{visited})\); The smallest position in the set satisfying `pred`, or `None`, as `seq.find`.; traps: never (beyond what `pred` traps on)

@@ -233,6 +233,7 @@ std/bitset.cp: Bitset.clear(mut self)
 std/bitset.cp: Bitset.complement(self) -> Bitset<D>
 std/bitset.cp: Bitset.count(self) -> Int
 std/bitset.cp: Bitset.count_below(self, i: D) -> Int
+std/bitset.cp: Bitset.count_intersection(self, other: Bitset<D>) -> Int
 std/bitset.cp: Bitset.count_range(self, r: Range<D>) -> Int
 std/bitset.cp: Bitset.each_rev(self) -> yields lends D
 std/bitset.cp: Bitset.empty() -> Bitset<D>

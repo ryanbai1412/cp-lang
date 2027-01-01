@@ -205,6 +205,22 @@ fn write_only_cells_keep_effects_and_observable_siblings() {
 }
 
 #[test]
+fn clique_pivot_scores_need_no_temporary_bitsets() {
+    let bin = build("spec/conformance/std-graph/clique-complete.cp");
+    for n in [64usize, 129, 256] {
+        let expected = format!("{} {n}", n - 2);
+        let (allocated, copied) = work(&bin, &format!("{n}\n"), &expected);
+        assert_eq!(copied, 0, "n={n}");
+        // One adjacency row and four sets per level (union, candidates,
+        // child P and child X). The vertex lists grow by doubling, so
+        // allow for their full capacity just past a power of two.
+        let row_bytes = n.div_ceil(64) * 8;
+        let budget = (5 * n + 2) * row_bytes + 64 * n + 64 * n.next_power_of_two();
+        assert!(allocated <= budget, "n={n}: allocated {allocated}");
+    }
+}
+
+#[test]
 fn bit_counts_only_allocate_the_three_bitsets() {
     let bin = build("spec/conformance/std-bitset/count-storage.cp");
     for n in [0usize, 1, 63, 64, 65, 256, 512, 1024] {

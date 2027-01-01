@@ -3372,8 +3372,8 @@ pub fn triangles<V: Ord>(g: Next<V>) -> yields (V, V, V):
 fn clique_rec<V: Ord>(
     adj: [V]Bitset<V>,
     mut r: List<V>,
-    p: Bitset<V>,
-    x: Bitset<V>,
+    var p: Bitset<V>,
+    var x: Bitset<V>,
     mut best: List<V>,
 ):
     if p.is_empty and x.is_empty:
@@ -3384,17 +3384,19 @@ fn clique_rec<V: Ord>(
     if r.len + p.count < best.len: return
     let px = p.bitor(x)
     var pivot = px.first()!
+    var best_score = -1
     for u in px.each():
-        if p.bitand(adj[u]).count > p.bitand(adj[pivot]).count: pivot = u
-    var pp = p.bitand(adj[pivot].complement())
-    var xx = x.bitand(Bitset<V>.full())
-    var rest = p.bitand(Bitset<V>.full())
-    for v in pp.each():
+        let score = p.count_intersection(adj[u])
+        if score > best_score:
+            pivot = u
+            best_score = score
+    let candidates = p - adj[pivot]
+    for v in candidates.each():
         r.push(v)
-        clique_rec(adj, mut r, rest.bitand(adj[v]), xx.bitand(adj[v]), mut best)
+        clique_rec(adj, mut r, p.bitand(adj[v]), x.bitand(adj[v]), mut best)
         r.pop()
-        rest.remove(v)
-        xx.add(v)
+        p.remove(v)
+        x.add(v)
 
 /// A maximum clique of the undirected graph given as bitset rows (Bron-Kerbosch with
 /// pivoting); `n` up to about 64 in contests.

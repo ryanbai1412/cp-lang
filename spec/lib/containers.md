@@ -265,6 +265,8 @@ struct Bitset<D>                                // O(K / 64) words, 1 bit/pos
     fn each(self) -> yields D                   // O(K / 64 + |self|)
     fn find(self, pred: D -> Bool) -> ?D        // O(K / 64 + visited)
 
+    fn count_intersection(self, other: Bitset<D>) -> Int  // O(K / 64), O(1) extra space
+
     fn subset_sums(weights: List<Int>) -> Bitset<D>  // static: Bitset<D>.subset_sums(ws)
     // O(K * sqrt(sum) / 64); binary-carry knapsack over 0..D.count
 ```
