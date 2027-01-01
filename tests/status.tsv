@@ -5043,6 +5043,11 @@ core-05/read-relend-of-mut-lend-blocks-writes.cp	check	next	pass	E0602: `p` is w
 core-05/read-through-a-lend-copies-no-node.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 core-05/read-through-a-user-get-beside-at.cp	check	next	wrong-reject	check: program:15:1: E0305: `Pool` is not indexed: it has no `Indexed` impl
 core-05/read-through-a-user-get-is-its-result.cp	check	next	wrong-error	wanted E0606 on line 8, got: check: program:8:7: E0305: `Sparse<Int>` is not indexed: it has no `Indexed` impl
+core-05/recipe-lends-row.cp	check	next	pass	
+core-05/recipe-lends-row.cp	run	canonical	pass	
+core-05/recipe-lends-row.cp	run	cpp	pass	
+core-05/recipe-lends-row.cp	run	engine	pass	
+core-05/recipe-lends-row.cp	run	interp	pass	
 core-05/return-built-list-moves-out.cp	check	next	pass	
 core-05/return-built-list-moves-out.cp	run	canonical	pass	
 core-05/return-built-list-moves-out.cp	run	cpp	pass	

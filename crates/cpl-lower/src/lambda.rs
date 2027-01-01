@@ -90,7 +90,10 @@ impl Lw<'_> {
             n_captures: caps.len(),
             body: stmts,
             ret: info.ret.clone(),
-            region: info.yields.clone().map(|t| (Hands::Owned, t)),
+            // A recipe runs its consumer synchronously inside each yield. The
+            // producer still holds the bindings, including any storage in a key,
+            // for that whole turn (R05.9.2).
+            region: info.yields.clone().map(|t| (Hands::Lent, t)),
             written: self.user(body.span),
             maker: Some(self.scope.maker.clone()),
             shown: "lambda".into(),

@@ -68,7 +68,7 @@ tier = "F"
 budget_s = 15
 reqs = []
 cmd = "cargo test -p cpl-cases-bin --test storage_cost"
-files = ["crates/cpl-cases-bin/tests/storage_cost.rs", "bench/zero-cost/computed_index/abstract.cp", "bench/dp/per_bit_sos.cp"]
+files = ["crates/cpl-cases-bin/tests/storage_cost.rs", "bench/zero-cost/computed_index/abstract.cp", "bench/dp/per_bit_sos.cp", "spec/conformance/core-05/recipe-lends-row.cp"]
 reach = ["std/**", "crates/cpl-lower/src/**", "crates/cpl-ir/src/**", "crates/cpl-own/src/**", "crates/cpl-link/src/**", "crates/cpl-opt/src/**", "crates/cpl-cpp/src/**", "crates/cpl-driver/src/**", "crates/cpl-cases-bin/src/bin/cpl-dev/**"]
 
 [[suite]]

@@ -943,6 +943,7 @@ core-05/push-after-row-lend-ends.cp	43	3	43
 core-05/rb1-q02-view-dies-before-write.cp	48	1	48
 core-05/read-only-call-reads-a-global-a-closure-writes.cp	129	3	129
 core-05/read-relend-of-mut-lend-blocks-writes.cp	37	3	37
+core-05/recipe-lends-row.cp	60	2	60
 core-05/return-built-list-moves-out.cp	36	2	36
 core-05/return-through-recursive-generator.cp	31	1	31
 core-05/sequential-lends.cp	63	2	63

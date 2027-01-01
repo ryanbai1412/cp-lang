@@ -53,7 +53,11 @@ pub(crate) fn lent_vars(b: &[Stmt<CTy>], lent: &dyn Fn(usize) -> bool) -> Vec<us
                 Stmt::Region {
                     target, var, body, ..
                 } => {
-                    if matches!(target, Target::Inst(i) if lent(*i)) {
+                    // A walk through a recipe has not yet been expanded into
+                    // its instances. Every recipe closure lends for one turn.
+                    if matches!(target, Target::Value(_))
+                        || matches!(target, Target::Inst(i) if lent(*i))
+                    {
                         out.push(*var);
                     }
                     todo.push(body);

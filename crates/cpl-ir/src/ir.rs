@@ -254,7 +254,9 @@ pub enum Target<T: IrStage> {
     },
     /// Instance IR: the instance to call.
     Inst(usize),
-    /// Generic IR: the closure a generator value holds (R07.6.2); its set picks the instance.
+    /// The closure a generator value holds (R07.6.2). Each member of its set
+    /// hands out items as `Hands::Lent`, known before canonicalization picks
+    /// an instance and needed when ownership places the consumer's drops.
     Value(Box<Expr<T>>),
 }
 #[derive(Clone, Debug, PartialEq)]

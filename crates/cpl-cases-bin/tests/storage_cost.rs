@@ -37,7 +37,7 @@ struct Report {{
 
 fn build(case: &str) -> PathBuf {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../bench")
+        .join("../..")
         .join(case);
     let output = Command::new(env!("CARGO_BIN_EXE_cpl-dev"))
         .arg(path)
@@ -68,7 +68,7 @@ fn work(bin: &Path, input: &str, expected: &str) -> (usize, usize) {
 
 #[test]
 fn computed_keys_never_copy_the_row() {
-    let bin = build("zero-cost/computed_index/abstract.cp");
+    let bin = build("bench/zero-cost/computed_index/abstract.cp");
     for n in [256, 512, 1024] {
         let (allocated, copied) = work(&bin, &format!("{n}\n"), &n.to_string());
         eprintln!("n={n}: {allocated} bytes allocated, {copied} copied");
@@ -82,7 +82,7 @@ fn computed_keys_never_copy_the_row() {
 
 #[test]
 fn superset_sos_storage_grows_with_the_table() {
-    let bin = build("dp/per_bit_sos.cp");
+    let bin = build("bench/dp/per_bit_sos.cp");
     for k in [8, 9, 10] {
         let (allocated, copied) = work(&bin, &format!("1\n1 {k}\n0\n0\n"), "0");
         eprintln!("k={k}: {allocated} bytes allocated, {copied} copied");
@@ -91,5 +91,17 @@ fn superset_sos_storage_grows_with_the_table() {
         let table = (k + 1) * (1 << k) * 8;
         assert_eq!(copied, 0);
         assert!(allocated <= table + 4096, "allocated {allocated} bytes");
+    }
+}
+
+#[test]
+fn rewalking_a_generator_borrows_each_row_for_one_turn() {
+    let bin = build("spec/conformance/core-05/recipe-lends-row.cp");
+    for n in [256, 512, 1024] {
+        let expected = (n * n + 1).to_string();
+        let (allocated, copied) = work(&bin, &format!("{n}\n"), &expected);
+        assert_eq!(copied, 0, "n={n}");
+        // One growing list, including the capacities it outgrew, plus decimal I/O.
+        assert!(allocated <= 2 * n * 8 + 64, "n={n}: allocated {allocated}");
     }
 }

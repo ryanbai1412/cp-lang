@@ -450,9 +450,9 @@ impl Fc<'_> {
             Stmt::Yield(e) => {
                 let n = self.size(&e.ty);
                 let s = self.temp(n);
-                self.expr(e, s);
-                let lay = self.lay(&e.ty);
                 let owned = !matches!(self.f.region, Some((Hands::Lent, _)));
+                self.expr_into(e, s, owned);
+                let lay = self.lay(&e.ty);
                 self.ops.push(Op::Yield { s, lay, owned });
             }
             Stmt::Drop(p) => {
@@ -551,17 +551,7 @@ fn calls(e: &Expr<CTy>) -> bool {
 
 impl Fc<'_> {
     fn assign(&mut self, p: &Place, e: &Expr<CTy>) {
-        // A lent local holds its source's value (`Func::lent`): a copy into it is one more
-        // reader, not one more holder.
-        if let (Place::Local(l), EK::Copy(q)) = (p, &e.kind) {
-            if self.f.is_lent(*l) {
-                let read = Expr {
-                    kind: EK::Lent(q.clone()),
-                    ..e.clone()
-                };
-                return self.assign(p, &read);
-            }
-        }
+        let owned = !matches!(p, Place::Local(l) if self.f.is_lent(*l));
         let ty = self.place_ty(p);
         let n = self.size(&ty);
         // The value goes straight into a local when the op writing it reads everything it
@@ -579,10 +569,10 @@ impl Fc<'_> {
                     | EK::Call(..)
             );
             if direct {
-                self.expr(e, d);
+                self.expr_into(e, d, owned);
             } else {
                 let s = self.temp(n);
-                self.expr(e, s);
+                self.expr_into(e, s, owned);
                 if n > 0 {
                     self.ops.push(Op::Move { d, s, n });
                 }
@@ -714,6 +704,24 @@ impl Fc<'_> {
         }
     }
     fn expr(&mut self, e: &Expr<CTy>, d: Reg) {
+        self.expr_into(e, d, true);
+    }
+    fn read_place(&mut self, p: &Place, ty: &CTy, d: Reg, n: u32) {
+        if let Some(s) = self.direct(p) {
+            if n > 0 && s != d {
+                self.ops.push(Op::Move { d, s, n });
+            }
+        } else if let Some(a) = self.global(p) {
+            self.ops.push(Op::GetG { d, a, n });
+        } else {
+            let p = self.place(p);
+            let lay = self.lay(ty);
+            self.ops.push(Op::Load { d, p, lay });
+        }
+    }
+    /// A lent local or yield reads its source's handles for the duration of
+    /// the borrow. This includes the fields of a tuple built at the yield.
+    fn expr_into(&mut self, e: &Expr<CTy>, d: Reg, owned: bool) {
         match &e.kind {
             EK::WalkBuild { gen, .. } => match *gen {},
             EK::Kept(gen, ..) => match *gen {},
@@ -729,22 +737,11 @@ impl Fc<'_> {
                 self.ops.push(Op::Text { d, t });
             }
             EK::Copy(p) | EK::Move(p) | EK::Lent(p) => {
-                let (n, lay) = (self.size(&e.ty), self.lay(&e.ty));
-                match self.direct(p) {
-                    Some(s) => {
-                        if n > 0 && s != d {
-                            self.ops.push(Op::Move { d, s, n });
-                        }
-                    }
-                    None => match self.global(p) {
-                        Some(a) => self.ops.push(Op::GetG { d, a, n }),
-                        None => {
-                            let p = self.place(p);
-                            self.ops.push(Op::Load { d, p, lay });
-                        }
-                    },
+                let n = self.size(&e.ty);
+                self.read_place(p, &e.ty, d, n);
+                if owned {
+                    self.transfer(e, d, n);
                 }
-                self.transfer(e, d, n);
             }
             EK::AddrOf(Place::Local(l)) => self.ops.push(Op::Addr { d, s: self.off[*l] }),
             EK::AddrOf(Place::Global(g)) => self.ops.push(Op::Imm {
@@ -763,14 +760,14 @@ impl Fc<'_> {
                         self.fail("a struct value with more fields than its type");
                         return;
                     };
-                    self.expr(x, d + at);
+                    self.expr_into(x, d + at, owned);
                 }
             }
             EK::MakeUnion(i, x) => {
                 self.ops.push(Op::Imm { d, v: *i as u64 });
-                self.expr(x, d + 1);
+                self.expr_into(x, d + 1, owned);
             }
-            EK::Inject(x) | EK::Widen(x) => self.expr(x, d),
+            EK::Inject(x) | EK::Widen(x) => self.expr_into(x, d, owned),
             EK::DomLen(_) | EK::DomLo(_) | EK::DomHeld(_) | EK::DomCounted(_) => {
                 self.fail("a domain value the link step did not resolve")
             }
