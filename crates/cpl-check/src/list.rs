@@ -13,20 +13,27 @@ pub(super) struct Filling {
     push: String,
 }
 
+fn room(n: usize, span: Span) -> TExpr {
+    TExpr {
+        kind: TK::Int(n as i64),
+        ty: Ty::Int,
+        span,
+    }
+}
+
 impl Infer<'_> {
-    /// A new empty list in local `name`, the `@literal("[]")` trait's first fn with room for
-    /// `room`, of the type `want` names when it has that trait and else a `List` of the element
-    /// type it gives (R01.8.8). A literal's local is `$list`, which says its length is the
-    /// pushes that follow.
     /// The `@role(list)` struct, or the diagnostic that none fills it.
     pub(super) fn list_made(&mut self, span: Span) -> Result<StructId, Cause> {
         let list = self.role_structs.role_struct(Role::List);
         list.ok_or_else(|| self.fail(span, Msg::internal("no struct is filling `@role(list)`")))
     }
+    /// Construct the expected literal type or a list of its element type (R01.8.8).
+    /// Only a literal (`$list`) promises exactly `room` pushes. Other builders
+    /// can pass a capacity hint computed at run time.
     fn new_list(
         &mut self,
         name: &str,
-        room: usize,
+        room: TExpr,
         want: Option<&Ty>,
         span: Span,
     ) -> Result<(Filling, TStmt), Cause> {
@@ -90,11 +97,7 @@ impl Infer<'_> {
             self_ty: Box::new(lty.clone()),
             targs: Box::new([]),
             sets: Box::default(),
-            args: vec![TArg::Value(TExpr {
-                kind: TK::Int(room as i64),
-                ty: Ty::Int,
-                span,
-            })],
+            args: vec![TArg::Value(room)],
         };
         let init = TStmt::Let(
             tmp,
@@ -155,7 +158,7 @@ impl Infer<'_> {
         let cells = self.cells_wanted(xs, want);
         let want = cells.as_ref().or(want);
         self.b.env.scopes.push(HashMap::new());
-        let e = match self.new_list("$list", xs.len(), want, span) {
+        let e = match self.new_list("$list", room(xs.len(), span), want, span) {
             Ok((l, init)) => {
                 let mut stmts = vec![init];
                 for x in xs {
@@ -172,7 +175,7 @@ impl Infer<'_> {
 
     /// A list of the checked `vs`, as a literal of them is.
     pub(super) fn list_of(&mut self, vs: Vec<TExpr>, span: Span) -> TExpr {
-        match self.new_list("$list", vs.len(), None, span) {
+        match self.new_list("$list", room(vs.len(), span), None, span) {
             Ok((l, init)) => {
                 let mut stmts = vec![init];
                 for v in vs {
@@ -246,7 +249,7 @@ impl Infer<'_> {
             return self.unread(span);
         };
         self.b.env.scopes.push(HashMap::new());
-        let e = match self.new_list("$comp", 0, want, span) {
+        let e = match self.new_list("$comp", room(0, span), want, span) {
             Ok((l, init)) => {
                 let mut stmts = vec![init];
                 self.comp_clauses(&l, &body, &clauses, span, &mut stmts);
@@ -264,12 +267,13 @@ impl Infer<'_> {
         &mut self,
         pats: &[next::Pattern],
         walk: TExpr,
+        room: TExpr,
         body: &next::ArmBody,
         want: Option<&Ty>,
         span: Span,
     ) -> TExpr {
         self.b.env.scopes.push(HashMap::new());
-        let e = match self.new_list("$fill", 0, want, span) {
+        let e = match self.new_list("$fill", room, want, span) {
             Ok((l, init)) => {
                 let mut stmts = vec![init];
                 let each = |cx: &mut Self, out: &mut Vec<TStmt>| {

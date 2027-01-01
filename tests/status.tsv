@@ -3826,6 +3826,11 @@ core-04/subset-walk-empty-domain.cp	run	canonical	pass
 core-04/subset-walk-empty-domain.cp	run	cpp	pass	
 core-04/subset-walk-empty-domain.cp	run	engine	pass	
 core-04/subset-walk-empty-domain.cp	run	interp	pass	
+core-04/table-fill-count.cp	check	next	pass	
+core-04/table-fill-count.cp	run	canonical	pass	
+core-04/table-fill-count.cp	run	cpp	pass	
+core-04/table-fill-count.cp	run	engine	pass	
+core-04/table-fill-count.cp	run	interp	pass	
 core-04/table-one-cell-parameter.cp	check	next	pass	
 core-04/table-one-cell-parameter.cp	run	canonical	pass	
 core-04/table-one-cell-parameter.cp	run	cpp	pass	

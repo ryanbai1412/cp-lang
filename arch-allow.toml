@@ -31,7 +31,7 @@
 "crates/cpl-check/src/lib.rs" = 1700
 "crates/cpl-check/src/member.rs" = 1400
 "crates/cpl-check/src/pattern.rs" = 1100
-"crates/cpl-check/src/range.rs" = 1050
+"crates/cpl-check/src/range.rs" = 900
 "crates/cpl-check/src/stmt.rs" = 1750
 "crates/cpl-check/src/unify.rs" = 1350
 "crates/cpl-driver/src/lib.rs" = 900
@@ -76,7 +76,6 @@
 "crates/cpl-check/src/pattern.rs::refute" = 120
 "crates/cpl-check/src/pattern.rs::useful" = 90
 "crates/cpl-check/src/range.rs::open_ends" = 100
-"crates/cpl-check/src/range.rs::table" = 100
 "crates/cpl-check/src/recipe.rs::recipe" = 130
 "crates/cpl-check/src/stmt.rs::entries" = 90
 "crates/cpl-check/src/stmt.rs::let_else" = 90
@@ -202,7 +201,7 @@
 "crates/cpl-check/src/memo.rs" = 4
 "crates/cpl-check/src/oblige.rs" = 5
 "crates/cpl-check/src/pattern.rs" = 19
-"crates/cpl-check/src/range.rs" = 23
+"crates/cpl-check/src/range.rs" = 15
 "crates/cpl-check/src/recipe.rs" = 1
 "crates/cpl-check/src/stmt.rs" = 27
 "crates/cpl-check/src/synth.rs" = 3

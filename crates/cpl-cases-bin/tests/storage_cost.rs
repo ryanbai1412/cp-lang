@@ -81,6 +81,24 @@ fn computed_keys_never_copy_the_row() {
 }
 
 #[test]
+fn table_fills_allocate_once_per_buffer() {
+    let bin = build("spec/conformance/core-04/table-fill-count.cp");
+    for n in [0, 17, 33, 65] {
+        let input = format!("{n} 42\n");
+        let expected = format!("{n} {} 42", n * n);
+        let (allocated, copied) = work(&bin, &input, &expected);
+        eprintln!("n={n}: {allocated} bytes allocated, {copied} copied");
+        assert_eq!(copied, 0, "n={n}");
+        // One row and one square table, plus decimal I/O. A dimension
+        // just above a power of two exposes geometric buffer growth.
+        assert!(
+            allocated <= (n + n * n) * 8 + 128,
+            "n={n}: allocated {allocated}"
+        );
+    }
+}
+
+#[test]
 fn superset_sos_storage_grows_with_the_table() {
     let bin = build("bench/dp/per_bit_sos.cp");
     for k in [8, 9, 10] {
