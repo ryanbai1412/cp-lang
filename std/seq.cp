@@ -207,8 +207,8 @@ pub fn map<S: Seq<T>, T, U>(self: S, var f: T -> U) -> lends Mapped<S, T, U> = M
 )
 pub fn rfind<S: Seq<T>, T>(self: S, p: T -> Bool) -> lends(self) ?S.Hit:
     var last: ?S.Hit = None
-    for (x, h) in self.hits():
-        if p(x): last = Some(h)
+    for pair in self.hits():
+        if p(pair._0): last = Some(pair._1)
     last
 
 /// The least element by `by`, the first on ties (`ties: Ties.Last` for the last); `None` when empty.
@@ -372,8 +372,8 @@ pub fn max<S: Seq<T>, T, K: Ord>(
     holes: "seen, m",
 )
 pub fn find<S: Seq<T>, T>(self: S, p: T -> Bool) -> lends(self) ?S.Hit:
-    for (x, h) in self.hits():
-        if p(x): return Some(h)
+    for pair in self.hits():
+        if p(pair._0): return Some(pair._1)
     None
 
 /// Sorts `self` in place by the comparator `cmp`, a strict weak order; `by:` and `cmp:`

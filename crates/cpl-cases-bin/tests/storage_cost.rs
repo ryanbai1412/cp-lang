@@ -53,9 +53,9 @@ fn rebased_searches_copy_at_most_the_rows_they_visit() {
     for n in [32, 64, 128] {
         let expected = format!("1 1 {}", n * (n - 1) / 2);
         let (_, copied) = work(&bin, &format!("{n}\n"), &expected);
-        // Each search currently copies each row into the hit and its
-        // destructured fields. Copying the entire matrix per hit is cubic.
-        assert!(copied <= 2 * 3 * 8 * n * n, "n={n}: copied {copied}");
+        // The producer stages one row per hit. A miss must not also
+        // unpack the row and entry or snapshot the entire matrix.
+        assert!(copied <= 2 * 8 * n * n, "n={n}: copied {copied}");
     }
 }
 
