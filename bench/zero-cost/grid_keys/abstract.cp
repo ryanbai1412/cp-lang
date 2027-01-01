@@ -7,5 +7,5 @@ let a: [Row, Col]Value = read()
 var s = 0
 for _ in 0..20:
     for p in a.keys:
-        s += (p.0.label + 1) * a[p].label % (p.1.label + 7)
+        s += (Int(p.0) + 1) * Int(a[p]) % (Int(p.1) + 7)
 print(s)

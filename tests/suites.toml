@@ -62,6 +62,16 @@ files = ["crates/cpl-api/src/workspace/tests.rs"]
 reach = ["crates/cpl-cpp/src/**"]
 
 [[suite]]
+id = "cases.storage-cost"
+component = "cases"
+tier = "F"
+budget_s = 15
+reqs = []
+cmd = "cargo test -p cpl-cases-bin --test storage_cost"
+files = ["crates/cpl-cases-bin/tests/storage_cost.rs", "bench/zero-cost/computed_index/abstract.cp", "bench/dp/per_bit_sos.cp"]
+reach = ["std/**", "crates/cpl-lower/src/**", "crates/cpl-ir/src/**", "crates/cpl-own/src/**", "crates/cpl-link/src/**", "crates/cpl-opt/src/**", "crates/cpl-cpp/src/**", "crates/cpl-driver/src/**", "crates/cpl-cases-bin/src/bin/cpl-dev/**"]
+
+[[suite]]
 id = "cases.cursor"
 component = "cases"
 tier = "F"
@@ -376,6 +386,15 @@ budget_s = 900
 reqs = []
 cmd = "cargo xtask front"
 files = ["xtask/src/front.rs", "crates/cpl-cases/src/run/front.rs"]
+
+[[suite]]
+id = "bench.zero-cost"
+component = "cases"
+tier = "N"
+budget_s = 900
+reqs = []
+cmd = "python3 bench/zero_cost.py --cpl-dev target/release/cpl-dev --reps 5 --baseline bench/zero_cost.json"
+files = ["bench/zero_cost.py", "bench/zero_cost.json", "bench/test_zero_cost.py", "bench/zero-cost/**", "bench/dp/per_bit_sos.py", "bench/dp/per_bit_sos_matched.cpp"]
 
 [[suite]]
 id = "bench.sizes"

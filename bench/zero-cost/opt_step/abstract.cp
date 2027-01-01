@@ -16,5 +16,5 @@ for b in 0..200:
     for move in moves:
         if let next = step(at, move):
             if next != box: at = next
-    total += at.0.idx + at.1.idx
+    total += at.0.ord + at.1.ord
 print(total)

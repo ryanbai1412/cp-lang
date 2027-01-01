@@ -4,8 +4,8 @@ let n: 1..=50 = read()
 let m: 1..=50 = read()
 domain Row = 1..=n
 domain Col = 1..=m
-let raisins: [Row, Col]1..=1000 = read()
-let pre = prefix(raisins)
+let raisins: [Row, Col]Int = read()
+let pre = Prefix<Row, Col, Int>(raisins)
 
 var pay: List<0..=4e9> = [0 for _ in 0..n * n * m * m]
 fn at(r1: Row, r2: Row, c1: Col, c2: Col) -> Int = ((r1.ord * n + r2.ord) * m + c1.ord) * m + c2.ord

@@ -105,6 +105,7 @@ fn focused_checks(root: &Path, files: &BTreeSet<String>) -> impl Iterator<Item =
                 id.as_str(),
                 "api.judge"
                     | "cases.cursor"
+                    | "cases.storage-cost"
                     | "cases.editor"
                     | "cases.markers"
                     | "cases.unbuilt"
@@ -716,11 +717,14 @@ mod tests {
         );
         assert_eq!(
             checks("crates/cpl-own/src/check/conflicts/debug.rs"),
-            ["cases.registry-debt"]
+            ["cases.storage-cost", "cases.registry-debt"]
         );
         assert_eq!(checks("tests/debt.toml"), ["cases.registry-debt"]);
         assert_eq!(checks("crates/cpl-ide/src/complete.rs"), ["cases.cursor"]);
-        assert_eq!(checks("std/math.cp"), ["cases.models"]);
+        assert_eq!(
+            checks("std/math.cp"),
+            ["cases.storage-cost", "cases.models"]
+        );
         assert_eq!(checks("tests/editor/complete/types.cp"), ["cases.cursor"]);
         assert_eq!(checks("spec/conformance/core-06/a.cp"), ["cases.editor"]);
         assert_eq!(
@@ -732,7 +736,14 @@ mod tests {
             checks("crates/cpl-cases-bin/tests/check/scenarios/s01-unclosed-push.cp"),
             ["cases.markers"]
         );
-        assert_eq!(checks("crates/cpl-cpp/src/lib.rs"), ["api.judge"]);
+        assert_eq!(
+            checks("crates/cpl-cpp/src/lib.rs"),
+            ["api.judge", "cases.storage-cost"]
+        );
+        assert_eq!(
+            checks("crates/cpl-opt/src/borrow.rs"),
+            ["cases.storage-cost"]
+        );
     }
 
     #[test]

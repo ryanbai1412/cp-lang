@@ -1,0 +1,95 @@
+//! Deterministic work budgets for generated release C++. Instrument just the
+//! test translation unit, leaving the submission runtime and timed builds alone.
+use cpl_cases::run::{cxx, run_within};
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::time::Duration;
+
+fn instrument(cpp: &str) -> String {
+    // Fail closed when the runtime changes. Count bytes where a buffer is
+    // created and where a whole buffer is cloned, including nested buffers.
+    let allocation = "new T[k]";
+    let clone = "cpl_clone(const cpl_raw<T>& r) {";
+    assert_eq!(cpp.matches(allocation).count(), 2);
+    assert_eq!(cpp.matches(clone).count(), 1);
+    let cpp = cpp
+        .replace(allocation, "new T[(allocated += k * sizeof(T), k)]")
+        .replace(clone, &format!("{clone} copied += r.n * sizeof(T);"));
+    format!(
+        r#"static unsigned long long allocated, copied;
+{cpp}
+struct Report {{
+    ~Report() {{
+        std::fprintf(stderr, "%llu %llu\n", allocated, copied);
+        // A planted clone must register at both sites.
+        allocated = copied = 0;
+        cpl_raw<int64_t> a(17);
+        auto b = cpl_clone(a);
+        if (allocated != 34 * sizeof(int64_t) || copied != 17 * sizeof(int64_t))
+            std::abort();
+        cpl_drop(b);
+        cpl_drop(a);
+    }}
+}} report;
+"#
+    )
+}
+
+fn build(case: &str) -> PathBuf {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../bench")
+        .join(case);
+    let output = Command::new(env!("CARGO_BIN_EXE_cpl-dev"))
+        .arg(path)
+        .args(["--release", "--cpp"])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let cpp = instrument(std::str::from_utf8(&output.stdout).unwrap());
+    cxx::build(
+        cpp.as_bytes(),
+        &["-std=c++17", "-O2", "-pthread", "-x", "c++"],
+    )
+    .expect("g++ builds the instrumented program")
+    .0
+}
+
+fn work(bin: &Path, input: &str, expected: &str) -> (usize, usize) {
+    let out = run_within(Command::new(bin), input.as_bytes(), Duration::from_secs(5));
+    assert_eq!(out.status, Some(0), "{}", out.stderr);
+    assert_eq!(out.stdout.trim(), expected);
+    let (allocated, copied) = out.stderr.trim().split_once(' ').unwrap();
+    (allocated.parse().unwrap(), copied.parse().unwrap())
+}
+
+#[test]
+fn computed_keys_never_copy_the_row() {
+    let bin = build("zero-cost/computed_index/abstract.cp");
+    for n in [256, 512, 1024] {
+        let (allocated, copied) = work(&bin, &format!("{n}\n"), &n.to_string());
+        eprintln!("n={n}: {allocated} bytes allocated, {copied} copied");
+        assert_eq!(copied, 0);
+        assert!(
+            allocated <= n * 8 + 64,
+            "expected at most one row plus decimal I/O, got {allocated} bytes"
+        );
+    }
+}
+
+#[test]
+fn superset_sos_storage_grows_with_the_table() {
+    let bin = build("dp/per_bit_sos.cp");
+    for k in [8, 9, 10] {
+        let (allocated, copied) = work(&bin, &format!("1\n1 {k}\n0\n0\n"), "0");
+        eprintln!("k={k}: {allocated} bytes allocated, {copied} copied");
+        // k rows of counts and one DP row, plus input and list metadata.
+        // Repacking a row into the table must transfer its buffer.
+        let table = (k + 1) * (1 << k) * 8;
+        assert_eq!(copied, 0);
+        assert!(allocated <= table + 4096, "allocated {allocated} bytes");
+    }
+}

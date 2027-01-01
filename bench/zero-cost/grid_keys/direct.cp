@@ -8,5 +8,5 @@ var s = 0
 for _ in 0..20:
     for r in Row:
         for c in Col:
-            s += (r.label + 1) * a[r, c].label % (c.label + 7)
+            s += (Int(r) + 1) * Int(a[r, c]) % (Int(c) + 7)
 print(s)

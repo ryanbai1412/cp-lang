@@ -152,6 +152,12 @@ jobs:
       # bench.sizes: the C++ size ratchet over every v0.3 program (bench/sizes.counts).
       - run: cargo build -q --release -p cpl-cases-bin --bin cpl-dev && python3 bench/sizes.py --cpl-dev target/release/cpl-dev --check -j 4 && python3 -m unittest bench/test_sizes.py
         if: ${{ !cancelled() }}
+      - name: Compare generated judge C++ with contest and abstraction references
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          python3 -m unittest bench/test_zero_cost.py
+          python3 bench/zero_cost.py --cpl-dev target/release/cpl-dev --reps 5 --baseline bench/zero_cost.json | tee -a "$GITHUB_STEP_SUMMARY"
 
   # The tier-N suites and nightly checks that need no matrix (tests/suites.toml, plan/next/checks.toml).
   suites:

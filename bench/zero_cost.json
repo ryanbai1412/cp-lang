@@ -1,0 +1,96 @@
+{
+  "atcoder_dp_e": {
+    "hand": 1.685
+  },
+  "atcoder_dp_h": {
+    "hand": 1.231
+  },
+  "atcoder_dp_n": {
+    "hand": 8.015
+  },
+  "atcoder_dp_o": {
+    "hand": 1.364
+  },
+  "atcoder_dp_p": {
+    "hand": 0.965
+  },
+  "btoi17p3": {
+    "hand": 0.813
+  },
+  "computed_index": {
+    "direct": 1.03,
+    "hand": 1.083
+  },
+  "domains": {
+    "direct": 0.919,
+    "hand": 1.041
+  },
+  "fixed_arrays": {
+    "direct": 3.962,
+    "hand": 3.551
+  },
+  "grid4": {
+    "direct": 0.603,
+    "hand": 1.311
+  },
+  "grid_keys": {
+    "direct": 1.575,
+    "hand": 1.584
+  },
+  "grids": {
+    "direct": 1.123,
+    "hand": 1.738
+  },
+  "ioi11p2": {
+    "hand": 2.194
+  },
+  "iterators": {
+    "direct": 1.047,
+    "hand": 1.107
+  },
+  "list_last": {
+    "direct": 1.011,
+    "hand": 2.48
+  },
+  "modular": {
+    "direct": 1.059,
+    "hand": 1.098
+  },
+  "noi15p1": {
+    "hand": 2.402
+  },
+  "op_values": {
+    "direct": 0.986,
+    "hand": 1.012
+  },
+  "opt_step": {
+    "direct": 1.361,
+    "hand": 1.127
+  },
+  "optionals": {
+    "direct": 0.987,
+    "hand": 1.155
+  },
+  "per_bit_sos": {
+    "hand": 0.949
+  },
+  "prev_cell": {
+    "direct": 2.01,
+    "hand": 1.512
+  },
+  "segtree_prefix": {
+    "direct": 1.172,
+    "hand": 1.191
+  },
+  "slices_views": {
+    "direct": 1.007,
+    "hand": 1.278
+  },
+  "top_two_fold": {
+    "direct": 10.611,
+    "hand": 11.08
+  },
+  "utso15p5": {
+    "hand": 4.587
+  }
+}

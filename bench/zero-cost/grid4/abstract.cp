@@ -5,8 +5,8 @@ let n: 1..=50 = read()
 let m: 1..=50 = read()
 domain Row = 1..=n
 domain Col = 1..=m
-let raisins: [Row, Col]1..=1000 = read()
-let pre = prefix(raisins)
+let raisins: [Row, Col]Int = read()
+let pre = Prefix<Row, Col, Int>(raisins)
 
 var pay: [Row, Row, Col, Col]0..=4e9 = 0
 unchecked:
