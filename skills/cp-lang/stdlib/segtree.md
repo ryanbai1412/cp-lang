@@ -14,7 +14,7 @@ The positions a `SegTree` runs over.
 
 Point update and range fold.
 
-- `fn new<M: FromOp<T>>(op: M, a: ?[D]T = None, fill: ?T = None) -> SegTree<D, T, F>` — \(O(\lvert D \rvert)\); A tree over `D` folding with `op`: built from `a`, filled with `fill`, or holding the identity everywhere when neither is given.; traps: when both `a` and `fill` are given
+- `fn new<M: Folds<T>>(op: M, a: ?[D]T = None, fill: ?T = None) -> SegTree<D, M.Acc, F> where M.Acc: Clone` — \(O(\lvert D \rvert)\); A tree over `D` folding with `op`: built from `a`, filled with `fill`, or holding the identity everywhere when neither is given.; traps: when both `a` and `fill` are given
 - `fn new<M: FromOp<T>, A: Acts<T, F>>(op: M, a: ?[D]T = None, fill: ?T = None; act: A) -> SegTree<D, T, F>` — \(O(\lvert D \rvert)\); A tree folding with `op` that also takes range tags `act:` (`apply`, `apply_all`).; traps: when both `a` and `fill` are given
 - `fn new<A: Acts<T, F>>(; a: ?[D]T = None, fill: ?T = None, act: A) -> SegTree<D, T, F>` — \(O(\lvert D \rvert)\); A tree with no fold op: it applies the tags `act:` to ranges and reads one point at a time.; traps: when both `a` and `fill` are given, or neither is
 - `fn new<M: FromOp<T>>(op: M; over: Range<Int>, fill: ?T = None) -> SegTree<D, T, F>` — \(O(\log(hi - lo))\), making at most \(2 \log_2(hi - lo)\) nodes per call; A tree folding with `op` over the `Int` positions `over: lo..hi`, making nodes on first touch; positions outside the touched ones hold `fill` or the identity.; traps: on any position outside `lo..hi`

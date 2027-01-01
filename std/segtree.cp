@@ -2,7 +2,7 @@
 //!
 //! start: `SegTree`, `MergeSortTree`, `WaveletMatrix`, `SegTree2D`
 //! example: `SegTree(+, [1, 2, 3]).all == 6`
-use std.algebra.{Action, Acts, FromOp, Monoid, RangeApply, RangeFold, add, affine, assign}
+use std.algebra.{Action, Acts, Folds, FromOp, Monoid, RangeApply, RangeFold, add, affine, assign}
 use std.bag.{SortedBag}
 use std.math.{gcd, bit, popcount, bit_ceil, bit_width, ctz}
 use std.range.{Len, ends, first_true}
@@ -66,7 +66,7 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
     /// A tree over `D` folding with `op`: built from `a`, filled with `fill`, or holding the identity
     /// everywhere when neither is given. `op` is a bare operator (`+`, `*`, `^`, `&`, `|`, `min`,
     /// `max`, `gcd`) or a `Monoid(id, op)`.
-    /// For an op with no identity, build over `op.opt()` and `Some` cells; each fold is then `None` when empty.
+    /// For an op with no identity, build over `op.opt()` and `Some` cells. Sums of range values use `Int`.
     /// `act:` adds range tags, and `over: lo..hi` covers a huge `Int` range: each is its own form below.
     ///
     /// cost: \(O(\lvert D \rvert)\)
@@ -76,8 +76,21 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
     /// example: `SegTree(+, [1, 2, 3]).all == 6`
     /// example: `SegTree<0..4, Int>(max, fill: 5).fold(1..3) == 5`
     /// example: `SegTree<0..4, Int>(+).all == 0`
-    pub fn new<M: FromOp<T>>(op: M, a: ?[D]T = None, fill: ?T = None) -> SegTree<D, T, F> =
-        SegTree<D, T, F>.build(Monoid<T>.of(op), a, fill)
+    pub fn new<M: Folds<T>>(
+        op: M,
+        a: ?[D]T = None,
+        fill: ?T = None,
+    ) -> SegTree<D, M.Acc, F> where M.Acc: Clone:
+        let m = op.acc_monoid()
+        let size = bit_ceil(D.count())
+        var t = List.filled(2 * size, m.id)
+        if let init = a:
+            assert fill == None, "pass either `a` or `fill`, not both"
+            for i in 0..D.count(): t[size + i] = op.into_acc(init[D.at(i)].clone())
+        elif let v = fill:
+            for i in 0..D.count(): t[size + i] = op.into_acc(v.clone())
+        for p in (1..size).rev: t[p] = m.op(t[2 * p], t[2 * p + 1])
+        SegTree(m, t, [], [], size, 0, None, None)
 
     /// A tree folding with `op` that also takes range tags `act:` (`apply`, `apply_all`). When the
     /// action commutes (the stock `add`, or `commutes: true`) `apply` skips push-down, which
@@ -270,17 +283,6 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
         let mid = (nl + nr) / 2
         if x < mid: self.pull_path(lc[p], nl, mid, x) else: self.pull_path(rc[p], mid, nr, x)
         self.pull_node(p, lc[p], rc[p], self.width(p, nl, nr))
-
-    fn build(var m: Monoid<T>, a: ?[D]T, fill: ?T) -> SegTree<D, T, F>:
-        let size = bit_ceil(D.count())
-        var t = List.filled(2 * size, m.id)
-        if let init = a:
-            assert fill == None, "pass either `a` or `fill`, not both"
-            for i in 0..D.count(): t[size + i] = init[D.at(i)].clone()
-        elif let v = fill:
-            for i in 0..D.count(): t[size + i] = v.clone()
-        for p in (1..size).rev: t[p] = m.op(t[2 * p], t[2 * p + 1])
-        SegTree(m, t, [], [], size, 0, None, None)
 
     fn build_lazy(
         var m: Monoid<T>,
@@ -614,7 +616,7 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
     /// SegTree<D, Int>.of(+, i => w[i] * 2).all == 12
     /// ```
     pub fn of<M: FromOp<T>>(op: M, f: D -> T) -> SegTree<D, T, F>:
-        var s = SegTree<D, T, F>.build(Monoid<T>.of(op), [D] i => f(i), None)
+        var s = SegTree<D, T, F>.new(Monoid<T>.of(op), [D] i => f(i))
         s.source = f
         s
 

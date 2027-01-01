@@ -2478,7 +2478,11 @@ core-03/spec-block-niche-layout.cp	run	canonical	pass
 core-03/spec-block-niche-layout.cp	run	cpp	pass	
 core-03/spec-block-niche-layout.cp	run	engine	pass	
 core-03/spec-block-niche-layout.cp	run	interp	pass	
-core-03/spec-block-widths.cp	check	next	wrong-reject	check: program:10:10: E0606: `1..=1000000000` does not implement `Add`
+core-03/spec-block-widths.cp	check	next	pass
+core-03/spec-block-widths.cp	run	canonical	pass
+core-03/spec-block-widths.cp	run	cpp	pass
+core-03/spec-block-widths.cp	run	engine	pass
+core-03/spec-block-widths.cp	run	interp	pass
 core-03/store-in-range-fits.cp	check	next	pass	
 core-03/store-in-range-fits.cp	run	canonical	pass	
 core-03/store-in-range-fits.cp	run	cpp	pass	
@@ -19912,13 +19916,18 @@ std-search/ternary_min-3.cp	run	canonical	pass
 std-search/ternary_min-3.cp	run	cpp	pass	
 std-search/ternary_min-3.cp	run	engine	pass	
 std-search/ternary_min-3.cp	run	interp	pass	
+std-segtree/accumulator-follows-operation.cp	check	next	pass
+std-segtree/accumulator-follows-operation.cp	run	canonical	pass
+std-segtree/accumulator-follows-operation.cp	run	cpp	pass
+std-segtree/accumulator-follows-operation.cp	run	engine	pass
+std-segtree/accumulator-follows-operation.cp	run	interp	pass
 std-segtree/assign-add-overwrites-then-adds.cp	check	next	pass	
 std-segtree/assign-add-overwrites-then-adds.cp	run	canonical	pass	
 std-segtree/assign-add-overwrites-then-adds.cp	run	cpp	pass	
 std-segtree/assign-add-overwrites-then-adds.cp	run	engine	pass	
 std-segtree/assign-add-overwrites-then-adds.cp	run	interp	pass	
-std-segtree/closure-folds-optional-monoid-folds-plain.cp	check	next	wrong-reject	check: program:6:11: E0606: `a function` does not implement `FromOp`
-std-segtree/closure-op-picks-index.cp	check	next	wrong-reject	check: program:5:10: E0606: `a function` does not implement `FromOp`
+std-segtree/closure-folds-optional-monoid-folds-plain.cp	check	next	wrong-reject	check: program:6:11: E0606: `a function` does not implement `Folds`
+std-segtree/closure-op-picks-index.cp	check	next	wrong-reject	check: program:5:10: E0606: `a function` does not implement `Folds`
 std-segtree/closure-param-reads-all.cp	check	next	pass	
 std-segtree/closure-param-reads-all.cp	run	canonical	pass	
 std-segtree/closure-param-reads-all.cp	run	cpp	pass	
