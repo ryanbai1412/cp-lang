@@ -7197,7 +7197,11 @@ core-07/generic-mut-int-keyed-array-stays-array.cp	run	canonical	pass
 core-07/generic-mut-int-keyed-array-stays-array.cp	run	cpp	pass	
 core-07/generic-mut-int-keyed-array-stays-array.cp	run	engine	pass	
 core-07/generic-mut-int-keyed-array-stays-array.cp	run	interp	pass	
-core-07/generic-slice-generator-receiver-binds-source.cp	check	next	wrong-reject	check: program:7:46: E0302: expected `Int`, found `Entry<1.hidden, 2.hidden>`
+core-07/generic-slice-generator-receiver-binds-source.cp	check	next	pass
+core-07/generic-slice-generator-receiver-binds-source.cp	run	canonical	pass
+core-07/generic-slice-generator-receiver-binds-source.cp	run	cpp	pass
+core-07/generic-slice-generator-receiver-binds-source.cp	run	engine	pass
+core-07/generic-slice-generator-receiver-binds-source.cp	run	interp	pass
 core-07/get-or-insert.cp	check	next	pass	
 core-07/get-or-insert.cp	run	canonical	pass	
 core-07/get-or-insert.cp	run	cpp	pass	
@@ -7243,7 +7247,11 @@ core-07/heap-by-desc-lambda.cp	run	canonical	pass
 core-07/heap-by-desc-lambda.cp	run	cpp	pass	
 core-07/heap-by-desc-lambda.cp	run	engine	pass	
 core-07/heap-by-desc-lambda.cp	run	interp	pass	
-core-07/held-window-first-last.cp	check	next	wrong-reject	check: program:6:7: E0305: `Gen<Slice<List<Int>>>` is not indexed: it has no `Indexed` impl
+core-07/held-window-first-last.cp	check	next	pass
+core-07/held-window-first-last.cp	run	canonical	pass
+core-07/held-window-first-last.cp	run	cpp	pass
+core-07/held-window-first-last.cp	run	engine	pass
+core-07/held-window-first-last.cp	run	interp	pass
 core-07/impl-bound-gives-element.cp	check	next	pass	
 core-07/impl-bound-gives-element.cp	run	canonical	pass	
 core-07/impl-bound-gives-element.cp	run	cpp	pass	
@@ -7324,7 +7332,11 @@ core-07/iterate.cp	run	canonical	pass
 core-07/iterate.cp	run	cpp	pass	
 core-07/iterate.cp	run	engine	pass	
 core-07/iterate.cp	run	interp	pass	
-core-07/key-found-then-stored-through-a-path.cp	check	next	wrong-reject	check: program:6:38: E0302: a list of 0 elements where `[1..=3]HashMap<Int, Int>` has 3 cells
+core-07/key-found-then-stored-through-a-path.cp	check	next	pass
+core-07/key-found-then-stored-through-a-path.cp	run	canonical	pass
+core-07/key-found-then-stored-through-a-path.cp	run	cpp	pass
+core-07/key-found-then-stored-through-a-path.cp	run	engine	pass
+core-07/key-found-then-stored-through-a-path.cp	run	interp	pass
 core-07/keys-in-keys-out.cp	check	next	pass	
 core-07/keys-in-keys-out.cp	run	canonical	pass	
 core-07/keys-in-keys-out.cp	run	cpp	pass	
@@ -7622,7 +7634,11 @@ core-07/rev-iter-resolves-through-seq.cp	run	canonical	pass
 core-07/rev-iter-resolves-through-seq.cp	run	cpp	pass	
 core-07/rev-iter-resolves-through-seq.cp	run	engine	pass	
 core-07/rev-iter-resolves-through-seq.cp	run	interp	pass	
-core-07/rev-keeps-direction-through-generic-fn.cp	check	next	wrong-reject	check: program:4:43: E0203: `S` has no member `keys`
+core-07/rev-keeps-direction-through-generic-fn.cp	check	next	pass
+core-07/rev-keeps-direction-through-generic-fn.cp	run	canonical	pass
+core-07/rev-keeps-direction-through-generic-fn.cp	run	cpp	pass
+core-07/rev-keeps-direction-through-generic-fn.cp	run	engine	pass
+core-07/rev-keeps-direction-through-generic-fn.cp	run	interp	pass
 core-07/rev-keeps-keys.cp	check	next	pass	
 core-07/rev-keeps-keys.cp	run	canonical	pass	
 core-07/rev-keeps-keys.cp	run	cpp	pass	
@@ -7664,7 +7680,7 @@ core-07/rotate.cp	run	cpp	pass
 core-07/rotate.cp	run	engine	pass	
 core-07/rotate.cp	run	interp	pass	
 core-07/run-constant-index-not-a-key.cp	check	next	pass	E0305: `[0]` reads key 0, which is not proven to be one of the view's keys: write `.nth(0)` for its element 0, or index the source for its key 0
-core-07/run-items-literal-index-not-a-key.cp	check	next	wrong-error	wanted E0305 on line 6, got: check: program:5:15: E0606: `Gen<Slice<List<Int>>>` does not implement `Keyed`
+core-07/run-items-literal-index-not-a-key.cp	check	next	pass	E0305: `[0]` reads key 0, which is not proven to be one of the view's keys: write `.nth(0)` for its element 0, or index the source for its key 0
 core-07/run-literal-index-not-a-key.cp	check	next	pass	E0305: `[0]` reads key 0, which is not proven to be one of the view's keys: write `.nth(0)` for its element 0, or index the source for its key 0
 core-07/run-nth-is-positional.cp	check	next	pass	
 core-07/run-nth-is-positional.cp	run	canonical	pass	
@@ -7965,7 +7981,11 @@ core-07/view-of-a-temporary-used-in-its-statement.cp	run	canonical	pass
 core-07/view-of-a-temporary-used-in-its-statement.cp	run	cpp	pass	
 core-07/view-of-a-temporary-used-in-its-statement.cp	run	engine	pass	
 core-07/view-of-a-temporary-used-in-its-statement.cp	run	interp	pass	
-core-07/view-of-temporary-lives-as-long-as-the-view.cp	check	next	wrong-reject	check: program:5:17: E0606: `Gen<Slice<List<Int>>>` does not implement `Keyed`
+core-07/view-of-temporary-lives-as-long-as-the-view.cp	check	next	pass
+core-07/view-of-temporary-lives-as-long-as-the-view.cp	run	canonical	pass
+core-07/view-of-temporary-lives-as-long-as-the-view.cp	run	cpp	pass
+core-07/view-of-temporary-lives-as-long-as-the-view.cp	run	engine	pass
+core-07/view-of-temporary-lives-as-long-as-the-view.cp	run	interp	pass
 core-07/view-sees-source-mutation-rejected.cp	check	next	pass	E0602: `a` is written here, but `v` borrows it and is used after; use `v` first or write a `.clone()`
 core-07/view-walks.cp	check	next	pass	
 core-07/view-walks.cp	run	canonical	pass	

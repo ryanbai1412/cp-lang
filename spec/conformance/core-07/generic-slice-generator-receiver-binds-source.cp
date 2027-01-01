@@ -4,8 +4,8 @@
 // so each `w` is a `Slice<List<Int>>` with its own `len`; a `Slice<S>` or `Rev<S>`
 // parameter binds the same way.
 fn lens<S: Indexed>(self: Slice<S>) -> Int = self.len
-fn head<S: Indexed>(self: Slice<S>) -> Int = self.first!
-fn total<S: Indexed>(w: Slice<S>) -> Int = w.sum()
+fn head<S: Indexed<Int, Int>>(self: Slice<S>) -> Int = self.first!
+fn total<S: Indexed<Int, Int>>(w: Slice<S>) -> Int = w.sum()
 fn back<S: Indexed>(r: Rev<S>) -> Int = r.len
 let a = [1, 2, 3, 4]
 print([w.lens() for w in a.windows(2)])

@@ -1356,6 +1356,7 @@ core-07/generator-with-helper-closures-stops-early.cp	49	2	49
 core-07/generic-hit-reads-as-element.cp	59	2	59
 core-07/generic-indexed-fills-an-array-parameter.cp	52	3	52
 core-07/generic-mut-int-keyed-array-stays-array.cp	65	4	65
+core-07/generic-slice-generator-receiver-binds-source.cp	71	3	71
 core-07/get-or-insert.cp	74	4	74
 core-07/global-slice-layout.cp	51	2	51
 core-07/grid-of-u64-by-comprehension.cp	64	3	64
@@ -1365,6 +1366,7 @@ core-07/group-lists-keep-walk-order.cp	69	3	69
 core-07/group-returns-map.cp	106	5	106
 core-07/group.cp	69	3	69
 core-07/heap-by-desc-lambda.cp	49	2	49
+core-07/held-window-first-last.cp	99	4	99
 core-07/impl-bound-gives-element.cp	67	3	67
 core-07/in-place-verbs.cp	81	4	81
 core-07/indexed-builtins.cp	48	3	48
@@ -1380,6 +1382,7 @@ core-07/indexed-views.cp	49	3	49
 core-07/items-keep-keys.cp	46	2	46
 core-07/items-of-temporary-evaluates-once.cp	58	2	58
 core-07/iterate.cp	38	1	38
+core-07/key-found-then-stored-through-a-path.cp	100	5	100
 core-07/keys-in-keys-out.cp	62	2	62
 core-07/keys-survive-filter.cp	40	2	40
 core-07/last-bang-is-the-last-element.cp	44	3	44
@@ -1437,6 +1440,7 @@ core-07/rev-drop-last-in-walk-order.cp	75	2	75
 core-07/rev-is-a-nameable-view.cp	95	4	95
 core-07/rev-items-keep-source-keys.cp	47	2	47
 core-07/rev-iter-resolves-through-seq.cp	40	2	40
+core-07/rev-keeps-direction-through-generic-fn.cp	52	2	52
 core-07/rev-keeps-keys.cp	73	3	73
 core-07/rev-pieces-cut-in-walk-order.cp	91	3	91
 core-07/rev-take-in-walk-order.cp	75	2	75
@@ -1500,6 +1504,7 @@ core-07/view-key-outside-keys-traps.cp	62	2	62
 core-07/view-not-in-var.cp	48	2	48
 core-07/view-of-a-temporary-copied-is-owned.cp	67	2	67
 core-07/view-of-a-temporary-used-in-its-statement.cp	66	2	66
+core-07/view-of-temporary-lives-as-long-as-the-view.cp	78	3	78
 core-07/view-walks.cp	59	2	59
 core-07/views-pass-where-a-seq-is-written.cp	78	5	78
 core-07/while-adapters.cp	51	2	51

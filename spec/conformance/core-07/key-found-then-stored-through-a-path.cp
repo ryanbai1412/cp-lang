@@ -3,7 +3,7 @@
 // `if m.contains(k): m[k] op= v` stores into the entry it found, whatever path names the map,
 // and leaves an absent key absent.
 struct B(h: Int, len: Int)
-var maps: [1..=3]HashMap<Int, Int> = []
+var maps: [1..=3]HashMap<Int, Int> = [1..=3] i => HashMap<Int, Int>()
 maps[2][5] = 0
 let b = B(5, 2)
 let c = B(9, 2)
