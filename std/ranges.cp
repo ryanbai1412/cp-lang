@@ -21,16 +21,31 @@ pub struct Range<D: Domain>:
     @get pub fn len(self) -> Int:
         Int(count_of(self))
 
-    /// The number of values, in O(1). A predicate still needs a walk.
+    /// The number of values in the range. Counting with a predicate visits each value.
+    ///
+    /// cost: \(O(1)\)
+    /// empty: `0`
+    /// traps: if the count does not fit in `Int`
+    /// example: `(2..10 by 3).count() == 3`
     pub fn count(self) -> Int = self.len
 
-    /// The least value and its key, in O(1) in either direction.
+    /// The least value, with the value itself as its key, even when walking backwards.
+    ///
+    /// cost: \(O(1)\)
+    /// empty: `None`
+    /// traps: never
+    /// example: `(2..10 by 3).rev.min()!.val == 2`
     pub fn min(self) -> ?Entry<D, D>:
         if by == 0: return None
         let x = D.nth(if by > 0: lo else: hi)
         Some(Entry(key: x, val: x))
 
-    /// The greatest value and its key, in O(1) in either direction.
+    /// The greatest value, with the value itself as its key.
+    ///
+    /// cost: \(O(1)\)
+    /// empty: `None`
+    /// traps: never
+    /// example: `(2..10 by 3).max()!.key == 8`
     pub fn max(self) -> ?Entry<D, D>:
         if by == 0: return None
         let x = D.nth(if by > 0: hi else: lo)
@@ -108,9 +123,14 @@ pub struct Range<D: Domain>:
             if I128(k) < count_of(self): Range(lo, lo + (k - 1) * by, by) else: Range(lo, hi, by)
 
 impl Range<Int>:
-    /// The sum in O(1), pairing opposite ends. The doubled sum fits I128:
-    /// even taking every positive Int gives at most Int.max * (Int.max + 1).
+    /// The sum of the values, computed by pairing opposite ends.
+    ///
+    /// cost: \(O(1)\)
+    /// empty: `0`
+    /// traps: if the sum does not fit in `Int`
+    /// example: `(2..10 by 3).sum() == 15`
     pub fn sum(self) -> Int:
+        // The doubled sum fits I128 even for every positive Int: Int.max * (Int.max + 1).
         Int(count_of(self) * (I128(self.lo) + I128(self.hi)) / I128(2))
 
 /// `lo..hi by step`; empty when `lo` is past `hi` (R04.4.29).
