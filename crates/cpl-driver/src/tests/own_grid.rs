@@ -140,6 +140,18 @@ fn verdict(src: &str) -> String {
     }
 }
 
+#[test]
+fn only_a_lent_yield_can_share_an_opaque_value_between_fields() {
+    let program = "fn pairs<T>(xs: List<T>, f: T -> T) -> yields lends(xs) (T, T):
+    for x in xs:
+        let value = f(x)
+        yield (value, value)
+for pair in pairs([1, 2], x => x + 1): print(pair._0)
+";
+    assert_eq!(verdict(program), "ok");
+    assert_eq!(verdict(&program.replace("lends(xs) ", "")), "E0608");
+}
+
 /// A cell the checker gets wrong today, with the p1.7 step that fixes it.
 fn known(r: &Rule, k: &Kind) -> Option<&'static str> {
     match (k.name, r.heap) {

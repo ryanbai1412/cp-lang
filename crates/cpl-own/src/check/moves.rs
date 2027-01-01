@@ -3,7 +3,7 @@
 use super::{intr_modes, is_compound, modes, moves_whole, named, parts, root, whole, Moved, Var};
 use crate::generic::Bodies;
 use cpl_base::msg::Msg;
-use cpl_ir::ir::{Arg, Expr, Func, Mode, Place, Stmt, EK};
+use cpl_ir::ir::{Arg, Expr, Func, Hands, Mode, Place, Stmt, EK};
 use cpl_ty::ty::Ty;
 use std::collections::BTreeSet;
 
@@ -172,9 +172,10 @@ impl<'a> Moves<'a> {
                 self.dead = true;
             }
             Stmt::Break | Stmt::Continue => self.exit(matches!(s, Stmt::Break)),
-            // A yield lends its item to the loop for one turn (R05.9.2); the frame keeps it.
-            Stmt::Yield(e) => self.expr(e),
-            Stmt::Expr(e) | Stmt::Fact(e) => self.expr(e),
+            // A lent item borrows its fields for one turn, just like a
+            // record passed to a read parameter (R05.9.2).
+            Stmt::Yield(e) if matches!(self.f.region, Some((Hands::Lent, _))) => self.lent(e),
+            Stmt::Yield(e) | Stmt::Expr(e) | Stmt::Fact(e) => self.expr(e),
             Stmt::If(c, a, b) => {
                 self.expr(c);
                 self.branches(&[a, b]);
@@ -450,8 +451,7 @@ impl<'a> Moves<'a> {
             }
         }
     }
-    /// A value built only to lend to a read parameter, like the `Some(a)` an optional one
-    /// takes: what it wraps is lent for the call, not moved (R05.7.2).
+    /// A wrapper built only for a loan lends its contents too (R05.7.2).
     fn lent(&mut self, x: &Expr<Ty>) {
         let wraps = matches!(
             x.kind,
