@@ -1678,6 +1678,7 @@ core-08/impl-shapes-for-a-graph.cp	80	5	80
 core-08/impls-apart-where-a-bound-never-holds-are-two.cp	38	3	38
 core-08/impls-whose-trait-args-never-meet-are-two.cp	35	2	35
 core-08/indexed-bound-types-the-body.cp	55	3	55
+core-08/infer-domain-from-bounds.cp	67	5	67
 core-08/inherent-before-trait.cp	30	1	30
 core-08/inherent-methods.cp	33	2	33
 core-08/lambda-to-type-param-beside-a-seq-stays-a-fn.cp	45	3	45

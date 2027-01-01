@@ -8913,7 +8913,11 @@ core-08/indexed-bound-types-the-body.cp	run	canonical	pass
 core-08/indexed-bound-types-the-body.cp	run	cpp	pass	
 core-08/indexed-bound-types-the-body.cp	run	engine	pass	
 core-08/indexed-bound-types-the-body.cp	run	interp	pass	
-core-08/infer-domain-from-bounds.cp	check	next	unbuilt	decls: program:9:24: slice: a bound that is not a named trait
+core-08/infer-domain-from-bounds.cp	check	next	pass
+core-08/infer-domain-from-bounds.cp	run	canonical	pass
+core-08/infer-domain-from-bounds.cp	run	cpp	pass
+core-08/infer-domain-from-bounds.cp	run	engine	pass
+core-08/infer-domain-from-bounds.cp	run	interp	pass
 core-08/inherent-before-trait.cp	check	next	pass	
 core-08/inherent-before-trait.cp	run	canonical	pass	
 core-08/inherent-before-trait.cp	run	cpp	pass	

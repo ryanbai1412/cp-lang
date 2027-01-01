@@ -1,12 +1,12 @@
 // expect: ok, output "2 1"
-// rule: 08.1.1
+// rule: 08.1.1 08.4.1
 // Generic domain `V` is inferred from row bounds on static methods and from
 // trait-typed parameters over domain-indexed tables without defaulting to Int.
 use std.graph.{Next}
-struct Net<V>:
+struct Net<V: Domain>:
     n: Int
 
-    pub fn build<E, R: (u: V, v: V)>(edges: [E]R) -> Net<V>:
+    pub fn build<E, R: (u: V, v: V, ..)>(edges: [E]R) -> Net<V>:
         Net(edges.len)
 
     pub fn count(self, v: V) -> Int = n + v.ord
