@@ -10,24 +10,24 @@ Import: `use std.ranges.{...}`.
 
 `lo..hi by step` as a value: `n` values from `lo`, `step` apart.
 
-- `@get fn len(self) -> Int`
+- `@get fn len(self) -> Int` — \(O(1)\); The number of values visited, accounting for the step.
 - `fn count(self) -> Int` — \(O(1)\); The number of values in the range.; traps: if the count does not fit in `Int`
 - `fn min(self) -> ?Entry<D, D>` — \(O(1)\); The least value, with the value itself as its key, even when walking backwards.
 - `fn max(self) -> ?Entry<D, D>` — \(O(1)\); The greatest value, with the value itself as its key.
 - `@get fn contiguous(self) -> Bool` — \(O(1)\); Whether the walk is a dense, ascending run of keys.
-- `@get fn start(self) -> Cut<D>` — The cut before its first value, of a range walked forwards by one (R04.3.1).
-- `@get fn end(self) -> Cut<D>` — The cut after its last value, of a range walked forwards by one (R04.3.1).
-- `@get fn is_empty(self) -> Bool` — Whether it holds no position (R04.4.12).
-- `@get fn first(self) -> ?D`
-- `@get fn last(self) -> ?D`
-- `@get fn rev(self) -> Range<D>` — The same values, last first.
-- `fn each(self) -> yields lends D`
-- `fn sort<K: Ord>(self; by: D -> lends K) -> List<D>` — Its values ordered by `by` (ties keep walk order) as a new list: a range has no place to sort in, so `D.sort(by: key)` builds the order of a domain.
-- `fn drop(self, k: Int = 1) -> Range<D>` — Without its first `k` values: a range again (R07.4.11).
-- `fn drop_last(self, k: Int = 1) -> Range<D>` — Without its last `k` values: a range again (R07.4.11).
-- `fn take_last(self, k: Int) -> Range<D>` — Its last `k` values: a range again (R07.4.11).
-- `fn step(self, k: 1..) -> Range<D>` — Every `k`-th value, from the first: a range again, so `(3..m).step(2).sum()` is O(1).
-- `fn take(self, k: Int) -> Range<D>` — Its first `k` values: a range again (R07.4.11).
+- `@get fn start(self) -> Cut<D>` — \(O(1)\); The cut before its first value, of a range walked forwards by one (R04.3.1).
+- `@get fn end(self) -> Cut<D>` — \(O(1)\); The cut after its last value, of a range walked forwards by one (R04.3.1).
+- `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether it holds no position (R04.4.12).
+- `@get fn first(self) -> ?D` — \(O(1)\); The first value in walk order, or `None` for an empty range.
+- `@get fn last(self) -> ?D` — \(O(1)\); The last value reached by the step, or `None` for an empty range.
+- `@get fn rev(self) -> Range<D>` — \(O(1)\); The same values, last first.
+- `fn each(self) -> yields lends D` — \(O(n)\) to yield all \(n\) values; Yield each position in walk order.
+- `fn sort<K: Ord>(self; by: D -> lends K) -> List<D>` — \(O(n \log n)\) comparisons and \(O(n)\) space; Its values ordered by `by` (ties keep walk order) as a new list: a range has no place to sort in, so `D.sort(by: key)` builds the order of a domain.
+- `fn drop(self, k: Int = 1) -> Range<D>` — \(O(1)\); Without its first `k` values: a range again (R07.4.11).
+- `fn drop_last(self, k: Int = 1) -> Range<D>` — \(O(1)\); Without its last `k` values: a range again (R07.4.11).
+- `fn take_last(self, k: Int) -> Range<D>` — \(O(1)\); Its last `k` values: a range again (R07.4.11).
+- `fn step(self, k: 1..) -> Range<D>` — \(O(1)\); Every `k`-th value, from the first: a range again, so `(3..m).step(2).sum()` is O(1).
+- `fn take(self, k: Int) -> Range<D>` — \(O(1)\); Its first `k` values: a range again (R07.4.11).
 
 ## `struct Bounds<K: Ord>(pub lo: ?K, pub hi: ?K, pub hi_in: Bool)`
 
@@ -37,6 +37,8 @@ The bounds a value query reads (decision 812): each end left out is open, so not
 
 ## `trait Endpoint`
 
+An endpoint type determines the range built from a pair of values.
+
 ## `trait Wide`
 
 An end type whose values an `I128` holds: a wide range's (R01.8.4).
@@ -45,15 +47,15 @@ An end type whose values an `I128` holds: a wide range's (R01.8.4).
 
 `lo..hi`, `lo..=hi` and `lo..hi by k` over `I128` or `U64` ends, as written: its end is held wider than its values, so `U64(0)..=U64(-1)` ends one past `U64`'s greatest value, and its `len` traps only when it passes `Int.MAX` (R01.8.4).
 
-- `@get fn len(self) -> Int`
-- `@get fn is_empty(self) -> Bool`
-- `@get fn first(self) -> ?T`
-- `@get fn last(self) -> ?T`
-- `@get fn rev(self) -> lends WideRange<T>` — The same values, last first.
-- `fn each(self) -> yields lends T`
-- `fn first_true(self, ok: T -> Bool) -> ?T` — The least value where `ok`, false then true along the range, holds; `None` when it never does.
+- `@get fn len(self) -> Int` — \(O(1)\); The number of values visited, as an `Int`.
+- `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether the walk visits zero values.
+- `@get fn first(self) -> ?T` — \(O(1)\); The first value in walk order, or `None` for an empty range.
+- `@get fn last(self) -> ?T` — \(O(1)\); The last value in walk order, or `None` for an empty range.
+- `@get fn rev(self) -> lends WideRange<T>` — \(O(1)\); The same values, last first.
+- `fn each(self) -> yields lends T` — \(O(n)\) to yield all \(n\) values; Yield each wide integer in walk order.
+- `fn first_true(self, ok: T -> Bool) -> ?T` — \(O(\log n)\) calls of `ok`; The least value where `ok`, false then true along the range, holds; `None` when it never does.
 
 ## Functions
 
-- `fn range_of<D: Domain>(lo: Int, hi: Int, step: Int, through: Bool = false) -> Range<D>` — `lo..hi by step`; empty when `lo` is past `hi` (R04.4.29).
+- `fn range_of<D: Domain>(lo: Int, hi: Int, step: Int, through: Bool = false) -> Range<D>` — \(O(1)\); `lo..hi by step`; empty when `lo` is past `hi` (R04.4.29).
 - `fn bounds_of<K: Ord>(lo: ?K, hi: ?K, through: Bool) -> lends Bounds<K>` — \(O(1)\); `lo..hi` where a `Bounds<K>` is wanted: the ends as written, `None` for one left out.

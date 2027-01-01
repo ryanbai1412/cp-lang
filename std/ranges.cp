@@ -31,11 +31,17 @@ impl<A: Domain, B: Domain> RowMajor for (A, B):
 /// `lo..hi by step` as a value: `n` values from `lo`, `step` apart. It walks both ways, and its
 /// `len`, `first` and `last` are O(1) (R01.8.4). `D` is the kind of its ends; `lo` and `by`
 /// count in ordinals of `D`, which for `Int` are the integers themselves.
+///
+/// example: `let r = 3..10 by 2; r.first == Some(3) and r.last == Some(9)`
 pub struct Range<D: Domain>:
     lo: Int
     hi: Int
     by: Int
 
+    /// The number of values visited, accounting for the step.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `(3..10 by 2).len == 4`
     @get pub fn len(self) -> Int:
         Int(count_of(self))
 
@@ -76,25 +82,49 @@ pub struct Range<D: Domain>:
     @get pub fn contiguous(self) -> Bool = by == 1 or by == 0 or lo == hi
 
     /// The cut before its first value, of a range walked forwards by one (R04.3.1).
+    ///
+    /// cost: \(O(1)\)
+    /// example: `Int((3..7).start) == 3`
     @get pub fn start(self) -> Cut<D> = Cut(lo)
 
     /// The cut after its last value, of a range walked forwards by one (R04.3.1).
+    ///
+    /// cost: \(O(1)\)
+    /// example: `Int((3..=7).end) == 8`
     @get pub fn end(self) -> Cut<D> = Cut(Int(I128(lo) + count_of(self)))
 
     /// Whether it holds no position (R04.4.12).
+    ///
+    /// cost: \(O(1)\)
+    /// example: `(3..3).is_empty`
     @get pub fn is_empty(self) -> Bool:
         by == 0
 
+    /// The first value in walk order, or `None` for an empty range.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `(3..7).first == Some(3)`
     @get pub fn first(self) -> ?D:
         if by == 0: None else: Some(D.nth(lo))
 
+    /// The last value reached by the step, or `None` for an empty range.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `(3..10 by 4).last == Some(7)`
     @get pub fn last(self) -> ?D:
         if by == 0: None else: Some(D.nth(hi))
 
     /// The same values, last first.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `(2..5).rev.collect() == [4, 3, 2]`
     @get pub fn rev(self) -> Range<D>:
         Range(hi, lo, -by)
 
+    /// Yield each position in walk order.
+    ///
+    /// cost: \(O(n)\) to yield all \(n\) values
+    /// example: `(1..6 by 2).each().collect() == [1, 3, 5]`
     pub fn each(self) -> yields lends D:
         if by != 0:
             var k = lo
@@ -110,6 +140,8 @@ pub struct Range<D: Domain>:
 
     /// Its values ordered by `by` (ties keep walk order) as a new list: a range has no place
     /// to sort in, so `D.sort(by: key)` builds the order of a domain.
+    ///
+    /// cost: \(O(n \log n)\) comparisons and \(O(n)\) space
     /// example: `domain D = 0..3; let a: [D]Int = [5, 1, 3]; D.sort(by: d => a[d]) == [D(1), D(2), D(0)]`
     pub fn sort<K: Ord>(self; by: D -> lends K) -> List<D>:
         var xs = List(self)
@@ -117,18 +149,30 @@ pub struct Range<D: Domain>:
         xs
 
     /// Without its first `k` values: a range again (R07.4.11).
+    ///
+    /// cost: \(O(1)\)
+    /// example: `(2..7).drop(2).first == Some(4)`
     pub fn drop(self, k: Int = 1) -> Range<D>:
         assert k >= 0, "drop: a negative count"
         if I128(k) < count_of(self): Range(lo + k * by, hi, by)
         else: Range(hi + by, hi + by, 0)
 
     /// Without its last `k` values: a range again (R07.4.11).
+    ///
+    /// cost: \(O(1)\)
+    /// example: `(2..7).drop_last().last == Some(5)`
     pub fn drop_last(self, k: Int = 1) -> Range<D> = self.rev.drop(k).rev
 
     /// Its last `k` values: a range again (R07.4.11).
+    ///
+    /// cost: \(O(1)\)
+    /// example: `(2..7).take_last(2).collect() == [5, 6]`
     pub fn take_last(self, k: Int) -> Range<D> = self.rev.take(k).rev
 
     /// Every `k`-th value, from the first: a range again, so `(3..m).step(2).sum()` is O(1).
+    ///
+    /// cost: \(O(1)\)
+    /// example: `(3..10).step(2).sum() == 24`
     pub fn step(self, k: 1..) -> Range<D>:
         assert k >= 1, "step(k) requires k >= 1"
         if by == 0: Range(lo, hi, by)
@@ -139,6 +183,9 @@ pub struct Range<D: Domain>:
         )
 
     /// Its first `k` values: a range again (R07.4.11).
+    ///
+    /// cost: \(O(1)\)
+    /// example: `(3..7).take(2).collect() == [3, 4]`
     pub fn take(self, k: Int) -> Range<D>:
         assert k >= 0, "take: a negative count"
         if k == 0: Range(lo, lo, 0)
@@ -157,6 +204,9 @@ impl Range<Int>:
         Int(count_of(self) * (I128(self.lo) + I128(self.hi)) / I128(2))
 
 /// `lo..hi by step`; empty when `lo` is past `hi` (R04.4.29).
+///
+/// cost: \(O(1)\)
+/// example: `let r: Range<Int> = range_of(3, 9, 2); r.last == Some(7)`
 @role(range_literal)
 pub fn range_of<D: Domain>(lo: Int, hi: Int, step: Int, through: Bool = false) -> Range<D>:
     assert step > 0, "a range's step is positive"
@@ -225,12 +275,18 @@ fn part<D: Domain>(k: Range<D>, i: Int, n: Int) -> Range<D>:
     let s = k.lo + i * k.by
     if n == 0: Range(s, s, 0) else: Range(s, s + (n - 1) * k.by, k.by)
 
+/// An endpoint type determines the range built from a pair of values.
+///
+/// example: `fn ends<T: Endpoint>(r: T.Range) -> ?(T, T) = T.ends_of(r); ends<Int>(3..6) == Some((3, 5))`
 @role(endpoint)
 pub trait Endpoint:
     /// The struct `lo..hi` builds from two ends of this type.
     type Range
     /// The first and last values of `r`, `None` when it holds none, so a generic fn reads a
     /// range of its ends whatever struct that is.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `Int.ends_of(3..3) == None`
     fn ends_of(r: Self.Range) -> ?(Self, Self)
 
 impl<D: Domain> Endpoint for D:
@@ -252,8 +308,18 @@ impl Endpoint for U64:
         else: Some((r.first!, r.last!))
 
 /// An end type whose values an `I128` holds: a wide range's (R01.8.4).
+///
+/// example: `let r = U64(1)..U64(4); r.last == Some(U64(3))`
 pub trait Wide:
+    /// Convert a range endpoint to the integer used for stepping.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `U64(9).wide() == I128(9)`
     fn wide(self) -> I128
+    /// Convert a wide integer back to the endpoint type.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `U64.narrow(I128(9)) == U64(9)`
     fn narrow(x: I128) -> Self
 
 impl Wide for I128:
@@ -275,26 +341,49 @@ pub struct WideRange<T: Wide>:
     through: Bool
     by: Int
 
+    /// The number of values visited, as an `Int`.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `(U64(3)..U64(6)).len == 3`
     @get pub fn len(self) -> Int:
         let (a, b, k) = walk_of(self)
         if k == 0: 0 else: Int((b - a) / I128(k) + I128(1))
 
+    /// Whether the walk visits zero values.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `(I128(2)..I128(2)).is_empty`
     @get pub fn is_empty(self) -> Bool:
         walk_of(self).2 == 0
 
+    /// The first value in walk order, or `None` for an empty range.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `(U64(3)..U64(6)).first == Some(U64(3))`
     @get pub fn first(self) -> ?T:
         let (a, _, k) = walk_of(self)
         if k == 0: None else: Some(T.narrow(a))
 
+    /// The last value in walk order, or `None` for an empty range.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `(I128(3)..I128(6)).last == Some(I128(5))`
     @get pub fn last(self) -> ?T:
         let (_, b, k) = walk_of(self)
         if k == 0: None else: Some(T.narrow(b))
 
     /// The same values, last first.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `(U64(3)..U64(6)).rev.first == Some(U64(5))`
     @get pub fn rev(self) -> lends WideRange<T>:
         let (a, b, k) = walk_of(self)
         if k == 0: self else: WideRange(T.narrow(b), T.narrow(a), true, -k)
 
+    /// Yield each wide integer in walk order.
+    ///
+    /// cost: \(O(n)\) to yield all \(n\) values
+    /// example: `(U64(2)..U64(4)).each().collect() == [U64(2), U64(3)]`
     pub fn each(self) -> yields lends T:
         let (a, b, k) = walk_of(self)
         if k != 0:
@@ -305,8 +394,9 @@ pub struct WideRange<T: Wide>:
             yield T.narrow(b)
 
     /// The least value where `ok`, false then true along the range, holds; `None` when it never
-    /// does. \(O(\log n)\) calls of `ok`.
+    /// does.
     ///
+    /// cost: \(O(\log n)\) calls of `ok`
     /// example: `(U64(1)..=U64(10)).first_true(x => x >= U64(3)) == Some(U64(3))`
     pub fn first_true(self, ok: T -> Bool) -> ?T:
         var (lo, hi) = (0, self.len)
@@ -385,6 +475,9 @@ impl<D: Domain> Contains<D> for Range<D>:
         holds(self, x.ord)
 /// `s[r]`: the view of `s` over the keys in `r`, made in O(1); traps R0101 unless `r` is a run of
 /// `s`'s keys (R07.4.6). An empty `r` is the empty view at its start.
+///
+/// cost: \(O(1)\)
+/// example: `let xs = [3, 5, 7]; xs[1..3].collect() == [5, 7]`
 @index pub fn slice<S: Indexed<D, T>, D: Domain, T>(
     self: S,
     r: Range<D>,
@@ -394,6 +487,9 @@ impl<D: Domain> Contains<D> for Range<D>:
     Slice(self, i, i + r.len)
 /// `s[lo..]`, `s[..hi]`, `s[..=hi]` and `s[..]`: an end left out is that end of `s`'s keys; traps
 /// R0101 unless the ends are keys of `s` in order, or its end (R07.4.6).
+///
+/// cost: \(O(1)\)
+/// example: `let xs = [3, 5, 7]; xs[..2].collect() == [3, 5]`
 @index pub fn slice_ends<S: Indexed<D, T>, D: Domain, T>(
     self: S,
     lo: ?D,
@@ -405,12 +501,18 @@ impl<D: Domain> Contains<D> for Range<D>:
     Slice(self, i, j)
 /// `r[a..b]` of a range is the sub-range `a..b`, itself a range: a range is keyed by its own
 /// values and has no source to view (R07.2.15). Traps R0001 unless `a..b` is a run of `r`'s keys.
+///
+/// cost: \(O(1)\)
+/// example: `let r = 3..9; r[4..7].sum() == 15`
 @index pub fn sub_range<D: Domain>(self: Range<D>, r: Range<D>) -> Range<D>:
     let (i, ok) = run_in(self, r)
     check_range(ok)
     part(self, i, r.len)
 /// `r[a..]`, `r[..b]`, `r[..=b]` and `r[..]` of a range: the sub-range between the ends, an end
 /// left out being `r`'s. Traps R0001 unless the ends are keys of `r` in order, or its end.
+///
+/// cost: \(O(1)\)
+/// example: `let r = 3..9; r[6..].sum() == 21`
 @index pub fn sub_range_ends<D: Domain>(self: Range<D>, lo: ?D, hi: ?D, through: Bool) -> Range<D>:
     let (i, j, ok) = cut_ends(self, lo, hi, through)
     check_range(ok)

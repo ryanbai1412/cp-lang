@@ -61,39 +61,6 @@ clone.Clone.clone	example, cost
 convert.Into	example
 convert.Into.into	example, cost
 deque.LinkedList	example
-domains.check_value	summary, example, cost
-domains.Cut	example
-domains.Cut.l	example, cost
-domains.Cut.r	example, cost
-domains.Domain	example
-domains.Domain.all	example, cost
-domains.Domain.count	example, cost
-domains.Domain.counted	example, cost
-domains.Domain.fills	example, cost
-domains.Domain.mask	example, cost
-domains.Domain.nth	example, cost
-domains.Domain.ord	example, cost
-domains.Domain.range	example, cost
-domains.Domain.row_starts	example, cost
-domains.Domain.try_nth	example, cost
-domains.Finite	example
-domains.Index	example
-domains.Index.count	summary, example, cost
-domains.Index.nth	summary, example, cost
-domains.Index.ord	summary, example, cost
-domains.MemoArray	example
-domains.Ordered	example
-domains.Ordered.after	example, cost
-domains.Ordered.at	example, cost
-domains.Ordered.before	summary, example, cost
-domains.Ordered.l	example, cost
-domains.Ordered.next	example, cost
-domains.Ordered.prev	example, cost
-domains.Ordered.r	example, cost
-domains.Ordered.wrap	example, cost
-domains.RangeEnds	example
-domains.RangeEnds.end	summary, example, cost
-domains.RangeEnds.start	summary, example, cost
 dp.Line	example
 dp.LineAt	example
 dp.LineAt.at	summary, example, cost
@@ -225,12 +192,6 @@ literal.Filled.filled	summary, example, cost
 literal.ListLiteral	example
 literal.ListLiteral.push	summary, example, cost
 literal.ListLiteral.with_room	example, cost
-marks.Arena	example
-marks.Id	example
-marks.Interner	example
-marks.MarkMap	example
-marks.Marks	example
-marks.SparseSet	example
 math.BigInt	example
 math.DirichletSum	example
 math.Exp	example
@@ -312,38 +273,6 @@ rand.Rng	example
 rand.Uniform	example
 rand.Uniform.gen	summary, example, cost
 range.RingRange	example
-ranges.Endpoint	summary, example
-ranges.Endpoint.ends_of	example, cost
-ranges.Range	example
-ranges.range_of	example, cost
-ranges.Range.drop	example, cost
-ranges.Range.drop_last	example, cost
-ranges.Range.each	summary, example, cost
-ranges.Range.end	example, cost
-ranges.Range.first	summary, example, cost
-ranges.Range.is_empty	example, cost
-ranges.Range.last	summary, example, cost
-ranges.Range.len	summary, example, cost
-ranges.Range.rev	example, cost
-ranges.Range.sort	cost
-ranges.Range.start	example, cost
-ranges.Range.step	example, cost
-ranges.Range.take	example, cost
-ranges.Range.take_last	example, cost
-ranges.slice	example, cost
-ranges.slice_ends	example, cost
-ranges.sub_range	example, cost
-ranges.sub_range_ends	example, cost
-ranges.Wide	example
-ranges.Wide.narrow	summary, example, cost
-ranges.Wide.wide	summary, example, cost
-ranges.WideRange.each	summary, example, cost
-ranges.WideRange.first	summary, example, cost
-ranges.WideRange.first_true	cost
-ranges.WideRange.is_empty	summary, example, cost
-ranges.WideRange.last	summary, example, cost
-ranges.WideRange.len	summary, example, cost
-ranges.WideRange.rev	example, cost
 raw.check_key	example, cost
 raw.check_range	example, cost
 raw.fields	example, cost

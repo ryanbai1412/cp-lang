@@ -30,8 +30,8 @@ The table `@memo(array)` keeps: a slot for each position of `K`, made on the fir
 
 A cut of `D`: the place between two neighbouring positions, or at either end, with `k` positions before it.
 
-- `@get fn l(self) -> ?D` — `c.l`: the position just before `c`, or `None` at the start (R04.3.2).
-- `@get fn r(self) -> ?D` — `c.r`: the position just after `c`, or `None` at the end (R04.3.2).
+- `@get fn l(self) -> ?D` — \(O(1)\); `c.l`: the position just before `c`, or `None` at the start (R04.3.2).
+- `@get fn r(self) -> ?D` — \(O(1)\); `c.r`: the position just after `c`, or `None` at the end (R04.3.2).
 
 ## `trait RangeEnds<D: Domain>`
 
@@ -39,4 +39,4 @@ A run's ends as cuts: `[r]T` covers the keys from `r.start` to `r.end` (R04b.1.5
 
 ## Functions
 
-- `fn check_value(ok: Bool)`
+- `fn check_value(ok: Bool)` — \(O(1)\); Check a value invariant, trapping if `ok` is false.

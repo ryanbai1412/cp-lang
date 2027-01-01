@@ -29,6 +29,8 @@ impl<D> Seq<D> for Marks<D>:
 
 /// A visited/mark set over a domain `D` with \(O(1)\) `add`, `remove`, `contains` (`v in m`),
 /// and \(O(1)\) `clear()`. Memory is one `[D]0..=2_000_000_000` array (4 bytes per element).
+///
+/// example: `var m = Marks<0..5>(); m.add(1); m.add(1); m.len == 1`
 pub struct Marks<D>:
     stamp: [D]0..=2_000_000_000
     var gen: Int
@@ -105,6 +107,8 @@ impl<D: Domain> Contains<D> for Marks<D>:
     fn contains(self, v: D) -> Bool = stamp[v] == gen
 
 /// Epoch-stamped map over domain `D` with \(O(1)\) `get`, `set`, `contains`, `remove`, and `clear()`.
+///
+/// example: `var m = MarkMap<0..5, Int>(0); m.set(3, 0); m.get(3) == Some(0) and m.get(2) == None`
 pub struct MarkMap<D, T: Clone>:
     stamp: [D]0..=2_000_000_000
     vals: [D]T
@@ -214,6 +218,8 @@ impl<K: Hash + Eq> Seq<K> for Interner<K>:
 /// Online value-to-id interner assigning contiguous `0..len` IDs to distinct keys `K`.
 /// `id`, `get`, and `key` are \(O(1)\) expected; `len`, `is_empty`, `clear` are \(O(1)\).
 /// It prints its keys in id order, space-separated, so output never depends on hash order.
+///
+/// example: `var ids = Interner<Str>(); let i = ids.id("red"); ids.key(i) == "red"`
 pub struct Interner<K: Hash + Eq>:
     to_id: HashMap<K, Int>
     var keys: List<K>
@@ -309,6 +315,8 @@ impl<D> Seq<D> for SparseSet<D>:
 
 /// Briggs-Torczon sparse set over domain `D`.
 /// \(O(1)\) `add`, `remove`, `contains`, `clear` AND O(`len`) iteration over active elements.
+///
+/// example: `var s = SparseSet<0..5>(); s.add(3); s.clear(); s.add(1); s.each().collect() == [1]`
 pub struct SparseSet<D>:
     var _len: Int
     dense: List<D>
@@ -387,11 +395,15 @@ impl<D: Domain> Contains<D> for SparseSet<D>:
         0 <= p < _len and dense[p] == v
 
 /// Compact 4-byte typed handle into an `Arena<T>`.
+///
+/// example: `var a = Arena<Int>(); let i: Id<Int> = a.alloc(7); a[i] == 7`
 pub struct Id<T>(pub raw: 0..=2_000_000_000)
 
 /// Contiguous pool allocator returning compact 4-byte `Id<T>` handles (for user trees, tries, and
 /// node pools shared by many structures). `free` hands a node back, and the next `alloc` reuses
 /// its slot, so a pool holds one slot per node live at its peak.
+///
+/// example: `var a = Arena<Int>(); let i = a.alloc(7); a.at(i) += 2; a[i] == 9`
 pub struct Arena<T>:
     _xs: List<T>
     // Freed slots, reused last-freed first.
