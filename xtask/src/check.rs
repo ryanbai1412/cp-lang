@@ -115,6 +115,7 @@ fn focused_checks(root: &Path, files: &BTreeSet<String>) -> impl Iterator<Item =
                     | "cases.unbuilt"
                     | "cases.registry-debt"
                     | "cpl-fmt.docs"
+                    | "cpl-fmt.lexer"
                     | "site.doc-layout"
                     | "cases.models"
             )
@@ -129,7 +130,8 @@ fn cases(
 ) -> bool {
     for (id, cmd) in focused_checks(root, files) {
         if (id == "api.judge" && crates.contains("cpl-api"))
-            || (id == "cpl-fmt.docs" && crates.contains("cpl-fmt"))
+            || (matches!(id.as_str(), "cpl-fmt.docs" | "cpl-fmt.lexer")
+                && crates.contains("cpl-fmt"))
         {
             continue; // Already covered by the selected crate's unit tests.
         }
@@ -726,7 +728,16 @@ mod tests {
         );
         assert_eq!(
             checks("crates/cpl-syntax/src/parser.rs"),
-            ["cases.markers", "cases.registry-debt"]
+            ["cases.cursor", "cases.markers", "cases.registry-debt"]
+        );
+        assert_eq!(
+            checks("crates/cpl-syntax/src/lexer.rs"),
+            [
+                "cases.cursor",
+                "cases.markers",
+                "cases.registry-debt",
+                "cpl-fmt.lexer"
+            ]
         );
         assert_eq!(
             checks("crates/cpl-own/src/check/conflicts/debug.rs"),
