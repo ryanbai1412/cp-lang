@@ -15,7 +15,12 @@ pub fn main(root: &Path, args: &[String]) -> bool {
             false
         });
     }
-    gate(root, &with_includers(root, changed(root)), None)
+    gate(
+        &Phases::default(),
+        root,
+        &with_includers(root, changed(root)),
+        None,
+    )
 }
 
 // The hook and land run the candidate's own xtask. Reuse compiler work only
@@ -57,7 +62,7 @@ fn candidate(root: &Path, land: bool) -> Option<bool> {
         eprintln!("check: reusing staged tests for {tree}");
         policy(root) && crate::arch::check(root, Some(&base), false, false)
     } else {
-        gate(root, &files, Some(&base))
+        gate(&Phases::default(), root, &files, Some(&base))
     };
     if !ok
         || !git(&["ls-files", "--others", "--exclude-standard"])?.is_empty()
@@ -107,14 +112,19 @@ fn harness_checks(root: &Path, files: &BTreeSet<String>) -> impl Iterator<Item =
         })
 }
 
-fn cases(root: &Path, files: &BTreeSet<String>, crates: &BTreeSet<String>) -> bool {
+fn cases(
+    phases: &Phases,
+    root: &Path,
+    files: &BTreeSet<String>,
+    crates: &BTreeSet<String>,
+) -> bool {
     for (id, cmd) in harness_checks(root, files) {
         let Some(args) = cmd.strip_prefix("cargo ") else {
             eprintln!("{id}: expected a cargo command, got {cmd}");
             return false;
         };
         let args: Vec<_> = args.split_whitespace().collect();
-        if !step(&id, || crate::run(root, "cargo", &args)) {
+        if !phases.step(&id, || crate::run(root, "cargo", &args)) {
             return false;
         }
     }
@@ -122,7 +132,7 @@ fn cases(root: &Path, files: &BTreeSet<String>, crates: &BTreeSet<String>) -> bo
         && files
             .iter()
             .any(|f| f.starts_with("std/") && f.ends_with(".cp"))
-        && !step("stdlib formatting", || {
+        && !phases.step("stdlib formatting", || {
             crate::run(
                 root,
                 "cargo",
@@ -138,7 +148,7 @@ fn cases(root: &Path, files: &BTreeSet<String>, crates: &BTreeSet<String>) -> bo
                 || f.starts_with("crates/cpl-driver/tests/programs/"))
     });
     if edited
-        && !step("changed cases", || {
+        && !phases.step("changed cases", || {
             crate::cases::main(root, &["--changed".into(), "--cxx".into()])
         })
     {
@@ -158,17 +168,19 @@ fn cases(root: &Path, files: &BTreeSet<String>, crates: &BTreeSet<String>) -> bo
     if files.iter().any(|f| f.starts_with("crates/cpl-cpp/")) {
         ids.push("--cxx".into());
     }
-    step("smoke cases", || crate::cases::main(root, &ids))
+    phases.step("smoke cases", || crate::cases::main(root, &ids))
         && (!crates.contains("cpl-driver")
-            || step("work counters", || crate::work::main(root, &[])))
+            || phases.step("work counters", || crate::work::main(root, &[])))
 }
 
 /// The gate over `files`; arch runs on its own thread beside the build, which it doesn't read.
-fn gate(root: &Path, files: &BTreeSet<String>, base: Option<&str>) -> bool {
+fn gate(phases: &Phases, root: &Path, files: &BTreeSet<String>, base: Option<&str>) -> bool {
     let start = Instant::now();
     let ok = std::thread::scope(|s| {
         let arch = s.spawn(|| {
-            timed(|| policy(root) && crate::arch::check(root, base, base.is_none(), false))
+            phases.step("arch (beside the rest)", || {
+                policy(root) && crate::arch::check(root, base, base.is_none(), false)
+            })
         });
         let rs: Vec<&str> = (files.iter())
             .filter(|f| f.ends_with(".rs") && root.join(f).is_file())
@@ -177,7 +189,7 @@ fn gate(root: &Path, files: &BTreeSet<String>, base: Option<&str>) -> bool {
         if !rs.is_empty() {
             let mut args = vec!["--check", "--edition", "2021"];
             args.extend(rs.iter().copied());
-            if !step("rustfmt", || crate::run(root, "rustfmt", &args)) {
+            if !phases.step("rustfmt", || crate::run(root, "rustfmt", &args)) {
                 return false;
             }
         }
@@ -188,15 +200,15 @@ fn gate(root: &Path, files: &BTreeSet<String>, base: Option<&str>) -> bool {
                 args.extend(["-p", c.as_str()]);
             }
             args.extend(["--", "-D", "warnings"]);
-            if !step("clippy", || crate::run(root, "cargo", &args)) {
+            if !phases.step("clippy", || crate::run(root, "cargo", &args)) {
                 return false;
             }
         }
         let crates = affected(root, files);
-        let ok = fast_tests(root, &crates, || cases(root, files, &crates));
-        let (arch_ok, took) = arch.join().unwrap_or((false, 0.0));
-        report("arch (beside the rest)", arch_ok, took);
-        ok && arch_ok
+        let ok = fast_tests(phases, root, &crates, || {
+            cases(phases, root, files, &crates)
+        });
+        arch.join().unwrap_or(false) && ok
     });
     let took = start.elapsed().as_secs_f64();
     eprintln!(
@@ -216,7 +228,8 @@ fn gate(root: &Path, files: &BTreeSet<String>, base: Option<&str>) -> bool {
 /// per phase against the budget, scaled from the 8 cores it is set for to this machine's.
 fn wall(root: &Path) -> bool {
     let files: BTreeSet<String> = ["crates/cpl-base/src/lib.rs".to_string()].into();
-    if !step("warm-up", || gate(root, &files, None)) {
+    let warm = Phases::default();
+    if !warm.step("warm-up", || gate(&warm, root, &files, None)) {
         return false;
     }
     let mut args = vec!["clean", "-q"];
@@ -226,13 +239,13 @@ fn wall(root: &Path) -> bool {
     if !crate::run(root, "cargo", &args) {
         return false;
     }
-    PHASES.lock().unwrap_or_else(|e| e.into_inner()).clear();
+    let phases = Phases::default();
     let start = Instant::now();
-    let ok = gate(root, &files, None);
+    let ok = gate(&phases, root, &files, None);
     let took = start.elapsed().as_secs_f64();
     let cores = std::thread::available_parallelism().map_or(8, |n| n.get()) as u64;
     let budget = (BUDGET_S * 8 / cores.min(8)) as f64;
-    for (name, s) in PHASES.lock().unwrap_or_else(|e| e.into_inner()).iter() {
+    for (name, s, _) in phases.0.into_inner().unwrap() {
         eprintln!("wall: {name:<24}{s:>6.1}s");
     }
     eprintln!(
@@ -259,38 +272,42 @@ pub fn test_main(root: &Path, args: &[String]) -> bool {
         eprintln!("test: no crate touched");
         return true;
     }
-    nextest(root, &crates, || true)
+    nextest(&Phases::default(), root, &crates, || true)
 }
 
-/// Each phase's name and seconds, in the order they ended, for `--wall`.
-static PHASES: std::sync::Mutex<Vec<(String, f64)>> = std::sync::Mutex::new(Vec::new());
+/// Completed steps for one invocation, including the timings for --wall.
+/// Let concurrent steps finish but start no more after a failure.
+#[derive(Default)]
+struct Phases(std::sync::Mutex<Vec<(String, f64, bool)>>);
 
-fn timed(f: impl FnOnce() -> bool) -> (bool, f64) {
-    let t = Instant::now();
-    let ok = f();
-    (ok, t.elapsed().as_secs_f64())
-}
-
-fn report(name: &str, ok: bool, took: f64) {
-    eprintln!(
-        "<== {name}: {} ({took:.1}s)",
-        if ok { "ok" } else { "FAILED" }
-    );
-    (PHASES.lock().unwrap_or_else(|e| e.into_inner())).push((name.to_string(), took));
-}
-
-fn step(name: &str, f: impl FnOnce() -> bool) -> bool {
-    eprintln!("==> {name}");
-    let (ok, took) = timed(f);
-    report(name, ok, took);
-    ok
+impl Phases {
+    fn step(&self, name: &str, f: impl FnOnce() -> bool) -> bool {
+        if self.0.lock().unwrap().iter().any(|(_, _, ok)| !ok) {
+            return false;
+        }
+        eprintln!("==> {name}");
+        let start = Instant::now();
+        let ok = f();
+        let took = start.elapsed().as_secs_f64();
+        self.0.lock().unwrap().push((name.to_owned(), took, ok));
+        eprintln!(
+            "<== {name}: {} ({took:.1}s)",
+            if ok { "ok" } else { "FAILED" }
+        );
+        ok
+    }
 }
 
 // Run each of these libraries in one process so its tests can fork a
 // shared std. Integration tests, including LSP transcripts, stay in nextest.
 const WARM_LIBS: [&str; 3] = ["cpl-driver", "cpl-api", "cpl-lsp"];
 
-fn fast_tests(root: &Path, crates: &BTreeSet<String>, cases: impl FnOnce() -> bool) -> bool {
+fn fast_tests(
+    phases: &Phases,
+    root: &Path,
+    crates: &BTreeSet<String>,
+    cases: impl FnOnce() -> bool,
+) -> bool {
     // The fast profile filters out every corpus binary *after* cargo links them.
     // cases() builds the specific harnesses it needs, even on fixture-only edits.
     let mut packages = crates.clone();
@@ -298,12 +315,17 @@ fn fast_tests(root: &Path, crates: &BTreeSet<String>, cases: impl FnOnce() -> bo
     if packages.is_empty() {
         return cases();
     }
-    nextest(root, &packages, cases)
+    nextest(phases, root, &packages, cases)
 }
 
 /// One cargo build of every test binary, so the compile spreads over all cores at once (two
 /// builds, one for `cargo test` and one for nextest, ran their tails serially), then the runs.
-fn nextest(root: &Path, crates: &BTreeSet<String>, after_tests: impl FnOnce() -> bool) -> bool {
+fn nextest(
+    phases: &Phases,
+    root: &Path,
+    crates: &BTreeSet<String>,
+    after_tests: impl FnOnce() -> bool,
+) -> bool {
     eprintln!(
         "tests: {}",
         crates.iter().cloned().collect::<Vec<_>>().join(" ")
@@ -315,7 +337,7 @@ fn nextest(root: &Path, crates: &BTreeSet<String>, after_tests: impl FnOnce() ->
     }
     let mut build = args.clone();
     build.push("--no-run");
-    if !step("test build", || crate::run(root, "cargo", &build)) {
+    if !phases.step("test build", || crate::run(root, "cargo", &build)) {
         return false;
     }
     args.extend(["--no-tests", "pass"]);
@@ -328,7 +350,7 @@ fn nextest(root: &Path, crates: &BTreeSet<String>, after_tests: impl FnOnce() ->
         }
     }
     if shared.is_empty() {
-        return step("nextest", || crate::run(root, "cargo", &args)) && after_tests();
+        return phases.step("nextest", || crate::run(root, "cargo", &args)) && after_tests();
     }
     let filter = format!("not ({})", shared.join(" or "));
     let cores = std::thread::available_parallelism().map_or(1, usize::from);
@@ -338,11 +360,11 @@ fn nextest(root: &Path, crates: &BTreeSet<String>, after_tests: impl FnOnce() ->
     units.extend(["--", &threads, "--skip", "slow_"]);
     std::thread::scope(|s| {
         let units = s.spawn(|| {
-            step("shared std unit tests", || {
+            phases.step("shared std unit tests", || {
                 crate::run(root, "cargo", &units)
             })
         });
-        let ok = step("nextest", || crate::run(root, "cargo", &args)) && after_tests();
+        let ok = phases.step("nextest", || crate::run(root, "cargo", &args)) && after_tests();
         units.join().unwrap_or(false) && ok
     })
 }
@@ -589,11 +611,22 @@ mod tests {
     }
 
     #[test]
+    fn an_arch_failure_during_the_build_stops_the_test_run() {
+        let phases = super::Phases::default();
+        assert!(phases.step("build", || {
+            assert!(!phases.step("arch", || false));
+            true
+        }));
+        assert!(!phases.step("test", || panic!("started tests after arch failed")));
+        assert!(super::Phases::default().step("retry", || true));
+    }
+
+    #[test]
     fn harness_only_edits_still_run_the_focused_checks() {
         let root = std::path::Path::new("unused");
         let crates = BTreeSet::from(["cpl-cases-bin".to_string()]);
         let mut ran = false;
-        let ok = super::fast_tests(root, &crates, || {
+        let ok = super::fast_tests(&super::Phases::default(), root, &crates, || {
             ran = true;
             false
         });
