@@ -701,26 +701,30 @@ fn slow_check_says_nested_too_deep_once_however_deep_the_nesting() {
         })
         .collect();
     let analysis = std::thread::Builder::new().stack_size(cpl_api::ANALYSIS_STACK);
-    let said = analysis
+    analysis
         .spawn(move || {
-            (files.iter())
-                .map(|(path, name)| {
-                    let check = cpl(&["check", "--json", path], "");
-                    let codes: Vec<String> = check.json().at(&["files"]).as_array().unwrap()[0]
-                        .at(&["diagnostics"])
-                        .as_array()
-                        .unwrap()
-                        .iter()
-                        .map(|d| d.at(&["code"]).as_str().unwrap().to_string())
-                        .collect();
-                    (name.clone(), codes)
-                })
-                .collect::<Vec<_>>()
+            // Check every input on the CLI analysis stack, loading std once.
+            let argv: Vec<_> = ["check", "--json"]
+                .into_iter()
+                .chain(files.iter().map(|(path, _)| path.as_str()))
+                .collect();
+            let check = cpl(&argv, "");
+            let reported = check.json().at(&["files"]).as_array().unwrap();
+            assert_eq!(reported.len(), files.len());
+            for ((path, name), result) in files.iter().zip(reported) {
+                assert_eq!(result.at(&["path"]).as_str(), Some(path.as_str()));
+                let codes: Vec<_> = result
+                    .at(&["diagnostics"])
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|d| d.at(&["code"]).as_str().unwrap())
+                    .collect();
+                assert_eq!(codes, ["E0113"], "{name} deep");
+            }
         })
         .unwrap()
         .join()
         .expect("checks within the analysis stack");
-    for (name, codes) in said {
-        assert_eq!(codes, ["E0113"], "{name} deep");
-    }
+    std::fs::remove_dir_all(&d).unwrap();
 }
