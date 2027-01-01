@@ -2396,7 +2396,9 @@ pub struct Mapped<S, T, U>(
 impl Seq<U> for Mapped<S: Seq<T>, T, U>:
     type Hit = Remade<S.Hit, U>
     fn hits(self) -> yields lends(self) (U, Remade<S.Hit, U>):
-        for p in src.hits(): yield (f(p._0), Remade(src: p._1, val: f(p._0)))
+        for p in src.hits():
+            let value = f(p._0)
+            yield (value, Remade(src: p._1, val: value))
     fn iter(self) -> yields lends U:
         for x in src: yield f(x)
 
@@ -2413,7 +2415,9 @@ impl Bidir<U> for Mapped<S: Bidir<T>, T, U>:
     fn iter_rev(self) -> yields lends U:
         for x in src.rev: yield f(x)
     fn hits_rev(self) -> yields lends(self) (U, Remade<S.Hit, U>):
-        for p in src.hits_rev(): yield (f(p._0), Remade(src: p._1, val: f(p._0)))
+        for p in src.hits_rev():
+            let value = f(p._0)
+            yield (value, Remade(src: p._1, val: value))
 
 impl Positional<U> for Mapped<S: Indexed<D, T>, T, U>:
     fn nth(self, k: Int) -> U = f(src.nth(k))

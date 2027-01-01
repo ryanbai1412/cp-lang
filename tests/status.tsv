@@ -6877,6 +6877,11 @@ core-07/map-calls-per-read.cp	run	canonical	pass
 core-07/map-calls-per-read.cp	run	cpp	pass	
 core-07/map-calls-per-read.cp	run	engine	pass	
 core-07/map-calls-per-read.cp	run	interp	pass	
+core-07/map-hit-once.cp	check	next	pass	
+core-07/map-hit-once.cp	run	canonical	pass	
+core-07/map-hit-once.cp	run	cpp	pass	
+core-07/map-hit-once.cp	run	engine	pass	
+core-07/map-hit-once.cp	run	interp	pass	
 core-07/map-index-read-absent-traps.cp	check	next	pass	
 core-07/map-index-read-absent-traps.cp	run	canonical	pass	
 core-07/map-index-read-absent-traps.cp	run	cpp	pass	
