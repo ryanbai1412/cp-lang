@@ -4255,6 +4255,7 @@ std-strings/clone-copies-a-word-once.cp	41	2	41
 std-strings/common-prefix-len-of-rev.cp	39	1	39
 std-strings/common-prefix-suffix-empty.cp	45	3	45
 std-strings/domain-keyed-string-through-nth-users.cp	290	7	290
+std-strings/dynamic-hash-key.cp	68	2	68
 std-strings/eertree-ends.cp	110	6	110
 std-strings/find-all-domain-keys.cp	120	5	120
 std-strings/find-all-overlapping-and-none.cp	67	2	67
@@ -5035,6 +5036,7 @@ traits/Show/DsuNode--show.cp	39	3	39
 traits/Show/DsuOf--show.cp	79	4	79
 traits/Show/DualFenwick--show.cp	73	2	73
 traits/Show/DynBitset--show.cp	55	2	55
+traits/Show/DynamicHash--show.cp	55	3	55
 traits/Show/DynamicOrderTree--show.cp	134	3	134
 traits/Show/Each--show.cp	42	3	42
 traits/Show/Entry--show.cp	43	2	43

@@ -120,7 +120,7 @@ Fields: `base: U64`.
 
 \(O(n)\) build, \(O(\log n)\) point update and range hash.
 
-- `fn new<S: Indexed<K, T>, K, T: Hashable>(seq: S, bases: ?(Int, Int) = None) -> DynamicHash<D>` — \(O(n \log n)\); A double-modulus rolling hash of `seq` that supports point updates, kept forwards and backwards in a segment tree; call it as `DynamicHash(seq)`.; traps: when a given base is outside `2..M`
+- `fn new<S: Indexed<D, T>, T: Hashable>(seq: S, bases: ?(Int, Int) = None) -> DynamicHash<D>` — \(O(n \log n)\); A double-modulus rolling hash of `seq` that supports point updates, kept forwards and backwards in a segment tree; call it as `DynamicHash(seq)`.; traps: when a given base is outside `2..M`
 - `@get fn len(self) -> Int` — \(O(1)\); The number of hashed positions, `D.count`.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); True when there are no positions.
 - `@get fn all(self) -> HashVal` — \(O(1)\); The hash of the whole sequence, `self.get(..)`.

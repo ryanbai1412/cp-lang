@@ -22243,6 +22243,12 @@ std-strings/domain-keyed-string-through-nth-users.cp	run	canonical	pass
 std-strings/domain-keyed-string-through-nth-users.cp	run	cpp	pass	
 std-strings/domain-keyed-string-through-nth-users.cp	run	engine	pass	
 std-strings/domain-keyed-string-through-nth-users.cp	run	interp	pass	
+std-strings/dynamic-hash-key.cp	check	next	pass
+std-strings/dynamic-hash-key.cp	run	canonical	pass
+std-strings/dynamic-hash-key.cp	run	cpp	pass
+std-strings/dynamic-hash-key.cp	run	engine	pass
+std-strings/dynamic-hash-key.cp	run	interp	pass
+std-strings/dynamic-hash-wrong-key.cp	check	next	pass	E0606: `[P]Int` does not implement `Indexed<Q, _>` = help: `new`'s parameter `seq` is `S`, where `S: Indexed<D, T>`
 std-strings/eertree-ends.cp	check	next	pass	
 std-strings/eertree-ends.cp	run	canonical	pass	
 std-strings/eertree-ends.cp	run	cpp	pass	
@@ -26220,7 +26226,11 @@ traits/Show/DynBitset--show.cp	run	canonical	pass
 traits/Show/DynBitset--show.cp	run	cpp	pass	
 traits/Show/DynBitset--show.cp	run	engine	pass	
 traits/Show/DynBitset--show.cp	run	interp	pass	
-traits/Show/DynamicHash--show.cp	check	next	wrong-reject	check: program:4:7: E0806: nothing here says what `D` is in this call of `new`
+traits/Show/DynamicHash--show.cp	check	next	pass
+traits/Show/DynamicHash--show.cp	run	canonical	pass
+traits/Show/DynamicHash--show.cp	run	cpp	pass
+traits/Show/DynamicHash--show.cp	run	engine	pass
+traits/Show/DynamicHash--show.cp	run	interp	pass
 traits/Show/DynamicOrderTree--show.cp	check	next	pass	
 traits/Show/DynamicOrderTree--show.cp	run	canonical	pass	
 traits/Show/DynamicOrderTree--show.cp	run	cpp	pass	

@@ -2079,10 +2079,7 @@ pub struct DynamicHash<D>:
     /// empty: `DynamicHash("").len == 0`
     /// traps: when a given base is outside `2..M`
     /// example: `let h = DynamicHash("abab"); h.get(0..2) == h.get(2..4)`
-    pub fn new<S: Indexed<K, T>, K, T: Hashable>(
-        seq: S,
-        bases: ?(Int, Int) = None,
-    ) -> DynamicHash<D>:
+    pub fn new<S: Indexed<D, T>, T: Hashable>(seq: S, bases: ?(Int, Int) = None) -> DynamicHash<D>:
         let (b1, b2) = bases ?? (rand(1 << 20, 1 << 29), rand(1 << 20, 1 << 29))
         assert 2 <= b1 and b1 < RH_M1 and 2 <= b2 and b2 < RH_M2, "`DynamicHash` bases must be in `2..M`"
         let n = seq.len

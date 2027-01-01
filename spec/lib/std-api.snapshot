@@ -2035,7 +2035,7 @@ std/strings.cp: DynamicHash.get(self, r: Range<D>) -> HashVal
 std/strings.cp: DynamicHash.is_empty(self) -> Bool
 std/strings.cp: DynamicHash.is_palindrome(self, r: Range<D>) -> Bool
 std/strings.cp: DynamicHash.len(self) -> Int
-std/strings.cp: DynamicHash.new<S: Indexed<K, T>, K, T: Hashable>(seq: S, bases: ?(Int, Int) = None) -> DynamicHash<D>
+std/strings.cp: DynamicHash.new<S: Indexed<D, T>, T: Hashable>(seq: S, bases: ?(Int, Int) = None) -> DynamicHash<D>
 std/strings.cp: DynamicHash.rev_get(self, r: Range<D>) -> HashVal
 std/strings.cp: DynamicHash.set<T: Hashable>(mut self, i: D, x: T)
 std/strings.cp: Hash2D.new(code: (R, C) -> Int, bases: ?(Int, Int) = None) -> Hash2D<R, C>
