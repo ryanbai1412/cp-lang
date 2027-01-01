@@ -26,7 +26,7 @@ impl Analysis {
         headers::simplify(f, &self.headers, &self.readers, &p.global_rows, &|t| {
             p.plain(t)
         });
-        walks::borrow_source(f, &self.stable, p);
+        walks::borrow_source(f, &self.stable);
         simplify(f);
         snapshots::simplify(f, &self.readers, p);
         invariant::reuse(f, &self.builders, p);

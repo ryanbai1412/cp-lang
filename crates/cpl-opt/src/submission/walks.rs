@@ -34,12 +34,20 @@ pub(super) fn stable(fs: &mut [Func<CTy>], p: &Program) -> Vec<bool> {
         return Vec::new();
     }
 
-    // Account for whole-slot initialization and mutations only at the
-    // entry's outermost level. A nested statement could be a callback.
-    // Any unaccounted use (including an address or a projection) vetoes
-    // borrowing, even if only one branch can reach it.
     let reaches = CallOrder::reaches(p, fs, generators);
-    for stmt in &fs[p.main].body {
+    account_entry(&fs[p.main].body, fs, &reaches, &mut accounted);
+    mentions
+        .into_iter()
+        .zip(accounted)
+        .map(|(all, known)| all == known)
+        .collect()
+}
+
+/// Branches and loops in main run between calls. Stop at a region:
+/// its body is a consumer that may run while a generator is suspended.
+/// Any unaccounted place, including a projection, vetoes borrowing.
+fn account_entry(block: &[Stmt<CTy>], fs: &[Func<CTy>], reaches: &[bool], accounted: &mut [usize]) {
+    for stmt in block {
         match stmt {
             Stmt::Assign(Place::Global(g), _) | Stmt::Drop(Place::Global(g)) => accounted[*g] += 1,
             Stmt::Let(_, call) | Stmt::Expr(call) => {
@@ -50,21 +58,27 @@ pub(super) fn stable(fs: &mut [Func<CTy>], p: &Program) -> Vec<bool> {
                 else {
                     continue;
                 };
-                if reaches[*i] || fs[*i].ret != CTy::Unit {
-                    continue;
-                }
+                let completed_write = !reaches[*i] && fs[*i].ret == CTy::Unit;
                 for arg in args {
-                    if let Arg::Lend(Place::Global(g)) = arg {
-                        accounted[*g] += 1;
+                    match arg {
+                        Arg::View(Place::Global(g)) => accounted[*g] += 1,
+                        Arg::Lend(Place::Global(g)) if completed_write => accounted[*g] += 1,
+                        Arg::Value(_) | Arg::View(_) | Arg::Lend(_) => {}
                     }
                 }
             }
             Stmt::Walk { gen, .. } => match *gen {},
+            Stmt::If(_, a, b) | Stmt::Loop(a, b, _) => {
+                account_entry(a, fs, reaches, accounted);
+                account_entry(b, fs, reaches, accounted);
+            }
+            Stmt::Switch(_, arms) => {
+                for arm in arms {
+                    account_entry(arm, fs, reaches, accounted);
+                }
+            }
             Stmt::Assign(..)
             | Stmt::Drop(_)
-            | Stmt::If(..)
-            | Stmt::Loop(..)
-            | Stmt::Switch(..)
             | Stmt::Region { .. }
             | Stmt::Yield(_)
             | Stmt::LendOut(_)
@@ -76,14 +90,9 @@ pub(super) fn stable(fs: &mut [Func<CTy>], p: &Program) -> Vec<bool> {
             | Stmt::Fact(_) => {}
         }
     }
-    mentions
-        .into_iter()
-        .zip(accounted)
-        .map(|(all, known)| all == known)
-        .collect()
 }
 
-pub(super) fn borrow_source(f: &mut Func<CTy>, stable: &[bool], p: &Program) {
+pub(super) fn borrow_source(f: &mut Func<CTy>, stable: &[bool]) {
     if f.region.is_none() || stable.is_empty() {
         return;
     }
@@ -101,10 +110,12 @@ pub(super) fn borrow_source(f: &mut Func<CTy>, stable: &[bool], p: &Program) {
             else {
                 continue;
             };
-            if stable[*g]
-                && uses[*slot] == 2
-                && storage::walk_views(&pair[1], *slot, &f.locals, &|t| p.plain(t)) == 1
-            {
+            // The global survives the entire generator call, including all
+            // callbacks. Even a borrowed row can live through the inner walk.
+            let Stmt::Region { args, .. } = &pair[1] else {
+                continue;
+            };
+            if stable[*g] && uses[*slot] == 2 && args.contains(&Arg::View(Place::Local(*slot))) {
                 lent.insert(*slot);
             }
         }

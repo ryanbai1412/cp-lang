@@ -2,7 +2,8 @@
 // rule: 05.9.2
 // input: "8\n"
 let n = read<Int>()
-var xs = [n - i for i in 0..n]
+var xs: List<Int> = []
+for i in 0..n: xs.push(n - i)
 xs.sort()
 fn pairs() -> yields Int:
     for (a, b) in xs.adjacent: yield a + b

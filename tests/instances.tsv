@@ -70,6 +70,7 @@ core-01/generator-arg-free-fold.cp	96	4	96
 core-01/generator-argument.cp	39	2	39
 core-01/generator-binding-keys.cp	94	12	94
 core-01/generator-break.cp	27	1	27
+core-01/generator-global-row-key.cp	69	4	69
 core-01/generator-loop-control.cp	33	2	33
 core-01/generator-row-key.cp	70	4	70
 core-01/generator-test-counts-trues.cp	50	3	50

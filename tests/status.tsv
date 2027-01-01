@@ -408,6 +408,11 @@ core-01/generator-break.cp	run	canonical	pass
 core-01/generator-break.cp	run	cpp	pass	
 core-01/generator-break.cp	run	engine	pass	
 core-01/generator-break.cp	run	interp	pass	
+core-01/generator-global-row-key.cp	check	next	pass	
+core-01/generator-global-row-key.cp	run	canonical	pass	
+core-01/generator-global-row-key.cp	run	cpp	pass	
+core-01/generator-global-row-key.cp	run	engine	pass	
+core-01/generator-global-row-key.cp	run	interp	pass	
 core-01/generator-loop-control.cp	check	next	pass	
 core-01/generator-loop-control.cp	run	canonical	pass	
 core-01/generator-loop-control.cp	run	cpp	pass	
