@@ -19,8 +19,8 @@ const WITHIN: &str = "100000";
 /// Within the reference interpreter's depth cap at this judge's stack (16 MB over 16 KB a call).
 const WITHIN_CAP: &str = "500";
 
-/// A recursion whose C++ frame is about 4 times what its call counts (the `print` inlined into
-/// it): on a host stack cut short, its host runs out before its count does.
+/// Printing after recursion keeps enough values live for the native frame to exceed
+/// the counted frame. Its exact size depends on the C++ compiler's inlining.
 const PRINTS: &str = "fn d(n: Int) -> Int:\n    if n == 0:\n        return 0\n    let r = d(n - 1)\n    print(\"{n} {r}\")\n    return r + 1\nlet n: Int = read()\nprint(d(n))\n";
 
 fn case() -> PathBuf {
@@ -228,9 +228,9 @@ fn a_host_stack_cut_short_overflows_by_name_never_at_another_call() {
     let file = path.to_str().unwrap();
     let next = env!("CARGO_BIN_EXE_cpl-dev");
     let bin = built(file);
-    // 40 MB of address space: the machine gives the C++ less than the `Limits::host_stack` it
-    // asks, more than the judge's 16 MB but under the 4 times it this recursion's frames take.
-    let tight = Some(40_000);
+    // Leave room for the executable and the 16 MiB fallback, but not the 24 MiB
+    // stack tried before it. GCC 15 fits this recursion in 24 MiB before R0601.
+    let tight = Some(28_000);
     let judge = cpl_ir::run::Limits {
         stack: 16 << 20,
         memory: 16 << 20,
