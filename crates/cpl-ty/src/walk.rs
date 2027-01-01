@@ -10,39 +10,62 @@ use crate::ty::{CloRef, End, FnRef, SetTy, Ty};
 ///
 /// `cycle` is the analysis's answer on a back edge. The table lasts one
 /// question, so a parameter bound or capture from another body cannot leak in.
+/// For a fixed arity, growth strictly increases the size of the arguments.
+/// Cache both numbers so peeling nested wrappers skips deep comparisons.
 pub fn fold<T: Clone + Eq, A: Clone>(
     root: &T,
     cycle: A,
+    measure: fn(&T) -> (usize, usize),
     grows: fn(&T, &T) -> bool,
     step: impl Fn(&T, &mut dyn FnMut(&T) -> A) -> A,
 ) -> A {
+    struct Entry<T, A> {
+        key: T,
+        arity: usize,
+        size: usize,
+        answer: Option<A>,
+    }
     fn visit<T: Clone + Eq, A: Clone>(
         t: &T,
-        root: &T,
+        root: (&T, (usize, usize)),
         cycle: &A,
+        measure: fn(&T) -> (usize, usize),
         grows: fn(&T, &T) -> bool,
         step: &impl Fn(&T, &mut dyn FnMut(&T) -> A) -> A,
-        memo: &mut Vec<(T, Option<A>)>,
+        memo: &mut Vec<Entry<T, A>>,
     ) -> A {
-        if t == root || grows(t, root) {
+        let (arity, size) = measure(t);
+        let matches = |key: &T, (prev_arity, prev_size), active| {
+            (arity == prev_arity && size == prev_size && key == t)
+                || (active && (arity != prev_arity || size > prev_size) && grows(t, key))
+        };
+        if matches(root.0, root.1, true) {
             return cycle.clone();
         }
-        if let Some((_, answer)) = memo
+        if let Some(entry) = memo
             .iter()
-            .find(|(key, answer)| key == t || (answer.is_none() && grows(t, key)))
+            .find(|e| matches(&e.key, (e.arity, e.size), e.answer.is_none()))
         {
-            return answer.as_ref().unwrap_or(cycle).clone();
+            return entry.answer.as_ref().unwrap_or(cycle).clone();
         }
         let i = memo.len();
-        memo.push((t.clone(), None));
-        let answer = step(t, &mut |part| visit(part, root, cycle, grows, step, memo));
-        memo[i].1 = Some(answer.clone());
+        memo.push(Entry {
+            key: t.clone(),
+            arity,
+            size,
+            answer: None,
+        });
+        let answer = step(t, &mut |part| {
+            visit(part, root, cycle, measure, grows, step, memo)
+        });
+        memo[i].answer = Some(answer.clone());
         answer
     }
     // A scalar root needs neither an allocation nor a clone.
     let mut memo = Vec::new();
+    let key = (root, measure(root));
     step(root, &mut |part| {
-        visit(part, root, &cycle, grows, &step, &mut memo)
+        visit(part, key, &cycle, measure, grows, &step, &mut memo)
     })
 }
 
@@ -62,11 +85,27 @@ impl Ty {
         cycle: A,
         step: impl Fn(&Ty, &mut dyn FnMut(&Ty) -> A) -> A,
     ) -> A {
+        fn size(t: &Ty) -> usize {
+            let mut nodes = 1;
+            t.each_part(&mut |part| {
+                if let Part::Ty(child) = part {
+                    nodes += size(child);
+                }
+            });
+            nodes
+        }
+        let measure = |t: &Ty| {
+            if let Ty::Struct(_, args, _) = t {
+                (args.len(), args.iter().map(size).sum())
+            } else {
+                (0, 0)
+            }
+        };
         let grows = |t: &Ty, ancestor: &Ty| {
             matches!((t, ancestor),
             (Ty::Struct(s, args, _), Ty::Struct(a, prev, _)) if s == a && crate::ty::grew(args, prev))
         };
-        fold(self, cycle, grows, step)
+        fold(self, cycle, measure, grows, step)
     }
 
     /// Calls `f` on each type and fn set directly inside this one, in written order: a
@@ -211,6 +250,21 @@ impl CloRef {
 mod tests {
     use crate::ty::{map_slots, params_in, SetTy, Ty};
     use std::collections::BTreeSet;
+
+    #[test]
+    fn peeling_wrappers_never_searches_for_an_ancestor_inside_a_smaller_type() {
+        let depth = super::fold(
+            &256usize,
+            0,
+            |n| (1, *n),
+            |_, _| panic!("a shrinking argument cannot grow"),
+            |n, visit| match n {
+                0 => 0,
+                _ => 1 + visit(&(n - 1)),
+            },
+        );
+        assert_eq!(depth, 256);
+    }
 
     #[test]
     fn every_wrapping_variant_is_walked_into() {

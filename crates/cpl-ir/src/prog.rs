@@ -271,6 +271,7 @@ pub fn holds(
     cpl_ty::walk::fold(
         t,
         Holds::Storage,
+        |_| (0, 0),
         |_, _| false,
         |t, visit| {
             let mut most = |ts: &[CTy]| ts.iter().map(&mut *visit).max().unwrap_or(Holds::Nothing);
