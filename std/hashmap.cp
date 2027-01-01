@@ -491,6 +491,10 @@ pub struct Counter<K: Hash + Eq + Clone, V: Add + Eq + Default + Clone = Int>:
 impl<K: Hash + Eq + Clone, V: Add + Eq + Default + Clone> IndexGet<K, V> for Counter<K, V>:
     fn at(self, k: K) -> lends V = self.get(k)
 
+impl<K: Hash + Eq + Clone, V: Add + Eq + Default + Clone> IndexSet<K, V> for Counter<K, V>:
+    fn set(mut self, k: K, var v: V):
+        self.set(k, v)
+
 impl<K: Hash + Eq + Clone, V: Add + Eq + Default + Clone> Contains<K> for Counter<K, V>:
     /// Whether `k` currently has a stored entry.
     ///

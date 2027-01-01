@@ -221,7 +221,7 @@ The full list, each with what needs it:
 | W5 patterns | closed: views are methods returning an enum | `t.node(v)` |
 | W6 generators and steering | `yields`, `break` through recursive generators | `bfs`, `dfs`, `divisors`, `submasks` |
 | W7 functions as values | `SegTree(+)`, `by: <`, named and default arguments | every option |
-| W8 user places | `IndexMut` (`at_mut`) or `IndexSet` (`set`) | `Map`, `SegTree`, `Fenwick` |
+| W8 user places | `IndexMut` (mutable `at`) or `IndexSet` (`set`) | `Map`, `Counter`, `Deque` |
 | W9 operators | `fn (a: T) + (b: T) -> T` | numeric types |
 | W10 protocols and laws | traits, `law`, operation values | range structures, `Ord`, `Hash` |
 | W10a records and associated types | `G.Arc`, trait aliases, field traits, row bounds | graphs |

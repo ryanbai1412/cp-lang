@@ -206,21 +206,21 @@ lambdas do not parse yet).
 
 A type defines what `x[k]` is as a place with one of two protocols:
 
-    pub trait IndexMut<K, T>: fn at_mut(mut self, k: K) -> mut T   // a real place
-    pub trait IndexSet<K, T>: fn set(mut self, k: K, v: T)          // write-through
+    pub trait IndexMut<K, T>: IndexGet<K, T>:
+        fn at(mut self, k: K) -> lends mut T uses checks
+    pub trait IndexSet<K, T>:
+        fn set(mut self, k: K, var v: T)
 
-With `at_mut`, `mut x[k]`, `let p = mut x[k]` and `x[k] op= v` are ordinary
-places. With only `set`, `x[k] = v` calls `set` and `x[k] op= v` is
-`set(k, at(k) op v)`, with `k` evaluated once; a named alias is an error
-pointing at the method. `SegTree` uses `set` (an update must recompute
-ancestors); `Map` uses `at_mut` and inserts the default (decision 128).
+With `IndexMut`, `mut x[k]` and `x[k] op= v` use the cell that `at` lends.
+For example, `Map` inserts the default before updating a missing key (decision 128).
+With `IndexSet`, `x[k] = v` calls `set`. If the type also implements `IndexGet`
+and lacks `IndexMut`, `x[k] op= v` calls `set(k, at(k) op v)` with `k`
+evaluated once. A setter alone cannot lend a cell. For example, `Counter`
+removes an entry when its updated value equals the initial value.
 Moves: returning any value is \(O(1)\); `.take()` moves out of a place that
 stays live; parameters are lends, `mut` lends allow draining
 (`a.absorb(mut b)`). Overlapping `mut` places are a compile error.
 Needs: `SegTree`, `Fenwick`, `Map`, `Counter`, small-to-large.
-Status: partial (`Map` places check; `IndexSet` desugars `x[k] = v` and `x[k] op= v` on a
-struct with `set` and no `at_mut`; a computed `k` in `x[k] op= v` must be bound first).
-
 ## W9. Operators on user types (P9)
 
 One spelling: `fn (a: T) op (b: T) -> R` defines `op`, unary `fn -(a: T)`,

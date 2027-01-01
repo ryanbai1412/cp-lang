@@ -85,14 +85,8 @@ impl<'a> Infer<'a> {
             let Ok((root, keys)) = self.hoist_indices(&ix, out) else {
                 return;
             };
-            let held = v.clone();
-            let target_at = self.at(target);
-            let assign = move |cx: &mut Self, cell: TExpr, out: &mut Vec<TStmt>| {
-                let ty = cell.ty.clone();
-                let v = cx.coerce(held, &ty, Why::Place(target_at));
-                out.push(TStmt::Assign(cell, v))
-            };
-            return self.cell_set(root, keys, v, span, out, Box::new(assign));
+            let write = (next::AssignOp::Set, v, self.at(target));
+            return self.cell_set(root, keys, write, span, out);
         }
         let why = Why::Place(self.at(target));
         self.write(target, span, out, |cx, p| {
@@ -195,27 +189,7 @@ impl<'a> Infer<'a> {
             .as_ref()
             .filter(|_| !matches!(op, next::AssignOp::Fn(_)));
         let v = self.hoist(&value, (want, true), "$rhs", out);
-        let target_at = self.at(&target);
-        match op {
-            next::AssignOp::Set => {
-                let held = v.clone();
-                let assign = move |cx: &mut Self, cell: TExpr, out: &mut Vec<TStmt>| {
-                    let ty = cell.ty.clone();
-                    let v = cx.coerce(held, &ty, Why::Place(target_at));
-                    out.push(TStmt::Assign(cell, v))
-                };
-                self.cell_set(root, keys, v, span, out, Box::new(assign))
-            }
-            how => {
-                let inner = move |cx: &mut Self, cell: TExpr, out: &mut Vec<TStmt>| {
-                    let r = cx.combine(&how, cell.clone(), v, target_at);
-                    let ty = cell.ty.clone();
-                    let r = cx.coerce(r, &ty, Why::Place(target_at));
-                    out.push(TStmt::Assign(cell, r))
-                };
-                self.through_cell(root, keys, span, out, Box::new(inner))
-            }
-        }
+        self.cell_set(root, keys, (op, v, self.at(&target)), span, out)
     }
     /// `place ??= init` (decision 1.10): `init` runs only when the place holds nothing, the
     /// place then holds it, and `then` runs on the place of what it holds, as the `push` of
@@ -253,25 +227,24 @@ impl<'a> Infer<'a> {
             let Ok(k) = cx.level_key(&c.ty, last.keys, span) else {
                 return;
             };
-            if !cx.keyed(&c.ty) {
+            let Some(m) = cx.set_method(&c.ty) else {
                 let opt = move |cx: &mut Self, cell: TExpr, out: &mut Vec<TStmt>| {
                     cx.fill_optional(cell, &value, span, out, then)
                 };
                 return cx.lend_cell(c, k, span, out, Box::new(opt));
-            }
+            };
             let mk = |kind, ty| TExpr { kind, ty, span };
             let ty = (cx.cell_of(&c.ty)).unwrap_or_else(|| Ty::Error(cx.error_of(&c.ty, span)));
             let init = cx.expr(&value, Some(&ty));
             let init = cx.coerce(init, &ty, Why::Place(c.span));
             let has = cx.membership(k.clone(), c.clone(), span);
-            if let Some(set) = cx.index_set_held(c.clone(), k.clone(), init, span) {
-                let set = mk(TK::Block(vec![TStmt::Expr(set)], None), Ty::Unit);
-                let kept = Box::new(mk(TK::Unit, Ty::Unit));
-                out.push(TStmt::Expr(mk(
-                    TK::If(Box::new(has), kept, Box::new(set)),
-                    Ty::Unit,
-                )));
-            }
+            let set = cx.index_set_held(m, c.clone(), k.clone(), init, span);
+            let set = mk(TK::Block(vec![TStmt::Expr(set)], None), Ty::Unit);
+            let kept = Box::new(mk(TK::Unit, Ty::Unit));
+            out.push(TStmt::Expr(mk(
+                TK::If(Box::new(has), kept, Box::new(set)),
+                Ty::Unit,
+            )));
             if let Some(then) = then {
                 let on = then(cx, out);
                 cx.lend_cell(c, k, span, out, on)
@@ -356,7 +329,7 @@ impl<'a> Infer<'a> {
             let keyed = match super::index::unparen(place.clone()) {
                 next::Expr::Index(ix) => ix.base().is_some_and(|b| {
                     let b = cx.expr(&b, None);
-                    cx.keyed(&b.ty)
+                    cx.set_method(&b.ty).is_some()
                 }),
                 _ => false,
             };
@@ -370,7 +343,13 @@ impl<'a> Infer<'a> {
     }
     /// The new value of `old` under a compound assignment: `p op= e` is `p op e`, and `p f= e`
     /// is `f(p, e)` with `f` any two-argument fn in scope (R01.6.4).
-    fn combine(&mut self, how: &next::AssignOp, old: TExpr, v: TExpr, at: Span) -> TExpr {
+    pub(super) fn combine(
+        &mut self,
+        how: &next::AssignOp,
+        old: TExpr,
+        v: TExpr,
+        at: Span,
+    ) -> TExpr {
         match how {
             next::AssignOp::Set => v,
             next::AssignOp::Op(b) => self.binary(*b, old, v, at),

@@ -18,6 +18,10 @@ pub(super) struct Level {
 /// arguments of `(m[k] ??= []).push(x)` are read there, then `push` runs on the cell.
 pub(super) type Then<'a, C> = Box<dyn FnOnce(&mut C, &mut Vec<TStmt>) -> InCell<'a, C> + 'a>;
 
+fn lends_cell(f: &decls::FnDecl) -> bool {
+    matches!(f.region, Some((true, _)))
+}
+
 impl Infer<'_> {
     /// `s[k] = v` as `s.set(k, v)` when `s`'s type has an impl of core's `@operator("[]=")`
     /// `recv[k] = v` as a call of the `[]=` method of `recv`'s impl, when it has one; `k` and `v`
@@ -35,27 +39,30 @@ impl Infer<'_> {
         let recv = self.recv_arg(m, recv, at);
         Some(self.call_method(f, recv, None, Some(&args), at, None))
     }
-    /// `recv[k] = v` through `[]=`, as [`Self::index_set`], with `k` and `v` already read.
     /// A container whose cell is lent or set to be written: a `let` root has none to lend
     /// (R05.6.3).
-    fn lent_to_write(&mut self, b: &TExpr, span: Span) {
+    fn lent_to_write(&mut self, b: &TExpr, span: Span) -> Result<(), Cause> {
         let cannot = " and cannot be assigned";
         let b = self.view_source(b).unwrap_or(b);
         if let Some(msg) = self.fixed_root(b, cpl_diag::codes::ASSIGN_TO_LET, cannot) {
-            self.err(span, msg);
+            return Err(self.fail(span, msg));
         }
+        Ok(())
     }
+    /// Call the selected `[]=` with both arguments already evaluated.
     pub(super) fn index_set_held(
         &mut self,
+        m: (FnId, Vec<Ty>, Vec<SetTy>),
         recv: TExpr,
         k: TExpr,
         v: TExpr,
         at: Span,
-    ) -> Option<TExpr> {
-        let m = self.set_method(&recv.ty)?;
-        self.lent_to_write(&recv, at);
+    ) -> TExpr {
+        if let Err(cause) = self.lent_to_write(&recv, at) {
+            return Self::error_said(at, cause);
+        }
         let args = vec![TArg::Value(k), TArg::Value(v)];
-        Some(self.call_member(recv, m, args, at, false))
+        self.call_member(recv, m, args, at, false)
     }
     /// A complete array parameter cannot borrow a partial or computed view.
     pub(super) fn array_help(&self, have: &Ty, want: &Ty) -> Option<String> {
@@ -95,12 +102,7 @@ impl Infer<'_> {
         ))
     }
     /// The `[]=` method of `t`'s impl of the trait that declares the operator.
-    /// Whether a container's cells are written by its `[]=`, as a `Map`'s are: it holds
-    /// nothing at a key it lacks (spec 12, W8).
-    pub(super) fn keyed(&mut self, t: &Ty) -> bool {
-        self.set_method(t).is_some()
-    }
-    fn set_method(&mut self, t: &Ty) -> Option<(FnId, Vec<Ty>, Vec<SetTy>)> {
+    pub(super) fn set_method(&mut self, t: &Ty) -> Option<(FnId, Vec<Ty>, Vec<SetTy>)> {
         let tr = *self.rows.operator_traits(self.syms.get("[]=")?).first()?;
         let name = self.syms.text(self.rows.operator_method(tr)?.0);
         let rt = self.recv_ty(t);
@@ -182,17 +184,16 @@ impl Infer<'_> {
             Box::new(move |this, cell, out| this.through_cell(cell, rest, span, out, inner)),
         );
     }
-    /// `root[k1]..[kn] = value` with `=`: the last container's `[]=` write when it has one
-    /// (spec 12, W8), run while the levels before are lent; otherwise its `IndexedMut` lends the
-    /// last cell too and `assign` writes it.
+    /// A plain store prefers `[]=`. A compound store prefers a real cell
+    /// (maps insert their default on the mutable lookup). Without one, read
+    /// once and pass the result of the operation to `[]=` (R01.6.4, W8).
     pub(super) fn cell_set(
         &mut self,
         root: TExpr,
         mut keys: Vec<Level>,
-        value: TExpr,
+        (op, value, at): (next::AssignOp, TExpr, Span),
         span: Span,
         out: &mut Vec<TStmt>,
-        assign: InCell<'_, Self>,
     ) {
         let Some(last) = keys.pop() else {
             return;
@@ -202,12 +203,37 @@ impl Infer<'_> {
             let Ok(k) = this.level_key(&c.ty, last.keys, span) else {
                 return;
             };
-            if let Some(call) = this.index_set_held(c.clone(), k.clone(), value, span) {
-                return out.push(TStmt::Expr(call));
+            let plain = matches!(op, next::AssignOp::Set);
+            if let Some(m) = this
+                .set_method(&c.ty)
+                .filter(|_| plain || this.cell_lender(&c.ty).is_none())
+            {
+                let v = if plain {
+                    value
+                } else {
+                    let old = this.elem(c.clone(), k.clone(), at);
+                    let ty = old.ty.clone();
+                    let result = this.combine(&op, old, value, at);
+                    let result = this.coerce(result, &ty, Why::Place(at));
+                    this.hold_owned(result, "$update", out)
+                };
+                out.push(TStmt::Expr(this.index_set_held(m, c, k, v, span)));
+                return;
             }
-            this.lend_cell(c, k, span, out, assign)
+            let assign = move |cx: &mut Self, cell: TExpr, out: &mut Vec<TStmt>| {
+                let result = cx.combine(&op, cell.clone(), value, at);
+                let v = cx.coerce(result, &cell.ty, Why::Place(at));
+                out.push(TStmt::Assign(cell, v))
+            };
+            this.lend_cell(c, k, span, out, Box::new(assign))
         };
         self.through_cell(root, keys, span, out, Box::new(set));
+    }
+
+    fn cell_lender(&self, ty: &Ty) -> Option<decls::Member> {
+        let read = self.syms.get(&self.index_read())?;
+        self.impls()
+            .impl_member_by(self.shallow_ref(ty), read, lends_cell)
     }
     /// One level's key from its parts: `a[x1, ..., xn]` is `a[K(x1, ..., xn)]` for an array
     /// keyed by a struct `K` that takes `n` arguments (decision 409, R04.2.12), and the tuple of
@@ -326,20 +352,18 @@ impl Infer<'_> {
         inner: InCell<'_, Self>,
     ) {
         let place_bound = self.b.env.place.bound;
-        self.lent_to_write(&b, span);
         // A cell of a place that was diagnosed is the error: its index is not fitted to it.
-        if self.mentions_error(&b.ty) {
+        if self.lent_to_write(&b, span).is_err() || self.mentions_error(&b.ty) {
             return;
         }
         let i = self.index_arg(&b.ty, key);
         let rt = self.shallow(&b.ty);
-        let lends = |f: &decls::FnDecl| matches!(f.region, Some((true, _)));
         // A type parameter's cell is lent by the method of its bound; anything else's by its impl.
         let read = &self.index_read();
         let bound = match rt {
             Ty::Param(p) => (self.bound_traits(p).into_iter()).find_map(|tr| {
                 let m = self.method_in(&self.items.t(tr.tr).methods, read)?;
-                lends(self.items.f(m)).then_some((tr, m))
+                lends_cell(self.items.f(m)).then_some((tr, m))
             }),
             _ => None,
         };
@@ -349,11 +373,7 @@ impl Infer<'_> {
             tys.extend(tr.args.iter().cloned());
             (Callee::Trait(tr, Sym::of(read)), m, tys, Vec::new())
         } else {
-            let Some(decls::Member::Method(m, ts, ss)) = self
-                .syms
-                .get(read)
-                .and_then(|sym| self.impls().impl_member_by(&rt, sym, lends))
-            else {
+            let Some(decls::Member::Method(m, ts, ss)) = self.cell_lender(&rt) else {
                 self.not_writable(&b, span);
                 return;
             };

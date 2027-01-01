@@ -31,6 +31,7 @@ core-01/coalesce-runs-its-right-side-only-when-empty.cp	32	2	32
 core-01/collection-literals.cp	67	5	67
 core-01/comment-mentioning-else-is-a-comment.cp	29	1	29
 core-01/compare-chain-stops-at-a-false-link.cp	44	2	44
+core-01/compound-assign-key-evaluated-once.cp	73	3	73
 core-01/comprehension-filter-commas-and-clauses.cp	54	4	54
 core-01/comprehension-filter-if-let.cp	41	3	41
 core-01/comprehension-if-let-binds-later-clauses.cp	41	3	41
@@ -46,6 +47,7 @@ core-01/continuation-skips-blank-and-comment-lines.cp	45	2	45
 core-01/continuation-skips-comment-line.cp	43	2	43
 core-01/continuation.cp	42	2	42
 core-01/counted-list-room.cp	67	5	67
+core-01/counter-index-set-once.cp	77	3	77
 core-01/crlf-source.cp	43	3	43
 core-01/destructure-element-places-type-each-part.cp	48	3	48
 core-01/destructure-swaps-array-places.cp	39	2	39
@@ -1861,6 +1863,7 @@ core-12/closure-borrows-per-call.cp	35	2	35
 core-12/contains-range.cp	45	2	45
 core-12/field-trait-get.cp	31	1	31
 core-12/impl-head-bound-names-the-element.cp	56	4	56
+core-12/index-set-calls-set.cp	58	3	58
 core-12/indexed-access.cp	38	2	38
 core-12/indexed-mut-sort.cp	55	2	55
 core-12/intrinsic-abs-of-i128-min-traps.cp	48	1	48
@@ -4542,6 +4545,7 @@ traits/IndexOp/Disjoint--at.cp	37	2	37
 traits/IndexOp/Disjoint--len.cp	31	1	31
 traits/IndexOp/Disjoint--transform.cp	30	1	30
 traits/IndexSet/Arena--set.cp	56	4	56
+traits/IndexSet/Counter--set.cp	96	5	96
 traits/IndexSet/Deque--set.cp	49	2	49
 traits/IndexSet/HashMap--set.cp	62	3	62
 traits/IndexSet/Map--set.cp	62	3	62

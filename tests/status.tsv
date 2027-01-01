@@ -185,7 +185,11 @@ core-01/compare-chain-stops-at-a-false-link.cp	run	cpp	pass
 core-01/compare-chain-stops-at-a-false-link.cp	run	engine	pass	
 core-01/compare-chain-stops-at-a-false-link.cp	run	interp	pass	
 core-01/compound-assign-is-not-a-value.cp	check	next	pass	E0103: expected `)` to close the parentheses, found an assignment operator
-core-01/compound-assign-key-evaluated-once.cp	check	next	wrong-reject	check: program:6:18: E0305: `Counter<Int, Int>` has no `IndexedMut` impl, so `[]` on it is not a place
+core-01/compound-assign-key-evaluated-once.cp	check	next	pass	
+core-01/compound-assign-key-evaluated-once.cp	run	canonical	pass	
+core-01/compound-assign-key-evaluated-once.cp	run	cpp	pass	
+core-01/compound-assign-key-evaluated-once.cp	run	engine	pass	
+core-01/compound-assign-key-evaluated-once.cp	run	interp	pass	
 core-01/comprehension-filter-commas-and-clauses.cp	check	next	pass	
 core-01/comprehension-filter-commas-and-clauses.cp	run	canonical	pass	
 core-01/comprehension-filter-commas-and-clauses.cp	run	cpp	pass	
@@ -264,6 +268,12 @@ core-01/counted-list-room.cp	run	canonical	pass
 core-01/counted-list-room.cp	run	cpp	pass	
 core-01/counted-list-room.cp	run	engine	pass	
 core-01/counted-list-room.cp	run	interp	pass	
+core-01/counter-index-set-immutable.cp	check	next	pass	E0401: `counts` is bound by `let` and cannot be assigned; declare it with `var`
+core-01/counter-index-set-once.cp	check	next	pass	
+core-01/counter-index-set-once.cp	run	canonical	pass	
+core-01/counter-index-set-once.cp	run	cpp	pass	
+core-01/counter-index-set-once.cp	run	engine	pass	
+core-01/counter-index-set-once.cp	run	interp	pass	
 core-01/crlf-source.cp	check	next	pass	
 core-01/crlf-source.cp	run	canonical	pass	
 core-01/crlf-source.cp	run	cpp	pass	
@@ -10051,7 +10061,11 @@ core-12/impl-head-bound-names-the-element.cp	run	cpp	pass
 core-12/impl-head-bound-names-the-element.cp	run	engine	pass	
 core-12/impl-head-bound-names-the-element.cp	run	interp	pass	
 core-12/impl-head-bound-that-fails-gives-nothing.cp	check	next	wrong-error	wanted E0203 on line 9, got: check: program:9:7: E0606: `Int` does not implement `Seq`
-core-12/index-set-calls-set.cp	check	next	wrong-reject	check: program:10:1: E0305: `Box` has no `IndexedMut` impl, so `[]` on it is not a place
+core-12/index-set-calls-set.cp	check	next	pass	
+core-12/index-set-calls-set.cp	run	canonical	pass	
+core-12/index-set-calls-set.cp	run	cpp	pass	
+core-12/index-set-calls-set.cp	run	engine	pass	
+core-12/index-set-calls-set.cp	run	interp	pass	
 core-12/indexed-access.cp	check	next	pass	
 core-12/indexed-access.cp	run	canonical	pass	
 core-12/indexed-access.cp	run	cpp	pass	
@@ -23852,6 +23866,11 @@ traits/IndexSet/Arena--set.cp	run	canonical	pass
 traits/IndexSet/Arena--set.cp	run	cpp	pass	
 traits/IndexSet/Arena--set.cp	run	engine	pass	
 traits/IndexSet/Arena--set.cp	run	interp	pass	
+traits/IndexSet/Counter--set.cp	check	next	pass	
+traits/IndexSet/Counter--set.cp	run	canonical	pass	
+traits/IndexSet/Counter--set.cp	run	cpp	pass	
+traits/IndexSet/Counter--set.cp	run	engine	pass	
+traits/IndexSet/Counter--set.cp	run	interp	pass	
 traits/IndexSet/Deque--set.cp	check	next	pass	
 traits/IndexSet/Deque--set.cp	run	canonical	pass	
 traits/IndexSet/Deque--set.cp	run	cpp	pass	
