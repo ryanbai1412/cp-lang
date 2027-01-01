@@ -1102,6 +1102,9 @@ fn remake_views(d: &mut Decls, sc: &Scopes, building: &[bool], core_too: bool, f
         // what the program does not reach; the program's own modules are built whole.
         let program = d.of_program(ModId(mi));
         let e = (first && building[mi] && program).then_some(&mut missed);
+        if let Some(core) = sc.core.filter(|_| first && building[mi] && program) {
+            names::core_overloads(d, sc, mi, core);
+        }
         let mut ambiguous = HashSet::new();
         let v = view(sc, mi, program, e, &mut ambiguous);
         d.module_errors[mi].extend(missed);

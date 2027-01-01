@@ -41,6 +41,30 @@ pub(super) fn register_fn(
     Arc::make_mut(&mut d.views[mi]).insert(f.name, Named::Fn(fid));
 }
 
+/// A local receiver-only fold and a core function taking at least two
+/// arguments have disjoint free-call arities (R11.3.3). An ordinary local
+/// function still shadows the core name.
+pub(super) fn core_overloads(d: &mut Decls, sc: &Scopes, mi: usize, core: ModId) {
+    for (name, local) in &sc.own[mi] {
+        let Named::Fn(first) = *local else { continue };
+        let receiver_only = |id| {
+            let f = d.f(id);
+            f.self_mode != SelfMode::None && positional_range(f).1 == Some(0)
+        };
+        let rest = d.overloads.get(&first).map_or(&[][..], Vec::as_slice);
+        if !receiver_only(first) || !rest.iter().copied().all(receiver_only) {
+            continue;
+        }
+        let Some(Named::Fn(free)) = exported(sc, core.0, name) else {
+            continue;
+        };
+        let f = d.f(free);
+        if f.self_mode == SelfMode::None && positional_range(f).0 >= 2 {
+            d.overloads.entry(first).or_default().push(free);
+        }
+    }
+}
+
 /// Where decorator `x` is written, or `at` for one the compiler made.
 pub(super) fn attr_at(x: &AttrForm, at: Span) -> Span {
     x.node.as_ref().map_or(at, |n| n.syntax().span())

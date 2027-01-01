@@ -10507,7 +10507,11 @@ core-11/own-fn-max-shadows-binary-builtin.cp	run	canonical	pass
 core-11/own-fn-max-shadows-binary-builtin.cp	run	cpp	pass	
 core-11/own-fn-max-shadows-binary-builtin.cp	run	engine	pass	
 core-11/own-fn-max-shadows-binary-builtin.cp	run	interp	pass	
-core-11/own-fold-max-keeps-binary-builtin.cp	check	next	wrong-reject	check: program:6:11: E0302: expected `[3]Int`, found `Int`
+core-11/own-fold-max-keeps-binary-builtin.cp	check	next	pass
+core-11/own-fold-max-keeps-binary-builtin.cp	run	canonical	pass
+core-11/own-fold-max-keeps-binary-builtin.cp	run	cpp	pass
+core-11/own-fold-max-keeps-binary-builtin.cp	run	engine	pass
+core-11/own-fold-max-keeps-binary-builtin.cp	run	interp	pass
 core-11/own-let-max-shadows-binary-builtin.cp	check	next	pass	
 core-11/own-let-max-shadows-binary-builtin.cp	run	canonical	pass	
 core-11/own-let-max-shadows-binary-builtin.cp	run	cpp	pass	

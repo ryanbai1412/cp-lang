@@ -106,7 +106,12 @@ pub fn choose_overload(
         counted,
     };
     let forms = || std::iter::once(first).chain(rest.iter().copied());
-    let mut fitting = forms().filter(|&f| misfit(items, f, &call).is_none());
+    // A free function sharing a receiver method's name is only a
+    // candidate in free-call syntax (R11.3.3).
+    let method = !by_name && items.f(first).self_mode != SelfMode::None;
+    let mut fitting = forms().filter(|&f| {
+        (!method || items.f(f).self_mode != SelfMode::None) && misfit(items, f, &call).is_none()
+    });
     let chosen = match (fitting.next(), fitting.next()) {
         (Some(a), Some(b)) => {
             let mut candidates = vec![a, b];
