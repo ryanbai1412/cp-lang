@@ -99,13 +99,9 @@ impl Lw<'_> {
         &mut self,
         fr: &mut Fr,
         params: &[Ty],
-        slots: &[Ty],
+        sub: Subst<'_>,
         args: &mut [Arg<Ty>],
     ) {
-        let sub = Subst {
-            tys: slots,
-            sets: &[],
-        };
         for (param, arg) in params.iter().zip(args) {
             if let Arg::Value(v) = arg {
                 self.value(fr, v, &sub.ty(param), false);
@@ -174,7 +170,9 @@ impl Lw<'_> {
         }
         let whole = matches!(t, Ty::Lent(_)) && !matches!(v.ty, Ty::Lent(_));
         match &mut v.kind {
-            EK::Copy(Place::Local(x)) if !whole && !fr.params.contains(x) => {
+            EK::Copy(Place::Local(x)) | EK::Pass(Place::Local(x), ..)
+                if !whole && !fr.params.contains(x) =>
+            {
                 self.stored_at(fr, &Place::Local(*x), slot);
             }
             EK::Copy(Place::Global(g))

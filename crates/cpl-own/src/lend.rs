@@ -390,7 +390,15 @@ impl Lw<'_> {
                         self.trait_storage(fr, place, *tr, &mut slots[..1 + tr_args.len()]);
                     }
                     if fr.revisit {
-                        self.inputs(fr, &params, &slots, args);
+                        self.inputs(
+                            fr,
+                            &params,
+                            Subst {
+                                tys: &slots,
+                                sets: &[],
+                            },
+                            args,
+                        );
                     }
                 }
                 let (head, method_args) = slots.split_at_mut(1 + tr_args.len());
@@ -455,6 +463,17 @@ impl Lw<'_> {
         }
         if stored {
             self.mutated(fr, &ps, f, args);
+            if fr.revisit && modes.contains(&Mode::Mut) {
+                self.inputs(
+                    fr,
+                    &ps,
+                    Subst {
+                        tys: &f.targs,
+                        sets: &f.sets,
+                    },
+                    args,
+                );
+            }
         }
     }
 
