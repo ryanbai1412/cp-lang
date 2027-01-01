@@ -1,6 +1,8 @@
 'use client';
 
 import { AlignLeft, Check, Copy, Loader2, Play, RotateCcw, Share2, Square } from 'lucide-react';
+import dynamic from 'next/dynamic';
+import { usePlayTools } from './use-play-tools';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CodeEditor } from '@/components/editor/code-editor';
 import { SettingsButton } from '@/components/editor/settings';
@@ -18,10 +20,13 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Textarea } from '@/components/ui/textarea';
-import { parseCases, type Difference, type Sample } from '@/lib/cases';
+import type { Generator } from '@/lib/stress';
+import { MAX_CASES, parseCases, type Difference, type Sample } from '@/lib/cases';
 import { build as buildCpp, severity, type BuildResult, type LspDiagnostic } from '@/lib/cpl';
 import { tools } from '@/lib/tools';
 import { cn } from '@/lib/utils';
+
+const StressPanel = dynamic(() => import('./stress-panel'));
 
 const compilerVersion = tools.version.replace(/^cpl /, '');
 
@@ -31,6 +36,7 @@ export interface RunnerProps {
   setup?: string;
   stdin?: string;
   cases?: Sample[];
+  generator?: Generator;
   status?: Status;
   caption?: string;
   className?: string;
@@ -99,7 +105,7 @@ function Example(props: RunnerProps) {
   );
 }
 
-function Workspace({ source: initial, setup = '', stdin: initialStdin = '', cases, status, caption, className, editorHeight, playgroundLink = true,
+function Workspace({ source: initial, setup = '', stdin: initialStdin = '', cases, generator, status, caption, className, editorHeight, playgroundLink = true,
   shareMenu = false, checkOnLoad = false, compact = false, run: runnable = true, build: buildable = false }: RunnerProps) {
   const legacy = useMemo(() => cases && ({ initial, scope: `src:${setup}`, convert: (src: string) => src }), [cases, initial, setup]);
   const [source, setSource] = useDraft(initial, `src:${cases ? JSON.stringify(cases) : setup}`, legacy);
@@ -122,12 +128,20 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
     }
   }, [program]);
 
-  const run = () => { if (runnable && built.kind !== 'building') void samples.execute(); };
+  const panel = usePlayTools();
+  const [openedStress, setOpenedStress] = useState(false);
+  const selection = useRef<(() => string) | null>(null);
+  const unavailable = running !== null || built.kind === 'building';
+  const run = (only?: number) => {
+    if (!runnable || unavailable || panel.busy) return;
+    panel.select('Tests');
+    void samples.execute(only);
+  };
   const share = !playgroundLink || typeof window === 'undefined' ? '' : encodeShare(program, stdin);
   const format = useRef<(() => boolean) | null>(null);
   const report = useRef<(() => void) | null>(null);
   const editor = <CodeEditor value={source} onChange={setSource} onRun={run} minHeight={editorHeight}
-    reportRef={report} reportContext={{
+    selectionRef={selection} reportRef={report} reportContext={{
       sample: samples.cases[samples.active],
       status: result.kind === 'running' ? 'Running' : samples.current.status,
       output: result.kind === 'output' ? result.stdout + result.stderr : result.kind === 'error' ? result.message : undefined,
@@ -139,26 +153,28 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
       onKeyDownCapture={(e) => {
         if (!cases) return;
         if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+          if (panel.panel === 'Stress' && (e.target as HTMLElement).closest('section[aria-label="Stress"]')) return;
           e.preventDefault();
           e.stopPropagation();
-          if (built.kind !== 'building') void samples.execute(e.shiftKey ? samples.active : undefined);
+          run(e.shiftKey ? samples.active : undefined);
         } else if (e.altKey && /^Digit[1-9]$/.test(e.code)) {
           const i = Number(e.code.slice(-1)) - 1;
           if (i < samples.cases.length) {
             e.preventDefault();
+            panel.select('Tests');
             samples.select(i);
           }
         }
       }}>
       <div className="flex flex-wrap items-center gap-1 border-b p-2 sm:gap-2 sm:px-3">
         {runnable && (
-          <Button size="sm" onClick={run} disabled={running !== null || built.kind === 'building'} title="Ctrl+Enter">
+          <Button size="sm" onClick={() => run()} disabled={unavailable || panel.busy} title="Ctrl+Enter">
             {running !== null ? <Loader2 className="animate-spin" /> : <Play />}
             {samples.cases.length > 1 ? 'Run all' : 'Run'}
           </Button>
         )}
         {buildable && (
-          <Button size="sm" variant="outline" onClick={copyCpp} disabled={running !== null || built.kind === 'building'} title="Build the C++ a judge takes and copy it">
+          <Button size="sm" variant="outline" onClick={copyCpp} disabled={unavailable || panel.busy} title="Build the C++ a judge takes and copy it">
             {built.kind === 'building' ? <Loader2 className="animate-spin" /> : built.kind === 'built' && built.copied && built.source === program ? <Check /> : <Copy />}
             Copy C++
           </Button>
@@ -171,7 +187,7 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
         <Button size="sm" variant="ghost" onClick={() => format.current?.()} title="Format (Shift+Alt+F)" aria-label="Format">
           <AlignLeft />
         </Button>
-        <Button size="sm" variant="ghost" onClick={() => { setSource(initial); samples.reset(); }} title="Reset">
+        <Button size="sm" variant="ghost" onClick={() => { panel.select('Tests'); setSource(initial); samples.reset(); }} title="Reset">
           <RotateCcw />
         </Button>
         <SettingsButton />
@@ -195,9 +211,29 @@ function Workspace({ source: initial, setup = '', stdin: initialStdin = '', case
       )}
       {cases ? (
         <PlaygroundSplit editor={editor}>
-          <SamplePanel samples={samples} building={built.kind === 'building'}>
-            <Output result={result} diff={samples.current.diff} />
-          </SamplePanel>
+          <div className="flex h-full flex-col">
+            <div role="group" aria-label="Playground tools" className="flex items-center gap-1 border-b px-2 py-1">
+              {(['Tests', 'Stress'] as const).map(name =>
+                <Button size="sm" key={name} variant={panel.panel === name ? 'secondary' : 'ghost'}
+                  aria-pressed={panel.panel === name} disabled={unavailable && name !== 'Tests'}
+                  onClick={() => {
+                    if (name === 'Stress') setOpenedStress(true);
+                    panel.select(name);
+                  }}>{name}</Button>)}
+            </div>
+            <div className="min-h-0 flex-1" hidden={panel.panel !== 'Tests'}>
+              <SamplePanel samples={samples} building={built.kind === 'building'}>
+                <Output result={result} diff={samples.current.diff} />
+              </SamplePanel>
+            </div>
+            {generator && openedStress && <div className="min-h-0 flex-1" hidden={panel.panel !== 'Stress'}>
+              <StressPanel starter={generator} solution={program} scope={initial} selection={() => selection.current?.() ?? ''} tools={panel}
+                add={samples.cases.length >= MAX_CASES ? undefined : sample => {
+                  samples.add(sample);
+                  panel.select('Tests');
+                }} />
+            </div>}
+          </div>
         </PlaygroundSplit>
       ) : editor}
       {compact && initialStdin && (

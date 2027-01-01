@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { tools } from '@/lib/tools';
+import type { Generator } from '@/lib/stress';
 import type { Sample } from '@/lib/cases';
 import { parseSnapshot } from '@/worker/share';
 
@@ -25,7 +26,7 @@ export interface Example {
   stdin: string;
 }
 
-export function Playground({ examples }: { examples: Example[] }) {
+export function Playground({ examples, generator }: { examples: Example[]; generator: Generator }) {
   // This route always checks on mount. Start the same fetch before hydration.
   preloadModule('/wasm/cpl.js');
   preload('/wasm/cpl.wasm', { as: 'fetch', crossOrigin: 'anonymous', type: 'application/wasm' });
@@ -85,7 +86,7 @@ export function Playground({ examples }: { examples: Example[] }) {
       {notice && <p className="mb-3 text-sm text-muted-foreground">{notice}</p>}
       {initial ? (
         <Runner key={JSON.stringify(initial)} source={initial.src} cases={initial.cases ?? [{ input: initial.in }]}
-          playgroundLink={false} shareMenu checkOnLoad build />
+          generator={generator} playgroundLink={false} shareMenu checkOnLoad build />
       ) : <PlaygroundPlaceholder />}
     </main>
   );

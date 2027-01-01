@@ -25,6 +25,50 @@ await page.getByRole('button', { name: 'Run', exact: true }).click();
 await page.getByRole('status').filter({ hasText: /^\s*1 6 15 21\s*$/ }).waitFor({ timeout: 30000 });
 console.log('Playground stress example runs and catches the documented mismatch');
 
+// A real generator makes a variable-length row. Shrinking must regenerate
+// the row, keep the failing input and leave the submission independently editable.
+const button = name => page.getByRole('button', { name, exact: true });
+const replace = async (target, text) => {
+  await target.focus();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.insertText(text);
+};
+const reads = 'let n: Int = read()\nlet a: [n]Int = read()\n';
+await replace(editor, reads + 'print(n + 1)\n');
+await button('Stress').click();
+const stress = page.getByRole('region', { name: 'Stress' });
+await replace(page.getByLabel('Brute source', { exact: true }), reads + 'print(n)\n');
+await button('Preview input').click();
+const generated = stress.getByLabel('Generated input');
+await generated.waitFor({ timeout: 20000 });
+const original = readFileSync(new URL('../content/stress/generator.out', import.meta.url), 'utf8');
+assert.equal(await generated.textContent(), original);
+await button('Start stress').click();
+await button('Original').waitFor({ timeout: 20000 });
+await button('Stop').waitFor({ state: 'detached' });
+assert.equal(await generated.textContent(), '1\n1\n');
+await button('Original').click();
+assert.equal(await generated.textContent(), original);
+await button('Smaller').click();
+await replace(editor, reads + 'print(a.len)\n');
+await button('Replay').click();
+await stress.getByText('Outputs match').waitFor();
+await button('Add as test').click();
+assert.equal(await page.getByLabel('Input', { exact: true }).inputValue(), '1\n1\n');
+assert.equal(await page.getByLabel('Expected output', { exact: true }).inputValue(), '1\n');
+await button('Test this case').click();
+await button('Case 2: Pass').waitFor();
+const desktop = page.viewportSize();
+await page.setViewportSize({ width: 375, height: 740 });
+await button('Stress').click();
+await stress.getByLabel('Cases', { exact: true }).fill('10000');
+await page.getByLabel('Brute source', { exact: true }).press('ControlOrMeta+Enter');
+await button('Stop').click();
+await button('Start stress').waitFor();
+assert(await stress.evaluate(el => el.scrollWidth <= el.clientWidth));
+await page.setViewportSize(desktop);
+console.log('Stress shrinks a valid row, replays the fix and promotes it to Tests');
+
 for (const id of ['halving-game', 'leaderboard', 'late-bus', 'scoreboard', 'echo-prefix']) {
   await page.goto(`${base}/learn/practice/${id}`);
   await page.evaluate((k) => localStorage.removeItem(k), `cp-solved:${id}`);

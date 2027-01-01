@@ -28,9 +28,9 @@ export function useSamples(source: string, starter: string, stdin: string, initi
   const results = useMemo(() => cases.map((sample, i) => verdict('decimal-tokens', sample, source, records[i])), [cases, source, records]);
   const store = (next: Sample[]) => save(initial ? JSON.stringify(next) : next[0].input);
   const edit = (sample: Sample) => store(cases.map((c, i) => i === active ? sample : c));
-  const add = () => {
+  const add = (sample: Sample = { input: '' }) => {
     if (running !== null || cases.length >= MAX_CASES) return;
-    store([...cases, { input: '' }]);
+    store([...cases, sample]);
     select(cases.length);
   };
   const remove = () => {

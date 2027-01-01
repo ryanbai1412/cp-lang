@@ -69,6 +69,14 @@ for (const stdin of ['21\n', '4\n']) {
 }
 assert.deepEqual([page.compiles, page.workers, page.workerCompiles], [1, 1, 0], 'two runs, one compile on the page, one worker kept');
 
+// Alternating builds must neither share globals nor serve a stale role after an edit.
+for (const seed of [3, 5]) {
+  const input = await cpl.run('let n: Int = read()\nprint(n + 1)\n', String(seed), {}, 'generator').result;
+  const brute = await cpl.run('print(' + seed + ')\n', '', {}, 'brute').result;
+  assert.equal(brute.stdout, seed + '\n');
+  assert.equal((await cpl.run(doubled, input.stdout).result).stdout, 2 * (seed + 1) + '\n');
+}
+
 const cancelled = cpl.run(doubled, '1\n');
 cancelled.cancel();
 await assert.rejects(cancelled.result, { kind: 'cancelled' });

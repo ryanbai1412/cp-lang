@@ -93,7 +93,7 @@ export function SamplePanel({ samples, children, building }: { samples: Samples;
   return (
     <section aria-label="Tests" className="flex h-full flex-col text-xs">
       <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
-        <h2 className="text-sm font-semibold">Tests</h2>
+        <h2 className="text-sm font-semibold">Cases</h2>
         <span aria-live="polite" className="text-muted-foreground">
           {running !== null ? `Running case ${running + 1}` : checked ? `${passed} of ${checked} passed` : null}
         </span>

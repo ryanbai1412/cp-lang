@@ -148,11 +148,12 @@ export interface CodeEditorProps {
   label?: string;
   /** Set to this editor's Format command (Shift-Alt-F) while it is mounted. */
   formatRef?: MutableRefObject<(() => boolean) | null>;
+  selectionRef?: MutableRefObject<(() => string) | null>;
   reportRef?: MutableRefObject<(() => void) | null>;
   reportContext?: ReportContext;
 }
 
-export function CodeEditor({ value, onChange, onRun, readOnly, live = true, className, minHeight, checkOnLoad = false, prefix = '', label, formatRef, reportRef, reportContext }: CodeEditorProps) {
+export function CodeEditor({ value, onChange, onRun, readOnly, live = true, className, minHeight, checkOnLoad = false, prefix = '', label, formatRef, selectionRef, reportRef, reportContext }: CodeEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const { values } = useEditorSettings();
@@ -210,6 +211,10 @@ export function CodeEditor({ value, onChange, onRun, readOnly, live = true, clas
       setReport(captureReport(v, values, prefix, reportContext));
     };
     const detach = registerReport(v, capture);
+    if (selectionRef) selectionRef.current = () => {
+      const { from, to } = v.state.selection.main;
+      return v.state.sliceDoc(from, to);
+    };
     if (reportRef) reportRef.current = capture;
     if (formatRef) formatRef.current = () => {
       v.focus();
@@ -217,6 +222,7 @@ export function CodeEditor({ value, onChange, onRun, readOnly, live = true, clas
     };
     return () => {
       if (formatRef?.current) formatRef.current = null;
+      if (selectionRef) selectionRef.current = null;
       if (reportRef) reportRef.current = null;
       detach();
       view.current = null;

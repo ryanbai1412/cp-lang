@@ -1,13 +1,13 @@
 'use client';
 
-import type { BuildResult, LanguageWorker, Limits, LspDiagnostic, RunResult } from '../../crates/cpl-wasm/js/cpl';
+import type { BuildResult, LanguageWorker, Limits, LspDiagnostic, RunResult, RunRole } from '../../crates/cpl-wasm/js/cpl';
 
 export type * from '../../crates/cpl-wasm/js/cpl';
 
 // The shim the site serves at /wasm/cpl.js (crates/cpl-wasm/js/cpl.js; editor web.md 3).
 type Shim = {
   spawnLanguage(): LanguageWorker;
-  run(source: string, stdin?: string, limits?: Limits): { result: Promise<RunResult>; cancel(): void };
+  run(source: string, stdin?: string, limits?: Limits, role?: RunRole): { result: Promise<RunResult>; cancel(): void };
   warm?(): void;
   build(source: string): { result: Promise<BuildResult>; cancel(): void };
 };
@@ -58,10 +58,10 @@ let running: { cancel(): void } | null = null;
  * result. A run that outlasts `RUN_MS` is stopped and rejects with kind "timeout"; `stop()`
  * rejects it with kind "cancelled".
  */
-export async function run(source: string, stdin = '', limits?: Limits, signal?: AbortSignal): Promise<RunResult> {
+export async function run(source: string, stdin = '', limits?: Limits, signal?: AbortSignal, role?: RunRole): Promise<RunResult> {
   const worker = await loadShim();
   signal?.throwIfAborted();
-  const job = worker.run(source, stdin, limits);
+  const job = worker.run(source, stdin, limits, role);
   const cancel = () => job.cancel();
   signal?.addEventListener('abort', cancel);
   try {

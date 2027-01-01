@@ -1,8 +1,22 @@
 # Playground stress testing: find a case you can solve by hand
 
-**Design for review · 2026-12-31 · Not shipped.** Part of [Run and cases](editor-run.md)
+**Playground implementation and longer-term design.** Part of [Run and cases](editor-run.md)
 and [journey J7](../../product/journeys.md). The [first milestone](../../product/milestones.md)
 needs a useful brute-force loop, not a general debugger.
+
+## Available in Playground
+
+The [stress guide](../../../web/content/docs/guides/stress.mdx) covers the current
+workflow. Brute and Generator are local CP Lang drafts. Copy selection reuses
+the reads the author chooses. Each seed runs the generator once and sends
+identical input to two isolated programs. A mismatch or trap starts bounded
+shrinking of integer draws. Replay and Add as test use the selected input
+verbatim. The worker holds one document per role to reuse builds.
+
+## Longer-term design
+
+The following sketches cover the proposed language roles, shared source
+and automatic generator inference.
 
 The samples pass. The judge says wrong answer. Open **Stress** beside **Tests**,
 write the slow version and press **Start stress**. The result should be a tiny

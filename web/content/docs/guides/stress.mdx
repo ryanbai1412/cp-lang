@@ -3,9 +3,22 @@ title: "Stress testing"
 description: "Check a solution against a brute force on random inputs, replay a seed and save the first counterexample."
 ---
 
+## Check your submission
+
+In the [Playground](/play), open **Stress** beside **Tests**. Keep your submission in the main editor.
+
+1. Select the input lines in the solution and choose **Copy selection**. Finish the **Brute** with a simple algorithm that prints the answer. Each program reads its own copy of the same input.
+2. In **Generator**, print one complete input. The starter draws a length and prints that many integers. For a multitest problem, print the test count first. Use `draw(lo, hi)` for an integer between the two bounds, inclusive. **Preview input** shows the exact text for the first seed.
+3. Choose **Start stress**. Each case advances the seed by one. Stress compares decimal tokens like Tests. At a mismatch or solution trap, it reruns the generator with smaller draws. It tries the first 32 draws, first together and then individually, for up to four seconds between probes. It keeps the shorter or simpler input only if the brute succeeds and the outputs still differ or the same trap recurs at the same location.
+4. Choose **Original** or **Smaller**, edit the solution and **Replay**. Replay uses the displayed input even if you edit the generator. **Add as test** saves that input with the brute's output as the expected answer.
+
+Brute and generator drafts are local to the browser. Shared links include your solution and tests. Copy C++ builds the solution.
+
+## Write the loop yourself
+
 In the [Playground](/play), choose **Load an example → Stress test: fast vs brute** and press **Run**. No stdin is needed. The example compares a formula with a loop on 1,000 small inputs and prints `OK` if they agree.
 
-This is an ordinary CP Lang program. Locally, save it as `stress.cp` and run `cpl run stress.cp`. There is no separate Stress button or `cpl stress` command in the current release.
+This is an ordinary CP Lang program. Locally, save it as `stress.cp` and run `cpl run stress.cp`.
 
 ## See a wrong answer
 

@@ -68,12 +68,14 @@ export type RunResult =
       limit?: 'steps' | 'depth';
     };
 
-export declare function run(source: string, stdin?: string, limits?: Limits): { result: Promise<RunResult>; cancel(): void };
+export type RunRole = 'generator' | 'brute';
+
+export declare function run(source: string, stdin?: string, limits?: Limits, role?: RunRole): { result: Promise<RunResult>; cancel(): void };
 
 export declare function warm(): void;
-/** Runs and builds on a server on the calling thread, each call as the next version of one document. */
+/** Runs and builds on a server on the calling thread, reusing the last source for each role. */
 export type Runner = {
-  run(source: string, stdin?: string, limits?: Limits): Promise<RunResult>;
+  run(source: string, stdin?: string, limits?: Limits, role?: RunRole): Promise<RunResult>;
   build(source: string): Promise<BuildResult>;
 };
 

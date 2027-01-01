@@ -194,8 +194,8 @@ export function warm() {
  * its server, so only the first run pays for compiling cpl.wasm and checking std. `cancel()`
  * terminates the worker, starts a fresh one warming, and rejects with kind "cancelled".
  */
-export function run(source, stdin = "", limits = {}) {
-  return onRunWorker({ run: { source, stdin, limits } });
+export function run(source, stdin = "", limits = {}, role) {
+  return onRunWorker({ run: { source, stdin, limits, role } });
 }
 
 /**
@@ -255,24 +255,29 @@ function onRunWorker(job) {
 }
 
 /**
- * A server on the calling thread kept for runs and builds: each `run` or `build` sends `source`
- * as the next version of one document and answers the `cpl/run` or `cpl/build` result.
+ * Keep a separate open document per role. Alternating between the generator,
+ * submission and brute can then reuse each build across fresh executions.
  */
 export async function runner(wasm = WASM) {
   const lang = await load(wasm);
-  const uri = "untitled:run.cp";
-  let version = 0;
+  const documents = new Map();
+  let request = 0;
   lang.allowRuns();
   lang.handle({ jsonrpc: "2.0", id: 0, method: "initialize", params: {} });
   lang.handle({ jsonrpc: "2.0", method: "initialized", params: {} });
-  const ask = async (method, source, params) => {
-    const id = ++version;
-    const textDocument = { uri, languageId: "cpl", version, text: source };
-    lang.handle(
-      id === 1
-        ? { jsonrpc: "2.0", method: "textDocument/didOpen", params: { textDocument } }
-        : { jsonrpc: "2.0", method: "textDocument/didChange", params: { textDocument: { uri, version }, contentChanges: [{ text: source }] } },
-    );
+  const ask = async (method, source, params, role) => {
+    const id = ++request;
+    const uri = role === "generator" || role === "brute" ? `untitled:${role}.cp` : "untitled:run.cp";
+    const doc = documents.get(uri);
+    if (doc !== source) {
+      const textDocument = { uri, version: id };
+      lang.handle(
+        doc !== undefined
+          ? { jsonrpc: "2.0", method: "textDocument/didChange", params: { textDocument, contentChanges: [{ text: source }] } }
+          : { jsonrpc: "2.0", method: "textDocument/didOpen", params: { textDocument: { ...textDocument, languageId: "cpl", text: source } } },
+      );
+      documents.set(uri, source);
+    }
     lang.handle({ jsonrpc: "2.0", id, method, params: { textDocument: { uri }, ...params } });
     for (;;) {
       for (const m of lang.tick()) if (m.id === id) return m.result ?? Promise.reject(new CplError("panic", m.error.message));
@@ -280,7 +285,7 @@ export async function runner(wasm = WASM) {
     }
   };
   return {
-    run: (source, stdin = "", limits = {}) => ask("cpl/run", source, { stdin, limits }),
+    run: (source, stdin = "", limits = {}, role) => ask("cpl/run", source, { stdin, limits }, role),
     build: (source) => ask("cpl/build", source, {}),
   };
 }

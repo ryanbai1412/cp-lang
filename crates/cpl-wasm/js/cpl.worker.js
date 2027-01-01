@@ -80,7 +80,7 @@ async function serve({ run, build, wasm }) {
     const server = await runs;
     if (build) self.postMessage({ built: await server.build(build.source) });
     else {
-      const ran = await server.run(run?.source ?? "", run?.stdin ?? "", run?.limits ?? {});
+      const ran = await server.run(run?.source ?? "", run?.stdin ?? "", run?.limits ?? {}, run?.role);
       if (run) self.postMessage({ ran });
     }
   } catch (e) {
