@@ -2,7 +2,7 @@
 
 # std.read
 
-Reading input, as ordinary CP: `read<T>()` is `T.read(Input.stdin())`, and each type reads by its `Read` impl over an `Input`'s bytes (R10.2). Core re-exports `Read`, `Input`, `read` and `read_line`, so no module imports them.
+Read an array of `n` integers with `let a: [n]Int = read()`. The expected type selects the `Read` implementation. `read<T>()` calls `T.read(Input.stdin())` (R10.2). Core re-exports `Read`, `Input`, `read` and `read_line`.
 
 Import: `use std.read.{...}`.
 
