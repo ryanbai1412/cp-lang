@@ -118,7 +118,9 @@ impl Infer<'_> {
                 return Some((t, Vec::new()));
             }
         }
-        None
+        let primitive = decls::prim_type(n)?;
+        self.is_domain(&primitive)
+            .then_some((primitive, Vec::new()))
     }
 
     /// A position in a newly named domain has lost the operations of the

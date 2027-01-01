@@ -681,7 +681,7 @@ impl Infer<'_> {
     fn domain_len(&mut self, d: Ty, span: Span) -> TExpr {
         // A type parameter's count is its instance's: a product or library domain has its own.
         match (&d, self.domain_method(DomainOp::Count)) {
-            (Ty::Struct(..) | Ty::Param(_), Some(count)) => {
+            (Ty::Struct(..) | Ty::Param(_) | Ty::Char, Some(count)) => {
                 self.domain_count(d.clone(), count, span)
             }
             _ => TExpr {

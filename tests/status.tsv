@@ -2774,6 +2774,11 @@ core-04/char-domain-position-to-char.cp	run	canonical	pass
 core-04/char-domain-position-to-char.cp	run	cpp	pass	
 core-04/char-domain-position-to-char.cp	run	engine	pass	
 core-04/char-domain-position-to-char.cp	run	interp	pass	
+core-04/char-domain-walk.cp	check	next	pass
+core-04/char-domain-walk.cp	run	canonical	pass
+core-04/char-domain-walk.cp	run	cpp	pass
+core-04/char-domain-walk.cp	run	engine	pass
+core-04/char-domain-walk.cp	run	interp	pass
 core-04/char-domain-word-read-outside-traps.cp	check	next	pass	
 core-04/char-domain-word-read-outside-traps.cp	run	canonical	pass	
 core-04/char-domain-word-read-outside-traps.cp	run	cpp	pass	

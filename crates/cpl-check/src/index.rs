@@ -84,7 +84,7 @@ impl Infer<'_> {
     pub(super) fn is_domain(&self, t: &Ty) -> bool {
         match t {
             Ty::Dom(_) => true,
-            Ty::Struct(..) => (self.rows.role_trait(Role::Positions))
+            Ty::Struct(..) | Ty::Char => (self.rows.role_trait(Role::Positions))
                 .is_some_and(|tr| self.impls().has_impl(t, tr)),
             _ => false,
         }
