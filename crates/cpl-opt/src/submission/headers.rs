@@ -1,4 +1,4 @@
-//! Borrow a buffer when a call only repacks it with scalar metadata and
+//! Borrow storage when a call only repacks it with plain metadata and
 //! the resulting record is consumed by a single read. The ordinary owning
 //! constructor remains available to callers that keep the result.
 use super::*;
@@ -28,7 +28,7 @@ pub(super) fn constructors(
                 .params
                 .iter()
                 .enumerate()
-                .all(|(k, &(l, mode))| mode == Mode::Read && (k == source || scalar(&f.locals[l])))
+                .all(|(k, &(l, mode))| !mode.lent() && (k == source || p.plain(&f.locals[l])))
         {
             continue;
         }
@@ -42,11 +42,14 @@ pub(super) fn constructors(
         else {
             continue;
         };
-        if !fields.iter().any(|e| matches!(e.ty, CTy::Raw(_)))
-            || !p
-                .parts(&f.ret)
-                .iter()
-                .all(|t| scalar(t) || matches!(t, CTy::Raw(_)))
+        // Every owning field must come from the same viewed argument.
+        // Explicitly lent slots already have a separate representation.
+        let owner = f.params[source].0;
+        if !p.stores(&f.ret)
+            || p.parts(&f.ret).iter().any(|t| matches!(t, CTy::Lent(_)))
+            || fields.iter().any(|e| {
+                !p.plain(&e.ty) && !matches!(&e.kind, EK::Copy(q) if q.local() == Some(owner))
+            })
         {
             continue;
         }
@@ -74,34 +77,23 @@ pub(super) fn constructors(
 }
 
 impl Header {
-    // Borrow only direct buffer fields of the viewed argument. Scalar
-    // metadata follows the same substitution rules as other leaf calls.
-    fn at(&self, args: &[Arg<CTy>], site: Site) -> Option<EK<CTy>> {
-        let Arg::View(source) = args.get(self.source)? else {
-            return None;
-        };
-        if !args.iter().all(|arg| leaves::direct(arg, &scalar)) {
+    fn at(&self, args: &[Arg<CTy>], site: Site, plain: &dyn Fn(&CTy) -> bool) -> Option<EK<CTy>> {
+        if !args.iter().all(|arg| leaves::direct(arg, plain)) {
             return None;
         }
         let mut fields = self.fields.clone();
         for field in &mut fields {
             field.site = site;
-            if matches!(field.ty, CTy::Raw(_)) {
-                let EK::Copy(Place::Field(base, _)) = &mut field.kind else {
-                    return None;
-                };
-                if **base != Place::Local(self.params[self.source].0) {
-                    return None;
-                }
-                **base = source.clone();
-                continue;
-            }
             let input = self
                 .scalar
                 .as_ref()
                 .filter(|(l, _)| field.kind == EK::Copy(Place::Local(*l)))
                 .map_or(&*field, |(_, value)| value);
-            field.kind = leaves::scalar_expr(&self.params, args, input)?;
+            field.kind = if scalar(&input.ty) {
+                leaves::scalar_expr(&self.params, args, input)?
+            } else {
+                leaves::atom(&self.params, args, input)?
+            };
         }
         Some(EK::MakeStruct(fields))
     }
@@ -176,10 +168,27 @@ pub(super) fn borrow(
             if !single_use(*l) || !available[*source] {
                 continue;
             }
-            let Some(fields) = header.at(args, value.site) else {
+            let Some(fields) = header.at(args, value.site, plain) else {
                 continue;
             };
             let read = |slot, rest: &[Stmt<CTy>]| {
+                // A walk is one call, but the caller's loop body runs
+                // inside it. Check the entire region for source writes.
+                if let Some(
+                    stmt @ Stmt::Region {
+                        var,
+                        args,
+                        lend: false,
+                        ..
+                    },
+                ) = rest.first()
+                {
+                    return plain(&f.locals[*var])
+                        && args
+                            .iter()
+                            .any(|a| matches!(a, Arg::View(Place::Local(l)) if *l == slot))
+                        && !borrow::written(std::slice::from_ref(stmt), *source, place);
+                }
                 borrow::read_before_write(rest, slot, *source, place, plain)
             };
             if let Some(saved) = saved_operand(*l, tail) {
@@ -262,6 +271,26 @@ mod tests {
         assert_eq!(f.drops, [1]);
         assert!(f.is_lent(2));
         assert_eq!(f.body.len(), 2);
+        // A generator can call back more than once. A write inside the
+        // callback would invalidate the storage before the next yield.
+        let walk = |body| {
+            let mut f = caller(vec![], CTy::Bool);
+            f.body[2] = Stmt::Region {
+                target: Target::Inst(1),
+                args: vec![view.clone()],
+                var: 3,
+                lend: false,
+                bound: false,
+                body,
+                site: 0,
+                body_site: 0,
+            };
+            borrow(&mut f, &headers, &|t| *t == CTy::Bool);
+            f
+        };
+        assert!(walk(vec![]).is_lent(2));
+        let overwrite = Stmt::Assign(source.clone(), typed(EK::MakeStruct(vec![])));
+        assert!(!walk(vec![overwrite]).is_lent(2));
         // The call now reaches its argument through a saved operand.
         // An intervening write in the index calculation needs a snapshot.
         let mut saved = caller(vec![Arg::View(Place::Local(4))], CTy::Bool);

@@ -165,6 +165,16 @@ fn superset_sos_storage_grows_with_the_table() {
 }
 
 #[test]
+fn walking_a_weighted_view_borrows_the_graph() {
+    let bin = build("spec/conformance/std-graph/walk-weighted-view.cp");
+    for n in [256, 512, 1024] {
+        let expected = (n - 1) * (n - 1);
+        let (_, copied) = work(&bin, &format!("{n}\n"), &expected.to_string());
+        assert_eq!(copied, 0, "n={n}");
+    }
+}
+
+#[test]
 fn swapping_subtree_maps_on_a_chain_keeps_copies_linear() {
     // On a path every parent takes a map one entry larger than the last.
     // A deep copy in the exchange makes this small-to-large merge quadratic.

@@ -25,17 +25,27 @@ pub(super) fn inline(f: &mut Func<CTy>, fs: &[Func<CTy>], stack: &Stack, p: &Pro
 
 // A parameter can be repeated or unused. Even an unused argument must
 // have no effects, including a storage clone or an indexed access.
-pub(super) fn direct(a: &Arg<CTy>, plain: &impl Fn(&CTy) -> bool) -> bool {
+pub(super) fn direct(a: &Arg<CTy>, plain: &dyn Fn(&CTy) -> bool) -> bool {
     match a {
         Arg::View(p) => by_fields(p),
         Arg::Lend(_) => false,
-        Arg::Value(e) => {
-            if let EK::Copy(p) = &e.kind {
-                return by_fields(p) && plain(&e.ty);
-            }
-            matches!(e.kind, EK::Bool(_) | EK::Int(_) | EK::Unit)
-        }
+        Arg::Value(e) => direct_value(e, plain),
     }
+}
+
+fn direct_value(e: &Expr<CTy>, plain: &dyn Fn(&CTy) -> bool) -> bool {
+    if let EK::Copy(p) = &e.kind {
+        return by_fields(p) && plain(&e.ty);
+    }
+    // A function value is a tagged closure. Inspect the captures too:
+    // even a plain closure may compute a capture with side effects.
+    if let EK::MakeUnion(_, member) = &e.kind {
+        return direct_value(member, plain);
+    }
+    if let EK::MakeClosure(xs) = &e.kind {
+        return xs.iter().all(|x| direct_value(x, plain));
+    }
+    matches!(e.kind, EK::Bool(_) | EK::Int(_) | EK::Unit)
 }
 
 fn result(f: &Func<CTy>, args: &[Arg<CTy>], plain: impl Fn(&CTy) -> bool) -> Option<EK<CTy>> {
@@ -93,7 +103,7 @@ pub(super) fn scalar_expr(
     atom(params, args, value)
 }
 
-fn atom(params: &[(usize, Mode)], args: &[Arg<CTy>], x: &Expr<CTy>) -> Option<EK<CTy>> {
+pub(super) fn atom(params: &[(usize, Mode)], args: &[Arg<CTy>], x: &Expr<CTy>) -> Option<EK<CTy>> {
     if matches!(x.kind, EK::Bool(_) | EK::Int(_)) {
         return Some(x.kind.clone());
     }
@@ -157,6 +167,7 @@ mod tests {
             Arg::Lend(p.clone()),
             Arg::View(Place::Slot(Box::new(p.clone()), 1)),
             Arg::Value(e(EK::Move(p.clone()))),
+            Arg::Value(e(EK::MakeClosure(vec![e(EK::Move(p.clone()))]))),
             Arg::Value(e(EK::Copy(p))),
             Arg::Value(e(EK::Call(Target::Inst(0), vec![], 0))),
         ] {

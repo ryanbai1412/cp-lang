@@ -16171,6 +16171,11 @@ std-graph/user-impl-next-weighted-arc-runs-dijkstra.cp	run	canonical	pass
 std-graph/user-impl-next-weighted-arc-runs-dijkstra.cp	run	cpp	pass	
 std-graph/user-impl-next-weighted-arc-runs-dijkstra.cp	run	engine	pass	
 std-graph/user-impl-next-weighted-arc-runs-dijkstra.cp	run	interp	pass	
+std-graph/walk-weighted-view.cp	check	next	pass	
+std-graph/walk-weighted-view.cp	run	canonical	pass	
+std-graph/walk-weighted-view.cp	run	cpp	pass	
+std-graph/walk-weighted-view.cp	run	engine	pass	
+std-graph/walk-weighted-view.cp	run	interp	pass	
 std-graph/weight-summing-fns-total-range-weights-as-int.cp	check	next	pass	
 std-graph/weight-summing-fns-total-range-weights-as-int.cp	run	canonical	pass	
 std-graph/weight-summing-fns-total-range-weights-as-int.cp	run	cpp	pass	

@@ -3026,6 +3026,7 @@ std-graph/undirected-takes-list-of-records.cp	74	3	74
 std-graph/undirected-unweighted-has-deg.cp	110	3	110
 std-graph/user-generic-impl-next-runs-dijkstra.cp	90	4	90
 std-graph/user-impl-next-weighted-arc-runs-dijkstra.cp	102	5	102
+std-graph/walk-weighted-view.cp	98	3	98
 std-graph/weight-summing-fns-total-range-weights-as-int.cp	138	8	138
 std-grid/adj-at-corner.cp	78	5	78
 std-grid/adj.cp	72	5	72
