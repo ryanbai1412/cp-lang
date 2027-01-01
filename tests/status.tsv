@@ -2674,7 +2674,11 @@ core-04/a4-zip-offsets.cp	run	canonical	pass
 core-04/a4-zip-offsets.cp	run	cpp	pass	
 core-04/a4-zip-offsets.cp	run	engine	pass	
 core-04/a4-zip-offsets.cp	run	interp	pass	
-core-04/a5-assign-into-range.cp	check	next	unbuilt	check: program:4:3: slice: an assignment into a range of cells
+core-04/a5-assign-into-range.cp	check	next	pass
+core-04/a5-assign-into-range.cp	run	canonical	pass
+core-04/a5-assign-into-range.cp	run	cpp	pass
+core-04/a5-assign-into-range.cp	run	engine	pass
+core-04/a5-assign-into-range.cp	run	interp	pass
 core-04/a6-in-place-verbs.cp	check	next	pass	
 core-04/a6-in-place-verbs.cp	run	canonical	pass	
 core-04/a6-in-place-verbs.cp	run	cpp	pass	
@@ -4195,6 +4199,33 @@ core-04/slice-rev-keeps-keys-traps.cp	run	canonical	pass
 core-04/slice-rev-keeps-keys-traps.cp	run	cpp	pass	
 core-04/slice-rev-keeps-keys-traps.cp	run	engine	pass	
 core-04/slice-rev-keeps-keys-traps.cp	run	interp	pass	
+core-04/slice-write-disjoint.cp	check	next	pass
+core-04/slice-write-disjoint.cp	run	canonical	pass
+core-04/slice-write-disjoint.cp	run	cpp	pass
+core-04/slice-write-disjoint.cp	run	engine	pass
+core-04/slice-write-disjoint.cp	run	interp	pass
+core-04/slice-write-immutable.cp	check	next	pass	E0403: `xs` is bound by `let`, so it cannot be lent `mut`; declare it with `var`
+core-04/slice-write-long.cp	check	next	pass
+core-04/slice-write-long.cp	run	canonical	pass
+core-04/slice-write-long.cp	run	cpp	pass
+core-04/slice-write-long.cp	run	engine	pass
+core-04/slice-write-long.cp	run	interp	pass
+core-04/slice-write-named.cp	check	next	pass
+core-04/slice-write-named.cp	run	canonical	pass
+core-04/slice-write-named.cp	run	cpp	pass
+core-04/slice-write-named.cp	run	engine	pass
+core-04/slice-write-named.cp	run	interp	pass
+core-04/slice-write-order.cp	check	next	pass
+core-04/slice-write-order.cp	run	canonical	pass
+core-04/slice-write-order.cp	run	cpp	pass
+core-04/slice-write-order.cp	run	engine	pass
+core-04/slice-write-order.cp	run	interp	pass
+core-04/slice-write-overlap.cp	check	next	pass	E0601: a mutable slice overlaps another argument or their ranges cannot be proved apart
+core-04/slice-write-short.cp	check	next	pass
+core-04/slice-write-short.cp	run	canonical	pass
+core-04/slice-write-short.cp	run	cpp	pass
+core-04/slice-write-short.cp	run	engine	pass
+core-04/slice-write-short.cp	run	interp	pass
 core-04/spec-block-drop-rest.cp	check	next	pass	
 core-04/spec-block-drop-rest.cp	run	canonical	pass	
 core-04/spec-block-drop-rest.cp	run	cpp	pass	

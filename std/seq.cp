@@ -2026,6 +2026,17 @@ impl Seq<T> for Gen<T>:
     fn iter(self) -> yields lends T:
         for x in self: yield x
 
+// A slice keeps its original keys. Pair cells by ordinal (R04b.1.3).
+@role(write_slice)
+fn assign_walk<S: IndexedMut<K, T>, K: Domain, T, R: Seq<T>>(mut dst: S, src: R, op: (T, T) -> T):
+    var i = 0
+    for x in src:
+        assert i < dst.len
+        let k = dst.keys.nth(i)
+        dst[k] = op(dst[k], x)
+        i += 1
+    assert i == dst.len
+
 // A generator can stop at the first unequal element or the first extra one.
 @role(walk_equal)
 fn same_walk<T: Eq, S: Positional<T>>(g: Gen<T>, other: S) -> Bool:

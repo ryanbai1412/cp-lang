@@ -463,6 +463,7 @@ persist!(Roles {
     token_input,
     collect,
     walk_equal,
+    write_slice,
     todo,
     debug,
     debug_all,

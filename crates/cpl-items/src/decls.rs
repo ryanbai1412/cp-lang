@@ -576,6 +576,8 @@ pub struct Roles {
     pub collect: Option<FnId>,
     /// Compare a generator against a positional sequence in walk order (R07.4.2).
     pub walk_equal: Option<FnId>,
+    /// Assign to a writable slice in walk order (R07.4.2).
+    pub write_slice: Option<FnId>,
     /// The `@role(todo)` fn: the expression `todo`, of any type, is a trap through it (R01.6.7).
     pub todo: Option<FnId>,
     /// The `@role(debug_line)` fn: `debug(x)` calls it with its source text and line (Rtrace.4).

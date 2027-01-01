@@ -326,6 +326,7 @@ impl Decls {
             token_input: f(&|r| r.token_input),
             collect: f(&|r| r.collect),
             walk_equal: f(&|r| r.walk_equal),
+            write_slice: f(&|r| r.write_slice),
             todo: f(&|r| r.todo),
             debug: f(&|r| r.debug),
             debug_all: f(&|r| r.debug_all),

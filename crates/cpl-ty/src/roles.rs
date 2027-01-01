@@ -71,6 +71,7 @@ pub enum Role {
     Comprehension,
     Materialize,
     WalkEqual,
+    WriteSlice,
 }
 cpl_persist::persist!(
     enum Role {
@@ -133,11 +134,12 @@ cpl_persist::persist!(
         Comprehension,
         Materialize,
         WalkEqual,
+        WriteSlice,
     }
 );
 
 impl Role {
-    pub const ALL: [Role; 59] = [
+    pub const ALL: [Role; 60] = [
         Role::Option,
         Role::Show,
         Role::Print,
@@ -197,6 +199,7 @@ impl Role {
         Role::Comprehension,
         Role::Materialize,
         Role::WalkEqual,
+        Role::WriteSlice,
     ];
     /// The name `@role(name)` gives it.
     pub fn name(self) -> &'static str {
@@ -262,6 +265,7 @@ impl Role {
             Role::Comprehension => "comprehension",
             Role::Materialize => "materialize",
             Role::WalkEqual => "walk_equal",
+            Role::WriteSlice => "write_slice",
         }
     }
 }

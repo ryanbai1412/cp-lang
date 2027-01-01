@@ -496,6 +496,7 @@ core-04/a11-rebase-reads-from-zero.cp	52	2	52
 core-04/a2-compare-by-order.cp	52	1	52
 core-04/a3-concat.cp	50	2	50
 core-04/a4-zip-offsets.cp	51	2	51
+core-04/a5-assign-into-range.cp	59	2	59
 core-04/a6-in-place-verbs.cp	63	2	63
 core-04/a7-consume-front.cp	64	2	64
 core-04/a8-copy-counts-from-zero.cp	61	2	61
@@ -785,6 +786,11 @@ core-04/select-reorders.cp	54	2	54
 core-04/slice-drop-keeps-source-keys-traps.cp	58	2	58
 core-04/slice-key-outside-view-traps.cp	49	2	49
 core-04/slice-rev-keeps-keys-traps.cp	36	2	36
+core-04/slice-write-disjoint.cp	56	2	56
+core-04/slice-write-long.cp	55	2	55
+core-04/slice-write-named.cp	55	2	55
+core-04/slice-write-order.cp	72	2	72
+core-04/slice-write-short.cp	55	2	55
 core-04/spec-block-drop-rest.cp	60	2	60
 core-04/spec-block-empty-domain-first.cp	30	2	30
 core-04/spec-block-first-drop-next-greater.cp	73	4	73

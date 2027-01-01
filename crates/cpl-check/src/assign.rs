@@ -3,6 +3,7 @@
 
 use super::call::CallArg;
 use super::cell::{InCell, Then};
+use super::lambda::{LamBody, LamParam};
 use super::*;
 use cpl_syntax::NodeKind;
 
@@ -72,16 +73,58 @@ impl<'a> Infer<'a> {
             }
         }
     }
-    /// `q[3..] = suffix` writes a range of cells (R04a.2.5), which no `[]=` gives yet.
-    fn refuse_range_set(&mut self, ix: &next::IndexExpr, value: &next::Expr) -> bool {
-        let idx: Vec<next::Expr> = ix.indices().collect();
-        let [i] = &idx[..] else { return false };
-        let next::Expr::Range(_) = super::index::unparen(i.clone()) else {
-            return false;
+    /// A range naming a view writes its cells in walk order. A container
+    /// keyed by ranges keeps its ordinary single-cell setter (R07.4.17).
+    fn write_slice(
+        &mut self,
+        ix: &next::IndexExpr,
+        value: &next::Expr,
+        op: &next::AssignOp,
+        span: Span,
+    ) -> Option<TExpr> {
+        let mut indices = ix.indices();
+        let key = super::index::unparen(indices.next()?);
+        if indices.next().is_some() || matches!(key, next::Expr::Literal(_)) {
+            return None;
+        }
+        // Open ranges need the receiver's key type. For other expressions
+        // distinguish a range value from a scalar before probing the view.
+        if !matches!(key, next::Expr::Range(_)) {
+            let ty = self.named_place_ty(&key)?;
+            if !self.is_range(&ty) {
+                return None;
+            }
+        }
+        let decl = self.rows.role_fn(Role::WriteSlice)?;
+        let target = &next::Expr::Index(ix.clone());
+        let elem = self.probe(|cx| {
+            let view = cx.expr_as_typed(target, None);
+            cx.view_source(&view)?;
+            let cell = cx.cell_of(&view.ty)?;
+            Some(cx.concrete(&cell))
+        })?;
+        let param = || LamParam {
+            pat: None,
+            ty: Some(elem.clone()),
+            mutable: false,
         };
-        self.fail(self.at(i), Unbuilt::AssignIntoRange);
-        self.expr(value, None);
-        true
+        let body = LamBody::Built(Box::new(|cx, args, _| {
+            let mut args = args.into_iter();
+            let (Some(old), Some(rhs)) = (args.next(), args.next()) else {
+                return cx.unsaid_node(span);
+            };
+            cx.combine(op, old, rhs, span)
+        }));
+        let combine = self.lambda(vec![param(), param()], None, body, None, span);
+        let mut dest = CallArg::plain(target);
+        dest.mutable = true;
+        let args = [
+            dest,
+            CallArg::plain(value),
+            CallArg::held(None, combine, span),
+        ];
+        let f = self.fnref(decl, Vec::new(), Vec::new(), span);
+        Some(self.call_fn(f, None, &args, span, Some(&Ty::Unit)))
     }
     /// `place = v` with `v` already read: `[]=` on an indexed container that has one (spec 12,
     /// W8), else the write through the cell.
@@ -182,11 +225,16 @@ impl<'a> Infer<'a> {
             next::Expr::Tuple(t) if matches!(op, next::AssignOp::Set) => {
                 return self.assign_parts(&t, &value, span, out);
             }
-            next::Expr::Index(ix) if self.refuse_range_set(&ix, &value) => return,
-            next::Expr::Index(ix) => match self.hoist_indices(&ix, out) {
-                Ok(path) => Some(path),
-                Err(_) => return,
-            },
+            next::Expr::Index(ix) => {
+                if let Some(write) = self.write_slice(&ix, &value, &op, span) {
+                    out.push(TStmt::Expr(write));
+                    return;
+                }
+                match self.hoist_indices(&ix, out) {
+                    Ok(path) => Some(path),
+                    Err(_) => return,
+                }
+            }
             next::Expr::Unwrap(u)
                 if matches!(
                     u.inner().map(super::index::unparen),
