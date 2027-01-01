@@ -1,8 +1,9 @@
 // expect: ok
 // rule: 05.10.1
-// tool: build -o -
-// has: "auto at = [&g_"
-// lacks: "cpl::Env<"
+// cpp: readable
+// has: "f7(l0, l1)"
+// has: "f7(l0, l5)"
+// lacks: "C12 { l0 }"
 // A nested fn only called where it is made borrows what it captures at each call (R10), so it reads `g` in place instead of copying it into an env.
 type Big = (a: Int, b: Int, c: Int, d: Int, e: Int, f: Int, g: Int, h: Int)
 fn pick(g: Big, i: Int) -> Int:

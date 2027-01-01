@@ -5102,7 +5102,7 @@ core-05/local-fn-closure-reads-a-lent-capture-in-a-callee.cp	run	canonical	pass
 core-05/local-fn-closure-reads-a-lent-capture-in-a-callee.cp	run	cpp	pass	
 core-05/local-fn-closure-reads-a-lent-capture-in-a-callee.cp	run	engine	pass	
 core-05/local-fn-closure-reads-a-lent-capture-in-a-callee.cp	run	interp	pass	
-core-05/local-fn-reads-captures-in-place.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
+core-05/local-fn-reads-captures-in-place.cp	check	next	pass
 core-05/local-fns-calling-each-other-capture-their-fn.cp	check	next	pass	
 core-05/local-fns-calling-each-other-capture-their-fn.cp	run	canonical	pass	
 core-05/local-fns-calling-each-other-capture-their-fn.cp	run	cpp	pass	

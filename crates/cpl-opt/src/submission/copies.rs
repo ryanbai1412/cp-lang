@@ -41,7 +41,15 @@ pub(super) fn forward(f: &mut Func<CTy>, plain: &dyn Fn(&CTy) -> bool) {
         while let Some((stmt, rest)) = tail.split_first_mut() {
             tail = rest;
             let Stmt::Let(l, e) = stmt else { continue };
-            let EK::Copy(Place::Local(src)) = e.kind else {
+            // A closure holding one plain local can disappear if every
+            // use reads exactly that capture, never the whole closure.
+            let (value, capture) = if let EK::MakeClosure(xs) = &e.kind {
+                let [x] = xs.as_slice() else { continue };
+                (x, true)
+            } else {
+                (&*e, false)
+            };
+            let EK::Copy(Place::Local(src)) = value.kind else {
                 continue;
             };
             let l = *l;
@@ -49,7 +57,7 @@ pub(super) fn forward(f: &mut Func<CTy>, plain: &dyn Fn(&CTy) -> bool) {
                 || !private[src]
                 || !(2..usize::MAX).contains(&uses[l])
                 || l == src
-                || f.locals[src] != f.locals[l]
+                || f.locals[src] != value.ty
                 || e.ty != f.locals[l]
                 || !plain(&f.locals[l])
             {
@@ -66,14 +74,18 @@ pub(super) fn forward(f: &mut Func<CTy>, plain: &dyn Fn(&CTy) -> bool) {
                     break;
                 }
                 visit_places(one, &mut |q| {
-                    if q.local() == Some(l) {
+                    if q.local() == Some(l) && (!capture || reads_capture(q, l)) {
                         seen += 1;
                     }
                 });
                 if seen == uses[l] {
                     visit_places(&mut tail[..=i], &mut |q| {
                         if q.local() == Some(l) {
-                            *q.root_mut() = Place::Local(src);
+                            if capture {
+                                *q = Place::Local(src);
+                            } else {
+                                *q.root_mut() = Place::Local(src);
+                            }
                         }
                     });
                     removed[l] = true;
@@ -88,10 +100,38 @@ pub(super) fn forward(f: &mut Func<CTy>, plain: &dyn Fn(&CTy) -> bool) {
     });
 }
 
+fn reads_capture(p: &Place<CTy>, l: usize) -> bool {
+    matches!(p, Place::Field(base, 0) if **base == Place::Local(l))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::tests::{e, func};
+
+    #[test]
+    fn only_forward_a_capture_when_all_reads_see_the_original_local() {
+        let read = |p| e(EK::Copy(p));
+        let bind = Stmt::Let(1, e(EK::MakeClosure(vec![read(Place::Local(0))])));
+        let field = Place::Field(Box::new(Place::Local(1)), 0);
+        let get = Stmt::Return(Some(read(field)));
+        let run = |body| {
+            let mut f = func(body);
+            f.locals = vec![CTy::Bool; 2];
+            f.params = vec![(0, Mode::Read)];
+            forward(&mut f, &|_| true);
+            f.body
+        };
+        assert_eq!(
+            run(vec![bind.clone(), get.clone()]),
+            [Stmt::Return(Some(read(Place::Local(0))))]
+        );
+        let write = Stmt::Assign(Place::Local(0), e(EK::Bool(false)));
+        let escape = Stmt::Return(Some(read(Place::Local(1))));
+        for before in [vec![bind.clone(), write, get], vec![bind, escape]] {
+            assert_eq!(run(before.clone()), before);
+        }
+    }
 
     #[test]
     fn a_copy_can_feed_several_reads_before_a_write_but_never_span_it() {
