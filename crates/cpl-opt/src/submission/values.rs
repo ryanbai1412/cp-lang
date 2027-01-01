@@ -10,7 +10,7 @@ pub(super) enum Known {
     Tag(usize),
 }
 
-fn literal(e: &Expr<CTy>) -> Option<Known> {
+pub(super) fn literal(e: &Expr<CTy>) -> Option<Known> {
     if let EK::MakeUnion(tag, value) = &e.kind {
         if matches!(&value.kind, EK::MakeStruct(fields) if fields.is_empty()) {
             return Some(Known::Tag(*tag));
@@ -107,7 +107,7 @@ impl Scalars {
         }
         if let EK::Copy(p) = &e.kind {
             if let Some((_, value)) = facts.fixed.iter().find(|(place, _)| place == p) {
-                return Some(Scalar::Bool(*value));
+                return Some(*value);
             }
         }
         if let EK::Copy(Place::Local(l)) = e.kind {

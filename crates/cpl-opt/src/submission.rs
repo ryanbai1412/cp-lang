@@ -12,31 +12,31 @@ mod storage;
 mod values;
 use values::{constant, Known, Scalars};
 
-/// A flag is fixed only if every call supplies the same literal. Canonicalization
+/// A parameter is fixed only if every call supplies the same literal. Canonicalization
 /// has expanded indirect calls to their possible targets, including callbacks.
 #[derive(Clone, Copy, Default, PartialEq)]
-enum Flag {
+enum Parameter {
     #[default]
     Unseen,
-    Fixed(bool),
+    Fixed(Scalar),
     Varying,
 }
 
-impl Flag {
+impl Parameter {
     fn observe(&mut self, arg: &Arg<CTy>) {
-        let Arg::Value(Expr {
-            kind: EK::Bool(value),
-            ..
-        }) = arg
-        else {
-            *self = Flag::Varying;
+        let literal = match arg {
+            Arg::Value(e) => values::literal(e),
+            Arg::View(_) | Arg::Lend(_) => None,
+        };
+        let Some(Known::Scalar(value)) = literal else {
+            *self = Parameter::Varying;
             return;
         };
-        let fixed = Flag::Fixed(*value);
-        *self = if *self == Flag::Unseen || *self == fixed {
+        let fixed = Parameter::Fixed(value);
+        *self = if *self == Parameter::Unseen || *self == fixed {
             fixed
         } else {
-            Flag::Varying
+            Parameter::Varying
         };
     }
 }
@@ -109,7 +109,7 @@ fn targets(
 struct Conditions<'a> {
     func: usize,
     proved: &'a mut Vec<Proved>,
-    fixed: Vec<(Place, bool)>,
+    fixed: Vec<(Place, Scalar)>,
     uses: Vec<usize>,
     constants: &'a [Option<Known>],
     globals: &'a BTreeMap<usize, Scalar>,
@@ -263,7 +263,7 @@ impl Conditions<'_> {
     }
 }
 
-/// Calls to a shared body must all participate in the flag proof. Compute
+/// Calls to a shared body must all participate in the parameter proof. Compute
 /// the redirect map first, then join the arguments at their final targets.
 pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec<Func<CTy>> {
     let to = targets(fs, &|t| p.plain(t), |i| stack.checked(i));
@@ -273,16 +273,16 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
         .map(|(i, f)| if stack.checked(i) { None } else { constant(f) })
         .collect();
     let globals = values::globals(fs, &fs[p.main].body, &p.consts, &constants);
-    let mut flags: Vec<_> = fs
+    let mut parameters: Vec<_> = fs
         .iter()
-        .map(|f| vec![Flag::Unseen; f.params.len()])
+        .map(|f| vec![Parameter::Unseen; f.params.len()])
         .collect();
     let mut out = fs.to_vec();
     let fields = fields::Fields::new(fs, &p.globals);
     for f in &mut out {
         visit_calls(&mut f.body, &mut |t, args| {
             if let Target::Inst(i) = t {
-                for (v, arg) in flags[to[*i]].iter_mut().zip(args) {
+                for (v, arg) in parameters[to[*i]].iter_mut().zip(args) {
                     v.observe(arg);
                 }
             }
@@ -291,9 +291,12 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
     with_inputs(fs, p, |v| {
         for (i, f) in out.iter_mut().enumerate() {
             let mut fixed = fields.of(f);
-            for (&(l, mode), flag) in f.params.iter().zip(&flags[i]) {
-                if let Flag::Fixed(value) = flag {
-                    if mode == Mode::Read && f.locals[l] == CTy::Bool && !writes(&f.body, l) {
+            for (&(l, mode), parameter) in f.params.iter().zip(&parameters[i]) {
+                if let Parameter::Fixed(value) = parameter {
+                    if mode == Mode::Read
+                        && matches!(f.locals[l], CTy::Bool | CTy::Int)
+                        && !writes(&f.body, l)
+                    {
                         fixed.push((Place::Local(l), *value));
                     }
                 }
@@ -338,6 +341,29 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
 mod tests {
     use super::*;
     use crate::tests::{e, func};
+
+    #[test]
+    fn integer_parameters_require_agreement_at_every_call() {
+        let arg = |kind| {
+            Arg::Value(Expr {
+                ty: CTy::Int,
+                ..e(kind)
+            })
+        };
+        for other in [
+            arg(EK::Int(1)),
+            arg(EK::Copy(Place::Local(0))),
+            Arg::View(Place::Global(0)),
+        ] {
+            let mut param = Parameter::Unseen;
+            param.observe(&arg(EK::Int(0)));
+            param.observe(&arg(EK::Int(0)));
+            assert!(matches!(param, Parameter::Fixed(Scalar::Int(0))));
+            param.observe(&other);
+            param.observe(&arg(EK::Int(0)));
+            assert!(matches!(param, Parameter::Varying));
+        }
+    }
 
     #[test]
     fn forwarding_requires_the_same_storage_and_call_contract() {

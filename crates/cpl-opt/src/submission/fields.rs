@@ -188,7 +188,7 @@ impl<'a> Fields<'a> {
         }
     }
 
-    pub(super) fn of(&self, f: &Func<CTy>) -> Vec<(Place, bool)> {
+    pub(super) fn of(&self, f: &Func<CTy>) -> Vec<(Place, Scalar)> {
         let mut out = Vec::new();
         for &(l, _) in &f.params {
             if let Some(paths) = self.paths.get(&f.locals[l]) {
@@ -196,7 +196,7 @@ impl<'a> Fields<'a> {
                     let place = path
                         .iter()
                         .fold(Place::Local(l), |p, &i| Place::Field(Box::new(p), i));
-                    out.push((place, false));
+                    out.push((place, Scalar::Bool(false)));
                 }
             }
         }
@@ -246,7 +246,10 @@ mod tests {
             ..record(false)
         });
         let mut fs = vec![ctor, via_call, reader()];
-        assert_eq!(Fields::new(&fs, &[]).of(&reader()), vec![(field(0), false)]);
+        assert_eq!(
+            Fields::new(&fs, &[]).of(&reader()),
+            vec![(field(0), Scalar::Bool(false))]
+        );
         fs.push(local(record(true)));
         assert!(Fields::new(&fs, &[]).of(&reader()).is_empty());
         fs[3] = local(Expr {
@@ -271,7 +274,7 @@ mod tests {
             0,
         ))));
         let facts = |f: &Func<CTy>| Fields::new(&[f.clone(), reader()], &globals).of(&reader());
-        assert_eq!(facts(&f), vec![(field(0), false)]);
+        assert_eq!(facts(&f), vec![(field(0), Scalar::Bool(false))]);
         for write in [
             Stmt::Assign(slot.clone(), record(true)),
             Stmt::Assign(Place::Field(Box::new(slot.clone()), 0), e(EK::Bool(true))),
@@ -290,7 +293,7 @@ mod tests {
         caller.body.push(call(Place::Local(0)));
         let mut f = reader();
         let facts = |f: &Func<CTy>| Fields::new(&[caller.clone(), f.clone()], &[]).of(f);
-        assert_eq!(facts(&f), vec![(field(0), false)]);
+        assert_eq!(facts(&f), vec![(field(0), Scalar::Bool(false))]);
         for write in [
             Stmt::Assign(field(0), e(EK::Bool(true))),
             Stmt::Assign(Place::Field(Box::new(field(0)), 0), e(EK::Bool(true))),
