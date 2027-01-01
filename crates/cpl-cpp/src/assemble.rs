@@ -70,7 +70,7 @@ pub fn parts_with_stack(
     // have been factored. The size report still counts them all as types.
     let (mut types, mut out) = sections(p, funcs, lines, stack);
     let program: Vec<_> = types.iter().chain(out.iter().map(|(_, c)| c)).collect();
-    let mut runtime = glue::used(&runtime::pieces(limits), &program);
+    let mut runtime = glue::runtime(limits, &program);
     let mut parts: Vec<_> = std::iter::once(&mut runtime)
         .chain(types.iter_mut())
         .chain(out.iter_mut().map(|(_, c)| c))

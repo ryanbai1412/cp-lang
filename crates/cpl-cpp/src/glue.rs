@@ -37,8 +37,18 @@ pub(crate) fn names(toks: &[Tok]) -> BTreeSet<String> {
     out
 }
 
+/// Only an emitted event needs buffered tracing. A trap or a normal
+/// exit can call the empty flush even when the program emits no events.
+pub(crate) fn runtime(limits: &cpl_ir::run::Limits, program: &[&C]) -> C {
+    let trace = program
+        .iter()
+        .flat_map(|part| &part.0)
+        .any(|t| matches!(t, Tok::Word(w) if w == "cpl_tput"));
+    used(&crate::runtime::pieces(limits, trace), program)
+}
+
 /// The pieces `program` reaches, in the table's order, as tokens.
-pub(crate) fn used(pieces: &[Piece], program: &[&C]) -> C {
+fn used(pieces: &[Piece], program: &[&C]) -> C {
     let toks: Vec<C> = pieces.iter().map(|p| C::from(p.text.as_str())).collect();
     let mut by_name: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
     for (i, p) in pieces.iter().enumerate() {
@@ -83,7 +93,7 @@ mod tests {
     /// Each piece defines what it says, so a name the program says finds the piece it needs.
     #[test]
     fn every_piece_defines_the_names_it_claims() {
-        for p in crate::runtime::pieces(&Limits::default()) {
+        for p in crate::runtime::pieces(&Limits::default(), true) {
             let said = names(&lex(&p.text));
             for d in &p.defines {
                 assert!(said.contains(d), "{d} is not in: {}", p.text);
@@ -91,10 +101,21 @@ mod tests {
         }
     }
 
+    #[test]
+    fn only_event_writers_need_a_trace_buffer() {
+        let flush = C::from("puts(\"cpl_tput\"); cpl_tflush(); cpl_guard_stack(0);");
+        let event = C::from("cpl_tput(\"x\", 1);");
+        let emitted = |parts: &[&C]| names(&runtime(&Limits::default(), parts).0);
+        let plain = emitted(&[&flush]);
+        assert!(plain.contains("cpl_tflush") && plain.contains("write"));
+        assert!(!plain.contains("cpl_tb"));
+        assert!(emitted(&[&flush, &event]).contains("cpl_tb"));
+    }
+
     /// A helper the program names comes with what it names; one it does not is left out.
     #[test]
     fn only_what_the_program_names_is_printed() {
-        let pieces = crate::runtime::pieces(&Limits::default());
+        let pieces = crate::runtime::pieces(&Limits::default(), true);
         let run = |program: &str| {
             let c = used(&pieces, &[&C::from(program)]);
             print(&c, Style::Readable, &Spelling::default(), &mut 0)

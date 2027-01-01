@@ -147,18 +147,9 @@ const CELLS: Rows = &[
     ),
 ];
 
-/// GLUE: the trace buffer, where an event showing a value captures what is written instead of
-/// stdout (`cpl_capture`), and the trap. Under ASan a trap is an ordinary call (`CPL_NORETURN`): ASan
-/// clears the whole stack before a noreturn call and warns on stderr past 64 MB of it, as the
-/// run's host stack is. `CPL_L` heads a fn no call comes back to (`run::Stack::checked`), so
-/// g++ inlines it where it fits, as it does `at` and `get` into a loop.
-const TRAP: Rows = &[
-    (
-        &["cpl_at", "cpl_capture"],
-        r##"// The innermost line of the user's file that is running (`ir::Site`).
-static int cpl_at = 0; static std::string* cpl_capture = nullptr;
-"##,
-    ),
+/// GLUE: only event emission writes to the trace buffer. The trap,
+/// stack handler and normal exit also flush it in programs without events.
+const TRACE: Rows = &[
     (
         &["cpl_tb", "cpl_tn"],
         r##"static char cpl_tb[1 << 16]; static size_t cpl_tn = 0;
@@ -172,6 +163,21 @@ static int cpl_at = 0; static std::string* cpl_capture = nullptr;
     (
         &["cpl_tput"],
         r##"static void cpl_tput(const char* p, size_t n) { if (cpl_tn + n > sizeof cpl_tb) cpl_tflush(); if (n > sizeof cpl_tb) { if (write(2, p, n)) {} } else { memcpy(cpl_tb + cpl_tn, p, n); cpl_tn += n; } }
+"##,
+    ),
+];
+
+const NO_TRACE: Rows = &[(&["cpl_tflush"], "static void cpl_tflush() {}\n")];
+
+/// GLUE: Under ASan a trap is an ordinary call (`CPL_NORETURN`): ASan
+/// clears the whole stack before a noreturn call and warns on stderr past 64 MB of it, as the
+/// run's host stack is. `CPL_L` heads a fn no call comes back to (`run::Stack::checked`), so
+/// g++ inlines it where it fits, as it does `at` and `get` into a loop.
+const TRAP: Rows = &[
+    (
+        &["cpl_at", "cpl_capture"],
+        r##"// The innermost line of the user's file that is running (`ir::Site`).
+static int cpl_at = 0; static std::string* cpl_capture = nullptr;
 "##,
     ),
     (
@@ -233,9 +239,9 @@ const STACK: Rows = &[
 static char cpl_altstack[1 << 16];
 static char cpl_overflow_line[sizeof CPL_HOST_OVERFLOW + 40];
 __attribute__((no_sanitize_address)) static void cpl_segv(int) {
-    // Only `write` is safe here: the line goes after the trace through its buffer (`cpl_tput`).
-    cpl_tput(cpl_overflow_line, strlen(cpl_overflow_line));
+    // Flush prior events first. Send the preformatted line directly to stderr.
     cpl_tflush();
+    if (write(2, cpl_overflow_line, strlen(cpl_overflow_line))) {}
     _exit(CPL_HOST_OVERFLOW_EXIT);
 }
 #ifdef __SANITIZE_ADDRESS__
@@ -297,7 +303,7 @@ template <class T> struct cpl_body {
 )];
 
 /// The runtime's pieces in the order C++ needs them: each before the first that uses it.
-pub(crate) fn pieces(limits: &Limits) -> Vec<Piece> {
+pub(crate) fn pieces(limits: &Limits, trace: bool) -> Vec<Piece> {
     let rows = |t: Rows| {
         t.iter()
             .map(|(d, text)| Piece::new(d, *text))
@@ -312,6 +318,7 @@ pub(crate) fn pieces(limits: &Limits) -> Vec<Piece> {
     // could not be lent as `bool&`.
     let cell = with_parts(BOOL_CELL, &["bool f0;".to_string()]);
     out.push(Piece::new(&[BOOL_CELL], cell + "\n"));
+    out.extend(rows(if trace { TRACE } else { NO_TRACE }));
     out.extend(rows(TRAP));
     out.extend(memory(limits));
     out.extend(named(ops::cpp_trap_pieces()));
@@ -380,14 +387,14 @@ fn memory(limits: &Limits) -> Vec<Piece> {
 /// The whole runtime, every piece: what the runtime's own tests compile.
 #[cfg(test)]
 pub(crate) fn runtime(limits: &Limits) -> String {
-    pieces(limits).into_iter().map(|p| p.text).collect()
+    pieces(limits, true).into_iter().map(|p| p.text).collect()
 }
 
 /// The hand-written pieces' text, but the value runtime's.
 #[cfg(test)]
 pub(crate) fn glue_text() -> Vec<&'static str> {
     // Not `RAW`: the value runtime, which `tests::no_glue_line_computes_a_value` keeps apart.
-    let tables = [TRAP, STACK, INPUT, THUNK];
+    let tables = [TRACE, NO_TRACE, TRAP, STACK, INPUT, THUNK];
     let rows = tables.iter().flat_map(|t| t.iter().map(|(_, text)| *text));
     std::iter::once(INCLUDES).chain(rows).collect()
 }
