@@ -8,15 +8,14 @@ pub fn static_axis(at: &BodyScope, re: &next::RangeExpr) -> bool {
     at.run(|cx, _| static_range(cx, re)).0
 }
 
-pub(super) fn static_range(cx: &TyCx, re: &next::RangeExpr) -> bool {
+pub(super) fn static_range(cx: &mut TyCx, re: &next::RangeExpr) -> bool {
     // A question asked before the type is converted: the conversion reads these names again.
-    let cx = &TyCx {
-        seen: None,
-        ..cx.clone()
-    };
+    let seen = cx.seen.take();
     let constant = (re.lo().zip(re.hi()))
         .is_some_and(|(l, h)| const_int(cx, &l).is_some() && const_int(cx, &h).is_some());
-    constant || count_axis(cx, re)
+    let keyed = constant || count_axis(cx, re);
+    cx.seen = seen;
+    keyed
 }
 
 /// `[0..V.count - 1]T`: an axis ending at a domain's count, keyed by that range type (R04.3.4).
@@ -35,8 +34,8 @@ fn count_axis(cx: &TyCx, re: &next::RangeExpr) -> bool {
 
 /// A signature's range whose ends read top-level `let`s (R02.10.3): where it is written, the key
 /// the top level fills it by, once, after those `let`s. One reading a `var` is [`var_end`]'s.
-pub(super) fn top_range(cx: &TyCx, re: &next::RangeExpr, axis: bool) -> Option<Ty> {
-    let (item, cell) = (&cx.item, cx.top_ranges?);
+pub(super) fn top_range(cx: &mut TyCx, re: &next::RangeExpr, axis: bool) -> Option<Ty> {
+    let item = &cx.item;
     let names: Vec<Sym> = (re.syntax().descendants())
         .filter_map(next::NameRef::cast)
         .filter_map(|n| n.ident())
@@ -56,8 +55,7 @@ pub(super) fn top_range(cx: &TyCx, re: &next::RangeExpr, axis: bool) -> Option<T
         return None;
     }
     let at = item.at(re.syntax().span());
-    let mut saved = cell.borrow_mut();
-    let (next, rows) = &mut *saved;
+    let (next, rows) = cx.top_ranges.as_deref_mut()?;
     let row = if let Some(row) = rows.iter().find(|r| r.at == at) {
         row
     } else {

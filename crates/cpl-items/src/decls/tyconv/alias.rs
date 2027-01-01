@@ -45,7 +45,7 @@ pub(in crate::decls) fn alias(
         rows: cx.rows,
         ret_slots: cx.ret_slots,
         next_set: cx.next_set,
-        top_ranges: cx.top_ranges,
+        top_ranges: cx.top_ranges.as_deref_mut(),
         any_range: None,
         seen: None,
     };

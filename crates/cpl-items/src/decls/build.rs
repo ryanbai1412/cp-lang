@@ -493,7 +493,7 @@ pub(super) fn add_fn(
     let self_word = io.syms.intern("self");
     let (binders, fresh) = result::fresh_doms(io, f, &fname);
     let (rows, seen) = Default::default();
-    let top_ranges = (io.doms, Vec::new()).into();
+    let mut top_ranges = (io.doms, Vec::new());
     let mut cx = TyCx {
         axes: None,
         names: &tyconv::Offering(&named, || tyconv::Scope::every(&*names)),
@@ -511,7 +511,7 @@ pub(super) fn add_fn(
         rows: Some(&rows),
         ret_slots: None,
         next_set: Some(outer_sets),
-        top_ranges: Some(&top_ranges),
+        top_ranges: Some(&mut top_ranges),
         any_range: None,
         seen: Some(&seen),
     };
@@ -685,7 +685,7 @@ pub(super) fn add_fn(
     let built = intrinsic(f, &item, &fname, receiver, &params, &ret);
     let intrinsic = built.known;
     let on_destructure = result::on_destructure(&item, f, &ret, &region, &mut errors);
-    let (next_dom, top_ranges) = top_ranges.into_inner();
+    let (next_dom, top_ranges) = top_ranges;
     io.doms = next_dom;
     let at = io.fns;
     let body = f.body.kind();

@@ -80,7 +80,6 @@ impl<'a> Doms<'a> {
     }
 }
 
-#[derive(Clone)]
 pub(super) struct TyCx<'a> {
     /// What a name means where the type is written.
     pub(super) names: &'a dyn said::Scope,
@@ -116,7 +115,7 @@ pub(super) struct TyCx<'a> {
     /// item-relative span, read in place of converting it.
     pub(super) axes: Option<&'a HashMap<cpl_diag::Span, Ty>>,
     /// Where a signature keeps its ranges that end at top-level `let`s; `None` where none may.
-    pub(super) top_ranges: Option<&'a std::cell::RefCell<(u32, Vec<TopRange>)>>,
+    pub(super) top_ranges: Option<&'a mut (u32, Vec<TopRange>)>,
     /// The impl parameter a whole `_..=_` trait argument stands for, while its trait is read
     /// (R08.4.5).
     pub(super) any_range: Option<usize>,
