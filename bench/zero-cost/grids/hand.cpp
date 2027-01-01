@@ -19,6 +19,7 @@ int main() {
         acc = (acc + c[0][n - 1]) % 1000000007;
         a = move(c);
     }
+    if (acc < 0) acc += 1000000007;
     printf("%lld\n", (long long)acc);
     return 0;
 }
