@@ -1,6 +1,6 @@
 // expect: E0204
 // rule: 08.2.9
-// has: "no trait named `Selectve`"
+// has: "unknown trait `Selectve`"
 // `if M: Tr<T>:` names a trait; a misspelt one is reported where it is written, not tested as false.
 trait Op<T>:
     fn op(self, a: T, b: T) -> T

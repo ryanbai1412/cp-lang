@@ -7773,7 +7773,8 @@ core-08/bound-test-branch-lambda-needs-no-impl.cp	run	canonical	pass
 core-08/bound-test-branch-lambda-needs-no-impl.cp	run	cpp	pass	
 core-08/bound-test-branch-lambda-needs-no-impl.cp	run	engine	pass	
 core-08/bound-test-branch-lambda-needs-no-impl.cp	run	interp	pass	
-core-08/bound-test-names-no-trait.cp	check	next	wrong-output	missing ["no trait named `Selectve`"]
+core-08/bound-test-extra-argument.cp	check	next	pass	E0303: `Pick` takes 1 type argument, found 2
+core-08/bound-test-names-no-trait.cp	check	next	pass	E0204: unknown trait `Selectve`
 core-08/bound-test-narrows-operators.cp	check	next	pass	
 core-08/bound-test-narrows-operators.cp	run	canonical	pass	
 core-08/bound-test-narrows-operators.cp	run	cpp	pass	
@@ -8008,8 +8009,8 @@ core-08/generic-over-seq-capability.cp	run	canonical	pass
 core-08/generic-over-seq-capability.cp	run	cpp	pass	
 core-08/generic-over-seq-capability.cp	run	engine	pass	
 core-08/generic-over-seq-capability.cp	run	interp	pass	
-core-08/generic-trait-method-returns-a-closure.cp	check	next	pass	
 core-08/generic-supertrait-hit-disagrees.cp	check	next	pass	E0606: `impl Keyed` needs `Hit = Entry<T1, T2>`, but `impl Seq` chose `T2` (R08.1.1)
+core-08/generic-trait-method-returns-a-closure.cp	check	next	pass	
 core-08/generic-trait-method-returns-a-closure.cp	run	canonical	pass	
 core-08/generic-trait-method-returns-a-closure.cp	run	cpp	pass	
 core-08/generic-trait-method-returns-a-closure.cp	run	engine	pass	
@@ -8045,7 +8046,11 @@ core-08/if-bound-builtin-impl.cp	run	canonical	pass
 core-08/if-bound-builtin-impl.cp	run	cpp	pass	
 core-08/if-bound-builtin-impl.cp	run	engine	pass	
 core-08/if-bound-builtin-impl.cp	run	interp	pass	
-core-08/if-bound-domain.cp	check	next	unbuilt	link: slice: `mk` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+core-08/if-bound-domain.cp	check	next	pass	
+core-08/if-bound-domain.cp	run	canonical	pass	
+core-08/if-bound-domain.cp	run	cpp	pass	
+core-08/if-bound-domain.cp	run	engine	pass	
+core-08/if-bound-domain.cp	run	interp	pass	
 core-08/if-bound-field-trait-record.cp	check	next	pass	
 core-08/if-bound-field-trait-record.cp	run	canonical	pass	
 core-08/if-bound-field-trait-record.cp	run	cpp	pass	

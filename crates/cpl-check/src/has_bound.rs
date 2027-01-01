@@ -34,6 +34,14 @@ impl Infer<'_> {
         let written: Vec<next::GenericArg> = bound
             .generic_args()
             .map_or_else(Vec::new, |g| g.args().collect());
+        // Bare tests can leave the arguments open. An extra argument would
+        // silently disappear when matching the impl's argument prefix.
+        let slots = self.items.t(tr).defaults.len();
+        if written.len() > slots {
+            let msg = decls::wrong_type_arg_count(&name, slots, written.len());
+            let said = self.fail(self.at(&bound), msg);
+            return Self::error_said(span, said);
+        }
         let mut args = Vec::new();
         for a in written {
             let next::GenericArg::Type(a) = a else {
