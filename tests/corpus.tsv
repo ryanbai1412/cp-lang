@@ -1295,7 +1295,7 @@ corpus/problems/wtf26a/port.cp	check	next	pass
 corpus/problems/wtf26b/dream.cp	check	next	pass		
 corpus/problems/wtf26b/port.cp	check	next	pass		
 corpus/problems/wtf26c/dream.cp	check	next	pass		
-corpus/problems/wtf26c/port.cp	check	next	reject	E0302: expected `[0..=n, 0..=n]Mod<998244353>`, found `[0..=n, 0..=n]Mod<998244353>`	6 E0301 E0302
+corpus/problems/wtf26c/port.cp	check	next	pass
 corpus/problems/wtf26d/dream.cp	check	next	reject	E0501: an assignment into a range of cells	1 E0501
 corpus/problems/wtf26d/port.cp	check	next	reject	E0501: an assignment into a range of cells	1 E0501
 corpus/problems/yac1p1/port.cp	check	next	pass		

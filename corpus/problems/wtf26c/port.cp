@@ -27,7 +27,7 @@ fn convolve_2d(x: [0..=n, 0..=n]Z, y: [0..=n, 0..=n]Z, rows: Int, cols: Int) -> 
             for t in 0..stride * (cols - 1) + rows
         ]
     let prod = convolve(flat(x), flat(y))
-    [0..=n, 0..=n] (i, j) => if i < rows and j < cols: prod[i + stride * j] else: Z(0)
+    [0..=n, 0..=n] (i, j) => if i < rows and j < cols: prod[Int(i) + stride * Int(j)] else: Z(0)
 
 var labelled: [0..=n]Z = 0
 var power_sum: [0..=n, 0..=n]Z = 0
