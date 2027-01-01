@@ -172,15 +172,7 @@ impl Built {
             return Err(Arc::from(Vec::new()));
         };
         let labels = inst_labels(&p.0.prog, &front.found.d);
-        let clone = front.found.d.roles.clone;
-        let clones: std::collections::BTreeSet<usize> = (p.0.prog.index.iter())
-            .filter(|(k, _)| {
-                let owner = k.func.decl().and_then(|f| front.found.d.f(f).owner);
-                matches!(owner, Some(cpl_items::decls::Owner::Impl(i))
-                    if Some(cpl_items::views::Items::imp(&*front.found.d, i).trait_.tr) == clone)
-            })
-            .map(|(_, &i)| i)
-            .collect();
+        let clones = clone_instances(&p, front);
         let fs = if owned { &p.0.prog.insts } else { &p.0.opt };
         let mut out: Vec<(String, Census)> = (fs.iter().zip(labels))
             .map(|(f, l)| (l, census::of(f, &p.0.prog, &clones)))
@@ -188,6 +180,39 @@ impl Built {
         out.sort_by(|a, b| a.0.cmp(&b.0));
         Ok(out)
     }
+
+    /// Static deep-copy sites in reachable contestant code after the judge
+    /// optimizer. Count a clone at its call site, excluding library internals.
+    pub fn submission_copies(&self) -> Result<u64, Arc<[Diag]>> {
+        let p = self.program.clone()?;
+        let Some(front) = self.front.as_ref() else {
+            return Err(Arc::from(Vec::new()));
+        };
+        let clones = clone_instances(&p, front);
+        let prog = &p.0.prog;
+        let stack = cpl_ir::run::Stack::new(prog, p.0.limits);
+        let fs = cpl_opt::submission(&p.0.opt, prog, &stack, Log::OFF);
+        let order = cpl_ir::run::CallOrder::new(prog, &fs);
+        Ok(order
+            .postorder
+            .into_iter()
+            .filter(|&i| i == prog.main || fs[i].written)
+            .map(|i| &fs[i])
+            .map(|f| u64::from(census::of(f, prog, &clones).copies))
+            .sum())
+    }
+}
+
+fn clone_instances(p: &Program, front: &Front) -> std::collections::BTreeSet<usize> {
+    let clone = front.found.d.roles.clone;
+    (p.0.prog.index.iter())
+        .filter(|(k, _)| {
+            let owner = k.func.decl().and_then(|f| front.found.d.f(f).owner);
+            matches!(owner, Some(cpl_items::decls::Owner::Impl(i))
+                    if Some(cpl_items::views::Items::imp(&*front.found.d, i).trait_.tr) == clone)
+        })
+        .map(|(_, &i)| i)
+        .collect()
 }
 
 /// Each instance's label, by its index: what a linked call names.

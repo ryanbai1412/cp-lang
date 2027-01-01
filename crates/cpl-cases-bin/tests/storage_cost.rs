@@ -706,3 +706,12 @@ fn cloning_uneven_rows_costs_their_total_size() {
         assert!(allocated <= 128 * n + 256, "n={n}: allocated {allocated}");
     }
 }
+
+#[test]
+fn a_global_payload_is_saved_before_its_owner_is_cleared() {
+    let bin = build(
+        "spec/conformance/core-05/match-payload-outlives-a-fn-writing-its-global-scrutinee.cp",
+    );
+    let (_, copied) = work(&bin, "", "ab\nnone");
+    assert_eq!(copied, 2);
+}

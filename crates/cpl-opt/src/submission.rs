@@ -13,6 +13,7 @@ mod indexed;
 mod invariant;
 mod leaves;
 mod operands;
+mod payloads;
 mod readers;
 mod results;
 mod sinks;
@@ -419,7 +420,7 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
         for (i, (f, proved)) in out.iter_mut().zip(proofs).enumerate() {
             let mut runner = runner(i, proved);
             runner.pass(!f.drops.is_empty(), "storage", f, |f, _| {
-                storage.apply(f, p);
+                storage.apply(f, p, fs);
             });
             runner.pass(true, "results", f, |f, _| {
                 results::forward(f, fs, &|t| p.plain(t));

@@ -8,6 +8,7 @@ mod focused;
 pub mod front;
 use focused::focused_line;
 pub use focused::{focused, FOCUSED};
+mod copies;
 mod judge;
 mod lsp;
 pub mod parallel;

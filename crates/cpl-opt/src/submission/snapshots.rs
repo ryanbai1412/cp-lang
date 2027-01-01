@@ -178,7 +178,7 @@ fn borrow(f: &mut Func<CTy>, readers: &[bool], globals: &[GlobalRow], types: &Ty
     storage::mark_lent(f, &lent);
 }
 
-fn binding(s: &Stmt<CTy>) -> Option<(usize, &EK<CTy>)> {
+pub(super) fn binding(s: &Stmt<CTy>) -> Option<(usize, &EK<CTy>)> {
     if let Stmt::Let(l, e) | Stmt::Assign(Place::Local(l), e) = s {
         return Some((*l, &e.kind));
     }

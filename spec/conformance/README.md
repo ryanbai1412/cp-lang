@@ -68,14 +68,12 @@ runs the engine again stopped at `N` (`cpl-harness --engine --steps N`, as `cpl
 run --steps N` stops); its run row is wrong-output if the run reaches `N`. The
 interpreter counts steps in its own unit (contract 7), so only the engine is held to `N`.
 
-A `// copies: N` header line states how many deep copies the case's
-judge C++ makes (none without the line; `N` above 0, at most one line).
-`crates/cpl-cli/tests/read_only_copies.rs` builds every case and every
-corpus program and fails, naming the file, on any whose C++ makes a
-different number; the deleted debt ratchet summed the case lines as the
-shrink-only `spec_required_copies` counter (corpus programs had the
-hard-zero `cpp_deep_copies`; both **missing**, no step restores them yet), so a copy is only added by writing it down
-where it happens.
+A single `// copies: N` header checks the exact number of static deep-copy
+sites in the entry point and reachable program functions after judge C++
+optimization. Use a positive integer. The runner counts storage-owning reads
+and calls to `Clone.clone` at the call site. A loop body counts once per
+specialization. Borrowed reads and library internals do not count. Cases
+without the header skip the census.
 
 A word holding `{case}` or `{dir}` takes the copy's path or the scratch
 directory there, and the copy is not passed first:

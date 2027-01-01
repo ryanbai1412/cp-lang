@@ -1,7 +1,7 @@
 //! What a linked fn's code does that costs at run time (signals.md 7a, "Generated code"):
 //! heap copies, moves, drops, bounds and other checks, allocations, and calls left uninlined.
 //! Counted on any linked IR; `cpl-dev code` counts optimized IR, what the backends run.
-use crate::ir::{Arg, CheckKind, Expr, Func, Intr, Stmt, Target, EK};
+use crate::ir::{Arg, CheckKind, Expr, Func, Intr, Place, Stmt, Target, EK};
 use crate::prog::{CTy, Program};
 use std::collections::BTreeSet;
 
@@ -27,11 +27,12 @@ pub struct Census {
 /// explicit deep copy (`Clone.clone`).
 pub fn of(f: &Func<CTy>, p: &Program, clones: &BTreeSet<usize>) -> Census {
     let mut c = Census::default();
-    stmts(&f.body, &Count { p, clones }, &mut c);
+    stmts(&f.body, &Count { p, clones, f }, &mut c);
     c
 }
 
 struct Count<'a> {
+    f: &'a Func<CTy>,
     p: &'a Program,
     clones: &'a BTreeSet<usize>,
 }
@@ -39,6 +40,9 @@ struct Count<'a> {
 fn stmts(b: &[Stmt<CTy>], k: &Count, c: &mut Census) {
     for s in b {
         match s {
+            Stmt::Let(l, e) | Stmt::Assign(Place::Local(l), e) if k.f.is_lent(*l) => {
+                borrowed(e, k, c);
+            }
             Stmt::Let(_, e)
             | Stmt::Assign(_, e)
             | Stmt::Expr(e)
@@ -81,6 +85,21 @@ fn stmts(b: &[Stmt<CTy>], k: &Count, c: &mut Census) {
             Stmt::Break | Stmt::Continue | Stmt::LendOut(_) => {}
         }
     }
+}
+
+// Match the C++ emitter's borrowed bindings. A shallow read merely
+// copies the storage header. Calls still run and charge their operands.
+fn borrowed(e: &Expr<CTy>, k: &Count, c: &mut Census) {
+    if matches!(e.kind, EK::Copy(_)) {
+        return;
+    }
+    if let EK::MakeStruct(fields) = &e.kind {
+        if !fields.iter().any(|x| matches!(x.ty, CTy::Lent(_))) {
+            fields.iter().for_each(|x| borrowed(x, k, c));
+            return;
+        }
+    }
+    expr(e, k, c);
 }
 
 fn arg(a: &Arg<CTy>, k: &Count, c: &mut Census) {

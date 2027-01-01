@@ -3,7 +3,7 @@
 //! `cpl-harness --build-id` prints the hash of the sources it was built from
 //! (`cpl_build_id::tree::of`), which the runner checks against the checkout.
 //!
-//! `cpl-harness FILE --raw|--canonical [--json] [--trace] [--bodies] [--judge NAME=MB]
+//! `cpl-harness FILE --copies | FILE --raw|--canonical [--json] [--trace] [--bodies] [--judge NAME=MB]
 //! [--std DIR]` runs FILE on stdin and stdout, streamed, on the reference interpreter, over the raw or the
 //! canonical instances; it exits as `cpl-dev` does.
 //!
@@ -60,7 +60,7 @@ use std::time::Duration;
 const TOO_DEEP: &str =
     "cpl-harness: past the reference interpreter's depth cap, too deep to compare";
 
-const USAGE: &str = "cpl-harness --cli ARGS | --build-id | CPL-NEXT-ARGS | FILE --raw|--canonical [--json] [--trace] [--bodies] [--judge NAME=MB] [--std DIR] | FILE --raw|--canonical|--engine --steps N | --all --within MS [--trace] [--front-only]";
+const USAGE: &str = "cpl-harness --cli ARGS | --build-id | CPL-NEXT-ARGS | FILE --copies | FILE --raw|--canonical [--json] [--trace] [--bodies] [--judge NAME=MB] [--std DIR] | FILE --raw|--canonical|--engine --steps N | --all --within MS [--trace] [--front-only]";
 
 fn main() -> std::process::ExitCode {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
@@ -89,6 +89,19 @@ fn harness(args: Vec<String>) {
 
 /// FILE run on the reference interpreter.
 fn one(args: &[String]) {
+    if has(args, "--copies") {
+        let (_, _, built) = cmd::disk_build(args, &args[0]);
+        match built.submission_copies() {
+            Ok(n) => println!("{n}"),
+            Err(ds) => {
+                for d in ds.iter() {
+                    eprintln!("{}", cli::shown(d, args));
+                }
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
     let at = args.iter().position(|a| a == "--steps");
     if let Some(given) = at.map(|i| args.get(i + 1).and_then(|n| n.parse().ok())) {
         let Some(steps) = given else {

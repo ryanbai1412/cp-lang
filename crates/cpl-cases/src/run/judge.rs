@@ -188,6 +188,12 @@ pub fn rows_within(path: &Path, limit: Option<Duration>) -> Vec<Said> {
         if let Some(steps) = steps_budget(tool) {
             held_to(&mut rows, run_at, &header_input(&text), steps, limit);
         }
+        if text.contains("copies:") && one_verdict(&rows).0 == "pass" {
+            if let Some(failure) = super::copies::check_count(run_at, &text, limit) {
+                let last = rows.last_mut().expect("a case has a row");
+                (last.verdict, last.detail) = (failure.verdict, failure.detail);
+            }
+        }
         (rows, printed, stdout)
     });
     let (mut rows, printed, stdout) = match result {
@@ -298,8 +304,7 @@ pub(super) fn needs_judge_stack(path: &Path, text: &str, tool: Option<&str>) -> 
 }
 
 /// What the deciding run printed against the header's `// has:`, `// lacks:`, `// output:` and
-/// `// last:`, and a `// copies:` count, which ownership reports none of yet: the first that
-/// fails, as a verdict for the deciding row.
+/// `// last:`. The first failure gives the verdict for the deciding row.
 pub fn text_checks(
     text: &str,
     asks_text: bool,
@@ -336,12 +341,7 @@ pub fn text_checks(
             ));
         }
     }
-    (!header_values(text, "copies:").is_empty()).then(|| {
-        (
-            "refused",
-            "a `// copies:` count: ownership reports none".into(),
-        )
-    })
+    None
 }
 
 /// A lint's expectation: an `L` code or a named lint such as `prefix_totals_list`.

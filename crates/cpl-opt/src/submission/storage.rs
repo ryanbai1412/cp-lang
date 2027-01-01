@@ -10,6 +10,7 @@ pub(super) struct Analysis {
     indexed: BTreeMap<usize, indexed::Access>,
     builders: Vec<bool>,
     stable: Vec<bool>,
+    payload_globals: Vec<bool>,
 }
 
 impl Analysis {
@@ -18,19 +19,21 @@ impl Analysis {
         Self {
             indexed: indexed::accessors(fs, &order, stack, p),
             stable: walks::stable(fs, p),
+            payload_globals: payloads::globals(fs, p),
             headers: headers::constructors(fs, p, stack),
             readers: readers::analyze(fs, p, &order),
             builders: invariant::builders(fs, p, &order, stack),
         }
     }
 
-    pub(super) fn apply(&self, f: &mut Func<CTy>, p: &Program) {
+    pub(super) fn apply(&self, f: &mut Func<CTy>, p: &Program, fs: &[Func<CTy>]) {
         headers::simplify(f, &self.headers, &self.readers, &p.global_rows, &|t| {
             p.plain(t)
         });
         walks::borrow_source(f, &self.stable);
         simplify(f);
         snapshots::simplify(f, &self.readers, p);
+        payloads::simplify(f, fs, &self.payload_globals);
         invariant::reuse(f, &self.builders, p);
         indexed::project(f, &self.indexed, &self.readers);
     }
