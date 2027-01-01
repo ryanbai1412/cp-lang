@@ -229,8 +229,7 @@ pub struct Graph<V: Domain, A: Target<V> = V>:
         var start: [V.cuts]Len = 0
         for e in edges.keys: start[V.cuts(edges[e].u.ord)] += 1
         // counts become each vertex's end; placing arcs back to front lowers it to its start
-        for c in V.cuts:
-            if let p = c.prev: start[c] += start[p]
+        row_ends(mut start)
         var arcs = List<B>()
         if let e0 = edges.keys.first:
             let f0 = edges[e0]
@@ -285,8 +284,7 @@ pub struct Graph<V: Domain, A: Target<V> = V>:
             start[V.cuts(edges[e].u.ord)] += 1
             start[V.cuts(edges[e].v.ord)] += 1
         // counts become each vertex's end; placing arcs back to front lowers it to its start
-        for c in V.cuts:
-            if let p = c.prev: start[c] += start[p]
+        row_ends(mut start)
         var arcs = List<B>()
         if let e0 = edges.keys.first:
             let f0 = edges[e0]
@@ -313,8 +311,7 @@ pub struct Graph<V: Domain, A: Target<V> = V>:
         for p in arcs:
             start[V.cuts(p.from.ord)] += 1
             pairs.push(p)
-        for c in V.cuts:
-            if let p = c.prev: start[c] += start[p]
+        row_ends(mut start)
         var out = List<A>()
         if pairs.len > 0:
             out = List.filled(pairs.len, pairs[0].arc)
@@ -525,8 +522,7 @@ pub struct Graph<V: Domain, A: Target<V> = V>:
     pub fn transpose(self) -> Graph<V, A> where A: Clone:
         var tstart: [V.cuts]Len = 0
         for a in arcs: tstart[V.cuts(a.to.ord)] += 1
-        for c in V.cuts:
-            if let p = c.prev: tstart[c] += tstart[p]
+        row_ends(mut tstart)
         var src: List<Int> = List.filled(arcs.len, 0)
         var from: List<V> = []
         for u in V:
@@ -716,6 +712,15 @@ pub fn scc<V>(g: Next<V>) -> (domain C, comp: [V]C):
     domain C = 0..k
     (C:, comp: [V] v => C(k - 1 - done[v]))
 
+// Inclusive prefix sums turn row counts into end offsets. Filling the
+// rows backwards then leaves each offset at the start of its row.
+fn row_ends<D: Ordered>(mut counts: [D]Len):
+    var end: Len = 0
+    for i in 0..D.count:
+        let c = D.nth(i)
+        end += counts[c]
+        counts[c] = end
+
 /// `Graph.directed` on a plain list of `(u, v)` pairs: no edge domain, and each arc is the
 /// target vertex itself. A `Graph` in compressed sparse rows, as `Graph.directed` builds one.
 ///
@@ -727,8 +732,7 @@ pub fn scc<V>(g: Next<V>) -> (domain C, comp: [V]C):
 pub fn directed_of_pairs<V: Domain>(edges: List<(V, V)>) -> Graph<V, V>:
     var start: [V.cuts]Len = 0
     for (u, _) in edges: start[V.cuts(u.ord)] += 1
-    for c in V.cuts:
-        if let p = c.prev: start[c] += start[p]
+    row_ends(mut start)
     var arcs = List<V>()
     if let (u0, _) = edges.first:
         arcs = List.filled(edges.len, u0)
@@ -751,8 +755,7 @@ pub fn undirected_of_pairs<V: Domain>(edges: List<(V, V)>) -> Graph<V, V>:
     for (u, v) in edges:
         start[V.cuts(u.ord)] += 1
         start[V.cuts(v.ord)] += 1
-    for c in V.cuts:
-        if let p = c.prev: start[c] += start[p]
+    row_ends(mut start)
     var arcs = List<V>()
     if let (u0, _) = edges.first:
         arcs = List.filled(2 * edges.len, u0)

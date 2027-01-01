@@ -243,7 +243,7 @@ pub struct Rooted<V, Pre: Ordered, A>:
                 if h == None or sz[c] >= sz[h!]: heavy[p] = Some(c)
         // heavy-first preorder without a stack: a vertex's heavy child comes right after it, then
         // its other children's subtrees in `next` order; each root's tree follows the last one
-        var head: [V]V = [V] v => v
+        var head: [V]V = bfs[0]
         domain Order = 0..V.count
         // `tin` and `order` are built as the struct holds them, so no second copy is made
         var tin: [V]Order = Order.first!
@@ -251,6 +251,7 @@ pub struct Rooted<V, Pre: Ordered, A>:
         var after_roots = 0
         for u in bfs:
             if par[u] == None:
+                head[u] = u
                 tin[u] = Order(after_roots)
                 after_roots += sz[u]
             order[tin[u]] = u
@@ -260,9 +261,11 @@ pub struct Rooted<V, Pre: Ordered, A>:
                 head[h] = head[u]
                 at += sz[h]
             for j in k0[u]..k1[u]:
-                if heavy[u] != Some(bfs[j]):
-                    tin[bfs[j]] = Order(at)
-                    at += sz[bfs[j]]
+                let v = bfs[j]
+                if heavy[u] != Some(v):
+                    head[v] = v
+                    tin[v] = Order(at)
+                    at += sz[v]
         Rooted<V, Order, N.Arc>(
             bfs[0],
             par,
