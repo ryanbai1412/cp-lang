@@ -239,6 +239,7 @@ pub fn checked(
 pub enum LintFact {
     Finding(&'static cpl_diag::lint::Rule),
     Mutation,
+    SliceIndex,
 }
 
 /// Lint findings that require resolved calls and inferred types.

@@ -2986,3 +2986,51 @@ fn unread_fields_ignore_constructor_labels() {
         assert_eq!(fields, expected, "{src}");
     }
 }
+
+#[test]
+fn literal_keys_warn_only_on_source_keyed_slices() {
+    for (src, count) in [
+        (
+            include_str!("../../../../spec/conformance/core-04/d2-counter-loop-lint.cp"),
+            1,
+        ),
+        (
+            include_str!("../../../../spec/conformance/core-04/d2-slice-loop-over-keys.cp"),
+            0,
+        ),
+        (
+            "let xs = [1, 2, 3]\nlet w = xs[1..3]\nfor k in 0..xs.len: print(w[k])\n",
+            0,
+        ),
+        (
+            include_str!("../../../../spec/checker-lints/literal_slice_index/before.cp"),
+            1,
+        ),
+        (
+            include_str!("../../../../spec/checker-lints/literal_slice_index/after.cp"),
+            0,
+        ),
+        (
+            include_str!("../../../../spec/checker-lints/literal_slice_index/near_miss.cp"),
+            0,
+        ),
+        ("let xs = [1, 2, 3]\nprint(xs[1])\n", 0),
+        (
+            "let xs = [1, 2, 3]\nlet w = xs[1..3]\nlet k = read<Int>()\nprint(w[k])\n",
+            0,
+        ),
+        (
+            "let xs = [1, 2, 3]\nlet w = xs[1..3].rebase\nprint(w[0])\n",
+            0,
+        ),
+    ] {
+        let mut ws = workspace();
+        let file = set(&mut ws, src);
+        let snap = ws.snapshot();
+        let lint = snap.file(&file).unwrap().lint().unwrap();
+        assert_eq!(lint.len(), count, "{src}: {lint:?}");
+        assert!(lint
+            .iter()
+            .all(|d| d.code == cpl_diag::codes::LITERAL_SLICE_INDEX));
+    }
+}

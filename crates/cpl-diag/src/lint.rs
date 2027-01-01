@@ -105,7 +105,13 @@ pub const UNREAD_FIELD: Rule = Rule {
     name: "unread_field",
     group: "style",
 };
+pub const LITERAL_SLICE_INDEX: Rule = Rule {
+    code: crate::codes::LITERAL_SLICE_INDEX,
+    name: "literal_slice_index",
+    group: "correctness",
+};
 pub const BUILT: &[Rule] = &[
+    LITERAL_SLICE_INDEX,
     UNREAD_FIELD,
     NONE_CHECK_UNWRAP,
     REDUNDANT_PRELUDE_IMPORT,

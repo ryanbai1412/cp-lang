@@ -79,7 +79,7 @@ pub(super) fn lint_expr<'a>(
         lint_expr(d, body, &mut repeated(walks), hits);
     } else {
         if let TK::Elem(call) = &expr.kind {
-            indexed_read(call, walks, hits);
+            indexed_read(d, call, walks, hits);
         }
         if let Some(src) = consumer(d, expr) {
             record_walk(src, expr, walks, hits);
@@ -197,13 +197,30 @@ fn indexed_receiver(d: &dyn Signatures, expr: &TExpr) -> Option<VarRef> {
         .then_some(var)
 }
 
-fn indexed_read<'a>(call: &TExpr, walks: &mut Walks<'a>, hits: &mut Vec<(&'a TExpr, LintFact)>) {
+// Range cuts and keyed prefixes produce the same view, including when
+// passed through a parameter. A rebased view has a different constructor.
+fn keeps_source_keys(d: &dyn Signatures, ty: &Ty) -> bool {
+    let Some(prefix) = d.role_fn(Role::KeyPrefix) else {
+        return false;
+    };
+    matches!((ty, &d.f(prefix).ret), (Ty::Struct(id, ..), Ty::Struct(view, ..)) if id == view)
+}
+
+fn indexed_read<'a>(
+    d: &dyn Signatures,
+    call: &'a TExpr,
+    walks: &mut Walks<'a>,
+    hits: &mut Vec<(&'a TExpr, LintFact)>,
+) {
     let (TK::Call { recv, args, .. } | TK::CallTrait { recv, args, .. }) = &call.kind else {
         return;
     };
     let Some(TArg::Value(base)) = recv.as_deref() else {
         return;
     };
+    if args.len() == 1 && keeps_source_keys(d, &base.ty) {
+        hits.push((call, LintFact::SliceIndex));
+    }
     let TK::Var(var) = base.kind else { return };
     let Some(walk) = walks.get_mut(&var) else {
         return;

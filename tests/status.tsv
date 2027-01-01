@@ -2981,7 +2981,7 @@ core-04/d1-slice-first-last.cp	run	canonical	pass
 core-04/d1-slice-first-last.cp	run	cpp	pass	
 core-04/d1-slice-first-last.cp	run	engine	pass	
 core-04/d1-slice-first-last.cp	run	interp	pass	
-core-04/d2-counter-loop-lint.cp	check	next	unbuilt	a lint
+core-04/d2-counter-loop-lint.cp	check	next	pass
 core-04/d2-counter-loop-traps.cp	check	next	pass	
 core-04/d2-counter-loop-traps.cp	run	canonical	pass	
 core-04/d2-counter-loop-traps.cp	run	cpp	pass	
@@ -7806,7 +7806,7 @@ core-07/slice-list-str-domain.cp	run	canonical	pass
 core-07/slice-list-str-domain.cp	run	cpp	pass	
 core-07/slice-list-str-domain.cp	run	engine	pass	
 core-07/slice-list-str-domain.cp	run	interp	pass	
-core-07/slice-literal-index-lint.cp	check	next	unbuilt	a lint
+core-07/slice-literal-index-lint.cp	check	next	pass
 core-07/slice-literal-inside-keys-reads.cp	check	next	pass	
 core-07/slice-literal-inside-keys-reads.cp	run	canonical	pass	
 core-07/slice-literal-inside-keys-reads.cp	run	cpp	pass	

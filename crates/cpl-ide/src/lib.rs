@@ -6,7 +6,7 @@ mod bindings;
 mod imports;
 pub use imports::redundant_imports;
 mod overlap;
-pub use overlap::{guarded_unwraps, overlapping_assignments};
+pub use overlap::{guarded_unwraps, overlapping_assignments, positional_slice_reads};
 mod call;
 mod card;
 mod complete;

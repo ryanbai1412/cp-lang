@@ -114,10 +114,18 @@ impl FileApi<'_> {
                 diagnostics.push(warning);
             };
             let mut mutations = std::collections::BTreeSet::new();
+            let mut slice_reads = std::collections::BTreeSet::new();
             for (span, fact) in findings {
-                let host::LintFact::Finding(rule) = fact else {
-                    mutations.insert(span);
-                    continue;
+                let rule = match fact {
+                    host::LintFact::Finding(rule) => rule,
+                    host::LintFact::Mutation => {
+                        mutations.insert(span);
+                        continue;
+                    }
+                    host::LintFact::SliceIndex => {
+                        slice_reads.insert(span);
+                        continue;
+                    }
                 };
                 let (message, help) = match rule.code {
                     cpl_diag::codes::CHAIN_WALKED_TWICE => ("this walk repeats the work of a lazy sequence", "collect the sequence once with List(...) and reuse the result"),
@@ -128,6 +136,14 @@ impl FileApi<'_> {
                 report(
                     rule,
                     Diagnostic::warning(rule.code, span, message).with_help(help),
+                );
+            }
+            for span in cpl_ide::positional_slice_reads(&tree, names, &slice_reads) {
+                let rule = &cpl_diag::lint::LITERAL_SLICE_INDEX;
+                report(
+                    rule,
+                    Diagnostic::warning(rule.code, span, "a slice keeps its source's keys")
+                        .with_help("use .nth(k) for position k, or iterate over the slice's .keys"),
                 );
             }
             for span in cpl_ide::guarded_unwraps(&tree, names) {

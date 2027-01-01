@@ -205,3 +205,57 @@ fn guarded_unwrap(bin: ast::BinExpr, names: &Index) -> Option<Span> {
     });
     same_binding.then(|| test.syntax().span())
 }
+
+/// The checker identifies the view type. Syntax distinguishes a literal
+/// position from a computed key and ties a loop counter to its own view.
+pub fn positional_slice_reads(
+    tree: &crate::Tree,
+    names: &Index,
+    reads: &BTreeSet<Span>,
+) -> Vec<Span> {
+    if reads.is_empty() {
+        return Vec::new();
+    }
+    tree.0
+        .descendants()
+        .filter_map(ast::IndexExpr::cast)
+        .filter_map(|index| {
+            let span = index.syntax().span();
+            if !reads.contains(&span) {
+                return None;
+            }
+            let subscript = index.indices().next()?;
+            if matches!(subscript, Expr::Literal(_)) {
+                return Some(span);
+            }
+            let counter = key(names, &subscript)?;
+            let view = key(names, &index.base()?)?;
+            let mut loops = index.syntax().ancestors().filter_map(ast::ForStmt::cast);
+            loops
+                .any(|stmt| {
+                    stmt.clauses()
+                        .any(|clause| counts_positions(names, clause, counter, view))
+                })
+                .then_some(span)
+        })
+        .collect()
+}
+
+fn counts_positions(
+    names: &Index,
+    clause: ast::ForClause,
+    counter: &DeclKey,
+    view: &DeclKey,
+) -> bool {
+    let (Some(ast::Pattern::Path(p)), Some(Expr::Range(range))) = (clause.pattern(), clause.iter())
+    else {
+        return false;
+    };
+    let (Some(Expr::Literal(start)), Some(Expr::Field(end))) = (range.lo(), range.hi()) else {
+        return false;
+    };
+    p.binding().and_then(|t| binding(names, t.span())) == Some(counter)
+        && start.token().is_some_and(|t| t.text() == "0")
+        && end.name().is_some_and(|t| t.text() == "len")
+        && end.base().and_then(|base| key(names, &base)) == Some(view)
+}
