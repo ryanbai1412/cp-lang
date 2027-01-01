@@ -30,6 +30,29 @@ function editorClass(tag: string | null): Class {
   return 'other';
 }
 
+test('interpolation highlights expressions and recovers at the next line', () => {
+  const state = cpParser.startState!(2);
+  const tokens = (line: string) => {
+    const stream = new StringStream(line, 4, 2);
+    const parts = [];
+    while (!stream.eol()) {
+      const tag = cpParser.token(stream, state);
+      parts.push([stream.current(), tag]);
+      stream.start = stream.pos;
+    }
+    return parts;
+  };
+  const parts = tokens('print("expected {a} but got {names["key"] + 1}")');
+  expect(parts).toContainEqual(['expected ', 'string']);
+  expect(parts).toContainEqual(['a', 'variableName']);
+  expect(parts).toContainEqual(['key', 'string']);
+  expect(parts).toContainEqual(['1', 'number']);
+  expect(parts.filter(([, tag]) => tag === 'operator').map(([s]) => s)).toEqual(['{', '}', '{', '+', '}']);
+  expect(tokens('"{{a}}" r"{b}"').every(([, tag]) => tag === 'string' || !tag)).toBe(true);
+  tokens('print("{x');
+  expect(tokens('let y = 2')[0]).toEqual(['let', 'keyword']);
+});
+
 test('the editor colours words as the grammar does', async () => {
   const grammar = { ...JSON.parse(readFileSync(join(repo, 'editors/vscode/syntaxes/cp.tmLanguage.json'), 'utf8')), name: 'cp' };
   const hl = await createHighlighter({ themes: ['github-light'], langs: [grammar] });

@@ -21,7 +21,7 @@ import {
     STDLIB_TYPES,
     STDLIB_VALUES,
 } from '../../src/languageData';
-import { REPO_ROOT, scopesOf } from './grammar';
+import { REPO_ROOT, scopesOf, tokenize } from './grammar';
 
 function sorted(names: Iterable<string>): string[] {
     return [...names].sort();
@@ -204,6 +204,17 @@ test('stale v1 and removed v2.1 names stay out of the tables; decorators match 0
     for (const stale of STALE_V1_DECORATORS) {
         assert.ok(!decoratorNames.includes(stale), `stale v1 decorator: @${stale}`);
     }
+});
+
+test('interpolated expressions use CP scopes, including inside nested strings', async () => {
+    const line = 'print("expected {a} but got {names["key"] + 1}")';
+    assert.ok((await scopesOf(line, 'a')).includes('variable.other.cp'));
+    assert.ok((await scopesOf(line, '1')).includes('constant.numeric.cp'));
+    assert.equal((await scopesOf(line, 'key')).at(-1), 'string.quoted.double.cp');
+    const [literal, , next] = await tokenize('print("{{a}}", r"{b}")\nprint("{x\nlet y = 2');
+    assert.ok(literal.every(token => !token.scopes.includes('meta.embedded.inline.cp')));
+    assert.ok(next.find(token => token.text === 'let')?.scopes.includes('keyword.control.cp'));
+    assert.ok(next.every(token => !token.scopes.includes('string.quoted.double.cp')));
 });
 
 test('the grammar gives every reserved word a keyword or literal scope', async () => {

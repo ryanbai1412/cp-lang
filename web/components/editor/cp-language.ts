@@ -3,7 +3,7 @@ import { tags as t } from '@lezer/highlight';
 import grammar from '../../../editors/vscode/syntaxes/cp.tmLanguage.json';
 
 // The editor runs the one TextMate grammar (editors/vscode/syntaxes/
-// cp.tmLanguage.json, generated from the compiler's lexer tables)
+// cp.tmLanguage.json, shared with the docs)
 // itself, line by line: there is no second list of keywords to drift.
 // highlight-parity.test.ts holds this runner to Shiki's on the repo's programs.
 
