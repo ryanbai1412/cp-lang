@@ -276,7 +276,7 @@ core-02/optional-min-assign-skips-none.cp	29	1	29
 core-02/optional-struct-fields-read-copy-and-refill.cp	47	3	47
 core-02/owned-lent-same-type.cp	44	3	44
 core-02/pascal-variant-pattern.cp	29	1	29
-core-02/payload-free-variant-tags-read-and-print.cp	69	2	69
+core-02/payload-free-variant-tags-read-and-print.cp	68	2	68
 core-02/plain-copies.cp	29	1	29
 core-02/plain-element-copies.cp	46	3	46
 core-02/question-extent-let-stays-optional.cp	31	2	31
@@ -302,6 +302,7 @@ core-02/record-update.cp	31	2	31
 core-02/return-moves-last-use-locals.cp	83	3	83
 core-02/row-bound.cp	30	1	30
 core-02/runtime-range-bound.cp	54	2	54
+core-02/same-payload-variants.cp	40	3	40
 core-02/some-and-none-or.cp	36	2	36
 core-02/some-literal-takes-wanted-number.cp	44	3	44
 core-02/source-order-visible.cp	39	4	39
@@ -1371,7 +1372,7 @@ core-08/a-variant-named-like-a-trait-does-not-hide-it.cp	38	3	38
 core-08/alias-bound-names-its-traits-assoc-type.cp	36	2	36
 core-08/alias-where-binds-its-parameter-from-the-arc.cp	50	3	50
 core-08/an-alias-answers-its-types-static-fns.cp	33	1	33
-core-08/an-enum-derives-ord-and-hash-from-its-fields.cp	77	4	77
+core-08/an-enum-derives-ord-and-hash-from-its-fields.cp	76	4	76
 core-08/an-impl-chooses-its-bounds-associated-type.cp	67	3	67
 core-08/an-impl-fn-leaving-a-fn-param-untyped-takes-the-traits.cp	36	2	36
 core-08/an-impl-fn-writing-its-self-type-takes-its-closures.cp	34	2	34
@@ -1663,7 +1664,7 @@ core-10/read-all-to-eof.cp	66	2	66
 core-10/read-answer-token-as-str.cp	49	1	49
 core-10/read-array-of-counted-arrays.cp	74	3	74
 core-10/read-array-of-n.cp	69	2	69
-core-10/read-array-of-tagged-commands.cp	84	3	84
+core-10/read-array-of-tagged-commands.cp	82	3	82
 core-10/read-bad-token-traps.cp	48	1	48
 core-10/read-base-arg.cp	106	3	106
 core-10/read-base-one-array.cp	75	3	75

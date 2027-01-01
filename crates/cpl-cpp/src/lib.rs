@@ -55,6 +55,8 @@ struct Emit<'a> {
     order: Vec<CTy>,
     /// The IR's layout table: field order, members and where the tag is.
     lays: Layouts,
+    /// Tagged values whose alternatives all use the same C++ payload.
+    uniform: BTreeSet<CTy>,
     /// The bytes a cell of each storage type takes (`Layouts::cell_bytes`).
     cells: BTreeMap<CTy, i64>,
     /// The origins of the fn being printed (`Func::origins`).
@@ -83,6 +85,7 @@ impl<'a> Emit<'a> {
             names: BTreeMap::new(),
             order: Vec::new(),
             lays: Layouts::default(),
+            uniform: BTreeSet::new(),
             cells: BTreeMap::new(),
             origins: std::cell::Cell::new(&[]),
             locals: std::cell::Cell::new(&[]),
@@ -363,7 +366,7 @@ impl Emit<'_> {
             Place::Global(g) => Name::Global(*g).into(),
             Place::Named(c) => match *c {},
             Place::Field(b, i) => c!("{}.{}", self.place(b), format!("f{i}").as_str()),
-            Place::Variant(b, i) => c!("{}.{}", self.place(b), format!("v{i}").as_str()),
+            Place::Variant(b, i) => self.variant(b, *i),
             Place::Deref(b) => c!("(*{})", self.place(b)),
             Place::Through(b) => c!("{}.v", self.place(b)),
             Place::Slot(b, l) => c!(
@@ -526,6 +529,9 @@ impl Emit<'_> {
                 c!("{}{{{}}}", ty(), parts)
             }
             EK::MakeStruct(xs) | EK::MakeClosure(xs) => c!("{}{{{}}}", ty(), list(xs)),
+            EK::MakeUnion(i, x) if self.uniform.contains(self.p.rep(&e.ty)) => {
+                c!("{}{{{}, {}}}", ty(), tokens::text(i), self.expr(x))
+            }
             EK::MakeUnion(i, x) => c!("{}::{}({})", ty(), format!("m{i}").as_str(), self.expr(x)),
             EK::Inject(x) | EK::Widen(x) => self.expr(x),
             EK::Call(Target::Inst(f), args, site) if let Some(op) = self.funcs[*f].fast => self

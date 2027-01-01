@@ -1686,6 +1686,11 @@ core-02/runtime-range-bound.cp	run	canonical	pass
 core-02/runtime-range-bound.cp	run	cpp	pass	
 core-02/runtime-range-bound.cp	run	engine	pass	
 core-02/runtime-range-bound.cp	run	interp	pass	
+core-02/same-payload-variants.cp	check	next	pass	
+core-02/same-payload-variants.cp	run	canonical	pass	
+core-02/same-payload-variants.cp	run	cpp	pass	
+core-02/same-payload-variants.cp	run	engine	pass	
+core-02/same-payload-variants.cp	run	interp	pass	
 core-02/some-and-none-or.cp	check	next	pass	
 core-02/some-and-none-or.cp	run	canonical	pass	
 core-02/some-and-none-or.cp	run	cpp	pass	

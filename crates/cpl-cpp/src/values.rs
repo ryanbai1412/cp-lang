@@ -167,8 +167,18 @@ pub(crate) fn type_defs(e: &mut Emit) -> Vec<C> {
         let mut s = C::default();
         match &lays.shape[l] {
             Shape::Union(ms) => {
-                let ms: Vec<C> = ms.iter().map(|m| part(*m).clone()).collect();
-                stmt!(s, "struct {} {{ {} }};", n, tagged(n, &ms));
+                let mut ms: Vec<C> = ms.iter().map(|m| part(*m).clone()).collect();
+                for m in &mut ms {
+                    aggregates.rename(m);
+                }
+                // After aggregate sharing even different closures may have
+                // identical captures. The tag still distinguishes their code.
+                if let Some(payload) = ms.first().filter(|p| ms.iter().all(|m| m == *p)) {
+                    e.uniform.insert(t.clone());
+                    stmt!(s, "struct {} {{ int64_t tag; {} v0; }};", n, payload);
+                } else {
+                    stmt!(s, "struct {} {{ {} }};", n, tagged(n, &ms));
+                }
             }
             Shape::Struct(fs) => {
                 let mut b = C::default();
@@ -220,6 +230,9 @@ pub(crate) fn glue(e: &mut Emit, types: &mut Vec<C>) {
             c
         };
         let (clone, drop) = match &e.lays.shape[l] {
+            Shape::Union(_) if e.uniform.contains(t) => {
+                (c!("c.v0 = cpl_clone(x.v0);"), c!("cpl_drop(x.v0);"))
+            }
             Shape::Union(ms) => {
                 let arm = |f: &dyn Fn(usize) -> C| {
                     let arms = each(ms.len(), &|i| c!("case {}: {} break;", text(i), f(i)));
@@ -295,6 +308,16 @@ pub(crate) fn releases(f: &Func<CTy>, used: &BTreeSet<usize>) -> C {
 }
 
 impl<'a> Emit<'a> {
+    pub(crate) fn variant(&self, base: &Place, index: usize) -> C {
+        let ty = self.place_ty(base);
+        let field = if self.uniform.contains(self.p.rep(ty.unlent())) {
+            0
+        } else {
+            index
+        };
+        c!("{}.{}", self.place(base), format!("v{field}").as_str())
+    }
+
     /// Whether a value of `t` holds storage, so copies and releases it cell by cell.
     pub(crate) fn stores(&self, t: &CTy) -> bool {
         cpl_ir::prog::stores(&|s| self.p.parts(s), &|k| Some(self.p.captures(k)), t)
