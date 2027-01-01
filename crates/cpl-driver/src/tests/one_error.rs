@@ -624,3 +624,37 @@ fn a_partial_type_in_a_call_checks_the_prefix_and_infers_the_rest() {
     assert_eq!(ds.len(), 1, "{ds:?}");
     assert!(ds[0].to_string().contains("E0302"), "{ds:?}");
 }
+
+/// A lazy min tree with a narrow upper bound used to give 11 from get and 10 from fold.
+#[test]
+fn adding_tags_requires_storage_closed_under_addition() {
+    let values = "domain V = 1..=2\nlet a: [V]-10..=10 = [10, 0]\n";
+    let runtime = "domain V = 1..=2\nlet n = read<Int>()\nlet a = read<[V]0..=n>()\n";
+    let update = "var t = SegTree(min, a, act: add)\nt.apply(V(1)..=V(1), 1)\n\
+                  print(t.get(V(1)), t.fold(V(1)..=V(1)))\n";
+    for program in [
+        format!("{values}{update}"),
+        format!("{runtime}{update}"),
+        format!("{values}var t = SegTree(max, a, act: assign_add)\n"),
+        format!("{values}var t = SegTree(+, a, act: affine)\n"),
+    ] {
+        let ds = diags(&program);
+        assert_eq!(ds.len(), 1, "{ds:#?}");
+        let message = ds[0].to_string();
+        assert!(
+            message.contains("E0606") && message.contains("`Add`"),
+            "{message}"
+        );
+        assert!(message.contains("read<[I]0..=n>()"), "{message}");
+    }
+}
+
+#[test]
+fn a_direct_add_bound_explains_which_type_to_use() {
+    let ds = diags("fn plus<T: Add>(a: T, b: T) -> T = a + b\nprint(plus<0..=10>(10, 1))\n");
+    assert_eq!(ds.len(), 1, "{ds:#?}");
+    assert!(
+        ds[0].to_string().contains("`Int` as the type argument"),
+        "{ds:#?}"
+    );
+}

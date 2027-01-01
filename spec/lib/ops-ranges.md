@@ -327,6 +327,11 @@ fold it makes sense for, and the pairing is checked:
 | `assign_add` | `s * n + d * n`, or `x + d * n` with no `set` | `s + d`, or `x + d` | error: no `impl` |
 | `flip` | swaps `now` / `flipped` of a `Flip<T>` | same | same |
 
+The stock actions `add`, `assign_add` and `affine` require `T: Add` when
+the action is selected. A range type cannot promise that the sum stays
+in the range. For bounded input and growing values, use
+`let a: [V]Int = read<[V]0..=n>()` before building the tree (R03.1.8).
+
 `SegTree(gcd, a, act: add)` is a compile error, `add does not act on gcd`,
 not a wrong answer. Today's combined names (`AddMax`, `AddSum`,
 `AssignMin`) become `SegTree(max, act: add)` and so on.

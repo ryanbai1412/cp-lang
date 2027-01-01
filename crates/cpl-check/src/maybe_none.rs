@@ -69,6 +69,8 @@ impl Infer<'_> {
         if let Some((there, how)) = self.maybe_none(unmet.0, unmet.1, &span, why, &mut msg) {
             (at, help) = (there, how);
             stated = stated.filter(|_| !self.hole(why));
+        } else if help.is_none() {
+            help = self.range_add_help(unmet.0, unmet.1, stated.is_some());
         }
         self.say_stated(at, msg, help, stated)
     }

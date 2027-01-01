@@ -422,8 +422,10 @@ pub trait Acts<T, F>:
 impl<T, F> Acts<T, F> for Action<T, F>:
     fn action(self, over: Monoid<T>, sums: Bool) -> lends Action<T, F> = self
 
-impl<T> Acts<T, T> for AddAction:
-    fn action(self, over: Monoid<T>, sums: Bool) -> Action<T, T> where T: Zero + Add + Mul<Int>:
+// Require closed addition when selecting the action. A range can be added as Int,
+// but its own upper bound stops being a valid min identity after such an update.
+impl<T: Add> Acts<T, T> for AddAction:
+    fn action(self, over: Monoid<T>, sums: Bool) -> Action<T, T> where T: Zero + Mul<Int>:
         if sums: return Action(
             T.zero,
             (nf, of) => nf + of,
@@ -453,24 +455,24 @@ impl<T: Clone> Acts<T, ?T> for AssignAction:
             set,
         )
 
-impl<T> Acts<T, (T, T)> for AffineAction:
+impl<T: Add> Acts<T, (T, T)> for AffineAction:
     fn action(
         self,
         over: Monoid<T>,
         sums: Bool,
-    ) -> Action<T, (T, T)> where T: One + Zero + Add + Mul + Mul<Int> = Action(
+    ) -> Action<T, (T, T)> where T: One + Zero + Mul + Mul<Int> = Action(
         (T.one, T.zero),
         (nf, of) => (nf.0 * of.0, nf.0 * of.1 + nf.1),
         (f, v, span) => f.0 * v + f.1 * span,
         over,
     )
 
-impl<T> Acts<T, (set: ?T, add: T)> for AssignAddAction:
+impl<T: Add> Acts<T, (set: ?T, add: T)> for AssignAddAction:
     fn action(
         self,
         over: Monoid<T>,
         sums: Bool,
-    ) -> Action<T, (set: ?T, add: T)> where T: Zero + Add + Mul<Int> + Clone:
+    ) -> Action<T, (set: ?T, add: T)> where T: Zero + Mul<Int> + Clone:
         let keep: ?T = None
         let id = (set: keep, add: T.zero)
         let set: ?((set: ?T, add: T) -> Bool) = Some(f => f.set != None)

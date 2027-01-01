@@ -221,6 +221,24 @@ impl Infer<'_> {
             t,
         )
     }
+    /// Adding two range values produces Int, but a closed addition bound promises Self.
+    pub(super) fn range_add_help(&self, t: &Ty, r: &TraitRef, stated: bool) -> Option<String> {
+        if !t.is_int_range()
+            || !self
+                .rows
+                .operator_traits(self.syms.get("+")?)
+                .contains(&r.tr)
+        {
+            return None;
+        }
+        let advice = if stated {
+            "use `Int` as the type argument so the sum can leave the input range"
+        } else {
+            "addition can leave this range. Store values as `Int` and check the input separately, \
+             e.g. `let a: [I]Int = read<[I]0..=n>()`"
+        };
+        Some(advice.into())
+    }
     /// For a bound fn `f` states on its type parameter `i`, the parameter that takes that type
     /// and the bound as `f` writes it: `Graph.directed(3, ..)` lacking `Indexed` is told
     /// `es` is an `S: Indexed<E, R>`, not only that `Int` lacks it.

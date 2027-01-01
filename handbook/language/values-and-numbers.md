@@ -220,6 +220,11 @@ because `max` never leaves its inputs' range; `SegTree(+, a)` stores
 `Int` nodes because sums can (chapter 3 §1, "Ops decide what a structure
 stores"). `cpl explain` shows every width chosen.
 
+With `act: add`, even a maximum can leave the input range. Use
+`let a: [V]Int = read<[V]0..=n>()` to check each token and let later
+updates use the full width of `Int`. The tree checks the action's
+addition bound at construction.
+
 **Why:** the layout a careful C++ contestant would pick by hand, with no
 annotation, and no way to get a sum that overflows a narrow node.
 
