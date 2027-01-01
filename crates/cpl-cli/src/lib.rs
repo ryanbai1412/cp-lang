@@ -1,6 +1,6 @@
 //! The `cpl` command, release 1 (plan/next/design/cli.md 10). Each command is a module turning
 //! parsed [`Args`] and an api [`Snapshot`] into a [`Report`]; [`read`] does the IO before it and
-//! `main.rs` writes the report.
+//! `invoke.rs` writes the report.
 mod args;
 pub mod cache;
 mod check;
@@ -8,12 +8,14 @@ mod doc;
 mod fmt;
 mod help;
 mod input;
+mod invoke;
 pub mod lsp;
 mod report;
 mod run;
 
 pub use args::{Args, Command, Invocation, Usage};
 pub use input::read;
+pub use invoke::invoke;
 pub use report::{Exit, Report};
 
 use cpl_api::Snapshot;

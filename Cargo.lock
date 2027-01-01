@@ -64,6 +64,7 @@ dependencies = [
  "cpl-base",
  "cpl-build-id",
  "cpl-cases",
+ "cpl-cli",
  "cpl-corpus",
  "cpl-diag",
  "cpl-driver",

@@ -22687,11 +22687,11 @@ tools-bundle/cpp-body-emitted-verbatim.cp	check	next	unbuilt	`cpl build -o -`: U
 tools-bundle/cpp-body-names-params-that-shadow-a-global.cp	check	next	wrong-reject	check: program:3:34: E0210: no intrinsic `long long s = 0; for (auto x : xs) s += x; return s;`; the table has raw_empty, raw_new, raw_get, raw_set, move_out, u
 tools-bundle/cpp-only-as-a-whole-fn-body.cp	check	next	wrong-error	wanted E0501 on line 5, got: syntax: program:6:1: E0102: expected an expression, found the end of the block
 tools-bundle/vendor-copies-pinned-libraries.cp	check	next	unbuilt	`cpl vendor {case}`: a subcommand with no row in migration.md's stage 5 table
-tools-cli/check-json-error.cp	check	next	unbuilt	`cpl check --json`: Unbuilt facade query, row 1 of migration.md's stage 5 table
-tools-cli/check-json-shape.cp	check	next	unbuilt	`cpl check --json`: Unbuilt facade query, row 1 of migration.md's stage 5 table
+tools-cli/check-json-error.cp	check	next	pass
+tools-cli/check-json-shape.cp	check	next	pass
 tools-cli/exit-0-no-errors.cp	check	next	pass	
 tools-cli/exit-1-on-errors.cp	check	next	pass	E0201: no `nope` in scope, and not in the stdlib (yet) = help: declare it first: `let nope = todo`
-tools-cli/exit-2-usage.cp	check	next	unbuilt	`cpl check --no-such-flag`: Unbuilt facade query, row 1 of migration.md's stage 5 table
+tools-cli/exit-2-usage.cp	check	next	pass
 tools-cli/exit-3-trap.cp	check	next	pass	
 tools-cli/exit-3-trap.cp	run	canonical	pass	
 tools-cli/exit-3-trap.cp	run	cpp	pass	

@@ -124,8 +124,8 @@ deps = ["cpl-api", "cpl-lsp", "cpl-json", "cpl-build-id"]
 # The case runner's binaries and the suites that drive them: above every compiler crate, and
 # never a dependency of a shipped one.
 [cpl-cases-bin]
-rank = 14
-deps = ["cpl-api", "cpl-build-id", "cpl-driver", "cpl-base", "cpl-ir", "cpl-interp"]
+rank = 17
+deps = ["cpl-cli", "cpl-api", "cpl-build-id", "cpl-driver", "cpl-base", "cpl-ir", "cpl-interp"]
 
 [tools]
 compiler_deps = ["cpl-syntax"]

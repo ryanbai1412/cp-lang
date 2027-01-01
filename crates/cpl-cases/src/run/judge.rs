@@ -14,17 +14,16 @@ pub fn limit_of(text: &str) -> Duration {
 
 /// The query a case asks the harness to run.
 #[derive(Clone, Copy, PartialEq)]
-pub enum Ask {
+pub enum Ask<'a> {
     Run,
     Check,
-    FormatCheck,
+    Cli(&'a str, &'a str),
     ReadableCpp,
 }
 
-/// `run`, `check` and `fmt --check` have harness queries. Every other
-/// tool or flag needs a facade query cpl-driver has not got (`build` is `emit_cpp(profile)`,
-/// whose judge banner and size check are not the bare C++ `--cpp` prints).
-pub fn ask(tool: Option<&str>) -> Result<Ask, String> {
+/// Plain checks and runs use the driver. Checks with flags and formatter checks
+/// need the public CLI streams and exit codes. Other tools need their own queries.
+pub fn ask(tool: Option<&str>) -> Result<Ask<'_>, String> {
     let Some(args) = tool else {
         return Ok(Ask::Run);
     };
@@ -35,7 +34,8 @@ pub fn ask(tool: Option<&str>) -> Result<Ask, String> {
         // Every form runs as `run`'s do, then the engine again within N steps (`held_to`).
         ["run", "--steps", n] if n.parse::<u64>().is_ok() => Ok(Ask::Run),
         ["check"] => Ok(Ask::Check),
-        ["fmt", "--check"] => Ok(Ask::FormatCheck),
+        ["check", flag] if flag.starts_with("--") => Ok(Ask::Cli("check", flag)),
+        ["fmt", "--check"] => Ok(Ask::Cli("fmt", "--check")),
         _ => Err(match facade_row(&words) {
             Some(row) => format!(
                 "`cpl {args}`: Unbuilt facade query, row {row} of migration.md's stage 5 table"
@@ -199,7 +199,7 @@ pub fn rows_within(path: &Path, limit: Option<Duration>) -> Vec<Said> {
 }
 
 /// A header the runner can act on. The front-end benchmark uses the same selection.
-pub(super) fn request(text: &str) -> Result<(Expect, Ask, Option<&str>), Said> {
+pub(super) fn request(text: &str) -> Result<(Expect, Ask<'_>, Option<&str>), Said> {
     let expect = parse_header(text).map_err(|e| check("bad-header", e))?;
     // A `// before:` tool writes files only a later tool reads, so one cpl-driver has is no step.
     if let Some(e) = (header_values(text, "before:").into_iter()).find_map(|b| ask(Some(b)).err()) {
@@ -225,7 +225,14 @@ pub(super) fn request(text: &str) -> Result<(Expect, Ask, Option<&str>), Said> {
         let d = "exit 1 names no error: say which with a `// has:`";
         return Err(check("bad-header", d.into()));
     }
-    if let Expect::Exit(n @ (2 | 4..)) = expect {
+    if matches!(ask, Ask::Cli(..)) {
+        if !matches!(expect, Expect::Ok | Expect::Exit(0..=2)) {
+            return Err(check(
+                "bad-header",
+                "CLI checks require ok or exit 0 through 2".into(),
+            ));
+        }
+    } else if let Expect::Exit(n @ (2 | 4..)) = expect {
         return Err(check(
             "refused",
             format!("exit {n}: the command line's own status"),
@@ -431,19 +438,45 @@ pub fn judged(
     path: &Path,
     text: &str,
     expect: Expect,
-    ask: Ask,
+    ask: Ask<'_>,
     limit: Duration,
 ) -> (Vec<Said>, String, String) {
     let input = header_input(text);
+    // The CLI's JSON report is public output. Keep both streams intact for
+    // text assertions and compare the process status, including usage errors.
+    if let Ask::Cli(command, flag) = ask {
+        let mut cmd = std::process::Command::new(&cfg().bin);
+        cmd.args(["--cli", command, flag]).arg(path);
+        let raw = run_within(cmd, &input, limit);
+        let wanted = match expect {
+            Expect::Exit(n) => n,
+            _ => 0,
+        };
+        let row = match raw.status {
+            None => check("timeout", format!("the CLI passed {} s", limit.as_secs())),
+            Some(n) if n == wanted => check("pass", String::new()),
+            Some(n) => check(
+                "wrong-output",
+                format!(
+                    "wanted exit {wanted}, got {n}: {}",
+                    raw.stderr.lines().next().unwrap_or("")
+                ),
+            ),
+        };
+        return (
+            vec![row],
+            format!("{}{}", raw.stdout, raw.stderr),
+            raw.stdout,
+        );
+    }
     let forms = (ask == Ask::Run).then(|| Forms::new(path, &input, limit));
     let raw = match &forms {
         Some(forms) => forms.raw(),
         None if ask == Ask::ReadableCpp => next(path, &["--release", "--cpp"], &input, limit),
-        None if ask == Ask::FormatCheck => next(path, &["--fmt-check"], &input, limit),
         None => next(path, &["--check", "--json"], &input, limit),
     };
     let (raw, diags) = match ask {
-        Ask::FormatCheck | Ask::ReadableCpp => (raw, Vec::new()),
+        Ask::Cli(..) | Ask::ReadableCpp => (raw, Vec::new()),
         Ask::Run | Ask::Check => diagnosed(raw),
     };
     // Past the reference interpreter's depth cap (exit 5) no oracle run exists: the engine stands
@@ -479,7 +512,7 @@ fn decide(
     path: &Path,
     text: &str,
     expect: Expect,
-    ask: Ask,
+    ask: Ask<'_>,
     limit: Duration,
     input: &[u8],
     forms: Option<Forms<'_>>,

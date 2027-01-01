@@ -117,7 +117,7 @@ brackets where it differs.
 | `doc` | generated references (std, spec, errors, lints) | api -> pages | api |
 | `wasm` | the browser build of the language server | - | lsp |
 | `site` | website and playground [web/] | - | wasm |
-| `cases` | the case format, runner and one status file; conformance, regression and port cases [cpl-cases, cpl-cases-bin] | cases -> statuses | api, build-id, judge, env, wait |
+| `cases` | the case format, runner and one status file; conformance, regression and port cases [cpl-cases, cpl-cases-bin] | cases -> statuses | cli, api, build-id, judge, env, wait |
 | `bench` | latency, engine speed, C++ speed, size and memory benchmarks | - | api |
 | `xtask` | repository checks: arch, purity, size, std names, requirements, exits | repo -> verdict | none |
 | `ci` | the blocking and nightly runs, platforms, releases | - | xtask |

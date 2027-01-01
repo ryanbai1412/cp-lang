@@ -11,6 +11,7 @@ license = "MIT OR Apache-2.0"
 [workspace.dependencies]
 cpl-config = { path = "crates/cpl-config" }
 cpl-api = { path = "crates/cpl-api" }
+cpl-cli = { path = "crates/cpl-cli" }
 cpl-lsp = { path = "crates/cpl-lsp" }
 cpl-fmt = { path = "crates/cpl-fmt" }
 cpl-build-id = { path = "crates/cpl-build-id" }
