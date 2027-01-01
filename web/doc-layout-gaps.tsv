@@ -92,40 +92,6 @@ lazy.LazyForest	example
 lazy.LazyTreap	example
 lazy.Rope	example
 lazy.SeqFold	example
-list.Array	example
-list.Array.each	summary, example, cost
-list.Array.filled	summary, example, cost
-list.Array.get	summary, example, cost
-list.Array.is_empty	summary, example, cost
-list.Array.len	summary, example, cost
-list.Array.swap	example, cost
-list.List	example
-list.List.clear	summary, example, cost
-list.List.each	summary, example, cost
-list.List.extend	summary, example, cost
-list.List.fill	example, cost
-list.List.filled	summary, example, cost
-list.List.get	summary, example, cost
-list.List.insert	example, cost
-list.List.is_empty	summary, example, cost
-list.List.len	summary, example, cost
-list.List.new	summary, example, cost
-list.List.pop	summary, example, cost
-list.List.remove	example, cost
-list.List.reserve	example, cost
-list.List.resize	example, cost
-list.List.swap	summary, example, cost
-list.List.truncate	summary, example, cost
-list.Str	example
-list.Str.append	summary, example, cost
-list.Str.each	summary, example, cost
-list.Str.get	summary, example, cost
-list.Str.is_empty	summary, example, cost
-list.Str.len	summary, example, cost
-list.Str.new	example, cost
-list.Str.push	summary, example, cost
-list.Str.write_err	example, cost
-list.Str.write_out	example, cost
 literal.Filled	example
 literal.Filled.filled	summary, example, cost
 literal.ListLiteral	example
@@ -333,18 +299,6 @@ tree.PermTree	example
 tree.PreferredPaths	example
 tree.TreeShape	example
 tree.VirtualTree	example
-tuple.Tuple1	example
-tuple.Tuple10	example
-tuple.Tuple11	example
-tuple.Tuple12	example
-tuple.Tuple2	example
-tuple.Tuple3	example
-tuple.Tuple4	example
-tuple.Tuple5	example
-tuple.Tuple6	example
-tuple.Tuple7	example
-tuple.Tuple8	example
-tuple.Tuple9	example
 window.Sweep	example
 window.Tracked	example
 window.Undo	example

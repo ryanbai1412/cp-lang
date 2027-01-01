@@ -10,52 +10,52 @@ Import: `use std.list.{...}`.
 
 A growable run of `T`s, `[a, b]`: \(O(1)\) at a position and amortized \(O(1)\) to `push` (R07.1).
 
-- `fn new() -> List<T>`
-- `fn filled(n: Int, x: T) -> List<T>`
-- `@get fn len(self) -> Int`
-- `fn get(self, i: Int) -> lends T uses checks`
-- `fn each(self) -> yields lends T`
-- `fn reserve(mut self, k: Int)` — Room for `k` elements without another move of the ones held.
-- `fn swap(mut self, i: Int, j: Int) uses checks`
-- `fn insert(mut self, i: Int, var x: T)` — `x` at position `i`, the elements from `i` on one later.
-- `fn remove(mut self, i: Int) -> T uses checks` — The element at `i`, the ones after it one earlier.
+- `fn new() -> List<T>` — \(O(1)\); An empty list of elements of type `T`.
+- `fn filled(n: Int, x: T) -> List<T>` — \(O(n)\); A list of `n` copies of `x`.
+- `@get fn len(self) -> Int` — \(O(1)\); The number of elements.
+- `fn get(self, i: Int) -> lends T uses checks` — \(O(1)\); Borrows the element at key `i`.
+- `fn each(self) -> yields lends T` — \(O(n)\) for a full walk; Yields the elements in order, borrowing each one.
+- `fn reserve(mut self, k: Int)` — \(O(n)\); Room for `k` elements without another move of the ones held.
+- `fn swap(mut self, i: Int, j: Int) uses checks` — \(O(1)\); Exchanges the elements at positions `i` and `j`.
+- `fn insert(mut self, i: Int, var x: T)` — \(O(n)\); `x` at position `i`, the elements from `i` on one later.
+- `fn remove(mut self, i: Int) -> T uses checks` — \(O(n)\); The element at `i`, the ones after it one earlier.
 - `fn replace(mut self, i: Int, var x: T) -> T uses checks` — \(O(1)\); The element at `i`, moved out, with `x` left in its place.
-- `fn extend(mut self, var xs: List<T>)`
-- `@get fn is_empty(self) -> Bool`
-- `fn pop(mut self) -> ?T`
+- `fn extend(mut self, var xs: List<T>)` — amortized \(O(m)\) for \(m\) added elements; Moves the elements of `xs` to the end in order.
+- `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether the list has no elements.
+- `fn pop(mut self) -> ?T` — \(O(1)\); Removes and returns the last element, or returns `None` for an empty list.
 - `fn take(mut self) -> List<T>` — \(O(1)\); The list, moved out, with `[]` left in its place (R05.2): `xs[i].take()` moves an element out of a place that stays alive.
 - `fn drain(mut self) -> yields T` — \(O(n)\); Every element in order, moved out, with `[]` left in its place (R05.6.5): the items it yields are owned, so a loop over it keeps them with no `.clone()`.
-- `fn truncate(mut self, k: Int) uses checks`
-- `fn clear(mut self)`
-- `fn resize(mut self, k: Int, x: T) uses checks where T: Clone` — `k` elements: the first ones kept, any new ones `x` (seq/U58).
-- `fn fill(mut self, x: T) where T: Clone` — Every element `x` (seq/U58).
+- `fn truncate(mut self, k: Int) uses checks` — \(O(1)\); Keeps at most the first `k` elements.
+- `fn clear(mut self)` — \(O(1)\); Empties the list and keeps its capacity.
+- `fn resize(mut self, k: Int, x: T) uses checks where T: Clone` — \(O(n + k)\) for constant-time clones; `k` elements: the first ones kept, any new ones `x` (seq/U58).
+- `fn fill(mut self, x: T) where T: Clone` — \(O(n)\) for constant-time clones; Every element `x` (seq/U58).
 
 ## `struct Array<D: Domain, T>`
 
 `[D]T`: one `T` for each position of the domain `D`, read and written at a `D` (R04.3).
 
-- `@get fn len(self) -> Int`
-- `@get fn is_empty(self) -> Bool`
+- `@get fn len(self) -> Int` — \(O(1)\); The number of cells in the array.
+- `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether the array has no cells.
 - `fn window(self, lo: Int, hi: Int) -> lends Slice<Array<D, T>> uses checks` — \(O(1)\); The cells at offsets `lo..hi`, lent with their original keys.; traps: unless `0 <= lo <= hi <= self.len`
 - `@get fn end(self) -> Int` — \(O(1)\); The ordinal just past the last key.
-- `fn filled(x: T) -> Array<D, T>`
-- `fn get(self, i: D) -> lends T uses checks`
-- `fn swap(mut self, i: D, j: D) uses checks` — `a.swap(i, j)`: the elements at keys `i` and `j` trade places (R07.3.6).
-- `fn each(self) -> yields lends T`
+- `fn filled(x: T) -> Array<D, T>` — \(O(n)\); An array with `x` at every position of `D`.
+- `fn get(self, i: D) -> lends T uses checks` — \(O(1)\); Borrows the cell at position `i`.
+- `fn swap(mut self, i: D, j: D) uses checks` — \(O(1)\); `a.swap(i, j)`: the elements at keys `i` and `j` trade places (R07.3.6).
+- `fn each(self) -> yields lends T` — \(O(n)\) for a full walk; Borrows each cell in domain order.
 
 ## `struct Str`
 
 A word: a flat sequence of `Char`s, `"ab"` (R02.3).
 
-- `fn new() -> Str` — The empty string; `Str(x)` is `x`'s conversion to a word (R07.8.1).
-- `@get fn len(self) -> Int`
-- `@get fn is_empty(self) -> Bool`
-- `fn get(self, i: Int) -> Char uses checks`
-- `fn each(self) -> yields lends Char`
-- `fn push(mut self, c: Char)`
-- `fn write_out(self)` — Writes the text to standard output as it is.
-- `fn write_err(self)` — Writes the string apart from the program's output, as `debug` does (Rtrace.4).
-- `fn append(mut self, s: Str)`
+- `fn new() -> Str` — \(O(1)\); The empty string; `Str(x)` is `x`'s conversion to a word (R07.8.1).
+- `@get fn len(self) -> Int` — \(O(1)\); The number of characters.
+- `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether the string has no characters.
+- `fn get(self, i: Int) -> Char uses checks` — \(O(1)\); The character at key `i`.
+- `fn each(self) -> yields lends Char` — \(O(n)\) for a full walk; Yields the characters in order.
+- `fn push(mut self, c: Char)` — amortized \(O(1)\); Adds character `c` at the end.
+- `fn write_out(self)` — \(O(n)\); Writes the text to standard output as it is.
+- `fn write_err(self)` — \(O(n)\); Writes the string apart from the program's output, as `debug` does (Rtrace.4).
+- `fn append(mut self, s: Str)` — amortized \(O(m)\) for \(m\) added elements; Adds the characters of `s` at the end in order.
 - `fn take(mut self) -> Str` — \(O(1)\); The string, moved out, with `""` left in its place (R05.2).
 
 ## Functions

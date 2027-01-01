@@ -5,17 +5,23 @@
 //! example: `(1, 2) < (1, 3) and (2, "a").clone() == (2, "a")`
 
 /// A tuple of one value, field `_0`.
+///
+/// example: `Tuple1(1).0 == 1`
 @role(tuple)
 pub struct Tuple1<A>:
     pub _0: A
 
 /// A tuple of two values, `(a, b)`, fields `_0` and `_1`.
+///
+/// example: `(1, 2).1 == 2`
 @role(tuple)
 pub struct Tuple2<A, B>:
     pub _0: A
     pub _1: B
 
 /// A tuple of three values, `(a, b, c)`, fields `_0` to `_2`.
+///
+/// example: `(1, 2, 3).2 == 3`
 @role(tuple)
 pub struct Tuple3<A, B, C>:
     pub _0: A
@@ -23,6 +29,8 @@ pub struct Tuple3<A, B, C>:
     pub _2: C
 
 /// A tuple of 4 values, fields `_0` to `_3`.
+///
+/// example: `(1, 2, 3, 4).3 == 4`
 @role(tuple)
 pub struct Tuple4<A, B, C, E>:
     pub _0: A
@@ -31,6 +39,8 @@ pub struct Tuple4<A, B, C, E>:
     pub _3: E
 
 /// A tuple of 5 values, fields `_0` to `_4`.
+///
+/// example: `(1, 2, 3, 4, 5).4 == 5`
 @role(tuple)
 pub struct Tuple5<A, B, C, E, F>:
     pub _0: A
@@ -40,6 +50,8 @@ pub struct Tuple5<A, B, C, E, F>:
     pub _4: F
 
 /// A tuple of 6 values, fields `_0` to `_5`.
+///
+/// example: `(1, 2, 3, 4, 5, 6).5 == 6`
 @role(tuple)
 pub struct Tuple6<A, B, C, E, F, G>:
     pub _0: A
@@ -50,6 +62,8 @@ pub struct Tuple6<A, B, C, E, F, G>:
     pub _5: G
 
 /// A tuple of 7 values, fields `_0` to `_6`.
+///
+/// example: `(1, 2, 3, 4, 5, 6, 7).6 == 7`
 @role(tuple)
 pub struct Tuple7<A, B, C, E, F, G, H>:
     pub _0: A
@@ -61,6 +75,8 @@ pub struct Tuple7<A, B, C, E, F, G, H>:
     pub _6: H
 
 /// A tuple of 8 values, fields `_0` to `_7`.
+///
+/// example: `(1, 2, 3, 4, 5, 6, 7, 8).7 == 8`
 @role(tuple)
 pub struct Tuple8<A, B, C, E, F, G, H, J>:
     pub _0: A
@@ -73,6 +89,8 @@ pub struct Tuple8<A, B, C, E, F, G, H, J>:
     pub _7: J
 
 /// A tuple of 9 values, fields `_0` to `_8`.
+///
+/// example: `(1, 2, 3, 4, 5, 6, 7, 8, 9).8 == 9`
 @role(tuple)
 pub struct Tuple9<A, B, C, E, F, G, H, J, K>:
     pub _0: A
@@ -86,6 +104,8 @@ pub struct Tuple9<A, B, C, E, F, G, H, J, K>:
     pub _8: K
 
 /// A tuple of 10 values, fields `_0` to `_9`.
+///
+/// example: `(1, 2, 3, 4, 5, 6, 7, 8, 9, 10).9 == 10`
 @role(tuple)
 pub struct Tuple10<A, B, C, E, F, G, H, J, K, L>:
     pub _0: A
@@ -100,6 +120,8 @@ pub struct Tuple10<A, B, C, E, F, G, H, J, K, L>:
     pub _9: L
 
 /// A tuple of 11 values, fields `_0` to `_10`.
+///
+/// example: `(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11).10 == 11`
 @role(tuple)
 pub struct Tuple11<A, B, C, E, F, G, H, J, K, L, M>:
     pub _0: A
@@ -115,6 +137,8 @@ pub struct Tuple11<A, B, C, E, F, G, H, J, K, L, M>:
     pub _10: M
 
 /// A tuple of 12 values, fields `_0` to `_11`.
+///
+/// example: `(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12).11 == 12`
 @role(tuple)
 pub struct Tuple12<A, B, C, E, F, G, H, J, K, L, M, N>:
     pub _0: A

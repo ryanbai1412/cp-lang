@@ -14,6 +14,8 @@ fn err_out(text: Raw<Char>, n: Int) = @intrinsic("err_out")
 fn fail_with(text: Raw<Char>, n: Int) = @intrinsic("fail")
 
 /// A growable run of `T`s, `[a, b]`: \(O(1)\) at a position and amortized \(O(1)\) to `push` (R07.1).
+///
+/// example: `[2, 5][1] == 5`
 @role(list)
 pub struct List<T>:
     var buf: Raw<T>
@@ -23,23 +25,46 @@ pub struct List<T>:
     var hi: Int
     var cap: Int
 
+    /// An empty list of elements of type `T`.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `List<Int>.new().is_empty`
     pub fn new() -> List<T>:
         List(raw_empty(), 0, 0, 0)
 
+    /// A list of `n` copies of `x`.
+    ///
+    /// cost: \(O(n)\)
+    /// example: `List<Int>.filled(3, 7) == [7, 7, 7]`
     pub fn filled(n: Int, x: T) -> List<T>:
         List(raw_new(n, x), 0, n, n)
 
+    /// The number of elements.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `[3, 5].len == 2`
     @get pub fn len(self) -> Int:
         hi - lo
 
+    /// Borrows the element at key `i`.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `[3, 5].get(1) == 5`
     pub fn get(self, i: Int) -> lends T uses checks:
         check_key(lo <= i and i < hi)
         buf[i]
 
+    /// Yields the elements in order, borrowing each one.
+    ///
+    /// cost: \(O(n)\) for a full walk
+    /// example: `[x + 1 for x in [2, 4].each()] == [3, 5]`
     pub fn each(self) -> yields lends T:
         for i in lo..hi: yield raw_get(buf, i)
 
     /// Room for `k` elements without another move of the ones held.
+    ///
+    /// cost: \(O(n)\)
+    /// example: `var xs = [4, 2]; xs.reserve(8); xs == [4, 2]`
     pub fn reserve(mut self, k: Int):
         if k > cap:
             var nb = raw_cap(k)
@@ -47,6 +72,10 @@ pub struct List<T>:
             buf = nb
             cap = k
 
+    /// Exchanges the elements at positions `i` and `j`.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `var xs = [4, 2]; xs.swap(0, 1); xs == [2, 4]`
     pub fn swap(mut self, i: Int, j: Int) uses checks:
         check_key(0 <= i and i < hi and 0 <= j and j < hi)
         if i != j:
@@ -55,6 +84,9 @@ pub struct List<T>:
             raw_set(mut buf, j, x)
 
     /// `x` at position `i`, the elements from `i` on one later.
+    ///
+    /// cost: \(O(n)\)
+    /// example: `var xs = [2, 4]; xs.insert(1, 3); xs == [2, 3, 4]`
     pub fn insert(mut self, i: Int, var x: T):
         assert 0 <= i and i <= hi, "insert: a position past the end"
         self.push(x)
@@ -64,6 +96,9 @@ pub struct List<T>:
             k -= 1
 
     /// The element at `i`, the ones after it one earlier.
+    ///
+    /// cost: \(O(n)\)
+    /// example: `var xs = [2, 3, 4]; let y = xs.remove(1); y == 3 and xs == [2, 4]`
     @aka(pop, args: 1)
     pub fn remove(mut self, i: Int) -> T uses checks:
         check_key(0 <= i and i < hi)
@@ -82,6 +117,10 @@ pub struct List<T>:
         raw_set(mut buf, i, x)
         old
 
+    /// Moves the elements of `xs` to the end in order.
+    ///
+    /// cost: amortized \(O(m)\) for \(m\) added elements
+    /// example: `var xs = [1]; xs.extend([2, 3]); xs == [1, 2, 3]`
     pub fn extend(mut self, var xs: List<T>):
         // Reserve once per batch, doubling for small increments as push does.
         let end = hi + xs.len
@@ -90,9 +129,17 @@ pub struct List<T>:
             raw_set(mut buf, hi, raw_take(mut xs.buf, i))
             hi += 1
 
+    /// Whether the list has no elements.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `not [1].is_empty`
     @get pub fn is_empty(self) -> Bool:
         hi == lo
 
+    /// Removes and returns the last element, or returns `None` for an empty list.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `var xs = [3]; let last = xs.pop(); last == Some(3) and xs.pop() == None`
     pub fn pop(mut self) -> ?T:
         if hi == 0: return None
         hi -= 1
@@ -119,14 +166,25 @@ pub struct List<T>:
         var out = self.take()
         for i in out.lo..out.hi: yield raw_take(mut out.buf, i)
 
+    /// Keeps at most the first `k` elements.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `var xs = [3, 4, 5]; xs.truncate(2); xs == [3, 4]`
     pub fn truncate(mut self, k: Int) uses checks:
         check_key(0 <= k)
         if k < hi: hi = k
 
+    /// Empties the list and keeps its capacity.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `var xs = [3, 4]; xs.clear(); xs.is_empty`
     pub fn clear(mut self):
         hi = 0
 
     /// `k` elements: the first ones kept, any new ones `x` (seq/U58).
+    ///
+    /// cost: \(O(n + k)\) for constant-time clones
+    /// example: `var xs = [3]; xs.resize(3, 5); xs == [3, 5, 5]`
     pub fn resize(mut self, k: Int, x: T) uses checks where T: Clone:
         check_key(0 <= k)
         if k > cap: self.reserve(if k > 2 * cap: k else: 2 * cap)
@@ -136,6 +194,9 @@ pub struct List<T>:
         self.truncate(k)
 
     /// Every element `x` (seq/U58).
+    ///
+    /// cost: \(O(n)\) for constant-time clones
+    /// example: `var xs = [1, 2]; xs.fill(7); xs == [7, 7]`
     pub fn fill(mut self, x: T) where T: Clone:
         for i in 0..hi:
             raw_take(mut buf, i)
@@ -158,6 +219,8 @@ impl<T> Window for List<T>:
     @get fn end(self) -> Int = self.hi
 
 /// `[D]T`: one `T` for each position of the domain `D`, read and written at a `D` (R04.3).
+///
+/// example: `domain V = 1..=2; let a: [V]Int = [4, 6]; a[1] == 4`
 @role(array)
 pub struct Array<D: Domain, T>:
     buf: Raw<T>
@@ -165,9 +228,17 @@ pub struct Array<D: Domain, T>:
     lo: Int
     hi: Int
 
+    /// The number of cells in the array.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `domain V = 1..=3; let a: [V]Int = 0; a.len == 3`
     @get pub fn len(self) -> Int:
         hi - lo
 
+    /// Whether the array has no cells.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `domain V = 0..0; let a: [V]Int = 0; a.is_empty`
     @get pub fn is_empty(self) -> Bool = hi == lo
 
     /// The cells at offsets `lo..hi`, lent with their original keys.
@@ -186,14 +257,25 @@ pub struct Array<D: Domain, T>:
     /// example: `domain D = 0..3; let a: [D]Int = [1, 2, 3]; a.end == 3`
     @get pub fn end(self) -> Int = self.hi
 
+    /// An array with `x` at every position of `D`.
+    ///
+    /// cost: \(O(n)\)
+    /// example: `domain V = 1..=2; let a = Array<V, Int>.filled(5); a[1] == 5 and a[2] == 5`
     pub fn filled(x: T) -> Array<D, T>:
         Array(raw_new(D.count, x), 0, D.count)
 
+    /// Borrows the cell at position `i`.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `domain V = 1..=2; let a: [V]Int = [4, 6]; a.get(V(2)) == 6`
     pub fn get(self, i: D) -> lends T uses checks:
         check_key(lo <= i.ord and i.ord < hi)
         buf[i.ord - lo]
 
     /// `a.swap(i, j)`: the elements at keys `i` and `j` trade places (R07.3.6). \(O(1)\)
+    ///
+    /// cost: \(O(1)\)
+    /// example: `domain V = 1..=2; var a: [V]Int = [4, 6]; a.swap(V(1), V(2)); a[1] == 6 and a[2] == 4`
     pub fn swap(mut self, i: D, j: D) uses checks:
         check_key(lo <= i.ord and i.ord < hi and lo <= j.ord and j.ord < hi)
         if i.ord != j.ord:
@@ -201,6 +283,10 @@ pub struct Array<D: Domain, T>:
             raw_set(mut buf, i.ord - lo, raw_take(mut buf, j.ord - lo))
             raw_set(mut buf, j.ord - lo, x)
 
+    /// Borrows each cell in domain order.
+    ///
+    /// cost: \(O(n)\) for a full walk
+    /// example: `domain V = 1..=2; let a: [V]Int = [4, 6]; [x for x in a.each()] == [4, 6]`
     pub fn each(self) -> yields lends T:
         for i in lo..hi: yield raw_get(buf, i - lo)
 
@@ -257,29 +343,57 @@ fn list_view_of_array<D: Domain, T>(a: Array<D, T>) -> lends List<T> = List<T>.o
 fn list_of_array<D: Domain, T>(var a: Array<D, T>) -> List<T> = List<T>.from_array(a)
 
 /// A word: a flat sequence of `Char`s, `"ab"` (R02.3).
+///
+/// example: `"abc"[1] == 'b'`
 @role(str)
 pub struct Str:
     pub var chars: List<Char>
 
     /// The empty string; `Str(x)` is `x`'s conversion to a word (R07.8.1).
+    ///
+    /// cost: \(O(1)\)
+    /// example: `Str.new() == ""`
     pub fn new() -> Str = Str(List<Char>.new())
 
+    /// The number of characters.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `"abc".len == 3`
     @get pub fn len(self) -> Int:
         chars.len
 
+    /// Whether the string has no characters.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `"".is_empty`
     @get pub fn is_empty(self) -> Bool:
         chars.is_empty
 
+    /// The character at key `i`.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `"abc".get(2) == 'c'`
     pub fn get(self, i: Int) -> Char uses checks:
         chars.get(i)
 
+    /// Yields the characters in order.
+    ///
+    /// cost: \(O(n)\) for a full walk
+    /// example: `[c for c in "ab".each()] == ['a', 'b']`
     pub fn each(self) -> yields lends Char:
         for c in chars: yield c
 
+    /// Adds character `c` at the end.
+    ///
+    /// cost: amortized \(O(1)\)
+    /// example: `var s = "ab"; s.push('c'); s == "abc"`
     pub fn push(mut self, c: Char):
         chars.push(c)
 
     /// Writes the text to standard output as it is.
+    ///
+    /// cost: \(O(n)\)
+    /// example: `let s = "ok"; s.write_out(); s == "ok"`
     pub fn write_out(self):
         if chars.lo == 0: out(chars.buf, chars.hi)
         else:
@@ -289,10 +403,17 @@ pub struct Str:
             out(copy.chars.buf, copy.chars.hi)
 
     /// Writes the string apart from the program's output, as `debug` does (Rtrace.4).
+    ///
+    /// cost: \(O(n)\)
+    /// example: `let s = "trace"; s.write_err(); s.len == 5`
     pub fn write_err(self):
         if chars.lo == 0: err_out(chars.buf, chars.hi)
         else: Str(chars.clone()).write_err()
 
+    /// Adds the characters of `s` at the end in order.
+    ///
+    /// cost: amortized \(O(m)\) for \(m\) added elements
+    /// example: `var s = "ab"; s.append("cd"); s == "abcd"`
     pub fn append(mut self, s: Str):
         for i in s.chars.lo..s.chars.hi: chars.push(raw_get(s.chars.buf, i))
 
