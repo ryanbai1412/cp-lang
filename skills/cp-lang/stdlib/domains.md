@@ -20,7 +20,7 @@ A library type is a domain by implementing `Index`: `count` positions, `ord` a v
 
 ## `trait Finite`
 
-A type with finitely many values, so a dense table over it has an end (R06.4.1): a declared domain, a fieldless enum, `Char`, a range, cuts or subsets of a finite domain, or a tuple of finite keys.
+A type with finitely many values, so a dense table over it has an end (R06.4.1): a declared domain, a fieldless enum, `Bool`, `Char`, a range, cuts or subsets of a finite domain, or a tuple of finite keys.
 
 ## `struct MemoArray<K: Domain + Finite, V>`
 

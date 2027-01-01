@@ -572,9 +572,7 @@ impl Infer<'_> {
         }
         match self.shallow(t) {
             Ty::Dom(_) => Some(Ends::Dom),
-            t @ (Ty::Struct(..) | Ty::Char) if self.impls().has_impl(&t, tr) => {
-                self.domain_method(DomainOp::Ord).map(Ends::Ord)
-            }
+            t if self.is_domain(&t) => self.domain_method(DomainOp::Ord).map(Ends::Ord),
             Ty::Param(p) if self.bound_traits(p).iter().any(|b| b.tr == tr) => {
                 self.domain_method(DomainOp::Ord).map(Ends::Ord)
             }
@@ -681,7 +679,7 @@ impl Infer<'_> {
     fn domain_len(&mut self, d: Ty, span: Span) -> TExpr {
         // A type parameter's count is its instance's: a product or library domain has its own.
         match (&d, self.domain_method(DomainOp::Count)) {
-            (Ty::Struct(..) | Ty::Param(_) | Ty::Char, Some(count)) => {
+            (Ty::Struct(..) | Ty::Param(_) | Ty::Char | Ty::Bool, Some(count)) => {
                 self.domain_count(d.clone(), count, span)
             }
             _ => TExpr {

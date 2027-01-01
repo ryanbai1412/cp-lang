@@ -2653,7 +2653,7 @@ fn matching_walks_pairs_and_shows():
     assert m.items.collect().len == 2 and not m.is_empty
     for (l, r) in m.items: assert m.mate(l) == Some(r)
 
-impl Show for Matching<L, R>:
+impl Show for Matching<L: Show, R: Show>:
     fn show(v):
         var out = ""
         for (l, r) in v.items:
@@ -2661,7 +2661,7 @@ impl Show for Matching<L, R>:
             out += "{l}-{r}"
         out
 
-impl Show for FlowGraph<V>:
+impl Show for FlowGraph<V: Show>:
     /// Every arc as `u->v flow/cap`, space-separated in the order `add` returned them; `no arcs` for none.
     ///
     /// example: `var g = FlowGraph<0..3>(); g.add(0, 1, Some(4)); g.add(1, 2, Some(2)); g.max_flow(0, 2); "{g}" == "0->1 2/4 1->2 2/2"`
@@ -2673,7 +2673,7 @@ impl Show for FlowGraph<V>:
         if out.is_empty: return "no arcs"
         out
 
-impl Show for CostFlow<V>:
+impl Show for CostFlow<V: Show>:
     /// Every arc as `u->v flow/cap @cost`, space-separated in the order `add` returned them; `no arcs` for none.
     ///
     /// example: `var g = CostFlow<0..2>(); g.add(0, 1, Some(3), 5); g.min_cost_flow(0, 1); "{g}" == "0->1 3/3 @5"`
@@ -2685,7 +2685,7 @@ impl Show for CostFlow<V>:
         if out.is_empty: return "no arcs"
         out
 
-impl Show for GraphicMatroid<V, E>:
+impl Show for GraphicMatroid<V: Show, E>:
     /// Every edge as `u-v`, space-separated in edge order; `no edges` for none.
     ///
     /// example: `domain V = 0..3; domain E = 0..2; let es: [E](u: V, v: V) = [(u: V(0), v: V(1)), (u: V(1), v: V(2))]; "{GraphicMatroid(es)}" == "0-1 1-2"`
@@ -2697,7 +2697,7 @@ impl Show for GraphicMatroid<V, E>:
         if out.is_empty: return "no edges"
         out
 
-impl Show for ColorMatroid<E, C>:
+impl Show for ColorMatroid<E, C: Show>:
     /// Every color as `c: used/limit`, comma-separated in color order; `no colors` for none.
     ///
     /// example: `domain E = 0..3; domain C = 0..2; let col: [E]C = [C(0), C(0), C(1)]; let lim: [C]Int = [1, 2]; var m = ColorMatroid(col, lim); m.rebuild([true, false, true]); "{m}" == "0: 1/1, 1: 1/2"`

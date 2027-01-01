@@ -1659,7 +1659,7 @@ impl Show for ErasableHeap<T: Ord + Show + Clone>:
             out += "{x}"
         out
 
-impl Show for IndexedHeap<D, K: Ord + Show>:
+impl Show for IndexedHeap<D: Show, K: Ord + Show>:
     fn show(h):
         var out = ""
         for (v, k) in h.each():

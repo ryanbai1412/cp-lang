@@ -2544,7 +2544,11 @@ core-03/window-plus-over-ranged-is-int.cp	run	canonical	pass
 core-03/window-plus-over-ranged-is-int.cp	run	cpp	pass	
 core-03/window-plus-over-ranged-is-int.cp	run	engine	pass	
 core-03/window-plus-over-ranged-is-int.cp	run	interp	pass	
-core-04/a-bool-axis-indexes-a-table.cp	check	next	wrong-reject	check: program:7:14: E0201: `Bool` is a type, not a value
+core-04/a-bool-axis-indexes-a-table.cp	check	next	pass
+core-04/a-bool-axis-indexes-a-table.cp	run	canonical	pass
+core-04/a-bool-axis-indexes-a-table.cp	run	cpp	pass
+core-04/a-bool-axis-indexes-a-table.cp	run	engine	pass
+core-04/a-bool-axis-indexes-a-table.cp	run	interp	pass
 core-04/a-branching-key-writes-a-cell-of-its-domain.cp	check	next	pass	
 core-04/a-branching-key-writes-a-cell-of-its-domain.cp	run	canonical	pass	
 core-04/a-branching-key-writes-a-cell-of-its-domain.cp	run	cpp	pass	
@@ -2808,6 +2812,11 @@ core-04/bare-full-range-as-index-and-argument.cp	run	cpp	pass
 core-04/bare-full-range-as-index-and-argument.cp	run	engine	pass	
 core-04/bare-full-range-as-index-and-argument.cp	run	interp	pass	
 core-04/bare-full-range-needs-a-place.cp	check	next	pass	E0302: `..` takes its domain from its place, so it stands only as an index or an argument
+core-04/bool-axis-walk.cp	check	next	pass
+core-04/bool-axis-walk.cp	run	canonical	pass
+core-04/bool-axis-walk.cp	run	cpp	pass
+core-04/bool-axis-walk.cp	run	engine	pass
+core-04/bool-axis-walk.cp	run	interp	pass
 core-04/bsearch-first-removed.cp	check	next	pass	E0503: `.bsearch_first` is gone in 0.3; it is `.first_true` = help: write `a.keys.first_true(i => a[i] >= 3)`
 core-04/bsearch-flip-cut.cp	check	next	pass	
 core-04/bsearch-flip-cut.cp	run	canonical	pass	
@@ -9404,7 +9413,7 @@ core-10/bad-token-trap.cp	run	cpp	pass
 core-10/bad-token-trap.cp	run	engine	pass	
 core-10/bad-token-trap.cp	run	interp	pass	
 core-10/bool-not-print.cp	check	next	pass	E0606: `Bool` does not implement `Show` = help: for a Boolean `b`, use `print(yes(b))` to output the answer word
-core-10/bool-var-not-print.cp	check	next	pass	E0606: `Bool` does not implement `Show`
+core-10/bool-var-not-print.cp	check	next	pass	E0606: `Bool` does not implement `Show` = help: for a Boolean `b`, use `print(yes(b))` to output the answer word
 core-10/counted-domain-base.cp	check	next	pass	
 core-10/counted-domain-base.cp	run	canonical	pass	
 core-10/counted-domain-base.cp	run	cpp	pass	
@@ -14290,7 +14299,7 @@ next/n_show_02_a_type_shows_by_its_impl.cp	run	canonical	pass
 next/n_show_02_a_type_shows_by_its_impl.cp	run	cpp	pass	
 next/n_show_02_a_type_shows_by_its_impl.cp	run	engine	pass	
 next/n_show_02_a_type_shows_by_its_impl.cp	run	interp	pass	
-next/n_show_03_bool_is_not_show.cp	check	next	pass	E0606: `Bool` does not implement `Show`
+next/n_show_03_bool_is_not_show.cp	check	next	pass	E0606: `Bool` does not implement `Show` = help: for a Boolean `b`, use `print(yes(b))` to output the answer word
 next/n_show_04_structs_show_their_fields.cp	check	next	pass	
 next/n_show_04_structs_show_their_fields.cp	run	canonical	pass	
 next/n_show_04_structs_show_their_fields.cp	run	cpp	pass	

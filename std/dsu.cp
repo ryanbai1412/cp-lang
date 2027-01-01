@@ -714,7 +714,7 @@ pub struct PotentialDsu<V, W = Int>:
                 pot[y] = g.id
                 parts += 1
 
-impl Show for PotentialDsu<V, W: Show>:
+impl Show for PotentialDsu<V: Show, W: Show>:
     /// Each position's `root:offset`, in `V` order; read-only.
     fn show(d):
         var out = ""
@@ -1150,7 +1150,7 @@ fn roots_and_values_yield_one_entry_per_component():
     vs.sort()
     assert vs == [6, 6, 9]
 
-impl Show for Dsu<V>:
+impl Show for Dsu<V: Show>:
     fn show(d):
         var out = ""
         for v in V:
@@ -1160,7 +1160,7 @@ impl Show for Dsu<V>:
             out += "{V.nth(x)}"
         out
 
-impl Show for DsuOf<V, T>:
+impl Show for DsuOf<V: Show, T>:
     fn show(d):
         var out = ""
         for v in V:

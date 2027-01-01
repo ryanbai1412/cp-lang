@@ -194,13 +194,21 @@ impl Index for Char:
 
 impl Finite for Char
 
+/// A Boolean axis walks false, then true. Its positions have no stepping operations.
+impl Index for Bool:
+    @get fn count() -> Int = 2
+    @get fn ord(self) -> Int = Int(self)
+    fn nth(k: Int) -> Bool = k == 1
+
+impl Finite for Bool
+
 /// A range type is a domain of its own positions, not `Int`'s: `(1..=3).at(9)` is `None`.
 impl Domain for _..=_
 
 impl Ordered for _..=_
 
 /// A type with finitely many values, so a dense table over it has an end (R06.4.1): a declared
-/// domain, a fieldless enum, `Char`, a range, cuts or subsets of a finite domain, or a tuple
+/// domain, a fieldless enum, `Bool`, `Char`, a range, cuts or subsets of a finite domain, or a tuple
 /// of finite keys. `Int` is unbounded.
 ///
 /// example: `domain D = 5..8; var seen: [D]Bool = false; seen[D(6)] = true; seen[D(6)]`

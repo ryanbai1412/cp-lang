@@ -682,7 +682,7 @@ impl Show for Str:
 
 /// A position prints as its integer, a counted domain's in the base `fmt` gives (R04.2.15,
 /// R10.3.2).
-impl<D: Domain> Show for D:
+impl<D: Ordered> Show for D:
     fn write_to(self, mut out: Str, sep: ?Str) = self.write_fmt(mut out, sep, Fmt(None, 0, None))
     fn write_fmt(self, mut out: Str, sep: ?Str, fmt: Fmt):
         (Int(self) + (if D.counted: fmt.base else: 0)).write_to(mut out, sep)

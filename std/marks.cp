@@ -678,7 +678,7 @@ impl Show for Interner<K: Hash + Eq + Show>:
             out += "{k}"
         out
 
-impl Show for Marks<D>:
+impl Show for Marks<D: Show>:
     fn show(m):
         var out = ""
         for v in m.each():
@@ -686,7 +686,7 @@ impl Show for Marks<D>:
             out += "{v}"
         out
 
-impl Show for MarkMap<D, T: Show>:
+impl Show for MarkMap<D: Show, T: Show>:
     fn show(m):
         var out = ""
         for (v, x) in m.items:
@@ -694,7 +694,7 @@ impl Show for MarkMap<D, T: Show>:
             out += "{v}={x}"
         out
 
-impl Show for SparseSet<D>:
+impl Show for SparseSet<D: Show>:
     fn show(s):
         var out = ""
         for v in s.each():

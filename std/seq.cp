@@ -1532,7 +1532,7 @@ pub fn perm_cycles<V>(self: [V]V) -> List<List<V>>:
             vis[u] = true
             cyc.push(u)
             u = self[u]
-        assert u == start, "not a permutation: {u} is reached twice"
+        assert u == start, "not a permutation: position {u.ord} is reached twice"
         out.push(cyc)
     out
 
@@ -4025,8 +4025,8 @@ pub fn perm_rank<V>(self: [V]V) -> Int:
     for k in self.keys.rev:
         let x = self[k]
         let v = x.ord
-        assert 0 <= v < n, "not a permutation: {x} is outside the keys"
-        assert not seen.bit(v), "not a permutation: {x} appears twice"
+        assert 0 <= v < n, "not a permutation: position {v} is outside the keys"
+        assert not seen.bit(v), "not a permutation: position {v} appears twice"
         rank += popcount(seen & ((1 << v) - 1)) * fact
         fact *= n - k.ord
         seen |= 1 << v
@@ -4082,7 +4082,7 @@ pub fn perm_sign<V>(self: [V]V) -> Int:
             seen[u] = true
             u = self[u]
             len += 1
-        assert u == v, "not a permutation: {u} is reached twice"
+        assert u == v, "not a permutation: position {u.ord} is reached twice"
         if len % 2 == 0: sign = -sign
     sign
 

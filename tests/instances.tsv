@@ -470,6 +470,7 @@ core-03/str-plus-eq-char-if.cp	25	1	25
 core-03/struct-niche.cp	34	2	34
 core-03/tag-byte-enum.cp	31	2	31
 core-03/window-plus-over-ranged-is-int.cp	60	3	60
+core-04/a-bool-axis-indexes-a-table.cp	43	2	43
 core-04/a-branching-key-writes-a-cell-of-its-domain.cp	61	2	61
 core-04/a-domain-counts-a-list-of-elements.cp	52	2	52
 core-04/a-list-literal-sets-its-domain-before-an-int-cut-arg.cp	41	2	41
@@ -520,6 +521,7 @@ core-04/b5-prefix-matches-keyed-slice.cp	93	3	93
 core-04/b5-z-function-keyed-slice.cp	84	2	84
 core-04/bare-dotdot-in-index.cp	68	4	68
 core-04/bare-full-range-as-index-and-argument.cp	55	3	55
+core-04/bool-axis-walk.cp	52	3	52
 core-04/bsearch-flip-cut.cp	66	3	66
 core-04/bsearch-returns-cut.cp	47	1	47
 core-04/c1-source-key-into-view.cp	48	2	48
@@ -4016,16 +4018,16 @@ std-seq/partition-empty-and-all-kept.cp	47	2	47
 std-seq/perm-cycles-fixed-points.cp	70	4	70
 std-seq/perm-cycles-rejects-non-permutation.cp	70	4	70
 std-seq/perm-inverse-list-domain.cp	126	6	126
-std-seq/perm-is-a-struct-not-every-array.cp	165	7	165
+std-seq/perm-is-a-struct-not-every-array.cp	164	7	164
 std-seq/perm-pow-zero-is-identity.cp	78	4	78
-std-seq/perm-rank-key-offset.cp	73	3	73
+std-seq/perm-rank-key-offset.cp	71	3	71
 std-seq/perm-rank-outside-keys.cp	55	2	55
-std-seq/perm-rank-partition-and-inverse.cp	223	12	223
+std-seq/perm-rank-partition-and-inverse.cp	220	12	220
 std-seq/perm-rank-rejects-non-permutation.cp	55	2	55
 std-seq/perm-rank-too-long.cp	55	2	55
 std-seq/perm-read-repeat-traps.cp	79	2	79
 std-seq/perm-sign-rejects-non-permutation.cp	60	3	60
-std-seq/permutations-lcs-radix-outermost.cp	196	8	196
+std-seq/permutations-lcs-radix-outermost.cp	191	8	191
 std-seq/pieces-cut-outside-traps.cp	92	4	92
 std-seq/pieces-no-cuts.cp	100	4	100
 std-seq/pop-merge-partition-majority-bodies.cp	184	6	184

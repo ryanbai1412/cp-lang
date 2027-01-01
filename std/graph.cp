@@ -4243,7 +4243,7 @@ impl<V: Domain, A: Target<V> + Random> Random for Graph<V, A>:
             if not directed: pairs.push((from: v, arc: back))
         Graph.of(pairs)
 
-impl<V: Domain, E, A: Target<V> + (e: E, ..), W: Show> Show for Reweighted<V, E, A, W>:
+impl<V: Domain + Show, E, A: Target<V> + (e: E, ..), W: Show> Show for Reweighted<V, E, A, W>:
     /// Every arc as `u->v:w`, space-separated in vertex then arc order; `no arcs` for none.
     ///
     /// example: `domain V = 0..2; domain E = 0..1; let es: [E](u: V, v: V) = [(u: 0, v: 1)]; "{Graph.directed(es).weighted(a => 5)}" == "0->1:5"`
@@ -4272,7 +4272,7 @@ impl<V: Domain, G: Next<V>> Next<V> for Only<V, G>:
         for a in g.out(u):
             if keep(a.to): yield a
 
-impl Show for Only<V: Domain, G: Next<V>>:
+impl Show for Only<V: Domain + Show, G: Next<V>>:
     /// Every kept arc as `u->v`, space-separated in vertex then arc order; `no arcs` for none.
     ///
     /// example: `domain V = 0..3; let g: [V]List<V> = [[1, 2], [2], []]; "{g.only(keep: v => v != 1)}" == "0->2"`
@@ -4286,7 +4286,7 @@ impl Show for Only<V: Domain, G: Next<V>>:
         if out.is_empty: return "no arcs"
         out
 
-impl<V: Domain, G: Next<V>> Show for Complement<V, G>:
+impl<V: Domain + Show, G: Next<V>> Show for Complement<V, G>:
     /// Every arc of the complement as `u->v`, space-separated in vertex then arc order; `no arcs`
     /// for none.
     ///
@@ -4301,7 +4301,7 @@ impl<V: Domain, G: Next<V>> Show for Complement<V, G>:
         if out.is_empty: return "no arcs"
         out
 
-impl Show for Paths<V, W: Show, A>:
+impl Show for Paths<V: Show, W: Show, A>:
     fn show(p):
         var out = ""
         for (v, d) in p.iter():
