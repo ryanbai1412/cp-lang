@@ -99,6 +99,7 @@ jobs:
         with:
           shared-key: ci-test
           save-if: ${{ env.ARCHIVE == 'rest' && github.ref == 'refs/heads/main' }}
+          minimal: true
           just: false
       - uses: ./.github/actions/install-tools
         with:

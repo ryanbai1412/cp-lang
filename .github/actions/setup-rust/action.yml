@@ -2,7 +2,7 @@ name: setup-rust
 description: Install the pinned toolchain and just, sharing Cargo downloads and dependency builds.
 inputs:
   minimal:
-    description: "Install only the pinned host compiler, standard library and Cargo for archive replay"
+    description: "Install only the pinned host compiler, standard library and Cargo"
     default: "false"
   just:
     description: "Install just for jobs running recipes"

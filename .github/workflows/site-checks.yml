@@ -34,6 +34,8 @@ jobs:
       - uses: ./.github/actions/setup-rust
         with:
           shared-key: ${{ matrix.cache }}
+          minimal: ${{ matrix.compiler == 'native' }}
+          just: false
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - if: matrix.compiler == 'native'
         run: cargo build --locked --release -p cpl-cli
@@ -116,6 +118,8 @@ jobs:
         uses: ./.github/actions/setup-rust
         with:
           shared-key: ci-site-docs
+          minimal: true
+          just: false
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - *native
       - run: chmod +x "$CPL"

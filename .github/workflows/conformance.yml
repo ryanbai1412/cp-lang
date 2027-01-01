@@ -26,6 +26,7 @@ jobs:
         with:
           shared-key: ci-test
           save-if: false
+          minimal: true
           just: false
       - uses: ./.github/actions/install-tools
         with:
