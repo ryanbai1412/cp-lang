@@ -115,7 +115,19 @@ pub const INDEX_ONLY_LOOP: Rule = Rule {
     name: "index_only_loop",
     group: "idiom",
 };
+pub const LOOP_REDUCTION: Rule = Rule {
+    code: Code("L0504"),
+    name: "loop_reduction",
+    group: "idiom",
+};
+pub const PUSH_LOOP: Rule = Rule {
+    code: Code("L0507"),
+    name: "push_loop",
+    group: "idiom",
+};
 pub const BUILT: &[Rule] = &[
+    LOOP_REDUCTION,
+    PUSH_LOOP,
     INDEX_ONLY_LOOP,
     LITERAL_SLICE_INDEX,
     UNREAD_FIELD,

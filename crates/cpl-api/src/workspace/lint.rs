@@ -143,6 +143,23 @@ impl FileApi<'_> {
                     Diagnostic::warning(rule.code, span, message).with_help(help),
                 );
             }
+            for (span, rule) in cpl_ide::accumulations(&tree, names) {
+                let (message, help) = if rule.code == cpl_diag::lint::PUSH_LOOP.code {
+                    (
+                        "this loop only appends to an empty list",
+                        "build the list with a comprehension",
+                    )
+                } else {
+                    (
+                        "this loop only computes a reduction",
+                        "use sum, count, min or max on the sequence",
+                    )
+                };
+                report(
+                    rule,
+                    Diagnostic::warning(rule.code, span, message).with_help(help),
+                );
+            }
             for span in cpl_ide::index_only_loops(&tree, names, &list_reads) {
                 let rule = &cpl_diag::lint::INDEX_ONLY_LOOP;
                 report(

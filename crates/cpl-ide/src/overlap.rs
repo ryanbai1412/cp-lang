@@ -33,7 +33,7 @@ pub fn overlapping_assignments(
         .collect()
 }
 
-fn entry(names: &Index, span: Span) -> Option<&cpl_driver::host::Indexed> {
+pub(crate) fn entry(names: &Index, span: Span) -> Option<&cpl_driver::host::Indexed> {
     let i = names.names.partition_point(|n| n.at.start < span.start);
     names.names[i..]
         .iter()
@@ -41,7 +41,7 @@ fn entry(names: &Index, span: Span) -> Option<&cpl_driver::host::Indexed> {
         .find(|n| n.decl.is_some())
 }
 
-fn binding(names: &Index, span: Span) -> Option<&DeclKey> {
+pub(crate) fn binding(names: &Index, span: Span) -> Option<&DeclKey> {
     entry(names, span)?.decl.as_ref()
 }
 

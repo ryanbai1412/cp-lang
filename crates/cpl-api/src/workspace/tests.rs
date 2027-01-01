@@ -3070,3 +3070,32 @@ fn index_only_loop_requires_every_counter_use_to_read_the_same_list() {
             .all(|d| d.code == cpl_diag::lint::INDEX_ONLY_LOOP.code));
     }
 }
+
+#[test]
+fn accumulation_lints_require_a_single_independent_step() {
+    macro_rules! published {
+        ($rule:literal, $case:literal) => {
+            include_str!(concat!("../../../../spec/lints/", $rule, "/", $case, ".cp"))
+        };
+    }
+    for (src, expected) in [
+        (published!("loop_reduction", "before"), vec!["L0504", "L0504"]),
+        (published!("loop_reduction", "after"), vec![]),
+        (published!("loop_reduction", "near_miss"), vec![]),
+        (published!("push_loop", "before"), vec!["L0507"]),
+        (published!("push_loop", "after"), vec![]),
+        (published!("push_loop", "near_miss"), vec![]),
+        ("var low: ?Int = None\nfor i in 1..5: low min= i\nprint(low!)\n", vec!["L0504"]),
+        ("var hi: ?Int = None\nfor i in 1..5: hi max= i\nprint(hi!)\n", vec!["L0504"]),
+        ("var n = 0\nfor i in 1..5 if i > 2: n += 1\nprint(n)\n", vec!["L0504"]),
+        ("var n = 0\nfor i in 1..5: n += n + i\nprint(n)\n", vec![]),
+        ("var a: List<Int> = []\nfor i in 1..5: a.push(a.len + i)\nprint(a)\n", vec![]),
+        ("fn total(xs: List<Int>) -> Int:\n    var n = 0\n    for x in xs: n += x\n    n\nprint(total([3]))\n", vec!["L0504"]),
+    ] {
+        let mut ws = workspace();
+        let file = set(&mut ws, src);
+        let snap = ws.snapshot();
+        let lint = snap.file(&file).unwrap().lint().unwrap();
+        assert_eq!(lint.iter().map(|d| d.code.0).collect::<Vec<_>>(), expected, "{src}: {lint:?}");
+    }
+}

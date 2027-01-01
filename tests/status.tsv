@@ -11194,7 +11194,7 @@ lints/index-only-loop.cp	check	next	pass
 lints/is-in-cond-header.cp	check	next	pass
 lints/library-lint.cp	check	next	unbuilt	a lint
 lints/loop-invariant-mod-div.cp	check	next	unbuilt	a lint
-lints/loop-reduction.cp	check	next	unbuilt	a lint
+lints/loop-reduction.cp	check	next	pass
 lints/map-recomputed.cp	check	next	pass
 lints/memo-key-space.cp	check	next	unbuilt	a lint
 lints/none-check-unwrap.cp	check	next	pass
@@ -11202,7 +11202,7 @@ lints/padding.cp	check	next	unbuilt	a lint
 lints/pedantic/unproven-list-index.cp	check	next	unbuilt	a lint
 lints/position-step-by-hand.cp	check	next	unbuilt	a lint
 lints/pow-method.cp	check	next	pass	E0203: `pow` is what `**` calls: write the operator = help: write `x ** 10`
-lints/push-loop.cp	check	next	unbuilt	a lint
+lints/push-loop.cp	check	next	pass
 lints/redundant-arg-name.cp	check	next	pass
 lints/redundant-prelude-import.cp	check	next	pass
 lints/removed-bound-query.cp	check	next	pass	E0203: `SortedBag<Int>` has no member `count_range` = help: its methods are `count`, `count_of`, `drain_range`, `max_count`, `min_count`, `range`, `absorb`, `ad

@@ -2,6 +2,8 @@
 //! 2): what the syntax says at a cursor, outline and folds, completion, signature help and
 //! highlighting. The driver answers queries; this reads them for an editor. Tools reach it only
 //! through `cpl-api`.
+mod accumulations;
+pub use accumulations::accumulations;
 mod bindings;
 mod imports;
 pub use imports::redundant_imports;
