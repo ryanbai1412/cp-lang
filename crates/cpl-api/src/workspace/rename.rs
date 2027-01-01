@@ -132,7 +132,7 @@ fn same(
         if let Some(at) = pairs.first_difference(&file.names()?.names, &new.names, &shift) {
             return conflict(at);
         }
-        let said = host::checked(&fork, id, config.judge.clone(), config.checks);
+        let said = file.checked(&fork);
         let after = s.sorted(said.into_iter().map(|(_, d)| d).collect());
         if let Some(at) = new_diagnostic(&file.diagnostics(Depth::Full)?, &after, &shift) {
             return conflict(at);

@@ -71,6 +71,11 @@ impl FileApi<'_> {
     /// Full diagnostics plus lint findings for a well-typed file.
     pub fn lint(&self) -> Answer<Vec<Diagnostic>> {
         let mut diagnostics = self.diagnostics(Depth::Full)?;
+        for diag in &mut diagnostics {
+            if diag.code == cpl_diag::codes::UNUSED_VALUE {
+                diag.code = cpl_diag::lint::DISCARDED_RESULT.code;
+            }
+        }
         if diagnostics
             .iter()
             .any(|d| d.severity == cpl_diag::Severity::Error)
@@ -100,18 +105,7 @@ impl FileApi<'_> {
                 Vec::new()
             });
             let mut report = |rule: &Rule, mut warning: Diagnostic| {
-                let level = scopes
-                    .iter()
-                    .rev()
-                    .find(|s| s.scope.contains(warning.span) && s.name == rule.name)
-                    .map(|s| s.level)
-                    .or_else(|| {
-                        let project = &settings?.lints;
-                        project
-                            .get(rule.name)
-                            .or_else(|| project.get(rule.group))
-                            .copied()
-                    });
+                let level = level(&scopes, settings, rule, warning.span);
                 match level.unwrap_or(Level::Warn) {
                     Level::Allow => return,
                     Level::Deny => warning.severity = cpl_diag::Severity::Error,
@@ -123,16 +117,6 @@ impl FileApi<'_> {
             for span in comparisons {
                 report(rule, Diagnostic::warning(rule.code, span, "this comparison tests floats for exact equality")
                     .with_help("compare the absolute difference with a tolerance appropriate for the problem"));
-            }
-            for span in cpl_ide::discarded_calls(&tree, names, self.id) {
-                let rule = &cpl_diag::lint::DISCARDED_RESULT;
-                report(
-                    rule,
-                    Diagnostic::warning(rule.code, span, "this call discards the return value")
-                        .with_help(
-                        "use the result, or return nothing if the function only has side effects",
-                    ),
-                );
             }
             for (span, edit) in cpl_ide::header_tests(&tree, self.text) {
                 let rule = &cpl_diag::lint::IS_IN_COND_HEADER;
@@ -223,5 +207,59 @@ impl super::Snapshot {
                 (path, text, diagnostics)
             })
             .collect())
+    }
+}
+
+fn level(
+    scopes: &[cpl_ide::LintSetting],
+    settings: Option<&super::ProjectSettings>,
+    rule: &Rule,
+    span: Span,
+) -> Option<Level> {
+    scopes
+        .iter()
+        .rev()
+        .find(|s| s.scope.contains(span) && s.name == rule.name)
+        .map(|s| s.level)
+        .or_else(|| {
+            let project = &settings?.lints;
+            project
+                .get(rule.name)
+                .or_else(|| project.get(rule.group))
+                .copied()
+        })
+}
+
+impl FileApi<'_> {
+    pub(super) fn checked(&self, db: &cpl_db::db::Db) -> Vec<(super::Stage, Diagnostic)> {
+        let config = self.snapshot.config();
+        let mut diagnostics = host::checked(db, self.id, config.judge.clone(), config.checks);
+        if diagnostics
+            .iter()
+            .any(|(_, d)| d.code == cpl_diag::codes::UNUSED_VALUE)
+        {
+            let Some(root) = host::tree(db, self.id) else {
+                return diagnostics;
+            };
+            let scopes = cpl_ide::lint_settings(&cpl_ide::Tree::new(root));
+            let settings = self.snapshot.0.settings.get(self.id);
+            diagnostics.retain_mut(|(_, diag)| {
+                if diag.code != cpl_diag::codes::UNUSED_VALUE {
+                    return true;
+                }
+                match level(
+                    &scopes,
+                    settings,
+                    &cpl_diag::lint::DISCARDED_RESULT,
+                    diag.span,
+                ) {
+                    Some(Level::Allow) => return false,
+                    Some(Level::Deny) => diag.severity = cpl_diag::Severity::Error,
+                    _ => {}
+                }
+                true
+            });
+        }
+        diagnostics
     }
 }

@@ -64,6 +64,7 @@ pub fn built(a: Decorator) -> bool {
             | Decorator::Alt
             | Decorator::Check
             | Decorator::Interactor
+            | Decorator::Droppable
             | Decorator::Get
             | Decorator::SameKeys
             | Decorator::Index

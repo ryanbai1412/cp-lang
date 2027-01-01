@@ -442,6 +442,7 @@ impl ShowPart<DebugLine> for Bool:
 /// example: `let x = 3; debug(x + 1) == 4`
 /// see: `print` (write the answer to stdout)
 @role(debug_line)
+@droppable
 pub fn debug<T: ShowPart<DebugLine>>(x: T, src: Str) -> lends(x) T uses io:
     var line = "{src} = "
     x.write_part(mut line, None, Fmt(io.precision, io.base, None, ends: true))

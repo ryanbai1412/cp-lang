@@ -686,14 +686,12 @@ impl<'a> FileApi<'a> {
         let checked = match self.per.checked.get() {
             Some(checked) => checked,
             None => {
-                let config = self.snapshot.config();
-                let (judge, checks) = (config.judge.clone(), config.checks);
-                let found = (self.snapshot).ask(|db| host::checked(db, self.id, judge, checks))?;
+                let found = self.snapshot.ask(|db| self.checked(db))?;
                 self.per.checked.get_or_init(|| found)
             }
         };
-        let kept = checked.iter().map(|(_, d)| d.clone());
-        Ok(self.snapshot.sorted(kept.collect()))
+        let kept = checked.iter().map(|(_, d)| d.clone()).collect();
+        Ok(self.snapshot.sorted(kept))
     }
 }
 

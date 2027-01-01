@@ -126,6 +126,7 @@ persist!(FnDecl {
     intrinsic,
     fast,
     getter,
+    droppable,
     public,
     uses,
     same_keys,

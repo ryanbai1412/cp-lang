@@ -236,6 +236,9 @@ pub(super) fn request(text: &str) -> Result<(Expect, Ask<'_>, Option<&str>), Sai
         return Err(check("bad-header", d.into()));
     }
     if let Expect::Diag { code, .. } = &expect {
+        if code == cpl_diag::codes::UNUSED_VALUE.0 && tool.is_none() {
+            return Ok((expect, Ask::Cli("check"), tool));
+        }
         if is_lint(code) && matches!(tool, None | Some("lint")) {
             if !cpl_diag::lint::BUILT
                 .iter()
@@ -491,7 +494,8 @@ fn check_rewrites(path: &Path, text: &str) -> Said {
     check("pass", String::new())
 }
 
-fn lint_result(
+fn diagnostic_result(
+    command: &str,
     path: &Path,
     input: &[u8],
     limit: Duration,
@@ -500,7 +504,7 @@ fn lint_result(
     line: usize,
 ) -> (Vec<Said>, String, String) {
     let mut cmd = std::process::Command::new(&cfg().bin);
-    cmd.args(["--cli", "lint", "--json"]).arg(path);
+    cmd.args(["--cli", command, "--json"]).arg(path);
     let raw = run_within(cmd, input, limit);
     let report = cpl_json::parse(&raw.stdout).ok();
     let file = report
@@ -518,7 +522,7 @@ fn lint_result(
     };
     let first = |s: &str| s.lines().next().unwrap_or("").to_string();
     let row = match (raw.status, diagnostics) {
-        (None, _) => check("timeout", "lint timed out".into()),
+        (None, _) => check("timeout", format!("{command} timed out")),
         (Some(0 | 1), Some(ds))
             if ds.iter().any(matches)
                 && ds
@@ -559,7 +563,7 @@ pub fn judged(
             return (vec![row], String::new(), String::new());
         }
         if let Expect::Diag { code, module, line } = &expect {
-            return lint_result(path, &input, limit, code, module, *line);
+            return diagnostic_result(args, path, &input, limit, code, module, *line);
         }
         let mut cmd = std::process::Command::new(&cfg().bin);
         cmd.arg("--cli")

@@ -129,13 +129,68 @@ fn program_bodies(
         .collect()
 }
 
-/// Map checked comparisons to source only for bodies with a match.
+/// A dropped value must be a written expression statement. Lowered expressions
+/// can contain extra statements for argument evaluation and control flow.
+pub(crate) fn unused_values(db: &Db, root: &FileId, build: &Build) -> Result<Vec<Span>, DbError> {
+    use cpl_syntax::ast::{self, AstNode};
+    let mut hits = expression_spans(db, root, build, |d, expr, hits| {
+        if let TK::Block(stmts, _) = &expr.kind {
+            for stmt in stmts {
+                if let TStmt::Expr(value) = stmt {
+                    if value.ty != Ty::Unit
+                        && !matches!(&value.kind, TK::Call { f, .. } if d.f(f.decl).droppable)
+                    {
+                        hits.push(value);
+                    }
+                }
+            }
+        }
+    })?;
+    if !hits.is_empty() {
+        hits.sort_by_key(|span| (span.start, span.end));
+        hits.dedup();
+        let written: std::collections::BTreeSet<_> = crate::host::tree(db, root)
+            .into_iter()
+            .flat_map(|tree| tree.descendants())
+            .filter_map(|node| {
+                if let Some(stmt) = ast::ExprStmt::cast(node.clone()) {
+                    return stmt.expr();
+                }
+                let stmt = ast::LetStmt::cast(node)?;
+                let mut patterns = stmt.patterns();
+                let (Some(ast::Pattern::Wildcard(_)), None) = (patterns.next(), patterns.next())
+                else {
+                    return None;
+                };
+                stmt.value()
+            })
+            .map(|e| e.syntax().span())
+            .collect();
+        hits.retain(|span| written.contains(span));
+    }
+    Ok(hits)
+}
+
 pub(crate) fn float_comparisons(
     db: &Db,
     root: &FileId,
     build: &Build,
 ) -> Result<Vec<Span>, DbError> {
     use cpl_base::ops::CmpOp;
+    expression_spans(db, root, build, |_, expr, hits| {
+        if matches!(&expr.kind, TK::Cmp(CmpOp::Eq | CmpOp::Ne, lhs, _) if lhs.ty == Ty::F64) {
+            hits.push(expr);
+        }
+    })
+}
+
+/// Map checked expressions to source only for bodies with a match.
+fn expression_spans(
+    db: &Db,
+    root: &FileId,
+    build: &Build,
+    visit: impl for<'a> Fn(&dyn cpl_items::views::Items, &'a TExpr, &mut Vec<&'a TExpr>),
+) -> Result<Vec<Span>, DbError> {
     let build = &build.checking();
     let d = db.get::<crate::linked::Declared>(root)?.0;
     let top = db
@@ -144,17 +199,13 @@ pub(crate) fn float_comparisons(
     let keyed = crate::linked::DbKeyed::program(db, root, build);
     let mut hits = Vec::new();
     let mut collect = |body: &TExpr, item: Option<&ItemId>| -> Result<(), DbError> {
-        let mut comparisons = Vec::new();
-        body.each(&mut |expr| {
-            if matches!(&expr.kind, TK::Cmp(CmpOp::Eq | CmpOp::Ne, lhs, _) if lhs.ty == Ty::F64) {
-                comparisons.push(expr);
-            }
-        });
-        if comparisons.is_empty() {
+        let mut matches = Vec::new();
+        body.each(&mut |expr| visit(&*d, expr, &mut matches));
+        if matches.is_empty() {
             return Ok(());
         }
         let owners = owners(body, item);
-        for expr in comparisons {
+        for expr in matches {
             let Some(item) = owners.get(&(expr as *const TExpr)) else {
                 continue;
             };

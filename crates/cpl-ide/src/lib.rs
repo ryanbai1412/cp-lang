@@ -16,9 +16,7 @@ pub use bindings::{
     declared_lints, header_tests, lint_settings, repeated_literals, shadows, unchanged_vars,
     LintSetting,
 };
-pub use call::{
-    call_at, call_signature, discarded_calls, repeated_labels, CallAt, CallHead, ParamAt,
-};
+pub use call::{call_at, call_signature, repeated_labels, CallAt, CallHead, ParamAt};
 pub use card::{
     card, shown_card, Card, CardField, CardFields, CardMembers, CardMethod, CardParam, Fact,
     Related,

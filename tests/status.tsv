@@ -6058,8 +6058,12 @@ core-06/dijkstra-from-unpacks-tuple-vertex.cp	run	canonical	pass
 core-06/dijkstra-from-unpacks-tuple-vertex.cp	run	cpp	pass
 core-06/dijkstra-from-unpacks-tuple-vertex.cp	run	engine	pass
 core-06/dijkstra-from-unpacks-tuple-vertex.cp	run	interp	pass
-core-06/droppable-unused-silent.cp	check	next	unbuilt	decls: program:3:1: slice: decorator `@droppable`
-core-06/droppable.cp	check	next	unbuilt	decls: program:3:1: slice: decorator `@droppable`
+core-06/droppable-unused-silent.cp	check	next	pass
+core-06/droppable-unused-silent.cp	run	canonical	pass
+core-06/droppable-unused-silent.cp	run	cpp	pass
+core-06/droppable-unused-silent.cp	run	engine	pass
+core-06/droppable-unused-silent.cp	run	interp	pass
+core-06/droppable.cp	check	next	pass
 core-06/fed-loop-closure-writes-the-caller-var.cp	check	next	pass	
 core-06/fed-loop-closure-writes-the-caller-var.cp	run	canonical	pass	
 core-06/fed-loop-closure-writes-the-caller-var.cp	run	cpp	pass	

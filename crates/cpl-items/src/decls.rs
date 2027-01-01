@@ -175,6 +175,7 @@ pub struct FnDecl {
     /// of a call to it; the reference interpreter runs the body.
     pub fast: Option<String>,
     pub getter: bool,
+    pub droppable: bool,
     /// Declared `pub`: a struct's method named outside its module needs it (R11.1.4).
     pub public: bool,
     /// `uses io, opt`: contexts its caller's values flow into (R09.1.3).

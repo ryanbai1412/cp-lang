@@ -30,7 +30,7 @@ those, then run `just gen`. `cpl explain <code>` prints a lint's page.
 | L0414 | unproven_list_index | a `List` index inside nested loops that is checked on every access |
 | L0415 | loop_invariant_mod_div | a `Mod<P>` division by a loop-invariant value computes an \(O(\log P)\) inverse every iteration |
 | L0501 | search_loop | a loop that sets a flag or `?T` and breaks: `first`, `any` or `all` |
-| L0502 | discarded_result | `let _ =` throws away what a fn of this file returns |
+| L0502 | discarded_result | a statement or `let _ =` discards a non-unit value without `@droppable` |
 | L0503 | symmetric_write | the same fact written for `(u, v)` and then `(v, u)` |
 | L0504 | loop_reduction | a loop that only accumulates: `sum`, `count`, `max` or `min` |
 | L0505 | index_only_loop | `for i in 0..xs.len` that only reads `xs[i]` |

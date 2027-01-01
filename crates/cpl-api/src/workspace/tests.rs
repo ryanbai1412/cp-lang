@@ -2639,3 +2639,44 @@ fn header_lint_preserves_value_tests_and_optional_wildcards() {
         .unwrap()
         .is_empty());
 }
+
+#[test]
+fn unused_values_follow_resolved_methods_and_scoped_levels() {
+    let mut ws = workspace();
+    let src = "struct A:
+    @droppable fn id(self) -> Int = 1
+struct B:
+    fn id(self) -> Int = 2
+fn use_b(x: B):
+    x.id()
+    with lint(discarded_result: allow):
+        x.id()
+    let _ = x.id()
+A().id()
+let _ = A().id()
+use_b(B())
+print(B().id())
+";
+    let f = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let file = snapshot.file(&f).unwrap();
+    let diagnostics = file.diagnostics(Depth::Full).unwrap();
+    let expected: Vec<_> = src
+        .match_indices("x.id()")
+        .step_by(2)
+        .map(|(i, text)| Span::new(i as u32, (i + text.len()) as u32))
+        .collect();
+    assert_eq!(diagnostics.len(), expected.len(), "{diagnostics:?}");
+    for (diag, span) in diagnostics.iter().zip(&expected) {
+        assert_eq!(diag.code, cpl_diag::codes::UNUSED_VALUE);
+        assert_eq!(diag.span, *span);
+    }
+    let lint = file.lint().unwrap();
+    assert_eq!(
+        lint.iter()
+            .filter(|d| d.code == cpl_diag::lint::DISCARDED_RESULT.code)
+            .map(|d| d.span)
+            .collect::<Vec<_>>(),
+        expected
+    );
+}

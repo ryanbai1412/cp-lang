@@ -207,7 +207,22 @@ pub fn checked(
     checks: Checks,
 ) -> Vec<(Stage, Diagnostic)> {
     let build = Build::program(judge, checks);
-    said(crate::front(db, root, &build, None).as_ref())
+    let mut diagnostics = said(crate::front(db, root, &build, None).as_ref());
+    if diagnostics.is_empty() {
+        match crate::check_only::unused_values(db, root, &build) {
+            Ok(spans) => diagnostics.extend(spans.into_iter().map(|span| {
+                let warning = Diagnostic::warning(
+                    cpl_diag::codes::UNUSED_VALUE,
+                    span,
+                    "this expression discards its value",
+                )
+                .with_help("use the value or allow `discarded_result` in this scope");
+                (Stage::Check, warning)
+            })),
+            Err(e) => diagnostics.push((Stage::Check, internal(&e))),
+        }
+    }
+    diagnostics
 }
 
 /// Exact float equality tests in program source, after type inference.

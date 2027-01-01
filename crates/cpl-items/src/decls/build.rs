@@ -677,7 +677,6 @@ pub(super) fn add_fn(
     let has = |a: Decorator| f.attrs.iter().any(|x| x.attr == a);
     // A getter is read like a field, so nothing but `self` may need an argument (R02.6.6).
     let getter = has(Decorator::Get);
-    let same_keys = has(Decorator::SameKeys);
     let words = |a: Decorator| decorated::words(&f.attrs, a);
     let missing_defaults = getter && params.iter().any(|p| p.default.is_none());
     let marks = fn_marks(
@@ -730,8 +729,9 @@ pub(super) fn add_fn(
         intrinsic,
         fast: words(Decorator::Fast).into_iter().next(),
         getter,
+        droppable: has(Decorator::Droppable),
         public: f.public,
-        same_keys,
+        same_keys: has(Decorator::SameKeys),
         aka: words(Decorator::Aka),
         aka_args: decorated::aka_args(&f.attrs),
         was: words(Decorator::Was),
