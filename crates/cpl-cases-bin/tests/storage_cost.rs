@@ -67,6 +67,28 @@ fn work(bin: &Path, input: &str, expected: &str) -> (usize, usize) {
 }
 
 #[test]
+fn bfs_reuses_the_queue_for_settling_order() {
+    let bin = build("corpus/problems/btoi16p1/port.cp");
+    // On a ring, each of n searches visits all n vertices. At powers of
+    // two, growing one queue and the sum's list costs under 32 bytes per
+    // visit, on top of 40 for distances and parents. Allow linear setup.
+    for n in [256usize, 512, 1024] {
+        let mut input = format!("{n}\n");
+        for i in 0..n {
+            let prev = (i + n - 1) % n + 1;
+            let next = (i + 1) % n + 1;
+            input.push_str(&format!("2 {prev} {next}\n"));
+        }
+        let expected = n + n * n / 4;
+        let (allocated, _) = work(&bin, &input, &expected.to_string());
+        assert!(
+            allocated <= 72 * n * n + 256 * n,
+            "n={n}: allocated {allocated}"
+        );
+    }
+}
+
+#[test]
 fn bit_counts_only_allocate_the_three_bitsets() {
     let bin = build("spec/conformance/std-bitset/count-storage.cp");
     for n in [0usize, 1, 63, 64, 65, 256, 512, 1024] {

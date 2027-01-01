@@ -1371,33 +1371,33 @@ pub fn bfs<V, G: Next<V>>(
 ) -> Paths<V, Int, G.Arc>:
     var dist: [V]?Int = None
     var back: [V]?(from: V, via: G.Arc) = None
+    // The settled vertices are exactly the queue prefix before head.
+    // On an early stop only the goal joins that prefix.
     var order = List<V>()
-    var q = List<V>()
     var head = 0
     var stopped = false
     for s in from:
         if dist[s] == None and enter(s, 0):
             dist[s] = Some(0)
-            q.push(s)
             if until(s):
-                order.push(s)
+                order.truncate(head)
                 stopped = true
-                break
-    while not stopped and head < q.len:
-        let u = q[head]
+            order.push(s)
+            if stopped: break
+    while not stopped and head < order.len:
+        let u = order[head]
         head += 1
-        order.push(u)
         let nd = dist[u]! + 1
         for a in g.out(u):
             let v = a.to
             if dist[v] == None and enter(v, nd):
                 dist[v] = Some(nd)
                 back[v] = Some((from: u, via: a))
-                q.push(v)
                 if until(v):
-                    order.push(v)
+                    order.truncate(head)
                     stopped = true
-                    break
+                order.push(v)
+                if stopped: break
     Paths(dist:, back:, order:)
 
 /// Shortest distances when every weight is 0 or 1, from every vertex of `from` at distance

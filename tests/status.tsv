@@ -15778,6 +15778,11 @@ std-graph/bfs-path-to-source.cp	run	canonical	pass
 std-graph/bfs-path-to-source.cp	run	cpp	pass	
 std-graph/bfs-path-to-source.cp	run	engine	pass	
 std-graph/bfs-path-to-source.cp	run	interp	pass	
+std-graph/bfs-stopped-order.cp	check	next	pass	
+std-graph/bfs-stopped-order.cp	run	canonical	pass	
+std-graph/bfs-stopped-order.cp	run	cpp	pass	
+std-graph/bfs-stopped-order.cp	run	engine	pass	
+std-graph/bfs-stopped-order.cp	run	interp	pass	
 std-graph/bfs-unreachable.cp	check	next	pass	
 std-graph/bfs-unreachable.cp	run	canonical	pass	
 std-graph/bfs-unreachable.cp	run	cpp	pass	
