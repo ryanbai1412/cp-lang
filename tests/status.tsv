@@ -2760,6 +2760,11 @@ core-04/array-list-compare-record.cp	run	canonical	pass
 core-04/array-list-compare-record.cp	run	cpp	pass	
 core-04/array-list-compare-record.cp	run	engine	pass	
 core-04/array-list-compare-record.cp	run	interp	pass	
+core-04/array-param-runtime-body.cp	check	next	pass
+core-04/array-param-runtime-body.cp	run	canonical	pass
+core-04/array-param-runtime-body.cp	run	cpp	pass
+core-04/array-param-runtime-body.cp	run	engine	pass
+core-04/array-param-runtime-body.cp	run	interp	pass
 core-04/array-param-runtime-count.cp	check	next	pass
 core-04/array-param-runtime-count.cp	run	canonical	pass
 core-04/array-param-runtime-count.cp	run	cpp	pass

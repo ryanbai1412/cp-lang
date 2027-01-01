@@ -203,11 +203,15 @@ impl Infer<'_> {
         let id = cpl_ty::ty::TopValueId(cpl_base::ids::ItemNo::of_key(TOP_SLOT_SALT, &key));
         self.tops.globals[g].binds = Some(id);
     }
+    /// Stable identity shared by a top-level binding and bodies that capture it.
+    pub(super) fn top_binding(&self, g: usize) -> Option<cpl_ty::ty::TopValueId> {
+        let i = self.tops.top_slots.iter().position(|&s| s == g)?;
+        Some(self.tops.top_keys[i].2)
+    }
     /// A top-level `let` known to hold `r`: each body reads its name so (R04.4.24).
     pub(super) fn keep_top_let(&mut self, var: VarRef, r: LetFact) {
         let VarRef::Global(g) = var else { return };
-        let t = self.tops.top_slots.iter().position(|&s| s == g);
-        if let Some(t) = t.map(|i| self.tops.top_keys[i].2) {
+        if let Some(t) = self.top_binding(g) {
             self.sticky.top_lets.insert(t, r);
         }
     }

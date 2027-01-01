@@ -185,9 +185,20 @@ impl Infer<'_> {
             let fixed = match v {
                 VarRef::Local(id) => self.b.env.locals[*id].fixed,
                 VarRef::Global(id) => self.tops.globals[*id].fixed,
-                VarRef::Named(_) => false,
+                VarRef::Named(cpl_ty::ty::Named::Top(t)) => {
+                    self.tops.globals[self.top_global(*t)?].fixed
+                }
+                VarRef::Named(cpl_ty::ty::Named::Const(_)) => false,
             };
-            return fixed.then_some(End::Let(*v));
+            if !fixed {
+                return None;
+            }
+            if let VarRef::Global(g) = v {
+                if let Some(t) = self.top_binding(*g) {
+                    return Some(End::Let(VarRef::Named(cpl_ty::ty::Named::Top(t))));
+                }
+            }
+            return Some(End::Let(*v));
         }
         if let TK::Call {
             f,
@@ -227,6 +238,15 @@ impl Infer<'_> {
         (self.b.env.block_doms.iter())
             .find(|d| self.sticky.domains[*d].axis.as_ref() == Some(a))
             .cloned()
+            .or_else(|| {
+                if self.top_code() {
+                    return None;
+                }
+                self.sticky.domains.iter().find_map(|(_, info)| {
+                    let key = info.signature_axis.as_deref()?;
+                    (info.axis.as_ref() == Some(a)).then(|| key.clone())
+                })
+            })
     }
 }
 

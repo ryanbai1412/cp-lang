@@ -512,6 +512,7 @@ core-04/anon-range-array-traps.cp	6	1	6
 core-04/anon-range-array.cp	36	1	36
 core-04/array-axes-plain-ranges.cp	42	2	42
 core-04/array-list-compare-record.cp	46	3	46
+core-04/array-param-runtime-body.cp	53	2	53
 core-04/array-param-runtime-count.cp	57	2	57
 core-04/array-param-runtime-offset.cp	63	3	63
 core-04/array-param-runtime-shared.cp	59	2	59
