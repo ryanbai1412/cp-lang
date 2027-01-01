@@ -1,5 +1,6 @@
 //! Loops, generators and lenders, including jumps that cross callback boundaries.
 
+use crate::func::Locals;
 use crate::tokens::{self, c, joined, Name, C};
 use crate::{Ctx, Emit, Inner, Leave};
 use cpl_ir::ir::*;
@@ -31,7 +32,7 @@ impl Emit<'_> {
         mut body: &[Stmt<CTy>],
         step: &[Stmt<CTy>],
         s: &mut C,
-        label: &mut usize,
+        locals: &mut Locals,
         ctx: Ctx,
     ) {
         // Leading guards run in order on each turn, up to the first break.
@@ -50,17 +51,21 @@ impl Emit<'_> {
         let (update, jump) = match self.counter_step(step) {
             Some(update) => (update, None),
             None => {
-                *label += 1;
-                (C::default(), Some(*label))
+                locals.label += 1;
+                (C::default(), Some(locals.label))
             }
         };
         stmt!(s, "for (; {}; {}) {{", joined(&guards, "&&"), update);
         let inner = Inner::Loop(jump);
-        self.block(body, s, label, Ctx { inner, ..ctx });
+        // A continue may jump over declarations in the loop body.
+        if jump.is_some() {
+            stmt!(s, "{{");
+        }
+        self.block(body, s, locals, Ctx { inner, ..ctx });
         if let Some(me) = jump {
-            stmt!(s, "{}:;", tokens::text(format!("next{me}")));
+            stmt!(s, "}} {}:;", tokens::text(format!("next{me}")));
             let inner = Inner::None;
-            self.block(step, s, label, Ctx { inner, ..ctx });
+            self.block(step, s, locals, Ctx { inner, ..ctx });
         }
         stmt!(s, "}}");
     }
@@ -88,7 +93,7 @@ impl Emit<'_> {
     /// The callback result says how it left: 0 went on, 1 broke, 2 returned,
     /// 3 continued a loop around a lend. A tail lender can hand the cell
     /// straight back when the callback has no jump out of its body.
-    pub(crate) fn region(&self, st: &Stmt<CTy>, s: &mut C, label: &mut usize, ctx: Ctx) {
+    pub(crate) fn region(&self, st: &Stmt<CTy>, s: &mut C, locals: &mut Locals, ctx: Ctx) {
         let Stmt::Region {
             target: Target::Inst(f),
             args,
@@ -103,6 +108,7 @@ impl Emit<'_> {
         let vt = &self.names[&self.locals_of(*f, *lend)];
         let a: Vec<C> = args.iter().map(|a| self.arg(a)).collect();
         stmt!(s, "{{");
+        let start = s.0.len();
         let jumps = leaves(body, false);
         if self.tail[*f] && !jumps {
             self.save_line(s);
@@ -114,7 +120,8 @@ impl Emit<'_> {
                 Name::Fn(*f),
                 joined(&a, ",")
             );
-            self.block(body, s, label, ctx);
+            self.block(body, s, locals, ctx);
+            locals.region(*var, start..s.0.len());
         } else {
             let steered = matches!(self.funcs[*f].region, Some((Hands::Steered, _)));
             let by = if *lend || steered { "&" } else { "" };
@@ -130,13 +137,14 @@ impl Emit<'_> {
             self.block(
                 body,
                 s,
-                label,
+                locals,
                 Ctx {
                     inner: Inner::Region(*lend),
                     in_lambda: true,
                     ..ctx
                 },
             );
+            locals.region(*var, start..s.0.len());
             stmt!(s, "return 0;");
             stmt!(s, "}};");
             let call = self.region_call(*f, a);

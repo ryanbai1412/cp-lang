@@ -2,46 +2,90 @@
 //! printed first so a local or `cpl_ret` the body never names is never declared.
 use super::*;
 use cpl_ir::run::Stack;
+use std::ops::Range;
 
-/// Only a first binding in the outer block can double as a declaration.
-/// It precedes all uses, and every goto and its target lie inside one loop.
-/// Parameters already exist and the release guard needs owners up front.
+/// As we print each block, record the token interval where a binding
+/// could declare its local. Check it against all uses once the body is
+/// complete, including other arms and code after the block.
 #[derive(Default)]
 pub(super) struct Locals {
-    upfront: BTreeSet<usize>,
-    inline: BTreeSet<usize>,
-    needs_return_slot: bool,
+    pub(super) label: usize,
+    pub(super) pending: Vec<(usize, usize)>,
+    bindings: BTreeMap<usize, Range<usize>>,
+    regions: BTreeMap<usize, Range<usize>>,
 }
 
 impl Locals {
-    pub(super) fn observe(&mut self, statement: &[Tok]) {
-        for t in statement {
-            if let Tok::Name(Name::Local(l)) = t {
-                if !self.inline.contains(l) {
-                    self.upfront.insert(*l);
-                }
-            } else if matches!(t, Tok::Word(w) if w == "cpl_ret") {
-                self.needs_return_slot = true;
-            }
+    pub(super) fn end_block(&mut self, base: usize, end: usize) {
+        for (l, start) in self.pending.drain(base..) {
+            self.bindings.insert(l, start..end);
         }
     }
 
-    fn declare(&mut self, l: usize, rhs: &C, drops: &[usize]) -> bool {
-        !self.upfront.contains(&l)
-            && !drops.contains(&l)
-            && !rhs.0.contains(&Tok::Name(Name::Local(l)))
-            && self.inline.insert(l)
+    pub(super) fn region(&mut self, var: usize, scope: Range<usize>) {
+        self.regions.insert(var, scope);
     }
-}
 
-impl<'a> Emit<'a> {
-    pub(super) fn binding(&self, l: usize, rhs: C, s: &mut C, locals: Option<&mut Locals>) {
-        if locals.is_some_and(|ls| ls.declare(l, &rhs, self.drops.get())) {
-            s.push(&self.names[&self.locals.get()[l]]);
+    pub(super) fn bind(&mut self, l: usize, rhs: C, s: &mut C) {
+        if !rhs.0.contains(&Tok::Name(Name::Local(l))) {
+            self.pending.push((l, s.0.len()));
         }
         stmt!(s, "{} = {};", Name::Local(l), rhs);
     }
 
+    /// Keep a declaration site only if every occurrence of that name
+    /// lies in its scope. Region items already have a declaration (a
+    /// lambda parameter or a reference in the lender's block).
+    fn declarations<'t>(
+        mut self,
+        body: &mut C,
+        params: &[(usize, Mode)],
+        pinned: BTreeSet<usize>,
+        ty: impl Fn(usize) -> &'t C,
+    ) -> BTreeSet<usize> {
+        let mut upfront = BTreeSet::new();
+        for (i, token) in body.0.iter().enumerate() {
+            if let Tok::Name(Name::Local(l)) = token {
+                upfront.insert(*l);
+                if self
+                    .bindings
+                    .get(l)
+                    .is_some_and(|scope| !scope.contains(&i))
+                {
+                    self.bindings.remove(l);
+                }
+                if self.regions.get(l).is_some_and(|scope| !scope.contains(&i)) {
+                    self.regions.remove(l);
+                }
+            }
+        }
+        for l in self
+            .regions
+            .keys()
+            .copied()
+            .chain(params.iter().map(|p| p.0))
+        {
+            upfront.remove(&l);
+        }
+        let mut insert = BTreeMap::new();
+        for (l, scope) in self.bindings {
+            if !pinned.contains(&l) && upfront.remove(&l) {
+                insert.insert(scope.start, ty(l));
+            }
+        }
+        let mut out = C::default();
+        for (i, token) in body.0.drain(..).enumerate() {
+            if let Some(ty) = insert.remove(&i) {
+                out.push(ty);
+            }
+            out.0.push(token);
+        }
+        *body = out;
+        upfront
+    }
+}
+
+impl<'a> Emit<'a> {
     /// C++ evaluates just the selected operand. Keep separate blocks when
     /// either arm needs a diagnostic line or a second statement (e.g. a drop).
     pub(super) fn selection(
@@ -87,17 +131,13 @@ impl<'a> Emit<'a> {
             in_lambda: false,
             fn_region: region,
         };
-        let (mut body, mut label) = (C::default(), 0);
+        let mut body = C::default();
         // A lender in `tail` returns the cell its last statement lends.
         let n = f.body.len() - usize::from(tail);
-        let mut locals = Locals {
-            inline: f.params.iter().map(|(l, _)| *l).collect(),
-            ..Locals::default()
-        };
-        self.print_block(&f.body[..n], &mut body, &mut label, ctx, Some(&mut locals));
+        let mut locals = Locals::default();
+        self.block(&f.body[..n], &mut body, &mut locals, ctx);
         // A plain fn whose last statement returns has no end to fall off.
         let returned = !tail && !region && matches!(f.body.last(), Some(Stmt::Return(_)));
-        let end = body.0.len();
         if let (true, Some(Stmt::LendOut(p))) = (tail, f.body.last()) {
             stmt!(body, "return {};", self.place(p));
         } else if region {
@@ -108,20 +148,33 @@ impl<'a> Emit<'a> {
         } else {
             stmt!(body, "__builtin_unreachable();");
         }
-        locals.observe(&body.0[end..]);
+        // Release guards run outside the body, and a stored pointer can
+        // outlive its block even if the last direct use is inside it.
+        let mut pinned = BTreeSet::from_iter(f.drops.iter().copied());
+        visit_exprs(f, &mut |e| {
+            if let EK::AddrOf(p) | EK::Lent(p) = &e.kind {
+                pinned.extend(p.local());
+            }
+        });
+        let upfront =
+            locals.declarations(&mut body, &f.params, pinned, |l| &self.names[&f.locals[l]]);
         let mut s = C(vec![Tok::Comment(f.name.clone())]);
         stmt!(s, "{} {{", self.sig(i, f, !stack.checked(i)));
         if let Some(guard) = values::frame_guard(stack, i) {
             s.push(guard);
         }
         self.save_line(&mut s);
-        s.push(values::local_decls(self, f, &locals.upfront));
+        s.push(values::local_decls(self, f, &upfront));
         if region {
             stmt!(s, "int cpl_code = 0;");
-        } else if locals.needs_return_slot {
+        } else if body
+            .0
+            .iter()
+            .any(|t| matches!(t,Tok::Word(w) if w=="cpl_ret"))
+        {
             stmt!(s, "{} cpl_ret{{}};", &self.names[&f.ret]);
         }
-        s.push(values::releases(f, &locals.upfront));
+        s.push(values::releases(f, &upfront));
         s.push(body);
         stmt!(s, "}}");
         s
@@ -129,15 +182,36 @@ impl<'a> Emit<'a> {
 }
 
 #[test]
-fn a_binding_can_only_declare_a_fresh_slot_outside_the_release_guard() {
+fn only_declare_locals_whose_whole_lifetime_fits_the_block() {
     let mut locals = Locals::default();
-    locals.observe(&c!("if (x) {{ {} = 1; }}", Name::Local(0)).0);
-    let rhs = c!("{}", Name::Local(1));
-    assert!(!locals.declare(0, &rhs, &[]));
-    assert!(!locals.declare(1, &rhs, &[]));
-    assert!(!locals.declare(2, &rhs, &[2]));
-    assert!(locals.declare(3, &rhs, &[]));
-    locals.observe(&c!("{} = {};", Name::Local(3), rhs).0);
-    assert!(!locals.declare(3, &c!("0"), &[]));
-    assert_eq!(locals.upfront, BTreeSet::from([0, 1]));
+    let mut body = C::default();
+    let [outer, inner, item, shared, owner, param, prior] = [0, 1, 2, 3, 4, 5, 6].map(Name::Local);
+    locals.bind(0, "1".into(), &mut body);
+    stmt!(body, "if ({}) {{", outer);
+    let base = locals.pending.len();
+    locals.bind(1, outer.into(), &mut body);
+    let start = body.0.len();
+    stmt!(body, "int& {} = {};", item, inner);
+    locals.region(2, start..body.0.len());
+    locals.bind(3, inner.into(), &mut body);
+    locals.bind(4, "0".into(), &mut body);
+    locals.bind(5, "0".into(), &mut body);
+    locals.bind(6, prior.into(), &mut body);
+    locals.end_block(base, body.0.len());
+    stmt!(body, "}} return {};", shared);
+    locals.end_block(0, body.0.len());
+    let int = C::from("int");
+    let upfront = locals.declarations(&mut body, &[(5, Mode::Read)], BTreeSet::from([4]), |_| &int);
+    assert_eq!(upfront, BTreeSet::from([3, 4, 6]));
+    let mut expected = C::default();
+    stmt!(expected, "int {} = 1;", outer);
+    stmt!(expected, "if ({}) {{", outer);
+    stmt!(expected, "int {} = {};", inner, outer);
+    stmt!(expected, "int& {} = {};", item, inner);
+    stmt!(expected, "{} = {};", shared, inner);
+    stmt!(expected, "{} = 0;", owner);
+    stmt!(expected, "{} = 0;", param);
+    stmt!(expected, "{} = {};", prior, prior);
+    stmt!(expected, "}} return {};", shared);
+    assert_eq!(body, expected);
 }

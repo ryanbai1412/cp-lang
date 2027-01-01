@@ -103,7 +103,15 @@ impl<'a> Emit<'a> {
             if let Some((_, t)) = &f.region {
                 e.name(t);
             }
-            e.name_built(&f.body);
+            // An aggregate built in place may have no local of its type.
+            visit_exprs(f, &mut |x| {
+                if matches!(
+                    x.kind,
+                    EK::MakeStruct(_) | EK::MakeClosure(_) | EK::MakeUnion(..) | EK::Lent(_)
+                ) {
+                    e.name(&x.ty);
+                }
+            });
         }
         for t in &p.globals {
             e.name(t);
@@ -178,77 +186,6 @@ impl Emit<'_> {
             visit(self, t, &mut done, &mut out);
         }
         out
-    }
-    /// Names the type of every value built in place, which no local may hold.
-    fn name_built(&mut self, ss: &[Stmt<CTy>]) {
-        fn expr(e: &mut Emit, x: &Expr<CTy>) {
-            match &x.kind {
-                EK::MakeStruct(xs) | EK::MakeClosure(xs) => {
-                    e.name(&x.ty);
-                    xs.iter().for_each(|y| expr(e, y));
-                }
-                EK::MakeUnion(_, y) => {
-                    e.name(&x.ty);
-                    expr(e, y);
-                }
-                // A lent value made of a place: its type may be named nowhere else.
-                EK::Lent(_) => {
-                    e.name(&x.ty);
-                }
-                EK::Inject(y) | EK::Widen(y) => expr(e, y),
-                EK::Intr(_, args, _) | EK::Call(_, args, _) => args.iter().for_each(|a| {
-                    if let Arg::Value(y) = a {
-                        expr(e, y)
-                    }
-                }),
-                EK::CallValue(c, xs, _) => {
-                    expr(e, c);
-                    xs.iter().for_each(|a| {
-                        if let Arg::Value(y) = a {
-                            expr(e, y)
-                        }
-                    });
-                }
-                _ => {}
-            }
-        }
-        for st in ss {
-            match st {
-                Stmt::Walk { gen, .. } => match *gen {},
-                Stmt::Let(_, x) | Stmt::Assign(_, x) | Stmt::Expr(x) | Stmt::Yield(x) => {
-                    expr(self, x)
-                }
-                Stmt::Return(x) => x.iter().for_each(|x| expr(self, x)),
-                // Optimized IR, which this prints, has none.
-                Stmt::Fact(_) => {}
-                Stmt::Check { cond, .. } => expr(self, cond),
-                Stmt::If(c, a, b) => {
-                    expr(self, c);
-                    self.name_built(a);
-                    self.name_built(b);
-                }
-                Stmt::Loop(a, b, _) => {
-                    self.name_built(a);
-                    self.name_built(b);
-                }
-                Stmt::Switch(c, arms) => {
-                    expr(self, c);
-                    arms.iter().for_each(|a| self.name_built(a));
-                }
-                Stmt::Region { args, body, .. } => {
-                    args.iter().for_each(|a| {
-                        if let Arg::Value(y) = a {
-                            expr(self, y)
-                        }
-                    });
-                    self.name_built(body);
-                }
-                Stmt::Event(cpl_ir::ir::EventPoint { vals: xs, .. }) => {
-                    xs.iter().for_each(|x| expr(self, x))
-                }
-                Stmt::Break | Stmt::Continue | Stmt::LendOut(_) | Stmt::Drop(_) => {}
-            }
-        }
     }
     fn name(&mut self, t: &CTy) -> C {
         if let Some(n) = self.names.get(t) {
@@ -574,21 +511,10 @@ impl Emit<'_> {
         }
     }
 
-    fn block(&self, b: &[Stmt<CTy>], s: &mut C, label: &mut usize, ctx: Ctx) {
-        self.print_block(b, s, label, ctx, None);
-    }
-
-    fn print_block(
-        &self,
-        b: &[Stmt<CTy>],
-        s: &mut C,
-        label: &mut usize,
-        ctx: Ctx,
-        mut locals: Option<&mut func::Locals>,
-    ) {
+    fn block(&self, b: &[Stmt<CTy>], s: &mut C, locals: &mut func::Locals, ctx: Ctx) {
+        let base = locals.pending.len();
         let mut active = 0;
         for st in b {
-            let start = s.0.len();
             let line = self.statement_line(st);
             if line != 0 && line != active {
                 stmt!(s, "cpl_at = {};", tokens::text(line));
@@ -602,11 +528,9 @@ impl Emit<'_> {
             ) {
                 active = 0;
             }
-            self.statement(st, s, label, ctx, locals.as_deref_mut());
-            if let Some(ls) = &mut locals {
-                ls.observe(&s.0[start..]);
-            }
+            self.statement(st, s, locals, ctx);
         }
+        locals.end_block(base, s.0.len());
     }
     fn statement_line(&self, st: &Stmt<CTy>) -> u32 {
         match st {
@@ -622,43 +546,36 @@ impl Emit<'_> {
         }
     }
 
-    fn statement(
-        &self,
-        st: &Stmt<CTy>,
-        s: &mut C,
-        label: &mut usize,
-        ctx: Ctx,
-        locals: Option<&mut func::Locals>,
-    ) {
+    fn statement(&self, st: &Stmt<CTy>, s: &mut C, locals: &mut func::Locals, ctx: Ctx) {
         match st {
             Stmt::Walk { gen, .. } => match *gen {},
             Stmt::Let(_, e) | Stmt::Assign(Place::Local(_), e) if e.ty == CTy::Unit => {
                 s.push(self.effect(e))
             }
-            Stmt::Let(l, e) => self.binding(*l, self.bound(*l, e), s, locals),
+            Stmt::Let(l, e) => locals.bind(*l, self.bound(*l, e), s),
             Stmt::Assign(p, e) => stmt!(s, "{} = {};", self.place(p), self.assigned(p, e)),
             Stmt::Expr(e) => stmt!(s, "(void)({});", self.expr(e)),
             Stmt::Fact(_) => {}
             Stmt::If(c, a, b2) => {
                 if let Some((l, rhs)) = self.selection(c, a, b2) {
-                    self.binding(l, rhs, s, locals);
+                    locals.bind(l, rhs, s);
                     return;
                 }
                 stmt!(s, "if ({}) {{", self.expr(c));
-                self.block(a, s, label, ctx);
+                self.block(a, s, locals, ctx);
                 if !b2.is_empty() {
                     stmt!(s, "}} else {{");
-                    self.block(b2, s, label, ctx);
+                    self.block(b2, s, locals, ctx);
                 }
                 stmt!(s, "}}");
             }
-            Stmt::Loop(body, step, _) => self.loop_body(body, step, s, label, ctx),
+            Stmt::Loop(body, step, _) => self.loop_body(body, step, s, locals, ctx),
             // Printed as a chain of tests, so a `break` inside an arm still leaves the loop around it.
             Stmt::Switch(c, arms) => {
                 for (i, a) in arms.iter().enumerate() {
                     let head = if i == 0 { "if" } else { "} else if" };
                     stmt!(s, "{} ({} == {}) {{", head, self.expr(c), tokens::text(i));
-                    self.block(a, s, label, ctx);
+                    self.block(a, s, locals, ctx);
                 }
                 if !arms.is_empty() {
                     stmt!(s, "}}");
@@ -667,7 +584,7 @@ impl Emit<'_> {
             Stmt::Break => stmt!(s, "{}", self.leave(Leave::Break, ctx)),
             Stmt::Continue => stmt!(s, "{}", self.leave(Leave::Continue, ctx)),
             Stmt::Return(e) => self.return_value(e.as_ref(), s, ctx),
-            Stmt::Region { .. } => self.region(st, s, label, ctx),
+            Stmt::Region { .. } => self.region(st, s, locals, ctx),
             // A generator stops as soon as the caller's code leaves.
             Stmt::Yield(e) if ctx.in_lambda => stmt!(
                 s,

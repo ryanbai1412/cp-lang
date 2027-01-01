@@ -937,7 +937,7 @@ own = "crates/cpl-own/src/calls.rs crates/cpl-own/src/check/conflicts.rs crates/
 verify = "crates/cpl-ir/src/verify.rs"
 interp = "crates/cpl-interp/src/lib.rs"
 engine = "crates/cpl-engine/src/compile.rs"
-cpp = "crates/cpl-cpp/src/lib.rs"
+cpp = "crates/cpl-cpp/src/func.rs crates/cpl-cpp/src/lib.rs"
 trace = "n/a: emits no trace event of its own"
 
 [[form]]
@@ -947,7 +947,7 @@ own = "crates/cpl-own/src/calls.rs crates/cpl-own/src/check/conflicts.rs crates/
 verify = "crates/cpl-ir/src/verify.rs"
 interp = "crates/cpl-interp/src/lib.rs"
 engine = "crates/cpl-engine/src/compile.rs"
-cpp = "crates/cpl-cpp/src/lib.rs"
+cpp = "crates/cpl-cpp/src/func.rs crates/cpl-cpp/src/lib.rs"
 trace = "n/a: emits no trace event of its own"
 
 [[form]]
