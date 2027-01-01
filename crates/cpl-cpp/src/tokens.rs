@@ -196,6 +196,31 @@ pub(crate) fn text(x: impl std::fmt::Display) -> C {
     C(lex(&x.to_string()))
 }
 
+/// Three octal digits end an escape even before another digit. Split
+/// long strings into adjacent literals so the printer can wrap between them.
+pub(crate) fn literal(value: &str) -> C {
+    use std::fmt::Write;
+    let mut out = C::default();
+    let mut lit = String::from("\"");
+    for b in value.bytes() {
+        if lit.len() >= COMPACT_WIDTH / 2 {
+            lit.push('"');
+            out.0.push(Tok::Lit(lit));
+            lit = String::from("\"");
+        }
+        match b {
+            b'"' => lit.push_str("\\\""),
+            b'\\' => lit.push_str("\\\\"),
+            b'\n' => lit.push_str("\\n"),
+            b' '..=b'~' => lit.push(char::from(b)),
+            0..=31 | 127..=255 => write!(lit, "\\{b:03o}").unwrap(),
+        }
+    }
+    lit.push('"');
+    out.0.push(Tok::Lit(lit));
+    out
+}
+
 /// `xs` with `sep` between each two.
 pub(crate) fn joined(xs: &[C], sep: &str) -> C {
     let mut out = C::default();
@@ -509,6 +534,33 @@ mod tests {
 
     fn compact(s: &str) -> String {
         print(&C::from(s), Style::Compact, &Spelling::default(), &mut 0)
+    }
+
+    #[test]
+    fn adjacent_literals_keep_each_byte_even_before_digits() {
+        let bytes: String = (0..128u8).flat_map(|b| [char::from(b), '7', 'a']).collect();
+        let value = bytes.repeat(8);
+        let code = print(
+            &literal(&value),
+            Style::Compact,
+            &Spelling::default(),
+            &mut 0,
+        );
+        assert!(code.lines().count() > 1);
+        assert!(code.lines().all(|line| line.len() <= COMPACT_WIDTH));
+        assert_eq!(literal("").0, [Tok::Lit("\"\"".into())]);
+        let source = format!(
+            "constexpr char s[] = {code};
+             static_assert(sizeof s == {} + 1);
+             constexpr bool check() {{
+                 for (int i = 0; i < sizeof s - 1; i += 3)
+                     if (s[i] != i/3%128 || s[i+1] != '7' || s[i+2] != 'a') return false;
+                 return true;
+             }}
+             static_assert(check()); int main() {{}}",
+            value.len()
+        );
+        crate::cxx::build(source.as_bytes(), &["-std=c++17", "-x", "c++"]).unwrap();
     }
 
     #[test]

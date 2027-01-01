@@ -491,15 +491,12 @@ impl Emit<'_> {
             // The shortest decimal that reads back as these bits.
             EK::F64(b) => format!("{:?}", f64::from_bits(*b)).as_str().into(),
             EK::Bool(b) => b.to_string().as_str().into(),
-            EK::Text(t) => {
-                let lit: String = t
-                    .bytes()
-                    .map(|b| format!("\\x{b:02x}"))
-                    .collect::<Vec<_>>()
-                    .join("\"\"");
-                let lit = format!("\"{lit}\", {}", t.len());
-                c!("{}::of({})", ty(), lit.as_str())
-            }
+            EK::Text(t) => c!(
+                "{}::of({}, {})",
+                ty(),
+                tokens::literal(t),
+                tokens::text(t.len())
+            ),
             EK::Unit => "cpl_unit{}".into(),
             EK::DomLen(_) | EK::DomLo(_) | EK::DomHeld(_) | EK::DomCounted(_) => {
                 "/* unresolved domain value */".into()
