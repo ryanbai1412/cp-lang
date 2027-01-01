@@ -32,6 +32,30 @@ pub enum TypeFit {
 }
 
 impl Infer<'_> {
+    /// A primitive domain can also answer through its walk. After both lookups
+    /// fail, offer the same statics as a bare dot in place of the walk's hole.
+    pub(super) fn primitive_fallback(&mut self, from: usize, base: &next::Expr, name: Called<'_>) {
+        let (Some(node), Some(n)) = (name.id, super::member::bare_name(base)) else {
+            return;
+        };
+        let Some(p) = self.static_target(&n).and_then(|(t, _)| primitive(&t)) else {
+            return;
+        };
+        let fact = self.b.recorded.resolved[from..]
+            .iter_mut()
+            .find(|r| r.at.node == node && r.at.item == self.b.item);
+        match fact.map(|r| &mut r.to) {
+            Some(Resolution::Error {
+                wanted: Wanted::Member(hole),
+            }) => {
+                hole.recv = Ty::of_prim(p);
+                hole.base = resolved::MemberBase::Primitive;
+            }
+            None => self.primitive_hole(p, Some(node), None),
+            Some(_) => {}
+        }
+    }
+
     pub(super) fn primitive_hole(
         &mut self,
         p: cpl_ty::prim::Prim,

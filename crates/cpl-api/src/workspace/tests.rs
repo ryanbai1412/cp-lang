@@ -2271,6 +2271,8 @@ fn completion_distinguishes_primitive_types_from_values() {
         ("type Count = Int\nlet x = Count.MA", true),
         ("type Count = Int\nlet x = Count.", true),
         ("let x = Char.M", true),
+        ("type Letter = Char\nlet x = Letter.M", true),
+        ("let c = 'a'\nlet x = c.M", false),
         ("let x = Bool.", true),
         ("let x = F64.", false),
         ("let i = 1\nlet x = i.", false),

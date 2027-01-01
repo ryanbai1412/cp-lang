@@ -458,11 +458,7 @@ impl<'a> Infer<'a> {
                 return self.through_alias(alias, Some(v));
             }
         }
-        let prim = super::members::primitive(&t);
         let out = self.type_static(t, name, call, span);
-        if let Some(p) = prim.filter(|_| out.is_none() && self.recording()) {
-            self.primitive_hole(p, name.id, None);
-        }
         self.through_alias(alias, out)
     }
     /// `Pair<V>.count(p)`: a member a generic domain type lacks is its walk's, as `Two.count(p)`
@@ -1024,7 +1020,12 @@ impl<'a> Infer<'a> {
         let (mut pre, at) = (Vec::new(), self.at(base));
         let Some(lent) = self.lent_recv(base, &recv, taker, trial, &mut pre, call.map(|_| name))
         else {
-            return self.member_on(recv, name, call, span, want, written_targs);
+            let from = self.names_len().0;
+            let out = self.member_on(recv, name, call, span, want, written_targs);
+            if self.recording() && matches!(out.ty, Ty::Error(_)) {
+                self.primitive_fallback(from, base, name);
+            }
+            return out;
         };
         let (root, keys) = match lent {
             Ok(lent) => lent,
