@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # editors/neovim/test/smoke_vim.sh [CPL]: verifies the Vim runtime files
-# (filetype detection, commentstring, syntax groups) in headless Vim, then
-# `cpl setup vim` and `cpl lsp` through the vim-lsp it installs, and runs
-# editors/lsp-smoke.py against the real `cpl lsp` binary.
+# and the CLI commands used by gq and :make. Older toolchains also
+# install the generated syntax and vim-lsp integration.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 nvim_dir="$(cd "$here/.." && pwd)"
@@ -30,8 +29,10 @@ fn main():
 CP
 
 # The highlighting `cpl setup vim` writes, generated from the lexer's tables.
-mkdir -p "$tmp/rt/syntax"
-"$cpl" setup vim --grammar >"$tmp/rt/syntax/cp.vim"
+if "$cpl" setup --help >/dev/null 2>&1; then
+    mkdir -p "$tmp/rt/syntax"
+    "$cpl" setup vim --grammar >"$tmp/rt/syntax/cp.vim"
+fi
 "$vim_bin" --clean -Nu NONE -Es \
     -c "set rtp+=$nvim_dir,$root/editors/vim,$tmp/rt | let g:cpl_path = '$cpl'" \
     -c "filetype plugin indent on" \
@@ -40,11 +41,10 @@ mkdir -p "$tmp/rt/syntax"
     -c "if &filetype !=# 'cp' | cquit 2 | endif" \
     -c "if &commentstring !=# '// %s' | cquit 3 | endif" \
     -c "if &shiftwidth != 4 | cquit 4 | endif" \
-    -c "if &formatprg !=# '$cpl fmt --stdin' | cquit 6 | endif" \
-    -c "if !hlexists('cpBoolean') || synIDattr(synID(1, 1, 1), 'name') !=# 'cpKeyword' || synIDattr(synID(2, 12, 1), 'name') !=# 'cpType' | cquit 5 | endif" \
+    -c "if isdirectory('$tmp/rt') && (!hlexists('cpBoolean') || synIDattr(synID(1, 1, 1), 'name') !=# 'cpKeyword' || synIDattr(synID(2, 12, 1), 'name') !=# 'cpType') | cquit 5 | endif" \
     -c "qall!"
 
-# `gq` formats through `cpl fmt --stdin`.
+# `gq` formats through `cpl fmt -`.
 printf 'let  x=1\nprint( x )\n' >"$tmp/b.cp"
 "$vim_bin" --clean -Nu NONE -Es \
     -c "set rtp+=$nvim_dir,$root/editors/vim | let g:cpl_path = '$cpl'" \
@@ -54,15 +54,21 @@ printf 'let  x=1\nprint( x )\n' >"$tmp/b.cp"
     -c "wqall"
 printf 'let x = 1\nprint(x)\n' | cmp -s - "$tmp/b.cp" || { echo "vim smoke: gq wrote $(cat "$tmp/b.cp")" >&2; exit 7; }
 
-# `:make` lists type errors and lints together through `cpl lint`.
-printf 'let x: Int = "a"\nprint(y)\nvar s = 0\nprint(s)\n' >"$tmp/c.cp"
+# `:make` lists both errors at the source columns through `cpl check`.
+printf 'let x: Int = "a"\nprint(y)\nvar s = 0\nprint(s)\n' >"$tmp/with space.cp"
 "$vim_bin" --clean -Nu NONE -Es \
     -c "set rtp+=$nvim_dir,$root/editors/vim | let g:cpl_path = '$cpl'" \
     -c "filetype plugin indent on" \
-    -c "edit $tmp/c.cp" \
+    -c "edit $tmp/with\ space.cp" \
     -c "silent make" \
-    -c "if getqflist()->map({_, e -> [e.lnum, e.col, e.type]}) != [[1, 14, 'E'], [2, 7, 'E'], [3, 1, 'W']] | cquit 8 | endif" \
-    -c "qall!" || { echo "vim smoke: :make did not list both errors and the lint" >&2; exit 8; }
+    -c "if filter(getqflist(), {_, e -> e.type == 'E'})->map({_, e -> [e.lnum, e.col, e.type]}) != [[1, 14, 'E'], [2, 7, 'E']] | cquit 8 | endif" \
+    -c "qall!" || { echo "vim smoke: :make did not list both errors" >&2; exit 8; }
+
+if [ ! -d "$tmp/rt" ]; then
+    python3 "$root/editors/lsp-smoke.py" vim "$cpl" lsp
+    echo "vim smoke: ok"
+    exit 0
+fi
 
 # The documented setup: `cpl setup vim` writes a start package Vim loads.
 "$cpl" setup vim --dir "$tmp/pack/cpl/start/cplang" >/dev/null

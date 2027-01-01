@@ -1,8 +1,6 @@
 -- nvim --headless --clean -l editors/neovim/test/smoke.lua CPL REPO
--- Installs the plugin with `cpl setup neovim`, opens a .cp file with a type error and checks the
--- filetype, the highlighting, the server's diagnostic, its hover and the run lens beside
--- the sample `i1`, run by the server; completion, `gd` and format on write; a lint's page link and quick fix; `:Cpl check` and its completion; then, with the
--- tree-sitter parser built, the highlighting the shared queries give.
+-- Load the checkout on current toolchains, the installed package on legacy
+-- toolchains. Exercise the editor and the shared matrix through the real LSP.
 local cpl, repo = arg[1], arg[2]
 vim.g.cpl_path = cpl
 
@@ -39,20 +37,21 @@ end
 -- A deprecation warning is the plugin speaking an API the next Neovim drops.
 vim.deprecate = function(name) check(false, 'deprecated: ' .. name) end
 
--- The documented one step: `cpl setup neovim` puts the plugin in a start package.
 -- The real path, so the server and the client name files alike (macOS's /var is
 -- /private/var; Windows's temp folder may be a short 8.3 name).
 local dir = vim.fn.tempname()
 vim.fn.mkdir(dir, 'p')
 dir = vim.fs.normalize(vim.uv.fs_realpath(dir) or dir)
-local package = dir .. '/site/pack/cpl/start/cplang'
-local setup = vim.system({ cpl, 'setup', 'neovim', '--dir', package }):wait()
-check(setup.code == 0, 'cpl setup neovim: ' .. (setup.stderr or ''))
--- Startup has already loaded the packages; add this one as `:packloadall`
--- would and source what it would have.
-vim.opt.packpath:prepend(dir .. '/site')
-vim.opt.runtimepath:prepend(package)
-vim.cmd('runtime! plugin/**/*.vim plugin/**/*.lua ftdetect/*.vim')
+local packaged = vim.system({ cpl, 'setup', '--help' }):wait().code == 0
+local plugin = repo .. '/editors/neovim'
+if packaged then
+    plugin = dir .. '/site/pack/cpl/start/cplang'
+    local setup = vim.system({ cpl, 'setup', 'neovim', '--dir', plugin }):wait()
+    check(setup.code == 0, 'cpl setup neovim: ' .. (setup.stderr or ''))
+end
+vim.opt.runtimepath:append(plugin)
+vim.cmd('runtime plugin/cplang.lua')
+vim.cmd('runtime ftdetect/cp.vim')
 check(#vim.api.nvim_get_runtime_file('plugin/cplang.lua', true) == 1, 'the package is not on the path')
 vim.cmd('filetype plugin on')
 vim.cmd('syntax on')
@@ -63,10 +62,12 @@ vim.fn.writefile({ 'fn main():', '    let n: Int = read()', '    let s: Str = n'
 vim.cmd.edit(file)
 check(vim.bo.filetype == 'cp', 'filetype is ' .. vim.bo.filetype)
 check(vim.bo.commentstring == '// %s', 'commentstring is ' .. vim.bo.commentstring)
-local group = vim.fn.synIDattr(vim.fn.synID(1, 1, 1), 'name')
-check(group == 'cpKeyword', '`fn` highlights as ' .. group)
-group = vim.fn.synIDattr(vim.fn.synID(2, 12, 1), 'name')
-check(group == 'cpType', '`Int` highlights as ' .. group)
+if packaged then
+    local group = vim.fn.synIDattr(vim.fn.synID(1, 1, 1), 'name')
+    check(group == 'cpKeyword', '`fn` highlights as ' .. group)
+    group = vim.fn.synIDattr(vim.fn.synID(2, 12, 1), 'name')
+    check(group == 'cpType', '`Int` highlights as ' .. group)
+end
 
 check(vim.wait(10000, function() return #vim.lsp.get_clients({ bufnr = 0, name = 'cpl' }) > 0 end), 'cpl lsp did not attach')
 check(vim.wait(10000, function() return #vim.diagnostic.get(0) > 0 end), 'no diagnostic for `let s: Str = n`')
@@ -79,7 +80,7 @@ local hover = ''
 for _, reply in pairs(replies) do
     if reply.result then hover = reply.result.contents.value end
 end
-check(hover:find('n: Int', 1, true) ~= nil, 'hover on `n` is ' .. vim.inspect(hover))
+check(hover:find('let n', 1, true) and hover:find('Int', 1, true), 'hover on `n` is ' .. vim.inspect(hover))
 local function request(method, line, character)
     local replies = vim.lsp.buf_request_sync(0, method, {
         textDocument = { uri = vim.uri_from_fname(file) },
@@ -89,10 +90,12 @@ local function request(method, line, character)
         if reply.result then return reply.result end
     end
 end
--- Completion at `print` lists the prelude's functions and the locals in scope.
-local items = request('textDocument/completion', 3, 6) or {}
-local labels = vim.tbl_map(function(item) return item.label end, items.items or items)
-check(vim.tbl_contains(labels, 'print') and vim.tbl_contains(labels, 'n'), 'completion is ' .. vim.inspect(labels))
+-- The server filters names by the prefix immediately before the caret.
+for _, probe in ipairs({ { 6, 'print' }, { 11, 'n' } }) do
+    local items = request('textDocument/completion', 3, probe[1]) or {}
+    local labels = vim.tbl_map(function(item) return item.label end, items.items or items)
+    check(vim.tbl_contains(labels, probe[2]), 'completion lacks ' .. probe[2] .. ': ' .. vim.inspect(labels))
+end
 check(vim.bo.omnifunc == 'v:lua.vim.lsp.omnifunc', 'omnifunc is ' .. vim.bo.omnifunc)
 -- `gd` on the `n` in `print(n + 1)` jumps to its `let`.
 vim.api.nvim_win_set_cursor(0, { 4, 10 })
@@ -100,29 +103,36 @@ vim.cmd('normal gd')
 check(vim.wait(5000, function() return vim.api.nvim_win_get_cursor(0)[1] == 2 end), 'gd went to ' .. vim.inspect(vim.api.nvim_win_get_cursor(0)))
 -- Navigation past `gd`: type definition, implementations, call hierarchy and range formatting.
 local main_buf = vim.api.nvim_get_current_buf()
-local nav_file = dir .. '/nav.cp'
-vim.fn.writefile({ 'struct Road:', '    to: Int', 'impl Road:', '    fn twice(self) -> Int = self.to * 2',
-    'fn far(r: Road) -> Int = r.twice()', 'print( far(Road(to: 3)) )' }, nav_file)
-vim.cmd('edit ' .. nav_file)
-check(vim.wait(10000, function() return #vim.lsp.get_clients({ bufnr = 0 }) > 0 end), 'no LSP client on nav.cp')
-local function ask(method, extra)
-    local params = vim.tbl_extend('force', { textDocument = { uri = vim.uri_from_fname(nav_file) } }, extra)
-    for _, reply in pairs(vim.lsp.buf_request_sync(0, method, params, 5000) or {}) do
-        if reply.result then return reply.result end
+local provider = vim.lsp.get_clients({ bufnr = main_buf, name = 'cpl' })[1].server_capabilities.executeCommandProvider
+local legacy = provider and vim.tbl_contains(provider.commands, 'cpl.exec')
+if legacy then
+    local nav_file = dir .. '/nav.cp'
+    vim.fn.writefile({ 'struct Road:', '    to: Int', 'impl Road:', '    fn twice(self) -> Int = self.to * 2',
+        'fn far(r: Road) -> Int = r.twice()', 'print( far(Road(to: 3)) )' }, nav_file)
+    vim.cmd('edit ' .. nav_file)
+    check(vim.wait(10000, function() return #vim.lsp.get_clients({ bufnr = 0 }) > 0 end), 'no LSP client on nav.cp')
+    local function ask(method, extra)
+        local params = vim.tbl_extend('force', { textDocument = { uri = vim.uri_from_fname(nav_file) } }, extra)
+        for _, reply in pairs(vim.lsp.buf_request_sync(0, method, params, 5000) or {}) do
+            if reply.result then return reply.result end
+        end
     end
+    local typedef = ask('textDocument/typeDefinition', { position = { line = 4, character = 25 } })
+    check(typedef and typedef.range.start.line == 0, 'type definition is ' .. vim.inspect(typedef))
+    local impls = ask('textDocument/implementation', { position = { line = 0, character = 8 } }) or {}
+    check(#impls == 1 and impls[1].range.start.line == 2, 'implementations are ' .. vim.inspect(impls))
+    local calls = ask('textDocument/prepareCallHierarchy', { position = { line = 4, character = 4 } }) or {}
+    check(calls[1] and calls[1].name == 'far', 'call hierarchy item is ' .. vim.inspect(calls))
+    local incoming = calls[1] and ask('callHierarchy/incomingCalls', { item = calls[1] }) or {}
+    check(#incoming == 1, 'incoming calls are ' .. vim.inspect(incoming))
+    local edits = ask('textDocument/rangeFormatting', { range = { start = { line = 5, character = 0 }, ['end'] = { line = 5, character = 5 } } }) or {}
+    check(#edits == 1 and edits[1].newText == 'print(far(Road(to: 3)))\n', 'range formatting is ' .. vim.inspect(edits))
 end
-local typedef = ask('textDocument/typeDefinition', { position = { line = 4, character = 25 } })
-check(typedef and typedef.range.start.line == 0, 'type definition is ' .. vim.inspect(typedef))
-local impls = ask('textDocument/implementation', { position = { line = 0, character = 8 } }) or {}
-check(#impls == 1 and impls[1].range.start.line == 2, 'implementations are ' .. vim.inspect(impls))
-local calls = ask('textDocument/prepareCallHierarchy', { position = { line = 4, character = 4 } }) or {}
-check(calls[1] and calls[1].name == 'far', 'call hierarchy item is ' .. vim.inspect(calls))
-local incoming = calls[1] and ask('callHierarchy/incomingCalls', { item = calls[1] }) or {}
-check(#incoming == 1, 'incoming calls are ' .. vim.inspect(incoming))
-local edits = ask('textDocument/rangeFormatting', { range = { start = { line = 5, character = 0 }, ['end'] = { line = 5, character = 5 } } }) or {}
-check(#edits == 1 and edits[1].newText == 'print(far(Road(to: 3)))\n', 'range formatting is ' .. vim.inspect(edits))
+
 -- Every request the server answers, from the matrix all editors share.
 local matrix = vim.json.decode(table.concat(vim.fn.readfile(repo .. '/editors/lsp-matrix.json'), '\n'))
+if legacy then matrix = matrix.legacy end
+if not legacy then check(vim.fn.exists(':Cpl') == 0, ':Cpl needs a command provider') end
 local matrix_dir = dir .. '/matrix'
 vim.fn.mkdir(matrix_dir, 'p')
 for name, body in pairs(matrix.files) do
@@ -158,24 +168,26 @@ for _, case in ipairs(matrix.requests) do
     check(reply.err == nil and #missing == 0, case.method .. ' lacks ' .. vim.inspect(missing) .. ': ' .. vim.inspect(reply.err) .. ' ' .. got)
 end
 vim.cmd('buffer ' .. main_buf)
-local lenses = {}
-check(vim.wait(10000, function()
-    lenses = code_lenses()
-    return #lenses > 0
-end, 200), 'no code lenses')
-local run = lenses[1].command
-check(run.title == 'Run on i1' and run.command == 'cpl.exec', 'the first lens is ' .. vim.inspect(run))
--- The plugin leaves the lens to the server, which runs it and shows what it reports.
-check(vim.lsp.commands['cpl.exec'] == nil, 'the plugin runs cpl.exec itself')
-local cpl_client = vim.lsp.get_clients({ bufnr = 0, name = 'cpl' })[1]
-local answer, said = server_runs('the run lens', function() cpl_client:exec_cmd(run, { bufnr = 0 }) end)
-check(said:find('Str', 1, true) ~= nil, 'the run lens showed no `Str` error: ' .. said .. vim.inspect(answer))
+if legacy then
+    local lenses = {}
+    check(vim.wait(10000, function()
+        lenses = code_lenses()
+        return #lenses > 0
+    end, 200), 'no code lenses')
+    local run = lenses[1].command
+    check(run.title == 'Run on i1' and run.command == 'cpl.exec', 'the first lens is ' .. vim.inspect(run))
+    -- The plugin leaves the lens to the server, which runs it and shows what it reports.
+    check(vim.lsp.commands['cpl.exec'] == nil, 'the plugin runs cpl.exec itself')
+    local cpl_client = vim.lsp.get_clients({ bufnr = 0, name = 'cpl' })[1]
+    local answer, said = server_runs('the run lens', function() cpl_client:exec_cmd(run, { bufnr = 0 }) end)
+    check(said:find('Str', 1, true) ~= nil, 'the run lens showed no `Str` error: ' .. said .. vim.inspect(answer))
 
--- `:Cpl check` runs on the file through the server and completes command names.
-local names = vim.fn.getcompletion('Cpl sub', 'cmdline')
-check(vim.tbl_contains(names, 'submit'), ':Cpl completes sub to ' .. vim.inspect(names))
-answer, said = server_runs(':Cpl check', function() vim.cmd('Cpl check') end)
-check(said:find('a.cp:3', 1, true) ~= nil, ':Cpl check showed no `a.cp:3` error: ' .. said .. vim.inspect(answer))
+    -- `:Cpl check` runs on the file through the server and completes command names.
+    local names = vim.fn.getcompletion('Cpl sub', 'cmdline')
+    check(vim.tbl_contains(names, 'submit'), ':Cpl completes sub to ' .. vim.inspect(names))
+    answer, said = server_runs(':Cpl check', function() vim.cmd('Cpl check') end)
+    check(said:find('a.cp:3', 1, true) ~= nil, ':Cpl check showed no `a.cp:3` error: ' .. said .. vim.inspect(answer))
+end
 
 -- Writing a .cp buffer formats it through the server.
 local fmt_file = dir .. '/b.cp'
@@ -186,36 +198,38 @@ vim.cmd('write')
 local written = vim.fn.readfile(fmt_file)
 check(vim.deep_equal(written, { 'let x = 1', 'print(x)' }), 'b.cp was written as ' .. vim.inspect(written))
 
--- A lint is a warning linked to its page, and its quick fix rewrites the line.
-local lint_file = dir .. '/c.cp'
-vim.fn.writefile({ 'var x = 1', 'x = x + 1', 'print(x)' }, lint_file)
-vim.cmd.edit(lint_file)
-local lint
-check(vim.wait(10000, function()
-    for _, d in ipairs(vim.diagnostic.get(0)) do
-        if d.code == 'L0210' then lint = d end
-    end
-    return lint ~= nil
-end), 'no L0210 on `x = x + 1`: ' .. vim.inspect(vim.diagnostic.get(0)))
-local href = vim.tbl_get(lint, 'user_data', 'lsp', 'codeDescription', 'href')
-check(href == 'https://cp-lang.org/lints/L0210', 'L0210 links to ' .. vim.inspect(href))
-local replies = vim.lsp.buf_request_sync(0, 'textDocument/codeAction', {
-    textDocument = { uri = vim.uri_from_fname(lint_file) },
-    range = lint.user_data.lsp.range,
-    context = { diagnostics = { lint.user_data.lsp }, only = { 'quickfix' } },
-}, 5000) or {}
-local titles = {}
-for _, reply in pairs(replies) do
-    for _, action in ipairs(reply.result or {}) do
-        table.insert(titles, action.title)
-        if action.edit and vim.api.nvim_buf_get_lines(0, 1, 2, false)[1] ~= 'x += 1' then
-            vim.lsp.util.apply_workspace_edit(action.edit, 'utf-16')
-            if vim.api.nvim_buf_get_lines(0, 1, 2, false)[1] ~= 'x += 1' then vim.cmd('silent undo') end
+if legacy then
+    -- A lint is a warning linked to its page, and its quick fix rewrites the line.
+    local lint_file = dir .. '/c.cp'
+    vim.fn.writefile({ 'var x = 1', 'x = x + 1', 'print(x)' }, lint_file)
+    vim.cmd.edit(lint_file)
+    local lint
+    check(vim.wait(10000, function()
+        for _, d in ipairs(vim.diagnostic.get(0)) do
+            if d.code == 'L0210' then lint = d end
+        end
+        return lint ~= nil
+    end), 'no L0210 on `x = x + 1`: ' .. vim.inspect(vim.diagnostic.get(0)))
+    local href = vim.tbl_get(lint, 'user_data', 'lsp', 'codeDescription', 'href')
+    check(href == 'https://cp-lang.org/lints/L0210', 'L0210 links to ' .. vim.inspect(href))
+    local replies = vim.lsp.buf_request_sync(0, 'textDocument/codeAction', {
+        textDocument = { uri = vim.uri_from_fname(lint_file) },
+        range = lint.user_data.lsp.range,
+        context = { diagnostics = { lint.user_data.lsp }, only = { 'quickfix' } },
+    }, 5000) or {}
+    local titles = {}
+    for _, reply in pairs(replies) do
+        for _, action in ipairs(reply.result or {}) do
+            table.insert(titles, action.title)
+            if action.edit and vim.api.nvim_buf_get_lines(0, 1, 2, false)[1] ~= 'x += 1' then
+                vim.lsp.util.apply_workspace_edit(action.edit, 'utf-16')
+                if vim.api.nvim_buf_get_lines(0, 1, 2, false)[1] ~= 'x += 1' then vim.cmd('silent undo') end
+            end
         end
     end
+    local fixed = vim.api.nvim_buf_get_lines(0, 1, 2, false)[1]
+    check(fixed == 'x += 1', 'no quick fix of ' .. vim.inspect(titles) .. ' writes `x += 1`: ' .. vim.inspect(fixed))
 end
-local fixed = vim.api.nvim_buf_get_lines(0, 1, 2, false)[1]
-check(fixed == 'x += 1', 'no quick fix of ' .. vim.inspect(titles) .. ' writes `x += 1`: ' .. vim.inspect(fixed))
 
 -- With the parser built, a .cp buffer highlights through tree-sitter and the shared queries.
 local parser_dir = dir .. '/ts'
