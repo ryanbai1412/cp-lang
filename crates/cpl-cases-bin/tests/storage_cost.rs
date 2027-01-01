@@ -48,6 +48,18 @@ fn work(bin: &Path, input: &str, expected: &str) -> (usize, usize) {
 }
 
 #[test]
+fn rebased_searches_copy_at_most_the_rows_they_visit() {
+    let bin = build("spec/conformance/core-07/rebased-search.cp");
+    for n in [32, 64, 128] {
+        let expected = format!("1 1 {}", n * (n - 1) / 2);
+        let (_, copied) = work(&bin, &format!("{n}\n"), &expected);
+        // Each search currently copies each row into the hit and its
+        // destructured fields. Copying the entire matrix per hit is cubic.
+        assert!(copied <= 2 * 3 * 8 * n * n, "n={n}: copied {copied}");
+    }
+}
+
+#[test]
 fn searching_the_hub_of_a_star_copies_at_most_linear_storage() {
     let bin = build("corpus/problems/btoi17p1/port.cp");
     // Each leaf searches the same high-degree row. Copying it once per

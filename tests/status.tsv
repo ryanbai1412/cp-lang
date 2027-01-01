@@ -6922,6 +6922,11 @@ core-07/map-view-reread-calls-again.cp	run	canonical	pass
 core-07/map-view-reread-calls-again.cp	run	cpp	pass	
 core-07/map-view-reread-calls-again.cp	run	engine	pass	
 core-07/map-view-reread-calls-again.cp	run	interp	pass	
+core-07/mapped-view-hits.cp	check	next	pass	
+core-07/mapped-view-hits.cp	run	canonical	pass	
+core-07/mapped-view-hits.cp	run	cpp	pass	
+core-07/mapped-view-hits.cp	run	engine	pass	
+core-07/mapped-view-hits.cp	run	interp	pass	
 core-07/materialize.cp	check	next	pass	
 core-07/materialize.cp	run	canonical	pass	
 core-07/materialize.cp	run	cpp	pass	
@@ -7055,6 +7060,11 @@ core-07/read-pieces.cp	run	canonical	pass
 core-07/read-pieces.cp	run	cpp	pass	
 core-07/read-pieces.cp	run	engine	pass	
 core-07/read-pieces.cp	run	interp	pass	
+core-07/rebased-search.cp	check	next	pass	
+core-07/rebased-search.cp	run	canonical	pass	
+core-07/rebased-search.cp	run	cpp	pass	
+core-07/rebased-search.cp	run	engine	pass	
+core-07/rebased-search.cp	run	interp	pass	
 core-07/record-literal-compared-takes-other-side-type.cp	check	next	pass	
 core-07/record-literal-compared-takes-other-side-type.cp	run	canonical	pass	
 core-07/record-literal-compared-takes-other-side-type.cp	run	cpp	pass	

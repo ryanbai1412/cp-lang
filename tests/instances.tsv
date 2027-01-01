@@ -1291,6 +1291,7 @@ core-07/map-view-drop-len-calls-none.cp	67	4	67
 core-07/map-view-drop-skips-dropped.cp	59	2	59
 core-07/map-view-lazy-index-and-len.cp	65	8	65
 core-07/map-view-reread-calls-again.cp	56	3	56
+core-07/mapped-view-hits.cp	105	5	105
 core-07/materialize.cp	54	3	54
 core-07/max-key-is-the-argmax-spelling.cp	52	2	52
 core-07/min-k-max-k.cp	91	3	91
@@ -1316,6 +1317,7 @@ core-07/range-sum-closed-form-exact-near-limit.cp	34	2	34
 core-07/range-sum-closed-form-traps-on-overflow.cp	53	1	53
 core-07/range-sum-is-ranges-own.cp	35	2	35
 core-07/read-pieces.cp	75	2	75
+core-07/rebased-search.cp	81	3	81
 core-07/record-literal-compared-takes-other-side-type.cp	42	2	42
 core-07/reducer-over-yields-getter-with-capture.cp	49	3	49
 core-07/rev-and-filter-keys-walk.cp	66	4	66

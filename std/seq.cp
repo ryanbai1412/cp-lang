@@ -2472,7 +2472,8 @@ impl Seq<(T, U)> for Zipped<A: Seq<T>, B: Positional<U>, T, U>:
         var i = 0
         for p in first.hits():
             if i == second.len: return
-            yield ((p._0, second.nth(i)), Remade(src: p._1, val: (p._0, second.nth(i))))
+            let pair = (p._0, second.nth(i))
+            yield (pair, Remade(src: p._1, val: pair))
             i += 1
     fn iter(self) -> yields lends(self) (T, U):
         var i = 0
@@ -2505,7 +2506,9 @@ impl Bidir<(T, U)> for Zipped<A: Positional<T> + Bidir<T>, B: Positional<U>, T, 
         var i = first.len
         for p in first.hits_rev():
             i -= 1
-            if i < m: yield ((p._0, second.nth(i)), Remade(src: p._1, val: (p._0, second.nth(i))))
+            if i < m:
+                let pair = (p._0, second.nth(i))
+                yield (pair, Remade(src: p._1, val: pair))
 
 impl IndexGet<D, (T, U)> for Zipped<A: Indexed<D, T>, B: Positional<U>, T, U>:
     fn at(
@@ -2677,7 +2680,9 @@ impl Bidir<(D, T)> for Items<S: Indexed<D, T>>:
     fn iter_rev(self) -> yields lends(self) (D, T):
         for k in src.keys.rev: yield (k, src.at(k))
     fn hits_rev(self) -> yields lends(self) ((D, T), Entry<D, (D, T)>):
-        for k in src.keys.rev: yield ((k, src.at(k)), Entry(key: k, val: (k, src.at(k))))
+        for k in src.keys.rev:
+            let pair = (k, src.at(k))
+            yield (pair, Entry(key: k, val: pair))
 
 impl Positional<(D, T)> for Items<S: Indexed<D, T>>:
     fn nth(self, k: Int) -> lends(self) (D, T):
@@ -2794,7 +2799,8 @@ impl<S: Indexed<K, T>, K: Domain, T> Seq<T> for Slice<S>:
     fn hits(self) -> yields lends(self) (T, Entry<K, T>):
         for i in self.lo..self.hi:
             let k = self.src.keys.nth(i)
-            yield (self.src.at(k), Entry(key: k, val: self.src.at(k)))
+            let value = self.src.at(k)
+            yield (value, Entry(key: k, val: value))
     fn iter(self) -> yields lends T:
         for i in self.lo..self.hi: yield self.src.nth(i)
 
@@ -2820,7 +2826,8 @@ impl<S: Indexed<K, T>, K: Domain, T> Bidir<T> for Slice<S>:
     fn hits_rev(self) -> yields lends(self) (T, Entry<K, T>):
         for i in (self.lo..self.hi).rev:
             let k = self.src.keys.nth(i)
-            yield (self.src.at(k), Entry(key: k, val: self.src.at(k)))
+            let value = self.src.at(k)
+            yield (value, Entry(key: k, val: value))
 
 impl<S: Indexed<K, T>, K: Domain, T> Positional<T> for Slice<S>:
     /// `(0..len)[k]` is `k`, read as a key so one outside the slice traps R0101 (R07.4.5).
@@ -3030,7 +3037,9 @@ pub struct Rebased<S>(pub src: S):
 impl<S: Indexed<K, T>, K: Domain, T> Seq<T> for Rebased<S>:
     type Hit = Entry<Idx, T>
     fn hits(self) -> yields lends(self) (T, Entry<Idx, T>):
-        for i in Idx.all: yield (self.src.nth(i.ord), Entry(key: i, val: self.src.nth(i.ord)))
+        for i in Idx.all:
+            let value = self.at(i)
+            yield (value, Entry(key: i, val: value))
     fn iter(self) -> yields lends T:
         for x in self.src: yield x
 
@@ -3039,20 +3048,26 @@ impl<S: Sized> Sized for Rebased<S>:
 
 impl<S: Indexed<K, T>, K: Domain, T> Keyed<Idx, T> for Rebased<S>:
     fn items(self) -> yields lends(self) (Idx, T):
-        for i in Idx.all: yield (i, self.src.nth(i.ord))
+        for i in Idx.all: yield (i, self.at(i))
 
 impl<S: Indexed<K, T>, K: Domain, T> Bidir<T> for Rebased<S>:
     type Hit = Entry<Idx, T>
     fn iter_rev(self) -> yields lends T:
         for x in self.src.rev: yield x
     fn hits_rev(self) -> yields lends(self) (T, Entry<Idx, T>):
-        for i in Idx.all.rev: yield (self.src.nth(i.ord), Entry(key: i, val: self.src.nth(i.ord)))
+        for i in Idx.all.rev:
+            let value = self.at(i)
+            yield (value, Entry(key: i, val: value))
 
 impl<S: Indexed<K, T>, K: Domain, T> Positional<T> for Rebased<S>:
     fn nth(self, k: Int) -> lends T = self.src.nth(k)
 
 impl<S: Indexed<K, T>, K: Domain, T> IndexGet<Idx, T> for Rebased<S>:
-    fn at(self, i: Idx) -> lends T = self.src.nth(i.ord)
+    fn at(self, i: Idx) -> lends T:
+        // Compute the offset before selecting the source so the call can
+        // borrow it directly, without snapshotting it across argument evaluation.
+        let position = i.ord
+        self.src.nth(position)
 impl<S: Indexed<K, T>, K: Domain, T> Indexed<Idx, T> for Rebased<S>:
     @get fn keys(self) -> Range<Idx> = Idx.all
 
