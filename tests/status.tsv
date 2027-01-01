@@ -9948,7 +9948,11 @@ core-10/interpolation.cp	run	canonical	pass
 core-10/interpolation.cp	run	cpp	pass	
 core-10/interpolation.cp	run	engine	pass	
 core-10/interpolation.cp	run	interp	pass	
-core-10/io-base-shifts-positions-in-nested-lists-and-views.cp	check	next	unbuilt	check: program:6:1: slice: a domain that is a call
+core-10/io-base-shifts-positions-in-nested-lists-and-views.cp	check	next	pass
+core-10/io-base-shifts-positions-in-nested-lists-and-views.cp	run	canonical	pass
+core-10/io-base-shifts-positions-in-nested-lists-and-views.cp	run	cpp	pass
+core-10/io-base-shifts-positions-in-nested-lists-and-views.cp	run	engine	pass
+core-10/io-base-shifts-positions-in-nested-lists-and-views.cp	run	interp	pass
 core-10/map-reserve-keeps-entries.cp	check	next	pass
 core-10/map-reserve-keeps-entries.cp	run	canonical	pass
 core-10/map-reserve-keeps-entries.cp	run	cpp	pass

@@ -19,6 +19,7 @@ use std.math.{abs, popcount, bit}
 use std.prefix.{FillPrefix, Prefix}
 use std.range.{Len, RingRange, ends, first_true, last_true}
 use std.raw.{check_key, check_range, fields}
+use std.show.{Fmt}
 use std.tuple.{Tuple5, Tuple6}
 
 /// Every value of `V` once, in some order: a struct, not an alias of `[V]V`, so its impls
@@ -2088,7 +2089,8 @@ impl<K, T> Keyed<K, T> for Comprehension<K, T>:
 
 /// A generator prints what one walk yields, like any sequence (R10.3.1).
 impl<T: Show> Show for Gen<T>:
-    fn write_to(self, mut out: Str, sep: ?Str) = write_seq(self, mut out, sep)
+    fn write_to(self, mut out: Str, sep: ?Str) = self.write_fmt(mut out, sep, Fmt(None, 0, None))
+    fn write_fmt(self, mut out: Str, sep: ?Str, fmt: Fmt) = write_seq(self, mut out, sep, fmt)
     fn gap(self, mut out: Str):
         out.push('\n')
 
@@ -5742,54 +5744,61 @@ fn views_and_trackers_walk_and_show():
     assert r.each().collect() == [2, 0] and "{r}" == "2 0" and not r.is_empty
 
 /// A view printed as a list is: its elements joined by `sep` when given, else by each one's gap
-/// (R10.3.1). It writes them without `print`'s `Fmt` (precision, base, `none:`): the frozen old
-/// `cpl` reads this file too, and importing std.show breaks it; see migration.md.
-fn write_seq<S: Seq<T>, T: Show>(s: S, mut out: Str, sep: ?Str):
+/// (R10.3.1). Pass the caller's base and precision through every view.
+fn write_seq<S: Seq<T>, T: Show>(s: S, mut out: Str, sep: ?Str, fmt: Fmt):
     var first = true
     for x in s:
         if not first:
             if let g = sep: out.append(g)
             else: x.gap(mut out)
-        x.write_to(mut out, None)
+        x.write_fmt(mut out, None, fmt)
         first = false
 
 impl<S: Bidir<T>, T: Show> Show for Rev<S>:
-    fn write_to(self, mut out: Str, sep: ?Str) = write_seq(self, mut out, sep)
+    fn write_to(self, mut out: Str, sep: ?Str) = self.write_fmt(mut out, sep, Fmt(None, 0, None))
+    fn write_fmt(self, mut out: Str, sep: ?Str, fmt: Fmt) = write_seq(self, mut out, sep, fmt)
     fn gap(self, mut out: Str):
         out.push('\n')
 
 impl Show for Filtered<S: Seq<T>, T: Show>:
-    fn write_to(self, mut out: Str, sep: ?Str) = write_seq(self, mut out, sep)
+    fn write_to(self, mut out: Str, sep: ?Str) = self.write_fmt(mut out, sep, Fmt(None, 0, None))
+    fn write_fmt(self, mut out: Str, sep: ?Str, fmt: Fmt) = write_seq(self, mut out, sep, fmt)
     fn gap(self, mut out: Str):
         out.push('\n')
 
 impl Show for Mapped<S: Seq<T>, T, U: Show>:
-    fn write_to(self, mut out: Str, sep: ?Str) = write_seq(self, mut out, sep)
+    fn write_to(self, mut out: Str, sep: ?Str) = self.write_fmt(mut out, sep, Fmt(None, 0, None))
+    fn write_fmt(self, mut out: Str, sep: ?Str, fmt: Fmt) = write_seq(self, mut out, sep, fmt)
     fn gap(self, mut out: Str):
         out.push('\n')
 
 impl<S: Indexed<K, T>, K: Domain, T: Show> Show for Rebased<S>:
-    fn write_to(self, mut out: Str, sep: ?Str) = write_seq(self, mut out, sep)
+    fn write_to(self, mut out: Str, sep: ?Str) = self.write_fmt(mut out, sep, Fmt(None, 0, None))
+    fn write_fmt(self, mut out: Str, sep: ?Str, fmt: Fmt) = write_seq(self, mut out, sep, fmt)
     fn gap(self, mut out: Str):
         out.push('\n')
 
 impl<S: Indexed<K, T>, K: Domain, T: Show> Show for Slice<S>:
-    fn write_to(self, mut out: Str, sep: ?Str) = write_seq(self, mut out, sep)
+    fn write_to(self, mut out: Str, sep: ?Str) = self.write_fmt(mut out, sep, Fmt(None, 0, None))
+    fn write_fmt(self, mut out: Str, sep: ?Str, fmt: Fmt) = write_seq(self, mut out, sep, fmt)
     fn gap(self, mut out: Str):
         out.push('\n')
 
 impl<G: Indexed<(R, C), T>, R: Domain, C: Domain, T: Show> Show for Row<R, C, T, G>:
-    fn write_to(self, mut out: Str, sep: ?Str) = write_seq(self, mut out, sep)
+    fn write_to(self, mut out: Str, sep: ?Str) = self.write_fmt(mut out, sep, Fmt(None, 0, None))
+    fn write_fmt(self, mut out: Str, sep: ?Str, fmt: Fmt) = write_seq(self, mut out, sep, fmt)
     fn gap(self, mut out: Str):
         out.push('\n')
 
 impl<G: Indexed<(R, C), T>, R: Domain, C: Domain, T: Show> Show for Col<R, C, T, G>:
-    fn write_to(self, mut out: Str, sep: ?Str) = write_seq(self, mut out, sep)
+    fn write_to(self, mut out: Str, sep: ?Str) = self.write_fmt(mut out, sep, Fmt(None, 0, None))
+    fn write_fmt(self, mut out: Str, sep: ?Str, fmt: Fmt) = write_seq(self, mut out, sep, fmt)
     fn gap(self, mut out: Str):
         out.push('\n')
 
 impl Show for Rect<R, C, T: Show>:
-    fn write_to(self, mut out: Str, sep: ?Str) = write_seq(self, mut out, sep)
+    fn write_to(self, mut out: Str, sep: ?Str) = self.write_fmt(mut out, sep, Fmt(None, 0, None))
+    fn write_fmt(self, mut out: Str, sep: ?Str, fmt: Fmt) = write_seq(self, mut out, sep, fmt)
     fn gap(self, mut out: Str):
         out.push('\n')
 

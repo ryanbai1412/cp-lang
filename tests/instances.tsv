@@ -1867,6 +1867,7 @@ core-10/hash-container-prints-through-sorted-keys.cp	96	4	96
 core-10/hash-set-prints-through-sorted.cp	92	4	92
 core-10/interpolation-width.cp	36	2	36
 core-10/interpolation.cp	60	3	60
+core-10/io-base-shifts-positions-in-nested-lists-and-views.cp	139	8	139
 core-10/map-reserve-keeps-entries.cp	75	3	75
 core-10/map-reserve-reuses-removed-slot.cp	84	4	84
 core-10/multitest-count-past-input-traps.cp	49	1	49
