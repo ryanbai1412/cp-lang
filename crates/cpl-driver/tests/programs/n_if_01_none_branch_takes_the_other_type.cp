@@ -3,7 +3,7 @@
 // branch that gives a value (R01.7.1); a `None` holding no list is copied and dropped soundly.
 let xs: ?List<Int> = [1, 2]
 var left = 1
-while let y = (if left > 0: xs else: None):
+while let y = (if left > 0: xs.clone() else: None):
     left -= 1
     print(y)
 let x: ?Int = Some(3)

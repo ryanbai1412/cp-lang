@@ -2296,6 +2296,7 @@ next/a_clos_07_generator_yields_closures.cp	33	2	33
 next/a_decl_01_default_param.cp	30	1	30
 next/a_decl_02_field_default.cp	29	1	29
 next/a_decl_03_inherent_impl.cp	30	1	30
+next/a_decl_04_struct_constant.cp	27	1	27
 next/a_decl_06_bound_on_struct_param.cp	31	1	31
 next/a_decl_09_cache_field.cp	33	2	33
 next/a_decl_10_generic_default.cp	29	1	29
@@ -2581,6 +2582,7 @@ next/n_grid_rect.cp	65	3	65
 next/n_grid_row.cp	88	4	88
 next/n_grid_views.cp	101	4	101
 next/n_i128_pow_past_int.cp	35	4	35
+next/n_if_01_none_branch_takes_the_other_type.cp	43	2	43
 next/n_impl_03_trait_args_pick_the_impl.cp	50	4	50
 next/n_impl_05_fn_item_meets_a_fn_types_impl.cp	50	3	50
 next/n_impl_05_written_type_beats_blanket.cp	38	4	38

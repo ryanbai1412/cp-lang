@@ -12280,7 +12280,11 @@ next/a_decl_03_inherent_impl.cp	run	canonical	pass
 next/a_decl_03_inherent_impl.cp	run	cpp	pass	
 next/a_decl_03_inherent_impl.cp	run	engine	pass	
 next/a_decl_03_inherent_impl.cp	run	interp	pass	
-next/a_decl_04_struct_constant.cp	check	next	wrong-reject	check: program:7:28: E0201: no `BASE` in scope, and not in the stdlib (yet)
+next/a_decl_04_struct_constant.cp	check	next	pass
+next/a_decl_04_struct_constant.cp	run	canonical	pass
+next/a_decl_04_struct_constant.cp	run	cpp	pass
+next/a_decl_04_struct_constant.cp	run	engine	pass
+next/a_decl_04_struct_constant.cp	run	interp	pass
 next/a_decl_06_bound_on_struct_param.cp	check	next	pass	
 next/a_decl_06_bound_on_struct_param.cp	run	canonical	pass	
 next/a_decl_06_bound_on_struct_param.cp	run	cpp	pass	
@@ -13757,7 +13761,11 @@ next/n_i128_pow_past_int.cp	run	canonical	pass
 next/n_i128_pow_past_int.cp	run	cpp	pass	
 next/n_i128_pow_past_int.cp	run	engine	pass	
 next/n_i128_pow_past_int.cp	run	interp	pass	
-next/n_if_01_none_branch_takes_the_other_type.cp	check	next	wrong-reject	own: program:6:29: E0608: `xs` is used here after it was moved
+next/n_if_01_none_branch_takes_the_other_type.cp	check	next	pass
+next/n_if_01_none_branch_takes_the_other_type.cp	run	canonical	pass
+next/n_if_01_none_branch_takes_the_other_type.cp	run	cpp	pass
+next/n_if_01_none_branch_takes_the_other_type.cp	run	engine	pass
+next/n_if_01_none_branch_takes_the_other_type.cp	run	interp	pass
 next/n_impl_01_inherent_outside_its_module.cp	check	next	pass	E0501: `List` is declared in another module; its inherent methods live there
 next/n_impl_03_trait_args_pick_the_impl.cp	check	next	pass	
 next/n_impl_03_trait_args_pick_the_impl.cp	run	canonical	pass	
