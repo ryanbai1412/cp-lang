@@ -4186,7 +4186,11 @@ core-04/type-param-enum-has-domain-members.cp	run	canonical	pass
 core-04/type-param-enum-has-domain-members.cp	run	cpp	pass	
 core-04/type-param-enum-has-domain-members.cp	run	engine	pass	
 core-04/type-param-enum-has-domain-members.cp	run	interp	pass	
-core-04/unnamed-value-sizes-its-own-domain.cp	check	next	wrong-reject	check: program:6:1: E0606: `impl Indexed` needs an `impl IndexGet` for the same type (R08.1.1)
+core-04/unnamed-value-sizes-its-own-domain.cp	check	next	pass
+core-04/unnamed-value-sizes-its-own-domain.cp	run	canonical	pass
+core-04/unnamed-value-sizes-its-own-domain.cp	run	cpp	pass
+core-04/unnamed-value-sizes-its-own-domain.cp	run	engine	pass
+core-04/unnamed-value-sizes-its-own-domain.cp	run	interp	pass
 core-04/value-domain-has-domain-members.cp	check	next	pass	
 core-04/value-domain-has-domain-members.cp	run	canonical	pass	
 core-04/value-domain-has-domain-members.cp	run	cpp	pass	
@@ -4483,7 +4487,11 @@ core-05/call-through-a-lends-mut-call.cp	run	canonical	pass
 core-05/call-through-a-lends-mut-call.cp	run	cpp	pass
 core-05/call-through-a-lends-mut-call.cp	run	engine	pass
 core-05/call-through-a-lends-mut-call.cp	run	interp	pass
-core-05/call-through-a-user-lends-mut-index.cp	check	next	unbuilt	check: program:17:1: E0305: `Pool` is not indexed: it has no `Indexed` impl
+core-05/call-through-a-user-lends-mut-index.cp	check	next	pass
+core-05/call-through-a-user-lends-mut-index.cp	run	canonical	pass
+core-05/call-through-a-user-lends-mut-index.cp	run	cpp	pass
+core-05/call-through-a-user-lends-mut-index.cp	run	engine	pass
+core-05/call-through-a-user-lends-mut-index.cp	run	interp	pass
 core-05/captured-let-moved-out.cp	check	next	pass	E0607: `xs` is moved here while `f`, which uses it, is still used
 core-05/captured-not-moved.cp	check	next	pass	E0607: `xs` is moved here while `f`, which uses it, is still used
 core-05/cell-binding-blocks-a-write-before-its-last-use.cp	check	next	pass	E0602: `m` is lent to the cell this is inside; it can't change while that cell is in use
@@ -4905,7 +4913,11 @@ core-05/generator-lend-ends-at-last-use.cp	run	cpp	pass
 core-05/generator-lend-ends-at-last-use.cp	run	engine	pass	
 core-05/generator-lend-ends-at-last-use.cp	run	interp	pass	
 core-05/generator-value-lends-its-argument.cp	check	next	pass	E0602: `a` is written here, but `g` borrows it and is used after; use `g` first or write a `.clone()`
-core-05/generic-method-return-hint.cp	check	next	wrong-reject	check: program:7:9: E0606: `T` does not implement `Read`
+core-05/generic-method-return-hint.cp	check	next	pass
+core-05/generic-method-return-hint.cp	run	canonical	pass
+core-05/generic-method-return-hint.cp	run	cpp	pass
+core-05/generic-method-return-hint.cp	run	engine	pass
+core-05/generic-method-return-hint.cp	run	interp	pass
 core-05/generic-result-at-heap-type-lends.cp	check	next	pass	E0602: `a` is written here, but `t` borrows it and is used after; use `t` first or write a `.clone()` = help: to give `t` what `a` holds and leave `a` empty, ma
 core-05/generic-result-at-plain-type-lends-nothing.cp	check	next	pass	
 core-05/generic-result-at-plain-type-lends-nothing.cp	run	canonical	pass	
@@ -5399,8 +5411,16 @@ core-05/param-field-let-then-same-field-read.cp	run	canonical	pass
 core-05/param-field-let-then-same-field-read.cp	run	cpp	pass	
 core-05/param-field-let-then-same-field-read.cp	run	engine	pass	
 core-05/param-field-let-then-same-field-read.cp	run	interp	pass	
-core-05/place-under-a-user-at-beside-a-node-get.cp	check	next	wrong-reject	check: program:19:1: E0305: `Arena` is not indexed: it has no `Indexed` impl
-core-05/place-under-a-user-at-beside-another-get.cp	check	next	unbuilt	check: program:19:1: E0305: `Pool` is not indexed: it has no `Indexed` impl
+core-05/place-under-a-user-at-beside-a-node-get.cp	check	next	pass
+core-05/place-under-a-user-at-beside-a-node-get.cp	run	canonical	pass
+core-05/place-under-a-user-at-beside-a-node-get.cp	run	cpp	pass
+core-05/place-under-a-user-at-beside-a-node-get.cp	run	engine	pass
+core-05/place-under-a-user-at-beside-a-node-get.cp	run	interp	pass
+core-05/place-under-a-user-at-beside-another-get.cp	check	next	pass
+core-05/place-under-a-user-at-beside-another-get.cp	run	canonical	pass
+core-05/place-under-a-user-at-beside-another-get.cp	run	cpp	pass
+core-05/place-under-a-user-at-beside-another-get.cp	run	engine	pass
+core-05/place-under-a-user-at-beside-another-get.cp	run	interp	pass
 core-05/plain-element-copies.cp	check	next	pass	
 core-05/plain-element-copies.cp	run	canonical	pass	
 core-05/plain-element-copies.cp	run	cpp	pass	
@@ -5418,7 +5438,11 @@ core-05/plain-mut-and-var-parameters.cp	run	engine	pass
 core-05/plain-mut-and-var-parameters.cp	run	interp	pass	
 core-05/plain-param-assigned-whole-is-rejected.cp	check	next	pass	E0401: `xs` is a parameter and cannot be assigned; declare it `mut xs` or `var xs`
 core-05/plain-param-lent-mut-is-rejected.cp	check	next	pass	E0403: `xs` is a parameter, so it cannot be lent `mut`; declare it `mut xs` or `var xs`
-core-05/plain-tuple-copies.cp	check	next	wrong-reject	check: program:5:1: E0405: field `Tuple2._0` is fixed (not `var`) and cannot be assigned
+core-05/plain-tuple-copies.cp	check	next	pass
+core-05/plain-tuple-copies.cp	run	canonical	pass
+core-05/plain-tuple-copies.cp	run	cpp	pass
+core-05/plain-tuple-copies.cp	run	engine	pass
+core-05/plain-tuple-copies.cp	run	interp	pass
 core-05/pop-while-place-lent.cp	check	next	pass	E0602: `rows` is lent to the cell this is inside; it can't change while that cell is in use
 core-05/position-of-a-table-of-lists-is-not-lent.cp	check	next	pass	
 core-05/position-of-a-table-of-lists-is-not-lent.cp	run	canonical	pass	
@@ -5465,8 +5489,12 @@ core-05/read-only-call-reads-a-global-a-closure-writes.cp	run	interp	pass
 core-05/read-relend-of-a-place-binding-in-a-fn-blocks-writes.cp	check	next	pass	E0602: `p` is written here, but `r` borrows it and is used after; use `r` first or write a `.clone()`
 core-05/read-relend-of-mut-lend-blocks-writes.cp	check	next	pass	E0602: `p` is written here, but `r` borrows it and is used after; use `r` first or write a `.clone()`
 core-05/read-through-a-lend-copies-no-node.cp	check	next	pass
-core-05/read-through-a-user-get-beside-at.cp	check	next	wrong-reject	check: program:15:1: E0305: `Pool` is not indexed: it has no `Indexed` impl
-core-05/read-through-a-user-get-is-its-result.cp	check	next	wrong-error	wanted E0606 on line 8, got: check: program:8:7: E0305: `Sparse<Int>` is not indexed: it has no `Indexed` impl
+core-05/read-through-a-user-get-beside-at.cp	check	next	pass
+core-05/read-through-a-user-get-beside-at.cp	run	canonical	pass
+core-05/read-through-a-user-get-beside-at.cp	run	cpp	pass
+core-05/read-through-a-user-get-beside-at.cp	run	engine	pass
+core-05/read-through-a-user-get-beside-at.cp	run	interp	pass
+core-05/read-through-a-user-get-is-its-result.cp	check	next	pass	E0606: `s[0]` may be None: it is a `?Int`, and `print` needs the `Int` inside
 core-05/recipe-lends-row.cp	check	next	pass	
 core-05/recipe-lends-row.cp	run	canonical	pass	
 core-05/recipe-lends-row.cp	run	cpp	pass	
@@ -5830,7 +5858,11 @@ core-05/write-through-a-lends-mut-call.cp	run	cpp	pass
 core-05/write-through-a-lends-mut-call.cp	run	engine	pass
 core-05/write-through-a-lends-mut-call.cp	run	interp	pass
 core-05/write-through-a-lent-var-rejects.cp	check	next	pass	E0403: `ys` holds a lent value and owns nothing, so it can't be written through; bind a `.clone()` to own a copy
-core-05/write-through-a-user-lends-mut-index.cp	check	next	unbuilt	check: program:14:1: slice: `at` yields or lends, and is used other than in a `for` or as the target of an assignment
+core-05/write-through-a-user-lends-mut-index.cp	check	next	pass
+core-05/write-through-a-user-lends-mut-index.cp	run	canonical	pass
+core-05/write-through-a-user-lends-mut-index.cp	run	cpp	pass
+core-05/write-through-a-user-lends-mut-index.cp	run	engine	pass
+core-05/write-through-a-user-lends-mut-index.cp	run	interp	pass
 core-05/written-local-fn-type-promises-an-owned-result.cp	check	next	pass	E0603: this lambda would return a value that borrows top-level state, but the fn type written for it promises an owned result; return a `.clone()`, or write the
 core-05/written-local-lends-fn-type-may-lend.cp	check	next	pass	
 core-05/written-local-lends-fn-type-may-lend.cp	run	canonical	pass	
@@ -5951,7 +5983,11 @@ core-06/check-reads-the-output-with-read-output.cp	run	cpp	pass
 core-06/check-reads-the-output-with-read-output.cp	run	engine	pass	
 core-06/check-reads-the-output-with-read-output.cp	run	interp	pass	
 core-06/checker-is-removed.cp	check	next	pass	E0503: `@checker` was removed in CP Lang 0.3; write `@check` = help: `@check` marks the fn that judges an output
-core-06/closure-captures-a-generic-operator-param.cp	check	next	wrong-reject	check: program:6:25: E0606: `A` does not implement `FromOp`
+core-06/closure-captures-a-generic-operator-param.cp	check	next	pass
+core-06/closure-captures-a-generic-operator-param.cp	run	canonical	pass
+core-06/closure-captures-a-generic-operator-param.cp	run	cpp	pass
+core-06/closure-captures-a-generic-operator-param.cp	run	engine	pass
+core-06/closure-captures-a-generic-operator-param.cp	run	interp	pass
 core-06/closure-mutates-iterated-var.cp	check	next	pass	E0602: `xs` is lent to the loop this is in; it can't change while the loop walks it
 core-06/closure-reads-capture-at-call.cp	check	next	pass	
 core-06/closure-reads-capture-at-call.cp	run	canonical	pass	
@@ -10375,7 +10411,11 @@ core-12/closure-borrows-per-call.cp	run	canonical	pass
 core-12/closure-borrows-per-call.cp	run	cpp	pass	
 core-12/closure-borrows-per-call.cp	run	engine	pass	
 core-12/closure-borrows-per-call.cp	run	interp	pass	
-core-12/contains-from-declared-method.cp	check	next	wrong-reject	check: program:8:11: E0606: `Evens` does not implement `Contains`
+core-12/contains-from-declared-method.cp	check	next	pass
+core-12/contains-from-declared-method.cp	run	canonical	pass
+core-12/contains-from-declared-method.cp	run	cpp	pass
+core-12/contains-from-declared-method.cp	run	engine	pass
+core-12/contains-from-declared-method.cp	run	interp	pass
 core-12/contains-not-on-deque.cp	check	next	pass	E0606: `Deque<Int>` does not implement `Contains` = help: `in` is for sets, maps and ranges, where it is fast; a list or other sequence is scanned in O(n) with 
 core-12/contains-not-on-list.cp	check	next	pass	E0606: `List<Int>` does not implement `Contains` = help: `in` is for sets, maps and ranges, where it is fast; a list or other sequence is scanned in O(n) with `
 core-12/contains-not-on-user-seq.cp	check	next	pass	E0606: `Evens` does not implement `Contains` = help: `in` is for sets, maps and ranges, where it is fast; a list or other sequence is scanned in O(n) with `xs.c
@@ -10395,7 +10435,11 @@ core-12/filter-not-sized.cp	check	next	wrong-error	wanted E0606 on line 3, got: 
 core-12/from-int-needs-its-bound.cp	check	next	pass	E0606: `T.from_int` needs a bound on `T` that gives `from_int`, and `T` has none (R08.2.2) = help: write `T: FromInt`
 core-12/generator-not-bidir.cp	check	next	pass	E0606: `Gen<Int>` does not implement `Bidir`
 core-12/generator-not-keyed.cp	check	next	pass	E0606: `Gen<Int>` does not implement `Keyed`
-core-12/generic-indexed-walks-with-nth.cp	check	next	wrong-reject	check: program:5:7: E0806: nothing here says what `T` is in this call of `second`
+core-12/generic-indexed-walks-with-nth.cp	check	next	pass
+core-12/generic-indexed-walks-with-nth.cp	run	canonical	pass
+core-12/generic-indexed-walks-with-nth.cp	run	cpp	pass
+core-12/generic-indexed-walks-with-nth.cp	run	engine	pass
+core-12/generic-indexed-walks-with-nth.cp	run	interp	pass
 core-12/impl-head-bound-names-the-element.cp	check	next	pass	
 core-12/impl-head-bound-names-the-element.cp	run	canonical	pass	
 core-12/impl-head-bound-names-the-element.cp	run	cpp	pass	
@@ -10643,10 +10687,26 @@ core-13/position-value.cp	run	canonical	pass
 core-13/position-value.cp	run	cpp	pass	
 core-13/position-value.cp	run	engine	pass	
 core-13/position-value.cp	run	interp	pass	
-core-13/recursive-fn-cold-branch-binds-a-sorted-key.cp	check	next	wrong-reject	own: program:13:16: E0603: `best` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`
-core-13/recursive-fn-cold-branch-binds-its-sort-key.cp	check	next	wrong-reject	check: program:9:19: E0704: `(u:, v:, ..)` needs a record, but this is `(V, V)`
-core-13/recursive-fn-cold-branch-own-frame.cp	check	next	wrong-reject	check: program:14:9: E0302: expected `List<Int>`, found `Mapped<List<Int>, Int, Int>`
-core-13/recursive-fn-cold-tail-sorts-by-key.cp	check	next	wrong-reject	own: program:9:16: E0603: `best` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`
+core-13/recursive-fn-cold-branch-binds-a-sorted-key.cp	check	next	pass
+core-13/recursive-fn-cold-branch-binds-a-sorted-key.cp	run	canonical	pass
+core-13/recursive-fn-cold-branch-binds-a-sorted-key.cp	run	cpp	pass
+core-13/recursive-fn-cold-branch-binds-a-sorted-key.cp	run	engine	pass
+core-13/recursive-fn-cold-branch-binds-a-sorted-key.cp	run	interp	pass
+core-13/recursive-fn-cold-branch-binds-its-sort-key.cp	check	next	pass
+core-13/recursive-fn-cold-branch-binds-its-sort-key.cp	run	canonical	pass
+core-13/recursive-fn-cold-branch-binds-its-sort-key.cp	run	cpp	pass
+core-13/recursive-fn-cold-branch-binds-its-sort-key.cp	run	engine	pass
+core-13/recursive-fn-cold-branch-binds-its-sort-key.cp	run	interp	pass
+core-13/recursive-fn-cold-branch-own-frame.cp	check	next	pass
+core-13/recursive-fn-cold-branch-own-frame.cp	run	canonical	pass
+core-13/recursive-fn-cold-branch-own-frame.cp	run	cpp	pass
+core-13/recursive-fn-cold-branch-own-frame.cp	run	engine	pass
+core-13/recursive-fn-cold-branch-own-frame.cp	run	interp	pass
+core-13/recursive-fn-cold-tail-sorts-by-key.cp	check	next	pass
+core-13/recursive-fn-cold-tail-sorts-by-key.cp	run	canonical	pass
+core-13/recursive-fn-cold-tail-sorts-by-key.cp	run	cpp	pass
+core-13/recursive-fn-cold-tail-sorts-by-key.cp	run	engine	pass
+core-13/recursive-fn-cold-tail-sorts-by-key.cp	run	interp	pass
 core-13/recursive-generator-break.cp	check	next	pass	
 core-13/recursive-generator-break.cp	run	canonical	pass	
 core-13/recursive-generator-break.cp	run	cpp	pass	

@@ -781,6 +781,7 @@ core-04/tuple-holding-record-fits-named-product.cp	33	2	33
 core-04/tuple-of-domains-indexes-pair-table.cp	45	2	45
 core-04/tuple-with-subset-is-a-domain.cp	89	3	89
 core-04/type-param-enum-has-domain-members.cp	77	7	77
+core-04/unnamed-value-sizes-its-own-domain.cp	37	2	37
 core-04/value-domain-has-domain-members.cp	42	3	42
 core-04/with-domain.cp	47	2	47
 core-04/wrap-negative-is-euclidean.cp	36	3	36
@@ -836,6 +837,7 @@ core-05/cache-write-through-read-self.cp	39	2	39
 core-05/call-effect-through-fn.cp	53	2	53
 core-05/call-mut-element-and-read-proven-apart.cp	60	2	60
 core-05/call-through-a-lends-mut-call.cp	82	5	82
+core-05/call-through-a-user-lends-mut-index.cp	53	5	53
 core-05/cell-binding-frees-its-map-after-last-use.cp	62	3	62
 core-05/cell-write-reads-its-key.cp	38	2	38
 core-05/clone-borrowed-record-owns-storage.cp	58	2	58
@@ -928,6 +930,7 @@ core-05/fn-var-binding-a-global-lends.cp	53	2	53
 core-05/generator-holds-lent-arg.cp	39	2	39
 core-05/generator-lend-ends-at-last-use.cp	42	2	42
 core-05/generator-value-lends-its-argument.cp	34	2	34
+core-05/generic-method-return-hint.cp	49	2	49
 core-05/generic-result-at-plain-type-lends-nothing.cp	36	2	36
 core-05/generic-wrapper-of-a-plain-value-lends-nothing.cp	43	2	43
 core-05/global-copied-by-a-fn-a-closure-calls-twice.cp	39	2	39
@@ -1022,9 +1025,12 @@ core-05/overlapping-mut-slices-conflict.cp	58	2	58
 core-05/own-swap-is-not-the-mutator.cp	32	2	32
 core-05/param-copied-whole-into-a-var-moves-in.cp	74	2	74
 core-05/param-field-let-then-same-field-read.cp	43	2	43
+core-05/place-under-a-user-at-beside-a-node-get.cp	55	6	55
+core-05/place-under-a-user-at-beside-another-get.cp	55	5	55
 core-05/plain-element-copies.cp	38	2	38
 core-05/plain-loop-item-borrows-nothing.cp	34	2	34
 core-05/plain-mut-and-var-parameters.cp	44	3	44
+core-05/plain-tuple-copies.cp	32	2	32
 core-05/position-of-a-table-of-lists-is-not-lent.cp	55	3	55
 core-05/print-matrix-rows.cp	62	2	62
 core-05/projected-list-reads.cp	60	2	60
@@ -1033,6 +1039,7 @@ core-05/push-after-row-lend-ends.cp	43	3	43
 core-05/rb1-q02-view-dies-before-write.cp	46	1	46
 core-05/read-only-call-reads-a-global-a-closure-writes.cp	126	3	126
 core-05/read-relend-of-mut-lend-blocks-writes.cp	37	3	37
+core-05/read-through-a-user-get-beside-at.cp	60	5	60
 core-05/recipe-lends-row.cp	56	2	56
 core-05/recipe-takes-temporary.cp	84	3	84
 core-05/repeated-builder.cp	64	3	64
@@ -1100,6 +1107,7 @@ core-05/walk-body-cannot-touch-mut-source.cp	41	2	41
 core-05/walk-body-reads-source.cp	37	2	37
 core-05/write-only-cells.cp	67	5	67
 core-05/write-through-a-lends-mut-call.cp	63	5	63
+core-05/write-through-a-user-lends-mut-index.cp	46	3	46
 core-05/written-local-fn-type-promises-an-owned-result.cp	39	3	39
 core-05/written-local-lends-fn-type-may-lend.cp	41	3	41
 core-06/a-coerce-applies-at-a-missing-operator.cp	30	1	30
@@ -1120,6 +1128,7 @@ core-06/alt-and-check-fns-leave-the-program-unchanged.cp	53	1	53
 core-06/captured-fn-param-holds-each-callers-closure.cp	37	2	37
 core-06/captured-moved-after-last-use.cp	37	2	37
 core-06/check-reads-the-output-with-read-output.cp	64	2	64
+core-06/closure-captures-a-generic-operator-param.cp	58	3	58
 core-06/closure-reads-capture-at-call.cp	30	1	30
 core-06/closures-share-captures-across-calls-and-nesting.cp	48	3	48
 core-06/code-after-a-sometimes-leaving-statement-runs.cp	53	7	53
@@ -1935,8 +1944,10 @@ core-12/bidir-rev.cp	43	2	43
 core-12/builtin-number-from-int.cp	63	5	63
 core-12/clone-copies.cp	37	2	37
 core-12/closure-borrows-per-call.cp	35	2	35
+core-12/contains-from-declared-method.cp	32	2	32
 core-12/contains-range.cp	45	2	45
 core-12/field-trait-get.cp	31	1	31
+core-12/generic-indexed-walks-with-nth.cp	45	2	45
 core-12/impl-head-bound-names-the-element.cp	56	4	56
 core-12/index-set-calls-set.cp	58	3	58
 core-12/indexed-access.cp	38	2	38
@@ -1984,6 +1995,10 @@ core-13/narrow-storage-wide-locals.cp	29	1	29
 core-13/niche-optional.cp	41	3	41
 core-13/output-flushed-at-exit.cp	29	1	29
 core-13/position-value.cp	35	2	35
+core-13/recursive-fn-cold-branch-binds-a-sorted-key.cp	135	5	135
+core-13/recursive-fn-cold-branch-binds-its-sort-key.cp	175	9	175
+core-13/recursive-fn-cold-branch-own-frame.cp	51	2	51
+core-13/recursive-fn-cold-tail-sorts-by-key.cp	98	4	98
 core-13/recursive-generator-break.cp	30	1	30
 core-13/struct-declaration-order.cp	39	4	39
 core-13/struct-fn-field-holds-its-one-closure.cp	64	2	64

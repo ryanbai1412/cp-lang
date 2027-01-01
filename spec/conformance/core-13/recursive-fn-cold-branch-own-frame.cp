@@ -11,7 +11,7 @@ fn ends(n: Int) -> List<Int>:
         res
     else:
         let w = n + 1
-        res.map(e => e * w)
+        res.map(e => e * w).collect()
 fn sum_to(n: Int) -> Int:
     if n == 0: return 0
     var s = 0

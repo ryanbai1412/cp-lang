@@ -6,6 +6,7 @@ fn go(n: Int) -> F64:
     if n == 0: return 0.0
     var xs: List<F64> = []
     for i in 0..n: xs.push(F64(i) + go(n - 1))
-    let best = xs.sorted(by: x => desc(x)).take(2)
+    let ordered = xs.sorted(by: x => desc(x))
+    let best = ordered.take(2)
     best.sum()
 print("{go(4):.1}")

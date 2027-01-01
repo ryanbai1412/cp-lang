@@ -6,7 +6,7 @@
 // itself, so the judge C++ of its own frame builds.
 let n: 1..=5 = read()
 domain V = 1..=n
-let tree = Rooted(Graph.undirected([(V(i), V(i + 1)) for i in 1..n]), V.first!)
+let tree = Rooted(Graph.undirected([(u: V(i), v: V(i + 1)) for i in 1..n]), V.first!)
 fn plan(u: V) -> [V]Int:
     let kid_plans = [(c, plan(c)) for c in tree.children(u)]
     let alone: [V]Int = [V] v =>
@@ -15,6 +15,6 @@ fn plan(u: V) -> [V]Int:
         best
     var out: [V]Int = 0
     for a in V.sort(by: a => alone[a]):
-        out[a] = alone[a] + u.label
+        out[a] = alone[a] + Int(u)
     return out
 print(plan(V.first!)[V.first!])

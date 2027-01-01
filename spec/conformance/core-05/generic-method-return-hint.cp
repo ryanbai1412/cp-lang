@@ -3,7 +3,7 @@
 
 struct Box:
     raw: Str
-    fn parse_as<T>(self) -> ?T:
+    fn parse_as<T: Read>(self) -> ?T:
         raw.parse<T>()
 
 let b = Box(raw: "ok")

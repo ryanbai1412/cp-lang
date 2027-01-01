@@ -10,7 +10,8 @@ fn wins(n: Int) -> F64:
     if let known = memo.get(n): return known
     var chances: List<F64> = []
     for k in 0..n: chances.push(1.0 - wins(k))
-    let best = chances.sorted(by: x => desc(x)).take(2)
+    let ordered = chances.sorted(by: x => desc(x))
+    let best = ordered.take(2)
     let chance = if best.is_empty: 0.0 else: best.sum() / F64(best.len)
     memo[n] = chance
     chance
