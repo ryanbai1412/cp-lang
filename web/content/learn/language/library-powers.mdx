@@ -10,15 +10,15 @@ own library can use it the same way. The normative list is
 
 ## Operators on your types
 
-`fn (a: T) + (b: T) -> R` defines an operator the way it reads. It is the `Add` trait's impl, so
-generic code bounded by `T: Add` accepts your type, and `+=` comes with it:
+Implement `Add` to define `+` on your type. The compiler also uses it for `+=` and for generic functions bounded by `T: Add`. Here the two coordinates add independently.
 
 ```cp run
 struct V2:
     x: Int
     y: Int
 
-fn (a: V2) + (b: V2) -> V2 = V2(x: a.x + b.x, y: a.y + b.y)
+impl Add for V2:
+    fn add(a, b) = V2(x: a.x + b.x, y: a.y + b.y)
 
 var s = V2(x: 1, y: 2)
 s += V2(x: 3, y: 4)

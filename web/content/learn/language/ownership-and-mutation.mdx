@@ -98,20 +98,17 @@ reallocates the vector the loop is walking. Here the loop item is lent from `v`,
 
 ## Lent values can't outlive their sources (R8)
 
-A lent value may be stored in a `let`, a field or a container only when that storage dies no
-later than its sources. It can't be returned (unless the function says `lends`), stored
-through a parameter, or kept in a top-level `var`. The common case is keeping a loop item:
+A function that borrows a list of rows can inspect each row. Returning one as an owned list would give the caller two owners of the same storage. Try the following implementation to see `E0603`.
 
 ```cp run rejects=E0603
-let rows: List<List<Int>> = [[1, 2], [3], [4, 5, 6]]
-var best: List<Int> = []
-for r in rows:
-    if r.len > best.len: best = r
-print(best)
+fn first(rows: List<List<Int>>) -> List<Int>:
+    rows[0]
+
+let rows = [[1, 2], [3]]
+print(first(rows))
 ```
 
-`r` is lent from `rows` for one iteration; `best` lives past it. The fix the error suggests,
-`best = r.clone()`, makes the copy you were going to need anyway, and makes it visible.
+Change the last expression in `first` to `rows[0].clone()` to return an independent copy. If you only need the length, return `rows[0].len` as an `Int` and skip the copy.
 
 ## Overlapping `mut` places must be proven apart (R9)
 

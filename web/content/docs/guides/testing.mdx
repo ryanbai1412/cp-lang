@@ -26,7 +26,6 @@ There are ten paths to the bottom right. The table has one slot for each of the 
 - `@memo(array)` allocates one flat table over the parameters' domains, with no hashing. Give a parameter whose size is read at run time a `domain` (`domain S = 0..n`), as the [memoized DP recipe](/docs/guides/recipes#memoized-dp-write-the-recurrence-memo-caches-it) does.
 - `@memo(map)` keeps a hash table, for sparse or unbounded states.
 - A `@memo fn` declared inside a function, inside a loop, or below `@!multitest` resets its cache automatically on every call, iteration, or test case — eliminating stale-table Wrong Answers.
-- `@memo` can also wrap `ask(...)` or an extern `@grader fn` so repeated queries with the same arguments cost only one judge query.
 - If you want manual hash storage instead, declare `var dp = HashMap<Key, Val>()`.
 
 ## `debug` vs `print`

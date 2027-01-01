@@ -1,13 +1,13 @@
 ---
 title: "Ownership, lends & borrowing"
-description: "Value semantics, mut parameters, lends projections, and @law disjoint without lifetimes."
+description: "Value semantics, mut parameters, lends projections, and updates to distinct elements."
 ---
 
 Variables own their values. Function parameters borrow them for the call. A projection lets a caller work on part of a value—a row, a slice, or an element—without allocating a copy or keeping a reference for later.
 
 This guide teaches the model; the normative rules, every case included, are in the [ownership reference](/docs/ref/core/05-ownership). Where the two differ, the reference wins.
 
-> **Implementation status.** Struct projections with `lends` / `lends mut` and explicit `mut` parameters run directly in `cpl` and the browser WebAssembly playground. Custom `@law disjoint` proofs and generic library projections are part of the specification and are rolling out incrementally across the compiler.
+Use `mut` on an argument to update one element in place, even when the element sits inside a large table.
 
 ## Own it, borrow it, or copy it
 
@@ -41,14 +41,14 @@ While a place is borrowed mutably, other code cannot read or write the same plac
 
 ## A projection lends a place
 
-An ordinary function uses `->` to return an owned value. A projection returns `-> lends T` to give temporary access to a place in its receiver, and the tail expression of its body names that place (`mut place` for a mutable one). `lends` is one of only four library-author keywords; contestants use projections, they rarely write them.
+A projection gives the caller access to a place in its receiver. To update one counter, declare the return type as `lends mut Int` and use `lend mut` on the element. The caller can write `+=` directly on the call.
 
 ```cp
 domain V = 1..=3
 struct Counter:
     data: [V]Int
     fn at(mut self, i: V) -> lends mut Int:
-        mut self.data[i]
+        lend mut self.data[i]
 
 var counter = Counter([V] v => 0)
 counter.at(V(1)) += 7
@@ -68,7 +68,7 @@ let lent = owner.get()
 print(lent)
 ```
 
-The local `lent` is temporary access to `owner`, not an independent owner. A mutating projection use such as `counter.at(i) += 1` holds its mutable lend for that statement. Generic grid-row lends and in-place slice sorting remain specification work; they are not available in the current execution backend.
+An `Int` is plain, so the caller can keep its value. The update `counter.at(i) += 1` above borrows the counter mutably for the statement.
 
 ## Why there are no lifetime annotations
 
@@ -94,24 +94,16 @@ let saved = part.to_list()  // an owned List: may escape
 
 ## Prove two accesses do not overlap
 
-The array's element projection declares this law:
+You can keep reading the first row while you change the second. The two constant indices tell the compiler that the rows are separate.
 
 ```cp
-domain V = 1..=3
-struct Counter:
-    data: [V]Int
-    fn at(mut self, i: V) -> lends mut Int:
-        @law disjoint(i, j) = i != j
-        mut self.data[i]
-
-var counter = Counter([V] v => 0)
-counter.at(V(3)) += 1
-print(counter.data)
+var rows = [[1, 2], [3]]
+let row = rows[0]
+rows[1].push(9)
+print(row, rows[1])
 ```
 
-A trivial single-index forwarding projection like this one gets the `i != j` law automatically; it is written out here to show the contract. The law says when two lends through that same projection are separate. It does not assert that every call is safe. The checker must prove the condition at the call site.
-
-List and array indexing carry the same law, so two distinct constant indices are already proven apart: after `let r = rows[0]`, `rows[1].push(9)` compiles while `r` is live, but `rows[i].push(9)` for an unknown `i` is E0602 until `i != 0` is known.
+For computed indices, use a guard. Here the call reads one element while updating another.
 
 ```cp
 domain V = 1..=3
@@ -122,6 +114,7 @@ fn merge_into(mut dst: Int, src: Int):
 
 if i != j:
     merge_into(mut counts[i], counts[j])
+print(counts)
 ```
 
 Without the guard or another proof of `i != j`, the two elements might alias, so a mutable access and a read cannot coexist. An explicit `assert i != j` is another way to establish the condition. Index arguments are evaluated before lending begins, so the proof is about fixed argument values, not indices that might change halfway through the call.
@@ -144,7 +137,7 @@ solve(mut left, mut right)
 print(left, right)
 ```
 
-The law applies to two calls of the **same projection** on the **same receiver**. Different operations do not automatically become disjoint: a row and a column may cross even when their arguments look different.
+Two different operations can still touch the same cell. For example, a row and a column intersect.
 
 ## Keep the owner obvious
 

@@ -1,33 +1,33 @@
 ---
 title: "Index spaces, domains & slices"
-description: "Typed positions, .l/.r boundaries, grids, slices, arenas, and coordinate compression."
+description: "Typed positions, .l/.r boundaries, grids, slices, subset masks, and coordinate compression."
 ---
 
-Most off-by-one bugs come from storing two kinds of numbers in the same `int`: an element position, a gap between elements, a count, or a vertex from a different graph. CP Lang separates them with two complementary tools: **structural range arrays** `[0..n]T` / `[0..=k]T` for quick integer-indexed tables, and **nominal domains** `domain V = 1..=n` when you want compile-time separation between index spaces.
+Use `[n]Int` for a table indexed from zero and `[1..=n]Int` when the problem numbers entries from one. Give the positions a name with `domain V = 1..=n` when the compiler should catch a vertex used as an edge index.
 
 ## Structural range arrays (`[0..n]T`, `[n]T`, `[0..=k]T`)
 
 A counted array `[n]T` is `[0..n]T`, `n` values indexed from 0: `let a: [n]Int = read()` reads `n` numbers, the way `vector<int> a(n)` holds them in C++.
 
-When an array is just a scratch table indexed by plain integers—like a frequency count or digit bucket—you do not need to name a domain:
+For a frequency table with values from `0` through `k`, include both ends of the range. The example counts three occurrences of `2`.
 
-```cp
+```cp status=runs input="6 3\n2 3 0 1 2 2\n"
 let n: 0..=100 = read()
 let k: 0..=100 = read()
 let a: [0..n]0..=k = read()
 var cnt: [0..=k]Int = 0
 for i in 0..n:
     cnt[a[i]] += 1
-cnt = [0..=k].filled(0)  // reset the whole array
+print(cnt)
 ```
 
-Structural range arrays unify across functions whenever their written bounds match (`[0..n]Int` matches `[0..n]Int`). Index an array using the **same bounds** it was declared with (`for i in 1..=n:` for `[1..=n]T`, `for i in 0..n:` for `[0..n]T`; indexing `[1..=n]T` at `0` traps at runtime). `for i in 0..n` binds `i: Int`, so `i + 1` is `Int`. Nominal domain values (`v: V`) are **not** `Int`: you cannot multiply or pass `v` where `Int` is expected, nor index `[V]T` with an `Int` — convert explicitly with `v.ord` (to `Int`) or `V(k)` (from `Int`), or use a structural range array `[0..n]T` / `[1..=n]T` when you need integer arithmetic on indices. Generic stdlib structures (`Dsu<V>`, `DsuOf<V, ...>`, `Fenwick<V>`, `SegTree<V, ...>`, `Graph<V>`) require a **named `domain V = ...`**, never an inline range like `Dsu<1..=n>`. Neighbor properties `v.next` / `v.prev` and domain arithmetic `v + 1` / `v - 1` / `V.last - 1` return `?V` (they may step outside the domain — unwrap with `if let nxt = v.next:` or `??` before indexing or forming a range). Multi-dimensional `[R, C]T` arrays take comma-separated indices (`g[r, c]`) and accept a scalar fill (`var g: [R, C]T = 0`), whereas nested `[R][C]T` is an array of arrays and `[R]List<T>` is indexed as `adj[r][k]`. Unnamed grid cell tuples `(r, c): (Row, Col)` (not named records `(r: Row, c: Col)`) have built-in `.adj4` and `.adj8` neighbor properties without importing anything. Use `a.fill(x)` (or `seen.fill(none)` on `[D]?T`) to clear an array between test cases.
+Use the same bounds when you iterate. For `[1..=n]Int`, write `for i in 1..=n:`. Indexing it at zero traps. The loop variable is an `Int`, so you can use it in arithmetic.
 
-## Nominal domains and `Index`
+## Nominal domains and ordinals
 
-Declare a nominal domain with `domain Name = lo..=hi` (or counted shorthand `domain Name = n`, which means `0..n`) whenever you want zero-check indexing and compile-time protection against mixing different index spaces:
+Declare a domain from a range or a count. The shorthand `domain Bucket = 10` gives the same positions as `0..10`.
 
-```cp
+```cp status=runs input="3 5\n"
 let n: 1..=2e5 = read()
 let m: 1..=2e5 = read()
 domain Row = 1..=n
@@ -38,27 +38,31 @@ print(Row.count, Bucket.count)
 
 `Row` and `Col` are distinct types even when `n == m`. An array `[Row, Col]Int` accepts `(r, c)` in that order only; swapping `r` and `c` is a type error before the program runs.
 
-```cp
+```cp status=runs input="4\n3 1 4 1\n"
 let n: 1..=2e5 = read()
 domain V = 1..=n
 let a: [V]Int = read()
 print(a.sum())
 ```
 
-A domain implements the `Index` and `Seq` traits:
+For `domain V = 5..8`, the first position is numbered `5` and its ordinal is `0`. Choose the conversion that matches what you have.
 
-- `V.count` (and `V.K`) is the number of elements; `V.first` and `V.last` are the endpoints as `?V` (`None` for an empty domain; unwrap with `!`).
-- `v.ord` converts to `0..V.count` and `V.try_at(i) -> ?V` converts back safely.
-- `v + k -> ?V` and `v - k -> ?V` step by an integer offset and return `None` past the ends; `b - a -> Int` is the signed distance; `v.cyc(k) -> V` wraps cyclically.
-- Step along a named domain in either direction with `for v in V by k:` and `for v in V.rev by k:`.
+| Starting point | Expression | Result |
+| --- | --- | --- |
+| Input label | `V(5)` | The first position. An invalid label traps. |
+| Possibly invalid label | `V.at(8)` | `None` |
+| Zero-based offset | `V.nth(0)` | The first position. Use `V.try_nth(i)` for a checked optional. |
+| Position `v = V(5)` | `Int(v)` | `5` |
+| Same position | `v.ord` | `0` |
 
-Array endpoints are **values**, not domain indices: `a.first` and `a.last` return `?T`, while `V.first` and `V.last` are optional indices. Like lists, empty arrays return `None`; unwrap with `a.first!` or `a.last!` only when nonempty. An unwrapped endpoint is also a mutable place, so `a.last! += 1` works on a mutable array or list:
+Use `v.next` and `v.prev` to get optional neighbors. For a larger step use `v.next(k)` or `v.prev(k)`. Arithmetic such as `v + 1` produces an integer.
+
+`V.first` and `V.last` give optional positions. `a.first` and `a.last` give optional values. Unwrap with `!` when the domain is nonempty, or give a fallback with `??`.
 
 ```cp
 domain V = 5..8
 let a: [V]Int = [V] v => 10 + v.ord
-let endpoints: (?Int, ?Int) = (a.first, a.last)
-print(V.first, V.last, endpoints.0!, endpoints.1!)  // 5 7 10 12
+print(V.first!, V.last!, a.first!, a.last!)  // 5 7 10 12
 domain Empty = 0..0
 let empty: [Empty]Int = 0
 print(empty.first ?? -1, empty.last ?? -1)  // -1 -1
@@ -66,9 +70,9 @@ print(empty.first ?? -1, empty.last ?? -1)  // -1 -1
 
 ## Boundaries: `.l` and `.r`
 
-Prefix sums, difference arrays, and knapsack tables live on the `n + 1` gaps around `n` elements. Every ordered domain `V` has a companion boundary space `V.cuts` with `V.K + 1` positions.
+Prefix sums, difference arrays, and knapsack tables live on the `n + 1` gaps around `n` elements. Every ordered domain `V` has a companion boundary space `V.cuts` with `V.count + 1` positions.
 
-```cp
+```cp status=runs input="4\n3 1 4 1\n"
 let n: 1..=100 = read()
 domain V = 1..=n
 let a: [V]Int = read()
@@ -83,11 +87,11 @@ Every element `v: V` sits between two boundaries:
 
 - `v.l` is the gap immediately to the left of `v`; `v.r` is the gap immediately to the right of `v`.
 - `v.l(k)` and `v.r(k)` jump to the `k`-element window boundaries counting `v` (`v.l == v.l(1)`, `v.r == v.r(1)`).
-- `b.left -> ?V` and `b.right -> ?V` move from a boundary back to the adjacent element.
+- `b.l -> ?V` and `b.r -> ?V` move from a boundary back to the adjacent element.
 
 The same `.l`/`.r` notation works directly in multi-dimensional DP tables such as 0/1 knapsack (`[I.cuts, 0..=cap]Int`):
 
-```cp
+```cp status=runs input="3 5\n2 3\n3 5\n4 7\n"
 let n: 1..=50 = read()
 let cap: 1..=1000 = read()
 domain I = 1..=n
@@ -104,15 +108,18 @@ print(best[I.last!.r, cap])
 
 ## Ranges, open ends, and slices
 
-One `Range<I>` type covers half-open `l..r`, inclusive `l..=r`, and open-ended `..i`, `..=i`, `i..`, `i.r..`, and `l.r..r.l` (strictly between `l` and `r`). Every range provides `.first -> ?I`, `.last -> ?I`, `.mid -> ?I`, `.len`, `.is_empty`, `.rev`, `.step(k)`, and `(lo..=hi).clamp(D)`; `Range<Int>.sum()` and `(a..b).step(k).sum()` are O(1) closed forms.
+Use `l..r` to exclude the right end, `l..=r` to include it, and `..` to take an entire axis. Slices keep the original keys. In the example, the last three cells of the one-based array sum to `90`. The maximum in column 3 is in row `2`.
 
-Range data structures accept range arguments such as `st.fold(..h[i])` and `pre.fold(..i)`. Array slices use the array's own index base (`a[2..=4]` on a `[1..=4]Int` is its last three cells), and grid slices `g[r, ..]` / `g[.., c]` act as 1-D `[D]T` arrays that can be passed directly to generic functions such as `sum` and `argmax`. In-place slice mutation remains specification work; use the explicit copy-and-writeback example when sorting a window.
+The column variable has type `1..=3`, matching the grid’s second axis.
 
 ```cp
+use std.seq.argmax
+
 let one: [1..=4]Int = [10, 20, 30, 40]
 print(one[2..=4].sum())  // 90 (1-based slice)
-let g: [1..=2, 1..=3]Int = [[1, 5, 2], [4, 3, 6]]
-print(argmax(g[.., 3])!)  // 2 (row index along the 1..=2 axis)
+let g: [1..=2, 1..=3]Int = [1..=2, 1..=3] (r, c) => 10 * r + c
+let col: 1..=3 = 3
+print(argmax(g[.., col])!)  // 2 (row index along the 1..=2 axis)
 ```
 
 An open-ended `Int` range `l..` also works in a loop. Unlike an open-ended slice, it has no container to supply its endpoint: stop explicitly rather than trying to collect an unbounded iteration.
@@ -126,9 +133,11 @@ for i in l..:
 
 ## Grids and `Cell = (Row, Col)`
 
-A 2D array `[Row, Col]T` uses row and column domains. The example below names their pair `Cell`, iterates the two domains separately, and indexes `g[r, c]`. Product-domain iteration and fully generic cell-indexed structures are still being completed.
+Use `[Row, Col]T` for a rectangular grid. You can index it with `g[r, c]` or a pair `g[p]`. An alias for the pair lets you walk every cell in row-major order.
 
-```cp
+This example counts edges between open cells. Both ends see each other, so counting only when `p.ord < q.ord` counts each edge once.
+
+```cp status=runs input="2 3\n.#.\n...\n"
 use std.grid.{adj4}
 
 let h: 1..=50 = read()
@@ -137,17 +146,14 @@ domain Row = 1..=h
 domain Col = 1..=w
 type Cell = (Row, Col)
 let g: [Row, Col]Char = read()
-fn visit(p: Cell): print(p)
-
-for r in Row:
-    for c in Col:
-        let p: Cell = (r, c)
-        for q in p.adj4:
-            if g[q.0, q.1] != '#':
-                visit(q)
+var open_edges = 0
+for p in Cell if g[p] != '#':
+    for q in p.adj4 if g[q] != '#':
+        if p.ord < q.ord: open_edges += 1
+print(open_edges)
 ```
 
-The imported `p.adj4` yields in-bounds orthogonal neighbors. `std.grid` also declares `adj8`, `step`, `ray`, and `Dir4`. Generic row/column lends and transformed grid views remain specification work rather than runnable APIs.
+Import `adj4` from `std.grid` for in-bounds orthogonal neighbors. Use `adj8` to include diagonals.
 
 ## Coordinate compression with `compress(all)`
 
@@ -162,20 +168,18 @@ var ans = 0
 
 for x in queries:
     let id = comp.index_of(x)  // exact lookup -> C
-    let original = comp[id]    // original value at id
+    assert comp[id] == x
     bit.add(id, 1)
     if let ge = comp.first_ge(x):  // lower bound -> ?C
         ans += bit.prefix(ge.l)
 print(ans)
 ```
 
-You never accidentally pass an uncompressed value into `bit` or mix a compressed index with raw coordinates.
+The query for `30` sees one earlier value below it, so the program prints `1`. The tree takes a compressed position `id` for updates and a cut `ge.l` for prefix queries.
 
-## Fresh runtime domains and existential returns
+## Returning a domain with its array
 
-A domain can be declared from any runtime expression that yields a count, a range, a sequence, or another domain — including `domain V = read(1..=n)` and `domain C = compress(xs)`. Each declaration site owns one runtime slot (saved and restored automatically across recursive calls), and runtime-sized arrays live on the heap rather than the stack.
-
-A fresh domain cannot escape the block or function that declares it (`E0313`) unless the function exposes it explicitly in an existential return type:
+A function can choose a domain size at runtime and return the domain together with an array indexed by it. Write the dependency in the result type. The caller gives the domain its own name when unpacking the result.
 
 ```cp
 fn make_seq(k: Int) -> (domain P, [P]Int):
@@ -186,15 +190,15 @@ let (domain Q, vals) = make_seq(4)
 print(Q.count, vals.sum())
 ```
 
-Standard-library functions that introduce a new index space (`components`, `scc`, `two_edge_components`) use the same pattern: `let (domain C, comp) = scc(adj)`. Record types read by `read()` may also bound fields by earlier runtime values, e.g. `let edges: [0..m](u: V, v: V, w: 0..=m) = read()`.
+## Symmetric tables with `Pair<V>`
 
-## Symmetric tables and domain iteration helpers
+Use `[Pair<V>]T` to store one cell per unordered pair of distinct vertices. The table has `n * (n - 1) / 2` cells. Swapping the vertices reaches the same cell. Equal vertices trap because the table has no diagonal.
 
-For undirected adjacency matrices and other symmetric relations over a domain `V`, `[Pair<V>]T` stores the unordered pairs of distinct positions in a packed triangular array of `n * (n - 1) / 2` cells where `adj[u, v]` and `adj[v, u]` refer to the same entry. `domain E = Pair<V>` names that domain, so `for p in E` walks the pairs:
+Write `type E = Pair<V>` to keep the two-vertex indexing operation. With four vertices and one edge, five pairs are missing.
 
 ```cp
 domain V = 1..=4
-domain E = Pair<V>
+type E = Pair<V>
 var adj: [E]Bool = false
 adj[V(1), V(3)] = true
 
@@ -202,16 +206,16 @@ var missing = 0
 for p in E if not adj[p]:
     missing += 1
 var after_first = 0
-for j in V if j > V(1):
-    after_first += 1
+for j in V(1).after:
+    after_first += 1  // vertices 2, 3 and 4
 print(yes(adj[V(3), V(1)]), missing, after_first)
 ```
 
-`for (i, j) in V.pairs` and `for j in V.after(i)` / `V.before(i)` lower directly to nested integer loops with no intermediate allocation.
+For each pair `p`, use `p.lo` and `p.hi` to get its two ends.
 
-## Domain subsets, enum-indexed tables, and sequence operations
+## Enum-indexed tables and vertex sets
 
-Domains compose directly with bitsets (`Bitset<V>`, `Bitset.undirected(edges)`, `.complement()`), fieldless enums (`[Sign]T` and `[Sign] x => ...`), domain-typed sequence operations (`partition`, `sort(by:)`, `group(by:)`, `at`, `find(p)`), and paired `Item`/`Cut` ranges via `minmax`:
+A fieldless enum works as a table key. The keys follow declaration order. For larger sets, `Bitset.undirected(edges)` builds one neighbor set per vertex. Its complement includes the vertex itself when there is no self-loop.
 
 ```cp
 enum Sign = neg | zero | pos
@@ -226,26 +230,26 @@ let first_big = V.find(v => Int(v) > 2)
 print(vals[Sign.neg], rest.len, evens.len, odds.len, first_big!)
 ```
 
-Range structures (`SegTree<V.cuts, T>`, `Fenwick<V.cuts, T>`) also accept `V.cuts` directly as their index domain, so boundary updates (`seg.set(v.r, x)`, `seg.apply(..=v.l, 1)`) need no shadow `0..=n` domain. For divide-and-conquer over any `Range<I>`, `let (left, right) = r.halves()` splits `r` in O(1) with both halves non-empty whenever `r.len >= 2`.
+Here `V.partition` separates the even and odd positions, and `V.find` returns the first match as a `?V`.
 
-### Product domains
+## Product domains
 
-A Cartesian product of finite domains (including fieldless enums and `Bool`) can be named as one flat domain with `domain State = (V, K)` or named factors `domain State = (v: V, ok: Bool)`. Values pack in row-major order into a single `0..len(V) * len(K)` slot, so `[State]T` is a flat array, `for s in State:` and `for (v, k) in State:` iterate every state, and `dp[(v, k)]`, `dp[v, k]`, and `dp[State(v, k)]` all index it while rejecting swapped factor order with `E0301`:
+Use `type State = (V, K)` for a DP indexed by a vertex and a count. Each entry has one key made of two positions. You can unpack the key in a loop and index the table with either `dp[s]` or `dp[v, k]`.
 
 ```cp
 domain V = 0..3
 domain K = 1..=2
-domain State = (V, K)
+type State = (V, K)
 
 var dp: [State]Int = 0
 for (v, k) in State:
     dp[(v, k)] = v.ord * 10 + Int(k)
 
-let s = State.at((V(2), K(1)))!
-print(dp[s], dp[V(2), K(2)], s.0.ord, State.len)
+let s: State = (V(2), K(1))
+print(dp[s], dp[V(2), K(2)], s.0.ord, State.count)
 ```
 
-## Inverting bijections and partial injections
+## Inverting a permutation
 
 `a.inverse()` inverts a 1D array whose elements are an index domain, fieldless enum, or bounded integer range: on a bijection `a: [D]E` it returns `[E]D`, trapping if a value is repeated or missing:
 
@@ -256,36 +260,28 @@ let at = a.inverse()
 print(Int(at[1]), Int(at[4]))  // 3 2
 ```
 
-## Algebraic `Index` and escape hatches
+## Enum vertices in a flow graph
 
-The language's `Index` model (§2.16) covers `Bool`, finite enums (both fieldless and payload enums whose fields are index types), `?T`, integer ranges, tuples/records of index types, and `Subset<D>` for bitmask DP. Payload enums such as `enum Node: Src / Snk / Cell(Row, Col)` and tuples/records such as `(Row, Col)` work directly as array dimensions (`[Node]T`, `[(Row, Col)]T`), loop domains (`for v in Node:`), and generic index arguments (`FlowGraph<Node>`, `FlowGraph<(Row, Col)>`, `Dsu<Node>`):
+A fieldless enum can also supply the vertices of a flow graph. This three-vertex path carries at most three units because the second arc has capacity three.
 
 ```cp
-use std.flow.{FlowGraph}
+use std.flow.FlowGraph
 
-domain Row = 0..2
-domain Col = 0..3
-enum Node:
-    Src
-    Snk
-    Cell(r: Row, c: Col)
-
+enum Node = Source | Middle | Sink
 var g = FlowGraph<Node>()
-g.add(Node.Src, Node.Cell(Row(0), Col(0)), 4)
-g.add(Node.Cell(Row(0), Col(0)), Node.Snk, 3)
-print(Node.count, g.max_flow(Node.Src, Node.Snk))
+g.add(Node.Source, Node.Middle, Some(4))
+g.add(Node.Middle, Node.Sink, Some(3))
+print(Node.count, g.max_flow(Node.Source, Node.Sink))
 ```
-
-For numeric offsets, use a structural range array such as `[0..n]Int`. The specified `a.raw[i]` escape for nominal arrays is not yet supported by the execution backend. `unchecked:` is available for a loop you have already proved safe; see the [C++ guide](/docs/guides/cpp-guide#performance-controls-and-escape-hatches).
 
 ## `domain` vs `type`: subset intersection
 
-Use `domain` when equal numbers should mean different things, like row 2 and column 2.
-Use `type` when you just want a shorter name for an existing type.
+The input gives the number of bits `k`, then two integer masks. Declare `K` for the bit positions. `Subset<K>` takes the domain as its argument, and `type Mask` gives that type a shorter name.
 
-```cp status=runs input="5 6\n"
-domain K = 0..3
-type Mask = K.subsets
+```cp status=runs input="3\n5 6\n"
+let k: Int = read()
+domain K = 0..k
+type Mask = Subset<K>
 let masks: [2]Mask = read()
 let common = masks[0] & masks[1]
 print(Int(common))
@@ -293,7 +289,7 @@ print(Int(common))
 
 The masks `5` (`101`) and `6` (`110`) share one bit, so this prints `4` (`100`).
 `K.subsets` already means [`Subset<K>`](/docs/ref/std/subset#subset). The alias `Mask` keeps its operations.
-If you write `domain Mask = K.subsets` instead, each input becomes a position in a new domain.
+Writing `domain Mask = Subset<K>` creates a fresh type of positions. This is useful when two index spaces of the same size need to stay distinct.
 Positions don't support `&`, so the intersection fails with `E0309`.
 
 ## Why this design, compared with the alternatives

@@ -3,13 +3,13 @@ title: "I/O, formatting & contest modes"
 description: "How to read the input and print the answer: typed read(), print() formatting, @!multitest, interactive ask, and IOI graders."
 ---
 
-Contest programs spend a surprising share of their code reading structured input, formatting answers cleanly, and adapting to single-test, multi-test, interactive, or IOI-grader judges. CP Lang turns all of those into declarative one-liners backed by fast buffered C++17 I/O.
+Use `read()` for input, `print()` for output, and `@!multitest` when the first number tells you how many cases follow.
 
 ## Typed `read()`
 
-The target type drives `read()`. Always put the type on the binding (`let k: Int = read()`) — never pass a type name like `read(Int)` (only `read(none: -1)` is accepted as an argument). `read()` can fill a fixed-size array (`let a: [0..n]Int = read()`, `let a: [V]Int = read()`), **never** a dynamic `List<Int>` (whose length is unknown at compile time). Reading scalars, tuples, records, fixed-size arrays, grids, and strings uses one uniform call:
+Give `read()` a target type with `let k: Int = read()`, or supply the type directly with `read<Int>()`. To read a sequence, give its length or index domain. The example reads two sizes, a pair, a vertex array, weighted edges and a square grid. It prints the pair, the vertex sum, the edge count and the top left character.
 
-```cp
+```cp input="2 1\n1 2\n3 4\n1 2 5\n.#\n#.\n"
 let n: 1..=2e5 = read()  // ranged read (checked)
 let m: 0..=2e5 = read()
 let (l, r): (Int, Int) = read()
@@ -19,6 +19,7 @@ domain Col = 1..=n
 let a: [V]Int = read()
 let edges: [0..m](u: V, v: V, w: Int) = read()
 let grid: [Row, Col]Char = read()
+print(l, r, a.sum(), edges.len, grid[Row(1), Col(1)])
 ```
 
 ### Dependent bounds and domain values
@@ -29,7 +30,7 @@ Range bounds can reference earlier `let` bindings (`let k: 1..=n = read()`), and
 
 When a problem uses a sentinel integer like `-1` or `0` to mean "no parent" or "missing", decode it into `?T` directly at the boundary with `read(none: sentinel)`:
 
-```cp
+```cp input="3\n-1 1 1\n"
 let n: 1..=2e5 = read()
 domain V = 1..=n
 let parent: [V]?V = [V] _ => read(none: -1)
@@ -38,7 +39,7 @@ print(parent, none: "-1")
 
 For problems that terminate on a sentinel value, write `while true:`:
 
-```cp
+```cp input="2 3\n4 6\n0 0\n"
 while true:
     let (n, m): (Int, Int) = read()
     if (n, m) == (0, 0): break  // stops when (0, 0) is read
@@ -68,7 +69,7 @@ This prints `3` then `1`. To reorder whole rows by that count, use
 
 Read a character grid and map its alphabet to enum states with `match`. Automatic `@tags` I/O is specification-only in the current execution backend:
 
-```cp
+```cp input="2 3\n.S#\n..E\n"
 let n: 1..=50 = read()
 let m: 1..=50 = read()
 domain Row = 1..=n
@@ -137,7 +138,7 @@ Notice `fixed(num, den, k)`: when a problem asks for `p / q` to `k` decimal plac
 
 Single-test and multi-test solutions have the exact same top-level structure — there is no `fn solve()` wrapper:
 
-```cp
+```cp input="2\n5 2\n2 3\n"
 // Runs ONCE before the test loop (great for sieves, factorials, lookup tables):
 let cb = Comb<Mod<1_000_000_007>>(200_000)
 
@@ -151,35 +152,40 @@ if k > n:
 print(cb.choose(n, k))
 ```
 
-Three rules make `@!multitest` effortless:
+With a leading count, the example reads two cases and prints `10` and `0`.
 
 - `@!` is a file-level directive applying from that line downward, whereas `@` always attaches to the single declaration below it.
 - Everything below `@!multitest` runs in a fresh scope for each test case, and every `@memo` function declared below it automatically resets its cache between cases.
 - Bare top-level `return` exits the program in a single-test file or ends the current test case below `@!multitest`.
 - Use `@!multitest(until_eof)` for judges that repeat test cases until end-of-file without a leading count `t`.
 
-## Interactive problems (`@!interactive` and `ask`)
+## Interactive problems with `Wire.ask`
 
-In interactive problems, forgetting `flush` causes Idleness Limit Exceeded. Put `@!interactive` at the top of the file to flush every `print(...)` automatically, or use `ask(...)` — it prints the query, flushes stdout automatically, and parses the judge's reply into the expected type:
+For an interactive judge, `wire.ask` prints a query, flushes it and reads the reply. The example asks for two values and prints their sum in the judge’s answer format. In the Playground, supply the two replies in advance. A real judge chooses its replies as it sees your queries.
 
-```cp
+```cp input="3\n4\n"
 let wire = Wire()
-fn at_least(x: Int) -> Bool:
-    let reply: Str = wire.ask("? {x}")
-    reply == ">="
-let ans = (1..=1_000_000_000).first_true(at_least)!
-print("!", ans)
+let a: Int = wire.ask("? 1")
+let b: Int = wire.ask("? 2")
+print("!", a + b)
 ```
 
-## IOI / function-only graders (`@grader`)
+## IOI and function-only graders
 
-The current Playground generates a standalone program with `main()`. For a judge that calls your functions, test the algorithm with an ordinary driver that reads the arguments and prints the result. Use the judge’s required signatures and supplied header for the actual submission. The following `@grader` syntax is planned.
+When the judge supplies `main`, test your function locally with a short driver. Here the driver reads the length and prices, calls `best_gain` and prints its result. Buying at `2` and selling at `9` gives a gain of `7`.
 
-```cp unbuilt="stress decorators"
-@grader
-fn query(l: Int, r: Int) -> Int
+```cp input="5\n5 2 7 9 3\n"
+fn best_gain(prices: List<Int>) -> Int:
+    var best = 0
+    var low = inf
+    for price in prices:
+        low min= price
+        best max= price - low
+    best
 
-@grader
-fn solve(n: Int) -> Int:
-    query(0, n - 1)
+let n: 1..=200000 = read()
+let prices: List<Int> = [n] _ => read<Int>()
+print(best_gain(prices))
 ```
+
+Copy C++ produces a standalone program with its own `main`. For a function-only submission, use the judge’s header and required function signature. Automatic `@grader` export is planned.

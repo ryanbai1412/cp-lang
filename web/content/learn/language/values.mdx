@@ -26,13 +26,12 @@ their widths are [types, widths and proofs](/learn/language/types-widths-proofs)
 ## Structs
 
 A struct's fields are fixed after construction unless declared `var`, the same split as `let` and
-`var`. A field can be typed by its default, the constructor is generated, and methods that change
-the struct take `mut self`:
+`var`. Declare each field’s type and give it a default to let callers omit that argument. A method that changes the struct takes `mut self`.
 
 ```cp run input="3\n4 -1 9\n"
 struct Tally:
-    var top = 0
-    var sum = 0
+    var top: Int = 0
+    var sum: Int = 0
     fn add(mut self, x: Int):
         self.top max= x
         self.sum += x

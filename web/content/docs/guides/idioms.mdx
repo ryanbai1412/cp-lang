@@ -204,14 +204,14 @@ print(yes(ok, answers: ("Possible", "Impossible")))
 
 ### Maps
 
-`m[k] += 1` starts an absent key from zero. Reading an absent `m[k]` traps (`R0001`), so read with `m.get(k)`, which is optional. `??=` fills an absent entry and hands it back.
+`m[k] += 1` starts an absent key from zero. Reading an absent `m[k]` traps (`R0001`), so read with `m.get(k)`, which is optional. For a map of lists, `groups[1].push(5)` creates an empty list at the missing key before appending. Both mutable operations use the value type’s `Default` implementation.
 
 ```cp
 var cnt: Map<Int, Int> = Map()
 cnt[7] += 1
 cnt[7] += 1
-var groups: Map<Int, Set<Int>> = Map()
-(groups[1] ??= Set()).add(5)
+var groups: Map<Int, List<Int>> = Map()
+groups[1].push(5)
 print(cnt[7], cnt.get(8) ?? 0, groups[1].len)
 ```
 

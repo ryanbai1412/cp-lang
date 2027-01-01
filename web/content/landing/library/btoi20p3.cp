@@ -3,7 +3,7 @@ domain V = 1..=n
 domain Street = 1..=m
 let street = read<[Street](V, V)>()
 let odd = street.ring.minimal(
-    undoing(ParityDsu<V>(), add: (mut d, (u, v)) => d.unite(u, v)),
+    undoing(ParityDsu<V>(), add: (mut d, e: (V, V)) => d.unite(e.0, e.1)),
     ok: u => not u.state.consistent,
 )
 for (l, r) in read<[q](Street, Street)>():

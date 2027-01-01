@@ -124,9 +124,10 @@ does the caller, so a mutation is never a surprise:
 
 ```cp run input="3\n5 1 4\n"
 let n: 1..=100 = read()
-var a: [0..n]Int = read()
-fn double_all(mut xs: [0..n]Int):
-    for i in 0..n: xs[i] *= 2
+domain I = 0..n
+var a: [I]Int = read()
+fn double_all(mut xs: [I]Int):
+    for i in I: xs[i] *= 2
 double_all(mut a)
 print(a)
 ```

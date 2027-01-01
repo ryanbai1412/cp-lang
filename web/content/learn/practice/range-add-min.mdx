@@ -18,6 +18,6 @@ You are given n numbers (1 ≤ n ≤ 2·10⁵, |aᵢ| ≤ 10⁹) and q queries (
 
 - A plain segment tree updates one point at a time, so a range add would cost O(n). A lazy segment tree applies it to O(log n) nodes and pushes it down only when needed.
 - `SegTree(min, a, act: add)` is one: `min` folds, and `add` is the action applied to ranges. `t.apply(l..=r, x)` adds and `t.fold(l..=r)` reads; see [`SegTree`](/docs/ref/std/segtree).
-- Values can drift to about ±2·10¹⁴ after many adds, which still fits in an `Int`.
+- Use `[V]Int` for the array. Only the initial values are within ±10⁹. Repeated additions can bring a value to about ±2·10¹⁴.
 
 </Judge>
