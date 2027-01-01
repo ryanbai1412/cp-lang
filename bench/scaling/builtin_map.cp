@@ -19,10 +19,10 @@ for i in 0..4 * n:
     let k = i * 13 % n
     s += m.get(k) ?? 0 // timed: builtin.Map.get
     if m.contains(k): s += 1 // timed: builtin.Map.contains
-    s += (m.first_ge(k) ?? (0, 0)).0 // timed: builtin.Map.first_ge
-    s += (m.first_gt(k) ?? (0, 0)).0 // timed: builtin.Map.first_gt
-    s += (m.last_le(k) ?? (0, 0)).0 // timed: builtin.Map.last_le
-    s += (m.last_lt(k) ?? (0, 0)).0 // timed: builtin.Map.last_lt
+    if let e = m.first_ge(k): s += e.key // timed: builtin.Map.first_ge
+    if let e = m.first_gt(k): s += e.key // timed: builtin.Map.first_gt
+    if let e = m.last_le(k): s += e.key // timed: builtin.Map.last_le
+    if let e = m.last_lt(k): s += e.key // timed: builtin.Map.last_lt
     s += (m.range(k..k + 8).first ?? (0, 0)).0 // timed: builtin.Map.range
     let v = m.remove(k)! // timed: builtin.Map.remove
     m[k] = v

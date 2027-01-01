@@ -7039,7 +7039,11 @@ core-07/entry-keyed-generator-gives-walk-numbers.cp	run	canonical	pass
 core-07/entry-keyed-generator-gives-walk-numbers.cp	run	cpp	pass	
 core-07/entry-keyed-generator-gives-walk-numbers.cp	run	engine	pass	
 core-07/entry-keyed-generator-gives-walk-numbers.cp	run	interp	pass	
-core-07/entry-map-sorted-lookup-is-an-entry.cp	check	next	wrong-reject	check: program:8:7: E0203: `(Int, Int)` has no member `key`
+core-07/entry-map-sorted-lookup-is-an-entry.cp	check	next	pass
+core-07/entry-map-sorted-lookup-is-an-entry.cp	run	canonical	pass
+core-07/entry-map-sorted-lookup-is-an-entry.cp	run	cpp	pass
+core-07/entry-map-sorted-lookup-is-an-entry.cp	run	engine	pass
+core-07/entry-map-sorted-lookup-is-an-entry.cp	run	interp	pass
 core-07/entry-max-key-is-the-source-key.cp	check	next	pass	
 core-07/entry-max-key-is-the-source-key.cp	run	canonical	pass	
 core-07/entry-max-key-is-the-source-key.cp	run	cpp	pass	

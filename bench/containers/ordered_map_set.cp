@@ -12,7 +12,7 @@ var acc = 0
 for _ in 0..100000:
     rng = rng * U64(6364136223846793005) + U64(1442695040888963407)
     let q = Int((rng >> 33) % U64(10000000))
-    if let (k, v) = m.first_ge(q): acc += k + v
+    if let e = m.first_ge(q): acc += e.key + e.val
     if let k = s.first_ge(q): acc += k
 for _ in 0..100000:
     rng = rng * U64(6364136223846793005) + U64(1442695040888963407)

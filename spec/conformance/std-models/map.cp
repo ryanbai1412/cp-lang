@@ -18,11 +18,17 @@ impl Lcg:
 
 fn key(i: Int) -> Int = 3 * i - 50
 
-fn entries(a: List<?Int>) -> List<(Int, Int)>:
-    var out: List<(Int, Int)> = []
-    for i in 0..a.len:
-        if let v = a[i]: out.push((key(i), v))
-    out
+/// Match every occupied slot in order, including both ends and gaps.
+fn same_items(m: Map<Int, Int>, a: List<?Int>) -> Bool:
+    var i = 0
+    var seen = 0
+    for (k, v) in m.items:
+        while i < a.len and a[i] == None: i += 1
+        if i == a.len or k != key(i) or v != a[i]!: return false
+        i += 1
+        seen += 1
+    while i < a.len and a[i] == None: i += 1
+    i == a.len and seen == m.len
 
 /// The entry of `a` nearest slot `i` stepping by `d`, starting at `i` when `with`.
 fn near(a: List<?Int>, i: Int, d: Int, with: Bool) -> ?(Int, Int):
@@ -31,6 +37,9 @@ fn near(a: List<?Int>, i: Int, d: Int, with: Bool) -> ?(Int, Int):
         if let v = a[j]: return Some((key(j), v))
         j += d
     None
+
+fn pair(hit: ?Entry<Int, Int>) -> ?(Int, Int):
+    if let e = hit: Some((e.key, e.val)) else: None
 
 fn near_in(b: List<Bool>, i: Int, d: Int, with: Bool) -> ?Int:
     var j = if with: i else: i + d
@@ -86,12 +95,11 @@ for k in 0..n:
         let low = near_in(b, 0, 1, true)
         if s.pop_first() != low: bad = "set pop_first"
         if let x = low: b[(x + 50) / 3] = false
-    let e = entries(a)
-    if m.len != e.len or [p for p in m.items] != e: bad = "items"
+    if not same_items(m, a): bad = "items"
     if m.get(key(i)) != a[i] or m.contains(key(i)) != (a[i] != None): bad = "get"
-    if m.first != near(a, 0, 1, true) or m.last != near(a, 39, -1, true): bad = "ends"
-    if m.first_ge(key(i)) != near(a, i, 1, true) or m.first_gt(key(i)) != near(a, i, 1, false): bad = "above"
-    if m.last_le(key(i)) != near(a, i, -1, true) or m.last_lt(key(i)) != near(a, i, -1, false): bad = "below"
+    if pair(m.first) != near(a, 0, 1, true) or pair(m.last) != near(a, 39, -1, true): bad = "ends"
+    if pair(m.first_ge(key(i))) != near(a, i, 1, true) or pair(m.first_gt(key(i))) != near(a, i, 1, false): bad = "above"
+    if pair(m.last_le(key(i))) != near(a, i, -1, true) or pair(m.last_lt(key(i))) != near(a, i, -1, false): bad = "below"
     if s.contains(key(i)) != b[i] or s.len != b.count(x => x): bad = "set contains"
     if s.first_ge(key(i)) != near_in(b, i, 1, true) or s.last_lt(key(i)) != near_in(b, i, -1, false): bad = "set near"
     if bad != "":

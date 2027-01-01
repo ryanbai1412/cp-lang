@@ -1110,16 +1110,16 @@ std/list.cp: Str.write_err(self)
 std/list.cp: Str.write_out(self)
 std/list.cp: rekey<D: Domain, K: Domain, T: Clone>(self: Indexed<D, T>, keys: Range<K>) -> [K]T
 std/map.cp: Map.clear(mut self)
-std/map.cp: Map.first(self) -> lends ?(K, V)
-std/map.cp: Map.first_ge(self, k: K) -> lends ?(K, V)
-std/map.cp: Map.first_gt(self, k: K) -> lends ?(K, V)
+std/map.cp: Map.first(self) -> lends ?Entry<K, V>
+std/map.cp: Map.first_ge(self, k: K) -> lends ?Entry<K, V>
+std/map.cp: Map.first_gt(self, k: K) -> lends ?Entry<K, V>
 std/map.cp: Map.get(self, k: K) -> lends ?V
 std/map.cp: Map.is_empty(self) -> Bool
 std/map.cp: Map.items(self) -> yields lends(self) (K, V)
 std/map.cp: Map.keys(self) -> yields lends K
-std/map.cp: Map.last(self) -> lends ?(K, V)
-std/map.cp: Map.last_le(self, k: K) -> lends ?(K, V)
-std/map.cp: Map.last_lt(self, k: K) -> lends ?(K, V)
+std/map.cp: Map.last(self) -> lends ?Entry<K, V>
+std/map.cp: Map.last_le(self, k: K) -> lends ?Entry<K, V>
+std/map.cp: Map.last_lt(self, k: K) -> lends ?Entry<K, V>
 std/map.cp: Map.len(self) -> Int
 std/map.cp: Map.pop_first(mut self) -> ?(K, V) where K: Clone
 std/map.cp: Map.pop_last(mut self) -> ?(K, V) where K: Clone

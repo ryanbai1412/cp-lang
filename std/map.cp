@@ -4,7 +4,7 @@
 //! start: `Map`, `Set`, `Map.get`, `Map.first_ge`
 //! example: `var m = Map<Str, Int>(); m["a"] += 2; m["a"] == 2`
 use std.range.{Len}
-use std.seq.{IndexGet, Seq, Sized}
+use std.seq.{Entry, IndexGet, Seq, Sized}
 
 /// A missing key traps (R07.12.9).
 use std.raw.{check_key}
@@ -370,14 +370,14 @@ impl<K, V> Map<K, V>:
         t.right.reserve(cap)
         t.height.reserve(cap)
 
-    fn entry(self, i: Int) -> lends ?(K, V):
-        if i < 0: None else: Some((t.keys[i], t.vals[i]!))
+    fn entry(self, i: Int) -> lends ?Entry<K, V>:
+        if i < 0: None else: Entry(key: t.keys[i], val: t.vals[i]!)
 
     /// The entry of the least key.
-    @get pub fn first(self) -> lends ?(K, V) = self.entry(t.edge(false))
+    @get pub fn first(self) -> lends ?Entry<K, V> = self.entry(t.edge(false))
 
     /// The entry of the greatest key.
-    @get pub fn last(self) -> lends ?(K, V) = self.entry(t.edge(true))
+    @get pub fn last(self) -> lends ?Entry<K, V> = self.entry(t.edge(true))
 
     pub fn clear(mut self):
         t.clear()
@@ -409,16 +409,16 @@ impl<K: Ord, V> Map<K, V>:
         v
 
     /// The entry of the least key `>= k`.
-    pub fn first_ge(self, k: K) -> lends ?(K, V) = self.entry(t.above(k, true))
+    pub fn first_ge(self, k: K) -> lends ?Entry<K, V> = self.entry(t.above(k, true))
 
     /// The entry of the least key `> k`.
-    pub fn first_gt(self, k: K) -> lends ?(K, V) = self.entry(t.above(k, false))
+    pub fn first_gt(self, k: K) -> lends ?Entry<K, V> = self.entry(t.above(k, false))
 
     /// The entry of the greatest key `<= k`.
-    pub fn last_le(self, k: K) -> lends ?(K, V) = self.entry(t.below(k, true))
+    pub fn last_le(self, k: K) -> lends ?Entry<K, V> = self.entry(t.below(k, true))
 
     /// The entry of the greatest key `< k`.
-    pub fn last_lt(self, k: K) -> lends ?(K, V) = self.entry(t.below(k, false))
+    pub fn last_lt(self, k: K) -> lends ?Entry<K, V> = self.entry(t.below(k, false))
 
     /// Removes and returns the entry of the least key.
     pub fn pop_first(mut self) -> ?(K, V) where K: Clone:

@@ -4707,33 +4707,38 @@ fn list_insert_remove_take_and_swap_at():
 
 @test
 fn map_entry_remove_and_four_lookups():
-    // Ordered Map 4-lookups return ?(K, V)
+    // Ordered Map 4-lookups return ?Entry<K, V>
     var m = Map<Int, Str>()
     m[10] = "ten"
     m[20] = "twenty"
     m[30] = "thirty"
-    assert m.first_ge(20) == (20, "twenty") and
-        m.first_ge(21) == (30, "thirty") and
+    assert m.first_ge(20) == Entry(key: 20, val: "twenty") and
+        m.first_ge(21) == Entry(key: 30, val: "thirty") and
         m.first_ge(31) == None
-    assert m.first_gt(20) == (30, "thirty") and
-        m.first_gt(10) == (20, "twenty") and
+    assert m.first_gt(20) == Entry(key: 30, val: "thirty") and
+        m.first_gt(10) == Entry(key: 20, val: "twenty") and
         m.first_gt(30) == None
-    assert m.last_le(20) == (20, "twenty") and m.last_le(19) == (10, "ten") and m.last_le(5) == None
-    assert m.last_lt(20) == (10, "ten") and
-        m.last_lt(30) == (20, "twenty") and
+    assert m.last_le(20) == Entry(key: 20, val: "twenty") and
+        m.last_le(19) == Entry(key: 10, val: "ten") and
+        m.last_le(5) == None
+    assert m.last_lt(20) == Entry(key: 10, val: "ten") and
+        m.last_lt(30) == Entry(key: 20, val: "twenty") and
         m.last_lt(10) == None
     // Map.remove returns ?V (the removed value or None)
     assert m.remove(20) == "twenty"
     assert m.remove(20) == None
     assert m.get(20) == None and m.len == 2
-    // Map compound assignment auto-inserts from operator identity; plain assign inserts/overwrites
+    // Compound assignment starts an absent key at the value type’s default (R07.12.9).
     var cnt = Map<Int, Int>()
     cnt[5] += 3
     cnt[5] += 2
     cnt[8] min= 4
     cnt[8] min= 9
     cnt[9] max= -7
-    assert cnt[5] == 5 and cnt[8] == 4 and cnt[9] == -7
+    assert cnt[5] == 5 and cnt[8] == 0 and cnt[9] == 0
+    cnt[8] min= -4
+    cnt[9] max= 7
+    assert cnt[8] == -4 and cnt[9] == 7
     assert cnt.remove(5) == 5 and cnt.remove(5) == None
     // Differential check against brute-force scans on random maps
     for _ in 0..25:
@@ -4746,10 +4751,16 @@ fn map_entry_remove_and_four_lookups():
             if not ks.contains(k): ks.push(k)
         sort(mut ks)
         for q in -12..=12:
-            let want_ge = first((k, rm[k]) for k in ks if k >= q)
-            let want_gt = first((k, rm[k]) for k in ks if k > q)
-            let want_le = [(k, rm[k]) for k in ks if k <= q].max(by: p => p.0)
-            let want_lt = [(k, rm[k]) for k in ks if k < q].max(by: p => p.0)
+            var want_ge: ?Entry<Int, Int> = None
+            var want_gt: ?Entry<Int, Int> = None
+            var want_le: ?Entry<Int, Int> = None
+            var want_lt: ?Entry<Int, Int> = None
+            for k in ks:
+                let hit = Entry(key: k, val: rm[k])
+                if k >= q and want_ge == None: want_ge = hit
+                if k > q and want_gt == None: want_gt = hit
+                if k <= q: want_le = hit
+                if k < q: want_lt = hit
             assert rm.first_ge(q) == want_ge
             assert rm.first_gt(q) == want_gt
             assert rm.last_le(q) == want_le

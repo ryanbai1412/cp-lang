@@ -5,7 +5,7 @@
 
 use std.rand.{Rng}
 use std.range.{ends}
-use std.seq.{Seq}
+use std.seq.{Seq, entry_val}
 
 impl<D: Ordered, T: Clone> Seq<(range: Range<D>, val: T)> for IntervalMap<D, T>:
     /// Every maximal run with its value.
@@ -77,7 +77,7 @@ pub struct IntervalMap<D: Ordered, T: Clone>:
     /// traps: when `i` is outside `D`
     /// example: `IntervalMap.from([1, 1, 2]).get(2) == 2`
     pub fn get(self, i: D) -> lends T:
-        segs.last_le(i.ord)!.1.val
+        entry_val(segs.last_le(i.ord)!).val
 
     /// The maximal run containing position `i` and its value.
     ///
@@ -87,7 +87,9 @@ pub struct IntervalMap<D: Ordered, T: Clone>:
     /// example: `IntervalMap.from([1, 1, 2]).run_at(1).range == 0..2`
     /// example: `IntervalMap.from([1, 1, 2]).run_at(1).val == 1`
     pub fn run_at(self, i: D) -> lends(self) (range: Range<D>, val: T):
-        let (lo, seg) = segs.last_le(i.ord)!
+        let run = segs.last_le(i.ord)!
+        let lo = run.key
+        let seg = entry_val(run)
         (range: D.nth(lo).l..D.nth(seg.hi - 1).r, val: seg.val)
 
     /// Give every position of `r` the value `val`, then merge it with equal neighbouring runs so
@@ -115,7 +117,9 @@ pub struct IntervalMap<D: Ordered, T: Clone>:
         var new_hi = hi
         var check_left = true
         var check_right = true
-        if let (sl, seg) = segs.last_le(lo).clone():
+        if let run = segs.last_le(lo):
+            let sl = run.key
+            let seg = entry_val(run).clone()
             if seg.hi >= hi:
                 on_old(r, seg.val)
                 if seg.val == val: return
@@ -155,7 +159,9 @@ pub struct IntervalMap<D: Ordered, T: Clone>:
                         check_right = false
                         break
         if check_left:
-            if let (pl, pseg) = segs.last_lt(new_lo):
+            if let run = segs.last_lt(new_lo):
+                let pl = run.key
+                let pseg = entry_val(run)
                 if pseg.val == val:
                     new_lo = pl
         if check_right:
@@ -197,7 +203,8 @@ pub struct IntervalMap<D: Ordered, T: Clone>:
         let (lo, hi) = r.ends
         var pos = lo
         while pos < hi:
-            let (sl, seg) = segs.last_le(pos)!
+            let run = segs.last_le(pos)!
+            let seg = entry_val(run)
             let b = min(seg.hi, hi)
             yield (range: D.nth(pos).l..D.nth(b - 1).r, val: seg.val)
             pos = b
@@ -212,7 +219,9 @@ pub struct IntervalMap<D: Ordered, T: Clone>:
     pub fn each_rev(self) -> yields lends(self) (range: Range<D>, val: T):
         var pos = D.count
         while pos > 0:
-            let (sl, seg) = segs.last_lt(pos)!
+            let run = segs.last_lt(pos)!
+            let sl = run.key
+            let seg = entry_val(run)
             yield (range: D.nth(sl).l..D.nth(seg.hi - 1).r, val: seg.val)
             pos = sl
 
@@ -228,7 +237,8 @@ pub struct IntervalMap<D: Ordered, T: Clone>:
     pub fn first_where(self, from: Cut<D>, ok: T -> Bool) -> ?D:
         var pos = from.ord
         while pos < D.count:
-            let (_, seg) = segs.last_le(pos)!
+            let run = segs.last_le(pos)!
+            let seg = entry_val(run)
             if ok(seg.val): return Some(D.nth(pos))
             pos = seg.hi
         None
@@ -269,13 +279,17 @@ pub struct IntervalSet<D: Ordered>:
     pub fn add(mut self, r: Range<D>):
         var (lo, hi) = r.ends
         if lo >= hi: return
-        if let (pl, ph) = segs.last_le(lo):
+        if let run = segs.last_le(lo):
+            let pl = run.key
+            let ph = run.val
             if ph >= lo:
                 lo = pl
                 hi max= ph
                 total -= ph - pl
                 let _ = segs.remove(pl)
-        while let (nl, nh) = segs.last_le(hi):
+        while let run = segs.last_le(hi):
+            let nl = run.key
+            let nh = run.val
             if nl < lo: break
             hi max= nh
             total -= nh - nl
@@ -292,14 +306,18 @@ pub struct IntervalSet<D: Ordered>:
     pub fn remove(mut self, r: Range<D>):
         let (lo, hi) = r.ends
         if lo >= hi: return
-        if let (pl, ph) = segs.last_lt(lo):
+        if let run = segs.last_lt(lo):
+            let pl = run.key
+            let ph = run.val
             if ph > lo:
                 segs[pl] = lo
                 total -= ph - lo
                 if ph > hi:
                     segs[hi] = ph
                     total += ph - hi
-        while let (nl, nh) = segs.last_lt(hi):
+        while let run = segs.last_lt(hi):
+            let nl = run.key
+            let nh = run.val
             if nl < lo: break
             let _ = segs.remove(nl)
             total -= nh - nl
@@ -317,7 +335,7 @@ pub struct IntervalSet<D: Ordered>:
     pub fn contains_range(self, r: Range<D>) -> Bool:
         let (lo, hi) = r.ends
         if lo >= hi: return true
-        if let (_, h) = segs.last_le(lo): return hi <= h
+        if let run = segs.last_le(lo): return hi <= run.val
         false
 
     /// The maximal run containing position `i`, or `None` when `i` is not in the set.
@@ -329,7 +347,9 @@ pub struct IntervalSet<D: Ordered>:
     /// example: `var s = IntervalSet<0..10>(); s.add(2..4); s.run_at(4) == None`
     pub fn run_at(self, i: D) -> ?Range<D>:
         let x = i.ord
-        if let (l, h) = segs.last_le(x):
+        if let run = segs.last_le(x):
+            let l = run.key
+            let h = run.val
             if x < h: return Some(D.nth(l).l..D.nth(h - 1).r)
         None
 
@@ -342,7 +362,7 @@ pub struct IntervalSet<D: Ordered>:
     pub fn next_covered(self, var from: D) -> ?D:
         let x = from.ord
         if self.contains(from): return Some(from)
-        if let (l, _) = segs.first_gt(x): return Some(D.nth(l))
+        if let run = segs.first_gt(x): return Some(D.nth(run.key))
         None
 
     /// The first position at or after `from` that is not in the set (a dynamic mex), or `None`
@@ -355,7 +375,8 @@ pub struct IntervalSet<D: Ordered>:
     pub fn next_gap(self, from: D) -> ?D:
         let x = from.ord
         var g = x
-        if let (_, h) = segs.last_le(x):
+        if let run = segs.last_le(x):
+            let h = run.val
             if x < h: g = h
         if g < D.count: Some(D.nth(g)) else: None
 
@@ -383,7 +404,7 @@ impl<D: Ordered> Contains<D> for IntervalSet<D>:
     /// example: `var s = IntervalSet<0..10>(); s.add(2..4); s.contains(3) and not s.contains(4)`
     fn contains(self, i: D) -> Bool:
         let x = i.ord
-        if let (_, h) = segs.last_le(x): return x < h
+        if let run = segs.last_le(x): return x < run.val
         false
 
 impl Seq<Range<Int>> for SparseIntervalSet:
@@ -423,13 +444,17 @@ pub struct SparseIntervalSet:
         var lo = Int(r.start)
         var hi = Int(r.end)
         if lo >= hi: return
-        if let (pl, ph) = segs.last_le(lo):
+        if let run = segs.last_le(lo):
+            let pl = run.key
+            let ph = run.val
             if ph >= lo:
                 lo = pl
                 hi max= ph
                 total -= ph - pl
                 let _ = segs.remove(pl)
-        while let (nl, nh) = segs.last_le(hi):
+        while let run = segs.last_le(hi):
+            let nl = run.key
+            let nh = run.val
             if nl < lo: break
             hi max= nh
             total -= nh - nl
@@ -447,14 +472,18 @@ pub struct SparseIntervalSet:
         let lo = Int(r.start)
         let hi = Int(r.end)
         if lo >= hi: return
-        if let (pl, ph) = segs.last_lt(lo):
+        if let run = segs.last_lt(lo):
+            let pl = run.key
+            let ph = run.val
             if ph > lo:
                 segs[pl] = lo
                 total -= ph - lo
                 if ph > hi:
                     segs[hi] = ph
                     total += ph - hi
-        while let (nl, nh) = segs.last_lt(hi):
+        while let run = segs.last_lt(hi):
+            let nl = run.key
+            let nh = run.val
             if nl < lo: break
             let _ = segs.remove(nl)
             total -= nh - nl
@@ -469,7 +498,8 @@ pub struct SparseIntervalSet:
     /// example: `var s = SparseIntervalSet(); s.add(0..3); s.next_gap(1) == 3`
     /// example: `SparseIntervalSet().next_gap(-7) == -7`
     pub fn next_gap(self, x: Int) -> Int:
-        if let (_, h) = segs.last_le(x):
+        if let run = segs.last_le(x):
+            let h = run.val
             if x < h: return h
         x
 
@@ -496,7 +526,7 @@ impl Contains<Int> for SparseIntervalSet:
     /// traps: never
     /// example: `var s = SparseIntervalSet(); s.add(10..20); s.contains(19) and not s.contains(20)`
     fn contains(self, x: Int) -> Bool:
-        if let (_, h) = segs.last_le(x): return x < h
+        if let run = segs.last_le(x): return x < run.val
         false
 
 @test
@@ -585,14 +615,18 @@ pub struct SparseIntervalMap<T: Clone>:
     segs: Map<Int, (hi: Int, val: T)>
 
     fn split(mut self, x: Int):
-        if let (s, seg) = segs.last_le(x).clone():
+        if let run = segs.last_le(x):
+            let s = run.key
+            let seg = entry_val(run).clone()
             if s < x < seg.hi:
                 segs[s] = (hi: x, val: seg.val.clone())
                 segs[x] = (hi: seg.hi, val: seg.val.clone())
 
     fn merge_at(mut self, x: Int) where T: Eq:
         if let cur = segs.get(x).clone():
-            if let (pl, p) = segs.last_lt(x).clone():
+            if let run = segs.last_lt(x):
+                let pl = run.key
+                let p = entry_val(run).clone()
                 if p.hi == x and p.val == cur.val:
                     let _ = segs.remove(x)
                     segs[pl] = (hi: cur.hi, val: p.val)
@@ -623,7 +657,7 @@ pub struct SparseIntervalMap<T: Clone>:
     /// example: `var m = SparseIntervalMap(0, 10, 0); m.assign(3..5, 1); m.get(4) == 1`
     pub fn get(self, i: Int) -> lends T:
         assert lo <= i < hi, "`get` coordinate outside the map"
-        segs.last_le(i)!.1.val
+        entry_val(segs.last_le(i)!).val
 
     /// The maximal run containing coordinate `i` and its value.
     ///
@@ -633,7 +667,9 @@ pub struct SparseIntervalMap<T: Clone>:
     /// example: `var m = SparseIntervalMap(0, 10, 0); m.assign(3..5, 1); m.run_at(7).range == 5..10`
     pub fn run_at(self, i: Int) -> lends(self) (range: Range<Int>, val: T):
         assert lo <= i < hi, "`run_at` coordinate outside the map"
-        let (s, seg) = segs.last_le(i)!
+        let run = segs.last_le(i)!
+        let s = run.key
+        let seg = entry_val(run)
         (range: s..seg.hi, val: seg.val)
 
     /// Give every coordinate of `r` the value `val`, then merge with equal neighbouring runs.
@@ -715,7 +751,8 @@ pub struct SparseIntervalMap<T: Clone>:
         assert lo <= a and b <= hi, "`range` outside the map"
         var pos = a
         while pos < b:
-            let (_, seg) = segs.last_le(pos)!
+            let run = segs.last_le(pos)!
+            let seg = entry_val(run)
             let e = min(seg.hi, b)
             yield (range: pos..e, val: seg.val)
             pos = e

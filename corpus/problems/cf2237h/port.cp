@@ -34,7 +34,9 @@ supply[start] = m
 // Each emptied bucket leaves `supply`, so all calls cost O((q + m) log q) total.
 fn take(need: Int, t: Time) -> Int:
     var got = 0
-    while got < need, let (u, cnt) = supply.last_le(t):
+    while got < need, let bucket = supply.last_le(t):
+        let u = bucket.key
+        let cnt = bucket.val
         let k = min(cnt, need - got)
         got += k
         if k == cnt: supply.remove(u) else: supply[u] -= k

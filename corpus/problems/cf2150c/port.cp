@@ -28,7 +28,9 @@ for z in I:
     tot += v
     deltas[pos] -= v
     while let cur_val = deltas.get(pos), cur_val < 0:
-        if let (nxt_k, nxt_v) = deltas.first_gt(pos):
+        if let nxt = deltas.first_gt(pos):
+            let nxt_k = nxt.key
+            let nxt_v = nxt.val
             let d = min(-cur_val, nxt_v)
             if nxt_v == d: deltas.remove(nxt_k) else: deltas[nxt_k] -= d
             if cur_val + d == 0: deltas.remove(pos) else: deltas[pos] += d
