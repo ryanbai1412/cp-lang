@@ -8411,11 +8411,11 @@ core-08/monomorphized.cp	run	cpp	pass
 core-08/monomorphized.cp	run	engine	pass	
 core-08/monomorphized.cp	run	interp	pass	
 core-08/named-struct-takes-no-default-without-an-impl.cp	check	next	pass	E0203: `P` has no member `area` = help: its fields are `w`
-core-08/no-dyn.cp	check	next	wrong-error	wanted E0501 on line 3, got: syntax: program:3:13: E0103: expected `)` to close the parameters, found a name
-core-08/no-higher-kinded.cp	check	next	wrong-error	wanted E0501 on line 3, got: syntax: program:3:7: E0103: expected `>` to close the generic parameters, found `<`
+core-08/no-dyn.cp	check	next	pass	E0501: there is no `dyn`: every trait call is resolved at compile time, with no vtables (R08.2.3)
+core-08/no-higher-kinded.cp	check	next	pass	E0501: type parameter `F` can't take type parameters: there are no higher-kinded types (R08.5.3)
 core-08/no-implicit-conversion.cp	check	next	pass	E0302: expected `F64`, found `Int`
-core-08/no-inheritance.cp	check	next	wrong-error	wanted E0501 on line 4, got: syntax: program:4:11: E0103: expected `:` and the field's type, found `)`
-core-08/no-macros.cp	check	next	wrong-error	wanted E0501 on line 3, got: syntax: program:3:7: E0107: expected the end of the line, found a name
+core-08/no-inheritance.cp	check	next	pass	E0501: `B` can't inherit from another struct: there is no inheritance (R08.5.1)
+core-08/no-macros.cp	check	next	pass	E0501: there are no macros (R08.5.4)
 core-08/no-orphan-impl-of-an-imported-trait.cp	check	next	wrong-error	wanted E0501 on line 5, got: decls: program:5:6: E0204: unknown trait `Monoid`
 core-08/no-orphan-impl.cp	check	next	pass	E0501: `Hash` and the type are both declared elsewhere: an impl lives with one of them
 core-08/no-record-subtyping.cp	check	next	pass	E0302: expected `(w: Int)`, found `(w: Int, u: Int)`

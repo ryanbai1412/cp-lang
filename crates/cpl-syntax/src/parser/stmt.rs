@@ -127,11 +127,7 @@ impl Parser<'_> {
         if self.statement_semi() {
             return;
         }
-        self.start(NodeKind::Error);
-        while !matches!(self.peek(), T::Newline | T::Eof | T::Dedent) {
-            self.bump();
-        }
-        self.finish();
+        self.skip_line();
     }
 
     /// Whether the last token taken ended a line: a construct whose block

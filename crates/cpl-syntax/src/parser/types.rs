@@ -13,6 +13,16 @@ impl Parser<'_> {
 
     fn ty_unguarded(&mut self) {
         let (at, start) = (self.checkpoint(), self.span().start);
+        // Only a prefix before a trait name: `dyn` itself remains a legal type name.
+        if self.at(T::Ident)
+            && self.text() == "dyn"
+            && self.nth(1) == T::Ident
+            && self.nth_word(1).is_none()
+        {
+            self.diagnostics
+                .push(msgs::syntax::NO_DYN.error(self.span(), &[]));
+            self.leaf(NodeKind::Error);
+        }
         self.ty_atom();
         self.postfix_optional(at, start);
         if self.word() == Some(Contextual::Of) && self.nth(1) == T::Str {

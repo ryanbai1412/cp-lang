@@ -14,6 +14,21 @@ impl Parser<'_> {
             && self.nth(2) == T::Colon
     }
 
+    pub(super) fn skip_line(&mut self) {
+        self.start(NodeKind::Error);
+        while !matches!(self.peek(), T::Newline | T::Eof | T::Dedent) {
+            self.bump();
+        }
+        self.finish();
+    }
+
+    fn macro_ahead(&self) -> bool {
+        self.at(T::Ident)
+            && self.text() == "macro"
+            && self.nth(1) == T::Ident
+            && self.nth(2) == T::LParen
+    }
+
     /// Whether an item starts here: a decorator, a directive or a
     /// declaration keyword, after an optional `pub`.
     pub(super) fn item_ahead(&self) -> bool {
@@ -23,6 +38,9 @@ impl Parser<'_> {
             T::Type => self.nth(k + 1) == T::Ident,
             T::Domain => self.nth(k + 1) == T::Ident,
             T::Ident => {
+                if self.macro_ahead() {
+                    return true;
+                }
                 let word = self.nth_word(k);
                 matches!(word, Some(W::Mod) if self.nth(k + 1) == T::Ident)
                     || matches!(word, Some(W::Extern | W::Move) if self.nth(k + 1) == T::Fn)
@@ -33,6 +51,11 @@ impl Parser<'_> {
     }
 
     pub(super) fn item(&mut self) {
+        if self.macro_ahead() {
+            self.diagnostics
+                .push(msgs::syntax::NO_MACROS.error(self.span(), &[]));
+            return self.skip_line();
+        }
         if self.trusted_ahead() {
             return self.stmt();
         }
@@ -316,11 +339,24 @@ impl Parser<'_> {
         self.start_at(at, NodeKind::StructDecl);
         self.eat(T::Pub);
         self.bump();
+        let name = self.text();
         self.name("the struct's name");
         if self.at(T::Lt) {
             self.generics();
         }
-        if self.at(T::LParen) {
+        if self.at(T::LParen)
+            && self.nth(1) == T::Ident
+            && self.nth(2) == T::RParen
+            && self.nth(3) == T::Colon
+        {
+            self.diagnostics
+                .push(msgs::syntax::NO_INHERITANCE.error(self.nth_span(1), &[&name]));
+            self.start(NodeKind::Error);
+            self.bump();
+            self.bump();
+            self.bump();
+            self.finish();
+        } else if self.at(T::LParen) {
             self.list(
                 NodeKind::FieldList,
                 T::RParen,

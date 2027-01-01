@@ -252,7 +252,15 @@ impl Parser<'_> {
         if !constant {
             self.eat(T::Domain);
         }
+        let name = self.text();
         self.name("a generic parameter's name");
+        if !constant && self.at(T::Lt) {
+            self.diagnostics
+                .push(msgs::syntax::NO_HIGHER_KINDS.error(self.span(), &[&name]));
+            self.start(NodeKind::Error);
+            self.nested(Nest::Type, Self::generic_args);
+            self.finish();
+        }
         if self.eat(T::Colon) {
             if constant {
                 self.ty();
