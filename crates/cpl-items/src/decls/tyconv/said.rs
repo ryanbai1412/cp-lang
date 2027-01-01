@@ -60,6 +60,10 @@ pub(crate) fn type_arg_count(
 
 /// `n` names no type where it is written.
 pub(crate) fn unknown(item: &ItemId, n: &str, near: Option<String>, errors: &mut Vec<Msg>) -> Ty {
+    if matches!(n, "I32" | "U32" | "U8") {
+        let width = cpl_diag::msgs::check::NOT_A_TYPE_STORAGE_WIDTH;
+        return said_ty(item, errors, Msg::verdict(width.code(), width.say(&[&n])));
+    }
     let m = Msg::verdict(cpl_diag::codes::UNKNOWN_TYPE, format!("unknown type `{n}`"));
     let help = near.map(|c| format!("did you mean `{c}`?"));
     said_ty(item, errors, Msg { help, ..m })

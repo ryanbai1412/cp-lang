@@ -1528,7 +1528,7 @@ core-02/nested-optional.cp	run	cpp	pass
 core-02/nested-optional.cp	run	engine	pass	
 core-02/nested-optional.cp	run	interp	pass	
 core-02/no-boxed-fn-type.cp	check	next	pass	E0204: unknown type `Box`
-core-02/no-i32.cp	check	next	wrong-error	wanted E0901 on line 3, got: check: program:3:8: E0204: unknown type `I32`
+core-02/no-i32.cp	check	next	pass	E0901: `I32` is not a type; storage width comes from a range such as `0..=255`
 core-02/no-implicit-float.cp	check	next	pass	E0302: expected `F64`, found `Int`
 core-02/no-overload.cp	check	next	pass	E0702: `f` is already a fn; one name is one fn
 core-02/none-names-a-param-and-a-field.cp	check	next	pass	
@@ -2244,7 +2244,8 @@ core-03/negative-product-overflow-traps.cp	run	canonical	pass
 core-03/negative-product-overflow-traps.cp	run	cpp	pass	
 core-03/negative-product-overflow-traps.cp	run	engine	pass	
 core-03/negative-product-overflow-traps.cp	run	interp	pass	
-core-03/no-u8.cp	check	next	wrong-error	wanted E0901 on line 3, got: check: program:3:8: E0204: unknown type `U8`
+core-03/no-u32.cp	check	next	pass	E0901: `U32` is not a type; storage width comes from a range such as `0..=255`
+core-03/no-u8.cp	check	next	pass	E0901: `U8` is not a type; storage width comes from a range such as `0..=255`
 core-03/no-user-niche-trait.cp	check	next	pass	E0204: unknown trait `Niche`
 core-03/none-is-max-identity.cp	check	next	pass	
 core-03/none-is-max-identity.cp	run	canonical	pass	
@@ -2361,7 +2362,7 @@ core-03/rb1-q31-range-store-traps-checked.cp	run	canonical	pass
 core-03/rb1-q31-range-store-traps-checked.cp	run	cpp	pass	
 core-03/rb1-q31-range-store-traps-checked.cp	run	engine	pass	
 core-03/rb1-q31-range-store-traps-checked.cp	run	interp	pass	
-core-03/rb1-q32-no-u8.cp	check	next	wrong-error	wanted E0901 on line 3, got: check: program:3:8: E0204: unknown type `U8`
+core-03/rb1-q32-no-u8.cp	check	next	pass	E0901: `U8` is not a type; storage width comes from a range such as `0..=255`
 core-03/read-int-just-above-spare.cp	check	next	pass	
 core-03/read-int-just-above-spare.cp	run	canonical	pass	
 core-03/read-int-just-above-spare.cp	run	cpp	pass	
