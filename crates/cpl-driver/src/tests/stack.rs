@@ -105,8 +105,8 @@ fn the_sanitized_cpp_ends_cleanly() {
 /// The engine runs a CP call on its own frame stack, not the host's: on a 256 KB host thread a
 /// recursion runs out at the run's counted words (R0601), at exactly the depth it did when it
 /// grew the host's. The C++ gives the same output at that depth and R0601 one call past it,
-/// checked against f(n) = n, not against the reference interpreter: past its depth cap (its
-/// own host frames, 16 KB a call) it says it is too deep to compare.
+/// checked against f(n) = n. The reference interpreter also uses explicit frames for
+/// direct calls and must agree at the boundary.
 #[test]
 fn a_deep_recursion_runs_out_at_its_count_not_the_hosts_stack() {
     use cpl_engine::{Io, Limits, RunInput};
@@ -150,12 +150,13 @@ fn a_deep_recursion_runs_out_at_its_count_not_the_hosts_stack() {
     assert_eq!(said(&fits), (format!("{most}\n"), None));
     let over = on(256 << 10, most + 1, 64 << 20, true).expect("ran");
     assert_eq!(said(&over), r0601);
-    // The interpreter reaches R0601 under a small run stack. Under a large one, on a thread of
-    // that size as a run's is, it says the depth is past its cap.
+    // The reference walk charges the same frame words even past its host depth cap.
     let small = on(2 << 20, most, 2 << 10, false).expect("within the oracle's depth");
     assert_eq!(said(&small), r0601);
     let deep = on(64 << 20, most, 64 << 20, false);
-    assert_eq!(deep.err(), Some(cpl_interp::TooDeep));
+    assert_eq!(said(&deep.expect("explicit frames")), said(&fits));
+    let over = on(64 << 20, most + 1, 64 << 20, false);
+    assert_eq!(said(&over.expect("counted stack trap")), r0601);
     let n = 1u64 << 40;
     let o = on(256 << 10, n, Limits::default().stack, true).expect("ran");
     assert_eq!(said(&o), r0601);

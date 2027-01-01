@@ -166,12 +166,17 @@ fn a_bound_on_a_struct_left_open_checks_in_time() {
 #[test]
 fn a_case_past_the_oracles_depth_is_never_a_pass() {
     setup();
-    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let path = here.join("../../spec/conformance/core-13/deep-recursion.cp");
-    assert_eq!(
-        verdict_within(&path, Some(TOOL_LIMIT)),
-        ("too-deep", String::new())
-    );
+    // Loop bodies still use the host walk. Direct calls under an if now
+    // resume on explicit frames, including core-13/deep-recursion.
+    let path = std::env::temp_dir().join(format!("cpl-depth-{}.cp", std::process::id()));
+    std::fs::write(
+        &path,
+        "// expect: ok, output \"30000\"\nfn depth(n: Int) -> Int:\n    while n > 0:\n        return 1 + depth(n - 1)\n    0\nprint(depth(30000))\n",
+    )
+    .unwrap();
+    let verdict = verdict_within(&path, Some(TOOL_LIMIT));
+    std::fs::remove_file(path).unwrap();
+    assert_eq!(verdict, ("too-deep", String::new()));
 }
 
 /// A case's list follows the depth the oracle reached, not the wall time a run took: a raw run

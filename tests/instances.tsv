@@ -1838,6 +1838,7 @@ core-09/context-of-a-returned-trait-closure.cp	45	2	45
 core-09/context-precedence.cp	33	2	33
 core-09/context-uses-inferred-for-lambda.cp	32	2	32
 core-09/context-uses-two-values.cp	41	2	41
+core-09/deep-recursion-trap.cp	26	1	26
 core-09/division-by-zero-trap.cp	30	1	30
 core-09/division-nonzero-ok.cp	30	1	30
 core-09/domain-conversion-in-range.cp	30	1	30
@@ -2115,7 +2116,7 @@ core-13/a-field-nothing-reads-is-not-observable.cp	37	2	37
 core-13/big-runtime-array.cp	34	1	34
 core-13/closure-captures-by-reference.cp	30	1	30
 core-13/cut-holds-count.cp	32	1	32
-core-13/deep-recursion.cp	30	1	30
+core-13/deep-recursion.cp	26	1	26
 core-13/enum-payloads.cp	32	2	32
 core-13/flagged-optional.cp	31	2	31
 core-13/fn-field-captures-a-struct-built-later.cp	134	4	134

@@ -16,6 +16,7 @@ use std::rc::Rc;
 
 pub mod model;
 mod session;
+mod stack;
 mod value;
 use value::{dup, forget_scalar, scalar, value};
 
@@ -101,6 +102,7 @@ struct Machine<'a> {
     /// The frame whose code is running: a region body runs in its caller's.
     cur: usize,
     room: Room,
+    /// Remaining host calls. Explicit continuations charge only the CP stack.
     deep: usize,
     too_deep: bool,
     /// Emptied locals of returned calls, reused so a call allocates none.
@@ -166,7 +168,15 @@ impl<'a> Machine<'a> {
         if logged {
             self.calls.enter(f, self.frames.len());
         }
-        let ran = self.called(f, args, region);
+        let ran = if self.deep == 0 {
+            self.too_deep = true;
+            Err(Fault::StackExhausted.into())
+        } else {
+            self.deep -= 1;
+            let ran = self.called(f, args, region);
+            self.deep += 1;
+            ran
+        };
         if logged {
             self.calls.leave(f);
         }
@@ -178,6 +188,18 @@ impl<'a> Machine<'a> {
         args: Vec<V>,
         region: Option<Region<'a>>,
     ) -> R<(V, Vec<V>, Option<Flow>)> {
+        self.push_frame(f, args, region)?;
+        // Keep short calls on the direct walk. Deep calls save the remaining
+        // statements explicitly so each CP frame need not take a host frame.
+        let flow = if self.frames.len() < 32 {
+            self.block(&self.funcs[f].body, self.cur)?
+        } else {
+            self.deep_block()?
+        };
+        self.pop_frame(flow)
+    }
+
+    fn push_frame(&mut self, f: usize, args: Vec<V>, region: Option<Region<'a>>) -> R<()> {
         self.tick()?;
         let func: &'a Func<CTy> = &self.funcs[f];
         let mut locals = self.spare.pop().unwrap_or_default();
@@ -189,11 +211,6 @@ impl<'a> Machine<'a> {
         self.spare.push(args);
         // Spec 9.6: no depth counting in the language; the stack runs out at the run's limit.
         self.room.stack.enter(f, self.frames.len())?;
-        // Each call nests on the host stack; past the cap the oracle gives no run.
-        if self.frames.len() >= self.deep {
-            self.too_deep = true;
-            return Err(Fault::StackExhausted.into());
-        }
         let parent = (!self.frames.is_empty()).then_some(self.cur);
         self.frames.push(Frame {
             locals,
@@ -205,11 +222,15 @@ impl<'a> Machine<'a> {
         });
         let fp = self.frames.len() - 1;
         self.cur = fp;
-        let flow = self.block(&func.body, fp)?;
+        Ok(())
+    }
+
+    fn pop_frame(&mut self, flow: Flow) -> R<(V, Vec<V>, Option<Flow>)> {
         let Some(mut frame) = self.frames.pop() else {
             return broken("a call returned with no frame");
         };
         self.cur = frame.parent.unwrap_or(0);
+        let func = &self.funcs[frame.f];
         let (ret, exit) = match flow {
             Flow::Return(v) => (v, frame.pending.take()),
             Flow::Exit(f) => (V::Unit, Some(*f)),

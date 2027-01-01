@@ -9740,8 +9740,10 @@ core-09/context-uses-two-values.cp	run	cpp	pass
 core-09/context-uses-two-values.cp	run	engine	pass	
 core-09/context-uses-two-values.cp	run	interp	pass	
 core-09/deep-recursion-trap.cp	check	next	pass	
+core-09/deep-recursion-trap.cp	run	canonical	pass
 core-09/deep-recursion-trap.cp	run	cpp	pass	
-core-09/deep-recursion-trap.cp	run	interp	unbuilt	
+core-09/deep-recursion-trap.cp	run	engine	pass
+core-09/deep-recursion-trap.cp	run	interp	pass
 core-09/division-by-zero-trap.cp	check	next	pass	
 core-09/division-by-zero-trap.cp	run	canonical	pass	
 core-09/division-by-zero-trap.cp	run	cpp	pass	
@@ -11214,8 +11216,10 @@ core-13/cut-holds-count.cp	run	cpp	pass
 core-13/cut-holds-count.cp	run	engine	pass	
 core-13/cut-holds-count.cp	run	interp	pass	
 core-13/deep-recursion.cp	check	next	pass	
+core-13/deep-recursion.cp	run	canonical	pass
 core-13/deep-recursion.cp	run	cpp	pass	
-core-13/deep-recursion.cp	run	interp	unbuilt	
+core-13/deep-recursion.cp	run	engine	pass
+core-13/deep-recursion.cp	run	interp	pass
 core-13/enum-payloads.cp	check	next	pass	
 core-13/enum-payloads.cp	run	canonical	pass	
 core-13/enum-payloads.cp	run	cpp	pass	
