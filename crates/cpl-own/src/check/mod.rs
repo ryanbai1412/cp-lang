@@ -221,6 +221,3 @@ fn whole(b: &Bodies, p: &Place<Ty>) -> Option<Var> {
         | Place::Through(_) => None,
     }
 }
-
-/// What a walk has moved, each with the expression that moved it.
-type Moved = std::collections::BTreeMap<Var, u32>;
