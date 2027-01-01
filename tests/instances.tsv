@@ -3287,8 +3287,8 @@ std-mod/a-constant-expression-is-the-modulus.cp	33	2	33
 std-mod/a-trait-argument-modulus-fits-by-value.cp	34	2	34
 std-mod/an-impl-for-a-literal-modulus-fits-its-named-constant.cp	34	2	34
 std-mod/an-impl-for-a-named-modulus-fits-its-literal.cp	34	2	34
-std-mod/arith.cp	85	8	85
-std-mod/arithmetic-at-the-edges-stays-reduced.cp	82	8	82
+std-mod/arith.cp	77	8	77
+std-mod/arithmetic-at-the-edges-stays-reduced.cp	74	8	74
 std-mod/barrett-reduces-without-division.cp	53	6	53
 std-mod/barrett.cp	40	5	40
 std-mod/big-mul.cp	41	2	41
@@ -3316,6 +3316,7 @@ std-mod/mod-inv-zero-traps.cp	39	2	39
 std-mod/mod-new-negative-reduces.cp	39	2	39
 std-mod/prime-power-comb-k-past-n.cp	89	3	89
 std-mod/prime-power-comb.cp	105	4	105
+std-mod/residue-formatting.cp	53	3	53
 std-mod/try-inv-zero-and-noncoprime.cp	34	2	34
 std-models/algebra.cp	325	12	325
 std-models/augbag.cp	279	5	279

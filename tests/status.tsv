@@ -17617,6 +17617,11 @@ std-mod/prime-power-comb.cp	run	canonical	pass
 std-mod/prime-power-comb.cp	run	cpp	pass	
 std-mod/prime-power-comb.cp	run	engine	pass	
 std-mod/prime-power-comb.cp	run	interp	pass	
+std-mod/residue-formatting.cp	check	next	pass	
+std-mod/residue-formatting.cp	run	canonical	pass	
+std-mod/residue-formatting.cp	run	cpp	pass	
+std-mod/residue-formatting.cp	run	engine	pass	
+std-mod/residue-formatting.cp	run	interp	pass	
 std-mod/try-inv-zero-and-noncoprime.cp	check	next	pass	
 std-mod/try-inv-zero-and-noncoprime.cp	run	canonical	pass	
 std-mod/try-inv-zero-and-noncoprime.cp	run	cpp	pass	

@@ -181,7 +181,7 @@ impl Residue for Mod<P>:
     fn reduce(x: Int) -> Mod<P> = Mod(x)
 
 impl Show for Mod<P>:
-    fn show(a) = "{a.v}"
+    fn write_to(self, mut out: Str, sep: ?Str) = self.v.write_to(mut out, sep)
 
 /// One signed integer token of any length, reduced modulo `P`, so a
 /// 10^4-digit coefficient is `read<Mod<P>>()`. (R10.2.3)
