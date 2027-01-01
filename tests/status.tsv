@@ -3272,7 +3272,11 @@ core-04/grid-row-view-keys-are-columns.cp	run	canonical	pass
 core-04/grid-row-view-keys-are-columns.cp	run	cpp	pass	
 core-04/grid-row-view-keys-are-columns.cp	run	engine	pass	
 core-04/grid-row-view-keys-are-columns.cp	run	interp	pass	
-core-04/grid-row-written-writes-the-grid.cp	check	next	wrong-reject	check: program:8:1: E0305: `Row<R, C, Int>` has no `IndexedMut` impl, so `[]` on it is not a place
+core-04/grid-row-written-writes-the-grid.cp	check	next	pass
+core-04/grid-row-written-writes-the-grid.cp	run	canonical	pass
+core-04/grid-row-written-writes-the-grid.cp	run	cpp	pass
+core-04/grid-row-written-writes-the-grid.cp	run	engine	pass
+core-04/grid-row-written-writes-the-grid.cp	run	interp	pass
 core-04/grid-rows-cols-views.cp	check	next	pass
 core-04/grid-rows-cols-views.cp	run	canonical	pass
 core-04/grid-rows-cols-views.cp	run	cpp	pass
@@ -4724,6 +4728,11 @@ core-05/coalesce-a-fresh-optional-into-a-binding.cp	run	canonical	pass
 core-05/coalesce-a-fresh-optional-into-a-binding.cp	run	cpp	pass	
 core-05/coalesce-a-fresh-optional-into-a-binding.cp	run	engine	pass	
 core-05/coalesce-a-fresh-optional-into-a-binding.cp	run	interp	pass	
+core-05/concrete-view-yield.cp	check	next	pass
+core-05/concrete-view-yield.cp	run	canonical	pass
+core-05/concrete-view-yield.cp	run	cpp	pass
+core-05/concrete-view-yield.cp	run	engine	pass
+core-05/concrete-view-yield.cp	run	interp	pass
 core-05/constructor-moves-owned-arg.cp	check	next	pass	E0608: `a` is used here after it was moved = help: write `a.clone()` where it moved to keep both
 core-05/constructor-takes-clone.cp	check	next	pass	
 core-05/constructor-takes-clone.cp	run	canonical	pass	
@@ -4951,6 +4960,8 @@ core-05/global-read-by-another-fn-after-the-copy.cp	run	canonical	pass
 core-05/global-read-by-another-fn-after-the-copy.cp	run	cpp	pass	
 core-05/global-read-by-another-fn-after-the-copy.cp	run	engine	pass	
 core-05/global-read-by-another-fn-after-the-copy.cp	run	interp	pass	
+core-05/grid-row-immutable.cp	check	next	pass	E0401: `g` is bound by `let` and cannot be assigned; declare it with `var`
+core-05/grid-row-var-stays-lent.cp	check	next	pass	E0403: `row` holds a lent value and owns nothing, so it can't be written through; bind a `.clone()` to own a copy
 core-05/heap-element-is-lent.cp	check	next	pass	E0602: `rows` is written here, but `row` borrows it and is used after; use `row` first or write a `.clone()`
 core-05/heap-move.cp	check	next	pass	E0608: `a` is used here after it was moved = help: write `a.clone()` where it moved to keep both
 core-05/heap-row-lend-blocks-push.cp	check	next	pass	E0602: `g` is written here, but `row` borrows it and is used after; use `row` first or write a `.clone()`

@@ -104,6 +104,22 @@ impl dyn Cx + '_ {
         ))
     }
 
+    /// Marking a type argument affects every field that mentions it.
+    /// Only a dedicated argument can carry a single field's borrow.
+    pub(super) fn independent_slot(&self, d: StructId, i: usize) -> bool {
+        let fields = self.fields(d);
+        let Some((_, Ty::Param(k))) = fields.get(i) else {
+            return false;
+        };
+        let mut others = std::collections::BTreeSet::new();
+        for (j, (_, ty)) in fields.iter().enumerate() {
+            if j != i {
+                cpl_ty::ty::params_in(ty, &mut others);
+            }
+        }
+        !others.contains(k)
+    }
+
     /// Usually a field's layout follows a type parameter. If the declaration
     /// fixes the borrowed part itself, specialize this record's fields in
     /// declaration order, keeping the source arguments as a separate prefix.

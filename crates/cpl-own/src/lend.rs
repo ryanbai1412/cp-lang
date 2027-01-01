@@ -12,7 +12,8 @@
 use crate::calls::each_call;
 use crate::inputs::Cx;
 use cpl_ir::ir::{
-    visit_places, Arg, Expr, Func, FuncKey, GlobalDecl, IrStage, Mode, Place, Stmt, Target, EK,
+    visit_places, Arg, Expr, Func, FuncKey, GlobalDecl, Hands, IrStage, Mode, Place, Stmt, Target,
+    EK,
 };
 use cpl_ty::ty::*;
 use std::collections::{BTreeMap, BTreeSet};
@@ -208,16 +209,36 @@ impl Lw<'_> {
         // A local lent whole is the source's (`Func::lent`); one holding lent parts owns the
         // rest, so it is released, and the release skips the lent parts (ownership.md 3d).
         f.lent = f.locals.iter().map(|t| matches!(t, Ty::Lent(_))).collect();
-        // The result takes the marks of each value returned: a view of a held param is lent.
-        let mut ret = f.ret.clone();
-        returns(&f.body, &mut |t| {
-            if self.d.strip_lent(t) == self.d.strip_lent(&ret) {
-                ret = mark_lent(&ret, t).unlent().clone();
-            }
-        });
-        f.ret = ret;
+        self.mark_outputs(&mut f);
         self.funcs.insert(k.clone(), f);
     }
+
+    fn mark_outputs(&self, f: &mut Func<Ty>) {
+        // The result takes the marks of each value returned: a view of a held param is lent.
+        let mut yielded = None;
+        let mut consistent = true;
+        outputs(&f.body, &mut |stmt| {
+            if let Stmt::Return(Some(e)) = stmt {
+                if self.d.strip_lent(&e.ty) == self.d.strip_lent(&f.ret) {
+                    f.ret = mark_lent(&f.ret, &e.ty).unlent().clone();
+                }
+            } else if let Stmt::Yield(e) = stmt {
+                let t = e.ty.unlent();
+                consistent &= yielded.is_none_or(|previous| previous == t);
+                yielded = Some(t);
+            }
+        });
+        // A borrowed walk has one item layout for all exits. Keep nested
+        // borrows only when every yield agrees, including early yields.
+        if let (Some((Hands::Lent, item)), Some(t)) = (&mut f.region, yielded) {
+            // A lambda must match its function set, including generator adapters.
+            if f.key.decl().is_some() && consistent && has_marks(t) && self.d.strip_lent(t) == *item
+            {
+                *item = t.clone();
+            }
+        }
+    }
+
     fn block(&mut self, fr: &mut Fr, b: &mut Vec<Stmt<Ty>>) {
         if !fr.revisit {
             for s in b {
@@ -634,7 +655,7 @@ impl Lw<'_> {
         let EK::MakeStruct(xs) = &mut e.kind else {
             return;
         };
-        for x in xs.iter_mut() {
+        for (i, x) in xs.iter_mut().enumerate() {
             // A positional receiver passes its fields by view for the call.
             let passed = matches!(x.kind, EK::Pass(_, true, _));
             let (EK::Copy(p) | EK::Pass(p, true, _)) = &x.kind else {
@@ -645,7 +666,12 @@ impl Lw<'_> {
             let held = matches!(p, Place::Local(l) if fr.held.contains(l));
             if held || passed || pack && !temp {
                 x.kind = EK::Lent(p.clone());
-                if (pack || passed) && !matches!(x.ty, Ty::Lent(_)) {
+                // A held type parameter gets its mark at the call. A concrete
+                // source stored in a generic slot must supply the mark here.
+                let concrete = held
+                    && matches!(x.ty, Ty::Struct(..))
+                    && matches!(&e.ty, Ty::Struct(d, ..) if self.d.independent_slot(*d, i));
+                if (pack || passed || concrete) && !matches!(x.ty, Ty::Lent(_)) {
                     x.ty = Ty::Lent(Box::new(x.ty.clone()));
                 }
             }
@@ -748,17 +774,17 @@ fn placed<T: IrStage>(a: &Arg<T>) -> bool {
     }
 }
 
-/// Calls `f` with the type of each value `b` returns.
-fn returns(b: &[Stmt<Ty>], f: &mut impl FnMut(&Ty)) {
+/// Visit return and yield sites, including those inside a nested walk.
+fn outputs<'a>(b: &'a [Stmt<Ty>], f: &mut impl FnMut(&'a Stmt<Ty>)) {
     for s in b {
         match s {
-            Stmt::Return(Some(e)) => f(&e.ty),
+            Stmt::Return(Some(_)) | Stmt::Yield(_) => f(s),
             Stmt::If(_, a, b) | Stmt::Loop(a, b, _) => {
-                returns(a, f);
-                returns(b, f);
+                outputs(a, f);
+                outputs(b, f);
             }
-            Stmt::Switch(_, arms) => arms.iter().for_each(|a| returns(a, f)),
-            Stmt::Region { body, .. } => returns(body, f),
+            Stmt::Switch(_, arms) => arms.iter().for_each(|a| outputs(a, f)),
+            Stmt::Region { body, .. } => outputs(body, f),
             _ => {}
         }
     }

@@ -145,11 +145,11 @@ Fields: `src: S`.
 
 A sequence a lent view of it reads as: the same storage, at the keys the view covers (R07.4.17).
 
-## `struct Row<R, C, T>(`
+## `struct Row<R, C, T, G = [R, C]T>(`
 
 A borrowed view of one grid row.
 
-## `struct Col<R, C, T>(`
+## `struct Col<R, C, T, G = [R, C]T>(`
 
 \(O(1)\) to make.
 

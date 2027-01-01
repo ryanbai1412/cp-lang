@@ -3053,43 +3053,51 @@ pub fn to_list<S: Indexed<K, T>, K, T: Clone>(self: Slice<S>) -> List<T> = self.
 /// cost: \(O(1)\) to make
 /// example: `domain C = 1..=3; let g: [0..2, C]Int = 7; let row = g[0]; row[C(3)] == 7`
 /// example: `let g: [0..2, 0..3]Char = read(); g[1].sorted() == ['#', '.', '.']` (stdin `### .#.`)
-pub struct Row<R, C, T>(
+pub struct Row<R, C, T, G = [R, C]T>(
+    // G carries the borrowed layout of the entire grid independently of its cell type.
     /// The grid the row was cut from, lent: frozen while the row is alive.
-    src: [R, C]T,
+    src: G,
     /// Which row of `src` this is.
     r: R,
 )
 
 /// `g[r]`: row `r` of `g`, keyed by `C` (R04b.1.12).
-@index fn row<R: Domain, C: Domain, T>(self: [R, C]T, r: R) -> lends Row<R, C, T> = Row(self, r)
+@index fn row<R: Domain, C: Domain, T>(
+    self: [R, C]T,
+    r: R,
+) -> lends Row<R, C, T> = Row<R, C, T>(self, r)
 
-impl<R: Domain, C: Domain, T> Seq<T> for Row<R, C, T>:
+impl<G: Indexed<(R, C), T>, R: Domain, C: Domain, T> Seq<T> for Row<R, C, T, G>:
     type Hit = Entry<C, T>
     fn hits(self) -> yields lends(self) (T, Entry<C, T>):
         for c in C: yield (self.src[self.r, c], Entry(key: c, val: self.src[self.r, c]))
     fn iter(self) -> yields lends T:
         for c in C: yield self.src[self.r, c]
 
-impl<R: Domain, C: Domain, T> Bidir<T> for Row<R, C, T>:
+impl<G: Indexed<(R, C), T>, R: Domain, C: Domain, T> Bidir<T> for Row<R, C, T, G>:
     type Hit = Entry<C, T>
     fn iter_rev(self) -> yields lends T:
         for c in self.keys.rev: yield self.src[self.r, c]
     fn hits_rev(self) -> yields lends(self) (T, Entry<C, T>):
         for c in self.keys.rev: yield (self.src[self.r, c], Entry(key: c, val: self.src[self.r, c]))
 
-impl<R: Domain, C: Domain, T> Sized for Row<R, C, T>:
+impl<G: Indexed<(R, C), T>, R: Domain, C: Domain, T> Sized for Row<R, C, T, G>:
     @get fn len(self) -> Int = C.count
 
-impl<R: Domain, C: Domain, T> Keyed<C, T> for Row<R, C, T>:
+impl<G: Indexed<(R, C), T>, R: Domain, C: Domain, T> Keyed<C, T> for Row<R, C, T, G>:
     fn items(self) -> yields lends(self) (C, T):
         for c in C: yield (c, self.src[self.r, c])
 
-impl<R: Domain, C: Domain, T> Positional<T> for Row<R, C, T>:
+impl<G: Indexed<(R, C), T>, R: Domain, C: Domain, T> Positional<T> for Row<R, C, T, G>:
     fn nth(self, k: Int) -> lends T = self.src[self.r, C.nth((0..C.count)[k])]
 
-impl<R: Domain, C: Domain, T> IndexGet<C, T> for Row<R, C, T>:
+impl<G: Indexed<(R, C), T>, R: Domain, C: Domain, T> IndexGet<C, T> for Row<R, C, T, G>:
     fn at(self, c: C) -> lends T = self.src[self.r, c]
-impl<R: Domain, C: Domain, T> Indexed<C, T> for Row<R, C, T>:
+impl<G: IndexedMut<(R, C), T>, R: Domain, C: Domain, T> IndexMut<C, T> for Row<R, C, T, G>:
+    fn at(mut self, c: C) -> lends mut T uses checks:
+        lend mut self.src[self.r, c]
+impl<G: IndexedMut<(R, C), T>, R: Domain, C: Domain, T> IndexedMut<C, T> for Row<R, C, T, G>
+impl<G: Indexed<(R, C), T>, R: Domain, C: Domain, T> Indexed<C, T> for Row<R, C, T, G>:
     @get fn keys(self) -> Range<C> = C
 
 /// `g[r, cs]`: the columns `cs` of row `r` of `g`, keyed by `C`; `g[r, ..]` is all of it
@@ -3097,15 +3105,15 @@ impl<R: Domain, C: Domain, T> Indexed<C, T> for Row<R, C, T>:
 @index fn row_piece<R: Domain, C: Domain, T>(
     self: [R, C]T,
     k: (R, Range<C>),
-) -> lends Slice<Row<R, C, T>> = Row(self, k._0)[k._1]
+) -> lends Slice<Row<R, C, T>> = Row<R, C, T>(self, k._0)[k._1]
 
 /// \(O(1)\) to make. `g[.., c]`: column `c` of a grid `[R, C]T`, a lent view keyed by the row
 /// domain, so its keys are `R`'s positions, not offsets from 0 (R04b.1.12).
 ///
 /// example: `domain D = 0..2; let g = [D, D] (r, c) => 2 * r.ord + c.ord + 1; g[.., D(1)].sum() == 6`
-pub struct Col<R, C, T>(
+pub struct Col<R, C, T, G = [R, C]T>(
     /// The grid the column was cut from, lent: frozen while the column is alive.
-    src: [R, C]T,
+    src: G,
     /// Which column of `src` this is.
     c: C,
 )
@@ -3115,35 +3123,39 @@ pub struct Col<R, C, T>(
 @index fn col<R: Domain, C: Domain, T>(
     self: [R, C]T,
     k: (Range<R>, C),
-) -> lends Slice<Col<R, C, T>> = Col(self, k._1)[k._0]
+) -> lends Slice<Col<R, C, T>> = Col<R, C, T>(self, k._1)[k._0]
 
-impl<R: Domain, C: Domain, T> Seq<T> for Col<R, C, T>:
+impl<G: Indexed<(R, C), T>, R: Domain, C: Domain, T> Seq<T> for Col<R, C, T, G>:
     type Hit = Entry<R, T>
     fn hits(self) -> yields lends(self) (T, Entry<R, T>):
         for r in R: yield (self.src[r, self.c], Entry(key: r, val: self.src[r, self.c]))
     fn iter(self) -> yields lends T:
         for r in R: yield self.src[r, self.c]
 
-impl<R: Domain, C: Domain, T> Bidir<T> for Col<R, C, T>:
+impl<G: Indexed<(R, C), T>, R: Domain, C: Domain, T> Bidir<T> for Col<R, C, T, G>:
     type Hit = Entry<R, T>
     fn iter_rev(self) -> yields lends T:
         for r in self.keys.rev: yield self.src[r, self.c]
     fn hits_rev(self) -> yields lends(self) (T, Entry<R, T>):
         for r in self.keys.rev: yield (self.src[r, self.c], Entry(key: r, val: self.src[r, self.c]))
 
-impl<R: Domain, C: Domain, T> Sized for Col<R, C, T>:
+impl<G: Indexed<(R, C), T>, R: Domain, C: Domain, T> Sized for Col<R, C, T, G>:
     @get fn len(self) -> Int = R.count
 
-impl<R: Domain, C: Domain, T> Keyed<R, T> for Col<R, C, T>:
+impl<G: Indexed<(R, C), T>, R: Domain, C: Domain, T> Keyed<R, T> for Col<R, C, T, G>:
     fn items(self) -> yields lends(self) (R, T):
         for r in R: yield (r, self.src[r, self.c])
 
-impl<R: Domain, C: Domain, T> Positional<T> for Col<R, C, T>:
+impl<G: Indexed<(R, C), T>, R: Domain, C: Domain, T> Positional<T> for Col<R, C, T, G>:
     fn nth(self, k: Int) -> lends T = self.src[R.nth((0..R.count)[k]), self.c]
 
-impl<R: Domain, C: Domain, T> IndexGet<R, T> for Col<R, C, T>:
+impl<G: Indexed<(R, C), T>, R: Domain, C: Domain, T> IndexGet<R, T> for Col<R, C, T, G>:
     fn at(self, r: R) -> lends T = self.src[r, self.c]
-impl<R: Domain, C: Domain, T> Indexed<R, T> for Col<R, C, T>:
+impl<G: IndexedMut<(R, C), T>, R: Domain, C: Domain, T> IndexMut<R, T> for Col<R, C, T, G>:
+    fn at(mut self, r: R) -> lends mut T uses checks:
+        lend mut self.src[r, self.c]
+impl<G: IndexedMut<(R, C), T>, R: Domain, C: Domain, T> IndexedMut<R, T> for Col<R, C, T, G>
+impl<G: Indexed<(R, C), T>, R: Domain, C: Domain, T> Indexed<R, T> for Col<R, C, T, G>:
     @get fn keys(self) -> Range<R> = R
 
 /// \(O(1)\) to make. `g[rs, cs]`: the rows `rs` and columns `cs` of a grid `[R, C]T`, a lent
@@ -5723,12 +5735,12 @@ impl<S: Indexed<K, T>, K: Domain, T: Show> Show for Slice<S>:
     fn gap(self, mut out: Str):
         out.push('\n')
 
-impl Show for Row<R, C, T: Show>:
+impl<G: Indexed<(R, C), T>, R: Domain, C: Domain, T: Show> Show for Row<R, C, T, G>:
     fn write_to(self, mut out: Str, sep: ?Str) = write_seq(self, mut out, sep)
     fn gap(self, mut out: Str):
         out.push('\n')
 
-impl Show for Col<R, C, T: Show>:
+impl<G: Indexed<(R, C), T>, R: Domain, C: Domain, T: Show> Show for Col<R, C, T, G>:
     fn write_to(self, mut out: Str, sep: ?Str) = write_seq(self, mut out, sep)
     fn gap(self, mut out: Str):
         out.push('\n')
