@@ -115,8 +115,8 @@ impl Lw<'_> {
         }
     }
 
-    /// Only a fresh value or its construction temporary can take a
-    /// destination's layout. A named source has its own lifetime and layout.
+    /// Follow nested layout requirements through local bindings back to
+    /// their constructors. The binding itself still owns the whole value.
     fn value(&mut self, fr: &mut Fr, v: &mut Expr<Ty>, slot: &Ty, field: bool) {
         let t = mark_lent(&v.ty, slot);
         if t == v.ty || self.d.strip_lent(&v.ty) != self.d.strip_lent(slot) {
@@ -124,7 +124,7 @@ impl Lw<'_> {
         }
         let whole = matches!(t, Ty::Lent(_)) && !matches!(v.ty, Ty::Lent(_));
         match &mut v.kind {
-            EK::Copy(Place::Local(x)) if !whole && fr.temps.get(*x).copied().unwrap_or(true) => {
+            EK::Copy(Place::Local(x)) if !whole && !fr.params.contains(x) => {
                 self.stored_at(fr, &Place::Local(*x), slot);
             }
             EK::Copy(Place::Global(g))

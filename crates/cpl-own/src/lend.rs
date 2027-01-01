@@ -116,7 +116,6 @@ struct Fr {
     moved_in: BTreeSet<(usize, u32)>,
     storage_changed: bool,
     revisit: bool,
-    temps: Vec<bool>,
     has_closures: bool,
 }
 
@@ -171,7 +170,6 @@ impl Lw<'_> {
             moved_in: BTreeSet::new(),
             storage_changed: false,
             revisit: false,
-            temps: std::mem::take(&mut f.temps),
             has_closures: false,
         };
         self.block(&mut fr, &mut f.body);
@@ -195,7 +193,6 @@ impl Lw<'_> {
                 }
             });
         }
-        f.temps = fr.temps;
         f.locals = fr.locals;
         // A local lent whole is the source's (`Func::lent`); one holding lent parts owns the
         // rest, so it is released, and the release skips the lent parts (ownership.md 3d).
