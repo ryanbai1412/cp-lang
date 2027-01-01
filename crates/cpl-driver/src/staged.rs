@@ -146,6 +146,7 @@ pub(crate) fn optimized(
     }
     let items: &dyn cpl_items::views::Items = &*f.d;
     Ok(Compiled {
+        checks: build.checks,
         tables: tables(prog, items),
         prog: prog.clone(),
         lines: Vec::new(),

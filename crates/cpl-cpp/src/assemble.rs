@@ -54,10 +54,14 @@ pub fn parts(
         limits,
         style,
         &cpl_ir::run::Stack::new(p, *limits),
+        None,
     )
 }
 
-/// As `parts`, reusing the stack charges the submission optimizer consulted.
+/// Only release builds spend submission bytes on inline hints. Reuse
+/// the optimized bodies and stack charges if the hints cost a fit.
+/// Macro selection depends on the whole token stream, so compare actual
+/// printed sizes. Dropping hints can occasionally make the file larger.
 pub fn parts_with_stack(
     p: &Program,
     funcs: &[Func<CTy>],
@@ -65,10 +69,36 @@ pub fn parts_with_stack(
     limits: &Limits,
     style: Style,
     stack: &cpl_ir::run::Stack,
+    inline_budget: Option<usize>,
+) -> Vec<(String, String)> {
+    let render = |hints| {
+        let (types, out) = sections(p, funcs, lines, stack, hints);
+        print_parts(types, out, limits, style)
+    };
+    let Some(budget) = inline_budget else {
+        return render(false);
+    };
+    let hinted = render(true);
+    let bytes =
+        |parts: &[(String, String)]| parts.iter().map(|(_, text)| text.len()).sum::<usize>();
+    let size = bytes(&hinted);
+    if size > budget {
+        let small = render(false);
+        if bytes(&small) < size {
+            return small;
+        }
+    }
+    hinted
+}
+
+fn print_parts(
+    mut types: Vec<C>,
+    mut out: Vec<(String, C)>,
+    limits: &Limits,
+    style: Style,
 ) -> Vec<(String, String)> {
     // Keep each type and its helpers separate until repeated definitions
     // have been factored. The size report still counts them all as types.
-    let (mut types, mut out) = sections(p, funcs, lines, stack);
     let program: Vec<_> = types.iter().chain(out.iter().map(|(_, c)| c)).collect();
     let mut runtime = glue::runtime(limits, &program);
     let mut parts: Vec<_> = std::iter::once(&mut runtime)
@@ -96,6 +126,7 @@ fn sections(
     funcs: &[Func<CTy>],
     lines: &[u32],
     stack: &cpl_ir::run::Stack,
+    hints: bool,
 ) -> (Vec<C>, Vec<(String, C)>) {
     let mut e = Emit::new(p, funcs, lines);
     let mut types = values::type_defs(&mut e);
@@ -113,7 +144,7 @@ fn sections(
     out.push(("prototypes".to_string(), std::mem::take(&mut s)));
     for &i in &e.calls.postorder {
         let f = &funcs[i];
-        out.push((format!("fn {}", f.name), e.func(i, f, stack)));
+        out.push((format!("fn {}", f.name), e.func(i, f, stack, hints)));
     }
     // Localization and unreachable functions can leave unused slots in
     // Program::globals. Only the printed bodies can reference a global.

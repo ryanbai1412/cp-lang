@@ -31,19 +31,19 @@ pub struct Grown {
 
 impl Compiled {
     pub fn cpp(&self) -> String {
-        self.cpp_in(cpp::Style::Compact, Log::OFF)
+        self.cpp_in(cpp::Style::Compact, Log::OFF, usize::MAX)
     }
 
     pub fn cpp_readable(&self) -> String {
-        self.cpp_in(cpp::Style::Readable, Log::OFF)
+        self.cpp_in(cpp::Style::Readable, Log::OFF, usize::MAX)
     }
 
     pub fn cpp_parts(&self) -> Vec<(String, String)> {
-        self.cpp_parts_in(cpp::Style::Compact, Log::OFF)
+        self.cpp_parts_in(cpp::Style::Compact, Log::OFF, usize::MAX)
     }
 
-    fn cpp_in(&self, style: cpp::Style, log: Log) -> String {
-        self.cpp_parts_in(style, log)
+    fn cpp_in(&self, style: cpp::Style, log: Log, budget: usize) -> String {
+        self.cpp_parts_in(style, log, budget)
             .into_iter()
             .map(|(_, text)| text)
             .collect()
@@ -51,10 +51,18 @@ impl Compiled {
 
     // Keep the engine's cached IR independent of whole-program size decisions.
     // Both the optimizer and printer use the original run's stack charges.
-    fn cpp_parts_in(&self, style: cpp::Style, log: Log) -> Vec<(String, String)> {
+    fn cpp_parts_in(&self, style: cpp::Style, log: Log, budget: usize) -> Vec<(String, String)> {
         let stack = cpl_ir::run::Stack::new(&self.prog, self.limits);
         let funcs = cpl_opt::submission(&self.opt, &self.prog, &stack, log);
-        cpp::parts_with_stack(&self.prog, &funcs, &self.lines, &self.limits, style, &stack)
+        cpp::parts_with_stack(
+            &self.prog,
+            &funcs,
+            &self.lines,
+            &self.limits,
+            style,
+            &stack,
+            (self.checks == crate::Checks::NONE).then_some(budget),
+        )
     }
 }
 
@@ -126,12 +134,15 @@ impl Program {
 
     /// The file a judge takes: `source`, the CP Lang this was built from, heading `cpp()`.
     pub fn judge_file(&self, source: &str, version: &str) -> String {
-        self.judge_file_logged(source, version, Log::OFF)
+        self.judge_file_logged(source, version, usize::MAX, Log::OFF)
     }
 
-    /// As `judge_file`, tracing whole-program optimizations to the build's log.
-    pub fn judge_file_logged(&self, source: &str, version: &str, log: Log) -> String {
-        cpp::headed(source, &self.0.cpp_in(cpp::Style::Compact, log), version)
+    /// Count the mandatory source header against the judge's byte limit.
+    pub fn judge_file_logged(&self, source: &str, version: &str, limit: usize, log: Log) -> String {
+        let mut file = cpp::headed(source, "", version);
+        let budget = limit.saturating_sub(file.len());
+        file.push_str(&self.0.cpp_in(cpp::Style::Compact, log, budget));
+        file
     }
 
     /// `cpp()` laid out to read.

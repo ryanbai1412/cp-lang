@@ -330,6 +330,8 @@ fn tables(p: &inst::Program, items: &dyn cpl_items::views::Items) -> String {
 #[derive(Clone)]
 pub(crate) struct Compiled {
     prog: Arc<inst::Program>,
+    /// The build's check mode, before any per-function overrides.
+    checks: Checks,
     /// The program's tables, each in the declarations' order (`emitted`).
     tables: String,
     /// The line of the user's file each of the program's origins is on (`Program::origins`).

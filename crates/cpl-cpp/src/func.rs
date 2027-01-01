@@ -180,7 +180,7 @@ impl<'a> Emit<'a> {
         ))
     }
 
-    pub(crate) fn func(&self, i: usize, f: &'a Func<CTy>, stack: &Stack) -> C {
+    pub(crate) fn func(&self, i: usize, f: &'a Func<CTy>, stack: &Stack, hints: bool) -> C {
         self.enter(f);
         let tail = self.tail[i];
         let region = f.region.is_some() && !tail;
@@ -226,6 +226,11 @@ impl<'a> Emit<'a> {
         let upfront =
             locals.declarations(&mut body, &f.params, pinned, |l| &self.names[&f.locals[l]]);
         let mut s = C(vec![Tok::Comment(f.name.clone())]);
+        // A hint lets GCC budget more for ordinary helper calls. Templated
+        // generators already specialize for each callback.
+        if hints && !region && !self.calls.recursive[i] {
+            s.push("inline");
+        }
         stmt!(s, "{} {{", self.sig(i, f));
         if let Some(guard) = values::frame_guard(stack, i) {
             s.push(guard);

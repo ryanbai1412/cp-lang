@@ -2491,6 +2491,29 @@ fn a_context_copy_keeps_the_setting_site_of_this_program() {
 }
 
 #[test]
+fn a_tight_judge_limit_drops_inline_hints_before_refusing_the_file() {
+    let mut ws = workspace();
+    let source = "fn twice(x: Int) -> Int = x + x\nprint(twice(read<Int>()))\n";
+    let f = set(&mut ws, source);
+    let snapshot = ws.snapshot();
+    let mut profile = crate::judge_of(source).unwrap();
+    let build = |profile: &crate::JudgeProfile| snapshot.emit_cpp(&f, profile).unwrap().unwrap();
+    let fast = build(&profile);
+    profile.source_limit = fast.text.len();
+    assert_eq!(build(&profile).text, fast.text);
+
+    profile.source_limit -= 1;
+    let small = build(&profile);
+    assert!(small.text.contains(source));
+    assert!(small.text.len() <= small.limit);
+
+    profile.source_limit = small.text.len() - 1;
+    let over = build(&profile);
+    assert_eq!(over.text, small.text);
+    assert_eq!(over.fit(), crate::Fit::Over);
+}
+
+#[test]
 fn a_judge_build_is_not_the_checked_build_and_prints_the_same_bytes_each_time() {
     let mut ws = workspace();
     let f = set(&mut ws, "let n: Int = read()\nprint(10 / n)\n");

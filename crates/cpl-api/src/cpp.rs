@@ -73,8 +73,9 @@ impl Snapshot {
         };
         let source = self.source(root)?.unwrap_or_default();
         let file = self.ask(|db| {
-            host::program(db, &key)
-                .map(|program| program.judge_file_logged(&source, cpl_build_id::VERSION, db.log()))
+            host::program(db, &key).map(|program| {
+                program.judge_file_logged(&source, cpl_build_id::VERSION, profile.limit(), db.log())
+            })
         })?;
         Ok(match file {
             Ok(text) => Ok(CppFile {
