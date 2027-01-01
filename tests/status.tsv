@@ -2766,7 +2766,11 @@ core-04/b5-z-function-keyed-slice.cp	run	canonical	pass
 core-04/b5-z-function-keyed-slice.cp	run	cpp	pass	
 core-04/b5-z-function-keyed-slice.cp	run	engine	pass	
 core-04/b5-z-function-keyed-slice.cp	run	interp	pass	
-core-04/bare-dotdot-in-index.cp	check	next	wrong-reject	check: program:7:7: E0302: expected `(R, C)`, found `(R, Range<C>)`
+core-04/bare-dotdot-in-index.cp	check	next	pass
+core-04/bare-dotdot-in-index.cp	run	canonical	pass
+core-04/bare-dotdot-in-index.cp	run	cpp	pass
+core-04/bare-dotdot-in-index.cp	run	engine	pass
+core-04/bare-dotdot-in-index.cp	run	interp	pass
 core-04/bare-dotdot-outside-index.cp	check	next	pass	E0102: a bare `..` means all of a dimension, so it only goes inside `[...]` = help: name what to walk: `for x in D` or `for i in 0..n`
 core-04/bare-full-range-as-index-and-argument.cp	check	next	pass	
 core-04/bare-full-range-as-index-and-argument.cp	run	canonical	pass	
@@ -3239,10 +3243,20 @@ core-04/grid-row-view-keys-are-columns.cp	run	cpp	pass
 core-04/grid-row-view-keys-are-columns.cp	run	engine	pass	
 core-04/grid-row-view-keys-are-columns.cp	run	interp	pass	
 core-04/grid-row-written-writes-the-grid.cp	check	next	wrong-reject	check: program:8:1: E0305: `Row<R, C, Int>` has no `IndexedMut` impl, so `[]` on it is not a place
-core-04/grid-rows-cols-views.cp	check	next	wrong-reject	check: program:9:14: E0301: an `Int` indexes a view keyed by `Col`: write `Col(i)`
+core-04/grid-rows-cols-views.cp	check	next	pass
+core-04/grid-rows-cols-views.cp	run	canonical	pass
+core-04/grid-rows-cols-views.cp	run	cpp	pass
+core-04/grid-rows-cols-views.cp	run	engine	pass
+core-04/grid-rows-cols-views.cp	run	interp	pass
 core-04/grid-rows-is-a-getter.cp	check	next	pass	E0304: `rows` is a getter, read without `()` = help: write `g.rows`
 core-04/grid-rows-view-lends-the-grid.cp	check	next	pass	E0602: `g` is written here, but `rows` borrows it and is used after; use `rows` first or write a `.clone()`
 core-04/grid-rows-written-through.cp	check	next	wrong-reject	check: program:10:14: E0302: this is not a place that can be assigned or lent
+core-04/grid-slice-position.cp	check	next	pass
+core-04/grid-slice-position.cp	run	canonical	pass
+core-04/grid-slice-position.cp	run	cpp	pass
+core-04/grid-slice-position.cp	run	engine	pass
+core-04/grid-slice-position.cp	run	interp	pass
+core-04/grid-slice-runtime-int.cp	check	next	pass	E0301: an `Int` indexes a `[R]` array: write `R(i)`
 core-04/h-drop-take-keys.cp	check	next	pass	
 core-04/h-drop-take-keys.cp	run	canonical	pass	
 core-04/h-drop-take-keys.cp	run	cpp	pass	

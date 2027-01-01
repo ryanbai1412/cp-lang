@@ -6,5 +6,5 @@ domain Col = 0..3
 let g: [Row, Col]Int = [Row, Col] (r, c) => Int(r) * 3 + Int(c)
 print([row.sum() for row in g.rows])
 print([col.max()! for col in g.cols])
-print(g.cols[1][1])
+print(g.cols[Col(1)][Row(1)])
 print(g.cols.len + g.rows.len - 3)

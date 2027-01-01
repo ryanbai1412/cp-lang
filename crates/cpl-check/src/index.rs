@@ -146,7 +146,7 @@ impl Infer<'_> {
     /// `i` fitted to the key `k`: an `Int` becomes a position of a domain key, by the rules
     /// below, and a tuple written in place, as in `g[1, j]`, is fitted part by part to the
     /// product's factors (R04.2.10).
-    fn fit_key(&mut self, k: &Ty, base: &Ty, mut i: TExpr) -> TExpr {
+    pub(super) fn fit_key(&mut self, k: &Ty, base: &Ty, mut i: TExpr) -> TExpr {
         let dty = self.shallow(k);
         if let (Ty::Struct(t, fs, _), Ty::Struct(u, _, sets)) = (&dty, self.shallow(&i.ty)) {
             let tuple = u == *t && self.shapes.tuple(fs.len()).as_ref() == Some(t);

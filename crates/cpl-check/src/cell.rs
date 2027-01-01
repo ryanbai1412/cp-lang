@@ -286,7 +286,14 @@ impl Infer<'_> {
             _ => Vec::new(),
         };
         let checked = (parts.iter().enumerate())
-            .map(|(i, x)| self.expr(x, Some(want.get(i).unwrap_or(&Ty::Int))))
+            .map(|(i, x)| {
+                let part = self.expr(x, Some(want.get(i).unwrap_or(&Ty::Int)));
+                // Fit scalar positions before selecting a view for a mixed key like g[1, ..].
+                match want.get(i) {
+                    Some(k) => self.fit_key(k, s, part),
+                    None => part,
+                }
+            })
             .collect();
         let base = Ty::Error(self.unsaid(span));
         self.level_key(&base, checked, span)

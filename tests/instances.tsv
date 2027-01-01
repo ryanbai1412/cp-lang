@@ -512,6 +512,7 @@ core-04/b3-items-are-keys.cp	46	2	46
 core-04/b4-prefix-of-range.cp	84	2	84
 core-04/b5-prefix-matches-keyed-slice.cp	93	3	93
 core-04/b5-z-function-keyed-slice.cp	84	2	84
+core-04/bare-dotdot-in-index.cp	68	4	68
 core-04/bare-full-range-as-index-and-argument.cp	55	3	55
 core-04/bsearch-flip-cut.cp	66	3	66
 core-04/bsearch-returns-cut.cp	47	1	47
@@ -602,6 +603,8 @@ core-04/grid-cols-of-one-row.cp	84	4	84
 core-04/grid-keys-are-cells.cp	66	3	66
 core-04/grid-row-binding-is-a-view.cp	70	3	70
 core-04/grid-row-view-keys-are-columns.cp	69	2	69
+core-04/grid-rows-cols-views.cp	86	3	86
+core-04/grid-slice-position.cp	74	4	74
 core-04/h-drop-take-keys.cp	57	2	57
 core-04/h-keyed-counts-from-zero.cp	47	2	47
 core-04/h-map-keeps-keys.cp	51	2	51
