@@ -5119,6 +5119,12 @@ core-05/lend-statement-returns-a-place.cp	run	canonical	pass
 core-05/lend-statement-returns-a-place.cp	run	cpp	pass	
 core-05/lend-statement-returns-a-place.cp	run	engine	pass	
 core-05/lend-statement-returns-a-place.cp	run	interp	pass	
+core-05/lender-extension-missing-mut.cp	check	next	pass	E0402: a `mut` parameter is marked `mut` at the call
+core-05/lender-extension-writeback.cp	check	next	pass
+core-05/lender-extension-writeback.cp	run	canonical	pass
+core-05/lender-extension-writeback.cp	run	cpp	pass
+core-05/lender-extension-writeback.cp	run	engine	pass
+core-05/lender-extension-writeback.cp	run	interp	pass
 core-05/lender-fixed-tuple-field.cp	check	next	pass	E0405: field `Tuple2._0` is fixed (not `var`) and cannot be assigned
 core-05/lender-live-borrow.cp	check	next	pass	E0602: `a` is written here, but `n` borrows it and is used after; use `n` first or write a `.clone()`
 core-05/lender-projected-argument.cp	check	next	pass
@@ -5149,7 +5155,11 @@ core-05/lends-mut-result-read-into-a-var-is-a-copy.cp	run	cpp	pass
 core-05/lends-mut-result-read-into-a-var-is-a-copy.cp	run	engine	pass	
 core-05/lends-mut-result-read-into-a-var-is-a-copy.cp	run	interp	pass	
 core-05/lends-mut-result-read-without-mut.cp	check	next	pass	E0401: `x` is bound by `let` and cannot be assigned; declare it with `var`
-core-05/lends-mut-slice-is-a-mut-place.cp	check	next	unbuilt	check: program:19:1: slice: `window` yields or lends, and is used other than in a `for` or as the target of an assignment
+core-05/lends-mut-slice-is-a-mut-place.cp	check	next	pass
+core-05/lends-mut-slice-is-a-mut-place.cp	run	canonical	pass
+core-05/lends-mut-slice-is-a-mut-place.cp	run	cpp	pass
+core-05/lends-mut-slice-is-a-mut-place.cp	run	engine	pass
+core-05/lends-mut-slice-is-a-mut-place.cp	run	interp	pass
 core-05/lends-named-source-only.cp	check	next	pass	E0603: `pick` would return `b`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
 core-05/lends-optional-projection.cp	check	next	pass	
 core-05/lends-optional-projection.cp	run	canonical	pass	

@@ -16,6 +16,101 @@ enum Lend {
 }
 
 impl Infer<'_> {
+    /// The first argument of an extension called by name can itself be a
+    /// lender, just like the receiver in method syntax (R05.6.5).
+    pub(super) fn free_receiver(
+        &mut self,
+        f: FnRef,
+        st: Ty,
+        first: &super::call::CallArg,
+        args: &[super::call::CallArg],
+        span: Span,
+        want: Option<&Ty>,
+    ) -> TExpr {
+        let fd = self.items.f(f.decl);
+        let apply = |cx: &mut Self, e| {
+            let e = cx.coerce_recv(f.decl, e, &st, false);
+            let recv = cx.recv_arg(f.decl, e, span);
+            cx.call_fn(f, Some(recv), args, span, want)
+        };
+        if fd.self_mode == SelfMode::Mut {
+            if let Some((call @ next::Expr::Call(_), marked, 0)) = lent_index(first) {
+                let at = self.at(&call);
+                let (root, trial) = self.trial(|cx| cx.lender_root(&call));
+                if let Ok(root) = root {
+                    self.commit(trial);
+                    self.require_mut(first, marked, at);
+                    return self.on_lent_receiver(
+                        Ok((root, Vec::new())),
+                        Vec::new(),
+                        at,
+                        span,
+                        apply,
+                    );
+                }
+                self.discard(trial);
+            }
+        }
+        let e = self.sequence_arg(fd, first, &st);
+        apply(self, e)
+    }
+
+    pub(super) fn on_lent_receiver(
+        &mut self,
+        lent: Result<(TExpr, Vec<Level>), Cause>,
+        mut pre: Vec<TStmt>,
+        at: Span,
+        span: Span,
+        apply: impl FnOnce(&mut Self, TExpr) -> TExpr,
+    ) -> TExpr {
+        let (root, keys) = match lent {
+            Ok(lent) => lent,
+            Err(said) => return Self::error_said(span, said),
+        };
+        let mut got = None;
+        let inner: super::cell::InCell<'_, Self> = Box::new(|this, cell, body| {
+            let v = apply(this, cell);
+            let ty = v.ty.clone();
+            let tmp = (!matches!(this.shallow_ref(&ty), Ty::Unit))
+                .then(|| this.temp("$lent", ty.clone()));
+            body.push(match tmp {
+                Some(t) => TStmt::Assign(
+                    TExpr {
+                        kind: TK::Var(t),
+                        ty: ty.clone(),
+                        span,
+                    },
+                    v,
+                ),
+                None => TStmt::Expr(v),
+            });
+            got = Some((tmp, ty));
+        });
+        let here = pre.len();
+        self.through_cell(root, keys, at, &mut pre, inner);
+        let v = match got {
+            Some((Some(t), ty)) => {
+                let unset = TExpr {
+                    kind: TK::Unset,
+                    ty: ty.clone(),
+                    span,
+                };
+                pre.insert(here, TStmt::Let(t, unset));
+                TExpr {
+                    kind: TK::Var(t),
+                    ty,
+                    span,
+                }
+            }
+            Some((None, _)) | None => TExpr {
+                kind: TK::Unit,
+                ty: Ty::Unit,
+                span,
+            },
+        };
+        super::expr::block(pre, v)
+    }
+
     pub(super) fn writes_place(&self, span: Span) -> bool {
         self.b.mode.allow_region || self.b.mode.projected_write == Some(span)
     }
@@ -96,6 +191,20 @@ impl Infer<'_> {
         method: Option<super::resolved::Called<'_>>,
     ) -> Option<Result<(TExpr, Vec<Level>), Cause>> {
         if let Some(name) = method {
+            // A lender without a read twin may have failed as a value.
+            // Resolve the method against the actual lent type before retrying.
+            if matches!(base, next::Expr::Call(_)) && self.is_error(&recv.ty) {
+                let writes = self.probe(|cx| {
+                    let root = cx.lender_root(base).ok()?;
+                    let ty = cx.lent_type(&root)?;
+                    let m = cx.receiver_method(&ty, name)?;
+                    Some(cx.items.f(m).self_mode == SelfMode::Mut)
+                });
+                if writes == Some(true) {
+                    self.discard(trial);
+                    return Some(self.lender_root(base).map(|root| (root, Vec::new())));
+                }
+            }
             if self.writes_projection(base, recv, taker, name) {
                 self.discard(trial);
                 return Some(
@@ -284,7 +393,7 @@ impl Infer<'_> {
         let text = "this call does not lend a place, so it cannot be assigned or lent `mut`";
         Err(self.fail(span, Msg::verdict(code, text)))
     }
-    fn lent_type(&self, call: &TExpr) -> Option<Ty> {
+    pub(super) fn lent_type(&self, call: &TExpr) -> Option<Ty> {
         let TK::Call { f, .. } = &call.kind else {
             return None;
         };

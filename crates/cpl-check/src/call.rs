@@ -224,10 +224,7 @@ impl Infer<'_> {
                         };
                         let st = sub.ty(&st);
                         let st = self.fresh_sets(&st);
-                        let e = self.sequence_arg(fd, a, &st);
-                        let e = self.coerce_recv(d, e, &st, false);
-                        let recv = self.recv_arg(d, e, span);
-                        self.call_fn(f, Some(recv), &args[1..], span, want)
+                        self.free_receiver(f, st, a, &args[1..], span, want)
                     }
                     _ => self.call_fn(f, None, args, span, want),
                 }
@@ -841,6 +838,13 @@ impl Infer<'_> {
                                     let ty = root.ty.clone();
                                     let place = self.mut_arg(a, marked, root.clone(), at, &ty);
                                     let ty = formals[i].ty.clone();
+                                    // A direct lender already determines its cell. Resolve
+                                    // generic bounds before the call is built around it.
+                                    if keys.is_empty() && unwraps == 0 {
+                                        if let Some(elem) = self.lent_type(&root) {
+                                            self.unify_said(at, &elem, &ty);
+                                        }
+                                    }
                                     let lend = Lend {
                                         slot: i,
                                         read: false,
@@ -1125,8 +1129,7 @@ impl Infer<'_> {
     fn punned(&mut self, a: &CallArg, want: Option<&Ty>) -> TExpr {
         self.name_value(a.label.as_deref().unwrap_or_default(), want, a.at, a.id)
     }
-    /// The place `p` lent to a `mut` parameter of type `pty`; `marked` when written `mut x`.
-    fn mut_arg(&mut self, a: &CallArg, marked: bool, p: TExpr, at: Span, pty: &Ty) -> TArg {
+    pub(super) fn require_mut(&mut self, a: &CallArg, marked: bool, at: Span) {
         if !a.mutable && !marked {
             self.err(
                 at,
@@ -1136,6 +1139,10 @@ impl Infer<'_> {
                 ),
             );
         }
+    }
+    /// The place `p` lent to a `mut` parameter of type `pty`; `marked` when written `mut x`.
+    fn mut_arg(&mut self, a: &CallArg, marked: bool, p: TExpr, at: Span, pty: &Ty) -> TArg {
+        self.require_mut(a, marked, at);
         if self
             .view_as(&self.shallow(&p.ty), &self.shallow(pty))
             .is_some()

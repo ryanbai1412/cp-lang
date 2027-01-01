@@ -7,18 +7,17 @@ struct Bag:
     cnt: [V]Int
     xs: List<Int>
 
-    fn window(self, l: V, r: V) -> lends mut [V]Int:
-        @law disjoint(l, r, l2, r2) = r < l2 or r2 < l
-        mut cnt[l..=r]
+    fn window(mut self, l: V, r: V) -> lends mut Slice<[V]Int>:
+        lend mut cnt[l..=r]
 
-    fn part(self, l: Int, r: Int) -> lends mut List<Int>:
-        @law disjoint(l, r, l2, r2) = r < l2 or r2 < l
-        mut xs[l..r]
+    fn part(mut self, l: Int, r: Int) -> lends mut Slice<List<Int>>:
+        lend mut xs[l..r]
 
+fn flip<S: IndexedMut>(mut s: S) = s.reverse()
 var b = Bag([V] v => 9 - Int(v), [9, 8, 7, 6, 5])
 b.window(V(0), V(4)).sort()
 print(b.cnt)
-reverse(mut b.part(1, 5))
+flip(mut b.part(1, 5))
 b.part(1, 5).sort()
 reverse(mut b.window(V(1), V(4)))
 reverse(mut b.window(V(0), V(4)))

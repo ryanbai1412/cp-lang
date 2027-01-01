@@ -204,18 +204,25 @@ impl Lw<'_> {
             f.temps.resize(original_slots, true);
             f.temps.resize(fr.locals.len(), false);
         }
+        // Both returns and lent cells carry the layout of the actual value.
+        // A slice handed to the caller can itself borrow its source field.
+        exits(&f.body, &mut |stmt| {
+            if let Stmt::Return(Some(e)) = stmt {
+                if self.d.strip_lent(&e.ty) == self.d.strip_lent(&f.ret) {
+                    f.ret = mark_lent(&f.ret, &e.ty).unlent().clone();
+                }
+            }
+            if let (Stmt::LendOut(p), Some((cpl_ir::ir::Hands::Cell, item))) = (stmt, &mut f.region)
+            {
+                if let Some(ty) = self.place_ty(&fr, p) {
+                    *item = mark_lent(item, ty.unlent());
+                }
+            }
+        });
         f.locals = fr.locals;
         // A local lent whole is the source's (`Func::lent`); one holding lent parts owns the
         // rest, so it is released, and the release skips the lent parts (ownership.md 3d).
         f.lent = f.locals.iter().map(|t| matches!(t, Ty::Lent(_))).collect();
-        // The result takes the marks of each value returned: a view of a held param is lent.
-        let mut ret = f.ret.clone();
-        returns(&f.body, &mut |t| {
-            if self.d.strip_lent(t) == self.d.strip_lent(&ret) {
-                ret = mark_lent(&ret, t).unlent().clone();
-            }
-        });
-        f.ret = ret;
         self.funcs.insert(k.clone(), f);
     }
     fn block(&mut self, fr: &mut Fr, b: &mut Vec<Stmt<Ty>>) {
@@ -753,17 +760,17 @@ fn placed<T: IrStage>(a: &Arg<T>) -> bool {
     }
 }
 
-/// Calls `f` with the type of each value `b` returns.
-fn returns(b: &[Stmt<Ty>], f: &mut impl FnMut(&Ty)) {
+/// Visit returns and lender handoffs in all branches, including nested regions.
+fn exits(b: &[Stmt<Ty>], f: &mut impl FnMut(&Stmt<Ty>)) {
     for s in b {
         match s {
-            Stmt::Return(Some(e)) => f(&e.ty),
+            Stmt::Return(Some(_)) | Stmt::LendOut(_) => f(s),
             Stmt::If(_, a, b) | Stmt::Loop(a, b, _) => {
-                returns(a, f);
-                returns(b, f);
+                exits(a, f);
+                exits(b, f);
             }
-            Stmt::Switch(_, arms) => arms.iter().for_each(|a| returns(a, f)),
-            Stmt::Region { body, .. } => returns(body, f),
+            Stmt::Switch(_, arms) => arms.iter().for_each(|a| exits(a, f)),
+            Stmt::Region { body, .. } => exits(body, f),
             _ => {}
         }
     }

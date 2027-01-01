@@ -997,52 +997,9 @@ impl<'a> Infer<'a> {
             }
             return out;
         };
-        let (root, keys) = match lent {
-            Ok(lent) => lent,
-            Err(said) => return Self::error_said(span, said),
-        };
-        let mut got = None;
-        let inner: super::cell::InCell<'_, Self> = Box::new(|this, cell, body| {
-            let v = this.member_on(cell, name, call, span, want, written_targs);
-            let ty = v.ty.clone();
-            let tmp = (!matches!(this.shallow_ref(&ty), Ty::Unit))
-                .then(|| this.temp("$lent", ty.clone()));
-            body.push(match tmp {
-                Some(t) => TStmt::Assign(
-                    TExpr {
-                        kind: TK::Var(t),
-                        ty: ty.clone(),
-                        span,
-                    },
-                    v,
-                ),
-                None => TStmt::Expr(v),
-            });
-            got = Some((tmp, ty));
-        });
-        let here = pre.len();
-        self.through_cell(root, keys, at, &mut pre, inner);
-        let v = match got {
-            Some((Some(t), ty)) => {
-                let unset = TExpr {
-                    kind: TK::Unset,
-                    ty: ty.clone(),
-                    span,
-                };
-                pre.insert(here, TStmt::Let(t, unset));
-                TExpr {
-                    kind: TK::Var(t),
-                    ty,
-                    span,
-                }
-            }
-            _ => TExpr {
-                kind: TK::Unit,
-                ty: Ty::Unit,
-                span,
-            },
-        };
-        block(pre, v)
+        self.on_lent_receiver(lent, pre, at, span, |cx, cell| {
+            cx.member_on(cell, name, call, span, want, written_targs)
+        })
     }
 
     /// Whether `recv` fits an extension fn's `self: st`, and if so whether it unified as it

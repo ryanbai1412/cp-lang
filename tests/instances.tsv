@@ -971,11 +971,13 @@ core-05/int-of-a-list-of-lists-is-not-lent.cp	51	3	51
 core-05/lambda-return-is-local.cp	31	1	31
 core-05/lend-an-element-to-a-call.cp	39	2	39
 core-05/lend-statement-returns-a-place.cp	50	3	50
+core-05/lender-extension-writeback.cp	54	3	54
 core-05/lender-projected-argument.cp	45	3	45
 core-05/lends-fn-returns-view.cp	51	2	51
 core-05/lends-mut-place.cp	39	2	39
 core-05/lends-mut-result-bound-with-mut-writes-the-place.cp	37	2	37
 core-05/lends-mut-result-read-into-a-var-is-a-copy.cp	39	2	39
+core-05/lends-mut-slice-is-a-mut-place.cp	105	4	105
 core-05/lends-optional-projection.cp	37	2	37
 core-05/lends-rest-of-block-returns.cp	52	2	52
 core-05/lends-result-struct-parser.cp	34	1	34

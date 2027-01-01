@@ -29,7 +29,7 @@
 "crates/cpl-check/src/domain.rs" = 850
 "crates/cpl-check/src/expr.rs" = 1775
 "crates/cpl-check/src/lib.rs" = 1700
-"crates/cpl-check/src/member.rs" = 1350
+"crates/cpl-check/src/member.rs" = 1300
 "crates/cpl-check/src/pattern.rs" = 1100
 "crates/cpl-check/src/range.rs" = 900
 "crates/cpl-check/src/stmt.rs" = 1750
@@ -66,7 +66,7 @@
 "crates/cpl-check/src/lib.rs::finished" = 270
 "crates/cpl-check/src/list.rs::new_list" = 90
 "crates/cpl-check/src/loops.rs::for_loop" = 90
-"crates/cpl-check/src/member.rs::member" = 230
+"crates/cpl-check/src/member.rs::member" = 180
 "crates/cpl-check/src/member.rs::member_on" = 190
 "crates/cpl-check/src/memo.rs::memo_fn" = 180
 "crates/cpl-check/src/name.rs::name" = 90
@@ -194,7 +194,7 @@
 "crates/cpl-check/src/lib.rs" = 6
 "crates/cpl-check/src/list.rs" = 3
 "crates/cpl-check/src/loops.rs" = 2
-"crates/cpl-check/src/member.rs" = 11
+"crates/cpl-check/src/member.rs" = 10
 "crates/cpl-check/src/memo.rs" = 4
 "crates/cpl-check/src/oblige.rs" = 5
 "crates/cpl-check/src/pattern.rs" = 19
