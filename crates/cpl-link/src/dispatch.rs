@@ -66,7 +66,7 @@ impl Linker<'_> {
                 }),
                 Some((m, false)) => Some(InstKey {
                     checks: env.checks,
-                    func: FuncKey::Decl(m),
+                    func: self.receiver_key(m, &st, call.ctx),
                     targs: binds,
                     sets,
                 }),
@@ -98,5 +98,51 @@ impl Linker<'_> {
             )));
         }
         found
+    }
+
+    // A bound call resolves only after ownership. A concrete receiver can
+    // therefore need the same lent copy as a directly named method.
+    fn receiver_key(&mut self, method: FnId, receiver: &CTy, ctx: u64) -> FuncKey {
+        if ctx == 0 && matches!(receiver, CTy::Struct(_, args, _) if !args.fields().is_empty()) {
+            if let Some(param) = self.v.decls.self_ty(method) {
+                let shape = self.receiver_layout(param, receiver);
+                if &shape != param {
+                    return self.lent_key(method, &[Some(shape)]);
+                }
+            }
+        }
+        FuncKey::Decl(method)
+    }
+
+    // Rebuild the field suffix in the implementation's parameter space.
+    // Type parameters already take their layout from the impl bindings.
+    fn receiver_layout(&self, written: &Ty, actual: &CTy) -> Ty {
+        if matches!(written, Ty::Param(_) | Ty::Lent(_)) {
+            return written.clone();
+        }
+        if let CTy::Lent(inner) = actual {
+            return Ty::Lent(Box::new(self.receiver_layout(written, inner)));
+        }
+        let (Ty::Struct(d, args, sets), CTy::Struct(e, linked, _)) = (written, actual) else {
+            return written.clone();
+        };
+        if d != e {
+            return written.clone();
+        }
+        let mut marked: Vec<_> = args
+            .iter()
+            .zip(linked.iter())
+            .map(|(arg, ty)| self.receiver_layout(arg, ty))
+            .collect();
+        if !linked.fields().is_empty() {
+            let sub = Subst { tys: &marked, sets };
+            let fields: Vec<_> = (self.v.structs)(*d)
+                .iter()
+                .zip(linked.fields())
+                .map(|(field, ty)| self.receiver_layout(&sub.ty(field), ty))
+                .collect();
+            marked.extend(fields);
+        }
+        Ty::Struct(*d, marked, sets.clone())
     }
 }

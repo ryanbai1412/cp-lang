@@ -90,3 +90,22 @@ fn a_program_that_does_not_build_gives_its_diagnostics() {
     let ds = trace(&db, &job, "").err().expect("does not build");
     assert!(!ds.is_empty());
 }
+
+#[test]
+fn tracing_a_record_keeps_the_borrowed_layout_of_its_concrete_field() {
+    let (db, job) = db_with(
+        "struct Pair<T>(id: T, var value: Slice<List<Int>>)
+fn keep(id: Int):
+    var a = [1, 2, 3]
+    var b = [5, 6, 7]
+    var saved = Pair(id, b[..2])
+    for w in a.windows(2):
+        saved.value = w
+    print(saved.value.last!)
+keep(42)
+",
+    );
+    let recording = trace(&db, &job, "").unwrap_or_else(|ds| panic!("{ds:?}"));
+    assert_eq!(recording.outcome().output, "3\n");
+    assert!((0..recording.len()).any(|i| recording.step(i).unwrap().vals == ["42 5 6"]));
+}
