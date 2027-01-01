@@ -23,6 +23,8 @@ use std.tuple.{Tuple5, Tuple6}
 
 /// Every value of `V` once, in some order: a struct, not an alias of `[V]V`, so its impls
 /// (`Random` draws a permutation) are not every `[V]V`'s (decision 702). Reading one checks it.
+///
+/// example: `domain V = 0..3; let p: [V]V = [1, 2, 0]; Perm(p).cycles().len == 1`
 pub struct Perm<V>(p: [V]V):
     /// \(O(n)\). The permutation `v -> p[v]`; traps unless every value of `V` appears once.
     ///
@@ -105,6 +107,8 @@ impl Show for Perm<V: Show>:
 
 /// Which of several equal best elements an extreme returns: `Ties.First` or `Ties.Last` in
 /// sequence order. `a.max(by: f, ties: Ties.Last)` is the rightmost maximum.
+///
+/// example: `[(1, 'a'), (1, 'b')].min(by: .0, ties: Ties.First) == Some((1, 'a'))`
 pub enum Ties = First | Last
 
 // --- Adapters, ends, and sorting (R07.2.8, R07.4) ---
@@ -1182,6 +1186,8 @@ pub fn buckets<S: Indexed<D, K>, D, K: Domain>(self: S) -> [K]List<D>:
 /// The distinct values of a coordinate compression, in increasing order, indexed by their
 /// own domain `D`. `xs[i]` is the value at index `i`, `xs.index_of(val)` the index of a value that
 /// was compressed, and `xs.first_ge(val)` / `xs.last_le(val)` the nearest index (`?D`) for any value.
+///
+/// example: `let (domain C, xs) = compress([8, 2, 8]); xs.len == 2 and xs.get(C.first!) == 2`
 pub struct Compressed<D, T>(vals: [D]T):
     /// \(O(1)\). The value at index `i`; `slice` takes a `Range<D>`.
     ///
@@ -1638,9 +1644,14 @@ pub fn take_all<T>(mut self: List<T>) -> List<T> = self.take()
 /// (R07.3.1). Generators, adapters, collections and ranges implement it (decision 509).
 /// It fills the iteration role (R11.6.1): `for` walks a value through `each`, which a type may
 /// write itself and otherwise walks `iter`.
+///
+/// example: `[3, 5, 7].sum() == 15`
 @role(iteration)
 pub trait Seq<T>:
     /// Walks the sequence from its start.
+    ///
+    /// cost: one step of the source walk per element
+    /// example: `[2, 4].iter().collect() == [2, 4]`
     @lint(
         index_only_loop,
         from: "for i in 0..self.len:\n    b",
@@ -1987,8 +1998,11 @@ pub trait Seq<T>:
 @role(recipe) pub struct Gen<T>:
     run: () -> ()
 
-    /// \(O(1)\) per step. The first `k` values a walk yields, as a walk that stops pulling after
+    /// The first `k` values a walk yields, as a walk that stops pulling after
     /// them (R07.7.3).
+    ///
+    /// cost: \(O(1)\) extra work per source element
+    /// example: `[1, 2, 3].adjacent.take(1).collect() == [(1, 2)]`
     pub fn take(self, k: Len) -> yields T:
         var left = k
         if left <= 0: return
@@ -1997,7 +2011,10 @@ pub trait Seq<T>:
             left -= 1
             if left == 0: return
 
-    /// \(O(1)\) per step. What a walk yields after its first `k` values (R07.7.3).
+    /// What a walk yields after its first `k` values (R07.7.3).
+    ///
+    /// cost: \(O(1)\) extra work per source element
+    /// example: `[1, 2, 3].adjacent.drop(1).collect() == [(2, 3)]`
     pub fn drop(self, k: Len) -> yields T:
         var left = k
         for x in self:
@@ -2068,6 +2085,8 @@ impl<T: Show> Show for Gen<T>:
 
 /// An element a search found in a keyed sequence, with its key there (R07.9.7). It reads as
 /// its value: `a.max()! + 1` (R07.9.9).
+///
+/// example: `[5, 8].find(x => x > 6)!.key == 1`
 @role(entry)
 pub struct Entry<K, T>:
     /// Where the element is in the source the chain started from (R07.9.10).
@@ -2156,21 +2175,34 @@ impl Show for Entry<K, T: Show>:
 
 /// A `Seq` whose elements carry keys: `s.items` walks `(key, x)`, and keys survive `filter`
 /// (R07.3.2).
+///
+/// example: `[8, 2].rev.items.collect() == [(1, 2), (0, 8)]`
 pub trait Keyed<D, T>: Seq<T, Self.Hit>:
     /// What a search answers for an element: it reads as the element and knows its key
     /// (R07.9.8).
     type Hit: ReadsAs<T> + HasKey<D> = Entry<D, T>
     /// Walks `(key, x)` in walk order.
+    ///
+    /// cost: one step of the source walk per element
+    /// example: `[7, 8].items.collect() == [(0, 7), (1, 8)]`
     fn items(self) -> yields lends(self) (D, T)
 
 /// A sequence with an \(O(1)\) length (R07.3.3). `domain V = xs` has `xs.len` positions
 /// (R04.2.29).
+///
+/// example: `[2, 4].len == 2`
 @role(counted)
 pub trait Sized:
     /// The element count.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `"abc".len == 3`
     @aka(size)
     @get fn len(self) -> Int
     /// Whether it has no elements: `len == 0`.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `let a: List<Int> = []; a.is_empty`
     @get fn is_empty(self) -> Bool = self.len == 0
 
 /// The element count of any `Sized` value, as a call: `len(xs)` is `xs.len`.
@@ -2182,10 +2214,15 @@ pub trait Sized:
 pub fn len<S: Sized>(s: S) -> Int = s.len
 
 /// A `Seq` that can also walk from its end, which is what `.rev` needs.
+///
+/// example: `[2, 5].rev.collect() == [5, 2]`
 pub trait Bidir<T>: Seq<T, Self.Hit>:
     /// What a search answers for an element, as `Seq`'s (R07.9.8).
     type Hit: ReadsAs<T> = T
     /// Walks the sequence from its end.
+    ///
+    /// cost: one step of the source walk per element
+    /// example: `[4, 7].iter_rev().collect() == [7, 4]`
     fn iter_rev(self) -> yields lends T
     /// `hits` from the end: each element beside what a search answers for it (R07.9.8).
     ///
@@ -2341,37 +2378,66 @@ impl<D: Ordered, T: Add + Sub + Zero> IndexGet<D, T> for FillPrefix<D, T>:
 /// A sized sequence read in \(O(1)\) by walk position: `s.nth(k)` is the element `k` steps into
 /// the walk. Every `Indexed` is one, and so is the `.rev` of one, which is what `zip`'s later
 /// arguments need (R07.6.4).
+///
+/// example: `[3, 7].rev.nth(0) == 7`
 pub trait Positional<T>: Seq<T> + Sized:
     /// The element `k` steps into the walk, 0-based; traps unless `0 <= k < len`.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `[2, 4, 6][1..].nth(0) == 4`
     fn nth(self, k: Int) -> lends T uses checks
 
 /// `s[k]` read: the element at key `k`. A `List`, an array and a `Map` have it; a `Map`'s keys
 /// are not positions, so it is not `Indexed` (R12.4.5).
+///
+/// example: `[6, 7][1] == 7`
 @operator("[]")
 pub trait IndexGet<K, T>:
     /// The element at key `k`; traps when `s` holds none there.
+    ///
+    /// cost: one keyed access, \(O(\log n)\) for a `Map`
+    /// example: `[2, 5].at(1) == 5`
     fn at(self, k: K) -> lends T uses checks
 
 /// `s[k]` as a place: a write through it lands in `s`, in place (R12.4.6). A `Map`'s starts an
 /// absent key at the default of its values, so `m[k] += 1` counts (R07.12.9).
+///
+/// example: `var a = [2, 3]; a[0] += 1; a == [3, 3]`
 pub trait IndexMut<K, T>: IndexGet<K, T>:
+    /// Lend the cell at `k` for an in-place write.
+    ///
+    /// cost: one keyed access, \(O(\log n)\) for a `Map`
+    /// example: `var a = [2, 5]; a.at(1) = 4; a == [2, 4]`
     fn at(mut self, k: K) -> lends mut T uses checks
 /// An `Indexed` sequence whose cells are places: what `sort`, `reverse` and `swap` write
 /// (R12.4.6).
+///
+/// example: `var a = [4, 1]; a.sort(); a == [1, 4]`
 pub trait IndexedMut<K, T>: Indexed<K, T> + IndexMut<K, T>
 /// `s[k] = v` as a write of `v` at `k`, not through a place: a `Map` inserts or replaces, and
 /// its values need no default (spec 12, W8).
+///
+/// example: `var m: Map<Int, Int> = Map(); m[3] = 9; m[3] == 9`
 @operator("[]=")
 pub trait IndexSet<K, T>:
+    /// Store `v` at `k`, replacing any previous value.
+    ///
+    /// cost: one keyed access, \(O(\log n)\) for a `Map`
+    /// example: `var m: Map<Int, Int> = Map(); m.set(3, 8); m[3] == 8`
     fn set(mut self, k: K, var v: T)
 
 /// A keyed, sized, two-way sequence read in \(O(1)\) at any key; `take`/`drop` give a slice.
+///
+/// example: `[3, 5, 7][1..].at(1) == 5`
 @role(indexed)
 pub trait Indexed<D, T>: IndexGet<D, T> + Keyed<D, T, Self.Hit> + Positional<T> + Bidir<T, Self.Hit>:
     type Taken = Slice<Self>
     /// What a search answers for an element, as `Keyed`'s (R07.9.8).
     type Hit: ReadsAs<T> + HasKey<D> = Entry<D, T>
     /// The keys, in walk order.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `[3, 5, 7][1..].keys.collect() == [1, 2]`
     @get fn keys(self) -> Range<D>
     /// `s.cut_after(i)`: the cut after key `i` in walk order, `i.r` on a forward view; traps R0101
     /// unless `i` is a key of `s` (R07.4.14).
@@ -2392,6 +2458,8 @@ pub trait Indexed<D, T>: IndexGet<D, T> + Keyed<D, T, Self.Hit> + Positional<T> 
 
 /// \(O(1)\) to make. The view `s.filter(p)`: walks `s`, skipping elements that fail `p`, with
 /// `s`'s keys. A lent value (R07.1.5).
+///
+/// example: `[1, 2, 3].filter(x => x != 2).sum() == 4`
 pub struct Filtered<S, T>(
     /// \(O(1)\). The source sequence this view filters.
     ///
@@ -2454,6 +2522,8 @@ impl<S: Seq<T>, T> Filtered<S, T>:
             else: yield x
 
 /// \(O(1)\) to make. The view `s.map(f)`: `f` of each element, with `s`'s keys; Indexed when `s` is.
+///
+/// example: `[2, 4].map(x => x * x).sum() == 20`
 pub struct Mapped<S, T, U>(
     /// \(O(1)\). The source sequence this view maps.
     ///
@@ -2520,6 +2590,8 @@ impl Mapped<S: Indexed<D, T>, T, U>:
 
 /// \(O(1)\) to make. The view `zip(a, b)`: `a`'s elements paired with `b`'s by walk order, as many
 /// as the shorter has, keyed by `a`'s keys (R04b.1.3).
+///
+/// example: `zip([3, 4], "xy").collect() == [(3, 'x'), (4, 'y')]`
 pub struct Zipped<A, B, T, U>(
     /// \(O(1)\). The sequence whose walk and keys the pairs follow.
     ///
@@ -2591,6 +2663,8 @@ impl Indexed<D, (T, U)> for Zipped<A: Indexed<D, T>, B: Positional<U>, T, U>:
     @get fn keys(self) -> Range<D> = first.keys.take(shorter(first.len, second.len))
 
 /// \(O(1)\) to make. The view `s.rev`: `s` walked backwards, keys unchanged.
+///
+/// example: `[3, 6].rev.items.collect() == [(1, 6), (0, 3)]`
 pub struct Rev<S>(base: S):
     /// \(O(1)\). The source sequence this view reverses.
     ///
@@ -2723,6 +2797,8 @@ impl Keyed<D, T> for Rev<S: Indexed<D, T>>:
         for k in s.keys.rev: yield (k, s[k])
 
 /// \(O(1)\) to make. The view `s.items`: `(key, element)` pairs in `s`'s order.
+///
+/// example: `[5, 8][1..].items.collect() == [(1, 8)]`
 pub struct Items<S>(
     /// \(O(1)\). The source sequence whose items this view walks.
     ///
@@ -2770,6 +2846,8 @@ impl Indexed<D, (D, T)> for Items<S: Indexed<D, T>>:
 /// `s[2..5][3]` is `s[3]` and `s[2..5][0]` traps. `w.first`, `w.nth(k)` and `w.rebase()` give
 /// offsets. Writable through a `var` source; the source's length can't change while it is alive.
 /// See `spec/core/04b-keys.md`.
+///
+/// example: `[4, 6, 8][1..].sum() == 14`
 pub struct Slice<S>(
     /// The sequence the slice was cut from, lent: frozen while the slice is alive.
     src: S,
@@ -2935,11 +3013,19 @@ impl<S: Indexed<K, T>, K: Domain, T> Indexed<K, T> for Slice<S>:
 
 /// A sequence a lent view of it reads as: the same storage, at the keys the view covers
 /// (R07.4.17).
+///
+/// example: `[1, 2, 3][1..].window(0, 1).sum() == 2`
 @role(views)
 pub trait Window:
     /// The positions `lo..hi` of `self`, lent: the same storage and the same keys, no copy.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `[1, 2, 3][1..].window(1, 2).items.collect() == [(2, 3)]`
     fn window(self, lo: Int, hi: Int) -> lends Self
     /// The key past this window's last element, in the source's coordinates.
+    ///
+    /// cost: \(O(1)\)
+    /// example: `[3, 4, 5][1..2].end == 2`
     @get fn end(self) -> Int
 
 /// A lent view read where a lent value of its source's type is (R07.4.17).
@@ -3015,6 +3101,8 @@ impl<R: Domain, C: Domain, T> Indexed<C, T> for Row<R, C, T>:
 
 /// \(O(1)\) to make. `g[.., c]`: column `c` of a grid `[R, C]T`, a lent view keyed by the row
 /// domain, so its keys are `R`'s positions, not offsets from 0 (R04b.1.12).
+///
+/// example: `domain D = 0..2; let g = [D, D] (r, c) => 2 * r.ord + c.ord + 1; g[.., D(1)].sum() == 6`
 pub struct Col<R, C, T>(
     /// The grid the column was cut from, lent: frozen while the column is alive.
     src: [R, C]T,
@@ -3060,6 +3148,8 @@ impl<R: Domain, C: Domain, T> Indexed<R, T> for Col<R, C, T>:
 
 /// \(O(1)\) to make. `g[rs, cs]`: the rows `rs` and columns `cs` of a grid `[R, C]T`, a lent
 /// view walked row-major, so `g[..n, ..m].sum()` folds a sub-rectangle (R04a.7.2).
+///
+/// example: `domain D = 0..2; let g = [D, D] (r, c) => 2 * r.ord + c.ord + 1; g[.., ..D(1)].sum() == 4`
 pub struct Rect<R, C, T>(
     /// The grid the rectangle was cut from, lent: frozen while the rectangle is alive.
     src: [R, C]T,
@@ -3102,6 +3192,8 @@ impl<R: Domain, C: Domain, T> Keyed<(R, C), T> for Rect<R, C, T>:
 @get pub fn rebase<S: Indexed<K, T>, K, T>(self: S) -> lends Rebased<S> = Rebased(self)
 
 /// The view `rebase` returns: `src` keyed by `Idx`, a fresh domain `0..src.len` of its own.
+///
+/// example: `[2, 4, 6][1..].rebase[0] == 4`
 pub struct Rebased<S>(pub src: S):
     domain Idx = 0..src.len
 
@@ -3174,6 +3266,8 @@ pub fn step<S: Indexed<K, T>, K, T>(self: S, k: 1..) -> lends Stepped<S, T>:
 
 /// \(O(1)\) to make. The view `s.step(k)`: `s` walked `k` elements at a time from position
 /// `from`, keys unchanged.
+///
+/// example: `[2, 3, 4].step(2).each().collect() == [2, 4]`
 pub struct Stepped<S: Positional<T>, T>(pub src: S, pub k: Int, pub from: Int = 0):
     /// \(O(1)\). How many elements the walk visits: `ceil((src.len - from) / k)`, or 0.
     ///
@@ -3228,6 +3322,8 @@ pub struct Stepped<S: Positional<T>, T>(pub src: S, pub k: Int, pub from: Int = 
 /// `first`, every `k`-th one from `from` on.
 ///
 /// not a container: a membership test for `in`; walk the step view itself for its keys and elements.
+///
+/// example: `[4, 6, 8].step(2).keys.len == 2`
 pub struct StepKeys(first: Int, n: Int, k: Int, from: Int):
     /// \(O(1)\). How many keys the walk visits.
     ///
@@ -3292,6 +3388,8 @@ pub fn keyed<S: Seq<T>, T, K>(
 ) -> lends(self, by) KeyedBy<S, T, K> = KeyedBy(self, by)
 
 /// The view `keyed(keys:)` returns.
+///
+/// example: `[2, 4].keyed(keys: 3..).items.collect() == [(3, 2), (4, 4)]`
 pub struct Keys<S: Seq<T>, I, T, K>(pub src: S, pub keys: I)
 
 impl<S: Seq<T>, I: Positional<K>, T, K> Seq<T> for Keys<S, I, T, K>:
@@ -3312,6 +3410,8 @@ impl<S: Seq<T>, I: Positional<K>, T, K> Keyed<K, T> for Keys<S, I, T, K>:
             j += 1
 
 /// The view `keyed(by:)` returns.
+///
+/// example: `[2, 4].keyed(by: x => x + 1).items.collect() == [(3, 2), (5, 4)]`
 pub struct KeyedBy<S: Seq<T>, T, K>(pub src: S, by: T -> K)
 
 impl<S: Seq<T>, T, K> Seq<T> for KeyedBy<S, T, K>:
@@ -3412,6 +3512,8 @@ pub fn all_some<S: Seq<?U>, U>(self: S) -> lends ?List<U>:
     Some(out)
 
 /// A tuple whose fields are all sequences of `T`: what `chain` takes, so its item is theirs.
+///
+/// example: `chain([4], [1, 2]).collect() == [4, 1, 2]`
 pub trait Seqs<T>
 impl<T> Seqs<T> for ()
 impl<A: Seq<T>, T> Seqs<T> for Tuple1<A>
@@ -4071,6 +4173,8 @@ pub fn permutations<S: Indexed<D, T>, D: Domain, T>(self: S, k: ?Int = None) -> 
             used[next - 1] = false
 
 /// \(O(1)\). Steerable item yielded by `subsequences` (decision 126, W6).
+///
+/// example: `[2, 3].subsequences().map(s => s.items.len).collect() == [0, 1, 2, 1]`
 pub struct SubseqStep<T>(pub items: List<T>, var pruned: Bool = false):
     /// \(O(1)\). Skip extending this prefix in the `subsequences` search tree.
     ///
@@ -4226,6 +4330,8 @@ pub fn cartesian_tree<D, T: Ord>(self: [D]T, min_root: Bool = true) -> (
 // --- Incremental / online sequence structures (with mark/undo_to rollback for tree DFS) ---
 
 /// \(O(1)\) construction; \(O(\log n)\) push, \(O(1)\) amortized rollback. Online patience-sorting LIS tracker.
+///
+/// example: `var t = OnlineLis<Int>(); for x in [4, 1, 3]: t.push(x); t.len == 2`
 pub struct OnlineLis<T>(strict: Bool = true):
     tails: List<T> = []
     tail_at: List<Int> = []
@@ -4346,6 +4452,8 @@ pub struct OnlineLis<T>(strict: Bool = true):
             ends.pop()
 
 /// \(O(1)\) construction; \(O(1)\) amortized push and rollback. Online monotone stack returning nearest dominating index.
+///
+/// example: `var s = MonoStack<Int, Int>(); s.push(0, 4); s.push(1, 2); s.len == 2`
 pub struct MonoStack<D, T>(keep_smaller: Bool = true, strict: Bool = true):
     idx: List<D> = []
     vals: List<T> = []
@@ -4943,7 +5051,13 @@ fn scan_prod_and_rotate_method_syntax():
 
 /// What `split(sep:)` cuts at: an element equal to a value, or one where a predicate holds
 /// (decision 456).
+///
+/// example: `"a,b".split(',').count() == 2`
 pub trait Sep<T>:
+    /// Whether `x` separates two pieces.
+    ///
+    /// cost: one equality check or predicate call
+    /// example: `','.is_sep(',')`
     fn is_sep(self, x: T) -> Bool
 
 /// A predicate cuts where it holds.
@@ -5016,11 +5130,23 @@ fn piece<S: Indexed<D, T>, D: Domain, T>(s: S, i: Int, j: Int) -> lends Slice<S>
     Slice(s, i, j)
 
 /// Which end of a piece a two-pointer result is keyed by.
+///
+/// example: `[1, 1, 2].maximal(state: Counter<Int, Int>(), ok: c => c.len <= 1, anchor: Anchor.Start).map(w => w.len).collect() == [2, 1, 1]`
 pub enum Anchor = Start | End
 /// State a window can add to at the back and remove from at the front. `pop(x)` is passed the
 /// element leaving the front. `Window(op)`, `Counter<K, Int>`, `Tracked` and `Undoing` implement it.
+///
+/// example: `[1, 2, 2].maximal(state: Counter<Int, Int>(), ok: c => c.len <= 1).map(w => w.len).collect() == [1, 1, 2]`
 pub trait Track<T>:
+    /// Add the incoming element at the back of the window.
+    ///
+    /// cost: one update of the tracking state
+    /// example: `var c = Counter<Int, Int>(); c.push(4); c[4] == 1`
     fn push(mut self, x: T)
+    /// Remove the outgoing element at the front of the window.
+    ///
+    /// cost: one update of the tracking state
+    /// example: `var c = Counter<Int, Int>(); c.push(4); c.pop(4); c.len == 0`
     fn pop(mut self, x: T)
 
 /// Two pointers: for each right end, the longest piece ending there that is `ok`, fed through
@@ -5124,6 +5250,8 @@ pub fn minimal<D, T, St: Track<T>>(
 @get pub fn ring<D, T>(self: [D]T) -> lends Ring<D, T> = Ring(self)
 
 /// `a.ring`; see `ring`.
+///
+/// example: `[1, 2, 3].ring.prev(0) == 2`
 pub struct Ring<D, T>(pub src: [D]T):
     /// The position `d` steps after `i` (before it when `d < 0`), wrapping: a forced-online
     /// decode `(v + last - 1) % n + 1` is `V.ring.step(v, last)`. \(O(1)\).
@@ -5238,6 +5366,8 @@ pub struct Ring<D, T>(pub src: [D]T):
 
 /// A contiguous piece of a ring, possibly wrapping past the end, at most n elements.
 /// The windows of `k` elements round a `Ring`, one per start position: `r.windows(k)`.
+///
+/// example: `[1, 2, 3].ring.windows(2).map(w => w.start).collect() == [0, 1, 2]`
 pub struct RingWindows<D, T>(pub src: Ring<D, T>, k: Int)
 
 impl Seq<RingSlice<D, T>> for RingWindows<D, T>:
@@ -5263,6 +5393,9 @@ impl<D, T> Seq<D> for RingSlice<D, T>:
     fn iter(self) -> yields lends D:
         for k in rr.keys: yield k
 
+/// A view of consecutive positions on a ring, wrapping at the end of its domain.
+///
+/// example: `[1, 2, 3].ring.windows(2).last!.keys.collect() == [2, 0]`
 pub struct RingSlice<D, T>():
     rr: RingRange<D> = RingRange<D>()
 

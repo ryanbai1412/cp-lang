@@ -171,61 +171,6 @@ segtree.Positions.count	summary, example, cost
 segtree.Positions.cut	summary, example, cost
 segtree.SegTree2D	example
 segtree.WaveletMatrix	example
-seq.Anchor	example
-seq.Bidir	example
-seq.Bidir.iter_rev	example, cost
-seq.Col	example
-seq.Compressed	example
-seq.Entry	example
-seq.Filtered	example
-seq.Gen.drop	example, cost
-seq.Gen.take	example, cost
-seq.Indexed	example
-seq.Indexed.keys	example, cost
-seq.IndexedMut	example
-seq.IndexGet	example
-seq.IndexGet.at	example, cost
-seq.IndexMut	example
-seq.IndexMut.at	summary, example, cost
-seq.IndexSet	example
-seq.IndexSet.set	summary, example, cost
-seq.Items	example
-seq.Keyed	example
-seq.Keyed.items	example, cost
-seq.KeyedBy	example
-seq.Keys	example
-seq.Mapped	example
-seq.MonoStack	example
-seq.OnlineLis	example
-seq.Perm	example
-seq.Positional	example
-seq.Positional.nth	example, cost
-seq.Rebased	example
-seq.Rect	example
-seq.Rev	example
-seq.Ring	example
-seq.RingSlice	summary, example
-seq.RingWindows	example
-seq.Sep	example
-seq.Sep.is_sep	summary, example, cost
-seq.Seq	example
-seq.Seq.iter	example, cost
-seq.Seqs	example
-seq.Sized	example
-seq.Sized.is_empty	example, cost
-seq.Sized.len	example, cost
-seq.Slice	example
-seq.StepKeys	example
-seq.Stepped	example
-seq.SubseqStep	example
-seq.Ties	example
-seq.Track	example
-seq.Track.pop	summary, example, cost
-seq.Track.push	summary, example, cost
-seq.Window	example
-seq.Window.end	example, cost
-seq.Window.window	example, cost
-seq.Zipped	example
 show.Bare	example
 show.Fmt	example
 show.Interactor	example

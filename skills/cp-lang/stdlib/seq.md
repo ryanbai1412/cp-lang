@@ -253,6 +253,8 @@ A contiguous piece of a ring, possibly wrapping past the end, at most n elements
 
 ## `struct RingSlice<D, T>()`
 
+A view of consecutive positions on a ring, wrapping at the end of its domain.
+
 - `@get fn range(self) -> lends RingRange<D>` — \(O(1)\)
 - `@get fn len(self) -> Int` — \(O(1)\); The number of elements in the window.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether the window covers no position.
