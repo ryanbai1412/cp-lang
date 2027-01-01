@@ -15,8 +15,8 @@
 // by [x], then replace [x] by its piece. Each step replaces a maximum-sum segment.
 use std.algebra.{MaxSub, MaxSubAt}
 @!multitest
-domain PosA = read(1..=500)
-domain PosB = read(1..=500)
+domain PosA = 0..read<1..=500>()
+domain PosB = 0..read<1..=500>()
 let a: [PosA]-1e6..=1e6 = read()
 let b: [PosB]-1e6..=1e6 = read()
 

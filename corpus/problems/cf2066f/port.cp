@@ -14,8 +14,8 @@
 // Bounds: a, b: -1e6..=1e6; PosA.count, PosB.count: 1..=500
 @!multitest
 use std.algebra.{MaxSub, MaxSubAt}
-domain PosA = read(1..=500)
-domain PosB = read(1..=500)
+domain PosA = 0..read<1..=500>()
+domain PosB = 0..read<1..=500>()
 let a: [PosA]-1e6..=1e6 = read()
 let b: [PosB]-1e6..=1e6 = read()
 
