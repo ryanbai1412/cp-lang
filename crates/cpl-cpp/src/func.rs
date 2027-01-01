@@ -226,7 +226,7 @@ impl<'a> Emit<'a> {
         let upfront =
             locals.declarations(&mut body, &f.params, pinned, |l| &self.names[&f.locals[l]]);
         let mut s = C(vec![Tok::Comment(f.name.clone())]);
-        stmt!(s, "{} {{", self.sig(i, f, !stack.checked(i)));
+        stmt!(s, "{} {{", self.sig(i, f));
         if let Some(guard) = values::frame_guard(stack, i) {
             s.push(guard);
         }

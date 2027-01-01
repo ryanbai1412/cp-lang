@@ -243,7 +243,7 @@ impl Emit<'_> {
         self.names.insert(t.clone(), n.clone());
         n
     }
-    fn sig(&self, i: usize, f: &Func<CTy>, leaf: bool) -> C {
+    fn sig(&self, i: usize, f: &Func<CTy>) -> C {
         let mut ps: Vec<C> = (f.params.iter().enumerate())
             .map(|(k, (l, lent))| {
                 let (t, l) = (&self.names[&f.locals[*l]], Name::Local(*l));
@@ -256,20 +256,14 @@ impl Emit<'_> {
                 }
             })
             .collect();
-        let head = if leaf { "CPL_L" } else { "static" };
+
         let name = Name::Fn(i);
         let Some((hands, t)) = &f.region else {
-            return c!(
-                "{} {} {}({})",
-                head,
-                &self.names[&f.ret],
-                name,
-                joined(&ps, ",")
-            );
+            return c!("{} {}({})", &self.names[&f.ret], name, joined(&ps, ","));
         };
         let t = &self.names[t];
         if self.tail[i] {
-            return c!("{} {}& {}({})", head, t, name, joined(&ps, ","));
+            return c!("{}& {}({})", t, name, joined(&ps, ","));
         }
         // Recursing with a templated callback would instantiate a new type at each level.
         if self.calls.recursive[i] {
@@ -279,14 +273,10 @@ impl Emit<'_> {
                 ""
             };
             ps.push(c!("cpl_body<{}{}> body", t, by));
-            return c!("static int {}({})", name, joined(&ps, ","));
+            return c!("int {}({})", name, joined(&ps, ","));
         }
         ps.push("B&& body".into());
-        c!(
-            "template <class B> static int {}({})",
-            name,
-            joined(&ps, ",")
-        )
+        c!("template <class B> int {}({})", name, joined(&ps, ","))
     }
     /// The type a generator or lender hands to the caller's code.
     fn locals_of(&self, f: usize, _lend: bool) -> CTy {

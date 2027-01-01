@@ -102,10 +102,13 @@ fn sections(
     values::glue(&mut e, &mut types);
     let mut out = Vec::new();
     let mut s = C::default();
+    // Give prototypes and definitions internal linkage together. Keep the
+    // platform entry point outside: C++ requires main in global scope.
+    stmt!(s, "namespace {{");
     e.tail = regions::tail_lenders(funcs, stack, &e.calls.recursive);
     // A definition doubles as its declaration. Only calls back up a cycle need a prototype.
     for &i in &e.calls.forward {
-        stmt!(s, "{};", e.sig(i, &funcs[i], !stack.checked(i)));
+        stmt!(s, "{};", e.sig(i, &funcs[i]));
     }
     out.push(("prototypes".to_string(), std::mem::take(&mut s)));
     for &i in &e.calls.postorder {
@@ -122,10 +125,11 @@ fn sections(
     let base = tokens::text(format!("{}ULL", stack.base()));
     stmt!(
         s,
-        "static void cpl_main() {{ cpl_sp = {}; {}(); fflush(stdout); cpl_tflush(); }}",
+        "void cpl_main() {{ cpl_sp = {}; {}(); fflush(stdout); cpl_tflush(); }}",
         base,
         Name::Fn(p.main)
     );
+    stmt!(s, "}}");
     s.push(ENTRY);
     out.push(("main".to_string(), s));
     (types, out)

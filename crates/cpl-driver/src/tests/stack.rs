@@ -271,8 +271,9 @@ fn a_leaf_accessor_enters_unchecked_and_reads_its_cell_in_place() {
     let b = body("get");
     assert!(!b.contains("cpl_stack_enter"), "{b}");
     assert!(!b.contains("[&]"), "{b}");
-    assert!(b.contains("\nCPL_L "), "a leaf g++ may inline: {b}");
-    assert!(body("f").contains("\nstatic "), "{}", body("f"));
+    let (_, functions) = cpp.split_once("namespace {").expect("internal linkage");
+    let (definitions, _) = functions.split_once("int main(").expect("global main");
+    assert!(definitions.contains("// get\n") && definitions.contains("// f\n"));
     assert!(
         body("f").contains("cpl_stack_enter(cpl_sp, "),
         "{}",
@@ -368,7 +369,7 @@ fn a_cell_write_stores_in_place_with_no_closure() {
     let main = &main[..main.find("\n}\n").expect("a body ends")];
     assert!(!main.contains("[&]("), "{main}");
     assert!(
-        cpp.contains("\nCPL_L int64_t& f"),
+        cpp.contains("\nint64_t& f"),
         "a lender returning its cell: {cpp}"
     );
     let run = cpp_run(&cpp);

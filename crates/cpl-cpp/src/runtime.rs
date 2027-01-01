@@ -171,8 +171,7 @@ const NO_TRACE: Rows = &[(&["cpl_tflush"], "static void cpl_tflush() {}\n")];
 
 /// GLUE: Under ASan a trap is an ordinary call (`CPL_NORETURN`): ASan
 /// clears the whole stack before a noreturn call and warns on stderr past 64 MB of it, as the
-/// run's host stack is. `CPL_L` heads a fn no call comes back to (`run::Stack::checked`), so
-/// g++ inlines it where it fits, as it does `at` and `get` into a loop.
+/// run's host stack is.
 const TRAP: Rows = &[
     (
         &["cpl_at", "cpl_capture"],
@@ -187,11 +186,6 @@ static int cpl_at = 0; static std::string* cpl_capture = nullptr;
 #else
 #define CPL_NORETURN [[noreturn]]
 #endif
-"##,
-    ),
-    (
-        &["CPL_L"],
-        r##"#define CPL_L static inline
 "##,
     ),
     (
