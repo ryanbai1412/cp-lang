@@ -13,12 +13,18 @@ use std.rand.{Rng}
 use std.strings.{SuffixArray, SuffixAutomaton, SuffixTreeEdge, suffix_tree_edges, lcs_all}
 
 fn cut(s: Str, lo: Int, hi: Int) -> Str = Str([s[j] for j in lo..hi])
-fn at(s: Str, i: Int, p: Str) -> Bool = 0 <= i and i + p.len <= s.len and cut(s, i, i + p.len) == p
-fn uniq(xs: List<Str>) -> List<Str>:
-    let ys = xs.sorted()
+fn at(s: Str, i: Int, p: Str) -> Bool:
+    if i + p.len > s.len: return false
+    for j in 0..p.len:
+        if s[i + j] != p[j]: return false
+    true
+fn occurs(s: Str, p: Str) -> Bool:
+    for i in 0..s.len:
+        if at(s, i, p): return true
+    false
+fn unique_sorted(ys: List<Str>) -> List<Str>:
     [ys[i].clone() for i in 0..ys.len if i == 0 or ys[i] != ys[i - 1]]
 fn subs(s: Str) -> List<Str> = [cut(s, l, r) for l in 0..s.len, r in l + 1..=s.len]
-fn cmp(a: Str, b: Str) -> Int = if a < b: -1 elif a == b: 0 else: 1
 fn ends(s: Str, w: Str) -> List<Int> = [i + w.len - 1 for i in 0..s.len if at(s, i, w)]
 
 let seed0 = read<Int>()
@@ -37,11 +43,13 @@ for k in 0..n:
     let m = s.len
     let p = Str(["abc"[rng.int(0, 2)] for _ in 0..rng.int(0, 3)])
     let sa = SuffixArray(s)
-    let order = (0..m).sorted(by: i => cut(s, i, m))
-    let lcpb = (i: Int, j: Int) => cut(s, i, m).common_prefix_len(cut(s, j, m))
+    let suffixes = [cut(s, i, m) for i in 0..=m]
+    let order = (0..m).sorted(by: i => suffixes[i])
+    let lcpb = (i: Int, j: Int) => suffixes[i].common_prefix_len(suffixes[j])
     let ranks = [r for r in 0..m if at(s, order[r], p)]
-    let below = [r for r in 0..m if cut(s, order[r], m) < p].len
-    let all = uniq(subs(s))
+    let below = [r for r in 0..m if suffixes[order[r]] < p].len
+    let many = subs(s).sorted()
+    let all = unique_sorted(many)
     if sa.len != m or sa.is_empty or sa.sa != order or suffix_array(s).sa != order: bad = "op {k}: sa of {s}"
     elif (0..m - 1).any(r => sa.lcp[r] != lcpb(order[r], order[r + 1])): bad = "op {k}: lcp of {s}"
     elif sa.rank_range(p) != (if ranks.is_empty: below..below else: ranks[0]..ranks.last! + 1): bad = "op {k}: rank_range({p}) of {s}"
@@ -58,8 +66,10 @@ for k in 0..n:
     let (ra, rb) = (rng.int(0, m - 1), rng.int(0, m - 1))
     let rr = min(ra, rb)..max(ra, rb) + 1
     let lr = [lcpb(order[rr.start.ord], order[x]) for x in rr].min()!
+    let left = cut(s, l1, e1)
+    let right = cut(s, l2, e2)
     if sa.lcp_between(i, j) != lcpb(i, j): bad = "op {k}: lcp_between({i}, {j}) of {s}"
-    elif sa.compare(l1, e1, l2, e2) != cmp(cut(s, l1, e1), cut(s, l2, e2)): bad = "op {k}: compare of {s}"
+    elif sa.compare(l1, e1, l2, e2) != (if left < right: -1 elif left == right: 0 else: 1): bad = "op {k}: compare of {s}"
     elif sa.lcp_range(i0, len) != near[0]..near.last! + 1: bad = "op {k}: lcp_range({i0}, {len}) of {s}"
     elif sa.lcp_of_ranks(rr) != lr: bad = "op {k}: lcp_of_ranks of {s}"
     elif rr.len >= 2 and sa.split(rr) != (rr.start.ord + 1..rr.end.ord).filter(x => sa.lcp[x - 1] == lr).min()!: bad = "op {k}: split of {s}"
@@ -74,7 +84,8 @@ for k in 0..n:
         if e.edge_len <= 0 or e.bottom_size != e.top_size + e.edge_len or sa.rank_range(w) != e.rank_range: bad = "op {k}: edge {w} of {s}"
     if bad != "": break
     let w = Str(["abc"[rng.int(0, 2)] for _ in 0..rng.int(0, 3)])
-    let has = w.len == 0 or ends(s, w).len > 0
+    let positions = ends(s, w)
+    let has = w.len == 0 or positions.len > 0
     let st = sam.state(w)
     if sam.root != 0 or sam.len > max(2, 2 * m - 1) or sam.contains(w) != has or (st == None) == has: bad = "op {k}: SuffixAutomaton.state({w}) of {s}"
     elif sam.distinct() != all.len or SuffixAutomaton<Char>.of(s).distinct() != all.len: bad = "op {k}: SuffixAutomaton.distinct of {s}"
@@ -82,10 +93,10 @@ for k in 0..n:
     if bad != "": break
     if w.len > 0 and has:
         let v = st!
-        let cls = [u for u in all if ends(s, u) == ends(s, w)]
+        let cls = [u for u in all if ends(s, u) == positions]
         let lens = [u.len for u in cls]
         if sam.longest(v) != lens.max()! or sam.shortest(v) != lens.min()!: bad = "op {k}: longest/shortest of {w} in {s}"
-        elif sam.first_pos(v) != Some(ends(s, w)[0]) or sam.occ_counts()[v] != ends(s, w).len: bad = "op {k}: first_pos/occ of {w} in {s}"
+        elif sam.first_pos(v) != Some(positions[0]) or sam.occ_counts()[v] != positions.len: bad = "op {k}: first_pos/occ of {w} in {s}"
         elif sam.longest(sam.link(v)!) + 1 != sam.shortest(v): bad = "op {k}: link of {w} in {s}"
     if bad != "": break
     let topo = sam.topo_order()
@@ -97,9 +108,8 @@ for k in 0..n:
     var best = (len: 0, end: 0)
     for e in 1..=o.len:
         for l in 0..e:
-            if e - l > best.len and ends(s, cut(o, l, e)).len > 0: best = (len: e - l, end: e)
+            if e - l > best.len and occurs(s, cut(o, l, e)): best = (len: e - l, end: e)
     let kq = rng.int(0, all.len)
-    let many = subs(s).sorted()
     let kq2 = rng.int(0, many.len)
     if sam.lcs(o) != best: bad = "op {k}: lcs({o}) of {s}"
     elif sam.kth_substring(kq) != (if kq < all.len: Some([x for x in all[kq]]) else: None): bad = "op {k}: kth_substring({kq}) of {s}"
@@ -111,10 +121,10 @@ for k in 0..n:
     var g2 = SuffixAutomaton<Char>.of(o)
     g2.reset()
     for x in s: g2.push(x)
-    let both = uniq(subs(s) + subs(o))
-    if g.distinct() != both.len or g2.distinct() != both.len or g.contains(w) != (has or ends(o, w).len > 0): bad = "op {k}: add_word/reset {s} {o}"
+    let both = unique_sorted((all + subs(o)).sorted())
+    if g.distinct() != both.len or g2.distinct() != both.len or g.contains(w) != (has or occurs(o, w)): bad = "op {k}: add_word/reset {s} {o}"
     let words = [s.clone(), o.clone(), Str(["abc"[rng.int(0, 2)] for _ in 0..rng.int(0, 6)])][0..rng.int(1, 3)].to_list()
-    let common = [u.len for u in all if words.all(x => ends(x, u).len > 0)]
+    let common = [u.len for u in all if words.all(x => occurs(x, u))]
     if lcs_all(words) != (common.max() ?? 0): bad = "op {k}: lcs_all"
     if bad != "": break
 print(if bad == "": "ok" else: bad)
