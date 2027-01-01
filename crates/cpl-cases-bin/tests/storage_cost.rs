@@ -175,6 +175,32 @@ fn walking_a_weighted_view_borrows_the_graph() {
 }
 
 #[test]
+fn scalar_returns_borrow_the_projected_list() {
+    let bin = build("spec/conformance/core-05/projected-list-reads.cp");
+    for n in [256, 512, 1024] {
+        let total = n * n + n * (n - 1) / 2;
+        let (allocated, copied) = work(&bin, &format!("{n}\n"), &total.to_string());
+        assert_eq!(copied, 0, "n={n}");
+        assert!(allocated <= 2 * n * 8 + 64, "n={n}: allocated {allocated}");
+    }
+}
+
+#[test]
+fn walking_the_stored_tree_order_borrows_its_buffer() {
+    let bin = build("corpus/problems/aac5p3/port.cp");
+    // One skier visits every vertex of a chain in breadth-first order.
+    for n in [256, 512, 1024] {
+        let mut input = format!("{n} 1\n");
+        for i in 1..n {
+            input.push_str(&format!("{i} {} 1\n", i + 1));
+        }
+        input.push_str("1\n");
+        let (_, copied) = work(&bin, &input, "1\n".repeat(n).trim_end());
+        assert_eq!(copied, 0, "n={n}");
+    }
+}
+
+#[test]
 fn graph_callbacks_walk_the_original_storage() {
     let bin = build("corpus/problems/apio09p3/port.cp");
     // One component per vertex. Both SCC and condensation ask for

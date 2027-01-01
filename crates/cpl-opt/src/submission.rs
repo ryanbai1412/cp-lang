@@ -405,7 +405,7 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
         for (i, (f, proved)) in out.iter_mut().zip(proofs).enumerate() {
             let mut runner = runner(i, proved);
             runner.pass(!f.drops.is_empty(), "storage", f, |f, _| {
-                headers::simplify(f, &headers, &|t| p.plain(t));
+                headers::simplify(f, &headers, &p.global_rows, &|t| p.plain(t));
                 storage::simplify(f);
                 snapshots::borrow(f, &|t| p.plain(t));
             });

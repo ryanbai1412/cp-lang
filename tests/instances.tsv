@@ -960,6 +960,7 @@ core-05/plain-element-copies.cp	38	2	38
 core-05/plain-loop-item-borrows-nothing.cp	34	2	34
 core-05/plain-mut-and-var-parameters.cp	44	3	44
 core-05/position-of-a-table-of-lists-is-not-lent.cp	55	3	55
+core-05/projected-list-reads.cp	60	2	60
 core-05/projections-one-at-a-time.cp	39	2	39
 core-05/push-after-row-lend-ends.cp	43	3	43
 core-05/rb1-q02-view-dies-before-write.cp	46	1	46

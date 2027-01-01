@@ -16,7 +16,7 @@ pub(crate) fn borrow(f: &mut Func<CTy>, plain: &dyn Fn(&CTy) -> bool) {
         }
         if written(&body, root, &p) {
             let temporary = f.temps.get(l).copied().unwrap_or(true);
-            if !temporary || !read_before_write(tail, l, root, &p, plain) {
+            if !temporary || !read_before_write(tail, l, |s| written(s, root, &p), plain) {
                 continue;
             }
             // The binding and its drops are already stripped. A second use
@@ -58,17 +58,19 @@ pub(crate) fn unaddressed(f: &Func<CTy>, candidates: impl Iterator<Item = usize>
 pub(crate) fn read_before_write(
     tail: &[Stmt<CTy>],
     temp: usize,
-    root: usize,
-    place: &Place<CTy>,
+    writes_source: impl Fn(&[Stmt<CTy>]) -> bool,
     plain: &dyn Fn(&CTy) -> bool,
 ) -> bool {
     for stmt in tail {
         // A folded guard can leave a scalar operand assigned into a
         // local (e.g. the remainder used as an index).
-        let (Stmt::Let(_, value) | Stmt::Assign(Place::Local(_), value)) = stmt else {
+        let (Stmt::Let(_, value)
+        | Stmt::Assign(Place::Local(_), value)
+        | Stmt::Return(Some(value))) = stmt
+        else {
             return false;
         };
-        if written(std::slice::from_ref(stmt), root, place) {
+        if writes_source(std::slice::from_ref(stmt)) {
             return false;
         }
         if let EK::Call(Target::Inst(_), args, _) = &value.kind {
@@ -78,6 +80,9 @@ pub(crate) fn read_before_write(
             {
                 return plain(&value.ty);
             }
+        }
+        if matches!(stmt, Stmt::Return(_)) {
+            return false;
         }
     }
     false

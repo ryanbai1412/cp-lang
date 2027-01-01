@@ -124,7 +124,12 @@ fn header_reads(
     }).count();
     if reads > 0
         && uses[header] == 2
-        && borrow::read_before_write(rest, header, owner, &Place::Local(owner), plain)
+        && borrow::read_before_write(
+            rest,
+            header,
+            |s| borrow::written(s, owner, &Place::Local(owner)),
+            plain,
+        )
     {
         return reads;
     }
