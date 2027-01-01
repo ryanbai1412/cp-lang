@@ -1278,6 +1278,7 @@ core-07/list-key-domain-is-int.cp	106	3	106
 core-07/list-literal-of-range-is-one-element.cp	45	3	45
 core-07/list-of-view-is-fresh.cp	50	3	50
 core-07/list-scan-indexed-by-count.cp	71	3	71
+core-07/map-built-list.cp	67	2	67
 core-07/map-calls-per-read.cp	38	2	38
 core-07/map-index-read-absent-traps.cp	42	3	42
 core-07/map-index-set-needs-no-default.cp	104	5	104

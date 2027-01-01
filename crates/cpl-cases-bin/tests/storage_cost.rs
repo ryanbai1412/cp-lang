@@ -418,6 +418,16 @@ fn unpacking_map_entries_borrows_each_list() {
 }
 
 #[test]
+fn mapping_a_freshly_built_list_keeps_its_buffer() {
+    let bin = build("spec/conformance/core-07/map-built-list.cp");
+    for n in [128, 256, 512] {
+        let expected = format!("{} {}", n * (2 * n - 1), 2 * n + 2);
+        let (_, copied) = work(&bin, &format!("{n}\n"), &expected);
+        assert_eq!(copied, 0, "n={n}");
+    }
+}
+
+#[test]
 fn unpacking_distinct_fields_transfers_both_buffers() {
     let bin = build("spec/conformance/core-07/tuple-field-transfer.cp");
     for n in [128, 256, 512] {

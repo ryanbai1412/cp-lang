@@ -6857,6 +6857,11 @@ core-07/list-scan-indexed-by-count.cp	run	canonical	pass
 core-07/list-scan-indexed-by-count.cp	run	cpp	pass	
 core-07/list-scan-indexed-by-count.cp	run	engine	pass	
 core-07/list-scan-indexed-by-count.cp	run	interp	pass	
+core-07/map-built-list.cp	check	next	pass	
+core-07/map-built-list.cp	run	canonical	pass	
+core-07/map-built-list.cp	run	cpp	pass	
+core-07/map-built-list.cp	run	engine	pass	
+core-07/map-built-list.cp	run	interp	pass	
 core-07/map-calls-per-read.cp	check	next	pass	
 core-07/map-calls-per-read.cp	run	canonical	pass	
 core-07/map-calls-per-read.cp	run	cpp	pass	

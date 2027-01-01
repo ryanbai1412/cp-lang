@@ -119,13 +119,33 @@ impl Header {
     }
 }
 
-/// Require a fresh owner on every execution, including each loop turn.
-/// Only cleanup of the receiving slot may separate producer and consumer.
-fn fresh(prefix: &[Stmt<CTy>], source: usize, dest: usize) -> bool {
+/// Count the initialization, completed mutable calls and final view in
+/// one block. If they account for every use, each execution (including
+/// each loop turn) builds a new owner and no other read can retain it.
+/// Stop at another storage binding so successive header checks scan
+/// disjoint stretches of scalar work.
+fn fresh(prefix: &[Stmt<CTy>], source: usize, dest: usize, uses: usize) -> bool {
     let prefix = prefix
         .strip_suffix(&[Stmt::Drop(Place::Local(dest))])
         .unwrap_or(prefix);
-    matches!(prefix.last(), Some(Stmt::Let(slot, _)) if *slot == source)
+    let mut updates = 0;
+    for stmt in prefix.iter().rev() {
+        let Stmt::Let(slot, value) = stmt else { break };
+        if *slot == source {
+            return uses == updates + 2;
+        }
+        if value.ty == CTy::Unit {
+            if let EK::Call(Target::Inst(_), args, _) = &value.kind {
+                updates += args
+                    .iter()
+                    .filter(|a| matches!(a, Arg::Lend(Place::Local(l)) if *l == source))
+                    .count();
+            }
+        } else if !scalar(&value.ty) {
+            break;
+        }
+    }
+    false
 }
 
 /// A single argument may expand into several fields. Move only a whole
@@ -284,9 +304,8 @@ pub(super) fn simplify(
                 continue;
             };
             if source.local().is_some_and(|src| {
-                single_use(src)
-                    && !lent.contains(&src)
-                    && fresh(prefix, src, *l)
+                !lent.contains(&src)
+                    && fresh(prefix, src, *l, uses[src])
                     && take_source(&mut result, src)
             }) {
                 value.kind = result;
@@ -316,6 +335,25 @@ mod tests {
             Default::default(),
             vec![],
         )
+    }
+
+    #[test]
+    fn only_completed_mutations_can_precede_the_transfer() {
+        let owner = Place::Local(0);
+        let build = Stmt::Let(0, e(EK::MakeStruct(vec![])));
+        let update = |ty| {
+            Stmt::Let(
+                1,
+                Expr {
+                    ty,
+                    ..e(EK::Call(Target::Inst(0), vec![Arg::Lend(owner.clone())], 0))
+                },
+            )
+        };
+        let prefix = [build.clone(), update(CTy::Unit)];
+        assert!(fresh(&prefix, 0, 2, 3));
+        assert!(!fresh(&prefix, 0, 2, 4));
+        assert!(!fresh(&[build, update(record_type(0))], 0, 2, 3));
     }
 
     #[test]
