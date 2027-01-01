@@ -9,7 +9,11 @@ import tempfile
 
 
 def gh(*args):
-    return subprocess.check_output(["gh", *args], text=True).strip()
+    result = subprocess.run(["gh", *args], capture_output=True, text=True)
+    if result.stderr:
+        sys.stderr.write(result.stderr)
+    result.check_returncode()
+    return result.stdout.strip()
 
 
 def api(path):

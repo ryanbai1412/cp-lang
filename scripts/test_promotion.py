@@ -167,6 +167,56 @@ class Edge(unittest.TestCase):
         api.assert_called_with("releases/42")
         gh.assert_not_called()
 
+    def test_server_error_during_create_resumes_only_a_matching_draft(self):
+        sha = "a" * 40
+        tag = f"edge-{sha}"
+        draft = dict(isDraft=True, tagName=tag, databaseId=42)
+        current = dict(target_commitish=sha, tag_name=tag, draft=True)
+        failure = CalledProcessError(1, "gh", stderr="HTTP 500 (releases)")
+        with patch.object(edge, "compiler_releases", side_effect=[[], [draft]]), \
+                patch.object(edge, "api", side_effect=[{"sha": sha}, {"sha": sha}, current, {"sha": sha}]), \
+                patch.object(edge, "check", return_value="") as policy, patch("time.sleep"), \
+                patch.object(edge, "gh", side_effect=[failure, "", "published"]) as gh:
+            edge.promote(sha, ["archive", "index"])
+        create, upload, publish = gh.call_args_list
+        self.assertEqual(create.args[:3], ("release", "create", tag))
+        self.assertEqual(upload.args, ("release", "upload", tag, "--clobber", "archive", "index"))
+        policy.assert_called_once()
+        self.assertEqual(publish.args[:3], ("release", "edit", tag))
+
+    def test_draft_list_can_be_stale_before_upload(self):
+        sha = "a" * 40
+        tag = f"edge-{sha}"
+        draft = dict(isDraft=True, tagName=tag, databaseId=42)
+        for name, private in [(tag, False), ("different", True)]:
+            current = dict(target_commitish=sha, tag_name=name, draft=private)
+            with self.subTest(name=name, draft=private), \
+                    patch.object(edge, "compiler_releases", return_value=[draft]), \
+                    patch.object(edge, "api", side_effect=[{"sha": sha}, current]), \
+                    patch.object(edge, "gh") as gh, self.assertRaisesRegex(ValueError, "changed"):
+                edge.promote(sha, [])
+            gh.assert_not_called()
+
+    def test_lost_publish_response_never_overwrites_a_public_release(self):
+        sha = "a" * 40
+        live = dict(isDraft=False, tagName=f"edge-{sha}", publishedAt="2026-12-31")
+        failure = CalledProcessError(1, "gh", stderr="HTTP 502")
+        with patch.object(edge, "compiler_releases", side_effect=[[], [live]]), \
+                patch.object(edge, "api", return_value={"sha": sha}), patch("time.sleep"), \
+                patch.object(edge, "check", return_value=""), \
+                patch.object(edge, "gh", side_effect=["", failure]) as gh:
+            edge.promote(sha, [])
+        self.assertEqual(gh.call_count, 2)
+
+    def test_only_server_errors_retry_and_attempts_are_bounded(self):
+        for status, attempts in [(403, 1), (422, 1), (503, 3)]:
+            failure = CalledProcessError(1, "gh", stderr=f"HTTP {status}")
+            with self.subTest(status=status), patch("time.sleep"), \
+                    patch.object(edge, "compiler_releases", side_effect=failure) as releases, \
+                    self.assertRaises(CalledProcessError):
+                edge.promote("a" * 40, [])
+            self.assertEqual(releases.call_count, attempts)
+
     def test_newly_red_result_cannot_publish(self):
         new = "b" * 40
         with patch.object(edge, "compiler_releases", return_value=[]), \

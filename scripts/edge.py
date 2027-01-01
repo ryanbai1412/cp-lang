@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import tomllib
 
 from promotion import api, check, gh
@@ -145,6 +146,18 @@ def compiler_releases():
 
 
 def promote(sha, paths):
+    # A server error can arrive after GitHub created the draft, accepted some
+    # assets or published the tag. Re-read release state before any retry.
+    for attempt in range(3):
+        try:
+            return publish_once(sha, paths)
+        except subprocess.CalledProcessError as error:
+            if attempt == 2 or not re.search(r"\bHTTP 5\d\d\b", error.stderr or ""):
+                raise
+            time.sleep(2 ** (attempt + 1))
+
+
+def publish_once(sha, paths):
     # One publisher at a time. Only a fully uploaded, published prerelease
     # enters the automatic download list. Never move a tag or overwrite assets.
     tag = f"edge-{sha}"
@@ -160,8 +173,11 @@ def promote(sha, paths):
         return
     draft = next((r for r in releases if r["tagName"] == tag and r["isDraft"]), None)
     if draft:
-        if api(f"releases/{draft['databaseId']}")["target_commitish"] != sha:
+        current = api(f"releases/{draft['databaseId']}")
+        if current["target_commitish"] != sha:
             raise ValueError("existing draft targets a different revision")
+        if current["tag_name"] != tag or not current["draft"]:
+            raise ValueError("release changed before upload")
         gh("release", "upload", tag, "--clobber", *paths)
     else:
         notes = (f"Tested compiler packages for {sha}. Download the archive for your platform, "
