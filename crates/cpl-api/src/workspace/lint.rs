@@ -1,9 +1,73 @@
 //! Lint diagnostics shared by reporting and automatic fixes.
 use super::{host, Depth, FileApi};
 use crate::{Answer, Diagnostic};
-use cpl_diag::lint::{Level, Rule};
+use cpl_diag::lint::{Level, Rule, GROUPS, NAMES, UNKNOWN_LINT};
+use cpl_diag::Span;
+use std::path::PathBuf;
+use std::sync::Arc;
+
+pub(super) struct UnknownSettings {
+    path: String,
+    text: String,
+    keys: Vec<(String, Span)>,
+}
+
+pub(super) fn unknown_settings(
+    path: PathBuf,
+    text: &str,
+    table: &[cpl_config::Line<'_>],
+) -> Option<Arc<UnknownSettings>> {
+    let mut keys = Vec::new();
+    let lines = std::cell::OnceCell::new();
+    for line in table {
+        let Some((name, _)) = line.pair else { continue };
+        if name == "memory_mb" || GROUPS.contains(&name) || known(name) {
+            continue;
+        }
+        let index = lines.get_or_init(|| crate::LineIndex::new(text));
+        let (lo, hi) = index.line_range(line.line as u32 - 1)?;
+        let start = hi - text[lo as usize..hi as usize].trim_start().len() as u32;
+        keys.push((
+            name.to_string(),
+            Span::new(start, start + name.len() as u32),
+        ));
+    }
+    (!keys.is_empty()).then(|| {
+        Arc::new(UnknownSettings {
+            path: path.to_string_lossy().into_owned(),
+            text: text.to_string(),
+            keys,
+        })
+    })
+}
+
+fn known(name: &str) -> bool {
+    NAMES.binary_search(&name).is_ok()
+}
+
+fn unknown_lint(name: &str, span: Span) -> Diagnostic {
+    let error = Diagnostic::error(UNKNOWN_LINT.code, span, format!("unknown lint `{name}`"));
+    match cpl_diag::closest(name, NAMES.iter().copied()) {
+        Some(near) => error.with_help(format!("did you mean `{near}`?")),
+        None => error.with_help("check the spelling against the lint catalogue"),
+    }
+}
 
 impl FileApi<'_> {
+    fn library_lints(&self) -> Answer<&[String]> {
+        if let Some(lints) = self.per.library_lints.get() {
+            return Ok(lints);
+        }
+        let names = self.snapshot.ask(|db| {
+            host::lint_sources(db, self.id)
+                .iter()
+                .filter_map(|file| host::tree(db, file))
+                .flat_map(|root| cpl_ide::declared_lints(&cpl_ide::Tree::new(root)))
+                .collect()
+        })?;
+        Ok(self.per.library_lints.get_or_init(|| names))
+    }
+
     /// Full diagnostics plus lint findings for a well-typed file.
     pub fn lint(&self) -> Answer<Vec<Diagnostic>> {
         let mut diagnostics = self.diagnostics(Depth::Full)?;
@@ -18,12 +82,21 @@ impl FileApi<'_> {
             let names = self.names()?;
             let settings = self.snapshot.0.settings.get(self.id);
             let scopes = cpl_ide::lint_settings(&tree);
+            if scopes.iter().any(|s| !known(&s.name)) {
+                let library = self.library_lints()?;
+                diagnostics.extend(
+                    scopes
+                        .iter()
+                        .filter(|s| !known(&s.name) && !library.contains(&s.name))
+                        .map(|s| unknown_lint(&s.name, s.label)),
+                );
+            }
             let mut report = |rule: &Rule, mut warning: Diagnostic| {
                 let level = scopes
                     .iter()
                     .rev()
-                    .find(|(range, name, _)| range.contains(warning.span) && name == rule.name)
-                    .map(|(_, _, level)| *level)
+                    .find(|s| s.scope.contains(warning.span) && s.name == rule.name)
+                    .map(|s| s.level)
                     .or_else(|| {
                         let project = &settings?.lints;
                         project
@@ -94,5 +167,36 @@ impl FileApi<'_> {
             }
         }
         Ok(self.snapshot.sorted(diagnostics))
+    }
+}
+
+impl super::Snapshot {
+    /// Resolve each project's settings against all programs in that project.
+    pub fn project_lints(&self) -> Answer<Vec<(&str, &str, Vec<Diagnostic>)>> {
+        let mut projects = std::collections::BTreeMap::new();
+        for (id, settings) in &self.0.settings {
+            let Some(config) = settings.unknown.as_deref() else {
+                continue;
+            };
+            let Some(file) = self.file(id) else { continue };
+            let (_, keys) = projects
+                .entry(config.path.as_str())
+                .or_insert_with(|| (config.text.as_str(), config.keys.clone()));
+            if !keys.is_empty() {
+                let library = file.library_lints()?;
+                keys.retain(|(name, _)| !library.contains(name));
+            }
+        }
+        Ok(projects
+            .into_iter()
+            .filter(|(_, (_, keys))| !keys.is_empty())
+            .map(|(path, (text, keys))| {
+                let diagnostics = keys
+                    .into_iter()
+                    .map(|(name, span)| unknown_lint(&name, span))
+                    .collect();
+                (path, text, diagnostics)
+            })
+            .collect())
     }
 }

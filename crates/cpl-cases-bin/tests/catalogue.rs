@@ -155,3 +155,37 @@ fn check_examples(debt_only: bool) {
         wrong.join("\n")
     );
 }
+
+#[test]
+fn lint_settings_recognize_every_published_name_and_group() {
+    use cpl_diag::lint::{BUILT, GROUPS, NAMES};
+    let mut names = BTreeSet::new();
+    let mut groups = BTreeSet::new();
+    for dir in ["spec/lints", "spec/checker-lints"] {
+        for entry in std::fs::read_dir(root().join(dir)).unwrap() {
+            let dir = entry.unwrap().path();
+            let manifest = dir.join("lint.toml");
+            if !manifest.is_file() {
+                continue;
+            }
+            let text = std::fs::read_to_string(manifest).unwrap();
+            let name = dir.file_name().unwrap().to_str().unwrap();
+            let group = text
+                .lines()
+                .find_map(|line| line.strip_prefix("group = "))
+                .unwrap()
+                .trim_matches('"');
+            names.insert(name.to_string());
+            groups.insert(group.to_string());
+            if let Some(rule) = BUILT.iter().find(|r| r.name == name) {
+                assert_eq!(rule.group, group);
+                assert!(text
+                    .lines()
+                    .any(|line| line == format!("code = {:?}", rule.code.0)));
+            }
+        }
+    }
+    assert_eq!(names.into_iter().collect::<Vec<_>>(), NAMES);
+    assert_eq!(groups.into_iter().collect::<Vec<_>>(), GROUPS);
+    assert!(BUILT.iter().all(|r| NAMES.contains(&r.name)));
+}

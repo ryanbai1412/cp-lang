@@ -63,6 +63,21 @@ pub(crate) fn report(args: &Args, snapshot: &Snapshot) -> Report {
         }
         files.push(entry);
     }
+    if args.command == crate::Command::Lint {
+        for (path, text, diagnostics) in crate::now(snapshot.project_lints()) {
+            panel.push_str(&render_diagnostics(&diagnostics, path, text));
+            files.push(obj([
+                ("path", path.into()),
+                ("ok", false.into()),
+                (
+                    "diagnostics",
+                    Value::Array(diagnostics_json(&diagnostics, text)),
+                ),
+                ("error", Value::Null),
+            ]));
+            exit = Exit::Errors;
+        }
+    }
     let json = obj([
         ("files", Value::Array(files)),
         ("view", obj([("panel", panel.as_str().into())])),

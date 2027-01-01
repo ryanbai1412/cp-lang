@@ -249,6 +249,7 @@ struct PerFile {
     folds: OnceLock<Vec<Fold>>,
     checked: OnceLock<Vec<(Stage, Diagnostic)>>,
     names: OnceLock<host::Index>,
+    library_lints: OnceLock<Vec<String>>,
 }
 
 /// What hover shows of the name at a cursor (editor/features/hover.md).
@@ -716,16 +717,19 @@ pub fn format_file(path: &std::path::Path, text: &str) -> Result<String, FormatE
 struct ProjectSettings {
     style: Style,
     lints: BTreeMap<String, Level>,
+    unknown: Option<Arc<lint::UnknownSettings>>,
 }
 
 fn settings_of(source: &std::path::Path) -> ProjectSettings {
     if cfg!(target_family = "wasm") {
         return ProjectSettings::default();
     }
-    let Some((_, text)) = cpl_config::discover(source) else {
+    let Some((path, text)) = cpl_config::discover(source) else {
         return ProjectSettings::default();
     };
-    let lints = cpl_config::table(&text, "lints")
+    let table = cpl_config::table(&text, "lints");
+    let unknown = lint::unknown_settings(path, &text, &table);
+    let lints = table
         .into_iter()
         .filter_map(|line| {
             let (name, value) = line.pair?;
@@ -736,5 +740,6 @@ fn settings_of(source: &std::path::Path) -> ProjectSettings {
     ProjectSettings {
         style: Style::from_toml(&text).0,
         lints,
+        unknown,
     }
 }

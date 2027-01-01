@@ -503,13 +503,24 @@ fn lint_result(
     let matches = |d: &cpl_json::Value| {
         module == "program"
             && d.get("code").and_then(|v| v.as_str()) == Some(code)
-            && d.get("severity").and_then(|v| v.as_str()) == Some("warning")
+            && matches!(
+                (raw.status, d.get("severity").and_then(|v| v.as_str())),
+                (Some(0), Some("warning")) | (Some(1), Some("error"))
+            )
             && d.get("start").and_then(|v| v.get("line")?.as_usize()) == Some(line)
     };
     let first = |s: &str| s.lines().next().unwrap_or("").to_string();
     let row = match (raw.status, diagnostics) {
         (None, _) => check("timeout", "lint timed out".into()),
-        (Some(0), Some(ds)) if ds.iter().any(matches) => check("pass", String::new()),
+        (Some(0 | 1), Some(ds))
+            if ds.iter().any(matches)
+                && ds
+                    .iter()
+                    .filter(|d| d.get("severity").and_then(|v| v.as_str()) == Some("error"))
+                    .all(matches) =>
+        {
+            check("pass", String::new())
+        }
         (Some(0), Some(_)) => check(
             "wrong-accept",
             format!("wanted {code} on {}", at(module, line)),

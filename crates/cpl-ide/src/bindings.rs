@@ -102,9 +102,16 @@ fn may_write(node: &cpl_syntax::SyntaxNode) -> bool {
     false
 }
 
+pub struct LintSetting {
+    pub scope: Span,
+    pub label: Span,
+    pub name: String,
+    pub level: cpl_diag::lint::Level,
+}
+
 /// Settings in source order. An inner setting overrides the surrounding
 /// one only over its own body. A bare setting ends with its enclosing block.
-pub fn lint_settings(tree: &crate::Tree) -> Vec<(Span, String, cpl_diag::lint::Level)> {
+pub fn lint_settings(tree: &crate::Tree) -> Vec<LintSetting> {
     use cpl_syntax::grammar::{lint_setting, BuiltinContext};
     let mut settings = Vec::new();
     for stmt in tree.0.descendants().filter_map(ast::WithStmt::cast) {
@@ -128,11 +135,15 @@ pub fn lint_settings(tree: &crate::Tree) -> Vec<(Span, String, cpl_diag::lint::L
                 continue;
             }
             if let Some(args) = call.args() {
-                settings.extend(
-                    args.args()
-                        .filter_map(|a| lint_setting(&a))
-                        .map(|(name, level)| (scope, name, level)),
-                );
+                settings.extend(args.args().filter_map(|a| {
+                    let (name, level) = lint_setting(&a)?;
+                    Some(LintSetting {
+                        scope,
+                        label: a.label()?.span(),
+                        name,
+                        level,
+                    })
+                }));
             }
         }
     }
@@ -192,4 +203,23 @@ fn guard_text(expr: &ast::Expr, text: &str) -> Option<String> {
         }
         _ => Some(source(expr.syntax().span())?.to_owned()),
     }
+}
+
+/// Lints a library declares beside its functions (R06.4.9).
+pub fn declared_lints(tree: &crate::Tree) -> Vec<String> {
+    use cpl_syntax::grammar::Decorator;
+    tree.0
+        .descendants()
+        .filter_map(ast::Decorator::cast)
+        .filter_map(|attr| {
+            if Decorator::of(attr.name()?.text()) != Some(Decorator::Lint) {
+                return None;
+            }
+            let arg = attr.args()?.args().find(|a| a.label().is_none())?;
+            let ast::Expr::Name(name) = arg.value()? else {
+                return None;
+            };
+            Some(name.ident()?.text().to_owned())
+        })
+        .collect()
 }

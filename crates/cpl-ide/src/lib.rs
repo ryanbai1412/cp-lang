@@ -12,7 +12,9 @@ mod outline;
 pub mod plain;
 mod signature;
 
-pub use bindings::{header_tests, lint_settings, shadows, unchanged_vars};
+pub use bindings::{
+    declared_lints, header_tests, lint_settings, shadows, unchanged_vars, LintSetting,
+};
 pub use call::{
     call_at, call_signature, discarded_calls, repeated_labels, CallAt, CallHead, ParamAt,
 };

@@ -9345,7 +9345,7 @@ core-09/unchecked-block.cp	run	cpp	pass
 core-09/unchecked-block.cp	run	engine	pass	
 core-09/unchecked-block.cp	run	interp	pass	
 core-09/unchecked-is-statement.cp	check	next	pass	E0102: expected an expression, found `unchecked`
-core-09/unknown-lint-field.cp	check	next	unbuilt	a lint
+core-09/unknown-lint-field.cp	check	next	pass
 core-09/unwrap-none-trap.cp	check	next	pass	
 core-09/unwrap-none-trap.cp	run	canonical	pass	
 core-09/unwrap-none-trap.cp	run	cpp	pass	
@@ -10910,7 +10910,7 @@ lints/std-declares-idiom-lints.cp	check	next	unbuilt	a lint
 lints/symmetric-write.cp	check	next	unbuilt	a lint
 lints/tree-order.cp	check	next	unbuilt	a lint
 lints/uncalled-method-reads-as-field.cp	check	next	unbuilt	a lint
-lints/unknown-lint.cp	check	next	unbuilt	a lint
+lints/unknown-lint.cp	check	next	pass
 lints/unread-field.cp	check	next	unbuilt	a lint
 lints/var-never-reassigned.cp	check	next	pass
 lints/view-walked-in-lambda.cp	check	next	unbuilt	a lint

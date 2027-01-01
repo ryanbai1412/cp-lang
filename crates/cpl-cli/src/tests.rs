@@ -937,3 +937,52 @@ fn lint_levels_in_scope_override_the_project_for_reports_and_edits() {
         src.replace("var outside", "let outside")
     );
 }
+
+#[test]
+fn unknown_lint_names_point_to_their_own_file_once() {
+    let d = dir("unknown-lint");
+    let project = file(&d, "cp.toml", b"[lints]\nstyle = \"warn\"\nmemory_mb = 64\n  float_equals = \"allow\"\nfloat_equality = \"warn\"\n");
+    let first = file(&d, "a.cp", b"with lint(not_a_real_lint: allow)\nprint(1)\n");
+    let second = file(&d, "b.cp", b"with lint(float_equality: allow)\nprint(2)\n");
+    let report = cpl(&["lint", "--json", &first, &second], "");
+    assert_eq!(report.exit(), Exit::Errors);
+    let files = list(report.json(), "files");
+    assert_eq!(files.len(), 3, "{files:?}");
+    assert_eq!(text(&files[2], "path"), project);
+    assert!(list(&files[1], "diagnostics").is_empty());
+    for (index, line) in [(0, 1), (2, 4)] {
+        let ds = list(&files[index], "diagnostics");
+        assert_eq!(ds.len(), 1, "{ds:?}");
+        assert_eq!(text(&ds[0], "code"), "L0001");
+        assert_eq!(
+            ds[0].get("start").unwrap().get("line").unwrap().as_usize(),
+            Some(line)
+        );
+    }
+}
+
+#[test]
+fn library_lint_names_are_valid_for_scopes_and_project_settings() {
+    let d = dir("library-lints");
+    std::fs::create_dir_all(d.join("kit")).unwrap();
+    file(
+        &d,
+        "cp.toml",
+        b"[libs]\nkit = \"kit\"\n[lints]\nsquare_by_hand = \"warn\"\n",
+    );
+    file(&d, "kit/math.cp", b"@lint(square_by_hand, from: \"x * x\", to: \"sq(x)\")\npub fn sq(x: Int) -> Int = x * x\n");
+    let path = file(
+        &d,
+        "a.cp",
+        b"use kit.math.{sq}\nwith lint(square_by_hand: allow)\nprint(sq(2))\n",
+    );
+    let other = file(&d, "b.cp", b"with lint(square_by_hand: allow)\nprint(2)\n");
+    let report = cpl(&["lint", "--json", &other, &path], "");
+    let files = list(report.json(), "files");
+    // Both files share the project settings, but only one imports the lint.
+    assert_eq!(files.len(), 2, "{files:?}");
+    assert!(list(&files[1], "diagnostics").is_empty(), "{files:?}");
+    let errors = list(&files[0], "diagnostics");
+    assert_eq!(errors.len(), 1);
+    assert_eq!(text(&errors[0], "code"), "L0001");
+}

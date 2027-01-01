@@ -117,6 +117,18 @@ pub fn source(db: &Db, file: &FileId) -> Option<Arc<str>> {
     crate::answered::answered(db, db.input::<Source>(file))
 }
 
+/// Files declaring possible library lints for this program, including std.
+pub fn lint_sources(db: &Db, root: &FileId) -> Vec<FileId> {
+    let loaded = crate::front::load(db, root);
+    loaded
+        .modules
+        .iter()
+        .zip(&loaded.texts)
+        .filter(|(_, text)| text.text.contains("@lint"))
+        .filter_map(|(module, _)| module.file.clone())
+        .collect()
+}
+
 /// Sets `texts` as the database's std.
 pub fn set_std(db: &Db, texts: &StdTexts) -> Result<(), DbError> {
     crate::front::set_std(db, texts)
