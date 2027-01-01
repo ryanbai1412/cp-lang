@@ -18,7 +18,7 @@ core-01/assert-message-shows-its-holes.cp	57	2	57
 core-01/assert-message.cp	29	2	29
 core-01/block-if-is-an-expression.cp	29	1	29
 core-01/bool-ne-is-xor.cp	32	2	32
-core-01/bounded-list-room.cp	69	6	69
+core-01/bounded-list-room.cp	65	6	65
 core-01/bracket-layout.cp	33	2	33
 core-01/by-steps-a-domain-and-a-reversed-walk.cp	56	3	56
 core-01/by-steps-an-inclusive-range.cp	32	1	32
