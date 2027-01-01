@@ -270,7 +270,9 @@ pub fn run_errors(checks_text: &str, found: &BTreeMap<String, BTreeSet<String>>)
         // checks group membership and ignored tests against nextest discovery.
         if matches!(
             run.split(" && ").next(),
-            Some("cargo xtask tests --ci main" | "python3 scripts/test_map.py --ci cases")
+            Some(
+                "python3 scripts/test_map.py --ci main" | "python3 scripts/test_map.py --ci cases"
+            )
         ) {
             if named.is_empty() {
                 out.push(format!(
@@ -393,7 +395,7 @@ mod tests {
             "no test command",
         );
         errs(
-            check("cargo xtask tests --ci main", "gone"),
+            check("python3 scripts/test_map.py --ci main", "gone"),
             "no #[test] fn",
         );
         errs(check("cargo xtask arch", "in_lib"), "runs none");

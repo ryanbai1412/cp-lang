@@ -103,7 +103,10 @@ jobs:
       - uses: ./.github/actions/install-tools
         with:
           tools: cargo-nextest@0.9.152
-      - run: python3 scripts/test_map.py --build-archive "$ARCHIVE"
+      - run: |
+          python3 scripts/test_map.py --build-archive "$ARCHIVE"
+          cargo build --locked -p xtask
+          tar -czf "$ARCHIVE-reports.tar.gz" -C target/debug xtask
       # Package the two already-built corpus tests separately. Each of the
       # fifteen runners needs about a quarter of the full harness archive.
       - if: env.ARCHIVE == 'harness'
@@ -120,7 +123,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: binaries-${{ env.ARCHIVE }}
-          path: ${{ env.ARCHIVE }}.tar.zst
+          path: |
+            ${{ env.ARCHIVE }}.tar.zst
+            ${{ env.ARCHIVE }}-reports.tar.gz
           compression-level: 0
           if-no-files-found: error
           overwrite: true
@@ -183,11 +188,6 @@ jobs:
       - uses: actions/checkout@v4
       - if: matrix.group == 'recovery'
         uses: ./.github/actions/fetch-mutations-pin
-      - uses: ./.github/actions/setup-rust
-        with:
-          minimal: true
-          cache: false
-          just: false
       - &archive-nextest
         uses: ./.github/actions/install-tools
         with:
@@ -196,10 +196,15 @@ jobs:
         with:
           name: binaries-${{ matrix.archive }}
       - env:
+          # Cargo only launches pinned nextest. The builder supplies all binaries.
+          RUSTUP_TOOLCHAIN: stable
           GROUP: ${{ matrix.group }}
           PART: ${{ matrix.part }}
-          ARCHIVE: ${{ matrix.archive }}.tar.zst
-        run: cargo xtask tests --ci main --group "$GROUP" --part "$PART" --archive-file "$ARCHIVE"
+          ARCHIVE: ${{ matrix.archive }}
+        run: |
+          mkdir reports
+          tar -xzf "$ARCHIVE-reports.tar.gz" -C reports
+          python3 scripts/test_map.py --ci main --group "$GROUP" --part "$PART" --archive-file "$ARCHIVE.tar.zst"
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
@@ -208,7 +213,7 @@ jobs:
           overwrite: true
           retention-days: 7
       - if: ${{ !cancelled() }}
-        run: cargo xtask slowest target/nextest/gate/junit.xml >> "$GITHUB_STEP_SUMMARY"
+        run: reports/xtask slowest target/nextest/gate/junit.xml >> "$GITHUB_STEP_SUMMARY"
 
   test-driver:
     needs: build-driver
