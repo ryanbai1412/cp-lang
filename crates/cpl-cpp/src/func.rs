@@ -10,15 +10,15 @@ use std::ops::Range;
 #[derive(Default)]
 pub(super) struct Locals {
     pub(super) label: usize,
-    pub(super) pending: Vec<(usize, usize)>,
-    bindings: BTreeMap<usize, Range<usize>>,
+    pub(super) pending: Vec<(usize, Range<usize>)>,
+    bindings: BTreeMap<usize, (Range<usize>, usize)>,
     regions: BTreeMap<usize, Range<usize>>,
 }
 
 impl Locals {
     pub(super) fn end_block(&mut self, base: usize, end: usize) {
-        for (l, start) in self.pending.drain(base..) {
-            self.bindings.insert(l, start..end);
+        for (l, init) in self.pending.drain(base..) {
+            self.bindings.insert(l, (init.start..end, init.end));
         }
     }
 
@@ -27,10 +27,12 @@ impl Locals {
     }
 
     pub(super) fn bind(&mut self, l: usize, rhs: C, s: &mut C) {
-        if !rhs.0.contains(&Tok::Name(Name::Local(l))) {
-            self.pending.push((l, s.0.len()));
-        }
+        let start = s.0.len();
+        let declare = !rhs.0.contains(&Tok::Name(Name::Local(l)));
         stmt!(s, "{} = {};", Name::Local(l), rhs);
+        if declare {
+            self.pending.push((l, start..s.0.len()));
+        }
     }
 
     /// Keep a declaration site only if every occurrence of that name
@@ -50,7 +52,7 @@ impl Locals {
                 if self
                     .bindings
                     .get(l)
-                    .is_some_and(|scope| !scope.contains(&i))
+                    .is_some_and(|(scope, _)| !scope.contains(&i))
                 {
                     self.bindings.remove(l);
                 }
@@ -68,15 +70,28 @@ impl Locals {
             upfront.remove(&l);
         }
         let mut insert = BTreeMap::new();
-        for (l, scope) in self.bindings {
+        for (l, (scope, end)) in self.bindings {
             if !pinned.contains(&l) && upfront.remove(&l) {
-                insert.insert(scope.start, ty(l));
+                insert.insert(scope.start, (ty(l), end));
             }
         }
         let mut out = C::default();
+        // In C++ each declarator still initializes in order, with its
+        // own full-expression. Join only adjacent bindings. A pointer's
+        // star belongs to its name, so it cannot share the type prefix.
+        let mut previous = None;
         for (i, token) in body.0.drain(..).enumerate() {
-            if let Some(ty) = insert.remove(&i) {
-                out.push(ty);
+            if let Some((ty, end)) = insert.remove(&i) {
+                if previous == Some((ty, i)) && ty.0.len() == 1 {
+                    let [.., Tok::Punct(separator), Tok::Nl] = out.0.as_mut_slice() else {
+                        unreachable!("a binding ends with a statement separator")
+                    };
+                    debug_assert_eq!(separator, ";");
+                    *separator = ",".into();
+                } else {
+                    out.push(ty);
+                }
+                previous = Some((ty, end));
             }
             out.0.push(token);
         }
@@ -179,6 +194,38 @@ impl<'a> Emit<'a> {
         stmt!(s, "}}");
         s
     }
+}
+
+#[test]
+fn adjacent_bindings_share_their_type_in_evaluation_order() {
+    let mut locals = Locals::default();
+    let mut body = C::default();
+    let [a, b, p, q, c] = [0, 1, 2, 3, 4].map(Name::Local);
+    locals.bind(0, "next()".into(), &mut body);
+    locals.bind(1, c!("{} + next()", a), &mut body);
+    locals.bind(2, c!("&{}", a), &mut body);
+    locals.bind(3, c!("&{}", b), &mut body);
+    stmt!(body, "work();");
+    locals.bind(4, "next()".into(), &mut body);
+    locals.end_block(0, body.0.len());
+    let int = C::from("int");
+    let ptr = C::from("int*");
+    let upfront = locals.declarations(&mut body, &[], BTreeSet::new(), |l| {
+        if matches!(l, 2 | 3) {
+            &ptr
+        } else {
+            &int
+        }
+    });
+    assert!(upfront.is_empty());
+    let mut expected = C::default();
+    stmt!(expected, "int {} = next(),", a);
+    stmt!(expected, "{} = {} + next();", b, a);
+    stmt!(expected, "int* {} = &{};", p, a);
+    stmt!(expected, "int* {} = &{};", q, b);
+    stmt!(expected, "work();");
+    stmt!(expected, "int {} = next();", c);
+    assert_eq!(body, expected);
 }
 
 #[test]

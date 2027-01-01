@@ -39,19 +39,43 @@ fn groups(parts: &[&mut C]) -> Vec<Vec<usize>> {
     groups.into_values().filter(|g| g.len() > 1).collect()
 }
 
+/// A macro parameter is visible only in its replacement list. Avoid
+/// capturing identifiers there, including aliases inside typed literals
+/// like l(42). All other letters are free, even names of other macros.
+fn letters(body: &[Tok], spelling: &Spelling) -> impl Iterator<Item = String> {
+    let mut used = [false; 128];
+    for token in body {
+        let word = match token {
+            Tok::Name(n) => spelling.names.get(n),
+            Tok::Word(w) => Some(spelling.words.get(w).unwrap_or(w)),
+            Tok::Punct(_) | Tok::Pre(_) | Tok::Lit(_) | Tok::Comment(_) | Tok::Nl => None,
+        };
+        if let Some(&c) = word.and_then(|w| w.as_bytes().first()) {
+            if c.is_ascii_alphabetic() {
+                used[c as usize] = true;
+            }
+        }
+    }
+    ('a'..='z')
+        .chain('A'..='Z')
+        .filter(move |&c| !used[c as usize])
+        .map(|c| c.to_string())
+}
+
 pub(super) fn share(
     parts: &mut [&mut C],
     spelling: &Spelling,
     mut free: impl Iterator<Item = String>,
 ) -> Vec<bool> {
     let mut shared = vec![false; parts.len()];
-    let mut params = Vec::new();
     for part in parts.iter_mut() {
         part.0.retain(|t| !matches!(t, Tok::Comment(_) | Tok::Nl));
     }
     for group in groups(parts) {
         let name = free.next().expect("unbounded names");
         let mut body = parts[group[0]].0.clone();
+        let mut params = Vec::new();
+        let mut available = letters(&body, spelling).chain(free.by_ref().filter(|s| s.len() > 1));
         let mut args = vec![Vec::new(); group.len()];
         let mut columns = BTreeMap::new();
         // Equal columns share a parameter. The two occurrences of a type
@@ -69,11 +93,11 @@ pub(super) fn share(
                 next
             });
             if k == params.len() {
-                params.push(free.next().expect("unbounded names"));
+                params.push(available.next().expect("unbounded names"));
             }
             *token = Tok::Word(params[k].clone());
         }
-        let signature = params[..columns.len()].join(",");
+        let signature = params.join(",");
         let compact = |c: &C| print(c, Style::Compact, spelling, &mut 0);
         let mut def = format!("#define {name}({signature}) ");
         if def.len() >= COMPACT_WIDTH {
@@ -106,6 +130,18 @@ pub(super) fn share(
 mod tests {
     use super::*;
     use crate::tokens::{prepare, text, Name};
+
+    #[test]
+    fn parameter_letters_avoid_the_names_in_the_replacement_list() {
+        let mut spelling = Spelling::default();
+        spelling.words.insert("return".into(), "a".into());
+        spelling.names.insert(Name::Local(0), "b".into());
+        spelling.names.insert(Name::Int(42), "c(42)".into());
+        let body = c!("return {} + {} + d;", Name::Local(0), Name::Int(42));
+        let mut free = letters(&body.0, &spelling);
+        assert_eq!(free.next().as_deref(), Some("e"));
+        assert_eq!(free.next().as_deref(), Some("f"));
+    }
 
     #[test]
     #[allow(clippy::disallowed_methods)]
