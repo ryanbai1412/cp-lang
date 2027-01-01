@@ -206,6 +206,7 @@ impl Infer<'_> {
         args: &[CallArg],
         given: &[&str],
         call: (usize, bool),
+        span: Span,
     ) -> Msg {
         let n = &self.items.f(first).name;
         if given.is_empty() {
@@ -232,11 +233,36 @@ impl Infer<'_> {
         let labels: Vec<String> = given.iter().map(|l| format!("`{l}:`")).collect();
         let text = format!("no `fn {n}` takes {}", labels.join(" and "));
         let mut msg = Msg::verdict(cpl_diag::codes::UNKNOWN_ARG_NAME, text);
-        let (help, fix) = self.label_habit(first, args, call).unzip();
+        let (help, fix) = self
+            .label_habit(first, args, call)
+            .or_else(|| self.builder_habit(first, args, span))
+            .unzip();
         msg.help = help;
         msg.fixes.extend(fix);
         msg
     }
+    fn builder_habit(
+        &self,
+        first: FnId,
+        args: &[CallArg],
+        span: Span,
+    ) -> Option<(String, cpl_base::msg::Fix)> {
+        let [input, output] = args else { return None };
+        if input.label.is_some() || input.mutable || output.mutable {
+            return None;
+        }
+        let f = self.items.f(first);
+        let replacement = cpl_diag::habits::output_builder(
+            &f.item.module,
+            &f.name,
+            output.label.as_deref()?,
+            &self.text(self.at(output.written()?)),
+            &self.text(self.at(input.written()?)),
+        )?;
+        let fix = cpl_base::msg::Fix::replace(self.b.item.at(span), &replacement);
+        Some((format!("write `{replacement}`"), fix))
+    }
+
     /// `xs.sorted(key: f)`: a label no fn of `first`'s name takes, which another language gives
     /// the argument a fn of it takes under CP Lang's label.
     pub(super) fn label_habit(

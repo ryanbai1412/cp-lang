@@ -1135,6 +1135,32 @@ pub static SHAPES: &[&Shape] = &[
     &ARG_NAME,
 ];
 
+/// The old adjacency builder accepted a type as its output selector.
+pub fn output_builder(
+    module: &str,
+    callee: &str,
+    label: &str,
+    output: &str,
+    input: &str,
+) -> Option<String> {
+    match (module, callee, label, output) {
+        ("std.graph", "adjacency", "into", "Bitset") => Some(format!("Bitset.undirected({input})")),
+        _ => None,
+    }
+}
+
+/// Decision 550 separates folds with a seed and reductions without an identity.
+pub fn sequence_fold(module: &str, method: &str) -> bool {
+    (module, method) == ("std.seq", "fold")
+}
+
+pub fn fold_call(receiver: &str, op: &str, seed: Option<&str>) -> String {
+    match seed {
+        Some(init) => format!("{receiver}.fold_from({init}, {op})"),
+        None => format!("{receiver}.reduce({op})"),
+    }
+}
+
 /// Decision 511 keeps just the reversed scan spelling.
 pub fn suffix_scan(callee: &str, op: &str, receiver: &str) -> Option<String> {
     (callee == "suffix_fold").then(|| format!("{receiver}.rev.scan({op})"))

@@ -55,11 +55,11 @@ impl<'a> Infer<'a> {
                  copies as it is; make an owning one again where a second is needed (R05.10.16)",
                 name.text
             );
-            let said = self.fail_help(
-                span,
-                Msg::verdict(cpl_diag::codes::MISSING_IMPL, text),
-                None,
-            );
+            let mut msg = Msg::verdict(cpl_diag::codes::MISSING_IMPL, text);
+            if let Some(fix) = self.op_first(name, base, call, span) {
+                msg.fixes.push(fix);
+            }
+            let said = self.fail(span, msg);
             return Self::error_said(span, said);
         }
         let (help, fix) = (self.empty_by_len(rt, name))

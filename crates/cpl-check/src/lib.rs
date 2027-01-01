@@ -54,6 +54,7 @@ pub use domains::{DomInfo, Domains, Shown};
 mod entry;
 mod expr;
 mod fields;
+mod fold;
 mod formal;
 mod free;
 mod getter;

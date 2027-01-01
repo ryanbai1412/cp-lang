@@ -6939,7 +6939,7 @@ core-07/fold-a-generator.cp	run	canonical	pass
 core-07/fold-a-generator.cp	run	cpp	pass	
 core-07/fold-a-generator.cp	run	engine	pass	
 core-07/fold-a-generator.cp	run	interp	pass	
-core-07/fold-by-a-fn-fixes-to-reduce.cp	check	next	unbuilt	diagnostics offer no rewrite
+core-07/fold-by-a-fn-fixes-to-reduce.cp	check	next	pass
 core-07/fold-from-folds-into-another-type.cp	check	next	pass	
 core-07/fold-from-folds-into-another-type.cp	run	canonical	pass	
 core-07/fold-from-folds-into-another-type.cp	run	cpp	pass	
@@ -6955,7 +6955,7 @@ core-07/fold-method-and-free-forms.cp	run	canonical	pass
 core-07/fold-method-and-free-forms.cp	run	cpp	pass	
 core-07/fold-method-and-free-forms.cp	run	engine	pass	
 core-07/fold-method-and-free-forms.cp	run	interp	pass	
-core-07/fold-no-identity-is-optional.cp	check	next	wrong-error	wanted E0706 on line 4, got: check: program:4:21: E0806: the type of `x` is not known here; write `(x: T) => ...`
+core-07/fold-no-identity-is-optional.cp	check	next	pass	E0706: `fold` takes an op with an identity, and a plain fn has none
 core-07/fold-of-and-or-over-a-nonempty-list.cp	check	next	pass	
 core-07/fold-of-and-or-over-a-nonempty-list.cp	run	canonical	pass	
 core-07/fold-of-and-or-over-a-nonempty-list.cp	run	cpp	pass	
@@ -6966,7 +6966,7 @@ core-07/fold-of-and-or-over-empty-uses-identity.cp	run	canonical	pass
 core-07/fold-of-and-or-over-empty-uses-identity.cp	run	cpp	pass	
 core-07/fold-of-and-or-over-empty-uses-identity.cp	run	engine	pass	
 core-07/fold-of-and-or-over-empty-uses-identity.cp	run	interp	pass	
-core-07/fold-seeded-fixes-to-fold-from.cp	check	next	unbuilt	diagnostics offer no rewrite
+core-07/fold-seeded-fixes-to-fold-from.cp	check	next	pass
 core-07/fold-with-init.cp	check	next	pass	
 core-07/fold-with-init.cp	run	canonical	pass	
 core-07/fold-with-init.cp	run	cpp	pass	
@@ -7294,7 +7294,7 @@ core-07/next-permutation.cp	run	canonical	pass
 core-07/next-permutation.cp	run	cpp	pass	
 core-07/next-permutation.cp	run	engine	pass	
 core-07/next-permutation.cp	run	interp	pass	
-core-07/op-first-fold-fixes-to-method.cp	check	next	unbuilt	diagnostics offer no rewrite
+core-07/op-first-fold-fixes-to-method.cp	check	next	pass
 core-07/optional-entry-arithmetic.cp	check	next	pass	
 core-07/optional-entry-arithmetic.cp	run	canonical	pass	
 core-07/optional-entry-arithmetic.cp	run	cpp	pass	
@@ -16318,7 +16318,7 @@ std-graph/a-vertex-and-an-arc-record-are-targets.cp	run	canonical	pass
 std-graph/a-vertex-and-an-arc-record-are-targets.cp	run	cpp	pass	
 std-graph/a-vertex-and-an-arc-record-are-targets.cp	run	engine	pass	
 std-graph/a-vertex-and-an-arc-record-are-targets.cp	run	interp	pass	
-std-graph/adjacency-into-bitset-fixes-to-undirected.cp	check	next	unbuilt	diagnostics offer no rewrite
+std-graph/adjacency-into-bitset-fixes-to-undirected.cp	check	next	pass
 std-graph/adjacency-is-directed-over-any-walk.cp	check	next	pass	
 std-graph/adjacency-is-directed-over-any-walk.cp	run	canonical	pass	
 std-graph/adjacency-is-directed-over-any-walk.cp	run	cpp	pass	

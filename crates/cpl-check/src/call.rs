@@ -132,7 +132,7 @@ impl Infer<'_> {
         let call = (positional, by_name);
         let found = decls::overload(self.items, self.facts, first, &given, call, self.log);
         let Some(found) = found else {
-            let msg = self.no_form_takes(first, args, &given, call);
+            let msg = self.no_form_takes(first, args, &given, call, span);
             let said = self.fail(span, msg);
             self.resolve_candidates(at, first);
             return Err(said);

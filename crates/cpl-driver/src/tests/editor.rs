@@ -377,3 +377,17 @@ fn a_lends_without_its_arrow_offers_to_insert_it() {
         "{fixed}"
     );
 }
+
+#[test]
+fn fold_edits_require_a_function_and_preserve_argument_order() {
+    for source in [
+        "let n = 2\nprint([1, 2].fold(n))\n",
+        "print([1, 2].fold((s, x) => s + x, read<Int>()))\n",
+        "fn join(a: Int, b: Int) -> Int = a + b\nfn op() -> (Int, Int) -> Int = join\nprint(fold(op(), [1, 2]))\n",
+    ] {
+        let s = Opened::new(source);
+        let errors = s.program().err().expect("refused");
+        assert!(errors.iter().all(|d| d.fixes.is_empty()), "{source}");
+        assert!(errors.iter().all(|d| !matches!(d.kind, crate::Kind::Verdict(c) if c == cpl_diag::codes::EMPTY_FOLD_NO_IDENTITY)));
+    }
+}
