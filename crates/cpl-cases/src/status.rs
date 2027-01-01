@@ -185,6 +185,32 @@ pub fn render(rows: &Rows) -> String {
     out
 }
 
+/// The checked-in ledger accepts an omitted empty note. Keep the spelling of
+/// existing rows and avoid adding trailing whitespace on new and changed ones.
+/// Run artifacts still use the full rectangular TSV from `render`.
+fn updated(previous: &str, rows: &Rows) -> String {
+    let old: BTreeSet<_> = previous.lines().collect();
+    let mut out = String::with_capacity(previous.len());
+    for line in render(rows).lines() {
+        if old.contains(line) {
+            out.push_str(line);
+        } else {
+            out.push_str(line.trim_end_matches('\t'));
+        }
+        out.push('\n');
+    }
+    out
+}
+
+pub fn write_ledger(path: &Path, rows: &Rows) -> std::io::Result<()> {
+    let previous = match std::fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(err) => return Err(err),
+    };
+    crate::artifact::write(path, updated(&previous, rows))
+}
+
 pub fn read(path: &Path) -> Rows {
     let text = std::fs::read_to_string(path).unwrap_or_default();
     parse(&text).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
@@ -633,6 +659,17 @@ mod tests {
             "a new case has no row"
         );
         assert_eq!(first(&["b.cp2"]).as_deref(), Some("b.cp2"));
+    }
+
+    #[test]
+    fn a_focused_update_preserves_both_spellings_of_an_empty_note() {
+        let before = format!("{HEADER}\na\tcheck\tnext\tpass\nb\tcheck\tnext\tpass\t\nc\tcheck\tnext\tunbuilt\ta lint\n");
+        let mut rows = parse(&before).unwrap();
+        rows.insert(Key::new("c", "check", "next"), Row::new("pass", ""));
+        let after = updated(&before, &rows);
+        assert_eq!(after, before.replace("unbuilt\ta lint", "pass"));
+        assert_eq!(parse(&after).unwrap(), rows);
+        assert_eq!(updated(&after, &rows), after);
     }
 
     #[test]

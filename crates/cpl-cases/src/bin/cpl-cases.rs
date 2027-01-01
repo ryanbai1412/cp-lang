@@ -607,7 +607,7 @@ fn merge(args: Vec<String>) -> ExitCode {
     let changed = (merged.iter())
         .filter(|(k, r)| listed.get(*k) != Some(*r))
         .count();
-    if let Err(e) = cpl_cases::artifact::write(&path, status::render(&merged)) {
+    if let Err(e) = status::write_ledger(&path, &merged) {
         return usage(&format!("{}: {e}", path.display()));
     }
     println!(

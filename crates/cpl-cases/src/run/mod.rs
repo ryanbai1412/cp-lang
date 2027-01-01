@@ -421,7 +421,8 @@ pub fn record(r: &Record) -> Result<(), String> {
         (gone.iter().filter(|k| !merged.contains_key(*k)))
             .for_each(|key| println!("gone: {key}: its row is dropped"));
         if merged != listed {
-            crate::artifact::write(&path, status::render(&merged)).unwrap();
+            status::write_ledger(&path, &merged)
+                .map_err(|err| format!("cannot update {}: {err}", path.display()))?;
         }
     }
     let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
