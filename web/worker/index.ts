@@ -1,4 +1,4 @@
-import { type Bucket, create, read } from './share';
+import { type Bucket, create, read, readReport } from './share';
 
 interface Env {
   SHARES: Bucket;
@@ -11,11 +11,13 @@ const escape = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname === '/api/share' && request.method === 'POST') {
+    if (request.method === 'POST' && (url.pathname === '/api/share' || url.pathname === '/api/report')) {
       const { success } = await env.SHARE_LIMIT.limit({ key: request.headers.get('cf-connecting-ip') ?? '' });
       if (!success) return new Response('Too many shares; try again in a minute.', { status: 429 });
-      return create(request, env.SHARES);
+      return create(request, env.SHARES, url.pathname === '/api/report' ? 'report' : 'program');
     }
+    const report = /^\/r\/([^/]+)\/?$/.exec(url.pathname);
+    if (report) return readReport(report[1], env.SHARES);
     const api = /^\/api\/p\/([^/]+)$/.exec(url.pathname);
     if (api) {
       const snapshot = await read(api[1], env.SHARES);

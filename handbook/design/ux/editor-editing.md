@@ -382,13 +382,18 @@ if a keymap fails to load. Switching keymaps cannot drop a typed character.
 `Shift+Alt+R` (`Shift+Option+R` on Mac) snapshots the editor before focus
 moves. Avoid Ctrl and Cmd: either key alone dismisses a hover to preview
 definitions. Prefer the open hover, even over a different focused editor.
-Provide a toolbar button too. Never bind this chord in unrelated text fields.
+Show the platform shortcut on toolbar button hover and focus. Never bind
+this chord in unrelated text fields.
 
 Show an editable, local report with source, hidden setup, active sample,
 selections, open help and its position, completion selection, errors, settings,
-browser and loaded build. Add an optional sentence and press Enter to copy,
-or download it. Escape cancels without changing the document. No automatic
-upload, key log, other drafts, URL parameters, or clipboard reads.
+browser and loaded build. Only **Copy report link** (Enter in the note)
+publishes the edited text and optional note. Explain before publishing that
+anyone with the link can read it. Serve the link as plain text, never as a
+program. If the clipboard is blocked, select the link for manual copying.
+If sharing fails, keep the edits for retry. **Download** stays local.
+Escape closes without changing the document. No automatic upload, key log,
+other drafts, original share ID, URL parameters, or clipboard reads.
 
 ## Reading, touch and failure states
 

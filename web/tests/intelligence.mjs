@@ -62,18 +62,27 @@ console.log("hover:", JSON.stringify((await hover.innerText()).split("\n")[0]));
 
 const report = page.getByRole("dialog", { name: "Report editor issue" });
 const details = report.getByLabel("Report details");
+const reports = [];
+const reportId = "abc123XYZ0";
+const reportUrl = `${new URL(base).origin}/r/${reportId}`;
+let reportStatus = 201;
+await page.route("**/api/report", route => {
+  reports.push(route.request().postDataJSON());
+  return route.fulfill({ status: reportStatus, json: { id: reportId, url: `/r/${reportId}` } });
+});
 const capture = async () => {
   await page.keyboard.press("Alt+Shift+KeyR");
   await report.waitFor({ timeout: 3000 });
   return details.inputValue();
 };
-await page.evaluate(() => history.replaceState(null, "", "?private=query#private-share"));
+const playPath = await page.evaluate(() => location.pathname);
+await page.evaluate(() => history.replaceState(null, "", "/p/privateXYZ?private=query#private-share"));
 const snapshot = await capture();
 if (!snapshot.includes(`Source:\n${source}`) || !snapshot.includes("Hover at 4:13") ||
     !snapshot.includes("SegTree<") || !snapshot.includes("Selection (line:column, UTF-16): *6:1") ||
     snapshot.includes("private") || !snapshot.includes("Settings:"))
   fail(`incomplete or unsafe hover report: ${snapshot}`);
-await page.evaluate(() => history.replaceState(null, "", location.pathname));
+await page.evaluate(path => history.replaceState(null, "", path), playPath);
 await page.keyboard.press("Escape");
 await report.waitFor({ state: "hidden" });
 await page.locator(".cm-content:focus").waitFor({ timeout: 2000 }).catch(() => fail("closing the report lost editor focus"));
@@ -194,21 +203,30 @@ const chosen = await menu.locator('[aria-selected="true"] .cm-completionLabel').
 const completion = await capture();
 if (!completion.includes(`Selected: ${chosen} ·`) || !completion.includes("Completion at") || !completion.includes("fold"))
   fail(`report lost the selected completion: ${completion}`);
-await page.evaluate(() => Object.defineProperty(navigator, "clipboard", {
-  configurable: true, value: { writeText: async text => { window.copiedReport = text; } },
-}));
+await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(base).origin });
 await details.fill("redacted");
 await report.getByLabel("What happened?").fill("wrong row");
-await page.keyboard.press("Enter");
-await report.getByText(/Copied\. Paste/).waitFor({ timeout: 3000 });
-if ((await page.evaluate(() => window.copiedReport)) !== "wrong row\n\nredacted")
-  fail("copy did not respect edits to the report");
 const download = page.waitForEvent("download", { timeout: 5000 });
 await report.getByRole("button", { name: "Download" }).click();
 const chunks = [];
 for await (const chunk of await (await download).createReadStream()) chunks.push(chunk);
 if (Buffer.concat(chunks).toString() !== "wrong row\n\nredacted") fail("download ignored redactions");
-await page.evaluate(() => delete navigator.clipboard);
+if (reports.length) fail("preview or download published a report");
+await report.getByLabel("What happened?").press("Enter");
+await report.getByText("Report link copied.").waitFor({ timeout: 3000 });
+if (reports.length !== 1 || reports[0] !== "wrong row\n\nredacted") fail("upload ignored report edits");
+if ((await page.evaluate(() => navigator.clipboard.readText())) !== reportUrl) fail("expected only a short report URL");
+reportStatus = 503;
+await details.fill("new details");
+await report.getByRole("button", { name: "Copy report link" }).click();
+await report.getByText(/Could not create a link/).waitFor({ timeout: 3000 });
+if (await details.inputValue() !== "new details" || await report.getByLabel("What happened?").inputValue() !== "wrong row")
+  fail("failed upload lost edits");
+reportStatus = 201;
+await report.getByLabel("What happened?").fill("  line 2  ");
+await report.getByRole("button", { name: "Copy report link" }).click();
+await report.getByText("Report link copied.").waitFor({ timeout: 3000 });
+if (reports.at(-1) !== "  line 2  \n\nnew details") fail("retry changed the edited report");
 await page.keyboard.press("Escape");
 await report.waitFor({ state: "hidden" });
 await page.keyboard.press("Escape");
@@ -610,7 +628,16 @@ await report.waitFor({ state: "hidden" });
 await page.getByLabel("Input", { exact: true }).fill("sample123");
 await page.keyboard.press("Alt+Shift+KeyR");
 if (await report.isVisible()) fail("editor shortcut stole a key from the input field");
-await page.getByRole("button", { name: "Report editor issue" }).click();
+const reportButton = page.getByRole("button", { name: "Report editor issue" });
+const shortcut = await page.evaluate(() => /Mac|iPhone|iPad/.test(navigator.platform) ? "Shift+Option+R" : "Shift+Alt+R");
+const reportTip = page.getByRole("tooltip").filter({ hasText: shortcut });
+await reportButton.hover();
+await reportTip.waitFor({ timeout: 3000 });
+await page.mouse.move(0, 0, { steps: 10 });
+await reportTip.waitFor({ state: "hidden", timeout: 3000 });
+await reportButton.focus();
+await reportTip.waitFor({ timeout: 3000 });
+await reportButton.click();
 const fromButton = await details.inputValue();
 if (!fromButton.includes("error 1:1") || !fromButton.includes("Input:\nsample123") || !fromButton.includes("Source:\nprnt(42)"))
   fail(`toolbar report: ${fromButton}`);
@@ -620,9 +647,10 @@ await page.keyboard.press("Enter");
 await report.getByText(/Clipboard unavailable/).waitFor({ timeout: 3000 });
 await page.waitForFunction(() => {
   const el = document.activeElement;
-  return el instanceof HTMLTextAreaElement && el.selectionStart === 0 && el.selectionEnd === el.value.length;
+  return el instanceof HTMLInputElement && el.selectionStart === 0 && el.selectionEnd === el.value.length;
 }, null, { timeout: 2000 });
-if ((await details.inputValue()) !== `typo\n\n${fromButton}`) fail("clipboard fallback lost the note");
+if (await report.getByLabel("Report link").inputValue() !== reportUrl || reports.at(-1) !== `typo\n\n${fromButton}`)
+  fail("clipboard fallback did not select the link to the edited report");
 await page.keyboard.press("Escape");
 await report.waitFor({ state: "hidden" });
 

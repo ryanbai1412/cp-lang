@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import worker from './index';
 import { type Bucket, create, MAX_BYTES, read } from './share';
 
 function memory(): Bucket & { size(): number } {
@@ -20,6 +21,49 @@ function memory(): Bucket & { size(): number } {
 }
 
 const post = (body: string) => new Request('https://example.com/api/share', { method: 'POST', body });
+
+describe('report links', () => {
+  function service(allowed = true) {
+    const bucket = memory();
+    const fetch = (path: string, init?: RequestInit) => worker.fetch(new Request(`https://example.com${path}`, init), {
+      SHARES: bucket,
+      SHARE_LIMIT: { async limit() { return { success: allowed }; } },
+      ASSETS: { async fetch() { throw new Error('expected a Worker route'); } },
+    });
+    const publish = (text: unknown) => fetch('/api/report', { method: 'POST', body: JSON.stringify(text) });
+    return { bucket, fetch, publish };
+  }
+
+  it('serves exactly the edited text, never HTML or a runnable program', async () => {
+    const { bucket, fetch, publish } = service();
+    const text = 'Wrong row → 2\n\n<script>alert(1)</script>\n';
+    const result = await publish(text);
+    expect(result.status).toBe(201);
+    const { url, id } = await result.json();
+    expect(url).toMatch(/^\/r\/[0-9A-Za-z]{10}$/);
+    expect((await (await publish(text)).json()).url).toBe(url);
+    expect(bucket.size()).toBe(1);
+    const report = await fetch(url);
+    expect(report.headers.get('Content-Type')).toBe('text/plain; charset=utf-8');
+    expect(report.headers.get('X-Content-Type-Options')).toBe('nosniff');
+    expect(report.headers.get('X-Robots-Tag')).toContain('noindex');
+    expect(await report.text()).toBe(text);
+    expect((await fetch(`/p/${id}`)).status).toBe(404);
+    expect((await fetch(`/api/p/${id}`)).status).toBe(404);
+    const program = await (await create(post('{"src":"print(1)","version":"test"}'), bucket)).json();
+    expect((await fetch(`/r/${program.id}`)).status).toBe(404);
+  });
+
+  it('rejects empty, invalid, oversized and rate-limited reports without storing them', async () => {
+    const { bucket, publish } = service();
+    for (const invalid of [null, {}, '  ']) expect((await publish(invalid)).status).toBe(400);
+    expect((await publish('é'.repeat(MAX_BYTES / 2))).status).toBe(413);
+    expect(bucket.size()).toBe(0);
+    const limited = service(false);
+    expect((await limited.publish('report')).status).toBe(429);
+    expect(limited.bucket.size()).toBe(0);
+  });
+});
 
 describe('share links', () => {
   it('round-trips all cases, including checked empty output, and rejects broken cases', async () => {

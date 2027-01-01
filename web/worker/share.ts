@@ -42,21 +42,45 @@ export function parseSnapshot(raw: unknown): Snapshot | null {
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
 
-export async function create(request: Request, bucket: Bucket): Promise<Response> {
+const reportType = 'text/plain; charset=utf-8';
+
+export async function create(request: Request, bucket: Bucket, kind: 'program' | 'report' = 'program'): Promise<Response> {
   const text = await request.text();
-  if (new TextEncoder().encode(text).length > MAX_BYTES) return json({ error: 'program is over 64 KB' }, 413);
+  if (new TextEncoder().encode(text).length > MAX_BYTES) return json({ error: `${kind} is over 64 KB` }, 413);
   let raw: unknown;
   try {
     raw = JSON.parse(text);
   } catch {
     return json({ error: 'body is not JSON' }, 400);
   }
-  const snapshot = parseSnapshot(raw);
-  if (!snapshot) return json({ error: 'expected {src, in, version}' }, 400);
-  const body = JSON.stringify(snapshot);
+  let body: string;
+  if (kind === 'report') {
+    if (typeof raw !== 'string' || !raw.trim()) return json({ error: 'expected nonempty report text' }, 400);
+    body = raw;
+  } else {
+    const snapshot = parseSnapshot(raw);
+    if (!snapshot) return json({ error: 'expected {src, in, version}' }, 400);
+    body = JSON.stringify(snapshot);
+  }
   const id = await shareId(body);
-  if (!(await bucket.head(id))) await bucket.put(id, body, { httpMetadata: { contentType: 'application/json' } });
-  return json({ id, url: `/p/${id}` }, 201);
+  const key = kind === 'report' ? `reports/${id}` : id;
+  const contentType = kind === 'report' ? reportType : 'application/json';
+  if (!(await bucket.head(key))) await bucket.put(key, body, { httpMetadata: { contentType } });
+  return json({ id, url: kind === 'report' ? `/r/${id}` : `/p/${id}` }, 201);
+}
+
+export async function readReport(id: string, bucket: Bucket): Promise<Response> {
+  const report = hashPattern.test(id) && await bucket.get(`reports/${id}`);
+  if (!report) return new Response('Report not found.', { status: 404 });
+  return new Response(await report.text(), {
+    headers: {
+      'Content-Type': reportType,
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
+      'X-Robots-Tag': 'noindex, nofollow',
+      'Cache-Control': 'no-store',
+    },
+  });
 }
 
 export async function read(id: string, bucket: Bucket): Promise<Snapshot | null> {

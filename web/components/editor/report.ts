@@ -48,7 +48,7 @@ export function captureReport(view: EditorView, settings: Settings, prefix: stri
     return `${line.number}:${offset - line.from + 1}`;
   };
   const lines = [
-    `CP Lang ${location.pathname} · ${process.env.NEXT_PUBLIC_SITE_COMMIT} · ${new Date().toISOString()}`,
+    `CP Lang ${location.pathname.startsWith('/p/') ? '/play' : location.pathname} · ${process.env.NEXT_PUBLIC_SITE_COMMIT} · ${new Date().toISOString()}`,
     `Selection (line:column, UTF-16): ${state.selection.ranges.map(r =>
       `${r === state.selection.main ? '*' : ''}${position(r.anchor)} → ${position(r.head)}`).join(', ')}`,
     `Compiler: ${compilerState()} · Completion: ${completionStatus(state) ?? 'closed'}`,
