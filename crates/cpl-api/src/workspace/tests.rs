@@ -2680,3 +2680,74 @@ print(B().id())
         expected
     );
 }
+
+#[test]
+fn repeated_walks_follow_bindings_and_ignore_materialized_lists() {
+    let mut ws = workspace();
+    let src = "fn walk(a: List<Int>):
+    let c = a.filter(x => x > 0)
+    let saved = c.collect()
+    print(saved.sum(), saved.sum())
+    if a.len > 1:
+        print(c.sum())
+    else:
+        print(c.count())
+    let d = a.map(x => x + 1)
+    print(d.len, d.sum())
+    with lint(chain_walked_twice: allow):
+        print(d.sum())
+    print(d.count())
+walk([1, 2])
+";
+    let f = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let file = snapshot.file(&f).unwrap();
+    let errors = file.diagnostics(Depth::Full).unwrap();
+    assert!(errors.is_empty(), "{errors:?}");
+    let lint = file.lint().unwrap();
+    assert_eq!(lint.len(), 1, "{lint:?}");
+    assert_eq!(lint[0].code, cpl_diag::codes::CHAIN_WALKED_TWICE);
+    assert_eq!(lint[0].span.start as usize, src.find("d.count()").unwrap());
+}
+
+#[test]
+fn walk_lint_examples_only_warn_on_the_second_loop() {
+    macro_rules! example {
+        ($rule:literal, $name:literal) => {
+            include_str!(concat!(
+                "../../../../spec/checker-lints/",
+                $rule,
+                "/",
+                $name,
+                ".cp"
+            ))
+        };
+    }
+    macro_rules! examples {
+        ($rule:literal, $code:expr) => {
+            for (src, expected) in [
+                (example!($rule, "before"), vec![$code]),
+                (example!($rule, "after"), vec![]),
+                (example!($rule, "near_miss"), vec![]),
+            ] {
+                let mut ws = workspace();
+                let f = set(&mut ws, src);
+                let snapshot = ws.snapshot();
+                let lint = snapshot.file(&f).unwrap().lint().unwrap();
+                assert_eq!(
+                    lint.iter().map(|d| d.code).collect::<Vec<_>>(),
+                    expected,
+                    "{src}"
+                );
+                if let Some(d) = lint.first() {
+                    assert!(d.span.start as usize >= src.rfind("for x in").unwrap());
+                }
+            }
+        };
+    }
+    examples!("chain_walked_twice", cpl_diag::codes::CHAIN_WALKED_TWICE);
+    examples!(
+        "mut_generator_rewalked",
+        cpl_diag::codes::MUT_GENERATOR_REWALKED
+    );
+}

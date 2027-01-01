@@ -3,6 +3,8 @@
 //! alone, and each top-level item as the top level answered it, every span in the program's
 //! file. Nothing is lowered, linked or ownership-checked, so a case's time is the front half's
 //! alone.
+mod lint;
+
 use crate::check::{Resolution, TExpr, TStmt, TypeRef, TypedFn, TK};
 use crate::host::in_program;
 use crate::{Diag, Stage};
@@ -11,6 +13,7 @@ use cpl_base::ids::{FileId, ItemId, SourceId, PROGRAM};
 use cpl_db::db::{Db, DbError};
 use cpl_diag::{Diagnostic, Span};
 use cpl_items::decls::{self, Decls};
+use cpl_items::views::Signatures;
 use cpl_syntax::{NodeKind, SyntaxNode};
 use cpl_ty::ty::{self, Ty, VarRef};
 use std::collections::BTreeMap;
@@ -133,19 +136,22 @@ fn program_bodies(
 /// can contain extra statements for argument evaluation and control flow.
 pub(crate) fn unused_values(db: &Db, root: &FileId, build: &Build) -> Result<Vec<Span>, DbError> {
     use cpl_syntax::ast::{self, AstNode};
-    let mut hits = expression_spans(db, root, build, |d, expr, hits| {
-        if let TK::Block(stmts, _) = &expr.kind {
-            for stmt in stmts {
-                if let TStmt::Expr(value) = stmt {
-                    if value.ty != Ty::Unit
-                        && !matches!(&value.kind, TK::Call { f, .. } if d.f(f.decl).droppable)
-                    {
-                        hits.push(value);
+    let hits = expression_spans(db, root, build, |d, body, hits| {
+        body.each(&mut |expr| {
+            if let TK::Block(stmts, _) = &expr.kind {
+                for stmt in stmts {
+                    if let TStmt::Expr(value) = stmt {
+                        if value.ty != Ty::Unit
+                            && !matches!(&value.kind, TK::Call { f, .. } if d.f(f.decl).droppable)
+                        {
+                            hits.push((value, ()));
+                        }
                     }
                 }
             }
-        }
+        })
     })?;
+    let mut hits: Vec<_> = hits.into_iter().map(|(span, ())| span).collect();
     if !hits.is_empty() {
         hits.sort_by_key(|span| (span.start, span.end));
         hits.dedup();
@@ -171,26 +177,23 @@ pub(crate) fn unused_values(db: &Db, root: &FileId, build: &Build) -> Result<Vec
     Ok(hits)
 }
 
-pub(crate) fn float_comparisons(
+pub(crate) fn typed_lints(
     db: &Db,
     root: &FileId,
     build: &Build,
-) -> Result<Vec<Span>, DbError> {
-    use cpl_base::ops::CmpOp;
-    expression_spans(db, root, build, |_, expr, hits| {
-        if matches!(&expr.kind, TK::Cmp(CmpOp::Eq | CmpOp::Ne, lhs, _) if lhs.ty == Ty::F64) {
-            hits.push(expr);
-        }
+) -> Result<Vec<(Span, &'static cpl_diag::lint::Rule)>, DbError> {
+    expression_spans(db, root, build, |d, body, hits| {
+        lint::lint_expr(d, body, &mut BTreeMap::new(), hits);
     })
 }
 
 /// Map checked expressions to source only for bodies with a match.
-fn expression_spans(
+fn expression_spans<T>(
     db: &Db,
     root: &FileId,
     build: &Build,
-    visit: impl for<'a> Fn(&dyn cpl_items::views::Items, &'a TExpr, &mut Vec<&'a TExpr>),
-) -> Result<Vec<Span>, DbError> {
+    visit: impl for<'a> Fn(&dyn Signatures, &'a TExpr, &mut Vec<(&'a TExpr, T)>),
+) -> Result<Vec<(Span, T)>, DbError> {
     let build = &build.checking();
     let d = db.get::<crate::linked::Declared>(root)?.0;
     let top = db
@@ -200,18 +203,21 @@ fn expression_spans(
     let mut hits = Vec::new();
     let mut collect = |body: &TExpr, item: Option<&ItemId>| -> Result<(), DbError> {
         let mut matches = Vec::new();
-        body.each(&mut |expr| visit(&*d, expr, &mut matches));
+        visit(&*d, body, &mut matches);
         if matches.is_empty() {
             return Ok(());
         }
         let owners = owners(body, item);
-        for expr in matches {
+        for (expr, tag) in matches {
             let Some(item) = owners.get(&(expr as *const TExpr)) else {
                 continue;
             };
             if &*item.module == PROGRAM {
                 if let Some(start) = db.get::<crate::front::items::ItemAt>(item)? {
-                    hits.push(Span::new(start + expr.span.start, start + expr.span.end));
+                    hits.push((
+                        Span::new(start + expr.span.start, start + expr.span.end),
+                        tag,
+                    ));
                 }
             }
         }

@@ -65,7 +65,19 @@ pub const REPEATED_LITERAL: Rule = Rule {
     name: "repeated_literal",
     group: "idiom",
 };
+pub const CHAIN_WALKED_TWICE: Rule = Rule {
+    code: Code("L0602"),
+    name: "chain_walked_twice",
+    group: "perf",
+};
+pub const MUT_GENERATOR_REWALKED: Rule = Rule {
+    code: Code("L0604"),
+    name: "mut_generator_rewalked",
+    group: "perf",
+};
 pub const BUILT: &[Rule] = &[
+    CHAIN_WALKED_TWICE,
+    MUT_GENERATOR_REWALKED,
     UNKNOWN_LINT,
     VAR_NEVER_REASSIGNED,
     SHADOWS_TOP_LEVEL,

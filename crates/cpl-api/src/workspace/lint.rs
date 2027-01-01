@@ -97,10 +97,10 @@ impl FileApi<'_> {
                 );
             }
             let config = self.snapshot.config();
-            let comparisons = self.snapshot.ask(|db| {
-                host::float_comparisons(db, self.id, config.judge.clone(), config.checks)
-            })?;
-            let comparisons = comparisons.unwrap_or_else(|e| {
+            let findings = self
+                .snapshot
+                .ask(|db| host::typed_lints(db, self.id, config.judge.clone(), config.checks))?;
+            let findings = findings.unwrap_or_else(|e| {
                 diagnostics.push(host::internal(&e));
                 Vec::new()
             });
@@ -113,10 +113,16 @@ impl FileApi<'_> {
                 }
                 diagnostics.push(warning);
             };
-            let rule = &cpl_diag::lint::FLOAT_EQUALITY;
-            for span in comparisons {
-                report(rule, Diagnostic::warning(rule.code, span, "this comparison tests floats for exact equality")
-                    .with_help("compare the absolute difference with a tolerance appropriate for the problem"));
+            for (span, rule) in findings {
+                let (message, help) = match rule.code {
+                    cpl_diag::codes::CHAIN_WALKED_TWICE => ("this walk repeats the work of a lazy sequence", "collect the sequence once with List(...) and reuse the result"),
+                    cpl_diag::codes::MUT_GENERATOR_REWALKED => ("this generator already ran with a mutable argument", "keep the result of the first walk to avoid changing the argument again"),
+                    _ => ("this comparison tests floats for exact equality", "compare the absolute difference with a tolerance appropriate for the problem"),
+                };
+                report(
+                    rule,
+                    Diagnostic::warning(rule.code, span, message).with_help(help),
+                );
             }
             for (span, edit) in cpl_ide::header_tests(&tree, self.text) {
                 let rule = &cpl_diag::lint::IS_IN_COND_HEADER;

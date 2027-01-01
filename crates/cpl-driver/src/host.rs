@@ -225,14 +225,14 @@ pub fn checked(
     diagnostics
 }
 
-/// Exact float equality tests in program source, after type inference.
-pub fn float_comparisons(
+/// Lint findings that require resolved calls and inferred types.
+pub fn typed_lints(
     db: &Db,
     root: &FileId,
     judge: Option<Judge>,
     checks: Checks,
-) -> Result<Vec<Span>, DbError> {
-    crate::check_only::float_comparisons(db, root, &Build::program(judge, checks))
+) -> Result<Vec<(Span, &'static cpl_diag::lint::Rule)>, DbError> {
+    crate::check_only::typed_lints(db, root, &Build::program(judge, checks))
 }
 
 /// The root of `file`'s memoized parse, which a cursor's syntax is read from; `None` for a file

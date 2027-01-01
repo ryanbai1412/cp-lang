@@ -4866,7 +4866,7 @@ core-05/exercise-20-segtree-lent-from-ws.cp	run	interp	pass
 core-05/exercise-21-sort-key-reads-target.cp	check	next	pass	E0602: `xs` is lent to this call, and a closure it runs uses it too; one of the two writes it
 core-05/exercise-22-call-writes-lent-source.cp	check	next	pass	E0602: `a` is written here, but `part` borrows it and is used after; use `part` first or write a `.clone()`
 core-05/exercise-23-read-mut-lent-walk-source.cp	check	next	pass	E0602: `seen` is lent for writing to the loop this is in; it can't be read until that ends
-core-05/exercise-24-mut-generator-rewalked-lint.cp	check	next	unbuilt	a lint
+core-05/exercise-24-mut-generator-rewalked-lint.cp	check	next	pass
 core-05/exercise-25-owned-generators-in-list.cp	check	next	pass	
 core-05/exercise-25-owned-generators-in-list.cp	run	canonical	pass	
 core-05/exercise-25-owned-generators-in-list.cp	run	cpp	pass	
@@ -5320,7 +5320,7 @@ core-05/mut-cell-of-2d-array-as-argument.cp	run	canonical	pass
 core-05/mut-cell-of-2d-array-as-argument.cp	run	cpp	pass	
 core-05/mut-cell-of-2d-array-as-argument.cp	run	engine	pass	
 core-05/mut-cell-of-2d-array-as-argument.cp	run	interp	pass	
-core-05/mut-generator-rewalk-lint.cp	check	next	unbuilt	a lint
+core-05/mut-generator-rewalk-lint.cp	check	next	pass
 core-05/mut-generator-rewalk-sees-writes.cp	check	next	pass	
 core-05/mut-generator-rewalk-sees-writes.cp	run	canonical	pass	
 core-05/mut-generator-rewalk-sees-writes.cp	run	cpp	pass	
@@ -6702,8 +6702,8 @@ core-07/a-struct-view-at-a-bound-walks-its-own-element.cp	run	canonical	pass
 core-07/a-struct-view-at-a-bound-walks-its-own-element.cp	run	cpp	pass	
 core-07/a-struct-view-at-a-bound-walks-its-own-element.cp	run	engine	pass	
 core-07/a-struct-view-at-a-bound-walks-its-own-element.cp	run	interp	pass	
-core-07/a-take-while-chain-walked-twice-lint.cp	check	next	unbuilt	a lint
-core-07/a-take-while-of-a-generator-walked-twice-lint.cp	check	next	unbuilt	a lint
+core-07/a-take-while-chain-walked-twice-lint.cp	check	next	pass
+core-07/a-take-while-of-a-generator-walked-twice-lint.cp	check	next	pass
 core-07/a-zipped-deque-walks-backwards.cp	check	next	pass	
 core-07/a-zipped-deque-walks-backwards.cp	run	canonical	pass	
 core-07/a-zipped-deque-walks-backwards.cp	run	cpp	pass	
@@ -6813,7 +6813,7 @@ core-07/chain-takes-any-number.cp	run	canonical	pass
 core-07/chain-takes-any-number.cp	run	cpp	pass	
 core-07/chain-takes-any-number.cp	run	engine	pass	
 core-07/chain-takes-any-number.cp	run	interp	pass	
-core-07/chain-walked-twice-lint.cp	check	next	unbuilt	a lint
+core-07/chain-walked-twice-lint.cp	check	next	pass
 core-07/collect-keeps-keys.cp	check	next	pass	
 core-07/collect-keeps-keys.cp	run	canonical	pass	
 core-07/collect-keeps-keys.cp	run	cpp	pass	
@@ -7075,7 +7075,7 @@ core-07/first-last-pred.cp	run	canonical	pass
 core-07/first-last-pred.cp	run	cpp	pass	
 core-07/first-last-pred.cp	run	engine	pass	
 core-07/first-last-pred.cp	run	interp	pass	
-core-07/flat-map-chain-walked-twice-lint.cp	check	next	unbuilt	a lint
+core-07/flat-map-chain-walked-twice-lint.cp	check	next	pass
 core-07/flatten.cp	check	next	pass	
 core-07/flatten.cp	run	canonical	pass	
 core-07/flatten.cp	run	cpp	pass	
@@ -7994,7 +7994,7 @@ core-07/yielded-closure-writes-generator-local.cp	run	canonical	pass
 core-07/yielded-closure-writes-generator-local.cp	run	cpp	pass	
 core-07/yielded-closure-writes-generator-local.cp	run	engine	pass	
 core-07/yielded-closure-writes-generator-local.cp	run	interp	pass	
-core-07/yields-method-chain-walked-twice-lint.cp	check	next	unbuilt	a lint
+core-07/yields-method-chain-walked-twice-lint.cp	check	next	pass
 core-07/zip-domain-mismatch.cp	check	next	pass	E0301: an array over `E` is paired with one over `V`: their positions are unrelated
 core-07/zip-domain-stops-at-shorter-list-and-rev.cp	check	next	pass	
 core-07/zip-domain-stops-at-shorter-list-and-rev.cp	run	canonical	pass	
