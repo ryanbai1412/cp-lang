@@ -1,6 +1,6 @@
 //! What a type mismatch says wanted the type: the parameter, field, written type or result.
 
-use super::Opened;
+use super::{compile, diags, Checks, Opened, Roots};
 
 /// The E0302 at `needle`, with its notes and the source its labels point at.
 fn mismatch(src: &str, needle: &str) -> (Vec<String>, Vec<String>) {
@@ -414,4 +414,45 @@ fn an_open_lambda_result_points_at_the_return_that_fixed_it() {
     let src = "fn f():\n    let g = (c: Bool) =>\n        if c: return 1\n        \"s\"\n    print(g(true))\nf()\n";
     let (_, labels) = mismatch(src, "\"s\"");
     assert_eq!(labels, ["1"]);
+}
+
+#[test]
+fn infix_xor_explains_both_operators_and_keeps_xor_as_a_name() {
+    for (a, b, op) in [("true", "false", "!="), ("3", "5", "^")] {
+        let src = format!("let a = {a}\nlet b = {b}\nlet x = (a xor b)\n");
+        let ds = diags(&src);
+        assert_eq!(ds.len(), 1, "{ds:#?}");
+        assert!(
+            ds[0].to_string().contains(&format!("a {op} b")),
+            "{}",
+            ds[0]
+        );
+        compile(
+            &src.replace("xor", op),
+            &Roots::std(),
+            false,
+            None,
+            Checks::CHECKED,
+        )
+        .expect("suggestion compiles");
+    }
+    let src = "fn xor(a: Int, b: Int) -> Int = a ^ b\nprint(xor(3, 5))\n";
+    compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("ordinary function");
+}
+
+#[test]
+fn none_shows_how_to_start_a_running_minimum() {
+    for (init, slot, ty) in [
+        ("None", "dist", "?Int"),
+        ("[V]None", "dist[V(2)]", "[V]?Int"),
+    ] {
+        let src =
+            format!("domain V = 1..=3\nvar dist = {init}\n{slot} min= 4\nprint({slot} ?? -1)\n");
+        let ds = diags(&src);
+        assert_eq!(ds.len(), 1, "{ds:#?}");
+        let declaration = format!("var dist: {ty} = {init}");
+        assert!(ds[0].to_string().contains(&declaration), "{}", ds[0]);
+        let fixed = src.replace(&format!("var dist = {init}"), &declaration);
+        compile(&fixed, &Roots::std(), false, None, Checks::CHECKED).expect("suggestion compiles");
+    }
 }

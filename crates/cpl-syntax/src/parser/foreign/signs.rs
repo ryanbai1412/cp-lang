@@ -138,8 +138,29 @@ impl Parser<'_> {
         true
     }
 
-    /// A binary operator's token, or C's doubled `&&` / `||` read as `and` / `or` with one error.
+    /// Operators from other languages in infix position. Keep the original text for recovery.
+    pub(in crate::parser) fn foreign_binary(&self) -> Option<ops::Binary> {
+        // Recover only between operands. `xor` remains a name in calls and declarations.
+        if self.at(T::Ident)
+            && self.text() == "xor"
+            && crate::parser::expr::begins_operand(self.nth(1))
+        {
+            return ops::binary(T::Caret);
+        }
+        // `a || b` and `a && b` are C's `or` and `and`: read so, with one error (`bump_op`).
+        if matches!(self.peek(), T::Pipe | T::Amp) && self.nth(1) == self.peek() && self.glued(1) {
+            return ops::binary(if self.at(T::Amp) { T::And } else { T::Or });
+        }
+        None
+    }
+
+    /// Consume a binary operator and diagnose foreign spellings once.
     pub(in crate::parser) fn bump_op(&mut self) {
+        if self.at(T::Ident) && self.text() == "xor" {
+            self.diagnostics
+                .push(msgs::foreign::INFIX_XOR.error(self.span(), &[]));
+            return self.bump_as(T::Caret);
+        }
         let doubled = matches!(self.peek(), T::Pipe | T::Amp) && self.nth(1) == self.peek();
         if !doubled {
             return self.bump();

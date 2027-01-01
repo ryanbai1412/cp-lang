@@ -6,7 +6,7 @@ use crate::literal::{self, FmtSpec, StrPart};
 use crate::ops::{self, Assoc, BinOp, Kind, Level};
 
 /// Tokens that can begin an operand.
-fn begins_operand(kind: TokenKind) -> bool {
+pub(super) fn begins_operand(kind: TokenKind) -> bool {
     matches!(
         kind,
         T::Ident
@@ -246,11 +246,7 @@ impl Parser<'_> {
         if (self.at(T::Not) || self.at(T::Bang) && self.glued(1)) && self.nth(1) == T::In {
             return ops::binary(T::In);
         }
-        // `a || b` and `a && b` are C's `or` and `and`: read so, with one error (`bump_op`).
-        if matches!(self.peek(), T::Pipe | T::Amp) && self.nth(1) == self.peek() && self.glued(1) {
-            return ops::binary(if self.at(T::Amp) { T::And } else { T::Or });
-        }
-        ops::binary(self.peek())
+        self.foreign_binary().or_else(|| ops::binary(self.peek()))
     }
 
     fn bump_compare_op(&mut self) {

@@ -1385,13 +1385,14 @@ impl Infer<'_> {
                 o
             }
             None => {
-                let said = self.fail(
-                    span,
-                    Msg::verdict(
-                        cpl_diag::codes::INFERENCE_NEEDS_ANNOTATION,
-                        "nothing here says what `None` is an optional of; write the type",
-                    ),
+                let msg = Msg::verdict(
+                    cpl_diag::codes::INFERENCE_NEEDS_ANNOTATION,
+                    "nothing here says what `None` is an optional of; write the type",
                 );
+                let help = "later statements cannot set the type. For integers, write \
+                            `var dist: ?Int = None` or, over a domain `V`, \
+                            `var dist: [V]?Int = [V]None`";
+                let said = self.fail_help(span, msg, Some(help.into()));
                 return mk(TK::Error, Ty::Error(said));
             }
         };

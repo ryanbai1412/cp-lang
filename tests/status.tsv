@@ -1390,7 +1390,7 @@ core-02/inference-annotated-optional.cp	run	canonical	pass
 core-02/inference-annotated-optional.cp	run	cpp	pass	
 core-02/inference-annotated-optional.cp	run	engine	pass	
 core-02/inference-annotated-optional.cp	run	interp	pass	
-core-02/inference-needs-annotation.cp	check	next	pass	E0806: nothing here says what `None` is an optional of; write the type
+core-02/inference-needs-annotation.cp	check	next	pass	E0806: nothing here says what `None` is an optional of; write the type = help: later statements cannot set the type. For integers, write `var dist: ?Int = None`
 core-02/int-of-bool.cp	check	next	pass	
 core-02/int-of-bool.cp	run	canonical	pass	
 core-02/int-of-bool.cp	run	cpp	pass	
@@ -1648,7 +1648,7 @@ core-02/rb1-q27-map-none.cp	run	canonical	pass
 core-02/rb1-q27-map-none.cp	run	cpp	pass	
 core-02/rb1-q27-map-none.cp	run	engine	pass	
 core-02/rb1-q27-map-none.cp	run	interp	pass	
-core-02/rb1-q28-no-forward-inference.cp	check	next	pass	E0806: nothing here says what `None` is an optional of; write the type
+core-02/rb1-q28-no-forward-inference.cp	check	next	pass	E0806: nothing here says what `None` is an optional of; write the type = help: later statements cannot set the type. For integers, write `var dist: ?Int = None`
 core-02/rb1-q35-enum-domain-fill.cp	check	next	pass	
 core-02/rb1-q35-enum-domain-fill.cp	run	canonical	pass	
 core-02/rb1-q35-enum-domain-fill.cp	run	cpp	pass	

@@ -23,6 +23,7 @@ super::msgs! {
     SPLIT_READ = UNEXPECTED_TOKEN, "CP Lang reads input with `read`, not by splitting a line";
     BANG_NOT = UNEXPECTED_TOKEN, "`!` doesn't negate in CP Lang";
     CMP_TOKEN = UNEXPECTED_TOKEN, "CP Lang compares with `{}`, not `{}`";
+    INFIX_XOR = EXPECTED_TOKEN, "for exclusive or, use `a != b` for Booleans or `a ^ b` for integers";
     THREE_WAY = REMOVED_SYNTAX, "CP Lang has no `<=>`: `cmp(a, b)` is the three-way comparison";
     PYTHON_TERNARY = REMOVED_SYNTAX, "CP Lang writes `a if c else b` as `if c: a else: b`";
     ARROW_LAMBDA = EXPECTED_TOKEN, "CP Lang writes a lambda with `=>`, not `->`";
