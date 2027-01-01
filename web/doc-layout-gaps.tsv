@@ -272,53 +272,6 @@ ntt.RelaxedConvolve	example
 ntt.SemiRelaxedConvolve	example
 ntt.SosOver	example
 ntt.Transform	example
-ops.Add	example
-ops.Add.add	summary, example, cost
-ops.Alike	example
-ops.Alike.max_with	example, cost
-ops.Alike.min_with	example, cost
-ops.BitAnd	summary, example
-ops.BitAnd.bitand	summary, example, cost
-ops.BitOr	summary, example
-ops.BitOr.bitor	summary, example, cost
-ops.BitXor	summary, example
-ops.BitXor.bitxor	summary, example, cost
-ops.Bounded	example
-ops.Bounded.MAX	summary, example, cost
-ops.Bounded.MIN	summary, example, cost
-ops.By	example
-ops.By.by	summary, example, cost
-ops.Contains	example
-ops.Contains.contains	summary, example, cost
-ops.Div	summary, example
-ops.Div.div	summary, example, cost
-ops.Eq	example
-ops.Eq.eq	summary, example, cost
-ops.FromInt	example
-ops.FromInt.from_int	summary, example, cost
-ops.logical_and	example, cost
-ops.logical_or	summary, example, cost
-ops.max	example, cost
-ops.min	example, cost
-ops.Mul	summary, example
-ops.Mul.mul	summary, example, cost
-ops.Neg	summary, example
-ops.Neg.neg	summary, example, cost
-ops.One	example
-ops.One.one	summary, example, cost
-ops.Ord	example
-ops.Ord.cmp	summary, example, cost
-ops.Ord.lt	summary, example, cost
-ops.Pow	example
-ops.Pow.pow	summary, example, cost
-ops.Rem	summary, example
-ops.Rem.rem	summary, example, cost
-ops.Sub	summary, example
-ops.Sub.sub	summary, example, cost
-ops.Unwrap	example
-ops.Unwrap.unwrap	summary, example, cost
-ops.Zero	example
-ops.Zero.zero	summary, example, cost
 optional.Optional	example
 optional.Some	example, cost
 pair.Pair	example

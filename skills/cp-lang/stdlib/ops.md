@@ -20,11 +20,19 @@ In prelude (no `use` needed): `Bounded`.
 
 ## `trait Sub<Rhs = Self>`
 
+Subtraction with `a - b`.
+
 ## `trait Mul<Rhs = Self>`
+
+Multiplication with `a * b`.
 
 ## `trait Div<Rhs = Self>`
 
+Division with `a / b`.
+
 ## `trait Rem<Rhs = Self>`
+
+Remainder with `a % b`.
 
 ## `trait Pow<Rhs = Int>`
 
@@ -32,11 +40,19 @@ In prelude (no `use` needed): `Bounded`.
 
 ## `trait Neg`
 
+Unary minus, as in `-x`.
+
 ## `trait BitXor<Rhs = Self>`
+
+Bitwise exclusive OR.
 
 ## `trait BitOr<Rhs = Self>`
 
+Bitwise inclusive OR.
+
 ## `trait BitAnd<Rhs = Self>`
+
+Bitwise intersection.
 
 ## `trait Contains<T>`
 
@@ -72,7 +88,7 @@ A tuple whose fields are all `T`: what `max` and `min` take past their first two
 
 ## Functions
 
-- `fn logical_and(a: Bool, b: Bool) -> Bool` — `and` and `or` as values, for a fold or a structure to take: `xs.fold(and)` (R06.4.12).
-- `fn logical_or(a: Bool, b: Bool) -> Bool`
-- `fn max<T, Ts: Alike<T>>(a: T, b: T, ..more: Ts) -> T` — The largest of two or more values, the first of equal ones (R11.3.3).
-- `fn min<T, Ts: Alike<T>>(a: T, b: T, ..more: Ts) -> T` — The smallest of two or more values, the first of equal ones (R11.3.3).
+- `fn logical_and(a: Bool, b: Bool) -> Bool` — \(O(1)\) per pair; `and` and `or` as values, for a fold or a structure to take: `xs.fold(and)` (R06.4.12).
+- `fn logical_or(a: Bool, b: Bool) -> Bool` — \(O(1)\) per pair; Boolean disjunction as a value.
+- `fn max<T, Ts: Alike<T>>(a: T, b: T, ..more: Ts) -> T` — \(O(n)\) comparisons for \(n\) arguments; The largest of two or more values, the first of equal ones (R11.3.3).
+- `fn min<T, Ts: Alike<T>>(a: T, b: T, ..more: Ts) -> T` — \(O(n)\) comparisons for \(n\) arguments; The smallest of two or more values, the first of equal ones (R11.3.3).
