@@ -8484,7 +8484,11 @@ core-08/default-method-override-once.cp	run	canonical	pass
 core-08/default-method-override-once.cp	run	cpp	pass	
 core-08/default-method-override-once.cp	run	engine	pass	
 core-08/default-method-override-once.cp	run	interp	pass	
-core-08/defaulted-op-param-folds-by-its-impl.cp	check	next	wrong-reject	check: program:14:17: E0606: `E` does not implement `Clone`
+core-08/defaulted-op-param-folds-by-its-impl.cp	check	next	pass
+core-08/defaulted-op-param-folds-by-its-impl.cp	run	canonical	pass
+core-08/defaulted-op-param-folds-by-its-impl.cp	run	cpp	pass
+core-08/defaulted-op-param-folds-by-its-impl.cp	run	engine	pass
+core-08/defaulted-op-param-folds-by-its-impl.cp	run	interp	pass
 core-08/derive-needs-fields.cp	check	next	pass	E0606: `F` has no `impl Eq`, which `==` needs (R08.1.5)
 core-08/derived-bounds-follow-field-impls.cp	check	next	pass	
 core-08/derived-bounds-follow-field-impls.cp	run	canonical	pass	
@@ -9145,7 +9149,11 @@ core-08/struct-arg-reaches-new-bound-args.cp	run	canonical	pass
 core-08/struct-arg-reaches-new-bound-args.cp	run	cpp	pass
 core-08/struct-arg-reaches-new-bound-args.cp	run	engine	pass
 core-08/struct-arg-reaches-new-bound-args.cp	run	interp	pass
-core-08/struct-bound-assoc-type-reaches-methods.cp	check	next	wrong-reject	check: program:11:16: E0606: `a function` does not implement `Op`
+core-08/struct-bound-assoc-type-reaches-methods.cp	check	next	pass
+core-08/struct-bound-assoc-type-reaches-methods.cp	run	canonical	pass
+core-08/struct-bound-assoc-type-reaches-methods.cp	run	cpp	pass
+core-08/struct-bound-assoc-type-reaches-methods.cp	run	engine	pass
+core-08/struct-bound-assoc-type-reaches-methods.cp	run	interp	pass
 core-08/struct-bound-checked-where-built.cp	check	next	pass	E0606: `Str` does not implement `Tg`
 core-08/struct-bound-checked-where-written.cp	check	next	pass	E0606: `Str` does not implement `Tg`
 core-08/struct-bound-met-where-built.cp	check	next	pass	

@@ -18,6 +18,13 @@ impl Infer<'_> {
         let at = self.b.item.at(span);
         self.b.close.obligations.push((t, r, at, why));
     }
+    pub(super) fn owe_struct_bounds(&mut self, ty: &Ty, deep: bool, span: Span) {
+        let mut needs = Vec::new();
+        struct_bounds(self.items, ty, deep, &mut needs);
+        for (t, r) in needs {
+            self.owe(t, r, span, Origin::Bound);
+        }
+    }
     /// The bounds `f`'s type arguments must meet at this call.
     pub(super) fn oblige(&mut self, f: &FnRef, span: Span) {
         let fd = self.items.f(f.decl);
@@ -742,7 +749,7 @@ fn unmet_field(
 /// The bounds the arguments of each struct in `t` must meet, `deep` into its arguments too:
 /// `Hold<Int, Str>` asks `Str: Tagged<Int>` of `struct Hold<T, A: Tagged<T>>` (R08.2.1). A
 /// domain its body makes is its own, never asked.
-pub(super) fn struct_bounds(items: &dyn Items, t: &Ty, deep: bool, out: &mut Vec<(Ty, TraitRef)>) {
+fn struct_bounds(items: &dyn Items, t: &Ty, deep: bool, out: &mut Vec<(Ty, TraitRef)>) {
     let go = |t: &Ty, out: &mut Vec<(Ty, TraitRef)>| {
         if deep {
             struct_bounds(items, t, deep, out);

@@ -214,6 +214,10 @@ impl Infer<'_> {
                     .map(|e| (e, s.module, s.item.clone(), named.clone(), Some(d))),
             })
             .collect();
+        // Field arguments need the constructor's bounds for the same
+        // operator and lambda conversions as ordinary call arguments.
+        let ty = Ty::Struct(d, targs, sets);
+        self.owe_struct_bounds(&ty, false, span);
         // A constructor's parameters are not `mut`, so it lends no index.
         let (mut pre, fields, ..) = self.flat_args(None, args, &formals, span);
         let fields = (fields.into_iter())
@@ -223,17 +227,9 @@ impl Infer<'_> {
             .collect();
         let made = TExpr {
             kind: TK::Struct(fields),
-            ty: Ty::Struct(d, targs, sets),
+            ty,
             span,
         };
-        let mut needs = Vec::new();
-        super::oblige::struct_bounds(self.items, &made.ty, false, &mut needs);
-        let at = self.b.item.at(span);
-        (self.b.close.obligations).extend(
-            needs
-                .into_iter()
-                .map(|(t, r)| (t, r, at.clone(), Origin::Bound)),
-        );
         // `Wrap(xs)` for `struct Wrap(xs: ..): domain Idx = 0..xs.len`: the new value is held, its
         // size read from its fields as the struct's body declares it, and its fresh `Idx` takes
         // those ends, so each value made has its own (R04b.1.7).

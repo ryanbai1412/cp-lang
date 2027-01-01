@@ -1494,14 +1494,7 @@ impl<'a> Infer<'a> {
             }
             .ty(&ty)
         };
-        let mut needs = Vec::new();
-        super::oblige::struct_bounds(self.items, &ty, true, &mut needs);
-        let at = self.b.item.at(span);
-        (self.b.close.obligations).extend(
-            needs
-                .into_iter()
-                .map(|(t, r)| (t, r, at.clone(), Origin::Bound)),
-        );
+        self.owe_struct_bounds(&ty, true, span);
         ty
     }
     /// The peak of an array the input alone can fill, at the input bounds (R03.1.9): E0904

@@ -1601,6 +1601,7 @@ core-08/const-param.cp	37	2	37
 core-08/ctor-bound-binds-a-later-named-arg.cp	46	2	46
 core-08/default-arg-binds-generic-before-bounds.cp	32	1	32
 core-08/default-method-override-once.cp	35	2	35
+core-08/defaulted-op-param-folds-by-its-impl.cp	124	7	124
 core-08/derived-bounds-follow-field-impls.cp	55	3	55
 core-08/derived-impl-meets-its-supertrait-bounds.cp	61	3	61
 core-08/derived-structural.cp	74	3	74
@@ -1716,9 +1717,10 @@ core-08/static-fn-explicit-args.cp	31	1	31
 core-08/static-fn-struct-generic-from-lambda-body.cp	88	5	88
 core-08/static-getter-beside-method.cp	32	3	32
 core-08/struct-arg-reaches-new-bound-args.cp	78	4	78
-core-08/struct-bound-met-where-built.cp	35	2	35
-core-08/struct-bound-only-params-bind-from-the-impl.cp	45	2	45
-core-08/struct-bound-reaches-method.cp	32	1	32
+core-08/struct-bound-assoc-type-reaches-methods.cp	72	5	72
+core-08/struct-bound-met-where-built.cp	31	2	31
+core-08/struct-bound-only-params-bind-from-the-impl.cp	41	2	41
+core-08/struct-bound-reaches-method.cp	28	1	28
 core-08/struct-default-settles-at-top-level.cp	33	1	33
 core-08/trait-alias.cp	37	2	37
 core-08/trait-arg-only-impl-params-bind-at-the-call.cp	56	3	56
