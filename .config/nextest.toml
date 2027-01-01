@@ -35,10 +35,10 @@ filter = 'binary_id(cpl-cases-bin::diag_spans) & test(/^every_case_holds_in_the_
 threads-required = "num-test-threads"
 priority = 100
 
-# The longest tests after it (40-90 s each in land 0515d1b531, 12-31) start as soon as
-# they finish: started last, two std-body tests ran alone 74 s past the rest of the run.
+# Start full std checks early. In driver partition 2 the std_modules
+# integration test otherwise starts last and runs alone for up to 19 s.
 [[profile.gate.overrides]]
-filter = 'binary_id(cpl-cases-bin::corpus_ports) | binary_id(cpl-cases-bin::catalogue) | (package(cpl-driver) & test(/(std_bodies|front_equal)::slow_|stack::the_sanitized_cpp_runs_out_of_stack/))'
+filter = 'binary_id(cpl-cases-bin::corpus_ports) | binary_id(cpl-cases-bin::catalogue) | binary_id(=cpl-driver::std_modules) | (package(cpl-driver) & test(/(std_bodies|front_equal)::slow_|stack::the_sanitized_cpp_runs_out_of_stack/))'
 priority = 50
 
 # Every scope's views compared with the collected ones, on a cold debug std: 341 s alone on a
