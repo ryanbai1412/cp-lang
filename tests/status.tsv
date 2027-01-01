@@ -7962,7 +7962,7 @@ core-07/suffix-and-all-but-one-folds-are-scans.cp	run	cpp	pass
 core-07/suffix-and-all-but-one-folds-are-scans.cp	run	engine	pass	
 core-07/suffix-and-all-but-one-folds-are-scans.cp	run	interp	pass	
 core-07/suffix-fold-fixes-to-rev-scan.cp	check	next	pass
-core-07/suffix-fold-is-gone.cp	check	next	unbuilt	decls: slice: `std.prefix` has no pub `suffix_fold` the slice declares
+core-07/suffix-fold-is-gone.cp	check	next	pass	E0201: module `std.prefix` has no public name `suffix_fold`
 core-07/suffix-fold-is-not-a-name.cp	check	next	pass	E0201: no `suffix_fold` in scope, and not in the stdlib (yet) = help: write `a.rev.scan(+)`
 core-07/suffix-fold-is-removed.cp	check	next	pass	E0201: no `suffix_fold` in scope, and not in the stdlib (yet) = help: write `a.rev.scan(+)`
 core-07/sum-prod-identity.cp	check	next	pass	
@@ -10685,7 +10685,9 @@ core-11/two-meaning-module-is-qualified.cp	run	canonical	pass
 core-11/two-meaning-module-is-qualified.cp	run	cpp	pass	
 core-11/two-meaning-module-is-qualified.cp	run	engine	pass	
 core-11/two-meaning-module-is-qualified.cp	run	interp	pass	
-core-11/use-collides-with-local.cp	check	next	unbuilt	decls: slice: `use` of `dijkstra`, which this file also declares
+core-11/use-collides-with-local.cp	check	next	pass	E0202: `dijkstra` is already imported by `use` in this file
+core-11/use-missing-item.cp	check	next	pass	E0201: module `m` has no public name `missing`
+core-11/use-private-item.cp	check	next	pass	E0207: `hidden` is private to `m` = help: mark `hidden` `pub` in `mod m`
 core-11/use-std-paths.cp	check	next	pass	
 core-11/use-std-paths.cp	run	canonical	pass	
 core-11/use-std-paths.cp	run	cpp	pass	

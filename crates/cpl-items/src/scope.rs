@@ -8,11 +8,9 @@ use crate::attrs::Decorator;
 use crate::decls::forms::{Form, StructForm, UseForm};
 use crate::decls::read::ModuleRead;
 use crate::decls::{AliasId, ConstId, ContextId, ModId, Named, View};
-use crate::diag::Msg;
 use crate::sym::{Sym, SymMap, Syms};
 use crate::ty::{FnId, StructId, TraitId};
 use cpl_base::ids::{ItemId, ItemKey, ItemNo, Numbered};
-use cpl_base::unbuilt::Unbuilt;
 
 impl crate::decls::forms::FnForm {
     /// A program's getter contributes a dot name only (R06.4.2).
@@ -287,21 +285,19 @@ pub struct Modules<'a> {
     pub core: Option<ModId>,
 }
 
-/// What each name means in a module, what it exports, and what its `use` lines get wrong.
+/// What each name means in a module and what it exports. The module answer owns diagnostics.
 #[derive(Clone, PartialEq, Default, Debug)]
 pub struct Scope {
     pub view: Arc<View>,
     /// The names two of its `use` lines import as different items, by number.
     pub ambiguous: Vec<Sym>,
     pub exports: Arc<SymMap<(Named, bool)>>,
-    pub errors: Vec<Msg>,
 }
 
 /// `scope(m)`: `program` says whether `m` is the program's, which alone sees the prelude.
 pub fn scope(ms: &Modules, mi: usize, program: bool) -> Scope {
-    let mut errors = Vec::new();
     let mut ambiguous = BTreeSet::new();
-    let mut v = outer_view(ms, mi, program, &mut errors, &mut ambiguous);
+    let mut v = outer_view(ms, mi, program, &mut ambiguous);
     v.extend(ms.own[mi].own.iter().map(|(n, x)| (n.clone(), *x)));
     let mut ambiguous: BTreeSet<u64> = ambiguous.iter().map(|n| Sym::of(n).0).collect();
     let mut view: View = v.iter().map(|(n, x)| (Sym::of(n), *x)).collect();
@@ -335,7 +331,6 @@ pub fn scope(ms: &Modules, mi: usize, program: bool) -> Scope {
         view: Arc::new(view),
         ambiguous,
         exports: Arc::new(exports),
-        errors,
     }
 }
 
@@ -344,7 +339,6 @@ fn outer_view(
     ms: &Modules,
     mi: usize,
     program: bool,
-    errors: &mut Vec<Msg>,
     ambiguous: &mut BTreeSet<String>,
 ) -> BTreeMap<String, Named> {
     let index = |m: &str| ms.names.iter().position(|n| n == m);
@@ -365,7 +359,7 @@ fn outer_view(
             }
         }
     }
-    imports_into(ms, mi, &mut v, errors, ambiguous);
+    imports_into(ms, mi, &mut v, ambiguous);
     // An inline module is a name of the module it sits in, and `m.T` its `pub T` (R11.1.3).
     for (t, w) in ms.within.iter().enumerate() {
         if *w == Some(ModId(mi)) {
@@ -386,14 +380,13 @@ fn imports_into(
     ms: &Modules,
     mi: usize,
     v: &mut BTreeMap<String, Named>,
-    errors: &mut Vec<Msg>,
     ambiguous: &mut BTreeSet<String>,
 ) {
     let export = |t: usize, n: &str| exported(ms, t, n);
     let mut imported: BTreeMap<String, Named> = BTreeMap::new();
     for s in &ms.own[mi].uses {
         // An unknown module is the loader's to report.
-        let Some((t, module, ns)) = imported_from(ms, s) else {
+        let Some((t, module, ns)) = s.imported_from(ms.names) else {
             continue;
         };
         if s.glob {
@@ -417,9 +410,7 @@ fn imports_into(
         }
         for n in ns {
             match export(t, n) {
-                Some(_) if ms.own[mi].own.contains_key(n) => {
-                    errors.push(Unbuilt::UseOfOwn { name: n.clone() }.into());
-                }
+                Some(_) if ms.own[mi].own.contains_key(n) => continue,
                 // Two imports of one name stay ambiguous where it is used (R08.1.4).
                 Some(x) if imported.get(n).is_some_and(|y| *y != x) => {
                     v.remove(n);
@@ -429,32 +420,10 @@ fn imports_into(
                     v.insert(n.clone(), x);
                     imported.insert(n.clone(), x);
                 }
-                None => errors.push(
-                    Unbuilt::UseMissing {
-                        module: module.clone(),
-                        name: n.clone(),
-                    }
-                    .into(),
-                ),
+                None => continue,
             }
         }
     }
-}
-
-/// The module `s` imports from, by index and name, and the names it imports by name.
-fn imported_from<'u>(ms: &Modules, s: &'u UseForm) -> Option<(usize, String, &'u [String])> {
-    let index = |m: &str| ms.names.iter().position(|n| n == m);
-    if s.cut {
-        return None;
-    }
-    let module = s.path.join(".");
-    // `use std.rand.Rng` names one item of `std.rand`; a path of one word names no item.
-    let one = s.names.is_empty() && !s.glob && s.path.len() > 1 && index(&module).is_none();
-    let (module, ns) = match s.path.split_last().filter(|_| one) {
-        Some((last, init)) => (init.join("."), std::slice::from_ref(last)),
-        None => (module, &s.names[..]),
-    };
-    Some((index(&module)?, module, ns))
 }
 
 /// The names module `t` declares or exports, what each means, and whether another module may
@@ -587,6 +556,5 @@ impl cpl_base::show::Show for Scope {
     fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
         out.count("view", self.view.len());
         out.count("exports", self.exports.len());
-        out.count("errors", self.errors.len());
     }
 }

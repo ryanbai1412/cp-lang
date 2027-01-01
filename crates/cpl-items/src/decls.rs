@@ -1108,10 +1108,9 @@ fn view(
     sc: &Scopes,
     mi: usize,
     program: bool,
-    errors: Option<&mut Vec<Msg>>,
     ambiguous: &mut HashSet<String>,
 ) -> HashMap<String, Named> {
-    let mut v = outer_view(sc, mi, program, errors, Some(ambiguous));
+    let mut v = outer_view(sc, mi, program, Some(ambiguous));
     v.extend(sc.own[mi].iter().map(|(n, x)| (n.clone(), *x)));
     v
 }
@@ -1121,7 +1120,6 @@ fn outer_view(
     sc: &Scopes,
     mi: usize,
     program: bool,
-    mut errors: Option<&mut Vec<Msg>>,
     mut ambiguous: Option<&mut HashSet<String>>,
 ) -> HashMap<String, Named> {
     let Scopes {
@@ -1156,7 +1154,7 @@ fn outer_view(
     for (_, s) in imports.iter().filter(|(m, _)| m.0 == mi) {
         let (glob, alias) = (&s.glob, &s.alias);
         // An unknown module is the loader's to report.
-        let Some((t, module, ns)) = imports::imported_from(sc, s) else {
+        let Some((t, module, ns)) = s.imported_from(sc.names) else {
             continue;
         };
         if *glob {
@@ -1182,11 +1180,7 @@ fn outer_view(
         }
         for n in ns {
             match export(t, n) {
-                Some(_) if own[mi].contains_key(n) => {
-                    if let Some(e) = errors.as_deref_mut() {
-                        e.push(Unbuilt::UseOfOwn { name: n.clone() }.into());
-                    }
-                }
+                Some(_) if own[mi].contains_key(n) => continue,
                 // Two imports of one name stay ambiguous where it is used (R08.1.4).
                 Some(x) if imported.get(n).is_some_and(|y| *y != x) => {
                     v.remove(n);
@@ -1198,17 +1192,7 @@ fn outer_view(
                     v.insert(n.clone(), x);
                     imported.insert(n.clone(), x);
                 }
-                None => {
-                    if let Some(e) = errors.as_deref_mut() {
-                        e.push(
-                            Unbuilt::UseMissing {
-                                module: module.to_string(),
-                                name: n.clone(),
-                            }
-                            .into(),
-                        );
-                    }
-                }
+                None => continue,
             }
         }
     }

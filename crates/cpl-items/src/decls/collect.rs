@@ -776,7 +776,7 @@ fn layer(
                 within: &within,
                 core,
             };
-            let mut v = outer_view(&sc, m.0, in_program[m.0], None, None);
+            let mut v = outer_view(&sc, m.0, in_program[m.0], None);
             let outside = v.get(&name).copied();
             v.extend(own[m.0].iter().map(|(n, x)| (n.clone(), *x)));
             if let Some(x) = outside {
@@ -1091,23 +1091,18 @@ fn by_sym<X, C: FromIterator<(Sym, X)>>(
     ns.into_iter().map(|(n, x)| (syms.intern(&n), x)).collect()
 }
 
-/// program's views miss are kept with their module the `first` time each is made.
+/// Install core overloads once the declarations are complete.
 fn remake_views(d: &mut Decls, sc: &Scopes, building: &[bool], core_too: bool, first: bool) {
     for mi in 0..sc.names.len() {
         if !building[mi] && !(Some(ModId(mi)) == d.core && core_too) {
             continue;
         }
-        let mut missed = Vec::new();
-        // Only a program gets the prelude (R11.3.1). A library module a program slices misses
-        // what the program does not reach; the program's own modules are built whole.
         let program = d.of_program(ModId(mi));
-        let e = (first && building[mi] && program).then_some(&mut missed);
         if let Some(core) = sc.core.filter(|_| first && building[mi] && program) {
             names::core_overloads(d, sc, mi, core);
         }
         let mut ambiguous = HashSet::new();
-        let v = view(sc, mi, program, e, &mut ambiguous);
-        d.module_errors[mi].extend(missed);
+        let v = view(sc, mi, program, &mut ambiguous);
         let mut v: View = by_sym(&mut d.syms, v);
         let ambiguous: Vec<(Sym, ())> = by_sym(&mut d.syms, ambiguous.into_iter().map(|n| (n, ())));
         let mut ambiguous: HashSet<Sym> = ambiguous.into_iter().map(|(s, ())| s).collect();

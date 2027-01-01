@@ -122,13 +122,6 @@ pub enum Unbuilt {
     LazyParam {
         name: String,
     },
-    UseOfOwn {
-        name: String,
-    },
-    UseMissing {
-        module: String,
-        name: String,
-    },
     // Forms the parser reads that no arm above names yet, by their syntax kind.
     Expression {
         kind: String,
@@ -202,8 +195,6 @@ cpl_persist::persist!(
         VariantValue { name },
         MethodsOfOneName { name },
         LazyParam { name },
-        UseOfOwn { name },
-        UseMissing { module, name },
         Expression { kind },
         Statement { kind },
         Type { kind },
@@ -290,8 +281,6 @@ impl fmt::Display for Unbuilt {
             VariantValue { name } => write!(f, "the value of variant `{name}`"),
             MethodsOfOneName { name } => write!(f, "methods of one name in one module (`{name}`)"),
             LazyParam { name } => write!(f, "a lazy parameter `{name}`"),
-            UseOfOwn { name } => write!(f, "`use` of `{name}`, which this file also declares"),
-            UseMissing { module, name } => write!(f, "`{module}` has no pub `{name}` the slice declares"),
             Expression { kind } | Statement { kind } => write!(f, "{kind}"),
             Type { kind } => write!(f, "type {kind}"),
             LibraryItem { kind } => write!(f, "library item {kind}"),
