@@ -440,6 +440,21 @@ for (const [width, colorScheme] of [[1280, "dark"], [390, "light"]]) {
 }
 await page.setViewportSize({ width: 1280, height: 844 });
 
+// A cost with a second formula for memory still occupies only the cost column.
+for (const [prefix, name, description] of [
+  ["is_perm", "is_permutation", /multiset/],
+  ["stable_par", "stable_partition_in_place", /relative order/],
+]) {
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.insertText(`var xs = [2, 3, 2]\nxs.${prefix}`);
+  await page.keyboard.press("Control+Space");
+  const item = menu.getByRole("option").filter({ has: page.locator(".cm-completionLabel", { hasText: name }) }).first();
+  await item.locator(".cm-row-cost .katex-html").waitFor({ timeout: 5000 });
+  const gloss = await item.locator(".cm-row-gloss").textContent();
+  if (!description.test(gloss)) fail(`${name}: expected the operation in the row, saw ${gloss}`);
+  await page.keyboard.press("Escape");
+}
+
 // A solved return type has the public fields, links and costs of its own declaration.
 await page.keyboard.press("ControlOrMeta+A");
 await page.keyboard.insertText(`use std.graph.*

@@ -259,7 +259,10 @@ await row("Enter on an exact trait still imports it", "impl ", async () => {
 }, "use std.algebra.Folds\nimpl Folds<Int>");
 await row("Enter after a complete method still opens the call", xs + "xs.pus", async () => {
   await accept("push", "h");
-  await accept("push", "Enter", 0, false);
+  // Finishing an already selected method keeps the row live synchronously.
+  // Waiting for a fresh menu here would hide a dropped Enter keystroke.
+  if (await page.locator(".cm-tooltip-autocomplete-disabled").count()) fails.push("typing h disabled push");
+  await enter();
   await page.keyboard.type("42");
 }, xs + "xs.push(42)");
 await row("Enter opens a method call", xs + "xs", async () => {
