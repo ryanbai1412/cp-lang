@@ -7314,7 +7314,11 @@ core-07/product-pairs-every-x-with-every-y.cp	run	cpp	pass
 core-07/product-pairs-every-x-with-every-y.cp	run	engine	pass	
 core-07/product-pairs-every-x-with-every-y.cp	run	interp	pass	
 core-07/product-second-argument-is-indexed.cp	check	next	pass	E0606: `Gen<Int>` does not implement `Indexed` = help: `product`'s parameter `b` is `B`, where `B: Indexed<L, U>`
-core-07/push-id-gives-the-new-index.cp	check	next	wrong-reject	check: program:5:9: E0203: `List<Node>` has no member `push_id`
+core-07/push-id-gives-the-new-index.cp	check	next	pass
+core-07/push-id-gives-the-new-index.cp	run	canonical	pass
+core-07/push-id-gives-the-new-index.cp	run	cpp	pass
+core-07/push-id-gives-the-new-index.cp	run	engine	pass
+core-07/push-id-gives-the-new-index.cp	run	interp	pass
 core-07/range-ends-answer-min-max-count.cp	check	next	pass	
 core-07/range-ends-answer-min-max-count.cp	run	canonical	pass	
 core-07/range-ends-answer-min-max-count.cp	run	cpp	pass	

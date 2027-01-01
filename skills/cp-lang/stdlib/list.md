@@ -16,6 +16,7 @@ A growable run of `T`s, `[a, b]`: \(O(1)\) at a position and amortized \(O(1)\) 
 - `fn get(self, i: Int) -> lends T uses checks` — \(O(1)\); Borrows the element at key `i`.
 - `fn each(self) -> yields lends T` — \(O(n)\) for a full walk; Yields the elements in order, borrowing each one.
 - `fn reserve(mut self, k: Int)` — \(O(n)\); Room for `k` elements without another move of the ones held.
+- `fn push_id(mut self, var x: T) -> Int` — amortized \(O(1)\); Appends `x` and returns its index, the old length.
 - `fn swap(mut self, i: Int, j: Int) uses checks` — \(O(1)\); Exchanges the elements at positions `i` and `j`.
 - `fn insert(mut self, i: Int, var x: T)` — \(O(n)\); `x` at position `i`, the elements from `i` on one later.
 - `fn remove(mut self, i: Int) -> T uses checks` — \(O(n)\); The element at `i`, the ones after it one earlier.

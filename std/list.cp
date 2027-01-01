@@ -72,6 +72,15 @@ pub struct List<T>:
             buf = nb
             cap = k
 
+    /// Appends `x` and returns its index, the old length. Earlier indices stay valid as the list grows.
+    ///
+    /// cost: amortized \(O(1)\)
+    /// example: `var xs = [4, 2]; let i = xs.push_id(7); i == 2 and xs[i] == 7`
+    pub fn push_id(mut self, var x: T) -> Int:
+        let i = self.len
+        self.push(x)
+        i
+
     /// Exchanges the elements at positions `i` and `j`.
     ///
     /// cost: \(O(1)\)

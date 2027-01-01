@@ -1373,6 +1373,7 @@ core-07/prefix-scan-cuts.cp	89	4	89
 core-07/prev-permutation-walks-all.cp	58	4	58
 core-07/print-arrays-of-two-fixed-domains.cp	49	2	49
 core-07/product-pairs-every-x-with-every-y.cp	72	3	72
+core-07/push-id-gives-the-new-index.cp	40	3	40
 core-07/range-ends-answer-min-max-count.cp	48	6	48
 core-07/range-folds-are-ranges-own.cp	44	4	44
 core-07/range-indexed-not-view.cp	52	3	52
