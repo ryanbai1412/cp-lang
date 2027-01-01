@@ -79,7 +79,7 @@ jobs:
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
       - name: Install smoke test dependencies
-        run: pnpm install --frozen-lockfile --ignore-scripts && pnpm --dir web exec playwright install --with-deps --only-shell chromium
+        run: pnpm install --frozen-lockfile --ignore-scripts && pnpm --dir web exec playwright install --only-shell chromium
       # `preview_urls` and routes are not part of a version: only `triggers deploy` applies
       # them, and without preview URLs the upload prints no URL to smoke test.
       - name: Apply the worker's routes and preview URLs

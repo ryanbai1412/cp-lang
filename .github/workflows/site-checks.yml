@@ -172,7 +172,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - *node
-      - run: pnpm install --frozen-lockfile && pnpm --dir web exec playwright install --with-deps --only-shell chromium
+      - run: pnpm install --frozen-lockfile && pnpm --dir web exec playwright install --only-shell chromium
       - uses: actions/download-artifact@v4
         with:
           name: site
