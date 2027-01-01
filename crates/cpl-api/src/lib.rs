@@ -32,6 +32,7 @@ pub fn diagnostics_json(diags: &[Diagnostic], text: &str) -> Vec<cpl_json::Value
 }
 pub use cpl_base::tool::{Fold, FoldKind, OutlineItem, SymbolKind, ANALYSIS_STACK};
 pub use cpl_driver::host::{DeclKey, ItemPath};
+pub use cpl_driver::trace::{RunEvent, RunEventKind};
 pub use cpl_fmt::{FormatError, Style, StyleError};
 pub use cpl_ide::{
     card, Card, CardField, CardFields, CardMembers, CardMethod, CardParam, Fact, Related,
@@ -40,7 +41,9 @@ pub use cpl_ide::{Completion, CompletionKind, Completions, Foreign, MAX_ITEMS};
 pub use cpl_ide::{Highlight, TokenKind, TokenMods};
 pub use cpl_ide::{Signature, SignatureHelp};
 pub use cpp::{judge_of, CppFile, Fit, JudgeProfile};
-pub use run::{Cancel, LimitKind, Limits, ProgramApi, RunEnd, RunInput, RunResult};
+pub use run::{
+    Cancel, LimitKind, Limits, PreparedRun, ProgramApi, RunEnd, RunInput, RunRecording, RunResult,
+};
 pub use wire::{Wire, WireError, SCHEMA};
 pub use workspace::{
     Change, Config, DeclRef, Depth, Edit, FileApi, Hover, RenameError, Revision, Snapshot,

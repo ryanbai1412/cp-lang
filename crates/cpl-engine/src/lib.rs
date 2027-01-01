@@ -15,6 +15,7 @@ use cpl_ir::prog::{CTy, Program};
 use cpl_ir::run::Calls;
 pub use cpl_ir::run::{Io, Limits, Outcome, RunInput, Trap};
 use cpl_ir::session::{Backend, Session};
+pub use exec::Run;
 
 /// A program compiled for the engine, once: it starts any number of runs (contract 7's
 /// `Backend`).
@@ -40,6 +41,10 @@ impl<'p> Engine<'p> {
         let calls = Calls::new(input.log.take(), self.funcs);
         exec::Run::new(&self.code, self.funcs, Some(input), calls)
     }
+    /// A session whose event capture the caller can bound before stepping.
+    pub fn session(&self, input: RunInput) -> Box<Run<'_>> {
+        Box::new(self.run_of(input))
+    }
     /// A run to its end, then its globals and kept text constants released: what it did, and
     /// how many storage objects are still held, which ownership makes 0.
     pub fn run_held(&self, input: RunInput) -> (Outcome, usize) {
@@ -49,7 +54,7 @@ impl<'p> Engine<'p> {
 
 impl Backend for Engine<'_> {
     fn start(&self, input: RunInput) -> Box<dyn Session + '_> {
-        Box::new(self.run_of(input))
+        self.session(input)
     }
 }
 

@@ -212,6 +212,80 @@ fn a_run_reads_stdin_and_prints() {
     assert_eq!(r.at(&["status"]).as_str(), Some("exit"));
     assert_eq!(r.at(&["stdout"]).as_str(), Some("42\n"));
     assert_eq!(r.at(&["exitCode"]).as_i64(), Some(0));
+    assert!(r.get("recording").is_none());
+}
+
+#[test]
+fn recording_keeps_call_instances_and_one_global_history() {
+    let mut s = runner();
+    open(
+        &mut s,
+        "var total = 0\nfn add(x: Int) -> Int = x + 1\nfn bump(k: Int):\n    \
+total = total + add(k)\nlet n: Int = read()\nfor i in 0..n:\n    bump(i)\nprint(total)\n",
+    );
+    let reply = run(&mut s, "2", r#","record":true"#);
+    let r = reply.at(&["result"]);
+    assert_eq!(r.at(&["stdout"]).as_str(), Some("3\n"), "{r}");
+    assert_eq!(r.at(&["recording", "truncated"]), &Value::Bool(false));
+    let events = r.at(&["recording", "events"]).as_array().unwrap();
+    let writes: Vec<_> = events
+        .iter()
+        .filter(|e| e.at(&["name"]).as_str() == Some("total"))
+        .collect();
+    assert_eq!(writes.len(), 3);
+    let global = writes[0].at(&["binding"]).as_str().unwrap();
+    for (e, (frame, value, line)) in writes.iter().zip([(0, "0", 0), (1, "1", 3), (3, "3", 3)]) {
+        assert_eq!(e.at(&["kind"]).as_str(), Some("write"));
+        assert_eq!(e.at(&["binding"]).as_str(), Some(global));
+        assert_eq!(e.at(&["frame"]).as_i64(), Some(frame));
+        assert_eq!(e.at(&["values"]), &Value::Array(vec![value.into()]));
+        assert_eq!(e.at(&["range", "start", "line"]).as_i64(), Some(line));
+    }
+    let add: Vec<_> = events
+        .iter()
+        .filter(|e| e.at(&["func"]).as_str() == Some("add"))
+        .collect();
+    assert_eq!(add.len(), 6);
+    for (call, (frame, arg, result)) in add
+        .as_chunks::<3>()
+        .0
+        .iter()
+        .zip([(2, "0", "1"), (4, "1", "2")])
+    {
+        for (e, (kind, name, value)) in call.iter().zip([
+            ("enter", "add", arg),
+            ("bind", "x", arg),
+            ("exit", "add", result),
+        ]) {
+            assert_eq!(e.at(&["kind"]).as_str(), Some(kind));
+            assert_eq!(e.at(&["name"]).as_str(), Some(name));
+            assert_eq!(e.at(&["frame"]).as_i64(), Some(frame));
+            assert_eq!(e.at(&["depth"]).as_i64(), Some(2));
+            assert_eq!(e.at(&["values"]), &Value::Array(vec![value.into()]));
+            assert_eq!(e.at(&["range", "start", "line"]).as_i64(), Some(1));
+        }
+    }
+    let ordinary = run(&mut s, "2", r#","record":false"#);
+    assert!(ordinary.at(&["result"]).get("recording").is_none());
+}
+
+#[test]
+fn recording_stops_before_a_trapping_write() {
+    let mut s = runner();
+    open(&mut s, "var n = 7\nlet a = [1, 2]\nn = a[5]\n");
+    let reply = run(&mut s, "", r#","record":true"#);
+    let r = reply.at(&["result"]);
+    assert_eq!(r.at(&["status"]).as_str(), Some("trap"), "{r}");
+    assert_eq!(
+        r.at(&["trap", "location", "range", "start", "line"])
+            .as_i64(),
+        Some(2)
+    );
+    let events = r.at(&["recording", "events"]).as_array().unwrap();
+    assert_eq!(events.len(), 2);
+    assert_eq!(events[0].at(&["values"]), &msg(r#"["7"]"#));
+    assert_eq!(events[1].at(&["name"]).as_str(), Some("a"));
+    assert!(r.at(&["stderr"]).as_str().unwrap().contains("n = 7"));
 }
 
 #[test]
@@ -255,6 +329,16 @@ fn an_endless_loop_ends_at_the_step_limit() {
     let r = r.at(&["result"]);
     assert_eq!(r.at(&["status"]).as_str(), Some("limit"), "{r:?}");
     assert_eq!(r.at(&["limit"]).as_str(), Some("steps"));
+    let recorded = run(&mut s, "", r#","record":true,"limits":{"steps":1000}"#);
+    let r = recorded.at(&["result"]);
+    assert_eq!(r.at(&["limit"]).as_str(), Some("steps"));
+    assert_eq!(r.at(&["stdout"]).as_str(), Some(""));
+    assert_eq!(r.at(&["recording", "truncated"]), &Value::Bool(false));
+    let events = r.at(&["recording", "events"]).as_array().unwrap();
+    assert!(!events.is_empty());
+    for (i, e) in events.iter().enumerate() {
+        assert_eq!(e.at(&["values"]), &Value::Array(vec![i.to_string().into()]));
+    }
 }
 
 #[test]

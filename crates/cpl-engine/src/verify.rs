@@ -166,7 +166,7 @@ fn block(c: &Code, b: usize, frame: u32, body: bool) -> Result<(), String> {
                 regs(i, &[(var, 1)])?;
             }
             Op::Yield { s, lay: l, .. } => regs(i, &[(s, c.lays.size[l as usize])])?,
-            Op::Showing { d } => regs(i, &[(d, 1)])?,
+            Op::Showing { d, .. } => regs(i, &[(d, 1)])?,
             Op::Leave(Leave::Break | Leave::Continue) if !body => {
                 return Err(format!(
                     "op {i} {op:?} leaves a loop from a fn body, which no region runs"

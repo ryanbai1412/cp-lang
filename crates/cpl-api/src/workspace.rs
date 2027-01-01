@@ -321,7 +321,21 @@ impl Snapshot {
 
     /// `root` built as a program, or the diagnostics that stop it, sorted like `diagnostics`.
     pub fn program(&self, root: &FileId) -> Answer<Result<ProgramApi, Vec<Diagnostic>>> {
-        let key = self.key(root, &crate::dev::Build::default());
+        self.build_program(root, false)
+    }
+
+    pub(crate) fn build_program(
+        &self,
+        root: &FileId,
+        events: bool,
+    ) -> Answer<Result<ProgramApi, Vec<Diagnostic>>> {
+        let key = self.key(
+            root,
+            &crate::dev::Build {
+                events,
+                ..Default::default()
+            },
+        );
         let built = self.ask(|db| host::program(db, &key))?;
         Ok(match built {
             Ok(program) => Ok(ProgramApi {

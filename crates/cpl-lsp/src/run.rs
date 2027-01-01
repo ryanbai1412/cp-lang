@@ -3,15 +3,15 @@
 use crate::doc::{Doc, Encoding};
 use crate::publish;
 use cpl_api::{
-    Answer, Cancel, Diagnostic, JudgeProfile, LimitKind, Limits, ProgramApi, RunEnd, RunInput,
-    RunResult, Snapshot,
+    Answer, Cancel, Diagnostic, JudgeProfile, LimitKind, Limits, PreparedRun, RunEnd, RunEvent,
+    RunEventKind, RunInput, RunRecording, RunResult, Snapshot,
 };
 use cpl_json::{obj, Value};
 
 /// What a program request wants of the program it builds.
 pub(crate) enum Want {
     /// `cpl/run`: a run on this input.
-    Run(RunInput),
+    Run { input: RunInput, record: bool },
     /// `cpl/build`: the C++ to submit.
     Build,
 }
@@ -20,13 +20,16 @@ impl Want {
     pub(crate) fn of(method: &str, params: &Value) -> Want {
         match method {
             "cpl/build" => Want::Build,
-            _ => Want::Run(input(params)),
+            _ => Want::Run {
+                input: input(params),
+                record: params.get("record").and_then(Value::as_bool) == Some(true),
+            },
         }
     }
 
     pub(crate) fn method(&self) -> &'static str {
         match self {
-            Want::Run(_) => "cpl/run",
+            Want::Run { .. } => "cpl/run",
             Want::Build => "cpl/build",
         }
     }
@@ -56,8 +59,12 @@ pub(crate) fn build(
     uri: &str,
     doc: &Doc,
     enc: Encoding,
-) -> Answer<Result<ProgramApi, Value>> {
-    Ok((snapshot.program(&doc.file)?).map_err(|ds| stopped(&ds, uri, doc, enc)))
+    input: RunInput,
+    record: bool,
+) -> Answer<Result<PreparedRun, Value>> {
+    Ok(snapshot
+        .prepare_run(&doc.file, input, record)?
+        .map_err(|ds| stopped(&ds, uri, doc, enc)))
 }
 
 /// The reply's result for a `cpl/build` for `profile`: the C++ to submit, its size in bytes, the
@@ -100,14 +107,14 @@ fn stopped(ds: &[Diagnostic], uri: &str, doc: &Doc, enc: Encoding) -> Value {
 pub(crate) struct Running {
     id: Value,
     uri: String,
-    work: Result<(ProgramApi, RunInput, Doc, Encoding), Value>,
+    work: Result<(PreparedRun, Doc, Encoding), Value>,
 }
 
 impl Running {
     pub(crate) fn new(
         id: Value,
         uri: String,
-        work: Result<(ProgramApi, RunInput, Doc, Encoding), Value>,
+        work: Result<(PreparedRun, Doc, Encoding), Value>,
     ) -> Running {
         Running { id, uri, work }
     }
@@ -116,16 +123,22 @@ impl Running {
     pub(crate) fn run(self, cancel: &Cancel) -> Value {
         match self.work {
             Err(reply) => reply,
-            Ok((program, input, doc, enc)) => {
-                let ran = program.run(input, cancel);
-                crate::reply(self.id, Ok(result(ran, &self.uri, &doc, enc)))
+            Ok((program, doc, enc)) => {
+                let (ran, recording) = program.run(cancel);
+                crate::reply(self.id, Ok(result(ran, recording, &self.uri, &doc, enc)))
             }
         }
     }
 }
 
 /// The reply's result for a finished run.
-fn result(ran: RunResult, uri: &str, doc: &Doc, enc: Encoding) -> Value {
+fn result(
+    ran: RunResult,
+    recording: Option<RunRecording>,
+    uri: &str,
+    doc: &Doc,
+    enc: Encoding,
+) -> Value {
     let stdout = String::from_utf8_lossy(&ran.stdout);
     let lossy = std::str::from_utf8(&ran.stdout).is_err();
     let mut fields = vec![
@@ -139,6 +152,20 @@ fn result(ran: RunResult, uri: &str, doc: &Doc, enc: Encoding) -> Value {
         ),
         ("steps", Value::Int(ran.steps as i64)),
     ];
+    if let Some(recording) = recording {
+        let events = recording
+            .events
+            .into_iter()
+            .map(|e| event(e, doc, enc))
+            .collect();
+        fields.push((
+            "recording",
+            obj([
+                ("truncated", recording.truncated.into()),
+                ("events", Value::Array(events)),
+            ]),
+        ));
+    }
     match ran.end {
         RunEnd::Exit(code) => {
             fields.push(("status", "exit".into()));
@@ -162,6 +189,33 @@ fn result(ran: RunResult, uri: &str, doc: &Doc, enc: Encoding) -> Value {
             fields.push(("limit", kind.into()));
         }
         RunEnd::Cancelled => fields.push(("status", "cancelled".into())),
+    }
+    object(fields)
+}
+
+fn event(e: RunEvent, doc: &Doc, enc: Encoding) -> Value {
+    let kind = match e.kind {
+        RunEventKind::Enter => "enter",
+        RunEventKind::Exit => "exit",
+        RunEventKind::Write => "write",
+        RunEventKind::Bind => "bind",
+    };
+    let mut fields = vec![
+        ("kind", kind.into()),
+        ("name", e.name.into()),
+        ("func", e.func.into()),
+        ("frame", e.frame.into()),
+        ("depth", e.depth.into()),
+        (
+            "values",
+            Value::Array(e.values.into_iter().map(Value::from).collect()),
+        ),
+    ];
+    if let Some(span) = e.span {
+        fields.push(("range", doc.range(span.start, span.end, enc)));
+    }
+    if let Some(binding) = e.binding {
+        fields.push(("binding", binding.into()));
     }
     object(fields)
 }

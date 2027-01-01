@@ -1,13 +1,81 @@
 //! `trace(BuildKey, input)` (contract 8, handbook/design/next/events.md): one run of the db's
 //! `program(BuildKey)` built with events, as the recording tools read through methods. Each step
-//! is an event of the stream and its `At`; only `source_of` turns a site into a place in a
-//! file.
+//! is an event of the stream and its `At`. Editor runs use the compiled program's spans
+//! and frame IDs to avoid building a call path for every event.
 use crate::linked::{BuildKey, Built, Linked};
 use crate::{Diag, Form, Outcome};
 use cpl_db::db::Db;
 use cpl_ir::ir::EventKind;
 use cpl_ir::run::{at, At, Fired};
 use std::sync::Arc;
+
+/// One event in a bounded editor recording. Frame zero is the top level.
+#[derive(Debug, PartialEq, Eq)]
+pub struct RunEvent {
+    pub kind: RunEventKind,
+    pub name: String,
+    pub func: String,
+    pub frame: usize,
+    pub depth: usize,
+    pub values: Vec<String>,
+    pub span: Option<cpl_diag::Span>,
+    pub binding: Option<String>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum RunEventKind {
+    Enter,
+    Exit,
+    Write,
+    Bind,
+}
+
+impl crate::program::Program {
+    /// Project the captured prefix in one pass. Unlike trace alignment this only
+    /// needs the active frame IDs, never a copy of the call path per event.
+    pub fn run_events(&self, events: Vec<Fired>) -> Vec<RunEvent> {
+        let mut open = Vec::new();
+        let mut next = 0;
+        let mut rows = Vec::with_capacity(events.len());
+        for e in events {
+            let f = &self.0.prog.insts[e.func as usize];
+            let func = &f.name;
+            let (kind, name, binding) = match e.kind {
+                EventKind::Enter => {
+                    next += 1;
+                    open.push(next);
+                    (RunEventKind::Enter, func.clone(), None)
+                }
+                EventKind::Exit => (RunEventKind::Exit, func.clone(), None),
+                EventKind::Write { global, shown } => (
+                    RunEventKind::Write,
+                    shown.to_string(),
+                    Some(format!("g:{global}")),
+                ),
+                EventKind::Bind { local, shown } => (
+                    RunEventKind::Bind,
+                    shown.to_string(),
+                    Some(format!("l:{}:{local}", e.func)),
+                ),
+            };
+            let exit = kind == RunEventKind::Exit;
+            rows.push(RunEvent {
+                kind,
+                name,
+                func: func.clone(),
+                values: e.vals,
+                binding,
+                frame: open.last().copied().unwrap_or(0),
+                depth: open.len(),
+                span: self.0.site(f.origins[e.site as usize]),
+            });
+            if exit {
+                open.pop();
+            }
+        }
+        rows
+    }
+}
 
 /// A run's events, each with its `At`, the calls they make up and how the run ended.
 pub struct Recording {

@@ -4,6 +4,40 @@
 use super::*;
 use cpl_base::log::{Level, Topic};
 
+#[test]
+fn a_bounded_engine_session_keeps_only_complete_events() {
+    use cpl_ir::run::RunInput;
+    use cpl_ir::session::Session;
+    let src = "var x = 1\nprint(x)\nx = 12345\nx = 2\nprint(x)\n";
+    let c = compile(src, &Roots::std(), true, None, Checks::CHECKED).unwrap();
+    let engine = c.engine();
+    let all = c.run("");
+    assert_eq!(all.events.len(), 3);
+    // Each event has two names (main and x), one value slot and its shown digits.
+    let first = 4 + 1 + 24 + 1;
+    let second = 4 + 1 + 24 + 5;
+    for (count, bytes, kept) in [
+        (0, usize::MAX, 0),
+        (2, usize::MAX, 2),
+        (3, first + second - 1, 1),
+        (3, first + second, 2),
+        (3, first + second + first, 3),
+    ] {
+        let mut run = engine.session(RunInput::fixed(""));
+        run.limit_events(count, bytes);
+        let before = run.snapshot();
+        run.run();
+        assert_eq!(run.events_truncated(), kept < 3);
+        run.restore(&before).unwrap();
+        assert!(!run.events_truncated());
+        run.run();
+        let outcome = run.outcome();
+        assert!(outcome.trap.is_none());
+        assert_eq!(outcome.output, "1\n2\n");
+        assert_eq!(outcome.events, all.events[..kept]);
+    }
+}
+
 /// Events name their statement by its fn and site, the same on the interpreter and the engine,
 /// and `At` lines two runs up by call path and visit, not by position in the stream.
 #[test]

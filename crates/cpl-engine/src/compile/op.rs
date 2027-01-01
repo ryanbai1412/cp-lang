@@ -142,9 +142,10 @@ pub(crate) enum Op {
         n: Reg,
         owned: bool,
     },
-    /// Whether an event is showing a value now: the code that shows it places no events.
+    /// Skip a nested event or one past the recording budget.
     Showing {
         d: Reg,
+        bytes: usize,
     },
     /// Where the output is now: the next event keeps what is written after it.
     Capture,

@@ -33,6 +33,67 @@ fn a_clean_program_has_no_diagnostics() {
     );
 }
 
+#[test]
+fn a_recording_keeps_the_built_revision_and_distinguishes_shadowed_locals() {
+    let mut ws = workspace();
+    let src = "fn f(n: Int) -> Int:\n    var x = n\n    if n > 0:\n        let x = n + 1\n        print(x)\n    x = x + 1\n    return x\nprint(f(2))\n";
+    let file = set(&mut ws, src);
+    let run = ws
+        .snapshot()
+        .prepare_run(&file, Default::default(), true)
+        .unwrap()
+        .unwrap();
+    set(&mut ws, "print(9)\n");
+    let (result, recording) = run.run(&Default::default());
+    assert_eq!(result.stdout, b"3\n3\n");
+    let xs: Vec<_> = recording
+        .unwrap()
+        .events
+        .into_iter()
+        .filter(|e| e.name == "x")
+        .collect();
+    assert_eq!(xs.len(), 3, "{xs:?}");
+    assert!(xs[0].binding.is_some());
+    assert_ne!(xs[0].binding, xs[1].binding);
+    assert_eq!(xs[0].binding, xs[2].binding);
+    for (e, line) in xs.iter().zip([1, 3, 5]) {
+        let span = e.span.unwrap();
+        assert_eq!(
+            src[..span.start as usize].matches('\n').count(),
+            line,
+            "{e:?}"
+        );
+    }
+}
+
+#[test]
+fn a_full_recording_does_not_stop_the_program_or_report_stale_trap_locals() {
+    let mut ws = workspace();
+    let file = set(
+        &mut ws,
+        "var n = 0\nwhile n < 10001:\n    n += 1\nprint(n)\nlet a = [1]\nprint(a[5])\n",
+    );
+    let run = ws
+        .snapshot()
+        .prepare_run(&file, Default::default(), true)
+        .unwrap()
+        .unwrap();
+    let (result, recording) = run.run(&Default::default());
+    let recording = recording.unwrap();
+    assert!(recording.truncated);
+    assert_eq!(recording.events.len(), 10_000);
+    assert_eq!(recording.events.last().unwrap().values, ["9999"]);
+    assert_eq!(result.stdout, b"10001\n");
+    assert!(!result.truncated);
+    assert!(matches!(
+        result.end,
+        crate::RunEnd::Trap { at: Some(_), .. }
+    ));
+    assert!(!String::from_utf8(result.stderr)
+        .unwrap()
+        .contains("note: locals"));
+}
+
 /// A warm workspace answers as a cold one, and each is its own: a file set in one is in no other.
 #[test]
 fn a_warm_workspace_answers_as_a_cold_one_and_alone() {

@@ -406,6 +406,7 @@ pub struct Written {
     /// What `debug` writes apart from the output (Rtrace.4).
     pub err: String,
     pub events: Vec<Fired>,
+    budget: Option<EventBudget>,
     /// Where the text was at each value the next event has not yet taken.
     marks: Vec<usize>,
     /// `RunInput::out`, and how much of the text it has been handed.
@@ -418,7 +419,27 @@ pub struct Written {
 pub struct WrittenMark {
     text: String,
     events: Vec<Fired>,
+    budget: Option<EventBudget>,
     marks: Vec<usize>,
+}
+
+/// A prefix of whole events. Once a charge fails, even smaller events are skipped.
+#[derive(Clone, Copy)]
+struct EventBudget {
+    events: usize,
+    bytes: usize,
+    truncated: bool,
+}
+
+impl EventBudget {
+    fn charge(&mut self, bytes: usize) -> bool {
+        if self.truncated || bytes > self.bytes {
+            self.truncated = true;
+            return false;
+        }
+        self.bytes -= bytes;
+        true
+    }
 }
 
 impl Written {
@@ -427,6 +448,7 @@ impl Written {
         WrittenMark {
             text: self.text.clone(),
             events: self.events.clone(),
+            budget: self.budget,
             marks: self.marks.clone(),
         }
     }
@@ -441,6 +463,7 @@ impl Written {
     pub fn replay(&mut self, m: &WrittenMark) {
         self.text.clone_from(&m.text);
         self.events.clone_from(&m.events);
+        self.budget = m.budget;
         self.marks.clone_from(&m.marks);
     }
     /// Output written to `sink` as the run flushes.
@@ -481,12 +504,57 @@ impl Written {
     pub fn showing(&self) -> bool {
         !self.marks.is_empty()
     }
+    /// Limit the run's event count and payload, including names and value slots.
+    pub fn limit_events(&mut self, events: usize, bytes: usize) {
+        self.budget = Some(EventBudget {
+            events,
+            bytes,
+            truncated: false,
+        });
+    }
+    pub fn events_truncated(&self) -> bool {
+        self.budget.is_some_and(|b| b.truncated)
+    }
+    /// Reserve the event before running any code to show its values.
+    pub fn begin_event(&mut self, bytes: usize) -> bool {
+        if self.showing() {
+            return false;
+        }
+        let Some(budget) = &mut self.budget else {
+            return true;
+        };
+        if budget.events == 0 || !budget.charge(bytes) {
+            budget.truncated = true;
+            return false;
+        }
+        budget.events -= 1;
+        true
+    }
+    /// Write one character of the pending value, stopping at the byte limit.
+    pub fn capture(&mut self, ch: char) -> bool {
+        if self
+            .budget
+            .as_mut()
+            .is_some_and(|b| !b.charge(ch.len_utf8()))
+        {
+            return false;
+        }
+        self.text.push(ch);
+        true
+    }
     /// The next value an event shows starts here.
     pub fn mark(&mut self) {
         self.marks.push(self.text.len());
     }
     /// An event with the `n` values written since its marks, which leave the output.
     pub fn fire(&mut self, kind: EventKind, func: u32, site: Site, n: usize) {
+        if self.events_truncated() {
+            if let Some(&start) = self.marks.first() {
+                self.text.truncate(start);
+                self.marks.clear();
+            }
+            return;
+        }
         let marks = self.marks.split_off(self.marks.len() - n);
         let ends = marks.iter().skip(1).copied().chain([self.text.len()]);
         let vals = (marks.iter().zip(ends))

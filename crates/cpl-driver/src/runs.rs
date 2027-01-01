@@ -2,11 +2,12 @@
 //! (editor features/run.md, the API's `ProgramApi::run`), and its traps told by line and span.
 use crate::Compiled;
 use cpl_ir::run::{Io, Outcome, RunInput, Trap};
-use cpl_ir::session::Ran;
+use cpl_ir::session::{Ran, Session};
 
 /// What a [`crate::program::Program::sliced`] run did and why it stopped.
 pub struct Sliced {
     pub outcome: Outcome,
+    pub events_truncated: bool,
     pub stop: Stop,
     pub steps: u64,
 }
@@ -92,6 +93,7 @@ impl Compiled {
         stdin: Vec<u8>,
         out: Box<dyn std::io::Write + Send>,
         slice: u64,
+        record: bool,
         go_on: &mut dyn FnMut(u64) -> u64,
     ) -> Sliced {
         let engine = self.engine();
@@ -101,7 +103,11 @@ impl Compiled {
             out: Some(out),
             log: None,
         };
-        let mut run = cpl_ir::session::Backend::start(&engine, input);
+        let mut run = engine.session(input);
+        if record {
+            // Bound both the number of rows in a reply and their variable-size payload.
+            run.limit_events(10_000, 1 << 20);
+        }
         let stop = loop {
             let left = go_on(run.steps());
             if left == 0 {
@@ -115,6 +121,7 @@ impl Compiled {
         };
         let steps = run.steps();
         Sliced {
+            events_truncated: run.events_truncated(),
             outcome: run.outcome(),
             stop,
             steps,

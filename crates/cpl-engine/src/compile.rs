@@ -273,6 +273,36 @@ impl Fc<'_> {
         }
         self.ops.push(Op::Jump { t: LEAVE });
     }
+    fn event(&mut self, ev: &EventPoint<CTy>) {
+        let busy = self.temp(1);
+        let func = &self.funcs[ev.func as usize].name;
+        let name = match &ev.kind {
+            EventKind::Enter | EventKind::Exit => func.len(),
+            EventKind::Write { shown, .. } | EventKind::Bind { shown, .. } => shown.len(),
+        };
+        // Charge both names as sent to the client, and a fixed cost per
+        // value (even empty strings), independent of host pointer width.
+        let bytes = func.len() + name + 24 * ev.vals.len();
+        self.ops.push(Op::Showing { d: busy, bytes });
+        let skip = self.ops.len();
+        self.ops.push(Op::JumpIf { c: busy, t: 0 });
+        for v in &ev.vals {
+            self.ops.push(Op::Capture);
+            let n = self.size(&v.ty);
+            let d = self.temp(n);
+            self.expr(v, d);
+        }
+        let e = self.c.events.len() as u32;
+        self.c.events.push(EventCode {
+            kind: ev.kind.clone(),
+            func: ev.func,
+            site: ev.site,
+            vals: ev.vals.len(),
+        });
+        self.ops.push(Op::Event { e });
+        let end = self.here();
+        self.patch(skip, end);
+    }
     fn stmt(&mut self, s: &Stmt<CTy>) {
         match s {
             Stmt::Walk { gen, .. } => match *gen {},
@@ -391,28 +421,7 @@ impl Fc<'_> {
                     msg: m,
                 });
             }
-            Stmt::Event(ev) => {
-                let busy = self.temp(1);
-                self.ops.push(Op::Showing { d: busy });
-                let skip = self.ops.len();
-                self.ops.push(Op::JumpIf { c: busy, t: 0 });
-                for v in &ev.vals {
-                    self.ops.push(Op::Capture);
-                    let n = self.size(&v.ty);
-                    let d = self.temp(n);
-                    self.expr(v, d);
-                }
-                let e = self.c.events.len() as u32;
-                self.c.events.push(EventCode {
-                    kind: ev.kind.clone(),
-                    func: ev.func,
-                    site: ev.site,
-                    vals: ev.vals.len(),
-                });
-                self.ops.push(Op::Event { e });
-                let end = self.here();
-                self.patch(skip, end);
-            }
+            Stmt::Event(ev) => self.event(ev),
             Stmt::Region {
                 target,
                 args,

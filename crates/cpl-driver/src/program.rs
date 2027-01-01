@@ -109,9 +109,10 @@ impl Program {
         stdin: Vec<u8>,
         out: Box<dyn std::io::Write + Send>,
         slice: u64,
+        record: bool,
         go_on: &mut dyn FnMut(u64) -> u64,
     ) -> Sliced {
-        self.0.sliced(stdin, out, slice, go_on)
+        self.0.sliced(stdin, out, slice, record, go_on)
     }
 
     /// What the reference interpreter runs in `form`: the tests' oracle, which nothing else runs.

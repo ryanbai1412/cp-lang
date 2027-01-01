@@ -37,7 +37,7 @@
 "crates/cpl-driver/src/lib.rs" = 900
 "crates/cpl-driver/src/tests.rs" = 1050
 "crates/cpl-engine/src/compile.rs" = 1400
-"crates/cpl-engine/src/exec.rs" = 975
+"crates/cpl-engine/src/exec.rs" = 950
 "crates/cpl-engine/src/peep.rs" = 1175
 "crates/cpl-ir/src/ops.rs" = 925
 "crates/cpl-items/src/decls.rs" = 1375
@@ -92,7 +92,7 @@
 "crates/cpl-engine/src/compile.rs::expr" = 90
 "crates/cpl-engine/src/compile.rs::inline" = 140
 "crates/cpl-engine/src/compile.rs::intr" = 150
-"crates/cpl-engine/src/compile.rs::stmt" = 210
+"crates/cpl-engine/src/compile.rs::stmt" = 190
 "crates/cpl-engine/src/exec.rs::run_block" = 270
 "crates/cpl-engine/src/peep.rs::effect" = 100
 "crates/cpl-engine/src/peep.rs::tidy" = 90

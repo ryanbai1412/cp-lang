@@ -150,13 +150,13 @@ are split per line.
 
 ## 9. `cpl/run` and `cpl/build`
 
-Params `{ textDocument, stdin, limits?: { steps?, outputBytes? } }`; a limit is clamped to
+Params `{ textDocument, stdin, record?: boolean, limits?: { steps?, outputBytes? } }`. A limit is clamped to
 `[0, Limits::default()]`, the server's maxima. Result `{ kind: "diagnostics", diagnostics }`
 when the program does not build, or `{ kind: "ran", stdout, stdoutLossy, truncated, stderr,
 status: "exit" | "trap" | "limit" | "cancelled", exitCode?, trap?: { code, message,
-location? }, limit?, steps }`: `stdoutLossy` when stdout was not UTF-8 (replaced with U+FFFD),
+location? }, limit?, steps, recording? }`. `stdoutLossy` when stdout was not UTF-8 (replaced with U+FFFD),
 `truncated` when stdout passed `outputBytes` (the rest is dropped and the run goes on).
-The build is `Snapshot::program` under a lease; an edit before the run is taken supersedes it
+The build is `Snapshot::prepare_run` under a lease. An edit before the run is taken supersedes it
 (`ContentModified`, §5); once taken, an edit never affects it (core.md §3). Running is
 resumable (`features/run.md`): natively a thread steps it and checks the cancel flag; in the
 browser the page sends `didOpen` with the text and then `cpl/run` to the run worker's own
@@ -164,6 +164,39 @@ browser the page sends `didOpen` with the text and then `cpl/run` to the run wor
 queued run answers `RequestCancelled`, a started one stops at its next slice and answers
 `status: "cancelled"`. Only a host that calls `Server::allow_runs` serves `cpl/run` (native
 and the run worker); the browser's language worker answers it `MethodNotFound`.
+
+Only `record: true` includes `recording: { truncated: boolean, events: Event[] }` on a
+`ran` result. The same execution supplies the output, status, steps and events, including
+the prefix before a trap, cancellation or step limit. A trap keeps its usual location.
+Showing values consumes engine steps. Each event has this shape:
+
+```ts
+type Event = {
+  kind: "enter" | "exit" | "write" | "bind"
+  name: string
+  func: string
+  frame: number
+  depth: number
+  values: string[]
+  range?: Range
+  binding?: string
+}
+```
+
+- At top level `frame` and `depth` are zero. Each user call opens a unique frame.
+  Entry and exit both name the callee and belong to its frame and depth. Their
+  `values` show arguments in order and the result, when available (Rtrace.7–9).
+- `write` names a top-level binding. Group by `binding` across frames. `bind`
+  names a parameter or local, including later writes. Group by `(frame, binding)`.
+  Binding IDs are opaque within this recording. A repeated value still records a write.
+- `func` names the executing function. `range` uses the negotiated position encoding
+  in the original document, where the event has a user site. Entry, parameters and
+  implicit returns use the declaration. Writes and explicit results use expression sites.
+- The engine keeps a prefix of at most 10,000 events and 1 MiB of payload
+  (UTF-8 names and values plus 24 bytes per value). The first event that would
+  exceed either budget seals the prefix and sets `recording.truncated`. Execution
+  continues. The prefix can end inside a call. The top-level `truncated` flag
+  applies only to stdout.
 
 `cpl/build` takes `{ textDocument }` and builds the program on the same hosts for the judge the
 file names with `// judge:` (else `generic`; a name cpl does not know answers `InvalidParams`),

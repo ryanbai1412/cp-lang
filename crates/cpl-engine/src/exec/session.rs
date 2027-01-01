@@ -27,7 +27,7 @@ enum Halt {
 }
 
 /// One engine run.
-pub(crate) struct Run<'a> {
+pub struct Run<'a> {
     m: M<'a>,
     funcs: &'a [Func<CTy>],
     state: State,
@@ -70,6 +70,16 @@ fn start(c: &Code, input: Option<RunInput>, calls: Calls) -> M<'_> {
 }
 
 impl<'a> Run<'a> {
+    /// Set the recording budget before stepping the session.
+    pub fn limit_events(&mut self, events: usize, bytes: usize) {
+        self.m.out.limit_events(events, bytes);
+    }
+
+    /// Whether any event exceeded the recording budget.
+    pub fn events_truncated(&self) -> bool {
+        self.m.out.events_truncated()
+    }
+
     pub(crate) fn new(
         c: &'a Code,
         funcs: &'a [Func<CTy>],

@@ -8,8 +8,10 @@ use cpl_ir::session::Cancel;
 use std::sync::Arc;
 
 mod session;
+mod text;
 use cpl_ir::layout::Shape;
-pub(crate) use session::{eval, run_held, Run};
+pub use session::Run;
+pub(crate) use session::{eval, run_held};
 
 use cpl_ir::run::{Outcome, Trap, Written};
 
@@ -335,22 +337,6 @@ impl M<'_> {
             };
         }
         Ok(loc)
-    }
-    /// The first `n` characters of the storage in `s`, registers of the frame at `fp` (`ops::out_len`).
-    fn text(&self, fp: usize, s: Reg, n: Reg) -> R<String> {
-        let h = self.stack[fp + s as usize] as u32;
-        if h == 0 {
-            return broken("text of non-storage");
-        }
-        let o = &self.heap[h as usize];
-        let stride = self.size(o.elem).max(1);
-        let n = ops::out_len(self.stack[fp + n as usize] as i64, o.len)?;
-        o.words
-            .iter()
-            .step_by(stride)
-            .take(n)
-            .map(|&w| byte(w).map(char::from))
-            .collect()
     }
     fn size(&self, lay: Lay) -> usize {
         self.c.lays.size[lay as usize] as usize
@@ -815,8 +801,7 @@ impl M<'_> {
                 }
                 Op::AssertFail { r, n } => return Err(Trap::failed(self.text(fp, r, n)?)),
                 Op::Out { r: s, n, owned, fd } => {
-                    let text = self.text(fp, s, n)?;
-                    [&mut self.out.text, &mut self.out.err][(fd == 2) as usize].push_str(&text);
+                    self.write_text(fp, s, n, fd)?;
                     if owned {
                         self.dec(vec![self.stack[r(s)] as u32]);
                     }
@@ -828,7 +813,9 @@ impl M<'_> {
                     }
                     self.stack[r(d)] = x.to_bits();
                 }
-                Op::Showing { d } => self.stack[r(d)] = u64::from(self.out.showing()),
+                Op::Showing { d, bytes } => {
+                    self.stack[r(d)] = u64::from(!self.out.begin_event(bytes))
+                }
                 Op::Capture => self.out.mark(),
                 Op::Event { e } => {
                     let ev = &c.events[e as usize];
@@ -945,10 +932,6 @@ fn wide(s: &[u64], r: usize) -> i128 {
 }
 fn set_wide(s: &mut [u64], r: usize, v: i128) {
     (s[r], s[r + 1]) = (v as u64, ((v as u128) >> 64) as u64);
-}
-
-fn byte(w: u64) -> R<u8> {
-    u8::try_from(w).or_else(|_| broken("a Char word past a byte"))
 }
 
 #[cfg(test)]

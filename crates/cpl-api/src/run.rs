@@ -3,12 +3,50 @@
 //! exactly where it falls.
 use cpl_diag::{FileId, Span};
 use cpl_driver::host::{Program, Stop};
+use cpl_driver::trace::RunEvent;
 use std::io::Write;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 /// Steps between two looks at the cancel flag and the step limit.
 const SLICE: u64 = 1 << 20;
+
+/// A run built under the snapshot lease. Execution can outlive a later edit.
+pub struct PreparedRun {
+    program: ProgramApi,
+    input: RunInput,
+    record: bool,
+}
+
+/// Complete events up to the capture budget, independent of the stdout and step limits.
+#[derive(Debug, PartialEq, Eq)]
+pub struct RunRecording {
+    pub truncated: bool,
+    pub events: Vec<RunEvent>,
+}
+
+impl crate::Snapshot {
+    pub fn prepare_run(
+        &self,
+        root: &FileId,
+        input: RunInput,
+        record: bool,
+    ) -> crate::Answer<Result<PreparedRun, Vec<crate::Diagnostic>>> {
+        Ok(self
+            .build_program(root, record)?
+            .map(|program| PreparedRun {
+                program,
+                input,
+                record,
+            }))
+    }
+}
+
+impl PreparedRun {
+    pub fn run(self, cancel: &Cancel) -> (RunResult, Option<RunRecording>) {
+        self.program.execute(self.input, cancel, self.record)
+    }
+}
 
 /// A built program, ready to run any number of times.
 pub struct ProgramApi {
@@ -104,7 +142,7 @@ impl ProgramApi {
             true => 0,
             false => limit.saturating_sub(steps),
         };
-        let ran = p.sliced(read, Box::new(std::io::sink()), SLICE, &mut go_on);
+        let ran = p.sliced(read, Box::new(std::io::sink()), SLICE, false, &mut go_on);
         match (ran.stop, ran.outcome.trap) {
             (Stop::Ended, Some(_)) => cpl_driver::trace::locals_note(&ran.outcome.events),
             _ => None,
@@ -114,9 +152,18 @@ impl ProgramApi {
 
     /// Runs the program on `input` to its end, a limit or `cancel`.
     pub fn run(&self, input: RunInput, cancel: &Cancel) -> RunResult {
+        self.execute(input, cancel, false).0
+    }
+
+    fn execute(
+        &self,
+        input: RunInput,
+        cancel: &Cancel,
+        record: bool,
+    ) -> (RunResult, Option<RunRecording>) {
         let out = Capped::new(input.limits.output);
         let limit = input.limits.steps;
-        let read = input.stdin.clone();
+        let read = (!record).then(|| input.stdin.clone());
         let mut go_on = |steps: u64| {
             if cancel.asked() {
                 0
@@ -124,13 +171,28 @@ impl ProgramApi {
                 limit.saturating_sub(steps)
             }
         };
-        let mut ran = (self.program).sliced(input.stdin, Box::new(out.clone()), SLICE, &mut go_on);
+        let mut ran = self.program.sliced(
+            input.stdin,
+            Box::new(out.clone()),
+            SLICE,
+            record,
+            &mut go_on,
+        );
         let (stdout, truncated) = out.take();
         let debug = std::mem::take(&mut ran.outcome.err).into_bytes();
         let (end, stderr) = match (ran.stop, ran.outcome.trap) {
             (Stop::Ended, None) => (RunEnd::Exit(0), Vec::new()),
             (Stop::Ended, Some(t)) => {
-                let said = self.program.said(&t) + &self.locals_note(read, limit, cancel);
+                // A recording already ran with events. Never replay it or present
+                // locals from a sealed prefix as the state at the trap.
+                let mut said = self.program.said(&t);
+                if let Some(read) = read {
+                    said += &self.locals_note(read, limit, cancel);
+                } else if !ran.events_truncated {
+                    if let Some(note) = cpl_driver::trace::locals_note(&ran.outcome.events) {
+                        said += &note;
+                    }
+                }
                 let stderr = said.into_bytes();
                 let at = self.program.site(&t).map(|s| (self.root.clone(), s));
                 (
@@ -147,13 +209,18 @@ impl ProgramApi {
             (Stop::TooDeep, _) => (RunEnd::Limit(LimitKind::Depth), Vec::new()),
         };
         let stderr = [debug, stderr].concat();
-        RunResult {
+        let result = RunResult {
             stdout,
             stderr,
             end,
             steps: ran.steps,
             truncated,
-        }
+        };
+        let recording = record.then(|| RunRecording {
+            truncated: ran.events_truncated,
+            events: self.program.run_events(ran.outcome.events),
+        });
+        (result, recording)
     }
 }
 
