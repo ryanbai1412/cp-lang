@@ -301,8 +301,11 @@ core-02/question-extent-let-stays-optional.cp	31	2	31
 core-02/question-extent.cp	29	1	29
 core-02/range-alias-ends-are-its-min-and-max.cp	52	5	52
 core-02/range-alias-has-its-ranges-ends.cp	36	3	36
+core-02/range-argument-fixed-expression.cp	60	2	60
+core-02/range-argument-repeat.cp	61	2	61
 core-02/range-end-constant-names-a-constant.cp	31	2	31
 core-02/range-storage-type.cp	29	1	29
+core-02/range-type-argument-is-anonymous-domain.cp	48	3	48
 core-02/range-type-arguments-index-a-2d-segtree.cp	57	2	57
 core-02/ranged-param-after-a-param-named-self-traps.cp	49	1	49
 core-02/ranged-param-after-a-param-named-self.cp	30	1	30

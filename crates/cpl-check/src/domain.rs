@@ -596,12 +596,16 @@ impl Infer<'_> {
                 }
             }
             next::Type::Path(p) => {
-                let args: Vec<next::GenericArg> = p
-                    .generic_args()
-                    .map(|g| g.args().collect())
-                    .unwrap_or_default();
-                for a in args {
-                    if let next::GenericArg::Type(a) = a {
+                let Some(args) = p.generic_args() else { return };
+                let args: Vec<_> = args.args().collect();
+                let arity = args.len();
+                for (k, arg) in args.into_iter().enumerate() {
+                    let next::GenericArg::Type(a) = arg else {
+                        continue;
+                    };
+                    if let Some(axis) = self.path_axis(p, arity, k, &a, out) {
+                        axes.insert(self.at(&a), axis);
+                    } else {
                         self.axes_in(&a, out, axes);
                     }
                 }
@@ -610,7 +614,7 @@ impl Infer<'_> {
             next::Type::Range(r) => {
                 if let Some(next::Expr::Range(re)) = r.expr() {
                     if !self.static_axis(&re) {
-                        let ty = self.value_range(&re, out);
+                        let ty = self.value_range_as(&re, None, out);
                         axes.insert(self.at(t), ty);
                     }
                 }
@@ -729,12 +733,7 @@ impl Infer<'_> {
         self.sticky.domains[&d].axis = axis;
         Ty::Dom(d)
     }
-    /// A range type `lo..hi` with value ends: each end held once in a slot, the type their range.
-    fn value_range(&mut self, re: &next::RangeExpr, out: &mut Vec<TStmt>) -> Ty {
-        self.value_range_as(re, None, out)
-    }
-    /// A range type `lo..hi` with value ends as `value_range`; with `top`, the signature's range
-    /// written there.
+    /// Hold each end once in a slot. With `top`, fill the signature's range written there.
     pub(super) fn value_range_as(
         &mut self,
         re: &next::RangeExpr,

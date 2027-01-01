@@ -158,13 +158,18 @@ impl Infer<'_> {
             }
         }
         // `Pair<A, B>(..)`: the struct of that name with as many parameters (R02.11.4).
-        if let Named::Struct(d) = named {
-            named = Named::Struct(self.shapes.by_arity(d, written.len()));
-        }
+        let owner = if let Named::Struct(d) = named {
+            let d = self.shapes.by_arity(d, written.len());
+            named = Named::Struct(d);
+            Some(d)
+        } else {
+            None
+        };
         let mut pre = Vec::new();
         let mut given: Vec<Ty> = written
             .iter()
-            .map(|t| self.body_ty_open(t, &[], &mut pre, true))
+            .enumerate()
+            .map(|(k, t)| self.written_argument(owner, k, t, &mut pre))
             .collect();
         // `Z(10)`: the type arguments `type Z = Mod(p)` made, its fresh domains (R03.5.1).
         if let (Named::Struct(d), []) = (named, written) {

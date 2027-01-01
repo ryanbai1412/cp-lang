@@ -6,6 +6,51 @@ use super::*;
 use cpl_base::unbuilt::Unbuilt;
 
 impl Infer<'_> {
+    pub(super) fn path_axis(
+        &mut self,
+        path: &next::PathType,
+        arity: usize,
+        k: usize,
+        t: &next::Type,
+        out: &mut Vec<TStmt>,
+    ) -> Option<Ty> {
+        let next::Type::Range(_) = t else { return None };
+        let mut segments = path.segments();
+        let name = segments.next()?;
+        if segments.next().is_some() {
+            return None;
+        }
+        let owner = self.struct_named(self.b.module, name.text())?;
+        self.argument_axis(Some(self.shapes.by_arity(owner, arity)), k, t, out)
+    }
+    /// A range passed as a constructor's domain needs its first position and
+    /// count, just like an array axis. Other parameters keep their storage type.
+    fn argument_axis(
+        &mut self,
+        owner: Option<StructId>,
+        k: usize,
+        t: &next::Type,
+        out: &mut Vec<TStmt>,
+    ) -> Option<Ty> {
+        let next::Type::Range(_) = t else { return None };
+        let ctor = self.items.s(owner?).ctor?;
+        if !self.facts.domain_params(ctor).contains(&k) {
+            return None;
+        }
+        self.array_axis(t, out)
+    }
+
+    pub(super) fn written_argument(
+        &mut self,
+        owner: Option<StructId>,
+        k: usize,
+        t: &next::Type,
+        out: &mut Vec<TStmt>,
+    ) -> Ty {
+        self.argument_axis(owner, k, t, out)
+            .unwrap_or_else(|| self.body_ty_open(t, &[], out, true))
+    }
+
     /// `f<A>` named as a value: the closure that calls `f` with `A`, as `f` alone is.
     pub(super) fn generic_value(&mut self, g: &next::GenericExpr, span: Span) -> TExpr {
         let targs = &written_types(g);

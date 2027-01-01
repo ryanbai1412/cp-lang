@@ -930,7 +930,8 @@ impl<'a> Infer<'a> {
                     self.no_targs(name, written_targs, span);
                     let mut pre = Vec::new();
                     let given: Vec<Ty> = (written.iter())
-                        .map(|t| self.body_ty_open(t, &[], &mut pre, true))
+                        .enumerate()
+                        .map(|(k, t)| self.written_argument(Some(e), k, t, &mut pre))
                         .collect();
                     let given = self.shapes.with_defaults_of(e, &given);
                     let v = self.variant(e, i, given, call.unwrap_or(&[]), span);
@@ -963,7 +964,8 @@ impl<'a> Infer<'a> {
                     // `Str.default()`: a self-less fn of a trait the struct implements.
                     let mut pre = Vec::new();
                     let given = (written.iter().take(s.generics.len()))
-                        .map(|t| self.body_ty_open(t, &[], &mut pre, true))
+                        .enumerate()
+                        .map(|(k, t)| self.written_argument(Some(d), k, t, &mut pre))
                         .collect::<Vec<_>>();
                     let t = Ty::Struct(d, self.shapes.with_defaults_of(d, &given), Vec::new());
                     if let Some(e) = self.type_static(t, name, Some(args), span) {
@@ -993,7 +995,8 @@ impl<'a> Infer<'a> {
                 }
                 let mut pre = Vec::new();
                 let given: Vec<Ty> = (written.iter().take(s.generics.len()))
-                    .map(|t| self.body_ty_open(t, &[], &mut pre, true))
+                    .enumerate()
+                    .map(|(k, t)| self.written_argument(Some(d), k, t, &mut pre))
                     .collect();
                 let given = self.shapes.with_defaults_of(d, &given);
                 let m = match self.overload_for(m, args, false, span, name.id) {

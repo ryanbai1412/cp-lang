@@ -228,7 +228,7 @@ impl Infer<'_> {
             let next::GenericArg::Type(t) = t else {
                 return None;
             };
-            a.push(self.body_ty_open(&t, &[], pre, true));
+            a.push(self.written_argument(Some(d), a.len(), &t, pre));
         }
         let (d, a) = decls::struct_args(self.tables, d, a);
         // Static access and a bare domain check the same parameter kinds as

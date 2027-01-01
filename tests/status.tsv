@@ -1667,6 +1667,18 @@ core-02/range-alias-has-its-ranges-ends.cp	run	canonical	pass
 core-02/range-alias-has-its-ranges-ends.cp	run	cpp	pass
 core-02/range-alias-has-its-ranges-ends.cp	run	engine	pass
 core-02/range-alias-has-its-ranges-ends.cp	run	interp	pass
+core-02/range-argument-fixed-expression.cp	check	next	pass
+core-02/range-argument-fixed-expression.cp	run	canonical	pass
+core-02/range-argument-fixed-expression.cp	run	cpp	pass
+core-02/range-argument-fixed-expression.cp	run	engine	pass
+core-02/range-argument-fixed-expression.cp	run	interp	pass
+core-02/range-argument-inclusivity.cp	check	next	pass	E0302: expected `Dsu<0..n>`, found `Dsu<0..=n>`
+core-02/range-argument-mutating-end.cp	check	next	pass	E0302: expected `Dsu<0..n>`, but these ranges are evaluated separately and may have different bounds
+core-02/range-argument-repeat.cp	check	next	pass
+core-02/range-argument-repeat.cp	run	canonical	pass
+core-02/range-argument-repeat.cp	run	cpp	pass
+core-02/range-argument-repeat.cp	run	engine	pass
+core-02/range-argument-repeat.cp	run	interp	pass
 core-02/range-end-constant-names-a-constant.cp	check	next	pass	
 core-02/range-end-constant-names-a-constant.cp	run	canonical	pass	
 core-02/range-end-constant-names-a-constant.cp	run	cpp	pass	
@@ -1677,7 +1689,11 @@ core-02/range-storage-type.cp	run	canonical	pass
 core-02/range-storage-type.cp	run	cpp	pass	
 core-02/range-storage-type.cp	run	engine	pass	
 core-02/range-storage-type.cp	run	interp	pass	
-core-02/range-type-argument-is-anonymous-domain.cp	check	next	wrong-reject	check: program:8:20: E0302: expected `Dsu<a range with run-time ends>`, but the two ranges have separately evaluated bounds
+core-02/range-type-argument-is-anonymous-domain.cp	check	next	pass
+core-02/range-type-argument-is-anonymous-domain.cp	run	canonical	pass
+core-02/range-type-argument-is-anonymous-domain.cp	run	cpp	pass
+core-02/range-type-argument-is-anonymous-domain.cp	run	engine	pass
+core-02/range-type-argument-is-anonymous-domain.cp	run	interp	pass
 core-02/range-type-arguments-index-a-2d-segtree.cp	check	next	pass	
 core-02/range-type-arguments-index-a-2d-segtree.cp	run	canonical	pass	
 core-02/range-type-arguments-index-a-2d-segtree.cp	run	cpp	pass	
