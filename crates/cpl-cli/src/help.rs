@@ -33,10 +33,10 @@ pub(crate) const COMMANDS: &[Info] = &[
     },
     Info {
         name: "build",
-        usage: "cpl build [--judge NAME] [--json] [-o PATH|-] FILE",
+        usage: "cpl build [--judge NAME] [--checks none|traps|all] [--json] [-o PATH|-] FILE",
         summary: "write the judge's C++ file",
         json: Some("--json"),
-        help: "Writes FILE with its extension changed to .cpp, or PATH with -o. Use -o - for C++ on stdout. Uses --judge, then // judge:, the project default, or generic. Checks are off.",
+        help: "Writes FILE with its extension changed to .cpp, or PATH with -o. Use -o - for C++ on stdout. Uses --judge, then // judge:, the project default, or generic. Checks default to `none`. Use `traps` for bounds, division and assertions or `all` for every local check.",
     },
     Info {
         name: "fmt",

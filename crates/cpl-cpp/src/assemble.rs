@@ -51,13 +51,19 @@ pub fn parts(
         limits,
         style,
         &cpl_ir::run::Stack::new(p, *limits),
-        None,
+        Output::default(),
     )
+}
+
+/// Judge directives apply independently of release-only optimizations.
+#[derive(Default)]
+pub struct Output {
+    pub pragmas: String,
+    pub release: Option<Release>,
 }
 
 pub struct Release {
     pub budget: usize,
-    pub pragmas: String,
     /// Raw representations whose cells can never be observed.
     pub write_only: BTreeSet<CTy>,
 }
@@ -72,14 +78,13 @@ pub fn parts_with_stack(
     limits: &Limits,
     style: Style,
     stack: &cpl_ir::run::Stack,
-    release: Option<Release>,
+    output: Output,
 ) -> Vec<(String, String)> {
     let render = |hints, settings, fold| {
         let (types, out) = sections(p, funcs, lines, stack, hints, settings, fold);
-        let pragmas = release.as_ref().map_or("", |r| r.pragmas.as_str());
-        print_parts(types, out, limits, style, pragmas)
+        print_parts(types, out, limits, style, &output.pragmas)
     };
-    let Some(settings) = release.as_ref() else {
+    let Some(settings) = output.release.as_ref() else {
         return render(false, None, false);
     };
     let bytes =

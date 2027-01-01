@@ -47,6 +47,9 @@ fn usage_errors_name_the_command_rcli_1() {
     assert!(parse(&["frobnicate"]).is_err());
     assert!(parse(&["run"]).is_err());
     assert!(parse(&["build", "-o"]).is_err());
+    assert!(parse(&["build", "a.cp", "--checks"]).is_err());
+    assert!(parse(&["build", "a.cp", "--checks", "some"]).is_err());
+    assert!(parse(&["build", "a.cp", "--checks", "none", "--checks", "all"]).is_err());
     assert!(parse(&["build", "a.cp", "--judge"]).is_err());
     assert!(parse(&["build", "--judge", "a", "--judge", "b", "a.cp"]).is_err());
     assert!(parse(&["build", "a.cp", "-o", "-", "--json"]).is_err());
@@ -804,5 +807,31 @@ fn build_preserves_source_and_writes_nothing_on_errors_rcli_1() {
         assert_eq!(r.exit(), Exit::Errors);
         assert!(r.writes().is_empty());
         assert!(!r.stderr().is_empty());
+    }
+}
+
+#[test]
+fn build_levels_select_runtime_checks_and_keep_judge_directives() {
+    let d = dir("build-checks");
+    let path = file(
+        &d,
+        "a.cp",
+        b"// judge: codeforces\nlet x = read<Int>()\nassert x != 7\nprint(10 / x)\nprint(x + 1)\n",
+    );
+    let default = cpl(&["build", "--json", &path], "");
+    for level in ["none", "traps", "all"] {
+        let report = cpl(&["build", "--checks", level, "--json", &path], "");
+        assert_eq!(report.exit(), Exit::Ok);
+        assert_eq!(report.json().get("checks").unwrap().as_str(), Some(level));
+        let [(_, cpp)] = report.writes() else {
+            panic!()
+        };
+        assert!(cpp.contains("#pragma GCC target"));
+        assert_eq!(cpp.contains("R0401"), level != "none");
+        assert_eq!(cpp.contains("R0203"), level != "none");
+        assert_eq!(cpp.contains("__builtin_add_overflow"), level == "all");
+        if level == "none" {
+            assert_eq!(report.writes(), default.writes());
+        }
     }
 }

@@ -18,7 +18,8 @@ pub(crate) fn report(args: &Args, snapshot: &Snapshot) -> Report {
             return report;
         }
     };
-    let cpp = match now(snapshot.emit_cpp(&id, &judge)) {
+    let checks = args.checks.unwrap_or_default();
+    let cpp = match now(snapshot.emit_cpp_with_checks(&id, &judge, checks)) {
         Ok(cpp) => cpp,
         Err(diags) => {
             let mut report = failed(render_diagnostics(&diags, path, file.text()));
@@ -27,7 +28,7 @@ pub(crate) fn report(args: &Args, snapshot: &Snapshot) -> Report {
         }
     };
     let output = args.output.clone().expect("build has an output path");
-    generated(output, cpp, judge)
+    generated(output, cpp, judge, checks)
 }
 
 fn failed(message: String) -> Report {
@@ -36,7 +37,12 @@ fn failed(message: String) -> Report {
     report
 }
 
-fn generated(output: String, cpp: CppFile, judge: JudgeProfile) -> Report {
+fn generated(
+    output: String,
+    cpp: CppFile,
+    judge: JudgeProfile,
+    checks: cpl_api::JudgeChecks,
+) -> Report {
     let bytes = cpp.text.len();
     let limit = cpp.limit;
     let body = &cpp.text[cpp.sizes[0].1..];
@@ -62,7 +68,7 @@ fn generated(output: String, cpp: CppFile, judge: JudgeProfile) -> Report {
         ("bytes", Value::Int(bytes as i64)),
         ("limit", Value::Int(limit as i64)),
         ("judge", judge.name.as_str().into()),
-        ("checks", "none".into()),
+        ("checks", checks.name().into()),
         (
             "sizes",
             Value::Array(

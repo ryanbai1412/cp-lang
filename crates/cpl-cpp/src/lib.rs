@@ -763,7 +763,7 @@ pub const GLUE: &[&str] = &[
 
 /// The runtime's GLUE, which `next_cpp_glue_lines` counts apart from its value runtime.
 mod assemble;
-pub use assemble::{emit, headed, parts, parts_with_stack, Release};
+pub use assemble::{emit, headed, parts, parts_with_stack, Output, Release};
 mod func;
 mod glue;
 mod regions;

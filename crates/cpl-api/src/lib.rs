@@ -41,7 +41,7 @@ pub use cpl_ide::{Completion, CompletionKind, Completions, Foreign, MAX_ITEMS};
 pub use cpl_ide::{Highlight, TokenKind, TokenMods};
 pub use cpl_ide::{Signature, SignatureHelp};
 pub use cpl_judge::resolve as resolve_judge;
-pub use cpp::{judge_of, CppFile, Fit, JudgeProfile};
+pub use cpp::{judge_of, CppFile, Fit, JudgeChecks, JudgeProfile};
 pub use run::{
     Cancel, LimitKind, Limits, PreparedRun, ProgramApi, RunEnd, RunInput, RunRecording, RunResult,
 };

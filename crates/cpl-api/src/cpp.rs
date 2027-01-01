@@ -1,9 +1,39 @@
 //! The C++ a contestant submits (contract 9's `emit_cpp`): the program built for a judge with
-//! every check off (decision 299), held to the source size the judge takes (decision 762).
+//! checks off by default (decision 299), held to the source size the judge takes (decision 762).
 use crate::{Answer, Diagnostic, FileId, Snapshot};
-use cpl_base::build::{Checks, Judge};
+use cpl_base::build::{CheckName, Checks, Judge};
 use cpl_driver::host;
 pub use cpl_judge::Profile as JudgeProfile;
+
+/// The three judge levels in decisions 299 and 450.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum JudgeChecks {
+    #[default]
+    None,
+    Traps,
+    All,
+}
+
+impl JudgeChecks {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::None => "none",
+            Self::Traps => "traps",
+            Self::All => "all",
+        }
+    }
+
+    fn checks(self) -> Checks {
+        match self {
+            Self::None => Checks::NONE,
+            Self::Traps => Checks::NONE
+                .with(CheckName::Bounds, true)
+                .with(CheckName::Div, true)
+                .with(CheckName::Asserts, true),
+            Self::All => Checks::CHECKED,
+        }
+    }
+}
 
 /// A judge build's C++ and the source limit it is held to.
 pub struct CppFile {
@@ -61,6 +91,16 @@ impl Snapshot {
         root: &FileId,
         profile: &JudgeProfile,
     ) -> Answer<Result<CppFile, Vec<Diagnostic>>> {
+        self.emit_cpp_with_checks(root, profile, JudgeChecks::None)
+    }
+
+    /// Emit the same fitted submission with the selected runtime checks.
+    pub fn emit_cpp_with_checks(
+        &self,
+        root: &FileId,
+        profile: &JudgeProfile,
+        level: JudgeChecks,
+    ) -> Answer<Result<CppFile, Vec<Diagnostic>>> {
         let judge = Judge {
             name: profile.name.clone(),
             memory_mb: profile.memory_mb,
@@ -70,7 +110,7 @@ impl Snapshot {
             ..Default::default()
         };
         let key = host::BuildKey {
-            checks: Checks::NONE,
+            checks: level.checks(),
             ..self.key(root, &build)
         };
         let source = self.source(root)?.unwrap_or_default();

@@ -62,7 +62,6 @@ impl Compiled {
         let mut funcs = cpl_opt::submission(&self.opt, &self.prog, &stack, log);
         let release = (self.checks == crate::Checks::NONE).then(|| cpp::Release {
             budget,
-            pragmas,
             write_only: cpl_opt::write_only(&mut funcs, &self.prog),
         });
         cpp::parts_with_stack(
@@ -72,7 +71,7 @@ impl Compiled {
             &self.limits,
             style,
             &stack,
-            release,
+            cpp::Output { pragmas, release },
         )
     }
 }

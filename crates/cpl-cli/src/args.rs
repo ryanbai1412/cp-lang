@@ -58,6 +58,7 @@ pub struct Args {
     /// Output of build, defaulting to the source with a .cpp extension.
     pub output: Option<String>,
     pub judge: Option<String>,
+    pub checks: Option<cpl_api::JudgeChecks>,
     /// Each file [`crate::read`] took, in order, with why it could not be read.
     pub files: Vec<(String, Result<(), String>)>,
     /// `run`'s input, read to the end.
@@ -76,6 +77,7 @@ impl Args {
             input: None,
             output: None,
             judge: None,
+            checks: None,
             std: false,
             files: Vec::new(),
             stdin: Vec::new(),
@@ -135,6 +137,19 @@ impl Args {
                     }
                     None => return Err(usage("`--format` needs `json`", Some(name))),
                 },
+                (Build, "--checks") => {
+                    use cpl_api::JudgeChecks::{All, None as Off, Traps};
+                    if args.checks.is_some() {
+                        return Err(usage("pass `--checks` once", Some(name)));
+                    }
+                    let level = it.next().map(String::as_str);
+                    args.checks = [Off, Traps, All]
+                        .into_iter()
+                        .find(|c| Some(c.name()) == level);
+                    if args.checks.is_none() {
+                        return Err(usage("`--checks` needs none, traps or all", Some(name)));
+                    }
+                }
                 (Build, "--judge") => {
                     if args.judge.is_some() {
                         return Err(usage("pass `--judge` once", Some(name)));
