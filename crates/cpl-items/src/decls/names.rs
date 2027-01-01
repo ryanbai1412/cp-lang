@@ -8,6 +8,39 @@ use cpl_base::ids::ItemId;
 use cpl_syntax::ast::AstNode as _;
 use cpl_syntax::grammar::RoleMember;
 
+/// Register the head of an overload set under its ordinary call name.
+pub(super) fn register_fn(
+    d: &mut Decls,
+    own: &mut super::collect::OwnNames,
+    public: &super::collect::PublicNames,
+    getters: &mut SymMap<FnId>,
+    mid: ModId,
+    f: &forms::FnForm,
+    item: &ItemId,
+) {
+    let fid = push_fn(d, mid, item.clone(), f, FREE);
+    if mid == d.program && f.receiver_getter() {
+        if let Some(first) = getters.insert(f.name, fid) {
+            d.join_overloads(first, fid, item, f.span);
+        }
+        return;
+    }
+    let mi = mid.0;
+    let own = &mut own[mi];
+    let public = &public[mi];
+    let name = d.text(f.name).to_string();
+    if public.contains(&name) && d.f(fid).self_ty.is_some() {
+        d.methods.entry(f.name).or_default().push(fid);
+    }
+    if let Some(&Named::Fn(first)) = own.get(&name) {
+        if d.join_overloads(first, fid, item, f.span) {
+            return;
+        }
+    }
+    own.insert(name, Named::Fn(fid));
+    Arc::make_mut(&mut d.views[mi]).insert(f.name, Named::Fn(fid));
+}
+
 /// Where decorator `x` is written, or `at` for one the compiler made.
 pub(super) fn attr_at(x: &AttrForm, at: Span) -> Span {
     x.node.as_ref().map_or(at, |n| n.syntax().span())

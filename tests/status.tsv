@@ -6246,12 +6246,21 @@ core-06/generic-free-method.cp	run	canonical	pass
 core-06/generic-free-method.cp	run	cpp	pass	
 core-06/generic-free-method.cp	run	engine	pass	
 core-06/generic-free-method.cp	run	interp	pass	
-core-06/get-fn-never-takes-a-plain-call.cp	check	next	wrong-reject	check: program:12:10: E0302: expected `(_, _)`, found `List<Int>`
+core-06/get-fn-never-takes-a-plain-call.cp	check	next	pass
+core-06/get-fn-never-takes-a-plain-call.cp	run	canonical	pass
+core-06/get-fn-never-takes-a-plain-call.cp	run	cpp	pass
+core-06/get-fn-never-takes-a-plain-call.cp	run	engine	pass
+core-06/get-fn-never-takes-a-plain-call.cp	run	interp	pass
 core-06/get-no-parens.cp	check	next	pass	
 core-06/get-no-parens.cp	run	canonical	pass	
 core-06/get-no-parens.cp	run	cpp	pass	
 core-06/get-no-parens.cp	run	engine	pass	
 core-06/get-no-parens.cp	run	interp	pass	
+core-06/getter-and-plain-call.cp	check	next	pass
+core-06/getter-and-plain-call.cp	run	canonical	pass
+core-06/getter-and-plain-call.cp	run	cpp	pass
+core-06/getter-and-plain-call.cp	run	engine	pass
+core-06/getter-and-plain-call.cp	run	interp	pass
 core-06/getter-called-with-parens.cp	check	next	pass	E0304: `len` is a getter, read without `()` = help: write `xs.len`
 core-06/held-fn-omits-default.cp	check	next	pass
 core-06/held-fn-omits-default.cp	run	canonical	pass

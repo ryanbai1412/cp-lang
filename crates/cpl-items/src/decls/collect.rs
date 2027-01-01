@@ -20,8 +20,8 @@ mod top_vars;
 pub use merge::{prepare_by_groups, prepare_group, under, Cx};
 
 /// What each module declares, by name, and which of those names it exports.
-type OwnNames = Layer<HashMap<String, Named>>;
-type PublicNames = Layer<HashSet<String>>;
+pub(super) type OwnNames = Layer<HashMap<String, Named>>;
+pub(super) type PublicNames = Layer<HashSet<String>>;
 
 /// Std's declarations, collected once and never written after: the core's and every std
 /// module's. A program's declarations are a layer over them.
@@ -844,6 +844,7 @@ fn layer(
     };
     pending.sort_by_key(|(_, _, s, id)| pass(s, id));
     // A derived impl waits for its fields' types' impls, and is never made if one lacks it.
+    let mut getters = SymMap::default();
     let mut queue = pending;
     let (mut round, mut stamped, mut made) = (0, d.fns.len(), (0, 0));
     let mut fns_seen = false;
@@ -928,19 +929,15 @@ fn layer(
                     }
                 },
                 (Form::Fn(f), _) => {
-                    let fid = push_fn(&mut d, mid, item.clone(), f, FREE);
-                    let name = d.text(f.name).to_string();
-                    let before = own[mi].insert(name.clone(), Named::Fn(fid));
-                    Arc::make_mut(&mut d.views[mi]).insert(f.name, Named::Fn(fid));
-                    if public[mi].contains(&name) && d.f(fid).self_ty.is_some() {
-                        d.methods.entry(f.name).or_default().push(fid);
-                    }
-                    if let Some(Named::Fn(first)) = before {
-                        if d.join_overloads(first, fid, &item, f.span) {
-                            own[mi].insert(name, Named::Fn(first));
-                            Arc::make_mut(&mut d.views[mi]).insert(f.name, Named::Fn(first));
-                        }
-                    }
+                    super::names::register_fn(
+                        &mut d,
+                        &mut own,
+                        &public,
+                        &mut getters,
+                        mid,
+                        f,
+                        &item,
+                    );
                 }
                 _ => {}
             }
@@ -966,6 +963,9 @@ fn layer(
         core,
     };
     remake_views(&mut d, &sc, building, core_too, true);
+    for (&name, &f) in &getters {
+        Arc::make_mut(&mut d.exports[d.program.0]).insert(name, (Named::Fn(f), false));
+    }
     super::imports::record_uses(&mut d, &sc, &built);
     super::decorated::record_decorators(&mut d, &sc, &built);
     // Each fn's body as body_of reads it, a written body or an impl `let`'s value alike.

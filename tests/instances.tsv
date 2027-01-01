@@ -1176,7 +1176,9 @@ core-06/generic-call-arguments-run-once.cp	94	2	94
 core-06/generic-fn-as-a-value.cp	84	3	84
 core-06/generic-fn-as-key.cp	67	3	67
 core-06/generic-free-method.cp	48	2	48
+core-06/get-fn-never-takes-a-plain-call.cp	47	4	47
 core-06/get-no-parens.cp	30	1	30
+core-06/getter-and-plain-call.cp	31	3	31
 core-06/held-fn-omits-default.cp	30	2	30
 core-06/interactor-rejects-a-wrong-answer.cp	48	1	48
 core-06/interactor-send-recv.cp	53	2	53

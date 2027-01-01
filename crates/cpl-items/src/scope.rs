@@ -14,10 +14,20 @@ use crate::ty::{FnId, StructId, TraitId};
 use cpl_base::ids::{ItemId, ItemKey, ItemNo, Numbered};
 use cpl_base::unbuilt::Unbuilt;
 
+impl crate::decls::forms::FnForm {
+    /// A program's getter contributes a dot name only (R06.4.2).
+    pub(crate) fn receiver_getter(&self) -> bool {
+        self.params.first().is_some_and(|p| p.is_self)
+            && self.attrs.iter().any(|a| a.attr == Decorator::Get)
+    }
+}
+
 /// What a module declares by name, read from its own items alone.
 #[derive(Clone, PartialEq, Default, Debug)]
 pub struct OwnNames {
     pub own: BTreeMap<String, Named>,
+    /// Local extensions are available on a receiver, but leave plain calls in scope.
+    pub getters: Vec<(Sym, FnId)>,
     pub public: BTreeSet<String>,
     pub uses: Vec<UseForm>,
     /// Each `@free_form` method of its traits: the trait, the method's name and its fn.
@@ -160,6 +170,10 @@ impl Namer<'_> {
             Form::Fn(_) if self.memo => {}
             Form::Fn(f) => {
                 let x: FnId = ats.next(salt, item, FN);
+                if self.kind == Kind::Program && f.receiver_getter() {
+                    out.getters.push((f.name, x));
+                    return;
+                }
                 let name = self.text(f.name);
                 if !matches!(out.own.get(&name), Some(Named::Fn(_))) {
                     out.own.insert(name, Named::Fn(x));
@@ -310,9 +324,12 @@ pub fn scope(ms: &Modules, mi: usize, program: bool) -> Scope {
             view.insert(Sym::of(&crate::synth::memo_key(w)), *t);
         }
     }
-    let exports = (export_map(ms, mi).into_iter())
+    let mut exports: SymMap<_> = (export_map(ms, mi).into_iter())
         .map(|(n, x)| (Sym::of(&n), x))
         .collect();
+    for &(name, f) in &ms.own[mi].getters {
+        exports.insert(name, (Named::Fn(f), false));
+    }
     let ambiguous: Vec<Sym> = ambiguous.into_iter().map(Sym).collect();
     Scope {
         view: Arc::new(view),
@@ -550,6 +567,7 @@ fn free_names(ms: &Modules, mi: usize, v: &mut View, ambiguous: &mut BTreeSet<u6
 
 cpl_persist::persist!(OwnNames {
     own,
+    getters,
     public,
     uses,
     free_forms,

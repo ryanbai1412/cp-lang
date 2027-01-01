@@ -118,6 +118,15 @@ impl<'a> Infer<'a> {
         if self.pair_part(rt, None, name).is_some() {
             return None;
         }
+        // A local getter has a receiver name even when a plain call of the
+        // same spelling resolves to a different function (R06.4.2).
+        if let Some((decls::Named::Fn(f), _)) =
+            name.sym.and_then(|n| self.names.export(self.b.module, n))
+        {
+            if self.items.f(f).getter && self.self_fits(f, rt) {
+                return Some(decls::Named::Fn(f));
+            }
+        }
         // A free fn with no `self` in view does not hide the method a module declares.
         // Nor does one whose generic `self` bound `rt` has no impl of: the prelude's
         // `step` over a sequence does not hide the grid's `step` on a cell.
