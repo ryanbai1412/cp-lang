@@ -82,8 +82,19 @@ mod tests {
             Name::Local(0),
             Name::Local(0)
         );
-        let spelling = prepare(&mut [&mut runtime, &mut function], Style::Compact);
+        let mut record = c!(
+            "struct {} {{ int {}; int {}; }};",
+            Name::Struct(0),
+            Name::Field(0),
+            Name::Field(1)
+        );
+        let spelling = prepare(
+            &mut [&mut runtime, &mut record, &mut function],
+            Style::Compact,
+        );
         assert_eq!(spelling.names[&Name::Local(0)], "y");
+        assert_eq!(spelling.names[&Name::Field(0)], "y");
+        assert_ne!(spelling.names[&Name::Field(1)], "y");
         assert_ne!(spelling.names[&Name::Fn(0)], "y");
         assert!(!spelling.macros.contains_key("y"));
     }

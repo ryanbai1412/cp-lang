@@ -12,6 +12,7 @@ mod phrases;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum Name {
     Local(usize),
+    Field(usize),
     Global(usize),
     Fn(usize),
     Struct(usize),
@@ -336,29 +337,24 @@ pub(crate) fn prepare(parts: &mut [&mut C], style: Style) -> Spelling {
             ..Spelling::default()
         };
     }
-    // The most used first; a name always gets the next free spelling, a word only if it pays.
-    let ident = |w: &&str| {
-        w.bytes()
-            .next()
-            .is_some_and(|c| c.is_ascii_alphabetic() || c == b'_')
-    };
-    let names = uses.iter().map(|(n, k)| (*k, Some(*n), ""));
-    let words = (words.into_iter().filter(|(w, _)| ident(w))).map(|(w, k)| (k, None, w));
-    let mut by_use: Vec<(usize, Option<Name>, &str)> = names.chain(words).collect();
-    by_use.sort_by(|a, b| {
-        (b.0, b.1.is_some())
-            .cmp(&(a.0, a.1.is_some()))
-            .then(a.cmp(b))
-    });
-    let mut local = locals::letters(parts, &taken, &directives).into_iter();
+    let by_use = ranked(&uses, words);
+    let letters = locals::letters(parts, &taken, &directives);
+    let mut local = letters.iter().copied();
+    let mut field = local.clone();
     let mut free = (0..)
         .map(short)
         .filter(|s| !taken.contains(s) && !directives.contains(s))
         .peekable();
     let mut out = Spelling::default();
     for (k, n, w) in by_use {
-        if let Some(n @ Name::Local(_)) = n {
-            if let Some(s) = local.next() {
+        // Member lookup is independent of the local scope, even in x.x.
+        if let Some(n @ (Name::Local(_) | Name::Field(_))) = n {
+            let letters = if matches!(n, Name::Field(_)) {
+                &mut field
+            } else {
+                &mut local
+            };
+            if let Some(s) = letters.next() {
                 out.names.insert(n, s.clone());
                 continue;
             }
@@ -379,6 +375,27 @@ pub(crate) fn prepare(parts: &mut [&mut C], style: Style) -> Spelling {
     out
 }
 
+/// Most used first. Break ties in favor of names, then by identity.
+fn ranked<'a>(
+    uses: &BTreeMap<Name, usize>,
+    words: BTreeMap<&'a str, usize>,
+) -> Vec<(usize, Option<Name>, &'a str)> {
+    let ident = |w: &&str| {
+        w.bytes()
+            .next()
+            .is_some_and(|c| c.is_ascii_alphabetic() || c == b'_')
+    };
+    let names = uses.iter().map(|(n, k)| (*k, Some(*n), ""));
+    let words = (words.into_iter().filter(|(w, _)| ident(w))).map(|(w, k)| (k, None, w));
+    let mut by_use: Vec<(usize, Option<Name>, &str)> = names.chain(words).collect();
+    by_use.sort_by(|a, b| {
+        (b.0, b.1.is_some())
+            .cmp(&(a.0, a.1.is_some()))
+            .then(a.cmp(b))
+    });
+    by_use
+}
+
 fn integer(i: i64, prefix: &str) -> String {
     if i == i64::MIN {
         "INT64_MIN".to_string()
@@ -391,6 +408,7 @@ fn integer(i: i64, prefix: &str) -> String {
 fn symbol(n: Name) -> String {
     match n {
         Name::Local(i) => format!("l{i}"),
+        Name::Field(i) => format!("f{i}"),
         Name::Global(i) => format!("g{i}"),
         Name::Fn(i) => format!("f{i}"),
         Name::Struct(i) => format!("S{i}"),

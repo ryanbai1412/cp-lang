@@ -642,6 +642,9 @@ int main() {
     cpl_raw<int64_t> plain(1, 5);
     auto x = cpl_take_cell(plain, 0);
     if (x != 5 || plain[0] != 5) return 1;
+    auto lend = [&]() -> int64_t& { x = 9; return plain[0]; };
+    cpl_store(lend(), x);
+    if (plain[0] != 9) return 1;
     cpl_drop(plain);
 }
 "#,

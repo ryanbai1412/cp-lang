@@ -302,7 +302,7 @@ impl Emit<'_> {
             Place::Local(l) => Name::Local(*l).into(),
             Place::Global(g) => Name::Global(*g).into(),
             Place::Named(c) => match *c {},
-            Place::Field(b, i) => c!("{}.{}", self.place(b), format!("f{i}").as_str()),
+            Place::Field(b, i) => c!("{}.{}", self.place(b), Name::Field(*i)),
             Place::Variant(b, i) => self.variant(b, *i),
             Place::Deref(b) => c!("(*{})", self.place(b)),
             Place::Through(b) => c!("{}.v", self.place(b)),

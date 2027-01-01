@@ -90,6 +90,32 @@ impl Emit<'_> {
         }
         s
     }
+    /// A tail lender returns the destination by reference. For a plain
+    /// local, bind the source by reference too: C++17 would read the RHS
+    /// of `cell() = x` before calling the lender, which can change x.
+    /// Literal assignments need no such ordering. Neither form changes
+    /// the caller's active line or needs a scope for the returned reference.
+    fn store(&self, var: usize, body: &[Stmt<CTy>], cell: C) -> Option<C> {
+        let [Stmt::Assign(Place::Local(dest), value)] = body else {
+            return None;
+        };
+        if var != *dest || self.stores(&value.ty) || value.ty == CTy::Unit {
+            return None;
+        }
+        let mut out = C::default();
+        if matches!(value.kind, EK::Int(_) | EK::Bool(_) | EK::F64(_)) {
+            stmt!(out, "{} = {};", cell, self.expr(value));
+        } else if let EK::Copy(Place::Local(src)) = value.kind {
+            if src == var || self.locals.get()[src] != self.locals.get()[var] {
+                return None;
+            }
+            stmt!(out, "cpl_store({}, {});", cell, Name::Local(src));
+        } else {
+            return None;
+        }
+        Some(out)
+    }
+
     /// The callback result says how it left: 0 went on, 1 broke, 2 returned,
     /// 3 continued a loop around a lend. A tail lender can hand the cell
     /// straight back when the callback has no jump out of its body.
@@ -107,6 +133,13 @@ impl Emit<'_> {
         };
         let vt = &self.names[&self.locals_of(*f, *lend)];
         let a: Vec<C> = args.iter().map(|a| self.arg(a)).collect();
+        if self.tail[*f] {
+            let cell = c!("{}({})", Name::Fn(*f), joined(&a, ","));
+            if let Some(store) = self.store(*var, body, cell) {
+                s.push(store);
+                return;
+            }
+        }
         stmt!(s, "{{");
         let start = s.0.len();
         let jumps = leaves(body, false);

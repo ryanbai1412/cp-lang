@@ -110,6 +110,11 @@ template <class F> cpl_exit(F) -> cpl_exit<F>;
 /// the previous cell, even if evaluating it read from the same storage.
 const CELLS: Rows = &[
     (
+        &["cpl_store"],
+        r##"template <class T> static void cpl_store(T& cell, const T& x) { cell = x; }
+"##,
+    ),
+    (
         &["cpl_cell"],
         r##"template <class T> static T& cpl_cell(const cpl_raw<T>& r, int64_t k) {
     return r[cpl_read_cell(k, r.size())];

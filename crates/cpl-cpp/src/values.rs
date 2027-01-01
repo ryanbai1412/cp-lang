@@ -113,6 +113,7 @@ impl Aggregates {
             self.rename(def);
             // Every definition starts with `struct NAME`.
             let mut names = def.0.iter().filter_map(|t| match t {
+                Tok::Name(Name::Field(_)) => None,
                 Tok::Name(n) => Some(*n),
                 Tok::Word(_)
                 | Tok::Punct(_)
@@ -183,7 +184,7 @@ pub(crate) fn type_defs(e: &mut Emit) -> Vec<C> {
             Shape::Struct(fs) => {
                 let mut b = C::default();
                 for (i, (_, f)) in fs.iter().enumerate() {
-                    b.push(c!("{} {};", part(*f), text(format!("f{i}"))));
+                    b.push(c!("{} {};", part(*f), Name::Field(i)));
                 }
                 stmt!(s, "struct {} {{ {} }};", n, b);
             }
@@ -270,8 +271,9 @@ fn record_glue(owners: impl Iterator<Item = bool>) -> (C, C) {
     let mut drop = C::default();
     for (i, owns) in owners.enumerate() {
         if owns {
-            clone.push(text(format!("c.f{i} = cpl_clone(x.f{i});")));
-            drop.push(text(format!("cpl_drop(x.f{i});")));
+            let field = Name::Field(i);
+            clone.push(c!("c.{} = cpl_clone(x.{});", field, field));
+            drop.push(c!("cpl_drop(x.{});", field));
         }
     }
     (clone, drop)
@@ -282,9 +284,22 @@ fn record_helpers_keep_the_original_indices_of_owned_fields() {
     let (clone, drop) = record_glue([false, true, false, true].into_iter());
     assert_eq!(
         clone,
-        C::from("c.f1 = cpl_clone(x.f1); c.f3 = cpl_clone(x.f3);")
+        c!(
+            "c.{} = cpl_clone(x.{}); c.{} = cpl_clone(x.{});",
+            Name::Field(1),
+            Name::Field(1),
+            Name::Field(3),
+            Name::Field(3)
+        )
     );
-    assert_eq!(drop, C::from("cpl_drop(x.f1); cpl_drop(x.f3);"));
+    assert_eq!(
+        drop,
+        c!(
+            "cpl_drop(x.{}); cpl_drop(x.{});",
+            Name::Field(1),
+            Name::Field(3)
+        )
+    );
 }
 
 /// The release of the locals `f` owns when it leaves, on every way out (`Func::drops`). A local
