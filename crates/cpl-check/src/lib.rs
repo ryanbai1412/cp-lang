@@ -52,6 +52,7 @@ mod shapes;
 mod show;
 pub use domains::{DomInfo, Domains, Shown};
 mod entry;
+use entry::Built;
 mod expr;
 mod fields;
 mod fold;
@@ -438,14 +439,6 @@ enum Table {
     Range,
     /// What a call's callee adds to one of its set arguments (`SetTy::AddedAt`).
     Added,
-}
-
-/// The program a check builds.
-#[derive(Clone, Copy)]
-struct Built {
-    module: ModId,
-    /// A stress build's inner alternate: calls of the first fn call the second (Rstress.1).
-    swap: Option<(FnId, FnId)>,
 }
 
 struct Infer<'a> {
@@ -854,6 +847,7 @@ impl<'a> Checker<'a> {
             program: Built {
                 module: program,
                 swap: None,
+                cold: false,
             },
             sink: sink::Sink::default(),
             peaks: Vec::new(),
@@ -874,6 +868,7 @@ impl<'a> Checker<'a> {
                 |n: &String| (cx.syms.get(n)).and_then(|s| cx.names.fn_named(cx.program.module, s));
             cx.program.swap = named(of).zip(named(alt));
         }
+        cx.program.cold = matches!(entry, Entry::Cold);
         Checker {
             cx,
             values: Vec::new(),

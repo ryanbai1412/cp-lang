@@ -122,8 +122,8 @@ expires = "2027-01-15"
 renewals = 0
 
 [[debt]]
-items = "status: core-09/stress-cache-cold-disagrees.cp check next; status: core-09/stress-finds-broken-law.cp check next"
-reason = "cpl stress now substitutes inner @alt(f) fns, so these run: the cache case agrees until stress reruns with @cache fields cold (R09.3.8), and the law case fails on the alt rather than naming the broken commutativity until stress samples laws (R09.3.9)"
+items = "status: core-09/stress-finds-broken-law.cp check next"
+reason = "cpl stress now substitutes inner @alt(f) fns, so this case runs and fails on the alt rather than naming the broken commutativity until stress samples laws (R09.3.9)"
 opened = "2027-01-01"
 expires = "2027-01-15"
 renewals = 0

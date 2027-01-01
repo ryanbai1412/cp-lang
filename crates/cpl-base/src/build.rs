@@ -185,4 +185,7 @@ pub enum Entry {
         alt: String,
         of: String,
     },
+    /// The whole program with its caches cold: a method's writes to `@cache` fields never
+    /// reach its receiver (R09.3.8).
+    Cold,
 }

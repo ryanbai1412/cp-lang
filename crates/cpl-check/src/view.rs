@@ -194,7 +194,7 @@ impl Infer<'_> {
                 return TArg::Mut(recv);
             }
             self.mut_recv(recv, span)
-        } else if self.facts.writes_cache(m) && place {
+        } else if self.facts.writes_cache(m) && place && !self.program.cold {
             TArg::Mut(recv)
         } else {
             TArg::Value(recv)

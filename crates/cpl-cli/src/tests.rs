@@ -1172,3 +1172,32 @@ fn stress_substitutes_an_inner_alt_at_its_calls() {
     let out = text(&cpl(&["stress", "--seed", "1", &src], ""));
     assert!(out.contains("input:\n1\n"), "{out}");
 }
+
+#[test]
+fn stress_reruns_with_caches_cold() {
+    let d = dir("stress-cold");
+    let program = |get: &str| {
+        format!("struct Counter:\n    @cache hits: Int\n\n    fn get(self) -> Int:\n        {get}\n\nfn reads(n: Int) -> Int:\n    let c = Counter(0)\n    for _ in 0..n: let _ = c.get()\n    c.get()\n\nlet n: 1..=8 = read()\nprint(reads(n))\n")
+    };
+    // A cache that only remembers an answer agrees cold.
+    let src = file(
+        &d,
+        "agree.cp",
+        program("if self.hits == 0: self.hits = 7\n        self.hits").as_bytes(),
+    );
+    let r = cpl(&["stress", "--seed", "1", &src], "");
+    assert_eq!(r.exit(), Exit::Ok, "{r:?}");
+    // One the answer depends on disagrees, at the smallest input.
+    let src = file(
+        &d,
+        "differ.cp",
+        program("self.hits += 1\n        self.hits").as_bytes(),
+    );
+    let r = cpl(&["stress", "--seed", "1", &src], "");
+    let out = String::from_utf8_lossy(r.text()).into_owned();
+    assert_eq!(r.exit(), Exit::Errors, "{out}");
+    assert!(
+        out.contains("solution:\n2\n\ncaches cold:\n1\n") && out.contains("input:\n1\n"),
+        "{out}"
+    );
+}

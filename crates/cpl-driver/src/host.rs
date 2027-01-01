@@ -389,6 +389,14 @@ pub fn file_roots(text: &str) -> Vec<Root> {
         .collect()
 }
 
+/// Whether `text` declares a `@cache` field, whose writes stress reruns cold (R09.3.8).
+pub fn has_cache(text: &str) -> bool {
+    use cpl_syntax::{ast, ast::AstNode, grammar::Decorator};
+    (cpl_syntax::parse(text).root.descendants())
+        .filter_map(ast::Decorator::cast)
+        .any(|d| d.name().and_then(|n| Decorator::of(n.text())) == Some(Decorator::Cache))
+}
+
 /// Each inner `@alt(f)` fn of `text` with the fn it stands in for, `(alt, f)` (Rstress.1).
 pub fn inner_alts(text: &str) -> Vec<(String, String)> {
     use cpl_syntax::{ast, ast::AstNode, grammar::Decorator};

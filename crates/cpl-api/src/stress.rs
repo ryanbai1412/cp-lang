@@ -136,6 +136,9 @@ pub(super) fn compare(
     for (alt, of) in host::inner_alts(text) {
         entries.push(Entry::Swapped { alt, of });
     }
+    if host::has_cache(text) {
+        entries.push(Entry::Cold);
+    }
     let mut solution = None;
     let mut generator = None;
     let mut alternatives = Vec::new();
@@ -163,6 +166,7 @@ pub(super) fn compare(
             Entry::Alt(name) | Entry::Swapped { alt: name, .. } => {
                 alternatives.push((name, program));
             }
+            Entry::Cold => alternatives.push(("caches cold".into(), program)),
             Entry::Checker(_) => checkers.push(program),
             _ => unreachable!(),
         }

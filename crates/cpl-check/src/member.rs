@@ -123,7 +123,7 @@ impl<'a> Infer<'a> {
             .collect();
         let recv = if mutates || fd.self_mode == SelfMode::Mut {
             self.mut_recv(recv, span)
-        } else if self.facts.writes_cache(m) {
+        } else if self.facts.writes_cache(m) && !self.program.cold {
             TArg::Mut(recv)
         } else {
             TArg::Value(recv)

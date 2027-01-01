@@ -382,7 +382,8 @@ impl Infer<'_> {
         let rt = self.shallow_ref(&probe.ty);
         let writes = match self.member_named(rt, self.syms.get(name.text())) {
             Some(decls::Member::Method(m, ..)) => {
-                self.items.f(m).self_mode == SelfMode::Mut || self.facts.writes_cache(m)
+                self.items.f(m).self_mode == SelfMode::Mut
+                    || (self.facts.writes_cache(m) && !self.program.cold)
             }
             _ => false,
         };

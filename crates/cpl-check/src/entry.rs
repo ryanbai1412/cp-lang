@@ -114,7 +114,7 @@ impl Rooted {
     /// What a build for `entry` roots: nothing for a whole program's run.
     pub fn of(entry: Entry) -> Option<Rooted> {
         match entry {
-            Entry::Program | Entry::Swapped { .. } => None,
+            Entry::Program | Entry::Swapped { .. } | Entry::Cold => None,
             Entry::Generator(name) => Some(Rooted::new(Decorator::Gen, name)),
             Entry::Alt(name) => Some(Rooted::new(Decorator::Alt, name)),
             Entry::Checker(name) => Some(Rooted::new(Decorator::Check, name)),
@@ -164,4 +164,14 @@ pub(super) fn call_root(cx: &mut Infer<'_>, root: &Rooted, out: &mut Vec<TStmt>)
         out.push(TStmt::Expr(call));
     }
     cx.b.item = outer;
+}
+
+/// The program a check builds.
+#[derive(Clone, Copy)]
+pub(super) struct Built {
+    pub(super) module: ModId,
+    /// A stress build's inner alternate: calls of the first fn call the second (Rstress.1).
+    pub(super) swap: Option<(FnId, FnId)>,
+    /// A stress build with caches cold: no call lends its receiver for `@cache` writes alone.
+    pub(super) cold: bool,
 }
