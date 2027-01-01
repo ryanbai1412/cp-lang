@@ -10,7 +10,7 @@ In prelude (no `use` needed): `SparseTable`.
 
 `SparseTable<V, Int>(min, a)`: built in \(O(n \log n)\) time and memory, `fold` is \(O(1)\).
 
-- `fn new(var op: (T, T) -> T, a: [D]T) -> SparseTable<D, T>` — \(O(\lvert D \rvert \log \lvert D \rvert)\) time and memory, `op` called \(O(\lvert D \rvert \log \lvert D \rvert)\) times; Build a sparse table for the idempotent, associative `op` over the values of `a`.; traps: never (a non-idempotent or non-associative `op` gives unspecified folds; check with `idempotent`)
+- `fn new(var op: (T, T) -> T, a: [D]T) -> SparseTable<D, T> where T: Clone` — \(O(\lvert D \rvert \log \lvert D \rvert)\) time and memory, `op` called \(O(\lvert D \rvert \log \lvert D \rvert)\) times; Build a sparse table for the idempotent, associative `op` over the values of `a`.; traps: never (a non-idempotent or non-associative `op` gives unspecified folds; check with `idempotent`)
 - `fn fold(self, r: Range<D>) -> T` — \(O(1)\); The fold of `op` over the positions of the non-empty range `r`, as two overlapping power-of-two windows combined with one `op` call.; traps: when `r` is empty or reaches outside `D`
 - `fn try_fold(self, r: Range<D>) -> ?T` — \(O(1)\); The fold of `r` like `fold`, or `None` when `r` is empty.; traps: when a non-empty `r` reaches outside `D`
 - `fn get(self, i: D) -> lends T` — \(O(1)\); The original value at position `i` (level 0 of the table).; traps: when `i` is outside `D`
@@ -20,7 +20,7 @@ In prelude (no `use` needed): `SparseTable`.
 
 Disjoint sparse table: \(O(n \log n)\) build and memory, \(O(1)\) range fold for ANY associative operation — no idempotence and no inverse required (matrix products, `Mod<P>` products, `MaxSub`, string concatenation).
 
-- `fn new(var op: (T, T) -> T, a: [D]T) -> DisjointSparseTable<D, T>` — \(O(\lvert D \rvert \log \lvert D \rvert)\) time and memory, `op` called \(O(\lvert D \rvert \log \lvert D \rvert)\) times; Build a disjoint sparse table for the associative `op` over `a`.; traps: never (a non-associative `op` gives unspecified folds)
+- `fn new(var op: (T, T) -> T, a: [D]T) -> DisjointSparseTable<D, T> where T: Clone` — \(O(\lvert D \rvert \log \lvert D \rvert)\) time and memory, `op` called \(O(\lvert D \rvert \log \lvert D \rvert)\) times; Build a disjoint sparse table for the associative `op` over `a`.; traps: never (a non-associative `op` gives unspecified folds)
 - `fn fold(self, r: Range<D>) -> lends T` — \(O(1)\), at most one `op` call; The fold of `op` over the non-empty range `r`, left to right in domain order, so a non-commutative `op` sees its operands in position order.; traps: when `r` is empty or reaches outside `D`
 - `fn try_fold(self, r: Range<D>) -> lends ?T` — \(O(1)\); The fold of `r` like `fold`, or `None` when `r` is empty.; traps: when a non-empty `r` reaches outside `D`
 - `fn get(self, i: D) -> lends T` — \(O(1)\); The original value at position `i`.; traps: when `i` is outside `D`
@@ -30,7 +30,7 @@ Disjoint sparse table: \(O(n \log n)\) build and memory, \(O(1)\) range fold for
 
 \(O(\lvert R \rvert \cdot \lvert C \rvert \cdot \log \lvert R \rvert \cdot \log \lvert C \rvert)\) build and memory; \(O(1)\) rectangle fold for any associative, idempotent operation (`min`, `max`, `gcd`, `&`, `\|`).
 
-- `fn new(var op: (T, T) -> T, a: [R, C]T) -> SparseTable2D<R, C, T>` — \(O(\lvert R \rvert \lvert C \rvert \log \lvert R \rvert \log \lvert C \rvert)\) time and memory; Build a 2-D sparse table for the idempotent, associative `op` over the grid `a`: one `SparseTable` level per power-of-two row height and column width.; traps: never (a non-idempotent `op` gives unspecified folds)
+- `fn new(var op: (T, T) -> T, a: [R, C]T) -> SparseTable2D<R, C, T> where T: Clone` — \(O(\lvert R \rvert \lvert C \rvert \log \lvert R \rvert \log \lvert C \rvert)\) time and memory; Build a 2-D sparse table for the idempotent, associative `op` over the grid `a`: one `SparseTable` level per power-of-two row height and column width.; traps: never (a non-idempotent `op` gives unspecified folds)
 - `fn fold(self, rows: Range<R>, cols: Range<C>) -> T` — \(O(1)\); The fold of `op` over the rectangle `rows` by `cols`, both non-empty: four overlapping power-of-two blocks combined with `op`.; traps: when either range is empty or reaches outside its domain
 - `fn try_fold(self, rows: Range<R>, cols: Range<C>) -> ?T` — \(O(1)\); The rectangle fold like `fold`, or `None` when `rows` or `cols` is empty.; traps: when a range reaches outside its domain on a non-empty rectangle
 - `fn get(self, r: R, c: C) -> lends T` — \(O(1)\); The original cell value `a[r, c]`.; traps: when `r` is outside `R` or `c` is outside `C`

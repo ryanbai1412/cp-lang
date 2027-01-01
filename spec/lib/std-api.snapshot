@@ -1982,7 +1982,7 @@ std/slope.cp: Convex.suffix_min(mut self)
 std/sparse.cp: DisjointSparseTable.all(self) -> lends T
 std/sparse.cp: DisjointSparseTable.fold(self, r: Range<D>) -> lends T
 std/sparse.cp: DisjointSparseTable.get(self, i: D) -> lends T
-std/sparse.cp: DisjointSparseTable.new(var op: (T, T) -> T, a: [D]T) -> DisjointSparseTable<D, T>
+std/sparse.cp: DisjointSparseTable.new(var op: (T, T) -> T, a: [D]T) -> DisjointSparseTable<D, T> where T: Clone
 std/sparse.cp: DisjointSparseTable.try_fold(self, r: Range<D>) -> lends ?T
 std/sparse.cp: LinearRmq.argbest(self, r: Range<D>) -> D
 std/sparse.cp: LinearRmq.best(self, r: Range<D>) -> lends T
@@ -1991,11 +1991,11 @@ std/sparse.cp: LinearRmq.try_best(self, r: Range<D>) -> lends ?T
 std/sparse.cp: SparseTable.all(self) -> T
 std/sparse.cp: SparseTable.fold(self, r: Range<D>) -> T
 std/sparse.cp: SparseTable.get(self, i: D) -> lends T
-std/sparse.cp: SparseTable.new(var op: (T, T) -> T, a: [D]T) -> SparseTable<D, T>
+std/sparse.cp: SparseTable.new(var op: (T, T) -> T, a: [D]T) -> SparseTable<D, T> where T: Clone
 std/sparse.cp: SparseTable.try_fold(self, r: Range<D>) -> ?T
 std/sparse.cp: SparseTable2D.fold(self, rows: Range<R>, cols: Range<C>) -> T
 std/sparse.cp: SparseTable2D.get(self, r: R, c: C) -> lends T
-std/sparse.cp: SparseTable2D.new(var op: (T, T) -> T, a: [R, C]T) -> SparseTable2D<R, C, T>
+std/sparse.cp: SparseTable2D.new(var op: (T, T) -> T, a: [R, C]T) -> SparseTable2D<R, C, T> where T: Clone
 std/sparse.cp: SparseTable2D.try_fold(self, rows: Range<R>, cols: Range<C>) -> ?T
 std/sparse.cp: idempotent<T: Eq>(op: (T, T) -> T, xs: List<T>) -> Bool
 std/spec.cp: argmins(cost: (Int, Int) -> Int, rows: Int, cols: Int) -> List<Int>

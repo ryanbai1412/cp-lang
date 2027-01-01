@@ -92,6 +92,17 @@ fn walking_owned_variadic_arguments_reuses_their_buffers() {
 }
 
 #[test]
+fn sparse_tables_only_copy_the_large_payload_at_level_zero() {
+    let bin = build("spec/conformance/std-sparse/skewed-payload.cp");
+    for n in [5, 64, 257] {
+        let expected = format!("{n} 0 {n} 0 {n} 0");
+        let (_, copied) = work(&bin, &format!("{n}\n"), &expected);
+        // Each table owns one copy of the n integers at the first key.
+        assert!(copied <= 3 * 8 * n, "n={n}: copied {copied}");
+    }
+}
+
+#[test]
 fn predicate_folds_stream_filtered_and_nested_tests() {
     let bin = build("spec/conformance/core-01/generator-test-laziness.cp");
     for n in [7usize, 256, 4096] {

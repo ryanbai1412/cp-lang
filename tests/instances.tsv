@@ -3846,8 +3846,8 @@ std-models/slope.cp	218	6	218
 std-models/sortedmap.cp	251	7	251
 std-models/sortedset.cp	253	7	253
 std-models/sparse-interval.cp	240	8	240
-std-models/sparse.cp	172	4	172
-std-models/sparse2d.cp	127	4	127
+std-models/sparse.cp	162	4	162
+std-models/sparse2d.cp	120	4	120
 std-models/spec.cp	234	10	234
 std-models/strings-automata.cp	381	13	381
 std-models/strings-hash.cp	257	7	257
@@ -4358,9 +4358,10 @@ std-slope/max-convolve-with-flat-zero.cp	90	3	90
 std-slope/prefix-max-of-a-point.cp	101	3	101
 std-slope/slide-max-reversed-traps.cp	61	2	61
 std-slope/slide-min-zero-width.cp	89	3	89
-std-sparse/idempotent-sum-false.cp	45	2	45
-std-sparse/sparse-bodies.cp	116	6	116
-std-sparse/sparse2d-linear-rmq-match-brute.cp	257	9	257
+std-sparse/idempotent-sum-false.cp	43	2	43
+std-sparse/skewed-payload.cp	131	6	131
+std-sparse/sparse-bodies.cp	105	6	105
+std-sparse/sparse2d-linear-rmq-match-brute.cp	236	9	236
 std-spec/guess-at-extends-a-recurrence.cp	83	5	83
 std-spec/law-checkers-name-the-first-witness.cp	61	7	61
 std-strings/aho-words-at-root-is-empty.cp	83	5	83
@@ -5190,7 +5191,7 @@ traits/Show/Desc--show.cp	40	3	40
 traits/Show/Diff--show.cp	71	2	71
 traits/Show/Dir4--show.cp	41	2	41
 traits/Show/Dir8--show.cp	46	3	46
-traits/Show/DisjointSparseTable--show.cp	69	2	69
+traits/Show/DisjointSparseTable--show.cp	64	2	64
 traits/Show/Dsu--show.cp	62	2	62
 traits/Show/DsuNode--show.cp	39	3	39
 traits/Show/DsuOf--show.cp	79	4	79
@@ -5306,7 +5307,8 @@ traits/Show/SparseFenwick2D--show.cp	119	4	119
 traits/Show/SparseIntervalMap--show.cp	113	4	113
 traits/Show/SparseIntervalSet--show.cp	69	3	69
 traits/Show/SparseSet--show.cp	68	3	68
-traits/Show/SparseTable--show.cp	69	2	69
+traits/Show/SparseTable--show.cp	61	2	61
+traits/Show/SparseTable2D--show.cp	70	3	70
 traits/Show/StepKeys--show.cp	54	2	54
 traits/Show/Stepped--show.cp	50	2	50
 traits/Show/Str--show.cp	34	2	34

@@ -22688,6 +22688,11 @@ std-sparse/idempotent-sum-false.cp	run	canonical	pass
 std-sparse/idempotent-sum-false.cp	run	cpp	pass	
 std-sparse/idempotent-sum-false.cp	run	engine	pass	
 std-sparse/idempotent-sum-false.cp	run	interp	pass	
+std-sparse/skewed-payload.cp	check	next	pass
+std-sparse/skewed-payload.cp	run	canonical	pass
+std-sparse/skewed-payload.cp	run	cpp	pass
+std-sparse/skewed-payload.cp	run	engine	pass
+std-sparse/skewed-payload.cp	run	interp	pass
 std-sparse/sparse-bodies.cp	check	next	pass	
 std-sparse/sparse-bodies.cp	run	canonical	pass	
 std-sparse/sparse-bodies.cp	run	cpp	pass	

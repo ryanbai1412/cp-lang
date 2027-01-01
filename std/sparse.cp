@@ -2,9 +2,15 @@
 //!
 //! start: `SparseTable`, `DisjointSparseTable`, `LinearRmq`, `SparseTable.fold`
 //! example: `SparseTable(min, [3, 1, 4]).fold(0..3) == 1`
+use std.list.{raw_list}
 use std.math.{gcd, bit_width}
 use std.range.{Len, ends}
+use std.raw.{raw_cap, raw_set}
 use std.seq.{sum}
+
+// Level k contains n + 1 - 2^k windows. Summing all preceding lengths
+// gives its starting position, including the end of the last level.
+fn windows_before(n: Int, k: Int) -> Int = k * (n + 1) - ((1 << k) - 1)
 
 /// `SparseTable<V, Int>(min, a)`: built in \(O(n \log n)\) time and memory, `fold` is \(O(1)\).
 /// The operation must be associative and idempotent (`op(a, a) == a`): `min`, `max`, `gcd`,
@@ -28,28 +34,27 @@ pub struct SparseTable<D, T>(op: (T, T) -> T):
     /// order: the table keeps the domain `D` of `a`
     /// traps: never (a non-idempotent or non-associative `op` gives unspecified folds; check with `idempotent`)
     /// example: `SparseTable(min, [3, 1, 4]).fold(0..3) == 1`
-    pub fn new(var op: (T, T) -> T, a: [D]T) -> SparseTable<D, T>:
+    pub fn new(var op: (T, T) -> T, a: [D]T) -> SparseTable<D, T> where T: Clone:
         let n = D.count
         if n == 0: return SparseTable(op, 0, [])
         let levels = bit_width(n)
-        var table = List.filled(levels * n, a[D.first!])
-        var idx = 0
-        for p in D:
-            unchecked: table[idx] = a[p]
-            idx += 1
+        let size = windows_before(n, levels)
+        var table = raw_cap<T>(size)
+        for p in D: raw_set(mut table, p.ord, a[p].clone())
         var k = 1
         var w = 1
         while k < levels:
-            let prev_off = (k - 1) * n
-            let off = k * n
+            let prev_off = windows_before(n, k - 1)
+            let off = windows_before(n, k)
             let lim = n - 2 * w + 1
             var i = 0
             while i < lim:
-                unchecked: table[off + i] = op(table[prev_off + i], table[prev_off + i + w])
+                let value = op(table[prev_off + i], table[prev_off + i + w])
+                raw_set(mut table, off + i, value)
                 i += 1
             w *= 2
             k += 1
-        SparseTable(op, n, table)
+        SparseTable(op, n, raw_list(table, size))
 
     /// The fold of `op` over the positions of the non-empty range `r`, as two overlapping
     /// power-of-two windows combined with one `op` call.
@@ -66,7 +71,7 @@ pub struct SparseTable<D, T>(op: (T, T) -> T):
         let hi = r.r.ord
         assert lo < hi
         let k = bit_width(hi - lo) - 1
-        let off = k * n
+        let off = windows_before(n, k)
         unchecked: return op(table[off + lo], table[off + hi - (1 << k)])
 
     /// The fold of `r` like `fold`, or `None` when `r` is empty.
@@ -97,7 +102,7 @@ pub struct SparseTable<D, T>(op: (T, T) -> T):
     @get pub fn all(self) -> T:
         assert n > 0
         let k = bit_width(n) - 1
-        let off = k * n
+        let off = windows_before(n, k)
         unchecked: return op(table[off], table[off + n - (1 << k)])
 
 /// Whether `op(x, x) == x` for every sample `x` in `xs`: the law a sparse table needs on top of
@@ -121,6 +126,7 @@ pub fn idempotent<T: Eq>(op: (T, T) -> T, xs: List<T>) -> Bool:
 /// example: `DisjointSparseTable((a, b) => a + b, [1, 2, 4, 8]).fold(1..4) == 14`
 pub struct DisjointSparseTable<D, T>(op: (T, T) -> T):
     n: Len
+    offsets: List<Int>
     table: List<T>
 
     /// Build a disjoint sparse table for the associative `op` over `a`.
@@ -136,38 +142,45 @@ pub struct DisjointSparseTable<D, T>(op: (T, T) -> T):
     /// order: the table keeps the domain `D` of `a`; folds run in domain order
     /// traps: never (a non-associative `op` gives unspecified folds)
     /// example: `DisjointSparseTable((a, b) => a + b, [3, 1, 4]).fold(0..3) == 8`
-    pub fn new(var op: (T, T) -> T, a: [D]T) -> DisjointSparseTable<D, T>:
+    pub fn new(var op: (T, T) -> T, a: [D]T) -> DisjointSparseTable<D, T> where T: Clone:
         let n = D.count
-        if n == 0: return DisjointSparseTable(op, 0, [])
+        if n == 0: return DisjointSparseTable(op, 0, [], [])
         let levels = if n <= 1: 1 else: bit_width(n - 1)
-        var table = List.filled(levels * n, a[D.first!])
-        var idx = 0
-        for p in D:
-            unchecked: table[idx] = a[p]
-            idx += 1
+        // A final block without a right half cannot contain a crossing query.
+        // Omit it so every stored cell belongs to a prefix or suffix.
+        var offsets = List.filled(levels, 0)
+        var size = n
+        for k in 1..levels:
+            offsets[k] = size
+            let half = 1 << k
+            let tail = n % (2 * half)
+            size += if tail <= half: n - tail else: n
+        var table = raw_cap<T>(size)
+        for p in D: raw_set(mut table, p.ord, a[p].clone())
         var k = 1
         var half = 2
         while k < levels:
-            let off = k * n
+            let off = offsets[k]
             var mid = half
             while mid < n:
-                unchecked:
-                    table[off + mid - 1] = table[mid - 1]
-                    var i = mid - 2
-                    let lo_lim = mid - half
-                    while i >= lo_lim:
-                        table[off + i] = op(table[i], table[off + i + 1])
-                        i -= 1
-                    table[off + mid] = table[mid]
-                    var j = mid + 1
-                    let hi = min(mid + half, n)
-                    while j < hi:
-                        table[off + j] = op(table[off + j - 1], table[j])
-                        j += 1
+                raw_set(mut table, off + mid - 1, table[mid - 1].clone())
+                var i = mid - 2
+                let lo_lim = mid - half
+                while i >= lo_lim:
+                    let value = op(table[i], table[off + i + 1])
+                    raw_set(mut table, off + i, value)
+                    i -= 1
+                raw_set(mut table, off + mid, table[mid].clone())
+                var j = mid + 1
+                let hi = min(mid + half, n)
+                while j < hi:
+                    let value = op(table[off + j - 1], table[j])
+                    raw_set(mut table, off + j, value)
+                    j += 1
                 mid += 2 * half
             half *= 2
             k += 1
-        DisjointSparseTable(op, n, table)
+        DisjointSparseTable(op, n, offsets, raw_list(table, size))
 
     /// The fold of `op` over the non-empty range `r`, left to right in domain order, so a
     /// non-commutative `op` sees its operands in position order.
@@ -187,7 +200,7 @@ pub struct DisjointSparseTable<D, T>(op: (T, T) -> T):
         if lo == r1:
             unchecked: return table[lo]
         let k = bit_width(lo ^ r1) - 1
-        let off = k * n
+        let off = offsets[k]
         unchecked: return op(table[off + lo], table[off + r1])
 
     /// The fold of `r` like `fold`, or `None` when `r` is empty.
@@ -221,8 +234,13 @@ pub struct DisjointSparseTable<D, T>(op: (T, T) -> T):
         if r1 == 0:
             unchecked: return table[0]
         let k = bit_width(r1) - 1
-        let off = k * n
+        let off = offsets[k]
         unchecked: return op(table[off], table[off + r1])
+
+// All widths for a height form one block. Each width inside that block
+// has one row per valid starting row and one column per valid start.
+fn rectangle_level(h: Int, w: Int, widths: Int, kr: Int, kc: Int) -> Int =
+    windows_before(h, kr) * widths + (h + 1 - (1 << kr)) * windows_before(w, kc)
 
 /// \(O(\lvert R \rvert \cdot \lvert C \rvert \cdot \log \lvert R \rvert \cdot \log \lvert C \rvert)\) build and memory; \(O(1)\) rectangle fold for any associative,
 /// idempotent operation (`min`, `max`, `gcd`, `&`, `|`).
@@ -232,10 +250,11 @@ pub struct SparseTable2D<R, C, T>(op: (T, T) -> T):
     table: List<T>
     h: Int
     w: Int
-    lr: Int
-    lc: Int
+    widths: Int
 
-    fn at(self, kr: Int, kc: Int, i: Int, j: Int) -> Int = ((kr * lc + kc) * h + i) * w + j
+    fn at(self, kr: Int, kc: Int, i: Int, j: Int) -> Int:
+        let off = rectangle_level(h, w, widths, kr, kc)
+        off + i * (w + 1 - (1 << kc)) + j
 
     /// Build a 2-D sparse table for the idempotent, associative `op` over the grid `a`: one
     /// `SparseTable` level per power-of-two row height and column width. Keeps the domains `R`, `C`.
@@ -245,29 +264,31 @@ pub struct SparseTable2D<R, C, T>(op: (T, T) -> T):
     /// order: the table keeps the domains `R` and `C` of `a`
     /// traps: never (a non-idempotent `op` gives unspecified folds)
     /// example: `domain R = 0..2; domain C = 0..2; SparseTable2D(max, [R, C] (r, c) => r.ord * 2 + c.ord).fold(0..2, 0..2) == 3`
-    pub fn new(var op: (T, T) -> T, a: [R, C]T) -> SparseTable2D<R, C, T>:
+    pub fn new(var op: (T, T) -> T, a: [R, C]T) -> SparseTable2D<R, C, T> where T: Clone:
         let (h, w) = (R.count, C.count)
-        if h == 0 or w == 0: return SparseTable2D(op, [], h, w, 0, 0)
+        if h == 0 or w == 0: return SparseTable2D(op, [], h, w, 0)
         let (lr, lc) = (bit_width(h), bit_width(w))
-        var s = SparseTable2D(op, List.filled(lr * lc * h * w, a[R.first!, C.first!]), h, w, lr, lc)
+        let widths = windows_before(w, lc)
+        let size = windows_before(h, lr) * widths
+        var table = raw_cap<T>(size)
         for r in R:
-            for c in C: s.table[r.ord * w + c.ord] = a[r, c]
+            for c in C: raw_set(mut table, r.ord * w + c.ord, a[r, c].clone())
         for kr in 0..lr:
             for kc in 0..lc:
                 if kr == 0 and kc == 0: continue
+                // First double widths along a row, then double heights.
+                let cols = w + 1 - (1 << kc)
+                let src = if kr == 0: rectangle_level(h, w, widths, 0, kc - 1)
+                    else: rectangle_level(h, w, widths, kr - 1, kc)
+                let stride = if kr == 0: w + 1 - (1 << (kc - 1)) else: cols
+                let step = if kr == 0: 1 << (kc - 1) else: cols << (kr - 1)
+                let off = rectangle_level(h, w, widths, kr, kc)
                 for i in 0..h - (1 << kr) + 1:
-                    for j in 0..w - (1 << kc) + 1:
-                        s.table[s.at(kr, kc, i, j)] = if kr == 0:
-                            op(
-                                s.table[s.at(0, kc - 1, i, j)],
-                                s.table[s.at(0, kc - 1, i, j + (1 << (kc - 1)))],
-                            )
-                        else:
-                            op(
-                                s.table[s.at(kr - 1, kc, i, j)],
-                                s.table[s.at(kr - 1, kc, i + (1 << (kr - 1)), j)],
-                            )
-        s
+                    for j in 0..cols:
+                        let p = src + i * stride + j
+                        let value = op(table[p], table[p + step])
+                        raw_set(mut table, off + i * cols + j, value)
+        SparseTable2D(op, raw_list(table, size), h, w, widths)
 
     /// The fold of `op` over the rectangle `rows` by `cols`, both non-empty: four overlapping
     /// power-of-two blocks combined with `op`.

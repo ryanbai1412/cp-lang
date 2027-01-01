@@ -77,7 +77,7 @@
 "crates/cpl-check/src/stmt.rs::entries" = 90
 "crates/cpl-check/src/stmt.rs::let_else" = 90
 "crates/cpl-check/src/stmt.rs::let_parts" = 100
-"crates/cpl-check/src/stmt.rs::stmt_kind" = 110
+"crates/cpl-check/src/stmt.rs::stmt_kind" = 100
 "crates/cpl-check/src/synth.rs::synth_body" = 120
 "crates/cpl-check/src/variants.rs::construct" = 90
 "crates/cpl-check/src/variants.rs::match_" = 110
