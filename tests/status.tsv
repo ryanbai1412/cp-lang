@@ -9615,7 +9615,16 @@ core-10/interpolation.cp	run	cpp	pass
 core-10/interpolation.cp	run	engine	pass	
 core-10/interpolation.cp	run	interp	pass	
 core-10/io-base-shifts-positions-in-nested-lists-and-views.cp	check	next	unbuilt	check: program:6:1: slice: a domain that is a call
-core-10/map-reserve-keeps-entries.cp	check	next	wrong-reject	check: program:12:1: E0203: `Map<Int, Int>` has no member `reserve`
+core-10/map-reserve-keeps-entries.cp	check	next	pass
+core-10/map-reserve-keeps-entries.cp	run	canonical	pass
+core-10/map-reserve-keeps-entries.cp	run	cpp	pass
+core-10/map-reserve-keeps-entries.cp	run	engine	pass
+core-10/map-reserve-keeps-entries.cp	run	interp	pass
+core-10/map-reserve-reuses-removed-slot.cp	check	next	pass
+core-10/map-reserve-reuses-removed-slot.cp	run	canonical	pass
+core-10/map-reserve-reuses-removed-slot.cp	run	cpp	pass
+core-10/map-reserve-reuses-removed-slot.cp	run	engine	pass
+core-10/map-reserve-reuses-removed-slot.cp	run	interp	pass
 core-10/multitest-count-past-input-traps.cp	check	next	pass	
 core-10/multitest-count-past-input-traps.cp	run	canonical	pass	
 core-10/multitest-count-past-input-traps.cp	run	cpp	pass	
@@ -17424,7 +17433,11 @@ std-hashmap/counter-values-1.cp	run	canonical	pass
 std-hashmap/counter-values-1.cp	run	cpp	pass	
 std-hashmap/counter-values-1.cp	run	engine	pass	
 std-hashmap/counter-values-1.cp	run	interp	pass	
-std-hashmap/counts-keys-tuples-chars-and-generators.cp	check	next	wrong-reject	check: program:2:9: E0201: no `counts` in scope
+std-hashmap/counts-keys-tuples-chars-and-generators.cp	check	next	pass
+std-hashmap/counts-keys-tuples-chars-and-generators.cp	run	canonical	pass
+std-hashmap/counts-keys-tuples-chars-and-generators.cp	run	cpp	pass
+std-hashmap/counts-keys-tuples-chars-and-generators.cp	run	engine	pass
+std-hashmap/counts-keys-tuples-chars-and-generators.cp	run	interp	pass
 std-hashmap/flatmap-absorb-1.cp	check	next	pass	
 std-hashmap/flatmap-absorb-1.cp	run	canonical	pass	
 std-hashmap/flatmap-absorb-1.cp	run	cpp	pass	

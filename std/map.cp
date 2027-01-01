@@ -3,6 +3,7 @@
 //!
 //! start: `Map`, `Set`, `Map.get`, `Map.first_ge`
 //! example: `var m = Map<Str, Int>(); m["a"] += 2; m["a"] == 2`
+use std.range.{Len}
 use std.seq.{IndexGet, Seq, Sized}
 
 /// A missing key traps (R07.12.9).
@@ -357,6 +358,17 @@ impl<K, V> Map<K, V>:
     @get pub fn len(self) -> Int = t.n
 
     @get pub fn is_empty(self) -> Bool = t.n == 0
+
+    /// Make room for at least `cap` keys while preserving the current entries.
+    ///
+    /// cost: \(O(1)\) if capacity suffices, otherwise \(O(\mathit{cap})\)
+    /// example: `var m = Map<Int, Str>(); m[2] = "b"; m.reserve(100); m[2] == "b"`
+    pub fn reserve(mut self, cap: Len):
+        t.keys.reserve(cap)
+        t.vals.reserve(cap)
+        t.left.reserve(cap)
+        t.right.reserve(cap)
+        t.height.reserve(cap)
 
     fn entry(self, i: Int) -> lends ?(K, V):
         if i < 0: None else: Some((t.keys[i], t.vals[i]!))

@@ -1796,6 +1796,8 @@ core-10/hash-container-prints-through-sorted-keys.cp	96	4	96
 core-10/hash-set-prints-through-sorted.cp	92	4	92
 core-10/interpolation-width.cp	36	2	36
 core-10/interpolation.cp	60	3	60
+core-10/map-reserve-keeps-entries.cp	75	3	75
+core-10/map-reserve-reuses-removed-slot.cp	84	4	84
 core-10/multitest-count-past-input-traps.cp	49	1	49
 core-10/multitest-domain-from-domain-count.cp	53	1	53
 core-10/multitest-missing-count.cp	49	1	49
@@ -3293,6 +3295,7 @@ std-hashmap/counter-shows-in-key-order.cp	178	6	178
 std-hashmap/counter-take-1.cp	74	3	74
 std-hashmap/counter-total-1.cp	75	3	75
 std-hashmap/counter-values-1.cp	90	3	90
+std-hashmap/counts-keys-tuples-chars-and-generators.cp	145	4	145
 std-hashmap/flatmap-absorb-1.cp	53	2	53
 std-hashmap/flatmap-absorb-2.cp	51	2	51
 std-hashmap/flatmap-clear-1.cp	47	2	47

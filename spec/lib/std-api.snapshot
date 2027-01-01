@@ -1124,6 +1124,7 @@ std/map.cp: Map.len(self) -> Int
 std/map.cp: Map.pop_first(mut self) -> ?(K, V) where K: Clone
 std/map.cp: Map.pop_last(mut self) -> ?(K, V) where K: Clone
 std/map.cp: Map.remove(mut self, k: K) -> ?V
+std/map.cp: Map.reserve(mut self, cap: Len)
 std/map.cp: Map.values(self) -> yields lends V
 std/map.cp: Set.add(mut self, var x: T) -> Bool
 std/map.cp: Set.clear(mut self)
