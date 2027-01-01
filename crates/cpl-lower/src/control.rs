@@ -17,7 +17,9 @@ impl Lw<'_> {
             self.branch(c, a, None, &[], out);
             return mk(EK::Unit);
         }
-        let result = (ty != Ty::Unit).then(|| self.temp(ty));
+        // During recovery a broken arm can give the whole chain an error
+        // type. Its unit arms only have effects and never fill a result slot.
+        let result = (!matches!(ty, Ty::Unit | Ty::Error(_))).then(|| self.temp(ty));
         let mut no = Vec::new();
         if super::cond::binds(c) {
             self.scoped(|lw| lw.arm(b, result, &mut no));

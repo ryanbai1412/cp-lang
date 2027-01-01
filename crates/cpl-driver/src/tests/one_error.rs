@@ -788,3 +788,11 @@ fn a_repeated_variadic_label_is_one_error() {
         ds[0]
     );
 }
+
+#[test]
+fn a_broken_call_in_the_last_arm_leaves_no_unset_result() {
+    let src = "fn broken(i: Int():\n    print(i)\n    if i > 0: print(i)\nlet x = read<Int>()\n";
+    let arms = "repeat 2:\n    if x == 1: print(1)\n    elif x == 2: print(2)\n    elif x == 3: print(3)\n    else: broken(x)\n";
+    let ds = diags(&format!("{src}{arms}"));
+    assert!(ds.iter().all(|d| d.stage == Stage::Syntax), "{ds:?}");
+}
