@@ -156,6 +156,7 @@ export function searchClient(fetchIndex: () => Promise<Hit[]> = async () => {
       // hit leads its page's hits, so the result opens on the item.
       const score = new Map<string, number>();
       const pages = new Map<string, Hit[]>();
+      const definitions: { hit: Hit; score: number }[] = [];
       const url = new Map<string, string>();
       for (const { document } of found.hits) {
         const hit = document as unknown as Hit;
@@ -165,6 +166,12 @@ export function searchClient(fetchIndex: () => Promise<Hit[]> = async () => {
         if (s > best) score.set(hit.page_id, s);
         const hits = pages.get(hit.page_id) ?? [];
         pages.set(hit.page_id, hits);
+        if (s >= EXACT_ENTRY) {
+          // Show all meanings of "map" together, before a module's partial
+          // matches can fill the list with unrelated implementations.
+          definitions.push({ hit, score: s });
+          continue;
+        }
         if (hit.type === 'page') continue;
         if (s >= EXACT_HEADING && s > best) hits.unshift(hit);
         else if (hits.length < PER_PAGE) hits.push(hit);
@@ -180,24 +187,26 @@ export function searchClient(fetchIndex: () => Promise<Hit[]> = async () => {
       const ranked = [...pages]
         .sort(([a], [b]) => (score.get(b) ?? 0) - (score.get(a) ?? 0) || lists(a) - lists(b))
         .slice(0, PAGES);
-      return ranked.flatMap(([id, hits]) => {
+      const exactRows = definitions.sort((a, b) => b.score - a.score).map(({ hit }) => result(hit, name));
+      const related = ranked.flatMap(([id, hits]) => {
         const page = getByID(d, id) as unknown as Hit | undefined;
         if (!page) return [];
-        const head = { id, type: 'page' as const, content: page.content, breadcrumbs: page.breadcrumbs, url: page.url };
-        return results(head, hits, name, (score.get(id) ?? 0) >= EXACT_ENTRY);
+        if ((score.get(id) ?? 0) < EXACT_ENTRY) return [page, ...hits].map(h => result(h, name));
+        // Keep other "Start here" recommendations, skipping the synopsis
+        // of a declaration we already showed from this module.
+        const repeated = (h: Hit) => h.url.endsWith('#start-here') &&
+          definitions.some(({ hit }) => hit.page_id === id && h.content.startsWith(`\`${hit.entry?.name}\`:`));
+        return hits.filter(h => !repeated(h)).map(h => result(h, name));
       });
+      return [...exactRows, ...related];
     },
   };
 }
 
-// Enter on an exact match should land on that entry, not the module intro.
-function results(head: Result, hits: Hit[], name: string, exactEntry: boolean): Result[] {
-  const rows = hits.map((h): Result => {
-    const { id, type, content, breadcrumbs, url, table, entry } = h;
-    if (!entry) return { id: String(id), type, content, breadcrumbs, url, table };
-    return { id: String(id), type, content: entry.name, url, entry, alias: matchedAlias(entry, name) };
-  });
-  return exactEntry ? rows : [head, ...rows];
+function result(hit: Hit, name: string): Result {
+  const { id, type, content, breadcrumbs, url, table, entry } = hit;
+  if (!entry) return { id: String(id), type, content, breadcrumbs, url, table };
+  return { id: String(id), type, content: entry.name, url, entry, alias: matchedAlias(entry, name) };
 }
 
 type Db = Awaited<ReturnType<typeof index>>['d'];

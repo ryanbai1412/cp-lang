@@ -60,6 +60,7 @@ for (const [query, destination] of [
   ['lcp_array', 'strings#suffixarraylcp'], ['min_element', 'seq#min'], ['binary_search', 'seq#bsearch'],
   ['max_element', 'seq#max'], ['partition_point', 'seq#bsearch'], ['binary search on the answer', 'range#first_true'],
   ['tree depth', 'tree#rooteddepth'], ['n choose k mod p', 'mod#combchoose'],
+  ['hash bag', 'hashmap#counter'], ['power mod', 'math#pow_mod'],
   ['modular exponentiation', 'math#pow_mod'], ['bitmask subsets', 'subset#subset'], ['print with spaces', 'show#print'],
 ]) {
   const [hit] = await client.search(query);
@@ -69,12 +70,21 @@ for (const [query, destination] of [
   assert.deepEqual(targets.map((h) => h.url), [url], `ambiguous alias ${query}`);
 }
 
-// Some aliases are also canonical names; an exact declaration wins in that case.
-const aliasesInIndex = new Set([...entries.values()].flatMap((entry) => entry.aliases ?? []));
-for (const alias of aliasesInIndex) {
-  const [first] = await client.search(alias);
-  assert.ok(first?.entry?.aliases?.includes(alias) || first?.entry?.name.toLowerCase() === alias.toLowerCase(),
-    `${alias} should open a matching entry, got ${first?.url}`);
+// A spelling can have several meanings. Keep every alias beside canonical
+// declarations with that name, ahead of partial matches and prose.
+const aliasesInIndex = new Map();
+for (const hit of hits) {
+  for (const alias of hit.entry?.aliases ?? []) {
+    if (!aliasesInIndex.has(alias)) aliasesInIndex.set(alias, new Set());
+    aliasesInIndex.get(alias).add(hit.url);
+  }
+}
+for (const [alias, targets] of aliasesInIndex) {
+  for (const { entry, url } of await client.search(alias)) {
+    if (!entry?.aliases?.includes(alias) && entry?.name.toLowerCase() !== alias.toLowerCase()) break;
+    targets.delete(url);
+  }
+  assert.deepEqual([...targets], [], `missing exact results for ${alias}`);
 }
 for (const query of ['binary search', 'binery search']) {
   const [hit] = await client.search(query);

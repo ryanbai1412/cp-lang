@@ -159,6 +159,7 @@ for any of these finds the std item on the right.
 | Algorithm | `lazy segment tree`, `lazy propagation`, `range update`, `range add`, `range assign` | `SegTree(op, a, act: f)` |
 | Algorithm | `remove duplicates`, `unique elements` | `a.dedup()`, `a.distinct()` |
 | Algorithm | `frequency table`, `count occurrences`, `histogram` | `Counter`, `xs.tally()` |
+| Algorithm | `hash bag` | `Counter` |
 | Algorithm | `binary indexed tree`, `bit`, `fenwick tree` | `Fenwick` |
 | Algorithm | `sparse table`, `rmq`, `range minimum query` | `SparseTable` |
 | Algorithm | `lca`, `lowest common ancestor` | `LcaTable` |
@@ -173,7 +174,7 @@ for any of these finds the std item on the right.
 | Algorithm | `factorize`, `prime factorization`, `pollard rho` | `factor(x)` |
 | Algorithm | `sieve of eratosthenes`, `prime sieve`, `primes` | `Sieve` |
 | Algorithm | `modular inverse`, `modinv` | `inv_mod(a, m)` |
-| Algorithm | `binary exponentiation`, `fast power`, `modpow`, `modular exponentiation` | `pow_mod(a, e, m)` |
+| Algorithm | `binary exponentiation`, `fast power`, `modpow`, `modular exponentiation`, `power mod` | `pow_mod(a, e, m)` |
 | Algorithm | `matrix exponentiation`, `matrix power`, `matrix fast power` | `Mat`, `MatPow` |
 | Algorithm | `fft`, `fast fourier transform`, `polynomial multiplication` | `ntt(mut a)`, `convolve(a, b)` |
 | Algorithm | `sum over subsets`, `sos dp`, `subset dp`, `bitmask dp` | `sos(mut a)`, `subset_sums(a)` |
