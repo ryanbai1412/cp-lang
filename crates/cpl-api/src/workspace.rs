@@ -495,6 +495,16 @@ pub struct FileApi<'a> {
 }
 
 impl<'a> FileApi<'a> {
+    /// Compare the file's solution and whole-program alternates on generated tests.
+    pub fn stress(
+        &self,
+        seed: u64,
+        cases: u64,
+        saved: &[(String, String)],
+    ) -> Answer<Result<crate::StressResult, Vec<Diagnostic>>> {
+        crate::stress::compare(self.snapshot, self.id, self.text, seed, cases, saved)
+    }
+
     /// Run the file's checker once per test. A trap rejects the candidate.
     pub fn judge(
         &self,

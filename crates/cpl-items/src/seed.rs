@@ -11,9 +11,7 @@ use cpl_ty::ty::{FnId, StructId};
 pub struct Seed {
     pub misdeclared: Vec<(SourceId, cpl_diag::Code, String)>,
     pub clashes: Vec<(SourceId, String)>,
-    pub test_fns: Vec<(FnId, SourceId)>,
-    pub interactor_fns: Vec<(FnId, SourceId)>,
-    pub checker_fns: Vec<(FnId, SourceId)>,
+    pub tool_fns: Vec<(FnId, crate::decls::Tool, SourceId)>,
     pub statements: Vec<ItemId>,
     pub structs: Vec<(StructId, bool)>,
 }
@@ -24,9 +22,11 @@ impl Decls {
         Seed {
             misdeclared: self.misdeclared.clone(),
             clashes: self.const_clashes(consts),
-            test_fns: self.test_fns.clone(),
-            interactor_fns: self.interactor_fns.clone(),
-            checker_fns: self.checker_fns.clone(),
+            tool_fns: self
+                .tool_fns
+                .iter()
+                .map(|&(id, tool)| (id, tool, self.fns[id].span.clone()))
+                .collect(),
             statements: self.statements.clone(),
             structs: (self.structs.ids())
                 .map(|s| (s, self.seen(self.structs[s].module)))

@@ -147,3 +147,17 @@ impl super::IntrinsicExpr {
         own_token(&self.0, TokenKind::Str).filter(|_| !self.is_cpp())
     }
 }
+
+impl super::Decorator {
+    /// The target of `@alt(program, ...)` is a contextual word, not a callee.
+    pub fn targets_program(&self) -> bool {
+        let Some(super::Expr::Name(target)) = self
+            .args()
+            .and_then(|args| args.args().next())
+            .and_then(|a| a.value())
+        else {
+            return false;
+        };
+        target.ident().is_some_and(|t| t.text() == "program")
+    }
+}

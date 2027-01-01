@@ -71,6 +71,11 @@ fn start(c: &Code, input: Option<RunInput>, calls: Calls) -> M<'_> {
 }
 
 impl<'a> Run<'a> {
+    /// Set the random stream of a fresh stress run before entering main.
+    pub(crate) fn seed(&mut self, seed: u64) {
+        self.m.rand = seed;
+    }
+
     /// Set the recording budget before stepping the session.
     pub fn limit_events(&mut self, events: usize, bytes: usize) {
         self.m.out.limit_events(events, bytes);

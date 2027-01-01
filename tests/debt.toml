@@ -113,3 +113,10 @@ reason = "The dream needs a payload enum as a domain (research/frictions/cf1404e
 opened = "2026-12-31"
 step = "p1.8"
 renewals = 0
+
+[[debt]]
+items = "status: core-06/gen-rooted-shape.cp check next; status: core-06/gen-rooted-star.cp check next; status: core-06/gen-str-of-alphabet.cp check next"
+reason = "cpl stress now runs @gen, so these report the checker's false rejections the unbuilt facade hid: gen<Rooted<V>> needs the inferred Pre and A and gen<Str of ..>(len:) the refinement's arguments"
+opened = "2027-01-01"
+expires = "2027-01-15"
+renewals = 0

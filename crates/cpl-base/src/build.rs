@@ -176,4 +176,7 @@ pub enum Entry {
     Interactor(String),
     /// The checker, reading the test and a separate stream of candidate output.
     Checker(String),
+    /// Whole-program stress roots, each in its own fresh run.
+    Generator(String),
+    Alt(String),
 }

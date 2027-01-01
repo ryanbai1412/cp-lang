@@ -10,6 +10,7 @@ pub enum Command {
     Migrate,
     Run,
     Judge,
+    Stress,
     Build,
     Fmt,
     Doc,
@@ -20,7 +21,7 @@ pub enum Command {
 /// What argv asks for: a report, or the language server on stdio.
 #[derive(Debug)]
 pub enum Invocation {
-    Report(Args),
+    Report(Box<Args>),
     Lsp,
 }
 
@@ -69,6 +70,11 @@ pub struct Args {
     /// `run`'s input, read to the end.
     pub stdin: Vec<u8>,
     /// Candidate output read by `judge`.
+    /// The first seed and the number of new rounds of `stress`.
+    pub seed: u64,
+    pub cases: u64,
+    /// The saved `stress-<seed>.in` cases of `stress`, path and text, in seed order.
+    pub saved: Vec<(String, String)>,
     pub candidate: Box<[u8]>,
 }
 
@@ -89,6 +95,9 @@ impl Args {
             std: false,
             files: Vec::new(),
             stdin: Vec::new(),
+            seed: 1,
+            cases: 100,
+            saved: Vec::new(),
             candidate: Box::default(),
         }
     }
@@ -98,13 +107,14 @@ impl Args {
             return Err(usage("no command given", None));
         };
         let command = match first.as_str() {
-            "--help" | "-h" | "help" => return help(rest).map(Invocation::Report),
+            "--help" | "-h" | "help" => return help(rest).map(Box::new).map(Invocation::Report),
             "--version" | "-V" => Command::Version,
             "check" => Command::Check,
             "lint" => Command::Lint,
             "fix" => Command::Fix,
             "migrate" => Command::Migrate,
             "run" => Command::Run,
+            "stress" => Command::Stress,
             "judge" => Command::Judge,
             "build" | "b" => Command::Build,
             "fmt" => Command::Fmt,
@@ -113,7 +123,7 @@ impl Args {
                 if rest.iter().any(|a| a == "--help" || a == "-h") {
                     let mut args = Args::new(Command::Help);
                     args.topic = Some("lsp");
-                    return Ok(Invocation::Report(args));
+                    return Ok(Invocation::Report(Box::new(args)));
                 }
                 // Editors pass `--stdio`, the transport `cpl lsp` always uses.
                 return match rest.iter().find(|a| *a != "--stdio") {
@@ -129,6 +139,7 @@ impl Args {
             Command::Fix => "fix",
             Command::Migrate => "migrate",
             Command::Run => "run",
+            Command::Stress => "stress",
             Command::Judge => "judge",
             Command::Build => "build",
             Command::Fmt => "fmt",
@@ -144,7 +155,7 @@ impl Args {
                 (_, "--help" | "-h") => {
                     args.command = Help;
                     args.topic = Some(name);
-                    return Ok(Invocation::Report(args));
+                    return Ok(Invocation::Report(Box::new(args)));
                 }
                 (_, "--json") => args.json = true,
                 (_, "--format") => match it.next().map(String::as_str) {
@@ -189,6 +200,15 @@ impl Args {
                     args.output = Some(output.clone());
                 }
                 (Fmt | Migrate, "--check") => args.check = true,
+                (Stress, option @ ("--seed" | "--cases")) => {
+                    let n = it.next().and_then(|n| n.parse().ok()).ok_or_else(|| {
+                        usage(format!("{option} needs a whole number"), Some(name))
+                    })?;
+                    match option {
+                        "--seed" => args.seed = n,
+                        _ => args.cases = n,
+                    }
+                }
                 (Run, "--steps") => match it.next().map(|n| n.parse::<u64>()) {
                     Some(Ok(n)) => args.steps = Some(n),
                     _ => return Err(usage("`--steps` needs a whole number", Some(name))),
@@ -223,6 +243,9 @@ impl Args {
                 }
             }
             (Command::Build, _) => return Err(usage("`build` takes one file", Some(name))),
+            (Command::Stress, count) if count != 1 => {
+                return Err(usage("stress takes one file", Some(name)))
+            }
             (Command::Judge, 3) => args.input = Some(args.paths[1].clone()),
             (Command::Judge, _) => {
                 return Err(usage(
@@ -249,7 +272,7 @@ impl Args {
                 Some(name),
             ));
         }
-        Ok(Invocation::Report(args))
+        Ok(Invocation::Report(Box::new(args)))
     }
 }
 

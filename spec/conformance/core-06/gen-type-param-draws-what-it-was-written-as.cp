@@ -5,8 +5,8 @@
 // `gen<A>()` in a generic fn draws what `A` was written as: a range, a domain,
 // a record or tuple of them, passed on through another generic fn.
 domain V = 0..5
-fn any<A>() -> A = gen<A>()
-fn pass<A>() -> A = any<A>()
+fn any<A: Random>() -> A = gen<A>()
+fn pass<A: Random>() -> A = any<A>()
 @gen fn input():
     let n = any<1..=9>()
     let v = any<V>()

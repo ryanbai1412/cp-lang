@@ -6,6 +6,8 @@ pub mod dev;
 mod diff;
 mod render;
 mod run;
+mod stress;
+pub use stress::StressResult;
 pub mod wire;
 mod workspace;
 pub use cpl_db::db::Cancelled;

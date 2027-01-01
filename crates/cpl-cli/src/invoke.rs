@@ -28,7 +28,9 @@ fn run(argv: &[String]) -> Exit {
     let (ws, cache) = crate::read(&mut args, &mut std::io::stdin().lock());
     let report = crate::report(&args, &ws.snapshot());
     for (path, text) in report.writes() {
-        if let Err(e) = std::fs::write(path, text) {
+        let parent = std::path::Path::new(path).parent();
+        let made = parent.map_or(Ok(()), std::fs::create_dir_all);
+        if let Err(e) = made.and_then(|()| std::fs::write(path, text)) {
             eprintln!("cpl: {path}: {e}");
             return Exit::Errors;
         }

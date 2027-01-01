@@ -367,7 +367,14 @@ pub fn file_roots(text: &str) -> Vec<Root> {
         .filter_map(|item| Some((item.name()?.text().to_string(), item.decorators())))
         .flat_map(|(name, ds)| {
             ds.into_iter().filter_map(move |d| {
-                let d = d.name().and_then(|n| Decorator::of(n.text()))?;
+                let mark = d.name().and_then(|n| Decorator::of(n.text()))?;
+                if mark == Decorator::Alt {
+                    return d.targets_program().then(|| Root::Alt(name.clone()));
+                }
+                if mark == Decorator::Gen {
+                    return Some(Root::Generator(name.clone(), 0));
+                }
+                let d = mark;
                 let roots = [
                     (Decorator::Test, Root::Test as fn(String) -> Root),
                     (Decorator::Interactor, Root::Interactor),
@@ -408,4 +415,48 @@ pub fn check_only(
         }]),
         bodies: Vec::new(),
     })
+}
+
+/// The inclusive bounds for direct integer inputs, in program order. Resolve
+/// @input through the checker so an ordinary call with the same name never
+/// supplies a draw. More complex input shapes need an explicit generator.
+pub fn stress_ranges(db: &Db, key: &BuildKey) -> Result<Option<Vec<(i64, i64)>>, DbError> {
+    use crate::{
+        check::Resolution,
+        linked::{Declared, Top},
+    };
+    use cpl_ty::ty::Ty;
+    let build = cpl_base::build::Build::program(key.judge.clone(), key.checks).checking();
+    let top = db.get::<Top>(&(key.root.clone(), build))?.0;
+    let decls = db.get::<Declared>(&key.root)?.0;
+    let mut ranges = Vec::new();
+    for r in &top.typed.resolved {
+        let Resolution::Fn { fn_, .. } = &r.to else {
+            continue;
+        };
+        if !decls.input_fns.contains(fn_) {
+            continue;
+        }
+        let mut bindings = decls.top_values.iter().filter(|v| v.item == r.at.item);
+        let (Some(v), None) = (bindings.next(), bindings.next()) else {
+            return Ok(None);
+        };
+        let Some(local) = top.typed.locals.iter().find(|l| l.binds == Some(v.id)) else {
+            return Ok(None);
+        };
+        let range = if let Ty::Range(lo, hi) = local.ty {
+            (lo, hi)
+        } else if local.ty == Ty::Int {
+            v.within
+        } else {
+            return Ok(None);
+        };
+        ranges.push(range);
+    }
+    Ok(Some(ranges))
+}
+
+/// Derive one case seed or one bounded input from the same stream as rand().
+pub fn draw(state: &mut u64) -> u64 {
+    cpl_ir::ops::rand_word(state)
 }

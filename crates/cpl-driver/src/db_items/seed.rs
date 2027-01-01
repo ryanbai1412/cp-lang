@@ -37,14 +37,8 @@ pub(crate) fn seeded<'a>(
             msg.clone(),
         );
     }
-    for (id, at) in &s.test_fns {
-        c.test_fn(*id, at.clone());
-    }
-    for (id, at) in &s.interactor_fns {
-        c.interactor_fn(*id, at.clone());
-    }
-    for (id, at) in &s.checker_fns {
-        c.checker_fn(*id, at.clone());
+    for (id, tool, at) in &s.tool_fns {
+        c.tool_fn(tool.decorator(), *id, at.clone());
     }
     for id in top {
         c.top(id.clone());

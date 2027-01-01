@@ -13,7 +13,7 @@ fn dir(name: &str) -> PathBuf {
 fn args(argv: &[&str]) -> Args {
     let argv: Vec<String> = argv.iter().map(|s| s.to_string()).collect();
     match Args::parse(&argv) {
-        Ok(Invocation::Report(a)) => a,
+        Ok(Invocation::Report(a)) => *a,
         other => panic!("{argv:?} parsed as {other:?}"),
     }
 }
@@ -77,7 +77,10 @@ fn help_lists_every_command_with_the_spec_keys_rcli_2() {
         .collect();
     assert_eq!(
         names,
-        ["check", "lint", "fix", "migrate", "run", "judge", "build", "fmt", "doc", "lsp"]
+        [
+            "check", "lint", "fix", "migrate", "run", "stress", "judge", "build", "fmt", "doc",
+            "lsp"
+        ]
     );
     for c in cs {
         assert_eq!(keys(c), ["help", "json", "name", "summary", "usage"]);
@@ -1108,4 +1111,36 @@ fn release_uses_the_profile_stack_and_checks_overflow_by_default() {
     );
     assert_eq!(run.exit(), Exit::ProgramFailed);
     assert!(text(run.json(), "stderr").contains("9223372036854775807 + 1"));
+}
+
+#[test]
+fn stress_saves_a_shrunk_failure_and_replays_it_first() {
+    let d = dir("stress");
+    let alt = "@alt(program)\nfn brute():\n    let n: 1..=8 = read()\n    print(n + 1)\n";
+    let src = file(
+        &d,
+        "main.cp",
+        format!("{alt}let n: 1..=8 = read()\nprint(2 * n)\n").as_bytes(),
+    );
+    let saved = d.join("main.tests/stress-4.in");
+    let r = cpl(&["stress", "--seed", "4", &src], "");
+    assert_eq!(r.exit(), Exit::Errors, "{r:?}");
+    // 1 is the only agreeing input, so the smallest failing one is 2.
+    assert_eq!(
+        r.writes(),
+        [(saved.display().to_string(), "2\n".to_string())]
+    );
+    std::fs::create_dir_all(saved.parent().unwrap()).unwrap();
+    std::fs::write(&saved, "1\n").unwrap();
+    let text = |r: &Report| String::from_utf8_lossy(r.text()).into_owned();
+    let r = cpl(&["stress", "--seed", "4", "--cases", "0", &src], "");
+    assert_eq!(
+        (r.exit(), text(&r)),
+        (Exit::Ok, "the saved case passes; 0 cases agree\n".into())
+    );
+    std::fs::write(&saved, "3\n").unwrap();
+    let r = cpl(&["stress", "--seed", "4", &src], "");
+    assert_eq!(r.exit(), Exit::Errors);
+    assert!(text(&r).starts_with("FAIL on the saved case"), "{r:?}");
+    assert!(r.writes().is_empty());
 }

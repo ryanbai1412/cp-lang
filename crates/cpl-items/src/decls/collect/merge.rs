@@ -373,11 +373,8 @@ impl Decls {
                 &ds.iter().map(|d| &get(d)[..]).collect::<Vec<_>>(),
             ))
         };
-        let pair_lists = |get: &dyn Fn(&Decls) -> &Vec<(FnId, SourceId)>| {
-            let mut v = union(&ds.iter().map(|d| &get(d)[..]).collect::<Vec<_>>());
-            v.sort_by_key(|(f, _)| fns.row_of(*f));
-            v
-        };
+        let mut tool_fns = union(&ds.iter().map(|d| &d.tool_fns[..]).collect::<Vec<_>>());
+        tool_fns.sort_by_key(|(id, _)| fns.row_of(*id));
         let maps = |get: &dyn Fn(&Decls) -> &HashMap<FnId, Vec<usize>>| {
             joined(&ds.iter().map(|d| get(d)).collect::<Vec<_>>())
         };
@@ -459,9 +456,7 @@ impl Decls {
         let input_fns = fn_lists(&|d| &d.input_fns);
         let index_fns = fn_lists(&|d| &d.index_fns);
         let mut d = Decls {
-            test_fns: pair_lists(&|d| &d.test_fns),
-            interactor_fns: pair_lists(&|d| &d.interactor_fns),
-            checker_fns: pair_lists(&|d| &d.checker_fns),
+            tool_fns,
             syntax: crate::decls::Syntax::merged(ds.iter().map(|d| &d.syntax)),
             fns,
             item_fns,

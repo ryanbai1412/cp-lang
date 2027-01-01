@@ -76,6 +76,13 @@ impl<'p> Engine<'p> {
         run.run();
         run.outcome()
     }
+    /// Run a generator with a reproducible, per-case random stream.
+    pub fn run_seeded(&self, input: RunInput, seed: u64) -> Outcome {
+        let mut run = self.session(input);
+        run.seed(seed);
+        run.run();
+        run.outcome()
+    }
     /// A run to its end, then its globals and kept text constants released: what it did, and
     /// how many storage objects are still held, which ownership makes 0.
     pub fn run_held(&self, input: RunInput) -> (Outcome, usize) {

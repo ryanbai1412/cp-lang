@@ -250,6 +250,7 @@ crates/cpl-driver/src/host.rs	fn checked
 crates/cpl-driver/src/host.rs	fn computed
 crates/cpl-driver/src/host.rs	fn db
 crates/cpl-driver/src/host.rs	fn db_with
+crates/cpl-driver/src/host.rs	fn draw
 crates/cpl-driver/src/host.rs	fn file_roots
 crates/cpl-driver/src/host.rs	fn interactor
 crates/cpl-driver/src/host.rs	fn internal
@@ -272,6 +273,7 @@ crates/cpl-driver/src/host.rs	fn std_docs
 crates/cpl-driver/src/host.rs	fn std_hash
 crates/cpl-driver/src/host.rs	fn std_texts
 crates/cpl-driver/src/host.rs	fn std_unchecked
+crates/cpl-driver/src/host.rs	fn stress_ranges
 crates/cpl-driver/src/host.rs	fn syntax
 crates/cpl-driver/src/host.rs	fn tree
 crates/cpl-driver/src/host.rs	fn typed_lints
@@ -660,7 +662,7 @@ crates/cpl-items/src/decls.rs	use overload::{
 crates/cpl-items/src/decls.rs	use probe::Probe
 crates/cpl-items/src/decls.rs	use rebuilt::{Answers, BadAnswers}
 crates/cpl-items/src/decls.rs	use shapes::Shape
-crates/cpl-items/src/decls.rs	use signature::{FnFacts, ItemRows, RowOwners, Signature, StructFacts, TraitFacts}
+crates/cpl-items/src/decls.rs	use signature::{FnFacts, ItemRows, RowOwners, Signature, StructFacts, Tool, TraitFacts}
 crates/cpl-items/src/decls.rs	use structs::owned_params
 crates/cpl-items/src/decls.rs	use structs::{defaults_of, sets_of}
 crates/cpl-items/src/decls.rs	use tyconv::{
@@ -764,6 +766,7 @@ crates/cpl-items/src/decls/read.rs	use super::collect::prepare_read
 crates/cpl-items/src/decls/rebuilt.rs	struct Answers
 crates/cpl-items/src/decls/rebuilt.rs	struct BadAnswers
 crates/cpl-items/src/decls/shapes.rs	struct Shape
+crates/cpl-items/src/decls/signature.rs	enum Tool
 crates/cpl-items/src/decls/signature.rs	struct FnFacts
 crates/cpl-items/src/decls/signature.rs	struct ItemRows
 crates/cpl-items/src/decls/signature.rs	struct RowOwners

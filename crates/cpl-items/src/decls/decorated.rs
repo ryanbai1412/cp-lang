@@ -115,3 +115,35 @@ fn named_args(
             (names, args)
         })
 }
+
+/// Only whole-program alternates are independent entry points. An inner
+/// alternate has the signature of the function it replaces.
+pub(super) fn tools(attrs: &[AttrForm], free: bool) -> Vec<Tool> {
+    if !free {
+        return Vec::new();
+    }
+    let roots = [
+        (Decorator::Test, Tool::Test),
+        (Decorator::Interactor, Tool::Interactor),
+        (Decorator::Check, Tool::Check),
+        (Decorator::Gen, Tool::Gen),
+        (Decorator::Alt, Tool::Alt),
+    ];
+    attrs
+        .iter()
+        .filter_map(|attr| {
+            if attr.attr == Decorator::Alt
+                && !attr
+                    .node
+                    .as_ref()
+                    .is_some_and(ast::Decorator::targets_program)
+            {
+                return None;
+            }
+            roots
+                .iter()
+                .find(|(mark, _)| *mark == attr.attr)
+                .map(|(_, tool)| *tool)
+        })
+        .collect()
+}

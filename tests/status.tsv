@@ -6267,8 +6267,8 @@ core-06/alt-and-check-fns-leave-the-program-unchanged.cp	run	cpp	pass
 core-06/alt-and-check-fns-leave-the-program-unchanged.cp	run	engine	pass	
 core-06/alt-and-check-fns-leave-the-program-unchanged.cp	run	interp	pass	
 core-06/alt-main-is-removed.cp	check	next	pass	E0503: `@alt(main)` was removed in CP Lang 0.3; write `@alt(program)` or `@alt(f)` = help: `@alt(program)` marks a whole slow program for `cpl stress`, `@alt(f)
-core-06/alt-program-agrees.cp	check	next	unbuilt	`cpl stress --seed 1 --cases 50`: Unbuilt facade query, row 6 of migration.md's stage 5 table
-core-06/alt-program-finds-difference.cp	check	next	unbuilt	`cpl stress --seed 1`: Unbuilt facade query, row 6 of migration.md's stage 5 table
+core-06/alt-program-agrees.cp	check	next	pass
+core-06/alt-program-finds-difference.cp	check	next	pass
 core-06/an-unknown-decorator-is-rejected.cp	check	next	pass	E0107: unknown decorator `@akaa` = help: did you mean `@aka`?
 core-06/block-local-generator-keeps-its-captures.cp	check	next	pass
 core-06/block-local-generator-keeps-its-captures.cp	run	canonical	pass
@@ -6434,16 +6434,16 @@ core-06/function-types.cp	run	canonical	pass
 core-06/function-types.cp	run	cpp	pass	
 core-06/function-types.cp	run	engine	pass	
 core-06/function-types.cp	run	interp	pass	
-core-06/gen-array-over-domain.cp	check	next	unbuilt	`cpl stress --seed 1 --cases 50`: Unbuilt facade query, row 6 of migration.md's stage 5 table
-core-06/gen-calls-the-types-own-gen.cp	check	next	unbuilt	`cpl stress --seed 1 --cases 50`: Unbuilt facade query, row 6 of migration.md's stage 5 table
+core-06/gen-array-over-domain.cp	check	next	pass
+core-06/gen-calls-the-types-own-gen.cp	check	next	pass
 core-06/gen-declared-domain-and-enum-draw-a-position.cp	check	next	pass	
 core-06/gen-declared-domain-and-enum-draw-a-position.cp	run	canonical	pass	
 core-06/gen-declared-domain-and-enum-draw-a-position.cp	run	cpp	pass	
 core-06/gen-declared-domain-and-enum-draw-a-position.cp	run	engine	pass	
 core-06/gen-declared-domain-and-enum-draw-a-position.cp	run	interp	pass	
-core-06/gen-domain-record-tuple.cp	check	next	unbuilt	`cpl stress --seed 1 --cases 50`: Unbuilt facade query, row 6 of migration.md's stage 5 table
-core-06/gen-graph-simple-connected.cp	check	next	unbuilt	`cpl stress --seed 1 --cases 50`: Unbuilt facade query, row 6 of migration.md's stage 5 table
-core-06/gen-int-in-range.cp	check	next	unbuilt	`cpl stress --seed 1 --cases 50`: Unbuilt facade query, row 6 of migration.md's stage 5 table
+core-06/gen-domain-record-tuple.cp	check	next	pass
+core-06/gen-graph-simple-connected.cp	check	next	pass
+core-06/gen-int-in-range.cp	check	next	pass
 core-06/gen-of-a-type-param-draws-what-it-binds.cp	check	next	pass	
 core-06/gen-of-a-type-param-draws-what-it-binds.cp	run	canonical	pass	
 core-06/gen-of-a-type-param-draws-what-it-binds.cp	run	cpp	pass	
@@ -6454,7 +6454,7 @@ core-06/gen-own-impl-beats-the-domain-one.cp	run	canonical	pass
 core-06/gen-own-impl-beats-the-domain-one.cp	run	cpp	pass	
 core-06/gen-own-impl-beats-the-domain-one.cp	run	engine	pass	
 core-06/gen-own-impl-beats-the-domain-one.cp	run	interp	pass	
-core-06/gen-perm.cp	check	next	unbuilt	`cpl stress --seed 1 --cases 50`: Unbuilt facade query, row 6 of migration.md's stage 5 table
+core-06/gen-perm.cp	check	next	pass
 core-06/gen-range-element-in-type-arg.cp	check	next	pass	
 core-06/gen-range-element-in-type-arg.cp	run	canonical	pass	
 core-06/gen-range-element-in-type-arg.cp	run	cpp	pass	
@@ -6467,10 +6467,10 @@ core-06/gen-range-value-draws-a-position.cp	run	engine	pass
 core-06/gen-range-value-draws-a-position.cp	run	interp	pass	
 core-06/gen-rooted-old-shape-fixes.cp	check	next	unbuilt	diagnostics offer no rewrite
 core-06/gen-rooted-old-shape-names-variant.cp	check	next	pass	E0201: no `star` in scope, and not in the stdlib (yet) = help: declare it first: `let star = todo`
-core-06/gen-rooted-shape.cp	check	next	unbuilt	`cpl stress --seed 1 --cases 50`: Unbuilt facade query, row 6 of migration.md's stage 5 table
-core-06/gen-rooted-star.cp	check	next	unbuilt	`cpl stress --seed 1 --cases 50`: Unbuilt facade query, row 6 of migration.md's stage 5 table
-core-06/gen-str-of-alphabet.cp	check	next	unbuilt	`cpl stress --seed 1 --cases 50`: Unbuilt facade query, row 6 of migration.md's stage 5 table
-core-06/gen-struct-own-impl.cp	check	next	unbuilt	`cpl stress --seed 1 --cases 50`: Unbuilt facade query, row 6 of migration.md's stage 5 table
+core-06/gen-rooted-shape.cp	check	next	wrong-output	wanted exit 0, got 1:
+core-06/gen-rooted-star.cp	check	next	wrong-output	wanted exit 0, got 1:
+core-06/gen-str-of-alphabet.cp	check	next	wrong-output	wanted exit 0, got 1:
+core-06/gen-struct-own-impl.cp	check	next	pass
 core-06/gen-takes-its-type-from-where-it-goes.cp	check	next	pass	
 core-06/gen-takes-its-type-from-where-it-goes.cp	run	canonical	pass	
 core-06/gen-takes-its-type-from-where-it-goes.cp	run	cpp	pass	
@@ -6481,7 +6481,7 @@ core-06/gen-tuple-and-array-draw-each-element.cp	run	canonical	pass
 core-06/gen-tuple-and-array-draw-each-element.cp	run	cpp	pass	
 core-06/gen-tuple-and-array-draw-each-element.cp	run	engine	pass	
 core-06/gen-tuple-and-array-draw-each-element.cp	run	interp	pass	
-core-06/gen-type-param-draws-what-it-was-written-as.cp	check	next	unbuilt	`cpl stress --seed 1 --cases 50`: Unbuilt facade query, row 6 of migration.md's stage 5 table
+core-06/gen-type-param-draws-what-it-was-written-as.cp	check	next	pass
 core-06/gen-with-no-type-to-take-is-an-error.cp	check	next	pass	E0501: `gen()` has no type to draw: nothing says which type it is = help: write the type, `gen<Int>()`, or where it goes, `let x: Int = gen()`
 core-06/generator-body-labels-else.cp	check	next	pass	
 core-06/generator-body-labels-else.cp	run	canonical	pass	
@@ -9888,10 +9888,10 @@ core-09/std-precondition-checks-are-asserts.cp	run	canonical	pass
 core-09/std-precondition-checks-are-asserts.cp	run	cpp	pass	
 core-09/std-precondition-checks-are-asserts.cp	run	engine	pass	
 core-09/std-precondition-checks-are-asserts.cp	run	interp	pass	
-core-09/stress-cache-cold-agrees.cp	check	next	unbuilt	`cpl stress --seed 1`: Unbuilt facade query, row 6 of migration.md's stage 5 table
-core-09/stress-cache-cold-disagrees.cp	check	next	unbuilt	`cpl stress --seed 1`: Unbuilt facade query, row 6 of migration.md's stage 5 table
-core-09/stress-finds-broken-law.cp	check	next	unbuilt	`cpl stress --seed 1`: Unbuilt facade query, row 6 of migration.md's stage 5 table
-core-09/stress-samples-lawful-op.cp	check	next	unbuilt	`cpl stress --seed 1`: Unbuilt facade query, row 6 of migration.md's stage 5 table
+core-09/stress-cache-cold-agrees.cp	check	next	unbuilt
+core-09/stress-cache-cold-disagrees.cp	check	next	unbuilt
+core-09/stress-finds-broken-law.cp	check	next	unbuilt
+core-09/stress-samples-lawful-op.cp	check	next	unbuilt
 core-09/trap-trace-source-names.cp	check	next	pass	
 core-09/trap-trace-source-names.cp	run	canonical	pass	
 core-09/trap-trace-source-names.cp	run	cpp	pass	
@@ -23887,10 +23887,10 @@ tools-lsp/hover-shows-type-and-proven-range.cp	check	next	pass
 tools-lsp/inlay-hints-show-unwritten-types.cp	check	next	pass
 tools-lsp/setup-neovim.cp	check	next	unbuilt	`cpl setup neovim --dir {dir}/nvim`: a subcommand with no row in migration.md's stage 5 table
 tools-lsp/vscode-submit-reads-the-judge.cp	check	next	unbuilt	`cpl submit --json`: Unbuilt facade query, row 3 of migration.md's stage 5 table
-tools-stress/stress-agreeing-alt-passes.cp	check	next	unbuilt	`cpl stress --seed 1 --cases 50`: Unbuilt facade query, row 6 of migration.md's stage 5 table
-tools-stress/stress-reports-a-saved-case-that-still-fails.cp	check	next	unbuilt	`cpl stress --seed 1 --cases 5`: Unbuilt facade query, row 6 of migration.md's stage 5 table
-tools-stress/stress-reports-and-saves-failure.cp	check	next	unbuilt	`cpl stress --seed 1`: Unbuilt facade query, row 6 of migration.md's stage 5 table
-tools-stress/stress-reruns-a-saved-case-first.cp	check	next	unbuilt	`cpl stress --seed 1 --cases 5`: Unbuilt facade query, row 6 of migration.md's stage 5 table
+tools-stress/stress-agreeing-alt-passes.cp	check	next	pass
+tools-stress/stress-reports-a-saved-case-that-still-fails.cp	check	next	pass
+tools-stress/stress-reports-and-saves-failure.cp	check	next	pass
+tools-stress/stress-reruns-a-saved-case-first.cp	check	next	pass
 tools-trace/debug-as-a-value-prints-with-its-line.cp	check	next	pass	
 tools-trace/debug-as-a-value-prints-with-its-line.cp	run	canonical	pass	
 tools-trace/debug-as-a-value-prints-with-its-line.cp	run	cpp	pass	

@@ -64,7 +64,7 @@ mod range_impl;
 pub mod read;
 mod restate;
 mod signature;
-pub use signature::{FnFacts, ItemRows, RowOwners, Signature, StructFacts, TraitFacts};
+pub use signature::{FnFacts, ItemRows, RowOwners, Signature, StructFacts, Tool, TraitFacts};
 mod rests;
 mod result;
 mod shapes;
@@ -808,13 +808,8 @@ pub struct Decls {
     /// Core's `@input` fns: a value they give is input, so a range slot it fills is the
     /// input's contract (R10.2.2).
     pub input_fns: Vec<FnId>,
-    /// The free `@test` fns, each a build `cpl test` runs, and where each one's name is (R06.4.17).
-    pub test_fns: Vec<(FnId, SourceId)>,
-    /// The free `@interactor` fns, each the judge's side of an interactive run, and where each
-    /// one's name is (R06.4.3).
-    pub interactor_fns: Vec<(FnId, SourceId)>,
-    /// Each free `@check` fn and its name's site (R06.4.3).
-    pub checker_fns: Vec<(FnId, SourceId)>,
+    /// Free functions that can be built as independent entry points.
+    pub tool_fns: Vec<(FnId, Tool)>,
     /// The `@index` fns, in declaration order.
     pub index_fns: Vec<FnId>,
     /// The searches the marks serve, each keyed by more than the mark (decisions.md 686).

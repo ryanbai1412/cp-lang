@@ -279,6 +279,16 @@ persist!(Signature {
     use_names,
     decorator_names,
 });
+use super::Tool;
+persist!(
+    enum Tool {
+        Test,
+        Interactor,
+        Check,
+        Gen,
+        Alt,
+    }
+);
 persist!(FnFacts {
     rejected_body,
     refused,
@@ -290,9 +300,7 @@ persist!(FnFacts {
     ops,
     pattern,
     input,
-    test,
-    interactor,
-    checker,
+    tools,
     index,
     fresh_slots,
     ret_hole,

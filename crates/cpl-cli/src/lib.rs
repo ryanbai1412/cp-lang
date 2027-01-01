@@ -13,6 +13,7 @@ mod invoke;
 pub mod lsp;
 mod report;
 mod run;
+mod stress;
 
 pub use args::{Args, Command, Invocation, Usage};
 pub use input::read;
@@ -35,6 +36,7 @@ pub fn report(args: &Args, snapshot: &Snapshot) -> Report {
         }
         Command::Build => build::report(args, snapshot),
         Command::Run => run::report(args, snapshot),
+        Command::Stress => stress::report(args, snapshot),
         Command::Judge => run::judge(args, snapshot),
         Command::Fmt => fmt::report(args, snapshot),
         Command::Doc => doc::report(args, snapshot),

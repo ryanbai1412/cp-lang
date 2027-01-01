@@ -53,6 +53,13 @@ pub(crate) const COMMANDS: &[Info] = &[
                not build yet.",
     },
     Info {
+        name: "stress",
+        usage: "cpl stress [--seed N] [--cases N] [--json] FILE",
+        summary: "compare a solution with its whole-program alternatives",
+        json: Some("--json"),
+        help: "Run the generator once per case and compare output with each @alt(program). Stops on the first difference. Defaults to 100 cases from seed 1.",
+    },
+    Info {
         name: "judge",
         usage: "cpl judge [--json] FILE INPUT OUTPUT",
         summary: "run a file's @check on candidate output",

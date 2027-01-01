@@ -35,6 +35,7 @@ pub fn ask(tool: Option<&str>) -> Result<Ask<'_>, String> {
         // Every form runs as `run`'s do, then the engine again within N steps (`held_to`).
         ["run", "--steps", n] if n.parse::<u64>().is_ok() => Ok(Ask::Run),
         ["check"] => Ok(Ask::Check),
+        ["stress", ..] => Ok(Ask::Cli(args)),
         ["judge", _, _] => Ok(Ask::Cli(args)),
         ["lint"] => Ok(Ask::Cli("lint")),
         ["lsp", "diagnostics" | "formatting" | "inlay" | "completion" | "definition" | "hover", ..] => {
@@ -366,7 +367,7 @@ pub fn beside_its_files(path: &Path, text: &str) -> Result<Option<PathBuf>, Stri
         && !header_values(text, "tool:").iter().any(|tool| {
             matches!(
                 tool.split_whitespace().next(),
-                Some("build" | "fix" | "migrate")
+                Some("build" | "fix" | "migrate" | "stress")
             )
         })
     {

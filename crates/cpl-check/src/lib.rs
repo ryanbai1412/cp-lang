@@ -897,28 +897,22 @@ impl<'a> Checker<'a> {
         };
     }
 
-    /// `@test` fn `id`, named at `at`: E0328 on it when it takes or returns something, and the
-    /// fn a test build of its name calls (R06.4.17).
-    pub fn test_fn(&mut self, id: FnId, at: SourceId) {
-        self.tool_fn(Decorator::Test, id, at);
-    }
-
-    /// `@interactor` fn `id`, named at `at`: E0328 on it when it takes more than the solution
-    /// or returns something, and the fn an interactor build of its name calls (R06.4.3).
-    pub fn interactor_fn(&mut self, id: FnId, at: SourceId) {
-        self.tool_fn(Decorator::Interactor, id, at);
-    }
-
-    /// A checker build calls this fn once per test (R06.4.3).
-    pub fn checker_fn(&mut self, id: FnId, at: SourceId) {
-        self.tool_fn(Decorator::Check, id, at);
-    }
-
-    fn tool_fn(&mut self, tool: Decorator, id: FnId, at: SourceId) {
+    /// Validate a tool signature and select it for a matching independent build.
+    pub fn tool_fn(&mut self, tool: Decorator, id: FnId, at: SourceId) {
         let cx = &mut self.cx;
         let items = cx.items;
         let f = items.f(id);
         let solution = cx.role_structs.role_struct(Role::Interactor);
+        // An ordinary build may call a generator for its return value. Only
+        // an independent stress build requires it to print the input.
+        if matches!(tool, Decorator::Gen | Decorator::Alt)
+            && !self
+                .root
+                .as_ref()
+                .is_some_and(|r| r.tool == tool && r.name == f.name && f.module == cx.program)
+        {
+            return;
+        }
         let wrong = entry::misshapen(tool, f, &at, solution, |t| cx.show(t));
         cx.sink.say_all(wrong);
         if let Some(r @ entry::Rooted { found: None, .. }) = &mut self.root {
@@ -1067,7 +1061,9 @@ impl<'a> Checker<'a> {
             // A test runs the file's declarations, a judge its `const` and `impl` lines, and
             // neither any other line (R06.4.17, R06.4.3).
             let runs = |r: &entry::Rooted| match r.tool {
-                Decorator::Interactor | Decorator::Check => s.judge_runs(),
+                Decorator::Interactor | Decorator::Check | Decorator::Gen | Decorator::Alt => {
+                    s.judge_runs()
+                }
                 _ => s.declares(),
             };
             if root.as_ref().is_some_and(|r| !runs(r)) {

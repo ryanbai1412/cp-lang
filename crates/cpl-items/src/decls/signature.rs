@@ -33,6 +33,29 @@ pub struct Signature {
     pub decorator_names: Vec<(ModId, DecoratorNames)>,
 }
 
+/// A free function that can be run independently (R06.4.3, R06.4.17).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tool {
+    Test,
+    Interactor,
+    Check,
+    Gen,
+    Alt,
+}
+
+impl Tool {
+    pub fn decorator(self) -> crate::attrs::Decorator {
+        use crate::attrs::Decorator;
+        match self {
+            Self::Test => Decorator::Test,
+            Self::Interactor => Decorator::Interactor,
+            Self::Check => Decorator::Check,
+            Self::Gen => Decorator::Gen,
+            Self::Alt => Decorator::Alt,
+        }
+    }
+}
+
 /// What a fn's own attributes and checks write of it beside its row, each `Decls` table's entry.
 #[derive(Clone, PartialEq, Default)]
 pub struct FnFacts {
@@ -46,9 +69,7 @@ pub struct FnFacts {
     pub ops: Vec<Sym>,
     pub pattern: bool,
     pub input: bool,
-    pub test: Option<SourceId>,
-    pub interactor: Option<SourceId>,
-    pub checker: Option<SourceId>,
+    pub tools: Vec<Tool>,
     pub index: bool,
     pub fresh_slots: Option<Vec<usize>>,
     pub ret_hole: bool,
@@ -244,7 +265,6 @@ fn names<T: Clone>(all: &[(ModId, ItemId, T)], at: &[usize]) -> Vec<(ModId, T)> 
 }
 
 fn fn_facts(d: &Decls, f: FnId) -> FnFacts {
-    let at = |v: &[(FnId, SourceId)]| v.iter().find(|(g, _)| *g == f).map(|(_, s)| s.clone());
     FnFacts {
         rejected_body: d.rejected_bodies.contains(&f),
         refused: d.refused_fns.contains(&f),
@@ -259,9 +279,11 @@ fn fn_facts(d: &Decls, f: FnId) -> FnFacts {
             .collect(),
         pattern: d.pattern_fns.contains(&f),
         input: d.input_fns.contains(&f),
-        test: at(&d.test_fns),
-        interactor: at(&d.interactor_fns),
-        checker: at(&d.checker_fns),
+        tools: d
+            .tool_fns
+            .iter()
+            .filter_map(|&(id, tool)| (id == f).then_some(tool))
+            .collect(),
         index: d.index_fns.contains(&f),
         fresh_slots: (d.fresh_slots.iter())
             .find(|(g, _)| *g == f)
@@ -300,25 +322,6 @@ impl Show for ItemRows {
 }
 
 impl Decls {
-    /// Index each tool entry by its declaration site, both on collection and cache reload.
-    pub(super) fn register_tools(
-        &mut self,
-        id: FnId,
-        test: Option<&SourceId>,
-        interactor: Option<&SourceId>,
-        checker: Option<&SourceId>,
-    ) {
-        for (site, entries) in [
-            (test, &mut self.test_fns),
-            (interactor, &mut self.interactor_fns),
-            (checker, &mut self.checker_fns),
-        ] {
-            if let Some(at) = site {
-                entries.push((id, at.clone()));
-            }
-        }
-    }
-
     /// Each item's type, `use` and decorator names in item order, whatever order collected them.
     pub(crate) fn sort_names(&mut self) {
         self.item_type_names.sort_by(|a, b| a.1.cmp(&b.1));

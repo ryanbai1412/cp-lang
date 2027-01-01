@@ -45,12 +45,8 @@ impl Decls {
         let pushed = self.fns.push(&item, out.decl);
         debug_assert_eq!(pushed, id, "a fn's row is the id building it took");
         let at = self.fns[id].span.clone();
-        self.register_tools(
-            id,
-            out.test.then_some(&at),
-            out.interactor.then_some(&at),
-            out.checker.then_some(&at),
-        );
+        self.tool_fns
+            .extend(out.tools.into_iter().map(|tool| (id, tool)));
         self.absorb_marks(id, at, out.marks, &mut out.errors);
         super::shapes::add_shapes(self, id);
         if !out.errors.is_empty() {
@@ -454,9 +450,7 @@ pub(super) struct FnOut {
     pub misdeclared: Vec<(SourceId, cpl_diag::Code, String)>,
     pub errors: Vec<Msg>,
     pub marks: FnMarks,
-    pub test: bool,
-    pub interactor: bool,
-    pub checker: bool,
+    pub tools: Vec<Tool>,
     pub top_ranges: Vec<super::TopRange>,
 }
 
@@ -751,9 +745,7 @@ pub(super) fn add_fn(
         misdeclared: built.misdeclared,
         errors,
         marks,
-        test: owner.is_none() && has(Decorator::Test),
-        interactor: owner.is_none() && has(Decorator::Interactor),
-        checker: owner.is_none() && has(Decorator::Check),
+        tools: decorated::tools(&f.attrs, owner.is_none()),
         top_ranges,
     };
     io.fns += 1;

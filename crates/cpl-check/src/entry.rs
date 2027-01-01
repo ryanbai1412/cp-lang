@@ -11,10 +11,10 @@ pub(super) fn no_tool_fn(tool: Decorator, name: &str) -> Msg {
         UNRESOLVED_NAME_NO_INTERACTOR_FN_NAMED, UNRESOLVED_NAME_NO_TEST_FN_NAMED,
     };
     let said = match tool {
-        Decorator::Check => {
+        Decorator::Check | Decorator::Gen | Decorator::Alt => {
             return Msg::verdict(
                 cpl_diag::codes::UNRESOLVED_NAME,
-                format!("no `@check` fn named `{name}`"),
+                format!("no `@{}` fn named `{name}`", tool.name()),
             )
         }
         Decorator::Interactor => UNRESOLVED_NAME_NO_INTERACTOR_FN_NAMED,
@@ -115,6 +115,8 @@ impl Rooted {
     pub fn of(entry: Entry) -> Option<Rooted> {
         match entry {
             Entry::Program => None,
+            Entry::Generator(name) => Some(Rooted::new(Decorator::Gen, name)),
+            Entry::Alt(name) => Some(Rooted::new(Decorator::Alt, name)),
             Entry::Checker(name) => Some(Rooted::new(Decorator::Check, name)),
             Entry::Test(name) => Some(Rooted::new(Decorator::Test, name)),
             Entry::Interactor(name) => Some(Rooted::new(Decorator::Interactor, name)),

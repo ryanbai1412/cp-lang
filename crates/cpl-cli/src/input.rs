@@ -45,6 +45,9 @@ pub fn read(args: &mut Args, stdin: &mut dyn Read) -> (Workspace, crate::cache::
             Err(why) => args.files.push((path.clone(), Err(why))),
         }
     }
+    if let (Command::Stress, Some(path)) = (args.command, args.paths.first()) {
+        args.saved = saved_cases(path);
+    }
     if matches!(args.command, Command::Run | Command::Judge) {
         let input = match &args.input {
             Some(p) => bytes(p, stdin).map_err(|why| (p.clone(), why)),
@@ -62,6 +65,7 @@ pub fn read(args: &mut Args, stdin: &mut dyn Read) -> (Workspace, crate::cache::
         | Command::Fix
         | Command::Migrate
         | Command::Build
+        | Command::Stress
         | Command::Judge
         | Command::Run => crate::cache::Cache::load(&ws),
         Command::Fmt | Command::Doc | Command::Help | Command::Version => {
@@ -70,6 +74,29 @@ pub fn read(args: &mut Args, stdin: &mut dyn Read) -> (Workspace, crate::cache::
     };
     ws.apply(changes);
     (ws, cache)
+}
+
+/// The `stress-<seed>.in` files saved beside `path`, ordered by seed.
+fn saved_cases(path: &str) -> Vec<(String, String)> {
+    let Ok(entries) = std::fs::read_dir(crate::stress::saved_dir(path)) else {
+        return Vec::new();
+    };
+    let mut saved: Vec<(u64, String, String)> = entries
+        .filter_map(Result::ok)
+        .filter_map(|e| {
+            let name = e.file_name().to_string_lossy().into_owned();
+            let seed = name
+                .strip_prefix("stress-")?
+                .strip_suffix(".in")?
+                .parse()
+                .ok()?;
+            let at = e.path().display().to_string();
+            let text = std::fs::read_to_string(&at).ok()?;
+            Some((seed, at, text))
+        })
+        .collect();
+    saved.sort();
+    saved.into_iter().map(|(_, at, text)| (at, text)).collect()
 }
 
 fn text(path: &str, stdin: &mut dyn Read) -> Result<String, String> {
