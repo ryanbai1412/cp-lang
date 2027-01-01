@@ -2784,7 +2784,11 @@ core-04/char-domain-word-read.cp	run	canonical	pass
 core-04/char-domain-word-read.cp	run	cpp	pass	
 core-04/char-domain-word-read.cp	run	engine	pass	
 core-04/char-domain-word-read.cp	run	interp	pass	
-core-04/char-from-idx.cp	check	next	wrong-reject	check: program:4:7: E0201: `Char` is a type, not a value
+core-04/char-from-idx.cp	check	next	pass	
+core-04/char-from-idx.cp	run	canonical	pass	
+core-04/char-from-idx.cp	run	cpp	pass	
+core-04/char-from-idx.cp	run	engine	pass	
+core-04/char-from-idx.cp	run	interp	pass	
 core-04/char-list-argument-is-not-str.cp	check	next	pass	E0302: expected `Str`, found `List<Char>`
 core-04/char-list-receiver-not-str.cp	check	next	pass	E0203: `List<Char>` has no member `join` = help: `join` is called on a `Str`: `"".join(['R', 'W'])`
 core-04/char-nth-outside-its-codes-traps.cp	check	next	pass	
@@ -3048,7 +3052,11 @@ core-04/ends-nth-keys-nth.cp	run	canonical	pass
 core-04/ends-nth-keys-nth.cp	run	cpp	pass	
 core-04/ends-nth-keys-nth.cp	run	engine	pass	
 core-04/ends-nth-keys-nth.cp	run	interp	pass	
-core-04/enum-has-ordinal-domain-members.cp	check	next	wrong-reject	check: program:5:7: E0203: `Range<Shape>` has no member `try_at`
+core-04/enum-has-ordinal-domain-members.cp	check	next	pass	
+core-04/enum-has-ordinal-domain-members.cp	run	canonical	pass	
+core-04/enum-has-ordinal-domain-members.cp	run	cpp	pass	
+core-04/enum-has-ordinal-domain-members.cp	run	engine	pass	
+core-04/enum-has-ordinal-domain-members.cp	run	interp	pass	
 core-04/enum-is-seq-of-variants.cp	check	next	pass	
 core-04/enum-is-seq-of-variants.cp	run	canonical	pass	
 core-04/enum-is-seq-of-variants.cp	run	cpp	pass	
@@ -3256,7 +3264,11 @@ core-04/int-range-ends-are-int-cuts.cp	run	canonical	pass
 core-04/int-range-ends-are-int-cuts.cp	run	cpp	pass	
 core-04/int-range-ends-are-int-cuts.cp	run	engine	pass	
 core-04/int-range-ends-are-int-cuts.cp	run	interp	pass	
-core-04/int-range-generic-nth-is-the-int.cp	check	next	wrong-reject	check: program:7:12: E0207: `k` is private to module `std.domains`
+core-04/int-range-generic-nth-is-the-int.cp	check	next	pass	
+core-04/int-range-generic-nth-is-the-int.cp	run	canonical	pass	
+core-04/int-range-generic-nth-is-the-int.cp	run	cpp	pass	
+core-04/int-range-generic-nth-is-the-int.cp	run	engine	pass	
+core-04/int-range-generic-nth-is-the-int.cp	run	interp	pass	
 core-04/int-to-mod.cp	check	next	pass	
 core-04/int-to-mod.cp	run	canonical	pass	
 core-04/int-to-mod.cp	run	cpp	pass	
@@ -3746,7 +3758,11 @@ core-04/range-factor-product-domain.cp	run	canonical	pass
 core-04/range-factor-product-domain.cp	run	cpp	pass	
 core-04/range-factor-product-domain.cp	run	engine	pass	
 core-04/range-factor-product-domain.cp	run	interp	pass	
-core-04/range-generic-endpoints.cp	check	next	wrong-reject	check: program:5:43: E0207: `k` is private to module `std.domains`
+core-04/range-generic-endpoints.cp	check	next	pass	
+core-04/range-generic-endpoints.cp	run	canonical	pass	
+core-04/range-generic-endpoints.cp	run	cpp	pass	
+core-04/range-generic-endpoints.cp	run	engine	pass	
+core-04/range-generic-endpoints.cp	run	interp	pass	
 core-04/range-generic-first-last.cp	check	next	pass	
 core-04/range-generic-first-last.cp	run	canonical	pass	
 core-04/range-generic-first-last.cp	run	cpp	pass	
@@ -4066,7 +4082,11 @@ core-04/tuple-with-subset-is-a-domain.cp	run	canonical	pass
 core-04/tuple-with-subset-is-a-domain.cp	run	cpp	pass	
 core-04/tuple-with-subset-is-a-domain.cp	run	engine	pass	
 core-04/tuple-with-subset-is-a-domain.cp	run	interp	pass	
-core-04/type-param-enum-has-domain-members.cp	check	next	wrong-reject	check: program:6:27: E0606: `A.try_at` needs a bound on `A` that gives `try_at`, and `A` has none (R08.2.2)
+core-04/type-param-enum-has-domain-members.cp	check	next	pass	
+core-04/type-param-enum-has-domain-members.cp	run	canonical	pass	
+core-04/type-param-enum-has-domain-members.cp	run	cpp	pass	
+core-04/type-param-enum-has-domain-members.cp	run	engine	pass	
+core-04/type-param-enum-has-domain-members.cp	run	interp	pass	
 core-04/unnamed-value-sizes-its-own-domain.cp	check	next	wrong-reject	check: program:6:1: E0606: `impl Indexed` needs an `impl IndexGet` for the same type (R08.1.1)
 core-04/value-domain-has-domain-members.cp	check	next	pass	
 core-04/value-domain-has-domain-members.cp	run	canonical	pass	

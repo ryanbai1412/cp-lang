@@ -514,6 +514,7 @@ core-04/char-domain-named-in-a-fn-body.cp	35	2	35
 core-04/char-domain-position-to-char.cp	44	4	44
 core-04/char-domain-word-read-outside-traps.cp	55	2	55
 core-04/char-domain-word-read.cp	63	3	63
+core-04/char-from-idx.cp	54	4	54
 core-04/char-nth-outside-its-codes-traps.cp	52	2	52
 core-04/char-range-is-a-range-of-positions.cp	45	2	45
 core-04/collect-keeps-keys.cp	52	2	52
@@ -564,6 +565,7 @@ core-04/e2-table-keyed-like-input.cp	73	2	73
 core-04/empty-array-literal-fits-empty-domain.cp	43	3	43
 core-04/empty-list-fills-every-cell.cp	44	3	44
 core-04/ends-nth-keys-nth.cp	60	2	60
+core-04/enum-has-ordinal-domain-members.cp	52	5	52
 core-04/enum-is-seq-of-variants.cp	90	10	90
 core-04/enum-ord-is-ordinal.cp	46	2	46
 core-04/enum-position-int-is-its-ordinal.cp	41	2	41
@@ -603,6 +605,7 @@ core-04/inline-range-array-keys-start-at-its-first-key.cp	60	3	60
 core-04/int-array-slice-keeps-keys.cp	92	6	92
 core-04/int-range-cut-is-value.cp	50	2	50
 core-04/int-range-ends-are-int-cuts.cp	91	2	91
+core-04/int-range-generic-nth-is-the-int.cp	36	2	36
 core-04/int-to-mod.cp	42	2	42
 core-04/int-widens-to-i128.cp	32	2	32
 core-04/into-int-generic-bound.cp	36	2	36
@@ -695,6 +698,7 @@ core-04/range-dim-binds-generic-domain.cp	55	3	55
 core-04/range-end-decides-its-type.cp	59	3	59
 core-04/range-ends-kind.cp	47	2	47
 core-04/range-factor-product-domain.cp	69	4	69
+core-04/range-generic-endpoints.cp	43	2	43
 core-04/range-generic-first-last.cp	44	4	44
 core-04/range-halve.cp	51	3	51
 core-04/range-key-is-element.cp	54	3	54
@@ -755,6 +759,7 @@ core-04/trap-in-a-small-fn-names-its-frame.cp	49	1	49
 core-04/tuple-holding-record-fits-named-product.cp	33	2	33
 core-04/tuple-of-domains-indexes-pair-table.cp	45	2	45
 core-04/tuple-with-subset-is-a-domain.cp	89	3	89
+core-04/type-param-enum-has-domain-members.cp	77	7	77
 core-04/value-domain-has-domain-members.cp	42	3	42
 core-04/with-domain.cp	47	2	47
 core-04/wrap-negative-is-euclidean.cp	36	3	36
