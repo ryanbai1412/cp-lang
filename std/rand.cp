@@ -105,15 +105,16 @@ pub struct Rng(var s: U64):
         z = (z ^ (z >> 30)) * U64(-4658895280553007687)
         z = (z ^ (z >> 27)) * U64(-7723592293110705685)
         z ^ (z >> 31)
-    /// A uniformly random integer in `lo..=hi`, both ends inclusive, from one `next()`.
+    /// A random integer in `lo..=hi`, both ends inclusive, from one `next()`.
     ///
-    /// With `n = hi - lo + 1`, the result is `lo + ((U128(next()) * n) >> 64)`: Lemire's
-    /// multiply-high map, which uses exactly one draw (bias at most `n / 2^64`).
+    /// For a width of `n = hi - lo + 1`, the result is `lo + next() % n`. When the width
+    /// does not divide 2⁶⁴, the first `2⁶⁴ % n` values each have one extra preimage.
     ///
     /// cost: \(O(1)\)
     /// empty: `var r = Rng(1); r.int(3, 2) == 3` (traps R0401)
     /// traps: when `lo > hi`
     /// example: `var r = Rng(1); let x = r.int(1, 6); 1 <= x and x <= 6`
+    /// example: `var r = Rng(1); r.int(1, 30) == 6`
     /// example: `var r = Rng(5); r.int(4, 4) == 4`
     pub fn int(mut self, lo: Int, hi: Int) -> Int:
         assert lo <= hi, "`int` needs `lo <= hi`"
@@ -137,7 +138,7 @@ pub struct Rng(var s: U64):
     /// example: `var r = Rng(3); r.chance(1.0) == true`
     /// example: `var r = Rng(3); r.chance(0.0) == false`
     pub fn chance(mut self, p: F64) -> Bool = self.float() < p
-    /// A uniformly random element of `xs`: `xs` at position `int(0..xs.len)`.
+    /// A random element of `xs` at position `int(0, xs.len - 1)`.
     ///
     /// The position is zero-based, so any key type works. An empty `xs` returns `None` without
     /// drawing.
@@ -151,9 +152,9 @@ pub struct Rng(var s: U64):
     pub fn pick<S: Positional<T>, T: Clone>(mut self, xs: S) -> ?T:
         if xs.len == 0: return None
         Some(xs.nth(self.int(0, xs.len - 1)).clone())
-    /// Shuffle `a` in place, uniformly (Fisher-Yates).
+    /// Shuffle `a` in place using Fisher-Yates.
     ///
-    /// For `i` from `a.len - 1` down to `1`, swap positions `i` and `int(0..=i)`. Positions are
+    /// For `i` from `a.len - 1` down to `1`, swap positions `i` and `int(0, i)`. Positions are
     /// zero-based, so this works on any `IndexedMut`: a `List`, a `[D]T` over any domain, a `Str`.
     /// Keys stay where they are; only the values move.
     ///
@@ -164,23 +165,23 @@ pub struct Rng(var s: U64):
     /// example: `var r = Rng(2); var a = [9]; r.shuffle(mut a); a == [9]`
     pub fn shuffle<S: IndexedMut>(mut self, mut a: S):
         for i in (1..a.len).rev: a.swap_idx(i, self.int(0, i))
-    /// A uniformly random permutation of the domain `D`, as a `[D]D`.
+    /// A random permutation of the domain `D`, as a `[D]D`.
     ///
     /// It is the identity `[D]D` shuffled with `shuffle`, so a seed fixes the result. Every element
     /// of `D` appears exactly once among the values.
     ///
     /// cost: \(O(n)\)
-    /// order: keyed by `D`; the value at each key is uniformly random, each element of `D` once
+    /// order: keyed by `D`; each element of `D` appears once
     /// traps: never
     /// example: `domain V = 0..4; var r = Rng(4); let p = r.perm<V>(); p.distinct().len == 4`
     pub fn perm<D>(mut self) -> [D]D:
         var p: [D]D = [D] d => d
         self.shuffle(mut p)
         p
-    /// `k` elements of `from` at distinct positions, chosen uniformly, in random order.
+    /// `k` elements of `from` at distinct positions in random order.
     ///
     /// It runs a partial Fisher-Yates over a copy of the positions: for `i` in `0..k`, swap
-    /// positions `i` and `int(i..n)`, then return the values at the first `k` positions. Equal
+    /// positions `i` and `int(i, n - 1)`, then return the values at the first `k` positions. Equal
     /// values at different positions can both be chosen.
     ///
     /// cost: \(O(\lvert \mathit{from} \rvert)\)
