@@ -94,7 +94,7 @@ corpus/problems/btoi17p2/port.cp	check	next	pass
 corpus/problems/btoi17p3/port.cp	check	next	pass		
 corpus/problems/btoi17p4/port.cp	check	next	pass		
 corpus/problems/btoi17p5/port.cp	check	next	pass		
-corpus/problems/btoi17p6/dream.cp	check	next	reject	E0501: `(count: Int, near: Int)` meeting `Seq` by its fields	2 E0203 E0501
+corpus/problems/btoi17p6/dream.cp	check	next	pass		
 corpus/problems/btoi17p6/port.cp	check	next	pass		
 corpus/problems/btoi18p1/port.cp	check	next	pass		
 corpus/problems/btoi18p2/port.cp	check	next	pass		
@@ -574,8 +574,8 @@ corpus/problems/cf2180a/dream.cp	check	next	pass
 corpus/problems/cf2180a/port.cp	check	next	pass		
 corpus/problems/cf2180b/dream.cp	check	next	pass		
 corpus/problems/cf2180b/port.cp	check	next	pass		
-corpus/problems/cf2180c/dream.cp	check	next	reject	E0501: an assignment into a range of cells	2 E0501
-corpus/problems/cf2180c/port.cp	check	next	reject	E0501: an assignment into a range of cells	2 E0501
+corpus/problems/cf2180c/dream.cp	check	next	pass		
+corpus/problems/cf2180c/port.cp	check	next	pass		
 corpus/problems/cf2180d/dream.cp	check	next	pass		
 corpus/problems/cf2180d/port.cp	check	next	pass		
 corpus/problems/cf2180e/dream.cp	check	next	pass		
@@ -660,8 +660,8 @@ corpus/problems/cf2207h3/dream.cp	check	next	reject	E0203: `List<Gate>` has no m
 corpus/problems/cf2207h3/port.cp	check	next	reject	E0606: `Int` does not implement `IndexedMut`	13 E0302 E0606
 corpus/problems/cf2211a/dream.cp	check	next	pass		
 corpus/problems/cf2211a/port.cp	check	next	pass		
-corpus/problems/cf2211b/dream.cp	check	next	reject	E0501: an assignment into a range of cells	1 E0501
-corpus/problems/cf2211b/port.cp	check	next	reject	E0501: an assignment into a range of cells	1 E0501
+corpus/problems/cf2211b/dream.cp	check	next	pass		
+corpus/problems/cf2211b/port.cp	check	next	pass		
 corpus/problems/cf2211c1/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`	1 E0503
 corpus/problems/cf2211c1/port.cp	check	next	pass		
 corpus/problems/cf2211c2/dream.cp	check	next	pass		
@@ -1296,8 +1296,8 @@ corpus/problems/wtf26b/dream.cp	check	next	pass
 corpus/problems/wtf26b/port.cp	check	next	pass		
 corpus/problems/wtf26c/dream.cp	check	next	pass		
 corpus/problems/wtf26c/port.cp	check	next	pass
-corpus/problems/wtf26d/dream.cp	check	next	reject	E0501: an assignment into a range of cells	1 E0501
-corpus/problems/wtf26d/port.cp	check	next	reject	E0501: an assignment into a range of cells	1 E0501
+corpus/problems/wtf26d/dream.cp	check	next	pass		
+corpus/problems/wtf26d/port.cp	check	next	pass		
 corpus/problems/yac1p1/port.cp	check	next	pass		
 corpus/problems/yac1p2/port.cp	check	next	pass		
 corpus/problems/yac1p3/dream.cp	check	next	pass		

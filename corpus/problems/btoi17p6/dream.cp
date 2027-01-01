@@ -12,7 +12,7 @@ fn join(a: Pick, b: Pick) -> Pick:
     if a.near + b.near >= d: (a.count + b.count, min(a.near, b.near))
     else: (a.count + b.count - 1, max(a.near, b.near))
 
-let best = t.up(
+let best: [V]Pick = t.up(
     Monoid<Pick>(id: (count: 0, near: 2 * d), op: join),
     lift: (p, _, _) => (count: p.count, near: p.near + 1),
     finish: (kids, _) => join(kids, (count: 1, near: 0)),

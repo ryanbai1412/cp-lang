@@ -22,5 +22,5 @@ let vx = if x_in > y_in: -1 else: 1
 let cnt: Z = if x == y: 1 else: divisors(y - x).len
 print(cnt)
 var out: [0..x + y]Int = -vx
-out[0..x] = vx
+out[0..x].fill(vx)
 print(out)
