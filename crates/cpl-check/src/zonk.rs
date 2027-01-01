@@ -26,72 +26,71 @@ impl<'a> Infer<'a> {
         out
     }
     pub(super) fn zonk_in(&self, t: &Ty, z: &mut Zonking) -> Ty {
-        if let (true, Ty::Param(i)) = (z.out, self.shallow(t)) {
-            return self.walked_out(Ty::Param(i));
-        }
-        match self.shallow(t) {
-            Ty::Var(v) => Ty::Var(v),
+        match self.shallow_ref(t) {
+            Ty::Param(i) if z.out => self.walked_out(Ty::Param(*i)),
             // A constant that does not evaluate is said where it is written (`const_errors`).
-            Ty::Const(c) => match (super::unify::const_int(self.values, &c), c) {
+            Ty::Const(c) => match (super::unify::const_int(self.values, c), c) {
                 (Some(k), _) => Ty::Const(cpl_ty::ty::ConstArg::Int(k)),
-                (None, cpl_ty::ty::ConstArg::At(at)) => Ty::Error(Cause::Unobserved(at)),
+                (None, cpl_ty::ty::ConstArg::At(at)) => Ty::Error(Cause::Unobserved(at.clone())),
                 (None, cpl_ty::ty::ConstArg::Int(_)) => unreachable!("an integer is its value"),
             },
             Ty::RangeEnds { lo, hi, inclusive } => {
                 use cpl_ty::ty::End;
-                let mut end = |e: End| match e {
-                    End::Of(t) => match self.zonk_in(&t, z) {
+                let mut end = |e: &End| match e {
+                    End::Of(t) => match self.zonk_in(t, z) {
                         Ty::Const(cpl_ty::ty::ConstArg::Int(k)) => End::Lit(k),
                         t => End::Of(Box::new(t)),
                     },
-                    e => e,
+                    e => e.clone(),
                 };
-                Ty::range_ends(end(lo), end(hi), inclusive)
+                Ty::range_ends(end(lo), end(hi), *inclusive)
             }
             // Open stays open: only `close` settles a variable (check.md 4.2).
-            Ty::Raw(e) => Ty::Raw(Box::new(self.zonk_in(&e, z))),
-            Ty::RangeTo(e, m, lo, k) => Ty::RangeTo(Box::new(self.zonk_in(&e, z)), m, lo, k),
-            Ty::Mut(e) => Ty::Mut(Box::new(self.zonk_in(&e, z))),
-            Ty::Lends(e) => Ty::Lends(Box::new(self.zonk_in(&e, z))),
+            Ty::Raw(e) => Ty::Raw(Box::new(self.zonk_in(e, z))),
+            Ty::RangeTo(e, m, lo, k) => Ty::RangeTo(Box::new(self.zonk_in(e, z)), *m, *lo, *k),
+            Ty::Mut(e) => Ty::Mut(Box::new(self.zonk_in(e, z))),
+            Ty::Lends(e) => Ty::Lends(Box::new(self.zonk_in(e, z))),
             Ty::Struct(d, ts, ss) => Ty::Struct(
-                d,
+                *d,
                 ts.iter().map(|t| self.zonk_in(t, z)).collect(),
                 ss.iter().map(|s| self.zonk_set_in(s, z)).collect(),
             ),
             Ty::Fn(ps, r, s) => Ty::Fn(
                 ps.iter().map(|t| self.zonk_in(t, z)).collect(),
-                Box::new(self.zonk_in(&r, z)),
-                self.zonk_set_in(&s, z),
+                Box::new(self.zonk_in(r, z)),
+                self.zonk_set_in(s, z),
             ),
-            Ty::Clo(c) => Ty::Clo(Box::new(self.zonk_clo_in(&c, z))),
+            Ty::Clo(c) => Ty::Clo(Box::new(self.zonk_clo_in(c, z))),
             Ty::Dom(c) => {
                 let doms = &self.b.close.as_body.doms;
                 Ty::Dom(
                     (doms.iter())
-                        .find_map(|(r, j)| (*r == c).then(|| j.clone()))
-                        .unwrap_or(c),
+                        .find_map(|(r, j)| (r == c).then(|| j.clone()))
+                        .unwrap_or_else(|| c.clone()),
                 )
             }
-            other => other,
+            other => other.clone(),
         }
     }
     /// `t` with its solved variables followed, its unknown ones and its sets left as they are.
     pub(super) fn followed(&self, t: &Ty) -> Ty {
-        match self.shallow(t) {
-            Ty::Raw(e) => Ty::Raw(Box::new(self.followed(&e))),
-            Ty::RangeTo(e, m, lo, k) => Ty::RangeTo(Box::new(self.followed(&e)), m, lo, k),
-            Ty::Mut(e) => Ty::Mut(Box::new(self.followed(&e))),
-            Ty::Lends(e) => Ty::Lends(Box::new(self.followed(&e))),
-            Ty::Ref(e) => Ty::Ref(Box::new(self.followed(&e))),
-            Ty::Struct(d, ts, ss) => {
-                Ty::Struct(d, ts.iter().map(|t| self.followed(t)).collect(), ss)
-            }
+        match self.shallow_ref(t) {
+            Ty::Raw(e) => Ty::Raw(Box::new(self.followed(e))),
+            Ty::RangeTo(e, m, lo, k) => Ty::RangeTo(Box::new(self.followed(e)), *m, *lo, *k),
+            Ty::Mut(e) => Ty::Mut(Box::new(self.followed(e))),
+            Ty::Lends(e) => Ty::Lends(Box::new(self.followed(e))),
+            Ty::Ref(e) => Ty::Ref(Box::new(self.followed(e))),
+            Ty::Struct(d, ts, ss) => Ty::Struct(
+                *d,
+                ts.iter().map(|t| self.followed(t)).collect(),
+                ss.clone(),
+            ),
             Ty::Fn(ps, r, s) => Ty::Fn(
                 ps.iter().map(|t| self.followed(t)).collect(),
-                Box::new(self.followed(&r)),
-                s,
+                Box::new(self.followed(r)),
+                s.clone(),
             ),
-            other => other,
+            other => other.clone(),
         }
     }
     pub(super) fn zonk_fnref_in(&self, f: &FnRef, z: &mut Zonking) -> FnRef {

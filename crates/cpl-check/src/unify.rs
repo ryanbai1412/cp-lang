@@ -68,24 +68,24 @@ impl<'a> Infer<'a> {
     }
     /// `t` with every variable and type parameter read through: an instance's key.
     pub(super) fn concrete(&self, t: &Ty) -> Ty {
-        match self.shallow(t) {
-            Ty::Raw(e) => Ty::Raw(Box::new(self.concrete(&e))),
-            Ty::Ref(e) => Ty::Ref(Box::new(self.concrete(&e))),
-            Ty::Lent(e) => Ty::Lent(Box::new(self.concrete(&e))),
-            Ty::Mut(e) => Ty::Mut(Box::new(self.concrete(&e))),
-            Ty::Lends(e) => Ty::Lends(Box::new(self.concrete(&e))),
+        match self.shallow_ref(t) {
+            Ty::Raw(e) => Ty::Raw(Box::new(self.concrete(e))),
+            Ty::Ref(e) => Ty::Ref(Box::new(self.concrete(e))),
+            Ty::Lent(e) => Ty::Lent(Box::new(self.concrete(e))),
+            Ty::Mut(e) => Ty::Mut(Box::new(self.concrete(e))),
+            Ty::Lends(e) => Ty::Lends(Box::new(self.concrete(e))),
             Ty::Struct(d, ts, ss) => Ty::Struct(
-                d,
+                *d,
                 ts.iter().map(|t| self.concrete(t)).collect(),
                 ss.iter().map(|s| self.zonk_set(s)).collect(),
             ),
             Ty::Fn(ps, r, x) => Ty::Fn(
                 ps.iter().map(|t| self.concrete(t)).collect(),
-                Box::new(self.concrete(&r)),
-                self.zonk_set(&x),
+                Box::new(self.concrete(r)),
+                self.zonk_set(x),
             ),
-            t @ Ty::Var(_) => t,
-            t => self.zonk(&t),
+            Ty::Var(v) => Ty::Var(*v),
+            t => self.zonk(t),
         }
     }
     pub(super) fn shallow_set(&self, s: &SetTy) -> SetTy {
@@ -161,8 +161,8 @@ impl<'a> Infer<'a> {
         self.unify(a, b);
     }
     pub(super) fn unify_now(&mut self, a: &Ty, b: &Ty) -> bool {
-        let (a, b) = (self.shallow(a), self.shallow(b));
-        match (&a, &b) {
+        let (a, b) = (self.b.solver.operand(a), self.b.solver.operand(b));
+        match (&*a, &*b) {
             (Ty::Var(x), Ty::Var(y)) if x == y => true,
             // The error node fits anything. A variable compared with it stays open for what
             // fixes it, remembering the failure for `close` (check.md 4.2); one inside a type
@@ -173,8 +173,8 @@ impl<'a> Infer<'a> {
                 }
                 true
             }
-            (Ty::Var(x), _) => self.bind_var(*x, b),
-            (_, Ty::Var(y)) => self.bind_var(*y, a),
+            (Ty::Var(x), _) => self.bind_var(*x, b.into_owned()),
+            (_, Ty::Var(y)) => self.bind_var(*y, a.into_owned()),
             (Ty::Dom(x), Ty::Dom(y))
                 if self
                     .sticky

@@ -2,6 +2,7 @@
 //! keeps its log for the parent. Only the outermost commit can forget it.
 use super::nest::{TyVar, Vars};
 use super::*;
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 #[derive(Default)]
@@ -135,6 +136,16 @@ impl Solver {
             t = next;
         }
         t
+    }
+
+    /// A head that survives writes during unification. Only a variable can
+    /// lead into the solver's storage. Borrow all other subtrees directly.
+    pub(super) fn operand<'t>(&self, t: &'t Ty) -> Cow<'t, Ty> {
+        if matches!(t, Ty::Var(_)) {
+            Cow::Owned(self.shallow_ref(t).clone())
+        } else {
+            Cow::Borrowed(t)
+        }
     }
 
     pub(super) fn shallow_set(&self, s: &SetTy) -> SetTy {
@@ -276,6 +287,13 @@ mod tests {
     use super::*;
 
     #[test]
+    fn unification_borrows_nested_operands_even_with_open_variables() {
+        let solver = Solver::default();
+        let ty = Ty::Raw(Box::new(Ty::Var(0)));
+        assert!(matches!(solver.operand(&ty), Cow::Borrowed(_)));
+    }
+
+    #[test]
     fn rollback_restores_types_sets_and_the_presence_of_callback_slots() {
         let mut solver = Solver::default();
         let at = ItemId::file(cpl_diag::FileId::new("test.cp"), "test".into()).at(Span::default());
@@ -305,10 +323,12 @@ mod tests {
         let inner = solver.begin();
         assert!(!solver.bind(1, Ty::Raw(Box::new(Ty::Var(0)))));
         assert!(solver.bind(1, Ty::Int));
+        let operand = solver.operand(&Ty::Var(0));
         solver.global_add((0, 0), [member.clone()]);
         solver.note_decision(0, "ignored");
         solver.note_decision(1, "inner");
         solver.rollback(inner);
+        assert_eq!(*operand, Ty::Int);
         assert_eq!(solver.decision(0), Some("outer"));
         assert_eq!(solver.decision(1), None);
         assert_eq!(solver.shallow_ref(&Ty::Var(0)), &Ty::Var(1));
