@@ -4364,7 +4364,11 @@ core-05/call-mut-element-and-read-proven-apart.cp	run	cpp	pass
 core-05/call-mut-element-and-read-proven-apart.cp	run	engine	pass	
 core-05/call-mut-element-and-read-proven-apart.cp	run	interp	pass	
 core-05/call-through-a-lends-mut-call-copies-no-node.cp	check	next	pass
-core-05/call-through-a-lends-mut-call.cp	check	next	unbuilt	check: program:24:1: slice: `at` yields or lends, and is used other than in a `for` or as the target of an assignment
+core-05/call-through-a-lends-mut-call.cp	check	next	pass
+core-05/call-through-a-lends-mut-call.cp	run	canonical	pass
+core-05/call-through-a-lends-mut-call.cp	run	cpp	pass
+core-05/call-through-a-lends-mut-call.cp	run	engine	pass
+core-05/call-through-a-lends-mut-call.cp	run	interp	pass
 core-05/call-through-a-user-lends-mut-index.cp	check	next	unbuilt	check: program:17:1: E0305: `Pool` is not indexed: it has no `Indexed` impl
 core-05/captured-let-moved-out.cp	check	next	pass	E0607: `xs` is moved here while `f`, which uses it, is still used
 core-05/captured-not-moved.cp	check	next	pass	E0607: `xs` is moved here while `f`, which uses it, is still used
@@ -4888,6 +4892,13 @@ core-05/lend-statement-returns-a-place.cp	run	canonical	pass
 core-05/lend-statement-returns-a-place.cp	run	cpp	pass	
 core-05/lend-statement-returns-a-place.cp	run	engine	pass	
 core-05/lend-statement-returns-a-place.cp	run	interp	pass	
+core-05/lender-fixed-tuple-field.cp	check	next	pass	E0405: field `Tuple2._0` is fixed (not `var`) and cannot be assigned
+core-05/lender-live-borrow.cp	check	next	pass	E0602: `a` is written here, but `n` borrows it and is used after; use `n` first or write a `.clone()`
+core-05/lender-projected-argument.cp	check	next	pass
+core-05/lender-projected-argument.cp	run	canonical	pass
+core-05/lender-projected-argument.cp	run	cpp	pass
+core-05/lender-projected-argument.cp	run	engine	pass
+core-05/lender-projected-argument.cp	run	interp	pass
 core-05/lends-fn-returns-view.cp	check	next	pass	
 core-05/lends-fn-returns-view.cp	run	canonical	pass	
 core-05/lends-fn-returns-view.cp	run	cpp	pass	
@@ -5003,7 +5014,11 @@ core-05/let-heap-element-lends-no-copy.cp	run	canonical	pass
 core-05/let-heap-element-lends-no-copy.cp	run	cpp	pass	
 core-05/let-heap-element-lends-no-copy.cp	run	engine	pass	
 core-05/let-heap-element-lends-no-copy.cp	run	interp	pass	
-core-05/let-of-a-lend-keeps-its-value-when-the-source-changes.cp	check	next	unbuilt	check: program:15:1: slice: `at` yields or lends, and is used other than in a `for` or as the target of an assignment
+core-05/let-of-a-lend-keeps-its-value-when-the-source-changes.cp	check	next	pass
+core-05/let-of-a-lend-keeps-its-value-when-the-source-changes.cp	run	canonical	pass
+core-05/let-of-a-lend-keeps-its-value-when-the-source-changes.cp	run	cpp	pass
+core-05/let-of-a-lend-keeps-its-value-when-the-source-changes.cp	run	engine	pass
+core-05/let-of-a-lend-keeps-its-value-when-the-source-changes.cp	run	interp	pass
 core-05/let-of-a-lends-mut-place-cannot-write-it.cp	check	next	pass	E0403: `n` reads the place a `lends mut` call lends, so it cannot be lent `mut`; bind it with `let n = mut ...` to write the place
 core-05/let-of-a-lends-mut-place-freezes-its-source.cp	check	next	pass	E0602: `c` is written here, but `n` borrows it and is used after; use `n` first or write a `.clone()` = help: to give `n` what `c` holds and leave `c` empty, ma
 core-05/let-of-a-lends-mut-place-in-a-fn-reads-it.cp	check	next	pass	
@@ -5695,7 +5710,11 @@ core-05/write-only-cells.cp	run	cpp	pass
 core-05/write-only-cells.cp	run	engine	pass	
 core-05/write-only-cells.cp	run	interp	pass	
 core-05/write-through-a-lends-mut-call-copies-no-node.cp	check	next	pass
-core-05/write-through-a-lends-mut-call.cp	check	next	unbuilt	check: program:12:1: slice: `at` yields or lends, and is used other than in a `for` or as the target of an assignment
+core-05/write-through-a-lends-mut-call.cp	check	next	pass
+core-05/write-through-a-lends-mut-call.cp	run	canonical	pass
+core-05/write-through-a-lends-mut-call.cp	run	cpp	pass
+core-05/write-through-a-lends-mut-call.cp	run	engine	pass
+core-05/write-through-a-lends-mut-call.cp	run	interp	pass
 core-05/write-through-a-lent-var-rejects.cp	check	next	pass	E0403: `ys` holds a lent value and owns nothing, so it can't be written through; bind a `.clone()` to own a copy
 core-05/write-through-a-user-lends-mut-index.cp	check	next	unbuilt	check: program:14:1: slice: `at` yields or lends, and is used other than in a `for` or as the target of an assignment
 core-05/written-local-fn-type-promises-an-owned-result.cp	check	next	pass	E0603: this lambda would return a value that borrows top-level state, but the fn type written for it promises an owned result; return a `.clone()`, or write the

@@ -1145,6 +1145,7 @@ std/map.cp: Set.set(mut self, var x: T, on: Bool)
 std/map.cp: Set.sorted(self) -> lends List<T>
 std/marks.cp: Arena.alloc(mut self, var x: T) -> Id<T>
 std/marks.cp: Arena.at(mut self, id: Id<T>) -> lends mut T
+std/marks.cp: Arena.at(self, id: Id<T>) -> lends T
 std/marks.cp: Arena.clear(mut self)
 std/marks.cp: Arena.free(mut self, id: Id<T>)
 std/marks.cp: Arena.get(self, id: Id<T>) -> lends T

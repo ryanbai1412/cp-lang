@@ -488,6 +488,8 @@ struct Mode {
     rhs_extent: Option<Span>,
     /// `let x = c.at(i)`'s right side, by span: a storage place its lender lends is held, not read.
     held_read: Option<Span>,
+    /// The call at the root of a projected write takes the mutable place form.
+    projected_write: Option<Span>,
     /// Set while checking `a[i]` of `a[i][j]`: the whole index's span and `j`'s (R01.8.5).
     indexed_again: Option<(Span, Span)>,
     /// Where a bare name is being set by `x = v`, while its target is checked.

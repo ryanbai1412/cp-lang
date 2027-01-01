@@ -474,6 +474,13 @@ pub struct Arena<T>:
     pub fn get(self, id: Id<T>) -> lends T:
         _xs[id.raw]
 
+    /// The node behind `id`, read in place.
+    ///
+    /// cost: \(O(1)\)
+    /// traps: when `id` is not below `len` (stale handles as in `get`)
+    /// example: `var a = Arena<Int>(); let i = a.alloc(5); a.at(i) == 5`
+    pub fn at(self, id: Id<T>) -> lends T = self.get(id)
+
     /// The node behind `id`, lent in place: `arena.at(id).v = 9`, `arena[id].v += 1` and
     /// `arena[id].kids[0] = 7` write into the slot with no copy of the node (R05.6.3).
     ///

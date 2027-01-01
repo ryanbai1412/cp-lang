@@ -101,7 +101,7 @@ impl<'a> Infer<'a> {
         span: Span,
         mutates: bool,
     ) -> TExpr {
-        let m = self.form_of(m);
+        let m = self.form_of(m, span);
         let fd = self.items.f(m);
         let f = self.fnref(m, ts, ss, span);
         self.oblige(&f, span);
@@ -833,6 +833,19 @@ impl<'a> Infer<'a> {
         block(pre, call)
     }
 
+    pub(super) fn receiver_method(&mut self, ty: &Ty, name: Called<'_>) -> Option<FnId> {
+        let rt = self.recv_ty(ty);
+        match self.member_named(&rt, name.sym) {
+            Some(decls::Member::Method(m, ..)) => Some(m),
+            Some(_) => None,
+            // `adj[u].sort()`: as is a free fn's whose `mut self` the element fits (R08.1.4).
+            None => match self.extension(&rt, name) {
+                Some(decls::Named::Fn(f)) => Some(f),
+                _ => None,
+            },
+        }
+    }
+
     pub(super) fn member(
         &mut self,
         base: &next::Expr,
@@ -1007,20 +1020,10 @@ impl<'a> Infer<'a> {
         });
         self.b.mode.allow_region = walk;
         self.habit_call(base, name, call, &recv, span);
-        // `a[i].pop()`: a `mut self` method of an element is lent its cell, as `mut a[i]` is
-        // (R05.3.3).
-        let rt = self.recv_ty(&recv.ty);
-        let taker = match self.member_named(&rt, name.sym) {
-            Some(decls::Member::Method(m, ..)) => Some(m),
-            Some(_) => None,
-            // `adj[u].sort()`: as is a free fn's whose `mut self` the element fits (R08.1.4).
-            None => match self.extension(&rt, name) {
-                Some(decls::Named::Fn(f)) => Some(f),
-                _ => None,
-            },
-        };
+        let taker = self.receiver_method(&recv.ty, name);
         let (mut pre, at) = (Vec::new(), self.at(base));
-        let Some(lent) = self.lent_recv(base, &recv, taker, trial, &mut pre) else {
+        let Some(lent) = self.lent_recv(base, &recv, taker, trial, &mut pre, call.map(|_| name))
+        else {
             return self.member_on(recv, name, call, span, want, written_targs);
         };
         let (root, keys) = match lent {

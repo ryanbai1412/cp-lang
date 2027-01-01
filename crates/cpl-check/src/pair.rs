@@ -18,12 +18,12 @@ enum Lend {
 impl Infer<'_> {
     /// The form of `m`'s place pair this call takes: the `mut` form where the call is written,
     /// the read form elsewhere (R05.6.5).
-    pub(super) fn form_of(&self, m: FnId) -> FnId {
+    pub(super) fn form_of(&self, m: FnId, span: Span) -> FnId {
         let Some(other) = self.facts.place_pair(m) else {
             return m;
         };
         let writes = matches!(self.items.f(m).region, Some((true, _)));
-        if writes == self.b.mode.allow_region {
+        if writes == (self.b.mode.allow_region || self.b.mode.projected_write == Some(span)) {
             m
         } else {
             other
@@ -36,7 +36,7 @@ impl Infer<'_> {
         recv: Option<TArg>,
         span: Span,
     ) -> (FnRef, Option<TArg>) {
-        let m = self.form_of(f.decl);
+        let m = self.form_of(f.decl, span);
         if m == f.decl {
             return (f, recv);
         }
@@ -71,6 +71,11 @@ impl Infer<'_> {
                 (root, keys)
             });
         }
+        if projected_call(x).is_some() {
+            return Ok(self
+                .projected_lender(x)
+                .unwrap_or_else(|| (self.place(x), Vec::new())));
+        }
         Ok((self.lender_root(x)?, Vec::new()))
     }
     /// Where `base.m()` lends its receiver to a `mut self` method `taker`: through the cells
@@ -85,7 +90,17 @@ impl Infer<'_> {
         taker: Option<FnId>,
         trial: Trial,
         pre: &mut Vec<TStmt>,
+        method: Option<super::resolved::Called<'_>>,
     ) -> Option<Result<(TExpr, Vec<Level>), Cause>> {
+        if let Some(name) = method {
+            if self.writes_projection(base, recv, taker, name) {
+                self.discard(trial);
+                return Some(
+                    self.projected_lender(base)
+                        .ok_or_else(|| self.unsaid(self.at(base))),
+                );
+            }
+        }
         let Some(lend) = self.lending(base, recv, taker, &trial) else {
             self.commit(trial);
             return None;
@@ -129,6 +144,64 @@ impl Infer<'_> {
             matches!(&recv.kind, TK::Call { f, .. } if self.facts.place_pair(f.decl).is_some());
         (paired && matches!(base, next::Expr::Call(_))).then_some(Lend::Paired(base))
     }
+    /// A place pair already gave the receiver its read type. Only a
+    /// mutable-only lender needs a second lookup to see the method.
+    fn writes_projection(
+        &mut self,
+        base: &next::Expr,
+        recv: &TExpr,
+        taker: Option<FnId>,
+        name: super::resolved::Called<'_>,
+    ) -> bool {
+        let Some((call, n)) = projected_call(base) else {
+            return false;
+        };
+        if !self.is_error(&recv.ty) {
+            let root = projection_root(recv);
+            return root.span == self.at(&call)
+                && matches!(&root.kind, TK::Call { f, .. } if self.facts.place_pair(f.decl).is_some())
+                && super::cell::lent_fields(recv, n).is_some()
+                && taker.is_some_and(|m| self.items.f(m).self_mode == SelfMode::Mut);
+        }
+        self.probe(|cx| {
+            let Some((_, levels)) = cx.projected_lender(base) else {
+                return false;
+            };
+            levels
+                .last()
+                .and_then(|level| level.fields.last())
+                .and_then(|(_, ty, _)| cx.receiver_method(ty, name))
+                .is_some_and(|m| cx.items.f(m).self_mode == SelfMode::Mut)
+        })
+    }
+
+    /// Resolve the field path with the call held in place. Only a lender
+    /// opens a region. Ordinary calls keep their normal value semantics.
+    pub(super) fn projected_lender(&mut self, place: &next::Expr) -> Option<(TExpr, Vec<Level>)> {
+        let (base, n) = projected_call(place)?;
+        let mode = Mode {
+            held_read: Some(self.at(&base)),
+            projected_write: Some(self.at(&base)),
+            ..self.b.mode
+        };
+        let (path, trial) = self.trial(|cx| cx.with_mode(mode, |cx| cx.expr_as_typed(place, None)));
+        let root = projection_root(&path);
+        if self.is_lender(root) && root.span == self.at(&base) {
+            if let Some(fields) = super::cell::lent_fields(&path, n) {
+                self.commit(trial);
+                return Some((
+                    root.clone(),
+                    vec![Level {
+                        fields,
+                        keys: Vec::new(),
+                    }],
+                ));
+            }
+        }
+        self.discard(trial);
+        None
+    }
+
     /// Whether `e` calls a lender, so it names the place the lender lends (R05.6.5).
     pub(super) fn is_lender(&self, e: &TExpr) -> bool {
         matches!(&e.kind, TK::Call { f, .. } if matches!(self.items.f(f.decl).region, Some((true, _))))
@@ -168,7 +241,7 @@ impl Infer<'_> {
         // A place that holds storage is read as a lend held through the binding's last use
         // (`place_of`): only a scalar is read into a temporary, so nothing is copied.
         if !scalar(&elem) && self.b.mode.held_read == Some(span) {
-            return super::expr::block(pre, call);
+            return super::expr::block(pre, TExpr { ty: elem, ..call });
         }
         if !scalar(&elem) {
             let TK::Call { f, .. } = &call.kind else {
@@ -246,6 +319,17 @@ impl Infer<'_> {
     }
 }
 
+fn projected_call(place: &next::Expr) -> Option<(next::Expr, usize)> {
+    super::cell::projection(place).filter(|(e, _)| matches!(e, next::Expr::Call(_)))
+}
+
+fn projection_root(mut path: &TExpr) -> &TExpr {
+    while let TK::Field(b, _) | TK::Unwrapped(b) = &path.kind {
+        path = b;
+    }
+    path
+}
+
 /// An argument that names a place reached through a lend, an index, a field of one or a lender
 /// call: that place, whether it is marked `mut`, and how many `!`s take its payload (decision 776).
 pub(super) fn lent_index(a: &super::call::CallArg) -> Option<(next::Expr, bool, usize)> {
@@ -261,6 +345,7 @@ pub(super) fn lent_index(a: &super::call::CallArg) -> Option<(next::Expr, bool, 
         unwraps += 1;
     }
     let place = matches!(inner, next::Expr::Index(_) | next::Expr::Call(_))
+        || projected_call(&inner).is_some()
         || super::cell::cell_path(&inner).is_some_and(|(ix, _)| ix.indices().next().is_some());
     place.then_some((inner, marked, unwraps))
 }

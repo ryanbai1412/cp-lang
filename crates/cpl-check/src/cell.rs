@@ -597,7 +597,9 @@ impl Infer<'_> {
                         self.hoist_indices(&inner, out)?
                     }
                     None if matches!(b, next::Expr::Call(_)) => (self.lender_root(b)?, Vec::new()),
-                    None => (self.place(b), Vec::new()),
+                    None => self
+                        .projected_lender(b)
+                        .unwrap_or_else(|| (self.place(b), Vec::new())),
                 }
             }
         };
@@ -696,6 +698,14 @@ pub(super) enum Step {
 
 /// `s[k].f!.g`: the indexing a path starts from, and how many steps the path takes.
 pub(super) fn cell_path(e: &next::Expr) -> Option<(next::IndexExpr, usize)> {
+    match projection(e)? {
+        (next::Expr::Index(ix), n) => Some((ix, n)),
+        _ => None,
+    }
+}
+
+/// The root of a nonempty path of field and payload projections.
+pub(super) fn projection(e: &next::Expr) -> Option<(next::Expr, usize)> {
     let (mut at, mut n) = (unparen(e.clone()), 0);
     loop {
         at = if let next::Expr::Field(f) = &at {
@@ -707,10 +717,7 @@ pub(super) fn cell_path(e: &next::Expr) -> Option<(next::IndexExpr, usize)> {
         };
         n += 1;
     }
-    match at {
-        next::Expr::Index(ix) if n > 0 => Some((ix, n)),
-        _ => None,
-    }
+    (n > 0).then_some((at, n))
 }
 
 /// The `n` steps `probe` (a checked `s[k].f!.g`) takes, innermost first, when the cell they

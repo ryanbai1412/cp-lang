@@ -45,7 +45,7 @@ impl<'a> Infer<'a> {
                     let probe = self.probe(|cx| cx.expr_as_typed(target, None));
                     Some((ix, super::cell::lent_fields(&probe, n)?))
                 });
-                if let Some((ix, fields)) = lent {
+                let path = if let Some((ix, fields)) = lent {
                     let Ok((root, mut keys)) = self.hoist_indices(&ix, out) else {
                         return;
                     };
@@ -53,6 +53,11 @@ impl<'a> Infer<'a> {
                         fields,
                         keys: Vec::new(),
                     });
+                    Some((root, keys))
+                } else {
+                    self.projected_lender(target)
+                };
+                if let Some((root, keys)) = path {
                     let target = target.clone();
                     let inner = move |cx: &mut Self, cell: TExpr, out: &mut Vec<TStmt>| {
                         let place = cx.assign_place(&target, Some(cell));
