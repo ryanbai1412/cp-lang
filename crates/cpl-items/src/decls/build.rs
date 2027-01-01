@@ -230,6 +230,23 @@ impl Decls {
     }
 }
 
+/// Only parameter types introduce implicit single-capital parameters
+/// (R02.10.4). A visible type or domain keeps its meaning.
+fn fn_generics(
+    f: &FnForm,
+    outer: &[Sym],
+    syms: &mut Added,
+    named: impl Fn(Sym) -> bool,
+) -> Vec<Sym> {
+    let mut generics = [outer, &f.generics[..]].concat();
+    for param in &f.params {
+        if let Some(ty) = param.ty.as_ref().and_then(TyForm::written) {
+            super::tyconv::unnamed(ty, &named, syms, &mut generics);
+        }
+    }
+    generics
+}
+
 /// A fn's row bounds and their hidden parameters (R08.4.1).
 pub(super) struct FnHeads {
     pub rest_traits: Vec<RestTrait>,
@@ -465,7 +482,8 @@ pub(super) fn add_fn(
     let desugared = trait_typed(f, outer, &named, &mut io.syms);
     let f = desugared.as_ref().unwrap_or(f);
     let fname = io.syms.text(f.name).to_string();
-    let mut generics = [outer, &f.generics[..]].concat();
+    let known = |n| names.get(&n).is_some() || doms.contains_key(&n);
+    let mut generics = fn_generics(f, outer, &mut io.syms, known);
     let declared = generics.len();
     let FnHeads {
         rest_traits,

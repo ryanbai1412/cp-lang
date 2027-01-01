@@ -1457,7 +1457,16 @@ core-02/heap-clone-explicit.cp	run	cpp	pass
 core-02/heap-clone-explicit.cp	run	engine	pass	
 core-02/heap-clone-explicit.cp	run	interp	pass	
 core-02/heap-moves-str.cp	check	next	pass	E0608: `a` is used here after it was moved = help: write `a.clone()` where it moved to keep both
-core-02/implicit-type-param.cp	check	next	wrong-reject	decls: program:3:17: E0204: unknown type `T`
+core-02/implicit-type-param-with-domain.cp	check	next	pass
+core-02/implicit-type-param-with-domain.cp	run	canonical	pass
+core-02/implicit-type-param-with-domain.cp	run	cpp	pass
+core-02/implicit-type-param-with-domain.cp	run	engine	pass
+core-02/implicit-type-param-with-domain.cp	run	interp	pass
+core-02/implicit-type-param.cp	check	next	pass
+core-02/implicit-type-param.cp	run	canonical	pass
+core-02/implicit-type-param.cp	run	cpp	pass
+core-02/implicit-type-param.cp	run	engine	pass
+core-02/implicit-type-param.cp	run	interp	pass
 core-02/inference-annotated-optional.cp	check	next	pass	
 core-02/inference-annotated-optional.cp	run	canonical	pass	
 core-02/inference-annotated-optional.cp	run	cpp	pass	
@@ -1805,6 +1814,7 @@ core-02/return-moves-last-use-locals.cp	run	canonical	pass
 core-02/return-moves-last-use-locals.cp	run	cpp	pass	
 core-02/return-moves-last-use-locals.cp	run	engine	pass	
 core-02/return-moves-last-use-locals.cp	run	interp	pass	
+core-02/return-only-capital-is-unknown.cp	check	next	pass	E0204: unknown type `T`
 core-02/row-bound.cp	check	next	pass	
 core-02/row-bound.cp	run	canonical	pass	
 core-02/row-bound.cp	run	cpp	pass	

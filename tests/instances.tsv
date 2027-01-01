@@ -259,11 +259,13 @@ core-02/fresh-type-same-itself.cp	44	2	44
 core-02/function-values.cp	35	2	35
 core-02/generated-ctor-clone-keeps.cp	39	2	39
 core-02/generic-bound-to-a-range-element-has-its-ends.cp	42	3	42
-core-02/generic-enum-payload-binds-its-type-argument.cp	29	1	29
-core-02/generic-variant-compares-with-typed-side.cp	35	2	35
+core-02/generic-enum-payload-binds-its-type-argument.cp	25	1	25
+core-02/generic-variant-compares-with-typed-side.cp	34	2	34
 core-02/get-defaults.cp	32	2	32
 core-02/header-var-field-can-be-assigned.cp	32	2	32
 core-02/heap-clone-explicit.cp	31	2	31
+core-02/implicit-type-param-with-domain.cp	40	2	40
+core-02/implicit-type-param.cp	31	2	31
 core-02/inference-annotated-optional.cp	29	1	29
 core-02/int-of-bool.cp	47	3	47
 core-02/large-local-array.cp	35	1	35
@@ -336,7 +338,7 @@ core-02/some-literal-takes-wanted-number.cp	44	3	44
 core-02/source-order-visible.cp	39	4	39
 core-02/spec-block-enums.cp	33	2	33
 core-02/spec-block-structs.cp	30	3	30
-core-02/static-fn-binds-struct-type-params.cp	48	4	48
+core-02/static-fn-binds-struct-type-params.cp	44	4	44
 core-02/static-fn-is-a-fn-value.cp	49	3	49
 core-02/str-from-slice-copies.cp	41	2	41
 core-02/str-index-assign.cp	25	1	25
