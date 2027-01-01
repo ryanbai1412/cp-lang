@@ -6515,7 +6515,12 @@ core-06/value-if-joins-different-closures.cp	run	canonical	pass
 core-06/value-if-joins-different-closures.cp	run	cpp	pass	
 core-06/value-if-joins-different-closures.cp	run	engine	pass	
 core-06/value-if-joins-different-closures.cp	run	interp	pass	
-core-06/var-lambda-no-recursion.cp	check	next	wrong-error	wanted E0406 on line 3, got: check: program:3:47: E0201: no `f` in scope
+core-06/var-lambda-no-recursion.cp	check	next	pass	E0406: `var f` cannot refer to itself recursively; bind it with `let`
+core-06/var-lambda-shadowed-name.cp	check	next	pass
+core-06/var-lambda-shadowed-name.cp	run	canonical	pass
+core-06/var-lambda-shadowed-name.cp	run	cpp	pass
+core-06/var-lambda-shadowed-name.cp	run	engine	pass
+core-06/var-lambda-shadowed-name.cp	run	interp	pass
 core-06/variadic-lent-pack-return.cp	check	next	pass	E0603: `pack` would return `xs`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
 core-06/variadic-named-args-make-record.cp	check	next	pass	
 core-06/variadic-named-args-make-record.cp	run	canonical	pass	

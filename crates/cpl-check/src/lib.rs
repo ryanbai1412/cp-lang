@@ -633,6 +633,8 @@ struct Nest {
     /// The name a `let` binds the lambda being checked to; and the lambdas whose bodies see
     /// their own name, with the scope their parameters live in.
     recur: Option<String>,
+    /// Mutable lambda bindings being initialized, for E0406 after normal lookup fails.
+    mutable_lambdas: Vec<String>,
     /// Whether the lambda about to be made is a `move` one (R05.10.15).
     moving: bool,
     /// In a `move` closure: the first variable it binds; those before it are what it owns.

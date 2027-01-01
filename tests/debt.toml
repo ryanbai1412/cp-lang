@@ -93,7 +93,7 @@ step = "p2.7"
 renewals = 0
 
 [[debt]]
-item = "registry: E0205, E0209, E0406, E0504, E0703, E0706, W0101"
+item = "registry: E0205, E0209, E0504, E0703, E0706, W0101"
 reason = "the registry's trigger or fix is right per spec/diagnostics.md but the compiler gives another code, a second one, an internal E9999 or none (crates/cpl-cases-bin/tests/catalogue.rs lists each); the checker and parser work owes them"
 opened = "2026-12-03"
 step = "p2.2"

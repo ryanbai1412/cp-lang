@@ -975,13 +975,18 @@ impl<'a> Infer<'a> {
             }
             cell = Some(ts[1].clone());
         }
-        if let (false, Some(n), next::Expr::Lambda(_)) = (mutable, name, init) {
-            self.b.nest.recur = Some(n.to_string());
+        let depth = self.b.nest.mutable_lambdas.len();
+        if let (Some(n), next::Expr::Lambda(_)) = (name, init) {
+            match mutable {
+                true => self.b.nest.mutable_lambdas.push(n.to_string()),
+                false => self.b.nest.recur = Some(n.to_string()),
+            }
         }
         let cell = (cell.as_ref().zip(want)).map(|(c, w)| Want::new(c, w.why));
         let typed = self.typed_at(self.at(init));
         let v = typed.unwrap_or_else(|| self.expr_for(init, cell.or(want)));
         self.mark_owned(&v, declared);
+        self.b.nest.mutable_lambdas.truncate(depth);
         self.b.nest.recur = None;
         // `var a: [V]Int = 0` fills every slot: it is `Array.filled(0)`.
         let fill = match (want, self.array_id()) {

@@ -242,6 +242,10 @@ impl Infer<'_> {
         said
     }
     fn unscoped(&mut self, n: &str, span: Span) -> Cause {
+        if self.b.nest.mutable_lambdas.iter().any(|name| name == n) {
+            let msg = &cpl_diag::msgs::check::VAR_LAMBDA_RECURSION_VAR_CANNOT_REFER_TO;
+            return self.fail(span, Msg::verdict(msg.code(), msg.say(&[&n])));
+        }
         let mut msg = Msg::verdict(
             cpl_diag::codes::UNRESOLVED_NAME,
             cpl_diag::msgs::check::NO_NAME_IN_SCOPE.say(&[&n]),
