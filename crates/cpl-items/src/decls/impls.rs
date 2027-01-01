@@ -883,6 +883,12 @@ impl<'a> Impls<'a> {
                 let (Some((k, b)), true) = (top.pop(), top.is_empty()) else {
                     continue;
                 };
+                // A range wildcard cannot fix an associated result without its input.
+                // Let the bound choose once its arguments are known (R08.4.5).
+                let candidate = &self.imp(k).trait_;
+                if self.items.t(r.tr).range_inputs(candidate).next().is_some() {
+                    continue;
+                }
                 let sub = Subst { tys: &b, sets: &[] };
                 for (p, a) in r.args.iter().zip(&self.imp(k).trait_.args) {
                     fit(self.consts, p, &sub.ty(a), &mut binds);

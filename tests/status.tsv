@@ -8617,6 +8617,11 @@ core-08/range-impl-head.cp	run	canonical	pass
 core-08/range-impl-head.cp	run	cpp	pass
 core-08/range-impl-head.cp	run	engine	pass
 core-08/range-impl-head.cp	run	interp	pass
+core-08/range-impl-through-blanket-bound.cp	check	next	pass
+core-08/range-impl-through-blanket-bound.cp	run	canonical	pass
+core-08/range-impl-through-blanket-bound.cp	run	cpp	pass
+core-08/range-impl-through-blanket-bound.cp	run	engine	pass
+core-08/range-impl-through-blanket-bound.cp	run	interp	pass
 core-08/range-impl-waits-for-inline-array.cp	check	next	pass
 core-08/range-impl-waits-for-inline-array.cp	run	canonical	pass
 core-08/range-impl-waits-for-inline-array.cp	run	cpp	pass

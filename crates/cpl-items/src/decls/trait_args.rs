@@ -13,6 +13,13 @@ impl TraitDecl {
     pub fn inputs<'a, T>(&self, args: &'a [T]) -> &'a [T] {
         &args[..args.len().min(self.input_count())]
     }
+    /// Inputs requiring a concrete range before this impl can determine its outputs.
+    pub fn range_inputs<'a>(&self, r: &'a TraitRef) -> impl Iterator<Item = usize> + 'a {
+        self.inputs(&r.args)
+            .iter()
+            .enumerate()
+            .filter_map(|(i, ty)| matches!(ty, Ty::AnyRange(_)).then_some(i))
+    }
 }
 
 impl Impls<'_> {
