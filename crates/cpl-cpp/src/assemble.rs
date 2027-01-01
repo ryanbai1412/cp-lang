@@ -102,11 +102,7 @@ fn sections(
     values::glue(&mut e, &mut types);
     let mut out = Vec::new();
     let mut s = C::default();
-    for (i, t) in p.globals.iter().enumerate() {
-        stmt!(s, "static {} {}{{}};", &e.names[t], Name::Global(i));
-    }
     e.tail = regions::tail_lenders(funcs, stack, &e.calls.recursive);
-    out.push(("globals".to_string(), std::mem::take(&mut s)));
     // A definition doubles as its declaration. Only calls back up a cycle need a prototype.
     for &i in &e.calls.forward {
         stmt!(s, "{};", e.sig(i, &funcs[i], !stack.checked(i)));
@@ -116,6 +112,10 @@ fn sections(
         let f = &funcs[i];
         out.push((format!("fn {}", f.name), e.func(i, f, stack)));
     }
+    // Localization and unreachable functions can leave unused slots in
+    // Program::globals. Only the printed bodies can reference a global.
+    let globals = values::global_decls(&e, out.iter().map(|(_, body)| body));
+    out.insert(0, ("globals".to_string(), globals));
     // Both entry points use the same counted stack. On Windows the judge sets the main
     // thread's stack at link time. On POSIX we request Limits::host_stack on a new thread
     // and install the overflow handler there, before entering the program.

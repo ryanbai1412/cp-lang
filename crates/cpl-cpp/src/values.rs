@@ -362,30 +362,67 @@ impl<'a> Emit<'a> {
 /// gets none either.
 pub(crate) fn local_decls(e: &Emit, f: &Func<CTy>, used: &BTreeSet<usize>) -> C {
     let units = named_units(f);
-    let mut s = C::default();
-    // First use order is stable even when the compiler interns types in a different order.
-    let mut index = BTreeMap::new();
-    let mut groups = Vec::new();
-    for (l, t) in f.locals.iter().enumerate() {
+    let locals = f.locals.iter().enumerate().filter_map(|(l, t)| {
         let bits = *t != CTy::Unit || units.contains(&l);
-        if bits && used.contains(&l) && !f.params.iter().any(|(p, _)| *p == l) {
-            // The star in a C++ pointer declaration belongs to the individual name.
-            let ty = e.p.rep(t);
-            if matches!(ty, CTy::Ref(_)) {
-                stmt!(s, "{} {}{{}};", &e.names[t], Name::Local(l));
-            } else {
-                let group = *index.entry(ty).or_insert_with(|| {
-                    groups.push((ty, Vec::new()));
-                    groups.len() - 1
-                });
-                groups[group].1.push(c!("{}{{}}", Name::Local(l)));
-            }
+        (bits && used.contains(&l) && !f.params.iter().any(|(p, _)| *p == l))
+            .then(|| (Name::Local(l), &e.names[t]))
+    });
+    declarations(locals, "")
+}
+
+pub(crate) fn global_decls<'a>(e: &Emit, bodies: impl Iterator<Item = &'a C>) -> C {
+    let mut used = BTreeSet::new();
+    for token in bodies.flat_map(|body| &body.0) {
+        if let Tok::Name(Name::Global(i)) = token {
+            used.insert(*i);
         }
     }
+    let globals = used
+        .into_iter()
+        .map(|i| (Name::Global(i), &e.names[&e.p.globals[i]]));
+    declarations(globals, "static")
+}
+
+/// Group by the emitted type in first-use order. The star in a pointer
+/// declaration belongs to the individual name, so keep pointers separate.
+fn declarations<'a>(vars: impl Iterator<Item = (Name, &'a C)>, storage: &str) -> C {
+    let mut s = C::default();
+    let mut index = BTreeMap::new();
+    let mut groups = Vec::new();
+    for (name, ty) in vars {
+        if matches!(ty.0.last(), Some(Tok::Punct(p)) if p == "*") {
+            stmt!(s, "{} {} {}{{}};", storage, ty, name);
+            continue;
+        }
+        let group = *index.entry(&ty.0).or_insert_with(|| {
+            groups.push((ty, Vec::new()));
+            groups.len() - 1
+        });
+        groups[group].1.push(c!("{}{{}}", name));
+    }
     for (ty, vars) in groups {
-        stmt!(s, "{} {};", &e.names[ty], crate::tokens::joined(&vars, ","));
+        stmt!(
+            s,
+            "{} {} {};",
+            storage,
+            ty,
+            crate::tokens::joined(&vars, ",")
+        );
     }
     s
+}
+
+#[test]
+fn grouped_declarations_keep_a_star_for_each_pointer() {
+    let [a, b, c, d] = [0, 1, 2, 3].map(Name::Global);
+    let int = C::from("int");
+    let ptr = C::from("int*");
+    let vars = [(a, &int), (b, &ptr), (c, &int), (d, &ptr)];
+    let mut expected = C::default();
+    stmt!(expected, "static int* {}{{}};", b);
+    stmt!(expected, "static int* {}{{}};", d);
+    stmt!(expected, "static int {}{{}}, {}{{}};", a, c);
+    assert_eq!(declarations(vars.into_iter(), "static"), expected);
 }
 
 impl Emit<'_> {

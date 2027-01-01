@@ -3,6 +3,22 @@
 use super::*;
 
 #[test]
+fn compact_cpp_only_declares_globals_still_used_after_localization() {
+    let globals = |src: &str| {
+        let program = compile(src, &Roots::std(), false, None, Checks::NONE).expect("compiles");
+        program
+            .cpp_parts()
+            .into_iter()
+            .find(|(name, _)| name == "globals")
+            .unwrap()
+            .1
+    };
+    assert!(globals("let n = read<Int>()\nprint(n + 1)\n").is_empty());
+    let shared = "var n = 0\nfn inc():\n    n += 1\ninc()\nprint(n)\n";
+    assert!(!globals(shared).is_empty());
+}
+
+#[test]
 fn compact_cpp_only_declares_the_back_edge_of_mutual_recursion() {
     let prototypes = |src: &str| {
         let program = compile(src, &Roots::std(), false, None, Checks::NONE).expect("compiles");
