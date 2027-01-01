@@ -110,6 +110,9 @@ struct Fr {
     /// The temps a variadic argument is spilled to before its call: their struct is a pack.
     packs: BTreeSet<usize>,
     params: Vec<usize>,
+    /// Region items cannot move before linking. Unlike function parameters,
+    /// lender cells must still relay storage marks to the caller's place.
+    items: Vec<usize>,
     last: cpl_ir::last::Last,
     /// Last-use views moved into a result on the first walk. A later
     /// write can require the result to use the borrowed representation.
@@ -165,6 +168,7 @@ impl Lw<'_> {
             vars: f.vars.clone(),
             held,
             packs,
+            items: Vec::new(),
             params: f.params.iter().map(|(l, _)| *l).collect(),
             last,
             moved_in: BTreeSet::new(),
@@ -299,11 +303,9 @@ impl Lw<'_> {
                 if let Target::Fn(f) = target {
                     self.region_item(fr, f, args, *var, *lend);
                 }
-                // The item is a callback parameter. Only after linking do we
-                // know whether it is owned and can move on its last read.
-                fr.params.push(*var);
+                fr.items.push(*var);
                 self.block(fr, body);
-                fr.params.pop();
+                fr.items.pop();
             }
             Stmt::Break | Stmt::Continue | Stmt::LendOut(_) | Stmt::Drop(_) => {}
         }
@@ -719,6 +721,7 @@ fn move_in(fr: &mut Fr, v: &mut Expr<Ty>) {
     if *view
         && fr.last.here.contains(l)
         && !fr.params.contains(l)
+        && !fr.items.contains(l)
         && !fr.packs.contains(l)
         && !matches!(fr.locals.get(*l), Some(Ty::Lent(_)))
     {

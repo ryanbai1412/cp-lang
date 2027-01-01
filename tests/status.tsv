@@ -5243,6 +5243,11 @@ core-05/saved-window-cell-generic-last-use.cp	run	engine	pass
 core-05/saved-window-cell-generic-last-use.cp	run	interp	pass	
 core-05/saved-window-cell-generic.cp	check	next	pass	E0602: `b` is written here, but `xs` borrows it and is used after; use `xs` first or write a `.clone()`
 core-05/saved-window-cell-keeps-source-lent.cp	check	next	pass	E0602: `a` is written here, but `xs` borrows it and is used after; use `xs` first or write a `.clone()`
+core-05/saved-window-cell-last-use.cp	check	next	pass	
+core-05/saved-window-cell-last-use.cp	run	canonical	pass	
+core-05/saved-window-cell-last-use.cp	run	cpp	pass	
+core-05/saved-window-cell-last-use.cp	run	engine	pass	
+core-05/saved-window-cell-last-use.cp	run	interp	pass	
 core-05/saved-window-cell-second-source.cp	check	next	pass	E0602: `b` is written here, but `xs` borrows it and is used after; use `xs` first or write a `.clone()`
 core-05/saved-window-cell-sibling.cp	check	next	pass	
 core-05/saved-window-cell-sibling.cp	run	canonical	pass	
