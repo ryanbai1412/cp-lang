@@ -85,12 +85,9 @@ pub enum Unbuilt {
         name: String,
     },
     BoundNotNamed,
-    /// A generic fn's instance needs a domain's count its type argument does not carry: the
-    /// fn's own `domain` (each call a new copy), or, with no `domain`, a type with no count of
-    /// its own, such as a list's `Int` keys used as `D.count`, `D(i)` or `for v in D`.
+    /// A type argument has no count of its own, such as a list's `Int` keys.
     DomainTypeArg {
         func: String,
-        domain: Option<String>,
     },
     // Statements and control.
     IfLet {
@@ -180,7 +177,7 @@ cpl_persist::persist!(
         TraitIntrinsic { op },
         Intrinsic { name },
         BoundNotNamed,
-        DomainTypeArg { func, domain },
+        DomainTypeArg { func },
         IfLet { ty },
         Condition,
         LetElse { ty },
@@ -259,13 +256,9 @@ impl fmt::Display for Unbuilt {
             TraitIntrinsic { op } => write!(f, "intrinsic `{op}` of a trait"),
             Intrinsic { name } => write!(f, "intrinsic `{name}`"),
             BoundNotNamed => write!(f, "a bound that is not a named trait"),
-            DomainTypeArg { func, domain: None } => write!(
+            DomainTypeArg { func } => write!(
                 f,
                 "`{func}` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys"
-            ),
-            DomainTypeArg { func, domain: Some(domain) } => write!(
-                f,
-                "`{func}` is called with its own domain `{domain}` as a type argument, so each call would need a new copy of it; declare the domain outside, or pass its values as `Int`"
             ),
             IfLet { ty } => write!(f, "`if let` on a `{ty}`"),
             Condition => write!(f, "unsupported condition"),

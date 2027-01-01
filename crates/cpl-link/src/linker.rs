@@ -4,7 +4,6 @@ use crate::{
     closed_fn, finite, fit_cty, item_value, selfless, unlowered, value_only, values, Caches, Env,
     Globals, Inputs, Instance, Instances, Linker, Making, Roots, LIMIT,
 };
-use cpl_base::unbuilt::Unbuilt;
 use cpl_ir::ir::{Func, FuncKey, GlobalRow, Place, Target};
 use cpl_ir::order::Ordered;
 use cpl_ir::prog::{CTy, InstKey, Program};
@@ -158,13 +157,11 @@ impl<'a> Linker<'a> {
         let own =
             |d: &&cpl_ty::ty::DomId| domains.get(*d).is_some_and(|x| x.declared_in(&key.func));
         if let Some(d) = doms.iter().find(own) {
-            self.errors.push(
-                Unbuilt::DomainTypeArg {
-                    func: f.name.clone(),
-                    domain: Some(domains[d].name.clone()),
-                }
-                .into(),
-            );
+            self.growth.push(cpl_ir::prog::Growth::OwnDomain {
+                name: f.name.clone(),
+                domain: domains[d].name.clone(),
+                at: key.func.decl(),
+            });
             return None;
         }
         let env = Env {

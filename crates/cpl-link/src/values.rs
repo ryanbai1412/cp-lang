@@ -112,8 +112,7 @@ pub(crate) fn thread_values(p: &mut Program, shown: Option<Vec<BTreeSet<usize>>>
     }
     if let Some(i) = bad {
         let func = p.insts[i].shown.clone();
-        p.errors
-            .push(Unbuilt::DomainTypeArg { func, domain: None }.into());
+        p.errors.push(Unbuilt::DomainTypeArg { func }.into());
         return;
     }
     let needs = needs(p, &direct, &calls);

@@ -105,7 +105,6 @@ impl Made {
         match &self.inst {
             Some(i) => cpl_base::unbuilt::Unbuilt::DomainTypeArg {
                 func: i.func.shown.clone(),
-                domain: None,
             }
             .into(),
             None => Msg::internal("missing instance while threading sizes"),

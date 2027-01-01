@@ -14,11 +14,13 @@ fn fn_given_its_own_domain_is_refused_once() {
     assert!(f.said.iter().all(|(_, es)| es.is_empty()), "{:?}", f.said);
     let errors = f.linked.expect("linked").errors;
     assert_eq!(errors.len(), 1, "{errors:#?}");
-    let own = Unbuilt::DomainTypeArg {
-        func: "f".into(),
-        domain: Some("D".into()),
-    };
-    assert_eq!(errors[0].refusal, Some(own), "{errors:#?}");
+    let error = &errors[0];
+    assert_eq!(error.code, cpl_diag::codes::GROWING_INSTANTIATION);
+    assert!(
+        error.text.contains("`f` is called with its own domain `D`"),
+        "{error:?}"
+    );
+    assert!(error.at.is_some());
 }
 
 /// A key with no lowered fn is link's internal error, said once: link makes nothing after it.

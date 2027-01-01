@@ -54,7 +54,17 @@ pub(crate) fn growth_msg(
     use cpl_base::msg::Msg;
     use cpl_ir::prog::Growth;
     let code = cpl_diag::codes::GROWING_INSTANTIATION;
+    let at_decl = |at: &Option<ty::FnId>, mut msg: Msg| {
+        msg.at = at.map(|f| items.f(f).span.clone());
+        msg
+    };
     match g {
+        Growth::OwnDomain { name, domain, at } => {
+            let text = cpl_diag::msgs::ir::GROWING_OWN_DOMAIN.say(&[name, domain]);
+            let mut msg = Msg::verdict(code, text);
+            msg.help = Some("declare the domain outside, or pass its values as `Int`".into());
+            at_decl(at, msg)
+        }
         Growth::Capture { at } => {
             let text = cpl_diag::msgs::ir::RECURSIVE_CAPTURE.say(&[]);
             let mut msg = Msg::verdict(cpl_diag::codes::RECURSIVE_FIELD, text);
@@ -63,11 +73,7 @@ pub(crate) fn growth_msg(
         }
         Growth::Dispatch { name, at } => {
             let text = cpl_diag::msgs::ir::GROWING_INSTANTIATION_THROUGH_A_TRAIT.say(&[name]);
-            let m = Msg::verdict(code, text);
-            match at {
-                Some(f) => Msg::at(items.f(*f).span.clone(), m),
-                None => m,
-            }
+            at_decl(at, Msg::verdict(code, text))
         }
     }
 }

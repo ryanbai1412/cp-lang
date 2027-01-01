@@ -206,6 +206,12 @@ pub struct Program {
 pub enum Growth {
     /// A closure would store its own environment by value.
     Capture { at: Option<crate::ids::SourceId> },
+    /// A recursive call uses a fresh domain from the same body.
+    OwnDomain {
+        name: String,
+        domain: String,
+        at: Option<FnId>,
+    },
     /// Fn `name` made past link's limit through a trait's fn, declared at `at`.
     Dispatch { name: String, at: Option<FnId> },
 }
