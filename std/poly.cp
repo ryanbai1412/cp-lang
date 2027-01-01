@@ -784,6 +784,8 @@ pub fn interpolate<P>(xs: List<Mod<P>>, ys: List<Mod<P>>) -> List<Mod<P>>:
     out
 
 /// \(O(n)\) storage. Algebraic polynomial / formal power series wrapper over `T` (lowest degree first).
+///
+/// example: `Poly<Int>([3, 2, 0]).len == 3`
 pub struct Poly<T: Div>(pub c: List<T>):
     /// A polynomial with coefficients `c`, lowest degree first, stored as given (trailing zeros
     /// kept, so `len` is `c.len`).
@@ -1101,6 +1103,8 @@ impl<T: Div + Add + Sub + Mul + Eq + One + Zero + FromInt + Clone> Div for Poly<
 
 /// \(O(m \log^2 m)\) build. Prebuilt product tree over points `xs` for multipoint evaluation,
 /// transposed evaluation, and interpolation.
+///
+/// example: `type Z = Mod<998244353>; let xs: List<Z> = [2, 3]; SubproductTree(xs).eval([Z(1), Z(2)]) == [Z(5), Z(7)]`
 pub struct SubproductTree<const P: Int>:
     pub n: Len
     keep: Int

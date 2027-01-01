@@ -12,9 +12,23 @@ type Pos = 0..=2_000_000_000
 
 /// The positions a `SegTree` runs over. A domain brings its own; `Int` has none, so a
 /// `SegTree<Int, T>` takes them from `over: lo..hi`.
+///
+/// example: `SegTree<0..3, Int>(+, fill: 2).all == 6`
 pub trait Positions:
+    /// The number of positions, or zero for `Int` where the tree supplies the bounds.
+    ///
+    /// cost: one domain size query
+    /// example: `domain V = 1..4; V.count == 3`
     fn count() -> Int
+    /// The position at zero-based offset `k`.
+    ///
+    /// cost: one domain lookup
+    /// example: `domain V = 0..3; fn position<D: Positions>() -> D = D.at(1); position<V>() == V(1)`
     fn at(k: Int) -> Self
+    /// The cut after the first `k` positions.
+    ///
+    /// cost: one cut lookup
+    /// example: `domain V = 1..4; V.cut(2).ord == 2`
     fn cut(k: Int) -> Cut<Self>
 
 impl<D: Domain> Positions for D:
@@ -1004,6 +1018,8 @@ fn over_matches_a_plain_array():
 
 /// Static merge-sort tree for orthogonal 2D range counting over `[D]T`.
 /// Build in \(O(n \log n)\) time and memory; answer value-range counts over any `Range<D>` in \(O(\log^2 n)\).
+///
+/// example: `MergeSortTree([1, 4, 2, 6]).count_lt(1..4, 5) == 2`
 pub struct MergeSortTree<D, T>:
     data: List<T>
     beg: List<0..=2_000_000_000>
@@ -1198,6 +1214,8 @@ pub struct MergeSortTree<D, T>:
 
 /// Iterative 2D segment tree: point update and rectangle fold in \(O(\log \lvert R \rvert \cdot
 /// \log \lvert C \rvert)\). \(O(\lvert R \rvert \cdot \lvert C \rvert)\) space.
+///
+/// example: `SegTree2D<0..2, 0..3, Int>(+, fill: 2).all == 12`
 pub struct SegTree2D<R, C, T>(m: Monoid<T>):
     t: List<T>
 
@@ -1326,6 +1344,8 @@ pub struct SegTree2D<R, C, T>(m: Monoid<T>):
 /// Wavelet matrix over non-negative integer values: \(O(\log V)\) range k-th smallest, frequency,
 /// value-range count, predecessor/successor, and quantile sum. \(O(\lvert D \rvert \log V)\) build
 /// and memory.
+///
+/// example: `WaveletMatrix([2, 7, 3, 4]).kth(1..4, 1) == Some(4)`
 pub struct WaveletMatrix<D>:
     bits: Int
     n: Len
@@ -1515,6 +1535,8 @@ pub struct WaveletMatrix<D>:
 /// \(O(\lvert D \rvert \log^2 \lvert D \rvert)\) space, or \(O(\lvert vs \rvert + \lvert D \rvert \log \lvert vs \rvert)\) built with
 /// `values: vs`. Dynamic point-update + 2D range value-count and k-th structure (Fenwick of order
 /// trees, or a segment tree over the given values' ranks) over `[D]T`.
+///
+/// example: `var t = DynamicOrderTree([1, 2, 4]); t.set(1, 5); t.kth(0..3, 1) == Some(4)`
 pub struct DynamicOrderTree<D, T>:
     n: Len
     val: List<T> = []
@@ -1686,6 +1708,8 @@ impl DynamicOrderTree<D, T>:
 
 /// One set of positions of `D` in a `MergeSegs<D>` pool: a handle, so copying it is O(1).
 /// `MergeSeg<D>()` is the empty set.
+///
+/// example: `var p = MergeSegs<0..8>(); let s = p.singleton(4); p.first_ge(s, 3) == Some(4)`
 pub struct MergeSeg<D>:
     var root: Int = 0
 
@@ -1693,6 +1717,8 @@ pub struct MergeSeg<D>:
 /// nodes the sets share. `merge` builds new nodes only where both trees overlap and leaves both inputs
 /// valid, and `first_alive` drops dead positions for good, so a lazily pruned minimum-alive query is
 /// \(O(\log \lvert D \rvert)\) amortized.
+///
+/// example: `var p = MergeSegs<0..8>(); let s = p.merge(p.singleton(1), p.singleton(6)); p.first_ge(s, 2) == Some(6)`
 pub struct MergeSegs<D>:
     ls: List<0..=2_000_000_000> = [0]
     rs: List<0..=2_000_000_000> = [0]
@@ -1795,6 +1821,8 @@ pub struct MergeSegs<D>:
 
 /// One tree of values in a `MergeTrees<D, Z>` pool: a handle, so copying it is O(1).
 /// `MergeTree<D>()` holds `Z.zero` at every position.
+///
+/// example: `domain D = 0..4; var p = MergeTrees<D, Int>(); var t = MergeTree<D>(); p.set(mut t, D(2), 7); p.total(t) == 7`
 pub struct MergeTree<D>:
     var root: Int = 0
 
@@ -1821,6 +1849,8 @@ struct MergeNode<Z>:
 /// min-convolution. A tree costs nodes only where it has been `set`, and a position set alone in a
 /// subtree costs one node until a `set` or `merge` reaches below it; the nodes live in one list,
 /// node 0 being the shared all-zero tree.
+///
+/// example: `domain D = 0..4; var p = MergeTrees<D, Int>(); var t = MergeTree<D>(); p.set(mut t, D(3), 9); p.get(t, D(3)) == 9`
 pub struct MergeTrees<D, Z: Add + Mul + Clone>:
     _nodes: List<MergeNode<Z>>
 

@@ -12,6 +12,8 @@ const DR = [-1, -1, 0, 1, 1, 1, 0, -1]
 const DC = [0, 1, 1, 1, 0, -1, -1, -1]
 
 /// One of the four directions up, right, down, left (clockwise, rows growing downwards).
+///
+/// example: `Dir4.left.delta == (0, -1)`
 pub struct Dir4(k: Int):
     /// Up: one row towards row 0, delta `(-1, 0)`.
     ///
@@ -90,6 +92,8 @@ pub struct Dir4(k: Int):
     @get pub fn delta(self) -> (Int, Int) = (DR[2 * k], DC[2 * k])
 
 /// One of the eight directions, clockwise from up: the four of `Dir4` and the diagonals between.
+///
+/// example: `Dir8.all().len == 8`
 pub struct Dir8(k: Int):
     /// All eight directions, clockwise from up: up, up-right, right, down-right, down,
     /// down-left, left, up-left. `Dir8` has no named constructors; index this list.
@@ -143,8 +147,13 @@ pub struct Dir8(k: Int):
     @get pub fn delta(self) -> (Int, Int) = (DR[k], DC[k])
 
 /// A direction a cell steps in, `Dir4` or `Dir8`: what `step` and `ray` take.
+///
+/// example: `fn row<D: Dir>(d: D) -> Int = d.delta.0; row(Dir4.down) == 1`
 pub trait Dir:
     /// The change in (row, column) of one step.
+    ///
+    /// cost: constant time for the built-in directions
+    /// example: `Dir8.all()[1].delta == (-1, 1)`
     @get fn delta(self) -> (Int, Int)
 
 impl Dir for Dir4:
@@ -363,6 +372,8 @@ pub struct GridRows<R, C, T>(g: [R, C]T):
         for r in R: yield g[r]
 
 /// The columns of a grid, made by `g.cols`; lends the grid.
+///
+/// example: `domain R = 0..2; domain C = 0..3; let g: [R, C]Int = 4; g.cols[C(2)].sum() == 8`
 pub struct GridCols<R, C, T>(g: [R, C]T):
     /// \(O(1)\). Whether there are no columns: `C` is empty.
     ///

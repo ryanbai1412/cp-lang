@@ -207,6 +207,8 @@ pub fn track<S, T>(
 ) -> Tracked<S, T> = Tracked(state, add, remove)
 
 /// A `Track` built from a structure and two closures.
+///
+/// example: `var t = track(0, (mut s, x) => s += x, (mut s, x) => s -= x); t.push(7); t.pop(7); t.state == 0`
 pub struct Tracked<S, T>(pub state: S, add: (mut S, T) -> (), remove: (mut S, T) -> ()):
     /// Apply `x` at the back: one call of `add(state, x)`.
     ///
@@ -233,8 +235,18 @@ pub struct Tracked<S, T>(pub state: S, add: (mut S, T) -> (), remove: (mut S, T)
 
 /// A structure that can return to an earlier state, newest change first: `Dsu`, `ParityDsu`,
 /// `WeightedDsu`, `DsuWith`, `RollbackArray`, and any user struct with these two methods.
+///
+/// example: `domain V = 0..2; var d = Dsu<V>(rollback: true); let m = d.mark(); d.unite(0, 1); d.undo_to(m); not d.same(0, 1)`
 pub trait Undo:
+    /// Record a point to return to after later updates.
+    ///
+    /// cost: constant time for rollback DSU
+    /// example: `domain V = 0..2; var d = Dsu<V>(rollback: true); let m = d.mark(); d.undo_to(m); not d.same(0, 1)`
     fn mark(mut self) -> Mark
+    /// Reverse the updates since `snap`.
+    ///
+    /// cost: linear in the number of changes undone for rollback DSU
+    /// example: `domain V = 0..3; var d = Dsu<V>(rollback: true); d.unite(0, 1); let m = d.mark(); d.unite(1, 2); d.undo_to(m); d.same(0, 1) and not d.same(0, 2)`
     fn undo_to(mut self, snap: Mark)
 
 impl Undo for Dsu<V>:
@@ -258,6 +270,8 @@ impl Undo for PotentialDsu<V>:
 /// rollback DSU in a two-pointer pass). `add(mut state, x)` applies one element; `state`
 /// always holds exactly the window's elements. Each element is applied \(O(\log n)\) times
 /// amortized, so a pass of n pushes and pops costs \(O(n \log n)\) applications.
+///
+/// example: `domain V = 0..2; var u = undoing(Dsu<V>(rollback: true), (mut d, e: (V, V)) => d.unite(e.0, e.1)); u.push((V(0), V(1))); u.state.same(V(0), V(1))`
 pub struct Undoing<S: Undo, T: Clone>(pub state: S, add: (mut S, T) -> ()):
     items: List<T> = []
     is_b: List<Bool> = []
@@ -346,6 +360,8 @@ pub fn undoing<S: Undo, T: Clone>(
 
 /// A movable range over `D` feeding a `Track`, for Mo and divide-and-conquer DP. Moving
 /// expands before shrinking. \(O(\lvert \mathit{change} \rvert)\) pushes and pops per move.
+///
+/// example: `domain D = 0..3; let s = Sweep<D, Counter<D, Int>>(Counter<D, Int>()); s.range.len == 0`
 pub struct Sweep<D: Domain, S: Track<D>>(pub state: S):
     var lo: Int
     var hi: Int

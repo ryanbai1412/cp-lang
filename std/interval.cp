@@ -25,6 +25,8 @@ impl<D: Ordered, T: Clone> Seq<(range: Range<D>, val: T)> for IntervalMap<D, T>:
 /// `new` is \(O(1)\); `from` is \(O(D.count)\); `at`, `run_at`, and `assign_point` are
 /// \(O(\log \mathit{runs})\); `assign` is amortized \(O((1 + \mathit{overwritten}) \log \mathit{runs})\);
 /// `each` is \(O(\mathit{runs})\); `runs` is \(O(1)\).
+///
+/// example: `IntervalMap<0..8, Int>(7).runs == 1`
 pub struct IntervalMap<D: Ordered, T: Clone>:
     segs: Map<Int, (hi: Int, val: T)>
 
@@ -397,6 +399,8 @@ impl Seq<Range<Int>> for SparseIntervalSet:
 
 /// Dynamic union of disjoint half-open integer intervals `[lo, hi)` over unbounded `Int`
 /// coordinates. \(O(\mathit{runs})\) space.
+///
+/// example: `var s = SparseIntervalSet(); s.add(2..5); s.add(4..7); s.covered == 5`
 pub struct SparseIntervalSet:
     segs: Map<Int, Int>
     var total: Int
@@ -572,6 +576,8 @@ impl<T: Clone> Seq<(range: Range<Int>, val: T)> for SparseIntervalMap<T>:
 
 /// Interval partition map over unbounded `Int` coordinates `[lo, hi)` (ODT without coordinate compression).
 /// Maintains maximal constant runs; `assign` is \(O((1 + \mathit{removed}) \log \mathit{runs})\) amortized.
+///
+/// example: `SparseIntervalMap(-100, 100, 2).runs == 1`
 pub struct SparseIntervalMap<T: Clone>:
     _init: T
     lo: Int

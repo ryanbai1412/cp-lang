@@ -117,6 +117,8 @@ pub fn idempotent<T: Eq>(op: (T, T) -> T, xs: List<T>) -> Bool:
 /// Disjoint sparse table: \(O(n \log n)\) build and memory, \(O(1)\) range fold for ANY associative
 /// operation — no idempotence and no inverse required (matrix products, `Mod<P>` products,
 /// `MaxSub`, string concatenation). Asserts `not r.is_empty`.
+///
+/// example: `DisjointSparseTable((a, b) => a + b, [1, 2, 4, 8]).fold(1..4) == 14`
 pub struct DisjointSparseTable<D, T>(op: (T, T) -> T):
     n: Len
     table: List<T>
@@ -224,6 +226,8 @@ pub struct DisjointSparseTable<D, T>(op: (T, T) -> T):
 
 /// \(O(\lvert R \rvert \cdot \lvert C \rvert \cdot \log \lvert R \rvert \cdot \log \lvert C \rvert)\) build and memory; \(O(1)\) rectangle fold for any associative,
 /// idempotent operation (`min`, `max`, `gcd`, `&`, `|`).
+///
+/// example: `domain R = 0..2; domain C = 0..3; SparseTable2D(max, [R, C] (r, c) => r.ord + c.ord).fold(0..2, 0..3) == 3`
 pub struct SparseTable2D<R, C, T>(op: (T, T) -> T):
     table: List<T>
     h: Int
@@ -308,6 +312,8 @@ pub struct SparseTable2D<R, C, T>(op: (T, T) -> T):
 /// A static range min or max in \(O(1)\) per query after \(O(\lvert D \rvert)\) build and memory,
 /// by block-of-64 bitmask RMQ (Four Russians): for \(O(1)\) LCA, or a static RMQ where
 /// \(O(n \log n)\) space is too large.
+///
+/// example: `LinearRmq([7, 3, 5, 2]).argbest(0..3) == 1`
 pub struct LinearRmq<D, T>(before: (T, T) -> Bool):
     n: Len
     /// The values it was built over: `a` itself, kept rather than copied.

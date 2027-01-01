@@ -338,6 +338,8 @@ pub struct Deque<T>:
         self.rotate_left(-k)
 
 /// Doubly-linked list supporting \(O(1)\) end pushes/pops and splicing (`splice_back`, `splice_front`) that moves only the shorter list.
+///
+/// example: `LinkedList.of(4).len == 1`
 pub struct LinkedList<T>:
     var _len: Int
     var head: Int

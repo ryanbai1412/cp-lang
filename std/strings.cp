@@ -124,6 +124,8 @@ pub fn rsearch<S: Indexed<K, T>, K, T: Eq, P: Needle<T>>(self: S, p: P) -> ?K:
 
 /// What `search` and `rsearch` look for in a sequence of `T`: a `Str` or one `Char` in text, a
 /// `List<T>` in any sequence.
+///
+/// example: `"cat".needle() == ['c', 'a', 't']`
 pub trait Needle<T>:
     /// The elements a match must equal, in order.
     ///
@@ -701,6 +703,8 @@ pub fn max_rotation<S: Indexed<K, T>, K, T: Ord>(s: S) -> ?K:
 /// \(O(\lvert \mathit{pat} \rvert \cdot \lvert A \rvert)\). Prefix (KMP) automaton over alphabet domain `A`, for \(O(1)\) transitions in DP.
 ///
 /// not a container: an automaton; `len` counts states, which are walked by `step`.
+///
+/// example: `KmpAutomaton<Char>("aba").len == 4`
 pub struct KmpAutomaton<A>:
     alpha: Count
     goto: List<Count>
@@ -868,6 +872,8 @@ pub fn find_all_wildcard<S: Indexed<K, Char>, P: Indexed<L, Char>, K, L>(
 
 /// \(O(n)\) space, \(O(1)\) queries. Manacher palindrome radii. `odd[i]` is the number of palindromes centred on `s[i]`;
 /// `even[i]` is the number centred between `s[i - 1]` and `s[i]`.
+///
+/// example: `manacher("abcba").len == 5`
 pub struct Palindromes(pub odd: List<Len>, even: List<Len>, first: Int = 0):
     /// The length of the sequence the radii were computed for.
     ///
@@ -1426,6 +1432,8 @@ pub struct SuffixArray<T: Ord + Clone>:
 pub fn suffix_array<S: Indexed<K, T>, K, T: Ord>(s: S) -> SuffixArray<T> where T: Clone = SuffixArray.new(s)
 
 /// \(O(1)\) value. One edge of the compressed suffix tree of a sequence, built in \(O(n)\) from SA + LCP.
+///
+/// example: `suffix_tree_edges("aa").len == 2`
 pub struct SuffixTreeEdge(
     pub top_size: Int,
     pub bottom_size: Int,
@@ -1527,11 +1535,19 @@ const RH_M2 = 1_000_000_009
 
 /// \(O(1)\) space and comparison. A 64-bit double-mod polynomial hash value (`Copy + Eq + Ord + Hash`).
 /// Can itself be fed into another `RollingHash` (e.g. hashing rows into a column hash for 2D grids).
+///
+/// example: `HashVal(0, 7).hash_token == 7`
 pub struct HashVal(pub h1: Int, pub h2: Int)
 
 /// \(O(1)\) per element. Elements accepted by `RollingHash`: `Char`, `Int`, `Bool`, `HashVal`, or any user type
 /// implementing `hash_token`.
+///
+/// example: `fn token<T: Hashable>(x: T) -> Int = x.hash_token; token(42) == 42`
 pub trait Hashable:
+    /// The integer representing this element in a rolling hash.
+    ///
+    /// cost: constant time for integers and characters
+    /// example: `'A'.hash_token == 65`
     @get fn hash_token(self) -> Int = Int(self)
 
 impl Hashable for Int:
@@ -1770,6 +1786,8 @@ pub struct RollingHash:
 
 /// \(O(R \cdot C)\) build, \(O(1)\) rectangle hash. Double-mod 2D polynomial prefix hash over a grid with row domain `R` and column domain `C`.
 /// Built in \(O(R \cdot C)\); `rect(rows, cols)` is \(O(1)\) and returns a `HashVal`.
+///
+/// example: `domain R = 0..2; domain C = 0..3; "{Hash2D<R, C>((r, c) => r.ord + c.ord)}" == "2x3 grid"`
 pub struct Hash2D<R, C>(bases: (Int, Int)):
     stride: Int
     pre1: List<0..=RH_M2>
@@ -1884,11 +1902,15 @@ fn rh61_tok(t: Int) -> U64:
     U64(r + 1)
 
 /// \(O(1)\) value. Single-modulus `2^61 - 1` (Mersenne prime) polynomial hash value (`Copy + Eq + Ord + Hash`).
+///
+/// example: `let h = RollingHash61("abcabc"); let x: Hash61 = h.get(0..3); x == h.get(3..6)`
 pub struct Hash61(v: U64)
 
 /// \(O(n)\) build, \(O(1)\) query. Single-modulus `2^61 - 1` polynomial rolling hash with randomized base.
 ///
 /// not a container: `len` is the hashed string's length; it holds hashes, not elements.
+///
+/// example: `let h = RollingHash61("ababa"); h.get(0..3) == h.get(2..5)`
 pub struct RollingHash61:
     /// The base every hash is taken under; pass it as `base:` so another `RollingHash61` hashes comparably.
     pub base: U64
@@ -2034,6 +2056,8 @@ pub struct RollingHash61:
 /// Supports `h[i] = x` via W8 `IndexSet`.
 ///
 /// not a container: `len` is the hashed string's length; it holds hashes, not elements.
+///
+/// example: `DynamicHash<Int>("abcd").len == 4`
 pub struct DynamicHash<D>:
     bases: (Int, Int)
     tok1: List<Int>
@@ -2189,6 +2213,8 @@ fn dh_sum(tree: List<Int>, e: Int, m: Int) -> Int:
 /// \(O(n \cdot \lvert A \rvert)\) flat memory, \(O(n \cdot \lvert A \rvert)\) build, \(O(\mathit{states})\) `topo_order` and `occurrences`.
 ///
 /// not a container: an automaton; `len` counts states, which are walked by `step`.
+///
+/// example: `var a = SuffixAutomaton<Char>(); a.push('b'); a.len == 2`
 pub struct SuffixAutomaton<A>:
     alpha: Count
     next: List<Slot>
@@ -2585,6 +2611,8 @@ pub fn lcs_all<A: Hashable, S: Seq<A>>(words: List<S>) -> Int:
 /// State `0` is the odd root (`pal_len == -1`); state `1` is the even root (`pal_len == 0`).
 ///
 /// not a container: an automaton; `len` counts states, which are walked by `step`.
+///
+/// example: `var t = PalindromicTree<Char>(); t.push('a'); t.len == 3`
 pub struct PalindromicTree<A>:
     alpha: Count
     next: List<Slot>
@@ -2889,6 +2917,8 @@ pub struct PalindromicTree<A>:
         dp
 
 /// Dynamic trie over alphabet domain `A`. \(O(\lvert \mathit{word} \rvert)\) per lookup, \(O(\lvert \mathit{word} \rvert \cdot \lvert A \rvert)\) per `add`; flat `|A|`-stride table.
+///
+/// example: `var t = Trie<Char>(); t.add("ab"); t.root == 0`
 pub struct Trie<A>:
     alpha: Count
     var next: List<Slot>
@@ -3136,6 +3166,8 @@ pub struct Trie<A>:
 /// over 3 used letters takes 3 or 4 cells per state; `step`, `link`, and `hit` are \(O(1)\).
 ///
 /// not a container: an automaton; `len` counts states, which are walked by `step`.
+///
+/// example: `AhoCorasick<Char>(["ab", "bc"]).root == 0`
 pub struct AhoCorasick<A>:
     width: Count
     column: List<Count>
@@ -3365,6 +3397,8 @@ pub struct AhoCorasick<A>:
 /// Online multi-pattern Aho-Corasick via log-decomposed static buckets.
 ///
 /// not a container: an automaton; `len` counts patterns, which are walked by `step`.
+///
+/// example: `var a = DynamicAhoCorasick<Char>(); a.add("ab"); not a.is_empty`
 pub struct DynamicAhoCorasick<A>:
     alpha: Count
     pub var n: Len

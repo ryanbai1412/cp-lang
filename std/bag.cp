@@ -11,6 +11,8 @@ use std.seq.{IndexGet, Seq, Track, sum}
 /// `remove` or `clear`, because a B+tree change may move keys between leaves (decision 579).
 /// Using it after one traps on the interpreter and in `--checked` builds, naming the change;
 /// on the judge the check is compiled out. Make cursors after the last change.
+///
+/// example: `let b = SortedBag.of([2, 4, 4]); let c = b.cursor_ge(3)!; b.count_of(c) == 2`
 pub struct BagCursor(id: Int, stamp: Int)
 
 const BAG_B = 32
@@ -1900,6 +1902,8 @@ impl<K: Ord + Clone, T> Seq<K> for AugSortedBag<K, T>:
 ///
 /// Every fold combines `leaf(k)` over the chosen elements in ascending key order, one `leaf(k)`
 /// per copy, starting from `id`; `op` need not be commutative. An empty selection folds to `id`.
+///
+/// example: `var b: AugSortedBag<Int, Int> = AugSortedBag((x, y) => x + y, 0, k => k); b.add(3); b.add(3); b.all == 6`
 pub struct AugSortedBag<K: Ord + Clone, T>:
     bag: SortedBag<K>
     op: (T, T) -> T
@@ -2180,6 +2184,8 @@ impl<K: Ord + Clone, T> Seq<K> for AugSortedSet<K, T>:
     fn iter(self) -> yields lends K:
         for x in bag.each(): yield x
 
+///
+/// example: `var s: AugSortedSet<Int, Int> = AugSortedSet((x, y) => x + y, 0, k => k); s.add(3); s.add(3); s.all == 3`
 pub struct AugSortedSet<K: Ord + Clone, T>:
     _len: Int
     bag: AugSortedBag<K, T>
@@ -2356,6 +2362,8 @@ impl Seq<Int> for BucketCount:
 /// `N` is `r.len`; the table keeps one count per value and one per block of `2^s` values,
 /// the least power of two `>= sqrt(N)`, so locating a value's block is a shift. Writes outside
 /// `r` trap; reads outside `r` see a count of 0.
+///
+/// example: `var b = BucketCount(0..5); b.add(2, 3); b.len == 3`
 pub struct BucketCount:
     lo: Int
     hi: Int
@@ -2867,6 +2875,8 @@ fn sorted_map_btree_set_remove_and_walk_against_a_table():
 /// the bounds and lends the container, and allocates nothing. `for x in s.range(r)` iterates
 /// `each()`. Copies of one key in a `SortedBag` are all inside or all outside, so nothing here
 /// has a tie to break. `n` is the container's `len`, `k` the number of keys visited.
+///
+/// example: `SortedBag.of([1, 3, 3, 5]).range(2..5).len == 2`
 pub struct SortedRange<K: Ord + Clone>:
     bag: SortedBag<K>
     lo: ?K

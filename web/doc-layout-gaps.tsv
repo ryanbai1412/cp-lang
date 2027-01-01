@@ -1,33 +1,4 @@
 # std item	what its entry lacks (site/R26)
-bag.AugSortedBag	example
-bag.AugSortedSet	summary, example
-bag.BagCursor	example
-bag.BucketCount	example
-bag.SortedRange	example
-beats.BeatsSegTree	example
-beats.HistoricBeatsSegTree	example
-bitset.Bitset	example
-bitset.BitTrie	example
-bitset.BitTrieArena	example
-bitset.DynBitset	example
-bitset.XorTrie	example
-clone.Clone	example
-clone.Clone.clone	example, cost
-convert.Into	example
-convert.Into.into	example, cost
-deque.LinkedList	example
-dp.Line	example
-dp.LineAt	example
-dp.LineAt.at	summary, example, cost
-dp.LineContainer	example
-dp.MongePath	example
-dp.MonotoneHull	example
-dp.Step	example
-fenwick.DualFenwick	example
-fenwick.Fenwick2D	example
-fenwick.RangeFenwick	example
-fenwick.SparseFenwick2D	summary, example
-fenwick.XorFenwick	example
 flow.Arc	example
 flow.ColorMatroid	example
 flow.CostFlow	example
@@ -37,37 +8,8 @@ flow.Matroid	example
 flow.Matroid.can_add	summary, example, cost
 flow.Matroid.can_swap	summary, example, cost
 flow.Matroid.rebuild	summary, example, cost
-grid.Dir	example
-grid.Dir.delta	example, cost
-grid.Dir4	example
-grid.Dir8	example
-grid.GridCols	example
-hash.Hash	example
-hash.Hash.hash	summary, example, cost
-hash.HashMap	example
-hashmap.FlatMap	example
-interval.IntervalMap	example
-interval.SparseIntervalMap	example
-interval.SparseIntervalSet	example
 io.io	example
 io.Wire	example
-laws.Lawful	example
-laws.Lawful.laws	example, cost
-laws.laws_hold	example, cost
-laws.Sample	example
-laws.Sample.samples	example, cost
-laws.samples_of	example, cost
-lazy.Flip	example
-lazy.ForestSeq	example
-lazy.LazyForest	example
-lazy.LazyTreap	example
-lazy.Rope	example
-lazy.SeqFold	example
-literal.Filled	example
-literal.Filled.filled	summary, example, cost
-literal.ListLiteral	example
-literal.ListLiteral.push	summary, example, cost
-literal.ListLiteral.with_room	example, cost
 math.BigInt	example
 math.DirichletSum	example
 math.Exp	example
@@ -86,10 +28,6 @@ matrix.TropicalProduct	example
 matrix.TropicalProduct.form	example, cost
 matrix.TropicalProduct.peek	example, cost
 matrix.TropicalProduct.tropical	example, cost
-mem.swap	example, cost
-memo.MemoTable	example
-memo.MemoTable.get	example, cost
-memo.MemoTable.set	example, cost
 mod.Barrett	example
 mod.ModComb	example
 mod.PrimePowerComb	example
@@ -109,45 +47,14 @@ ntt.RelaxedConvolve	example
 ntt.SemiRelaxedConvolve	example
 ntt.SosOver	example
 ntt.Transform	example
-optional.Optional	example
-optional.Some	example, cost
-pair.Pair	example
-poly.Poly	example
-poly.SubproductTree	example
-prefix.ArithDiff	example
 prefix.Diff	example
-prefix.FillOrder	example
 prefix.FillPrefix	example
 prefix.Prefix	example
-prefix.SweepAdd	example
-range.RingRange	example
-raw.check_key	example, cost
-raw.check_range	example, cost
-raw.fields	example, cost
-raw.raw_cap	example, cost
-raw.raw_empty	example, cost
-raw.raw_get	example, cost
-raw.raw_new	example, cost
-raw.raw_set	example, cost
-raw.raw_take	example, cost
-raw.todo	example, cost
 read.Input	example
 read.read	example, cost
 read.Read	example
 read.read_line	example, cost
 read.Read.read	summary, example, cost
-segtree.DynamicOrderTree	example
-segtree.MergeSeg	example
-segtree.MergeSegs	example
-segtree.MergeSortTree	example
-segtree.MergeTree	example
-segtree.MergeTrees	example
-segtree.Positions	example
-segtree.Positions.at	summary, example, cost
-segtree.Positions.count	summary, example, cost
-segtree.Positions.cut	summary, example, cost
-segtree.SegTree2D	example
-segtree.WaveletMatrix	example
 show.Bare	example
 show.Fmt	example
 show.Interactor	example
@@ -165,49 +72,4 @@ show.ShowPart	example
 show.ShowPart.write_part	summary, example, cost
 show.WithNone	example
 show.write	example, cost
-slope.Concave	example
-slope.Convex	example
-sparse.DisjointSparseTable	example
-sparse.LinearRmq	example
-sparse.SparseTable2D	example
 stream.rand	example, cost
-strings.AhoCorasick	example
-strings.DynamicAhoCorasick	example
-strings.DynamicHash	example
-strings.Hash2D	example
-strings.Hash61	example
-strings.Hashable	example
-strings.Hashable.hash_token	summary, example, cost
-strings.HashVal	example
-strings.KmpAutomaton	example
-strings.Needle	example
-strings.Palindromes	example
-strings.PalindromicTree	example
-strings.RollingHash61	example
-strings.SuffixAutomaton	example
-strings.SuffixTreeEdge	example
-strings.Trie	example
-timetree.TimeStep	example
-timetree.TimeTree	example
-tree.Centroids	example
-tree.EulerTourTree	example
-tree.Events	example
-tree.JumpTree	example
-tree.KruskalTree	example
-tree.Layers	example
-tree.LazyEulerTourTree	example
-tree.LazyLinkCut	example
-tree.LinkCut	example
-tree.LongPaths	example
-tree.PermKind	example
-tree.PermNode	example
-tree.PermTree	example
-tree.PreferredPaths	example
-tree.TreeShape	example
-tree.VirtualTree	example
-window.Sweep	example
-window.Tracked	example
-window.Undo	example
-window.Undo.mark	summary, example, cost
-window.Undo.undo_to	summary, example, cost
-window.Undoing	example

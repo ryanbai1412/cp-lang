@@ -6,8 +6,13 @@
 
 /// A type `cpl stress` tries a law's argument with: a short fixed list holding the values a law
 /// most often breaks at (zero, one, signs, the ends).
+///
+/// example: `fn values<T: Sample>() -> List<T> = T.samples(); values<Bool>() == [false, true]`
 pub trait Sample:
     /// The values an argument of this type is tried with, in the order they are tried.
+    ///
+    /// cost: linear in the number of samples for primitive types
+    /// example: `Bool.samples().len == 2`
     fn samples() -> List<Self>
 
 /// Small values of each sign, a power of two, and the common modulus and its negation.
@@ -49,15 +54,23 @@ impl<D: Domain> Sample for D:
         out
 
 /// `T.samples()` for a type written as an argument: what `cpl stress` walks `x: T` with.
+///
+/// cost: one call to `T.samples()`
+/// example: `samples_of<Bool>() == [false, true]`
 pub fn samples_of<T: Sample>() -> List<T> = T.samples()
 
 /// What a type with `law`s has: each law by name, the pool size each of its parameters draws
 /// from, and whether it holds at given picks. A struct declaring a `law` gets it derived, its
 /// samples one `List` when every law parameter has one type, else a record of a list per type
 /// keyed by the type's name (R08.3.5).
+///
+/// example: `let f = (a: Int, b: Int) => a + b; laws_hold(f, [0, 1, 2])`
 @role(lawful)
 pub trait Lawful<S>:
     /// Each law, in declaration order.
+    ///
+    /// cost: depends on the implementation, one law for a binary function
+    /// example: `let f = (a: Int, b: Int) => a + b; f.laws[0].name == "assoc"`
     @get fn laws(self) -> lends List<(
         name: Str,
         sizes: S -> List<Int>,
@@ -80,6 +93,9 @@ impl<T: Eq> Lawful<List<T>> for (T, T) -> T:
         [(name: "assoc", sizes: sizes, holds: holds)]
 
 /// Whether every law of `x` holds at every choice of its arguments from `samples` (R08.3.3).
+///
+/// cost: up to one check per combination of samples for each law
+/// example: `let f = (a: Int, b: Int) => a - b; not laws_hold(f, [0, 1])`
 pub fn laws_hold<X: Lawful<S>, S>(x: X, samples: S) -> Bool:
     for l in x.laws:
         let sizes = l.sizes(samples)

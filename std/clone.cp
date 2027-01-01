@@ -6,10 +6,15 @@
 
 /// `x.clone()`: the explicit deep copy, O(size) (R05.2.2). Tuples, records and structs whose
 /// fields all have it get it field by field unless they write their own (R08.1.6).
+///
+/// example: `fn duplicate<T: Clone>(x: T) -> T = x.clone(); duplicate([2, 4]) == [2, 4]`
 @derive
 @role(clone)
 pub trait Clone:
     /// A deep copy of `self`: changing one never changes the other.
+    ///
+    /// cost: linear in the size of the copied value
+    /// example: `let a = [1, 2]; var b = a.clone(); b[0] = 3; a[0] == 1`
     fn clone(self) -> Self
 
 /// `T: Copy`: a value of `T` copies where it is used and never moves, so a generic body may

@@ -14,6 +14,8 @@ use std.seq.{IndexGet, Seq, Track, sum}
 // Slot states: 0 = empty, 1 = occupied; `remove` uses backward-shift deletion (no tombstones).
 /// Flat open-addressing hash map from `Int` keys to `V`, salted with `splitmix64`.
 /// `get`, `contains`, `set`, `remove`, and `get_or_insert` are \(O(1)\) expected.
+///
+/// example: `var m = FlatMap(0); m.set(3, 7); m.get(3) == Some(7)`
 pub struct FlatMap<V: Clone>:
     var ks: List<Int>
     var vs: List<V>

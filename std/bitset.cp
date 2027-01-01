@@ -26,6 +26,8 @@ impl<D> Seq<D> for Bitset<D>:
 /// `Bitset<D>` is an explicit type you ask for; `[D]Bool` stays one byte
 /// per element and never turns into this behind your back.
 /// Single-bit operations are \(O(1)\); whole-set operations are \(O(K / 64)\).
+///
+/// example: `domain D = 0..8; var b = Bitset<D>(); b.add(D(2)); b.len == 1`
 pub struct Bitset<D>:
     @bits w: List<U64>
     // The member count, or -1 after a word-parallel op until `len` is asked for.
@@ -581,6 +583,8 @@ impl Seq<Int> for DynBitset:
 
 /// Runtime-sized 64-bit word bitset over `0..cap` when the width is computed dynamically without a domain.
 /// Single-bit ops are \(O(1)\); word-parallel ops are \(O(\mathit{cap} / 64)\).
+///
+/// example: `var b = DynBitset(70); b.add(65); b.len == 1`
 pub struct DynBitset:
     _w: List<U64>
     var _cap: Int
@@ -969,6 +973,8 @@ impl Seq<Int> for XorTrie:
 
 /// Dynamic binary bitwise XOR trie multiset over non-negative `bits`-bit integers (default 60
 /// bits). \(O(\mathit{bits})\) per op.
+///
+/// example: `var t = XorTrie(3); t.add(5); t.xor_all(3); t.each().collect() == [6]`
 pub struct XorTrie:
     _bits: Int
     var _mask: Int
@@ -1235,6 +1241,8 @@ struct BitTrieNode:
 /// and two optional children. Tries are root handles into it, so `absorb` links one trie's
 /// nodes under another's instead of copying them. Pass it to every trie call, as `PArena` is
 /// passed to `PMultiset`.
+///
+/// example: `var ar = BitTrieArena<4>(); var t = BitTrie<4>.of(mut ar, 7); t.add(mut ar, 3); t.len(ar) == 2`
 pub struct BitTrieArena<const W: Int>:
     nodes: List<BitTrieNode>
 
@@ -1268,6 +1276,8 @@ impl Show for BitTrieArena<W>:
 /// trie's counts into this one, so tries kept per group of indices (DSU, small-to-large over a
 /// tree, runs of equal keys) combine as the groups do. Layout: a root handle into a
 /// `BitTrieArena<W>`, which every call that reads or adds nodes takes. \(O(W)\) per op.
+///
+/// example: `var ar = BitTrieArena<4>(); let t = BitTrie<4>.of(mut ar, 7); t.len(ar) == 1`
 pub struct BitTrie<const W: Int>:
     var root: ?Int
 

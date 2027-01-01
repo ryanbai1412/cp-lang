@@ -8,4 +8,4 @@ Import: `use std.mem.{...}`.
 
 ## Functions
 
-- `fn swap<T>(mut a: T, mut b: T)` — `swap(mut a, mut b)`: each place takes the other's value (R05.8.2).
+- `fn swap<T>(mut a: T, mut b: T)` — constant time for lists, independent of their lengths; `swap(mut a, mut b)`: each place takes the other's value (R05.8.2).

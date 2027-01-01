@@ -209,6 +209,8 @@ pub struct Fenwick<D: Ordered, T: Add + Sub>:
 
 /// Point add and rectangle sum on a grid. `add` and `sum` are \(O(\log R \cdot \log C)\);
 /// memory is (R + 1) * (C + 1) values.
+///
+/// example: `var f = Fenwick2D<0..2, 0..3, Int>(); f.add(1, 2, 7); f.fold(0..2, 1..3) == 7`
 pub struct Fenwick2D<R, C, T: Add + Sub>:
     t: List<T>
 
@@ -292,6 +294,8 @@ pub struct Fenwick2D<R, C, T: Add + Sub>:
 /// Range add and point get via a difference Fenwick tree.
 /// `DualFenwick<D, Int>()` starts at zero and `DualFenwick<D, Int>(a)` from an array, in \(O(n)\).
 /// `add` and `get` are \(O(\log n)\); memory is n + 1 values.
+///
+/// example: `var d = DualFenwick([1, 2, 3]); d.add(1..3, 4); d.get(2) == 7`
 pub struct DualFenwick<D, T: Add + Sub>:
     t: List<T>
 
@@ -361,6 +365,8 @@ pub struct DualFenwick<D, T: Add + Sub>:
 /// `i * d[i]`): `RangeFenwick<D>()` starts at zero and `RangeFenwick<D>(a)` from an array.
 /// `add`, `prefix` and `fold` are \(O(\log n)\); memory is 3(n + 1) values. Smaller constants than a
 /// `LazySegTree` over `AddSum`.
+///
+/// example: `var f = RangeFenwick([1, 2, 3]); f.add(0..2, 4); f.fold(0..3) == 14`
 pub struct RangeFenwick<D>:
     base: List<Int>
     b1: List<Int>
@@ -440,6 +446,8 @@ pub struct RangeFenwick<D>:
 /// Point xor and range xor: `XorFenwick<D, T>()` starts at zero and `XorFenwick<D, T>(a)` from an
 /// array, in \(O(n)\). `flip`, `prefix` and `xor` are \(O(\log n)\); memory is n + 1 values. `^` is its
 /// own inverse, so a range is one prefix xored with another.
+///
+/// example: `XorFenwick([3, 1, 3]).xor(0..3) == 1`
 pub struct XorFenwick<D, T: BitXor>:
     t: List<T>
 
@@ -507,6 +515,8 @@ fn lower_bound(a: List<Int>, x: Int) -> Int:
     let lo = a.first_ge(x) ?? a.len
     lo
 
+///
+/// example: `var f = SparseFenwick2D<Int>(); f.add_point(4, 8); f.build(); f.add(4, 8, 5); f.fold(0..5, 0..9) == 5`
 pub struct SparseFenwick2D<T: Add + Sub>:
     var n: Len
     pts: List<(Int, Int)>

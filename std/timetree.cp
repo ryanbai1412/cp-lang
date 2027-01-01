@@ -14,6 +14,8 @@ use std.range.{Len}
 /// - `Apply(id)`: apply event `tt.event(id)` on entry to a segment-tree node.
 /// - `Query(t)`: answer time slot `t` at a leaf.
 /// - `Undo`: revert the most recently applied event in LIFO order on exit.
+///
+/// example: `TimeTree<Int>(1).steps() == [TimeStep.Query(0)]`
 pub enum TimeStep:
     Apply(id: Int)
     Query(t: Int)
@@ -34,6 +36,8 @@ impl Eq for TimeStep:
 
 /// Offline segment tree over time `[0, q)` holding events of type `E` active on half-open
 /// ranges `[lo, hi)`.
+///
+/// example: `TimeTree<Int>(4).steps().len == 4`
 pub struct TimeTree<E: Clone>:
     pub q: Int
     size: Len

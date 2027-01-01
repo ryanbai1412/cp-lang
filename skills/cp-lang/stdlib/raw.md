@@ -8,13 +8,13 @@ In prelude (no `use` needed): `fields`, `todo`.
 
 ## Functions
 
-- `fn raw_empty<T>() -> Raw<T>` — No cells.
-- `fn raw_new<T>(n: Int, fill: T) -> Raw<T>` — `n` cells, each a copy of `fill`.
-- `fn raw_get<T>(r: Raw<T>, i: Int) -> T` — The value in cell `i`, unchecked: `i` is below the run's length and the cell is set.
-- `fn raw_set<T>(mut r: Raw<T>, i: Int, x: T)` — Puts `x` in cell `i`.
-- `fn raw_take<T>(mut r: Raw<T>, i: Int) -> T` — Moves cell `i` out of `r`, leaving it unset until `raw_set` fills it.
-- `fn raw_cap<T>(n: Int) -> Raw<T>` — Storage of `n` unset cells; each is filled by `raw_set` before it is read.
-- `fn check_key(ok: Bool)` — Traps R0101 unless `ok`: a read at a key the sequence doesn't have (R07.2.17).
-- `fn check_range(ok: Bool)` — Traps unless `ok`: a range that is not inside the sequence it slices.
-- `fn todo()` — `todo`: a stub's body, of any type, that traps R0402 where it is reached (R01.6.7).
-- `fn fields<Ts>(..xs: Ts) -> lends(xs) Ts` — `for f in fields(x)` and `P(e for f in fields(..))`: a walk of a value's fields, unrolled into one copy of its body per field (R08.2.12).
+- `fn raw_empty<T>() -> Raw<T>` — constant time; No cells.
+- `fn raw_new<T>(n: Int, fill: T) -> Raw<T>` — one allocation and `n` initialized cells; `n` cells, each a copy of `fill`.
+- `fn raw_get<T>(r: Raw<T>, i: Int) -> T` — one cell access; The value in cell `i`, unchecked: `i` is below the run's length and the cell is set.
+- `fn raw_set<T>(mut r: Raw<T>, i: Int, x: T)` — one cell write plus release of the previous value; Puts `x` in cell `i`.
+- `fn raw_take<T>(mut r: Raw<T>, i: Int) -> T` — one move; Moves cell `i` out of `r`, leaving it unset until `raw_set` fills it.
+- `fn raw_cap<T>(n: Int) -> Raw<T>` — one allocation for `n` cells; Storage of `n` unset cells; each is filled by `raw_set` before it is read.
+- `fn check_key(ok: Bool)` — constant time; Traps R0101 unless `ok`: a read at a key the sequence doesn't have (R07.2.17).
+- `fn check_range(ok: Bool)` — constant time; Traps unless `ok`: a range that is not inside the sequence it slices.
+- `fn todo()` — traps immediately when reached; `todo`: a stub's body, of any type, that traps R0402 where it is reached (R01.6.7).
+- `fn fields<Ts>(..xs: Ts) -> lends(xs) Ts` — one unrolled iteration per field; `for f in fields(x)` and `P(e for f in fields(..))`: a walk of a value's fields, unrolled into one copy of its body per field (R08.2.12).

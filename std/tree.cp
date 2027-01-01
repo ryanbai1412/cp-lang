@@ -1228,6 +1228,8 @@ pub struct Rooted<V, Pre: Ordered, A>:
 
 /// A virtual tree from `Rooted.virtual`: a few vertices of a tree and their pairwise lowest
 /// common ancestors, over its own domain `K` in preorder.
+///
+/// example: `domain V = 0..3; let adj: [V]List<V> = [[1, 2], [0], [0]]; let t = Rooted(adj, root: 0); let vt = t.virtual([V(1), V(2)]); vt.K.count == 3`
 pub struct VirtualTree<V, K>:
     pub at: [K]V
     pub parent: [K]?K
@@ -1239,6 +1241,8 @@ pub struct VirtualTree<V, K>:
 /// ends, and each vertex has at most log2 n + 1 centroid ancestors, so a question about all
 /// paths through `v` is a loop over `ancestors(v)`.
 /// Built in \(O(n \log n)\) time and memory without recursion.
+///
+/// example: `domain V = 0..3; let adj: [V]List<V> = [[1], [0, 2], [1]]; Centroids(adj).root == V(1)`
 pub struct Centroids<V>:
     pub root: V
     cpar: [V]?V
@@ -1863,6 +1867,8 @@ fn a_jump_tree_answers_what_the_rooted_tree_does():
 
 /// A rooted forest grown one leaf at a time, by skew-binary jump pointers: `add` is \(O(1)\),
 /// queries are \(O(\log n)\), and it keeps three arrays. Every vertex starts as its own root.
+///
+/// example: `domain V = 0..3; var j = JumpTree<V>(); j.add(1, 0); j.add(2, 0); j.lca(1, 2) == Some(V(0))`
 pub struct JumpTree<V>:
     par: [V]?V
     pub skip: [V]V
@@ -2169,6 +2175,8 @@ pub struct Lift<V, T: Clone>(op: (T, T) -> T, identity: T):
 /// A forest that changes: `link` and `cut` edges, re-root anywhere, and fold or set vertex
 /// values along paths, by a link-cut tree (splay trees over preferred paths). Values fold
 /// with `op`, read backwards by its monoid's `rev` as for `Rooted.fold_path`. Every operation is amortized \(O(\log n)\).
+///
+/// example: `domain V = 0..2; var t = LinkCut<V, Int>(+); t.link(0, 1); t.connected(0, 1)`
 pub struct LinkCut<V, T: Clone>(m: Monoid<T>):
     lc: [V]?V
     rc: [V]?V
@@ -2421,6 +2429,8 @@ pub struct LinkCut<V, T: Clone>(m: Monoid<T>):
 /// The preferred-path half of a link-cut tree over a fixed rooted tree: every node starts as its
 /// own path. Counting "how many paths lie between v and the root" (colours painted along root
 /// paths, access counts) reads off the switches each `access` makes.
+///
+/// example: `domain V = 0..3; let adj: [V]List<V> = [[1], [0, 2], [1]]; let t = Rooted(adj, root: 0); var p = PreferredPaths(t); p.access(0).count() == 0`
 pub struct PreferredPaths<V>:
     lc: [V]?V
     rc: [V]?V
@@ -2500,6 +2510,8 @@ pub struct PreferredPaths<V>:
 /// a path and folds paths, under the same `Action` as `SegTree(op, a, act:)`. Reversing a path must not
 /// change how a tag acts, `apply(f, x.rev(), k) == apply(f, x, k).rev()`, which holds for every
 /// commutative `over`. Every operation is amortized \(O(\log n)\). Memory is about twice `LinkCut`'s.
+///
+/// example: `domain V = 0..2; var t = LazyLinkCut<V, Int, Int>(add); t.link(0, 1); t.apply_path(0, 1, 4); t.fold_path(0, 1) == 8`
 pub struct LazyLinkCut<V, T: Clone, F: Clone>(act: Action<T, F>):
     lc: [V]?V
     rc: [V]?V
@@ -3002,9 +3014,13 @@ fn euler_tour_trees_match_a_brute_forest():
 /// `Incr`: `r`'s values sit just above `l`'s; `Decr`: just below; `Partial`: the union is
 /// not a run of consecutive values on its own and only closes further up; `Full`: `r` fills the gaps of a
 /// `Partial` `l`, closing a run in neither order.
+///
+/// example: `domain I = 0..3; let p: [I]I = [1, 0, 2]; let t = PermTree(p); t.kind[t.root] == PermKind.Incr`
 pub enum PermKind = Leaf | Incr | Decr | Partial | Full
 /// A permutation-tree node as `PermTree.node` shows it: `Leaf(i)` for position `i`, or
 /// `Inner(l, r, kind)` with its two children and how they join.
+///
+/// example: `domain I = 0..3; let p: [I]I = [1, 0, 2]; let t = PermTree(p); t.node(t.leaf(2)) == PermNode.Leaf(I(2))`
 pub enum PermNode<I, N> = Leaf(i: I) | Inner(l: N, r: N, kind: PermKind)
 
 /// The binary permutation (interval-decomposition) tree of a bijection `p: [I]V`: every node
@@ -3012,6 +3028,8 @@ pub enum PermNode<I, N> = Leaf(i: I) | Inner(l: N, r: N, kind: PermKind)
 /// two, and the values of every node but a `Partial` one form a run of consecutive values. Nodes have their own
 /// domain `t.Node` of 2n - 1 members; `kind`, `first`, `last`, `lo` and `hi` are arrays over it.
 /// Built in \(O(n)\) by one stack pass.
+///
+/// example: `domain I = 0..3; let p: [I]I = [2, 0, 1]; let t = PermTree(p); t.span(t.leaf(0)) == 0..1`
 pub struct PermTree<I: Ordered, V: Ordered, Node>:
     pub root: Node
     pub kind: [Node]PermKind
@@ -3251,6 +3269,8 @@ fn perm_tree_of_a_small_permutation():
 
 /// The vertices of a `Rooted` tree by depth, each depth in preorder, over their own domain
 /// `B`: the descendants of a vertex at one depth are a contiguous range of `B`.
+///
+/// example: `domain V = 0..3; let adj: [V]List<V> = [[1, 2], [0], [0]]; let t = Rooted(adj, root: 0); t.layers().level(1).count() == 2`
 pub struct Layers<V, B: Ordered>:
     pub at: [B]V
     pub slot: [V]B
@@ -3296,6 +3316,8 @@ pub struct Layers<V, B: Ordered>:
 
 /// The enter and exit events of a `Rooted` tree's `tour` over their own domain `P` of 2n
 /// members, for Mo's algorithm on trees.
+///
+/// example: `domain V = 0..3; let adj: [V]List<V> = [[1], [0, 2], [1]]; let t = Rooted(adj, root: 0); t.events().sub(1).count() == 4`
 pub struct Events<V, P: Ordered>:
     pub at: [P]Visit<V, V>
     ent: [V]P
@@ -3346,6 +3368,8 @@ pub struct Events<V, P: Ordered>:
 /// The long-path decomposition of a `Rooted` tree: each vertex continues the path of its
 /// tallest child, so a DP indexed by depth below `v` lives in one shared buffer over `L`,
 /// inheriting `deep[v]`'s values is free, and merging the other children costs their heights.
+///
+/// example: `domain V = 0..3; let adj: [V]List<V> = [[1], [0, 2], [1]]; let t = Rooted(adj, root: 0); t.long_paths().height == [2, 1, 0]`
 pub struct LongPaths<V, L: Ordered>:
     /// The child with the tallest subtree; `None` at a leaf.
     pub deep: [V]?V
@@ -3435,6 +3459,8 @@ pub struct LcaTable<V>:
 /// (a balanced sequence of each tree's tour). Where `LinkCut` folds paths, this folds
 /// components. Values fold with `op`, which must commute. Every operation is expected
 /// \(O(\log n)\).
+///
+/// example: `domain V = 0..3; var t = EulerTourTree<V, Int>(+); t.link(0, 1); t.len(1) == 2`
 pub struct EulerTourTree<V, T: Clone>(m: Monoid<T>):
     val: [V]T
     // One splay node per vertex (node `v.ord`) and per arc of a tree edge; each tree is the
@@ -3685,6 +3711,8 @@ pub struct EulerTourTree<V, T: Clone>(m: Monoid<T>):
         s
 
 /// `EulerTourTree` with updates to whole trees and subtrees under an action.
+///
+/// example: `domain V = 0..3; var t = LazyEulerTourTree<V, Int, Int>(add); t.link(1, 2); t.apply_tree(2, 4); t.fold_tree(1) == 8`
 pub struct LazyEulerTourTree<V, T: Clone, F: Clone>(act: Action<T, F>):
     val: [V]T
     // As in `EulerTourTree`, plus a pending tag per node.
@@ -4028,6 +4056,8 @@ pub fn cartesian_tree<D, T>(a: [D]T, by: (T, T) -> Bool = (x, y) => x < y) -> [D
 /// The Kruskal reconstruction tree: each edge that merges two components, in increasing
 /// weight, becomes a node above them. The leaves under a node are the vertices connected by
 /// edges of weight at most its own, so "what `v` reaches under a limit" is one subtree.
+///
+/// example: `domain V = 0..2; let es: [0..1](u: V, v: V) = [(u: 0, v: 1)]; let (domain N, kt) = kruskal_tree(es, w: e => 5); kt.w[kt.leaf[0]] == None`
 pub struct KruskalTree<V, N, W: Ord>:
     /// The leaf node of each vertex.
     pub leaf: [V]N
@@ -4240,6 +4270,8 @@ pub fn from_prufer<V: Domain>(code: List<V>) -> Tree<V>:
 /// The shape of tree `gen<Rooted<V>>(shape:)` draws: a path, a star, a binary heap, a
 /// caterpillar (a spine with legs), or a random recursive tree (each vertex below a uniform
 /// earlier one).
+///
+/// example: `let shape: TreeShape = TreeShape.Path; shape != TreeShape.Star`
 pub enum TreeShape = Path | Star | Binary | Caterpillar | Random
 
 /// `gen<Rooted<V>>(shape:)`: each vertex hangs from one drawn before it, in `shape`.

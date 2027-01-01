@@ -21,6 +21,8 @@ use std.seq.{Seq, collect, all, sum}
 
 /// \(O(1)\) per evaluation.
 /// The line `k * x + m`, the usual entry of a `LiChao`.
+///
+/// example: `Line(3, -1).at(5) == 14`
 pub struct Line(pub k: Int, pub m: Int):
     /// Evaluate the line at `x`: `k * x + m`.
     ///
@@ -30,7 +32,13 @@ pub struct Line(pub k: Int, pub m: Int):
     pub fn at(self, x: Int) -> Int = k * x + m
 
 /// What `LiChao` keeps: a line, valued `K` at each `x`.
+///
+/// example: `fn eval<L: LineAt<Int>>(l: L) -> Int = l.at(3); eval(Line(2, 1)) == 7`
 pub trait LineAt<K>:
+    /// Evaluate the function at coordinate `x`.
+    ///
+    /// cost: constant time for a linear function
+    /// example: `Line(-2, 7).at(2) == 3`
     fn at(self, x: Int) -> K
 
 impl LineAt<Int> for Line:
@@ -431,6 +439,8 @@ pub fn monge_paths<N, K: Add + Ord + Zero>(
 /// `monge_path` one node at a time, for a DP whose next weight depends on the
 /// optimum just found. `next()` returns the optimum at the next node and the
 /// node before it; `val(i)` reads any node already reached.
+///
+/// example: `MongePath([0, 2, 4], (a, b) => (b - a) * (b - a)).len == 1`
 pub struct MongePath<N, K: Add>(nodes: List<N>, cost: (N, N) -> K):
     // Online LARSCH: row r is node r + 1, column c is node c. Level l keeps a
     // stack of surviving columns for rows 2^(l+1) - 1 apart, and `bat[l]` is
@@ -628,6 +638,8 @@ pub fn smawk(rows: 0.., cols: Int, f: (Int, Int) -> Int) -> List<(val: Int, at: 
 /// form of `LiChao` when slopes arrive sorted and no x-range is known.
 /// Each line may carry a `tag` (a photo count, a parent index); `best_next` returns the winning
 /// line's tag, and equal values go to the smaller tag, which is the tie rule `aliens` needs.
+///
+/// example: `var h = MonotoneHull<()>(min); h.add(Line(2, 1)); h.at(3) != None`
 pub struct MonotoneHull<P: Ord>(pick: (Int, Int) -> Int = min):
     // Lines are stored negated under `max`, so the hull is always a lower envelope.
     ks: List<Int> = []
@@ -778,6 +790,8 @@ impl Seq<Line> for LineContainer:
 /// The convex hull trick with lines in any order and queries at any `x`,
 /// no coordinate range needed (KACTL's line container). Use `LiChao` for
 /// adds on a range or non-line functions.
+///
+/// example: `var c = LineContainer(max); c.add(Line(2, 1)); c.add(Line(-1, 4)); c.len == 2`
 pub struct LineContainer(pick: (Int, Int) -> Int = min):
     // A max-hull treap keyed by slope; `min` stores negated lines. `ps[t]` is the last `x` at which
     // line `t` beats its successor, so queries descend by `ps` (KACTL's line container).
@@ -1043,6 +1057,8 @@ pub fn backtrack<S>(start: S, next: S -> List<S>) -> yields Step<S>:
             stack.push((k, d + 1))
 
 /// One state reached by `backtrack`.
+///
+/// example: `let s = Step(4, 2); s.depth == 2`
 pub struct Step<S>(pub state: S, pub depth: Int, var pruned: Bool = false):
     /// Skip every state below this one: `backtrack` does not call `next` on it. Has effect only on
     /// the step just yielded, before the `for` body continues.

@@ -21,6 +21,8 @@ fn falling() -> LazyTreap<Int, Slide> = LazyTreap<Int, Slide>(
 /// A concave function on the integers `lo..=hi`: its value at `lo` and its slopes in falling order.
 /// Law: every operation keeps it concave. \(O(\log n)\) expected per slope update, for n slopes;
 /// reading a value walks the slopes.
+///
+/// example: `var t = Concave.point(5); t.at(5) == 0`
 pub struct Concave(var start: Int, var base: Int):
     slopes: LazyTreap<Int, Slide>
 
@@ -224,6 +226,8 @@ pub struct Concave(var start: Int, var base: Int):
 /// A convex function on the integers `lo..=hi`, the negation of a `Concave`: the same operations
 /// with `min` for `max`. \(O(\log n)\) expected per slope update, for n slopes; reading a value
 /// walks the slopes.
+///
+/// example: `var t = Convex.point(-2); t.at(-2) == 0`
 pub struct Convex(neg: Concave):
     /// The function defined on the single point `d`, with `f(d) = 0`.
     ///

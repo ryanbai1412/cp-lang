@@ -5,9 +5,14 @@
 //! example: `Int('a') == 97 and Char(98) == 'b'`
 
 /// `T(x)` for a core type `T`: `x` as a `T`, by `x`'s impl (R04.2.28).
+///
+/// example: `Int(true) == 1`
 @role(convert)
 pub trait Into<T>:
     /// `self` as a `T`; `T(x)` calls it.
+    ///
+    /// cost: one conversion, constant time for primitive types
+    /// example: `fn code<T: Into<Int>>(x: T) -> Int = x.into(); code('A') == 65`
     fn into(self) -> T
 
 /// A character's code, and the character with a code, which traps R0201 outside `0..=127`.

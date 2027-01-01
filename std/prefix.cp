@@ -85,9 +85,13 @@ pub fn scan<D: Ordered, T, M: Folds<T>>(
     Prefix<D, M.Acc>.of_scan(self, f, from)
 
 /// Fill direction for an append-only `Prefix.filling(...)` table.
+///
+/// example: `var f = Prefix<Int>.filling(3, order: FillOrder.Reverse); f.set(2, 5); f.set(1, 2); f.fold(1..3) == 7`
 pub enum FillOrder = Forward | Reverse
 
 /// Append-only 1-D prefix/suffix sum table returned by `Prefix<D, T>.filling(...)`.
+///
+/// example: `var f = Prefix<Int>.filling(2); f.set(0, 4); f.set(1, 6); f.fold(0..2) == 10`
 pub struct FillPrefix<D: Ordered, T: Add + Sub + Zero>:
     p: [D.cuts]T
     pub rev: Bool
@@ -178,6 +182,8 @@ pub struct FillPrefix<D: Ordered, T: Add + Sub + Zero>:
 /// `fold(rows, cols)`; it is never a 1-D table over the cells.
 ///
 /// example: `let p = Prefix([3, 1, 4, 1]); p.fold(1..3) == 5`
+///
+/// example: `Prefix<Int>([2, 4, 6]).fold(1..3) == 10`
 @was(Prefix1, Prefix2, PrefixN)
 @word(prefix)
 pub struct Prefix<D: Ordered, T>:
@@ -749,6 +755,8 @@ fn falls<A>(prev: A, next: A) -> Bool:
 /// \(O(1)\) range/rectangle `add`, \(O(\lvert D \rvert)\) or \(O(\lvert R \rvert \cdot \lvert C \rvert)\) `finish`.
 ///
 /// example: `domain D = 0..4; var d = Diff<D, Int>(); d.add(1..3, 5); d.add(2..=3, 1); [d.finish()[v] for v in D] == [0, 5, 6, 1]`
+///
+/// example: `domain D = 0..4; var a = Diff<D, Int>(); a.add(1..3, 5); a.finish()[D(2)] == 5`
 @was(Diff1, Diff2)
 pub struct Diff<D: Ordered, T: Add + Sub + Zero>:
     d: [D.cuts]T
@@ -835,6 +843,8 @@ pub struct Diff<R: Ordered, C: Ordered, T: Add + Sub + Zero>:
 
 /// Online sweep-line difference accumulator: schedule future range adds in \(O(1)\) and advance a
 /// cursor through `D` in `order` in \(O(1)\) per position. \(O(\lvert D \rvert)\) space.
+///
+/// example: `domain D = 0..3; var s = SweepAdd<D, Int>(); s.advance(D(0)) == 0`
 pub struct SweepAdd<D: Ordered, T: Add + Sub + Zero>:
     d: [D.cuts]T
     var cur: T
@@ -886,6 +896,8 @@ pub struct SweepAdd<D: Ordered, T: Add + Sub + Zero>:
 
 /// \(O(\lvert D \rvert)\) space. Second-order offline difference array for arithmetic-progression range adds:
 /// \(O(1)\) `add_arith`, \(O(\lvert D \rvert)\) `finish`.
+///
+/// example: `domain D = 0..4; var a = ArithDiff<D, Int>(); a.add_arith(0..4, 1, 2); a.finish()[D(3)] == 7`
 pub struct ArithDiff<D: Ordered, T: Add + Sub + Mul<Int> + Zero>:
     d: [D.cuts]T
     e: [D.cuts]T

@@ -13,9 +13,15 @@ use std.show.{Pack}
 /// `Str` and every domain's positions have it here (splitmix64, decision 28.8); a struct gets
 /// it from `hash_fields`, and `@structural` gives a tuple, record, optional or array it when
 /// each part has it.
+///
+/// example: `let a = (2, 3); let b = (2, 3); a.hash() == b.hash()`
 @structural
 @role(derive_parts)
 pub trait Hash:
+    /// Return a 64-bit hash. Equal keys must have equal hashes.
+    ///
+    /// cost: constant time for integers, linear in the length of a string
+    /// example: `let s = "abc"; s.hash() == "abc".hash()`
     fn hash(self) -> U64
 
 /// SplitMix64: mixes the 64 bits of `x` so that inputs close together land far apart.
@@ -122,6 +128,8 @@ fn home(h: U64, mask: Int) -> Int = Int(splitmix64(h ^ U64(0x5bd1e995)) & U64(ma
 /// (linear probing, load at most 1/2, backward-shift removal) points at them. `m[k]` traps when
 /// `k` is absent (`m.get(k)` is the `?V`), `m[k] = v` inserts or replaces, and `m[k] op= v`
 /// starts an absent key at `V.default()`.
+///
+/// example: `var h = HashMap<Int, Int>(); h[4] = 8; h.get(4) == Some(8)`
 @memo_table(map)
 pub struct HashMap<K, V>:
     var ks: List<K> = []

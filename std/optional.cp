@@ -5,6 +5,8 @@
 //! example: `let a: ?Int = Some(3); a == Some(3)`
 
 /// `?T`: a `T`, or `None` (R02.4). `val` is read only when `some`.
+///
+/// example: `let x: ?Int = None; (x ?? 4) == 4`
 @role(option)
 pub struct Optional<T>:
     pub some: Bool
@@ -30,6 +32,9 @@ pub struct Optional<T>:
         out
 
 /// `Some(v)`: `v`, present (R01.5.6); `Some(p)` matches it (R01.7.1).
+///
+/// cost: constant time, moving the payload
+/// example: `let x: ?Int = Some(7); x! == 7`
 @pattern
 pub fn Some<T>(var v: T) -> ?T = v
 

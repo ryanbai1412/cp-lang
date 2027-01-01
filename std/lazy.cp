@@ -24,6 +24,8 @@ const LCG_MOD = 2_147_483_648
 
 /// Paired aggregate `(now, flipped)` for range-toggle / complement updates (`SegTree(op, a, act: flip)`).
 /// Build the toggle action with `flip_action(m)` (tag `Bool`: `true` swaps `now` and `flipped`).
+///
+/// example: `Flip.op(*).id.flipped == 1`
 pub struct Flip<T>(pub now: T, pub flipped: T):
     /// The leaf for one element that is currently `on` or off: `Flip(x, id)` when `on`, else
     /// `Flip(id, x)`. `now` is the value the element contributes as it stands and `flipped` what it
@@ -433,6 +435,8 @@ struct TreapNode<T, F>:
 /// (keep the sequences in one `LazyForest` to split and join in \(O(\log n)\)).
 /// Memory is \(O(n)\) in a contiguous node arena, compacted once dropped nodes outnumber the live ones;
 /// sizes and priorities are `0..2^31`, so a treap holds fewer than 2^31 elements.
+///
+/// example: `var t = LazyTreap<Int, Int>(apply: (v, k, f) => v + f, compose: (g, f) => g + f); t.push(2); t.len == 1`
 pub struct LazyTreap<T: Clone, F: Clone>(
     apply_fn: (T, Int, F) -> T,
     split_fn: (F, Int) -> (F, F),
@@ -865,6 +869,8 @@ pub struct LazyTreap<T: Clone, F: Clone>(
     pub fn to_list(self) -> List<T> = self.take(self.len)
 
 /// One sequence of a `LazyForest`, from `seq()` or `split_at`.
+///
+/// example: `var f = LazyForest<Int, Int>(apply: (v, k, g) => v + g, compose: (g, h) => g + h); let s = f.seq(); f.push(s, 4); f.len(s) == 1`
 pub struct ForestSeq:
     id: Int
 
@@ -873,6 +879,8 @@ pub struct ForestSeq:
 /// copy the smaller side. It takes `LazyTreap`'s `apply`, `compose`, `split` and `mirror`, with
 /// the same meaning. \(O(\text{pushes})\) space: nodes are never freed, so memory grows with the
 /// elements pushed, not the elements kept.
+///
+/// example: `var f = LazyForest<Int, Int>(apply: (v, k, g) => v + g, compose: (g, h) => g + h); let a = f.seq(); let b = f.seq(); f.push(a, 1); f.len(b) == 0`
 pub struct LazyForest<T, F>:
     var t: LazyTreap<T, F>
     var roots: List<?Int> = []
@@ -991,6 +999,8 @@ pub struct LazyForest<T, F>:
 
 /// Implicit-key rope over a domain `D` supporting \(O(\log n)\) expected cut, paste, reverse, range
 /// tag `apply`, path queries, and point `get`. \(O(n)\) space.
+///
+/// example: `var t = Rope<0..4, Int>(fill: 6); t.get(3) == 6`
 pub struct Rope<D, T: Clone>:
     var n: Len
     mg: ?((T, T) -> T) = None
@@ -1238,6 +1248,8 @@ pub struct Rope<D, T: Clone>:
 ///
 /// Tags come from an `Action<T, F>` whose `apply(f, x, span)` acts on each element independently
 /// (it is a homomorphism of the fold, as every `Action` is), so a tag and a reversal commute.
+///
+/// example: `SeqFold<Int>(*).total == 1`
 pub struct SeqFold<T: Clone, F: Clone = Int, E = T>(
     m: Monoid<T>,
     act: ?Action<T, F>,

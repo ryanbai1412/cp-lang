@@ -27,6 +27,8 @@ struct BeatsView:
 
 /// Segment Tree Beats over a domain `D` of `Int` values.
 /// Supports `chmin`, `chmax`, `add`, `sum`, `min_val`, `max_val`, and `get`.
+///
+/// example: `var t = BeatsSegTree([5, 1, 4]); t.chmin(0..3, 3); t.all_sum == 7`
 pub struct BeatsSegTree<D>:
     s: List<Int>
     mx1: List<Int>
@@ -486,6 +488,8 @@ pub struct BeatsSegTree<D>:
 
 /// Segment Tree Beats with historic maximum and historic sum tracking under range `chmin`, `chmax`,
 /// and `add` (Ji Driver with historic tags). \(O(\lvert D \rvert)\) space.
+///
+/// example: `var t = HistoricBeatsSegTree([6, 2]); t.chmin(0..2, 3); t.hist_max(0..2) == Some(6)`
 pub struct HistoricBeatsSegTree<D>:
     n: Len
     s: List<Int> = []

@@ -17,4 +17,4 @@ Fields: `some: Bool`.
 
 ## Functions
 
-- `fn Some<T>(var v: T) -> ?T` — `Some(v)`: `v`, present (R01.5.6); `Some(p)` matches it (R01.7.1).
+- `fn Some<T>(var v: T) -> ?T` — constant time, moving the payload; `Some(v)`: `v`, present (R01.5.6); `Some(p)` matches it (R01.7.1).

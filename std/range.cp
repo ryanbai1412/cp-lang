@@ -228,6 +228,8 @@ pub fn back<D: Domain>(self: D, k: Int) -> ?D = self.offset(-k)
 
 /// A run of positions of `D` read cyclically, possibly wrapping past the last position, at most
 /// `D.count` of them. The keys-only half of a `RingSlice`, so it needs no array.
+///
+/// example: `[3, 4, 5].ring.span(2, 2).at == Some(2)`
 pub struct RingRange<D>():
     pub at: ?D = None
     n: Len = 0
