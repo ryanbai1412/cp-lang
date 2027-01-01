@@ -348,6 +348,39 @@ await sig.waitFor({ timeout: 5000 });
 await editor.blur();
 await quiet("parameter help stayed open after focus left the editor");
 await editor.focus();
+
+// A named argument can be out of order, and the next argument may already exist.
+const rerootArgs = `domain V = 0..2
+let adj: [V]List<V> = [[1], [0]]
+let t = Rooted(adj, root: 0)
+let sums = t.reroot(
+    Monoid<(Int, Int)>.of(each(max, +)),
+    `;
+await page.keyboard.press("ControlOrMeta+A");
+await page.keyboard.insertText(`${rerootArgs}\n    finish: (s, u) => s\n)`);
+await page.keyboard.press("ArrowUp");
+await page.keyboard.press("ArrowUp");
+await page.keyboard.press("End");
+await quiet("bare indentation brought back the outer signature");
+await page.keyboard.type("lift: ");
+await sig.locator("b").filter({ hasText: /^lift: \(T, V, V\) -> U/ }).waitFor({ timeout: 5000 });
+const liftLine = editor.locator(".cm-line").filter({ hasText: "lift:" });
+const belowLift = await until(async () => {
+  const line = await liftLine.boundingBox();
+  return (await sig.boundingBox()).y >= line.y + line.height;
+}, 2000);
+if (!belowLift) fail("named argument help covers the current or previous line");
+await page.keyboard.insertText("(x: ");
+await quiet("the lambda's type annotation reopened lift help");
+await page.keyboard.press("ControlOrMeta+A");
+await page.keyboard.insertText(`${rerootArgs}finish: `);
+await sig.locator("b").filter({ hasText: /^finish: \(U, V\) -> T/ }).waitFor({ timeout: 5000 });
+await page.keyboard.press("Escape");
+await quiet("Escape did not dismiss named argument help");
+await page.keyboard.press("ControlOrMeta+A");
+await page.keyboard.insertText(`${rerootArgs}unknown: `);
+await quiet("an unknown label showed a positional parameter");
+
 // A std function's hints list its named options, as the language server's do.
 await page.keyboard.press("ControlOrMeta+A");
 await page.keyboard.insertText("let a = [3, 1, 2]\nprint(a.sorted(");

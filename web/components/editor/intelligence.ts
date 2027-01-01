@@ -261,23 +261,34 @@ const signatureField = StateField.define<Tooltip | null>({
   provide: (f) => showTooltip.from(f),
 });
 
-// The signature with the parameter being typed in bold.
-function signatureDom(help: SignatureHelp) {
+function signatureTip(help: SignatureHelp, pos: number, name?: string): Tooltip | null {
   const sig = help.signatures[help.activeSignature ?? 0];
-  const dom = document.createElement("div");
-  dom.className = "cm-lsp-doc cm-signature-help";
-  const param = sig.parameters?.[sig.activeParameter ?? help.activeParameter ?? 0]?.label;
+  if (!sig?.parameters?.length) return null;
+  const active = sig.activeParameter ?? help.activeParameter ?? (name ? undefined : 0);
+  const param = active === undefined ? undefined : sig.parameters[active]?.label;
   const [from, to] =
     typeof param === "string"
       ? [sig.label.indexOf(param), sig.label.indexOf(param) + param.length]
       : (param ?? [-1, -1]);
-  if (from < 0) dom.textContent = sig.label;
-  else {
-    const b = document.createElement("b");
-    b.textContent = sig.label.slice(from, to);
-    dom.append(sig.label.slice(0, from), b, sig.label.slice(to));
-  }
-  return dom;
+  // A colon can also introduce a type inside a lambda or a record field.
+  const parameter = sig.label.slice(from, to);
+  if (name && parameter.match(/(\w+)\s*:/)?.[1] !== name) return null;
+  return {
+    pos,
+    above: !name,
+    strictSide: !!name,
+    create() {
+      const dom = document.createElement("div");
+      dom.className = "cm-lsp-doc cm-signature-help";
+      if (from < 0) dom.textContent = sig.label;
+      else {
+        const b = document.createElement("b");
+        b.textContent = parameter;
+        dom.append(sig.label.slice(0, from), b, sig.label.slice(to));
+      }
+      return { dom, offset: { x: 0, y: name ? 5 : 0 } };
+    },
+  };
 }
 
 /**
@@ -630,19 +641,20 @@ export function intelligence(
         const { head, empty } = selection.main;
         if (!empty || selection.ranges.length !== 1) return;
         const line = doc.lineAt(head);
-        if (!/[(,][ \t]*$/.test(line.text.slice(0, head - line.from))) return;
-        this.timer = window.setTimeout(() => void this.refresh(), 150);
+        const before = line.text.slice(0, head - line.from);
+        const name = before.match(/(?:^|[(,])\s*([a-zA-Z_]\w*)\s*:\s*$/)?.[1];
+        if (!name && !/[(,]\s*$/.test(before)) return;
+        this.timer = window.setTimeout(() => void this.refresh(name), 150);
       }
-      async refresh() {
+      async refresh(name?: string) {
         const view = this.view;
         this.cancel();
         const request = this.asked;
         const pos = view.state.selection.main.head;
         const help = await ask<SignatureHelp>(view, "textDocument/signatureHelp", pos);
         if (request !== this.asked || !view.hasFocus) return;
-        if (!help?.signatures[help.activeSignature ?? 0]?.parameters?.length) return;
-        const tip = { pos, above: true, create: () => ({ dom: signatureDom(help) }) };
-        view.dispatch({ effects: setSignature.of(tip) });
+        const tip = help && signatureTip(help, pos, name);
+        if (tip) view.dispatch({ effects: setSignature.of(tip) });
       }
       destroy() {
         this.cancel();
