@@ -16,6 +16,7 @@
 use std.algebra.{Monoid, FromOp, Folds}
 use std.hash.{Hash, HashMap, HashSet}
 use std.math.{abs, popcount, bit}
+use std.mem as mem
 use std.prefix.{FillPrefix, Prefix}
 use std.range.{Len, RingRange, ends, first_true, last_true}
 use std.raw.{check_key, check_range, fields}
@@ -3954,35 +3955,59 @@ pub fn kway_merge<S: Indexed<D, T>, D: Domain, T: Ord + Clone>(lists: List<S>) -
 /// Stable LSD radix sort in place by integer key `by:` (signed `Int` supported).
 ///
 /// short: sort in place by integer key
-/// cost: \(O(n)\) passes over 8-bit digits of the key, \(O(n)\) memory
+/// cost: \(O(n)\) time for at most eight byte passes, \(O(n)\) memory
 /// empty: `var a: List<Int> = []; a.radix_sort(); a == []`
 /// ties: `var a = [(1, 'b'), (0, 'z'), (1, 'a')]; a.radix_sort(by: p => p.0); a == [(0, 'z'), (1, 'b'), (1, 'a')]`
 /// traps: never
 /// example: `var a = [3, -1, 2]; a.radix_sort(); a == [-1, 2, 3]`
-pub fn radix_sort<S: IndexedMut<D, T>, D: Domain, T: Clone>(mut self: S, by: T -> Int = x => x):
+pub fn radix_sort<S: IndexedMut<D, T>, D: Domain, T>(mut self: S, by: T -> Int = x => x):
     let n = self.len
     if n <= 1: return
-    var cur: List<(Int, T)> = [(by(self.nth(i)), self.nth(i).clone()) for i in 0..n]
-    var lo = cur[0].0
-    var hi = cur[0].0
-    for p in cur:
-        lo min= p.0
-        hi max= p.0
-    var span = hi - lo
+    var key: List<Int> = []
+    key.reserve(n)
+    for i in 0..n: key.push(by(self.nth(i)))
+    var lo = key[0]
+    var hi = key[0]
+    for x in key:
+        lo min= x
+        hi max= x
+    if lo == hi: return
+    // Each distance from lo fits U64, even when it exceeds Int.MAX.
+    // Convert before subtracting so crossing zero wraps in unsigned arithmetic.
+    var span = U64(hi) - U64(lo)
+    var order = List(0..n)
+    var out = List.filled(n, 0)
+    var count = List.filled(257, 0)
     var shift = 0
-    while span > 0:
-        var count = [0 for _ in 0..257]
-        for p in cur: count[((p.0 - lo) >> shift) % 256 + 1] += 1
+    while span != U64(0):
+        for d in 0..257: count[d] = 0
+        for x in key: count[radix_digit(x, lo, shift) + 1] += 1
         for d in 0..256: count[d + 1] += count[d]
-        var out = cur.clone()
-        for p in cur:
-            let d = ((p.0 - lo) >> shift) % 256
-            out[count[d]] = p
+        for i in order:
+            let d = radix_digit(key[i], lo, shift)
+            out[count[d]] = i
             count[d] += 1
-        cur = out
+        mem.swap(mut order, mut out)
         shift += 8
         span >>= 8
-    for i in 0..n: self[i] = cur[i].1
+    apply_order(mut self, order)
+
+fn radix_digit(x: Int, lo: Int, shift: Int) -> Int =
+    Int(((U64(x) - U64(lo)) >> shift) & U64(255))
+
+// order[i] is the source position of the element destined for i.
+// Mark each cycle as we go so the payload only moves by swaps.
+fn apply_order<S: IndexedMut<D, T>, D: Domain, T>(mut self: S, var order: List<Int>):
+    let ks = self.keys
+    for s in 0..order.len:
+        var cur = s
+        while order[cur] >= 0:
+            let next = order[cur]
+            order[cur] = -1
+            if next == s: break
+            let (a, b) = (ks.nth(cur), ks.nth(next))
+            mem.swap(mut self[a], mut self[b])
+            cur = next
 
 /// Sorts in place by `by(x)`, a position of the domain `K`, keeping equal keys in
 /// their order: one count per position of `K`, then each element goes to its slot.

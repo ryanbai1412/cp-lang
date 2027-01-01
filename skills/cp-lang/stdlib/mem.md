@@ -2,7 +2,7 @@
 
 # std.mem
 
-Moving values between places. Core re-exports `swap`, so no module imports it.
+Moving values between places. Core re-exports `swap`.
 
 Import: `use std.mem.{...}`.
 

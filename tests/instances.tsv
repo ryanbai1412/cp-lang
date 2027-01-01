@@ -3798,7 +3798,7 @@ std-models/seq-fold.cp	158	6	158
 std-models/seq-gens.cp	256	21	256
 std-models/seq-len.cp	74	3	74
 std-models/seq-mutate.cp	203	6	203
-std-models/seq-order.cp	271	7	271
+std-models/seq-order.cp	263	7	263
 std-models/seq-perm.cp	255	9	255
 std-models/seq-reduce.cp	359	10	359
 std-models/seq-reverse.cp	109	3	109
@@ -4148,7 +4148,7 @@ std-seq/perm-rank-rejects-non-permutation.cp	55	2	55
 std-seq/perm-rank-too-long.cp	55	2	55
 std-seq/perm-read-repeat-traps.cp	79	2	79
 std-seq/perm-sign-rejects-non-permutation.cp	60	3	60
-std-seq/permutations-lcs-radix-outermost.cp	191	8	191
+std-seq/permutations-lcs-radix-outermost.cp	183	7	183
 std-seq/pieces-cut-outside-traps.cp	92	4	92
 std-seq/pieces-no-cuts.cp	100	4	100
 std-seq/pop-merge-partition-majority-bodies.cp	184	6	184
@@ -4159,6 +4159,7 @@ std-seq/present-1.cp	48	3	48
 std-seq/present-unwraps-pieces.cp	85	3	85
 std-seq/prev-permutation-at-first.cp	56	2	56
 std-seq/prod-is-a-std-body.cp	82	4	82
+std-seq/radix-signed-payload.cp	79	3	79
 std-seq/range-mid-is-a-cut.cp	43	2	43
 std-seq/rebase-runs-std-rebased.cp	81	3	81
 std-seq/rebase-str-keys-from-zero.cp	91	6	91
@@ -4238,7 +4239,7 @@ std-seq/seq-u46-user-ord.cp	86	4	86
 std-seq/seq-u47-sort-slice.cp	62	2	62
 std-seq/seq-u49-permutation-tools.cp	120	6	120
 std-seq/seq-u50-combinations-subsets.cp	81	4	81
-std-seq/seq-u51-linear-sorts.cp	79	3	79
+std-seq/seq-u51-linear-sorts.cp	68	2	68
 std-seq/seq-u52-compress-method.cp	75	2	75
 std-seq/seq-u53-dedup-unsorted.cp	77	4	77
 std-seq/seq-u54-merge-sorted.cp	65	3	65

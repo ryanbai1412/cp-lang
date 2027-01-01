@@ -423,6 +423,15 @@ fn building_a_weighted_tree_and_swapping_subtree_maps_transfer_storage() {
 }
 
 #[test]
+fn radix_sort_moves_payloads_once_the_key_order_is_known() {
+    let bin = build("spec/conformance/std-seq/radix-signed-payload.cp");
+    for width in [1, 32, 1024] {
+        let (_, copied) = work(&bin, &format!("{width}\n"), "3 1 5 2 0 4");
+        assert_eq!(copied, 0, "width={width}");
+    }
+}
+
+#[test]
 fn stable_sort_allocates_each_buffer_once() {
     let bin = build("bench/rss/sort_pairs.cp");
     for n in [32, 33, 257, 1025] {
