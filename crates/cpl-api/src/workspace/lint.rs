@@ -53,6 +53,30 @@ fn unknown_lint(name: &str, span: Span) -> Diagnostic {
     }
 }
 
+// Use the checker's exact edit: a valid bound method has none, and a
+// method requiring arguments cannot be repaired by an empty call.
+fn parens_rule(d: &Diagnostic, text: &str) -> Option<&'static Rule> {
+    use cpl_diag::codes::{NOT_CALLABLE, TYPE_MISMATCH, UNKNOWN_FIELD};
+    let [(at, replacement)] = d.fixes.first()?.edits.as_slice() else {
+        return None;
+    };
+    if at.end != d.span.end {
+        return None;
+    }
+    match d.code {
+        TYPE_MISMATCH | UNKNOWN_FIELD if at.start == at.end && replacement == "()" => {
+            Some(&cpl_diag::lint::MISSING_PARENS)
+        }
+        NOT_CALLABLE
+            if replacement.is_empty()
+                && text.get(at.start as usize..at.end as usize)?.trim() == "()" =>
+        {
+            Some(&cpl_diag::lint::PARENS_ON_O1)
+        }
+        _ => None,
+    }
+}
+
 impl FileApi<'_> {
     fn library_lints(&self) -> Answer<&[String]> {
         if let Some(lints) = self.per.library_lints.get() {
@@ -76,17 +100,26 @@ impl FileApi<'_> {
                 diag.code = cpl_diag::lint::DISCARDED_RESULT.code;
             }
         }
-        if diagnostics
-            .iter()
-            .any(|d| d.severity == cpl_diag::Severity::Error)
-        {
-            return Ok(diagnostics);
-        }
         if let Some(root) = self.snapshot.ask(|db| host::tree(db, self.id))? {
             let tree = cpl_ide::Tree::new(root);
-            let names = self.names()?;
             let settings = self.snapshot.0.settings.get(self.id);
             let scopes = cpl_ide::lint_settings(&tree);
+            if diagnostics
+                .iter()
+                .any(|d| d.severity == cpl_diag::Severity::Error)
+            {
+                // Keep the type error and its exit status even when the
+                // style rule is disabled. Only the lint report uses L0608.
+                for d in &mut diagnostics {
+                    if let Some(rule) = parens_rule(d, self.text) {
+                        if level(&scopes, settings, rule, d.span) != Some(Level::Allow) {
+                            d.code = rule.code;
+                        }
+                    }
+                }
+                return Ok(diagnostics);
+            }
+            let names = self.names()?;
             if scopes.iter().any(|s| !known(&s.name)) {
                 let library = self.library_lints()?;
                 diagnostics.extend(

@@ -3099,3 +3099,37 @@ fn accumulation_lints_require_a_single_independent_step() {
         assert_eq!(lint.iter().map(|d| d.code.0).collect::<Vec<_>>(), expected, "{src}: {lint:?}");
     }
 }
+
+#[test]
+fn paren_lints_use_the_resolved_call_and_preserve_checker_errors() {
+    for (before, after) in [
+        ("xs.sum", "xs.sum()"),
+        ("xs.sorted.len", "xs.sorted().len"),
+        ("xs.len()", "xs.len"),
+    ] {
+        let mut ws = workspace();
+        let src = format!("let xs = [3, 1, 2]\nprint({before})\n");
+        let id = set(&mut ws, &src);
+        let snap = ws.snapshot();
+        let file = snap.file(&id).unwrap();
+        let errors = file.diagnostics(Depth::Full).unwrap();
+        assert!(errors.iter().any(|d| d.code.0.starts_with('E')));
+        let lint = file.lint().unwrap();
+        assert_eq!(lint[0].code.0, "L0608", "{lint:?}");
+        let (preview, _) = snap.fixed(std::slice::from_ref(&id)).unwrap();
+        assert_eq!(
+            &**preview.file(&id).unwrap().text(),
+            src.replace(before, after)
+        );
+    }
+    for src in [
+        "struct Z(v: Int)\nimpl Z:\n    fn f(self, x: Int) -> Int = self.v + x\nprint(Z(1).f)\n",
+        "struct Z(v: Int)\nimpl Z:\n    fn f(self, x: Int) -> Int = self.v + x\nprint([2].sorted(by: Z(1).f))\n",
+        "let xs = [1]\nwith lint(missing_parens: allow):\n    print(xs.sum)\n",
+    ] {
+        let mut ws = workspace();
+        let id = set(&mut ws, src);
+        let lint = ws.snapshot().file(&id).unwrap().lint().unwrap();
+        assert!(lint.iter().all(|d| d.code.0 != "L0608"), "{lint:?}");
+    }
+}

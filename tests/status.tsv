@@ -7211,7 +7211,7 @@ core-07/fold-with-init.cp	run	canonical	pass
 core-07/fold-with-init.cp	run	cpp	pass	
 core-07/fold-with-init.cp	run	engine	pass	
 core-07/fold-with-init.cp	run	interp	pass	
-core-07/fold-without-parens-warns.cp	check	next	unbuilt	a lint
+core-07/fold-without-parens-warns.cp	check	next	pass
 core-07/for-over-views-of-temporary.cp	check	next	pass	
 core-07/for-over-views-of-temporary.cp	run	canonical	pass	
 core-07/for-over-views-of-temporary.cp	run	cpp	pass	
@@ -7567,7 +7567,7 @@ core-07/pairs.cp	run	canonical	pass
 core-07/pairs.cp	run	cpp	pass	
 core-07/pairs.cp	run	engine	pass	
 core-07/pairs.cp	run	interp	pass	
-core-07/parens-mean-work.cp	check	next	unbuilt	a lint
+core-07/parens-mean-work.cp	check	next	pass
 core-07/permutation-on-lent-view.cp	check	next	pass	E0602: `a` is written here, but `v` borrows it and is used after; use `v` first or write a `.clone()`
 core-07/prefix-excl-fixes-to-two-scans.cp	check	next	pass
 core-07/prefix-excl-on-a-list-fixes-to-keys-map.cp	check	next	pass
@@ -11217,7 +11217,7 @@ lints/shadows-top-level.cp	check	next	pass
 lints/std-declares-idiom-lints.cp	check	next	unbuilt	a lint
 lints/symmetric-write.cp	check	next	unbuilt	a lint
 lints/tree-order.cp	check	next	unbuilt	a lint
-lints/uncalled-method-reads-as-field.cp	check	next	unbuilt	a lint
+lints/uncalled-method-reads-as-field.cp	check	next	pass
 lints/unknown-lint.cp	check	next	pass
 lints/unread-field.cp	check	next	pass
 lints/var-never-reassigned.cp	check	next	pass

@@ -125,7 +125,19 @@ pub const PUSH_LOOP: Rule = Rule {
     name: "push_loop",
     group: "idiom",
 };
+pub const MISSING_PARENS: Rule = Rule {
+    code: crate::codes::PARENS_MEAN_WORK,
+    name: "missing_parens",
+    group: "style",
+};
+pub const PARENS_ON_O1: Rule = Rule {
+    code: crate::codes::PARENS_MEAN_WORK,
+    name: "parens_on_o1",
+    group: "style",
+};
 pub const BUILT: &[Rule] = &[
+    MISSING_PARENS,
+    PARENS_ON_O1,
     LOOP_REDUCTION,
     PUSH_LOOP,
     INDEX_ONLY_LOOP,

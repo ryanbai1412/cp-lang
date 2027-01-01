@@ -29,7 +29,7 @@ impl Infer<'_> {
             {
                 return self.bound_method(f, recv, want, params.len(), span);
             }
-            let msg = if fd.params.is_empty() {
+            let mut msg = if fd.params.is_empty() {
                 let expr = self.text(span);
                 Msg::verdict(
                     cpl_diag::codes::TYPE_MISMATCH,
@@ -41,6 +41,17 @@ impl Infer<'_> {
                     format!("`{}` is a method: call it with `()`", name.text),
                 )
             };
+            // A bound method has already returned above. Only insert a
+            // call when every explicit parameter can take its default.
+            if fd.params.iter().all(|p| p.default.is_some()) {
+                let insert = Span::new(name.span.end, name.span.end);
+                let written = format!("{}()", self.text(span));
+                msg.fixes.push(cpl_base::msg::Fix::write(
+                    &written,
+                    None,
+                    vec![(self.b.item.at(insert), "()".into())],
+                ));
+            }
             return Self::error_said(span, self.fail(span, msg));
         }
         let getter = (getter && fd.params.is_empty()).then_some(name);
