@@ -398,6 +398,11 @@ core-01/generator-argument.cp	run	canonical	pass
 core-01/generator-argument.cp	run	cpp	pass	
 core-01/generator-argument.cp	run	engine	pass	
 core-01/generator-argument.cp	run	interp	pass	
+core-01/generator-binding-keys.cp	check	next	pass	
+core-01/generator-binding-keys.cp	run	canonical	pass	
+core-01/generator-binding-keys.cp	run	cpp	pass	
+core-01/generator-binding-keys.cp	run	engine	pass	
+core-01/generator-binding-keys.cp	run	interp	pass	
 core-01/generator-break.cp	check	next	pass	
 core-01/generator-break.cp	run	canonical	pass	
 core-01/generator-break.cp	run	cpp	pass	
@@ -408,6 +413,11 @@ core-01/generator-loop-control.cp	run	canonical	pass
 core-01/generator-loop-control.cp	run	cpp	pass	
 core-01/generator-loop-control.cp	run	engine	pass	
 core-01/generator-loop-control.cp	run	interp	pass	
+core-01/generator-row-key.cp	check	next	pass	
+core-01/generator-row-key.cp	run	canonical	pass	
+core-01/generator-row-key.cp	run	cpp	pass	
+core-01/generator-row-key.cp	run	engine	pass	
+core-01/generator-row-key.cp	run	interp	pass	
 core-01/generator-test-counts-trues.cp	check	next	pass	
 core-01/generator-test-counts-trues.cp	run	canonical	pass	
 core-01/generator-test-counts-trues.cp	run	cpp	pass	

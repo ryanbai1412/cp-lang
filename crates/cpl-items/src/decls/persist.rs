@@ -432,6 +432,7 @@ persist!(Roles {
     trace,
     iteration,
     recipe,
+    comprehension,
     entry,
     cut,
     domain,

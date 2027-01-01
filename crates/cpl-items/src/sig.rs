@@ -204,11 +204,12 @@ pub enum Claim {
 }
 
 /// The language roles a struct fills; a struct's other `@role`s are misplaced.
-const STRUCT_ROLES: [cpl_ty::roles::Role; 10] = {
+const STRUCT_ROLES: [cpl_ty::roles::Role; 11] = {
     use cpl_ty::roles::Role;
     [
         Role::Option,
         Role::Recipe,
+        Role::Comprehension,
         Role::Entry,
         Role::Cuts,
         Role::List,
@@ -282,10 +283,11 @@ impl StructClaims {
             },
         }
     }
-    /// Keeps only the claims `keep` says the scope loads; `recipe` is the one role it drops.
+    /// Drop the generator roles along with their defining module.
     pub fn retain(&mut self, keep: impl Fn(StructId) -> bool) {
-        let recipe = cpl_ty::roles::Role::Recipe;
-        self.roles.retain(|(r, s)| *r != recipe || keep(*s));
+        use cpl_ty::roles::Role;
+        self.roles
+            .retain(|(r, s)| !matches!(r, Role::Recipe | Role::Comprehension) || keep(*s));
         self.members.retain(|(_, s)| keep(*s));
     }
     pub fn role(&self, r: cpl_ty::roles::Role) -> Option<StructId> {

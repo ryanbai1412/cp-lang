@@ -298,17 +298,7 @@ fn layer(
         true => seen.to_vec(),
         false => vec![true; n],
     };
-    if d.roles.recipe.is_some_and(|r| !d.seen(d.structs[r].module)) {
-        d.roles.recipe = None;
-    }
-    let unseen = |s: &StructId| !d.seen(d.structs[s].module);
-    if d.claims.members.iter().any(|(_, s)| unseen(s)) {
-        let kept = (d.claims.members.iter())
-            .filter(|(_, s)| !unseen(s))
-            .copied()
-            .collect();
-        Arc::make_mut(&mut d.claims).members = kept;
-    }
+    loaded::retain_claims(&mut d);
     // Each module's items as their forms, read once (only this layer's modules are read).
     let mut unknown_marks = Vec::new();
     let read: Vec<Vec<(ItemId, Form)>> = (mods.iter().enumerate())

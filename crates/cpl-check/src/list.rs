@@ -269,7 +269,8 @@ impl Infer<'_> {
         let e = match self.new_list("$comp", want, span) {
             Ok((l, init)) => {
                 let mut walk = Vec::new();
-                self.comp_clauses(&l, &body, &clauses, span, &mut walk);
+                let push = |cx: &mut Self, _: &[VarRef]| TStmt::Expr(cx.push_onto(&l, &body, span));
+                self.comp_clauses(&clauses, None, &push, span, &mut walk);
                 self.fill_walked_error(&l, &walk);
                 let mut stmts = Vec::new();
                 let hint = self.counted_room(&l, &clauses, &mut walk, &mut stmts);
@@ -390,19 +391,18 @@ impl Infer<'_> {
             self.fail_open(&l.elem, &cause);
         }
     }
-    /// The loop of `clauses`, outermost first, whose innermost statement pushes `body` onto
-    /// the list being filled.
-    fn comp_clauses(
+    /// Nested clauses in source order. Only the innermost statement differs
+    /// between pushing into a collection and yielding to a consumer.
+    pub(super) fn comp_clauses(
         &mut self,
-        l: &Filling,
-        body: &next::Expr,
         clauses: &[next::CompClause],
+        mut keys: Option<&mut Vec<VarRef>>,
+        emit: &dyn Fn(&mut Self, &[VarRef]) -> TStmt,
         span: Span,
         out: &mut Vec<TStmt>,
     ) {
         let Some((c, rest)) = clauses.split_first() else {
-            let push = self.push_onto(l, body, span);
-            out.push(TStmt::Expr(push));
+            out.push(emit(self, keys.map_or(&[], |v| v.as_slice())));
             return;
         };
         let (Some(pat), Some(iter)) = (c.pattern(), c.iter()) else {
@@ -412,7 +412,18 @@ impl Infer<'_> {
         self.for_loop(
             &pat,
             &iter,
-            |cx, out| cx.comp_filters(l, &conds, body, rest, span, out),
+            |cx, out| {
+                // Capture the bindings before a filter or a later clause can shadow them.
+                let Some(vars) = keys.as_deref_mut() else {
+                    return cx.comp_filters(&conds, rest, None, emit, span, out);
+                };
+                let outer = vars.len();
+                let mut names = Vec::new();
+                cpl_syntax::visit::pattern_names(&pat, &mut names);
+                vars.extend(names.iter().filter_map(|n| cx.lookup(n).map(|(v, _)| v)));
+                cx.comp_filters(&conds, rest, Some(vars), emit, span, out);
+                vars.truncate(outer);
+            },
             span,
             out,
         );
@@ -420,18 +431,18 @@ impl Infer<'_> {
     /// A clause's conditions, each an `if` around the rest.
     fn comp_filters(
         &mut self,
-        l: &Filling,
         conds: &[next::Condition],
-        body: &next::Expr,
         rest: &[next::CompClause],
+        keys: Option<&mut Vec<VarRef>>,
+        emit: &dyn Fn(&mut Self, &[VarRef]) -> TStmt,
         span: Span,
         out: &mut Vec<TStmt>,
     ) {
         match conds.split_first() {
-            None => self.comp_clauses(l, body, rest, span, out),
+            None => self.comp_clauses(rest, keys, emit, span, out),
             Some((c, more)) => self.if_then(
                 c,
-                |cx, out| cx.comp_filters(l, more, body, rest, span, out),
+                |cx, out| cx.comp_filters(more, rest, keys, emit, span, out),
                 span,
                 out,
             ),

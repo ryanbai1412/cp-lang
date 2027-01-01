@@ -78,6 +78,16 @@ fn walking_owned_variadic_arguments_reuses_their_buffers() {
 }
 
 #[test]
+fn a_generator_fold_only_saves_the_winning_key() {
+    let bin = build("spec/conformance/core-01/generator-row-key.cp");
+    for n in [64, 128, 256] {
+        let expected = format!("{n} {0} {n} {0}", n - 1);
+        let (_, copied) = work(&bin, &format!("{n}\n"), &expected);
+        assert!(copied <= n * 8, "n={n}, copied={copied}");
+    }
+}
+
+#[test]
 fn rejected_candidates_do_not_copy_the_winning_row() {
     let bin = build("spec/conformance/core-07/extreme-rows.cp");
     for n in [64, 128, 256] {

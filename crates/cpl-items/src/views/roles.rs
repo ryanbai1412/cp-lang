@@ -7,6 +7,7 @@ pub(crate) fn role_struct_of(roles: &Roles, sugar: &Sugar, r: Role) -> Option<St
     match r {
         Role::Option => roles.option,
         Role::Recipe => roles.recipe,
+        Role::Comprehension => roles.comprehension,
         Role::Entry => roles.entry,
         Role::Cuts => roles.cut,
         Role::Pack => roles.pack,
@@ -186,6 +187,7 @@ pub(crate) fn fn_slot<'a>(
         | Role::Iteration
         | Role::Prelude
         | Role::Recipe
+        | Role::Comprehension
         | Role::Entry
         | Role::Trace
         | Role::Positions

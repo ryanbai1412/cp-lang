@@ -1,5 +1,6 @@
 //! A `-> yields T` call made outside a `for` is a value: the call held, walked by each `for` over
 //! it, which reruns it from the start (R07.6.2).
+use super::call::CallArg;
 use super::expr::block;
 use super::member::Called;
 use super::*;
@@ -77,6 +78,24 @@ impl Infer<'_> {
             bound: false,
             body: unit(TK::Block(vec![TStmt::Yield(item)], None)),
         };
+        let value = self.recipe_body(gen, elem, takes, vec![walk], span);
+        block(pre, value)
+    }
+
+    /// A deferred walk with the values saved at its creation.
+    fn recipe_body(
+        &mut self,
+        gen: StructId,
+        elem: Ty,
+        takes: Vec<VarRef>,
+        walk: Vec<TStmt>,
+        span: Span,
+    ) -> TExpr {
+        let unit = |kind| TExpr {
+            kind,
+            ty: Ty::Unit,
+            span,
+        };
         let id = self.new_lambda(LambdaInfo {
             yields: Some(elem.clone()),
             takes,
@@ -86,7 +105,7 @@ impl Infer<'_> {
             kind: TK::Lambda {
                 id,
                 params: Vec::new(),
-                body: Box::new(unit(TK::Block(vec![walk], None))),
+                body: Box::new(unit(TK::Block(walk, None))),
             },
             ty: self.lambda_ty(id),
             span,
@@ -102,14 +121,89 @@ impl Infer<'_> {
         let ty = Ty::Struct(gen, vec![elem], sets);
         let field = self.fresh_sets(&field);
         let run = self.coerce(lambda, &field, Why::Field(gen, 0));
-        block(
-            pre,
-            TExpr {
-                kind: TK::Struct(vec![run]),
-                ty,
-                span,
-            },
-        )
+        TExpr {
+            kind: TK::Struct(vec![run]),
+            ty,
+            span,
+        }
+    }
+
+    /// A free extension with a sequence receiver keeps normal function
+    /// resolution, including getters and explicit type arguments.
+    pub(super) fn sequence_arg(&mut self, fd: &decls::FnDecl, arg: &CallArg, want: &Ty) -> TExpr {
+        if let (Some(seq @ next::Expr::Generator(_)), Some(Ty::Param(i)), Some(tr)) = (
+            arg.written(),
+            &fd.self_ty,
+            self.rows.role_trait(Role::Iteration),
+        ) {
+            if fd.bounds.iter().any(|(j, b)| i == j && b.tr == tr) {
+                return self.fold_source(seq);
+            }
+        }
+        self.arg_expr(arg, Some(want))
+    }
+
+    /// R01.10.1: stream (bindings, expression) pairs. Both the comparison
+    /// and the stored entry see the same evaluation of the expression.
+    pub(super) fn fold_source(&mut self, seq: &next::Expr) -> TExpr {
+        let (next::Expr::Generator(g), Some(gen), Some(view)) = (
+            seq,
+            self.role_structs.role_struct(Role::Recipe),
+            self.role_structs.role_struct(Role::Comprehension),
+        ) else {
+            return self.expr(seq, None);
+        };
+        let Some(body) = g.body() else {
+            return self.unread(self.at(seq));
+        };
+        let clauses: Vec<_> = g.clauses().collect();
+        let at = self.at(seq);
+        let mut walk = Vec::new();
+        let key_ty = self.new_ty(VarKind::Element, at);
+        let value_ty = self.new_ty(VarKind::Element, at);
+        let pair_ty = self.new_ty(VarKind::Element, at);
+        let emit = |cx: &mut Self, vars: &[VarRef]| {
+            let read = |&v: &VarRef| TExpr {
+                kind: TK::Var(v),
+                ty: cx.var_ty(v),
+                span: at,
+            };
+            let key = match vars {
+                [one] => read(one),
+                many => {
+                    let parts = many
+                        .iter()
+                        .map(read)
+                        .map(|k| CallArg::held(None, k, at))
+                        .collect();
+                    cx.nest_parts(parts, at)
+                }
+            };
+            let key = cx.coerce(key, &key_ty, Why::Elem);
+            let value = cx.expr_to(&body, &value_ty, Why::Elem);
+            let pair = cx.nest_parts(
+                vec![CallArg::held(None, key, at), CallArg::held(None, value, at)],
+                at,
+            );
+            TStmt::Yield(cx.coerce(pair, &pair_ty, Why::Elem))
+        };
+        self.open_scope();
+        self.comp_clauses(&clauses, Some(&mut Vec::new()), &emit, at, &mut walk);
+        self.close_scope(at);
+        let recipe = self.recipe_body(gen, pair_ty, Vec::new(), walk, at);
+        let sets = (0..self.items.s(view).n_sets)
+            .map(|_| self.new_set())
+            .collect();
+        let source = self.construct(
+            view,
+            vec![key_ty, value_ty],
+            sets,
+            &[CallArg::held(None, recipe, at)],
+            at,
+            None,
+        );
+        self.solve();
+        source
     }
 
     fn recipe_arg(

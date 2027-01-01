@@ -39,6 +39,10 @@ The distinct values of a coordinate compression, in increasing order, indexed by
 
 A sequence: `for x in s` walks it in order, and each `for` runs it from the start (R07.3.1).
 
+## `struct Comprehension<K, T>(src: Gen<(K, T)>)`
+
+A generator argument pairs each value with the names its clauses bind in order.
+
 ## `struct Entry<K, T>`
 
 An element a search found in a keyed sequence, with its key there (R07.9.7).

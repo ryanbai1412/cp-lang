@@ -303,6 +303,7 @@ impl Decls {
             trace,
             iteration: t(&|r| r.iteration),
             recipe: s(&|r| r.recipe),
+            comprehension: s(&|r| r.comprehension),
             entry: s(&|r| r.entry),
             cut: s(&|r| r.cut),
             domain: t(&|r| r.domain),

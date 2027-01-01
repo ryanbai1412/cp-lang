@@ -2006,6 +2006,58 @@ impl Seq<T> for Gen<T>:
     fn iter(self) -> yields lends T:
         for x in self: yield x
 
+/// A generator argument pairs each value with the names its clauses bind in order.
+/// example: `max(x * 2 for x in [17, 12, 19])!.key == 19`
+@role(comprehension)
+pub struct Comprehension<K, T>(src: Gen<(K, T)>)
+
+// Reduce the pairs directly: only the winning entry needs to survive each step.
+impl<K, T> Comprehension<K, T>:
+    /// The entry with the least value under `by`, or `None` for an empty walk.
+    /// Ties keep the first entry unless `ties: Ties.Last` is given.
+    pub fn min<U: Ord>(
+        self;
+        by: T -> lends U = x => x,
+        ties: Ties = Ties.First,
+    ) -> lends ?Entry<K, T>:
+        let last = ties == Ties.Last
+        var best: ?Entry<K, T> = None
+        for pair in src:
+            if best != None:
+                if not (
+                    by(pair.1) < by(best!.val) or (last and by(pair.1) == by(best!.val))
+                ): continue
+            best = Some(Entry(key: pair.0, val: pair.1))
+        best
+
+    /// The entry with the greatest value under `by`, or `None` for an empty walk.
+    /// Ties keep the first entry unless `ties: Ties.Last` is given.
+    pub fn max<U: Ord>(
+        self;
+        by: T -> lends U = x => x,
+        ties: Ties = Ties.First,
+    ) -> lends ?Entry<K, T>:
+        let last = ties == Ties.Last
+        var best: ?Entry<K, T> = None
+        for pair in src:
+            if best != None:
+                if not (
+                    by(pair.1) > by(best!.val) or (last and by(pair.1) == by(best!.val))
+                ): continue
+            best = Some(Entry(key: pair.0, val: pair.1))
+        best
+
+impl<K, T> Seq<T> for Comprehension<K, T>:
+    type Hit = Entry<K, T>
+    fn hits(self) -> yields lends(self) (T, Entry<K, T>):
+        for pair in src: yield (pair.1, Entry(key: pair.0, val: pair.1))
+    fn iter(self) -> yields lends T:
+        for pair in src: yield pair.1
+
+impl<K, T> Keyed<K, T> for Comprehension<K, T>:
+    fn items(self) -> yields lends(self) (K, T):
+        for p in src: yield p
+
 /// A generator prints what one walk yields, like any sequence (R10.3.1).
 impl<T: Show> Show for Gen<T>:
     fn write_to(self, mut out: Str, sep: ?Str) = write_seq(self, mut out, sep)

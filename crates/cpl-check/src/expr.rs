@@ -1002,7 +1002,8 @@ impl<'a> Infer<'a> {
                     return self.unread(span);
                 };
                 let name = Called::written(self.syms, n, at, at_id);
-                self.member(&seq, name, Some(&args[1..]), span, want, &[])
+                let receiver = self.fold_source(&seq);
+                self.member_on(receiver, name, Some(&args[1..]), span, want, &[])
             }
             (_, Some(n)) if unbound(self, n) && self.names_io(n) => {
                 let args = self.io_args(n, &args, span);

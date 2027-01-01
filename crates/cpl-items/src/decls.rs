@@ -518,6 +518,7 @@ pub struct Roles {
     /// The `@role(recipe)` struct: the value of a `-> yields T` call made outside a `for`
     /// (R07.6.2). Its one field is the closure that walks the call.
     pub recipe: Option<StructId>,
+    pub comprehension: Option<StructId>,
     /// The hit of an indexed search carries its source lend (R07.9.11).
     pub entry: Option<StructId>,
     /// The struct core marks `@role(cuts)`: a half-open literal range of its values, where a

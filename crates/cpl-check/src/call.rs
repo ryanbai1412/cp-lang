@@ -298,7 +298,7 @@ impl Infer<'_> {
                         };
                         let st = sub.ty(&st);
                         let st = self.fresh_sets(&st);
-                        let e = self.arg_expr(a, Some(&st));
+                        let e = self.sequence_arg(fd, a, &st);
                         let e = self.coerce_recv(d, e, &st, false);
                         let recv = self.recv_arg(d, e, span);
                         self.call_fn(f, Some(recv), &args[1..], span, want)
@@ -691,7 +691,7 @@ impl Infer<'_> {
     }
     /// The parts as one tuple: past the widest tuple, the last part is a tuple of the rest,
     /// nested as far as needed.
-    fn nest_parts(&mut self, mut parts: Vec<CallArg>, at: Span) -> TExpr {
+    pub(super) fn nest_parts(&mut self, mut parts: Vec<CallArg>, at: Span) -> TExpr {
         if parts.is_empty() {
             return TExpr {
                 kind: TK::Unit,

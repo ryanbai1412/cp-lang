@@ -10,6 +10,24 @@ use cpl_syntax::ast::AstNode as _;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
+/// A cached library may include generator roles from modules the program
+/// never imported. Keep the scope's claims consistent with its role table.
+pub(super) fn retain_claims(d: &mut Decls) {
+    let visible = |s: &super::StructId| d.seen(d.structs[s].module);
+    let recipe = d.roles.recipe.filter(visible);
+    let comprehension = d.roles.comprehension.filter(visible);
+    if recipe != d.roles.recipe
+        || comprehension != d.roles.comprehension
+        || d.claims.members.iter().any(|(_, s)| !visible(s))
+    {
+        let mut claims = (*d.claims).clone();
+        claims.retain(|s| visible(&s));
+        d.claims = Arc::new(claims);
+    }
+    d.roles.recipe = recipe;
+    d.roles.comprehension = comprehension;
+}
+
 /// What a program's layer reads of a library beside its declarations (A3 (c)).
 #[derive(Clone, PartialEq, Default)]
 pub struct LayerFacts {
