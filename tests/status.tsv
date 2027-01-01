@@ -1777,7 +1777,11 @@ core-02/some-and-none-or.cp	run	canonical	pass
 core-02/some-and-none-or.cp	run	cpp	pass	
 core-02/some-and-none-or.cp	run	engine	pass	
 core-02/some-and-none-or.cp	run	interp	pass	
-core-02/some-is-a-fn-value.cp	check	next	wrong-reject	check: program:7:25: E0302: expected `[2]?Int`, found `Mapped<[2]Int, Int, ?Int>`
+core-02/some-is-a-fn-value.cp	check	next	pass	
+core-02/some-is-a-fn-value.cp	run	canonical	pass	
+core-02/some-is-a-fn-value.cp	run	cpp	pass	
+core-02/some-is-a-fn-value.cp	run	engine	pass	
+core-02/some-is-a-fn-value.cp	run	interp	pass	
 core-02/some-literal-takes-wanted-number.cp	check	next	pass	
 core-02/some-literal-takes-wanted-number.cp	run	canonical	pass	
 core-02/some-literal-takes-wanted-number.cp	run	cpp	pass	
@@ -8041,7 +8045,11 @@ core-08/f64-operators-are-trait-impls.cp	run	canonical	pass
 core-08/f64-operators-are-trait-impls.cp	run	cpp	pass	
 core-08/f64-operators-are-trait-impls.cp	run	engine	pass	
 core-08/f64-operators-are-trait-impls.cp	run	interp	pass	
-core-08/false-law-no-ub.cp	check	next	wrong-reject	check: program:8:9: E0606: `Sub` does not implement `Folds`
+core-08/false-law-no-ub.cp	check	next	pass	
+core-08/false-law-no-ub.cp	run	canonical	pass	
+core-08/false-law-no-ub.cp	run	cpp	pass	
+core-08/false-law-no-ub.cp	run	engine	pass	
+core-08/false-law-no-ub.cp	run	interp	pass	
 core-08/field-bound-met-by-the-callers-own.cp	check	next	pass	
 core-08/field-bound-met-by-the-callers-own.cp	run	canonical	pass	
 core-08/field-bound-met-by-the-callers-own.cp	run	cpp	pass	
@@ -17577,7 +17585,11 @@ std-lazy/seq-fold-bulk-edits-match-brute.cp	run	canonical	pass
 std-lazy/seq-fold-bulk-edits-match-brute.cp	run	cpp	pass	
 std-lazy/seq-fold-bulk-edits-match-brute.cp	run	engine	pass	
 std-lazy/seq-fold-bulk-edits-match-brute.cp	run	interp	pass	
-std-lazy/seq-fold-lift-matches-brute.cp	check	next	wrong-reject	check: program:27:75: E0302: this function does not fit `(-9..=9) -> MaxSub`
+std-lazy/seq-fold-lift-matches-brute.cp	check	next	pass	
+std-lazy/seq-fold-lift-matches-brute.cp	run	canonical	pass	
+std-lazy/seq-fold-lift-matches-brute.cp	run	cpp	pass	
+std-lazy/seq-fold-lift-matches-brute.cp	run	engine	pass	
+std-lazy/seq-fold-lift-matches-brute.cp	run	interp	pass	
 std-lazy/seq-fold-matches-brute.cp	check	next	timeout	the interpreter passed 10 s
 std-lazy/seq-fold-matches-brute.cp	run	cpp	pass	
 std-lazy/seq-fold-matches-brute.cp	run	engine	pass	

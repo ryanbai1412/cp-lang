@@ -55,8 +55,8 @@ impl Show for Pair<V>:
     fn show(a) = "{a.ord}"
 
 /// The full square matrix of a per-pair table: `m[u, v] == m[v, u] == self[u, v]` for
-/// `u != v`, and `diag` at every `m[v, v]`. `read<[Pair<V>]Int>().map(Some).symmetric(diag: None)`
-/// is a distance matrix for `floyd_warshall`.
+/// `u != v`, and `diag` at every `m[v, v]`. For `floyd_warshall`, collect the distances
+/// as `let edges: [Pair<V>]?Int = d.map(Some).collect()` and use `edges.symmetric(diag: None)`.
 ///
 /// `V` with one position gives `[[diag]]`.
 ///
@@ -65,6 +65,7 @@ impl Show for Pair<V>:
 /// order: keyed by `(V, V)`, row-major
 /// traps: never
 /// example: `domain V = 0..3; let d: [Pair<V>]Int = [5, 6, 7]; let m = d.symmetric(diag: 0); m[2, 1] == 7 and m[0, 2] == 6 and m[1, 1] == 0`
+/// example: `domain V = 0..3; let d: [Pair<V>]Int = [5, 6, 7]; let edges: [Pair<V>]?Int = d.map(Some).collect(); let m = edges.symmetric(diag: None); m[0, 2] == Some(6) and m[1, 1] == None`
 @lint(
     symmetric_write,
     from: "m[u, v] = e\nm[v, u] = e",

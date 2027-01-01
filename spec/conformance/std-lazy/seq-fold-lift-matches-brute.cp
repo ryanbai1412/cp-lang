@@ -24,7 +24,7 @@ var ok = true
 for round in 0..30:
     var xs: List<Val> = [rand(-9, 9) for _ in 0..rand(0, 6)]
     let mirror: ?(MaxSub -> MaxSub) = if round % 2 == 0: Some(x => x.reversed()) else: None
-    var s = SeqFold<MaxSub, ?Val, Val>(+, xs, act: assign, mirror:, lift: MaxSub.of)
+    var s = SeqFold<MaxSub, ?Val, Val>(+, xs, act: assign, mirror:, lift: x => MaxSub.of(x))
     for _ in 0..200:
         let k = rand(0, 6)
         let lo = rand(0, xs.len)
