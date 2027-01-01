@@ -19997,6 +19997,11 @@ std-seq/list-methods-that-build-lists-lend-nothing.cp	run	canonical	pass
 std-seq/list-methods-that-build-lists-lend-nothing.cp	run	cpp	pass	
 std-seq/list-methods-that-build-lists-lend-nothing.cp	run	engine	pass	
 std-seq/list-methods-that-build-lists-lend-nothing.cp	run	interp	pass	
+std-seq/list-search-snapshot.cp	check	next	pass	
+std-seq/list-search-snapshot.cp	run	canonical	pass	
+std-seq/list-search-snapshot.cp	run	cpp	pass	
+std-seq/list-search-snapshot.cp	run	engine	pass	
+std-seq/list-search-snapshot.cp	run	interp	pass	
 std-seq/majority-eq-call-bound.cp	check	next	pass	
 std-seq/majority-eq-call-bound.cp	run	canonical	pass	
 std-seq/majority-eq-call-bound.cp	run	cpp	pass	

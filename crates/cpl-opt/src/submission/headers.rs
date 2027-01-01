@@ -223,6 +223,7 @@ fn borrow_argument(
 pub(super) fn simplify(
     f: &mut Func<CTy>,
     headers: &BTreeMap<usize, Header>,
+    readers: &[bool],
     globals: &[GlobalRow],
     plain: &dyn Fn(&CTy) -> bool,
 ) {
@@ -260,10 +261,26 @@ pub(super) fn simplify(
             if !available[*l] {
                 continue;
             }
-            let Some(source) = header.source(args, &available, globals) else {
+            let Some(Arg::View(receiver)) = args.get(header.source) else {
                 continue;
             };
             let Some(mut result) = header.at(args, value.site, plain) else {
+                continue;
+            };
+            // Even a mutable global stays valid for one immediate read.
+            // A longer loan needs a stable base throughout the use window.
+            if single_use(*l)
+                && matches!(storage::field_base(receiver), Place::Global(_))
+                && tail
+                    .first_mut()
+                    .and_then(operands::consumer)
+                    .is_some_and(|e| readers::consumes(e, *l, readers))
+            {
+                lent.insert(*l);
+                value.kind = result;
+                continue;
+            }
+            let Some(source) = header.source(args, &available, globals) else {
                 continue;
             };
             if source.local().is_some_and(|src| {
@@ -290,6 +307,8 @@ pub(super) fn simplify(
 mod tests {
     use super::*;
     use crate::tests::{e, func};
+
+    const NO_READERS: &[bool] = &[false; 2];
 
     fn record_type(id: u64) -> CTy {
         CTy::Struct(
@@ -328,9 +347,13 @@ mod tests {
             let mut f = func(body);
             f.locals = vec![record_type(0), record_type(1)];
             f.drops = vec![0, 1];
-            simplify(&mut f, &BTreeMap::from([(0, header)]), &[], &|t| {
-                *t == CTy::Bool
-            });
+            simplify(
+                &mut f,
+                &BTreeMap::from([(0, header)]),
+                NO_READERS,
+                &[],
+                &|t| *t == CTy::Bool,
+            );
             assert_eq!(f.drops, [0, 1]);
             f.body
         };
@@ -435,7 +458,7 @@ mod tests {
             let mut f = caller(args, result);
             f.body.extend(after);
             let before = f.clone();
-            simplify(&mut f, &headers, &[], &|t| *t == CTy::Bool);
+            simplify(&mut f, &headers, NO_READERS, &[], &|t| *t == CTy::Bool);
             (before, f)
         };
         let (_, f) = run(vec![view.clone()], CTy::Bool, vec![]);
@@ -456,7 +479,7 @@ mod tests {
                 site: 0,
                 body_site: 0,
             };
-            simplify(&mut f, &headers, &[], &|t| *t == CTy::Bool);
+            simplify(&mut f, &headers, NO_READERS, &[], &|t| *t == CTy::Bool);
             f
         };
         assert!(walk(vec![]).is_lent(2));
@@ -480,7 +503,9 @@ mod tests {
             ],
         );
         let mut candidate = saved.clone();
-        simplify(&mut candidate, &headers, &[], &|t| *t == CTy::Bool);
+        simplify(&mut candidate, &headers, NO_READERS, &[], &|t| {
+            *t == CTy::Bool
+        });
         assert_eq!(candidate, saved);
         // A packed argument can be staged again after evaluating a sibling.
         // A write anywhere in that chain must leave all the moves intact.
@@ -503,9 +528,11 @@ mod tests {
             .body
             .insert(3, Stmt::Assign(Place::Local(0), write));
         let before = interrupted.clone();
-        simplify(&mut interrupted, &headers, &[], &|t| *t == CTy::Bool);
+        simplify(&mut interrupted, &headers, NO_READERS, &[], &|t| {
+            *t == CTy::Bool
+        });
         assert_eq!(interrupted, before);
-        simplify(&mut packed, &headers, &[], &|t| *t == CTy::Bool);
+        simplify(&mut packed, &headers, NO_READERS, &[], &|t| *t == CTy::Bool);
         assert_eq!(packed.drops, [1]);
         assert!([2, 4, 5].into_iter().all(|l| packed.is_lent(l)));
         let again = Stmt::Return(Some(typed(EK::Move(temp.clone()))));

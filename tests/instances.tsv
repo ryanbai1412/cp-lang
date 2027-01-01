@@ -3783,6 +3783,7 @@ std-seq/last-true-never.cp	47	2	47
 std-seq/last_true-1.cp	44	1	44
 std-seq/lis-and-cartesian-tree-match-brute.cp	169	8	169
 std-seq/list-methods-that-build-lists-lend-nothing.cp	60	3	60
+std-seq/list-search-snapshot.cp	96	4	96
 std-seq/majority-eq-call-bound.cp	57	4	57
 std-seq/majority-none.cp	51	3	51
 std-seq/map-of-a-list-is-indexed-through-its-source.cp	39	2	39

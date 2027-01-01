@@ -11,6 +11,7 @@ mod fields;
 mod headers;
 mod leaves;
 mod operands;
+mod readers;
 mod results;
 mod snapshots;
 mod storage;
@@ -402,11 +403,11 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
         // A removed check can leave scalar computations in a constructor.
         // Discover headers only after eliminating those dead computations.
         let headers = headers::constructors(&out, p, stack);
-        let readers = snapshots::readers(&out, p);
+        let readers = readers::analyze(&out, p);
         for (i, (f, proved)) in out.iter_mut().zip(proofs).enumerate() {
             let mut runner = runner(i, proved);
             runner.pass(!f.drops.is_empty(), "storage", f, |f, _| {
-                headers::simplify(f, &headers, &p.global_rows, &|t| p.plain(t));
+                headers::simplify(f, &headers, &readers, &p.global_rows, &|t| p.plain(t));
                 storage::simplify(f);
                 snapshots::simplify(f, &readers, p);
             });

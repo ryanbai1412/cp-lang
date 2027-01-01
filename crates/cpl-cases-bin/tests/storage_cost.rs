@@ -532,3 +532,13 @@ fn reading_optional_cells_does_not_copy_the_row() {
         assert_eq!(copied, 0, "n={n}");
     }
 }
+
+#[test]
+fn only_the_search_with_a_writing_predicate_needs_a_snapshot() {
+    let bin = build("spec/conformance/std-seq/list-search-snapshot.cp");
+    for n in [256, 512, 1024] {
+        let expected = format!("{} 2 1", n * (n - 1) / 2);
+        let (_, copied) = work(&bin, &format!("{n}\n"), &expected);
+        assert!(copied <= 8 * n, "n={n}: copied {copied}");
+    }
+}
