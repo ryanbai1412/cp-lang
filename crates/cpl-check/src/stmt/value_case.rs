@@ -33,23 +33,59 @@ impl Infer<'_> {
     fn renamed_lowercase(&self, n: &SyntaxToken, block: Option<SyntaxNode>, msg: &mut Msg) {
         let old = n.text();
         let new = match old.chars().any(char::is_lowercase) {
-            true => old[..1].to_lowercase() + &old[1..],
+            true => {
+                let mut chars = old.chars();
+                chars.next().unwrap().to_lowercase().to_string() + chars.as_str()
+            }
             false => old.to_lowercase(),
         };
         msg.help = Some(cpl_diag::habits::RENAME_VALUES.say(&[&old, &new]));
-        let words: Vec<SyntaxToken> = (block.iter().flat_map(|b| b.tokens()))
-            .filter(|t| t.kind() == TokenKind::Ident)
-            .collect();
-        if words.iter().any(|t| t.text() == new) {
+        let mut edits = vec![(self.b.item.at(n.span()), new.clone())];
+        let mut visit = |id: &ItemId, node: &SyntaxNode, start: u32| {
+            for token in node.tokens().filter(|t| t.kind() == TokenKind::Ident) {
+                if token.text() == new {
+                    return false;
+                }
+                if token.text() == old && token.span().start >= start {
+                    // An unrelated declaration or a type with the same spelling
+                    // would make this a rename we cannot prove safe.
+                    if token.parent().kind() != NodeKind::NameRef {
+                        return false;
+                    }
+                    edits.push((id.at(token.span()), new.clone()));
+                }
+            }
+            true
+        };
+        let Some(block) = block else { return };
+        if !visit(&self.b.item, &block, n.span().end) {
             return;
         }
-        let uses = words
-            .iter()
-            .filter(|t| t.text() == old && t.span().start >= n.span().start);
+        // Top-level statements are separate syntax trees. Resolve each edit
+        // relative to the item it belongs to, including the collision check.
+        if self.at_top() {
+            let mut after = false;
+            for id in self
+                .tops
+                .order
+                .iter()
+                .filter(|id| id.file == self.b.item.file)
+            {
+                if id == &self.b.item {
+                    after = true;
+                    continue;
+                }
+                let Some(item) = self.bodies.item(id) else {
+                    return;
+                };
+                if !visit(id, item.syntax(), if after { 0 } else { u32::MAX }) {
+                    return;
+                }
+            }
+        }
         msg.fixes.push(cpl_base::msg::Fix::new(
             cpl_diag::habits::RENAME_VALUES.say(&[&old, &new]),
-            uses.map(|t| (self.b.item.at(t.span()), new.clone()))
-                .collect(),
+            edits,
         ));
     }
 }

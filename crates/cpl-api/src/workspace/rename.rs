@@ -222,6 +222,20 @@ impl Pairs {
 /// Where `after`, the renamed program's diagnostics, first says what `before` does not, by
 /// code, or first leaves out what it says; in the old text.
 fn new_diagnostic(before: &[Diagnostic], after: &[Diagnostic], shift: &Shift) -> Option<Span> {
+    let left = match remaining_codes(before, after) {
+        Ok(left) => left,
+        Err(span) => return Some(shift.back(span)),
+    };
+    let missing = |d: &&Diagnostic| left.get(d.code.0).is_some_and(|n| *n > 0);
+    before.iter().find(missing).map(|d| d.span)
+}
+
+/// Codes left after matching each diagnostic in the edited program to one
+/// in the original. A fix may remove errors, while a rename must preserve them.
+pub(super) fn remaining_codes(
+    before: &[Diagnostic],
+    after: &[Diagnostic],
+) -> Result<HashMap<&'static str, usize>, Span> {
     let mut left: HashMap<&str, usize> = HashMap::new();
     for d in before {
         *left.entry(d.code.0).or_default() += 1;
@@ -229,9 +243,8 @@ fn new_diagnostic(before: &[Diagnostic], after: &[Diagnostic], shift: &Shift) ->
     for d in after {
         match left.get_mut(d.code.0) {
             Some(n) if *n > 0 => *n -= 1,
-            _ => return Some(shift.back(d.span)),
+            _ => return Err(d.span),
         }
     }
-    let missing = |d: &&Diagnostic| left.get(d.code.0).is_some_and(|n| *n > 0);
-    before.iter().find(missing).map(|d| d.span)
+    Ok(left)
 }

@@ -766,8 +766,6 @@ pub enum ConstError {
 /// that body is checked again, with each such result as the bodies fixed it.
 pub struct Checker<'a> {
     cx: Infer<'a>,
-    /// How many errors the declarations gave before any item.
-    top: Vec<ItemId>,
     values: Vec<SourceId>,
     structs: Vec<StructId>,
     /// A tool build's root: its tool, the fn name it asks for, and that fn if the program has it.
@@ -853,7 +851,6 @@ impl<'a> Checker<'a> {
         cx.sink.enter_body();
         Checker {
             cx,
-            top: Vec::new(),
             values: Vec::new(),
             structs: Vec::new(),
             root: entry::Rooted::of(entry),
@@ -952,7 +949,7 @@ impl<'a> Checker<'a> {
     /// Top-level item `id`, in program order. A place binding holds the items below it, so the
     /// top level is checked once `finish` has them all.
     pub fn top(&mut self, id: ItemId) {
-        self.top.push(id);
+        self.cx.tops.order.push(id);
     }
 
     /// The expression at `at`, bound below the program's items by a top-level `let`: a
@@ -970,7 +967,6 @@ impl<'a> Checker<'a> {
     fn finished(self) -> (BodyAnswer, Infer<'a>) {
         let Checker {
             mut cx,
-            top,
             values,
             structs,
             root,
@@ -980,7 +976,7 @@ impl<'a> Checker<'a> {
         let mut cases: Option<(Option<TExpr>, Vec<TStmt>)> = None;
         // A `const` with a scalar value, and a domain whose ends have values, hoist; one read at
         // run time runs where it is written (R11.1.1).
-        let main = top::statements(cx.bodies, &top);
+        let main = top::statements(cx.bodies, &cx.tops.order);
         let lifted: Vec<Option<Option<Scalar>>> = (main.iter())
             .map(|(off, s)| {
                 cx.b.item = off.clone();
@@ -1102,6 +1098,7 @@ impl<'a> Checker<'a> {
                 );
             }
         }
+        let top = std::mem::take(&mut cx.tops.order);
         // Each value a constant's run works out is a top-level `let` after the program's items.
         for at in &values {
             let item = cx.bodies.item(&at.item);

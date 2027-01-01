@@ -856,3 +856,36 @@ fn fix_reports_only_remaining_diagnostics_and_writes_only_changes() {
     assert_eq!(again.exit(), Exit::Ok);
     assert!(again.writes().is_empty());
 }
+
+#[test]
+fn uppercase_fix_tracks_the_source_item_of_every_use_and_avoids_collisions() {
+    let d = dir("uppercase");
+    let source = "let N = read<Int>()\nprint(N + N)\nprint(N)\n";
+    let path = file(&d, "rename.cp", source.as_bytes());
+    let result = cpl(&["fix", &path], "");
+    assert_eq!(result.exit(), Exit::Ok);
+    assert_eq!(result.writes(), &[(path.clone(), source.replace('N', "n"))]);
+    for conflict in [
+        format!("let n = 1\n{source}"),
+        format!("{source}let n = 1\n"),
+    ] {
+        std::fs::write(&path, conflict).unwrap();
+        let result = cpl(&["fix", &path], "");
+        assert_eq!(result.exit(), Exit::Errors);
+        assert!(result.writes().is_empty());
+    }
+}
+
+#[test]
+fn fix_rejects_a_rewrite_that_introduces_a_new_error() {
+    let d = dir("unsafe-fix");
+    // The suggested contains call returns Bool, so applying it uncovers E0302.
+    let path = file(&d, "list.cp", b"let xs = [1, 2]\nlet x: Int = 1 in xs\n");
+    let result = cpl(&["fix", "--json", &path], "");
+    assert_eq!(result.exit(), Exit::Errors);
+    assert!(result.writes().is_empty());
+    let files = result.json().at(&["files"]).as_array().unwrap();
+    assert_eq!(files[0].at(&["applied"]).as_usize(), Some(0));
+    let diagnostics = files[0].at(&["diagnostics"]).as_array().unwrap();
+    assert_eq!(diagnostics[0].at(&["code"]).as_str(), Some("E0606"));
+}

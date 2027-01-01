@@ -4,6 +4,8 @@ use super::*;
 
 /// The top level's values, slots and ranges: part of its `Answer` (5.1a).
 pub(super) struct Tops {
+    /// The ordered items of the top-level body, each with its own source coordinates.
+    pub(super) order: Vec<ItemId>,
     /// Each top-level value's item and name, in `top_values` order: the global a `let` fills.
     pub(super) top_keys: Vec<(
         ItemId,
@@ -40,6 +42,7 @@ impl Tops {
         syms: &dyn cpl_items::sym::SymLookup,
     ) -> Tops {
         Tops {
+            order: Vec::new(),
             globals: (top_values.iter())
                 .map(|t| (keyed.global(t.id)).unwrap_or_else(|| top_global(syms, t)))
                 .collect(),

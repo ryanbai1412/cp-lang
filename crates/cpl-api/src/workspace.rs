@@ -346,6 +346,17 @@ impl Snapshot {
             fault,
             per: BTreeMap::new(),
         });
+        // An edit can uncover a new error in another requested file. Keep
+        // the original batch intact in that case, including its diagnostics.
+        for id in roots {
+            if let (Some(old), Some(new)) = (self.file(id), preview.file(id)) {
+                let before = old.diagnostics(Depth::Full)?;
+                let after = new.diagnostics(Depth::Full)?;
+                if rename::remaining_codes(&before, &after).is_err() {
+                    return Ok((self.clone(), BTreeMap::new()));
+                }
+            }
+        }
         Ok((preview, applied))
     }
 
