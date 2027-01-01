@@ -6708,7 +6708,7 @@ core-07/a-mapped-or-zipped-view-keeps-its-sources-keys.cp	run	canonical	pass
 core-07/a-mapped-or-zipped-view-keeps-its-sources-keys.cp	run	cpp	pass	
 core-07/a-mapped-or-zipped-view-keeps-its-sources-keys.cp	run	engine	pass	
 core-07/a-mapped-or-zipped-view-keeps-its-sources-keys.cp	run	interp	pass	
-core-07/a-member-of-an-unimplemented-trait-names-the-trait.cp	check	next	wrong-error	wanted E0606 on line 9, got: check: program:9:7: E0203: `Evens` has no member `len`
+core-07/a-member-of-an-unimplemented-trait-names-the-trait.cp	check	next	pass	E0606: `Evens` does not implement `Sized` = help: `size`'s parameter `xs` is `S`, where `S: Sized`
 core-07/a-search-keeps-source-keys-through-rev-rebase-and-rows.cp	check	next	pass	
 core-07/a-search-keeps-source-keys-through-rev-rebase-and-rows.cp	run	canonical	pass	
 core-07/a-search-keeps-source-keys-through-rev-rebase-and-rows.cp	run	cpp	pass	
@@ -7168,8 +7168,8 @@ core-07/generator-expression-body.cp	run	cpp	pass
 core-07/generator-expression-body.cp	run	engine	pass	
 core-07/generator-expression-body.cp	run	interp	pass	
 core-07/generator-has-no-next.cp	check	next	pass	E0203: `Gen<Int>` has no member `next` = help: its methods are `with_next`, `adjacent`, `adjacent_diff`, `all`, `all_some`, `any`, `clone`, `collect`, `compress
-core-07/generator-is-not-indexed.cp	check	next	wrong-error	wanted E0606 on line 5, got: check: program:5:7: E0305: `Gen<Int>` is not indexed: it has no `Indexed` impl
-core-07/generator-method-has-no-len.cp	check	next	wrong-error	wanted E0606 on line 5, got: check: program:5:7: E0203: `Gen<Int>` has no member `len`
+core-07/generator-is-not-indexed.cp	check	next	pass	E0305: `Gen<Int>` is not indexed: it has no `Indexed` impl
+core-07/generator-method-has-no-len.cp	check	next	pass	E0203: `Gen<Int>` has no member `len` = help: `len` is spelled `count`: `a.merge_sorted([2, 4]).count()`
 core-07/generator-with-helper-closures-stops-early.cp	check	next	pass	
 core-07/generator-with-helper-closures-stops-early.cp	run	canonical	pass	
 core-07/generator-with-helper-closures-stops-early.cp	run	cpp	pass	
@@ -7814,7 +7814,7 @@ core-07/sorted-checks.cp	run	canonical	pass
 core-07/sorted-checks.cp	run	cpp	pass	
 core-07/sorted-checks.cp	run	engine	pass	
 core-07/sorted-checks.cp	run	interp	pass	
-core-07/sorted-has-no-desc-flag.cp	check	next	wrong-error	wanted E0303 on line 4, got: check: program:4:7: E0310: no `fn sorted` takes `desc:`
+core-07/sorted-has-no-desc-flag.cp	check	next	pass	E0310: no `fn sorted` takes `desc:`
 core-07/sorted-of-slice-keyed-from-zero.cp	check	next	pass	
 core-07/sorted-of-slice-keyed-from-zero.cp	run	canonical	pass	
 core-07/sorted-of-slice-keyed-from-zero.cp	run	cpp	pass	
@@ -7927,6 +7927,7 @@ core-07/tuple-field-transfer.cp	run	canonical	pass
 core-07/tuple-field-transfer.cp	run	cpp	pass	
 core-07/tuple-field-transfer.cp	run	engine	pass	
 core-07/tuple-field-transfer.cp	run	interp	pass	
+core-07/user-seq-len-suggests-count.cp	check	next	pass	E0203: `Evens` has no member `len` = help: `len` is spelled `count`: `Evens(7).count()`
 core-07/view-blocks-a-write-to-its-source.cp	check	next	pass	E0602: `a` is written here, but `s` borrows it and is used after; use `s` first or write a `.clone()`
 core-07/view-has-no-push.cp	check	next	wrong-error	wanted E0401 on line 4, got: check: program:4:1: E0203: `Rev<List<Int>>` has no member `push`
 core-07/view-index-by-proven-key.cp	check	next	pass	
@@ -10577,7 +10578,7 @@ core-12/field-trait-get.cp	run	cpp	pass
 core-12/field-trait-get.cp	run	engine	pass	
 core-12/field-trait-get.cp	run	interp	pass	
 core-12/filter-not-indexed.cp	check	next	pass	E0305: `Filtered<List<Int>, Int>` is not indexed: it has no `Indexed` impl
-core-12/filter-not-sized.cp	check	next	wrong-error	wanted E0606 on line 3, got: check: program:3:7: E0203: `Filtered<List<Int>, Int>` has no member `len`
+core-12/filter-not-sized.cp	check	next	pass	E0203: `Filtered<List<Int>, Int>` has no member `len` = help: `len` is spelled `count`: `[1, 2, 3].filter(x => x > 1).count()`
 core-12/from-int-needs-its-bound.cp	check	next	pass	E0606: `T.from_int` needs a bound on `T` that gives `from_int`, and `T` has none (R08.2.2) = help: write `T: FromInt`
 core-12/generator-not-bidir.cp	check	next	pass	E0606: `Gen<Int>` does not implement `Bidir`
 core-12/generator-not-keyed.cp	check	next	pass	E0606: `Gen<Int>` does not implement `Keyed`
