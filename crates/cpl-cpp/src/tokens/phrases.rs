@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 // Sampling lengths bounds both comparison work and the number of matches
 // considered at each position, even for thousands of identical statements.
-const WIDTHS: [usize; 6] = [64, 32, 16, 10, 6, 4];
+const WIDTHS: [usize; 12] = [64, 48, 32, 24, 16, 12, 10, 8, 6, 5, 4, 3];
 
 struct Candidate {
     width: usize,
@@ -30,7 +30,7 @@ impl Index {
         let mut index = Self::default();
         let mut ids = BTreeMap::new();
         for (part, c) in parts.iter().enumerate() {
-            if shared[part] || c.0.iter().any(|t| matches!(t, Tok::Pre(_))) {
+            if shared[part] {
                 continue;
             }
             // The only function-like macros in these definitions are integer
@@ -45,7 +45,14 @@ impl Index {
                     integer = false;
                 }
                 let next = ids.len();
-                index.keys.push(*ids.entry(t).or_insert(next));
+                // A directive is unique even if its text repeats. No
+                // shared run can include it or cross it, but the runtime
+                // on either side is still ordinary C++.
+                index.keys.push(if matches!(t, Tok::Pre(_)) {
+                    usize::MAX - index.keys.len()
+                } else {
+                    *ids.entry(t).or_insert(next)
+                });
                 index.locations.push((part, i));
             }
         }
@@ -170,11 +177,13 @@ mod tests {
     #[allow(clippy::disallowed_methods)]
     fn overlapping_runs_keep_literals_and_integer_macros_intact() {
         let mut headers = C::from("#include <cstdint>\n");
-        let mut part = C::from("constexpr auto f() { return INT64_C(0)");
+        let mut part = C::from("#if 1\nconstexpr auto f() { return INT64_C(0)");
         for _ in 0..40 {
-            part.push(" + INT64_C(2) + INT64_C(-1) + sizeof(\"a,b\")");
+            part.push("#if 1\n + INT64_C(2) + INT64_C(-1) + sizeof(\"a,b\")");
+            part.push("#endif\n");
         }
         part.push("; } static_assert(f() == 200); int main() {}");
+        part.push("#endif\n");
         let original = part.clone();
         let s = prepare(&mut [&mut headers, &mut part], Style::Compact);
         assert_eq!(headers, C::from("#include <cstdint>\n"));
