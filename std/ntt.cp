@@ -608,21 +608,21 @@ pub fn sos<S: IndexedMut<K, T>, K, T: Add + Sub>(
     let ks = a.keys
     assert n.is_pow2, "sos requires a power-of-two length"
     var bit = 1
-    match over:
-        Sub =>
-            while bit < n:
-                for mask in 0..n:
-                    if (mask & bit) != 0:
-                        if inverse: a[ks.nth(mask)] -= a[ks.nth(mask ^ bit)]
-                        else: a[ks.nth(mask)] += a[ks.nth(mask ^ bit)]
-                bit <<= 1
-        Sup =>
-            while bit < n:
-                for mask in 0..n:
-                    if (mask & bit) == 0:
-                        if inverse: a[ks.nth(mask)] -= a[ks.nth(mask | bit)]
-                        else: a[ks.nth(mask)] += a[ks.nth(mask | bit)]
-                bit <<= 1
+    while bit < n:
+        // Pair the two halves of each block. Exactly one half changes in
+        // each direction, with the destination masks still in ascending order.
+        let (dst, src) = match over:
+            Sub => (bit, 0)
+            Sup => (0, bit)
+        var base = 0
+        while base < n:
+            for i in base..base + bit:
+                let to = ks.nth(i + dst)
+                let from = ks.nth(i + src)
+                if inverse: a[to] -= a[from]
+                else: a[to] += a[from]
+            base += 2 * bit
+        bit <<= 1
 
 /// In-place Walsh-Hadamard (XOR) transform of `a`, length `2^k`.
 ///

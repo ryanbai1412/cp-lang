@@ -50,10 +50,10 @@ pub struct Range<D: Domain>:
     pub fn each(self) -> yields lends D:
         if by != 0:
             var k = lo
-            while k != hi:
+            while true:
                 yield D.nth(k)
+                if k == hi: break
                 k += by
-            yield D.nth(hi)
 
     /// Its values ordered by `by` (ties keep walk order) as a new list: a range has no place
     /// to sort in, so `D.sort(by: key)` builds the order of a domain.
@@ -96,6 +96,9 @@ pub struct Range<D: Domain>:
 @role(range_literal)
 pub fn range_of<D: Domain>(lo: Int, hi: Int, step: Int, through: Bool = false) -> Range<D>:
     assert step > 0, "a range's step is positive"
+    if step == 1:
+        if hi < lo or (not through and hi == lo): return Range(lo, lo, 0)
+        return Range(lo, if through: hi else: hi - 1, 1)
     let last = if through: I128(hi) else: I128(hi) - I128(1)
     if last < I128(lo): Range(lo, lo, 0)
     else: Range(lo, Int(last - (last - I128(lo)) % I128(step)), step)

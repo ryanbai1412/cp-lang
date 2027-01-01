@@ -221,9 +221,13 @@ impl Into<Int> for Subset<B>:
 
 /// `2^n`, the number of subsets of `n` values, trapping in every build above 25 values.
 fn subset_count(n: Int) -> Int:
-    with checks(asserts: on):
-        assert n <= 25, "Subset over {n} values: at most 25"
+    if n > 25: too_many(n)
     1 << n
+
+// Keep the formatting buffers off the hot path through ord and nth.
+fn too_many(n: Int):
+    with checks(asserts: on):
+        assert false, "Subset over {n} values: at most 25"
 
 impl Show for Subset<B>:
     fn show(s) = "{Int(s.bits)}"

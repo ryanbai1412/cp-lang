@@ -311,7 +311,11 @@ fn str_of(text: Raw<Char>, n: Int) -> Str:
 fn assert_failed(message: Str):
     let chars = message.chars
     if chars.lo == 0: fail_with(chars.buf, chars.hi)
-    else: assert_failed(Str(chars.clone()))
+    else:
+        // Cloning the slice rebases it at zero. Recursing here would put
+        // every caller of a formatted assertion on a recursive stack path.
+        let copy = chars.clone()
+        fail_with(copy.buf, copy.hi)
 
 // `Str of "01"`, `Str(len: ..)`: `s.len`, or -1 when one of `s`'s characters is not one of the
 // alphabet's `n`; a negative `n` allows any (R02.3.2).
