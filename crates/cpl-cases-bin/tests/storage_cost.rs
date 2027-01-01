@@ -48,6 +48,16 @@ fn work(bin: &Path, input: &str, expected: &str) -> (usize, usize) {
 }
 
 #[test]
+fn a_completed_sort_does_not_force_a_snapshot_at_every_walk() {
+    let bin = build("spec/conformance/core-05/stable-walk-source.cp");
+    for n in [16, 128, 1024] {
+        let expected = (4 * (n * n - 1)).to_string();
+        let (_, copied) = work(&bin, &format!("{n}\n"), &expected);
+        assert_eq!(copied, 0, "n={n}");
+    }
+}
+
+#[test]
 fn a_mutable_string_keeps_the_literal_buffer() {
     let bin = build("spec/conformance/core-02/str-index-assign.cp");
     let (allocated, copied) = work(&bin, "", "azc");

@@ -5255,6 +5255,11 @@ core-05/repeated-builder.cp	run	canonical	pass
 core-05/repeated-builder.cp	run	cpp	pass	
 core-05/repeated-builder.cp	run	engine	pass	
 core-05/repeated-builder.cp	run	interp	pass	
+core-05/replaced-walk-source.cp	check	next	pass	
+core-05/replaced-walk-source.cp	run	canonical	pass	
+core-05/replaced-walk-source.cp	run	cpp	pass	
+core-05/replaced-walk-source.cp	run	engine	pass	
+core-05/replaced-walk-source.cp	run	interp	pass	
 core-05/return-built-list-moves-out.cp	check	next	pass	
 core-05/return-built-list-moves-out.cp	run	canonical	pass	
 core-05/return-built-list-moves-out.cp	run	cpp	pass	
@@ -5428,6 +5433,11 @@ core-05/spec-block-segtree-of-ws.cp	run	engine	pass
 core-05/spec-block-segtree-of-ws.cp	run	interp	pass	
 core-05/spec-block-swap-maybe-same.cp	check	next	pass	E0601: `a` is lent twice, once for writing: its two cells may be one element; lend them where their keys are known to differ (`if i != j`)
 core-05/spec-block-write-mut-lent-walk.cp	check	next	pass	E0602: `seen` is lent to the loop this is in; it can't change while the loop walks it
+core-05/stable-walk-source.cp	check	next	pass	
+core-05/stable-walk-source.cp	run	canonical	pass	
+core-05/stable-walk-source.cp	run	cpp	pass	
+core-05/stable-walk-source.cp	run	engine	pass	
+core-05/stable-walk-source.cp	run	interp	pass	
 core-05/static-constructor-keeping-param-rejects.cp	check	next	pass	E0603: `of` would return `xs`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
 core-05/static-constructor-result-is-owned.cp	check	next	pass	
 core-05/static-constructor-result-is-owned.cp	run	canonical	pass	

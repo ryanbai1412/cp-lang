@@ -48,18 +48,22 @@ pub(super) fn recursion(p: &Program) -> (Vec<BTreeSet<usize>>, Vec<bool>) {
     callees.iter().flatten().for_each(|&g| called[g] = true);
     let cyclic = on_cycles(&callees, 0..n, &mut |_| {});
     let mut checked: Vec<bool> = (0..n).map(|i| open[i] || cyclic[i] || !called[i]).collect();
-    // A fn calling a checked one is checked too, so an unchecked call makes only unchecked ones.
+    propagate(&callees, &mut checked);
+    (callees, checked)
+}
+
+/// Include every caller of a marked body, including cycles.
+fn propagate(callees: &[BTreeSet<usize>], checked: &mut [bool]) {
     let mut grew = true;
     while grew {
         grew = false;
-        for f in 0..n {
+        for f in 0..callees.len() {
             if !checked[f] && callees[f].iter().any(|&g| checked[g]) {
                 checked[f] = true;
                 grew = true;
             }
         }
     }
-    (callees, checked)
 }
 
 /// The call graph of the bodies being emitted. Optimisation can change their edges, so
@@ -87,6 +91,20 @@ impl CallOrder {
             })
             .collect();
         Self::from_edges(&edges, p.main)
+    }
+
+    /// Which bodies can enter one of the marked functions? An unresolved
+    /// call may reach any of them. Use the edges of the current program.
+    pub fn reaches(p: &Program, funcs: &[Func<CTy>], mut marked: Vec<bool>) -> Vec<bool> {
+        assert_eq!(funcs.len(), marked.len());
+        let mut edges = Vec::with_capacity(funcs.len());
+        for (flag, f) in marked.iter_mut().zip(funcs) {
+            let calls = CallsOf::of(p, f);
+            *flag |= calls.open;
+            edges.push(calls.to);
+        }
+        propagate(&edges, &mut marked);
+        marked
     }
 
     fn from_edges(edges: &[BTreeSet<usize>], main: usize) -> Self {

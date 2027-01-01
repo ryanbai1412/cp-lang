@@ -984,9 +984,10 @@ core-05/push-after-row-lend-ends.cp	43	3	43
 core-05/rb1-q02-view-dies-before-write.cp	46	1	46
 core-05/read-only-call-reads-a-global-a-closure-writes.cp	126	3	126
 core-05/read-relend-of-mut-lend-blocks-writes.cp	37	3	37
-core-05/recipe-lends-row.cp	60	2	60
+core-05/recipe-lends-row.cp	56	2	56
 core-05/recipe-takes-temporary.cp	84	3	84
 core-05/repeated-builder.cp	64	3	64
+core-05/replaced-walk-source.cp	36	2	36
 core-05/return-built-list-moves-out.cp	36	2	36
 core-05/return-slot.cp	65	3	65
 core-05/return-through-recursive-generator.cp	31	1	31
@@ -1017,6 +1018,7 @@ core-05/spec-block-keep-loop-row.cp	11	2	11
 core-05/spec-block-owned-results-free-source.cp	175	11	175
 core-05/spec-block-plain-copy.cp	29	1	29
 core-05/spec-block-segtree-of-ws.cp	134	4	134
+core-05/stable-walk-source.cp	69	2	69
 core-05/static-constructor-result-is-owned.cp	40	2	40
 core-05/store-clone-in-top-level-var.cp	38	2	38
 core-05/store-clone-into-mut-param.cp	36	2	36

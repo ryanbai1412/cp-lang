@@ -18,6 +18,7 @@ mod sinks;
 mod snapshots;
 mod storage;
 mod values;
+mod walks;
 use values::{constant, Known, Scalars};
 
 /// A parameter is fixed only if every call supplies the same literal. Canonicalization

@@ -8,12 +8,14 @@ pub(super) struct Analysis {
     headers: BTreeMap<usize, headers::Header>,
     readers: Vec<bool>,
     builders: Vec<bool>,
+    stable: Vec<bool>,
 }
 
 impl Analysis {
     pub(super) fn new(fs: &mut [Func<CTy>], p: &Program, stack: &Stack) -> Self {
         let order = cpl_ir::run::CallOrder::new(p, fs).postorder;
         Self {
+            stable: walks::stable(fs, p),
             headers: headers::constructors(fs, p, stack),
             readers: readers::analyze(fs, p, &order),
             builders: invariant::builders(fs, p, &order, stack),
@@ -24,6 +26,7 @@ impl Analysis {
         headers::simplify(f, &self.headers, &self.readers, &p.global_rows, &|t| {
             p.plain(t)
         });
+        walks::borrow_source(f, &self.stable, p);
         simplify(f);
         snapshots::simplify(f, &self.readers, p);
         invariant::reuse(f, &self.builders, p);
