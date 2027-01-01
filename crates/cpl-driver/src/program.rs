@@ -53,7 +53,11 @@ impl Compiled {
     // Both the optimizer and printer use the original run's stack charges.
     fn cpp_parts_in(&self, style: cpp::Style, log: Log, budget: usize) -> Vec<(String, String)> {
         let stack = cpl_ir::run::Stack::new(&self.prog, self.limits);
-        let funcs = cpl_opt::submission(&self.opt, &self.prog, &stack, log);
+        let mut funcs = cpl_opt::submission(&self.opt, &self.prog, &stack, log);
+        let release = (self.checks == crate::Checks::NONE).then(|| cpp::Release {
+            budget,
+            write_only: cpl_opt::write_only(&mut funcs, &self.prog),
+        });
         cpp::parts_with_stack(
             &self.prog,
             &funcs,
@@ -61,7 +65,7 @@ impl Compiled {
             &self.limits,
             style,
             &stack,
-            (self.checks == crate::Checks::NONE).then_some(budget),
+            release,
         )
     }
 }

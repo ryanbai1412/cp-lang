@@ -14,6 +14,7 @@ mod leaves;
 mod operands;
 mod readers;
 mod results;
+mod sinks;
 mod snapshots;
 mod storage;
 mod values;
@@ -429,6 +430,8 @@ pub fn submission(fs: &[Func<CTy>], p: &Program, stack: &Stack, log: Log) -> Vec
     });
     out
 }
+
+pub use sinks::write_only;
 
 #[cfg(test)]
 mod tests {

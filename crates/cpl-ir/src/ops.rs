@@ -692,7 +692,8 @@ impl Operand {
 /// The C++ expression for `op`: `$0`, `$1` and `$2` stand for its operands, `$*` for all of
 /// them joined by commas, `$R` for the first operand's storage in place, and `$T` for the
 /// C++ name of its result type.
-pub fn cpp_text(op: Intr, first: Operand) -> String {
+/// For write-only storage, check the logical size before allocating one cell.
+pub fn cpp_text(op: Intr, first: Operand, write_only: bool) -> String {
     use Intr as I;
     let text = |c: Cpp| match c {
         Cpp::Infix(o) => format!("($0 {o} $1)"),
@@ -739,6 +740,7 @@ pub fn cpp_text(op: Intr, first: Operand) -> String {
         I::CodeOf => "((int64_t)($0))".into(),
         I::RawEmpty | I::Unset => "$T{}".into(),
         // `$<k` is operand `k` as a cell of the storage and `$>` a cell's value (a Bool's cell holds it).
+        I::RawNew if write_only => "$T((cpl_storage_size($0, $W, CPL_MEMORY), 1), $<1)".into(),
         I::RawNew => "$T(cpl_storage_size($0, $W, CPL_MEMORY), $<1)".into(),
         // `$C...$D` makes the result from the cell: a `cpl_clone`, or for a lent read its bits.
         I::RawGet => "$C cpl_cell($R, $1)$>$D".into(),
@@ -833,7 +835,7 @@ mod tests {
     fn every_intrinsic_has_its_cpp() {
         for &(name, i) in INTRINSICS {
             let Some(op) = i.op() else { continue };
-            let text = cpp_text(op, Operand::Int);
+            let text = cpp_text(op, Operand::Int, false);
             assert!(!text.contains("not an operation"), "{name}: {text}");
         }
     }

@@ -1038,6 +1038,7 @@ core-05/view-assigned-into-typed-var.cp	48	2	48
 core-05/view-take-keeps-a-read-lend.cp	94	3	94
 core-05/walk-body-cannot-touch-mut-source.cp	41	2	41
 core-05/walk-body-reads-source.cp	37	2	37
+core-05/write-only-cells.cp	67	5	67
 core-05/written-local-fn-type-promises-an-owned-result.cp	39	3	39
 core-05/written-local-lends-fn-type-may-lend.cp	41	3	41
 core-06/a-coerce-applies-at-a-missing-operator.cp	30	1	30

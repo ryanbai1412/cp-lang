@@ -59,6 +59,7 @@ struct Emit<'a> {
     uniform: BTreeSet<CTy>,
     /// The bytes a cell of each storage type takes (`Layouts::cell_bytes`).
     cells: BTreeMap<CTy, i64>,
+    write_only: BTreeSet<CTy>,
     /// The origins of the fn being printed (`Func::origins`).
     origins: std::cell::Cell<&'a [u32]>,
     /// The local types of the fn being printed (`Func::locals`).
@@ -87,6 +88,7 @@ impl<'a> Emit<'a> {
             lays: Layouts::default(),
             uniform: BTreeSet::new(),
             cells: BTreeMap::new(),
+            write_only: BTreeSet::new(),
             origins: std::cell::Cell::new(&[]),
             locals: std::cell::Cell::new(&[]),
             drops: std::cell::Cell::new(&[]),
@@ -296,6 +298,13 @@ impl Emit<'_> {
             Place::Variant(b, i) => self.variant(b, *i),
             Place::Deref(b) => c!("(*{})", self.place(b)),
             Place::Through(b) => c!("{}.v", self.place(b)),
+            Place::Slot(b, _)
+                if self
+                    .write_only
+                    .contains(self.p.rep(self.place_ty(b).unlent())) =>
+            {
+                c!("{}[0]", self.place(b))
+            }
             Place::Slot(b, l) => c!(
                 "{}[{}]{}",
                 self.place(b),
@@ -371,7 +380,7 @@ impl Emit<'_> {
             _ => None,
         };
         let bool_cell = raw == Some(CTy::Bool);
-        let text = ops::cpp_text(*op, first);
+        let text = ops::cpp_text(*op, first, self.write_only.contains(self.p.rep(&e.ty)));
         let lent = matches!(e.ty, CTy::Lent(_));
         let arg = |k: &str| {
             k.parse::<usize>()
@@ -713,7 +722,7 @@ pub const GLUE: &[&str] = &[
 
 /// The runtime's GLUE, which `next_cpp_glue_lines` counts apart from its value runtime.
 mod assemble;
-pub use assemble::{emit, headed, parts, parts_with_stack};
+pub use assemble::{emit, headed, parts, parts_with_stack, Release};
 mod func;
 mod glue;
 mod regions;

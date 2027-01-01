@@ -58,10 +58,15 @@ pub fn parts(
     )
 }
 
-/// Only release builds spend submission bytes on inline hints. Reuse
-/// the optimized bodies and stack charges if the hints cost a fit.
-/// Macro selection depends on the whole token stream, so compare actual
-/// printed sizes. Dropping hints can occasionally make the file larger.
+pub struct Release {
+    pub budget: usize,
+    /// Raw representations whose cells can never be observed.
+    pub write_only: BTreeSet<CTy>,
+}
+
+/// Try the faster renderings first. Both a constant subscript and an
+/// inline hint can disrupt macro factoring. Compare actual printed sizes
+/// and retain the smallest output if every rendering exceeds the limit.
 pub fn parts_with_stack(
     p: &Program,
     funcs: &[Func<CTy>],
@@ -69,26 +74,35 @@ pub fn parts_with_stack(
     limits: &Limits,
     style: Style,
     stack: &cpl_ir::run::Stack,
-    inline_budget: Option<usize>,
+    release: Option<Release>,
 ) -> Vec<(String, String)> {
-    let render = |hints| {
-        let (types, out) = sections(p, funcs, lines, stack, hints);
+    let render = |hints, settings| {
+        let (types, out) = sections(p, funcs, lines, stack, hints, settings);
         print_parts(types, out, limits, style)
     };
-    let Some(budget) = inline_budget else {
-        return render(false);
+    let Some(settings) = release.as_ref() else {
+        return render(false, None);
     };
-    let hinted = render(true);
     let bytes =
         |parts: &[(String, String)]| parts.iter().map(|(_, text)| text.len()).sum::<usize>();
-    let size = bytes(&hinted);
-    if size > budget {
-        let small = render(false);
-        if bytes(&small) < size {
-            return small;
+    let mut best = render(true, Some(settings));
+    if bytes(&best) <= settings.budget {
+        return best;
+    }
+    let mut alternatives = vec![(false, Some(settings))];
+    if !settings.write_only.is_empty() {
+        alternatives.extend([(true, None), (false, None)]);
+    }
+    for (hints, storage) in alternatives {
+        let candidate = render(hints, storage);
+        if bytes(&candidate) <= settings.budget {
+            return candidate;
+        }
+        if bytes(&candidate) < bytes(&best) {
+            best = candidate;
         }
     }
-    hinted
+    best
 }
 
 fn print_parts(
@@ -127,8 +141,12 @@ fn sections(
     lines: &[u32],
     stack: &cpl_ir::run::Stack,
     hints: bool,
+    release: Option<&Release>,
 ) -> (Vec<C>, Vec<(String, C)>) {
     let mut e = Emit::new(p, funcs, lines);
+    if let Some(r) = release {
+        e.write_only.clone_from(&r.write_only);
+    }
     let mut types = values::type_defs(&mut e);
     values::glue(&mut e, &mut types);
     let mut out = Vec::new();

@@ -92,7 +92,7 @@ fn no_glue_line_computes_a_value() {
     for &(name, i) in ops::INTRINSICS {
         let Some(op) = i.op() else { continue };
         for k in kinds {
-            for n in names(&ops::cpp_text(op, k)) {
+            for n in names(&ops::cpp_text(op, k, false)) {
                 assert!(
                     GLUE.contains(&n.as_str()) || state.contains(&n) || !glue.contains(&n),
                     "GLUE names {n}, which op {name} is spelt with"
@@ -138,7 +138,12 @@ fn expect<T: Display>(r: Result<T, Fault>) -> String {
 
 /// An op as the emitter spells it on `Int` storage.
 fn spell(op: Intr, args: &[&str]) -> String {
-    let mut s = (ops::cpp_text(op, ops::Operand::Other).replace("$>", ""))
+    substitute(ops::cpp_text(op, ops::Operand::Other, false), args)
+}
+
+fn substitute(template: String, args: &[&str]) -> String {
+    let mut s = template
+        .replace("$>", "")
         .replace("$R", "$0")
         .replace("$W", "INT64_C(8)")
         .replace("$T", "cpl_raw<int64_t>")
@@ -207,6 +212,14 @@ fn runtime_agrees_with_ops() {
                 spell(Intr::RawNew, &[&format!("INT64_C({a})"), "INT64_C(0)"])
             ),
             expect(ops::storage_size(a, 8, memory)),
+        );
+        let one = substitute(
+            ops::cpp_text(Intr::RawNew, ops::Operand::Other, true),
+            &[&format!("INT64_C({a})"), "INT64_C(0)"],
+        );
+        case(
+            format!("printf(\"%zu\\n\", (size_t){one}.n);"),
+            expect(ops::storage_size(a, 8, memory).map(|_| 1)),
         );
         case(
             format!(

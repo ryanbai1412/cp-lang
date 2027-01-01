@@ -137,8 +137,9 @@ crates/cpl-cpp/src/assemble.rs	fn emit
 crates/cpl-cpp/src/assemble.rs	fn headed
 crates/cpl-cpp/src/assemble.rs	fn parts
 crates/cpl-cpp/src/assemble.rs	fn parts_with_stack
+crates/cpl-cpp/src/assemble.rs	struct Release
 crates/cpl-cpp/src/lib.rs	const GLUE
-crates/cpl-cpp/src/lib.rs	use assemble::{emit, headed, parts, parts_with_stack}
+crates/cpl-cpp/src/lib.rs	use assemble::{emit, headed, parts, parts_with_stack, Release}
 crates/cpl-cpp/src/lib.rs	use tokens::Style
 crates/cpl-cpp/src/tokens.rs	enum Style
 crates/cpl-db/src/db.rs	enum DbError
@@ -1019,8 +1020,10 @@ crates/cpl-opt/src/lib.rs	mod facts
 crates/cpl-opt/src/lib.rs	struct Inputs
 crates/cpl-opt/src/lib.rs	struct Optimized
 crates/cpl-opt/src/lib.rs	struct Shared
-crates/cpl-opt/src/lib.rs	use submission::submission
+crates/cpl-opt/src/lib.rs	use submission::{submission, write_only}
 crates/cpl-opt/src/submission.rs	fn submission
+crates/cpl-opt/src/submission.rs	use sinks::write_only
+crates/cpl-opt/src/submission/sinks.rs	fn write_only
 crates/cpl-own/src/drops.rs	fn expand_calls
 crates/cpl-own/src/drops.rs	fn expand_calls_by
 crates/cpl-own/src/drops.rs	use cpl_ir::prog::ClosureMember as Member

@@ -5541,6 +5541,11 @@ core-05/walk-body-reads-source.cp	run	engine	pass
 core-05/walk-body-reads-source.cp	run	interp	pass	
 core-05/walk-item-of-a-temporary-not-kept-past-the-loop.cp	check	next	pass	E0603: a value that borrows `r` would be stored in `last`, which outlives it; store a `.clone()`
 core-05/windows-walk-lends-parent.cp	check	next	pass	E0602: `a` is lent to the loop this is in; it can't change while the loop walks it
+core-05/write-only-cells.cp	check	next	pass	
+core-05/write-only-cells.cp	run	canonical	pass	
+core-05/write-only-cells.cp	run	cpp	pass	
+core-05/write-only-cells.cp	run	engine	pass	
+core-05/write-only-cells.cp	run	interp	pass	
 core-05/write-through-a-lends-mut-call-copies-no-node.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 core-05/write-through-a-lends-mut-call.cp	check	next	unbuilt	check: program:12:1: slice: `at` yields or lends, and is used other than in a `for` or as the target of an assignment
 core-05/write-through-a-lent-var-rejects.cp	check	next	pass	E0403: `ys` holds a lent value and owns nothing, so it can't be written through; bind a `.clone()` to own a copy

@@ -115,7 +115,8 @@ fn bfs_reuses_the_queue_for_settling_order() {
     let bin = build("corpus/problems/btoi16p1/port.cp");
     // On a ring, each of n searches visits all n vertices. At powers of
     // two, growing one queue and the sum's list costs under 32 bytes per
-    // visit, on top of 40 for distances and parents. Allow linear setup.
+    // visit, on top of 16 for distances. The unused parent table needs
+    // one cell per search. Allow linear setup.
     for n in [256usize, 512, 1024] {
         let mut input = format!("{n}\n");
         for i in 0..n {
@@ -126,9 +127,21 @@ fn bfs_reuses_the_queue_for_settling_order() {
         let expected = n + n * n / 4;
         let (allocated, _) = work(&bin, &input, &expected.to_string());
         assert!(
-            allocated <= 72 * n * n + 256 * n,
+            allocated <= 48 * n * n + 256 * n,
             "n={n}: allocated {allocated}"
         );
+    }
+}
+
+#[test]
+fn write_only_cells_keep_effects_and_observable_siblings() {
+    let bin = build("spec/conformance/core-05/write-only-cells.cp");
+    for n in [256, 512, 1024] {
+        let expected = format!("{n} {} 1 {n} 3", n * (n + 1) / 2);
+        let (allocated, _) = work(&bin, &format!("{n}\n"), &expected);
+        // Two same-typed tables and the table read through a mutable
+        // binding retain all cells. The Mark table costs one record.
+        assert!(allocated <= 48 * n + 256, "n={n}: allocated {allocated}");
     }
 }
 
